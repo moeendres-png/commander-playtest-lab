@@ -69,14 +69,14 @@ _GERMAN_WORD_TEXT = (
     "offen sekunden minuten zeigen anzeigen ausblenden einblenden öffnen schliessen "
     "warten wartet gesperrt fehler fehlgeschlagen erfolgreich laden geladen speichern "
     "gespeichert beendet laufend unbekannt herkunft simuliert gespielt mensch"
-        " abgebrochen stil aggressiv ausgeglichen defensiv kontrollierend druckvoll beginn ende"
-        " enttappen versorgung ziehen kampfbeginn kampfende kampfschaden erstschlagschaden endsegment"
-        " aufräumen wahl reihenfolge verteilung modus stapelwahl zielmenge ersatzeffekt sonderaktion"
-        " spiele wirke aktiviere greift blockt geblockt gift gewinn motoren antworten summe teil wert"
-        " notiz ergebnis dauer epoche eigene klicks gezogen gewirkt fokus raster angriffsziel"
-        " spielbar gesperrt vorgemerkt sieger leer keiner allgemein ansicht bedingung"
-        " zeitleiste anhalten erneut versuchen technische versiegelt läuft gewertet"
-        " ausgeschieden zuschauer-modus entscheidungen verbindung unterbrochen"
+    " abgebrochen stil aggressiv ausgeglichen defensiv kontrollierend druckvoll beginn ende"
+    " enttappen versorgung ziehen kampfbeginn kampfende kampfschaden erstschlagschaden endsegment"
+    " aufräumen wahl reihenfolge verteilung modus stapelwahl zielmenge ersatzeffekt sonderaktion"
+    " spiele wirke aktiviere greift blockt geblockt gift gewinn motoren antworten summe teil wert"
+    " notiz ergebnis dauer epoche eigene klicks gezogen gewirkt fokus raster angriffsziel"
+    " spielbar gesperrt vorgemerkt sieger leer keiner allgemein ansicht bedingung"
+    " zeitleiste anhalten erneut versuchen technische versiegelt läuft gewertet"
+    " ausgeschieden zuschauer-modus entscheidungen verbindung unterbrochen"
 )
 GERMAN_WORDS = frozenset(_GERMAN_WORD_TEXT.split())
 
@@ -114,7 +114,9 @@ def _strip_js_comments(src: str) -> str:
         if c == "/" and not src.startswith(("//", "/*"), i):
             match = _REGEX_LITERAL_RE.match(src, i)
             before = "".join(out).rstrip()[-1:]
-            if match and (before == "" or before in "(,=:[!&|?{};" or "".join(out).rstrip().endswith("return")):
+            if match and (
+                before == "" or before in "(,=:[!&|?{};" or "".join(out).rstrip().endswith("return")
+            ):
                 # A regular expression is matching data (it may hold German words on purpose) and
                 # may contain quote characters: drop it so it is neither scanned nor mis-parsed.
                 out.append("/regex/")
