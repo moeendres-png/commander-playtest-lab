@@ -5320,9 +5320,7 @@ def test_the_game_info_line_names_the_origin_from_the_same_cohort_as_the_pill() 
     )
     out = _node_json(script)
     assert isinstance(out, dict)
-    assert (
-        "Human vs. AI" in out["oldPilotRow"]["info"] and "AI: " not in out["oldPilotRow"]["info"]
-    )
+    assert "Human vs. AI" in out["oldPilotRow"]["info"] and "AI: " not in out["oldPilotRow"]["info"]
     assert out["oldPilotRow"]["pill"].startswith("gespielt (Mensch an Sitz 1)")
     for name in ("garbledSeats", "absent"):
         assert "Origin unknown" in out[name]["info"], name
