@@ -435,6 +435,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     experiment.add_argument("--workers", type=int, default=None)
     experiment.add_argument("--games-per-jvm", type=int, default=None)
+    experiment.add_argument(
+        "--confirm-fingerprint-deviation",
+        action="store_true",
+        help="start although a fingerprint differs or is unknown (the run carries the note)",
+    )
     commands.add_parser("games")
     outcomes = commands.add_parser(
         "card-outcomes",
@@ -1248,7 +1253,13 @@ def _experiment(args: argparse.Namespace) -> int:
                     games_per_jvm=args.games_per_jvm,
                 )
 
-            started = experiments.start_experiment(store, folder, plan, start_series=start)
+            started = experiments.start_experiment(
+                store,
+                folder,
+                plan,
+                start_series=start,
+                confirm_fingerprint_deviation=args.confirm_fingerprint_deviation,
+            )
         except (OSError, ValueError, ValidationError, KeyError, RuntimeError) as error:
             print(f"error: {error}", file=sys.stderr)
             return 2

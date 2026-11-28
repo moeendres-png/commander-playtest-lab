@@ -32,7 +32,7 @@ from typing import Final, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import paired_comparison, paired_series
+from . import paired_comparison, paired_series, start_gate
 from .deck_series import (
     EXPERIMENT_ID_PATTERN,
     EXPERIMENT_SELECT,
@@ -44,7 +44,7 @@ from .deck_series import (
     withdraw_blocked_reasons,
 )
 from .games import games_folder
-from .launch import _precons, engine_state
+from .launch import _precons, bridge_jar_sha256, engine_state
 from .pilot_fingerprint import pilot_fingerprint
 from .play import POLICY_VERSION, snapshot_deck_hash
 from .store import StudioStore, now_utc
@@ -216,6 +216,44 @@ def resolve_plan(store: StudioStore, plan: ExperimentPlan) -> dict[str, object]:
     }
 
 
+def current_bridge_sha(data_path: Path) -> str | None:
+    """SHA-256 of the bridge JAR a series started now would play with; None when it cannot be
+    determined (no engine command, no JAR file): the start gate treats that as UNKNOWN."""
+    return bridge_jar_sha256(data_path)
+
+
+class StartGateRefused(RuntimeError):
+    """The pilot fingerprint, bridge JAR SHA or a deck hash differs from the registered plan
+    (or is unknown) and no override was confirmed (#1926). Nothing was written or started."""
+
+
+def registered_fingerprints(
+    store: StudioStore, data_folder: str | Path, plan: ExperimentPlan
+) -> dict[str, str | None]:
+    """The gate values (pilot fingerprint, bridge JAR SHA, deck hashes) a registration of
+    this plan records now; a caller keeps them and passes them back as ``expected``."""
+    data_path = Path(data_folder).resolve()
+    return start_gate.values_from_resolved(resolve_plan(store, plan), current_bridge_sha(data_path))
+
+
+def start_gate_view(
+    store: StudioStore, data_folder: str | Path, record: Mapping[str, object]
+) -> dict[str, object]:
+    """Readiness rows of a registered plan: the recorded values against the ones now.
+    Read-only; whatever cannot be recomputed is UNKNOWN, never PASS."""
+    data_path = Path(data_folder).resolve()
+    expected = start_gate.expected_from_record(record)
+    try:
+        plan = ExperimentPlan.model_validate(record["plan"])
+        current = registered_fingerprints(store, data_path, plan)
+    except Exception:  # fail closed: a plan that cannot be re-resolved is UNKNOWN
+        current = {}
+    gate = start_gate.start_gate(
+        record, {name: current.get(name) for name in expected}, expected=expected
+    )
+    return {**gate, "rows": start_gate.readiness_rows(gate)}
+
+
 def check_seed_register(
     store: StudioStore, deck_id: str, purpose: str, first: int, last: int
 ) -> None:
@@ -328,8 +366,17 @@ def start_experiment(
     plan: ExperimentPlan,
     *,
     start_series: SeriesStarter | None = None,
+    expected: Mapping[str, str | None] | None = None,
+    confirm_fingerprint_deviation: bool = False,
 ) -> dict[str, object]:
     """Resolve and write the plan, index it, then start its paired series.
+
+    Start gate (#1926): the pilot fingerprint, the bridge JAR SHA-256 and the deck hashes
+    recomputed now must equal ``expected`` (values registered earlier, see
+    ``registered_fingerprints``; default: the values this registration records). A mismatch
+    or an unknown value raises ``StartGateRefused`` before anything is written;
+    ``confirm_fingerprint_deviation`` starts anyway and the experiment permanently carries
+    ``Fingerabdruck-Abweichung: <field>`` (plan record, series result, history, detail).
 
     ``start_series`` gets the series settings of the plan and starts the series; the caller
     (web route, CLI) adds its execution settings there, so this module never sets how many
@@ -347,6 +394,16 @@ def start_experiment(
         store, plan.deck_id, plan.purpose, int(str(seeds["first"])), int(str(seeds["last"]))
     )
     sha = plan_sha(raw_plan, resolved)
+    jar_sha = current_bridge_sha(data_path)
+    current = start_gate.values_from_resolved(resolved, jar_sha)
+    gate = start_gate.start_gate(
+        {"resolved": resolved, "provenance": {"bridge_jar_sha256": jar_sha}},
+        current,
+        expected=current if expected is None else expected,
+    )
+    deviation = start_gate.deviation_notes(gate)
+    if deviation and not confirm_fingerprint_deviation:
+        raise StartGateRefused(start_gate.refusal_text(gate))
     with _SEQ_LOCK:
         seq = next(_SEQ)
     experiment_id = validate_experiment_id(f"exp-{int(time.time())}-{seq}-{sha[:10]}")
@@ -362,7 +419,9 @@ def start_experiment(
         "provenance": {
             "engine_pin": engine_state(data_path).get("pin"),
             "bridge_state": qualification.get("status"),
-            "bridge_jar_sha256": None,  # the series records the JAR it played with
+            "bridge_jar_sha256": jar_sha,  # the registered JAR; the series records its own
+            "start_gate": gate,
+            **({"fingerprint_deviation": deviation} if deviation else {}),
         },
     }
     folder = experiments_folder(data_path) / experiment_id
@@ -430,6 +489,7 @@ def start_experiment(
                     "experiment_id": experiment_id,
                     "plan_sha": sha,
                     "table_hash": resolved["table_hash"],
+                    **({"fingerprint_deviation": deviation} if deviation else {}),
                 },
                 table=resolved["table"],
                 table_hash=resolved["table_hash"],
@@ -473,6 +533,7 @@ def start_experiment(
         "arms": arms,
         "series_id": job.series_id,
         "data_class": DATA_CLASS,
+        **({"fingerprint_deviation": deviation} if deviation else {}),
     }
 
 

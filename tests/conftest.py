@@ -118,3 +118,20 @@ def structural_decks(repo_root: Path):
         include_synthetic_fixtures=True,
         include_current_opponents=True,
     )
+
+
+@pytest.fixture(autouse=True)
+def fixed_bridge_jar_for_the_experiment_start_gate(
+    request: pytest.FixtureRequest,
+) -> Iterator[None]:
+    """Experiment tests play with a fake player and have no bridge JAR; the start gate (#1926)
+    treats an undeterminable JAR as UNKNOWN and refuses. They get a fixed one; the gate's own
+    test module controls the value itself. Only an already imported module is patched, with
+    its own patch context (a test's ``monkeypatch.undo()`` leaves it in place)."""
+    module = sys.modules.get("commander_lab.studio.experiments")
+    if module is None or request.module.__name__.endswith("test_simulate_start_gate_1926"):
+        yield
+        return
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(module, "current_bridge_sha", lambda _data_path: "f" * 64)
+        yield
