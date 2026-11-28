@@ -316,8 +316,10 @@ def test_pages_load_the_shared_files_and_keep_inline_code_out() -> None:
 
     for page in ("index.html", "tierliste.html", "decks.html", "partie.html", "daten.html"):
         html = (STATIC / page).read_text(encoding="utf-8")
-        assert 'src="ui.js"' in html and 'id="areas"' in html and 'id="theme-toggle"' in html
-        assert "Deckbau" in html and "Tierliste" in html and "Partien" in html
+        shell = (STATIC / "shell.js").read_text(encoding="utf-8")  # one shell for all pages (#1167)
+        assert 'src="ui.js"' in html and 'src="shell.js"' in html and 'id="brand"' in html
+        assert 'id: "areas"' in shell and 'id: "theme-toggle"' in shell
+        assert "Deckbau" in shell and "Tierliste" in shell and "Partien" in shell
     assert 'src="search.js"' in (STATIC / "index.html").read_text(encoding="utf-8")
     assert 'id="data-state"' in (STATIC / "tierliste.html").read_text(encoding="utf-8")
     for script in ("ui.js", "search.js"):

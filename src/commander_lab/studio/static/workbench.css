@@ -39,10 +39,10 @@ body.build-studio #top {
 body.build-studio .wb-cluster {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 6px;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
   border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  border-radius: 12px;
+  border-radius: var(--radius-3);
   background: color-mix(in srgb, var(--panel2) 70%, transparent);
   flex-wrap: wrap;
   min-width: 0;
@@ -59,8 +59,8 @@ body.build-studio .wb-cluster-actions {
 
 body.build-studio .wb-identity {
   display: inline-flex;
-  gap: 3px;
-  padding-right: 2px;
+  gap: var(--sp-1);
+  padding-right: var(--sp-0);
 }
 
 body.build-studio .wb-identity[hidden] {
@@ -73,26 +73,26 @@ body.build-studio .wb-pip {
   border-radius: 50%;
   display: inline-grid;
   place-items: center;
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   font-weight: 800;
-  color: #0b0f14;
-  box-shadow: 0 0 0 1px #0006, 0 2px 6px #0005;
+  color: var(--ink-void);
+  box-shadow: 0 0 0 1px color-mix(in srgb,var(--shadow-tint) 40%,transparent), 0 2px 6px color-mix(in srgb,var(--shadow-tint) 33%,transparent);
 }
 
-body.build-studio .wb-pip-W { background: #e9d9a6; }
-body.build-studio .wb-pip-U { background: #3f8fe0; }
-body.build-studio .wb-pip-B { background: #8d6cc0; }
-body.build-studio .wb-pip-R { background: #e2553f; }
-body.build-studio .wb-pip-G { background: #3aa568; }
-body.build-studio .wb-pip-C { background: #a3acb9; }
+body.build-studio .wb-pip-W { background: var(--w); }
+body.build-studio .wb-pip-U { background: var(--u); }
+body.build-studio .wb-pip-B { background: var(--b); }
+body.build-studio .wb-pip-R { background: var(--r); }
+body.build-studio .wb-pip-G { background: var(--g); }
+body.build-studio .wb-pip-C { background: var(--c); }
 
 /* ---------- mode switch ---------- */
 body.build-studio .wb-modes {
   display: inline-flex;
   align-items: stretch;
-  padding: 3px;
-  gap: 2px;
-  border-radius: 12px;
+  padding: var(--sp-1);
+  gap: var(--sp-0);
+  border-radius: var(--radius-3);
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg) 60%, var(--panel));
 }
@@ -100,14 +100,14 @@ body.build-studio .wb-modes {
 body.build-studio .wb-modes button {
   border: 2px solid transparent;
   background: transparent;
-  border-radius: 9px;
-  padding: 2px 12px;
+  border-radius: var(--radius-2);
+  padding: var(--sp-0) var(--sp-3);
   min-height: 28px;
   color: var(--muted);
   font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 body.build-studio .wb-modes button:hover:not(:disabled) {
@@ -125,7 +125,7 @@ body.build-studio .wb-modes button.on {
 }
 
 body.build-studio .wb-mode-icon {
-  font-size: 15px;
+  font-size: var(--fs-base);
   line-height: 1;
 }
 
@@ -183,11 +183,11 @@ body.build-studio #wb-splitter::after {
   height: 38px;
   display: grid;
   place-items: center;
-  border-radius: 7px;
+  border-radius: var(--radius-2);
   background: var(--panel2);
   border: 1px solid var(--line);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-m);
   line-height: 1;
 }
 
@@ -216,7 +216,7 @@ body.build-studio.wb-mode-collect .hud-meta {
 
 body.build-studio.wb-mode-collect #deck {
   border-left: 1px solid var(--line);
-  box-shadow: -8px 0 24px color-mix(in srgb, #000 18%, transparent);
+  box-shadow: -8px 0 24px color-mix(in srgb, var(--ink-void) 18%, transparent);
 }
 
 body.build-studio.wb-mode-collect .hud-banner {
@@ -283,7 +283,7 @@ body.build-studio.wb-mode-analyze #deck-tabs .tab-group {
   flex-direction: column;
   align-items: stretch;
   flex-wrap: nowrap;
-  gap: 2px;
+  gap: var(--sp-0);
 }
 
 body.build-studio.wb-mode-analyze #deck-tabs .tab-group-label {
@@ -292,9 +292,9 @@ body.build-studio.wb-mode-analyze #deck-tabs .tab-group-label {
 
 body.build-studio.wb-mode-analyze #deck-tabs .chip {
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-3);
   margin: 0;
-  padding: 6px 8px;
+  padding: var(--sp-2) var(--sp-2);
   min-height: 0;
   text-align: left;
   white-space: normal;
@@ -335,7 +335,7 @@ body.build-studio.wb-mode-analyze .stack-board {
 body.build-studio.wb-mode-analyze #deck-tabs .chip[data-tab] {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sp-1);
 }
 
 body.build-studio .wb-tab-icon {
@@ -343,8 +343,8 @@ body.build-studio .wb-tab-icon {
   place-items: center;
   width: 18px;
   height: 18px;
-  border-radius: 6px;
-  font-size: 12px;
+  border-radius: var(--radius-1);
+  font-size: var(--fs-s);
   line-height: 1;
   background: color-mix(in srgb, var(--panel2) 60%, var(--line));
   color: var(--muted);
@@ -357,7 +357,7 @@ body.build-studio.wb-mode-analyze .wb-tab-icon {
 
 body.build-studio #deck-tabs .chip.on .wb-tab-icon {
   background: var(--wb-identity);
-  color: #0b0f14;
+  color: var(--ink-void);
 }
 
 body.build-studio.wb-mode-analyze .wb-tab-text {
@@ -372,7 +372,7 @@ body.build-studio.wb-mode-analyze .wb-tab-label {
 
 body.build-studio .wb-tab-desc {
   display: none;
-  font-size: 11.5px;
+  font-size: var(--fs-s);
   font-weight: 400;
   color: var(--muted);
   line-height: 1.3;
@@ -408,23 +408,23 @@ body.build-studio .quick-add-thumb.action-icon {
   display: inline-grid;
   place-items: center;
   height: 34px;
-  border-radius: 8px;
-  font-size: 16px;
+  border-radius: var(--radius-2);
+  font-size: var(--fs-l);
   background: color-mix(in srgb, var(--panel2) 60%, var(--line));
   color: var(--text);
 }
 
 body.build-studio .quick-add-row.is-action.is-selected .action-icon {
   background: var(--wb-identity);
-  color: #0b0f14;
+  color: var(--ink-void);
 }
 
 body.build-studio kbd.action-keys,
 body.build-studio .wb-help-list kbd {
   font-family: ui-monospace, monospace;
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 5px;
+  font-size: var(--fs-xs);
+  padding: 1px var(--sp-2);
+  border-radius: var(--radius-1);
   background: var(--panel);
   border: 1px solid var(--line);
   border-bottom-width: 2px;
@@ -439,7 +439,7 @@ body.build-studio #wb-help {
   z-index: 56;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, #05070b 64%, transparent);
+  background: color-mix(in srgb, var(--ink-void) 64%, transparent);
   backdrop-filter: blur(6px);
 }
 
@@ -452,7 +452,7 @@ body.build-studio .wb-help-panel {
   max-height: 86vh;
   overflow: auto;
   background: var(--panel);
-  border-radius: 14px;
+  border-radius: var(--radius-3);
   border: 1px solid var(--line);
   border-top: 3px solid var(--wb-c1);
   box-shadow: var(--shadow);
@@ -465,13 +465,13 @@ body.build-studio .wb-help-head {
   justify-content: space-between;
   gap: var(--s2);
   margin-bottom: var(--s3);
-  font-size: 15px;
+  font-size: var(--fs-base);
 }
 
 body.build-studio .wb-help-list {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px 14px;
+  gap: var(--sp-2) var(--sp-4);
   margin: 0;
 }
 
@@ -485,7 +485,7 @@ body.build-studio .wb-help-list dd {
 
 body.build-studio .wb-help-foot {
   margin: var(--s3) 0 0;
-  font-size: 12px;
+  font-size: var(--fs-s);
 }
 
 /* ---------- smaller windows ---------- */
@@ -510,12 +510,12 @@ body.build-studio .wb-help-foot {
 @media (min-width: 901px) {
   body.build-studio #top {
     flex-wrap: wrap;
-    row-gap: 4px;
+    row-gap: var(--sp-1);
   }
   body.build-studio .wb-cluster {
     flex-wrap: nowrap;
-    padding: 2px 4px;
-    gap: 4px;
+    padding: var(--sp-0) var(--sp-1);
+    gap: var(--sp-1);
   }
   body.build-studio #save-state {
     max-width: 210px;
@@ -529,7 +529,7 @@ body.build-studio .wb-help-foot {
     font-size: 0;
   }
   body.build-studio #top label select {
-    font-size: 14px;
+    font-size: var(--fs-base);
   }
   body.build-studio #save-state {
     max-width: 120px;
@@ -552,10 +552,10 @@ body.build-studio .wb-help-foot {
     display: none;
   }
   body.build-studio .wb-modes button {
-    padding: 2px 9px;
+    padding: var(--sp-0) var(--sp-2);
   }
   body.build-studio .wb-mode-icon {
-    font-size: 16px;
+    font-size: var(--fs-l);
   }
 }
 
@@ -567,7 +567,7 @@ body.build-studio .wb-help-foot {
 
 @media (max-width: 1400px) {
   body.build-studio .wb-modes button {
-    padding: 2px 8px;
+    padding: var(--sp-0) var(--sp-2);
   }
 }
 
@@ -611,7 +611,7 @@ body.build-studio .wb-help-foot {
     display: none;
   }
   body.build-studio .wb-modes button {
-    padding: 2px 6px;
+    padding: var(--sp-0) var(--sp-2);
   }
 }
 

@@ -356,10 +356,11 @@ def test_static_deck_browser_and_app_js_hygiene() -> None:
     assert "innerHTML" not in decks_js
     assert "innerHTML" not in app_js
 
+    shell_js = (STATIC_DIR / "shell.js").read_text(encoding="utf-8")
     for page in ("index.html", "tierliste.html", "partie.html", "decks.html"):
         html = (STATIC_DIR / page).read_text(encoding="utf-8")
-        assert 'href="decks.html"' in html
-        assert "Deck-Browser" in html
+        assert 'src="shell.js"' in html
+        assert '"decks.html"' in shell_js and "Deck-Browser" in shell_js
 
     assert "renderSimilarDecks" in app_js
     assert "renderDeckStatusBox" in app_js

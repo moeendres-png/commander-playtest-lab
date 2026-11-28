@@ -822,7 +822,10 @@ def test_the_page_scripts_load_the_card_window_part_after_zahl_js() -> None:
     # a long card name cut by the ellipsis keeps the full name as tooltip
     assert '"data-card-id": card.card_id, title: card.name, onclick: () => openCard(card)' in tier
     css = (STATIC / "tierliste.css").read_text(encoding="utf-8")
-    assert "#tier-table td{padding-top:2px;padding-bottom:2px;white-space:nowrap" in css
+    assert (
+        "#tier-table td{padding-top:var(--sp-0);padding-bottom:var(--sp-0);white-space:nowrap"
+        in css
+    )
 
 
 def _table(report: str, start: str, end: str) -> list[list[str]]:
