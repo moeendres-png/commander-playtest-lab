@@ -516,7 +516,10 @@ def test_partie_dims_non_answers_with_a_veil_and_labels_every_engine_decision_cl
     # the engine's two label-only actions are shown in German, and five area links fit 390 px
     assert 'Cancel mana payment") s = "Zahlung abbrechen"' in js
     assert 'startsWith("Do not attack with ")' in js
-    assert "@media (max-width:480px){#areas a{" in (STATIC / "base.css").read_text(encoding="utf-8")
+    narrow = (
+        (STATIC / "base.css").read_text(encoding="utf-8").split("@media (max-width:480px){", 1)[1]
+    )
+    assert "#areas{" in narrow and "#areas a{padding:" in narrow  # five links scroll/fit at 390 px
     # every decision class the bridge declares has a German label in the page
     java = (
         Path(__file__).resolve().parents[2]
