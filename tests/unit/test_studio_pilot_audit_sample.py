@@ -134,9 +134,11 @@ def _write_game(
         }
     )
     path = folder / f"{gid}.audit.jsonl.gz"
-    with gzip.open(path, "wt", encoding="utf-8") as handle:
-        for line in lines:
-            handle.write(json.dumps(line) + "\n")
+    # mtime=0: the gzip header otherwise carries the write second, so two pools written a
+    # second apart differ in source_sha256 (seen as a CI flake on #1982).
+    payload = "".join(json.dumps(line) + "\n" for line in lines).encode("utf-8")
+    with gzip.GzipFile(path, "wb", mtime=0) as handle:
+        handle.write(payload)
     return path
 
 

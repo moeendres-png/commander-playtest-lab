@@ -295,10 +295,15 @@ const StudioUI = (() => {
     const showBridgeStatus = async () => {
       const text = document.getElementById("shell-status-text");
       const detail = document.getElementById("shell-pop-bridge-text");
+      // An unreadable status stays visibly unknown, never "loading" forever and never "sealed".
+      const unknown = () => {
+        if (text) text.textContent = "Bridge-Stand unbekannt";
+        if (detail) detail.textContent = "Bridge-Stand unbekannt";
+      };
       try {
         const status = await request("/api/status");
         const qual = status && status.bridge_qualification;
-        if (!qual || !qual.status) return;
+        if (!qual || !qual.status) { unknown(); return; }
         const state = String(qual.status);
         let tone = "warn";
         let label = state;
@@ -320,7 +325,7 @@ const StudioUI = (() => {
         detail.replaceChildren(...kids(label, tip ? el("span", { class: "shell-pop-reason" }, ` ${tip}`) : null));
         parts.bridge = tone;
         paintTone();
-      } catch (error) { /* status endpoint is optional in isolated views */ }
+      } catch (error) { unknown(); /* status endpoint is optional in isolated views */ }
     };
     void showBridgeStatus();
   }
