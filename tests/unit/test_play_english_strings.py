@@ -63,6 +63,7 @@ _GERMAN_WORD_TEXT = (
 )
 GERMAN_WORDS = frozenset(_GERMAN_WORD_TEXT.split())
 
+_REGEX_LITERAL_RE = re.compile(r"/(?:[^/\\\n\[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[a-z]*")
 _WORD_RE = re.compile(r"[A-Za-zÄÖÜäöüß]+")
 _JS_LITERAL_START = "'\"`"
 
@@ -93,6 +94,15 @@ def _strip_js_comments(src: str) -> str:
             end = src.find("\n", i)
             i = n if end < 0 else end
             continue
+        if c == "/" and not src.startswith(("//", "/*"), i):
+            match = _REGEX_LITERAL_RE.match(src, i)
+            before = "".join(out).rstrip()[-1:]
+            if match and (before == "" or before in "(,=:[!&|?{};" or "".join(out).rstrip().endswith("return")):
+                # A regular expression is matching data (it may hold German words on purpose) and
+                # may contain quote characters: drop it so it is neither scanned nor mis-parsed.
+                out.append("/regex/")
+                i = match.end()
+                continue
         if src.startswith("/*", i):
             end = src.find("*/", i)
             end = n if end < 0 else end + 2
