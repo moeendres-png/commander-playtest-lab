@@ -59,10 +59,10 @@ def test_combat_preview_deterministic_unblocked_and_single_blocker_math() -> Non
           ],
           combat: {
             attacks: [
-              { attacker_id: 'atk-big', attacker: 'Ghalta', target: 'Sitz 2' },
-              { attacker_id: 'atk-fs', attacker: 'Knight', target: 'Sitz 2' },
-              { attacker_id: 'atk-ll', attacker: 'Vampire', target: 'Sitz 2' },
-              { attacker_id: 'atk-ds', attacker: 'Fencing Ace', target: 'Sitz 2' }
+              { attacker_id: 'atk-big', attacker: 'Ghalta', target: 'Seat 2' },
+              { attacker_id: 'atk-fs', attacker: 'Knight', target: 'Seat 2' },
+              { attacker_id: 'atk-ll', attacker: 'Vampire', target: 'Seat 2' },
+              { attacker_id: 'atk-ds', attacker: 'Fencing Ace', target: 'Seat 2' }
             ],
             blocks: [
               { attacker_id: 'atk-big', attacker: 'Ghalta', blocker_id: 'blk-1', blocker: 'Grizzly Bears' },
@@ -72,7 +72,7 @@ def test_combat_preview_deterministic_unblocked_and_single_blocker_math() -> Non
             ]
           }
         };
-        const pv = CP.evaluateCombatPreview(frame, null, { seatName: (s) => `Sitz ${s + 1}` });
+        const pv = CP.evaluateCombatPreview(frame, null, { seatName: (s) => `Seat ${s + 1}` });
         console.log(JSON.stringify(pv));
         """
     )
@@ -152,7 +152,7 @@ def test_combat_preview_live_precommit_blocker_toggle_and_drag_hover() -> None:
             }
           ],
           combat: {
-            attacks: [{ attacker_id: 'opp-atk', attacker: 'Beast Token', target: 'Sitz 1' }],
+            attacks: [{ attacker_id: 'opp-atk', attacker: 'Beast Token', target: 'Seat 1' }],
             blocks: []
           }
         };
@@ -234,8 +234,8 @@ def test_combat_preview_honest_uncertainty_for_tricks_multiblock_complex_and_fac
           ],
           combat: {
             attacks: [
-              { attacker_id: 'a2', attacker: 'Attacker', target: 'Sitz 2' },
-              { attacker_id: 'a3', attacker: 'TriggerGuy', target: 'Sitz 2' }
+              { attacker_id: 'a2', attacker: 'Attacker', target: 'Seat 2' },
+              { attacker_id: 'a3', attacker: 'TriggerGuy', target: 'Seat 2' }
             ],
             blocks: [
               { attacker_id: 'a2', attacker: 'Attacker', blocker_id: 'b1', blocker: 'Morph' },
@@ -249,16 +249,16 @@ def test_combat_preview_honest_uncertainty_for_tricks_multiblock_complex_and_fac
     )
     assert out["withTrickRisk"]["trickRisk"]["risk"] is True
     assert out["withTrickRisk"]["certainty"] == "uncertain"
-    assert any("Tricks" in r for r in out["withTrickRisk"]["uncertaintyReasons"])
+    assert any("tricks" in r for r in out["withTrickRisk"]["uncertaintyReasons"])
 
     assert out["complexOut"]["certainty"] == "uncertain"
     assert out["complexOut"]["creatureOutcomes"]["a2"]["outcome"] == "uncertain"
     assert out["complexOut"]["creatureOutcomes"]["b1"]["outcome"] == "uncertain"
     assert out["complexOut"]["creatureOutcomes"]["a3"]["outcome"] == "uncertain"
     reasons_blob = " ".join(out["complexOut"]["uncertaintyReasons"])
-    assert "Mehrfachblock" in reasons_blob
-    assert "Verdeckte Kreatur" in reasons_blob
-    assert "Trigger" in reasons_blob
+    assert "Multiple blockers" in reasons_blob
+    assert "Face-down creature" in reasons_blob
+    assert "trigger" in reasons_blob
 
 
 def test_combat_preview_static_wiring_and_security_hygiene() -> None:
@@ -377,7 +377,7 @@ def test_combat_preview_enriches_stripped_frame_from_pilot_state_and_facts() -> 
     assert out["uuidDefPv"]["certainty"] == "uncertain"
     assert out["uuidDefPv"]["creatureOutcomes"]["blk-1"]["outcome"] == "uncertain"
     assert out["faceDownPv"]["creatureOutcomes"]["hid-1"]["outcome"] == "uncertain"
-    assert any("Verdeckte Kreatur" in r for r in out["faceDownPv"]["uncertaintyReasons"])
+    assert any("Face-down creature" in r for r in out["faceDownPv"]["uncertaintyReasons"])
 
 
 def test_combat_preview_xmage_redactor_real_payloads_and_review_regressions() -> None:
@@ -502,7 +502,7 @@ def test_combat_preview_xmage_redactor_real_payloads_and_review_regressions() ->
             { seat: 0, life: 20, hand_count: 0, battlefield: [{ object_id: 'b-p0', name: 'Grizzly Bears', power: 2, toughness: 2, tapped: false }] },
             { seat: 1, life: 20, hand_count: 0, battlefield: [{ object_id: 'b-p1', name: 'Grizzly Bears', power: 4, toughness: 4, tapped: true }] }
           ],
-          combat: { attacks: [{ attacker: 'Grizzly Bears', target: 'Sitz 1' }], blocks: [] }
+          combat: { attacks: [{ attacker: 'Grizzly Bears', target: 'Seat 1' }], blocks: [] }
         };
         const dupPv = CP.evaluateCombatPreview(dupFrame, null, {});
 
@@ -541,7 +541,7 @@ def test_combat_preview_xmage_redactor_real_payloads_and_review_regressions() ->
               { seat: 0, life: 20, hand_count: 0, battlefield: [{ object_id: 'a1', name: 'Wurm', power: 6, toughness: 6, tapped: true }] },
               { seat: 1, life: 14, hand_count: 0, battlefield: [] }
             ],
-            combat: { attacks: [{ attacker_id: 'a1', attacker: 'Wurm', target: 'Sitz 2' }], blocks: [] }
+            combat: { attacks: [{ attacker_id: 'a1', attacker: 'Wurm', target: 'Seat 2' }], blocks: [] }
           },
           null,
           {}
@@ -562,8 +562,8 @@ def test_combat_preview_xmage_redactor_real_payloads_and_review_regressions() ->
             ],
             combat: {
               attacks: [
-                { attacker_id: 'atk-a', attacker: 'Bear', target: 'Sitz 1' },
-                { attacker_id: 'atk-b', attacker: 'Ogre', target: 'Sitz 1' }
+                { attacker_id: 'atk-a', attacker: 'Bear', target: 'Seat 1' },
+                { attacker_id: 'atk-b', attacker: 'Ogre', target: 'Seat 1' }
               ],
               blocks: []
             }
@@ -584,7 +584,7 @@ def test_combat_preview_xmage_redactor_real_payloads_and_review_regressions() ->
     )
     # P1 #1
     assert out["stagedReal"]["seatEffects"]["1"]["incomingDamage"] == 2
-    assert out["stagedReal"]["clashes"][0]["defenderLabel"] == "Sitz 2"
+    assert out["stagedReal"]["clashes"][0]["defenderLabel"] == "Seat 2"
     assert out["ledgerPv"]["seatEffects"]["1"]["incomingDamage"] == 2
     # P1 #2 + P2 #4 + P3 #10/#12
     assert out["blkPreSelect"]["visible"] is True
@@ -593,7 +593,7 @@ def test_combat_preview_xmage_redactor_real_payloads_and_review_regressions() ->
     assert out["blkPreSelect"]["seatEffects"]["0"]["newLife"] == 7
     assert out["blkFallbackNoTrick"]["trickRisk"]["risk"] is False
     assert out["blkWithPwUncertain"]["certainty"] == "uncertain"
-    assert any("Planeswalker" in r for r in out["blkWithPwUncertain"]["uncertaintyReasons"])
+    assert any("planeswalker" in r for r in out["blkWithPwUncertain"]["uncertaintyReasons"])
     # P1 #3
     assert out["dtZero"]["blockerDies"] is False
     assert out["dtVsFirstStrike"]["blockerDies"] is False
@@ -610,12 +610,12 @@ def test_combat_preview_xmage_redactor_real_payloads_and_review_regressions() ->
     pw_clash = out["pwHoverPv"]["clashes"][0]
     assert pw_clash["defenderLabel"] == "Nissa, Who Shakes"
     assert pw_clash["playerDamage"] == 0
-    assert "Loyalit." in pw_clash["summaryText"]
+    assert "loyalty damage" in pw_clash["summaryText"]
     pw_named_clash = out["pwFrameNamedPv"]["clashes"][0]
     assert pw_named_clash["defenderLabel"] == "Nissa, Who Shakes"
     assert pw_named_clash["playerDamage"] == 0
     assert pw_named_clash["certainty"] == "uncertain"
-    assert any("Planeswalker" in r for r in pw_named_clash["reasons"])
+    assert any("planeswalker" in r for r in pw_named_clash["reasons"])
     # P3 #13 & #14
     assert out["postDmgPv"]["seatEffects"].get("1", {}).get("delta", 0) == 0
     assert out["postDmgPv"]["certainty"] == "uncertain"
