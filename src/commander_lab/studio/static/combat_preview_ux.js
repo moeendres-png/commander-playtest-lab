@@ -32,6 +32,8 @@
 
   const NON_SELF_KEYWORD_LINE_RE = /\b(?:other creatures|other \w+ you control|creatures blocking|creatures blocked by|blocking creatures|loses|lose|without|can't have|cannot have)\b/i;
 
+  const MUST_BE_BLOCKED_RE = /\bmust be blocked\b|\bmuss geblockt werden\b/i;
+
   function asText(value) {
     return typeof value === "string" ? value.trim() : "";
   }
@@ -1002,11 +1004,271 @@
     };
   }
 
+  /**
+   * Liest einen Counter-Wert (z. B. "loyalty", "defense") aus einer Frame-Karte.
+   * Das Frame liefert Counter als Map {typ: anzahl} (pilotStateToFrame/games.py);
+   * Roh-Pilot-State-Karten tragen eine Liste [{type, count}] — beide Formen lesen.
+   * Nur Frame-Werte, nichts abgeleitet: fehlt der Counter, kommt null zurück.
+   */
+  function counterValue(card, counterType) {
+    if (!card || typeof card !== "object") return null;
+    const raw = card.counters;
+    if (!raw) return null;
+    if (Array.isArray(raw)) {
+      for (const entry of raw) {
+        if (entry && typeof entry.type === "string" && entry.type.toLowerCase() === counterType) {
+          const n = Number(entry.count);
+          if (Number.isFinite(n)) return n;
+        }
+      }
+      return null;
+    }
+    if (typeof raw === "object") {
+      for (const key of Object.keys(raw)) {
+        if (String(key).toLowerCase() === counterType) {
+          const n = Number(raw[key]);
+          if (Number.isFinite(n)) return n;
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Kartenart eines Verteidiger-Permanents aus offenen Frame-Feldern
+   * (type_line/types aus Pilot-State/Facts, sonst Defense-/Loyalty-Counter).
+   */
+  function defenderCardKind(card) {
+    if (!card || typeof card !== "object") return null;
+    const typeLine = typeof card.type_line === "string" ? card.type_line : "";
+    const types = Array.isArray(card.types) ? card.types.map((t) => String(t)) : [];
+    if (/\bBattle\b/i.test(typeLine) || types.some((t) => /^battle$/i.test(t))) return "battle";
+    if (/\bPlaneswalker\b/i.test(typeLine) || types.some((t) => /planeswalker/i.test(t))) return "planeswalker";
+    if (counterValue(card, "defense") !== null) return "battle";
+    if (counterValue(card, "loyalty") !== null) return "planeswalker";
+    return "permanent";
+  }
+
+  /**
+   * Löst eine defender_id einer Angriffs-Option auf die Anzeige-Daten des
+   * DefenderPickers auf — ausschließlich aus dem Frame: Leben aus
+   * frame.players[].life, Loyalty/Defense aus den Countern der Karte,
+   * Controller = Sitz, auf dessen Battlefield die Karte im Frame liegt.
+   */
+  function resolveDefenderChoice(defenderRef, labelText, attackerName, frame, players, seatNameFn, psPlayers, psCardById, facts) {
+    const directSeat = matchSeatFromPlayers(defenderRef, players, seatNameFn, psPlayers);
+    let seat = directSeat;
+    if (seat === null) {
+      const labelTarget = extractAttackLabelTarget(labelText, attackerName);
+      if (labelTarget) seat = matchSeatFromPlayers(labelTarget, players, seatNameFn, psPlayers);
+    }
+    if (seat !== null) {
+      const player = players.find((p) => p && p.seat === seat) || null;
+      const life = player && typeof player.life === "number" && Number.isFinite(player.life) ? player.life : null;
+      return {
+        defenderRef: defenderRef !== undefined ? defenderRef : null,
+        kind: "player",
+        label: seatNameFn(seat),
+        seat,
+        objectId: null,
+        controllerSeat: seat,
+        controllerLabel: seatNameFn(seat),
+        life,
+        loyalty: null,
+        defense: null,
+        valueLabel: life !== null ? `Leben: ${life}` : null
+      };
+    }
+    const labelTarget = extractAttackLabelTarget(labelText, attackerName);
+    const rawRef = defenderRef ? String(defenderRef).trim() : "";
+    const fallbackName = labelTarget || (rawRef && !/^[0-9a-f-]{36}$/i.test(rawRef) ? rawRef : null);
+    const found = findCardAcrossBoard(frame, rawRef || null, fallbackName, psCardById, facts);
+    if (found) {
+      const kind = defenderCardKind(found.card);
+      const loyalty = counterValue(found.card, "loyalty");
+      const defense = counterValue(found.card, "defense");
+      return {
+        defenderRef: defenderRef !== undefined ? defenderRef : null,
+        kind,
+        label: found.card.name || fallbackName || "Permanent",
+        seat: null,
+        objectId: found.card.object_id || rawRef || null,
+        controllerSeat: Number.isInteger(found.seat) ? found.seat : null,
+        controllerLabel: Number.isInteger(found.seat) ? seatNameFn(found.seat) : null,
+        life: null,
+        loyalty: kind === "planeswalker" ? loyalty : null,
+        defense: kind === "battle" ? defense : null,
+        valueLabel: kind === "planeswalker" && loyalty !== null
+          ? `Loyalty: ${loyalty}`
+          : (kind === "battle" && defense !== null ? `Defense: ${defense}` : null)
+      };
+    }
+    return {
+      defenderRef: defenderRef !== undefined ? defenderRef : null,
+      kind: "unknown",
+      label: fallbackName || "Verteidiger",
+      seat: null,
+      objectId: null,
+      controllerSeat: null,
+      controllerLabel: null,
+      life: null,
+      loyalty: null,
+      defense: null,
+      valueLabel: null
+    };
+  }
+
+  /**
+   * Ungeblocktes Schadenspotenzial eines Angreifers nur aus offenen Werten
+   * (Stärke ×2 bei Doppelschlag, wie in der Kampf-Vorschau). Bei komplexem
+   * oder unbekanntem Kartenzustand null — dann gibt es keine Warn-Aussage.
+   */
+  function attackerPotentialDamage(atkCard) {
+    if (!atkCard || typeof atkCard !== "object") return null;
+    if (detectComplexCombatText(atkCard).complex) return null;
+    const power = Number(atkCard.power);
+    if (!Number.isFinite(power)) return null;
+    const kw = extractKeywords(atkCard);
+    return Math.max(0, power) * (kw.doubleStrike ? 2 : 1);
+  }
+
+  function buildChoiceWarnings(choice, potentialDamage, attackerName) {
+    const warnings = [];
+    if (choice.kind === "player") {
+      if (choice.life === null) {
+        warnings.push({ code: "value_unknown", text: `Lebenspunkte von ${choice.label} stehen nicht im Frame` });
+      } else if (potentialDamage !== null && potentialDamage > 0 && potentialDamage >= choice.life) {
+        warnings.push({
+          code: "lethal",
+          text: `Tödlicher Schaden möglich: ${attackerName} kann ungeblockt ${potentialDamage} Schaden zufügen (Leben: ${choice.life})`
+        });
+      }
+    } else if (choice.kind === "planeswalker") {
+      if (choice.loyalty === null) {
+        warnings.push({ code: "value_unknown", text: `Loyalty von ${choice.label} steht nicht im Frame` });
+      } else if (potentialDamage !== null && potentialDamage > 0 && potentialDamage >= choice.loyalty) {
+        warnings.push({
+          code: "destroys_planeswalker",
+          text: `Kann ${choice.label} ungeblockt zerstören: ${potentialDamage} Schaden (Loyalty: ${choice.loyalty})`
+        });
+      }
+    } else if (choice.kind === "battle") {
+      if (choice.defense === null) {
+        warnings.push({ code: "value_unknown", text: `Defense von ${choice.label} steht nicht im Frame` });
+      } else if (potentialDamage !== null && potentialDamage > 0 && potentialDamage >= choice.defense) {
+        warnings.push({
+          code: "defeats_battle",
+          text: `Kann ${choice.label} ungeblockt besiegen: ${potentialDamage} Schaden (Defense: ${choice.defense})`
+        });
+      }
+    } else if (choice.kind === "unknown") {
+      warnings.push({ code: "value_unknown", text: `Verteidiger-Daten für ${choice.label} stehen nicht im Frame` });
+    }
+    return warnings;
+  }
+
+  /**
+   * DefenderPicker-Modell für die Angriffs-Deklaration (#1903, Folgepaket zu
+   * #1827): Gruppiert die legal_options einer declare_attacker-Entscheidung je
+   * Angreifer nach Verteidiger und reichert jede echte Auswahl mit den Werten
+   * an, die das Frame offen zeigt (Leben / Loyalty / Defense / Controller).
+   * needed ist nur wahr, wenn mindestens ein Angreifer mehr als einen legalen
+   * Verteidiger hat — bei genau einem legalen Ziel gibt es keinen Dialog.
+   * Angriffs-Steuern stehen nicht im Frame und werden hier bewusst nicht
+   * geschätzt oder angezeigt.
+   */
+  function buildDefenderPicker(frame, pendingDecision, options) {
+    const empty = { needed: false, attackers: [], warnings: [] };
+    if (!frame || typeof frame !== "object") return empty;
+    if (!pendingDecision || pendingDecision.decision_class !== "declare_attacker") return empty;
+    const legal = Array.isArray(pendingDecision.legal_options) ? pendingDecision.legal_options : [];
+    if (!legal.length) return empty;
+    const players = Array.isArray(frame.players) ? frame.players : [];
+    const opts = options && typeof options === "object" ? options : {};
+    const seatNameFn = typeof opts.seatName === "function" ? opts.seatName : (s) => `Sitz ${s + 1}`;
+    const facts = opts.facts && typeof opts.facts === "object" ? opts.facts : null;
+    const psPlayers = Array.isArray(pendingDecision.pilot_state && pendingDecision.pilot_state.players)
+      ? pendingDecision.pilot_state.players
+      : [];
+    const psCardById = buildPilotStateCardMap(pendingDecision);
+
+    const byAttacker = new Map();
+    for (const opt of legal) {
+      if (!opt || opt.option_type === "hold_attacker") continue;
+      const meta = opt.metadata && typeof opt.metadata === "object" ? opt.metadata : {};
+      const attackerId = meta.object_id || null;
+      if (!attackerId) continue;
+      if (!byAttacker.has(attackerId)) byAttacker.set(attackerId, []);
+      byAttacker.get(attackerId).push(opt);
+    }
+    if (!byAttacker.size) return empty;
+
+    const attackers = [];
+    const warningTexts = [];
+    const pushWarningText = (text) => {
+      if (text && !warningTexts.includes(text)) warningTexts.push(text);
+    };
+
+    for (const [attackerId, atkOptions] of byAttacker) {
+      const found = findCardAcrossBoard(frame, attackerId, null, psCardById, facts, pendingDecision.seat);
+      const atkCard = found ? found.card : null;
+      const firstMeta = atkOptions[0].metadata && typeof atkOptions[0].metadata === "object" ? atkOptions[0].metadata : {};
+      const attackerName = (atkCard && atkCard.name) || firstMeta.name || "Angreifer";
+      const potentialDamage = attackerPotentialDamage(atkCard);
+
+      const attackerWarnings = [];
+      if (atkCard && MUST_BE_BLOCKED_RE.test(cardRulesText(atkCard))) {
+        attackerWarnings.push({
+          code: "must_be_blocked",
+          text: `${attackerName} muss geblockt werden, wenn möglich (Kartentext)`
+        });
+      }
+
+      const choiceMap = new Map();
+      for (const opt of atkOptions) {
+        const meta = opt.metadata && typeof opt.metadata === "object" ? opt.metadata : {};
+        const choice = resolveDefenderChoice(meta.defender_id, opt.label, attackerName, frame, players, seatNameFn, psPlayers, psCardById, facts);
+        const key = choice.kind === "player" && Number.isInteger(choice.seat)
+          ? `seat:${choice.seat}`
+          : (choice.objectId ? `object:${choice.objectId}` : `label:${choice.label}`);
+        if (!choiceMap.has(key)) {
+          choice.optionIds = [];
+          choice.warnings = buildChoiceWarnings(choice, potentialDamage, attackerName);
+          choiceMap.set(key, choice);
+        }
+        if (opt.option_id) choiceMap.get(key).optionIds.push(opt.option_id);
+      }
+      const choices = [...choiceMap.values()];
+
+      attackerWarnings.forEach((w) => pushWarningText(w.text));
+      for (const choice of choices) choice.warnings.forEach((w) => pushWarningText(w.text));
+
+      attackers.push({
+        attackerId,
+        attackerName,
+        attackerPt: atkCard && Number.isFinite(Number(atkCard.power)) && Number.isFinite(Number(atkCard.toughness))
+          ? `${atkCard.power}/${atkCard.toughness}`
+          : null,
+        potentialDamage,
+        needsChoice: choices.length > 1,
+        warnings: attackerWarnings,
+        choices
+      });
+    }
+
+    return {
+      needed: attackers.some((a) => a.needsChoice),
+      attackers,
+      warnings: warningTexts
+    };
+  }
+
   return {
     COMBAT_STEPS: new Set([...PRE_DAMAGE_COMBAT_STEPS, ...POST_DAMAGE_COMBAT_STEPS]),
     extractKeywords,
     detectComplexCombatText,
     detectHiddenCombatTrickRisk,
+    buildDefenderPicker,
     evaluateCombatPreview,
     simulateOneVsOne
   };
