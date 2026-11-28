@@ -1162,7 +1162,7 @@ function seatPanel(player, frame) {
         "aria-label": seatAria(player.seat, seatClick),
         onclick: (event) => boardClick({ type: "seat", seat: player.seat }, event.currentTarget)
       }, seatClickText(seatClick)),
-      info.style !== undefined && info.pilot !== "Mensch" && h("span", { class: "pill", title: `AI style: ${info.style} (${info.style_name || ""})` }, `Style ${info.style}`),
+      info.style !== undefined && info.pilot !== "Mensch" && h("span", { class: "pill", title: `AI style ${info.style} (${info.style_name || ""})` }, `Style ${info.style}`),
       info.deck_plan && h("span", { class: "pill link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan"),
       player.lost && h("span", { class: "pill bad" }, "eliminated"),
       last && winners.includes(player.seat) && h("span", { class: "pill warn" }, "Winner"),
