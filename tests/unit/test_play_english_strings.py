@@ -30,9 +30,13 @@ PLAY_JS_FILES = (
     "play_p1a.js",
 )
 
-# Exact literal -> reason it may stay German. Keep this list empty unless a literal is data that
-# is matched against, not shown.
-ALLOWED_LITERALS: dict[str, str] = {}
+# Exact literal -> reason it may stay German.
+ALLOWED_LITERALS: dict[str, str] = {
+    "(verdeckt)": (
+        "data sentinel: the server (games.py, postgame.py) writes it for a hidden card and recorded "
+        "game logs contain it; the page compares against it and never shows it as text"
+    ),
+}
 
 UMLAUT_RE = re.compile(r"[äöüÄÖÜß]")
 
