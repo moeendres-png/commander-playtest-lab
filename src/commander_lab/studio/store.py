@@ -1057,20 +1057,9 @@ def register_migration_backup(backup: _MigrationBackup | None) -> None:
     _migration_backup = backup
 
 
-def stored_schema_version(path: Path) -> int | None:
-    """The ``meta.schema_version`` of a store file, read with a plain read-only query.
-
-    ``None`` only when there is no file, the file has no ``meta`` table (never prepared) or no
-    version row (a new store). Every other failure (a hot rollback journal that a read-only
-    probe cannot replay, a lock held by another connection, a damaged file) propagates: an
-    unreadable version is not "nothing to migrate" and must not skip the mandatory backup
-    (fail closed). Nothing is created or written, so it is safe to call before ``_prepare``.
-    """
-    if not path.is_file():
-        return None
-    connection = sqlite3.connect(
-        f"{path.as_uri()}?mode=ro", uri=True, timeout=STORE_TIMEOUT_SECONDS
-    )
+def _read_schema_version(path: Path, *, read_only: bool) -> int | None:
+    target = f"{path.as_uri()}?mode=ro" if read_only else str(path)
+    connection = sqlite3.connect(target, uri=read_only, timeout=STORE_TIMEOUT_SECONDS)
     try:
         row = connection.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
     except sqlite3.OperationalError as error:
@@ -1082,6 +1071,29 @@ def stored_schema_version(path: Path) -> int | None:
     return int(row[0]) if row is not None else None
 
 
+def stored_schema_version(path: Path, *, recover: bool = False) -> int | None:
+    """The ``meta.schema_version`` of a store file.
+
+    ``None`` only when there is no file, the file has no ``meta`` table (never prepared) or no
+    version row (a new store). The first read is read-only. When it fails for another reason
+    (typically a hot rollback journal left by a crashed writer, which a read-only connection
+    cannot replay), ``recover=True`` reads again through a normal connection: that is SQLite's
+    own crash recovery, which only rolls back the unfinished transaction, exactly as the open
+    of the store would. A lock still held by another connection, a damaged file or a failed
+    recovery propagates: an unreadable version is never "nothing to migrate" and never skips
+    the mandatory backup (fail closed). With ``recover=False`` (the dry run) nothing is ever
+    written and the read-only error propagates.
+    """
+    if not path.is_file():
+        return None
+    try:
+        return _read_schema_version(path, read_only=True)
+    except sqlite3.OperationalError:
+        if not recover:
+            raise
+    return _read_schema_version(path, read_only=False)
+
+
 def _backup_before_migration(directory: Path, path: Path) -> None:
     """Mandatory backup of a file store before a schema migration (#1703, Owner 2026-11-28).
 
@@ -1090,7 +1102,7 @@ def _backup_before_migration(directory: Path, path: Path) -> None:
     no backup function is registered or the backup fails, the error propagates and the store is
     not touched (fail closed). New stores and stores at the current version need none.
     """
-    version = stored_schema_version(path)
+    version = stored_schema_version(path, recover=True)
     if version is None or version >= SCHEMA_VERSION:
         return
     if _migration_backup is None:

@@ -158,19 +158,45 @@ def _leave_hot_journal(path: Path) -> Path:
     return journal
 
 
-def test_a_hot_journal_refuses_the_open_and_changes_nothing(tmp_path: Path) -> None:
-    """#1703 review P1: a probe that cannot read must not read as "nothing to back up"."""
+def test_a_hot_journal_is_recovered_then_backed_up_and_the_dry_run_stays_read_only(
+    tmp_path: Path,
+) -> None:
+    """#1703 review P1 + re-review P2: a probe that cannot read never reads as "nothing to back
+    up"; the dry run fails closed without writing, and the open recovers the journal the way
+    SQLite does (rolls back the unfinished transaction), then takes the mandatory backup."""
     path = _make_21_store(tmp_path / "data")
     journal = _leave_hot_journal(path)
     before = (path.read_bytes(), journal.read_bytes())
     with pytest.raises(sqlite3.OperationalError):
-        StudioStore.open(tmp_path / "data")
-    assert (path.read_bytes(), journal.read_bytes()) == before
-    assert not (tmp_path / "data-backups").exists()
-    with pytest.raises(sqlite3.OperationalError):
-        store_module.stored_schema_version(path)
+        store_module.stored_schema_version(path)  # read-only probe: no recovery
     with pytest.raises(sqlite3.OperationalError):
         migrate.dry_run(tmp_path / "data")
+    assert (path.read_bytes(), journal.read_bytes()) == before  # the dry run wrote nothing
+    StudioStore.open(tmp_path / "data").close()
+    assert not journal.exists()
+    assert _version(path) == "22"
+    backups = list(
+        (tmp_path / "data-backups").glob(
+            "pre-schema-22-*/commander-studio-backup-*/" + DATABASE_NAME
+        )
+    )
+    assert len(backups) == 1
+    assert _version(backups[0]) == "21"  # the recovered store, saved before the migration
+    assert "junk" not in {
+        r[0] for r in sqlite3.connect(backups[0]).execute("SELECT name FROM sqlite_master")
+    }
+
+
+def test_a_hot_journal_on_a_current_store_still_opens(tmp_path: Path) -> None:
+    """Re-review P2: a crash during any write must not leave the Studio unopenable."""
+    StudioStore.open(tmp_path / "data").close()
+    path = tmp_path / "data" / DATABASE_NAME
+    journal = _leave_hot_journal(path)
+    store = StudioStore.open(tmp_path / "data")
+    store.close()
+    assert not journal.exists()
+    assert _version(path) == "22"
+    assert not (tmp_path / "data-backups").exists()
 
 
 def test_a_locked_store_refuses_the_open_promptly(

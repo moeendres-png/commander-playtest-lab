@@ -1856,7 +1856,7 @@ function podWinBaseText(fig, completed) {
   }
   return fig.drawsHidden ? ` (${StudioUI.numFlex(fig.wins, 1)}/${StudioUI.num(fig.base, 0)} abgeschlossene)` : "";
 }
-const RUN_DRAWS_NOTE_POD = "* Enthält Läufe mit Unentschieden und ohne gespeicherte Unentschieden-Zahl (vor Schema 22): hier Siege / alle abgeschlossenen Partien (ein Unentschieden steht im Nenner und wirkt wie eine Niederlage); Läufe mit gespeicherter Zahl zählen nur Partien mit Sieger (#1856).";
+const RUN_DRAWS_NOTE_POD = "* Gemischter Pod: mindestens ein Lauf hat keine gespeicherte Unentschieden-Zahl (vor Schema 22). Deshalb zählt hier für alle Läufe Siege / alle abgeschlossenen Partien; ein Unentschieden steht im Nenner und wirkt wie eine Niederlage (#1856).";
 const RUN_DRAWS_NOTE_RUN = "* Lauf mit Unentschieden und ohne gespeicherte Unentschieden-Zahl (vor Schema 22): die Siegrate zählt nur Partien mit Sieger, die Spalte „Spiele“ alle abgeschlossenen Partien (#1856).";
 // The games the win rate is based on: those with a winner (older records: all finished ones).
 function batchDecided(summary) {
