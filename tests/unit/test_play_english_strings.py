@@ -32,6 +32,15 @@ PLAY_JS_FILES = (
 
 # Exact literal -> reason it may stay German.
 ALLOWED_LITERALS: dict[str, str] = {
+    "Mensch": (
+        "data: the pilot label the server writes for a human seat (games.py HUMAN_PILOT_LABEL) and "
+        "recorded game logs contain; compared against, shown as Human"
+    ),
+    "abgebrochen": (
+        "data: failure message the server writes for a cancelled game (games.py); compared against, "
+        "shown as cancelled"
+    ),
+    "partie": "URL query parameter of the links from the other pages (partie.html?partie=ID)",
     "(verdeckt)": (
         "data sentinel: the server (games.py, postgame.py) writes it for a hidden card and recorded "
         "game logs contain it; the page compares against it and never shows it as text"
@@ -60,6 +69,14 @@ _GERMAN_WORD_TEXT = (
     "offen sekunden minuten zeigen anzeigen ausblenden einblenden öffnen schliessen "
     "warten wartet gesperrt fehler fehlgeschlagen erfolgreich laden geladen speichern "
     "gespeichert beendet laufend unbekannt herkunft simuliert gespielt mensch"
+        " abgebrochen stil aggressiv ausgeglichen defensiv kontrollierend druckvoll beginn ende"
+        " enttappen versorgung ziehen kampfbeginn kampfende kampfschaden erstschlagschaden endsegment"
+        " aufräumen wahl reihenfolge verteilung modus stapelwahl zielmenge ersatzeffekt sonderaktion"
+        " spiele wirke aktiviere greift blockt geblockt gift gewinn motoren antworten summe teil wert"
+        " notiz ergebnis dauer epoche eigene klicks gezogen gewirkt fokus raster angriffsziel"
+        " spielbar gesperrt vorgemerkt sieger leer keiner allgemein ansicht bedingung"
+        " zeitleiste anhalten erneut versuchen technische versiegelt läuft gewertet"
+        " ausgeschieden zuschauer-modus entscheidungen verbindung unterbrochen"
 )
 GERMAN_WORDS = frozenset(_GERMAN_WORD_TEXT.split())
 
