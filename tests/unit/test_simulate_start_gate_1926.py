@@ -7,12 +7,14 @@ SHA is a controlled value here, a real JAR is NOT_RUN."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
 
-from commander_lab.studio import experiments, start_gate
+from commander_lab.studio import deck_series, experiments, start_gate
+from commander_lab.studio.__main__ import main as cli_main
 from commander_lab.studio.store import StudioStore
 from tests.unit.test_studio_experiments import (  # noqa: F401  (fixture re-use)
     HEADERS,
@@ -204,3 +206,90 @@ def test_the_readiness_rows_show_the_three_fingerprints(
     assert rows()["bridge_jar_sha256"] == "FAIL"
     jar["sha"] = None
     assert rows()["bridge_jar_sha256"] == "UNKNOWN"
+
+
+def _tree(folder_of: dict[str, object]) -> dict[str, tuple[int, int]]:
+    root = Path(str(folder_of["folder"]))
+    return {
+        p.relative_to(root).as_posix(): (p.stat().st_size, p.stat().st_mtime_ns)
+        for p in sorted(root.rglob("*"))
+        if p.is_file() and not p.name.endswith(("-wal", "-shm"))
+    }
+
+
+def test_the_preview_returns_the_values_and_writes_nothing(
+    gate_lab: dict[str, object], jar: dict[str, str | None], capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan(gate_lab["revs"])  # type: ignore[arg-type]
+    client = gate_lab["client"]
+    assert isinstance(client, TestClient)
+    before = _tree(gate_lab)
+    res = client.post("/api/experiments/fingerprints", headers=HEADERS, json=plan)
+    assert res.status_code == 200, res.text
+    values = res.json()["fingerprints"]
+    assert values == _registered(gate_lab, plan)
+    assert values["bridge_jar_sha256"] == JAR and set(values) >= {
+        "pilot_fingerprint",
+        "deck_hash:base",
+        "deck_hash:variant",
+    }
+    plan_file = Path(str(gate_lab["folder"])) / "preview_plan.json"
+    plan_file.write_text(json.dumps(plan), encoding="utf-8")
+    before = _tree(gate_lab)
+    capsys.readouterr()
+    code = cli_main(
+        ["--data", str(gate_lab["folder"]), "experiment", "fingerprints", "--plan", str(plan_file)]
+    )
+    assert code == 0
+    assert json.loads(capsys.readouterr().out)["fingerprints"] == values
+    assert _tree(gate_lab) == before
+    assert _experiment_dirs(gate_lab) == []
+
+
+def test_pinned_expected_fingerprints_do_not_change_the_plan_sha(
+    gate_lab: dict[str, object], jar: dict[str, str | None]
+) -> None:
+    revs = gate_lab["revs"]
+    assert isinstance(revs, dict)
+    plan = _plan(revs)
+    pinned = {**plan, "expected_fingerprints": _registered(gate_lab, plan)}
+    plain_model = experiments.ExperimentPlan.model_validate(plan)
+    pinned_model = experiments.ExperimentPlan.model_validate(pinned)
+    dumped = plain_model.model_dump(by_alias=True, mode="json")
+    assert "expected_fingerprints" not in dumped  # an existing plan hashes as before
+    assert pinned_model.model_dump(by_alias=True, mode="json") == dumped
+    res = _post(gate_lab, pinned)
+    assert res.status_code == 200, res.text
+    started = res.json()
+    _wait(Path(str(gate_lab["folder"])), started["series_id"])
+    store = StudioStore.open(Path(str(gate_lab["folder"])))
+    try:
+        resolved = experiments.resolve_plan(store, plain_model)
+    finally:
+        store.close()
+    assert started["plan_sha"] == deck_series.plan_sha(dumped, resolved)
+
+
+def test_a_pinned_plan_with_a_changed_deck_is_refused_without_extra_arguments(
+    gate_lab: dict[str, object], jar: dict[str, str | None], capsys: pytest.CaptureFixture[str]
+) -> None:
+    revs = gate_lab["revs"]
+    assert isinstance(revs, dict)
+    plan = _plan(revs)
+    pinned = {**plan, "expected_fingerprints": _registered(gate_lab, plan)}
+    _set_deck_hash(gate_lab, revs["variant"], "9" * 64)
+    res = _post(gate_lab, pinned)  # API: no `expected`, no flag
+    assert res.status_code == 409 and "deck_hash:variant" in res.json()["detail"]
+    plan_file = Path(str(gate_lab["folder"])) / "pinned_plan.json"
+    plan_file.write_text(json.dumps(pinned), encoding="utf-8")
+    capsys.readouterr()
+    assert (
+        cli_main(["--data", str(gate_lab["folder"]), "experiment", "--plan", str(plan_file)]) == 2
+    )
+    assert "deck_hash:variant" in capsys.readouterr().err
+    assert _experiment_dirs(gate_lab) == []
+    # the explicit override still starts, and carries the note
+    res = _post(gate_lab, pinned, confirm_fingerprint_deviation=True)
+    assert res.status_code == 200, res.text
+    assert res.json()["fingerprint_deviation"] == ["Fingerabdruck-Abweichung: deck_hash:variant"]
+    _wait(Path(str(gate_lab["folder"])), res.json()["series_id"])

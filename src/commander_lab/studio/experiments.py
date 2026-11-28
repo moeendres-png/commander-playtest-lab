@@ -91,6 +91,10 @@ class ExperimentPlan(BaseModel):
     )
     first_seed: int = Field(ge=0, le=2_000_000_000)
     stop_rule: Literal["obf_looks"] = "obf_looks"
+    #: Values the plan registered earlier (output of ``registered_fingerprints``, #1926). The
+    #: start gate compares them with the ones recomputed at the start. Excluded from the dump,
+    #: so the key never enters ``plan_sha``: a plan without it hashes exactly as before.
+    expected_fingerprints: dict[str, str | None] | None = Field(default=None, exclude=True)
 
     @model_validator(mode="after")
     def _check_variants(self) -> ExperimentPlan:
@@ -373,7 +377,8 @@ def start_experiment(
 
     Start gate (#1926): the pilot fingerprint, the bridge JAR SHA-256 and the deck hashes
     recomputed now must equal ``expected`` (values registered earlier, see
-    ``registered_fingerprints``; default: the values this registration records). A mismatch
+    ``registered_fingerprints``; default: the plan's ``expected_fingerprints``, else the values
+    this registration records). A mismatch
     or an unknown value raises ``StartGateRefused`` before anything is written;
     ``confirm_fingerprint_deviation`` starts anyway and the experiment permanently carries
     ``Fingerabdruck-Abweichung: <field>`` (plan record, series result, history, detail).
@@ -399,7 +404,9 @@ def start_experiment(
     gate = start_gate.start_gate(
         {"resolved": resolved, "provenance": {"bridge_jar_sha256": jar_sha}},
         current,
-        expected=current if expected is None else expected,
+        expected=current
+        if expected is None and plan.expected_fingerprints is None
+        else (plan.expected_fingerprints if expected is None else expected),
     )
     deviation = start_gate.deviation_notes(gate)
     if deviation and not confirm_fingerprint_deviation:

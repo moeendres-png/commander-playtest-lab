@@ -1754,6 +1754,24 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         finally:
             store.close()
 
+    @app.post("/api/experiments/fingerprints")
+    def experiment_fingerprints(plan: experiments.ExperimentPlan) -> dict[str, object]:
+        """Read-only preview (#1926): the pilot fingerprint, bridge JAR SHA-256 and deck
+        hashes a registration of this plan records now. Pin them in the plan file as
+        ``expected_fingerprints`` and the start gate holds the start to them. No write."""
+        store = open_store()
+        try:
+            return {
+                "schema": "studio-experiment-fingerprints-1",
+                "fingerprints": experiments.registered_fingerprints(store, games_home(), plan),
+            }
+        except KeyError as error:
+            raise HTTPException(404, f"unknown deck revision: {error}") from error
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        finally:
+            store.close()
+
     @app.post("/api/experiments/rebuild-index")
     def rebuild_experiment_index() -> dict[str, object]:
         """Rebuild the experiment index from plan, run, decision and old series files."""
