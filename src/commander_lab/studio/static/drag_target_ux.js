@@ -17,7 +17,7 @@ const StudioDragTargetUX = (() => {
     let dropHint = "⚡ Release: run action";
     if (info.actionKind === "play_land") {
       arrowKind = "land";
-      dropHint = "🌱 Loslassen: Land aufs Feld spielen";
+      dropHint = "🌱 Release: play land onto the battlefield";
     } else if (info.actionKind === "cast_spell") {
       arrowKind = "spell";
       dropHint = info.manaPreview && info.manaPreview.hasCost

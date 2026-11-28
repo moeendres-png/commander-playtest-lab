@@ -1164,7 +1164,7 @@ function seatPanel(player, frame) {
       }, seatClickText(seatClick)),
       info.style !== undefined && info.pilot !== "Mensch" && h("span", { class: "pill", title: `AI style: ${info.style} (${info.style_name || ""})` }, `Style ${info.style}`),
       info.deck_plan && h("span", { class: "pill link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan"),
-      player.lost && h("span", { class: "pill bad" }, "ausgeschieden"),
+      player.lost && h("span", { class: "pill bad" }, "eliminated"),
       last && winners.includes(player.seat) && h("span", { class: "pill warn" }, "Winner"),
       h("button", {
         type: "button",
@@ -2490,7 +2490,7 @@ function renderStackRail(frame, atLiveTail) {
     : rawRail;
   if (countBadge) countBadge.textContent = rail.length ? `(${rail.length})` : "";
   if (!rail.length) {
-    stack.append(h("span", { class: "muted" }, "leer"));
+    stack.append(h("span", { class: "muted" }, "empty"));
     return;
   }
   for (const item of rail) {
@@ -3437,7 +3437,7 @@ async function openGame(gameId) {
   const epochLabel = header.covered_by_sealed_epoch ? "sealed" : (header.bridge_qualification_state || "unknown");
   // The same reading as the pill (the server's cohort), so the two statements never differ.
   const cohort = StudioCohort.cohortOf(state.cohortRecord);
-  const modeLabel = cohort === StudioCohort.PLAYED ? "Human vs. AI" : cohort === StudioCohort.SIMULATED ? `KI: ${header.pilot || "?"}` : "Origin unknown";
+  const modeLabel = cohort === StudioCohort.PLAYED ? "Human vs. AI" : cohort === StudioCohort.SIMULATED ? `AI: ${header.pilot || "?"}` : "Origin unknown";
   const seedLabel = header.seed !== undefined && header.seed !== null ? `Seed ${header.seed}` : "Seed unknown";
   $("game-info").textContent = `${seedLabel} · Rules: XMage ${String(header.engine_commit || "").slice(0, 10) || "–"} · Bridge JAR: ${jarShort} · Epoch: ${epochLabel} · ${modeLabel} · started ${header.started_at || "–"}`;
   $("table").classList.toggle("one", (header.seats || []).length <= 1);
@@ -3800,7 +3800,7 @@ async function newGame(wantedRevision) {
       select.value = value;
       const sSelect = h("select", { class: "opp-style style-pick" }, ...styleOptions());
       if (chosenStyles[index] !== undefined) sSelect.value = normalizeStyleOption(chosenStyles[index]);
-      seats.append(h("label", null, `Seat ${index + 2} (AI) `, select, " Stil ", sSelect));
+      seats.append(h("label", null, `Seat ${index + 2} (AI) `, select, " Style ", sSelect));
     }
   };
   const initialCount = savedTable && Number.isInteger(savedTable.count) ? savedTable.count : null;
@@ -3824,7 +3824,7 @@ async function newGame(wantedRevision) {
       const select = buildOpponentSelect(table.opponents, revisions);
       select.value = id;
       const sSelect = h("select", { class: "opp-style style-pick" }, ...styleOptions());
-      seats.append(h("label", null, `Seat ${index + 2} (AI) `, select, " Stil ", sSelect));
+      seats.append(h("label", null, `Seat ${index + 2} (AI) `, select, " Style ", sSelect));
     });
   };
   const podButtons = table.pods ? Object.entries(table.pods).map(([name, ids]) =>
