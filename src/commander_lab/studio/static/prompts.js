@@ -182,11 +182,11 @@ const StudioPrompts = (() => {
         return "Should your commander return to the command zone instead?";
       }
       if (/^pay\s+(\{[^}]+\}|\d+)/i.test(lower)) {
-        return `Do you want to pay the cost (${cleanSubject(clean)})?`;
+        return `Would you like to pay the cost (${cleanSubject(clean)})?`;
       }
       return clean
-        ? `Do you want to use this effect? (${cleanSubject(clean)})`
-        : "Do you want to use this ability or option?";
+        ? `Would you like to use this effect? (${cleanSubject(clean)})`
+        : "Would you like to use this ability or option?";
     }
 
     const selectCardMatch = /^(?:select|choose)\s+(?:a|an|up to (\d+)|(\d+))?\s*(cards?|permanents?|creatures?|lands?|spells?|artifacts?|enchantments?|objects?)\b(.*)$/i.exec(clean);
@@ -238,7 +238,7 @@ const StudioPrompts = (() => {
       }
       if (pending) {
         return stackLen > 0
-          ? "You have priority with the stack non-empty — do you want to respond?"
+          ? "You have priority with a spell or ability on the stack — do you want to respond?"
           : "You have priority during an opponent's turn — respond or pass?";
       }
     }
