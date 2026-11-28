@@ -7,7 +7,7 @@ body.build-studio #brand {
 }
 
 body.build-studio #areas a[aria-current="page"] {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
@@ -20,7 +20,7 @@ body.build-studio #top {
 body.build-studio #quick-add-open {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
   border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
   background: color-mix(in srgb, var(--accent) 12%, var(--panel2));
   font-weight: 600;
@@ -28,9 +28,9 @@ body.build-studio #quick-add-open {
 
 body.build-studio #quick-add-open kbd {
   font-family: ui-monospace, monospace;
-  font-size: 11px;
-  padding: 1px 5px;
-  border-radius: 4px;
+  font-size: var(--fs-xs);
+  padding: 1px var(--sp-1);
+  border-radius: var(--radius-1);
   background: var(--panel);
   border: 1px solid var(--line);
   color: var(--muted);
@@ -39,7 +39,7 @@ body.build-studio #quick-add-open kbd {
 body.build-studio #filters {
   background: color-mix(in srgb, var(--panel) 94%, var(--bg));
   border-bottom: 1px solid var(--line);
-  box-shadow: 0 4px 14px color-mix(in srgb, #000 12%, transparent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--ink-void) 12%, transparent);
 }
 
 body.build-studio #pool-body {
@@ -50,20 +50,20 @@ body.build-studio #pool-body {
 }
 
 body.build-studio .tile {
-  border-radius: 12px;
-  box-shadow: 0 4px 14px color-mix(in srgb, #000 22%, transparent);
+  border-radius: var(--radius-3);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--ink-void) 22%, transparent);
   transition: transform .16s ease, box-shadow .18s ease, border-color .16s ease;
 }
 
 body.build-studio .tile:hover {
   transform: translateY(-3px);
-  box-shadow: 0 10px 24px color-mix(in srgb, #000 34%, transparent);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--ink-void) 34%, transparent);
   border-color: color-mix(in srgb, var(--accent) 80%, var(--line));
 }
 
 body.build-studio .tile.in {
   border: 2px solid var(--good);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 24%, transparent), 0 8px 20px color-mix(in srgb, #000 26%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 24%, transparent), 0 8px 20px color-mix(in srgb, var(--ink-void) 26%, transparent);
 }
 
 body.build-studio .tile-media {
@@ -75,14 +75,14 @@ body.build-studio .tile .qty-badge {
   bottom: 8px;
   right: 8px;
   z-index: 2;
-  padding: 2px 7px;
-  border-radius: 999px;
-  font-size: 12px;
+  padding: var(--sp-0) var(--sp-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-s);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   background: var(--good);
-  color: #06140d;
-  box-shadow: 0 2px 8px #0008;
+  color: var(--good-fg);
+  box-shadow: 0 2px 8px color-mix(in srgb,var(--shadow-tint) 53%,transparent);
 }
 
 body.build-studio .tile .bar {
@@ -138,7 +138,7 @@ body.build-studio .hud-banner-img {
 body.build-studio .hud-banner-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 15%, color-mix(in srgb, #080b10 88%, transparent) 100%);
+  background: linear-gradient(180deg, transparent 15%, color-mix(in srgb, var(--ink-void) 88%, transparent) 100%);
 }
 
 body.build-studio .hud-banner-meta {
@@ -149,19 +149,19 @@ body.build-studio .hud-banner-meta {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  color: #f4f7fb;
-  text-shadow: 0 1px 4px #000c;
+  color: var(--on-dark);
+  text-shadow: 0 1px 4px color-mix(in srgb,var(--shadow-tint) 80%,transparent);
 }
 
 body.build-studio .hud-banner-role {
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   letter-spacing: .06em;
   opacity: .82;
 }
 
 body.build-studio .hud-banner-name {
-  font-size: 15px;
+  font-size: var(--fs-base);
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -184,7 +184,7 @@ body.build-studio .hud-ring {
   background: conic-gradient(var(--ring-color) var(--fill), color-mix(in srgb, var(--line) 65%, transparent) 0);
   display: grid;
   place-items: center;
-  padding: 5px;
+  padding: var(--sp-1);
 }
 
 body.build-studio .hud-ring.good {
@@ -219,11 +219,11 @@ body.build-studio .hud-ring-inner {
 }
 
 body.build-studio .hud-ring-num {
-  font-size: 16px;
+  font-size: var(--fs-l);
 }
 
 body.build-studio .hud-ring-den {
-  font-size: 10px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -232,37 +232,37 @@ body.build-studio .hud-curve {
 }
 
 body.build-studio .hud-curve-head {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--muted);
-  margin-bottom: 2px;
+  margin-bottom: var(--sp-0);
 }
 
 body.build-studio .hud-bars {
   height: 44px;
-  margin: 12px 0 2px;
-  gap: 3px;
+  margin: var(--sp-3) 0 var(--sp-0);
+  gap: var(--sp-1);
 }
 
 body.build-studio .hud-bars div span {
   top: -14px;
-  font-size: 10px;
+  font-size: var(--fs-xs);
 }
 
 body.build-studio .hud-axis {
-  gap: 3px;
-  font-size: 10px;
+  gap: var(--sp-1);
+  font-size: var(--fs-xs);
 }
 
 body.build-studio .hud-meta {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 body.build-studio .hud-types {
   display: flex;
   height: 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--panel2);
   border: 1px solid var(--line);
@@ -288,19 +288,19 @@ body.build-studio .hud-pips,
 body.build-studio .hud-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 6px;
+  gap: var(--sp-1) var(--sp-2);
   align-items: center;
 }
 
 body.build-studio .hud-pip {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 1px 6px 1px 3px;
-  border-radius: 999px;
+  gap: var(--sp-1);
+  padding: 1px var(--sp-2) 1px var(--sp-1);
+  border-radius: var(--radius-pill);
   background: var(--panel2);
   border: 1px solid var(--line);
-  font-size: 11.5px;
+  font-size: var(--fs-s);
 }
 
 body.build-studio .hud-pip.dim {
@@ -308,19 +308,19 @@ body.build-studio .hud-pip.dim {
 }
 
 body.build-studio .hud-footnote {
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
 }
 
 /* Segmented deck tabs and stack/curve view */
 body.build-studio #deck-tabs {
   min-height: 0;
   padding: var(--s1) var(--s2);
-  gap: 4px;
+  gap: var(--sp-1);
 }
 
 body.build-studio #deck-tabs .tab-group {
   flex-wrap: wrap;
-  padding: 2px;
+  padding: var(--sp-0);
   border-radius: var(--radius-s);
   background: var(--panel);
   border: 1px solid var(--line);
@@ -335,7 +335,7 @@ body.build-studio #deck-tabs .tab-group-label {
 body.build-studio #deck-tabs .chip {
   border: 0;
   margin-bottom: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-1);
   background: transparent;
 }
 
@@ -347,7 +347,7 @@ body.build-studio #deck-tabs .chip.on {
 
 body.build-studio #list-view-toggle {
   margin: var(--s2) 0;
-  padding: 2px;
+  padding: var(--sp-0);
   border-radius: var(--radius-s);
   background: var(--panel2);
   border: 1px solid var(--line);
@@ -355,17 +355,17 @@ body.build-studio #list-view-toggle {
 
 body.build-studio #list-view-toggle .chip {
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-1);
   min-height: 24px;
-  padding: 2px 10px;
-  font-size: 12px;
+  padding: var(--sp-0) var(--sp-3);
+  font-size: var(--fs-s);
 }
 
 body.build-studio .stack-board {
   display: flex;
   gap: var(--s2);
   overflow-x: auto;
-  padding: var(--s1) 2px var(--s3);
+  padding: var(--s1) var(--sp-0) var(--s3);
   align-items: flex-start;
   scrollbar-width: thin;
 }
@@ -383,9 +383,9 @@ body.build-studio .stack-col-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  padding: 2px 4px 6px;
-  font-size: 12px;
+  gap: var(--sp-1);
+  padding: var(--sp-0) var(--sp-1) var(--sp-2);
+  font-size: var(--fs-s);
   font-weight: 700;
 }
 
@@ -396,12 +396,12 @@ body.build-studio .stack-col-cards {
 
 body.build-studio .stack-card {
   position: relative;
-  border-radius: 8px;
+  border-radius: var(--radius-2);
   overflow: hidden;
   border: 1px solid var(--line);
   background: var(--panel);
   cursor: pointer;
-  box-shadow: 0 2px 8px color-mix(in srgb, #000 30%, transparent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ink-void) 30%, transparent);
   transition: transform .15s ease, box-shadow .15s ease, z-index 0s;
 }
 
@@ -413,7 +413,7 @@ body.build-studio .stack-card:hover,
 body.build-studio .stack-card:focus-visible {
   z-index: 10;
   transform: translateY(-6px);
-  box-shadow: 0 10px 22px color-mix(in srgb, #000 45%, transparent);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--ink-void) 45%, transparent);
   border-color: var(--accent);
 }
 
@@ -426,11 +426,11 @@ body.build-studio .stack-card img {
 
 body.build-studio .stack-fallback {
   aspect-ratio: 488/680;
-  padding: 8px;
+  padding: var(--sp-2);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 11px;
+  gap: var(--sp-1);
+  font-size: var(--fs-xs);
   background: var(--panel2);
 }
 
@@ -438,13 +438,13 @@ body.build-studio .stack-qty {
   position: absolute;
   top: 26px;
   right: 6px;
-  padding: 1px 6px;
-  border-radius: 999px;
+  padding: 1px var(--sp-2);
+  border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--accent-fg);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 800;
-  box-shadow: 0 1px 4px #0009;
+  box-shadow: 0 1px 4px color-mix(in srgb,var(--shadow-tint) 60%,transparent);
 }
 
 body.build-studio .stack-actions {
@@ -452,7 +452,7 @@ body.build-studio .stack-actions {
   top: 4px;
   right: 4px;
   display: flex;
-  gap: 3px;
+  gap: var(--sp-1);
   opacity: 0;
   transition: opacity .12s ease;
 }
@@ -466,8 +466,8 @@ body.build-studio .stack-actions button.small {
   min-width: 24px;
   min-height: 22px;
   line-height: 18px;
-  padding: 0 4px;
-  font-size: 13px;
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-m);
   background: color-mix(in srgb, var(--panel) 90%, transparent);
   backdrop-filter: blur(4px);
 }
@@ -485,7 +485,7 @@ body.build-studio #quick-add {
   position: fixed;
   inset: 0;
   z-index: 55;
-  background: color-mix(in srgb, #05070b 68%, transparent);
+  background: color-mix(in srgb, var(--ink-void) 68%, transparent);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: flex-start;
@@ -504,7 +504,7 @@ body.build-studio .quick-add-panel {
   flex-direction: column;
   background: color-mix(in srgb, var(--panel) 94%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
-  border-radius: 14px;
+  border-radius: var(--radius-3);
   box-shadow: var(--shadow);
   overflow: hidden;
 }
@@ -519,7 +519,7 @@ body.build-studio .quick-add-head {
 body.build-studio #quick-add-input {
   flex: 1;
   min-width: 0;
-  font-size: 15px;
+  font-size: var(--fs-base);
   padding: var(--s2) var(--s3);
 }
 
@@ -533,7 +533,7 @@ body.build-studio .quick-add-row {
   display: flex;
   align-items: center;
   gap: var(--s2);
-  padding: 6px var(--s2);
+  padding: var(--sp-2) var(--s2);
   border-radius: var(--radius-s);
   cursor: pointer;
 }
@@ -551,7 +551,7 @@ body.build-studio .quick-add-thumb {
   width: 28px;
   height: 39px;
   object-fit: cover;
-  border-radius: 3px;
+  border-radius: var(--radius-1);
   flex: none;
   background: var(--panel2);
 }
@@ -559,7 +559,7 @@ body.build-studio .quick-add-thumb {
 body.build-studio .quick-add-thumb.placeholder {
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -576,7 +576,7 @@ body.build-studio .quick-add-name {
 }
 
 body.build-studio .quick-add-sub {
-  font-size: 11.5px;
+  font-size: var(--fs-s);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -589,7 +589,7 @@ body.build-studio .quick-add-empty {
 
 body.build-studio .quick-add-foot {
   padding: var(--s2) var(--s3);
-  font-size: 11.5px;
+  font-size: var(--fs-s);
   border-top: 1px solid var(--line);
   background: var(--panel2);
 }
