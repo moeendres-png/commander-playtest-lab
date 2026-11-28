@@ -181,6 +181,8 @@ def plan_batch(lanes: list[dict[str, Any]], *, flake_rate_percent: Any) -> dict[
         screen = entry.get("screen")
         if screen == SCREEN_CLEAN and name:
             clean.append(name)
+        elif screen == SCREEN_CLEAN:
+            ejected.append({"lane": name, "reason": "lane_name_missing"})
         else:
             ejected.append({"lane": name, "reason": f"screen_{str(screen).lower() or 'missing'}"})
 
