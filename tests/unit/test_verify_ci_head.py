@@ -1,0 +1,326 @@
+"""Exact-head CI verification, including API pagination and failure closedness."""
+
+from __future__ import annotations
+
+import importlib.util
+import io
+import json
+import urllib.error
+import urllib.parse
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+SPEC = importlib.util.spec_from_file_location(
+    "verify_ci_head", ROOT / "scripts" / "verify_ci_head.py"
+)
+assert SPEC is not None and SPEC.loader is not None
+verifier = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(verifier)
+
+REPO = "owner/repository"
+SHA = "a" * 40
+
+
+def make_run(
+    run_id: int,
+    *,
+    status: str = "completed",
+    conclusion: str | None = "success",
+    sha: str = SHA,
+    event: str = "pull_request",
+    branch: str = "feature",
+) -> dict[str, Any]:
+    return {
+        "id": run_id,
+        "head_sha": sha,
+        "head_branch": branch,
+        "event": event,
+        "status": status,
+        "conclusion": conclusion,
+        "html_url": f"https://example.test/runs/{run_id}",
+    }
+
+
+def make_job(
+    job_id: int,
+    name: str,
+    *,
+    status: str = "completed",
+    conclusion: str | None = "success",
+) -> dict[str, Any]:
+    return {
+        "id": job_id,
+        "name": name,
+        "status": status,
+        "conclusion": conclusion,
+        "html_url": f"https://example.test/jobs/{job_id}",
+    }
+
+
+def successful_observations() -> tuple[dict[str, Any], dict[int, Any]]:
+    runs = {
+        "ci.yml": [[make_run(101)]],
+        "production-qualification.yml": [[make_run(202)]],
+    }
+    jobs = {
+        101: [make_job(1, "quality"), make_job(2, "security")],
+        202: [make_job(3, "infrastructure")],
+    }
+    return runs, jobs
+
+
+class StubClient:
+    """One workflow-list response per poll; the last response repeats."""
+
+    def __init__(
+        self,
+        run_pages: dict[str, list[list[dict[str, Any]]]],
+        jobs: dict[int, list[dict[str, Any]]] | None = None,
+    ) -> None:
+        self.run_pages = run_pages
+        self.job_pages = jobs or {}
+        self.calls = {workflow: 0 for workflow in run_pages}
+        self.filters: list[tuple[str, str, str | None]] = []
+
+    def workflow_runs(
+        self,
+        repo: str,
+        workflow: str,
+        sha: str,
+        event: str,
+        branch: str | None,
+        budget: Any,
+    ) -> list[dict[str, Any]]:
+        assert repo == REPO
+        assert sha == SHA
+        budget.take()
+        self.filters.append((workflow, event, branch))
+        pages = self.run_pages[workflow]
+        index = min(self.calls[workflow], len(pages) - 1)
+        self.calls[workflow] += 1
+        return pages[index]
+
+    def jobs(self, repo: str, run_id: int) -> list[dict[str, Any]]:
+        assert repo == REPO
+        return self.job_pages.get(run_id, [])
+
+
+class FakeResponse:
+    def __init__(self, payload: dict[str, Any], *, headers: dict[str, str] | None = None) -> None:
+        self.status = 200
+        self.body = json.dumps(payload).encode()
+        self.headers = headers or {}
+
+    def __enter__(self) -> FakeResponse:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        return None
+
+    def read(self) -> bytes:
+        return self.body
+
+
+def check(client: StubClient, **kwargs: Any) -> dict[str, Any]:
+    kwargs.setdefault("once", True)
+    kwargs.setdefault("interval", 0)
+    kwargs.setdefault("sleep", lambda _seconds: None)
+    return verifier.verify_ci_head(client, REPO, SHA, **kwargs)
+
+
+def test_latest_run_filters_exact_sha_event_branch_and_uses_newest_id() -> None:
+    runs = [
+        make_run(8),
+        make_run(12, sha="b" * 40),
+        make_run(11, event="schedule"),
+        make_run(10, branch="other"),
+        make_run(9),
+    ]
+    selected = verifier.latest_run(runs, SHA, "pull_request", "feature")
+    assert selected is not None and selected["id"] == 9
+    assert verifier.latest_run(runs, SHA, "schedule", None) is None
+    assert verifier.latest_run(runs, SHA, "pull_request", "missing") is None
+
+
+def test_workflow_runs_paginate_and_pass_filters(monkeypatch) -> None:
+    requested: list[dict[str, list[str]]] = []
+
+    def fake_urlopen(request, timeout):
+        assert timeout == 30
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(request.full_url).query)
+        requested.append(query)
+        assert query["head_sha"] == [SHA]
+        assert query["event"] == ["pull_request"]
+        assert query["branch"] == ["feature"]
+        assert query["per_page"] == ["100"]
+        page = int(query["page"][0])
+        rows = [make_run(run_id) for run_id in range(1, 101)] if page == 1 else [make_run(101)]
+        return FakeResponse({"total_count": 101, "workflow_runs": rows})
+
+    monkeypatch.setattr(verifier.urllib.request, "urlopen", fake_urlopen)
+    budget = verifier.PollBudget()
+    rows = verifier.GitHubClient().workflow_runs(
+        REPO, "ci.yml", SHA, "pull_request", "feature", budget
+    )
+    assert len(rows) == 101
+    assert verifier.latest_run(rows, SHA, "pull_request", "feature")["id"] == 101
+    assert [query["page"] for query in requested] == [["1"], ["2"]]
+    assert budget.used == 2
+
+
+def test_jobs_paginate_beyond_the_first_page(monkeypatch) -> None:
+    pages: list[int] = []
+
+    def fake_urlopen(request, timeout):
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(request.full_url).query)
+        assert query["filter"] == ["latest"]
+        page = int(query["page"][0])
+        pages.append(page)
+        rows = (
+            [make_job(job_id, f"other-{job_id}") for job_id in range(100)]
+            if page == 1
+            else [make_job(100, "quality"), make_job(101, "security")]
+        )
+        return FakeResponse({"total_count": 102, "jobs": rows})
+
+    monkeypatch.setattr(verifier.urllib.request, "urlopen", fake_urlopen)
+    rows = verifier.GitHubClient().jobs(REPO, 101)
+    assert len(rows) == 102
+    assert {row["name"] for row in rows[-2:]} == {"quality", "security"}
+    assert pages == [1, 2]
+
+
+def test_conditional_etag_304_reuses_cached_page(monkeypatch) -> None:
+    request_headers: list[dict[str, str]] = []
+
+    def fake_urlopen(request, timeout):
+        headers = {name.lower(): value for name, value in request.header_items()}
+        request_headers.append(headers)
+        if len(request_headers) == 2:
+            assert headers["if-none-match"] == 'W/"ci-v1"'
+            raise urllib.error.HTTPError(request.full_url, 304, "Not Modified", {}, io.BytesIO(b""))
+        return FakeResponse(
+            {"total_count": 1, "workflow_runs": [make_run(1)]},
+            headers={"ETag": 'W/"ci-v1"'},
+        )
+
+    monkeypatch.setattr(verifier.urllib.request, "urlopen", fake_urlopen)
+    client = verifier.GitHubClient()
+    first = client.workflow_runs(REPO, "ci.yml", SHA, "pull_request", None, verifier.PollBudget())
+    second = client.workflow_runs(REPO, "ci.yml", SHA, "pull_request", None, verifier.PollBudget())
+    assert second == first
+    assert len(request_headers) == 2
+    assert "if-none-match" not in request_headers[0]
+
+
+def test_pagination_cap_fails_closed(monkeypatch) -> None:
+    monkeypatch.setattr(verifier, "MAX_LIST_PAGES", 1)
+    monkeypatch.setattr(
+        verifier.urllib.request,
+        "urlopen",
+        lambda request, timeout: FakeResponse(
+            {
+                "total_count": 101,
+                "workflow_runs": [make_run(run_id) for run_id in range(100)],
+            }
+        ),
+    )
+    with pytest.raises(verifier.VerificationError, match="pagination cap"):
+        verifier.GitHubClient().workflow_runs(
+            REPO, "ci.yml", SHA, "pull_request", None, verifier.PollBudget()
+        )
+
+
+def test_cross_workflow_pass_requires_all_named_jobs() -> None:
+    runs, jobs = successful_observations()
+    result = check(StubClient(runs, jobs))
+    assert result["verdict"] == "PASS"
+    assert verifier.EXIT_CODES[result["verdict"]] == 0
+    assert result["repo"] == REPO and result["sha"] == SHA
+    assert [row["workflow"] for row in result["workflows"]] == [
+        "ci.yml",
+        "production-qualification.yml",
+    ]
+    assert all(job["verdict"] == "PASS" for row in result["workflows"] for job in row["jobs"])
+
+
+def test_newer_red_run_supersedes_older_success() -> None:
+    runs, jobs = successful_observations()
+    runs["ci.yml"] = [[make_run(1), make_run(2, conclusion="failure")]]
+    result = check(StubClient(runs, jobs))
+    assert result["verdict"] == "FAIL"
+    assert verifier.EXIT_CODES[result["verdict"]] == 2
+    assert result["workflows"][0]["run_id"] == 2
+    assert result["workflows"][0]["conclusion"] == "failure"
+
+
+@pytest.mark.parametrize("conclusion", ["failure", "skipped", "cancelled"])
+def test_non_success_required_job_is_fail(conclusion: str) -> None:
+    runs, jobs = successful_observations()
+    jobs[101][0] = make_job(1, "quality", conclusion=conclusion)
+    result = check(StubClient(runs, jobs))
+    assert result["verdict"] == "FAIL"
+    assert result["workflows"][0]["jobs"][0]["conclusion"] == conclusion
+
+
+def test_missing_required_job_is_incomplete_not_pass() -> None:
+    runs, jobs = successful_observations()
+    jobs[101] = [make_job(1, "quality")]
+    result = check(StubClient(runs, jobs))
+    assert result["verdict"] == "INCOMPLETE"
+    assert verifier.EXIT_CODES[result["verdict"]] == 1
+    security = result["workflows"][0]["jobs"][1]
+    assert security["name"] == "security" and security["status"] == "missing"
+
+
+def test_incomplete_latest_run_is_incomplete() -> None:
+    runs, jobs = successful_observations()
+    runs["ci.yml"] = [[make_run(101, status="in_progress", conclusion=None)]]
+    result = check(StubClient(runs, jobs))
+    assert result["verdict"] == "INCOMPLETE"
+    assert result["workflows"][0]["status"] == "in_progress"
+    assert result["workflows"][0]["jobs"] == []
+
+
+def test_completed_unknown_conclusion_is_incomplete() -> None:
+    runs, jobs = successful_observations()
+    runs["ci.yml"] = [[make_run(101, conclusion=None)]]
+    result = check(StubClient(runs, jobs))
+    assert result["verdict"] == "INCOMPLETE"
+
+
+def test_missing_run_fails_after_single_poll() -> None:
+    runs, jobs = successful_observations()
+    runs["ci.yml"] = [[]]
+    result = check(StubClient(runs, jobs))
+    assert result["verdict"] == "FAIL"
+    assert result["workflows"][0]["status"] == "missing"
+    assert result["workflows"][0]["verdict"] == "FAIL"
+
+
+def test_polling_sleeps_then_uses_updated_run() -> None:
+    runs, jobs = successful_observations()
+    runs["ci.yml"] = [
+        [make_run(101, status="queued", conclusion=None)],
+        [make_run(101)],
+    ]
+    sleeps: list[float] = []
+    result = check(StubClient(runs, jobs), once=False, interval=7, sleep=sleeps.append)
+    assert result["verdict"] == "PASS"
+    assert sleeps == [7]
+    assert result["poll_requests"] == 4
+
+
+def test_main_emits_final_json_and_pass_exit(monkeypatch, capsys) -> None:
+    runs, jobs = successful_observations()
+    monkeypatch.setattr(verifier, "GitHubClient", lambda **kwargs: StubClient(runs, jobs))
+    exit_code = verifier.main(["--sha", SHA, "--repo", REPO, "--once"])
+    output = json.loads(capsys.readouterr().out)
+    assert exit_code == 0
+    assert output["verdict"] == "PASS"
+    assert output["repo"] == REPO
+    assert output["sha"] == SHA
+    assert len(output["workflows"]) == 2
