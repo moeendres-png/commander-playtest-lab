@@ -1,15 +1,15 @@
 "use strict";
-// German game-sentence prompts, safe HTML stripping, and MTG mana-pip DOM rendering (#1826).
+// English game-sentence prompts, safe HTML stripping, and MTG mana-pip DOM rendering (#1826).
 // Presentation-only layer over XMage bridge prompts and seat mana pools; computes no MTG rules.
 
 const StudioPrompts = (() => {
   const POOL_ORDER = [
-    { key: "white", symbol: "W", label: "Weiß" },
-    { key: "blue", symbol: "U", label: "Blau" },
-    { key: "black", symbol: "B", label: "Schwarz" },
-    { key: "red", symbol: "R", label: "Rot" },
-    { key: "green", symbol: "G", label: "Grün" },
-    { key: "colorless", symbol: "C", label: "Farblos" },
+    { key: "white", symbol: "W", label: "White" },
+    { key: "blue", symbol: "U", label: "Blue" },
+    { key: "black", symbol: "B", label: "Black" },
+    { key: "red", symbol: "R", label: "Red" },
+    { key: "green", symbol: "G", label: "Green" },
+    { key: "colorless", symbol: "C", label: "Colorless" },
   ];
 
   const ENTITIES = {
@@ -32,7 +32,7 @@ const StudioPrompts = (() => {
       text = text.replace(/<+\s*\/?[a-zA-Z!][^<>]*>+/g, " ");
     }
     text = text.replace(/<+\s*\/?[a-zA-Z!][^<>]*$/g, " ");
-    text = text.replace(/Full Game Seat (\d+)/g, "Sitz $1");
+    text = text.replace(/Full Game Seat (\d+)/g, "Seat $1");
     return text.replace(/\s+/g, " ").trim();
   }
 
@@ -65,15 +65,15 @@ const StudioPrompts = (() => {
     const maxSel = ctx && ctx.maximum_selections !== undefined ? Number(ctx.maximum_selections) : null;
 
     if (lower === "choose priority action" || lower === "choose action") {
-      return "Du hast Priorität — wähle eine Aktion oder gib ab.";
+      return "You have priority — choose an action or pass.";
     }
     if (/^play spells and abilities/.test(lower)) {
-      return "Du kannst jetzt Zauber wirken, ein Land spielen oder Priorität abgeben.";
+      return "You can now cast spells, play a land or pass priority.";
     }
 
     const mulliganMatch = /^mulligan(?:\s*\((\d+)\))?/i.exec(clean);
     if (decisionClass === "mulligan" || mulliganMatch || /^keep hand\b/i.test(lower)) {
-      return "Starthand behalten oder einen Mulligan nehmen?";
+      return "Keep your opening hand or take a mulligan?";
     }
 
     if (decisionClass === "mana_payment") {
@@ -96,128 +96,128 @@ const StudioPrompts = (() => {
         }
       }
       if (tokenText) {
-        return `Mana bezahlen — offen: ${tokenText}. Wähle eine Mana-Quelle oder Pool-Mana.`;
+        return `Pay mana — outstanding: ${tokenText}. Choose a mana source or pool mana.`;
       }
       if (/^pay\b|^choose mana\b|^select mana\b/i.test(lower)) {
         const rest = clean.replace(/^(?:choose mana to pay|choose mana|select mana|pay)\s*:?\s*/i, "");
         return rest
-          ? `Mana bezahlen (${rest}) — wähle eine Mana-Quelle oder Pool-Mana.`
-          : "Mana bezahlen — wähle eine Mana-Quelle oder brich die Zahlung ab.";
+          ? `Pay mana (${rest}) — choose a mana source or pool mana.`
+          : "Pay mana — choose a mana source or cancel the payment.";
       }
-      return clean ? `Mana bezahlen: ${clean}` : "Mana bezahlen — wähle eine Mana-Quelle.";
+      return clean ? `Pay mana: ${clean}` : "Pay mana — choose a mana source.";
     }
 
     if (/^select attackers?\b|^declare attackers?\b/i.test(lower)) {
       const attackerMatch = /(?:attack with|for)\s+(.+)$/i.exec(clean);
       return attackerMatch
-        ? `Angreifer ansagen — wähle das Angriffsziel für ${trimTrailingPunctuation(attackerMatch[1])}.`
-        : "Angreifer ansagen — wähle deine Angreifer und deren Ziele.";
+        ? `Declare attackers — choose the attack target for ${trimTrailingPunctuation(attackerMatch[1])}.`
+        : "Declare attackers — choose your attackers and their targets.";
     }
 
     if (/^select blockers?\b|^declare blockers?\b/i.test(lower)) {
       const blockerMatch = /(?:block with|for)\s+(.+)$/i.exec(clean);
       return blockerMatch
-        ? `Blocker ansagen — wähle Angreifer, die ${trimTrailingPunctuation(blockerMatch[1])} blockt.`
-        : "Blocker ansagen — wähle, welche Angreifer geblockt werden.";
+        ? `Declare blockers — choose the attackers that ${trimTrailingPunctuation(blockerMatch[1])} blocks.`
+        : "Declare blockers — choose which attackers are blocked.";
     }
 
     const targetMatch = /^(?:select|choose)\s+target(?:\s+(.+))?$/i.exec(clean);
     if (targetMatch || decisionClass === "target") {
       const what = targetMatch && targetMatch[1] ? cleanSubject(targetMatch[1]) : cleanSubject(clean);
-      if (!what || /^(?:select|choose)\s+target$/i.test(what)) return "Wähle ein legales Ziel für diesen Zauber oder diese Fähigkeit.";
-      return `Wähle ein Ziel: ${what}`;
+      if (!what || /^(?:select|choose)\s+target$/i.test(what)) return "Choose a legal target for this spell or ability.";
+      return `Choose a target: ${what}`;
     }
 
     if (decisionClass === "target_amount") {
       return clean
-        ? `Verteile die Menge auf die Ziele (${clean}).`
-        : "Verteile Schaden oder Marken auf die gewählten Ziele.";
+        ? `Distribute the amount among the targets (${clean}).`
+        : "Distribute damage or counters among the chosen targets.";
     }
 
     const discardMatch = /^discard\s+(?:a|an|(\d+))?\s*cards?\b(.*)$/i.exec(clean);
     if (discardMatch) {
-      const countText = discardMatch[1] ? `${discardMatch[1]} Karten` : "eine Karte";
+      const countText = discardMatch[1] ? `${discardMatch[1]} cards` : "a card";
       const suffix = cleanSubject(discardMatch[2]);
-      return suffix ? `Wirf ${countText} ab (${suffix}).` : `Wähle ${countText} zum Abwerfen.`;
+      return suffix ? `Discard ${countText} (${suffix}).` : `Choose ${countText} to discard.`;
     }
 
     const searchMatch = /^search (?:your )?library\b(.*)$/i.exec(clean);
     if (searchMatch) {
       const suffix = cleanSubject(searchMatch[1]);
-      return suffix ? `Durchsuche deine Bibliothek${suffix.startsWith("for ") ? ` nach ${suffix.slice(4)}` : ` (${suffix})`}.` : "Durchsuche deine Bibliothek.";
+      return suffix ? `Search your library${suffix.startsWith("for ") ? ` for ${suffix.slice(4)}` : ` (${suffix})`}.` : "Search your library.";
     }
 
     const chooseColorMatch = /^choose a color\b(.*)$/i.exec(clean);
     if (chooseColorMatch) {
-      return "Wähle eine Farbe für diesen Effekt.";
+      return "Choose a color for this effect.";
     }
 
     const chooseModeMatch = /^choose (?:a )?modes?\b(.*)$/i.exec(clean);
     if (chooseModeMatch || decisionClass === "mode") {
-      return "Wähle den Modus, mit dem dieser Zauber oder diese Fähigkeit ausgeführt wird.";
+      return "Choose the mode this spell or ability is carried out with.";
     }
 
     if (decisionClass === "announce_x" || /^choose (?:value for )?x\b/i.test(lower)) {
-      return "Lege den Wert für {X} fest.";
+      return "Set the value for {X}.";
     }
 
     if (decisionClass === "amount" || decisionClass === "multi_amount" || /^choose (?:a )?number\b/i.test(lower)) {
-      return "Lege die gewünschte Anzahl fest.";
+      return "Set the number you want.";
     }
 
     if (decisionClass === "trigger_order" || decisionClass === "order" || /^order\b/i.test(lower)) {
-      return "Lege die Reihenfolge fest (oberster Eintrag wird zuerst ausgeführt).";
+      return "Set the order (the top entry is carried out first).";
     }
 
     if (decisionClass === "replacement_effect" || /^choose replacement/i.test(lower)) {
-      return "Wähle, welcher Ersatzeffekt zuerst angewendet wird.";
+      return "Choose which replacement effect is applied first.";
     }
 
     if (decisionClass === "pile") {
-      return "Wähle einen der angebotenen Stapel.";
+      return "Choose one of the offered piles.";
     }
 
     if (decisionClass === "choose_use" || /^(?:do you want to|would you like to|use|may)\b/i.test(lower)) {
       if (lower.startsWith("put commander") || lower.includes("command zone")) {
-        return "Soll dein Commander stattdessen in die Kommandozone zurückkehren?";
+        return "Should your commander return to the command zone instead?";
       }
       if (/^pay\s+(\{[^}]+\}|\d+)/i.test(lower)) {
-        return `Möchtest du die Kosten bezahlen (${cleanSubject(clean)})?`;
+        return `Do you want to pay the cost (${cleanSubject(clean)})?`;
       }
       return clean
-        ? `Möchtest du diesen Effekt nutzen? (${cleanSubject(clean)})`
-        : "Möchtest du diese Fähigkeit oder Option anwenden?";
+        ? `Do you want to use this effect? (${cleanSubject(clean)})`
+        : "Do you want to use this ability or option?";
     }
 
     const selectCardMatch = /^(?:select|choose)\s+(?:a|an|up to (\d+)|(\d+))?\s*(cards?|permanents?|creatures?|lands?|spells?|artifacts?|enchantments?|objects?)\b(.*)$/i.exec(clean);
     if (selectCardMatch) {
       const nounMap = {
-        card: "Karte", cards: "Karten",
-        permanent: "bleibende Karte", permanents: "bleibende Karten",
-        creature: "Kreatur", creatures: "Kreaturen",
-        land: "Land", lands: "Länder",
-        spell: "Zauberspruch", spells: "Zaubersprüche",
-        artifact: "Artefakt", artifacts: "Artefakte",
-        enchantment: "Verzauberung", enchantments: "Verzauberungen",
-        object: "Objekt", objects: "Objekte",
+        card: "card", cards: "cards",
+        permanent: "permanent", permanents: "permanents",
+        creature: "creature", creatures: "creatures",
+        land: "land", lands: "lands",
+        spell: "spell", spells: "spells",
+        artifact: "artifact", artifacts: "artifacts",
+        enchantment: "enchantment", enchantments: "enchantments",
+        object: "object", objects: "objects",
       };
-      const noun = nounMap[selectCardMatch[3].toLowerCase()] || "Option";
+      const noun = nounMap[selectCardMatch[3].toLowerCase()] || "option";
       const upTo = selectCardMatch[1];
       const exactN = selectCardMatch[2];
-      const countPrefix = upTo ? `bis zu ${upTo}× ` : exactN ? `${exactN}× ` : "";
+      const countPrefix = upTo ? `up to ${upTo}× ` : exactN ? `${exactN}× ` : "";
       const tail = cleanSubject(selectCardMatch[4]);
-      return tail ? `Wähle ${countPrefix}${noun} (${tail}).` : `Wähle ${countPrefix}${noun} aus.`;
+      return tail ? `Choose ${countPrefix}${noun} (${tail}).` : `Choose ${countPrefix}${noun}.`;
     }
 
     if (decisionClass === "choose_object") {
-      return clean ? `Wähle eine passende Karte oder Option (${cleanSubject(clean)}).` : "Wähle eines der angebotenen Objekte.";
+      return clean ? `Choose a matching card or option (${cleanSubject(clean)}).` : "Choose one of the offered objects.";
     }
 
     if (minSel !== null && maxSel !== null && minSel === maxSel && minSel > 0) {
-      return clean ? `Triff eine Auswahl (${cleanSubject(clean)}).` : `Wähle genau ${minSel} Option(en).`;
+      return clean ? `Make a selection (${cleanSubject(clean)}).` : `Choose exactly ${minSel} option(s).`;
     }
 
-    return clean ? `Auswahl erforderlich: ${clean}` : "Triff eine Entscheidung.";
+    return clean ? `Selection required: ${clean}` : "Make a decision.";
   }
 
   function localizePrompt(pendingOrText, decisionClass, context) {
@@ -233,13 +233,13 @@ const StudioPrompts = (() => {
       const stackLen = ps && Array.isArray(ps.stack) ? ps.stack.length : 0;
       if (isOwnActiveTurn(pending)) {
         return stackLen > 0
-          ? "Du bist am Zug und ein Effekt liegt auf dem Stapel — reagieren oder abgeben?"
-          : "Du bist am Zug — was möchtest du tun?";
+          ? "It is your turn and an effect is on the stack — respond or pass?"
+          : "It is your turn — what do you want to do?";
       }
       if (pending) {
         return stackLen > 0
-          ? "Du hast Priorität auf dem Stapel — möchtest du reagieren?"
-          : "Du hast Priorität im gegnerischen Zug — reagieren oder passen?";
+          ? "You have priority with the stack non-empty — do you want to respond?"
+          : "You have priority during an opponent's turn — respond or pass?";
       }
     }
 
@@ -256,20 +256,20 @@ const StudioPrompts = (() => {
     const clean = stripHtmlAndNormalize(text);
     if (!clean) return "";
     const lower = clean.toLowerCase();
-    if (lower === "keep opening hand" || lower === "keep hand" || lower === "keep") return "Starthand behalten";
-    if (lower === "take mulligan" || lower === "mulligan") return "Mulligan nehmen";
-    if (lower === "yes") return "Ja";
-    if (lower === "no") return "Nein";
-    if (lower === "cancel" || lower === "cancel mana payment") return "Zahlung abbrechen";
-    if (lower === "pass priority" || lower === "pass") return "Priorität abgeben";
-    if (lower === "hold attacker" || lower === "no attackers") return "Nicht angreifen";
-    if (lower === "done" || lower === "confirm") return "Bestätigen";
-    if (lower === "skip") return "Überspringen";
-    if (/^put on top$/i.test(lower)) return "Oben auf die Bibliothek legen";
-    if (/^put on bottom$/i.test(lower)) return "Unten unter die Bibliothek legen";
-    if (/^move to command zone$/i.test(lower)) return "In die Kommandozone legen";
+    if (lower === "keep opening hand" || lower === "keep hand" || lower === "keep") return "Keep opening hand";
+    if (lower === "take mulligan" || lower === "mulligan") return "Take mulligan";
+    if (lower === "yes") return "Yes";
+    if (lower === "no") return "No";
+    if (lower === "cancel" || lower === "cancel mana payment") return "Cancel payment";
+    if (lower === "pass priority" || lower === "pass") return "Pass priority";
+    if (lower === "hold attacker" || lower === "no attackers") return "Do not attack";
+    if (lower === "done" || lower === "confirm") return "Confirm";
+    if (lower === "skip") return "Skip";
+    if (/^put on top$/i.test(lower)) return "Put on top of library";
+    if (/^put on bottom$/i.test(lower)) return "Put on bottom of library";
+    if (/^move to command zone$/i.test(lower)) return "Move to command zone";
     if (/^leave in (?:graveyard|exile)$/i.test(lower)) {
-      return lower.includes("graveyard") ? "Im Friedhof lassen" : "Im Exil lassen";
+      return lower.includes("graveyard") ? "Leave in graveyard" : "Leave in exile";
     }
     return clean;
   }
@@ -277,19 +277,19 @@ const StudioPrompts = (() => {
   function pipMeta(rawToken) {
     const token = String(rawToken || "").trim().toUpperCase();
     const colorMap = {
-      W: { cls: "mana-w", text: "W", title: "Weißes Mana" },
-      U: { cls: "mana-u", text: "U", title: "Blaues Mana" },
-      B: { cls: "mana-b", text: "B", title: "Schwarzes Mana" },
-      R: { cls: "mana-r", text: "R", title: "Rotes Mana" },
-      G: { cls: "mana-g", text: "G", title: "Grünes Mana" },
-      C: { cls: "mana-c", text: "C", title: "Farbloses Mana" },
-      S: { cls: "mana-c", text: "S", title: "Schnee-Mana" },
-      X: { cls: "mana-generic", text: "X", title: "Variables Mana X" },
-      T: { cls: "mana-tap", text: "⟳", title: "Tappen" },
-      Q: { cls: "mana-tap", text: "↺", title: "Enttappen" },
+      W: { cls: "mana-w", text: "W", title: "White mana" },
+      U: { cls: "mana-u", text: "U", title: "Blue mana" },
+      B: { cls: "mana-b", text: "B", title: "Black mana" },
+      R: { cls: "mana-r", text: "R", title: "Red mana" },
+      G: { cls: "mana-g", text: "G", title: "Green mana" },
+      C: { cls: "mana-c", text: "C", title: "Colorless mana" },
+      S: { cls: "mana-c", text: "S", title: "Snow mana" },
+      X: { cls: "mana-generic", text: "X", title: "Variable mana X" },
+      T: { cls: "mana-tap", text: "⟳", title: "Tap" },
+      Q: { cls: "mana-tap", text: "↺", title: "Untap" },
     };
     if (colorMap[token]) return colorMap[token];
-    if (/^\d+$/.test(token)) return { cls: "mana-generic", text: token, title: `${token} beliebiges Mana` };
+    if (/^\d+$/.test(token)) return { cls: "mana-generic", text: token, title: `${token} generic mana` };
     if (token.includes("/")) {
       const compact = token.replace(/\s+/g, "");
       const firstColor = compact.split("/")[0];
@@ -297,7 +297,7 @@ const StudioPrompts = (() => {
       return {
         cls: base ? `${base.cls} mana-hybrid` : "mana-generic mana-hybrid",
         text: compact,
-        title: `Hybrid-/Phyrexian-Mana (${compact})`,
+        title: `Hybrid/Phyrexian mana (${compact})`,
       };
     }
     return { cls: "mana-generic", text: token, title: `Symbol ${token}` };
@@ -340,8 +340,8 @@ const StudioPrompts = (() => {
       class: `mana-pool-pips${total > 0 ? " has-mana" : ""}`,
       role: "group",
       "aria-label": total > 0
-        ? `Mana-Pool: ${entries.filter((e) => e.count > 0).map((e) => `${e.count} ${e.label}`).join(", ")}`
-        : "Mana-Pool leer",
+        ? `Mana pool: ${entries.filter((e) => e.count > 0).map((e) => `${e.count} ${e.label}`).join(", ")}`
+        : "Mana pool empty",
     },
     entries.map((item) => h("span", {
       class: `mana-pool-chip${item.count > 0 ? " active" : " empty"}`,
