@@ -312,6 +312,34 @@ def test_all_games_skipped_fails_closed(tmp_path: Path) -> None:
         pas.load_candidates(folder, _plan())
 
 
+@pytest.mark.parametrize(
+    "seats",
+    [[], [{"seat": 0}], [{"seat": 0, "deck_id": ""}], [{"seat": 0, "deck_id": "precon-a"}, "x"]],
+)
+def test_a_malformed_seat_list_fails_closed_instead_of_being_skipped(
+    tmp_path: Path, seats: list[object]
+) -> None:
+    folder = tmp_path / "bad"
+    _make_pool(folder, 26)
+    _write_game(folder, 90, gid_prefix="base", seats=seats)  # type: ignore[arg-type]
+    with pytest.raises(pas.AuditSampleError, match="seat list"):
+        pas.load_candidates(folder, _plan())
+
+
+def test_a_skipped_game_still_passes_the_header_checks(tmp_path: Path) -> None:
+    folder = tmp_path / "foreign"
+    _make_pool(folder, 26)
+    _write_game(
+        folder,
+        90,
+        gid_prefix="base",
+        data_class="OTHER",
+        seats=[{"seat": 0, "deck_id": "precon-a"}, {"seat": 1, "deck_id": "precon-b"}],
+    )
+    with pytest.raises(pas.AuditSampleError):
+        pas.load_candidates(folder, _plan())
+
+
 def test_probe_four_games_cannot_pass(tmp_path: Path) -> None:
     small = tmp_path / "small"
     _make_pool(small, 4, per_seat=40)

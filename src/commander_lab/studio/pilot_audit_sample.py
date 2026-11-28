@@ -334,10 +334,20 @@ def _audit_files(folder: Path) -> list[Path]:
 
 
 def _tested_seat(header_body: Mapping[str, object], deck_id: str) -> int | None:
-    """Seat of the tested deck, ``None`` when it sits nowhere; more than one seat is an error."""
+    """Seat of the tested deck, ``None`` when it sits nowhere; more than one seat is an error.
+
+    A game counts as "without the tested deck" only when its header lists seats and every seat
+    names a deck: a missing, empty or malformed seat list fails closed instead of being skipped.
+    """
+    rows = _seq_of(header_body.get("seats"))
+    if not rows or not all(
+        isinstance(row, Mapping) and isinstance(row.get("deck_id"), str) and row.get("deck_id")
+        for row in rows
+    ):
+        raise AuditSampleError("audit header has no complete seat list with a deck_id per seat")
     matches = [
         _as_int(row.get("seat"))
-        for row in _seq_of(header_body.get("seats"))
+        for row in rows
         if isinstance(row, Mapping) and row.get("deck_id") == deck_id
     ]
     seats = [m for m in matches if m is not None]
