@@ -32,8 +32,14 @@ RED_CONCLUSIONS = {
     "startup_failure",
     "timed_out",
 }
-MAX_LIST_PAGES = 20
-MAX_POLL_REQUESTS = 60
+# Generous cap: the runs list is fetched unfiltered (EFF-01), so a full
+# scan of a busy workflow must stay possible; the common case stops far
+# earlier via the match-based early stop in workflow_runs callers.
+MAX_LIST_PAGES = 100
+# The re-fetch doubles the cost per poll (list + exact run per workflow),
+# so the budget allows 120 requests to keep ~30 polls at the default
+# interval, as before the re-fetch was added.
+MAX_POLL_REQUESTS = 120
 EXIT_CODES = {"PASS": 0, "INCOMPLETE": 1, "FAIL": 2}
 
 
@@ -80,20 +86,29 @@ class GitHubClient:
         self,
         repo: str,
         workflow: str,
-        sha: str,
-        event: str,
-        branch: str | None,
         budget: PollBudget,
+        *,
+        stop_when: Callable[[list[dict[str, Any]]], bool] | None = None,
     ) -> list[dict[str, Any]]:
+        # EFF-01: the runs list is fetched WITHOUT server-side filters
+        # (no head_sha/event/branch query parameters). A server-filtered
+        # list can be stale or incomplete and silently drop the newest
+        # run of the exact head, which could turn a red head into a false
+        # PASS. Exact matching happens client-side in latest_run().
         path = (
             f"repos/{self._repository_path(repo)}/actions/workflows/"
             f"{urllib.parse.quote(workflow, safe='')}/runs"
         )
-        query = {"head_sha": sha, "event": event}
-        if branch is not None:
-            query["branch"] = branch
-        url = f"https://api.github.com/{path}?{urllib.parse.urlencode(query)}"
-        return self._collection(url, "workflow_runs", budget)
+        url = f"https://api.github.com/{path}"
+        return self._collection(url, "workflow_runs", budget, early_stop=stop_when)
+
+    def run(self, repo: str, run_id: int, budget: PollBudget | None) -> dict[str, Any]:
+        """Re-fetch one run exactly; the list row alone is never trusted."""
+        path = f"repos/{self._repository_path(repo)}/actions/runs/{run_id}"
+        payload = self._get(f"https://api.github.com/{path}", budget)
+        if not isinstance(payload, dict):
+            raise VerificationError(f"expected an object for run {run_id}")
+        return payload
 
     def jobs(self, repo: str, run_id: int) -> list[dict[str, Any]]:
         path = f"repos/{self._repository_path(repo)}/actions/runs/{run_id}/jobs"
@@ -101,10 +116,16 @@ class GitHubClient:
         return self._collection(url, "jobs", None)
 
     def _collection(
-        self, base_url: str, item_key: str, budget: PollBudget | None
+        self,
+        base_url: str,
+        item_key: str,
+        budget: PollBudget | None,
+        *,
+        early_stop: Callable[[list[dict[str, Any]]], bool] | None = None,
     ) -> list[dict[str, Any]]:
         items: list[dict[str, Any]] = []
         separator = "&" if "?" in base_url else "?"
+        extra_page = False
         for page in range(1, MAX_LIST_PAGES + 1):
             url = f"{base_url}{separator}per_page=100&page={page}"
             payload = self._get(url, budget)
@@ -121,6 +142,14 @@ class GitHubClient:
                 raise VerificationError(f"inconsistent pagination from {url}")
             if len(items) == total:
                 return items
+            if early_stop is not None and early_stop(items):
+                # One extra page beyond the first satisfying page: two
+                # runs created in the same second may be split across a
+                # page boundary in either order, so the first match page
+                # alone does not prove the newest match was collected.
+                if extra_page:
+                    return items
+                extra_page = True
             if not rows:
                 raise VerificationError(f"incomplete pagination from {url}")
         raise VerificationError(f"pagination cap ({MAX_LIST_PAGES}) reached for {base_url}")
@@ -182,6 +211,25 @@ def latest_run(
     return max(matching, key=lambda run: run["id"]) if matching else None
 
 
+def _step_row(step: dict[str, Any]) -> dict[str, Any]:
+    status = step.get("status")
+    conclusion = step.get("conclusion")
+    verdict = "INCOMPLETE"
+    if status == "completed":
+        # Step conclusions are judged strictly: only success and a
+        # conditional skip pass; "neutral" counts as red, as on job level.
+        if conclusion in ("success", "skipped"):
+            verdict = "PASS"
+        elif conclusion in RED_CONCLUSIONS:
+            verdict = "FAIL"
+    return {
+        "name": step.get("name"),
+        "status": status or "unknown",
+        "conclusion": conclusion,
+        "verdict": verdict,
+    }
+
+
 def _job_row(job: dict[str, Any] | None, name: str) -> dict[str, Any]:
     if job is None:
         return {
@@ -190,6 +238,7 @@ def _job_row(job: dict[str, Any] | None, name: str) -> dict[str, Any]:
             "status": "missing",
             "conclusion": None,
             "html_url": None,
+            "steps": [],
             "verdict": "INCOMPLETE",
         }
     status = job.get("status")
@@ -200,12 +249,27 @@ def _job_row(job: dict[str, Any] | None, name: str) -> dict[str, Any]:
             verdict = "PASS"
         elif conclusion in RED_CONCLUSIONS:
             verdict = "FAIL"
+    raw_steps = job.get("steps")
+    steps_known = isinstance(raw_steps, list) and all(isinstance(step, dict) for step in raw_steps)
+    steps = [_step_row(step) for step in raw_steps] if steps_known else []
+    # Steps are verified explicitly: a red step fails the job even if the
+    # job conclusion claims success (inconsistent payload, fail closed),
+    # and an unfinished step downgrades a passing job to INCOMPLETE.
+    if any(step["verdict"] == "FAIL" for step in steps):
+        verdict = "FAIL"
+    elif verdict == "PASS" and any(step["verdict"] != "PASS" for step in steps):
+        verdict = "INCOMPLETE"
+    if verdict == "PASS" and status == "completed" and not steps_known:
+        # A completed job always carries its steps in the API payload; a
+        # missing or malformed steps field is untrustworthy, fail closed.
+        verdict = "INCOMPLETE"
     return {
         "id": job.get("id"),
         "name": name,
         "status": status or "unknown",
         "conclusion": conclusion,
         "html_url": job.get("html_url"),
+        "steps": steps,
         "verdict": verdict,
     }
 
@@ -277,6 +341,38 @@ def _result(
     }
 
 
+def _refetched_run(
+    client: GitHubClient,
+    repo: str,
+    run: dict[str, Any],
+    sha: str,
+    event: str,
+    branch: str | None,
+    budget: PollBudget,
+) -> dict[str, Any]:
+    """Replace a list row with the exact run resource and assert identity.
+
+    The re-fetched run must be the same run, sit on the exact head SHA and
+    event (and branch, when one is required), and belong to the repository
+    under verification; anything else is untrustworthy and fails closed.
+    """
+    run_id = run["id"]
+    exact = client.run(repo, run_id, budget)
+    if exact.get("id") != run_id:
+        raise VerificationError(f"run re-fetch returned a different run id for {run_id}")
+    if exact.get("head_sha") != sha:
+        raise VerificationError(f"run {run_id} re-fetch head_sha is not the exact head")
+    if exact.get("event") != event:
+        raise VerificationError(f"run {run_id} re-fetch event mismatch")
+    if branch is not None and exact.get("head_branch") != branch:
+        raise VerificationError(f"run {run_id} re-fetch branch mismatch")
+    repository = exact.get("repository")
+    full_name = repository.get("full_name") if isinstance(repository, dict) else None
+    if not isinstance(full_name, str) or full_name.casefold() != repo.casefold():
+        raise VerificationError(f"run {run_id} does not belong to repository {repo}")
+    return exact
+
+
 def verify_ci_head(
     client: GitHubClient,
     repo: str,
@@ -297,14 +393,28 @@ def verify_ci_head(
     rows: list[dict[str, Any]] = []
     while True:
         try:
-            runs = {
-                workflow: latest_run(
-                    client.workflow_runs(repo, workflow, sha, event, branch, budget),
-                    sha,
-                    event,
-                    branch,
+            runs: dict[str, dict[str, Any] | None] = {}
+            for workflow in REQUIRED_WORKFLOWS:
+                # The list is sorted newest-first by creation time, so
+                # once an exact match is collected, a newer match can
+                # only hide on the immediately following page (two runs
+                # created in the same second, split across the boundary);
+                # _collection therefore stops one page after the first
+                # match page instead of scanning the whole list.
+                collected = client.workflow_runs(
+                    repo,
+                    workflow,
+                    budget,
+                    stop_when=lambda items: latest_run(items, sha, event, branch) is not None,
                 )
-                for workflow in REQUIRED_WORKFLOWS
+                runs[workflow] = latest_run(collected, sha, event, branch)
+            runs = {
+                workflow: (
+                    _refetched_run(client, repo, run, sha, event, branch, budget)
+                    if run is not None
+                    else None
+                )
+                for workflow, run in runs.items()
             }
         except PollRequestLimit:
             break

@@ -50,13 +50,17 @@ def make_job(
     *,
     status: str = "completed",
     conclusion: str | None = "success",
+    steps: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    if steps is None:
+        steps = [{"name": f"{name} step", "status": "completed", "conclusion": "success"}]
     return {
         "id": job_id,
         "name": name,
         "status": status,
         "conclusion": conclusion,
         "html_url": f"https://example.test/jobs/{job_id}",
+        "steps": steps,
     }
 
 
@@ -79,29 +83,40 @@ class StubClient:
         self,
         run_pages: dict[str, list[list[dict[str, Any]]]],
         jobs: dict[int, list[dict[str, Any]]] | None = None,
+        *,
+        run_repo: str = REPO,
     ) -> None:
         self.run_pages = run_pages
         self.job_pages = jobs or {}
         self.calls = {workflow: 0 for workflow in run_pages}
-        self.filters: list[tuple[str, str, str | None]] = []
+        self.last_runs: dict[int, dict[str, Any]] = {}
+        self.run_repo = run_repo
+        self.refetched: list[int] = []
 
     def workflow_runs(
         self,
         repo: str,
         workflow: str,
-        sha: str,
-        event: str,
-        branch: str | None,
         budget: Any,
+        *,
+        stop_when: Any = None,
     ) -> list[dict[str, Any]]:
         assert repo == REPO
-        assert sha == SHA
         budget.take()
-        self.filters.append((workflow, event, branch))
         pages = self.run_pages[workflow]
         index = min(self.calls[workflow], len(pages) - 1)
         self.calls[workflow] += 1
-        return pages[index]
+        rows = pages[index]
+        for row in rows:
+            self.last_runs[row["id"]] = row
+        return rows
+
+    def run(self, repo: str, run_id: int, budget: Any = None) -> dict[str, Any]:
+        assert repo == REPO
+        if budget is not None:
+            budget.take()
+        self.refetched.append(run_id)
+        return {**self.last_runs[run_id], "repository": {"full_name": self.run_repo}}
 
     def jobs(self, repo: str, run_id: int) -> list[dict[str, Any]]:
         assert repo == REPO
@@ -145,16 +160,18 @@ def test_latest_run_filters_exact_sha_event_branch_and_uses_newest_id() -> None:
     assert verifier.latest_run(runs, SHA, "pull_request", "missing") is None
 
 
-def test_workflow_runs_paginate_and_pass_filters(monkeypatch) -> None:
+def test_workflow_runs_paginate_without_server_side_filters(monkeypatch) -> None:
     requested: list[dict[str, list[str]]] = []
 
     def fake_urlopen(request, timeout):
         assert timeout == 30
         query = urllib.parse.parse_qs(urllib.parse.urlsplit(request.full_url).query)
         requested.append(query)
-        assert query["head_sha"] == [SHA]
-        assert query["event"] == ["pull_request"]
-        assert query["branch"] == ["feature"]
+        # EFF-01: no backend filtering — the client must not send any
+        # head_sha/event/branch query parameters at all.
+        assert "head_sha" not in query
+        assert "event" not in query
+        assert "branch" not in query
         assert query["per_page"] == ["100"]
         page = int(query["page"][0])
         rows = [make_run(run_id) for run_id in range(1, 101)] if page == 1 else [make_run(101)]
@@ -162,13 +179,74 @@ def test_workflow_runs_paginate_and_pass_filters(monkeypatch) -> None:
 
     monkeypatch.setattr(verifier.urllib.request, "urlopen", fake_urlopen)
     budget = verifier.PollBudget()
-    rows = verifier.GitHubClient().workflow_runs(
-        REPO, "ci.yml", SHA, "pull_request", "feature", budget
-    )
+    rows = verifier.GitHubClient().workflow_runs(REPO, "ci.yml", budget)
     assert len(rows) == 101
     assert verifier.latest_run(rows, SHA, "pull_request", "feature")["id"] == 101
     assert [query["page"] for query in requested] == [["1"], ["2"]]
     assert budget.used == 2
+
+
+def test_unfiltered_list_sees_newer_run_a_stale_filter_would_hide(monkeypatch) -> None:
+    # Trap: a server-side head_sha filter answers with a STALE subset (only
+    # the older successful run). The unfiltered list also contains the
+    # newer failed run of the same head — only the unfiltered view may win,
+    # otherwise a red head would be reported as a false PASS.
+    def fake_urlopen(request, timeout):
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(request.full_url).query)
+        if "head_sha" in query:
+            return FakeResponse({"total_count": 1, "workflow_runs": [make_run(1)]})
+        return FakeResponse(
+            {
+                "total_count": 2,
+                "workflow_runs": [make_run(1), make_run(2, conclusion="failure")],
+            }
+        )
+
+    monkeypatch.setattr(verifier.urllib.request, "urlopen", fake_urlopen)
+    rows = verifier.GitHubClient().workflow_runs(REPO, "ci.yml", verifier.PollBudget())
+    selected = verifier.latest_run(rows, SHA, "pull_request", "feature")
+    assert selected is not None and selected["id"] == 2
+    assert selected["conclusion"] == "failure"
+
+
+def test_run_refetch_returns_the_exact_run(monkeypatch) -> None:
+    def fake_urlopen(request, timeout):
+        assert request.full_url.endswith("/actions/runs/101")
+        return FakeResponse({**make_run(101), "repository": {"full_name": REPO}})
+
+    monkeypatch.setattr(verifier.urllib.request, "urlopen", fake_urlopen)
+    run = verifier.GitHubClient().run(REPO, 101, verifier.PollBudget())
+    assert run["id"] == 101
+    assert run["repository"]["full_name"] == REPO
+
+
+def test_workflow_runs_stops_paging_once_a_match_is_collected(monkeypatch) -> None:
+    pages: list[int] = []
+
+    def fake_urlopen(request, timeout):
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(request.full_url).query)
+        page = int(query["page"][0])
+        pages.append(page)
+        top = 200 - (page - 1) * 100
+        rows = [make_run(run_id) for run_id in range(top, top - 100, -1)]
+        return FakeResponse({"total_count": 5000, "workflow_runs": rows})
+
+    monkeypatch.setattr(verifier.urllib.request, "urlopen", fake_urlopen)
+    rows = verifier.GitHubClient().workflow_runs(
+        REPO,
+        "ci.yml",
+        verifier.PollBudget(),
+        stop_when=lambda items: (
+            verifier.latest_run(items, SHA, "pull_request", "feature") is not None
+        ),
+    )
+    # The list is newest-first: once a match is collected, a newer match
+    # can only hide on the one following page (same-second pair split
+    # across the boundary) — paging stops after that extra page despite
+    # total_count claiming 5000 runs.
+    assert pages == [1, 2]
+    assert len(rows) == 200
+    assert verifier.latest_run(rows, SHA, "pull_request", "feature")["id"] == 200
 
 
 def test_jobs_paginate_beyond_the_first_page(monkeypatch) -> None:
@@ -209,8 +287,8 @@ def test_conditional_etag_304_reuses_cached_page(monkeypatch) -> None:
 
     monkeypatch.setattr(verifier.urllib.request, "urlopen", fake_urlopen)
     client = verifier.GitHubClient()
-    first = client.workflow_runs(REPO, "ci.yml", SHA, "pull_request", None, verifier.PollBudget())
-    second = client.workflow_runs(REPO, "ci.yml", SHA, "pull_request", None, verifier.PollBudget())
+    first = client.workflow_runs(REPO, "ci.yml", verifier.PollBudget())
+    second = client.workflow_runs(REPO, "ci.yml", verifier.PollBudget())
     assert second == first
     assert len(request_headers) == 2
     assert "if-none-match" not in request_headers[0]
@@ -229,9 +307,7 @@ def test_pagination_cap_fails_closed(monkeypatch) -> None:
         ),
     )
     with pytest.raises(verifier.VerificationError, match="pagination cap"):
-        verifier.GitHubClient().workflow_runs(
-            REPO, "ci.yml", SHA, "pull_request", None, verifier.PollBudget()
-        )
+        verifier.GitHubClient().workflow_runs(REPO, "ci.yml", verifier.PollBudget())
 
 
 def test_cross_workflow_pass_requires_all_named_jobs() -> None:
@@ -311,7 +387,8 @@ def test_polling_sleeps_then_uses_updated_run() -> None:
     result = check(StubClient(runs, jobs), once=False, interval=7, sleep=sleeps.append)
     assert result["verdict"] == "PASS"
     assert sleeps == [7]
-    assert result["poll_requests"] == 4
+    # Per poll: 2 list fetches + 2 exact run re-fetches = 4 requests.
+    assert result["poll_requests"] == 8
 
 
 def test_main_emits_final_json_and_pass_exit(monkeypatch, capsys) -> None:
@@ -324,3 +401,104 @@ def test_main_emits_final_json_and_pass_exit(monkeypatch, capsys) -> None:
     assert output["repo"] == REPO
     assert output["sha"] == SHA
     assert len(output["workflows"]) == 2
+
+
+def test_selected_runs_are_refetched_exactly() -> None:
+    runs, jobs = successful_observations()
+    client = StubClient(runs, jobs)
+    result = check(client)
+    assert result["verdict"] == "PASS"
+    assert sorted(client.refetched) == [101, 202]
+
+
+def test_refetch_repository_mismatch_fails_closed() -> None:
+    runs, jobs = successful_observations()
+    client = StubClient(runs, jobs, run_repo="evil/other")
+    with pytest.raises(verifier.VerificationError, match="does not belong to repository"):
+        check(client)
+
+
+def test_refetch_head_sha_mismatch_fails_closed() -> None:
+    runs, jobs = successful_observations()
+    client = StubClient(runs, jobs)
+    exact_run = client.run
+
+    def wrong_sha(repo: str, run_id: int, budget: Any = None) -> dict[str, Any]:
+        return {**exact_run(repo, run_id, budget), "head_sha": "b" * 40}
+
+    client.run = wrong_sha  # type: ignore[method-assign]
+    with pytest.raises(verifier.VerificationError, match="not the exact head"):
+        check(client)
+
+
+@pytest.mark.parametrize(
+    ("patch", "kwargs", "message"),
+    [
+        ({"id": 999}, {}, "different run id"),
+        ({"event": "push"}, {}, "event mismatch"),
+        ({"head_branch": "other"}, {"branch": "feature"}, "branch mismatch"),
+        ({"repository": None}, {}, "does not belong to repository"),
+    ],
+)
+def test_refetch_mismatches_fail_closed(
+    patch: dict[str, Any], kwargs: dict[str, Any], message: str
+) -> None:
+    runs, jobs = successful_observations()
+    client = StubClient(runs, jobs)
+    exact_run = client.run
+
+    def mutated(repo: str, run_id: int, budget: Any = None) -> dict[str, Any]:
+        return {**exact_run(repo, run_id, budget), **patch}
+
+    client.run = mutated  # type: ignore[method-assign]
+    with pytest.raises(verifier.VerificationError, match=message):
+        check(client, **kwargs)
+
+
+def test_completed_job_without_steps_field_is_incomplete() -> None:
+    runs, jobs = successful_observations()
+    job = make_job(1, "quality")
+    del job["steps"]
+    jobs[101][0] = job
+    result = check(StubClient(runs, jobs))
+    assert result["verdict"] == "INCOMPLETE"
+    assert result["workflows"][0]["jobs"][0]["verdict"] == "INCOMPLETE"
+
+
+def test_failed_step_fails_otherwise_successful_job() -> None:
+    runs, jobs = successful_observations()
+    jobs[101][0] = make_job(
+        1,
+        "quality",
+        steps=[{"name": "pytest", "status": "completed", "conclusion": "failure"}],
+    )
+    result = check(StubClient(runs, jobs))
+    assert result["verdict"] == "FAIL"
+    step = result["workflows"][0]["jobs"][0]["steps"][0]
+    assert step["conclusion"] == "failure" and step["verdict"] == "FAIL"
+
+
+def test_unfinished_step_downgrades_passing_job_to_incomplete() -> None:
+    runs, jobs = successful_observations()
+    jobs[101][0] = make_job(
+        1,
+        "quality",
+        steps=[{"name": "pytest", "status": "in_progress", "conclusion": None}],
+    )
+    result = check(StubClient(runs, jobs))
+    assert result["verdict"] == "INCOMPLETE"
+    assert result["workflows"][0]["jobs"][0]["verdict"] == "INCOMPLETE"
+
+
+def test_skipped_step_keeps_job_pass() -> None:
+    runs, jobs = successful_observations()
+    jobs[101][0] = make_job(
+        1,
+        "quality",
+        steps=[
+            {"name": "pytest", "status": "completed", "conclusion": "success"},
+            {"name": "optional", "status": "completed", "conclusion": "skipped"},
+        ],
+    )
+    result = check(StubClient(runs, jobs))
+    assert result["verdict"] == "PASS"
