@@ -1161,6 +1161,8 @@
           text: `Kann ${choice.label} ungeblockt besiegen: ${potentialDamage} Schaden (Defense: ${choice.defense})`
         });
       }
+    } else if (choice.kind === "permanent") {
+      warnings.push({ code: "value_unknown", text: `Verteidiger-Wert von ${choice.label} steht nicht im Frame` });
     } else if (choice.kind === "unknown") {
       warnings.push({ code: "value_unknown", text: `Verteidiger-Daten für ${choice.label} stehen nicht im Frame` });
     }
@@ -1217,7 +1219,7 @@
       const potentialDamage = attackerPotentialDamage(atkCard);
 
       const attackerWarnings = [];
-      if (atkCard && MUST_BE_BLOCKED_RE.test(cardRulesText(atkCard))) {
+      if (atkCard && MUST_BE_BLOCKED_RE.test(selfKeywordText(atkCard))) {
         attackerWarnings.push({
           code: "must_be_blocked",
           text: `${attackerName} muss geblockt werden, wenn möglich (Kartentext)`

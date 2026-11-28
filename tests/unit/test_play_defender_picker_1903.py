@@ -241,6 +241,73 @@ def test_defender_picker_must_be_blocked_double_strike_and_unknown_values() -> N
     assert [w["code"] for w in ace["choices"][0]["warnings"]] == ["lethal"]
 
 
+def test_defender_picker_complex_attacker_yields_no_damage_claim() -> None:
+    out = _node_json(
+        _picker_script(
+            """
+        const frame = {
+          turn: 4, phase: 'combat', step: 'declare_attackers', active_seat: 0, seat: 0,
+          players: [
+            { seat: 0, player_id: 'p0', life: 40, hand_count: 0, battlefield: [
+              { object_id: 'atk-x', name: 'Variable Horror', power: 'X', toughness: 'X', tapped: false }
+            ] },
+            { seat: 1, player_id: 'p1', life: 3, hand_count: 0, battlefield: [] },
+            { seat: 2, player_id: 'p2', life: 20, hand_count: 0, battlefield: [] }
+          ]
+        };
+        const pending = {
+          decision_id: 'atk-complex', decision_class: 'declare_attacker', seat: 0,
+          legal_options: [
+            { option_id: 'o-p1', option_type: 'declare_attacker', label: 'Variable Horror attacks Sitz 2', metadata: { object_id: 'atk-x', defender_id: 'p1' } },
+            { option_id: 'o-p2', option_type: 'declare_attacker', label: 'Variable Horror attacks Sitz 3', metadata: { object_id: 'atk-x', defender_id: 'p2' } }
+          ]
+        };
+        const picker = CP.buildDefenderPicker(frame, pending, { seatName });
+        console.log(JSON.stringify(picker));
+        """
+        )
+    )
+    atk = out["attackers"][0]
+    # Complex card state (variable power): no potential, hence no lethal
+    # claim even against the 3-life player — unknown stays unknown.
+    assert atk["potentialDamage"] is None
+    for choice in atk["choices"]:
+        assert choice["warnings"] == []
+    assert out["warnings"] == []
+
+
+def test_defender_picker_dedupes_options_per_defender() -> None:
+    out = _node_json(
+        _picker_script(
+            """
+        const frame = {
+          turn: 2, phase: 'combat', step: 'declare_attackers', active_seat: 0, seat: 0,
+          players: [
+            { seat: 0, player_id: 'p0', life: 40, hand_count: 0, battlefield: [
+              { object_id: 'atk-1', name: 'Bear', power: 2, toughness: 2, tapped: false }
+            ] },
+            { seat: 1, player_id: 'p1', life: 20, hand_count: 0, battlefield: [] }
+          ]
+        };
+        const pending = {
+          decision_id: 'atk-dup', decision_class: 'declare_attacker', seat: 0,
+          legal_options: [
+            { option_id: 'o-a', option_type: 'declare_attacker', label: 'Bear attacks Sitz 2', metadata: { object_id: 'atk-1', defender_id: 'p1' } },
+            { option_id: 'o-b', option_type: 'declare_attacker', label: 'Bear attacks Sitz 2', metadata: { object_id: 'atk-1', defender_id: 'p1' } }
+          ]
+        };
+        const picker = CP.buildDefenderPicker(frame, pending, { seatName });
+        console.log(JSON.stringify(picker));
+        """
+        )
+    )
+    atk = out["attackers"][0]
+    assert len(atk["choices"]) == 1
+    assert atk["choices"][0]["optionIds"] == ["o-a", "o-b"]
+    assert atk["needsChoice"] is False
+    assert out["needed"] is False
+
+
 def test_defender_picker_static_hygiene() -> None:
     module_js = (STATIC_DIR / "combat_preview_ux.js").read_text(encoding="utf-8")
     assert "buildDefenderPicker" in module_js
