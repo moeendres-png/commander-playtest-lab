@@ -18,6 +18,10 @@ from collections.abc import Mapping, Sequence
 PASS = "PASS"
 FAIL = "FAIL"
 UNKNOWN = "UNKNOWN"
+#: The start compared a value only with itself (no explicit or pinned expectation): it does not
+#: block, and it is never shown as PASS.
+NOT_COMPARED = "NOT_COMPARED"
+THIS_REGISTRATION = "this_registration"
 NOTE_PREFIX = "Fingerabdruck-Abweichung: "
 PILOT = "pilot_fingerprint"
 JAR = "bridge_jar_sha256"
@@ -61,28 +65,41 @@ def start_gate(
     record: Mapping[str, object],
     current: Mapping[str, str | None],
     expected: Mapping[str, str | None] | None = None,
+    expected_source: str | None = None,
 ) -> dict[str, object]:
     """Compare the registered values with the ones recomputed now.
 
     ``expected`` overrides the values read from ``record`` (values registered earlier than
     this record). Every expected field and every current field is judged: a field missing on
-    one side, or without a value, is ``UNKNOWN``; unequal values are ``FAIL``."""
+    one side, or without a value, is ``UNKNOWN``; unequal values are ``FAIL``. With
+    ``expected_source == "this_registration"`` nothing independent was compared: a field that
+    would be ``PASS`` is ``NOT_COMPARED`` (does not block); ``UNKNOWN`` still blocks."""
     wanted = dict(expected_from_record(record) if expected is None else expected)
     fields: list[dict[str, object]] = []
     for name in (*wanted, *(n for n in current if n not in wanted)):
         want, have = wanted.get(name), current.get(name)
         status = UNKNOWN if want is None or have is None else PASS if want == have else FAIL
+        if status == PASS and expected_source == THIS_REGISTRATION:
+            status = NOT_COMPARED
         fields.append({"field": name, "expected": want, "actual": have, "status": status})
-    return {"fields": fields, "ok": all(f["status"] == PASS for f in fields)}
+    return {
+        "fields": fields,
+        "ok": all(f["status"] in (PASS, NOT_COMPARED) for f in fields),
+        "expected_source": expected_source,
+    }
+
+
+def _blocking(field: object) -> bool:
+    return isinstance(field, Mapping) and field.get("status") in (FAIL, UNKNOWN)
 
 
 def deviation_notes(gate: Mapping[str, object]) -> list[str]:
-    """One permanent note per field that is not PASS."""
+    """One permanent note per field that is FAIL or UNKNOWN (NOT_COMPARED is no deviation)."""
     fields = gate.get("fields")
     return [
         f"{NOTE_PREFIX}{f['field']}"
         for f in (fields if isinstance(fields, list) else [])
-        if isinstance(f, Mapping) and f.get("status") != PASS
+        if _blocking(f)
     ]
 
 
@@ -93,7 +110,7 @@ def refusal_text(gate: Mapping[str, object]) -> str:
         f"{f['field']} ({f['status']}: registriert {f['expected'] or 'unbekannt'}, "
         f"jetzt {f['actual'] or 'unbekannt'})"
         for f in (fields if isinstance(fields, list) else [])
-        if isinstance(f, Mapping) and f.get("status") != PASS
+        if _blocking(f)
     ]
     return (
         "Start abgelehnt, Fingerabdruck weicht vom registrierten Plan ab oder ist unbekannt: "
@@ -115,6 +132,14 @@ def readiness_rows(gate: Mapping[str, object]) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
     for name, members in groups.items():
         states = {str(m["status"]) for m in members}
-        status = FAIL if FAIL in states else UNKNOWN if UNKNOWN in states or not members else PASS
+        status = (
+            FAIL
+            if FAIL in states
+            else UNKNOWN
+            if UNKNOWN in states or not members
+            else NOT_COMPARED
+            if NOT_COMPARED in states
+            else PASS
+        )
         rows.append({"field": name, "status": status, "members": members})
     return rows

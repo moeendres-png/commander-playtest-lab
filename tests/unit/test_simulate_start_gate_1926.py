@@ -182,30 +182,110 @@ def test_an_override_starts_and_the_result_and_detail_carry_the_note(
     assert detail["experiment"]["fingerprint_deviation"] == note
 
 
+def _rows(gate_lab: dict[str, object], experiment_id: str) -> dict[str, str]:
+    client = gate_lab["client"]
+    assert isinstance(client, TestClient)
+    detail = client.get(f"/api/experiments/{experiment_id}").json()
+    return {r["field"]: r["status"] for r in detail["start_gate"]["rows"]}
+
+
+def _stored_gate(gate_lab: dict[str, object], experiment_id: str) -> dict[str, object]:
+    path = Path(str(gate_lab["folder"])) / "games" / "experiments" / experiment_id / "plan.json"
+    return json.loads(path.read_text(encoding="utf-8"))["provenance"]["start_gate"]
+
+
 def test_the_readiness_rows_show_the_three_fingerprints(
     gate_lab: dict[str, object], jar: dict[str, str | None]
 ) -> None:
     plan = _plan(gate_lab["revs"])  # type: ignore[arg-type]
-    res = _post(gate_lab, plan)
+    res = _post(gate_lab, plan, expected=_registered(gate_lab, plan))
     assert res.status_code == 200, res.text
     started = res.json()
     _wait(Path(str(gate_lab["folder"])), started["series_id"])
-    client = gate_lab["client"]
-    assert isinstance(client, TestClient)
-
-    def rows() -> dict[str, str]:
-        detail = client.get(f"/api/experiments/{started['experiment_id']}").json()
-        return {r["field"]: r["status"] for r in detail["start_gate"]["rows"]}
-
-    assert rows() == {
+    exp_id = started["experiment_id"]
+    assert _rows(gate_lab, exp_id) == {
         "pilot_fingerprint": "PASS",
         "bridge_jar_sha256": "PASS",
         "deck_hashes": "PASS",
     }
     jar["sha"] = OTHER
-    assert rows()["bridge_jar_sha256"] == "FAIL"
+    assert _rows(gate_lab, exp_id)["bridge_jar_sha256"] == "FAIL"
     jar["sha"] = None
-    assert rows()["bridge_jar_sha256"] == "UNKNOWN"
+    assert _rows(gate_lab, exp_id)["bridge_jar_sha256"] == "UNKNOWN"
+
+
+def test_a_start_that_compared_nothing_says_not_compared_never_pass(
+    gate_lab: dict[str, object], jar: dict[str, str | None]
+) -> None:
+    plan = _plan(gate_lab["revs"])  # type: ignore[arg-type]
+    res = _post(gate_lab, plan)  # no explicit, no pinned expected
+    assert res.status_code == 200, res.text
+    started = res.json()
+    _wait(Path(str(gate_lab["folder"])), started["series_id"])
+    gate = _stored_gate(gate_lab, started["experiment_id"])
+    assert gate["expected_source"] == "this_registration"
+    assert {f["status"] for f in gate["fields"]} == {"NOT_COMPARED"}  # type: ignore[union-attr]
+    assert set(_rows(gate_lab, started["experiment_id"]).values()) == {"NOT_COMPARED"}
+    assert "fingerprint_deviation" not in started  # NOT_COMPARED is no deviation
+    # a real comparison still shows up in the live rows
+    jar["sha"] = OTHER
+    assert _rows(gate_lab, started["experiment_id"])["bridge_jar_sha256"] == "FAIL"
+
+
+def test_the_expected_source_is_stored_for_explicit_and_pinned_expectations(
+    gate_lab: dict[str, object], jar: dict[str, str | None]
+) -> None:
+    plan = _plan(gate_lab["revs"])  # type: ignore[arg-type]
+    explicit = _post(gate_lab, plan, expected=_registered(gate_lab, plan)).json()
+    assert _stored_gate(gate_lab, explicit["experiment_id"])["expected_source"] == "explicit"
+    _wait(Path(str(gate_lab["folder"])), explicit["series_id"])
+    pinned_plan = {**_plan(gate_lab["revs"], first_seed=300)}  # type: ignore[arg-type]
+    pinned_plan["expected_fingerprints"] = _registered(gate_lab, pinned_plan)
+    pinned = _post(gate_lab, pinned_plan).json()
+    gate = _stored_gate(gate_lab, pinned["experiment_id"])
+    assert gate["expected_source"] == "pinned"
+    assert {f["status"] for f in gate["fields"]} == {"PASS"}  # type: ignore[union-attr]
+    _wait(Path(str(gate_lab["folder"])), pinned["series_id"])
+
+
+def test_after_an_override_the_deviated_field_never_reads_pass(
+    gate_lab: dict[str, object], jar: dict[str, str | None]
+) -> None:
+    plan = _plan(gate_lab["revs"])  # type: ignore[arg-type]
+    expected = _registered(gate_lab, plan)
+    jar["sha"] = OTHER
+    res = _post(gate_lab, plan, expected=expected, confirm_fingerprint_deviation=True)
+    assert res.status_code == 200, res.text
+    started = res.json()
+    _wait(Path(str(gate_lab["folder"])), started["series_id"])
+    exp_id = started["experiment_id"]
+    assert _rows(gate_lab, exp_id)["bridge_jar_sha256"] == "FAIL"
+    jar["sha"] = JAR  # the JAR is back to the registered one: the deviation stays on record
+    rows = _rows(gate_lab, exp_id)
+    assert rows["bridge_jar_sha256"] != "PASS"
+    assert rows["pilot_fingerprint"] == "PASS" and rows["deck_hashes"] == "PASS"
+
+
+def test_not_compared_does_not_block_but_unknown_still_does() -> None:
+    record = {
+        "resolved": {"arms": [], "table": {"pilot_fingerprint": "p"}},
+        "provenance": {"bridge_jar_sha256": None},
+    }
+    current = {"pilot_fingerprint": "p", "bridge_jar_sha256": None}
+    gate = start_gate.start_gate(
+        record, current, expected=current, expected_source="this_registration"
+    )
+    status = {f["field"]: f["status"] for f in gate["fields"]}
+    assert status == {"pilot_fingerprint": "NOT_COMPARED", "bridge_jar_sha256": "UNKNOWN"}
+    assert gate["ok"] is False and gate["expected_source"] == "this_registration"
+    assert start_gate.deviation_notes(gate) == ["Fingerabdruck-Abweichung: bridge_jar_sha256"]
+    ok = start_gate.start_gate(
+        record,
+        {"pilot_fingerprint": "p"},
+        expected={"pilot_fingerprint": "p"},
+        expected_source="this_registration",
+    )
+    assert ok["ok"] is True and start_gate.deviation_notes(ok) == []
 
 
 def _tree(folder_of: dict[str, object]) -> dict[str, tuple[int, int]]:

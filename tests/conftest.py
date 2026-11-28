@@ -126,12 +126,14 @@ def fixed_bridge_jar_for_the_experiment_start_gate(
 ) -> Iterator[None]:
     """Experiment tests play with a fake player and have no bridge JAR; the start gate (#1926)
     treats an undeterminable JAR as UNKNOWN and refuses. They get a fixed one; the gate's own
-    test module controls the value itself. Only an already imported module is patched, with
-    its own patch context (a test's ``monkeypatch.undo()`` leaves it in place)."""
-    module = sys.modules.get("commander_lab.studio.experiments")
-    if module is None or request.module.__name__.endswith("test_simulate_start_gate_1926"):
+    test module controls the value itself. The patch has its own context (a test's
+    ``monkeypatch.undo()`` leaves it in place)."""
+    if request.module.__name__.endswith("test_simulate_start_gate_1926"):
         yield
         return
+    import importlib
+
+    module = importlib.import_module("commander_lab.studio.experiments")
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(module, "current_bridge_sha", lambda _data_path: "f" * 64)
         yield

@@ -40,6 +40,7 @@ from .deck_series import (
     experiments_folder,
     plan_sha,
     read_series_file,
+    recorded_deviation,
     row_status,
     withdraw_blocked_reasons,
 )
@@ -246,7 +247,21 @@ def start_gate_view(
     """Readiness rows of a registered plan: the recorded values against the ones now.
     Read-only; whatever cannot be recomputed is UNKNOWN, never PASS."""
     data_path = Path(data_folder).resolve()
-    expected = start_gate.expected_from_record(record)
+    provenance = record.get("provenance")
+    stored = provenance.get("start_gate") if isinstance(provenance, Mapping) else None
+    stored_fields = stored.get("fields") if isinstance(stored, Mapping) else None
+    start_status: dict[str, str] = {}
+    if isinstance(stored_fields, list) and stored_fields:
+        # what the start was held to (an explicit or pinned expectation, else the values of its
+        # own registration), not the values read live now
+        expected: dict[str, str | None] = {}
+        for f in stored_fields:
+            if isinstance(f, Mapping):
+                want = f.get("expected")
+                expected[str(f["field"])] = want if isinstance(want, str) and want else None
+                start_status[str(f["field"])] = str(f.get("status"))
+    else:
+        expected = start_gate.expected_from_record(record)
     try:
         plan = ExperimentPlan.model_validate(record["plan"])
         current = registered_fingerprints(store, data_path, plan)
@@ -254,6 +269,17 @@ def start_gate_view(
         current = {}
     gate = start_gate.start_gate(
         record, {name: current.get(name) for name in expected}, expected=expected
+    )
+    deviated = {n.removeprefix(start_gate.NOTE_PREFIX) for n in recorded_deviation(record)}
+    for f in cast(list[dict[str, object]], gate["fields"]):
+        name = str(f["field"])
+        if f["status"] == start_gate.PASS and name in deviated:
+            f["status"] = start_gate.FAIL  # an override stays on record, whatever the value is now
+        elif f["status"] == start_gate.PASS and start_status.get(name) == start_gate.NOT_COMPARED:
+            f["status"] = start_gate.NOT_COMPARED  # the start never held it to anything
+    gate["ok"] = all(
+        f["status"] in (start_gate.PASS, start_gate.NOT_COMPARED)
+        for f in cast(list[dict[str, object]], gate["fields"])
     )
     return {**gate, "rows": start_gate.readiness_rows(gate)}
 
@@ -401,12 +427,17 @@ def start_experiment(
     sha = plan_sha(raw_plan, resolved)
     jar_sha = current_bridge_sha(data_path)
     current = start_gate.values_from_resolved(resolved, jar_sha)
+    if expected is not None:
+        expected_source, wanted = "explicit", expected
+    elif plan.expected_fingerprints is not None:
+        expected_source, wanted = "pinned", plan.expected_fingerprints
+    else:
+        expected_source, wanted = start_gate.THIS_REGISTRATION, current
     gate = start_gate.start_gate(
         {"resolved": resolved, "provenance": {"bridge_jar_sha256": jar_sha}},
         current,
-        expected=current
-        if expected is None and plan.expected_fingerprints is None
-        else (plan.expected_fingerprints if expected is None else expected),
+        expected=wanted,
+        expected_source=expected_source,
     )
     deviation = start_gate.deviation_notes(gate)
     if deviation and not confirm_fingerprint_deviation:
