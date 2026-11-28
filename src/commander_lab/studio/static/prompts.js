@@ -133,7 +133,7 @@ const StudioPrompts = (() => {
       const own = actor
         ? entries.filter((e) => e.owner_id === actor.player_id)
         : entries.filter((e) => pending.actor_id && e.owner_id === pending.actor_id);
-      candidates = own.length ? own : entries;
+      candidates = own;
       if (candidates.length !== 1) return null;
     }
     if (candidates.length !== 1) return null;

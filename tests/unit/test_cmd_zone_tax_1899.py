@@ -153,6 +153,35 @@ console.log(JSON.stringify(out));
     assert set(data) == {"null_casts", "no_status"}
 
 
+def test_prompt_never_attributes_another_players_casts() -> None:
+    # The actor (p0) has no commander_status entry; the only entry belongs to
+    # p1. The count must stay unknown — never borrow another player's casts.
+    pending = _pending(
+        "Move your commander to command zone instead of your hand?",
+        [
+            {
+                "owner_id": "p1",
+                "name": "Foreign Commander",
+                "casts_from_command": 4,
+                "commander_damage_to_player": [],
+            }
+        ],
+    )
+    data = _run_node(
+        f"""
+const assert = require("assert");
+const pending = {pending};
+const info = StudioPrompts.commandZoneReturnInfo(pending);
+assert.strictEqual(info.casts, null);
+const localized = StudioPrompts.localizePrompt(pending, "choose_use");
+assert.ok(!localized.includes("4"), "foreign cast count leaked: " + localized);
+assert.ok(!localized.includes("bisher"), localized);
+console.log(JSON.stringify({{ localized }}));
+"""
+    )
+    assert "Kommandozone" in str(data["localized"])
+
+
 def test_prompt_partner_commanders_pick_the_named_casts() -> None:
     status = [
         {
