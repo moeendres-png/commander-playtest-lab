@@ -15,7 +15,8 @@
 // outside this package's partie.css/aria-only fix scope):
 // - seat colours as log text in the light theme: seat-1 3.86, seat-2 4.25, seat-4 3.76
 //   (dark theme all >= 6.23). Seat identity is never colour-only (names/tags are text).
-// - --warn as flowing text in the light theme: 4.24-4.40 (amber floor 3:1 asserted).
+// - --warn as flowing text in the light theme: 4.24-4.80 across the ink surfaces
+//   (ink-3 4.24, ink-1 4.40, ink-2 4.80; amber floor 3:1 asserted).
 // - --accent as small text on panel2 in the dark theme: 4.46 (graphical floor asserted).
 // - --gold as the human-turn ring in the light theme: 2.48-2.80 (never the only signal:
 //   decision bar + human-decision panel carry the same state as text; asserted below).
