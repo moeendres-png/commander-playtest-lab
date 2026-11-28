@@ -105,3 +105,46 @@ def test_shell_collects_bridge_and_data_gap_into_one_visible_chip() -> None:
     assert "Engine-Stand noch nicht qualifiziert" in ui  # the truthful text stays reachable
     css = _text("base.css")
     assert ".shell-status" in css and ".shell-pop" in css
+
+
+def _rule(css: str, selector: str) -> str:
+    found = re.search(r"(?:^|\n)" + re.escape(selector) + r"\{([^}]*)\}", css)
+    assert found is not None, selector
+    return found.group(1)
+
+
+def test_reserved_single_meaning_colours_and_neutral_brand() -> None:
+    """#1965 LOOK-32/33, #1977: gold is the active turn only, lethal red is separate from errors,
+    seat-1 sky blue is "you", six seat colours, dark tooltips in both themes, no brass brand."""
+    base = _text("base.css")
+    dark = base.split(":root{color-scheme:dark;", 1)[1].split("@media (prefers-color-scheme", 1)[0]
+    for token, value in (
+        ("--ink-1", "#11141a"),
+        ("--ink-2", "#1a1f29"),
+        ("--pill-bg", "#0b0d12"),
+        ("--gold", "#f5b82e"),
+        ("--lethal", "#f24c4c"),
+        ("--seat-1", "#38bdf8"),
+        ("--boost", "#34d399"),
+        ("--tip-bg", "#0f131a"),
+        ("--tip-fg", "#f8fafc"),
+    ):
+        assert f"{token}:{value}" in dark, token
+    for number in range(1, 7):
+        assert f"--seat-{number}:" in dark
+    # gold is not the brand, not the primary button, not a favourite star
+    assert "var(--gold)" not in _rule(base, "button.primary")
+    assert "#f5b82e" not in dark.split("--brand:", 1)[1].split("--accent:", 1)[0]
+    users = [
+        f"{name}:{line}"
+        for name in sorted(path.name for path in STATIC.glob("*.css"))
+        if name != "base.css"
+        for line in re.findall(r"[^{}]*\{[^{}]*var\(--gold\)[^{}]*\}", _text(name))
+    ]
+    assert len(users) == 1 and ".seat.human-turn" in users[0], users
+    # tooltips are dark in both themes: the tooltip tokens are not redefined for the light palette
+    light = base.split(':root[data-theme="light"]{', 1)[1].split("}", 1)[0]
+    assert "--tip-bg:#0f131a" in light and "--tip-fg:#f8fafc" in light
+    assert ".tnum" in base and "letter-spacing:var(--track-micro)" in base
+    for path in STATIC.glob("*.css"):
+        assert "will-change" not in _strip_comments(path.read_text(encoding="utf-8")), path.name

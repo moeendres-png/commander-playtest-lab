@@ -8,10 +8,10 @@ body{height:auto;min-height:100%}
 #pool-body>:first-child:not(.table-wrap){margin-top:var(--s3)}
 td.cardcell{white-space:nowrap}
 td.cardcell .thumb{display:inline-block;vertical-align:middle;margin-right:var(--s2)}
-.star{color:var(--gold)}
+.star{color:var(--warn)}
 td.acts{white-space:nowrap}
 td.acts button{margin-right:var(--sp-1)}
-button.small.fav.on{color:var(--brand);border-color:var(--brand)}
+button.small.fav.on{color:var(--warn);border-color:var(--warn)}
 button.small.indeck{border-color:var(--good);color:var(--good)}
 .unknown{color:var(--muted);font-style:italic}
 .layer{border:1px solid var(--line);border-radius:var(--radius);padding:var(--s3);margin:var(--s3) 0;background:var(--panel2)}
@@ -167,8 +167,8 @@ td.cardcell .thumb{width:36px;aspect-ratio:488/680;height:auto;background:var(--
 
 .search-help-wrap{position:relative;display:inline-flex;align-items:center}
 .search-help-btn{min-width:28px;padding:var(--sp-1) var(--sp-2);font-weight:700}
-.search-help-popover{position:absolute;top:calc(100% + 4px);left:0;z-index:40;min-width:280px;max-width:min(420px,90vw);padding:var(--sp-2) var(--sp-3);background:var(--surface,var(--on-dark));border:1px solid var(--border,var(--line-strong));border-radius:var(--radius-2);box-shadow:0 6px 20px color-mix(in srgb,var(--shadow-tint) 14%,transparent)}
-.search-help-title{font-size:var(--fs-s);font-weight:600;margin-bottom:var(--sp-2);color:var(--muted,var(--muted))}
+.search-help-popover{position:absolute;top:calc(100% + 4px);left:0;z-index:40;min-width:280px;max-width:min(420px,90vw);padding:var(--sp-2) var(--sp-3);background:var(--tip-bg);color:var(--tip-fg);border:1px solid var(--tip-line);border-radius:var(--radius-2);box-shadow:var(--shadow-2)}
+.search-help-title{font-size:var(--fs-s);font-weight:600;margin-bottom:var(--sp-2);color:var(--tip-fg)}
 
 /* Kartenverständnis (Modellurteil), Q1-b3 #1678: the URTEIL column (number contract, zahl.js) keeps its figures readable. */
 td.understanding{min-width:180px}
