@@ -317,7 +317,7 @@ const StudioUI = (() => {
         }
         const tip = [state === "BRIDGE_AHEAD_OF_QUALIFICATION" ? `Rohcode: ${state}` : null, qual.reason, qual.sealed_epoch ? `Versiegelte Epoche: ${qual.sealed_epoch}` : null].filter(Boolean).join(" · ");
         text.replaceChildren(el("span", { id: "bridge-qualification-pill", title: tip || label }, el("span", { class: "pill-long" }, label), el("span", { class: "pill-short" }, short)));
-        detail.replaceChildren(label, tip ? el("span", { class: "shell-pop-reason" }, ` ${tip}`) : null);
+        detail.replaceChildren(...kids(label, tip ? el("span", { class: "shell-pop-reason" }, ` ${tip}`) : null));
         parts.bridge = tone;
         paintTone();
       } catch (error) { /* status endpoint is optional in isolated views */ }
