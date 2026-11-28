@@ -129,9 +129,7 @@ def validate_evidence_packet(obj: Any) -> list[str]:
         if not isinstance(finding, dict) or not isinstance(finding.get("message"), str):
             errors.append("evidence packet: each finding needs a 'message' string")
             continue
-        errors += _check_no_extra_fields(
-            finding, {"message", "path"}, "evidence packet: finding"
-        )
+        errors += _check_no_extra_fields(finding, {"message", "path"}, "evidence packet: finding")
         if "path" in finding and not isinstance(finding["path"], str):
             errors.append("evidence packet: finding 'path' must be a string")
     return errors
