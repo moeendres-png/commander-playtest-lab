@@ -32,7 +32,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, holdToConfirm: true, pollFailures: 0, revision: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", seatKeys: [], poll: 0 };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, holdToConfirm: true, pollFailures: 0, revision: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", logPinned: false, seatKeys: [], poll: 0 };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -2468,6 +2468,34 @@ function renderDecisionBar(frame, atLiveTail) {
   bar.hidden = false;
 }
 
+// #1904: display-only grouping of identical abilities on the stack. The group key is built
+// ONLY from fields the frame itself publishes for each stack object (bridge redactor:
+// object_id, name, face_down, controller_id — XmageFullGameStateRedactor) as projected by
+// StudioPlayP1a.buildStackRail: the controller id, the verbatim published name (for an
+// ability that is the engine text "stack ability (<label>)", source included exactly where
+// the engine prints it) and the published targets. Nothing is parsed out of the text and no
+// source identity is guessed — the frame publishes no source-object id for stack objects,
+// so a group states only: this published label appears N times for the same controller with
+// the same published targets. Only consecutive runs are grouped, so the visible order stays
+// exactly the engine's order; spells and face-down objects always keep their own row, and
+// the underlying rail list is never changed.
+function stackGroupKey(item) {
+  if (!item || !item.isAbility || item.faceDown) return null;
+  if (!item.name || !item.controllerId) return null;
+  const targets = Array.isArray(item.targets) ? item.targets.join("\u0001") : "";
+  return [item.controllerId, item.name, targets].join("\u0000");
+}
+function groupStackRail(rail) {
+  const groups = [];
+  for (const item of Array.isArray(rail) ? rail : []) {
+    const key = stackGroupKey(item);
+    const last = groups[groups.length - 1];
+    if (key && last && last.key === key) last.items.push(item);
+    else groups.push({ key, items: [item] });
+  }
+  return groups;
+}
+
 function renderStackRail(frame, atLiveTail) {
   const stack = $("stack");
   if (!stack) return;
@@ -2495,13 +2523,16 @@ function renderStackRail(frame, atLiveTail) {
     stack.append(h("span", { class: "muted" }, "leer"));
     return;
   }
-  for (const item of rail) {
+  for (const group of groupStackRail(rail)) {
+    const item = group.items[0];
+    const groupCount = group.items.length;
     const cardZoomName = item.zoomCardName || (!item.faceDown && !item.isAbility && item.name ? item.name : null);
     const body = h("div", { class: "stack-item-body" },
       h("div", { class: "stack-item-head" },
         item.orderLabel ? h("span", { class: "stack-order-badge" }, item.orderLabel) : (item.isTop && h("span", { class: "pill warn" }, "oben")),
         item.kindLabel ? h("span", { class: "pill" }, item.kindLabel) : null,
         h("span", { class: "stack-item-name" }, item.displayName),
+        groupCount > 1 ? h("span", { class: "pill stack-group-count", "data-group-count": String(groupCount) }, `×${groupCount}`) : null,
         cardZoomName && typeof showCardZoom === "function" && h("button", {
           type: "button",
           class: "zoom-mini-btn",
@@ -2520,6 +2551,7 @@ function renderStackRail(frame, atLiveTail) {
       role: "listitem",
       "data-stack-order": String(item.orderNumber || ""),
       "data-stack-object-id": item.objectId || null,
+      "data-stack-group-count": groupCount > 1 ? String(groupCount) : null,
       onclick: cardZoomName && typeof showCardZoom === "function"
         ? (event) => {
             if (event && event.shiftKey) return;
@@ -2966,7 +2998,9 @@ function renderView() {
     const logEl = $("log");
     const closedGroup = line.closest ? line.closest("details.log-group-tile:not([open])") : null;
     const targetEl = closedGroup || line;
-    if (logEl && typeof targetEl.offsetTop === "number" && typeof logEl.clientHeight === "number") {
+    // #1904: a pinned log keeps the reader's scroll position — the follow-scroll below is
+    // skipped, so the view no longer jumps away while the game (and the log) moves on.
+    if (!state.logPinned && logEl && typeof targetEl.offsetTop === "number" && typeof logEl.clientHeight === "number") {
       const baseTop = typeof logEl.offsetTop === "number" && targetEl.offsetParent !== logEl ? logEl.offsetTop : 0;
       logEl.scrollTop = Math.max(0, (targetEl.offsetTop - baseTop) - Math.round(logEl.clientHeight / 3));
     }
@@ -3042,6 +3076,26 @@ function buildLogTile(index, frame, info, ansText) {
   }, mainRow, detailBox);
   if (info.cardName && typeof bindCardZoom === "function") bindCardZoom(el, info.cardName, () => ({ zoneLabel: "Verlauf" }));
   return el;
+}
+// #1904: pinnable game log. The pin is a pure view setting of this browser (localStorage,
+// same pattern as app.js/buildlist.js): it survives reloads and reconnects, is restored at
+// boot, and never touches game state. While pinned, renderView skips its follow-scroll, so
+// the reader's position in the log stays put while the game moves on.
+const LOG_PIN_KEY = "studio.partie.logPinned";
+function readLogPinned() {
+  try { return localStorage.getItem(LOG_PIN_KEY) === "1"; } catch (error) { return false; }
+}
+function applyLogPin() {
+  const btn = $("log-pin");
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", state.logPinned ? "true" : "false");
+  btn.textContent = state.logPinned ? "📌 Angepinnt" : "📌 Anpinnen";
+  btn.classList.toggle("active", Boolean(state.logPinned));
+}
+function setLogPinned(on) {
+  state.logPinned = Boolean(on);
+  try { localStorage.setItem(LOG_PIN_KEY, state.logPinned ? "1" : "0"); } catch (error) { /* view setting only */ }
+  applyLogPin();
 }
 function filterLog() {
   const log = $("log");
@@ -4184,6 +4238,11 @@ async function start() {
       state.logQuery = $("log-search").value || "";
       if (typeof filterLog === "function") filterLog();
     });
+  }
+  state.logPinned = readLogPinned();
+  applyLogPin();
+  if ($("log-pin")) {
+    $("log-pin").addEventListener("click", () => { setLogPinned(!state.logPinned); });
   }
   let any = false;
   try { any = await listGames(new URLSearchParams(location.search).get("partie") || new URLSearchParams(location.search).get("game")); } catch (error) { toast(`Partien konnten nicht geladen werden: ${error.message}`); return; }
