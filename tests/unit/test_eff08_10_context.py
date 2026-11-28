@@ -94,6 +94,11 @@ def test_schemas_parse_and_match_validators():
     )
     assert set(handoff_schema["required"]) == set(packets.HANDOFF_REQUIRED)
     assert set(evidence_schema["required"]) == set(packets.EVIDENCE_REQUIRED)
+    # The validators mirror the schemas: no fields beyond the schema properties.
+    assert handoff_schema["additionalProperties"] is False
+    assert evidence_schema["additionalProperties"] is False
+    assert set(handoff_schema["properties"]) == set(packets.HANDOFF_REQUIRED)
+    assert set(evidence_schema["properties"]) == set(packets.EVIDENCE_REQUIRED)
 
 
 def test_example_packets_validate():
@@ -118,6 +123,18 @@ def test_handoff_validation_is_fail_closed():
     assert packets.validate_handoff(missing) != []
     bad_tests = {**good, "verified_tests": [{"command": "pytest -q"}]}
     assert packets.validate_handoff(bad_tests) != []
+    # Schema parity (additionalProperties: false, minimum: 0).
+    assert packets.validate_handoff({**good, "surprise": 1}) != []
+    extra_entry = {
+        **good,
+        "verified_tests": [{"command": "pytest -q", "passed": 3, "failed": 0, "extra": 1}],
+    }
+    assert packets.validate_handoff(extra_entry) != []
+    negative_entry = {
+        **good,
+        "verified_tests": [{"command": "pytest -q", "passed": -1, "failed": 0}],
+    }
+    assert packets.validate_handoff(negative_entry) != []
 
 
 def test_evidence_packet_validation_is_fail_closed():
@@ -133,6 +150,12 @@ def test_evidence_packet_validation_is_fail_closed():
     assert packets.validate_evidence_packet({**good, "tests_failed": 9}) != []
     assert packets.validate_evidence_packet({**good, "gate_verdicts": {"quality": "OK"}}) != []
     assert packets.validate_evidence_packet({**good, "findings": [{"path": "x"}]}) != []
+    # Schema parity (additionalProperties: false, minimum: 0).
+    assert packets.validate_evidence_packet({**good, "surprise": 1}) != []
+    assert packets.validate_evidence_packet({**good, "tests_run": -1}) != []
+    assert packets.validate_evidence_packet({**good, "tests_failed": -1}) != []
+    extra_finding = {**good, "findings": [{"message": "fact", "severity": "P1"}]}
+    assert packets.validate_evidence_packet(extra_finding) != []
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git not available")

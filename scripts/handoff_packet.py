@@ -68,11 +68,20 @@ def _check_required(obj: Any, required: dict[str, type], label: str) -> list[str
     return errors
 
 
+def _check_no_extra_fields(obj: dict[str, Any], allowed: set[str], label: str) -> list[str]:
+    """Mirror the schemas' additionalProperties: false in the validators."""
+    return [
+        f"{label}: unexpected field '{field}' (schema allows only {sorted(allowed)})"
+        for field in sorted(set(obj) - allowed)
+    ]
+
+
 def validate_handoff(obj: Any) -> list[str]:
     """Return validation errors for a HANDOFF.json object ([] means valid)."""
     errors = _check_required(obj, HANDOFF_REQUIRED, "handoff")
     if errors:
         return errors
+    errors += _check_no_extra_fields(obj, set(HANDOFF_REQUIRED), "handoff")
     if not SHA_RE.match(obj["base_sha"]):
         errors.append("handoff: 'base_sha' must be a full 40-hex commit SHA")
     if not all(isinstance(f, str) for f in obj["touched_files"]):
@@ -83,11 +92,18 @@ def validate_handoff(obj: Any) -> list[str]:
         if not isinstance(entry, dict):
             errors.append("handoff: 'verified_tests' entries must be objects")
             continue
+        errors += _check_no_extra_fields(
+            entry, {"command", "passed", "failed"}, "handoff: verified_tests entry"
+        )
         for key, kind in (("command", str), ("passed", int), ("failed", int)):
             if not isinstance(entry.get(key), kind) or isinstance(entry.get(key), bool):
                 errors.append(
                     f"handoff: verified_tests entry needs '{key}' of type {kind.__name__}"
                 )
+        for key in ("passed", "failed"):
+            value = entry.get(key)
+            if isinstance(value, int) and not isinstance(value, bool) and value < 0:
+                errors.append(f"handoff: verified_tests entry '{key}' must be >= 0")
     return errors
 
 
@@ -96,10 +112,14 @@ def validate_evidence_packet(obj: Any) -> list[str]:
     errors = _check_required(obj, EVIDENCE_REQUIRED, "evidence packet")
     if errors:
         return errors
+    errors += _check_no_extra_fields(obj, set(EVIDENCE_REQUIRED), "evidence packet")
     if not SHA_RE.match(obj["head_sha"]):
         errors.append("evidence packet: 'head_sha' must be a full 40-hex commit SHA")
     if not all(isinstance(f, str) for f in obj["delta_files"]):
         errors.append("evidence packet: 'delta_files' must contain only path strings")
+    for key in ("tests_run", "tests_failed"):
+        if obj[key] < 0:
+            errors.append(f"evidence packet: '{key}' must be >= 0")
     if obj["tests_failed"] > obj["tests_run"]:
         errors.append("evidence packet: 'tests_failed' cannot exceed 'tests_run'")
     for gate, verdict in obj["gate_verdicts"].items():
@@ -108,6 +128,12 @@ def validate_evidence_packet(obj: Any) -> list[str]:
     for finding in obj["findings"]:
         if not isinstance(finding, dict) or not isinstance(finding.get("message"), str):
             errors.append("evidence packet: each finding needs a 'message' string")
+            continue
+        errors += _check_no_extra_fields(
+            finding, {"message", "path"}, "evidence packet: finding"
+        )
+        if "path" in finding and not isinstance(finding["path"], str):
+            errors.append("evidence packet: finding 'path' must be a string")
     return errors
 
 
