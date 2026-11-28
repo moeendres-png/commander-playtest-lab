@@ -238,7 +238,8 @@ const StudioUI = (() => {
     if (bar && typeof StudioCommander !== "undefined" && !document.getElementById("commander-badge")) {
       const badge = el("span", { id: "commander-badge", class: "commander-badge", title: StudioCommander.current }, StudioCommander.shortName(StudioCommander.current));
       const select = document.getElementById("commander-select");
-      if (select && select.closest("label")) select.closest("label").before(badge); else bar.append(badge);
+      const status = bar.querySelector(".shell-status-wrap");
+      if (select && select.closest("label")) select.closest("label").before(badge); else if (status) status.after(badge); else bar.append(badge);
     }
     const toggle = document.getElementById("theme-toggle");
     if (toggle) {
@@ -253,33 +254,78 @@ const StudioUI = (() => {
       });
       paint();
     }
+    mountStatusChip(bar);
+  }
+  // The one status chip of the shell (shell.js builds the markup): bridge/qualification state and the
+  // data-gap notice share it; the popover keeps the full, truthful texts reachable. The chip text is
+  // never empty, and BRIDGE_AHEAD_OF_QUALIFICATION shows as "nicht qualifiziert" with the raw code in the title.
+  function mountStatusChip(bar) {
+    const chip = document.getElementById("shell-status");
+    const pop = document.getElementById("shell-pop");
+    if (!bar || !chip || !pop) return;
+    const tones = { idle: 0, good: 1, warn: 2, bad: 3 };
+    const parts = { bridge: "idle", data: "idle" };
+    const paintTone = () => chip.setAttribute("data-tone", Object.values(parts).sort((x, y) => tones[y] - tones[x])[0]);
+    const setOpen = (open) => { pop.hidden = !open; chip.setAttribute("aria-expanded", String(open)); };
+    chip.addEventListener("click", () => setOpen(pop.hidden));
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !pop.hidden) { setOpen(false); chip.focus(); } });
+    document.addEventListener("click", (event) => { if (!pop.hidden && !event.target.closest(".shell-status-wrap")) setOpen(false); });
+
+    // the data-gap notice moves into the popover (the tier list keeps its own copy inside its method panel)
+    const host = document.getElementById("data-state");
+    const gap = document.getElementById("shell-gap");
+    const dataSection = document.getElementById("shell-pop-data");
+    if (host && gap && dataSection && !host.closest("#method-panel")) {
+      dataSection.hidden = false;
+      dataSection.append(host);
+      const sync = () => {
+        const summary = host.querySelector("details.datastate > summary");
+        const text = summary ? summary.textContent : "";
+        const counted = /(\d+) von (\d+)/.exec(text);
+        const missing = /^Es fehlen Daten/.test(text);
+        gap.hidden = !missing;
+        gap.textContent = missing && counted ? `Daten: ${counted[1]} von ${counted[2]} leer` : (missing ? "Daten fehlen" : "");
+        parts.data = missing ? "warn" : "idle";
+        paintTone();
+      };
+      new MutationObserver(sync).observe(host, { childList: true, subtree: true, characterData: true });
+      sync();
+    }
+
     const showBridgeStatus = async () => {
-      if (!bar || document.getElementById("bridge-qualification-pill")) return;
+      const text = document.getElementById("shell-status-text");
+      const detail = document.getElementById("shell-pop-bridge-text");
+      // An unreadable status stays visibly unknown, never "loading" forever and never "sealed".
+      const unknown = () => {
+        if (text) text.textContent = "Bridge-Stand unbekannt";
+        if (detail) detail.textContent = "Bridge-Stand unbekannt";
+      };
       try {
         const status = await request("/api/status");
         const qual = status && status.bridge_qualification;
-        if (!qual || !qual.status) return;
+        if (!qual || !qual.status) { unknown(); return; }
         const state = String(qual.status);
-        let cls = "pill warn";
+        let tone = "warn";
         let label = state;
         let short = state;
         if (state === "ALIGNED_WITH_SEALED_EPOCH") {
-          cls = "pill good";
+          tone = "good";
           label = qual.sealed_epoch ? `Bridge: versiegelt (${qual.sealed_epoch})` : "Bridge: versiegelt";
           short = "Bridge: versiegelt";
         } else if (state === "BRIDGE_AHEAD_OF_QUALIFICATION") {
-          cls = "pill warn";
           label = "Bridge: Engine-Stand noch nicht qualifiziert";
           short = "Bridge: nicht qualifiziert";
         } else {
-          cls = "pill bad";
+          tone = "bad";
           label = `Bridge: ${state}`;
           short = label;
         }
         const tip = [state === "BRIDGE_AHEAD_OF_QUALIFICATION" ? `Rohcode: ${state}` : null, qual.reason, qual.sealed_epoch ? `Versiegelte Epoche: ${qual.sealed_epoch}` : null].filter(Boolean).join(" · ");
-        const pill = el("span", { id: "bridge-qualification-pill", class: cls, title: tip || label }, el("span", { class: "pill-long" }, label), el("span", { class: "pill-short" }, short));
-        if (toggle && toggle.parentElement === bar) toggle.before(pill); else bar.append(pill);
-      } catch (error) { /* status endpoint is optional in isolated views */ }
+        text.replaceChildren(el("span", { id: "bridge-qualification-pill", title: tip || label }, el("span", { class: "pill-long" }, label), el("span", { class: "pill-short" }, short)));
+        detail.replaceChildren(...kids(label, tip ? el("span", { class: "shell-pop-reason" }, ` ${tip}`) : null));
+        parts.bridge = tone;
+        paintTone();
+      } catch (error) { unknown(); /* status endpoint is optional in isolated views */ }
     };
     void showBridgeStatus();
   }

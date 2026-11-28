@@ -5,19 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Commander Studio</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="build.css">
 <link rel="stylesheet" href="workbench.css">
 <script src="ui.js"></script>
 </head>
 <body class="build-studio">
-<header id="brand">
-  <h1 class="brand-h1"><a class="logo" href="index.html">Commander Studio</a><span class="visually-hidden"> – Deckbau</span></h1>
-  <nav id="areas" aria-label="Bereiche"><a href="index.html">Deckbau</a><a href="tierliste.html">Tierliste</a><a href="decks.html">Deck-Browser</a><a href="partie.html">Partien</a><a href="daten.html">Daten</a></nav>
-  <span class="spacer"></span>
-  <label>Commander <select id="commander-select"></select></label>
-  <button id="theme-toggle" type="button" class="ghost"></button>
-</header>
+<header id="brand" class="app-shell" data-title="Deckbau"></header>
+<script src="shell.js"></script>
 <header id="top">
   <div class="wb-cluster wb-cluster-deck" role="group" aria-label="Deck">
     <span id="wb-identity" class="wb-identity" hidden></span>

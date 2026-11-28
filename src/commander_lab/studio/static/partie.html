@@ -4,19 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Commander Studio: Game</title>
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="partie.css">
 <script src="ui.js"></script>
 </head>
 <body>
-<header id="brand">
-  <a class="logo" href="index.html">Commander Studio</a>
-  <nav id="areas" aria-label="Bereiche"><a href="index.html">Deckbau</a><a href="tierliste.html">Tierliste</a><a href="decks.html">Deck-Browser</a><a href="partie.html">Partien</a><a href="daten.html">Daten</a></nav>
-  <span class="spacer"></span>
-  <button id="theme-toggle" type="button" class="ghost"></button>
-</header>
+<header id="brand" class="app-shell" data-title="Games" data-select="none"></header>
+<script src="shell.js"></script>
 <header id="top">
-  <h1>Commander Studio <span>View game</span></h1>
   <label>Game <select id="game-select"></select></label>
   <span id="sim-pill" class="pill" title="Whether this game was simulated or played by a human is recorded in the game log; it is not loaded yet.">Origin not known yet</span>
   <span id="game-info" class="muted"></span>
