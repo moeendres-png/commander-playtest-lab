@@ -93,9 +93,11 @@ def _write_game(
     per_seat: int = 8,
     rotate: bool = True,
     recorded_at: str = RECORDED,
+    seats: list[dict[str, object]] | None = None,
+    gid_prefix: str = "game",
 ) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
-    gid = f"game-{idx:03d}"
+    gid = f"{gid_prefix}-{idx:03d}"
     tested = idx % 2 if rotate else 0
     lines: list[dict[str, object]] = [
         {
@@ -106,7 +108,9 @@ def _write_game(
             "header": {
                 "data_class": data_class,
                 "pilot_fingerprint": fingerprint,
-                "seats": [
+                "seats": seats
+                if seats is not None
+                else [
                     {"seat": tested, "deck_id": "chulane"},
                     {"seat": 1 - tested, "deck_id": "other"},
                 ],
@@ -248,6 +252,64 @@ def test_refusals(tmp_path: Path) -> None:
     cand, _ = pas.load_candidates(thin, plan)
     with pytest.raises(pas.AuditSampleError, match="rateable"):
         pas.build_sample(cand, plan)
+
+
+def _write_baseline(folder: Path, count: int) -> None:
+    """Baseline-arm games of a paired series: the tested deck sits in no seat."""
+    for i in range(count):
+        _write_game(
+            folder,
+            i,
+            gid_prefix="base",
+            seats=[{"seat": 0, "deck_id": "precon-a"}, {"seat": 1, "deck_id": "precon-b"}],
+        )
+
+
+def test_paired_folder_skips_games_without_tested_deck(tmp_path: Path) -> None:
+    plan = _plan()
+    mixed = tmp_path / "mixed"
+    _make_pool(mixed, 26)
+    _write_baseline(mixed, 7)
+    pure = tmp_path / "pure"
+    _make_pool(pure, 26)
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+    outs = {}
+    for name, folder in (("mixed", mixed), ("pure", pure)):
+        out = tmp_path / f"out_{name}"
+        argv = ["sample", "--audit-dir", str(folder), "--out-dir", str(out)]
+        assert pas.main([*argv, "--plan", str(plan_path)]) == 0
+        outs[name] = out
+    for name in ("annotation_sheet_A.csv", "annotation_sheet_B.csv", "owner_calibration_sheet.csv"):
+        assert (outs["mixed"] / name).read_bytes() == (outs["pure"] / name).read_bytes()
+    keys = {k: json.loads((o / "sample_key.json").read_text("utf-8")) for k, o in outs.items()}
+    for field in ("items", "strata_report", "games_in_pool", "rateable_in_pool", "games_sampled"):
+        assert keys["mixed"][field] == keys["pure"][field]
+    assert keys["mixed"]["games_considered"] == 33
+    assert keys["mixed"]["games_skipped_without_tested_deck"] == 7
+    assert keys["mixed"]["skipped_files"] == [f"base-{i:03d}.audit.jsonl.gz" for i in range(7)]
+    assert keys["pure"]["games_considered"] == 26
+    assert keys["pure"]["games_skipped_without_tested_deck"] == 0
+    assert keys["pure"]["skipped_files"] == []
+
+
+def test_two_tested_seats_in_one_game_still_fail_closed(tmp_path: Path) -> None:
+    folder = tmp_path / "two"
+    _make_pool(folder, 25)
+    _write_game(
+        folder,
+        90,
+        seats=[{"seat": 0, "deck_id": "chulane"}, {"seat": 1, "deck_id": "chulane"}],
+    )
+    with pytest.raises(pas.AuditSampleError, match="exactly one seat"):
+        pas.load_candidates(folder, _plan())
+
+
+def test_all_games_skipped_fails_closed(tmp_path: Path) -> None:
+    folder = tmp_path / "none"
+    _write_baseline(folder, 5)
+    with pytest.raises(pas.AuditSampleError, match=r"no game.*tested deck"):
+        pas.load_candidates(folder, _plan())
 
 
 def test_probe_four_games_cannot_pass(tmp_path: Path) -> None:
