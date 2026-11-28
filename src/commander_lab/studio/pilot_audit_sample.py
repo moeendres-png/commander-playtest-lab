@@ -333,13 +333,26 @@ def _audit_files(folder: Path) -> list[Path]:
     return files
 
 
-def _tested_seat(header_body: Mapping[str, object], deck_id: str) -> int:
+def _tested_seat(header_body: Mapping[str, object], deck_id: str) -> int | None:
+    """Seat of the tested deck, ``None`` when it sits nowhere; more than one seat is an error.
+
+    A game counts as "without the tested deck" only when its header lists seats and every seat
+    names a deck: a missing, empty or malformed seat list fails closed instead of being skipped.
+    """
+    rows = _seq_of(header_body.get("seats"))
+    if not rows or not all(
+        isinstance(row, Mapping) and isinstance(row.get("deck_id"), str) and row.get("deck_id")
+        for row in rows
+    ):
+        raise AuditSampleError("audit header has no complete seat list with a deck_id per seat")
     matches = [
         _as_int(row.get("seat"))
-        for row in _seq_of(header_body.get("seats"))
+        for row in rows
         if isinstance(row, Mapping) and row.get("deck_id") == deck_id
     ]
     seats = [m for m in matches if m is not None]
+    if not seats:
+        return None
     if len(seats) != 1:
         raise AuditSampleError(f"tested deck_id {deck_id!r} must match exactly one seat per game")
     return seats[0]
@@ -429,11 +442,14 @@ def load_candidates(
     fingerprints: set[str] = set()
     game_ids: set[str] = set()
     tested_seats: set[int] = set()
-    for path in _audit_files(folder):
+    skipped_files: list[str] = []
+    files = _audit_files(folder)
+    for path in files:
         digest = _sha256_file(path)
         header: Mapping[str, object] | None = None
         game_id = path.name.split(".audit.")[0]
         game_tested = -1
+        skipped = False
         for entry in read_audit_entries(path):
             kind = entry.get("kind")
             if kind == "header":
@@ -453,6 +469,14 @@ def load_candidates(
                         or row.get("pilot") == "human"
                     ):
                         raise AuditSampleError(f"{path.name}: human seat present")
+                seat_of_tested = _tested_seat(body, deck_id)
+                if seat_of_tested is None:
+                    # Baseline arm of a paired series: the tested deck sits nowhere. The game
+                    # contributes nothing to the pool and is counted in the report.
+                    skipped = True
+                    skipped_files.append(path.name)
+                    header = body
+                    break
                 fingerprint = _text(body.get("pilot_fingerprint"))
                 if not fingerprint:
                     raise AuditSampleError(f"{path.name}: pilot_fingerprint missing")
@@ -465,7 +489,7 @@ def load_candidates(
                     )
                 header = body
                 game_id = _text(entry.get("game_id")) or game_id
-                game_tested = _tested_seat(body, deck_id)
+                game_tested = seat_of_tested
                 tested_seats.add(game_tested)
                 continue
             if header is None:
@@ -501,9 +525,16 @@ def load_candidates(
             )
         if header is None:
             raise AuditSampleError(f"{path.name}: no header entry")
+        if skipped:
+            continue
         if game_id in game_ids:
             raise AuditSampleError(f"duplicate game_id {game_id!r}")
         game_ids.add(game_id)
+    if not game_ids:
+        raise AuditSampleError(
+            f"no game with tested deck_id {deck_id!r} in {len(files)} audit files; "
+            "nothing to sample"
+        )
     if len(fingerprints) != 1:
         raise AuditSampleError(
             f"mixed or missing pilot fingerprints ({len(fingerprints)} distinct); one is required"
@@ -512,6 +543,9 @@ def load_candidates(
         raise AuditSampleError("no seat rotation: tested deck always sits in the same seat")
     meta: dict[str, object] = {
         "pilot_fingerprint": next(iter(fingerprints)),
+        "games_considered": len(files),
+        "games_skipped_without_tested_deck": len(skipped_files),
+        "skipped_files": skipped_files,
         "games_in_pool": len(game_ids),
         "rateable_in_pool": len(candidates),
         "tested_seats_seen": sorted(tested_seats),
@@ -729,6 +763,9 @@ def write_sample(
         "seed": seed,
         "plan": plan,
         "pilot_fingerprint": meta["pilot_fingerprint"],
+        "games_considered": meta["games_considered"],
+        "games_skipped_without_tested_deck": meta["games_skipped_without_tested_deck"],
+        "skipped_files": meta["skipped_files"],
         "games_in_pool": meta["games_in_pool"],
         "rateable_in_pool": meta["rateable_in_pool"],
         "sample_size": len(items),
