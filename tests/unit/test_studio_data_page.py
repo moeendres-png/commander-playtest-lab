@@ -296,7 +296,9 @@ def test_daten_page_has_theme_toggle_and_dark_surface_token() -> None:
     assert '<script src="ui.js"></script>' in head
     assert '<script src="ui.js"></script>' not in body
     assert 'id="brand"' in body
-    assert 'id: "theme-toggle"' in (STATIC / "shell.js").read_text(encoding="utf-8")  # the shell builds it
+    assert 'id: "theme-toggle"' in (STATIC / "shell.js").read_text(
+        encoding="utf-8"
+    )  # the shell builds it
 
     css = (STATIC / "app.css").read_text(encoding="utf-8")
     assert ".data-page>section.layer{background:var(--panel);" in css

@@ -46,7 +46,12 @@ def test_every_page_loads_base_css_first_and_mounts_the_one_shell() -> None:
     shell = _text("shell.js")
     for href, label in NAV:
         assert f'"{href}"' in shell and f'"{label}"' in shell, (href, label)
-    for needle in ("theme-toggle", "commander-select", "shell-status", "BRIDGE_AHEAD_OF_QUALIFICATION"):
+    for needle in (
+        "theme-toggle",
+        "commander-select",
+        "shell-status",
+        "BRIDGE_AHEAD_OF_QUALIFICATION",
+    ):
         assert needle in shell + _text("ui.js"), needle
 
 
@@ -74,8 +79,21 @@ def test_light_palette_is_defined_once_per_selector() -> None:
 def test_one_definition_of_each_shared_component() -> None:
     sheets = {name: _text(name) for name in STATIC.glob("*.css")}
     sheets = {path.name: text for path, text in sheets.items()}
-    for selector in ("button.danger{", "button.primary{", ".pill{", ".chip{", "#modal-box{", "#toast{"):
-        owners = [name for name, css in sheets.items() if re.search(rf"(^|\}}|\n){re.escape(selector)}[^}}]*(background|border|animation)", css)]
+    for selector in (
+        "button.danger{",
+        "button.primary{",
+        ".pill{",
+        ".chip{",
+        "#modal-box{",
+        "#toast{",
+    ):
+        owners = [
+            name
+            for name, css in sheets.items()
+            if re.search(
+                rf"(^|\}}|\n){re.escape(selector)}[^}}]*(background|border|animation)", css
+            )
+        ]
         assert owners == ["base.css"], (selector, owners)
     assert "@media (prefers-reduced-motion: reduce)" in sheets["base.css"]
     assert ".skeleton{" in sheets["base.css"]
