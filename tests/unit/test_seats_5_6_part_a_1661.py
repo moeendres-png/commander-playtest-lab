@@ -1284,17 +1284,17 @@ def _render_board(count: int, frame: dict[str, object]) -> dict[str, object]:
 
 @pytest.mark.parametrize("count", [5, 6])
 def test_play_board_draws_five_and_six_seats_with_their_names_and_colors(count: int) -> None:
-    """The board draws one panel per published seat, named Sitz 1 to Sitz N with the commander of
-    each seat, and shows a hand only where the frame has one; the seat colors for Sitz 5 and 6
+    """The board draws one panel per published seat, named Seat 1 to Seat N with the commander of
+    each seat, and shows a hand only where the frame has one; the seat colors for Seat 5 and 6
     exist and the table grid has no fixed seat count."""
     board = _render_board(count, _board_frame(count))
     panels = board["panels"]
     assert isinstance(panels, list) and len(panels) == count
     for seat, panel in enumerate(panels):
-        assert f"Sitz {seat + 1}" in str(panel["text"]) and COMMANDERS[seat] in str(panel["text"])
+        assert f"Seat {seat + 1}" in str(panel["text"]) and COMMANDERS[seat] in str(panel["text"])
     hand = board["hand"]
     assert isinstance(hand, dict)
-    assert hand["title"] == "Hand von Sitz 1" and _secret(0) in str(hand["text"])
+    assert hand["title"] == "Hand of Seat 1" and _secret(0) in str(hand["text"])
     css = (STATIC / "partie.css").read_text(encoding="utf-8")
     assert ".s4{" in css and ".s5{" in css
     assert "#table{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))" in css
@@ -1306,10 +1306,10 @@ def test_play_board_draws_five_and_six_seats_with_their_names_and_colors(count: 
         (None, False, 6, None),  # as shipped: both lists reach six players
         (None, True, 6, None),
         ({"play": 3, "ai": 5}, False, 6, None),  # PLAY lock set back: AI-only games unaffected
-        ({"play": 3, "ai": 5}, True, 4, "5 bis 6 Spieler sind noch nicht freigegeben"),
-        ({"play": 5, "ai": 3}, False, 4, "5 bis 6 Spieler sind noch nicht freigegeben"),
+        ({"play": 3, "ai": 5}, True, 4, "5 to 6 players are not released yet"),
+        ({"play": 5, "ai": 3}, False, 4, "5 to 6 players are not released yet"),
         ({"play": 5, "ai": 3}, True, 6, None),
-        ({"play": 4, "ai": 4}, True, 5, "6 Spieler sind noch nicht freigegeben"),
+        ({"play": 4, "ai": 4}, True, 5, "6 players are not released yet"),
     ],
 )
 def test_new_game_dialog_offers_the_table_sizes_of_the_lock_of_its_path(
@@ -1326,28 +1326,28 @@ def test_new_game_dialog_offers_the_table_sizes_of_the_lock_of_its_path(
   const box = registry['modal-box'];
   const checkbox = box.all().find((n) => n.tagName === 'INPUT' && n.attrs.type === 'checkbox');
   if ({json.dumps(human)}) {{ checkbox.checked = true; checkbox.fire('change'); }}
-  const countOf = () => box.all().filter((n) => n.tagName === 'SELECT').find((s) => s.children.some((o) => /Spieler$/.test(o.textContent)));
-  const notes = () => box.all().filter((n) => n.tagName === 'P' && !n.hidden && /Spieler/.test(n.textContent) && /freigegeben|Semantik-Replay/.test(n.textContent)).map((n) => n.textContent);
+  const countOf = () => box.all().filter((n) => n.tagName === 'SELECT').find((s) => s.children.some((o) => /players$/.test(o.textContent)));
+  const notes = () => box.all().filter((n) => n.tagName === 'P' && !n.hidden && /players/.test(n.textContent) && /released|semantic replay/.test(n.textContent)).map((n) => n.textContent);
   const offered = countOf().children.map((o) => o.textContent);
   const afterOpen = {{ value: countOf().value, notes: notes() }};
   // the biggest offered table: seats, posted body, and the note at that size
   const top = countOf().children[countOf().children.length - 1];
   countOf().value = top.value; countOf().fire('change');
-  const seats = box.all().filter((n) => n.tagName === 'LABEL' && /\\(KI\\)/.test(n.textContent)).map((n) => n.textContent.split(' (KI)')[0]);
+  const seats = box.all().filter((n) => n.tagName === 'LABEL' && /\\(AI\\)/.test(n.textContent)).map((n) => n.textContent.split(' (AI)')[0]);
   const picks = box.querySelectorAll('.opp-deck');
   for (const [i, p] of picks.entries()) p.value = 'precon/d' + i;
   const atTop = {{ notes: notes() }};
-  const go = box.all().find((n) => n.tagName === 'BUTTON' && n.textContent === 'Partie starten');
+  const go = box.all().find((n) => n.tagName === 'BUTTON' && n.textContent === 'Start game');
   for (const f of go.listeners.click) await f({{}});
   console.log(JSON.stringify({{ offered, afterOpen, seats, atTop, body: posted[0] || null }}));
 }})();
 """
     )
     assert isinstance(out, dict)
-    assert out["offered"] == [f"{n} Spieler" for n in range(2, offered_players + 1)]
+    assert out["offered"] == [f"{n} players" for n in range(2, offered_players + 1)]
     assert out["afterOpen"]["value"] == "3"  # the usual four-seat table stays the default
     opponents = offered_players - 1
-    assert out["seats"] == [f"Sitz {n}" for n in range(2, offered_players + 1)]
+    assert out["seats"] == [f"Seat {n}" for n in range(2, offered_players + 1)]
     body = out["body"]
     assert body["opponent_ids"] == [f"precon/d{i}" for i in range(opponents)]
     assert len(body["seat_styles"]) == offered_players
@@ -1361,7 +1361,7 @@ def test_new_game_dialog_offers_the_table_sizes_of_the_lock_of_its_path(
     else:
         assert len(notes) == 1 and note_part in notes[0]
     # six players: the replay note appears at that size only
-    replay = [n for n in out["atTop"]["notes"] if "Semantik-Replay" in n]
+    replay = [n for n in out["atTop"]["notes"] if "semantic replay" in n]
     assert bool(replay) is (offered_players == 6)
 
 
@@ -1389,11 +1389,11 @@ def test_a_pod_preset_never_seats_more_than_the_dialog_offers(
   const box = registry['modal-box'];
   const checkbox = box.all().find((n) => n.tagName === 'INPUT' && n.attrs.type === 'checkbox');
   if ({json.dumps(human)}) {{ checkbox.checked = true; checkbox.fire('change'); }}
-  const countOf = () => box.all().filter((n) => n.tagName === 'SELECT').find((s) => s.children.some((o) => /Spieler$/.test(o.textContent)));
+  const countOf = () => box.all().filter((n) => n.tagName === 'SELECT').find((s) => s.children.some((o) => /players$/.test(o.textContent)));
   const button = box.all().find((n) => n.tagName === 'BUTTON' && /^Pod: big/.test(n.textContent));
   for (const f of button.listeners.click) f({{}});
-  const seats = box.all().filter((n) => n.tagName === 'LABEL' && /\\(KI\\)/.test(n.textContent)).length;
-  const go = box.all().find((n) => n.tagName === 'BUTTON' && n.textContent === 'Partie starten');
+  const seats = box.all().filter((n) => n.tagName === 'LABEL' && /\\(AI\\)/.test(n.textContent)).length;
+  const go = box.all().find((n) => n.tagName === 'BUTTON' && n.textContent === 'Start game');
   for (const f of go.listeners.click) await f({{}});
   console.log(JSON.stringify({{ shown: countOf().value, seats, body: posted[0] || null }}));
 }})();
