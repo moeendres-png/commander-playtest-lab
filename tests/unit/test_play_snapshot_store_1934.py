@@ -2,7 +2,7 @@
 partie.js/partie.html.
 
 The store is the single admission point for every frame the Partie page holds: it freezes each
-snapshot (the UI renders from immutable snapshots only), stamps a monotone stateVersion and
+snapshot (the UI renders from immutable snapshots only), stamps a monotone localSeq and
 drops late traffic — packets whose session revision is older than the bound one, frames whose
 position is already held, and packets that would leave a gap.
 
@@ -54,9 +54,9 @@ let pushBlocked = false;
 try { first.accepted[0].players.push({seat: 1}); } catch (e) { pushBlocked = e instanceof TypeError; }
 console.log(JSON.stringify({
   accepted: [first.accepted.length, second.accepted.length],
-  versions: [store.versionAt(0), store.versionAt(1), store.versionAt(2)],
-  versionOutside: [store.versionAt(3), store.versionAt(-1)],
-  currentVersion: store.currentVersion(),
+  localSeqs: [store.localSeqAt(0), store.localSeqAt(1), store.localSeqAt(2)],
+  versionOutside: [store.localSeqAt(3), store.localSeqAt(-1)],
+  currentLocalSeq: store.currentLocalSeq(),
   length: store.length(),
   revision: store.revision(),
   frozenDeep: [Object.isFrozen(first.accepted[0]), Object.isFrozen(first.accepted[0].players),
@@ -70,9 +70,9 @@ console.log(JSON.stringify({
 """
     )
     assert out["accepted"] == [2, 1]
-    assert out["versions"] == [1, 2, 3]  # monotone stateVersion, one per admitted snapshot
+    assert out["localSeqs"] == [1, 2, 3]  # monotone localSeq, one per admitted snapshot
     assert out["versionOutside"] == [None, None]
-    assert out["currentVersion"] == 3 and out["length"] == 3
+    assert out["currentLocalSeq"] == 3 and out["length"] == 3
     assert out["revision"] == 6
     assert out["frozenDeep"] == [True, True, True]
     assert out["mutationBlocked"] is True and out["pushBlocked"] is True
@@ -104,7 +104,7 @@ rows.gap = {accepted: gap.accepted.length, gap: gap.gap};
 rows.continued = store.admit({frames: [frame(2)], start: 1, revision: 7}).accepted.length;
 const stats = store.stats();
 console.log(JSON.stringify({rows, stats, length: store.length(),
-  versions: [store.versionAt(0), store.versionAt(1)]}));
+  localSeqs: [store.localSeqAt(0), store.localSeqAt(1)]}));
 """
     )
     rows = out["rows"]
@@ -114,12 +114,12 @@ console.log(JSON.stringify({rows, stats, length: store.length(),
     assert rows["duplicate"] == {"accepted": 0, "discarded": 1}
     assert rows["gap"] == {"accepted": 0, "gap": True}
     assert rows["continued"] == 1
-    assert out["length"] == 2 and out["versions"] == [1, 2]
+    assert out["length"] == 2 and out["localSeqs"] == [1, 2]
     stats = out["stats"]
     assert stats["admitted"] == 2
     assert stats["discardedPackets"] == 2  # the stale packet and the gap packet
     assert stats["discardedFrames"] == 3  # stale 1 + duplicate 1 + gap 1
-    assert stats["boundRevision"] == 7 and stats["currentVersion"] == 2
+    assert stats["boundRevision"] == 7 and stats["currentLocalSeq"] == 2
 
 
 def test_snapshot_store_stress_fifty_rapid_updates() -> None:
@@ -146,8 +146,8 @@ console.log(JSON.stringify({
   heldSeqsInOrder: held.every((f, i) => f.seq === i + 1),
   allFrozen: held.every((f) => Object.isFrozen(f) && Object.isFrozen(f.players)),
   fifthUntouched: held[4].seq === 5,
-  newestIsCurrent: held[held.length - 1].seq === 50 && store.currentVersion() === 50,
-  versionsMonotone: held.every((_, i) => store.versionAt(i) === i + 1),
+  newestIsCurrent: held[held.length - 1].seq === 50 && store.currentLocalSeq() === 50,
+  localSeqsMonotone: held.every((_, i) => store.localSeqAt(i) === i + 1),
   stalePackets, duplicateFrames, stats
 }));
 """
@@ -157,13 +157,13 @@ console.log(JSON.stringify({
     assert out["allFrozen"] is True
     assert out["fifthUntouched"] is True  # the overwrite attempt at update 5 changed nothing
     assert out["newestIsCurrent"] is True
-    assert out["versionsMonotone"] is True
+    assert out["localSeqsMonotone"] is True
     assert out["stalePackets"] == 10 and out["duplicateFrames"] == 10
     stats = out["stats"]
     assert stats["admitted"] == 50
     assert stats["discardedPackets"] == 10
     assert stats["discardedFrames"] == 20  # 10 stale-packet frames + 10 duplicate frames
-    assert stats["boundRevision"] == 50 and stats["currentVersion"] == 50
+    assert stats["boundRevision"] == 50 and stats["currentLocalSeq"] == 50
 
 
 def test_snapshot_store_annotations_stay_off_the_snapshot() -> None:
@@ -204,7 +204,10 @@ def test_partie_page_routes_frames_through_the_snapshot_store() -> None:
     js = (STATIC / "partie.js").read_text(encoding="utf-8")
     assert html.index('src="snapshot_store.js"') < html.index('src="partie.js"')
     # a new game and every reset start a fresh store; loads run through it
-    assert "snapshotStore: StudioSnapshotStore.createStore()" in js
+    assert (
+        "snapshotStore: null," in js
+    )  # openGame: the next snapshotStore() call starts a fresh one
+    assert "state.snapshotStore = StudioSnapshotStore.createStore();" in js
     assert "resetSnapshotStore();" in js
     once = js.split("async function loadMoreOnce(hold, prefetched) {", 1)[1].split(
         "async function openGame", 1

@@ -3463,15 +3463,29 @@ async function loadFacts(from) {
   await ensureCardFacts(names);
 }
 // MP-01 (#1934): the frames of a game enter only through the snapshot store, which freezes
-// them, stamps a monotone stateVersion and drops late packets (see snapshot_store.js). A new
+// them, stamps a monotone localSeq (its own counter, not engine state) and drops late packets (see snapshot_store.js). A new
 // game — and the reload when the hands are revealed — starts a fresh store, so its versions
 // count that game's snapshots from 1.
 function snapshotStore() {
-  if (!state.snapshotStore) state.snapshotStore = StudioSnapshotStore.createStore();
+  if (!state.snapshotStore) {
+    if (typeof StudioSnapshotStore === "undefined") {
+      // A missing script is a real fault: say so, and keep the board drawing without the store's guarantees.
+      noteMissingModule("snapshot_store.js");
+      const notes = new WeakMap();
+      state.snapshotStore = {
+        admit: (packet) => ({ accepted: packet.frames, discarded: 0, stalePacket: false, gap: false }),
+        revision: () => null,
+        annotate: (frame, key, value) => { if (frame) notes.set(frame, { ...notes.get(frame), [key]: value }); },
+        annotation: (frame, key) => (frame && notes.has(frame) ? notes.get(frame)[key] : undefined)
+      };
+    } else {
+      state.snapshotStore = StudioSnapshotStore.createStore();
+    }
+  }
   return state.snapshotStore;
 }
 function resetSnapshotStore() {
-  state.snapshotStore = StudioSnapshotStore.createStore();
+  state.snapshotStore = null; // the next snapshotStore() call starts a fresh one
 }
 // One load at a time: loads run one after the other, so two calls never ask for the same frames
 // and an older answer can never overwrite a newer pending decision.
@@ -3535,6 +3549,12 @@ async function loadMoreOnce(hold, prefetched) {
       continue;
     }
     if (page.frames.length && page.start !== requestedStart) continue; // stale page: ask again
+    // A page older than the revision the snapshot store is bound to is a late packet: take over
+    // nothing from it (not its revision, header, result or pending decision) and end this load.
+    // The follow loop asks again from the revision the page still holds.
+    const heldRevision = snapshotStore().revision();
+    const pageRevision = state.interactive ? StudioFollow.parseRevision(page) : null;
+    if (pageRevision !== null && heldRevision !== null && pageRevision < heldRevision) break;
     state.header = page.header;
     state.cohortRecord = { cohort: page.cohort, played_seats: page.played_seats, table_size: page.table_size };
     renderCohortPill();
@@ -3573,6 +3593,7 @@ async function loadMoreOnce(hold, prefetched) {
       start: page.start,
       revision: state.interactive ? StudioFollow.parseRevision(page) : null
     });
+    if (verdict.gap) break; // the packet does not continue the held frames: ask again later
     if (verdict.accepted.length) {
       const from = state.frames.length;
       state.frames.push(...verdict.accepted);
@@ -3592,7 +3613,7 @@ async function openGame(gameId) {
   setPlaying(false); clearTimeout(state.poll); abortHeldRequest(); state.followGen += 1;
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
-  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: StudioSnapshotStore.createStore(), ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
+  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
   if ($("postgame-sheet")) { $("postgame-sheet").hidden = true; $("postgame-sheet").textContent = ""; if ($("postgame-sheet").dataset) delete $("postgame-sheet").dataset.gameId; }
   if ($("log-search")) $("log-search").value = "";
   if (typeof StudioSeatPlate !== "undefined") StudioSeatPlate.resetPulses();
