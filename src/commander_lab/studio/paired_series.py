@@ -43,7 +43,15 @@ from commander_lab.engine.rules.project import load_rules_deck_snapshot
 from commander_lab.models import RulesDeckInput
 from commander_lab.storage.atomic import replace_file_atomic
 
-from . import builder, decks, launch, paired_comparison, series_reservation, strength_view
+from . import (
+    builder,
+    decks,
+    launch,
+    paired_comparison,
+    plan_cost,
+    series_reservation,
+    strength_view,
+)
 from .card_outcomes import pilot_identity, wilson_unrounded
 from .decks import RevisionCard, lab_snapshot, list_rows, resolve_repo_baseline_cards
 from .games import games_folder
@@ -638,8 +646,39 @@ def rotation_plan(
     }
 
 
+def planned_with_cost_table(
+    budget_pairs: int,
+    seats_per_seed: int,
+    table_size: int = MEASURED_TABLE_SEATS,
+    *,
+    target_pp: float = PLANNING_REFERENCE_EFFECT_PP,
+) -> dict[str, object]:
+    """The plan of ``planned_detectable_difference_pp`` plus ``cost_table`` (#1920, B2).
+
+    The cost table (``plan_cost.plan_cost_table``) is planning arithmetic on the same pair sd,
+    Student-t quantiles and design effect; it carries the throughput basis and the display-only
+    ``below_detection_limit`` flag for ``target_pp``. Nothing here starts or blocks a series.
+    """
+    plan = planned_detectable_difference_pp(budget_pairs, seats_per_seed, table_size)
+    seats = max(1, int(seats_per_seed))
+    sd = planning_pair_sd(table_size)
+    cost = plan_cost.plan_cost_table(
+        budget_pairs=int(plan["budget_pairs"]),  # type: ignore[call-overload]
+        target_pp=target_pp,
+        seats_per_seed=seats,
+        sd=sd,
+        design_effect=1.0 + (seats - 1) * PLANNING_BLOCK_CORRELATION,
+        detectable=lambda pairs: _planned_detectable(pairs, seats, sd),
+    )
+    return {**plan, "cost_table": cost}
+
+
 def table_plan(
-    table_size: int, budget_pairs: int, *, rotate_seats: bool = True
+    table_size: int,
+    budget_pairs: int,
+    *,
+    rotate_seats: bool = True,
+    target_pp: float = PLANNING_REFERENCE_EFFECT_PP,
 ) -> dict[str, object]:
     """The plan of a series at ``table_size`` seats, also behind the seat lock (#1702).
 
@@ -651,7 +690,7 @@ def table_plan(
     """
     rotation = rotation_plan(table_size, budget_pairs, rotate_seats=rotate_seats)
     seats_per_seed = len(cast(list[int], rotation["tested_seats"]))
-    plan = planned_detectable_difference_pp(budget_pairs, seats_per_seed, table_size)
+    plan = planned_with_cost_table(budget_pairs, seats_per_seed, table_size, target_pp=target_pp)
     effort = estimate_series_duration(
         budget_pairs, seats_per_seed=seats_per_seed, table_size=table_size
     )
@@ -2669,6 +2708,7 @@ __all__ = [
     "estimate_series_duration",
     "paired_series_manager",
     "planned_detectable_difference_pp",
+    "planned_with_cost_table",
     "rotation_plan",
     "simulator_readiness_audit",
     "table_plan",

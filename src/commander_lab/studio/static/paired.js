@@ -180,7 +180,7 @@ async function loadPairedTablePlan(api, budgetPairs, table, thresholdPp) {
   const query = [`budget_pairs=${encodeURIComponent(budgetPairs)}`, `table_size=${encodeURIComponent(table.seats)}`, `rotate_seats=${table.rotate ? "true" : "false"}`];
   if (table.pod) query.push(`pod=${encodeURIComponent(table.pod)}`);
   const plan = await api(`/api/simulations/paired-plan?${query.join("&")}`);
-  return { lines: planPairedLines(plan, thresholdPp), table: plan.table || null };
+  return { lines: planPairedLines(plan, thresholdPp), table: plan.table || null, cost: plan.cost_table || null };
 }
 
 // Ask the backend for the plan and format it; the dialog only shows what this returns.
@@ -1095,7 +1095,7 @@ function renderPairedComparisonSection(body, deps) {
       const planned = await loadPairedTablePlan(deps.api, budgetSelect.value, { seats: tableSeats(), rotate: rotateCheck.checked, pod: podSelect.value }, thresholdInput.value);
       if (mine !== planRequest) return;
       const lines = [...(planned.table ? pairedTableLines(planned.table) : []), ...planned.lines];
-      planBox.replaceChildren(...lines.map((line) => h("p", { class: "note note-compact" }, line)));
+      planBox.replaceChildren(...lines.map((line) => h("p", { class: "note note-compact" }, line)), ...(planned.cost ? [renderPlanCost(h, planned.cost)] : []));
     } catch (error) {
       if (mine === planRequest) planBox.replaceChildren(h("p", { class: "note note-compact" }, `Planung nicht verfügbar (unbekannt): ${deps.fail(error, true)}`));
     }
