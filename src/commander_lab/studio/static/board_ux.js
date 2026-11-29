@@ -307,6 +307,94 @@ const StudioBoardUX = (() => {
     };
   }
 
+  // ---- Scale Theatre (MP-27, #1952) ---------------------------------------------------
+  // Pure projections of engine-published frame values only: stack counts come from the
+  // exact-state aggregation (grouped()), stack depth/controllers from the published rail,
+  // commander casts from frame.commanders, life totals from frame.players. No rules state
+  // is derived here; in particular the commander tax is NOT computed (the engine publishes
+  // no tax and the page does not derive it — the milestone plaque shows the published cast
+  // count with notches, in the issue's colour steps at the +6/+8 tax-step thresholds).
+
+  // Weight class of one aggregated stack tile: 2-4 pill, 5-14 bronze, 15-39 banner, 40+ swarm.
+  function stackWeight(count) {
+    const n = Number(count);
+    if (!Number.isInteger(n) || n < 2) return null;
+    if (n <= 4) return { tier: 1, className: "scale-w1" };
+    if (n <= 14) return { tier: 2, className: "scale-w2" };
+    if (n <= 39) return { tier: 3, className: "scale-w3" };
+    return { tier: 4, className: "scale-w4" };
+  }
+
+  // Summed power/toughness of an aggregated creature stack, from the published per-card
+  // values only; null for non-creatures or unpublished values.
+  function stackSumPT(card, count) {
+    if (!card || !Number.isInteger(count) || count < 2) return null;
+    if (!Number.isInteger(card.power) || !Number.isInteger(card.toughness)) return null;
+    return `Σ ${card.power * count}/${card.toughness * count}`;
+  }
+
+  // STACK WAR: published stack depth >= 4 with objects from >= 2 distinct seats.
+  // The resolution ladder is capped at 5 steps.
+  function stackWarState(rail) {
+    const items = Array.isArray(rail) ? rail : [];
+    const seats = new Set();
+    for (const item of items) {
+      if (item && Number.isInteger(item.controllerSeat)) seats.add(item.controllerSeat);
+    }
+    const depth = items.length;
+    return {
+      active: depth >= 4 && seats.size >= 2,
+      depth,
+      seatCount: seats.size,
+      ladder: Math.min(depth, 5),
+    };
+  }
+
+  // Commander milestone plaque: from 3 casts amber, from 4 casts crimson-gold
+  // (the milestone thresholds of issue #1952); notches = the published cast
+  // count. No tax amount is computed or shown — the engine does not publish
+  // one and the commander tax stays unknown (#1169 doctrine).
+  function commanderMilestonePlaque(casts) {
+    if (!Number.isInteger(casts) || casts < 3) return null;
+    return { level: casts >= 4 ? "crimson" : "amber", notches: casts };
+  }
+
+  // Fortress line for very high life totals: shown from 80 life, full at 200;
+  // the width between the two anchors is logarithmic, never linear.
+  function fortressLine(life) {
+    if (typeof life !== "number" || !Number.isFinite(life) || life < 80) return null;
+    if (life >= 200) return { tier: 2, widthPct: 100 };
+    const pct = 10 + (90 * (Math.log(life) - Math.log(80))) / (Math.log(200) - Math.log(80));
+    return { tier: 1, widthPct: Math.max(10, Math.min(100, Math.round(pct))) };
+  }
+
+  // Mega-hit detection between two consecutive published frames: a seat lost >= 15 life
+  // (display values, eliminated seats clamp at 0 like the event log) or gained >= 10
+  // permanents on the battlefield. Pure snapshot difference of published values.
+  function detectMegaHit(beforePlayers, afterPlayers) {
+    const before = new Map(
+      (Array.isArray(beforePlayers) ? beforePlayers : []).map((p) => [p && p.seat, p]),
+    );
+    const hits = [];
+    for (const player of Array.isArray(afterPlayers) ? afterPlayers : []) {
+      if (!player || !before.has(player.seat)) continue;
+      const old = before.get(player.seat);
+      if (typeof old.life === "number" && typeof player.life === "number") {
+        const shownOld = old.lost && old.life < 0 ? 0 : old.life;
+        const shownNew = player.lost && player.life < 0 ? 0 : player.life;
+        if (shownOld - shownNew >= 15) {
+          hits.push({ seat: player.seat, kind: "damage", amount: shownOld - shownNew });
+        }
+      }
+      const oldBf = Array.isArray(old.battlefield) ? old.battlefield.length : null;
+      const newBf = Array.isArray(player.battlefield) ? player.battlefield.length : null;
+      if (oldBf !== null && newBf !== null && newBf - oldBf >= 10) {
+        hits.push({ seat: player.seat, kind: "permanents", amount: newBf - oldBf });
+      }
+    }
+    return hits;
+  }
+
   return {
     TRIGGER_COLLAPSE_THRESHOLD,
     gridModeClass,
@@ -316,5 +404,11 @@ const StudioBoardUX = (() => {
     annotateStackRail,
     shortenRuleProse,
     classifyLogEntry,
+    stackWeight,
+    stackSumPT,
+    stackWarState,
+    commanderMilestonePlaque,
+    fortressLine,
+    detectMegaHit,
   };
 })();

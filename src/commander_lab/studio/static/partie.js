@@ -962,6 +962,7 @@ function cardTile(name, options = {}) {
     options.attacking && "attacking",
     options.blocking && "blocking",
     options.targeted && "targeted",
+    options.scaleClass && options.scaleClass,
     manaPreviewSrc && "mana-preview-source",
     entry && "legal",
     entry && `role-${entry.role}`,
@@ -986,6 +987,7 @@ function cardTile(name, options = {}) {
     bindPointerDrag(el, () => StudioDragTargetUX.classifyPermanentDrag(options.objectId, name, state.pendingDecision, state.click, isAtLiveTail(), state.submitting, Boolean(state.ff && state.ff.on)));
   }
   if (options.count > 1) el.append(h("span", { class: "badge count" }, `×${options.count}`));
+  if (options.sumPt) el.append(h("span", { class: "badge sumpt" }, options.sumPt));
   if (options.pt) el.append(h("span", { class: "badge pt", title: "Power / toughness as the engine reports them" }, options.pt));
   if (options.damage) el.append(h("span", { class: "badge damage-pill", title: "Damage marked on this permanent (the toughness above is not reduced)" }, options.damage));
   if (Array.isArray(options.counters) && options.counters.length) {
@@ -1063,6 +1065,14 @@ function permanentTile({ card, count }, frame) {
       combatBadge = "🎯 Target";
     }
   }
+  // Scale Theatre (MP-27, #1952): the aggregated stack tile carries a weight class from
+  // its published count; banner classes (tier >= 3) also show the summed P/T of the stack.
+  const weight = typeof StudioBoardUX !== "undefined" && StudioBoardUX.stackWeight
+    ? StudioBoardUX.stackWeight(count)
+    : null;
+  const sumPt = weight && weight.tier >= 3 && typeof StudioBoardUX !== "undefined" && StudioBoardUX.stackSumPT
+    ? StudioBoardUX.stackSumPT(card, count)
+    : null;
   const tile = cardTile(card.name, {
     tapped: card.tapped,
     count,
@@ -1075,6 +1085,8 @@ function permanentTile({ card, count }, frame) {
     blocking,
     targeted,
     combatBadge,
+    scaleClass: weight ? weight.className : null,
+    sumPt,
     objectId: count === 1 ? card.object_id : null
   });
   tile.classList.add("perm");
@@ -1087,6 +1099,13 @@ function toggleFocusSeat(seat) {
   state.focusSeat = next;
   closeBoardMenu(false);
   render();
+}
+function fortressLineNode(fortress, lifeInfo) {
+  // The fill width is set as a DOM property, not an inline style attribute
+  // (the static guards ban inline style keys in the studio JS).
+  const fill = h("span", { class: "fortress-fill" });
+  fill.style.width = `${fortress.widthPct}%`;
+  return h("div", { class: `fortress-line tier-${fortress.tier}`, title: `Fortress line: ${lifeInfo.displayLife} life (logarithmic scale, full from 200)` }, fill);
 }
 function seatPanel(player, frame) {
   const info = seatInfo(player.seat);
@@ -1169,6 +1188,30 @@ function seatPanel(player, frame) {
     lifeInfo.dangerLevel === "critical" && "critical low",
     lifeInfo.eliminated && "eliminated"
   ].filter(Boolean).join(" ");
+  // Scale Theatre fortress line (MP-27, #1952): logarithmic life line from 80, full at 200.
+  const fortress = !player.lost && typeof StudioBoardUX !== "undefined" && StudioBoardUX.fortressLine
+    ? StudioBoardUX.fortressLine(player.life)
+    : null;
+  // Scale Theatre milestone plaques (MP-27, #1952): colour step at the +6/+8 tax-step
+  // thresholds, one notch per published cast. The cast counts come straight from the
+  // frame's published commander entries (buildCommanderMatrix was removed with table
+  // v2); the plaque line stays outside the plate on purpose: the engine does not
+  // report the tax itself, so no tax value is ever shown here.
+  const ownCommanders = frame.commanders && frame.commanders[player.seat]
+    ? (frame.commanders[player.seat].commanders || [])
+    : [];
+  const plaqueNodes = typeof StudioBoardUX !== "undefined" && StudioBoardUX.commanderMilestonePlaque
+    ? ownCommanders.map((c) => {
+        const casts = Number.isInteger(c.casts_from_command) ? c.casts_from_command : (Number.isInteger(c.casts) ? c.casts : null);
+        const plaque = StudioBoardUX.commanderMilestonePlaque(casts);
+        return plaque
+          ? h("span", {
+              class: `tax-plaque ${plaque.level}`,
+              title: `Milestone: ${plaque.notches} casts from the command zone — the engine does not report the tax itself.`
+            }, `${"✦".repeat(plaque.notches)} ${c.name}: ${plaque.notches} Casts`)
+          : null;
+      }).filter(Boolean)
+    : [];
   const seatCombatEff = state.combatPreview && state.combatPreview.seatEffects
     ? state.combatPreview.seatEffects[player.seat]
     : null;
@@ -1263,6 +1306,8 @@ function seatPanel(player, frame) {
         planNode);
   return h("div", { class: classes, "data-seat": String(player.seat) },
     plate,
+    fortress ? fortressLineNode(fortress, lifeInfo) : null,
+    plaqueNodes.length ? h("div", { class: "commander-line plaques" }, ...plaqueNodes) : null,
     permLine(player.seat, "others", [...commandTiles(player), ...others.map((item) => permanentTile(item, frame))]),
     permLine(player.seat, "lands", lands.map((item) => permanentTile(item, frame)), stats));
 }
@@ -2687,6 +2732,21 @@ function renderStackRail(frame, atLiveTail) {
     ? StudioBoardUX.annotateStackRail(rawRail, state.facts)
     : rawRail;
   if (countBadge) countBadge.textContent = rail.length ? `(${rail.length})` : "";
+  // Scale Theatre STACK WAR (MP-27, #1952): published depth >= 4 from >= 2 seats gilds the
+  // rail and dims the table by 15 %; the resolution ladder caps at 5 steps. The pentatonic
+  // resolution tone belongs to the MP-16 audio engine and is deliberately not faked here.
+  const war = typeof StudioBoardUX !== "undefined" && StudioBoardUX.stackWarState
+    ? StudioBoardUX.stackWarState(rail)
+    : { active: false, depth: rail.length, seatCount: 0, ladder: 0 };
+  if (stack.classList) stack.classList.toggle("stack-war", war.active);
+  // The dim class rides on #game, not on #table: renderView owns #table's className
+  // (grid mode), and the seat panels below it are the dim targets.
+  const gameEl = $("game");
+  if (gameEl && gameEl.classList) gameEl.classList.toggle("stack-war-dim", war.active);
+  if (war.active) {
+    stack.append(h("div", { class: "stack-war-banner", role: "status" },
+      `⚔ STACK WAR · Depth ${war.depth} · ${war.seatCount} seats · ${"●".repeat(war.ladder)}${"○".repeat(5 - war.ladder)}`));
+  }
   if (typeof StudioStackRail !== "undefined") StudioStackRail.applyTab(StudioStackRail.chooseTab(rail.length, state.sideTab || null));
   if (!rail.length) {
     stack.append(h("span", { class: "muted" }, "empty"));
@@ -2732,6 +2792,56 @@ function renderStackRail(frame, atLiveTail) {
     if (cardZoomName && typeof bindCardZoom === "function") bindCardZoom(rowEl, cardZoomName, () => ({ zoneLabel: "Stack" }));
     stack.append(rowEl);
   }
+}
+
+// Scale Theatre mega-hit shockwave (MP-27, #1952): when the displayed frame advances by
+// exactly one step and a seat lost >= 15 life or gained >= 10 permanents between the two
+// published frames, one canvas shockwave (< 250 ms) fires at that seat's panel. Jumps of
+// more than one frame (scrubbing, fast-forward) never fire it; reduced-motion neither.
+let shockwaveRunning = false;
+function noteScaleFrame(frame) {
+  const prev = state.fxFrame;
+  state.fxFrame = { gameId: state.gameId, index: state.index, frame };
+  if (!prev || prev.gameId !== state.gameId || prev.index + 1 !== state.index || !prev.frame || prev.frame === frame) return;
+  if (typeof StudioBoardUX === "undefined" || !StudioBoardUX.detectMegaHit) return;
+  const hits = StudioBoardUX.detectMegaHit(prev.frame.players, frame.players);
+  if (hits.length) fireShockwave(hits[0].seat);
+}
+function fireShockwave(seat) {
+  if (shockwaveRunning) return;
+  if (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const canvas = $("fx-canvas");
+  const panel = document.querySelector(`[data-seat="${seat}"]`);
+  if (!canvas || !panel || !canvas.getContext) return;
+  const rect = panel.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const gold = (getComputedStyle(document.documentElement).getPropertyValue("--gold") || "").trim() || "#d4af37";
+  shockwaveRunning = true;
+  const started = performance.now();
+  const duration = 240;
+  const maxR = Math.max(rect.width, rect.height) * 0.75;
+  const step = (nowMs) => {
+    const t = (nowMs - started) / duration;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (t >= 1) {
+      shockwaveRunning = false;
+      return;
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(1, maxR * t), 0, Math.PI * 2);
+    ctx.globalAlpha = 0.85 * (1 - t);
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 3 * (1 - t) + 1;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 // Draws the page and notes what it drew (#1578): the follow loop compares StudioFollow.viewKey of
@@ -3126,6 +3236,7 @@ function renderView() {
   renderOwnCombat(frame, atLiveTail);
   if (typeof renderCombatPreview === "function") renderCombatPreview(state.combatPreview);
   renderStackRail(frame, atLiveTail);
+  if (typeof noteScaleFrame === "function") noteScaleFrame(frame);
   const actor = frame.players.find((player) => player.seat === frame.seat);
   const handOwner = actor && Array.isArray(actor.hand)
     ? actor
