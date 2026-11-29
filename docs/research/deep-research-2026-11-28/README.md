@@ -1,6 +1,6 @@
 # Gemini-Deep-Research-Berichte — 2026-11-28
 
-Ablage der fünf Deep-Research-Berichte, die Gemini am 2026-11-28 für Commander Studio erstellt hat (Owner-Auftrag). Die Dateien liegen hier **unverändert im Original** — als Nachschlage-Quelle für alle Agents: Lesen ist optional, nichts davon ist eine Bau-Freigabe.
+Ablage der fünf Deep-Research-Berichte, die Gemini am 2026-11-28 für Commander Studio erstellt hat (Owner-Auftrag). Die Dateien liegen hier **unverändert im Original** — als Nachschlage-Quelle für alle Agents: Lesen ist optional, nichts davon ist eine Bau-Freigabe. Empfehlungen, die `AGENTS.md` §8, §10 oder §12 berühren (Token und Berechtigungen, Review-Gate, Aufrufe nach außen, Fremdanbieter), brauchen eine Entscheidung von Lead oder Owner; sie gelten hier nicht als beschlossen.
 
 **Status: ungeprüfte Recherche.** Vor jeder Umsetzung: selbst reviewen, Machbarkeit gegen den aktuellen Code-/Bridge-Stand prüfen, Verbesserungen ausarbeiten.
 
