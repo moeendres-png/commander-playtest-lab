@@ -617,6 +617,11 @@ body.build-studio #quick-add-open.top-search:hover:not(:disabled) {
   color: var(--text);
 }
 
+body.build-studio #quick-add-open .top-search-icon {
+  font-size: var(--fs-xl);
+  line-height: 1;
+}
+
 body.build-studio #quick-add-open .top-search-text {
   flex: 1;
   text-align: left;
@@ -1351,15 +1356,28 @@ body.build-studio.wb-has-identity .hud-banner {
     width: 100%;
     max-width: none;
   }
+  body.build-studio .top-status {
+    flex: 1 1 100%;
+  }
   body.build-studio #top .spacer {
     display: none;
   }
-  body.build-studio #quick-add-open .top-search-text {
+  body.build-studio #wb-modes {
+    order: 9;
+    flex: 1 0 100%;
+  }
+  body.build-studio #wb-modes button {
+    flex: 1;
+    justify-content: center;
+  }
+  body.build-studio #quick-add-open .top-search-text,
+  body.build-studio #quick-add-open kbd {
     display: none;
   }
   body.build-studio #quick-add-open.top-search {
     flex: none;
-    min-width: 36px;
+    min-width: 40px;
+    justify-content: center;
   }
   body.build-studio #save {
     flex: 1 1 auto;
@@ -1367,8 +1385,23 @@ body.build-studio.wb-has-identity .hud-banner {
   body.build-studio #pool-count {
     flex: 1 0 100%;
   }
-  body.build-studio #overflow-menu {
-    right: 0;
+}
+
+/* narrow windows: the page itself scrolls, the pool keeps a usable height above the deck panel */
+@media (max-width: 900px) {
+  body.build-studio {
+    height: auto;
+    min-height: 100%;
+  }
+  body.build-studio main {
+    flex: none;
+  }
+  body.build-studio #pool {
+    height: 84vh;
+    min-height: 460px;
+  }
+  body.build-studio #deck {
+    max-height: none;
   }
 }
 
