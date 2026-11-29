@@ -1579,6 +1579,90 @@ function renderSpectatorStatus() {
   box.className = "spectator-status";
   box.textContent = "";
 }
+// MP-24 (#1949): table-overview panel in the side rail. The toggle switches this panel
+// between the threat board (public telemetry per seat) and the combined commander-damage
+// view; the per-seat commander line on the table itself is untouched. All values come
+// from StudioBoardUX.buildThreatBoard over the current frame — published values only,
+// and the mana dimension stays "not published" (Bridge-Schema-Audit #1933 Q7), it is
+// never estimated from lands, the mana pool, or card text.
+let threatPanelView = "threat";
+function threatRawTitle(board, row) {
+  const parts = board.dimensions.map((dim) => `${dim.label} ${row.values[dim.key] === null ? "unknown" : row.values[dim.key]}`);
+  parts.push("Mana (open/total) not published");
+  return parts.join(" · ");
+}
+function renderThreatPanel(frame) {
+  const box = $("threat-panel");
+  if (!box) return;
+  if (!frame || !Array.isArray(frame.players) || !frame.players.length || typeof StudioBoardUX === "undefined" || !StudioBoardUX.buildThreatBoard) {
+    box.hidden = true;
+    box.textContent = "";
+    return;
+  }
+  const board = StudioBoardUX.buildThreatBoard(frame, {
+    seatNameFn: seatName,
+    isLandName: (name) => isLand(name),
+    isCreatureCard: (name, card) => isCreature(name, card)
+  });
+  box.hidden = false;
+  box.textContent = "";
+  const tabButton = (view, label) => h("button", {
+    type: "button",
+    class: `threat-tab${threatPanelView === view ? " active" : ""}`,
+    "aria-pressed": threatPanelView === view ? "true" : "false",
+    onclick: () => { threatPanelView = view; render(); }
+  }, label);
+  box.append(h("div", { class: "threat-head" },
+    h("h3", null, "Table overview"),
+    h("div", { class: "threat-tabs", role: "group", "aria-label": "Table overview view" },
+      tabButton("threat", "Threat board"),
+      tabButton("matrix", "Commander damage"))));
+  if (threatPanelView === "matrix") {
+    const wrap = h("div", { class: "threat-matrix" });
+    for (const player of frame.players) {
+      const matrix = StudioBoardUX.buildCommanderMatrix(frame, player.seat, seatName);
+      if (!matrix) continue;
+      wrap.append(h("div", { class: "threat-matrix-row" },
+        h("b", { class: `s${player.seat}` }, seatName(player.seat)),
+        matrix.rows.length
+          ? matrix.rows.map((hit) => h("span", {
+              class: `pill threat-cmd${hit.level === "lethal" ? " lethal" : hit.level === "warn" ? " warn" : ""}`,
+              title: `Commander damage received from ${hit.fromName}`
+            }, `${hit.fromName}: ${hit.total}`))
+          : h("span", { class: "muted" }, "no commander damage received")));
+    }
+    if (!wrap.children.length) wrap.append(h("div", { class: "muted" }, "Commander damage is not published for this frame."));
+    box.append(wrap);
+    return;
+  }
+  const list = h("div", { class: "threat-rows" });
+  for (const row of board.rows) {
+    const cells = board.dimensions.map((dim) => {
+      const value = row.values[dim.key];
+      const width = row.barWidths[dim.key];
+      return h("div", { class: "threat-dim", title: `${dim.label}: ${value === null ? "unknown" : value}` },
+        h("span", { class: "threat-dim-label" }, dim.label),
+        h("span", { class: "threat-dim-value" }, value === null ? "?" : String(value)),
+        h("span", { class: "threat-bar" }, width === null ? null : h("span", { class: `threat-fill s${row.seat}`, style: `width:${width}%` })));
+    });
+    // The mana dimension is shown as not published, never as a number: the bridge does
+    // not serialise producible colours per land (#1933 Q7), and a count of untapped
+    // lands would be an estimate, not the published value.
+    cells.push(h("div", { class: "threat-dim threat-mana", title: "Mana (open/total): not published by the engine" },
+      h("span", { class: "threat-dim-label" }, "Mana (open/total)"),
+      h("span", { class: "threat-dim-value muted" }, "not published")));
+    list.append(h("div", { class: `threat-row${row.lost ? " out" : ""}`, "data-seat": String(row.seat) },
+      h("div", { class: "threat-seat" },
+        h("b", { class: `s${row.seat}` }, seatName(row.seat)),
+        row.lost ? h("span", { class: "pill bad" }, "eliminated") : null,
+        row.wreath
+          ? h("span", { class: "pill threat-wreath", title: `Board & resource leader — ${threatRawTitle(board, row)}` }, "👑 Board & resource leader")
+          : null),
+      ...cells));
+  }
+  box.append(list);
+  box.append(h("div", { class: "muted threat-note" }, "Public values only. The wreath marks a board & resource lead, not a win chance. Mana by colour is not published by the engine."));
+}
 function renderHumanDecision() {
   const panel = $("human-decision");
   const concedebtn = $("concede-btn");
@@ -2813,6 +2897,7 @@ function renderView() {
     state.seatKeys = [];
     state.combatPreview = null;
     if (typeof renderCombatPreview === "function") renderCombatPreview(null);
+    if (typeof renderThreatPanel === "function") renderThreatPanel(null);
     if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
     if ($("replay-timeline")) $("replay-timeline").hidden = true;
     if (typeof renderPhaseBar === "function") renderPhaseBar(null, false);
@@ -2920,6 +3005,7 @@ function renderView() {
   renderOwnCombat(frame, atLiveTail);
   if (typeof renderCombatPreview === "function") renderCombatPreview(state.combatPreview);
   renderStackRail(frame, atLiveTail);
+  if (typeof renderThreatPanel === "function") renderThreatPanel(frame);
   const actor = frame.players.find((player) => player.seat === frame.seat);
   const handOwner = actor && Array.isArray(actor.hand)
     ? actor
