@@ -254,7 +254,7 @@ test("colour is never the only signal: states carry shape, width, style or text 
   assert.ok(/\.card\.legal img[^{]*\{[^}]*outline:3px/.test(css), "legal cards carry a 3px outline");
   assert.ok(/\.card\.picked img[^{]*\{[^}]*outline:4px/.test(css), "picked cards carry a wider 4px outline than legal ones");
   // combat and playability badges render their state as text, next to the colour
-  assert.ok(PARTIE_JS.includes('"Stirbt"') && PARTIE_JS.includes('"Überlebt"'), "combat preview badges must spell the outcome out");
+  assert.ok(PARTIE_JS.includes('"Dies"') && PARTIE_JS.includes('"Survives"'), "combat preview badges must spell the outcome out");
   assert.ok(/class: bClass, title: badge \}, badge\)/.test(PARTIE_JS), "the combat badge must render its label as text");
   assert.ok(PARTIE_JS.includes("badgeLabel"), "hand cards must render their playability as a text badge");
   // the gold human-turn ring is backed by text surfaces carrying the same state
@@ -279,7 +279,7 @@ test("every button on the PLAY screen has a screenreader name; icon-only buttons
 test("icon buttons the live game creates carry aria-labels", () => {
   assert.ok(/class: "hand-zoom-btn",\s*title:[^,]+,\s*"aria-label"/.test(PARTIE_JS), "the hand zoom button must carry an aria-label");
   assert.ok(/class: "zoom-mini-btn",\s*title:[^,]+,\s*"aria-label"/.test(PARTIE_JS), "the stack zoom button must carry an aria-label");
-  assert.ok(PARTIE_JS.includes('"aria-label": `Nach oben:') && PARTIE_JS.includes('"aria-label": `Nach unten:'), "the order up/down buttons must carry aria-labels");
+  assert.ok(PARTIE_JS.includes('"aria-label": `Move up:') && PARTIE_JS.includes('"aria-label": `Move down:'), "the order up/down buttons must carry aria-labels");
   assert.ok(PARTIE_JS.includes('"aria-label": clickAria(name, entry)'), "board cards (buttons) must carry an aria-label naming the card");
 });
 
