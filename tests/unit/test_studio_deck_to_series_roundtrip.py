@@ -22,6 +22,8 @@ from commander_lab.studio.decks import lab_snapshot
 from commander_lab.studio.store import DataClass, StudioStore
 from commander_lab.studio.web import create_app
 
+pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
+
 
 def _seed_cards(store: StudioStore) -> None:
     src = store.register_source(
