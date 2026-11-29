@@ -1,0 +1,827 @@
+﻿Game Feel in digitalen Kartenspielen: Sensorische Architektur und Spezifikation für Commander Studio
+Ein digitales Commander-Spiel im Browser auf Basis der XMage-Regel-Engine kann die Game-Feel-Rezepte von Hearthstone oder MTG Arena nicht einfach übernehmen: Während eine durchschnittliche Hearthstone-Partie laut Community-Auswertungen von HSReplay-Daten rund 6,5 bis 7 Minuten dauert ([Community-Bericht]1), zieht sich eine Vier- bis Sechs-Spieler-Commander-Runde regelmäßig über eine Stunde hin (Median 52 Minuten, Mittelwert 59 Minuten in einem Community-Datensatz von 27.000 Partien [Community-Bericht]3) und vervielfacht wiederkehrende Verben wie Mana-Taps, Prioritätswechsel und Trigger-Kaskaden pro Partie um mehr als eine Größenordnung ([Eigene Ableitung]4). Werden klassische, eingabeblockierende Serienanimationen auf diese Aktionsdichte übertragen, frisst reine Animations-Wartezeit in unserem parametrisierten Stundenmodell je nach Pod-Größe und Deck-Synergie 12,5 bis 23,6 Minuten pro Spielstunde (20,8–39,3 % der gesamten Sitzung) ([Eigene Ableitung]4). Eine tragfähige sensorische Schicht für Commander Studio baut daher auf striktem Kontrast: ultrareaktive, nicht-blockierende Mikro-Physis für Alltagsverben (nach Balatro und Slay the Spire), dynamische Kompression für Mass-Draws und Trigger-Kaskaden (nach den Korrektur-Patches Riot 0.9.1, Konami 1.3.0, Blizzard 31.6 und MTGA 2024.39.00) sowie streng XMage-bestätigte, hochkontrastierte Inszenierung für die fünf seltenen Commander-Spikes.
+Jede empirische Aussage, Kennzahl und Designregel in diesem Bericht trägt eine von fünf Evidenzklassen: [Designer-Aussage] (direkte Äußerungen von Entwicklern), [Patch-Beleg] (offizielle Release-Notes und Updates, insbesondere Rücknahmen von Spektakel), [Studie/Messung] (peer-reviewte Forschung, HCI-Schwellenwerte, Code-Inspektionen oder Benchmarks), [Community-Bericht] (Spieleranalysen, Wikis, Fehlerberichte, Community-Telemetrie) sowie [Eigene Ableitung] (Synthesen, Rechenmodelle und Spezifikations-Startwerte). Exakte Millisekunden- oder Skalierungsangaben stehen nur dort uneingeschränkt, wo eine Quelle sie nennt; alle abgeleiteten Startwerte für Commander Studio sind ausdrücklich als unverifiziert — muss im Prototyp getestet und gemessen werden gekennzeichnet.
+1. Executive Summary: Die 10 wichtigsten Game-Feel-Regeln für ein langes, komplexes Kartenspiel
+Die folgende Rangliste gewichtet die zehn sensorischen Regeln nach ihrem Hebel für ein einstündiges 2–6-Sitz-Commander-Spiel im Browser. Die stärkste Beweiskraft besitzen dabei nicht Launch-Versprechen der Studios, sondern jene Patches, in denen Entwickler Animationen nachträglich verkürzen, entkoppeln oder abschalten mussten, weil Spieler an der Animationslast ermüdeten.
+1. Logik und Visuelles strikt entkoppeln — Alltagsverben dürfen Eingaben niemals blockieren. Sobald Animationen Eingaben sperren oder „Endlag“ erzeugen, bricht das Gefühl direkter Manipulation zusammen; erst das Entkoppeln von Logik und Visuals sowie der Abbau von Lockout-Fenstern und Effekt-Puffern machten Gwent (Patch 4.1/9.0) und Legends of Runeterra (Patch 0.9.1) flüssig, während Pokémon TCG Live genau an dieser Eingabesperre scheiterte — [Patch-Beleg] (Out of Games – LoR 0.9.15, r/gwent Patch 4.16) und [Community-Bericht] (Limitless TCG – PTCGL8).
+2. Frequenz schlägt Einzelspektakel — Juice folgt einer Goldilocks-Kurve und muss sich gegen die Stundenfrequenz rechnen. Eine große empirische Untersuchung (n = 3.018) sowie eine präregistrierte Folgestudie (n = 1.699) zeigen, dass moderater bis hoher Juice Kompetenz, Spielzeit und Leistung verbessert, übersteigerter Juice jedoch Kompetenzgefühl und Kausalitätswahrnehmung (Agency) aktiv senkt — [Studie/Messung] (Kao et al., MIT CSAIL9).
+3. Wahrhaftigkeit vor Spektakel — kein Effekt darf einen von XMage unbestätigten Zustand vorwegnehmen. Voreilige Auto-Tap-Highlights, regelwidrige Animationsreihenfolgen, zu verlockende Options-VFX (Hearthstones Magnetic-Lektion) und serverseitig ablaufende Timings während Client-Animationen erzeugen Misplays und Vertrauensverlust — [Designer-Aussage] (Blizzard VFX Blog10), [Patch-Beleg] (MTG Arena Known Issues11) und [Community-Bericht] (r/MagicArena Full Control12).
+4. Eingangsreaktion unter 100 ms, Standard-Motion unter 300 ms, Ease-Out für Nutzerreaktionen. Unter 100 ms wirkt das System unmittelbar manipulierbar, bis 300 ms bleibt Bewegung kausal verbunden, ab 500 ms fühlt sie sich wie träger Widerstand an; Ease-Out startet sofort mit maximaler Geschwindigkeit, während Ease-In ausschließlich beschleunigten Bildaustritten vorbehalten bleibt — [Studie/Messung] (NN/g Response Times15, NN/g Animation Duration16, Material Design Speed17).
+5. Kaskaden und Mass-Draws dynamisch komprimieren — lesbar starten, in der Mitte beschleunigen, für das Finale bremsen. Serielle Einzelanimationen (z. B. 100 Lifegain-Trigger oder 15 gezogene Karten) legen Commander-Runden lahm; Hearthstones Battlegrounds-Patch 31.6, Konamis Chain-Speedup 1.3.0, MTG Arenas Mana-Opfer-Bundling 2024.39.00 und Balatros komprimierter draw_card-Loop belegen, dass nur adaptive Beschleunigung plus Batching skaliert — [Patch-Beleg] (Blizzard Patch 31.618, MTGA 2024.39.0019) und [Community-Bericht] (TV Tropes – Master Duel 1.3.020).
+6. KI-Spectating braucht ein Lesbarkeits-Minimum (≥150–250 ms Fixation), klare Sitz-Führung und einen Tempo-Regler. Blickbewegungsstudien zeigen, dass die bloße Gist-Erfassung 40–100 ms dauert, normale Szenen-Verarbeitung aber mindestens 150 ms pro Fixation (Sakkaden-Stabilität 250 ms, mittlere Lese-Fixation 200–250 ms) erfordert; zu schnelle 4×-Modi (LoR) zeigen nur noch Endzustände, während still rechnende Bots (Forge) wie Abstürze wirken — [Studie/Messung] (Rayner et al., Psychological Science21), [Patch-Beleg] (Playmat v0.4.023) und [Community-Bericht] (r/LegendsOfRuneterra 4×24).
+7. Audio ist der effizienteste Hebel für Taktilität und Zweitbildschirm-Orientierung — braucht aber Pitch-Varianz, Polyphonie-Cap und getrennte Regler. Repetitive Einheits-Sounds und laute Leerlauf-Effekte zwingen Spieler zum dauerhaften Stummschalten; kleine Tonhöhen-Variationen (±5–10 %), begrenzte Stimmenzahl (z. B. 8 Stimmen mit Oldest-First-Voice-Stealing) und getrennte Kanäle für SFX, Alerts und Ambience erhalten den Klang über Stunden angenehm — [Designer-Aussage] (Blizzard Sound Team26), [Studie/Messung] (Voice Pool27, Web Game Audio28) und [Community-Bericht] (r/hearthstone Mute29).
+8. Karten-Physis über reaktive 2D-Mikro-Physik (Tilt, Schattenparallaxe, Feder-Impuls) statt über schwere 3D-Modelle erzeugen. Balatro erzielt maximale Taktilität durch Shader-Tilt und juice_up-Impulse ohne 3D-Asset-Ballast, während MTG Arena seine 3D-Mythics nach Zendikar Rising laut Spielern um rund 95 % zurückfahren musste und Gwents 3D-Anführer vom Kartenspiel ablenkten — [Designer-Aussage] (LocalThunk AMA30) und [Community-Bericht] (r/MagicArena VFX31, r/gwent Homecoming32).
+9. Kontrast und Schwellenwert-Eskalation machen Zahlen spürbar statt nur ablesbar. Wenn 10 Schaden und 300 Schaden identisch wirken (Pokémon TCG Live), verpufft jede Spannung; gestufte Trefferklassen (Hearthstones ≤5 / 6–7 / ≥8-Schwellen), dreistufige Musik- oder Ambience-Eskalation (Master Duel Variable Mix) und gezielte Zeitlupe beim Todesstoß verankern Bedrohung emotional — [Community-Bericht] (Namuwiki Hit-Feel33, TV Tropes Variable Mix34, r/ptcgo35).
+10. Browser-60-fps (transform/opacity + Canvas-Overlay) und prefers-reduced-motion gehören in den Kern der Architektur. In der Chromium-Rendering-Pipeline vermeiden nur transform und opacity teure Layout- und Paint-Zyklen; wahlloses will-change kann laut Frontend-Engineering-Messungen über 600 MB GPU-Speicher belegen, und fehlende Reduktionsmodi schließen Nutzer mit vestibulären Störungen (bis zu 69 Mio. Betroffene allein in den USA laut WebKit-Dokumentation) aus — [Studie/Messung] (Riot Tech Blog36, WebKit Reduced Motion37, Amaris Engineering38).
+2. Game-Feel-Profile der Referenzspiele (Dimensionen A–I)
+Die folgende Synthese-Matrix verdichtet die zehn untersuchten Referenzsysteme auf ihr sensorisches Kernmodell, ihr stärkstes übertragbares Rezept für Commander Studio und den wichtigsten historischen Korrektur- oder Warnbeleg.
+
+
+Referenzspiel
+	Sensorisches Kernmodell
+	Stärkstes übertragbares Rezept
+	Zentraler Warn- oder Rücknahmebeleg
+	Hearthstone
+	Physisches Tavernen-Brett mit „Heavy Slam“, gestuften Treffern und emotionalem Sound26
+	3-stufige Trefferschwellen (≤5 / 6–7 / ≥8)33; BG-Patch 31.6 Beschleunigen + Finale bremsen18
+	Patch 11.1 (2× Shudderwock, Cap 20)40; BG-Shake- & Spawn-Reduktion41; Nozdormu/Floating-Card-Desync42
+	Balatro
+	Reaktive 2D-Mikro-Physik (Tilt, Schatten, juice_up) + musikalisch eskalierende Kaskaden44
+	draw_card-Stagger (100 ms) mit steigender Tonhöhe (0.85 → 1.05)45; Speed 0.5×–4× + Shake/Motion-Regler46
+	Loopy-Hintergrund + Shake erzeugen Motion Sickness48; Vielspieler wechseln fast durchweg auf 2×–4×49
+	Slay the Spire
+	Ultraleichte, abbrechbare Karten-Lerps + präziser Kampf-Lunge + Fast Mode51
+	Fast Mode verkürzt Run-Zeit von ~60 auf 30–40 Min53; 150–400 ms Mikro-Trims pro Trigger54
+	Zu schneller Instant-/Fast-Mode verbirgt verbrauchte Karten ohne sichtbares Protokoll55
+	Marvel Snap
+	3-Minuten-Hochtempo, simultane Züge, VFX als Regel-Erzählung (Gambit)56
+	Psychologisches „Escaped!“-Reframing statt „Defeat“57; selbsterklärende Ziel-VFX56
+	Automatisches Fast-Forward verfehlt sequentielle Odin/Wong-Loops (6–30 Min) und verdeckt das Brett58
+	Legends of Runeterra
+	Hohe Produktionspolitur mit iterativ gestrafftem Pacing und Entscheidungsklarheit5
+	Batch-Drag für Angreifer61; Oracle’s Eye Kampf-Vorschau62; Patch 0.9.1 Lockout-Abbau5
+	Patch 0.9.1/0.9.2 mussten Basisaktionen straffen5; Wegfall von VO/Level-Ups entleerte neue Champions64
+	MTG Arena
+	Paper-MTG-Simulation mit Stack, Auto-Tap-Vorschau und fokussierten Zustands-VFX31
+	Patch 2024.39.00 Mana-Opfer-Bundling19; Orange/Blau-HUD-VFX für Priority67
+	3D-Mythics post-ZNR laut Community ~95 % gestrichen31; Server/Client-Desync frisst Rope12; Auto-Tap-Fehlhighlights11
+	Yu-Gi-Oh! Master Duel
+	Ketten-Präzision, 3-Phasen-Variable-Mix-Musik, dramatischer Slow-Mo-Finisher34
+	Patch 1.3.0 Chain-Speedup20; „One Time Only“-Cut-In-Option70; Timer pausiert bei Animationen71
+	Vor 1.3.0 kosteten 1-s-Chain-Links Minuten72; Priority-Delay verrät Handtraps73
+	Gwent
+	Bas-Relief-3D-Premium-Karten mit Endlos-Loops und Mini-Hörspiel-Audio74
+	Patch 4.1/9.0 Logik/Visual-Entkopplung6; kurzer Rundenende-Settle für Lesbarkeit6
+	Homecoming verdoppelte Matchzeit (7 → 15–20 Min)76; 3D-Leader lenkten vom Kartenspiel ab32
+	Playmat & Forge (XMage)
+	Vollregel-MTG-Clients über XMage bzw. Java-Engine; funktional, minimale Sensorik77
+	Forge Event-Bus-Audio (30+ Events, ≤50 KB)77; Playmat v0.4.0 AI-Pacing-Slider & Tab-Alerts23
+	Fehlende Angriffs-Animationen erschweren Zuordnung80; KI-Denkpausen 15 s–30 Min25; raue XMage-SFX82
+	Pokémon TCG Live
+	Warnbeispiel: langsames Blockieren + flache „trockener Schwamm“-Treffer ohne Kontrast8
+	Negativ-Vorlage: belegt, welche Pausen, manuellen Mikro-Drags und Dauer-Effekte verboten sind83
+	>2× längere Matches83; Endlag-Fehlklicks8; 10 vs. 300 Schaden identisch35; ~10 % Akku/Spiel85
+	Für Dimension A (Karten-Physis) prallen im Genre zwei grundlegend verschiedene Konstruktionsmodelle aufeinander: Balatros reaktives Tilt-und-Wobble-Modell und Hearthstones physisches Brett-Modell. Balatro behandelt jede Karte als leichtes, federnd gedämpftes 2D-Objekt mit dauerhafter Mikro-Bewegung, Cursor-abhängiger Neigung und Schattenparallaxe; das hält die Hand des Spielers bei praktisch null Zeitkosten lebendig ([Studie/Messung]45, [Community-Bericht]44). Hearthstone behandelt die Karte dagegen als schweres Werkstück aus Holz, Stein und Metall auf einer dreidimensionalen Tavernen-Bühne, das im Bogen fliegt, mit Staubring und Brett-Thump einschlägt und dabei die Umgebung mitschwingen lässt — erkauft diese Wertigkeit jedoch durch hohe Asset-Last und langsamere Abläufe ([Designer-Aussage]39). Commander Studio vereint beide Stärken in einem leichten Browser-Hybrid:
+
+
+Interaktionsphase
+	Balatro-Modell (Tilt & Wobble)
+	Hearthstone-Modell (Physisches Brett)
+	Commander Studio Hybrid (60 fps Browser)
+	Hand & Hover
+	Permanenter ambient_tilt, Cursor-Neigung, versetzter weicher Schatten, schneller Lift44
+	Deutliches Vergrößern beim Hover, gestaffelte 3D-Kartenstapel, Tavernen-Taktilität39
+	Dezenter Cursor-Tilt und Lift nur in der eigenen Hand (ruhende Board-Karten bleiben still); 0 ms Lock ([Eigene Ableitung])
+	Zug & Flugbahn
+	Direkter Drag mit click_offset, leichter Feder-Neigung und Haptik-Impuls45
+	Karte neigt, rauscht und flattert im schweren 3D-Bogen über das Spielfeld39
+	1:1 Pointer-Position mit leicht gedämpfter rotateZ-Trägheit; flacher, schneller Bogen (transform only) ([Eigene Ableitung])
+	Aufprall & Ruhe
+	Kurzer juice_up-Feder-Impuls + aufsteigender Audio-Pitch; keine Boden-Verformung45
+	Schwerer „Slam“, Staubring, Brett-Thump, mitschwingende Kulisse, Screenshake33
+	Knackiger, nicht-blockierender Snap für Alltagsverben; schwerer Aufprall & Shake streng für Spikes reserviert ([Eigene Ableitung])
+	2.1 Hearthstone (Branchen-Benchmark für Physis, Trefferstufen und Sound)
+A. Karten-Physis & B. Play-Moment: Senior UI Designer Derek Sakamoto begründete Hearthstones Gegenentwurf zum damaligen Flat-UI-Trend auf der GDC 2015 mit dem Leitmotiv „Let's get physical“: Aus einer 3D-Studie einer hölzernen Tavernen-Box als zentralem „Seed“ erwuchs eine Oberfläche, in der Karten beim Bewegen neigen, rauschen und flattern, Minion-Tokens beim Platzieren leicht aufwölben, Kartenstapel realistisch gestaffelte Höhen zeigen und das Spielfeld beim Antippen spürbar thumpt ([Designer-Aussage] Nucanon – GDC 201539, [Community-Bericht] r/gamedev88). Sakamoto betonte zugleich die Kosten dieser Entscheidung („flavor over efficiency“): rigide Layouts, hoher 3D-Aufwand und mehr Klicks im „Schmuckkästchen“-Sammlungsmenü ([Designer-Aussage]39). Exakte Tilt-Winkel oder Hover-Skalierungsfaktoren veröffentlicht Blizzard nicht (unverifiziert — muss im Prototyp getestet und gemessen werden). Beim Ausspielen folgen Zauber zwei klaren Schlüsselbeats (Cast und Hit) ([Designer-Aussage] Andy Brock Blizzard Sound Team26), während Mana vollautomatisch abgebucht wird. Spektakel skaliert nach interner „Big Dealness“ für drei Klassen von Momenten: gewaltige mechanische Umbrüche (Meteor, King Togwaggle), schwer erarbeitete Combo-Siege (Mecha’Thun) und zugbeendende Aktionen, nach denen der Spieler ohnehin nicht weiterklickt (Twisting Nether, Deathwing) ([Designer-Aussage] Hadidjah Chamberlin Blizzard VFX Blog10). Für persistente Zug-Effekte ersetzte Blizzard schwere Vollbild-Vignetten teils durch leichtere Hero-Frame-Effekte (Floop’s Glorious Gloop), und beim Magnetic-Mechanismus bremste das VFX-Team bewusst die Opulenz, damit grelle Effekte Spieler nicht fälschlich zu suboptimalem Magnetisieren verleiten ([Designer-Aussage] Blizzard VFX Blog10).
+C. Draw/Reveal, D. Combat & E. Zahlen/Schwellen: Gegnerische Karten ziehen zunächst links oben als vergrößerte Vorschau auf und lassen sich durch Anklicken vorzeitig beschleunigen ([Community-Bericht] Blizzard Forums90); bei Massen-Ziehungen lieferte Myra’s Unstable Element ein Vorbild, indem die ersten Karten lesbar ziehen und die Ziehgeschwindigkeit danach exponentiell anzieht ([Community-Bericht] r/hearthstone71). Beim Pack-Opening erzeugt ein Seltenheits-Hover-Glow Spannung bereits vor dem Umdrehen ([Community-Bericht] CJ Leo92). Im Kampf skaliert das Treffer-Feedback nach Namuwiki-Dokumentation in drei diskreten Stufen: ≤5 Schaden erzeugt ein leichtes „Snap!“, 6–7 Schaden einen dumpfen, reibenden Aufprall, und ≥8 Schaden ein sattes „Boom!!“ mit begeistertem Publikumsrauschen, überzeichnetem Screenshake und mitschwingenden Brett-Objekten ([Community-Bericht] Namuwiki Hit-Feel33, r/hearthstone BG Shake93). Exakte Lunge-Dauern sind nicht publiziert (unverifiziert). Für die Schwellenwert-Spannung schuf Blizzard auf Jeff Kaplans Hinweis die eskalierende Fatigue-Mechanik (1, 2, 3… Schaden bei leerem Deck), damit sich das Ende einer langen Partie als greifbare Schraubzwinge statt als abruptes „You lose!“ anfühlt ([Designer-Aussage] Ben Brode PC Gamer94).
+F. Turn-Rhythmus, G. Sound, H. Zurückhaltung & I. Bogen: Züge dauern regulär 75 Sekunden (in der Alpha 90 s; Züge 1–2 seit Patch 10.2.0.23180 kürzer); rund 20 Sekunden vor Schluss (gemessen ~22,5 s inkl. Lag) zündet die brennende Rope quer über das Feld, während nach einem völlig untätig abgelaufenen Zug der Folgezug sofort mit einer 10-s-Rope (~7–7,5 s spielbar) startet, die bei der ersten Aktion verschwindet ([Community-Bericht] Hearthstone Wiki – Turn95). Sind keine Aktionen mehr offen, leuchtet der End-Turn-Button mit dem Zuruf „Job’s done“ ([Community-Bericht]95); interaktive Brett-Klickobjekte (Eis, Katapult, geheime Klick-Sequenzen) überbrücken Gegnerzüge ([Designer-Aussage]26). Akustisch verfolgt Blizzard „Subjective Sound Design“ — direkt aus Karten-Art und Emotion (z. B. Trockeneis auf Blech für Frost, atonale musikalische Spell-Motive aus Warcraft III, legendäre WoW-Musik-Stinger), stets unter dem Vorbehalt, „zu viel Klang“ im schnellen Spielfluss zu vermeiden ([Designer-Aussage] Blizzard Sound Team26). Dennoch schalten viele Langzeitspieler die Hintergrundmusik zuerst stumm, während SFX/Voicelines leise bleiben, um bei Zweitbildschirm-Nutzung den Zug mitzuhören ([Community-Bericht] r/hearthstone Mute29). Die stärksten Zurückhaltungs-Belege liefern drei Eingriffe: Update 11.1 (Mai 2018) verdoppelte die Animationsgeschwindigkeit von Shudderwock und Lifedrinker, kappte Shudderwock bei 20 Battlecries und strich das pro-Trigger-Glühen ([Patch-Beleg] Blizzard 11.140, [Designer-Aussage] Peter Whalen IGN96); ein Battlegrounds-Patch deaktivierte Hand-Spawn- und Zzz-Schlaf-Animationen, kürzte Gift-VFX und senkte Screenshake nach Übelkeitsberichten bei häufigen ≥8-Angriffen ([Patch-Beleg] Blizzard BG Patch41, [Community-Bericht]93); und Patch 31.6 (Februar 2025) führte dynamischen Combat Speed-Up ein, der lange Kämpfe in der Mitte beschleunigt und zum Finale wieder bremst ([Patch-Beleg] Blizzard 31.618) — wobei Patch 33.2 das Maximal-Tempo leicht drosseln musste, um neue Rally-Trigger lesbar zu halten ([Designer-Aussage] r/BobsTavern 33.297).
+2.2 Balatro (Moderner Benchmark für Mikro-Physik, Kaskaden und Nutzer-Kontrolle)
+A. Karten-Physis, B. Play & C. Draw: Im offen einsehbaren Lua-Code (moveable.lua, card.lua, common_events.lua) beruht Balatros lebendiges Handgefühl auf fortwährender Mikro-Physik: Karten tragen ein leichtes Grundschaukeln (ambient_tilt: 0.2, bei Blinds 0.3), speichern beim Greifen den Cursor-Versatz (click_offset), führen dynamische Schattenparallaxe (shadow_parrallax) und reagieren auf Ereignisse über juice_up(scale, rot) — von subtilen juice_up(0.05, 0.02)-Chip-Ticks bis zu kräftigen juice_up(0.3, 0.4)-Auslösungen ([Studie/Messung] Code-Inspektion cardLua98, r/balatro Tracebacks86). Eine Mod-Dokumentation gibt die Standarddauer eines juice_up-Impulses mit 0,4 Sekunden (400 ms) an ([Community-Bericht] Bundles of Fun Wiki89). Eine vielzitierte Design- und CSS-Nachbildung von Blake Crosley quantifiziert die optische Wirkung als Hover-Lift -12 px, Scale 1.05 (150 ms ease-out), Auswahl-Lift -24 px, Scale 1.08 und Zufallsneigung ±3 deg ([Community-Bericht] blakecrosley.com44; dies sind CSS-Approximationen, nicht LocalThunks Lua-Konstanten — für Commander Studio als Startwert unverifiziert); eine Godot-Nachbildung lässt den 3D-Tilt in 100 ms Quad Ease-Out zurückfedern ([Community-Bericht] Godot Shaders102). Der Zieh-Loop draw_card in common_events.lua nutzt standardmäßig delay = 0.1 (100 ms) pro Karte, addiert Haptik (G.VIBRATION = G.VIBRATION + 0.6) und spielt card1 mit kontinuierlich steigender Tonhöhe pitch = 0.85 + percent * 0.2 / 100 bei 0.6-Lautstärke ([Studie/Messung] Medium – Balatro Code45).
+D–E. Zahlen-Kaskaden, F. Rhythmus, G. Sound, H. Zurückhaltung & I. Bogen: Ohne klassischen Kreaturenkampf setzt Balatro den Maßstab für Zahlen-Eskalation. Gespielte Karten und Joker lösen sequentiell von links nach rechts aus — in Crosleys Analyse mit ~300 ms Grundtakt als wortloses Lehrwerkzeug für Synergien ([Community-Bericht]44) — und speisen fünf parallele Feedback-Kanäle: juice_up-Sprung, strikt farbcodierte rollende Zähler (Blau #009dff = Chips, Rot #fe5f55 = Mult, Gold #f0c040 = Geld), ergebnisproportionalen Screenshake (in Crosleys CSS-Modell 200 ms ±1–2 px / 300 ms ±3–4 px / 500 ms ±4–8 px ±1 deg), Partikel-Trail und ansteigendes Audio (chips1/2, multhit1/2, etwa pitch + 0.06 pro Schritt in evaluate_round [Studie/Messung] NexusMods Traceback98), gekrönt von einer Feuer-Animation an der Punkteanzeige, sobald eine Hand den Blind allein schlägt ([Community-Bericht] r/balatro Fire44). Balatro verzichtet bewusst auf jeden Zug-Timer ([Community-Bericht] r/balatro105), startet akustisch moderat bei Master Volume 50 % ([Community-Bericht] r/balatro Defaults47) und kombiniert die konsistente Retro-CRT-Ästhetik ([Designer-Aussage] LocalThunk AMA30) mit vorbildlichen Schutzreglern, nachdem wabernder Hintergrund und Shake rasch Motion Sickness ausgelöst hatten: Reduce Motion, Screenshake-Regler (Default 50), CRT-Regler (Default 30) sowie Game Speed 0.5× / 1× / 2× / 4× ([Community-Bericht] GetDroidTips46). Das Langzeitverhalten der Community offenbart die unvermeidliche Tempo-Habituation: Nach wenigen Dutzend Stunden stellen fast alle Spieler dauerhaft auf 2× oder 4×, drosseln aber vor gewaltigen Rekord-Händen vereinzelt wieder auf 2×, um den Spannungsbogen auszukosten ([Community-Bericht] r/balatro 4×49).
+2.3 Slay the Spire (Benchmark für Snappiness, Eingabefluss und Fast Mode)
+A–E. Physis, Play, Draw & Combat: Karten liegen in einem reaktionsschnellen Fächer mit zügigen AbstractCard-Lerps und einer klaren Zielkurve bei gezielten Angriffen ([Studie/Messung] BaseMod/Code-Referenzen107); das charakteristische Hochtempo entsteht vor allem dadurch, dass Spieler Folgeaktionen bereits anstoßen können, bevor vorherige Animationen abgeklungen sind (Animations-Cancels / Queueing [Community-Bericht] r/Games51). Beim Entfernen aus dem Deck kürzte Mega Crit das Ausblenden per Patch von 500 ms auf 330 ms ([Patch-Beleg] Steam Patch Notes52). Kämpfe fühlen sich trotz schlichter 2D-Sprites wuchtig an durch kurzen Lunge, Weiß-Blitz, Schadenspartikel, gestuftes ScreenShake (ShakeIntensity.LOW, ShakeDur.SHORT [Studie/Messung] Mod-Code108) und klar getrennte Klangfamilien für Block und HP-Treffer (exakte Lunge-Millisekunden variieren je Karte — unverifiziert).
+F–I. Fast Mode, Sound & Zurückhaltung: Der Fast Mode verkürzt Wartezeiten pro Action — im Code teils auf 0.25f (250 ms) ([Studie/Messung] ModTheSpire109) — und wurde über mehrere Patches um granulare 150–400 ms pro Trigger nachgeschärft (After Image, Feel No Pain, Charon’s Ashes, Talk to the Hand je -0.15s; Claw, Fission, Catalyst, Healing je -0.25s; Flame Barrier -0.4s; Piercing Wail -1.2s; Looter-Sterbeblase -1.5s) ([Patch-Beleg] Steam Patch Notes52). Spieler berichten, dass Fast Mode einen erfolgreichen Run von ~60 auf 30–40 Minuten halbiert ([Community-Bericht] r/slaythespire53). Ein Warnhinweis aus der Slay the Spire 2-Beta zeigt zugleich die Untergrenze: Wenn Fast Mode Karten zu schnell verschwinden lässt, erkennen Spieler nicht mehr, welche Karten entfernt wurden ([Community-Bericht] r/slaythespire55). Die kompakte SFX-Bibliothek lädt extrem leichtgewichtig (9 ms im Linux-Log [Studie/Messung] Box64 Log110), während ein schroffer Musikwechsel bei Elite- und Bosskämpfen den emotionalen Bogen scharf anhebt ([Community-Bericht] r/slaythespire111).
+2.4 Marvel Snap (Benchmark für Tempo, VFX-als-Storytelling und Verlust-Reframing)
+A–C. Physis, Play & Reveal: Karten arbeiten mit geschichtetem 3D-Parallax- und Frame-Break-Artwork, und weil Second Dinner auf Mobilgeräten bewusst auf manuelles Ziel-Targeting verzichtete, schrumpft das Ausspielen auf einen einzigen schnellen Drag in eine von drei Zonen ([Designer-Aussage] Ben Brode GamesBeat56, GDC 2023 Steve Lilley113, [Community-Bericht] r/homemadeTCGs114). Brode benennt das Doppelziel von Karten-VFX: Sie müssen wegen ständiger Wiederholung sehr schnell sein und zugleich Klarheit erzeugen, indem sie die Regel erzählen — Gambit schleudert sichtbar eine Handkarte auf das gegnerische Ziel, das explodiert ([Designer-Aussage] GamesBeat56). Mechaniken werden bei Second Dinner zunächst völlig ohne VFX getestet, bevor Effekte überhaupt gebaut werden ([Designer-Aussage]56). Durch simultane Züge und 12-Karten-Decks dauern Partien im Schnitt 3 Minuten (maximal 5 Minuten); die Community bemängelt jedoch, dass der wichtige Prioritätswechsel zwischen den Zügen nur als leicht übersehbares Namens-Glühen statt als spürbarer visueller Sprung erscheint ([Designer-Aussage]56, [Community-Bericht] r/MarvelSnap115).
+D–I. Zahlen, Sound, Zurückhaltung & Emotionaler Bogen: Das „Snap!“-Ereignis koppelt Lichtexplosion, Smartphone-Vibration und einen lauten Ansager („Opponent SNAPPED!“) — so intensiv, dass späte Turn-6-Snaps rein durch ihre aggressive Sensorik oft als unhöflich wahrgenommen werden ([Community-Bericht] r/MarvelSnap116). Umgekehrt zeigt Echo, was zu leise Sensorik anrichtet: Ohne dauerhaftes Brett-VFX vergessen Spieler ihre Wirkung regelmäßig und laufen blind in den Effekt ([Community-Bericht] r/MarvelSnap117). Voicelines beschränken sich gezielt auf ikonische Kernzitate („Flame on!“, „Hulk smash!“) plus seltene Charakter-Interaktionen ([Designer-Aussage]56). Als Zurückhaltungs-Warnung taugt vor allem Fast-Forward (repariert u. a. im Patch vom 21.02.2023 für Onslaught [Patch-Beleg] Dexerto118): Weil der Algorithmus nur verschachtelte Trigger einer Einzelauslösung zählt, rutschen sequentielle Ketten wie Wong + Mystique + Odin komplett durch und laufen 6 bis 30 Minuten unüberspringbar weiter, während ein ausgelöstes Fast-Forward einen undurchsichtigen Vorhang über das Brett legt ([Designer-Aussage] via Community-Zitat & [Community-Bericht] r/MarvelSnap58). Spätere Roadmaps kündigten daher Tap-to-Skip an ([Patch-Beleg] Marvel Snap Roadmap120). Den nachhaltigsten Impuls für Dimension I lieferte Brodes GDC-2023-Vortrag: Das Umbenennen und farbliche Annähern des Rückzugs-Screens von „You Lose!“ zu „Escaped!“ (nahe der Sieges-Farbwelt) verwandelt einen strategischen Ausstieg in einen „kleinen Sieg“ ([Designer-Aussage] MobileGamer.biz57, [Community-Bericht] r/MarvelSnap121).
+2.5 Legends of Runeterra (Benchmark für Pacing-Patches, Batch-Attack und Kampf-Vorschau)
+A–E. Physis, Combat & Vorschau: Für breite Boards etablierte LoR den Batch-Drag-Sweep — ein einzelnes Überstreichen hebt mehrere Einheiten zugleich von der Bank in die Angriffsreihe ([Community-Bericht] Rock Paper Shotgun61). Patch 3.6.0 schärfte den Kampf-Feel durch rein visuelle Klarheits-Signale ohne Regeländerung: zwei Status-Edelsteine auf dem Zug-Button, rote Attacker Chevrons auf ungeblockten Angreifern (erlöschen sofort bei Block oder 0 Stärke) sowie unmittelbar sichtbare transluzente Ghost Blocker ([Patch-Beleg] GameSpot LoR 3.6.060). Ergänzend zeigt das Oracle’s Eye per Hover das exakte Ergebnis von Stack, Kampf und Level-Ups ([Community-Bericht] IGN Wiki62). Champion-Level-Ups übernehmen den Bildschirm als kurze Vollbild-Cinematics — visuell bewundert ([Community-Bericht]124), aber von manchen Spielern als Spielfluss-Unterbrechung empfunden ([Community-Bericht]92). Zugleich bewies die Gegenprobe von 2024 den Wert sparsamer Höhepunkte: Als Riot neue PvE-Champions ohne Voicelines und Level-Up-Animationen auslieferte, beklagten Spieler den Verlust von Herz und Präsenz („just another drag and drop simulator“) ([Community-Bericht] r/LegendsOfRuneterra64).
+F–I. Pacing-Patches, Sound & Zurückhaltung: Kein Kartenspiel dokumentiert die nachträgliche Pacing-Korrektur so offen wie LoR. Schon Patch 0.8.3 beschleunigte Whirling Death und Yasuo und senkte die Lautstärke von The Box ([Patch-Beleg] GameSpace126); Patch 0.9.0 dimmte Lens-Flares auf dem Demacia-Brett und trennte 30/60- von fixen 60- und 60+-FPS-Modi ([Patch-Beleg] Dexerto127). Mit Patch 0.9.1 (März 2020) räumte Engineering Manager Riot Exis ein („animations taking too long… yeah, agreed“), erhöhte das Tempo, verkürzte Action-Lock-Out-Fenster und entfernte Effekt-Puffer über alle sechs Basisverben (Beschwören, Ziehen, Angriffs-Drag, Fast/Slow-Spells, Burst-Spells, Initiative-Münzwurf) und drosselte zugleich Leerlauf-Geräusche der Board-Guardians ([Patch-Beleg] Out of Games – LoR 0.9.15). Patch 0.9.2 straffte Discard-Animationen (mit kurzem Aufdecken gegnerischer Abwürfe vor dem Zerfall) und führte Turn-Timer-Gutschriften bei Burst-Spells und nach gegnerischen Spells ein ([Patch-Beleg] PlayRuneterra 0.9.263). Das spätere PvE-Speed-Update (1× / 2× / 4×) zog schließlich die exakte Lesbarkeits-Linie: 2× gilt als ideal flüssig, während bei 4× komplexe Ketten so stark verschwimmen, dass Spieler nur noch das Endergebnis sehen — und viele Grinder im Dauerbetrieb komplett auf Mute wechseln ([Patch-Beleg] APKMirror130, [Community-Bericht] r/LegendsOfRuneterra24).
+2.6 MTG Arena (Nächster Regel-Verwandter — mit klaren Stärken und ernsten Warnungen)
+A–E. Physis, Mana-Tapping, HUD & Combat: Arena übersetzt Papier-Magic insgesamt taktil ansprechend, insbesondere auf Tablets ([Community-Bericht] Explosion Network66). Gegen die bunten MTG-Artworks setzt das UI einen bewussten Zwei-Farben-Kontrast (Orange für Handlungsaufforderung/Resolve, Blau für Sekundärzustände), verstärkt durch UI-VFX und unterscheidbare Formen für Farbenblinde ([Community-Bericht] Medium AAA-UI67), während Brett-Zustände eigene Signaturen tragen (blaue Ketten bei Stun, Schild bei Schutz, dunkle Wolke bei Einsatzverzögerung, Blubber-Animation bei Toxic [Community-Bericht] r/MagicArena132). Zwei empfindliche Reibungspunkte treffen Commander unmittelbar: Erstens zwingt manuelles Mana-Tapping den Spieler zu seriellem Warten auf jede einzelne Dreh-Animation ([Community-Bericht] r/MagicArena133), während der Auto-Tapper durch fehlerhafte Vorhersagen oder falsche Spielbarkeits-Highlights (z. B. Sorcerer Class, Selvala, Paradise Druid) Vertrauen verspielt ([Patch-Beleg] MTGA Known Issues11, [Community-Bericht]134). Immerhin bündelte Patch 2024.39.00 das Massen-Opfern von Mana-Tokens (etwa Eldrazi Scions) in eine einzige schnelle Animation ([Patch-Beleg] MTGA 2024.39.0019). Zweitens fällt der Niederlagen-/Lethal-Moment ab: Das Porträt färbt sich rot und platzt ohne echten Screenshake — im direkten Spielervergleich mit Master Duel als billig und antiklimaktisch kritisiert ([Community-Bericht] r/YuGiOhMasterDuel69).
+F–I. Stack-Skalierung, Sound & Zurückhaltung: Im späten Spiel zeigt Arena das klassische MTG-Trigger-Versagen. Obwohl Wizards im Dezember 2020 ein Limit von 250 Tokens pro Spieler einzog ([Patch-Beleg] State of the Game135) und Token-Stapel schon in Patch 1.01.00 beschleunigte ([Patch-Beleg] MTGA Zone 1.01.00136), laufen 100+ Lifegain- oder +1/+1-Counter-Trigger weiterhin einzeln und unüberspringbar ab, während die Server-Uhr weiter tickt und die Rope des blockierten Spielers verbrennt — oft bleibt nur der App-Neustart ([Community-Bericht] r/MagicArena12). Gleiches gilt für Full Control: Aktiviert ein Spieler den Modus während einer laufenden Animation, ist der Zug serverseitig häufig bereits übergeben ([Community-Bericht] r/MagicArena13), während Auto-Pass ohne legale Instants dem Gegner sofort die leere Hand verrät ([Community-Bericht]139). Gleichzeitig liefert Arena eine deutliche Asset-Lektion: Nach Zendikar Rising fuhr Wizards 3D-Mythic-Auftritte laut Community um rund 95 % zurück auf knappe zustandsändernde Effekte (Damage, Counterspell, Storm) und Planeswalker; halbherzige 2D-Wackelbilder (Moraug) wirkten unfreiwillig komisch ([Community-Bericht] r/MagicArena31). Beim Sound führen wiederholte Planeswalker-Zitate, ein zu lauter, doppelt auslösender „Reach“-Reminder-Whoosh zu Zugbeginn und knurrende Board-Pets bei vielen Spielern zu vollständigem Master-Mute ([Community-Bericht] r/MagicArena132).
+2.7 Yu-Gi-Oh! Master Duel (Benchmark für Ketten-Speedup, Variable-Mix-Musik und Lethal-Finisher)
+A–D. Physis, Cut-Ins, Ketten & Kampf: Master Duel verbindet straffe Kartenplatzierungen mit schnellen 2D-Summon Cut-Ins für Schlüssel-Monster und einer vorbildlichen Nutzer-Kontrolle: Special Summon Animations lassen sich auf On, One Time Only (einmal pro Duell) oder Off stellen, Summon Cut-Ins auf On oder One Time Only, und ein Klick überspringt eine laufende Beschwörung ([Community-Bericht] Steam Discussions70). Im Kampf erhält jedes Monster-Attribut eigene Angriffs-VFX und -Sounds ([Community-Bericht] r/masterduel148); kein Schaden an einer Barriere klingt als helles, glasartiges Klirren ([Community-Bericht] TV Tropes149). Den Genre-Spitzenplatz hält der tödliche direkte Treffer (Finishing Blow): Kurz vor Einschlag fällt das Spiel in Zeitlupe, zündet einen tiefen Bass-Drop, spürbaren Screenshake und eine riesige violette Schockwelle ([Community-Bericht] r/YuGiOhMasterDuel68).
+F–I. Patch 1.3.0, Timer, Musik & Information-Leak: Da Yu-Gi-Oh! wie Magic einen LIFO-Stack (Chains bis maximal 16 Links149) nutzt, lieferte der Launch ein klares Warnzeichen: Jedes auflösende Chain-Link dauerte rund 1 Sekunde ([Community-Bericht] r/masterduel72), sodass selbst Routine-Ketten Minuten verschlangen. Patch 1.3.0 beschleunigte die Chain-Link-Animationen massiv und straffte Phasenübergänge ohne Reaktionsmöglichkeit ([Patch-Beleg] / [Community-Bericht] TV Tropes – Master Duel20); Ausgrabungs-Animationen (Excavate) musste Konami sogar zweimal nachbeschleunigen ([Community-Bericht] Master Duel Meta151). Vorbildlich gegenüber MTG Arena und Hearthstone pausiert der Zug-Timer während Zwangsanimationen ([Community-Bericht] r/hearthstone71); zugleich zeigt der Auto/ON/OFF-Activation-Toggle, dass spürbare Reaktions-Verzögerungen im PvP verdeckte Handtraps verraten ([Community-Bericht] Out of Games73). Für den emotionalen Bogen setzt Yasunori Nishikis Soundtrack einen dreistufigen Variable Mix ein: ruhig zu Duellbeginn (Phase A), treibender mit Gitarre/Chor sobald Schlüssel- oder Boss-Monster erscheinen (Phase B), und voller orchestraler Klimax bei niedrigen Lebenspunkten (Phase C) ([Community-Bericht] TV Tropes Variable Mix20).
+2.8 Gwent (Benchmark für Premium-Karten-Illusion und Lehrstück für Entkopplung)
+A–C & G. Premium-Karten & Audio: CD Projekt Red erzeugt seine berühmten Premium-Karten über eine umgekehrte 3D-Pipeline: Auf Basis der fertigen 2D-Illustration wird ein flaches 3D-Bas-Relief modelliert, mit Skeletten geriggt und innerhalb des Kartenrahmens als nahtloser Endlos-Loop (Tibor Eggebracht) oder eingefrorener Zeitstopp-Moment (Ciri) animiert ([Designer-Aussage] PlayGwent Official75). Sounddesign entsteht dabei als letzter Produktionsschritt exakt synchron zu den fertigen VFX und gestaltet jede Premium-Karte als kurzes Hörspiel aus der Witcher-Welt samt gelegentlicher Audio-Easter-Eggs ([Designer-Aussage] Paula Karbowniczek CDPR Forums74).
+F & H. Homecoming-Warnung & Patch-4.1/9.0-Korrektur: Die „Homecoming“-Neuauflage (2018) beging gleich drei gravierende Game-Feel-Fehler: Sie ersetzte Drag-and-Drop durch Klick-Klick, stellte mocap-animierte 3D-Anführer auf realistische Schlachtfeld-Bretter (was Spieler als Ablenkung vom Kartentisch kritisierten [Community-Bericht] r/gwent32) und blockierte Eingaben bis zum Ende träger Deploy-/Order-Animationen, wodurch sich Partien von ~7 Minuten in der Open Beta auf 15–20 Minuten verlängerten ([Community-Bericht] r/gwent76). CDPR korrigierte schrittweise: Das Nilfgaard-Update (April 2019) führte Drag-and-Drop (mit Ghosting und roten Ungültig-Pfeilen) zurück ([Patch-Beleg] CDPR Forums155), und Patch 4.1 sowie Patch 9.0 entkoppelten Spiellogik und Visuals, sodass Folgeaktionen sofort ohne Wartezeit ausgelöst werden können ([Patch-Beleg] / [Community-Bericht] r/gwent 4.16). Zugleich ergänzte Patch 4.1 bewusst eine kleine Verzögerung nach Rundenende, damit End-of-Round-Trigger überhaupt lesbar bleiben ([Patch-Beleg]6). Das taktile Halten von Space samt Münzwurf-Klang beim strategischen Passen bleibt zudem ein starkes Beispiel für gewichtige Pass-Bestätigung ([Community-Bericht]156).
+2.9 Playmat, Forge & XMage (Feel im Vollregel-MTG-Client — und was sein Fehlen kostet)
+Diese drei Open-Source-Clients spiegeln unmittelbar die Zielarchitektur von Commander Studio. Im nativen XMage stimmt die Regel-Engine, aber die fehlende sensorische Pflege kostet Atmosphäre und Orientierung: Spieler beschreiben den Standard-Sound als „horrifying“ (jedes Kreaturen-ETB klingt wie ein erwachender Zombie „Uooouggh“ statt MTGOs schlichtem „doot“), sodass fast alle auf Mute wechseln ([Community-Bericht] r/magicTCG82); ohne Bewegungsverfolgung übersehen Spieler leicht ausgespielte Bedrohungen ([Community-Bericht]158), während Veteranen gleichzeitig vor ressourcenfressenden Arena-3D-Effekten warnen ([Community-Bericht] r/XMage159). Playmat (arcanite24/playmat), ein moderner React-19/TypeScript-Browser-Client über XMages JSON-RPC-WebSocket-Brücke, zeigt sinnvolle Basis-Bausteine: Arena-orientierter Tisch, Angriffspfeile, sichtbarer Stack, Priority-Anzeige direkt am Brett, Web Audio (sound.ts), Background-Tab-Zähler und — besonders relevant in Release v0.4.0 — ein AI Pacing Slider sowie verbesserte 4-Spieler-Sitz-Klarheit ([Patch-Beleg] GitHub Playmat23). Konkrete Animationsdauern oder Karten-Physis-Parameter sind in den öffentlichen Playmat-Docs nicht dokumentiert (unverifiziert); ein Community-Hinweis warnt zudem, dass 60+ Karten in Hand plus Exil das Hand-Scrolling sprengen können ([Community-Bericht]160).
+MTG Forge (Card-Forge/forge) bietet ein sauberes, über einen Event-Bus gesteuertes Audio-System mit über 30 granularen .wav-Ereignissen (darunter farbspezifische Land-Sounds white_land bis green_land, draw, tap, untap, block, damage, destroy, exile, poison, shuffle, Richtgröße ≤50 KB pro Clip) und anpassbare Musik-Playlists ([Patch-Beleg] Forge README77). Doch die Abwesenheit von Bewegungs- und Angriffs-Animationen hat konkrete Spielkosten: Nutzer fordern Angriffs-Animationen (Issue #12435), um überhaupt schnell zu erfassen, wer angreift und wie viel Schaden wohin fließt ([Community-Bericht] Forge Issue #1243580), basteln Protokoll-Brücken in den MTG-Arena-Client (MTGA-Forge [Community-Bericht]162) oder forken Forge gezielt für Monster-SFX und Effekte mit Intensitätsregler ([Community-Bericht]163). Gleichzeitig demonstriert Forge das KI-Spectating-Paradoxon: Ohne Phasen-Stopps rast die KI unlesbar schnell durch Züge ([Community-Bericht]164), während sie bei >15 Kreaturen oder 20+ Treasure-Tokens still 15 Sekunden pro Phase — in Extremfällen bis zu 30 Minuten — ohne klares Fortschrittszeichen rechnet ([Community-Bericht] r/forgeMTG25).
+2.10 Pokémon TCG Live (Das Warnbeispiel für flaches, träges Game Feel)
+Pokémon TCG Live (PTCGL) zeigt, was passiert, wenn eine neue Engine gleichzeitig zu langsam und emotional flach gerät. Ein Münzwurf, der im Vorgänger PTCGO rund 1 Sekunde dauerte, beansprucht mehrere Sekunden; selbst das Öffnen des Ablagestapels löst ein sinnloses Ent- und Restapeln aus, zwei Lunatones auf der Bank kosten ~10 Extra-Sekunden pro Zug, und die Gesamtdauer vieler Partien verdoppelt sich ([Community-Bericht] In Third Person83, Limitless TCG8). Verschärft wird dies durch totale Eingabesperre plus unsichtbaren „Endlag“: Klickt ein Spieler kurz nach scheinbarem Animationsende auf eine Fähigkeit, öffnet sich stattdessen eine Vollbild-Kartenvorschau, die manuell geschlossen werden muss ([Community-Bericht] Limitless TCG8). Während PTCGO Angriffe noch mit Screenshake, Karten-Slam und Blitzen auflud, treffen Angriffe in PTCGL „mit der Wucht eines trockenen Schwamms“: eine Rauchwolke verhüllt die Karte, 10 Schaden fühlen sich genauso an wie 300 Schaden, vor dem K.O.-Kippen liegt eine verwirrende Kunstpause („pregnant pause“), und Schadensmarken mussten einzeln per Drag-and-Drop verteilt werden (16 Einzel-Drags für Psysplosion) ([Community-Bericht] In Third Person83, r/ptcgo35). Obendrein führten dauerhaft animierte Hintergründe zu Überhitzung und ~10 % Akkuverbrauch pro Spiel, sodass Update 1.33 (Februar 2023) einen Desktop-Toggle zum Abschalten der Hintergrund-Effekte nachliefern musste ([Patch-Beleg] PTCGL 1.33 Notes84, [Community-Bericht]85).
+2.11 Empirische und historische Zurückhaltungs-Belege (Wann Studios Feel aktiv reduzierten)
+Über alle großen digitalen Kartenspiele hinweg zeigt sich ein klares Muster: Kein einziges langlebiges Spiel verlangsamte im Live-Betrieb seine Basis-Animationen — alle mussten sie straffen, bündeln, entkoppeln oder optional beschleunigen.
+
+
+Spiel & Patch / Studie
+	Was konkret reduziert oder verändert wurde
+	Dokumentierter Grund
+	Evidenzklasse & Quelle
+	Kao et al. (ACM/CHI)
+	Vergleich Low / Medium / High / Extreme Juice (n = 3.018) & Feedback-Amplifikation (n = 1.699)
+	Exzessiver Juice senkt Kompetenz, Effektanz und Agency durch Verdeckung der Ursache-Wirkung-Kette
+	[Studie/Messung] (MIT CSAIL PDF)9
+	Legends of Runeterra 0.9.1 & 0.9.2
+	6 Grundverben beschleunigt, Lock-Out-Fenster gekürzt, Effekt-Puffer entfernt, Idle-Guardian-Lärm reduziert, Burst-Timer-Gutschrift
+	Spieler-Feedback: Basisaktionen zu träge, Animationen fressen Zugzeit und Nerven
+	[Patch-Beleg] (Out of Games 0.9.1, PlayRuneterra 0.9.2)5
+	Yu-Gi-Oh! Master Duel 1.3.0
+	Chain-Link-Animationen massiv beschleunigt (zuvor ~1 s/Link); Excavate 2× nachbeschleunigt
+	Lange Ketten kosteten mehrere Minuten pro Duell
+	[Patch-Beleg] / [Community-Bericht] (TV Tropes, MD Meta)20
+	Hearthstone 11.1, BG-Optimierung & 31.6
+	Shudderwock 2× Speed + Cap 20 + Glow entfernt; BG Spawn/Zzz gestrichen + Shake gesenkt; BG 31.6 dynamischer Combat Speed-Up
+	Minutenlange Züge, Übelkeit durch häufigen ≥8-Shake im Late-Game
+	[Patch-Beleg] (Blizzard 11.1, BG Patch, 31.6)18
+	Gwent 4.1 & 9.0
+	Spiellogik von Visuals entkoppelt (keine Wartezeit auf Animationsende vor Folgeklick)
+	Homecoming-Animationen verlängerten Partien von ~7 auf 15–20 Min
+	[Patch-Beleg] / [Community-Bericht] (r/gwent 4.1, 9.0)6
+	MTG Arena Post-ZNR & 2024.39.00
+	3D-Mythics laut Community ~95 % reduziert; 250-Token-Cap; Massen-Mana-Opfer in 2024.39.00 gebündelt
+	Mobile-Performance, Produktionslast, Ermüdung durch sich wiederholende Einblendungen
+	[Patch-Beleg] (MTGA 2024.39.00, State of the Game) & [Community-Bericht]19
+	Slay the Spire Fast-Mode-Trims
+	Dutzende Trigger um 150–400 ms gekürzt; Deck-Remove-Fade 500 → 330 ms
+	Kumulierte Wartezeit bremste Vielspieler-Runs unnötig aus
+	[Patch-Beleg] (Steam Announcements)52
+	Balatro Accessibility & 4× Speed
+	Reduce Motion, Screenshake-Regler (Default 50), CRT-Regler (Default 30), Speed 0.5×–4×
+	Motion Sickness durch Loopy-BG/Shake; 1×-Ermüdung nach Lernphase
+	[Community-Bericht] (r/balatro Settings, 4×)47
+	3. Anatomie der Schlüsselmomente als getaktete Sequenzen
+Wie entsteht das Gefühl von Gewicht, Präzision und Befriedigung auf der Millisekunden-Ebene? Da kommerzielle Studios (Blizzard, Wizards of the Coast, Riot, Konami) interne Keyframe-Tabellen nicht offenlegen, leiten die folgenden sechs Sequenzen (Draw, Play a Card, Attack, Pass, Die und Win/Elimination) ihre Zeitgerüste aus belegten Wahrnehmungsgrenzen ab — Nielsens 100-ms-/1.000-ms-Grenzen ([Studie/Messung]15), Rayners 150–250-ms-Fixationsschwelle ([Studie/Messung]21), Balatros 100-ms-draw_card-Stagger ([Studie/Messung]45) und den in Action-Design-Referenzen genannten 40–80 ms Hitstop ([Designer-Aussage]168) — und kennzeichnen alle projektspezifischen Einzelwerte sauber als unverifiziert — muss im Prototyp getestet und gemessen werden.
+  
+
+Die folgenden sechs Timing-Tabellen legen die konkrete Einzelbild-Choreografie für den Prototyp fest ([Eigene Ableitung] auf Basis der genannten Referenzspiele; alle Millisekunden- und Skalierungswerte ohne direkte Quellenzitation sind unverifiziert — muss im Prototyp getestet und gemessen werden).
+3.1 Draw (Einzelkarte nach Balatro & LoR 0.9.1)
+
+
+Zeitpunkt
+	Visuelle Aktion & Easing (Startwerte unverifiziert)
+	Audio-Event
+	Engine-/Input-Status
+	0–20 ms
+	XMage liefert Draw-Event; Karte spawnt an Deck-Oberkante (scale: 0.72, rotateY: 180deg)
+	Kurzes Papier-Abheben (card_lift, ±6 % Pitch-Varianz)
+	Karte logisch bereits in Hand; übrige Handkarten sofort spielbar (0 ms Lock)
+	20–180 ms
+	Flacher Bogenflug (Arc statt gerader Diagonale [Studie/Messung] NN/g16) in den Hand-Slot; Flip rotateY: 180deg → 0deg, cubic-bezier(0.0, 0.0, 0.2, 1.0)
+	Papier-Whoosh (card_draw, Pitch-Rampe 0.85 → 1.05 bei Mehrfachzug nach Balatro [Studie/Messung]45)
+	Neue Karte ab ~100 ms anwählbar
+	180–220 ms
+	Hand-Fächer weitet sich sanft (150 ms ease-out); Karte rastet mit minimalem Überschwinger (scale: 1.04 → 1.00) ein
+	Weicher Fächer-Snap (card_settle, -6 dB)
+	Vollständig interaktiv
+	3.2 Play a Card (inklusive Mana-Tapping nach Hearthstone, Gwent 4.1 & MTGA)
+
+
+Zeitpunkt
+	Visuelle Aktion & Easing (Startwerte unverifiziert)
+	Audio-Event
+	Engine-/Input-Status
+	0–16 ms (Drop)
+	Karte löst sich vom Cursor; sofortige lokale Bestätigung (<16 ms): gleitet Richtung Stack oder Zielslot im Pending-Zustand (opacity: 0.85)
+	Neutrales Finger-Lösen (card_release) — kein Erfolgs-Sound vor Engine-Commit
+	Pending: Anfrage an XMage gesendet; bei Ablehnung weicher Rückflug (180 ms) + ui_reject
+	16–60 ms (XMage-Confirm)
+	XMage bestätigt Legitimität & Mana-Zahlung: Genutzte Länder drehen simultan (rotate(90deg), 110 ms ease-out, max. 15 ms Versatz statt seriellem Warten wie in MTGA [Community-Bericht]133)
+	Gebündelter Mana-Akkord (farbspezifischer Kurz-Impuls nach Forge77, max. 3 Voices)
+	0 ms Lock für Folge-Taps; Zielauswahl (falls nötig) sofort offen
+	60–200 ms
+	Karte fliegt im leichten Bogen auf den Stack (Spell) oder Board-Slot (Land/Permanent); scale: 1.08 → 1.02
+	Kurzer Whoosh (cast_whoosh, leicht tiefer bei hoher Mana-Value)
+	Nicht-blockierend
+	200–240 ms (Impact)
+	Aufprall am Ziel: scale: 1.02 → 0.97 → 1.00 (40 ms Kompression + Federung), Schatten kollabiert (translateY: -10 px → 0), dezenter Farb-Partikelring
+	Gestufter Thud (card_slam: leicht für MV 0–2, mittel für MV 3–5, tief für MV 6+)
+	XMage-Zustand visuell deckungsgleich
+	240–320 ms
+	Schatten und Fokus-Ring klingen auf Ruhewert ab
+	—
+	Vollständig zur Ruhe gekommen
+	3.3 Attack (Wellen-Lunge & Hitstop nach Hearthstone, LoR 3.6.0 & Nijman/Sakurai)
+
+
+Zeitpunkt
+	Visuelle Aktion & Easing (Startwerte unverifiziert)
+	Audio-Event
+	Engine-/Input-Status
+	Deklaration (0 ms)
+	Alle bestätigten Angreifer drehen simultan (rotate(90deg) bzw. 15deg Vorwärts-Neigung bei Vigilance), erhalten klaren roten Angriffs-Chevron (LoR 3.6.0 [Patch-Beleg]60) und Ziel-Linie zum verteidigenden Sitz
+	Geschlossener Angriffs-Impuls (attack_declare_wave, skaliert leicht nach Angreiferzahl)
+	XMage wechselt unmittelbar in Blocker-/Priority-Schritt (0 ms Lock)
+	Schaden 0–120 ms (Wind-Up)
+	Alle durchkommenden/kämpfenden Angreifer ziehen parallel (max. 35 ms Stagger pro Kreatur) leicht zurück (translateY: +12 px, scale: 1.06)
+	Kurzes Luft-Ziehen (lunge_whoosh)
+	Schaden bereits in XMage berechnet; Animation spiegelt exakt bestätigtes Ergebnis
+	120–210 ms (Lunge)
+	Schneller Vorstoß entlang Zielvektor (cubic-bezier(0.3, 0.0, 0.9, 0.2), auf den Einschlag hin beschleunigend)
+	—
+	—
+	210–270 ms (Impact & Hitstop)
+	Hitstop gestuft nach Schadenshöhe: 0 ms bei 1–2, 40 ms bei 3–7, 60–80 ms bei ≥8 Schaden oder Commander-Treffer (Action-Feel-Richtwert 40–80 ms [Designer-Aussage]168). Weiß-Flash auf Ziel (≤80 ms), Schadens-Badge poppt, Screenshake nur bei ≥8 Schaden (±2–4 px, 220 ms, max. 1× pro Welle)
+	3-stufig nach Hearthstone-Prinzip ([Community-Bericht]33): ≤4 leichtes „Snap“, 5–7 dumpfer „Thud“, ≥8 „Boom!“ + Sub-Bass
+	Lebenspunkte-Counter tickt parallel
+	270–420 ms (Recoil)
+	Angreifer federt weich in seinen Slot zurück (ease-out); schwebende Schadenszahl steigt 24 px hoch und fadet aus
+	—
+	Folgeschritt sofort bedienbar
+	3.4 Pass (Priority-Weitergabe & Zugende nach Gwent, LoR & Material Design)
+Zeitpunkt
+	Visuelle Aktion & Easing (Startwerte unverifiziert)
+	Audio-Event
+	Engine-/Input-Status
+	0–20 ms
+	Pass-Button drückt physisch ein (scale: 0.95 → 1.00, 80 ms ease-out); orangefarbene Handlungs-Leiste dimmt sofort ab
+	Trockener, leiser Klick (ui_pass, 40 ms, tief gefiltert gegen Ermüdung); stumm bei Auto-Pass
+	Sofortige XMage-Nachricht; 0 ms Lock
+	20–120 ms
+	Aktiver Sitz-Rahmen blendet weich zum nächsten Sitz mit Priorität; bei echtem Zugwechsel kurzes 160 ms Sitz-Banner am Rand (nicht bildschirmfüllend)
+	Bei Zugwechsel: weiches, tiefes Umblättern (turn_shift); bei stillem Priority-Pass kein Zusatzsound
+	Nächster KI-Zug beginnt ohne künstlichen Puffer
+	120–160 ms
+	Ziel-Sitz leuchtet dezent auf (opacity: 0 → 1)
+	Kehrt Priorität nach KI-Kette zum Menschen zurück: klarer, warmer Zweiton-Hinweis (your_priority) für Zweitbildschirm-Wahrnehmung
+	Menschliche Eingabe sofort aktiv
+	3.5 Die (Kreaturen-Tod & Friedhofs-Transfer nach Slay the Spire & MTGA)
+
+
+Zeitpunkt
+	Visuelle Aktion & Easing (Startwerte unverifiziert)
+	Audio-Event
+	Engine-/Input-Status
+	0–50 ms
+	Tödlich markierte Karte erhält ein kurzes Abdunklungs-Overlay (opacity, kein CSS-filter pro Frame wegen Paint-Kosten36) plus feinen Riss auf dem Canvas
+	Kurzer Erlöschungs-Transient (creature_die: leicht bei Token, tiefer bei Non-Token; bei >4 gleichzeitigen Toden ein gebündelter Klang)
+	Logisch sofort im Friedhof; 0 ms Lock
+	50–190 ms
+	Karte kollabiert leicht (scale: 1.00 → 0.84, opacity: 1 → 0), Canvas emittiert 8–12 gepoolte Farb-Partikel (180 ms Lebensdauer)
+	—
+	Board-Reihe schließt die Lücke flüssig (200 ms ease-out)
+	190–280 ms
+	Leichte Geister-Silhouette gleitet im flachen Bogen in den Friedhof-Stapel; Friedhofszähler poppt (scale: 1.15 → 1.00)
+	Leiser Papier-Abwurf (graveyard_tick, -9 dB; bei Massensterben unterdrückt)
+	Abgeschlossen
+	3.6 Win / Spieler-Eliminierung (Lethal Climax nach Master Duel & Snap)
+
+
+Zeitpunkt
+	Visuelle Aktion & Easing (Startwerte unverifiziert)
+	Audio-Event
+	Engine-/Input-Status
+	0–180 ms (Build-Up)
+	Nach XMage-Bestätigung eines tödlichen Ergebnisses (0 Leben, 21 Commander-Schaden, 10 Gift): leichte Rand-Vignette (opacity: 0 → 0.35), Fokus-Ring am Ziel-Sitz
+	Kurzer Tiefpass-Riser (lethal_buildup)
+	Einziger Fokus-Lock (ab 660 ms klick-/Space-skippbar)
+	180–580 ms (Slow-Mo)
+	Endanflug des tödlichen Treffers verlangsamt auf ca. 0,25× Tempo (Master-Duel-/Action-Prinzip [Designer-Aussage]168, [Community-Bericht]68)
+	Spannungston zieht an
+	—
+	580–660 ms (Hitstop)
+	80 ms Hitstop am Einschlag; kurzer Fokus-Flash (≤80 ms, streng lokal am Ziel-Sitz wegen WCAG 2.3.1168)
+	Tiefer Bass-Drop + Impact-Shatter (lethal_impact)69
+	—
+	660–1.150 ms (Dissolve)
+	Radiale Canvas-Schockwelle am Ziel-Sitz; moderater Screenshake (±6 px, 380 ms abklingend); alle Permanents des ausgeschiedenen Spielers lösen sich synchron in einer 450-ms-Welle auf (spiegelt exakt Commander-Regel 800.4a170)
+	Ausklingender Resonanz-Hall + gedämpftes Zerfallen
+	Ab 660 ms sofort abkürzbar
+	1.150–1.800 ms (Settle)
+	Bei Teil-Eliminierung: Sitz graut ruhig ab („Ausgeschieden“), Partie läuft weiter. Bei Match-Ende: ruhiges Sieges- oder Abschluss-Banner — bei menschlicher Niederlage wertschätzendes Abschluss-Framing (z. B. Platzierung + Highlights statt grellem „DEFEAT“-Spott, abgeleitet aus Snaps „Escaped!“-Prinzip [Designer-Aussage]57)
+	Warme Schluss-Kadenz (Dur bei Sieg, ruhiger Moll-Abschluss ohne schrilles Scheitern bei Niederlage)
+	End-Screen-Buttons sofort klickbar
+	4. Game-Feel-Spezifikation für Commander Studio
+Diese Spezifikation definiert implementierbare Parameter für alle Ereignisklassen, die drei oft vergessenen Bibliotheks-Verben (Mulligan, Reveal, Search/Shuffle), Schwellenwert-Spannung, die fünf Commander-Spikes, KI-Spectating, den emotionalen Bogen einer Stunde, Wahrhaftigkeits-Regeln sowie Browser-60-fps- und Web-Audio-Grenzen.
+4.1 Parameter-Matrix nach Ereignisklasse
+Alle Dauern skalieren über den globalen Tempo-Regler (0.5× / 1× / 2× / 4×), wobei 1× den Tabellenwerten entspricht. Mit (*) markierte Werte sind Startparameter (unverifiziert — muss im Prototyp getestet und gemessen werden).
+
+
+Ereignisklasse & Event
+	Visuelle Dauer (1×)
+	Easing-Charakter (CSS / Physik)
+	Scale / Tilt / Shadow
+	Partikel / Shake / Hitstop
+	Audio-Event & Retrigger-Policy
+	Input-Blocking-Regel (Verbindlich)
+	Common: Hand-Hover
+	120–150 ms16
+	cubic-bezier(0.0, 0.0, 0.2, 1.0) (Ease-Out)171
+	translateY(-14 px), scale(1.06), Cursor-Tilt max. ±4 deg (*), Schatten-Opacity 0.2 → 0.45
+	Keine
+	Ultra-leiser Papier-Tick (-18 dB, ignore innerhalb 60 ms)
+	NIEMALS blockieren (0 ms)
+	Common: Card Drag
+	1:1 Pointer, 60 ms Tilt-Dämpfung (*)
+	Feder-Dämpfung nur auf rotateZ/rotateY (Position bleibt 1:1 am Cursor)
+	scale(1.08), Neigung proportional zu vx (gecappt ±12 deg) (*)
+	Keine
+	card_pick (overlap, ±8 % Pitch)
+	NIEMALS blockieren (0 ms)
+	Common: Tap / Untap Mana
+	100–120 ms (*) (Simultan bei Multi-Tap / Untap-Step)
+	cubic-bezier(0.2, 0.0, 0.0, 1.0) (Standard-Snappy)172
+	rotate(90deg), Press-Scale 0.98 → 1.00
+	3–5 gepoolte Canvas-Funken in Mana-Farbe
+	tap_land (4 Round-Robin-Clips, ±8 % Pitch, overlap; >3 Taps = 1 Akkord)
+	NIEMALS blockieren (0 ms; sofort nächstes Land tappbar)
+	Common: Draw (1 Karte)
+	200–220 ms (*)
+	cubic-bezier(0.0, 0.0, 0.2, 1.0)171
+	Bogenflug + rotateY(180→0deg), End-Snap 1.04 → 1.00
+	Keine
+	card_draw (overlap, Pitch 0.85–1.05)45
+	NIEMALS blockieren (0 ms)
+	Common: Priority Pass
+	100–140 ms16
+	cubic-bezier(0.0, 0.0, 0.2, 1.0)
+	Button-Detent scale(0.95→1.0), Sitz-Fokus-Crossfade
+	Keine
+	ui_pass (restart, -12 dB); stumm bei Auto-Pass
+	NIEMALS blockieren (0 ms)
+	Notable: Play Permanent / Spell
+	240–300 ms16
+	Flug: Standard; Aufprall: cubic-bezier(0.34, 1.56, 0.64, 1) (Spring)44
+	scale(1.08 → 0.97 → 1.00), Schatten kollabiert auf 0
+	8–12 Canvas-Partikel in Farbidentität; kein Shake
+	card_slam nach Mana-Value-Stufe (overlap)
+	Mensch: 0 ms Lock; KI-Spectating: 280–350 ms Lesebeat (klick-skippbar)
+	Notable: Search & Shuffle / Mulligan
+	Shuffle: 280–340 ms (*); Mulligan-Swap: 420 ms (*)
+	Riffle: 3 kurze Deck-Offsets (±5 px, ease-in-out); Mulligan: Hand-Arc zurück + 7er-Kompressions-Draw
+	Deck-Stapel hebt kurz 4 px ab und teilt sich visuell in zwei Hälften; kein endloses PTCGL-Mischen83
+	4–6 dezente Staub-Funken
+	library_shuffle (knapper Riffle-Clip 300 ms, restart bei Fetch-Ketten — bündelt Mehrfach-Shuffles)77
+	0 ms Lock nach XMage-Confirm; Such-Modal öffnet sofort (180 ms ease-out)
+	Notable: Reveal-to-Table
+	350–450 ms Sichtfenster (*)
+	Enter 150 ms ease-out, Dwell 250 ms (Rayner-Fixation21), Exit 150 ms ease-in171
+	Karte poppt auf scale(1.12) nahe Quell-Sitz mit hellem Gold-Rand (wie LoR 0.9.2 Discard-Reveal63)
+	Feiner Licht-Sweep über Kartenfläche
+	card_reveal (heller, weicher Shimmer, overlap)
+	NIEMALS blockieren (0 ms; Klick dismisses sofort)
+	Notable: Trigger Resolve
+	220 ms (1–3), 90→55 ms (4–10), Batch 350 ms (>10) (*)
+	cubic-bezier(0.0, 0.0, 0.2, 1.0)
+	Quellkarte juice_up (scale(1.06), rotate(±2 deg)) + Ziel-Strahl auf Canvas
+	4–6 Quell-Funken, gezogene Canvas-Linie
+	trigger_ping (leicht steigender Pitch bei Kette, Voice-Cap beachten)
+	Nur KI-Lesebeat; sofort unterbrechbar bei eigener Priorität
+	Notable: Combat Wave
+	350–450 ms (alle Angreifer parallel, 35 ms Stagger) (*)
+	Wind-Up Ease-Out, Lunge Ease-In, Recoil Ease-Out
+	translateY Lunge, Ziel-Flash ≤80 ms, Lebens-Pop
+	Hitstop 0/40/60 ms (≤2 / 3–7 / ≥8 Schaden); Shake ±3 px erst ab ≥8 Schaden
+	3-stufige Treffer-SFX (hit_light/med/heavy, overlap)33
+	0 ms Lock nach Deklaration; Blocker-/Priority-Prompt sofort aktiv
+	Notable: Life / Counter / Poison
+	220–320 ms (*)
+	Ziffern-Pop cubic-bezier(0.34, 1.56, 0.64, 1)44
+	Badge scale(1.18 → 1.00), Grün (Gain) / Rot (Loss) / Giftgrün (Poison) / Gold-Rot (Cmdr-Dmg)
+	Lokaler Tropfen-/Funken-Impuls am Badge (nie bildschirmverdeckend wie PTCGL-Bug84)
+	life_gain / life_loss / counter_add / poison_tick (restart bei Serien-Ticks)
+	NIEMALS blockieren (0 ms)
+	Spike: 5 Commander-Spikes
+	770–1.800 ms (siehe 4.2) (*)
+	Mehrphasig: Antizipation → Peak/Hitstop → ruhiger Settle
+	Karten-Zoom, Stack-Elevation, radiale Board-Welle
+	40–180 gepoolte Canvas-Partikel, 60–80 ms Hitstop, Shake max. ±6–8 px, ≤2 Flashes/s
+	Mehrstufiger Spike-Layer (restart / eigener Spike-Bus)
+	Max. 660 ms Fokus-Beat bei Lethal/Wipe, danach immer klick-skippbar
+	Für Dimension E (Gefühlte Schwellenwerte) gilt ein einheitliches Drei-Stufen-Dread-System über alle drei tödlichen Commander-Achsen ([Eigene Ableitung] nach Master Duels Klimax-Eskalation34 und Balatros Farb-Semantik44): Bei Lebenspunkten wechselt das Badge ab ≤15 auf Bernstein und ab ≤7 auf Karmesin mit ruhigem Atem-Puls (2,4 s); bei Giftmarken (tödlich ab 10174) löst ab 5 Marken ein grüner Tropfen-Rand am Sitz-Badge aus und ab 8–9 Marken ein feines akustisches Zischen beim Angriff jeder Infect-/Toxic-Kreatur; bei Commander-Schaden (tödlich ab 21, entscheidet 8,7 % der Spiele [Community-Bericht]3) wechselt das Gefahren-Badge von Bernstein (10–14) über Karmesin-Gold (15–17) bis zur Ein-Treffer-Todeszone (18–20), in der eine Angriffsdeklaration des bedrohenden Commanders einen einzelnen tiefen Herzschlag-Impuls (cmdr_danger_beat) und einen karmesin-goldenen Angriffspfeil auslöst. Alle dauerhaften Atem-Pulse ersetzen sich im prefers-reduced-motion-Modus automatisch durch statische Hochkontrast-Rahmen.
+4.2 Die fünf Commander-Spikes: Build-up → Peak → Settle
+Jeder der fünf seltenen Commander-Spikes besitzt ein eigenes dreiphasiges Profil, umgesetzt allein über DOM-transform/opacity und das gemeinsame 2D-Canvas-Overlay ([Eigene Ableitung], alle Einzel-Millisekunden unverifiziert — muss im Prototyp getestet und gemessen werden).
+1. Mass Draw (10+ Karten, z. B. Wheel oder Blue Sun’s Zenith): Ein kurzer 180 ms Build-up lässt den Deck-Stapel mit aufsteigendem Luft-Sog (draw_surge_start) aufleuchten. Im Peak übernimmt Commander Studio eine exponentielle Stagger-Kompression (inspiriert von Hearthstones Myra’s Unstable Element [Community-Bericht]71 und Balatros draw_card [Studie/Messung]45): Die ersten zwei Karten fliegen im lesbaren 110 ms-Abstand, ab Karte 3 schrumpft der Abstand mit Faktor 0,78 bis zu einem Boden von 28 ms (220 ms Flugzeit)4. Dadurch dauern 10 Karten 773 ms (statt 3,0 s linear), 20 Karten 1.053 ms (statt 6,0 s) und 30 Karten 1.333 ms (statt 9,0 s). Der Audio-Pitch steigt parallel von 0.85 bis max. 1.22 (ab Karte 9 triggert nur jede zweite Karte ein Voice-Slot zum Polyphonie-Schutz). Im 220 ms-Settle schließt die letzte Karte mit sattem Fächer-Snap und einem kurzen +N-Badge-Pop.
+2. Board Wipe (z. B. Wrath of God, Blasphemous Act, Cyclonic Rift): Erst nachdem XMage die unkonterte Auflösung bestätigt, atmet der Tisch 250 ms über eine leichte Rand-Dimmung (opacity: 0 → 0.28) und einen 220 ms-Riser ein. Der Peak feuert einen 60 ms Hitstop und sendet eine einzige radiale Canvas-Schockwelle in Spell-Farbe (Weiß-Gold, Feuer-Orange, Tief-Cyan, Violett-Schwarz) über alle sechs Sitze. Betroffene Permanents zerfallen oder bouncen exakt beim Durchlaufen der Wellenfront (25 ms Sitz-Versatz, 150 ms Durchlauf) — begleitet von einem tiefen Bass-Drop, einem gebündelten Shatter-Layer statt 30 Einzel-Toden, einem abklingenden ±5 px-Shake (350 ms) und maximal 160 gepoolten Partikeln. Im Settle (850–1.400 ms) fließen pro Sitz gebündelte Geister-Schweife in die Friedhöfe, gefolgt von einer 250 ms-Stille, die das geräumte Schlachtfeld wirken lässt.
+3. Commander Cast (mit Commander-Tax-Skalierung +0, +2, +4, +6…): Im 220 ms Build-up glüht die Command Zone golden auf; bei bestehender Tax (≥+2) pulsiert oder zerspringt das Tax-Badge sichtbar, damit das Bezahlen von 8 oder 10 Mana physisches Gewicht erhält. Im Peak (220–850 ms) fliegt der Commander in höherem Bogen (scale: 1.28 → 0.96 → 1.00) auf das Feld, begleitet von einem farbidentitäts-gestimmten 0,6 s-Akkord-Stinger (abgeleitet aus Hearthstones Stinger-Prinzip [Designer-Aussage]26, ohne hunderte individuelle Voicelines produzieren zu müssen). Mit jeder Tax-Stufe wächst die „Trotz-Wucht“ dezent mit: tieferer Sub-Bass, dichterer Gold-Partikelring (24 → 40 → 56 Partikel) und ab +2 ein kurzer ±3 px-Thump. Eine Master-Duel-Option erlaubt „Commander-Auftritt: Immer / Nur 1. Cast voll (Folge-Casts 450 ms) / Kompakt“ ([Eigene Ableitung] nach Master Duel70). Im Settle bleibt ein dezenter Kronen-Glanz auf der Karte, der den Commander selbst auf vollen 6er-Boards sofort hervorhebt.
+4. Lethal Commander Damage (21): Auf Basis der in 4.1 aufgebauten Gefahren-Eskalation (15 → 20) löst der bestätigte 21. Schadenspunkt unmittelbar das volle 1.800 ms Lethal-Profil aus Abschnitt 3.6 aus (400 ms 0,25×-Zeitlupe → 80 ms Hitstop → gold-karmesinrote Schockwelle + Bass-Drop → simultanes Auflösen aller Permanents des ausgeschiedenen Spielers in 450 ms, klick-skippbar ab 660 ms).
+5. Counter War auf dem Stack (3+ Spells): Jeder Gegenzauber auf dem Stack steigert die Tonhöhe des Stack-Push-Sounds um einen Halbtonschritt (pitch + 0.06 bis +0.08, angelehnt an Balatros Pitch-Anstieg [Studie/Messung]103). Ab Stack-Tiefe 3 dimmt das übrige Spielfeld um 15 % ab, während scharfe Ziel-Linien zwischen den Gegenzaubern leuchten. Bei der LIFO-Auflösung (nach Master Duel 1.3.0 [Patch-Beleg]20) taktet jeder Link zügig (220–260 ms), jeder erfolgreich gecounterte Spell bricht nach einem 40 ms Mini-Hitstop mit scharfem Splitter-Klang (spell_countered) weg, und im 300 ms Settle hebt sich die Dimmung mit eindeutigem akustischem Abschluss (Aufblühen bei Durchkommen vs. harter Schluss-Schnitt bei erfolgreichem Counter).
+Die folgende Doppelgrafik stellt die rechnerische Wirkung der dynamischen Kompression bei Mass-Draws (1–30 Karten) und Trigger-Kaskaden (1–100 Trigger) direkt den naiven seriellen Dauern gegenüber.
+  
+
+4.3 KI-Spectating, Timer-Haltung und Emotionaler Bogen
+Weil der menschliche Spieler im Sechs-Spieler-Pod bis zu 83 % der Züge als Zuschauer verfolgt, entscheidet die Spectating-Choreografie über die halbe Spielqualität. Blickbewegungsstudien von Keith Rayner et al. (Psychological Science) setzen die physiologische Untergrenze: Zwar erfassen Betrachter den groben Eindruck (Gist) einer Szene in 40–100 ms, doch für verlässliche Szenen-Verarbeitung und Objekterkennung sind mindestens 150 ms pro Fixation nötig; die Sakkaden-Steuerung erreicht ihre Asymptote erst bei 250 ms, und typische Lese-Fixationen dauern 200–250 ms ([Studie/Messung] Rayner et al.21). Daraus folgt eine harte Regel ([Eigene Ableitung]): Jede bedeutsame KI-Aktion (Spell-Cast, Zielwahl, Angriff) muss bei 1× mindestens 250–300 ms lesbar verweilen, sonst zerfällt die Kausalität wie im 4×-Modus von Legends of Runeterra ([Community-Bericht]24). Routine-Verben der KI (Land-Taps, Standard-Draw) laufen dagegen parallel oder in 120–160 ms. In unserem Modell ([Eigene Ableitung]4) dauert ein durchschnittlicher KI-Zug bei 1× rund 2,52 Sekunden — alle fünf KI-Sitze zusammen also 12,6 Sekunden pro Runde (6,3 Sekunden bei 2×), statt 55,2 Sekunden reiner Animations-Wartezeit bei naiven seriellen Dauern (11,05 s/KI).
+Vier konkrete Feel-Instrumente halten fünf KI-Züge anschaulich und lebendig ([Eigene Ableitung]): Erstens führt ein Sitz-Spotlight (180 ms Rahmen-Übergang) das Auge reihum, während jeder KI-Spell eine kompakte, nicht-blockierende 300 ms-Kartenvorschau nahe dem Ursprungssitz plus einen Canvas-Zielbogen zeigt. Zweitens unterscheidet sich eine „denkende KI“ klar von einem eingefrorenen Brett: Da Forge/XMage-Bots auf vollen Token-Boards 1 bis 15+ Sekunden rechnen können ([Community-Bericht]25) und Nielsens 1,0-Sekunden-Grenze aktives System-Feedback fordert ([Studie/Messung]15), pulsiert ab >400 ms KI-Compute ein ruhiger „Denkt nach…“-Indikator am aktiven KI-Sitz (samt minimalem Fächer-Wackeln der Bot-Hand), ab >1.200 ms ergänzt um eine Phasen-Statuszeile — während der eigene Hand-Hover ununterbrochen bei 60 fps reagiert. Drittens markieren knappe 120–180 ms Settle-Pausen nach Kämpfen und Spell-Auflösungen den neuen Board-Zustand (wie Gwents Patch-4.1-Rundenpause [Patch-Beleg]6). Viertens liegt die Fast-Forward-Linie bei einem globalen AI Pacing Slider (0.5× / 1× / 2× / 4×, nach Playmat v0.4.0 [Patch-Beleg]23) plus Hold-Spacebar = 3× temporäres Vorspulen, das automatisch auf 1× abbremst, sobald der Mensch angegriffen wird, ein Board Wipe fällt oder Priorität zurückkehrt — niemals mit einem blickdichten Vorhang wie in Marvel Snap ([Community-Bericht]59). Beim Timer folgt Commander Studio als lokales Solo-vs.-KI-Spiel bewusst Balatro ([Community-Bericht]105) statt Hearthstones 75-s-Rope (95): standardmäßig kein Zug-Timer (null Stress beim Lesen unbekannter Commander-Karten), optionaler Spannungs-Timer nur als bewusster Opt-in-Modus und strikt während Animationen pausiert wie in Master Duel ([Community-Bericht]71).
+Über die gesamte Stunde hinweg spannt sich so ein spürbarer emotionaler Bogen (erste 60 Sekunden vs. letzte 60 Sekunden) ([Eigene Ableitung] nach Master Duels Variable Mix [Community-Bericht]20). In den ersten 60 Sekunden herrscht ruhige, taktile Papier- und Holz-Klarheit: der komprimierte 7-Karten-Eröffnungsfächer (686 ms4), reibungslose Mulligans, zügige T1–T2-Land- und Ramp-Taps, null Screenshake und — sofern der Spieler Musik aktiviert hat — eine zurückhaltende Phase-A-Ambience. Im Mittelspiel setzen die ersten Commander-Stinger, gezielte Trefferstufen und seltene Board-Wipe-Resets spürbare Akzente. In den letzten 60 Sekunden (sobald ein Sitz ≤7 Leben, ≥15 Commander-Schaden oder ≥7 Gift erreicht oder nur noch zwei Spieler stehen) verdichtet sich die Spannung ohne Hektik: Karmesin-Gold-Akzente und Herzschlag-Warnsignale auf tödlichen Angriffen, schärfere Fokus-Dimmung bei späten Counter Wars, optional eine dezent anziehende Phase-C-Spannungsschicht und schließlich der ungedämpfte 1,8 s Slow-Mo-Lethal-Abschluss.
+4.4 Wahrhaftigkeits-Architektur: Timing-Vertrag zwischen Input, Feedback und XMage
+Die XMage-Engine besitzt alleinige Autorität über Spielzustand und Legalität. Um optimistische Taktilität ohne Lügen zu erreichen, trennt Commander Studio jede Spieleraktion in genau drei Stufen ([Eigene Ableitung]):
+1. Stufe 1 — Lokales, reversibles Kontakt-Feedback (0–16 ms, vor XMage): Hover-Lift, Cursor-Tilt, Drag-Follow, Button-Detent und Spielbarkeits-Rahmen. Sämtliche spielbaren Karten- und Ziel-Highlights speisen sich ausschließlich aus XMages bereits empfangenen Legalitäts-IDs — niemals aus eigenen Client-Schätzungen, um MTG-Arena-Auto-Tap-Fehlhighlights auszuschließen ([Patch-Beleg] MTGA Known Issues11).
+2. Stufe 2 — Reversibler Pending-Zustand (Drop bis XMage-Antwort): Beim Loslassen einer Karte oder Anklicken eines Landes gleitet die Karte sofort an den Zielort oder dreht leicht an (opacity: 0.85). In dieser Phase erklingt ausschließlich ein neutraler Kontakt-Impuls (card_release), niemals ein Cast-Slam, Mana-Akkord oder Auflösungs-VFX. Lehnt XMage ab, federt die Karte in 180 ms sanft zurück mit einem dumpfen ui_reject-Klopfen.
+3. Stufe 3 — Autoritativer Engine-Commit (XMage State-Diff): Erst wenn der WebSocket das bestätigte Delta liefert (Objekt auf dem Stack, Mana im Pool, Schaden verrechnet, Permanents im Friedhof), feuern Aufprall-Slam, Schadenszahlen, Counter-Shatter und Lebens-Ticks in der strikten XMage-Sequenzordnung (LIFO-Stack, State-Based Actions erst nach Effekt-Abschluss). Parallele Darstellung ist nur bei regeltechnisch simultanen Ereignissen zulässig (gleichzeitiger Kampfschaden, gleichzeitiger Board Wipe). Zudem sendet der Client das Weiter-Signal an den nächsten KI-Schritt erst nach dem kurzen Lese-Gate (oder manuellem Skip), sodass keine Animation je ein menschliches Priority-Fenster oder Full Control verschluckt ([Community-Bericht]12).
+4.5 Browser-Realität: 60 fps, Canvas-Decke, prefers-reduced-motion und Web-Audio-Etikette
+Sechs volle Commander-Boards bedeuten im Late-Game regelmäßig 80 bis 150 sichtbare Karten im Browser-Tab. Riots technische Analyse des Chromium-basierten League of Legends-Clients belegt, dass nur transform (Matrix-Operationen wie translate3d, scale, rotate) und opacity rein in der GPU-Composite-Stufe laufen; jede Animation von top, left, width, height, box-shadow oder filter erzwingt teure CPU-Layout- und Paint-Zyklen ([Studie/Messung] Riot Tech Blog36). Um Schatten- und Glow-Übergänge ohne Repaint zu realisieren, übernimmt Commander Studio Riots Schicht-Trick: Der volle Schatten liegt einmalig auf einem Pseudo-Element, animiert wird ausschließlich dessen opacity ([Studie/Messung]36). Alle DOM-Messungen (getBoundingClientRect für Flugvektoren) werden vor den Style-Writes in einem einzigen requestAnimationFrame-Schritt gebündelt, um Layout-Thrash auszuschließen ([Studie/Messung] Zigpoll Guide177). Ebenso streng gilt die VRAM-Hygiene: Laut Samsung-Web-Memory-Leitfaden und einem Frontend-Engineering-Bericht kann wahlloses will-change: transform auf vielen Elementen über 600 MB GPU-Speicher belegen ([Studie/Messung] Samsung Guide179, Amaris Engineering38). will-change: transform wird deshalb dynamisch erst beim Hover/Flugstart gesetzt und bei transitionend sofort entfernt; nicht sichtbare Zonen (Library, geschlossener Friedhof/Exil) bleiben aus dem DOM virtualisiert, und Scryfall-Bilder werden in exakter Anzeigegröße gecacht ([Studie/Messung]179).
+Für Partikel, Ziel-Linien und Schockwellen zieht die Browser-Benchmark-Literatur eine klare Grenze: SVG/DOM-Animationen brechen laut Web-Benchmarks ab rund 100 bewegten Elementen ein, während ein 2D-Canvas noch 1.000 Elemente in 15 ms (60 fps) zeichnet, ab 2.000 Main-Thread-Partikeln in einem Test auf 43 fps und bei 5.000 Elementen auf 85 ms/Frame abfällt ([Studie/Messung] Web-Benchmarks SVG Genie180, August Infotech181, Medium Web Workers182). Im 16,67 ms-Gesamtbudget (DSF-Richtsplit: ~2 ms JS, 2 ms Compositor, 1,6 ms Reserve [Studie/Messung] DSF GPU Budgets183) setzt Commander Studio daher auf eine Hybride Pipeline: Karten und HUD im DOM (transform/opacity), alle Partikel, Pfeile und Schockwellen auf einem einzigen 2D-Canvas-Overlay (pointer-events: none) mit einem festen Objekt-Pool von maximal 250 gleichzeitigen Partikeln und Null-Allokation im rAF-Loop ([Eigene Ableitung]).
+prefers-reduced-motion als First-Class-Modus: Laut WebKit-Dokumentation betreffen vestibuläre Störungen allein in den USA bis zu 69 Millionen Menschen ([Studie/Messung] WebKit Blog37). Commander Studio wertet @media (prefers-reduced-motion: reduce) bzw. window.matchMedia live aus und routet jeden Effekt (einschließlich Lethal-Finishern, um den Hearthstone-Bug ignorierter Finisher-Shakes zu vermeiden [Community-Bericht]184) durch einen zentralen MotionConfig-Service. Ist reduzierte Bewegung aktiv, werden Screenshake, 3D-Tilt, Feder-Überschwinger, weite Flugbögen und Zeitlupe deaktiviert und durch knackige 150 ms-Opacity-Crossfades sowie kontrastreiche Rahmen-Impulse ersetzt ([Studie/Messung] Emil Kowalski Standard185). Strikte WCAG-2.3.1-Grenze: maximal 3 Blitze pro Sekunde, keine hochkontrastigen Vollbild-Blitze ([Studie/Messung] Game Feel Principles168).
+Web Audio API & Local-PC-Etikette: Moderne Browser starten jeden AudioContext im Zustand suspended; Commander Studio instanziiert ihn einmalig und ruft audioCtx.resume() synchron direkt im ersten pointerdown- oder keydown-Handler auf (niemals nach einem await!), abgesichert durch try/catch, sodass fehlendes Audio niemals die Spiellogik stört ([Studie/Messung] MDN Best Practices187). Ein entkoppelter Voice Pool begrenzt die SFX-Polyphonie auf maxVoices = 8 mit Oldest-First-Stealing (while (voices.length >= maxVoices)) und den drei Retrigger-Modi overlap (kurze Taps/Klicks <0,5 s), restart (1–3 s Stinger/Counter-Ticks) und ignore (lange Alerts); vor jedem src.stop() wird src.onended = null gelöst und über ~5 ms ausgeblendet (verhindert doppelte Bereinigung und Klick-Artefakte), während ein DynamicsCompressorNode am Master Übersteuerung verhindert ([Studie/Messung] Voice Pool27). Weil Nutzer lokal am PC oft eigene Musik oder Videos laufen lassen ([Community-Bericht]29), starten die Regler respektvoll bei Master 50 % (wie Balatro47), SFX 80 %, Priority-Alerts 90 % und Ambience/Musik 0 % (Opt-in) — mit Ein-Klick-Mute im HUD, automatischem Stummschalten von Ambience bei document.hidden (während Priority-Alert und Playmats Tab-Titel-Zähler optional aktiv bleiben [Patch-Beleg]79) sowie einem visuellen Gegenstück für jeden einzelnen Sound ([Studie/Messung]168).
+5. Das Feel-Budget: Ereignisfrequenz in einer Commander-Stunde × erlaubtes Spektakel
+Die Aktions-Arithmetik erklärt, warum Standard-Animationsdauern aus kurzen 1v1-Kartenspielen in Commander scheitern. Als empirische Basis dienen drei Community-Datensätze ([Community-Bericht]): eine Auswertung von 27.000 Casual-Commander-Partien (Mai 2026; Median 52 Minuten, Mittelwert 59 Minuten, 8,9 Runden, Spielspaß-Peak in Runde 10, 54,7 % Sieg durch Kampfschaden, 8,7 % durch Commander-Schaden3), exemplarische Playgroup.gg-Deck-Profile (3–4 getrackte Partien pro Deck: z. B. 1,8 Commander-Casts und 1,3 Entfernungen pro Spiel sowie Zuglängen von 1:25–1:37 Min, Spitzenzüge bis 4:29 Min191) sowie EDHREC-Deckstrukturen (36–38 Länder, 8–12 Ramp, 8–10 Zieh-Engines, modale Mana-Value 3194). Im Vergleich dazu dauert eine Hearthstone-Partie laut Community-Auswertungen von HSReplay 6,5–7 Minuten über 8–9 Runden (~16–17 Halbzüge, ~8 Partien pro Stunde) ([Community-Bericht]1).
+Unser daraus parametrisiertes Frequenzmodell ([Eigene Ableitung]4) zeigt die genaue Mechanik hinter der „10–50×“-Wiederholung: Pro Einzelpartie (eine 60-Min-Commander-Runde gegenüber einer 7-Min-Hearthstone-Partie) erzeugt ein 4–6er-Pod 28–42× mehr sichtbare Prioritäts-/Phasen-Beats (480–720 vs. ~17 Zugwechsel), 11–34× mehr Trigger (160–480 vs. ~14) und 180–360 Mana-Taps (vs. 0 in Hearthstone). Selbst pro Spielstunde (ohne Lobby-Pausen zwischen Kurzpartien) liegen Mana-Taps (180–360/h vs. 0), sichtbare Prioritäts-Beats (480–720/h — roh vor Auto-Pass >1.000/h — vs. ~128/h) und Synergie-Trigger (bis 480/h vs. ~102/h) um ein Vielfaches über Hearthstone. Rechnet man naive serielle Animationsdauern (300 ms Tap, 800 ms Draw, 900 ms Trigger, 1.200 ms Play, 1.000 ms Einzel-Angriff, 400 ms Phasen-Banner) auf diese Stundenfrequenzen hoch, verschlingt bloße Animations-Wartezeit 12,5 Minuten/Stunde im 4er-Pod, 18,6 Minuten/Stunde im 6er-Pod und 23,6 Minuten/Stunde (39,3 %) im 4er-Synergie-Pod; das budgetierte Commander-Studio-Modell drückt diese Steuer auf 2,4 bis 4,2 Minuten/Stunde (4,0–6,9 %) und gewinnt bis zu 19,4 Minuten Spielzeit pro Stunde zurück ([Eigene Ableitung]4).
+  
+
+5.1 Die Feel-Budget-Tabelle (Ereignisfrequenz × erlaubtes Spektakel)
+Die Tabelle ([Eigene Ableitung]4) trennt strikt zwischen visueller Dauer und Wall-Clock-Blockierzeit. Alle nicht durch Primärquellen festgelegten Millisekunden-Werte sind mit (*) markiert (unverifiziert — muss im Prototyp getestet und gemessen werden).
+
+
+Verb / Ereignis
+	Modell-Frequenz / Stunde (4P / 6P / 4P-Syn.)
+	Max. visuelle Dauer (1×) (*)
+	Max. Wall-Clock-Blockierzeit
+	Erlaubtes Spektakel (Juice-Dosis)
+	Ermüdungs-Schutzmechanismus
+	Begründung (Evidenz)
+	Card Hover (Mensch)
+	380 / 500 / 500
+	120–150 ms
+	0 ms
+	Lift -14 px, Scale 1.06, Tilt ±4 deg, Schatten-Opacity
+	60 ms Audio-Cooldown, keine Partikel
+	Häufigster Kontakt; Balatro-Taktilität ohne Zeitkosten [Studie/Messung]16
+	Priority / Phase Beat
+	480 / 720 / 720
+	100–160 ms
+	0 ms (120 ms nur Zugwechsel)
+	Sitz-Rahmen-Shift; Button-Detent
+	Stumm bei Auto-Pass; Ton nur bei Zugwechsel/Human-Stop
+	28–42× häufiger als HS-Zugwechsel pro Match; Lärm führt sofort zu Mute [Eigene Ableitung]4
+	Mana-Tap / Untap
+	180 / 270 / 360
+	100–120 ms
+	0 ms
+	Simultan-Rotation 90 deg + 3–5 Farb-Funken
+	4 Round-Robin-Clips ±8 % Pitch; >3 Taps = 1 Akkord
+	MTGA-Serien-Tap nervt Spieler massiv [Community-Bericht]133
+	Triggered Abilities
+	160 / 240 / 480
+	220 → 55 ms
+	120 ms (Ø gebatcht)
+	Quell-juice_up + Canvas-Strahl
+	Ab Trigger 4 schneller; >10 identisch = 3-Batch-Finale (max. 1,25 s)
+	Verhindert MTGA-100er-Stack- & Snap-Odin-Kollaps [Patch-Beleg]18
+	Card Play (Land/Spell)
+	94 / 141 / 160
+	240–300 ms
+	0 ms (Mensch) / 280 ms (KI)
+	Bogenflug + Feder-Snap + 8–12 Farb-Partikel
+	Kein Screenshake; MV-gestufter Thud
+	Unter 300 ms bleibt kausale Verbindung intakt [Studie/Messung]16
+	Card Draw (Einzeln)
+	72 / 108 / 140
+	200–220 ms
+	0 ms (140 ms KI-Beat)
+	Arc + Flip + Fächer-Snap
+	Pitch-Rampe 0.85 → 1.05 + ±5 % Varianz
+	200. Zug klingt frisch wie der 1. [Studie/Messung]45
+	Life / Counter / Poison
+	72 / 108 / 120
+	220–320 ms
+	0 ms
+	Farbcodierter Ziffern-Pop (scale 1.18)
+	restart-Audio-Policy bei schnellen Drain-Ticks
+	Parallel laufend; Farbe = Bedeutung (Balatro)44
+	Attacking Creatures
+	60 / 90 / 90
+	350–450 ms (Welle)
+	180 ms (Ø pro Kreatur)
+	Parallele Lunge-Welle (35 ms Stagger), Hitstop 0/40/60 ms, 3-Stufen-SFX
+	Shake erst ab ≥8 Schaden (max. 1× pro Welle)
+	Hearthstone-Trefferstufen33 + BG-Shake-Warnung93
+	Creature Deaths
+	48 / 72 / 75
+	250–280 ms
+	0 ms
+	Collapse + 8–12 Farb-Partikel + Geisterbogen
+	>4 Tode simultan = ein Summen-Sound
+	Hält Kampfschritte flüssig [Eigene Ableitung]4
+	Search / Shuffle / Reveal
+	~15–25 / h (geschätzt)
+	280–450 ms
+	0 ms
+	Kurzer Riffle (300 ms), Gold-Reveal-Popup (350 ms)
+	Mehrfach-Shuffles bündeln; Klick dismisses Reveal
+	Verhindert PTCGL-Shuffle-Dehnung [Community-Bericht]83
+	SPIKE: Commander Cast
+	7,2 / 10,8 / 9,0
+	650–1.100 ms
+	650–1.100 ms (skippbar)
+	Command-Zone-Bogen, Farb-Stinger, Tax-Eskalation
+	Option: Immer / Nur 1. Cast voll / Kompakt (Master Duel70)
+	Selten genug für eigenen Stinger [Community-Bericht]192
+	SPIKE: Board Wipe
+	2,5 / 2,5 / 3,5
+	1.200–1.400 ms
+	1.000 ms (skippbar ab 600 ms)
+	60 ms Hitstop, 1 radiale Schockwelle, ±5 px Shake, 250 ms Atem-Settle
+	Max. 160 Pool-Partikel; 1 kombinierter Shatter-Layer
+	5. Wipe bleibt groß, weil Alltagsverben ruhig sind [Eigene Ableitung]
+	SPIKE: Mass Draw (10+)
+	1,5 / 1,5 / 2,5
+	770–1.330 ms
+	770–1.330 ms
+	Exponentieller Fächer-Sturm (110 → 28 ms) + Pitch-Steigung
+	Ab Karte 9 halbe Audio-Rate + Pitch-Cap 1.22
+	Hält 10–30 Karten aufregend unter 1,4 s [Eigene Ableitung]4
+	SPIKE: Counter War
+	1,5 / 1,5 / 2,5
+	~260 ms / Link
+	900 ms (Ø Krieg)
+	Stack-Dimmung 15 %, Halbton-Pitch-Anstieg, 40 ms Counter-Shatter
+	LIFO-Takt nach Master Duel 1.3.020
+	Maximale Stack-Spannung ohne 1-s-Stillstand
+	SPIKE: Elimination / Lethal 21
+	3,0 / 5,0 / 3,0
+	1.400–1.800 ms
+	1.400 ms (skippbar ab 660 ms)
+	0.25× Slow-Mo (400 ms), 80 ms Hitstop, Bass-Drop, ±6 px Shake, Board-Dissolve
+	Reduced Motion: Fokus-Highlight + Dissolve ohne Shake/Slow-Mo
+	Seltenster Höhepunkt; übertrifft MTGAs flache Explosion69
+	5.2 Was Forschung und Praxis über Feel-Ermüdung in langen Sessions sagen
+Peer-reviewte Laborstudien, die gezielt Game-Feel-Ermüdung über mehrstündige Kartenspiel-Sitzungen messen, fehlen bislang in der Literatur — auch die großangelegte Juice-Studie von Kao et al. liefert ausdrücklich keine empirischen Ermüdungsdaten ([Studie/Messung]9). Die belastbare Evidenz für Commander Studio speist sich daher aus drei zusammenwirkenden Linien: Erstens belegt Kao et al. (n = 3.018 und n = 1.699), dass übermäßige Feedback-Amplifikation durch Verdeckung von Ursache-Wirkung-Ketten Kompetenz und Agency messbar senkt — und dass Neugier (nicht bloße oberflächliche „Enjoyment“-Werte) die freiwillige Spielzeit antreibt ([Studie/Messung] MIT CSAIL9). Zweitens zeigen die Tempo-Gewohnheiten in Balatro (2×–4×49), Slay the Spire (Fast Mode53) und LoR PvE (2×131) eine schnelle Tempo-Habituation, sobald Spieler die Regeln verinnerlicht haben. Drittens dokumentieren Patch-Notes und Spielerberichte reale Audio- und Vestibular-Ermüdung — etwa Warframes Entfernung repetitiver SFX gegen Sound Fatigue ([Patch-Beleg] Warframe 38.0.8198), Ermüdung durch dauerhaft bombastische Soundtracks ([Community-Bericht]199) sowie Übelkeit durch wiederholten Late-Game-Screenshake in Hearthstone Battlegrounds ([Community-Bericht]93). Die gemeinsame Konsequenz: Zurückhaltende Alltagsverben, Pitch-/Sample-Varianz, globale Tempo-Wahl und strikte Schwellenwerte für Shake und Musik-Eskalation sind die Voraussetzung dafür, dass sich der 200. Zug noch geschmeidig und der 5. Board Wipe noch gewaltig anfühlt.
+6. Pitfalls-Checkliste („Was man beachten muss“)
+Jeder Eintrag fasst einen realen Fehlschlag aus produktiven digitalen Kartenspielen zusammen und definiert den überprüfbaren Guardrail für Commander Studio.
+
+
+#
+	Pitfall / Fehlermodus
+	Reales Negativbeispiel & Evidenz
+	Gefahr für Commander Studio
+	Verbindlicher Guardrail (Testkriterium)
+	1
+	Animations-Lockout & unsichtbarer „Endlag“
+	Pokémon TCG Live: Eingaben blockieren bis nach dem visuellen Ende; zu frühe Klicks öffnen Vollbild-Kartenvorschauen statt Fähigkeiten — [Community-Bericht] (Limitless TCG)8. Gwent Homecoming vor Patch 4.1 — [Community-Bericht]76.
+	Zerstört den Spielfluss bei 200+ Klicks pro Stunde (Länder tappen, Aktivieren, Angreifen).
+	Test: 5 Länder in <500 ms hintereinander anklicken muss alle 5 sofort annehmen, ohne dass ein Klick verfällt oder ein Modal aufspringt.
+	2
+	Client-Animation frisst Priority-Fenster / ignoriert Full Control
+	MTG Arena: Server löst Trigger auf und brennt die Rope des blockierten Spielers ab; Full Control während Animation greift zu spät — [Community-Bericht] (r/MagicArena, Full Control)12. Hearthstone Nozdormu43.
+	Spieler verpasst Instant-Antwort im Counter War oder verliert Reaktionszeit gegen KI.
+	Guardrail: KI-Weiter-Bestätigung erst nach Lese-Gate (oder Skip); optionaler Timer pausiert strikt während Animationen (Master Duel71); Full-Control wirkt unmittelbar auf das nächste XMage-Priority-Paket.
+	3
+	Ungebremste Trigger- / Token-Kaskaden
+	MTG Arena: 100 Lifegain-/Counter-Trigger dauern Minuten bis zum Neustart — [Community-Bericht] (r/MagicArena)133. Marvel Snap: Wong+Odin umgeht Fast-Forward für 6–30 Min — [Community-Bericht]58.
+	Typische Commander-Engines (Scute Swarm, Cathars’ Crusade) frieren den Tisch ein.
+	Guardrail: Automatischer 3-dann-Batch-dann-Finale-Deckel (≤1,5 s), sobald >10 gleichartige Trigger in der Gesamt-Queue anstehen — gemessen an der Gesamt-Queue, nicht nur an verschachtelter Tiefe.
+	4
+	Spektakel-Inflation & strategisch verlockende VFX
+	Kao et al. (n = 1.699): Zu viel Amplifikation senkt Kompetenz/Agency — [Studie/Messung]9. Hearthstone BG: Häufiger ≥8-Shake löst Übelkeit aus — [Community-Bericht]93. Hearthstone Magnetic: Zu grelle VFX verleiten zu falschen Plays — [Designer-Aussage]10.
+	Late-Game-8/8-Kreaturen schütteln den Bildschirm dauerhaft; übertriebene Highlights suggerieren falsche Optimalzüge.
+	Guardrail: Null Shake bei Alltagsverben; Kampf-Shake max. 1× pro Welle und nur ab ≥8 Schaden; optionale Fähigkeiten (z. B. Commander-Zonenwechsel oder aktivierbare Fähigkeiten) erhalten neutrale, gleichwertige Hinweise.
+	5
+	Voreilige UI-Vorhersage lügt über Engine-Legitimität
+	MTG Arena: Auto-Tapper markiert unspielbare Karten oder tappt falsche Quellen — [Patch-Beleg] (Known Issues)11. Hearthstone: Forge-Portal leuchtet, aber Aktion greift nicht — [Community-Bericht]200.
+	Spieler misstraut Highlights und Klangsignalen.
+	Guardrail: Playable-Glows speisen sich ausschließlich aus XMages Legalitäts-IDs; Cast-Slam und Auflösungs-Audio feuern erst nach Engine-Commit (nie beim pointerup).
+	6
+	Visuelle Reihenfolge widerspricht Regel-Reihenfolge
+	Hearthstone: Battlecry-/Secret-Animationen suggerieren falsche Auflösungsfolge — [Community-Bericht] (Hearthstone Science)14.
+	Bei MTG-Stack (LIFO), Ersatz-Effekten und State-Based Actions entsteht Regelverwirrung.
+	Guardrail: Animations-Queue arbeitet XMages State-Diffs in strikter Sequenz-ID-Ordnung ab; Parallelisierung nur bei regeltechnisch simultanen Effekten.
+	7
+	Verwaiste / hängende Overlays verdecken das Brett
+	Hearthstone: Floating Card Bug verdeckt Minions bis Client-Neustart — [Community-Bericht] (Hearthstone Wiki, r/hearthstone)42. Marvel Snap: klebende VFX — [Patch-Beleg]203.
+	Ein hängendes Flug-Element blockiert Zielauswahl auf einem von 6 Boards.
+	Guardrail: Jedes temporäre VFX-/Flug-Objekt hat einen harten Watchdog-TTL (max. 2.500 ms) und wird bei jedem XMage-Full-Sync über AbortController179 zwingend aufgeräumt.
+	8
+	Flache Einheits-Skala („Dry Sponge“)
+	Pokémon TCG Live: 10 und 300 Schaden fühlen sich identisch an; lange K.O.-Pause wirkt wie Bug — [Community-Bericht] (In Third Person, r/ptcgo)35. MTGA: flache Lethal-Explosion69.
+	Ein 21er-Commander-Treffer wirkt wie ein 1/1-Ping; das Spiel bleibt seelenlos.
+	Guardrail: Drei klar unterscheidbare Trefferstufen (Audio + Hitstop + Partikel) und dedizierte dreiphasige Profile für alle fünf Commander-Spikes.
+	9
+	Nervige oder eintönige Sounds erzwingen Permanent-Mute
+	XMage: „Zombie“-ETB-Sound — [Community-Bericht] (r/magicTCG)82. MTGA: zu lauter „Reach“-Whoosh & Pet-Knurren — [Community-Bericht]132. LoR 0.9.1: Idle-Guardian-Lärm gesenkt — [Patch-Beleg]5.
+	Ein einziger störender Alltagsklang führt zum kompletten Abschalten des Tons.
+	Guardrail: Null Leerlauf-Geräusche; 3–4 Samples + ±5–10 % Pitch-Varianz auf Common-Verben168; Voice-Cap 8 + DynamicsCompressorNode27; getrennte Kanal-Regler.
+	10
+	Undurchsichtiges Fast-Forward zerstört Nachvollziehbarkeit
+	Marvel Snap: Fast-Forward-Blocker verdeckt das Feld — [Community-Bericht]59. LoR 4×: nur noch Endzustand erkennbar — [Community-Bericht]24. StS 2 Fast Mode: entfernte Karten unklar — [Community-Bericht]55.
+	Nach 5 KI-Zügen weiß der Mensch nicht, wodurch sein Commander starb.
+	Guardrail: Nie das Brett verdecken; bei Batching immer die ersten 3 und das letzte Ereignis + klares Zähler-Badge (×24) + kompakte Mini-History-Karten am Rand anzeigen.
+	11
+	Stille KI-Rechenzeit wirkt wie Browser-Hänger
+	MTG Forge: KI rechnet bei 15+ Kreaturen/Tokens 15 s bis 30 Min ohne klares Lebenszeichen — [Community-Bericht] (r/forgeMTG)25.
+	Nutzer laden den Tab neu und brechen die Partie ab.
+	Guardrail: Ab >400 ms KI-Compute atmender „Denkt nach…“-Indikator am aktiven KI-Sitz; ab >1.200 ms Phasen-Hinweis; Hand-Hover bleibt bei 60 fps aktiv.
+	12
+	GPU-/VRAM-Überlast & Lücken bei Reduced Motion
+	Web-Browser: wahlloses will-change frisst laut Engineering-Bericht >600 MB VRAM — [Studie/Messung]38. PTCGL: Überhitzung & ~10 % Akku/Spiel — [Community-Bericht]85. Hearthstone: Finisher-Shake ignoriert Toggle — [Community-Bericht]184.
+	6 Boards + 120 Karten ruckeln auf Laptops oder lösen Motion Sickness aus.
+	Guardrail: Strikte transform/opacity-Regel, dynamisches will-change nur während Bewegung, zentraler MotionConfig-Service für alle Shakes (inkl. Lethal) und Flashes (WCAG ≤3/s).
+	13
+	Timing-Verzögerungen verraten verdeckte Handkarten
+	Master Duel: Reaktions-Pause verrät Handtrap — [Community-Bericht]73. MTGA: Auto-Pass-Sprung verrät leere Hand — [Community-Bericht]139.
+	Gegen lokale KI unkritisch, aber sofort spielschädlich bei möglicher späterer LAN-/Freundes-PvP-Erweiterung.
+	Guardrail: Architektur-Vorsorge: KI-Pacing-Verzögerungen sauber von einem optionalen „Bluff/Hold-Priority“-Toggle trennen.
+	7. Offene Punkte: Was keine Quelle klärt und im Prototyp gemessen werden muss
+Keine bestehende Studie, kein GDC-Vortrag und keine Patch-Note deckt exakt die Kombination aus sechs gleichzeitigen Commander-Boards, Browser-DOM plus 2D-Canvas, lokaler XMage-WebSocket-Latenz und einstündiger Solo-vs.-KI-Sitzung ab. Die folgenden acht Punkte bleiben ausdrücklich offen und müssen direkt am laufenden Commander-Studio-Prototyp mit kurzen Spieltests und Chrome-DevTools-Profiling entschieden werden:
+1. Distanz-Skalierung der Kartenflugzeit auf 6-Sitz-Layouts (1080p vs. Ultrawide): Material Designs Distanzformel (base + distance_px × 0.8 ms, geklemmt auf 100–500 ms171) stammt aus Business-Interfaces, nicht aus 6-Sitz-Kartentischen. Prototyp-Test: Vergleiche feste 220–260 ms gegen leicht distanzskalierte 180–340 ms zwischen kurzen Wegen (eigene Hand → eigenes Brett) und langen Diagonalen (Sitz 1 → Sitz 4).
+2. Dichte-Grenze für Balatro-Mikro-Physik (ambient_tilt): Balatro zeigt typischerweise rund ein Dutzend Karten gleichzeitig, Commander Studio auf sechs Boards oft 80–120. Prototyp-Test: Prüfe, ob Cursor-Tilt strikt auf die eigene Hand (und die aktuell gehoverte Brettkarte) beschränkt bleiben muss, während alle ruhenden Board-Karten stillstehen, um visuelles Rauschen und Vestibular-Stress zu vermeiden.
+3. Optimaler AI-Pacing-Sweet-Spot im 4er- vs. 6er-Pod: Unser Modell setzt 1× auf ~2,52 s/KI-Zug (12,6 s für 5 KI-Sitze4). Prototyp-Test: Vergleiche fixes 1×/2× gegen adaptives KI-Tempo, das triviale Frührunden („Land, Pass“) auf 1,5× rafft, spielentscheidende Züge (Removal auf eigenes Permanent, Angriffe auf den Menschen) aber automatisch auf 1× mit 350 ms Vorschau bremst.
+4. Exakter Kipppunkt für Trigger-Batching (N = 5 vs. N = 8 vs. N = 10): Ab welcher Kettenlänge schlägt das Vergnügen an einer eigenen Landfall- oder Blood Artist-Maschine in Ungeduld um? Prototyp-Test: Teste im selben Deck (z. B. 12 gleichzeitige Token-/Trigger-Events) Batch-Schwellen bei N = 6 und N = 10 sowie einen absoluten Zeitbudget-Deckel (max. 1,5 s pro Welle).
+5. Eskalationskurve der Commander Tax (+2, +4, +6): Ob Spieler beim dritten Cast ihres Commanders eine wuchtigere Trotz-Inszenierung (900–1.100 ms) oder den Master-Duel-Default (1. Cast voll, Folge-Casts 450 ms mit kurzem Tax-Shatter) bevorzugen, ist empirisch ungeklärt und per A/B-Test über mehrere einstündige Partien zu messen.
+6. XMage-WebSocket-Latenz bei schnellem manuellem Mana-Tapping: Wie schnell bestätigt der lokale XMage-Server fünf rasche Tap-Klicks hintereinander, und wie häufig entstehen Ablehnungen oder Race-Conditions? Prototyp-Test: Protokolliere p50/p95/p99-Roundtrip-Latenzen und prüfe, ob der reversible Pending-Tap (opacity: 0.85 → Confirm-Snap) ohne störendes Zucken einrastet.
+7. Web-Audio-Pegel- und Ermüdungs-Kalibrierung über 60–90 Minuten: Kein Benchmark liefert ideale Dezibel-Abstände zwischen Papier-Foley, Mana-Taps, Spike-Bässen und parallel laufender Musik oder Videos am Desktop. Prototyp-Test: Spiele zwei volle 60-Minuten-Partien mit laufendem Hintergrund-Podcast und erfasse jeden Sound, den Tester spontan leiser drehen oder stummschalten möchten.
+8. Reale 60-fps-Partikel- und Layer-Decke auf Mittelklasse-Laptop-iGPUs: Die zitierten Canvas-Benchmarks (1.000 Elemente in 15 ms, 2.000 Partikel bei 43 fps180) wurden isoliert ohne 120 gleichzeitige DOM-Karten mit hochauflösenden Scryfall-Grafiken gemessen. Prototyp-Test: Miss im Chrome DevTools Performance Panel (4× CPU Throttling) die p95- und p99-Frame-Time während eines 60-Permanent-Board-Wipes bei 100, 180 und 250 gepoolten Canvas-Partikeln und justiere das harte Partikel-Cap so, dass kein Frame die 16,67 ms-Grenze überschreitet.
+Referenzen
+1. The average match length is 6,47 minutes in Ungoro : r/hearthstone, https://www.reddit.com/r/hearthstone/comments/66h1np/the_average_match_length_is_647_minutes_in_ungoro/
+2. How long should a ranked game take? - Blizzard Forums, https://us.forums.blizzard.com/en/hearthstone/t/how-long-should-a-ranked-game-take/46735
+3. I've looked at 27k casual Commander games from May to ... - Reddit, https://www.reddit.com/r/EDH/comments/1tutkit/ive_looked_at_27k_casual_commander_games_from_may/
+4. unknown_url
+5. Legends of Runeterra Patch 0.9.1 Notes - New Cosmetics, Friend, https://outof.games/news/868-legends-of-runeterra-patch-091-notes-new-cosmetics-friend-challenge-xp-reverted-animation-speed-increases/
+6. Update 4.1 Patch Notes : r/gwent - Reddit, https://www.reddit.com/r/gwent/comments/dmzjhx/update_41_patch_notes/
+7. 9.0 PATCH NOTES : r/gwent - Reddit, https://www.reddit.com/r/gwent/comments/nu8pk6/90_patch_notes/
+8. https://limitlesstcg.com/pokemon-tcg-live-beta-review
+9. https://people.csail.mit.edu/dkao/pdf/3613904.3642656.pdf
+10. https://hearthstone.blizzard.com/en-us/blog/22552047/developer-insights-the-art-behind-the-science
+11. Known Issues List - MTG Arena Support, https://mtgarena-support.wizards.com/hc/en-us/articles/360000091646-Known-Issues-List
+12. Why the actual fuck is MY rope going down when it's my opponents, https://www.reddit.com/r/MagicArena/comments/1spfwvk/why_the_actual_fuck_is_my_rope_going_down_when/
+13. MTGArena should never automatically pass priority when Full, https://www.reddit.com/r/MagicArena/comments/bdn78z/mtgarena_should_never_automatically_pass_priority/
+14. [Hearthstone Science] Battlecries Resolve AFTER The Minion, https://www.reddit.com/r/hearthstone/comments/417g6m/hearthstone_science_battlecries_resolve_after_the/
+15. https://www.nngroup.com/articles/response-times-3-important-limits/
+16. https://www.nngroup.com/articles/animation-duration/
+17. Speed - Material Design, https://m2.material.io/design/motion/speed.html
+18. https://hearthstone.blizzard.com/en-us/news/24179332/31-6-patch-notes
+19. https://mtgarena-support.wizards.com/hc/en-us/articles/28955866497940-Patch-Notes-2024-39-00
+20. YMMV / Yu-Gi-Oh! Master Duel - TV Tropes, https://tvtropes.org/pmwiki/pmwiki.php/YMMV/YuGiOhMasterDuel
+21. (PDF) Eye Movements and Visual Encoding During Scene Perception, https://www.researchgate.net/publication/23501689_Eye_Movements_and_Visual_Encoding_During_Scene_Perception
+22. Eye Movements in Reading: Models and Data - PMC - NIH, https://pmc.ncbi.nlm.nih.gov/articles/PMC2906818/
+23. arcanite24/playmat v0.4.0 on GitHub - NewReleases.io, https://newreleases.io/project/github/arcanite24/playmat/release/v0.4.0
+24. Animation Speed Update OWNS : r/LegendsOfRuneterra - Reddit, https://www.reddit.com/r/LegendsOfRuneterra/comments/1fzznoh/animation_speed_update_owns/
+25. Is there any way to speed up the AI's decision making? : r/forgeMTG, https://www.reddit.com/r/forgeMTG/comments/1rxh1to/is_there_any_way_to_speed_up_the_ais_decision/
+26. Inside Battle.net: Meet the sound team behind ... - Hearthstone, https://hearthstone.blizzard.com/en-gb/news/23964694/inside-battle-net-meet-the-sound-team-behind-hearthstone-s-harmonic-design
+27. https://dev.to/abidali671/press-it-twice-a-tested-retrigger-policy-for-sound-buttons-with-restart-overlap-and-ignore-modes-30mn
+28. Web Game Audio: The Complete Guide to Sound in Browser Games, https://www.abratabia.com/web-game-audio/
+29. Anyone else plays Hearthstone without sound? - Reddit, https://www.reddit.com/r/hearthstone/comments/578s4h/anyone_else_plays_hearthstone_without_sound/
+30. Balatro Developer AMA Transcript - Reddit, https://www.reddit.com/r/balatro/comments/1bebf1g/balatro_developer_ama_transcript/
+31. Looking for Cards with Visual Effects : r/MagicArena - Reddit, https://www.reddit.com/r/MagicArena/comments/1e7yyxz/looking_for_cards_with_visual_effects/
+32. GWENT: The Witcher Card Game | Homecoming Date Reveal - Reddit, https://www.reddit.com/r/gwent/comments/9gty64/gwent_the_witcher_card_game_homecoming_date_reveal/
+33. Feeling of hitting (game term) - NamuWiki, https://en.namu.wiki/w/%ED%83%80%EA%B2%A9%EA%B0%90(%EA%B2%8C%EC%9E%84%20%EC%9A%A9%EC%96%B4)
+34. Variable Mix - TV Tropes, https://tvtropes.org/pmwiki/pmwiki.php/Main/VariableMix
+35. Anyone else a little disappointed with ptcg live? : r/ptcgo - Reddit, https://www.reddit.com/r/ptcgo/comments/yqxsp3/anyone_else_a_little_disappointed_with_ptcg_live/
+36. Animation in the League of Legends Client - Riot Games, https://www.riotgames.com/en/news/animation-league-legends-client
+37. Responsive Design for Motion - WebKit, https://webkit.org/blog/7551/responsive-design-for-motion/
+38. Engineering Digital Flagships: Tokenized Design Systems, https://amarisbrand.com/blog/engineering-digital-flagships-design-tokens-micro-interactions
+39. Crafting an Immersive UI Experience Like Hearthstone's - Nucanon, https://nucanon.com/blog/nucanon-com-blog-uncovering-your-game-s-seed-crafting-an-immersive-ui-experience-like-hearthstone-s
+40. Update 11.1 – May 8 - Hearthstone - Blizzard Entertainment, https://hearthstone.blizzard.com/en-gb/news/21738246
+41. Galakrond's Awakening – 16.2 Patch Notes – January 21, https://hearthstone.blizzard.com/ru-ru/news/23239995
+42. Design and development of Hearthstone, https://hearthstone.fandom.com/wiki/Design_and_development_of_Hearthstone
+43. About the joust animation taking too long... Yeah that's really a, https://www.reddit.com/r/hearthstone/comments/3j779v/about_the_joust_animation_taking_too_long_yeah/
+44. Balatro: Juicy Feedback in a Poker Roguelike - Blake Crosley, https://blakecrosley.com/guides/design/balatro
+45. Checking if Balatro is balanced - Medium, https://medium.com/@henrique4win/checking-if-balatro-is-balanced-2c1616a40fe7
+46. Bought Balatro yesterday. It's all downhill from here right? - Reddit, https://www.reddit.com/r/balatro/comments/1b0etwa/bought_balatro_yesterday_its_all_downhill_from/
+47. What are the default graphics settings? : r/balatro - Reddit, https://www.reddit.com/r/balatro/comments/1ejsqr6/what_are_the_default_graphics_settings/
+48. How to Fix Balatro Motion Sickness While Playing - GETDroidTips, https://www.getdroidtips.com/balatro-motion-sickness-while-playing/
+49. Who else here doesn't play at game speed 4? : r/balatro - Reddit, https://www.reddit.com/r/balatro/comments/1j1069b/who_else_here_doesnt_play_at_game_speed_4/
+50. Got my uncle into Balatro two days ago, he's already beaten it - Reddit, https://www.reddit.com/r/balatro/comments/1m5hh42/got_my_uncle_into_balatro_two_days_ago_hes/
+51. How do you think isometric CRPG's should be evolving in todays, https://www.reddit.com/r/Games/comments/v61qk6/how_do_you_think_isometric_crpgs_should_be/
+52. https://store.steampowered.com/news/posts/?feed=steam_community_announcements&appids=646570&enddate=1548259184
+53. I'm not a huge fan of the Regent. : r/slaythespire - Reddit, https://www.reddit.com/r/slaythespire/comments/1rvuzb1/im_not_a_huge_fan_of_the_regent/
+54. https://store.steampowered.com/news/posts/?feed=steam_community_announcements&appids=646570&enddate=1579031201
+55. Beta Patch Notes - v0.100.0 : r/slaythespire - Reddit, https://www.reddit.com/r/slaythespire/comments/1ryjr8t/beta_patch_notes_v01000/
+56. Ben Brode bets super speed will make Marvel Snap stand out, https://gamesbeat.com/ben-brode-bets-super-speed-will-make-marvel-snap-stand-out/
+57. Second Dinner's Ben Brode reveals Marvel Snap's recipe for, https://mobilegamer.biz/second-dinners-ben-brode-reveals-marvel-snaps-recipe-for-success-literally/
+58. What has been the longest round you have had? : r/MarvelSnap, https://www.reddit.com/r/MarvelSnap/comments/1dljv34/what_has_been_the_longest_round_you_have_had/
+59. SD, PLEEEAAASE fast forward the Wong BS : r/MarvelSnap - Reddit, https://www.reddit.com/r/MarvelSnap/comments/1g5zoee/sd_pleeeaaase_fast_forward_the_wong_bs/
+60. Legends of Runeterra 3.6.0 Patch Notes: Runeterra Turns Two, https://www.gamespot.com/articles/legends-of-runeterra-3-6-0-patch-notes-runeterra-turns-two/1100-6502818/
+61. Legends of Runeterra guide: tips and tricks for beginners, https://www.rockpapershotgun.com/legends-of-runeterra-guide-tips-and-tricks-for-beginners
+62. Video Games Archives - Page 36 of 38 - Gametrodon, https://gametrodon.com/category/video-games/page/36/
+63. Patch 0.9.2 Notes - Legends of Runeterra, https://playruneterra.com/en-us/news/patch-0-9-2-notes/?fbclid=IwAR06pgUjbcwku8uMoNvD8FPPaV1Cb-EaHFek5r3MXEv0e9lcO9M3YvQqMKg
+64. I Asked Riot Your Most BURNING Questions - LoR Executive, https://www.reddit.com/r/LegendsOfRuneterra/comments/1gazqoq/i_asked_riot_your_most_burning_questions_lor/
+65. Notes from Snnuys interview with the developer (again) - Reddit, https://www.reddit.com/r/LegendsOfRuneterra/comments/1gb0dyw/notes_from_snnuys_interview_with_the_developer/
+66. Magic: The Gathering Arena Review [iOS] - The Greatest TCG, Now, https://explosionnetwork.com/magic-the-gathering-arena-review-ios/
+67. Review: Art Direction for AAA UI - Medium, https://medium.com/@donxu29/review-art-direction-for-aaa-ui-d5f82ab0005b
+68. Yu-Gi-Oh Master Duel - NamuWiki, https://en.namu.wiki/w/%EC%9C%A0%ED%9D%AC%EC%99%95%20%EB%A7%88%EC%8A%A4%ED%84%B0%20%EB%93%80%EC%96%BC
+69. complaints/compliments about master duel? : r/YuGiOhMasterDuel, https://www.reddit.com/r/YuGiOhMasterDuel/comments/st8ji0/complaintscompliments_about_master_duel/
+70. Summoning animations :: Yu-Gi-Oh! Master Duel Perbincangan Umum, https://steamcommunity.com/app/1449850/discussions/0/809097553917537110/?l=malay
+71. Am I the only one that thinks that card draw animation is too slow?, https://www.reddit.com/r/hearthstone/comments/1cgbgt4/am_i_the_only_one_that_thinks_that_card_draw/
+72. this game needs to speed up animations or reduce clock time - Reddit, https://www.reddit.com/r/masterduel/comments/txugt5/this_game_needs_to_speed_up_animations_or_reduce/
+73. Do I tell my opponent if I have no hand traps? : r/Yugioh101 - Reddit, https://www.reddit.com/r/Yugioh101/comments/zo7jxj/do_i_tell_my_opponent_if_i_have_no_hand_traps/
+74. Secrets of Sound Design with Paula Karbowniczek | Forums, https://forums.cdprojektred.com/index.php?threads/secrets-of-sound-design-with-paula-karbowniczek.11085517/
+75. GWENT CARDS — HOW THEY COME TO LIFE, https://www.playgwent.com/en/news/6591/gwent-cards-how-they-come-to-life
+76. Battle Rush really shows the community's desire for a faster-paced, https://www.reddit.com/r/gwent/comments/i43ghb/battle_rush_really_shows_the_communitys_desire/
+77. mtg-forge/forge-gui/README.txt at master - GitHub, https://github.com/diab0l/mtg-forge/blob/master/forge-gui/README.txt
+78. https://github.com/arcanite24/playmat
+79. playmat/Mage.Web.Client/README.md at master ... - GitHub, https://github.com/arcanite24/playmat/blob/master/Mage.Web.Client/README.md
+80. Attacking Animation · Issue #12435 · Card-Forge/forge - GitHub, https://github.com/Card-Forge/forge/issues/12435
+81. Is there a dev command to override the AI taking 30 mins to ... - Reddit, https://www.reddit.com/r/forgeMTG/comments/1lz2yyl/is_there_a_dev_command_to_override_the_ai_taking/
+82. Is Xmage any good? : r/magicTCG - Reddit, https://www.reddit.com/r/magicTCG/comments/5os11i/is_xmage_any_good/
+83. The Disastrous Pokemon Trading Card Game Live Beta, https://inthirdperson.com/2022/04/05/the-disastrous-pokemon-trading-card-game-live-beta/
+84. Pokémon TCG Live 1.3.3 Update Release Notes : r/PTCGL - Reddit, https://www.reddit.com/r/PTCGL/comments/11dx3c4/pok%C3%A9mon_tcg_live_133_update_release_notes/
+85. I am genuinely so disappointed by the state of this game compared, https://www.reddit.com/r/PTCGL/comments/1433g8q/i_am_genuinely_so_disappointed_by_the_state_of/
+86. Error with entropy and hovering over cards (not jokers). Full ... - Reddit, https://www.reddit.com/r/FeedTheJimbo/comments/1rnlybf/error_with_entropy_and_hovering_over_cards_not/
+87. r/balatro on Reddit: anyone have any idea why this is happening? is, https://www.reddit.com/r/balatro/comments/1p6x223/anyone_have_any_idea_why_this_is_happening_is_my/
+88. Games with amazing amount of juice? : r/gamedev - Reddit, https://www.reddit.com/r/gamedev/comments/2h3h3g/games_with_amazing_amount_of_juice/
+89. Bundles Of Fun - Modded Balatro Wiki - Miraheze, https://balatromods.miraheze.org/wiki/Bundles_Of_Fun
+90. End of Turn Timer Question - Multiplayer Discussion - Blizzard Forums, https://us.forums.blizzard.com/en/hearthstone/t/end-of-turn-timer-question/78092
+91. So apparently animation times don't actually count for DH?, https://us.forums.blizzard.com/en/hearthstone/t/so-apparently-animation-times-dont-actually-count-for-dh/165974
+92. Legends of Runeterra Review: Player Agency in Card Games, https://cjleo.com/blog/legends-of-runeterra-and-player-agency-in-collectible-card-games/
+93. Battlegrounds screen shake is out control : r/hearthstone - Reddit, https://www.reddit.com/r/hearthstone/comments/du950s/battlegrounds_screen_shake_is_out_control/
+94. Hearthstone got its fatigue mechanic thanks to Jeff Kaplan - PC Gamer, https://www.pcgamer.com/hearthstone-got-its-fatigue-mechanic-thanks-to-jeff-kaplan/
+95. Turn - Hearthstone Wiki - Fandom, https://hearthstone.fandom.com/wiki/Turn
+96. Hearthstone's Shaman: The Class with RNG Baked into its Hero, https://www.ign.com/articles/2018/06/21/hearthstones-shaman-the-class-with-rng-baked-into-its-hero-power
+97. 33.2 Patch Notes : r/BobsTavern - Reddit, https://www.reddit.com/r/BobsTavern/comments/1meyrlk/332_patch_notes/
+98. GitHub - futouyiba/cardLua, https://github.com/futouyiba/cardLua
+99. Game Initialization and Settings Management | PDF - Scribd, https://www.scribd.com/document/893647871/game-lua
+100. Ro-Balatro/Ro-Balatro.lua at main · AlexZGreat/Ro-Balatro - GitHub, https://github.com/AlexZGreat/Ro-Balatro/blob/main/Ro-Balatro.lua
+101. Circus Girls (A Balatro weight gain mod), https://forum.weightgaming.com/t/circus-girls-a-balatro-weight-gain-mod/62251
+102. Balatro card tilt - Godot Shaders, https://godotshaders.com/shader/balatro-card-tilt/
+103. QoL Bundle at Balatro Nexus - Mods and community, https://www.nexusmods.com/balatro/mods/629?tab=posts
+104. What is the significance of the card burn animation at the start of a run?, https://www.reddit.com/r/balatro/comments/1awovdq/what_is_the_significance_of_the_card_burn/
+105. Could a time mechanic be fun? : r/balatro - Reddit, https://www.reddit.com/r/balatro/comments/1reko4b/could_a_time_mechanic_be_fun/
+106. 1.0.1f patch is live on Steam! : r/balatro - Reddit, https://www.reddit.com/r/balatro/comments/1chqrqg/101f_patch_is_live_on_steam/
+107. SCP261Mod, 2 - GitHub Gist, https://gist.github.com/monochromia/521dbc886d129594701bfc578bf231a1
+108. Slay the SpireのMODの作り方 #Java - Qiita, https://qiita.com/levelnineteen/items/d59b09c04d918be27ab9
+109. ClassNotFoundException: ModInitializer · Issue #165 - GitHub, https://github.com/kiooeht/ModTheSpire/issues/165
+110. Slay the Spire (Native) A fatal error has been detected by the Java, https://github.com/ptitSeb/box64/issues/813
+111. Now that StS2 is in early release, I'm curious what you think ... - Reddit, https://www.reddit.com/r/slaythespire/comments/1rn7dvu/now_that_sts2_is_in_early_release_im_curious_what/
+112. Michiel Kamp - Four Ways of Hearing Video Game Music (Oxford, https://www.scribd.com/document/771598595/Michiel-Kamp-Four-Ways-of-Hearing-Video-Game-Music-Oxford-Music-Media-Oxford-University-Press-2024
+113. March 2026 - Steven Lilley | Game Developer & Engineer, https://stevelilley.com/2026/03/
+114. Analysis of digital TCG targeting systems : r/homemadeTCGs - Reddit, https://www.reddit.com/r/homemadeTCGs/comments/1flaom0/analysis_of_digital_tcg_targeting_systems/
+115. Can we get a snappier priority transition? : r/MarvelSnap - Reddit, https://www.reddit.com/r/MarvelSnap/comments/1ciuvaq/can_we_get_a_snappier_priority_transition/
+116. Is it me or do people get weirdly offended by snapping? - Reddit, https://www.reddit.com/r/MarvelSnap/comments/12tzpub/is_it_me_or_do_people_get_weirdly_offended_by/
+117. I thought you guys were kidding about Echo. : r/MarvelSnap - Reddit, https://www.reddit.com/r/MarvelSnap/comments/1boa6f6/i_thought_you_guys_were_kidding_about_echo/
+118. Marvel Snap Feb 21 patch notes: Series update, Thanos ... - Dexerto, https://www.dexerto.com/marvel-snap/marvel-snap-feb-21-patch-notes-series-update-thanos-sandman-changes-2067757/
+119. MODOK's fast forward had got to go : r/MarvelSnap - Reddit, https://www.reddit.com/r/MarvelSnap/comments/1gsnqzj/modoks_fast_forward_had_got_to_go/
+120. Marvel Snap Development Roadmap - June 2024 - Future Updates, https://marvelsnapzone.com/marvel-snap-development-roadmap/
+121. Didn't Ben Brode have some sort of TedTalk about how to ... - Reddit, https://www.reddit.com/r/MarvelSnap/comments/14b8l6g/didnt_ben_brode_have_some_sort_of_tedtalk_about/
+122. All of Legend of Runeterra's Patch 3.6.0 Balance Changes Detailed, https://outof.games/news/4675-all-of-legend-of-runeterras-patch-360-balance-changes-detailed-14-champions-changed-game-rule-updates-more/
+123. Tips and Tricks - Legends of Runeterra Guide - IGN, https://www.ign.com/wikis/legends-of-runeterra/Tips_and_Tricks
+124. Renekton Reveal : r/LegendsOfRuneterra - Reddit, https://www.reddit.com/r/LegendsOfRuneterra/comments/lnkrjs/renekton_reveal/
+125. Legends Of Runeterra: How The League of Legends Card Game, https://www.gamespot.com/articles/legends-of-runeterra-how-the-league-of-legends-car/1100-6470580/
+126. Legends of Runeterra Patch Notes - Round 2 - GameSpace.gr, https://gamespace.gr/2020/02/11/legends-of-runeterra-patch-notes-round-2/
+127. Legends of Runeterra 0.9 update patch notes – Lux buff ... - Dexerto, https://www.dexerto.com/legends-of-runeterra/legends-of-runeterra-0-9-update-patch-notes-lux-buff-xp-changes-more-1328328/
+128. Legends of Runeterra patch 0.9.1 notes - new boards, guardian, https://www.pcgamesn.com/legends-of-runeterra/lor-patch-091
+129. Legends of Runeterra Patch 0.9.2 Arrives this Tuesday - Out of Games, https://outof.games/news/942-legends-of-runeterra-patch-092-arrives-this-tuesday-major-changes-to-hecarim-kalista-23-card-changes/
+130. Legends of Runeterra 05.10.111 - Riot Games, Inc - APKMirror, https://www.apkmirror.com/apk/riot-games-inc/legends-of-runeterra/legends-of-runeterra-05-10-111-release/
+131. this is amazing. this setting will never change. i wasnt gonna buy the, https://www.reddit.com/r/LegendsOfRuneterra/comments/1g0csen/this_is_amazing_this_setting_will_never_change_i/
+132. "Reach" sound effect is way too loud : r/MagicArena - Reddit, https://www.reddit.com/r/MagicArena/comments/1c5tyk0/reach_sound_effect_is_way_too_loud/
+133. MTGA needs to change the way it resolves massive Stacks ... - Reddit, https://www.reddit.com/r/MagicArena/comments/jzfaen/mtga_needs_to_change_the_way_it_resolves_massive/
+134. What are your most common misplays? : r/MagicArena - Reddit, https://www.reddit.com/r/MagicArena/comments/1ajo3un/what_are_your_most_common_misplays/
+135. MTG Arena: State of the Game – December 2020, https://magic.wizards.com/en/news/mtg-arena/mtg-arena-state-game-december-2020-12-07
+136. 1.01.00 Patch Notes - MTG Arena Zone, https://mtgazone.com/1-01-00-patch-notes/
+137. Game is still broken if you make too many triggers. Their animations, https://www.reddit.com/r/MagicArena/comments/1x0k924/game_is_still_broken_if_you_make_too_many/
+138. Is there a way to skip animations? I have lost more than a few games, https://www.reddit.com/r/MagicArena/comments/12192tq/is_there_a_way_to_skip_animations_i_have_lost/
+139. My take/review of MTG Arena in it's current state. : r/magicTCG - Reddit, https://www.reddit.com/r/magicTCG/comments/875233/my_takereview_of_mtg_arena_in_its_current_state/
+140. What is the learning curve for Arena? Should I be doing/getting better?, https://www.reddit.com/r/MagicArena/comments/1hyzx1k/what_is_the_learning_curve_for_arena_should_i_be/
+141. Am I the only one who finds Arena a bit much visually? : r/magicTCG, https://www.reddit.com/r/magicTCG/comments/vwmixn/am_i_the_only_one_who_finds_arena_a_bit_much/
+142. The animations on the mythic cards look comical now, like ... - Reddit, https://www.reddit.com/r/MagicArena/comments/ppyq4q/the_animations_on_the_mythic_cards_look_comical/
+143. No animations for mythic cards anymore : r/MagicArena - Reddit, https://www.reddit.com/r/MagicArena/comments/ufi1nj/no_animations_for_mythic_cards_anymore/
+144. I've never once muted players until this thing came around. - Reddit, https://www.reddit.com/r/MagicArena/comments/1xliaum/ive_never_once_muted_players_until_this_thing/
+145. Is one time animation setting apply for all in a duel - Reddit, https://www.reddit.com/r/masterduel/comments/1gr7u98/is_one_time_animation_setting_apply_for_all_in_a/
+146. Summoning animations :: Yu-Gi-Oh! Master Duel Diskusi Umum, https://steamcommunity.com/app/1449850/discussions/0/809097553917537110/?l=indonesian
+147. played Vs. a guy called "1turn100%win" that beat me turn 1 ... - Reddit, https://www.reddit.com/r/masterduel/comments/ucqc2x/played_vs_a_guy_called_1turn100win_that_beat_me/
+148. This is an outrage! : r/masterduel - Reddit, https://www.reddit.com/r/masterduel/comments/157lmni/this_is_an_outrage/
+149. Yu-Gi-Oh! Master Duel (Video Game) - TV Tropes, https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/YuGiOhMasterDuel
+150. Mandatory effect that doesnt start a chain will still activate even, https://www.reddit.com/r/masterduel/comments/tj7q97/mandatory_effect_that_doesnt_start_a_chain_will/
+151. May 2025 App Update: New Features! - Master Duel Meta, https://www.masterduelmeta.com/articles/news/may-7-2025/master-duel-leaks
+152. Activation Confirmation & Toggle Function - How To Make the Most, https://outof.games/realms/yugioh/guides/225-activation-confirmation-toggle-function-how-to-make-the-most-of-master-duels-prompts/
+153. My thoughts on Gwent's current state; Everything that's wrong with it, https://www.reddit.com/r/gwent/comments/aqa4ns/my_thoughts_on_gwents_current_state_everything/
+154. After Homecoming, Gwent is no longer special to me. Sometimes, it, https://www.reddit.com/r/gwent/comments/a6n8rz/after_homecoming_gwent_is_no_longer_special_to_me/
+155. Nilfgaard Update is live! | Forums - CD PROJEKT RED, https://forums.cdprojektred.com/index.php?threads/nilfgaard-update-is-live.11004550/
+156. Gwent HC problems - only for goodwill people XD) | Page 2, https://forums.cdprojektred.com/index.php?threads/gwent-hc-problems-analysis-and-implementation-in-depth-35-pages-only-for-goodwill-people-xd.11001529/page-2
+157. 1.0.0 BUG MEGATHREAD : r/gwent - Reddit, https://www.reddit.com/r/gwent/comments/9qs047/100_bug_megathread/
+158. Maybe you weren't pubstomped, maybe you're just a scrub? : r/EDH, https://www.reddit.com/r/EDH/comments/1ja764z/maybe_you_werent_pubstomped_maybe_youre_just_a/
+159. Post your suggestions about User Interface improvements here, https://www.reddit.com/r/XMage/comments/9lu27b/post_your_suggestions_about_user_interface/
+160. Playmat: a self-hosted Magic: The Gathering server you can play, https://www.reddit.com/r/selfhosted/comments/1xiqq8c/playmat_a_selfhosted_magic_the_gathering_server/
+161. Custom Audio · Card-Forge/forge Wiki - GitHub, https://github.com/Card-Forge/forge/wiki/Custom-Audio
+162. I built a way to play Forge games through the Arena client ... - Reddit, https://www.reddit.com/r/forgeMTG/comments/1xougfv/i_built_a_way_to_play_forge_games_through_the/
+163. Title: I'm enhancing MTG Forge — and I finally got B.F.M. (Big Furry, https://www.reddit.com/r/forgeMTG/comments/1xcyuaf/title_im_enhancing_mtg_forge_and_i_finally_got/
+164. How do I slow the AI down? : r/forgeMTG - Reddit, https://www.reddit.com/r/forgeMTG/comments/1uxovk9/how_do_i_slow_the_ai_down/
+165. AI extremely slow when player has many permanents #6726 - GitHub, https://github.com/Card-Forge/forge/issues/6726
+166. What slows down the AI in forge? : r/forgeMTG - Reddit, https://www.reddit.com/r/forgeMTG/comments/1r5v8bh/what_slows_down_the_ai_in_forge/
+167. Is anyone else's TCGLive running REALLY slow???, https://community.pokemon.com/en-us/discussion/2691/is-anyone-elses-tcglive-running-really-slow
+168. Game Feel: 20 Principles Explained with Animations and Godot Code, https://www.manuelsanchezdev.com/blog/game-feel-principles-animated-godot
+169. How to Make Your Game Feel Good: Game Feel and Juice, https://egmatic.com/blog/how-to-make-your-game-feel-good
+170. EDH Rules: How to Play Commander - EDHREC, https://edhrec.com/articles/edh-rules-how-to-play-commander
+171. harness-engineering/agents/skills/claude-code/design-transitions, https://github.com/Intense-Visions/harness-engineering/blob/main/agents/skills/claude-code/design-transitions-timing/SKILL.md
+172. UI animation: 12 real examples by component - Moonb, https://www.moonb.io/blog/ui-animation
+173. How many people are aware of how long their turns take? : r/EDH, https://www.reddit.com/r/EDH/comments/1sevjl1/how_many_people_are_aware_of_how_long_their_turns/
+174. Ranking Every "You Win the Game" Commander Card By Difficulty, https://edhrec.com/articles/ranking-every-you-win-the-game-commander-card-by-difficulty
+175. Poison counter - MTG Wiki - Fandom, https://mtg.fandom.com/wiki/Poison_counter
+176. Eye movements during reading, scene perception, visual search, https://static1.squarespace.com/static/5b316a4de17ba35691dabf1f/t/5cd46e24cf269e0001aa985c/1557425701568/Rayner%26Castelhano_chpt2007.pdf
+177. Advanced JavaScript Animation Techniques - DEV Community, https://dev.to/artem_turlenko/advanced-javascript-animation-techniques-1p6d
+178. Mastering UI Animation Optimization for Smooth Performance on, https://www.zigpoll.com/content/how-can-the-frontend-developer-optimize-the-ui-animations-to-maintain-smooth-performance-without-compromising-visual-quality-on-both-desktop-and-mobile-game-interfaces
+179. Web App (HTML5) Memory Optimization Guide - Samsung Developer, https://developer.samsung.com/smarttv/develop/guides/web-app-memory-optimization-guide.html
+180. SVG vs Canvas vs WebGL: Which Should You Use? (2026, https://www.svggenie.com/blog/svg-vs-canvas-vs-webgl-performance-2025
+181. SVG vs Canvas Animation: Best Choice for Modern Frontends, https://www.augustinfotech.com/blogs/svg-vs-canvas-animation-what-modern-frontends-should-use-in-2026/
+182. Real-time Rendering Performance Test with Web Workers (Part 1), https://front-creation.medium.com/cacos-fantasy-journey-2-real-time-rendering-performance-test-with-web-workers-part-1-c2f17c06b0a8
+183. What Are GPU Performance Budgets and How Do You Optimize, https://digitalstrategyforce.com/journal/what-are-gpu-performance-budgets-and-how-do-you-optimize-render-pipelines/
+184. Screen shake battleground finishers - Bug Report - Blizzard Forums, https://us.forums.blizzard.com/en/hearthstone/t/screen-shake-battleground-finishers/104186
+185. emilkowalski/skills: Animation Rules and Reviews | Tenten Skills Atlas, https://skills.tenten.co/en/docs/skills-atlas-emilkowalski-skills
+186. Interaction Motion Design - AI Skill for Any LLM - TypingMind, https://www.typingmind.com/skills/phazurlabs-interaction-motion-design
+187. Web Audio API best practices - Web APIs - MDN Web Docs - Mozilla, https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices
+188. How to unlock web audio API on user interaction in mobile browsers?, https://playgama.com/blog/business-faqs/how-to-unlock-web-audio-api-on-user-interaction-in-mobile-br/
+189. Why a Browser Timer or Alarm May Stay Silent | iLoveTimers, https://www.ilovetimers.com/guides/browser-timer-alarm-silent/
+190. Web Audio API: Browser Support, Features, Known Issues - TestMu AI, https://www.testmuai.com/learning-hub/web-audio-api-browser-support/
+191. VincentVanFrogh's Slimefoot, the Stowaway deck: | Playgroup.gg, https://playgroup.gg/decks/1092261
+192. Kalo's Mirko, Obsessive Theorist deck: '2C-Commander, https://playgroup.gg/profiles/212626-kalo/decks/960835-2c-commander-mirko
+193. bigberto's Ureni of the Unwritten deck - Playgroup.gg, https://playgroup.gg/profiles/214949-bigberto/decks/999903-ureni
+194. The Deck of Many Things: Card Frequencies, By Type and Function, https://edhrec.com/articles/the-deck-of-many-things-card-frequencies-by-type-and-function-across-edh
+195. Commander Guides & Comparisons - TurnZero HQ, https://turnzerohq.com/guides
+196. How long should the average game be? : r/hearthstone - Reddit, https://www.reddit.com/r/hearthstone/comments/154n3p1/how_long_should_the_average_game_be/
+197. Game Audio Development: Sound Design & Middleware Guide (2026), https://generalistprogrammer.com/game-audio-development
+198. Rhino Heirloom: Hotfix #8 - Warframe: 1999, https://www.warframe.com/ru/patch-notes/psn/38-0-8
+199. When games are improved by disabling the music, and how ... - Reddit, https://www.reddit.com/r/Games/comments/ro9uht/when_games_are_improved_by_disabling_the_music/
+200. Lost several games due to this forge interaction… : r/hearthstone, https://www.reddit.com/r/hearthstone/comments/1gepak6/lost_several_games_due_to_this_forge_interaction/
+201. They actually did it... : r/hearthstone - Reddit, https://www.reddit.com/r/hearthstone/comments/as3sv9/they_actually_did_it/
+202. Anyone getting ALOT of visual bugs & cards overlapping since patch?, https://www.reddit.com/r/hearthstone/comments/1smzun/anyone_getting_alot_of_visual_bugs_cards/
+203. Marvel Snap October 31, 2023 patch notes nerf Mobius and rework, https://www.shacknews.com/article/137600/marvel-snap-oct-31-patch-notes
+204. Six Samurai: Complete Guide | Duel Links Meta, https://www.duellinksmeta.com/articles/guides/deck-types/six-samurai-complete-guide-by-emma-valentine

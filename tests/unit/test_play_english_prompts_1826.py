@@ -1,4 +1,4 @@
-"""Tests for #1826: German game-sentence prompts, HTML-free rendering, and mana-pool pips."""
+"""Tests for #1826: English game-sentence prompts, HTML-free rendering, and mana-pool pips."""
 
 from __future__ import annotations
 
@@ -88,12 +88,12 @@ const localizedNoCtx = StudioPrompts.localizePrompt(
 );
 assert.strictEqual(
   localizedNoCtx,
-  "Mana bezahlen — offen: {G}. Wähle eine Mana-Quelle oder Pool-Mana.",
+  "Pay mana — outstanding: {G}. Choose a mana source or pool mana.",
   "Must not duplicate {G} when context.unpaid_mana is absent: " + localizedNoCtx
 );
 assert.strictEqual(
   StudioPrompts.localizePrompt("Select target", "target"),
-  "Wähle ein legales Ziel für diesen Zauber oder diese Fähigkeit."
+  "Choose a legal target for this spell or ability."
 );
 assert.ok(!/[<>]/.test(StudioPrompts.stripHtmlAndNormalize("<<script>>alert(1)<</script>> &lt;b&gt;Hi&lt;/b&gt; <div title=1")));
 const arbitraryBrace = h("div", {}, ...StudioPrompts.renderRichGameText(h, "Return {this} to hand {2/W}{G/P}{W/U/P}{T}"));
@@ -103,11 +103,11 @@ assert.ok(flattenText(arbitraryBrace).includes("{this}"), "{this} must stay lite
 console.log(JSON.stringify({ localized, pips, localizedNoCtx, mixedPips }));
 """
     )
-    assert "Mana bezahlen" in str(data["localized"])
+    assert "Pay mana" in str(data["localized"])
     assert len(list(data["pips"])) == 1  # type: ignore[arg-type]
 
 
-def test_all_prompt_classes_localize_to_german_without_html_leaks() -> None:
+def test_all_prompt_classes_localize_to_english_without_html_leaks() -> None:
     data = _run_node(
         r"""
 const assert = require("assert");
@@ -115,7 +115,7 @@ const cases = [
   {
     name: "mulligan",
     pending: { decision_class: "mulligan", prompt: "Mulligan (7 cards)?", seat: 0 },
-    mustContain: "Starthand behalten",
+    mustContain: "Keep your opening hand",
     forbidEn: /mulligan\s*\(|keep hand\?/i,
   },
   {
@@ -127,7 +127,7 @@ const cases = [
       actor_id: "p0",
       pilot_state: { active_player_id: "p0", stack: [] },
     },
-    mustContain: "Du bist am Zug",
+    mustContain: "It is your turn",
     forbidEn: /choose priority action/i,
   },
   {
@@ -139,7 +139,7 @@ const cases = [
       actor_id: "p0",
       pilot_state: { active_player_id: "p1", stack: [{ name: "Lightning Bolt" }] },
     },
-    mustContain: "Priorität auf dem Stapel",
+    mustContain: "priority with a spell or ability on the stack",
     forbidEn: /choose priority action/i,
   },
   {
@@ -149,37 +149,37 @@ const cases = [
       prompt: "Pay {2}{U}<div style='color:red'>remaining</div>",
       context: { unpaid_mana: "{2}{U}" },
     },
-    mustContain: "Mana bezahlen",
+    mustContain: "Pay mana",
     forbidEn: /<div|<font|style=|choose mana/i,
   },
   {
     name: "target",
     pending: { decision_class: "target", prompt: "Select target creature you control" },
-    mustContain: "Wähle ein Ziel",
+    mustContain: "Choose a target",
     forbidEn: /^select target/i,
   },
   {
     name: "choose_use",
     pending: { decision_class: "choose_use", prompt: "Do you want to pay {1}?" },
-    mustContain: "Möchtest du",
+    mustContain: "Would you like",
     forbidEn: /^do you want/i,
   },
   {
     name: "declare_attacker",
     pending: { decision_class: "declare_attacker", prompt: "Select attackers for Full Game Seat 1" },
-    mustContain: "Angreifer ansagen",
+    mustContain: "Declare attackers",
     forbidEn: /^select attackers/i,
   },
   {
     name: "declare_blocker",
     pending: { decision_class: "declare_blocker", prompt: "Select blockers for Grizzly Bears" },
-    mustContain: "Blocker ansagen",
+    mustContain: "Declare blockers",
     forbidEn: /^select blockers/i,
   },
   {
     name: "mode",
     pending: { decision_class: "mode", prompt: "Choose a mode" },
-    mustContain: "Wähle den Modus",
+    mustContain: "Choose the mode",
     forbidEn: /^choose a mode/i,
   },
 ];
@@ -193,11 +193,11 @@ for (const c of cases) {
   results.push({ name: c.name, out });
 }
 
-assert.strictEqual(StudioPrompts.localizeOptionLabel("Keep hand"), "Starthand behalten");
-assert.strictEqual(StudioPrompts.localizeOptionLabel("Keep opening hand"), "Starthand behalten");
-assert.strictEqual(StudioPrompts.localizeOptionLabel("Take mulligan"), "Mulligan nehmen");
-assert.strictEqual(StudioPrompts.localizeOptionLabel("Yes"), "Ja");
-assert.strictEqual(StudioPrompts.localizeOptionLabel("No"), "Nein");
+assert.strictEqual(StudioPrompts.localizeOptionLabel("Keep hand"), "Keep opening hand");
+assert.strictEqual(StudioPrompts.localizeOptionLabel("Keep opening hand"), "Keep opening hand");
+assert.strictEqual(StudioPrompts.localizeOptionLabel("Take mulligan"), "Take mulligan");
+assert.strictEqual(StudioPrompts.localizeOptionLabel("Yes"), "Yes");
+assert.strictEqual(StudioPrompts.localizeOptionLabel("No"), "No");
 
 console.log(JSON.stringify({ results }));
 """

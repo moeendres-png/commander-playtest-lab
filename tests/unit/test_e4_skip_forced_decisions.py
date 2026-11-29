@@ -410,7 +410,7 @@ def test_condition4_telemetry_persisted_and_exposed_by_studio_games(tmp_path: Pa
 
     partie_js = (ROOT / "src/commander_lab/studio/static/partie.js").read_text(encoding="utf-8")
     assert "forced_decisions_skipped" in partie_js
-    assert "erzwungene Pässe" in partie_js
+    assert "forced passes" in partie_js
 
 
 # ---- interactive play uses the series switches (#1591) ----------------------------------------

@@ -15,7 +15,9 @@ def test_data_page_is_linked_in_all_studio_navs_and_served(tmp_path: Path) -> No
 
     for name in ("index.html", "tierliste.html", "decks.html", "partie.html", "daten.html"):
         html = (STATIC / name).read_text(encoding="utf-8")
-        assert '<a href="daten.html"' in html, f"{name} missing daten.html nav link"
+        # the nav exists once, in the shared shell (shell.js), which every page loads
+        assert 'src="shell.js"' in html, f"{name} does not mount the shared shell"
+    assert '["daten.html", "Daten"]' in (STATIC / "shell.js").read_text(encoding="utf-8")
 
     store = StudioStore.open(tmp_path / "studio")
     _fill(store, tmp_path)
@@ -294,7 +296,9 @@ def test_daten_page_has_theme_toggle_and_dark_surface_token() -> None:
     assert '<script src="ui.js"></script>' in head
     assert '<script src="ui.js"></script>' not in body
     assert 'id="brand"' in body
-    assert 'id="theme-toggle"' in body
+    assert 'id: "theme-toggle"' in (STATIC / "shell.js").read_text(
+        encoding="utf-8"
+    )  # the shell builds it
 
     css = (STATIC / "app.css").read_text(encoding="utf-8")
     assert ".data-page>section.layer{background:var(--panel);" in css
