@@ -323,14 +323,14 @@ const StudioHandUX = (() => {
           reasonClass: "phase",
           badgeIcon: "⏳",
           badgeLabel: "Phase",
-          reasonText: "Länder können nur in der eigenen Hauptphase bei leerem Stapel gespielt werden."
+          reasonText: "Lands can only be played in your own main phase with an empty stack."
         };
       }
       return {
         reasonClass: "land_drop",
         badgeIcon: "⛰",
-        badgeLabel: "Land-Zug",
-        reasonText: "Kein Land-Zug mehr frei (du hast in diesem Zug bereits ein Land gespielt)."
+        badgeLabel: "Land drop",
+        reasonText: "No land drop left (you have already played a land this turn)."
       };
     }
 
@@ -339,7 +339,7 @@ const StudioHandUX = (() => {
         reasonClass: "phase",
         badgeIcon: "⏳",
         badgeLabel: "Phase",
-        reasonText: "Nur in eigener Hauptphase bei leerem Stapel (kein Spontanzauber/Aufblitzen)."
+        reasonText: "Only in your own main phase with an empty stack (no instant/flash)."
       };
     }
 
@@ -348,8 +348,8 @@ const StudioHandUX = (() => {
       return {
         reasonClass: "mana",
         badgeIcon: "💧",
-        badgeLabel: "Mana fehlt",
-        reasonText: `Noch Mana fehlt: ${manaPreview.missingText}`,
+        badgeLabel: "Mana missing",
+        reasonText: `Mana still missing: ${manaPreview.missingText}`,
         manaPreview
       };
     }
@@ -357,8 +357,8 @@ const StudioHandUX = (() => {
     return {
       reasonClass: "target_or_condition",
       badgeIcon: "🎯",
-      badgeLabel: "Bedingung",
-      reasonText: "Kein legales Ziel oder Zauber-/Aktivierungsbedingung laut Engine nicht erfüllt.",
+      badgeLabel: "Condition",
+      reasonText: "No legal target, or a spell/activation condition is not met according to the engine.",
       manaPreview
     };
   }
@@ -424,9 +424,9 @@ const StudioHandUX = (() => {
           optionIds: [],
           primaryOptionId: null,
           badgeIcon: "👁",
-          badgeLabel: "Ansicht",
+          badgeLabel: "View",
           reasonClass: "waiting",
-          reasonText: "Handkarte dieses Sitzes (reine Ansicht).",
+          reasonText: "Hand card of this seat (view only).",
           playableNow: false,
           manaPreview: buildManaPreview(name, fact, playerState, pending, facts)
         };
@@ -447,11 +447,11 @@ const StudioHandUX = (() => {
             optionIds: matched.map((m) => String(m.opt.option_id)),
             primaryOptionId: String(primary.opt.option_id),
             badgeIcon: isStaged ? "💠" : isLandPlay ? "⛰" : isCast ? "✦" : "⚡",
-            badgeLabel: isStaged ? "Vorgemerkt" : isLandPlay ? "Land spielen" : isCast ? "Spielbar" : "Fähigkeit",
+            badgeLabel: isStaged ? "Staged" : isLandPlay ? "Play land" : isCast ? "Playable" : "Ability",
             reasonClass: null,
             reasonText: hasLiveOwnPriority
-              ? "Von der Regel-Engine jetzt als legal angeboten."
-              : "Im aktuellen Hauptphasen-Fenster laut letzter Engine-Priorität spielbar.",
+              ? "Offered as legal by the rules engine right now."
+              : "Playable in the current main-phase window according to the last engine priority.",
             playableNow: hasLiveOwnPriority,
             manaPreview: preview
           };
@@ -466,9 +466,9 @@ const StudioHandUX = (() => {
           optionIds: [],
           primaryOptionId: null,
           badgeIcon: isStaged ? "💠" : block.badgeIcon,
-          badgeLabel: isStaged ? "Vorgemerkt" : block.badgeLabel,
+          badgeLabel: isStaged ? "Staged" : block.badgeLabel,
           reasonClass: block.reasonClass,
-          reasonText: isStaged ? "Zauber im Staging — Zahlung läuft oder wurde zurückgenommen." : block.reasonText,
+          reasonText: isStaged ? "Spell in staging — payment is in progress or was taken back." : block.reasonText,
           playableNow: false,
           manaPreview: block.manaPreview || buildManaPreview(name, fact, playerState, pending, facts)
         };
@@ -502,11 +502,11 @@ const StudioHandUX = (() => {
           optionIds: [],
           primaryOptionId: null,
           badgeIcon: isStaged ? "💠" : "⏸",
-          badgeLabel: isStaged ? "Vorgemerkt" : "Eigene Hauptphase",
+          badgeLabel: isStaged ? "Staged" : "Own main phase",
           reasonClass: "waiting",
           reasonText: isStaged
-            ? "Zauber vorgemerkt — Zahlung oder Zielauswahl läuft."
-            : "Eigene Hauptphase — warte auf Prioritätsfenster der Engine.",
+            ? "Spell staged — payment or target selection is in progress."
+            : "Own main phase — waiting for the engine's priority window.",
           playableNow: false,
           manaPreview
         };
@@ -520,11 +520,11 @@ const StudioHandUX = (() => {
         optionIds: [],
         primaryOptionId: null,
         badgeIcon: isStaged ? "💠" : "⏳",
-        badgeLabel: isStaged ? "Vorgemerkt" : (isOwnTurn ? "Andere Phase" : "Gegner-Zug"),
+        badgeLabel: isStaged ? "Staged" : (isOwnTurn ? "Other phase" : "Opponent turn"),
         reasonClass: "phase",
         reasonText: isOwnTurn
-          ? "Andere Phase oder offener Stapel — keine aktive Hauptphasen-Priorität."
-          : "Gegnerischer Zug — warten auf eigene Priorität.",
+          ? "Other phase or open stack — no active main-phase priority."
+          : "Opponent's turn — waiting for your own priority.",
         playableNow: false,
         manaPreview
       };
@@ -532,8 +532,8 @@ const StudioHandUX = (() => {
   }
 
   return {
-    CANCEL_PAYMENT_LABEL: "Zahlung zurücknehmen (Undo)",
-    CANCEL_PAYMENT_HINT: "Zahlung zurückgenommen — Zauber bleibt im Staging; Quellen können neu gewählt werden.",
+    CANCEL_PAYMENT_LABEL: "Take back payment (Undo)",
+    CANCEL_PAYMENT_HINT: "Payment taken back — the spell stays in staging; sources can be chosen again.",
     fanDensityClass,
     parseManaCost,
     buildManaPreview,

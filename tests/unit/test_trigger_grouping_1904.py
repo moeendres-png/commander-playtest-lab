@@ -350,7 +350,7 @@ def test_1904_stack_grouping_and_pinnable_log() -> None:
     assert out["pinAfterClick"]["state"] is True
     assert out["pinAfterClick"]["pressed"] == "true"
     assert out["pinAfterClick"]["stored"] == "1"
-    assert "Angepinnt" in out["pinAfterClick"]["label"]
+    assert "Pinned" in out["pinAfterClick"]["label"]
     assert out["scrollPinned"] == 55
     assert out["scrollAfterUnpin"] == 800
     assert out["storedAfterUnpin"] == "0"
