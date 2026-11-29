@@ -314,4 +314,3 @@ test("overflow controls, wheel, keys and horizontal drag preserve ordinary click
   assert.equal(controls.hidden, true);
   assert.match(hand.attributes.get("aria-description"), /Alle 25 Handkarten/);
 });
-
