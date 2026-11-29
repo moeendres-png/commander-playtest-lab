@@ -860,6 +860,7 @@ function hover(el, name, getMeta) {
 }
 function showCardZoom(name, meta) {
   if (!name || name === "(verdeckt)") return;
+  if (typeof StudioHandUX !== "undefined" && StudioHandUX.hideHandPortal) StudioHandUX.hideHandPortal();
   $("preview").hidden = true;
   finishConfirmModal(false);
   const box = $("modal-box");
@@ -2236,7 +2237,6 @@ function handCardTile(name, index, info, atLiveTail) {
     onPlay: isPlayableNow ? () => onHandCardActivate(info, true) : null,
     playLabel: info && info.actionKind === "play_land" ? "Land spielen" : "In Mana-Vorschau / Wirken"
   });
-  hover(mainBtn, name, () => ({ handInfo: info, zoneLabel: "Hand" }));
   bindCardZoom(mainBtn, name, getZoomMeta);
   bindCardZoom(cardEl, name, getZoomMeta);
   return cardEl;
@@ -2273,6 +2273,7 @@ function renderHandDock(handOwner, handSeat, revealedNote, frame, atLiveTail) {
   const summaryEl = $("hand-summary");
   const handEl = $("hand");
   if (!handEl) return;
+  if (typeof StudioHandUX !== "undefined" && StudioHandUX.hideHandPortal) StudioHandUX.hideHandPortal();
   const names = handOwner && Array.isArray(handOwner.hand) ? handOwner.hand : [];
   const ids = handOwner && Array.isArray(handOwner.hand_ids) ? handOwner.hand_ids : [];
   const isHumanOwn = state.humanSeats.includes(handSeat);
@@ -2314,12 +2315,16 @@ function renderHandDock(handOwner, handSeat, revealedNote, frame, atLiveTail) {
 
   if (!names.length) {
     handEl.append(h("span", { class: "muted" }, handOwner && handOwner.hand ? "leer" : "nicht sichtbar"));
-    return;
+  } else {
+    names.forEach((name, at) => {
+      const info = classified[at] || { name, objectId: ids[at] || null, status: "waiting", badgeIcon: "", badgeLabel: "Hand", reasonText: "Handkarte" };
+      handEl.append(handCardTile(name, at, info, atLiveTail));
+    });
   }
-  names.forEach((name, at) => {
-    const info = classified[at] || { name, objectId: ids[at] || null, status: "waiting", badgeIcon: "", badgeLabel: "Hand", reasonText: "Handkarte" };
-    handEl.append(handCardTile(name, at, info, atLiveTail));
-  });
+  if (typeof StudioHandUX !== "undefined") {
+    if (StudioHandUX.bindHandScrolling) StudioHandUX.bindHandScrolling(handEl, summaryEl, names.length, { window, document });
+    if (StudioHandUX.bindHandHover) StudioHandUX.bindHandHover(handEl, { window, document });
+  }
 }
 
 let lastKeyActivateAt = 0;

@@ -31,7 +31,13 @@ def _run_node(script: str) -> dict[str, object]:
             script,
         ]
     )
-    proc = subprocess.run([node, "-e", src], check=False, capture_output=True, text=True)
+    proc = subprocess.run(
+        [node, "-"],
+        input=src,
+        check=False,
+        capture_output=True,
+        encoding="utf-8",
+    )
     assert proc.returncode == 0, proc.stderr
     lines = [line for line in proc.stdout.splitlines() if line.strip()]
     return json.loads(lines[-1]) if lines else {}
@@ -256,16 +262,24 @@ console.log(JSON.stringify({ ok: true }));
     assert data["ok"] is True
 
 
-def test_fan_density_compression_and_static_guards_for_1819_1820() -> None:
-    """Fan density scales across 12+ cards without inline styles; unified Card Zoom is wired across surfaces."""
+def test_hand_strip_overflow_portal_and_static_guards() -> None:
+    """Fixed-width hands share space to a 56 px strip, then scroll with a single stable portal."""
     data = _run_node(
         """
 const assert = require("assert");
-assert.strictEqual(StudioHandUX.fanDensityClass(4), "fan-sparse");
-assert.strictEqual(StudioHandUX.fanDensityClass(7), "fan-normal");
-assert.strictEqual(StudioHandUX.fanDensityClass(10), "fan-compact");
-assert.strictEqual(StudioHandUX.fanDensityClass(12), "fan-dense");
-assert.strictEqual(StudioHandUX.fanDensityClass(15), "fan-ultra");
+const seven = StudioHandUX.handDensity(7, 500, 128);
+assert.strictEqual(seven.strip, 62);
+assert.strictEqual(seven.overflow, false);
+for (const count of [15, 25]) {
+  const geometry = StudioHandUX.handDensity(count, 500, 128);
+  assert.strictEqual(geometry.cardWidth, 128);
+  assert.strictEqual(geometry.strip, 56);
+  assert.strictEqual(geometry.overflow, true);
+}
+const fitted = StudioHandUX.handDensity(15, 1100, 128);
+assert.ok(fitted.strip > 56 && fitted.strip < 128);
+assert.strictEqual(fitted.overflow, false);
+assert.deepStrictEqual(StudioHandUX.handHiddenCounts(StudioHandUX.handDensity(25, 500, 128), 500, 0).right, 16);
 console.log(JSON.stringify({ ok: true }));
 """
     )
@@ -293,11 +307,18 @@ console.log(JSON.stringify({ ok: true }));
         "triggerCancelManaPayment",
     ):
         assert fn_call in js, fn_call
+    assert "hover(mainBtn" not in js
+    assert "bindHandScrolling(handEl" in js
+    assert "bindHandHover(handEl" in js
+    assert "data-object-id" in js
+    assert "onHandCardActivate(info, atLiveTail)" in js
     for rule in (
         ".hand-dock",
         ".cards.hand-fan",
         ".hand-card",
-        ".fan-dense",
+        ".hand-overflow",
+        ".hand-scroll-controls",
+        ".hand-hover-portal",
         ".card-zoom-modal",
         ".mana-stage-bar",
     ):
