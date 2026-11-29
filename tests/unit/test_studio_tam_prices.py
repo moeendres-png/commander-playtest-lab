@@ -25,6 +25,8 @@ from commander_lab.studio import StudioStore, builder, cache, state_export, tam_
 from commander_lab.studio.tam_import import TAM_COMMANDER_NAME
 from commander_lab.studio.web import create_app
 
+pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
+
 ROOT = Path(__file__).resolve().parents[2]
 HEADER = {"X-Studio": "1"}
 SENTINEL_CENTS = 987_654  # synthetic, appears nowhere else
