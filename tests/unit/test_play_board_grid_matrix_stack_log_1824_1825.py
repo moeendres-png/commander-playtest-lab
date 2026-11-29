@@ -43,20 +43,7 @@ const critical = StudioBoardUX.lifeStatus({{ seat: 1, life: 5, lost: false }});
 const warn = StudioBoardUX.lifeStatus({{ seat: 2, life: 10, lost: false }});
 const ok = StudioBoardUX.lifeStatus({{ seat: 0, life: 40, lost: false }});
 
-// 3. Pairwise Commander-Damage matrix (15 warn, 21 lethal, never summed across commanders)
-const matrixFrame = {{
-  commanders: {{
-    0: {{
-      commanders: [{{ name: "Chulane, Teller of Tales", casts: 1 }}],
-      received: [
-        {{ fromSeat: 1, fromName: "Krenko, Mob Boss", total: 14 }},
-        {{ fromSeat: 2, fromName: "Atraxa, Praetors' Voice", total: 15 }},
-        {{ fromSeat: 3, fromName: "Yuriko, the Tiger's Shadow", total: 21 }}
-      ]
-    }}
-  }}
-}};
-const matrix = StudioBoardUX.buildCommanderMatrix(matrixFrame, 0, seatName);
+// 3. The commander damage matrix moved to seat_plate.js (#1933); its tests are in test_play_table_v2_1933.py
 
 // 4. Casting spotlight on stack controller or active casting decision
 const castFromStack = StudioBoardUX.detectCastingSeat(
@@ -97,7 +84,7 @@ const hiddenLog = StudioBoardUX.classifyLogEntry(
 );
 
 console.log(JSON.stringify({{
-  grid6, focus2, elimNeg, critical, warn, ok, matrix,
+  grid6, focus2, elimNeg, critical, warn, ok,
   castFromStack, castFromDecision, stackRail, longAbilityLog, hiddenLog
 }}));
 """
@@ -110,12 +97,6 @@ console.log(JSON.stringify({{
     assert out["critical"]["dangerLevel"] == "critical"
     assert out["warn"]["dangerLevel"] == "warn"
     assert out["ok"]["dangerLevel"] == "ok"
-
-    rows = out["matrix"]["rows"]
-    assert [r["level"] for r in rows] == ["lethal", "warn", "normal"]
-    assert "Lethal" in rows[0]["badgeText"]
-    assert "15+" in rows[1]["badgeText"]
-    assert rows[2]["total"] == 14 and rows[2]["badgeText"] == ""
 
     assert out["castFromStack"]["seat"] == 2 and "Sol Ring" in out["castFromStack"]["label"]
     assert (
@@ -154,13 +135,15 @@ def test_partie_js_6_seat_matrix_focus_stack_and_50_event_collapsed_log() -> Non
     play_p1a_js = (STATIC / "play_p1a.js").read_text(encoding="utf-8")
     follow_js = (STATIC / "follow.js").read_text(encoding="utf-8")
     cohort_js = (STATIC / "cohort.js").read_text(encoding="utf-8")
+    seat_plate_js = (STATIC / "seat_plate.js").read_text(encoding="utf-8")
+    permanent_state_js = (STATIC / "permanent_state.js").read_text(encoding="utf-8")
     partie_js = (STATIC / "partie.js").read_text(encoding="utf-8")
 
     assert html.index('src="board_ux.js"') < html.index('src="partie.js"')
     assert 'id="table-mode-bar"' in html
     assert 'id="log-search"' in html
     assert "#table.seats-5,#table.seats-6{grid-template-columns:repeat(3,minmax(0,1fr))" in css
-    assert ".seat.life-critical{" in css and ".cmd-dmg-chip.lethal{" in css
+    assert ".seat.life-critical{" in css
     assert "#side input.log-search{flex:0 0 auto;min-width:0;" in css
     assert ".line.here details.log-detail,.line.here .log-detail-body{color:inherit}" in css
 
@@ -397,6 +380,8 @@ const fetch = async (path) => {{
 {play_p1a_js}
 {follow_js}
 {cohort_js}
+{seat_plate_js}
+{permanent_state_js}
 {partie_js.replace("start();", "window.__bootPromise = start();")}
 
 (async () => {{

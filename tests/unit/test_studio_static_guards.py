@@ -490,20 +490,19 @@ def test_new_game_dialog_lists_follow_the_two_server_locks() -> None:
     assert "const OPPONENT_COUNTS = " not in js  # one list per path, no shared list
 
 
-def test_commander_line_shows_engine_values_and_computes_nothing() -> None:
+def test_commander_rows_show_engine_values_and_compute_nothing() -> None:
+    """Re-hosted for #1933: the old commander line is retired, the seat plate shows the same
+    engine values (chips and matrix) and the tax stays a dash until the engine publishes it."""
     js = (STATIC / "partie.js").read_text(encoding="utf-8")
-    rows = js.split("function commanderRows(", 1)[1].split("\nfunction commanderLine(", 1)[0]
-    line = js.split("function commanderLine(", 1)[1].split("\nfunction pilotStateToFrame(", 1)[0]
-    assert "Tax unknown" in line and "Casts unknown" in line
-    # the display text says "commander tax" (it names what the page does not compute); the guard
-    # is about code, so that one title sentence is taken out before the word check
-    shown = "but no commander tax: the page does not work it out."
-    assert shown in line
-    code_line = line.replace(shown, "")
+    plate = (STATIC / "seat_plate.js").read_text(encoding="utf-8")
+    rows = js.split("function commanderRows(", 1)[1].split("\nfunction showCommanderMatrix(", 1)[0]
+    assert "function commanderLine(" not in js
+    assert "provided by the engine once the bridge supports it" in plate
+    assert 'text: "—"' in plate
     for word in ("tax", "21", "* 2", "+ 2"):
-        assert word not in rows and word not in code_line, word
+        assert word not in rows, word
     # damage totals are shown as the engine's own numbers: only assigned, never summed
-    assert "+=" not in rows and "reduce(" not in rows and "reduce(" not in line
+    assert "+=" not in rows and "reduce(" not in rows and "reduce(" not in plate
     assert "commanders," in js.split("function pilotStateToFrame(", 1)[1].split("return {", 1)[1]
 
 
