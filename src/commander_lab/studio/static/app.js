@@ -456,7 +456,7 @@ function updateFilterChip() {
 function setFiltersOpen(open) {
   $("filters-more").hidden = !open;
   $("filter-toggle").setAttribute("aria-expanded", open ? "true" : "false");
-  $("pool").classList.toggle("filters-collapsed", !open);
+  if ($("pool")) $("pool").classList.toggle("filters-collapsed", !open);
 }
 function setupFilterToggle() {
   const small = window.matchMedia && window.matchMedia("(max-height: 800px), (max-width: 1400px)").matches;
@@ -565,7 +565,7 @@ function renderActiveChips() {
 function setupDeckbauChrome() {
   if ($("overflow-open") && $("overflow-menu")) setupOverflowMenu($("overflow-open"), $("overflow-menu"));
   if ($("views-open")) setupOverflowMenu($("views-open"), $("quick-filter-presets"));
-  $("filters-reset").addEventListener("click", () => { if (filterHooks.reset) filterHooks.reset(); });
+  if ($("filters-reset")) $("filters-reset").addEventListener("click", () => { if (filterHooks.reset) filterHooks.reset(); });
   if (typeof StudioDeckbauUx !== "undefined") StudioDeckbauUx.rememberSections(document.querySelectorAll("#filters details.fs-section"), StudioUI);
 }
 function renderPool() {
