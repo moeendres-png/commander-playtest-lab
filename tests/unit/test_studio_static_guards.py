@@ -346,7 +346,7 @@ def test_partie_poll_failures_show_a_connection_banner_not_a_silent_retry() -> N
     follow = js.split("function follow() {", 1)[1].split("async function refreshTitles", 1)[0]
     assert "/* try again */" not in follow
     assert "showConnectionLost(state.pollFailures, error.message)" in follow
-    assert "Verbindung zum Studio unterbrochen" in js
+    assert "Connection to the Studio lost" in js
 
 
 def test_partie_offers_no_time_limit_choice() -> None:
