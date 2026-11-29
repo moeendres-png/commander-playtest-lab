@@ -81,7 +81,7 @@ def test_defender_picker_player_planeswalker_battle_choices_and_warnings() -> No
     player = by_kind["player"]
     assert player["seat"] == 1
     assert player["life"] == 4
-    assert player["valueLabel"] == "Leben: 4"
+    assert player["valueLabel"] == "Life: 4"
     assert player["controllerLabel"] == "Sitz 2"
     assert player["optionIds"] == ["o-player"]
     assert [w["code"] for w in player["warnings"]] == ["lethal"]
@@ -107,9 +107,9 @@ def test_defender_picker_player_planeswalker_battle_choices_and_warnings() -> No
     assert [w["code"] for w in battle["warnings"]] == ["defeats_battle"]
 
     warnings_blob = " ".join(out["warnings"])
-    assert "Tödlicher Schaden möglich" in warnings_blob
-    assert "zerstören" in warnings_blob
-    assert "besiegen" in warnings_blob
+    assert "Lethal damage possible" in warnings_blob
+    assert "Can destroy" in warnings_blob
+    assert "Can defeat" in warnings_blob
 
 
 def test_defender_picker_no_dialog_when_single_legal_defender() -> None:

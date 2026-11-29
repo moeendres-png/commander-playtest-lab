@@ -1075,7 +1075,7 @@
         life,
         loyalty: null,
         defense: null,
-        valueLabel: life !== null ? `Leben: ${life}` : null
+        valueLabel: life !== null ? `Life: ${life}` : null
       };
     }
     const labelTarget = extractAttackLabelTarget(labelText, attackerName);
@@ -1135,35 +1135,35 @@
     const warnings = [];
     if (choice.kind === "player") {
       if (choice.life === null) {
-        warnings.push({ code: "value_unknown", text: `Lebenspunkte von ${choice.label} stehen nicht im Frame` });
+        warnings.push({ code: "value_unknown", text: `Life total of ${choice.label} is not in the frame` });
       } else if (potentialDamage !== null && potentialDamage > 0 && potentialDamage >= choice.life) {
         warnings.push({
           code: "lethal",
-          text: `Tödlicher Schaden möglich: ${attackerName} kann ungeblockt ${potentialDamage} Schaden zufügen (Leben: ${choice.life})`
+          text: `Lethal damage possible: ${attackerName} can deal ${potentialDamage} damage unblocked (life: ${choice.life})`
         });
       }
     } else if (choice.kind === "planeswalker") {
       if (choice.loyalty === null) {
-        warnings.push({ code: "value_unknown", text: `Loyalty von ${choice.label} steht nicht im Frame` });
+        warnings.push({ code: "value_unknown", text: `Loyalty of ${choice.label} is not in the frame` });
       } else if (potentialDamage !== null && potentialDamage > 0 && potentialDamage >= choice.loyalty) {
         warnings.push({
           code: "destroys_planeswalker",
-          text: `Kann ${choice.label} ungeblockt zerstören: ${potentialDamage} Schaden (Loyalty: ${choice.loyalty})`
+          text: `Can destroy ${choice.label} unblocked: ${potentialDamage} damage (loyalty: ${choice.loyalty})`
         });
       }
     } else if (choice.kind === "battle") {
       if (choice.defense === null) {
-        warnings.push({ code: "value_unknown", text: `Defense von ${choice.label} steht nicht im Frame` });
+        warnings.push({ code: "value_unknown", text: `Defense of ${choice.label} is not in the frame` });
       } else if (potentialDamage !== null && potentialDamage > 0 && potentialDamage >= choice.defense) {
         warnings.push({
           code: "defeats_battle",
-          text: `Kann ${choice.label} ungeblockt besiegen: ${potentialDamage} Schaden (Defense: ${choice.defense})`
+          text: `Can defeat ${choice.label} unblocked: ${potentialDamage} damage (defense: ${choice.defense})`
         });
       }
     } else if (choice.kind === "permanent") {
-      warnings.push({ code: "value_unknown", text: `Verteidiger-Wert von ${choice.label} steht nicht im Frame` });
+      warnings.push({ code: "value_unknown", text: `Defender value of ${choice.label} is not in the frame` });
     } else if (choice.kind === "unknown") {
-      warnings.push({ code: "value_unknown", text: `Verteidiger-Daten für ${choice.label} stehen nicht im Frame` });
+      warnings.push({ code: "value_unknown", text: `Defender data for ${choice.label} is not in the frame` });
     }
     return warnings;
   }
@@ -1186,7 +1186,7 @@
     if (!legal.length) return empty;
     const players = Array.isArray(frame.players) ? frame.players : [];
     const opts = options && typeof options === "object" ? options : {};
-    const seatNameFn = typeof opts.seatName === "function" ? opts.seatName : (s) => `Sitz ${s + 1}`;
+    const seatNameFn = typeof opts.seatName === "function" ? opts.seatName : (s) => `Seat ${s + 1}`;
     const facts = opts.facts && typeof opts.facts === "object" ? opts.facts : null;
     const psPlayers = Array.isArray(pendingDecision.pilot_state && pendingDecision.pilot_state.players)
       ? pendingDecision.pilot_state.players
@@ -1214,14 +1214,14 @@
       const found = findCardAcrossBoard(frame, attackerId, null, psCardById, facts, pendingDecision.seat);
       const atkCard = found ? found.card : null;
       const firstMeta = atkOptions[0].metadata && typeof atkOptions[0].metadata === "object" ? atkOptions[0].metadata : {};
-      const attackerName = (atkCard && atkCard.name) || firstMeta.name || "Angreifer";
+      const attackerName = (atkCard && atkCard.name) || firstMeta.name || "Attacker";
       const potentialDamage = attackerPotentialDamage(atkCard);
 
       const attackerWarnings = [];
       if (atkCard && MUST_BE_BLOCKED_RE.test(selfKeywordText(atkCard))) {
         attackerWarnings.push({
           code: "must_be_blocked",
-          text: `${attackerName} muss geblockt werden, wenn möglich (Kartentext)`
+          text: `${attackerName} must be blocked if able (card text)`
         });
       }
 

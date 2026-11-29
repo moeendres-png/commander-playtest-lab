@@ -89,10 +89,10 @@ const assert = require("assert");
 const pending = {pending};
 const localized = StudioPrompts.localizePrompt(pending, "choose_use");
 assert.ok(localized.startsWith("Chulane, Teller of Tales"), localized);
-assert.ok(localized.includes("in die Kommandozone statt in die Hand legen?"), localized);
-assert.ok(localized.indexOf("Kommandozone") < localized.indexOf("Hand"), "destination first: " + localized);
-assert.ok(localized.includes("bisher 2\u00d7 aus der Kommandozone gewirkt"), localized);
-assert.ok(localized.includes("+{{2}} mehr"), localized);
+assert.ok(localized.includes("put into the command zone instead of your hand?"), localized);
+assert.ok(localized.indexOf("command zone") < localized.indexOf("your hand"), "destination first: " + localized);
+assert.ok(localized.includes("cast from the command zone 2\u00d7 so far"), localized);
+assert.ok(localized.includes("+{{2}} more"), localized);
 // the published count is a fact; a tax total is never derived from it
 assert.ok(!localized.includes("{{4}}"), "derived tax total leaked: " + localized);
 const nodes = h("div", {{}}, ...StudioPrompts.renderRichGameText(h, localized));
@@ -107,7 +107,7 @@ assert.deepStrictEqual(info, {{
 console.log(JSON.stringify({{ localized }}));
 """
     )
-    assert "Steuer-Folge" in str(data["localized"])
+    assert "Tax sequence" in str(data["localized"])
 
 
 def test_prompt_omits_count_when_engine_publishes_none() -> None:
@@ -135,9 +135,9 @@ const out = {{}};
 for (const [name, pending] of Object.entries({json.dumps(cases)})) {{
   const parsed = JSON.parse(pending);
   const localized = StudioPrompts.localizePrompt(parsed, "choose_use");
-  assert.ok(localized.includes("statt in den Friedhof legen?"), name + ": " + localized);
-  assert.ok(!localized.includes("bisher"), name + " invented a count: " + localized);
-  assert.ok(localized.includes("+{{2}} mehr"), name + ": " + localized);
+  assert.ok(localized.includes("instead of the graveyard?"), name + ": " + localized);
+  assert.ok(!localized.includes("so far"), name + " invented a count: " + localized);
+  assert.ok(localized.includes("+{{2}} more"), name + ": " + localized);
   out[name] = localized;
 }}
 // the log/answer path passes only the raw text: name and zone still parse, count stays unknown
@@ -146,7 +146,7 @@ const fromText = StudioPrompts.localizePrompt(
   "choose_use"
 );
 assert.ok(fromText.includes("Chulane, Teller of Tales"), fromText);
-assert.ok(!fromText.includes("bisher"), fromText);
+assert.ok(!fromText.includes("so far"), fromText);
 console.log(JSON.stringify(out));
 """
     )
@@ -175,11 +175,11 @@ const info = StudioPrompts.commandZoneReturnInfo(pending);
 assert.strictEqual(info.casts, null);
 const localized = StudioPrompts.localizePrompt(pending, "choose_use");
 assert.ok(!localized.includes("4"), "foreign cast count leaked: " + localized);
-assert.ok(!localized.includes("bisher"), localized);
+assert.ok(!localized.includes("so far"), localized);
 console.log(JSON.stringify({{ localized }}));
 """
     )
-    assert "Kommandozone" in str(data["localized"])
+    assert "command zone" in str(data["localized"])
 
 
 def test_prompt_partner_commanders_pick_the_named_casts() -> None:
@@ -203,11 +203,11 @@ def test_prompt_partner_commanders_pick_the_named_casts() -> None:
         f"""
 const assert = require("assert");
 const named = StudioPrompts.localizePrompt({named}, "choose_use");
-assert.ok(named.includes("statt in die Bibliothek legen?"), named);
-assert.ok(named.includes("bisher 3\u00d7 aus der Kommandozone gewirkt"), named);
+assert.ok(named.includes("instead of the library?"), named);
+assert.ok(named.includes("cast from the command zone 3\u00d7 so far"), named);
 const unnamed = StudioPrompts.localizePrompt({unnamed}, "choose_use");
-assert.ok(unnamed.startsWith("Deinen Commander"), unnamed);
-assert.ok(!unnamed.includes("bisher"), "ambiguous partner count must stay unknown: " + unnamed);
+assert.ok(unnamed.startsWith("Your commander"), unnamed);
+assert.ok(!unnamed.includes("so far"), "ambiguous partner count must stay unknown: " + unnamed);
 console.log(JSON.stringify({{ named, unnamed }}));
 """
     )
@@ -220,20 +220,20 @@ def test_prompt_zone_phrasings_and_old_engine_wording() -> None:
 const assert = require("assert");
 const cases = [
   ["Move Koma, Cosmos Serpent to command zone instead of your graveyard?",
-   "Koma, Cosmos Serpent in die Kommandozone statt in den Friedhof legen?"],
+   "Koma, Cosmos Serpent put into the command zone instead of the graveyard?"],
   ["Move Koma, Cosmos Serpent to command zone instead of exile?",
-   "Koma, Cosmos Serpent in die Kommandozone statt ins Exil legen?"],
+   "Koma, Cosmos Serpent put into the command zone instead of exile?"],
   ["Put commander into the command zone instead of your hand?",
-   "Deinen Commander in die Kommandozone statt in die Hand legen?"],
+   "Your commander put into the command zone instead of your hand?"],
   ["Put commander into the command zone?",
-   "Deinen Commander in die Kommandozone legen?"],
+   "Your commander put into the command zone?"],
   ["Move your commander to the command zone instead of your exile?",
-   "Deinen Commander in die Kommandozone statt ins Exil legen?"],
+   "Your commander put into the command zone instead of exile?"],
 ];
 for (const [raw, expectedStart] of cases) {
   const localized = StudioPrompts.localizePrompt(raw, "choose_use");
   assert.ok(localized.startsWith(expectedStart), raw + " -> " + localized);
-  assert.ok(localized.includes("Steuer-Folge:"), localized);
+  assert.ok(localized.includes("Tax sequence:"), localized);
 }
 console.log(JSON.stringify({ ok: true }));
 """
@@ -247,11 +247,11 @@ def test_other_choose_use_prompts_unchanged() -> None:
 const assert = require("assert");
 assert.strictEqual(
   StudioPrompts.localizePrompt("Do you want to draw a card?", "choose_use"),
-  "Möchtest du diesen Effekt nutzen? (Do you want to draw a card)"
+  "Would you like to use this effect? (Do you want to draw a card)"
 );
 assert.strictEqual(
   StudioPrompts.localizePrompt("Select target", "target"),
-  "Wähle ein legales Ziel für diesen Zauber oder diese Fähigkeit."
+  "Choose a legal target for this spell or ability."
 );
 assert.strictEqual(StudioPrompts.commandZoneReturnInfo("Do you want to draw a card?"), null);
 assert.strictEqual(StudioPrompts.commandZonePresetChoice("Do you want to draw a card?"), null);
