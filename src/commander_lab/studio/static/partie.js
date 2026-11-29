@@ -1004,7 +1004,10 @@ function grouped(cards) {
     position += 1;
     const own = state.clickActive && card.object_id && state.click.objects[card.object_id] ? card.object_id : null;
     // a face-down permanent is never stacked: its tile stands alone
-    const faceDownOwn = StudioPermanentState.isFaceDown(card) ? (card.object_id || `face-down-${position}`) : null;
+    const faceDown = typeof StudioPermanentState !== "undefined"
+      ? StudioPermanentState.isFaceDown(card)
+      : (card.face_down === true || card.name === "(verdeckt)");
+    const faceDownOwn = faceDown ? (card.object_id || `face-down-${position}`) : null;
     const previewOwn = card.object_id && state.combatPreview && state.combatPreview.creatureOutcomes && state.combatPreview.creatureOutcomes[card.object_id] ? card.object_id : null;
     const key = JSON.stringify([card.name, card.tapped, card.power, card.toughness, card.damage, card.counters || null, own || previewOwn, faceDownOwn]);
     const entry = groups.get(key) || { card, count: 0 };
@@ -1013,7 +1016,16 @@ function grouped(cards) {
   return [...groups.values()];
 }
 function permanentTile({ card, count }, frame) {
-  const model = StudioPermanentState.tileModel(card, isCreature(card.name, card));
+  const model = typeof StudioPermanentState !== "undefined"
+    ? StudioPermanentState.tileModel(card, isCreature(card.name, card))
+    : {
+        pt: null,
+        damage: null,
+        damageAmount: null,
+        counters: [],
+        faceDown: card.face_down === true || card.name === "(verdeckt)",
+        ownerMarker: null
+      };
   let attacking = false;
   let blocking = false;
   let targeted = false;
@@ -1171,7 +1183,7 @@ function seatPanel(player, frame) {
         ? StudioPrompts.renderManaPoolPips(h, player.mana_pool)
         : h("span", { class: "stat" }, `Mana ${Object.entries(player.mana_pool).map(([color, amount]) => `${amount} ${POOL_COLORS[color] || color}`).join(", ")}`))
     : null;
-  const plate = StudioSeatPlate.buildPlate(h, {
+  const plateArgs = {
     seat: player.seat,
     own: ownSeat,
     lifeText: lifeInfo.displayLife,
@@ -1180,7 +1192,7 @@ function seatPanel(player, frame) {
     label: seatLabel(player.seat),
     nameTitle: [seatLabel(player.seat), info.deck_id, info.pilot === "Mensch" ? "Human" : null, info.style !== undefined && info.pilot !== "Mensch" ? `AI style ${info.style} (${info.style_name || ""})` : null].filter(Boolean).join(" · "),
     poison: player.poison,
-    chips: StudioSeatPlate.damageChips(commanderInfo ? commanderInfo.received : []),
+    chips: typeof StudioSeatPlate !== "undefined" ? StudioSeatPlate.damageChips(commanderInfo ? commanderInfo.received : []) : [],
     hasMatrix: Boolean(frame.commanders),
     onMatrix: () => showCommanderMatrix(frame),
     statusNodes: [seatDeltaPill, ...statusCandidates.slice(0, narrowPlate ? 1 : 2)].filter(Boolean),
@@ -1200,15 +1212,35 @@ function seatPanel(player, frame) {
       title: isFocused ? "Back to the table grid" : `Show seat ${player.seat + 1} large in focus`,
       onclick: () => toggleFocusSeat(player.seat)
     }, isFocused ? "⊞" : "🔍", h("span", { class: "btn-text" }, isFocused ? " Grid" : " Focus"))
-  });
-  const stats = StudioSeatPlate.buildStats(h, {
-    own: ownSeat,
-    handCount: player.hand_count,
-    libraryCount: player.library_count,
-    yardNode: yard,
-    exileNode: exileStat,
-    planNode: info.deck_plan ? h("button", { type: "button", class: "stat link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan") : null
-  });
+  };
+  // if the seat-plate module failed to load, the plate degrades to life, name and the seat controls
+  // instead of taking the whole board render down with it
+  const plate = typeof StudioSeatPlate !== "undefined"
+    ? StudioSeatPlate.buildPlate(h, plateArgs)
+    : h("div", { class: `seat-plate danger-${lifeInfo.dangerLevel}` },
+        h("span", { class: lifeCls, "data-danger": lifeInfo.dangerLevel, title: "Life total" }, String(lifeInfo.displayLife)),
+        h("b", { class: `seat-name s${player.seat}`, title: plateArgs.nameTitle || plateArgs.name }, plateArgs.name),
+        plateArgs.label ? h("span", { class: "seat-label", title: plateArgs.label }, plateArgs.label) : null,
+        ...plateArgs.statusNodes,
+        ...plateArgs.extraNodes,
+        plateArgs.pickNode,
+        plateArgs.focusNode);
+  const planNode = info.deck_plan ? h("button", { type: "button", class: "stat link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan") : null;
+  const stats = typeof StudioSeatPlate !== "undefined"
+    ? StudioSeatPlate.buildStats(h, {
+        own: ownSeat,
+        handCount: player.hand_count,
+        libraryCount: player.library_count,
+        yardNode: yard,
+        exileNode: exileStat,
+        planNode
+      })
+    : h("div", { class: "zone-stats" },
+        h("span", { class: "hand-count stat", title: "Cards in this hand" }, `Hand ${Number.isFinite(player.hand_count) ? player.hand_count : "—"}`),
+        h("span", { class: "stat" }, `Library ${Number.isFinite(player.library_count) ? player.library_count : "—"}`),
+        yard,
+        exileStat,
+        planNode);
   return h("div", { class: classes, "data-seat": String(player.seat) },
     plate,
     permLine(player.seat, "others", [...commandTiles(player), ...others.map((item) => permanentTile(item, frame))]),
@@ -1316,6 +1348,13 @@ function commanderRows(ps) {
 function showCommanderMatrix(frame) {
   finishConfirmModal(false);
   const box = $("modal-box"); box.textContent = ""; box.className = "plain"; box.dataset.zone = "";
+  if (typeof StudioSeatPlate === "undefined") {
+    box.append(
+      h("p", { class: "muted" }, "Commander damage matrix unavailable (seat plate module not loaded)."),
+      h("p", null, h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Close")));
+    $("modal").hidden = false;
+    return;
+  }
   const model = StudioSeatPlate.matrix(frame.commanders, frame.players.map((p) => p.seat));
   box.append(...StudioSeatPlate.buildMatrixDialog(h, model, seatName, () => { $("modal").hidden = true; }));
   $("modal").hidden = false;

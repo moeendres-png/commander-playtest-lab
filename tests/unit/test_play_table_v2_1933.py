@@ -39,6 +39,16 @@ def _run(module: str, body: str) -> object:
     )
 
 
+def _node_stdin(script: str) -> object:
+    # full-page harnesses exceed the argv limit of `node -e`; feed the script on stdin instead
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("NOT_RUN: node binary unavailable")
+    proc = subprocess.run([node, "-"], input=script, check=False, capture_output=True, text=True)
+    assert proc.returncode == 0, f"node failed:\n{proc.stderr}"
+    return json.loads(proc.stdout)
+
+
 # ---- milestone 1: geometry -------------------------------------------------------------------
 
 
@@ -589,3 +599,238 @@ def test_stack_rows_keep_their_own_object_id_for_clicks() -> None:
     js = _text("partie.js")
     rail = js.split("function renderStackRail(", 1)[1].split("\nfunction render()", 1)[0]
     assert "objectId: item.objectId" in rail and "data-stack-object-id" in rail
+
+
+# ---- module-load failure degrades instead of breaking the board render -----------------------
+
+
+def test_grouped_falls_back_when_permanent_state_module_is_missing() -> None:
+    js = _text("partie.js")
+    fn = (
+        "function grouped("
+        + js.split("function grouped(", 1)[1].split("\nfunction permanentTile(", 1)[0]
+    )
+    cards = """[
+        {object_id: 'a', name: '(verdeckt)', face_down: true, tapped: false, power: 2, toughness: 2},
+        {object_id: 'b', name: '(verdeckt)', face_down: true, tapped: false, power: 2, toughness: 2},
+        {object_id: 'c', name: 'Spirit', tapped: false, power: 1, toughness: 1},
+        {object_id: 'd', name: 'Spirit', tapped: false, power: 1, toughness: 1}]"""
+    out = _node(
+        "const state = {clickActive: false, click: {objects: {}}, combatPreview: null}; "
+        f"{fn}\n"
+        f"const out = grouped({cards}).map((g) => [g.card.name, g.count]); "
+        "console.log(JSON.stringify(out));"
+    )
+    # no StudioPermanentState in scope: face-down cards still never stack, twins still group
+    assert out == [["(verdeckt)", 1], ["(verdeckt)", 1], ["Spirit", 2]]
+
+
+def test_board_renders_degraded_without_seat_plate_and_permanent_state() -> None:
+    modules = (
+        "prompts.js",
+        "hand_ux.js",
+        "turn_bar.js",
+        "board_ux.js",
+        "vorspulen.js",
+        "boardclick.js",
+        "replay.js",
+        "play_p1a.js",
+        "follow.js",
+        "cohort.js",
+    )
+    joined = "\n".join(_text(name) for name in modules)
+    partie_js = _text("partie.js")
+    script = (
+        """
+const elements = new Map();
+function makeEl(tag, id) {
+  const listeners = new Map();
+  const el = {
+    nodeType: 1,
+    tagName: String(tag || "div").toUpperCase(),
+    id: id || "",
+    className: "",
+    dataset: {},
+    children: [],
+    hidden: false,
+    disabled: false,
+    checked: false,
+    value: "",
+    options: [],
+    title: "",
+    style: {},
+    parentNode: null,
+    _text: "",
+    classList: {
+      _set: new Set(),
+      add(...cs) { cs.forEach(c => this._set.add(c)); el.className = [...this._set].join(" "); },
+      remove(...cs) { cs.forEach(c => this._set.delete(c)); el.className = [...this._set].join(" "); },
+      toggle(c, f) { if (f === undefined ? !this._set.has(c) : f) this._set.add(c); else this._set.delete(c); el.className = [...this._set].join(" "); },
+      contains(c) { return this._set.has(c); }
+    },
+    get textContent() { return this._text + this.children.map(c => c.textContent || "").join(" "); },
+    set textContent(v) { this._text = String(v ?? ""); this.children = []; },
+    setAttribute(k, v) { this[k] = String(v); },
+    getAttribute(k) { return this[k] ?? null; },
+    append(...kids) {
+      for (const k of kids.flat()) {
+        if (k === null || k === undefined || k === false) continue;
+        if (typeof k === "string" || typeof k === "number") { this._text += String(k); }
+        else { k.parentNode = this; this.children.push(k); }
+      }
+    },
+    replaceChildren(...kids) { this._text = ""; this.children = []; this.append(...kids); },
+    replaceWith(other) {
+      if (!this.parentNode) return;
+      const idx = this.parentNode.children.indexOf(this);
+      if (idx >= 0) { other.parentNode = this.parentNode; this.parentNode.children[idx] = other; }
+    },
+    remove() {
+      if (!this.parentNode) return;
+      this.parentNode.children = this.parentNode.children.filter(c => c !== this);
+    },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    dispatch(type, ev) {
+      for (const fn of listeners.get(type) || []) fn(ev || { target: this, currentTarget: this, stopPropagation() {}, preventDefault() {} });
+    },
+    click() { this.dispatch("click"); },
+    closest() { return null; },
+    scrollIntoView() {},
+    focus() {},
+    querySelectorAll(sel) {
+      const out = [];
+      const walk = (node) => {
+        for (const c of node.children || []) {
+          if (sel === "button:not([disabled])" && c.tagName === "BUTTON" && !c.disabled) out.push(c);
+          if (sel === "input:not([disabled]), button:not([disabled])" && (c.tagName === "INPUT" || c.tagName === "BUTTON") && !c.disabled) out.push(c);
+          walk(c);
+        }
+      };
+      walk(this);
+      return out;
+    },
+    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+  };
+  return el;
+}
+for (const id of [
+  "brand", "top", "game-select", "sim-pill", "game-info", "concede-btn", "delete-game", "new-game",
+  "bridge-status", "conn-status", "sr-announce", "controls", "replay-controls", "first", "prev-turn",
+  "back", "play", "next", "next-turn", "turn-jump", "skip", "position", "replay-note", "speed",
+  "hold-confirm-wrap", "hold-confirm-toggle",
+  "pass-element", "pass-once", "pass-continue", "pass-to-my-turn", "pass-rule", "where", "ff-status",
+  "phase-bar", "table-mode-bar", "board-bar", "table", "spectator-status", "human-decision", "now",
+  "own-combat", "stack", "stack-count", "log-search", "log", "decision-bar", "hand-dock", "mana-stage-bar",
+  "hand-title", "hand-summary", "hand", "preview", "preview-info", "board-menu", "board-links", "modal",
+  "modal-box", "toast"
+]) elements.set(id, makeEl(id === "log-search" ? "input" : "div", id));
+elements.get("hold-confirm-toggle").checked = true;
+elements.get("skip").checked = false;
+
+const document = {
+  getElementById: (id) => elements.get(id) || null,
+  createElement: (tag) => makeEl(tag, ""),
+  createTextNode: (t) => ({ nodeType: 3, textContent: String(t) }),
+  addEventListener() {},
+  querySelectorAll() { return []; },
+  querySelector() { return null; },
+  activeElement: null
+};
+const window = { addEventListener() {}, location: { search: "" }, innerWidth: 1280 };
+const location = window.location;
+const history = { replaceState() {} };
+const sessionStorage = { getItem() { return null; }, removeItem() {} };
+const StudioUI = {
+  germanError: (e) => String(e),
+  classifyError: () => ({ title: "F", sentence: "S", actions: [] }),
+  renderErrorCard: () => makeEl("div"),
+  sanitizeTechnicalText: (s) => s,
+  kids: (...a) => a.flat().filter(Boolean),
+  setControlsBusy() {},
+  createBusyView: () => null
+};
+
+const players2 = [0, 1].map((s) => ({
+  seat: s,
+  life: 40,
+  poison: 0,
+  hand_count: 3,
+  library_count: 70,
+  lost: false,
+  won: false,
+  battlefield: s === 0 ? [
+    { object_id: "m1", name: "Mystic Snake", tapped: false, power: 2, toughness: 2, damage: 1, counters: { "+1/+1": 1 } },
+    { object_id: "f1", name: "(verdeckt)", face_down: true, tapped: false },
+    { object_id: "l1", name: "Forest", tapped: false }
+  ] : [],
+  graveyard: [],
+  command: ["Chulane, Teller of Tales"],
+  command_ids: [`cmd-${s}`],
+  exile_count: 0,
+  exile: []
+}));
+const frame0 = {
+  n: 1, turn: 1, phase: "precombat_main", step: "precombat_main",
+  active_seat: 0, seat: 0, decision_class: "priority",
+  prompt: "Priority: choose an action", options: 2, chosen: [], source: "Mystic Snake",
+  players: players2, stack: [],
+  commanders: { 0: { commanders: [{ name: "Chulane, Teller of Tales", casts: 1 }], received: [{ fromSeat: 1, fromName: "Krenko", total: 5 }] } }
+};
+const seatsHead = players2.map((_, i) => ({ seat: i, deck_id: `d${i}`, commanders: [`Cmd ${i + 1}`] }));
+const fetch = async (path) => {
+  const ok = (payload) => ({ ok: true, status: 200, statusText: "OK", json: async () => payload });
+  if (path === "/api/games") return ok([{ game_id: "g2", running: false, frames: 1, header: { seats: seatsHead } }]);
+  if (path.startsWith("/api/games/g2?")) return ok({
+    start: 0, total: 1, running: false, interactive: false, cohort: "played",
+    header: { seed: 42, engine_commit: "abc", seats: seatsHead },
+    result: { status: "finished", winner_seats: [0] },
+    frames: [frame0]
+  });
+  if (path === "/api/public-cards") return ok({ "Mystic Snake": { type_line: "Creature — Snake" }, "Forest": { type_line: "Basic Land — Forest" } });
+  return ok({});
+};
+"""
+        + joined
+        + "\n"
+        + partie_js.replace("start();", "window.__bootPromise = start();")
+        + """
+(async () => {
+  await window.__bootPromise;
+  go(0);
+  const tableEl = elements.get("table");
+  const seatPanels = tableEl.children.filter(c => (c.className || "").includes("seat"));
+  const seat0Text = seatPanels.length ? seatPanels[0].textContent : "";
+  let permTiles = 0;
+  const walk = (node) => {
+    for (const c of node.children || []) {
+      if ((c.className || "").split(" ").includes("perm")) permTiles += 1;
+      walk(c);
+    }
+  };
+  walk(tableEl);
+  showCommanderMatrix(frame0);
+  const matrixText = elements.get("modal-box").textContent;
+  console.log(JSON.stringify({
+    seatCount: seatPanels.length,
+    seat0HasLife: seat0Text.includes("40"),
+    seat0HasHand: seat0Text.includes("Hand 3"),
+    seat0HasLibrary: seat0Text.includes("Library 70"),
+    permTiles,
+    matrixUnavailable: matrixText.includes("unavailable")
+  }));
+})();
+"""
+    )
+    out = _node_stdin(script)
+    # seat_plate.js and permanent_state.js are deliberately NOT loaded above: the board must
+    # still render (life, hand/library counts, permanent tiles) and the matrix must degrade
+    # to its unavailable note instead of throwing
+    assert out["seatCount"] == 2
+    assert out["seat0HasLife"] is True
+    assert out["seat0HasHand"] is True
+    assert out["seat0HasLibrary"] is True
+    assert out["permTiles"] >= 4
+    assert out["matrixUnavailable"] is True
