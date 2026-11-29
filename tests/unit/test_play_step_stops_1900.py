@@ -141,7 +141,7 @@ assert.strictEqual(ev(prio("declare_blockers", "p1"), "big_moments", { haltComba
 // turn a stop ON where the profile passes (opponent upkeep under auto_pass)
 const on = ev(prio("upkeep", "p1"), "auto_pass", { stepStops: { opponent: { upkeep: true } } });
 assert.strictEqual(on.action, "stop");
-assert.ok(on.reason.includes("Versorgung") && on.reason.includes("fremder Zug"));
+assert.ok(on.reason.includes("Upkeep") && on.reason.includes("opponent's turn"));
 // turn a stop OFF where the profile halts (opponent end step under big_moments)
 assert.strictEqual(
   ev(prio("end_turn", "p1"), "big_moments", { stepStops: { opponent: { end_turn: false } } }).action,
@@ -164,7 +164,7 @@ assert.strictEqual(
 );
 const ownStop = ev(prio("upkeep", "p0"), "auto_pass", { stepStops: { own: { upkeep: true } } });
 assert.strictEqual(ownStop.action, "stop");
-assert.ok(ownStop.reason.includes("eigener Zug"));
+assert.ok(ownStop.reason.includes("your turn"));
 console.log(JSON.stringify({ ok: true }));
 """
     )
@@ -189,7 +189,7 @@ const playable = ev(
   { stepStops: { opponent: { upkeep: false } } }
 );
 assert.strictEqual(playable.action, "stop");
-assert.ok(playable.reason.includes("spielbare Aktionen"));
+assert.ok(playable.reason.includes("playable actions"));
 
 // a non-empty stack halts even where the step stop was explicitly switched off
 const stacked = ev(

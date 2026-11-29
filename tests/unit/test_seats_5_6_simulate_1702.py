@@ -28,6 +28,8 @@ from commander_lab.studio.web import create_app
 from tests.unit.test_studio_card_outcomes import DECK, _hash, _seats, _simple_frames, _write_log
 from tests.unit.test_studio_experiments import _cards, _seed
 
+pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
+
 HEADERS = {"X-Studio": "1"}
 PODS = tuple(launch.POD_PRESETS)
 
