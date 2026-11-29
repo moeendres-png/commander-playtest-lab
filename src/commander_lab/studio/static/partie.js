@@ -3577,7 +3577,7 @@ async function refreshTitles() {
 function gameTitle(game) {
   const hdr = game.header || {};
   const seats = (hdr.seats || []).map((seat) => (seat.commanders || []).join(" + ") || seat.deck_id).filter(Boolean).join(" · ");
-  const cohortMark = StudioCohort.mark(game);
+  const cohortMark = StudioCohort.mark(game, "en");
   const res = game.result || {};
   const reachedEnd = Boolean(game.game_reached_engine_end || res.game_reached_engine_end);
   const shutdownDisp = game.shutdown_disposition || res.shutdown_disposition || "";
