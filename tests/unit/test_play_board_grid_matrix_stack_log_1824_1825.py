@@ -153,6 +153,7 @@ def test_partie_js_6_seat_matrix_focus_stack_and_50_event_collapsed_log() -> Non
     replay_js = (STATIC / "replay.js").read_text(encoding="utf-8")
     play_p1a_js = (STATIC / "play_p1a.js").read_text(encoding="utf-8")
     follow_js = (STATIC / "follow.js").read_text(encoding="utf-8")
+    snapshot_store_js = (STATIC / "snapshot_store.js").read_text(encoding="utf-8")
     cohort_js = (STATIC / "cohort.js").read_text(encoding="utf-8")
     partie_js = (STATIC / "partie.js").read_text(encoding="utf-8")
 
@@ -396,6 +397,7 @@ const fetch = async (path) => {{
 {replay_js}
 {play_p1a_js}
 {follow_js}
+{snapshot_store_js}
 {cohort_js}
 {partie_js.replace("start();", "window.__bootPromise = start();")}
 
