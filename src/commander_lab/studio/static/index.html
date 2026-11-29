@@ -15,17 +15,12 @@
 <header id="brand" class="app-shell" data-title="Deckbau"></header>
 <script src="shell.js"></script>
 <header id="top">
-  <div class="wb-cluster wb-cluster-deck" role="group" aria-label="Deck">
+  <div class="top-deck">
     <span id="wb-identity" class="wb-identity" hidden></span>
     <label>Deck <select id="deck-select"></select></label>
-    <button id="new-deck" type="button">Neues Deck</button>
-    <button id="import-text" type="button">Deckliste einfügen</button>
-  </div>
-  <div class="wb-cluster wb-cluster-variant" role="group" aria-label="Variante">
     <label>Variante <select id="branch-select"></select></label>
-    <button id="new-branch" type="button">Neue Variante</button>
   </div>
-  <div class="wb-cluster wb-cluster-status" role="group" aria-label="Stand">
+  <div class="top-status" role="group" aria-label="Stand">
     <span id="counter" class="pill">0 / 100</span>
     <span id="check-pill" class="pill">Prüfung</span>
     <span id="save-state" class="muted"></span>
@@ -36,53 +31,102 @@
     <button type="button" data-mode="build" aria-label="Arbeitsmodus Bauen" class="on" aria-pressed="true"><span class="wb-mode-icon" aria-hidden="true">◫</span> <span class="wb-label">Bauen</span></button>
     <button type="button" data-mode="analyze" aria-label="Arbeitsmodus Analysieren" aria-pressed="false"><span class="wb-mode-icon" aria-hidden="true">◨</span> <span class="wb-label">Analysieren</span></button>
   </div>
-  <div class="wb-cluster wb-cluster-tools" role="group" aria-label="Werkzeuge">
-    <button id="quick-add-open" type="button" title="Karte per Tastatur suchen und hinzufügen (Strg+K oder /)">Schnell hinzufügen <kbd>Strg K</kbd></button>
-    <button id="wb-commands" type="button" class="ghost" title="Befehle: Ansichten, Speichern, Export … (Strg+Umschalt+K oder &gt;)" aria-label="Befehle öffnen">⌘ <span class="wb-label">Befehle</span></button>
-    <button id="wb-help-open" type="button" class="ghost" title="Tastenkürzel (?)" aria-label="Tastenkürzel zeigen">?</button>
-  </div>
-  <div class="wb-cluster wb-cluster-actions" role="group" aria-label="Speichern und Ausgabe">
-    <button id="save" type="button" class="primary">Als Stand speichern</button>
-    <button id="deck-labels" type="button" title="Deine Archetyp-Marken für dieses Deck (nur zum Ordnen, keine Wertung)">Marken: keine</button>
-    <button id="history" type="button">Verlauf</button>
-    <button id="export" type="button">Export</button>
-  </div>
+  <button id="quick-add-open" type="button" class="top-search" title="Karte per Tastatur suchen und hinzufügen (Strg+K oder /)"><span class="top-search-icon" aria-hidden="true">⌕</span><span class="top-search-text">Karte suchen oder hinzufügen</span> <kbd>Strg K</kbd></button>
+  <button id="save" type="button" class="primary">Als Stand speichern</button>
+  <span class="menu-wrap">
+    <button id="overflow-open" type="button" class="ghost" aria-haspopup="menu" aria-expanded="false" aria-controls="overflow-menu" aria-label="Weitere Aktionen" title="Weitere Aktionen: neues Deck, Variante, Verlauf, Export, Befehle"><span aria-hidden="true">⋯</span></button>
+    <div id="overflow-menu" class="menu-panel" role="menu" aria-label="Weitere Aktionen" hidden>
+      <button id="new-deck" type="button" role="menuitem">Neues Deck</button>
+      <button id="import-text" type="button" role="menuitem">Deckliste einfügen</button>
+      <button id="new-branch" type="button" role="menuitem">Neue Variante</button>
+      <button id="deck-labels" type="button" role="menuitem" title="Deine Archetyp-Marken für dieses Deck (nur zum Ordnen, keine Wertung)">Marken: keine</button>
+      <button id="history" type="button" role="menuitem">Verlauf</button>
+      <button id="export" type="button" role="menuitem">Export</button>
+      <button id="wb-commands" type="button" role="menuitem" title="Befehle: Ansichten, Speichern, Export … (Strg+Umschalt+K oder &gt;)">Befehle</button>
+      <button id="wb-help-open" type="button" role="menuitem" title="Tastenkürzel (?)">Tastenkürzel</button>
+    </div>
+  </span>
 </header>
 <div id="data-state"></div>
 <div id="auto-deck-note" class="auto-deck-note" role="status" hidden></div>
 <main>
   <section id="pool">
-    <div id="filters">
-      <input id="q" aria-label="Karten suchen" type="search" placeholder="Suche in Name, Typ und Text" autocomplete="off">
-      <span id="color-filter" class="chips"></span>
-      <button id="filter-toggle" type="button" aria-controls="filters-more" aria-expanded="true" title="Weitere Filter ein- oder ausklappen">Filter <span id="filter-count" class="pill warn" hidden></span></button>
-      <div id="filters-more">
-      <select id="type-filter" aria-label="Kartentyp"></select>
-      <select id="role-filter" aria-label="Rolle"></select>
-      <select id="label-filter" title="Nach deinen Archetyp-Marken filtern"></select>
-      <label>Manawert <input id="mv-min" aria-label="Manawert von" type="number" min="0" max="20" placeholder="von">
-        <input id="mv-max" aria-label="Manawert bis" type="number" min="0" max="20" placeholder="bis"></label>
-      <label><input id="f-free" type="checkbox" checked> nur freie</label>
-      <label><input id="f-notin" type="checkbox"> nicht im Deck</label>
-      <label><input id="f-fav" type="checkbox"> Favoriten</label>
-      <label><input id="f-excl" type="checkbox"> Ausgeschlossene zeigen</label>
-      <label title="Zeigt an jeder Karte die aktuelle Stufe des Stärke-Index (Schätzung aus Nutzungsdaten, Einstellungen der Tierliste)."><input id="f-tier" type="checkbox" checked> Stufe zeigen</label>
-      <label id="f-sim-label"><input id="f-sim" type="checkbox"> <span id="f-sim-text">Simulator-bereit</span></label>
-      <label title="Ergänzt den Pool um fehlende Commander-legale Karten (Korpus, EDHREC, Planeswalker, Proliferate; reine Kartenliste)."><input id="f-unowned" type="checkbox"> Zukauf-Pool (fehlende Karten)</label>
-      <label>Vergleichsgruppe <select id="cohort"></select></label>
-      <span id="bracket-bar" class="chips" aria-label="Bracket-Schnellwahl"></span>
-      <span id="gc-band-bar" class="chips" aria-label="Game-Changer-Band (regelabgeleitet, kein Bracket)"></span>
-      <label>Universum <select id="universe"></select></label>
-      <span id="universe-info" class="muted"></span>
-      <label>Sortierung <select id="sort"></select></label>
-      <span id="quick-filter-presets" class="chips" aria-label="Filter-Schnellansichten"></span>
+    <aside id="filters" aria-label="Filter">
+      <div class="fs-head">
+        <button id="filter-toggle" type="button" aria-controls="filters-more" aria-expanded="true" title="Filter ein- oder ausklappen"><span class="ft-icon" aria-hidden="true">☰</span><span class="ft-label">Filter</span> <span id="filter-count" class="pill warn" hidden></span></button>
       </div>
-      <span class="chips" id="view-toggle"></span>
-      <button id="columns" type="button">Spalten</button>
-      <span id="pool-count" class="muted"></span>
+      <div class="fs-search">
+        <input id="q" aria-label="Karten suchen" type="search" placeholder="Suche in Name, Typ und Text" autocomplete="off">
+        <span id="color-filter" class="chips" aria-label="Farbfilter"></span>
+      </div>
+      <div id="filters-more">
+        <div class="fs-selects">
+          <select id="type-filter" aria-label="Kartentyp"></select>
+          <select id="role-filter" aria-label="Rolle"></select>
+          <select id="label-filter" aria-label="Archetyp-Marke" title="Nach deinen Archetyp-Marken filtern"></select>
+        </div>
+        <details class="fs-section">
+          <summary>Manawert</summary>
+          <div class="fs-body">
+            <label>Manawert <input id="mv-min" aria-label="Manawert von" type="number" min="0" max="20" placeholder="von">
+              <input id="mv-max" aria-label="Manawert bis" type="number" min="0" max="20" placeholder="bis"></label>
+          </div>
+        </details>
+        <details class="fs-section" open>
+          <summary>Besitz und Zukauf</summary>
+          <div class="fs-body">
+            <label><input id="f-free" type="checkbox" checked> nur freie</label>
+            <label><input id="f-notin" type="checkbox"> nicht im Deck</label>
+            <label><input id="f-fav" type="checkbox"> Favoriten</label>
+            <label><input id="f-excl" type="checkbox"> Ausgeschlossene zeigen</label>
+            <label id="f-sim-label"><input id="f-sim" type="checkbox"> <span id="f-sim-text">Simulator-bereit</span></label>
+            <label title="Ergänzt den Pool um fehlende Commander-legale Karten (Korpus, EDHREC, Planeswalker, Proliferate; reine Kartenliste)."><input id="f-unowned" type="checkbox"> Zukauf-Pool (fehlende Karten)</label>
+          </div>
+        </details>
+        <details class="fs-section">
+          <summary>Bracket und Vergleich</summary>
+          <div class="fs-body">
+            <label>Vergleichsgruppe <select id="cohort"></select></label>
+            <span id="bracket-bar" class="chips" aria-label="Bracket-Schnellwahl"></span>
+          </div>
+        </details>
+        <details class="fs-section">
+          <summary>Game-Changer</summary>
+          <div class="fs-body">
+            <span id="gc-band-bar" class="chips" aria-label="Game-Changer-Band (regelabgeleitet, kein Bracket)"></span>
+          </div>
+        </details>
+        <details class="fs-section">
+          <summary>Universum</summary>
+          <div class="fs-body">
+            <label>Universum <select id="universe"></select></label>
+            <span id="universe-info" class="muted"></span>
+          </div>
+        </details>
+        <details class="fs-section">
+          <summary>Sortierung und Anzeige</summary>
+          <div class="fs-body">
+            <label>Sortierung <select id="sort"></select></label>
+            <label title="Zeigt an jeder Karte die aktuelle Stufe des Stärke-Index (Schätzung aus Nutzungsdaten, Einstellungen der Tierliste)."><input id="f-tier" type="checkbox" checked> Stufe zeigen</label>
+          </div>
+        </details>
+      </div>
+    </aside>
+    <div id="pool-main">
+      <div id="pool-bar">
+        <div class="views-menu"><div id="quick-filter-presets" class="menu-panel" role="menu" aria-label="Ansichten" hidden></div></div>
+        <span class="chips" id="view-toggle"></span>
+        <button id="columns" type="button" class="ghost">Spalten</button>
+        <span class="spacer"></span>
+        <span id="pool-count" class="muted"></span>
+      </div>
+      <div id="active-filters" class="active-filters" hidden>
+        <span id="active-chips" class="chips" aria-label="Aktive Filter"></span>
+        <button id="filters-reset" type="button" class="link-btn">Alle zurücksetzen</button>
+      </div>
+      <div id="column-menu" hidden></div>
+      <div id="pool-body"></div>
     </div>
-    <div id="column-menu" hidden></div>
-    <div id="pool-body"></div>
   </section>
   <aside id="deck">
     <section id="deck-hud" aria-label="Deck-Cockpit" aria-live="polite"></section>
@@ -120,6 +164,7 @@
 <script src="cohort.js"></script>
 <script src="deckhud.js"></script>
 <script src="workbench.js"></script>
+<script src="deckbau_ux.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
