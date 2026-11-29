@@ -104,20 +104,20 @@ def test_partie_js_groups_and_localizes_priority_actions() -> None:
             """
 const assert = require("assert");
 
-assert.strictEqual(localizeActionText("Forest — Play Forest"), "Forest — Land spielen");
-assert.strictEqual(localizeActionText("Crop Rotation — Cast Crop Rotation"), "Crop Rotation — Zauber wirken");
+assert.strictEqual(localizeActionText("Forest — Play Forest"), "Forest — Play land");
+assert.strictEqual(localizeActionText("Crop Rotation — Cast Crop Rotation"), "Crop Rotation — Cast spell");
 assert.strictEqual(
   localizeActionText("Forest — Play Forest from graveyard"),
-  "Forest — Spiele Forest aus dem Friedhof"
+  "Forest — Play Forest from the graveyard"
 );
 assert.strictEqual(
   localizeActionText("Chulane, Teller of Tales — Cast Chulane, Teller of Tales from command zone"),
-  "Chulane, Teller of Tales — Wirke Chulane, Teller of Tales aus der Kommandozone"
+  "Chulane, Teller of Tales — Cast Chulane, Teller of Tales from the command zone"
 );
-assert.strictEqual(localizeActionText("Play Island"), "Spiele Island");
-assert.strictEqual(localizeActionText("Cast Sol Ring"), "Wirke Sol Ring");
+assert.strictEqual(localizeActionText("Play Island"), "Play Island");
+assert.strictEqual(localizeActionText("Cast Sol Ring"), "Cast Sol Ring");
 assert.strictEqual(localizeActionText("Mind Stone — {1}, {T}: Draw a card"), "Mind Stone — {1}, {T}: Draw a card");
-assert.strictEqual(localizeActionText("Pass priority"), "Priorität abgeben");
+assert.strictEqual(localizeActionText("Pass priority"), "Pass priority");
 
 const sampleOptions = [
   { option_id: "pass-1", option_type: "pass_priority", label: "Pass priority", metadata: {} },
@@ -147,7 +147,7 @@ const orderedKeys = [...groups.keys()].sort((a, b) => {
 assert.deepStrictEqual(orderedKeys, ["play_land", "cast_spell", "activated_ability", "mana_ability"]);
 assert.deepStrictEqual(
   orderedKeys.map((k) => OPTION_TYPES[k]),
-  ["Land spielen", "Zauber wirken", "Fähigkeit aktivieren", "Mana-Fähigkeit"]
+  ["Play land", "Cast spell", "Activate ability", "Mana ability"]
 );
 assert.strictEqual(groups.get("cast_spell").length, 2);
 assert.strictEqual(groups.get("activated_ability").length, 1);

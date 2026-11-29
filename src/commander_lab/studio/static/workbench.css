@@ -29,33 +29,7 @@ body.build-studio #brand::after {
   opacity: .9;
 }
 
-/* ---------- command bar: grouped pods ---------- */
-body.build-studio #top {
-  gap: var(--s2);
-  padding: var(--s2) var(--s3);
-  align-items: stretch;
-}
-
-body.build-studio .wb-cluster {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: var(--sp-1) var(--sp-2);
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  border-radius: var(--radius-3);
-  background: color-mix(in srgb, var(--panel2) 70%, transparent);
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-body.build-studio .wb-cluster-status {
-  background: transparent;
-  border-style: dashed;
-}
-
-body.build-studio .wb-cluster-actions {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
-}
+/* ---------- top bar: see the Deckbau redesign block at the end of this file ---------- */
 
 body.build-studio .wb-identity {
   display: inline-flex;
@@ -127,11 +101,6 @@ body.build-studio .wb-modes button.on {
 body.build-studio .wb-mode-icon {
   font-size: var(--fs-base);
   line-height: 1;
-}
-
-body.build-studio #wb-help-open {
-  min-width: 30px;
-  font-weight: 700;
 }
 
 /* ---------- layout: pool | splitter | deck ---------- */
@@ -514,47 +483,8 @@ body.build-studio .wb-help-foot {
   }
 }
 
-@media (min-width: 901px) {
-  body.build-studio #top {
-    flex-wrap: wrap;
-    row-gap: var(--sp-1);
-  }
-  body.build-studio .wb-cluster {
-    flex-wrap: nowrap;
-    padding: var(--sp-0) var(--sp-1);
-    gap: var(--sp-1);
-  }
-  body.build-studio #save-state {
-    max-width: 210px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
-@media (min-width: 901px) and (max-width: 1180px) {
-  body.build-studio #top label {
-    font-size: 0;
-  }
-  body.build-studio #top label select {
-    font-size: var(--fs-base);
-  }
-  body.build-studio #save-state {
-    max-width: 120px;
-  }
-  body.build-studio .wb-cluster-status {
-    border: 0;
-    padding: 0;
-  }
-  /* rarely used, and reachable through the command mode (> Neues Deck, > Deckliste einfügen) */
-  body.build-studio #new-deck,
-  body.build-studio #import-text {
-    display: none;
-  }
-}
-
 @media (max-width: 1599px) {
   body.build-studio .wb-modes .wb-label,
-  body.build-studio #wb-commands .wb-label,
   body.build-studio #quick-add-open kbd {
     display: none;
   }
@@ -623,13 +553,6 @@ body.build-studio .wb-help-foot {
 }
 
 @media (max-width: 600px) {
-  body.build-studio .wb-cluster {
-    border: 0;
-    padding: 0;
-    background: transparent;
-  }
-  body.build-studio #wb-commands,
-  body.build-studio #wb-help-open,
   body.build-studio #quick-add-open kbd,
   body.build-studio .wb-mode-icon {
     display: none;
@@ -639,8 +562,869 @@ body.build-studio .wb-help-foot {
   }
 }
 
+/* ==========================================================================================
+   Deckbau redesign (#1963): one calm top bar, a collapsible filter sidebar, one "Ansichten"
+   menu, image-first card tiles, a calm deck panel. Tokens only; no ambient motion.
+   ========================================================================================== */
+
+/* ---------- top bar: deck, state, modes, quick search, one primary action, one overflow menu ---------- */
+body.build-studio #top {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  min-height: 0;
+}
+
+body.build-studio .top-deck,
+body.build-studio .top-status {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+body.build-studio .top-deck label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+body.build-studio #top #deck-select,
+body.build-studio #top #branch-select {
+  min-width: 0;
+  max-width: 190px;
+  text-overflow: ellipsis;
+}
+
+body.build-studio #save-state {
+  min-width: 0;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-s);
+}
+
+body.build-studio #quick-add-open.top-search {
+  min-width: 232px;
+  justify-content: flex-start;
+  gap: var(--sp-2);
+  color: var(--muted);
+  font-weight: 400;
+  background: var(--panel2);
+  border-color: var(--line);
+}
+
+body.build-studio #quick-add-open.top-search:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+body.build-studio #quick-add-open .top-search-icon {
+  font-size: var(--fs-xl);
+  line-height: 1;
+}
+
+body.build-studio #quick-add-open .top-search-text {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.build-studio #top .menu-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+body.build-studio #overflow-open {
+  min-width: 34px;
+  font-size: var(--fs-xl);
+  line-height: 1;
+  color: var(--text);
+  border-color: var(--line);
+}
+
+/* ---------- menus: the overflow menu and the "Ansichten" menu ---------- */
+body.build-studio .menu-panel {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + var(--sp-1));
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0);
+  min-width: 236px;
+  max-width: min(320px, 92vw);
+  max-height: min(70vh, 560px);
+  overflow: auto;
+  padding: var(--sp-1);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-2);
+}
+
+body.build-studio #overflow-menu {
+  right: 0;
+}
+
+body.build-studio #quick-filter-presets {
+  left: 0;
+  flex: none;
+  min-height: 0;
+}
+
+body.build-studio .menu-panel[hidden] {
+  display: none;
+}
+
+body.build-studio .menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 34px;
+  padding: var(--sp-1) var(--sp-3);
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-2);
+  font-weight: 400;
+}
+
+body.build-studio .menu-panel button[role="menuitem"] {
+  width: 100%;
+  min-height: 34px;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-2);
+  font-weight: 400;
+}
+
+body.build-studio .menu-item:hover:not(:disabled),
+body.build-studio .menu-panel button[role="menuitem"]:hover:not(:disabled),
+body.build-studio .menu-item:focus-visible,
+body.build-studio .menu-panel button[role="menuitem"]:focus-visible {
+  background: var(--panel2);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+body.build-studio .menu-item[aria-checked="true"]::before {
+  content: "✓";
+  color: var(--accent);
+  font-weight: 700;
+}
+
+body.build-studio .menu-item[aria-checked="false"]::before {
+  content: "";
+  display: inline-block;
+  width: 1ch;
+}
+
+body.build-studio .menu-sep {
+  width: 100%;
+  margin: var(--sp-1) 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+body.build-studio .views-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+body.build-studio .views-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text);
+  background: var(--panel2);
+  border-color: var(--line);
+}
+
+body.build-studio .views-trigger.on {
+  border-color: var(--accent);
+}
+
+/* ---------- pool: filter sidebar | results ---------- */
+body.build-studio #pool {
+  flex-direction: row;
+}
+
+body.build-studio #pool-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+body.build-studio #pool > #filters {
+  flex: 0 0 276px;
+  width: 276px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  align-content: stretch;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-right: 1px solid var(--line);
+  border-bottom: 0;
+  background: var(--panel);
+  box-shadow: none;
+}
+
+body.build-studio #filters label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+  color: var(--text);
+}
+
+body.build-studio #filters select,
+body.build-studio #filters input[type="search"] {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+body.build-studio #filters #cohort,
+body.build-studio #filters #universe,
+body.build-studio #filters #sort {
+  min-width: 0;
+}
+
+body.build-studio #filters input[type="number"] {
+  width: 76px;
+}
+
+body.build-studio #filter-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sp-2);
+  width: 100%;
+  font-weight: 600;
+}
+
+body.build-studio #filter-toggle .pill {
+  margin-left: auto;
+}
+
+body.build-studio .fs-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  position: relative;
+}
+
+body.build-studio .fs-search input[type="search"] {
+  flex: 1 1 0;
+  width: auto;
+}
+
+body.build-studio #color-filter {
+  flex: 1 0 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+body.build-studio #color-filter .chip {
+  min-width: 34px;
+  justify-content: center;
+}
+
+body.build-studio #filters-more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+body.build-studio #filters-more[hidden] {
+  display: none;
+}
+
+body.build-studio .fs-selects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+body.build-studio .fs-section {
+  border-top: 1px solid var(--line);
+}
+
+body.build-studio .fs-section > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: 36px;
+  padding: var(--sp-1) 0;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+  color: var(--text);
+}
+
+body.build-studio .fs-section > summary::-webkit-details-marker {
+  display: none;
+}
+
+body.build-studio .fs-section > summary::after {
+  content: "▸";
+  color: var(--muted);
+}
+
+body.build-studio .fs-section[open] > summary::after {
+  content: "▾";
+}
+
+body.build-studio .fs-section > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-1);
+}
+
+body.build-studio .fs-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2);
+  padding: var(--sp-1) 0 var(--sp-3);
+  min-width: 0;
+}
+
+body.build-studio .fs-body .chips {
+  flex: none;
+  min-height: 0;
+}
+
+body.build-studio #universe-info {
+  font-size: var(--fs-s);
+  overflow-wrap: anywhere;
+}
+
+/* collapsed: a slim rail on wide windows, one row on narrow ones */
+body.build-studio #pool.filters-collapsed > #filters {
+  flex-basis: 56px;
+  width: 56px;
+  padding: var(--sp-2);
+  overflow: hidden;
+}
+
+body.build-studio #pool.filters-collapsed .fs-search,
+body.build-studio #pool.filters-collapsed #filters-more,
+body.build-studio #pool.filters-collapsed .ft-label {
+  display: none;
+}
+
+body.build-studio #pool.filters-collapsed #filter-toggle {
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--sp-2) var(--sp-1);
+  gap: var(--sp-1);
+}
+
+body.build-studio #pool.filters-collapsed #filter-toggle .pill {
+  margin-left: 0;
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-xs);
+}
+
+/* ---------- results header: Ansichten, view switch, columns, count, active chips ---------- */
+body.build-studio #pool-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+body.build-studio #view-toggle {
+  min-width: 0;
+  min-height: 0;
+  gap: 0;
+  padding: var(--sp-0);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--panel2);
+}
+
+body.build-studio #view-toggle .chip {
+  min-height: 26px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+}
+
+body.build-studio #view-toggle .chip.on {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+body.build-studio #columns {
+  color: var(--text);
+}
+
+body.build-studio #pool-count {
+  font-size: var(--fs-s);
+}
+
+body.build-studio .active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--accent-soft);
+}
+
+body.build-studio .active-filters[hidden] {
+  display: none;
+}
+
+body.build-studio .filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-0) var(--sp-1) var(--sp-0) var(--sp-3);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--fs-s);
+}
+
+body.build-studio .chip-x {
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  line-height: 1;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+}
+
+body.build-studio .chip-x:hover:not(:disabled),
+body.build-studio .chip-x:focus-visible {
+  color: var(--text);
+  background: var(--panel2);
+}
+
+body.build-studio .link-btn {
+  min-height: 24px;
+  padding: 0 var(--sp-2);
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+body.build-studio .link-btn:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+
+/* ---------- card tiles: the picture fills the tile, name and actions sit on it ---------- */
+body.build-studio #pool-body .grid {
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: var(--sp-3);
+}
+
+body.build-studio .tile {
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-1);
+}
+
+body.build-studio .tile .tile-media {
+  position: relative;
+  aspect-ratio: 488 / 680;
+  overflow: hidden;
+  background: var(--panel2);
+}
+
+body.build-studio .tile .tile-media > img {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+body.build-studio .tile .qty-badge {
+  top: var(--sp-2);
+  left: var(--sp-2);
+  right: auto;
+  bottom: auto;
+}
+
+body.build-studio .tile .tile-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-5) var(--sp-2) var(--sp-2);
+  color: var(--on-dark);
+  background: linear-gradient(180deg, transparent 0, color-mix(in srgb, var(--ink-void) 78%, transparent) 38%, color-mix(in srgb, var(--ink-void) 90%, transparent) 100%);
+  pointer-events: none;
+}
+
+body.build-studio .tile .tile-name,
+body.build-studio .tile .tile-row .freq,
+body.build-studio .tile .tile-name .star {
+  pointer-events: auto;
+}
+
+body.build-studio .tile .tile-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--fs-m);
+  line-height: var(--lh-tight);
+}
+
+body.build-studio .tile .tile-name .star {
+  position: static;
+  font-size: inherit;
+  text-shadow: none;
+}
+
+body.build-studio .tile .tile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1);
+  min-height: 28px;
+}
+
+body.build-studio .tile .tile-row .freq {
+  color: var(--on-dark);
+  font-size: var(--fs-s);
+  white-space: nowrap;
+}
+
+body.build-studio .tile .tile-row .freq.low {
+  color: var(--on-dark);
+  text-decoration: underline dotted;
+}
+
+body.build-studio .tile .tile-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  opacity: 0;
+  pointer-events: auto;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+body.build-studio .tile:hover .tile-actions,
+body.build-studio .tile:focus-within .tile-actions {
+  opacity: 1;
+}
+
+body.build-studio .tile .tile-actions button.small {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  line-height: 1;
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--line-strong);
+}
+
+body.build-studio .tile .tile-actions .count {
+  min-width: 26px;
+  text-align: center;
+  font-size: var(--fs-base);
+  font-variant-numeric: tabular-nums;
+}
+
+body.build-studio .tile .tile-own {
+  width: 100%;
+  padding: var(--sp-1) var(--sp-2);
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
+  color: var(--muted);
+}
+
+/* the tinted stand-in when there is no picture: the card's colour identity, never a rating */
+body.build-studio .tile .fallback {
+  --ci-a: var(--c);
+  --ci-b: var(--c);
+  height: 100%;
+  aspect-ratio: auto;
+  padding: var(--sp-3) var(--sp-3) calc(var(--sp-7) + var(--sp-5));
+  gap: var(--sp-2);
+  color: var(--text);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--ci-a) 26%, var(--panel2)), color-mix(in srgb, var(--ci-b) 14%, var(--panel2)));
+  border-top: 4px solid color-mix(in srgb, var(--ci-a) 80%, var(--panel2));
+}
+
+body.build-studio .tile .fallback .fallback-type {
+  font-size: var(--fs-s);
+  font-weight: 600;
+}
+
+body.build-studio .tile .fallback .fallback-text {
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
+  overflow: hidden;
+}
+
+body.build-studio .tile .fallback.ci-M { --ci-a: var(--brand); }
+body.build-studio .tile .fallback.ci-to-M { --ci-b: var(--brand); }
+body.build-studio .tile .fallback.ci-W { --ci-a: var(--w); }
+body.build-studio .tile .fallback.ci-U { --ci-a: var(--u); }
+body.build-studio .tile .fallback.ci-B { --ci-a: var(--b); }
+body.build-studio .tile .fallback.ci-R { --ci-a: var(--r); }
+body.build-studio .tile .fallback.ci-G { --ci-a: var(--g); }
+body.build-studio .tile .fallback.ci-C { --ci-a: var(--c); }
+body.build-studio .tile .fallback.ci-to-W { --ci-b: var(--w); }
+body.build-studio .tile .fallback.ci-to-U { --ci-b: var(--u); }
+body.build-studio .tile .fallback.ci-to-B { --ci-b: var(--b); }
+body.build-studio .tile .fallback.ci-to-R { --ci-b: var(--r); }
+body.build-studio .tile .fallback.ci-to-G { --ci-b: var(--g); }
+body.build-studio .tile .fallback.ci-to-C { --ci-b: var(--c); }
+
+/* ---------- deck panel: the analysis views as two selects, the rail only in Analysieren ---------- */
+body.build-studio #deck-tabs .tab-selects {
+  display: flex;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: var(--sp-1) 0;
+}
+
+body.build-studio .tab-select {
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--text);
+  background: var(--panel2);
+  border-color: var(--line);
+  font-weight: 600;
+}
+
+body.build-studio .tab-select.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+body.build-studio .tab-select.tab-secondary {
+  font-weight: 400;
+  color: var(--muted);
+  background: transparent;
+}
+
+body.build-studio #deck-tabs .tab-group {
+  display: none;
+}
+
+body.build-studio.wb-mode-analyze #deck-tabs .tab-selects {
+  display: none;
+}
+
+body.build-studio.wb-mode-analyze #deck-tabs .tab-group {
+  display: flex;
+}
+
+body.build-studio #deck-tabs {
+  padding: var(--sp-1) var(--sp-3);
+}
+
+body.build-studio #play-row button {
+  color: var(--text);
+  background: transparent;
+  border-color: var(--line);
+}
+
+body.build-studio #play-row button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+body.build-studio.wb-has-identity .hud-banner {
+  box-shadow: none;
+}
+
+/* ---------- smaller windows ---------- */
+@media (max-width: 1180px) {
+  body.build-studio #top {
+    flex-wrap: wrap;
+  }
+  body.build-studio .top-deck label {
+    font-size: 0;
+  }
+  body.build-studio .top-deck label select {
+    font-size: var(--fs-base);
+  }
+  body.build-studio #quick-add-open.top-search {
+    min-width: 0;
+    flex: 1 1 160px;
+  }
+  body.build-studio #pool > #filters {
+    flex-basis: 240px;
+    width: 240px;
+  }
+}
+
+@media (max-width: 900px) {
+  body.build-studio #pool {
+    flex-direction: column;
+  }
+  body.build-studio #pool > #filters,
+  body.build-studio #pool.filters-collapsed > #filters {
+    flex: none;
+    width: auto;
+    max-height: 56vh;
+    padding: var(--sp-2) var(--sp-3);
+    overflow-y: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  body.build-studio #pool.filters-collapsed > #filters {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    overflow: visible;
+  }
+  body.build-studio #pool.filters-collapsed #filter-toggle {
+    flex-direction: row;
+    width: auto;
+  }
+  body.build-studio #pool.filters-collapsed .fs-head {
+    flex: none;
+  }
+  body.build-studio #pool.filters-collapsed .fs-search {
+    display: flex;
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  body.build-studio #pool.filters-collapsed #color-filter {
+    display: none;
+  }
+  body.build-studio #pool.filters-collapsed .ft-label {
+    display: inline;
+  }
+  body.build-studio #pool-bar,
+  body.build-studio .active-filters {
+    padding: var(--sp-2) var(--sp-3);
+  }
+  body.build-studio .tile .tile-actions {
+    opacity: 1;
+  }
+  body.build-studio.wb-mode-analyze #deck-tabs .tab-selects {
+    display: flex;
+  }
+  body.build-studio.wb-mode-analyze #deck-tabs .tab-group {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  body.build-studio .tile .tile-actions {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  body.build-studio #top {
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+  }
+  body.build-studio .top-deck {
+    flex: 1 1 100%;
+  }
+  body.build-studio .top-deck label {
+    flex: 1 1 0;
+  }
+  body.build-studio .top-deck select {
+    width: 100%;
+    max-width: none;
+  }
+  body.build-studio .top-status {
+    flex: 1 1 100%;
+  }
+  body.build-studio #top .spacer {
+    display: none;
+  }
+  body.build-studio #wb-modes {
+    order: 9;
+    flex: 1 0 100%;
+  }
+  body.build-studio #wb-modes button {
+    flex: 1;
+    justify-content: center;
+  }
+  body.build-studio #quick-add-open .top-search-text,
+  body.build-studio #quick-add-open kbd {
+    display: none;
+  }
+  body.build-studio #quick-add-open.top-search {
+    flex: none;
+    min-width: 40px;
+    justify-content: center;
+  }
+  body.build-studio #save {
+    flex: 1 1 auto;
+  }
+  body.build-studio #pool-count {
+    flex: 1 0 100%;
+  }
+}
+
+/* narrow windows: the page itself scrolls, the pool keeps a usable height above the deck panel */
+@media (max-width: 900px) {
+  body.build-studio {
+    height: auto;
+    min-height: 100%;
+  }
+  body.build-studio main {
+    flex: none;
+  }
+  body.build-studio #pool {
+    height: 84vh;
+    min-height: 460px;
+  }
+  body.build-studio #deck {
+    max-height: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   body.build-studio main {
+    transition: none;
+  }
+  body.build-studio .tile .tile-actions {
     transition: none;
   }
 }
