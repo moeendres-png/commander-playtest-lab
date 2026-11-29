@@ -113,8 +113,8 @@ class FakeElement {
     Object.assign(clone.style, this.style);
     clone.hidden = this.hidden;
     clone.clientWidth = this.clientWidth;
-    clone.offsetWidth = this.offsetWidth;
-    clone.offsetHeight = this.offsetHeight;
+    clone.offsetWidth = this.classList.contains("hand-card") ? Math.min(this.offsetWidth, 109) : this.offsetWidth;
+    clone.offsetHeight = this.classList.contains("hand-card") ? Math.min(this.offsetHeight, 133) : this.offsetHeight;
     clone.textContent = this.textContent;
     clone.id = this.id;
     clone._rect = { ...this._rect };
@@ -248,6 +248,21 @@ test("ten pointer sweeps retain one fixed portal and stable static-hitbox clones
   assert.equal(portal.children[0].dataset.cardName, "Card 3");
   hand.dispatch("focusout", { relatedTarget: null });
   assert.equal(portal.hidden, true);
+});
+
+test("portal positioning compensates for centre scaling in a small viewport", () => {
+  const { document, window, hand, host, cards } = makeHand(7);
+  window.innerWidth = 200;
+  window.innerHeight = 300;
+  UX.bindHandScrolling(hand, host, cards.length, { window, document });
+  UX.bindHandHover(hand, { window, document });
+  hand.dispatch("pointermove", { clientX: 110, clientY: 530, pointerType: "mouse" });
+  window.flush();
+  const portal = document.querySelectorAll(".hand-hover-portal")[0];
+  // Visual maximum left/top = 200-179.2-8 = 12.8 and 300-221.2-8 = 70.8.
+  // Centre scaling adds 25.6 px horizontally and 31.6 px vertically to the unscaled box.
+  assert.equal(portal.style.left, "38px");
+  assert.equal(portal.style.top, "102px");
 });
 
 test("overflow controls, wheel, keys and horizontal drag preserve ordinary clicks", () => {

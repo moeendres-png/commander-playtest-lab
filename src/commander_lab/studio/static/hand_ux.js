@@ -633,18 +633,24 @@ const StudioHandUX = (() => {
     const entry = hoverState.active;
     if (!portalState || !entry || portalState.hidden) return;
     const rect = rectOf(entry.card);
-    const cloneRect = rectOf(portalState.clone);
-    const baseWidth = portalState.clone.offsetWidth || cloneRect.width || rect.width || HAND_CARD_WIDTH_PX;
-    const baseHeight = portalState.clone.offsetHeight || cloneRect.height || rect.height || 158;
+    // The clone starts in a fixed shrink-to-fit parent and can be smaller than the real tile.
+    // Always size the portal from the original, untransformed hand card instead.
+    const baseWidth = rect.width || entry.card.offsetWidth || HAND_CARD_WIDTH_PX;
+    const baseHeight = rect.height || entry.card.offsetHeight || 158;
     const width = baseWidth * HAND_HOVER_SCALE;
     const height = baseHeight * HAND_HOVER_SCALE;
     const viewportWidth = hoverState.win.innerWidth || 1280;
     const viewportHeight = hoverState.win.innerHeight || 720;
     const center = rect.left + rect.width / 2;
-    const left = clamp(center - width / 2, 8, viewportWidth - width - 8);
+    const visualLeft = clamp(center - width / 2, 8, viewportWidth - width - 8);
     const above = rect.top - height - 12;
     const below = rect.bottom + 12;
-    const top = above >= 8 ? above : clamp(below, 8, viewportHeight - height - 8);
+    const preferredTop = above >= 8 ? above : below;
+    const visualTop = clamp(preferredTop, 8, viewportHeight - height - 8);
+    // The fixed portal scales around its centre: position its unscaled box so the transformed
+    // bounds, not merely the CSS left/top values, remain inside the viewport.
+    const left = visualLeft + (width - baseWidth) / 2;
+    const top = visualTop + (height - baseHeight) / 2;
     setStyle(portalState.portal, "left", `${Math.round(left)}px`);
     setStyle(portalState.portal, "top", `${Math.round(top)}px`);
     setStyle(portalState.portal, "width", `${baseWidth}px`);
