@@ -162,7 +162,7 @@ function grab(src, name) {{
   }}
   throw new Error(name);
 }}
-const titleFn = new Function('StudioCohort', 'StudioUI', 'seatName', grab(partieCode, 'gameTitle') + '; return gameTitle;')(StudioCohort, StudioUI, (s) => 'Sitz ' + (s + 1));
+const titleFn = new Function('StudioCohort', 'StudioUI', 'seatName', grab(partieCode, 'gameTitle') + '; return gameTitle;')(StudioCohort, StudioUI, (s) => 'Seat ' + (s + 1));
 const bridgeSpec = StudioUI.classifyError({{
   status: 'failed',
   failure_class: 'BRIDGE_ERROR',
@@ -246,5 +246,5 @@ console.log(JSON.stringify({{
     assert out["connHiddenBeforeClick"] is False
     assert out["connBtnsCount"] == 2
     assert "undefined" not in out["orphanedTitle"].lower()
-    assert "fehlgeschlagen" in out["orphanedTitle"]
-    assert out["cancelledTitle"].endswith("abgebrochen")
+    assert "failed" in out["orphanedTitle"]
+    assert out["cancelledTitle"].endswith("cancelled")

@@ -322,9 +322,12 @@ def test_engine_start_views_claim_no_unreported_phases() -> None:
     assert "Decks werden geladen, geprüft und gemischt" not in partie
     assert "Starthände und erste Priorität werden vorbereitet" not in partie
     assert "Java-Prozess und Brücke werden initialisiert" not in partie
-    assert "Der Tisch erscheint, sobald die erste Entscheidung vorliegt" in partie
+    assert "Loading, checking and shuffling the decks" not in partie
+    assert "Preparing opening hands and first priority" not in partie
+    assert "Initializing the Java process and the bridge" not in partie
+    assert "The table appears as soon as the first decision is available" in partie
     # The new-game modal waits with the shared busy view and stops it on both exits.
-    assert "Partie wird gestartet" in partie
+    assert "Game is starting" in partie
     assert partie.count("startBusy.stop()") == 2
     # The result error card wires the delete step to the page's own delete flow.
     assert "deleteGame:" in partie and '$("delete-game")' in partie

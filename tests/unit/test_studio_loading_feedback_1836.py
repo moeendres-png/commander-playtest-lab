@@ -255,7 +255,7 @@ def test_all_seven_surfaces_wire_create_busy_view() -> None:
         "cardduel.js": ("createBusyView", "setControlsBusy"),
         "packages.js": ("6-Schritte-Bauplan", "Pakete & Upgrade-Pfad"),
         "commander.js": ("setControlsBusy", "data-main"),
-        "partie.js": ("syncEngineStartBusy", "XMage-Engine startet", "pass-continue"),
+        "partie.js": ("syncEngineStartBusy", "XMage engine starting", "pass-continue"),
         "tierliste.js": (
             "Tierliste wird berechnet",
             "Stärke-Index wird neu berechnet",
