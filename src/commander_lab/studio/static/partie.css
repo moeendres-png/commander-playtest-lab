@@ -523,7 +523,7 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
 .zone-stats .stat,.zone-stats .hand-line{display:flex;align-items:center;gap:var(--sp-1);white-space:nowrap;padding:0;background:none;border:0;min-height:0;font-size:var(--fs-xs);line-height:1.25;color:var(--muted);text-align:left}
 .zone-stats button.stat.link{text-decoration:underline;cursor:pointer;justify-content:flex-start}
 .zone-stats .hand-line .hand-count{color:var(--text);font-weight:700}
-.hand-fan{display:inline-flex;align-items:flex-end;height:20px;padding-left:2px}
+.opp-hand-backs{display:inline-flex;align-items:flex-end;height:20px;padding-left:2px}
 .hand-back{flex:0 0 auto;width:11px;height:17px;margin-left:-6px;border-radius:2px;border:1px solid var(--line-strong);background:repeating-linear-gradient(45deg,var(--ink-3) 0 3px,var(--ink-4) 3px 6px)}
 .hand-back:first-child{margin-left:0}
 .hand-back.hb-0{transform:rotate(-14deg)}.hand-back.hb-1{transform:rotate(-10deg)}.hand-back.hb-2{transform:rotate(-5deg)}.hand-back.hb-3{transform:rotate(-1deg)}
@@ -602,3 +602,13 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
 #table.seats-5 .cmd-chip-seat,#table.seats-6 .cmd-chip-seat{display:inline}
 @media (max-width:1000px){#table.seats-5 .cmd-chip-from,#table.seats-6 .cmd-chip-from{display:inline}#table.seats-5 .cmd-chip-seat,#table.seats-6 .cmd-chip-seat{display:none}}
 @media (min-width:1001px){#table.seats-5 .seat-plate .cmd-chip,#table.seats-6 .seat-plate .cmd-chip{font-size:var(--fs-xs)}#table.seats-5 .seat-plate,#table.seats-6 .seat-plate{gap:var(--sp-0)}#table.seats-5 .seat.own .seat-plate .life,#table.seats-6 .seat.own .seat-plate .life{min-width:44px}}
+
+/* ======== table v2: bars a little tighter so the table keeps its height with the hand dock untouched ======== */
+#top{padding:var(--sp-0) var(--s4)}
+#controls{padding:var(--sp-0) var(--s4)}
+.phase-bar{padding:var(--sp-0) var(--s4)}
+.phase-node{padding:0 var(--sp-2)}
+.board-bar{padding:var(--sp-0) var(--s4)}
+.board-bar button{min-height:28px;padding-top:0;padding-bottom:0}
+.decision-bar{padding:var(--sp-0) var(--s4)}
+.decision-bar button{min-height:30px}

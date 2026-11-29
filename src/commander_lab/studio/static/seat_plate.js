@@ -104,7 +104,7 @@ const StudioSeatPlate = (() => {
     const backs = !s.own && known ? Math.min(s.handCount, MAX_BACKS) : 0;
     return h("div", { class: "zone-stats" },
       h("div", { class: "hand-line" },
-        backs > 0 ? h("span", { class: "hand-fan", "aria-hidden": "true" }, Array.from({ length: backs }, (_, i) => h("span", { class: `hand-back hb-${i}` }))) : null,
+        backs > 0 ? h("span", { class: "opp-hand-backs", "aria-hidden": "true" }, Array.from({ length: backs }, (_, i) => h("span", { class: `hand-back hb-${i}` }))) : null,
         h("span", { class: "hand-count stat", title: s.own ? "Cards in the own hand" : "Cards in this hand, the count is public" }, `Hand ${known ? s.handCount : "—"}`)),
       h("span", { class: "stat" }, `Library ${isCount(s.libraryCount) ? s.libraryCount : "—"}`),
       s.yardNode || null,

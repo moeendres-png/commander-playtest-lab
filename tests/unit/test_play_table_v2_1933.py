@@ -843,3 +843,23 @@ const fetch = async (path) => {
     assert out["matrixUnavailable"] is True
     # a missing script is a fault, not a silent degrade: the page says so
     assert "did not load" in out["toastText"] and "seat_plate.js" in out["toastText"]
+
+
+# ---- review fixes: own hand untouched, pulse only on a rise, alerts, status title, no dead lethal text ----
+
+
+def test_opponent_hand_backs_are_scoped_and_the_own_hand_geometry_is_untouched() -> None:
+    css = _text("partie.css")
+    selectors = [sel for sels, _ in _css_rules(css) for sel in sels]
+    assert ".hand-fan" not in selectors  # the bare class also matches the own #hand.cards.hand-fan
+    assert ".opp-hand-backs" in selectors
+    own = _merged(css, ".cards.hand-fan")
+    assert own.get("min-height") == "158px"
+    for selector in (".cards.hand-fan", ".hand-dock", ".hand-card"):
+        rule = _merged(css, selector)
+        assert rule, selector
+        assert "height" not in rule or selector == ".hand-card", (selector, rule)
+    out = _plate(
+        "const n = M.buildStats(h, {own: false, handCount: 3, libraryCount: 9}); return find(n, (x) => hasClass(x, 'opp-hand-backs')).length;"
+    )
+    assert out == 1
