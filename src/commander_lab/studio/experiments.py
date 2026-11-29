@@ -267,8 +267,12 @@ def start_gate_view(
         current = registered_fingerprints(store, data_path, plan)
     except Exception:  # fail closed: a plan that cannot be re-resolved is UNKNOWN
         current = {}
+    source = stored.get("expected_source") if isinstance(stored, Mapping) else None
     gate = start_gate.start_gate(
-        record, {name: current.get(name) for name in expected}, expected=expected
+        record,
+        {name: current.get(name) for name in expected},
+        expected=expected,
+        expected_source=source if isinstance(source, str) else None,
     )
     deviated = {n.removeprefix(start_gate.NOTE_PREFIX) for n in recorded_deviation(record)}
     for f in cast(list[dict[str, object]], gate["fields"]):

@@ -120,25 +120,19 @@ def structural_decks(repo_root: Path):
     )
 
 
-@pytest.fixture(autouse=True)
-def fixed_bridge_jar_for_the_experiment_start_gate(
-    request: pytest.FixtureRequest,
-) -> Iterator[None]:
+@pytest.fixture
+def fixed_bridge_jar_for_the_experiment_start_gate() -> Iterator[None]:
     """Experiment tests play with a fake player and have no bridge JAR; the start gate (#1926)
-    treats an undeterminable JAR as UNKNOWN and refuses. They get a fixed one; the gate's own
-    test module controls the value itself. The patch has its own context (a test's
-    ``monkeypatch.undo()`` leaves it in place)."""
-    if request.module.__name__.endswith("test_simulate_start_gate_1926"):
-        yield
-        return
-    import sys
+    treats an undeterminable JAR as UNKNOWN and refuses. Test modules that reach the gate opt in
+    with ``pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")``;
+    the gate's own test module controls the value itself. It is opt-in, never autouse: an autouse
+    import of the studio package would count the whole studio import chain as measured inputs of
+    the PB-03 offline tests (no workflow trigger covers it), and a ``sys.modules`` check would make
+    the patch depend on test order. The patch has its own context (a test's ``monkeypatch.undo()``
+    leaves it in place)."""
+    import importlib
 
-    # Never import the studio package here: the PB-03 offline tests run under a file-read probe and
-    # would then count the whole studio import chain as measured inputs without a workflow trigger.
-    module = sys.modules.get("commander_lab.studio.experiments")
-    if module is None:
-        yield
-        return
+    module = importlib.import_module("commander_lab.studio.experiments")
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(module, "current_bridge_sha", lambda _data_path: "f" * 64)
         yield

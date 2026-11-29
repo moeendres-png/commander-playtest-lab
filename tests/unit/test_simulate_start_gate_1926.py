@@ -238,6 +238,10 @@ def test_the_expected_source_is_stored_for_explicit_and_pinned_expectations(
     plan = _plan(gate_lab["revs"])  # type: ignore[arg-type]
     explicit = _post(gate_lab, plan, expected=_registered(gate_lab, plan)).json()
     assert _stored_gate(gate_lab, explicit["experiment_id"])["expected_source"] == "explicit"
+    client = gate_lab["client"]
+    assert isinstance(client, TestClient)
+    view = client.get(f"/api/experiments/{explicit['experiment_id']}").json()["start_gate"]
+    assert view["expected_source"] == "explicit"  # the readiness view names it as well
     _wait(Path(str(gate_lab["folder"])), explicit["series_id"])
     pinned_plan = {**_plan(gate_lab["revs"], first_seed=300)}  # type: ignore[arg-type]
     pinned_plan["expected_fingerprints"] = _registered(gate_lab, pinned_plan)
