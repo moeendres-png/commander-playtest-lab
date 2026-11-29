@@ -240,7 +240,9 @@ const loadAllFn = new Function('StudioUI', 'StudioCommander', '$', 'h', 'nf', 'r
     assert out["hasBusyEl"] is True
     assert out["lockedDuringWait"] == [True, True, True, True]
     assert out["unlockedAfterWait"] == [False, False, False, False]
-    assert out["stuckBusyAttrs"] == ["warn"] * 6
+    # Five sections carry the shared error card; data-layers is rendered by this harness's own
+    # fake renderer (its request is caught to null), so it never passes showSectionError.
+    assert out["stuckBusyAttrs"] == ["error-card"] * 5 + ["warn"]
     assert out["failedMsg"] == "Offline"
     assert out["datenCmdDisabledAfter"] is False and out["datenRefreshDisabledAfter"] is False
 

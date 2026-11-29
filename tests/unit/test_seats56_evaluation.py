@@ -41,8 +41,6 @@ from tests.unit.test_seats_5_6_simulate_1702 import (  # noqa: F401
 )
 from tests.unit.test_studio_maturity import _assess, _finding
 
-pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
-
 STATIC = Path(paired_series.__file__).resolve().parent / "static"
 
 

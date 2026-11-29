@@ -4805,6 +4805,7 @@ _SUBMIT_PRELUDE = f"""
 const F = require('./follow.js');
 const P1a = require('./play_p1a.js');
 const C = require('./cohort.js');
+const SS = require('./snapshot_store.js');
 const SRC = require('fs').readFileSync({json.dumps((STATIC / "partie.js").as_posix())}, 'utf8');
 const grab = (name) => {{
   const start = SRC.indexOf('function ' + name + '(');
@@ -4815,7 +4816,7 @@ const grab = (name) => {{
   return head + SRC.slice(start, i + 1);
 }};
 const NAMES = ['submitHumanChoice', 'loadMore', 'abortHeldRequest', 'loadMoreOnce', 'render', 'viewState',
-  'followTick', 'renderCohortPill'];
+  'followTick', 'renderCohortPill', 'snapshotStore'];
 const pending = (id) => ({{decision_id: id, seat: 0, decision_class: 'priority',
   legal_options: [{{option_id: 'pass-' + id, option_type: 'pass_priority', label: 'Pass'}}],
   pilot_state: {{turn_number: 3, players: []}}}});
@@ -4828,6 +4829,10 @@ async function run(opts) {{
     ff: {{on: false}}, autoPassAttempt: null, foreground: 0, pollAbort: null, followGen: 0, poll: 0,
     pollFailures: 0, playing: false, handsRevealed: false, canConcede: true, result: null, renderedKey: null,
     ownCombat: P1a.emptyCombatLedger(), humanSeats: [0], header: {{}}, cohortRecord: null}};
+  // MP-01 (#1934): the frames the page already holds entered through the snapshot store,
+  // exactly as on the real page; the store is bound to the revision the page holds.
+  state.snapshotStore = SS.createStore();
+  state.snapshotStore.admit({{frames: state.frames, start: 0, revision: 4}});
   // the pill of the page header: what renderCohortPill writes is read back by the tests
   const pill = {{className: 'pill', title: '', textContent: 'START'}};
   const api = async (path, method, body) => {{
@@ -4839,15 +4844,15 @@ async function run(opts) {{
   const make = new Function('state', 'api', 'StudioPlayP1a', 'StudioFollow', 'calls', '$', 'ffStatus',
     'renderHumanDecision', 'appendAutoPassLog', 'toast', 'endFastForward', 'go', 'follow', 'renderView',
     'adoptPendingDecision', 'loadFacts', 'appendLog', 'resetFrames', 'armFollow', 'showConnectionLost',
-    'refreshTitles', 'performance', 'StudioCohort',
+    'refreshTitles', 'performance', 'StudioCohort', 'StudioSnapshotStore',
     body + '; return {{' + NAMES.join(',') + '}};');
   const fns = make(state, api, P1a, F, calls, (id) => (id === 'sim-pill' ? pill : {{max: '0'}}), () => {{}}, () => {{}}, () => {{}},
     (text) => calls.toasts.push(text), () => {{}}, (i) => {{ state.index = i; fns.render(); }},
     () => {{ calls.follows += 1; calls.followWhileSending.push(state.submitting); }},
     () => {{ calls.renders += 1; if (opts.onRender) opts.onRender(state, fns); }},
     (next) => {{ state.pendingDecision = next; }}, async () => {{}}, () => {{}},
-    () => {{ state.frames = []; }}, () => {{}},
-    () => {{}}, () => {{}}, {{now: () => 0}}, C);
+    () => {{ state.frames = []; state.snapshotStore = SS.createStore(); }}, () => {{}},
+    () => {{}}, () => {{}}, {{now: () => 0}}, C, SS);
   return {{state, calls, fns, pill}};
 }}
 const parked = (state, start, extra) => Object.assign({{game_id: 'g', interactive: true, running: true,
@@ -5203,6 +5208,7 @@ def test_a_late_answer_of_a_game_left_behind_never_changes_the_pill_of_the_open_
 _OPEN_PRELUDE = f"""
 const C = require('./cohort.js');
 const P1a = require('./play_p1a.js');
+const SS = require('./snapshot_store.js');
 const SRC = require('fs').readFileSync({json.dumps((STATIC / "partie.js").as_posix())}, 'utf8');
 const grab = (name) => {{
   const start = SRC.indexOf('function ' + name + '(');
@@ -5212,7 +5218,7 @@ const grab = (name) => {{
   const head = SRC.lastIndexOf('async ', start) === start - 6 ? 'async ' : '';
   return head + SRC.slice(start, i + 1);
 }};
-const NAMES = ['openGame', 'listGames', 'renderCohortPill', 'gameTitle'];
+const NAMES = ['openGame', 'listGames', 'renderCohortPill', 'gameTitle', 'resetSnapshotStore'];
 const AI_GAME = {{game_id: 'ai-1', header: {{seats: [{{deck_id: 'a'}}], seed: 1}}, frames: 3, running: false,
   cohort: 'SIMULATED_RESULT', played_seats: [], result: {{status: 'finished', winner_seats: [0]}}}};
 const HUMAN_GAME = Object.assign({{}}, AI_GAME, {{game_id: 'me-1', cohort: 'PLAYED_GAME', played_seats: [0]}});
@@ -5230,12 +5236,12 @@ function page(opts) {{
   el('sim-pill').textContent = 'simuliert (KI auf allen Plätzen)';
   const names = ['state', '$', 'api', 'StudioCohort', 'StudioPlayP1a', 'h', 'setPlaying', 'abortHeldRequest',
     'restoreAiDelayOnLeave', 'selectedFastForwardMode', 'ffStatus', 'showConnectionLost', 'loadMore', 'follow',
-    'render', 'setAiDelay', 'renderHumanDecision', 'renderReplayControls', 'seatName'];
+    'render', 'setAiDelay', 'renderHumanDecision', 'renderReplayControls', 'seatName', 'StudioSnapshotStore'];
   const stubs = [state, el, opts.api || (async () => []), C, P1a,
     (tag, props, ...kids) => ({{tag, props, kids}}), () => {{}}, () => {{}}, () => {{}}, () => 'until_my_turn',
     () => {{}}, () => {{}},
     async () => {{ seen.pillAtLoad = el('sim-pill').textContent; if (load.fn) load.fn(); if (opts.loadFails) throw new Error('no answer'); }},
-    () => {{}}, () => {{}}, () => {{}}, () => {{}}, () => {{}}, (s) => 'Seat ' + (s + 1)];
+    () => {{}}, () => {{}}, () => {{}}, () => {{}}, () => {{}}, (s) => 'Seat ' + (s + 1), SS];
   const make = new Function(...names, NAMES.map(grab).join('\\n') + '; return {{' + NAMES.join(',') + '}};');
   return {{state, el, seen, setLoad: (fn) => {{ load.fn = fn; }}, fns: make(...stubs)}};
 }}
