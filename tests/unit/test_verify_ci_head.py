@@ -5,8 +5,10 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import time
 import urllib.error
 import urllib.parse
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -77,7 +79,7 @@ def successful_observations() -> tuple[dict[str, Any], dict[int, Any]]:
 
 
 class StubClient:
-    """One workflow-list response per poll; the last response repeats."""
+    """One workflow-list response per call; the last response repeats."""
 
     def __init__(
         self,
@@ -118,8 +120,10 @@ class StubClient:
         self.refetched.append(run_id)
         return {**self.last_runs[run_id], "repository": {"full_name": self.run_repo}}
 
-    def jobs(self, repo: str, run_id: int) -> list[dict[str, Any]]:
+    def jobs(self, repo: str, run_id: int, budget: Any = None) -> list[dict[str, Any]]:
         assert repo == REPO
+        if budget is not None:
+            budget.take()
         return self.job_pages.get(run_id, [])
 
 
@@ -139,10 +143,21 @@ class FakeResponse:
         return self.body
 
 
+class FakeOpener:
+    """Stands in for the module opener (and so for the network transport)."""
+
+    def __init__(self, handler: Any) -> None:
+        self.handler = handler
+
+    def open(self, request: Any, timeout: float | None = None) -> Any:
+        return self.handler(request, timeout)
+
+
+def use_transport(monkeypatch: pytest.MonkeyPatch, handler: Any) -> None:
+    monkeypatch.setattr(verifier, "_OPENER", FakeOpener(handler))
+
+
 def check(client: StubClient, **kwargs: Any) -> dict[str, Any]:
-    kwargs.setdefault("once", True)
-    kwargs.setdefault("interval", 0)
-    kwargs.setdefault("sleep", lambda _seconds: None)
     return verifier.verify_ci_head(client, REPO, SHA, **kwargs)
 
 
@@ -177,7 +192,7 @@ def test_workflow_runs_paginate_without_server_side_filters(monkeypatch) -> None
         rows = [make_run(run_id) for run_id in range(1, 101)] if page == 1 else [make_run(101)]
         return FakeResponse({"total_count": 101, "workflow_runs": rows})
 
-    monkeypatch.setattr(verifier.urllib.request, "urlopen", fake_urlopen)
+    use_transport(monkeypatch, fake_urlopen)
     budget = verifier.PollBudget()
     rows = verifier.GitHubClient().workflow_runs(REPO, "ci.yml", budget)
     assert len(rows) == 101
@@ -202,7 +217,7 @@ def test_unfiltered_list_sees_newer_run_a_stale_filter_would_hide(monkeypatch) -
             }
         )
 
-    monkeypatch.setattr(verifier.urllib.request, "urlopen", fake_urlopen)
+    use_transport(monkeypatch, fake_urlopen)
     rows = verifier.GitHubClient().workflow_runs(REPO, "ci.yml", verifier.PollBudget())
     selected = verifier.latest_run(rows, SHA, "pull_request", "feature")
     assert selected is not None and selected["id"] == 2
@@ -214,7 +229,7 @@ def test_run_refetch_returns_the_exact_run(monkeypatch) -> None:
         assert request.full_url.endswith("/actions/runs/101")
         return FakeResponse({**make_run(101), "repository": {"full_name": REPO}})
 
-    monkeypatch.setattr(verifier.urllib.request, "urlopen", fake_urlopen)
+    use_transport(monkeypatch, fake_urlopen)
     run = verifier.GitHubClient().run(REPO, 101, verifier.PollBudget())
     assert run["id"] == 101
     assert run["repository"]["full_name"] == REPO
@@ -231,7 +246,7 @@ def test_workflow_runs_stops_paging_once_a_match_is_collected(monkeypatch) -> No
         rows = [make_run(run_id) for run_id in range(top, top - 100, -1)]
         return FakeResponse({"total_count": 5000, "workflow_runs": rows})
 
-    monkeypatch.setattr(verifier.urllib.request, "urlopen", fake_urlopen)
+    use_transport(monkeypatch, fake_urlopen)
     rows = verifier.GitHubClient().workflow_runs(
         REPO,
         "ci.yml",
@@ -264,7 +279,7 @@ def test_jobs_paginate_beyond_the_first_page(monkeypatch) -> None:
         )
         return FakeResponse({"total_count": 102, "jobs": rows})
 
-    monkeypatch.setattr(verifier.urllib.request, "urlopen", fake_urlopen)
+    use_transport(monkeypatch, fake_urlopen)
     rows = verifier.GitHubClient().jobs(REPO, 101)
     assert len(rows) == 102
     assert {row["name"] for row in rows[-2:]} == {"quality", "security"}
@@ -285,7 +300,7 @@ def test_conditional_etag_304_reuses_cached_page(monkeypatch) -> None:
             headers={"ETag": 'W/"ci-v1"'},
         )
 
-    monkeypatch.setattr(verifier.urllib.request, "urlopen", fake_urlopen)
+    use_transport(monkeypatch, fake_urlopen)
     client = verifier.GitHubClient()
     first = client.workflow_runs(REPO, "ci.yml", verifier.PollBudget())
     second = client.workflow_runs(REPO, "ci.yml", verifier.PollBudget())
@@ -296,9 +311,8 @@ def test_conditional_etag_304_reuses_cached_page(monkeypatch) -> None:
 
 def test_pagination_cap_fails_closed(monkeypatch) -> None:
     monkeypatch.setattr(verifier, "MAX_LIST_PAGES", 1)
-    monkeypatch.setattr(
-        verifier.urllib.request,
-        "urlopen",
+    use_transport(
+        monkeypatch,
         lambda request, timeout: FakeResponse(
             {
                 "total_count": 101,
@@ -377,24 +391,10 @@ def test_missing_run_fails_after_single_poll() -> None:
     assert result["workflows"][0]["verdict"] == "FAIL"
 
 
-def test_polling_sleeps_then_uses_updated_run() -> None:
-    runs, jobs = successful_observations()
-    runs["ci.yml"] = [
-        [make_run(101, status="queued", conclusion=None)],
-        [make_run(101)],
-    ]
-    sleeps: list[float] = []
-    result = check(StubClient(runs, jobs), once=False, interval=7, sleep=sleeps.append)
-    assert result["verdict"] == "PASS"
-    assert sleeps == [7]
-    # Per poll: 2 list fetches + 2 exact run re-fetches = 4 requests.
-    assert result["poll_requests"] == 8
-
-
 def test_main_emits_final_json_and_pass_exit(monkeypatch, capsys) -> None:
     runs, jobs = successful_observations()
     monkeypatch.setattr(verifier, "GitHubClient", lambda **kwargs: StubClient(runs, jobs))
-    exit_code = verifier.main(["--sha", SHA, "--repo", REPO, "--once"])
+    exit_code = verifier.main(["--sha", SHA, "--repo", REPO])
     output = json.loads(capsys.readouterr().out)
     assert exit_code == 0
     assert output["verdict"] == "PASS"
@@ -502,3 +502,214 @@ def test_skipped_step_keeps_job_pass() -> None:
     )
     result = check(StubClient(runs, jobs))
     assert result["verdict"] == "PASS"
+
+
+# --- P2-1: one poll only, no sleeping ---------------------------------------
+
+
+def test_single_poll_never_sleeps(monkeypatch) -> None:
+    def no_sleep(_seconds: float) -> None:
+        raise AssertionError("the verifier must never sleep")
+
+    monkeypatch.setattr(time, "sleep", no_sleep)
+    runs, jobs = successful_observations()
+    runs["ci.yml"] = [[make_run(101, status="queued", conclusion=None)], [make_run(101)]]
+    client = StubClient(runs, jobs)
+    result = check(client)
+    assert result["verdict"] == "INCOMPLETE"
+    assert client.calls == {"ci.yml": 1, "production-qualification.yml": 1}
+
+
+@pytest.mark.parametrize("flag", [["--once"], ["--interval", "5"], ["--wait", "60"]])
+def test_polling_flags_are_gone(flag: list[str]) -> None:
+    with pytest.raises(SystemExit):
+        verifier.parse_args(["--sha", SHA, *flag])
+
+
+# --- P2-2: transport errors are one attempt, never retried or swallowed -----
+
+TRANSPORT_ERRORS = {
+    "429": lambda url: urllib.error.HTTPError(url, 429, "Too Many Requests", {}, io.BytesIO(b"")),
+    "403": lambda url: urllib.error.HTTPError(url, 403, "Forbidden", {}, io.BytesIO(b"")),
+    "500": lambda url: urllib.error.HTTPError(url, 500, "Server Error", {}, io.BytesIO(b"")),
+    "404": lambda url: urllib.error.HTTPError(url, 404, "Not Found", {}, io.BytesIO(b"")),
+    "urlerror": lambda url: urllib.error.URLError("connection refused"),
+    "timeout": lambda url: TimeoutError("timed out"),
+}
+
+
+@pytest.mark.parametrize("kind", sorted(TRANSPORT_ERRORS))
+def test_transport_error_is_one_attempt_incomplete_exit_1(monkeypatch, capsys, kind: str) -> None:
+    calls: list[str] = []
+
+    def no_sleep(_seconds: float) -> None:
+        raise AssertionError("the verifier must never sleep")
+
+    def failing(request, timeout):
+        calls.append(request.full_url)
+        raise TRANSPORT_ERRORS[kind](request.full_url)
+
+    monkeypatch.setattr(time, "sleep", no_sleep)
+    use_transport(monkeypatch, failing)
+    exit_code = verifier.main(["--sha", SHA, "--repo", REPO])
+    output = json.loads(capsys.readouterr().out)
+    assert len(calls) == 1
+    assert exit_code == 1
+    assert output["verdict"] == "INCOMPLETE"
+    assert output["error"]
+    assert output["poll_requests"] == 1
+
+
+@pytest.mark.parametrize("code", [429, 403, 500])
+def test_http_error_never_served_from_cache(monkeypatch, code: int) -> None:
+    # Only 304 may reuse a cached page. Any other error answered from the
+    # cache would let a stale green page stand in for a failed request.
+    state = {"calls": 0}
+
+    def fake(request, timeout):
+        state["calls"] += 1
+        if state["calls"] == 1:
+            return FakeResponse(
+                {"total_count": 1, "workflow_runs": [make_run(1)]},
+                headers={"ETag": 'W/"v1"'},
+            )
+        raise urllib.error.HTTPError(request.full_url, code, "error", {}, io.BytesIO(b""))
+
+    use_transport(monkeypatch, fake)
+    client = verifier.GitHubClient()
+    client.workflow_runs(REPO, "ci.yml", verifier.PollBudget())
+    with pytest.raises(verifier.VerificationError, match=str(code)):
+        client.workflow_runs(REPO, "ci.yml", verifier.PollBudget())
+    assert state["calls"] == 2
+
+
+def test_http_304_without_cached_page_fails_closed(monkeypatch) -> None:
+    def fake(request, timeout):
+        raise urllib.error.HTTPError(request.full_url, 304, "Not Modified", {}, io.BytesIO(b""))
+
+    use_transport(monkeypatch, fake)
+    with pytest.raises(verifier.VerificationError, match="304"):
+        verifier.GitHubClient().workflow_runs(REPO, "ci.yml", verifier.PollBudget())
+
+
+# --- P3-4: neutral never passes; duplicate job names fail closed ------------
+
+
+@pytest.mark.parametrize("where", ["job", "step", "run"])
+def test_neutral_conclusion_never_passes(where: str) -> None:
+    runs, jobs = successful_observations()
+    if where == "job":
+        jobs[101][0] = make_job(1, "quality", conclusion="neutral")
+    elif where == "step":
+        jobs[101][0] = make_job(
+            1,
+            "quality",
+            steps=[{"name": "pytest", "status": "completed", "conclusion": "neutral"}],
+        )
+    else:
+        runs["ci.yml"] = [[make_run(101, conclusion="neutral")]]
+    result = check(StubClient(runs, jobs))
+    assert result["verdict"] == "FAIL"
+
+
+def test_step_neutral_row_is_fail_not_pass() -> None:
+    row = verifier._step_row({"name": "x", "status": "completed", "conclusion": "neutral"})
+    assert row["verdict"] == "FAIL"
+
+
+def test_duplicate_required_job_names_all_green_is_ambiguous_not_pass() -> None:
+    runs, jobs = successful_observations()
+    jobs[101] = [make_job(1, "quality"), make_job(9, "quality"), make_job(2, "security")]
+    result = check(StubClient(runs, jobs))
+    assert result["verdict"] == "INCOMPLETE"
+    assert result["workflows"][0]["jobs"][0]["status"] == "ambiguous"
+
+
+@pytest.mark.parametrize("red_is_newer", [True, False])
+def test_duplicate_required_job_names_with_red_one_fails(red_is_newer: bool) -> None:
+    runs, jobs = successful_observations()
+    ok, bad = make_job(1, "quality"), make_job(9, "quality", conclusion="failure")
+    if not red_is_newer:
+        ok, bad = make_job(9, "quality"), make_job(1, "quality", conclusion="failure")
+    jobs[101] = [ok, bad, make_job(2, "security")]
+    result = check(StubClient(runs, jobs))
+    assert result["verdict"] == "FAIL"
+
+
+def test_duplicate_names_of_unrequired_jobs_are_ignored() -> None:
+    runs, jobs = successful_observations()
+    jobs[101] = [
+        make_job(1, "quality"),
+        make_job(2, "security"),
+        make_job(3, "lint"),
+        make_job(4, "lint", conclusion="failure"),
+    ]
+    assert check(StubClient(runs, jobs))["verdict"] == "PASS"
+
+
+# --- P3-5: the token never follows a redirect off api.github.com ------------
+
+
+@pytest.mark.parametrize(
+    ("target", "kept"),
+    [
+        ("https://api.github.com/repositories/1/actions/runs/1", True),
+        ("https://pipelines.example.test/blob?sig=1", False),
+        ("https://api.github.com.evil.test/x", False),
+        ("https://evil.test/api.github.com", False),
+        ("http://api.github.com/x", False),
+    ],
+)
+def test_redirect_drops_authorization_off_api_host(target: str, kept: bool) -> None:
+    handler = verifier._AuthSafeRedirectHandler()
+    request = urllib.request.Request(
+        "https://api.github.com/repos/o/r/actions/runs/1",
+        headers={"Authorization": "Bearer secret-token", "Accept": "x"},
+        method="GET",
+    )
+    redirected = handler.redirect_request(request, io.BytesIO(b""), 302, "Found", {}, target)
+    assert redirected is not None
+    names = {name.lower() for name in redirected.headers}
+    names |= {name.lower() for name in redirected.unredirected_hdrs}
+    assert ("authorization" in names) is kept
+    assert "accept" in names
+
+
+def test_default_opener_uses_the_safe_redirect_handler() -> None:
+    handlers = [type(handler) for handler in verifier._OPENER.handlers]
+    assert verifier._AuthSafeRedirectHandler in handlers
+
+
+# --- P3-6: the error path reports the real request count --------------------
+
+
+def test_error_result_reports_requests_made(monkeypatch, capsys) -> None:
+    runs, jobs = successful_observations()
+    client = StubClient(runs, jobs, run_repo="evil/other")
+    monkeypatch.setattr(verifier, "GitHubClient", lambda **kwargs: client)
+    exit_code = verifier.main(["--sha", SHA, "--repo", REPO])
+    output = json.loads(capsys.readouterr().out)
+    assert exit_code == 1
+    assert output["verdict"] == "INCOMPLETE"
+    assert "does not belong to repository" in output["error"]
+    # two list requests plus the first re-fetch that failed the check
+    assert output["poll_requests"] == 3
+
+
+def test_request_budget_exhaustion_is_incomplete_with_count(monkeypatch, capsys) -> None:
+    runs, jobs = successful_observations()
+    monkeypatch.setattr(verifier, "MAX_POLL_REQUESTS", 3)
+    monkeypatch.setattr(verifier, "GitHubClient", lambda **kwargs: StubClient(runs, jobs))
+    exit_code = verifier.main(["--sha", SHA, "--repo", REPO])
+    output = json.loads(capsys.readouterr().out)
+    assert exit_code == 1
+    assert output["verdict"] == "INCOMPLETE"
+    assert "cap" in output["error"]
+    assert output["poll_requests"] == 3
+
+
+def test_jobs_requests_are_counted(monkeypatch) -> None:
+    runs, jobs = successful_observations()
+    result = check(StubClient(runs, jobs))
+    # 2 list + 2 re-fetch + 2 jobs (both runs completed)
+    assert result["poll_requests"] == 6

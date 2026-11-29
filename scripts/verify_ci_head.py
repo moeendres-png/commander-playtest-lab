@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Verify the exact-head CI verdict without rerunning or changing GitHub state."""
+"""Verify the exact-head CI verdict once, without rerunning or changing GitHub state.
+
+One poll, GET only, no retries and no sleeping; wait with `gh_ops.py wait` or a
+background loop of the caller. Exit status: 0 PASS, 1 INCOMPLETE (including every
+API or transport error), 2 FAIL.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +14,6 @@ import os
 import re
 import subprocess
 import sys
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -36,15 +40,26 @@ RED_CONCLUSIONS = {
 # scan of a busy workflow must stay possible; the common case stops far
 # earlier via the match-based early stop in workflow_runs callers.
 MAX_LIST_PAGES = 100
-# The re-fetch doubles the cost per poll (list + exact run per workflow),
-# so the budget allows 120 requests to keep ~30 polls at the default
-# interval, as before the re-fetch was added.
-MAX_POLL_REQUESTS = 120
+# Request budget of the single poll. Every request is counted: the
+# unfiltered runs list (one request per 100 runs, per workflow), the exact
+# re-fetch of each selected run and the jobs list of each completed run. A
+# poll that finds both runs on the first list pages costs 6 requests (2 list
+# + 2 re-fetch + 2 jobs); a poll that finds no run must scan both whole
+# lists (about 114 requests with today's run totals, more as they grow).
+# Two full scans plus 20 spare requests for re-fetches and job pages stay
+# within the cap; a larger scan ends INCOMPLETE ("cap reached"), never PASS
+# and never FAIL. The tool never sleeps or polls: waiting belongs to
+# `gh_ops.py wait` or a caller's own background loop.
+MAX_POLL_REQUESTS = 2 * MAX_LIST_PAGES + 20
+API_HOST = "api.github.com"
 EXIT_CODES = {"PASS": 0, "INCOMPLETE": 1, "FAIL": 2}
 
 
 class VerificationError(RuntimeError):
     """An API or input problem that prevents a trustworthy verdict."""
+
+    # Requests made before the problem surfaced (set by verify_ci_head).
+    requests: int = 0
 
 
 class PollRequestLimit(VerificationError):
@@ -64,6 +79,35 @@ class PollBudget:
         if self.used >= self.maximum:
             raise PollRequestLimit(f"poll request cap ({self.maximum}) reached")
         self.used += 1
+
+
+class _AuthSafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Follow redirects, but never carry the token off api.github.com."""
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is None:
+            return None
+        target = urllib.parse.urlsplit(newurl)
+        if target.scheme != "https" or (target.hostname or "").lower() != API_HOST:
+            for name in list(redirected.headers):
+                if name.lower() == "authorization":
+                    del redirected.headers[name]
+            for name in list(redirected.unredirected_hdrs):
+                if name.lower() == "authorization":
+                    del redirected.unredirected_hdrs[name]
+        return redirected
+
+
+_OPENER = urllib.request.build_opener(_AuthSafeRedirectHandler)
 
 
 class GitHubClient:
@@ -110,10 +154,12 @@ class GitHubClient:
             raise VerificationError(f"expected an object for run {run_id}")
         return payload
 
-    def jobs(self, repo: str, run_id: int) -> list[dict[str, Any]]:
+    def jobs(
+        self, repo: str, run_id: int, budget: PollBudget | None = None
+    ) -> list[dict[str, Any]]:
         path = f"repos/{self._repository_path(repo)}/actions/runs/{run_id}/jobs"
         url = f"https://api.github.com/{path}?{urllib.parse.urlencode({'filter': 'latest'})}"
-        return self._collection(url, "jobs", None)
+        return self._collection(url, "jobs", budget)
 
     def _collection(
         self,
@@ -171,7 +217,7 @@ class GitHubClient:
             headers["If-None-Match"] = self._etags[url]
         request = urllib.request.Request(url, headers=headers, method="GET")
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with _OPENER.open(request, timeout=self.timeout) as response:
                 if response.status != 200:
                     raise VerificationError(f"GitHub API HTTP {response.status} for {url}")
                 raw = response.read()
@@ -251,7 +297,7 @@ def _job_row(job: dict[str, Any] | None, name: str) -> dict[str, Any]:
             verdict = "FAIL"
     raw_steps = job.get("steps")
     steps_known = isinstance(raw_steps, list) and all(isinstance(step, dict) for step in raw_steps)
-    steps = [_step_row(step) for step in raw_steps] if steps_known else []
+    steps = [_step_row(s) for s in raw_steps] if steps_known and isinstance(raw_steps, list) else []
     # Steps are verified explicitly: a red step fails the job even if the
     # job conclusion claims success (inconsistent payload, fail closed),
     # and an unfinished step downgrades a passing job to INCOMPLETE.
@@ -274,6 +320,30 @@ def _job_row(job: dict[str, Any] | None, name: str) -> dict[str, Any]:
     }
 
 
+def _required_job_row(candidates: list[dict[str, Any]], name: str) -> dict[str, Any]:
+    """Judge the one job a required name stands for; ambiguity fails closed.
+
+    There is no rule that picks the newest of two same-named jobs (the jobs
+    list is already filtered to the latest attempt), so two or more
+    candidates are never resolved by guessing: any red candidate makes the
+    row FAIL, otherwise it is INCOMPLETE, never PASS.
+    """
+    if len(candidates) <= 1:
+        return _job_row(candidates[0] if candidates else None, name)
+    rows = [_job_row(job, name) for job in candidates]
+    verdict = "FAIL" if any(row["verdict"] == "FAIL" for row in rows) else "INCOMPLETE"
+    return {
+        "id": None,
+        "name": name,
+        "status": "ambiguous",
+        "conclusion": None,
+        "html_url": None,
+        "job_ids": [row["id"] for row in rows],
+        "steps": [],
+        "verdict": verdict,
+    }
+
+
 def _workflow_row(
     workflow: str, run: dict[str, Any] | None, jobs: list[dict[str, Any]]
 ) -> dict[str, Any]:
@@ -292,18 +362,14 @@ def _workflow_row(
     if run is None or run.get("status") != "completed":
         return row
 
-    by_name: dict[str, dict[str, Any]] = {}
+    by_name: dict[str, list[dict[str, Any]]] = {}
     for job in jobs:
         name = job.get("name")
-        if not isinstance(name, str):
-            continue
-        job_id = job.get("id")
-        sort_id = job_id if type(job_id) is int else -1
-        old_id = by_name.get(name, {}).get("id")
-        old_sort_id = old_id if type(old_id) is int else -1
-        if name not in by_name or sort_id > old_sort_id:
-            by_name[name] = job
-    row["jobs"] = [_job_row(by_name.get(name), name) for name in REQUIRED_WORKFLOWS[workflow]]
+        if isinstance(name, str):
+            by_name.setdefault(name, []).append(job)
+    row["jobs"] = [
+        _required_job_row(by_name.get(name, []), name) for name in REQUIRED_WORKFLOWS[workflow]
+    ]
     conclusion = run.get("conclusion")
     if conclusion in RED_CONCLUSIONS or any(job["verdict"] == "FAIL" for job in row["jobs"]):
         row["verdict"] = "FAIL"
@@ -380,68 +446,73 @@ def verify_ci_head(
     *,
     event: str = "pull_request",
     branch: str | None = None,
-    once: bool = False,
-    interval: float = 20,
-    sleep: Callable[[float], None] = time.sleep,
 ) -> dict[str, Any]:
-    """Poll latest runs; only exact-head successful runs and jobs can PASS."""
+    """One poll; only exact-head successful runs and jobs can PASS.
+
+    The poll makes a bounded number of GET requests and never sleeps or
+    retries. Any API problem raises VerificationError carrying the number of
+    requests made so far (the caller reports INCOMPLETE).
+    """
     if not re.fullmatch(r"[0-9a-fA-F]{40}", sha):
         raise VerificationError("SHA must contain exactly 40 hexadecimal characters")
     if event not in EVENTS:
         raise VerificationError(f"unsupported event: {event}")
-    budget = PollBudget()
-    rows: list[dict[str, Any]] = []
-    while True:
-        try:
-            runs: dict[str, dict[str, Any] | None] = {}
-            for workflow in REQUIRED_WORKFLOWS:
-                # The list is sorted newest-first by creation time, so
-                # once an exact match is collected, a newer match can
-                # only hide on the immediately following page (two runs
-                # created in the same second, split across the boundary);
-                # _collection therefore stops one page after the first
-                # match page instead of scanning the whole list.
-                collected = client.workflow_runs(
-                    repo,
-                    workflow,
-                    budget,
-                    stop_when=lambda items: latest_run(items, sha, event, branch) is not None,
-                )
-                runs[workflow] = latest_run(collected, sha, event, branch)
-            runs = {
-                workflow: (
-                    _refetched_run(client, repo, run, sha, event, branch, budget)
-                    if run is not None
-                    else None
-                )
-                for workflow, run in runs.items()
-            }
-        except PollRequestLimit:
-            break
-        rows = []
-        for workflow, run in runs.items():
-            jobs = (
-                client.jobs(repo, run["id"])
-                if run is not None and run.get("status") == "completed"
-                else []
-            )
-            row = _workflow_row(workflow, run, jobs)
-            rows.append(row)
-            print(
-                f"workflow={workflow} run={row['run_id']} status={row['status']} "
-                f"conclusion={row['conclusion']} verdict={row['verdict']}",
-                file=sys.stderr,
-            )
-        if all(row["verdict"] == "PASS" for row in rows):
-            return _result(repo, sha, rows, budget.used, final=True)
-        if any(row["verdict"] == "FAIL" and row["run_id"] is not None for row in rows):
-            return _result(repo, sha, rows, budget.used, final=True)
-        if once or budget.remaining == 0:
-            break
-        sleep(interval)
-    if not rows:
-        rows = [_workflow_row(workflow, None, []) for workflow in REQUIRED_WORKFLOWS]
+    budget = PollBudget(MAX_POLL_REQUESTS)
+    try:
+        rows = _poll(client, repo, sha, event, branch, budget)
+    except VerificationError as exc:
+        exc.requests = budget.used
+        raise
     return _result(repo, sha, rows, budget.used, final=True)
+
+
+def _poll(
+    client: GitHubClient,
+    repo: str,
+    sha: str,
+    event: str,
+    branch: str | None,
+    budget: PollBudget,
+) -> list[dict[str, Any]]:
+    selected: dict[str, dict[str, Any] | None] = {}
+    for workflow in REQUIRED_WORKFLOWS:
+        # The list is sorted newest-first by creation time, so once an exact
+        # match is collected, a newer match can only hide on the immediately
+        # following page (two runs created in the same second, split across
+        # the boundary); _collection therefore stops one page after the first
+        # match page instead of scanning the whole list. "No run for this
+        # head" is only concluded from the complete unfiltered list (a
+        # server-filtered list may be stale and never proves absence).
+        collected = client.workflow_runs(
+            repo,
+            workflow,
+            budget,
+            stop_when=lambda items: latest_run(items, sha, event, branch) is not None,
+        )
+        selected[workflow] = latest_run(collected, sha, event, branch)
+    runs = {
+        workflow: (
+            _refetched_run(client, repo, run, sha, event, branch, budget)
+            if run is not None
+            else None
+        )
+        for workflow, run in selected.items()
+    }
+    rows = []
+    for workflow, run in runs.items():
+        jobs = (
+            client.jobs(repo, run["id"], budget)
+            if run is not None and run.get("status") == "completed"
+            else []
+        )
+        row = _workflow_row(workflow, run, jobs)
+        rows.append(row)
+        print(
+            f"workflow={workflow} run={row['run_id']} status={row['status']} "
+            f"conclusion={row['conclusion']} verdict={row['verdict']}",
+            file=sys.stderr,
+        )
+    return rows
 
 
 def git_head() -> str:
@@ -466,14 +537,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--repo", default=DEFAULT_REPOSITORY, help="owner/name")
     parser.add_argument("--event", choices=EVENTS, default="pull_request")
     parser.add_argument("--branch", help="also require this exact head branch")
-    parser.add_argument("--once", action="store_true", help="do one poll without sleeping")
-    parser.add_argument("--interval", type=float, default=20, help="poll interval in seconds")
     parser.add_argument(
         "--request-timeout", type=float, default=30, help="timeout for each API request"
     )
     args = parser.parse_args(argv)
-    if not 0 <= args.interval < float("inf"):
-        parser.error("--interval must be finite and non-negative")
     if not 0 < args.request_timeout < float("inf"):
         parser.error("--request-timeout must be finite and positive")
     if args.branch == "":
@@ -493,8 +560,6 @@ def main(argv: list[str] | None = None) -> int:
             sha,
             event=args.event,
             branch=args.branch,
-            once=args.once,
-            interval=args.interval,
         )
     except VerificationError as exc:
         result = {
@@ -502,7 +567,7 @@ def main(argv: list[str] | None = None) -> int:
             "sha": sha,
             "verdict": "INCOMPLETE",
             "workflows": [],
-            "poll_requests": 0,
+            "poll_requests": exc.requests,
             "error": str(exc),
         }
     print(json.dumps(result, indent=2, sort_keys=True))
