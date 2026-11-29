@@ -9,11 +9,18 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import cast
 
 import pytest
 
+from commander_lab.studio import (
+    control_campaign as cc,
+)
+from commander_lab.studio import (
+    control_stats as cs,
+)
 from commander_lab.studio import (
     deck_series,
     experiments,
@@ -119,15 +126,24 @@ def lab(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     def start(*args: object, **kwargs: object) -> paired_series.PairedSeriesJob:
         variant = str(kwargs["variant_revision_id"])
         started.append(variant)
-        kwargs["play_override"] = _player(POLICIES[tags.get(variant, "better")])
+        base_deck = str(kwargs["base_revision_id"]).split("@", 1)[0]
+        variant_deck = variant.split("@", 1)[0]
+        if base_deck == variant_deck:  # one deck on both sides: the job names the arms apart
+            base_deck, variant_deck = f"{base_deck}--base", f"{variant_deck}--variant"
+        kwargs["play_override"] = _player(
+            POLICIES[tags.get(variant, "better")], base_deck, variant_deck
+        )
         return original(*args, **kwargs)  # type: ignore[arg-type]
 
     monkeypatch.setattr(manager, "start_series", start)
     return {"folder": tmp_path, "revs": revs, "tags": tags, "started": started}
 
 
-def _player(policy: Callable[[int, int], bool]) -> paired_comparison.PairPlayer:
+def _player(
+    policy: Callable[[int, int], bool], base_deck: str, variant_deck: str
+) -> paired_comparison.PairPlayer:
     def play(arm: str, seed: int, seat: int) -> paired_comparison.PlayedGame:
+        own = base_deck if arm == "base" else variant_deck
         wins = _base_win(seed, seat) if arm == "base" else policy(seed, seat)
         winners = [seat] if wins else [(seat + 1) % 4]
         return {
@@ -135,13 +151,14 @@ def _player(policy: Callable[[int, int], bool]) -> paired_comparison.PairPlayer:
                 "game_id": f"ctl-{arm}-{seed}-{seat}",
                 "seed": seed,
                 "engine_commit": "5bd29ab6f318",
+                "bridge_jar_sha256": JAR,
                 "pilot": "GenericCommanderPilot 1.0.0",
                 "decision_policy": "xmage-full-game-policy-1.0.0",
                 "winner_seats": winners,
                 "seats": [
                     {
                         "seat": s,
-                        "deck_id": f"deck--{arm}" if s == seat else f"opp-{s}",
+                        "deck_id": own if s == seat else f"opp-{s}",
                         "win_credit": 1.0 if s in winners else 0.0,
                         "first_hand": [],
                         "seen_by_turn_3": [],
@@ -276,3 +293,140 @@ def test_start_experiment_records_the_campaign_outside_the_plan_sha(
     assert deck_series.recorded_campaign(untagged) is None
     # the marker never enters the plan SHA: only the plan and the resolved plan do
     assert record["plan_sha"] == deck_series.plan_sha(record["plan"], record["resolved"])
+
+
+# -- campaign flow ----------------------------------------------------------------------------
+
+
+def _hands(counts: dict[str, list[int]]) -> cc.HandReader:
+    """A hand reader over fixtures: per variant revision tag a list of lands-in-hand values."""
+
+    def read(_folder: Path, raw: Mapping[str, object]) -> list[cc.HandSample]:
+        out: list[cc.HandSample] = []
+        base, variant = str(raw["base_ref"]), str(raw["variant_ref"])
+        for rev in (base, variant):
+            for index, lands in enumerate(counts.get(rev, [])):
+                hand = tuple(["Forest"] * lands + ["Grizzly Bears"] * (7 - lands))
+                out.append(cc.HandSample(100 + index // 4, index % 4, rev, hand))
+        return out
+
+    return read
+
+
+def _campaign(revs: dict[str, str], **over: object) -> dict[str, object]:
+    """The #1528 shape, small: negative, positive, analytic, two main arms."""
+    plan: dict[str, object] = {
+        "question": "36 vs 38 vs 40 lands",
+        "question_kind": "axis",
+        "deck_id": "chulane-ctl",
+        "base": {"revision_id": revs["base"]},
+        "table": {"seats": 4, "opponents": _precons()},
+        "gate_mode": "hold_main_until_controls_pass",
+        "controls": [
+            {
+                "block_id": "N36",
+                "type": "negative",
+                "variant": {"revision_id": revs["neg"]},
+                "budget_pairs": 16,
+                "first_seed": 10000,
+            },
+            {
+                "block_id": "P27",
+                "type": "positive",
+                "variant": {"revision_id": revs["pos"]},
+                "budget_pairs": 40,
+                "first_seed": 11000,
+                "expect_direction": "variant_worse",
+                "contrast_pp": 25.0,
+                "acknowledge_below_detection_limit": True,
+            },
+            {"block_id": "HYP", "type": "analytic", "sources": ["N36", "P27"]},
+        ],
+        "main": [
+            {
+                "block_id": "V38",
+                "variant": {"revision_id": revs["v38"]},
+                "budget_pairs": 8,
+                "first_seed": 12000,
+            },
+            {
+                "block_id": "V40",
+                "variant": {"revision_id": revs["v40"]},
+                "budget_pairs": 8,
+                "first_seed": 12000,
+            },
+        ],
+    }
+    plan.update(over)
+    return plan
+
+
+def _register(lab: dict[str, object], store: StudioStore, **over: object) -> str:
+    revs = cast(dict[str, str], lab["revs"])
+    plan = cc.CampaignPlan.model_validate(_campaign(revs, **over))
+    return str(cc.register_campaign(store, Path(str(lab["folder"])), plan)["campaign_id"])
+
+
+def _finish(folder: Path, series_id: str) -> None:
+    _wait_series(folder, series_id)
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        job = paired_series.paired_series_manager.get_job(series_id)
+        if job is None or job.status not in ("pending", "running"):
+            return
+        time.sleep(0.05)
+
+
+def _run_controls(lab: dict[str, object], store: StudioStore, campaign_id: str) -> list[str]:
+    folder = Path(str(lab["folder"]))
+    ran: list[str] = []
+    while (block := cc.start_next_control(store, folder, campaign_id)) is not None:
+        ran.append(block)
+        members = cc._load(folder, campaign_id).gate["members"]
+        run = json.loads(
+            (
+                deck_series.experiments_folder(folder) / str(members[block]) / "run.json"
+            ).read_text(encoding="utf-8")
+        )
+        _finish(folder, str(run["series_id"]))
+    return ran
+
+
+GOOD_HANDS = {"base": [2, 3, 3, 4, 2, 3, 1, 3, 4, 2]}
+
+
+def _passing_reader(lab: dict[str, object]) -> cc.HandReader:
+    revs = cast(dict[str, str], lab["revs"])
+    # 160 hands of the base deck in the exact 0-1 / 2-4 / 5+ proportions of 36 lands (K = 36)
+    base = [1] * 32 + [3] * 119 + [5] * 9
+    pos = [1] * 120 + [3] * 190 + [5] * 5  # not used for the verdict of the base arm
+    return _hands({revs["base"]: base, revs["neg"]: base, revs["pos"]: pos})
+
+
+def test_a_registered_campaign_is_a_file_before_the_first_game(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    campaign_id = _register(lab, store)
+    folder = Path(str(lab["folder"]))
+    base = cc.campaigns_folder(folder) / campaign_id
+    assert sorted(p.name for p in base.iterdir()) == ["campaign.json", "gate.json"]
+    assert lab["started"] == []  # registration starts no series
+    loaded = cc._load(folder, campaign_id)
+    assert loaded.campaign["campaign_sha"] == cc._campaign_sha(loaded.campaign)
+    assert loaded.gate["members"] == {} and loaded.gate["released"] == {}
+    members = {m["block_id"]: m for m in loaded.campaign["registered"]["members"]}
+    assert set(members) == {"N36", "P27", "V38", "V40"}
+    assert members["N36"]["base_deck_hash"] == members["N36"]["variant_deck_hash"]
+    assert members["N36"]["seeds"] == {"first": 10000, "last": 10003}
+    # an experiment index never sees a campaign: nothing under exp-*
+    assert not list(deck_series.experiments_folder(folder).glob("exp-*"))
+
+
+def test_scratch_flow(lab: dict[str, object], store: StudioStore) -> None:
+    campaign_id = _register(lab, store)
+    _run_controls(lab, store, campaign_id)
+    view = cc.evaluate_gate(
+        store, Path(str(lab["folder"])), campaign_id, hand_reader=_passing_reader(lab)
+    )
+    print(json.dumps(view, indent=1, default=str)[:7000])
+    raise AssertionError

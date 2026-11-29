@@ -430,15 +430,18 @@ def register_campaign(
     for block in blocks:
         entry = _register_member(store, data_path, plan, block)
         registered.append(entry)
-        if isinstance(block, ControlBlock) and block.type == "negative":
-            if (
+        if (
+            isinstance(block, ControlBlock)
+            and block.type == "negative"
+            and (
                 entry["variant_deck_hash"] is None
                 or entry["variant_deck_hash"] != entry["base_deck_hash"]
-            ):
-                raise CampaignRefused(
-                    f"negative control {block.block_id}: the copy deck is not identical to the "
-                    "base (deck_hash differs)"
-                )
+            )
+        ):
+            raise CampaignRefused(
+                f"negative control {block.block_id}: the copy deck is not identical to the "
+                "base (deck_hash differs)"
+            )
         if isinstance(block, ControlBlock) and block.type == "positive":
             limit = _detection_limit(plan, block)
             limits[block.block_id] = limit
@@ -898,6 +901,19 @@ def evaluate_gate(
 
 
 # -- running ----------------------------------------------------------------------------------
+
+
+def member_series_id(data_folder: str | Path, campaign_id: str, block_id: str) -> str | None:
+    """The series id of a started member (control or released main arm), None if none yet."""
+    data_path = Path(data_folder).resolve()
+    loaded = _load(data_path, campaign_id)
+    exp_id = _text(_dict(loaded.gate.get("members")).get(block_id)) or _text(
+        _dict(_dict(loaded.gate.get("released")).get(block_id)).get("experiment_id")
+    )
+    if exp_id is None:
+        return None
+    run = _read(experiments_folder(data_path) / exp_id / "run.json")
+    return _text(run.get("series_id")) if run else None
 
 
 def _member(loaded: _Loaded, block_id: str) -> dict[str, object]:
