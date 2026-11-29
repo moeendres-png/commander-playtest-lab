@@ -29,7 +29,10 @@ def test_top_bar_has_one_primary_action_and_an_overflow_menu() -> None:
     assert 'id="overflow-open"' in top and 'aria-haspopup="menu"' in top
     assert 'aria-controls="overflow-menu"' in top
     menu = _block(top, 'id="overflow-menu"', "</div>")
-    assert 'role="menu"' in top[top.index('id="overflow-menu"') - 60 : top.index('id="overflow-menu"') + 120]
+    assert (
+        'role="menu"'
+        in top[top.index('id="overflow-menu"') - 60 : top.index('id="overflow-menu"') + 120]
+    )
     for ident in (
         "new-deck", "import-text", "new-branch", "deck-labels", "history", "export",
         "wb-commands", "wb-help-open",
@@ -55,17 +58,35 @@ def test_filters_are_a_collapsible_sidebar_with_sections() -> None:
     html = _read("index.html")
     assert re.search(r'<aside id="filters"[^>]*aria-label="Filter"', html)
     sidebar = _block(html, '<aside id="filters"', "</aside>")
-    for ident in ("q", "color-filter", "type-filter", "role-filter", "filter-toggle", "filters-more"):
+    for ident in (
+        "q",
+        "color-filter",
+        "type-filter",
+        "role-filter",
+        "filter-toggle",
+        "filters-more",
+    ):
         assert f'id="{ident}"' in sidebar, ident
     assert 'aria-controls="filters-more"' in sidebar and 'aria-expanded="true"' in sidebar
     # the search sits above every collapsible section
     assert sidebar.index('id="q"') < sidebar.index("<details")
-    sections = re.findall(r'<details class="fs-section"[^>]*>\s*<summary>([^<]+)</summary>', sidebar)
+    sections = re.findall(
+        r'<details class="fs-section"[^>]*>\s*<summary>([^<]+)</summary>', sidebar
+    )
     assert sections == [
         "Manawert", "Besitz und Zukauf", "Bracket und Vergleich", "Game-Changer",
         "Universum", "Sortierung und Anzeige",
     ]  # fmt: skip
-    for ident in ("mv-min", "f-free", "f-unowned", "cohort", "bracket-bar", "gc-band-bar", "universe", "sort"):
+    for ident in (
+        "mv-min",
+        "f-free",
+        "f-unowned",
+        "cohort",
+        "bracket-bar",
+        "gc-band-bar",
+        "universe",
+        "sort",
+    ):
         assert f'id="{ident}"' in sidebar, ident
     app = _read("app.js")
     assert "filters-collapsed" in app and "studio.builder.filters-open" in app
@@ -87,9 +108,17 @@ def test_preset_buttons_became_one_ansichten_dropdown() -> None:
     assert 'id="quick-filter-presets"' in html and 'class="views-menu"' in html
     app = _read("app.js")
     body = app[app.index("const renderQuickFilterPresets = () => {") :][:6500]
-    assert '"Ansichten"' in body and 'id: "views-open"' in body and '"aria-haspopup": "menu"' in body
+    assert (
+        '"Ansichten"' in body and 'id: "views-open"' in body and '"aria-haspopup": "menu"' in body
+    )
     # every old preset is still reachable, now as a menu item, and none is a stand-alone chip
-    for label in ("Standardfilter", "Planeswalker", "Boardwipes", "Ansicht merken", "Gemerkte Ansicht"):
+    for label in (
+        "Standardfilter",
+        "Planeswalker",
+        "Boardwipes",
+        "Ansicht merken",
+        "Gemerkte Ansicht",
+    ):
         assert label in body, label
     assert 'class: "chip"' not in body
     assert body.count("menu-item") >= 3
