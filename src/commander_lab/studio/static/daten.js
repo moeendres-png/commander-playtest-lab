@@ -393,10 +393,20 @@ async function loadAll() {
     const b = sectionBusies.get(id);
     if (b) { b.stop(); sectionBusies.delete(id); }
   };
-  const showSectionError = (id) => {
+  const showSectionError = (id, err) => {
     stopSection(id);
     const host = $(id);
-    if (host) host.replaceChildren(h("p", { class: "warn" }, "Abschnitt konnte nicht geladen werden."));
+    if (!host) return;
+    // The shared error face (P1 taxonomy) instead of a bare sentence: plain-language
+    // sentence, a retry that reloads the page data, diagnostics in the details.
+    if (typeof StudioUI !== "undefined" && StudioUI.renderErrorCard && StudioUI.classifyError) {
+      host.replaceChildren(StudioUI.renderErrorCard(
+        StudioUI.classifyError(err, { context: "data" }),
+        { retry: () => { void loadAll(); } }
+      ));
+    } else {
+      host.replaceChildren(h("p", { class: "warn" }, "Abschnitt konnte nicht geladen werden."));
+    }
   };
   try {
     const statusP = StudioUI.request("/api/status");
@@ -438,7 +448,7 @@ async function loadAll() {
     $("data-summary").textContent = `Stand ${report.generated_on || "–"} · Sammlung ${nf((report.collection || {}).identities)} Karten · Korpus ${nf((report.corpus || {}).decks)} Decks · Alarme: ${nf(alarmCount)}`;
   } catch (err) {
     if (mine !== loadTicket) return;
-    for (const id of [...sectionBusies.keys()]) showSectionError(id);
+    for (const id of [...sectionBusies.keys()]) showSectionError(id, err);
     $("data-summary").textContent = "Fehler beim Laden der Datenlage.";
     StudioUI.fail(StudioUI.germanError(err));
   } finally {

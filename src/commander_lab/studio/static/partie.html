@@ -39,6 +39,13 @@
     <span id="replay-note" class="muted" hidden>AI hands revealed (game finished)</span>
   </span>
   <label>Speed <select id="speed"></select></label>
+  <label>Animation <select id="motion-speed"></select></label>
+  <button id="audio-mute" type="button" aria-pressed="false" title="Game sound on/off (Web Audio, MP-16)">🔊 Sound</button>
+  <span class="layout-toggle" role="group" aria-label="Table layout">
+    <button id="layout-grid" type="button" aria-pressed="true" title="Standard grid layout">Grid</button>
+    <button id="layout-arc" type="button" aria-pressed="false" title="Arc layout: opponents along a horseshoe arc, one opponent large in the center bay">Arc</button>
+  </span>
+  <label id="ticker-slow-wrap" title="Halve the playback tempo while a declared attack is lethal at a seat"><input id="ticker-slow" type="checkbox"> Slow on lethal</label>
   <label id="hold-confirm-wrap" hidden><input id="hold-confirm-toggle" type="checkbox" checked> Protect Pass (hold to confirm)</label>
   <span id="pass-element" class="pass-element" role="group" aria-label="Passing" hidden>
     <button id="pass-once" type="button" title="Pass priority once (Space)">Pass (Space)</button>
@@ -51,17 +58,20 @@
 <div id="ff-status" class="ff-status" role="status" aria-live="polite" hidden></div>
 <div id="replay-timeline" class="replay-timeline" role="region" aria-label="Event timeline (replay)" hidden></div>
 <section id="phase-bar" class="phase-bar" role="region" aria-label="Phase bar and priority" hidden></section>
+<div id="ticker" class="ticker" role="status" aria-label="Broadcast ticker" hidden></div>
 <div id="table-mode-bar" class="table-mode-bar" hidden></div>
 <div id="board-bar" class="board-bar" role="region" aria-label="Action on the battlefield" hidden></div>
 <main id="game">
   <section id="table"></section>
   <aside id="side">
     <div id="spectator-status" class="spectator-status" role="status" aria-live="polite" hidden></div>
+    <section id="director-panel" class="director-panel" role="region" aria-label="Director mode" hidden></section>
     <section id="human-decision" class="human-decision" role="region" aria-label="Your decision" hidden></section>
     <section id="combat-preview" class="combat-preview" role="region" aria-label="Combat result preview" hidden></section>
     <div id="now"></div>
     <section id="own-combat" class="own-combat" role="region" aria-label="Own combat interim state" hidden></section>
     <section id="postgame-sheet" class="postgame-sheet" role="region" aria-label="Postgame sheet" hidden></section>
+    <section id="recap-rail" class="recap-rail" role="region" aria-label="Clash recaps" hidden></section>
     <h3>Stack <span id="stack-count" class="muted"></span></h3>
     <div id="stack" class="stack-rail" role="list" aria-label="Stack rail"></div>
     <h3>Log</h3>
@@ -69,19 +79,26 @@
     <div id="log"></div>
   </aside>
 </main>
+<canvas id="fx-canvas" aria-hidden="true"></canvas>
 <section id="decision-bar" class="decision-bar" role="region" aria-label="Primary decision bar" hidden></section>
+<div id="precommit-guard" class="precommit-guard" role="alert" hidden></div>
 <section id="hand-dock" class="hand-dock" aria-label="Hand cards">
   <div id="mana-stage-bar" class="mana-stage-bar" role="region" aria-label="Mana preview and staging" hidden></div>
   <div class="hand-dock-head">
     <h3 id="hand-title">Hand</h3>
     <div id="hand-summary" class="hand-summary"></div>
   </div>
-  <div id="hand" class="cards hand-fan"></div>
+  <div class="near-hand-row">
+    <div id="near-command" class="near-command" role="region" aria-label="Command zone (fixed, next to the hand)" hidden></div>
+    <div id="hand" class="cards hand-fan"></div>
+    <div id="castable-tray" class="castable-tray" role="region" aria-label="Playable cards from exile or graveyard" hidden></div>
+  </div>
 </section>
 <div id="preview" class="card-preview" hidden><img alt="" referrerpolicy="no-referrer"><div id="preview-info" class="card-preview-info"></div></div>
 <div id="board-menu" class="board-menu" role="menu" aria-label="Options" hidden></div>
 <div id="drag-ghost" class="drag-ghost" aria-hidden="true" hidden></div>
 <svg id="board-links" class="board-links" aria-hidden="true" focusable="false"></svg>
+<svg id="grudge-links" class="grudge-links" aria-hidden="true" focusable="false"></svg>
 <div id="modal" hidden><div id="modal-box" class="plain"></div></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <script src="commander.js"></script>
@@ -93,10 +110,15 @@
 <script src="combat_preview_ux.js"></script>
 <script src="vorspulen.js"></script>
 <script src="boardclick.js"></script>
+<script src="precommit_ux.js"></script>
+<script src="badge_ux.js"></script>
 <script src="replay.js"></script>
 <script src="play_p1a.js"></script>
 <script src="follow.js"></script>
+<script src="snapshot_store.js"></script>
 <script src="cohort.js"></script>
+<script src="motion.js"></script>
+<script src="audio_ux.js"></script>
 <script src="partie.js"></script>
 </body>
 </html>

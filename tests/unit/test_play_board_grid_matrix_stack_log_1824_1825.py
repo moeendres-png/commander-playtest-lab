@@ -18,7 +18,7 @@ def _run_node(script: str) -> dict:
         ["node", "-"],
         input=script,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     )
     assert proc.returncode == 0, f"node failed ({proc.returncode}):\n{proc.stderr}"
     return json.loads(proc.stdout)
@@ -153,6 +153,7 @@ def test_partie_js_6_seat_matrix_focus_stack_and_50_event_collapsed_log() -> Non
     replay_js = (STATIC / "replay.js").read_text(encoding="utf-8")
     play_p1a_js = (STATIC / "play_p1a.js").read_text(encoding="utf-8")
     follow_js = (STATIC / "follow.js").read_text(encoding="utf-8")
+    snapshot_store_js = (STATIC / "snapshot_store.js").read_text(encoding="utf-8")
     cohort_js = (STATIC / "cohort.js").read_text(encoding="utf-8")
     partie_js = (STATIC / "partie.js").read_text(encoding="utf-8")
 
@@ -298,6 +299,8 @@ const players6 = Array.from({{ length: 6 }}, (_, s) => ({{
   life: s === 1 ? 4 : s === 2 ? 9 : s === 3 ? -17 : 40,
   poison: 0,
   hand_count: 4,
+  hand: ["Sol Ring"],
+  hand_ids: [`hand-${{s}}`],
   library_count: 80,
   lost: s === 3,
   won: false,
@@ -396,6 +399,7 @@ const fetch = async (path) => {{
 {replay_js}
 {play_p1a_js}
 {follow_js}
+{snapshot_store_js}
 {cohort_js}
 {partie_js.replace("start();", "window.__bootPromise = start();")}
 
@@ -440,10 +444,18 @@ const fetch = async (path) => {{
   }}
   const stackBtnClickOpenedModal = !elements.get("modal").hidden;
 
+  const handTile = elements.get("hand").children.find(c => (c.className || "").includes("hand-card"));
+  const handMain = handTile ? handTile.children.find(c => (c.className || "").includes("hand-card-main")) : null;
+  const handObjectId = handTile ? (handTile.dataset.objectId || handTile["data-object-id"]) : null;
+  elements.get("toast").textContent = "";
+  if (handMain) handMain.dispatch("click", {{ shiftKey: false }});
+  const handClickToast = elements.get("toast").textContent;
+
   console.log(JSON.stringify({{
     seatCount: seatPanels.length,
     elimContainsNeg17: elimText.includes("-17"),
     elimTextSample: elimText.slice(0, 60),
+    elimIsPlaque: elimSeat.className.includes("plaque"),
     seat1Danger: seatPanels[1].className,
     seat2Spotlight: seatPanels[2].className,
     focusClasses,
@@ -456,19 +468,29 @@ const fetch = async (path) => {{
     firstGroupBadge: groupedTriggers[0] ? groupedTriggers[0].dataset.collapseCount : null,
     visibleAfterFilter,
     anyCollapsedChildHidden,
-    stackBtnClickOpenedModal
+    stackBtnClickOpenedModal,
+    handObjectId,
+    handMainTag: handMain ? handMain.tagName : null,
+    handClickToast,
+    handStrip: elements.get("hand").dataset.handStrip
   }}));
 }})();
 """
     out = _run_node(script)
     assert out["seatCount"] == 6
     assert out["elimContainsNeg17"] is False
-    assert "eliminated" in out["elimTextSample"]
+    # Re-hosted for MP-17 (#1942): an eliminated seat in a contracted table renders
+    # as the memorial plaque (English "Eliminated" pill) instead of the full panel
+    # with the German "ausgeschieden" pill; the no-negative-life rule is unchanged.
+    assert out["elimIsPlaque"] is True
+    assert "Eliminated" in out["elimTextSample"]
     assert "life-critical" in out["seat1Danger"]
     assert "casting-spotlight" in out["seat2Spotlight"]
     assert "focus-mode" in out["focusClasses"]
     assert out["modeBarHiddenWhenFocused"] is False
-    assert out["gridClasses"] == "seats-6"
+    # Re-hosted for MP-17 (#1942): seat 3 is out in this frame, so the grid follows
+    # the five survivors (seat order itself is unchanged, all six seats stay shown).
+    assert out["gridClasses"] == "seats-5 contracted"
     assert out["stackItems"] == 3
     assert "#1" in out["stackFirstText"]
     assert out["groupedTriggerCount"] == 1
@@ -476,3 +498,7 @@ const fetch = async (path) => {{
     assert out["visibleAfterFilter"] >= 1
     assert out["anyCollapsedChildHidden"] is False
     assert out["stackBtnClickOpenedModal"] is False
+    assert out["handObjectId"] == "hand-2"
+    assert out["handMainTag"] == "BUTTON"
+    assert "Sol Ring" in out["handClickToast"]
+    assert float(out["handStrip"]) >= 56.0

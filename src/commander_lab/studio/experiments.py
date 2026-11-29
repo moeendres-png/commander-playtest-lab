@@ -32,7 +32,7 @@ from typing import Final, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import paired_comparison, paired_series, start_gate
+from . import paired_comparison, paired_series
 from .deck_series import (
     EXPERIMENT_ID_PATTERN,
     EXPERIMENT_SELECT,
@@ -40,12 +40,11 @@ from .deck_series import (
     experiments_folder,
     plan_sha,
     read_series_file,
-    recorded_deviation,
     row_status,
     withdraw_blocked_reasons,
 )
 from .games import games_folder
-from .launch import _precons, bridge_jar_sha256, engine_state
+from .launch import _precons, engine_state
 from .pilot_fingerprint import pilot_fingerprint
 from .play import POLICY_VERSION, snapshot_deck_hash
 from .store import StudioStore, now_utc
@@ -92,10 +91,6 @@ class ExperimentPlan(BaseModel):
     )
     first_seed: int = Field(ge=0, le=2_000_000_000)
     stop_rule: Literal["obf_looks"] = "obf_looks"
-    #: Values the plan registered earlier (output of ``registered_fingerprints``, #1926). The
-    #: start gate compares them with the ones recomputed at the start. Excluded from the dump,
-    #: so the key never enters ``plan_sha``: a plan without it hashes exactly as before.
-    expected_fingerprints: dict[str, str | None] | None = Field(default=None, exclude=True)
 
     @model_validator(mode="after")
     def _check_variants(self) -> ExperimentPlan:
@@ -221,73 +216,6 @@ def resolve_plan(store: StudioStore, plan: ExperimentPlan) -> dict[str, object]:
     }
 
 
-def current_bridge_sha(data_path: Path) -> str | None:
-    """SHA-256 of the bridge JAR a series started now would play with; None when it cannot be
-    determined (no engine command, no JAR file): the start gate treats that as UNKNOWN."""
-    return bridge_jar_sha256(data_path)
-
-
-class StartGateRefused(RuntimeError):
-    """The pilot fingerprint, bridge JAR SHA or a deck hash differs from the registered plan
-    (or is unknown) and no override was confirmed (#1926). Nothing was written or started."""
-
-
-def registered_fingerprints(
-    store: StudioStore, data_folder: str | Path, plan: ExperimentPlan
-) -> dict[str, str | None]:
-    """The gate values (pilot fingerprint, bridge JAR SHA, deck hashes) a registration of
-    this plan records now; a caller keeps them and passes them back as ``expected``."""
-    data_path = Path(data_folder).resolve()
-    return start_gate.values_from_resolved(resolve_plan(store, plan), current_bridge_sha(data_path))
-
-
-def start_gate_view(
-    store: StudioStore, data_folder: str | Path, record: Mapping[str, object]
-) -> dict[str, object]:
-    """Readiness rows of a registered plan: the recorded values against the ones now.
-    Read-only; whatever cannot be recomputed is UNKNOWN, never PASS."""
-    data_path = Path(data_folder).resolve()
-    provenance = record.get("provenance")
-    stored = provenance.get("start_gate") if isinstance(provenance, Mapping) else None
-    stored_fields = stored.get("fields") if isinstance(stored, Mapping) else None
-    start_status: dict[str, str] = {}
-    if isinstance(stored_fields, list) and stored_fields:
-        # what the start was held to (an explicit or pinned expectation, else the values of its
-        # own registration), not the values read live now
-        expected: dict[str, str | None] = {}
-        for f in stored_fields:
-            if isinstance(f, Mapping):
-                want = f.get("expected")
-                expected[str(f["field"])] = want if isinstance(want, str) and want else None
-                start_status[str(f["field"])] = str(f.get("status"))
-    else:
-        expected = start_gate.expected_from_record(record)
-    try:
-        plan = ExperimentPlan.model_validate(record["plan"])
-        current = registered_fingerprints(store, data_path, plan)
-    except Exception:  # fail closed: a plan that cannot be re-resolved is UNKNOWN
-        current = {}
-    source = stored.get("expected_source") if isinstance(stored, Mapping) else None
-    gate = start_gate.start_gate(
-        record,
-        {name: current.get(name) for name in expected},
-        expected=expected,
-        expected_source=source if isinstance(source, str) else None,
-    )
-    deviated = {n.removeprefix(start_gate.NOTE_PREFIX) for n in recorded_deviation(record)}
-    for f in cast(list[dict[str, object]], gate["fields"]):
-        name = str(f["field"])
-        if f["status"] == start_gate.PASS and name in deviated:
-            f["status"] = start_gate.FAIL  # an override stays on record, whatever the value is now
-        elif f["status"] == start_gate.PASS and start_status.get(name) == start_gate.NOT_COMPARED:
-            f["status"] = start_gate.NOT_COMPARED  # the start never held it to anything
-    gate["ok"] = all(
-        f["status"] in (start_gate.PASS, start_gate.NOT_COMPARED)
-        for f in cast(list[dict[str, object]], gate["fields"])
-    )
-    return {**gate, "rows": start_gate.readiness_rows(gate)}
-
-
 def check_seed_register(
     store: StudioStore, deck_id: str, purpose: str, first: int, last: int
 ) -> None:
@@ -400,18 +328,8 @@ def start_experiment(
     plan: ExperimentPlan,
     *,
     start_series: SeriesStarter | None = None,
-    expected: Mapping[str, str | None] | None = None,
-    confirm_fingerprint_deviation: bool = False,
 ) -> dict[str, object]:
     """Resolve and write the plan, index it, then start its paired series.
-
-    Start gate (#1926): the pilot fingerprint, the bridge JAR SHA-256 and the deck hashes
-    recomputed now must equal ``expected`` (values registered earlier, see
-    ``registered_fingerprints``; default: the plan's ``expected_fingerprints``, else the values
-    this registration records). A mismatch
-    or an unknown value raises ``StartGateRefused`` before anything is written;
-    ``confirm_fingerprint_deviation`` starts anyway and the experiment permanently carries
-    ``Fingerabdruck-Abweichung: <field>`` (plan record, series result, history, detail).
 
     ``start_series`` gets the series settings of the plan and starts the series; the caller
     (web route, CLI) adds its execution settings there, so this module never sets how many
@@ -429,23 +347,6 @@ def start_experiment(
         store, plan.deck_id, plan.purpose, int(str(seeds["first"])), int(str(seeds["last"]))
     )
     sha = plan_sha(raw_plan, resolved)
-    jar_sha = current_bridge_sha(data_path)
-    current = start_gate.values_from_resolved(resolved, jar_sha)
-    if expected is not None:
-        expected_source, wanted = "explicit", expected
-    elif plan.expected_fingerprints is not None:
-        expected_source, wanted = "pinned", plan.expected_fingerprints
-    else:
-        expected_source, wanted = start_gate.THIS_REGISTRATION, current
-    gate = start_gate.start_gate(
-        {"resolved": resolved, "provenance": {"bridge_jar_sha256": jar_sha}},
-        current,
-        expected=wanted,
-        expected_source=expected_source,
-    )
-    deviation = start_gate.deviation_notes(gate)
-    if deviation and not confirm_fingerprint_deviation:
-        raise StartGateRefused(start_gate.refusal_text(gate))
     with _SEQ_LOCK:
         seq = next(_SEQ)
     experiment_id = validate_experiment_id(f"exp-{int(time.time())}-{seq}-{sha[:10]}")
@@ -461,9 +362,7 @@ def start_experiment(
         "provenance": {
             "engine_pin": engine_state(data_path).get("pin"),
             "bridge_state": qualification.get("status"),
-            "bridge_jar_sha256": jar_sha,  # the registered JAR; the series records its own
-            "start_gate": gate,
-            **({"fingerprint_deviation": deviation} if deviation else {}),
+            "bridge_jar_sha256": None,  # the series records the JAR it played with
         },
     }
     folder = experiments_folder(data_path) / experiment_id
@@ -531,7 +430,6 @@ def start_experiment(
                     "experiment_id": experiment_id,
                     "plan_sha": sha,
                     "table_hash": resolved["table_hash"],
-                    **({"fingerprint_deviation": deviation} if deviation else {}),
                 },
                 table=resolved["table"],
                 table_hash=resolved["table_hash"],
@@ -575,7 +473,6 @@ def start_experiment(
         "arms": arms,
         "series_id": job.series_id,
         "data_class": DATA_CLASS,
-        **({"fingerprint_deviation": deviation} if deviation else {}),
     }
 
 
