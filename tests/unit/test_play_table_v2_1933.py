@@ -34,7 +34,9 @@ def _node(script: str) -> object:
 
 def _run(module: str, body: str) -> object:
     src = json.dumps(str(STATIC / module))
-    return _node(f"const M = require({src}); const out = (() => {{ {body} }})(); console.log(JSON.stringify(out));")
+    return _node(
+        f"const M = require({src}); const out = (() => {{ {body} }})(); console.log(JSON.stringify(out));"
+    )
 
 
 # ---- milestone 1: geometry -------------------------------------------------------------------
@@ -42,7 +44,12 @@ def _run(module: str, body: str) -> object:
 
 def test_card_size_floors_are_css_variables() -> None:
     css = _text("partie.css")
-    for token in ("--card-w-own:72px", "--card-h-own:88px", "--card-w-opp:60px", "--card-h-opp:74px"):
+    for token in (
+        "--card-w-own:72px",
+        "--card-h-own:88px",
+        "--card-w-opp:60px",
+        "--card-h-opp:74px",
+    ):
         assert token in css.replace(" ", ""), token
 
 
@@ -93,7 +100,9 @@ def test_off_screen_attackers_raise_the_pill_alert_with_a_text_marker() -> None:
 
 def test_table_layout_shell_hooks_the_new_scripts_before_partie_js() -> None:
     html = _text("partie.html")
-    order = [html.index(f'src="{name}"') for name in ("table_layout.js", "stack_rail.js", "partie.js")]
+    order = [
+        html.index(f'src="{name}"') for name in ("table_layout.js", "stack_rail.js", "partie.js")
+    ]
     assert order == sorted(order)
 
 
@@ -102,7 +111,10 @@ def test_chrome_is_compacted_so_the_table_gets_the_height() -> None:
     # the game info is one ellipsised line, the control bar one row
     assert re.search(r"#top#game-info\{[^}]*white-space:nowrap", css)
     assert re.search(r"#controls\{[^}]*flex-wrap:nowrap", css)
-    assert re.search(r"#controls\.replay-controls\{[^}]*flex-wrap:nowrap", css) or "#controls.replay-controls" in css
+    assert (
+        re.search(r"#controls\.replay-controls\{[^}]*flex-wrap:nowrap", css)
+        or "#controls.replay-controls" in css
+    )
 
 
 # ---- milestone 1: side rail ------------------------------------------------------------------
@@ -132,7 +144,9 @@ def test_stack_rows_are_numbered_lifo_with_a_seat_colour_edge_and_no_collapse() 
         };
         """,
     )
-    assert out["n"] == 4  # three identical triggers stay three rows: the xN collapse is not built here
+    assert (
+        out["n"] == 4
+    )  # three identical triggers stay three rows: the xN collapse is not built here
     assert out["orders"] == [1, 2, 3, 4]
     assert out["edges"] == ["edge-s1", "edge-s1", "edge-s1", "edge-s2"]
     assert out["top"] == [True, False, False, False]
@@ -143,7 +157,9 @@ def test_stack_rows_are_numbered_lifo_with_a_seat_colour_edge_and_no_collapse() 
 def test_stack_rail_css_has_seat_edges_for_all_six_seats() -> None:
     css = _text("partie.css").replace(" ", "")
     for seat in range(6):
-        assert re.search(rf"\.stack-item\.edge-s{seat}\{{[^}}]*border-left[^}}]*--seat-{seat + 1}", css)
+        assert re.search(
+            rf"\.stack-item\.edge-s{seat}\{{[^}}]*border-left[^}}]*--seat-{seat + 1}", css
+        )
 
 
 # ---- milestone 2: seat plates and commander damage ------------------------------------------
@@ -173,7 +189,12 @@ def test_commander_damage_chip_exists_only_for_values_above_zero_and_pulses_from
         return {totals: chips.map((c) => c.total), pulse: chips.map((c) => c.pulse), none: M.damageChips([]).length, junk: M.damageChips([{total: -2}, {total: null}, null]).length};
         """
     )
-    assert out == {"totals": [16, 15, 14, 7], "pulse": [True, True, False, False], "none": 0, "junk": 0}
+    assert out == {
+        "totals": [16, 15, 14, 7],
+        "pulse": [True, True, False, False],
+        "none": 0,
+        "junk": 0,
+    }
 
 
 def test_poison_pill_only_when_non_zero_and_never_colour_alone() -> None:
@@ -211,13 +232,24 @@ def test_commander_tax_is_a_dash_with_the_engine_title_and_casts_only_when_carri
         return {tax: M.TAX_CELL, casts: [M.castsText(3), M.castsText(0), M.castsText(null), M.castsText(undefined), M.castsText('2')]};
         """
     )
-    assert out["tax"] == {"text": "—", "title": "provided by the engine once the bridge supports it"}
+    assert out["tax"] == {
+        "text": "—",
+        "title": "provided by the engine once the bridge supports it",
+    }
     assert out["casts"] == ["cast 3", "cast 0", None, None, None]
 
 
 def test_no_tax_arithmetic_in_any_play_script() -> None:
     sink = re.compile(r"\btax\w*\s*[-+*/]|[-+*/]\s*\w*tax\b|\btax\w*\s*\)\s*[-+*/]", re.IGNORECASE)
-    for name in ("partie.js", "seat_plate.js", "board_ux.js", "commander.js", "permanent_state.js", "table_layout.js", "stack_rail.js"):
+    for name in (
+        "partie.js",
+        "seat_plate.js",
+        "board_ux.js",
+        "commander.js",
+        "permanent_state.js",
+        "table_layout.js",
+        "stack_rail.js",
+    ):
         path = STATIC / name
         if not path.exists():
             continue
@@ -270,8 +302,125 @@ def test_matrix_cells_are_engine_totals_or_a_dash_never_zero() -> None:
     assert out["rows"] == [[0, [None, 16, None]], [1, [None, None, None]], [2, [None, 7, None]]]
 
 
-def test_pilot_state_frame_keeps_face_down_controller_and_owner_when_the_engine_sends_them() -> None:
+def test_pilot_state_frame_keeps_face_down_controller_and_owner_when_the_engine_sends_them() -> (
+    None
+):
     js = _text("partie.js")
     body = js.split("function pilotStateToFrame(", 1)[1].split("const stack = ", 1)[0]
     for field in ("face_down", "controller_id", "owner_id"):
         assert field in body, field
+
+
+# ---- milestone 3: permanent truth ------------------------------------------------------------
+
+
+def test_damage_is_a_separate_pill_and_toughness_is_never_reduced() -> None:
+    out = _run(
+        "permanent_state.js",
+        """
+        const colossus = M.tileModel({name: 'Colossus', power: 5, toughness: 5, damage: 6}, true);
+        const tiny = M.tileModel({name: 'Imp', power: 1, toughness: 100, damage: 99}, true);
+        const clean = M.tileModel({name: 'Imp', power: 2, toughness: 2, damage: 0}, true);
+        const land = M.tileModel({name: 'Forest', power: 0, toughness: 0}, false);
+        return {colossus: [colossus.pt, colossus.damage], tiny: [tiny.pt, tiny.damage], clean: [clean.pt, clean.damage], land: [land.pt, land.damage]};
+        """,
+    )
+    assert out["colossus"] == ["5/5", "-6"]  # intact 5/5 plus a damage pill, never 5/-1
+    assert out["tiny"] == ["1/100", "-99"]
+    assert out["clean"] == ["2/2", None]
+    assert out["land"] == [None, None]
+
+
+def test_partie_never_prints_damage_inside_the_toughness() -> None:
+    js = _text("partie.js")
+    tile = js.split("function permanentTile(", 1)[1].split("\n}\n", 1)[0]
+    assert "card.damage ?" not in tile and "\u2212${" not in tile and "-${card.damage}" not in tile
+    assert "StudioPermanentState.tileModel" in tile
+
+
+def test_counters_become_one_pill_each_and_the_owner_marker_needs_both_seats() -> None:
+    out = _run(
+        "permanent_state.js",
+        """
+        const m = M.tileModel({name: 'X', power: 2, toughness: 2, counters: {'+1/+1': 3, charge: 2}}, true);
+        const stolen = M.tileModel({name: 'Y', controller_seat: 2, owner_seat: 1}, true);
+        const mine = M.tileModel({name: 'Y', controller_seat: 2, owner_seat: 2}, true);
+        const noOwner = M.tileModel({name: 'Y', controller_seat: 2}, true);
+        return {pills: m.counters.map((c) => c.text), stolen: stolen.ownerMarker, mine: mine.ownerMarker, noOwner: noOwner.ownerMarker};
+        """,
+    )
+    assert out["pills"] == ["+1/+1 \u00d73", "charge \u00d72"]
+    assert out["stolen"] == {"ownerSeat": 1, "controllerSeat": 2, "text": "⇄ S2"}
+    assert (
+        out["mine"] is None and out["noOwner"] is None
+    )  # no owner in the frame: omitted, nothing inferred
+
+
+def _grouped(
+    cards_js: str, state_js: str = "{clickActive: false, click: {objects: {}}, combatPreview: null}"
+) -> object:
+    js = _text("partie.js")
+    fn = (
+        "function grouped("
+        + js.split("function grouped(", 1)[1].split("\nfunction permanentTile(", 1)[0]
+    )
+    perm = json.dumps(str(STATIC / "permanent_state.js"))
+    return _node(
+        f"const StudioPermanentState = require({perm}); const state = {state_js}; {fn}\n"
+        f"const out = grouped({cards_js}).map((g) => [g.card.name, g.count, g.card.object_id]); console.log(JSON.stringify(out));"
+    )
+
+
+def test_existing_groups_keep_their_key_twins_with_different_damage_split() -> None:
+    out = _grouped(
+        """[
+        {object_id: 'a', name: 'Twin', tapped: false, power: 2, toughness: 2, damage: 0},
+        {object_id: 'b', name: 'Twin', tapped: false, power: 2, toughness: 2, damage: 0},
+        {object_id: 'c', name: 'Twin', tapped: false, power: 2, toughness: 2, damage: 1},
+        {object_id: 'd', name: 'Twin', tapped: true, power: 2, toughness: 2, damage: 0}]"""
+    )
+    assert out == [["Twin", 2, "a"], ["Twin", 1, "c"], ["Twin", 1, "d"]]
+
+
+def test_face_down_permanents_never_stack() -> None:
+    out = _grouped(
+        """[
+        {object_id: 'a', name: '(verdeckt)', face_down: true, tapped: false, power: 2, toughness: 2},
+        {object_id: 'b', name: '(verdeckt)', face_down: true, tapped: false, power: 2, toughness: 2},
+        {object_id: null, name: '(verdeckt)', tapped: false, power: 2, toughness: 2},
+        {object_id: null, name: '(verdeckt)', tapped: false, power: 2, toughness: 2}]"""
+    )
+    assert [row[1] for row in out] == [1, 1, 1, 1]
+
+
+def test_identical_permanents_still_share_one_tile_with_a_count() -> None:
+    twelve = ",".join(
+        f"{{object_id: 'o{i}', name: 'Spirit', tapped: false, power: 1, toughness: 1}}"
+        for i in range(12)
+    )
+    out = _grouped(f"[{twelve}]")
+    assert out == [["Spirit", 12, "o0"]]
+
+
+def test_tap_is_a_90_degree_turn_with_a_short_transition_and_upright_badges() -> None:
+    css = _text("partie.css").replace(" ", "")
+    assert re.search(r"\.perm-row\.card\.perm\.tappedimg[^}]*transform:rotate\(90deg\)", css)
+    assert re.search(r"\.perm-row\.card\.perm\.tapped[^}]*>?[^}]*", css)
+    assert re.search(r"transition:transform(1[01]\d)ms", css)
+    assert "@media(prefers-reduced-motion:reduce)" in css
+    # the badges are siblings of the face, so the rotation never turns the numbers
+    assert (
+        ".perm-row.card.perm.tapped.badge" not in css
+        or "rotate" not in css.split(".perm-row.card.perm.tapped.badge", 1)[1].split("}", 1)[0]
+    )
+    for angle in ("rotate(15deg)", "rotate(30deg)", "rotate(45deg)"):
+        assert angle not in css.split(".perm-row.card.perm.tapped", 1)[1].split("}", 1)[0]
+
+
+def test_badge_zones_and_the_damage_pill_use_tokens_and_text() -> None:
+    css = _text("partie.css").replace(" ", "")
+    pill = re.search(r"\.badge\.damage-pill\{([^}]*)\}", css)
+    assert pill and "bottom:" in pill.group(1) and "right:" in pill.group(1)
+    assert re.search(r"\.badge\.count\{[^}]*left:50%", css)
+    for rule in re.findall(r"\.badge\.(?:damage-pill|counter-pill|owner-mark)\{[^}]*\}", css):
+        assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgb\(", rule), rule

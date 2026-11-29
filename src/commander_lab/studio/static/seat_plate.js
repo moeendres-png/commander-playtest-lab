@@ -65,7 +65,8 @@ const StudioSeatPlate = (() => {
   // p: {seat, own, lifeText, danger, name, nameTitle, poison, chips, hasMatrix, onMatrix, statusNodes, extraNodes, pickNode, focusNode}
   function buildPlate(h, p) {
     const chips = Array.isArray(p.chips) ? p.chips : [];
-    const shown = chips.slice(0, MAX_INLINE_CHIPS);
+    const limit = Number.isInteger(p.maxChips) && p.maxChips >= 0 ? p.maxChips : MAX_INLINE_CHIPS;
+    const shown = chips.slice(0, limit);
     const more = chips.length - shown.length;
     const open = typeof p.onMatrix === "function" ? p.onMatrix : null;
     return h("div", { class: `seat-plate danger-${p.danger || "ok"}` },
@@ -78,7 +79,7 @@ const StudioSeatPlate = (() => {
       h("span", { class: "plate-spacer" }),
       ...shown.map((chip) => chipNode(h, chip)),
       more > 0 ? h("button", { type: "button", class: "cmd-chip-more", title: "More commander damage: open the matrix", onclick: open }, `+${more}`) : null,
-      p.hasMatrix ? h("button", { type: "button", class: "cmd-matrix-btn", title: "Commander damage matrix (all seats)", "aria-label": "Open the commander damage matrix", onclick: open }, "⚔ Matrix") : null,
+      p.hasMatrix ? h("button", { type: "button", class: "cmd-matrix-btn", title: "Commander damage matrix (all seats)", "aria-label": "Open the commander damage matrix", onclick: open }, "⚔", h("span", { class: "btn-text" }, " Matrix")) : null,
       ...(Array.isArray(p.extraNodes) ? p.extraNodes : []),
       p.pickNode || null,
       p.focusNode || null);

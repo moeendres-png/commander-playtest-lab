@@ -784,7 +784,8 @@ function renderBoardBar(pending, model) {
 
 // ---- cards ---------------------------------------------------------------------------------
 function cardFace(name) {
-  if (state.noImage.has(name) || name === "(verdeckt)") return h("div", { class: "nocard" }, name);
+  if (name === "(verdeckt)") return h("div", { class: "nocard facedown-back" }, "Face down");
+  if (state.noImage.has(name)) return h("div", { class: "nocard" }, name);
   const img = h("img", { alt: name, loading: "lazy", referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(name)}` });
   img.addEventListener("error", () => { state.noImage.add(name); img.replaceWith(h("div", { class: "nocard" }, name)); });
   return img;
@@ -942,6 +943,7 @@ function cardTile(name, options = {}) {
   const classes = [
     "card",
     options.tapped && "tapped",
+    options.faceDown && "face-down",
     options.small && "small",
     options.attacking && "attacking",
     options.blocking && "blocking",
@@ -970,8 +972,12 @@ function cardTile(name, options = {}) {
     bindPointerDrag(el, () => StudioDragTargetUX.classifyPermanentDrag(options.objectId, name, state.pendingDecision, state.click, isAtLiveTail(), state.submitting, Boolean(state.ff && state.ff.on)));
   }
   if (options.count > 1) el.append(h("span", { class: "badge count" }, `×${options.count}`));
-  if (options.pt) el.append(h("span", { class: `badge pt${options.damage ? " hurt" : ""}` }, options.pt));
-  if (options.counters) el.append(h("span", { class: "badge counter" }, options.counters));
+  if (options.pt) el.append(h("span", { class: "badge pt", title: "Power / toughness as the engine reports them" }, options.pt));
+  if (options.damage) el.append(h("span", { class: "badge damage-pill", title: "Damage marked on this permanent (the toughness above is not reduced)" }, options.damage));
+  if (Array.isArray(options.counters) && options.counters.length) {
+    el.append(h("span", { class: "badge-stack counter-stack" }, options.counters.slice(0, 2).map((pill) => h("span", { class: "badge counter-pill", title: pill.text }, pill.text)), options.counters.length > 2 ? h("span", { class: "badge counter-pill", title: options.counters.slice(2).map((pill) => pill.text).join(", ") }, `+${options.counters.length - 2}`) : null));
+  }
+  if (options.ownerMarker) el.append(h("span", { class: "badge owner-mark", title: `Owned by ${seatName(options.ownerMarker.ownerSeat)}, controlled by ${seatName(options.ownerMarker.controllerSeat)}` }, options.ownerMarker.text));
   if (manaPreviewSrc) el.append(h("span", { class: "badge mana-src", title: "Planned mana source (preview)" }, "💧"));
   const badge = options.combatBadge || clickBadge(options.objectId, entry);
   if (badge) {
@@ -993,18 +999,21 @@ function grouped(cards) {
   // identical permanents (same name, same state) share one tile with a count; a permanent the
   // current decision points at stays its own tile, so a click never has to guess between twins
   const groups = new Map();
+  let position = 0;
   for (const card of cards) {
+    position += 1;
     const own = state.clickActive && card.object_id && state.click.objects[card.object_id] ? card.object_id : null;
+    // a face-down permanent is never stacked: its tile stands alone
+    const faceDownOwn = StudioPermanentState.isFaceDown(card) ? (card.object_id || `face-down-${position}`) : null;
     const previewOwn = card.object_id && state.combatPreview && state.combatPreview.creatureOutcomes && state.combatPreview.creatureOutcomes[card.object_id] ? card.object_id : null;
-    const key = JSON.stringify([card.name, card.tapped, card.power, card.toughness, card.damage, card.counters || null, own || previewOwn]);
+    const key = JSON.stringify([card.name, card.tapped, card.power, card.toughness, card.damage, card.counters || null, own || previewOwn, faceDownOwn]);
     const entry = groups.get(key) || { card, count: 0 };
     entry.count += 1; groups.set(key, entry);
   }
   return [...groups.values()];
 }
 function permanentTile({ card, count }, frame) {
-  const counters = card.counters ? Object.entries(card.counters).map(([type, amount]) => `${amount} ${type}`).join(", ") : null;
-  const pt = isCreature(card.name, card) ? `${card.power}/${card.toughness}${card.damage ? ` −${card.damage}` : ""}` : null;
+  const model = StudioPermanentState.tileModel(card, isCreature(card.name, card));
   let attacking = false;
   let blocking = false;
   let targeted = false;
@@ -1030,9 +1039,11 @@ function permanentTile({ card, count }, frame) {
   const tile = cardTile(card.name, {
     tapped: card.tapped,
     count,
-    pt,
-    damage: card.damage,
-    counters,
+    pt: model.pt,
+    damage: model.damage,
+    counters: model.counters,
+    ownerMarker: model.ownerMarker,
+    faceDown: model.faceDown,
     attacking,
     blocking,
     targeted,
@@ -1146,12 +1157,13 @@ function seatPanel(player, frame) {
   const statusCandidates = [
     player.lost && h("span", { class: "pill bad", title: "This seat is out of the game" }, "eliminated"),
     last && winners.includes(player.seat) && h("span", { class: "pill warn" }, "Winner"),
-    humanPending && h("span", { class: "pill warn" }, "It is your turn!"),
+    humanPending && h("span", { class: "pill warn" }, frame.players.length >= 5 ? "Your turn" : "It is your turn!"),
     seatCasting && h("span", { class: "pill casting", title: castingInfo.label }, "✨ Casting"),
     seatWaiting && !humanPending && h("span", { class: "pill warn", title: "Waiting for a decision" }, "⏳ Waiting"),
     isTargetSeat && h("span", { class: "pill bad" }, "⚔️ Target"),
     frame.active_seat === player.seat && h("span", { class: "pill good" }, "active turn")
   ].filter(Boolean);
+  const narrowPlate = frame.players.length >= 5;
   const ownSeat = state.humanSeats.includes(player.seat);
   const commanderInfo = frame.commanders ? frame.commanders[player.seat] : null;
   const poolNode = player.mana_pool
@@ -1164,13 +1176,14 @@ function seatPanel(player, frame) {
     own: ownSeat,
     lifeText: lifeInfo.displayLife,
     danger: lifeInfo.dangerLevel,
-    name: ownSeat ? `${seatName(player.seat)} · You` : seatName(player.seat),
+    name: ownSeat && !narrowPlate ? `${seatName(player.seat)} · You` : seatName(player.seat),
     nameTitle: [seatLabel(player.seat), info.deck_id, info.pilot === "Mensch" ? "Human" : null, info.style !== undefined && info.pilot !== "Mensch" ? `AI style ${info.style} (${info.style_name || ""})` : null].filter(Boolean).join(" · "),
     poison: player.poison,
     chips: StudioSeatPlate.damageChips(commanderInfo ? commanderInfo.received : []),
     hasMatrix: Boolean(frame.commanders),
     onMatrix: () => showCommanderMatrix(frame),
-    statusNodes: [seatDeltaPill, ...statusCandidates.slice(0, 2)].filter(Boolean),
+    statusNodes: [seatDeltaPill, ...statusCandidates.slice(0, narrowPlate ? 1 : 2)].filter(Boolean),
+    maxChips: narrowPlate ? 1 : 2,
     extraNodes: [poolNode].filter(Boolean),
     pickNode: seatAnswerable ? h("button", {
       type: "button",
@@ -1185,7 +1198,7 @@ function seatPanel(player, frame) {
       "aria-pressed": isFocused ? "true" : "false",
       title: isFocused ? "Back to the table grid" : `Show seat ${player.seat + 1} large in focus`,
       onclick: () => toggleFocusSeat(player.seat)
-    }, isFocused ? "⊞ Grid" : "🔍 Focus")
+    }, isFocused ? "⊞" : "🔍", h("span", { class: "btn-text" }, isFocused ? " Grid" : " Focus"))
   });
   const stats = StudioSeatPlate.buildStats(h, {
     own: ownSeat,

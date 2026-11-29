@@ -538,3 +538,33 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
 #now .ask{font-size:var(--fs-s);color:var(--muted)}
 #table{padding:var(--sp-0);gap:var(--sp-0)}
 #table.seats-5,#table.seats-6{padding:var(--sp-0);gap:var(--sp-0)}
+#table.seats-5 .btn-text,#table.seats-6 .btn-text{display:none}
+#table.seats-5 .seat-plate .seat-name,#table.seats-6 .seat-plate .seat-name{font-size:var(--fs-s)}
+#table.seats-5 .cmd-chip-from,#table.seats-6 .cmd-chip-from{max-width:44px}
+#table.seats-5 .seat-plate,#table.seats-6 .seat-plate{gap:var(--sp-1)}
+
+/* ======== table v2 (#1933): permanent truth: 90 degree tap, damage pill, counter pills, xN, owner mark ======== */
+.perm-row .card.perm.tapped{width:var(--card-h);height:var(--card-h);margin:0}
+.perm-row .card.perm.tapped img,.perm-row .card.perm.tapped .nocard{position:absolute;left:calc((var(--card-h) - var(--card-w)) / 2);top:0;transform:rotate(90deg);opacity:.86}
+.perm-row .card.perm img,.perm-row .card.perm .nocard{transition:transform 110ms ease-out,opacity 110ms ease-out}
+@media (prefers-reduced-motion:reduce){.perm-row .card.perm img,.perm-row .card.perm .nocard{transition:none}}
+.perm-row .card.perm .badge{z-index:2;font-size:var(--fs-xs);line-height:15px;padding:0 var(--sp-1)}
+.perm-row .card.perm .badge.pt{right:2px;bottom:2px;background:var(--ink-0);color:var(--text);border:1px solid var(--line-strong)}
+.badge.damage-pill{right:2px;bottom:19px;background:color-mix(in srgb,var(--bad) 30%,var(--ink-0));color:var(--text);border:1px solid var(--bad);border-radius:3px 8px 3px 8px;font-weight:800}
+.badge.count{left:50%;top:2px;transform:translateX(-50%);background:var(--ink-0);color:var(--text);border:1px solid var(--line-strong);font-weight:800}
+.badge-stack{position:absolute;left:2px;bottom:2px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;z-index:2;max-width:calc(100% - 4px)}
+.badge-stack .badge{position:static;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.badge.counter-pill{background:color-mix(in srgb,var(--good) 26%,var(--ink-0));color:var(--text);border:1px solid var(--good);border-radius:var(--radius-pill)}
+.badge.owner-mark{right:2px;top:2px;background:var(--ink-0);color:var(--text);border:1px solid var(--accent);font-weight:700}
+.perm-row .card.perm.face-down .nocard{display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(45deg,var(--ink-3) 0 4px,var(--ink-4) 4px 8px);border:1px solid var(--line-strong);padding:0;font-weight:700;color:var(--text)}
+.seat-plate .seat-name{min-width:3.4em}
+.zone-stats{width:80px}
+/* focus view: the focused seat shows every permanent, rows wrap instead of paging */
+#table.focus-mode .seat.focused .perm-row{flex-wrap:wrap;height:auto;overflow:visible}
+#table.focus-mode .seat.focused .perm-line{align-items:flex-start}
+#table.focus-mode .seat.focused{overflow:visible}
+#table.seats-5 .seat-plate .seat-name,#table.seats-6 .seat-plate .seat-name{min-width:2.9em}
+#table.seats-5 .cmd-chip-from,#table.seats-6 .cmd-chip-from{max-width:34px}
+#table.seats-5 .seat-plate .pill,#table.seats-6 .seat-plate .pill{padding:0 var(--sp-1)}
+#table.seats-5 .seat-plate .cmd-chip,#table.seats-6 .seat-plate .cmd-chip{padding:0 var(--sp-1);gap:2px}
+#table.seats-5 .seat.own .seat-plate .life,#table.seats-6 .seat.own .seat-plate .life{min-width:48px}
