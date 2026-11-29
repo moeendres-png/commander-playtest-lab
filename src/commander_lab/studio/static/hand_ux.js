@@ -992,7 +992,7 @@ const StudioHandUX = (() => {
       setStyle(handEl, "--hand-card-width", `${cardWidth}px`);
       setStyle(handEl, "--hand-strip", `${scrollState.geometry.strip}px`);
       handEl.dataset.handCount = String(scrollState.count);
-      handEl.dataset.handStrip = scrollState.geometry.strip.toFixed(2);
+      handEl.dataset.handStrip = String(Math.round(scrollState.geometry.strip * 100) / 100);
       handEl.dataset.handOverflow = scrollState.geometry.overflow ? "1" : "0";
       handEl.classList.toggle("hand-overflow", scrollState.geometry.overflow);
       updateHandVisibility(scrollState);

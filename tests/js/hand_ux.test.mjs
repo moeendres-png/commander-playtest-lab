@@ -273,7 +273,7 @@ test("overflow controls, wheel, keys and horizontal drag preserve ordinary click
   const { document, window, hand, host, cards } = makeHand(25);
   UX.bindHandScrolling(hand, host, cards.length, { window, document });
   UX.bindHandHover(hand, { window, document });
-  assert.equal(hand.dataset.handStrip, "56.00");
+  assert.equal(hand.dataset.handStrip, "56");
   assert.equal(hand.dataset.handOverflow, "1");
   assert.equal(hand.tabIndex, 0);
   const controls = host.children.find((child) => child.classList.contains("hand-scroll-controls"));
