@@ -44,8 +44,8 @@ pre.error-out{background:var(--panel2);border:1px solid var(--line);border-radiu
 .card.small img,.card.small .nocard{height:78px}
 .badge{position:absolute;font-size:var(--fs-xs);font-weight:700;line-height:16px;padding:0 var(--sp-1);border-radius:var(--radius-2);background:color-mix(in srgb,var(--ink-void) 80%,transparent);color:var(--on-dark);font-variant-numeric:tabular-nums}
 .badge.pt{right:2px;bottom:2px}
-.badge.count{left:2px;top:2px;background:var(--accent)}
-.badge.counter{left:2px;bottom:2px;background:var(--good);color:var(--pip-ink)}
+.badge.count{left:2px;top:2px;background:var(--accent);color:var(--accent-fg)}
+.badge.counter{left:2px;bottom:2px;background:var(--good);color:var(--good-fg)}
 .badge.hurt{color:var(--err-text)}
 #side{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding:var(--sp-3);gap:var(--sp-1)}
 #side h3{margin:var(--sp-2) 0 var(--sp-0);font-size:var(--fs-m);color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:var(--sp-0)}
@@ -56,13 +56,13 @@ pre.error-out{background:var(--panel2);border:1px solid var(--line);border-radiu
 #log{flex:1;overflow:auto;font-size:var(--fs-m);min-height:120px}
 .line{padding:var(--sp-0) var(--sp-1);border-radius:var(--radius-1);cursor:pointer;display:flex;gap:var(--sp-2)}
 .line:hover{background:var(--panel2)}
-.line.here{background:var(--accent);color:var(--on-dark)}
+.line.here{background:var(--accent);color:var(--accent-fg)}
 .line .tag{color:var(--muted);flex:0 0 auto;font-variant-numeric:tabular-nums}
-.line.here .tag{color:var(--on-dark)}
+.line.here .tag{color:var(--accent-fg)}
 .line.turn{font-weight:700;border-top:1px solid var(--line);margin-top:var(--sp-1);cursor:default}
 .line.event{color:var(--warn);cursor:default}
 .s0{color:var(--seat-1)}.s1{color:var(--seat-2)}.s2{color:var(--seat-3)}.s3{color:var(--seat-4)}.s4{color:var(--seat-5)}.s5{color:var(--seat-6)}
-.line.here .s0,.line.here .s1,.line.here .s2,.line.here .s3,.line.here .s4,.line.here .s5{color:var(--on-dark)}
+.line.here .s0,.line.here .s1,.line.here .s2,.line.here .s3,.line.here .s4,.line.here .s5{color:var(--accent-fg)}
 .empty{padding:var(--sp-6);color:var(--muted);max-width:720px}
 .empty code{background:var(--panel2);padding:1px var(--sp-1);border-radius:var(--radius-1)}
 .banner{grid-column:1/-1;background:var(--panel2);border:1px solid var(--line-strong);border-radius:var(--radius-2);padding:var(--sp-2) var(--sp-3);font-weight:700}
@@ -103,7 +103,7 @@ pre.error-out{background:var(--panel2);border:1px solid var(--line);border-radiu
 .pass-element #pass-rule{font-size:var(--fs-xs);max-width:520px}
 .pass-element button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 .ff-status{padding:var(--sp-2) var(--s4);font-weight:700;border-bottom:1px solid var(--line)}
-.ff-status.run{background:var(--panel2);color:var(--accent);border-bottom-color:var(--accent)}
+.ff-status.run{background:var(--panel2);color:var(--focus);border-bottom-color:var(--accent)}
 .ff-status.stop{background:var(--notice-bg);color:var(--notice-fg);border-bottom-color:var(--warn)}
 #side{overflow-y:auto}
 #side>*{flex-shrink:0}
@@ -180,7 +180,7 @@ button.stat:hover:not(:disabled){background:none;border:0;color:var(--text)}
 .error-card-consequence{margin:0;font-size:var(--fs-m);color:var(--muted)}
 .error-card-actions{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-1)}
 .error-card-actions .btn{display:inline-flex;align-items:center;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius-1);padding:var(--sp-1) var(--sp-3);background:var(--panel);color:var(--text);font-size:var(--fs-m);cursor:pointer}
-.error-card-actions .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-dark)}
+.error-card-actions .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 details.error-details{margin-top:var(--sp-1);border-top:1px dashed color-mix(in srgb,var(--bad) 40%,var(--line));padding-top:var(--sp-2)}
 details.error-details summary{cursor:pointer;font-size:var(--fs-s);color:var(--muted)}
 details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
@@ -337,10 +337,11 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .seat.life-warn{border-color:var(--warn);box-shadow:0 0 12px 1px color-mix(in srgb,var(--warn) 45%,transparent)}
 .seat.life-critical{border-color:var(--bad);box-shadow:0 0 16px 2px color-mix(in srgb,var(--bad) 58%,transparent)}
 .life.warn{color:var(--warn)}
-.life.critical{color:var(--on-dark);background:var(--bad);border:1px solid var(--bad)}
+.life.critical{color:var(--bad-fg);background:var(--bad);border:1px solid var(--bad)}
 .life.eliminated{color:var(--muted);text-decoration:line-through}
 .seat.casting-spotlight{box-shadow:0 0 0 2px var(--accent),0 0 18px 3px color-mix(in srgb,var(--accent) 45%,transparent)}
 .pill.casting{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--panel2));color:var(--text);font-weight:700}
+
 
 /* Geordneter Stapel & Icon-Kachel-Verlauf mit Trigger-Faltung (#1825) */
 .stack-item{cursor:pointer}
@@ -353,7 +354,7 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .log-tile-main{display:flex;align-items:center;gap:var(--sp-2);cursor:pointer;min-width:0}
 .log-icon{flex:0 0 auto;font-size:var(--fs-m);line-height:1}
 .log-short{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.log-card-btn{padding:1px var(--sp-2);min-height:20px;font-size:var(--fs-xs);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--accent);flex-shrink:0}
+.log-card-btn{padding:1px var(--sp-2);min-height:20px;font-size:var(--fs-xs);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--focus);flex-shrink:0}
 .log-card-btn:hover{border-color:var(--accent)}
 details.log-detail{font-size:var(--fs-xs);color:var(--muted);padding-left:var(--sp-5)}
 details.log-detail summary{cursor:pointer;list-style:none}
@@ -411,18 +412,18 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .combat-life-chip{padding:var(--sp-0) var(--sp-2);border-radius:var(--radius-1);background:var(--panel);border:1px solid var(--line);font-size:var(--fs-s);font-variant-numeric:tabular-nums;color:var(--text)}
 .combat-life-chip.gain{border-color:color-mix(in srgb,var(--good) 55%,transparent);color:var(--good)}
 .combat-life-chip.loss{border-color:color-mix(in srgb,var(--warn) 55%,transparent);color:var(--warn)}
-.combat-life-chip.lethal{background:var(--bad);border-color:var(--bad);color:var(--on-dark);font-weight:700}
+.combat-life-chip.lethal{background:var(--bad);border-color:var(--bad);color:var(--bad-fg);font-weight:700}
 .combat-preview-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1)}
 .combat-preview-row{padding:var(--sp-1) var(--sp-2);border-radius:var(--radius-1);background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:var(--sp-0)}
 .combat-preview-row.staged{border-style:dashed;border-color:color-mix(in srgb,var(--accent) 65%,var(--line))}
 .combat-preview-row-note{font-size:var(--fs-xs);color:var(--muted)}
 .seat-life-preview{padding:1px var(--sp-2);border-radius:var(--radius-pill);font-size:var(--fs-xs);font-weight:700;background:color-mix(in srgb,var(--warn) 18%,var(--panel2));color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);font-variant-numeric:tabular-nums}
 .seat-life-preview.gain{background:color-mix(in srgb,var(--good) 18%,var(--panel2));color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
-.seat-life-preview.lethal{background:var(--bad);color:var(--on-dark);border-color:var(--bad)}
+.seat-life-preview.lethal{background:var(--bad);color:var(--bad-fg);border-color:var(--bad)}
 .card .badge.preview-dies,.card .badge.preview-survives,.card .badge.preview-uncertain{top:2px;left:2px;right:auto;bottom:auto;font-size:var(--fs-xs);padding:1px var(--sp-1);line-height:1.2;font-weight:700;white-space:nowrap;border:1px solid color-mix(in srgb,var(--on-dark) 22%,transparent)}
 .card .badge.preview-dies{background:var(--bad);color:var(--bad-fg)}
-.card .badge.preview-survives{background:var(--good);color:var(--on-dark)}
-.card .badge.preview-uncertain{background:var(--warn);color:var(--pip-ink)}
+.card .badge.preview-survives{background:var(--good);color:var(--good-fg)}
+.card .badge.preview-uncertain{background:var(--warn);color:var(--accent-fg)}
 @media (prefers-reduced-motion:reduce){.dragging-source,.card.drop-target-hover,.card.target-aimed,.seat.drop-target-hover,.seat.target-aimed{transform:none}}
 
 /* ======== table v2 (#1933): geometry at 1440x900, card floors, paged rows, side rail ======== */
