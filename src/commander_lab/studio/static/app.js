@@ -253,9 +253,24 @@ function image(card, cls, face = "front") {
   img.addEventListener("error", () => img.replaceWith(h("span", { class: "muted", title: "Kein Bild geladen (offline)" }, card.name)), { once: true });
   return img;
 }
-// The card picture, or its name and text when there is no image or it cannot be loaded.
+// The colour identity of a card as letters (WUBRG order as stored), no letter for colourless.
+function identityLetters(card) {
+  return [...new Set([...(card.colors || "")])].filter((letter) => "WUBRG".includes(letter));
+}
+function identityLabel(card) {
+  return "Farbidentität " + (identityLetters(card).join("") || "farblos");
+}
+// The tint of a card without a picture: its colour identity as two classes (CSS: .tile .fallback.ci-*);
+// one colour, two colours (from first to last) or the neutral multicolour tint for three or more.
+function identityClass(card) {
+  const letters = identityLetters(card);
+  if (!letters.length) return "ci-C ci-to-C";
+  if (letters.length > 2) return "ci-M ci-to-M";
+  return `ci-${letters[0]} ci-to-${letters[letters.length - 1]}`;
+}
+// The card picture, or its colour-identity tint with cost, type line and text when there is no image or it cannot be loaded.
 function cardFace(card, onclick) {
-  const fallback = () => h("div", { class: "fallback", title: "Kein Bild vorhanden", onclick }, h("b", {}, card.name), mana(card.mana_cost), h("span", { class: "muted" }, card.type_line), h("span", {}, card.text));
+  const fallback = () => h("div", { class: "fallback " + identityClass(card), title: "Kein Bild vorhanden · " + identityLabel(card), onclick }, mana(card.mana_cost), h("span", { class: "fallback-type" }, card.type_line), h("span", { class: "fallback-text" }, card.text));
   if (!card.has_image) return fallback();
   const picture = h("img", { class: "", loading: "lazy", referrerpolicy: "no-referrer", alt: card.name, src: cardImageUrl(card, "front") });
   picture.addEventListener("click", onclick);
@@ -312,6 +327,7 @@ function tile(card) {
   const face = cardFace(card, () => openCard(card));
   const f = displayFreq(card);
   const subsetTitle = state.subset ? ` (${state.subset.info.label})` : "";
+  const lowSample = Boolean(f.total && f.total < state.small);
   const unownedBadge = wishlistBadge(card);
   return h("div", {
     class: "tile" + (count ? " in" : "") + (card.available < 1 ? " none" : ""),
@@ -333,16 +349,20 @@ function tile(card) {
     h("div", { class: "tile-media" },
       face,
       count ? h("span", { class: "qty-badge", title: `${count}× im Deck` }, `${count}×`) : null,
-      card.favorite && h("span", { class: "star" }, "★"), tierMark(card, " corner")),
-    h("div", { class: "bar" },
-      h("button", { class: "small", type: "button", title: "ins Deck", "aria-label": `${card.name} ins Deck`, disabled: count >= maxCopies(card), onclick: () => add(card) }, "+"),
-      h("b", { class: "count", title: "Kopien im Deck" }, count ? count + "×" : "0×"),
-      h("button", { class: "small", type: "button", title: "aus dem Deck", "aria-label": `${card.name} aus dem Deck`, disabled: !count, onclick: () => remove(card) }, "−"),
-      h("span", { class: "spacer" }),
-      h("span", { class: "freq" + (f.total && f.total < state.small ? " low" : ""), title: (activeScope() ? `${activeScope().label}: Decks mit dieser Karte` : state.countedUniverse ? `${countedName()}: Decks mit dieser Karte` : "Decks der Vergleichsgruppe mit dieser Karte") + subsetTitle }, f.filter ? "Filterkarte" : f.hits === null ? "unbekannt" : f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)}` : "–")),
+      tierMark(card, " corner"),
+      h("div", { class: "tile-overlay" },
+        h("b", { class: "tile-name", title: card.name, onclick: () => openCard(card) }, card.favorite ? h("span", { class: "star", title: "Favorit" }, "★ ") : null, card.name),
+        h("div", { class: "tile-row" },
+          h("span", { class: "freq" + (lowSample ? " low" : ""), title: (activeScope() ? `${activeScope().label}: Decks mit dieser Karte` : state.countedUniverse ? `${countedName()}: Decks mit dieser Karte` : "Decks der Vergleichsgruppe mit dieser Karte") + subsetTitle + (lowSample ? " · kleine Stichprobe" : "") },
+            f.filter ? "Filterkarte" : f.hits === null ? "unbekannt" : f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)}` : "–",
+            lowSample ? h("span", { class: "visually-hidden" }, " (kleine Stichprobe)") : null),
+          h("span", { class: "tile-actions" },
+            h("button", { class: "small", type: "button", title: "aus dem Deck", "aria-label": `${card.name} aus dem Deck`, disabled: !count, onclick: () => remove(card) }, "−"),
+            h("b", { class: "count", title: "Kopien im Deck" }, count ? count + "×" : "0×"),
+            h("button", { class: "small", type: "button", title: "ins Deck", "aria-label": `${card.name} ins Deck`, disabled: count >= maxCopies(card), onclick: () => add(card) }, "+"))))),
     unownedBadge
-      ? h("div", { class: "own" }, unownedBadge)
-      : h("div", { class: "own" }, "Besitz ", h("b", {}, card.owned), " · frei ", h("b", {}, card.available), card.reserved ? ` · reserviert ${card.reserved}` : "", allocationTileNote(h, card)));
+      ? h("div", { class: "own tile-own" }, unownedBadge)
+      : h("div", { class: "own tile-own" }, "Besitz ", h("b", {}, card.owned), " · frei ", h("b", {}, card.available), card.reserved ? ` · reserviert ${card.reserved}` : "", allocationTileNote(h, card)));
 }
 const COLUMNS = [
   ["img", "Bild", null], ["name", "Karte", "name"], ["mana_cost", "Kosten", "mana_value"], ["mana_value", "Manawert", "mana_value"],
@@ -448,6 +468,7 @@ function updateFilterChip() {
 function setFiltersOpen(open) {
   $("filters-more").hidden = !open;
   $("filter-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+  if ($("pool")) $("pool").classList.toggle("filters-collapsed", !open);
 }
 function setupFilterToggle() {
   const small = window.matchMedia && window.matchMedia("(max-height: 800px), (max-width: 1400px)").matches;
@@ -458,8 +479,120 @@ function setupFilterToggle() {
     setFiltersOpen(open); StudioUI.remember(FILTER_OPEN_KEY, open ? "1" : "0");
   });
 }
+// A dropdown on a button (the overflow menu, the "Ansichten" menu): Escape and a click outside close it, the
+// arrow keys move between its items, a chosen item closes it. The document listeners live only while it is open.
+function setupOverflowMenu(trigger, panel) {
+  const items = () => [...panel.querySelectorAll('[role^="menuitem"]:not(:disabled)')];
+  const onDown = (event) => { if (!panel.contains(event.target) && !trigger.contains(event.target)) setOpen(false); };
+  const onKey = (event) => {
+    const list = items(), at = list.indexOf(document.activeElement);
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setOpen(false); trigger.focus(); }
+    else if (event.key === "Tab") setOpen(false);
+    else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) && list.length) {
+      event.preventDefault();
+      const next = event.key === "Home" ? 0 : event.key === "End" ? list.length - 1 : (at + (event.key === "ArrowDown" ? 1 : -1) + list.length) % list.length;
+      list[next].focus();
+    }
+  };
+  function setOpen(open) {
+    panel.hidden = !open;
+    trigger.setAttribute("aria-expanded", open ? "true" : "false");
+    const act = open ? "addEventListener" : "removeEventListener";
+    document[act]("mousedown", onDown, true);
+    document[act]("keydown", onKey, true);
+  }
+  trigger.addEventListener("click", () => {
+    setOpen(panel.hidden);
+    if (!panel.hidden && items()[0]) items()[0].focus();
+  });
+  trigger.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" && panel.hidden) { event.preventDefault(); trigger.click(); }
+  });
+  panel.addEventListener("click", (event) => {
+    if (!event.target.closest('[role^="menuitem"]')) return;
+    setOpen(false);
+    // back on the button, unless the item opened something that took the focus (a dialog)
+    if (panel.contains(document.activeElement) || document.activeElement === document.body) trigger.focus();
+  });
+  return setOpen;
+}
+// Hooks the "Ansichten" menu and the reset link share with setupControls (which owns the filter presets).
+const filterHooks = { presets: null, reset: null };
+const SUPERFRIENDS_LABELS = { planeswalker: "Planeswalker", proliferate: "Proliferate", counters: "Counter/Loyalty", boardwipe: "Boardwipes", fixing5c: "5C-Fixierung", missing: "Nur Zukauf (fehlt)" };
+// Every active filter as a removable chip above the pool, with the way to take that one filter off again.
+function activeFilterSpecs() {
+  const specs = [];
+  const fire = (id, value, kind = "input") => () => {
+    const el = $(id);
+    if (typeof value === "boolean") el.checked = value; else el.value = value;
+    el.dispatchEvent(new Event(kind));
+  };
+  const text = (id) => ($(id) ? $(id).value : "");
+  const option = (id) => ($(id) && $(id).selectedOptions[0] ? $(id).selectedOptions[0].textContent : "");
+  for (const letter of state.colors || []) {
+    specs.push({ label: `Farbe ${letter === "C" ? "farblos" : letter}`, clear: () => {
+      state.colors.delete(letter);
+      for (const btn of $("color-filter").querySelectorAll("button")) btn.classList.toggle("on", state.colors.has(btn.textContent));
+      state.shown = 120; renderPool();
+    } });
+  }
+  if (text("q").trim() !== "") specs.push({ label: `Suche: „${text("q").trim().slice(0, 24)}“`, clear: fire("q", "") });
+  if (text("type-filter") !== "") specs.push({ label: `Typ: ${option("type-filter")}`, clear: fire("type-filter", "") });
+  if (text("role-filter") !== "") specs.push({ label: `Rolle: ${option("role-filter")}`, clear: fire("role-filter", "") });
+  if (text("label-filter") !== "") specs.push({ label: `Marke: ${option("label-filter")}`, clear: fire("label-filter", "") });
+  if (text("mv-min") !== "" || text("mv-max") !== "") {
+    specs.push({ label: `Manawert ${text("mv-min") || "–"} bis ${text("mv-max") || "–"}`, clear: () => { $("mv-min").value = ""; $("mv-max").value = ""; state.shown = 120; renderPool(); } });
+  }
+  if ($("f-free") && !$("f-free").checked) specs.push({ label: "auch belegte", clear: fire("f-free", true) });
+  for (const [id, label] of [["f-notin", "nicht im Deck"], ["f-fav", "Favoriten"], ["f-excl", "Ausgeschlossene"], ["f-sim", "Simulator-bereit"]]) {
+    if ($(id) && $(id).checked) specs.push({ label, clear: fire(id, false) });
+  }
+  if ($("f-unowned") && $("f-unowned").checked) specs.push({ label: "Zukauf-Pool", clear: fire("f-unowned", false, "change") });
+  if (state.superfriendsFilter) {
+    specs.push({ label: `Schnellfilter: ${SUPERFRIENDS_LABELS[state.superfriendsFilter] || state.superfriendsFilter}`, clear: () => {
+      state.superfriendsFilter = ""; state.shown = 120;
+      if (filterHooks.presets) filterHooks.presets();
+      renderPool();
+    } });
+  }
+  if (state.cohort && state.cohort !== "all" && !state.universe) specs.push({ label: `Kohorte: ${cohortName(state.cohort)}`, clear: fire("cohort", "all", "change") });
+  if (state.gcBand) specs.push({ label: "Game-Changer-Band", clear: fire("cohort", "all", "change") });
+  if (state.universe) specs.push({ label: `Universum: ${state.universe}`, clear: fire("universe", "", "change") });
+  if (state.subset) specs.push({ label: `Teilmenge: ${state.subset.info.label}`, clear: () => { applySubset([]); } });
+  return specs;
+}
+let chipFocus = null; // where the focus goes after a chip was taken off: { index, until }
+function renderActiveChips() {
+  const box = $("active-filters");
+  if (!box) return;
+  const specs = activeFilterSpecs();
+  box.hidden = specs.length === 0;
+  const holder = $("active-chips");
+  holder.replaceChildren(...specs.map((spec, index) => h("span", { class: "filter-chip", role: "listitem" },
+    spec.label,
+    h("button", { type: "button", class: "chip-x", title: "Filter entfernen", "aria-label": `Filter entfernen: ${spec.label}`, onclick: () => {
+      chipFocus = { index, until: Date.now() + 5000 };
+      spec.clear();
+    } }, "×"))));
+  if (chipFocus && chipFocus.until > Date.now()) {
+    // the next chip, else the one before it, else the sidebar search (or its toggle while the sidebar is collapsed)
+    const rest = [...holder.querySelectorAll(".chip-x")];
+    const search = $("q") && $("q").offsetParent !== null ? $("q") : $("filter-toggle");
+    const target = rest[Math.min(chipFocus.index, rest.length - 1)] || search;
+    if (target) target.focus();
+  }
+  chipFocus = null;
+}
+// Wires what the redesigned page adds: the overflow menu, "Alle zurücksetzen" and the remembered state of the filter sections.
+function setupDeckbauChrome() {
+  if ($("overflow-open") && $("overflow-menu")) setupOverflowMenu($("overflow-open"), $("overflow-menu"));
+  if ($("views-open")) setupOverflowMenu($("views-open"), $("quick-filter-presets"));
+  if ($("filters-reset")) $("filters-reset").addEventListener("click", () => { if (filterHooks.reset) filterHooks.reset(); });
+  if (typeof StudioDeckbauUx !== "undefined") StudioDeckbauUx.rememberSections(document.querySelectorAll("#filters details.fs-section"), StudioUI);
+}
 function renderPool() {
   updateFilterChip();
+  renderActiveChips();
   const rows = filtered();
   $("pool-count").textContent = `${StudioUI.num(rows.length, 0)} von ${StudioUI.num(state.pool.length - state.commanderIds.length, 0)} Karten` + ($("q").value.trim() ? " · nach Treffer sortiert" : "") + ($("q").value.trim() && state.germanNames === false ? " · deutsche Namen nicht verfügbar" : "") + (state.subset ? ` · ${state.subset.info.label}` : "");
   const body = $("pool-body"); body.replaceChildren();
@@ -2485,9 +2618,25 @@ function renderDeck() {
   const workTabs = new Set(["compare", "similar", "diff", "modules", "primer", "cut", "sim"]);
   const tabButton = ([key, label]) => h("button", { type: "button", class: "chip" + (state.tab === key ? " on" : ""), "aria-pressed": state.tab === key, dataset: { tab: key }, onclick: () => { state.tab = key; renderDeck(); } }, label);
   const tabGroup = (name, items) => h("div", { class: "tab-group", role: "group", "aria-label": name }, h("span", { class: "tab-group-label" }, name), ...items.map(tabButton));
+  // The calm form: one select per group (the group holding the open view shows it, the other waits as a secondary select).
+  // The buttons above stay for the Analysieren rail, the [ ] keys and the command mode.
+  const tabSelect = (name, items) => {
+    const here = items.some(([key]) => key === state.tab);
+    return h("select", { class: "tab-select" + (here ? " on" : " tab-secondary"), "aria-label": name, title: `${name}: Ansicht wählen`, onchange: (event) => {
+      if (!event.target.value) return;
+      state.tab = event.target.value; renderDeck();
+      const again = $("deck-tabs").querySelector(`select[aria-label="${name}"]`);
+      if (again) again.focus();
+    } },
+    here ? null : h("option", { value: "", selected: true }, `${name} …`),
+    ...items.map(([key, label]) => h("option", { value: key, selected: state.tab === key }, label)));
+  };
+  const analyseTabs = tabs.filter(([key]) => !workTabs.has(key));
+  const workTabItems = tabs.filter(([key]) => workTabs.has(key));
   $("deck-tabs").replaceChildren(
-    tabGroup("Analyse", tabs.filter(([key]) => !workTabs.has(key))),
-    tabGroup("Arbeiten", tabs.filter(([key]) => workTabs.has(key))));
+    h("div", { class: "tab-selects" }, tabSelect("Analyse", analyseTabs), tabSelect("Arbeiten", workTabItems)),
+    tabGroup("Analyse", analyseTabs),
+    tabGroup("Arbeiten", workTabItems));
   if (typeof StudioWorkbench !== "undefined") StudioWorkbench.decorateTabs($("deck-tabs"));
   const body = $("deck-body"); body.replaceChildren();
   const planPkgDeps = (tabKey) => ({
@@ -4417,55 +4566,68 @@ function setupControls() {
       renderQuickFilterPresets();
       renderPool();
     };
+    const viewItem = (label, cfg, title) => h("button", { type: "button", role: "menuitem", class: "menu-item", title, onclick: async () => { await applyBuilderFilterPreset(cfg); renderQuickFilterPresets(); } }, label);
     const sfChip = (kind, label, title) => h("button", {
       type: "button",
-      class: "chip" + (state.superfriendsFilter === kind ? " on" : ""),
-      "aria-pressed": state.superfriendsFilter === kind,
+      role: "menuitemcheckbox",
+      class: "menu-item" + (state.superfriendsFilter === kind ? " on" : ""),
+      "aria-checked": state.superfriendsFilter === kind ? "true" : "false",
       title,
       onclick: () => toggleSuperfriends(kind),
     }, label);
-    $("quick-filter-presets").replaceChildren(
-      h("button", { type: "button", class: "chip", onclick: async () => { await applyBuilderFilterPreset({ free: true, resetAll: true }); renderQuickFilterPresets(); } }, "Standardfilter"),
-      h("button", { type: "button", class: "chip", onclick: () => { applyBuilderFilterPreset({ free: true, notin: true }); renderQuickFilterPresets(); } }, "Frei & nicht im Deck"),
-      h("button", { type: "button", class: "chip", onclick: () => { applyBuilderFilterPreset({ free: true, mvMax: "2" }); renderQuickFilterPresets(); } }, "Frühe Aktionen (MV ≤ 2)"),
-      h("button", { type: "button", class: "chip", onclick: () => { applyBuilderFilterPreset({ free: true, type: "Creature" }); renderQuickFilterPresets(); } }, "Kreaturen (frei)"),
-      h("button", { type: "button", class: "chip", onclick: () => { applyBuilderFilterPreset({ free: true, role: "-" }); renderQuickFilterPresets(); } }, "Ohne Rollenmarke"),
+    const saveView = () => {
+      const snapshot = {
+        q: $("q").value,
+        type: $("type-filter").value,
+        role: $("role-filter").value,
+        label: $("label-filter") ? $("label-filter").value : "",
+        mvMin: $("mv-min").value,
+        mvMax: $("mv-max").value,
+        free: $("f-free").checked,
+        notin: $("f-notin").checked,
+        fav: $("f-fav").checked,
+        excl: $("f-excl").checked,
+        sim: $("f-sim") ? $("f-sim").checked : false,
+        superfriends: state.superfriendsFilter,
+        colors: [...state.colors],
+      };
+      StudioUI.remember("studio.builder.savedPreset", JSON.stringify(snapshot));
+      toast("Filteransicht gespeichert.");
+    };
+    const recallView = async () => {
+      try {
+        const raw = StudioUI.recall("studio.builder.savedPreset", "");
+        if (!raw) { toast("Noch keine Filteransicht gespeichert."); return; }
+        await applyBuilderFilterPreset(JSON.parse(raw));
+        renderQuickFilterPresets();
+      } catch (_) { toast("Gespeicherte Filteransicht konnte nicht geladen werden."); }
+    };
+    const host = $("quick-filter-presets");
+    // The "Ansichten" button sits in front of the menu (the host), created once; setupDeckbauChrome wires the menu.
+    if (host.parentNode && !$("views-open")) {
+      host.parentNode.insertBefore(h("button", { type: "button", id: "views-open", class: "ghost views-trigger", "aria-haspopup": "menu", "aria-expanded": "false", "aria-controls": "quick-filter-presets", title: "Gespeicherte und vorgefertigte Filteransichten" }, "Ansichten", h("span", { class: "caret", "aria-hidden": "true" }, "▾")), host);
+    }
+    if ($("views-open")) $("views-open").classList.toggle("on", Boolean(state.superfriendsFilter));
+    host.replaceChildren(
+      viewItem("Standardfilter", { free: true, resetAll: true }),
+      viewItem("Frei & nicht im Deck", { free: true, notin: true }),
+      viewItem("Frühe Aktionen (MV ≤ 2)", { free: true, mvMax: "2" }),
+      viewItem("Kreaturen (frei)", { free: true, type: "Creature" }),
+      viewItem("Ohne Rollenmarke", { free: true, role: "-" }),
+      h("hr", { class: "menu-sep", role: "separator" }),
       sfChip("planeswalker", "Planeswalker", "Filtert wörtlich nach Typzeile „Planeswalker“."),
       sfChip("proliferate", "Proliferate", "Filtert wörtlich nach „Proliferate“ im Oracle-Text."),
       sfChip("counters", "Counter/Loyalty", "Filtert wörtlich nach „counter(s)“ als Marke (nicht das Kartenwort „counter target spell“) oder „loyalty“ im Oracle-Text."),
       sfChip("boardwipe", "Boardwipes", "Filtert nach der Tagger-Rolle „board_wipe“ (öffentliche Scryfall-Tagger-Marke, nicht vollständig). Karten ohne Rollendaten sind unbekannt und erscheinen hier nicht."),
       sfChip("fixing5c", "5C-Fixierung", "Filtert nach Karten, deren erzeugtes Mana (Scryfall „produced_mana“) alle fünf Farben W, U, B, R und G enthält."),
       sfChip("missing", "Nur Zukauf (fehlt)", "Zeigt nur fehlende Karten außerhalb deiner Sammlung (aktiviert den Zukauf-Pool)."),
-      h("button", { type: "button", class: "chip", onclick: () => {
-        const snapshot = {
-          q: $("q").value,
-          type: $("type-filter").value,
-          role: $("role-filter").value,
-          label: $("label-filter") ? $("label-filter").value : "",
-          mvMin: $("mv-min").value,
-          mvMax: $("mv-max").value,
-          free: $("f-free").checked,
-          notin: $("f-notin").checked,
-          fav: $("f-fav").checked,
-          excl: $("f-excl").checked,
-          sim: $("f-sim") ? $("f-sim").checked : false,
-          superfriends: state.superfriendsFilter,
-          colors: [...state.colors],
-        };
-        StudioUI.remember("studio.builder.savedPreset", JSON.stringify(snapshot));
-        toast("Filteransicht gespeichert.");
-      } }, "Ansicht merken"),
-      h("button", { type: "button", class: "chip", onclick: async () => {
-        try {
-          const raw = StudioUI.recall("studio.builder.savedPreset", "");
-          if (!raw) { toast("Noch keine Filteransicht gespeichert."); return; }
-          await applyBuilderFilterPreset(JSON.parse(raw));
-          renderQuickFilterPresets();
-        } catch (_) { toast("Gespeicherte Filteransicht konnte nicht geladen werden."); }
-      } }, "Gemerkte Ansicht")
-    );
+      h("hr", { class: "menu-sep", role: "separator" }),
+      h("button", { type: "button", role: "menuitem", class: "menu-item", onclick: saveView }, "Ansicht merken"),
+      h("button", { type: "button", role: "menuitem", class: "menu-item", onclick: recallView }, "Gemerkte Ansicht"));
   };
   renderQuickFilterPresets();
+  filterHooks.presets = renderQuickFilterPresets;
+  filterHooks.reset = async () => { await applyBuilderFilterPreset({ free: true, resetAll: true }); renderQuickFilterPresets(); };
   if ($("f-unowned")) {
     $("f-unowned").checked = Boolean(state.includeUnowned);
     $("f-unowned").addEventListener("change", async () => {
@@ -4481,6 +4643,7 @@ function setupControls() {
     });
   }
   setupFilterToggle();
+  setupDeckbauChrome();
   $("columns").addEventListener("click", () => { $("column-menu").hidden = !$("column-menu").hidden; });
   $("column-menu").replaceChildren(...COLUMNS.map(([key, label]) => h("label", {}, h("input", { type: "checkbox", checked: state.columns.has(key), onchange: (event) => {
     if (event.target.checked) state.columns.add(key); else state.columns.delete(key);

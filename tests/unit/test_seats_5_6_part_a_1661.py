@@ -1172,7 +1172,7 @@ const storage = { getItem: () => null, setItem() {} };
 const window = { localStorage: storage, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) };
 // lock: null = the lists as shipped; {play: n, ai: m} = the lists set back in memory to n and m opponents
 function loadPage(lock) {
-  const files = ['ui.js', 'commander.js', 'vorspulen.js', 'boardclick.js', 'replay.js', 'play_p1a.js', 'follow.js', 'snapshot_store.js', 'partie.js'];
+  const files = ['ui.js', 'commander.js', 'vorspulen.js', 'boardclick.js', 'replay.js', 'play_p1a.js', 'follow.js', 'seat_plate.js', 'permanent_state.js', 'snapshot_store.js', 'partie.js'];
   let src = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n;\n');
   if (!/\nstart\(\);\s*$/.test(src)) throw new Error('partie.js no longer ends with start();');
   src = src.replace(/\nstart\(\);\s*$/, '\n');
