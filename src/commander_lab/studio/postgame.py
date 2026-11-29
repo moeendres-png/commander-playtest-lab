@@ -438,7 +438,7 @@ def record_play_session(store: StudioStore, summary: Mapping[str, object]) -> di
     """Persist or update one ``play_session`` row idempotently."""
     game_id = _opt_str(summary.get("game_id"))
     if game_id is None:
-        raise ValueError("game_id darf nicht leer sein")
+        raise ValueError("game_id must not be empty")
     raw_table_json = summary.get("table_json")
     if isinstance(raw_table_json, str):
         table_json: str | None = raw_table_json
@@ -481,7 +481,7 @@ def record_play_session(store: StudioStore, summary: Mapping[str, object]) -> di
         )
         row = db.execute("SELECT * FROM play_session WHERE game_id = ?", (game_id,)).fetchone()
     if row is None:
-        raise RuntimeError(f"play_session {game_id} konnte nicht gelesen werden")
+        raise RuntimeError(f"play_session {game_id} could not be read")
     return _row_to_play_session(row)
 
 
@@ -511,10 +511,10 @@ def add_play_note(
     """Create one ``play_note`` row; rejects empty ``note_text`` with ``ValueError``."""
     clean_game_id = _opt_str(game_id)
     if clean_game_id is None:
-        raise ValueError("game_id darf nicht leer sein")
+        raise ValueError("game_id must not be empty")
     clean_text = _opt_str(note_text)
     if clean_text is None:
-        raise ValueError("note_text darf nicht leer sein")
+        raise ValueError("note_text must not be empty")
     created_at = now_utc()
     with store.connection as db:
         cursor = db.execute(
@@ -534,7 +534,7 @@ def add_play_note(
         note_id = cursor.lastrowid
         row = db.execute("SELECT * FROM play_note WHERE note_id = ?", (note_id,)).fetchone()
     if row is None:
-        raise RuntimeError("play_note konnte nicht gelesen werden")
+        raise RuntimeError("play_note could not be read")
     return _row_to_play_note(row)
 
 
