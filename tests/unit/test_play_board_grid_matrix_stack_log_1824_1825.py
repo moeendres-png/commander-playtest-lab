@@ -18,7 +18,7 @@ def _run_node(script: str) -> dict:
         ["node", "-"],
         input=script,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     )
     assert proc.returncode == 0, f"node failed ({proc.returncode}):\n{proc.stderr}"
     return json.loads(proc.stdout)
@@ -281,6 +281,8 @@ const players6 = Array.from({{ length: 6 }}, (_, s) => ({{
   life: s === 1 ? 4 : s === 2 ? 9 : s === 3 ? -17 : 40,
   poison: 0,
   hand_count: 4,
+  hand: ["Sol Ring"],
+  hand_ids: [`hand-${{s}}`],
   library_count: 80,
   lost: s === 3,
   won: false,
@@ -425,6 +427,13 @@ const fetch = async (path) => {{
   }}
   const stackBtnClickOpenedModal = !elements.get("modal").hidden;
 
+  const handTile = elements.get("hand").children.find(c => (c.className || "").includes("hand-card"));
+  const handMain = handTile ? handTile.children.find(c => (c.className || "").includes("hand-card-main")) : null;
+  const handObjectId = handTile ? (handTile.dataset.objectId || handTile["data-object-id"]) : null;
+  elements.get("toast").textContent = "";
+  if (handMain) handMain.dispatch("click", {{ shiftKey: false }});
+  const handClickToast = elements.get("toast").textContent;
+
   console.log(JSON.stringify({{
     seatCount: seatPanels.length,
     elimContainsNeg17: elimText.includes("-17"),
@@ -441,7 +450,11 @@ const fetch = async (path) => {{
     firstGroupBadge: groupedTriggers[0] ? groupedTriggers[0].dataset.collapseCount : null,
     visibleAfterFilter,
     anyCollapsedChildHidden,
-    stackBtnClickOpenedModal
+    stackBtnClickOpenedModal,
+    handObjectId,
+    handMainTag: handMain ? handMain.tagName : null,
+    handClickToast,
+    handStrip: elements.get("hand").dataset.handStrip
   }}));
 }})();
 """
@@ -461,3 +474,7 @@ const fetch = async (path) => {{
     assert out["visibleAfterFilter"] >= 1
     assert out["anyCollapsedChildHidden"] is False
     assert out["stackBtnClickOpenedModal"] is False
+    assert out["handObjectId"] == "hand-2"
+    assert out["handMainTag"] == "BUTTON"
+    assert "Sol Ring" in out["handClickToast"]
+    assert float(out["handStrip"]) >= 56.0
