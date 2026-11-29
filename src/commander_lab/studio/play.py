@@ -90,8 +90,8 @@ UNCLEAN_SHUTDOWN_DISPOSITIONS: frozenset[str] = frozenset(
 # bridge default of 120 s must never apply to a human seat.
 HUMAN_SEAT_TIMEOUT_SECONDS = 0
 _HUMAN_TIMEOUT_MESSAGE = (
-    "Im PLAY gibt es kein Zeitlimit: decision_timeout_seconds muss 0 (unbegrenzt) sein, "
-    "ein Mensch wartet unbegrenzt und kein Zeitlimit beendet die Partie"
+    "PLAY has no time limit: decision_timeout_seconds must be 0 (unlimited), "
+    "a human waits without limit and no time limit ends the game"
 )
 # While the loop waits for the human it looks at the bridge process this often, so a dead
 # bridge ends the game as failed instead of leaving the page waiting for ever.
@@ -866,12 +866,12 @@ class InteractiveGameSession:
             cmd.reject(RuntimeError("concede unavailable before player identity is known"))
             return current_status
         if already_conceded:
-            cmd.reject(ValueError("Aufgeben ist für diesen Platz derzeit nicht möglich"))
+            cmd.reject(ValueError("Conceding is not possible for this seat right now"))
             return current_status
         try:
             offer = match.concede_offer(actor_id)
             if not isinstance(offer, Mapping) or not offer.get("concede_available"):
-                raise ValueError("Aufgeben ist für diesen Platz derzeit nicht möglich")
+                raise ValueError("Conceding is not possible for this seat right now")
             next_status = match.concede(actor_id, raise_on_failure=False)
             if not isinstance(next_status, dict):
                 raise RuntimeError("invalid submit_concede response")
@@ -1072,7 +1072,7 @@ class InteractiveGameSession:
                                     # the game ended or moved on: carry on from that status
                                     status = found
                                     self._publish_status(status, match)
-                                cmd.reject(ValueError("Entscheidung ist veraltet"))
+                                cmd.reject(ValueError("Decision is out of date"))
                                 break
                             except FullGameConformanceError as leak:
                                 # the frame after the answer failed the audit: never published
@@ -1274,10 +1274,10 @@ class InteractiveGameSession:
     def submit_decision(self, payload: Mapping[str, object]) -> dict[str, object]:
         with self._lock:
             if not self._running:
-                raise RuntimeError("die Partie ist bereits beendet")
+                raise RuntimeError("the game has already ended")
             pending = self._pending_raw_decision
             if pending is None:
-                raise RuntimeError("derzeit liegt keine offene Entscheidung für dich vor")
+                raise RuntimeError("there is no open decision for you right now")
             expected_decision_id = str(pending.get("decision_id") or "")
             expected_actor_id = str(pending.get("actor_id") or "")
             raw_legal = pending.get("legal_options")
@@ -1289,16 +1289,16 @@ class InteractiveGameSession:
             }
         decision_id = str(payload.get("decision_id") or "").strip()
         if not decision_id or decision_id != expected_decision_id:
-            raise ValueError("Entscheidung ist veraltet (decision_id stimmt nicht)")
+            raise ValueError("Decision is out of date (decision_id does not match)")
         raw_selected = payload.get("selected_option_ids") or []
         raw_ordering = payload.get("ordering") or []
         if not isinstance(raw_selected, list) or not isinstance(raw_ordering, list):
-            raise ValueError("selected_option_ids und ordering müssen Listen sein")
+            raise ValueError("selected_option_ids and ordering must be lists")
         selected = [str(item) for item in raw_selected]
         ordering = [str(item) for item in raw_ordering]
         for opt_id in [*selected, *ordering]:
             if opt_id not in legal_ids:
-                raise ValueError(f"illegale Option (nicht von XMage angeboten): {opt_id}")
+                raise ValueError(f"illegal option (not offered by XMage): {opt_id}")
         response: dict[str, object] = {
             "decision_id": expected_decision_id,
             "actor_id": expected_actor_id,
@@ -1313,7 +1313,7 @@ class InteractiveGameSession:
         cmd = _InteractiveCommand("decision", response)
         self._commands.put(cmd)
         if not cmd.done.wait(timeout=35.0):
-            raise TimeoutError("Engine-Antwort hat zu lange gedauert")
+            raise TimeoutError("The engine took too long to answer")
         if cmd.error is not None:
             raise cmd.error
         return cmd.result or {"accepted": True}
@@ -1321,11 +1321,11 @@ class InteractiveGameSession:
     def concede(self, seat: int | None = None) -> dict[str, object]:
         with self._lock:
             if not self._running:
-                raise RuntimeError("die Partie ist bereits beendet")
+                raise RuntimeError("the game has already ended")
         cmd = _InteractiveCommand("concede", seat)
         self._commands.put(cmd)
         if not cmd.done.wait(timeout=15.0):
-            raise TimeoutError("Aufgeben hat zu lange gedauert")
+            raise TimeoutError("Conceding took too long")
         if cmd.error is not None:
             raise cmd.error
         return cmd.result or {"conceded": True}
