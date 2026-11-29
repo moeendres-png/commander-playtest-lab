@@ -4,7 +4,7 @@
 // Never computes any game rule, legality, combat damage, or commander tax.
 const StudioPlayP1a = (() => {
   const OWN_COMBAT_LABEL =
-    "Eigener Kampf-Zwischenstand (eigene Angaben, kein Engine-Kampfzustand)";
+    "Own combat interim state (own inputs, not an engine combat state)";
   const COMBAT_STEPS = new Set([
     "begin_combat", // XMage PhaseStep.BEGIN_COMBAT, lower-cased by the bridge
     "declare_attackers",
@@ -29,7 +29,7 @@ const StudioPlayP1a = (() => {
       for (const item of list(items)) {
         const id = item && text(item.object_id);
         if (!id || objects.has(id)) continue;
-        objects.set(id, item.face_down ? "verdeckt" : text(item.name) || "?");
+        objects.set(id, item.face_down ? "face down" : text(item.name) || "?");
       }
     };
     for (const player of list(ps.players)) {
@@ -48,7 +48,7 @@ const StudioPlayP1a = (() => {
       typeof seatNameFn === "function"
         ? seatNameFn(seat)
         : Number.isInteger(seat)
-          ? `Sitz ${seat + 1}`
+          ? `Seat ${seat + 1}`
           : "?";
     const resolveId = (id) => {
       if (!id) return null;
@@ -75,7 +75,7 @@ const StudioPlayP1a = (() => {
           out.push(stripMarkup(lookup.resolveId(entry) || entry));
         } else if (entry && typeof entry === "object") {
           if (entry.face_down) {
-            out.push("verdeckt");
+            out.push("face down");
           } else {
             const direct = text(entry.name) || text(entry.label);
             const resolved =
@@ -106,10 +106,10 @@ const StudioPlayP1a = (() => {
     return stack.map((item, index) => {
       const obj = item && typeof item === "object" ? item : {};
       const faceDown = Boolean(obj.face_down);
-      const rawName = faceDown ? "verdeckt" : text(obj.name) || "?";
+      const rawName = faceDown ? "face down" : text(obj.name) || "?";
       const isAbility = !faceDown && rawName.startsWith("stack ability");
       const displayName = isAbility
-        ? stripMarkup(rawName.replace(/^stack ability \(/, "Fähigkeit: ").replace(/\)$/, ""))
+        ? stripMarkup(rawName.replace(/^stack ability \(/, "Ability: ").replace(/\)$/, ""))
         : stripMarkup(rawName);
       const controllerId = text(obj.controller_id);
       const controllerSeat =
@@ -118,7 +118,7 @@ const StudioPlayP1a = (() => {
         controllerSeat !== null
           ? lookup.seatLabel(controllerSeat)
           : controllerId
-            ? "unbekannt"
+            ? "unknown"
             : null;
       const targets = extractPublishedTargets(obj, lookup);
       return {
@@ -198,7 +198,7 @@ const StudioPlayP1a = (() => {
           kind: "no_attack",
           decisionId,
           optionId: null,
-          text: "greift nicht an"
+          text: "does not attack"
         });
       } else {
         for (const option of matched) {
@@ -222,7 +222,7 @@ const StudioPlayP1a = (() => {
           kind: "no_block",
           decisionId,
           optionId: null,
-          text: promptText ? `${stripMarkup(promptText)}: nicht geblockt` : "nicht geblockt"
+          text: promptText ? `${stripMarkup(promptText)}: not blocked` : "not blocked"
         });
       } else {
         for (const option of matched) {
@@ -264,7 +264,7 @@ const StudioPlayP1a = (() => {
   // Text of the auto-pass log line (the line itself is built by the page).
   function autoPassLine(pending, reasonText) {
     const seat = pending && Number.isInteger(pending.seat) ? pending.seat : 0;
-    return { seat, tag: `S${seat + 1}`, text: `Auto-Pass (${stripMarkup(reasonText)}): Priorität abgegeben` };
+    return { seat, tag: `S${seat + 1}`, text: `Auto-pass (${stripMarkup(reasonText)}): priority passed` };
   }
 
   // Sends one answer of the human and keeps the books about it. io carries the page side:

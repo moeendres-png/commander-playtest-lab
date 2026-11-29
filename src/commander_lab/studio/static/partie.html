@@ -1,45 +1,45 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Commander Studio: Partie</title>
+<title>Commander Studio: Game</title>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="partie.css">
 <script src="ui.js"></script>
 </head>
 <body>
-<header id="brand" class="app-shell" data-title="Partien" data-select="none"></header>
+<header id="brand" class="app-shell" data-title="Games" data-select="none"></header>
 <script src="shell.js"></script>
 <header id="top">
-  <label>Partie <select id="game-select"></select></label>
-  <span id="sim-pill" class="pill" title="Ob diese Partie simuliert oder von einem Menschen gespielt wurde, steht im Spielprotokoll; es ist noch nicht geladen.">Herkunft noch nicht bekannt</span>
+  <label>Game <select id="game-select"></select></label>
+  <span id="sim-pill" class="pill" title="Whether this game was simulated or played by a human is recorded in the game log; it is not loaded yet.">Origin not known yet</span>
   <span id="game-info" class="muted"></span>
   <span class="spacer"></span>
-  <button id="concede-btn" type="button" class="danger" hidden title="Aktive Partie regelkonform aufgeben">Aufgeben</button>
-  <button id="delete-game" type="button" class="danger" title="Diese Partie dauerhaft löschen">Partie löschen</button>
-  <button id="rematch-btn" type="button" hidden title="Letzten Tisch mit neuem Seed noch einmal spielen">Nochmal</button>
-  <button id="new-game" type="button" class="primary">Neue Partie</button>
+  <button id="concede-btn" type="button" class="danger" hidden title="Concede the active game under the rules">Concede</button>
+  <button id="delete-game" type="button" class="danger" title="Delete this game permanently">Delete game</button>
+  <button id="rematch-btn" type="button" hidden title="Play the last table again with a new seed">Rematch</button>
+  <button id="new-game" type="button" class="primary">New game</button>
 </header>
 <div id="bridge-status" class="bridge-status" hidden></div>
 <div id="conn-status" class="conn-status" role="alert" hidden></div>
 <div id="sr-announce" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="controls">
-  <span id="replay-controls" class="replay-controls" role="group" aria-label="Wiedergabe der beendeten Partie" hidden>
-    <button id="first" type="button" title="Anfang">⏮</button>
-    <button id="prev-turn" type="button" title="Zum vorherigen Zug (Umschalt + Pfeil links)">⏮ Zug</button>
-    <button id="back" type="button" title="Eine Aktion zurück (Pfeil links)">◀</button>
-    <button id="play" type="button" class="primary" title="Abspielen oder anhalten (Leertaste)">▶ Abspielen</button>
-    <button id="next" type="button" title="Eine Aktion weiter (Pfeil rechts)">▶</button>
-    <button id="next-turn" type="button" title="Zum nächsten Zug (Umschalt + Pfeil rechts)">Zug ⏭</button>
-    <label>Zug <select id="turn-jump" aria-label="Zu Zug springen"></select></label>
-    <label><input id="skip" type="checkbox" checked> Passen und Manazahlung überspringen</label>
-    <input id="position" aria-label="Position in der Partie" type="range" min="0" max="0" value="0">
-    <span id="replay-note" class="muted" hidden>KI-Hände aufgedeckt (Partie beendet)</span>
+  <span id="replay-controls" class="replay-controls" role="group" aria-label="Replay of the finished game" hidden>
+    <button id="first" type="button" title="Start">⏮</button>
+    <button id="prev-turn" type="button" title="To the previous turn (Shift + Left arrow)">⏮ Turn</button>
+    <button id="back" type="button" title="One action back (Left arrow)">◀</button>
+    <button id="play" type="button" class="primary" title="Play or pause (Space bar)">▶ Play</button>
+    <button id="next" type="button" title="One action forward (Right arrow)">▶</button>
+    <button id="next-turn" type="button" title="To the next turn (Shift + Right arrow)">Turn ⏭</button>
+    <label>Turn <select id="turn-jump" aria-label="Jump to turn"></select></label>
+    <label><input id="skip" type="checkbox" checked> Skip passes and mana payments</label>
+    <input id="position" aria-label="Position in the game" type="range" min="0" max="0" value="0">
+    <span id="replay-note" class="muted" hidden>AI hands revealed (game finished)</span>
   </span>
   <label>Speed <select id="speed"></select></label>
-  <label id="hold-confirm-wrap" hidden><input id="hold-confirm-toggle" type="checkbox" checked> Passen schützen (gedrückt halten)</label>
+  <label id="hold-confirm-wrap" hidden><input id="hold-confirm-toggle" type="checkbox" checked> Protect Pass (hold to confirm)</label>
   <span id="pass-element" class="pass-element" role="group" aria-label="Passing" hidden>
     <button id="pass-once" type="button" title="Pass priority once (Space)">Pass (Space)</button>
     <button id="pass-continue" type="button" aria-pressed="false" title="Passes on priority until something happens: an opponent object on the stack, any question that is not priority, or my own turn (Enter)">Continue (Enter)</button>
@@ -49,30 +49,30 @@
   <span id="where" class="muted"></span>
 </div>
 <div id="ff-status" class="ff-status" role="status" aria-live="polite" hidden></div>
-<div id="replay-timeline" class="replay-timeline" role="region" aria-label="Ereignis-Zeitleiste (Replay)" hidden></div>
-<section id="phase-bar" class="phase-bar" role="region" aria-label="Phasenleiste und Priorität" hidden></section>
+<div id="replay-timeline" class="replay-timeline" role="region" aria-label="Event timeline (replay)" hidden></div>
+<section id="phase-bar" class="phase-bar" role="region" aria-label="Phase bar and priority" hidden></section>
 <div id="table-mode-bar" class="table-mode-bar" hidden></div>
-<div id="board-bar" class="board-bar" role="region" aria-label="Aktion am Brett" hidden></div>
+<div id="board-bar" class="board-bar" role="region" aria-label="Action on the battlefield" hidden></div>
 <main id="game">
   <section id="table"></section>
   <aside id="side">
     <div id="spectator-status" class="spectator-status" role="status" aria-live="polite" hidden></div>
-    <section id="human-decision" class="human-decision" role="region" aria-label="Deine Entscheidung" hidden></section>
-    <section id="combat-preview" class="combat-preview" role="region" aria-label="Kampf-Ergebnis-Vorschau" hidden></section>
+    <section id="human-decision" class="human-decision" role="region" aria-label="Your decision" hidden></section>
+    <section id="combat-preview" class="combat-preview" role="region" aria-label="Combat result preview" hidden></section>
     <div id="now"></div>
-    <section id="own-combat" class="own-combat" role="region" aria-label="Eigener Kampf-Zwischenstand" hidden></section>
-    <section id="postgame-sheet" class="postgame-sheet" role="region" aria-label="Nachspiel-Blatt" hidden></section>
-    <h3>Stapel <span id="stack-count" class="muted"></span></h3>
-    <div id="stack" class="stack-rail" role="list" aria-label="Stapel-Schiene"></div>
-    <h3>Verlauf</h3>
-    <input id="log-search" type="search" class="log-search" placeholder="Verlauf filtern (Karte, Sitz, Ereignis) …" aria-label="Verlauf durchsuchen">
+    <section id="own-combat" class="own-combat" role="region" aria-label="Own combat interim state" hidden></section>
+    <section id="postgame-sheet" class="postgame-sheet" role="region" aria-label="Postgame sheet" hidden></section>
+    <h3>Stack <span id="stack-count" class="muted"></span></h3>
+    <div id="stack" class="stack-rail" role="list" aria-label="Stack rail"></div>
+    <h3>Log</h3>
+    <input id="log-search" type="search" class="log-search" placeholder="Filter log (card, seat, event) …" aria-label="Search log">
     <div id="log"></div>
   </aside>
 </main>
 <canvas id="fx-canvas" aria-hidden="true"></canvas>
-<section id="decision-bar" class="decision-bar" role="region" aria-label="Primäre Entscheidungsleiste" hidden></section>
-<section id="hand-dock" class="hand-dock" aria-label="Handkarten">
-  <div id="mana-stage-bar" class="mana-stage-bar" role="region" aria-label="Mana-Vorschau und Staging" hidden></div>
+<section id="decision-bar" class="decision-bar" role="region" aria-label="Primary decision bar" hidden></section>
+<section id="hand-dock" class="hand-dock" aria-label="Hand cards">
+  <div id="mana-stage-bar" class="mana-stage-bar" role="region" aria-label="Mana preview and staging" hidden></div>
   <div class="hand-dock-head">
     <h3 id="hand-title">Hand</h3>
     <div id="hand-summary" class="hand-summary"></div>
@@ -80,7 +80,7 @@
   <div id="hand" class="cards hand-fan"></div>
 </section>
 <div id="preview" class="card-preview" hidden><img alt="" referrerpolicy="no-referrer"><div id="preview-info" class="card-preview-info"></div></div>
-<div id="board-menu" class="board-menu" role="menu" aria-label="Möglichkeiten" hidden></div>
+<div id="board-menu" class="board-menu" role="menu" aria-label="Options" hidden></div>
 <div id="drag-ghost" class="drag-ghost" aria-hidden="true" hidden></div>
 <svg id="board-links" class="board-links" aria-hidden="true" focusable="false"></svg>
 <div id="modal" hidden><div id="modal-box" class="plain"></div></div>
