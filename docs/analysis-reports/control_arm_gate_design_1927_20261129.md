@@ -1,6 +1,19 @@
 # #1927 design note: control arms as plan blocks with a PASS/FAIL_CLOSED gate (phase 1, no code)
 
 - **Date:** 2026-11-29 · **Refs:** `#1927`, `#1528`, `#1167`, `#1926`, `#1920` (PR #2041) · **Class:** `CODE_DERIVED` (design from the source at `main` `b5f66bdac`); nothing here was run. All future measurements stay `SIMULATED_RESULT`, tier-list weight 0 (`AGENTS.md` §1, §4). Held: SR8 (plan file before the first game), SR9 (`SIMULATED_RESULT` cohort), SR10 (packages and axes, not single swaps); XMage stays the only rules authority, no rule is decided here.
+## Lead decisions 2026-11-29 (approved; they replace the recommendations of section 8)
+
+1. Evidence binding: `table_hash`, `pilot_fingerprint`, `engine_pin` and the base deck hash must match between control and main arm, else the control is `UNKNOWN` (never `PASS`). A `bridge_jar_sha256` mismatch blocks the main arms unless the explicit confirmation of #1926 (`confirm_fingerprint_deviation` pattern) is given and recorded.
+2. Campaign wrapper under `games/experiments/campaigns/<id>/` (`campaign.json`, `gate.json`); no schema change, no migration, `plan_sha` of existing plans unchanged.
+3. Negative control = copy deck with its own `deck_id` and equal `deck_hash`; `resolve_plan` accepts a foreign `deck_id` for control members only (a non-control member with a foreign `deck_id` stays refused, pinned by a test).
+4. Positive control `PASS` = sign only as in #1528; the detection limit (#2041 `below_detection_limit`) is shown before the start; no invented tolerance.
+5. Negative control `PASS` = the #1528 CI rule (95 % cluster-t CI contains 0, or zero spread via `difference_pp == 0` and `tied_pairs == pairs_completed`); the discordant count is reported; no strict option.
+6. Analytic: chi-square df=2 on bins 0-1 / 2-4 / 5+, alpha 0.01 per arm "from plan A1", no multiplicity correction; if any expected bin count is < 5 the analytic result is `UNKNOWN` (not `PASS`).
+7. Gate advance = manual `start-main` only, no auto-chaining.
+8. Below the detection limit = warning plus an explicit acknowledgement recorded in the campaign, not a block.
+9. Everything not derivable (|delta| bound, contrast tolerance, minimum hands, multiplicity) is a named constant set to `None`, meaning `UNKNOWN`: the gate reports `UNKNOWN` and does not pass; never a default number.
+10. The gate logic is MATERIAL class A (evidence semantics): independent review required. Phase 2a = backend and CLI only (no routes, no UI).
+
 - **Real-engine control runs are `NOT_RUN` in the cloud container.** Every test of phase 2 uses fake players and fixtures (`play_override` of `start_series`, recorded summaries). No claim about the real engine follows from them.
 
 ## 0. What the code forces (read before the rest)
