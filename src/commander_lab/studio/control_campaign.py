@@ -979,6 +979,17 @@ def start_next_control(
             raise GateRefused(
                 "the gate is FAIL_CLOSED: " + "; ".join(cast(list[str], view["reasons"]))
             )
+        engine_ids = [b.block_id for b in engine_controls(loaded.plan)]
+        unsettled = [
+            f"{b}: {states[b]}"
+            for b in engine_ids
+            if states.get(b) in (control_stats.NOT_RUN, control_stats.UNKNOWN)
+        ]
+        if unsettled:
+            raise CampaignRefused(
+                "a started control has no usable result (" + "; ".join(unsettled) + "); "
+                "later controls do not start on top of it"
+            )
         if control_stats.RUNNING in states.values():
             raise CampaignRefused("a control is still running; controls run one at a time")
         for block in engine_controls(loaded.plan):

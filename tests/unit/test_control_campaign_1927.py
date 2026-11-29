@@ -1192,3 +1192,18 @@ def test_cli_with_the_gate_off_starts_the_main_arms_and_unknown_ids_exit_2(
     assert _cli(["campaign-status", "--campaign-id", "camp-0-0-none"], folder) == 2
     assert _cli(["campaign-start-main", "--campaign-id", "../x"], folder) == 2
     capsys.readouterr()
+
+
+def test_a_control_without_a_usable_result_blocks_the_next_control(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store)
+    assert cc.start_next_control(store, folder, campaign_id) == "N36"
+    series = cc.member_series_id(folder, campaign_id, "N36")
+    assert series is not None
+    _finish(folder, series)
+    (folder / "games" / f"{series}.paired.json").unlink()
+    with pytest.raises(cc.CampaignRefused, match="N36: NOT_RUN"):
+        cc.start_next_control(store, folder, campaign_id)
+    assert lab["started"] == [cast(dict[str, str], lab["revs"])["neg"]]
