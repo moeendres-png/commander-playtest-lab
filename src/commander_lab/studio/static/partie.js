@@ -2,9 +2,9 @@
 // Spectator view of a recorded game. The page only shows what the rules engine published
 // and what the pilots chose; it never works out a rule itself.
 
-const PHASES = { beginning: "Beginn", precombat_main: "Hauptphase 1", combat: "Kampf", postcombat_main: "Hauptphase 2", end: "Ende" };
-const STEPS = { untap: "Enttappen", upkeep: "Versorgung", draw: "Ziehen", precombat_main: "Hauptphase 1", begin_combat: "Kampfbeginn", declare_attackers: "Angreifer ansagen", declare_blockers: "Blocker ansagen", first_combat_damage: "Erstschlagschaden", combat_damage: "Kampfschaden", end_combat: "Kampfende", postcombat_main: "Hauptphase 2", end_turn: "Endsegment", cleanup: "Aufräumen" };
-const CLASSES = { priority: "Priorität", mana_payment: "Mana zahlen", choose_object: "Auswahl", choose_use: "Ja oder Nein", target: "Ziel wählen", declare_attacker: "Angreifer ansagen", declare_blocker: "Blocker ansagen", mulligan: "Starthand (Mulligan)", choice: "Wahl", trigger_order: "Reihenfolge", announce_x: "Wert für X", amount: "Anzahl", multi_amount: "Verteilung", mode: "Modus", pile: "Stapelwahl", target_amount: "Zielmenge", replacement_effect: "Ersatzeffekt", order: "Reihenfolge" };
+const PHASES = { beginning: "Beginning", precombat_main: "Main phase 1", combat: "Combat", postcombat_main: "Main phase 2", end: "End" };
+const STEPS = { untap: "Untap", upkeep: "Upkeep", draw: "Draw step", precombat_main: "Main phase 1", begin_combat: "Beginning of combat", declare_attackers: "Declare attackers", declare_blockers: "Declare blockers", first_combat_damage: "First-strike damage", combat_damage: "Combat damage", end_combat: "End of combat", postcombat_main: "Main phase 2", end_turn: "End step", cleanup: "Cleanup" };
+const CLASSES = { priority: "Priority", mana_payment: "Pay mana", choose_object: "Selection", choose_use: "Yes or no", target: "Choose target", declare_attacker: "Declare attackers", declare_blocker: "Declare blockers", mulligan: "Opening hand (mulligan)", choice: "Choice", trigger_order: "Order", announce_x: "Value for X", amount: "Amount", multi_amount: "Distribution", mode: "Mode", pile: "Pile choice", target_amount: "Target amount", replacement_effect: "Replacement effect", order: "Order" };
 // Table sizes the new-game dialog offers, as numbers of opponents. Two locks, as on the server:
 // a game with a human seat follows launch.MAX_RELEASED_PLAY_SEATS, a game of AI seats only follows
 // launch.MAX_RELEASED_SEATS (the SIMULATE lock, like the series dialog in paired.js), but on this page only
@@ -21,8 +21,8 @@ const DEFAULT_AI_DELAY_MS = 250;
 // Speed control (#1662): exactly three steps, pause before visible AI steps. Fast-forward never changes it.
 const SPEEDS = [[0, "No pause"], [250, "250 ms"], [1000, "1 s"]];
 
-const POOL_COLORS = { white: "Weiß", blue: "Blau", black: "Schwarz", red: "Rot", green: "Grün", colorless: "Farblos" };
-const OPTION_TYPES = { pass_priority: "Passen", play_land: "Land spielen", cast_spell: "Zauber wirken", activated_ability: "Fähigkeit aktivieren", mana_ability: "Mana-Fähigkeit", special_action: "Sonderaktion", target: "Ziel", choose_object: "Objekt wählen", attacker: "Angreifer", blocker: "Blocker", mode: "Modus", choice: "Auswahl", mana_payment: "Mana", trigger_order: "Auslöser", yes: "Ja", no: "Nein" };
+const POOL_COLORS = { white: "White", blue: "Blue", black: "Black", red: "Red", green: "Green", colorless: "Colorless" };
+const OPTION_TYPES = { pass_priority: "Pass", play_land: "Play land", cast_spell: "Cast spell", activated_ability: "Activate ability", mana_ability: "Mana ability", special_action: "Special action", target: "Target", choose_object: "Choose object", attacker: "Attacker", blocker: "Blocker", mode: "Mode", choice: "Choice", mana_payment: "Mana", trigger_order: "Trigger", yes: "Yes", no: "No" };
 const PRIORITY_GROUP_ORDER = ["play_land", "cast_spell", "activated_ability", "mana_ability", "special_action"];
 function resolvePriorityOptionType(opt) {
   const ot = opt && opt.option_type ? String(opt.option_type) : "";
@@ -70,13 +70,12 @@ function toast(text, milliseconds = 3500) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { box.hidden = true; }, milliseconds);
 }
 function formatPlayError(error) {
-  if (typeof StudioUI !== "undefined" && StudioUI.germanError) return StudioUI.germanError(error);
-  const msg = error && error.message ? String(error.message) : String(error || "Unbekannter Fehler");
-  if (/Failed to fetch|NetworkError/i.test(msg)) return "Server nicht erreichbar.";
+  const msg = error && error.message ? String(error.message) : String(error || "Unknown error");
+  if (/Failed to fetch|NetworkError/i.test(msg)) return "Server not reachable.";
   return msg;
 }
 
-const seatName = (seat) => (seat === null || seat === undefined ? "?" : `Sitz ${seat + 1}`);
+const seatName = (seat) => (seat === null || seat === undefined ? "?" : `Seat ${seat + 1}`);
 // The pill in the header says what the open game is, from the server's reading of the game log
 // (`cohort`, `played_seats`, `table_size`; StudioCohort). Nothing is guessed here: with no record yet it claims
 // nothing, and an unreadable origin is never worded as a simulation (#1662).
@@ -102,22 +101,22 @@ function isCreature(name, card) {
 
 function localizeActionSuffix(text) {
   return String(text || "")
-    .replace(/\bfrom command zone\b/gi, "aus der Kommandozone")
-    .replace(/\bfrom graveyard\b/gi, "aus dem Friedhof")
-    .replace(/\bfrom exile\b/gi, "aus dem Exil")
-    .replace(/\bfrom hand\b/gi, "aus der Hand")
-    .replace(/\busing morph\b/gi, "als Morph")
-    .replace(/\bwith kicker\b/gi, "mit Kicker")
-    .replace(/\busing alternative cost\b/gi, "mit Alternativkosten");
+    .replace(/\bfrom command zone\b/gi, "from the command zone")
+    .replace(/\bfrom graveyard\b/gi, "from the graveyard")
+    .replace(/\bfrom exile\b/gi, "from exile")
+    .replace(/\bfrom hand\b/gi, "from your hand")
+    .replace(/\busing morph\b/gi, "as a morph")
+    .replace(/\bwith kicker\b/gi, "with kicker")
+    .replace(/\busing alternative cost\b/gi, "with alternative cost");
 }
 function localizeActionText(text) {
   if (!text) return "";
   // labels may carry the engine's reminder markup; the page shows text only
   let s = typeof StudioPrompts !== "undefined"
     ? StudioPrompts.stripHtmlAndNormalize(text)
-    : text.replace(/<[^>]*>/g, " ").replace(/Full Game Seat (\d+)/g, "Sitz $1").replace(/\s+/g, " ").trim();
+    : text.replace(/<[^>]*>/g, " ").replace(/Full Game Seat (\d+)/g, "Seat $1").replace(/\s+/g, " ").trim();
   const pool = /^Spend (\w+) mana from pool$/.exec(s);
-  if (pool) return `Mana aus dem Pool ausgeben: ${POOL_COLORS[pool[1].toLowerCase()] || pool[1]}`;
+  if (pool) return `Spend mana from pool: ${POOL_COLORS[pool[1].toLowerCase()] || pool[1]}`;
   if (s.includes(" — ")) {
     const idx = s.indexOf(" — ");
     const sourceName = s.slice(0, idx);
@@ -125,59 +124,59 @@ function localizeActionText(text) {
     if (tail.startsWith("Play ")) {
       const rest = tail.slice(5);
       return rest.toLowerCase() === sourceName.toLowerCase()
-        ? `${sourceName} — Land spielen`
-        : `${sourceName} — Spiele ${localizeActionSuffix(rest)}`;
+        ? `${sourceName} — Play land`
+        : `${sourceName} — Play ${localizeActionSuffix(rest)}`;
     }
     if (tail.startsWith("Cast ")) {
       const rest = tail.slice(5);
       return rest.toLowerCase() === sourceName.toLowerCase()
-        ? `${sourceName} — Zauber wirken`
-        : `${sourceName} — Wirke ${localizeActionSuffix(rest)}`;
+        ? `${sourceName} — Cast spell`
+        : `${sourceName} — Cast ${localizeActionSuffix(rest)}`;
     }
-    if (tail.startsWith("Activate: ")) return `${sourceName} — Aktiviere: ${tail.slice(10)}`;
-    if (tail.startsWith("Activate ")) return `${sourceName} — Aktiviere ${tail.slice(9)}`;
-    if (tail.startsWith("Discard ")) return `${sourceName} — Wirf ab: ${tail.slice(8)}`;
+    if (tail.startsWith("Activate: ")) return `${sourceName} — Activate: ${tail.slice(10)}`;
+    if (tail.startsWith("Activate ")) return `${sourceName} — Activate ${tail.slice(9)}`;
+    if (tail.startsWith("Discard ")) return `${sourceName} — Discard: ${tail.slice(8)}`;
     return s;
   }
   if (typeof StudioPrompts !== "undefined") {
     const known = StudioPrompts.localizeOptionLabel(s);
     if (known !== s) return known;
   }
-  if (s.startsWith("Play ")) s = "Spiele " + s.slice(5);
-  else if (s.startsWith("Cast ")) s = "Wirke " + s.slice(5);
-  else if (s.startsWith("Activate: ")) s = "Aktiviere: " + s.slice(10);
-  else if (s.startsWith("Activate ")) s = "Aktiviere " + s.slice(9);
-  else if (s.startsWith("Discard ")) s = "Wirf ab: " + s.slice(8);
-  else if (s === "Pass priority") s = "Priorität abgeben";
-  else if (s === "Cancel mana payment") s = "Zahlung abbrechen";
-  else if (s.startsWith("Do not attack with ")) s = `${s.slice(19)} greift nicht an`;
+  if (s.startsWith("Play ")) s = "Play " + s.slice(5);
+  else if (s.startsWith("Cast ")) s = "Cast " + s.slice(5);
+  else if (s.startsWith("Activate: ")) s = "Activate: " + s.slice(10);
+  else if (s.startsWith("Activate ")) s = "Activate " + s.slice(9);
+  else if (s.startsWith("Discard ")) s = "Discard: " + s.slice(8);
+  else if (s === "Pass priority") s = "Pass priority";
+  else if (s === "Cancel mana payment") s = "Cancel payment";
+  else if (s.startsWith("Do not attack with ")) s = `${s.slice(19)} does not attack`;
   if (s.includes(" attacks ")) {
     const [att, def] = s.split(" attacks ", 2);
-    s = `${att} greift ${def} an`;
+    s = `${att} attacks ${def}`;
   } else if (s.includes(" blocks ")) {
     const [blk, att] = s.split(" blocks ", 2);
-    s = `${blk} blockt ${att}`;
+    s = `${blk} blocks ${att}`;
   }
   return s;
 }
 
 function answer(frame) {
-  if (isPass(frame)) return "passt";
+  if (isPass(frame)) return "passes";
   const parts = [...frame.chosen];
   if (frame.numeric_choice !== undefined) parts.push(String(frame.numeric_choice));
   if (Array.isArray(frame.numeric_choices)) parts.push(frame.numeric_choices.join(", "));
-  if (frame.decision_class === "mulligan") return parts[0] === "Take mulligan" ? "nimmt einen Mulligan" : "behält die Hand";
-  if (frame.private_selection && !parts.length) return "wählt verdeckt (bis zum Spielende nicht sichtbar)";
-  if (frame.decision_class === "declare_blocker" && !parts.length) return "blockt nicht";
-  if (frame.decision_class === "declare_attacker" && !parts.length) return "greift nicht an";
+  if (frame.decision_class === "mulligan") return parts[0] === "Take mulligan" ? "takes a mulligan" : "keeps the hand";
+  if (frame.private_selection && !parts.length) return "chooses in secret (hidden until the game ends)";
+  if (frame.decision_class === "declare_blocker" && !parts.length) return "does not block";
+  if (frame.decision_class === "declare_attacker" && !parts.length) return "does not attack";
   if (frame.decision_class === "choose_use" && parts.length === 1) {
     const translatedPrompt = typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
       ? StudioPrompts.localizePrompt(frame.prompt, "choose_use")
       : (frame.prompt || "");
-    const ans = parts[0] === "Yes" ? "Ja" : parts[0] === "No" ? "Nein" : parts[0];
+    const ans = parts[0] === "Yes" ? "Yes" : parts[0] === "No" ? "No" : parts[0];
     return translatedPrompt ? `${translatedPrompt} → ${ans}` : ans;
   }
-  if (!parts.length) return "wählt nichts";
+  if (!parts.length) return "chooses nothing";
   const text = parts.map((part) => {
     const clean = part.includes(" — ") ? part.split(" — ").slice(1).join(" — ").replace("{this}", part.split(" — ")[0]) : part;
     return localizeActionText(clean);
@@ -215,25 +214,25 @@ function objectName(objectId) {
 }
 function entryPicked(entry) { return Boolean(entry) && entry.optionIds.some((id) => state.selectedOptions.includes(id)); }
 function clickAria(name, entry) {
-  const who = name === "(verdeckt)" ? "Verdeckte Karte" : name;
+  const who = name === "(verdeckt)" ? "Face-down card" : name;
   const options = entry.optionIds.map(offeredOption).filter(Boolean);
-  if (entry.role === "asked") return `${who}: die Engine fragt jetzt nach dieser Kreatur. Menü mit ${options.length} Möglichkeiten öffnen`;
-  if (options.length !== 1) return `${who}: ${options.length} Möglichkeiten, Menü öffnen`;
+  if (entry.role === "asked") return `${who}: the engine is asking about this creature now. Open the menu with ${options.length} options`;
+  if (options.length !== 1) return `${who}: ${options.length} options, open menu`;
   const label = localizeActionText(options[0].label || options[0].option_id);
-  if (state.click.mode === "staged") return `${who}: ${entryPicked(entry) ? "Auswahl aufheben" : "auswählen"} (${label})`;
+  if (state.click.mode === "staged") return `${who}: ${entryPicked(entry) ? "deselect" : "select"} (${label})`;
   return label;
 }
 function clickBadge(objectId, entry) {
   if (!entry) return null;
   const picked = entryPicked(entry);
   if (entry.role === "asked") {
-    if (state.click.kind === "blocker") return state.selectedOptions.length ? "🛡️ blockt" : "🛡️ blockt?";
-    return "⚔️ greift an?";
+    if (state.click.kind === "blocker") return state.selectedOptions.length ? "🛡️ blocks" : "🛡️ blocks?";
+    return "⚔️ attacks?";
   }
-  if (entry.role === "block-target" && picked) return "🛡️ geblockt";
-  if (entry.role === "defender") return "🎯 Angriffsziel";
-  if (entry.role === "target" && picked) return "🎯 gewählt";
-  if (entry.role === "source") return "⚡ Auslöser";
+  if (entry.role === "block-target" && picked) return "🛡️ blocked";
+  if (entry.role === "defender") return "🎯 Attack target";
+  if (entry.role === "target" && picked) return "🎯 chosen";
+  if (entry.role === "source") return "⚡ Trigger";
   return null;
 }
 function focusClickKey(key) {
@@ -255,7 +254,7 @@ function toggleOption(optionId) {
   if (state.selectedOptions.includes(optionId)) state.selectedOptions = state.selectedOptions.filter((id) => id !== optionId);
   else if (maxSel <= 1) state.selectedOptions = [optionId];
   else if (state.selectedOptions.length < maxSel) state.selectedOptions = [...state.selectedOptions, optionId];
-  else toast(`Höchstens ${maxSel} Auswahlen möglich.`);
+  else toast(`At most ${maxSel} selections possible.`);
   render();
 }
 // Takes over the decision a poll delivered. Another decision (or none) drops what was picked, opened
@@ -309,7 +308,7 @@ function toggleBoardOption(optionId) {
 function sendBoardOption(optionId) {
   const pending = boardDecision();
   if (!pending || state.submitting) return;
-  if (!offeredOption(optionId)) { toast("Diese Möglichkeit bietet die Engine gerade nicht an."); return; }
+  if (!offeredOption(optionId)) { toast("The engine does not offer this option right now."); return; }
   closeBoardMenu(false);
   $("modal").hidden = true;
   // the id of the decision the click was made on: the server refuses an answer to an outdated one
@@ -318,7 +317,7 @@ function sendBoardOption(optionId) {
 function confirmSelection() {
   const pending = boardDecision();
   if (!pending || state.submitting) return;
-  if (!state.selectedOptions.every((id) => offeredOption(id))) { toast("Diese Auswahl bietet die Engine gerade nicht an."); return; }
+  if (!state.selectedOptions.every((id) => offeredOption(id))) { toast("The engine does not offer this selection right now."); return; }
   submitHumanChoice({ decision_id: state.click.decisionId, selected_option_ids: [...state.selectedOptions], ordering: [] });
 }
 function dispatchBoardTarget(target, anchor) {
@@ -328,8 +327,8 @@ function dispatchBoardTarget(target, anchor) {
   const key = anchor && anchor.dataset ? anchor.dataset.clickKey : null;
   if (result.action === "send") sendBoardOption(result.optionId);
   else if (result.action === "toggle") { closeBoardMenu(false); toggleBoardOption(result.optionId); focusClickKey(key); }
-  else if (result.action === "menu") openBoardMenu(anchor, result, key, target.type === "seat" ? seatName(target.seat) : (objectName(target.id) || "Karte"));
-  else toast("Dafür bietet die Engine gerade keine Aktion an.");
+  else if (result.action === "menu") openBoardMenu(anchor, result, key, target.type === "seat" ? seatName(target.seat) : (objectName(target.id) || "Card"));
+  else toast("The engine offers no action for this right now.");
 }
 function boardClick(target, anchor) {
   if (Date.now() < state.suppressNextClickUntil || !boardDecision()) return;
@@ -338,7 +337,7 @@ function boardClick(target, anchor) {
 function openBoardMenu(anchor, result, key, title) {
   const box = $("board-menu");
   box.textContent = "";
-  box.setAttribute("aria-label", `Möglichkeiten für ${title}`);
+  box.setAttribute("aria-label", `Options for ${title}`);
   box.append(h("div", { class: "board-menu-title" }, title));
   for (const option of result.options) {
     const picked = result.mode === "staged" && state.selectedOptions.includes(option.optionId);
@@ -540,7 +539,7 @@ function cancelActiveDrag(notifyUser) {
   syncHoverHighlights();
   drawBlockLinks();
   if (hadDrag && typeof refreshCombatPreviewLive === "function") refreshCombatPreviewLive();
-  if (notifyUser && hadDrag) toast("Ziehen abgebrochen — keine Aktion ausgelöst.", 1800);
+  if (notifyUser && hadDrag) toast("Drag cancelled — no action triggered.", 1800);
   return hadDrag;
 }
 function bindPointerDrag(el, configFn) {
@@ -612,13 +611,13 @@ function bindPointerDrag(el, configFn) {
       cancelActiveDrag(false);
       if (dragSnapshot.dropMode === "board") {
         if (!hit.overBoard) {
-          toast("Außerhalb des Spielfelds losgelassen — keine Aktion ausgeführt.", 1800);
+          toast("Released outside the play area — no action taken.", 1800);
           return;
         }
         if (dragSnapshot.kind === "hand") {
           const info = dragSnapshot.info;
           if (!info || !offeredOption(dragSnapshot.primaryOptionId)) {
-            toast("Diese Aktion ist in der aktuellen Entscheidung nicht mehr verfügbar.");
+            toast("This action is no longer available in the current decision.");
             return;
           }
           if (dragSnapshot.actionKind === "cast_spell" && state.stagedHand && state.stagedHand.objectId === dragSnapshot.objectId) {
@@ -639,7 +638,7 @@ function bindPointerDrag(el, configFn) {
         if (dropTarget && StudioDragTargetUX.isLegalDropTarget(dragSnapshot, dropTarget, state.click)) {
           dispatchBoardTarget(dropTarget, dropAnchor || dragSnapshot.sourceEl);
         } else {
-          toast("Kein gültiges Ziel unter dem Zeiger — keine Aktion ausgelöst.", 1800);
+          toast("No valid target under the pointer — no action triggered.", 1800);
         }
       }
     };
@@ -656,7 +655,7 @@ function dismissTargetMode() {
   state.targetPointer = null;
   syncHoverHighlights();
   render();
-  toast("Ziel-Modus ausgeblendet (Zauber bleibt in Auswahl).", 2200);
+  toast("Target mode hidden (the spell stays selected).", 2200);
   return true;
 }
 // Lines and curved targeting/combat arrows (#1821).
@@ -708,12 +707,12 @@ function drawBlockLinks() {
   }
 }
 const BAR_HINTS = {
-  priority: "Klicke eine leuchtende Karte (Hand oder Brett) oder gib die Priorität ab.",
-  mana_payment: "Klicke eine leuchtende Mana-Quelle.",
-  target: "Klicke ein leuchtendes Ziel (Karte, Spielerfeld, Friedhof oder Exil).",
-  attacker: "Klicke ein Angriffsziel oder die leuchtende Kreatur für das Menü.",
-  blocker: "Klicke die Angreifer, die geblockt werden sollen, und bestätige.",
-  trigger_order: "Die Quelle des Auslösers leuchtet; die Reihenfolge legst du in der Liste fest."
+  priority: "Click a highlighted card (hand or battlefield) or pass priority.",
+  mana_payment: "Click a highlighted mana source.",
+  target: "Click a highlighted target (card, player area, graveyard or exile).",
+  attacker: "Click an attack target or the highlighted creature for the menu.",
+  blocker: "Click the attackers that should be blocked, and confirm.",
+  trigger_order: "The source of the trigger is highlighted; set the order in the list."
 };
 function renderBoardBar(pending, model) {
   const bar = $("board-bar");
@@ -726,15 +725,15 @@ function renderBoardBar(pending, model) {
   const lead = askedName && (model.kind === "attacker" || model.kind === "blocker")
     ? `${CLASSES[pending.decision_class] || ""}: ${askedName}`
     : (CLASSES[pending.decision_class] || pending.decision_class);
-  const hint = boardHasClickables(model) ? (BAR_HINTS[model.kind] || "") : "Die Möglichkeiten dieser Entscheidung liegen nicht auf dem Brett (zum Beispiel in der Bibliothek): wähle in der Liste.";
+  const hint = boardHasClickables(model) ? (BAR_HINTS[model.kind] || "") : "The options of this decision are not on the battlefield (for example in the library): choose in the list.";
   bar.append(h("b", { class: "board-bar-title" }, lead), h("span", { class: "board-bar-hint" }, hint));
   const tm = typeof StudioDragTargetUX !== "undefined"
     ? StudioDragTargetUX.resolveTargetMode(pending, model, currentFrameObj(), state.targetModeDismissedId)
     : { active: false, paused: false };
   if (tm.active) {
     bar.append(
-      h("span", { class: "target-mode-pill", id: "target-mode-pill" }, `🎯 Ziel-Modus aktiv${tm.sourceName ? `: ${tm.sourceName}` : ""}`),
-      h("button", { type: "button", class: "small", id: "target-mode-toggle", onclick: () => dismissTargetMode() }, "Ausblenden (Esc)")
+      h("span", { class: "target-mode-pill", id: "target-mode-pill" }, `🎯 Target mode active${tm.sourceName ? `: ${tm.sourceName}` : ""}`),
+      h("button", { type: "button", class: "small", id: "target-mode-toggle", onclick: () => dismissTargetMode() }, "Hide (Esc)")
     );
   } else if (tm.paused) {
     bar.append(
@@ -743,7 +742,7 @@ function renderBoardBar(pending, model) {
         class: "small",
         id: "target-mode-toggle",
         onclick: () => { state.targetModeDismissedId = null; render(); }
-      }, "🎯 Ziel-Modus einblenden")
+      }, "🎯 Show target mode")
     );
   }
   if (state.attackPlan) {
@@ -753,7 +752,7 @@ function renderBoardBar(pending, model) {
       h("button", { type: "button", class: "small", onclick: () => { state.attackPlan = null; render(); } }, "Cancel plan")
     );
   }
-  if (model.mode === "staged") bar.append(h("span", { class: "board-bar-count" }, `${state.selectedOptions.length} von ${maxSel} gewählt (mindestens ${minSel})`));
+  if (model.mode === "staged") bar.append(h("span", { class: "board-bar-count" }, `${state.selectedOptions.length} of ${maxSel} chosen (at least ${minSel})`));
   for (const optionId of model.loose) {
     const option = offeredOption(optionId);
     if (!option) continue;
@@ -787,7 +786,7 @@ function renderBoardBar(pending, model) {
   }
   if (model.mode === "staged") {
     const count = state.selectedOptions.length;
-    const label = count === 0 && minSel === 0 ? (model.kind === "blocker" ? "Nicht blocken" : "Bestätigen (0 gewählt)") : "Auswahl bestätigen";
+    const label = count === 0 && minSel === 0 ? (model.kind === "blocker" ? "Do not block" : "Confirm (0 chosen)") : "Confirm selection";
     bar.append(h("button", { type: "button", class: "primary", disabled: state.submitting || count < minSel || count > maxSel, onclick: confirmSelection }, label));
   }
   bar.hidden = false;
@@ -811,7 +810,7 @@ function fillCardMetaNodes(container, name, meta, compact) {
   container.append(h("div", { class: titleCls },
     h("span", null, name),
     costNodes.length ? h("span", { class: "card-zoom-cost" }, ...costNodes) : null));
-  const typeText = fact && fact.type_line ? fact.type_line : "Öffentliche Kartendetails nicht im Cache";
+  const typeText = fact && fact.type_line ? fact.type_line : "Public card details not in the cache";
   const ptText = fact && (fact.power !== null && fact.power !== undefined || fact.toughness !== null && fact.toughness !== undefined)
     ? `${fact.power ?? "?"}/${fact.toughness ?? "?"}`
     : null;
@@ -894,8 +893,8 @@ function showCardZoom(name, meta) {
     const mp = handInfo.manaPreview;
     const srcText = mp.plannedSources.length
       ? mp.plannedSources.map((s) => s.name).join(", ")
-      : "keine freien Quellen auf dem Brett";
-    details.append(h("div", { class: "card-zoom-reason" }, `Geplante Mana-Quellen (Vorschau): ${srcText}`));
+      : "no free sources on the battlefield";
+    details.append(h("div", { class: "card-zoom-reason" }, `Planned mana sources (preview): ${srcText}`));
   }
   const actions = h("div", { class: "card-zoom-actions" });
   if (meta && typeof meta.onPlay === "function") {
@@ -903,9 +902,9 @@ function showCardZoom(name, meta) {
       type: "button",
       class: "primary",
       onclick: () => { $("modal").hidden = true; meta.onPlay(); }
-    }, meta.playLabel || "Aktion wählen"));
+    }, meta.playLabel || "Choose action"));
   }
-  actions.append(h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Schließen (Esc)"));
+  actions.append(h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Close (Esc)"));
   details.append(actions);
   box.append(art, details);
   $("modal").hidden = false;
@@ -976,7 +975,7 @@ function cardTile(name, options = {}) {
     !entry && clickDimmed(options.objectId) && "dimmed",
     !entry && groupDimmed && "dimmed"
   ].filter(Boolean).join(" ");
-  const props = { class: classes, title: permDragCfg.draggable ? `${options.title || name} — ziehen: ${permDragCfg.dropHint}` : (options.title || name) };
+  const props = { class: classes, title: permDragCfg.draggable ? `${options.title || name} — drag: ${permDragCfg.dropHint}` : (options.title || name) };
   if (options.objectId) props["data-object-id"] = options.objectId;
   // a group tile (#1935) names its member copies; the badge grammar of #1938 addresses them.
   // The projection is lossy by design: slots without a published id are dropped, never invented.
@@ -1021,7 +1020,7 @@ function cardTile(name, options = {}) {
   }
   if (options.pt) el.append(h("span", { class: `badge pt${options.damage ? " hurt" : ""}` }, options.pt));
   if (options.counters) el.append(h("span", { class: "badge counter" }, options.counters));
-  if (manaPreviewSrc) el.append(h("span", { class: "badge mana-src", title: "Geplante Mana-Quelle (Vorschau)" }, "💧"));
+  if (manaPreviewSrc) el.append(h("span", { class: "badge mana-src", title: "Planned mana source (preview)" }, "💧"));
   const badge = options.combatBadge || clickBadge(options.objectId, entry);
   if (badge) {
     const bClass = `badge combat${options.blocking ? " blocking" : ""}${options.targeted ? " targeted" : ""}`;
@@ -1032,7 +1031,7 @@ function cardTile(name, options = {}) {
     : null;
   if (combatOutcome) {
     const outClass = `badge preview-${combatOutcome.outcome === "dies" ? "dies" : (combatOutcome.outcome === "uncertain" ? "uncertain" : "survives")}`;
-    el.append(h("span", { class: outClass, title: `Kampf-Vorschau: ${combatOutcome.text}` }, `${combatOutcome.icon} ${combatOutcome.outcome === "dies" ? "Stirbt" : (combatOutcome.outcome === "uncertain" ? "Offen" : "Überlebt")}`));
+    el.append(h("span", { class: outClass, title: `Combat preview: ${combatOutcome.text}` }, `${combatOutcome.icon} ${combatOutcome.outcome === "dies" ? "Dies" : (combatOutcome.outcome === "uncertain" ? "Open" : "Survives")}`));
   }
   hover(el, name);
   bindCardZoom(el, name);
@@ -1092,7 +1091,7 @@ function permanentTile({ card, count, objectIds }, frame) {
     }
     if (frame.targets && frame.targets.includes(card.name)) {
       targeted = true;
-      combatBadge = "🎯 Ziel";
+      combatBadge = "🎯 Target";
     }
   }
   return cardTile(card.name, {
@@ -1311,7 +1310,6 @@ function seatPanel(player, frame) {
       // the engine names a player "Full Game Seat N" with N = seat + 1 (the bridge's seat names);
       // a 0-based reading would also mark the seat after the attacked one (#1661)
       return (
-        tgt === `Sitz ${player.seat + 1}` ||
         tgt === `Full Game Seat ${player.seat + 1}` ||
         tgt === `p${player.seat}` ||
         tgt === `Seat ${player.seat}` ||
@@ -1366,16 +1364,16 @@ function seatPanel(player, frame) {
   const otherCards = player.battlefield.filter((card) => !isLand(card.name));
   const lands = grouped(landCards);
   const others = grouped(otherCards);
-  const yard = h("button", { type: "button", class: `stat link${inZone("graveyard") ? " zone-legal" : ""}`, title: "Friedhof ansehen", onclick: () => showZone(player, "graveyard") }, `Friedhof ${player.graveyard.length}`);
+  const yard = h("button", { type: "button", class: `stat link${inZone("graveyard") ? " zone-legal" : ""}`, title: "View graveyard", onclick: () => showZone(player, "graveyard") }, `Graveyard ${player.graveyard.length}`);
   const exileList = player.exile || [];
   const exileCount = player.exile_count || exileList.length;
   const exileStat = exileCount
     ? h("button", {
         type: "button",
         class: `stat link${inZone("exile") ? " zone-legal" : ""}`,
-        title: "Exil ansehen",
+        title: "View exile",
         onclick: () => showZone(player, "exile")
-      }, `Exil ${exileCount}`)
+      }, `Exile ${exileCount}`)
     : null;
   const lifeCls = [
     "life",
@@ -1392,10 +1390,10 @@ function seatPanel(player, frame) {
   const seatDeltaPill = seatCombatEff && (seatCombatEff.delta !== 0 || !seatCombatEff.certain)
     ? h("span", {
         class: `seat-life-preview${seatCombatEff.lethal ? " lethal" : (seatCombatEff.delta > 0 ? " gain" : "")}`,
-        title: seatCombatEff.certain ? "Kampf-Vorschau aus offenen Informationen" : "Kampf-Vorschau (mit Unsicherheiten)"
+        title: seatCombatEff.certain ? "Combat preview from open information" : "Combat preview (with uncertainties)"
       }, seatCombatEff.delta !== 0
         ? `${seatCombatEff.certain ? "" : "≈ "}→ ${seatCombatEff.newLife} (${seatCombatEff.delta > 0 ? `+${seatCombatEff.delta}` : seatCombatEff.delta}${seatCombatEff.lethal ? " 💀" : ""})`
-        : "≈ offen")
+        : "≈ open")
     : null;
   return h("div", { class: classes, "data-seat": String(player.seat) },
     h("div", { class: "seat-head" },
@@ -1404,12 +1402,12 @@ function seatPanel(player, frame) {
       h("b", { class: `s${player.seat}` }, seatName(player.seat)),
       h("span", null, seatLabel(player.seat)),
       h("span", { class: "muted" }, info.deck_id || ""),
-      info.pilot === "Mensch" && h("span", { class: "pill good", title: "Von dir gesteuert" }, "Mensch"),
-      humanPending && h("span", { class: "pill warn" }, "Du bist am Zug!"),
-      seatWaiting && !humanPending && h("span", { class: "pill warn" }, "⏳ Warten auf Entscheidung"),
+      info.pilot === "Mensch" && h("span", { class: "pill good", title: "Controlled by you" }, "Human"),
+      humanPending && h("span", { class: "pill warn" }, "It is your turn!"),
+      seatWaiting && !humanPending && h("span", { class: "pill warn" }, "⏳ Waiting for a decision"),
       seatCasting && h("span", { class: "pill casting" }, castingInfo.label),
-      frame.active_seat === player.seat && h("span", { class: "pill good" }, "am Zug"),
-      isTargetSeat && h("span", { class: "pill bad" }, "⚔️ Ziel"),
+      frame.active_seat === player.seat && h("span", { class: "pill good" }, "active turn"),
+      isTargetSeat && h("span", { class: "pill bad" }, "⚔️ Target"),
       seatAnswerable && h("button", {
         type: "button",
         class: `seat-pick${entryPicked(seatClick) ? " picked" : ""}`,
@@ -1417,55 +1415,55 @@ function seatPanel(player, frame) {
         "aria-label": seatAria(player.seat, seatClick),
         onclick: (event) => boardClick({ type: "seat", seat: player.seat }, event.currentTarget)
       }, seatClickText(seatClick)),
-      info.style !== undefined && info.pilot !== "Mensch" && h("span", { class: "pill", title: `KI-Stil: ${info.style} (${info.style_name || ""})` }, `Stil ${info.style}`),
-      info.deck_plan && h("span", { class: "pill link", title: "Spielplan ansehen (abgeleitet)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan"),
-      player.lost && h("span", { class: "pill bad" }, "ausgeschieden"),
-      last && winners.includes(player.seat) && h("span", { class: "pill warn" }, "Sieger"),
+      info.style !== undefined && info.pilot !== "Mensch" && h("span", { class: "pill", title: `AI style ${info.style} (${info.style_name || ""})` }, `Style ${info.style}`),
+      info.deck_plan && h("span", { class: "pill link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan"),
+      player.lost && h("span", { class: "pill bad" }, "eliminated"),
+      last && winners.includes(player.seat) && h("span", { class: "pill warn" }, "Winner"),
       h("button", {
         type: "button",
         class: "seat-focus-btn",
         "aria-pressed": isFocused ? "true" : "false",
-        title: isFocused ? "Zurück zum Tisch-Raster" : `Sitz ${player.seat + 1} groß im Fokus anzeigen`,
+        title: isFocused ? "Back to the table grid" : `Show seat ${player.seat + 1} large in focus`,
         onclick: () => toggleFocusSeat(player.seat)
-      }, isFocused ? "⊞ Raster" : "🔍 Fokus")),
+      }, isFocused ? "⊞ Grid" : "🔍 Focus")),
     h("div", { class: "seat-head" },
       h("span", { class: "stat" }, `Hand ${player.hand_count ?? "?"}`),
-      h("span", { class: "stat" }, `Bibliothek ${player.library_count ?? "?"}`),
+      h("span", { class: "stat" }, `Library ${player.library_count ?? "?"}`),
       yard,
       exileStat,
-      player.poison ? h("span", { class: "stat" }, `Gift ${player.poison}`) : null,
+      player.poison ? h("span", { class: "stat" }, `Poison ${player.poison}`) : null,
       player.mana_pool
         ? (typeof StudioPrompts !== "undefined" && StudioPrompts.renderManaPoolPips
             ? StudioPrompts.renderManaPoolPips(h, player.mana_pool)
             : h("span", { class: "stat" }, `Mana ${Object.entries(player.mana_pool).map(([color, amount]) => `${amount} ${POOL_COLORS[color] || color}`).join(", ")}`))
         : null),
     frame.commanders ? commanderLine(frame.commanders[player.seat] || { commanders: [], received: [] }, cmdMatrix) : null,
-    player.command.length ? h("div", null, h("div", { class: "zone-title" }, "Kommandozone"), h("div", { class: "cards" }, player.command.map((name, at) => cardTile(name, { small: true, objectId: (player.command_ids || [])[at] })))) : null,
-    h("div", { class: "zone-title" }, `Spielfeld (${player.battlefield.length})`),
+    player.command.length ? h("div", null, h("div", { class: "zone-title" }, "Command zone"), h("div", { class: "cards" }, player.command.map((name, at) => cardTile(name, { small: true, objectId: (player.command_ids || [])[at] })))) : null,
+    h("div", { class: "zone-title" }, `Battlefield (${player.battlefield.length})`),
     h("div", { class: "cards" }, others.flatMap((item) => groupTiles(item, otherCards, frame))),
     lands.length ? h("div", { class: "cards lands" }, lands.flatMap((item) => groupTiles(item, landCards, frame))) : null);
 }
 function seatAria(seat, entry) {
   const options = entry.optionIds.map(offeredOption).filter(Boolean);
   const who = `${seatName(seat)} (${seatLabel(seat)})`;
-  if (options.length !== 1) return `${who}: ${options.length} Möglichkeiten, Menü öffnen`;
+  if (options.length !== 1) return `${who}: ${options.length} options, open menu`;
   const label = localizeActionText(options[0].label || options[0].option_id);
-  return state.click.mode === "staged" ? `${who}: ${entryPicked(entry) ? "Auswahl aufheben" : "auswählen"} (${label})` : `${who}: ${label}`;
+  return state.click.mode === "staged" ? `${who}: ${entryPicked(entry) ? "deselect" : "select"} (${label})` : `${who}: ${label}`;
 }
 function seatClickText(entry) {
-  if (state.click.kind === "attacker") return "⚔️ Angreifen";
-  return entryPicked(entry) ? "✓ Ziel" : "🎯 Ziel wählen";
+  if (state.click.kind === "attacker") return "⚔️ Attack";
+  return entryPicked(entry) ? "✓ Target" : "🎯 Choose target";
 }
 function showList(title, names, ids, zoneKey) {
   finishConfirmModal(false);
   const box = $("modal-box"); box.textContent = ""; box.className = "plain";
   box.dataset.zone = zoneKey || "";
-  box.append(h("h2", null, title), names.length ? h("div", { class: "cards" }, names.map((name, at) => cardTile(name, { objectId: (ids || [])[at] }))) : h("p", { class: "muted" }, "leer"), h("p", null, h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Schließen")));
+  box.append(h("h2", null, title), names.length ? h("div", { class: "cards" }, names.map((name, at) => cardTile(name, { objectId: (ids || [])[at] }))) : h("p", { class: "muted" }, "empty"), h("p", null, h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Close")));
   $("modal").hidden = false;
 }
 function showZone(player, zone) {
   const graveyard = zone === "graveyard";
-  showList(`${graveyard ? "Friedhof" : "Exil"} von ${seatName(player.seat)}`, graveyard ? player.graveyard : (player.exile || []), player[`${zone}_ids`], `${player.seat}:${zone}`);
+  showList(`${graveyard ? "Graveyard" : "Exile"} of ${seatName(player.seat)}`, graveyard ? player.graveyard : (player.exile || []), player[`${zone}_ids`], `${player.seat}:${zone}`);
 }
 function showDeckPlan(title, plan) {
   finishConfirmModal(false);
@@ -1475,23 +1473,23 @@ function showDeckPlan(title, plan) {
   const tutors = Array.isArray(plan.tutor_priorities) ? plan.tutor_priorities : [];
   const protect = Array.isArray(plan.protection_targets) ? plan.protection_targets : [];
   const details = h("div", { class: "plan-details" },
-    h("p", null, h("b", null, "Fokus: "), plan.focus || "–"),
-    h("p", null, h("b", null, "Gewinn-Plan: "), plan.win_condition || "–"),
-    winAxes.length ? h("p", null, h("b", null, "Gewinn-Achsen: "), winAxes.join(" · ")) : null,
-    h("p", null, h("b", null, "Motoren: "), (plan.engines || []).join(", ") || "–"),
-    h("p", null, h("b", null, "Antworten: "), (plan.answers || []).join(", ") || "–"),
-    plan.key_cards && plan.key_cards.length ? h("p", null, h("b", null, "Schlüsselkarten: "), plan.key_cards.join(", ")) : null,
-    tutors.length ? h("p", null, h("b", null, "Tutor-Priorität: "), tutors.slice(0, 8).join(", ")) : null,
-    protect.length ? h("p", null, h("b", null, "Schutz-Ziele: "), protect.slice(0, 8).join(", ")) : null
+    h("p", null, h("b", null, "Focus: "), plan.focus || "–"),
+    h("p", null, h("b", null, "Win plan: "), plan.win_condition || "–"),
+    winAxes.length ? h("p", null, h("b", null, "Win axes: "), winAxes.join(" · ")) : null,
+    h("p", null, h("b", null, "Engines: "), (plan.engines || []).join(", ") || "–"),
+    h("p", null, h("b", null, "Answers: "), (plan.answers || []).join(", ") || "–"),
+    plan.key_cards && plan.key_cards.length ? h("p", null, h("b", null, "Key cards: "), plan.key_cards.join(", ")) : null,
+    tutors.length ? h("p", null, h("b", null, "Tutor priority: "), tutors.slice(0, 8).join(", ")) : null,
+    protect.length ? h("p", null, h("b", null, "Protection targets: "), protect.slice(0, 8).join(", ")) : null
   );
   const children = [
-    h("h2", null, `Spielplan (${title})`),
-    h("p", { class: "muted" }, `Herkunft: ${plan.provenance || "abgeleitet, nicht gemessen"}`),
+    h("h2", null, `Game plan (${title})`),
+    h("p", { class: "muted" }, `Origin: ${plan.provenance || "derived, not measured"}`),
     details
   ];
   if (combos.length) {
     children.push(
-      h("h3", null, `Combo-Linien (${combos.length})`),
+      h("h3", null, `Combo lines (${combos.length})`),
       h("ul", null, combos.slice(0, 12).filter((combo) => combo && typeof combo === "object").map((combo) => {
         const cardsText = Array.isArray(combo.cards) ? combo.cards.join(" + ") : "";
         const resultText = combo.result ? ` → ${combo.result}` : "";
@@ -1499,7 +1497,7 @@ function showDeckPlan(title, plan) {
       }))
     );
   }
-  children.push(h("p", null, h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Schließen")));
+  children.push(h("p", null, h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Close")));
   box.append(...children);
   $("modal").hidden = false;
 }
@@ -1532,23 +1530,23 @@ function commanderRows(ps) {
 }
 function commanderLine(info, matrix) {
   if (!info) return null;
-  const owned = info.commanders.map((c) => h("span", { class: "stat", title: "Die Engine meldet die Casts aus der Kommandozone, aber keine Commander-Steuer: die Seite rechnet sie nicht aus." },
-    `${c.name}: ${c.casts === null ? "Casts unbekannt" : `${c.casts}× aus der Kommandozone`} · Steuer unbekannt`));
+  const owned = info.commanders.map((c) => h("span", { class: "stat", title: "The engine reports the casts from the command zone, but no commander tax: the page does not work it out." },
+    `${c.name}: ${c.casts === null ? "Casts unknown" : `${c.casts}× from the command zone`} · Tax unknown`));
   let matrixNodes;
   if (matrix && Array.isArray(matrix.rows)) {
     matrixNodes = matrix.rows.length
       ? matrix.rows.map((r) => h("span", {
           class: `cmd-dmg-chip${r.level === "lethal" ? " lethal" : r.level === "warn" ? " warn" : ""}`,
           "data-dmg-level": r.level,
-          title: "Kampfschaden dieses Kommandanten an diesem Spieler, Wert der Engine (nie über verschiedene Kommandanten summiert)"
-        }, `${r.total} von ${r.fromName} (${r.seatLabel})`, r.badgeText ? ` ${r.badgeText}` : null))
-      : [h("span", { class: "cmd-dmg-chip", title: "Die Engine meldet keinen Kommandantenschaden an diesem Spieler" }, "keiner")];
+          title: "Combat damage from this commander to this player, value from the engine (never summed across different commanders)"
+        }, `${r.total} from ${r.fromName} (${r.seatLabel})`, r.badgeText ? ` ${r.badgeText}` : null))
+      : [h("span", { class: "cmd-dmg-chip", title: "The engine reports no commander damage to this player" }, "none")];
   } else {
     matrixNodes = info.received.length
-      ? info.received.map((r) => h("span", { class: "stat", title: "Kampfschaden dieses Kommandanten an diesem Spieler, Wert der Engine" }, `${r.total} von ${r.fromName} (${seatName(r.fromSeat)})`))
-      : [h("span", { class: "stat", title: "Die Engine meldet keinen Kommandantenschaden an diesem Spieler" }, "keiner")];
+      ? info.received.map((r) => h("span", { class: "stat", title: "Combat damage from this commander to this player, value from the engine" }, `${r.total} from ${r.fromName} (${seatName(r.fromSeat)})`))
+      : [h("span", { class: "stat", title: "The engine reports no commander damage to this player" }, "none")];
   }
-  return h("div", { class: "commander-line" }, ...owned, h("div", { class: "cmd-dmg-matrix" }, h("span", { class: "muted" }, "Kommandantenschaden erhalten:"), ...matrixNodes));
+  return h("div", { class: "commander-line" }, ...owned, h("div", { class: "cmd-dmg-matrix" }, h("span", { class: "muted" }, "Commander damage received:"), ...matrixNodes));
 }
 function pilotStateToFrame(pending) {
   const ps = (pending && pending.pilot_state) || {};
@@ -1661,8 +1659,8 @@ async function submitHumanChoice(payload, opts) {
     // never silent: say what happened, then show the table as the engine has it now.
     const stale = error.status === 422 || error.status === 409;
     toast(stale
-      ? `Die Engine hat diese Antwort nicht angenommen (${error.message}). Vermutlich hat sich die Entscheidung inzwischen geändert; der Tisch wird neu geladen, bitte wähle noch einmal.`
-      : `Entscheidung abgelehnt: ${error.message}`, 8000);
+      ? `The engine did not accept this answer (${error.message}). The decision has probably changed in the meantime; the table is being reloaded, please choose again.`
+      : `Decision rejected: ${error.message}`, 8000);
     endFastForward(`the engine did not accept the answer (${error.message})`);
     state.selectedOptions = [];
     if (stale) { try { await loadMore(); } catch (reloadError) { /* the next poll tries again */ } }
@@ -1794,7 +1792,7 @@ function announceDecision(pending) {
   const promptText = typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
     ? StudioPrompts.localizePrompt(pending, pending.decision_class)
     : (pending.prompt || "");
-  box.textContent = `Neue Entscheidung für ${seatName(pending.seat)}: ${CLASSES[pending.decision_class] || pending.decision_class}. ${promptText} ${count} Möglichkeiten.`;
+  box.textContent = `New decision for ${seatName(pending.seat)}: ${CLASSES[pending.decision_class] || pending.decision_class}. ${promptText} ${count} options.`;
 }
 function isHumanSpectator() {
   if (!state.interactive || !state.humanSeats.length || state.concedePendingDecision) return false;
@@ -1813,7 +1811,7 @@ function renderSpectatorStatus() {
   if (state.interactive && state.running && state.concedePendingDecision) {
     box.hidden = false;
     box.className = "spectator-status pending";
-    box.textContent = "Aufgabe vorgemerkt — wirksam nach Abschluss dieser offenen Entscheidung.";
+    box.textContent = "Concession queued — takes effect after this open decision is finished.";
     return;
   }
   if (state.interactive && isHumanSpectator()) {
@@ -1822,10 +1820,10 @@ function renderSpectatorStatus() {
     box.hidden = false;
     box.className = "spectator-status eliminated";
     box.textContent = state.running
-      ? "Du bist ausgeschieden — Zuschauer-Modus"
+      ? "You are eliminated — spectator mode"
       : hasConceded
-        ? "Du hast aufgegeben — Partie beendet (Zuschauer-Ansicht)"
-        : "Du bist ausgeschieden — Partie beendet (Zuschauer-Ansicht)";
+        ? "You conceded — game finished (spectator view)"
+        : "You are eliminated — game finished (spectator view)";
     return;
   }
   box.hidden = true;
@@ -1897,7 +1895,7 @@ function renderHumanDecision() {
   const localizedPrompt = typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
     ? StudioPrompts.localizePrompt(pending, dc)
     : (pending.prompt || "");
-  const groupLabel = `${title}: ${localizedPrompt || "Optionen"}`;
+  const groupLabel = `${title}: ${localizedPrompt || "Options"}`;
   panel.append(h("h3", null, headerText));
   if (localizedPrompt) {
     const promptNodes = typeof StudioPrompts !== "undefined" && StudioPrompts.renderRichGameText
@@ -1906,22 +1904,22 @@ function renderHumanDecision() {
     panel.append(h("div", { class: "human-prompt" }, ...promptNodes));
   }
   if (state.concedePendingDecision) {
-    panel.append(h("div", { class: "concede-pending-note", role: "status" }, "Aufgabe vorgemerkt — die Regel-Engine wartet noch auf den Abschluss dieser offenen Entscheidung; danach scheidet dein Sitz aus."));
+    panel.append(h("div", { class: "concede-pending-note", role: "status" }, "Concession queued — the rules engine is still waiting for this open decision to finish; after that your seat is eliminated."));
   }
 
   if (isOrder) {
     const byId = new Map(options.map((o) => [String(o.option_id), o]));
-    panel.append(h("div", { class: "human-counter" }, "Reihenfolge festlegen (oberster Eintrag zuerst)"));
-    const listEl = h("div", { class: "human-options", role: "group", "aria-label": `${title}: Reihenfolge` });
+    panel.append(h("div", { class: "human-counter" }, "Set the order (top entry first)"));
+    const listEl = h("div", { class: "human-options", role: "group", "aria-label": `${title}: Order` });
     state.orderList.forEach((optId, idx) => {
       const opt = byId.get(optId) || { label: optId };
-      const upBtn = h("button", { type: "button", "aria-label": `Nach oben: ${localizeActionText(opt.label || optId)}`, disabled: idx === 0 || state.submitting, onclick: () => {
+      const upBtn = h("button", { type: "button", "aria-label": `Move up: ${localizeActionText(opt.label || optId)}`, disabled: idx === 0 || state.submitting, onclick: () => {
         const next = [...state.orderList];
         [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
         state.orderList = next;
         renderHumanDecision();
       } }, "↑");
-      const downBtn = h("button", { type: "button", "aria-label": `Nach unten: ${localizeActionText(opt.label || optId)}`, disabled: idx === state.orderList.length - 1 || state.submitting, onclick: () => {
+      const downBtn = h("button", { type: "button", "aria-label": `Move down: ${localizeActionText(opt.label || optId)}`, disabled: idx === state.orderList.length - 1 || state.submitting, onclick: () => {
         const next = [...state.orderList];
         [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
         state.orderList = next;
@@ -1939,7 +1937,7 @@ function renderHumanDecision() {
         decision_id: pending.decision_id,
         selected_option_ids: [],
         ordering: [...state.orderList]
-      }) }, "Reihenfolge bestätigen")));
+      }) }, "Confirm order")));
     return;
   }
 
@@ -1966,7 +1964,7 @@ function renderHumanDecision() {
     totalStatusEl = h("div", { class: "human-counter" }, "");
     const updateJointState = () => {
       const sum = legEntries.reduce((acc, item) => acc + (Number(item.input.value) || 0), 0);
-      totalStatusEl.textContent = `Summe: ${sum} (erlaubt: ${totalMin}..${totalMax})`;
+      totalStatusEl.textContent = `Sum: ${sum} (allowed: ${totalMin}..${totalMax})`;
       if (confirmButton) {
         const chosenCount = state.selectedOptions.length;
         const validSel = chosenCount >= minSel && chosenCount <= maxSel;
@@ -1980,7 +1978,7 @@ function renderHumanDecision() {
         ? (typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
             ? StudioPrompts.localizePrompt(String(leg.prompt), dc)
             : localizeActionText(String(leg.prompt)))
-        : `Teil ${idx + 1}`;
+        : `Part ${idx + 1}`;
       const input = h("input", {
         type: "number",
         min: String(lMin),
@@ -2002,9 +2000,9 @@ function renderHumanDecision() {
   } else if (hasScalarNumeric) {
     const nMin = ctx.numeric_min !== undefined ? Number(ctx.numeric_min) : 0;
     const nMax = ctx.numeric_max !== undefined ? Number(ctx.numeric_max) : 99;
-    numericInput = h("input", { type: "number", min: String(nMin), max: String(nMax), value: String(nMin), "aria-label": "Zahlenwert wählen" });
+    numericInput = h("input", { type: "number", min: String(nMin), max: String(nMax), value: String(nMin), "aria-label": "Choose a number" });
     panel.append(h("div", { class: "human-numeric" },
-      h("label", null, `Wert (${nMin}..${nMax}) `, numericInput)));
+      h("label", null, `Value (${nMin}..${nMax}) `, numericInput)));
   }
 
   if (isSingleImmediate && dc === "priority") {
@@ -2026,11 +2024,11 @@ function renderHumanDecision() {
         class: `primary${panelPassHold ? " hold-confirm-btn" : ""}`,
         disabled: state.submitting,
         onclick: typeof bindHoldToConfirmButton === "function" ? null : onPassClick
-      }, "Priorität abgeben (Pass)");
+      }, "Pass priority");
       if (typeof bindHoldToConfirmButton === "function") {
         bindHoldToConfirmButton(panelPassBtn, panelPassHold, onPassClick);
       }
-      panel.append(h("div", { class: "human-actions", role: "group", "aria-label": "Priorität abgeben" }, panelPassBtn));
+      panel.append(h("div", { class: "human-actions", role: "group", "aria-label": "Pass priority" }, panelPassBtn));
     }
     const listEl = h("div", { class: "human-options" });
     const otherOpts = options.filter((opt) => opt.option_type !== "pass_priority");
@@ -2050,7 +2048,7 @@ function renderHumanDecision() {
     });
     for (const grpKey of orderedKeys) {
       const members = groups.get(grpKey) || [];
-      const grpTitle = OPTION_TYPES[grpKey] || grpKey || "Aktion";
+      const grpTitle = OPTION_TYPES[grpKey] || grpKey || "Action";
       listEl.append(h("div", { class: "human-opt-group", role: "group", "aria-label": grpTitle, "data-option-type": grpKey },
         h("div", { class: "human-opt-group-title" }, grpTitle),
         members.map((opt) => {
@@ -2072,7 +2070,7 @@ function renderHumanDecision() {
 
   if (isSingleImmediate) {
     if (dc === "trigger_order") {
-      panel.append(h("div", { class: "human-counter" }, "Nächsten Auslöser wählen (wird als Nächstes auf den Stapel gelegt)"));
+      panel.append(h("div", { class: "human-counter" }, "Choose the next trigger (it is put on the stack next)"));
     }
     const listEl = h("div", { class: "human-options", role: "group", "aria-label": groupLabel });
     for (const opt of options) {
@@ -2093,7 +2091,7 @@ function renderHumanDecision() {
 
   const chosenCount = state.selectedOptions.length;
   if (options.length || maxSel > 0) {
-    panel.append(h("div", { class: "human-counter" }, `${chosenCount} von ${maxSel} gewählt (mindestens ${minSel})`));
+    panel.append(h("div", { class: "human-counter" }, `${chosenCount} of ${maxSel} chosen (at least ${minSel})`));
   }
   const listEl = h("div", { class: "human-options", role: "group", "aria-label": groupLabel });
   for (const opt of options) {
@@ -2115,8 +2113,8 @@ function renderHumanDecision() {
 
   const validCount = chosenCount >= minSel && chosenCount <= maxSel && isJointValid();
   const confirmLabel = !hasNumeric && minSel === 0 && chosenCount === 0
-    ? (dc === "declare_attacker" ? "Nicht angreifen" : dc === "declare_blocker" ? "Nicht blocken" : "Bestätigen (0 gewählt)")
-    : "Auswahl bestätigen";
+    ? (dc === "declare_attacker" ? "Do not attack" : dc === "declare_blocker" ? "Do not block" : "Confirm (0 chosen)")
+    : "Confirm selection";
   confirmButton = h("button", {
     type: "button",
     class: "primary",
@@ -2146,7 +2144,7 @@ function renderBridgeBanner() {
     return;
   }
   const jarShort = header.bridge_jar_sha256 ? String(header.bridge_jar_sha256).slice(0, 12) : "–";
-  banner.textContent = `BRIDGE_AHEAD_OF_QUALIFICATION · Bridge-JAR ${jarShort} · Status ${header.bridge_qualification_state || "unbekannt"} (nicht durch versiegelte Epoche abgedeckt)`;
+  banner.textContent = `BRIDGE_AHEAD_OF_QUALIFICATION · Bridge JAR ${jarShort} · Status ${header.bridge_qualification_state || "unknown"} (not covered by the sealed epoch)`;
   banner.hidden = false;
 }
 
@@ -2165,9 +2163,9 @@ function renderOwnCombat(frame, atLiveTail) {
     h("div", { class: "own-combat-title" }, state.ownCombat.label),
     h("ul", { class: "own-combat-list" }, state.ownCombat.entries.map((entry) => {
       let txt = String(entry.text || "");
-      if (txt.endsWith(": nicht geblockt") && typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt) {
-        const prefix = txt.slice(0, -": nicht geblockt".length);
-        txt = `${StudioPrompts.localizePrompt(prefix, "declare_blockers")}: nicht geblockt`;
+      if (txt.endsWith(": not blocked") && typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt) {
+        const prefix = txt.slice(0, -": not blocked".length);
+        txt = `${StudioPrompts.localizePrompt(prefix, "declare_blockers")}: not blocked`;
       } else {
         txt = localizeActionText(txt);
       }
@@ -2210,10 +2208,10 @@ function renderCombatPreview(preview) {
   }
   const uncertain = preview.certainty === "uncertain";
   box.className = `combat-preview ${uncertain ? "uncertain" : "certain"}`;
-  const badgeText = uncertain ? "⚠️ Mit Unsicherheiten" : "✓ Aus offenen Infos eindeutig";
+  const badgeText = uncertain ? "⚠️ With uncertainties" : "✓ Clear from open information";
   box.append(
     h("div", { class: "combat-preview-head" },
-      h("span", { class: "combat-preview-title" }, "Kampf-Vorschau (Oracle's Eye)"),
+      h("span", { class: "combat-preview-title" }, "Combat preview (Oracle's Eye)"),
       h("span", { class: `combat-preview-badge ${uncertain ? "uncertain" : "certain"}` }, badgeText)
     )
   );
@@ -2229,8 +2227,8 @@ function renderCombatPreview(preview) {
       const cls = `combat-life-chip${eff.lethal ? " lethal" : (eff.delta > 0 ? " gain" : (eff.delta < 0 ? " loss" : ""))}`;
       const lifePart = eff.currentLife !== null
         ? `${eff.currentLife} → ${eff.newLife} (${eff.certain ? "" : "≈ "}${sign})`
-        : `${eff.certain ? "" : "≈ "}${sign} Leben`;
-      return h("span", { class: cls }, `${eff.label}: ${eff.delta !== 0 ? lifePart : "offen (Unsicherheit)"}${eff.lethal ? " · Tödlich" : ""}`);
+        : `${eff.certain ? "" : "≈ "}${sign} life`;
+      return h("span", { class: cls }, `${eff.label}: ${eff.delta !== 0 ? lifePart : "open (uncertainty)"}${eff.lethal ? " · Lethal" : ""}`);
     });
   if (seatChips.length) {
     box.append(h("div", { class: "combat-preview-seats" }, ...seatChips));
@@ -2238,9 +2236,9 @@ function renderCombatPreview(preview) {
   box.append(
     h("ul", { class: "combat-preview-list" }, preview.clashes.map((clash) =>
       h("li", { class: `combat-preview-row${clash.staged ? " staged" : ""}` },
-        h("div", null, `${clash.staged ? "[Auswahl] " : ""}${clash.summaryText}`),
+        h("div", null, `${clash.staged ? "[Selected] " : ""}${clash.summaryText}`),
         clash.reasons && clash.reasons.length
-          ? h("div", { class: "combat-preview-row-note" }, `Unsicher: ${clash.reasons.join("; ")}`)
+          ? h("div", { class: "combat-preview-row-note" }, `Uncertain: ${clash.reasons.join("; ")}`)
           : null
       )
     ))
@@ -2271,7 +2269,7 @@ function startStagedCast(info, useAutoPay) {
   if (!pending || state.submitting) return;
   const optId = info && info.primaryOptionId;
   if (!optId || !offeredOption(optId)) {
-    toast("Diese Karte ist in der aktuellen Entscheidung nicht als legale Option angeboten.");
+    toast("This card is not offered as a legal option in the current decision.");
     return;
   }
   const sourceObjectIds = info.manaPreview && Array.isArray(info.manaPreview.sourceObjectIds)
@@ -2299,7 +2297,7 @@ function maybeAutoPayMana(pending) {
   if (pending.decision_id === state.autoPayAttempt) return false;
   if (plan.stepCount >= 16) {
     plan.active = false;
-    toast("Auto-Mana gestoppt (Schrittlimit) — bitte verbleibendes Mana manuell wählen.");
+    toast("Auto-mana stopped (step limit) — please choose the remaining mana manually.");
     return false;
   }
   const nextId = typeof StudioHandUX !== "undefined" && StudioHandUX.nextAutoPayOptionId
@@ -2307,7 +2305,7 @@ function maybeAutoPayMana(pending) {
     : null;
   if (!nextId || !offeredOption(nextId)) {
     plan.active = false;
-    toast("Auto-Mana benötigt deine Wahl unter den angebotenen Mana-Quellen.");
+    toast("Auto-mana needs your choice among the offered mana sources.");
     return false;
   }
   plan.stepCount += 1;
@@ -2322,18 +2320,18 @@ function triggerCancelManaPayment() {
     ? StudioHandUX.findCancelManaOption(pending)
     : null;
   if (!cancelOpt || !cancelOpt.option_id) {
-    toast("Kein Abbruch dieser Zahlung von der Engine angeboten.");
+    toast("The engine offers no cancellation of this payment.");
     return;
   }
   state.autoPayPlan = null;
   state.keepStageOnCancel = true;
-  const sourceTitle = (pending.source_object && pending.source_object.name) || pending.source || "Zauber";
+  const sourceTitle = (pending.source_object && pending.source_object.name) || pending.source || "Spell";
   if (!state.stagedHand) {
     state.stagedHand = { name: sourceTitle, objectId: null, optionIds: [], sourceObjectIds: [], manaCost: "", plannedNames: [] };
   }
   state.stagedHand.cancelNote = typeof StudioHandUX !== "undefined" && StudioHandUX.CANCEL_PAYMENT_HINT
     ? StudioHandUX.CANCEL_PAYMENT_HINT
-    : "Zahlung zurückgenommen — Zauber bleibt im Staging; Quellen können neu gewählt werden.";
+    : "Payment taken back — the spell stays in staging; sources can be chosen again.";
   submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [cancelOpt.option_id], ordering: [] });
 }
 function renderManaStageBar(frame, atLiveTail) {
@@ -2348,16 +2346,16 @@ function renderManaStageBar(frame, atLiveTail) {
     return;
   }
   const pendingSrcName = pending && ((pending.source_object && pending.source_object.name) || pending.source);
-  const titleText = staged ? staged.name : (pendingSrcName || "Mana zahlen");
+  const titleText = staged ? staged.name : (pendingSrcName || "Pay mana");
   const costText = staged && staged.manaCost ? ` ${staged.manaCost}` : "";
   const titleNodes = typeof StudioPrompts !== "undefined" && StudioPrompts.renderRichGameText
     ? StudioPrompts.renderRichGameText(h, `${titleText}${costText}`)
     : [`${titleText}${costText}`];
-  let sourceSummary = "Wähle eine von der Engine angebotene Zahlung oder breche sauber ab.";
+  let sourceSummary = "Choose a payment offered by the engine, or cancel cleanly.";
   if (staged && staged.cancelNote && !inManaPay) {
     sourceSummary = staged.cancelNote;
   } else if (staged && staged.plannedNames && staged.plannedNames.length) {
-    sourceSummary = `Mana-Vorschau (ungedappte Quellen): ${staged.plannedNames.join(", ")}`;
+    sourceSummary = `Mana preview (untapped sources): ${staged.plannedNames.join(", ")}`;
   }
   const actions = h("div", { class: "mana-stage-actions" });
   if (inManaPay) {
@@ -2373,12 +2371,12 @@ function renderManaStageBar(frame, atLiveTail) {
         class: "primary",
         disabled: state.submitting,
         onclick: () => submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [autoStepId], ordering: [] })
-      }, "Auto-Mana Schritt zahlen"));
+      }, "Pay auto-mana step"));
     }
     if (cancelOpt) {
       const cancelBtnLabel = typeof StudioHandUX !== "undefined" && StudioHandUX.CANCEL_PAYMENT_LABEL
         ? StudioHandUX.CANCEL_PAYMENT_LABEL
-        : "Zahlung zurücknehmen";
+        : "Take back payment";
       actions.append(h("button", {
         type: "button",
         disabled: state.submitting,
@@ -2394,15 +2392,15 @@ function renderManaStageBar(frame, atLiveTail) {
           class: "primary",
           disabled: state.submitting,
           onclick: () => startStagedCast(liveInfo, true)
-        }, "Zauber wirken (Auto-Mana)"),
+        }, "Cast spell (auto-mana)"),
         h("button", {
           type: "button",
           disabled: state.submitting,
           onclick: () => startStagedCast(liveInfo, false)
-        }, "Manuell zahlen")
+        }, "Pay manually")
       );
     }
-    actions.append(h("button", { type: "button", onclick: clearStagedHand }, "Staging schließen"));
+    actions.append(h("button", { type: "button", onclick: clearStagedHand }, "Close staging"));
   }
   bar.append(
     h("span", { class: "mana-stage-title" }, "Staging:", ...titleNodes),
@@ -2427,8 +2425,8 @@ function handCardTile(name, index, info, atLiveTail) {
   const zoomBtn = h("button", {
     type: "button",
     class: "hand-zoom-btn",
-    title: `${name} vergrößern (Rechtsklick / Z)`,
-    "aria-label": `${name} vergrößern`,
+    title: `Enlarge ${name} (right-click / Z)`,
+    "aria-label": `Enlarge ${name}`,
     onclick: (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -2436,7 +2434,7 @@ function handCardTile(name, index, info, atLiveTail) {
         handInfo: info,
         zoneLabel: "Hand",
         onPlay: isPlayableNow ? () => onHandCardActivate(info, true) : null,
-        playLabel: info && info.actionKind === "play_land" ? "Land spielen" : "In Mana-Vorschau / Wirken"
+        playLabel: info && info.actionKind === "play_land" ? "Play land" : "To mana preview / cast"
       });
     }
   }, "🔍");
@@ -2463,8 +2461,8 @@ function handCardTile(name, index, info, atLiveTail) {
     type: "button",
     class: "hand-card-main",
     draggable: false,
-    "aria-label": `${name} — ${info ? `${info.badgeLabel}: ${info.reasonText}` : "Handkarte"}`,
-    title: handDragCfg.draggable ? `${name}: ${info.reasonText} (oder aufs Brett ziehen)` : (info ? `${name}: ${info.reasonText}` : name),
+    "aria-label": `${name} — ${info ? `${info.badgeLabel}: ${info.reasonText}` : "Hand card"}`,
+    title: handDragCfg.draggable ? `${name}: ${info.reasonText} (or drag onto the battlefield)` : (info ? `${name}: ${info.reasonText}` : name),
     onclick: (event) => {
       if (event.shiftKey || Date.now() < state.suppressNextClickUntil) return;
       onHandCardActivate(info, atLiveTail);
@@ -2488,7 +2486,7 @@ function handCardTile(name, index, info, atLiveTail) {
     handInfo: info,
     zoneLabel: "Hand",
     onPlay: isPlayableNow ? () => onHandCardActivate(info, true) : null,
-    playLabel: info && info.actionKind === "play_land" ? "Land spielen" : "In Mana-Vorschau / Wirken"
+    playLabel: info && info.actionKind === "play_land" ? "Play land" : "To mana preview / cast"
   });
   hover(mainBtn, name, () => ({ handInfo: info, zoneLabel: "Hand" }));
   bindCardZoom(mainBtn, name, getZoomMeta);
@@ -2532,7 +2530,7 @@ function renderHandDock(handOwner, handSeat, revealedNote, frame, atLiveTail) {
   const isHumanOwn = state.humanSeats.includes(handSeat);
   const ownTurnNow = Boolean(frame && frame.active_seat === handSeat && isHumanOwn);
   if (dock) dock.classList.toggle("own-turn", ownTurnNow);
-  if (titleEl) titleEl.textContent = `Hand von ${seatName(handSeat)}${revealedNote}`;
+  if (titleEl) titleEl.textContent = `Hand of ${seatName(handSeat)}${revealedNote}`;
   const density = typeof StudioHandUX !== "undefined" && StudioHandUX.fanDensityClass
     ? StudioHandUX.fanDensityClass(names.length)
     : "fan-normal";
@@ -2554,24 +2552,24 @@ function renderHandDock(handOwner, handSeat, revealedNote, frame, atLiveTail) {
 
   if (summaryEl) {
     summaryEl.textContent = "";
-    summaryEl.append(h("span", { class: "pill" }, `${names.length} Karten`));
+    summaryEl.append(h("span", { class: "pill" }, `${names.length} cards`));
     const playableCount = classified.filter((c) => c.status === "playable").length;
     const blockedCount = classified.filter((c) => c.status === "blocked").length;
     if (isHumanOwn && names.length) {
-      if (playableCount > 0) summaryEl.append(h("span", { class: "pill good" }, `${playableCount} spielbar`));
-      if (blockedCount > 0) summaryEl.append(h("span", { class: "pill warn" }, `${blockedCount} gesperrt`));
+      if (playableCount > 0) summaryEl.append(h("span", { class: "pill good" }, `${playableCount} playable`));
+      if (blockedCount > 0) summaryEl.append(h("span", { class: "pill warn" }, `${blockedCount} blocked`));
     }
-    summaryEl.append(h("span", { class: "muted" }, "Rechtsklick / Umschalt+Klick / Z = Karten-Zoom"));
+    summaryEl.append(h("span", { class: "muted" }, "Right-click / Shift+click / Z = card zoom"));
   }
 
   renderManaStageBar(frame, atLiveTail);
 
   if (!names.length) {
-    handEl.append(h("span", { class: "muted" }, handOwner && handOwner.hand ? "leer" : "nicht sichtbar"));
+    handEl.append(h("span", { class: "muted" }, handOwner && handOwner.hand ? "empty" : "not visible"));
     return;
   }
   names.forEach((name, at) => {
-    const info = classified[at] || { name, objectId: ids[at] || null, status: "waiting", badgeIcon: "", badgeLabel: "Hand", reasonText: "Handkarte" };
+    const info = classified[at] || { name, objectId: ids[at] || null, status: "waiting", badgeIcon: "", badgeLabel: "Hand", reasonText: "Hand card" };
     handEl.append(handCardTile(name, at, info, atLiveTail));
   });
 }
@@ -2622,7 +2620,7 @@ function bindHoldToConfirmButton(btn, requireHold, onConfirm) {
       return;
     }
     event.preventDefault();
-    toast("Kritisches Fenster: Zum Passen kurz gedrückt halten (oder Leertaste).", 2400);
+    toast("Critical window: hold briefly to pass (or press Space).", 2400);
   });
 }
 
@@ -2642,7 +2640,7 @@ function renderPhaseBar(frame, atLiveTail) {
     interactive: state.interactive,
     atLiveTail: isAtLive
   });
-  const track = h("div", { class: "phase-track", role: "list", "aria-label": "Phasen des Zugs" });
+  const track = h("div", { class: "phase-track", role: "list", "aria-label": "Phases of the turn" });
   for (const phase of timeline.phases) {
     const activeSub = phase.steps.find((s) => s.active);
     const subLabel = activeSub && activeSub.label !== phase.label ? activeSub.label : null;
@@ -2657,7 +2655,7 @@ function renderPhaseBar(frame, atLiveTail) {
   }
   const waitCls = `waiting-banner ${waitInfo.isHumanWaiting ? "human" : waitInfo.waitingSeat !== null ? "other" : ""}`.trim();
   const waitBox = h("div", { class: "phase-waiting" },
-    timeline.turn !== null ? h("span", { class: "pill" }, `Zug ${timeline.turn}`) : null,
+    timeline.turn !== null ? h("span", { class: "pill" }, `Turn ${timeline.turn}`) : null,
     h("span", { class: waitCls, "data-waiting-seat": waitInfo.waitingSeat !== null ? String(waitInfo.waitingSeat) : "" }, waitInfo.bannerText));
   bar.append(track, waitBox);
   bar.hidden = false;
@@ -2695,7 +2693,7 @@ function renderDecisionBar(frame, atLiveTail) {
     }
     if (action.kind === "confirm_selection") {
       if (!state.selectedOptions.every((id) => offeredOption(id))) {
-        toast("Diese Auswahl bietet die Engine gerade nicht an.");
+        toast("The engine does not offer this selection right now.");
         return;
       }
       submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [...state.selectedOptions], ordering: [] });
@@ -2715,8 +2713,8 @@ function renderDecisionBar(frame, atLiveTail) {
   const meta = h("div", { class: "decision-bar-meta" },
     h("div", { class: "decision-bar-state" },
       h("span", null, `${seatName(pending.seat)} · ${CLASSES[pending.decision_class] || pending.decision_class}`),
-      action.nothingLeft ? h("span", { class: "pill good", "data-nothing-left": "1" }, "Nichts mehr zu tun") : null,
-      action.requireHold ? h("span", { class: "pill warn" }, "Hold-to-Confirm aktiv") : null),
+      action.nothingLeft ? h("span", { class: "pill good", "data-nothing-left": "1" }, "Nothing left to do") : null,
+      action.requireHold ? h("span", { class: "pill warn" }, "Hold-to-Confirm active") : null),
     h("div", { class: "decision-bar-hint" }, action.hintText));
   bar.append(meta, btn);
   bar.hidden = false;
@@ -2746,7 +2744,7 @@ function renderStackRail(frame, atLiveTail) {
     : rawRail;
   if (countBadge) countBadge.textContent = rail.length ? `(${rail.length})` : "";
   if (!rail.length) {
-    stack.append(h("span", { class: "muted" }, "leer"));
+    stack.append(h("span", { class: "muted" }, "empty"));
     return;
   }
   for (const item of rail) {
@@ -2759,12 +2757,12 @@ function renderStackRail(frame, atLiveTail) {
         cardZoomName && typeof showCardZoom === "function" && h("button", {
           type: "button",
           class: "zoom-mini-btn",
-          title: `${cardZoomName} vergrößern`,
-          "aria-label": `${cardZoomName} vergrößern`,
-          onclick: (event) => { event.stopPropagation(); showCardZoom(cardZoomName, { zoneLabel: "Stapel" }); }
+          title: `Enlarge ${cardZoomName}`,
+          "aria-label": `Enlarge ${cardZoomName}`,
+          onclick: (event) => { event.stopPropagation(); showCardZoom(cardZoomName, { zoneLabel: "Stack" }); }
         }, "🔍")),
-      item.controllerLabel && h("div", { class: "stack-item-meta" }, `Quelle / Kontrolle: ${item.controllerLabel}`),
-      h("div", { class: "stack-item-targets" }, `Ziel: ${item.targetSummary || (item.targetsPublished ? item.targets.join(", ") : "kein Ziel veröffentlicht")}`)
+      item.controllerLabel && h("div", { class: "stack-item-meta" }, `Source / controller: ${item.controllerLabel}`),
+      h("div", { class: "stack-item-targets" }, `Target: ${item.targetSummary || (item.targetsPublished ? item.targets.join(", ") : "no target published")}`)
     );
     const tile = item.isAbility
       ? null
@@ -2778,11 +2776,11 @@ function renderStackRail(frame, atLiveTail) {
         ? (event) => {
             if (event && event.shiftKey) return;
             if (event && event.target && event.target.closest && event.target.closest("button")) return;
-            showCardZoom(cardZoomName, { zoneLabel: "Stapel" });
+            showCardZoom(cardZoomName, { zoneLabel: "Stack" });
           }
         : null
     }, tile, body);
-    if (cardZoomName && typeof bindCardZoom === "function") bindCardZoom(rowEl, cardZoomName, () => ({ zoneLabel: "Stapel" }));
+    if (cardZoomName && typeof bindCardZoom === "function") bindCardZoom(rowEl, cardZoomName, () => ({ zoneLabel: "Stack" }));
     stack.append(rowEl);
   }
 }
@@ -2817,7 +2815,7 @@ function buildResultErrorCard(result) {
             const s = $("game-select");
             if (s) s.focus();
           } catch (error) {
-            toast(`Spieleliste nicht erreichbar: ${formatPlayError(error)}`);
+            toast(`Game list not reachable: ${formatPlayError(error)}`);
           }
         },
       }
@@ -2847,12 +2845,12 @@ function syncEngineStartBusy(waiting) {
   if (!engineStartBusy && typeof StudioUI !== "undefined" && StudioUI.createBusyView) {
     engineStartBusy = StudioUI.createBusyView({
       id: "engine-start-busy",
-      title: "XMage-Engine startet …",
+      title: "XMage engine starting …",
       stages: [
-        { afterSec: 0, text: "Java-Prozess und Brücke werden initialisiert …" },
-        { afterSec: 3, text: "Decks werden geladen, geprüft und gemischt …" },
-        { afterSec: 12, text: "Starthände und erste Priorität werden vorbereitet …" },
-        { afterSec: 25, text: "Der Kaltstart braucht einen Moment länger — die Engine arbeitet …" },
+        { afterSec: 0, text: "Initializing the Java process and the bridge …" },
+        { afterSec: 3, text: "Loading, checking and shuffling the decks …" },
+        { afterSec: 12, text: "Preparing opening hands and first priority …" },
+        { afterSec: 25, text: "The cold start takes a moment longer — the engine is working …" },
       ],
       lines: 3,
     });
@@ -2860,16 +2858,16 @@ function syncEngineStartBusy(waiting) {
   return engineStartBusy;
 }
 const POSTGAME_OUTCOMES = {
-  won: "Gewonnen (won)",
-  lost: "Verloren (lost)",
-  draw: "Unentschieden (draw)",
-  incomplete: "Unvollständig (incomplete)",
+  won: "Won",
+  lost: "Lost",
+  draw: "Draw",
+  incomplete: "Incomplete",
 };
 function buildReplaceCardHref(cardName, revisionId) {
   return `index.html?replace=${encodeURIComponent(cardName || "")}&revision=${encodeURIComponent(revisionId || "")}`;
 }
 function formatPostgameDuration(seconds) {
-  if (seconds === null || seconds === undefined || !Number.isFinite(Number(seconds))) return "unbekannt";
+  if (seconds === null || seconds === undefined || !Number.isFinite(Number(seconds))) return "unknown";
   const total = Math.max(0, Math.round(Number(seconds)));
   const mins = Math.floor(total / 60);
   const secs = total % 60;
@@ -2879,18 +2877,18 @@ function postgameDataClassBadge(dataClass) {
   if (dataClass === StudioCohort.PLAYED) {
     return h("span", {
       class: "pill good postgame-data-class",
-      title: "Von einem Menschen gespielt (PLAYED_GAME): zählt in keiner Simulationszahl.",
-    }, "PLAYED_GAME · Gespielte Partie");
+      title: "Played by a human (PLAYED_GAME): counts in no simulation figure.",
+    }, "PLAYED_GAME · Played game");
   }
   if (dataClass === StudioCohort.SIMULATED) {
     return h("span", {
       class: "pill warn postgame-data-class",
-      title: "Simulierte Partie (SIMULATED_RESULT): KI auf allen Plätzen.",
-    }, "SIMULATED_RESULT · Simuliert");
+      title: "Simulated game (SIMULATED_RESULT): AI on all seats.",
+    }, "SIMULATED_RESULT · Simulated");
   }
   return h("span", {
     class: "pill warn postgame-data-class",
-    title: "Herkunft dieser Partie ist unbekannt.",
+    title: "The origin of this game is unknown.",
   }, dataClass || StudioCohort.UNKNOWN);
 }
 function renderPostgameCardList(title, cards, revisionId) {
@@ -2906,8 +2904,8 @@ function renderPostgameCardList(title, cards, revisionId) {
               h("a", {
                 class: "postgame-replace-link",
                 href: buildReplaceCardHref(card, revisionId),
-              }, "Diese Karte ersetzen →"))))
-      : h("p", { class: "muted" }, "Keine"));
+              }, "Replace this card →"))))
+      : h("p", { class: "muted" }, "None"));
 }
 function renderPostgameSheet(postgame, container) {
   const box = container || $("postgame-sheet");
@@ -2924,14 +2922,14 @@ function renderPostgameSheet(postgame, container) {
   const jarFull = postgame.bridge_jar_sha256 ? String(postgame.bridge_jar_sha256) : "";
   const jarShort = jarFull ? jarFull.slice(0, 12) : "–";
   const epochText = postgame.bridge_qualification_state
-    || (state.header && state.header.covered_by_sealed_epoch ? "versiegelt" : "unbekannt");
+    || (state.header && state.header.covered_by_sealed_epoch ? "sealed" : "unknown");
   const turnsText = postgame.total_turns !== null && postgame.total_turns !== undefined
     ? String(postgame.total_turns)
-    : "unbekannt";
+    : "unknown";
   const durationText = formatPostgameDuration(postgame.duration_seconds);
   const clicksText = postgame.human_clicks !== null && postgame.human_clicks !== undefined
     ? String(postgame.human_clicks)
-    : "unbekannt";
+    : "unknown";
 
   const drawn = Array.isArray(postgame.cards_drawn) ? postgame.cards_drawn : [];
   const cast = Array.isArray(postgame.cards_cast) ? postgame.cards_cast : [];
@@ -2939,23 +2937,23 @@ function renderPostgameSheet(postgame, container) {
   const cardChoices = [...new Set([...drawn, ...cast, ...leftInHand])];
   const notes = Array.isArray(postgame.notes) ? postgame.notes : [];
 
-  const cardSelect = h("select", { class: "postgame-note-card", "aria-label": "Karte für Notiz (optional)" },
-    h("option", { value: "" }, "(Allgemeine Notiz ohne Karte)"),
+  const cardSelect = h("select", { class: "postgame-note-card", "aria-label": "Card for the note (optional)" },
+    h("option", { value: "" }, "(General note without a card)"),
     cardChoices.map((card) => h("option", { value: card }, card)));
   const noteInput = h("textarea", {
     class: "postgame-note-text",
     rows: "2",
-    placeholder: "Notiz zur Partie oder Karte …",
-    "aria-label": "Notiztext",
+    placeholder: "Note on the game or a card …",
+    "aria-label": "Note text",
   });
-  const saveBtn = h("button", { type: "submit", class: "primary postgame-note-save" }, "Notiz speichern");
+  const saveBtn = h("button", { type: "submit", class: "primary postgame-note-save" }, "Save note");
   const noteForm = h("form", {
     class: "postgame-note-form",
     onsubmit: async (event) => {
       if (event && typeof event.preventDefault === "function") event.preventDefault();
       const text = String(noteInput.value || "").trim();
       if (!text) {
-        toast("Bitte zuerst einen Notiztext eingeben.");
+        toast("Please enter a note text first.");
         return;
       }
       if (!gameId) return;
@@ -2966,9 +2964,9 @@ function renderPostgameSheet(postgame, container) {
         await api(`/api/games/${encodeURIComponent(gameId)}/notes`, "POST", body);
         noteInput.value = "";
         await loadPostgameSheet(gameId, box);
-        toast("Notiz gespeichert.");
+        toast("Note saved.");
       } catch (error) {
-        toast(`Notiz konnte nicht gespeichert werden: ${formatPlayError(error)}`);
+        toast(`Note could not be saved: ${formatPlayError(error)}`);
       } finally {
         saveBtn.disabled = false;
       }
@@ -2982,29 +2980,29 @@ function renderPostgameSheet(postgame, container) {
           const ts = note.created_at ? String(note.created_at).slice(0, 16).replace("T", " ") : "";
           return h("li", { class: "postgame-note-item" },
             h("div", { class: "postgame-note-meta" },
-              note.card_name ? h("b", null, note.card_name) : h("span", { class: "muted" }, "Allgemein"),
+              note.card_name ? h("b", null, note.card_name) : h("span", { class: "muted" }, "General"),
               note.action_hint ? h("span", { class: "pill warn" }, note.action_hint) : null,
               ts ? h("span", { class: "muted" }, ts) : null),
             h("div", { class: "postgame-note-body" }, note.note_text || ""));
         }))
-    : h("p", { class: "muted" }, "Noch keine Notizen zu dieser Partie.");
+    : h("p", { class: "muted" }, "No notes on this game yet.");
 
   const children = [
     h("div", { class: "postgame-head" },
-      h("h3", null, "Nachspiel-Blatt"),
+      h("h3", null, "Postgame sheet"),
       postgameDataClassBadge(dataClass)),
     h("div", { class: "postgame-meta" },
-      h("span", { class: "postgame-stat" }, `Ergebnis: ${outcomeText}`),
-      h("span", { class: "postgame-stat", title: jarFull ? `Bridge-JAR SHA-256: ${jarFull}` : "" }, `Bridge-JAR: ${jarShort}`),
-      h("span", { class: "postgame-stat" }, `Epoche: ${epochText}`),
-      h("span", { class: "postgame-stat" }, `Züge: ${turnsText}`),
-      h("span", { class: "postgame-stat" }, `Dauer: ${durationText}`),
-      h("span", { class: "postgame-stat" }, `Eigene Klicks: ${clicksText}`)),
-    renderPostgameCardList("Gezogen", drawn, postgame.revision_id),
-    renderPostgameCardList("Gewirkt", cast, postgame.revision_id),
-    renderPostgameCardList("Auf der Hand geblieben", leftInHand, postgame.revision_id),
+      h("span", { class: "postgame-stat" }, `Result: ${outcomeText}`),
+      h("span", { class: "postgame-stat", title: jarFull ? `Bridge JAR SHA-256: ${jarFull}` : "" }, `Bridge JAR: ${jarShort}`),
+      h("span", { class: "postgame-stat" }, `Epoch: ${epochText}`),
+      h("span", { class: "postgame-stat" }, `Turns: ${turnsText}`),
+      h("span", { class: "postgame-stat" }, `Duration: ${durationText}`),
+      h("span", { class: "postgame-stat" }, `Own clicks: ${clicksText}`)),
+    renderPostgameCardList("Drawn", drawn, postgame.revision_id),
+    renderPostgameCardList("Cast", cast, postgame.revision_id),
+    renderPostgameCardList("Left in hand", leftInHand, postgame.revision_id),
     h("div", { class: "postgame-notes" },
-      h("h4", null, `Notizen (${notes.length})`),
+      h("h4", null, `Notes (${notes.length})`),
       notesList,
       noteForm),
   ];
@@ -3041,7 +3039,7 @@ async function loadPostgameSheet(gameId, targetContainer = null) {
 }
 function renderView() {
   renderBridgeBanner();
-  if (state.ff.on && !state.running) endFastForward("die Partie ist zu Ende");
+  if (state.ff.on && !state.running) endFastForward("the game is over");
   renderHumanDecision();
   renderReplayControls();
   const postgameSheet = $("postgame-sheet");
@@ -3078,7 +3076,7 @@ function renderView() {
           table.replaceChildren(busy.el);
         }
       } else {
-        table.replaceChildren(h("div", { class: "empty" }, "Die Engine startet und mischt die Decks. Gleich geht es los."));
+        table.replaceChildren(h("div", { class: "empty" }, "The engine is starting and shuffling the decks. The game begins shortly."));
       }
     } else {
       if (typeof syncEngineStartBusy === "function") syncEngineStartBusy(false);
@@ -3086,7 +3084,7 @@ function renderView() {
       if (state.result && state.result.status !== "finished") {
         table.append(buildResultErrorCard(state.result));
       } else {
-        table.append(h("div", { class: "empty" }, `Diese Partie hat keine Entscheidung aufgezeichnet. ${endText()}`));
+        table.append(h("div", { class: "empty" }, `This game recorded no decision. ${endText()}`));
       }
     }
     $("where").textContent = "";
@@ -3108,8 +3106,8 @@ function renderView() {
     modeBar.textContent = "";
     if (state.focusSeat !== null) {
       modeBar.append(
-        h("span", null, "Fokus-Ansicht: ", h("b", { class: `s${state.focusSeat}` }, seatName(state.focusSeat)), ` · ${seatLabel(state.focusSeat)}`),
-        h("button", { type: "button", class: "seat-focus-btn", onclick: () => toggleFocusSeat(null) }, "⊞ Zurück zum Raster (Esc)")
+        h("span", null, "Focus view: ", h("b", { class: `s${state.focusSeat}` }, seatName(state.focusSeat)), ` · ${seatLabel(state.focusSeat)}`),
+        h("button", { type: "button", class: "seat-focus-btn", onclick: () => toggleFocusSeat(null) }, "⊞ Back to the grid (Esc)")
       );
       modeBar.hidden = false;
     } else {
@@ -3158,11 +3156,11 @@ function renderView() {
   const rawAskPrompt = typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
     ? StudioPrompts.localizePrompt(frame.prompt, frame.decision_class)
     : frame.prompt;
-  const askSummary = [CLASSES[frame.decision_class] || frame.decision_class, rawAskPrompt, frame.source ? `Quelle: ${frame.source}` : null, `${frame.options} Möglichkeiten`].filter(Boolean).join(" · ");
+  const askSummary = [CLASSES[frame.decision_class] || frame.decision_class, rawAskPrompt, frame.source ? `Source: ${frame.source}` : null, `${frame.options} options`].filter(Boolean).join(" · ");
   const askNodes = typeof StudioPrompts !== "undefined" && StudioPrompts.renderRichGameText
     ? StudioPrompts.renderRichGameText(h, askSummary)
     : [askSummary];
-  const whatText = atLiveTail ? "Wartet auf deine Entscheidung" : answer(frame);
+  const whatText = atLiveTail ? "Waiting for your decision" : answer(frame);
   const whatNodes = typeof StudioPrompts !== "undefined" && StudioPrompts.renderRichGameText
     ? StudioPrompts.renderRichGameText(h, whatText)
     : [whatText];
@@ -3170,7 +3168,7 @@ function renderView() {
     h("div", { class: "who" }, h("span", { class: `s${frame.seat}` }, seatName(frame.seat)), ` · ${seatLabel(frame.seat)}`),
     h("div", { class: "what" }, ...whatNodes),
     h("div", { class: "ask" }, ...askNodes),
-    h("div", { class: "hint" }, "Der Spielstand zeigt den Tisch zum Zeitpunkt der Frage; das Ergebnis der gewählten Aktion wird im nächsten Schritt sichtbar."));
+    h("div", { class: "hint" }, "The game state shows the table at the time of the question; the result of the chosen action becomes visible in the next step."));
   renderOwnCombat(frame, atLiveTail);
   if (typeof renderCombatPreview === "function") renderCombatPreview(state.combatPreview);
   renderStackRail(frame, atLiveTail);
@@ -3181,27 +3179,27 @@ function renderView() {
         ? frame.players.find((player) => state.humanSeats.includes(player.seat) && Array.isArray(player.hand)) || actor
         : actor);
   const handSeat = handOwner ? handOwner.seat : frame.seat;
-  const revealedNote = state.handsRevealed && !state.humanSeats.includes(handSeat) ? " (nach Spielende aufgedeckt)" : "";
+  const revealedNote = state.handsRevealed && !state.humanSeats.includes(handSeat) ? " (revealed after the game ended)" : "";
   if (typeof renderHandDock === "function") {
     renderHandDock(handOwner, handSeat, revealedNote, frame, atLiveTail);
   } else {
-    $("hand-title").textContent = `Hand von ${seatName(handSeat)}${revealedNote}`;
+    $("hand-title").textContent = `Hand of ${seatName(handSeat)}${revealedNote}`;
     const hand = $("hand"); hand.textContent = "";
     if (handOwner && handOwner.hand && handOwner.hand.length) handOwner.hand.forEach((name, at) => hand.append(cardTile(name, { small: !state.humanSeats.includes(handSeat), objectId: (handOwner.hand_ids || [])[at] })));
-    else hand.append(h("span", { class: "muted" }, handOwner && handOwner.hand ? "leer" : "nicht sichtbar"));
+    else hand.append(h("span", { class: "muted" }, handOwner && handOwner.hand ? "empty" : "not visible"));
   }
 
   $("position").value = String(state.index);
-  const phase = frame.phase ? (STEPS[frame.step] || PHASES[frame.phase] || frame.phase) : "Spielbeginn";
+  const phase = frame.phase ? (STEPS[frame.step] || PHASES[frame.phase] || frame.phase) : "Game start";
   const resultSkipped = state.result && state.result.forced_decisions_skipped;
   const skippedCount = (typeof resultSkipped === "number" && Number.isFinite(resultSkipped) && resultSkipped >= 0)
     ? resultSkipped
     : (typeof state.forcedPasses === "number" && Number.isFinite(state.forcedPasses) && state.forcedPasses >= 0 ? state.forcedPasses : 0);
-  const skippedSuffix = skippedCount > 0 ? ` (+ ${skippedCount} erzwungene Pässe)` : "";
+  const skippedSuffix = skippedCount > 0 ? ` (+ ${skippedCount} forced passes)` : "";
   const decisionPosText = atLiveTail
-    ? `Entscheidung ${frame.n} (Live)`
-    : `Entscheidung ${frame.n} von ${state.frames.length}`;
-  $("where").textContent = `Zug ${frame.turn ?? "?"} · ${phase} · ${decisionPosText}${skippedSuffix}${state.running ? " (Partie läuft noch)" : ""}`;
+    ? `Decision ${frame.n} (live)`
+    : `Decision ${frame.n} of ${state.frames.length}`;
+  $("where").textContent = `Turn ${frame.turn ?? "?"} · ${phase} · ${decisionPosText}${skippedSuffix}${state.running ? " (game still running)" : ""}`;
   // a graveyard or exile list that is open follows the decision (targets in it are clickable)
   const openKey = $("modal").hidden ? "" : ($("modal-box").dataset.zone || "");
   if (openKey && $("modal-box").dataset.sig !== clickSig) {
@@ -3230,27 +3228,27 @@ function endText() {
   const result = state.result || {};
   if (result.status !== "finished") {
     if (result.game_reached_engine_end === true && result.shutdown_disposition) {
-      const base = `Partie zu Ende gespielt, Engine-Prozess endete nicht sauber (${result.shutdown_disposition}), Ergebnis nicht gewertet.`;
+      const base = `Game played to the end, but the engine process did not exit cleanly (${result.shutdown_disposition}); result not counted.`;
       const uncredited = Array.isArray(result.uncredited_winner_seats) ? result.uncredited_winner_seats : [];
       return uncredited.length
-        ? `${base} (Engine-Sieger, nicht gewertet: ${uncredited.map((seat) => `${seatName(seat)} (${seatLabel(seat)})`).join(", ")})`
+        ? `${base} (engine winners, not counted: ${uncredited.map((seat) => `${seatName(seat)} (${seatLabel(seat)})`).join(", ")})`
         : base;
     }
     const rawMsg = result.failure_message ? String(result.failure_message) : "";
     const rawClass = result.failure_class ? String(result.failure_class) : "";
     if (rawMsg.includes("DECISION_TIMEOUT") || rawClass === "DECISION_TIMEOUT") {
-      return "Die Partie wurde beendet: die Engine hat ein Entscheidungslimit gemeldet. Im Studio gibt es kein Zeitlimit; bitte die Partie neu starten.";
+      return "The game was ended: the engine reported a decision limit. The Studio has no time limit; please restart the game.";
     }
-    if (rawMsg === "abgebrochen") return "Die Partie wurde nicht zu Ende gespielt (abgebrochen).";
+    if (rawMsg === "abgebrochen") return "The game was not played to the end (cancelled).";
     if (typeof StudioUI !== "undefined" && StudioUI.classifyError && (rawClass || rawMsg)) {
       const info = StudioUI.classifyError(result, { context: "game" });
       return `${info.title}: ${info.sentence}`;
     }
-    const reason = rawMsg || rawClass || "abgebrochen";
-    return `Die Partie wurde nicht zu Ende gespielt (${reason}).`;
+    const reason = rawMsg || rawClass || "cancelled";
+    return `The game was not played to the end (${reason}).`;
   }
   const winners = result.winner_seats || [];
-  return winners.length ? `Partie beendet. Sieger: ${winners.map((seat) => `${seatName(seat)} (${seatLabel(seat)})`).join(", ")}` : "Partie beendet ohne Sieger.";
+  return winners.length ? `Game finished. Winner: ${winners.map((seat) => `${seatName(seat)} (${seatLabel(seat)})`).join(", ")}` : "Game finished without a winner.";
 }
 
 // ---- log -----------------------------------------------------------------------------------
@@ -3266,9 +3264,9 @@ function buildLogTile(index, frame, info, ansText) {
     ? h("button", {
         type: "button",
         class: "log-card-btn",
-        title: `${info.cardName} vergrößern`,
-        "aria-label": `${info.cardName} vergrößern`,
-        onclick: (event) => { event.stopPropagation(); showCardZoom(info.cardName, { zoneLabel: "Verlauf" }); }
+        title: `Enlarge ${info.cardName}`,
+        "aria-label": `Enlarge ${info.cardName}`,
+        onclick: (event) => { event.stopPropagation(); showCardZoom(info.cardName, { zoneLabel: "Log" }); }
       }, `🃏 ${info.cardName}`)
     : null;
   const mainRow = h("div", {
@@ -3277,7 +3275,7 @@ function buildLogTile(index, frame, info, ansText) {
     onclick: (event) => {
       if (event.shiftKey) return;
       if (StudioReplay.isReplayAvailable(state)) { setPlaying(false); go(index); return; }
-      if (info.cardName && typeof showCardZoom === "function") showCardZoom(info.cardName, { zoneLabel: "Verlauf" });
+      if (info.cardName && typeof showCardZoom === "function") showCardZoom(info.cardName, { zoneLabel: "Log" });
     }
   },
     h("span", { class: "log-icon", "aria-hidden": "true" }, info.icon),
@@ -3286,7 +3284,7 @@ function buildLogTile(index, frame, info, ansText) {
     cardBtn);
   const detailBox = info.hasExtraDetail
     ? h("details", { class: "log-detail" },
-        h("summary", null, "Volltext / Regeldetails anzeigen"),
+        h("summary", null, "Show full text / rule details"),
         h("div", { class: "log-detail-body" }, ...fullNodes, info.promptText ? ` (${info.promptText})` : ""))
     : null;
   const el = h("div", {
@@ -3294,7 +3292,7 @@ function buildLogTile(index, frame, info, ansText) {
     "data-log-kind": info.kind,
     "data-card-name": info.cardName || ""
   }, mainRow, detailBox);
-  if (info.cardName && typeof bindCardZoom === "function") bindCardZoom(el, info.cardName, () => ({ zoneLabel: "Verlauf" }));
+  if (info.cardName && typeof bindCardZoom === "function") bindCardZoom(el, info.cardName, () => ({ zoneLabel: "Log" }));
   return el;
 }
 function filterLog() {
@@ -3324,7 +3322,7 @@ function appendLog(from) {
     const before = index > 0 ? state.frames[index - 1] : null;
     if (frame.turn !== null && (!before || before.turn !== frame.turn) && frame.active_seat !== null) {
       breakRun();
-      log.append(h("div", { class: "line turn" }, `Zug ${frame.turn}: `, h("span", { class: `s${frame.active_seat}` }, `${seatName(frame.active_seat)} · ${seatLabel(frame.active_seat)}`)));
+      log.append(h("div", { class: "line turn" }, `Turn ${frame.turn}: `, h("span", { class: `s${frame.active_seat}` }, `${seatName(frame.active_seat)} · ${seatLabel(frame.active_seat)}`)));
     }
     if (before) {
       for (const player of frame.players) {
@@ -3334,11 +3332,11 @@ function appendLog(from) {
           breakRun();
           const shownOld = old.lost && old.life < 0 ? 0 : old.life;
           const shownNew = player.lost && player.life < 0 ? 0 : player.life;
-          log.append(h("div", { class: "line event" }, `${seatName(player.seat)}: Leben ${shownOld} auf ${shownNew}`));
+          log.append(h("div", { class: "line event" }, `${seatName(player.seat)}: life ${shownOld} to ${shownNew}`));
         }
         if (!old.lost && player.lost) {
           breakRun();
-          log.append(h("div", { class: "line event" }, `${seatName(player.seat)} scheidet aus`));
+          log.append(h("div", { class: "line event" }, `${seatName(player.seat)} is eliminated`));
         }
       }
     }
@@ -3363,7 +3361,7 @@ function appendLog(from) {
           ? h("button", {
               type: "button",
               class: "log-card-btn",
-              onclick: (event) => { event.stopPropagation(); showCardZoom(info.cardName, { zoneLabel: "Verlauf" }); }
+              onclick: (event) => { event.stopPropagation(); showCardZoom(info.cardName, { zoneLabel: "Log" }); }
             }, `🃏 ${info.cardName}`)
           : null;
         const detailsEl = h("details", { class: "log-group-tile", "data-collapse-count": String(activeRun.items.length) },
@@ -3421,7 +3419,7 @@ function renderReplayControls() {
     if (select.dataset.turns !== sig) {
       select.dataset.turns = sig;
       select.textContent = "";
-      for (const entry of turns) select.append(h("option", { value: String(entry.turn) }, `Zug ${entry.turn}`));
+      for (const entry of turns) select.append(h("option", { value: String(entry.turn) }, `Turn ${entry.turn}`));
     }
     const frame = available ? state.frames[state.index] : null;
     const turnValue = frame && Number.isInteger(frame.turn) ? String(frame.turn) : "";
@@ -3461,12 +3459,12 @@ function renderReplayTimeline() {
     if (!f) continue;
     if (Number.isInteger(f.turn) && f.turn !== lastTurn) {
       lastTurn = f.turn;
-      milestones.push({ index: i, label: `Zug ${f.turn}`, kind: "turn" });
+      milestones.push({ index: i, label: `Turn ${f.turn}`, kind: "turn" });
     }
     for (const p of f.players || []) {
       if (p && p.lost && !lostSeen.has(p.seat)) {
         lostSeen.add(p.seat);
-        milestones.push({ index: i, label: `💀 ${seatName(p.seat)} ausgeschieden`, kind: "elim" });
+        milestones.push({ index: i, label: `💀 ${seatName(p.seat)} eliminated`, kind: "elim" });
       }
     }
   }
@@ -3485,7 +3483,7 @@ function renderReplayTimeline() {
     ...elims,
   ].sort((a, b) => a.index - b.index);
   tl.textContent = "";
-  tl.append(h("span", { class: "muted" }, "Zeitleiste:"));
+  tl.append(h("span", { class: "muted" }, "Timeline:"));
   for (let k = 0; k < picked.length; k += 1) {
     const m = picked[k];
     const nextIdx = k + 1 < picked.length ? picked[k + 1].index : state.frames.length;
@@ -3517,7 +3515,7 @@ function nextTurn() {
 function setPlaying(on) {
   const active = Boolean(on) && StudioReplay.isReplayAvailable(state);
   state.playing = active;
-  $("play").textContent = active ? "⏸ Anhalten" : "▶ Abspielen";
+  $("play").textContent = active ? "⏸ Pause" : "▶ Play";
   clearTimeout(state.timer);
   if (active) tick();
 }
@@ -3690,12 +3688,12 @@ async function openGame(gameId) {
   await loadMore();
   const header = state.header || {};
   const jarShort = header.bridge_jar_sha256 ? String(header.bridge_jar_sha256).slice(0, 12) : "–";
-  const epochLabel = header.covered_by_sealed_epoch ? "versiegelt" : (header.bridge_qualification_state || "unbekannt");
+  const epochLabel = header.covered_by_sealed_epoch ? "sealed" : (header.bridge_qualification_state || "unknown");
   // The same reading as the pill (the server's cohort), so the two statements never differ.
   const cohort = StudioCohort.cohortOf(state.cohortRecord);
-  const modeLabel = cohort === StudioCohort.PLAYED ? "Mensch gegen KI" : cohort === StudioCohort.SIMULATED ? `KI: ${header.pilot || "?"}` : "Herkunft unbekannt";
-  const seedLabel = header.seed !== undefined && header.seed !== null ? `Seed ${header.seed}` : "Seed unbekannt";
-  $("game-info").textContent = `${seedLabel} · Regeln: XMage ${String(header.engine_commit || "").slice(0, 10) || "–"} · Bridge-JAR: ${jarShort} · Epoche: ${epochLabel} · ${modeLabel} · begonnen ${header.started_at || "–"}`;
+  const modeLabel = cohort === StudioCohort.PLAYED ? "Human vs. AI" : cohort === StudioCohort.SIMULATED ? `AI: ${header.pilot || "?"}` : "Origin unknown";
+  const seedLabel = header.seed !== undefined && header.seed !== null ? `Seed ${header.seed}` : "Seed unknown";
+  $("game-info").textContent = `${seedLabel} · Rules: XMage ${String(header.engine_commit || "").slice(0, 10) || "–"} · Bridge JAR: ${jarShort} · Epoch: ${epochLabel} · ${modeLabel} · started ${header.started_at || "–"}`;
   $("table").classList.toggle("one", (header.seats || []).length <= 1);
   if (state.interactive && state.frames.length) state.index = state.frames.length - 1;
   render();
@@ -3718,7 +3716,7 @@ function showConnectionLost(failures, detail) {
   banner.replaceChildren(
     ...StudioUI.kids(
       h("span", { class: "conn-status-msg" },
-        "Verbindung zum Studio unterbrochen. Die Seite versucht es automatisch weiter — ob die Partie weiterläuft, ist unbekannt."
+        "Connection to the Studio lost. The page keeps retrying automatically — whether the game is still running is unknown."
       ),
       h("span", { class: "conn-status-actions" },
         h("button", {
@@ -3737,7 +3735,7 @@ function showConnectionLost(failures, detail) {
               showConnectionLost(state.pollFailures, error.message);
             }
           },
-        }, "Erneut versuchen"),
+        }, "Try again"),
         h("button", {
           type: "button",
           onclick: async () => {
@@ -3746,15 +3744,15 @@ function showConnectionLost(failures, detail) {
               const sel = $("game-select");
               if (sel) sel.focus();
             } catch (error) {
-              toast(`Spieleliste nicht erreichbar: ${formatPlayError(error)}`);
+              toast(`Game list not reachable: ${formatPlayError(error)}`);
             }
           },
-        }, "Zur Spieleliste")
+        }, "To the game list")
       ),
       safeDetail
         ? h("details", { class: "conn-status-details" },
-            h("summary", {}, "Technische Details"),
-            h("span", {}, `${failures} Abfragen fehlgeschlagen: ${safeDetail}`))
+            h("summary", {}, "Technical details"),
+            h("span", {}, `${failures} requests failed: ${safeDetail}`))
         : null
     )
   );
@@ -3797,7 +3795,7 @@ async function followTick(generation) {
     if (error.status === 404) {
       // The game is gone (deleted): that is not a lost connection; stop following it.
       state.running = false;
-      toast("Die Partie existiert nicht mehr (gelöscht).");
+      toast("The game no longer exists (deleted).");
       refreshTitles();
       return;
     }
@@ -3838,28 +3836,28 @@ function gameTitle(game) {
   const shutdownDisp = game.shutdown_disposition || res.shutdown_disposition || "";
   const finished = res.status === "finished" || game.status === "finished";
   const hasFailureReason = Boolean(res.failure_class || (res.failure_message && res.failure_message !== "abgebrochen"));
-  let end = "abgebrochen";
+  let end = "cancelled";
   if (game.running) {
-    end = "läuft";
+    end = "running";
   } else if (finished) {
-    end = `Sieger ${(res.winner_seats || []).map(seatName).join(", ") || "keiner"}`;
+    end = `Winner ${(res.winner_seats || []).map(seatName).join(", ") || "none"}`;
   } else if (reachedEnd && shutdownDisp) {
-    end = `nicht gewertet (${shutdownDisp})`;
+    end = `not counted (${shutdownDisp})`;
   } else if (hasFailureReason) {
     const label = (typeof StudioUI !== "undefined" && StudioUI.mapFailureReason)
       ? StudioUI.mapFailureReason(res.failure_class || res.failure_message)
-      : String(res.failure_class || "Fehler");
-    end = `fehlgeschlagen (${label})`;
+      : String(res.failure_class || "Error");
+    end = `failed (${label})`;
   }
   const skipped = Number(res.forced_decisions_skipped || 0);
-  const skippedPart = skipped > 0 ? ` (+ ${skipped} erzwungene Pässe)` : "";
+  const skippedPart = skipped > 0 ? ` (+ ${skipped} forced passes)` : "";
   const parts = [
-    seats || (res.failure_class === "start_failed" ? "Start fehlgeschlagen" : game.game_id || "Partie"),
+    seats || (res.failure_class === "start_failed" ? "Start failed" : game.game_id || "Game"),
     hdr.seed !== undefined && hdr.seed !== null ? `Seed ${hdr.seed}` : null,
-    `${game.frames ?? 0} Entscheidungen${skippedPart}`,
+    `${game.frames ?? 0} decisions${skippedPart}`,
     end,
   ].filter(Boolean);
-  return `${cohortMark ? `[${cohortMark.cohort === StudioCohort.PLAYED ? "Mensch" : cohortMark.text}] ` : ""}${parts.join(" · ")}`;
+  return `${cohortMark ? `[${cohortMark.cohort === StudioCohort.PLAYED ? "Human" : cohortMark.text}] ` : ""}${parts.join(" · ")}`;
 }
 // ---- new game ------------------------------------------------------------------------------
 const LAST_TABLE_STORAGE_KEY = "studio.play.lastTable";
@@ -3910,7 +3908,7 @@ function buildOpponentSelect(precons, revisions) {
   ];
   if (Array.isArray(revisions) && revisions.length) {
     groups.push(
-      h("optgroup", { label: "Eigene Deck-Stände" },
+      h("optgroup", { label: "Own deck revisions" },
         revisions.map((entry) => h("option", { value: entry.id }, entry.label)))
     );
   }
@@ -3971,7 +3969,7 @@ async function rematchLastTable() {
     await listGames(made.game_id);
     if (!made.interactive) setPlaying(true);
   } catch (error) {
-    toast(`Nochmal fehlgeschlagen: ${formatPlayError(error)}`);
+    toast(`Rematch failed: ${formatPlayError(error)}`);
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -3979,18 +3977,18 @@ async function rematchLastTable() {
 
 async function newGame(wantedRevision) {
   let table;
-  try { table = await api("/api/table"); } catch (error) { toast(`Fehler: ${error.message}`); return; }
+  try { table = await api("/api/table"); } catch (error) { toast(`Error: ${error.message}`); return; }
   finishConfirmModal(false);
   const box = $("modal-box"); box.textContent = ""; box.className = "plain"; box.dataset.zone = "";
-  const close = h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Schließen");
-  box.append(h("h2", null, "Neue Partie"));
+  const close = h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Close");
+  box.append(h("h2", null, "New game"));
   $("modal").hidden = false;
   if (!table.engine.ready) {
-    box.append(h("p", null, "Die Regel-Engine ist auf diesem Rechner noch nicht eingerichtet."), h("p", { class: "muted" }, table.engine.reason), h("p", null, close));
+    box.append(h("p", null, "The rules engine is not set up on this machine yet."), h("p", { class: "muted" }, table.engine.reason), h("p", null, close));
     return;
   }
-  const revisions = table.decks.flatMap((deck) => deck.branches.map((branch) => ({ id: branch.revision_id, label: `${deck.name} · ${branch.branch} (${branch.cards} Karten)`, cards: branch.cards })));
-  if (!revisions.length) { box.append(h("p", null, "Es gibt noch kein gespeichertes Deck. Speichere zuerst im Deckbau einen Stand."), h("p", null, close)); return; }
+  const revisions = table.decks.flatMap((deck) => deck.branches.map((branch) => ({ id: branch.revision_id, label: `${deck.name} · ${branch.branch} (${branch.cards} cards)`, cards: branch.cards })));
+  if (!revisions.length) { box.append(h("p", null, "There is no saved deck yet. Save a revision in the deck builder first."), h("p", null, close)); return; }
   const savedTable = readLastTable();
   const own = h("select", null, revisions.map((entry) => h("option", { value: entry.id }, entry.label)));
   const hasWanted = typeof wantedRevision === "string" && wantedRevision.length > 0;
@@ -4003,11 +4001,11 @@ async function newGame(wantedRevision) {
     own.value = revisions[0].id;
   }
   const styleOptions = () => [
-    h("option", { value: "0.0" }, "0.0 · Aggressiv"),
-    h("option", { value: "0.25" }, "0.25 · Druckvoll"),
-    h("option", { value: "0.5", selected: true }, "0.50 · Ausgeglichen"),
-    h("option", { value: "0.75" }, "0.75 · Defensiv"),
-    h("option", { value: "1.0" }, "1.00 · Kontrollierend")
+    h("option", { value: "0.0" }, "0.0 · Aggressive"),
+    h("option", { value: "0.25" }, "0.25 · Pressing"),
+    h("option", { value: "0.5", selected: true }, "0.50 · Balanced"),
+    h("option", { value: "0.75" }, "0.75 · Defensive"),
+    h("option", { value: "1.0" }, "1.00 · Controlling")
   ];
   const ownStyle = h("select", { class: "style-pick" }, ...styleOptions());
   ownStyle.value = (savedTable && savedTable.ownStyle !== undefined) ? normalizeStyleOption(savedTable.ownStyle) : "0.5";
@@ -4015,7 +4013,7 @@ async function newGame(wantedRevision) {
   if (savedTable && typeof savedTable.human === "boolean") humanPlay.checked = savedTable.human;
   ownStyle.disabled = humanPlay.checked;
   // Owner decision 2026-11-17: in PLAY nobody has a time limit and no timeout ends the game.
-  const timeoutNote = h("p", { class: "muted", hidden: !humanPlay.checked }, "Kein Zeitlimit: Die Partie wartet unbegrenzt auf deine Entscheidung.");
+  const timeoutNote = h("p", { class: "muted", hidden: !humanPlay.checked }, "No time limit: the game waits indefinitely for your decision.");
   const count = h("select", null);
   const sizeNote = h("p", { class: "muted", hidden: true });
   const offeredCounts = () => (humanPlay.checked ? OPPONENT_COUNTS_PLAY : OPPONENT_COUNTS_AI);
@@ -4025,12 +4023,12 @@ async function newGame(wantedRevision) {
     const counts = offeredCounts();
     const wanted = Number.isInteger(preferredCount) ? preferredCount : (Number(count.value) || 3);
     count.textContent = "";
-    for (const n of counts) count.append(h("option", { value: String(n) }, `${n + 1} Spieler`));
+    for (const n of counts) count.append(h("option", { value: String(n) }, `${n + 1} players`));
     count.value = String(counts.includes(wanted) ? wanted : counts[counts.length - 1]);
     const lines = [];
     const topOffered = counts[counts.length - 1] + 1; // players at the biggest offered table
-    if (topOffered < OPPONENT_COUNTS_MAX + 1) lines.push(`${topOffered + 1 === OPPONENT_COUNTS_MAX + 1 ? "6" : `${topOffered + 1} bis 6`} Spieler sind noch nicht freigegeben (Owner-Entscheid); der Server lehnt sie ab.`);
-    if (Number(count.value) === OPPONENT_COUNTS_MAX) lines.push("6 Spieler: Die Partie wird aufgezeichnet und lässt sich nachspielen. Einen Replay-Nachweis (Semantik-Replay) gibt es bisher nur bis 5 Sitze.");
+    if (topOffered < OPPONENT_COUNTS_MAX + 1) lines.push(`${topOffered + 1 === OPPONENT_COUNTS_MAX + 1 ? "6" : `${topOffered + 1} to 6`} players are not released yet (Owner decision); the server rejects them.`);
+    if (Number(count.value) === OPPONENT_COUNTS_MAX) lines.push("6 players: the game is recorded and can be replayed. A replay proof (semantic replay) exists only up to 5 seats so far.");
     sizeNote.textContent = lines.join(" ");
     sizeNote.hidden = lines.length === 0;
   };
@@ -4056,7 +4054,7 @@ async function newGame(wantedRevision) {
       select.value = value;
       const sSelect = h("select", { class: "opp-style style-pick" }, ...styleOptions());
       if (chosenStyles[index] !== undefined) sSelect.value = normalizeStyleOption(chosenStyles[index]);
-      seats.append(h("label", null, `Sitz ${index + 2} (KI) `, select, " Stil ", sSelect));
+      seats.append(h("label", null, `Seat ${index + 2} (AI) `, select, " Style ", sSelect));
     }
   };
   const initialCount = savedTable && Number.isInteger(savedTable.count) ? savedTable.count : null;
@@ -4080,20 +4078,20 @@ async function newGame(wantedRevision) {
       const select = buildOpponentSelect(table.opponents, revisions);
       select.value = id;
       const sSelect = h("select", { class: "opp-style style-pick" }, ...styleOptions());
-      seats.append(h("label", null, `Sitz ${index + 2} (KI) `, select, " Stil ", sSelect));
+      seats.append(h("label", null, `Seat ${index + 2} (AI) `, select, " Style ", sSelect));
     });
   };
   const podButtons = table.pods ? Object.entries(table.pods).map(([name, ids]) =>
     h("button", { type: "button", onclick: () => applyPod(ids) }, `Pod: ${name}`)) : [];
   const seed = h("input", { type: "number", min: "0", max: "2000000000", value: String(Math.floor(Math.random() * 1000000)) });
-  const go = h("button", { type: "button", class: "primary" }, "Partie starten");
+  const go = h("button", { type: "button", class: "primary" }, "Start game");
   const note = h("div", { class: "muted" });
   go.addEventListener("click", async () => {
     const opponents = [...seats.querySelectorAll(".opp-deck")].map((el) => el.value);
     const oppStyles = [...seats.querySelectorAll(".opp-style")].map((el) => Number(el.value));
     const seatStyles = [Number(ownStyle.value), ...oppStyles];
-    if (new Set(opponents).size !== opponents.length) { note.textContent = "Jeder Sitz braucht ein anderes Deck."; return; }
-    go.disabled = true; note.textContent = "Die Engine startet (gemessen ca. 6–10 Sekunden).";
+    if (new Set(opponents).size !== opponents.length) { note.textContent = "Every seat needs a different deck."; return; }
+    go.disabled = true; note.textContent = "The engine is starting (measured about 6–10 seconds).";
     try {
       const body = {
         revision_id: own.value,
@@ -4126,31 +4124,31 @@ async function newGame(wantedRevision) {
               build: () => { location.href = "index.html"; },
               retry: () => { go.click(); },
             })
-          : `Start nicht möglich: ${formatPlayError(error)}`
+          : `Cannot start: ${formatPlayError(error)}`
       );
       go.disabled = false;
     }
   });
   const qual = table.engine && table.engine.bridge_qualification;
   const qualNotice = qual && qual.status && !qual.covered_by_sealed_epoch
-    ? [h("p", { class: "pill warn inline-warn", title: qual.reason || "" }, `${qual.status} · nicht durch versiegelte Epoche abgedeckt`)]
+    ? [h("p", { class: "pill warn inline-warn", title: qual.reason || "" }, `${qual.status} · not covered by the sealed epoch`)]
     : [];
   box.append(
-    h("p", { class: "muted" }, `XMage entscheidet jede Regel (${table.engine && table.engine.pin ? table.engine.pin.slice(0, 10) : "gepinnt"}). Du kannst Platz 1 selbst spielen oder alle Plätze von der KI führen lassen.`),
+    h("p", { class: "muted" }, `XMage decides every rule (${table.engine && table.engine.pin ? table.engine.pin.slice(0, 10) : "pinned"}). You can play seat 1 yourself or let the AI run every seat.`),
     ...(table.engine && table.engine.warning ? [h("p", { class: "pill warn inline-warn" }, table.engine.warning)] : []),
     ...qualNotice,
     h("div", { class: "form" },
-      h("label", null, humanPlay, " Sitz 1 selbst spielen (Mensch)"),
-      h("label", null, "Dein Deck auf Sitz 1 ", own, " Stil ", ownStyle),
+      h("label", null, humanPlay, " Play seat 1 yourself (human)"),
+      h("label", null, "Your deck on seat 1 ", own, " Style ", ownStyle),
       timeoutNote,
-      h("label", null, "Tisch ", count),
+      h("label", null, "Table ", count),
       sizeNote,
       seats,
       h("div", { class: "actions" },
-        h("button", { type: "button", onclick: () => { seats.textContent = ""; fill(); } }, "Andere Gegner würfeln"),
+        h("button", { type: "button", onclick: () => { seats.textContent = ""; fill(); } }, "Reroll opponents"),
         ...podButtons),
       h("label", null, "Seed ", seed)),
-    ...(typeof wantedRevision === "string" && !preselected ? [h("p", { class: "pill warn" }, "Der gewünschte Stand ist nicht mehr gespeichert. Bitte ein Deck wählen.")] : []),
+    ...(typeof wantedRevision === "string" && !preselected ? [h("p", { class: "pill warn" }, "The requested revision is no longer saved. Please choose a deck.")] : []),
     note, h("p", null, go, " ", close));
 }
 let activeConfirmResolve = null;
@@ -4172,7 +4170,7 @@ function closeActiveModal(confirmed = false) {
   if (modal && !modal.hidden) modal.hidden = true;
   finishConfirmModal(confirmed);
 }
-function openConfirmModal({ title, message, confirmLabel = "Bestätigen", cancelLabel = "Abbrechen", danger = false }) {
+function openConfirmModal({ title, message, confirmLabel = "Confirm", cancelLabel = "Cancel", danger = false }) {
   if (activeConfirmResolve) closeActiveModal(false);
   const modal = $("modal");
   const box = $("modal-box");
@@ -4279,9 +4277,9 @@ async function start() {
   $("concede-btn").addEventListener("click", async () => {
     if (!state.gameId || !state.interactive || !state.running || state.conceding) return;
     const confirmed = await openConfirmModal({
-      title: "Partie aufgeben?",
-      message: "Möchtest du diese Partie wirklich aufgeben? Dein Sitz scheidet aus und du wechselst in den Zuschauer-Modus.",
-      confirmLabel: "Partie aufgeben",
+      title: "Concede the game?",
+      message: "Do you really want to concede this game? Your seat is eliminated and you switch to spectator mode.",
+      confirmLabel: "Concede game",
       danger: true,
     });
     if (!confirmed) return;
@@ -4299,8 +4297,8 @@ async function start() {
       }
       toast(
         state.concedePendingDecision
-          ? "Aufgabe vorgemerkt — wirksam nach dieser offenen Entscheidung."
-          : "Partie aufgegeben — du bist ausgeschieden (Zuschauer-Modus).",
+          ? "Concession queued — takes effect after this open decision."
+          : "Game conceded — you are eliminated (spectator mode).",
         5000
       );
       render();
@@ -4308,7 +4306,7 @@ async function start() {
       render();
       refreshTitles();
     } catch (error) {
-      toast(`Aufgeben fehlgeschlagen: ${formatPlayError(error)}`);
+      toast(`Concede failed: ${formatPlayError(error)}`);
     } finally {
       state.conceding = false;
       render();
@@ -4317,25 +4315,25 @@ async function start() {
   $("delete-game").addEventListener("click", async () => {
     if (!state.gameId) return;
     const confirmed = await openConfirmModal({
-      title: "Partie löschen?",
-      message: `Soll die Partie „${state.gameId}“ wirklich dauerhaft gelöscht werden?`,
-      confirmLabel: "Partie löschen",
+      title: "Delete the game?",
+      message: `Do you really want to delete the game “${state.gameId}” permanently?`,
+      confirmLabel: "Delete game",
       danger: true,
     });
     if (!confirmed) return;
     try {
       await api(`/api/games/${encodeURIComponent(state.gameId)}`, "DELETE");
-      toast("Partie gelöscht.");
+      toast("Game deleted.");
       const any = await listGames();
       if (!any) {
         $("table").classList.add("one");
         $("table").textContent = "";
         $("table").append(h("div", { class: "empty" },
-          h("h2", null, "Noch keine Partie aufgezeichnet"),
-          h("p", null, "Eine Partie wird von der Regel-Engine XMage gespielt, mit einer KI auf jedem Platz, und dabei mitgeschrieben. Starte eine mit „Neue Partie“.")));
+          h("h2", null, "No game recorded yet"),
+          h("p", null, "A game is played by the XMage rules engine, with an AI on every seat, and recorded as it goes. Start one with “New game”.")));
       }
     } catch (error) {
-      toast(`Fehler beim Löschen: ${formatPlayError(error)}`);
+      toast(`Error while deleting: ${formatPlayError(error)}`);
     }
   });
   document.addEventListener("keydown", (event) => {
@@ -4440,7 +4438,7 @@ async function start() {
     });
   }
   let any = false;
-  try { any = await listGames(new URLSearchParams(location.search).get("partie") || new URLSearchParams(location.search).get("game")); } catch (error) { toast(`Partien konnten nicht geladen werden: ${error.message}`); return; }
+  try { any = await listGames(new URLSearchParams(location.search).get("partie") || new URLSearchParams(location.search).get("game")); } catch (error) { toast(`Games could not be loaded: ${error.message}`); return; }
   const query = new URLSearchParams(location.search);
   if (query.get("neu") === "1") {
     history.replaceState(null, "", location.pathname); // a reload must not reopen the dialog
@@ -4457,8 +4455,8 @@ async function start() {
     $("table").classList.add("one");
     $("table").textContent = "";
     $("table").append(h("div", { class: "empty" },
-      h("h2", null, "Noch keine Partie aufgezeichnet"),
-      h("p", null, "Eine Partie wird von der Regel-Engine XMage gespielt, mit einer KI auf jedem Platz, und dabei mitgeschrieben. Starte eine mit „Neue Partie“.")));
+      h("h2", null, "No game recorded yet"),
+      h("p", null, "A game is played by the XMage rules engine, with an AI on every seat, and recorded as it goes. Start one with “New game”.")));
   }
 }
 start();

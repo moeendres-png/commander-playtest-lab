@@ -22,6 +22,8 @@ from commander_lab.studio.store import StudioStore
 from tests.unit import test_studio_experiments as tx
 from tests.unit.test_studio_experiments import lab  # noqa: F401  (the experiment lab fixture)
 
+pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
+
 STATIC = Path(m.__file__).resolve().parent / "static"
 JAR = "j" * 64
 FP = "f" * 64
