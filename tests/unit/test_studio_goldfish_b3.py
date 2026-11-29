@@ -20,6 +20,7 @@ cards client-side, nothing is played out and no game is simulated. These tests p
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from fractions import Fraction
@@ -252,3 +253,129 @@ def test_goldfish_surface_is_labelled_and_client_side_only() -> None:
     css = (STATIC / "build.css").read_text(encoding="utf-8")
     assert "body.build-studio .goldfish-fan" in css
     assert "body.build-studio .goldfish-card" in css
+
+
+def test_goldfish_exact_values_pin_independent_reference_decks() -> None:
+    """Parity pin (review finding): the land distribution, the early-action chance by turn 2
+    and 3 and the keepable share are re-derived here with exact integer arithmetic
+    (math.comb), independent of both the JS and castability.py, for 99-card decks with 36,
+    40 and 44 lands and a 7-card hand. Tolerance 1e-9, no rounding."""
+    fixtures = [(36, 20, 43), (40, 18, 41), (44, 16, 39)]
+    script = f"""
+const G = require('./castability.js');
+const fixtures = {json.dumps(fixtures)};
+console.log(JSON.stringify(fixtures.map(([L, E, O]) => ({{
+  keep: G.goldfishKeepableShare(L, E, O),
+  alo9: G.goldfishAtLeastOne(L + E + O, E, 9),
+  alo10: G.goldfishAtLeastOne(L + E + O, E, 10),
+  dist: G.goldfishLandDistribution(L + E + O, L, 7),
+}}))));
+"""
+    rows = _node_json(script)
+    assert isinstance(rows, list)
+    for (lands, early, other), js in zip(fixtures, rows, strict=True):
+        total = lands + early + other
+        assert total == 99
+
+        def at_least_one(draws: int, role: int = early, size: int = total) -> float:
+            return float(1 - Fraction(comb(size - role, draws), comb(size, draws)))
+
+        expected_dist = [
+            float(Fraction(comb(lands, k) * comb(total - lands, 7 - k), comb(total, 7)))
+            for k in range(8)
+        ]
+        keep = sum(
+            Fraction(
+                comb(lands, k) * (comb(early + other, 7 - k) - comb(other, 7 - k)),
+                comb(total, 7),
+            )
+            for k in (2, 3, 4)
+        )
+        assert js["dist"] == pytest.approx(expected_dist, abs=1e-9)
+        assert js["alo9"] == pytest.approx(at_least_one(9), abs=1e-9)
+        assert js["alo10"] == pytest.approx(at_least_one(10), abs=1e-9)
+        assert js["keep"] == pytest.approx(float(keep), abs=1e-9)
+        assert sum(js["dist"]) == pytest.approx(1.0, abs=1e-9)
+
+
+def _goldfish_css_rules() -> list[tuple[str, str]]:
+    css = (STATIC / "build.css").read_text(encoding="utf-8")
+    rules = []
+    for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if "goldfish" in selector:
+            rules.append((" ".join(selector.split()), " ".join(body.split())))
+    return rules
+
+
+def test_goldfish_layout_never_clips_or_overlaps_in_the_narrow_rail() -> None:
+    """The #2013 right rail is about 386 px wide and #deck-body only 257 px high with the
+    collapsed #2008 strip. The fan therefore is one non-wrapping row that scrolls
+    horizontally inside the goldfish box (no negative margins, no rotation), the box has its
+    own max-height with an internal scroll, and the controls wrap as whole buttons."""
+    rules = _goldfish_css_rules()
+    assert rules, "goldfish CSS rules are missing"
+    for selector, body in rules:
+        assert not re.search(r"margin[a-z-]*\s*:[^;]*(?<![\w.])-\s*\d", body), (
+            f"negative margin in goldfish rule {selector!r}"
+        )
+        assert "rotate(" not in body, f"rotation in goldfish rule {selector!r}"
+    by_selector = {selector: body for selector, body in rules}
+
+    def rule(suffix: str) -> str:
+        found = [body for selector, body in by_selector.items() if selector.endswith(suffix)]
+        assert found, f"no rule for {suffix}"
+        return found[0]
+
+    fan = rule(".goldfish-fan")
+    assert "flex-wrap: nowrap" in fan
+    assert "overflow-x: auto" in fan
+    assert "scroll-snap-type" in fan
+    card = rule(".goldfish-card")
+    assert "flex: 0 0" in card and "scroll-snap-align" in card
+    box = rule(".goldfish-box")
+    assert "max-height" in box and "overflow-y: auto" in box
+    assert "min-width: 0" in box
+    controls = rule(".goldfish-controls")
+    assert "flex-wrap: wrap" in controls
+    buttons = rule(".goldfish-controls button")
+    assert re.search(r"min-height:\s*(2[4-9]|[3-9]\d)px", buttons)
+    assert "white-space: nowrap" in buttons
+    js = (STATIC / "castability.js").read_text(encoding="utf-8")
+    assert 'class: "goldfish-box"' in js
+    assert 'class: "goldfish-controls"' in js
+
+
+def test_goldfish_strings_are_german_and_keep_the_pinned_label() -> None:
+    js = (STATIC / "castability.js").read_text(encoding="utf-8")
+    goldfish_code = js[js.index("// ---------- Goldfish-Light") :]
+    # The fixed label stays verbatim (issue and test pin it) and gets a German gloss.
+    assert (
+        'const GOLDFISH_LABEL = "Starting-hand simulation — not a game, counts in no simulation result";'
+        in js
+    )
+    assert "Starthand-Simulation: kein Spiel, zählt in keinem Simulationsergebnis" in goldfish_code
+    assert (
+        "Beispielhand und Goldfish ziehen unabhängig; gleiche Seed-Nummer = andere Hand"
+        in goldfish_code
+    )
+    for english in (
+        "New hand",
+        "Draw for turn",
+        "Draw 10 hands",
+        "Early action",
+        "Put on bottom",
+        "On the bottom",
+        "Kept hand",
+        "Ten drawn hands",
+        "No cards in the deck list",
+        "Exact for this deck",
+        "Exact values",
+        "Counts describe",
+        "Cards are drawn",
+        "No image loaded",
+        "Turn 4 reached",
+        '"Keep"',
+    ):
+        assert english not in goldfish_code, english
+    # Numbers go through StudioUI.num / StudioUI.pct only, never toFixed or raw template numbers.
+    assert ".toFixed(" not in goldfish_code

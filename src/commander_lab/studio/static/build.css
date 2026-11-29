@@ -803,29 +803,44 @@ body.build-studio .quick-add-foot {
   }
 }
 
-/* Goldfish-Light (B3): the drawn starting hand as a fan of card images. */
-body.build-studio .goldfish-fan {
+/* Goldfish-Light (B3): the drawn starting hand as one row of card images. The right rail is
+   narrow (about 386 px) and #deck-body short, so the row never wraps (no clipped or overlapping
+   cards): it scrolls sideways inside the box, and the box scrolls inside itself. */
+body.build-studio .goldfish-box {
+  min-width: 0;
+  max-height: min(60vh, 28rem);
+  margin-bottom: var(--sp-2);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+body.build-studio .goldfish-controls {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  padding: var(--sp-1) 0;
+}
+
+body.build-studio .goldfish-controls button {
+  min-height: 28px;
+  white-space: nowrap;
+}
+
+body.build-studio .goldfish-fan {
+  display: flex;
+  flex-wrap: nowrap;
   align-items: flex-start;
-  padding: var(--sp-3) var(--sp-2) var(--sp-2);
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-1);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
 }
 
 body.build-studio .goldfish-card {
-  width: 118px;
-  margin-left: -30px;
-  position: relative;
-  transform: rotate(var(--gf-rot, 0deg)) translateY(var(--gf-lift, 0px));
-  transition: transform var(--dur-fast) var(--ease);
-}
-
-body.build-studio .goldfish-card:first-child {
-  margin-left: 0;
-}
-
-body.build-studio .goldfish-card:hover {
-  transform: rotate(0deg) translateY(-8px);
-  z-index: 3;
+  flex: 0 0 104px;
+  min-width: 0;
+  scroll-snap-align: start;
 }
 
 body.build-studio .goldfish-img {

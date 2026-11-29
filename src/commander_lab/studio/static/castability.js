@@ -208,7 +208,7 @@ async function renderCastability(body, deps) {
     : null;
   const box = h("div", { id: "castability-box" }, busy ? busy.el : h("p", { class: "muted" }, "Farben auf Kurve werden berechnet …"));
   const handSection = h("div", { id: "sample-hand-section" });
-  const goldfishSection = h("div", { id: "goldfish-section" });
+  const goldfishSection = h("div", { id: "goldfish-section", class: "goldfish-box" });
   body.append(box, handSection, goldfishSection);
   const token = deps.token();
   const goldfish = renderGoldfish(goldfishSection, deps);
@@ -275,6 +275,8 @@ async function renderCastability(body, deps) {
 // only ever described as drawn, never estimated.
 
 const GOLDFISH_LABEL = "Starting-hand simulation — not a game, counts in no simulation result";
+const GOLDFISH_LABEL_DE = "Starthand-Simulation: kein Spiel, zählt in keinem Simulationsergebnis";
+const GOLDFISH_SEED_NOTE = "Beispielhand und Goldfish ziehen unabhängig; gleiche Seed-Nummer = andere Hand";
 const GOLDFISH_MAX_TURN = 4; // turn draws 1..4 (product convention: 7 + turn cards seen)
 
 // mulberry32: small deterministic PRNG so every draw is reproducible from its seed.
@@ -327,7 +329,7 @@ function goldfishLibrary(entries, cardFor) {
   return copies;
 }
 
-// Early action: a nonland card of mana value at most 2 (EARLY_ACTION_MAX_MV in castability.py).
+// Frühe Aktion (early action): a nonland card of mana value at most 2 (EARLY_ACTION_MAX_MV in castability.py).
 function goldfishIsEarly(card) {
   return !card.is_land && card.mana_value !== null && card.mana_value <= 2;
 }
@@ -437,7 +439,7 @@ function goldfishImg(deps, c) {
   const { h } = deps;
   if (typeof deps.cardImageUrl !== "function" || !c.card) return h("span", { class: "muted" }, c.name);
   const img = h("img", { class: "goldfish-img", loading: "lazy", referrerpolicy: "no-referrer", alt: c.name, src: deps.cardImageUrl(c.card) });
-  img.addEventListener("error", () => img.replaceWith(h("span", { class: "muted", title: "No image loaded (offline)" }, c.name)), { once: true });
+  img.addEventListener("error", () => img.replaceWith(h("span", { class: "muted", title: "Kein Bild geladen (offline)" }, c.name)), { once: true });
   return img;
 }
 
@@ -447,18 +449,21 @@ function renderGoldfish(section, deps) {
   const { h } = deps;
   const library = goldfishLibrary(deps.entries(), typeof deps.card === "function" ? deps.card : null);
   const st = { seed: 1, mulligans: 0, order: [], required: 0, bottomed: new Set(), turns: 0, phase: "keep", series: null, mirror: null };
-  const controls = h("div", { class: "row" });
+  const controls = h("div", { class: "goldfish-controls" });
   const fanBox = h("div", {});
   const summaryBox = h("div", {});
   const exactBox = h("div", {});
   const seriesBox = h("div", {});
   section.replaceChildren(
-    h("h3", {}, "Goldfish — starting-hand playtest"),
+    h("h3", {}, "Goldfish — Starthand-Test"),
     h("p", {}, h("span", { class: "pill warn" }, GOLDFISH_LABEL)),
-    h("p", { class: "note" }, "Cards are drawn from the deck list with a seeded shuffle; nothing is played out and no game is simulated. The percentages are the exact hypergeometric values of the castability calculation above (same deck counts, same formulas); the drawn hands are described exactly as drawn, never estimated."),
-    controls, fanBox, summaryBox, exactBox, seriesBox);
+    h("p", { class: "note" }, GOLDFISH_LABEL_DE),
+    controls,
+    h("p", { class: "note", id: "goldfish-seed-note" }, GOLDFISH_SEED_NOTE),
+    fanBox, summaryBox, exactBox, seriesBox,
+    h("p", { class: "note" }, "Die Karten werden mit einem Seed-Mischen aus der Deckliste gezogen; nichts wird gespielt und kein Spiel simuliert. Die Prozentwerte sind die exakten hypergeometrischen Werte der Farb-Berechnung oben (gleiche Kartenzahlen, gleiche Formeln); die gezogenen Hände werden genau so beschrieben, wie sie gezogen wurden, nie geschätzt."));
   if (!library.length) {
-    summaryBox.replaceChildren(h("p", { class: "warn" }, "No cards in the deck list yet — the goldfish draws from the deck list."));
+    summaryBox.replaceChildren(h("p", { class: "warn" }, "Noch keine Karten in der Deckliste — der Goldfish zieht aus der Deckliste."));
     return { setMirror() {} };
   }
 
@@ -473,14 +478,14 @@ function renderGoldfish(section, deps) {
     paint();
   }
 
-  function tile(item, pos, mid) {
+  function tile(item) {
     const c = item.card;
     const bottomed = !item.drawn && st.bottomed.has(item.index);
     const badges = [];
     if (c.is_land) badges.push("Land");
-    if (goldfishIsEarly(c)) badges.push("Early action");
-    if (item.drawn) badges.push(`Turn ${StudioUI.num(item.drawn, 0)} draw`);
-    if (bottomed) badges.push("On the bottom");
+    if (goldfishIsEarly(c)) badges.push("Frühe Aktion");
+    if (item.drawn) badges.push(`Zug-${StudioUI.num(item.drawn, 0)}-Karte`);
+    if (bottomed) badges.push("Unter der Bibliothek");
     const kids = [
       goldfishImg(deps, c),
       h("div", { class: "goldfish-card-name" }, h("a", { href: "#", class: "nm", onclick: (e) => { e.preventDefault(); deps.open(c.card_id); } }, c.name)),
@@ -491,11 +496,9 @@ function renderGoldfish(section, deps) {
         if (st.bottomed.has(item.index)) st.bottomed.delete(item.index);
         else if (st.bottomed.size < st.required) st.bottomed.add(item.index);
         paint();
-      } }, bottomed ? "Keep" : "Put on bottom"));
+      } }, bottomed ? "Behalten" : "Unter Bibliothek"));
     }
     const node = h("div", { class: "goldfish-card" + (bottomed ? " goldfish-bottomed" : "") }, kids);
-    node.style.setProperty("--gf-rot", `${Math.round((pos - mid) * 20) / 10}deg`);
-    node.style.setProperty("--gf-lift", `${Math.round(Math.abs(pos - mid) * 3)}px`);
     return node;
   }
 
@@ -506,32 +509,31 @@ function renderGoldfish(section, deps) {
     const canDraw = st.phase === "keep" && st.turns < GOLDFISH_MAX_TURN && 7 + st.turns < st.order.length;
     controls.replaceChildren(
       h("label", { class: "note" }, "Seed: ", seedInput),
-      h("button", { id: "goldfish-new", type: "button", onclick: () => { st.seed += 1; st.series = null; seriesBox.replaceChildren(); deal(0); } }, "New hand (seed +1)"),
+      h("button", { id: "goldfish-new", type: "button", onclick: () => { st.seed += 1; st.series = null; seriesBox.replaceChildren(); deal(0); } }, "Neue Hand (Seed +1)"),
       h("button", { id: "goldfish-mulligan", type: "button", class: "secondary", onclick: () => deal(st.mulligans + 1) }, `Mulligan (${StudioUI.num(st.mulligans, 0)})`),
       h("button", { id: "goldfish-draw", type: "button", class: "secondary", ...(canDraw ? {} : { disabled: true }), onclick: () => { st.turns += 1; paint(); } },
-        st.turns >= GOLDFISH_MAX_TURN ? "Turn 4 reached" : `Draw for turn ${StudioUI.num(st.turns + 1, 0)}`),
-      h("button", { id: "goldfish-series", type: "button", class: "secondary", onclick: () => { st.series = goldfishSeries(library, st.seed + 500000); paintSeries(); } }, "Draw 10 hands (series)"));
+        st.turns >= GOLDFISH_MAX_TURN ? "Zug 4 erreicht" : `Zug ${StudioUI.num(st.turns + 1, 0)} ziehen`),
+      h("button", { id: "goldfish-series", type: "button", class: "secondary", onclick: () => { st.series = goldfishSeries(library, st.seed + 500000); paintSeries(); } }, "10 Hände ziehen (Serie)"));
     const items = [
       ...hand.map((card, index) => ({ card, index, drawn: 0 })),
       ...drawn.map((card, j) => ({ card, index: 7 + j, drawn: j + 1 })),
     ];
-    const mid = (items.length - 1) / 2;
-    fanBox.replaceChildren(h("div", { class: "goldfish-fan" }, items.map((item, pos) => tile(item, pos, mid))));
+    fanBox.replaceChildren(h("div", { class: "goldfish-fan" }, items.map((item) => tile(item))));
     const summary = [];
     if (st.phase === "bottom") {
       summary.push(h("p", { id: "goldfish-summary", class: "note" },
-        `Mulligan ${StudioUI.num(st.mulligans, 0)} (model: London mulligan with the free first Commander mulligan, as in the sample hand above): choose ${StudioUI.num(st.required, 0)} card(s) to put on the bottom — ${StudioUI.num(st.bottomed.size, 0)} of ${StudioUI.num(st.required, 0)} chosen.`));
+        `Mulligan ${StudioUI.num(st.mulligans, 0)} (Modell: London-Mulligan mit dem freien ersten Commander-Mulligan, wie bei der Beispielhand oben): ${StudioUI.num(st.required, 0)} Karte(n) unter die Bibliothek legen — ${StudioUI.num(st.bottomed.size, 0)} von ${StudioUI.num(st.required, 0)} gewählt.`));
       summary.push(h("button", { id: "goldfish-keep", type: "button", ...(st.bottomed.size === st.required ? {} : { disabled: true }), onclick: () => { st.phase = "keep"; paint(); } },
-        `Keep ${StudioUI.num(hand.length - st.required, 0)} cards`));
+        `${StudioUI.num(hand.length - st.required, 0)} Karten behalten`));
     } else {
       const kept = goldfishKept(st.order, st.bottomed);
       const ks = goldfishHandStats(kept);
       summary.push(h("p", { id: "goldfish-summary", class: "note" },
-        `Kept hand: ${StudioUI.num(ks.cards, 0)} cards · Lands: ${StudioUI.num(ks.lands, 0)} · Early actions (nonland, mana value at most 2): ${StudioUI.num(ks.early, 0)} · Keepable by the exact rule above (2–4 lands and at least one early action): ${ks.keepable ? "yes" : "no"}.`));
+        `Behaltene Hand: ${StudioUI.num(ks.cards, 0)} Karten · Länder: ${StudioUI.num(ks.lands, 0)} · frühe Aktionen (Nicht-Land, Manawert höchstens 2): ${StudioUI.num(ks.early, 0)} · behaltbar nach der exakten Regel oben (2–4 Länder und mindestens eine frühe Aktion): ${ks.keepable ? "ja" : "nein"}.`));
       if (st.turns > 0) {
         const seen = goldfishHandStats([...kept, ...drawn]);
         summary.push(h("p", { id: "goldfish-seen", class: "note" },
-          `After ${StudioUI.num(st.turns, 0)} turn draw(s): ${StudioUI.num(seen.cards, 0)} cards kept + drawn · ${StudioUI.num(seen.lands, 0)} lands · ${StudioUI.num(seen.early, 0)} early actions.`));
+          `Nach ${StudioUI.num(st.turns, 0)} Zugkarte(n): ${StudioUI.num(seen.cards, 0)} Karten (behalten + gezogen) · ${StudioUI.num(seen.lands, 0)} Länder · ${StudioUI.num(seen.early, 0)} frühe Aktionen.`));
       }
     }
     summaryBox.replaceChildren(...summary);
@@ -541,36 +543,36 @@ function renderGoldfish(section, deps) {
   function paintExact() {
     const oh = st.mirror;
     if (!oh) {
-      exactBox.replaceChildren(h("p", { id: "goldfish-exact", class: "note" }, "Exact values for this deck: unknown (the castability calculation above has not loaded)."));
+      exactBox.replaceChildren(h("p", { id: "goldfish-exact", class: "note" }, "Exakte Werte für dieses Deck: unbekannt (die Farb-Berechnung oben ist noch nicht geladen)."));
       return;
     }
     const total = (oh.lands || 0) + (oh.early_actions || 0) + (oh.other_cards || 0);
     exactBox.replaceChildren(h("p", { id: "goldfish-exact", class: "note" },
-      `Exact for this deck (castability calculation above): keepable opening hands ${castPct(oh.p_keepable)} — from ${StudioUI.num(oh.lands, 0)} lands, ${StudioUI.num(oh.early_actions, 0)} early actions and ${StudioUI.num(oh.other_cards, 0)} other cards in ${StudioUI.num(total, 0)} cards.`));
+      `Exakt für dieses Deck (Farb-Berechnung oben): behaltbare Starthände ${castPct(oh.p_keepable)} — aus ${StudioUI.num(oh.lands, 0)} Ländern, ${StudioUI.num(oh.early_actions, 0)} frühen Aktionen und ${StudioUI.num(oh.other_cards, 0)} übrigen Karten in ${StudioUI.num(total, 0)} Karten.`));
   }
 
   function paintSeries() {
     const s = st.series;
     if (!s) { seriesBox.replaceChildren(); return; }
     const nodes = [
-      h("h4", {}, "Ten drawn hands (series)"),
-      h("p", { class: "note" }, "Counts describe these 10 drawn hands (seeded shuffle, no mulligans). The exact values below are hypergeometric — the same calculation as the castability figures above, not an estimate from the 10 draws."),
+      h("h4", {}, "Zehn gezogene Hände (Serie)"),
+      h("p", { class: "note" }, "Die Zählungen beschreiben diese 10 gezogenen Hände (Seed-Mischen, keine Mulligans). Die exakten Werte darunter sind hypergeometrisch — dieselbe Berechnung wie bei den Farbwerten oben, keine Schätzung aus den 10 Ziehungen."),
       ...s.hands.map((hand, i) => h("p", { class: "note goldfish-series-row" },
-        `Hand ${StudioUI.num(i + 1, 0)}: ${StudioUI.num(hand.stats.lands, 0)} lands · early action ${hand.stats.early > 0 ? "yes" : "no"} · keepable ${hand.stats.keepable ? "yes" : "no"} — `,
+        `Hand ${StudioUI.num(i + 1, 0)}: ${StudioUI.num(hand.stats.lands, 0)} Länder · frühe Aktion ${hand.stats.early > 0 ? "ja" : "nein"} · behaltbar ${hand.stats.keepable ? "ja" : "nein"} — `,
         h("span", { class: "muted" }, hand.names.join(", ")))),
     ];
     const distObserved = [];
-    for (let k = 0; k <= 7; k++) distObserved.push(`${StudioUI.num(k, 0)} lands in ${StudioUI.num(s.landDist[k] || 0, 0)} of 10`);
+    for (let k = 0; k <= 7; k++) distObserved.push(`${StudioUI.num(k, 0)} Länder in ${StudioUI.num(s.landDist[k] || 0, 0)} von 10`);
     nodes.push(h("p", { id: "goldfish-series-observed", class: "note" },
-      `Drawn: ${distObserved.join(" · ")}. Keepable in ${StudioUI.num(s.keepable, 0)} of 10 drawn hands · early action by turn 2 (9 cards seen) in ${StudioUI.num(s.earlyByTurn2, 0)} of 10 · by turn 3 (10 cards seen) in ${StudioUI.num(s.earlyByTurn3, 0)} of 10.`));
+      `Gezogen: ${distObserved.join(" · ")}. Behaltbar in ${StudioUI.num(s.keepable, 0)} von 10 gezogenen Händen · frühe Aktion bis Zug 2 (9 Karten gesehen) in ${StudioUI.num(s.earlyByTurn2, 0)} von 10 · bis Zug 3 (10 Karten gesehen) in ${StudioUI.num(s.earlyByTurn3, 0)} von 10.`));
     const oh = st.mirror;
     if (oh) {
       const total = (oh.lands || 0) + (oh.early_actions || 0) + (oh.other_cards || 0);
       const dist = goldfishLandDistribution(total, oh.lands || 0, 7);
       nodes.push(h("p", { id: "goldfish-series-exact", class: "note" },
-        `Exact: land distribution in 7 cards — ${dist.map((p, k) => `${StudioUI.num(k, 0)}: ${castPct(p)}`).join(" · ")}. Early action by turn 2 (9 cards): ${castPct(goldfishAtLeastOne(total, oh.early_actions || 0, 9))} · by turn 3 (10 cards): ${castPct(goldfishAtLeastOne(total, oh.early_actions || 0, 10))} · keepable opening hand: ${castPct(oh.p_keepable)}.`));
+        `Exakt: Landverteilung in 7 Karten — ${dist.map((p, k) => `${StudioUI.num(k, 0)}: ${castPct(p)}`).join(" · ")}. Frühe Aktion bis Zug 2 (9 Karten): ${castPct(goldfishAtLeastOne(total, oh.early_actions || 0, 9))} · bis Zug 3 (10 Karten): ${castPct(goldfishAtLeastOne(total, oh.early_actions || 0, 10))} · behaltbare Starthand: ${castPct(oh.p_keepable)}.`));
     } else {
-      nodes.push(h("p", { id: "goldfish-series-exact", class: "note" }, "Exact values: unknown (the castability calculation above has not loaded)."));
+      nodes.push(h("p", { id: "goldfish-series-exact", class: "note" }, "Exakte Werte: unbekannt (die Farb-Berechnung oben ist noch nicht geladen)."));
     }
     seriesBox.replaceChildren(...nodes);
   }
