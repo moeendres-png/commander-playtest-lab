@@ -72,6 +72,7 @@ function toast(text, milliseconds = 3500) {
 function formatPlayError(error) {
   const msg = error && error.message ? String(error.message) : String(error || "Unknown error");
   if (/Failed to fetch|NetworkError/i.test(msg)) return "Server not reachable.";
+  if (typeof StudioUI !== "undefined" && StudioUI.englishError) return StudioUI.englishError(error);
   return msg;
 }
 

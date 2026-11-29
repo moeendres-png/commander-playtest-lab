@@ -1,14 +1,30 @@
-"""Guard: the Studio PLAY table (Partie page) shows English text only (Refs #1933).
+"""Guard: the Studio PLAY table (Partie page) shows English text only (Refs #1933, #1167).
 
 Owner decision 2026-11-27: the PLAY language is English, with no language toggle. The other
 Studio pages (BUILD, SIMULATE, tier list, app.html/app.js) stay German and are not scanned here.
 
-The scan looks at the JavaScript string literals (comments stripped) of the PLAY static files and
-at the markup of ``partie.html`` (without the shared ``<header id="brand">`` navigation, which is
-owned by the shared-header work). A literal is flagged when it contains an umlaut/eszett or one of
-the clearly German words below. Code identifiers, CSS classes, DOM ids and API keys are English
-and are not affected; a literal that is genuinely German on purpose goes into
-``ALLOWED_LITERALS`` with a reason.
+What is scanned (a literal is flagged when it holds an umlaut/eszett or a clearly German word):
+
+* the JavaScript string literals (comments and regular expressions stripped) of the files that only
+  the PLAY page loads: ``partie.js``, ``prompts.js``, ``turn_bar.js``, ``combat_preview_ux.js``,
+  ``hand_ux.js``, ``board_ux.js``, ``drag_target_ux.js``, ``play_p1a.js``, ``vorspulen.js``,
+  ``boardclick.js``, ``replay.js``, ``follow.js`` (``PLAY_JS_FILES``);
+* the PLAY-only parts of ``cohort.js``: the pill in the page header (``seatsText`` and ``pill``) and
+  its own English seat name; the rest of the file is the list mark of the SIMULATE page (German);
+* the markup of ``partie.html`` (without the shared ``<header id="brand">`` navigation);
+* every string constant (docstrings excluded) of the server modules ``play.py`` and ``postgame.py``,
+  whose error texts reach only the PLAY page, and of ``games.py``, apart from the exact literals in
+  ``PY_ALLOWED_LITERALS`` (data sentinels and texts shared with a German page, each with a reason);
+* ``StudioUI.englishError`` (the PLAY error sentences) is exercised by running ``ui.js`` in node.
+
+What is NOT scanned, because a German page shows it too (listed for the Lead, #1167):
+``ui.js`` (error cards, busy view, validation sentences, data-state texts), ``shell.js`` (area
+navigation and status popover of every page), ``commander.js`` (never rendered on the PLAY page:
+its header sets ``data-select="none"``), the list-mark part of ``cohort.js``, ``app.js`` and the
+other BUILD, SIMULATE, tier list and data scripts, ``partie.css`` and ``base.css``.
+
+Code identifiers, CSS classes, DOM ids and API keys are English and are not affected; a literal that
+is genuinely German on purpose goes into an allowlist with a reason.
 """
 
 from __future__ import annotations
@@ -28,6 +44,10 @@ PLAY_JS_FILES = (
     "board_ux.js",
     "drag_target_ux.js",
     "play_p1a.js",
+    "vorspulen.js",
+    "boardclick.js",
+    "replay.js",
+    "follow.js",
 )
 
 # Exact literal -> reason it may stay German.
@@ -44,6 +64,22 @@ ALLOWED_LITERALS: dict[str, str] = {
     "(verdeckt)": (
         "data sentinel: the server (games.py, postgame.py) writes it for a hidden card and recorded "
         "game logs contain it; the page compares against it and never shows it as text"
+    ),
+}
+
+# Exact Python string constants of games.py / play.py / postgame.py that may stay German.
+PY_ALLOWED_LITERALS: dict[str, str] = {
+    "abgebrochen: ": "data: failure message of a cancelled game log (games.py); compared against in the pages",
+    "Start fehlgeschlagen: ": (
+        "SHARED: ui.js (classifyError, mapFailureReason; German pages too) matches this prefix"
+    ),
+    "Der Engine-Prozess konnte vor Spielbeginn nicht gestartet werden.": (
+        "SHARED: start-failure detail of games.py, shown in the technical details of the German "
+        "pages too and used as a fixture of test_studio_error_surfaces_1818"
+    ),
+    "Spiel durch Benutzer beendet": (
+        "input of a SHA-256 diagnostics digest in the recorded failure message; the text itself is "
+        "redacted and never shown, a changed text would change the recorded digest"
     ),
 }
 
@@ -77,6 +113,10 @@ _GERMAN_WORD_TEXT = (
     " spielbar gesperrt vorgemerkt sieger leer keiner allgemein ansicht bedingung"
     " zeitleiste anhalten erneut versuchen technische versiegelt läuft gewertet"
     " ausgeschieden zuschauer-modus entscheidungen verbindung unterbrochen"
+    " gedauert lange derzeit liegt offene bereits illegale veraltet stimmt gelesen darf listen"
+    " antwort benutzer unbegrenzt zeitlimit gibt aufgeben möglich platz diesen diesem herkunft"
+    " bekannt simulationszahl simulationszahl plätzen sitzen kohorte menschen spielprotokoll"
+    " lesbar protokoll weder noch einzelne simulierte simulierten gespielte"
 )
 GERMAN_WORDS = frozenset(_GERMAN_WORD_TEXT.split())
 
@@ -219,3 +259,162 @@ def test_non_play_pages_stay_german() -> None:
     for name in ("index.html", "tierliste.html", "decks.html", "daten.html"):
         html = (STATIC / name).read_text(encoding="utf-8")
         assert 'lang="de"' in html, f"{name} must remain German"
+
+
+# ---- cohort.js: the PLAY-only part (header pill) -------------------------------------------------
+
+# (start marker, end marker) of the PLAY-only parts of cohort.js. The rest (`mark`, `seatName`) is
+# shared with the SIMULATE game list (app.js) and stays German.
+COHORT_PLAY_SEGMENTS = (
+    ("const seatsText", "// The cohort the server reported"),
+    ("// The pill in the header", "// The mark in a list"),
+)
+
+
+def test_cohort_pill_is_english() -> None:
+    src = (STATIC / "cohort.js").read_text(encoding="utf-8")
+    problems: list[str] = []
+    for start_marker, end_marker in COHORT_PLAY_SEGMENTS:
+        start = src.index(start_marker)
+        end = src.index(end_marker, start)
+        segment = _strip_js_comments(src[start:end])
+        for _line, literal in _js_literals(segment):
+            hits = _german_markers(literal)
+            if hits:
+                problems.append(f"{hits}: {literal[:100]}")
+    assert not problems, "German text in the cohort pill:\n" + "\n".join(problems)
+
+
+def test_cohort_list_mark_stays_german_for_the_simulate_page() -> None:
+    # `mark()` feeds the SIMULATE game list (app.js) and is not translated in place.
+    src = (STATIC / "cohort.js").read_text(encoding="utf-8")
+    mark = src[src.index("// The mark in a list") :]
+    assert "Herkunft unbekannt" in mark and "gespielt (Mensch)" in mark
+
+
+# ---- server texts of PLAY (play.py, postgame.py) and games.py ------------------------------------
+
+STUDIO = REPO_ROOT / "src" / "commander_lab" / "studio"
+PY_FILES = ("play.py", "postgame.py", "games.py")
+
+
+def _python_string_constants(path: Path) -> list[tuple[int, str]]:
+    import ast
+
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    docstrings: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            first = node.body[0] if node.body else None
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
+                docstrings.add(id(first.value))
+    return [
+        (node.lineno, node.value)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and id(node) not in docstrings
+    ]
+
+
+def test_play_server_texts_are_english() -> None:
+    problems: list[str] = []
+    for name in PY_FILES:
+        for line, text in _python_string_constants(STUDIO / name):
+            if text in ALLOWED_LITERALS or text in PY_ALLOWED_LITERALS:
+                continue
+            hits = _german_markers(text)
+            if hits:
+                problems.append(f"{name}:{line}: {hits}: {text[:100]}")
+    assert not problems, "German text in PLAY server modules:\n" + "\n".join(problems)
+
+
+# ---- StudioUI.englishError and the PLAY error toast (partie.js formatPlayError) -----------------
+
+_UI_PRELUDE = """
+const fs = require('fs'), path = require('path');
+const staticDir = process.cwd();
+const windowObj = { matchMedia: () => ({ matches: false }) };
+const documentObj = { documentElement: { dataset: {} }, addEventListener: () => {}, readyState: 'loading' };
+const storage = { getItem: () => null, setItem: () => {} };
+const uiCode = fs.readFileSync(path.join(staticDir, 'ui.js'), 'utf8');
+const StudioUI = new Function('window', 'document', 'localStorage', uiCode + '; return StudioUI;')(windowObj, documentObj, storage);
+const partieCode = fs.readFileSync(path.join(staticDir, 'partie.js'), 'utf8');
+function grab(src, name) {
+  const start = src.indexOf('function ' + name + '(');
+  let i = src.indexOf('{', start), depth = 0;
+  for (; i < src.length; i++) {
+    if (src[i] === '{') depth++;
+    else if (src[i] === '}') { depth--; if (depth === 0) return src.slice(start, i + 1); }
+  }
+  throw new Error(name);
+}
+const formatPlayError = new Function('StudioUI', grab(partieCode, 'formatPlayError') + '; return formatPlayError;')(StudioUI);
+"""
+
+
+def _node_ui(body: str) -> dict[str, object]:
+    import json
+    import shutil
+    import subprocess
+
+    import pytest
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node binary unavailable")
+    done = subprocess.run(
+        [node, "-e", _UI_PRELUDE + body], capture_output=True, text=True, check=False, cwd=STATIC
+    )
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+def test_play_validation_errors_reach_the_toast_as_english_sentences() -> None:
+    out = _node_ui(
+        """
+const validation = Object.assign(new Error('[{"type":"missing"}]'), {
+  status: 422,
+  detail: [
+    { loc: ['body', 'seed'], type: 'missing' },
+    { loc: ['body', 'human_seats'], type: 'less_than_equal', ctx: { le: 5 } },
+    { loc: ['body', 'game_id'], type: 'string_too_short' },
+    { loc: ['body', 'name'], type: 'int_parsing' },
+  ],
+});
+const known = Object.assign(new Error('unknown deck'), { status: 404, detail: 'unknown deck 42' });
+const plain = new Error('Decision is out of date');
+console.log(JSON.stringify({
+  validation: formatPlayError(validation),
+  known: formatPlayError(known),
+  plain: formatPlayError(plain),
+  network: formatPlayError(new Error('Failed to fetch')),
+  direct: StudioUI.englishError({ detail: 'commander not in the collection' }),
+}));
+"""
+    )
+    validation = str(out["validation"])
+    assert not validation.lstrip().startswith("[") and "{" not in validation
+    assert "seed: This field is missing." in validation
+    assert "human_seats: The value must be at most 5." in validation
+    assert "game_id: The text is too short." in validation
+    assert "Name: A number is needed here." in validation
+    assert out["known"] == "This deck does not exist."
+    assert out["plain"] == "Decision is out of date"
+    assert out["network"] == "Server not reachable."
+    assert out["direct"] == "The commander is not in the collection."
+    for text in out.values():
+        assert not _german_markers(str(text)), text
+
+
+def test_german_pages_keep_their_german_error_sentences() -> None:
+    out = _node_ui(
+        """
+console.log(JSON.stringify({
+  de: StudioUI.germanError({ detail: [{ loc: ['body', 'seed'], type: 'missing' }] }),
+  known: StudioUI.germanError({ detail: 'unknown deck 42' }),
+}));
+"""
+    )
+    assert out["de"] == "seed: Dieses Feld fehlt."
+    assert out["known"] == "Dieses Deck gibt es nicht."

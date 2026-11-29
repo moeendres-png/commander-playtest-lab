@@ -4908,7 +4908,7 @@ def test_page_answer_takes_the_state_from_the_post_and_asks_again_only_when_unus
     assert usable["follows"] == 1 and usable["submitting"] is False
     assert usable["followGen"] == 1  # the follow loop was stopped before the post
     # the state that came with the answer carries the cohort: the pill says "gespielt"
-    assert usable["pill"] == "gespielt (Mensch an Sitz 1), zählt in keiner Simulationszahl"
+    assert usable["pill"] == "played (Human at Seat 1), counts in no simulation figure"
     # every unusable state: exactly one plain request, as before, with the same result
     for name in ("noState", "otherGame", "otherStart", "older"):
         row = out[name]
@@ -5142,17 +5142,17 @@ def test_page_pill_follows_the_cohort_of_every_state_answer_and_never_a_fixed_wo
     out = _node_json(script)
     assert isinstance(out, dict)
     rows = out["rows"]
-    played = "zählt in keiner Simulationszahl"
+    played = "counts in no simulation figure"
     expected = {
-        "human": f"gespielt (Mensch an Sitz 1), {played}",
-        "humanSeats": f"gespielt (Mensch an Sitz 1, Sitz 3), {played}",
-        "humanNoSeat": f"gespielt (Mensch), {played}",
-        "ai": "simuliert (KI auf allen Plätzen)",
-        "unknown": "Herkunft unbekannt, nicht als Simulation gewertet",
-        "absent": "Herkunft unbekannt, nicht als Simulation gewertet",
-        "garbage": "Herkunft unbekannt, nicht als Simulation gewertet",
-        "headerHumanCohortUnknown": "Herkunft unbekannt, nicht als Simulation gewertet",
-        "headerEmptyCohortAi": "simuliert (KI auf allen Plätzen)",
+        "human": f"played (Human at Seat 1), {played}",
+        "humanSeats": f"played (Human at Seat 1, Seat 3), {played}",
+        "humanNoSeat": f"played (Human), {played}",
+        "ai": "simulated (AI on all seats)",
+        "unknown": "Origin unknown, not counted as a simulation",
+        "absent": "Origin unknown, not counted as a simulation",
+        "garbage": "Origin unknown, not counted as a simulation",
+        "headerHumanCohortUnknown": "Origin unknown, not counted as a simulation",
+        "headerEmptyCohortAi": "simulated (AI on all seats)",
     }
     for name, text in expected.items():
         # a state read by a state request and the state that comes back with an own answer
@@ -5161,11 +5161,11 @@ def test_page_pill_follows_the_cohort_of_every_state_answer_and_never_a_fixed_wo
         assert rows[name]["get"][1] == rows[name]["post"][1], name
     assert rows["human"]["get"][1] == "pill good" and rows["ai"]["get"][1] == "pill warn"
     assert rows["human"]["record"] == {"cohort": "PLAYED_GAME", "played_seats": [0]}
-    assert out["first"] == "simuliert (KI auf allen Plätzen)"
+    assert out["first"] == "simulated (AI on all seats)"
     # a human state replaces an earlier "simuliert" at once
     assert out["replaced"] == expected["human"]
     # before any state arrived the pill claims nothing
-    assert out["idle"] == ["Herkunft noch nicht bekannt", "pill"]
+    assert out["idle"] == ["Origin not known yet", "pill"]
 
 
 def test_a_late_answer_of_a_game_left_behind_never_changes_the_pill_of_the_open_game() -> None:
@@ -5194,7 +5194,7 @@ def test_a_late_answer_of_a_game_left_behind_never_changes_the_pill_of_the_open_
     )
     out = _node_json(script)
     assert isinstance(out, dict)
-    human = "gespielt (Mensch an Sitz 1), zählt in keiner Simulationszahl"
+    human = "played (Human at Seat 1), counts in no simulation figure"
     assert out["before"] == human and out["after"] == human
     assert out["record"] == {"cohort": "PLAYED_GAME", "played_seats": [0]}
     assert out["added"] is False and out["frames"] == 2  # the late page was dropped altogether
@@ -5227,7 +5227,7 @@ function page(opts) {{
   const state = {{games: [], gameId: 'ai-1', cohortRecord: {{cohort: 'SIMULATED_RESULT', played_seats: []}},
     header: null, frames: [], interactive: false, ff: {{on: false}}, pendingDecision: null, canConcede: false,
     lines: [], ownCombat: null}};
-  el('sim-pill').textContent = 'simuliert (KI auf allen Plätzen)';
+  el('sim-pill').textContent = 'simulated (AI on all seats)';
   const names = ['state', '$', 'api', 'StudioCohort', 'StudioPlayP1a', 'h', 'setPlaying', 'abortHeldRequest',
     'restoreAiDelayOnLeave', 'selectedFastForwardMode', 'ffStatus', 'showConnectionLost', 'loadMore', 'follow',
     'render', 'setAiDelay', 'renderHumanDecision', 'renderReplayControls', 'seatName'];
@@ -5275,7 +5275,7 @@ def test_opening_another_game_and_an_empty_list_reset_the_pill_at_once() -> None
     )
     out = _node_json(script)
     assert isinstance(out, dict)
-    neutral = "Herkunft noch nicht bekannt"
+    neutral = "Origin not known yet"
     assert out["toHuman"] == {"atLoad": neutral, "record": None}
     assert out["failing"] == {"failed": True, "atLoad": neutral, "after": neutral, "cls": "pill"}
     assert out["empty"] == {
@@ -5321,13 +5321,13 @@ def test_the_game_info_line_names_the_origin_from_the_same_cohort_as_the_pill() 
     out = _node_json(script)
     assert isinstance(out, dict)
     assert "Human vs. AI" in out["oldPilotRow"]["info"] and "AI: " not in out["oldPilotRow"]["info"]
-    assert out["oldPilotRow"]["pill"].startswith("gespielt (Mensch an Sitz 1)")
+    assert out["oldPilotRow"]["pill"].startswith("played (Human at Seat 1)")
     for name in ("garbledSeats", "absent"):
         assert "Origin unknown" in out[name]["info"], name
         assert "Human vs. AI" not in out[name]["info"] and "AI: " not in out[name]["info"], name
-        assert out[name]["pill"] == "Herkunft unbekannt, nicht als Simulation gewertet", name
+        assert out[name]["pill"] == "Origin unknown, not counted as a simulation", name
     assert "AI: KI-Pilot 1" in out["sim"]["info"] and "Human vs. AI" not in out["sim"]["info"]
-    assert out["sim"]["pill"] == "simuliert (KI auf allen Plätzen)"
+    assert out["sim"]["pill"] == "simulated (AI on all seats)"
 
 
 def test_partie_adopts_live_forced_passes_and_resets_on_game_switch() -> None:

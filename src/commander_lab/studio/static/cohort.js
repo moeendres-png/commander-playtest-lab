@@ -11,6 +11,8 @@ const StudioCohort = (() => {
   const UNKNOWN = "UNKNOWN";
 
   const seatName = (seat) => `Sitz ${seat + 1}`;
+  // The pill is shown on the English PLAY page; seatName above also feeds the German list mark.
+  const playSeatName = (seat) => `Seat ${seat + 1}`;
 
   // The 0-based seat numbers the server named, in order, each once; anything else is dropped.
   function playedSeats(record) {
@@ -26,7 +28,7 @@ const StudioCohort = (() => {
   }
   const seatsText = (record) => {
     const size = tableSize(record);
-    return size === null ? "" : `, ${size} Sitze`;
+    return size === null ? "" : `, ${size} seats`;
   };
 
   // The cohort the server reported; anything but the two named cohorts is UNKNOWN.
@@ -35,41 +37,41 @@ const StudioCohort = (() => {
     return value === SIMULATED || value === PLAYED ? value : UNKNOWN;
   }
 
-  // The pill in the header of the Partie page. record: a game record of the server, or null while
+  // The pill in the header of the Partie page (English: only the PLAY page shows it). record: a game record of the server, or null while
   // no game is open or its record has not arrived yet (then the wording claims nothing).
   function pill(record) {
     if (!record) {
       return {
         cohort: null,
         cls: "pill",
-        text: "Herkunft noch nicht bekannt",
-        title: "Ob diese Partie simuliert oder von einem Menschen gespielt wurde, steht im Spielprotokoll; es ist noch nicht geladen."
+        text: "Origin not known yet",
+        title: "Whether this game was simulated or played by a human is recorded in the game log; it is not loaded yet."
       };
     }
     const cohort = cohortOf(record);
     if (cohort === PLAYED) {
       const seats = playedSeats(record);
-      const where = seats.length ? `Mensch an ${seats.map(seatName).join(", ")}` : "Mensch";
+      const where = seats.length ? `Human at ${seats.map(playSeatName).join(", ")}` : "Human";
       return {
         cohort,
         cls: "pill good",
-        text: `gespielt (${where}${seatsText(record)}), zählt in keiner Simulationszahl`,
-        title: "Eine von einem Menschen gespielte Partie (PLAYED_GAME): keine Simulation, nie in einer Simulationszahl, keiner Kartenauswertung und keinem Deck-Vergleich. Sie zeigt, was in dieser Partie passiert ist."
+        text: `played (${where}${seatsText(record)}), counts in no simulation figure`,
+        title: "A game played by a human (PLAYED_GAME): not a simulation, never part of a simulation figure, a card evaluation or a deck comparison. It shows what happened in this game."
       };
     }
     if (cohort === SIMULATED) {
       return {
         cohort,
         cls: "pill warn",
-        text: `simuliert (KI auf allen Plätzen${seatsText(record)})`,
-        title: `Eine einzelne simulierte Partie: ein Seed, KI auf allen Plätzen${tableSize(record) === null ? "" : `, Tisch mit ${tableSize(record)} Sitzen (eigene Kohorte, nie mit einer anderen Tischgröße zusammengezählt)`}. Sie zeigt, was in dieser Partie passiert ist, nicht wie stark ein Deck ist.`
+        text: `simulated (AI on all seats${seatsText(record)})`,
+        title: `A single simulated game: one seed, AI on all seats${tableSize(record) === null ? "" : `, table of ${tableSize(record)} seats (its own cohort, never added to another table size)`}. It shows what happened in this game, not how strong a deck is.`
       };
     }
     return {
       cohort,
       cls: "pill warn",
-      text: "Herkunft unbekannt, nicht als Simulation gewertet",
-      title: "Das Spielprotokoll sagt nicht lesbar, ob diese Partie simuliert oder von einem Menschen gespielt wurde. Sie zählt weder als Simulation noch als gespielte Partie."
+      text: "Origin unknown, not counted as a simulation",
+      title: "The game log does not say readably whether this game was simulated or played by a human. It counts neither as a simulation nor as a played game."
     };
   }
 

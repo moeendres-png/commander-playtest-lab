@@ -123,6 +123,59 @@ const StudioUI = (() => {
     for (const [pattern, sentence] of KNOWN) if (pattern.test(text)) return sentence;
     return `Das hat nicht geklappt (${text}).`;
   }
+  // ---------- English sentences for server errors (the PLAY page, #1167) ----------
+  // The same two steps as germanError (a validation list becomes sentences, a known server text
+  // becomes a friendly sentence), worded in English for the English PLAY page. The German pages keep
+  // germanError; nothing here changes what they show.
+  const FIELD_NAMES_EN = {
+    min_main_cards: "Minimum main deck size", min_universe: "Minimum universe", date_from: "Date from", date_to: "Date to",
+    min_coverage: "Minimum data coverage", min_components: "Minimum number of signals", must_contain: "Must contain",
+    platforms: "Platforms", cohorts: "Cohorts", commanders: "Commanders", weights: "Weights", tier_cuts: "Tier cuts",
+    min_denominators: "Minimum denominators", name: "Name", commander: "Commander", settings: "Settings",
+  };
+  function fieldNameEnglish(loc) {
+    const parts = (loc || []).filter((part) => part !== "body" && part !== "query" && part !== "path");
+    return parts.map((part) => FIELD_NAMES_EN[part] || String(part)).join(" / ") || "Input";
+  }
+  function pydanticSentenceEnglish(item) {
+    const field = fieldNameEnglish(item.loc), ctx = item.ctx || {};
+    switch (item.type) {
+      case "greater_than_equal": return `${field}: The value must be at least ${ctx.ge}.`;
+      case "less_than_equal": return `${field}: The value must be at most ${ctx.le}.`;
+      case "greater_than": return `${field}: The value must be greater than ${ctx.gt}.`;
+      case "less_than": return `${field}: The value must be less than ${ctx.lt}.`;
+      case "missing": return `${field}: This field is missing.`;
+      case "string_too_short": return `${field}: The text is too short.`;
+      case "string_too_long": return `${field}: The text is too long (at most ${ctx.max_length} characters).`;
+      case "too_long": return `${field}: Too many entries (at most ${ctx.max_length}).`;
+      case "extra_forbidden": return `${field}: This field does not exist.`;
+      case "int_parsing": case "int_type": case "float_parsing": case "float_type": return `${field}: A number is needed here.`;
+      case "bool_parsing": case "bool_type": return `${field}: Yes or no is needed here.`;
+      default: return `${field}: The value is not allowed.`;
+    }
+  }
+  const KNOWN_EN = [
+    [/^unknown commander, preset, profile or universe profile/, "The commander, preset, profile or universe is unknown."],
+    [/^unknown universe profile/, "This universe does not exist."],
+    [/^unknown strength profile/, "This saved setting does not exist."],
+    [/^commander not in the collection/, "The commander is not in the collection."],
+    [/^unknown card/, "The Studio does not know this card."],
+    [/^unknown revision/, "This revision does not exist."],
+    [/^unknown deck/, "This deck does not exist."],
+    [/^local use only/, "The Studio only runs on this computer."],
+    [/^missing request marker/, "The request did not come from the Studio page."],
+    [/^the universe is defined for/, "This universe belongs to another commander."],
+    [/^unknown universe card/, "The Studio does not know this card. Choose a card from the suggestion list."],
+    [/^(Not Found|Unprocessable)/i, "The input is not valid."],
+    [/^Failed to fetch|NetworkError|Load failed/i, "The Studio is not reachable. Is the server still running?"],
+  ];
+  function englishError(error) {
+    const detail = error && error.detail !== undefined ? error.detail : error && error.message !== undefined ? error.message : String(error);
+    if (Array.isArray(detail)) return detail.map(pydanticSentenceEnglish).join(" ");
+    const text = String(detail);
+    for (const [pattern, sentence] of KNOWN_EN) if (pattern.test(text)) return sentence;
+    return text; // the PLAY server texts are already English
+  }
   // Shared per-page GET cache for /api/status and /api/layers: mountBar, dataState and page
   // modules ask for the same snapshot concurrently; failures evict so retries work cleanly.
   const sharedGetCache = new Map();
@@ -710,6 +763,6 @@ const StudioUI = (() => {
     };
   }
 
-  return { recall, remember, el, h: el, kids, toast, fail, germanError, classifyError, renderErrorCard, mapFailureReason, sanitizeTechnicalText, request, api: request, clearSharedCache, busy, loading, skeleton, createBusyView, setControlsBusy, num, pct, numFlex, numSig, simStatusLabel, limitNumber, dataState, effectiveTheme, applyTheme };
+  return { recall, remember, el, h: el, kids, toast, fail, germanError, englishError, classifyError, renderErrorCard, mapFailureReason, sanitizeTechnicalText, request, api: request, clearSharedCache, busy, loading, skeleton, createBusyView, setControlsBusy, num, pct, numFlex, numSig, simStatusLabel, limitNumber, dataState, effectiveTheme, applyTheme };
 })();
 
