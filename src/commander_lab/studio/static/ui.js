@@ -424,6 +424,12 @@ const StudioUI = (() => {
     return sanitizeTechnicalText(text).split(/\r?\n/)[0].slice(0, 80) || "Fehler";
   }
 
+  // Error faces (P1): every failure class gets one plain-English sentence, its consequence and
+  // the next step as a button. Diagnostics (class, diagnostics hash, raw output, paths) never
+  // appear in the sentence; they travel in the collapsible details, which are always present.
+  // An unknown class falls back to the generic face with the raw class named in the details —
+  // no invented mapping. A free-text server message without a class still passes through the
+  // shared germanError mapper (that wording layer belongs to every page, not to this taxonomy).
   function classifyError(input, opts = {}) {
     const context = opts && opts.context ? opts.context : "generic";
     let rawCode = "";
@@ -444,60 +450,73 @@ const StudioUI = (() => {
     const sanitizedMsg = sanitizeTechnicalText(rawMessage);
     const combined = [rawCode, rawMessage, rawDetails].filter(Boolean).join("\n");
     const looksLikeTrace = /Traceback \(most recent call last\):|\.py", line \d+|\/home\/|[A-Z]:\\|\(diagnostics sha256:/i.test(combined);
-    const detailsText = rawDetails || (looksLikeTrace || rawCode ? [rawCode ? `Code: ${rawCode}` : "", rawMessage].filter(Boolean).join("\n") : "");
+    const hashMatch = /(?:diagnostics\s+)?sha256:([0-9a-f]{12,64})/i.exec(combined);
+    // The details always name the class and carry the diagnostics hash when one was reported;
+    // raw output (traceback, paths) belongs here and only here.
+    const buildDetails = (code, extra = []) => {
+      const lines = [`Code: ${code}`];
+      if (hashMatch) lines.push(`Diagnostics sha256: ${hashMatch[1]}`);
+      for (const line of extra) if (line) lines.push(line);
+      if (rawDetails) lines.push(rawDetails);
+      else if (looksLikeTrace && rawMessage) lines.push(rawMessage);
+      return lines.join("\n");
+    };
     const stepPrimary = context === "batch"
-      ? { action: "retry", label: "Serie erneut starten", primary: true }
-      : { action: "newGame", label: "Neue Partie starten", primary: true };
+      ? { action: "retry", label: "Restart the series", primary: true }
+      : context === "game" || context === "start"
+        ? { action: "newGame", label: "Start a new game", primary: true }
+        : { action: "retry", label: "Try again", primary: true };
     const stepSecondary = context === "batch"
-      ? { action: "build", label: "Zum Deckbau" }
-      : { action: "gamesList", label: "Zur Spieleliste" };
+      ? { action: "build", label: "Go to the deck builder" }
+      : context === "game" || context === "start"
+        ? { action: "gamesList", label: "Back to the game list" }
+        : null;
+    const stepDelete = context === "game" ? { action: "deleteGame", label: "Delete this game" } : null;
+    const steps = (...list) => list.filter(Boolean);
 
     if (input && typeof input === "object" && input.game_reached_engine_end === true && input.shutdown_disposition) {
       const uncredited = Array.isArray(input.uncredited_winner_seats) ? input.uncredited_winner_seats : [];
-      const extra = uncredited.length ? ` (nicht gewertete Sieger-Plätze: ${uncredited.map((s) => `Sitz ${s + 1}`).join(", ")})` : "";
+      const extra = uncredited.length ? ` (uncredited winner seats: ${uncredited.map((s) => `Seat ${s + 1}`).join(", ")})` : "";
       return {
         code: "UNCLEAN_SHUTDOWN",
-        title: "Ergebnis nicht gewertet",
-        sentence: `Die Partie lief bis zum Ende, aber der Engine-Prozess endete danach nicht sauber.${extra}`,
-        consequence: "Das Ergebnis wird zur Sicherheit nicht gewertet.",
-        nextSteps: [stepPrimary, stepSecondary],
-        details: detailsText || `shutdown_disposition: ${input.shutdown_disposition}`,
+        title: "Result not counted",
+        sentence: `The game ran to the end, but the engine process did not shut down cleanly afterwards.${extra}`,
+        consequence: "To be safe, this result is not counted.",
+        nextSteps: steps(stepPrimary, stepSecondary),
+        details: buildDetails("UNCLEAN_SHUTDOWN", rawDetails ? [] : [`shutdown_disposition: ${input.shutdown_disposition}`]),
       };
     }
 
     if (/DECISION_TIMEOUT/i.test(combined)) {
       return {
         code: "DECISION_TIMEOUT",
-        title: "Entscheidungs-Zeitlimit überschritten",
-        sentence: "Die Regeln-Engine hat auf eine Entscheidung gewartet und das Zeitlimit erreicht.",
-        consequence: context === "batch" ? "Betroffene Partien wurden beendet." : "Die laufende Partie wurde beendet.",
-        nextSteps: [stepPrimary, stepSecondary],
-        details: detailsText,
+        title: "Decision time limit reached",
+        sentence: "The rules engine waited for a decision and reached the time limit.",
+        consequence: context === "batch" ? "The affected games were ended." : "The current game was ended.",
+        nextSteps: steps(stepPrimary, stepSecondary),
+        details: buildDetails("DECISION_TIMEOUT"),
       };
     }
 
     if (/BRIDGE_TIMEOUT|TimeLimit/i.test(combined)) {
       return {
         code: "BRIDGE_TIMEOUT",
-        title: "Engine hat nicht rechtzeitig geantwortet",
-        sentence: "Die XMage-Bridge hat das Zeitlimit einer Anfrage überschritten.",
-        consequence: context === "batch" ? "Betroffene Partien wurden abgebrochen und zählen nicht in die Siegrate." : "Diese Partie konnte nicht fortgesetzt werden.",
-        nextSteps: [
-          { action: "retry", label: "Erneut versuchen", primary: true },
-          stepSecondary,
-        ],
-        details: detailsText,
+        title: "The engine did not answer in time",
+        sentence: "The XMage bridge exceeded the time limit for a request.",
+        consequence: context === "batch" ? "The affected games were aborted and do not count towards the win rate." : "This game could not be continued.",
+        nextSteps: steps({ action: "retry", label: "Try again", primary: true }, stepSecondary),
+        details: buildDetails("BRIDGE_TIMEOUT"),
       };
     }
 
     if (/BRIDGE_ERROR|ENGINE_FAILURE|BRIDGE_CLOSED|BRIDGE_EXITED|BRIDGE_UNUSABLE|XMAGE_FULL_GAME_FAILED|EngineError|WorkerExited/i.test(combined)) {
       return {
         code: "BRIDGE_ERROR",
-        title: "Engine-Verbindung unterbrochen",
-        sentence: "Die Regeln-Engine (XMage) wurde unerwartet beendet oder hat einen internen Fehler gemeldet.",
-        consequence: context === "batch" ? "Die betroffenen Partien wurden nicht zu Ende gespielt." : "Die Partie wurde beendet und nicht gewertet.",
-        nextSteps: [stepPrimary, stepSecondary],
-        details: detailsText,
+        title: "Engine connection interrupted",
+        sentence: "The rules engine (XMage) exited unexpectedly or reported an internal error.",
+        consequence: context === "batch" ? "The affected games were not played to the end." : "The game was ended and is not counted.",
+        nextSteps: steps(stepPrimary, stepDelete, stepSecondary),
+        details: buildDetails("BRIDGE_ERROR"),
       };
     }
 
@@ -505,58 +524,71 @@ const StudioUI = (() => {
       const cleanSentence = sanitizeTechnicalText(rawMessage.split(/Traceback/i)[0]).trim();
       return {
         code: "VALIDATION",
-        title: "Deck oder Startvorgabe ungültig",
-        sentence: cleanSentence || "Das ausgewählte Deck erfüllt noch nicht alle Commander-Regeln (genau 100 Karten, 1–2 Commander).",
-        consequence: "Es wurde keine Engine gestartet.",
+        title: "Deck or start request invalid",
+        sentence: cleanSentence || "The chosen deck does not meet all Commander rules yet (exactly 100 cards, 1–2 commanders).",
+        consequence: "No engine was started.",
         nextSteps: [
-          { action: "build", label: "Zum Deckbau", primary: true },
+          { action: "build", label: "Go to the deck builder", primary: true },
         ],
-        details: "",
+        details: buildDetails("VALIDATION", sanitizedMsg && sanitizedMsg !== cleanSentence ? [sanitizedMsg] : []),
+      };
+    }
+
+    // BRIDGE_START_FAILED is its own public code (the bridge process never came up — it could
+    // not be launched at all). It needs this explicit entry before the generic rule below:
+    // that rule's start_failed substring would otherwise catch it by accident and reuse the
+    // START_FAILED face, whose sentence blames the deck instead of the engine start.
+    if (/BRIDGE_START_FAILED/i.test(combined)) {
+      return {
+        code: "BRIDGE_START_FAILED",
+        title: "Engine could not be started",
+        sentence: "The rules engine (XMage) could not be started — the bridge process never came up (common causes: missing engine files, or the engine program cannot be launched on this machine).",
+        consequence: context === "batch" ? "The affected games were not played." : "No game was started and no moves were recorded.",
+        nextSteps: steps(stepPrimary, stepDelete, stepSecondary),
+        details: buildDetails("BRIDGE_START_FAILED"),
       };
     }
 
     if (/start_failed|Start fehlgeschlagen/i.test(rawCode) || (/Traceback/i.test(combined) && context !== "network")) {
       return {
         code: "START_FAILED",
-        title: "Start fehlgeschlagen",
-        sentence: "Die Engine konnte diese Partie nicht starten (häufige Ursache: Deckgröße ungleich 100 Karten oder fehlende Engine-Dateien).",
-        consequence: "Es wurden keine Spielzüge aufgezeichnet.",
-        nextSteps: [
-          { action: "build", label: "Deck im Deckbau prüfen", primary: true },
-          stepSecondary,
-        ],
-        details: detailsText || sanitizedMsg,
+        title: "Start failed",
+        sentence: "The engine could not start this game (common causes: a deck that is not exactly 100 cards, or missing engine files).",
+        consequence: "No moves were recorded.",
+        nextSteps: steps(
+          { action: "build", label: "Check the deck in the builder", primary: true },
+          stepDelete,
+          stepSecondary
+        ),
+        details: buildDetails("START_FAILED", rawDetails || looksLikeTrace ? [] : [sanitizedMsg]),
       };
     }
 
     if (/Failed to fetch|NetworkError|Load failed|Verbindung zum Studio|timeout/i.test(combined) || context === "network") {
       return {
         code: "NETWORK",
-        title: "Verbindung zum Studio unterbrochen",
-        sentence: "Der lokale Studio-Server antwortet aktuell nicht.",
+        title: "Connection to the Studio lost",
+        sentence: "The local Studio server is not answering right now.",
         consequence: context === "batch"
-          ? "Die Aktualisierung wurde angehalten; auf Wunsch erneut abfragen."
-          : "Die Seite versucht es automatisch weiter — ob eine laufende Partie weiterläuft, ist derzeit unbekannt.",
-        nextSteps: [
-          { action: "retry", label: "Erneut versuchen", primary: true },
-          stepSecondary,
-        ],
-        details: detailsText || sanitizedMsg,
+          ? "The update was paused; retry when you are ready."
+          : "The page keeps retrying automatically — whether a running game is still going is unknown right now.",
+        nextSteps: steps({ action: "retry", label: "Try again", primary: true }, stepSecondary),
+        details: buildDetails("NETWORK", rawDetails || looksLikeTrace ? [] : [sanitizedMsg]),
       };
     }
 
     if (cancelled || /^cancelled$/i.test(rawCode) || /^abgebrochen$/i.test(sanitizedMsg)) {
       return {
         code: "CANCELLED",
-        title: "Vorgang abgebrochen",
-        sentence: "Die Ausführung wurde abgebrochen.",
-        consequence: context === "batch" ? "Unfertige Partien zählen nicht in die Auswertung." : "Die Partie wurde vorzeitig beendet.",
-        nextSteps: [stepPrimary, stepSecondary],
-        details: detailsText,
+        title: "Run cancelled",
+        sentence: "This run was cancelled.",
+        consequence: context === "batch" ? "Unfinished games do not count in the evaluation." : "The game was ended early.",
+        nextSteps: steps(stepPrimary, stepSecondary),
+        details: buildDetails("CANCELLED"),
       };
     }
 
-    let fallbackMsg = "Während der Ausführung ist ein unerwarteter Fehler aufgetreten.";
+    let fallbackMsg = "An unexpected error occurred while running this.";
     if (!looksLikeTrace && sanitizedMsg && !/^unbekannter fehler$/i.test(sanitizedMsg)) {
       fallbackMsg = /[äöüß]|Wähle|Teilmenge|Diese Karte|Gib ein|im Deck|Sammlung|nicht erlaubt|Ungültig|Fehlgeschlagen/i.test(sanitizedMsg)
         ? sanitizedMsg
@@ -564,14 +596,11 @@ const StudioUI = (() => {
     }
     return {
       code: rawCode || "UNKNOWN",
-      title: "Aktion nicht abgeschlossen",
+      title: "Action did not finish",
       sentence: fallbackMsg,
-      consequence: context === "batch" ? "Die Serie konnte nicht vollständig ausgewertet werden." : "Die Partie wurde nicht zu Ende gespielt.",
-      nextSteps: [
-        { action: "retry", label: "Erneut versuchen", primary: true },
-        stepSecondary,
-      ],
-      details: detailsText,
+      consequence: context === "batch" ? "The series could not be fully evaluated." : "The game was not played to the end.",
+      nextSteps: steps({ action: "retry", label: "Try again", primary: true }, stepSecondary),
+      details: buildDetails(rawCode || "UNKNOWN"),
     };
   }
 
@@ -586,18 +615,19 @@ const StudioUI = (() => {
         actions.push(el("button", { type: "button", class: step.primary ? "primary" : "", onclick: fn }, step.label));
       }
     }
+    // The diagnostics are always one click away, never the headline: class, hash and raw
+    // output live in the details — also for a spec a caller built by hand.
+    const detailsText = info.details || (info.code ? `Code: ${info.code}` : "No further diagnostics were reported.");
     return el("div", { class: "error-card", role: "alert" },
       el("div", { class: "error-card-head" },
-        el("span", { class: "pill bad" }, "Fehler"),
+        el("span", { class: "pill bad" }, "Error"),
         el("strong", { class: "error-card-title" }, info.title)),
       el("p", { class: "error-card-sentence" }, info.sentence),
       info.consequence ? el("p", { class: "error-card-consequence" }, info.consequence) : null,
       actions.length ? el("div", { class: "error-card-actions" }, actions) : null,
-      info.details
-        ? el("details", { class: "error-details" },
-            el("summary", {}, "Technische Details"),
-            el("pre", { class: "error-out" }, info.details))
-        : null);
+      el("details", { class: "error-details" },
+        el("summary", {}, "Technical details"),
+        el("pre", { class: "error-out" }, detailsText)));
   }
 
   const busyControlLocks = new WeakMap();

@@ -30,8 +30,6 @@ from commander_lab.studio.paired_comparison import (
     run_comparison_series,
 )
 
-pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
-
 COMMIT = "a" * 40
 BASE = "deck/base"
 VARIANT = "deck/variant"
