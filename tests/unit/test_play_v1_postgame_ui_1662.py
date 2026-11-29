@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
+
 STATIC = Path(__file__).resolve().parents[2] / "src" / "commander_lab" / "studio" / "static"
 
 

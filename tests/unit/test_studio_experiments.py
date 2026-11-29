@@ -31,6 +31,8 @@ from commander_lab.studio.store import DataClass, StudioStore
 from commander_lab.studio.table_spec import TableSpec
 from commander_lab.studio.web import create_app
 
+pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
+
 REPO = Path(__file__).resolve().parents[2]
 HEADERS = {"X-Studio": "1"}
 

@@ -435,6 +435,11 @@ class ExperimentBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     plan: experiments.ExperimentPlan
+    #: Values registered earlier (``experiments.registered_fingerprints``): the start gate
+    #: compares them with the ones recomputed now (#1926).
+    expected: dict[str, str | None] | None = None
+    #: Explicit confirmation to start despite a fingerprint deviation or an unknown value.
+    confirm_fingerprint_deviation: bool = False
     workers: int | None = Field(default=None, ge=MIN_WORKERS, le=MAX_WORKERS)
     games_per_jvm: int | None = Field(default=None, ge=MIN_GAMES_PER_JVM, le=MAX_GAMES_PER_JVM)
 
@@ -1732,13 +1737,38 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 )
 
             with cache.write(store, _EXPERIMENTS):
-                return experiments.start_experiment(store, home, body.plan, start_series=start)
+                return experiments.start_experiment(
+                    store,
+                    home,
+                    body.plan,
+                    start_series=start,
+                    expected=body.expected,
+                    confirm_fingerprint_deviation=body.confirm_fingerprint_deviation,
+                )
         except KeyError as error:
             raise HTTPException(404, f"unknown deck revision: {error}") from error
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
         except RuntimeError as error:
             raise HTTPException(409, str(error)) from error
+        finally:
+            store.close()
+
+    @app.post("/api/experiments/fingerprints")
+    def experiment_fingerprints(plan: experiments.ExperimentPlan) -> dict[str, object]:
+        """Read-only preview (#1926): the pilot fingerprint, bridge JAR SHA-256 and deck
+        hashes a registration of this plan records now. Pin them in the plan file as
+        ``expected_fingerprints`` and the start gate holds the start to them. No write."""
+        store = open_store()
+        try:
+            return {
+                "schema": "studio-experiment-fingerprints-1",
+                "fingerprints": experiments.registered_fingerprints(store, games_home(), plan),
+            }
+        except KeyError as error:
+            raise HTTPException(404, f"unknown deck revision: {error}") from error
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
         finally:
             store.close()
 
@@ -2184,6 +2214,16 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 deck_series.deck_revision_ids(store, deck_id) if isinstance(deck_id, str) else None
             )
             series_id = str(cast(dict[str, object], detail["result"])["series_id"])
+            record = (
+                deck_series.plan_record(games_home(), str(detail["experiment_id"]))
+                if not detail["legacy"] and detail["plan_state"] == "intact"
+                else None
+            )
+            detail["start_gate"] = (
+                experiments.start_gate_view(store, games_home(), record)
+                if record is not None
+                else None
+            )
             detail["reifegrad"] = None
             detail["reifegrad_hinweis"] = "Deck unbekannt: kein Reifegrad (unbekannt)"
             if revision_ids is not None:
