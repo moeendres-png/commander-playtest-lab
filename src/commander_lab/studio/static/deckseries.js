@@ -79,6 +79,71 @@ function deckSeriesRefLabel(ref, labels) {
   return "andere Revision";
 }
 
+// The seat curve as data for the graphic (Bold-UX S2): the same published figures the text
+// line below it carries — win rate and 95 % Wilson interval per seat, the playgroup
+// reference per seat when it is comparable — as positions on a 0–100 % axis. A figure the
+// block does not publish stays null, never 0.
+function deckSeriesSeatCurveRows(vb) {
+  const sc = vb && typeof vb === "object" ? vb.seat_curve : null;
+  if (!sc || typeof sc !== "object" || !Array.isArray(sc.seats)) return [];
+  const known = (v) => v !== null && v !== undefined && Number.isFinite(Number(v));
+  return sc.seats.map((s) => ({
+    seat: s && s.seat !== null && s.seat !== undefined ? s.seat : null,
+    ratePct: s && known(s.win_rate_pct) ? Number(s.win_rate_pct) : null,
+    ci95Pct:
+      s && Array.isArray(s.ci95_pct) && s.ci95_pct.length === 2 && known(s.ci95_pct[0]) && known(s.ci95_pct[1])
+        ? [Number(s.ci95_pct[0]), Number(s.ci95_pct[1])]
+        : null,
+    referencePct:
+      sc.reference_comparable && s && known(s.reference_win_rate_pct)
+        ? Number(s.reference_win_rate_pct)
+        : null,
+  }));
+}
+
+// The seat curve as a graphic (Bold-UX S2): one bar per seat (win rate), the Wilson
+// interval as a whisker over it and the playgroup reference as a tick — the figures of the
+// text line right below it, which stays as their legend. Built with createElementNS like
+// the board arrows of partie.js; without an SVG-capable document the text line stands
+// alone (the graphic is an addition, never the only carrier of a figure).
+const DECK_SERIES_SVG_NS = "http://www.w3.org/2000/svg";
+function deckSeriesSeatCurvePlot(rows) {
+  if (!rows || !rows.length) return null;
+  if (typeof document === "undefined" || typeof document.createElementNS !== "function") return null;
+  const mk = (tag, attrs) => {
+    const node = document.createElementNS(DECK_SERIES_SVG_NS, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+    return node;
+  };
+  const clamp = (v) => Math.max(0, Math.min(100, v));
+  const rowH = 9;
+  const svg = mk("svg", {
+    class: "seat-curve-plot",
+    viewBox: `0 0 100 ${rows.length * rowH + 2}`,
+    role: "img",
+    "aria-label": "Sitzkurve als Grafik: Siegrate je Sitz (Balken) mit 95 %-Wilson-Intervall (Linie) und Playgroup-Referenz (Strich)",
+  });
+  rows.forEach((row, i) => {
+    const y = 1 + i * rowH;
+    svg.append(mk("rect", { class: "seat-track", x: 0, y, width: 100, height: 5 }));
+    if (row.ratePct !== null) {
+      svg.append(mk("rect", { class: "seat-bar", x: 0, y, width: clamp(row.ratePct), height: 5 }));
+    }
+    if (row.ci95Pct) {
+      const lo = clamp(row.ci95Pct[0]);
+      const hi = clamp(row.ci95Pct[1]);
+      svg.append(mk("line", { class: "seat-ci", x1: lo, y1: y + 2.5, x2: hi, y2: y + 2.5 }));
+      svg.append(mk("line", { class: "seat-ci", x1: lo, y1: y, x2: lo, y2: y + 5 }));
+      svg.append(mk("line", { class: "seat-ci", x1: hi, y1: y, x2: hi, y2: y + 5 }));
+    }
+    if (row.referencePct !== null) {
+      const ref = clamp(row.referencePct);
+      svg.append(mk("line", { class: "seat-ref", x1: ref, y1: y - 0.5, x2: ref, y2: y + 5.5 }));
+    }
+  });
+  return svg;
+}
+
 function deckSeriesValidityBlock(h, vb, ct) {
   if (!vb && !ct) return null;
   const nodes = [];
@@ -100,6 +165,8 @@ function deckSeriesValidityBlock(h, vb, ct) {
           : "";
         return `S${StudioUI.num(s.seat, 0)}: ${s.n_of_N || "unbekannt"} (${rate}${ci})${ref}`;
       }).join(" · ");
+      const curvePlot = deckSeriesSeatCurvePlot(deckSeriesSeatCurveRows(vb));
+      if (curvePlot) nodes.push(curvePlot);
       nodes.push(h("div", { class: "muted" }, `Sitzkurve (95 %-Wilson-CI): ${seatSummary}`));
     }
     if (sc.reference_note) {

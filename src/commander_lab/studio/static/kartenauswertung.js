@@ -206,9 +206,9 @@ function outcomesCohortSection(h, cohort, deps) {
     h("h4", {}, `${sizeLabel} · ${what}`),
     h("p", { class: "muted" }, parts.join(" · ")),
     ...(pooled ? outcomesMetadataNodes(h, cohort, `${sizeLabel} · ${what}`, { skipped: false }) : []),
-    pooled && cards.length
-      ? outcomesCardTable(h, cards, deps, `Karten-Auswertung geschichtet für ${sizeLabel}`)
-      : null,
+    ...(pooled && cards.length
+      ? [outcomesForestPlot(h, cards), outcomesCardTable(h, cards, deps, `Karten-Auswertung geschichtet für ${sizeLabel}`)]
+      : []),
     ...stands.map((stand) => outcomesStandSection(h, stand, deps)));
 }
 
@@ -332,6 +332,83 @@ function outcomesCardTable(h, cards, deps, caption) {
       h("th", { scope: "col" }, "Nicht in Starthand (Siege inkl. Remis / n)"),
       h("th", { scope: "col" }, "Differenz & 95 %-Intervall"))),
     h("tbody", {}, sorted.map((card) => outcomesCardRow(h, card, deps)))));
+}
+
+// The forest plot of the card deltas (Bold-UX S2): the same published figures as the table
+// below it — difference and 95 % interval per card, from the same aggregate — as points and
+// whiskers on one shared pp axis (symmetric around zero, wide enough for every interval),
+// in the table's own order. A card without a measured difference gets no point and no
+// whisker, only its "zu wenig Daten" note — never a point at zero.
+function outcomesForestRows(cards) {
+  const list = (Array.isArray(cards) ? cards : []).filter((c) => c && typeof c === "object");
+  const sorted = list.slice().sort((a, b) => {
+    const oa = OUTCOMES_CARD_ORDER[a.status] ?? 9;
+    const ob = OUTCOMES_CARD_ORDER[b.status] ?? 9;
+    return oa !== ob ? oa - ob : String(a.card).localeCompare(String(b.card));
+  });
+  let domain = 5;
+  const rows = sorted.map((c) => {
+    const ci = Array.isArray(c.difference_ci95_pp) && c.difference_ci95_pp.length === 2
+      ? c.difference_ci95_pp
+      : null;
+    const measured = c.status === "MEASURED"
+      && c.difference_pp !== null && c.difference_pp !== undefined && Number.isFinite(Number(c.difference_pp))
+      && ci !== null && Number.isFinite(Number(ci[0])) && Number.isFinite(Number(ci[1]));
+    if (measured) domain = Math.max(domain, Math.abs(Number(ci[0])), Math.abs(Number(ci[1])));
+    return {
+      card: String(c.card || ""),
+      measured: Boolean(measured),
+      differencePp: measured ? Number(c.difference_pp) : null,
+      ci95Pp: measured ? [Number(ci[0]), Number(ci[1])] : null,
+    };
+  });
+  return { domainPp: domain, rows };
+}
+
+const OUTCOMES_SVG_NS = "http://www.w3.org/2000/svg";
+function outcomesForestPlot(h, cards) {
+  const model = outcomesForestRows(cards);
+  if (!model.rows.length) return null;
+  if (typeof document === "undefined" || typeof document.createElementNS !== "function") return null;
+  const mk = (tag, attrs, text) => {
+    const node = document.createElementNS(OUTCOMES_SVG_NS, tag);
+    for (const [key, value] of Object.entries(attrs || {})) node.setAttribute(key, String(value));
+    if (text !== undefined) node.textContent = String(text);
+    return node;
+  };
+  const plotX = 180;
+  const plotW = 290;
+  const valueX = 478;
+  const rowH = 16;
+  const height = model.rows.length * rowH + 18;
+  const x = (v) => plotX + ((v + model.domainPp) / (2 * model.domainPp)) * plotW;
+  const svg = mk("svg", {
+    class: "forest-plot",
+    viewBox: `0 0 640 ${height}`,
+    role: "img",
+    "aria-label": "Forest-Plot der Karten-Differenzen: Punkt ist die Differenz, Linie das 95 %-Intervall",
+  });
+  svg.append(mk("line", { class: "forest-zero", x1: x(0), y1: 2, x2: x(0), y2: height - 14 }));
+  model.rows.forEach((row, i) => {
+    const cy = 8 + i * rowH;
+    svg.append(mk("text", { class: "forest-name", x: 0, y: cy + 3.5, "font-size": 11 }, row.card));
+    if (row.measured) {
+      const lo = x(row.ci95Pp[0]);
+      const hi = x(row.ci95Pp[1]);
+      svg.append(mk("line", { class: "forest-whisker", x1: lo, y1: cy, x2: hi, y2: cy }));
+      svg.append(mk("line", { class: "forest-whisker", x1: lo, y1: cy - 3, x2: lo, y2: cy + 3 }));
+      svg.append(mk("line", { class: "forest-whisker", x1: hi, y1: cy - 3, x2: hi, y2: cy + 3 }));
+      svg.append(mk("circle", { class: "forest-point", cx: x(row.differencePp), cy, r: 3 }));
+      svg.append(mk("text", { class: "forest-value", x: valueX, y: cy + 3.5, "font-size": 10 },
+        `${outcomesPp(row.differencePp)} ${outcomesPpInterval(row.ci95Pp)}`));
+    } else {
+      svg.append(mk("text", { class: "forest-value", x: valueX, y: cy + 3.5, "font-size": 10 }, "zu wenig Daten"));
+    }
+  });
+  svg.append(mk("text", { class: "forest-value", x: plotX, y: height - 2, "font-size": 9 }, `−${StudioUI.num(model.domainPp, 0)} pp`));
+  svg.append(mk("text", { class: "forest-value", x: x(0) - 3, y: height - 2, "font-size": 9 }, "0"));
+  svg.append(mk("text", { class: "forest-value", x: plotX + plotW - 34, y: height - 2, "font-size": 9 }, `+${StudioUI.num(model.domainPp, 0)} pp`));
+  return svg;
 }
 
 // One stratum as its own section: every axis by its value or its unknown label with the reason
@@ -473,8 +550,9 @@ async function renderCardOutcomes(slot, deps) {
     return;
   }
 
+  const forest = outcomesForestPlot(h, data.cards);
   const table = outcomesCardTable(h, data.cards, deps, "Karten-Auswertung aus simulierten Partien (Starthand gegen nicht in Starthand)");
-  slot.replaceChildren(...StudioUI.kids(h("h3", {}, title), fixedNote, dirtyNote, ...meta, standNote, playedNote, table, ...sections));
+  slot.replaceChildren(...StudioUI.kids(h("h3", {}, title), fixedNote, dirtyNote, ...meta, standNote, playedNote, forest, table, ...sections));
 }
 
 if (typeof module !== "undefined" && module.exports) {
@@ -492,6 +570,8 @@ if (typeof module !== "undefined" && module.exports) {
     outcomesReasonText,
     outcomesTableSize,
     outcomesPlayedNote,
+    outcomesForestRows,
+    outcomesForestPlot,
     OUTCOMES_AXES,
     renderCardOutcomes,
   };
