@@ -859,6 +859,7 @@ def test_a_foreign_deck_is_only_allowed_for_a_control_copy_never_for_a_main_arm(
     main = cast(list[dict[str, object]], _campaign(revs)["main"])
     main[0] = {**main[0], "variant": {"revision_id": revs["other"]}}
     _refused(lab, store, "kein Stand des Decks", main=main)
+    assert lab["started"] == []  # refused at registration, before any game
 
 
 @pytest.mark.parametrize(

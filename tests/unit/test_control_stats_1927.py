@@ -230,7 +230,9 @@ ALL_STATES = (
 
 
 def test_gate_passes_only_when_every_control_passes() -> None:
-    for pair in itertools.product(ALL_STATES, repeat=2):
+    pairs = list(itertools.product(ALL_STATES, repeat=2))
+    assert len(pairs) == len(ALL_STATES) ** 2
+    for pair in pairs:
         gate = cs.fold_gate(dict(zip(("a", "b"), pair, strict=True)))
         assert (gate["state"] == cs.PASS) == (pair == (cs.PASS, cs.PASS)), pair
 

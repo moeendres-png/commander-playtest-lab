@@ -447,7 +447,11 @@ def start_experiment(
     data_path = Path(data_folder).resolve()
     raw_plan = plan.model_dump(by_alias=True, mode="json")
     foreign_ok = campaign is not None and campaign.get("role") == "control"
-    resolved = resolve_plan(store, plan, allow_foreign_variant_deck=foreign_ok)
+    resolved = (
+        resolve_plan(store, plan, allow_foreign_variant_deck=True)
+        if foreign_ok
+        else resolve_plan(store, plan)
+    )
     seeds = cast(dict[str, object], resolved["seeds"])
     check_seed_register(
         store, plan.deck_id, plan.purpose, int(str(seeds["first"])), int(str(seeds["last"]))
