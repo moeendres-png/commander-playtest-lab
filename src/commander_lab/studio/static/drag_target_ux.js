@@ -14,21 +14,21 @@ const StudioDragTargetUX = (() => {
       return { draggable: false };
     }
     let arrowKind = "action";
-    let dropHint = "⚡ Loslassen: Aktion ausführen";
+    let dropHint = "⚡ Release: run action";
     if (info.actionKind === "play_land") {
       arrowKind = "land";
-      dropHint = "🌱 Loslassen: Land aufs Feld spielen";
+      dropHint = "🌱 Release: play land onto the battlefield";
     } else if (info.actionKind === "cast_spell") {
       arrowKind = "spell";
       dropHint = info.manaPreview && info.manaPreview.hasCost
-        ? "✨ Loslassen: Mana-Vorschau / Wirken"
-        : "✨ Loslassen: Zauber wirken";
+        ? "✨ Release: mana preview / cast"
+        : "✨ Release: cast spell";
     }
     return {
       draggable: true,
       kind: "hand",
       objectId: info.objectId || null,
-      name: info.name || "Karte",
+      name: info.name || "Card",
       actionKind: info.actionKind || "activated_ability",
       primaryOptionId: String(info.primaryOptionId),
       dropMode: "board",
@@ -44,7 +44,7 @@ const StudioDragTargetUX = (() => {
     if (!clickModel.decisionId || clickModel.decisionId !== pending.decision_id) {
       return { draggable: false };
     }
-    const cardName = name || "Karte";
+    const cardName = name || "Card";
     if (clickModel.kind === "attacker" && objectId === clickModel.asked) {
       return {
         draggable: true,
@@ -53,7 +53,7 @@ const StudioDragTargetUX = (() => {
         name: cardName,
         dropMode: "targets",
         arrowKind: "attack",
-        dropHint: "⚔️ Auf Gegner oder Planeswalker ziehen",
+        dropHint: "⚔️ Drag onto an opponent or planeswalker",
       };
     }
     if (clickModel.kind === "blocker" && objectId === clickModel.asked) {
@@ -64,7 +64,7 @@ const StudioDragTargetUX = (() => {
         name: cardName,
         dropMode: "targets",
         arrowKind: "block",
-        dropHint: "🛡️ Auf Angreifer ziehen (Staging)",
+        dropHint: "🛡️ Drag onto an attacker (staging)",
       };
     }
     const entry = clickModel.objects && clickModel.objects[objectId];
@@ -76,7 +76,7 @@ const StudioDragTargetUX = (() => {
         name: cardName,
         dropMode: "board",
         arrowKind: "action",
-        dropHint: "⚡ Auf Spielfeld ziehen: Aktion wählen",
+        dropHint: "⚡ Drag onto the battlefield: choose action",
       };
     }
     return { draggable: false };

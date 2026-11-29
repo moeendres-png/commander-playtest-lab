@@ -210,11 +210,13 @@ def test_partie_torch_arc_static_wiring() -> None:
     assert '"Next"' in partie_js  # the next-seat pill is a new, English UI string
     assert "Grid view" in partie_js and "Arc view" in partie_js
 
-    # Spotlight: warm-gold frame for the active seat, resting seats recede in chrome only.
-    assert ".seat.torch-active{border-color:var(--gold)" in partie_css
+    # Spotlight: warm-amber frame for the active seat, resting seats recede in chrome only.
+    # (Colour re-host on the merge stand: --gold is reserved for .seat.human-turn
+    # alone by the foundation guard, #1965/#1977 — the torch uses --warn amber.)
+    assert ".seat.torch-active{border-color:var(--warn)" in partie_css
     assert ".seat.torch-rest .seat-head,.seat.torch-rest .zone-title{opacity:.88}" in partie_css
     assert (
-        ".torch-arc{fill:none;stroke:var(--gold);stroke-width:2" in partie_css
+        ".torch-arc{fill:none;stroke:var(--warn);stroke-width:2" in partie_css
     )  # the 2px torch arc
 
     # Arc layout: four-column horseshoe, bay in the center, own seat on the near row,
@@ -812,16 +814,16 @@ __PARTIE_JS__
 
     at_start = out["atStart"]
     assert "Turn order" in at_start["modeBarText"]
-    assert "next: Sitz 2" in at_start["modeBarText"]
+    assert "next: Seat 2" in at_start["modeBarText"]
     assert "(projected)" in at_start["modeBarText"]  # no transition observed yet
     assert at_start["compass"] is not None
-    assert "Sitz 2 is next (projected)" in at_start["compass"]
+    assert "Seat 2 is next (projected)" in at_start["compass"]
 
     at_f2 = out["atF2"]
-    assert "next: Sitz 4" in at_f2["modeBarText"]
+    assert "next: Seat 4" in at_f2["modeBarText"]
     assert "(projected)" not in at_f2["modeBarText"]  # observed clockwise: no marker
     assert at_f2["compass"] is not None
-    assert "Sitz 4 is next" in at_f2["compass"]
+    assert "Seat 4 is next" in at_f2["compass"]
     assert "(projected)" not in at_f2["compass"]
 
     arc_focus = out["arcFocus"]
@@ -831,7 +833,7 @@ __PARTIE_JS__
     after_esc1 = out["afterEsc1"]  # one Escape leaves the arc, focus seat survives
     assert "arc-mode" not in after_esc1["tableClass"]
     assert "focus-mode" in after_esc1["tableClass"]
-    assert "Fokus-Ansicht" in after_esc1["modeBarText"]
+    assert "Focus view" in after_esc1["modeBarText"]
     assert after_esc1["arcPressed"] == "false" and after_esc1["gridPressed"] == "true"
 
     after_esc2 = out["afterEsc2"]  # the second Escape releases the focus seat
