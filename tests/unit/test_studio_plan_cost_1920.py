@@ -157,6 +157,29 @@ def test_route_returns_cost_table_and_target_pp_is_validated() -> None:
     assert client.get("/api/simulations/paired-plan?budget_pairs=80&target_pp=0").status_code == 422
 
 
+def test_route_target_pp_has_a_real_bound_so_one_get_cannot_hold_a_worker() -> None:
+    import time
+
+    from fastapi.testclient import TestClient
+
+    from commander_lab.studio.web import create_app
+
+    client = TestClient(create_app())
+    for bad in ("0.01", "1e-300", "0.99", "100.5", "nan"):
+        response = client.get(
+            f"/api/simulations/paired-plan?budget_pairs=80&table_size=4&target_pp={bad}"
+        )
+        assert response.status_code == 422, bad
+    for good in ("1", "1.0", "100"):
+        started = time.monotonic()
+        response = client.get(
+            f"/api/simulations/paired-plan?budget_pairs=80&table_size=4&target_pp={good}"
+        )
+        assert response.status_code == 200, good
+        assert time.monotonic() - started < 2.0, good
+        assert response.json()["cost_table"]["target_pp"] == float(good)
+
+
 # ---- the page: plancost.js ------------------------------------------------------------------
 
 
@@ -247,3 +270,40 @@ def test_hook_in_paired_js_is_display_only() -> None:
     # no new blocker on the start path: it still only depends on the seat lock
     assert "startBtn.disabled = tableLocked();" in paired
     assert "below_detection_limit" not in paired
+    # the hook degrades to no table when plancost.js is not loaded (older pages, other tests)
+    assert 'typeof renderPlanCost === "function"' in paired
+
+
+def test_target_input_is_in_the_form_and_sent_as_target_pp() -> None:
+    paired = (STATIC / "paired.js").read_text(encoding="utf-8")
+    assert 'id: "paired-target-input"' in paired and "Ziel-Differenz (pp)" in paired
+    assert 'min: "1"' in paired.split('id: "paired-target-input"')[0].rsplit("h(", 1)[1]
+    assert "targetInput.addEventListener" in paired
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    script = (
+        "const StudioUI = {num: (v, d = 0) => Number(v)};\n" + paired + "\nconst urls = [];\n"
+        "const api = async (url) => { urls.push(url); return {}; };\n"
+        "(async () => {\n"
+        "  await loadPairedTablePlan(api, 80, { seats: 4, rotate: true, pod: '' }, 0, 8);\n"
+        "  await loadPairedTablePlan(api, 80, { seats: 4, rotate: true, pod: '' }, 0);\n"
+        "  process.stdout.write(JSON.stringify({urls, clamp: ['abc', '0.2', '250', '8', ''].map(pairedTargetPp), query: ['5', '8', ''].map(pairedTargetQuery)}));\n"
+        "})();\n"
+    )
+    done = subprocess.run(
+        [node, "-e", script], capture_output=True, text=True, check=True, timeout=30
+    )
+    out = json.loads(done.stdout)
+    assert "target_pp=8" in out["urls"][0] and "target_pp" not in out["urls"][1]
+    assert out["clamp"] == [5, 1, 100, 8, 5]
+    # the default 5 pp is not sent, so the existing plan URL stays as it was
+    assert out["query"] == [None, 8, None]
+
+
+def test_page_states_with_and_without_warning_follow_the_target() -> None:
+    low = _cost(1000, 4, 5.0)
+    enough = _cost(1000, 4, 8.0)
+    low_view, ok_view = _views(low, enough)
+    assert isinstance(low_view["warning"], str) and "für 5 pp" in str(low_view["warning"])
+    assert ok_view["warning"] is None

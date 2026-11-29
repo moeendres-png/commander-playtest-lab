@@ -176,11 +176,23 @@ function planPairedLines(plan, thresholdPp) {
 
 // The plan of a table (also a locked one): the usual plan lines and the table block of the backend.
 // A refusal (a preset with too few decks) is not caught here: the dialog shows its text.
-async function loadPairedTablePlan(api, budgetPairs, table, thresholdPp) {
+async function loadPairedTablePlan(api, budgetPairs, table, thresholdPp, targetPp) {
   const query = [`budget_pairs=${encodeURIComponent(budgetPairs)}`, `table_size=${encodeURIComponent(table.seats)}`, `rotate_seats=${table.rotate ? "true" : "false"}`];
   if (table.pod) query.push(`pod=${encodeURIComponent(table.pod)}`);
+  if (targetPp !== undefined && targetPp !== null) query.push(`target_pp=${encodeURIComponent(targetPp)}`);
   const plan = await api(`/api/simulations/paired-plan?${query.join("&")}`);
   return { lines: planPairedLines(plan, thresholdPp), table: plan.table || null, cost: plan.cost_table || null };
+}
+
+// The target difference of the cost table (pp): the server accepts 1 to 100, default 5.
+function pairedTargetPp(raw) {
+  const value = parseFloat(raw);
+  return Number.isFinite(value) ? Math.min(100, Math.max(1, value)) : 5;
+}
+// The default is not sent: the server's default is the same 5 pp (one URL as before).
+function pairedTargetQuery(raw) {
+  const value = pairedTargetPp(raw);
+  return value === 5 ? undefined : value;
 }
 
 // Ask the backend for the plan and format it; the dialog only shows what this returns.
@@ -1071,6 +1083,7 @@ function renderPairedComparisonSection(body, deps) {
   const thresholdInput = h("input", { type: "number", value: "0", step: "0.5", class: "seed-input", id: "paired-threshold-input" });
   const workersInput = h("input", { type: "number", value: "4", min: "1", max: "16", class: "seed-input", id: "paired-workers-input" });
   const gamesPerJvmInput = h("input", { type: "number", value: "16", min: "1", max: "24", class: "seed-input", id: "paired-games-per-jvm-input" });
+  const targetInput = h("input", { type: "number", value: "5", min: "1", max: "100", step: "0.5", class: "seed-input", id: "paired-target-input" });
   const rotateCheck = h("input", { type: "checkbox", checked: true, id: "paired-rotate-check" });
   const rotateText = h("span", { id: "paired-rotate-text" }, `Sitze 1–${PAIRED_DEFAULT_SEATS} rotieren`);
   const tableNote = pairedLockNote() ? h("p", { class: "note note-compact", id: "paired-table-note" }, pairedLockNote()) : null;
@@ -1092,7 +1105,7 @@ function renderPairedComparisonSection(body, deps) {
   const refreshPlan = async () => {
     const mine = ++planRequest;
     try {
-      const planned = await loadPairedTablePlan(deps.api, budgetSelect.value, { seats: tableSeats(), rotate: rotateCheck.checked, pod: podSelect.value }, thresholdInput.value);
+      const planned = await loadPairedTablePlan(deps.api, budgetSelect.value, { seats: tableSeats(), rotate: rotateCheck.checked, pod: podSelect.value }, thresholdInput.value, pairedTargetQuery(targetInput.value));
       if (mine !== planRequest) return;
       const lines = [...(planned.table ? pairedTableLines(planned.table) : []), ...planned.lines];
       planBox.replaceChildren(...lines.map((line) => h("p", { class: "note note-compact" }, line)), ...(planned.cost && typeof renderPlanCost === "function" ? [renderPlanCost(h, planned.cost)] : []));
@@ -1105,6 +1118,7 @@ function renderPairedComparisonSection(body, deps) {
   budgetSelect.addEventListener("change", () => { updateEstimate(); refreshPlan(); });
   rotateCheck.addEventListener("change", () => { fillBudgets(tableSeats(), rotateCheck.checked); updateEstimate(); refreshPlan(); });
   thresholdInput.addEventListener("change", refreshPlan);
+  targetInput.addEventListener("change", refreshPlan);
   workersInput.addEventListener("change", updateEstimate);
   workersInput.addEventListener("input", updateEstimate);
   updateTable();
@@ -1159,6 +1173,7 @@ function renderPairedComparisonSection(body, deps) {
     h("label", {}, "Budget", budgetSelect),
     h("label", {}, "Sequential-Look", lookSelect),
     h("label", {}, "Schwelle (pp)", thresholdInput),
+    h("label", {}, "Ziel-Differenz (pp)", targetInput),
     h("label", {}, "Basis-Seed", seedInput),
     h("label", {}, "Worker", workersInput),
     h("label", {}, "Partien / JVM", gamesPerJvmInput),

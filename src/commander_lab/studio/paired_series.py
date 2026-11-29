@@ -663,7 +663,7 @@ def planned_with_cost_table(
     seats = max(1, int(seats_per_seed))
     sd = planning_pair_sd(table_size)
     cost = plan_cost.plan_cost_table(
-        budget_pairs=int(plan["budget_pairs"]),  # type: ignore[call-overload]
+        budget_pairs=cast(int, plan["budget_pairs"]),
         target_pp=target_pp,
         seats_per_seed=seats,
         sd=sd,

@@ -1850,7 +1850,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         rotate_seats: bool = True,
         pod: str | None = None,
         target_pp: float = Query(
-            default=paired_series.PLANNING_REFERENCE_EFFECT_PP, gt=0.0, le=100.0
+            default=paired_series.PLANNING_REFERENCE_EFFECT_PP, ge=1.0, le=100.0
         ),
     ) -> dict[str, object]:
         """Pre-run plan of a paired series: detectable difference and its assumptions.

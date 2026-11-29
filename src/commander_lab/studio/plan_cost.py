@@ -145,5 +145,5 @@ def plan_cost_table(
         "budget_detectable_pp_high": (
             None if budget_low is None else round(budget_low * math.sqrt(design_effect), 1)
         ),
-        "below_detection_limit": budget < target_high,
+        "below_detection_limit": budget < target_high or seeds < 2,
     }
