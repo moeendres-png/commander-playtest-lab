@@ -334,6 +334,22 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .seat.focused .card.tapped img,.seat.focused .card.tapped .nocard{left:18px;top:-18px}
 .seat.compact-tile{order:1;padding:var(--sp-2) var(--sp-3)}
 .seat.compact-tile .zone-title,.seat.compact-tile .cards,.seat.compact-tile .commander-line{display:none}
+/* Tisch-Kontraktion, Gedenk-Plakette & Final-Duell (#1942, MP-17) — reine Anzeige
+   veröffentlichter Frame-Werte (player.lost, Leben, Commander-Schaden je einzelnem
+   Kommandanten). Die Grid-Klassen (seats-N nach Überlebenden, contracted, duel) und die
+   Plaketten-/Duell-Modelle benennt StudioBoardUX (tableContractionModel,
+   contractionGridClasses, duelBalanceModel); partie.js wendet den Layout-Stand nur an,
+   solange keine menschliche Entscheidung offen ist. Platzierung, Verlustgrund und
+   Verursacher sind A-22-Daten und werden nicht publiziert (#1905) — die Plakette zeigt
+   sie als unbekannt, statt sie aus der Ausscheidungs-Reihenfolge abzuleiten. */
+.seat.plaque{border-style:dashed;background:color-mix(in srgb,var(--panel) 84%,var(--bg));padding:var(--sp-2) var(--sp-3)}
+.seat.plaque .zone-title{margin-top:var(--sp-1)}
+.plaque-unknown{display:flex;flex-wrap:wrap;gap:var(--sp-1);margin-top:var(--sp-1);color:var(--muted);font-size:var(--fs-s);font-variant-numeric:tabular-nums}
+.finale-banner{font-weight:800;letter-spacing:.03em;border:1px solid var(--accent);border-radius:var(--radius-pill);padding:var(--sp-0) var(--sp-3);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+#table.duel .seat.duel-seat .card,#table.duel .seat.duel-seat .card img,#table.duel .seat.duel-seat .card .nocard{width:92px}
+#table.duel .seat.duel-seat .card img,#table.duel .seat.duel-seat .card .nocard{height:112px}
+#table.duel .seat.duel-seat .card.tapped{width:112px;height:92px}
+#table.duel .seat.duel-seat .card.tapped img,#table.duel .seat.duel-seat .card.tapped .nocard{left:10px;top:-10px}
 .table-mode-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-2) var(--s4);background:color-mix(in srgb,var(--accent) 12%,var(--panel));border-bottom:1px solid var(--accent);font-size:var(--fs-m)}
 .table-mode-bar[hidden]{display:none}
 .seat.life-warn{border-color:var(--warn);box-shadow:0 0 12px 1px color-mix(in srgb,var(--warn) 45%,transparent)}

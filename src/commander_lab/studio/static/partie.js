@@ -32,7 +32,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, holdToConfirm: true, pollFailures: 0, revision: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", seatKeys: [], poll: 0 };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, holdToConfirm: true, pollFailures: 0, revision: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", seatKeys: [], poll: 0, appliedTable: null };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -1049,8 +1049,32 @@ function toggleFocusSeat(seat) {
   closeBoardMenu(false);
   render();
 }
+// MP-17 (#1942): the ONE layout truth for grid, mode bar and panels alike — the
+// applied table renderView froze (state.appliedTable), or, before the first
+// freeze exists, the frame's current contraction model. Panels must read the
+// same fallback the grid uses: a rejoin whose very first render already sits
+// at the live tail with a decision open has no frozen table yet, and reading
+// the raw state.appliedTable there would show full panels under a contracted
+// grid until the prompt closes.
+function effectiveTableLayout(frame, contractionModel) {
+  if (state.appliedTable) return state.appliedTable;
+  if (contractionModel) return contractionModel;
+  return typeof StudioBoardUX !== "undefined" && StudioBoardUX.tableContractionModel
+    ? StudioBoardUX.tableContractionModel(frame.players)
+    : null;
+}
 function seatPanel(player, frame) {
   const info = seatInfo(player.seat);
+  // MP-17 (#1942): a seat whose elimination the applied layout has taken over renders
+  // as a slim memorial plaque instead of the full panel. renderView owns the applied
+  // layout and freezes it while a human decision is open, so a panel can never flip
+  // its shape mid-targeting. The finished end frame has no contraction layout
+  // (classic full table), exactly as renderView computes it for the grid.
+  const viewFinished = state.index === state.frames.length - 1 && !state.running;
+  const layoutModel = viewFinished ? null : effectiveTableLayout(frame);
+  if (layoutModel && layoutModel.lostSeats.includes(player.seat)) {
+    return memorialPlaque(player, frame, info);
+  }
   const winners = (state.result && state.result.winner_seats) || [];
   const last = state.index === state.frames.length - 1 && !state.running;
   const isTargetSeat = Boolean(
@@ -1108,6 +1132,7 @@ function seatPanel(player, frame) {
     boardEmpty && "board-empty",
     isFocused && "focused",
     isCompactTile && "compact-tile",
+    layoutModel && layoutModel.duel && !player.lost && "duel-seat",
     player.lost && "out",
     last && winners.includes(player.seat) && "winner"
   ].filter(Boolean).join(" ");
@@ -1132,6 +1157,12 @@ function seatPanel(player, frame) {
   ].filter(Boolean).join(" ");
   const cmdMatrix = typeof StudioBoardUX !== "undefined"
     ? StudioBoardUX.buildCommanderMatrix(frame, player.seat, seatName)
+    : null;
+  // MP-17 (#1942): in the final duel the head-to-head balance replaces the full
+  // received-damage matrix in the two surviving panels (duelBalanceLine below).
+  const duelBalance = layoutModel && layoutModel.duel && !player.lost &&
+    typeof StudioBoardUX !== "undefined" && StudioBoardUX.duelBalanceModel
+    ? StudioBoardUX.duelBalanceModel(frame, player.seat, seatName)
     : null;
   const seatCombatEff = state.combatPreview && state.combatPreview.seatEffects
     ? state.combatPreview.seatEffects[player.seat]
@@ -1186,12 +1217,105 @@ function seatPanel(player, frame) {
             ? StudioPrompts.renderManaPoolPips(h, player.mana_pool)
             : h("span", { class: "stat" }, `Mana ${Object.entries(player.mana_pool).map(([color, amount]) => `${amount} ${POOL_COLORS[color] || color}`).join(", ")}`))
         : null),
-    frame.commanders ? commanderLine(frame.commanders[player.seat] || { commanders: [], received: [] }, cmdMatrix) : null,
+    duelBalance ? duelBalanceLine(duelBalance) : (frame.commanders ? commanderLine(frame.commanders[player.seat] || { commanders: [], received: [] }, cmdMatrix) : null),
     player.command.length ? h("div", null, h("div", { class: "zone-title" }, "Kommandozone"), h("div", { class: "cards" }, player.command.map((name, at) => cardTile(name, { small: true, objectId: (player.command_ids || [])[at] })))) : null,
     h("div", { class: "zone-title" }, `Spielfeld (${player.battlefield.length})`),
     h("div", { class: "cards" }, others.map((item) => permanentTile(item, frame))),
     lands.length ? h("div", { class: "cards lands" }, lands.map((item) => permanentTile(item, frame))) : null);
 }
+// MP-17 (#1942): the memorial plaque of an eliminated seat — a slim, still
+// inspectable stand-in for the dead board: seat identity, the published zone
+// counts with the usual zone viewers, the seat's commanders and the commander
+// damage it took (all engine-published frame values). The A-22 stamp data —
+// placement, loss reason and causer — is NOT published by the bridge (#1905),
+// so the plaque names all three as unknown; it never derives a placement from
+// the observed elimination order.
+function memorialPlaque(player, frame, info) {
+  const lifeInfo = typeof StudioBoardUX !== "undefined"
+    ? StudioBoardUX.lifeStatus(player)
+    : { displayLife: 0, dangerLevel: "eliminated", eliminated: true };
+  const isFocused = state.focusSeat === player.seat;
+  const classes = [
+    "seat",
+    "plaque",
+    "out",
+    isFocused && "focused",
+    state.focusSeat !== null && state.focusSeat !== player.seat && "compact-tile"
+  ].filter(Boolean).join(" ");
+  const yard = h("button", { type: "button", class: "stat link", title: "Friedhof ansehen", onclick: () => showZone(player, "graveyard") }, `Friedhof ${player.graveyard.length}`);
+  const exileList = player.exile || [];
+  const exileCount = player.exile_count || exileList.length;
+  const exileStat = exileCount
+    ? h("button", { type: "button", class: "stat link", title: "Exil ansehen", onclick: () => showZone(player, "exile") }, `Exil ${exileCount}`)
+    : null;
+  const cmdMatrix = typeof StudioBoardUX !== "undefined"
+    ? StudioBoardUX.buildCommanderMatrix(frame, player.seat, seatName)
+    : null;
+  const lands = grouped((player.battlefield || []).filter((card) => isLand(card.name)));
+  const others = grouped((player.battlefield || []).filter((card) => !isLand(card.name)));
+  return h("div", { class: classes, "data-seat": String(player.seat) },
+    h("div", { class: "seat-head" },
+      h("span", { class: "life eliminated", "data-danger": lifeInfo.dangerLevel }, String(lifeInfo.displayLife)),
+      h("b", { class: `s${player.seat}` }, seatName(player.seat)),
+      h("span", null, seatLabel(player.seat)),
+      h("span", { class: "muted" }, info.deck_id || ""),
+      h("span", { class: "pill bad" }, "Eliminated"),
+      h("button", {
+        type: "button",
+        class: "seat-focus-btn",
+        "aria-pressed": isFocused ? "true" : "false",
+        title: isFocused ? "Zurück zum Tisch-Raster" : `Sitz ${player.seat + 1} groß im Fokus anzeigen`,
+        onclick: () => toggleFocusSeat(player.seat)
+      }, isFocused ? "⊞ Raster" : "🔍 Fokus")),
+    h("div", { class: "seat-head" },
+      h("span", { class: "stat" }, `Hand ${player.hand_count ?? "?"}`),
+      h("span", { class: "stat" }, `Bibliothek ${player.library_count ?? "?"}`),
+      yard,
+      exileStat,
+      player.poison ? h("span", { class: "stat" }, `Gift ${player.poison}`) : null),
+    frame.commanders ? commanderLine(frame.commanders[player.seat] || { commanders: [], received: [] }, cmdMatrix) : null,
+    (player.battlefield || []).length ? h("div", null,
+      h("div", { class: "zone-title" }, `Spielfeld (${player.battlefield.length})`),
+      h("div", { class: "cards" }, others.map((item) => permanentTile(item, frame))),
+      lands.length ? h("div", { class: "cards lands" }, lands.map((item) => permanentTile(item, frame))) : null) : null,
+    h("div", {
+      class: "plaque-unknown",
+      title: "Placement, loss reason and causer are A-22 data: the bridge does not publish them (#1905), so the plaque says unknown instead of deriving them."
+    },
+      h("span", null, "Placement: unknown"),
+      h("span", null, "·"),
+      h("span", null, "Reason: unknown"),
+      h("span", null, "·"),
+      h("span", null, "Eliminated by: unknown")));
+}
+
+// MP-17 (#1942): the duel balance shown in each surviving panel instead of the
+// full commander matrix — commander damage between the two duelists only, per
+// single commander (engine values, never summed across commanders).
+function duelBalanceLine(balance) {
+  const chip = (row, verb) => h("span", {
+    class: `cmd-dmg-chip${row.level === "lethal" ? " lethal" : row.level === "warn" ? " warn" : ""}`,
+    "data-dmg-level": row.level,
+    title: "Commander damage of this one commander, value published by the engine"
+  }, `${row.total} ${verb} ${row.fromName}`, row.badgeText ? ` ${row.badgeText}` : null);
+  if (!balance.commanderDataKnown) {
+    return h("div", { class: "commander-line duel-balance" },
+      h("span", { class: "muted" }, "Duel balance: commander damage unknown — the engine publishes none in this frame"));
+  }
+  return h("div", { class: "commander-line duel-balance" },
+    h("span", { class: "muted" }, `Duel balance vs ${balance.opponentLabel}:`),
+    h("div", { class: "cmd-dmg-matrix" },
+      h("span", { class: "muted" }, "taken:"),
+      ...(balance.takenFromOpponent.length
+        ? balance.takenFromOpponent.map((r) => chip(r, "from"))
+        : [h("span", { class: "cmd-dmg-chip" }, "none")])),
+    h("div", { class: "cmd-dmg-matrix" },
+      h("span", { class: "muted" }, "dealt:"),
+      ...(balance.dealtToOpponent.length
+        ? balance.dealtToOpponent.map((r) => chip(r, "by"))
+        : [h("span", { class: "cmd-dmg-chip" }, "none")])));
+}
+
 function seatAria(seat, entry) {
   const options = entry.optionIds.map(offeredOption).filter(Boolean);
   const who = `${seatName(seat)} (${seatLabel(seat)})`;
@@ -2842,7 +2966,30 @@ function renderView() {
   if (state.focusSeat !== null && !frame.players.some((p) => p.seat === state.focusSeat)) {
     state.focusSeat = null;
   }
-  if (typeof StudioBoardUX !== "undefined" && StudioBoardUX.gridModeClass) {
+  // MP-17 (#1942): the table contracts around the seats still in the game — the grid
+  // follows the survivor count, eliminated seats become memorial plaques, and at two
+  // survivors the table is the final duel. The applied layout (state.appliedTable)
+  // only moves when no human decision is open: a layout shift must never land while
+  // the human is choosing targets (the issue's "0 Sprünge während Zielwahl"), so
+  // while a prompt is open the last applied layout stays frozen, panels included.
+  // The finished end frame keeps the classic full table with its result banner.
+  const viewFinished = state.index === state.frames.length - 1 && !state.running;
+  const contractionModel = typeof StudioBoardUX !== "undefined" && StudioBoardUX.tableContractionModel
+    ? StudioBoardUX.tableContractionModel(frame.players)
+    : null;
+  if (viewFinished) {
+    state.appliedTable = null;
+  } else if (contractionModel && !atLiveTail) {
+    state.appliedTable = contractionModel;
+  }
+  const layoutModel = viewFinished ? null : (typeof effectiveTableLayout === "function" ? effectiveTableLayout(frame, contractionModel) : (state.appliedTable || contractionModel));
+  const useContraction = Boolean(
+    layoutModel && layoutModel.contracted &&
+    typeof StudioBoardUX !== "undefined" && StudioBoardUX.contractionGridClasses
+  );
+  if (useContraction) {
+    table.className = StudioBoardUX.contractionGridClasses(layoutModel, state.focusSeat).join(" ");
+  } else if (typeof StudioBoardUX !== "undefined" && StudioBoardUX.gridModeClass) {
     table.className = StudioBoardUX.gridModeClass(frame.players.length, state.focusSeat).join(" ");
   } else if (table.classList && typeof table.classList.toggle === "function") {
     table.classList.toggle("one", frame.players.length <= 1);
@@ -2852,15 +2999,35 @@ function renderView() {
   const modeBar = $("table-mode-bar");
   if (modeBar) {
     modeBar.textContent = "";
+    let modeBarShown = false;
     if (state.focusSeat !== null) {
       modeBar.append(
         h("span", null, "Fokus-Ansicht: ", h("b", { class: `s${state.focusSeat}` }, seatName(state.focusSeat)), ` · ${seatLabel(state.focusSeat)}`),
         h("button", { type: "button", class: "seat-focus-btn", onclick: () => toggleFocusSeat(null) }, "⊞ Zurück zum Raster (Esc)")
       );
-      modeBar.hidden = false;
-    } else {
-      modeBar.hidden = true;
+      modeBarShown = true;
     }
+    if (layoutModel && layoutModel.duel) {
+      // MP-17 (#1942): FINALE banner for the last two seats, from published values
+      // only (names + life totals); the head-to-head commander balance stands in
+      // the two duel panels instead of the full matrix (duelBalanceLine).
+      const [duelA, duelB] = layoutModel.aliveSeats;
+      const duelPlayer = (seat) => frame.players.find((p) => p.seat === seat);
+      const duelLife = (seat) => {
+        const p = duelPlayer(seat);
+        const info = p && typeof StudioBoardUX !== "undefined" ? StudioBoardUX.lifeStatus(p) : null;
+        return info ? String(info.displayLife) : "?";
+      };
+      modeBar.append(
+        h("span", { class: "finale-banner", role: "status" },
+          "🏆 FINALE — ",
+          h("b", { class: `s${duelA}` }, seatName(duelA)), ` · ${duelLife(duelA)} life`,
+          " vs ",
+          h("b", { class: `s${duelB}` }, seatName(duelB)), ` · ${duelLife(duelB)} life`)
+      );
+      modeBarShown = true;
+    }
+    modeBar.hidden = !modeBarShown;
   }
   const finished = state.index === state.frames.length - 1 && !state.running;
   const banner = finished ? `banner:${JSON.stringify(state.result)}` : "";
@@ -2880,7 +3047,11 @@ function renderView() {
         Object.entries(previewObj.seatEffects || {}).map(([s, e]) => [s, e.delta, e.newLife, e.certain, e.lethal])
       ])
     : "";
-  const keys = frame.players.map((player) => JSON.stringify([player, frame.active_seat, frame.seat, humanPendingSeat, waitSeatSig, castingSig, frame.commanders, state.focusSeat, finished, clickSig, stagedSourcesSig, previewSig]));
+  // The applied MP-17 layout is part of every panel key: when the contraction moves
+  // (an elimination takes effect, the duel begins), the affected panels re-render in
+  // their new shape even though the frame row itself did not change again.
+  const layoutSig = layoutModel && layoutModel.contracted ? JSON.stringify([layoutModel.lostSeats, layoutModel.duel]) : "";
+  const keys = frame.players.map((player) => JSON.stringify([player, frame.active_seat, frame.seat, humanPendingSeat, waitSeatSig, castingSig, frame.commanders, state.focusSeat, finished, clickSig, stagedSourcesSig, previewSig, layoutSig]));
   if (table.dataset.banner !== banner || keys.length !== state.seatKeys.length) {
     table.textContent = ""; state.seatKeys = []; table.dataset.banner = banner;
     if (finished) {
@@ -3335,7 +3506,7 @@ function abortHeldRequest() {
   if (state.pollAbort) { state.pollAbort.abort(); state.pollAbort = null; }
 }
 function resetFrames() {
-  Object.assign(state, { frames: [], lines: [], logRuns: [], seatKeys: [] });
+  Object.assign(state, { frames: [], lines: [], logRuns: [], seatKeys: [], appliedTable: null });
   $("log").textContent = ""; $("table").textContent = ""; delete $("table").dataset.banner;
 }
 async function loadMoreOnce(hold, prefetched) {
@@ -3427,7 +3598,7 @@ async function openGame(gameId) {
   setPlaying(false); clearTimeout(state.poll); abortHeldRequest(); state.followGen += 1;
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
-  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, pollFailures: 0, revision: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
+  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], appliedTable: null, header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, pollFailures: 0, revision: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
   if ($("postgame-sheet")) { $("postgame-sheet").hidden = true; $("postgame-sheet").textContent = ""; if ($("postgame-sheet").dataset) delete $("postgame-sheet").dataset.gameId; }
   if ($("log-search")) $("log-search").value = "";
   if ($("table-mode-bar")) $("table-mode-bar").hidden = true;

@@ -444,6 +444,7 @@ const fetch = async (path) => {{
     seatCount: seatPanels.length,
     elimContainsNeg17: elimText.includes("-17"),
     elimTextSample: elimText.slice(0, 60),
+    elimIsPlaque: elimSeat.className.includes("plaque"),
     seat1Danger: seatPanels[1].className,
     seat2Spotlight: seatPanels[2].className,
     focusClasses,
@@ -463,12 +464,18 @@ const fetch = async (path) => {{
     out = _run_node(script)
     assert out["seatCount"] == 6
     assert out["elimContainsNeg17"] is False
-    assert "ausgeschieden" in out["elimTextSample"]
+    # Re-hosted for MP-17 (#1942): an eliminated seat in a contracted table renders
+    # as the memorial plaque (English "Eliminated" pill) instead of the full panel
+    # with the German "ausgeschieden" pill; the no-negative-life rule is unchanged.
+    assert out["elimIsPlaque"] is True
+    assert "Eliminated" in out["elimTextSample"]
     assert "life-critical" in out["seat1Danger"]
     assert "casting-spotlight" in out["seat2Spotlight"]
     assert "focus-mode" in out["focusClasses"]
     assert out["modeBarHiddenWhenFocused"] is False
-    assert out["gridClasses"] == "seats-6"
+    # Re-hosted for MP-17 (#1942): seat 3 is out in this frame, so the grid follows
+    # the five survivors (seat order itself is unchanged, all six seats stay shown).
+    assert out["gridClasses"] == "seats-5 contracted"
     assert out["stackItems"] == 3
     assert "#1" in out["stackFirstText"]
     assert out["groupedTriggerCount"] == 1

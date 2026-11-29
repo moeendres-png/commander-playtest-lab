@@ -113,6 +113,89 @@ const StudioBoardUX = (() => {
     return { owned, rows };
   }
 
+  // ---- MP-17 (#1942): table contraction on elimination --------------------------------
+  // Pure projections of the engine-published lost flags in a frame: the table grid
+  // contracts to the seats still in the game, an eliminated seat's panel becomes a
+  // slim memorial plaque, and at two survivors the table is the final duel.
+  // What this layer must never produce: the A-22 stamp data. Placement (including
+  // ties), the engine's loss reason and the causer are NOT published by the bridge
+  // (#1905), so the plaque names all three as unknown — a placement is never
+  // derived from the observed elimination order, and no rule is computed here.
+
+  function sortedSeatList(players) {
+    const seats = (Array.isArray(players) ? players : [])
+      .map((p) => (p && Number.isInteger(p.seat) ? p.seat : null))
+      .filter((s) => s !== null);
+    return [...new Set(seats)].sort((a, b) => a - b);
+  }
+
+  // The contraction state of one frame: which seats are still in the game and
+  // which are out, in clockwise seat order (the seat ring never reorders).
+  function tableContractionModel(players) {
+    const list = Array.isArray(players) ? players : [];
+    const seats = sortedSeatList(list);
+    const lost = new Set(
+      list.filter((p) => p && p.lost && Number.isInteger(p.seat)).map((p) => p.seat)
+    );
+    const aliveSeats = seats.filter((s) => !lost.has(s));
+    const lostSeats = seats.filter((s) => lost.has(s));
+    return {
+      seats,
+      aliveSeats,
+      lostSeats,
+      total: seats.length,
+      survivors: aliveSeats.length,
+      contracted: lostSeats.length > 0,
+      duel: aliveSeats.length === 2,
+    };
+  }
+
+  // Grid classes for a contraction model: the base grid follows the SURVIVOR
+  // count (gridModeClass), plus the contraction/duel markers. A focus seat is a
+  // seat number, so it is validated against the SURVIVING seats — gridModeClass
+  // validates against the seat count, which would drop the focus layout once the
+  // survivor count falls below the focused seat's number, and a focus on an
+  // eliminated seat (a plaque, not a board) must not switch the table either.
+  function contractionGridClasses(model, focusSeat) {
+    const m = model && typeof model === "object" ? model : tableContractionModel([]);
+    const classes = gridModeClass(m.survivors, null);
+    if (Number.isInteger(focusSeat) && Array.isArray(m.aliveSeats) && m.aliveSeats.includes(focusSeat)) {
+      classes.push("focus-mode");
+    }
+    if (m.contracted) classes.push("contracted");
+    if (m.duel) classes.push("duel");
+    return classes;
+  }
+
+  // Head-to-head balance for the final duel, built from the same published matrix
+  // data as the per-seat commander line (buildCommanderMatrix): commander damage
+  // stays listed per single commander and is never summed across commanders.
+  // Returns null unless exactly two seats are alive and `seat` is one of them.
+  function duelBalanceModel(frame, seat, seatNameFn) {
+    if (!frame || typeof frame !== "object") return null;
+    const model = tableContractionModel(frame.players);
+    if (!model.duel || !model.aliveSeats.includes(seat)) return null;
+    const opponent = model.aliveSeats.find((s) => s !== seat);
+    const players = Array.isArray(frame.players) ? frame.players : [];
+    const mine = players.find((p) => p && p.seat === seat) || null;
+    const opp = players.find((p) => p && p.seat === opponent) || null;
+    const myMatrix = buildCommanderMatrix(frame, seat, seatNameFn);
+    const oppMatrix = buildCommanderMatrix(frame, opponent, seatNameFn);
+    return {
+      seat,
+      opponent,
+      seatLabel: formatSeatName(seat, seatNameFn),
+      opponentLabel: formatSeatName(opponent, seatNameFn),
+      myLife: mine && Number.isFinite(mine.life) ? mine.life : null,
+      opponentLife: opp && Number.isFinite(opp.life) ? opp.life : null,
+      myPoison: mine && Number.isFinite(mine.poison) ? mine.poison : 0,
+      opponentPoison: opp && Number.isFinite(opp.poison) ? opp.poison : 0,
+      takenFromOpponent: myMatrix ? myMatrix.rows.filter((r) => r.fromSeat === opponent) : [],
+      dealtToOpponent: oppMatrix ? oppMatrix.rows.filter((r) => r.fromSeat === seat) : [],
+      commanderDataKnown: Boolean(myMatrix || oppMatrix),
+    };
+  }
+
   function stripMarkupText(raw) {
     return String(raw || "")
       .replace(/<[^>]*>/g, " ")
@@ -363,6 +446,9 @@ const StudioBoardUX = (() => {
     lifeStatus,
     commanderDamageLevel,
     buildCommanderMatrix,
+    tableContractionModel,
+    contractionGridClasses,
+    duelBalanceModel,
     extractCardFromStackName,
     detectCastingSeat,
     annotateStackRail,
