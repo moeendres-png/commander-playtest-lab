@@ -268,6 +268,26 @@ def test_cross_host_foreign_host_expired_is_unknown(tmp_path: Path):
     assert lock.acquire() == "UNKNOWN"
 
 
+def test_cross_host_dir_without_lease_is_unknown_not_free(tmp_path: Path):
+    """P3 (review 7247364970): the mkdir/write gap must not read as FREE.
+
+    A lock directory that exists without a lease means a holder between the
+    atomic mkdir and its lease write (or a crashed writer) — UNKNOWN, and an
+    acquire must not steal the slot.
+    """
+    lock_dir = tmp_path / "lock"
+    lock_dir.mkdir()
+    lock = CrossHostLock(
+        lock_dir,
+        host_id="h",
+        boot_id="b",
+        pid=os.getpid(),
+        pid_start_time=process_start_time(os.getpid()),
+    )
+    assert lock.check_state() == "UNKNOWN"
+    assert lock.acquire() == "UNKNOWN"
+
+
 def test_cross_host_corrupt_lease_is_unknown(tmp_path: Path):
     lock_dir = tmp_path / "lock"
     lock_dir.mkdir()

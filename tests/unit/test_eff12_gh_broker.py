@@ -196,6 +196,28 @@ def test_etag_conditional_get_and_304(tmp_path: Path):
     assert broker.get("/repos/x") == {"a": 1}  # served from the ETag cache
 
 
+def test_etag_cache_invalidated_on_token_rotation(tmp_path: Path):
+    """P3 (review 7247364970): a fresh token must not reuse old ETags."""
+    calls = {"n": 0}
+
+    def handler(req, headers):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return FakeResponse({"a": 1}, headers={"ETag": '"v1"'})
+        # After rotation the broker must re-fetch unconditionally.
+        assert headers.get("if-none-match") is None
+        return FakeResponse({"a": 2}, headers={"ETag": '"v2"'})
+
+    opener = FakeOpener(handler)
+    broker = _broker(tmp_path, opener)
+    assert broker.get("/repos/x") == {"a": 1}
+    assert broker._etag_cache["/repos/x"][0] == '"v1"'
+    broker._token_expires_at = 0.0  # force the next call to rotate the token
+    assert broker.get("/repos/x") == {"a": 2}
+    assert opener.token_calls == 2
+    assert broker._etag_cache["/repos/x"][0] == '"v2"'
+
+
 def test_rate_limit_headers_tracked(tmp_path: Path):
     opener = FakeOpener(
         lambda req, headers: FakeResponse(

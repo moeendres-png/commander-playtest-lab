@@ -15,7 +15,9 @@ GitHub API independently:
   / ``x-ratelimit-reset`` response headers are tracked (never polled via
   ``GET /rate_limit``).
 - Conditional GETs: ETags are cached per URL and sent as ``If-None-Match``;
-  a 304 returns the cached body and costs no primary quota.
+  a 304 returns the cached body and costs no primary quota. The ETag cache
+  is dropped whenever a fresh installation token is obtained (token
+  rotation), so a cached body is never served under a new token.
 - Strict house 429 discipline: on HTTP 429 or a secondary-rate-limit 403 the
   broker stops the attempt immediately — no retry, ever. The stop is recorded
   (timestamp, Retry-After, reset) to a local JSONL stop log so no queued lane
@@ -157,6 +159,9 @@ class GitHubBroker:
         if not token:
             raise RuntimeError("GitHub App token exchange returned no token")
         self._token = token
+        # Token rotation: ETags were validated under the previous token, so
+        # the cached bodies must not answer a 304 under the new one.
+        self._etag_cache.clear()
         expires_at = body.get("expires_at")
         if isinstance(expires_at, str):
             try:

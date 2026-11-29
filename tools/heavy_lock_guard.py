@@ -13,9 +13,10 @@ State semantics (fail-closed):
 - ``STALE`` — heartbeat expired AND, for a lease from this host and boot, the
   recorded (pid, pid_start_time) is proven dead. Only a proven-STALE lease may
   be reclaimed, and only on the host that can prove it.
-- ``FREE``  — no lock directory / no lease exists.
+- ``FREE``  — no lock directory exists.
 - ``UNKNOWN`` — everything else (foreign host, unprovable liveness, corrupt
-  lease). UNKNOWN never steals a lock.
+  lease, a lock directory whose lease has not been written yet). UNKNOWN
+  never steals a lock.
 
 Process start times come from /proc on Linux and from GetProcessTimes on
 Windows; when no reliable start time exists the answer is None, which makes
@@ -284,7 +285,11 @@ class CrossHostLock:
         except Exception:
             return "UNKNOWN"  # corrupt lease: fail closed
         if lease is None:
-            return "FREE"
+            # The directory exists but holds no lease: a holder between the
+            # atomic mkdir and its lease write (or a crashed writer). That
+            # gap is not FREE — fail closed, exactly as _handle_existing
+            # treats the same state.
+            return "UNKNOWN"
         if time.time() - lease.heartbeat_at <= lease.ttl_sec:
             return "HELD"
         # Heartbeat expired: STALE only with proof of death on this host/boot.
