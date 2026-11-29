@@ -357,6 +357,242 @@ const StudioBoardUX = (() => {
     };
   }
 
+  // ---- MP-26 (#1951): clash recap from snapshot differences --------------------------------
+  // After a big clash the right rail shows one recap chip per clash, once the stack stands
+  // empty: net permanents and life deltas per seat between the snapshot before the clash and
+  // the snapshot that closed it. A clash qualifies through published frame values only:
+  // combat damage observed during the combat window (life lost plus damage newly marked on
+  // permanents) >= 15, a single-transition battlefield loss >= 4 (a wipe), a stack that
+  // reached >= 3 while at least one spell was cast, or an elimination. Everything here is a
+  // pure projection of engine-published values — no rule is computed, nothing is guessed.
+  //
+  // What the recap deliberately never does: name a "key card". The frames publish stack
+  // entries as bare names without event types (bridge audit #1933, Q8: a stack entry carries
+  // only object_id / name / controller_id), so no card can be safely identified as the one
+  // that decided the clash. The chip names the trigger kind and the published numbers only;
+  // a safe key-card naming needs a structured bridge event type that does not exist yet.
+  //
+  // Event kinds come from the one shared classification (classifyLogEntry above): the
+  // tracker counts the frames that classification calls a cast, so a deep stack of pure
+  // triggered/activated abilities never claims to be a stack war of spells. This section
+  // grows no second classifier, and the diff triggers classify nothing from text.
+  const RECAP_COMBAT_DAMAGE_MIN = 15;
+  const RECAP_WIPE_DROP_MIN = 4;
+  const RECAP_STACK_WAR_MIN = 3;
+
+  function recapSnapshot(frame) {
+    const f = frame && typeof frame === "object" ? frame : {};
+    const players = Array.isArray(f.players) ? f.players : [];
+    const seats = [];
+    let markedDamage = 0;
+    for (const p of players) {
+      if (!p || !Number.isInteger(p.seat)) continue;
+      const bf = Array.isArray(p.battlefield) ? p.battlefield : [];
+      for (const c of bf) {
+        if (c && Number.isFinite(c.damage)) markedDamage += c.damage;
+      }
+      seats.push({
+        seat: p.seat,
+        life: Number.isFinite(p.life) ? p.life : null,
+        lost: Boolean(p.lost),
+        permanents: bf.length,
+      });
+    }
+    seats.sort((a, b) => a.seat - b.seat);
+    return {
+      turn: Number.isInteger(f.turn) ? f.turn : null,
+      stackDepth: Array.isArray(f.stack) ? f.stack.length : 0,
+      combat: recapIsCombatFrame(f),
+      seats,
+      markedDamage,
+    };
+  }
+
+  function recapIsCombatFrame(frame) {
+    if (!frame || typeof frame !== "object") return false;
+    if (frame.phase === "combat") return true;
+    const c = frame.combat;
+    return Boolean(
+      c &&
+        ((Array.isArray(c.attacks) && c.attacks.length > 0) ||
+          (Array.isArray(c.blocks) && c.blocks.length > 0))
+    );
+  }
+
+  function recapSeatMap(snap) {
+    const map = new Map();
+    for (const s of (snap && snap.seats) || []) map.set(s.seat, s);
+    return map;
+  }
+
+  // Life as the table shows it: an eliminated seat displays 0, never a negative total
+  // (the same display rule as lifeStatus above). Combat damage below uses the raw
+  // published loss instead — it measures damage dealt, not the displayed change.
+  function recapDisplayLife(seatSnap) {
+    if (!seatSnap || seatSnap.life === null) return null;
+    return seatSnap.lost ? 0 : seatSnap.life;
+  }
+
+  function createRecapTracker() {
+    return { last: null, episode: null, castsSinceStackEmpty: 0 };
+  }
+
+  // Feeds one recorded frame (in stream order) plus the shared classification of that
+  // frame's answer into the tracker. Returns the finished recap exactly once — at the
+  // first frame that closes a qualified clash (stack empty outside combat) — or null.
+  function observeRecapFrame(tracker, frame, info) {
+    const t = tracker && typeof tracker === "object" ? tracker : createRecapTracker();
+    const snap = recapSnapshot(frame);
+    const prev = t.last;
+    const isCast = Boolean(info && info.kind === "cast");
+    if (isCast) t.castsSinceStackEmpty += 1;
+    if (!prev) {
+      t.last = snap;
+      return null;
+    }
+
+    // Transition facts, published values only.
+    const prevSeats = recapSeatMap(prev);
+    let grossLoss = 0;
+    const eliminatedNow = [];
+    for (const s of snap.seats) {
+      const before = prevSeats.get(s.seat);
+      if (!before) continue;
+      if (s.permanents < before.permanents) grossLoss += before.permanents - s.permanents;
+      if (s.lost && !before.lost) eliminatedNow.push(s.seat);
+    }
+    let combatDamageDelta = 0;
+    if (prev.combat || snap.combat) {
+      for (const s of snap.seats) {
+        const before = prevSeats.get(s.seat);
+        if (!before) continue;
+        if (before.life !== null && s.life !== null && s.life < before.life) {
+          combatDamageDelta += before.life - s.life;
+        }
+      }
+      if (snap.markedDamage > prev.markedDamage) {
+        combatDamageDelta += snap.markedDamage - prev.markedDamage;
+      }
+    }
+
+    let ep = t.episode;
+    let openedHere = false;
+    if (!ep) {
+      const opens =
+        snap.stackDepth >= RECAP_STACK_WAR_MIN ||
+        grossLoss >= RECAP_WIPE_DROP_MIN ||
+        eliminatedNow.length > 0 ||
+        snap.combat;
+      if (opens) {
+        ep = t.episode = {
+          start: prev,
+          combatDamage: 0,
+          peakStack: prev.stackDepth,
+          maxDrop: 0,
+          eliminated: [],
+          spellsCast: t.castsSinceStackEmpty,
+        };
+        openedHere = true;
+      }
+    }
+    if (ep) {
+      ep.combatDamage += combatDamageDelta;
+      if (snap.stackDepth > ep.peakStack) ep.peakStack = snap.stackDepth;
+      if (grossLoss > ep.maxDrop) ep.maxDrop = grossLoss;
+      for (const seat of eliminatedNow) {
+        if (!ep.eliminated.includes(seat)) ep.eliminated.push(seat);
+      }
+      if (isCast && !openedHere) ep.spellsCast += 1;
+    }
+
+    let recap = null;
+    if (ep && snap.stackDepth === 0 && !snap.combat) {
+      // The clash is over once the stack stands empty outside combat. (During combat
+      // the stack stands empty between steps, so a combat clash closes only after it.)
+      const triggers = [];
+      if (ep.combatDamage >= RECAP_COMBAT_DAMAGE_MIN) {
+        triggers.push({ kind: "combat", damage: ep.combatDamage });
+      }
+      if (ep.maxDrop >= RECAP_WIPE_DROP_MIN) {
+        triggers.push({ kind: "wipe", dropped: ep.maxDrop });
+      }
+      if (ep.peakStack >= RECAP_STACK_WAR_MIN && ep.spellsCast >= 1) {
+        triggers.push({ kind: "stack", peak: ep.peakStack, spells: ep.spellsCast });
+      }
+      if (ep.eliminated.length) {
+        triggers.push({ kind: "elimination", seats: [...ep.eliminated] });
+      }
+      if (triggers.length) recap = buildRecap(ep, snap, triggers);
+      t.episode = null;
+    }
+    if (!t.episode && snap.stackDepth === 0 && !isCast) t.castsSinceStackEmpty = 0;
+    t.last = snap;
+    return recap;
+  }
+
+  function buildRecap(ep, endSnap, triggers) {
+    const startSeats = recapSeatMap(ep.start);
+    const netPermanents = [];
+    const lifeDeltas = [];
+    for (const s of endSnap.seats) {
+      const before = startSeats.get(s.seat);
+      if (!before) continue;
+      const pd = s.permanents - before.permanents;
+      if (pd !== 0) netPermanents.push({ seat: s.seat, delta: pd });
+      const l0 = recapDisplayLife(before);
+      const l1 = recapDisplayLife(s);
+      if (l0 !== null && l1 !== null && l1 !== l0) {
+        lifeDeltas.push({ seat: s.seat, delta: l1 - l0 });
+      }
+    }
+    return {
+      turnStart: ep.start.turn,
+      turnEnd: endSnap.turn,
+      triggers,
+      netPermanents,
+      lifeDeltas,
+      eliminatedSeats: [...ep.eliminated],
+    };
+  }
+
+  function recapSigned(n) {
+    return n < 0 ? `−${Math.abs(n)}` : `+${n}`;
+  }
+
+  function buildRecapView(recap, seatNameFn) {
+    if (!recap || typeof recap !== "object") return null;
+    const label = (seat) => formatSeatName(seat, seatNameFn);
+    const lines = [];
+    for (const tr of recap.triggers || []) {
+      if (tr.kind === "combat") {
+        lines.push(`Combat · ${tr.damage} damage`);
+      } else if (tr.kind === "wipe") {
+        lines.push(`Board wipe · ${tr.dropped} permanents lost`);
+      } else if (tr.kind === "stack") {
+        lines.push(
+          `Stack war · ${tr.peak} on the stack · ${tr.spells} ${tr.spells === 1 ? "spell" : "spells"} cast`
+        );
+      } else if (tr.kind === "elimination") {
+        lines.push(
+          `${tr.seats.length > 1 ? "Eliminations" : "Elimination"} · ${tr.seats.map(label).join(", ")}`
+        );
+      }
+    }
+    if ((recap.netPermanents || []).length) {
+      lines.push(
+        `Permanents · ${recap.netPermanents.map((d) => `${label(d.seat)} ${recapSigned(d.delta)}`).join(" · ")}`
+      );
+    }
+    if ((recap.lifeDeltas || []).length) {
+      lines.push(
+        `Life · ${recap.lifeDeltas.map((d) => `${label(d.seat)} ${recapSigned(d.delta)}`).join(" · ")}`
+      );
+    }
+    const turn = recap.turnEnd !== null && recap.turnEnd !== undefined ? recap.turnEnd : recap.turnStart;
+    const title = turn !== null && turn !== undefined ? `Clash recap · Turn ${turn}` : "Clash recap";
+    return { title, lines };
+  }
+
   return {
     TRIGGER_COLLAPSE_THRESHOLD,
     gridModeClass,
@@ -368,5 +604,12 @@ const StudioBoardUX = (() => {
     annotateStackRail,
     shortenRuleProse,
     classifyLogEntry,
+    RECAP_COMBAT_DAMAGE_MIN,
+    RECAP_WIPE_DROP_MIN,
+    RECAP_STACK_WAR_MIN,
+    recapSnapshot,
+    createRecapTracker,
+    observeRecapFrame,
+    buildRecapView,
   };
 })();

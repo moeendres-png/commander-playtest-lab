@@ -32,7 +32,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, holdToConfirm: true, pollFailures: 0, revision: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", seatKeys: [], poll: 0 };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, holdToConfirm: true, pollFailures: 0, revision: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0 };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -3151,6 +3151,65 @@ function appendLog(from) {
   if (state.logQuery) filterLog();
 }
 
+// ---- clash recaps (#1951, MP-26): one non-blocking chip per big clash in the right rail -----
+// The derivation lives in board_ux.js (StudioBoardUX.observeRecapFrame): snapshot differences
+// of published frame values only. This wiring feeds it each recorded frame exactly once, in
+// stream order, together with the shared log classification of the same frame — the same
+// classifyLogEntry call appendLog makes, so the recap grows no classifier of its own — and
+// renders what it returns. A chip never names a key card: the frames publish no event type
+// that could identify one (bridge audit #1933, Q8). Chips are passive rail content: they
+// never take focus and never intercept a decision. The call sites in loadMoreOnce,
+// resetFrames and openGame sit behind typeof guards: the node harnesses lift those
+// functions out of this file on their own, where the recap helpers do not exist.
+function resetRecap() {
+  state.recapTracker = typeof StudioBoardUX !== "undefined" && StudioBoardUX.createRecapTracker
+    ? StudioBoardUX.createRecapTracker()
+    : null;
+  state.recapCursor = 0;
+  state.recapChips = [];
+  renderRecapRail();
+}
+function observeRecapFrames() {
+  if (typeof StudioBoardUX === "undefined" || !StudioBoardUX.observeRecapFrame || !StudioBoardUX.createRecapTracker) return;
+  if (!state.recapTracker) state.recapTracker = StudioBoardUX.createRecapTracker();
+  while (state.recapCursor < state.frames.length) {
+    const frame = state.frames[state.recapCursor];
+    state.recapCursor += 1;
+    const info = StudioBoardUX.classifyLogEntry ? StudioBoardUX.classifyLogEntry(frame, answer(frame), state.facts) : null;
+    const recap = StudioBoardUX.observeRecapFrame(state.recapTracker, frame, info);
+    if (recap) showRecapChip(recap);
+  }
+}
+function showRecapChip(recap) {
+  if (typeof StudioBoardUX === "undefined" || !StudioBoardUX.buildRecapView) return;
+  const view = StudioBoardUX.buildRecapView(recap, seatName);
+  if (!view) return;
+  state.recapChips = [view, ...(state.recapChips || [])].slice(0, 3);
+  renderRecapRail();
+}
+function renderRecapRail() {
+  const rail = $("recap-rail");
+  if (!rail) return;
+  rail.textContent = "";
+  const chips = state.recapChips || [];
+  rail.hidden = chips.length === 0;
+  for (const view of chips) {
+    rail.append(h("section", { class: "recap-chip" },
+      h("div", { class: "recap-chip-head" },
+        h("span", { class: "recap-chip-title" }, view.title),
+        h("button", {
+          type: "button",
+          class: "recap-chip-close",
+          "aria-label": "Dismiss recap",
+          onclick: () => {
+            state.recapChips = (state.recapChips || []).filter((entry) => entry !== view);
+            renderRecapRail();
+          },
+        }, "×")),
+      h("ul", { class: "recap-chip-lines" }, view.lines.map((line) => h("li", null, line)))));
+  }
+}
+
 // ---- playback (finished games only; replay.js navigates loaded frames without extra requests) --
 function isInteractive(target) {
   return Boolean(target && target.closest && target.closest("button, a[href], input, select, textarea, summary, [contenteditable], [role=button]"));
@@ -3337,6 +3396,7 @@ function abortHeldRequest() {
 function resetFrames() {
   Object.assign(state, { frames: [], lines: [], logRuns: [], seatKeys: [] });
   $("log").textContent = ""; $("table").textContent = ""; delete $("table").dataset.banner;
+  if (typeof resetRecap === "function") resetRecap();
 }
 async function loadMoreOnce(hold, prefetched) {
   let added = false;
@@ -3414,6 +3474,7 @@ async function loadMoreOnce(hold, prefetched) {
       await loadFacts(from);
       if (state.gameId !== gameId) return false;
       appendLog(from);
+      if (typeof observeRecapFrames === "function") observeRecapFrames();
       added = true;
     }
     if (state.frames.length >= page.total) break;
@@ -3427,8 +3488,9 @@ async function openGame(gameId) {
   setPlaying(false); clearTimeout(state.poll); abortHeldRequest(); state.followGen += 1;
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
-  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, pollFailures: 0, revision: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
+  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, pollFailures: 0, revision: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, recapTracker: null, recapCursor: 0, recapChips: [], ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
   if ($("postgame-sheet")) { $("postgame-sheet").hidden = true; $("postgame-sheet").textContent = ""; if ($("postgame-sheet").dataset) delete $("postgame-sheet").dataset.gameId; }
+  if (typeof renderRecapRail === "function") renderRecapRail();
   if ($("log-search")) $("log-search").value = "";
   if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
   ffStatus(""); showConnectionLost(0, ""); renderCohortPill();
@@ -3958,6 +4020,7 @@ async function listGames(wanted) {
     state.frames = [];
     state.lines = [];
     state.logRuns = [];
+    if (typeof resetRecap === "function") resetRecap();
     state.focusSeat = null;
     if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
     if ($("replay-timeline")) { $("replay-timeline").hidden = true; $("replay-timeline").textContent = ""; }
