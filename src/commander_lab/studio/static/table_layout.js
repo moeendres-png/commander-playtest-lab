@@ -3,6 +3,9 @@
 // Pure helpers plus one small DOM pass (fitRows). The page decides no rule: it only fits tiles
 // that the frame already carries into the width it has, and says how many it did not show.
 
+// The card floors 72x88 (own) and 60x74 (opponent) live in partie.css as --card-w/h-own/opp. They are project
+// design thresholds, not published standards. The only published size here is WCAG 2.5.8: an interactive
+// target is at least 24x24 CSS px; every pill and button of the table keeps that minimum.
 const StudioTableLayout = (() => {
   const GAP = 4;
   const PILL_WIDTH = 46;

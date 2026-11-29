@@ -5,7 +5,17 @@
 // publishes it. The page decides no rule here.
 
 const StudioSeatPlate = (() => {
-  const PULSE_FROM = 15; // display threshold of the pulse, not a rule
+  // Display constants only. The page never says "lethal" and never eliminates a seat: XMage decides.
+  // COMMANDER_DAMAGE_DENOMINATOR is the 21 of rule 903.10a (comprehensive rules), shown as the denominator
+  // of every commander-damage number so that no count appears without it. It belongs to one commander, not
+  // to a player: two partners are two chips and two cells, never one summed value.
+  const COMMANDER_DAMAGE_DENOMINATOR = 21;
+  // PULSE_FROM is a project display threshold (not a rule and not a published standard): from this value a
+  // chip gets the warning glyph and a short pulse.
+  const PULSE_FROM = 15;
+  // Design thresholds of this project, not published standards: the opponent life 26 px and own life 36 px
+  // (partie.css) and the card floors 72x88 own / 60x74 opponent (table_layout.js, partie.css). The one
+  // published figure is WCAG 2.5.8: an interactive target is at least 24x24 CSS px, kept for every control.
   const MAX_INLINE_CHIPS = 2;
   const MAX_BACKS = 8;
   const TAX_CELL = Object.freeze({ text: "—", title: "provided by the engine once the bridge supports it" });
@@ -55,11 +65,13 @@ const StudioSeatPlate = (() => {
 
   function chipNode(h, chip) {
     const hot = chip.pulse;
+    const value = `${chip.total}/${COMMANDER_DAMAGE_DENOMINATOR}`;
     return h("span", {
       class: `cmd-chip${hot ? " hot" : ""}`,
       "data-dmg": String(chip.total),
-      title: `${chip.total} combat damage from ${chip.fromName}, as reported by the engine${hot ? " (15 or more)" : ""}`,
-    }, hot ? `⚠ ${chip.total}` : `⚔ ${chip.total}`, h("span", { class: `cmd-chip-from${chip.fromSeat !== null ? ` s${chip.fromSeat}` : ""}` }, shortName(chip.fromName)));
+      title: `${value} combat damage from the commander ${chip.fromName}, as reported by the engine (display of rule 903.10a; one commander, not summed)${hot ? ", from 15 shown with a warning" : ""}`,
+    }, hot ? `⚠ ${value}` : `⚔ ${value}`, h("span", { class: `cmd-chip-from${chip.fromSeat !== null ? ` s${chip.fromSeat}` : ""}` }, shortName(chip.fromName)),
+      chip.fromSeat !== null ? h("span", { class: `cmd-chip-seat s${chip.fromSeat}` }, `S${chip.fromSeat + 1}`) : null);
   }
 
   // p: {seat, own, lifeText, danger, name, nameTitle, poison, chips, hasMatrix, onMatrix, statusNodes, extraNodes, pickNode, focusNode}
@@ -111,17 +123,18 @@ const StudioSeatPlate = (() => {
       ...row.cells.map((cell) => {
         if (cell.total === null) return h("td", { title: "Not reported by the engine" }, "—");
         const hot = cell.total >= PULSE_FROM;
-        return h("td", { class: hot ? "hot" : "" }, hot ? `⚠ ${cell.total}` : String(cell.total));
+        const value = `${cell.total}/${COMMANDER_DAMAGE_DENOMINATOR}`;
+        return h("td", { class: hot ? "hot" : "" }, hot ? `⚠ ${value}` : value);
       })));
     return [
       h("h2", null, "Commander damage matrix"),
-      h("p", { class: "muted" }, "Combat damage dealt by each commander, exactly as the engine reports it. A dash means the engine reported nothing; totals of different commanders are never added up."),
+      h("p", { class: "muted" }, "Combat damage dealt by each commander, exactly as the engine reports it. A dash means the engine reported nothing; totals of different commanders are never added up. The /21 is the commander-damage figure of rule 903.10a, shown as the denominator; the engine decides what follows from it."),
       h("table", { class: "cmd-matrix" }, h("thead", null, head), h("tbody", null, ...rows)),
       h("p", null, h("button", { type: "button", onclick: onClose }, "Close")),
     ];
   }
 
-  return { PULSE_FROM, TAX_CELL, castsText, shortName, damageChips, matrix, buildPlate, buildStats, buildMatrixDialog };
+  return { COMMANDER_DAMAGE_DENOMINATOR, PULSE_FROM, TAX_CELL, castsText, shortName, damageChips, matrix, buildPlate, buildStats, buildMatrixDialog };
 })();
 if (typeof globalThis !== "undefined") globalThis.StudioSeatPlate = StudioSeatPlate;
 if (typeof module !== "undefined") module.exports = StudioSeatPlate;

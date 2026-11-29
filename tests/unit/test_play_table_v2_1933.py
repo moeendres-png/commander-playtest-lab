@@ -424,3 +424,168 @@ def test_badge_zones_and_the_damage_pill_use_tokens_and_text() -> None:
     assert re.search(r"\.badge\.count\{[^}]*left:50%", css)
     for rule in re.findall(r"\.badge\.(?:damage-pill|counter-pill|owner-mark)\{[^}]*\}", css):
         assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgb\(", rule), rule
+
+
+# ---- follow-up: denominators, target sizes, non-text contrast, click targets in groups --------
+
+
+def test_commander_damage_numbers_carry_the_21_denominator_per_commander() -> None:
+    out = _plate(
+        """
+        const chips = M.damageChips([{fromSeat: 1, fromName: 'Krag, Mob Boss', total: 16}, {fromSeat: 1, fromName: 'Partner Two', total: 5}]);
+        const plate = M.buildPlate(h, {seat: 0, own: false, lifeText: '30', danger: 'ok', name: 'Seat 1', poison: 0, chips, maxChips: 2, statusNodes: []});
+        const texts = find(plate, (n) => hasClass(n, 'cmd-chip')).map((n) => textOf(n));
+        const model = M.matrix({0: {commanders: [{name: 'A', casts: 0}], received: []}, 1: {commanders: [{name: 'B', casts: 0}], received: [{fromSeat: 0, fromName: 'A', total: 21}]}}, [0, 1]);
+        const dialog = M.buildMatrixDialog(h, model, (s) => 'Seat ' + (s + 1), () => {});
+        const cells = find({tag: 'x', props: {}, kids: dialog}, (n) => n.tag === 'td').map((n) => textOf(n));
+        return {denominator: M.COMMANDER_DAMAGE_DENOMINATOR, texts, cells};
+        """
+    )
+    assert out["denominator"] == 21
+    # two commanders of one seat (partners) stay two chips, each over its own 21
+    assert [t.startswith(("⚠ 16/21", "⚔ 5/21")) for t in out["texts"]] == [True, True]
+    assert "⚠ 21/21" in out["cells"] and "—" in out["cells"]
+
+
+def test_the_page_never_says_lethal_and_names_the_rule_of_the_21_once() -> None:
+    raw = _text("seat_plate.js")
+    assert raw.count("const COMMANDER_DAMAGE_DENOMINATOR = 21;") == 1
+    assert "903.10a" in raw and "project display threshold" in raw
+    code = re.sub(r"/\*.*?\*/", "", raw, flags=re.S)
+    code = re.sub(r"//[^\n]*", "", code)
+    assert "lethal" not in code.lower()
+    assert "26 px" in raw and "36 px" in raw and "WCAG 2.5.8" in raw and "24x24" in raw
+
+
+def _css_rules(css: str) -> list[tuple[list[str], dict[str, str]]]:
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    rules = []
+    for sel, body in re.findall(r"([^{}@]+)\{([^{}]*)\}", css):
+        decls = {}
+        for part in body.split(";"):
+            if ":" in part:
+                key, value = part.split(":", 1)
+                decls[key.strip()] = value.strip()
+        rules.append(([s.strip() for s in sel.split(",")], decls))
+    return rules
+
+
+def _merged(css: str, selector: str) -> dict[str, str]:
+    merged: dict[str, str] = {}
+    for selectors, decls in _css_rules(css):
+        if selector in selectors:
+            merged.update(decls)
+    return merged
+
+
+def test_every_added_button_pill_and_chip_keeps_a_24_px_minimum() -> None:
+    css = _text("partie.css")
+    selectors = (
+        ".row-pill",
+        ".cmd-chip",
+        ".cmd-chip-more",
+        ".cmd-matrix-btn",
+        ".poison-pill",
+        ".side-tab",
+        ".seat-plate .seat-pick",
+        ".seat-plate .seat-focus-btn",
+    )
+    for selector in selectors:
+        rule = _merged(css, selector)
+        for prop in ("min-width", "min-height"):
+            match = re.fullmatch(r"(\d+)px", rule.get(prop, ""))
+            assert match and int(match.group(1)) >= 24, (selector, prop, rule.get(prop))
+
+
+def _tokens(block_start: str) -> dict[str, str]:
+    base = _text("base.css")
+    start = base.index(block_start)
+    block = base[start : base.index("}", start)]
+    return dict(re.findall(r"--([\w-]+):(#[0-9a-fA-F]{6})\b", block))
+
+
+def _rgb(hex_color: str) -> tuple[float, float, float]:
+    return tuple(int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5))  # type: ignore[return-value]
+
+
+def _lum(rgb: tuple[float, float, float]) -> float:
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _ratio(a: tuple[float, float, float], b: tuple[float, float, float]) -> float:
+    hi, lo = sorted((_lum(a), _lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _color(expr: str, tokens: dict[str, str]) -> tuple[float, float, float]:
+    expr = expr.strip()
+    mix = re.fullmatch(r"color-mix\(in srgb,\s*(.+?)\s+(\d+)%,\s*(.+)\)", expr)
+    if mix:
+        first, pct, second = (
+            _color(mix.group(1), tokens),
+            int(mix.group(2)) / 100,
+            _color(mix.group(3), tokens),
+        )
+        return tuple(f * pct + s * (1 - pct) for f, s in zip(first, second, strict=True))  # type: ignore[return-value]
+    var = re.fullmatch(r"var\(--([\w-]+)\)", expr)
+    assert var, expr
+    return _rgb(tokens[var.group(1)])
+
+
+def test_marker_borders_keep_3_to_1_non_text_contrast_in_dark_and_light() -> None:
+    css = _text("partie.css")
+    markers = {
+        "row pill attack alert": ".row-pill.alert",
+        "commander damage chip": ".cmd-chip.hot",
+        "poison pill": ".poison-pill",
+        "damage pill": ".badge.damage-pill",
+    }
+    themes = {
+        "dark": _tokens(":root{color-scheme:dark;"),
+        "light": _tokens(':root[data-theme="light"]{'),
+    }
+    for theme, tokens in themes.items():
+        for label, selector in markers.items():
+            rule = _merged(css, selector)
+            border = re.search(r"(var\(--[\w-]+\))\s*$", rule.get("border", "")) or re.search(
+                r"(var\(--[\w-]+\))", rule.get("border", "")
+            )
+            assert border, (label, rule)
+            edge = _color(border.group(1), tokens)
+            fill = _color(rule["background"], tokens)
+            surface = _rgb(tokens["ink-2"])
+            for what, other in (("fill", fill), ("seat surface", surface)):
+                assert _ratio(edge, other) >= 3.0, (
+                    theme,
+                    label,
+                    what,
+                    round(_ratio(edge, other), 2),
+                )
+
+
+def test_a_group_never_swallows_the_click_targets_of_its_members() -> None:
+    cards = ",".join(
+        f"{{object_id: 'o{i}', name: 'Spirit', tapped: false, power: 1, toughness: 1}}"
+        for i in range(6)
+    )
+    out = _grouped(
+        f"[{cards}]",
+        "{clickActive: true, click: {objects: {o1: {role: 'asked'}, o4: {role: 'asked'}}}, combatPreview: {creatureOutcomes: {o5: {outcome: 'dies'}}}}",
+    )
+    singles = sorted(row[2] for row in out if row[1] == 1)
+    # every object the engine offers (state.click.objects) or the preview points at keeps its own tile
+    assert singles == ["o1", "o4", "o5"]
+    assert sum(row[1] for row in out) == 6
+    assert [row for row in out if row[1] > 1] == [["Spirit", 3, "o0"]]
+    js = _text("partie.js")
+    tile = js.split("function permanentTile(", 1)[1].split("\n}\n", 1)[0]
+    assert (
+        "objectId: count === 1 ? card.object_id : null" in tile
+    )  # only a single tile carries an object id
+
+
+def test_stack_rows_keep_their_own_object_id_for_clicks() -> None:
+    js = _text("partie.js")
+    rail = js.split("function renderStackRail(", 1)[1].split("\nfunction render()", 1)[0]
+    assert "objectId: item.objectId" in rail and "data-stack-object-id" in rail

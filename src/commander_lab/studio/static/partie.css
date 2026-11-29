@@ -512,7 +512,7 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .poison-pill{flex:0 0 auto;display:inline-flex;align-items:center;padding:0 var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--good);background:color-mix(in srgb,var(--good) 18%,var(--ink-0));color:var(--text);font-size:var(--fs-s);font-weight:800;white-space:nowrap}
 .cmd-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-1);padding:0 var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:var(--ink-0);color:var(--text);font-size:var(--fs-s);font-weight:800;white-space:nowrap}
 .cmd-chip-from{font-weight:600;max-width:64px;overflow:hidden;text-overflow:ellipsis}
-.cmd-chip.hot{border:2px solid var(--lethal);color:var(--text);background:color-mix(in srgb,var(--lethal) 22%,var(--ink-0));animation:cmd-pulse 700ms ease-in-out 3}
+.cmd-chip.hot{border:2px solid var(--lethal);color:var(--text);background:color-mix(in srgb,var(--lethal) 10%,var(--ink-2));animation:cmd-pulse 700ms ease-in-out 3}
 @keyframes cmd-pulse{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){.cmd-chip.hot{animation:none}}
 .cmd-chip-more,.cmd-matrix-btn{flex:0 0 auto;min-height:22px;padding:0 var(--sp-2);font-size:var(--fs-xs);border-radius:var(--radius-pill);white-space:nowrap}
@@ -589,3 +589,16 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
 .seat-plate .seat-label{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:var(--fs-s)}
 #table.seats-5 .seat-plate .seat-label,#table.seats-6 .seat-plate .seat-label{display:none}
 @media (max-width:1000px){#table.seats-5 .seat-plate .seat-label,#table.seats-6 .seat-plate .seat-label{display:block}}
+
+/* ======== table v2: size and contrast rules (#1933) ======== */
+/* Project design thresholds, not published standards: opponent life 26 px, own life 36 px, card floors
+   72x88 own and 60x74 opponent. The one published size is WCAG 2.5.8 (interactive targets at least 24x24 CSS px),
+   kept by the min-width/min-height below. Marker borders keep 3:1 non-text contrast against their fill and the
+   seat surface (pinned by a test that computes it from the base.css tokens); every marker also has a glyph or text. */
+.row-pill,.cmd-chip,.cmd-chip-more,.cmd-matrix-btn,.poison-pill,.side-tab,.seat-plate .seat-pick,.seat-plate .seat-focus-btn{min-width:24px;min-height:24px}
+.cmd-chip,.poison-pill{justify-content:center}
+.cmd-chip-seat{display:none;font-weight:700}
+#table.seats-5 .cmd-chip-from,#table.seats-6 .cmd-chip-from{display:none}
+#table.seats-5 .cmd-chip-seat,#table.seats-6 .cmd-chip-seat{display:inline}
+@media (max-width:1000px){#table.seats-5 .cmd-chip-from,#table.seats-6 .cmd-chip-from{display:inline}#table.seats-5 .cmd-chip-seat,#table.seats-6 .cmd-chip-seat{display:none}}
+@media (min-width:1001px){#table.seats-5 .seat-plate .cmd-chip,#table.seats-6 .seat-plate .cmd-chip{font-size:var(--fs-xs)}#table.seats-5 .seat-plate,#table.seats-6 .seat-plate{gap:var(--sp-0)}#table.seats-5 .seat.own .seat-plate .life,#table.seats-6 .seat.own .seat-plate .life{min-width:44px}}
