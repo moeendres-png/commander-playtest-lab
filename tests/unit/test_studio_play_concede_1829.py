@@ -380,7 +380,7 @@ def test_interactive_concede_immediate_vs_pending_decision_and_duplicate_guard(
         assert snap2["concede_pending_decision"] is True
 
         # Duplicate concede stays rejected cleanly (422-mapped ValueError)
-        with pytest.raises(ValueError, match="Aufgeben"):
+        with pytest.raises(ValueError, match="Conceding"):
             sess2.concede(0)
 
         # Answering the final open decision completes elimination cleanly
@@ -579,17 +579,17 @@ async function run() {{
   state.canConcede = false;
   renderHumanDecision();
   assert.strictEqual(elements.get("spectator-status").hidden, false);
-  assert.ok(elements.get("spectator-status").textContent.includes("Aufgabe vorgemerkt"));
-  assert.ok(elements.get("human-decision").textContent.includes("Aufgabe vorgemerkt"));
+  assert.ok(elements.get("spectator-status").textContent.includes("Concession queued"));
+  assert.ok(elements.get("human-decision").textContent.includes("Concession queued"));
   assert.strictEqual(elements.get("concede-btn").hidden, true);
 
-  // 5. After elimination, #spectator-status switches to Zuschauer-Modus and #pass-element hides
+  // 5. After elimination, #spectator-status switches to spectator mode and #pass-element hides
   state.concedePendingDecision = false;
   state.eliminatedSeats = [0];
   state.pendingDecision = null;
   renderHumanDecision();
   assert.strictEqual(elements.get("spectator-status").hidden, false);
-  assert.ok(elements.get("spectator-status").textContent.includes("Zuschauer-Modus"));
+  assert.ok(elements.get("spectator-status").textContent.includes("spectator mode"));
   assert.strictEqual(elements.get("concede-btn").hidden, true);
   assert.strictEqual(elements.get("pass-element").hidden, true);
 
@@ -597,13 +597,13 @@ async function run() {{
   state.running = false;
   state.concededSeats = [];
   renderSpectatorStatus();
-  assert.ok(elements.get("spectator-status").textContent.includes("Du bist ausgeschieden — Partie beendet"));
+  assert.ok(elements.get("spectator-status").textContent.includes("You are eliminated — game finished"));
   state.concededSeats = [0];
   renderSpectatorStatus();
-  assert.ok(elements.get("spectator-status").textContent.includes("Du hast aufgegeben — Partie beendet"));
+  assert.ok(elements.get("spectator-status").textContent.includes("You conceded — game finished"));
 
   // 7. formatPlayError maps network errors cleanly without English raw message
-  assert.strictEqual(formatPlayError(new Error("Failed to fetch")), "Server nicht erreichbar.");
+  assert.strictEqual(formatPlayError(new Error("Failed to fetch")), "Server not reachable.");
 }}
 
 run().then(() => console.log(JSON.stringify({{ ok: true }}))).catch((e) => {{ console.error(e); process.exit(1); }});

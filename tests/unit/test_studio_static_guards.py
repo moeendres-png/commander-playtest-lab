@@ -333,7 +333,7 @@ def test_partie_announces_decisions_and_labels_option_groups() -> None:
     assert 'id="sr-announce"' in html and 'aria-live="polite"' in html
     assert 'id="human-decision"' in html and 'role="region"' in html
     assert 'id="toast" role="status"' in html
-    assert "announceDecision(pending)" in js and "Neue Entscheidung für" in js
+    assert "announceDecision(pending)" in js and "New decision for" in js
     # every option list is a labelled group
     assert js.count('role: "group", "aria-label"') >= 4
     assert '"aria-pressed": active' in js
@@ -346,7 +346,7 @@ def test_partie_poll_failures_show_a_connection_banner_not_a_silent_retry() -> N
     follow = js.split("function follow() {", 1)[1].split("async function refreshTitles", 1)[0]
     assert "/* try again */" not in follow
     assert "showConnectionLost(state.pollFailures, error.message)" in follow
-    assert "Verbindung zum Studio unterbrochen" in js
+    assert "Connection to the Studio lost" in js
 
 
 def test_partie_offers_no_time_limit_choice() -> None:
@@ -356,7 +356,7 @@ def test_partie_offers_no_time_limit_choice() -> None:
     for seconds in ("120", "300", "600"):
         assert f'value: "{seconds}"' not in js
     assert "body.decision_timeout_seconds = 0;" in js
-    assert "Kein Zeitlimit" in js
+    assert "No time limit" in js
 
 
 def test_the_word_urteil_only_appears_in_negations() -> None:
@@ -490,15 +490,19 @@ def test_new_game_dialog_lists_follow_the_two_server_locks() -> None:
     assert "const OPPONENT_COUNTS = " not in js  # one list per path, no shared list
 
 
-def test_commander_line_shows_engine_values_and_computes_nothing() -> None:
+def test_commander_rows_show_engine_values_and_compute_nothing() -> None:
+    """Re-hosted for #1933: the old commander line is retired, the seat plate shows the same
+    engine values (chips and matrix) and the tax stays a dash until the engine publishes it."""
     js = (STATIC / "partie.js").read_text(encoding="utf-8")
-    rows = js.split("function commanderRows(", 1)[1].split("\nfunction commanderLine(", 1)[0]
-    line = js.split("function commanderLine(", 1)[1].split("\nfunction pilotStateToFrame(", 1)[0]
-    assert "Steuer unbekannt" in line and "Casts unbekannt" in line
+    plate = (STATIC / "seat_plate.js").read_text(encoding="utf-8")
+    rows = js.split("function commanderRows(", 1)[1].split("\nfunction showCommanderMatrix(", 1)[0]
+    assert "function commanderLine(" not in js
+    assert "provided by the engine once the bridge supports it" in plate
+    assert 'text: "—"' in plate
     for word in ("tax", "21", "* 2", "+ 2"):
-        assert word not in rows and word not in line, word
+        assert word not in rows, word
     # damage totals are shown as the engine's own numbers: only assigned, never summed
-    assert "+=" not in rows and "reduce(" not in rows and "reduce(" not in line
+    assert "+=" not in rows and "reduce(" not in rows and "reduce(" not in plate
     assert "commanders," in js.split("function pilotStateToFrame(", 1)[1].split("return {", 1)[1]
 
 
@@ -512,9 +516,9 @@ def test_partie_dims_non_answers_with_a_veil_and_labels_every_engine_decision_cl
     assert "filter" not in css.split(".card{transition", 1)[1].split("}", 1)[0]
     # a decision whose options are all off the board (a library card) dims nothing and says so
     assert "boardHasClickables(state.click) && !state.click.objects[objectId]" in js
-    assert "liegen nicht auf dem Brett" in js
+    assert "are not on the battlefield" in js
     # the engine's two label-only actions are shown in German, and five area links fit 390 px
-    assert 'Cancel mana payment") s = "Zahlung abbrechen"' in js
+    assert 'Cancel mana payment") s = "Cancel payment"' in js
     assert 'startsWith("Do not attack with ")' in js
     narrow = (
         (STATIC / "base.css").read_text(encoding="utf-8").split("@media (max-width:480px){", 1)[1]
@@ -582,7 +586,7 @@ def test_partie_board_clicks_send_only_offered_options_and_only_on_a_click() -> 
     assert keydown.index("closeBoardMenu(true)") < keydown.index('$("modal").hidden = true')
     assert 'class: "human-options"' in js and "toggleOption(optId)" in js
     # a refused or outdated answer says so instead of staying silent
-    assert "stale" in js and "Vermutlich hat sich die Entscheidung inzwischen geändert" in js
+    assert "stale" in js and "The decision has probably changed in the meantime" in js
     # classes, no inline styles
     for rule in (
         ".card.legal ",
@@ -1684,7 +1688,7 @@ def test_play_p1a_accessibility_focus_and_static_sinks() -> None:
     assert "StudioPlayP1a.clearOwnCombatLedger(" not in partie_js
     assert "runPassAction(" in partie_js and "StudioFastForward.shortcutAction(" in partie_js
     assert "beginning_combat" not in partie_js
-    assert "eigene Angaben" in p1a_js
+    assert "own inputs" in p1a_js
 
     for name, src in (
         ("play_p1a.js", p1a_js),
@@ -2101,21 +2105,21 @@ console.log(JSON.stringify({pills, marks}));
     )
     assert isinstance(out, dict)
     pills, marks = out["pills"], out["marks"]
-    assert pills["sim"]["text"] == "simuliert (KI auf allen Plätzen)"
-    assert pills["human"]["text"] == "gespielt (Mensch an Sitz 1), zählt in keiner Simulationszahl"
+    assert pills["sim"]["text"] == "simulated (AI on all seats)"
+    assert pills["human"]["text"] == "played (Human at Seat 1), counts in no simulation figure"
     assert pills["humanTwo"]["text"] == (
-        "gespielt (Mensch an Sitz 2, Sitz 4), zählt in keiner Simulationszahl"
+        "played (Human at Seat 2, Seat 4), counts in no simulation figure"
     )
     for name in ("humanNoSeat", "humanNoField"):
-        assert pills[name]["text"] == "gespielt (Mensch), zählt in keiner Simulationszahl", name
-    assert pills["none"]["text"] == "Herkunft noch nicht bekannt"
+        assert pills[name]["text"] == "played (Human), counts in no simulation figure", name
+    assert pills["none"]["text"] == "Origin not known yet"
     # before the game is known, and for every cohort that is not readable, nothing is called a
     # simulation: "unknown" is never "simulated"
     for name in ("none", "unknown", "missing", "garbage", "nullCohort", "oldServer"):
         assert "simuliert" not in pills[name]["text"].lower(), name
-        assert "KI auf allen" not in pills[name]["text"] + pills[name]["title"], name
+        assert "AI on all" not in pills[name]["text"] + pills[name]["title"], name
     for name in ("unknown", "missing", "garbage", "nullCohort", "oldServer"):
-        assert pills[name]["text"] == "Herkunft unbekannt, nicht als Simulation gewertet", name
+        assert pills[name]["text"] == "Origin unknown, not counted as a simulation", name
     for name in ("human", "humanTwo", "humanNoSeat"):
         assert "simuliert" not in pills[name]["text"].lower(), name
         assert pills[name]["cls"] == "pill good"
@@ -2166,20 +2170,18 @@ console.log(JSON.stringify({
     )
     assert isinstance(out, dict)
     pills = out["pills"]
-    assert pills["sim"]["textContent"] == "simuliert (KI auf allen Plätzen)"
+    assert pills["sim"]["textContent"] == "simulated (AI on all seats)"
     assert pills["human"]["textContent"] == (
-        "gespielt (Mensch an Sitz 1), zählt in keiner Simulationszahl"
+        "played (Human at Seat 1), counts in no simulation figure"
     )
-    assert pills["none"]["textContent"] == "Herkunft noch nicht bekannt"
+    assert pills["none"]["textContent"] == "Origin not known yet"
     for name in ("none", "unknown", "absent", "human"):
         assert "simuliert" not in pills[name]["textContent"].lower(), name
-        assert (
-            "FIXED-OLD" not in pills[name]["title"] and "KI auf allen" not in pills[name]["title"]
-        )
+        assert "FIXED-OLD" not in pills[name]["title"] and "AI on all" not in pills[name]["title"]
     assert pills["human"]["className"] == "pill good" and pills["none"]["className"] == "pill"
     # the drop-down of games
-    assert out["titles"]["human"].startswith("[Mensch] ")
-    assert out["titles"]["unknown"].startswith("[Herkunft unbekannt] ")
+    assert out["titles"]["human"].startswith("[Human] ")
+    assert out["titles"]["unknown"].startswith("[Origin unknown] ")
     assert not out["titles"]["sim"].startswith("[")
     # the list of single games in SIMULATE
     rows = out["rows"]
@@ -2225,22 +2227,22 @@ console.log(JSON.stringify({
     assert isinstance(out, dict)
     assert (
         out["uncleanWithWinner"]
-        == "Partie zu Ende gespielt, Engine-Prozess endete nicht sauber (forced_kill), "
-        "Ergebnis nicht gewertet. (Engine-Sieger, nicht gewertet: Sitz 2 (Kinnan))"
+        == "Game played to the end, but the engine process did not exit cleanly (forced_kill); "
+        "result not counted. (engine winners, not counted: Sitz 2 (Kinnan))"
     )
-    assert "Die Partie wurde nicht zu Ende gespielt" not in out["uncleanWithWinner"]
+    assert "The game was not played to the end" not in out["uncleanWithWinner"]
     assert (
         out["uncleanNoWinner"]
-        == "Partie zu Ende gespielt, Engine-Prozess endete nicht sauber (unacked_exit), "
-        "Ergebnis nicht gewertet."
+        == "Game played to the end, but the engine process did not exit cleanly (unacked_exit); "
+        "result not counted."
     )
-    assert out["normalFailed"] == "Die Partie wurde nicht zu Ende gespielt (abgebrochen)."
-    assert "nicht gewertet (forced_kill)" in out["titleUncleanTop"]
-    assert "abgebrochen" not in out["titleUncleanTop"]
-    assert "Sieger" not in out["titleUncleanTop"]
-    assert "nicht gewertet (already_exited)" in out["titleUncleanNested"]
-    assert "abgebrochen" not in out["titleUncleanNested"]
-    assert out["titleNormalFailed"].endswith("abgebrochen")
+    assert out["normalFailed"] == "The game was not played to the end (cancelled)."
+    assert "not counted (forced_kill)" in out["titleUncleanTop"]
+    assert "cancelled" not in out["titleUncleanTop"]
+    assert "Winner" not in out["titleUncleanTop"]
+    assert "not counted (already_exited)" in out["titleUncleanNested"]
+    assert "cancelled" not in out["titleUncleanNested"]
+    assert out["titleNormalFailed"].endswith("cancelled")
     # seatPanel stays strictly on credited winner_seats
     js = (STATIC / "partie.js").read_text(encoding="utf-8")
     panel_start = js.index("function seatPanel(")
@@ -2257,8 +2259,8 @@ def test_partie_cohort_wiring_reads_the_server_value_and_uses_no_html_sinks() ->
     cohort = (STATIC / "cohort.js").read_text(encoding="utf-8")
     # the pill in the page starts neutral and is never a fixed claim about the game
     pill = re.search(r'<span id="sim-pill"[^>]*>([^<]*)</span>', html)
-    assert pill is not None and pill.group(1) == "Herkunft noch nicht bekannt"
-    assert "KI auf allen" not in pill.group(0) and 'class="pill"' in pill.group(0)
+    assert pill is not None and pill.group(1) == "Origin not known yet"
+    assert "AI on all" not in pill.group(0) and 'class="pill"' in pill.group(0)
     assert html.index('src="cohort.js"') < html.index('src="partie.js"')
     assert index.index('src="cohort.js"') < index.index('src="app.js"')
     # the value is the server's: set from every state answer, reset when another game opens

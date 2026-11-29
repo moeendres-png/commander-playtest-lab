@@ -312,7 +312,7 @@ def test_partie_ui_table_memory_own_opponents_rematch_and_shortcuts() -> None:
     ):
         assert req_id in html, req_id
     assert "etwa 20 Sekunden" not in js
-    assert "Die Engine startet (gemessen ca. 6\u201310 Sekunden)." in js
+    assert "The engine is starting (measured about 6\u201310 seconds)." in js
 
     out = _node(
         r"""
@@ -437,7 +437,7 @@ const fetchStub = async (path, options) => {
   return { ok: true, json: async () => ({}) };
 };
 
-const files = ['ui.js', 'commander.js', 'turn_bar.js', 'vorspulen.js', 'boardclick.js', 'replay.js', 'play_p1a.js', 'follow.js', 'cohort.js', 'partie.js'];
+const files = ['ui.js', 'commander.js', 'turn_bar.js', 'vorspulen.js', 'boardclick.js', 'replay.js', 'play_p1a.js', 'follow.js', 'snapshot_store.js', 'cohort.js', 'partie.js'];
 let src = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n;\n');
 src = src.replace(/\nstart\(\);\s*$/, '\n');
 const make = new Function(
@@ -455,11 +455,11 @@ const page = make(document, window, window.location, { replaceState() {} }, fetc
   const oppSelects = box.querySelectorAll('.opp-deck');
   assert.ok(oppSelects.length >= 1);
   const groupLabels = oppSelects[0].children.filter((c) => c.tagName === 'OPTGROUP').map((g) => g.attrs.label || g.label);
-  assert.deepStrictEqual(groupLabels, ['Precons', 'Eigene Deck-Stände']);
-  const ownOptValues = oppSelects[0].children.find((g) => (g.attrs.label || g.label) === 'Eigene Deck-Stände').children.map((o) => o.value);
+  assert.deepStrictEqual(groupLabels, ['Precons', 'Own deck revisions']);
+  const ownOptValues = oppSelects[0].children.find((g) => (g.attrs.label || g.label) === 'Own deck revisions').children.map((o) => o.value);
   assert.deepStrictEqual(ownOptValues, ['rev@a/main/1', 'rev@b/main/1']);
 
-  const countSel = box.all().filter((n) => n.tagName === 'SELECT').find((s) => s.children.some((o) => /Spieler$/.test(o.textContent)));
+  const countSel = box.all().filter((n) => n.tagName === 'SELECT').find((s) => s.children.some((o) => /players$/.test(o.textContent)));
   countSel.value = '2';
   for (const fn of countSel.listeners.change) fn({});
   const humanCb = box.all().find((n) => n.tagName === 'INPUT' && n.attrs.type === 'checkbox');
@@ -473,7 +473,7 @@ const page = make(document, window, window.location, { replaceState() {} }, fetc
   oppStyleSelects[0].value = '0.25';
   oppStyleSelects[1].value = '1.0';
 
-  const startBtn = box.all().find((n) => n.tagName === 'BUTTON' && n.textContent === 'Partie starten');
+  const startBtn = box.all().find((n) => n.tagName === 'BUTTON' && n.textContent === 'Start game');
   for (const fn of startBtn.listeners.click) await fn({});
 
   assert.strictEqual(posted.length, 1);
@@ -488,7 +488,7 @@ const page = make(document, window, window.location, { replaceState() {} }, fetc
 
   // Reopen newGame(): restores saved table
   await page.newGame();
-  const restoredCount = box.all().filter((n) => n.tagName === 'SELECT').find((s) => s.children.some((o) => /Spieler$/.test(o.textContent)));
+  const restoredCount = box.all().filter((n) => n.tagName === 'SELECT').find((s) => s.children.some((o) => /players$/.test(o.textContent)));
   assert.strictEqual(restoredCount.value, '2');
   const restoredHuman = box.all().find((n) => n.tagName === 'INPUT' && n.attrs.type === 'checkbox');
   assert.strictEqual(restoredHuman.checked, true);

@@ -1,0 +1,931 @@
+﻿UX- und Game-Feel-Architektur für komplexe digitale Kartenspiele: Implementierungsleitfaden für Commander Studio
+Die besten digitalen Kartenspiele fühlen sich nicht durch aufwändige Spezialeffekte mühelos an, sondern durch das präzise Zusammenspiel dreier konstruktiver Eigenschaften: unmittelbare, deterministische Direktheit am Cursor (Visuelles Feedback unter 100 ms), strikt an die reale Regel-Engine gekoppelte Spielbarkeitssignale und ein Prioritäts- sowie Animationsbudget, das Hunderte Entscheidungen pro Partie beschleunigt statt blockiert1. Für Commander Studio – einen lokalen Browser-Client mit Python-Backend und XMage als alleiniger Regel-Engine für 2 bis 6 Sitze (Mensch gegen KI-Gegner) – entscheidet genau diese Architektur über die Spielbarkeit: Laut Telemetriedaten der Tracking-Plattform Playgroup.gg über mehr als 810.000 verfolgte Partien dauern Vierer- bis Sechser-Commander-Runden im Mittel 63 bis 90 Minuten4, Hände wachsen in Draw- und Storm-Zügen regelmäßig auf 12 bis 25+ Karten an, und XMage erzeugt fortlaufend Prioritäts-, Stack-, Ziel- und Trigger-Abfragen6.
+Das oberste Ziel des Projekts – das unmittelbare Anheben, Vergrößern, vollständige Lesbarmachen und unverwechselbare Hervorheben genau jener Karte unter dem Cursor als „die Karte, die ich gleich spiele“ – muss deshalb als tragendes Interaktionsrückgrat entworfen werden, dem alle übrigen Systeme dienen. Die Auswertung von sieben kommerziellen Kartenspielen, zehn Magic-nativen Clients und Werkzeugen, vier Genre-Referenzen sowie primärer HCI- und Game-Feel-Literatur zeigt zwei zentrale Einschränkungen, die jede Umsetzung einplanen muss: Erstens weist XMages eigene Methode getPlayableObjects() dokumentierte Falsch-Negative (bei bestimmten Kostenreduktionen) und Falsch-Positive (bei Filterländern) auf, weshalb Spielbarkeits-Highlights niemals als harte Klicksperre wirken dürfen8. Zweitens sind interne Animations- und Fächerkurven proprietärer kommerzieller Clients sowie der konkrete Frontend-Code des v0.3.0-Großhand-Fixes von Playmat nicht öffentlich einsehbar und werden durchgängig als unverified ausgewiesen, um Spekulationen zu vermeiden und gezielte lokale Messungen anzustoßen.
+Jede Empfehlung in diesem Bericht ist mit ihrer Evidenzklasse gekennzeichnet: [designer statement] (direkte Aussagen von Entwicklern), [patch/release-note evidence] (dokumentierte Änderungen aus Bugfixes und Changelogs – höher gewichtet als Launch-Aussagen), [measured/study] (peer-reviewte HCI-Befunde, Usability-Studien und große empirische Telemetrie-Datensätze), [community report] (wiederkehrende Spieler-, Test- und Fehlerberichte) sowie [inference] (technische Übertragung auf Commander Studio).
+1. Executive Summary: Die 12 wirksamsten Feel-Mechaniken im Usability-Ranking
+Die Rangfolge gewichtet strikt nach den Projektprioritäten: (1) messbarer Nutzen für Geschwindigkeit, Fehlervermeidung und Zustandserfassung, (2) mechanische Wahrheit gegenüber der XMage-Engine und (3) vollständige Maus- und Tastaturparität.
+
+
+Rang
+	Feel-Mechanik
+	Ein-Zeilen-Begründung (Warum es funktioniert)
+	Belegende Spiele / Quellen
+	Evidenzklasse
+	1
+	Eindeutiger Single-Card-Hover-Fokus mit statischer Basis-Hitbox und Z-Top-Anhebung
+	Verhindert Klick-Jitter, Nachbarkarten-Verdeckung und Doppel-Zooms beim Überfahren überlappender Hände und macht die aktive Zielkarte innerhalb von < 100 ms unverwechselbar2.
+	Neo Forge (v1.0.8), Cockatrice (#7817), Balatro, Slay the Spire
+	[patch/release-note evidence] [measured/study]
+	2
+	Viewport-adaptiver Großhand-Umschalter mit Mindest-Streifenbreite (≥ 56 px) und horizontalem Scrollen
+	Bewahrt Fitts-Zielbreite, Kartentitel-Lesbarkeit und Erreichbarkeit aller Randkarten bei 12–25+ Karten, wo reine Kompression auf 1440-px-Laptops bereits auf 33,6 px kollabiert7.
+	Playmat (Vor-0.3.0-Fehlerfall), MTG Arena (Mobil-Scrollbar-Lehre)
+	[measured/study] [community report] [inference]
+	3
+	Engine-gebundene Spielbarkeitssignale mit Form-/Icon-Redundanz und nicht-blockierendem Fallback
+	Reduziert den teuersten KLM-Schritt (mentale Prüfung M = 1,35 s) auf einen Blick, bleibt farbenblindheitssicher und schützt gegen Falsch-Negative aus XMages getPlayable()8.
+	MTG Arena, Hearthstone (Farbblindheits-Lehre), Neo Forge, XMage (#6698/#16835)
+	[patch/release-note evidence] [measured/study] [community report]
+	4
+	Live-Vorschau für Auto-Tap-Manaquellen bei Karten-Hover/Fokus
+	Macht automatische Manazahlung vor dem Auslösen prüfbar, verhindert fatale Fehl-Taps auf Pain-/Utility-Ländern und bewahrt Tempo auf Standardzügen15.
+	MTG Arena, Neo Forge (v1.0.38), Legends of Runeterra
+	[patch/release-note evidence] [community report]
+	5
+	Abgetrenntes „Near-Hand“-Dock für Kommandozone, Friedhof und Exil
+	Trennt spielbare Nicht-Hand-Karten räumlich vom Hand-Scroll, sodass Commander, Flashback und Exil-Impulse dauerhaft sichtbar bleiben und große Hände nicht verstopfen7.
+	MTG Arena, Neo Forge (v1.0.8/v1.0.38)
+	[designer statement] [patch/release-note evidence]
+	6
+	Mehrstufiges Prioritäts- und Yield-System (Smart Auto-Pass + F6 + „Resolve All“ + Panik-Reset P)
+	Beseitigt Prompt-Müdigkeit in 6-Spieler-Partien, trennt sicheres Passen (stoppt bei Stack) von bedingungslosem Passen und bietet einen Ein-Tasten-Abbruch ohne Prompt-Bestätigung20.
+	MTGO, Neo Forge (v1.0.17/v1.0.24), Classic Forge, Master Duel, MTG Arena
+	[patch/release-note evidence] [community report]
+	7
+	Sichtbarer, kollabierbarer Stack mit Trigger-Gruppierung (×N), Zielpfeilen und Eigenkarten-Enthüllung
+	Macht LIFO-Auflösung und Zielbeziehungen ohne Gedächtnisbelastung lesbar, verhindert Stack-Überlauf bei Token-Fluten und nennt verdeckte Eigenkarten klar beim Namen22.
+	Legends of Runeterra, Neo Forge (v1.0.17/v1.0.36), Master Duel
+	[patch/release-note evidence] [community report]
+	8
+	Dauerhaft sichtbare 2–6-Sitz-Statusleiste mit Prioritäts-Highlight, Commander-Schaden-Matrix und Ausscheidungs-Badge
+	Externalisiert vier bis sechs parallele Zustandsvektoren außerhalb des 4-Chunk-Arbeitsgedächtnisses und hebt im Multiplayer explizit den Prioritätshalter statt nur den aktiven Zugspieler hervor4.
+	MTGO Multiplayer, Neo Forge, Playgroup.gg, Untap.in
+	[designer statement] [measured/study]
+	9
+	Vollständige Maus- und Tastaturparität mit identischem Fokus-Ring und 1–9-Direktwahl
+	Eliminiert Maus-Wege bei Routineaktionen, beschleunigt Storm- und Kampfphasen massiv und sichert vollständige Bedienbarkeit ohne maus-exklusive Sackgassen23.
+	Slay the Spire, MTGO, Hearthstone Access
+	[community report] [measured/study]
+	10
+	Reversibles Pre-Commitment-Undo (Z) und Sicherheitsabfragen für verlustreiche Ausrutscher
+	Fängt motorische Fehlklicks (Slips) bei Manataps, Null-Mana-Zaubern und leeren Kampfdeklarationen vor dem irreversiblen Stack-Eintritt ab23.
+	Into the Breach, MTGO, MTG Arena, Neo Forge
+	[designer statement] [patch/release-note evidence]
+	11
+	Nicht-blockierende Kurz-Animationen mit Input-Buffering, 1x/2x/Instant-Tempo und prefers-reduced-motion
+	Hält jede Standardaktion unter der 400-ms-Doherty-Schwelle, verhindert Eingabe-Blockaden bei Trigger-Ketten und respektiert Bewegungssensitivität3.
+	Hades, Balatro, Slay the Spire (Fast Mode), Hearthstone (Shudderwock-Lehre)
+	[patch/release-note evidence] [measured/study]
+	12
+	Funktionales Audio-Feedback für „Eyes-Busy“-Momente mit klarer Lautstärkehierarchie
+	Signalisiert Prioritätswechsel und fremde Stack-Reaktionen, während der Blick auf entfernten gegnerischen Boards ruht, ohne bei 90-Minuten-Matches zu ermüden40.
+	Hearthstone, Hades, Master Duel
+	[designer statement] [community report]
+	2. Spiel- und Tool-Profile (Dimensionen A–G)
+Die Profile erfassen ausschließlich konkret belegte Verhaltensweisen. Nicht öffentlich dokumentierte Parameter proprietärer Clients werden konsequent als unverified ausgewiesen.
+Kommerzielle Kartenspiele
+Hearthstone
+A. Hand & Hover: Die Hand ruht als überlappender Fächer am unteren Rand; Karten heben sich beim Überfahren vergrößert an, während Hover über Spielfeld-Diener kompakte Keyword-Erklärungen und Hover über eigene oder gegnerische Decks die verbleibende Kartenzahl zeigt41 ([community report]). Da Blizzard parallel für PC und Tablet entwickelte, hängt keine Kernaktion zwingend an dauerhaftem Hover44 ([community report]). Exakte Fächerwinkel, Pixel-Überlappungen und Hover-Delays sind unverified.
+B. Große Hände: Das Regelwerk verhindert das Großhand-Problem durch ein hartes Limit von 10 Karten (nur durch Sonderkarten wie Valdris Felgorge auf 12 bzw. Audio Amplifier auf 11 erweitert)45 ([community report]). Ein Scroll-Umschaltpunkt entfällt; die genaue Kompressionskurve zwischen 7 und 12 Karten ist unverified.
+C. Spielbarkeit & Affordance: Spielbare Handkarten und angriffsbereite Diener erhalten einen grünen Rand-Glow, Karten mit erfüllter Zusatzbedingung (Combo/Battlecry) einen orangen bzw. gelben Rand14 ([community report]). Der Zug-Ende-Knopf leuchtet gelb, solange legale Aktionen offen sind, und schaltet auf hellgrün, sobald keine Aktion mehr möglich ist41 ([community report]). Zwei belegte Schwachstellen zeigen das Divergenz- und Kontrastrisiko: Bei Rot-Grün-Farbenblindheit (öffentlich kritisiert u. a. durch Brian Kibler) sind der normale und der bedingte orange Rand ohne Form-Redundanz ununterscheidbar14 ([community report]). Zudem erzeugte ein dokumentierter Starship-Bug einen grünen Zug-Ende-Knopf trotz angriffsbereitem Rush-Diener, weil der Check ruhende Starships pauschal ausschloss47 ([patch/release-note evidence] [community report]).
+D. Game Feel / Juice: Senior UI Designer Derek Sakamoto (GDC 2015) verankerte das gesamte Interface in der physischen 3D-Metapher einer „Spielbox“ statt flacher UI-Rahmen: leicht geneigte 3D-Modelle werfen Schatten, Spielobjekte bestehen visuell aus Holz, Leder, Gold und Edelsteinen, und Aktionen nutzen physisches Wippen, Überrotation und schadensabhängigen Screen Shake49 ([designer statement]). Allerdings priorisierte das Team teils „Flavor over efficiency“49 ([designer statement]). Das größte technische Gegenbeispiel liefert die Client-Blockade: Während der Server Effekte sofort auswertet, sperrt der Client Discover-/Choose-Eingaben bis zum Ablauf aller Animationen52 ([community report]). In Patch 11.1.0 (8. Mai 2018) musste Blizzard Shudderwocks und Lifedrinkers Battlecry-Animationen verdoppeln und auf maximal 20 Wiederholungen deckeln, weil Animationsketten gegnerische Züge auffraßen36 ([patch/release-note evidence]). Ähnliche Zeitprobleme mit Nozdormu und in Battlegrounds führten dazu, dass Spieler den Client neu starten oder zu externen x1–x32-Speed-Cheats greifen55 ([community report]). Exakte Animations-Millisekunden sind unverified.
+E. Board- & Multiplayer-Lesbarkeit: Diener auf dem Spielfeld schrumpfen bewusst auf ovale Porträts mit Angriff und Leben, das Brett ist aus UI-Gründen hart auf 7 Diener pro Seite begrenzt (ebenso schrumpften Decks aus UI-Gründen von 60 auf 30 Karten), und Zielpfeile des Gegners werden beim Erwägen live übertragen43 ([designer statement] [community report]). Ein 3–6-Spieler-Free-for-All-Board existiert nicht.
+F. Zug- & Prompt-Fluss: Blizzard strich reaktive Sofortzauber im gegnerischen Zug bewusst, weil Unterbrechungen das Spieltempo brachen50 ([designer statement]). Ein einzelner Zug-Ende-Knopf steuert den Wechsel innerhalb eines 75-Sekunden-Zugtimers plus nicht-spielbarer Animations-Pufferzeit („slush time“), visualisiert durch eine abbrennende Zündschnur („Rope“)41 ([community report]). Eine automatische Zugbeendigung bei null Aktionen wurde verworfen, weil sie 0-Mana-Handkarten an den Gegner verraten würde60 ([community report]).
+G. Sound & sekundäres Feedback: Principal Sound Designer Andy Brock beschreibt „subjektives Sounddesign“ auf festen rhythmischen Beats („the cast, the hit“)42 ([designer statement]). Laut Community-Dokumentation sind Angriffssounds nach Schadenshöhe gestaffelt (z. B. leichter „Snap!“ bis 5 Schaden, wuchtiger ab 6–7)62 ([community report]), legendäre Karten spielen charakteristische Musik-Stinger, und bei null verbleibenden Zügen ertönt der Warcraft-Sprachclip „Job's done!“41 ([designer statement] [community report]). Brock betont zugleich die Gefahr akustischer Überladung („what should be heard when, or even not at all“)42 ([designer statement]). Native Tastatursteuerung fehlt im Basisclient; sehbehinderte Spieler bauten daher die Mod Hearthstone Access mit vollständiger Tastatursteuerung (←/→, Tab/Shift+Tab für valide Züge, Enter, Backspace, E/Shift+E Zugende, C/B/G/A für Hand/Feld/Mana, F11/F12 KI-Tempo)31 ([community report]).
+MTG Arena
+A. Hand & Hover: Die Hand fächert sich unten auf; auf dem Desktop vergrößert Hover eine Karte, Rechtsklick öffnet die Großansicht, und gegnerisches Überfahren erscheint als weißer Rahmen-Glow65 ([community report]). Auf Mobilgeräten steuert ein zweistufiges Tucking den Platzbedarf: Tippen auf die Hand fächert sie auf, Tippen auf das Feld klappt sie ein, und Gedrückthalten entspricht Desktop-Hover19 ([designer statement]). Exakte Desktop-Fächerkurven und Hover-Verzögerungen sind unverified.
+B. Große Hände: Auf dem PC führt Überlappung bei sehr großen Händen (14+ Karten) laut Spielern dazu, dass Lesen und Sortieren kaum noch möglich sind12 ([community report]). Auf Mobilgeräten erscheint bei rund 20 Karten eine schmale horizontale Scrollbar oberhalb der Hand – diese war jedoch so unauffällig, dass Spieler glaubten, das Scrollen sei defekt, weshalb Wizards of the Coast (WotC) eine deutlichere Gestaltung ankündigte66 ([patch/release-note evidence] [community report]). Der exakte PC-Umschaltwert zwischen Kompression und Scrollen ist unverified.
+C. Spielbarkeit & Affordance: Spielbare Handkarten tragen einen blauen Glow, der beim Ziehen über die Ausspielgrenze auf Orange („wird gewirkt“) wechselt – allerdings dokumentieren Spieler-Bugs, dass der Farbwechsel teils deutlich unterhalb der tatsächlichen Drop-Zone greift67 ([community report]). Spielbare Karten aus Kommandozone (Brawl), Friedhof und Exil (Foretell, Adventure, gestohlene Karten) erscheinen als Near-Hand-Castables neben der Hand, farbunabhängig codiert (lila/gelb für Adventure-Zauber, gelb/gold für Exil-Kreatur)18 ([patch/release-note evidence]). Hover oder Drag über eine spielbare Karte markiert die vom Auto-Tapper gewählten Manaquellen; selbst bei abgeschaltetem Auto-Tap bleibt der Vorschlag prüfbar und per Space nutzbar16 ([patch/release-note evidence] [community report]). Dokumentierte Wahrheits-Divergenzen: Auto-Tap tappt Utility-, Schmerz- und Spezialländer (Cavern of Souls, Lotus Field) wiederholt ungünstig und erkennt Lotus Field teils nicht als Stopp-Grund für Spontanzauber16; WotCs eigene Known-Issues-Liste führt zudem rein visuelle Falsch-Signale auf, etwa spielbar leuchtende Handkarten bei nicht aktivierbarem Cryptex sowie fehlerhafte Kostenreduktions-Vorhersagen auf verdeckten Exilkarten72 ([patch/release-note evidence] [community report]).
+D. Game Feel / Juice: Ziehen, Wirken und Kampf sind animiert; das Halten einer Karte oder Hover über der Bibliothek beschleunigt die Zieh-Animation merklich73 ([community report]). Eine Option zum Beschleunigen oder Deaktivieren von Animationen fehlt73 ([community report]). Bei Trigger-Lawinen (Scute Swarm + Guide of Souls + Chulane) löst der Server alle Trigger sofort auf, während der Client minutenlang Animationen abarbeitet und dem blockierten Spieler gleichzeitig die Rope herunterbrennt – einziger Workaround bleibt der Client-Neustart37 ([community report]). Exakte ms-Werte der Animationen sind unverified.
+E. Board- & Multiplayer-Lesbarkeit: Kein 3–6-Spieler-Multiplayer (ausschließlich 1v1 bzw. 1v1 Brawl)75 ([community report]). Gleiche Länder und Tokens stapeln sich; Q gedrückt + Klick tappt einen kompletten Stapel (Q, Q tappt alle Länder)34 ([community report]). Opfer-Aktionen wie Food-Tokens zeigen eine kompakte Pop-out-Bestätigung direkt an der Karte69 ([patch/release-note evidence]). Die Option Hide Alternate Art Styles zwingt Standard-Illustrationen zugunsten schneller Erkennbarkeit77 ([community report]).
+F. Zug- & Prompt-Fluss: Smart Auto-Pass überspringt leere Schritte, verrät aber sofortige Interaktion durch Mikro-Pausen an den Gegner78 ([community report]). Seit der Closed Beta bedeutet der Zug-Pass-Button (Enter) „Passen bis der Gegner etwas auf den Stack legt“; bedingungsloses Passen (F6) verlangt Linkes Shift + Enter (nur PC, fehlt auf Mobilgeräten und wird regelmäßig wegen missverständlicher Beschriftung kritisiert)21 ([patch/release-note evidence] [community report]). Weitere Hotkeys: Space (Priorität passen/Weiter), Ctrl (temporäre Full Control), Ctrl+Shift (dauerhafte Full Control; mobil: eigenen Avatar gedrückt halten), Z (Undo; mobil: Pfeil oben rechts)19 ([designer statement] [community report]). Hauptkritikpunkte: keine dauerhaften Phasen-Stopps (müssen jeden Zug neu gesetzt werden), kein Always-Yield / Save-Targets wie in MTGO und keine Tasten-Neubelegung (erhebliches Barrierefreiheitsproblem für Einhand-Spieler bei QQ und Linkes Ctrl)29 ([community report]). Auto Order Triggered Abilities, Auto Assign Combat Damage und Auto Choose Replacement Effects sind getrennt schaltbar77 ([community report]).
+G. Sound & sekundäres Feedback: Separate Regler für Musik und Effekte sowie Emote-Stummschaltung global oder per Klick auf den gegnerischen Avatar19 ([designer statement] [community report]). Ein dokumentierter Known-Issue-Bug ließ „Play Audio While Minimized“ fehlerhafte Töne abspielen72 ([patch/release-note evidence]).
+Legends of Runeterra (LoR)
+A. Hand & Hover: Die Hand liegt unten am Rand; Hover über einer Handkarte markiert die zu bezahlenden Mana- und Zaubermana-Kristalle, Hover über Schlüsselwörter blendet kompakte Definitionen ein, und Rechtsklick öffnet die Großansicht84 ([community report]). Exakte Fächerkurven und Hover-Delays sind unverified.
+B. Große Hände: Hartes Handlimit von 10 Karten (Überziehungen werden vernichtet/Obliterated)88 ([community report]). Spieler bemängelten, dass man bei 9 vs. 10 Karten ohne expliziten Handzähler im Fächer leicht den Überblick verliert91 ([community report]).
+C. Spielbarkeit & Affordance: Kerninnovation ist das Oracle's Eye (blauer Augapfel links zwischen den Nexen): Beim Überfahren zeigt es vor der Bestätigung exakt das Ergebnis von Kampf, Blockern und Fast-/Slow-Zaubern auf dem Stack an – samt Todessignalen („blaue Adern“), Level-Ups und resultierenden Lebenspunkten26 ([community report]). Vorbildliche Wahrheitsdisziplin: Sobald nicht-deterministische Effekte auf dem Stack liegen, schließt sich das Oracle's Eye bewusst statt zu raten; verdeckte Deckinformationen werden niemals geleakt26 ([community report]). Blaue Ziel-Linien verbinden Stack-Zauber dauerhaft für beide Spieler mit ihren Zielen; Hover auf einen Stack-Eintrag markiert alle Betroffenen und umgekehrt26 ([community report]).
+D. Game Feel / Juice: Knackige, lore-gebundene VFX und Champion-Level-Ups; exakte Millisekunden sind unverified.
+E. Board- & Multiplayer-Lesbarkeit: Reines 1v1 mit harten Obergrenzen (6 Bank-Einheiten, 6 Angreifer, Stack-Limit von 9 Fast/Slow-Zaubern plus 1 reserviertem Burst-Slot, von links nach rechts auflösend)89 ([community report]). Ein kleines Token unter dem Angriffssymbol kennzeichnet den Runden-Startspieler84 ([community report]).
+F. Zug- & Prompt-Fluss: Fragmentierte Runden mit strengem Aktion-Reaktion-Wechsel97 ([community report]). In Patch 3.6.0 benannte Riot den blauen Haupt-Button dynamisch um, damit er stets eindeutig anzeigt, welche Aktion gerade ausgelöst wird100 ([patch/release-note evidence]). Hotkeys bleiben minimalistisch: Space (Haupt-Button), A (Alle angreifen/zurückziehen; per Maus auch Wischgeste über die Bank), Esc (Menü)101 ([community report]). Ein Bug deaktivierte Space und A nach dem Öffnen des Menüs104; Spieler schrieben eigene AutoHotkey-Skripte für Tab/Mittelklick auf das Oracle's Eye und wünschten sich Pfeiltasten-Handwahl105 ([community report]).
+G. Sound & sekundäres Feedback: Dynamische Dialog-Interaktionen zwischen zusammengehörigen Champions auf dem Brett sowie konsistente metallische Audio-Signaturen aus League of Legends107 ([community report]).
+Marvel Snap
+A. Hand & Hover: Mobile-first Drag-and-Drop in drei Orte (PC-Widescreen-Client seit August 2023)109 ([community report]). Klick/Tap öffnet die Detailansicht; exakte Desktop-Hover-Delays sind unverified.
+B. Große Hände: Hartes Handlimit von 7 Karten (12-Karten-Decks, 4 Slots pro Ort), das das Großhand-Problem per Regeldesign ausschließt112 ([community report]).
+C. Spielbarkeit & Affordance: Energie-gebundene Spielbarkeit sowie ein Button „Undo All Actions“ während der simultanen Zugplanung vor dem Bestätigen116 ([community report]). Exakte Highlight-Farbcodes sind unverified.
+D. Game Feel / Juice: Second Dinner (Ben Brode, GDC 2023) optimiert auf hohe Spieltiefe bei minimaler Regelkomplexität und wuchtiges Kurz-Feedback117 ([designer statement]). Gegen lange Trigger-Ketten existiert „Fast Forward“ (VHS-Vorspul-Overlay)118 ([community report]). Zwei dokumentierte Fehlkonstruktionen: Erstens greift Fast Forward inkonsistent (überspringt kurze MODOK-/Heimdall-Züge, versagt aber bei 5-Minuten-Wong/Mystique/Odin-Ketten, die mangels Rückzugs-Button in Runde 6 zum App-Neustart zwingen)119 ([community report]). Zweitens verschluckt Fast Forward kritische Spielinformationen (abgeworfene/generierte Karten), sodass der Gegner die Entwicklung nicht nachvollziehen kann122 ([community report]).
+E–G. Board, Turn Flow & Sound: 1v1 auf drei Orten ohne Stack-Reaktionsfenster (simultane Zugplanung, sequentielle Aufdeckung). PC-Tastatur-Shortcuts und Audio-Architektur sind unverified.
+Yu-Gi-Oh! Master Duel
+A. Hand & Hover: Auswahl einer Karte zeigt den Kartentext dauerhaft in einem linken Seitenpanel; seit einem UX-Update hebt Hover über einer aktivierten Mehrfach-Effekt-Karte gezielt nur den gerade relevanten Effektabsatz hervor, und eine „Related Cards“-Ansicht zeigt verknüpfte Archetyp-Karten mitten im Duell124 ([patch/release-note evidence] [community report]). Exakte Fächergeometrie ist unverified.
+B. Große Hände: Keine harte Handgrenze im Zug (z. B. 15–20+ Karten durch Maxx „C“); Duel-Details zeigen explizit die Handgröße an124 ([patch/release-note evidence]). Exakte Hand-Scroll-Schwellenwerte sind unverified.
+C. Spielbarkeit & Affordance: Aktivierbare Karten leuchten gelb/gold mit Aktivierungs-Button; optionale Effekte werden seit einem Update gezielt blau markiert124 ([patch/release-note evidence] [community report]). Dokumentierte Wahrheitsfalle: Master Duel hebt Karten gelb hervor, sobald sie regeltechnisch aktivierbar sind – selbst wenn ein aktives Floodgate wie Necrovalley den Effekt bei Auflösung sofort negiert, sodass Spieler blind klicken und Kosten verlieren125 ([community report]). Verbannte Karten zeigen eine eigenständige violette Lichtspur samt violettem Zonen-Glow126 ([community report]).
+D. Game Feel / Juice: Im Kampf zerstörte Monster zeigen kurz Risse, bevor sie zerplatzen; eine auflösende Chain-Link-Nummer blinkt gelb bis zum Abschluss124 ([patch/release-note evidence] [community report]). Hauptkritikpunkt der Spieler: Jedes einzelne Kettenglied spielt eine etwa 1 Sekunde lange Auflösungsanimation ab (zwar ohne Abzug von der Zuguhr, aber bei Combo-Decks wie Adamancipator dehnt sich ein erster Zug auf 10–15 Minuten Echtzeit)127 ([community report]).
+E. Board- & Multiplayer-Lesbarkeit: Reines 1v1 mit starrem Zonenraster; nicht auf 3–6 Spieler übertragbar.
+F. Zug- & Prompt-Fluss: Master Duel liefert ein starkes Referenzmodell für Reaktions-Toggles mit drei Stufen – OFF (unterdrückt optionale Quick-Effekte, verbirgt Handtrap-Tells), AUTO (fragt bei Beschwörung, Angriff, Aktivierung und Zugende) und ON (fragt an jedem Phasenwechsel, Draw/Standby und nach jeder Auflösung). Diese sind über konfigurierbare Schemata steuerbar: Auto, Hold 1 (LMB = ON, RMB = OFF), Hold 2 (LMB/RMB = OFF), Hold 3 („Pro-Mode“: Standard OFF, LMB halten = ON), Switch (Klick auf Symbol oder RB/R1), ergänzt im Patch vom 5. August 2022 um Switch + Hold sowie Custom (Startzustand und Zug-Reset einstellbar; mobil: Bildschirm gedrückt halten erzwingt ON)130 ([patch/release-note evidence] [community report]). Verbleibende Kritik: Auf dem PC fehlt ein Tastatur-Hotkey für den Toggle136 sowie ein Filter „nur bei gegnerischen Aktionen fragen“ gegen eigene Maxx „C“-Abfragen130 ([community report]). Esc öffnet das Menü; vollständige PC-Tastatur-Handsteuerung ist unverified139.
+G. Sound & sekundäres Feedback: Dynamischer Soundtrack mit drei eskalierenden Mix-Stufen pro Spielfeld-Theme, die bei Schlüsselereignissen umschalten140 ([community report]).
+Pokémon TCG Live (PTCGL)
+A. Hand & Hover (Negativ-Referenz): Primär Drag-and-Drop auf schmale Zielstreifen142 ([community report]). Gravierendster Desktop-Fehler ist das auf PC gestreckte Mobil-UI ohne Hover-Inspektion: Weder Karten noch angehängte Energien/Tools lassen sich per Mauszeiger lesen; Spieler müssen klicken, ein separates Vollbild-Fenster öffnen und durch Anhänge scrollen142 ([community report]). Gegnerisch gespielte Karten blitzen nur etwa 0,5 Sekunden auf, bevor sie zu klein wegfliegen142 ([community report]).
+B. Große Hände: Überlappende Karten führten zu Bugs, bei denen Karten nicht mehr anklickbar waren145 ([community report]). Exakte Scroll-Schwellenwerte sind unverified.
+C. Spielbarkeit & Affordance: Spielbare Handkarten tragen eine cyanfarbene Umrandung146 ([community report]). Suchkarten-Bugs zeigten teils fälschlich „no valid cards“ an142.
+D. Game Feel / Juice (Warnbeispiel für Animations-Bloat): Mehrsekündige Münzwürfe, langsame Misch-Sequenzen, das unnötige Ent- und Wiederstapeln des Ablagestapels bei jeder Inspektion und Kunstpausen vor dem K.O.-Kippen verdoppeln laut Testern und Spielern die Matchdauer, während Attacken selbst kraftlos wirken144 ([community report]). Zugleich läuft der eigene Inaktivitäts-Timer während fremder Schadensmarken-Animationen weiter und lässt teils nur 3–5 Sekunden Zugzeit142 ([community report]).
+E–G. Board, Turn Flow & Sound: 1v1-Layout mit bemängelter Platzverschwendung und kantig skalierten PC-Karten142 ([community report]). Keine Zwischenzug-Prioritätsfenster; PC-Tastatur-Shortcuts und Audio-Details sind unverified.
+Gwent
+A. Hand & Hover: Hover poppt eine vergrößerte Kartenansicht auf, Rechtsklick inspiziert die Karte148 ([community report]). Im Homecoming-PTR kritisierten Spieler den Wegfall von Drag-and-Drop zugunsten reiner Klick-Steuerung und forderten Drag-and-Drop explizit zurück150 ([community report]).
+B. Große Hände: Das Homecoming-Update (Oktober 2018) führte ein hartes 10-Karten-Handlimit ein151 ([patch/release-note evidence]). In älteren Versionen existierte horizontales Hand-Scrollen, das mangels klarer Scroll-Hinweise von Spielern schlicht übersehen wurde („didn't realize it scrolled“)153 ([community report]).
+C–E. Spielbarkeit, Feel & Board: Hervorhebung spielbarer Reihen-Symbole und Order-Fähigkeiten (exakte Farbcodes unverified)151. Nach Homecoming zwei (zuvor drei) Reihen mit maximal 9 Karten pro Reihe151; Spieler bemängelten zu dunkle Bretter, fehlende Karten-Impact-Sounds im PTR und zeitraubende Order-Einzelklicks150 ([community report]).
+F–G. Zugfluss & Sound (Referenz für High-Stakes-Bestätigung): Da das Passen einer Runde unwiderruflich ist, verlangt Gwent das Gedrückthalten des Pass-Münz-Buttons oder der Space-Taste samt visuellem Halte-Feedback auf der Münze149 ([community report]). Ein Eingabe-Bug zeigte sich bei angeschlossenen virtuellen Joystick-Treibern, die das Spiel permanent zwischen Maus- und Gamepad-Fokus springen ließen149 ([community report]).
+Magic-native Clients und Werkzeuge
+Magic Online (MTGO)
+A. Hand & Hover: Linksklick spielt Länder bzw. startet das Wirken; 0-Mana-Zauber öffnen ein „Cast“-Bestätigungsmenü gegen versehentliche Fehlklicks23 ([designer statement]). Hover-Zoom wird ergänzt durch Q (hervorgehobene Karte zoomen) und E (alle verdeckten Karten auf dem Feld inspizieren)23 ([designer statement]). Geänderte Kartentexte – etwa benannte Karten bei Pithing Needle oder verliehene Fähigkeiten – werden direkt im Kartentext hervorgehoben156 ([community report]).
+B. Große Hände: Paneele sind über Raster-Teiler skalierbar, Zonen lassen sich auskoppeln und Layouts seit August 2023 importieren/exportieren23 ([designer statement] [patch/release-note evidence]). Exaktes Scrollverhalten ab einer festen Kartenanzahl ist unverified.
+C. Spielbarkeit & Affordance: Spielbare Karten in Hand und anderen Zonen leuchten auch dann auf, wenn das benötigte Mana noch nicht im Pool liegt; ein Klick startet die Restmana-Zahlung23 ([designer statement]). Die Prompt-Box ist inaktiv ausgegraut und leuchtet blau, sobald Aktion verlangt wird und die Schachuhr tickt23 ([designer statement]).
+D. Game Feel / Juice: Bewusst animationslos und funktional zugunsten maximaler Ausführungsgeschwindigkeit unter der 25-Minuten-Schachuhr23 ([community report]).
+E. Board- & Multiplayer-Lesbarkeit: Eigenes Feld unten, Gegner oben aufgeteilt; eigener Friedhof zusätzlich links über dem Avatar gespiegelt23 ([designer statement]). Ein +/--Schalter an jedem Gegner-Feld blendet diesen aus, um die übrigen Spielfelder zu vergrößern23 ([designer statement]). Entscheidendes Multiplayer-Design: Anders als im 1v1 hebt der Multiplayer-Modus den Spieler hervor, der aktuell Priorität hält – nicht nur den aktiven Zugspieler23 ([designer statement]). Durch Permanents verbannte Karten (Banishing Light) erscheinen direkt unter dem jeweiligen Permanent23. Commander-Schaden-Aufschlüsselung öffnet per Rechtsklick auf das Schild-Symbol im Avatar; Commander-Zonenwechsel (Hand, Friedhof, Bibliothek, Exil vs. Kommandozone) werden per Rechtsklick auf den Commander vorab konfiguriert, statt jedes Mal einen Dialog zu öffnen23 ([designer statement]).
+F. Zug- & Prompt-Fluss (Power-User-Referenz): Dauerhafte Phasenleiste mit Stopps für den eigenen Zug (unten) und Gegnerzüge (oben), Sperrschloss gegen Fehlklicks, Rechtsklick „Yield Until Here“ (gelb hervorgehoben) und „Yield Until Next End Step“23 ([designer statement]). Rechtsklick auf Stack-Fähigkeiten bietet Yield until EOT, Always yield, Always yes, Always no sowie kartenbezogene Kombi-Trigger-Yields23. Vollständig umbelegbare Hotkeys (außer Ctrl): 1 (OK/Passen), 2 (Passen bis Reaktion möglich), 3 (Ja), 4 (Nein), 5 (alle Yields löschen), 6 (Zug komplett passen), 7 (identische ungezielt ausgelöste Trigger automatisch stapeln), 8 (dauerhaft passen, wenn keine Aktion möglich), Ctrl halten (Priorität behalten), W + Land-Klick (erste Mana-Fähigkeit wählen), Ctrl+Z (Mana/Auswahl rückgängig, solange keine verdeckte Zone berührt wurde), Esc (Abbrechen)23 ([designer statement]). Dokumentierter Fehlerfall: Gegenseitiges Always-Yield + Always-Yes in Endlosschleifen kann den Client einfrieren, weil Abbruch-Tastendrücke (5/früher F3) nicht mehr abgefragt werden160 ([community report]).
+G. Sound: Basale Benachrichtigungstöne mit Lautstärkeregler; exaktes Event-Mapping unverified23.
+XMage (Nativer Client & Regel-Engine von Commander Studio)
+A–B. Hand, Hover & Große Hände: Das Vergrößern der Karte unter dem Cursor erfolgt über Mausrad hoch (Alt+E) bzw. Mausrad runter (Alt+S) für Original-/Alternativbilder6 ([community report]). Es gibt keine moderne Fächer-Elevation; die Java-Swing-Oberfläche (CardPanel, BattlefieldPanel) wird von der Community als sperrig und unübersichtlich eingestuft161 ([patch/release-note evidence] [community report]). Exakte Umbruch-Parameter großer Hände sind unverified.
+C. Spielbarkeit & Affordance (Kritisches Risiko für Commander Studio): XMages Server erzeugt spielerspezifische GameView-Snapshots164 und berechnet Spielbarkeit serverseitig über PlayerImpl.getPlayableObjects() / getPlayable() mittels GameImpl.createSimulationForPlayableCalc()166 ([patch/release-note evidence]). Im XMage-Issue-Tracker sind beide Divergenz-Richtungen belegt: Falsch-Negative (#6698, #6702, #9221) treten bei bestimmten Kostenreduktionen (z. B. Mystical Dispute, Not of This World, Of One Mind) oder zielabhängigen Kosten auf, sodass legal spielbare Karten nicht als spielbar geliefert werden8 ([patch/release-note evidence] [community report]). Falsch-Positive (#16835) markierten Savannah Lions als spielbar, obwohl nur Mudflat Village (schwarzes Mana) und Hidden Grotto (Filterland) zur Verfügung standen9 ([community report]).
+D–G. Feel, Board, Flow & Sound: Minimale Animationen; Multiplayer unterstützt 2–6+ Spieler in starren Swing-Panels169. Die Skip-Steuerung nutzt F-Tasten: F2 (OK/Ja/Fertig), F3 (alle Skips aufheben), F4 (Zug überspringen, Stopp bei Kampf & Stack), F5 (bis nächstes End Step, Stopp bei Kampf & Stack), F6 (Zug überspringen, Stopp nur bei Kampf), F7 (bis nächste Hauptphase, Stopp bei Kampf & Stack), F9 (bis zum eigenen nächsten Zug überspringen), F11 (bis zum End Step vor dem eigenen Zug), Ctrl+Klick (Priorität halten)6 ([community report]). Bekannte Bugs lassen F4–F11-Skips gelegentlich hängen oder ignorieren deaktivierte Stopp-Checkboxen170 ([community report]). Spezifische Audio-Mappings sind unverified.
+Forge (Classic Native Client)
+A–B. Hand, Hover & Große Hände: Classic Forge bietet eine optionale große Kartenvorschau bei Mouseover auf der Gegenseite des Tisches172, automatische Handsortierung (Länder zuerst, dann aufsteigend nach Manawert und Farbe)173 sowie die Möglichkeit, Zielpfeile zugunsten der Performance auf „Aus“ oder „nur bei Mouseover“ umzustellen174 ([designer statement] [patch/release-note evidence]). Exakte Hand-Scroll-Schwellenwerte sind unverified.
+C–E. Spielbarkeit, Feel & Board: Vollständige lokale Regel-Engine mit Multiplayer-KI-Unterstützung und Dev Mode174, nutzt bis zur Hälfte des System-RAMs für große Boards10 ([designer statement]). Ein dokumentierter Engine-Quirk in Forges Auto-Pass-Mana-Rechner zählt Mana nach KI-Logik und übersah daher Lion's Eye Diamond (wegen dessen Abwurf-Kosten)33 ([patch/release-note evidence]).
+F–G. Zugfluss & Sound: Classic Forge liefert herausragende Power-User-Kürzel für sich wiederholende Commander-Aktionen: Shift+Klick auf Manapool-Symbole zahlt maximal viel Mana dieses Typs, Shift+Klick auf einen Länder- oder Kreaturenstapel tappt bzw. greift mit dem gesamten Stapel an175 ([designer statement]). Ein integrierter Makro-Rekorder (Shift+R aufnehmen, Shift+2 einmal abspielen, Shift+3 N-mal wiederholen) automatisiert Kombo-Schleifen175 ([designer statement]). Besonders nachahmenswert ist die Panik-Taste P, die alle aktiven Yields und Auto-Pass in einem Tastendruck löscht, ohne einen offenen Dialog wegzuklicken, sowie Ctrl+Y für das zentrale Yield-Menü24 ([designer statement]). Ein Soundeffekt-System ist vorhanden, spezifische Event-Mappings sind unverified174.
+Neo Forge (Moderne UI-Schicht auf Forge-Engine, Devlogs v1.0.5–v1.0.68)
+A. Hand & Hover: Die Devlogs dokumentieren praxisnahe Fixes für genau die Probleme von Commander Studio: Vorab-Skalierung der Kartenbilder behob ausgefranste Handkartentexte176; v1.0.8 löste auf vollen Feldern Verdeckungs- und Mehrfach-Zoom-Bugs, indem strikt genau eine vergrößerte Karte oberhalb aller Layer samt Dialog-Randabstand gezeichnet wird10; v1.0.64 fächert eingeklappte Auren und Ausrüstungen beim Hover direkt unter (bzw. bei Platzmangel über) der Kreatur lesbar und anklickbar aus177 ([patch/release-note evidence]). Sowohl Drag-and-Drop als auch Klick-zum-Wirken werden unterstützt (in v1.0.5 auch für den Commander nachgerüstet)27, flankiert von Rechtsklick-Zoom, optionaler „Big card on mouse over“ (auch auf dem Stack, v1.0.36) und Drag-Sortieren innerhalb der Hand25. Auf Android sperrt ein Diagonal-Zieh-Lock die gegriffene Handkarte gegen Nachbarkarten-Verwechslung (v1.0.16), und eine optionale Zoom-Ecke ermöglicht Lesen statt Ausspielen (v1.0.8)10 ([patch/release-note evidence]).
+B. Große Hände: Auswahldialoge ab 12+ Karten (z. B. Bibliothek durchsuchen) bieten seit v1.0.16 eine Live-Such-/Filterbox nach Name oder Typ, und Überlauf-Leisten (20+ Relikte) kollabieren sauber in eine +N-Pill172 ([patch/release-note evidence]). Die interne Hand-Scroll-Schwelle selbst ist unverified.
+C. Spielbarkeit & Affordance: Hover (PC) bzw. Halten (Android) über einer Handkarte färbt die Länder der automatischen Manazahlung bernsteinfarben (v1.0.38)15; spielbare Friedhofskarten (Harmonize/Flashback) leuchten direkt hervor (v1.0.8/v1.0.38)10 ([patch/release-note evidence]). Dokumentierte Divergenzen: Auto-Pass übersah Lion's Eye Diamond (gefixt v1.0.24) und Ashnod's Altar als Opfer-Antwort (gefixt v1.0.54)20; gestohlene Karten mit „Mana beliebiger Farbe“ (Black Cat) verschwanden fälschlich aus der Spielbarkeitsliste32; ein gestorbenes Blocker-Token ließ das Kampf-Badge fälschlich „unblocked“ anzeigen (gefixt v1.0.8)10 ([patch/release-note evidence] [community report]).
+D. Game Feel / Juice: Gezogene Karten fliegen verdeckt mit Kartenrücken aus der Bibliothek, drehen sich auf halber Strecke um und landen im Hand-Slot (v1.0.46)179; KI-Tempo ist drosselbar27; zentrale Hinweise können optional nach 5/7/10 s selbst schließen, wobei Hover über dem Button den Countdown pausiert (v1.0.36)25 ([patch/release-note evidence]).
+E. Board- & Multiplayer-Lesbarkeit: Dunkler Spieltisch für starken Kartenkontrast; Commander-Schaden und Commander-Steuer bleiben dauerhaft auf dem Bildschirm27. Im 4-Spieler-Tab-Modus kennzeichnet ein ◉-Marker auf dem Gegner-Tab, wessen Hand aktuell eingesehen werden darf (v1.0.16)172. Identische aufeinanderfolgende Stack-Trigger kollabieren zu ×6, das Stack-Fenster ist verschieb- und skalierbar (v1.0.13), und verdeckte Eigenkarten zeigen dem Besitzer auf dem Stack und beim Trigger-Ordnen ihren echten Namen (v1.0.36)22. Beim Verteilen von Marken sind Zahlen direkt eintippbar plus Button „Split evenly“ (44 auf 3 Kreaturen → 15/15/14, v1.0.16)172 ([patch/release-note evidence]).
+F–G. Zugfluss & Sound: „Resolve all (N)“ (v1.0.17) passt bis zum leeren Stack und stoppt sofort bei gegnerischem Zauber, Abbruch oder Trigger-Frage22; „End Turn“ stoppt seit v1.0.24 sauber bei gegnerischen Aktionen und zeigt ein „Yielding until end of turn“-Banner mit Cancel-Button20; Trigger-Sortierung merkt sich per „Always use this order this game“ (Reset via Esc, v1.0.5) die Ordnung173; opt-in Schutzabfragen warnen vor 0 Angreifern, 0 Blockern („Back to blocking“ als sicherer Standard) und Hauptphasen-Ende20 ([patch/release-note evidence]). Tastatur-Shortcuts decken Passen, Zugende, Alle angreifen, Undo, Maus-Zoom, Log und Stack ab176; v1.0.33 ergänzte neue Sounds (Detail-Mapping unverified)181.
+Playmat (arcanite24/playmat — Open-Source-XMage-Webclient)
+A–B. Hand, Hover & Große Hände (Referenz-Fehlerfall): Playmat bindet einen React-19/TypeScript/Vite-Browserclient (Mage.Web.Client) über eine JSON-RPC-WebSocket-Brücke an XMage (Mage.Server) im Stil von MTG Arena an (und ergänzt inzwischen eine optionale Rust-Engine)182 ([designer statement]). Im Launch-Thread berichtete ein Commander-Spieler mit einem Vivi-Storm-Deck den Referenz-Defekt vor v0.3.0: Bei 60+ gemischten Karten in Hand und spielbarem Exil ließ sich die Hand nicht scrollen7 ([community report]). Versionen v0.3.0 und v0.4.0 ergänzten Telefon-Layout, eine Match-Größen-Einstellung für Laptop-Bildschirme, flüssigere Animationen und bessere 4-Spieler-Sitzklarheit184 ([patch/release-note evidence]). Der konkrete Hand-CSS-/Scroll-Code in Mage.Web.Client sowie das detaillierte v0.3.0-Scroll-Changelog sind nicht direkt einsehbar und bleiben daher unverified.
+C–G. Spielbarkeit, Feel, Board, Flow & Sound: Sichtbarer Stack, Angriffspfeile, auf dem Tisch angezeigte Priorität, Auto-Pass mit wählbaren Stopps und Tastatur-Shortcuts für Passen und Antworten182 ([designer statement]). Wichtige Patch-Evidenz: v0.3.0 verzögerte den „You win“-Screen, damit er nicht vor dem Landen des letzten Angriffs aufpoppt184; v0.4.0 ergänzte einen KI-Tempo-Regler, behob „as though“-Manazahlung, ließ „Pass to end of turn“ korrekt am eigenen Zugende statt nach dem nächsten Zug enden, klärte „may“-Trigger-Zielprompts und hielt Multiplayer-Sitze auch nach Rollbacks im Uhrzeigersinn185 ([patch/release-note evidence]). Exakte Tastatur-Belegungen und Sound-Details sind unverified.
+Cockatrice
+A–D. Hand, Hover, Große Hände & Feel: Regel-agnostische Desktop-Sandbox ohne Spielbarkeits-Highlights186. Aktuelle Releases ergänzten Hover-Zoom mit getabbtem Kartenpanel (#7700) und entkoppelten sofortiges Skalieren bei Mouseover unabhängig vom Hover-Zoom (#7817)11 ([patch/release-note evidence]). Mehrfaches Abwerfen aus der Hand wird als umständlich bemängelt (#7809)187 ([community report]).
+E–G. Board, Steuerung & Sound: Mehrspalten-Layout ab 3 oder 4 Spielern einstellbar188. Sehr effiziente manuelle Kürzel: Marquee-Auswahlrahmen, Doppelklick Tappen, Rechtsklick+Drag Ziel-/Angriffspfeile (Ctrl+R löschen), Shift+Drag verdeckt spielen, Ctrl+D Ziehen, Ctrl+E Mehrfach-Ziehen, Ctrl+U Alles enttappen, Ctrl+T Token, Ctrl+L Leben, Ctrl+W Top-X/Scry, F3 Bibliothek suchen, Ctrl+M Mulligan188 ([community report]). Offenes Defizit: Reine Tastatur-Auswahl einzelner Karten fehlt (#5043)189. Audio läuft in Gruppen fast immer extern über Discord-Voice-Chat186.
+Untap.in
+A–D. Hand, Hover, Große Hände & Feel: Browser-Sandbox ohne Regel-Engine190. Konfigurierbare Hover-Vorschaugröße (klein/mittel/groß)191; beim Überfahren gestapelter Kopien rückt die fokussierte Karte nach vorn (v3.7.118); ein Bug mit ungewollten Phasen-Hover-Anzeigen wurde behoben (v3.6.7)192. Die Hand bietet einen Sortier-Button (Typ, Farbe, Kosten, v3.8.20), und auf die Hand zurückgekehrte Karten landen am hinteren Ende, damit neu gezogene Karten am Zugende nicht verschoben werden (v3.8.20)192. Das 16×3-Snap-to-Grid erweitert sich dynamisch für querliegende Karten (v3.8.18/v3.8.21)192 ([patch/release-note evidence]). Exakte Hand-Scroll-Schwellenwerte sind unverified (Nutzer nutzten teils Browser-Zoom Ctrl +/-191).
+E–G. Board, Steuerung & Sound: Spieler können ihre Sitzseite links/rechts spiegeln (v3.8.19); Eck-Sitzplatten zeigen Sitzfarbe und große Lebenszahlen; die zentrale Zug-Platte trägt die Sitzfarbe des aktiven Spielers und trennt Zug- und Rundennummer (v3.7.116)192. Hover-Hotkeys: C ziehen, 6C sechs ziehen, Z direkt ins Spiel ziehen, Shift+Z verdeckt, Shift halten schaltet Snap-to-Grid um, Alt/Option legt verdeckt ab, Shift+O/Esc Zeichenstift; auf Telefonen werden Hotkey-Badges konsequent ausgeblendet (v3.7.118)191 ([patch/release-note evidence]). Audio-Details sind unverified.
+SpellTable
+A–G. Papier-Webcam-Referenz: Reine Remote-Webcam-Plattform ohne digitale Hand oder Regel-Engine193. Klick auf eine beliebige Karte im Videofeed identifiziert sie aus einer 17.000+-Datenbank in der Seitenleiste (anfällig für Lichtreflexe)193. Wertvolle Multiplayer-Bausteine sind das Umschalten zwischen 4er-Raster und Fokus-Ansicht, die Erfassung von Leben, Gift/Infekt und Commander-Schaden sowie der Zug-Indikator mit Zug-Uhr („nie wieder fragen, wer dran ist“)194 ([designer statement] [community report]). Schwäche des Webcam-Formats: Gestohlene oder verzauberte fremde Permanents lassen sich nicht physisch über den Tisch schieben193.
+Tabletop Simulator (Physische Baseline)
+A–G. 3D-Physik-Baseline: Die Hand-Zone blendet Karten unten als Pop-up-Leiste ein (H ein/aus), bricht aber laut Spielern ab mehr als 7 Karten ergonomisch ein196 ([designer statement] [community report]). Karten-Inspektion erfolgt auf Abruf per Alt + Hover (+ Mausrad weiterzoomen, Q/E drehen), Bereichszoom per M200. Weitere physische Steuerungen: LMB greifen, RMB bei gehaltenem Objekt stapelt/tapped, F umdrehen, Q/E um 90° tappen, Zifferntasten über einem Deck mit 1-Sekunden-Mehrstelligkeits-Puffer (1 dann 2 zieht 12 Karten), Tab setzt einen Tisch-Ping-Pfeil, Alt+Shift späht unter Objekte (mit Warnmeldung an alle), WASD/Space/Ctrl+Ziffer steuern Kameras196 ([designer statement]). Als Baseline zeigt TTS deutlich, dass manuelle 3D-Verwaltung ohne Trigger-Durchsetzung hohe Bedienlast erzeugt und Spieler zu regelgestützten Clients abwandern lässt184 ([community report]).
+Playgroup.gg (Tracker & Playgroup Live)
+A–G. Empirische Multiplayer- und Tracking-Referenz: Playgroup Live (Browser-VTT für 2–6 Sitze ohne Regel-Engine) bietet Pinch-Zoom, Klick-Detailansicht mit individueller Sprachübersetzung pro Spieler, Marquee-Auswahl, für alle sichtbare Zielpfeile und ein eigenes Regal (Shelf) neben jeder Kreatur für Auren und Ausrüstungen203 ([designer statement]). Im Life-Counter (2–6 Sitze) wird Commander-Schaden pro einzelnem gegnerischen Commander getrennt von Nicht-Kampfschaden (Nekusar, Y'shtola) erfasst4 ([designer statement]). Bei 0 Leben, 21 Commander-Kampfschaden oder 10 Giftmarken erscheint automatisch ein (auf gekoppelten Geräten synchronisierter) Ausscheidungs-Bestätigungs-Prompt4 ([designer statement]). Das exakte visuelle In-Game-Layout eines ausgeschiedenen Sitzes (OUT-Overlay/Platzierungs-Badge) ist nicht dokumentiert (unverified)4. Die End-of-Game-Auswertung protokolliert Gesamtdauer, durchschnittliche Zuglänge, Schaden/KOs, Zeitlinie, ELO-Änderungen und Deck-Analytik (Dead Draw, Cast-on-Curve)4 ([designer statement]).
+Feel-Exemplare aus anderen Genres: Transfer und Grenzen
+Balatro
+Solo-Entwickler LocalThunk nennt die Rotations- und Skalierungs-Reaktion beim Überfahren von Karten als das allererste Feel-Element, das er implementierte206 ([designer statement]). Balatro ist nativ in LÖVE/Lua geschrieben207; eine verbreitete UX-Analyse mit CSS-Nachbildung von Blake Crosley beziffert den 5-Schichten-Juice-Stack als praxisnahe Richtwerte: Karten-Hover hebt in ca. 150 ms ease-out an (-12 px, scale 1.05, Tiefenschatten; Auswahl -24 px, scale 1.08), Ziffern rollen gestaffelt (0/50/100/150 ms, 400 ms), sequentielle Joker-Impulse (~300 ms) zeigen Kausalität direkt ohne Erklärungstext, Screen Shake skaliert in drei Stufen (200 / 300 / 500 ms), und sequentielle Treffer spielen eine ansteigende Tonleiter (C–D–E–F–G)208 ([community report]; exakte interne Lua-Konstanten bleiben unverified). Zudem bietet Balatro Spielgeschwindigkeiten (0,5x / 1x / 2x / 4x), Reduced Motion und abschaltbaren Screen Shake209 ([community report]). Schwäche ist die dürftige native PC-Tastatursteuerung, die Spieler per QoL-Mods (Better Mouse And Gamepad, Handy) nachrüsten212.
+Übertragbar auf Commander Studio: Schnelles ~150 ms ease-out-Anheben mit Tiefenschatten, deutlicher visueller Unterschied zwischen „Hover“ und „Aktiv gewählt“, kurze sequentielle Quellen-Impulse beim Auflösen von Stack-Triggern, dezent steigende Tonhöhe (gedeckelt!) sowie zwingend 1x/2x/Instant-Tempo und Reduced Motion ([inference]). Nicht übertragbar: CRT-Scanlines und Krümmung (zerstören dichten MTG-Regeltext), wiederkehrender 500-ms-Screen-Shake (selbst Balatro-Spieler schalten ihn ab210) und ungekürzte Einzel-Animationen bei 30+ Storm-/Landfall-Triggern (führen selbst in Balatro bei extremen Kombos zu Abstürzen209).
+Slay the Spire (1 & 2)
+Die Fächer-Hand hebt die gehoverte Karte an und schiebt Nachbarkarten links und rechts sanft auseinander215 ([community report]). Karten lassen sich per Drag-and-Drop (mit gebogenem Bézier-Zielpfeil) oder per Klick-Klick spielen216. Vorbildlich ist die Tastatursteuerung: 1–9 wählt Handkarten direkt, Ziffern/Pfeile wählen Ziele, E beendet den Zug – und wird bereits während der laufenden Abschlussanimation der letzten Karte gepuffert30 ([community report]). Slay the Spire 2 schärfte zudem das Auswahl-Fadenkreuz (Reticle) für Kontrast und Auflösung nach und behob Hotkey-Auslösungen auf geschlossenen Menüs220 ([patch/release-note evidence]). „Fast Mode“ verdoppelt die Animationsgeschwindigkeit (spart laut Speedrun-Guides ca. 90 Sekunden pro Run) und wird von erfahrenen Spielern nahezu sofort aktiviert30 ([community report]).
+Übertragbar auf Commander Studio: Gleichwertige Klick- und Drag-Bedienung, gebogener Bézier-Zielpfeil, 1–9-Direktwahl auf die sichtbar im Viewport liegenden Karten, Fast Mode als Erstklass-Option, Eingabe-Pufferung über abklingende Animationen und kontrastreicher Fokus-Rahmen ([inference]). Nicht übertragbar: Nachbar-Verschiebung ohne statische Basis-Hitbox (verursacht bei 15–25 dicht gepackten Karten ein gefährliches Springen der Mausziele), 10-Karten-Limit ohne Scrollen sowie ein Ein-Tasten-„Alle Angriffe spielen“ auf Space.
+Into the Breach
+Co-Designer Justin Ma bringt die Kernregel auf den Punkt: „Sacrifice cool ideas for the sake of clarity every time.“223 ([designer statement]). Als das UI mitten in der Entwicklung in einem „Icon-Chaos“ versank, strichen die Entwickler konsequent Symbole und rein dekorative Details wie Brandspuren oder zertrampelte Szenerie224 ([designer statement]). Angriffsvektoren sind eindeutig codiert (Pfeil = Nahkampf, Punktlinie = Projektil, Bogen = Artillerie), und animierte Waffen-Vorschauen ersetzten unverständliche dreizeilige Textbeschreibungen224 ([designer statement]). Undo Move (Shift) erlaubt unbegrenztes Rückgängigmachen vor dem irreversiblen Schuss; Ctrl öffnet das Info-Overlay225 ([community report]).
+Übertragbar auf Commander Studio: Strikte Disziplin gegen dekorativen Brett-Ballast, enges Icon-Budget pro Permanent (nur mechanisch aktive Zustände; Details auf Hover), klare Vorschauen vor Bestätigung (Auto-Tap-Highlight, Kampf-Pfeile, Commander-Schaden-Warnung) und furchtloses Undo (Z) vor dem Stack-Commit ([inference]). Nicht übertragbar: Vereinfachung der Spielregeln zugunsten des UI (XMage erzwingt 25.000+ reale Magic-Karten) sowie eine vollständig deterministische Gesamtvorschau bei verdeckten Händen und Zufallseffekten.
+Hades
+Supergiant Games optimierte über mehrere offizielle Patches gezielt das Input Buffering und das Animation-Canceling, damit Spieler niemals „Input Deadlock“ erleben, wenn sie schneller drücken als eine Animation ausläuft39 ([patch/release-note evidence]; eine Entwickler-Analyse beziffert den Buffer auf 0,18 s / 180 ms230 [community report]). Kurzer Hitstop (in der Game-Feel-Literatur typisch 40–80 ms1) gepaart mit trockenen Treffersounds verkauft physisches Gewicht231. Audio Director Darren Korb nutzt dynamische Stem-Variationen und Abschnittsmarker gezielt gegen Audio-Ermüdung über Hunderte Spielstunden40 ([designer statement]), und die Boon-Auswahl stellt komplexe Synergie-Optionen übersichtlich nebeneinander233 ([community report]).
+Übertragbar auf Commander Studio: Input Buffering (~150–180 ms) und sofortiges Abbrechen kosmetischer Tweens bei neuer Eingabe, saubere Vergleichskarten für XMage-Modalzauber („Wähle zwei …“), ermüdungsfreie Audio-Variationen für 90-Minuten-Pods und extrem sparsamer Mikro-Hitstop (40–60 ms) ausschließlich bei seltenen Wendepunkten wie Spieler-Eliminierungen ([inference]). Nicht übertragbar: Hitstop und Bildschirm-Erschütterung bei jeder Standardaktion, die Hunderte Routineentscheidungen pro Partie zäh machen würden.
+3. Systematische Vergleichstabellen (mit Maus- & Tastatur-Mappings)
+Die vier Tabellen verdichten alle untersuchten Titel nach den Kern-Dimensionen von Commander Studio. Reine Papier-Webcam- bzw. Tracking-Werkzeuge ohne digitale Hand-Engine (SpellTable, Playgroup.gg) sind dort enthalten, wo die jeweilige Dimension greift, und im Übrigen vollständig in Abschnitt 2 profiliert.
+3a. Hand-Geometrie & Hover-Verhalten nach Spiel
+
+
+Spiel / Tool
+	Fächer & Überlappung
+	Hover-Anhebung, Größe & Z-Order
+	Detail- / Leseansicht
+	Klick-/Drag-Konsistenz & Touch
+	Maus- & Tastatur-Mapping
+	Hearthstone31
+	Gebogener Fächer unten; max. 10–12 Karten; Kurven unverified
+	Hebt Karte an, Z-Top, vergrößert; ms/px unverified
+	Vergrößerte Karte direkt über Hand; Hover-Keywords auf Feld
+	Drag oder Klick-Klick; Tablet: Tap ohne Hover-Zwang
+	Maus: Hover, LMB Klick/Drag. Tastatur (Basis): nicht vorhanden; Mod (HS Access): ←/→, Tab, Enter, Backspace
+	MTG Arena12
+	Fächer unten + Near-Hand-Zone; stark überlappend ab 14+
+	Hebt Karte an, vergrößert; Gegner-Hover zeigt weißen Rahmen; ms unverified
+	RMB (PC) bzw. Gedrückthalten (Mobil) zeigt Vollansicht
+	Drag-Farbwechsel (Blau→Orange) teils unterhalb Drop-Zone68; Mobil: Tap-to-untuck
+	Maus: Hover, LMB Drag/Klick, RMB Zoom. Tastatur: keine Hand-Navigation (nur Space/Enter/Ctrl/Z/Q)
+	Legends of Runeterra84
+	Fächer unten (max. 10); Kurven unverified
+	Hebt Karte + markiert zu zahlende Mana-Kristalle
+	RMB Vollansicht; Hover auf Keywords zeigt Definition
+	Drag-to-play; Mobil: Tippen/Ziehen
+	Maus: Hover, LMB Drag, RMB Inspect. Tastatur: keine Hand-Wahl (nur Space, A, Esc)
+	Marvel Snap110
+	Flache Reihe (max. 7); mobile-first
+	Leichtes Anheben; PC-Parameter unverified
+	Klick/Tap öffnet Detailansicht
+	Drag direkt in 1 von 3 Orten
+	Maus: LMB Klick/Drag. Tastatur: unverified
+	Yu-Gi-Oh! Master Duel124
+	Reihe/leichter Fächer unten; Parameter unverified
+	Hebt Karte an; markiert bei Mehrfach-Effekt gezielt relevanten Absatz
+	Festes Text-Panel links + „Related Cards“-Ansicht
+	Klick öffnet Aktionsmenü (Beschwören/Setzen/Aktivieren)
+	Maus: Hover, LMB Menü/Drag, RMB Abbruch/Toggle. Tastatur: Esc; Hand-Tasten unverified (Gamepad voll unterstützt)
+	Pokémon TCG Live142
+	Reihe unten; gestrecktes Mobil-UI
+	Kein Desktop-Hover-Zoom (schwerer Kritikpunkt)
+	Zwingt Klick in separates Vollbild-Modal + Scrollen
+	Drag auf schmale Zielstreifen; Überlappungs-Bug blockierte Klicks
+	Maus: LMB Klick/Drag. Tastatur: unverified
+	Gwent148
+	Reihe unten (max. 10)
+	Hover poppt Großkarte auf
+	Hover oder RMB Inspektion
+	Nach Homecoming zeitweise Klick-only (Community forderte Drag zurück)
+	Maus: Hover, LMB, RMB. Tastatur: Space halten (Passen); weitere unverified
+	MTGO23
+	Skalierbares Hand-Dock unten
+	Hover-Zoom + Textänderungs-Markierung
+	Hover-Zoom oder Q-Zoom
+	LMB direkt wirken; 0-Mana-Zauber erzwingen Bestätigungsmenü
+	Maus: Hover, LMB, RMB Kontext. Tastatur: Q Zoom, E Face-down, Esc Abbruch, 1–8 Flow
+	XMage (Nativ)6
+	Flache Swing-Kartenreihe
+	Statisch; kein modernes Lift-Verhalten
+	Mausrad hoch (Alt+E) / runter (Alt+S)
+	LMB Klick direkt in Engine-Prompt
+	Maus: LMB, Rad Zoom. Tastatur: Alt+E/S, F2–F11, Ctrl+Klick
+	Classic Forge172
+	Sortierbare Handreihe (Länder, MV, Farbe)
+	Optional große Vorschau auf Gegenseite bei Mouseover
+	Großes Karten-Panel auf Mouseover
+	LMB/Shift+Klick Stapel-Aktionen
+	Maus: Hover, LMB, Shift+LMB. Tastatur: P, Ctrl+Y, Shift+R/2/3
+	Neo Forge10
+	Sortierbare Reihe (Drag-Reorder + Auto-Sort)
+	Strikt eine Karte vergrößert auf Z-Top (v1.0.8); Auren fächern bei Hover aus
+	RMB Zoom + optional „Big card on mouse over“ (auch Stack)
+	Klick UND Drag (auch Commander); Android: Diagonal-Grab-Lock + Zoom-Ecke
+	Maus: Hover, LMB Klick/Drag, RMB Zoom. Tastatur: Shortcuts für Passen, Zoom, Log, Stack, Undo176
+	Playmat182
+	Arena-inspirierter Web-Fächer; CSS unverified
+	Arena-Stil; exakte Hover-Logik unverified
+	Karten-Detail-Komponente vorhanden183
+	Desktop-Browser + Tablet + Telefon (v0.3.0)
+	Maus: LMB/Hover. Tastatur: Shortcuts für Passen/Antworten182; Hand-Tasten unverified
+	Cockatrice11
+	Horizontale Handzone
+	Instant-Scale bei Hover unabhängig vom Hover-Zoom (#7817)
+	Getabbtes Kartenpanel + Hover-Zoom (#7700)
+	Doppelklick/Drag; Marquee-Auswahl
+	Maus: LMB/Doppelklick/Drag, RMB Pfeile. Tastatur: Ctrl-Kürzel; reine Tastatur-Kartenwahl fehlt (#5043)
+	Untap.in191
+	Horizontale Hand + Sortier-Button
+	Konfigurierbare Vorschau (S/M/L); Stapel-Hover holt Karte nach vorn
+	Hover-Vorschau; Rückkehrer landen am Hand-Ende
+	Drag + Snap-to-Grid
+	Maus: Hover, LMB Drag. Tastatur: Hover + C/#C/Z/Shift+Z/Space
+	Playgroup Live203
+	Browser-VTT für 2–6 Sitze; Fächer unverified
+	Attachment-Shelf neben Kreatur
+	Klick-Detailansicht (übersetzt pro Spieler), Pinch-Zoom
+	Marquee-Auswahl, Mobil & Desktop
+	Maus/Touch: LMB Klick/Drag, Pinch-Zoom. Tastatur: unverified
+	Tabletop Simulator196
+	3D-Pop-up-Handzone (H Toggle)
+	Kein Auto-Zoom beim normalen Überfahren
+	Alt + Hover (+ Radzoom, Q/E drehen); M Bereichszoom
+	Physisches Greifen (LMB), bricht ab > 7 Karten
+	Maus: LMB Greifen, RMB Kamera/Stapel. Tastatur: Alt, H, Q/E, F, Tab, WASD
+	Balatro / Slay the Spire30
+	Gebogener Fächer; StS schiebt Nachbarn auseinander
+	Balatro-Teardown: ~150 ms ease-out, -12 px, scale 1.05 (Auswahl -24 px, 1.08)
+	Inline direkt auf vergrößerter Karte + Keyword-Tooltips
+	Klick-Klick & Drag mit Bézier-Pfeil (StS)
+	Maus: Hover, LMB Klick/Drag, RMB Abbruch. Tastatur: StS 1–9 Karte/Ziel, E Zugende, Space; Balatro Mod-abhängig
+	3b. Strategien für große Hände (12–25+ Karten)
+
+
+Spiel / Tool
+	Handlimit
+	Umschalt-Schwelle
+	Mechanismus bei Überfüllung
+	Scroll-Hinweise & Rand-Erreichbarkeit
+	Dokumentierte Fehler / Grenzen
+	Maus- & Tastatur-Mapping
+	Hearthstone45
+	Hart: 10 (max. 12)
+	entfällt (Regelcap)
+	Stärkere Überlappung im Fächer
+	Kein Scrollen nötig
+	Überzählige Karten verbrennen
+	Maus/Touch (bzw. HS Access ←/→, Home/End)
+	Legends of Runeterra89
+	Hart: 10
+	entfällt (Regelcap)
+	Dichterer Fächer
+	Fehlende Handzahl erschwerte 9-vs.-10-Erkennung
+	Überzählige Karten werden vernichtet
+	Maus; keine Tastatur-Handnavigation
+	Marvel Snap112
+	Hart: 7
+	entfällt (Regelcap)
+	Feste 7-Slot-Reihe
+	Nicht anwendbar
+	Bounce in volle Hand schlägt fehl235
+	Maus/Touch
+	Gwent151
+	Hart: 10 (seit Homecoming)
+	entfällt (zuvor Scroll)
+	Feste Reihe (zuvor horizontaler Scroll)
+	Historischer Fehler: Unsichtbarer Scroll wurde übersehen153
+	Versteckte Karten blieben unbemerkt
+	Maus; Tastatur-Scroll unverified
+	MTG Arena12
+	Unbegrenzt
+	PC unverified; Mobil ~20 Karten
+	PC: extreme Überlappung; Mobil: Scrollbar über Hand; Exil/CZ getrennt als Near-Hand
+	Mobil-Scrollbar war zu unauffällig (WotC plante Verbesserung66)
+	PC ab 14+ Karten kaum les-/sortierbar12; Mobil-Spieler verloren Spiele wegen unentdeckter Scrollbar66
+	Maus: Hover/Drag; Mobil: Scrollbar-Drag; Tastatur: nicht vorhanden
+	Yu-Gi-Oh! Master Duel124
+	Unbegrenzt im Zug
+	unverified
+	Überlappung + expliziter Handzähler in Duel-Details
+	Exakte Scroll-UI unverified
+	unverified
+	Maus/Gamepad; Tastatur-Handscroll unverified
+	MTGO23
+	Unbegrenzt
+	dynamisch per Panelbreite
+	Skalierbares Hand-Dock (Splitter ziehbar)
+	Scrollbar bei Überlauf unverified
+	Kleine Karten erfordern häufiges Hover/Q-Zoomen
+	Maus: Splitter-Drag, LMB; Tastatur: Q Zoom
+	Neo Forge172
+	Unbegrenzt
+	Dialog-Suche ab 12+ Karten
+	Auto-Sort (Länder/MV/Farbe) + Drag-Reorder; Suchbox in Auswahldialogen (12+)
+	Hand-Scroll selbst unverified; Reliktreihe nutzt +N-Überlauf-Pill
+	Ohne Filterbox waren 12+-Karten-Listen mühsam (gefixt v1.0.16)
+	Maus: Drag-Sort, Klick; Tastatur: Textfilter in Listen
+	Playmat7
+	Unbegrenzt
+	unverified (v0.3.0-Code nicht einsehbar)
+	Vor 0.3.0: reine Kompression gemeinsam mit Exil-Karten; v0.3.0: Mobil-/Match-Size-Anpassungen
+	Referenz-Fehlerfall: 60+ Hand-/Exilkarten waren vor 0.3.0 unscrollbar7
+	Misch-Container (Hand + Exil) kollabiert bei Storm-Decks komplett
+	Maus: Scroll unverified; Tastatur: unverified
+	Untap.in191
+	Unbegrenzt
+	unverified
+	Sort-Button + Rückkehrer ans Hand-Ende
+	Exakte Scroll-Schwelle unverified
+	Browser-Zoom (Ctrl +/-) als manueller Workaround
+	Maus: Sort-Klick; Tastatur: Browser-Zoom
+	Tabletop Simulator197
+	Unbegrenzt
+	~7 Karten
+	Skaliert/quetscht in 3D-Handzone
+	Keine Scroll-Hilfe
+	Handansicht bricht laut Nutzern ab > 7 Karten197
+	Maus: manuelles Ziehen; Tastatur: H Toggle, +/- Skalierung
+	3c. Spielbarkeitssignale & Wahrheitsbindung nach Spiel
+
+
+Spiel / Tool
+	Spielbare-Karten-Signal
+	Unspielbar / Unbezahlbar
+	Mana- / Auto-Tap-Vorschau
+	Legale Ziele & Prioritätsfenster
+	„Nichts spielbar“-Zustand
+	Risiko der Signal-Divergenz zur Engine
+	Maus- & Tastatur-Mapping
+	Hearthstone14
+	Grüner Rand; Orange bei aktivem Bonus
+	Kein Glow
+	Nicht nötig (lineares Mana)
+	Zielpfeil + Ziel-Highlight; nur aktiver Zug
+	Grüner „End Turn“-Button + „Job's done!“
+	Hoch bei Farbe & Edge-Cases: Rot-Grün-Konflikt14; Starship-Rush-Bug zeigte grün trotz legalem Angriff47
+	Maus: LMB Drag/Klick; HS Access: Tab springt nur über valide Züge
+	MTG Arena16
+	Blauer Glow (Hand/Near-Hand); Orange beim Drag; Spezial-FX für Adventure/Exil
+	Kein Glow / abgedunkelt
+	Hover/Drag markiert Auto-Tap-Länder (PC); auf Mobil nicht per Hover prüfbar
+	Ziel-Highlights; Smart Auto-Pass pausiert bei Priorität
+	Auto-Pass überspringt Phase still
+	Mittel-Hoch: Known-Issue Falsch-Glow (Cryptex), Lotus Field-Stopp-Verlust, Auto-Tap-Fehltaps, Drag-Orange-Versatz68
+	Maus: Hover Auto-Tap, LMB Drag; Tastatur: Space Auto-Pay, Q,Q Float All, Z Undo
+	Legends of Runeterra26
+	Spielbarkeits-Glow; dynamisch benannter Haupt-Button
+	Kein Glow
+	Hover auf Handkarte markiert Mana- & Zaubermana-Verbrauch
+	Dauerhafte blaue Ziel-Linien + Oracle's Eye Ergebnisvorschau
+	Auto-Pass oder klares Button-Label („Passen“)
+	Gering: Oracle's Eye schließt gezielt bei RNG und leakt kein Deck26
+	Maus: Hover auf Karte / Auge; Tastatur: Space, A (Auge nur via Mod Tab)
+	Master Duel124
+	Gelb/Gold (aktivierbar), Blau (optionale Effekte)
+	Kein Glow
+	Nicht anwendbar (kein Mana)
+	Aktivierungs-Popup + blinkende Chain-Nummer
+	Kein Prompt (bei AUTO/OFF)
+	Hoch (Regel-Semantik): Gelbes Leuchten auch wenn Floodgate (Necrovalley) Effekt bei Auflösung negiert125
+	Maus: LMB Menü, LMB/RMB halten für Chain-Toggle; Tastatur: fehlt für Toggle136
+	Pokémon TCG Live142
+	Cyan-Rand
+	Kein Glow
+	Keine Auto-Tap-Mechanik
+	Ziel-Markierung bei Drag
+	Zug-Ende-Button
+	Bugs blockierten Such-Karten („no valid cards“)142
+	Maus: Drag-and-Drop; Tastatur: unverified
+	MTGO23
+	Highlight auch ohne gefloatetes Mana (alle spielbaren Zonen)
+	Kein Highlight
+	Manuelles Tappen; W+Klick nimmt 1. Mana-Fähigkeit
+	Prompt-Box leuchtet blau; Multiplayer markiert Prioritätshalter
+	Prompt-Box grau / Taste 8 (Auto-Yield ohne Spielzug)
+	Niedrig: Streng regelgetrieben; 0-Mana-Bestätigung schützt gegen Fehlklicks
+	Maus: LMB, W+LMB; Tastatur: 1–8, Ctrl+Z, Ctrl
+	XMage (Nativ)8
+	Rahmen-Highlight aus getPlayableObjects()
+	Kein Highlight
+	Manuell / Auto-Payment
+	Textprompt + Prioritäts-Hervorhebung
+	Skip per F-Tasten
+	Dokumentiert kritisch: Falsch-Negative (#6698 Kostenreduktion) und Falsch-Positive (#16835 Filterländer)
+	Maus: LMB; Tastatur: F2–F11, Ctrl+Klick
+	Neo Forge / Forge10
+	Highlight in Hand, Kommandozone & Friedhof
+	Normal / abgedunkelt
+	Hover (PC) / Hold (Android) färbt Auto-Tap-Länder bernstein
+	Kampf-Pfeile; „Yielding“-Banner
+	Auto-Pass
+	Dokumentiert: LED & Ashnod's Altar wurden übersprungen (gefixt); Black Cat-Fremdmana & „unblocked“-Badge divergierten10
+	Maus: Hover, LMB/Drag; Tastatur: Shortcuts24
+	3d. Prompt-, Stopp- und Prioritätssysteme nach Spiel
+
+
+Spiel / Tool
+	Pass- / Zug-Ende-Modell
+	Stopps & Full Control
+	Auto-Pass & Yielding
+	Trigger-Ordnung & Stack-Kompression
+	Dokumentierte Spieler-Kritik
+	Maus- & Tastatur-Mapping
+	Hearthstone41
+	Einzelner End-Turn-Button (keine Gegenreaktionen)
+	Entfällt
+	Kein Auto-End (würde 0-Mana-Karten verraten)
+	Automatisch nach Spielreihenfolge (kein Stack)
+	Kein optionaler „End Turn bestätigen“-Schutz; Roping nach „Job's done“48
+	Maus: LMB Button; HS Access: E, Shift+E
+	MTG Arena21
+	Dynamischer Next/Resolve-Button + Pass-Turn-Schalter
+	Einmal-Stopps auf Phasenleiste (verfallen am Zugende!); Ctrl / Ctrl+Shift Full Control
+	Smart Auto-Pass; Button/Enter = Pass bis Stack; L-Shift+Enter = echtes F6
+	Auto-Order-Toggle (aus = Drag-Popup); keine Stack-Gruppierung
+	Keine permanenten Stopps; kein Always Yield; irreführende Button-Beschriftung; F6 fehlt auf Mobil; kein Key-Rebinding29
+	Maus: LMB Button/Stopp, Mobil Avatar-Hold; Tastatur: Space, Enter, L-Shift+Enter, Ctrl, Ctrl+Shift, Z
+	Legends of Runeterra91
+	Kontext-benannter Haupt-Button pro Aktion-Reaktion
+	Entfällt (fragmentierte Runden)
+	Optionaler Auto-Pass bei null Optionen
+	Links-nach-rechts-Stack (max. 9+1)
+	Versehentliches Zug-Passen durch Space; Hotkey-Ausfall nach Menü101
+	Maus: LMB Button; Tastatur: Space (Pass/OK), A (Alle angreifen), Esc
+	Master Duel130
+	Phasenwechsel-Menü + Chain-Toggle (OFF / AUTO / ON)
+	ON entspricht Full Control auf jedem Fenster
+	OFF unterdrückt Quick-Effekte; Switch+Hold erlaubt spontanes Übersteuern
+	Manuelle Chain-Reihenfolge-Option; gelb blinkende Auflösungs-Nummer
+	Kein PC-Tastatur-Hotkey für den Toggle136; kein „nur bei Gegner-Aktionen fragen“-Filter138
+	Maus: LMB Toggle-Klick, LMB/RMB halten (Hold 1–3/Switch+Hold); Controller: RB/R1
+	Gwent149
+	End Turn vs. Hold-to-Pass auf Münze
+	Entfällt
+	Kein Auto-Pass bei Order-Fähigkeiten
+	Kein klassischer Stack
+	Langsame Order-Züge; Wunsch nach Auto-Pass bei leeren Zügen150
+	Maus: LMB halten; Tastatur: Space halten
+	MTGO23
+	Prompt-Box („OK“) + permanente Phasenleiste
+	Dauerhafte Stopps (eigener/Gegner-Zug) + Schloss; Ctrl halten für Priorität
+	Rechtsklick-Yield pro Trigger/Kartenname (Always Yield/Yes/No), 2, 6, 8, 5 Reset
+	Taste 7 stapelt identische ungezielt ausgelöste Trigger automatisch
+	Steile Lernkurve; Endlosschleifen mit gegenseitigem Always-Yield frieren Client ein160; Timeouts bei Trigger-Decks238
+	Maus: LMB/RMB Phase & Stack; Tastatur (remappbar): 1–8, Ctrl, W, Ctrl+Z, Esc
+	XMage (Nativ)6
+	Text-Prompt + OK/Done + Phasen-Checkboxen
+	Phasen-Checkboxen; Ctrl+Klick hält Priorität
+	F4, F5, F6, F7, F9, F11 Skips; F3 Undo Skips
+	Manuelle Trigger-Auswahl
+	F4–F11-Skips hängen gelegentlich oder ignorieren Stopp-Einstellungen170
+	Maus: LMB; Tastatur: F2–F11, Ctrl+Klick
+	Classic Forge / Neo Forge20
+	OK / End Turn / Resolve All (N) + Yield-Banner
+	Stopps + „Stop when something important happens“; opt-in Kampf- & Hauptphasen-Schutz
+	Classic: Ctrl+Y Yield-Menü, P = Panik-Stopp, Makro (Shift+R/2/3)
+	Identische Trigger als ×N kollabiert; „Always use this order this game“ (Reset via Esc)
+	Früherer Bug ließ End Turn bei Gegner-Aktionen nicht anhalten (gefixt v1.0.24)20
+	Maus: LMB Button/Cancel; Tastatur: P, Ctrl+Y, Shift+R/2/3, Esc
+	4. Grundlegende UX- und Game-Feel-Prinzipien (mit Evidenz)
+4.1 Affordance, Signifiers und mechanische Wahrheit
+Don Norman trennt zwischen Affordances (was ein Objekt ermöglicht), Signifiers (wahrnehmbare Hinweise, wo und wie gehandelt wird), Constraints (Fehlervermeidung vor Fehlermeldung), Mapping und Feedback35 ([measured/study]). Beide UX-Gräben – der Gulf of Execution („welche meiner 18 Karten darf ich jetzt wirken?“) und der Gulf of Evaluation („was genau hat der Stack gerade aufgelöst?“) – schließen sich nur, wenn jeder Signifier exakt der Regelwahrheit entspricht35. Ein irreführender Signifier (ein Glow auf einer unspielbaren Karte oder ein fehlender Glow auf einer legalen Karte) erzeugt kognitive Reibung und zerstört Vertrauen nachhaltig243. Norman weist zudem darauf hin, dass Hover auf Touchscreens entfällt und das visuelle Design dort die volle Last der Signifiers tragen muss242 ([measured/study]).
+Ebenso trennt Norman Slips (richtige Absicht, aber motorischer Ausrutscher – zu bekämpfen durch große Klickziele, statische Hitboxen, Hold-to-Confirm und Undo) von Mistakes (falsches mentales Modell – zu bekämpfen durch transparente Vorschauen wie Auto-Tap-Highlights und sichtbare Zielpfeile)35 ([measured/study]). Für Commander Studio folgt daraus zwingend: Da XMages getPlayableObjects() dokumentierte Randfall-Lücken besitzt8, darf ein fehlendes Leuchten niemals eine harte Klicksperre sein; der Signifier bedeutet „von der Engine bestätigt spielbar“, während jede Karte im Prioritätsfenster weiterhin anklickbar bleibt ([inference]).
+4.2 Glanceability und peripheres Informationsdesign
+Tara Matthews’ Forschung zu peripheren Anzeigen definiert Glanceability als die Reduktion kognitiver Kosten, sodass Nutzer Zustände mit einem kurzen Blick erfassen, ohne ihre Hauptaufgabe abzubrechen244 ([measured/study]). Ihre empirischen Studien liefern zwei direkt umsetzbare Regeln für Commander-Tische: Erstens versagen bloße Transparenz- oder Deckkraft-Abstufungen in Isolation, weil Menschen Helligkeits- und Opacity-Stufen ohne direkten Vergleich kaum sicher unterscheiden; semantisch klare Icons, Kontrastfarben und eindeutige Rahmen schneiden deutlich besser ab245 ([measured/study]). Zweitens muss die visuelle Aufdringlichkeit proportional zur Dringlichkeit bleiben: dauerhaft blinkende Animationen auf 15 spielbaren Handkarten erzeugen Unruhe, während ein ruhiger Rand-Signifier plus ein klares Prioritäts-Aufleuchten die Aufmerksamkeit exakt lenkt244 ([measured/study] [inference]).
+Dasselbe Prinzip bestätigen Into the Breach (konsequentes Bereinigen des „Icon-Chaos“224 [designer statement]) und Hearthstones Farbenblindheits-Problem (grün vs. orange ohne Formunterschied14 [community report]): Jeder spielrelevante Zustand – spielbar, legales Ziel, getappt, Einsatzverzögerung, Priorität, Commander-Schaden ≥ 15 – muss über mindestens zwei orthogonale Kanäle (Farbe + Form/Icon/Position) codiert werden ([inference]).
+4.3 Juice-Budget und Zurückhaltung
+Steve Swink zerlegt Game Feel in drei hierarchische Säulen: (1) Echtzeit-Kontrolle und Reaktivität, (2) konsistenter simulierter Raum und (3) Polish/Juice („alles, was man entfernen könnte, während das Spiel spielbar bleibt“)1 ([designer statement]). Die Reihenfolge ist nicht verhandelbar: Juice auf trägen Kontrollen macht ein träges Spiel lediglich lauter1. Jan Willem Nijman (The Art of Screenshake, 2013) sowie Jonasson & Purho (Juice It or Lose It, 2012) zeigen, wie Easing/LERP, sichtbare Übergänge („Permanence“ – zeigen, wohin ein Objekt verschwindet), kurze Trefferblitze und Audio-Feedback flache Übergänge greifbar machen1 ([designer statement]).
+Für ein komplexes Strategiespiel gilt jedoch ein strenges Juice-Budget: Pokémon TCG Live, Hearthstone (Shudderwock) und Master Duel belegen übereinstimmend, dass jeder dekorative Effekt, der Eingaben verzögert oder das Spielfeld erschüttert, nach der dreißigsten Wiederholung in Frustration kippt36 ([patch/release-note evidence] [community report]). Vollbild-Screen-Shake löst zudem bei empfindlichen Nutzern Motion Sickness aus und muss zwingend prefers-reduced-motion respektieren1 ([measured/study]). In Commander Studio gehört Juice in nicht-blockierende Mikro-Reaktionen (Hover-Anhebung, weiches Einrasten, gezielter Impuls bei Stack-Auflösung, trockenes Audio), niemals in Zwangspausen.
+4.4 Animationstiming, Input Buffering und menschliche Wahrnehmungsschwellen
+Menschliche Wahrnehmungsgrenzen definieren enge, empirisch belegte Zeitkorridore für jede Interaktion. Die folgende Übersicht stellt primäre HCI-Grenzen (Jakob Nielsen 1993, Doherty & Thadani 1982, Aurora Harley / NN/g 2015) den dokumentierten Timings moderner Spiele gegenüber.
+  
+
+Diese Zeitstaffelung löst den vermeintlichen Widerspruch zwischen sofortigem Hand-Feedback und ruhigen Detail-Overlays sauber auf. Nach Jakob Nielsens 100-ms-Schwelle muss das unmittelbare visuelle Feedback – das Anheben und Umrahmen der Handkarte unter dem Cursor – sofort (< 100 ms, idealerweise im ersten Frame nach 16 ms) starten und in rund 150 ms (wie in UX-Analysen zu Balatro beschrieben208) weich einrasten, weil sonst das Gefühl direkter Manipulation zerbricht2 ([measured/study]). Gleichzeitig zeigt Aurora Harleys NN/g-Leitfaden, dass verdeckende Sekundär-Overlays (wie ausgefächerte Auren-Menüs oder große Regel-Popups über dem Brett) beim schnellen Überstreichen extrem stören, wenn sie sofort aufspringen: Sie sollten erst nach 300–500 ms Cursor-Stillstand öffnen und nach Verlassen erst nach > 500 ms Ausblend-Verzögerung (flankiert durch die dreieckige Safe-Zone nach Tog 1986) schließen, damit diagonale Mauswege zum ausgefächerten Inhalt diesen nicht versehentlich zuklappen251 ([measured/study]).
+Oberhalb von 400 ms – der IBM-Doherty-Schwelle (Doherty & Thadani 1982, deren Messungen zeigten, dass eine Senkung der Antwortzeit von 3,0 s auf 0,3 s die Transaktionsrate von 180 auf 371 pro Stunde steigerte und die Aufgabenzeit von 60,0 auf 29,1 Minuten mehr als halbierte) – verliert der Spieler den Rhythmus3 ([measured/study]). Jenseits von 1,0 s reißt der Gedankengang, jenseits von 10 s wandert die Aufmerksamkeit ab und verlangt eine vollständige Neuorientierung2 ([measured/study]). Deshalb übernimmt das aus Action-Spielen wie Hades bekannte Input-Buffering (Supergiant-Patches39; ca. 180 ms laut externer Analyse230) eine Schlüsselrolle: Selbst während eine 200-ms-Zieh- oder Ausspielanimation läuft, darf der Client Klicks oder Space-Pass-Eingaben niemals verwerfen ([inference]).
+4.5 Kognitive Last, Fitts's Law und die Realität von 2–6-Spieler-Commander
+Zwei quantitative Zwänge unterscheiden Commander grundlegend von 1v1-Kartenspielen: regelmäßig 12 bis 25+ Handkarten sowie die zeitliche und kognitive Last von 4 bis 6 Sitzen.
+Für die Hand-Geometrie prognostiziert Fitts's Law (Fitts 1954; Shannon-Formulierung nach MacKenzie 1992) die Zeigezeit zum Treffen einer Karte mit sichtbarer Streifenbreite    aus Abstand    zu:
+  
+
+mit Standard-Mauskonstanten    und   13 ([measured/study]). Reserviert man 65 % der Viewport-Breite für den Hand-Container (35 % bleiben für Near-Hand-Dock links und Prioritäts-Kontrollen rechts) und wählt eine lesbare MTG-Karte (Seitenverhältnis 63:88) von 180 px Höhe (129 px Breite), lässt sich die sichtbare Streifenbreite jeder nicht-rechten Karte als    berechnen ([inference]). Die folgende Modellrechnung zeigt, wie früh ein ungescrollter Fächer auf Standard-Laptops kollabiert.
+  
+
+Aus dieser Modellierung folgt eine exakte, viewport-adaptive Umschaltformel statt starrer CSS-Dichteklassen. Hält Commander Studio die Kartengröße konstant lesbar (129 px breit bei 180 px Höhe) und erzwingt eine minimale sichtbare Streifenbreite von 56 px (Index of Difficulty ≤ 2,86 Bits, linker Titelanfang lesbar; absolutes ergonomisches Unterlimit 48 px analog zu den 44 pt / 48 dp Touch-Standards253), ergibt sich die Umschaltgrenze zum horizontalen Scrollen zu:
+  
+
+Auf einem 1280-px-Fenster (832 px Handbreite) greift Scrollen somit ab > 13 Karten, auf 1440 px (936 px) ab > 15 Karten, auf 1920 px (1248 px) ab > 20 Karten und auf 2560 px (1664 px) ab > 28 Karten ([inference]). Ergänzend nutzt die Verankerung der Hand bündig am unteren Rand und des Pass-Knopfs in der unteren rechten Ecke die „unendliche Zieltiefe“ von Bildschirmkanten nach Fitts's Law253 ([measured/study]).
+Zweitens belegen Nelson Cowans Arbeitsgedächtnis-Befunde (4 ± 1 Chunks bei ~7 Sekunden Zerfall13 [measured/study]) und die KLM-Zeitkonstanten (mentale Vorbereitung M = 1,35 s dominiert Zeigen P = 1,10 s und Tastenanschlag K = 0,20 s13 [measured/study]), warum ein 4–6-Spieler-Tisch eine fundamental andere Informationsarchitektur braucht als ein 1v1-Duell. Die realen Telemetrie-Daten der Tracking-Plattform Playgroup.gg über mehr als 810.000 verfolgte Commander-Partien quantifizieren sowohl die Skalierung der Spieldauer als auch die tatsächliche Verteilung der Spielende-Ursachen4 ([measured/study]).
+  
+
+Diese empirischen Befunde begründen zwei feste Design-Direktiven für Commander Studio: Erstens verlängert jeder zusätzliche Sitz eine im Kern 8–9 Runden dauernde Partie im Schnitt um rund 17 Minuten Wartezeit (bis auf 90 Minuten bei 6 Sitzen)5, weshalb sich jede überflüssige 1-Sekunden-Animation und jedes vermeidbare Prioritäts-Popup im 6er-Pod vervielfacht; ein konfigurierbares KI-Tempo27 und ein Resolve-All-/F6-System sind daher keine Luxusfunktionen. Zweitens enden 46,6 % der aufgeführten Multiplayer-Partien durch andere Ursachen als regulären Kampfschaden (20,8 % Nicht-Kampfschaden, 8,2 % Kombo, 8,0 % Commander-Schaden, 6,6 % alternative Siege, 1,8 % Mill, 1,2 % Gift)5. Deshalb müssen Leben, Commander-Schaden pro Paarung, Gift und Bibliotheksrestzahl dauerhaft im Blickfeld bleiben und die Ausscheidungsanzeige den exakten Engine-Verlustgrund am jeweiligen Sitz ausweisen.
+4.6 Physische Metapher, räumliches Gedächtnis und Direktheit
+Scarr, Cockburn und Gutwin (2013) zeigen in ihrer Grundlagenübersicht, dass räumlich stabile Benutzeroberflächen das räumliche Gedächtnis stärken und Auswahlzeiten deutlich senken, während freie 3D-Bewegung im Raum die visuelle Unordnung erhöht und die Auswahlleistung messbar verschlechtert254 ([measured/study]). Zugleich belegt Ben Thompsons Erfahrung aus der Hearthstone-Entwicklung, dass die physische Karten-Metapher eine wertvolle „gemeinsame Sprache“ bewahrt, die Spielern sofort vertraut ist50 ([designer statement]).
+Commander Studio sollte daher physische Haptik (sanftes Anheben, weicher Tiefenschatten, gleitende Zonenübergänge) gezielt mit strenger 2D-Raumstabilität verbinden ([inference]): Kommandozone, Friedhof/Exil, Stack und Sitzreihenfolge (im Uhrzeigersinn, stabil auch nach Rollbacks185) erhalten unverrückbare Bildschirmanker. Neue Ziehungen gelangen konsistent an den rechten Handrand, während zurückgekehrte Karten analog zu Untap.in v3.8.20192 am hinteren Ende landen, statt bestehende Positionen zu zerschießen. Da Scrolling das räumliche Gedächtnis ohne Orientierungspunkte schwächt255, muss ein scrollender Handstreifen stets sichtbare Rand-Landmarken (‹ +4 / +7 ›) und eine Positionsanzeige bieten.
+5. Priorisierter Transfer-Backlog für Commander Studio
+Alle folgenden 14 Arbeitspakete sind auf Commander Studios Browser-UI, Python-Backend, XMage-Engine, 12–25-Karten-Hände und 2–6 Sitze zugeschnitten. Die fünf grundlegenden Bausteine sind mit [DO FIRST] markiert. Jeder Eintrag spezifiziert sämtliche Mausgesten (Hover, Linksklick, Rechtsklick, Drag, Mausrad), die vollständige Tastaturbedienung, die Fokus-Sichtbarkeit sowie die Modus-Konsistenz.
+Das folgende Architektur-Schema fasst das räumliche Zusammenspiel der ersten vier [DO FIRST]-Bausteine an der unteren Tischkante zusammen – unmittelbar ausgerichtet auf die Kernpriorität, dass die fokussierte Karte unverwechselbar und voll lesbar als „die Karte, die ich gleich spiele“ hervortritt.
+  
+
+Item 1 [DO FIRST]: Direkter Single-Card-Hover-Fokus mit statischer Basis-Hitbox, Z-Top-Anhebung & Touch-Fallback
+Mechanik: Jede Handkarte liegt in einem statischen Slot (div.card-slot), dessen unbewegliche Basis-Hitbox den sichtbaren Streifen plus den oberen Kartenrand abdeckt. Sobald der Cursor eine Basis-Hitbox betritt (oder Tastaturfokus eintrifft), startet die visuelle Karte (.card-visual) innerhalb von < 16 ms und rastet in 150 ms ease-out ein: Sie dreht auf 0°, hebt sich senkrecht vollständig über den Fächer, skaliert auf volle Lesbarkeit (mindestens 240–270 px Höhe, vorab scharf gerendert ohne Live-Downscaling-Artefakte), springt auf den höchsten Z-Index (z-index: 1000), wirft einen weichen Tiefenschatten mit deutlichem Doppelkontur-Fokusrahmen und schiebt unmittelbare Nachbar-Visuals um 12–18 px beiseite, ohne deren Basis-Hitboxen zu verschieben. Ein globaler focusedCardId-State garantiert strikt genau eine gehobene Karte zugleich. Beim schnellen Überstreichen der Hand wandert das primäre Anheben verzögerungsfrei ohne Flackern mit; ein optionales Großtext-/Oracle-Seitenpanel für besonders textreiche Karten öffnet erst nach 350 ms Cursor-Stillstand (Hover-Intent) und schließt erst nach > 500 ms Verlassen (oder sofort per Rechtsklick/I). Auf Touchgeräten (pointer: coarse) ersetzt ein erster Tap den Hover (hebt Karte an, zeigt Auto-Tap-Vorschau), ein zweiter Tap oder vertikaler Drag ab > 8 px spielt exakt diese gelockte Karte aus (Diagonal-Grab-Lock), und 350 ms Gedrückthalten öffnet die Detailansicht.
+Belegende Spiele: Neo Forge v1.0.8/v1.0.16 (Single-Card-Z-Top-Fix, scharfe Vorab-Skalierung, Diagonal-Grab-Lock10), Cockatrice #7817 (instant mouseover scale11), Balatro (150-ms-Lift-Richtwert206), Slay the Spire (Nachbar-Öffnung & Bézier-Zielpfeil215), NN/g Hover-Intent251.
+Passung für Commander Studio: Setzt die oberste Anforderung des Projekteigentümers direkt um. Durch die Entkopplung von unbeweglicher Basis-Hitbox und angehobenem Visual bleibt die gehobene Karte zu 100 % identisch mit jener Karte, die Klick oder Drag auslöst – selbst beim schnellen Überstreichen einer 20-Karten-Hand.
+Eingabe-Mapping: (a) Maus: Hover auf Basis-Hitbox hebt Karte auf Z-Top an und aktiviert Auto-Tap-Vorschau; Linksklick startet das Ausspielen/Wählen (bei Zielzauber startet Zielwahl, zweiter Klick bestätigt); Drag ab > 8 px Vertikalbewegung zieht exakt diese gelockte Karte über das Brett (mit Bézier-Pfeil bei Zielzaubern) und löst oberhalb der klar markierten Drop-Zone aus; Rechtsklick öffnet bzw. fixiert die maximale Detailansicht (inkl. DFC-Rückseite und Oracle-Text); Mausrad über der Hand scrollt bei großen Händen horizontal (Item 2). (b) Tastatur: Tab / Shift+Tab wechselt in die Handzone; ← / → (sowie Home / End) bewegt focusedCardId Karte für Karte; 1–9 fokussiert/wählt die ersten 9 sichtbaren Handkarten; Enter oder Space spielt/wählt die fokussierte Karte; I oder Q öffnet Detail-/Rückseiten-Zoom; Esc hebt Auswahl oder Detail-Pin auf. (c) Sichtbarer Tastaturfokus: Schreibt denselben focusedCardId-State wie Maus-Hover – identische Anhebung, Vergrößerung, Z-Top-Position und Fokus-Rahmen plus kompakter Aktions-Hinweis (Enter: Spielen). (d) Konsistenz: Ein ruhender Mauszeiger überschreibt Tastaturfokus erst ab echter Bewegung (pointermove > 4 px); keine Funktion ist maus-exklusiv.
+Erwarteter Nutzen & Haupt-Implementierungsrisiko: Sofortige Lesbarkeit jeder Handkarte ohne Klick-Modal und null Fehlklicks durch springende Ziele. Hauptrisiko ist Hover-Oszillation (Flackern), falls das gehobene Visual die Basis-Hitbox verdeckt oder verschiebt; Gegenmaßnahme ist pointer-events: none auf dem hochskalierten Visual-Layer (oder eine vereinte Hitbox aus Slot + gehobener Karte) sowie reine transform-Verschiebung der Nachbar-Visuals.
+Signal-Divergenz-Risiko zur Engine: Mittleres Risiko, wenn sich der XMage-Spielzustand mitten in einem Drag verändert (z. B. Trigger-Auflösung). Gegenmaßnahme: Laufende Drags prüfen die monotone stateVersion des GameView-Snapshots und brechen veraltete Züge sauber mit Rückgleit-Animation ab.
+Item 2 [DO FIRST]: Viewport-adaptive Großhand-Architektur (12–25+ Karten) mit Mindest-Streifenbreite & Scrollen
+Mechanik: Statt Karten bei 12–25 Karten unlesbar zu schrumpfen, behält die Hand eine konstante lesbare Grundhöhe (170–190 px, Breite ca. 122–136 px) und schaltet anhand der realen Container-Breite    stufenlos zwischen drei Modi: (1) 0 % Überlappung bei kleinen Händen, (2) kontrollierte Überlappung mit ab > 10 Karten auf 0° begradigtem Winkel bis zur harten Mindest-Streifenbreite    (ca. bis 13 Karten bei 1280 px, 15 Karten bei 1440 px, 20 Karten bei 1920 px), und (3) horizontaler Scroll-Streifen oberhalb von   . Im Scroll-Modus erscheinen an beiden Rändern hochkontrastige Navigations-Badges mit der Zahl verdeckter Karten (‹ +4 / +7 ›), ein klar sichtbarer Scroll-Track direkt unter der Hand sowie ein Vollhand-Raster-Toggle (H) inklusive Such-/Filterfeld für 25+-Storm-Züge. Optionales Auto-Sort (Länder / Manawert / Farbe / Spielbar) und lokales Drag-Sortieren ordnen die Hand nach Bedarf; auf die Hand zurückgekehrte Karten landen konsistent rechts am Ende.
+Belegende Spiele: Playmat (Referenz-Ausfall bei 60+ Karten vor v0.3.07), MTG Arena (PC-Überlappungsprobleme ab 14+ und unauffällige Mobil-Scrollbar12), Gwent (übersehener Scroll153), Neo Forge (Suchbox ab 12+ Karten & Sortierung172), Untap.in (Rückkehrer am Hand-Ende192).
+Passung für Commander Studio: Löst das Commander-Kernproblem von Draw-Engines (Rhystic Study, Necropotence) und Storm-Zügen ohne Schriftgrößenverlust und ohne Kollaps auf Laptop-Displays.
+Eingabe-Mapping: (a) Maus: Hover auf Handrand beim Ziehen löst sanften Rand-Auto-Scroll aus; Linksklick auf ‹ +N / +N › blättert um eine halbe Sichtbreite, Klick auf Sort-/Raster-Button schaltet Ansicht um; Rechtsklick auf Karte öffnet Detailansicht ohne Scrollverlust; Drag auf Scroll-Track zieht direkt, horizontaler Drag einer Karte innerhalb der Hand sortiert lokal um; Mausrad vertikal oder horizontal über der Hand scrollt horizontal (scrollLeft). (b) Tastatur: ← / → wandert durch alle Karten und zentriert die fokussierte Karte weich in den sichtbaren Bereich; PageUp / PageDown blättert seitenweise; Home / End springt an Anfang/Ende; H öffnet/schließt das Vollhand-Raster (mit / für direkte Textsuche); S wechselt Sortiermodus; Enter/Space spielt fokussierte Karte; Esc schließt Raster/Suche. (c) Sichtbarer Tastaturfokus: Die über Pfeiltasten ins Sichtfeld gescrollte Karte hebt sich identisch zum Maus-Hover an; ein Positions-Badge (14 / 23) zeigt die exakte Position im Streifen. (d) Konsistenz: Alle Scroll-Wege nutzen denselben Offset; Mindest-Padding an beiden Rändern garantiert, dass erste und letzte Karte vollständig erreichbar bleiben.
+Erwarteter Nutzen & Haupt-Implementierungsrisiko: Konstante Lesbarkeit und sichere Treffbarkeit selbst bei 25+ Handkarten. Hauptrisiko im Browser ist overflow-x: auto, weil CSS dabei overflow-y implizit beschneidet und die nach oben gehobene Hover-Karte abschneidet; Lösung ist das Rendern der gehobenen Fokus-Karte über ein Portal/Overlay-Layer oberhalb des Scroll-Containers (alternativ transparentes oberes Padding mit pointer-events: none).
+Signal-Divergenz-Risiko zur Engine: Lokale Hand-Sortierung darf niemals XMages Objekt-IDs vertauschen – jede Aktion sendet zwingend die eindeutige cardId (UUID), niemals den Listen-Index.
+Item 3 [DO FIRST]: Engine-gebundene Spielbarkeitssignale mit nicht-blockierendem Fallback & Auto-Tap-Vorschau
+Mechanik: Jedes visuelle Spielbarkeitssignal speist sich direkt aus XMages GameView.getPlayableObjects(). Bestätigt spielbare Karten tragen einen satten blauen Rand-Glow kombiniert mit einem dezenten Eck-Symbol (Form-Redundanz gegen Rot-Grün-Farbenblindheit); alternative oder aktivierbare Fähigkeiten erhalten eine klar getrennte Sekundär-Codierung (Bernstein/Gold + eigenes Symbol). Nicht als spielbar gemeldete Karten bleiben ohne Glow und leicht entsättigtem Rahmen, behalten aber volle Text-Deckkraft (opacity: 1.0) und bleiben klickbar (nicht-blockierender Fallback), solange der Spieler Priorität hält – ein Klick leitet die Aktion an XMage weiter oder zeigt bei Ablehnung die reale Engine-Begründung als kurzen Toast. Beim Hover oder Tastaturfokus auf eine spielbare Karte markiert das UI die automatisch gewählten Manaquellen mit bernsteinfarbenem Umriss plus Mana-Symbol – ausschließlich dann, wenn das Backend eine eindeutige Vorschau aus XMages ManaOptions liefert (bei mehrdeutigen X- oder Filterland-Zahlungen bleibt die Vorschau bewusst aus, statt zu raten). Während Ziel-Prompts leuchten ausschließlich XMages legale Ziele auf; der eigene Sitz-Rahmen und der Haupt-Button leuchten nur bei realer Priorität/Eingabepflicht.
+Belegende Spiele: MTG Arena (blauer Glow, Auto-Tap-Vorschau, Cryptex-Warnbeispiel17), Neo Forge v1.0.38 (bernsteinfarbene Auto-Tap-Länder, LED-/Black-Cat-Bugs15), Hearthstone (Farbenblindheits- und Starship-Lehre14), XMage #6698 & #168358, Master Duel (Necrovalley-Falle125).
+Passung für Commander Studio: Schließt das aktuell größte UX-Defizit der Anwendung (fehlende Spielbarkeitssignale) und fängt zugleich die belegten Schwächen von XMages getPlayable()-Berechnung sauber auf.
+Eingabe-Mapping: (a) Maus: Hover auf spielbare Karte aktiviert Auto-Tap-Vorschau, Hover auf legales Ziel verstärkt Zielrahmen + Zielpfeil; Linksklick auf beliebige Handkarte startet Wirken/Fallback-Anfrage, Linksklick auf Ziel bestätigt; Rechtsklick bricht laufendes Wirken/Zielen ab (falls reversibel) oder inspiziert Karte; Drag einer spielbaren Karte auf ein legales Ziel kombiniert Ausspielen + Zielwahl; Mausrad über der Hand scrollt ohne Verlust des Ziel-Highlights. (b) Tastatur: Tab / Shift+Tab (im Aktionsmodus optional per J/K oder „Nur Spielbare“-Sprung wie Hearthstone Access31) springt direkt zwischen spielbaren Objekten; während Zielwahl iterieren ←/→ bzw. Tab ausschließlich über legale Ziele; Enter/Space bestätigt; Esc bricht ab. (c) Sichtbarer Tastaturfokus: Tastaturfokus auf einer spielbaren Karte löst exakt dieselbe bernsteinfarbene Auto-Tap-Ländermarkierung aus wie Maus-Hover. (d) Konsistenz: Maus-Klick und Enter senden identische Backend-Payloads.
+Erwarteter Nutzen & Haupt-Implementierungsrisiko: Senkt die mentale Suchzeit pro Prioritätsfenster drastisch (KLM M = 1,35 s13) und verhindert fatale Mana-Fehl-Taps. Hauptrisiko ist Rechenlatenz durch XMages createSimulationForPlayableCalc() auf großen 6-Spieler-Boards166; Lösung ist das lokale Messen (§7.2) und ggf. asynchrones Nachliefern der Highlights ohne Frame- oder Klickblockade.
+Signal-Divergenz-Risiko zur Engine (HOCH — drei Fehlerbilder): Erstens Falsch-Negative aus XMage #6698 (Kostenreduktionen wie Mystical Dispute, Convoke, Affinity): gelöst durch den nicht-blockierenden Klick-Fallback. Zweitens Falsch-Positive aus XMage #16835 (Filterländer) oder Floodgates: gelöst durch sofortiges Rückgleiten + Engine-Fehlermeldung bei Ablehnung. Drittens veraltete Highlights bei Zustandswechsel mitten im Hover: gelöst durch strikte Bindung an eine monotone stateVersion.
+Item 4 [DO FIRST]: Abgetrenntes „Near-Hand“-Dock für Kommandozone, Friedhof und Exil
+Mechanik: Links neben dem Hand-Scroll-Container (fest verankert, vom Hand-Scroll entkoppelt) liegt ein kompaktes Near-Hand-Dock mit zwei Bereichen: erstens dem permanenten Kommandozonen-Slot (1 oder 2 Karten bei Partner-Commandern) samt gut lesbarem Badge für aktuelle Commander-Steuer (+2, +4) und Gesamt-Wirkkosten; zweitens einem dynamischen Streifen für alle aktuell von XMage als spielbar gemeldeten Nicht-Hand-Karten aus Friedhof (Flashback, Escape, Unearth, Harmonize), Exil (Impuls-Draw, Foretell, Adventure, Cascade, gestohlene Karten) oder Bibliotheksoberseite (Future Sight, Bolas's Citadel). Jede Karte trägt ein eindeutiges Zonen-Herkunfts-Icon und einen zonen-codierten Rand; bei mehr als 4 Karten erhält das Dock einen eigenen kompakten Mini-Scroll (+N), sodass die Haupt-Handbreite unangetastet bleibt.
+Belegende Spiele: MTG Arena (Near-Hand-Castables für Brawl-Commander, Foretell, Adventure, Exil18), Neo Forge (Commander-Klick-zum-Wirken & Friedhofs-Highlights10), Playmat (Negativ-Lehre aus vermischter Hand/Exil-Liste7).
+Passung für Commander Studio: Commander-Decks greifen ständig auf Kommandozone, Friedhof und Impuls-Exil zu. Die räumliche Entkopplung verhindert den Playmat-Vor-0.3.0-Kollaps und bewahrt spielbare Nicht-Hand-Optionen vor dem Vergessen.
+Eingabe-Mapping: (a) Maus: Hover hebt Karte identisch zur Hand auf Z-Top an inkl. Auto-Tap-Vorschau; Linksklick oder Drag wirkt die Karte (auch den Commander per einfachem Klick); Rechtsklick öffnet Detailansicht (bei verdecktem Foretell samt modifizierten Kosten und „Privat“-Hinweis wie MTG Arena19); Mausrad über dem Dock scrollt ausschließlich den Near-Hand-Überlauf. (b) Tastatur: C springt direkt ins Near-Hand-Dock (auch via Tab erreichbar); ←/→ wechselt zwischen Commander(n) und Exil-/Friedhofs-Castables; Enter/Space wirkt; G öffnet den vollständigen Friedhofs-Browser, X den vollständigen Exil-Browser; Esc kehrt zur Hand zurück. (c) Sichtbarer Tastaturfokus: Identische Z-Top-Anhebung und Fokus-Rahmen wie bei Handkarten. (d) Konsistenz: Alle Karten im Dock teilen denselben focusedCardId-State und dieselbe Ausspiel-Pipeline wie die Hand.
+Erwarteter Nutzen & Haupt-Implementierungsrisiko: Spart permanentes Öffnen von Friedhofs-/Exil-Modals und hält die Commander-Steuer stets im Blick. Risiko ist Überfüllung durch extreme Impuls-Engines (Prosper, Etali); Lösung ist eine harte Breitenobergrenze von ~25 % plus eigenem Dock-Scroll.
+Signal-Divergenz-Risiko zur Engine: Falls XMage eine Friedhofs-/Exil-Karte mit Kostenreduktion nicht in getPlayableObjects() meldet, fehlt sie im dynamischen Streifen. Gegenmaßnahme: Die vollständigen Zonen-Browser (G Friedhof, X Exil) bleiben stets 1-Klick-erreichbar und senden direkte Klicks ungefiltert an XMage.
+Item 5 [DO FIRST]: Mehrstufiges Prioritäts-, Stopp- und Yield-System (inkl. „Resolve All“ & Panik-Reset)
+Mechanik: Kombiniert bewährte Mechaniken aus MTGO, Neo Forge, Classic Forge und MTG Arena direkt über XMages Skip-Protokolle: (1) Ein in der unteren rechten Fitts-Ecke verankerter, kontext-benannter Haupt-Button bezeichnet stets die konkrete Aktion („Angreifer bestätigen (3)“, „Zu Kampf“, „Zauber auflösen“, „Priorität passen“ statt generischem „OK“). (2) Drei unmissverständlich getrennte Pass-Stufen stehen sowohl als sichtbare Buttons als auch per Hotkey bereit: Einzel-Pass (Space), sicheres Passen bis Aktion/Stack (Enter / XMage F4 – stoppt zwingend bei gegnerischen Zaubern und Kampf), und bedingungsloses Zug-Passen (Shift+Enter / XMage F6 – ausdrücklich als sichtbarer UI-Button, nicht nur als versteckter Shortcut). (3) Ab ≥ 2 Objekten auf dem Stack erscheint „Alle auflösen (N)“, das bis zum leeren Stack passt und sofort stoppt, wenn ein Gegner reagiert, ein Trigger eine Wahl verlangt oder abgebrochen wird. (4) Eine kompakte Phasenleiste bietet permanente Phasen-Stopps getrennt für eigene und gegnerische Züge (z. B. dauerhaft Gegner-End-Step), flankiert von Full Control (Ctrl / Ctrl+Shift) und einem sichtbaren aktiven Yield-Banner mit Abbrechen-Knopf. (5) Eine Panik-Taste (P / F3) löscht sofort alle aktiven Yields, ohne einen offenen Prompt zu bestätigen.
+Belegende Spiele: MTGO (dauerhafte Stopps, 1/2/5/6, Stack-Yields23), Neo Forge v1.0.17/v1.0.24 (Resolve All, Yield-Banner, Stopp bei Gegner-Aktion20), Classic Forge (P-Paniktaste24), Legends of Runeterra v3.6.0 (eindeutige Button-Labels100), MTG Arena (Lehre aus fehlenden Dauerstopps und verstecktem F678).
+Passung für Commander Studio: In 4–6-Spieler-Partien entscheidet die Qualität der Pass- und Stopp-Kontrolle direkt darüber, ob sich die Partie flüssig spielt oder in Prompt-Müdigkeit erstickt.
+Eingabe-Mapping: (a) Maus: Hover auf Phasen-Icons und Pass-Buttons zeigt exakten Modus + Hotkey; Linksklick auf Haupt-Button passt/bestätigt einmalig, Linksklick auf Sekundär-Buttons aktiviert „Bis Aktion“, „Zug komplett (F6)“ oder „Alle auflösen“, Linksklick auf Phasen-Icon setzt Einmal-Stopp, Linksklick auf Yield-Banner „Abbrechen“ stoppt alle Yields; Rechtsklick auf Phasen-Icon schaltet Dauerstopp um, Rechtsklick auf Stack-Eintrag öffnet Trigger-Yield-Optionen (sofern über Bridge angebunden); Drag nicht belegt; Mausrad nicht belegt. (b) Tastatur: Space = Haupt-Button; Enter = Sicher bis Aktion passen (F4); Shift+Enter (linkes wie rechtes Shift!) = Zug bedingungslos passen (F6); R = Alle auflösen (bei Stack ≥ 2); P oder F3 = Panik-Reset aller Yields; Ctrl (oder F) = temporäre Full Control; Ctrl+Shift = dauerhafte Full Control; Esc = aktuellen Dialog abbrechen; Phasenleiste per Tab + ←/→ + Space (Einmal-Stopp) / Shift+Space (Dauerstopp) bedienbar. Alle Tasten in den Einstellungen frei umbelegbar29. (c) Sichtbarer Tastaturfokus: Klarer Fokus-Ring auf jedem Button/Phasen-Icon; Dauerstopp = gefüllter Punkt, Einmal-Stopp = offener Ring; Full Control färbt den Prioritäts-Rahmen deutlich bernsteinfarben ein. (d) Konsistenz: Jede Tastatur-Pass-Stufe besitzt ein beschriftetes Maus-Gegenstück mit Hotkey-Badge (auf Touch-Geräten ausgeblendet192).
+Erwarteter Nutzen & Haupt-Implementierungsrisiko: Reduziert Routineklicks im 6er-Pod massiv, ohne Antwortfenster zu gefährden. Hauptrisiko ist eine Desynchronisation zwischen UI-Yield-Banner und XMages internem Skip-Status (vgl. XMage #4434170 und Playmat v0.4.0185); das Banner darf niemals lokal geraten werden, sondern muss ausschließlich den bestätigten XMage-Skip-Zustand spiegeln und beim Zugwechsel serverseitig sauber zurücksetzen.
+Signal-Divergenz-Risiko zur Engine: Falls Auto-Pass Spezial-Manafähigkeiten (Ashnod's Altar, Lion's Eye Diamond) übersieht33, verliert der Spieler Reaktionsfenster; dauerhafte Stopps und ein 1-Klick-/1-Tasten-Full-Control-Schalter geben jederzeit absolutes Veto.
+Item 6: Durchgängige Tastatur-Zonennavigation & konsistenter Fokus-Ring
+Mechanik: Ein einheitliches Zonen-Fokus-Modell macht jede Partie komplett ohne Maus spielbar, indem jede interaktive Zone (Hand, Near-Hand, eigenes Feld, Gegner-Boards, Stack, Aktionsleiste) denselben Fokus-State und dieselbe Hervorhebung nutzt wie Maus-Hover.
+Belegende Spiele: Hearthstone Access (Zonen-Direktsprünge31), Slay the Spire (1–9, kontrastreiches Fokus-Reticle, Fix für geschlossene Menüs217), MTGO (remappbare Hotkeys23).
+Passung für Commander Studio: Erfüllt Priorität 3 („Input-Complete“) vollständig und ermöglicht hohes Tempo im Hybrid-Betrieb (linke Hand auf Hotkeys, rechte auf Maus).
+Eingabe-Mapping: (a) Maus: Hover, Linksklick, Rechtsklick, Drag und Mausrad arbeiten zonen-spezifisch wie beschrieben und synchronisieren den Fokus nahtlos bei jedem Klick. (b) Tastatur: Tab / Shift+Tab durchläuft Hauptzonen; ←/→/↑/↓ bewegt den Fokus räumlich innerhalb der Zone; Direktsprünge: 1–9 sichtbare Handkarten, C Kommandozone/Near-Hand, B eigenes Feld, O Gegner-Boards, T Stack, L Spiel-Log, G Friedhof, X Exil, ? Hotkey-Hilfe; Enter/Space bestätigt; Esc bricht ab bzw. kehrt zur Hand zurück. (c) Sichtbarer Tastaturfokus: Mindestens 3 px Doppelkontur (WCAG-Kontrast ≥ 4,5:1) plus dezenter aktiver Zonen-Indikator. (d) Konsistenz: Jede Kontextaktion (Zoom, Stack-Einklappen, Gegner-Fokus) hat eine 1:1-Tastaturtaste; globale Hotkeys pausieren automatisch, sobald ein Such-/Zahlen-<input> aktiv ist.
+Erwarteter Nutzen & Haupt-Implementierungsrisiko: Vollständige Barrierefreiheit und flüssige Zweihand-Bedienung. Risiko ist Fokus-Verlust nach XMage-State-Updates; Lösung ist das Verankern des Fokus an stabilen Objekt-UUIDs mit Nachbar-Fallback.
+Signal-Divergenz-Risiko zur Engine: Gering; sobald XMage einen Pflicht-Prompt öffnet (z. B. Modalwahl oder Zielwahl), springt der Fokus deterministisch in die aktive Prompt-Zone.
+Item 7: Sichtbarer, kollabierbarer Stack mit Trigger-Gruppierung (×N), Zielpfeilen & Eigenkarten-Enthüllung
+Mechanik: Eine feste, aber einklappbare Stack-Spalte rechts (optional verschiebbar) zeigt Objekte klar in LIFO-Reihenfolge mit hervorgehobenem oberstem Eintrag („Löst als Nächstes auf“). Identische aufeinanderfolgende Trigger derselben Quelle ohne abweichende Ziele kollabieren zu einem kompakten ×N-Eintrag (aufklappbar). Farbcodierte Zielpfeile verbinden das oberste sowie das gehoverte/fokussierte Stack-Objekt mit seinen Zielen auf dem Feld oder den Sitzen; umgekehrt hebt Hover auf ein bedrohtes Permanent alle darauf zielenden Stack-Einträge hervor. Bei Mehrfach-Effekt-Karten wird gezielt der aktivierte Fähigkeitstext angezeigt, und verdeckte Eigenkarten (Morph, Disguise, Foretell, Magar) nennen dem Besitzer auf dem Stack ihren wahren Namen.
+Belegende Spiele: Neo Forge v1.0.13/v1.0.17/v1.0.36 (×6-Gruppierung, verschiebbarer Stack, Eigenkarten-Namen22), Legends of Runeterra (bidirektionale Ziel-Linien26), Master Duel (Effektabsatz-Hervorhebung124).
+Passung für Commander Studio: Commander erzeugt häufig 10–40 simultane ETB-/Death-/Storm-Trigger; ohne ×N-Bündelung und gefilterte Zielpfeile verdeckt der Stack das halbe Spielfeld.
+Eingabe-Mapping: (a) Maus: Hover auf Stack-Objekt zeigt Großansicht + volle Zielpfeile zu Quelle und Zielen; Linksklick wählt als Ziel (z. B. für Counterspell) oder klappt ×N-Gruppe auf, Klick auf Chevron klappt Stack-Spalte ein/aus; Rechtsklick öffnet Detail-Zoom / Trigger-Yield-Menü; Drag am Spalten-Header verschiebt optional das Stack-Panel; Mausrad scrollt lange Stacks. (b) Tastatur: T fokussiert den obersten Stack-Eintrag; ↑/↓ blättert durch den Stack (inkl. Zielpfeil-Aktivierung); Enter/Space wählt Ziel oder klappt ×N-Gruppe auf; I öffnet Detailansicht; Shift+T klappt Stack ein/aus; R startet „Alle auflösen“; Esc verlässt Stack. (c) Sichtbarer Tastaturfokus: Identischer Fokus-Ring + Zielpfeil-Aufleuchten wie Maus-Hover. (d) Konsistenz: Eine eingeklappte Stack-Spalte öffnet bei jedem neuen gegnerischen Stack-Objekt oder Pflicht-Prompt automatisch wieder, damit kein Zauber unbemerkt bleibt.
+Erwarteter Nutzen & Haupt-Implementierungsrisiko: Sofortige Lesbarkeit komplexer Stack-Kämpfe ohne Log-Suchen. Risiko ist Pfeil-Gewirr bei 5+ gleichzeitigen Zaubern; Lösung ist volle Deckkraft nur für das oberste und das fokussierte Objekt (übrige Pfeile auf ≤ 15 % oder aus).
+Signal-Divergenz-Risiko zur Engine: ×N-Gruppierung darf strikt nur identische, unmittelbar aufeinanderfolgende Einträge ohne unterschiedliche Ziele zusammenfassen, damit kein gezieltes Removal in einer Gruppe untergeht.
+Item 8: Dauerhaft lesbares 2–6-Sitz-Multiplayer-HUD mit Prioritäts-Highlight, Commander-Schaden-Matrix & Ausscheidungs-Anzeige
+Mechanik: Adaptives Tisch-Layout für 1 bis 5 KI-Gegner (2er: 1 oben; 3er: 2 oben; 4er: 3 oben oder 1 links / 1 oben / 1 rechts; 5–6er: kompaktes Grid mit 1-Klick-Fokus-Zoom auf einen Gegner plus +/--Einklappen). Jede Sitz-Kopfzeile zeigt dauerhaft Sitzfarbe, Name, große Lebenszahl, Hand-/Bibliotheks-/Friedhofs-Zähler, Commander-Steuer (+2, +4), Giftmarken (Warnung ab ≥ 7) sowie eine farbcodierte Commander-Schaden-Mini-Matrix pro gegnerischem Commander (/21, Warnung ab ≥ 15). Im Multiplayer hebt der leuchtende Sitzrahmen strikt den aktuellen Prioritätshalter hervor (analog MTGO Multiplayer), während ein separates Zug-Symbol plus getrennte Zug- und Rundennummer den aktiven Zugspieler anzeigt. Permanent-Zustände bleiben auf engem Raum lesbar: Tappen = klare 90°-Drehung, Einsatzverzögerung = dezentes statisches Symbol, markierter Schaden = rote Differenzanzeige auf der Widerstandskraft, Marken = maximal 3 kompakte Typ-Pills plus +N-Überlauf. Ausgeschiedene Sitze klappen entsättigt ein (vergrößern sofort die lebenden Boards) und tragen ein dauerhaftes OUT-Badge mit Platzierung (4. Platz) und realem Engine-Verlustgrund (0 Leben, 21 Commander-Schaden durch [Name], 10 Gift, Leere Bibliothek, Karteneffekt).
+Belegende Spiele: MTGO Multiplayer (Prioritäts-Highlight, +/--Ausblenden23), Neo Forge (Commander-Schaden/Steuer dauerhaft sichtbar, ◉-Enthüllungs-Marker27), Playgroup.gg (per-Commander-Schaden, 2–6 Sitze, 7 empirische Verlustgründe4), Untap.in (Sitzfarben, Zug/Runde getrennt192), SpellTable (Grid-vs.-Fokus-Ansicht194).
+Passung für Commander Studio: Externalisiert 3–5 Gegner-Boards und bis zu 25 Commander-Schadens-Paarungen aus dem 4-Chunk-Arbeitsgedächtnis (Cowan28).
+Eingabe-Mapping: (a) Maus: Hover auf Commander-Schaden-Matrix zeigt genaue Paarungs-Details mit Commander-Namen, Hover auf Gegnerkarte vergrößert diese auf Z-Top; Linksklick auf Gegner-Kopfzeile/Lupe schaltet Fokus-Zoom dieses Sitzes um, Linksklick auf Friedhof/Exil öffnet durchsuchbaren Zonen-Browser, Linksklick auf Avatar wählt Spieler als Ziel; Rechtsklick auf Gegnerkarte öffnet Detailansicht; Drag (z. B. Angriffspfeil) auf Gegner-Avatar/Planeswalker weist Angreifer zu; Mausrad scrollt überfüllte Gegner-Permanents im Fokus-Modus. (b) Tastatur: O schaltet durch Gegner-Boards, Alt+1 bis Alt+5 fokussiert Gegner-Sitz 1–5 direkt, Alt+0 kehrt in die Gesamtansicht zurück; ↑/↓/←/→ navigiert über Permanents im gewählten Gegner-Board; M öffnet die vollständige Commander-Schaden-Gesamttabelle; Enter/Space wählt Ziel/Inspektion; Esc beendet Fokus/Tabelle. (c) Sichtbarer Tastaturfokus: Identischer Fokus-Rahmen auf dem aktiven Sitz, Avatar oder gegnerischen Permanent. (d) Konsistenz: Alle Gegner-Inspektions- und Zoom-Funktionen sind identisch per Maus und Tastatur erreichbar.
+Erwarteter Nutzen & Haupt-Implementierungsrisiko: Sofortige Bedrohungsbewertung ohne ständiges Durchklicken von Gegner-Tabs. Hauptrisiko ist Platzmangel bei 6 Sitzen auf 1280/1440 px; gelöst durch kompaktes Grid + automatisches Schrumpfen ausgeschiedener Sitze + 1-Klick-/Alt+N-Fokus-Zoom.
+Signal-Divergenz-Risiko zur Engine: Commander-Schaden (strikt nur Kampfschaden des jeweiligen Commander-Objekts) und Ausscheidungsgrund dürfen niemals im Frontend mitgezählt oder geschätzt werden, sondern müssen aus XMages GameView/Event-Protokoll stammen.
+Item 9: Reversibles Pre-Commitment-Undo (Z) & Sicherheitsabfragen für verlustreiche Ausrutscher
+Mechanik: Zwei Schutzschichten fangen motorische Slips vor dem irreversiblen Stack-Commit ab: Erstens erlaubt ein Undo-System (Z / Ctrl+Z plus sichtbarer Undo-Pfeil) das schrittweise Rückgängigmachen aller von XMage unterstützten reversiblen Aktionen (Manataps, laufende Ziel-/Moduswahl, unbestätigte Angreifer/Blocker), solange keine verdeckte Information enthüllt wurde. Zweitens schützen konfigurierbare, kompakte Sicherheitsabfragen kritische Fehlerquellen: ein Inline-„Wirken?“-Pop-out direkt an 0-Mana-Zaubern (gegen versehentliches Ausspielen von Moxen oder Pacts), optionale Warnungen bei 0 Angreifern (trotz angriffsbereiter Kreaturen) oder 0 Blockern (trotz möglicher Blocker) mit „Zurück zum Angreifen/Blocken“ als sicherem Default sowie 600 ms Hold-to-Confirm für „Aufgeben“.
+Belegende Spiele: Into the Breach (Undo Move225), MTGO (Ctrl+Z, 0-Mana-Bestätigung23), MTG Arena (Z, Food-Pop-out-Confirm34), Neo Forge (Angreifer-/Blocker-Schutz32), Gwent (Hold-to-Confirm155).
+Passung für Commander Studio: Verhindert, dass ein einziger Ausrutscher eine 60–90-minütige Partie zerstört.
+Eingabe-Mapping: (a) Maus: Hover auf Undo-Pfeil zeigt Tooltip der letzten reversiblen Aktion; Linksklick auf Undo-Pfeil nimmt Schritt zurück, Linksklick auf Pop-out bestätigt (Klick außerhalb bricht ab), Linksklick halten (600 ms) auf „Aufgeben“ bestätigt Konzession; Rechtsklick bricht laufende Ziel-/Manazahlung sofort ab; Drag / Mausrad nicht belegt. (b) Tastatur: Z oder Ctrl+Z = Undo; Esc = Abbruch laufender Auswahl bzw. sicheres Schließen einer Warnung (= „Zurück zum Blocken“); Tab/←/→ wechselt zwischen Warn-Buttons; Enter/Space bestätigt nur den explizit fokussierten Button (für „Aufgeben“ Enter 600 ms halten oder explizite Zweitbestätigung). (c) Sichtbarer Tastaturfokus: In jeder Sicherheitsabfrage liegt der initiale Fokus samt Fokus-Ring zwingend auf der sicheren Option („Abbrechen“ / „Zurück zum Blocken“). (d) Konsistenz: Undo-Button und Z-Taste teilen denselben Engine-Status.
+Erwarteter Nutzen & Haupt-Implementierungsrisiko: Deutlich weniger Frust durch Fehlklicks bei gleichbleibendem Tempo. Risiko sind nicht-reversible Mana-Fähigkeiten, die verdeckte Karten bewegen (z. B. Chromatic Sphere23); Lösung ist strikte Steuerung der Undo-Verfügbarkeit über XMages eigenes canCancel/undoAvailable-Flag.
+Signal-Divergenz-Risiko zur Engine: Hoch, falls ein sichtbarer Undo-Button eine bereits abgeschlossene Aktion nicht mehr rückgängig machen kann; der Button muss sofort verschwinden, sobald die Engine Undo sperrt.
+Item 10: Nicht-blockierende Animations-Engine mit Input-Buffering, Tempo-Schalter & KI-Pacing
+Mechanik: Alle Standardanimationen bleiben strikt unter der 400-ms-Doherty-Schwelle (Ziehen 220 ms mit Kartenrücken-Flip, Ausspielen/Tappen/Schaden 150–250 ms cubic-bezier(0.22, 1, 0.36, 1), Zerstören mit klarer Zielzonen-Bewegung für Nijmans Permanence) und sind vollständig von der Eingabebereitschaft entkoppelt. Input Buffering (~150–180 ms) und sofortiges Animation-Canceling sorgen dafür, dass Klicks oder Tastendrücke während laufender Tweens niemals verloren gehen. Nutzer wählen zwischen 1x / 2x / Instant-Animationstempo, automatischer prefers-reduced-motion-Unterstützung (ersetzt Bewegung/Shake durch sanftes Crossfade) sowie einem KI-Tempo-Regler (Langsam 900 ms / Normal 450 ms / Schnell 150 ms / Sofort pro KI-Aktion plus Pause-on-Hover auf temporären KI-Karten-Einblendungen). Ab mehr als 5 anstehenden Animations-Events schaltet die Warteschlange automatisch in einen Batch-/Komprimierungsmodus (kurze 40-ms-Schritte oder Sammel-Update), während das Spiel-Log jedes einzelne Ereignis verlustfrei festhält.
+Belegende Spiele: Hades (Input Buffering & Canceling39), Balatro (1x–4x Speed, Reduced Motion209), Slay the Spire (Fast Mode & gepuffertes E30), Neo Forge (KI-Pacing, Zieh-Flip, Pause-on-Hover25), Negativ-Lehren aus Hearthstone, MTG Arena, Marvel Snap und PTCGL36.
+Passung für Commander Studio: Mit 1 bis 5 KI-Gegnern entscheidet das KI-Pacing direkt darüber, ob der Mensch Züge nachvollziehen kann, ohne endlos zu warten.
+Eingabe-Mapping: (a) Maus: Hover auf eingeblendete KI-Karte pausiert deren Ausblend-Countdown; Linksklick auf Tempo-Pill (1x / 2x / Sofort) und KI-Pacing-Regler in der Kopfleiste; Rechtsklick auf KI-Karte pinnt Detailansicht; Drag auf KI-Tempo-Slider justiert Pacing; Mausrad über offenem Log scrollt Ereignisse. (b) Tastatur: [ / ] (oder F11 / F12 wie Hearthstone Access31) drosselt/beschleunigt KI-Tempo live im Match; Shift+Space halten beschleunigt laufende KI-Animationen temporär auf 4x; Kopfleisten-Kontrollen über Tab + ←/→/Enter bedienbar; Esc schließt gepinnte KI-Vorschau. (c) Sichtbarer Tastaturfokus: Aktiver Tempo- und KI-Pacing-Wert ist jederzeit als lesbares Badge in der Kopfleiste sichtbar und fokussierbar. (d) Konsistenz: Weder Maus noch Tastatur werden jemals durch laufende Animationen ausgesperrt.
+Erwarteter Nutzen & Haupt-Implementierungsrisiko: Taktiles Spielgefühl bei Normaltempo ohne jegliches Ausbremsen in Storm- oder Token-Zügen. Risiko ist visuelle Desynchronisation bei schnell eintreffenden XMage-Snapshots; Lösung ist strikte Rendering-Bindung an den neuesten unveränderlichen Engine-Snapshot, der laufende kosmetische Tweens sauber in den Zielzustand überführt.
+Signal-Divergenz-Risiko zur Engine: Ein „Du hast gewonnen“-Overlay darf erst nach Abschluss der finalen Kampfanzeige erscheinen (Playmat v0.3.0184); umgekehrt darf der Client niemals Eingaben verweigern, während XMage längst auf Antwort wartet.
+Item 11: Eingeklappte Auren & Ausrüstungen mit Hover-Fan-Out und Safe-Zone-Schutz
+Mechanik: Auf dem Spielfeld liegen Auren und Ausrüstungen platzsparend versetzt hinter ihrer Kreatur mit einem Zähler-Badge ab ≥ 2 Anhängen. Nach 250–300 ms Hover-Stillstand auf der Kreatur (bzw. sofort per Tastendruck) fächern sich alle Anhänge sauber unterhalb – oder bei Platzmangel oberhalb – der Kreatur lesbar und einzeln anklickbar aus. Eine Ausblend-Verzögerung von > 500 ms kombiniert mit NN/gs dreieckiger Safe-Zone (Tog 1986) verhindert, dass schräge Mausbewegungen zur angehängten Karte den Fächer vorzeitig zuklappen.
+Belegende Spiele: Neo Forge v1.0.64177, Playgroup Live (Attachment-Shelf203), NN/g (Safe-Zone & Hide-Delay251), Negativ-Lehre Pokémon TCG Live142.
+Passung für Commander Studio: Voltron-Commander sammeln oft 4–10 Auren und Ausrüstungen; Hover-Fan-Out spart knappen Platz bei 6 Sitzen und bewahrt 1-Klick-Interaktion zum Umrüsten oder Zerstören einzelner Anhänge.
+Eingabe-Mapping: (a) Maus: Hover auf Kreatur (ca. 300 ms) fächert Anhänge aus, Hover innerhalb der Safe-Zone hält Fächer offen; Linksklick auf Anhang aktiviert/zielt direkt; Rechtsklick öffnet Detailansicht; Drag nicht erforderlich; Mausrad scrollt bei extremen 10+-Voltron-Stapeln horizontal durch den Fächer. (b) Tastatur: Fokus auf Kreatur → A (oder ↓) öffnet den Fächer sofort und fokussiert den ersten Anhang; ←/→ wechselt zwischen Anhängen; Enter/Space interagiert; I Detailansicht; Esc (oder ↑) schließt den Fächer und kehrt zur Kreatur zurück. (c) Sichtbarer Tastaturfokus: Identischer Z-Top-Fächer plus Fokus-Ring auf dem aktiven Anhang. (d) Konsistenz: Identische Darstellung und Bedienung im Maus- und Tastaturmodus.
+Erwarteter Nutzen & Haupt-Implementierungsrisiko: Sofortige Bedienbarkeit angehängter Karten ohne Vollbild-Modal. Risiko ist das Abschneiden am Viewport-Rand; Lösung ist automatische Kollisionsprüfung (Öffnen nach oben statt unten und horizontales Einrücken analog Neo Forge v1.0.64177).
+Signal-Divergenz-Risiko zur Engine: Gering; die Anhang-Liste wird ausschließlich live aus XMages attachments/attachedTo-Beziehungen gerendert.
+Item 12: Trigger-Ordnung („Reihenfolge merken“) & Massen-Eingabehilfen (Zahlen tippen, Suche ab 12+ Karten)
+Mechanik: Beschleunigt drei häufige Commander-Dialoge: (1) Bei simultanen Triggern zeigt ein übersichtlicher Sortier-Dialog alle Trigger samt wahrem Namen verdeckter Eigenkarten sowie einer Option „Diese Reihenfolge für dieses Spiel merken“ (zurücksetzbar im Menü). (2) Bei Marken-, Schadens- und X-Verteilungen ersetzt ein direkt eintippbares Zahlenfeld plus Buttons Min, Gleichmäßig teilen (z. B. 44 auf 3 Ziele → 15/15/14) und Max das mühsame Einzelklicken. (3) In Auswahldialogen ab 12+ Karten (Tutoren, große Friedhöfe, Bibliothekssuchen) erscheint oben automatisch eine Live-Such-/Filterleiste nach Name, Typ und Farbe.
+Belegende Spiele: Neo Forge v1.0.5/v1.0.16/v1.0.3625, MTGO (Taste 723).
+Passung für Commander Studio: Commander spielt regelmäßig Tutoren durch 80+-Karten-Bibliotheken, X-Zauber und +1/+1-Marken-Kombos.
+Eingabe-Mapping: (a) Maus: Hover auf Kachel zeigt Kartendetails; Linksklick wählt Karte, klickt +/-/Split oder fokussiert Such-/Zahlenfeld; Rechtsklick öffnet Großansicht; Drag ordnet Trigger-Kacheln direkt um; Mausrad scrollt lange Auswahllisten. (b) Tastatur: In Trigger-Ordnung ↑/↓ wählen, Shift+↑/↓ verschieben, Enter bestätigen; in Zahlenfeldern Tab zwischen Zielen, Zifferntasten direkt tippen, E gleichmäßig teilen; in 12+-Auswahldialogen aktiviert / das Suchfeld, ←/→ wählt gefilterte Karte, Enter/Space bestätigt, Esc leert Filter bzw. bricht ab. (c) Sichtbarer Tastaturfokus: Klare Fokus-Umrandung auf aktiven Kacheln, Such- und Zahlenfeldern. (d) Konsistenz: Alle Massen-Dialoge sind vollständig ohne Maus bedienbar.
+Erwarteter Nutzen & Haupt-Implementierungsrisiko: Spart Dutzende repetitiver Klicks pro Spätspiel-Zug. Risiko einer gespeicherten Trigger-Reihenfolge ist taktische Unflexibilität in einer veränderten Situation; Lösung ist das Anzeigen eines kurzen, anklickbaren Toasts „Gespeicherte Trigger-Reihenfolge angewendet [Ändern]“ (oder Vorausfüllen ohne stilles Überspringen als Standard).
+Signal-Divergenz-Risiko zur Engine: Eine gemerkte Trigger-Ordnung darf ausschließlich greifen, wenn die exakt identische Menge an Trigger-Signaturen anliegt; bei jeder Abweichung muss der echte XMage-Dialog erscheinen.
+Item 13: Funktionale, ermüdungsfreie Sound-Schicht für „Eyes-Busy“-Momente
+Mechanik: Audio übernimmt gezielt Signale für „Eyes-Busy“-Momente, in denen der Spieler gerade einen langen Kartentext oder ein entferntes Gegner-Board liest. Acht kurze, trockene Klangkategorien (Web Audio API oder leichte Samples mit subtiler Zufalls-Pitch-Variation gegen Ermüdung in 90-Minuten-Matches): (1) ultraleiser Hover-Tick (15–25 ms, gedrosselt auf min. 60 ms Abstand), (2) trockener Karten-Snap beim Ausspielen/Landlegen, (3) warmer Zwei-Ton-Chime bei Priorität erhalten, (4) distinkter Impuls bei fremdem Zauber auf dem Stack, (5) leicht steigende Tonhöhe bei Stack-Auflösungsserien (hart gedeckelt ab Stufe 6 gegen schrille Storm-Schleifen), (6) zweistufiger Kampftreffer (normal vs. ≥ 7 Schaden), (7) Abschluss-Akkord bei Eliminierung/Spielende und (8) dumpfes Klopfen bei Engine-Ablehnung. Getrennte Regler für Master, Karten-SFX, Prioritäts-Alarme sowie eine Option „Stumm im Hintergrundtab“ (vermeidet MTGAs Minimized-Audio-Bug72). Haptische Vibration bleibt auf Desktop-Browsern nativ nicht verfügbar und auf Touchgeräten strikt optional für Prioritäts-Erhalt.
+Belegende Spiele: Hearthstone (Andy Brocks Vermeidung von Audio-Überladung, Schadensstufen42), Hades (Anti-Ermüdungs-Variation40), Balatro (skalierender Pitch208).
+Passung für Commander Studio: Bei 3–5 KI-Gegnern holt der Prioritäts-Chime die Aufmerksamkeit punktgenau zurück, ohne visuell zu blinken.
+Eingabe-Mapping: (a) Maus: Hover auf Lautsprecher-Icon zeigt aktuellen Stumm-/Lautstärkestatus; Linksklick schaltet global stumm/an, Klick auf Pfeil öffnet kompakten Mixer; Rechtsklick öffnet direkt Mixer; Drag oder Mausrad über Lautstärke-Slidern regelt Pegel fein. (b) Tastatur: Shift+M schaltet Audio global stumm/an; Mixer über Tab + ←/→ steuerbar; Esc schließt Mixer. (c) Sichtbarer Tastaturfokus: Fokus-Ring auf Lautsprecher-Icon und Slidern; Stumm-Zustand klar über durchgestrichenes Icon erkennbar. (d) Konsistenz: 100 % visuelle Redundanz – kein einziger Spielzustand wird ausschließlich akustisch übermittelt.
+Erwarteter Nutzen & Haupt-Implementierungsrisiko: Spürbare taktile Aufwertung und deutlich weniger übersehene Antwortfenster. Risiko ist Audio-Spam bei schnellem Hand-Wischen oder 25-Trigger-Ketten; Lösung ist striktes Rate-Limiting (max. 6 Auflösungs-Töne pro Sekunde, danach einzelner Sammel-Abschlussklang).
+Signal-Divergenz-Risiko zur Engine: Ein automatischer „Keine Züge mehr“-Sound (analog Hearthstones „Job's done!“) darf nicht eingebaut werden, weil Falsch-Negative in XMages getPlayable() Spieler akustisch zu verfrühtem Passen verleiten würden8.
+Item 14: Post-Game-Zusammenfassung (Platzierungen, Verlustgründe & Zug-Statistik)
+Mechanik: Erst nach Abschluss der finalen Angriffs-/Effektanimation erscheint eine ruhige, ausblendbare Abschluss-Tafel mit vollständiger Rangliste (1. bis 6. Platz), Commander-Porträts, exaktem Engine-Verlustgrund pro Sitz, Ausscheidungs-Runde sowie kompakten Kennzahlen (Rundenanzahl, Gesamtdauer, ausgeteilter Schaden und Commander-Schaden pro Sitz). Ein prominenter Button „Spielfeld ansehen“ erlaubt die nachträgliche Inspektion des Endzustands.
+Belegende Spiele: Playgroup.gg (Match-Dashboard & Verlustursachen4), Playmat v0.3.0 (verzögerter Win-Screen nach letztem Treffer184).
+Passung für Commander Studio: Schließt 60–90-minütige Partien nachvollziehbar ab – besonders wichtig bei simultanen Kombo- oder Drain-Kills.
+Eingabe-Mapping: (a) Maus: Hover auf Spielerzeile hebt Schaden/KOs hervor; Linksklick auf „Board ansehen“, „Rematch“, „Neues Spiel“ oder „Log kopieren“; Rechtsklick auf Commander-Porträt zeigt Karte groß; Drag nicht belegt; Mausrad scrollt Detail-Log. (b) Tastatur: Tab/←/→ wechselt Aktionen; B schaltet zwischen Abschluss-Tafel und End-Spielfeld um; Enter/Space bestätigt; Esc minimiert Tafel zur Board-Inspektion. (c) Sichtbarer Tastaturfokus: Klarer Fokus-Rahmen auf jedem Button und jeder Spielerzeile. (d) Konsistenz: Alle Post-Game-Aktionen identisch per Maus und Tastatur bedienbar.
+Erwarteter Nutzen & Haupt-Implementierungsrisiko: Nachvollziehbarer Spielausgang und motivierender Abschluss. Risiko sind simultane Eliminierungen mehrerer Spieler; die Rangliste muss geteilte Platzierungen (z. B. zweimal 2. Platz) sauber abbilden.
+Signal-Divergenz-Risiko zur Engine: Platzierungen und Verlustursachen stammen strikt aus XMages finalem Match-Result/Log, niemals aus clientseitiger Lebenspunkte-Schätzung.
+6. Anti-Patterns: Feel-Mechaniken, die in Vollregel-Multiplayer-Spielen nach hinten losgehen
+1. Blockierende Animationen und Client-seitige Eingabesperren (Over-Animation): Wenn der Client Animationen seriell abspielt und währenddessen Eingaben oder Timer blockiert, schlägt Polish in Frustration um. Hearthstones Shudderwock-Ketten fraßen gegnerische Züge, bis Patch 11.1.0 das Tempo verdoppeln und Battlecries bei 20 deckeln musste36; in MTG Arena läuft bei Scute-Swarm-Triggern die Server-Rope herunter, während der Spieler clientseitig eingefroren zusieht und zum Neustart gezwungen ist37; Pokémon TCG Lives mehrsekündiges Ent- und Wiederstapeln des Ablagestapels verdoppelt die Matchdauer145; Master Duels etwa 1-Sekunden-Animation pro Kettenglied dehnt Combo-Züge auf 10–15 Minuten aus127.
+2. Spielbarkeitssignale als blinde Wahrheit oder harte Klicksperre (Misleading Highlights): Jede Regel-Engine kennt Randfälle, in denen Vorab-Checks von der realen Legalität abweichen. XMages getPlayable() versagt bei bestimmten Kostenreduktionen (Mystical Dispute, #6698) und meldet Falsch-Positive bei Filterländern (#16835)8; Master Duels gelber Glow verleitet Spieler dazu, Effekte in aktives Necrovalley zu werfen und Kosten zu verlieren125; Hearthstones grüner Zug-Ende-Knopf zeigte trotz angriffsbereitem Rush-Starship „keine Züge“47; Neo Forge übersprang anfangs Lion's Eye Diamond und Ashnod's Altar33; MTG Arena zeigte falsche Cast-Highlights bei Cryptex72 und färbte Karten beim Ziehen orange, bevor die echte Drop-Zone erreicht war68. Highlights dürfen daher stets nur leiten, niemals legale Klicks sperren.
+3. Informations-verschluckendes „Fast Forward“ (Hidden State): Automatische Vorspul-Modi, die Zwischenzustände verbergen, brechen die strategische Nachvollziehbarkeit. Marvel Snaps VHS-„Fast Forward“ verschluckt Abwurf- und Generierungs-Enthüllungen, während echte 5-Minuten-Wong/Odin-Ketten oft gar nicht beschleunigt werden119. Beschleunigung bedeutet kurze Tweens plus vollständiges, nachlesbares Log – niemals das Ausblenden realer Ereignisse.
+4. Springende Hitboxen, Mehrfach-Zoom und unscrollbare Misch-Hände: In Neo Forge vor v1.0.8 gerieten gehoverte Karten hinter Nachbarn und blieben mehrfach gleichzeitig vergrößert10; in Playmat vor v0.3.0 wurden 60+ gemischte Hand- und Exilkarten unscrollbar7; auf MTG Arena PC kollabieren 14+-Karten-Hände zu kaum sortierbaren Streifen12. Gegenmittel sind statische Basis-Hitboxen, ein einziger globaler Z-Top-Fokus, Near-Hand-Trennung und viewport-adaptives Scrollen ab 56 px Mindestbreite.
+5. Farbe als einziger Informationsträger: Hearthstones grün-vs.-orange Spielbarkeitsrand schließt Rot-Grün-Farbenblinde seit Jahren aus14; Tara Matthews’ Glanceability-Studien zeigen zudem, dass bloße Transparenzstufen in Isolation schlecht unterscheidbar sind245. Jeder spielrelevante Zustand benötigt Farbe plus Form/Icon/Position.
+6. Gestrecktes Mobil-UI ohne Desktop-Hover: Pokémon TCG Live zwingt Desktop-Spieler dazu, jede Karte und angehängte Energie in ein separates Vollbild-Modal zu klicken und durchzuscrollen, statt sofortigen Desktop-Hover anzubieten142. Desktop-Browser verlangen Hover-Direktheit als Erstklass-Interaktion mit sauberem Touch-Fallback.
+7. Prompt-Müdigkeit einerseits – unangekündigtes Durchrauschen andererseits: Master Duels fehlender Filter fragt bei Maxx „C“ nach jeder eigenen Aktion130; MTG Arena benannte seinen Pass-Button irreführend, versteckte echtes F6 hinter Linkes Shift + Enter und streicht Dauerstopps78; MTGO kann bei gegenseitigem Always-Yield in Endlosschleifen einfrieren, weil die Abbruch-Taste nicht abgefragt wird160. Nötig sind drei klar benannte Pass-Stufen, sichtbare Yield-Banner, Dauerstopps und eine garantiert abgefragte Panik-Taste (P/F3).
+8. Dekorativer Brett-Ballast und unkontrollierbarer Screen Shake: Into the Breach musste Brandspuren, zerdrückte Szenerie und überflüssige Symbole komplett entfernen, um die Brettlesbarkeit zu sichern224; in Balatro und Slay the Spire schalten erfahrene Spieler Screen Shake aktiv ab30. Standardaktionen in einem 90-Minuten-Strategiespiel dürfen das Brett nicht erschüttern, und prefers-reduced-motion muss stets Vorrang haben38.
+7. Offene Punkte: Nicht verifizierbare Details & Mess-/Prototyp-Plan
+7.1 Explizit nicht verifizierte Punkte (unverified)
+Alle nicht primär belegbaren Werte sind ohne Schätzung offengelegt:
+Die konkrete Frontend-Implementierung des Playmat v0.3.0 Großhand-Fixes in Mage.Web.Client sowie das vollständige v0.3.0-Hand-Scroll-Changelog sind nicht direkt einsehbar und daher unverified (verifiziert sind ausschließlich das Vor-0.3.0-Problem bei 60+ gemischten Hand-/Exilkarten7 sowie die übrigen v0.3.0/v0.4.0-Highlights184). Ebenso bleiben interne Animations-Millisekunden, Easing-Kurven, Bogenradien und Pixel-Überlappungsschwellen der proprietären kommerziellen Clients (Hearthstone, MTG Arena, Legends of Runeterra, Marvel Snap, Master Duel, Pokémon TCG Live, Gwent) sowie die exakten Lua-Konstanten in Balatro unverified (in Abschnitt 4.4 und 2 genutzte Millisekunden stammen ausschließlich aus primärer HCI-Literatur, Balatro-/Hades-Drittanalysen und Spielerberichten). Weiterhin ist eine vollständige PC-Tastatur-Handsteuerung für Marvel Snap, Master Duel, Pokémon TCG Live und Gwent unverified, ebenso wie das konkrete visuelle In-Game-Layout ausgeschiedener Sitze in Playgroup Live4. Schließlich ist die reale Rechenlatenz von XMages PlayerImpl.getPlayableObjects() (createSimulationForPlayableCalc166) im lokalen Python-Backend von Commander Studio auf 4–6-Spieler-Boards unverified und nur empirisch im eigenen System bestimmbar.
+7.2 Mess- und Prototyp-Plan vor dem Vollausbau
+1. Latenz-Benchmark der XMage-Bridge (getPlayableObjects & GameView): In einer simulierten späten 4er- und 6er-Commander-Stellung (≥ 40 Permanents, 20 Handkarten, 5 Exil-Castables) die p50-, p95- und p99-Roundtrip-Zeiten vom Klick über Python/XMage bis zum Browser-Render messen. Übersteigt p95 die 100-ms-Marke, müssen Hover-/Klick-Mikrofeedback lokal optimistisch (< 16 ms) starten und Spielbarkeits-Highlights asynchron nachgestreamt werden; übersteigt p95 die 400-ms-Doherty-Grenze, ist ein expliziter „Engine rechnet…“-Indikator nötig2.
+2. Interaktiver Hover-Hitbox-Prototyp bei 7, 15 und 25 Karten: Auf 1280 px, 1440 px und 1920 px testen, ob das Portal-Rendering der angehobenen Karte über einem horizontal scrollenden Hand-Container frei von Z-Index-Clipping, Hover-Flackern und Mausrad-Konflikten bleibt. Dabei Lift-Höhe, Skalierungsfaktor (1,35x vs. 1,5x), Nachbar-Öffnung (12 px vs. 18 px) und Mindest-Streifenbreite (56 px vs. 48 px) direkt an textdichten Commander-Karten (Questing Beast, Animate Dead, doppelseitige Karten) prüfen.
+3. XMage-Divergenz-Testsuite für Spielbarkeitssignale: Zehn bekannte MTG-Randfälle gegen das lokale XMage-Backend fahren (Mystical Dispute, Convoke, Delve, Filterländer wie Hidden Grotto, Lion's Eye Diamond, Ashnod's Altar, Bolas's Citadel, Foretell, Adventure, Commander-Steuer + Partner) und protokollieren, welche Objekte in playableObjects fehlen oder fälschlich auftauchen – damit der nicht-blockierende Klick-Fallback und die Auto-Tap-Vorschau exakt auf die installierte XMage-Version kalibriert sind.
+4. Reiner Tastatur-Walkthrough (Zero-Mouse-Audit): Eine komplette 4-Spieler-Runde (Land spielen, Commander wirken, 2 Ziele wählen, 3 Angreifer auf 2 Gegner aufteilen, Stack-Trigger ordnen, Resolve All, Gegner-Board fokussieren, F4/F6/P) ausschließlich per Tastatur durchspielen und jede Stelle dokumentieren, an der der Fokus springt, unsichtbar bleibt oder ein Mausklick nötig wäre.
+5. KI-Pacing- und Trigger-Batch-Kalibrierung im 4er- und 6er-Pod: Unterschiedliche Standardwerte für den KI-Aktionsabstand (250 ms vs. 450 ms vs. 700 ms) und die automatische Stack-Batch-Schwelle (ab N = 3 vs. N = 5 identischen Triggern) in echten 4–6-Spieler-Testpartien vergleichen, bis der menschliche Spieler gegnerische Spielzüge komfortabel verfolgen kann und die Partie zugleich zügig unter 60 Minuten bleibt.
+Referenzen
+1. How to Make Your Game Feel Good: Game Feel and Juice, https://egmatic.com/blog/how-to-make-your-game-feel-good
+2. Response Time Limits: Article by Jakob Nielsen - NN/G, https://www.nngroup.com/articles/response-times-3-important-limits/
+3. Doherty Threshold | Laws of UX, https://lawsofux.com/doherty-threshold/
+4. Free MTG Life Counter for Commander (Web & Apps) | Playgroup.gg, https://playgroup.gg/tracker
+5. How to Play Commander: Rules and Your First Game - Playgroup.gg, https://playgroup.gg/commander/how-to-play
+6. What are the xmage hotkeys/Shortcuts for? - Reddit, https://www.reddit.com/r/XMage/comments/56u0p7/what_are_the_xmage_hotkeysshortcuts_for/
+7. Playmat: a self-hosted Magic: The Gathering server you can play, https://www.reddit.com/r/selfhosted/comments/1xiqq8c/playmat_a_selfhosted_magic_the_gathering_server/
+8. Game doesn't let some spells enter the stack despite having mana to, https://github.com/magefree/mage/issues/6698
+9. Savannah Lions shows as playable with only Mudflat Village and, https://github.com/magefree/mage/issues/16835
+10. Neo Forge MTG 1.0.8 (PC, Mac and Android): Export and Import, https://dokkodolabs.itch.io/neo-forge/devlog/1684253/neo-forge-mtg-108-pc-mac-and-android-export-and-import-your-data-pick-your-commander-and-huge-boards-that-dont-freeze
+11. Releases · Cockatrice/Cockatrice - GitHub, https://github.com/cockatrice/cockatrice/releases
+12. What is up with the PC UI? A frustrating, un-intuitive and ... - Reddit, https://www.reddit.com/r/MagicArena/comments/1kso2o9/what_is_up_with_the_pc_ui_a_frustrating/
+13. Predictive Modelling | Textbook of Usability, https://www.textbookofusability.com/chapter/predictive-modelling.html
+14. Mercenaries is unplayable for me and many other men who are red, https://www.reddit.com/r/hearthstone/comments/q814ux/real_talk_time_mercenaries_is_unplayable_for_me/
+15. Neo Forge MTG 1.0.38 (PC, Mac, Linux and Android): See Which, https://dokkodolabs.itch.io/neo-forge/devlog/1738328/neo-forge-mtg-1038-pc-mac-linux-and-android-see-which-lands-auto-will-tap-cast-from-your-graveyard-out-of-your-hand-and-old-school-9394
+16. Is there any way to configure the autotapper to not hold up multiple, https://www.reddit.com/r/MagicArena/comments/1gvnhl4/is_there_any_way_to_configure_the_autotapper_to/
+17. 1.04.00 Patch Notes - MTG Arena Zone, https://mtgazone.com/1-04-00-patch-notes/
+18. 0.18.00.00 Patch Notes • MTG Arena Zone, https://mtgazone.com/0-18-00-00-patch-notes/
+19. MTG Arena: State of the Game – January 2021 - Wizards of the Coast, https://magic.wizards.com/en/news/mtg-arena/mtg-arena-state-game-january-2021-01-21
+20. Neo Forge MTG 1.0.24 (PC, Mac, Linux and Android): Quest Decks, https://dokkodolabs.itch.io/neo-forge/devlog/1709212/neo-forge-mtg-1024-pc-mac-linux-and-android-quest-decks-with-cards-you-dont-own-yet-end-turn-that-stops-when-it-should-and-arena-style-draft-packs
+21. Do I just fundamentally misunderstand what Auto-Passing means?, https://www.reddit.com/r/MagicArena/comments/i1dhr7/do_i_just_fundamentally_misunderstand_what/
+22. Neo Forge MTG 1.0.17 (PC, Mac, Linux and Android): Planechase, https://dokkodolabs.itch.io/neo-forge/devlog/1697954/neo-forge-mtg-1017-pc-mac-linux-and-android-planechase-resolve-all-for-identical-triggers-and-proliferate-on-every-board
+23. Gameplay: Tips and Tricks | Getting Started | Magic: The Gathering, https://www.mtgo.com/getting-started/getting-started-tips-tricks
+24. Advanced Yield Options · Card-Forge/forge Wiki - GitHub, https://github.com/Card-Forge/forge/wiki/Advanced-Yield-Options
+25. Neo Forge MTG 1.0.36 (PC, Mac, Linux and Android): See a Deck's, https://dokkodolabs.itch.io/neo-forge/devlog/1733939/neo-forge-mtg-1036-pc-mac-linux-and-android-see-a-decks-cards-before-buying-it-cryptic-spires-with-real-colors-and-equipment-stacked-on-android
+26. Oracle's Eye (Legends of Runeterra), https://leagueoflegends.fandom.com/wiki/Oracle%27s_Eye_(Legends_of_Runeterra)
+27. Neo Forge MTG: Play Commander Against AI, Free and Offline, https://dokkodolabs.itch.io/neo-forge/devlog/1667237/neo-forge-mtg-play-commander-against-ai-free-and-offline
+28. The Model Human Processor - Textbook of Usability, https://www.textbookofusability.com/chapter/model-human-processor.html
+29. Arena is profoundly inaccessible : r/MagicArena - Reddit, https://www.reddit.com/r/MagicArena/comments/quh972/arena_is_profoundly_inaccessible/
+30. Speedrun Optimization Guide — Sub-10 Minute A0 Clears, https://sts2guides.com/en/guides/speedrun-optimization.html
+31. Hearthstone Access, https://hearthstoneaccess.github.io/
+32. Comments 85 to 46 of 85 - Neo Forge: MTG Commander vs AI by, https://dokkodolabs.itch.io/neo-forge/comments
+33. Comments 46 to 7 of 87 - Neo Forge: MTG Commander vs AI by, https://dokkodolabs.itch.io/neo-forge/comments?before=47
+34. All MTG Arena Keyboard Shortcuts - MTGA Assistant, https://mtgaassistant.net/Article/All-MTG-Arena-Keyboard-Shortcuts
+35. The Design of Everyday Things: Don Norman's principles applied to, https://www.yumartins.com.br/en/writing/design-do-dia-a-dia
+36. Update 11.1 – May 8 - Hearthstone - Blizzard Entertainment, https://hearthstone.blizzard.com/en-gb/news/21738246
+37. Why the actual fuck is MY rope going down when it's my opponents, https://www.reddit.com/r/MagicArena/comments/1spfwvk/why_the_actual_fuck_is_my_rope_going_down_when/
+38. Game feel on the web: squash, shake, and the art of juice - valdemird, https://valdemird.com/blog/game-feel-on-the-web/
+39. Hades - Supergiant Games, https://www.supergiantgames.com/blog/5/
+40. The Sound of Hades - Vox Groovy, https://www.voxgroovy.is/archives/13829
+41. Gameplay - Hearthstone Wiki - Fandom, https://hearthstone.fandom.com/wiki/Gameplay
+42. Inside Battle.net: Meet the sound team behind ... - Hearthstone, https://hearthstone.blizzard.com/en-gb/news/23964694/inside-battle-net-meet-the-sound-team-behind-hearthstone-s-harmonic-design
+43. Hearthstone's UI - In An Age, https://inanage.com/2013/08/29/hearthstones-ui/
+44. Mobile vs Desktop UI: Key Differences In Design - GameAnalytics, https://www.gameanalytics.com/blog/mobile-desktop-ui-design
+45. Cap Raiser - TV Tropes, https://tvtropes.org/pmwiki/pmwiki.php/Main/CapRaiser
+46. Designing Spectator Interfaces for Competitive Video Games, https://publications.lib.chalmers.se/records/fulltext/224247/224247.pdf
+47. Huh? Green button and im not done? :O : r/hearthstone - Reddit, https://www.reddit.com/r/hearthstone/comments/1j54unt/huh_green_button_and_im_not_done_o/
+48. Bless the "Confirm End of your Turn" option : r/Shadowverse - Reddit, https://www.reddit.com/r/Shadowverse/comments/5pbz08/casual_post_bless_the_confirm_end_of_your_turn/
+49. Hearthstone Design: Thinking Inside the Box - Medium, https://medium.com/@matt.tsui/hearthstone-design-thinking-inside-the-box-78dbacb96040
+50. Design and development of Hearthstone, https://hearthstone.fandom.com/wiki/Design_and_development_of_Hearthstone
+51. Funny and Lucky moments - Hearthstone - Ep. 77 - Reddit, https://www.reddit.com/r/hearthstone/comments/2pacwe/funny_and_lucky_moments_hearthstone_ep_77/
+52. The animation system is the single biggest flaw with Hearthstone, https://www.reddit.com/r/hearthstone/comments/1ozo1bb/the_animation_system_is_the_single_biggest_flaw/
+53. Shudderwock Animation Fix - Hearthstone Patches - Out of Games, https://outof.games/realms/hearthstone/patches/24377-shudderwock-animation-fix
+54. Hearthstone addresses Shudderwock problems by doubling its, https://blizzardwatch.com/2018/05/08/hearthstones-shudderwock-already-due-nerf/
+55. Animation Speed adjuster cheat by top1/top2 EU on duos (first time, https://www.reddit.com/r/BobsTavern/comments/1uw7ayv/animation_speed_adjuster_cheat_by_top1top2_eu_on/
+56. Everything Wrong with austinmcconnell's 'When Card Games Break', https://www.reddit.com/r/hearthstone/comments/92gg7e/everything_wrong_with_austinmcconnells_when_card/
+57. The animations greatly affect the time I have in a turn. - Hearthstone, https://gamefaqs.gamespot.com/boards/710060-hearthstone-heroes-of-warcraft/79206561
+58. Derek Sakamoto (Sr. UI Designer) on Hearthstone's UI - Reddit, https://www.reddit.com/r/hearthstone/comments/377ua7/derek_sakamoto_sr_ui_designer_on_hearthstones_ui/
+59. Here's 6 Reasons Why Your Opponent is Roping You on MTG Arena, https://draftsim.com/mtg-arena-roping/
+60. Hot take: roping should auto-silence emotes and shorten ... - Reddit, https://www.reddit.com/r/hearthstone/comments/1tl8ogz/hot_take_roping_should_autosilence_emotes_and/
+61. how do you feel about turn length? : r/hearthstone - Reddit, https://www.reddit.com/r/hearthstone/comments/1my9b8/how_do_you_feel_about_turn_length/
+62. Feeling of hitting (game term) - NamuWiki, https://en.namu.wiki/w/%ED%83%80%EA%B2%A9%EA%B0%90(%EA%B2%8C%EC%9E%84%20%EC%9A%A9%EC%96%B4)
+63. A portion of the community has lost access to Hearthstone ... - Reddit, https://www.reddit.com/r/hearthstone/comments/x7de9z/a_portion_of_the_community_has_lost_access_to/
+64. GamerAstra: Enhancing Video Game Accessibility for Blind and Low, https://arxiv.org/html/2506.22937v1
+65. 26 Powerful Tips and Tricks to Win More in Magic Arena - Draftsim, https://draftsim.com/mtg-arena-tips-and-tricks/
+66. You can no longer scroll/swipe through a large hand on mobile., https://www.reddit.com/r/MagicArena/comments/1mosryd/you_can_no_longer_scrollswipe_through_a_large/
+67. I don't know how to play. Is this app a good place to start? - Reddit, https://www.reddit.com/r/magicTCG/comments/y5w6de/i_dont_know_how_to_play_is_this_app_a_good_place/
+68. Game feeling awfully stiff and blurry after the new patch : r/MagicArena, https://www.reddit.com/r/MagicArena/comments/m2uqgi/game_feeling_awfully_stiff_and_blurry_after_the/
+69. 1.00.00 Patch Notes - MTG Arena Zone, https://mtgazone.com/1-00-00-patch-notes/
+70. Who told the auto tapper it was smart to kill you instead of sacrificing, https://www.reddit.com/r/MagicArena/comments/182hzht/who_told_the_auto_tapper_it_was_smart_to_kill_you/
+71. Autotapper will prioritise Cavern of Souls over dual lands to cast a, https://www.reddit.com/r/MagicArena/comments/1kfm8of/psa_autotapper_will_prioritise_cavern_of_souls/
+72. Known Issues List - MTG Arena Support, https://mtgarena-support.wizards.com/hc/en-us/articles/360000091646-Known-Issues-List
+73. Give us the option to turn off or speed up the animations - Reddit, https://www.reddit.com/r/MagicArena/comments/he5xbp/give_us_the_option_to_turn_off_or_speed_up_the/
+74. I lost due to timeout while a combo was triggering. Can we ... - Reddit, https://www.reddit.com/r/MagicArena/comments/1wv5e6s/i_lost_due_to_timeout_while_a_combo_was/
+75. How much do I have to spend to play casually on online versions of, https://www.quora.com/How-much-do-I-have-to-spend-to-play-casually-on-online-versions-of-MTG
+76. Top 10 Ways Wizards Messed Up Magic Arena - (MTGGoldfish), https://www.reddit.com/r/magicTCG/comments/tpmzp5/top_10_ways_wizards_messed_up_magic_arena/
+77. https://draftsim.com/mtg-arena-settings/
+78. PSA: if you are playing a blue deck, use your stops! : r/MagicArena, https://www.reddit.com/r/MagicArena/comments/193hcv3/psa_if_you_are_playing_a_blue_deck_use_your_stops/
+79. Isn't it too revealing if priority is automatically passed? : r/MagicArena, https://www.reddit.com/r/MagicArena/comments/8gyvk6/isnt_it_too_revealing_if_priority_is/
+80. Shift-Enter turns on "Auto-Pass," but I still need to hit "Resolve" every, https://www.reddit.com/r/MagicArena/comments/al0aw5/shiftenter_turns_on_autopass_but_i_still_need_to/
+81. why does this STILL do nothing : r/MagicArena - Reddit, https://www.reddit.com/r/MagicArena/comments/zn8e4r/why_does_this_still_do_nothing/
+82. Arena Hot Keys and Interface Guide: Simplify Your Game with These, https://mtgazone.com/arena-hot-keys-and-interface-guide-simplify-your-game-with-these-easy-tricks/
+83. 80% of my time in Arena is spent watching cats go in ovens ... - Reddit, https://www.reddit.com/r/MagicArena/comments/gdp3fp/80_of_my_time_in_arena_is_spent_watching_cats_go/
+84. Dev needs to stop and think about what ui is actually essential - Reddit, https://www.reddit.com/r/LegendsOfRuneterra/comments/uchjrz/dev_needs_to_stop_and_think_about_what_ui_is/
+85. Yes or No? : r/LegendsOfRuneterra - Reddit, https://www.reddit.com/r/LegendsOfRuneterra/comments/pbrfay/yes_or_no/
+86. Keywords - Runeterra Guide, https://runeterra-guide.pages.dev/keywords/
+87. Why LoR : r/LegendsOfRuneterra - Reddit, https://www.reddit.com/r/LegendsOfRuneterra/comments/um6yyl/why_lor/
+88. Max Hand Size? : r/LegendsOfRuneterra - Reddit, https://www.reddit.com/r/LegendsOfRuneterra/comments/g3zpsz/max_hand_size/
+89. Gameplay - LoR Legends of Runeterra [ESLib], https://lor.eslib.net/guides_en/gameplay/
+90. Legends of Runeterra | Suggestion Wiki - Fandom, https://suggestion.fandom.com/wiki/Legends_of_Runeterra
+91. Instant loss by having 10 cards in my hand : r/LegendsOfRuneterra, https://www.reddit.com/r/LegendsOfRuneterra/comments/f7si1a/instant_loss_by_having_10_cards_in_my_hand/
+92. Is there a hand limit in LoR? : r/LegendsOfRuneterra - Reddit, https://www.reddit.com/r/LegendsOfRuneterra/comments/epw28y/is_there_a_hand_limit_in_lor/
+93. The oracle eye is by far the most addictive drug know to human kind., https://www.reddit.com/r/LegendsOfRuneterra/comments/13gczpo/the_oracle_eye_is_by_far_the_most_addictive_drug/
+94. Card Games Archives - Page 10 of 10 - Gametrodon, https://gametrodon.com/category/card-games/page/10/
+95. Tips and Tricks - Legends of Runeterra Guide - IGN, https://www.ign.com/wikis/legends-of-runeterra/Tips_and_Tricks
+96. Spell (Legends of Runeterra) - League of Legends Wiki | Fandom, https://leagueoflegends.fandom.com/wiki/Spell_(Legends_of_Runeterra)
+97. Legends of Runeterra #2: A dive into its gameplay - Medium, https://javier-barnes-gd.medium.com/legends-of-runeterra-2-a-dive-into-its-gameplay-c8888c32bd0e
+98. New Player Guide - Mastering Runeterra, https://masteringruneterra.com/legends-of-runeterra-new-player-guide/
+99. Legends of Runeterra #2: A dive into its gameplay - Game Developer, https://www.gamedeveloper.com/business/legends-of-runeterra-2-a-dive-into-its-gameplay
+100. Legends of Runeterra 3.6.0 Patch Notes: Runeterra Turns Two, https://www.gamespot.com/articles/legends-of-runeterra-3-6-0-patch-notes-runeterra-turns-two/1100-6502818/
+101. You can press ''A'' to atack with all your units. : r/LegendsOfRuneterra, https://www.reddit.com/r/LegendsOfRuneterra/comments/etyazf/psa_you_can_press_a_to_atack_with_all_your_units/
+102. Hotkeys? : r/LegendsOfRuneterra - Reddit, https://www.reddit.com/r/LegendsOfRuneterra/comments/f0798p/hotkeys/
+103. I can finally play on pc (Windows) and I'm wondering if there are any, https://www.reddit.com/r/LegendsOfRuneterra/comments/17zo7zt/i_can_finally_play_on_pc_windows_and_im_wondering/
+104. Hotkeys (Space and A) Not Working After Surrendering a Game, https://www.reddit.com/r/LegendsOfRuneterra/comments/lc294k/hotkeys_space_and_a_not_working_after/
+105. Lareyt/LoR-Custom-Hotkeys: AutoHotkey script for Legends of, https://github.com/Lareyt/LoR-Custom-Hotkeys
+106. Keyboard shortcuts to enhance playing experience - Reddit, https://www.reddit.com/r/LegendsOfRuneterra/comments/dxtrag/keyboard_shortcuts_to_enhance_playing_experience/
+107. Daily Thoughts: Legends of Runeterra - Eric Park- Design Corner, https://gamedesigncorner.wordpress.com/2019/10/23/daily-thoughts-legends-of-runeterra/
+108. Card Packs: A Mini Exemplar Collection - Isaac Gutjahr, https://www.isaacgutjahr.com/understanding-the-gaming-experience/opening-card-packs-a-mini-exemplar-collection
+109. Mobile Gaming vs PC Gaming: Main Differences - Whimsy Games, https://whimsygames.co/blog/mobile-gaming-vs-pc-gaming-key-differences/
+110. Every new trailer from Gamescom Opening Night Live 2023, https://www.rockpapershotgun.com/every-new-trailer-from-gamescom-opening-night-live-2023
+111. Thanks to the new update I can finally play Marvel Snap on the go!, https://www.reddit.com/r/MarvelSnap/comments/160zzfg/thanks_to_the_new_update_i_can_finally_play/
+112. You can only have 7 cards in your hand? Now who decided that., https://www.reddit.com/r/MarvelSnap/comments/17zet4b/you_can_only_have_7_cards_in_your_hand_now_who/
+113. Possible bug(s)? :: MARVEL SNAP General Discussions, https://steamcommunity.com/app/1997040/discussions/0/3712685279020037716/
+114. Marvel Snap - NamuWiki, https://en.namu.wiki/w/%EB%A7%88%EB%B8%94%EC%8A%A4%EB%83%85
+115. Hand Limit - TV Tropes, https://tvtropes.org/pmwiki/pmwiki.php/Main/HandLimit
+116. Needed UI improvements : r/MarvelSnap - Reddit, https://www.reddit.com/r/MarvelSnap/comments/yglpoe/needed_ui_improvements/
+117. Practical Game Design: A modern and comprehensive guide to, https://ebin.pub/practical-game-design-a-modern-and-comprehensive-guide-to-video-game-design-true-pdf-by-team-ira-2nbsped-1803245158-9781803245157.html
+118. Death fractured frontier turn 7 in a nut shell : r/MarvelSnap - Reddit, https://www.reddit.com/r/MarvelSnap/comments/1xqowda/death_fractured_frontier_turn_7_in_a_nut_shell/
+119. Please speed up Odin. : r/MarvelSnap - Reddit, https://www.reddit.com/r/MarvelSnap/comments/1d0bkzh/please_speed_up_odin/
+120. MODOK's fast forward had got to go : r/MarvelSnap - Reddit, https://www.reddit.com/r/MarvelSnap/comments/1gsnqzj/modoks_fast_forward_had_got_to_go/
+121. Fast Forward Got Me : r/MarvelSnap - Reddit, https://www.reddit.com/r/MarvelSnap/comments/173e3up/fast_forward_got_me/
+122. The game fast forwards through hidden information : r/MarvelSnap, https://www.reddit.com/r/MarvelSnap/comments/1i00myv/the_game_fast_forwards_through_hidden_information/
+123. MARVEL SNAP Video Source Library - ItsGuestGaming, https://itsguestgaming.com/article-sources
+124. New Things in the update that help visualize the duels and make, https://www.reddit.com/r/masterduel/comments/yq6go8/new_things_in_the_update_that_help_visualize_the/
+125. This field card can't stop me because I can't read : r/masterduel, https://www.reddit.com/r/masterduel/comments/skvzgk/this_field_card_cant_stop_me_because_i_cant_read/
+126. Yu-Gi-Oh! Master Duel (Video Game) - TV Tropes, https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/YuGiOhMasterDuel
+127. this game needs to speed up animations or reduce clock time - Reddit, https://www.reddit.com/r/masterduel/comments/txugt5/this_game_needs_to_speed_up_animations_or_reduce/
+128. When you're 30 minutes into a duel and it's still turn 1 - Reddit, https://www.reddit.com/r/masterduel/comments/sbxxk0/when_youre_30_minutes_into_a_duel_and_its_still/
+129. Timer Kills Fun :: Yu-Gi-Oh! Master Duel Discussões gerais, https://steamcommunity.com/app/1449850/discussions/0/3819658451376387972/?l=brazilian&ctp=2
+130. What does the "Activation Confirmation" setting do? : r/masterduel, https://www.reddit.com/r/masterduel/comments/sb7b9h/what_does_the_activation_confirmation_setting_do/
+131. Activation Confirmation & Toggle Function - How To Make the Most, https://outof.games/realms/yugioh/guides/225-activation-confirmation-toggle-function-how-to-make-the-most-of-master-duels-prompts/
+132. Anyway to adjust the card activation Properly? : r/masterduel - Reddit, https://www.reddit.com/r/masterduel/comments/19c5cjs/anyway_to_adjust_the_card_activation_properly/
+133. Why can't I turn auto-interruption off? : r/masterduel - Reddit, https://www.reddit.com/r/masterduel/comments/1s5wko5/why_cant_i_turn_autointerruption_off/
+134. Any way to have "right click" on mobile? : r/masterduel - Reddit, https://www.reddit.com/r/masterduel/comments/1x023wl/any_way_to_have_right_click_on_mobile/
+135. [Master Duel] August 5th Update - YGOrganization, https://ygorganization.com/weegeeboard
+136. What's your "Wish List" of features you want Master Duel to ... - Reddit, https://www.reddit.com/r/masterduel/comments/1wpykg6/whats_your_wish_list_of_features_you_want_master/
+137. What are some quality of life changes you want added to master duel?, https://www.reddit.com/r/masterduel/comments/12re0pc/what_are_some_quality_of_life_changes_you_want/
+138. AGAIN?! : r/masterduel - Reddit, https://www.reddit.com/r/masterduel/comments/1lk4l7s/again/
+139. Guide :: [No Longer Necessary!] How to launch the game in fullscreen., https://steamcommunity.com/sharedfiles/filedetails/?id=2724740746
+140. YMMV / Yu-Gi-Oh! Master Duel - TV Tropes, https://tvtropes.org/pmwiki/pmwiki.php/YMMV/YuGiOhMasterDuel
+141. Variable Mix - TV Tropes, https://tvtropes.org/pmwiki/pmwiki.php/Main/VariableMix
+142. r/PTCGL on Reddit: Please Remember To Leave All Feedback Here, https://www.reddit.com/r/PTCGL/comments/t8874b/please_remember_to_leave_all_feedback_here_on_the/
+143. Pokémon Trading Card Game Live - Bulbapedia, https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Trading_Card_Game_Live
+144. why Pokémon TCG Live still feels wrong as the official digital client, https://www.reddit.com/r/PTCGL/comments/1tom6nj/a_trading_card_game_without_trading_why_pok%C3%A9mon/
+145. The Disastrous Pokemon Trading Card Game Live Beta, https://inthirdperson.com/2022/04/05/the-disastrous-pokemon-trading-card-game-live-beta/
+146. Pokemon Black and White TCG - Nexus Mods, https://www.nexusmods.com/tcgcardshopsimulator/mods/1826
+147. Pokemon Sword and Shield TCG - Nexus Mods, https://www.nexusmods.com/tcgcardshopsimulator/mods/1720
+148. Gwent and Artifact Board Design: A Comparison - Reddit, https://www.reddit.com/r/gwent/comments/83eafj/gwent_and_artifact_board_design_a_comparison/
+149. 1.0.0 BUG MEGATHREAD : r/gwent - Reddit, https://www.reddit.com/r/gwent/comments/9qs047/100_bug_megathread/
+150. Open PTR feedback | Page 17 | Forums - Cyberpunk - CD Projekt Red, https://forums.cdprojektred.com/index.php?threads/open-ptr-feedback.10985360/page-17
+151. Everything we know about Homecoming : r/gwent - Reddit, https://www.reddit.com/r/gwent/comments/93oq0m/everything_we_know_about_homecoming/
+152. Lifecoach's candid thoughts on HC and Gwent's Future. (50 Minute, https://www.reddit.com/r/gwent/comments/9r6zld/lifecoachs_candid_thoughts_on_hc_and_gwents/
+153. Hearthstone's interface is the most god damn beautiful thing - Reddit, https://www.reddit.com/r/hearthstone/comments/5wc2z0/hearthstones_interface_is_the_most_god_damn/
+154. Homecoming Reveal | Page 12 - Forums - CD PROJEKT RED, https://forums.cdprojektred.com/index.php?threads/homecoming-reveal.10981841/page-12
+155. Gwent Beta Classic - The Witcher 3: Wild Hunt - Nexus Mods, https://www.nexusmods.com/witcher3/mods/13660
+156. I'm a UI/UX design student and I've made a study case about MTGO, https://www.reddit.com/r/magicTCG/comments/n4y1mr/im_a_uiux_design_student_and_ive_made_a_study/
+157. User:AppleSaws - Magic: The Gathering Wiki, https://mtg.wiki/page/User:AppleSaws
+158. HS should use chess clock instead of fixed 90 seconds per turn, https://www.reddit.com/r/hearthstone/comments/2n944n/hs_should_use_chess_clock_instead_of_fixed_90/
+159. Critical Essays on Magic: The Gathering | PDF - Scribd, https://www.scribd.com/document/870049056/Beyond-the-Deck-Critical-Essays-on-Magic-the-Gathering-and-Shelly-Jones-Editor-Matthew-Wilhelm-Kapell-Editor-2023-McFarland-9781476
+160. This is what MTGO looks like right before it crashes - Reddit, https://www.reddit.com/r/magicTCG/comments/31qjed/this_is_what_mtgo_looks_like_right_before_it/
+161. CardView to PermanentView · Issue #12524 · magefree/mage - GitHub, https://github.com/magefree/mage/issues/12524
+162. CLIENT - unhandled error in GUI - NullPointerException · Issue, https://github.com/magefree/mage/issues/13424
+163. Maybe you weren't pubstomped, maybe you're just a scrub? : r/EDH, https://www.reddit.com/r/EDH/comments/1ja764z/maybe_you_werent_pubstomped_maybe_youre_just_a/
+164. Feature: consumable game logs and replays · Issue #4515 - GitHub, https://github.com/magefree/mage/issues/4515
+165. Cards everyone has already seen become unknown again once, https://github.com/magefree/mage/issues/16838
+166. SERVER - game error · Issue #16763 · magefree/mage - GitHub, https://github.com/magefree/mage/issues/16763
+167. C19 - Commander 2019 Set Card Implementation Tracking #5923, https://github.com/magefree/mage/issues/5923
+168. Game thinks some spells can be cast when they can't · Issue #6702, https://github.com/magefree/mage/issues/6702
+169. General error - ClassCastException · Issue #14648 · magefree/mage, https://github.com/magefree/mage/issues/14648
+170. Constant freezes on xmage.de server · Issue #4434 · magefree/mage, https://github.com/magefree/mage/issues/4434
+171. Game stops unintended in the own upkeep and draw phase · Issue, https://github.com/magefree/mage/issues/270
+172. Neo Forge MTG 1.0.16 (PC, Mac, Linux and Android): See Your, https://dokkodolabs.itch.io/neo-forge/devlog/1696334/neo-forge-mtg-1016-pc-mac-linux-and-android-see-your-opponents-hand-favorite-commanders-in-ascent-and-counters-you-can-type
+173. Neo Forge MTG 4.4 (PC) and 1.0.5 (Android): Order Triggers Like, https://dokkodolabs.itch.io/neo-forge/devlog/1681481/neo-forge-mtg-44-pc-and-105-android-order-triggers-like-forge-sort-your-hand-and-the-online-win-screen
+174. mtg-forge/forge-gui/README.txt at master - GitHub, https://github.com/diab0l/mtg-forge/blob/master/forge-gui/README.txt
+175. User Guide · Card-Forge/forge Wiki - GitHub, https://github.com/Card-Forge/forge/wiki/User-Guide
+176. Keyboard Shortcuts, Sharper Cards & Fewer Clicks - Neo Forge, https://dokkodolabs.itch.io/neo-forge/devlog/1664734/keyboard-shortcuts-sharper-cards-fewer-clicks
+177. Neo Forge MTG 1.0.64 (PC, Mac, Linux and Android): Tucked Auras, https://dokkodolabs.itch.io/neo-forge/devlog/1799624/neo-forge-mtg-1064-pc-mac-linux-and-android-tucked-auras-that-fan-out-on-hover-auto-tap-counts-on-the-table-and-duplicate-decks-with-notes
+178. Neo Forge MTG 1.0.54 (PC, Mac, Linux and Android): Full, https://dokkodolabs.itch.io/neo-forge/devlog/1775446/neo-forge-mtg-1054-pc-mac-linux-and-android-full-commander-draft-copies-show-the-real-card-and-sacrifice-in-response-with-ashnods-altar
+179. Neo Forge MTG 1.0.46 (PC, Mac, Linux and Android): Drawn Cards, https://dokkodolabs.itch.io/neo-forge/devlog/1756143/neo-forge-mtg-1046-pc-mac-linux-and-android-drawn-cards-that-fly-to-your-hand-cursed-relics-in-ascent-and-40-more-commander-entrances
+180. Neo Forge MTG 1.0.13 (PC, Mac and Android): Hot Seat With, https://dokkodolabs.itch.io/neo-forge/devlog/1691329/neo-forge-mtg-1013-pc-mac-and-android-hot-seat-with-friends-play-a-random-deck-and-a-movable-stack-card
+181. Neo Forge MTG 1.0.33 (PC, Mac, Linux and Android): New Sounds, https://dokkodolabs.itch.io/neo-forge/devlog/1727475/neo-forge-mtg-1033-pc-mac-linux-and-android-new-sounds-a-main-menu-you-can-arrange-and-your-allys-hand-in-team-games
+182. GitHub - arcanite24/playmat: A fan-made web client for XMage, the, https://github.com/arcanite24/playmat
+183. playmat/Mage.Web.Client/README.md at master ... - GitHub, https://github.com/arcanite24/playmat/blob/master/Mage.Web.Client/README.md
+184. Playmat 0.3.0: my self-hosted MTG server now works behind your, https://www.reddit.com/r/selfhosted/comments/1y0hwz4/playmat_030_my_selfhosted_mtg_server_now_works/
+185. arcanite24/playmat v0.4.0 on GitHub - NewReleases.io, https://newreleases.io/project/github/arcanite24/playmat/release/v0.4.0
+186. Free online client? : r/ModernMagic - Reddit, https://www.reddit.com/r/ModernMagic/comments/1t9mer9/free_online_client/
+187. Discard X from hand function · Issue #7809 - GitHub, https://github.com/Cockatrice/Cockatrice/issues/7809
+188. Cockatrice Guide: Basic Setup, Play, and Etiquette : r/CompetitiveEDH, https://www.reddit.com/r/CompetitiveEDH/comments/8lmxjj/cockatrice_guide_basic_setup_play_and_etiquette/
+189. Add Keyboard-Only Controls for Card Selection and Game Actions, https://github.com/Cockatrice/Cockatrice/issues/5043
+190. Ah, the great players I play on Untap.in : r/magicTCG - Reddit, https://www.reddit.com/r/magicTCG/comments/84wmsh/ah_the_great_players_i_play_on_untapin/
+191. Looking for more DBS playtesters on Untap.in! Popularity is rising, https://www.reddit.com/r/DBS_CardGame/comments/7whcsz/looking_for_more_dbs_playtesters_on_untapin/
+192. https://untap.in/updates
+193. Spelltable is awesome for being able to play with your pod as, https://www.reddit.com/r/magicTCG/comments/1q20e8l/spelltable_is_awesome_for_being_able_to_play_with/
+194. SpellTable - Remote magic made easy., https://spelltable.wizards.com/
+195. Is Spelltable worth it for those who are distant from a place to play?, https://www.reddit.com/r/magicTCG/comments/1hef8zi/is_spelltable_worth_it_for_those_who_are_distant/
+196. How to Use Tabletop Simulator - Shut Up & Sit Down : r/boardgames, https://www.reddit.com/r/boardgames/comments/g7843e/how_to_use_tabletop_simulator_shut_up_sit_down/
+197. I got tired of multiple Archidekt/Moxfield tabs and made a ... - Reddit, https://www.reddit.com/r/EDH/comments/1qgadl8/i_got_tired_of_multiple_archidektmoxfield_tabs/
+198. Player Hands - Tabletop Simulator Knowledge Base, https://kb.tabletopsimulator.com/host-guides/player-hands/
+199. Zone Tools - Tabletop Simulator Knowledge Base, https://kb.tabletopsimulator.com/game-tools/zone-tools/
+200. Advanced Controls - Tabletop Simulator Knowledge Base, https://kb.tabletopsimulator.com/player-guides/advanced-controls/
+201. Controls & Movement - Tabletop Simulator Knowledge Base, https://kb.tabletopsimulator.com/player-guides/basic-controls/
+202. How easy is it to play Commander with friends on tabletop simulator?, https://www.reddit.com/r/magicTCG/comments/fnea29/how_easy_is_it_to_play_commander_with_friends_on/
+203. https://playgroup.gg/playgroup-live
+204. Track Your Commander Games: Free EDH Tracker | Playgroup.gg, https://playgroup.gg/
+205. Playgroup Live for Online Commander Communities, https://playgroup.gg/playgroup-live/for-communities
+206. Post by @localthunk.com — Bluesky, https://bsky.app/profile/localthunk.com/post/3lk5ooapzcc2u
+207. https://80.lv/articles/balatro-s-card-movements-shaders-recreated-in-unity
+208. Balatro: Juicy Feedback in a Poker Roguelike - Blake Crosley, https://blakecrosley.com/guides/design/balatro
+209. I could get to Naneinf but game keeps crashing (PS5) when ... - Reddit, https://www.reddit.com/r/balatro/comments/1ldbd8i/i_could_get_to_naneinf_but_game_keeps_crashing/
+210. Why do I play on abandoned deck anymore? : r/balatro - Reddit, https://www.reddit.com/r/balatro/comments/1epting/why_do_i_play_on_abandoned_deck_anymore/
+211. SwitchArcade Round-Up: Reviews Featuring 'Balatro' & 'Arzette, https://www.jsatheworld.com/2024/02/switcharcade-round-up-reviews-featuring_19.html
+212. Kooluve/Better-Mouse-And-Gamepad: A Balatro qol ... - GitHub, https://github.com/Kooluve/Better-Mouse-And-Gamepad
+213. Handy at Balatro Nexus - Mods and community, https://www.nexusmods.com/balatro/mods/532
+214. Top mods at Balatro Nexus - Mods and community, https://www.nexusmods.com/balatro/mods/topalltime?offset=116&adult=2&cat=0
+215. Any tutorials on how to make the fan shape and hovers of Slay the, https://discussions.unity.com/t/any-tutorials-on-how-to-make-the-fan-shape-and-hovers-of-slay-the-spire-hand/946558
+216. Framework and Benchmark for Code-Driven Agentic Testing in Web, https://aclanthology.org/2026.emnlp-main.2075.pdf
+217. Slay the Spire for Mac: A Detailed Operation Guide, https://www.23mac.com/blogs/tutorials-en/71309/
+218. Even with Fast Mode my best time is 27:04 after 700+ runs ... - Reddit, https://www.reddit.com/r/slaythespire/comments/1ik7jry/even_with_fast_mode_my_best_time_is_2704_after/
+219. Any tips on Speed Climber Achievement? :: Slay the Spire General, https://steamcommunity.com/app/646570/discussions/0/5015307809837731451/
+220. Slay the Spire 2 - Steam Community, https://steamcommunity.com/app/2868840/allnews/
+221. Slay the Spire 2 - Steam-Community, https://steamcommunity.com/app/2868840?l=german
+222. The most satisfying checkbox | Hacker News, https://news.ycombinator.com/item?id=31781110
+223. Into the Breach dev on UI design: 'Sacrifice cool ideas for the sake of, https://www.gamedeveloper.com/design/-i-into-the-breach-i-dev-on-ui-design-sacrifice-cool-ideas-for-the-sake-of-clarity-every-time-
+224. Into the Breach: User Interface design - Rock Paper Shotgun, https://www.rockpapershotgun.com/into-the-breach-interface-design
+225. Tactics in the Name... :: Shuffle Tactics General Discussion, https://steamcommunity.com/app/2186580/discussions/1/553491101355351455/?l=italian
+226. Config: Simple Breach Controls (Into the Breach) by Kass Assassin, https://www.steaminputdb.com/config/1332230858
+227. architecture_manifest.md - hintforge/into-the-breach - GitHub, https://github.com/hintforge/into-the-breach/blob/main/architecture_manifest.md
+228. Combat System Design Blueprint | PDF | Feedback - Scribd, https://www.scribd.com/document/925727473/76c4573d-67de-4598-b1c3-4c71ead7412e-Combat-System-Blueprint
+229. The Hybridization Collision Matrix - Crafting Play, https://crafting-play.vercel.app/game-design/genre-dissection/the-hybridization-collision-matrix/
+230. game-mechanics-optimizations/80_attack_combo_buffering.md at, https://github.com/raduacg/game-mechanics-optimizations/blob/main/80_attack_combo_buffering.md
+231. Game Feel / Juice | Lazi Akademie, https://www.lazi-akademie.de/wiki/game-design/grundlagen/game-feel/
+232. Hades (video game) - Wikipedia, https://en.wikipedia.org/wiki/Hades_(video_game)
+233. Game Team Orchestrator (Grade A) - Claude Skill - Skills Directory, https://www.skillsdirectory.com/skills/nvlabs-game-team-orchestrator
+234. Genius game design and mechanics? : r/TwoBestFriendsPlay - Reddit, https://www.reddit.com/r/TwoBestFriendsPlay/comments/1kve2fa/genius_game_design_and_mechanics/
+235. Beastly Slide - Decks - Marvel Snap Zone, https://marvelsnapzone.com/decks/beastly-slide/
+236. Dear legends players. I know that you have to think hard ... - Reddit, https://www.reddit.com/r/hearthstone/comments/rni3nc/dear_legends_players_i_know_that_you_have_to/
+237. If I have two different Sagas, can I decide which effect triggers first., https://www.reddit.com/r/MagicArena/comments/9tv389/noob_question_if_i_have_two_different_sagas_can_i/
+238. Nadu is the first commander in over 5 years that I think should be, https://www.reddit.com/r/EDH/comments/1dk15t3/nadu_is_the_first_commander_in_over_5_years_that/
+239. Affordances Vs. Signifiers: The importance of affordances and, https://medium.com/design-bootcamp/affordances-vs-signifiers-the-importance-of-affordances-and-signifiers-in-user-experience-27aa7dface9e
+240. Fundamental Principles of Interaction: Designing User Interfaces for, https://www.researchgate.net/publication/357780392_Fundamental_Principles_of_Interaction_Designing_user_interfaces_for_adaptive_linear_and_free-choice_game_navigation_paths
+241. Understanding Don Norman's Principles of Interaction - UX Magazine, https://uxmag.com/articles/understanding-don-normans-principles-of-interaction
+242. 1. Introduction to Human-Computer Interaction, https://hci-trapp.h-da.io/hci-material/theory/intro/
+243. All about affordance and signifier: terms by Don Norman, the UX, https://uxplanet.org/all-about-affordance-and-signifier-terms-by-don-norman-the-ux-pioneer-e0ea7b9b99f5
+244. (PDF) Defining, Designing, and Evaluating Peripheral Displays, https://www.researchgate.net/publication/228793708_Defining_designing_and_evaluating_peripheral_displays_An_analysis_using_activity_theory
+245. Designing Glanceable Peripheral Displays - EECS at Berkeley, https://www2.eecs.berkeley.edu/Pubs/TechRpts/2006/Archive/EECS-2006-113.pdf
+246. Designing and Evaluating Glanceable Peripheral Displays, https://www.researchgate.net/publication/221441473_Designing_and_Evaluating_Glanceable_Peripheral_Displays
+247. Game Feel: A Game Designer's Guide to Virtual Sensation (Morgan, https://gamifique.files.wordpress.com/2011/11/2-game-feel.pdf
+248. Are meaningful choices for combat systems more relevant than, https://reposit.haw-hamburg.de/bitstream/20.500.12738/15849/1/MA_Meaningful_choices_combat_systems.pdf?ref=blog.woojinkim.org
+249. Vlambeer's Jan Willem Nijman: "The Art of Screenshake" - Reddit, https://www.reddit.com/r/gamedev/comments/1t0jlc/vlambeers_jan_willem_nijman_the_art_of_screenshake/
+250. Website Response Times - NN/G, https://www.nngroup.com/articles/website-response-times/
+251. Timing Guidelines for Exposing Hidden Content - NN/G, https://www.nngroup.com/articles/timing-exposing-content/
+252. The Economic Value of Rapid Response Time, https://jlelliotton.blogspot.com/p/the-economic-value-of-rapid-response.html
+253. The Stairwell - Interfaces Institute, https://interfaces.institute/stairwell/
+254. Supporting and Exploiting Spatial Memory in User Interfaces, https://www.researchgate.net/publication/274187400_Supporting_and_Exploiting_Spatial_Memory_in_User_Interfaces
+255. Supporting and Exploiting Spatial Memory in User Interfaces, https://www.semanticscholar.org/paper/Supporting-and-Exploiting-Spatial-Memory-in-User-Scarr-Cockburn/4e546d5aacee3e94f862781e32eb6a1c54805e4d
