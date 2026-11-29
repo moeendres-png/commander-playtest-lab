@@ -1,0 +1,826 @@
+﻿Commander Studio PLAY: Kreuzverhör, Architektur-Machbarkeit und das 6-Spieler-Tischkonzept
+Die Kreuzprüfung der drei Forschungsberichte — (1) Look & Feel digitaler Kartenspiele, (2) FEELS (Game Feel) und (3) LOOKS (Visuelle Ordnung) — gegen die konkrete Systemarchitektur von Commander Studio (1080p-Browser-UI, Python-Backend, Java-XMage als alleinige Regel-Engine über eine Bridge, 2–6 Free-for-All-Sitze mit einem Menschen gegen bis zu fünf KI-Piloten) führt zu einem klaren Architektur-Urteil ([your inference]): 15 der 29 konsolidierten Arbeitspakete (51,7 %) sind rein im [FRONTEND] umsetzbar, 10 weitere (34,5 %) hängen an exakt benennbaren [BRIDGE?]-Schema-Prüffragen, 4 Pakete (13,8 %) verlangen gezielte [BRIDGE]-Erweiterungen — und kein einziges sinnvolles Feature rechtfertigt einen wartungsintensiven Eingriff in die XMage-Regel-Engine ([ENGINE])1. Zugleich zeigt der quantitative Stresstest für sechs Sitze, dass zwei zentrale 1v1-Annahmen im Sechser-Pod nicht tragen: Erstens sprengt ein naiv von 1v1 übernommenes, symmetrisches Audio- und Feel-Modell bei fünf KI-Sitzen im 2×-Tempo in unserer Modellrechnung mit 51,0 SFX/Runde (8,10 SFX/s; 10,9 Stimmen im 3×-Burst) einen 8-Stimmen-Pool und erzeugt akustisches Dauerrauschen statt Klarheit4. Zweitens fällt die in LOOKS (§4.1) tolerierte 24-Karten-Handkompression auf einem 1.060-px-Hand-Tray auf 40,0 px Streifenbreite und unterläuft die in Look & Feel (§1 #2) begründete 56-px-Fitts-Untergrenze bereits ab der 18. Karte1.
+Das größte ungenutzte Potenzial von Commander Studio liegt jenseits des reparierten 1v1-Erbes. Während der menschliche Spieler im Sechser-Pod 83,3 % der Züge als Zuschauer verbringt5, behandeln bestehende Vollregel-Clients die fünf gegnerischen Bretter wie stumme Tabellenzeilen1. Erst das Zusammenspiel aus einer streng regelwahrhaftigen visuellen Ordnung (Phase 1), asymmetrischer 6-Sitz-Choreografie samt gedämpftem Raumklang (Phase 2) und echten Multiplayer-Mechanismen aus Esports-Regie, Poker-Broadcasts und digitalen Strategiespielen — räumliche Zug-Fackel, rein öffentlich-faktisches Bedrohungs- und Groll-Netz, dynamische Tisch-Kontraktion bis zum 1v1-Finale und Skalierungstheater für 40-Token-Armeen (Phase 3) — erschließt eine 6-Spieler-Runde, die kein kommerzielles 1v1-Kartenspiel je gebaut hat6.
+Einordnung zur Quellenlage: Die vorliegende Analyse stützt sich auf die im Primärdossier dokumentierten Leitregeln, Architektur-Spezifikationen, Pitfall-Checklisten, Spielprofile und offenen Prototyp-Fragen aller drei Berichte; einzelne Detailpassagen im Mittelteil von Bericht 1 (Look & Feel, Langbeschreibungen einzelner Backlog-Items sowie die genaue Einzelnummer-Zuordnung innerhalb der Paketfamilie #1896–#1905) und Bericht 2 (FEELS, Regeln 7–10 und Einzel-Keyframe-Tabellen) lagen nur verdichtet vor1. Alle dokumentierten Empfehlungen und alle Themenbereiche der Paketfamilie #1896–#1905 werden in Teil B vollständig geprüft; wo das genaue Serialisierungsschema der lokalen Python-XMage-Bridge nicht direkt einsehbar ist, steht ausdrücklich [BRIDGE?] mit der exakten Verifikationsfrage.
+Teil A: Kreuzverhör der drei Forschungsberichte
+A.1 Konvergenz: Wo alle drei Berichte unabhängig zum selben Gesetz finden
+Die höchste Umsetzungssicherheit besitzen jene acht Konstruktionsprinzipien, auf denen Look & Feel, FEELS und LOOKS aus völlig verschiedenen Perspektiven — KLM-Ergonomie, Wahrnehmungspsychologie und 1080p-Pixelgeometrie — unabhängig voneinander landen1. Sie bilden das unverhandelbare Fundament von Phase 1.
+
+
+#
+	Konvergierende Mechanik / Architektur-Regel
+	Beleg in (1) Look & Feel
+	Beleg in (2) FEELS
+	Beleg in (3) LOOKS
+	Evidenzgewicht
+	1
+	Absolute Engine-Wahrhaftigkeit vor UI-Abkürzungen
+	§1 #3, §2 XMage (#6698/#16835), §6 Misleading Highlights: UI darf weder legales Spiel sperren noch Regeln vortäuschen1.
+	§1 #3: Kein Effekt darf unbestätigten XMage-Zustand vorwegnehmen (Hearthstone Magnetic, MTGA Auto-Tap)1.
+	Intro, §1 #3, §6 #1/#5: 100 % Ableitung aus unveränderlichen Engine-Snapshots; kein verfälschter P/T-Schaden1.
+	Sehr hoch [patch evidence] [community report]
+	2
+	Entkopplung von Logik/Prompt und Animation (Zero Lockout, <100 ms Reaktion)
+	§1 #11, §4.4, §6: Nielsen 100 ms / Doherty 400 ms; kein Client-Lockout wie bei Scute Swarm oder Shudderwock1.
+	§1 #1, §1 #4: Logik und Visuals entkoppeln (LoR 0.9.1, Gwent 4.1/9.0); Standard-Motion <300 ms, Ease-Out1.
+	§4.5, §7 #7: Keine DOM-Repaint-Blockaden bei 80-Permanent-Wipes; sofortige Orientierung (<1 s)1.
+	Sehr hoch [patch evidence] [measured/study]
+	3
+	Kollabierbarer LIFO-Stack mit Trigger-Batching (×N) und selektiven Zielpfeilen
+	§1 #7, §5 Item 7: Sichtbarer Stack, ×N nur für identische aufeinanderfolgende Einträge, Pfeile nur für Top/Fokus1.
+	§1 #5, §3: Kaskaden-Kompression (HS BG 31.6, Master Duel 1.3.0, MTGA 2024.39.00) statt serieller Minuten-Schleifen1.
+	§3.5, §4.6, §6 #9: LIFO im Right Rail, Chain-Link-Nummern, ×N-Kollaps + Expand-Chevron, Rot/Blau-Zielbögen1.
+	Sehr hoch [patch evidence] [community report]
+	4
+	Dauerhafte 2–6-Sitz-Telemetrie (Priorität ≠ aktiver Zug, Commander-Schaden, Steuer, Verlustgrund)
+	§1 #8, §4.4 (Playgroup.gg-Telemetrie: 46,6 % Nicht-Kampf-Enden), §5 Item 8 & 13/14: Prioritätshalter getrennt vom aktiven Zug1.
+	§4.3: Klare Sitz-Führung über bis zu 83 % Spectating-Anteil; explizite Eskalations- und Verlustmomente1.
+	§1 #10, §4.1, §6 #10: Gold-Zugrahmen + Prioritäts-Halo, Leben ≥26/36 px, Auto-Chips >0 (Puls ≥15), Tax + Engine-Verlust1.
+	Sehr hoch [measured/study] [patch evidence]
+	5
+	Zweikanalige Codierung (Farbe + Form/Position/Text) und Bewegungsschutz (prefers-reduced-motion)
+	§4.2 (Matthews: Opacity allein versagt), §6 (Hearthstone RG-Blindheit), §1 #11: prefers-reduced-motion Pflicht1.
+	§1 #2, §2 Balatro/Hearthstone: Motion-Sickness-Schutz, klare Kausalität statt reinem Effekt-Volumen1.
+	§1 #8, §4.2, §6 #7: WCAG ≥4,5:1 auf #11141A, Diamant (+1/+1) vs. Dreieck (-1/-1), Position + Präfix1.
+	Sehr hoch [measured/study] [community report]
+	6
+	Räumliche Trennung von Hand-Scroll und „Near-Hand“-Zone (Kommandozone / Exil / Friedhof)
+	§1 #2, §1 #5, §6: Playmat-60-Karten-Fehlerfall zeigt Notwendigkeit der Trennung von Hand-Scroll und Nicht-Hand-Castables1.
+	§1 #5, §2 MTGA/Balatro: Mass-Draws dürfen bedienbare Sonderzonen nicht verstopfen1.
+	§4.1, §4.6: Permanentes Command-Zone-Dock links, Hand mittig, dediziertes Castable-from-Exile/GY-Tray rechts1.
+	Hoch [patch evidence] [community report]
+	7
+	Dynamische Kompression statt blindem „Fast Forward“
+	§6: Marvel Snaps VHS-Fast-Forward verschluckt abgeworfene/generierte Karten und bricht Nachvollziehbarkeit1.
+	§1 #5, §2 Snap/StS: Lesbar starten, Mitte beschleunigen, Finale bremsen + vollständiges Log1.
+	§3.2, §3.5, §6 #2/#9: Exaktzustands-Aggregation (O(1) DOM) ohne Regel-Unterschiede zu verstecken1.
+	Hoch [patch evidence] [community report]
+	8
+	Multi-Column-Survey + 1-Klick-Focus-Mode für 4–6 Sitze
+	§5 Item 8: Kompaktes Grid + 1-Klick-/Alt+N-Fokus-Zoom + Einklappen ausgeschiedener Sitze1.
+	§4.3: 6-Sitz-Spectating erfordert fokussierbare Aufmerksamkeit statt winziger Kacheln1.
+	§1 #6, §4.1: 3+2-Survey-Grid (76×92 px) + SpellTable-inspiriertes 1-Klick-Focus-Mode (84×102 px)1.
+	Hoch [patch evidence] [your inference]
+	A.2 Widersprüche zwischen den Berichten — und verbindliche Auflösungsregeln
+Wo die drei Berichte gegeneinander ziehen, liegen die teuersten Designfallen eines 6-Spieler-Browserspiels. Acht konkrete Konflikte lassen sich sauber benennen und in eindeutige „Wenn X, dann A; wenn Y, dann B“-Regeln auflösen.
+Konflikt 1: Darstellung von markiertem Schaden — LOOKS (§1 #3, §6 #1) gegen Look & Feel (§5 Item 8)
+Look & Feel empfiehlt in Item 8 eine „rote Differenzanzeige auf der Widerstandskraft“ (MTG-Arena-Konvention), um auf engen 6-Sitz-Kacheln Platz zu sparen1. LOOKS stuft genau diese Abkürzung als schwerwiegendstes „Look That Lies“ (Regel 3 und Pitfall #1) ein, weil eine 5/5-Kreatur mit Unzerstörbarkeit und 6 markiertem Schaden als 5/-1 chronische Regelfehler bei -X/-X-Removal, Cut Down und Doran provoziert1. Die Evidenz von LOOKS ([community report] aus MTG Arena + [patch evidence] von Tapps Tracker) ist deutlich stärker, weil sie reale Regel-Fehlentscheidungen dokumentiert, während Look & Feel hier unkritisch einen 1v1-Kompromiss übernimmt1.
+Entwickler-Regel: Wenn markedDamage > 0, rendere immer die unveränderte effektive P/T (5/5) und platziere eine separate karmesinrote Schadenspille (-6) direkt über der Widerstandskraft; wenn markedDamage === 0, blende die Pille vollständig aus, sodass unbeschädigte Kreaturen 0 px Zusatzfläche verbrauchen.
+Konflikt 2: Großhand-Kompression vs. Mindest-Streifenbreite — LOOKS (§4.1) gegen Look & Feel (§1 #2, §6)
+LOOKS (§4.1) spezifiziert ein 1.060 px breites Hand-Tray mit 140×196-px-Karten und geht von sauberer Überlappung bis 24 Karten vor dem Scrollen aus1. Look & Feel (§1 #2) fordert hingegen eine harte Fitts- und Titel-Untergrenze von mindestens 56 px sichtbarer Streifenbreite pro Karte1. Die Geometrie-Prüfung strip = (trayWidth - cardWidth) / (N - 1) zeigt den Bruch ([your inference]): Bei 1.060 px Breite und 140 px Kartenbreite ergibt N = 24 lediglich (1.060 - 140) / 23 = 40,0 px (bei N = 25 sogar 38,3 px); auf einem 1440-px-Laptop (~800 px Tray) unterschreitet bereits N = 15 mit 47,1 px die Grenze5. Die Evidenz von Look & Feel ([measured/study] Fitts’ Law + [community report] Playmat-60-Karten-Überlauf + exakte Pixel-Arithmetik) überwiegt klar1.
+Entwickler-Regel: Berechne bei jeder Hand- oder Viewport-Änderung strip = (trayWidth - cardWidth) / Math.max(1, N - 1). Wenn strip >= 56 px, komprimiere die Hand ohne Scrollbar; sobald strip < 56 px (ab 18 Karten bei 1.060 px, ab 13 bei 800 px, ab 11 bei 680 px), friere strip = 56 px ein und aktiviere den horizontalen Scroll-Container mit sichtbaren Links-/Rechts-Karten-Zählern5.
+Konflikt 3: Kontinuierliche Mikro-Physik & Screen Shake vs. Visuelle Ruhe — FEELS (§2 Balatro/Hearthstone) gegen LOOKS (§1 #8, §4.5) & Look & Feel (§4.2–4.3)
+FEELS beschreibt Balatros reaktive 2D-Mikro-Physik (ambient_tilt, Foil-Shimmer, gestufter Screen Shake bis ±8 px und ±1°) und Hearthstones physisches Wippen als Quellen hoher Taktilität1. LOOKS und Look & Feel fordern dagegen eine ruhige dunkle Fläche für <1-s-Orientierung — und FEELS selbst zitiert Kao et al. (MIT CSAIL, Vorstudie n = 3.018 und präregistrierte Action-RPG-Folgestudie n = 1.699; [measured/study]), deren Ergebnisse nahelegen, dass übersteigerte Feedback-Amplifikation Kompetenzgefühl und kausale Handlungsfähigkeit (Agency) senkt, während erfolgs- bzw. ereignisabhängiges Feedback Kompetenz und Neugier steigert1. Obwohl Kao et al. nicht direkt an einem 6-Spieler-Kartenspiel testeten ([your inference]), wiegt die Kombination aus LOOKS und der empirischen Goldilocks-Evidenz aus FEELS §1 #2 wesentlich schwerer als ästhetische 1v1-Übertragungen: Auf 80–120 gleichzeitigen Board-Karten potenziert dauerhafte Mikro-Bewegung das periphere Rauschen und fördert Motion Sickness1.
+Entwickler-Regel: Wenn eine Karte auf dem Spielfeld oder in Gegner-Zonen ruht, erzwinge Stillstand (0° Tilt, kein Idle-Shimmer). Wenn der Mensch eine Karte in der eigenen Hand hovert oder auswählt, gewähre 150 ms Ease-Out-Lift plus dezenten Schatten. Wenn ein seltenes, ereignisabhängiges Hochpunkt-Event eintritt (Commander-Cast, Board-Wipe ≥5 Permanents, Treffer ≥8 Schaden, Eliminierung) UND prefers-reduced-motion deaktiviert ist, erlaube einen lokalen, nicht-blockierenden Akzent (max. 2–4 px Shake nur auf der betroffenen Sitzplatte oder Karte, niemals Vollbild-Shake).
+Konflikt 4: Sofort-Hover (<100 ms) vs. verzögerte Inspektion (250–500 ms) — Look & Feel (§1 #1, §4.4) gegen LOOKS (§4.5 Tier 3, §7)
+Look & Feel verlangt sofortiges Hover-Feedback unter 100 ms (Start im ersten 16-ms-Frame), während LOOKS 250 ms Dwell-Zeit für die Karteninspektion ansetzt und NN/g (zitiert in Look & Feel §4.4) 300–500 ms Verzögerung für überlagernde Popups empfiehlt1. Beide Evidenzstränge ([measured/study] Nielsen 1993 vs. Harley/NN/g 2015) sind gleichwertig — sie adressieren schlicht zwei getrennte Interaktionsebenen1.
+Entwickler-Regel: Wenn der Cursor eine Hand- oder Board-Karte betritt, starte sofort (0 ms Delay, 150 ms Ease-Out) die nicht-verdeckende Positions-Anhebung, den Fokus-Rahmen und das Auto-Tap-Preview. Wenn ein das Spielfeld verdeckendes Detail-Popover (vollständiger Oracle-Text, 3+-Anhang-Fächer, P/T-Layer-Aufschlüsselung) geöffnet wird, erzwinge 250–350 ms Cursor-Stillstand (Dwell) plus >350–500 ms Ausblend-Verzögerung mit dreieckiger Safe-Zone nach Tog (1986) — oder öffne es verzögerungsfrei (0 ms) über Mittelklick bzw. Taste Q1.
+Konflikt 5: Lesbarkeits-Minimum beim KI-Spectating (≥250 ms) vs. Null-Latenz bei Prompts — FEELS (§4.3) gegen FEELS (§1 #1) & Look & Feel (§1 #11)
+FEELS (§4.3) leitet aus Blickbewegungsstudien von Rayner et al. (Psychological Science, 150 ms Fixations-Minimum für Szenenverarbeitung, 250 ms Sakkaden-Stabilität; [measured/study]) ab, dass jede bedeutsame KI-Aktion bei 1× mindestens 250–300 ms sichtbar verweilen muss1. Zugleich untersagen FEELS (§1 #1) und Look & Feel (§1 #11), dass irgendeine Animation einen von XMage bestätigten Prompt verzögert1. Die Patch-Evidenz für Logik-/Input-Vorrang ([patch evidence] LoR 0.9.1, Gwent 4.1/9.0, Hearthstone 11.1) bildet die harte System-Invariante, während Rayners Fixations-Grenze ausschließlich den autonomen KI-Takt steuert1.
+Entwickler-Regel: Wenn XMage einen menschlichen Prompt sendet, schalte Buttons, Ziele und Hotkeys sofort (<16 ms) frei — selbst wenn eine Kartenflug-Animation noch läuft (diese läuft kosmetisch weiter oder snappt bei Nutzerklick sofort auf den Endzustand). Wenn hingegen kein menschlicher Prompt offen ist (autonome KI-Abfolge), füge eine per Geschwindigkeitsregler steuerbare Pacing-Pause von 250–350 ms (1×; 125–175 ms bei 2×) zwischen bedeutsamen KI-Ereignissen ein, während Routine-Verben (Draw, Land-Tap) parallel in 120–160 ms ablaufen.
+Konflikt 6: Aktive Sitz-Führung beim KI-Zug vs. räumliche Layout-Stabilität — FEELS (§1 #6, §7) gegen LOOKS (§4.1, §7)
+FEELS betont, dass der Zuschauer beim schnellen Wechsel durch fünf KI-Sitze visuell geführt werden muss1. LOOKS (§7 #8) warnt dagegen vor Layout-Thrashing, wenn ein automatischer Focus-Mode-Wechsel das Raster zerreißt, während der Mensch gerade einen fremden Friedhof oder ein anderes Board liest1. Die Evidenz aus LOOKS §7 und BGA-Gestaltungsrichtlinien ([designer statement] [community report]): räumliche Verlässlichkeit schlägt ungefragte Kamerasprünge1.
+Entwickler-Regel: Im Standard-Survey-Grid darf das System die Geometrie der Sitze niemals automatisch umsortieren oder ungefragt in den Focus-Mode wechseln; die Sitzführung erfolgt geometriefrei über Gold-Rahmen, Zug-Fackel und eine sanfte Rand-Aufhellung. Wenn der Spieler explizit „Auto-Follow Active Seat“ aktiviert, greift sofort ein Manual-Override-Lock, sobald der Cursor ein anderes Board, den Inspektor oder einen Modal-Dialog berührt.
+Konflikt 7: Optimistischer Pending-Tap (opacity: 0.85) vs. reine Snapshot-Wahrheit — FEELS (§7) gegen LOOKS (§6 #5)
+LOOKS Pitfall #5 verlangt, 100 % der permanenten Zustands-Overlays strikt aus unveränderlichen XMage-Snapshots abzuleiten (um MTG-Arena-artige hängende „Phased out“-Anzeigen auszuschließen)1. FEELS (§7 #6) schlägt hingegen einen reversiblen optimistischen „Pending-Tap“ (opacity: 0.85 → Confirm-Snap) vor, um lokale WebSocket-Latenz beim raschen Durchklicken mehrerer Länder zu kaschieren1. LOOKS §6 #5 gilt verbindlich für den Regelzustand ([patch evidence] Playmat Zustand-Slices + [community report] Arena-Desyncs), FEELS §7 ausschließlich für das transiente Eingabe-Echo1.
+Entwickler-Regel: Wenn der Spieler ein Land oder eine Karte anklickt, zeige sofort (<16 ms) ein rein transientes „Wird gesendet“-Echo (dezenter Rahmen-Puls oder 0,88-Deckkraft, ohne die Karte vorab um 90° zu drehen oder den Manapool hochzuzählen). Sobald der nächste XMage-Snapshot mit höherer stateVersion eintrifft (oder nach 400 ms Timeout), wird der Pending-Indikator deterministisch gelöscht und ausschließlich der Engine-Zustand gerendert.
+Konflikt 8: 6×6-Commander-Schaden-Matrix im 6. Grid-Feld vs. Partner-Kommandeure — LOOKS (§4.1) gegen 6-Sitz-Partner-Geometrie
+LOOKS (§4.1) nutzt die freie 6. Zelle (541×176 px) des 3+2-Grids elegant für eine vollständige 6×6-Commander-Schaden-Matrix1. Wie Forge-Entwickler in Issue #7601 einwenden ([community report]), explodiert eine Per-Commander-Anzeige jedoch bei Partner-Kommandeuren14. Die analytische Spaltenrechnung ([your inference]) bestätigt die Grenze: Bei 0 Partner-Paaren (6 Kommandeure) stehen 77,3 px/Spalte zur Verfügung; bei 2 Partner-Paaren (8 Kommandeure) sinkt dies auf 60,1 px/Spalte; bei 4–6 Partner-Paaren (10–12 Kommandeure = 60–72 Zellen) bricht die Breite auf 41,6–49,2 px/Spalte zusammen und gefährdet die Lesbarkeit auf 1080p5.
+Entwickler-Regel: Wenn die Gesamtanzahl aktiver Kommandeure ≤ 6 ist, rendere die vollständige N×6-Matrix direkt im 6. Grid-Feld. Wenn > 6 Kommandeure im Spiel sind (Partner/Backgrounds), schalte das 6. Grid-Feld automatisch in den kompakten „Non-Zero & Top-Threat“-Modus (max. 6 Spalten: alle Quellen mit Schaden >0 plus die gefährlichsten Angreifer) und lagere die komplette N×6-Matrix in den 1-Klick-Drawer des Right Rail aus.
+A.3 Blinde Flecken: Was 1v1-Berichte für eine 6-Spieler-Commander-Runde übersehen
+Weil die kommerziellen Referenzspiele der drei Berichte (Hearthstone, MTGA, LoR, Snap, Master Duel, Gwent, Balatro, Slay the Spire) fast durchweg 1v1- oder Solo-Spiele sind1, bleiben sieben genuin mehrspieler-spezifische Probleme unterbelichtet — exakt dort setzt Teil C an:
+1. Räumliche Tischpräsenz statt gestapelter Panels: Ein 3+2-Grid rettet Pixel, erzeugt aber noch kein Gefühl für einen runden Tisch, an dem Zugfolge, Sitznachbarschaft und Sitz-Identität räumlich spürbar werden1.
+2. Politik ohne Tischgespräch: Bei fünf KI-Gegnern fehlen Voice-Chat und Absprachen — doch öffentliche Spielaktionen erzeugen reale politische Muster (Bedrohungsführer/Archenemy, Rachelinien, Commander-Abschüsse), die derzeit im Fließtext-Log versinken10.
+3. 75–83 % Zuschauer-Anteil als gestaltete Sendung: Die Berichte behandeln KI-Züge primär als Wartezeit-Problem (Pacing/Yields), nicht als Beobachtungs-Erlebnis mit Regie-Fokus, Schlagabtausch-Recaps und Lethal-Spannung bei 0-ms-Unterbrechbarkeit5.
+4. Mid-Game-Eliminierungen, Tisch-Kontraktion und Final-Duell: LOOKS und Look & Feel bleiben bei „entsättigt einklappen + OUT-Badge“ stehen1, ohne die dynamische Flächen-Neugewichtung (6P → 4P → 2P-Finale), den atmosphärischen Übergang ins 1v1-Endspiel oder die Zuschauer-Rolle eines früh ausgeschiedenen Menschen zu gestalten6.
+5. Commander-Skalierungstheater jenseits bloßer Verdichtung: LOOKS kollabiert 40 Tokens sinnvoll auf ein ×40-Tile1, doch ein nüchternes Badge vermittelt weder die Wucht einer 40-Token-Horde noch das Drama dreier Board-Wipes auf einem Stack, +8 Commander-Tax oder 200 Lebenspunkte12.
+6. Räumlicher Klang & das 5-KI-„Tischgemurmel“: Keiner der drei Berichte rechnet sein Audio-Budget von einem auf fünf KI-Sitze hoch; im 6er-Pod kippt eine harmlose 1v1-Sound-Suite in dauerhaftes Klick-Gewitter5.
+7. Verlorenes öffentliches Gedächtnis bei XMage-Zonenwechseln (#16838): XMage löscht das öffentliche Wissen über Karten (inklusive zurückgegebener Kommandeure) sofort beim Wechsel in eine verdeckte Hand (CardUtil.canShowAsControlled)19 — eine 6-Spieler-Gedächtnisfalle, die kein Bericht für XMage behandelt hat.
+Teil B: Vollständiges Machbarkeits-Audit für Commander Studio
+Jede Empfehlung aus allen drei Berichten — inklusive sämtlicher Themenbereiche der Paketfamilie #1896–#1905 — wird ohne Rosinenpickerei gegen die reale Architektur aus §1 (1080p-Browser-UI, Python-Backend, unveränderte XMage-Engine über Bridge) geprüft. Wo das konkrete Serialisierungsschema der lokalen Bridge nicht bekannt sein kann, markiert [BRIDGE?] den Status zusammen mit der exakten Entwickler-Prüffrage.
+B.1 Lückenlose Machbarkeits-Matrix (alle drei Berichte & #1896–#1905-Familie)
+Cluster 1: Hand, Hover, Scrollen, Playability & Eingabe
+
+
+Quelle (Bericht & Abschnitt)
+	Empfehlung
+	Klasse
+	Aufwand
+	Haupt-Technikrisiko
+	Abhängigkeiten
+	L&F §1 #1, §5 Item 1; FEELS §2 Balatro (#1896–#1905: Hand-Hover)
+	Single-Card-Hover-Fokus mit statischer Basis-Hitbox, Portal-Lift & Z-Top
+	[FRONTEND]
+	M
+	Hitbox-Flackern, Y-Clipping durch overflow-x: auto, Scroll-Sync-Jitter
+	Keine
+	L&F §1 #2, §5 Item 2; LOOKS §4.1/§6 #3 (#1896–#1905: Hand-Scroll)
+	Viewport-adaptiver Hand-Scroll (≥56 px Mindest-Streifenbreite)
+	[FRONTEND]
+	M
+	Mausrad-Konflikt (vertikal vs. horizontal Scrollen), Kanten-Erreichbarkeit
+	Statische Hitbox
+	L&F §1 #3, §5 Item 3; LOOKS §4.2 (#1896–#1905: Playability-Glow)
+	Engine-wahres Playability-Glow + Form-Redundanz + nicht-blockierender Klick-Fallback
+	[BRIDGE?]
+	M
+	Zustands-Divergenz (stateVersion), Latenz von XMage createSimulationForPlayableCalc(), Falsch-Negative (#6698) & Falsch-Positive (#16835)1. Prüffrage: Liefert die Bridge playableObjects (UUID-Set) synchron mit jedem GameView-Frame und einer monotonen stateVersion?
+	Pure Snapshot Store
+	L&F §1 #4, §5 Item 4; FEELS §1 #3
+	Live Auto-Tap-Mana-Vorschau beim Karten-Hover
+	[BRIDGE?]
+	L
+	Hohe Falsch-Anzeige-Gefahr bei Filter-/Pain-Ländern (#16835, Forge #7621)1. Prüffrage: Kann die Bridge XMages autoPayment-Planer23 als Dry-Run ohne Zustandsänderung abfragen? Falls nein → [ENGINE] und verwerfen!
+	Playability-Signal
+	LOOKS §4.2 (Neo Forge v1.0.61)
+	Gestrichelter Playable-Rahmen für getappt ins Spiel kommende Länder
+	[BRIDGE?]
+	M
+	Falsch-Anzeige bei dynamischen Ersatz-Effekten auf dem Brett. Prüffrage: Exponiert die Bridge ein engine-berechnetes Feld entersTapped pro Handkarte? Falls nicht, niemals im Frontend parsen ([NO])!
+	Playability-Signal
+	L&F §1 #5, §5 Item 5; LOOKS §4.1/§4.6
+	Near-Hand-Dock (Kommandozone + Castable-from-Exile/GY-Tray)
+	[BRIDGE?]
+	M
+	Verwechslung von Exil-/Friedhofskarten mit echten Handkarten. Prüffrage: Markiert die Bridge spielbare Nicht-Hand-Objekte mit ihrer Quellzone (EXILE/GRAVEYARD/COMMAND) in playableObjects?
+	Playability-Signal, Hand-Scroll
+	L&F §1 #9, §5 Item 6 (#1896–#1905: Barrierefreiheit)
+	Vollständige Maus-/Tastaturparität (1–9-Direktwahl, UUID-Fokusanker, WCAG-Kontrast ≥4,5:1)
+	[FRONTEND]
+	M
+	Fokus-Verlust nach DOM-Neuaufbau bei XMage-Updates (mit stabiler Objekt-UUID + Nachbar-Fallback lösen)1.
+	Pure Snapshot Store
+	L&F §1 #10, §5 Item 10
+	Pre-Commitment-Undo (Z) & Sicherheitsabfrage für verlustreiche Ausrutscher
+	[BRIDGE?]
+	S
+	Unterschied zwischen XMages sicherem Payment-Cancel24 und vollem Server-Rollback. Prüffrage: Exponiert die Bridge XMages natives Payment-/Mana-Cancel-Kommando ohne Rollback-Dialog?
+	Prompt-Layer
+	L&F §5 Item 12; LOOKS §2 Nexus v0.7.0
+	Massen-Eingabehilfen (Zahlen tippen, Live-Suche ab 12+ Karten) + Board-Peek beim Bibliothekssuchen
+	[FRONTEND]
+	S
+	Tastaturfokus-Konflikt mit Spiel-Hotkeys (F4/F6/P) während Suchfeld aktiv ist (Input-Scope-Guard nötig).
+	Tastaturparität
+	Cluster 2: Spielfeld-Geometrie, Aggregation, Zustands-Ikonografie & 6-Sitz-Layout
+
+
+Quelle (Bericht & Abschnitt)
+	Empfehlung
+	Klasse
+	Aufwand
+	Haupt-Technikrisiko
+	Abhängigkeiten
+	LOOKS §1 #2, §4.2–4.4
+	Kompakte Art-Crop-Tiles (~0,82 Ratio) + einheitliche Farbidentitäts-Rahmen (Alt-Art opt-in) + Hover-Inspektor
+	[FRONTEND]
+	M
+	Bild-Skalierungs-Unschärfe auf 1080p; Scryfall-Caching/Memory (mit pre-skalierten WebP/Mipmap-Größen abfangen)1.
+	Keine
+	LOOKS §1 #3, §4.2, §6 #1
+	Intakte effektive P/T + separate karmesinrote Schadenspille (-N)
+	[FRONTEND]
+	S
+	Platzkonkurrenz auf 76×92-px-Gegnerkacheln (Prototyp-Test für 90°-Drehung nötig)1.
+	Kompakte Tiles
+	L&F §5 Item 8
+	Markierter Schaden als rote Differenzanzeige auf der Widerstandskraft
+	[NO]
+	—
+	Regel-Lüge (Indestructible, -X/-X, Cut Down, Doran) — durch LOOKS §6 #1 gestrichen1.
+	—
+	LOOKS §1 #7, §4.2; L&F §5 Item 8
+	90°-Tapping mit aufrecht gegengedrehter P/T & ×N-Plakette
+	[FRONTEND]
+	S
+	Subpixel-Text-Unschärfe bei gegengedrehten Badges; Überlappung mit Keyword-Leiste auf 76×92 px.
+	Kompakte Tiles
+	LOOKS §1 #1, §3.1–3.5, §6 #2
+	12-Feld-Exaktzustands-Aggregation (O(1) DOM, unbegrenzte Stapeltiefe, 3-Kanten-Schatten, Kohorten-Kampf-Split)
+	[BRIDGE?]
+	L
+	State-Divergenz zwischen visuellem Stapel und XMage-Objekt-UUIDs; unvollständige Gleichheitsfelder. Prüffrage: Liefert PermanentView in der Bridge je Einzelkopie: name, effektive P/T, tapped, damage, counters (Map), summoningSickness (Engine-Flag), abilities/Keywords, attachments[], controllerId, ownerId, phasedOut, faceDown und combatGroup/Ziel-ID?
+	Pure Snapshot Store
+	LOOKS §1 #9, §3.3, §6 #2
+	Forge-Badge-Interaktionsgrammatik (Klick = Split 1, Badge = Alle, Rechtsklick = Exakt K) + Multi-Target-Fächer
+	[FRONTEND]
+	M
+	Fehlbedienung beim Verteilen von Marken/Schaden auf identische Ziele (durch automatischen temporären Fächer lösen)1.
+	12-Feld-Aggregation
+	LOOKS §1 #4, §6 #4
+	MTR-4.7-Reihenlogik (Nichtländer vorn / Länder hinten) + Token-Subzeile + Auto-Promotion von Dryad Arbor/Manlands
+	[FRONTEND]
+	S
+	Harte Bindung an live aktualisiertes cardTypes-Array aus XMage (niemals statischer Kartentext).
+	Pure Snapshot Store
+	LOOKS §1 #5, §4.2, §6 #11; L&F §5 Item 11
+	Anhänge Up-and-Left Tuck (18 px Peek, 2 Namen, 3+ als +N-Hover-Fächer) + Fremdkontroll-Streifen & Owner-Badge
+	[FRONTEND]
+	M
+	Viewport-Rand-Abschneidung beim Aufklappen (Kollisionsprüfung analog Neo Forge v1.0.64)1; erfordert ownerId + attachedTo pro Permanent.
+	Kompakte Tiles
+	LOOKS §1 #6, §4.1, §4.6, §6 #3; L&F §5 Item 8
+	2–6-Sitz-Survey-Grid (3+2 @ 1080p) + 1-Klick-Focus-Mode + Hartes Kachel-Minimum (72×88 / 60×74 px) + Pagination-Pills mit Off-Screen-Bedrohungs-Puls
+	[FRONTEND]
+	L
+	Layout-Sprünge beim Umschalten; vertikale Quetschung auf 1366×768-Laptops (dort direkter Fallback in Focus Mode)1.
+	Kompakte Tiles
+	LOOKS §4.6
+	Off-Board-Zonen: Top-Card-Thumbnails für Friedhof/Exil (82×114 px selbst; Icon+Zähler Gegner) + durchsuchbare Modal-Viewer
+	[FRONTEND]
+	S
+	Trennung verdeckter vs. offener Exil-Karten; Performance bei 80+ Karten im Spätspiel-Friedhof.
+	Kompakte Tiles
+	LOOKS §4.1, §7 #3
+	Kollabierte Gegner-Mana-Leiste (offene Farben + gepinnte Utility-Länder)
+	[BRIDGE?]
+	M
+	Sättigung bei 8+ Utility-Ländern (Cabal Coffers, Maze of Ith); falsche Farb-Heuristik bei Urborg/Yavimaya1. Prüffrage: Liefert die Bridge die von XMage berechnete produzierbare Farbmenge pro ungetapptem Land oder nur rohe Kartendaten?
+	Survey-Grid
+	LOOKS §1 #10, §4.1, §6 #10; L&F §5 Item 8 (#1896–#1905: Commander-Schaden/Tax)
+	Dauerhafte Kommandozone, Live-Commander-Tax, Prioritäts-Halo & Dual-Layer Commander-Schaden (Chips + Matrix + Partner/DFC)
+	[BRIDGE]
+	L
+	Falschzählung bei Nicht-Kampfschaden (Klothys #6169)26 oder getrennten DFC-Spalten (#16647, XMage Nexus)3; muss direkt aus XMages serverseitiger Commander-Verwaltung (pro Commander-Objekt-ID + Cast-Count für Tax) serialisiert werden, niemals im Frontend hochgezählt!
+	Survey-Grid
+	L&F §5 Item 8 & 13/14; LOOKS §4.1 (#1896–#1905: Verlustanzeige)
+	Ausscheidungs-Badge (OUT), Platzierung (inkl. Gleichstand) & exakter Engine-Verlustgrund
+	[BRIDGE]
+	M
+	Client darf bei 0 Leben oder 21 Commander-Schaden niemals selbst auf „Ausgeschieden“ schließen (Platinum Angel1). Bridge muss Engine-Ausscheidungsstatus, Eliminierungs-Reihenfolge und den echten XMage-Verlustgrund ausliefern27.
+	Sitzplatten
+	LOOKS §4.2, §6 #5, §7 #6
+	Zustands-Overlays (Phased Out, Summoning Sickness, Face-Down + Owner-Peek, max. 3 Keywords, „Counters, explained“, optionaler Read-Only „Sort by P/T“ bei Cathars' Crusade)
+	[FRONTEND]
+	M
+	Stale Overlays (gelöst durch Pure Snapshot Rendering)1; „Counters, explained“ braucht lokal gebundelte MTG-Regel-Kurztexte pro Counter-Typ.
+	Pure Snapshot Store
+	LOOKS §4.6
+	Sichtbare Gegner-Handkarten (bei Telepathy / Reveal) vs. Bounce-Gedächtnis
+	[FRONTEND] (Reveal) / [NO] (Bounce)
+	S
+	Explizit aufgedeckte Karten liefert XMages GameView ([FRONTEND]). Aber: Zurückgegebene, zuvor offene Karten (Bounce auf Hand) verliert XMage intern sofort (#16838, CardUtil.canShowAsControlled)19 → Bounce-Gedächtnis wäre [ENGINE]/[NO].
+	Sitzplatten
+	Cluster 3: Stack, Priorität, Yields, Protokoll, Animationen & Audio
+
+
+Quelle (Bericht & Abschnitt)
+	Empfehlung
+	Klasse
+	Aufwand
+	Haupt-Technikrisiko
+	Abhängigkeiten
+	LOOKS §3.5, §4.6; L&F §1 #7, §5 Item 7 (#1896–#1905: Stack-Pfeile)
+	Sichtbarer LIFO-Stack im Right Rail + ×N-Trigger-Kollaps + selektive Rot/Blau-Zielpfeile + Eigenkarten-Enthüllung
+	[BRIDGE?]
+	M
+	Pfeil-Salat bei ≥5 Stack-Objekten (Top + Fokus 100 %, Rest ≤15 %); falsches Zusammenfassen bei unterschiedlichen Zielen. Prüffrage: Liefert jeder Stack-Eintrag in der Bridge strukturiert sourceId, targetIds[], controllerId, objectType (Spell/Activated/Triggered) und ruleText?
+	Pure Snapshot Store
+	L&F §1 #6, §5 Item 5/6 (#1896–#1905: Stops)
+	Mehrstufiges Prioritäts- & Yield-System (Smart Auto-Pass, Dauerstopps, F4/F6/F11, „Resolve All“, Panik-Reset P/F3)
+	[BRIDGE]
+	L
+	Endlosschleifen-Freeze bei gegenseitigem Always-Yield (MTGO-Falle1); Race-Conditions beim sofortigen Abbruch. Bridge muss XMages natives Stopp-/F-Tasten-Skip-System (F4/F6/F11/F3 via sendPlayerAction) verlässlich durchreichen27.
+	Prompt-Layer
+	L&F §5 Item 12 (#1896–#1905: Log)
+	Trigger-Auto-Order (TRIGGER_AUTO_ORDER_*) & strukturiertes, filterbares Action-Log
+	[BRIDGE]
+	M
+	XMages natives Log liefert nur unstrukturierten Klartext (#4515)28; für verlässliche Filter und „Immer zuerst/zuletzt“27 muss die Bridge strukturierte Event-Typen + Auto-Order-Kommandos exponieren.
+	Stack-Ansicht
+	FEELS §1 #1/#4/#5, §3, §4.3, §7 #1/#6; L&F §1 #11
+	Entkoppelte Non-Blocking-Animationen (transform/opacity, Input-Buffering, 1×/2×/Instant, Kaskaden-Kompression, AI-Pacing-Regler, transientes Pending-Echo, Master-Duel-„One-Time-Only“-Commander-Cast)
+	[FRONTEND]
+	M
+	GPU-Layer-Explosion bei zu vielen will-change-Elementen30; Desync zwischen Animations-Warteschlange und schnellen XMage-Diffs.
+	Pure Snapshot Store
+	FEELS §2 Balatro/StS, §7 #8
+	2D-Canvas-Partikel-Overlay (gepoolt, Cap 100–250) & kosmetischer Hitstop (40–60 ms) für Spitzenmomente
+	[FRONTEND]
+	M
+	Zusätzliche 7,9–31,6 MB VRAM für 1080p-Canvas (je nach DPR)5; iGPU-Drop <60 fps bei 60-Permanent-Wipe (DevTools-Bench-Gate Pflicht).
+	Animations-Pipeline
+	FEELS §2 Balatro, §7 #2
+	Kontinuierliches ambient_tilt & Idle-Shimmer auf allen Board-Karten
+	[NO]
+	—
+	60-fps-Layer-Budget, peripheres Rauschen auf 80–120 Karten, Vestibular-Stress (Kao et al.)1 — strikt auf eigene Hand beim Hover begrenzen!
+	—
+	FEELS §1 #6, §2 Playmat/Forge; L&F §1 #12
+	Web-Audio-Engine (Event-Bus, Pre-decoded AudioBuffer, Retrigger-Policies, Voice-Cap 8, Compressor, Tab-Titel-Alert, Mute/Slider)
+	[FRONTEND]
+	M
+	Browser-Autoplay-Sperre (AudioContext: suspended), Hintergrund-Tab-Stille32, Stimmenüberlauf im 6er-Pod ohne asymmetrisches Gate5.
+	Animations-Pipeline
+	FEELS §2 Master Duel
+	3-Phasen Variable-Mix-Hintergrundmusik (Start → Boss/Commander → Climax)
+	[FRONTEND]
+	M
+	Kollision mit lokalem Podcast/Musik des Nutzers (FEELS §7 #7); daher strikt opt-in / standardmäßig aus und über gestreamtes <audio> statt PCM-RAM1.
+	Web-Audio-Engine
+	LOOKS §3.5
+	Engine-seitiges 250-Token-Cap (MTG Arena)
+	[NO] ([ENGINE])
+	—
+	Verletzt MTG-Vollregeln ohne Not; O(1)-DOM-Aggregation löst die Performance vollständig im Frontend1.
+	—
+	LOOKS §7 #7 (Neo Forge v1.0.61)
+	Pre-skalierte Lanczos/Mipmap-Bildcaches (OffscreenCanvas/createImageBitmap) für feste Tile-Größen
+	[FRONTEND]
+	S
+	Erhöhter JS-Heap bei >300 einzigartigen Karten in 6-Spieler-Matches (LRU-Cache mit Obergrenze z. B. 250 Bitmaps).
+	Kompakte Tiles
+	B.2 Sechs kritische Architektur-Stresstests
+1. Positionsbasiertes Hover in einem horizontal scrollenden Fächer — und das GPU-Layer-Limit
+Das klassische CSS-Fehlmuster — eine Karte direkt im overflow-x: auto-Container per transform: translateY(-40px) scale(1.4) anzuheben — bricht im Browser aus zwei Gründen: Erstens erzwingt overflow-x: auto nach CSS-Spezifikation ein vertikales Clipping-Verhalten, das den nach oben herausragenden Kartenkopf abschneidet. Zweitens erzeugt eine vergrößerte, sich bewegende Hitbox an der Kante überlappender Nachbarkarten ein permanentes mouseenter/mouseleave-Flackern (dokumentiert in Neo Forge vor v1.0.8 und Cockatrice #78171).
+Die belastbarste [FRONTEND]-Architektur trennt Hitbox und Darstellung konsequent in drei Schritten:
+1. Unbewegliche Basis-Hitbox: Jeder Hand-Slot behält im Scroll-Container eine statische Hitbox von stripWidth × 196 px (stripWidth >= 56 px), die sich beim Hover niemals verschiebt.
+2. Portal-Hover-Layer (position: fixed): Beim Hover über Slot i wird die vergrößerte Vorschaukarte (1,35×–1,45×, 150 ms ease-out) in einen übergeordneten Portal-Container außerhalb des Scroll-Kontextes gerendert — exakt verankert über getBoundingClientRect() des Basis-Slots (mit sofortiger Nachführung auf scroll-Events per requestAnimationFrame). Der Ursprungs-Slot bleibt als dezenter Schatten-Platzhalter markiert, während die direkten Nachbarn per reinem transform: translateX(±14px) leicht auseinandergleiten.
+3. Dynamische Layer-Promotion statt statischem will-change: Parallel zur Scroll-Geometrie zwingt die GPU-Speicherökonomie zur Disziplin. Nach Web-Performance-Analysen belegt jeder Compositor-Layer näherungsweise Breite × Höhe × DPR² × 4 Bytes VRAM, weshalb Praxisrichtwerte maximal rund 20 gleichzeitig promovierte Layer empfehlen30. Beide Browser-Grenzen lassen sich exakt beziffern.
+  
+
+Der obere Verlauf verdeutlicht die geometrische Kante: Selbst auf einem 1920×1080-Desktop trägt die bloße Kompression nur bis 17 Handkarten (bei 15 Karten noch 65,7 px, bei 20 Karten bereits unzulässige 48,4 px)5. Auf schmaleren Laptops kippt der Fächer bereits bei 13 Karten (800 px Tray) bzw. 11 Karten (680 px Tray) ins Scrollen5. Im unteren Panel zeigt sich gleichzeitig, warum will-change: transform niemals pauschal auf 145 Karten gesetzt werden darf: Während ein dynamisches 20-Layer-Cap (will-change unmittelbar vor Animationsbeginn setzen und nach transitionend/finish zurück auf auto30) bei maximal 2,09–8,37 MB bleibt, treiben 145 statisch promovierte Vollauflösungs-Karten (350×490 px) den GPU-Speicher bei DPR 2,0 auf 379,4 MB und provozieren Layer-Eviction sowie Frame-Drops5.
+2. Engine-wahres Playability-Glow zu jedem Zeitpunkt (Zustandswechsel mitten im Hover)
+Die Spielbarkeits-Markierung ist das heikelste Wahrhaftigkeits-Element der Architektur. XMage berechnet Spielbarkeit serverseitig über PlayerImpl.getPlayableObjects() mittels GameImpl.createSimulationForPlayableCalc()1. Genau dort dokumentiert der XMage-Issue-Tracker beide Fehlerrichtungen: Falsch-Negative bei ziel- oder kontextabhängigen Kostenreduktionen (Mystical Dispute, Accursed Witch #6698, #6702, #9221) und Falsch-Positive bei komplexen Filterländern (Savannah Lions mit Mudflat Village/Hidden Grotto #16835)1.
+Ändert sich der Spielzustand mitten im Hover (etwa durch einen KI-Trigger, eine Kostenänderung oder Phasenwechsel), schützt nur eine strikte, zustandslose Kopplung an eine monotone stateVersion: Jedes Bridge-Frame transportiert eine fortlaufende Sequenznummer, an die sowohl playableIds: Set<UUID> als auch der offene Prompt gebunden sind. Der Hover-Zustand speichert ausschließlich hoveredObjectId, während das Glow-Rendering playableIds.has(hoveredObjectId) reaktiv aus dem aktuellsten Frame liest — erlischt die Legalität, verschwindet das Glow innerhalb eines einzigen Render-Frames (≤16 ms). Sollte der in Look & Feel §7.2 empfohlene Latenz-Benchmark ergeben, dass createSimulationForPlayableCalc() auf großen 6-Sitz-Boards >100 ms kostet, kann die Bridge den Board-Snapshot sofort ohne playableIds senden und die Spielbarkeits-Menge asynchron mit derselben stateVersion nachliefern (verspätete Antworten mit älterer Version werden verworfen)1. Wegen der dokumentierten Falsch-Negativen darf fehlendes Glow jedoch niemals Klicks sperren: Ein Klick auf eine unbeleuchtete Karte sendet die Absicht dennoch an XMage; bestätigt XMage die Legalität, wird sie gespielt, andernfalls gleitet sie sanft zurück. Eine parallele JavaScript-Mana-Simulation im Browser bleibt ein klares [NO].
+3. Token-Stack-Aggregation gegen Per-Copy-Engine-State
+XMage verwaltet jeden Token und jedes Land intern als eigenständiges Permanent-Objekt mit eindeutiger UUID (PermanentView)1. Die Aggregation im Browser ist deshalb eine reine [FRONTEND]-Projektion (Map<EquivalenceKey, PermanentView[]>), die bei jedem neuen Frame deterministisch neu gruppiert — vorausgesetzt, die Bridge liefert alle zwölf Gleichheitsfelder pro Kopie ([BRIDGE?]). Entscheidend ist die fehlerfreie Rückabbildung von Benutzerklicks auf konkrete XMage-UUIDs: Ein Einzelklick auf die Kachel („1 Token tappen oder angreifen“) sendet deterministisch stack[0].uuid an XMage; meldet XMage diese Kopie im nächsten Frame als getappt oder angreifend zurück, ändert sich ihr Äquivalenz-Schlüssel von selbst und sie spaltet sich sauber ab. Ein Batch-Klick auf das Badge („Alle“ oder Rechtsklick „Exakt K“) wählt die ersten K UUIDs der Gruppe — entweder gebündelt, wenn XMage im laufenden Prompt Mehrfachauswahl akzeptiert, oder strikt entlang der Engine-Bestätigungen sequenziert. Öffnet XMage hingegen einen Mehrfachziel- oder Marken-Verteilungs-Prompt (der dokumentierte MTG-Arena-Fehlerfall1), klappt das Frontend die betroffene Gruppe automatisch in einen temporären Multi-Target-Fächer mit allen Einzel-UUIDs auf und kollabiert sie unmittelbar nach Prompt-Abschluss zurück auf O(1) DOM.
+4. Animation, die niemals einen Engine-bestätigten Prompt verzögert
+Die zentrale technische Lehre aus FEELS (§1 #1) und dem Chromium-Client-Engineering-Blog von Riot Games lautet: Die Animations-Warteschlange darf niemals Eigentümer des Spielzustands oder der Eingabefreigabe sein1. Im Zwei-Schichten-Modell aktualisiert sich das Interaktions- und Zustands-DOM (Schicht A) bei jedem neuen XMage-Snapshot sofort und schaltet Buttons, Ziele und Hotkeys in <16 ms frei. Die Animationsschicht (Schicht B über Web Animations API / CSS transform und opacity) berechnet parallel rein visuelle FLIP-Übergänge (First–Last–Invert–Play) zwischen prevSnapshot und nextSnapshot35. Klickt der Spieler mitten in einer 220-ms-Kartenflug-Animation auf „Pass“ oder ein Ziel, beendet animation.finish() die kosmetische Bewegung augenblicklich ohne einen einzigen Frame Eingabe-Verzögerung. Für pulsierende Prioritäts- und Playability-Glows greift zudem Riot Games’ Composite-Muster: Statt box-shadow oder filter pro Frame auf der CPU neu zu malen, wird ein vorgemaltes Duplikat- bzw. Pseudo-Element ausschließlich über opacity ein- und ausgeblendet38.
+5. Sound in einer lokalen Browser-App
+Auch auf dem eigenen PC unterliegt eine lokal laufende Browser-App den strengen Autoplay- und Energiespar-Regeln von Chromium, Firefox und WebKit32. Ein vor der ersten Eingabe erzeugter AudioContext verharrt im Zustand suspended; Commander Studio muss daher beim ersten Nutzerklick („Partie starten“ oder erster Tisch-Klick) audioCtx.resume() gekapselt in try/catch ausführen, damit eine abgelehnte Audio-Promise niemals das Spiel-UI stört32. Kurze SFX (<2 s, als Opus 96 kbps kodiert34) werden einmalig in AudioBuffer vor-dekodiert und über leichtgewichtige, einmalige AudioBufferSourceNode-Instanzen mit dezenter Pitch-Variation (playbackRate 0,92–1,08 gegen Hörermüdung34) abgespielt; optionale längere Musik läuft ausschließlich gestreamt über <audio> + MediaElementAudioSourceNode34. Zur Vermeidung von Knackgeräuschen und Übersteuerung greifen die erprobten Web-Audio-Retrigger-Regeln4: kurze Klicks (<0,5 s) im Modus Overlap, mittellange Stings (1–3 s, etwa Commander-Cast) im Modus Restart, seltene Lang-Cues im Modus Ignore; ein globaler 8-Stimmen-Pool verdrängt älteste Stimmen stets über einen 5-ms-linearRampToValueAtTime(0)-Fadeout mit src.onended = null vor stop(), abgesichert durch einen DynamicsCompressorNode vor dem Master-Gain4. Weil Desktop-Browser inaktive Hintergrund-Tabs drosseln oder einfrieren können33, darf ein Prioritäts-Gong niemals der einzige Hinweis bleiben (EAA-Zweikanal-Prinzip39): Ein blinkender Tab-Titel ([!] Deine Priorität, analog Playmat v0.4.01) ergänzt jedes akustische Signal.
+6. Der 6-Sitz-Stresstest: Überlebt das Feel-Budget aus FEELS fünf KI-Sitze?
+Das klare Ergebnis der Modellrechnung: Nein — nicht unverändert ([your inference]). Das in FEELS (§4.3) modellierte 1×-Tempo (2,52 s/KI-Zug; 12,6 s für 5 KI-Sitze; 6,3 s bei 2×) verhindert zwar die extremen 55,2 s serieller Wartezeit1, presst aber die Ereignisdichte drastisch zusammen. Rechnet man eine typische 9-Runden-Partie (Playgroup.gg-Median 8–9 Runden1) durch, summiert sich ein 6er-Pod auf rund 428 grobe Spielereignisse (7,7 pro KI-Zug ohne Einzel-Mana-Taps, gegenüber 150 im 1v1) und 225 rohe Prioritäts-Fenster (gegenüber 45 im 1v1)5. Zählt man im akustischen Mikro-Event-Modell auch die ~2,5 Mana-Taps pro KI-Zug hinzu (10,2 Audio-Mikro-Events/KI-Zug), feuert ein symmetrisches 1v1-Sound-Modell 51,0 SFX pro KI-Runde: Bei 2×-KI-Tempo entspricht das 8,10 SFX/Sekunde mit 3,64 mittleren und 10,9 gleichzeitigen Stimmen im 3×-Burst, was den 8-Stimmen-Pool sprengt4.
+  
+
+Das Feel-Budget überlebt fünf KI-Sitze also nur durch konsequente Asymmetrie: Routine-Aktionen der KI (Draws, Land-Drops, Mana-Taps) laufen akustisch stumm und visuell parallel; KI-gegen-KI-Scharmützel bleiben gedämpft (-9 bis -12 dB) mit gebündelten Triggern; volle Präsenz (0 dB, Fokus-Akzent) bleibt menschlichen Aktionen, menschlicher Priorität, Angriffen auf den Menschen, Commander-Casts, Board-Wipes und Eliminierungen vorbehalten5. Im Zeitmodell spart die Kombination aus KI-Kompression (383,4 s), 70-%-Prompt-Reduktion über F6/Resolve-All bei KLM M+K = 1,55 s (244,9 s) und dem Wegfall von 350-ms-Lockouts vor Prompts (78,8 s) rechnerisch 707,1 Sekunden (11,8 Minuten) reiner Totzeit pro 6-Spieler-Partie5.
+Teil C: Out of the Box — Die 6-Spieler-Runde, die noch niemand gebaut hat
+Kommerzielle digitale Kartenspiele enden bei zwei Brettern. Commander mit vier bis sechs Sitzen ist ein eigenes Medium aus wechselnden Koalitionen, Bedrohungsverschiebungen, Ausscheidungs-Dramaturgie und langen Zuschauerphasen. In den folgenden sechs Feldern trennt die Analyse streng zwischen [evidence] (real existierenden Vorbildern aus physischen Commander-Produkten, Poker-/Esports-Broadcasts und digitalen Brettspielen) und [proposal] (eigenen, strikt regelwahrhaftigen Entwürfen für Commander Studio).
+C.1 Tischpräsenz: Vom Tabellen-Stapel zum runden Tisch
+[evidence]: Physische und digitale Multiplayer-Tools zeigen, wie räumliche Orientierung ein echtes Tischgefühl erzeugt: Soul Dial ordnet Spieler im Arena View kreisförmig und im Solo View als oberen Bogen um das eigene Leben an, inklusive umschaltbarer Uhrzeiger- und Gegenrichtung9; Lifetap personalisiert bis zu 6 Sitze mit über 30.000 Scryfall-Commander-Artworks (inklusive Partner-Dual-Artwork)40; Tabletop Simulator beleuchtet die aktive Spielmatte1; und die Board Game Arena Studio Guidelines empfehlen leicht unscharfe, dunkle Spielmatten-Texturen mit klar umrandeten Spielerfarben13. Gleichzeitig zeigt die Analyse zu Root Digital, dass lautlose, geometrielose Zugübergänge dazu führen, dass Spieler gegnerische Züge schlicht übersehen15.
+Auf einem 1920×1080-Monitor darf Tischpräsenz allerdings keinen einzigen Pixel des 3+2-Rasters verschwenden: Die pixel-effiziente 1080p-Geometrie aus LOOKS (§4.1) — schmale 36-px-Zugfolge-Leiste oben, 3+2-Gegner-Grid (oben Sitz 2, Sitz 3, Sitz 4; unten Sitz 6, Sitz 5 und im 6. Feld rechts die umschaltbare Bedrohungs- und Commander-Schaden-Zentrale), 24-px-Broadcast-/Kampf-Teiler in der Mitte, das eigene Spielfeld (440 px) mit aufrechten und 90°-getappten Kacheln, das untere Dock (Kommandozone links, scrollender Hand-Fächer mittig, Friedhof/Exil rechts) sowie die 280 px breite LIFO-Stack-Spalte rechts — bleibt die tragende Grundstruktur1. Das runde Tischgefühl entsteht als räumliche Licht- und Bewegungs-Schicht über exakt diesem Raster: Ein uhrzeigersinniger goldener Lichtbogen verbindet die fünf Gegner-Buchten um die Tischmitte, legt ein warmes Spotlight auf den aktiven Sitz, verleiht jeder Bucht eine gedämpfte Commander-Matten-Tönung und blendet gerichtete karmesinrote Angriffs- oder Groll-Bögen nur gezielt und konfliktfrei im Zwischenraum ein.
+Vorschlag C1.1 [proposal]: „Zug-Fackel & Aktives Sitz-Spotlight“ (Räumlicher Kompass auf dem 3+2-Grid)
+Statt einer flachen 1D-Anzeige wandert eine leuchtende, uhrzeigersinnige Zug-Fackel (ein schmaler 2-px-Lichtbogen entlang der äußeren Zellkanten bzw. um einen kompakten 6-Knoten-Kompass im Mittel-Teiler) räumlich von Sitz zu Sitz und dreht bei Effekten mit umgekehrter Zugfolge (vgl. Soul Dials Reverse-Turn-Richtung9) sichtbar die Laufrichtung. Der aktive Sitz erhält einen warmgoldenen Rahmen plus sanfte innere Aufhellung, während die vier ruhenden Gegner-Rahmen im Chrome (nicht in der Karten-Lesbarkeit) um 10–12 % zurücktreten.
+* Spielernutzen: Der Spieler spürt räumlich, wo am Tisch gerade gespielt wird und wie nah der eigene Zug rückt, ohne Textzeilen zu lesen.
+* Machbarkeit: [FRONTEND] (nutzt activePlayerId und Sitzreihenfolge aus jedem Snapshot).
+* Größtes Risiko: Visuelle Unruhe im 2×-KI-Tempo, falls der Lichtbogen zu hektisch springt (Guardrail: ruhiges 200 ms ease-out ohne Blitz-Effekt).
+* Günstiger Prototyp (Prove-or-Kill): 1-Tages-CSS-Overlay auf einem 6er-Replay; Erfolgskriterium: Tester erkennt im 1-Sekunden-Blicktest über 10 zufällige Stopp-Frames den aktiven und nächstfolgenden Sitz mit ≥95 % Trefferquote.
+Vorschlag C1.2 [proposal]: „Commander-Art Playmat-Identität & öffentliche Stil-Tags“ (KI-Persönlichkeit ohne Lüge)
+Jeder KI-Sitz erhält eine stark abgedunkelte, weichgezeichnete Scryfall-Art-Crop-Textur seines Commanders als Spielmatte (BGA- und Lifetap-Prinzip13), ein farbenblindheitssicheres geometrisches Sitz-Wappen (Kreis, Raute, Sechseck, Dreieck, Schild, Stern) sowie ab Zug 3 bis zu zwei rein aus öffentlichen Zügen abgeleitete Stil-Tags (analog PokerGFXs VPIP%/AGRfq%-Kennzahlen8), etwa Ramp · 9 Länder, Aggressor · 28 Schaden oder Kontrolle · 3 Gegenzauber. Keine erfundenen Dialogzeilen, keine vorgetäuschten KI-Absichten.
+* Spielernutzen: Fünf anonyme KI-Piloten gewinnen unverwechselbare visuelle Identität und lesbare Spielgeschichten bei 100 % Fakten-Treue.
+* Machbarkeit: [FRONTEND] (Commander-Artwork plus öffentliche Zähler aus GameView/Log).
+* Größtes Risiko: Kontrastverlust zwischen Karten und gemusterter Matte (Guardrail: Playmat-Art zwingend auf ≤14 % Deckkraft + blur(6px) über #11141A deckeln).
+* Günstiger Prototyp (Prove-or-Kill): Screenshot-Test auf sechs dicht besetzten Spätspiel-Boards; Kill-Kriterium: fällt der WCAG-Kontrast irgendeines Kartenrahmens oder Badges unter 4,5:1, wird die Matten-Deckkraft halbiert oder gestrichen.
+Vorschlag C1.3 [proposal]: „Optionale Hufeisen-Bogen-Ansicht (Arc-Focus)“
+Alternativ zum 3+2-Survey-Grid ordnet ein umschaltbarer Round-Table-Arc-Modus (inspiriert von Soul Dials Solo View9 und SpellTables Focused Layout1) vier kompakte Gegner-Panels in einem flachen oberen Bogen an, während der gewählte oder gerade angreifende Gegner in einer breiten Zentralbucht direkt über dem eigenen Feld sitzt.
+* Spielernutzen: Spieler, die das Gefühl eines runden Tisches mit einem fokussierten Gegenüber bevorzugen, erhalten eine echte Alternativ-Ansicht zur Raster-Geometrie.
+* Machbarkeit: [FRONTEND] (reine CSS-Grid/Flex-Variante derselben Komponenten).
+* Größtes Risiko: Verlust der gleichzeitigen Übersicht über fünf Kreaturenreihen (daher strikt als optionaler Toggle neben dem 3+2-Standard-Grid).
+* Günstiger Prototyp (Prove-or-Kill): Klickbarer CSS-Layout-Umschalter im 6er-Mockup; Kill-Kriterium: nutzen Testspieler in drei vollen 6er-Partien den Arc-Modus weniger als 20 % der Spielzeit, entfällt er zugunsten des simplen 1-Klick-Focus-Mode.
+C.2 Politik ohne Tischgespräch: Öffentliche Bedrohung & Groll-Gedächtnis
+[evidence]: Im echten Commander steuern Bedrohungsbewertung (Threat Assessment), Archenemy-Umschwünge und Vergeltungslinien die Dynamik am Tisch16. Drei etablierte Systeme bilden diese politische Schicht rein aus öffentlichen Fakten ab: Civilization VI: Gathering Storm ersetzt intransparente Warmonger-Werte durch ein paarweises, öffentliches Grievances-System, das feindselige Handlungen zwischen zwei Parteien protokolliert10; Dota 2 versieht snowballende Helden am Top-Porträt mit einer auffälligen Killstreak-Aura, sodass Spieler sofort erkennen, wer die höchste Priorität als Ziel hat43; und PokerGFX liefert rein beobachtete Aggressions-Statistiken8.
+Vorschlag C2.1 [proposal]: „Public Threat Telemetry Bar & transparenter Tisch-Führer-Kranz“
+Das 6. Grid-Feld (bzw. ein 1-Klick-Tab in 2–5P) wechselt zwischen der Commander-Schaden-Matrix und einer kompakten Öffentlichen Bedrohungs-Tafel. Für jeden lebenden Sitz stehen vier rein öffentliche Rohwerte als Mini-Balken nebeneinander: Gesamtmana (offen / gesamt), Gesamtkampfstärke auf dem Brett, Handkartenzahl (nur Anzahl, nie Inhalt) und Nichtland-Permanents. Der Sitz, der ab Zug 4 in mindestens zwei dieser vier Dimensionen klar führt, trägt einen dezenten „Brett- & Ressourcen-Führer“-Kranz (inspiriert von Dota 2s Killstreak-Signal43) — mit Hover-Aufschlüsselung der Rohzahlen, damit niemals der Eindruck einer intransparenten Gewinnchance entsteht.
+* Spielernutzen: Der Spieler erkennt in zwei Sekunden statt zwanzig Sekunden Einzelzählen, welcher der fünf KI-Sitze gerade davoneilt und aufgehalten werden muss.
+* Machbarkeit: [FRONTEND] (100 % aus öffentlichen GameView-Feldern ableitbar).
+* Größtes Risiko: Blinder Fleck bei Combo-Decks mit leerem Brett und voller Hand (Guardrail: sachliches Label „Brett- & Ressourcen-Führer“ statt „Siegchance“, plus prominente Handkarten-Säule).
+* Günstiger Prototyp (Prove-or-Kill): 4-Stunden-Widget über echten XMage-Snapshots aus Zug 6 einer 6er-Partie; Erfolgskriterium: halbiert die Zeit zur korrekten Identifikation des Ressourcen-Führers in fünf Teststellungen.
+Vorschlag C2.2 [proposal]: „Public Grievance & Grudge Web“ (Wer hat wem was angetan?)
+Angelehnt an das Grievances-Prinzip aus Civilization VI10 zählt ein rein öffentliches Beziehungs-Protokoll vier beobachtbare Handlungen zwischen allen Sitzpaaren (A → B): (1) Commander entfernt/gekontert, (2) kumulierter Schaden ausgeteilt, (3) Permanents zerstört/exiliert und (4) Board-Wipes gewirkt. Ein Klick auf einen Sitz (oder ein Toggle „Beziehungen“) zeichnet maximal die drei stärksten gerichteten Konflikt-Bögen ein (z. B. Sitz 4 → Sitz 2: 2× Commander entfernt · 19 Schaden).
+* Spielernutzen: Selbst nach 45 Minuten liefert ein Klick die komplette Konflikt-Geschichte des Tisches („Wer greift hier wen an?“), ohne endlose Textzeilen zurückzuscrollen.
+* Machbarkeit: [BRIDGE?] — Prüffrage: Liefert die Bridge strukturierte Event-Ursachen (actorSeatId, targetSeatId, eventType), oder müsste das Frontend fragil XMages Klartext-Log (#4515)28 parsen? Nur mit strukturierten Bridge-Events sauber umsetzbar.
+* Größtes Risiko: Pfeil-Gewirr, falls zu viele der 30 gerichteten Paare eines 6er-Tisches gleichzeitig erscheinen (Guardrail: standardmäßig aus; nur on-demand auf Klick/Toggle und strikt auf Top-3-Bögen begrenzt).
+* Günstiger Prototyp (Prove-or-Kill): Paar-Matrix aus dem Log einer gespeicherten 6er-Partie als Overlay testen; Kill-Kriterium: enthält ein typisches KI-Spiel zu wenig gerichtete Feindschaft oder wirken Bögen wie Rauschen, bleibt es eine reine Tabelle im Right Rail.
+Vorschlag C2.3 [proposal]: „Open-Mana- & Angriffs-Expositions-Radar“
+Direkt in jeder gegnerischen Mana-Leiste sitzt ein kompaktes Schild-Icon: Ein offenes Schild mit farbigen Pips signalisiert offenes Interaktions-Mana, während ein gebrochenes Schild vollständig ausgetappte Sitze ohne Blocker („offene Flanke“) markiert; ein winziger Richtungs-Chip (← P4) zeigt den letzten Angreifer auf diesen Sitz im laufenden Zyklus.
+* Spielernutzen: Der Spieler erfasst im Augenwinkel, wer ungeschützt für einen Angriff offensteht und wer noch Mana für einen Gegenzauber bereithält.
+* Machbarkeit: [FRONTEND] (sofern offene Mana-Farben über P2-03 vorliegen; Blockerzahl und letzter Angreifer sind reine Snapshot-Differenzen).
+* Größtes Risiko: Überladung der 30-px-Sitzplatte (Guardrail: nahtlos in die 38-px-Mana-Leiste integrieren, kein Zusatzblock).
+* Günstiger Prototyp (Prove-or-Kill): Screenshot-Test auf der 541-px-6P-Zelle gegen das Tier-2-Glanceability-Ziel (<5 s).
+C.3 Zuschauen als Sendung — mit 0-ms-Prioritäts-Abbruch
+[evidence]: Erfolgreiche Zuschauermedien verwandeln passive Beobachtung in klare Erzählungen: Dota 2 (DotaTV) liefert nach großen Gefechten eine kompakte Fight-Recap-Karte (Tode, Schaden, Fähigkeiten, Ressourcen-Änderungen) plus Verlaufsgraphen7; Overwatch bewertet Schlüsselmomente in vier erzählerischen Kategorien (High Score, Shutdown, Sharpshooter, Lifesaver)44; PokerGFX nutzt automatische Action-Banners, Ticker und Hand-Tagging8; und erfolgreiche Commander-Shows wie Game Knights, Playing With Power und Shuffle Up & Play binden Zuschauer über klare Stack-Pop-ups und prägnante Schlüsselmoment-Grafiken45.
+Vorschlag C3.1 [proposal]: „Broadcast-Aktions-Ticker mit 0-ms-Prioritäts-Abbruch“
+Während autonomer KI-Züge dient die 24 px hohe Mittel-Leiste als ruhiger Broadcast-Ticker (Sitz 3 wirkt Board-Wipe) samt kleinem, nicht-verdeckendem Karten-Flash am Rand (250–350 ms Verweilzeit nach Rayner1). Harter Interaktions-Vertrag: Sobald XMage dem Menschen Priorität oder einen Prompt übergibt, weicht der Ticker in 0 ms der aktiven Prompt-Leiste, während der auslösende Eintrag ganz oben im Right Rail verankert bleibt.
+* Spielernutzen: Fünf schnelle KI-Züge lassen sich wie eine sauber geschnittene Commander-Übertragung verfolgen, ohne beim Reagieren je eine Millisekunde zu verlieren.
+* Machbarkeit: [FRONTEND] (nutzt den laufenden Stack-/Action-Stream).
+* Größtes Risiko: Überflutung im 2×-Tempo (Guardrail: ausschließlich für Spells, Commander, Angriffe und Eliminierungen auslösen — niemals für Länder oder Standard-Draws).
+* Günstiger Prototyp (Prove-or-Kill): Eine 6er-KI-Runde im 1×- und 2×-Tempo abspielen und Tester danach ohne Log-Blick die drei wichtigsten gespielten Karten nennen lassen (Ziel: ≥80 % Trefferquote).
+Vorschlag C3.2 [proposal]: „Schlagabtausch-Recap-Karte“ (Dota 2 Fight Recap für Commander)
+Nach jedem größeren Konflikt — einem Kampf mit ≥15 Gesamtschaden, einem Board-Wipe mit ≥4 entfernten Permanents, einem Stack-Krieg mit ≥3 Sprüchen oder einer Eliminierung — erscheint nach Stack-Leerung bzw. Kampfende ein einzelner, nicht-blockierender „Schlagabtausch-Recap“-Chip im Right Rail7: Zug 7 · Stack-Krieg: 11 Permanents entfernt · Leben: P2 −14, P4 +8 · Schlüsselkarte: [Name].
+* Spielernutzen: Selbst nach kurzem Wegschauen oder im 2×-Tempo fasst ein Blick das Netto-Ergebnis der letzten großen Eskalation zusammen und schließt die von Root Digital bekannte Wahrnehmungslücke15.
+* Machbarkeit: [BRIDGE?] — Prüffrage: Netto-Permanent- und Lebens-Deltas lassen sich rein aus Snapshot-Differenzen berechnen ([FRONTEND]), für die sichere Benennung der auslösenden „Schlüsselkarte“ bei komplexen Triggern ist ein strukturierter Event-Typ aus der Bridge erforderlich.
+* Größtes Risiko: Überladung des Right Rail während laufender Ketten (Guardrail: erscheint erst nach vollständiger Stack-Auflösung und rutscht beim nächsten Ereignis ins Log).
+* Günstiger Prototyp (Prove-or-Kill): Snapshot-Diff-Skript über drei gespeicherte XMage-Partien prüfen; Erfolgskriterium: die automatisch erzeugten 3–5 Recaps pro Partie treffen zuverlässig die gefühlten Wendepunkte.
+Vorschlag C3.3 [proposal]: „Lethal-Tension-Framing & selektive Auto-Verlangsamung“
+Deklariert eine KI Angreifer, die nach öffentlich sichtbarer Kampfstärke für irgendeinen Sitz ungeblockt tödlich wären (Schaden >= Leben, Commander-Schaden + Angriff >= 21 oder Gift + Infekt/Toxic >= 10), erhält der angegriffene Sitzrahmen einen ruhigen „Ungeblockt: Tödlich!“-Puls mit exakter Schadens-Summe. Optional (als abschaltbare Einstellung) drosselt der KI-Takt für exakt diese eine Kampfphase automatisch von 2× auf 1×, sodass tödliche Showdowns lesbar bleiben, während frühe Routinezüge rasch vorbeiziehen.
+* Spielernutzen: Tödliche Momente — auch zwischen zwei KI-Gegnern — erzeugen echte Broadcast-Spannung und verhindern unbemerkte Ausscheidungen.
+* Machbarkeit: [FRONTEND] (rein aus öffentlich deklarierten Angreifern, P/T, Keywords und Lebens-/Schadenswerten berechnet; explizit als „Ungeblockt: Tödlich!“ statt als garantierten Tod beschriftet, weil Kampftricks verborgen sein können).
+* Größtes Risiko: Falscher Alarm bei offensichtlichen Blockern (Guardrail: Neuberechnung unmittelbar nach Blocker-Deklaration).
+* Günstiger Prototyp (Prove-or-Kill): 2-Stunden-Berechnung im Kampf-Teiler, verifiziert an fünf Teststellungen inklusive Commander-Schaden und Trample.
+Vorschlag C3.4 [proposal]: „Commander ‚Play of the Game‘ & wählbare Nachspiel-Timeline“
+Auf Basis gespeicherter GameView-Keyframes (XMage #4515 benennt genau diese GameView-Historie als Replay-Grundlage28) bewertet ein deterministischer Scorer am Spielende jeden Zug in vier an Overwatch angelehnten Kategorien44: Shutdown (Unterbrechung eines tödlichen Spruchs oder ≥10-Power-Angreifers), Board Flip (größter Netto-Permanent- und Lebens-Umschwung eines Zuges), Lifesaver (Abwehr eines deklarierten tödlichen Angriffs) und Archenemy Finish (Mehrfach-Eliminierung). Auf der Abschluss-Ansicht erscheinen diese Momente als anklickbare Pins auf einer Verlaufs-Kurve (Leben & Brettstärke über alle Züge) zum schnellen Nachblättern.
+* Spielernutzen: Eine einstündige Partie endet nicht mit einem trockenen „Game Over“, sondern mit einer erzählten Rückschau der drei bis vier entscheidenden Wendepunkte.
+* Machbarkeit: [BRIDGE] (erfordert kompaktes Speichern von Keyframe-Snapshots und Event-Markern im Python-Backend).
+* Größtes Risiko: Speicherwachstum und Scorer-Fehlgriffe in sehr langen Partien (Guardrail: nur Keyframes an Phasen-/Stack-Grenzen sichern, gedeckelt auf max. 500 Frames im Ring-Buffer).
+* Günstiger Prototyp (Prove-or-Kill): Offline-Python-Skript auf den Logs einer echten 6er-Partie; Kill-Kriterium: trifft der Scorer in ≥4 von 5 Partien nicht mindestens zwei wirklich denkwürdige Schlüsselszenen, bleibt nur der kompakte Lebenspunkte-Graph.
+C.4 Eliminierung & Endspiel-Dramaturgie
+[evidence]: Teamfight Tactics (TFT) gestaltet das frühe Ausscheiden über eine zentrierte Platzierungs-Ansicht mit gleichberechtigten Buttons „Beenden“ und „Weiter zuschauen“6. PokerGFX bietet einen eigenen Heads-Up-Modus für die letzten beiden Überlebenden8. Yu-Gi-Oh! Master Duel steigert seinen 3-Phasen-Variable-Mix im Endspiel bei niedrigen Lebenspunkten zu einem dramatischen Climax48. Und die Community-Telemetrie von Playgroup.gg (>810.000 Partien) zeigt, dass 46,6 % aller Multiplayer-Enden nicht durch regulären Kampfschaden zustande kommen1.
+Vorschlag C4.1 [proposal]: „Dynamische Tisch-Kontraktion & Gedenk-Plakette“
+Sobald XMage das Ausscheiden eines KI-Sitzes bestätigt, zeigt ein kurzer, nicht-blockierender Stempel (500 ms) Platzierung (#6), exakten Engine-Verlustgrund und Verursacher-Sitz. Anschließend schrumpft das tote Brett zu einer schlanken Gedenk-Plakette in der oberen Zugfolge-Leiste (auf Klick weiterhin als Endzustand inspizierbar), und das Survey-Grid verteilt die frei gewordene Fläche sofort an die Lebenden: Aus 6P (3+2) wird 5P (2×2), dann 4P (3 Spalten mit 2 vollen Reihen), dann 3P (2 Spalten à 816 px)1.
+* Spielernutzen: Mit jeder Ausscheidung wachsen die verbleibenden Boards spürbar an — Karten werden größer, lesbarer und der Tisch zieht sich physisch zusammen, statt von leeren Kacheln verstopft zu bleiben.
+* Machbarkeit: [FRONTEND] (nutzt ohnehin alle 2P–6P-Layout-Modi aus LOOKS §4.11 + Engine-Verluststatus aus P1-08).
+* Größtes Risiko: Desorientierung beim Umbau (Guardrail: relative Uhrzeiger-Reihenfolge streng wahren und Layout-Übergang erst am Phasenende ohne offenen Prompt ausführen).
+* Günstiger Prototyp (Prove-or-Kill): Simulierte 6→5→4→3→2-Kontraktion im CSS-Grid testen; Erfolgskriterium: 0 verdeckte Elemente, 0 Sprünge während einer Zielwahl.
+Vorschlag C4.2 [proposal]: „Die Final-Duell-Transformation (1v1-Heads-Up-Umbau)“
+Schrumpft ein ursprünglich 3–6-köpfiger Pod auf die letzten 2 Überlebenden, wechselt Commander Studio auf das volle 2P-Layout (1.640×360 px Gegnerbrett mit 92×112-px-Kacheln1) und markiert den Übergang ins Finale dezent: ein 1,5-s-nicht-blockierendes Banner FINALE · 1 vs. 1 im Mittel-Teiler, eine leicht vertiefte Rand-Vignette, das Ersetzen der 6er-Matrix durch eine schlanke Duell-Bilanz beider Finalisten sowie — bei eingeschalteter Musik — der Wechsel in den Climax-Layer (analog Master Duel48).
+* Spielernutzen: Das Endspiel einer einstündigen Mehrspieler-Schlacht fühlt sich an wie ein würdiges Finale auf großer Bühne statt wie ein halbleeres Formular.
+* Machbarkeit: [FRONTEND] (triggert deterministisch bei aliveSeats.length === 2 nach Start mit >= 3 Sitzen).
+* Größtes Risiko: Kitsch oder Ermüdung bei Vielspielern (Guardrail: rein subtil, 0 ms Eingabeblockade, volle prefers-reduced-motion-Respektierung).
+* Günstiger Prototyp (Prove-or-Kill): Screenshot-Vergleich (2 Überlebende in 4 leeren 6P-Boxen vs. Final-Duell-Umbau) an einer echten Partie.
+Vorschlag C4.3 [proposal]: „Regie-Stuhl-Modus für früh ausgeschiedene Menschen“
+Scheidet der menschliche Spieler früh aus, zeigt ein ruhiges, an TFT angelehntes Panel6 Platzierung, Engine-Verlustgrund, persönliche Kurzbilanz und zwei gleichwertige Optionen: Neues Spiel / Rematch oder Regie-Modus (Pod zu Ende schauen). Im Regie-Modus klappt das nun nutzlose eigene Hand-Dock (220 px) ein, vergrößert die Zuschauer-Bühne auf volle 1080p-Höhe und bietet einen Tempo-Regler (1× / 2× / 4× / „Zum nächsten Knockout“) plus Live-Lebenskurve der verbleibenden KI-Sitze.
+* Spielernutzen: Frühes Ausscheiden wird wahlweise zum reibungslosen Neustart oder zu einer kurzweiligen Auflösung, welche KI den Tisch am Ende gewinnt.
+* Machbarkeit: [BRIDGE?] — Prüffrage: Lässt XMage nach Ausscheiden des Menschen die lokale Partie zwischen den verbleibenden KI-Sitzen ohne menschliche Prompts weiterlaufen, und unterstützt das Python-Backend ein gedrosseltes/beschleunigtes Weiterrechnen bis zum nächsten Knockout?
+* Größtes Risiko: Lange KI-gegen-KI-Endspiele (Forge-Erfahrung: KI-Denkpausen1); daher jederzeit klickbaren „Abbrechen & Beenden“-Button einbauen.
+* Günstiger Prototyp (Prove-or-Kill): Eine 4er-Partie nach menschlichem Aufgeben lokal im Backend weiterlaufen lassen und reale Restlaufzeit messen (Kill-Kriterium: dauert die KI-Auflösung im Mittel >3 Minuten ohne 4×-Modus, bleibt nur der sofortige Neustart).
+C.5 Größentheater (Scale Theatre): Epik statt Tabellen-Zelle
+[evidence]: LOOKS löst die Raumnot breiter Boards über O(1)-DOM-Aggregation (×40)1, doch erst Balatro zeigt, wie Zahlen fühlbar werden: ein 5-stufiger Juice-Stack mit steigender Tonhöhe, rollenden Ziffern, gestuftem Shake (≤1.000 / >1.000 / >10.000) und brennender Anzeige beim Überschreiten der Punkteschwelle12. Hearthstone staffelt Treffer in drei Gewichts-Klassen (≤5 / 6–7 / ≥8)1, und Yu-Gi-Oh! Master Duel verwandelt lange Ketten über CL1–CL9-Zähler in einen spürbaren Countdown1.
+Vorschlag C5.1 [proposal]: „Gestufte Armee-Silhouette für ×40-Token-Schwärme“
+Die O(1)-DOM-Regel aus LOOKS bleibt unangetastet (exakt ein DOM-Element pro Exaktzustands-Stapel), doch Rahmen, Kanten-Schatten und Badge skalieren über vier visuelle Gewichtsklassen: ×2–×4 trägt ein schlankes Pill-Badge mit 1 Schatten; ×5–×14 den 3-Kanten-Schatten mit bronzenem Rand; ×15–×39 ein kompaktes Banner-Wappen mit Summen-Kraft-Anzeige (×30 · Σ 60/60); und ×40+ einen ruhigen „Schwarm“-Doppelrahmen (ohne Dauer-Animation) plus einen einmaligen, dumpfen Armee-Marsch-Sub-Bass beim Angriff statt 40 Einzelklicks.
+* Spielernutzen: Eine 40-Token-Armee verbraucht weiterhin nur einen einzigen 92×112-px-Slot, fühlt sich aber unmittelbar wie eine gewaltige Horde statt wie eine Tabellenzelle an.
+* Machbarkeit: [FRONTEND] (reine CSS-Klassen-Schwellen auf stack.length + 1 Audio-Sample).
+* Größtes Risiko: Überladung kleiner 76×92-px-Gegnerkacheln (Guardrail: Σ P/T auf Gegnerkacheln erst ab ×10 oder im Hover einblenden).
+* Günstiger Prototyp (Prove-or-Kill): Screenshot-Reihe derselben 1/1-Token-Kachel bei ×1, ×4, ×12 und ×40 nebeneinander prüfen.
+Vorschlag C5.2 [proposal]: „Stack-War-Eskalationsleiter“ (3 Board-Wipes auf einem Stack)
+Erreicht der LIFO-Stack eine kollabierte Tiefe ≥ 4 mit Einträgen von ≥ 2 verschiedenen Sitzen, wechselt das Right Rail in den „STACK WAR · Kette #5“-Zustand: Der Stack-Kopf erhält einen warmen Gold-Karmesin-Rand, unbeteiligte Brettbereiche dimmen um 15 % ab, beteiligte Ziel-Bögen leuchten klar auf, und beim Auflösen steigt der Auflösungs-Ton pentatonisch leicht an (Balatro-Prinzip12, nach 5 Stufen gedeckelt, um Schrillheit zu vermeiden).
+* Spielernutzen: Ein epischer Gegen-Gegenzauber-Krieg um drei Board-Wipes hebt sich visuell und klanglich klar von einer Routine-Mainphase ab, ohne die LIFO-Lesbarkeit zu beeinträchtigen.
+* Machbarkeit: [FRONTEND] (reine Ableitung aus kollabierter Stack-Tiefe und Anzahl beteiligter Controller).
+* Größtes Risiko: Auslösung durch harmlose Eigen-Trigger-Stapel (Soul Warden ×12); Guardrail: gezählt werden ausschließlich kollabierte Stack-Einträge von mindestens zwei unterschiedlichen Sitzen.
+* Günstiger Prototyp (Prove-or-Kill): Test an einer gestellten 5-Spell-Stack-Situation zweier Sitze im Prototyp.
+Vorschlag C5.3 [proposal]: „Commander-Meilenstein-Stempel (+8 Tax, 200 Leben, Overkill)“
+Commander erzeugt extreme Zahlen, an denen Standard-1v1-UI-Elemente flach wirken: Commander Tax erhält ab +6 eine bernsteinfarbene, ab +8 eine karmesin-goldene Plakette (+8 TAX) mit metallischen Cast-Kerben; extreme Lebenspunkte (≥80 / ≥200) zeigen statt einer überlaufenden 0–40-Leiste eine gestauchte logarithmische Fortschrittslinie mit dezentem silber-goldenem „Festungs“-Glanz (während ≤10 Leben ruhig rot warnt); und Mega-Treffer (≥15 Einzelschaden oder ≥10 zerstörte Permanents) feuern eine einmalige, nicht-blockierende 2D-Canvas-Schockwelle (<250 ms, prefers-reduced-motion-geprüft) plus tiefen Bass-Impuls.
+* Spielernutzen: Die legendären Extrem-Momente des Formats — 200 Leben, +8 Steuer, 25er-Voltron-Schlag — werden als echte Meilensteine inszeniert.
+* Machbarkeit: [FRONTEND] (sofern Commander-Cast-Count/Tax über P1-08 aus der Bridge vorliegt).
+* Größtes Risiko: Visueller Kitsch (Guardrail: rein typografisch-metallische Akzente auf bestehenden Zahl-Kacheln, keine Cartoon-Flammen über Karten).
+* Günstiger Prototyp (Prove-or-Kill): Stresstest-Screenshot der 541-px-Sitzplatte mit gleichzeitig 200 Leben, +8 Tax, 18 Commander-Schaden und 7 Giftmarken.
+C.6 Klang & Raum: Stereo-Positionierung ohne Tischgemurmel
+[evidence]: Die Web Audio API stellt mit StereoPannerNode (Equal-Power-Algorithmus, breite Desktop-Browser-Unterstützung32) leichtgewichtiges 2D-Stereo-Panning ohne 3D-HRTF-Rechenlast bereit34. Psychoakustische Forschung zum Cocktail-Party-Effekt zeigt, dass räumliche Trennung und Audio-Ducking das gleichzeitige Erfassen mehrerer Quellen deutlich erleichtern18. Zugleich betont Hearthstones Principal Sound Designer Andy Brock ([designer statement]), dass die Gefahr von „zu viel Sound im Spiel“ ständig besteht und bewusste Stille sowie Klarheit bei hohem Tempo Vorrang vor Realismus haben53.
+Vorschlag C6.1 [proposal]: „Begrenztes Stereo-Bogen-Panning pro Sitz (±0,65)“
+Jeder Sitz erhält im Web-Audio-Graph einen eigenen StereoPannerNode, dessen Pan-Wert bewusst auf [-0,65, +0,65] begrenzt bleibt — niemals hartes ±1,0, um einohrige Kopfhörer-Ermüdung zu vermeiden5: Mensch = 0,0; im 6er-Pod: Sitz 2 (oben links) = -0,65, Sitz 3 (oben Mitte) = 0,0, Sitz 4 (oben rechts) = +0,65, Sitz 5 (Mitte rechts) = +0,45, Sitz 6 (Mitte links) = -0,455.
+* Spielernutzen: Das Gehör lokalisiert einen Spruch oder Angriff intuitiv in der richtigen Tisch-Ecke, noch bevor die Augenbewegung abgeschlossen ist.
+* Machbarkeit: [FRONTEND] (native Web Audio API StereoPannerNode32).
+* Größtes Risiko: Nachteile bei Mono-Laptop-Lautsprechern oder einseitigem Hörverlust (Guardrail: Mono-Schalter + Stereo-Breite-Regler 0–100 % in den Settings).
+* Günstiger Prototyp (Prove-or-Kill): 30-Zeilen-Web-Audio-Testseite mit 6 Sitz-Buttons auf Kopfhörern und Monitor-Lautsprechern (Ziel: ≥80 % korrekte Links/Mitte/Rechts-Erkennung ohne Hinsehen, 0 % Ohr-Ermüdung).
+Vorschlag C6.2 [proposal]: „Asymmetrisches 6-Sitz-Murmur-Gate & Prioritäts-Ducking“
+Zur Lösung des in Teil B.2 #6 rechnerisch belegten 5-KI-Gemurmels5 trennt eine 4-Bus-Mischmatrix alle Tisch-Ereignisse konsequent:
+1. Stumm (-∞ dB): Alle Routine-Draws, Land-Drops und Mana-Taps der fünf KI-Sitze.
+2. Leise & gebündelt (-12 dB, max. 1 Ton pro Welle): KI-Zugwechsel (sanfter Holz-Tick) und gebündelte KI-Trigger.
+3. Kontextuell (-6 dB, zum Sitz gepannt): KI-Spruch-Casts und KI-gegen-KI-Kampf (1 Akkord pro Kampfgruppe).
+4. Vordergrund (0 dB, duckt Bus 2 & 3 per 80-ms-linearRampToValueAtTime um -6 dB34): Eigene Züge, menschliche Priorität, jede Aktion gegen den Menschen, Commander-Casts, Board-Wipes und Eliminierungen.
+* Spielernutzen: Aus permanentem Klick-Gewitter entsteht eine ruhige Klangkulisse, die eine 90-Minuten-Partie lang angenehm bleibt — auch neben laufender Musik oder einem Podcast.
+* Machbarkeit: [FRONTEND] (4 GainNode-Subbusse + DynamicsCompressorNode4).
+* Größtes Risiko: Zu sterile Stille bei langen KI-Phasen (Guardrail: dezenter -14 dB Zug-Wechsel-Tick hält spürbaren Takt).
+* Günstiger Prototyp (Prove-or-Kill): Zwei volle 60-Minuten-Testpartien mit laufendem Hintergrund-Podcast (analog FEELS §7 #71); Kill-Kriterium: jeder spontan stummgeschaltete Klang wandert um -6 dB nach unten oder in Bus 1.
+Vorschlag C6.3 [proposal]: „Farbidentitäts-Klangfarbe (Harmonisch gestimmte Sitz-Timbres)“
+Statt nerviger Sprach-Clips färbt ein subtiles, auf eine gemeinsame Pentatonik gestimmtes Klang-Timbre ausschließlich die Spruch-Cast- und Commander-Entry-Akzente jedes Sitzes nach der primären Farbidentität seines Commanders (Hearthstones harmonischer Ansatz53): Weiß = heller Glocken-/Messing-Oberton, Blau = klarer Glas-/Kristall-Klang, Schwarz = trockener tiefer Stein-/Cello-Impuls, Rot = kurzer knackiger Funken-Anschlag, Grün = warmer Holz-/Trommel-Korpus (4–5-farbige Commander erhalten einen neutralen goldenen Akkord).
+* Spielernutzen: Der Spieler hört im Augenwinkel sofort, ob gerade das blaue Kontroll-Deck oder das grüne Ramp-Deck ins Spiel eingreift, ohne dass gleichzeitige Töne disharmonisch kollidieren.
+* Machbarkeit: [FRONTEND] (5 kompakte Opus-Samples <50 KB1).
+* Größtes Risiko: Akustisches Verschmieren bei schnellen Multi-Color-Stacks (Guardrail: kurze Hüllkurven <350 ms; klingt ein 3-Farben-Stack matschig, Reduktion auf ein neutrales UI-Timbre).
+* Günstiger Prototyp (Prove-or-Kill): 5-Sample-Klangpalette in einer 3-Sekunden-Stack-War-Sequenz abspielen und harmonische Trennbarkeit hörprüfen.
+Teil D: Die Bau-Reihenfolge (Konsolidierter Backlog & Do-Not-Build-Liste)
+Der konsolidierte Backlog führt alle tragfähigen Empfehlungen aus den drei Berichten, alle Themenbereiche der Paketfamilie #1896–#1905 und die Out-of-the-Box-Wetten aus Teil C in 29 exakt geschnittene Arbeitspakete zusammen. Vor Beginn der ersten [BRIDGE?]-Pakete steht ein einmaliger, 2-stündiger Bridge-Schema-Audit am Python-Backend, der sämtliche zehn Prüffragen aus Teil B verbindlich beantwortet — so entstehen keine Sackgassen im Frontend.
+  
+
+Phase 1: Das unstrittige Fundament (12 Pakete — Konvergenz & Kern-Familie #1896–#1905)
+ID
+	Arbeitspaket (inkl. Themen-Ref. #1896–#1905)
+	Klasse
+	Aufwand
+	Abhängigkeiten
+	Abnahme-Evidenz (Was ein Tester konkret prüft)
+	P1-01
+	Pure-Snapshot-State-Store & monotone stateVersion-Bindung
+	[FRONTEND]
+	M
+	Keine
+	Gespielter Stresstest über 50 schnelle State-Updates (inkl. Phased Out rein/raus): 0 hängenbleibende Status-Overlays; verspätete Pakete mit älterer stateVersion werden nachweislich verworfen.
+	P1-02
+	Statische-Hitbox-Hover-Fokus (Portal-Lift) & adaptiver Hand-Scroll ≥56 px (#1896–#1905: Hand)
+	[FRONTEND]
+	M
+	P1-01
+	Screenshots auf 1920×1080 und 1280×720 bei 7, 15 und 25 Handkarten: ab N=18 (1080p) bzw. N=11 (1280p) strikt ≥56 px Streifenbreite + Scrollbar; 10 schnelle Maus-Sweeps erzeugen 0 Flacker-Frames und 0 abgeschnittene Kartenköpfe.
+	P1-03
+	Engine-wahres Playability-Glow + Form-Redundanz + nicht-blockierender Klick-Fallback (#1896–#1905: Glow)
+	[BRIDGE?]
+	M
+	P1-01
+	Durchlauf der 10-Karten-XMage-Divergenz-Suite (Mystical Dispute, Hidden Grotto, Lion's Eye Diamond, Ashnod's Altar, Partner-Tax): unbeleuchtete legale Karte bleibt klickbar und wird gespielt; Zustandswechsel mitten im Hover löscht Glow in ≤16 ms; Graustufen-Screenshot zeigt Form-/Icon-Unterscheidung.
+	P1-04
+	Kompakte Art-Crop-Tiles (0,82-Ratio), intakte P/T + rote Schadenspille & 90°-Tapping (aufrechte P/T)
+	[FRONTEND]
+	M
+	P1-01
+	Screenshot einer getappten 5/5-Kreatur mit Unzerstörbarkeit und 6 markiertem Schaden auf einem 76×92-px-Gegnerbrett: Anzeige zeigt 5/5 unverändert + rotes -6-Pill, Karte 90° gedreht, Ziffern aufrecht und lesbar.
+	P1-05
+	MTR-4.7-Reihenlogik & 12-Feld-Exaktzustands-Aggregation (O(1) DOM)
+	[BRIDGE?]
+	L
+	P1-01, P1-04
+	Screenshot eines breiten 1080p-Boards (15 Kreaturen, 30 identische 1/1-Tokens in 3 Zuständen, 12 Länder, Dryad Arbor): Tokens spalten sich exakt in ×12 / ×10 / ×8 (3 DOM-Knoten statt 30); Dryad Arbor steht vorn in der Kreaturenreihe; alle Kacheln ≥76×92 px.
+	P1-06
+	Abgetrenntes Near-Hand-Dock (permanente Kommandozone + Live-Steuer + Exil-/GY-Castables)
+	[BRIDGE?]
+	M
+	P1-02, P1-03
+	Gespielte Storm-/Exil-Teststellung (20 Handkarten + 5 spielbare Exil-Karten + Commander in Kommandozone mit +4 Tax): Commander und Exil-Tray bleiben beim Scrollen der 20-Karten-Hand fixiert und mit Zonen-Pill unterscheidbar.
+	P1-07
+	2–6-Sitz-Survey-Grid (3+2 @ 1080p) + 1-Klick-Focus-Mode + Sitzplatten (Priorität ≠ Zug) + Off-Board-Viewer
+	[FRONTEND]
+	L
+	P1-04, P1-05
+	Screenshots bei 2P, 4P und 6P (Survey + Focus) auf 1920×1080: eigener Zug aktiv, während Sitz 4 Priorität hält → Gold-Rahmen auf Sitz 1, Prioritäts-Halo auf Sitz 4; Lebenszahlen 36 px / 26 px; 1-Klick-Wechsel Survey ↔ Focus in <50 ms; GY/Exil-Viewer trennt offene und verdeckte Karten.
+	P1-08
+	Dual-Layer Commander-Schaden (Auto-Chips, Puls ≥15, Matrix/Partner/DFC) & Engine-Verlustanzeige (#1896–#1905: Commander/Loss)
+	[BRIDGE]
+	L
+	P1-07
+	Gespielte 6er-Testpartie mit Partner- + DFC-Commander und Platinum Angel: DFC zählt in 1 Spalte; Chip erscheint bei Schaden >0 und pulst rot bei 15–20; bei 21 Schaden + Platinum Angel keine Ausscheidung; nach echter Eliminierung erscheinen Rang (inkl. Gleichstand) + Engine-Verlustgrund.
+	P1-09
+	Sichtbarer LIFO-Stack im Right Rail + ×N-Trigger-Kollaps + selektive Rot/Blau-Zielpfeile (#1896–#1905: Stack)
+	[BRIDGE?]
+	M
+	P1-01, P1-07
+	Screenshot einer Teststellung mit 12 identischen Soul Warden-Triggern + 2 gezielten Removals: Trigger kollabieren zu 1 Eintrag (×12 + Expand); 2 Removals bleiben getrennt; nur Top- und Hover-Zielpfeil bei 100 % Deckkraft.
+	P1-10
+	Mehrstufiges Prioritäts-/Yield-System (Smart Auto-Pass, Dauerstopps, F4/F6/F11, Resolve All, Panik P/F3) (#1896–#1905: Stops)
+	[BRIDGE]
+	L
+	P1-01, P1-09
+	Gespielte 6er-Partie: F6 überspringt 5 KI-Züge bis zum eigenen Zug ohne Prompt (stoppt bei Angriff auf Mensch); Taste P/F3 bricht aktiven Yield sofort ohne Bestätigungs-Dialog ab; sichtbares Yield-Banner aktiv.
+	P1-11
+	Vollständige Tastaturparität, WCAG-Zweikanal-Palette & prefers-reduced-motion (#1896–#1905: Barrierefreiheit)
+	[FRONTEND]
+	M
+	P1-02, P1-07, P1-10
+	Zero-Mouse-Audit: Eine komplette 4-Spieler-Runde (Land, Commander, 2 Ziele, 3 Angreifer auf 2 Gegner, Stack-Order, Gegner-Focus, F6/P) rein per Tastatur ohne Fokus-Verlust durchgespielt; alle Tokens ≥4,5:1 WCAG AA; emuliertes prefers-reduced-motion deaktiviert Bewegungen/Shakes.
+	P1-12
+	Entkoppelte Non-Blocking-Animations-Pipeline (transform/opacity, ≤20 Layer, 1×/2×/Instant, KI-Pacing)
+	[FRONTEND]
+	M
+	P1-01, P1-07
+	Chrome DevTools Performance Trace (4× CPU-Throttling) während eines 60-Permanent-Board-Wipes: p95 Frame-Time <16,67 ms (≥60 fps), ≤20 aktive Compositor-Layer, Paint-Flashing = 0 auf animierten Karten; Klick auf Prompt während laufender Flug-Animation feuert in <16 ms.
+	Phase 2: Die Commander-spezifischen Gewinne (9 Pakete — 6-Sitz-Ergonomie, Audio & Broadcast-Basis)
+ID
+	Arbeitspaket (inkl. Themen-Ref. #1896–#1905)
+	Klasse
+	Aufwand
+	Abhängigkeiten
+	Abnahme-Evidenz (Was ein Tester konkret prüft)
+	P2-01
+	Forge-Badge-Interaktionsgrammatik (Split 1 / Alle / Exakt K) & Multi-Target-Fächer
+	[FRONTEND]
+	M
+	P1-05
+	Gespielter Angriff mit 12 von 30 Tokens auf Sitz 3 (Rechtsklick Badge → 12) + Marken-Verteilung auf zwei identische Kreaturen: temporärer Fächer klappt auf, beide Kopien einzeln wählbar, danach erneuter Kollaps.
+	P2-02
+	Anhänge Up-and-Left Tuck (2 Namen, +N-Hover-Fächer mit Kollisionsschutz, Fremdkontroll-Streifen)
+	[FRONTEND]
+	M
+	P1-04, P1-07
+	Screenshot einer Voltron-Kreatur mit 4 Auren/Equipment (davon 1 gegnerische Aura) am oberen Bildschirmrand: 2 Namen lesbar, +2-Chip klappt kollisionsfrei nach innen auf, fremde Aura trägt 3-px-Streifen in Gegnerfarbe.
+	P2-03
+	Kollabierte Gegner-Mana-Leiste (offene Farben + gepinnte Utility-Länder) & Enters-Tapped-Vorschau
+	[BRIDGE?]
+	M
+	P1-03, P1-07
+	Screenshot eines 6er-Boards bei Gegner mit 8 Utility-Ländern (Maze of Ith, Cabal Coffers): offene Farb-Pips + wichtigste Utility-Länder passen in die 38-px-Leiste mit +N-Überlauf; getappt eintretendes Land zeigt gestrichelten Rand (nur falls Bridge-Flag bestätigt!).
+	P2-04
+	Web-Audio-Engine: Asymmetrisches 6-Sitz-Murmur-Gate, Stereo-Panning (±0,65), Retrigger & Compressor
+	[FRONTEND]
+	M
+	P1-12
+	60-Minuten-Testpartie mit parallelem Podcast bei 2× KI-Tempo: 0 Audio-Klicks, 0 ungefangene Autoplay-Exceptions, aktive Stimmen nie >8, KI-Draws/-Taps stumm; Tab-Wechsel zeigt [!]-Titel-Signal bei Priorität.
+	P2-05
+	Dynamische Tisch-Kontraktion bei Ausscheidung (Memorial-Pill) & Final-Duel-Heads-Up-Umbau (1v1)
+	[FRONTEND]
+	M
+	P1-07, P1-08
+	Gespielte 6er-Partie bis zum Ende: Screenshots bei 6, 4 und 2 Überlebenden zeigen lückenlose Flächen-Vergrößerung; bei 2 Überlebenden greift 2P-Layout (92×112 px) + FINALE · 1 vs. 1-Banner ohne Eingabeblockade.
+	P2-06
+	Broadcast-Aktions-Ticker (0-ms-Prioritäts-Abbruch) & Lethal-Tension-Framing
+	[FRONTEND]
+	S
+	P1-09, P1-12
+	Gespielter KI-Zug mit Sofort-Reaktion des Menschen: Ticker bricht bei Prompt-Eingang in 0 ms ab; bei ungebremstem 21-Commander-Schaden-Angriff erscheint klares „Ungeblockt: Tödlich!“-Signal auf der Zielplatte.
+	P2-07
+	Live Auto-Tap-Mana-Vorschau beim Hover (Bridge-Gated!)
+	[BRIDGE?]
+	L
+	P1-03, P2-03
+	Test gegen 5 mehrfarbige Manabasen inkl. Pain- und Filterländern: angezeigte Vorschau-Länder stimmen zu 100 % mit den nach Klick tatsächlich von XMage getappten Ländern überein (bei <100 % → Feature deaktiviert, bis Bridge Dry-Run liefert).
+	P2-08
+	Trigger-Auto-Order (TRIGGER_AUTO_ORDER_*), Massen-Eingabehilfen, Board-Peek & strukturiertes Action-Log (#1896–#1905: Log)
+	[BRIDGE]
+	M
+	P1-09, P1-11
+	Gespieltes Deck mit 3 gleichzeitigen Upkeep-Triggern: „Immer zuerst“ merkt Reihenfolge über 3 Runden; Suche in 80-Karten-Bibliothek per Tastaturtippen <2 s inkl. Board-Peek; Log filterbar nach Spieler, Spells, Schaden und Zonenwechsel.
+	P2-09
+	Pre-Commitment-Undo (Z / Mana-Abbrechen) & Sicherheits-Bestätigung für Ausrutscher
+	[BRIDGE?]
+	S
+	P1-10, P1-11
+	Testfall: 3 Länder manuell tappen → Taste Z macht alle 3 rückgängig (Engine-bestätigt); Klick auf „Mit 0 Angreifern bestätigen“ oder Selbst-Schaden auf eigene Kreatur zeigt kompakte 1-Tasten-Bestätigung.
+	Phase 3: Die Out-of-the-Box-Wetten (8 Pakete — Die 6-Spieler-Runde als eigenes Medium)
+ID
+	Arbeitspaket
+	Klasse
+	Aufwand
+	Abhängigkeiten
+	Abnahme-Evidenz (Was ein Tester konkret prüft)
+	P3-01
+	Round-Table Passing Torch & Aktives Sitz-Spotlight (inkl. optionaler Hufeisen-Arc-Ansicht)
+	[FRONTEND]
+	M
+	P1-07, P1-12
+	1-Sekunden-Blicktest auf 10 Stopp-Frames einer 6er-Partie: ≥95 % korrekte Erkennung von aktivem und nächstem Sitz; Arc-Modus ohne Clipping umschaltbar.
+	P3-02
+	Commander-Art Playmat-Identität & öffentliche Stil-Tags (PokerGFX-Prinzip)
+	[FRONTEND]
+	S
+	P1-07, P2-08
+	Screenshot eines 6er-Spätspiels: alle 5 Gegnermatten klar unterscheidbar, WCAG-Kontrast über Playmat-Textur durchgehend ≥4,5:1, Stil-Tags 100 % aus öffentlichen Zugzahlen belegbar.
+	P3-03
+	Public Threat Telemetry Bar & transparenter „Brett- & Ressourcen-Führer“-Kranz
+	[FRONTEND]
+	S
+	P1-07, P2-03
+	Screenshot im 6. Grid-Feld (Toggle Matrix ↔ Bedrohung): alle 4 öffentlichen Kennzahlen deckungsgleich mit Board-Zählung; Hover zeigt Rohwerte ohne versteckte Information.
+	P3-04
+	Public Grievance & Grudge Web (gerichtete öffentliche Konflikt-Bögen)
+	[BRIDGE?]
+	M
+	P2-08, P3-01
+	Gespielte 6er-Partie bis Zug 8: Klick auf Sitz 2 zeigt exakt die real stattgefundenen Commander-Removals und Schadenssummen (max. 3 Bögen gleichzeitig, 0 Überdeckung von Prompts).
+	P3-05
+	Dota-2-inspiriertes „Schlagabtausch-Recap“ (Post-Clash-Karte im Right Rail)
+	[BRIDGE?]
+	M
+	P1-09, P2-06, P2-08
+	Nach einem 10-Permanent-Board-Wipe oder 4-Spell-Stack-Krieg erscheint nach Stack-Leerung automatisch 1 korrekter Recap-Chip mit exakter Verlust- und Lebensbilanz; 0 Eingabe-Unterbrechung.
+	P3-06
+	Scale Theatre: Gestufte Armee-Silhouette (×40+), Stack-War-Leiter & Meilenstein-Stempel (+8 Tax, 200 Leben)
+	[FRONTEND]
+	M
+	P1-05, P1-08, P1-09, P2-04
+	Screenshot-Suite der vier Extremzustände (×40 Tokens, 5-Spell-Stack-War zweier Sitze, +8 Tax, 200 Leben) bei ≥60 fps in DevTools; O(1) DOM-Knotenzahl für die Token-Armee nachgewiesen.
+	P3-07
+	Early-Eliminated Human Regie-Modus („Weiter zuschauen“, 4×-Tempo, Live-Kurven)
+	[BRIDGE?]
+	M
+	P2-05, P1-12
+	Mensch gibt in Zug 5 auf → Wahl „Regie-Modus“ klappt Hand-Dock ein, beschleunigt 5 KI-Sitze bis zum Sieger und bietet jederzeit funktionierenden Sofort-Ausstieg; Restlaufzeit gemessen.
+	P3-08
+	Commander „Play of the Game“ + Nachspiel-Timeline & Farbidentitäts-Klangfarben
+	[BRIDGE]
+	L
+	P2-04, P2-08, P3-05
+	Abschluss-Bildschirm einer vollen 6er-Partie: Lebens-/Brettkurve mit 3–4 anklickbaren Schlüsselmoment-Pins (Shutdown / Board Flip / Lifesaver), die echte gespeicherte Snapshot-Frames öffnen; harmonischer 3-Farben-Stack-Hörtest ohne Dissonanz.
+	DO-NOT-BUILD-Liste: Bewusst verworfene Empfehlungen (mit Begründung)
+Damit keine verworfenen 1v1-Ideen in späteren Sprints wiederbelebt werden, hält diese Liste alle 15 Empfehlungen fest, die durch das Architektur-Audit oder die 6-Spieler-Realität ausgeschieden sind:
+
+
+#
+	Verworfene Empfehlung / Idee
+	Ursprung
+	Architektur-/6P-Urteil
+	Warum sie gestrichen wurde (und was stattdessen gilt)
+	1
+	Markierter Schaden als reduzierte rote Widerstandskraft
+	Look & Feel §5 Item 81
+	[NO]
+	Erzeugt chronische MTG-Regelfehler bei Indestructible, -X/-X, Cut Down und Doran (LOOKS §6 #11). Ersatz: Intakte P/T + karmesinrote Schadenspille (P1-04).
+	2
+	Client-seitige Mana-/Playability-Simulation oder Klicksperre bei fehlendem Glow
+	Implizite UI-Abkürzung
+	[NO]
+	Divergiert unvermeidlich von XMages Kostenregeln; XMage selbst hat bekannte Falsch-Negative (#6698)1. Ersatz: Engine-playableObjects + nicht-blockierender Fallback (P1-03).
+	3
+	Reine Hand-Kompression bis 24 Karten ohne Scrollbar
+	LOOKS §4.11
+	[NO]
+	Fällt auf 1.060 px Breite auf 40,0 px zusammen und verletzt die 56-px-Fitts-Grenze5. Ersatz: Dynamisches Scrollen ab strip < 56 px (P1-02).
+	4
+	Dauerhaftes ambient_tilt, 3D-Parallax & Idle-Shimmer auf allen Board-Karten
+	FEELS §2 Balatro / §7 #21
+	[NO]
+	Zerstört 1080p-Glanceability auf 80–120 Karten, verschwendet GPU-Layer und fördert Motion Sickness (Kao et al.11). Ersatz: Stillstand am Brett; Mikro-Lift nur beim Hover in eigener Hand (P1-02).
+	5
+	Vollbild-Screen-Shake bei Kampfschaden
+	FEELS §2 Hearthstone / Balatro1
+	[NO]
+	Ermüdet über 60–90-Minuten-Matches und belastet bewegungssensitive Nutzer1. Ersatz: Max. 2–4 px lokaler Sitzplatten-/Karten-Akzent bei Spitzenmomenten (P1-12, P3-06).
+	6
+	Symmetrisches 1v1-Audio für alle KI-Aktionen (Draws, Land-Drops, Mana-Taps)
+	FEELS §2/§3 (naiv auf 6P übertragen)1
+	[NO]
+	Erzeugt rechnerisch 51,0 SFX/Runde und 10,9 Peak-Stimmen bei 2×-Tempo — sprengt den 8-Stimmen-Pool4. Ersatz: Asymmetrisches 6-Sitz-Murmur-Gate (P2-04).
+	7
+	15°–45°-Arena-Tilt für getappte Permanents
+	LOOKS §2 MTG Arena1
+	[NO]
+	Verbraucht trigonometrisch +38,3 % bis +56,8 % Breite statt +21,7 % bei 90° und verliert den Silhouetten-Sprung1. Ersatz: 90°-Drehung mit aufrechter P/T (P1-04).
+	8
+	Festes 3- oder 4-Karten-Stapellimit auf dem Brett
+	LOOKS §2 Forge Default / Untap / Cockatrice1
+	[NO]
+	Zersplittert 30 identische Tokens in 8 Stapel und sprengt das 1080p-Breitenbudget1. Ersatz: Unbegrenzte Exaktzustands-Stapel mit 3-Kanten-Schatten (P1-05).
+	9
+	Engine-seitiges 250-Token-Limit
+	LOOKS §2 MTG Arena1
+	[ENGINE] / [NO]
+	Verändert offizielle MTG-Regeln und erfordert einen XMage-Fork; O(1)-DOM-Aggregation löst 500 Tokens ohne Regelbruch1.
+	10
+	Ungefragtes automatisches Focus-Mode-Umschalten bei jedem KI-Zug
+	FEELS §7 / LOOKS §7 #81
+	[NO]
+	Zerreißt das Layout fünfmal pro Runde, während der Spieler andere Boards inspiziert1. Ersatz: Geometriefreie Zug-Fackel + manuelles Fokus-Lock (P1-07, P3-01).
+	11
+	Informations-verschluckendes „Fast Forward“ (VHS-Overlay)
+	Look & Feel §6 / FEELS §2 Marvel Snap1
+	[NO]
+	Verbirgt abgeworfene, gezogene und generierte Karten und bricht die Nachvollziehbarkeit1. Ersatz: Dynamische Kaskaden-Kompression + Schlagabtausch-Recap (P1-12, P3-05).
+	12
+	3D-Mythic-/Vollbild-Cut-Ins & 3D-Leader-Avatare
+	FEELS §2 MTGA / Gwent / Master Duel1
+	[NO]
+	Hoher Asset- und Performance-Ballast; selbst MTG Arena hat laut Community ~95 % gestrichen, Gwent verdoppelte damit die Matchdauer1. Ersatz: Kurzer 2D-Ring-/Badge-Akzent (P3-06).
+	13
+	Statisches will-change: transform auf allen Karten-Elementen
+	Web-Performance-Anti-Pattern30
+	[NO]
+	Frisst rechnerisch bis zu 379,4 MB GPU-VRAM bei DPR 2,0 auf 145 Vollauflösungs-Karten5. Ersatz: Dynamische Promotion mit 20-Layer-Cap (P1-12).
+	14
+	Anzeige zurückgegebener Gegner-Handkarten (Bounce-Gedächtnis) per Frontend-Heuristik
+	XMage-Grenze #1683819
+	[ENGINE] / [NO]
+	XMage löscht öffentliches Wissen bei Zonenwechsel zur Hand (CardUtil.canShowAsControlled); Client-Tracking lügt nach verdeckten Hand-Misch- oder Abwurf-Effekten19.
+	15
+	Erfundene KI-Tischgespräche, Bluffs oder „KI plant Rache“-Emotes
+	Verlockung in Solo-vs.-KI-Spielen
+	[NO]
+	Verletzt das Architektur-Gebot der absoluten Wahrhaftigkeit (keine vorgetäuschten KI-Intentionen). Ersatz: Rein öffentlich-faktisches Groll- & Bedrohungs-Protokoll (P3-03, P3-04).
+	Referenzen
+1. Commander BUILD PLAY SIMULATE Projekt verbessern, uploaded:Commander BUILD PLAY SIMULATE Projekt verbessern
+2. https://github.com/arcanite24/playmat
+3. https://github.com/Adamychen/xmage-nexus
+4. https://dev.to/abidali671/press-it-twice-a-tested-retrigger-policy-for-sound-buttons-with-restart-overlap-and-ignore-modes-30mn
+5. unknown_url
+6. Follow the Fix: TFT, https://followthefix.teamfighttactics.leagueoflegends.com/en-us/
+7. Spectating - Dota 2 Wiki - Fandom, https://dota2.fandom.com/wiki/Spectating
+8. https://www.pokergfx.io/features
+9. https://souldial.net/pages/welcome-to-soul-dial
+10. Civilization VI: Gathering Storm - Wikipedia, https://en.wikipedia.org/wiki/Civilization_VI:_Gathering_Storm
+11. https://people.csail.mit.edu/dkao/pdf/3613904.3642656.pdf
+12. https://blakecrosley.com/guides/design/balatro
+13. BGA Studio Guidelines - Help - Board Game Arena, https://en.doc.boardgamearena.com/BGA_Studio_Guidelines
+14. Track commander damage · Issue #7601 - forge - GitHub, https://github.com/Card-Forge/forge/issues/7601
+15. https://cjleo.com/blog/what-root-and-other-board-games-gain-and-lose-in-digital-format/
+16. Am I the Bolas? - Survival Makes the Deals and Takes the Wheel, https://edhrec.com/articles/am-i-the-bolas-survival-makes-the-deals-and-takes-the-wheel
+17. Commander Politics: How to Win Without Making Enemies, https://tappeddecks.com/blog/commander-politics-guide
+18. The Sonification Handbook, https://sonification.de/handbook/download/TheSonificationHandbook-HermannHuntNeuhoff-2011.pdf
+19. https://github.com/magefree/mage/issues/16838
+20. SERVER - game error · Issue #16763 · magefree/mage - GitHub, https://github.com/magefree/mage/issues/16763
+21. Game doesn't let some spells enter the stack despite having mana to, https://github.com/magefree/mage/issues/6698
+22. Autopay doesn't work with mana-dorks · Issue #7621 - forge - GitHub, https://github.com/Card-Forge/forge/issues/7621
+23. How to deactivate auto pay completely. : r/XMage - Reddit, https://www.reddit.com/r/XMage/comments/1ur4t8v/how_to_deactivate_auto_pay_completely/
+24. [Bug Reports Thread] - Submit them here! : r/XMage - Reddit, https://www.reddit.com/r/XMage/comments/8krdcd/bug_reports_thread_submit_them_here/
+25. XMage news - GitHub Pages, https://jaydi85.github.io/xmage-web-news/news.html
+26. Feedback XMage Version 1.4.42 (January 2020) #6169 - GitHub, https://github.com/magefree/mage/issues/6169
+27. playmat/docs/rust/GameHost.md at master - arcanite24 - GitHub, https://github.com/arcanite24/playmat/blob/master/docs/rust/GameHost.md
+28. https://github.com/magefree/mage/issues/4515
+29. What are the xmage hotkeys/Shortcuts for? - Reddit, https://www.reddit.com/r/XMage/comments/56u0p7/what_are_the_xmage_hotkeysshortcuts_for/
+30. Compositing and the Layer Economy - Frontend Research, https://frontendschool.zenui.net/research/compositing-and-the-layer-economy
+31. Micro-Interactions and Scroll Animation Without Wrecking, https://semicolonweb.com/blog/micro-interactions-scroll-animation-performance
+32. https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices
+33. https://www.ilovetimers.com/guides/browser-timer-alarm-silent/
+34. https://www.abratabia.com/web-game-audio/
+35. Web Animation Performance: A Guide to Smooth 60fps Motion, https://spell.sh/blog/web-animation-performance
+36. Web Animation Performance: GPU Techniques for 60fps, https://blog.wrujel.com/web-animation-performance-gpu-techniques-c2eeac
+37. Clicking view-other-side icon of a melded permanent causes a, https://github.com/magefree/mage/issues/9452
+38. https://www.riotgames.com/en/news/animation-league-legends-client
+39. Game Accessibility Specialist by AlterLab-IEU — AI Skill for Any LLM, https://www.typingmind.com/skills/alterlab-ieu-game-accessibility-specialist
+40. https://getlifetap.com/
+41. Schnell, schneller, Commander - edh.l.ove, https://edhlove.de/schnell-schneller-commander/
+42. Civilization VI: Gathering Storm - First Look: Maori : r/Games - Reddit, https://www.reddit.com/r/Games/comments/a31uvo/civilization_vi_gathering_storm_first_look_maori/
+43. Bought the 150000-shard Kill Streak Effect, it wasn't as I expected, https://www.reddit.com/r/DotA2/comments/165jzed/bought_the_150000shard_kill_streak_effect_it/
+44. How does Overwatch decide Play of the Game? - Dot Esports, https://dotesports.com/overwatch/news/how-does-overwatch-decide-play-of-the-game
+45. We Built RANDOM Commanders | Extra Turns 78 | Magic - YouTube, https://www.youtube.com/watch?v=F5QrdTuI1yQ
+46. Command Zone Creature Animations? : r/EDH - Reddit, https://www.reddit.com/r/EDH/comments/1stl7zs/command_zone_creature_animations/
+47. We're living in the Golden Age of EDH gameplay videos! What are, https://www.reddit.com/r/EDH/comments/eu2kwv/were_living_in_the_golden_age_of_edh_gameplay/
+48. https://tvtropes.org/pmwiki/pmwiki.php/Main/VariableMix
+49. Custom jokers I made : r/balatro - Reddit, https://www.reddit.com/r/balatro/comments/1j63w5q/custom_jokers_i_made/
+50. Balatro has reached 3.5 million units sold : r/Games - Reddit, https://www.reddit.com/r/Games/comments/1hc0r3a/balatro_has_reached_35_million_units_sold/
+51. Earcons: Infrastructure of Accessible Interfaces | by Dulanjala Aluthge, https://medium.com/design-bootcamp/earcons-infrastructure-of-accessible-interfaces-d9261311fcf5
+52. Spatial Audio in Remote Meetings: The Next Frontier · Ollasync, https://www.ollasync.com/blog/spatial-audio-in-remote-meetings-the-next-frontier/
+53. https://hearthstone.blizzard.com/en-gb/news/23964694/inside-battle-net-meet-the-sound-team-behind-hearthstone-s-harmonic-design
