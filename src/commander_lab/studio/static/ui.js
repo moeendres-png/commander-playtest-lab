@@ -59,6 +59,166 @@ const StudioUI = (() => {
   // shared helper of every page; a page never keeps its own copy (#1404, WP-1).
   const kids = (...items) => items.filter((item) => item !== null && item !== undefined && item !== false);
 
+  // ---------- page language: one string table per language ----------
+  // The PLAY page declares <html lang="en"> and shows English; every other page is German. The page
+  // language is read when a text is needed, never cached. The matchers on server texts (regular
+  // expressions in classifyError and mapFailureReason) are shared by both languages: the server
+  // writes some of its texts in German (games.py), and the English card must still recognise them.
+  const GERMAN_TEXTS = {
+    errorPill: "Fehler",
+    techDetails: "Technische Details",
+    seat: (number) => `Sitz ${number}`,
+    action: { retrySeries: "Serie erneut starten", newGame: "Neue Partie starten", build: "Zum Deckbau", gamesList: "Zur Spieleliste", retry: "Erneut versuchen", checkDeck: "Deck im Deckbau prüfen" },
+    unclean: {
+      title: "Ergebnis nicht gewertet",
+      sentence: (extra) => `Die Partie lief bis zum Ende, aber der Engine-Prozess endete danach nicht sauber.${extra}`,
+      seats: (list) => ` (nicht gewertete Sieger-Plätze: ${list})`,
+      consequence: "Das Ergebnis wird zur Sicherheit nicht gewertet.",
+    },
+    decisionTimeout: {
+      title: "Entscheidungs-Zeitlimit überschritten",
+      sentence: "Die Regeln-Engine hat auf eine Entscheidung gewartet und das Zeitlimit erreicht.",
+      batch: "Betroffene Partien wurden beendet.",
+      game: "Die laufende Partie wurde beendet.",
+    },
+    bridgeTimeout: {
+      title: "Engine hat nicht rechtzeitig geantwortet",
+      sentence: "Die XMage-Bridge hat das Zeitlimit einer Anfrage überschritten.",
+      batch: "Betroffene Partien wurden abgebrochen und zählen nicht in die Siegrate.",
+      game: "Diese Partie konnte nicht fortgesetzt werden.",
+    },
+    bridgeError: {
+      title: "Engine-Verbindung unterbrochen",
+      sentence: "Die Regeln-Engine (XMage) wurde unerwartet beendet oder hat einen internen Fehler gemeldet.",
+      batch: "Die betroffenen Partien wurden nicht zu Ende gespielt.",
+      game: "Die Partie wurde beendet und nicht gewertet.",
+    },
+    validation: {
+      title: "Deck oder Startvorgabe ungültig",
+      sentence: "Das ausgewählte Deck erfüllt noch nicht alle Commander-Regeln (genau 100 Karten, 1–2 Commander).",
+      consequence: "Es wurde keine Engine gestartet.",
+    },
+    startFailed: {
+      title: "Start fehlgeschlagen",
+      sentence: "Die Engine konnte diese Partie nicht starten (häufige Ursache: Deckgröße ungleich 100 Karten oder fehlende Engine-Dateien).",
+      consequence: "Es wurden keine Spielzüge aufgezeichnet.",
+    },
+    network: {
+      title: "Verbindung zum Studio unterbrochen",
+      sentence: "Der lokale Studio-Server antwortet aktuell nicht.",
+      batch: "Die Aktualisierung wurde angehalten; auf Wunsch erneut abfragen.",
+      game: "Die Seite versucht es automatisch weiter — ob eine laufende Partie weiterläuft, ist derzeit unbekannt.",
+    },
+    cancelled: {
+      title: "Vorgang abgebrochen",
+      sentence: "Die Ausführung wurde abgebrochen.",
+      batch: "Unfertige Partien zählen nicht in die Auswertung.",
+      game: "Die Partie wurde vorzeitig beendet.",
+    },
+    fallback: {
+      title: "Aktion nicht abgeschlossen",
+      sentence: "Während der Ausführung ist ein unerwarteter Fehler aufgetreten.",
+      batch: "Die Serie konnte nicht vollständig ausgewertet werden.",
+      game: "Die Partie wurde nicht zu Ende gespielt.",
+      serverSentence: (text) => germanError(text),
+    },
+    reason: {
+      unknown: "unbekannter Grund", decisionTimeout: "Entscheidungs-Zeitlimit", engineTimeout: "Engine-Zeitlimit", engineError: "Engine-Fehler",
+      startFailed: "Start fehlgeschlagen", deckValidation: "Deck-Validierung", cancelled: "abgebrochen", error: "Fehler",
+    },
+    busyTitle: "Wird geladen …",
+    busyTimer: (seconds) => `Läuft seit ${num(seconds, 0)} s`,
+    theme: { light: "☀ Hell", dark: "☾ Dunkel", toLight: "Zum hellen Farbschema wechseln", toDark: "Zum dunklen Farbschema wechseln" },
+    bridge: {
+      unknown: "Bridge-Stand unbekannt",
+      sealed: (epoch) => (epoch ? `Bridge: versiegelt (${epoch})` : "Bridge: versiegelt"),
+      sealedShort: "Bridge: versiegelt",
+      ahead: "Bridge: Engine-Stand noch nicht qualifiziert",
+      aheadShort: "Bridge: nicht qualifiziert",
+      rawCode: (state) => `Rohcode: ${state}`,
+      sealedEpoch: (epoch) => `Versiegelte Epoche: ${epoch}`,
+    },
+  };
+  // ---- English texts (lang="en") ----
+  const ENGLISH_TEXTS = {
+    errorPill: "Error",
+    techDetails: "Technical details",
+    seat: (number) => `Seat ${number}`,
+    action: { retrySeries: "Restart the series", newGame: "Start a new game", build: "To deck building", gamesList: "To the game list", retry: "Try again", checkDeck: "Check the deck in deck building" },
+    unclean: {
+      title: "Result not counted",
+      sentence: (extra) => `The game ran to the end, but the engine process did not exit cleanly afterwards.${extra}`,
+      seats: (list) => ` (engine winners, not counted: ${list})`,
+      consequence: "For safety the result is not counted.",
+    },
+    decisionTimeout: {
+      title: "Decision time limit exceeded",
+      sentence: "The rules engine waited for a decision and reached the time limit.",
+      batch: "Affected games were ended.",
+      game: "The running game was ended.",
+    },
+    bridgeTimeout: {
+      title: "The engine did not answer in time",
+      sentence: "The XMage bridge exceeded the time limit of a request.",
+      batch: "Affected games were cancelled and do not count in the win rate.",
+      game: "This game could not be continued.",
+    },
+    bridgeError: {
+      title: "Engine connection lost",
+      sentence: "The rules engine (XMage) ended unexpectedly or reported an internal error.",
+      batch: "The affected games were not played to the end.",
+      game: "The game was ended and not counted.",
+    },
+    validation: {
+      title: "Deck or start setting invalid",
+      sentence: "The selected deck does not meet the Commander rules yet (exactly 100 cards, 1-2 commanders).",
+      consequence: "No engine was started.",
+    },
+    startFailed: {
+      title: "Start failed",
+      sentence: "The engine could not start this game (common cause: a deck size other than 100 cards or missing engine files).",
+      consequence: "No moves were recorded.",
+    },
+    network: {
+      title: "Connection to the Studio lost",
+      sentence: "The local Studio server is not answering right now.",
+      batch: "The update was paused; query again on request.",
+      game: "The page keeps trying automatically; whether a running game continues is currently unknown.",
+    },
+    cancelled: {
+      title: "Run cancelled",
+      sentence: "The run was cancelled.",
+      batch: "Unfinished games do not count in the evaluation.",
+      game: "The game was ended early.",
+    },
+    fallback: {
+      title: "Action not completed",
+      sentence: "An unexpected error occurred during the run.",
+      batch: "The series could not be evaluated completely.",
+      game: "The game was not played to the end.",
+      serverSentence: (text) => englishError(text),
+    },
+    reason: {
+      unknown: "unknown reason", decisionTimeout: "decision time limit", engineTimeout: "engine time limit", engineError: "engine error",
+      startFailed: "start failed", deckValidation: "deck validation", cancelled: "cancelled", error: "Error",
+    },
+    busyTitle: "Loading …",
+    busyTimer: (seconds) => `Running for ${seconds} s`,
+    theme: { light: "☀ Light", dark: "☾ Dark", toLight: "Switch to the light color scheme", toDark: "Switch to the dark color scheme" },
+    bridge: {
+      unknown: "Bridge status unknown",
+      sealed: (epoch) => (epoch ? `Bridge: sealed (${epoch})` : "Bridge: sealed"),
+      sealedShort: "Bridge: sealed",
+      ahead: "Bridge: engine state not qualified yet",
+      aheadShort: "Bridge: not qualified",
+      rawCode: (state) => `Raw code: ${state}`,
+      sealedEpoch: (epoch) => `Sealed epoch: ${epoch}`,
+    },
+  };
+  // ---- end English texts ----
+  const pageIsEnglish = () => typeof document !== "undefined" && Boolean(document.documentElement) && document.documentElement.lang === "en";
+  const texts = () => (pageIsEnglish() ? ENGLISH_TEXTS : GERMAN_TEXTS);
+
   // ---------- toasts ----------
   let toastTimer = 0;
   function toast(text, kind = "") {
@@ -122,6 +282,59 @@ const StudioUI = (() => {
     if (/[äöüß]|Wähle|Teilmenge|Diese Karte|Gib ein|im Deck|Sammlung|nicht erlaubt/.test(text)) return text; // the server already wrote German
     for (const [pattern, sentence] of KNOWN) if (pattern.test(text)) return sentence;
     return `Das hat nicht geklappt (${text}).`;
+  }
+  // ---------- English sentences for server errors (the PLAY page, #1167) ----------
+  // The same two steps as germanError (a validation list becomes sentences, a known server text
+  // becomes a friendly sentence), worded in English for the English PLAY page. The German pages keep
+  // germanError; nothing here changes what they show.
+  const FIELD_NAMES_EN = {
+    min_main_cards: "Minimum main deck size", min_universe: "Minimum universe", date_from: "Date from", date_to: "Date to",
+    min_coverage: "Minimum data coverage", min_components: "Minimum number of signals", must_contain: "Must contain",
+    platforms: "Platforms", cohorts: "Cohorts", commanders: "Commanders", weights: "Weights", tier_cuts: "Tier cuts",
+    min_denominators: "Minimum denominators", name: "Name", commander: "Commander", settings: "Settings",
+  };
+  function fieldNameEnglish(loc) {
+    const parts = (loc || []).filter((part) => part !== "body" && part !== "query" && part !== "path");
+    return parts.map((part) => FIELD_NAMES_EN[part] || String(part)).join(" / ") || "Input";
+  }
+  function pydanticSentenceEnglish(item) {
+    const field = fieldNameEnglish(item.loc), ctx = item.ctx || {};
+    switch (item.type) {
+      case "greater_than_equal": return `${field}: The value must be at least ${ctx.ge}.`;
+      case "less_than_equal": return `${field}: The value must be at most ${ctx.le}.`;
+      case "greater_than": return `${field}: The value must be greater than ${ctx.gt}.`;
+      case "less_than": return `${field}: The value must be less than ${ctx.lt}.`;
+      case "missing": return `${field}: This field is missing.`;
+      case "string_too_short": return `${field}: The text is too short.`;
+      case "string_too_long": return `${field}: The text is too long (at most ${ctx.max_length} characters).`;
+      case "too_long": return `${field}: Too many entries (at most ${ctx.max_length}).`;
+      case "extra_forbidden": return `${field}: This field does not exist.`;
+      case "int_parsing": case "int_type": case "float_parsing": case "float_type": return `${field}: A number is needed here.`;
+      case "bool_parsing": case "bool_type": return `${field}: Yes or no is needed here.`;
+      default: return `${field}: The value is not allowed.`;
+    }
+  }
+  const KNOWN_EN = [
+    [/^unknown commander, preset, profile or universe profile/, "The commander, preset, profile or universe is unknown."],
+    [/^unknown universe profile/, "This universe does not exist."],
+    [/^unknown strength profile/, "This saved setting does not exist."],
+    [/^commander not in the collection/, "The commander is not in the collection."],
+    [/^unknown card/, "The Studio does not know this card."],
+    [/^unknown revision/, "This revision does not exist."],
+    [/^unknown deck/, "This deck does not exist."],
+    [/^local use only/, "The Studio only runs on this computer."],
+    [/^missing request marker/, "The request did not come from the Studio page."],
+    [/^the universe is defined for/, "This universe belongs to another commander."],
+    [/^unknown universe card/, "The Studio does not know this card. Choose a card from the suggestion list."],
+    [/^(Not Found|Unprocessable)/i, "The input is not valid."],
+    [/^Failed to fetch|NetworkError|Load failed/i, "The Studio is not reachable. Is the server still running?"],
+  ];
+  function englishError(error) {
+    const detail = error && error.detail !== undefined ? error.detail : error && error.message !== undefined ? error.message : String(error);
+    if (Array.isArray(detail)) return detail.map(pydanticSentenceEnglish).join(" ");
+    const text = String(detail);
+    for (const [pattern, sentence] of KNOWN_EN) if (pattern.test(text)) return sentence;
+    return text; // the PLAY server texts are already English
   }
   // Shared per-page GET cache for /api/status and /api/layers: mountBar, dataState and page
   // modules ask for the same snapshot concurrently; failures evict so retries work cleanly.
@@ -245,8 +458,9 @@ const StudioUI = (() => {
     if (toggle) {
       const paint = () => {
         const dark = effectiveTheme() === "dark";
-        toggle.textContent = dark ? "☀ Hell" : "☾ Dunkel";
-        toggle.title = dark ? "Zum hellen Farbschema wechseln" : "Zum dunklen Farbschema wechseln";
+        const T = texts().theme;
+        toggle.textContent = dark ? T.light : T.dark;
+        toggle.title = dark ? T.toLight : T.toDark;
       };
       toggle.addEventListener("click", () => {
         const next = effectiveTheme() === "dark" ? "light" : "dark";
@@ -297,30 +511,31 @@ const StudioUI = (() => {
       const detail = document.getElementById("shell-pop-bridge-text");
       // An unreadable status stays visibly unknown, never "loading" forever and never "sealed".
       const unknown = () => {
-        if (text) text.textContent = "Bridge-Stand unbekannt";
-        if (detail) detail.textContent = "Bridge-Stand unbekannt";
+        if (text) text.textContent = texts().bridge.unknown;
+        if (detail) detail.textContent = texts().bridge.unknown;
       };
       try {
         const status = await request("/api/status");
         const qual = status && status.bridge_qualification;
         if (!qual || !qual.status) { unknown(); return; }
+        const B = texts().bridge;
         const state = String(qual.status);
         let tone = "warn";
         let label = state;
         let short = state;
         if (state === "ALIGNED_WITH_SEALED_EPOCH") {
           tone = "good";
-          label = qual.sealed_epoch ? `Bridge: versiegelt (${qual.sealed_epoch})` : "Bridge: versiegelt";
-          short = "Bridge: versiegelt";
+          label = B.sealed(qual.sealed_epoch);
+          short = B.sealedShort;
         } else if (state === "BRIDGE_AHEAD_OF_QUALIFICATION") {
-          label = "Bridge: Engine-Stand noch nicht qualifiziert";
-          short = "Bridge: nicht qualifiziert";
+          label = B.ahead;
+          short = B.aheadShort;
         } else {
           tone = "bad";
           label = `Bridge: ${state}`;
           short = label;
         }
-        const tip = [state === "BRIDGE_AHEAD_OF_QUALIFICATION" ? `Rohcode: ${state}` : null, qual.reason, qual.sealed_epoch ? `Versiegelte Epoche: ${qual.sealed_epoch}` : null].filter(Boolean).join(" · ");
+        const tip = [state === "BRIDGE_AHEAD_OF_QUALIFICATION" ? B.rawCode(state) : null, qual.reason, qual.sealed_epoch ? B.sealedEpoch(qual.sealed_epoch) : null].filter(Boolean).join(" · ");
         text.replaceChildren(el("span", { id: "bridge-qualification-pill", title: tip || label }, el("span", { class: "pill-long" }, label), el("span", { class: "pill-short" }, short)));
         detail.replaceChildren(...kids(label, tip ? el("span", { class: "shell-pop-reason" }, ` ${tip}`) : null));
         parts.bridge = tone;
@@ -412,16 +627,17 @@ const StudioUI = (() => {
   }
 
   function mapFailureReason(codeOrMessage) {
+    const R = texts().reason;
     const text = String(codeOrMessage || "").trim();
-    if (!text) return "unbekannter Grund";
-    if (/DECISION_TIMEOUT/i.test(text)) return "Entscheidungs-Zeitlimit";
-    if (/BRIDGE_TIMEOUT|TimeLimit/i.test(text)) return "Engine-Zeitlimit";
-    if (/BRIDGE_ERROR|ENGINE_FAILURE|BRIDGE_CLOSED|BRIDGE_EXITED|BRIDGE_UNUSABLE|XMAGE_FULL_GAME_FAILED|EngineError|WorkerExited/i.test(text)) return "Engine-Fehler";
-    if (/start_failed|Start fehlgeschlagen/i.test(text)) return "Start fehlgeschlagen";
-    if (/100 Karten|Commander-Deck|deck_size|commander_count/i.test(text)) return "Deck-Validierung";
-    if (/abgebrochen|cancelled/i.test(text)) return "abgebrochen";
-    if (/^unbekannt$/i.test(text)) return "unbekannter Grund";
-    return sanitizeTechnicalText(text).split(/\r?\n/)[0].slice(0, 80) || "Fehler";
+    if (!text) return R.unknown;
+    if (/DECISION_TIMEOUT/i.test(text)) return R.decisionTimeout;
+    if (/BRIDGE_TIMEOUT|TimeLimit/i.test(text)) return R.engineTimeout;
+    if (/BRIDGE_ERROR|ENGINE_FAILURE|BRIDGE_CLOSED|BRIDGE_EXITED|BRIDGE_UNUSABLE|XMAGE_FULL_GAME_FAILED|EngineError|WorkerExited/i.test(text)) return R.engineError;
+    if (/start_failed|Start fehlgeschlagen/i.test(text)) return R.startFailed;
+    if (/100 Karten|Commander-Deck|deck_size|commander_count/i.test(text)) return R.deckValidation;
+    if (/abgebrochen|cancelled/i.test(text)) return R.cancelled;
+    if (/^unbekannt$/i.test(text)) return R.unknown;
+    return sanitizeTechnicalText(text).split(/\r?\n/)[0].slice(0, 80) || R.error;
   }
 
   function classifyError(input, opts = {}) {
@@ -445,21 +661,23 @@ const StudioUI = (() => {
     const combined = [rawCode, rawMessage, rawDetails].filter(Boolean).join("\n");
     const looksLikeTrace = /Traceback \(most recent call last\):|\.py", line \d+|\/home\/|[A-Z]:\\|\(diagnostics sha256:/i.test(combined);
     const detailsText = rawDetails || (looksLikeTrace || rawCode ? [rawCode ? `Code: ${rawCode}` : "", rawMessage].filter(Boolean).join("\n") : "");
-    const stepPrimary = context === "batch"
-      ? { action: "retry", label: "Serie erneut starten", primary: true }
-      : { action: "newGame", label: "Neue Partie starten", primary: true };
-    const stepSecondary = context === "batch"
-      ? { action: "build", label: "Zum Deckbau" }
-      : { action: "gamesList", label: "Zur Spieleliste" };
+    const T = texts();
+    const batch = context === "batch";
+    const stepPrimary = batch
+      ? { action: "retry", label: T.action.retrySeries, primary: true }
+      : { action: "newGame", label: T.action.newGame, primary: true };
+    const stepSecondary = batch
+      ? { action: "build", label: T.action.build }
+      : { action: "gamesList", label: T.action.gamesList };
 
     if (input && typeof input === "object" && input.game_reached_engine_end === true && input.shutdown_disposition) {
       const uncredited = Array.isArray(input.uncredited_winner_seats) ? input.uncredited_winner_seats : [];
-      const extra = uncredited.length ? ` (nicht gewertete Sieger-Plätze: ${uncredited.map((s) => `Sitz ${s + 1}`).join(", ")})` : "";
+      const extra = uncredited.length ? T.unclean.seats(uncredited.map((s) => T.seat(s + 1)).join(", ")) : "";
       return {
         code: "UNCLEAN_SHUTDOWN",
-        title: "Ergebnis nicht gewertet",
-        sentence: `Die Partie lief bis zum Ende, aber der Engine-Prozess endete danach nicht sauber.${extra}`,
-        consequence: "Das Ergebnis wird zur Sicherheit nicht gewertet.",
+        title: T.unclean.title,
+        sentence: T.unclean.sentence(extra),
+        consequence: T.unclean.consequence,
         nextSteps: [stepPrimary, stepSecondary],
         details: detailsText || `shutdown_disposition: ${input.shutdown_disposition}`,
       };
@@ -468,9 +686,9 @@ const StudioUI = (() => {
     if (/DECISION_TIMEOUT/i.test(combined)) {
       return {
         code: "DECISION_TIMEOUT",
-        title: "Entscheidungs-Zeitlimit überschritten",
-        sentence: "Die Regeln-Engine hat auf eine Entscheidung gewartet und das Zeitlimit erreicht.",
-        consequence: context === "batch" ? "Betroffene Partien wurden beendet." : "Die laufende Partie wurde beendet.",
+        title: T.decisionTimeout.title,
+        sentence: T.decisionTimeout.sentence,
+        consequence: batch ? T.decisionTimeout.batch : T.decisionTimeout.game,
         nextSteps: [stepPrimary, stepSecondary],
         details: detailsText,
       };
@@ -479,11 +697,11 @@ const StudioUI = (() => {
     if (/BRIDGE_TIMEOUT|TimeLimit/i.test(combined)) {
       return {
         code: "BRIDGE_TIMEOUT",
-        title: "Engine hat nicht rechtzeitig geantwortet",
-        sentence: "Die XMage-Bridge hat das Zeitlimit einer Anfrage überschritten.",
-        consequence: context === "batch" ? "Betroffene Partien wurden abgebrochen und zählen nicht in die Siegrate." : "Diese Partie konnte nicht fortgesetzt werden.",
+        title: T.bridgeTimeout.title,
+        sentence: T.bridgeTimeout.sentence,
+        consequence: batch ? T.bridgeTimeout.batch : T.bridgeTimeout.game,
         nextSteps: [
-          { action: "retry", label: "Erneut versuchen", primary: true },
+          { action: "retry", label: T.action.retry, primary: true },
           stepSecondary,
         ],
         details: detailsText,
@@ -493,9 +711,9 @@ const StudioUI = (() => {
     if (/BRIDGE_ERROR|ENGINE_FAILURE|BRIDGE_CLOSED|BRIDGE_EXITED|BRIDGE_UNUSABLE|XMAGE_FULL_GAME_FAILED|EngineError|WorkerExited/i.test(combined)) {
       return {
         code: "BRIDGE_ERROR",
-        title: "Engine-Verbindung unterbrochen",
-        sentence: "Die Regeln-Engine (XMage) wurde unerwartet beendet oder hat einen internen Fehler gemeldet.",
-        consequence: context === "batch" ? "Die betroffenen Partien wurden nicht zu Ende gespielt." : "Die Partie wurde beendet und nicht gewertet.",
+        title: T.bridgeError.title,
+        sentence: T.bridgeError.sentence,
+        consequence: batch ? T.bridgeError.batch : T.bridgeError.game,
         nextSteps: [stepPrimary, stepSecondary],
         details: detailsText,
       };
@@ -505,11 +723,11 @@ const StudioUI = (() => {
       const cleanSentence = sanitizeTechnicalText(rawMessage.split(/Traceback/i)[0]).trim();
       return {
         code: "VALIDATION",
-        title: "Deck oder Startvorgabe ungültig",
-        sentence: cleanSentence || "Das ausgewählte Deck erfüllt noch nicht alle Commander-Regeln (genau 100 Karten, 1–2 Commander).",
-        consequence: "Es wurde keine Engine gestartet.",
+        title: T.validation.title,
+        sentence: cleanSentence || T.validation.sentence,
+        consequence: T.validation.consequence,
         nextSteps: [
-          { action: "build", label: "Zum Deckbau", primary: true },
+          { action: "build", label: T.action.build, primary: true },
         ],
         details: "",
       };
@@ -518,11 +736,11 @@ const StudioUI = (() => {
     if (/start_failed|Start fehlgeschlagen/i.test(rawCode) || (/Traceback/i.test(combined) && context !== "network")) {
       return {
         code: "START_FAILED",
-        title: "Start fehlgeschlagen",
-        sentence: "Die Engine konnte diese Partie nicht starten (häufige Ursache: Deckgröße ungleich 100 Karten oder fehlende Engine-Dateien).",
-        consequence: "Es wurden keine Spielzüge aufgezeichnet.",
+        title: T.startFailed.title,
+        sentence: T.startFailed.sentence,
+        consequence: T.startFailed.consequence,
         nextSteps: [
-          { action: "build", label: "Deck im Deckbau prüfen", primary: true },
+          { action: "build", label: T.action.checkDeck, primary: true },
           stepSecondary,
         ],
         details: detailsText || sanitizedMsg,
@@ -532,13 +750,11 @@ const StudioUI = (() => {
     if (/Failed to fetch|NetworkError|Load failed|Verbindung zum Studio|timeout/i.test(combined) || context === "network") {
       return {
         code: "NETWORK",
-        title: "Verbindung zum Studio unterbrochen",
-        sentence: "Der lokale Studio-Server antwortet aktuell nicht.",
-        consequence: context === "batch"
-          ? "Die Aktualisierung wurde angehalten; auf Wunsch erneut abfragen."
-          : "Die Seite versucht es automatisch weiter — ob eine laufende Partie weiterläuft, ist derzeit unbekannt.",
+        title: T.network.title,
+        sentence: T.network.sentence,
+        consequence: batch ? T.network.batch : T.network.game,
         nextSteps: [
-          { action: "retry", label: "Erneut versuchen", primary: true },
+          { action: "retry", label: T.action.retry, primary: true },
           stepSecondary,
         ],
         details: detailsText || sanitizedMsg,
@@ -548,27 +764,27 @@ const StudioUI = (() => {
     if (cancelled || /^cancelled$/i.test(rawCode) || /^abgebrochen$/i.test(sanitizedMsg)) {
       return {
         code: "CANCELLED",
-        title: "Vorgang abgebrochen",
-        sentence: "Die Ausführung wurde abgebrochen.",
-        consequence: context === "batch" ? "Unfertige Partien zählen nicht in die Auswertung." : "Die Partie wurde vorzeitig beendet.",
+        title: T.cancelled.title,
+        sentence: T.cancelled.sentence,
+        consequence: batch ? T.cancelled.batch : T.cancelled.game,
         nextSteps: [stepPrimary, stepSecondary],
         details: detailsText,
       };
     }
 
-    let fallbackMsg = "Während der Ausführung ist ein unerwarteter Fehler aufgetreten.";
+    let fallbackMsg = T.fallback.sentence;
     if (!looksLikeTrace && sanitizedMsg && !/^unbekannter fehler$/i.test(sanitizedMsg)) {
       fallbackMsg = /[äöüß]|Wähle|Teilmenge|Diese Karte|Gib ein|im Deck|Sammlung|nicht erlaubt|Ungültig|Fehlgeschlagen/i.test(sanitizedMsg)
         ? sanitizedMsg
-        : germanError(sanitizedMsg);
+        : T.fallback.serverSentence(sanitizedMsg);
     }
     return {
       code: rawCode || "UNKNOWN",
-      title: "Aktion nicht abgeschlossen",
+      title: T.fallback.title,
       sentence: fallbackMsg,
-      consequence: context === "batch" ? "Die Serie konnte nicht vollständig ausgewertet werden." : "Die Partie wurde nicht zu Ende gespielt.",
+      consequence: batch ? T.fallback.batch : T.fallback.game,
       nextSteps: [
-        { action: "retry", label: "Erneut versuchen", primary: true },
+        { action: "retry", label: T.action.retry, primary: true },
         stepSecondary,
       ],
       details: detailsText,
@@ -588,14 +804,14 @@ const StudioUI = (() => {
     }
     return el("div", { class: "error-card", role: "alert" },
       el("div", { class: "error-card-head" },
-        el("span", { class: "pill bad" }, "Fehler"),
+        el("span", { class: "pill bad" }, texts().errorPill),
         el("strong", { class: "error-card-title" }, info.title)),
       el("p", { class: "error-card-sentence" }, info.sentence),
       info.consequence ? el("p", { class: "error-card-consequence" }, info.consequence) : null,
       actions.length ? el("div", { class: "error-card-actions" }, actions) : null,
       info.details
         ? el("details", { class: "error-details" },
-            el("summary", {}, "Technische Details"),
+            el("summary", {}, texts().techDetails),
             el("pre", { class: "error-out" }, info.details))
         : null);
   }
@@ -635,12 +851,12 @@ const StudioUI = (() => {
   }
 
   function createBusyView(opts = {}) {
-    const title = opts.title || "Wird geladen …";
+    const title = opts.title || texts().busyTitle;
     const stages = Array.isArray(opts.stages) ? opts.stages.filter((s) => s && s.text) : [];
     const compact = Boolean(opts.compact);
     const lines = Number.isInteger(opts.lines) ? opts.lines : (compact ? 1 : 3);
     const initialStage = (stages[0] && stages[0].text) || opts.subtitle || "";
-    const timerBadge = el("span", { class: "busy-timer" }, "Läuft seit 0 s");
+    const timerBadge = el("span", { class: "busy-timer" }, texts().busyTimer(0));
     const stageEl = el("div", { class: "busy-stage" }, initialStage);
     const cardAttrs = {
       class: `busy-card${compact ? " compact" : ""}`,
@@ -688,7 +904,7 @@ const StudioUI = (() => {
           return;
         }
         seconds += 1;
-        timerBadge.textContent = `Läuft seit ${num(seconds, 0)} s`;
+        timerBadge.textContent = texts().busyTimer(seconds);
         if (!manualStage && stages.length) {
           let active = stages[0];
           for (const st of stages) {
@@ -710,6 +926,6 @@ const StudioUI = (() => {
     };
   }
 
-  return { recall, remember, el, h: el, kids, toast, fail, germanError, classifyError, renderErrorCard, mapFailureReason, sanitizeTechnicalText, request, api: request, clearSharedCache, busy, loading, skeleton, createBusyView, setControlsBusy, num, pct, numFlex, numSig, simStatusLabel, limitNumber, dataState, effectiveTheme, applyTheme };
+  return { recall, remember, el, h: el, kids, toast, fail, germanError, englishError, classifyError, renderErrorCard, mapFailureReason, sanitizeTechnicalText, request, api: request, clearSharedCache, busy, loading, skeleton, createBusyView, setControlsBusy, num, pct, numFlex, numSig, simStatusLabel, limitNumber, dataState, effectiveTheme, applyTheme };
 })();
 
