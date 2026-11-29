@@ -311,6 +311,107 @@ body.build-studio .hud-footnote {
   font-size: var(--fs-xs);
 }
 
+/* Deck health strip (Bold-UX B1): condensed counts under the cockpit meta row */
+body.build-studio .hud-health {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  border-top: 1px solid var(--line);
+  padding-top: var(--sp-2);
+}
+
+body.build-studio .hud-health-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+  align-items: baseline;
+  font-size: var(--fs-s);
+}
+
+body.build-studio .hud-health-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--sp-2);
+}
+
+body.build-studio .hud-health-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding: var(--sp-2);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  font-size: var(--fs-s);
+}
+
+body.build-studio .hud-health-label {
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+
+body.build-studio .hud-health-spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 26px;
+}
+
+body.build-studio .hud-health-spark div {
+  flex: 1;
+  height: var(--h, 0%);
+  min-height: 2px;
+  background: var(--accent);
+  border-radius: 1px 1px 0 0;
+}
+
+body.build-studio .hud-health-piprow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+body.build-studio .hud-health-role {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+body.build-studio .hud-health-bar {
+  position: relative;
+  height: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+body.build-studio .hud-health-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--l, 0%);
+  width: var(--w, 0%);
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+body.build-studio .hud-health-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--w, 0%);
+  background: var(--accent);
+}
+
+body.build-studio .hud-health-note {
+  font-size: var(--fs-xs);
+}
+
 /* Segmented deck tabs and stack/curve view */
 body.build-studio #deck-tabs {
   min-height: 0;
