@@ -641,6 +641,7 @@ def test_board_renders_degraded_without_seat_plate_and_permanent_state() -> None
         "replay.js",
         "play_p1a.js",
         "follow.js",
+        "snapshot_store.js",
         "cohort.js",
     )
     joined = "\n".join(_text(name) for name in modules)
