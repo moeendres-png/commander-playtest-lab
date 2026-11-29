@@ -32,7 +32,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, holdToConfirm: true, pollFailures: 0, revision: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", seatKeys: [], poll: 0 };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, pollFailures: 0, revision: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", seatKeys: [], poll: 0 };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -267,6 +267,9 @@ function adoptPendingDecision(nextDecision) {
     state.selectedOptions = [];
     state.click = null;
     state.clickActive = false;
+    // a group fan belongs to one decision (#1938): it collapses back when the decision moves on
+    state.fanOpen = [];
+    state.fanCollapsed = [];
     state.hoveredTarget = null;
     state.targetModeDismissedId = null;
     state.targetPointer = null;
@@ -743,6 +746,13 @@ function renderBoardBar(pending, model) {
       }, "🎯 Ziel-Modus einblenden")
     );
   }
+  if (state.attackPlan) {
+    const plan = state.attackPlan;
+    bar.append(
+      h("span", { class: "attack-plan-pill", role: "status" }, `⚔️ Attack plan: ${plan.total} × ${plan.name} → ${plan.defenderLabel} — ${plan.remaining} to declare`),
+      h("button", { type: "button", class: "small", onclick: () => { state.attackPlan = null; render(); } }, "Cancel plan")
+    );
+  }
   if (model.mode === "staged") bar.append(h("span", { class: "board-bar-count" }, `${state.selectedOptions.length} von ${maxSel} gewählt (mindestens ${minSel})`));
   for (const optionId of model.loose) {
     const option = offeredOption(optionId);
@@ -933,10 +943,19 @@ function isStagedManaSource(objectId) {
   return state.stagedHand.sourceObjectIds.includes(objectId);
 }
 function cardTile(name, options = {}) {
-  const entry = clickEntry(options.objectId);
-  const answerable = Boolean(entry) && clickAction({ type: "object", id: options.objectId }) !== "none";
+  // A group tile (#1938) speaks for its copies through the badge grammar: the click layer below
+  // runs on the primary copy (the one the engine asks about, else the first offered copy), the
+  // count badge and the right-click menu address the whole group. Drag stays single-tile only.
+  const group = options.count > 1 && options.group ? options.group : null;
+  const groupView = group && typeof StudioBadgeUX !== "undefined" && state.clickActive && state.click
+    ? StudioBadgeUX.describeGroup(group, state.click, state.selectedOptions, Number((state.pendingDecision || {}).maximum_selections ?? 0))
+    : null;
+  const effectiveObjectId = options.objectId || (groupView ? groupView.primaryId : null);
+  const groupDimmed = Boolean(groupView && state.click && SELECTING_KINDS.includes(state.click.kind) && boardHasClickables(state.click) && groupView.offeredCount === 0);
+  const entry = clickEntry(effectiveObjectId);
+  const answerable = Boolean(entry) && clickAction({ type: "object", id: effectiveObjectId }) !== "none";
   const picked = Boolean(entry) && entry.optionIds.some((id) => state.selectedOptions.includes(id));
-  const manaPreviewSrc = isStagedManaSource(options.objectId);
+  const manaPreviewSrc = isStagedManaSource(effectiveObjectId);
   const permDragCfg = typeof StudioDragTargetUX !== "undefined"
     ? StudioDragTargetUX.classifyPermanentDrag(options.objectId, name, state.pendingDecision, state.click, isAtLiveTail(), state.submitting, Boolean(state.ff && state.ff.on))
     : { draggable: false };
@@ -952,17 +971,28 @@ function cardTile(name, options = {}) {
     entry && `role-${entry.role}`,
     answerable && "clickable",
     picked && "picked",
-    !entry && clickDimmed(options.objectId) && "dimmed"
+    groupView && groupView.pickedCount > 0 && "group-picked",
+    groupView && groupView.offeredCount > 0 && groupView.pickedCount === groupView.offeredCount && "group-all-picked",
+    !entry && clickDimmed(options.objectId) && "dimmed",
+    !entry && groupDimmed && "dimmed"
   ].filter(Boolean).join(" ");
   const props = { class: classes, title: permDragCfg.draggable ? `${options.title || name} — ziehen: ${permDragCfg.dropHint}` : (options.title || name) };
   if (options.objectId) props["data-object-id"] = options.objectId;
+  // a group tile (#1935) names its member copies; the badge grammar of #1938 addresses them.
+  // The projection is lossy by design: slots without a published id are dropped, never invented.
+  const memberIds = Array.isArray(options.memberIds) ? options.memberIds.filter((id) => typeof id === "string" && id) : [];
+  if (memberIds.length) props["data-member-ids"] = memberIds.join(",");
   if (permDragCfg.draggable) {
     props["data-draggable"] = "1";
     props.draggable = false;
   }
   let el;
   if (answerable) {
-    Object.assign(props, { type: "button", "data-click-key": `obj:${options.objectId}`, "aria-label": clickAria(name, entry), onclick: (event) => { if (event.shiftKey || Date.now() < state.suppressNextClickUntil) return; boardClick({ type: "object", id: options.objectId }, event.currentTarget); } });
+    Object.assign(props, { type: "button", "data-click-key": `obj:${effectiveObjectId}`, "aria-label": clickAria(name, entry), onclick: (event) => { if (event.shiftKey || Date.now() < state.suppressNextClickUntil) return; boardClick({ type: "object", id: effectiveObjectId }, event.currentTarget); } });
+    if (groupView && groupView.menu) {
+      // the group tile keeps the copy's own label and adds how the whole group is addressed
+      props["aria-label"] = `${clickAria(name, entry)} — group of ${options.count} copies: a click addresses one copy; the count badge and right-click offer all copies, an exact number, or single copies.`;
+    }
     el = h("button", props, cardFace(name));
   } else {
     el = h("div", props, cardFace(name));
@@ -970,7 +1000,25 @@ function cardTile(name, options = {}) {
   if (permDragCfg.draggable) {
     bindPointerDrag(el, () => StudioDragTargetUX.classifyPermanentDrag(options.objectId, name, state.pendingDecision, state.click, isAtLiveTail(), state.submitting, Boolean(state.ff && state.ff.on)));
   }
-  if (options.count > 1) el.append(h("span", { class: "badge count" }, `×${options.count}`));
+  if (groupView && groupView.menu) {
+    el.addEventListener("contextmenu", (event) => { event.preventDefault(); event.stopPropagation(); openGroupMenu(el, group); });
+  }
+  if (options.count > 1) {
+    const badgeAction = groupView ? groupView.badgeAction : "none";
+    if (badgeAction !== "none") {
+      const badgeTitles = {
+        all: "Select all copies (click again to take them all back out)",
+        choose: "Attack with an exact number of these copies",
+        fan: "Show the copies individually"
+      };
+      const badge = h("span", { class: "badge count badge-all", role: "button", title: badgeTitles[badgeAction] }, `×${options.count}`);
+      badge.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); groupBadgeGesture(el, group, badgeAction); });
+      badge.addEventListener("contextmenu", (event) => { event.preventDefault(); event.stopPropagation(); openGroupMenu(el, group); });
+      el.append(badge);
+    } else {
+      el.append(h("span", { class: "badge count" }, `×${options.count}`));
+    }
+  }
   if (options.pt) el.append(h("span", { class: `badge pt${options.damage ? " hurt" : ""}` }, options.pt));
   if (options.counters) el.append(h("span", { class: "badge counter" }, options.counters));
   if (manaPreviewSrc) el.append(h("span", { class: "badge mana-src", title: "Geplante Mana-Quelle (Vorschau)" }, "💧"));
@@ -991,19 +1039,38 @@ function cardTile(name, options = {}) {
   return el;
 }
 function grouped(cards) {
-  // identical permanents (same name, same state) share one tile with a count; a permanent the
-  // current decision points at stays its own tile, so a click never has to guess between twins
+  // Identical permanents (same name, same state) share one tile with a count. A copy the current
+  // decision points at stays in its group (#1938, MP-13): the badge grammar addresses the copies
+  // deterministically — a tile click takes the first offered copy (or the one the engine asks
+  // about), the badge takes all of them, a right-click an exact number, and the fan shows single
+  // copies — so a click never has to guess between twins even without splitting the group. A
+  // permanent with a combat-preview outcome still splits: its per-copy outcome badge is display,
+  // not a click. (The aggregation package #1935 extends this key with face_down and a canonical
+  // counters form and adds the member ids — objectIds — the grammar consumes when present.)
+  //
+  // MERGE NOTE — serial merge #1935 first, then #1938 (the grammar needs #1935's membership):
+  // 1. In grouped(), keep #1935's extended key (face_down, canonical counters form, objectIds)
+  //    and the combat-preview component (previewOwn); drop ONLY the `own` component (the
+  //    click split) — this grammar replaces it, because primaryId addresses the asked copy.
+  // 2. Re-host BOTH assertions of the #1935 aggregation test onto this grammar, not just the
+  //    group sizes: ownSizes == [1, 11] AND ownSingleIds == ["t5"] (same test in
+  //    test_play_aggregation_1935.py). After the merge the twelve identical copies stay one
+  //    group of 12 even while t5 is clicked, and t5 is the copy the tile click addresses
+  //    (StudioBadgeUX.primaryId, pinned in test_play_badge_grammar_1938.py).
+  // 3. seatPanel() overlap: #1935 changed the land/creature predicates there (printed land
+  //    creatures sit with the creatures via isLandCreature), while #1938 restructured the same
+  //    lines (landCards/otherCards feeding groupTiles). The merged seatPanel must combine
+  //    #1935's predicates with #1938's groupTiles rendering — neither side wins wholesale.
   const groups = new Map();
   for (const card of cards) {
-    const own = state.clickActive && card.object_id && state.click.objects[card.object_id] ? card.object_id : null;
     const previewOwn = card.object_id && state.combatPreview && state.combatPreview.creatureOutcomes && state.combatPreview.creatureOutcomes[card.object_id] ? card.object_id : null;
-    const key = JSON.stringify([card.name, card.tapped, card.power, card.toughness, card.damage, card.counters || null, own || previewOwn]);
+    const key = JSON.stringify([card.name, card.tapped, card.power, card.toughness, card.damage, card.counters || null, previewOwn]);
     const entry = groups.get(key) || { card, count: 0 };
     entry.count += 1; groups.set(key, entry);
   }
   return [...groups.values()];
 }
-function permanentTile({ card, count }, frame) {
+function permanentTile({ card, count, objectIds }, frame) {
   const counters = card.counters ? Object.entries(card.counters).map(([type, amount]) => `${amount} ${type}`).join(", ") : null;
   const pt = isCreature(card.name, card) ? `${card.power}/${card.toughness}${card.damage ? ` −${card.damage}` : ""}` : null;
   let attacking = false;
@@ -1038,8 +1105,192 @@ function permanentTile({ card, count }, frame) {
     blocking,
     targeted,
     combatBadge,
-    objectId: count === 1 ? card.object_id : null
+    objectId: count === 1 ? card.object_id : null,
+    // membership interface of #1935 (objectIds on the group entry), consumed by #1938: without
+    // it the group descriptor carries memberIds null and the badge grammar degrades to the
+    // tile click on the first offered copy — no id is ever invented here
+    memberIds: count > 1 && Array.isArray(objectIds) ? objectIds : null,
+    group: count > 1
+      ? { name: card.name, count, firstId: card.object_id || null, memberIds: Array.isArray(objectIds) ? objectIds : null }
+      : null
   });
+}
+
+// ---- group badge grammar (#1938, MP-13) -----------------------------------------------------
+// The wiring for StudioBadgeUX: gestures on a group tile become selections, a fan or an attack
+// plan. Every option id sent here was offered by the pending decision itself; the group layer
+// only chooses which offered copies a gesture means. Selections are applied in one pass (the
+// same invariants toggleOption keeps: only offered ids, never past the decision's limit is the
+// pure layer's job to compute — applyGroupSelection re-checks every id against the decision).
+function groupDescriptor(entry) {
+  if (!entry || !(entry.count > 1)) return null;
+  return {
+    name: entry.card.name,
+    count: entry.count,
+    firstId: entry.card.object_id || null,
+    memberIds: Array.isArray(entry.objectIds) ? entry.objectIds : null
+  };
+}
+function groupTiles(entry, cards, frame) {
+  const group = groupDescriptor(entry);
+  if (group && typeof StudioBadgeUX !== "undefined") {
+    const model = state.clickActive ? state.click : null;
+    const maxSel = Number((state.pendingDecision || {}).maximum_selections ?? 0);
+    const fan = StudioBadgeUX.fanState(group, model, { open: state.fanOpen, collapsed: state.fanCollapsed }, state.selectedOptions, maxSel);
+    if (fan.fan) {
+      const view = model ? StudioBadgeUX.describeGroup(group, model, state.selectedOptions, maxSel) : null;
+      const head = h("div", { class: "fan-head" },
+        h("span", { class: "fan-title" }, `${group.name} ×${group.count}`),
+        view && view.pickedCount ? h("span", { class: "fan-picked" }, `${view.pickedCount} selected`) : null,
+        h("button", { type: "button", class: "small fan-collapse", onclick: () => collapseFan(fan.key) }, "Collapse"));
+      const tiles = [];
+      for (const id of group.memberIds) {
+        const card = cards.find((c) => c && c.object_id === id);
+        if (card) tiles.push(permanentTile({ card, count: 1, objectIds: [id] }, frame));
+      }
+      return [h("div", { class: "fan-cluster", "data-fan-key": fan.key }, head, ...tiles)];
+    }
+  }
+  return [permanentTile(entry, frame)];
+}
+function openFan(group) {
+  if (typeof StudioBadgeUX === "undefined") return;
+  const key = StudioBadgeUX.groupKey(group);
+  state.fanOpen = [...new Set([...state.fanOpen, key])];
+  state.fanCollapsed = state.fanCollapsed.filter((k) => k !== key);
+  closeBoardMenu(false);
+  render();
+}
+function collapseFan(key) {
+  state.fanCollapsed = [...new Set([...state.fanCollapsed, key])];
+  state.fanOpen = state.fanOpen.filter((k) => k !== key);
+  render();
+}
+function applyGroupSelection(add, remove) {
+  const pending = boardDecision();
+  if (!pending) return;
+  const removeSet = new Set(remove.map(String));
+  let next = state.selectedOptions.filter((id) => !removeSet.has(String(id)));
+  for (const id of add) {
+    if (!next.includes(id) && offeredOption(id)) next.push(id);
+  }
+  state.selectedOptions = next;
+  render();
+}
+function applyBadgeSelection(group) {
+  const pending = boardDecision();
+  if (!pending || typeof StudioBadgeUX === "undefined") return;
+  const plan = StudioBadgeUX.badgeSelection(group, state.click, state.selectedOptions, Number(pending.maximum_selections ?? 0));
+  applyGroupSelection(plan.add, plan.remove);
+  if (plan.shortfall > 0) toast(`Only part of the group could be selected: this decision allows fewer selections than the ${plan.offeredCount} offered copies.`);
+}
+function applyExactK(group, k) {
+  const pending = boardDecision();
+  if (!pending || typeof StudioBadgeUX === "undefined") return;
+  const plan = StudioBadgeUX.exactKSelection(group, state.click, state.selectedOptions, Number(pending.maximum_selections ?? 0), k);
+  applyGroupSelection(plan.add, plan.remove);
+  if (plan.shortfall > 0) toast(`Exactly ${k} copies were requested, but only ${plan.chosen} could be selected within this decision's selection limit.`);
+}
+function groupBadgeGesture(anchor, group, action) {
+  if (action === "all") applyBadgeSelection(group);
+  else if (action === "choose") openGroupMenu(anchor, group);
+  else if (action === "fan") openFan(group);
+}
+function positionGroupMenu(box, anchor) {
+  const rect = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 40, right: 40, top: 40, bottom: 40 };
+  const width = box.offsetWidth;
+  const height = box.offsetHeight;
+  const below = rect.bottom + 6;
+  box.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
+  box.style.top = `${Math.max(8, below + height > window.innerHeight - 8 ? rect.top - height - 6 : below)}px`;
+  const first = box.querySelector("button");
+  if (first) first.focus();
+}
+function openGroupMenu(anchor, group) {
+  const pending = boardDecision();
+  if (!pending || !state.clickActive || typeof StudioBadgeUX === "undefined") return;
+  const maxSel = Number(pending.maximum_selections ?? 0);
+  const view = StudioBadgeUX.describeGroup(group, state.click, state.selectedOptions, maxSel);
+  const choices = StudioBadgeUX.countChoices(group, state.click, state.selectedOptions, maxSel);
+  const box = $("board-menu");
+  box.textContent = "";
+  box.setAttribute("aria-label", `Copies of ${group.name}`);
+  box.append(h("div", { class: "board-menu-title" }, `${group.name} ×${group.count}`));
+  const item = (label, fn) => h("button", { type: "button", role: "menuitem", class: "board-menu-item", onclick: () => { closeBoardMenu(false); fn(); } }, label);
+  if (choices.kind === "attack") {
+    for (const k of choices.counts) box.append(item(`Attack with exactly ${k} of ${group.count}`, () => openAttackDefenderMenu(anchor, group, k)));
+  } else if (choices.kind === "select") {
+    for (const k of choices.counts) box.append(item(`Select exactly ${k} ${k === 1 ? "copy" : "copies"}`, () => applyExactK(group, k)));
+    box.append(item(`Select all ${choices.offeredCount} copies`, () => applyBadgeSelection(group)));
+  }
+  if (view.known && view.offeredCount >= 1) box.append(item("Pick a single copy…", () => openFan(group)));
+  state.menu = { key: anchor && anchor.dataset ? anchor.dataset.clickKey : null };
+  box.hidden = false;
+  positionGroupMenu(box, anchor);
+}
+function openAttackDefenderMenu(anchor, group, k) {
+  const pending = boardDecision();
+  if (!pending || typeof StudioBadgeUX === "undefined") return;
+  const defenders = StudioBadgeUX.attackDefenderOptions(pending);
+  if (!defenders.length) { toast("The engine offers no defender choice for this creature."); return; }
+  const box = $("board-menu");
+  box.textContent = "";
+  box.setAttribute("aria-label", `Defender for ${group.name}`);
+  box.append(h("div", { class: "board-menu-title" }, `${group.name}: attack with ${k} — choose the defender`));
+  for (const defender of defenders) {
+    box.append(h("button", {
+      type: "button", role: "menuitem", class: "board-menu-item",
+      onclick: () => { closeBoardMenu(false); startAttackPlan(group, k, defender, pending); }
+    }, localizeActionText(defender.label)));
+  }
+  state.menu = { key: anchor && anchor.dataset ? anchor.dataset.clickKey : null };
+  box.hidden = false;
+  positionGroupMenu(box, anchor);
+}
+function startAttackPlan(group, k, defender, pending) {
+  const total = Math.max(1, Math.min(Math.trunc(Number(k) || 1), group.count));
+  const rest = defender.attackerName && defender.label.startsWith(`${defender.attackerName} attacks `)
+    ? defender.label.slice(defender.attackerName.length + " attacks ".length)
+    : "";
+  const seat = typeof StudioBoardClick !== "undefined" && StudioBoardClick.seatOfPlayer
+    ? StudioBoardClick.seatOfPlayer(pending, defender.defenderId, rest)
+    : null;
+  state.attackPlan = {
+    name: group.name,
+    memberIds: [...group.memberIds],
+    defenderId: defender.defenderId,
+    defenderLabel: seat !== null ? seatName(seat) : (rest || defender.label),
+    seat: pending.seat,
+    total,
+    remaining: total,
+    answered: 0
+  };
+  state.attackPlanAttempt = null;
+  render();
+}
+// The attack plan of #1938 answers declare-attacker decisions for the planned group, one offered
+// option at a time — the auto-pay shape: it fires only on a fresh decision, never while a submit
+// or fast-forward is running, and it ends the moment a decision does not match (StudioBadgeUX
+// decides), telling the human when fewer copies attacked than planned.
+function maybeApplyAttackPlan(pending) {
+  const plan = state.attackPlan;
+  if (!plan || !pending || state.submitting || state.ff.on) return false;
+  if (pending.decision_id === state.attackPlanAttempt) return false;
+  if (typeof StudioBadgeUX === "undefined") { state.attackPlan = null; return false; }
+  const step = StudioBadgeUX.attackPlanStep(plan, pending);
+  if (step.action === "end") {
+    state.attackPlan = null;
+    if (step.reason !== "complete" && plan.answered < plan.total) {
+      toast(`Attack plan stopped: ${plan.answered} of ${plan.total} copies of ${plan.name} attacked ${plan.defenderLabel}. The remaining copies are yours to declare by hand.`);
+    }
+    return false;
+  }
+  plan.remaining = step.remainingAfter;
+  plan.answered += 1;
+  state.attackPlanAttempt = pending.decision_id;
+  if (plan.remaining <= 0) state.attackPlan = null;
+  submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [step.optionId], ordering: [] });
+  return true;
 }
 
 // ---- table ---------------------------------------------------------------------------------
@@ -1111,8 +1362,10 @@ function seatPanel(player, frame) {
     player.lost && "out",
     last && winners.includes(player.seat) && "winner"
   ].filter(Boolean).join(" ");
-  const lands = grouped(player.battlefield.filter((card) => isLand(card.name)));
-  const others = grouped(player.battlefield.filter((card) => !isLand(card.name)));
+  const landCards = player.battlefield.filter((card) => isLand(card.name));
+  const otherCards = player.battlefield.filter((card) => !isLand(card.name));
+  const lands = grouped(landCards);
+  const others = grouped(otherCards);
   const yard = h("button", { type: "button", class: `stat link${inZone("graveyard") ? " zone-legal" : ""}`, title: "Friedhof ansehen", onclick: () => showZone(player, "graveyard") }, `Friedhof ${player.graveyard.length}`);
   const exileList = player.exile || [];
   const exileCount = player.exile_count || exileList.length;
@@ -1189,8 +1442,8 @@ function seatPanel(player, frame) {
     frame.commanders ? commanderLine(frame.commanders[player.seat] || { commanders: [], received: [] }, cmdMatrix) : null,
     player.command.length ? h("div", null, h("div", { class: "zone-title" }, "Kommandozone"), h("div", { class: "cards" }, player.command.map((name, at) => cardTile(name, { small: true, objectId: (player.command_ids || [])[at] })))) : null,
     h("div", { class: "zone-title" }, `Spielfeld (${player.battlefield.length})`),
-    h("div", { class: "cards" }, others.map((item) => permanentTile(item, frame))),
-    lands.length ? h("div", { class: "cards lands" }, lands.map((item) => permanentTile(item, frame))) : null);
+    h("div", { class: "cards" }, others.flatMap((item) => groupTiles(item, otherCards, frame))),
+    lands.length ? h("div", { class: "cards lands" }, lands.flatMap((item) => groupTiles(item, landCards, frame))) : null);
 }
 function seatAria(seat, entry) {
   const options = entry.optionIds.map(offeredOption).filter(Boolean);
@@ -1610,6 +1863,7 @@ function renderHumanDecision() {
   }
   if (maybeAutoPassHuman(pending)) return;
   if (typeof maybeAutoPayMana === "function" && maybeAutoPayMana(pending)) return;
+  if (typeof maybeApplyAttackPlan === "function" && maybeApplyAttackPlan(pending)) return;
   if (state.ff.on) {
     panel.hidden = true; panel.textContent = ""; panel.dataset.sig = "";
     state.click = null;
@@ -3427,7 +3681,7 @@ async function openGame(gameId) {
   setPlaying(false); clearTimeout(state.poll); abortHeldRequest(); state.followGen += 1;
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
-  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, pollFailures: 0, revision: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
+  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
   if ($("postgame-sheet")) { $("postgame-sheet").hidden = true; $("postgame-sheet").textContent = ""; if ($("postgame-sheet").dataset) delete $("postgame-sheet").dataset.gameId; }
   if ($("log-search")) $("log-search").value = "";
   if ($("table-mode-bar")) $("table-mode-bar").hidden = true;

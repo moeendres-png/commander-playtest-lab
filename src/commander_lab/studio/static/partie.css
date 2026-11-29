@@ -45,6 +45,15 @@ pre.error-out{background:var(--panel2);border:1px solid var(--line);border-radiu
 .badge{position:absolute;font-size:var(--fs-xs);font-weight:700;line-height:16px;padding:0 var(--sp-1);border-radius:var(--radius-2);background:color-mix(in srgb,var(--ink-void) 80%,transparent);color:var(--on-dark);font-variant-numeric:tabular-nums}
 .badge.pt{right:2px;bottom:2px}
 .badge.count{left:2px;top:2px;background:var(--accent)}
+.badge.count.badge-all{cursor:pointer;box-shadow:inset 0 0 0 1px var(--on-dark)}
+.badge.count.badge-all:hover{filter:brightness(1.25)}
+.card.group-picked{outline:2px dashed var(--accent);outline-offset:-2px}
+.card.group-all-picked{outline:2px solid var(--accent);outline-offset:-2px}
+.fan-cluster{display:flex;flex-wrap:wrap;gap:var(--sp-1);align-items:flex-start;flex:1 1 100%;border:1px dashed var(--accent);border-radius:var(--radius-2);padding:var(--sp-1)}
+.fan-head{display:flex;align-items:center;gap:var(--sp-2);flex:1 1 100%}
+.fan-title{font-weight:700}
+.fan-picked{color:var(--muted);font-variant-numeric:tabular-nums}
+.attack-plan-pill{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
 .badge.counter{left:2px;bottom:2px;background:var(--good);color:var(--pip-ink)}
 .badge.hurt{color:var(--err-text)}
 #side{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding:var(--sp-3);gap:var(--sp-1)}
