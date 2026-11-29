@@ -2182,7 +2182,7 @@ console.log(JSON.stringify({
     assert pills["human"]["className"] == "pill good" and pills["none"]["className"] == "pill"
     # the drop-down of games
     assert out["titles"]["human"].startswith("[Human] ")
-    assert out["titles"]["unknown"].startswith("[Herkunft unbekannt] ")
+    assert out["titles"]["unknown"].startswith("[Origin unknown] ")
     assert not out["titles"]["sim"].startswith("[")
     # the list of single games in SIMULATE
     rows = out["rows"]
