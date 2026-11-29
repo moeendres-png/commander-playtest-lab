@@ -15,12 +15,6 @@ from pathlib import Path
 import pytest
 
 from commander_lab.studio import (
-    control_campaign as cc,
-)
-from commander_lab.studio import (
-    control_stats as cs,
-)
-from commander_lab.studio import (
     deck_series,
     experiments,
     launch,
