@@ -10,8 +10,28 @@ const StudioCohort = (() => {
   const PLAYED = "PLAYED_GAME";
   const UNKNOWN = "UNKNOWN";
 
+  // The list mark is shown on the German SIMULATE list and, in the game drop-down, on the English
+  // PLAY page: one string table per language. This file stays pure (no DOM): the caller names the
+  // language, mark(record, "en"); without it the German table applies.
+  const GERMAN_MARK = {
+    seat: (number) => `Sitz ${number}`,
+    played: "gespielt (Mensch)",
+    playedTitle: (seatList) => `${seatList ? `Mensch an ${seatList}. ` : ""}Von einem Menschen gespielt (PLAYED_GAME): keine Simulation, in keiner Simulationszahl.`,
+    unknown: "Herkunft unbekannt",
+    unknownTitle: "Das Spielprotokoll sagt nicht lesbar, ob diese Partie simuliert oder gespielt wurde; sie zählt in keiner Simulationszahl."
+  };
+  // ---- English texts (lang="en") ----
+  const ENGLISH_MARK = {
+    seat: (number) => `Seat ${number}`,
+    played: "played (Human)",
+    playedTitle: (seatList) => `${seatList ? `Human at ${seatList}. ` : ""}Played by a human (PLAYED_GAME): not a simulation, in no simulation figure.`,
+    unknown: "Origin unknown",
+    unknownTitle: "The game log does not say readably whether this game was simulated or played; it counts in no simulation figure."
+  };
+  // ---- end English texts ----
+  const markTexts = (language) => (language === "en" ? ENGLISH_MARK : GERMAN_MARK);
   const seatName = (seat) => `Sitz ${seat + 1}`;
-  // The pill is shown on the English PLAY page; seatName above also feeds the German list mark.
+  // The pill is only ever shown on the English PLAY page, whatever the page language says.
   const playSeatName = (seat) => `Seat ${seat + 1}`;
 
   // The 0-based seat numbers the server named, in order, each once; anything else is dropped.
@@ -77,21 +97,23 @@ const StudioCohort = (() => {
 
   // The mark in a list of single games: null for a simulated game (nothing to add), a short text
   // for a game a human played and for one whose origin is not known.
-  function mark(record) {
+  function mark(record, language) {
     const cohort = cohortOf(record);
     if (cohort === SIMULATED) return null;
+    const T = markTexts(language);
+    const markSeat = (seat) => T.seat(seat + 1);
     if (cohort === PLAYED) {
       const seats = playedSeats(record);
       return {
         cohort,
-        text: "gespielt (Mensch)",
-        title: `${seats.length ? `Mensch an ${seats.map(seatName).join(", ")}. ` : ""}Von einem Menschen gespielt (PLAYED_GAME): keine Simulation, in keiner Simulationszahl.`
+        text: T.played,
+        title: T.playedTitle(seats.map(markSeat).join(", "))
       };
     }
     return {
       cohort,
-      text: "Herkunft unbekannt",
-      title: "Das Spielprotokoll sagt nicht lesbar, ob diese Partie simuliert oder gespielt wurde; sie zählt in keiner Simulationszahl."
+      text: T.unknown,
+      title: T.unknownTitle
     };
   }
 

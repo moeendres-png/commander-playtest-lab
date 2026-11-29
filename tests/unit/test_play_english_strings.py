@@ -15,13 +15,21 @@ What is scanned (a literal is flagged when it holds an umlaut/eszett or a clearl
 * every string constant (docstrings excluded) of the server modules ``play.py`` and ``postgame.py``,
   whose error texts reach only the PLAY page, and of ``games.py``, apart from the exact literals in
   ``PY_ALLOWED_LITERALS`` (data sentinels and texts shared with a German page, each with a reason);
-* ``StudioUI.englishError`` (the PLAY error sentences) is exercised by running ``ui.js`` in node.
+* ``StudioUI.englishError`` (the PLAY error sentences) is exercised by running ``ui.js`` in node;
+* the English string tables of the shared scripts, between the markers ``// ---- English texts
+  (lang="en") ----`` and ``// ---- end English texts ----``: ``ui.js`` (error card, failure reasons,
+  busy view, theme toggle, bridge status chip), ``shell.js`` (header navigation, status popover) and
+  ``cohort.js`` (list mark, chosen by the caller: ``mark(record, "en")``). ``ui.js`` and ``shell.js`` pick the table by ``<html lang>``: ``partie.html`` says
+  ``en``, every other page keeps German, byte-identical to before (golden files in
+  ``tests/fixtures``, produced by the code before the switch existed).
 
 What is NOT scanned, because a German page shows it too (listed for the Lead, #1167):
-``ui.js`` (error cards, busy view, validation sentences, data-state texts), ``shell.js`` (area
-navigation and status popover of every page), ``commander.js`` (never rendered on the PLAY page:
-its header sets ``data-select="none"``), the list-mark part of ``cohort.js``, ``app.js`` and the
-other BUILD, SIMULATE, tier list and data scripts, ``partie.css`` and ``base.css``.
+the German tables of ``ui.js``, ``shell.js`` and ``cohort.js``; the rest of ``ui.js`` that the PLAY
+page never calls (data-state box, validation sentences of ``germanError``, number formatting,
+``loading``, ``limitNumber``); ``commander.js`` (never rendered on the PLAY page: its header sets
+``data-select="none"``); ``app.js`` and the other BUILD, SIMULATE, tier list and data scripts;
+``partie.css`` and ``base.css``; the German start-failure texts of ``games.py`` that the German
+pages match (``PY_ALLOWED_LITERALS``).
 
 Code identifiers, CSS classes, DOM ids and API keys are English and are not affected; a literal that
 is genuinely German on purpose goes into an allowlist with a reason.
@@ -285,11 +293,12 @@ def test_cohort_pill_is_english() -> None:
     assert not problems, "German text in the cohort pill:\n" + "\n".join(problems)
 
 
-def test_cohort_list_mark_stays_german_for_the_simulate_page() -> None:
-    # `mark()` feeds the SIMULATE game list (app.js) and is not translated in place.
+def test_cohort_list_mark_keeps_a_german_table_for_the_simulate_page() -> None:
+    # `mark()` feeds the SIMULATE game list (app.js): its German table stays; the English one is
+    # used only on lang="en" pages (see test_cohort_list_mark_is_english_on_english_pages).
     src = (STATIC / "cohort.js").read_text(encoding="utf-8")
-    mark = src[src.index("// The mark in a list") :]
-    assert "Herkunft unbekannt" in mark and "gespielt (Mensch)" in mark
+    german = src[src.index("const GERMAN_MARK") : src.index(EN_TABLE_START)]
+    assert "Herkunft unbekannt" in german and "gespielt (Mensch)" in german
 
 
 # ---- server texts of PLAY (play.py, postgame.py) and games.py ------------------------------------
@@ -418,3 +427,213 @@ console.log(JSON.stringify({
     )
     assert out["de"] == "seed: Dieses Feld fehlt."
     assert out["known"] == "Dieses Deck gibt es nicht."
+
+
+# ---- language switch (lang="en"): ui.js error cards, shell header, cohort list mark ---------------
+# One string table per language; the English table sits between the markers below and is scanned.
+# A page whose <html lang> is not "en" gets the German table, byte-identical to before (golden
+# files in tests/fixtures, produced by the code before the switch existed).
+
+FIXTURES = REPO_ROOT / "tests" / "fixtures"
+EN_TABLE_START = '// ---- English texts (lang="en") ----'
+EN_TABLE_END = "// ---- end English texts ----"
+
+
+def _run_node_file(script: str, *args: str) -> str:
+    import shutil
+    import subprocess
+
+    import pytest
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node binary unavailable")
+    done = subprocess.run(
+        [node, str(FIXTURES / script), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+        cwd=STATIC,
+    )
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+def test_english_tables_are_english() -> None:
+    problems: list[str] = []
+    for name in ("ui.js", "shell.js", "cohort.js"):
+        src = (STATIC / name).read_text(encoding="utf-8")
+        assert src.count(EN_TABLE_START) == 1 and src.count(EN_TABLE_END) == 1, name
+        segment = src[src.index(EN_TABLE_START) : src.index(EN_TABLE_END)]
+        for line, literal in _js_literals(_strip_js_comments(segment)):
+            hits = _german_markers(literal)
+            if hits:
+                problems.append(f"{name} (English table +{line}): {hits}: {literal[:100]}")
+    assert not problems, "German text in an English table:\n" + "\n".join(problems)
+
+
+def test_ui_js_is_byte_identical_for_german_pages() -> None:
+    assert _run_node_file("studio_ui_error_card_harness.js", "de") == (
+        FIXTURES / "studio_ui_german_golden.json"
+    ).read_text(encoding="utf-8")
+
+
+def test_shell_js_is_byte_identical_for_german_pages() -> None:
+    for select, golden in (
+        ("none", "studio_shell_german_golden_none.json"),
+        ("", "studio_shell_german_golden_select.json"),
+    ):
+        assert _run_node_file("studio_shell_harness.js", "de", select) == (
+            FIXTURES / golden
+        ).read_text(encoding="utf-8"), select
+
+
+# Inputs whose German text comes from the server: the card may repeat it in the sentence.
+_SERVER_GERMAN_SENTENCE = {"validation", "validationEmpty", "germanText"}
+
+
+def _strings(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [s for item in value for s in _strings(item)]
+    if isinstance(value, dict):
+        return [s for item in value.values() for s in _strings(item)]
+    return []
+
+
+def test_english_error_cards_match_the_german_ones_and_are_english() -> None:
+    import json
+
+    english = json.loads(_run_node_file("studio_ui_error_card_harness.js", "en"))
+    german = json.loads((FIXTURES / "studio_ui_german_golden.json").read_text(encoding="utf-8"))
+    assert english["cards"].keys() == german["cards"].keys()
+    problems: list[str] = []
+    for key, card in english["cards"].items():
+        spec, de_spec = card["spec"], german["cards"][key]["spec"]
+        # the same matchers fire: same code, same next-step actions, same technical details
+        assert spec["code"] == de_spec["code"], key
+        assert [(s["action"], s.get("primary")) for s in spec["nextSteps"]] == [
+            (s["action"], s.get("primary")) for s in de_spec["nextSteps"]
+        ], key
+        assert spec["details"] == de_spec["details"], key
+        parts: list[object] = [spec["title"], spec["consequence"], spec["nextSteps"]]
+        if key.split("/")[0] not in _SERVER_GERMAN_SENTENCE:
+            parts.append(spec["sentence"])
+        rendered = card["rendered"]
+        # pill, title, sentence, consequence, actions, details: the fixed labels of the card
+        head = rendered["kids"][0]["kids"][0]
+        parts.append(head)
+        for text in _strings(parts):
+            if _german_markers(text):
+                problems.append(f"{key}: {text[:90]}")
+    assert not problems, "German text in the English error cards:\n" + "\n".join(
+        sorted(set(problems))
+    )
+    summaries = {
+        s
+        for card in english["cards"].values()
+        for s in _strings(card["rendered"])
+        if s in ("Technical details", "Technische Details")
+    }
+    assert summaries == {"Technical details"}
+
+
+def test_english_failure_reasons_busy_view_theme_and_bridge_texts() -> None:
+    import json
+
+    english = json.loads(_run_node_file("studio_ui_error_card_harness.js", "en"))
+    german = json.loads((FIXTURES / "studio_ui_german_golden.json").read_text(encoding="utf-8"))
+    for text, label in english["reasons"].items():
+        if text.startswith(("weird", "xxxx")):
+            assert label == german["reasons"][text]  # server text passes through
+            continue
+        assert not _german_markers(label), (text, label)
+    assert english["reasons"]["DECISION_TIMEOUT"] == "decision time limit"
+    assert english["reasons"]["abgebrochen"] == "cancelled"
+    assert english["reasons"][""] == "unknown reason"
+    timer = english["busy"]["afterTick"]["kids"][0]["kids"][2]["kids"][0]
+    assert timer == "Running for 1 s"
+    assert english["busy"]["before"]["kids"][0]["kids"][1]["kids"] == ["Loading …"]
+    assert english["theme"] == {"text": "☾ Dark", "title": "Switch to the dark color scheme"}
+    for name, shown in english["bridge"].items():
+        for text in _strings(shown):
+            assert not _german_markers(text), (name, text)
+    assert "Bridge: sealed (E1)" in _strings(english["bridge"]["sealed"])
+    assert english["errors"]["english"] == "seed: This field is missing."
+
+
+def test_shell_header_is_english_only_on_english_pages() -> None:
+    import json
+
+    for select in ("none", ""):
+        header = json.loads(_run_node_file("studio_shell_harness.js", "en", select))
+        texts = _display_texts(header)
+        for text in texts:
+            assert not _german_markers(text), text
+        assert "Areas" in texts and "Build" in texts and "Games" in texts
+        german = json.loads(
+            (
+                FIXTURES
+                / f"studio_shell_german_golden_{'none' if select == 'none' else 'select'}.json"
+            ).read_text(encoding="utf-8")
+        )
+        # same structure and attributes except the texts: ids, hrefs and classes never change
+        assert _skeleton(header) == _skeleton(german)
+
+
+def _display_texts(node: object) -> list[str]:
+    """Text nodes and the title / aria-label attributes of a serialized node (not hrefs or ids)."""
+    if isinstance(node, str):
+        return [node]
+    assert isinstance(node, dict)
+    texts = [v for k, v in node["attrs"].items() if k in ("title", "aria-label")]
+    for kid in node["kids"]:
+        texts += _display_texts(kid)
+    return texts
+
+
+def _skeleton(node: object) -> object:
+    if isinstance(node, str):
+        return "text"
+    assert isinstance(node, dict)
+    attrs = {k: v for k, v in node["attrs"].items() if k not in ("title", "aria-label")}
+    return [node["tag"], attrs, [_skeleton(kid) for kid in node["kids"]]]
+
+
+def test_cohort_list_mark_is_english_when_the_caller_asks_for_english() -> None:
+    import json
+    import shutil
+    import subprocess
+
+    import pytest
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node binary unavailable")
+    script = (
+        "const fs = require('fs');"
+        "const C = new Function(fs.readFileSync('cohort.js', 'utf8') + '; return StudioCohort;')();"
+        "const rec = { cohort: 'PLAYED_GAME', played_seats: [0, 2] };"
+        "const unk = { cohort: 'UNKNOWN' };"
+        "const out = {};"
+        "for (const [name, lang] of [['en', 'en'], ['de', 'de'], ['none', undefined]]) {"
+        " out[name] = { human: C.mark(rec, lang), unknown: C.mark(unk, lang), sim: C.mark({ cohort: 'SIMULATED_RESULT' }, lang) }; }"
+        "console.log(JSON.stringify(out));"
+    )
+    done = subprocess.run(
+        [node, "-e", script], capture_output=True, text=True, check=True, cwd=STATIC
+    )
+    out = json.loads(done.stdout)
+    assert out["en"]["human"]["text"] == "played (Human)"
+    assert out["en"]["human"]["title"].startswith("Human at Seat 1, Seat 3. ")
+    assert out["en"]["unknown"]["text"] == "Origin unknown"
+    assert out["en"]["sim"] is None
+    for key in ("de", "none"):
+        assert out[key]["human"]["text"] == "gespielt (Mensch)"
+        assert out[key]["human"]["title"].startswith("Mensch an Sitz 1, Sitz 3. ")
+        assert out[key]["unknown"]["text"] == "Herkunft unbekannt"
+    assert out["de"] == out["none"]
+    for item in (out["en"]["human"], out["en"]["unknown"]):
+        for text in _strings(item):
+            assert not _german_markers(text), text

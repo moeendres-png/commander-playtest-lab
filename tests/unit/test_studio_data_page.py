@@ -17,7 +17,9 @@ def test_data_page_is_linked_in_all_studio_navs_and_served(tmp_path: Path) -> No
         html = (STATIC / name).read_text(encoding="utf-8")
         # the nav exists once, in the shared shell (shell.js), which every page loads
         assert 'src="shell.js"' in html, f"{name} does not mount the shared shell"
-    assert '["daten.html", "Daten"]' in (STATIC / "shell.js").read_text(encoding="utf-8")
+    shell = (STATIC / "shell.js").read_text(encoding="utf-8")
+    # the area list is a href list plus one label table per language (English on lang="en" pages)
+    assert '"daten.html"' in shell and '"Daten"' in shell and '"Data"' in shell
 
     store = StudioStore.open(tmp_path / "studio")
     _fill(store, tmp_path)
