@@ -46,20 +46,20 @@ const facts = {
 };
 
 const castFrame = { seat: 0, decision_class: "priority", chosen: ["Lightning Bolt — Sitz 2"] };
-const castInfo = StudioBoardUX.classifyLogEntry(castFrame, "Wirke Lightning Bolt", facts);
-const castEvent = StudioBoardUX.buildTickerEvent(castFrame, "Wirke Lightning Bolt", facts, seatName);
+const castInfo = StudioBoardUX.classifyLogEntry(castFrame, "Cast Lightning Bolt", facts);
+const castEvent = StudioBoardUX.buildTickerEvent(castFrame, "Cast Lightning Bolt", facts, seatName);
 
 const cmdFrame = {
   seat: 0, decision_class: "priority", chosen: ["Chulane, Teller of Tales — Sitz 2"],
   commanders: { 0: { commanders: [{ name: "Chulane, Teller of Tales", casts: 0 }], received: [] } }
 };
-const cmdEvent = StudioBoardUX.buildTickerEvent(cmdFrame, "Wirke Chulane, Teller of Tales", facts, seatName);
+const cmdEvent = StudioBoardUX.buildTickerEvent(cmdFrame, "Cast Chulane, Teller of Tales", facts, seatName);
 
 const cmdZoneFrame = {
   seat: 0, decision_class: "priority", chosen: ["Chulane, Teller of Tales — Sitz 2"],
   players: [{ seat: 0, command: ["Chulane, Teller of Tales"] }]
 };
-const cmdZoneEvent = StudioBoardUX.buildTickerEvent(cmdZoneFrame, "Wirke Chulane, Teller of Tales", facts, seatName);
+const cmdZoneEvent = StudioBoardUX.buildTickerEvent(cmdZoneFrame, "Cast Chulane, Teller of Tales", facts, seatName);
 
 const attackFrame = { seat: 1, decision_class: "declare_attacker", chosen: ["Grizzly Bears"] };
 const attackEvent = StudioBoardUX.buildTickerEvent(attackFrame, "Grizzly Bears greift Sitz 1 an", facts, seatName);
