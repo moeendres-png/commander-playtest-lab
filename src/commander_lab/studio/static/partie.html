@@ -22,7 +22,6 @@
   <button id="rematch-btn" type="button" hidden title="Play the last table again with a new seed">Rematch</button>
   <button id="new-game" type="button" class="primary">New game</button>
 </header>
-<div id="bridge-status" class="bridge-status" hidden></div>
 <div id="conn-status" class="conn-status" role="alert" hidden></div>
 <div id="sr-announce" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="controls">
@@ -47,6 +46,7 @@
     <span id="pass-rule" class="muted">Only ever sends the engine's own pass option. Continue stops at an opponent object on the stack, any other question, and my turn.</span>
   </span>
   <span id="where" class="muted"></span>
+  <span id="bridge-status" class="bridge-status" hidden></span>
 </div>
 <div id="ff-status" class="ff-status" role="status" aria-live="polite" hidden></div>
 <div id="replay-timeline" class="replay-timeline" role="region" aria-label="Event timeline (replay)" hidden></div>
@@ -62,11 +62,17 @@
     <div id="now"></div>
     <section id="own-combat" class="own-combat" role="region" aria-label="Own combat interim state" hidden></section>
     <section id="postgame-sheet" class="postgame-sheet" role="region" aria-label="Postgame sheet" hidden></section>
-    <h3>Stack <span id="stack-count" class="muted"></span></h3>
-    <div id="stack" class="stack-rail" role="list" aria-label="Stack rail"></div>
-    <h3>Log</h3>
-    <input id="log-search" type="search" class="log-search" placeholder="Filter log (card, seat, event) …" aria-label="Search log">
-    <div id="log"></div>
+    <div class="side-tabs" role="tablist" aria-label="Stack and log">
+      <button id="side-tab-stack" type="button" role="tab" aria-selected="true" aria-controls="side-pane-stack" class="side-tab">Stack <span id="stack-count" class="muted"></span></button>
+      <button id="side-tab-log" type="button" role="tab" aria-selected="false" aria-controls="side-pane-log" class="side-tab" tabindex="-1">Log</button>
+    </div>
+    <div id="side-pane-stack" class="side-pane" role="tabpanel" aria-labelledby="side-tab-stack">
+      <div id="stack" class="stack-rail" role="list" aria-label="Stack rail"></div>
+    </div>
+    <div id="side-pane-log" class="side-pane" role="tabpanel" aria-labelledby="side-tab-log" hidden>
+      <input id="log-search" type="search" class="log-search" placeholder="Filter log (card, seat, event) …" aria-label="Search log">
+      <div id="log"></div>
+    </div>
   </aside>
 </main>
 <section id="decision-bar" class="decision-bar" role="region" aria-label="Primary decision bar" hidden></section>
@@ -89,6 +95,9 @@
 <script src="hand_ux.js"></script>
 <script src="turn_bar.js"></script>
 <script src="board_ux.js"></script>
+<script src="table_layout.js"></script>
+<script src="stack_rail.js"></script>
+<script src="seat_plate.js"></script>
 <script src="drag_target_ux.js"></script>
 <script src="combat_preview_ux.js"></script>
 <script src="vorspulen.js"></script>

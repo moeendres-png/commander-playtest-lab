@@ -1027,7 +1027,7 @@ function permanentTile({ card, count }, frame) {
       combatBadge = "🎯 Target";
     }
   }
-  return cardTile(card.name, {
+  const tile = cardTile(card.name, {
     tapped: card.tapped,
     count,
     pt,
@@ -1039,6 +1039,8 @@ function permanentTile({ card, count }, frame) {
     combatBadge,
     objectId: count === 1 ? card.object_id : null
   });
+  tile.classList.add("perm");
+  return tile;
 }
 
 // ---- table ---------------------------------------------------------------------------------
@@ -1104,6 +1106,7 @@ function seatPanel(player, frame) {
     lifeInfo.dangerLevel === "critical" && "life-critical",
     isTargetSeat && "attacked",
     boardEmpty && "board-empty",
+    state.humanSeats.includes(player.seat) && "own",
     isFocused && "focused",
     isCompactTile && "compact-tile",
     player.lost && "out",
@@ -1128,9 +1131,6 @@ function seatPanel(player, frame) {
     lifeInfo.dangerLevel === "critical" && "critical low",
     lifeInfo.eliminated && "eliminated"
   ].filter(Boolean).join(" ");
-  const cmdMatrix = typeof StudioBoardUX !== "undefined"
-    ? StudioBoardUX.buildCommanderMatrix(frame, player.seat, seatName)
-    : null;
   const seatCombatEff = state.combatPreview && state.combatPreview.seatEffects
     ? state.combatPreview.seatEffects[player.seat]
     : null;
@@ -1142,53 +1142,76 @@ function seatPanel(player, frame) {
         ? `${seatCombatEff.certain ? "" : "≈ "}→ ${seatCombatEff.newLife} (${seatCombatEff.delta > 0 ? `+${seatCombatEff.delta}` : seatCombatEff.delta}${seatCombatEff.lethal ? " 💀" : ""})`
         : "≈ open")
     : null;
+  // status pills by priority; the plate shows the first two (the seat border and the title carry the rest)
+  const statusCandidates = [
+    player.lost && h("span", { class: "pill bad", title: "This seat is out of the game" }, "eliminated"),
+    last && winners.includes(player.seat) && h("span", { class: "pill warn" }, "Winner"),
+    humanPending && h("span", { class: "pill warn" }, "It is your turn!"),
+    seatCasting && h("span", { class: "pill casting", title: castingInfo.label }, "✨ Casting"),
+    seatWaiting && !humanPending && h("span", { class: "pill warn", title: "Waiting for a decision" }, "⏳ Waiting"),
+    isTargetSeat && h("span", { class: "pill bad" }, "⚔️ Target"),
+    frame.active_seat === player.seat && h("span", { class: "pill good" }, "active turn")
+  ].filter(Boolean);
+  const ownSeat = state.humanSeats.includes(player.seat);
+  const commanderInfo = frame.commanders ? frame.commanders[player.seat] : null;
+  const poolNode = player.mana_pool
+    ? (typeof StudioPrompts !== "undefined" && StudioPrompts.renderManaPoolPips
+        ? StudioPrompts.renderManaPoolPips(h, player.mana_pool)
+        : h("span", { class: "stat" }, `Mana ${Object.entries(player.mana_pool).map(([color, amount]) => `${amount} ${POOL_COLORS[color] || color}`).join(", ")}`))
+    : null;
+  const plate = StudioSeatPlate.buildPlate(h, {
+    seat: player.seat,
+    own: ownSeat,
+    lifeText: lifeInfo.displayLife,
+    danger: lifeInfo.dangerLevel,
+    name: ownSeat ? `${seatName(player.seat)} · You` : seatName(player.seat),
+    nameTitle: [seatLabel(player.seat), info.deck_id, info.pilot === "Mensch" ? "Human" : null, info.style !== undefined && info.pilot !== "Mensch" ? `AI style ${info.style} (${info.style_name || ""})` : null].filter(Boolean).join(" · "),
+    poison: player.poison,
+    chips: StudioSeatPlate.damageChips(commanderInfo ? commanderInfo.received : []),
+    hasMatrix: Boolean(frame.commanders),
+    onMatrix: () => showCommanderMatrix(frame),
+    statusNodes: [seatDeltaPill, ...statusCandidates.slice(0, 2)].filter(Boolean),
+    extraNodes: [poolNode].filter(Boolean),
+    pickNode: seatAnswerable ? h("button", {
+      type: "button",
+      class: `seat-pick${entryPicked(seatClick) ? " picked" : ""}`,
+      "data-click-key": `seat:${player.seat}`,
+      "aria-label": seatAria(player.seat, seatClick),
+      onclick: (event) => boardClick({ type: "seat", seat: player.seat }, event.currentTarget)
+    }, seatClickText(seatClick)) : null,
+    focusNode: h("button", {
+      type: "button",
+      class: "seat-focus-btn",
+      "aria-pressed": isFocused ? "true" : "false",
+      title: isFocused ? "Back to the table grid" : `Show seat ${player.seat + 1} large in focus`,
+      onclick: () => toggleFocusSeat(player.seat)
+    }, isFocused ? "⊞ Grid" : "🔍 Focus")
+  });
+  const stats = StudioSeatPlate.buildStats(h, {
+    own: ownSeat,
+    handCount: player.hand_count,
+    libraryCount: player.library_count,
+    yardNode: yard,
+    exileNode: exileStat,
+    planNode: info.deck_plan ? h("button", { type: "button", class: "stat link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan") : null
+  });
   return h("div", { class: classes, "data-seat": String(player.seat) },
-    h("div", { class: "seat-head" },
-      h("span", { class: lifeCls, "data-danger": lifeInfo.dangerLevel }, String(lifeInfo.displayLife)),
-      seatDeltaPill,
-      h("b", { class: `s${player.seat}` }, seatName(player.seat)),
-      h("span", null, seatLabel(player.seat)),
-      h("span", { class: "muted" }, info.deck_id || ""),
-      info.pilot === "Mensch" && h("span", { class: "pill good", title: "Controlled by you" }, "Human"),
-      humanPending && h("span", { class: "pill warn" }, "It is your turn!"),
-      seatWaiting && !humanPending && h("span", { class: "pill warn" }, "⏳ Waiting for a decision"),
-      seatCasting && h("span", { class: "pill casting" }, castingInfo.label),
-      frame.active_seat === player.seat && h("span", { class: "pill good" }, "active turn"),
-      isTargetSeat && h("span", { class: "pill bad" }, "⚔️ Target"),
-      seatAnswerable && h("button", {
-        type: "button",
-        class: `seat-pick${entryPicked(seatClick) ? " picked" : ""}`,
-        "data-click-key": `seat:${player.seat}`,
-        "aria-label": seatAria(player.seat, seatClick),
-        onclick: (event) => boardClick({ type: "seat", seat: player.seat }, event.currentTarget)
-      }, seatClickText(seatClick)),
-      info.style !== undefined && info.pilot !== "Mensch" && h("span", { class: "pill", title: `AI style ${info.style} (${info.style_name || ""})` }, `Style ${info.style}`),
-      info.deck_plan && h("span", { class: "pill link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan"),
-      player.lost && h("span", { class: "pill bad" }, "eliminated"),
-      last && winners.includes(player.seat) && h("span", { class: "pill warn" }, "Winner"),
-      h("button", {
-        type: "button",
-        class: "seat-focus-btn",
-        "aria-pressed": isFocused ? "true" : "false",
-        title: isFocused ? "Back to the table grid" : `Show seat ${player.seat + 1} large in focus`,
-        onclick: () => toggleFocusSeat(player.seat)
-      }, isFocused ? "⊞ Grid" : "🔍 Focus")),
-    h("div", { class: "seat-head" },
-      h("span", { class: "stat" }, `Hand ${player.hand_count ?? "?"}`),
-      h("span", { class: "stat" }, `Library ${player.library_count ?? "?"}`),
-      yard,
-      exileStat,
-      player.poison ? h("span", { class: "stat" }, `Poison ${player.poison}`) : null,
-      player.mana_pool
-        ? (typeof StudioPrompts !== "undefined" && StudioPrompts.renderManaPoolPips
-            ? StudioPrompts.renderManaPoolPips(h, player.mana_pool)
-            : h("span", { class: "stat" }, `Mana ${Object.entries(player.mana_pool).map(([color, amount]) => `${amount} ${POOL_COLORS[color] || color}`).join(", ")}`))
-        : null),
-    frame.commanders ? commanderLine(frame.commanders[player.seat] || { commanders: [], received: [] }, cmdMatrix) : null,
-    player.command.length ? h("div", null, h("div", { class: "zone-title" }, "Command zone"), h("div", { class: "cards" }, player.command.map((name, at) => cardTile(name, { small: true, objectId: (player.command_ids || [])[at] })))) : null,
-    h("div", { class: "zone-title" }, `Battlefield (${player.battlefield.length})`),
-    h("div", { class: "cards" }, others.map((item) => permanentTile(item, frame))),
-    lands.length ? h("div", { class: "cards lands" }, lands.map((item) => permanentTile(item, frame))) : null);
+    plate,
+    permLine(player.seat, "others", [...commandTiles(player), ...others.map((item) => permanentTile(item, frame))]),
+    permLine(player.seat, "lands", lands.map((item) => permanentTile(item, frame)), stats));
+}
+// one battlefield row: tiles in a single line, paged with the pills by table_layout.js (#1933)
+function permLine(seat, key, tiles, side) {
+  return h("div", { class: `perm-line ${key}` }, h("div", { class: "perm-row", "data-row-key": `${seat}:${key}` }, tiles), side || null);
+}
+// the command zone stays clickable as before; it now sits first in the row as a marked tile
+function commandTiles(player) {
+  return (player.command || []).map((name, at) => {
+    const tile = cardTile(name, { objectId: (player.command_ids || [])[at], title: `${name} (command zone)` });
+    tile.classList.add("perm", "cmd");
+    tile.append(h("span", { class: "badge cmd-mark", title: "In the command zone" }, "CMD"));
+    return tile;
+  });
 }
 function seatAria(seat, entry) {
   const options = entry.optionIds.map(offeredOption).filter(Boolean);
@@ -1275,31 +1298,23 @@ function commanderRows(ps) {
   }
   return bySeat;
 }
-function commanderLine(info, matrix) {
-  if (!info) return null;
-  const owned = info.commanders.map((c) => h("span", { class: "stat", title: "The engine reports the casts from the command zone, but no commander tax: the page does not work it out." },
-    `${c.name}: ${c.casts === null ? "Casts unknown" : `${c.casts}× from the command zone`} · Tax unknown`));
-  let matrixNodes;
-  if (matrix && Array.isArray(matrix.rows)) {
-    matrixNodes = matrix.rows.length
-      ? matrix.rows.map((r) => h("span", {
-          class: `cmd-dmg-chip${r.level === "lethal" ? " lethal" : r.level === "warn" ? " warn" : ""}`,
-          "data-dmg-level": r.level,
-          title: "Combat damage from this commander to this player, value from the engine (never summed across different commanders)"
-        }, `${r.total} from ${r.fromName} (${r.seatLabel})`, r.badgeText ? ` ${r.badgeText}` : null))
-      : [h("span", { class: "cmd-dmg-chip", title: "The engine reports no commander damage to this player" }, "none")];
-  } else {
-    matrixNodes = info.received.length
-      ? info.received.map((r) => h("span", { class: "stat", title: "Combat damage from this commander to this player, value from the engine" }, `${r.total} from ${r.fromName} (${seatName(r.fromSeat)})`))
-      : [h("span", { class: "stat", title: "The engine reports no commander damage to this player" }, "none")];
-  }
-  return h("div", { class: "commander-line" }, ...owned, h("div", { class: "cmd-dmg-matrix" }, h("span", { class: "muted" }, "Commander damage received:"), ...matrixNodes));
+// The matrix of all seats in one dialog: the engine's own totals per commander, a dash where it reported none.
+function showCommanderMatrix(frame) {
+  finishConfirmModal(false);
+  const box = $("modal-box"); box.textContent = ""; box.className = "plain"; box.dataset.zone = "";
+  const model = StudioSeatPlate.matrix(frame.commanders, frame.players.map((p) => p.seat));
+  box.append(...StudioSeatPlate.buildMatrixDialog(h, model, seatName, () => { $("modal").hidden = true; }));
+  $("modal").hidden = false;
 }
 function pilotStateToFrame(pending) {
   const ps = (pending && pending.pilot_state) || {};
   const playersRaw = Array.isArray(ps.players) ? ps.players : [];
   const activeId = ps.active_player_id;
   let activeSeat = null;
+  const seatOfPlayerId = (playerId) => {
+    const found = typeof playerId === "string" ? playersRaw.find((q) => q && q.player_id === playerId) : null;
+    return found && Number.isInteger(found.seat) ? found.seat : null;
+  };
   const players = playersRaw.map((p) => {
     if (activeId && p.player_id === activeId) activeSeat = p.seat;
     const cardName = (c) => (c && c.face_down ? "(verdeckt)" : (c && c.name) || "?");
@@ -1333,6 +1348,13 @@ function pilotStateToFrame(pending) {
           damage: c.damage
         };
         if (counters) rowCard.counters = counters;
+        // as the engine sends them: a face-down permanent is flagged, the controller and (when the frame
+        // carries it) the owner are named by seat; nothing is inferred
+        if (c && c.face_down === true) rowCard.face_down = true;
+        const controllerSeat = seatOfPlayerId(c && c.controller_id);
+        if (controllerSeat !== null) rowCard.controller_seat = controllerSeat;
+        const ownerSeat = seatOfPlayerId(c && c.owner_id);
+        if (ownerSeat !== null) rowCard.owner_seat = ownerSeat;
         return rowCard;
       }),
       graveyard: (p.graveyard || []).map(cardName),
@@ -1891,6 +1913,7 @@ function renderBridgeBanner() {
   }
   const jarShort = header.bridge_jar_sha256 ? String(header.bridge_jar_sha256).slice(0, 12) : "–";
   banner.textContent = `BRIDGE_AHEAD_OF_QUALIFICATION · Bridge JAR ${jarShort} · Status ${header.bridge_qualification_state || "unknown"} (not covered by the sealed epoch)`;
+  banner.title = banner.textContent;
   banner.hidden = false;
 }
 
@@ -2489,6 +2512,7 @@ function renderStackRail(frame, atLiveTail) {
     ? StudioBoardUX.annotateStackRail(rawRail, state.facts)
     : rawRail;
   if (countBadge) countBadge.textContent = rail.length ? `(${rail.length})` : "";
+  if (typeof StudioStackRail !== "undefined") StudioStackRail.applyTab(StudioStackRail.chooseTab(rail.length, state.sideTab || null));
   if (!rail.length) {
     stack.append(h("span", { class: "muted" }, "empty"));
     return;
@@ -2514,7 +2538,7 @@ function renderStackRail(frame, atLiveTail) {
       ? null
       : cardTile(item.faceDown ? "(verdeckt)" : item.name, { small: true, objectId: item.objectId });
     const rowEl = h("div", {
-      class: `stack-item${item.isTop ? " top" : ""}`,
+      class: `stack-item${item.isTop ? " top" : ""} ${typeof StudioStackRail !== "undefined" ? StudioStackRail.edgeClass(item.controllerSeat) : ""}`.trim(),
       role: "listitem",
       "data-stack-order": String(item.orderNumber || ""),
       "data-stack-object-id": item.objectId || null,
@@ -2897,6 +2921,7 @@ function renderView() {
     if (old) old.replaceWith(panel); else table.append(panel);
   });
   state.seatKeys = keys;
+  if (typeof StudioTableLayout !== "undefined") { StudioTableLayout.fitRows(table); StudioTableLayout.observe(table); }
 
   const now = $("now"); now.textContent = "";
   const rawAskPrompt = typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
@@ -3440,6 +3465,7 @@ async function openGame(gameId) {
   const modeLabel = cohort === StudioCohort.PLAYED ? "Human vs. AI" : cohort === StudioCohort.SIMULATED ? `AI: ${header.pilot || "?"}` : "Origin unknown";
   const seedLabel = header.seed !== undefined && header.seed !== null ? `Seed ${header.seed}` : "Seed unknown";
   $("game-info").textContent = `${seedLabel} · Rules: XMage ${String(header.engine_commit || "").slice(0, 10) || "–"} · Bridge JAR: ${jarShort} · Epoch: ${epochLabel} · ${modeLabel} · started ${header.started_at || "–"}`;
+  $("game-info").title = $("game-info").textContent;
   $("table").classList.toggle("one", (header.seats || []).length <= 1);
   if (state.interactive && state.frames.length) state.index = state.frames.length - 1;
   render();
@@ -3991,6 +4017,7 @@ async function listGames(wanted) {
 }
 async function start() {
   syncRematchButton();
+  if (typeof StudioStackRail !== "undefined") StudioStackRail.mountTabs((tab) => { state.sideTab = tab; if (tab === "log") render(); });
   for (const [delay, label] of SPEEDS) $("speed").append(h("option", { value: String(delay) }, label));
   $("speed").value = String(DEFAULT_AI_DELAY_MS);
   $("speed").title = "Pause before visible AI steps (forced steps and priority passes run without a pause)";
