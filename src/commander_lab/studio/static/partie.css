@@ -45,6 +45,15 @@ pre.error-out{background:var(--panel2);border:1px solid var(--line);border-radiu
 .badge{position:absolute;font-size:var(--fs-xs);font-weight:700;line-height:16px;padding:0 var(--sp-1);border-radius:var(--radius-2);background:color-mix(in srgb,var(--ink-void) 80%,transparent);color:var(--on-dark);font-variant-numeric:tabular-nums}
 .badge.pt{right:2px;bottom:2px}
 .badge.count{left:2px;top:2px;background:var(--accent)}
+.badge.count.badge-all{cursor:pointer;box-shadow:inset 0 0 0 1px var(--on-dark)}
+.badge.count.badge-all:hover{filter:brightness(1.25)}
+.card.group-picked{outline:2px dashed var(--accent);outline-offset:-2px}
+.card.group-all-picked{outline:2px solid var(--accent);outline-offset:-2px}
+.fan-cluster{display:flex;flex-wrap:wrap;gap:var(--sp-1);align-items:flex-start;flex:1 1 100%;border:1px dashed var(--accent);border-radius:var(--radius-2);padding:var(--sp-1)}
+.fan-head{display:flex;align-items:center;gap:var(--sp-2);flex:1 1 100%}
+.fan-title{font-weight:700}
+.fan-picked{color:var(--muted);font-variant-numeric:tabular-nums}
+.attack-plan-pill{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
 .badge.counter{left:2px;bottom:2px;background:var(--good);color:var(--pip-ink)}
 .badge.hurt{color:var(--err-text)}
 #side{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding:var(--sp-3);gap:var(--sp-1)}
@@ -161,6 +170,15 @@ button.stat:hover:not(:disabled){background:none;border:0;color:var(--text)}
 .own-combat[hidden]{display:none}
 .own-combat-title{font-weight:700;color:var(--warn);font-size:var(--fs-s)}
 .own-combat-list{margin:0;padding-left:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-0)}
+/* Clash recaps (#1951, MP-26): passive chips in the right rail, never block input. */
+.recap-rail{display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-2) 0}
+.recap-rail[hidden]{display:none}
+.recap-chip{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:var(--radius-2);padding:var(--sp-2);display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-s)}
+.recap-chip-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2)}
+.recap-chip-title{font-weight:700;color:var(--text)}
+.recap-chip-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:var(--fs-m);line-height:1;padding:var(--sp-0) var(--sp-1)}
+.recap-chip-close:hover{color:var(--text)}
+.recap-chip-lines{margin:0;padding-left:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-0);color:var(--muted)}
 .line.auto-pass{color:var(--muted);font-style:italic}
 
 /* Concede feedback, spectator status, and theme-safe in-app confirmation modal (#1829). */
@@ -168,6 +186,9 @@ button.stat:hover:not(:disabled){background:none;border:0;color:var(--text)}
 .spectator-status[hidden]{display:none}
 .spectator-status.pending{border-color:var(--warn);background:color-mix(in srgb,var(--panel2) 86%,var(--warn) 14%)}
 .spectator-status.eliminated{border-color:var(--bad);background:color-mix(in srgb,var(--panel2) 86%,var(--bad) 14%)}
+.precommit-guard{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;border:1px solid var(--warn);border-radius:var(--radius-2);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-m);line-height:1.35;background:color-mix(in srgb,var(--panel2) 86%,var(--warn) 14%);color:var(--text);margin:var(--sp-2) 0}
+.precommit-guard[hidden]{display:none}
+.precommit-guard-text{font-weight:700}
 .concede-pending-note{border:1px solid var(--warn);border-radius:var(--radius-1);padding:var(--sp-2) var(--sp-2);margin:var(--sp-2) 0;font-size:var(--fs-s);line-height:1.35;background:color-mix(in srgb,var(--panel) 84%,var(--warn) 16%);color:var(--text)}
 .confirm-dialog{display:flex;flex-direction:column;gap:var(--sp-3)}
 .confirm-dialog-title{margin:0;font-size:var(--fs-l);color:var(--text)}
@@ -215,7 +236,7 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .mana-pool-chip.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel2));font-weight:700;opacity:1}
 .mana-pool-count{color:var(--text)}
 
-/* Hand-Fächer am unteren Rand, Hover-Lift mit Text, Karten-Zoom, Spielbarkeit & Mana-Vorschau (#1819, #1820) */
+/* Hand-Karten mit 56px-Streifen, Overflow-Scrollen, Hover-Portal & Mana-Vorschau (#1819, #1820, #1897) */
 .hand-dock{background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 94%,var(--bg)) 0%,var(--panel2) 100%);border-top:2px solid var(--line);padding:var(--sp-2) var(--sp-4) var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-2);position:relative;z-index:8;box-shadow:0 -8px 24px color-mix(in srgb,var(--shadow-tint) 22%,transparent);overflow:visible}
 .hand-dock.own-turn{border-top-color:color-mix(in srgb,var(--good) 70%,var(--accent))}
 .hand-dock-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap}
@@ -226,16 +247,13 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .mana-stage-title{font-weight:700;color:var(--text);display:inline-flex;align-items:center;gap:var(--sp-2)}
 .mana-stage-sources{color:var(--muted);flex:1 1 240px}
 .mana-stage-actions{display:inline-flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
-.cards.hand-fan{display:flex;flex-wrap:nowrap;justify-content:center;align-items:flex-end;gap:0;padding:var(--sp-4) var(--sp-3) var(--sp-2);min-height:158px;width:100%;max-width:100%;overflow:visible;box-sizing:border-box}
+.cards.hand-fan{--hand-card-width:128px;--hand-strip:128px;position:relative;display:flex;flex-wrap:nowrap;justify-content:center;align-items:flex-end;gap:0;padding:var(--sp-4) var(--sp-3) var(--sp-2);min-height:158px;width:100%;max-width:100%;overflow:visible;box-sizing:border-box}
+.cards.hand-fan.hand-overflow{justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scroll-padding:12px;overscroll-behavior-x:contain}
 .cards.hand-fan:not(:has(.hand-card)){min-height:28px;padding:var(--sp-1) var(--sp-3);align-items:center}
-.hand-card{position:relative;flex:0 1 128px;width:128px;min-width:64px;height:158px;border-radius:var(--radius-3);background:var(--panel);border:2px solid var(--line);box-shadow:0 6px 18px color-mix(in srgb,var(--shadow-tint) 35%,transparent);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,margin .16s ease;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;padding:0;text-align:left;color:var(--text);transform-origin:bottom center}
-.cards.hand-fan.fan-sparse .hand-card{margin-left:-8px}
-.cards.hand-fan.fan-normal .hand-card{margin-left:-18px}
-.cards.hand-fan.fan-compact .hand-card{margin-left:-34px}
-.cards.hand-fan.fan-dense .hand-card{margin-left:-48px}
-.cards.hand-fan.fan-ultra .hand-card{margin-left:-62px;flex-basis:114px;width:114px;min-width:52px}
+.hand-card{position:relative;box-sizing:border-box;flex:0 0 var(--hand-card-width);width:var(--hand-card-width);min-width:var(--hand-card-width);height:158px;border-radius:var(--radius-3);background:var(--panel);border:2px solid var(--line);box-shadow:0 6px 18px color-mix(in srgb,var(--shadow-tint) 35%,transparent);transition:box-shadow .16s ease,border-color .16s ease;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;padding:0;text-align:left;color:var(--text);transform-origin:bottom center}
+.cards.hand-fan .hand-card:not(:first-child){margin-left:calc(var(--hand-strip) - var(--hand-card-width))}
 .cards.hand-fan .hand-card:first-child{margin-left:0}
-.hand-card:hover,.hand-card:focus-within,.hand-card:focus-visible{transform:translateY(-26px) scale(1.14);z-index:30;box-shadow:0 16px 32px color-mix(in srgb,var(--shadow-tint) 55%,transparent);border-color:var(--accent)}
+.hand-card:hover,.hand-card:focus-within,.hand-card:focus-visible{z-index:30;box-shadow:0 16px 32px color-mix(in srgb,var(--shadow-tint) 55%,transparent);border-color:var(--accent)}
 .hand-card[data-playability="playable"]{border-color:var(--good);box-shadow:0 0 16px 2px color-mix(in srgb,var(--good) 45%,transparent),0 8px 18px color-mix(in srgb,var(--shadow-tint) 35%,transparent)}
 .hand-card[data-playability="staged"]{border-color:var(--accent);box-shadow:0 0 18px 3px color-mix(in srgb,var(--accent) 65%,transparent);transform:translateY(-14px)}
 .hand-card[data-playability="blocked"]{border-style:dashed;border-color:color-mix(in srgb,var(--warn) 55%,var(--line));opacity:.92}
@@ -260,6 +278,18 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .hand-zoom-btn{position:absolute;top:4px;right:4px;z-index:4;min-height:22px;height:22px;width:24px;padding:0;border-radius:var(--radius-1);border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 84%,transparent);color:var(--text);font-size:var(--fs-xs);line-height:1;opacity:.82}
 .hand-card:hover .hand-zoom-btn,.hand-zoom-btn:focus-visible{opacity:1;border-color:var(--accent)}
 .hand-hover-tip{display:none}
+.hand-scroll-controls{display:inline-flex;align-items:center;gap:var(--sp-1);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
+.hand-scroll-controls[hidden]{display:none}
+.hand-scroll-btn{min-width:30px;min-height:26px;padding:1px var(--sp-2);border:1px solid var(--line);border-radius:var(--radius-1);background:var(--panel2);color:var(--text);cursor:pointer}
+.hand-scroll-btn:hover:not(:disabled){border-color:var(--accent)}
+.hand-scroll-btn:disabled{opacity:.45;cursor:default}
+.hand-scroll-count{color:var(--muted);white-space:nowrap}
+.hand-scroll-dragging{cursor:grabbing;user-select:none;touch-action:pan-y}
+.hand-hover-portal{position:fixed;z-index:60;pointer-events:none;opacity:0;transform:scale(1.4);transform-origin:center center;transition:opacity 150ms ease-out;filter:drop-shadow(0 16px 28px color-mix(in srgb,var(--shadow-tint) 55%,transparent))}
+.hand-hover-portal.is-visible{opacity:1}
+.hand-hover-portal[hidden]{display:none}
+.hand-hover-portal .hand-card{width:100%;min-width:0;height:100%;margin:0!important;transform:none;pointer-events:none}
+.hand-hover-portal .hand-zoom-btn{display:none}
 .card.mana-preview-source img,.card.mana-preview-source .nocard{outline:3px solid var(--warn);box-shadow:0 0 14px 3px color-mix(in srgb,var(--warn) 70%,transparent)}
 .badge.mana-src{left:2px;bottom:2px;background:var(--notice-bg);border:1px solid var(--warn);color:var(--warn)}
 
@@ -289,12 +319,20 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .card-zoom-reason.blocked{border-color:var(--warn)}
 .card-zoom-actions{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:auto}
 .zoom-mini-btn{padding:1px var(--sp-1);min-height:20px;font-size:var(--fs-xs);border-radius:var(--radius-1);margin-left:auto;flex-shrink:0}
-@media (max-width:820px){#modal-box.card-zoom-modal{grid-template-columns:1fr}.hand-card{flex-basis:108px;width:108px;height:148px}}
-@media (prefers-reduced-motion:reduce){.hand-card{transition:none}.hand-card:hover,.hand-card:focus-within,.hand-card:focus-visible{transform:translateY(-8px)}}
+@media (max-width:820px){#modal-box.card-zoom-modal{grid-template-columns:1fr}.cards.hand-fan{--hand-card-width:108px}.hand-card{height:148px}}
+@media (prefers-reduced-motion:reduce){.hand-card,.hand-hover-portal{transition:none}}
 
 /* Durchgehende Phasenleiste, Wartender-Sitz-Signal, Antwort-Modi & Entscheidungsleiste (#1822, #1823) */
 .phase-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);padding:var(--sp-2) var(--s4);background:color-mix(in srgb,var(--panel) 88%,var(--bg));border-bottom:1px solid var(--line);font-size:var(--fs-m)}
 .phase-bar[hidden]{display:none}
+.ticker{display:flex;align-items:center;gap:var(--s4);min-height:24px;padding:2px var(--s4);background:var(--panel2);border-bottom:1px solid var(--line);font-size:var(--fs-s);white-space:nowrap;overflow:hidden}
+.ticker[hidden]{display:none}
+.ticker-lethal{font-weight:700;color:var(--bad);animation:ticker-pulse .8s ease-in-out infinite alternate}
+@keyframes ticker-pulse{from{opacity:1}to{opacity:.45}}
+.ticker-event{overflow:hidden;text-overflow:ellipsis}
+.card.ticker-flash{outline:2px solid var(--accent);box-shadow:0 0 8px var(--glow-warn)}
+.seat.ticker-lethal-seat{border-color:var(--bad);box-shadow:0 0 10px var(--glow-bad)}
+.pill.ticker-lethal-chip{animation:ticker-pulse .8s ease-in-out infinite alternate}
 .phase-track{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-1)}
 .phase-node{display:inline-flex;align-items:center;gap:var(--sp-1);padding:var(--sp-1) var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-weight:600;transition:border-color .15s ease,background-color .15s ease,color .15s ease}
 .phase-node.done{opacity:.68}
@@ -326,6 +364,9 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .seat.board-empty{padding:var(--s2)}
 .seat-focus-btn{padding:var(--sp-0) var(--sp-2);min-height:22px;font-size:var(--fs-s);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--text)}
 .seat-focus-btn:hover{border-color:var(--accent)}
+.seat-grudge-btn{padding:var(--sp-0) var(--sp-2);min-height:22px;font-size:var(--fs-s);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+.seat-grudge-btn:hover{border-color:var(--warn)}
+.seat-grudge-btn[aria-pressed="true"]{border-color:var(--warn);color:var(--warn)}
 #table.focus-mode{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .seat.focused{grid-column:1/-1;order:2;padding:var(--s3);border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
 .seat.focused .card,.seat.focused .card img,.seat.focused .card .nocard{width:92px}
@@ -334,6 +375,22 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .seat.focused .card.tapped img,.seat.focused .card.tapped .nocard{left:18px;top:-18px}
 .seat.compact-tile{order:1;padding:var(--sp-2) var(--sp-3)}
 .seat.compact-tile .zone-title,.seat.compact-tile .cards,.seat.compact-tile .commander-line{display:none}
+/* Tisch-Kontraktion, Gedenk-Plakette & Final-Duell (#1942, MP-17) — reine Anzeige
+   veröffentlichter Frame-Werte (player.lost, Leben, Commander-Schaden je einzelnem
+   Kommandanten). Die Grid-Klassen (seats-N nach Überlebenden, contracted, duel) und die
+   Plaketten-/Duell-Modelle benennt StudioBoardUX (tableContractionModel,
+   contractionGridClasses, duelBalanceModel); partie.js wendet den Layout-Stand nur an,
+   solange keine menschliche Entscheidung offen ist. Platzierung, Verlustgrund und
+   Verursacher sind A-22-Daten und werden nicht publiziert (#1905) — die Plakette zeigt
+   sie als unbekannt, statt sie aus der Ausscheidungs-Reihenfolge abzuleiten. */
+.seat.plaque{border-style:dashed;background:color-mix(in srgb,var(--panel) 84%,var(--bg));padding:var(--sp-2) var(--sp-3)}
+.seat.plaque .zone-title{margin-top:var(--sp-1)}
+.plaque-unknown{display:flex;flex-wrap:wrap;gap:var(--sp-1);margin-top:var(--sp-1);color:var(--muted);font-size:var(--fs-s);font-variant-numeric:tabular-nums}
+.finale-banner{font-weight:800;letter-spacing:.03em;border:1px solid var(--accent);border-radius:var(--radius-pill);padding:var(--sp-0) var(--sp-3);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+#table.duel .seat.duel-seat .card,#table.duel .seat.duel-seat .card img,#table.duel .seat.duel-seat .card .nocard{width:92px}
+#table.duel .seat.duel-seat .card img,#table.duel .seat.duel-seat .card .nocard{height:112px}
+#table.duel .seat.duel-seat .card.tapped{width:112px;height:92px}
+#table.duel .seat.duel-seat .card.tapped img,#table.duel .seat.duel-seat .card.tapped .nocard{left:10px;top:-10px}
 .table-mode-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-2) var(--s4);background:color-mix(in srgb,var(--accent) 12%,var(--panel));border-bottom:1px solid var(--accent);font-size:var(--fs-m)}
 .table-mode-bar[hidden]{display:none}
 .seat.life-warn{border-color:var(--warn);box-shadow:0 0 12px 1px color-mix(in srgb,var(--warn) 45%,transparent)}
@@ -347,6 +404,43 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .cmd-dmg-chip{display:inline-flex;align-items:center;gap:var(--sp-1);padding:1px var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
 .cmd-dmg-chip.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 18%,var(--panel2));color:var(--warn);font-weight:700}
 .cmd-dmg-chip.lethal{border-color:var(--bad);background:var(--bad);color:var(--on-dark);font-weight:800}
+
+/* Passing-Torch-Spotlight, Zugfolge-Kompass & Hufeisen-Arc (#1947, MP-22) — reine Anzeige
+   veröffentlichter Frame-Werte (aktiver Sitz, ausgeschiedene Sitze, beobachtete Zugrichtung).
+   Die Sitzgeometrie benennt StudioBoardUX (Kompass-Knoten auf dem Sitzring, Arc-Rollen
+   bay/wing/self, Wing-Lift in px als Inline-Margin): dieselbe Geometrie ist die Anker-Basis
+   für spätere Brett-Overlays (u. a. die Konflikt-Bögen aus #1950). Der Block steht bewusst
+   hier im Layout-Abschnitt und nicht am Dateiende, damit er mit dem MP-23-Block (#1948,
+   .seat.has-playmat) am Dateiende nicht kollidiert; die Playmat-Regeln bleiben unberührt. */
+.seat.torch-active{border-color:var(--warn);box-shadow:0 0 0 2px var(--warn),0 0 18px color-mix(in srgb,var(--warn) 45%,transparent);filter:brightness(1.07) saturate(1.05)}
+.seat.torch-next{border-color:color-mix(in srgb,var(--warn) 60%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--warn) 55%,transparent)}
+.torch-next-pill{border-color:var(--warn);color:var(--warn);font-weight:700}
+.seat.torch-rest{background:color-mix(in srgb,var(--panel) 93%,var(--bg))}
+.seat.torch-rest .seat-head,.seat.torch-rest .zone-title{opacity:.88}
+.torch-compass{width:46px;height:46px;flex:0 0 auto}
+.torch-ring{fill:none;stroke:var(--line);stroke-width:1.5}
+.torch-arc{fill:none;stroke:var(--warn);stroke-width:2;stroke-linecap:round}
+.torch-arrow-head{fill:var(--warn)}
+.torch-node{fill:var(--panel2);stroke:var(--muted);stroke-width:1}
+.torch-node.active{fill:var(--warn);stroke:var(--warn)}
+.torch-node.next{stroke:var(--warn);stroke-width:2;stroke-dasharray:3 2}
+.torch-node.out{opacity:.35}
+.torch-node-label{fill:var(--text);font-size:9px;font-weight:700;text-anchor:middle;pointer-events:none}
+.torch-node-label.active{fill:var(--gold-fg)}
+.torch-summary{font-variant-numeric:tabular-nums}
+.layout-toggle{display:inline-flex;gap:var(--sp-1);align-items:center}
+.layout-toggle button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
+#table.arc-mode{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seat.arc-wing{order:1}
+.seat.arc-bay{order:2;grid-column:2/4;padding:var(--s3);border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
+.seat.arc-bay .card,.seat.arc-bay .card img,.seat.arc-bay .card .nocard{width:92px}
+.seat.arc-bay .card img,.seat.arc-bay .card .nocard{height:128px}
+.seat.arc-bay .card.tapped{width:128px;height:92px}
+.seat.arc-bay .card.tapped img,.seat.arc-bay .card.tapped .nocard{left:18px;top:-18px}
+.seat.arc-self{order:3;grid-column:1/-1}
+@media (max-width:1180px){#table.arc-mode{grid-template-columns:repeat(2,minmax(0,1fr))}.seat.arc-bay{grid-column:1/-1}}
+@media (max-width:1000px){#table.arc-mode{grid-template-columns:1fr}.seat.arc-bay,.seat.arc-self{grid-column:auto}.seat.arc-wing{margin-top:0!important}}
+@media (prefers-reduced-motion:reduce){.seat.torch-active{filter:none}}
 
 /* Geordneter Stapel & Icon-Kachel-Verlauf mit Trigger-Faltung (#1825) */
 .stack-item{cursor:pointer}
@@ -400,6 +494,10 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .board-arrow-origin.attack{fill:var(--bad)}
 .board-arrow-origin.block{fill:var(--good)}
 .board-arrow-origin.spell,.board-arrow-origin.land,.board-arrow-origin.action{fill:var(--warn)}
+.grudge-links{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:19}
+.board-arrow.grudge{stroke:var(--warn)}
+.board-arrow-origin.grudge{fill:var(--warn)}
+.grudge-arc-label{fill:var(--text);font-size:11px;font-weight:600;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
 .target-mode-pill{display:inline-flex;align-items:center;gap:var(--sp-1);padding:var(--sp-0) var(--sp-2);border-radius:var(--radius-pill);background:color-mix(in srgb,var(--accent) 20%,var(--panel2));border:1px solid var(--accent);color:var(--accent);font-size:var(--fs-s);font-weight:700}
 
 /* Oracle's-Eye Kampf-Ergebnis-Vorschau (#1827) */
@@ -429,4 +527,100 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .card .badge.preview-dies{background:var(--bad);color:var(--bad-fg)}
 .card .badge.preview-survives{background:var(--good);color:var(--on-dark)}
 .card .badge.preview-uncertain{background:var(--warn);color:var(--pip-ink)}
+/* Scale Theatre (MP-27, #1952): weight classes of aggregated stack tiles scale frame and
+   shadow with the published count — the DOM stays O(1) per exact-state stack. Bronze is a
+   gold/bad mix of the theme tokens; the swarm tier gets a double frame. */
+.card.scale-w1 img,.card.scale-w1 .nocard{box-shadow:2px 2px 0 color-mix(in srgb,var(--line) 70%,transparent)}
+.card.scale-w2 img,.card.scale-w2 .nocard{border-color:color-mix(in srgb,var(--warn) 65%,var(--bad));box-shadow:2px 0 0 color-mix(in srgb,var(--warn) 65%,var(--bad)),0 2px 0 color-mix(in srgb,var(--warn) 65%,var(--bad)),2px 2px 0 color-mix(in srgb,var(--warn) 65%,var(--bad))}
+.card.scale-w3 img,.card.scale-w3 .nocard{border-color:var(--warn);box-shadow:3px 0 0 var(--warn),0 3px 0 var(--warn),3px 3px 0 var(--warn),0 0 10px color-mix(in srgb,var(--warn) 45%,transparent)}
+.card.scale-w4 img,.card.scale-w4 .nocard{border-color:var(--warn);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--warn),0 0 14px color-mix(in srgb,var(--warn) 55%,transparent)}
+.badge.sumpt{right:2px;top:2px;background:var(--warn);color:var(--pip-ink)}
+/* Keyword badges (#2030, N4): up to three printed keywords on the tile's lower edge,
+   above the P/T and counter line; hover/focus shows the reminder sentence (title).
+   The zoom lists every keyword with the same sentences (card-zoom-keywords). */
+.kw-row{position:absolute;left:50%;transform:translateX(-50%);bottom:20px;display:flex;gap:2px;justify-content:center}
+.badge.kw{position:static;white-space:nowrap;cursor:help;border:1px solid color-mix(in srgb,var(--on-dark) 35%,transparent)}
+.badge.kw.more{background:var(--panel2);color:var(--text)}
+.card-zoom-keywords{display:flex;flex-direction:column;gap:var(--sp-1)}
+.card-zoom-keywords-title{font-size:var(--fs-s);font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:var(--track-micro)}
+.card-zoom-keyword{display:flex;gap:var(--sp-2);align-items:baseline;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-2);padding:var(--sp-1) var(--sp-2);font-size:var(--fs-s)}
+.card-zoom-keyword .kw-name{font-weight:700;white-space:nowrap}
+.card-zoom-keyword .kw-text{color:var(--muted)}
+#stack.stack-war{border:2px solid var(--warn);border-radius:var(--radius-2);box-shadow:0 0 0 1px var(--bad),0 0 12px color-mix(in srgb,var(--bad) 55%,transparent);padding:var(--sp-1)}
+.stack-war-banner{font-weight:700;font-size:var(--fs-s);color:var(--warn);border:1px solid var(--bad);border-radius:var(--radius-2);background:color-mix(in srgb,var(--bad) 14%,var(--panel2));padding:var(--sp-1) var(--sp-2);font-variant-numeric:tabular-nums}
+#game.stack-war-dim #table .seat{opacity:.85}
+.tax-plaque{display:inline-flex;align-items:center;padding:1px var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--line);font-size:var(--fs-xs);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tax-plaque.amber{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 18%,var(--panel2));color:var(--warn)}
+.tax-plaque.crimson{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,var(--panel2));color:var(--bad);box-shadow:0 0 0 1px var(--warn)}
+.fortress-line{height:4px;border-radius:var(--radius-pill);background:var(--panel2);overflow:hidden;margin-top:var(--sp-1)}
+.fortress-line .fortress-fill{display:block;height:100%;background:var(--good)}
+.fortress-line.tier-2{height:6px;box-shadow:0 0 8px color-mix(in srgb,var(--good) 60%,transparent)}
+#fx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 @media (prefers-reduced-motion:reduce){.dragging-source,.card.drop-target-hover,.card.target-aimed,.seat.drop-target-hover,.seat.target-aimed{transform:none}}
+
+/* MP-23 (#1948): AI-seat playmat identity — dimmed, blurred commander art as the seat mat
+   (<=14% opacity + blur(6px) over the playmat base var(--ink-1), #11141A in the dark theme),
+   a geometric seat emblem (identity by shape, never colour alone) and public style tags.
+   Only .seat.has-playmat panels change; the block is self-contained so the following
+   seatPanel packages (#1947, #1942) build on the plain panel rules above. */
+.seat.has-playmat{position:relative;overflow:hidden;background:var(--ink-1)}
+.seat-playmat{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.14;filter:blur(6px);pointer-events:none;z-index:0}
+.seat.has-playmat>*:not(.seat-playmat){position:relative;z-index:1}
+.seat-emblem{display:inline-block;width:14px;height:14px;flex:0 0 auto;background:var(--muted)}
+.seat[data-seat="0"] .seat-emblem{background:var(--seat-1)}
+.seat[data-seat="1"] .seat-emblem{background:var(--seat-2)}
+.seat[data-seat="2"] .seat-emblem{background:var(--seat-3)}
+.seat[data-seat="3"] .seat-emblem{background:var(--seat-4)}
+.seat[data-seat="4"] .seat-emblem{background:var(--seat-5)}
+.seat[data-seat="5"] .seat-emblem{background:var(--seat-6)}
+.seat-emblem.shape-circle{border-radius:50%}
+.seat-emblem.shape-triangle{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.seat-emblem.shape-square{border-radius:2px}
+.seat-emblem.shape-diamond{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.seat-emblem.shape-pentagon{clip-path:polygon(50% 0,100% 38%,81% 100%,19% 100%,0 38%)}
+.seat-emblem.shape-hexagon{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.seat-emblem.shape-cross{clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
+.seat-emblem.shape-octagon{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.seat-tag{border-color:var(--line-strong);font-weight:600}
+
+/* Director mode (#1953, MP-28): entry panel, tempo switch, life chart, full-height stage */
+.director-panel{background:var(--panel2);border:2px solid var(--accent);border-radius:var(--radius-2);padding:var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-2);margin-bottom:var(--sp-1)}
+.director-panel[hidden]{display:none}
+.director-panel.entry{border-color:var(--line-strong)}
+.director-title{margin:0;font-size:var(--fs-base);color:var(--text);border-bottom:0;padding-bottom:0}
+.director-summary{margin:0;padding-left:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-0);font-size:var(--fs-s);color:var(--muted)}
+.director-actions{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.director-tempos{display:flex;gap:var(--sp-1);flex-wrap:wrap}
+.director-tempos button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.director-status{margin:0;font-size:var(--fs-s);color:var(--muted);line-height:1.35}
+.director-chart{width:100%;height:72px;display:block;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-1)}
+.director-line{fill:none;stroke-width:2}
+.director-line.dl-0,.director-dot.dl-0{stroke:var(--seat-1)}
+.director-line.dl-1,.director-dot.dl-1{stroke:var(--seat-2)}
+.director-line.dl-2,.director-dot.dl-2{stroke:var(--seat-3)}
+.director-line.dl-3,.director-dot.dl-3{stroke:var(--seat-4)}
+.director-line.dl-4,.director-dot.dl-4{stroke:var(--seat-5)}
+.director-line.dl-5,.director-dot.dl-5{stroke:var(--seat-6)}
+.director-dot{fill:none}
+.director-legend{display:flex;gap:var(--sp-1) var(--sp-3);flex-wrap:wrap;font-size:var(--fs-s);font-variant-numeric:tabular-nums}
+body.director-mode #hand-dock{display:none}
+body.director-mode #game{flex:1 1 auto;min-height:0}
+
+/* Near-hand dock (#1936, MP-06 partial form): fixed command zone left of the hand fan and the
+   castable tray (exile/graveyard, zone pill per entry) on its right. Both areas sit outside the
+   scrolling #hand element, so they stay fixed and distinguishable while the hand scrolls. */
+.near-hand-row{display:flex;align-items:flex-start;gap:var(--sp-3);width:100%;box-sizing:border-box}
+.near-hand-row .cards.hand-fan{flex:1 1 auto;min-width:0;width:auto}
+.near-command{flex:0 0 auto;max-width:220px;display:flex;flex-direction:column;gap:var(--sp-1);padding-top:var(--sp-4)}
+.near-command[hidden]{display:none}
+.near-command .cards{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.near-command-tax{font-size:var(--fs-xs);color:var(--muted);line-height:1.35}
+.castable-tray{flex:0 0 auto;max-width:240px;display:flex;flex-direction:column;gap:var(--sp-1);padding-top:var(--sp-4)}
+.castable-tray[hidden]{display:none}
+.castable-card{display:flex;align-items:center;gap:var(--sp-2);text-align:left;padding:var(--sp-1) var(--sp-2);border:1px solid var(--good);border-radius:var(--radius-2);background:var(--panel);color:var(--text);cursor:pointer;font-size:var(--fs-s)}
+.castable-card:hover{border-color:var(--accent)}
+.castable-zone-pill{flex:0 0 auto}
+.castable-zone-pill[data-zone="exile"]{border-color:var(--warn)}
+.castable-zone-pill[data-zone="graveyard"]{border-color:var(--muted)}
+.castable-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:820px){.near-hand-row{flex-wrap:wrap}.near-command,.castable-tray{max-width:100%;padding-top:var(--sp-1)}}

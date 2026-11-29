@@ -10,8 +10,6 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
-
 STATIC = Path(__file__).resolve().parents[2] / "src" / "commander_lab" / "studio" / "static"
 
 
@@ -294,7 +292,7 @@ const fetchStub = async (path, options = {}) => {
   return { ok: true, json: async () => ({}) };
 };
 
-const files = ['ui.js', 'commander.js', 'turn_bar.js', 'vorspulen.js', 'boardclick.js', 'replay.js', 'play_p1a.js', 'follow.js', 'cohort.js', 'partie.js'];
+const files = ['ui.js', 'commander.js', 'turn_bar.js', 'vorspulen.js', 'boardclick.js', 'replay.js', 'play_p1a.js', 'follow.js', 'snapshot_store.js', 'cohort.js', 'partie.js'];
 let src = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n;\n');
 src = src.replace(/\nstart\(\);\s*$/, '\n');
 const make = new Function(

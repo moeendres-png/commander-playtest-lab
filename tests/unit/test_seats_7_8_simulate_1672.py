@@ -56,8 +56,6 @@ from tests.unit.test_ws223_cardinality_regression import (
     _scenario,
 )
 
-pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
-
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = ROOT / "src/commander_lab/studio/static"
 SEVEN_EIGHT = (7, 8)

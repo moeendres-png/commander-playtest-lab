@@ -429,23 +429,12 @@ def _parser() -> argparse.ArgumentParser:
         "experiment",
         help="start a paired series from an experiment plan file (B2), or rebuild the index",
     )
-    experiment.add_argument(
-        "action",
-        nargs="?",
-        choices=["fingerprints"],
-        help="fingerprints: print the values the plan registers now (read-only preview)",
-    )
     experiment.add_argument("--plan", default=None, help="plan JSON (the same as the web form)")
     experiment.add_argument(
         "--rebuild-index", action="store_true", help="rebuild the index from the files"
     )
     experiment.add_argument("--workers", type=int, default=None)
     experiment.add_argument("--games-per-jvm", type=int, default=None)
-    experiment.add_argument(
-        "--confirm-fingerprint-deviation",
-        action="store_true",
-        help="start although a fingerprint differs or is unknown (the run carries the note)",
-    )
     commands.add_parser("games")
     outcomes = commands.add_parser(
         "card-outcomes",
@@ -1249,19 +1238,6 @@ def _experiment(args: argparse.Namespace) -> int:
         try:
             raw = json.loads(Path(args.plan).read_text(encoding="utf-8"))
             plan = experiments.ExperimentPlan.model_validate(raw)
-            if args.action == "fingerprints":
-                print(
-                    json.dumps(
-                        {
-                            "schema": "studio-experiment-fingerprints-1",
-                            "fingerprints": experiments.registered_fingerprints(
-                                store, folder, plan
-                            ),
-                        },
-                        indent=2,
-                    )
-                )
-                return 0
 
             def start(settings: dict[str, object]) -> paired_series.PairedSeriesJob:
                 return paired_series.paired_series_manager.start_series(
@@ -1272,13 +1248,7 @@ def _experiment(args: argparse.Namespace) -> int:
                     games_per_jvm=args.games_per_jvm,
                 )
 
-            started = experiments.start_experiment(
-                store,
-                folder,
-                plan,
-                start_series=start,
-                confirm_fingerprint_deviation=args.confirm_fingerprint_deviation,
-            )
+            started = experiments.start_experiment(store, folder, plan, start_series=start)
         except (OSError, ValueError, ValidationError, KeyError, RuntimeError) as error:
             print(f"error: {error}", file=sys.stderr)
             return 2
