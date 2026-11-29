@@ -106,7 +106,8 @@ class PoolCard(_Shape):
     basic: bool
     produced_mana: str
     edhrec_rank: int | None
-    game_changer: bool
+    # Always sent; null when the card data does not publish the flag (unknown, never "no").
+    game_changer: bool | None
     has_back: bool
     has_image: bool
     image_url_front: str | None
