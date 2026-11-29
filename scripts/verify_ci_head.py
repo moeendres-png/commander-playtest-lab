@@ -329,7 +329,8 @@ def _required_job_row(candidates: list[dict[str, Any]], name: str) -> dict[str, 
     row FAIL, otherwise it is INCOMPLETE, never PASS.
     """
     if len(candidates) <= 1:
-        return _job_row(candidates[0] if candidates else None, name)
+        only = next(iter(candidates), None)  # zero or exactly one candidate: no pick among several
+        return _job_row(only, name)
     rows = [_job_row(job, name) for job in candidates]
     verdict = "FAIL" if any(row["verdict"] == "FAIL" for row in rows) else "INCOMPLETE"
     return {
