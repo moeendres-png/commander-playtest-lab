@@ -1247,7 +1247,7 @@ def test_web_refuses_a_time_limit_for_a_human_seat(
         },
     )
     assert refused.status_code == 422
-    assert "Zeitlimit" in refused.text
+    assert "time limit" in refused.text
 
 
 def test_server_refuses_five_and_six_seat_tables_with_a_clear_reason(
