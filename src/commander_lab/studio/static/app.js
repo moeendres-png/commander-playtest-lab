@@ -3010,6 +3010,8 @@ function renderCut(body) {
 function deckDeps(tab) {
   return {
     h, api, entries, fail, roleName,
+    card: (cardId) => state.byId.get(cardId),
+    cardImageUrl,
     open: (cardId) => { const card = state.byId.get(cardId); if (card) openCard(card); },
     token: () => state.renderToken,
     isCurrent: (token) => token === state.renderToken && state.tab === tab,

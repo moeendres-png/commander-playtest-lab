@@ -618,3 +618,53 @@ body.build-studio .quick-add-foot {
     animation: none;
   }
 }
+
+/* Goldfish-Light (B3): the drawn starting hand as a fan of card images. */
+body.build-studio .goldfish-fan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  padding: var(--sp-3) var(--sp-2) var(--sp-2);
+}
+
+body.build-studio .goldfish-card {
+  width: 118px;
+  margin-left: -30px;
+  position: relative;
+  transform: rotate(var(--gf-rot, 0deg)) translateY(var(--gf-lift, 0px));
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+body.build-studio .goldfish-card:first-child {
+  margin-left: 0;
+}
+
+body.build-studio .goldfish-card:hover {
+  transform: rotate(0deg) translateY(-8px);
+  z-index: 3;
+}
+
+body.build-studio .goldfish-img {
+  width: 100%;
+  display: block;
+  border-radius: 6px;
+}
+
+body.build-studio .goldfish-card-name {
+  font-size: var(--fs-s);
+  margin-top: var(--s1);
+  overflow-wrap: anywhere;
+}
+
+body.build-studio .goldfish-badges {
+  margin-top: var(--s1);
+}
+
+body.build-studio .goldfish-bottomed {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+
+body.build-studio .goldfish-series-row {
+  margin: 0 0 var(--s1);
+}
