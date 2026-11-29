@@ -73,7 +73,7 @@ const StudioBoardUX = (() => {
 
   function formatSeatName(seat, seatNameFn) {
     if (typeof seatNameFn === "function") return seatNameFn(seat);
-    return Number.isInteger(seat) ? `Sitz ${seat + 1}` : "?";
+    return Number.isInteger(seat) ? `Seat ${seat + 1}` : "?";
   }
 
   // Pairwise engine-published commander damage (never summed across commanders, never derives tax).
@@ -90,7 +90,7 @@ const StudioBoardUX = (() => {
       return {
         name,
         casts,
-        castsLabel: casts === null ? "Casts unbekannt" : `${casts}× aus der Kommandozone`,
+        castsLabel: casts === null ? "Casts unknown" : `${casts}× from the command zone`,
       };
     });
     const rows = (Array.isArray(info.received) ? info.received : [])
@@ -99,7 +99,7 @@ const StudioBoardUX = (() => {
         const fromName = hit && typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?";
         const total = hit && Number.isFinite(hit.total) ? Number(hit.total) : 0;
         const level = commanderDamageLevel(total);
-        const badgeText = level === "lethal" ? "☠ 21+ Tödlich" : level === "warn" ? "⚠ 15+" : "";
+        const badgeText = level === "lethal" ? "☠ 21+ Lethal" : level === "warn" ? "⚠ 15+" : "";
         return {
           fromSeat,
           fromName,
@@ -205,13 +205,13 @@ const StudioBoardUX = (() => {
 
   function extractCardFromStackName(rawName, knownFacts) {
     const s = stripMarkupText(rawName);
-    if (!s || s === "(verdeckt)" || s === "verdeckt") return null;
+    if (!s || s === "(verdeckt)" || s === "face down") return null;
     let candidate = s;
-    const abilityMatch = /^(?:stack ability|Fähigkeit:?)\s*\((.+)\)$/i.exec(s);
+    const abilityMatch = /^(?:stack ability|Ability:?)\s*\((.+)\)$/i.exec(s);
     if (abilityMatch) {
       candidate = abilityMatch[1];
-    } else if (/^Fähigkeit:\s*/i.test(s)) {
-      candidate = s.replace(/^Fähigkeit:\s*/i, "");
+    } else if (/^Ability:\s*/i.test(s)) {
+      candidate = s.replace(/^Ability:\s*/i, "");
     } else if (!/^stack ability/i.test(s)) {
       return candidate;
     }
@@ -258,13 +258,13 @@ const StudioBoardUX = (() => {
       const rawTopName = topObj
         ? (topObj.face_down ? "(verdeckt)" : topObj.name || "")
         : (stackList[0] || "");
-      const cleanTop = rawTopName === "(verdeckt)" ? "Verdeckter Zauber" : stripMarkupText(rawTopName);
+      const cleanTop = rawTopName === "(verdeckt)" ? "Face-down spell" : stripMarkupText(rawTopName);
       if (controllerSeat !== null) {
         return {
           seat: controllerSeat,
           kind: "stack",
-          sourceName: cleanTop || "Zauber/Fähigkeit",
-          label: cleanTop ? `✨ Wirkt: ${cleanTop}` : "✨ Auf dem Stapel",
+          sourceName: cleanTop || "Spell/ability",
+          label: cleanTop ? `✨ Casting: ${cleanTop}` : "✨ On the stack",
         };
       }
     }
@@ -279,7 +279,7 @@ const StudioBoardUX = (() => {
         seat: actorSeat,
         kind: "casting",
         sourceName: src || null,
-        label: src ? `✨ Wirkt: ${src}` : "✨ Wirkt gerade",
+        label: src ? `✨ Casting: ${src}` : "✨ Casting now",
       };
     }
     return null;
@@ -289,12 +289,12 @@ const StudioBoardUX = (() => {
     const items = Array.isArray(rail) ? rail : [];
     return items.map((item, idx) => {
       const orderNumber = idx + 1;
-      const orderLabel = idx === 0 ? "#1 · löst zuerst auf" : `#${orderNumber}`;
-      const kindLabel = item.faceDown ? "Verdeckt" : item.isAbility ? "Fähigkeit" : "Zauber";
+      const orderLabel = idx === 0 ? "#1 · resolves first" : `#${orderNumber}`;
+      const kindLabel = item.faceDown ? "Face down" : item.isAbility ? "Ability" : "Spell";
       const targetSummary =
         item.targetsPublished && Array.isArray(item.targets) && item.targets.length
           ? item.targets.join(", ")
-          : "kein Ziel veröffentlicht";
+          : "no target published";
       let zoomCardName = null;
       if (!item.faceDown) {
         if (!item.isAbility && item.name) {
@@ -319,9 +319,9 @@ const StudioBoardUX = (() => {
     // Remove verbose parenthetical reminder text
     s = s.replace(/\([^()]{20,}\)/g, "").replace(/\s+/g, " ").trim();
     // Collapse "Card — Ability prose..." or "Auslöser: Card: Ability prose..." into concise action
-    const abilityMatch = /^(?:Fähigkeit:|Auslöser:|stack ability)\s*\(?([^:()]+):/i.exec(s);
+    const abilityMatch = /^(?:Ability:|Trigger:|stack ability)\s*\(?([^:()]+):/i.exec(s);
     if (abilityMatch) {
-      return `Auslöser: ${abilityMatch[1].trim()}`;
+      return `Trigger: ${abilityMatch[1].trim()}`;
     }
     const dashParts = s.split(" — ");
     if (dashParts.length >= 2 && dashParts[1].length > 26) {
@@ -354,7 +354,7 @@ const StudioBoardUX = (() => {
     const f = frame && typeof frame === "object" ? frame : {};
     const decClass = String(f.decision_class || "");
     const rawText = stripMarkupText(ansText || "");
-    const privateHidden = Boolean(f.private_selection) || rawText.includes("verdeckt");
+    const privateHidden = Boolean(f.private_selection) || rawText.includes("(verdeckt)") || rawText.includes("in secret");
     let sourceCard = null;
     if (!privateHidden && f.source && f.source !== "(verdeckt)") {
       sourceCard = extractCardFromStackName(String(f.source), knownFacts);
@@ -381,8 +381,8 @@ const StudioBoardUX = (() => {
     const lower = rawText.toLowerCase();
     const isTrigger =
       decClass === "trigger_order" ||
-      lower.includes("auslöser") ||
-      lower.includes("ausgelöst") ||
+      lower.includes("trigger") ||
+      lower.includes("triggered") ||
       lower.includes("stack ability") ||
       (f.source && /^stack ability/i.test(String(f.source)));
 
@@ -391,19 +391,19 @@ const StudioBoardUX = (() => {
     if (isTrigger) {
       icon = "⚡";
       kind = "trigger";
-    } else if (lower.includes("land spielen") || lower.startsWith("spiele ") && !lower.includes("zauber")) {
+    } else if (lower.includes("play land") || lower.startsWith("play ") && !lower.includes("spell")) {
       icon = "🌱";
       kind = "land";
-    } else if (lower.includes("zauber wirken") || lower.startsWith("wirke ")) {
+    } else if (lower.includes("cast spell") || lower.startsWith("cast ")) {
       icon = "✨";
       kind = "cast";
-    } else if (decClass === "declare_attacker" || lower.includes("greift ")) {
+    } else if (decClass === "declare_attacker" || lower.includes("attacks ") || lower.includes("does not attack")) {
       icon = "⚔️";
       kind = "attack";
-    } else if (decClass === "declare_blocker" || lower.includes("blockt")) {
+    } else if (decClass === "declare_blocker" || lower.includes("blocks") || lower.includes("does not block")) {
       icon = "🛡️";
       kind = "block";
-    } else if (decClass === "target" || decClass === "target_amount" || lower.startsWith("ziel")) {
+    } else if (decClass === "target" || decClass === "target_amount" || lower.startsWith("target")) {
       icon = "🎯";
       kind = "target";
     } else if (decClass === "mana_payment" || lower.includes("mana")) {
@@ -435,7 +435,7 @@ const StudioBoardUX = (() => {
       cardName: sourceCard,
       collapseKey,
       collapseTitle: kind === "trigger"
-        ? `Auslöser: ${sourceCard || shortText.replace(/^Auslöser:\s*/i, "")}`
+        ? `Trigger: ${sourceCard || shortText.replace(/^Trigger:\s*/i, "")}`
         : shortText,
     };
   }

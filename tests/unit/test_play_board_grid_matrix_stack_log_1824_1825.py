@@ -31,7 +31,7 @@ def test_board_ux_life_matrix_spotlight_stack_and_log() -> None:
         f"""
 {play_p1a_js}
 {board_js}
-const seatName = (s) => `Sitz ${{s + 1}}`;
+const seatName = (s) => `Seat ${{s + 1}}`;
 
 // 1. Grid mode classes for 2..6 seats + focus toggle
 const grid6 = StudioBoardUX.gridModeClass(6, null);
@@ -86,13 +86,13 @@ const stackRail = StudioBoardUX.annotateStackRail(rawRail, {{ "Rhystic Study": {
 
 // 6. Log classification & concise shortText without verbose rule-text dumps
 const longAbilityLog = StudioBoardUX.classifyLogEntry(
-  {{ seat: 2, decision_class: "trigger_order", source: "Rhystic Study", prompt: "Reihenfolge der ausgelösten Fähigkeiten wählen" }},
-  "Fähigkeit: Rhystic Study: Whenever an opponent casts a spell, you may draw a card unless that player pays {{1}}.",
+  {{ seat: 2, decision_class: "trigger_order", source: "Rhystic Study", prompt: "Choose the order of the triggered abilities" }},
+  "Ability: Rhystic Study: Whenever an opponent casts a spell, you may draw a card unless that player pays {{1}}.",
   {{ "Rhystic Study": {{ type_line: "Enchantment" }} }}
 );
 const hiddenLog = StudioBoardUX.classifyLogEntry(
   {{ seat: 1, decision_class: "choose_object", private_selection: true, source: "(verdeckt)" }},
-  "wählt verdeckt (bis zum Spielende nicht sichtbar)",
+  "chooses in secret (hidden until the game ends)",
   {{ "Secret Card": {{ type_line: "Instant" }} }}
 );
 
@@ -113,7 +113,7 @@ console.log(JSON.stringify({{
 
     rows = out["matrix"]["rows"]
     assert [r["level"] for r in rows] == ["lethal", "warn", "normal"]
-    assert "Tödlich" in rows[0]["badgeText"]
+    assert "Lethal" in rows[0]["badgeText"]
     assert "15+" in rows[1]["badgeText"]
     assert rows[2]["total"] == 14 and rows[2]["badgeText"] == ""
 
@@ -124,11 +124,11 @@ console.log(JSON.stringify({{
 
     rail = out["stackRail"]
     assert len(rail) == 3
-    assert rail[0]["orderLabel"].startswith("#1") and "löst zuerst auf" in rail[0]["orderLabel"]
+    assert rail[0]["orderLabel"].startswith("#1") and "resolves first" in rail[0]["orderLabel"]
     assert rail[1]["orderLabel"] == "#2" and rail[1]["zoomCardName"] == "Rhystic Study"
     assert rail[2]["orderLabel"] == "#3" and "Cultivate" in rail[2]["zoomCardName"]
     assert rail[0]["targetSummary"] == "Cultivate"
-    assert rail[1]["targetSummary"] == "Sitz 1"
+    assert rail[1]["targetSummary"] == "Seat 1"
 
     assert out["longAbilityLog"]["icon"] == "⚡"
     assert out["longAbilityLog"]["kind"] == "trigger"
@@ -320,7 +320,7 @@ for (let i = 0; i < 45; i++) {{
     active_seat: i % 6,
     seat: i % 6,
     decision_class: "priority",
-    prompt: "Priorität: wähle eine Aktion",
+    prompt: "Priority: choose an action",
     options: 2,
     chosen: [`Sol Ring — Activate: {{T}}: Add {{C}}{{C}}.`],
     source: "Sol Ring",
@@ -345,9 +345,9 @@ for (let t = 0; t < 6; t++) {{
     active_seat: 0,
     seat: 2,
     decision_class: "trigger_order",
-    prompt: "Auslöser sortieren",
+    prompt: "Sort triggers",
     options: 2,
-    chosen: ["Fähigkeit: Rhystic Study: Whenever an opponent casts a spell, draw a card."],
+    chosen: ["Ability: Rhystic Study: Whenever an opponent casts a spell, draw a card."],
     source: "Rhystic Study",
     players: players6,
     stack: ["Counterspell", "Sol Ring", "Cultivate"],

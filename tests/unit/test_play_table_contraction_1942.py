@@ -164,7 +164,7 @@ console.log(JSON.stringify({
             "seatLabel": "Seat 3",
             "total": 21,
             "level": "lethal",
-            "badgeText": "☠ 21+ Tödlich",
+            "badgeText": "☠ 21+ Lethal",
         }
     ]
     assert seat0["dealtToOpponent"] == [
@@ -187,7 +187,7 @@ console.log(JSON.stringify({
             "seatLabel": "Seat 3",
             "total": 21,
             "level": "lethal",
-            "badgeText": "☠ 21+ Tödlich",
+            "badgeText": "☠ 21+ Lethal",
         }
     ]
     assert out["deadSeat"] is None and out["notDuel"] is None
@@ -605,7 +605,7 @@ __PARTIE_JS__
     # Finished end frame: classic full board, no contraction, no plaque.
     assert out["end"]["tableClass"] == "seats-6"
     assert out["end"]["plaqueSeats"] == []
-    assert "ausgeschieden" in out["end"]["seat5Text"]
+    assert "eliminated" in out["end"]["seat5Text"]
     # Prompt guard: with a human decision open, a newly published elimination
     # (seat 3) does NOT move the layout; once the prompt is gone it applies.
     assert out["liveBase"]["tableClass"] == "seats-5 contracted"
