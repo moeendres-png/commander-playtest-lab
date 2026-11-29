@@ -3211,6 +3211,86 @@ function filterLog() {
     node.hidden = !hay.includes(q);
   }
 }
+// ---- PLAY audio (MP-16, #1941): Web-Audio-Murmur-Gate ---------------------
+// Sounds are derived only from engine-confirmed frames, and only for frames
+// that arrive live after a game's initial load (audioLiveArmed) — never for
+// replayed or backfilled history. The engine itself lives in audio_ux.js.
+let audioEngine = null;
+let audioLiveArmed = false;
+function armAudioLive() { audioLiveArmed = true; }
+function disarmAudioLive() { audioLiveArmed = false; }
+function studioAudio() {
+  if (audioEngine || typeof StudioAudioUX === "undefined") return audioEngine;
+  try {
+    audioEngine = StudioAudioUX.createEngine();
+    audioEngine.attach();
+  } catch (error) { audioEngine = null; }
+  return audioEngine;
+}
+function audioTargetSeat(frame) {
+  const attacks = frame && frame.combat && Array.isArray(frame.combat.attacks) ? frame.combat.attacks : [];
+  for (const attack of attacks) {
+    const raw = attack && attack.target !== null && attack.target !== undefined ? String(attack.target) : "";
+    if (!raw) continue;
+    const sitz = /^Sitz\s+(\d+)$/.exec(raw);
+    if (sitz) return Number(sitz[1]) - 1;
+    for (const player of frame.players || []) {
+      if (raw === seatName(player.seat) || raw === seatLabel(player.seat)) return player.seat;
+    }
+  }
+  return null;
+}
+function emitAudioForFrames(from) {
+  // Audio must never disturb the game (FEEL-35): the whole derivation runs
+  // fail-closed — a malformed frame or an engine error ends the sound for
+  // this batch, never the load it rides on.
+  try {
+  const engine = studioAudio();
+  if (!engine || !audioLiveArmed) return;
+  const battlefieldCount = (frame) => (frame.players || []).reduce((sum, p) => sum + (Array.isArray(p.battlefield) ? p.battlefield.length : 0), 0);
+  for (let index = from; index < state.frames.length; index += 1) {
+    const frame = state.frames[index];
+    const before = index > 0 ? state.frames[index - 1] : null;
+    const view = {
+      humanSeats: state.humanSeats || [],
+      humanSeat: (state.humanSeats || [])[0],
+      seatCount: Array.isArray(frame.players) ? frame.players.length : 0
+    };
+    if (before) {
+      for (const player of frame.players || []) {
+        const old = (before.players || []).find((entry) => entry.seat === player.seat);
+        if (!old) continue;
+        if (!old.lost && player.lost) engine.play({ kind: "elimination", actorSeat: player.seat }, view);
+        if (typeof old.hand_count === "number" && typeof player.hand_count === "number" && player.hand_count > old.hand_count) {
+          engine.play({ kind: "draw", actorSeat: player.seat }, view);
+        }
+      }
+      if (battlefieldCount(before) - battlefieldCount(frame) >= 4) {
+        engine.play({ kind: "wipe", actorSeat: frame.seat }, view);
+      }
+    }
+    if (isMinor(frame)) continue;
+    if (typeof StudioBoardUX === "undefined" || !StudioBoardUX.classifyLogEntry) continue;
+    const info = StudioBoardUX.classifyLogEntry(frame, answer(frame), state.facts);
+    let kind = null;
+    if (info.kind === "land") kind = "land";
+    else if (info.kind === "trigger") kind = "trigger";
+    else if (info.kind === "mana") kind = "mana";
+    else if (info.kind === "block") kind = "block";
+    else if (info.kind === "attack") kind = "attack";
+    else if (info.kind === "cast") {
+      kind = "cast";
+      const seatCommanders = frame.commanders && frame.commanders[frame.seat];
+      const names = seatCommanders && Array.isArray(seatCommanders.commanders) ? seatCommanders.commanders.map((c) => c.name) : [];
+      if (info.cardName && names.includes(info.cardName)) kind = "commander_cast";
+    }
+    if (!kind) continue;
+    const event = { kind, actorSeat: frame.seat };
+    if (kind === "attack") event.targetSeat = audioTargetSeat(frame);
+    engine.play(event, view);
+  }
+  } catch (error) { /* sound is decoration: swallow and let the load continue */ }
+}
 function appendLog(from) {
   const log = $("log");
   const threshold = typeof StudioBoardUX !== "undefined" ? StudioBoardUX.TRIGGER_COLLAPSE_THRESHOLD : 5;
@@ -3515,6 +3595,10 @@ function abortHeldRequest() {
   if (state.pollAbort) { state.pollAbort.abort(); state.pollAbort = null; }
 }
 function resetFrames() {
+  // The frames are loaded again from the start after a reset (hands revealed):
+  // that reload is catch-up, never live — disarm the audio gate so the history
+  // stays silent; loadMoreOnce re-arms it when the reload finishes (#1941).
+  if (typeof disarmAudioLive === "function") disarmAudioLive();
   Object.assign(state, { frames: [], lines: [], logRuns: [], seatKeys: [] });
   resetSnapshotStore();
   $("log").textContent = ""; $("table").textContent = ""; delete $("table").dataset.banner;
@@ -3576,7 +3660,12 @@ async function loadMoreOnce(hold, prefetched) {
     }
     if (state.interactive) {
       state.humanSeats = Array.isArray(page.human_seats) ? page.human_seats : [];
+      const prevDecisionId = state.pendingDecision ? state.pendingDecision.decision_id : null;
       adoptPendingDecision(page.pending_decision || null);
+      if (page.pending_decision && page.pending_decision.decision_id !== prevDecisionId && state.humanSeats.includes(page.pending_decision.seat) && typeof studioAudio === "function") {
+        const engine = studioAudio();
+        if (engine) engine.alertPriority({ humanSeats: state.humanSeats, humanSeat: state.humanSeats[0], seatCount: 0 });
+      }
       if (typeof ensureCardFacts === "function" && typeof collectPilotStateCardNames === "function" && page.pending_decision && page.pending_decision.pilot_state) {
         await ensureCardFacts(collectPilotStateCardNames(page.pending_decision.pilot_state));
         if (state.gameId !== gameId) return false;
@@ -3607,10 +3696,12 @@ async function loadMoreOnce(hold, prefetched) {
       await loadFacts(from);
       if (state.gameId !== gameId) return false;
       appendLog(from);
+      if (typeof emitAudioForFrames === "function") emitAudioForFrames(from);
       added = true;
     }
     if (state.frames.length >= page.total) break;
   }
+  if (typeof armAudioLive === "function") armAudioLive(); // initial catch-up finished: frames arriving from now on are live
   state.index = Math.max(0, Math.min(state.index, state.frames.length - 1));
   $("position").max = String(Math.max(0, state.frames.length - 1));
   return added;
@@ -3618,6 +3709,7 @@ async function loadMoreOnce(hold, prefetched) {
 async function openGame(gameId) {
   if (typeof syncEngineStartBusy === "function") syncEngineStartBusy(false);
   setPlaying(false); clearTimeout(state.poll); abortHeldRequest(); state.followGen += 1;
+  if (typeof disarmAudioLive === "function") disarmAudioLive();
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
   Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
@@ -4393,6 +4485,17 @@ async function start() {
       state.logQuery = $("log-search").value || "";
       if (typeof filterLog === "function") filterLog();
     });
+  }
+  const audioBtn = $("audio-mute");
+  if (audioBtn) {
+    const syncAudioBtn = () => {
+      const engine = studioAudio();
+      const muted = engine ? engine.getSettings().muted : false;
+      audioBtn.setAttribute("aria-pressed", String(muted));
+      audioBtn.textContent = muted ? "🔇 Sound off" : "🔊 Sound on";
+    };
+    audioBtn.addEventListener("click", () => { const engine = studioAudio(); if (engine) engine.toggleMute(); syncAudioBtn(); });
+    syncAudioBtn();
   }
   state.logPinned = readLogPinned();
   applyLogPin();
