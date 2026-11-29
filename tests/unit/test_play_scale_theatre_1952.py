@@ -167,7 +167,10 @@ def test_scale_theatre_wiring_and_guardrails() -> None:
 
     # guardrails (#1977): tax is never computed/displayed as an amount, no static
     # will-change promotion, shockwave stays a short local ring (< 250 ms).
-    assert "Steuer unbekannt" in partie_js
+    # (Re-hosted on the English doctrine sentence after the #2026 English pass and
+    # the table-v2 rework removed the old German commander line; the plate side
+    # carries the same doctrine as the TAX_CELL dash in seat_plate.js.)
+    assert "the engine does not report the tax itself" in partie_js
     assert "will-change" not in board_js and "will-change" not in partie_css
     assert "const duration = 240;" in partie_js
     assert "prefers-reduced-motion: reduce" in partie_js
