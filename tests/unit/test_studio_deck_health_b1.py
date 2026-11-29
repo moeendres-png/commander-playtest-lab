@@ -1,8 +1,8 @@
 """Unit and static-contract tests for the Bold-UX B1 deck health strip in deckhud.js.
 
-The strip condenses figures the Numbers, Build plan, Castability and Facts tabs already
+The strip condenses figures the Numbers, Build plan and Facts tabs already
 publish. The pure view functions are checked against the backend definitions they mirror
-(builder.shape for pips/sources, deck_roles for role tags, deck_facts for Game Changers):
+(builder.deck_shape for pips/sources, deck_roles for role tags, deck_facts for Game Changers):
 front cost only, hybrid symbols count for each of their colours, sources are filtered to
 the commander's colour identity with colourless always counted, and the game_changer
 flag is counted as the payload publishes it: 1/true count, 0/false are a published "no",
@@ -420,9 +420,11 @@ console.log(JSON.stringify({ tag: first.tag, defaultOpen, nSummary: summaries.le
     assert data["cleared"] == "0"
     summary = data["summary"]
     # The always-visible row keeps every denominator and unknown wording.
-    assert "Avg. MV" in summary
-    assert "10 lands" in summary
     assert "Game Changers 2 of 20 (+1 unknown)" in summary
+    assert "Pips/src" in summary
+    # Curve and lands repeat the cockpit just above; they live in the Details only.
+    assert "Avg. MV" not in summary
+    assert "lands" not in summary
     assert "Details" in summary
 
 
@@ -439,7 +441,6 @@ console.log(JSON.stringify({ summary: texts(find(bare, 'summary', [])[0], []).jo
     assert isinstance(data, dict)
     summary = data["summary"]
     assert "bands unknown" in summary
-    assert "comparison unknown" in summary
 
 
 def test_health_strip_body_scrolls_inside_a_capped_height() -> None:
@@ -454,3 +455,62 @@ def test_health_strip_body_scrolls_inside_a_capped_height() -> None:
     # The role bar keeps a minimum width so it never collapses to nothing.
     role = css[css.index("body.build-studio .hud-health-bar") :]
     assert "min-width" in role[: role.index("}")]
+
+
+def test_health_roles_are_unknown_not_zero_without_role_tags() -> None:
+    script = (
+        FIXTURE
+        + _FAKE_DOM
+        + """
+const untagged = cards.map((c) => ({ ...c, roles: undefined }));
+const noRolesState = { ...state, shapes: [{ cohort: 'all', decks: 130, decks_counted: 123,
+  lands: { median: 38, p25: 36, p75: 40 } }] };
+const d1 = { ...deps, deckCards: () => untagged, state: noRolesState };
+const tree = H.renderHealth(d1);
+const pill = texts(find(tree, 'summary', [])[0], []).join('|');
+const all = texts(tree, []).join('|');
+// tagged deck, cohort row without roles: counts show, the band suffix is per role
+const tagged = texts(find(H.renderHealth({ ...deps, state: noRolesState }), 'summary', [])[0], []).join('|');
+const fullBands = { ...state, shapes: [{ cohort: 'all', decks: 1, decks_counted: 1,
+  lands: { median: 38, p25: 36, p75: 40 },
+  roles: { ramp: { median: 1, p25: 1, p75: 2 }, card_draw: { median: 1, p25: 1, p75: 2 },
+    removal: { median: 1, p25: 1, p75: 2 }, board_wipe: { median: 1, p25: 1, p75: 2 } } }] };
+const partial = { ...state, shapes: [{ ...fullBands.shapes[0], roles: { ramp: { median: 1, p25: 1, p75: 2 } } }] };
+const f = texts(find(H.renderHealth({ ...deps, state: fullBands }), 'summary', [])[0], []).join('|');
+const p = texts(find(H.renderHealth({ ...deps, state: partial }), 'summary', [])[0], []).join('|');
+console.log(JSON.stringify({ pill, all, tagged, f, p }));
+"""
+    )
+    data = _node_json(script)
+    assert isinstance(data, dict)
+    assert "Roles unknown" in data["pill"]
+    assert "Ramp 0" not in data["pill"]
+    assert "Card draw 0" not in data["pill"]
+    assert "Ramp 0" not in data["all"]
+    assert "Roles unknown" in data["all"]
+    assert "Ramp 5" in data["tagged"] and "bands unknown" in data["tagged"]
+    assert "bands unknown" not in data["f"]
+    assert "bands unknown" in data["p"]
+
+
+def test_health_escape_closes_the_drawer_and_returns_focus() -> None:
+    script = (
+        FIXTURE
+        + _FAKE_DOM
+        + """
+global.localStorage = { getItem: () => '1', setItem: () => {} };
+const tree = H.renderHealth(deps);
+const log = [];
+const summaryStub = { focus: () => log.push('focus') };
+const details = { open: true, querySelector: (sel) => (sel === 'summary' ? summaryStub : null) };
+tree.props.onkeydown({ key: 'Enter', currentTarget: details, stopPropagation() {} });
+const afterOther = details.open;
+tree.props.onkeydown({ key: 'Escape', currentTarget: details, stopPropagation: () => log.push('stop') });
+console.log(JSON.stringify({ afterOther, open: details.open, log }));
+"""
+    )
+    data = _node_json(script)
+    assert isinstance(data, dict)
+    assert data["afterOther"] is True
+    assert data["open"] is False
+    assert "focus" in data["log"]

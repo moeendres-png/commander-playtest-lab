@@ -87,11 +87,12 @@ const StudioDeckHud = (() => {
   }
 
   // Deck health strip (Bold-UX B1): a condensed re-presentation of figures the Numbers,
-  // Build plan, Castability and Facts tabs already publish. Every count mirrors the backend
-  // definition it condenses — builder.shape for pips and sources, deck_roles for the role
-  // tags, deck_facts for Game Changers — counted locally from the pool card fields, so the
-  // strip always describes the visible list. No new figure is invented and no score is
-  // computed; what a source does not publish stays "unknown".
+  // Build plan and Facts tabs already publish (it shows no castability probabilities). Pips,
+  // sources, lands and the curve are a JS port of builder.deck_shape, mirrored by
+  // test_studio_deck_health_b1.py; roles follow deck_roles and Game Changers deck_facts. All
+  // are counted locally from the pool card fields, so the strip always describes the visible
+  // list. No new figure is invented and no score is computed; what a source does not
+  // publish stays "unknown" (a card without any role tag is unknown, never a count of 0).
   const HEALTH_ROLE_KEYS = ["ramp", "card_draw", "removal", "board_wipe"];
   const HEALTH_ROLE_LABELS = { ramp: "Ramp", card_draw: "Card draw", removal: "Removal", board_wipe: "Board wipe" };
   const HEALTH_SOURCE_KEYS = ["W", "U", "B", "R", "G", "C"];
@@ -116,6 +117,7 @@ const StudioDeckHud = (() => {
     let lands = 0;
     let nonLands = 0;
     let mvSum = 0;
+    let rolesTagged = 0;
     let gcCount = 0;
     let gcUnknown = 0;
     let gcOf = 0;
@@ -138,6 +140,7 @@ const StudioDeckHud = (() => {
         if (!(letter in sources)) continue;
         if (!identity.size || identity.has(letter) || letter === "C") sources[letter] += q;
       }
+      if (Array.isArray(card.roles) && card.roles.length) rolesTagged += q;
       for (const role of card.roles || []) {
         roles[role] = (roles[role] || 0) + q;
       }
@@ -170,6 +173,7 @@ const StudioDeckHud = (() => {
       pips,
       sources,
       roles,
+      rolesTagged,
       gameChangers: { count: gcCount, unknown: gcUnknown, of: gcOf },
     };
   }
@@ -329,6 +333,8 @@ const StudioDeckHud = (() => {
       h("span", {}, `${formatNum(hs.lands, 0)} lands · ${landBandText}${landCountText}`)
     );
 
+    // A deck whose cards carry no role tag at all has unknown roles, not zero of each.
+    const rolesKnown = hs.rolesTagged > 0;
     const roleRows = healthRoleRows(hs, bands).map((row) => {
       const bar = h("div", { class: "hud-health-bar" });
       if (row.span) {
@@ -368,8 +374,8 @@ const StudioDeckHud = (() => {
         title: "Cards carrying the public role tag (a card can carry several); the band is the comparison group's middle half (p25–p75) as published by the Build plan",
       },
       h("span", { class: "hud-health-label" }, "Roles"),
-      roleRows,
-      rolesCaption ? h("span", { class: "muted" }, rolesCaption) : null
+      rolesKnown ? roleRows : h("span", {}, "Roles unknown — no card in the list carries a public role tag"),
+      rolesKnown && rolesCaption ? h("span", { class: "muted" }, rolesCaption) : null
     );
 
     const gc = hs.gameChangers;
@@ -396,17 +402,16 @@ const StudioDeckHud = (() => {
     const pipText = HEALTH_SOURCE_KEYS.filter((key) => hs.pips[key] || hs.sources[key])
       .map((key) => (key in hs.pips ? `${key}${formatNum(hs.pips[key], 0)}/${formatNum(hs.sources[key], 0)}` : `${key}${formatNum(hs.sources[key], 0)}`))
       .join(" ");
-    const roleText = healthRoleRows(hs, bands)
-      .map((row) => `${row.label} ${formatNum(row.count, 0)}`)
-      .join(" · ");
-    const landsPill = `${formatNum(hs.lands, 0)} lands${
-      bands && bands.lands ? ` · median ${formatFlex(bands.lands.median)}` : " · comparison unknown"
-    }${bands && bands.decksCounted !== null ? ` · n = ${formatNum(bands.decksCounted, 0)}` : ""}`;
+    const roleRowsAll = healthRoleRows(hs, bands);
+    const roleText = rolesKnown
+      ? `${roleRowsAll.map((row) => `${row.label} ${formatNum(row.count, 0)}`).join(" · ")}${
+          roleRowsAll.some((row) => !row.span) ? " · bands unknown" : ""
+        }`
+      : "Roles unknown (no role tags on the deck's cards)";
+    // Curve and lands repeat the cockpit just above; their full cells stay in the Details.
     const pills = [
-      [`Avg. MV ${hs.avgMv === null ? "–" : formatNum(hs.avgMv, 2)} · ${formatNum(hs.nonLands, 0)} non-lands`, "Mana curve: average mana value of the non-lands"],
-      [landsPill, landsTitle],
       [`Pips/src ${pipText || "–"}`, "Coloured symbols in non-land costs / cards that can produce the colour, per colour"],
-      [`${roleText}${bands ? "" : " · bands unknown"}`, "Cards carrying each public role tag; the cohort bands are in the details"],
+      [roleText, "Cards carrying each public role tag; the cohort bands are in the details"],
       [`Game Changers ${formatNum(gc.count, 0)} of ${formatNum(gc.of, 0)}${gc.unknown ? ` (+${formatNum(gc.unknown, 0)} unknown)` : ""}`, "Short form of the Facts tab"],
     ].map(([text, title]) => h("span", { class: "hud-health-pill", title }, text));
 
@@ -417,6 +422,16 @@ const StudioDeckHud = (() => {
         "aria-label": "Deck health, condensed",
         open: readHealthOpen(),
         ontoggle: (event) => writeHealthOpen(Boolean(event && event.target && event.target.open)),
+        onkeydown: (event) => {
+          // Escape closes the open drawer and hands focus back to the summary.
+          if (!event || event.key !== "Escape") return;
+          const el = event.currentTarget;
+          if (!el || !el.open) return;
+          el.open = false;
+          const summary = el.querySelector("summary");
+          if (summary && typeof summary.focus === "function") summary.focus();
+          if (typeof event.stopPropagation === "function") event.stopPropagation();
+        },
       },
       h("summary", { class: "hud-health-summary" }, ...pills, h("span", { class: "hud-health-toggle" }, "Details")),
       h(
@@ -426,7 +441,7 @@ const StudioDeckHud = (() => {
           "div",
           { class: "hud-health-head" },
           h("strong", {}, "Deck health"),
-          h("span", { class: "muted" }, "condensed from the Numbers, Build plan, Castability and Facts tabs — counts only, no score")
+          h("span", { class: "muted" }, "condensed from the Numbers, Build plan and Facts tabs — counts only, no score")
         ),
         h("div", { class: "hud-health-grid" }, curveCell, pipsCell, landsCell, rolesCell, factsCell),
         h(
