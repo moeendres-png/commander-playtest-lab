@@ -237,7 +237,9 @@ _MAIN = r"""
 
   // ---- stack rail grouping (DOM) ----
   const stackEl = elements.get("stack");
-  const rows = stackEl.children;
+  // Only stack rows count as rows: the MP-27 stack-war banner (#1952) is a status
+  // element appended to the same rail container; it is not a stack row.
+  const rows = stackEl.children.filter((r) => r.getAttribute("data-stack-order"));
   const rowOrders = rows.map(r => r.getAttribute("data-stack-order") || "");
   const rowGroups = rows.map(r => r.getAttribute("data-stack-group-count") || "");
   const firstRowText = rows[0] ? rows[0].textContent : "";
