@@ -3279,7 +3279,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
     @app.post("/api/games/{game_id}/notes")
     def create_game_note(game_id: str, body: PlayNoteBody) -> dict[str, object]:
         if not body.note_text.strip():
-            raise HTTPException(422, "note_text darf nicht leer sein")
+            raise HTTPException(422, "note_text must not be empty")
         try:
             summary = postgame.summarize_game_for_postgame(
                 games_home(),

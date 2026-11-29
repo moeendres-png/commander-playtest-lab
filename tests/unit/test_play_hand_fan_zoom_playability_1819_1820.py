@@ -5,6 +5,7 @@ and #1820 (engine-derived hand playability, 4 German block-reason classes, mana 
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -323,3 +324,17 @@ console.log(JSON.stringify({ ok: true }));
         ".mana-stage-bar",
     ):
         assert rule in css, rule
+
+    # Value pins (#1897 review): the visible hover enlargement is the product of the
+    # CSS transform on the portal rule and the JS positioning around HAND_HOVER_SCALE;
+    # pin the CSS value on the portal rule itself, not any scale(1.4) occurrence.
+    portal_rule = re.search(r"\.hand-hover-portal\{([^}]*)\}", css)
+    assert portal_rule is not None
+    assert "transform:scale(1.4)" in portal_rule.group(1)
+    assert "HAND_HOVER_SCALE = 1.4" in hand_js
+    # The hand/portal reduced-motion rule lives in partie.css (the foundation test
+    # pins the media query only in base.css); pin it here on its own block.
+    reduced_blocks = re.findall(r"@media \(prefers-reduced-motion:reduce\)\{([^}]*)\}", css)
+    assert any(
+        ".hand-hover-portal" in block and "transition:none" in block for block in reduced_blocks
+    )

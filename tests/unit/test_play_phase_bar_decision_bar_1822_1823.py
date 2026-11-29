@@ -1,6 +1,6 @@
 """Unit tests and static/authority checks for #1822 (always-visible phase bar, waiting seat,
 3 response profiles with fail-safe interrupt table) and #1823 (unified decision bar,
-"Nichts mehr zu tun" state, configurable Hold-to-Confirm on critical passes).
+"Nothing left to do" state, configurable Hold-to-Confirm on critical passes).
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ const tl = StudioTurnBar.buildPhaseTimeline(frameCombat);
 assert.strictEqual(tl.turn, 4);
 assert.strictEqual(tl.phaseKey, "combat");
 assert.strictEqual(tl.stepKey, "declare_blockers");
-assert.strictEqual(tl.activeStepLabel, "Blocker");
+assert.strictEqual(tl.activeStepLabel, "Declare blockers");
 const byKey = Object.fromEntries(tl.phases.map((p) => [p.key, p.state]));
 assert.strictEqual(byKey.beginning, "done");
 assert.strictEqual(byKey.precombat_main, "done");
@@ -67,14 +67,14 @@ const waitHuman = StudioTurnBar.buildWaitingInfo(frameCombat, {
 }, { humanSeats: [0], running: true, interactive: true });
 assert.strictEqual(waitHuman.waitingSeat, 0);
 assert.strictEqual(waitHuman.isHumanWaiting, true);
-assert.ok(waitHuman.bannerText.includes("Sitz 1"));
+assert.ok(waitHuman.bannerText.includes("Seat 1"));
 
 const waitOpp = StudioTurnBar.buildWaitingInfo({ ...frameCombat, seat: 2 }, null, {
   humanSeats: [0], running: true, interactive: true
 });
 assert.strictEqual(waitOpp.waitingSeat, 2);
 assert.strictEqual(waitOpp.isHumanWaiting, false);
-assert.ok(waitOpp.badgeLabel.includes("Sitz 3"));
+assert.ok(waitOpp.badgeLabel.includes("Seat 3"));
 console.log(JSON.stringify({ ok: true }));
 """
     )
@@ -144,7 +144,7 @@ console.log(JSON.stringify({ ok: true }));
 
 
 def test_primary_decision_bar_nothing_left_and_hold_to_confirm() -> None:
-    """Primary Decision Bar surfaces plain German verb, "Nichts mehr zu tun" on pass-only windows,
+    """Primary Decision Bar surfaces plain English verb, "Nothing left to do" on pass-only windows,
     and Hold-to-Confirm on critical pass windows while toggleable off.
     """
     data = _run_node(
@@ -160,7 +160,7 @@ const passOnly = {
 const actEmpty = StudioTurnBar.buildPrimaryAction(passOnly, [], null, { holdToConfirm: true });
 assert.strictEqual(actEmpty.nothingLeft, true);
 assert.strictEqual(actEmpty.requireHold, false);
-assert.ok(actEmpty.label.includes("Nichts mehr zu tun"));
+assert.ok(actEmpty.label.includes("Nothing left to do"));
 
 // Critical window: opponent cast on stack -> requires Hold-to-Confirm when toggle active!
 const criticalStack = {
@@ -180,9 +180,9 @@ assert.strictEqual(actNoHold.requireHold, false);
 
 // Blockers decision primary verb
 const blockAct = StudioTurnBar.buildPrimaryAction({ decision_id: "db", seat: 0, decision_class: "declare_blocker", legal_options: [] }, [], null, {});
-assert.strictEqual(blockAct.label, "Nicht blocken (Weiter)");
+assert.strictEqual(blockAct.label, "Do not block (Continue)");
 const blockPicked = StudioTurnBar.buildPrimaryAction({ decision_id: "db", seat: 0, decision_class: "declare_blocker", legal_options: [] }, ["att1"], null, {});
-assert.strictEqual(blockPicked.label, "Blocker ansagen (1)");
+assert.strictEqual(blockPicked.label, "Declare blockers (1)");
 
 // trigger_order single-selection (1-of-1) must NOT produce confirm_order; numeric must focus_panel
 const singleTrig = StudioTurnBar.buildPrimaryAction({ decision_id: "to1", seat: 0, decision_class: "trigger_order", minimum_selections: 1, maximum_selections: 1, legal_options: [{ option_id: "o1" }] }, [], null, {});

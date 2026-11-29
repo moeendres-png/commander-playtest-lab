@@ -156,7 +156,7 @@ function makeHand(count, trayWidth = 500) {
   const document = new FakeDocument();
   const window = new FakeWindow(document);
   const hand = new FakeElement("div");
-  hand.className = "cards hand-fan fan-ultra";
+  hand.className = "cards hand-fan";
   hand.clientWidth = trayWidth;
   hand._rect = { left: 100, top: 500, right: 100 + trayWidth, bottom: 680, width: trayWidth, height: 180 };
   const host = new FakeElement("div");
@@ -185,7 +185,7 @@ test("hand geometry keeps fixed cards and freezes the exposed strip at 56 px", (
   assert.equal(UX.HAND_MIN_STRIP_PX, 56);
   assert.equal(UX.HAND_HOVER_SCALE, 1.4);
   assert.deepEqual(UX.handDensity(0, 500, 128), {
-    count: 0, density: "fan-sparse", cardWidth: 128, strip: 128, contentWidth: 0, overflow: false
+    count: 0, cardWidth: 128, strip: 128, contentWidth: 0, overflow: false
   });
   const seven = UX.handDensity(7, 500, 128);
   assert.equal(seven.strip, 62);
@@ -281,7 +281,7 @@ test("overflow controls, wheel, keys and horizontal drag preserve ordinary click
   assert.equal(controls.hidden, false);
   assert.equal(left.disabled, true);
   assert.equal(right.disabled, false);
-  assert.match(counter.textContent, /16 rechts/);
+  assert.match(counter.textContent, /16 hidden right/);
 
   right.dispatch("click");
   assert.equal(hand.scrollLeft, 168);
@@ -331,5 +331,5 @@ test("overflow controls, wheel, keys and horizontal drag preserve ordinary click
   assert.equal(hand.dataset.handOverflow, "0");
   assert.equal(hand.scrollLeft, 0);
   assert.equal(controls.hidden, true);
-  assert.match(hand.attributes.get("aria-description"), /Alle 25 Handkarten/);
+  assert.match(hand.attributes.get("aria-description"), /All 25 hand cards/);
 });
