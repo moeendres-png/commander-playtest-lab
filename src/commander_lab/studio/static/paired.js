@@ -1095,7 +1095,7 @@ function renderPairedComparisonSection(body, deps) {
       const planned = await loadPairedTablePlan(deps.api, budgetSelect.value, { seats: tableSeats(), rotate: rotateCheck.checked, pod: podSelect.value }, thresholdInput.value);
       if (mine !== planRequest) return;
       const lines = [...(planned.table ? pairedTableLines(planned.table) : []), ...planned.lines];
-      planBox.replaceChildren(...lines.map((line) => h("p", { class: "note note-compact" }, line)), ...(planned.cost ? [renderPlanCost(h, planned.cost)] : []));
+      planBox.replaceChildren(...lines.map((line) => h("p", { class: "note note-compact" }, line)), ...(planned.cost && typeof renderPlanCost === "function" ? [renderPlanCost(h, planned.cost)] : []));
     } catch (error) {
       if (mine === planRequest) planBox.replaceChildren(h("p", { class: "note note-compact" }, `Planung nicht verfügbar (unbekannt): ${deps.fail(error, true)}`));
     }

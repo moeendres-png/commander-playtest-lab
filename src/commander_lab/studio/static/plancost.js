@@ -42,7 +42,7 @@ function planCostView(cost) {
     planCostTime(row),
   ]);
   const notes = [
-    `Annahmen: Paar-Streuung ${planCostNum(a.pair_sd, 2)} (vorsichtiger Planungswert), Student-t wie in der Auswertung${a.seats_per_seed > 1 ? `, Design-Effekt ${planCostNum(a.design_effect, 2)} für ${planCostNum(a.seats_per_seed, 0)} Sitze je Seed` : ""}; ${planCostNum(a.n_measurements || 0, 0)} Messungen als Grundlage. Zwischenblicke und frühes Stoppen sind nicht eingerechnet. Ein Plan, keine Messung (SIMULATED_RESULT, Tierlisten-Gewicht ${planCostNum(cost.tier_list_weight, 0)}).`,
+    `Gerechnet mit denselben Annahmen wie oben (Paar-Streuung ${planCostNum(a.pair_sd, 2)}, Student-t${a.seats_per_seed > 1 ? `, Design-Effekt ${planCostNum(a.design_effect, 2)}` : ""}; ${planCostNum(a.n_measurements || 0, 0)} Messungen als Grundlage), ohne Zwischenblicke und frühes Stoppen. Ein Plan, keine Messung (SIMULATED_RESULT, Tierlisten-Gewicht ${planCostNum(cost.tier_list_weight, 0)}).`,
   ];
   if (!throughput.measured) {
     notes.push("Die Zeit bleibt unbekannt, solange der Durchsatz gepaarter Serien nicht gemessen ist; kein Wert wird angenommen.");
