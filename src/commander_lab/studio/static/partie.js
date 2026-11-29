@@ -2911,6 +2911,9 @@ async function loadPostgameSheet(gameId, targetContainer = null) {
   }
 }
 function renderView() {
+  // MP-12 (#1937): capture the board cards' positions before the state DOM changes; the cosmetic
+  // animation layer (StudioMotion) replays the movement after the render and never delays it.
+  const motionBefore = typeof StudioMotion !== "undefined" ? StudioMotion.captureRects($("table")) : null;
   renderBridgeBanner();
   if (state.ff.on && !state.running) endFastForward("the game is over");
   renderHumanDecision();
@@ -2961,6 +2964,7 @@ function renderView() {
       }
     }
     $("where").textContent = "";
+    if (typeof StudioMotion !== "undefined") StudioMotion.finishAll();
     return;
   }
   if (typeof syncEngineStartBusy === "function") syncEngineStartBusy(false);
@@ -3099,6 +3103,9 @@ function renderView() {
       logEl.scrollTop = Math.max(0, (targetEl.offsetTop - baseTop) - Math.round(logEl.clientHeight / 3));
     }
   }
+  // MP-12 (#1937): the state DOM above is already final and clickable; only now do the cosmetic
+  // FLIP/enter animations replay the movement it made.
+  if (motionBefore && typeof StudioMotion !== "undefined") StudioMotion.playSnapshot($("table"), motionBefore);
 }
 function endText() {
   const result = state.result || {};
@@ -4191,6 +4198,18 @@ async function start() {
       try { await api(`/api/play/${encodeURIComponent(state.gameId)}/speed`, "POST", { ai_delay_ms: Number($("speed").value) }); } catch (error) { /* ignore speed update errors */ }
     }
   });
+  // MP-12 (#1937): cosmetic animation speed (1x / 2x / Instant) — a pure view setting, separate
+  // from the server-side AI delay above; animations never block input and a click finishes them.
+  const motionSelect = $("motion-speed");
+  if (motionSelect && typeof StudioMotion !== "undefined") {
+    for (const level of StudioMotion.SPEED_LEVELS) motionSelect.append(h("option", { value: level.id }, level.label));
+    motionSelect.value = StudioMotion.getSpeedId();
+    motionSelect.title = "Cosmetic animation speed: 1×, 2× or instant. Animations never block input; a click finishes them at once.";
+    motionSelect.addEventListener("change", () => StudioMotion.setSpeedId(motionSelect.value));
+    StudioMotion.install(document);
+  } else if (motionSelect) {
+    motionSelect.disabled = true;
+  }
   for (const [id, key, shiftKey] of [["pass-once", " ", false], ["pass-continue", "Enter", false], ["pass-to-my-turn", "Enter", true]]) {
     $(id).addEventListener("click", () => runPassAction(key, shiftKey, true));
   }
