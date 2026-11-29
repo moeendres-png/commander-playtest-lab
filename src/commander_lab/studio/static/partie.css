@@ -429,4 +429,22 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .card .badge.preview-dies{background:var(--bad);color:var(--bad-fg)}
 .card .badge.preview-survives{background:var(--good);color:var(--on-dark)}
 .card .badge.preview-uncertain{background:var(--warn);color:var(--pip-ink)}
+/* Scale Theatre (MP-27, #1952): weight classes of aggregated stack tiles scale frame and
+   shadow with the published count — the DOM stays O(1) per exact-state stack. Bronze is a
+   gold/bad mix of the theme tokens; the swarm tier gets a double frame. */
+.card.scale-w1 img,.card.scale-w1 .nocard{box-shadow:2px 2px 0 color-mix(in srgb,var(--line) 70%,transparent)}
+.card.scale-w2 img,.card.scale-w2 .nocard{border-color:color-mix(in srgb,var(--gold) 65%,var(--bad));box-shadow:2px 0 0 color-mix(in srgb,var(--gold) 65%,var(--bad)),0 2px 0 color-mix(in srgb,var(--gold) 65%,var(--bad)),2px 2px 0 color-mix(in srgb,var(--gold) 65%,var(--bad))}
+.card.scale-w3 img,.card.scale-w3 .nocard{border-color:var(--gold);box-shadow:3px 0 0 var(--gold),0 3px 0 var(--gold),3px 3px 0 var(--gold),0 0 10px color-mix(in srgb,var(--gold) 45%,transparent)}
+.card.scale-w4 img,.card.scale-w4 .nocard{border-color:var(--gold);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--gold),0 0 14px color-mix(in srgb,var(--gold) 55%,transparent)}
+.badge.sumpt{right:2px;top:2px;background:var(--gold);color:var(--pip-ink)}
+#stack.stack-war{border:2px solid var(--gold);border-radius:var(--radius-2);box-shadow:0 0 0 1px var(--bad),0 0 12px color-mix(in srgb,var(--bad) 55%,transparent);padding:var(--sp-1)}
+.stack-war-banner{font-weight:700;font-size:var(--fs-s);color:var(--gold);border:1px solid var(--bad);border-radius:var(--radius-2);background:color-mix(in srgb,var(--bad) 14%,var(--panel2));padding:var(--sp-1) var(--sp-2);font-variant-numeric:tabular-nums}
+#game.stack-war-dim #table .seat{opacity:.85}
+.tax-plaque{display:inline-flex;align-items:center;padding:1px var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--line);font-size:var(--fs-xs);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tax-plaque.amber{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 18%,var(--panel2));color:var(--warn)}
+.tax-plaque.crimson{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,var(--panel2));color:var(--bad);box-shadow:0 0 0 1px var(--gold)}
+.fortress-line{height:4px;border-radius:var(--radius-pill);background:var(--panel2);overflow:hidden;margin-top:var(--sp-1)}
+.fortress-line .fortress-fill{display:block;height:100%;background:var(--gold)}
+.fortress-line.tier-2{height:6px;box-shadow:0 0 8px color-mix(in srgb,var(--gold) 60%,transparent)}
+#fx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 @media (prefers-reduced-motion:reduce){.dragging-source,.card.drop-target-hover,.card.target-aimed,.seat.drop-target-hover,.seat.target-aimed{transform:none}}
