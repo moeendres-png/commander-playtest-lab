@@ -165,23 +165,23 @@ function run(entries) {
   return { kinds, recaps };
 }
 const war = run([
-  { frame: F({ stack: [], players: quiet }), text: "passt" },
-  { frame: F({ stack: [], chosen: ["Lightning Bolt — Sitz 2"], players: quiet }), text: "Wirke Lightning Bolt" },
-  { frame: F({ stack: ["Lightning Bolt"], players: quiet }), text: "passt" },
-  { frame: F({ stack: ["Lightning Bolt"], chosen: ["Counterspell — Lightning Bolt"], players: quiet }), text: "Wirke Counterspell" },
-  { frame: F({ stack: ["Lightning Bolt", "Counterspell"], players: quiet }), text: "passt" },
-  { frame: F({ stack: ["Lightning Bolt", "Counterspell"], chosen: ["Giant Growth — Creature"], players: quiet }), text: "Wirke Giant Growth" },
-  { frame: F({ stack: ["Lightning Bolt", "Counterspell", "Giant Growth"], players: quiet }), text: "passt" },
-  { frame: F({ stack: ["Lightning Bolt", "Counterspell"], players: quiet }), text: "passt" },
-  { frame: F({ stack: ["Lightning Bolt"], players: quiet }), text: "passt" },
-  { frame: F({ stack: [], players: quiet }), text: "passt" },
+  { frame: F({ stack: [], players: quiet }), text: "passes" },
+  { frame: F({ stack: [], chosen: ["Lightning Bolt — Seat 2"], players: quiet }), text: "Cast Lightning Bolt" },
+  { frame: F({ stack: ["Lightning Bolt"], players: quiet }), text: "passes" },
+  { frame: F({ stack: ["Lightning Bolt"], chosen: ["Counterspell — Lightning Bolt"], players: quiet }), text: "Cast Counterspell" },
+  { frame: F({ stack: ["Lightning Bolt", "Counterspell"], players: quiet }), text: "passes" },
+  { frame: F({ stack: ["Lightning Bolt", "Counterspell"], chosen: ["Giant Growth — Creature"], players: quiet }), text: "Cast Giant Growth" },
+  { frame: F({ stack: ["Lightning Bolt", "Counterspell", "Giant Growth"], players: quiet }), text: "passes" },
+  { frame: F({ stack: ["Lightning Bolt", "Counterspell"], players: quiet }), text: "passes" },
+  { frame: F({ stack: ["Lightning Bolt"], players: quiet }), text: "passes" },
+  { frame: F({ stack: [], players: quiet }), text: "passes" },
 ]);
 const triggersOnly = run([
-  { frame: F({ stack: [], players: quiet }), text: "passt" },
-  { frame: F({ stack: ["Rhystic Study"], decision_class: "trigger_order", players: quiet }), text: "Auslöser: Rhystic Study" },
-  { frame: F({ stack: ["Rhystic Study", "Rhystic Study"], decision_class: "trigger_order", players: quiet }), text: "Auslöser: Rhystic Study" },
-  { frame: F({ stack: ["Rhystic Study", "Rhystic Study", "Rhystic Study"], decision_class: "trigger_order", players: quiet }), text: "Auslöser: Rhystic Study" },
-  { frame: F({ stack: [], players: quiet }), text: "passt" },
+  { frame: F({ stack: [], players: quiet }), text: "passes" },
+  { frame: F({ stack: ["Rhystic Study"], decision_class: "trigger_order", players: quiet }), text: "Trigger: Rhystic Study" },
+  { frame: F({ stack: ["Rhystic Study", "Rhystic Study"], decision_class: "trigger_order", players: quiet }), text: "Trigger: Rhystic Study" },
+  { frame: F({ stack: ["Rhystic Study", "Rhystic Study", "Rhystic Study"], decision_class: "trigger_order", players: quiet }), text: "Trigger: Rhystic Study" },
+  { frame: F({ stack: [], players: quiet }), text: "passes" },
 ]);
 function runCounted(entries) {
   const tracker = StudioBoardUX.createRecapTracker();
@@ -196,19 +196,19 @@ function runCounted(entries) {
   return { counts, recaps };
 }
 const growth = runCounted([
-  { frame: F({ stack: [], players: quiet }), text: "passt" },
-  { frame: F({ stack: [], chosen: ["Lightning Bolt — Sitz 2"], players: quiet }), text: "Wirke Lightning Bolt" },
-  { frame: F({ stack: ["Lightning Bolt"], players: quiet }), text: "passt" },
-  { frame: F({ stack: ["Lightning Bolt"], chosen: ["Counterspell — Lightning Bolt"], players: quiet }), text: "Wirke Counterspell" },
-  { frame: F({ stack: ["Lightning Bolt", "Counterspell"], players: quiet }), text: "passt" },
-  { frame: F({ stack: ["Lightning Bolt", "Counterspell"], chosen: ["Giant Growth — Creature"], players: quiet }), text: "Wirke Giant Growth" },
-  { frame: F({ stack: ["Lightning Bolt", "Counterspell", "Giant Growth"], players: quiet }), text: "passt" },
-  { frame: F({ stack: ["Lightning Bolt", "Counterspell", "Giant Growth"], chosen: ["Shock — Sitz 2"], players: quiet }), text: "Wirke Shock" },
-  { frame: F({ stack: ["Lightning Bolt", "Counterspell", "Giant Growth", "Shock"], players: quiet }), text: "passt" },
-  { frame: F({ stack: ["Lightning Bolt", "Counterspell", "Giant Growth", "Shock"], chosen: ["Opt — Sitz 1"], players: quiet }), text: "Wirke Opt" },
-  { frame: F({ stack: ["Lightning Bolt", "Counterspell", "Giant Growth", "Shock", "Opt"], players: quiet }), text: "passt" },
-  { frame: F({ stack: ["Lightning Bolt", "Counterspell", "Giant Growth", "Shock"], players: quiet }), text: "passt" },
-  { frame: F({ stack: [], players: quiet }), text: "passt" },
+  { frame: F({ stack: [], players: quiet }), text: "passes" },
+  { frame: F({ stack: [], chosen: ["Lightning Bolt — Seat 2"], players: quiet }), text: "Cast Lightning Bolt" },
+  { frame: F({ stack: ["Lightning Bolt"], players: quiet }), text: "passes" },
+  { frame: F({ stack: ["Lightning Bolt"], chosen: ["Counterspell — Lightning Bolt"], players: quiet }), text: "Cast Counterspell" },
+  { frame: F({ stack: ["Lightning Bolt", "Counterspell"], players: quiet }), text: "passes" },
+  { frame: F({ stack: ["Lightning Bolt", "Counterspell"], chosen: ["Giant Growth — Creature"], players: quiet }), text: "Cast Giant Growth" },
+  { frame: F({ stack: ["Lightning Bolt", "Counterspell", "Giant Growth"], players: quiet }), text: "passes" },
+  { frame: F({ stack: ["Lightning Bolt", "Counterspell", "Giant Growth"], chosen: ["Shock — Seat 2"], players: quiet }), text: "Cast Shock" },
+  { frame: F({ stack: ["Lightning Bolt", "Counterspell", "Giant Growth", "Shock"], players: quiet }), text: "passes" },
+  { frame: F({ stack: ["Lightning Bolt", "Counterspell", "Giant Growth", "Shock"], chosen: ["Opt — Seat 1"], players: quiet }), text: "Cast Opt" },
+  { frame: F({ stack: ["Lightning Bolt", "Counterspell", "Giant Growth", "Shock", "Opt"], players: quiet }), text: "passes" },
+  { frame: F({ stack: ["Lightning Bolt", "Counterspell", "Giant Growth", "Shock"], players: quiet }), text: "passes" },
+  { frame: F({ stack: [], players: quiet }), text: "passes" },
 ]);
 console.log(JSON.stringify({ war, triggersOnly, growth }));
 """
