@@ -32,7 +32,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, holdToConfirm: true, pollFailures: 0, revision: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", seatKeys: [], poll: 0 };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", seatKeys: [], poll: 0 };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -251,6 +251,8 @@ function boardDecision() {
 function toggleOption(optionId) {
   const pending = state.pendingDecision;
   if (!pending || !offeredOption(optionId)) return;
+  // a changed selection disarms a pending misclick guard
+  if (typeof clearPrecommitArm === "function") clearPrecommitArm(); else state.precommitArm = null;
   const maxSel = Number(pending.maximum_selections ?? 0);
   if (state.selectedOptions.includes(optionId)) state.selectedOptions = state.selectedOptions.filter((id) => id !== optionId);
   else if (maxSel <= 1) state.selectedOptions = [optionId];
@@ -265,6 +267,7 @@ function adoptPendingDecision(nextDecision) {
     closeBoardMenu(false);
     if (typeof cancelActiveDrag === "function") cancelActiveDrag(false);
     state.selectedOptions = [];
+    if (typeof clearPrecommitArm === "function") clearPrecommitArm(); else state.precommitArm = null;
     state.click = null;
     state.clickActive = false;
     state.hoveredTarget = null;
@@ -1382,8 +1385,75 @@ function pilotStateToFrame(pending) {
 // with its acceptance, built like a state request, so no second request follows. The follow loop is
 // stopped first, so its held request cannot take those frames in between; it starts again once no
 // further answer is on its way.
+// ---- pre-commitment protection (#1946, MP-21; logic in precommit_ux.js) --------------------------
+// A lossy misclick shape is armed, not sent: the first send shows the compact guard strip, the
+// identical second send (same decision, same selection, same ordering, via any control or the
+// strip's own button) goes through with exactly the same payload. Machine-driven sends (the
+// fast-forward auto-pass) never arm a guard. The arm state machine is pure logic in
+// precommit_ux.js (StudioPreCommitUX.createArmMachine); this page keeps one instance on the
+// state and mirrors its current record on state.precommitArm for the guard strip.
+function precommitArmMachine() {
+  if (typeof StudioPreCommitUX === "undefined" || typeof StudioPreCommitUX.createArmMachine !== "function") return null;
+  if (!state.precommitMachine) state.precommitMachine = StudioPreCommitUX.createArmMachine();
+  return state.precommitMachine;
+}
+function clearPrecommitArm() {
+  const machine = precommitArmMachine();
+  if (machine) machine.clear();
+  state.precommitArm = null;
+}
+function renderPrecommitGuard() {
+  const box = $("precommit-guard");
+  if (!box) return;
+  const arm = state.precommitArm;
+  const pending = state.pendingDecision;
+  if (!arm || !pending || !arm.payload || arm.payload.decision_id !== pending.decision_id) {
+    box.hidden = true;
+    box.textContent = "";
+    return;
+  }
+  box.textContent = "";
+  box.append(
+    h("span", { class: "precommit-guard-text" }, `⚠ ${arm.message}`),
+    h("button", {
+      type: "button", class: "small primary", disabled: state.submitting,
+      onclick: () => { const payload = arm.payload; submitHumanChoice({ ...payload }); }
+    }, arm.confirmLabel || "Trotzdem ausführen"),
+    h("button", {
+      type: "button", class: "small",
+      onclick: () => { clearPrecommitArm(); renderPrecommitGuard(); }
+    }, "Zurück")
+  );
+  box.hidden = false;
+}
+
 async function submitHumanChoice(payload, opts) {
   if (!state.gameId || !state.pendingDecision || state.submitting) return;
+  if (!(opts && opts.autoPassReason) && typeof StudioPreCommitUX !== "undefined") {
+    const guard = StudioPreCommitUX.evaluateGuard(state.pendingDecision, payload.selected_option_ids, state.facts);
+    if (guard) {
+      const machine = precommitArmMachine();
+      const signature = StudioPreCommitUX.signatureFor(state.pendingDecision, payload, guard.kind);
+      // The machine consumes the arm on the identical second send; without the module's
+      // machine (never in this build) the mirrored record alone carries the comparison.
+      const confirmed = machine
+        ? machine.confirmSend(signature) === "send"
+        : Boolean(state.precommitArm && state.precommitArm.signature === signature);
+      if (!confirmed) {
+        const record = {
+          kind: guard.kind, message: guard.message,
+          confirmLabel: guard.confirmLabel, payload: { ...payload }
+        };
+        if (machine) machine.arm(signature, record);
+        state.precommitArm = machine ? machine.current() : { signature, ...record };
+        renderPrecommitGuard();
+        toast(guard.message, 6000);
+        return;
+      }
+      state.precommitArm = null; // the identical second send confirms; the arm is consumed
+      renderPrecommitGuard();
+    }
+  }
   if (!state.ff.on) ffStatus("");
   state.submitting = true;
   clearTimeout(state.poll); state.followGen += 1; abortHeldRequest();
@@ -1401,6 +1471,7 @@ async function submitHumanChoice(payload, opts) {
     }, sent, opts);
     state.selectedOptions = [];
     state.orderList = [];
+    if (typeof clearPrecommitArm === "function") clearPrecommitArm(); else state.precommitArm = null;
     await loadMore({ prefetched: reply && reply.state });
     go(Math.max(0, state.frames.length - 1));
   } catch (error) {
@@ -1412,6 +1483,7 @@ async function submitHumanChoice(payload, opts) {
       : `Entscheidung abgelehnt: ${error.message}`, 8000);
     endFastForward(`the engine did not accept the answer (${error.message})`);
     state.selectedOptions = [];
+    if (typeof clearPrecommitArm === "function") clearPrecommitArm(); else state.precommitArm = null;
     if (stale) { try { await loadMore(); } catch (reloadError) { /* the next poll tries again */ } }
   } finally {
     state.submitting = false;
@@ -1605,6 +1677,9 @@ function renderHumanDecision() {
   if (isNew) {
     state.pendingDecisionId = pending.decision_id;
     state.selectedOptions = [];
+    // a decision the render newly adopts disarms a guard armed for the previous one
+    // (adoptPendingDecision clears on its own path; the render adoption is the second door)
+    if (typeof clearPrecommitArm === "function") clearPrecommitArm(); else state.precommitArm = null;
     state.orderList = (pending.legal_options || []).map((opt) => String(opt.option_id));
     closeBoardMenu(false);
   }
@@ -2128,8 +2203,9 @@ function renderManaStageBar(frame, atLiveTail) {
       actions.append(h("button", {
         type: "button",
         disabled: state.submitting,
+        title: "Tastatur: Z",
         onclick: triggerCancelManaPayment
-      }, cancelBtnLabel));
+      }, cancelBtnLabel), h("span", { class: "muted" }, "Taste Z"));
     }
   } else if (staged && pending && pending.decision_class === "priority" && state.humanSeats.includes(pending.seat)) {
     const liveInfo = (frame && frame.handClassified || []).find((c) => (staged.objectId && c.objectId === staged.objectId) || c.name === staged.name);
@@ -2958,6 +3034,7 @@ function renderView() {
   drawBlockLinks();
   if (typeof renderPhaseBar === "function") renderPhaseBar(frame, atLiveTail);
   if (typeof renderDecisionBar === "function") renderDecisionBar(frame, atLiveTail);
+  if (typeof renderPrecommitGuard === "function") renderPrecommitGuard();
   if (typeof renderReplayTimeline === "function") renderReplayTimeline();
   for (const line of document.querySelectorAll("#log .here")) line.classList.remove("here");
   const line = lineFor(state.index);
@@ -4102,6 +4179,19 @@ async function start() {
     const field = target && target.closest ? target.closest("input, select, textarea") : null;
     if (field && field.type !== "range") return;
     if (event.key === "z" || event.key === "Z") {
+      // MP-21 (#1946): while a mana payment is open, Z is the engine's native payment cancel
+      // (the offered cancel_mana_payment option, sent via triggerCancelManaPayment). It wins
+      // over the card zoom in exactly this state — the payment is the open commitment, and a
+      // click-focused card must not swallow the key. Everywhere else Z stays the zoom.
+      if (state.interactive && state.running && !isHumanSpectator() && !($("modal") && !$("modal").hidden)
+        && typeof StudioPreCommitUX !== "undefined" && StudioPreCommitUX.cancelOptionId(state.pendingDecision)) {
+        event.preventDefault();
+        if (!event.repeat && !state.submitting) {
+          if (state.ff.on) endFastForward("stopped by you");
+          triggerCancelManaPayment();
+        }
+        return;
+      }
       const zoomEl = target && target.closest ? target.closest("[data-zoom-name]") : null;
       if (zoomEl) {
         event.preventDefault();
