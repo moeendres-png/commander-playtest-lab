@@ -229,6 +229,10 @@ body.build-studio.wb-mode-analyze #deck-hud .hud-banner {
   min-height: 118px;
 }
 
+body.build-studio.wb-mode-analyze #deck-hud .hud-health {
+  grid-column: 1 / -1;
+}
+
 body.build-studio.wb-mode-analyze #play-row {
   grid-area: play;
   padding: var(--s2) var(--s4) 0;
@@ -472,6 +476,9 @@ body.build-studio .wb-help-foot {
     grid-template-columns: minmax(200px, 1fr) minmax(240px, 1.4fr);
   }
   body.build-studio.wb-mode-analyze #deck-hud .hud-meta {
+    grid-column: 1 / -1;
+  }
+  body.build-studio.wb-mode-analyze #deck-hud .hud-health {
     grid-column: 1 / -1;
   }
 }
