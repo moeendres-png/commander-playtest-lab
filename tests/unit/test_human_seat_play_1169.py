@@ -1179,18 +1179,18 @@ def test_no_time_limit_for_a_human_seat_on_every_start_path(
     # Owner decision 2026-11-17: a human waits without limit. The bridge falls back to 120 s
     # when it gets no value, so every path hands it the explicit 0.
     for bad in (1, 120, 600):
-        with pytest.raises(ValueError, match="Zeitlimit"):
+        with pytest.raises(ValueError, match="time limit"):
             play.prepare_game(
                 decks, seed=1, game_id="g", human_seats=[0], decision_timeout_seconds=bad
             )
-        with pytest.raises(ValueError, match="Zeitlimit"):
+        with pytest.raises(ValueError, match="time limit"):
             play.InteractiveGameSession(
                 tmp_path,
                 play.prepare_game(decks, seed=1, game_id="g"),
                 human_seats=[0],
                 decision_timeout_seconds=bad,
             )
-        with pytest.raises(ValueError, match="Zeitlimit"):
+        with pytest.raises(ValueError, match="time limit"):
             play.InteractivePlayManager().start_game(
                 tmp_path, [], seed=1, human_seats=[0], decision_timeout_seconds=bad
             )
