@@ -146,8 +146,6 @@ button.stat:hover:not(:disabled){background:none;border:0;color:var(--text)}
 .board-links{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
 .board-link{stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-dasharray:2 9}
 @media (prefers-reduced-motion:reduce){.card{transition:none}.card.clickable:hover,.card.clickable:focus-visible{transform:none}}
-.commander-line{display:flex;flex-wrap:wrap;gap:var(--sp-0) var(--sp-3);align-items:center;font-size:var(--fs-s);color:var(--muted);margin:var(--sp-0) 0 var(--sp-1)}
-.commander-line .stat{white-space:normal}
 /* ---- Play P1a: stack rail, own combat ledger, yield mode ---- */
 .stack-rail{display:flex;flex-direction:column;gap:var(--sp-2);min-height:20px}
 .stack-item{display:flex;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-2) var(--sp-2);border:1px solid var(--line);border-radius:var(--radius-2);background:var(--panel2);font-size:var(--fs-m)}
@@ -333,7 +331,7 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .seat.focused .card.tapped{width:128px;height:92px}
 .seat.focused .card.tapped img,.seat.focused .card.tapped .nocard{left:18px;top:-18px}
 .seat.compact-tile{order:1;padding:var(--sp-2) var(--sp-3)}
-.seat.compact-tile .zone-title,.seat.compact-tile .cards,.seat.compact-tile .commander-line{display:none}
+.seat.compact-tile .zone-title,.seat.compact-tile .cards{display:none}
 .table-mode-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-2) var(--s4);background:color-mix(in srgb,var(--accent) 12%,var(--panel));border-bottom:1px solid var(--accent);font-size:var(--fs-m)}
 .table-mode-bar[hidden]{display:none}
 .seat.life-warn{border-color:var(--warn);box-shadow:0 0 12px 1px color-mix(in srgb,var(--warn) 45%,transparent)}
@@ -343,10 +341,6 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .life.eliminated{color:var(--muted);text-decoration:line-through}
 .seat.casting-spotlight{box-shadow:0 0 0 2px var(--accent),0 0 18px 3px color-mix(in srgb,var(--accent) 45%,transparent)}
 .pill.casting{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--panel2));color:var(--text);font-weight:700}
-.cmd-dmg-matrix{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2);width:100%}
-.cmd-dmg-chip{display:inline-flex;align-items:center;gap:var(--sp-1);padding:1px var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
-.cmd-dmg-chip.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 18%,var(--panel2));color:var(--warn);font-weight:700}
-.cmd-dmg-chip.lethal{border-color:var(--bad);background:var(--bad);color:var(--on-dark);font-weight:800}
 
 /* Geordneter Stapel & Icon-Kachel-Verlauf mit Trigger-Faltung (#1825) */
 .stack-item{cursor:pointer}
@@ -512,9 +506,10 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .poison-pill{flex:0 0 auto;display:inline-flex;align-items:center;padding:0 var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--good);background:color-mix(in srgb,var(--good) 18%,var(--ink-0));color:var(--text);font-size:var(--fs-s);font-weight:800;white-space:nowrap}
 .cmd-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-1);padding:0 var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:var(--ink-0);color:var(--text);font-size:var(--fs-s);font-weight:800;white-space:nowrap}
 .cmd-chip-from{font-weight:600;max-width:64px;overflow:hidden;text-overflow:ellipsis}
-.cmd-chip.hot{border:2px solid var(--lethal);color:var(--text);background:color-mix(in srgb,var(--lethal) 10%,var(--ink-2));animation:cmd-pulse 700ms ease-in-out 3}
+.cmd-chip.hot{border:2px solid var(--lethal);color:var(--text);background:color-mix(in srgb,var(--lethal) 10%,var(--ink-2))}
+.cmd-chip.hot.rising{animation:cmd-pulse 700ms ease-in-out 3}
 @keyframes cmd-pulse{50%{opacity:.55}}
-@media (prefers-reduced-motion:reduce){.cmd-chip.hot{animation:none}}
+@media (prefers-reduced-motion:reduce){.cmd-chip.hot.rising{animation:none}}
 .cmd-chip-more,.cmd-matrix-btn{flex:0 0 auto;min-height:22px;padding:0 var(--sp-2);font-size:var(--fs-xs);border-radius:var(--radius-pill);white-space:nowrap}
 table.cmd-matrix{border-collapse:collapse;margin:var(--sp-2) 0}
 table.cmd-matrix th,table.cmd-matrix td{border:1px solid var(--line);padding:var(--sp-1) var(--sp-3);text-align:center;font-variant-numeric:tabular-nums}

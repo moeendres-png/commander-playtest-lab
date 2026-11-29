@@ -863,3 +863,51 @@ def test_opponent_hand_backs_are_scoped_and_the_own_hand_geometry_is_untouched()
         "const n = M.buildStats(h, {own: false, handCount: 3, libraryCount: 9}); return find(n, (x) => hasClass(x, 'opp-hand-backs')).length;"
     )
     assert out == 1
+
+
+def test_the_pulse_runs_only_when_a_commander_damage_value_rises() -> None:
+    out = _plate(
+        """
+        const a = (total) => M.markRises(M.damageChips([{fromSeat: 1, fromName: 'Krag', total}]), 0)[0];
+        const first = a(16);   // first sight: no pulse
+        const same = a(16);    // unchanged: no pulse on a redraw
+        const rise = a(17);    // rises: pulse
+        const redraw = a(17);
+        const other = M.markRises(M.damageChips([{fromSeat: 1, fromName: 'Krag', total: 16}]), 2)[0]; // another victim: first sight
+        M.resetPulses();
+        const afterReset = a(18);
+        const low = M.markRises(M.damageChips([{fromSeat: 3, fromName: 'X', total: 7}]), 0);
+        const low2 = M.markRises(M.damageChips([{fromSeat: 3, fromName: 'X', total: 8}]), 0)[0];
+        return {flags: [first, same, rise, redraw, other, afterReset].map((c) => c.rising), hot: [first.pulse, rise.pulse], low: low2.rising, low0: low[0].rising};
+        """
+    )
+    assert out["flags"] == [False, False, True, False, False, False]
+    assert out["hot"] == [True, True]
+    assert out["low"] is True  # a rise below 15 is still a change; it pulses only if it is hot
+    css = _text("partie.css").replace(" ", "")
+    assert re.search(r"\.cmd-chip\.hot\.rising\{[^}]*animation:cmd-pulse", css)
+    assert not re.search(r"\.cmd-chip\.hot\{[^}]*animation:", css)
+    assert "resetPulses" in _text("partie.js")
+
+
+def test_pill_alert_also_fires_for_hidden_offered_and_picked_tiles() -> None:
+    out = _run(
+        "table_layout.js",
+        "return [M.pillAlert([{clickable: true}]), M.pillAlert([{picked: true}]), M.pillAlert([{attacking: false, clickable: false, picked: false}]), M.pillAlert([])];",
+    )
+    assert out == [True, True, False, False]
+    js = _text("table_layout.js")
+    assert "data-click-key" in js and '"picked"' in js
+
+
+def test_status_pills_dropped_from_the_plate_stay_in_its_title() -> None:
+    js = _text("partie.js")
+    assert "droppedStatus" in js and "`Also: ${droppedStatus.join" in js
+    head = js.split("const statusCandidates = [", 1)[1].split("].filter(Boolean);", 1)[0]
+    for label in ("attacked (target)", "active turn", "eliminated", "Winner"):
+        assert label in head, label
+
+
+def test_board_ux_keeps_no_dead_lethal_badge_for_commander_damage() -> None:
+    assert "21+ Lethal" not in _text("board_ux.js")
+    assert "buildCommanderMatrix" not in _text("board_ux.js")

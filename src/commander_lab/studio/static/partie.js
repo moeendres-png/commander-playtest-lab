@@ -1177,14 +1177,17 @@ function seatPanel(player, frame) {
     : null;
   // status pills by priority; the plate shows the first two (the seat border and the title carry the rest)
   const statusCandidates = [
-    player.lost && h("span", { class: "pill bad", title: "This seat is out of the game" }, "eliminated"),
-    last && winners.includes(player.seat) && h("span", { class: "pill warn" }, "Winner"),
-    humanPending && h("span", { class: "pill warn" }, frame.players.length >= 5 ? "Your turn" : "It is your turn!"),
-    seatCasting && h("span", { class: "pill casting", title: castingInfo.label }, "✨ Casting"),
-    seatWaiting && !humanPending && h("span", { class: "pill warn", title: "Waiting for a decision" }, "⏳ Waiting"),
-    isTargetSeat && h("span", { class: "pill bad" }, "⚔️ Target"),
-    frame.active_seat === player.seat && h("span", { class: "pill good" }, "active turn")
+    player.lost && ["eliminated", h("span", { class: "pill bad", title: "This seat is out of the game" }, "eliminated")],
+    last && winners.includes(player.seat) && ["Winner", h("span", { class: "pill warn" }, "Winner")],
+    humanPending && ["your turn", h("span", { class: "pill warn" }, frame.players.length >= 5 ? "Your turn" : "It is your turn!")],
+    seatCasting && [castingInfo.label, h("span", { class: "pill casting", title: castingInfo.label }, "✨ Casting")],
+    seatWaiting && !humanPending && ["waiting for a decision", h("span", { class: "pill warn", title: "Waiting for a decision" }, "⏳ Waiting")],
+    isTargetSeat && ["attacked (target)", h("span", { class: "pill bad" }, "⚔️ Target")],
+    frame.active_seat === player.seat && ["active turn", h("span", { class: "pill good" }, "active turn")]
   ].filter(Boolean);
+  // the plate shows the first one or two; the rest stay readable in its title, so no status is lost
+  const shownStatus = statusCandidates.slice(0, frame.players.length >= 5 ? 1 : 2);
+  const droppedStatus = statusCandidates.slice(shownStatus.length).map((entry) => entry[0]);
   const narrowPlate = frame.players.length >= 5;
   const ownSeat = state.humanSeats.includes(player.seat);
   const commanderInfo = frame.commanders ? frame.commanders[player.seat] : null;
@@ -1201,12 +1204,12 @@ function seatPanel(player, frame) {
     danger: lifeInfo.dangerLevel,
     name: ownSeat && !narrowPlate ? `${seatName(player.seat)} · You` : seatName(player.seat),
     label: seatLabel(player.seat),
-    nameTitle: [seatLabel(player.seat), info.deck_id, info.pilot === "Mensch" ? "Human" : null, info.style !== undefined && info.pilot !== "Mensch" ? `AI style ${info.style} (${info.style_name || ""})` : null].filter(Boolean).join(" · "),
+    nameTitle: [seatLabel(player.seat), info.deck_id, info.pilot === "Mensch" ? "Human" : null, info.style !== undefined && info.pilot !== "Mensch" ? `AI style ${info.style} (${info.style_name || ""})` : null, droppedStatus.length ? `Also: ${droppedStatus.join(", ")}` : null].filter(Boolean).join(" · "),
     poison: player.poison,
-    chips: typeof StudioSeatPlate !== "undefined" ? StudioSeatPlate.damageChips(commanderInfo ? commanderInfo.received : []) : [],
+    chips: typeof StudioSeatPlate !== "undefined" ? StudioSeatPlate.markRises(StudioSeatPlate.damageChips(commanderInfo ? commanderInfo.received : []), player.seat) : [],
     hasMatrix: Boolean(frame.commanders),
     onMatrix: () => showCommanderMatrix(frame),
-    statusNodes: [seatDeltaPill, ...statusCandidates.slice(0, narrowPlate ? 1 : 2)].filter(Boolean),
+    statusNodes: [seatDeltaPill, ...shownStatus.map((entry) => entry[1])].filter(Boolean),
     maxChips: narrowPlate ? 1 : 2,
     extraNodes: [poolNode].filter(Boolean),
     pickNode: seatAnswerable ? h("button", {
@@ -3518,6 +3521,7 @@ async function openGame(gameId) {
   Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, pollFailures: 0, revision: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
   if ($("postgame-sheet")) { $("postgame-sheet").hidden = true; $("postgame-sheet").textContent = ""; if ($("postgame-sheet").dataset) delete $("postgame-sheet").dataset.gameId; }
   if ($("log-search")) $("log-search").value = "";
+  if (typeof StudioSeatPlate !== "undefined") StudioSeatPlate.resetPulses();
   if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
   ffStatus(""); showConnectionLost(0, ""); renderCohortPill();
   $("log").textContent = ""; $("table").textContent = ""; delete $("table").dataset.banner;

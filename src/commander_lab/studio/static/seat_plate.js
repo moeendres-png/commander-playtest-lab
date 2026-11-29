@@ -38,6 +38,19 @@ const StudioSeatPlate = (() => {
       .sort((a, b) => b.total - a.total || (a.fromSeat ?? 99) - (b.fromSeat ?? 99));
   }
 
+  // The pulse is an attention cue for a change, not ambient motion: it runs only when a value rises since the last
+  // drawing of that victim/commander pair. The previous totals are kept here, keyed by victim seat and commander.
+  const lastTotals = new Map();
+  function markRises(chips, victimSeat) {
+    return (Array.isArray(chips) ? chips : []).map((chip) => {
+      const key = `${victimSeat}:${chip.fromSeat}:${chip.fromName}`;
+      const before = lastTotals.get(key);
+      lastTotals.set(key, chip.total);
+      return Object.assign({}, chip, { rising: before !== undefined && chip.total > before });
+    });
+  }
+  function resetPulses() { lastTotals.clear(); }
+
   // commanders: the frame's per-seat map {seat: {commanders: [{name, casts}], received: [...]}}
   function matrix(commanders, seats) {
     const map = commanders && typeof commanders === "object" ? commanders : {};
@@ -67,7 +80,7 @@ const StudioSeatPlate = (() => {
     const hot = chip.pulse;
     const value = `${chip.total}/${COMMANDER_DAMAGE_DENOMINATOR}`;
     return h("span", {
-      class: `cmd-chip${hot ? " hot" : ""}`,
+      class: `cmd-chip${hot ? " hot" : ""}${hot && chip.rising ? " rising" : ""}`,
       "data-dmg": String(chip.total),
       title: `${value} combat damage from the commander ${chip.fromName}, as reported by the engine (display of rule 903.10a; one commander, not summed)${hot ? ", from 15 shown with a warning" : ""}`,
     }, hot ? `⚠ ${value}` : `⚔ ${value}`, h("span", { class: `cmd-chip-from${chip.fromSeat !== null ? ` s${chip.fromSeat}` : ""}` }, shortName(chip.fromName)),
@@ -134,7 +147,7 @@ const StudioSeatPlate = (() => {
     ];
   }
 
-  return { COMMANDER_DAMAGE_DENOMINATOR, PULSE_FROM, TAX_CELL, castsText, shortName, damageChips, matrix, buildPlate, buildStats, buildMatrixDialog };
+  return { COMMANDER_DAMAGE_DENOMINATOR, PULSE_FROM, TAX_CELL, castsText, shortName, damageChips, markRises, resetPulses, matrix, buildPlate, buildStats, buildMatrixDialog };
 })();
 if (typeof globalThis !== "undefined") globalThis.StudioSeatPlate = StudioSeatPlate;
 if (typeof module !== "undefined") module.exports = StudioSeatPlate;

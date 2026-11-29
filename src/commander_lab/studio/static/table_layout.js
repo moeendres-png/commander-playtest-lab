@@ -53,9 +53,10 @@ const StudioTableLayout = (() => {
     };
   }
 
-  // A hidden tile that attacks or blocks must not vanish silently: the pill turns into an alert.
+  // A hidden tile that attacks, blocks, is offered by the pending decision (data-click-key) or is picked must not
+  // vanish silently: the pill turns into an alert. Display only; the engine's options are not touched.
   function pillAlert(hiddenTiles) {
-    return (Array.isArray(hiddenTiles) ? hiddenTiles : []).some((tile) => Boolean(tile && (tile.attacking || tile.blocking)));
+    return (Array.isArray(hiddenTiles) ? hiddenTiles : []).some((tile) => Boolean(tile && (tile.attacking || tile.blocking || tile.clickable || tile.picked)));
   }
   function alertLabel(label, alert) { return alert ? `⚠ ${label}` : label; }
 
@@ -80,7 +81,7 @@ const StudioTableLayout = (() => {
     if (!win.paged) return;
     tiles.forEach((tile, i) => { if (i < win.start || i >= win.end) tile.classList.add("paged-out"); });
     const labels = pillLabels(win);
-    const alertOf = (list) => pillAlert(list.map((tile) => ({ attacking: tile.classList.contains("attacking"), blocking: tile.classList.contains("blocking") })));
+    const alertOf = (list) => pillAlert(list.map((tile) => ({ attacking: tile.classList.contains("attacking"), blocking: tile.classList.contains("blocking"), clickable: tile.hasAttribute("data-click-key"), picked: tile.classList.contains("picked") })));
     const move = (to) => { offsets.set(key, Math.max(0, to)); fitRow(row); };
     if (labels.prev) {
       const hidden = tiles.slice(0, win.start);
