@@ -4805,6 +4805,7 @@ _SUBMIT_PRELUDE = f"""
 const F = require('./follow.js');
 const P1a = require('./play_p1a.js');
 const C = require('./cohort.js');
+const SS = require('./snapshot_store.js');
 const SRC = require('fs').readFileSync({json.dumps((STATIC / "partie.js").as_posix())}, 'utf8');
 const grab = (name) => {{
   const start = SRC.indexOf('function ' + name + '(');
@@ -4815,7 +4816,7 @@ const grab = (name) => {{
   return head + SRC.slice(start, i + 1);
 }};
 const NAMES = ['submitHumanChoice', 'loadMore', 'abortHeldRequest', 'loadMoreOnce', 'render', 'viewState',
-  'followTick', 'renderCohortPill'];
+  'followTick', 'renderCohortPill', 'snapshotStore'];
 const pending = (id) => ({{decision_id: id, seat: 0, decision_class: 'priority',
   legal_options: [{{option_id: 'pass-' + id, option_type: 'pass_priority', label: 'Pass'}}],
   pilot_state: {{turn_number: 3, players: []}}}});
@@ -4828,6 +4829,10 @@ async function run(opts) {{
     ff: {{on: false}}, autoPassAttempt: null, foreground: 0, pollAbort: null, followGen: 0, poll: 0,
     pollFailures: 0, playing: false, handsRevealed: false, canConcede: true, result: null, renderedKey: null,
     ownCombat: P1a.emptyCombatLedger(), humanSeats: [0], header: {{}}, cohortRecord: null}};
+  // MP-01 (#1934): the frames the page already holds entered through the snapshot store,
+  // exactly as on the real page; the store is bound to the revision the page holds.
+  state.snapshotStore = SS.createStore();
+  state.snapshotStore.admit({{frames: state.frames, start: 0, revision: 4}});
   // the pill of the page header: what renderCohortPill writes is read back by the tests
   const pill = {{className: 'pill', title: '', textContent: 'START'}};
   const api = async (path, method, body) => {{
@@ -4839,15 +4844,15 @@ async function run(opts) {{
   const make = new Function('state', 'api', 'StudioPlayP1a', 'StudioFollow', 'calls', '$', 'ffStatus',
     'renderHumanDecision', 'appendAutoPassLog', 'toast', 'endFastForward', 'go', 'follow', 'renderView',
     'adoptPendingDecision', 'loadFacts', 'appendLog', 'resetFrames', 'armFollow', 'showConnectionLost',
-    'refreshTitles', 'performance', 'StudioCohort',
+    'refreshTitles', 'performance', 'StudioCohort', 'StudioSnapshotStore',
     body + '; return {{' + NAMES.join(',') + '}};');
   const fns = make(state, api, P1a, F, calls, (id) => (id === 'sim-pill' ? pill : {{max: '0'}}), () => {{}}, () => {{}}, () => {{}},
     (text) => calls.toasts.push(text), () => {{}}, (i) => {{ state.index = i; fns.render(); }},
     () => {{ calls.follows += 1; calls.followWhileSending.push(state.submitting); }},
     () => {{ calls.renders += 1; if (opts.onRender) opts.onRender(state, fns); }},
     (next) => {{ state.pendingDecision = next; }}, async () => {{}}, () => {{}},
-    () => {{ state.frames = []; }}, () => {{}},
-    () => {{}}, () => {{}}, {{now: () => 0}}, C);
+    () => {{ state.frames = []; state.snapshotStore = SS.createStore(); }}, () => {{}},
+    () => {{}}, () => {{}}, {{now: () => 0}}, C, SS);
   return {{state, calls, fns, pill}};
 }}
 const parked = (state, start, extra) => Object.assign({{game_id: 'g', interactive: true, running: true,
@@ -4971,6 +4976,113 @@ def test_page_uses_the_answer_state_once_even_when_the_first_page_is_asked_again
     assert out["handsRevealed"] is True and out["revealRevision"] == 7
     assert out["sameStartRequests"] == ["GET /api/play/g?start=2&count=1000"]
     assert out["sameStartInteractive"] is True
+
+
+def test_stale_page_below_the_store_revision_takes_over_nothing_and_ends_the_loop() -> None:
+    """MP-01 review (#1934, P2): a page whose revision is older than the revision the snapshot
+    store is bound to is dropped whole. loadMoreOnce must take over nothing from it (not the
+    rolled-back revision, not its pending decision) and end the loop; before the fix it took the
+    state over first, the store then refused the frames, ``frames.length < total`` held, and the
+    loop asked again, forever, at the lowered revision."""
+    script = (
+        _SUBMIT_PRELUDE
+        + """
+(async () => {
+  let gets = 0;
+  const page = await run({
+    reply: () => { throw new Error('unexpected POST'); },
+    get: (path, state) => {
+      gets += 1;
+      if (gets > 6) throw new Error('runaway: the loop asks again forever');
+      return parked(state, state.frames.length, {revision: 3, total: 5});
+    }});
+  let outcome = 'returned', added = null;
+  try { added = await page.fns.loadMoreOnce(false, null); } catch (e) { outcome = String(e.message); }
+  console.log(JSON.stringify({
+    outcome, added, gets,
+    revision: page.state.revision, pending: page.state.pendingDecision.decision_id,
+    frames: page.state.frames.map((f) => f.n), storeRevision: page.state.snapshotStore.revision(),
+    storeLength: page.state.snapshotStore.length(), running: page.state.running,
+  }));
+})();
+"""
+    )
+    out = _node_json(script)
+    assert isinstance(out, dict)
+    assert out["outcome"] == "returned", out["outcome"]
+    assert out["gets"] == 1 and out["added"] is False
+    assert out["revision"] == 4 and out["pending"] == "d1"  # nothing taken over from the stale page
+    assert out["frames"] == [1, 2] and out["storeLength"] == 2 and out["storeRevision"] == 4
+
+
+# A store that refuses the first frame of every packet (as a late duplicate): the page must hold
+# exactly what the store accepted, never the packet's own frames.
+_REFUSING_STORE_SCENARIO = """
+(async () => {
+  const page = await run({
+    reply: () => { throw new Error('unexpected POST'); },
+    get: (path, state) => parked(state, state.frames.length, {frames: [frame(3), frame(9)], total: 3, revision: 6})});
+  page.state.snapshotStore = {
+    revision: () => 4,
+    admit: (packet) => ({accepted: packet.frames.slice(1), discarded: 1, stalePacket: false, gap: false}),
+    annotate() {}, annotation: () => undefined,
+  };
+  await page.fns.loadMoreOnce(false, null);
+  console.log(JSON.stringify({frames: page.state.frames.map((f) => f.n)}));
+})();
+"""
+
+
+def test_the_page_holds_exactly_the_frames_the_store_accepted() -> None:
+    out = _node_json(_SUBMIT_PRELUDE + _REFUSING_STORE_SCENARIO)
+    assert out == {"frames": [1, 2, 9]}
+
+
+def test_pushing_the_packet_frames_instead_of_the_accepted_ones_is_caught() -> None:
+    """Mutant check: with ``verdict.accepted`` replaced by ``page.frames`` the scenario above
+    holds the refused frame as well, so the assertion of the test above would fail."""
+    src = (STATIC / "partie.js").read_text(encoding="utf-8")
+    needle = "state.frames.push(...verdict.accepted);"
+    assert src.count(needle) == 1
+    mutated = _SUBMIT_PRELUDE.replace(
+        "'utf8');",
+        "'utf8').replace('state.frames.push(...verdict.accepted);', 'state.frames.push(...page.frames);');",
+        1,
+    )
+    assert mutated != _SUBMIT_PRELUDE
+    out = _node_json(mutated + _REFUSING_STORE_SCENARIO)
+    assert out == {
+        "frames": [1, 2, 3, 9]
+    }  # the mutant leaks the refused frame; the real code does not
+
+
+def test_the_page_says_so_when_the_snapshot_store_script_did_not_load() -> None:
+    script = (
+        """
+const SRC = require('fs').readFileSync("""
+        + json.dumps((STATIC / "partie.js").as_posix())
+        + """, 'utf8');
+const grab = (name) => {
+  const start = SRC.indexOf('function ' + name + '(');
+  if (start < 0) throw new Error('missing ' + name);
+  let depth = 0, i = SRC.indexOf('{', start);
+  for (; i < SRC.length; i += 1) { if (SRC[i] === '{') depth += 1; else if (SRC[i] === '}' && --depth === 0) break; }
+  return SRC.slice(start, i + 1);
+};
+const toasts = [];
+const toast = (text) => toasts.push(text);
+const state = {snapshotStore: null};
+const body = 'const missingModuleNotes = new Set();\\n' + ['noteMissingModule', 'snapshotStore'].map(grab).join('\\n')
+  + '; return {snapshotStore};';
+const fns = new Function('state', 'toast', 'console', body)(state, toast, {error() {}});
+const store = fns.snapshotStore();
+const verdict = store.admit({frames: [{n: 1}], start: 0, revision: null});
+console.log(JSON.stringify({toasts: toasts.length, named: /snapshot_store\\.js/.test(toasts[0] || ''),
+  accepted: verdict.accepted.length, again: fns.snapshotStore() === store}));
+"""
+    )
+    out = _node_json(script)
+    assert out == {"toasts": 1, "named": True, "accepted": 1, "again": True}
 
 
 def test_follow_tick_draws_only_when_the_view_changed() -> None:
@@ -5203,6 +5315,7 @@ def test_a_late_answer_of_a_game_left_behind_never_changes_the_pill_of_the_open_
 _OPEN_PRELUDE = f"""
 const C = require('./cohort.js');
 const P1a = require('./play_p1a.js');
+const SS = require('./snapshot_store.js');
 const SRC = require('fs').readFileSync({json.dumps((STATIC / "partie.js").as_posix())}, 'utf8');
 const grab = (name) => {{
   const start = SRC.indexOf('function ' + name + '(');
@@ -5212,7 +5325,7 @@ const grab = (name) => {{
   const head = SRC.lastIndexOf('async ', start) === start - 6 ? 'async ' : '';
   return head + SRC.slice(start, i + 1);
 }};
-const NAMES = ['openGame', 'listGames', 'renderCohortPill', 'gameTitle'];
+const NAMES = ['openGame', 'listGames', 'renderCohortPill', 'gameTitle', 'resetSnapshotStore'];
 const AI_GAME = {{game_id: 'ai-1', header: {{seats: [{{deck_id: 'a'}}], seed: 1}}, frames: 3, running: false,
   cohort: 'SIMULATED_RESULT', played_seats: [], result: {{status: 'finished', winner_seats: [0]}}}};
 const HUMAN_GAME = Object.assign({{}}, AI_GAME, {{game_id: 'me-1', cohort: 'PLAYED_GAME', played_seats: [0]}});
@@ -5230,12 +5343,12 @@ function page(opts) {{
   el('sim-pill').textContent = 'simulated (AI on all seats)';
   const names = ['state', '$', 'api', 'StudioCohort', 'StudioPlayP1a', 'h', 'setPlaying', 'abortHeldRequest',
     'restoreAiDelayOnLeave', 'selectedFastForwardMode', 'ffStatus', 'showConnectionLost', 'loadMore', 'follow',
-    'render', 'setAiDelay', 'renderHumanDecision', 'renderReplayControls', 'seatName'];
+    'render', 'setAiDelay', 'renderHumanDecision', 'renderReplayControls', 'seatName', 'StudioSnapshotStore'];
   const stubs = [state, el, opts.api || (async () => []), C, P1a,
     (tag, props, ...kids) => ({{tag, props, kids}}), () => {{}}, () => {{}}, () => {{}}, () => 'until_my_turn',
     () => {{}}, () => {{}},
     async () => {{ seen.pillAtLoad = el('sim-pill').textContent; if (load.fn) load.fn(); if (opts.loadFails) throw new Error('no answer'); }},
-    () => {{}}, () => {{}}, () => {{}}, () => {{}}, () => {{}}, (s) => 'Seat ' + (s + 1)];
+    () => {{}}, () => {{}}, () => {{}}, () => {{}}, () => {{}}, (s) => 'Seat ' + (s + 1), SS];
   const make = new Function(...names, NAMES.map(grab).join('\\n') + '; return {{' + NAMES.join(',') + '}};');
   return {{state, el, seen, setLoad: (fn) => {{ load.fn = fn; }}, fns: make(...stubs)}};
 }}
@@ -5340,16 +5453,17 @@ def test_partie_adopts_live_forced_passes_and_resets_on_game_switch() -> None:
   const responses = [
     parked({}, 2, {forced_passes_answered_by_engine: null, frames: [], total: 2}),
     parked({}, 2, {forced_passes_answered_by_engine: 7, frames: [], total: 2}),
-    parked({}, 2, {forced_passes_answered_by_engine: -3, frames: [], total: 2}),
-    parked({}, 2, {forced_passes_answered_by_engine: '7', frames: [], total: 2}),
-    parked({}, 2, {forced_passes_answered_by_engine: true, frames: [], total: 2}),
-    parked({}, 2, {forced_passes_answered_by_engine: null, frames: [], total: 2}),
+    parked({}, 2, {forced_passes_answered_by_engine: -3, frames: [], total: 2, revision: 7}),
+    parked({}, 2, {forced_passes_answered_by_engine: '7', frames: [], total: 2, revision: 7}),
+    parked({}, 2, {forced_passes_answered_by_engine: true, frames: [], total: 2, revision: 7}),
+    parked({}, 2, {forced_passes_answered_by_engine: null, frames: [], total: 2, revision: 7}),
   ];
   let idx = 0;
   const page = await run({
     reply: () => ({accepted: true}),
     get: () => responses[idx++],
   });
+  // the revisions only rise (a page older than the store's revision is a late packet, MP-01)
   page.state.forcedPasses = null;
   await page.fns.loadMoreOnce(false);
   const afterNull = page.state.forcedPasses;

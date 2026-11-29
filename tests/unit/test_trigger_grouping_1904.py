@@ -310,6 +310,7 @@ def test_1904_stack_grouping_and_pinnable_log() -> None:
         "replay.js",
         "play_p1a.js",
         "follow.js",
+        "snapshot_store.js",
         "cohort.js",
     ):
         script += "\n" + (STATIC / name).read_text(encoding="utf-8")
