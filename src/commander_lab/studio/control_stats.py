@@ -105,10 +105,52 @@ def chi2_sf_df2(statistic: float) -> float:
     return math.exp(-max(0.0, statistic) / 2.0)
 
 
+def chi2_sf(statistic: float, df: int) -> float:
+    """Survival function of the chi-square distribution for 1 or 2 degrees of freedom (the
+    analytic check has at most three bins); closed forms, no dependency."""
+    if df == 1:
+        return math.erfc(math.sqrt(max(0.0, statistic) / 2.0))
+    if df == 2:
+        return chi2_sf_df2(statistic)
+    raise ValueError("only 1 or 2 degrees of freedom are supported")
+
+
+def analytic_method_note() -> str:
+    """The rule the analytic check applies, as shown in every report."""
+    return (
+        "chi-square on the lands of the first dealt hand (bins 0-1 / 2-4 / 5+) against the exact "
+        f"hypergeometric law, alpha {ANALYTIC_ALPHA:g} ({ANALYTIC_ALPHA_SOURCE}) per arm, no "
+        "multiplicity correction; when an expected bin count is < "
+        f"{MIN_EXPECTED_BIN_COUNT:g}, adjacent bins are merged (5+ into 2-4, then 0-1) until "
+        "every expected count is >= "
+        f"{MIN_EXPECTED_BIN_COUNT:g}, df = bins - 1; fewer than 2 bins left: UNKNOWN"
+    )
+
+
 def _verdict(
     state: str, reason: str, details: Mapping[str, object] | None = None
 ) -> dict[str, object]:
     return {"state": state, "reason": reason, "details": dict(details or {})}
+
+
+def _merge_small_bins(
+    bins: Sequence[tuple[int, int]], probabilities: Sequence[float], n: int
+) -> list[tuple[int, int, float]]:
+    """Merge the bin with the smallest expected count into its adjacent bin (the neighbour with
+    the smaller expected count) until every expected count is at least the minimum or one bin
+    is left. For the three bins 0-1 / 2-4 / 5+ this merges 5+ into 2-4 first, then 0-1."""
+    groups = [(low, high, p) for (low, high), p in zip(bins, probabilities, strict=True)]
+    while len(groups) > 1:
+        smallest = min(range(len(groups)), key=lambda i: n * groups[i][2])
+        if n * groups[smallest][2] >= MIN_EXPECTED_BIN_COUNT:
+            break
+        near = [i for i in (smallest - 1, smallest + 1) if 0 <= i < len(groups)]
+        other = min(near, key=lambda i: (n * groups[i][2], i))
+        first, second = sorted((smallest, other))
+        low, _, p_low = groups[first]
+        _, high, p_high = groups[second]
+        groups[first : second + 1] = [(low, high, p_low + p_high)]
+    return groups
 
 
 def analytic_verdict(
@@ -120,50 +162,61 @@ def analytic_verdict(
     bins: Sequence[tuple[int, int]] = DEFAULT_BINS,
     alpha: float = ANALYTIC_ALPHA,
 ) -> dict[str, object]:
-    """Chi-square (df 2) of the observed lands per first hand against the exact distribution.
+    """Chi-square of the observed lands per first hand against the exact distribution.
 
     ``land_counts``: one number of lands per distinct first dealt hand of one arm; ``lands``
     and ``library`` come from the arm's resolved deck, never from the user. UNKNOWN without a
-    hand, without a land count, with an expected bin count below 5 (decision 6); otherwise
-    PASS when ``p >= alpha`` and FAIL below it. The chi-square and p are reported in every case
-    where they can be computed."""
+    hand, without a land count, or when merging adjacent bins with an expected count below 5
+    leaves fewer than 2 bins; otherwise PASS when ``p >= alpha`` and FAIL below it, with
+    df = bins - 1 on the merged binning. The original and merged bins, df, expected counts and
+    alpha are reported, so the audit trail shows exactly what was tested."""
     if len(bins) != 3:
-        raise ValueError("the analytic check is defined for three bins (df = 2)")
+        raise ValueError("the analytic check is defined for three bins (df <= 2)")
     if lands is None or library is None or library <= 0 or lands < 0 or lands > library:
         return _verdict(UNKNOWN, "no land count of the arm's deck (K, N unknown)")
     n = len(land_counts)
     if n == 0:
         return _verdict(UNKNOWN, "no usable first dealt hand (n = 0)", {"n": 0})
     probs = bin_probabilities(library, lands, hand_size, bins)
-    observed = [sum(1 for c in land_counts if low <= c <= high) for low, high in bins]
-    expected = [n * p for p in probs]
+    groups = _merge_small_bins(bins, probs, n)
+    merged_bins = [[low, high] for low, high, _ in groups]
+    observed = [sum(1 for c in land_counts if low <= c <= high) for low, high, _ in groups]
+    expected = [n * p for _, _, p in groups]
+    df = len(groups) - 1
+    merged = len(groups) != len(bins)
     details: dict[str, object] = {
         "n": n,
         "library": library,
         "lands": lands,
-        "bins": [list(b) for b in bins],
+        "bins_original": [list(b) for b in bins],
+        "bins": merged_bins,
+        "merged": merged,
+        "df": df,
         "observed": observed,
         "expected": [round(e, 4) for e in expected],
-        "probabilities": [round(p, 6) for p in probs],
+        "probabilities": [round(p, 6) for _, _, p in groups],
         "alpha": alpha,
         "alpha_source": ANALYTIC_ALPHA_SOURCE,
         "mean_observed": round(sum(land_counts) / n, 4),
         "mean_expected": round(hypergeometric_moments(library, lands, hand_size)[0], 4),
     }
-    if any(e <= 0.0 for e in expected):
-        return _verdict(UNKNOWN, "an expected bin count is 0: chi-square undefined", details)
-    chi2 = sum((o - e) ** 2 / e for o, e in zip(observed, expected, strict=True))
-    p_value = chi2_sf_df2(chi2)
-    details["chi2"] = round(chi2, 4)
-    details["p_value"] = round(p_value, 6)
-    small = min(expected)
-    if small < MIN_EXPECTED_BIN_COUNT:
+    shown = " / ".join(f"{low}-{high}" for low, high in merged_bins)
+    details["note"] = (
+        f"bins {shown}"
+        + (" (adjacent bins merged: expected count < 5)" if merged else "")
+        + f"; df {df}; alpha {alpha:g} ({ANALYTIC_ALPHA_SOURCE})"
+    )
+    if df < 1 or any(e <= 0.0 for e in expected):
         return _verdict(
             UNKNOWN,
-            f"expected bin count {small:.2f} < {MIN_EXPECTED_BIN_COUNT:g}: chi-square not "
-            "reliable, result UNKNOWN (never PASS)",
+            f"fewer than 2 bins left after merging bins with expected count < "
+            f"{MIN_EXPECTED_BIN_COUNT:g} (n = {n}): no test, result UNKNOWN (never PASS)",
             details,
         )
+    chi2 = sum((o - e) ** 2 / e for o, e in zip(observed, expected, strict=True))
+    p_value = chi2_sf(chi2, df)
+    details["chi2"] = round(chi2, 4)
+    details["p_value"] = round(p_value, 6)
     if p_value >= alpha:
         return _verdict(
             PASS, f"p = {p_value:.4f} >= alpha {alpha:g} ({ANALYTIC_ALPHA_SOURCE})", details

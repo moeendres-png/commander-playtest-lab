@@ -471,6 +471,7 @@ def register_campaign(
             "engine_pin": engine_state(data_path).get("pin"),
             "detection_limits": limits,
             "unapplied_criteria": control_stats.unapplied_criteria(),
+            "criteria_notes": [control_stats.analytic_method_note()],
         },
     }
     sha = _campaign_sha(body)
@@ -512,6 +513,7 @@ def register_campaign(
         "members": registered,
         "detection_limits": limits,
         "unapplied_criteria": control_stats.unapplied_criteria(),
+        "criteria_notes": [control_stats.analytic_method_note()],
     }
 
 
@@ -847,6 +849,7 @@ def evaluate_gate(
             "main": [],
             "jar": {"status": JAR_UNKNOWN},
             "unapplied_criteria": control_stats.unapplied_criteria(),
+            "criteria_notes": [control_stats.analytic_method_note()],
         }
     plan = loaded.plan
     ctx = _Context(
@@ -896,6 +899,7 @@ def evaluate_gate(
             for b in plan.main
         ],
         "unapplied_criteria": control_stats.unapplied_criteria(),
+        "criteria_notes": [control_stats.analytic_method_note()],
         "alpha_note": control_stats.ANALYTIC_ALPHA_SOURCE,
     }
 
@@ -1084,6 +1088,7 @@ def start_main(
             "jar": jar,
             "jar_deviation_confirmed": jar_deviation,
             "unapplied_criteria": control_stats.unapplied_criteria(),
+            "criteria_notes": [control_stats.analytic_method_note()],
         }
         out: list[dict[str, object]] = []
         for name in wanted:

@@ -11,6 +11,7 @@
 6. Analytic: chi-square df=2 on bins 0-1 / 2-4 / 5+, alpha 0.01 per arm "from plan A1", no multiplicity correction; if any expected bin count is < 5 the analytic result is `UNKNOWN` (not `PASS`).
 7. Gate advance = manual `start-main` only, no auto-chaining.
 8. Below the detection limit = warning plus an explicit acknowledgement recorded in the campaign, not a block.
+6a. **Lead amendment: adjacent-bin merging.** Decision 6 is refined, because with "expected bin < 5 gives UNKNOWN" the #1528 sample sizes (n = 80, expected 1.23 hands with 5+ lands at K = 27) could never pass. When an expected bin count is < 5, adjacent bins are merged (5+ into 2-4, then, if still < 5, 0-1 into the merged bin) until every expected count is >= 5, with df = bins - 1 (n = 80, K = 27: bins 0-1 / 2+, df = 1). Fewer than 2 bins left: `UNKNOWN`, never `PASS`; `FAIL` and `UNKNOWN` still block the gate. The result and every report show the original and merged bins, df, expected counts and "alpha 0.01 (alpha from plan A1)" (`control_stats.analytic_method_note`).
 9. Everything not derivable (|delta| bound, contrast tolerance, minimum hands, multiplicity) is a named constant set to `None`, meaning `UNKNOWN`: the gate reports `UNKNOWN` and does not pass; never a default number.
 10. The gate logic is MATERIAL class A (evidence semantics): independent review required. Phase 2a = backend and CLI only (no routes, no UI).
 

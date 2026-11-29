@@ -96,25 +96,85 @@ def test_analytic_reproduces_the_reported_b36_chi_square_and_passes_at_n_160() -
     assert details["alpha_source"] == "alpha from plan A1"
 
 
-@pytest.mark.parametrize(
-    ("label", "bins", "lands", "chi2", "p_value"),
-    [("N36", (17, 61, 2), 36, 1.621, 0.4447), ("P27", (26, 51, 3), 27, 3.408, 0.1820)],
-)
-def test_analytic_with_a_small_expected_bin_is_unknown_not_pass(
-    label: str, bins: tuple[int, int, int], lands: int, chi2: float, p_value: float
-) -> None:
-    """Decision 6: an expected bin count below 5 makes the result UNKNOWN, whatever p says.
-    The N36 and P27 samples of #1528 (n = 80) expect 4.66 and 1.23 hands with 5+ lands."""
-    verdict = cs.analytic_verdict(
-        land_counts=_counts(*bins), library=99, lands=lands, alpha=cs.ANALYTIC_ALPHA
-    )
+def _details(verdict: dict[str, object]) -> dict[str, object]:
     details = verdict["details"]
     assert isinstance(details, dict)
-    assert verdict["state"] == cs.UNKNOWN, label
-    assert "expected" in str(verdict["reason"])
+    return details
+
+
+def test_analytic_merges_adjacent_bins_with_a_small_expected_count_p27_at_n_80() -> None:
+    """Lead amendment: n = 80, K = 27 expects 1.23 hands with 5+ lands; 5+ merges into 2-4 and
+    the test runs on 0-1 / 2+ with df = 1 (never silently on the unreliable three bins)."""
+    verdict = cs.analytic_verdict(
+        land_counts=_counts(26, 51, 3), library=99, lands=27, alpha=cs.ANALYTIC_ALPHA
+    )
+    details = _details(verdict)
+    assert verdict["state"] == cs.PASS
+    assert details["bins_original"] == [[0, 1], [2, 4], [5, 7]]
+    assert details["bins"] == [[0, 1], [2, 7]]
+    assert details["df"] == 1
+    assert details["merged"] is True
+    assert details["observed"] == [26, 54]
+    assert [round(float(e), 2) for e in details["expected"]] == [30.59, 49.41]
+    assert min(float(e) for e in details["expected"]) >= 5.0
+    chi2 = sum(
+        (o - e) ** 2 / e for o, e in zip(details["observed"], details["expected"], strict=True)
+    )
     assert math.isclose(float(details["chi2"]), chi2, abs_tol=5e-4)
-    assert math.isclose(float(details["p_value"]), p_value, abs_tol=5e-5)
-    assert min(float(x) for x in details["expected"]) < 5.0
+    assert math.isclose(float(details["p_value"]), math.erfc(math.sqrt(chi2 / 2)), abs_tol=5e-5)
+    assert details["alpha"] == 0.01 and details["alpha_source"] == "alpha from plan A1"
+    assert "merged" in str(details["note"]) and "df 1" in str(details["note"])
+
+
+def test_analytic_after_merging_still_fails_a_deliberately_shifted_sample() -> None:
+    shifted = cs.analytic_verdict(land_counts=_counts(52, 28, 0), library=99, lands=27)
+    assert shifted["state"] == cs.FAIL
+    assert _details(shifted)["df"] == 1
+    assert float(_details(shifted)["p_value"]) < cs.ANALYTIC_ALPHA
+
+
+def test_analytic_n36_at_n_80_merges_the_top_bin_and_conforms() -> None:
+    verdict = cs.analytic_verdict(land_counts=_counts(17, 61, 2), library=99, lands=36)
+    details = _details(verdict)
+    assert verdict["state"] == cs.PASS
+    assert details["bins"] == [[0, 1], [2, 7]] and details["observed"] == [17, 63]
+
+
+def test_analytic_merges_the_low_bin_next_when_the_merged_bin_is_still_small() -> None:
+    """K = 40 and n = 30 expect 4.3 / 22.9 / 2.8 hands: 5+ merges into 2-4 (25.7), then 0-1
+    (4.3) merges too, which leaves one bin and no test."""
+    verdict = cs.analytic_verdict(land_counts=_counts(4, 24, 2), library=99, lands=40)
+    assert verdict["state"] == cs.UNKNOWN
+    details = _details(verdict)
+    assert details["bins"] == [[0, 7]] and details["df"] == 0
+    assert "p_value" not in details
+
+
+def test_analytic_with_every_expected_count_small_is_unknown_never_pass() -> None:
+    for n in (3, 8):
+        verdict = cs.analytic_verdict(land_counts=_counts(1, n - 2, 1), library=99, lands=36)
+        assert verdict["state"] == cs.UNKNOWN, n
+        assert "fewer than 2 bins" in str(verdict["reason"])
+
+
+def test_analytic_keeps_three_bins_when_every_expected_count_is_large() -> None:
+    details = _details(cs.analytic_verdict(land_counts=_counts(26, 125, 9), library=99, lands=36))
+    assert details["merged"] is False and details["df"] == 2
+    assert details["bins"] == details["bins_original"]
+
+
+def test_chi_square_survival_for_one_degree_of_freedom() -> None:
+    assert math.isclose(cs.chi2_sf(3.841458820694124, 1), 0.05, abs_tol=1e-9)
+    assert cs.chi2_sf(0.0, 1) == 1.0
+    assert cs.chi2_sf(1.580, 2) == cs.chi2_sf_df2(1.580)
+    with pytest.raises(ValueError, match="degrees"):
+        cs.chi2_sf(1.0, 3)
+
+
+def test_the_analytic_method_note_is_part_of_the_report_criteria() -> None:
+    note = cs.analytic_method_note()
+    assert "alpha 0.01 (alpha from plan A1)" in note
+    assert "adjacent bins" in note and "df = bins - 1" in note
 
 
 def test_analytic_fails_when_the_hands_contradict_the_exact_distribution() -> None:

@@ -643,21 +643,40 @@ def test_a_tampered_campaign_file_is_not_trusted(
     assert _view(lab, store, campaign_id)["state"] == cs.UNKNOWN
 
 
-def test_the_analytic_control_with_a_small_expected_bin_keeps_the_gate_closed(
+def test_the_analytic_control_with_too_few_hands_even_after_merging_keeps_the_gate_closed(
     lab: dict[str, object], store: StudioStore
 ) -> None:
     folder = Path(str(lab["folder"]))
     revs = cast(dict[str, str], lab["revs"])
     campaign_id = _register(lab, store)
     _run_controls(lab, store, campaign_id)
-    small = _hands(
-        {revs["base"]: [1] * 32 + [3] * 119 + [5] * 9, revs["pos"]: [1] * 28 + [3] * 51 + [5]}
-    )
-    view = _view(lab, store, campaign_id, small)
+    few = _hands({revs["base"]: [1] * 2 + [3] * 6, revs["pos"]: [1] * 3 + [3] * 5})
+    view = _view(lab, store, campaign_id, few)
     assert _states(view)["HYP"] == cs.UNKNOWN
     assert view["state"] == cs.UNKNOWN and view["blocking"] is True
     with pytest.raises(cc.GateRefused, match="UNKNOWN"):
-        cc.start_main(store, folder, campaign_id, hand_reader=small)
+        cc.start_main(store, folder, campaign_id, hand_reader=few)
+
+
+def test_the_view_reports_the_merged_binning_df_and_the_applied_rule(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    revs = cast(dict[str, str], lab["revs"])
+    campaign_id = _register(lab, store)
+    _run_controls(lab, store, campaign_id)
+    small = _hands({revs["base"]: [1] * 32 + [3] * 119 + [5] * 9, revs["pos"]: [1] * 28 + [3] * 52})
+    view = _view(lab, store, campaign_id, small)
+    assert _states(view)["HYP"] == cs.PASS  # 80 hands at K = 27 are tested on 0-1 / 2+
+    hyp = next(
+        c for c in cast(list[dict[str, object]], view["controls"]) if c["type"] == "analytic"
+    )
+    arms = cast(list[dict[str, object]], cast(dict[str, object], hyp["details"])["arms"])
+    merged = [a for a in arms if cast(dict[str, object], a["details"])["merged"]]
+    assert len(merged) == 1
+    assert cast(dict[str, object], merged[0]["details"])["df"] == 1
+    assert cast(dict[str, object], merged[0]["details"])["bins"] == [[0, 1], [2, 7]]
+    assert "adjacent bins" in str(view["criteria_notes"])
+    assert "alpha from plan A1" in str(view["criteria_notes"])
 
 
 def test_hands_that_contradict_the_exact_law_close_the_gate(
