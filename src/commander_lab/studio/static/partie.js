@@ -21,6 +21,14 @@ const DEFAULT_AI_DELAY_MS = 250;
 // Speed control (#1662): exactly three steps, pause before visible AI steps. Fast-forward never changes it.
 const SPEEDS = [[0, "No pause"], [250, "250 ms"], [1000, "1 s"]];
 
+// MP-18 (#1943) broadcast ticker state: module-level on purpose (the state literal above is a
+// pinned shape). tickerLethalNow is the per-seat lethal projection of the frame currently
+// rendered; it is recomputed from the frame on every renderView pass, never accumulated.
+let tickerLethalNow = [];
+let tickerSlowOnLethal = false;
+let tickerFlashTimer = 0;
+let tickerFlashKey = null;
+
 const POOL_COLORS = { white: "Weiß", blue: "Blau", black: "Schwarz", red: "Rot", green: "Grün", colorless: "Farblos" };
 const OPTION_TYPES = { pass_priority: "Passen", play_land: "Land spielen", cast_spell: "Zauber wirken", activated_ability: "Fähigkeit aktivieren", mana_ability: "Mana-Fähigkeit", special_action: "Sonderaktion", target: "Ziel", choose_object: "Objekt wählen", attacker: "Angreifer", blocker: "Blocker", mode: "Modus", choice: "Auswahl", mana_payment: "Mana", trigger_order: "Auslöser", yes: "Ja", no: "Nein" };
 const PRIORITY_GROUP_ORDER = ["play_land", "cast_spell", "activated_ability", "mana_ability", "special_action"];
@@ -1068,6 +1076,7 @@ function seatPanel(player, frame) {
       );
     })
   );
+  const tickerHit = (typeof tickerLethalNow !== "undefined" ? tickerLethalNow : []).find((r) => r.seat === player.seat && r.lethal) || null;
   const humanPending = Boolean(state.interactive && state.pendingDecision && state.pendingDecision.seat === player.seat);
   const atSeatLiveTail = state.interactive
     ? Boolean(state.running && state.pendingDecision && state.index >= Math.max(0, state.frames.length - 1))
@@ -1105,6 +1114,7 @@ function seatPanel(player, frame) {
     lifeInfo.dangerLevel === "warn" && "life-warn",
     lifeInfo.dangerLevel === "critical" && "life-critical",
     isTargetSeat && "attacked",
+    tickerHit && "ticker-lethal-seat",
     boardEmpty && "board-empty",
     isFocused && "focused",
     isCompactTile && "compact-tile",
@@ -1157,6 +1167,7 @@ function seatPanel(player, frame) {
       seatCasting && h("span", { class: "pill casting" }, castingInfo.label),
       frame.active_seat === player.seat && h("span", { class: "pill good" }, "am Zug"),
       isTargetSeat && h("span", { class: "pill bad" }, "⚔️ Ziel"),
+      tickerHit && h("span", { class: "pill bad ticker-lethal-chip", "data-ticker-lethal": String(player.seat), title: tickerHit.lethalText }, `💀 ${tickerHit.sumText}`),
       seatAnswerable && h("button", {
         type: "button",
         class: `seat-pick${entryPicked(seatClick) ? " picked" : ""}`,
@@ -2785,6 +2796,94 @@ async function loadPostgameSheet(gameId, targetContainer = null) {
     if (state.postgameLoadingFor === gameId) state.postgameLoadingFor = null;
   }
 }
+// MP-18 (#1943): the ticker shares the log's event classification (StudioBoardUX.classifyLogEntry
+// via buildTickerEvent) and projects lethal tension from the published frame values only.
+// A pending human decision yields the bar instantly: the ticker is simply not rendered in that
+// pass (0 ms — no transition, no timer), the prompt surface owns the space.
+function computeTickerData(frame, atLiveTail) {
+  const empty = { lethal: [], events: [], humanPrompt: false };
+  if (!frame || typeof StudioBoardUX === "undefined") { tickerLethalNow = []; return empty; }
+  const humanPrompt = Boolean(
+    atLiveTail && state.pendingDecision && state.humanSeats.includes(state.pendingDecision.seat)
+  );
+  if (humanPrompt) { tickerLethalNow = []; return { lethal: [], events: [], humanPrompt: true }; }
+  let combatFrame = frame;
+  if (
+    !frame.combat && atLiveTail && state.pendingDecision &&
+    state.pendingDecision.pilot_state && state.pendingDecision.pilot_state.combat
+  ) {
+    combatFrame = Object.assign({}, frame, { combat: state.pendingDecision.pilot_state.combat });
+  }
+  const lethal = typeof StudioBoardUX.evaluateTickerLethal === "function"
+    ? StudioBoardUX.evaluateTickerLethal(combatFrame, state.facts, seatName)
+    : [];
+  const events = [];
+  if (typeof StudioBoardUX.detectTickerEliminations === "function") {
+    const prev = atLiveTail
+      ? state.frames[state.index]
+      : (state.index > 0 ? state.frames[state.index - 1] : null);
+    if (prev && prev !== frame) {
+      events.push(...StudioBoardUX.detectTickerEliminations(prev, frame, seatName));
+    }
+  }
+  if (typeof StudioBoardUX.buildTickerEvent === "function") {
+    const own = StudioBoardUX.buildTickerEvent(frame, answer(frame), state.facts, seatName);
+    if (own) events.push(own);
+  }
+  tickerLethalNow = lethal;
+  return { lethal, events, humanPrompt: false };
+}
+
+function flashTickerCard(event) {
+  if (!event || !event.cardName || typeof document === "undefined" || !document.querySelectorAll) return;
+  const key = `${state.gameId || ""}:${state.index}:${event.kind}:${event.cardName}`;
+  if (tickerFlashKey === key) return;
+  tickerFlashKey = key;
+  const name = event.cardName;
+  const matched = [];
+  for (const el of document.querySelectorAll("#table .card")) {
+    const title = el.getAttribute("title") || "";
+    if (title === name || title.startsWith(`${name} —`)) matched.push(el);
+  }
+  if (!matched.length) return;
+  for (const el of matched) el.classList.add("ticker-flash");
+  clearTimeout(tickerFlashTimer);
+  tickerFlashTimer = setTimeout(() => {
+    for (const el of matched) el.classList.remove("ticker-flash");
+  }, 300);
+}
+
+function renderTickerBar(data) {
+  tickerLethalNow = data ? data.lethal : [];
+  const bar = $("ticker");
+  if (!bar) return;
+  const lethalHits = tickerLethalNow.filter((r) => r.lethal);
+  const events = data ? data.events : [];
+  if (!data || data.humanPrompt || (!events.length && !lethalHits.length)) {
+    bar.hidden = true;
+    bar.textContent = "";
+    return;
+  }
+  bar.textContent = "";
+  for (const hit of lethalHits) {
+    bar.append(h("span", { class: "ticker-lethal", "data-lethal-seat": String(hit.seat) }, `💀 ${hit.lethalText}`));
+  }
+  // Eliminations are never displaced: a frame can carry both an elimination and its own
+  // event (the lethal cast or attack is the same frame in which a seat drops out), so every
+  // elimination renders alongside the latest remaining event instead of competing with it
+  // for the single latest-event slot. The bar already renders a variable number of spans
+  // (the lethal hits), and the frame's own event keeps the ellipsis slot and the card flash.
+  const eliminations = events.filter((e) => e && e.kind === "elimination");
+  const rest = events.filter((e) => e && e.kind !== "elimination");
+  const latest = rest.length ? rest[rest.length - 1] : null;
+  for (const event of [...eliminations, ...(latest ? [latest] : [])]) {
+    bar.append(h("span", { class: `ticker-event ticker-kind-${event.kind}`, "data-ticker-kind": event.kind },
+      `${event.icon} ${event.seatLabel ? `${event.seatLabel} · ` : ""}${event.text}`));
+  }
+  if (latest) flashTickerCard(latest);
+  bar.hidden = false;
+}
+
 function renderView() {
   renderBridgeBanner();
   if (state.ff.on && !state.running) endFastForward("die Partie ist zu Ende");
@@ -2836,6 +2935,7 @@ function renderView() {
       }
     }
     $("where").textContent = "";
+    if (typeof renderTickerBar === "function") renderTickerBar(null);
     return;
   }
   if (typeof syncEngineStartBusy === "function") syncEngineStartBusy(false);
@@ -2880,7 +2980,11 @@ function renderView() {
         Object.entries(previewObj.seatEffects || {}).map(([s, e]) => [s, e.delta, e.newLife, e.certain, e.lethal])
       ])
     : "";
-  const keys = frame.players.map((player) => JSON.stringify([player, frame.active_seat, frame.seat, humanPendingSeat, waitSeatSig, castingSig, frame.commanders, state.focusSeat, finished, clickSig, stagedSourcesSig, previewSig]));
+  const tickerData = typeof computeTickerData === "function"
+    ? computeTickerData(frame, atLiveTail)
+    : { lethal: [], events: [], humanPrompt: false };
+  const tickerSig = JSON.stringify(tickerData.lethal.map((r) => [r.seat, r.lethal, r.incomingLife, r.incomingPoison, r.uncertain]));
+  const keys = frame.players.map((player) => JSON.stringify([player, frame.active_seat, frame.seat, humanPendingSeat, waitSeatSig, castingSig, frame.commanders, state.focusSeat, finished, clickSig, stagedSourcesSig, previewSig, tickerSig]));
   if (table.dataset.banner !== banner || keys.length !== state.seatKeys.length) {
     table.textContent = ""; state.seatKeys = []; table.dataset.banner = banner;
     if (finished) {
@@ -2899,6 +3003,7 @@ function renderView() {
     if (old) old.replaceWith(panel); else table.append(panel);
   });
   state.seatKeys = keys;
+  if (typeof renderTickerBar === "function") renderTickerBar(tickerData);
 
   const now = $("now"); now.textContent = "";
   const rawAskPrompt = typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
@@ -3273,7 +3378,11 @@ function tick() {
     // a running AI game keeps playing as frames arrive; a finished one stops at its end
     if (!state.running) { setPlaying(false); return; }
   } else step(1);
-  state.timer = setTimeout(tick, Number($("speed").value));
+  let delay = Number($("speed").value);
+  // MP-18 (#1943): optional auto-slow — while a declared attack is lethal at a seat, the
+  // playback tempo halves for this combat phase only (the AI delay on the server is untouched).
+  if (delay > 0 && typeof tickerSlowOnLethal !== "undefined" && tickerSlowOnLethal && typeof tickerLethalNow !== "undefined" && tickerLethalNow.some((r) => r.lethal)) delay *= 2;
+  state.timer = setTimeout(tick, delay);
 }
 
 // ---- loading -------------------------------------------------------------------------------
@@ -4001,6 +4110,10 @@ async function start() {
       try { await api(`/api/play/${encodeURIComponent(state.gameId)}/speed`, "POST", { ai_delay_ms: Number($("speed").value) }); } catch (error) { /* ignore speed update errors */ }
     }
   });
+  const tickerSlowToggle = $("ticker-slow");
+  if (tickerSlowToggle) {
+    tickerSlowToggle.addEventListener("change", () => { tickerSlowOnLethal = Boolean(tickerSlowToggle.checked); });
+  }
   for (const [id, key, shiftKey] of [["pass-once", " ", false], ["pass-continue", "Enter", false], ["pass-to-my-turn", "Enter", true]]) {
     $(id).addEventListener("click", () => runPassAction(key, shiftKey, true));
   }

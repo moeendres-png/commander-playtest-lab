@@ -39,6 +39,7 @@
     <span id="replay-note" class="muted" hidden>KI-Hände aufgedeckt (Partie beendet)</span>
   </span>
   <label>Speed <select id="speed"></select></label>
+  <label id="ticker-slow-wrap" title="Halve the playback tempo while a declared attack is lethal at a seat"><input id="ticker-slow" type="checkbox"> Slow on lethal</label>
   <label id="hold-confirm-wrap" hidden><input id="hold-confirm-toggle" type="checkbox" checked> Passen schützen (gedrückt halten)</label>
   <span id="pass-element" class="pass-element" role="group" aria-label="Passing" hidden>
     <button id="pass-once" type="button" title="Pass priority once (Space)">Pass (Space)</button>
@@ -51,6 +52,7 @@
 <div id="ff-status" class="ff-status" role="status" aria-live="polite" hidden></div>
 <div id="replay-timeline" class="replay-timeline" role="region" aria-label="Ereignis-Zeitleiste (Replay)" hidden></div>
 <section id="phase-bar" class="phase-bar" role="region" aria-label="Phasenleiste und Priorität" hidden></section>
+<div id="ticker" class="ticker" role="status" aria-label="Broadcast ticker" hidden></div>
 <div id="table-mode-bar" class="table-mode-bar" hidden></div>
 <div id="board-bar" class="board-bar" role="region" aria-label="Aktion am Brett" hidden></div>
 <main id="game">
