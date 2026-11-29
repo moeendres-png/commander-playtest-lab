@@ -271,7 +271,7 @@ def test_non_play_pages_stay_german() -> None:
 
 # ---- cohort.js: the PLAY-only part (header pill) -------------------------------------------------
 
-# (start marker, end marker) of the PLAY-only parts of cohort.js. The rest (`mark`, `seatName`) is
+# (start marker, end marker) of the PLAY-only parts of cohort.js. The rest (`mark` and its string tables) is
 # shared with the SIMULATE game list (app.js) and stays German.
 COHORT_PLAY_SEGMENTS = (
     ("const seatsText", "// The cohort the server reported"),
@@ -432,7 +432,8 @@ console.log(JSON.stringify({
 # ---- language switch (lang="en"): ui.js error cards, shell header, cohort list mark ---------------
 # One string table per language; the English table sits between the markers below and is scanned.
 # A page whose <html lang> is not "en" gets the German table, byte-identical to before (golden
-# files in tests/fixtures, produced by the code before the switch existed).
+# files in tests/fixtures, produced by the code before the switch existed; the harness probes only
+# functions that existed then, englishError is tested in the PLAY toast tests above).
 
 FIXTURES = REPO_ROOT / "tests" / "fixtures"
 EN_TABLE_START = '// ---- English texts (lang="en") ----'
@@ -560,7 +561,6 @@ def test_english_failure_reasons_busy_view_theme_and_bridge_texts() -> None:
         for text in _strings(shown):
             assert not _german_markers(text), (name, text)
     assert "Bridge: sealed (E1)" in _strings(english["bridge"]["sealed"])
-    assert english["errors"]["english"] == "seed: This field is missing."
 
 
 def test_shell_header_is_english_only_on_english_pages() -> None:

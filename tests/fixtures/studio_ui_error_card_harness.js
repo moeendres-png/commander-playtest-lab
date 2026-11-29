@@ -80,7 +80,6 @@ intervals.forEach((fn) => fn());
 out.busy = { before, afterTick: ser(busy.el), compact: ser(StudioUI.createBusyView({ title: "Custom", compact: true }).el) };
 out.errors = {
   validation: StudioUI.germanError({ detail: [{ loc: ["body", "seed"], type: "missing" }] }),
-  english: StudioUI.englishError({ detail: [{ loc: ["body", "seed"], type: "missing" }] }),
 };
 byId.set("theme-toggle", new FakeNode("button"));
 byId.set("shell-status", new FakeNode("button"));

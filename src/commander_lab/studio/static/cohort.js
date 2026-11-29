@@ -30,7 +30,6 @@ const StudioCohort = (() => {
   };
   // ---- end English texts ----
   const markTexts = (language) => (language === "en" ? ENGLISH_MARK : GERMAN_MARK);
-  const seatName = (seat) => `Sitz ${seat + 1}`;
   // The pill is only ever shown on the English PLAY page, whatever the page language says.
   const playSeatName = (seat) => `Seat ${seat + 1}`;
 
