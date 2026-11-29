@@ -76,7 +76,11 @@
     <h3 id="hand-title">Hand</h3>
     <div id="hand-summary" class="hand-summary"></div>
   </div>
-  <div id="hand" class="cards hand-fan"></div>
+  <div class="near-hand-row">
+    <div id="near-command" class="near-command" role="region" aria-label="Command zone (fixed, next to the hand)" hidden></div>
+    <div id="hand" class="cards hand-fan"></div>
+    <div id="castable-tray" class="castable-tray" role="region" aria-label="Playable cards from exile or graveyard" hidden></div>
+  </div>
 </section>
 <div id="preview" class="card-preview" hidden><img alt="" referrerpolicy="no-referrer"><div id="preview-info" class="card-preview-info"></div></div>
 <div id="board-menu" class="board-menu" role="menu" aria-label="Options" hidden></div>
