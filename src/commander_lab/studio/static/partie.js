@@ -1177,6 +1177,7 @@ function seatPanel(player, frame) {
     lifeText: lifeInfo.displayLife,
     danger: lifeInfo.dangerLevel,
     name: ownSeat && !narrowPlate ? `${seatName(player.seat)} · You` : seatName(player.seat),
+    label: seatLabel(player.seat),
     nameTitle: [seatLabel(player.seat), info.deck_id, info.pilot === "Mensch" ? "Human" : null, info.style !== undefined && info.pilot !== "Mensch" ? `AI style ${info.style} (${info.style_name || ""})` : null].filter(Boolean).join(" · "),
     poison: player.poison,
     chips: StudioSeatPlate.damageChips(commanderInfo ? commanderInfo.received : []),

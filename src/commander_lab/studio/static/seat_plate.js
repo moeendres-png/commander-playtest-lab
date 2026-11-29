@@ -72,6 +72,7 @@ const StudioSeatPlate = (() => {
     return h("div", { class: `seat-plate danger-${p.danger || "ok"}` },
       h("span", { class: `life${p.danger === "warn" ? " warn low" : p.danger === "critical" ? " critical low" : ""}${p.danger === "eliminated" ? " eliminated" : ""}`, "data-danger": p.danger || "ok", title: "Life total" }, String(p.lifeText)),
       h("b", { class: `seat-name s${p.seat}`, title: p.nameTitle || p.name }, p.name),
+      p.label ? h("span", { class: "seat-label", title: p.label }, p.label) : null,
       ...(Array.isArray(p.statusNodes) ? p.statusNodes : []),
       isCount(p.poison) && p.poison > 0
         ? h("span", { class: "poison-pill", title: `${p.poison} poison counters` }, `☠ ${p.poison}`)

@@ -568,3 +568,24 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
 #table.seats-5 .seat-plate .pill,#table.seats-6 .seat-plate .pill{padding:0 var(--sp-1)}
 #table.seats-5 .seat-plate .cmd-chip,#table.seats-6 .seat-plate .cmd-chip{padding:0 var(--sp-1);gap:2px}
 #table.seats-5 .seat.own .seat-plate .life,#table.seats-6 .seat.own .seat-plate .life{min-width:48px}
+
+/* ======== table v2: smaller windows keep the old flowing layout (the page scrolls, nothing overlaps) ======== */
+.badge.counter-pill{font-size:10px}
+@media (max-width:1180px) and (min-width:1001px){#table.seats-5,#table.seats-6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1000px){
+#top,#controls,.phase-bar,.board-bar,.decision-bar,#controls .replay-controls,#controls .pass-element,.phase-track{flex-wrap:wrap}
+#top #game-info,#top #sim-pill,#where,.board-bar-hint,.decision-bar-hint,#controls label,#controls button{white-space:normal}
+#top #game-info{flex:1 1 220px}
+#top #sim-pill{max-width:100%}
+#controls .pass-element #pass-rule{position:static;width:auto;height:auto;clip:auto;white-space:normal}
+#where,#bridge-status.bridge-status{flex:1 1 100%;margin-left:0;white-space:normal}
+.decision-bar-meta{flex-direction:column;align-items:flex-start;gap:var(--sp-0)}
+#game{min-height:auto;grid-template-columns:minmax(0,1fr)}
+#side{border-left:0;border-top:1px solid var(--line)}
+.decision-bar-meta{flex:1 1 100%}
+.decision-bar-state{flex-wrap:wrap}
+#table,#table.seats-2,#table.seats-3,#table.seats-4,#table.seats-5,#table.seats-6{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;overflow:visible}
+}
+.seat-plate .seat-label{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:var(--fs-s)}
+#table.seats-5 .seat-plate .seat-label,#table.seats-6 .seat-plate .seat-label{display:none}
+@media (max-width:1000px){#table.seats-5 .seat-plate .seat-label,#table.seats-6 .seat-plate .seat-label{display:block}}
