@@ -32,7 +32,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, holdToConfirm: true, pollFailures: 0, revision: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", seatKeys: [], poll: 0 };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, holdToConfirm: true, pollFailures: 0, revision: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", seatKeys: [], poll: 0, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -1583,6 +1583,7 @@ function renderHumanDecision() {
   const panel = $("human-decision");
   const concedebtn = $("concede-btn");
   renderSpectatorStatus();
+  if (typeof renderDirectorPanel === "function") renderDirectorPanel();
   if (concedebtn) {
     concedebtn.hidden = !(state.interactive && state.running && state.canConcede && !isHumanSpectator());
     concedebtn.disabled = Boolean(state.conceding);
@@ -3189,7 +3190,11 @@ function renderReplayControls() {
   if (note) note.hidden = !(available && state.interactive);
   if (!available && state.playing) setPlaying(false);
 }
-function go(index) { state.index = Math.max(0, Math.min(state.frames.length - 1, index)); render(); }
+function go(index) {
+  state.index = Math.max(0, Math.min(state.frames.length - 1, index));
+  if (typeof clearDirectorHaltOffFrame === "function") clearDirectorHaltOffFrame();
+  render();
+}
 function renderReplayTimeline() {
   const tl = $("replay-timeline");
   if (!tl) return;
@@ -3336,6 +3341,7 @@ function abortHeldRequest() {
 }
 function resetFrames() {
   Object.assign(state, { frames: [], lines: [], logRuns: [], seatKeys: [] });
+  if (typeof resetDirector === "function") resetDirector();
   $("log").textContent = ""; $("table").textContent = ""; delete $("table").dataset.banner;
 }
 async function loadMoreOnce(hold, prefetched) {
@@ -3427,7 +3433,7 @@ async function openGame(gameId) {
   setPlaying(false); clearTimeout(state.poll); abortHeldRequest(); state.followGen += 1;
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
-  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, pollFailures: 0, revision: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
+  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, pollFailures: 0, revision: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } });
   if ($("postgame-sheet")) { $("postgame-sheet").hidden = true; $("postgame-sheet").textContent = ""; if ($("postgame-sheet").dataset) delete $("postgame-sheet").dataset.gameId; }
   if ($("log-search")) $("log-search").value = "";
   if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
@@ -3505,6 +3511,211 @@ function showConnectionLost(failures, detail) {
     )
   );
 }
+// ---- director mode (#1953, MP-28): watch the rest of the game from the director's chair ----
+// After the human's own elimination the spectator view and the continued run already exist
+// (bridge audit #1933, Q10: the server loop plays the game to its end on its own). New here are
+// only the entry panel with its short summary, the tempo switch on the existing speed endpoint,
+// the life chart over the recorded frames, and one halt in the follow loop: at the "to the next
+// knockout" tempo the page stops jumping to the newest frame at the first frame that publishes a
+// new elimination — a viewing halt only; the game itself keeps running on the server. The chart
+// always shows the full recorded frame history: the halt holds the board view, not the chart.
+// Placement and the engine's loss reason are bridge data (A-22, #1905) and are never derived
+// here — the summary shows "unknown" for both, except for the one fact the page's own flow
+// knows: that the human conceded. The call sites in renderHumanDecision, followTick, resetFrames,
+// listGames and go sit behind typeof guards: the node harnesses lift those functions out of this
+// file on their own, where the director helpers do not exist.
+// Tempo ladder on the existing speed system (setAiDelay posts ai_delay_ms, server range
+// 0–5000): 1x is the existing "1 s" step, 4x the existing default step of 250 ms, and the
+// knockout tempo is "No pause" (0 ms) with the halt armed.
+const DIRECTOR_TEMPOS = [["1x", 1000], ["2x", 500], ["4x", 250], ["knockout", 0]];
+function freshDirectorState() {
+  return { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null };
+}
+function resetDirector() {
+  state.director = freshDirectorState();
+}
+function directorTempoDelay(tempo) {
+  const row = DIRECTOR_TEMPOS.find(([name]) => name === tempo);
+  return row ? row[1] : 1000;
+}
+function applyDirectorTempo() {
+  const d = state.director;
+  if (!d || !d.active) return;
+  void setAiDelay(directorTempoDelay(d.tempo));
+}
+function enterDirectorMode() {
+  if (!state.running || !isHumanSpectator()) return;
+  const tempo = state.director && state.director.tempo ? state.director.tempo : "1x";
+  state.director = { ...freshDirectorState(), active: true, tempo };
+  applyDirectorTempo();
+  render();
+}
+function exitDirectorMode() {
+  resetDirector();
+  if (document.body && document.body.classList) document.body.classList.remove("director-mode");
+  if (state.interactive && state.running) void setAiDelay(Number($("speed").value));
+  render();
+}
+function setDirectorTempo(tempo) {
+  const d = state.director;
+  if (!d || !d.active) return;
+  if (d.haltedAt !== null) resumeDirector();
+  state.director.tempo = tempo;
+  applyDirectorTempo();
+  render();
+}
+function resumeDirector() {
+  const d = state.director;
+  if (!d || !d.active) return;
+  d.haltedAt = null;
+  d.haltSeats = [];
+  d.haltTurn = null;
+  go(Math.max(0, state.frames.length - 1));
+}
+// Navigating away from the halt frame ends the halt (review P3-1 on #1953): the halt
+// record was only cleared by resumeDirector, a tempo change and the resets, so a manual
+// jump on the timeline — above all to the live tail — moved the view but left the record
+// behind, and the panel kept showing "Held at the knockout" and offering Resume while
+// the view already sat at the live end. go() is the one navigation funnel, so it releases
+// the halt whenever it lands the view on a frame other than the halt frame. Landing
+// exactly on the halt frame keeps it — followTick's own go(directorTailTarget()) lands
+// there when a halt is taken, so the hold itself is untouched — and with the record
+// cleared, directorTailTarget re-arms: the next knockout halts the view again.
+function clearDirectorHaltOffFrame() {
+  const d = state.director;
+  if (!d || d.haltedAt === null || state.index === d.haltedAt) return;
+  d.haltedAt = null;
+  d.haltSeats = [];
+  d.haltTurn = null;
+}
+// The follow loop's tail target: normally the newest frame. With the knockout tempo armed and
+// no halt taken yet, the first frame after the current view that publishes a new elimination —
+// the view then sits before the tail, so later follow ticks no longer advance it.
+function directorTailTarget() {
+  const last = Math.max(0, state.frames.length - 1);
+  const d = state.director;
+  if (!d || !d.active || d.tempo !== "knockout" || d.haltedAt !== null) return last;
+  if (typeof StudioBoardUX === "undefined" || !StudioBoardUX.nextKnockoutIndex) return last;
+  const hit = StudioBoardUX.nextKnockoutIndex(state.frames, state.index);
+  if (!hit) return last;
+  d.haltedAt = hit.index;
+  d.haltSeats = hit.seats;
+  d.haltTurn = hit.turn;
+  return hit.index;
+}
+// The short summary after the human's own elimination, only from published values: the frames
+// (elimination turn, life start to 0) and the one flow fact the page knows itself (a concede).
+// Commander damage only where a frame actually publishes it (frame.commanders, folded in from
+// the live decision's commander_status): stored frames carry none, so it stays "unknown".
+function directorSummaryLines(seat) {
+  const lines = [];
+  const conceded = (Array.isArray(state.concededSeats) ? state.concededSeats : []).includes(seat);
+  const info = typeof StudioBoardUX !== "undefined" && StudioBoardUX.seatEliminationInfo
+    ? StudioBoardUX.seatEliminationInfo(state.frames, seat)
+    : null;
+  if (conceded) lines.push(`Reason: you conceded${info && info.turn !== null ? ` (turn ${info.turn})` : ""}`);
+  else lines.push("Reason: unknown — the engine does not publish why a seat lost");
+  lines.push("Placement: unknown — the engine does not publish placements");
+  if (info && info.turn !== null && !conceded) lines.push(`Eliminated in turn ${info.turn}`);
+  if (info && info.startLife !== null) lines.push(`Life: ${info.startLife} → 0`);
+  let commanderText = "unknown";
+  const frame = state.frames[state.frames.length - 1];
+  const matrix = typeof StudioBoardUX !== "undefined" && StudioBoardUX.buildCommanderMatrix && frame
+    ? StudioBoardUX.buildCommanderMatrix(frame, seat, seatName)
+    : null;
+  if (matrix && matrix.rows.length) {
+    commanderText = matrix.rows.map((row) => `${row.total} from ${row.seatLabel}`).join(" · ");
+  }
+  lines.push(`Commander damage taken: ${commanderText}`);
+  return lines;
+}
+function directorLifeChart() {
+  const wrap = h("div", { class: "director-chart-wrap" });
+  if (typeof StudioBoardUX === "undefined" || !StudioBoardUX.lifeHistorySeries) return wrap;
+  if (typeof document.createElementNS !== "function") return wrap;
+  const series = StudioBoardUX.lifeHistorySeries(state.frames);
+  if (!series.length) return wrap;
+  const width = 264;
+  const height = 72;
+  const pad = 4;
+  const maxLife = Math.max(40, ...series.flatMap((entry) => entry.points.map((p) => p.life)));
+  const maxIndex = Math.max(1, state.frames.length - 1);
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "director-chart");
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Life totals over the recorded frames");
+  for (const entry of series) {
+    if (entry.points.length >= 2) {
+      const pts = entry.points.map((p) => `${Math.round(pad + (p.index / maxIndex) * (width - 2 * pad))},${Math.round(height - pad - (p.life / maxLife) * (height - 2 * pad))}`).join(" ");
+      const line = document.createElementNS(SVG_NS, "polyline");
+      line.setAttribute("class", `director-line dl-${entry.seat}`);
+      line.setAttribute("points", pts);
+      svg.append(line);
+    } else if (entry.points.length === 1) {
+      const p = entry.points[0];
+      const dot = document.createElementNS(SVG_NS, "circle");
+      dot.setAttribute("class", `director-dot dl-${entry.seat}`);
+      dot.setAttribute("cx", String(Math.round(pad + (p.index / maxIndex) * (width - 2 * pad))));
+      dot.setAttribute("cy", String(Math.round(height - pad - (p.life / maxLife) * (height - 2 * pad))));
+      dot.setAttribute("r", "2.5");
+      svg.append(dot);
+    }
+  }
+  wrap.append(svg);
+  wrap.append(h("div", { class: "director-legend" },
+    series.map((entry) => h("span", { class: `s${entry.seat}` },
+      `${seatName(entry.seat)}: ${entry.currentLife === null ? "?" : entry.currentLife}${entry.lost ? " (out)" : ""}`))));
+  return wrap;
+}
+function renderDirectorPanel() {
+  const panel = $("director-panel");
+  if (!panel) return;
+  const d = state.director;
+  if (document.body && document.body.classList) {
+    document.body.classList.toggle("director-mode", Boolean(d && d.active));
+  }
+  panel.textContent = "";
+  if (!state.interactive || !isHumanSpectator()) { panel.hidden = true; return; }
+  if (!d || !d.active) {
+    if (!state.running) { panel.hidden = true; return; }
+    panel.hidden = false;
+    panel.className = "director-panel entry";
+    const seat = state.humanSeats[0];
+    panel.append(
+      h("h3", { class: "director-title" }, "You are out — how do you want to continue?"),
+      h("ul", { class: "director-summary" }, directorSummaryLines(seat).map((line) => h("li", null, line))),
+      h("div", { class: "director-actions" },
+        h("button", { type: "button", onclick: () => { void newGame(); } }, "New game"),
+        h("button", { type: "button", onclick: () => enterDirectorMode() }, "Director mode — keep watching"))
+    );
+    return;
+  }
+  panel.hidden = false;
+  panel.className = "director-panel active";
+  const halted = d.haltedAt !== null;
+  const status = !state.running
+    ? "The game has ended."
+    : halted
+      ? `Held at the knockout: ${(d.haltSeats || []).map((s) => seatName(s)).join(", ")} eliminated${d.haltTurn !== null ? ` in turn ${d.haltTurn}` : ""}. The game keeps running on the server.`
+      : d.tempo === "knockout"
+        ? "Running with no pause to the next knockout — the view will hold there."
+        : `Watching live at ${d.tempo}.`;
+  panel.append(
+    h("h3", { class: "director-title" }, "Director mode"),
+    h("div", { class: "director-tempos", role: "group", "aria-label": "Director tempo" },
+      DIRECTOR_TEMPOS.map(([name, delay]) => h("button", {
+        type: "button",
+        "aria-pressed": d.tempo === name ? "true" : "false",
+        title: name === "knockout" ? "No pause: run to the next knockout, then hold the view there" : `${name}: ${delay} ms pause before visible AI steps`,
+        onclick: () => setDirectorTempo(name),
+      }, name === "knockout" ? "To next knockout" : name))),
+    h("p", { class: "director-status" }, status),
+    halted && state.running ? h("button", { type: "button", class: "primary", onclick: () => resumeDirector() }, "Resume — catch up to the live game") : null,
+    directorLifeChart(),
+    h("button", { type: "button", onclick: () => exitDirectorMode() }, "Exit director mode")
+  );
+}
 // The follow loop (#1593). While a live game of a human runs, the page asks the server to hold each
 // state request until the game changed, so a new decision shows up as soon as the engine published
 // it, not at the next fixed interval. Without a revision from the server, or after a failed request,
@@ -3555,7 +3766,7 @@ async function followTick(generation) {
   if (added !== null) {
     state.pollFailures = 0;
     showConnectionLost(0, "");
-    if (added && atEnd && !state.playing) go(Math.max(0, state.frames.length - 1));
+    if (added && atEnd && !state.playing) go(typeof directorTailTarget === "function" ? directorTailTarget() : Math.max(0, state.frames.length - 1));
     else if (StudioFollow.viewKey(viewState()) !== state.renderedKey) render();
   }
   if (!state.running) {
@@ -3958,6 +4169,7 @@ async function listGames(wanted) {
     state.frames = [];
     state.lines = [];
     state.logRuns = [];
+    if (typeof resetDirector === "function") resetDirector();
     state.focusSeat = null;
     if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
     if ($("replay-timeline")) { $("replay-timeline").hidden = true; $("replay-timeline").textContent = ""; }
