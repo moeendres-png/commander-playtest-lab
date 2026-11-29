@@ -348,6 +348,43 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .cmd-dmg-chip.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 18%,var(--panel2));color:var(--warn);font-weight:700}
 .cmd-dmg-chip.lethal{border-color:var(--bad);background:var(--bad);color:var(--on-dark);font-weight:800}
 
+/* Passing-Torch-Spotlight, Zugfolge-Kompass & Hufeisen-Arc (#1947, MP-22) — reine Anzeige
+   veröffentlichter Frame-Werte (aktiver Sitz, ausgeschiedene Sitze, beobachtete Zugrichtung).
+   Die Sitzgeometrie benennt StudioBoardUX (Kompass-Knoten auf dem Sitzring, Arc-Rollen
+   bay/wing/self, Wing-Lift in px als Inline-Margin): dieselbe Geometrie ist die Anker-Basis
+   für spätere Brett-Overlays (u. a. die Konflikt-Bögen aus #1950). Der Block steht bewusst
+   hier im Layout-Abschnitt und nicht am Dateiende, damit er mit dem MP-23-Block (#1948,
+   .seat.has-playmat) am Dateiende nicht kollidiert; die Playmat-Regeln bleiben unberührt. */
+.seat.torch-active{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 18px color-mix(in srgb,var(--gold) 45%,transparent);filter:brightness(1.07) saturate(1.05)}
+.seat.torch-next{border-color:color-mix(in srgb,var(--gold) 60%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 55%,transparent)}
+.torch-next-pill{border-color:var(--gold);color:var(--gold);font-weight:700}
+.seat.torch-rest{background:color-mix(in srgb,var(--panel) 93%,var(--bg))}
+.seat.torch-rest .seat-head,.seat.torch-rest .zone-title{opacity:.88}
+.torch-compass{width:46px;height:46px;flex:0 0 auto}
+.torch-ring{fill:none;stroke:var(--line);stroke-width:1.5}
+.torch-arc{fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round}
+.torch-arrow-head{fill:var(--gold)}
+.torch-node{fill:var(--panel2);stroke:var(--muted);stroke-width:1}
+.torch-node.active{fill:var(--gold);stroke:var(--gold)}
+.torch-node.next{stroke:var(--gold);stroke-width:2;stroke-dasharray:3 2}
+.torch-node.out{opacity:.35}
+.torch-node-label{fill:var(--text);font-size:9px;font-weight:700;text-anchor:middle;pointer-events:none}
+.torch-node-label.active{fill:var(--gold-fg)}
+.torch-summary{font-variant-numeric:tabular-nums}
+.layout-toggle{display:inline-flex;gap:var(--sp-1);align-items:center}
+.layout-toggle button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
+#table.arc-mode{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seat.arc-wing{order:1}
+.seat.arc-bay{order:2;grid-column:2/4;padding:var(--s3);border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
+.seat.arc-bay .card,.seat.arc-bay .card img,.seat.arc-bay .card .nocard{width:92px}
+.seat.arc-bay .card img,.seat.arc-bay .card .nocard{height:128px}
+.seat.arc-bay .card.tapped{width:128px;height:92px}
+.seat.arc-bay .card.tapped img,.seat.arc-bay .card.tapped .nocard{left:18px;top:-18px}
+.seat.arc-self{order:3;grid-column:1/-1}
+@media (max-width:1180px){#table.arc-mode{grid-template-columns:repeat(2,minmax(0,1fr))}.seat.arc-bay{grid-column:1/-1}}
+@media (max-width:1000px){#table.arc-mode{grid-template-columns:1fr}.seat.arc-bay,.seat.arc-self{grid-column:auto}.seat.arc-wing{margin-top:0!important}}
+@media (prefers-reduced-motion:reduce){.seat.torch-active{filter:none}}
+
 /* Geordneter Stapel & Icon-Kachel-Verlauf mit Trigger-Faltung (#1825) */
 .stack-item{cursor:pointer}
 .stack-item:hover{border-color:var(--accent)}
