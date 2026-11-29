@@ -18,7 +18,7 @@ def _run_node(script: str) -> dict:
         ["node", "-"],
         input=script,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     )
     assert proc.returncode == 0, f"node failed ({proc.returncode}):\n{proc.stderr}"
     return json.loads(proc.stdout)
@@ -31,7 +31,7 @@ def test_board_ux_life_matrix_spotlight_stack_and_log() -> None:
         f"""
 {play_p1a_js}
 {board_js}
-const seatName = (s) => `Sitz ${{s + 1}}`;
+const seatName = (s) => `Seat ${{s + 1}}`;
 
 // 1. Grid mode classes for 2..6 seats + focus toggle
 const grid6 = StudioBoardUX.gridModeClass(6, null);
@@ -43,20 +43,7 @@ const critical = StudioBoardUX.lifeStatus({{ seat: 1, life: 5, lost: false }});
 const warn = StudioBoardUX.lifeStatus({{ seat: 2, life: 10, lost: false }});
 const ok = StudioBoardUX.lifeStatus({{ seat: 0, life: 40, lost: false }});
 
-// 3. Pairwise Commander-Damage matrix (15 warn, 21 lethal, never summed across commanders)
-const matrixFrame = {{
-  commanders: {{
-    0: {{
-      commanders: [{{ name: "Chulane, Teller of Tales", casts: 1 }}],
-      received: [
-        {{ fromSeat: 1, fromName: "Krenko, Mob Boss", total: 14 }},
-        {{ fromSeat: 2, fromName: "Atraxa, Praetors' Voice", total: 15 }},
-        {{ fromSeat: 3, fromName: "Yuriko, the Tiger's Shadow", total: 21 }}
-      ]
-    }}
-  }}
-}};
-const matrix = StudioBoardUX.buildCommanderMatrix(matrixFrame, 0, seatName);
+// 3. The commander damage matrix moved to seat_plate.js (#1933); its tests are in test_play_table_v2_1933.py
 
 // 4. Casting spotlight on stack controller or active casting decision
 const castFromStack = StudioBoardUX.detectCastingSeat(
@@ -86,18 +73,18 @@ const stackRail = StudioBoardUX.annotateStackRail(rawRail, {{ "Rhystic Study": {
 
 // 6. Log classification & concise shortText without verbose rule-text dumps
 const longAbilityLog = StudioBoardUX.classifyLogEntry(
-  {{ seat: 2, decision_class: "trigger_order", source: "Rhystic Study", prompt: "Reihenfolge der ausgelösten Fähigkeiten wählen" }},
-  "Fähigkeit: Rhystic Study: Whenever an opponent casts a spell, you may draw a card unless that player pays {{1}}.",
+  {{ seat: 2, decision_class: "trigger_order", source: "Rhystic Study", prompt: "Choose the order of the triggered abilities" }},
+  "Ability: Rhystic Study: Whenever an opponent casts a spell, you may draw a card unless that player pays {{1}}.",
   {{ "Rhystic Study": {{ type_line: "Enchantment" }} }}
 );
 const hiddenLog = StudioBoardUX.classifyLogEntry(
   {{ seat: 1, decision_class: "choose_object", private_selection: true, source: "(verdeckt)" }},
-  "wählt verdeckt (bis zum Spielende nicht sichtbar)",
+  "chooses in secret (hidden until the game ends)",
   {{ "Secret Card": {{ type_line: "Instant" }} }}
 );
 
 console.log(JSON.stringify({{
-  grid6, focus2, elimNeg, critical, warn, ok, matrix,
+  grid6, focus2, elimNeg, critical, warn, ok,
   castFromStack, castFromDecision, stackRail, longAbilityLog, hiddenLog
 }}));
 """
@@ -111,12 +98,6 @@ console.log(JSON.stringify({{
     assert out["warn"]["dangerLevel"] == "warn"
     assert out["ok"]["dangerLevel"] == "ok"
 
-    rows = out["matrix"]["rows"]
-    assert [r["level"] for r in rows] == ["lethal", "warn", "normal"]
-    assert "Tödlich" in rows[0]["badgeText"]
-    assert "15+" in rows[1]["badgeText"]
-    assert rows[2]["total"] == 14 and rows[2]["badgeText"] == ""
-
     assert out["castFromStack"]["seat"] == 2 and "Sol Ring" in out["castFromStack"]["label"]
     assert (
         out["castFromDecision"]["seat"] == 1 and "Rhystic Study" in out["castFromDecision"]["label"]
@@ -124,11 +105,11 @@ console.log(JSON.stringify({{
 
     rail = out["stackRail"]
     assert len(rail) == 3
-    assert rail[0]["orderLabel"].startswith("#1") and "löst zuerst auf" in rail[0]["orderLabel"]
+    assert rail[0]["orderLabel"].startswith("#1") and "resolves first" in rail[0]["orderLabel"]
     assert rail[1]["orderLabel"] == "#2" and rail[1]["zoomCardName"] == "Rhystic Study"
     assert rail[2]["orderLabel"] == "#3" and "Cultivate" in rail[2]["zoomCardName"]
     assert rail[0]["targetSummary"] == "Cultivate"
-    assert rail[1]["targetSummary"] == "Sitz 1"
+    assert rail[1]["targetSummary"] == "Seat 1"
 
     assert out["longAbilityLog"]["icon"] == "⚡"
     assert out["longAbilityLog"]["kind"] == "trigger"
@@ -153,14 +134,17 @@ def test_partie_js_6_seat_matrix_focus_stack_and_50_event_collapsed_log() -> Non
     replay_js = (STATIC / "replay.js").read_text(encoding="utf-8")
     play_p1a_js = (STATIC / "play_p1a.js").read_text(encoding="utf-8")
     follow_js = (STATIC / "follow.js").read_text(encoding="utf-8")
+    snapshot_store_js = (STATIC / "snapshot_store.js").read_text(encoding="utf-8")
     cohort_js = (STATIC / "cohort.js").read_text(encoding="utf-8")
+    seat_plate_js = (STATIC / "seat_plate.js").read_text(encoding="utf-8")
+    permanent_state_js = (STATIC / "permanent_state.js").read_text(encoding="utf-8")
     partie_js = (STATIC / "partie.js").read_text(encoding="utf-8")
 
     assert html.index('src="board_ux.js"') < html.index('src="partie.js"')
     assert 'id="table-mode-bar"' in html
     assert 'id="log-search"' in html
     assert "#table.seats-5,#table.seats-6{grid-template-columns:repeat(3,minmax(0,1fr))" in css
-    assert ".seat.life-critical{" in css and ".cmd-dmg-chip.lethal{" in css
+    assert ".seat.life-critical{" in css
     assert "#side input.log-search{flex:0 0 auto;min-width:0;" in css
     assert ".line.here details.log-detail,.line.here .log-detail-body{color:inherit}" in css
 
@@ -298,6 +282,8 @@ const players6 = Array.from({{ length: 6 }}, (_, s) => ({{
   life: s === 1 ? 4 : s === 2 ? 9 : s === 3 ? -17 : 40,
   poison: 0,
   hand_count: 4,
+  hand: ["Sol Ring"],
+  hand_ids: [`hand-${{s}}`],
   library_count: 80,
   lost: s === 3,
   won: false,
@@ -320,7 +306,7 @@ for (let i = 0; i < 45; i++) {{
     active_seat: i % 6,
     seat: i % 6,
     decision_class: "priority",
-    prompt: "Priorität: wähle eine Aktion",
+    prompt: "Priority: choose an action",
     options: 2,
     chosen: [`Sol Ring — Activate: {{T}}: Add {{C}}{{C}}.`],
     source: "Sol Ring",
@@ -345,9 +331,9 @@ for (let t = 0; t < 6; t++) {{
     active_seat: 0,
     seat: 2,
     decision_class: "trigger_order",
-    prompt: "Auslöser sortieren",
+    prompt: "Sort triggers",
     options: 2,
-    chosen: ["Fähigkeit: Rhystic Study: Whenever an opponent casts a spell, draw a card."],
+    chosen: ["Ability: Rhystic Study: Whenever an opponent casts a spell, draw a card."],
     source: "Rhystic Study",
     players: players6,
     stack: ["Counterspell", "Sol Ring", "Cultivate"],
@@ -396,7 +382,10 @@ const fetch = async (path) => {{
 {replay_js}
 {play_p1a_js}
 {follow_js}
+{snapshot_store_js}
 {cohort_js}
+{seat_plate_js}
+{permanent_state_js}
 {partie_js.replace("start();", "window.__bootPromise = start();")}
 
 (async () => {{
@@ -440,6 +429,13 @@ const fetch = async (path) => {{
   }}
   const stackBtnClickOpenedModal = !elements.get("modal").hidden;
 
+  const handTile = elements.get("hand").children.find(c => (c.className || "").includes("hand-card"));
+  const handMain = handTile ? handTile.children.find(c => (c.className || "").includes("hand-card-main")) : null;
+  const handObjectId = handTile ? (handTile.dataset.objectId || handTile["data-object-id"]) : null;
+  elements.get("toast").textContent = "";
+  if (handMain) handMain.dispatch("click", {{ shiftKey: false }});
+  const handClickToast = elements.get("toast").textContent;
+
   console.log(JSON.stringify({{
     seatCount: seatPanels.length,
     elimContainsNeg17: elimText.includes("-17"),
@@ -456,14 +452,18 @@ const fetch = async (path) => {{
     firstGroupBadge: groupedTriggers[0] ? groupedTriggers[0].dataset.collapseCount : null,
     visibleAfterFilter,
     anyCollapsedChildHidden,
-    stackBtnClickOpenedModal
+    stackBtnClickOpenedModal,
+    handObjectId,
+    handMainTag: handMain ? handMain.tagName : null,
+    handClickToast,
+    handStrip: elements.get("hand").dataset.handStrip
   }}));
 }})();
 """
     out = _run_node(script)
     assert out["seatCount"] == 6
     assert out["elimContainsNeg17"] is False
-    assert "ausgeschieden" in out["elimTextSample"]
+    assert "eliminated" in out["elimTextSample"]
     assert "life-critical" in out["seat1Danger"]
     assert "casting-spotlight" in out["seat2Spotlight"]
     assert "focus-mode" in out["focusClasses"]
@@ -476,3 +476,7 @@ const fetch = async (path) => {{
     assert out["visibleAfterFilter"] >= 1
     assert out["anyCollapsedChildHidden"] is False
     assert out["stackBtnClickOpenedModal"] is False
+    assert out["handObjectId"] == "hand-2"
+    assert out["handMainTag"] == "BUTTON"
+    assert "Sol Ring" in out["handClickToast"]
+    assert float(out["handStrip"]) >= 56.0

@@ -1,48 +1,50 @@
 "use strict";
 // Always-visible Phase/Step timeline, persistent waiting-seat state,
 // 3 named response profiles with fail-safe Interrupt-Table halt evaluation,
-// and unified Decision Action Bar with "Nichts mehr zu tun" & Hold-to-Confirm (#1822, #1823).
+// per-step stops split by turn scope (own / opponents' turns) on top of the
+// profiles (#1900, follow-up to #1823), and unified Decision Action Bar with
+// "Nothing left to do" & Hold-to-Confirm (#1822, #1823).
 // Strictly read-only UI projection over engine-published state and legal_options.
 
 const StudioTurnBar = (() => {
   const PHASES = [
     {
       key: "beginning",
-      label: "Beginn",
+      label: "Beginning",
       steps: [
-        { key: "untap", label: "Enttappen" },
-        { key: "upkeep", label: "Versorgung" },
-        { key: "draw", label: "Ziehen" }
+        { key: "untap", label: "Untap" },
+        { key: "upkeep", label: "Upkeep" },
+        { key: "draw", label: "Draw step" }
       ]
     },
     {
       key: "precombat_main",
-      label: "Haupt 1",
-      steps: [{ key: "precombat_main", label: "Hauptphase 1" }]
+      label: "Main 1",
+      steps: [{ key: "precombat_main", label: "Main phase 1" }]
     },
     {
       key: "combat",
-      label: "Kampf",
+      label: "Combat",
       steps: [
-        { key: "begin_combat", label: "Beginn" },
-        { key: "declare_attackers", label: "Angreifer" },
-        { key: "declare_blockers", label: "Blocker" },
-        { key: "first_combat_damage", label: "Erstschlag" },
-        { key: "combat_damage", label: "Schaden" },
-        { key: "end_combat", label: "Ende" }
+        { key: "begin_combat", label: "Beginning of combat" },
+        { key: "declare_attackers", label: "Declare attackers" },
+        { key: "declare_blockers", label: "Declare blockers" },
+        { key: "first_combat_damage", label: "First-strike damage" },
+        { key: "combat_damage", label: "Combat damage" },
+        { key: "end_combat", label: "End of combat" }
       ]
     },
     {
       key: "postcombat_main",
-      label: "Haupt 2",
-      steps: [{ key: "postcombat_main", label: "Hauptphase 2" }]
+      label: "Main 2",
+      steps: [{ key: "postcombat_main", label: "Main phase 2" }]
     },
     {
       key: "end",
-      label: "Ende",
+      label: "End",
       steps: [
-        { key: "end_turn", label: "Endsegment" },
-        { key: "cleanup", label: "Aufräumen" }
+        { key: "end_turn", label: "End step" },
+        { key: "cleanup", label: "Cleanup" }
       ]
     }
   ];
@@ -61,8 +63,8 @@ const StudioTurnBar = (() => {
   const RESPONSE_PROFILES = {
     full_control: {
       id: "full_control",
-      label: "Volle Kontrolle",
-      shortHint: "Hält in jedem Prioritätsfenster an.",
+      label: "Full control",
+      shortHint: "Stops at every priority window.",
       defaultHalts: {
         haltStackNonEmpty: true,
         haltCombat: true,
@@ -73,8 +75,8 @@ const StudioTurnBar = (() => {
     },
     big_moments: {
       id: "big_moments",
-      label: "Große Momente halten",
-      shortHint: "Hält bei Stapel/Auslösern, Kampf, eigener Hauptphase und gegnerischem Endsegment.",
+      label: "Hold big moments",
+      shortHint: "Stops at the stack/triggers, combat, your own main phase and an opponent's end step.",
       defaultHalts: {
         haltStackNonEmpty: true,
         haltCombat: true,
@@ -85,8 +87,8 @@ const StudioTurnBar = (() => {
     },
     auto_pass: {
       id: "auto_pass",
-      label: "Auto-Pass",
-      shortHint: "Passt Routine-Priorität, hält aber bei markierten Halt-Ereignissen & unbekannten Effekten.",
+      label: "Auto-pass",
+      shortHint: "Passes routine priority, but stops at marked halt events & unknown effects.",
       defaultHalts: {
         haltStackNonEmpty: true,
         haltCombat: true,
@@ -101,6 +103,78 @@ const StudioTurnBar = (() => {
     const profile = RESPONSE_PROFILES[modeId] || RESPONSE_PROFILES.big_moments;
     return { ...profile.defaultHalts };
   }
+
+  // Per-step stops (#1900): for every step of the turn, separately for the
+  // player's own turn and for opponents' turns, whether a priority window at
+  // that step halts instead of auto-passing. The scopes are relative to the
+  // seat being asked (pending.seat): "own" = that seat is the active player.
+  const STEP_STOP_SCOPES = [
+    { key: "own", label: "Your turn" },
+    { key: "opponent", label: "Opponents' turns" }
+  ];
+
+  // Steps the legacy coarse combat halt covered (Interrupt-Table rule 3).
+  // end_combat is deliberately absent: it never halted by step alone.
+  const COMBAT_HALT_STEPS = new Set([
+    "begin_combat",
+    "declare_attackers",
+    "declare_blockers",
+    "first_combat_damage",
+    "combat_damage"
+  ]);
+
+  // Derives the full step x scope stop matrix from a profile's coarse halt
+  // toggles, so the defaults reproduce the pre-#1900 halt behaviour exactly:
+  // combat steps halt on any turn (haltCombat), the main steps only on the
+  // player's own turn (haltOwnMain), the end step only on opponents' turns
+  // (haltOpponentEndStep); every other step defaults to no stop.
+  function stepStopDefaults(modeId, halts) {
+    const base = halts && typeof halts === "object" ? halts : defaultHaltConfig(modeId);
+    const matrix = { own: {}, opponent: {} };
+    for (const step of KNOWN_STEPS) {
+      matrix.own[step] = Boolean(
+        (COMBAT_HALT_STEPS.has(step) && base.haltCombat) ||
+        ((step === "precombat_main" || step === "postcombat_main") && base.haltOwnMain)
+      );
+      matrix.opponent[step] = Boolean(
+        (COMBAT_HALT_STEPS.has(step) && base.haltCombat) ||
+        (step === "end_turn" && base.haltOpponentEndStep)
+      );
+    }
+    return matrix;
+  }
+
+  // Merges an explicitly configured (partial) step-stop matrix over the
+  // derived defaults. Only known scopes, known steps and strict booleans are
+  // honoured; anything else in stored/user data is ignored, never trusted.
+  function resolveStepStops(modeId, halts, raw) {
+    const matrix = stepStopDefaults(modeId, halts);
+    if (!raw || typeof raw !== "object") return matrix;
+    for (const scope of STEP_STOP_SCOPES) {
+      const rawScope = raw[scope.key];
+      if (!rawScope || typeof rawScope !== "object") continue;
+      for (const step of KNOWN_STEPS) {
+        if (typeof rawScope[step] === "boolean") matrix[scope.key][step] = rawScope[step];
+      }
+    }
+    return matrix;
+  }
+
+  function defaultStepStops(modeId) {
+    const mode = modeId in RESPONSE_PROFILES ? modeId : "big_moments";
+    return stepStopDefaults(mode, defaultHaltConfig(mode));
+  }
+
+  // Complete, persistence-ready step-stop matrix for a profile plus explicit
+  // per-step choices. The settings layer stores this as JSON in localStorage
+  // under STEP_STOPS_STORAGE_KEY (the app's `studio.*` view-setting pattern:
+  // JSON, try/catch, view setting only); this module stays side-effect free.
+  function normalizeStepStops(raw, modeId) {
+    const mode = modeId in RESPONSE_PROFILES ? modeId : "big_moments";
+    return resolveStepStops(mode, defaultHaltConfig(mode), raw);
+  }
+
+  const STEP_STOPS_STORAGE_KEY = "studio.play.stepStops";
 
   function normKey(raw) {
     return typeof raw === "string" ? raw.trim().toLowerCase() : "";
@@ -148,8 +222,8 @@ const StudioTurnBar = (() => {
 
   function buildWaitingInfo(frame, pendingDecision, options) {
     const opts = options && typeof options === "object" ? options : {};
-    const seatName = typeof opts.seatName === "function" ? opts.seatName : (s) => (s === null || s === undefined ? "?" : `Sitz ${s + 1}`);
-    const classLabelOf = typeof opts.classLabelOf === "function" ? opts.classLabelOf : (c) => c || "Entscheidung";
+    const seatName = typeof opts.seatName === "function" ? opts.seatName : (s) => (s === null || s === undefined ? "?" : `Seat ${s + 1}`);
+    const classLabelOf = typeof opts.classLabelOf === "function" ? opts.classLabelOf : (c) => c || "Decision";
     const humanSeats = Array.isArray(opts.humanSeats) ? opts.humanSeats : [];
     const running = Boolean(opts.running);
     const interactive = Boolean(opts.interactive);
@@ -160,8 +234,8 @@ const StudioTurnBar = (() => {
         waitingSeat: null,
         activeSeat: null,
         isHumanWaiting: false,
-        badgeLabel: "Engine startet",
-        bannerText: "XMage-Engine startet …"
+        badgeLabel: "Engine starting",
+        bannerText: "XMage engine starting …"
       };
     }
 
@@ -173,10 +247,10 @@ const StudioTurnBar = (() => {
         waitingSeat: waitSeat,
         activeSeat: activeSeatFromPilotState(pendingDecision.pilot_state) ?? (frame ? frame.active_seat : null),
         isHumanWaiting: isHuman,
-        badgeLabel: isHuman ? "Du bist gefragt" : `Warten auf ${seatName(waitSeat)}`,
+        badgeLabel: isHuman ? "Your decision" : `Waiting for ${seatName(waitSeat)}`,
         bannerText: isHuman
-          ? `Warten auf dich (${seatName(waitSeat)}) · ${clsLabel}`
-          : `Warten auf ${seatName(waitSeat)} · ${clsLabel}`
+          ? `Waiting for you (${seatName(waitSeat)}) · ${clsLabel}`
+          : `Waiting for ${seatName(waitSeat)} · ${clsLabel}`
       };
     }
 
@@ -185,8 +259,8 @@ const StudioTurnBar = (() => {
         waitingSeat: null,
         activeSeat: Number.isInteger(frame.active_seat) ? frame.active_seat : null,
         isHumanWaiting: false,
-        badgeLabel: "Rückblick",
-        bannerText: `Historischer Schritt (Zug ${frame.turn ?? "?"} · Live läuft weiter)`
+        badgeLabel: "Looking back",
+        bannerText: `Historical step (turn ${frame.turn ?? "?"} · live game continues)`
       };
     }
 
@@ -196,8 +270,8 @@ const StudioTurnBar = (() => {
         waitingSeat: waitSeat,
         activeSeat: Number.isInteger(frame.active_seat) ? frame.active_seat : null,
         isHumanWaiting: false,
-        badgeLabel: `Warten auf ${seatName(waitSeat)}`,
-        bannerText: `Warten auf ${seatName(waitSeat)} · Zug ${frame.turn ?? "?"}`
+        badgeLabel: `Waiting for ${seatName(waitSeat)}`,
+        bannerText: `Waiting for ${seatName(waitSeat)} · turn ${frame.turn ?? "?"}`
       };
     }
 
@@ -206,8 +280,8 @@ const StudioTurnBar = (() => {
         waitingSeat: null,
         activeSeat: Number.isInteger(frame.active_seat) ? frame.active_seat : null,
         isHumanWaiting: false,
-        badgeLabel: "Partie beendet",
-        bannerText: "Aufgezeichnete Partie — Wiedergabe / Nachbetrachtung"
+        badgeLabel: "Game finished",
+        bannerText: "Recorded game — replay / review"
       };
     }
 
@@ -215,8 +289,8 @@ const StudioTurnBar = (() => {
       waitingSeat: null,
       activeSeat: null,
       isHumanWaiting: false,
-      badgeLabel: "Bereit",
-      bannerText: "Wähle oder starte eine Partie."
+      badgeLabel: "Ready",
+      bannerText: "Choose or start a game."
     };
   }
 
@@ -225,32 +299,32 @@ const StudioTurnBar = (() => {
   // or any matching halt trigger returns `{ action: "stop", reason }`.
   function evaluateResponseProfile(pending, modeId, haltConfig) {
     if (!pending || typeof pending !== "object") {
-      return { action: "stop", reason: "keine offene Entscheidung" };
+      return { action: "stop", reason: "no open decision" };
     }
     const mode = modeId in RESPONSE_PROFILES ? modeId : "big_moments";
     if (mode === "full_control") {
-      return { action: "stop", reason: "Volle Kontrolle aktiv — jeder Halt bleibt geöffnet" };
+      return { action: "stop", reason: "Full control is on — every halt stays open" };
     }
     if (pending.decision_class !== "priority") {
-      return { action: "stop", reason: "keine Prioritätsabfrage (Entscheidung bleibt beim Menschen)" };
+      return { action: "stop", reason: "not a priority prompt (the decision stays with the human)" };
     }
     const options = Array.isArray(pending.legal_options) ? pending.legal_options : [];
     const passOpt = options.find((opt) => opt && opt.option_type === "pass_priority");
     if (!passOpt || !passOpt.option_id) {
-      return { action: "stop", reason: "keine Pass-Option von der Engine angeboten" };
+      return { action: "stop", reason: "the engine offered no pass option" };
     }
     const ps = pending.pilot_state;
     if (!ps || typeof ps !== "object") {
-      return { action: "stop", reason: "Spielzustand fehlt (fail-safe Halt)" };
+      return { action: "stop", reason: "game state missing (fail-safe halt)" };
     }
     const step = normKey(ps.step);
     if (!step || !KNOWN_STEPS.has(step)) {
-      return { action: "stop", reason: `unbekannter Spielschritt „${ps.step || "?"}“ (fail-safe Halt)` };
+      return { action: "stop", reason: `unknown game step "${ps.step || "?"}" (fail-safe halt)` };
     }
 
     const activeSeat = activeSeatFromPilotState(ps);
     if (activeSeat === null) {
-      return { action: "stop", reason: "aktiver Sitz unbekannt (fail-safe Halt)" };
+      return { action: "stop", reason: "active seat unknown (fail-safe halt)" };
     }
     const stack = Array.isArray(ps.stack) ? ps.stack : [];
     const halts = Object.assign(defaultHaltConfig(mode), haltConfig && typeof haltConfig === "object" ? haltConfig : {});
@@ -260,28 +334,32 @@ const StudioTurnBar = (() => {
     // 1. Triggers / spells on the stack (Interrupt-Table top rule)
     if (halts.haltStackNonEmpty && stack.length > 0) {
       const top = stack[0];
-      const topName = top && !top.face_down && top.name ? top.name : "Stapel-Eintrag";
-      return { action: "stop", reason: `Halt bei Stapel/Auslöser: ${topName}` };
+      const topName = top && !top.face_down && top.name ? top.name : "Stack entry";
+      return { action: "stop", reason: `Halt at stack/trigger: ${topName}` };
     }
 
     // 2. Playable cards/abilities available in hand/board
     if (halts.haltPlayableOptions && otherOptions.length > 0) {
-      return { action: "stop", reason: `${otherOptions.length} spielbare Aktionen verfügbar` };
+      return { action: "stop", reason: `${otherOptions.length} playable actions available` };
     }
 
-    // 3. Combat reaction windows
-    if (halts.haltCombat && (step === "begin_combat" || step === "declare_attackers" || step === "declare_blockers" || step === "first_combat_damage" || step === "combat_damage")) {
-      return { action: "stop", reason: `Halt im Kampf (${STEP_LABELS[step] || step})` };
-    }
-
-    // 4. Own main phase priority
-    if (halts.haltOwnMain && isOwnTurn && (step === "precombat_main" || step === "postcombat_main")) {
-      return { action: "stop", reason: `Halt in eigener ${STEP_LABELS[step] || "Hauptphase"}` };
-    }
-
-    // 5. Opponent End-of-Turn instant window
-    if (halts.haltOpponentEndStep && !isOwnTurn && step === "end_turn") {
-      return { action: "stop", reason: "Halt im gegnerischen Endsegment" };
+    // 3. Per-step stop for this turn scope (#1900). The matrix defaults are
+    // derived from the coarse halt toggles merged above, so a config without
+    // stepStops behaves exactly as before #1900, and an explicit per-step
+    // choice wins over the coarse toggle for that step and scope. (This one
+    // matrix check replaces the former coarse rules 3-5: combat windows,
+    // own main phase, opponent end step — the defaults reproduce them.)
+    const stepStops = resolveStepStops(
+      mode,
+      halts,
+      haltConfig && typeof haltConfig === "object" ? haltConfig.stepStops : null
+    );
+    const scope = isOwnTurn ? "own" : "opponent";
+    if (stepStops[scope][step]) {
+      return {
+        action: "stop",
+        reason: `Stop at step ${STEP_LABELS[step] || step} (${isOwnTurn ? "your turn" : "opponent's turn"})`
+      };
     }
 
     return {
@@ -336,8 +414,8 @@ const StudioTurnBar = (() => {
       const nothingLeft = otherCount === 0;
       const isEndLike = isOwnTurn && stack.length === 0 && (step === "postcombat_main" || step === "end_turn");
       const baseVerb = nothingLeft
-        ? (isEndLike ? "Nichts mehr zu tun — Zug beenden" : "Nichts mehr zu tun — Priorität abgeben")
-        : (isEndLike ? "Zug weitergeben" : "Priorität abgeben");
+        ? (isEndLike ? "Nothing left to do — end turn" : "Nothing left to do — pass priority")
+        : (isEndLike ? "Pass the turn" : "Pass priority");
       const critical = isCriticalPassWindow(pending, frame);
       return {
         kind: "pass_priority",
@@ -348,10 +426,10 @@ const StudioTurnBar = (() => {
         requireHold: Boolean(holdSetting && critical),
         disabled: false,
         hintText: holdSetting && critical
-          ? "Kritisches Fenster: zum Passen gedrückt halten (oder Leertaste)."
+          ? "Critical window: hold to pass (or press Space)."
           : nothingLeft
-            ? "Keine sinnvolle Aktion mehr angeboten — Weiterklicken gibt Priorität ab."
-            : `${otherCount} andere Möglichkeiten auf Hand/Brett verfügbar.`
+            ? "No useful action is offered any more — clicking on passes priority."
+            : `${otherCount} other options available on hand/battlefield.`
       };
     }
 
@@ -361,12 +439,12 @@ const StudioTurnBar = (() => {
         return {
           kind: "option",
           optionId: String(keepOpt.option_id),
-          label: "Starthand behalten",
+          label: "Keep opening hand",
           nothingLeft: false,
           critical: false,
           requireHold: false,
           disabled: false,
-          hintText: "Behält die aktuelle Starthand (oder wähle rechts Mulligan)."
+          hintText: "Keeps the current opening hand (or choose Mulligan on the right)."
         };
       }
     }
@@ -374,36 +452,36 @@ const StudioTurnBar = (() => {
     if (dc === "declare_attacker") {
       return {
         kind: "confirm_selection",
-        label: selected.length > 0 ? `Mit ${selected.length} Angreifer${selected.length === 1 ? "" : "n"} angreifen` : "Nicht angreifen (Weiter)",
+        label: selected.length > 0 ? `Attack with ${selected.length} attacker${selected.length === 1 ? "" : "s"}` : "Do not attack (Continue)",
         nothingLeft: selected.length === 0,
         critical: false,
         requireHold: false,
         disabled: selected.length < minSel || (maxSel > 0 && selected.length > maxSel),
-        hintText: "Wähle angreifende Kreaturen/Ziele auf dem Brett oder bestätige 0 Angreifer."
+        hintText: "Choose attacking creatures/targets on the battlefield or confirm 0 attackers."
       };
     }
 
     if (dc === "declare_blocker") {
       return {
         kind: "confirm_selection",
-        label: selected.length > 0 ? `Blocker ansagen (${selected.length})` : "Nicht blocken (Weiter)",
+        label: selected.length > 0 ? `Declare blockers (${selected.length})` : "Do not block (Continue)",
         nothingLeft: selected.length === 0,
         critical: false,
         requireHold: false,
         disabled: selected.length < minSel || (maxSel > 0 && selected.length > maxSel),
-        hintText: "Klicke auf Blocker und Angreifer oder bestätige ohne Block."
+        hintText: "Click blockers and attackers, or confirm without a block."
       };
     }
 
     if ((dc === "trigger_order" || dc === "order") && !(minSel === 1 && maxSel === 1)) {
       return {
         kind: "confirm_order",
-        label: "Reihenfolge bestätigen",
+        label: "Confirm order",
         nothingLeft: false,
         critical: false,
         requireHold: false,
         disabled: false,
-        hintText: "Sortiere die Auslöser rechts und bestätige die Reihenfolge."
+        hintText: "Sort the triggers on the right and confirm the order."
       };
     }
 
@@ -420,24 +498,24 @@ const StudioTurnBar = (() => {
     if (hasNumeric) {
       return {
         kind: "focus_panel",
-        label: "Zahlenwert rechts eingeben",
+        label: "Enter the number on the right",
         nothingLeft: false,
         critical: false,
         requireHold: false,
         disabled: false,
-        hintText: "Gib die Zahl(en) im Entscheidungsfeld rechts ein und bestätige dort."
+        hintText: "Enter the number(s) in the decision panel on the right and confirm there."
       };
     }
 
     if (dc === "mana_payment") {
       return {
         kind: "info_only",
-        label: "Mana-Quelle wählen oder abbrechen",
+        label: "Choose a mana source or cancel",
         nothingLeft: false,
         critical: false,
         requireHold: false,
         disabled: true,
-        hintText: "Wähle eine Mana-Quelle auf dem Brett, im Pool oder nutze die Staging-Leiste."
+        hintText: "Choose a mana source on the battlefield, in the pool, or use the staging bar."
       };
     }
 
@@ -445,42 +523,46 @@ const StudioTurnBar = (() => {
       return {
         kind: "option",
         optionId: String(options[0].option_id),
-        label: "Einzige Möglichkeit bestätigen",
+        label: "Confirm the only option",
         nothingLeft: true,
         critical: false,
         requireHold: false,
         disabled: false,
-        hintText: "Nur diese Option steht zur Wahl."
+        hintText: "Only this option is available."
       };
     }
 
     if (minSel === 0 || maxSel > 1) {
       return {
         kind: "confirm_selection",
-        label: selected.length > 0 ? `Auswahl bestätigen (${selected.length})` : "Auswahl bestätigen",
+        label: selected.length > 0 ? `Confirm selection (${selected.length})` : "Confirm selection",
         nothingLeft: false,
         critical: false,
         requireHold: false,
         disabled: selected.length < minSel || (maxSel > 0 && selected.length > maxSel),
-        hintText: `Wähle ${minSel}..${maxSel} Optionen und bestätige.`
+        hintText: `Choose ${minSel}..${maxSel} options and confirm.`
       };
     }
 
     return {
       kind: "focus_panel",
-      label: "Option in Liste/Brett wählen",
+      label: "Choose an option from the list/battlefield",
       nothingLeft: false,
       critical: false,
       requireHold: false,
       disabled: false,
-      hintText: "Springt zur offenen Entscheidungsliste."
+      hintText: "Jumps to the open decision list."
     };
   }
 
   return {
     PHASES,
     RESPONSE_PROFILES,
+    STEP_STOP_SCOPES,
+    STEP_STOPS_STORAGE_KEY,
     defaultHaltConfig,
+    defaultStepStops,
+    normalizeStepStops,
     buildPhaseTimeline,
     buildWaitingInfo,
     evaluateResponseProfile,

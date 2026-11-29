@@ -429,12 +429,59 @@ def _parser() -> argparse.ArgumentParser:
         "experiment",
         help="start a paired series from an experiment plan file (B2), or rebuild the index",
     )
+    experiment.add_argument(
+        "action",
+        nargs="?",
+        choices=["fingerprints"],
+        help="fingerprints: print the values the plan registers now (read-only preview)",
+    )
     experiment.add_argument("--plan", default=None, help="plan JSON (the same as the web form)")
     experiment.add_argument(
         "--rebuild-index", action="store_true", help="rebuild the index from the files"
     )
     experiment.add_argument("--workers", type=int, default=None)
     experiment.add_argument("--games-per-jvm", type=int, default=None)
+    experiment.add_argument(
+        "--confirm-fingerprint-deviation",
+        action="store_true",
+        help="start although a fingerprint differs or is unknown (the run carries the note)",
+    )
+    create_campaign = commands.add_parser(
+        "create-campaign",
+        help="register a control campaign (control arms plus a gate before the main arms, "
+        "#1927) and run its controls one after the other; main arms start with "
+        "campaign-start-main",
+    )
+    create_campaign.add_argument("--plan", required=True, help="campaign plan JSON")
+    create_campaign.add_argument(
+        "--register-only", action="store_true", help="write the campaign files, start no game"
+    )
+    create_campaign.add_argument("--workers", type=int, default=None)
+    create_campaign.add_argument("--games-per-jvm", type=int, default=None)
+    start_controls = commands.add_parser(
+        "campaign-start-controls",
+        help="run the controls of a registered campaign that have not started",
+    )
+    start_controls.add_argument("--campaign-id", required=True)
+    start_controls.add_argument("--workers", type=int, default=None)
+    start_controls.add_argument("--games-per-jvm", type=int, default=None)
+    status = commands.add_parser(
+        "campaign-status", help="print the gate view and the report of a control campaign"
+    )
+    status.add_argument("--campaign-id", required=True)
+    start_main = commands.add_parser(
+        "campaign-start-main",
+        help="start the main arms of a campaign; refused unless the gate is PASS (or off)",
+    )
+    start_main.add_argument("--campaign-id", required=True)
+    start_main.add_argument("--block", action="append", default=None, help="main block id (repeat)")
+    start_main.add_argument(
+        "--confirm-jar-deviation",
+        action="store_true",
+        help="start although the bridge JAR differs from the one the controls played on",
+    )
+    start_main.add_argument("--workers", type=int, default=None)
+    start_main.add_argument("--games-per-jvm", type=int, default=None)
     commands.add_parser("games")
     outcomes = commands.add_parser(
         "card-outcomes",
@@ -1238,6 +1285,19 @@ def _experiment(args: argparse.Namespace) -> int:
         try:
             raw = json.loads(Path(args.plan).read_text(encoding="utf-8"))
             plan = experiments.ExperimentPlan.model_validate(raw)
+            if args.action == "fingerprints":
+                print(
+                    json.dumps(
+                        {
+                            "schema": "studio-experiment-fingerprints-1",
+                            "fingerprints": experiments.registered_fingerprints(
+                                store, folder, plan
+                            ),
+                        },
+                        indent=2,
+                    )
+                )
+                return 0
 
             def start(settings: dict[str, object]) -> paired_series.PairedSeriesJob:
                 return paired_series.paired_series_manager.start_series(
@@ -1248,7 +1308,13 @@ def _experiment(args: argparse.Namespace) -> int:
                     games_per_jvm=args.games_per_jvm,
                 )
 
-            started = experiments.start_experiment(store, folder, plan, start_series=start)
+            started = experiments.start_experiment(
+                store,
+                folder,
+                plan,
+                start_series=start,
+                confirm_fingerprint_deviation=args.confirm_fingerprint_deviation,
+            )
         except (OSError, ValueError, ValidationError, KeyError, RuntimeError) as error:
             print(f"error: {error}", file=sys.stderr)
             return 2
@@ -1261,6 +1327,88 @@ def _experiment(args: argparse.Namespace) -> int:
                 job.cancel()
             raise
         print(json.dumps({**started, "status": job.status if job else None}, indent=2))
+        return 0
+    finally:
+        store.close()
+
+
+def _campaign(args: argparse.Namespace) -> int:
+    """The control campaign commands (#1927): the same data folder, plan checks and series
+    starts as ``experiment``. Real-engine control runs happen on the Owner's machine."""
+    import time
+
+    from pydantic import ValidationError
+
+    from . import control_campaign, paired_series
+    from .store import studio_data_dir
+
+    folder = Path(args.data).resolve() if args.data else studio_data_dir()
+    store = StudioStore.open(folder)
+
+    def show(payload: object) -> None:
+        print(json.dumps(payload, indent=2, default=str))
+
+    def start(settings: dict[str, object]) -> paired_series.PairedSeriesJob:
+        return paired_series.paired_series_manager.start_series(
+            store,
+            folder,
+            **settings,  # type: ignore[arg-type]
+            workers=getattr(args, "workers", None),
+            games_per_jvm=getattr(args, "games_per_jvm", None),
+        )
+
+    def wait(series_id: str) -> None:
+        job = paired_series.paired_series_manager.get_job(series_id)
+        while job is not None and job.status in {"pending", "running"}:
+            time.sleep(0.5)
+
+    def run_controls(campaign_id: str) -> None:
+        while (
+            block := control_campaign.start_next_control(
+                store, folder, campaign_id, start_series=start
+            )
+        ) is not None:
+            series = control_campaign.member_series_id(folder, campaign_id, block)
+            if series is not None:
+                wait(series)
+
+    try:
+        try:
+            if args.command == "create-campaign":
+                raw = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+                plan = control_campaign.CampaignPlan.model_validate(raw)
+                registered = control_campaign.register_campaign(store, folder, plan)
+                show(registered)
+                campaign_id = str(registered["campaign_id"])
+                if not args.register_only:
+                    run_controls(campaign_id)
+                    show(control_campaign.campaign_status(store, folder, campaign_id))
+            elif args.command == "campaign-start-controls":
+                run_controls(args.campaign_id)
+                show(control_campaign.campaign_status(store, folder, args.campaign_id))
+            elif args.command == "campaign-status":
+                show(control_campaign.campaign_status(store, folder, args.campaign_id))
+            else:
+                started = control_campaign.start_main(
+                    store,
+                    folder,
+                    args.campaign_id,
+                    block_ids=args.block,
+                    start_series=start,
+                    confirm_jar_deviation=args.confirm_jar_deviation,
+                )
+                for item in started:
+                    wait(str(item["series_id"]))
+                show(started)
+        except (
+            OSError,
+            ValueError,
+            ValidationError,
+            KeyError,
+            RuntimeError,
+        ) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
         return 0
     finally:
         store.close()
@@ -1366,6 +1514,13 @@ def main(argv: list[str] | None = None) -> int:
         return _pool_worker(args)
     if args.command == "experiment":
         return _experiment(args)
+    if args.command in (
+        "create-campaign",
+        "campaign-start-controls",
+        "campaign-status",
+        "campaign-start-main",
+    ):
+        return _campaign(args)
     if args.command == "simulate":
         import time
 

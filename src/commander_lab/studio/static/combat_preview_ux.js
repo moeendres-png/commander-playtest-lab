@@ -17,20 +17,22 @@
   ]);
 
   const COMPLEX_COMBAT_PATTERNS = [
-    { re: /\bprevent\b[^.\n]{0,80}\bdamage\b/i, reason: "Schadensverhinderung im Kartentext" },
-    { re: /\bverhinder[nt]?\b[^.\n]{0,80}\bschad/i, reason: "Schadensverhinderung im Kartentext" },
-    { re: /\bassigns? no combat damage\b/i, reason: "Modifizierte Kampfschadens-Zuweisung" },
-    { re: /\b(?:instead\b[^.\n]{0,80}\bdamage|damage\b[^.\n]{0,120}\binstead)\b/i, reason: "Ersatzeffekt für Kampfschaden" },
-    { re: /\b(?:double|twice|triple)\b[^.\n]{0,50}\bdamage\b/i, reason: "Schadensmultiplikator im Kartentext" },
-    { re: /\bwhenever\b[^.\n]{0,100}\b(?:attacks?|blocks?|becomes? blocked|deals? combat damage)\b/i, reason: "Kampf-Auslöser (Trigger) im Kartentext" },
-    { re: /\bimmer wenn\b[^.\n]{0,100}\b(?:angreift|blockt|geblockt wird|kampfschaden)\b/i, reason: "Kampf-Auslöser (Trigger) im Kartentext" },
-    { re: /\bprotection from\b|\bschutz vor\b/i, reason: "Schutz-Fähigkeit im Kartentext" },
-    { re: /\b(?:infect|wither|toxic\s+\d+|poisonous\s+\d+|annihilator\s+\d+|bushido\s+\d+|flanking|exalted|dethrone|melee|myriad|prowess|afflict\s+\d+|regenerate)\b/i, reason: "Spezielle Kampf-Fähigkeit (z. B. Infekt/Verwelken/Auslöser)" },
-    { re: /\b(?:damage can't be prevented|combat damage can't be prevented)\b/i, reason: "Spezielle Schadensregel im Kartentext" },
-    { re: /\bassign combat damage (?:rather than|using|as though)\b/i, reason: "Abweichende Kampfschadens-Formel" }
+    { re: /\bprevent\b[^.\n]{0,80}\bdamage\b/i, reason: "Damage prevention in the card text" },
+    { re: /\bverhinder[nt]?\b[^.\n]{0,80}\bschad/i, reason: "Damage prevention in the card text" },
+    { re: /\bassigns? no combat damage\b/i, reason: "Modified combat damage assignment" },
+    { re: /\b(?:instead\b[^.\n]{0,80}\bdamage|damage\b[^.\n]{0,120}\binstead)\b/i, reason: "Replacement effect for combat damage" },
+    { re: /\b(?:double|twice|triple)\b[^.\n]{0,50}\bdamage\b/i, reason: "Damage multiplier in the card text" },
+    { re: /\bwhenever\b[^.\n]{0,100}\b(?:attacks?|blocks?|becomes? blocked|deals? combat damage)\b/i, reason: "Combat trigger in the card text" },
+    { re: /\bimmer wenn\b[^.\n]{0,100}\b(?:angreift|blockt|geblockt wird|kampfschaden)\b/i, reason: "Combat trigger in the card text" },
+    { re: /\bprotection from\b|\bschutz vor\b/i, reason: "Protection ability in the card text" },
+    { re: /\b(?:infect|wither|toxic\s+\d+|poisonous\s+\d+|annihilator\s+\d+|bushido\s+\d+|flanking|exalted|dethrone|melee|myriad|prowess|afflict\s+\d+|regenerate)\b/i, reason: "Special combat ability (e.g. infect/wither/trigger)" },
+    { re: /\b(?:damage can't be prevented|combat damage can't be prevented)\b/i, reason: "Special damage rule in the card text" },
+    { re: /\bassign combat damage (?:rather than|using|as though)\b/i, reason: "Deviating combat damage formula" }
   ];
 
   const NON_SELF_KEYWORD_LINE_RE = /\b(?:other creatures|other \w+ you control|creatures blocking|creatures blocked by|blocking creatures|loses|lose|without|can't have|cannot have)\b/i;
+
+  const MUST_BE_BLOCKED_RE = /\bmust be blocked\b|\bmuss geblockt werden\b/i;
 
   function asText(value) {
     return typeof value === "string" ? value.trim() : "";
@@ -169,12 +171,12 @@
    * Prüft auf Kampffähigkeiten/Trigger/Prävention, die reine P/T-Arithmetik unsicher machen.
    */
   function detectComplexCombatText(card) {
-    if (!card || typeof card !== "object") return { complex: true, reasons: ["Kreaturdaten fehlen"] };
-    if (isFaceDownCard(card)) return { complex: true, reasons: ["Verdeckte Kreatur (Werte unbekannt)"] };
+    if (!card || typeof card !== "object") return { complex: true, reasons: ["Creature data missing"] };
+    if (isFaceDownCard(card)) return { complex: true, reasons: ["Face-down creature (values unknown)"] };
     const power = Number(card.power);
     const toughness = Number(card.toughness);
     if (!Number.isFinite(power) || !Number.isFinite(toughness)) {
-      return { complex: true, reasons: [`Variable oder unbekannte Stärke/Widerstandskraft (${card.name || "?"})`] };
+      return { complex: true, reasons: [`Variable or unknown power/toughness (${card.name || "?"})`] };
     }
     const rules = cardRulesText(card);
     if (!rules) return { complex: false, reasons: [] };
@@ -226,7 +228,7 @@
   function detectHiddenCombatTrickRisk(frame, actorSeat, options) {
     const players = Array.isArray(frame && frame.players) ? frame.players : [];
     const opts = options && typeof options === "object" ? options : {};
-    const seatNameFn = typeof opts.seatName === "function" ? opts.seatName : (s) => `Sitz ${s + 1}`;
+    const seatNameFn = typeof opts.seatName === "function" ? opts.seatName : (s) => `Seat ${s + 1}`;
     const isLandFn = typeof opts.isLand === "function" ? opts.isLand : null;
     const psCardById = opts.psCardById || null;
     const facts = opts.facts || null;
@@ -246,7 +248,7 @@
           seat: player.seat,
           handCount,
           openMana,
-          label: `${seatNameFn(player.seat)}: ${handCount} ${handCount === 1 ? "Handkarte" : "Handkarten"} + ${openMana} offenes Mana`
+          label: `${seatNameFn(player.seat)}: ${handCount} ${handCount === 1 ? "hand card" : "hand cards"} + ${openMana} open mana`
         });
       }
     }
@@ -254,7 +256,7 @@
       risk: risks.length > 0,
       seats: risks.map((r) => r.seat),
       items: risks,
-      reasons: risks.map((r) => `Mögliche verdeckte Tricks/Reaktionen (${r.label})`)
+      reasons: risks.map((r) => `Possible hidden tricks/responses (${r.label})`)
     };
   }
 
@@ -281,7 +283,6 @@
       if (
         (player.player_id && raw === String(player.player_id)) ||
         raw === `p${s}` ||
-        raw === `Sitz ${s + 1}` ||
         raw === `Full Game Seat ${s + 1}` ||
         raw === `Seat ${s + 1}` ||
         raw === `Seat ${s}` ||
@@ -320,7 +321,7 @@
     return {
       seat: null,
       objectId: null,
-      label: fallbackName || "Verteidiger",
+      label: fallbackName || "Defender",
       isPlaneswalker: false
     };
   }
@@ -446,12 +447,12 @@
 
   function makeCreatureOutcome(card, dies, uncertain, dmgDealt, note) {
     if (uncertain) {
-      return { outcome: "uncertain", icon: "?", text: note || "Ungewiss" };
+      return { outcome: "uncertain", icon: "?", text: note || "Uncertain" };
     }
     if (dies) {
-      return { outcome: "dies", icon: "💀", text: note || "Stirbt" };
+      return { outcome: "dies", icon: "💀", text: note || "Dies" };
     }
-    return { outcome: "survives", icon: "🛡️", text: note || (dmgDealt > 0 ? `Überlebt (${dmgDealt} Schaden)` : "Überlebt") };
+    return { outcome: "survives", icon: "🛡️", text: note || (dmgDealt > 0 ? `Survives (${dmgDealt} damage)` : "Survives") };
   }
 
   function addHoverTargetIfNeeded(attacks, blocks, pending, hoveredTarget, drag, frame, players, seatNameFn, psPlayers, psCardById, facts) {
@@ -464,7 +465,7 @@
           const found = findCardAcrossBoard(frame, drag.objectId, drag.name, psCardById, facts, pending.seat);
           attacks.push({
             attackerId: drag.objectId,
-            attackerName: (found && found.card.name) || drag.name || "Angreifer",
+            attackerName: (found && found.card.name) || drag.name || "Attacker",
             attackerSeat: found ? found.seat : pending.seat,
             defenderSeat: hoveredTarget.seat,
             defenderLabel: seatNameFn(hoveredTarget.seat),
@@ -483,7 +484,7 @@
           const def = resolveDefenderTarget(hoveredTarget.id, pwOpt.label, drag.name, frame, players, seatNameFn, psPlayers, psCardById, facts);
           attacks.push({
             attackerId: drag.objectId,
-            attackerName: (found && found.card.name) || drag.name || "Angreifer",
+            attackerName: (found && found.card.name) || drag.name || "Attacker",
             attackerSeat: found ? found.seat : pending.seat,
             defenderSeat: def.seat,
             defenderLabel: def.label,
@@ -535,7 +536,7 @@
     if (!frame || typeof frame !== "object") return empty;
     const players = Array.isArray(frame.players) ? frame.players : [];
     const opts = options && typeof options === "object" ? options : {};
-    const seatNameFn = typeof opts.seatName === "function" ? opts.seatName : (s) => `Sitz ${s + 1}`;
+    const seatNameFn = typeof opts.seatName === "function" ? opts.seatName : (s) => `Seat ${s + 1}`;
     const selectedOptions = Array.isArray(opts.selectedOptions) ? opts.selectedOptions : [];
     const ownCombat = opts.ownCombat && Array.isArray(opts.ownCombat.entries) ? opts.ownCombat : null;
     const psPlayers = pendingDecision && pendingDecision.pilot_state && Array.isArray(pendingDecision.pilot_state.players)
@@ -572,7 +573,7 @@
       const def = resolveDefenderTarget(atk.target_id || atk.target, null, atk.attacker, frame, players, seatNameFn, psPlayers, psCardById, facts);
       attacks.push({
         attackerId: atk.attacker_id || (found && found.card.object_id) || null,
-        attackerName: atk.attacker || (found && found.card.name) || "Angreifer",
+        attackerName: atk.attacker || (found && found.card.name) || "Attacker",
         attackerSeat: found ? found.seat : (Number.isInteger(frame.active_seat) ? frame.active_seat : frame.seat),
         defenderSeat: def.seat,
         defenderLabel: def.label,
@@ -587,7 +588,7 @@
       const atkFound = findCardAcrossBoard(frame, blk.attacker_id || null, blk.attacker, psCardById, facts, frame.active_seat);
       blocks.push({
         attackerId: blk.attacker_id || (atkFound && atkFound.card.object_id) || null,
-        attackerName: blk.attacker || (atkFound && atkFound.card.name) || "Angreifer",
+        attackerName: blk.attacker || (atkFound && atkFound.card.name) || "Attacker",
         blockerId: blk.blocker_id || (blkFound && blkFound.card.object_id) || null,
         blockerName: blk.blocker || (blkFound && blkFound.card.name) || "Blocker",
         blockerSeat: blkFound ? blkFound.seat : null,
@@ -606,7 +607,7 @@
             const def = resolveDefenderTarget(entry.defenderId, entry.defenderLabel || entry.text, atkName, frame, players, seatNameFn, psPlayers, psCardById, facts);
             attacks.push({
               attackerId: entry.objectId,
-              attackerName: atkName || entry.text || "Angreifer",
+              attackerName: atkName || entry.text || "Attacker",
               attackerSeat: found ? found.seat : frame.active_seat,
               defenderSeat: def.seat,
               defenderLabel: def.label,
@@ -621,7 +622,7 @@
             const atkFound = findCardAcrossBoard(frame, entry.attackerId, null, psCardById, facts, frame.active_seat);
             blocks.push({
               attackerId: entry.attackerId,
-              attackerName: (atkFound && atkFound.card.name) || "Angreifer",
+              attackerName: (atkFound && atkFound.card.name) || "Attacker",
               blockerId: entry.blockerId,
               blockerName: (blkFound && blkFound.card.name) || entry.text || "Blocker",
               blockerSeat: blkFound ? blkFound.seat : null,
@@ -642,7 +643,7 @@
           const objId = meta.object_id || null;
           if (objId && attacks.some((a) => a.attackerId === objId)) continue;
           const found = findCardAcrossBoard(frame, objId, meta.name, psCardById, facts, pendingDecision.seat);
-          const atkName = (found && found.card.name) || meta.name || opt.label || "Angreifer";
+          const atkName = (found && found.card.name) || meta.name || opt.label || "Attacker";
           const def = resolveDefenderTarget(meta.defender_id, opt.label, meta.name || atkName, frame, players, seatNameFn, psPlayers, psCardById, facts);
           attacks.push({
             attackerId: objId,
@@ -671,9 +672,9 @@
           if (!dup) {
             blocks.push({
               attackerId,
-              attackerName: (atkFound && atkFound.card.name) || opt.label || "Angreifer",
+              attackerName: (atkFound && atkFound.card.name) || opt.label || "Attacker",
               blockerId,
-              blockerName: (blkFound && blkFound.card.name) || "Gewählter Blocker",
+              blockerName: (blkFound && blkFound.card.name) || "Chosen blocker",
               blockerSeat: blkFound ? blkFound.seat : pendingDecision.seat,
               staged: true
             });
@@ -704,10 +705,10 @@
         const atkFound = findCardAcrossBoard(frame, attackerId, fallbackLabel, psCardById, facts, frame.active_seat);
         attacks.push({
           attackerId,
-          attackerName: (atkFound && atkFound.card.name) || fallbackLabel || "Angreifer",
+          attackerName: (atkFound && atkFound.card.name) || fallbackLabel || "Attacker",
           attackerSeat: atkFound ? atkFound.seat : frame.active_seat,
           defenderSeat: defSeat,
-          defenderLabel: defSeat !== null ? seatNameFn(defSeat) : "Verteidiger",
+          defenderLabel: defSeat !== null ? seatNameFn(defSeat) : "Defender",
           isPlaneswalker: false,
           reconstructedTargetUncertain: defenderControlsPlaneswalker,
           staged: false
@@ -747,7 +748,7 @@
     const seatEffects = {};
     const globalReasons = new Set(trickRisk.reasons);
     if (isPostDamageStep) {
-      globalReasons.add("Kampfschaden dieses Schritts ist im Verlauf ggf. bereits verbucht");
+      globalReasons.add("Combat damage of this step may already be recorded in the log");
     }
 
     function ensureSeatEffect(seat) {
@@ -793,13 +794,13 @@
         if (bc.check.complex) bc.check.reasons.forEach((r) => clashReasons.push(r));
       }
       if (blkChecks.length > 1) {
-        clashReasons.push(`Mehrfachblock (${blkChecks.length} Blocker): Schadensaufteilung offen`);
+        clashReasons.push(`Multiple blockers (${blkChecks.length} blockers): damage assignment open`);
       }
       if (atk.isPlaneswalker) {
-        clashReasons.push(`Angriffsziel Planeswalker (${atk.defenderLabel}): kein Spieler-Lebensschaden`);
+        clashReasons.push(`Attack target planeswalker (${atk.defenderLabel}): no player life damage`);
       }
       if (atk.reconstructedTargetUncertain) {
-        clashReasons.push("Angriffsziel (Spieler oder Planeswalker) im Live-Payload offen");
+        clashReasons.push("Attack target (player or planeswalker) open in the live payload");
       }
       if (trickRisk.risk) {
         trickRisk.reasons.forEach((r) => clashReasons.push(r));
@@ -814,11 +815,11 @@
       let clashData;
       if (!isDeterministicPair) {
         if (atk.attackerId) {
-          creatureOutcomes[atk.attackerId] = makeCreatureOutcome(atkCard, false, true, 0, "Ungewiss");
+          creatureOutcomes[atk.attackerId] = makeCreatureOutcome(atkCard, false, true, 0, "Uncertain");
         }
         for (const bc of blkChecks) {
           if (bc.block.blockerId) {
-            creatureOutcomes[bc.block.blockerId] = makeCreatureOutcome(bc.card, false, true, 0, "Ungewiss");
+            creatureOutcomes[bc.block.blockerId] = makeCreatureOutcome(bc.card, false, true, 0, "Uncertain");
           }
         }
         if (Number.isInteger(atk.defenderSeat) && !atk.isPlaneswalker) {
@@ -841,17 +842,17 @@
             blockerName: bc.block.blockerName,
             pt: bc.card && Number.isFinite(Number(bc.card.power)) ? `${bc.card.power}/${bc.card.toughness}` : "?/?",
             dies: null,
-            outcome: makeCreatureOutcome(bc.card, false, true, 0, "Ungewiss")
+            outcome: makeCreatureOutcome(bc.card, false, true, 0, "Uncertain")
           })),
           unblocked: blkChecks.length === 0,
           staged: Boolean(atk.staged || blkChecks.some((bc) => bc.block.staged)),
           certainty: "uncertain",
           reasons: uniqueClashReasons,
           playerDamage: null,
-          attackerOutcome: makeCreatureOutcome(atkCard, false, true, 0, "Ungewiss"),
+          attackerOutcome: makeCreatureOutcome(atkCard, false, true, 0, "Uncertain"),
           summaryText: blkChecks.length > 1
-            ? `${atk.attackerName} vs. ${blkChecks.length} Blocker → ungewiss (Mehrfachblock)`
-            : `${atk.attackerName} → ${atk.defenderLabel} (ungewiss)`
+            ? `${atk.attackerName} vs. ${blkChecks.length} blockers → uncertain (multiple blockers)`
+            : `${atk.attackerName} → ${atk.defenderLabel} (uncertain)`
         };
       } else if (blkChecks.length === 0) {
         const kw = extractKeywords(atkCard);
@@ -876,7 +877,7 @@
             if (!isCertain) atkEff.certain = false;
           }
         }
-        const atkOut = makeCreatureOutcome(atkCard, false, !isCertain, 0, isCertain ? "Überlebt" : "Überlebt? (offene Unsicherheit)");
+        const atkOut = makeCreatureOutcome(atkCard, false, !isCertain, 0, isCertain ? "Survives" : "Survives? (open uncertainty)");
         if (atk.attackerId) creatureOutcomes[atk.attackerId] = atkOut;
         const dmgPrefix = isCertain ? "" : "≈ ";
         clashData = {
@@ -894,8 +895,8 @@
           playerDamage: playerDmg,
           attackerOutcome: atkOut,
           summaryText: atk.isPlaneswalker
-            ? `${atk.attackerName} (${atkCard.power}/${atkCard.toughness}) ungeblockt → ${dmgPrefix}${dmg} Loyalit.-Schaden an ${atk.defenderLabel}`
-            : `${atk.attackerName} (${atkCard.power}/${atkCard.toughness}) ungeblockt → ${dmgPrefix}${playerDmg} Schaden an ${atk.defenderLabel}`
+            ? `${atk.attackerName} (${atkCard.power}/${atkCard.toughness}) unblocked → ${dmgPrefix}${dmg} loyalty damage to ${atk.defenderLabel}`
+            : `${atk.attackerName} (${atkCard.power}/${atkCard.toughness}) unblocked → ${dmgPrefix}${playerDmg} damage to ${atk.defenderLabel}`
         };
       } else {
         const blk = blkChecks[0];
@@ -927,36 +928,36 @@
         }
         const bothDie = sim.attackerDies && sim.blockerDies;
         const atkNote = sim.attackerDies
-          ? (bothDie ? "Stirbt (Tausch)" : "Stirbt")
-          : (sim.damageToAttacker > 0 ? `Überlebt (${sim.damageToAttacker} Schaden)` : "Überlebt");
+          ? (bothDie ? "Dies (trade)" : "Dies")
+          : (sim.damageToAttacker > 0 ? `Survives (${sim.damageToAttacker} damage)` : "Survives");
         const blkNote = sim.blockerDies
-          ? (bothDie ? "Stirbt (Tausch)" : "Stirbt")
-          : (sim.damageToBlocker > 0 ? `Überlebt (${sim.damageToBlocker} Schaden)` : "Überlebt");
+          ? (bothDie ? "Dies (trade)" : "Dies")
+          : (sim.damageToBlocker > 0 ? `Survives (${sim.damageToBlocker} damage)` : "Survives");
         const atkOut = makeCreatureOutcome(
           atkCard,
           sim.attackerDies,
           !isCertain,
           sim.damageToAttacker,
-          isCertain ? atkNote : `${atkNote}? (offene Unsicherheit)`
+          isCertain ? atkNote : `${atkNote}? (open uncertainty)`
         );
         const blkOut = makeCreatureOutcome(
           blk.card,
           sim.blockerDies,
           !isCertain,
           sim.damageToBlocker,
-          isCertain ? blkNote : `${blkNote}? (offene Unsicherheit)`
+          isCertain ? blkNote : `${blkNote}? (open uncertainty)`
         );
         if (atk.attackerId) creatureOutcomes[atk.attackerId] = atkOut;
         if (blk.block.blockerId) creatureOutcomes[blk.block.blockerId] = blkOut;
 
         const outcomeText = bothDie
-          ? "Tausch (beide sterben)"
+          ? "Trade (both die)"
           : (sim.blockerDies && !sim.attackerDies
-            ? `${blk.block.blockerName} stirbt, ${atk.attackerName} überlebt`
+            ? `${blk.block.blockerName} dies, ${atk.attackerName} survives`
             : (sim.attackerDies && !sim.blockerDies
-              ? `${atk.attackerName} stirbt, ${blk.block.blockerName} überlebt`
-              : "Beide überleben"));
-        const trampleTxt = trampleToSeat > 0 ? ` + ${trampleToSeat} Trampel an ${atk.defenderLabel}` : "";
+              ? `${atk.attackerName} dies, ${blk.block.blockerName} survives`
+              : "Both survive"));
+        const trampleTxt = trampleToSeat > 0 ? ` + ${trampleToSeat} trample to ${atk.defenderLabel}` : "";
         clashData = {
           attackerId: atk.attackerId,
           attackerName: atk.attackerName,
@@ -1002,11 +1003,273 @@
     };
   }
 
+  /**
+   * Liest einen Counter-Wert (z. B. "loyalty", "defense") aus einer Frame-Karte.
+   * Das Frame liefert Counter als Map {typ: anzahl} (pilotStateToFrame/games.py);
+   * Roh-Pilot-State-Karten tragen eine Liste [{type, count}] — beide Formen lesen.
+   * Nur Frame-Werte, nichts abgeleitet: fehlt der Counter, kommt null zurück.
+   */
+  function counterValue(card, counterType) {
+    if (!card || typeof card !== "object") return null;
+    const raw = card.counters;
+    if (!raw) return null;
+    if (Array.isArray(raw)) {
+      for (const entry of raw) {
+        if (entry && typeof entry.type === "string" && entry.type.toLowerCase() === counterType) {
+          const n = Number(entry.count);
+          if (Number.isFinite(n)) return n;
+        }
+      }
+      return null;
+    }
+    if (typeof raw === "object") {
+      for (const key of Object.keys(raw)) {
+        if (String(key).toLowerCase() === counterType) {
+          const n = Number(raw[key]);
+          if (Number.isFinite(n)) return n;
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Kartenart eines Verteidiger-Permanents aus offenen Frame-Feldern
+   * (type_line/types aus Pilot-State/Facts, sonst Defense-/Loyalty-Counter).
+   */
+  function defenderCardKind(card) {
+    if (!card || typeof card !== "object") return null;
+    const typeLine = typeof card.type_line === "string" ? card.type_line : "";
+    const types = Array.isArray(card.types) ? card.types.map((t) => String(t)) : [];
+    if (/\bBattle\b/i.test(typeLine) || types.some((t) => /^battle$/i.test(t))) return "battle";
+    if (/\bPlaneswalker\b/i.test(typeLine) || types.some((t) => /planeswalker/i.test(t))) return "planeswalker";
+    if (counterValue(card, "defense") !== null) return "battle";
+    if (counterValue(card, "loyalty") !== null) return "planeswalker";
+    return "permanent";
+  }
+
+  /**
+   * Löst eine defender_id einer Angriffs-Option auf die Anzeige-Daten des
+   * DefenderPickers auf — ausschließlich aus dem Frame: Leben aus
+   * frame.players[].life, Loyalty/Defense aus den Countern der Karte,
+   * Controller = Sitz, auf dessen Battlefield die Karte im Frame liegt.
+   */
+  function resolveDefenderChoice(defenderRef, labelText, attackerName, frame, players, seatNameFn, psPlayers, psCardById, facts) {
+    const directSeat = matchSeatFromPlayers(defenderRef, players, seatNameFn, psPlayers);
+    let seat = directSeat;
+    if (seat === null) {
+      const labelTarget = extractAttackLabelTarget(labelText, attackerName);
+      if (labelTarget) seat = matchSeatFromPlayers(labelTarget, players, seatNameFn, psPlayers);
+    }
+    if (seat !== null) {
+      const player = players.find((p) => p && p.seat === seat) || null;
+      const life = player && typeof player.life === "number" && Number.isFinite(player.life) ? player.life : null;
+      return {
+        defenderRef: defenderRef !== undefined ? defenderRef : null,
+        kind: "player",
+        label: seatNameFn(seat),
+        seat,
+        objectId: null,
+        controllerSeat: seat,
+        controllerLabel: seatNameFn(seat),
+        life,
+        loyalty: null,
+        defense: null,
+        valueLabel: life !== null ? `Life: ${life}` : null
+      };
+    }
+    const labelTarget = extractAttackLabelTarget(labelText, attackerName);
+    const rawRef = defenderRef ? String(defenderRef).trim() : "";
+    const fallbackName = labelTarget || (rawRef && !/^[0-9a-f-]{36}$/i.test(rawRef) ? rawRef : null);
+    const found = findCardAcrossBoard(frame, rawRef || null, fallbackName, psCardById, facts);
+    if (found) {
+      const kind = defenderCardKind(found.card);
+      const loyalty = counterValue(found.card, "loyalty");
+      const defense = counterValue(found.card, "defense");
+      return {
+        defenderRef: defenderRef !== undefined ? defenderRef : null,
+        kind,
+        label: found.card.name || fallbackName || "Permanent",
+        seat: null,
+        objectId: found.card.object_id || rawRef || null,
+        controllerSeat: Number.isInteger(found.seat) ? found.seat : null,
+        controllerLabel: Number.isInteger(found.seat) ? seatNameFn(found.seat) : null,
+        life: null,
+        loyalty: kind === "planeswalker" ? loyalty : null,
+        defense: kind === "battle" ? defense : null,
+        valueLabel: kind === "planeswalker" && loyalty !== null
+          ? `Loyalty: ${loyalty}`
+          : (kind === "battle" && defense !== null ? `Defense: ${defense}` : null)
+      };
+    }
+    return {
+      defenderRef: defenderRef !== undefined ? defenderRef : null,
+      kind: "unknown",
+      label: fallbackName || "Verteidiger",
+      seat: null,
+      objectId: null,
+      controllerSeat: null,
+      controllerLabel: null,
+      life: null,
+      loyalty: null,
+      defense: null,
+      valueLabel: null
+    };
+  }
+
+  /**
+   * Ungeblocktes Schadenspotenzial eines Angreifers nur aus offenen Werten
+   * (Stärke ×2 bei Doppelschlag, wie in der Kampf-Vorschau). Bei komplexem
+   * oder unbekanntem Kartenzustand null — dann gibt es keine Warn-Aussage.
+   */
+  function attackerPotentialDamage(atkCard) {
+    if (!atkCard || typeof atkCard !== "object") return null;
+    if (detectComplexCombatText(atkCard).complex) return null;
+    const power = Number(atkCard.power);
+    if (!Number.isFinite(power)) return null;
+    const kw = extractKeywords(atkCard);
+    return Math.max(0, power) * (kw.doubleStrike ? 2 : 1);
+  }
+
+  function buildChoiceWarnings(choice, potentialDamage, attackerName) {
+    const warnings = [];
+    if (choice.kind === "player") {
+      if (choice.life === null) {
+        warnings.push({ code: "value_unknown", text: `Life total of ${choice.label} is not in the frame` });
+      } else if (potentialDamage !== null && potentialDamage > 0 && potentialDamage >= choice.life) {
+        warnings.push({
+          code: "lethal",
+          text: `Lethal damage possible: ${attackerName} can deal ${potentialDamage} damage unblocked (life: ${choice.life})`
+        });
+      }
+    } else if (choice.kind === "planeswalker") {
+      if (choice.loyalty === null) {
+        warnings.push({ code: "value_unknown", text: `Loyalty of ${choice.label} is not in the frame` });
+      } else if (potentialDamage !== null && potentialDamage > 0 && potentialDamage >= choice.loyalty) {
+        warnings.push({
+          code: "destroys_planeswalker",
+          text: `Can destroy ${choice.label} unblocked: ${potentialDamage} damage (loyalty: ${choice.loyalty})`
+        });
+      }
+    } else if (choice.kind === "battle") {
+      if (choice.defense === null) {
+        warnings.push({ code: "value_unknown", text: `Defense of ${choice.label} is not in the frame` });
+      } else if (potentialDamage !== null && potentialDamage > 0 && potentialDamage >= choice.defense) {
+        warnings.push({
+          code: "defeats_battle",
+          text: `Can defeat ${choice.label} unblocked: ${potentialDamage} damage (defense: ${choice.defense})`
+        });
+      }
+    } else if (choice.kind === "permanent") {
+      warnings.push({ code: "value_unknown", text: `Defender value of ${choice.label} is not in the frame` });
+    } else if (choice.kind === "unknown") {
+      warnings.push({ code: "value_unknown", text: `Defender data for ${choice.label} is not in the frame` });
+    }
+    return warnings;
+  }
+
+  /**
+   * DefenderPicker-Modell für die Angriffs-Deklaration (#1903, Folgepaket zu
+   * #1827): Gruppiert die legal_options einer declare_attacker-Entscheidung je
+   * Angreifer nach Verteidiger und reichert jede echte Auswahl mit den Werten
+   * an, die das Frame offen zeigt (Leben / Loyalty / Defense / Controller).
+   * needed ist nur wahr, wenn mindestens ein Angreifer mehr als einen legalen
+   * Verteidiger hat — bei genau einem legalen Ziel gibt es keinen Dialog.
+   * Angriffs-Steuern stehen nicht im Frame und werden hier bewusst nicht
+   * geschätzt oder angezeigt.
+   */
+  function buildDefenderPicker(frame, pendingDecision, options) {
+    const empty = { needed: false, attackers: [], warnings: [] };
+    if (!frame || typeof frame !== "object") return empty;
+    if (!pendingDecision || pendingDecision.decision_class !== "declare_attacker") return empty;
+    const legal = Array.isArray(pendingDecision.legal_options) ? pendingDecision.legal_options : [];
+    if (!legal.length) return empty;
+    const players = Array.isArray(frame.players) ? frame.players : [];
+    const opts = options && typeof options === "object" ? options : {};
+    const seatNameFn = typeof opts.seatName === "function" ? opts.seatName : (s) => `Seat ${s + 1}`;
+    const facts = opts.facts && typeof opts.facts === "object" ? opts.facts : null;
+    const psPlayers = Array.isArray(pendingDecision.pilot_state && pendingDecision.pilot_state.players)
+      ? pendingDecision.pilot_state.players
+      : [];
+    const psCardById = buildPilotStateCardMap(pendingDecision);
+
+    const byAttacker = new Map();
+    for (const opt of legal) {
+      if (!opt || opt.option_type === "hold_attacker") continue;
+      const meta = opt.metadata && typeof opt.metadata === "object" ? opt.metadata : {};
+      const attackerId = meta.object_id || null;
+      if (!attackerId) continue;
+      if (!byAttacker.has(attackerId)) byAttacker.set(attackerId, []);
+      byAttacker.get(attackerId).push(opt);
+    }
+    if (!byAttacker.size) return empty;
+
+    const attackers = [];
+    const warningTexts = [];
+    const pushWarningText = (text) => {
+      if (text && !warningTexts.includes(text)) warningTexts.push(text);
+    };
+
+    for (const [attackerId, atkOptions] of byAttacker) {
+      const found = findCardAcrossBoard(frame, attackerId, null, psCardById, facts, pendingDecision.seat);
+      const atkCard = found ? found.card : null;
+      const firstMeta = atkOptions[0].metadata && typeof atkOptions[0].metadata === "object" ? atkOptions[0].metadata : {};
+      const attackerName = (atkCard && atkCard.name) || firstMeta.name || "Attacker";
+      const potentialDamage = attackerPotentialDamage(atkCard);
+
+      const attackerWarnings = [];
+      if (atkCard && MUST_BE_BLOCKED_RE.test(selfKeywordText(atkCard))) {
+        attackerWarnings.push({
+          code: "must_be_blocked",
+          text: `${attackerName} must be blocked if able (card text)`
+        });
+      }
+
+      const choiceMap = new Map();
+      for (const opt of atkOptions) {
+        const meta = opt.metadata && typeof opt.metadata === "object" ? opt.metadata : {};
+        const choice = resolveDefenderChoice(meta.defender_id, opt.label, attackerName, frame, players, seatNameFn, psPlayers, psCardById, facts);
+        const key = choice.kind === "player" && Number.isInteger(choice.seat)
+          ? `seat:${choice.seat}`
+          : (choice.objectId ? `object:${choice.objectId}` : `label:${choice.label}`);
+        if (!choiceMap.has(key)) {
+          choice.optionIds = [];
+          choice.warnings = buildChoiceWarnings(choice, potentialDamage, attackerName);
+          choiceMap.set(key, choice);
+        }
+        if (opt.option_id) choiceMap.get(key).optionIds.push(opt.option_id);
+      }
+      const choices = [...choiceMap.values()];
+
+      attackerWarnings.forEach((w) => pushWarningText(w.text));
+      for (const choice of choices) choice.warnings.forEach((w) => pushWarningText(w.text));
+
+      attackers.push({
+        attackerId,
+        attackerName,
+        attackerPt: atkCard && Number.isFinite(Number(atkCard.power)) && Number.isFinite(Number(atkCard.toughness))
+          ? `${atkCard.power}/${atkCard.toughness}`
+          : null,
+        potentialDamage,
+        needsChoice: choices.length > 1,
+        warnings: attackerWarnings,
+        choices
+      });
+    }
+
+    return {
+      needed: attackers.some((a) => a.needsChoice),
+      attackers,
+      warnings: warningTexts
+    };
+  }
+
   return {
     COMBAT_STEPS: new Set([...PRE_DAMAGE_COMBAT_STEPS, ...POST_DAMAGE_COMBAT_STEPS]),
     extractKeywords,
     detectComplexCombatText,
     detectHiddenCombatTrickRisk,
+    buildDefenderPicker,
     evaluateCombatPreview,
     simulateOneVsOne
   };
