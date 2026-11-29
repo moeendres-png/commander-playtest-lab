@@ -380,6 +380,7 @@ const fakeEngine = {
 var StudioAudioUX = { createEngine: () => fakeEngine };
 var StudioBoardUX = { classifyLogEntry: (frame) => frame.__cls || { kind: "none", cardName: null } };
 var state = { frames: [], humanSeats: [0], facts: {} };
+function resetSnapshotStore() {}
 function isMinor(frame) { return Boolean(frame && frame.__minor); }
 function answer(frame) { return ""; }
 function seatName(seat) { return "Sitz " + (seat + 1); }
