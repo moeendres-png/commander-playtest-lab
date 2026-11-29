@@ -26,6 +26,16 @@ Evidence binding: a control covers the main arms only when ``table_hash``, ``pil
 A bridge JAR that differs from the JAR the controls played on blocks the main arms unless the
 explicit #1926 style confirmation is given; it is recorded.
 
+Trust limits (read before relying on the files): ``campaign_sha`` and the ``integrity_sha`` of
+``gate.json`` (members and released main arms) are integrity checksums against accidents and
+casual hand edits and are not a signature: whoever can write the folder can rewrite both. Every member
+experiment also carries a marker (campaign id, block id, role) in its plan record, which the
+gate reads back, so a gate file cannot lend it another campaign's control. ``_LOCK`` is
+per-process only; across processes the exclusive ``release-<block>.lock`` marker file and the
+experiment ids keep a main arm from starting twice. A crash between marker and start leaves a
+stale marker: check that no start is running and that ``gate.json`` does not list the block as
+released, then delete the ``release-<block>.lock`` file by hand (the refusal message says so).
+
 Everything here is ``SIMULATED_RESULT``, tier-list weight 0. Real-engine control runs are
 ``NOT_RUN`` in the cloud container: this module is tested with fake players and fixtures only,
 and the gate can never report PASS from an empty or absent result (``control_stats``).
@@ -55,6 +65,7 @@ from .deck_series import (
     plan_record,
     plan_sha,
     read_series_file,
+    recorded_campaign,
     series_status,
 )
 from .decks import revision_rows
@@ -309,6 +320,17 @@ class _Loaded(NamedTuple):
     folder: Path
 
 
+def _gate_sha(gate: Mapping[str, object]) -> str:
+    """Integrity checksum of what decides the gate: the member links and the released arms."""
+    return sha256_of(
+        {
+            "campaign_sha": gate.get("campaign_sha"),
+            "members": gate.get("members"),
+            "released": gate.get("released"),
+        }
+    )
+
+
 def _load(data_folder: str | Path, campaign_id: str) -> _Loaded:
     """The campaign and its gate file; refuses a file that does not match its SHA."""
     validate_campaign_id(campaign_id)
@@ -322,6 +344,10 @@ def _load(data_folder: str | Path, campaign_id: str) -> _Loaded:
     sha = _campaign_sha(campaign)
     if campaign.get("campaign_sha") != sha or gate.get("campaign_sha") != sha:
         raise CampaignRefused("campaign.json or gate.json does not match the registered SHA")
+    if gate.get("integrity_sha") != _gate_sha(gate):
+        raise CampaignRefused(
+            "gate.json does not match its integrity checksum (hand-edited members or released arms?)"
+        )
     plan = CampaignPlan.model_validate(campaign["plan"])
     return _Loaded(campaign, plan, gate, folder)
 
@@ -335,6 +361,7 @@ def _update_gate(
         if fresh is None or fresh.get("campaign_sha") != loaded.gate.get("campaign_sha"):
             raise CampaignRefused("gate.json vanished or changed identity")
         change(fresh)
+        fresh["integrity_sha"] = _gate_sha(fresh)
         history = _list(fresh.get("history"))
         history.append({"at": now_utc(), "event": event})
         fresh["history"] = history
@@ -502,6 +529,7 @@ def register_campaign(
             "campaign_sha": sha,
             "members": {},
             "released": {},
+            "integrity_sha": _gate_sha({"campaign_sha": sha, "members": {}, "released": {}}),
             "history": [{"at": now_utc(), "event": "registered"}],
         },
     )
@@ -678,6 +706,17 @@ def _engine_control(ctx: _Context, block: ControlBlock) -> _Engine:
         != plan_sha(_dict(record.get("plan")), _dict(record.get("resolved")))
     ):
         return done(control_stats.NOT_RUN, "plan file missing or not the registered plan")
+    marker = recorded_campaign(record) or {}
+    if (
+        marker.get("campaign_id") != ctx.loaded.campaign["campaign_id"]
+        or marker.get("campaign_sha") != ctx.loaded.campaign["campaign_sha"]
+        or marker.get("block_id") != block.block_id
+        or marker.get("role") != "control"
+    ):
+        return done(
+            control_stats.NOT_RUN,
+            "the experiment belongs to another campaign or block (marker mismatch)",
+        )
     run = _read(experiments_folder(ctx.data_path) / exp_id / "run.json")
     series_id = _text(run.get("series_id")) if run else None
     if series_id is None:
@@ -768,9 +807,31 @@ def _analytic_control(
                 continue
             revision_of.setdefault(digest, sample.revision_id)
             by_hash.setdefault(digest, {})[(sample.seed, sample.seat)] = sample.hand
+    expected: dict[str, str] = {}  # registered deck hash -> the source control that named it
+    for source in block.sources:
+        registered = _member(ctx.loaded, source)
+        for key in ("base_deck_hash", "variant_deck_hash"):
+            digest = _text(registered.get(key))
+            if digest is not None:
+                expected.setdefault(digest, source)
     arms: list[dict[str, object]] = []
     states: list[str] = []
-    for digest in sorted(by_hash):
+    for digest in sorted(expected):
+        if digest not in by_hash:  # a registered deck without a single hand is not skipped
+            states.append(control_stats.UNKNOWN)
+            arms.append(
+                {
+                    "deck_hash": digest,
+                    "revision_id": None,
+                    "hands_total": 0,
+                    "hands_usable": 0,
+                    "state": control_stats.UNKNOWN,
+                    "reason": f"no first dealt hand of the registered deck {digest[:12]} "
+                    f"(named by {expected[digest]})",
+                    "details": {},
+                }
+            )
+            continue
         revision = revision_of[digest]
         deck = counter(ctx.store, revision)
         hands = by_hash[digest]
@@ -791,15 +852,17 @@ def _analytic_control(
                 **verdict,
             }
         )
-    _dict(view["details"])["arms"] = arms
-    if not arms:
-        view["state"], view["reason"] = control_stats.UNKNOWN, "no first dealt hand readable"
-    elif all(s == control_stats.PASS for s in states):
-        view["state"], view["reason"] = control_stats.PASS, "every arm agrees with the exact law"
-    elif control_stats.FAIL in states:
-        view["state"], view["reason"] = control_stats.FAIL, "an arm contradicts the exact law"
+    details = _dict(view["details"])
+    details["arms"] = arms
+    details["ignored_deck_hashes"] = sorted(set(by_hash) - set(expected))
+    view["state"] = control_stats.fold_arms(states)
+    if view["state"] == control_stats.PASS:
+        view["reason"] = "every registered arm agrees with the exact law"
+    elif not arms:
+        view["reason"] = "no registered deck to check"
+    elif view["state"] == control_stats.FAIL:
+        view["reason"] = "an arm contradicts the exact law"
     else:
-        view["state"] = control_stats.UNKNOWN
         view["reason"] = "; ".join(
             str(a["reason"]) for a in arms if a["state"] != control_stats.PASS
         )
@@ -1038,6 +1101,8 @@ def start_main(
     differs from the one the controls played on blocks too, unless ``confirm_jar_deviation``
     (the #1926 pattern): the confirmation is recorded in the plan record, the series file and
     ``gate.json``. Each main arm starts at most once (an exclusive release marker file)."""
+    if block_ids is not None and len(set(block_ids)) != len(block_ids):
+        raise CampaignRefused("a main block is named more than once; nothing was started")
     data_path = Path(data_folder).resolve()
     with _LOCK:
         loaded = _load(data_path, campaign_id)
@@ -1086,7 +1151,8 @@ def start_main(
             },
             "gate_mode": loaded.plan.gate_mode,
             "jar": jar,
-            "jar_deviation_confirmed": jar_deviation,
+            "jar_deviation_confirmed": jar_deviation and confirm_jar_deviation,
+            "confirm_flag_given": confirm_jar_deviation,
             "unapplied_criteria": control_stats.unapplied_criteria(),
             "criteria_notes": [control_stats.analytic_method_note()],
         }
@@ -1099,7 +1165,12 @@ def start_main(
             try:
                 handle = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             except FileExistsError as error:
-                raise CampaignRefused(f"{name} is being released or was released") from error
+                raise CampaignRefused(
+                    f"{name} is being released by another process, or a crash left its release "
+                    f"marker behind. The lock of this module is per-process: if no start is "
+                    f"running and gate.json does not list {name} as released, delete "
+                    f"{lock.name} by hand and try again"
+                ) from error
             os.close(handle)
             try:
                 started = experiments.start_experiment(
@@ -1108,7 +1179,7 @@ def start_main(
                     member,
                     start_series=start_series,
                     expected=cast(dict[str, str | None], registered["fingerprints"]),
-                    confirm_fingerprint_deviation=jar_deviation and confirm_jar_deviation,
+                    confirm_fingerprint_deviation=confirm_jar_deviation,
                     campaign=_marker(loaded, name, "main", {"gate_snapshot": snapshot}),
                 )
             except BaseException:

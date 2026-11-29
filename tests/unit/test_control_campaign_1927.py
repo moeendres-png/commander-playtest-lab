@@ -8,6 +8,7 @@ NOT_RUN here; nothing in this file measures the engine or proves a pilot propert
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -122,6 +123,7 @@ def lab(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     manager = paired_series.paired_series_manager
     original = manager.start_series
     started: list[str] = []
+    fail: set[tuple[str, int]] = set()
 
     def start(*args: object, **kwargs: object) -> paired_series.PairedSeriesJob:
         variant = str(kwargs["variant_revision_id"])
@@ -131,18 +133,23 @@ def lab(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
         if base_deck == variant_deck:  # one deck on both sides: the job names the arms apart
             base_deck, variant_deck = f"{base_deck}--base", f"{variant_deck}--variant"
         kwargs["play_override"] = _player(
-            POLICIES[tags.get(variant, "better")], base_deck, variant_deck
+            POLICIES[tags.get(variant, "better")], base_deck, variant_deck, fail
         )
         return original(*args, **kwargs)  # type: ignore[arg-type]
 
     monkeypatch.setattr(manager, "start_series", start)
-    return {"folder": tmp_path, "revs": revs, "tags": tags, "started": started}
+    return {"folder": tmp_path, "revs": revs, "tags": tags, "started": started, "fail": fail}
 
 
 def _player(
-    policy: Callable[[int, int], bool], base_deck: str, variant_deck: str
+    policy: Callable[[int, int], bool],
+    base_deck: str,
+    variant_deck: str,
+    fail: set[tuple[str, int]],
 ) -> paired_comparison.PairPlayer:
     def play(arm: str, seed: int, seat: int) -> paired_comparison.PlayedGame:
+        if (arm, seed) in fail:  # a game that never finished: its pair is censored
+            return {"exposure": None, "failure_class": "FakeFailure"}
         own = base_deck if arm == "base" else variant_deck
         wins = _base_win(seed, seat) if arm == "base" else policy(seed, seat)
         winners = [seat] if wins else [(seat + 1) % 4]
@@ -1227,3 +1234,286 @@ def test_a_control_without_a_usable_result_blocks_the_next_control(
     with pytest.raises(cc.CampaignRefused, match="N36: NOT_RUN"):
         cc.start_next_control(store, folder, campaign_id)
     assert lab["started"] == [cast(dict[str, str], lab["revs"])["neg"]]
+
+
+# -- review findings: provenance, integrity, mutants -------------------------------------------
+
+
+def _rewrite_gate(
+    folder: Path, campaign_id: str, change: Callable[[dict[str, object]], None], *, rehash: bool
+) -> None:
+    path = cc.campaigns_folder(folder) / campaign_id / "gate.json"
+    gate = json.loads(path.read_text(encoding="utf-8"))
+    change(gate)
+    if rehash:
+        gate["integrity_sha"] = cc._gate_sha(gate)
+    path.write_text(json.dumps(gate), encoding="utf-8")
+
+
+def _twin(lab: dict[str, object], store: StudioStore) -> tuple[str, str]:
+    """The same plan file registered twice (two campaigns, identical member plan SHAs)."""
+    first, second = _register(lab, store), _register(lab, store)
+    assert first != second
+    a = cc._load(Path(str(lab["folder"])), first).campaign["registered"]["members"]
+    b = cc._load(Path(str(lab["folder"])), second).campaign["registered"]["members"]
+    assert [m["plan_sha"] for m in a] == [m["plan_sha"] for m in b]
+    return first, second
+
+
+def test_a_twin_campaign_cannot_borrow_the_controls_of_the_other_even_with_a_valid_checksum(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    one, two = _twin(lab, store)
+    _run_controls(lab, store, one)
+    assert _view(lab, store, one)["state"] == cs.PASS
+    borrowed = cc._load(folder, one).gate["members"]
+
+    def point(gate: dict[str, object]) -> None:
+        gate["members"] = dict(borrowed)
+
+    _rewrite_gate(folder, two, point, rehash=True)  # even a consistent file is not enough
+    view = _view(lab, store, two)
+    states = _states(view)
+    assert states["N36"] == cs.NOT_RUN and states["P27"] == cs.NOT_RUN
+    assert "another campaign" in str(view["controls"])
+    assert view["state"] != cs.PASS and view["blocking"] is True
+    with pytest.raises(cc.GateRefused):
+        cc.start_main(store, folder, two, hand_reader=_passing_reader(lab))
+    assert len(lab["started"]) == 2  # type: ignore[arg-type]
+
+
+def test_a_hand_edited_gate_file_is_not_trusted(lab: dict[str, object], store: StudioStore) -> None:
+    folder = Path(str(lab["folder"]))
+    one, two = _twin(lab, store)
+    _run_controls(lab, store, one)
+    borrowed = cc._load(folder, one).gate["members"]
+    _rewrite_gate(folder, two, lambda g: g.update(members=dict(borrowed)), rehash=False)
+    view = _view(lab, store, two)
+    assert view["state"] == cs.UNKNOWN and "not trusted" in str(view["reasons"])
+    with pytest.raises(cc.CampaignRefused, match="checksum"):
+        cc.start_main(store, folder, two)
+    with pytest.raises(cc.CampaignRefused, match="checksum"):
+        cc.start_next_control(store, folder, two)
+    # a released entry written by hand is caught the same way
+    _rewrite_gate(
+        folder, one, lambda g: g.update(released={"V38": {"experiment_id": "exp-x"}}), rehash=False
+    )
+    assert _view(lab, store, one)["state"] == cs.UNKNOWN
+
+
+def test_the_gate_checksum_follows_every_legitimate_change(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store)
+    assert cc._load(folder, campaign_id).gate["integrity_sha"]
+    _run_controls(lab, store, campaign_id)
+    started = cc.start_main(store, folder, campaign_id, hand_reader=_passing_reader(lab))
+    _finish_main(folder, started)
+    gate = cc._load(folder, campaign_id).gate  # loads: the checksum matches members and released
+    assert set(gate["released"]) == {"V38", "V40"} and set(gate["members"]) == {"N36", "P27"}
+
+
+def test_a_member_of_another_plan_never_counts(lab: dict[str, object], store: StudioStore) -> None:
+    """Plan file and series file changed consistently, marker intact: only the registered plan
+    SHA tells that this is not the control that was registered."""
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store)
+    _run_controls(lab, store, campaign_id)
+    assert _view(lab, store, campaign_id)["state"] == cs.PASS
+    exp_id = str(cc._load(folder, campaign_id).gate["members"]["N36"])
+    plan_path = deck_series.experiments_folder(folder) / exp_id / "plan.json"
+    record = json.loads(plan_path.read_text(encoding="utf-8"))
+    record["plan"]["budget_pairs"] = 4  # a different plan
+    record["plan_sha"] = deck_series.plan_sha(record["plan"], record["resolved"])
+    plan_path.write_text(json.dumps(record), encoding="utf-8")
+    series = cc.member_series_id(folder, campaign_id, "N36")
+    series_path = folder / "games" / f"{series}.paired.json"
+    raw = json.loads(series_path.read_text(encoding="utf-8"))
+    raw["experiment"]["plan_sha"] = record["plan_sha"]
+    series_path.write_text(json.dumps(raw), encoding="utf-8")
+    view = _view(lab, store, campaign_id)
+    assert _states(view)["N36"] == cs.NOT_RUN
+    assert "registered plan" in str(view["controls"])
+    assert view["state"] != cs.PASS
+
+
+def test_one_experiment_cannot_stand_for_two_blocks(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    revs = cast(dict[str, str], lab["revs"])
+    controls = _controls(revs)
+    twin = {**controls[0], "block_id": "N36b", "first_seed": 10010}
+    controls = [controls[0], twin, *controls[1:]]
+    controls[3]["sources"] = ["N36", "N36b", "P27"]
+    campaign_id = _register(lab, store, controls=controls)
+    assert _run_controls(lab, store, campaign_id) == ["N36", "N36b", "P27"]
+    assert _states(_view(lab, store, campaign_id))["N36b"] == cs.PASS
+    first = cc._load(folder, campaign_id).gate["members"]["N36"]
+    _rewrite_gate(folder, campaign_id, lambda g: g["members"].update(N36b=first), rehash=True)
+    view = _view(lab, store, campaign_id)
+    assert _states(view)["N36b"] == cs.NOT_RUN  # counted once, under its own block only
+    assert _states(view)["N36"] == cs.PASS
+    assert view["state"] != cs.PASS
+
+
+def test_a_completed_series_with_censored_pairs_never_passes_the_negative_control(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    cast(set[tuple[str, int]], lab["fail"]).add(("variant", 10001))  # one game never finishes
+    campaign_id = _register(lab, store)
+    assert cc.start_next_control(store, folder, campaign_id) == "N36"
+    series = cc.member_series_id(folder, campaign_id, "N36")
+    assert series is not None
+    _finish(folder, series)
+    raw = json.loads((folder / "games" / f"{series}.paired.json").read_text(encoding="utf-8"))
+    assert raw["status"] == "completed"
+    assert raw["result"]["pairs_completed"] < 16  # a pair was censored
+    view = _view(lab, store, campaign_id)
+    engine = next(
+        c for c in cast(list[dict[str, object]], view["controls"]) if c["block_id"] == "N36"
+    )
+    assert engine["state"] == cs.UNKNOWN
+    assert "differs from the planned" in str(engine["reason"])
+    assert view["state"] != cs.PASS
+
+
+def test_an_analytic_fold_over_zero_arms_is_unknown_never_pass() -> None:
+    assert cs.fold_arms([]) == cs.UNKNOWN
+    assert cs.fold_arms([cs.PASS, cs.PASS]) == cs.PASS
+    assert cs.fold_arms([cs.PASS, cs.FAIL, cs.UNKNOWN]) == cs.FAIL
+    assert cs.fold_arms([cs.PASS, cs.UNKNOWN]) == cs.UNKNOWN
+
+
+def test_the_analytic_control_without_any_hand_is_unknown(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    campaign_id = _register(lab, store)
+    _run_controls(lab, store, campaign_id)
+    view = _view(lab, store, campaign_id, lambda _folder, _raw: [])
+    assert _states(view)["HYP"] == cs.UNKNOWN
+    assert view["state"] == cs.UNKNOWN and view["blocking"] is True
+
+
+def test_every_registered_deck_needs_its_arm_or_the_analytic_control_is_unknown(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    revs = cast(dict[str, str], lab["revs"])
+    campaign_id = _register(lab, store)
+    _run_controls(lab, store, campaign_id)
+    only_base = _hands({revs["base"]: [1] * 32 + [3] * 119 + [5] * 9})  # no hand of the P27 deck
+    view = _view(lab, store, campaign_id, only_base)
+    hyp = next(
+        c for c in cast(list[dict[str, object]], view["controls"]) if c["type"] == "analytic"
+    )
+    arms = cast(list[dict[str, object]], cast(dict[str, object], hyp["details"])["arms"])
+    assert len(arms) == 2  # one per registered deck hash
+    assert sorted(a["state"] for a in arms) == [cs.PASS, cs.UNKNOWN]
+    assert hyp["state"] == cs.UNKNOWN
+    assert "registered deck" in str(hyp["reason"])
+
+
+def test_a_foreign_deck_in_the_hands_is_ignored_not_counted(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    revs = cast(dict[str, str], lab["revs"])
+    campaign_id = _register(lab, store)
+    _run_controls(lab, store, campaign_id)
+    reader = _passing_reader(lab)
+
+    def with_other(folder: Path, raw: Mapping[str, object]) -> list[cc.HandSample]:
+        extra = [cc.HandSample(1, 0, revs["other"], ("Forest",) * 7)] * 5
+        return [*reader(folder, raw), *extra]
+
+    view = _view(lab, store, campaign_id, with_other)
+    hyp = next(
+        c for c in cast(list[dict[str, object]], view["controls"]) if c["type"] == "analytic"
+    )
+    arms = cast(list[dict[str, object]], cast(dict[str, object], hyp["details"])["arms"])
+    assert {a["revision_id"] for a in arms} <= {revs["base"], revs["pos"], revs["neg"]}
+    assert hyp["state"] == cs.PASS
+
+
+def test_a_repeated_main_block_is_rejected_before_anything_starts(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store, gate_mode="off")
+    before = (cc.campaigns_folder(folder) / campaign_id / "gate.json").read_text(encoding="utf-8")
+    with pytest.raises(cc.CampaignRefused, match="more than once"):
+        cc.start_main(store, folder, campaign_id, block_ids=["V38", "V38"])
+    assert lab["started"] == []
+    assert (cc.campaigns_folder(folder) / campaign_id / "gate.json").read_text(
+        encoding="utf-8"
+    ) == before
+
+
+def test_cli_rejects_a_repeated_block_with_exit_2_and_starts_nothing(
+    lab: dict[str, object], capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = Path(str(lab["folder"]))
+    revs = cast(dict[str, str], lab["revs"])
+    plan_file = folder / "campaign-plan.json"
+    plan_file.write_text(json.dumps(_campaign(revs, gate_mode="off")), encoding="utf-8")
+    assert _cli(["create-campaign", "--plan", str(plan_file), "--register-only"], folder) == 0
+    campaign_id = json.loads(capsys.readouterr().out)["campaign_id"]
+    args = ["campaign-start-main", "--campaign-id", campaign_id, "--block", "V38", "--block", "V38"]
+    assert _cli(args, folder) == 2
+    assert "more than once" in capsys.readouterr().err
+    assert lab["started"] == []
+
+
+def test_the_confirmation_flag_is_not_dropped_when_the_gate_is_off(
+    lab: dict[str, object], store: StudioStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store, gate_mode="off")
+    monkeypatch.setattr(experiments, "current_bridge_sha", lambda _p: "e" * 64)
+    with pytest.raises(experiments.StartGateRefused, match="bridge_jar_sha256"):
+        cc.start_main(store, folder, campaign_id, block_ids=["V38"])  # JAR differs from the plan
+    assert lab["started"] == []
+    started = cc.start_main(
+        store, folder, campaign_id, block_ids=["V38"], confirm_jar_deviation=True
+    )
+    _finish_main(folder, started)
+    record = deck_series.plan_record(folder, str(started[0]["experiment_id"]))
+    assert record is not None
+    assert any("bridge_jar_sha256" in n for n in deck_series.recorded_deviation(record))
+    snapshot = record["provenance"]["campaign"]["gate_snapshot"]
+    assert snapshot["confirm_flag_given"] is True
+
+
+def test_a_stale_release_marker_names_the_manual_recovery(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store, gate_mode="off")
+    marker = cc.campaigns_folder(folder) / campaign_id / "release-V38.lock"
+    marker.write_text("", encoding="utf-8")  # what a crash between marker and start leaves
+    with pytest.raises(
+        cc.CampaignRefused, match=re.escape("delete release-V38.lock by hand")
+    ) as caught:
+        cc.start_main(store, folder, campaign_id, block_ids=["V38"])
+    assert "gate.json" in str(caught.value) and "per-process" in str(caught.value)
+    assert lab["started"] == []
+    marker.unlink()
+    assert cc.start_main(store, folder, campaign_id, block_ids=["V38"])
+
+
+def test_the_look_limit_of_the_plain_series_body_matches_the_plan_model() -> None:
+    from commander_lab.studio.web import PairedSeriesBody
+
+    field = PairedSeriesBody.model_fields["look_every_pairs"]
+    limits = [m for m in field.metadata if hasattr(m, "le")]
+    assert [m.le for m in limits] == [paired_comparison.MAX_BUDGET_PAIRS]
+    assert experiments.ExperimentPlan.model_fields["look_every_pairs"].metadata[-1].le == (
+        paired_comparison.MAX_BUDGET_PAIRS
+    )
+
+
+def test_the_module_documents_its_trust_limits() -> None:
+    doc = " ".join((cc.__doc__ or "").split())
+    assert "per-process" in doc and "not a signature" in doc and "by hand" in doc

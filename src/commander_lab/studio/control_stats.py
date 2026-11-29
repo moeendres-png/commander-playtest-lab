@@ -314,6 +314,19 @@ def positive_verdict(result: Mapping[str, object], direction: str) -> dict[str, 
     )
 
 
+def fold_arms(states: Sequence[str]) -> str:
+    """The state of an analytic control from the states of its arms: PASS only when there is at
+    least one arm and every arm is PASS (a fold over zero arms is UNKNOWN, never PASS); any FAIL
+    is FAIL; everything else is UNKNOWN."""
+    if not states:
+        return UNKNOWN
+    if all(state == PASS for state in states):
+        return PASS
+    if FAIL in states:
+        return FAIL
+    return UNKNOWN
+
+
 # -- gate fold --------------------------------------------------------------------------------
 
 

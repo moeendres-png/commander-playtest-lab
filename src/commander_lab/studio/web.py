@@ -403,7 +403,7 @@ class PairedSeriesBody(BaseModel):
         ge=paired_comparison.MIN_BUDGET_PAIRS,
         le=paired_comparison.MAX_BUDGET_PAIRS,
     )
-    look_every_pairs: int = Field(default=4, ge=1, le=100)
+    look_every_pairs: int = Field(default=4, ge=1, le=paired_comparison.MAX_BUDGET_PAIRS)
     base_seed: int = Field(default=1000, ge=0, le=2_000_000_000)
     rotate_seats: bool = True
     threshold_pp: float = Field(default=paired_comparison.DEFAULT_THRESHOLD_PP, ge=-50.0, le=50.0)
