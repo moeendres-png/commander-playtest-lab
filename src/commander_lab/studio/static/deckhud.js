@@ -232,6 +232,24 @@ const StudioDeckHud = (() => {
     };
   }
 
+  // The Details toggle is remembered per browser; storage that is missing or blocked just
+  // leaves the strip collapsed.
+  const HEALTH_OPEN_KEY = "studio.builder.health-open";
+  function readHealthOpen() {
+    try {
+      return typeof localStorage !== "undefined" && localStorage.getItem(HEALTH_OPEN_KEY) === "1";
+    } catch (error) {
+      return false;
+    }
+  }
+  function writeHealthOpen(open) {
+    try {
+      if (typeof localStorage !== "undefined") localStorage.setItem(HEALTH_OPEN_KEY, open ? "1" : "0");
+    } catch (error) {
+      // storage blocked: the toggle still works for this render
+    }
+  }
+
   function renderHealth(deps) {
     const { h, state } = deps;
     const cards = deps.deckCards();
@@ -373,20 +391,49 @@ const StudioDeckHud = (() => {
       )
     );
 
+    // The one-row summary: the same five facts as short pills, each with its denominator and
+    // its "unknown" wording. The full cells above stay behind the Details toggle.
+    const pipText = HEALTH_SOURCE_KEYS.filter((key) => hs.pips[key] || hs.sources[key])
+      .map((key) => (key in hs.pips ? `${key}${formatNum(hs.pips[key], 0)}/${formatNum(hs.sources[key], 0)}` : `${key}${formatNum(hs.sources[key], 0)}`))
+      .join(" ");
+    const roleText = healthRoleRows(hs, bands)
+      .map((row) => `${row.label} ${formatNum(row.count, 0)}`)
+      .join(" · ");
+    const landsPill = `${formatNum(hs.lands, 0)} lands${
+      bands && bands.lands ? ` · median ${formatFlex(bands.lands.median)}` : " · comparison unknown"
+    }${bands && bands.decksCounted !== null ? ` · n = ${formatNum(bands.decksCounted, 0)}` : ""}`;
+    const pills = [
+      [`Avg. MV ${hs.avgMv === null ? "–" : formatNum(hs.avgMv, 2)} · ${formatNum(hs.nonLands, 0)} non-lands`, "Mana curve: average mana value of the non-lands"],
+      [landsPill, landsTitle],
+      [`Pips/src ${pipText || "–"}`, "Coloured symbols in non-land costs / cards that can produce the colour, per colour"],
+      [`${roleText}${bands ? "" : " · bands unknown"}`, "Cards carrying each public role tag; the cohort bands are in the details"],
+      [`Game Changers ${formatNum(gc.count, 0)} of ${formatNum(gc.of, 0)}${gc.unknown ? ` (+${formatNum(gc.unknown, 0)} unknown)` : ""}`, "Short form of the Facts tab"],
+    ].map(([text, title]) => h("span", { class: "hud-health-pill", title }, text));
+
     return h(
-      "section",
-      { class: "hud-health", "aria-label": "Deck health, condensed" },
+      "details",
+      {
+        class: "hud-health",
+        "aria-label": "Deck health, condensed",
+        open: readHealthOpen(),
+        ontoggle: (event) => writeHealthOpen(Boolean(event && event.target && event.target.open)),
+      },
+      h("summary", { class: "hud-health-summary" }, ...pills, h("span", { class: "hud-health-toggle" }, "Details")),
       h(
         "div",
-        { class: "hud-health-head" },
-        h("strong", {}, "Deck health"),
-        h("span", { class: "muted" }, "condensed from the Numbers, Build plan, Castability and Facts tabs — counts only, no score")
-      ),
-      h("div", { class: "hud-health-grid" }, curveCell, pipsCell, landsCell, rolesCell, factsCell),
-      h(
-        "div",
-        { class: "hud-health-note muted" },
-        "Counted from the deck list; bands are the comparison group's middle half (p25–p75)."
+        { class: "hud-health-body" },
+        h(
+          "div",
+          { class: "hud-health-head" },
+          h("strong", {}, "Deck health"),
+          h("span", { class: "muted" }, "condensed from the Numbers, Build plan, Castability and Facts tabs — counts only, no score")
+        ),
+        h("div", { class: "hud-health-grid" }, curveCell, pipsCell, landsCell, rolesCell, factsCell),
+        h(
+          "div",
+          { class: "hud-health-note muted" },
+          "Counted from the deck list; bands are the comparison group's middle half (p25–p75)."
+        )
       )
     );
   }

@@ -311,13 +311,82 @@ body.build-studio .hud-footnote {
   font-size: var(--fs-xs);
 }
 
-/* Deck health strip (Bold-UX B1): condensed counts under the cockpit meta row */
+/* Deck health strip (Bold-UX B1): one compact summary row, the full cells behind a Details
+   toggle in a height-capped area that scrolls inside itself, so the deck panel never grows. */
 body.build-studio .hud-health {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
   border-top: 1px solid var(--line);
   padding-top: var(--sp-2);
+}
+
+body.build-studio .hud-health-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+  list-style: none;
+  cursor: pointer;
+}
+
+body.build-studio .hud-health-summary::-webkit-details-marker {
+  display: none;
+}
+
+body.build-studio .hud-health-pill {
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--panel2);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.build-studio .hud-health-toggle {
+  margin-left: auto;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--accent);
+}
+
+body.build-studio .hud-health-toggle::after {
+  content: " \25BE";
+}
+
+body.build-studio .hud-health[open] .hud-health-toggle::after {
+  content: " \25B4";
+}
+
+body.build-studio .hud-health-summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
+}
+
+/* Open: a drawer over the deck list, not extra height in the panel, so the list never moves. */
+body.build-studio .hud-health-body {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-height: clamp(160px, 30vh, 300px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-2);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--ink-void) 28%, transparent);
 }
 
 body.build-studio .hud-health-head {
@@ -330,7 +399,7 @@ body.build-studio .hud-health-head {
 
 body.build-studio .hud-health-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: var(--sp-2);
 }
 
@@ -376,12 +445,26 @@ body.build-studio .hud-health-piprow {
 
 body.build-studio .hud-health-role {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) auto;
-  gap: var(--sp-2);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-1) var(--sp-2);
   align-items: center;
 }
 
+body.build-studio .hud-health-role-name {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+body.build-studio .hud-health-role-num {
+  grid-column: 2;
+  grid-row: 1;
+  white-space: nowrap;
+}
+
 body.build-studio .hud-health-bar {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 96px;
   position: relative;
   height: 8px;
   background: var(--panel);

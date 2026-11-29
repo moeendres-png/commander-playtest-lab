@@ -355,3 +355,102 @@ def test_pool_payload_game_changer_keeps_the_published_flag(tmp_path: Path) -> N
     assert by_name["Marked Walker"]["game_changer"] is True
     assert by_name["Unmarked Walker"]["game_changer"] is None
     answer_models.PoolAnswer.model_validate(pool)
+
+
+_FAKE_DOM = """
+function fakeEl(tag, props, ...children) {
+  const el = { tag, props: props || {}, children: [],
+    style: { setProperty(k, v) { this[k] = v; } },
+    append(...kids) { this.children.push(...kids); } };
+  for (const child of children.flat(9)) {
+    if (child !== null && child !== undefined && child !== false) el.children.push(child);
+  }
+  return el;
+}
+function texts(node, out) {
+  if (typeof node === 'string') { out.push(node); return out; }
+  if (node && Array.isArray(node.children)) for (const c of node.children) texts(c, out);
+  return out;
+}
+function find(node, tag, out) {
+  if (node && typeof node === 'object') {
+    if (node.tag === tag) out.push(node);
+    for (const c of node.children || []) find(c, tag, out);
+  }
+  return out;
+}
+const state = { commanderIds: ['cmd'], byId: new Map([['cmd', commander]]),
+  cohort: 'all', combos: null,
+  shapes: [{ cohort: 'all', decks: 130, decks_counted: 123,
+    lands: { median: 38, p25: 36, p75: 40 },
+    roles: { ramp: { median: 10, p25: 8, p75: 13 } } }] };
+const bareState = { commanderIds: [], byId: new Map(), cohort: 'all', combos: null, shapes: null };
+const deps = { h: fakeEl, state, deckCards: () => cards, qty: qtyOf };
+"""
+
+
+def test_health_strip_is_collapsed_by_default_and_remembers_the_toggle() -> None:
+    script = (
+        FIXTURE
+        + _FAKE_DOM
+        + """
+const store = {};
+global.localStorage = { getItem: (k) => (k in store ? store[k] : null),
+  setItem: (k, v) => { store[k] = String(v); } };
+const first = H.renderHealth(deps);
+const summaries = find(first, 'summary', []);
+const defaultOpen = !!first.props.open;
+first.props.ontoggle({ target: { open: true } });
+const saved = store['studio.builder.health-open'];
+const reopened = H.renderHealth(deps);
+first.props.ontoggle({ target: { open: false } });
+const cleared = store['studio.builder.health-open'];
+console.log(JSON.stringify({ tag: first.tag, defaultOpen, nSummary: summaries.length,
+  saved, cleared, reopenedOpen: !!reopened.props.open,
+  summary: texts(summaries[0], []).join('|') }));
+"""
+    )
+    data = _node_json(script)
+    assert isinstance(data, dict)
+    assert data["tag"] == "details"
+    assert data["nSummary"] == 1
+    assert data["defaultOpen"] is False
+    assert data["saved"] == "1"
+    assert data["reopenedOpen"] is True
+    assert data["cleared"] == "0"
+    summary = data["summary"]
+    # The always-visible row keeps every denominator and unknown wording.
+    assert "Avg. MV" in summary
+    assert "10 lands" in summary
+    assert "Game Changers 2 of 20 (+1 unknown)" in summary
+    assert "Details" in summary
+
+
+def test_health_summary_row_says_unknown_without_comparison_data() -> None:
+    script = (
+        FIXTURE
+        + _FAKE_DOM
+        + """
+const bare = H.renderHealth({ ...deps, state: bareState });
+console.log(JSON.stringify({ summary: texts(find(bare, 'summary', [])[0], []).join('|') }));
+"""
+    )
+    data = _node_json(script)
+    assert isinstance(data, dict)
+    summary = data["summary"]
+    assert "bands unknown" in summary
+    assert "comparison unknown" in summary
+
+
+def test_health_strip_body_scrolls_inside_a_capped_height() -> None:
+    hud = (STATIC / "deckhud.js").read_text(encoding="utf-8")
+    assert "studio.builder.health-open" in hud
+    css = (STATIC / "build.css").read_text(encoding="utf-8")
+    start = css.index("body.build-studio .hud-health-body")
+    block = css[start : css.index("}", start)]
+    # The expanded cells never grow the deck panel: a height cap and an internal scroll.
+    assert "max-height" in block
+    assert "overflow-y: auto" in block
+    # The role bar keeps a minimum width so it never collapses to nothing.
+    role = css[css.index("body.build-studio .hud-health-bar") :]
+    assert "min-width" in role[: role.index("}")]
