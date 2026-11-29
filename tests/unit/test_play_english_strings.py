@@ -69,6 +69,9 @@ ALLOWED_LITERALS: dict[str, str] = {
         "shown as cancelled"
     ),
     "partie": "URL query parameter of the links from the other pages (partie.html?partie=ID)",
+    "studio.partie.logPinned": (
+        "data: localStorage key for the pinned-log preference (#1904); an identifier, never shown as text"
+    ),
     "(verdeckt)": (
         "data sentinel: the server (games.py, postgame.py) writes it for a hidden card and recorded "
         "game logs contain it; the page compares against it and never shows it as text"
