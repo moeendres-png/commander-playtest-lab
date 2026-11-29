@@ -63,56 +63,6 @@ const StudioBoardUX = (() => {
     };
   }
 
-  function commanderDamageLevel(total) {
-    const n = Number(total);
-    if (!Number.isFinite(n) || n <= 0) return "none";
-    if (n >= 21) return "lethal";
-    if (n >= 15) return "warn";
-    return "normal";
-  }
-
-  function formatSeatName(seat, seatNameFn) {
-    if (typeof seatNameFn === "function") return seatNameFn(seat);
-    return Number.isInteger(seat) ? `Seat ${seat + 1}` : "?";
-  }
-
-  // Pairwise engine-published commander damage (never summed across commanders, never derives tax).
-  function buildCommanderMatrix(frame, seat, seatNameFn) {
-    const commandersMap = frame && frame.commanders && typeof frame.commanders === "object"
-      ? frame.commanders
-      : null;
-    if (!commandersMap) return null;
-    const info = commandersMap[seat];
-    if (!info || typeof info !== "object") return null;
-    const owned = (Array.isArray(info.commanders) ? info.commanders : []).map((entry) => {
-      const name = typeof entry.name === "string" && entry.name ? entry.name : "?";
-      const casts = Number.isInteger(entry.casts) ? entry.casts : null;
-      return {
-        name,
-        casts,
-        castsLabel: casts === null ? "Casts unknown" : `${casts}× from the command zone`,
-      };
-    });
-    const rows = (Array.isArray(info.received) ? info.received : [])
-      .map((hit) => {
-        const fromSeat = hit && Number.isInteger(hit.fromSeat) ? hit.fromSeat : null;
-        const fromName = hit && typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?";
-        const total = hit && Number.isFinite(hit.total) ? Number(hit.total) : 0;
-        const level = commanderDamageLevel(total);
-        const badgeText = level === "lethal" ? "☠ 21+ Lethal" : level === "warn" ? "⚠ 15+" : "";
-        return {
-          fromSeat,
-          fromName,
-          seatLabel: formatSeatName(fromSeat, seatNameFn),
-          total,
-          level,
-          badgeText,
-        };
-      })
-      .sort((a, b) => b.total - a.total || (a.fromSeat ?? 99) - (b.fromSeat ?? 99));
-    return { owned, rows };
-  }
-
   function stripMarkupText(raw) {
     return String(raw || "")
       .replace(/<[^>]*>/g, " ")
@@ -361,8 +311,6 @@ const StudioBoardUX = (() => {
     TRIGGER_COLLAPSE_THRESHOLD,
     gridModeClass,
     lifeStatus,
-    commanderDamageLevel,
-    buildCommanderMatrix,
     extractCardFromStackName,
     detectCastingSeat,
     annotateStackRail,
