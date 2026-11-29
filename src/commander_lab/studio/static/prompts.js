@@ -1,6 +1,9 @@
 "use strict";
 // English game-sentence prompts, safe HTML stripping, and MTG mana-pip DOM rendering (#1826).
 // Presentation-only layer over XMage bridge prompts and seat mana pools; computes no MTG rules.
+// #1899: the command-zone return prompt is worded destination-first with its tax consequence, and
+// per-destination-zone return presets (MTGO pattern) are stored here; this layer never answers a
+// decision itself — a preset is only ever read out for the caller, never applied to a submission.
 
 const StudioPrompts = (() => {
   const POOL_ORDER = [
@@ -57,6 +60,155 @@ const StudioPrompts = (() => {
     const players = Array.isArray(ps.players) ? ps.players : [];
     const active = players.find((p) => p && p.player_id === ps.active_player_id);
     return Boolean(active && Number.isInteger(pending.seat) && active.seat === pending.seat);
+  }
+
+  // ---- Command-zone return (#1899, follow-up to #1826) -----------------------------------------
+  // The engine asks the CR 903.9 return as one yes/no question and names both the commander and
+  // the zone it would go to instead ("Move <commander> to command zone instead of your hand?").
+  // The page repeats exactly those published facts, destination first, and adds the tax
+  // consequence: the cast count comes from pilot_state.commander_status (casts_from_command,
+  // published by the engine) and the +{2} step is the consequence the issue prescribes. No tax
+  // total is ever worked out here — the engine publishes none (same stance as partie.js
+  // commanderRows: casts are shown as the fact they are, the tax amount stays uncomputed).
+  const COMMAND_ZONE_DESTINATIONS = [
+    { key: "graveyard", label: "Friedhof", insteadPhrase: "statt in den Friedhof" },
+    { key: "exile", label: "Exil", insteadPhrase: "statt ins Exil" },
+    { key: "hand", label: "Hand", insteadPhrase: "statt in die Hand" },
+    { key: "library", label: "Bibliothek", insteadPhrase: "statt in die Bibliothek" },
+  ];
+  const COMMAND_ZONE_PRESET_VALUES = ["ask", "command_zone", "destination"];
+  const COMMAND_ZONE_PRESET_STORAGE_KEY = "studio.play.commandZonePresets";
+
+  function commandZoneDestination(key) {
+    return COMMAND_ZONE_DESTINATIONS.find((zone) => zone.key === key) || null;
+  }
+
+  // Parses the engine's own command-zone question out of the cleaned prompt text. Returns null
+  // when the text is not a command-zone return question; commanderName/replacedZone are null
+  // when the engine's wording does not name them (nothing is guessed to fill the gaps).
+  function parseCommandZoneReturn(clean) {
+    const text = String(clean || "");
+    const lower = text.toLowerCase();
+    if (!lower.includes("command zone")) return null;
+    let commanderName = null;
+    const moveMatch = /^(?:move|put)\s+(.+?)\s+(?:to|into)\s+(?:the\s+)?command zone\b/i.exec(text);
+    if (moveMatch) {
+      const subject = trimTrailingPunctuation(moveMatch[1]);
+      const generic = ["commander", "your commander", "the commander"];
+      if (subject && !generic.includes(subject.toLowerCase())) commanderName = subject;
+    } else if (!lower.startsWith("put commander") && !lower.includes("instead of")) {
+      return null;
+    }
+    let replacedZone = null;
+    const insteadMatch = /\binstead of\s+(?:your\s+|the\s+)?([a-z]+)\b/i.exec(text);
+    if (insteadMatch) {
+      const zone = commandZoneDestination(insteadMatch[1].toLowerCase());
+      if (zone) replacedZone = zone.key;
+    }
+    return { commanderName, replacedZone };
+  }
+
+  // The actor's cast count for the named commander, exactly as the engine published it in
+  // pilot_state.commander_status (int) — or null when the frame does not say (entry missing,
+  // count not an integer, or the commander cannot be identified unambiguously). Partner
+  // commanders are told apart by the name the engine put in its question; without a name the
+  // count is only used when the actor owns exactly one commander entry.
+  function commandZoneCasts(pending, commanderName) {
+    const ps = pending && pending.pilot_state;
+    if (!ps || !Array.isArray(ps.commander_status)) return null;
+    const entries = ps.commander_status.filter((e) => e && typeof e === "object");
+    if (!entries.length) return null;
+    let candidates = entries;
+    if (commanderName) {
+      candidates = entries.filter(
+        (e) => typeof e.name === "string" && e.name.toLowerCase() === commanderName.toLowerCase()
+      );
+      if (!candidates.length) return null;
+    } else {
+      const players = Array.isArray(ps.players) ? ps.players : [];
+      const actor = players.find(
+        (p) => p && ((pending.actor_id && p.player_id === pending.actor_id)
+          || (Number.isInteger(pending.seat) && p.seat === pending.seat))
+      );
+      const own = actor
+        ? entries.filter((e) => e.owner_id === actor.player_id)
+        : entries.filter((e) => pending.actor_id && e.owner_id === pending.actor_id);
+      candidates = own;
+      if (candidates.length !== 1) return null;
+    }
+    if (candidates.length !== 1) return null;
+    const casts = candidates[0].casts_from_command;
+    return Number.isInteger(casts) && casts >= 0 ? casts : null;
+  }
+
+  function commandZoneReturnInfo(pendingOrText) {
+    const isObj = pendingOrText && typeof pendingOrText === "object";
+    const raw = isObj ? pendingOrText.prompt : pendingOrText;
+    const parsed = parseCommandZoneReturn(stripHtmlAndNormalize(raw));
+    if (!parsed) return null;
+    return {
+      commanderName: parsed.commanderName,
+      replacedZone: parsed.replacedZone,
+      casts: isObj ? commandZoneCasts(pendingOrText, parsed.commanderName) : null,
+    };
+  }
+
+  function commandZoneReturnSentence(info) {
+    const subject = info.commanderName || "Deinen Commander";
+    const zone = info.replacedZone ? commandZoneDestination(info.replacedZone) : null;
+    const question = zone
+      ? `${subject} in die Kommandozone ${zone.insteadPhrase} legen?`
+      : `${subject} in die Kommandozone legen?`;
+    const tax = Number.isInteger(info.casts)
+      ? `Steuer-Folge: bisher ${info.casts}× aus der Kommandozone gewirkt, jedes weitere Wirken kostet +{2} mehr.`
+      : "Steuer-Folge: jedes weitere Wirken aus der Kommandozone kostet +{2} mehr.";
+    return `${question} ${tax}`;
+  }
+
+  // Per-destination-zone return presets (MTGO pattern): for each zone a commander would be put
+  // into, the player may preset "ask" (default — always show the prompt), "command_zone" or
+  // "destination". Stored like every other view setting of the Studio (localStorage, failure
+  // means no memory, never an error). Reading a preset answers nothing: the caller decides what
+  // a preset means for its submission path; this layer only keeps the player's stated choice.
+  function loadCommandZonePresets() {
+    const presets = {};
+    for (const zone of COMMAND_ZONE_DESTINATIONS) presets[zone.key] = "ask";
+    let raw = null;
+    try { raw = localStorage.getItem(COMMAND_ZONE_PRESET_STORAGE_KEY); } catch (error) { /* view setting only */ }
+    if (!raw) return presets;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        for (const zone of COMMAND_ZONE_DESTINATIONS) {
+          if (COMMAND_ZONE_PRESET_VALUES.includes(parsed[zone.key])) presets[zone.key] = parsed[zone.key];
+        }
+      }
+    } catch (error) { /* corrupt setting falls back to always asking */ }
+    return presets;
+  }
+
+  function commandZonePreset(zoneKey) {
+    if (!commandZoneDestination(zoneKey)) return "ask";
+    return loadCommandZonePresets()[zoneKey] || "ask";
+  }
+
+  function setCommandZonePreset(zoneKey, value) {
+    if (!commandZoneDestination(zoneKey) || !COMMAND_ZONE_PRESET_VALUES.includes(value)) return false;
+    const presets = loadCommandZonePresets();
+    presets[zoneKey] = value;
+    try {
+      localStorage.setItem(COMMAND_ZONE_PRESET_STORAGE_KEY, JSON.stringify(presets));
+    } catch (error) { /* view setting only */ }
+    return true;
+  }
+
+  // The preset that applies to one concrete command-zone question, or null when the player
+  // wants to be asked (or the text is not a command-zone question / names no destination zone).
+  function commandZonePresetChoice(pendingOrText) {
+    const info = commandZoneReturnInfo(pendingOrText);
+    if (!info || !info.replacedZone) return null;
+    const preset = commandZonePreset(info.replacedZone);
+    return preset === "ask" ? null : preset;
   }
 
   function translateSentenceBody(clean, decisionClass, ctx) {
@@ -178,6 +330,9 @@ const StudioPrompts = (() => {
     }
 
     if (decisionClass === "choose_use" || /^(?:do you want to|would you like to|use|may)\b/i.test(lower)) {
+      if (ctx && ctx.command_zone) {
+        return commandZoneReturnSentence(ctx.command_zone);
+      }
       if (lower.startsWith("put commander") || lower.includes("command zone")) {
         return "Should your commander return to the command zone instead?";
       }
@@ -243,12 +398,16 @@ const StudioPrompts = (() => {
       }
     }
 
-    const mergedCtx = pending
-      ? Object.assign({}, ctx, {
+    const mergedCtx = Object.assign({}, ctx, pending
+      ? {
           minimum_selections: pending.minimum_selections,
           maximum_selections: pending.maximum_selections,
-        })
-      : ctx;
+        }
+      : {});
+    if (dc === "choose_use" || /^(?:do you want to|would you like to|use|may)\b/i.test(clean.toLowerCase())) {
+      const czInfo = commandZoneReturnInfo(pendingOrText);
+      if (czInfo) mergedCtx.command_zone = czInfo;
+    }
     return translateSentenceBody(clean, dc, mergedCtx);
   }
 
@@ -356,10 +515,17 @@ const StudioPrompts = (() => {
 
   return {
     POOL_ORDER,
+    COMMAND_ZONE_DESTINATIONS,
+    COMMAND_ZONE_PRESET_VALUES,
     stripHtmlAndNormalize,
     localizePrompt,
     localizeOptionLabel,
     renderRichGameText,
     renderManaPoolPips,
+    commandZoneReturnInfo,
+    commandZonePreset,
+    setCommandZonePreset,
+    loadCommandZonePresets,
+    commandZonePresetChoice,
   };
 })();
