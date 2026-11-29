@@ -113,3 +113,11 @@ def test_focus_returns_to_the_trigger_and_chip_focus_has_no_fixed_timer() -> Non
     ]
     assert "setTimeout" not in chips
     assert "chipFocus" in chips
+
+
+def test_clicking_the_tile_name_still_opens_the_card() -> None:
+    """The name is hoverable (title), so it intercepts clicks that used to reach the picture."""
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    tile = app[app.index("function tile(card) {") : app.index("const COLUMNS = [")]
+    name = tile[tile.index('class: "tile-name"') :][:200]
+    assert "onclick: () => openCard(card)" in name, name

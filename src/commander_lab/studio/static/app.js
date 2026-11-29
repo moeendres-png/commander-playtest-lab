@@ -351,7 +351,7 @@ function tile(card) {
       count ? h("span", { class: "qty-badge", title: `${count}× im Deck` }, `${count}×`) : null,
       tierMark(card, " corner"),
       h("div", { class: "tile-overlay" },
-        h("b", { class: "tile-name", title: card.name }, card.favorite ? h("span", { class: "star", title: "Favorit" }, "★ ") : null, card.name),
+        h("b", { class: "tile-name", title: card.name, onclick: () => openCard(card) }, card.favorite ? h("span", { class: "star", title: "Favorit" }, "★ ") : null, card.name),
         h("div", { class: "tile-row" },
           h("span", { class: "freq" + (lowSample ? " low" : ""), title: (activeScope() ? `${activeScope().label}: Decks mit dieser Karte` : state.countedUniverse ? `${countedName()}: Decks mit dieser Karte` : "Decks der Vergleichsgruppe mit dieser Karte") + subsetTitle + (lowSample ? " · kleine Stichprobe" : "") },
             f.filter ? "Filterkarte" : f.hits === null ? "unbekannt" : f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)}` : "–",
