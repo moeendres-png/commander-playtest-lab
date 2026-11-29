@@ -71,10 +71,10 @@ const StudioPrompts = (() => {
   // total is ever worked out here — the engine publishes none (same stance as partie.js
   // commanderRows: casts are shown as the fact they are, the tax amount stays uncomputed).
   const COMMAND_ZONE_DESTINATIONS = [
-    { key: "graveyard", label: "Friedhof", insteadPhrase: "statt in den Friedhof" },
-    { key: "exile", label: "Exil", insteadPhrase: "statt ins Exil" },
-    { key: "hand", label: "Hand", insteadPhrase: "statt in die Hand" },
-    { key: "library", label: "Bibliothek", insteadPhrase: "statt in die Bibliothek" },
+    { key: "graveyard", label: "Graveyard", insteadPhrase: "instead of the graveyard" },
+    { key: "exile", label: "Exile", insteadPhrase: "instead of exile" },
+    { key: "hand", label: "Hand", insteadPhrase: "instead of your hand" },
+    { key: "library", label: "Library", insteadPhrase: "instead of the library" },
   ];
   const COMMAND_ZONE_PRESET_VALUES = ["ask", "command_zone", "destination"];
   const COMMAND_ZONE_PRESET_STORAGE_KEY = "studio.play.commandZonePresets";
@@ -154,14 +154,14 @@ const StudioPrompts = (() => {
   }
 
   function commandZoneReturnSentence(info) {
-    const subject = info.commanderName || "Deinen Commander";
+    const subject = info.commanderName || "Your commander";
     const zone = info.replacedZone ? commandZoneDestination(info.replacedZone) : null;
     const question = zone
-      ? `${subject} in die Kommandozone ${zone.insteadPhrase} legen?`
-      : `${subject} in die Kommandozone legen?`;
+      ? `${subject} put into the command zone ${zone.insteadPhrase}?`
+      : `${subject} put into the command zone?`;
     const tax = Number.isInteger(info.casts)
-      ? `Steuer-Folge: bisher ${info.casts}× aus der Kommandozone gewirkt, jedes weitere Wirken kostet +{2} mehr.`
-      : "Steuer-Folge: jedes weitere Wirken aus der Kommandozone kostet +{2} mehr.";
+      ? `Tax sequence: cast from the command zone ${info.casts}× so far, each further cast costs +{2} more.`
+      : "Tax sequence: each further cast from the command zone costs +{2} more.";
     return `${question} ${tax}`;
   }
 
