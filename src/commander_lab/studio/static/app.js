@@ -253,15 +253,24 @@ function image(card, cls, face = "front") {
   img.addEventListener("error", () => img.replaceWith(h("span", { class: "muted", title: "Kein Bild geladen (offline)" }, card.name)), { once: true });
   return img;
 }
-// The tint of a card without a picture: its colour identity as one or two classes (CSS: .tile .fallback.ci-*).
+// The colour identity of a card as letters (WUBRG order as stored), no letter for colourless.
+function identityLetters(card) {
+  return [...new Set([...(card.colors || "")])].filter((letter) => "WUBRG".includes(letter));
+}
+function identityLabel(card) {
+  return "Farbidentität " + (identityLetters(card).join("") || "farblos");
+}
+// The tint of a card without a picture: its colour identity as two classes (CSS: .tile .fallback.ci-*);
+// one colour, two colours (from first to last) or the neutral multicolour tint for three or more.
 function identityClass(card) {
-  const letters = [...new Set([...(card.colors || "")])].filter((letter) => "WUBRG".includes(letter));
+  const letters = identityLetters(card);
   if (!letters.length) return "ci-C ci-to-C";
+  if (letters.length > 2) return "ci-M ci-to-M";
   return `ci-${letters[0]} ci-to-${letters[letters.length - 1]}`;
 }
 // The card picture, or its colour-identity tint with cost, type line and text when there is no image or it cannot be loaded.
 function cardFace(card, onclick) {
-  const fallback = () => h("div", { class: "fallback " + identityClass(card), title: "Kein Bild vorhanden", onclick }, mana(card.mana_cost), h("span", { class: "fallback-type" }, card.type_line), h("span", { class: "fallback-text" }, card.text));
+  const fallback = () => h("div", { class: "fallback " + identityClass(card), title: "Kein Bild vorhanden · " + identityLabel(card), onclick }, mana(card.mana_cost), h("span", { class: "fallback-type" }, card.type_line), h("span", { class: "fallback-text" }, card.text));
   if (!card.has_image) return fallback();
   const picture = h("img", { class: "", loading: "lazy", referrerpolicy: "no-referrer", alt: card.name, src: cardImageUrl(card, "front") });
   picture.addEventListener("click", onclick);
@@ -318,6 +327,7 @@ function tile(card) {
   const face = cardFace(card, () => openCard(card));
   const f = displayFreq(card);
   const subsetTitle = state.subset ? ` (${state.subset.info.label})` : "";
+  const lowSample = Boolean(f.total && f.total < state.small);
   const unownedBadge = wishlistBadge(card);
   return h("div", {
     class: "tile" + (count ? " in" : "") + (card.available < 1 ? " none" : ""),
@@ -343,7 +353,9 @@ function tile(card) {
       h("div", { class: "tile-overlay" },
         h("b", { class: "tile-name", title: card.name }, card.favorite ? h("span", { class: "star", title: "Favorit" }, "★ ") : null, card.name),
         h("div", { class: "tile-row" },
-          h("span", { class: "freq" + (f.total && f.total < state.small ? " low" : ""), title: (activeScope() ? `${activeScope().label}: Decks mit dieser Karte` : state.countedUniverse ? `${countedName()}: Decks mit dieser Karte` : "Decks der Vergleichsgruppe mit dieser Karte") + subsetTitle }, f.filter ? "Filterkarte" : f.hits === null ? "unbekannt" : f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)}` : "–"),
+          h("span", { class: "freq" + (lowSample ? " low" : ""), title: (activeScope() ? `${activeScope().label}: Decks mit dieser Karte` : state.countedUniverse ? `${countedName()}: Decks mit dieser Karte` : "Decks der Vergleichsgruppe mit dieser Karte") + subsetTitle + (lowSample ? " · kleine Stichprobe" : "") },
+            f.filter ? "Filterkarte" : f.hits === null ? "unbekannt" : f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)}` : "–",
+            lowSample ? h("span", { class: "visually-hidden" }, " (kleine Stichprobe)") : null),
           h("span", { class: "tile-actions" },
             h("button", { class: "small", type: "button", title: "aus dem Deck", "aria-label": `${card.name} aus dem Deck`, disabled: !count, onclick: () => remove(card) }, "−"),
             h("b", { class: "count", title: "Kopien im Deck" }, count ? count + "×" : "0×"),
@@ -496,7 +508,12 @@ function setupOverflowMenu(trigger, panel) {
   trigger.addEventListener("keydown", (event) => {
     if (event.key === "ArrowDown" && panel.hidden) { event.preventDefault(); trigger.click(); }
   });
-  panel.addEventListener("click", (event) => { if (event.target.closest('[role^="menuitem"]')) setOpen(false); });
+  panel.addEventListener("click", (event) => {
+    if (!event.target.closest('[role^="menuitem"]')) return;
+    setOpen(false);
+    // back on the button, unless the item opened something that took the focus (a dialog)
+    if (panel.contains(document.activeElement) || document.activeElement === document.body) trigger.focus();
+  });
   return setOpen;
 }
 // Hooks the "Ansichten" menu and the reset link share with setupControls (which owns the filter presets).
@@ -544,6 +561,7 @@ function activeFilterSpecs() {
   if (state.subset) specs.push({ label: `Teilmenge: ${state.subset.info.label}`, clear: () => { applySubset([]); } });
   return specs;
 }
+let chipFocus = null; // where the focus goes after a chip was taken off: { index, until }
 function renderActiveChips() {
   const box = $("active-filters");
   if (!box) return;
@@ -553,13 +571,17 @@ function renderActiveChips() {
   holder.replaceChildren(...specs.map((spec, index) => h("span", { class: "filter-chip", role: "listitem" },
     spec.label,
     h("button", { type: "button", class: "chip-x", title: "Filter entfernen", "aria-label": `Filter entfernen: ${spec.label}`, onclick: () => {
+      chipFocus = { index, until: Date.now() + 5000 };
       spec.clear();
-      setTimeout(() => {
-        const rest = [...holder.querySelectorAll(".chip-x")];
-        const target = rest[Math.min(index, rest.length - 1)] || $("filter-toggle");
-        if (target) target.focus();
-      }, 80);
     } }, "×"))));
+  if (chipFocus && chipFocus.until > Date.now()) {
+    // the next chip, else the one before it, else the sidebar search (or its toggle while the sidebar is collapsed)
+    const rest = [...holder.querySelectorAll(".chip-x")];
+    const search = $("q") && $("q").offsetParent !== null ? $("q") : $("filter-toggle");
+    const target = rest[Math.min(chipFocus.index, rest.length - 1)] || search;
+    if (target) target.focus();
+  }
+  chipFocus = null;
 }
 // Wires what the redesigned page adds: the overflow menu, "Alle zurücksetzen" and the remembered state of the filter sections.
 function setupDeckbauChrome() {

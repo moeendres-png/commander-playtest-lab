@@ -59,7 +59,7 @@
       </div>
       <div class="fs-search">
         <input id="q" aria-label="Karten suchen" type="search" placeholder="Name, Typ oder Text" autocomplete="off">
-        <span id="color-filter" class="chips" aria-label="Farbfilter"></span>
+        <span id="color-filter" class="chips" role="group" aria-label="Farbfilter"></span>
       </div>
       <div id="filters-more">
         <div class="fs-selects">
@@ -89,13 +89,13 @@
           <summary>Bracket und Vergleich</summary>
           <div class="fs-body">
             <label>Vergleichsgruppe <select id="cohort"></select></label>
-            <span id="bracket-bar" class="chips" aria-label="Bracket-Schnellwahl"></span>
+            <span id="bracket-bar" class="chips" role="group" aria-label="Bracket-Schnellwahl"></span>
           </div>
         </details>
         <details class="fs-section">
           <summary>Game-Changer</summary>
           <div class="fs-body">
-            <span id="gc-band-bar" class="chips" aria-label="Game-Changer-Band (regelabgeleitet, kein Bracket)"></span>
+            <span id="gc-band-bar" class="chips" role="group" aria-label="Game-Changer-Band (regelabgeleitet, kein Bracket)"></span>
           </div>
         </details>
         <details class="fs-section">
@@ -123,7 +123,7 @@
         <span id="pool-count" class="muted"></span>
       </div>
       <div id="active-filters" class="active-filters" hidden>
-        <span id="active-chips" class="chips" aria-label="Aktive Filter"></span>
+        <span id="active-chips" class="chips" role="list" aria-label="Aktive Filter"></span>
         <button id="filters-reset" type="button" class="link-btn">Alle zurücksetzen</button>
       </div>
       <div id="column-menu" hidden></div>

@@ -1091,6 +1091,12 @@ body.build-studio .tile .tile-overlay {
   pointer-events: none;
 }
 
+body.build-studio .tile .tile-name,
+body.build-studio .tile .tile-row .freq,
+body.build-studio .tile .tile-name .star {
+  pointer-events: auto;
+}
+
 body.build-studio .tile .tile-name {
   overflow: hidden;
   white-space: nowrap;
@@ -1190,6 +1196,8 @@ body.build-studio .tile .fallback .fallback-text {
   overflow: hidden;
 }
 
+body.build-studio .tile .fallback.ci-M { --ci-a: var(--brand); }
+body.build-studio .tile .fallback.ci-to-M { --ci-b: var(--brand); }
 body.build-studio .tile .fallback.ci-W { --ci-a: var(--w); }
 body.build-studio .tile .fallback.ci-U { --ci-a: var(--u); }
 body.build-studio .tile .fallback.ci-B { --ci-a: var(--b); }
