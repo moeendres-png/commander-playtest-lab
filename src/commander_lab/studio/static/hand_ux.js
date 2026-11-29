@@ -670,10 +670,12 @@ const StudioHandUX = (() => {
       clone.removeAttribute("id");
       clone.removeAttribute("data-object-id");
       clone.removeAttribute("data-draggable");
+      clone.removeAttribute("data-zoom-name");
       for (const node of [clone, ...Array.from(clone.querySelectorAll("*"))]) {
         node.removeAttribute("id");
         node.removeAttribute("data-object-id");
         node.removeAttribute("data-draggable");
+        node.removeAttribute("data-zoom-name");
         if (typeof node.tabIndex === "number" || node.tagName === "BUTTON") node.tabIndex = -1;
       }
       portalState.clone = clone;

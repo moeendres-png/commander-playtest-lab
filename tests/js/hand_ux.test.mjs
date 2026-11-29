@@ -166,11 +166,13 @@ function makeHand(count, trayWidth = 500) {
     card.className = "hand-card";
     card.dataset.objectId = `object-${index}`;
     card.dataset.cardName = `Card ${index}`;
+    card.dataset.zoomName = `Card ${index}`;
     card.offsetWidth = 128;
     card.offsetHeight = 158;
     card._rectFn = () => ({ left: 100 + index * 56 - hand.scrollLeft, top: 510, right: 228 + index * 56 - hand.scrollLeft, bottom: 668, width: 128, height: 158 });
     const main = new FakeElement("button");
     main.className = "hand-card-main";
+    main.dataset.zoomName = `Card ${index}`;
     card.append(main);
     hand.append(card);
     cards.push(card);
@@ -228,6 +230,8 @@ test("ten pointer sweeps retain one fixed portal and stable static-hitbox clones
       assert.equal(portal.children.length, 1);
       assert.equal(portal.children[0].dataset.cardName, `Card ${Math.round((x - 10) / 56)}`);
       assert.equal(portal.children[0].dataset.objectId, undefined);
+      assert.equal(portal.children[0].dataset.zoomName, undefined);
+      assert.equal(portal.children[0].children[0].dataset.zoomName, undefined);
       assert.ok(parseFloat(portal.style.left) >= 8);
       assert.ok(parseFloat(portal.style.top) >= 8);
       assert.equal(cards.filter((card) => card.dataset.objectId).length, cards.length);
