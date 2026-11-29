@@ -382,24 +382,17 @@ def _run_controls(lab: dict[str, object], store: StudioStore, campaign_id: str) 
     ran: list[str] = []
     while (block := cc.start_next_control(store, folder, campaign_id)) is not None:
         ran.append(block)
-        members = cc._load(folder, campaign_id).gate["members"]
-        run = json.loads(
-            (
-                deck_series.experiments_folder(folder) / str(members[block]) / "run.json"
-            ).read_text(encoding="utf-8")
-        )
-        _finish(folder, str(run["series_id"]))
+        series = cc.member_series_id(folder, campaign_id, block)
+        assert series is not None
+        _finish(folder, series)
     return ran
-
-
-GOOD_HANDS = {"base": [2, 3, 3, 4, 2, 3, 1, 3, 4, 2]}
 
 
 def _passing_reader(lab: dict[str, object]) -> cc.HandReader:
     revs = cast(dict[str, str], lab["revs"])
     # 160 hands of the base deck in the exact 0-1 / 2-4 / 5+ proportions of 36 lands (K = 36)
     base = [1] * 32 + [3] * 119 + [5] * 9
-    pos = [1] * 120 + [3] * 190 + [5] * 5  # not used for the verdict of the base arm
+    pos = [1] * 126 + [3] * 199 + [5] * 5  # 330 hands in the exact proportions of 27 lands
     return _hands({revs["base"]: base, revs["neg"]: base, revs["pos"]: pos})
 
 
@@ -422,11 +415,780 @@ def test_a_registered_campaign_is_a_file_before_the_first_game(
     assert not list(deck_series.experiments_folder(folder).glob("exp-*"))
 
 
-def test_scratch_flow(lab: dict[str, object], store: StudioStore) -> None:
+def _view(
+    lab: dict[str, object],
+    store: StudioStore,
+    campaign_id: str,
+    reader: cc.HandReader | None = None,
+) -> dict[str, object]:
+    return cc.evaluate_gate(
+        store, Path(str(lab["folder"])), campaign_id, hand_reader=reader or _passing_reader(lab)
+    )
+
+
+def _states(view: dict[str, object]) -> dict[str, str]:
+    return {
+        str(c["block_id"]): str(c["state"]) for c in cast(list[dict[str, object]], view["controls"])
+    }
+
+
+def _finish_main(folder: Path, started: list[dict[str, object]]) -> None:
+    for item in started:
+        _finish(folder, str(item["series_id"]))
+
+
+# -- the happy path and the pull gate ---------------------------------------------------------
+
+
+def test_all_controls_pass_then_start_main_releases_each_main_arm_exactly_once(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store)
+    assert _run_controls(lab, store, campaign_id) == ["N36", "P27"]
+    view = _view(lab, store, campaign_id)
+    assert _states(view) == {"N36": cs.PASS, "P27": cs.PASS, "HYP": cs.PASS}
+    assert view["state"] == cs.PASS and view["blocking"] is False
+    assert [m["state"] for m in cast(list[dict[str, object]], view["main"])] == ["READY", "READY"]
+    started = cc.start_main(store, folder, campaign_id, hand_reader=_passing_reader(lab))
+    _finish_main(folder, started)
+    assert [s["experiment_id"] for s in started] and len(started) == 2
+    after = _view(lab, store, campaign_id)
+    assert [m["state"] for m in cast(list[dict[str, object]], after["main"])] == [
+        "RELEASED",
+        "RELEASED",
+    ]
+    # exactly once: a second pull neither starts nor re-releases a main arm
+    with pytest.raises(cc.CampaignRefused, match="already released"):
+        cc.start_main(store, folder, campaign_id, hand_reader=_passing_reader(lab))
+    with pytest.raises(cc.CampaignRefused, match="already released"):
+        cc.start_main(
+            store, folder, campaign_id, block_ids=["V38"], hand_reader=_passing_reader(lab)
+        )
+    assert len(lab["started"]) == 4  # type: ignore[arg-type]
+
+
+def test_a_released_main_arm_carries_the_gate_snapshot_in_plan_record_series_file_and_gate(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
     campaign_id = _register(lab, store)
     _run_controls(lab, store, campaign_id)
-    view = cc.evaluate_gate(
-        store, Path(str(lab["folder"])), campaign_id, hand_reader=_passing_reader(lab)
+    started = cc.start_main(store, folder, campaign_id, hand_reader=_passing_reader(lab))
+    _finish_main(folder, started)
+    item = started[0]
+    record = deck_series.plan_record(folder, str(item["experiment_id"]))
+    assert record is not None
+    marker = deck_series.recorded_campaign(record)
+    assert marker is not None and marker["role"] == "main" and marker["block_id"] == "V38"
+    snapshot = marker["gate_snapshot"]
+    assert snapshot["state"] == cs.PASS
+    assert set(snapshot["controls"]) == {"N36", "P27", "HYP"}
+    assert all(c["state"] == cs.PASS for c in snapshot["controls"].values())
+    series = json.loads(
+        (folder / "games" / f"{item['series_id']}.paired.json").read_text(encoding="utf-8")
     )
-    print(json.dumps(view, indent=1, default=str)[:7000])
-    raise AssertionError
+    assert series["experiment"]["campaign"]["gate_snapshot"]["state"] == cs.PASS
+    gate = cc._load(folder, campaign_id).gate
+    assert set(gate["released"]) == {"V38", "V40"}
+    assert gate["released"]["V38"]["gate_snapshot"]["state"] == cs.PASS
+    assert gate["history"][0]["event"] == "registered"
+    assert "main V38 released" in [e["event"] for e in gate["history"]]
+    # controls are indexed as controls, the mains as confirmations sharing one family key
+    purposes = {
+        r["experiment_id"]: r["purpose"]
+        for r in store.connection.execute("SELECT experiment_id, purpose FROM experiment")
+    }
+    assert sorted(purposes.values()) == ["confirmation", "confirmation", "control", "control"]
+
+
+def test_start_main_refuses_while_a_control_is_pending_and_writes_nothing(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store)
+    before = (cc.campaigns_folder(folder) / campaign_id / "gate.json").read_text(encoding="utf-8")
+    with pytest.raises(cc.GateRefused, match="PENDING"):
+        cc.start_main(store, folder, campaign_id)
+    assert lab["started"] == []
+    after = (cc.campaigns_folder(folder) / campaign_id / "gate.json").read_text(encoding="utf-8")
+    assert before == after
+    assert not list(deck_series.experiments_folder(folder).glob("exp-*"))
+
+
+def test_a_failed_control_stops_the_plan_visibly_and_the_main_arms_never_start(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    tags = cast(dict[str, str], lab["tags"])
+    revs = cast(dict[str, str], lab["revs"])
+    tags[revs["neg"]] = "better"  # a manipulated arm: the "identical" copy wins every game
+    campaign_id = _register(lab, store)
+    assert cc.start_next_control(store, folder, campaign_id) == "N36"
+    series = cc.member_series_id(folder, campaign_id, "N36")
+    assert series is not None
+    _finish(folder, series)
+    view = _view(lab, store, campaign_id)
+    assert _states(view)["N36"] == cs.FAIL
+    assert view["state"] == cs.FAIL_CLOSED and view["blocking"] is True
+    assert any(str(r).startswith("N36: ") for r in cast(list[str], view["reasons"]))
+    with pytest.raises(cc.GateRefused, match="FAIL_CLOSED"):
+        cc.start_next_control(store, folder, campaign_id)  # P27 never starts either
+    with pytest.raises(cc.GateRefused, match="FAIL_CLOSED"):
+        cc.start_main(store, folder, campaign_id, hand_reader=_passing_reader(lab))
+    assert lab["started"] == [revs["neg"]]
+    assert cc.campaign_status(store, folder, campaign_id)["state"] == cs.FAIL_CLOSED
+
+
+def test_an_underpowered_positive_control_is_fail_closed_and_blocks_the_main_arms(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    tags = cast(dict[str, str], lab["tags"])
+    revs = cast(dict[str, str], lab["revs"])
+    tags[revs["pos"]] = "weak"  # the contrast exists but is too small for the budget
+    campaign_id = _register(lab, store)
+    _run_controls(lab, store, campaign_id)
+    view = _view(lab, store, campaign_id)
+    assert _states(view)["P27"] == cs.FAIL_CLOSED
+    assert view["state"] == cs.FAIL_CLOSED
+    with pytest.raises(cc.GateRefused):
+        cc.start_main(store, folder, campaign_id, hand_reader=_passing_reader(lab))
+
+
+def test_controls_run_one_at_a_time(lab: dict[str, object], store: StudioStore) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store)
+    assert cc.start_next_control(store, folder, campaign_id) == "N36"
+    series = cc.member_series_id(folder, campaign_id, "N36")
+    assert series is not None
+    job = paired_series.paired_series_manager.get_job(series)
+    if job is not None and job.status in ("pending", "running"):
+        with pytest.raises(cc.CampaignRefused, match="one at a time"):
+            cc.start_next_control(store, folder, campaign_id)
+    _finish(folder, series)
+    assert cc.start_next_control(store, folder, campaign_id) == "P27"
+
+
+# -- UNKNOWN / NOT_RUN / empty results are never PASS -----------------------------------------
+
+
+def test_a_gate_cannot_pass_from_an_absent_or_empty_result(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store)
+    view = _view(lab, store, campaign_id)
+    assert set(_states(view).values()) == {cs.PENDING}  # nothing ran: no PASS from nothing
+    _run_controls(lab, store, campaign_id)
+    assert _view(lab, store, campaign_id)["state"] == cs.PASS
+    series = cc.member_series_id(folder, campaign_id, "N36")
+    assert series is not None
+    path = folder / "games" / f"{series}.paired.json"
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**raw, "result": {}}), encoding="utf-8")  # an empty result
+    emptied = _view(lab, store, campaign_id)
+    assert _states(emptied)["N36"] == cs.NOT_RUN
+    assert emptied["state"] != cs.PASS and emptied["blocking"] is True
+    path.unlink()  # an absent result
+    absent = _view(lab, store, campaign_id)
+    assert _states(absent)["N36"] == cs.NOT_RUN
+    with pytest.raises(cc.GateRefused):
+        cc.start_main(store, folder, campaign_id, hand_reader=_passing_reader(lab))
+    assert len(lab["started"]) == 2  # type: ignore[arg-type]
+
+
+def test_a_control_result_of_another_plan_never_counts(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store)
+    _run_controls(lab, store, campaign_id)
+    series = cc.member_series_id(folder, campaign_id, "P27")
+    assert series is not None
+    path = folder / "games" / f"{series}.paired.json"
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    raw["experiment"]["plan_sha"] = "0" * 64
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    view = _view(lab, store, campaign_id)
+    assert _states(view)["P27"] == cs.NOT_RUN
+    assert view["state"] != cs.PASS
+
+
+def test_a_tampered_campaign_file_is_not_trusted(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store)
+    _run_controls(lab, store, campaign_id)
+    path = cc.campaigns_folder(folder) / campaign_id / "campaign.json"
+    body = json.loads(path.read_text(encoding="utf-8"))
+    body["plan"]["gate_mode"] = "off"  # someone switches the gate off after the fact
+    path.write_text(json.dumps(body), encoding="utf-8")
+    view = _view(lab, store, campaign_id)
+    assert view["state"] == cs.UNKNOWN and view["blocking"] is True
+    assert "not trusted" in str(view["reasons"])
+    with pytest.raises(cc.CampaignRefused, match="SHA"):
+        cc.start_main(store, folder, campaign_id)
+    gate_path = cc.campaigns_folder(folder) / campaign_id / "gate.json"
+    path.write_text(
+        json.dumps(
+            {**body, "plan": {**body["plan"], "gate_mode": "hold_main_until_controls_pass"}}
+        ),
+        encoding="utf-8",
+    )
+    gate = json.loads(gate_path.read_text(encoding="utf-8"))
+    gate["campaign_sha"] = "1" * 64
+    gate_path.write_text(json.dumps(gate), encoding="utf-8")
+    assert _view(lab, store, campaign_id)["state"] == cs.UNKNOWN
+
+
+def test_the_analytic_control_with_a_small_expected_bin_keeps_the_gate_closed(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    revs = cast(dict[str, str], lab["revs"])
+    campaign_id = _register(lab, store)
+    _run_controls(lab, store, campaign_id)
+    small = _hands(
+        {revs["base"]: [1] * 32 + [3] * 119 + [5] * 9, revs["pos"]: [1] * 28 + [3] * 51 + [5]}
+    )
+    view = _view(lab, store, campaign_id, small)
+    assert _states(view)["HYP"] == cs.UNKNOWN
+    assert view["state"] == cs.UNKNOWN and view["blocking"] is True
+    with pytest.raises(cc.GateRefused, match="UNKNOWN"):
+        cc.start_main(store, folder, campaign_id, hand_reader=small)
+
+
+def test_hands_that_contradict_the_exact_law_close_the_gate(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    revs = cast(dict[str, str], lab["revs"])
+    campaign_id = _register(lab, store)
+    _run_controls(lab, store, campaign_id)
+    skewed = _hands(
+        {revs["base"]: [1] * 90 + [3] * 70, revs["pos"]: [1] * 126 + [3] * 199 + [5] * 5}
+    )
+    view = _view(lab, store, campaign_id, skewed)
+    assert _states(view)["HYP"] == cs.FAIL
+    assert view["state"] == cs.FAIL_CLOSED
+
+
+def test_missing_or_short_hands_leave_the_analytic_control_unknown(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    revs = cast(dict[str, str], lab["revs"])
+    campaign_id = _register(lab, store)
+    _run_controls(lab, store, campaign_id)
+
+    def no_hands(_folder: Path, raw: Mapping[str, object]) -> list[cc.HandSample]:
+        return [
+            cc.HandSample(1, 0, str(raw["base_ref"]), None),
+            cc.HandSample(1, 1, str(raw["base_ref"]), ("Forest",)),
+        ]
+
+    view = _view(lab, store, campaign_id, no_hands)
+    assert _states(view)["HYP"] == cs.UNKNOWN
+    detail = next(
+        c for c in cast(list[dict[str, object]], view["controls"]) if c["block_id"] == "HYP"
+    )
+    arms = cast(list[dict[str, object]], cast(dict[str, object], detail["details"])["arms"])
+    assert all(a["hands_usable"] == 0 and a["state"] == cs.UNKNOWN for a in arms)
+    assert revs["base"]
+
+
+# -- evidence binding -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "field", ["engine_pin", "pilot_fingerprint", "table_hash", "base_deck_hash"]
+)
+def test_a_control_that_does_not_cover_the_setup_now_is_unknown_never_pass(
+    lab: dict[str, object], store: StudioStore, monkeypatch: pytest.MonkeyPatch, field: str
+) -> None:
+    folder = Path(str(lab["folder"]))
+    revs = cast(dict[str, str], lab["revs"])
+    campaign_id = _register(lab, store)
+    _run_controls(lab, store, campaign_id)
+    assert _view(lab, store, campaign_id)["state"] == cs.PASS
+    if field == "engine_pin":
+        monkeypatch.setattr(cc, "engine_state", lambda _p: {"pin": "other-pin"})
+    elif field == "pilot_fingerprint":
+        monkeypatch.setattr(experiments, "pilot_fingerprint", lambda **_k: "9" * 64)
+    elif field == "table_hash":
+        monkeypatch.setattr(experiments, "table_hash", lambda _t: "8" * 64)
+    else:
+        real = experiments._revision_deck
+
+        def moved(st: StudioStore, rev: str) -> tuple[str, str] | None:
+            found = real(st, rev)
+            return (
+                None if found is None else (found[0], "7" * 64 if rev == revs["base"] else found[1])
+            )
+
+        monkeypatch.setattr(experiments, "_revision_deck", moved)
+    view = _view(lab, store, campaign_id)
+    engine = [c for c in cast(list[dict[str, object]], view["controls"]) if c["type"] != "analytic"]
+    assert {c["state"] for c in engine} == {cs.UNKNOWN}
+    assert all(field in cast(list[str], c["binding_mismatch"]) for c in engine)
+    assert view["state"] == cs.UNKNOWN and view["blocking"] is True
+    with pytest.raises(cc.GateRefused):
+        cc.start_main(store, folder, campaign_id, hand_reader=_passing_reader(lab))
+    assert len(lab["started"]) == 2  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("now", ["e" * 64, None])
+def test_a_different_or_unknown_bridge_jar_blocks_unless_confirmed_and_recorded(
+    lab: dict[str, object], store: StudioStore, monkeypatch: pytest.MonkeyPatch, now: str | None
+) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store)
+    _run_controls(lab, store, campaign_id)
+    assert _view(lab, store, campaign_id)["jar"]["status"] == cc.JAR_PASS  # type: ignore[index]
+    monkeypatch.setattr(experiments, "current_bridge_sha", lambda _p: now)
+    view = _view(lab, store, campaign_id)
+    assert view["state"] == cs.PASS  # the controls themselves still pass
+    assert view["jar"]["status"] in (cc.JAR_FAIL, cc.JAR_UNKNOWN)  # type: ignore[index]
+    with pytest.raises(cc.GateRefused, match="bridge JAR"):
+        cc.start_main(store, folder, campaign_id, hand_reader=_passing_reader(lab))
+    assert len(lab["started"]) == 2  # type: ignore[arg-type]
+    started = cc.start_main(
+        store,
+        folder,
+        campaign_id,
+        block_ids=["V38"],
+        confirm_jar_deviation=True,
+        hand_reader=_passing_reader(lab),
+    )
+    _finish_main(folder, started)
+    record = deck_series.plan_record(folder, str(started[0]["experiment_id"]))
+    assert record is not None
+    assert record["provenance"]["campaign"]["gate_snapshot"]["jar_deviation_confirmed"] is True
+    assert any("bridge_jar_sha256" in n for n in deck_series.recorded_deviation(record))
+
+
+def test_a_changed_deck_since_registration_stops_every_start(
+    lab: dict[str, object], store: StudioStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store)
+    monkeypatch.setattr(experiments, "pilot_fingerprint", lambda **_k: "6" * 64)
+    with pytest.raises(cc.CampaignRefused, match="changed since registration"):
+        cc.start_next_control(store, folder, campaign_id)
+    assert lab["started"] == []
+
+
+# -- gate off ---------------------------------------------------------------------------------
+
+
+def test_with_the_gate_off_the_main_arms_start_and_the_report_says_so(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store, gate_mode="off")
+    status = cc.campaign_status(store, folder, campaign_id)
+    assert status["mode_text"] == "gate off" and status["blocking"] is False
+    assert status["state"] == cs.PENDING  # still shown: nothing ran yet
+    started = cc.start_main(store, folder, campaign_id, block_ids=["V38"])
+    _finish_main(folder, started)
+    record = deck_series.plan_record(folder, str(started[0]["experiment_id"]))
+    assert record is not None
+    snapshot = record["provenance"]["campaign"]["gate_snapshot"]
+    assert snapshot["gate_mode"] == "off" and snapshot["state"] == cs.PENDING
+
+
+# -- registration checks ----------------------------------------------------------------------
+
+
+def _refused(lab: dict[str, object], store: StudioStore, match: str, **over: object) -> None:
+    revs = cast(dict[str, str], lab["revs"])
+    with pytest.raises((cc.CampaignRefused, ValueError), match=match):
+        plan = cc.CampaignPlan.model_validate(_campaign(revs, **over))
+        cc.register_campaign(store, Path(str(lab["folder"])), plan)
+    assert not list(cc.campaigns_folder(Path(str(lab["folder"]))).glob("camp-*"))
+
+
+def _controls(revs: dict[str, str]) -> list[dict[str, object]]:
+    return cast(list[dict[str, object]], _campaign(revs)["controls"])
+
+
+def test_a_negative_control_whose_copy_is_not_identical_is_refused_before_any_game(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    revs = cast(dict[str, str], lab["revs"])
+    controls = _controls(revs)
+    controls[0] = {**controls[0], "variant": {"revision_id": revs["pos"]}}  # a manipulated arm
+    _refused(lab, store, "not identical", controls=controls)
+    assert lab["started"] == []
+
+
+def test_overlapping_control_seed_blocks_are_refused_and_shared_main_blocks_are_fine(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    revs = cast(dict[str, str], lab["revs"])
+    controls = _controls(revs)
+    controls[1] = {**controls[1], "first_seed": 10002}  # inside the block of N36 (10000..10003)
+    _refused(lab, store, "overlap", controls=controls)
+    main = cast(list[dict[str, object]], _campaign(revs)["main"])
+    main[0] = {**main[0], "first_seed": 11005}  # inside the block of P27
+    _refused(lab, store, "overlap", main=main)
+    assert _register(lab, store)  # V38 and V40 share 12000 on purpose (common random numbers)
+
+
+def test_a_positive_control_below_its_detection_limit_shows_the_limit_and_needs_the_acknowledgement(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    revs = cast(dict[str, str], lab["revs"])
+    controls = _controls(revs)
+    controls[1] = {**controls[1], "contrast_pp": 7.5, "acknowledge_below_detection_limit": False}
+    _refused(lab, store, "detect about", controls=controls)
+    controls[1] = {**controls[1], "acknowledge_below_detection_limit": True}
+    plan = cc.CampaignPlan.model_validate(_campaign(revs, controls=controls))
+    registered = cc.register_campaign(store, Path(str(lab["folder"])), plan)
+    limit = registered["detection_limits"]["P27"]  # type: ignore[index]
+    assert limit["below_detection_limit"] is True and limit["acknowledged"] is True
+    assert limit["pairs_needed_low"] and limit["budget_detectable_pp_low"]
+    stored = cc._load(Path(str(lab["folder"])), str(registered["campaign_id"]))
+    assert stored.campaign["registered"]["detection_limits"]["P27"]["acknowledged"] is True
+
+
+def test_a_foreign_deck_is_only_allowed_for_a_control_copy_never_for_a_main_arm(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    revs = cast(dict[str, str], lab["revs"])
+    main = cast(list[dict[str, object]], _campaign(revs)["main"])
+    main[0] = {**main[0], "variant": {"revision_id": revs["other"]}}
+    _refused(lab, store, "kein Stand des Decks", main=main)
+
+
+@pytest.mark.parametrize(
+    ("mutation", "match"),
+    [
+        ("duplicate", "unique"),
+        ("unknown_source", "not an engine control"),
+        ("negative_contrast", "negative control declares"),
+        ("analytic_arm", "no arm, budget"),
+        ("positive_without_direction", "expect_direction"),
+        ("no_engine_control", "names its source controls"),
+        ("bad_block_id", "invalid block id"),
+    ],
+)
+def test_malformed_campaign_plans_are_refused(
+    lab: dict[str, object], store: StudioStore, mutation: str, match: str
+) -> None:
+    revs = cast(dict[str, str], lab["revs"])
+    plan = _campaign(revs)
+    controls = cast(list[dict[str, object]], plan["controls"])
+    if mutation == "duplicate":
+        controls[1]["block_id"] = "N36"
+    elif mutation == "unknown_source":
+        controls[2]["sources"] = ["N36", "NOPE"]
+    elif mutation == "negative_contrast":
+        controls[0]["contrast_pp"] = 5.0
+    elif mutation == "analytic_arm":
+        controls[2]["budget_pairs"] = 10
+    elif mutation == "positive_without_direction":
+        controls[1].pop("expect_direction")
+    elif mutation == "no_engine_control":
+        plan["controls"] = [{"block_id": "HYP", "type": "analytic", "sources": []}]
+    else:
+        controls[0]["block_id"] = "../x"
+    with pytest.raises(ValueError, match=match):
+        cc.CampaignPlan.model_validate(plan)
+
+
+# -- persistence ------------------------------------------------------------------------------
+
+
+def test_the_campaign_survives_a_restart_and_the_index_ignores_its_folder(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    campaign_id = _register(lab, store)
+    assert cc.start_next_control(store, folder, campaign_id) == "N36"
+    series = cc.member_series_id(folder, campaign_id, "N36")
+    assert series is not None
+    _finish(folder, series)
+    store.close()
+    reopened = StudioStore.open(folder)  # a new process would start from the files
+    try:
+        assert cc.start_next_control(reopened, folder, campaign_id) == "P27"
+        _finish(folder, str(cc.member_series_id(folder, campaign_id, "P27")))
+        assert cc.start_next_control(reopened, folder, campaign_id) is None
+        counts = experiments.rebuild_index(reopened, folder)
+        assert counts["experiments"] == 2 and counts["skipped"] == 0
+        rows = reopened.connection.execute(
+            "SELECT purpose, series_id FROM experiment ORDER BY first_seed"
+        ).fetchall()
+        assert [r["purpose"] for r in rows] == ["control", "control"]
+        assert all(r["series_id"] for r in rows)
+        detail = deck_series.experiment_detail(
+            reopened,
+            folder,
+            str(cc._load(folder, campaign_id).gate["members"]["P27"]),
+        )
+        assert detail is not None
+        assert detail["campaign"]["block_id"] == "P27"  # type: ignore[index]
+        assert detail["campaign"]["campaign_id"] == campaign_id  # type: ignore[index]
+        assert _view(lab, reopened, campaign_id)["state"] == cs.PASS
+    finally:
+        reopened.close()
+
+
+def test_a_plan_outside_a_campaign_records_no_campaign_key(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    folder = Path(str(lab["folder"]))
+    revs = cast(dict[str, str], lab["revs"])
+    plan = experiments.ExperimentPlan.model_validate(_member(revs, "v38", purpose="exploration"))
+    started = experiments.start_experiment(store, folder, plan)
+    _finish(folder, str(started["series_id"]))
+    detail = deck_series.experiment_detail(store, folder, str(started["experiment_id"]))
+    assert detail is not None and detail["campaign"] is None
+
+
+# -- the #1528 plan, rebuilt from the blocks --------------------------------------------------
+
+
+def _plan_1528(revs: dict[str, str]) -> dict[str, object]:
+    """The blocks of the #1528 plan (docs/analysis-reports/chulane_land_axis_plan_1528_20261124.md,
+    sections 2 and 4): budgets 80/80/240/240, seeds 10000/11000/12000/12000, V38 and V40 one
+    confirmation family on one seed block, hypergeometric check of both controls."""
+    return _campaign(
+        revs,
+        controls=[
+            {
+                "block_id": "N36",
+                "type": "negative",
+                "variant": {"revision_id": revs["neg"]},
+                "budget_pairs": 80,
+                "first_seed": 10000,
+            },
+            {
+                "block_id": "P27",
+                "type": "positive",
+                "variant": {"revision_id": revs["pos"]},
+                "budget_pairs": 80,
+                "first_seed": 11000,
+                "expect_direction": "variant_worse",
+                "contrast_pp": 7.5,
+                "acknowledge_below_detection_limit": True,
+            },
+            {"block_id": "HYP", "type": "analytic", "sources": ["N36", "P27"]},
+        ],
+        main=[
+            {
+                "block_id": "V38",
+                "variant": {"revision_id": revs["v38"]},
+                "budget_pairs": 240,
+                "first_seed": 12000,
+            },
+            {
+                "block_id": "V40",
+                "variant": {"revision_id": revs["v40"]},
+                "budget_pairs": 240,
+                "first_seed": 12000,
+            },
+        ],
+    )
+
+
+STRUCTURE_1528: dict[str, object] = {
+    "gate_mode": "hold_main_until_controls_pass",
+    "table_seats": 4,
+    "controls": [
+        {
+            "block_id": "N36",
+            "type": "negative",
+            "purpose": "control",
+            "budget_pairs": 80,
+            "fixed_budget": True,
+            "expect_direction": None,
+            "sources": [],
+        },
+        {
+            "block_id": "P27",
+            "type": "positive",
+            "purpose": "control",
+            "budget_pairs": 80,
+            "fixed_budget": True,
+            "expect_direction": "variant_worse",
+            "sources": [],
+        },
+        {
+            "block_id": "HYP",
+            "type": "analytic",
+            "purpose": None,
+            "budget_pairs": None,
+            "fixed_budget": None,
+            "expect_direction": None,
+            "sources": ["N36", "P27"],
+        },
+    ],
+    "main": [
+        {"block_id": "V38", "purpose": "confirmation", "budget_pairs": 240},
+        {"block_id": "V40", "purpose": "confirmation", "budget_pairs": 240},
+    ],
+    "holm_family": ["V38", "V40"],
+    "shared_main_seed_block": True,
+}
+
+
+def test_the_1528_plan_is_rebuilt_one_to_one_from_the_blocks(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    revs = cast(dict[str, str], lab["revs"])
+    folder = Path(str(lab["folder"]))
+    plan = cc.CampaignPlan.model_validate(_plan_1528(revs))
+    assert cc.structure(plan) == STRUCTURE_1528
+    registered = cc.register_campaign(store, folder, plan)
+    members = {m["block_id"]: m for m in cast(list[dict[str, object]], registered["members"])}
+    # the control arms are fixed-budget ordinary experiments: one look at the full budget
+    for block_id, budget in (("N36", 80), ("P27", 80)):
+        member = cc.member_plan(plan, plan.controls[0 if block_id == "N36" else 1])
+        assert (member.purpose, member.budget_pairs, member.look_every_pairs) == (
+            "control",
+            budget,
+            budget,
+        )
+    # seeds as in the plan (the structure is compared without them above): 80 pairs = 20 seeds
+    assert members["N36"]["seeds"] == {"first": 10000, "last": 10019}
+    assert members["P27"]["seeds"] == {"first": 11000, "last": 11019}
+    assert members["V38"]["seeds"] == members["V40"]["seeds"] == {"first": 12000, "last": 12059}
+    # deck relations: N36 identical, P27 with 9 lands fewer, V38 +2, V40 +4 (K of 99 cards)
+    lands = {
+        name: cc.default_land_counter(store, revs[rev])
+        for name, rev in (
+            ("B36", "base"),
+            ("N36", "neg"),
+            ("P27", "pos"),
+            ("V38", "v38"),
+            ("V40", "v40"),
+        )
+    }
+    assert {k: (v.lands, v.library) for k, v in lands.items() if v} == {
+        "B36": (36, 99),
+        "N36": (36, 99),
+        "P27": (27, 99),
+        "V38": (38, 99),
+        "V40": (40, 99),
+    }
+    assert members["N36"]["base_deck_hash"] == members["N36"]["variant_deck_hash"]
+    assert members["P27"]["base_deck_hash"] != members["P27"]["variant_deck_hash"]
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda p: p["controls"][0].update(budget_pairs=81),
+        lambda p: p["controls"][1].update(expect_direction="variant_better"),
+        lambda p: p["main"][1].update(purpose="exploration"),
+        lambda p: p.update(gate_mode="off"),
+        lambda p: p["controls"][2].update(sources=["N36"]),
+        lambda p: p["main"][1].update(first_seed=13000),
+    ],
+)
+def test_any_changed_block_changes_the_structure(
+    lab: dict[str, object], mutate: Callable[[dict[str, object]], object]
+) -> None:
+    revs = cast(dict[str, str], lab["revs"])
+    plan = _plan_1528(revs)
+    mutate(plan)
+    assert cc.structure(cc.CampaignPlan.model_validate(plan)) != STRUCTURE_1528
+
+
+# -- default readers --------------------------------------------------------------------------
+
+
+def test_the_default_land_counter_reads_k_and_n_from_the_resolved_deck(
+    lab: dict[str, object], store: StudioStore
+) -> None:
+    revs = cast(dict[str, str], lab["revs"])
+    arm = cc.default_land_counter(store, revs["base"])
+    assert arm is not None
+    assert (arm.library, arm.lands) == (99, 36)
+    assert arm.land_names == {"Forest", "Island", "Plains"}
+    assert cc.default_land_counter(store, "chulane-ctl@missing") is None
+
+
+def test_the_default_hand_reader_maps_game_ids_to_the_tested_seat(
+    lab: dict[str, object], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = Path(str(lab["folder"]))
+    game = {
+        "game_id": "g-base",
+        "seats": [
+            {"seat": 0, "first_dealt_hand": ["Forest"] * 7},
+            {"seat": 1, "first_dealt_hand": None},
+        ],
+    }
+    monkeypatch.setattr(cc.card_outcomes, "load_exposures", lambda _folder: {"exposures": [game]})
+    raw = {
+        "base_ref": "rev-b",
+        "variant_ref": "rev-v",
+        "result": {
+            "pairs": [
+                {"seed": 5, "seat": 0, "base_game_id": "g-base", "variant_game_id": "g-gone"},
+                {"seed": 6, "seat": 1, "base_game_id": "g-base", "variant_game_id": "g-base"},
+            ]
+        },
+    }
+    samples = cc.default_hand_reader(folder, raw)
+    assert samples == [
+        cc.HandSample(5, 0, "rev-b", ("Forest",) * 7),
+        cc.HandSample(5, 0, "rev-v", None),
+        cc.HandSample(6, 1, "rev-b", None),
+        cc.HandSample(6, 1, "rev-v", None),
+    ]
+
+
+# -- CLI --------------------------------------------------------------------------------------
+
+
+def _cli(args: list[str], folder: Path) -> int:
+    from commander_lab.studio.__main__ import main as cli_main
+
+    return cli_main(["--data", str(folder), *args])
+
+
+def test_cli_registers_runs_the_controls_and_refuses_the_main_arms_without_readable_hands(
+    lab: dict[str, object], capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = Path(str(lab["folder"]))
+    revs = cast(dict[str, str], lab["revs"])
+    plan_file = folder / "campaign-plan.json"
+    plan_file.write_text(json.dumps(_campaign(revs)), encoding="utf-8")
+    assert _cli(["create-campaign", "--plan", str(plan_file)], folder) == 0
+    out = capsys.readouterr().out
+    registered = json.loads(out[: out.index("\n}\n") + 2])
+    campaign_id = registered["campaign_id"]
+    assert len(lab["started"]) == 2  # type: ignore[arg-type]
+    assert _cli(["campaign-status", "--campaign-id", campaign_id], folder) == 0
+    status = json.loads(capsys.readouterr().out)
+    states = _states(status)
+    assert states["N36"] == cs.PASS and states["P27"] == cs.PASS
+    # no game log exists in this fake run: the analytic control cannot pass from nothing
+    assert states["HYP"] != cs.PASS
+    assert _cli(["campaign-start-main", "--campaign-id", campaign_id], folder) == 2
+    assert "main arms not started" in capsys.readouterr().err
+    assert len(lab["started"]) == 2  # type: ignore[arg-type]
+
+
+def test_cli_with_the_gate_off_starts_the_main_arms_and_unknown_ids_exit_2(
+    lab: dict[str, object], capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = Path(str(lab["folder"]))
+    revs = cast(dict[str, str], lab["revs"])
+    plan_file = folder / "campaign-plan.json"
+    plan_file.write_text(json.dumps(_campaign(revs, gate_mode="off")), encoding="utf-8")
+    assert _cli(["create-campaign", "--plan", str(plan_file), "--register-only"], folder) == 0
+    out = capsys.readouterr().out
+    campaign_id = json.loads(out)["campaign_id"]
+    assert lab["started"] == []
+    assert (
+        _cli(["campaign-start-main", "--campaign-id", campaign_id, "--block", "V38"], folder) == 0
+    )
+    assert json.loads(capsys.readouterr().out)[0]["experiment_id"].startswith("exp-")
+    assert _cli(["campaign-status", "--campaign-id", "camp-0-0-none"], folder) == 2
+    assert _cli(["campaign-start-main", "--campaign-id", "../x"], folder) == 2
+    capsys.readouterr()

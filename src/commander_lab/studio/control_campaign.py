@@ -973,6 +973,8 @@ def start_next_control(
             str(c["block_id"]): str(c["state"])
             for c in cast(list[dict[str, object]], view["controls"])
         }
+        if control_stats.PENDING not in states.values():
+            return None
         if view["state"] == control_stats.FAIL_CLOSED:
             raise GateRefused(
                 "the gate is FAIL_CLOSED: " + "; ".join(cast(list[str], view["reasons"]))
