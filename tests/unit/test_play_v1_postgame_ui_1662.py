@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
+
 STATIC = Path(__file__).resolve().parents[2] / "src" / "commander_lab" / "studio" / "static"
 
 
@@ -30,7 +32,7 @@ def test_postgame_ui_static_guards_and_html_wiring() -> None:
     app_js = (STATIC / "app.js").read_text(encoding="utf-8")
 
     assert (
-        '<section id="postgame-sheet" class="postgame-sheet" role="region" aria-label="Nachspiel-Blatt" hidden></section>'
+        '<section id="postgame-sheet" class="postgame-sheet" role="region" aria-label="Postgame sheet" hidden></section>'
         in partie_html
     )
 
@@ -39,7 +41,7 @@ def test_postgame_ui_static_guards_and_html_wiring() -> None:
     assert "async function loadPostgameSheet(" in partie_js
     assert "/postgame" in partie_js
     assert "/notes" in partie_js
-    assert "Diese Karte ersetzen →" in partie_js
+    assert "Replace this card →" in partie_js
 
     assert "/play-notes" in app_js
     assert "Notizen aus gespielten Partien (PLAYED_GAME)" in app_js
@@ -325,20 +327,20 @@ const page = make(document, window, window.location, { replaceState() {} }, fetc
   for (let i = 0; i < 10; i += 1) await Promise.resolve();
   assert.strictEqual(sheet.hidden, false);
   const text = sheet.textContent;
-  assert.ok(text.includes('Nachspiel-Blatt'));
+  assert.ok(text.includes('Postgame sheet'));
   assert.ok(text.includes('PLAYED_GAME'));
   assert.ok(!text.includes('SIMULATED_RESULT'));
-  assert.ok(text.includes('won'));
+  assert.ok(text.includes('Won'));
   assert.ok(text.includes('bbbbbbbbbbbb'));
   assert.ok(text.includes('ALIGNED'));
-  assert.ok(text.includes('Gezogen'));
-  assert.ok(text.includes('Gewirkt'));
-  assert.ok(text.includes('Auf der Hand geblieben'));
+  assert.ok(text.includes('Drawn'));
+  assert.ok(text.includes('Cast'));
+  assert.ok(text.includes('Left in hand'));
   assert.ok(text.includes('Kam zu spaet'));
 
   const links = sheet.querySelectorAll('a');
   assert.ok(links.length >= 6);
-  assert.ok(links.every((a) => a.textContent === 'Diese Karte ersetzen →'));
+  assert.ok(links.every((a) => a.textContent === 'Replace this card →'));
   assert.ok(links.some((a) => (a.href || a.getAttribute('href')) === 'index.html?replace=Sol%20Ring&revision=chulane%40rev1'));
 
   // Submit note form -> POST /api/games/played-1/notes + reload
@@ -354,7 +356,7 @@ const page = make(document, window, window.location, { replaceState() {} }, fetc
   assert.deepStrictEqual(postCall.body, { note_text: 'Stark im Startzug', card_name: 'Sol Ring' });
   assert.ok(sheet.textContent.includes('Stark im Startzug'));
 
-  // Simulated game shows SIMULATED_RESULT badge and "unbekannt" for human_clicks: null
+  // Simulated game shows SIMULATED_RESULT badge and "unknown" for human_clicks: null
   const simBox = new El('section', 'sim-sheet');
   page.renderPostgameSheet({
     ...playedSummary(),
@@ -366,8 +368,8 @@ const page = make(document, window, window.location, { replaceState() {} }, fetc
   }, simBox);
   assert.ok(simBox.textContent.includes('SIMULATED_RESULT'));
   assert.ok(!simBox.textContent.includes('PLAYED_GAME'));
-  assert.ok(simBox.textContent.includes('unbekannt'));
-  assert.ok(simBox.textContent.includes('lost'));
+  assert.ok(simBox.textContent.includes('unknown'));
+  assert.ok(simBox.textContent.includes('Lost'));
 
   console.log(JSON.stringify({ ok: true }));
 })();
