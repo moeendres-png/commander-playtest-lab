@@ -2106,21 +2106,21 @@ console.log(JSON.stringify({pills, marks}));
     )
     assert isinstance(out, dict)
     pills, marks = out["pills"], out["marks"]
-    assert pills["sim"]["text"] == "simuliert (KI auf allen Plätzen)"
-    assert pills["human"]["text"] == "gespielt (Mensch an Sitz 1), zählt in keiner Simulationszahl"
+    assert pills["sim"]["text"] == "simulated (AI on all seats)"
+    assert pills["human"]["text"] == "played (Human at Seat 1), counts in no simulation figure"
     assert pills["humanTwo"]["text"] == (
-        "gespielt (Mensch an Sitz 2, Sitz 4), zählt in keiner Simulationszahl"
+        "played (Human at Seat 2, Seat 4), counts in no simulation figure"
     )
     for name in ("humanNoSeat", "humanNoField"):
-        assert pills[name]["text"] == "gespielt (Mensch), zählt in keiner Simulationszahl", name
-    assert pills["none"]["text"] == "Herkunft noch nicht bekannt"
+        assert pills[name]["text"] == "played (Human), counts in no simulation figure", name
+    assert pills["none"]["text"] == "Origin not known yet"
     # before the game is known, and for every cohort that is not readable, nothing is called a
     # simulation: "unknown" is never "simulated"
     for name in ("none", "unknown", "missing", "garbage", "nullCohort", "oldServer"):
         assert "simuliert" not in pills[name]["text"].lower(), name
-        assert "KI auf allen" not in pills[name]["text"] + pills[name]["title"], name
+        assert "AI on all" not in pills[name]["text"] + pills[name]["title"], name
     for name in ("unknown", "missing", "garbage", "nullCohort", "oldServer"):
-        assert pills[name]["text"] == "Herkunft unbekannt, nicht als Simulation gewertet", name
+        assert pills[name]["text"] == "Origin unknown, not counted as a simulation", name
     for name in ("human", "humanTwo", "humanNoSeat"):
         assert "simuliert" not in pills[name]["text"].lower(), name
         assert pills[name]["cls"] == "pill good"
@@ -2171,20 +2171,18 @@ console.log(JSON.stringify({
     )
     assert isinstance(out, dict)
     pills = out["pills"]
-    assert pills["sim"]["textContent"] == "simuliert (KI auf allen Plätzen)"
+    assert pills["sim"]["textContent"] == "simulated (AI on all seats)"
     assert pills["human"]["textContent"] == (
-        "gespielt (Mensch an Sitz 1), zählt in keiner Simulationszahl"
+        "played (Human at Seat 1), counts in no simulation figure"
     )
-    assert pills["none"]["textContent"] == "Herkunft noch nicht bekannt"
+    assert pills["none"]["textContent"] == "Origin not known yet"
     for name in ("none", "unknown", "absent", "human"):
         assert "simuliert" not in pills[name]["textContent"].lower(), name
-        assert (
-            "FIXED-OLD" not in pills[name]["title"] and "KI auf allen" not in pills[name]["title"]
-        )
+        assert "FIXED-OLD" not in pills[name]["title"] and "AI on all" not in pills[name]["title"]
     assert pills["human"]["className"] == "pill good" and pills["none"]["className"] == "pill"
     # the drop-down of games
     assert out["titles"]["human"].startswith("[Human] ")
-    assert out["titles"]["unknown"].startswith("[Herkunft unbekannt] ")
+    assert out["titles"]["unknown"].startswith("[Origin unknown] ")
     assert not out["titles"]["sim"].startswith("[")
     # the list of single games in SIMULATE
     rows = out["rows"]
@@ -2263,7 +2261,7 @@ def test_partie_cohort_wiring_reads_the_server_value_and_uses_no_html_sinks() ->
     # the pill in the page starts neutral and is never a fixed claim about the game
     pill = re.search(r'<span id="sim-pill"[^>]*>([^<]*)</span>', html)
     assert pill is not None and pill.group(1) == "Origin not known yet"
-    assert "KI auf allen" not in pill.group(0) and 'class="pill"' in pill.group(0)
+    assert "AI on all" not in pill.group(0) and 'class="pill"' in pill.group(0)
     assert html.index('src="cohort.js"') < html.index('src="partie.js"')
     assert index.index('src="cohort.js"') < index.index('src="app.js"')
     # the value is the server's: set from every state answer, reset when another game opens
