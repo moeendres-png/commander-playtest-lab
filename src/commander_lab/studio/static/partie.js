@@ -69,6 +69,15 @@ function toast(text, milliseconds = 3500) {
   const box = $("toast"); box.textContent = text; box.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { box.hidden = true; }, milliseconds);
 }
+// A table script that did not load is a real fault (the page lists them in partie.html before this file):
+// the board still draws, but it says so out loud instead of silently dropping poison, commander damage or P/T.
+const missingModuleNotes = new Set();
+function noteMissingModule(file) {
+  if (missingModuleNotes.has(file)) return;
+  missingModuleNotes.add(file);
+  if (typeof console !== "undefined") console.error(`table script did not load: ${file}`);
+  toast(`A table script did not load (${[...missingModuleNotes].join(", ")}): poison, commander damage and power/toughness may be missing. Reload the page.`, 60000);
+}
 function formatPlayError(error) {
   const msg = error && error.message ? String(error.message) : String(error || "Unknown error");
   if (/Failed to fetch|NetworkError/i.test(msg)) return "Server not reachable.";
@@ -1016,6 +1025,7 @@ function grouped(cards) {
   return [...groups.values()];
 }
 function permanentTile({ card, count }, frame) {
+  if (typeof StudioPermanentState === "undefined") noteMissingModule("permanent_state.js");
   const model = typeof StudioPermanentState !== "undefined"
     ? StudioPermanentState.tileModel(card, isCreature(card.name, card))
     : {
@@ -1183,6 +1193,7 @@ function seatPanel(player, frame) {
         ? StudioPrompts.renderManaPoolPips(h, player.mana_pool)
         : h("span", { class: "stat" }, `Mana ${Object.entries(player.mana_pool).map(([color, amount]) => `${amount} ${POOL_COLORS[color] || color}`).join(", ")}`))
     : null;
+  if (typeof StudioSeatPlate === "undefined") noteMissingModule("seat_plate.js");
   const plateArgs = {
     seat: player.seat,
     own: ownSeat,
@@ -1221,6 +1232,7 @@ function seatPanel(player, frame) {
         h("span", { class: lifeCls, "data-danger": lifeInfo.dangerLevel, title: "Life total" }, String(lifeInfo.displayLife)),
         h("b", { class: `seat-name s${player.seat}`, title: plateArgs.nameTitle || plateArgs.name }, plateArgs.name),
         plateArgs.label ? h("span", { class: "seat-label", title: plateArgs.label }, plateArgs.label) : null,
+        Number.isFinite(player.poison) && player.poison > 0 ? h("span", { class: "poison-pill", title: `${player.poison} poison counters` }, `☠ ${player.poison}`) : null,
         ...plateArgs.statusNodes,
         ...plateArgs.extraNodes,
         plateArgs.pickNode,

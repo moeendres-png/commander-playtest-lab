@@ -500,6 +500,9 @@ def test_every_added_button_pill_and_chip_keeps_a_24_px_minimum() -> None:
         ".seat-plate .seat-pick",
         ".seat-plate .seat-focus-btn",
     )
+    assert selectors
+    assert len(selectors) == 8
+    assert len(selectors) == 8
     for selector in selectors:
         rule = _merged(css, selector)
         for prop in ("min-width", "min-height"):
@@ -555,6 +558,8 @@ def test_marker_borders_keep_3_to_1_non_text_contrast_in_dark_and_light() -> Non
         "dark": _tokens(":root{color-scheme:dark;"),
         "light": _tokens(':root[data-theme="light"]{'),
     }
+    assert markers and themes
+    assert len(markers) == 4 and set(themes) == {"dark", "light"}
     for theme, tokens in themes.items():
         for label, selector in markers.items():
             rule = _merged(css, selector)
@@ -819,8 +824,10 @@ const fetch = async (path) => {
     seat0HasHand: seat0Text.includes("Hand 3"),
     seat0HasLibrary: seat0Text.includes("Library 70"),
     permTiles,
-    matrixUnavailable: matrixText.includes("unavailable")
+    matrixUnavailable: matrixText.includes("unavailable"),
+    toastText: elements.get("toast").textContent
   }));
+  process.exit(0); // the notice toast keeps a long timer alive
 })();
 """
     )
@@ -834,3 +841,5 @@ const fetch = async (path) => {
     assert out["seat0HasLibrary"] is True
     assert out["permTiles"] >= 4
     assert out["matrixUnavailable"] is True
+    # a missing script is a fault, not a silent degrade: the page says so
+    assert "did not load" in out["toastText"] and "seat_plate.js" in out["toastText"]
