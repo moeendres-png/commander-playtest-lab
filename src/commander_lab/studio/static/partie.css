@@ -430,3 +430,28 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .card .badge.preview-survives{background:var(--good);color:var(--on-dark)}
 .card .badge.preview-uncertain{background:var(--warn);color:var(--pip-ink)}
 @media (prefers-reduced-motion:reduce){.dragging-source,.card.drop-target-hover,.card.target-aimed,.seat.drop-target-hover,.seat.target-aimed{transform:none}}
+
+/* MP-23 (#1948): AI-seat playmat identity — dimmed, blurred commander art as the seat mat
+   (<=14% opacity + blur(6px) over the playmat base var(--ink-1), #11141A in the dark theme),
+   a geometric seat emblem (identity by shape, never colour alone) and public style tags.
+   Only .seat.has-playmat panels change; the block is self-contained so the following
+   seatPanel packages (#1947, #1942) build on the plain panel rules above. */
+.seat.has-playmat{position:relative;overflow:hidden;background:var(--ink-1)}
+.seat-playmat{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.14;filter:blur(6px);pointer-events:none;z-index:0}
+.seat.has-playmat>*:not(.seat-playmat){position:relative;z-index:1}
+.seat-emblem{display:inline-block;width:14px;height:14px;flex:0 0 auto;background:var(--muted)}
+.seat[data-seat="0"] .seat-emblem{background:var(--seat-1)}
+.seat[data-seat="1"] .seat-emblem{background:var(--seat-2)}
+.seat[data-seat="2"] .seat-emblem{background:var(--seat-3)}
+.seat[data-seat="3"] .seat-emblem{background:var(--seat-4)}
+.seat[data-seat="4"] .seat-emblem{background:var(--seat-5)}
+.seat[data-seat="5"] .seat-emblem{background:var(--seat-6)}
+.seat-emblem.shape-circle{border-radius:50%}
+.seat-emblem.shape-triangle{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.seat-emblem.shape-square{border-radius:2px}
+.seat-emblem.shape-diamond{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.seat-emblem.shape-pentagon{clip-path:polygon(50% 0,100% 38%,81% 100%,19% 100%,0 38%)}
+.seat-emblem.shape-hexagon{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.seat-emblem.shape-cross{clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
+.seat-emblem.shape-octagon{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.seat-tag{border-color:var(--line-strong);font-weight:600}

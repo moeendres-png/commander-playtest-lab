@@ -1051,6 +1051,34 @@ function toggleFocusSeat(seat) {
 }
 function seatPanel(player, frame) {
   const info = seatInfo(player.seat);
+  // MP-23 (#1948): AI seats get a commander-art playmat, a geometric seat emblem and, from
+  // turn 3, style tags derived purely from public counters (StudioBoardUX). Human seats keep
+  // the plain panel; a seat whose pilot the header does not name gets none of it, not a guess.
+  const isAiSeat = typeof StudioBoardUX !== "undefined" && StudioBoardUX.isAiSeatPilot(info.pilot);
+  const playmatName = isAiSeat && typeof StudioBoardUX !== "undefined"
+    ? StudioBoardUX.playmatArtName([
+        ...(Array.isArray(info.commanders) ? info.commanders : []),
+        ...(((frame.commanders || {})[player.seat] || {}).commanders || []).map((c) => c && c.name),
+        ...(player.command || []),
+      ])
+    : null;
+  const showPlaymat = Boolean(playmatName) && !state.noImage.has(playmatName);
+  const playmatNode = showPlaymat
+    ? (() => {
+        const img = h("img", { class: "seat-playmat", alt: "", "aria-hidden": "true", loading: "lazy", referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(playmatName)}` });
+        img.addEventListener("error", () => {
+          state.noImage.add(playmatName);
+          const panel = img.closest(".seat");
+          if (panel) panel.classList.remove("has-playmat");
+          img.remove();
+        });
+        return img;
+      })()
+    : null;
+  const emblem = isAiSeat && typeof StudioBoardUX !== "undefined" ? StudioBoardUX.seatEmblem(player.seat) : null;
+  const styleTags = isAiSeat && typeof StudioBoardUX !== "undefined"
+    ? StudioBoardUX.seatStyleTags(frame, player.seat, isLand)
+    : [];
   const winners = (state.result && state.result.winner_seats) || [];
   const last = state.index === state.frames.length - 1 && !state.running;
   const isTargetSeat = Boolean(
@@ -1108,6 +1136,7 @@ function seatPanel(player, frame) {
     boardEmpty && "board-empty",
     isFocused && "focused",
     isCompactTile && "compact-tile",
+    showPlaymat && "has-playmat",
     player.lost && "out",
     last && winners.includes(player.seat) && "winner"
   ].filter(Boolean).join(" ");
@@ -1145,9 +1174,11 @@ function seatPanel(player, frame) {
         : "≈ offen")
     : null;
   return h("div", { class: classes, "data-seat": String(player.seat) },
+    playmatNode,
     h("div", { class: "seat-head" },
       h("span", { class: lifeCls, "data-danger": lifeInfo.dangerLevel }, String(lifeInfo.displayLife)),
       seatDeltaPill,
+      emblem ? h("span", { class: `seat-emblem shape-${emblem.shape}`, "data-shape": emblem.shape, role: "img", "aria-label": emblem.label, title: emblem.label }) : null,
       h("b", { class: `s${player.seat}` }, seatName(player.seat)),
       h("span", null, seatLabel(player.seat)),
       h("span", { class: "muted" }, info.deck_id || ""),
@@ -1165,6 +1196,7 @@ function seatPanel(player, frame) {
         onclick: (event) => boardClick({ type: "seat", seat: player.seat }, event.currentTarget)
       }, seatClickText(seatClick)),
       info.style !== undefined && info.pilot !== "Mensch" && h("span", { class: "pill", title: `KI-Stil: ${info.style} (${info.style_name || ""})` }, `Stil ${info.style}`),
+      ...styleTags.map((tag) => h("span", { class: "pill seat-tag", "data-tag": tag.kind, title: tag.title }, tag.label)),
       info.deck_plan && h("span", { class: "pill link", title: "Spielplan ansehen (abgeleitet)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan"),
       player.lost && h("span", { class: "pill bad" }, "ausgeschieden"),
       last && winners.includes(player.seat) && h("span", { class: "pill warn" }, "Sieger"),
