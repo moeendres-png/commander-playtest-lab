@@ -113,6 +113,79 @@ const StudioBoardUX = (() => {
     return { owned, rows };
   }
 
+  // MP-25 (#1950): the public grievance & grudge web. The only counters are the
+  // engine-published commander facts of pilot_state.commander_status, projected
+  // into frame.commanders by partie.js (commanderRows): commander damage per
+  // ordered seat pair, grouped per single commander (partner commanders stay
+  // separate; damage is never summed across commanders into a displayed value),
+  // plus the casts of the very commander that dealt the damage. The remaining
+  // report counters are deliberately NOT built: removals/counterspells,
+  // destroyed/exiled permanents per pair and wipe attribution have no published
+  // source that names the causer (snapshot differences show a permanent is
+  // gone, never who caused it), and reading them out of the answer text is
+  // forbidden by the issue. They stay an open point until the bridge publishes
+  // structured events (actorSeatId, targetSeatId, eventType).
+  const GRUDGE_ARC_LIMIT = 3;
+
+  function grudgePartLabel(part) {
+    const castsText = part.casts === null ? "casts unknown" : `${part.casts}× cast from the command zone`;
+    return `${part.name}: ${part.damage} commander damage (${castsText})`;
+  }
+
+  function buildGrudgeWeb(frame, seatNameFn) {
+    const commandersMap = frame && frame.commanders && typeof frame.commanders === "object"
+      ? frame.commanders
+      : null;
+    if (!commandersMap) return null;
+    const edgesByKey = new Map();
+    for (const [targetKey, info] of Object.entries(commandersMap)) {
+      const to = Number(targetKey);
+      if (!Number.isInteger(to) || !info || typeof info !== "object") continue;
+      const received = Array.isArray(info.received) ? info.received : [];
+      for (const hit of received) {
+        const from = hit && Number.isInteger(hit.fromSeat) ? hit.fromSeat : null;
+        const damage = hit && Number.isFinite(hit.total) ? Number(hit.total) : 0;
+        if (from === null || from === to || damage <= 0) continue;
+        const name = typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?";
+        const key = `${from}->${to}`;
+        let edge = edgesByKey.get(key);
+        if (!edge) {
+          edge = {
+            from,
+            to,
+            fromLabel: formatSeatName(from, seatNameFn),
+            toLabel: formatSeatName(to, seatNameFn),
+            parts: [],
+            totalDamage: 0,
+          };
+          edgesByKey.set(key, edge);
+        }
+        const sourceInfo = commandersMap[from];
+        const owned = sourceInfo && Array.isArray(sourceInfo.commanders) ? sourceInfo.commanders : [];
+        const ownEntry = owned.find((entry) => entry && entry.name === name);
+        const casts = ownEntry && Number.isInteger(ownEntry.casts) ? ownEntry.casts : null;
+        edge.parts.push({ name, damage, casts });
+        edge.totalDamage += damage;
+      }
+    }
+    const edges = [...edgesByKey.values()];
+    for (const edge of edges) {
+      edge.parts.sort((a, b) => b.damage - a.damage || a.name.localeCompare(b.name));
+      edge.label = edge.parts.map(grudgePartLabel).join("; ");
+    }
+    edges.sort((a, b) => b.totalDamage - a.totalDamage || a.from - b.from || a.to - b.to);
+    return { edges };
+  }
+
+  // The strongest directed conflict arcs touching one seat (dealt or taken),
+  // strongest first. totalDamage only ranks a pair's arc against the others;
+  // the label always lists each commander's own published damage and casts.
+  function grudgeArcsForSeat(web, seat, limit) {
+    if (!web || !Array.isArray(web.edges) || !Number.isInteger(seat)) return [];
+    const cap = Number.isInteger(limit) && limit > 0 ? limit : GRUDGE_ARC_LIMIT;
+    return web.edges.filter((edge) => edge.from === seat || edge.to === seat).slice(0, cap);
+  }
+
   function stripMarkupText(raw) {
     return String(raw || "")
       .replace(/<[^>]*>/g, " ")
@@ -363,6 +436,9 @@ const StudioBoardUX = (() => {
     lifeStatus,
     commanderDamageLevel,
     buildCommanderMatrix,
+    GRUDGE_ARC_LIMIT,
+    buildGrudgeWeb,
+    grudgeArcsForSeat,
     extractCardFromStackName,
     detectCastingSeat,
     annotateStackRail,

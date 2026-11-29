@@ -32,7 +32,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, holdToConfirm: true, pollFailures: 0, revision: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", seatKeys: [], poll: 0 };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, grudgeSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, holdToConfirm: true, pollFailures: 0, revision: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", seatKeys: [], poll: 0 };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -425,7 +425,7 @@ function resolveTargetSourceAnchor(anchor) {
 }
 function ensureArrowMarkers(svg) {
   const defs = document.createElementNS(SVG_NS, "defs");
-  const colors = { target: "var(--accent)", attack: "var(--bad)", block: "var(--good)", spell: "var(--warn)", land: "var(--warn)", action: "var(--warn)" };
+  const colors = { target: "var(--accent)", attack: "var(--bad)", block: "var(--good)", spell: "var(--warn)", land: "var(--warn)", action: "var(--warn)", grudge: "var(--warn)" };
   for (const [kind, color] of Object.entries(colors)) {
     const marker = document.createElementNS(SVG_NS, "marker");
     marker.setAttribute("id", `arrow-head-${kind}`);
@@ -702,6 +702,44 @@ function drawBlockLinks() {
         appendCurvedArrow(svg, src.x, src.y, state.targetPointer.x, state.targetPointer.y, "target", true);
       }
     }
+  }
+}
+// MP-25 (#1950): the grudge web of the toggled seat on its own overlay — at most
+// the GRUDGE_ARC_LIMIT strongest directed conflict arcs with fact labels, drawn
+// from the seat panels' DOM anchors. Zero prompt overlay: while the human
+// decision prompt is open at the live tail, the overlay stays empty.
+function drawGrudgeLinks() {
+  const svg = $("grudge-links");
+  if (!svg) return;
+  svg.textContent = "";
+  if (!Number.isInteger(state.grudgeSeat)) return;
+  if (typeof document.createElementNS !== "function") return;
+  const promptOpen = Boolean(state.interactive && state.running && state.pendingDecision && state.index >= Math.max(0, state.frames.length - 1));
+  if (promptOpen) return;
+  if (typeof StudioBoardUX === "undefined" || !StudioBoardUX.buildGrudgeWeb || !StudioBoardUX.grudgeArcsForSeat) return;
+  const frame = currentFrameObj();
+  if (!frame) return;
+  const web = StudioBoardUX.buildGrudgeWeb(frame, seatName);
+  if (!web) return;
+  const arcs = StudioBoardUX.grudgeArcsForSeat(web, state.grudgeSeat);
+  if (!arcs.length) return;
+  ensureArrowMarkers(svg);
+  for (const arc of arcs) {
+    const fromC = visibleCenterOfEl(elementForBoardTarget({ type: "seat", seat: arc.from }));
+    const toC = visibleCenterOfEl(elementForBoardTarget({ type: "seat", seat: arc.to }));
+    if (!fromC || !toC) continue;
+    appendCurvedArrow(svg, fromC.x, fromC.y, toC.x, toC.y, "grudge", false);
+    const geom = typeof StudioDragTargetUX !== "undefined" && StudioDragTargetUX.computeCurvedArrowPath
+      ? StudioDragTargetUX.computeCurvedArrowPath(fromC.x, fromC.y, toC.x, toC.y)
+      : null;
+    if (!geom) continue;
+    // Midpoint of the quadratic curve at t = 0.5: 0.25*P0 + 0.5*C + 0.25*P2.
+    const label = document.createElementNS(SVG_NS, "text");
+    label.setAttribute("class", "grudge-arc-label");
+    label.setAttribute("x", String(Math.round(0.25 * fromC.x + 0.5 * geom.cx + 0.25 * toC.x)));
+    label.setAttribute("y", String(Math.round(0.25 * fromC.y + 0.5 * geom.cy + 0.25 * toC.y)));
+    label.textContent = arc.label;
+    svg.append(label);
   }
 }
 const BAR_HINTS = {
@@ -1049,6 +1087,13 @@ function toggleFocusSeat(seat) {
   closeBoardMenu(false);
   render();
 }
+// MP-25 (#1950): toggle the grudge web of one seat (its strongest directed
+// conflict arcs, engine-published commander damage only).
+function toggleGrudgeSeat(seat) {
+  state.grudgeSeat = Number.isInteger(seat) && state.grudgeSeat !== seat ? seat : null;
+  closeBoardMenu(false);
+  render();
+}
 function seatPanel(player, frame) {
   const info = seatInfo(player.seat);
   const winners = (state.result && state.result.winner_seats) || [];
@@ -1133,6 +1178,12 @@ function seatPanel(player, frame) {
   const cmdMatrix = typeof StudioBoardUX !== "undefined"
     ? StudioBoardUX.buildCommanderMatrix(frame, player.seat, seatName)
     : null;
+  const grudgeWeb = typeof StudioBoardUX !== "undefined" && StudioBoardUX.buildGrudgeWeb
+    ? StudioBoardUX.buildGrudgeWeb(frame, seatName)
+    : null;
+  const grudgeArcs = grudgeWeb && StudioBoardUX.grudgeArcsForSeat
+    ? StudioBoardUX.grudgeArcsForSeat(grudgeWeb, player.seat)
+    : [];
   const seatCombatEff = state.combatPreview && state.combatPreview.seatEffects
     ? state.combatPreview.seatEffects[player.seat]
     : null;
@@ -1174,7 +1225,14 @@ function seatPanel(player, frame) {
         "aria-pressed": isFocused ? "true" : "false",
         title: isFocused ? "Zurück zum Tisch-Raster" : `Sitz ${player.seat + 1} groß im Fokus anzeigen`,
         onclick: () => toggleFocusSeat(player.seat)
-      }, isFocused ? "⊞ Raster" : "🔍 Fokus")),
+      }, isFocused ? "⊞ Raster" : "🔍 Fokus"),
+      grudgeArcs.length ? h("button", {
+        type: "button",
+        class: "seat-grudge-btn",
+        "aria-pressed": state.grudgeSeat === player.seat ? "true" : "false",
+        title: "Public conflict arcs for this seat — engine-published commander damage only",
+        onclick: () => toggleGrudgeSeat(player.seat)
+      }, state.grudgeSeat === player.seat ? "Hide grudges" : "Grudges") : null),
     h("div", { class: "seat-head" },
       h("span", { class: "stat" }, `Hand ${player.hand_count ?? "?"}`),
       h("span", { class: "stat" }, `Bibliothek ${player.library_count ?? "?"}`),
@@ -2842,6 +2900,9 @@ function renderView() {
   if (state.focusSeat !== null && !frame.players.some((p) => p.seat === state.focusSeat)) {
     state.focusSeat = null;
   }
+  if (state.grudgeSeat !== null && !frame.players.some((p) => p.seat === state.grudgeSeat)) {
+    state.grudgeSeat = null;
+  }
   if (typeof StudioBoardUX !== "undefined" && StudioBoardUX.gridModeClass) {
     table.className = StudioBoardUX.gridModeClass(frame.players.length, state.focusSeat).join(" ");
   } else if (table.classList && typeof table.classList.toggle === "function") {
@@ -2956,6 +3017,7 @@ function renderView() {
     if (owner) { showZone(owner, openName); $("modal-box").dataset.sig = clickSig; }
   }
   drawBlockLinks();
+  if (typeof drawGrudgeLinks === "function") drawGrudgeLinks();
   if (typeof renderPhaseBar === "function") renderPhaseBar(frame, atLiveTail);
   if (typeof renderDecisionBar === "function") renderDecisionBar(frame, atLiveTail);
   if (typeof renderReplayTimeline === "function") renderReplayTimeline();
@@ -3427,7 +3489,7 @@ async function openGame(gameId) {
   setPlaying(false); clearTimeout(state.poll); abortHeldRequest(); state.followGen += 1;
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
-  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, pollFailures: 0, revision: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
+  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, grudgeSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, keepStageOnCancel: false, pollFailures: 0, revision: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
   if ($("postgame-sheet")) { $("postgame-sheet").hidden = true; $("postgame-sheet").textContent = ""; if ($("postgame-sheet").dataset) delete $("postgame-sheet").dataset.gameId; }
   if ($("log-search")) $("log-search").value = "";
   if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
@@ -3959,6 +4021,7 @@ async function listGames(wanted) {
     state.lines = [];
     state.logRuns = [];
     state.focusSeat = null;
+    state.grudgeSeat = null;
     if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
     if ($("replay-timeline")) { $("replay-timeline").hidden = true; $("replay-timeline").textContent = ""; }
     if ($("stack-count")) $("stack-count").textContent = "";
@@ -4166,6 +4229,7 @@ async function start() {
     state.targetPointer = inTable ? { x: event.clientX, y: event.clientY } : null;
     syncHoverHighlights();
     drawBlockLinks();
+    if (typeof drawGrudgeLinks === "function") drawGrudgeLinks();
   }, { passive: true });
   // A click on any decision control while a run is going stops the run (the click itself still works).
   document.addEventListener("click", (event) => {
@@ -4176,9 +4240,9 @@ async function start() {
   document.addEventListener("click", (event) => {
     if (!$("board-menu").hidden && !event.target.closest("#board-menu, .clickable, .seat-pick")) closeBoardMenu(false);
   });
-  $("table").addEventListener("scroll", () => { closeBoardMenu(false); drawBlockLinks(); }, { passive: true });
-  if ($("side")) $("side").addEventListener("scroll", () => { closeBoardMenu(false); drawBlockLinks(); }, { passive: true });
-  window.addEventListener("resize", () => { closeBoardMenu(false); drawBlockLinks(); });
+  $("table").addEventListener("scroll", () => { closeBoardMenu(false); drawBlockLinks(); if (typeof drawGrudgeLinks === "function") drawGrudgeLinks(); }, { passive: true });
+  if ($("side")) $("side").addEventListener("scroll", () => { closeBoardMenu(false); drawBlockLinks(); if (typeof drawGrudgeLinks === "function") drawGrudgeLinks(); }, { passive: true });
+  window.addEventListener("resize", () => { closeBoardMenu(false); drawBlockLinks(); if (typeof drawGrudgeLinks === "function") drawGrudgeLinks(); });
   if ($("log-search")) {
     $("log-search").addEventListener("input", () => {
       state.logQuery = $("log-search").value || "";

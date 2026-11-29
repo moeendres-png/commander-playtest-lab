@@ -326,6 +326,9 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .seat.board-empty{padding:var(--s2)}
 .seat-focus-btn{padding:var(--sp-0) var(--sp-2);min-height:22px;font-size:var(--fs-s);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--text)}
 .seat-focus-btn:hover{border-color:var(--accent)}
+.seat-grudge-btn{padding:var(--sp-0) var(--sp-2);min-height:22px;font-size:var(--fs-s);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+.seat-grudge-btn:hover{border-color:var(--warn)}
+.seat-grudge-btn[aria-pressed="true"]{border-color:var(--warn);color:var(--warn)}
 #table.focus-mode{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .seat.focused{grid-column:1/-1;order:2;padding:var(--s3);border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
 .seat.focused .card,.seat.focused .card img,.seat.focused .card .nocard{width:92px}
@@ -400,6 +403,10 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .board-arrow-origin.attack{fill:var(--bad)}
 .board-arrow-origin.block{fill:var(--good)}
 .board-arrow-origin.spell,.board-arrow-origin.land,.board-arrow-origin.action{fill:var(--warn)}
+.grudge-links{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:19}
+.board-arrow.grudge{stroke:var(--warn)}
+.board-arrow-origin.grudge{fill:var(--warn)}
+.grudge-arc-label{fill:var(--text);font-size:11px;font-weight:600;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
 .target-mode-pill{display:inline-flex;align-items:center;gap:var(--sp-1);padding:var(--sp-0) var(--sp-2);border-radius:var(--radius-pill);background:color-mix(in srgb,var(--accent) 20%,var(--panel2));border:1px solid var(--accent);color:var(--accent);font-size:var(--fs-s);font-weight:700}
 
 /* Oracle's-Eye Kampf-Ergebnis-Vorschau (#1827) */
