@@ -94,6 +94,17 @@ function seatLabel(seat) {
 }
 const { isPass, isMinor } = StudioReplay; // one definition, shared with replay.js
 function isLand(name) { const fact = state.facts[name]; return Boolean(fact && fact.type_line && fact.type_line.split("//")[0].includes("Land")); }
+function isLandCreature(name) {
+  // MTR 4.7 row order (#1935): a permanent printed as both Land and Creature (Dryad Arbor) sits in
+  // the creature row, not the land row. The check reads the same local card facts as isLand — the
+  // frame publishes no live card types (#1933 audit Q6), so a land that is a creature only through
+  // an animation effect (printed "Land") stays in the land row; that case is not decidable from
+  // the published data and is not guessed here.
+  const fact = state.facts[name];
+  if (!fact || !fact.type_line) return false;
+  const front = fact.type_line.split("//")[0];
+  return front.includes("Land") && front.includes("Creature");
+}
 function isCreature(name, card) {
   const fact = state.facts[name];
   if (fact && fact.type_line) return fact.type_line.includes("Creature") || fact.type_line.includes("Vehicle");
@@ -956,6 +967,9 @@ function cardTile(name, options = {}) {
   ].filter(Boolean).join(" ");
   const props = { class: classes, title: permDragCfg.draggable ? `${options.title || name} — ziehen: ${permDragCfg.dropHint}` : (options.title || name) };
   if (options.objectId) props["data-object-id"] = options.objectId;
+  // a group tile (#1935) names its member copies; the badge grammar of #1938 addresses them
+  const memberIds = Array.isArray(options.memberIds) ? options.memberIds.filter((id) => typeof id === "string" && id) : [];
+  if (memberIds.length) props["data-member-ids"] = memberIds.join(",");
   if (permDragCfg.draggable) {
     props["data-draggable"] = "1";
     props.draggable = false;
@@ -991,19 +1005,29 @@ function cardTile(name, options = {}) {
   return el;
 }
 function grouped(cards) {
-  // identical permanents (same name, same state) share one tile with a count; a permanent the
-  // current decision points at stays its own tile, so a click never has to guess between twins
+  // Identical permanents share one tile with a count (#1935, MP-05 partial form). The grouping
+  // key covers exactly the per-copy state the bridge publishes in the frame (#1933 audit Q6):
+  // name, tapped, power, toughness, damage, counters and face-down. Fields the bridge does not
+  // publish (summoning sickness, attachments, owner, phased-out, combat group) cannot split a
+  // group, so copies that differ only there still share a tile — the full 12-field key of the
+  // issue needs a bridge extension. A permanent the current decision points at stays its own
+  // tile, so a click never has to guess between twins. Each entry also carries the member
+  // object ids (objectIds: one slot per member, in encounter order, null where the frame
+  // publishes no id) — the membership interface the badge grammar of #1938 builds on.
   const groups = new Map();
   for (const card of cards) {
     const own = state.clickActive && card.object_id && state.click.objects[card.object_id] ? card.object_id : null;
     const previewOwn = card.object_id && state.combatPreview && state.combatPreview.creatureOutcomes && state.combatPreview.creatureOutcomes[card.object_id] ? card.object_id : null;
-    const key = JSON.stringify([card.name, card.tapped, card.power, card.toughness, card.damage, card.counters || null, own || previewOwn]);
-    const entry = groups.get(key) || { card, count: 0 };
-    entry.count += 1; groups.set(key, entry);
+    const countersKey = card.counters ? Object.keys(card.counters).sort().map((type) => [type, card.counters[type]]) : null;
+    const key = JSON.stringify([card.name, card.tapped, card.power, card.toughness, card.damage, countersKey, card.face_down === true, own || previewOwn]);
+    const entry = groups.get(key) || { card, count: 0, objectIds: [] };
+    entry.count += 1;
+    entry.objectIds.push(typeof card.object_id === "string" ? card.object_id : null);
+    groups.set(key, entry);
   }
   return [...groups.values()];
 }
-function permanentTile({ card, count }, frame) {
+function permanentTile({ card, count, objectIds }, frame) {
   const counters = card.counters ? Object.entries(card.counters).map(([type, amount]) => `${amount} ${type}`).join(", ") : null;
   const pt = isCreature(card.name, card) ? `${card.power}/${card.toughness}${card.damage ? ` −${card.damage}` : ""}` : null;
   let attacking = false;
@@ -1038,7 +1062,8 @@ function permanentTile({ card, count }, frame) {
     blocking,
     targeted,
     combatBadge,
-    objectId: count === 1 ? card.object_id : null
+    objectId: count === 1 ? card.object_id : null,
+    memberIds: count > 1 && Array.isArray(objectIds) ? objectIds : null
   });
 }
 
@@ -1111,8 +1136,8 @@ function seatPanel(player, frame) {
     player.lost && "out",
     last && winners.includes(player.seat) && "winner"
   ].filter(Boolean).join(" ");
-  const lands = grouped(player.battlefield.filter((card) => isLand(card.name)));
-  const others = grouped(player.battlefield.filter((card) => !isLand(card.name)));
+  const lands = grouped(player.battlefield.filter((card) => isLand(card.name) && !isLandCreature(card.name)));
+  const others = grouped(player.battlefield.filter((card) => !isLand(card.name) || isLandCreature(card.name)));
   const yard = h("button", { type: "button", class: `stat link${inZone("graveyard") ? " zone-legal" : ""}`, title: "Friedhof ansehen", onclick: () => showZone(player, "graveyard") }, `Friedhof ${player.graveyard.length}`);
   const exileList = player.exile || [];
   const exileCount = player.exile_count || exileList.length;
@@ -1330,6 +1355,7 @@ function pilotStateToFrame(pending) {
           object_id: c && typeof c.object_id === "string" ? c.object_id : null,
           name: cardName(c),
           tapped: Boolean(c.tapped),
+          face_down: Boolean(c && c.face_down),
           power: c.power,
           toughness: c.toughness,
           damage: c.damage
