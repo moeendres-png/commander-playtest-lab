@@ -131,9 +131,14 @@ def fixed_bridge_jar_for_the_experiment_start_gate(
     if request.module.__name__.endswith("test_simulate_start_gate_1926"):
         yield
         return
-    import importlib
+    import sys
 
-    module = importlib.import_module("commander_lab.studio.experiments")
+    # Never import the studio package here: the PB-03 offline tests run under a file-read probe and
+    # would then count the whole studio import chain as measured inputs without a workflow trigger.
+    module = sys.modules.get("commander_lab.studio.experiments")
+    if module is None:
+        yield
+        return
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(module, "current_bridge_sha", lambda _data_path: "f" * 64)
         yield
