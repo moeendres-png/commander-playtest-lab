@@ -501,10 +501,11 @@ const StudioBoardUX = (() => {
   }
 
   // Up to two style tags for one seat, from turn 3 on, purely from public counters:
-  // "Ramp" for the unique land leader (>= 5 lands), "Aggressor" for the unique leader in
-  // commander damage dealt (>= 7). isLandFn(name) is the caller's battlefield land test
-  // (the page's fact-based isLand); without it the land counter is unknown and no Ramp
-  // tag is shown. Unknown inputs yield fewer tags, never guessed ones.
+  // "Most lands" for the unique land leader (>= 5 lands), "Most commander damage" for the
+  // unique leader in commander damage dealt (>= 7). Facts only: no tag names an intent, a plan
+  // or a personality (#1977 item 15). isLandFn(name) is the caller's battlefield land test
+  // (the page's fact-based isLand); without it the land counter is unknown and no lands tag
+  // is shown. Unknown inputs yield fewer tags, never guessed ones.
   function seatStyleTags(frame, seat, isLandFn) {
     if (!frame || !Number.isInteger(seat)) return [];
     if (!Number.isInteger(frame.turn) || frame.turn < STYLE_TAG_MIN_TURN) return [];
@@ -521,10 +522,10 @@ const StudioBoardUX = (() => {
       const mine = landCounts.find(([s]) => s === seat)[1];
       if (uniqueLeaderSeat(landCounts) === seat && mine >= STYLE_TAG_RAMP_MIN_LANDS) {
         tags.push({
-          kind: "ramp",
+          kind: "most-lands",
           value: mine,
-          label: `Ramp · ${mine} lands`,
-          short: `Ramp ${mine}`,
+          label: `Most lands: ${mine}`,
+          short: `Lands ${mine}`,
           title: "Public counter: lands on this seat's battlefield — the most at the table",
         });
       }
@@ -535,10 +536,10 @@ const StudioBoardUX = (() => {
       const mine = dealt[seat] || 0;
       if (uniqueLeaderSeat(dealtRows) === seat && mine >= STYLE_TAG_AGGRESSOR_MIN_DAMAGE) {
         tags.push({
-          kind: "aggressor",
+          kind: "most-commander-damage",
           value: mine,
-          label: `Aggressor · ${mine} commander damage`,
-          short: `Dmg ${mine}`,
+          label: `Most commander damage: ${mine}`,
+          short: `Cmdr dmg ${mine}`,
           title: "Public counter: commander damage this seat's commanders have dealt, as published by the engine",
         });
       }

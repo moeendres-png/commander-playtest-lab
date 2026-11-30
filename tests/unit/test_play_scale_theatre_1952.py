@@ -487,18 +487,35 @@ def test_mp23_board_ux_playmat_and_style_tags() -> None:
     assert out["dealtBadRows"] == {"1": 5}
 
     # Frame A: seat 1 leads on lands only, seat 2 on commander damage only.
-    assert [(t["kind"], t["label"]) for t in out["tagsA1"]] == [("ramp", "Ramp · 9 lands")]
+    assert [(t["kind"], t["label"]) for t in out["tagsA1"]] == [("most-lands", "Most lands: 9")]
     assert [(t["kind"], t["label"]) for t in out["tagsA2"]] == [
-        ("aggressor", "Aggressor · 28 commander damage")
+        ("most-commander-damage", "Most commander damage: 28")
     ]
     assert out["tagsA0"] == [] and out["tagsA3"] == []
 
-    # One seat may carry both tags (at most two), Ramp first.
-    assert [t["kind"] for t in out["tagsB1"]] == ["ramp", "aggressor"]
+    # Facts only (#1977 item 15): a tag names a public counter and its value, never an intent,
+    # a plan or a personality; the same holds for the compact text, the title and the aria-label.
+    for tag in out["tagsA1"] + out["tagsA2"] + out["tagsB1"]:
+        text = " ".join([tag["label"], tag["short"], tag["title"], tag["kind"]]).lower()
+        for word in (
+            "aggressor",
+            "aggressive",
+            "ramp",
+            "control",
+            "plan",
+            "revenge",
+            "grudge",
+            "threat",
+            "combo",
+        ):
+            assert word not in text, (word, tag)
+        assert any(ch.isdigit() for ch in tag["short"]), tag  # the counter is on the tile
+    # One seat may carry both tags (at most two), the land tag first.
+    assert [t["kind"] for t in out["tagsB1"]] == ["most-lands", "most-commander-damage"]
 
     # Turn gate: tags exist from turn 3 on, never before, never without a turn.
     assert out["tagsTurn2"] == []
-    assert [t["kind"] for t in out["tagsTurn3"]] == ["ramp"]
+    assert [t["kind"] for t in out["tagsTurn3"]] == ["most-lands"]
     assert out["tagsTurnNull"] == []
 
     # A tie leads nowhere: no tag for either tied seat.
@@ -509,10 +526,10 @@ def test_mp23_board_ux_playmat_and_style_tags() -> None:
     assert out["tagsBelowFloors"] == []
     assert out["tagsBelowFloorDamageLeader"] == []
 
-    # Missing commander data removes only the Aggressor tag; a missing land test
-    # removes only the Ramp tag. An unknown seat gets nothing.
-    assert [t["kind"] for t in out["tagsNoCommanders"]] == ["ramp"]
-    assert [t["kind"] for t in out["tagsNoLandFn"]] == ["aggressor"]
+    # Missing commander data removes only the commander-damage tag; a missing land test
+    # removes only the lands tag. An unknown seat gets nothing.
+    assert [t["kind"] for t in out["tagsNoCommanders"]] == ["most-lands"]
+    assert [t["kind"] for t in out["tagsNoLandFn"]] == ["most-commander-damage"]
     assert out["tagsMissingSeat"] == []
 
 
