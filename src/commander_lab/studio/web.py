@@ -68,6 +68,7 @@ from . import (
     roles,
     signals,
     similar_decks,
+    simulate_export,
     strength_view,
     swap,
     tam_prices,
@@ -2268,6 +2269,42 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         finally:
             store.close()
         return detail
+
+    @app.get("/api/experiments/{experiment_id}/export")
+    def export_experiment_report(
+        experiment_id: str = PathParam(min_length=1, max_length=120),
+        format: str = "html",
+    ) -> Response:
+        """One-click result report of a stored SIMULATE run (#1929): a single
+        self-contained HTML file, or the JSON with the same numbers, rendered
+        from the stored run only (plan record, series file, series manifest).
+        A local download — no hosting, no upload; ``SIMULATED_RESULT``
+        throughout, and what the run does not store is shown as missing.
+        Read-only: no store write, no file write."""
+        if format not in {"html", "json"}:
+            raise HTTPException(422, "unknown export format")
+        if not deck_series.valid_index_id(experiment_id):
+            raise HTTPException(422, "ungültige Experiment-ID")
+        store = open_store()
+        try:
+            report = simulate_export.build_run_report(store, games_home(), experiment_id)
+        except KeyError as error:
+            raise HTTPException(404, "unknown experiment") from error
+        finally:
+            store.close()
+        if format == "json":
+            return PlainTextResponse(
+                simulate_export.render_report_json(report),
+                media_type="application/json;charset=utf-8",
+                headers={
+                    "Content-Disposition": f'attachment; filename="{experiment_id}.report.json"'
+                },
+            )
+        return PlainTextResponse(
+            simulate_export.render_report_html(report),
+            media_type="text/html;charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{experiment_id}.report.html"'},
+        )
 
     @app.get("/api/decks/{deck_id}/history")
     def deck_history(deck_id: str) -> list[dict[str, object]]:

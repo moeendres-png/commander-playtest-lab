@@ -6,6 +6,7 @@ Stack rail, Icon-Tile Log collapsing >=5 identical triggers, log search, card zo
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -440,6 +441,7 @@ const fetch = async (path) => {{
     seatCount: seatPanels.length,
     elimContainsNeg17: elimText.includes("-17"),
     elimTextSample: elimText.slice(0, 60),
+    elimIsPlaque: elimSeat.className.includes("plaque"),
     seat1Danger: seatPanels[1].className,
     seat2Spotlight: seatPanels[2].className,
     focusClasses,
@@ -468,7 +470,10 @@ const fetch = async (path) => {{
     assert "casting-spotlight" in out["seat2Spotlight"]
     assert "focus-mode" in out["focusClasses"]
     assert out["modeBarHiddenWhenFocused"] is False
-    assert out["gridClasses"] == "seats-6"
+    # MP-17 (#1942): seat 3 is out in this frame, so the eliminated seat is a memorial plaque and the
+    # grid carries the contracted marker (the grid class keeps the total seat count)
+    assert out["elimIsPlaque"] is True
+    assert out["gridClasses"] == "seats-6 contracted"
     assert out["stackItems"] == 3
     assert "#1" in out["stackFirstText"]
     assert out["groupedTriggerCount"] == 1
@@ -480,3 +485,292 @@ const fetch = async (path) => {{
     assert out["handMainTag"] == "BUTTON"
     assert "Sol Ring" in out["handClickToast"]
     assert float(out["handStrip"]) >= 56.0
+
+
+# ---- #1947 (MP-22): passing torch, turn-order compass, optional arc layout --------------------
+# Pure projections of engine-published frame values (active seat, lost flags, the seat ring) in
+# StudioBoardUX; partie.js only turns them into classes and DOM. Folded into this file on purpose:
+# a new test file would break the unweighted-file limit of tests/unit/test_pytest_shards.py.
+
+
+def test_board_ux_torch_model_clockwise_reversed_and_eliminations() -> None:
+    board_js = (STATIC / "board_ux.js").read_text(encoding="utf-8")
+    out = _run_node(
+        f"""
+{board_js}
+const P = (n, lost = []) => Array.from({{ length: n }}, (_, s) => ({{ seat: s, lost: lost.includes(s) }}));
+const result = {{
+  nextCw: StudioBoardUX.nextSeatInTurn(P(6), 2, 1),
+  nextCcw: StudioBoardUX.nextSeatInTurn(P(6), 2, -1),
+  nextSkipLost: StudioBoardUX.nextSeatInTurn(P(6, [3]), 2, 1),
+  nextWrap: StudioBoardUX.nextSeatInTurn(P(6), 5, 1),
+  nextAlone: StudioBoardUX.nextSeatInTurn(P(4, [1, 2, 3]), 0, 1),
+  nextInvalid: StudioBoardUX.nextSeatInTurn(P(4), 9, 1),
+  compassTop: StudioBoardUX.compassPoint(0, 6),
+  compassBottom: StudioBoardUX.compassPoint(3, 6),
+  torch: StudioBoardUX.torchModel(P(6, [3]), 2, 1),
+  torchReversed: StudioBoardUX.torchModel(P(6), 2, -1),
+  torchNoActive: StudioBoardUX.torchModel(P(6), null, 1),
+}};
+console.log(JSON.stringify(result));
+"""
+    )
+
+    assert out["nextCw"] == 3
+    assert out["nextCcw"] == 1
+    assert out["nextSkipLost"] == 4  # eliminated seat 3 is skipped, never named next
+    assert out["nextWrap"] == 0
+    assert out["nextAlone"] is None  # only one seat alive: no next seat is claimed
+    assert out["nextInvalid"] is None
+
+    assert out["compassTop"] == {"x": 50, "y": 12}  # seat 0 at the top of the ring
+    assert out["compassBottom"] == {"x": 50, "y": 88}
+
+    torch = out["torch"]
+    assert torch["activeSeat"] == 2
+    assert torch["nextSeat"] == 4  # seat 3 is out, so the torch passes to seat 4
+    assert torch["direction"] == 1
+    assert [n["state"] for n in torch["nodes"]] == ["idle", "idle", "active", "out", "next", "idle"]
+    assert re.search(r"A 27 27 0 0 1 ", torch["arcPath"])  # sweep=1: clockwise arc
+
+    reversed_torch = out["torchReversed"]
+    assert reversed_torch["nextSeat"] == 1
+    assert re.search(r"A 27 27 0 0 0 ", reversed_torch["arcPath"])  # sweep=0: reversed arc
+
+    assert out["torchNoActive"] is None
+
+
+def test_board_ux_turn_direction_needs_two_adjacent_steps_on_the_live_ring() -> None:
+    board_js = (STATIC / "board_ux.js").read_text(encoding="utf-8")
+    out = _run_node(
+        f"""
+{board_js}
+const TDI = StudioBoardUX.turnDirectionInfo;
+const at = (seat, lost = []) => ({{ seat, lost }});
+const seq = (seats, lostFrom = {{}}) => seats.map((s, i) => at(s, lostFrom[i] || []));
+const result = {{
+  singleFrame: TDI([0], 0, 4),
+  noChange: TDI([0, 0, 0], 0, 4),
+  // one adjacent step is not corroborated yet
+  oneStep: TDI([0, 1], 1, 4),
+  clockwise: TDI([0, 1, 2], 2, 4),
+  reversed: TDI([3, 2, 1], 1, 4),
+  // a jump to the opposite seat carries no direction
+  oppositeThenStep: TDI([0, 2, 3], 3, 4),
+  // 5 seats, seats 1 and 2 out: 0 -> 3 is the clockwise neighbour on the live ring {{0,3,4}} (not the
+  // counter-clockwise reading of the raw ring), then 3 -> 4 is clockwise again
+  skipOut: TDI(seq([4, 0, 3, 4], {{ 1: [1, 2], 2: [1, 2], 3: [1, 2] }}), 4, 5),
+  skipOutNext: StudioBoardUX.torchModel(
+    [0, 1, 2, 3, 4].map((seat) => ({{ seat, lost: seat === 1 || seat === 2 }})), 3, 1).nextSeat,
+  skipOutOnlyOne: TDI(seq([0, 3], {{ 1: [1, 2] }}), 3, 5),
+  // an extra turn / a jump over a live seat in between never flips the display to an observed
+  // counter-clockwise: 1 -> 3 (jump) -> 2 is one adjacent step after a non-adjacent one
+  extraTurnJump: TDI([1, 3, 2], 2, 5),
+  extraTurnRepeat: TDI([1, 2, 2, 3], 3, 4),
+  eliminatedEnd: TDI(seq([1, 2, 3], {{ 1: [2], 2: [2] }}), 3, 4),
+  twoAliveOnly: TDI(seq([0, 1, 0], {{ 1: [2, 3], 2: [2, 3] }}), 0, 4),
+  staleEntries: TDI([null, 0, 1, 2], 2, 4),
+  empty: TDI([], 0, 4),
+  noCurrent: TDI([0, 1], null, 4),
+  anchorMismatch: TDI([0, 1, 2], 1, 4),
+}};
+console.log(JSON.stringify(result));
+"""
+    )
+    projection = {"direction": 1, "observed": False}
+    assert out["singleFrame"] == projection and out["noChange"] == projection
+    assert out["oneStep"] == projection  # a single step is a projection, honestly flagged
+    assert out["clockwise"] == {"direction": 1, "observed": True}
+    assert out["reversed"] == {"direction": -1, "observed": True}
+    assert out["oppositeThenStep"] == projection
+    # eliminated seats are skipped on the ring: 4 -> 0 -> 3 -> 4 is clockwise on {0,3,4}
+    assert out["skipOut"] == {"direction": 1, "observed": True}
+    assert out["skipOutNext"] == 4  # the next live seat, never an eliminated one
+    assert out["skipOutOnlyOne"] == projection
+    assert out["extraTurnJump"] == projection
+    # a repeated seat (an extra turn) is no direction change: 1 -> 2 -> (2) -> 3 stays clockwise
+    assert out["extraTurnRepeat"] == {"direction": 1, "observed": True}
+    assert out["eliminatedEnd"] == projection
+    assert out["twoAliveOnly"] == projection
+    assert out["staleEntries"] == {"direction": 1, "observed": True}
+    assert out["empty"] == projection and out["noCurrent"] == projection
+    assert out["anchorMismatch"] == projection  # the history must end at the current seat
+
+
+def test_partie_torch_static_wiring() -> None:
+    partie_js = (STATIC / "partie.js").read_text(encoding="utf-8")
+    partie_css = (STATIC / "partie.css").read_text(encoding="utf-8")
+    partie_html = (STATIC / "partie.html").read_text(encoding="utf-8")
+    board_js = (STATIC / "board_ux.js").read_text(encoding="utf-8")
+
+    # The horseshoe arc layout is a later package (build plan #1947): none of it is here, and the
+    # controls row got no new element (the compass sits in the phase bar).
+    for gone in (
+        "arcMode",
+        "arcLayoutModel",
+        "setArcMode",
+        "arc-mode",
+        "arc-bay",
+        "layout-arc",
+        "torch-slot",
+    ):
+        assert gone not in partie_js and gone not in partie_css and gone not in partie_html, gone
+        assert gone not in board_js, gone
+
+    # renderView computes the pure model once; seatPanel consumes it via viewLayout.
+    assert "StudioBoardUX.torchModel(" in partie_js
+    assert "StudioBoardUX.turnDirectionInfo(" in partie_js
+    assert "viewLayout" in partie_js
+    assert '"torch-active"' in partie_js and '"torch-next"' in partie_js
+    assert "(projected)" in partie_js  # the next seat always stays a projection
+    assert "bar.append(track, viewLayout.compass, waitBox)" in partie_js  # compass in the phase bar
+    # the seat render key carries the torch, or the ring would not move with the turn
+    assert "previewSig, fanSig, layoutSig]" in partie_js
+
+    # Geometry-free torch (#1977 item 10): no automatic view switching, no seat chrome in the plate.
+    torch_wiring = partie_js.split("let viewLayout", 1)[1]
+    assert "toggleFocusSeat(torch" not in torch_wiring and "focusSeat = torch" not in torch_wiring
+    assert "torch-next-pill" not in partie_js and "torch-rest" not in partie_js
+    # the next seat is marked by a dashed outline and the plate's title, not by a new pill
+    assert ".seat.torch-next:not(" in partie_css and "border-style:dashed" in partie_css
+    # the compass is ring + arrow only (no unreadable numerals) with a <title> child
+    compass = partie_js.split("function buildTorchCompass(", 1)[1].split("\n}\n", 1)[0]
+    assert "torch-node-label" not in compass and 'createElementNS(SVG_NS, "title")' in compass
+
+    # Spotlight colours: --warn (gold is reserved for .seat.human-turn by the foundation guard), and the
+    # torch never overrides the casting / waiting / human-turn seat states (same specificity, later).
+    assert (
+        ".seat.torch-active:not(.casting-spotlight):not(.human-turn):not(.waiting-decision){border-color:var(--warn)"
+        in partie_css
+    )
+    assert ".torch-arc{fill:none;stroke:var(--warn);stroke-width:2" in partie_css
+    torch_rules = "".join(line for line in partie_css.splitlines() if "torch" in line)
+    for forbidden in ("filter:", "will-change", "animation", "transition", "@keyframes"):
+        assert forbidden not in torch_rules, forbidden
+    for layout in ("width:", "height:", "margin", "padding", "border-width"):
+        torch_seat_rules = "".join(
+            line for line in torch_rules.splitlines() if line.startswith(".seat.torch")
+        )
+        assert layout not in torch_seat_rules, layout  # seat plates keep their geometry
+
+    # board_ux.js stays a pure projection module (same guards as #1824/#1825).
+    for forbidden in ("innerHTML", "outerHTML", "style=", 'setAttribute("style"', ".toFixed("):
+        assert forbidden not in board_js, f"board_ux.js must not contain {forbidden}"
+    for sink in ("document.", "window.", "fetch(", "eval("):
+        assert sink not in board_js, f"board_ux.js must remain pure without {sink}"
+
+
+# ---- #1942 (MP-17 partial): table contraction on elimination, memorial plaque, final duel -------
+# Pure projection of the published lost flags (board_ux.js); partie.js applies it. Folded into this file
+# on purpose (shard limit). Placement, loss reason and causer are not published (#1905): unknown.
+
+
+def _mp17_model_script(body: str) -> dict:
+    board_js = (STATIC / "board_ux.js").read_text(encoding="utf-8")
+    return _run_node(board_js + "\nconst UX = StudioBoardUX;\n" + body)
+
+
+def test_mp17_contraction_model_counts_survivors_and_marks_the_duel() -> None:
+    out = _mp17_model_script(
+        """
+const P = (lostSeats, wonSeat = -1) => [0, 1, 2, 3, 4, 5].map((s) => ({
+  seat: s, lost: lostSeats.includes(s), won: s === wonSeat
+}));
+const m = UX.tableContractionModel;
+console.log(JSON.stringify({
+  full: m(P([])),
+  oneOut: m(P([5])),
+  firstSeatOut: m(P([0])),
+  duel: m(P([1, 3, 4, 5])),
+  winnerStillAlive: m(P([1, 3, 4, 5], 0)),
+  twoSeatGame: m([{ seat: 0 }, { seat: 1 }]),
+  threeSeatOneOut: m([{ seat: 0 }, { seat: 1 }, { seat: 2, lost: true }]),
+  empty: m([]),
+  noArg: m(null)
+}));
+"""
+    )
+    assert out["full"] == {
+        "seats": [0, 1, 2, 3, 4, 5],
+        "aliveSeats": [0, 1, 2, 3, 4, 5],
+        "lostSeats": [],
+        "total": 6,
+        "survivors": 6,
+        "contracted": False,
+        "duel": False,
+    }
+    assert out["oneOut"]["survivors"] == 5 and out["oneOut"]["contracted"] is True
+    assert out["oneOut"]["duel"] is False and out["oneOut"]["lostSeats"] == [5]
+    assert out["firstSeatOut"]["aliveSeats"] == [1, 2, 3, 4, 5]
+    assert out["duel"]["survivors"] == 2 and out["duel"]["duel"] is True
+    assert out["duel"]["aliveSeats"] == [0, 2] and out["duel"]["lostSeats"] == [1, 3, 4, 5]
+    # The winner (won, not lost) still counts as a survivor of the duel.
+    assert out["winnerStillAlive"]["duel"] is True
+    assert out["winnerStillAlive"]["aliveSeats"] == [0, 2]
+    # a game that STARTS with two seats is not a duel: the final duel needs an elimination
+    assert out["twoSeatGame"]["duel"] is False and out["twoSeatGame"]["contracted"] is False
+    # three seats with one out is a final duel
+    assert out["threeSeatOneOut"]["duel"] is True and out["threeSeatOneOut"]["contracted"] is True
+    assert out["empty"]["total"] == 0 and out["empty"]["contracted"] is False
+    assert out["noArg"]["total"] == 0
+
+
+def test_mp17_contraction_grid_classes_keep_the_total_and_validate_focus_by_seat() -> None:
+    out = _mp17_model_script(
+        """
+const P = (lostSeats) => [0, 1, 2, 3, 4, 5].map((s) => ({ seat: s, lost: lostSeats.includes(s) }));
+const g = UX.contractionGridClasses;
+console.log(JSON.stringify({
+  notContracted: g(UX.tableContractionModel(P([])), null),
+  fiveAlive: g(UX.tableContractionModel(P([5])), null),
+  focusHighSeat: g(UX.tableContractionModel(P([4])), 5),
+  focusDeadSeat: g(UX.tableContractionModel(P([4])), 4),
+  duel: g(UX.tableContractionModel(P([1, 3, 4, 5])), null),
+  empty: g(UX.tableContractionModel([]), null)
+}));
+"""
+    )
+    # The grid keeps the TOTAL seat count: every seat (a plaque included) stays a grid cell, so the
+    # table never needs more rows than before (a survivor-count grid made 5 seats scroll at 1440x900).
+    assert out["notContracted"] == ["seats-6"]
+    assert "contracted" not in out["empty"]
+    assert out["fiveAlive"] == ["seats-6", "contracted"]
+    # A focus on a surviving seat is kept; on the eliminated seat itself it is dropped.
+    assert out["focusHighSeat"] == ["seats-6", "focus-mode", "contracted"]
+    assert out["focusDeadSeat"] == ["seats-6", "contracted"]
+    assert out["duel"] == ["seats-6", "contracted", "duel"]
+
+
+def test_mp17_partie_contraction_static_wiring_and_a22_honesty() -> None:
+    partie_js = (STATIC / "partie.js").read_text(encoding="utf-8")
+    board_js = (STATIC / "board_ux.js").read_text(encoding="utf-8")
+    css = (STATIC / "partie.css").read_text(encoding="utf-8")
+    # One applied layout, frozen while a human decision is open (atLiveTail), dropped on the finished
+    # end frame (classic postgame board); the panels read the same helper as the grid.
+    assert "contractionModel && !atLiveTail" in partie_js
+    assert "state.appliedTable = contractionModel" in partie_js
+    assert "if (viewFinished) state.appliedTable = null;" in partie_js
+    assert "StudioBoardUX.contractionGridClasses(layoutModel, state.focusSeat)" in partie_js
+    assert "function effectiveTableLayout(frame, contractionModel)" in partie_js
+    assert "const layoutModel = viewFinished ? null : effectiveTableLayout(frame);" in partie_js
+    assert "layoutModel.lostSeats.includes(player.seat)" in partie_js
+    assert "finale-banner" in partie_js and "FINALE" in partie_js
+    # A-22 honesty: placement / reason / causer are unknown, exactly once each; nothing derives a rank
+    assert partie_js.count("Placement: unknown") == 1
+    assert partie_js.count("Reason: unknown") == 1
+    assert partie_js.count("Eliminated by: unknown") == 1
+    # no torch on a plaque; the FINALE banner is rebuilt only when its content changes
+    assert (
+        "const isTorchActive = Boolean(torch && torch.activeSeat === player.seat && !isPlaque)"
+        in partie_js
+    )
+    assert "barKey" in partie_js and "modeBar.dataset.barKey" in partie_js
+    for banned in ("placementRank", "eliminationOrder"):
+        assert banned not in partie_js and banned not in board_js
+    for name in ("tableContractionModel", "contractionGridClasses"):
+        assert f"{name}," in board_js
+    # geometry only on loss, no animation: the contraction CSS has no animation / transition / keyframes
+    block = css.split("Table contraction, memorial plaque", 1)[1].split(".table-mode-bar{", 1)[0]
+    for forbidden in ("animation", "transition", "@keyframes", "will-change"):
+        assert forbidden not in block, forbidden
+    assert ".seat.plaque{" in css and ".finale-banner{" in css
