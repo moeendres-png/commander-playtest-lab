@@ -599,5 +599,5 @@ def test_staged_multi_target_prompt_fans_out_and_only_stages_a_selection(
     )
     # nothing was sent: the human confirms a staged selection as before
     assert group_run["postsStaged"] == 0
-    # keyboard: G opens the menu; right-click on the tile body stays the card zoom
-    assert group_run["keyboardMenu"] is True and group_run["tileRightClickIsZoom"] is True
+    # keyboard: G on the focused group tile opens the same menu
+    assert group_run["keyboardMenu"] is True

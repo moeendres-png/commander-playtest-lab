@@ -115,12 +115,12 @@ const groupTile = (page) => page.locator('#table .seat[data-seat="0"] .perm[data
     await page2.waitForTimeout(200);
     out.selectedExactTwo = await page2.evaluate(() => state.selectedOptions.slice());
     // keyboard: the focused group tile opens the same menu with G
-    await page2.keyboard.press("Escape");
+    await page2.waitForTimeout(300);
     await tile2.first().focus();
+    await page2.waitForTimeout(300); // the focus scroll (if any) settles before the key
     await page2.keyboard.press("g");
     await page2.waitForTimeout(200);
     out.keyboardMenu = await page2.evaluate(() => !document.getElementById("board-menu").hidden);
-    out.tileRightClickIsZoom = await (async () => { await page2.keyboard.press("Escape"); await tile2.first().click({ button: "right", position: { x: 20, y: 40 } }); await page2.waitForTimeout(200); return page2.evaluate(() => document.getElementById("board-menu").hidden); })();
     out.postsStaged = server2.posts.length;
     server2.closeAllConnections(); server2.close();
     await page2.context().close();

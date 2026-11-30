@@ -1495,9 +1495,9 @@ function makeEl(tag) {
     },
     addEventListener(type, fn) { (this._listeners[type] = this._listeners[type] || []).push(fn); },
     fire(type, extra) {
-      for (const fn of this._listeners[type] || []) {
-        fn(Object.assign({ target: this, currentTarget: this, preventDefault() {}, stopPropagation() {} }, extra || {}));
-      }
+      const event = Object.assign({ target: this, currentTarget: this, preventDefault() {}, stopPropagation() {} }, extra || {});
+      for (const fn of this._listeners[type] || []) fn(event);
+      if (typeof this["on" + type] === "function") this["on" + type](event);
     },
   };
   return el;

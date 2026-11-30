@@ -1022,7 +1022,8 @@ function cardTile(name, options = {}) {
     ? ` — group of ${options.count} copies: press G, or right-click the count badge, for all copies, an exact number or single copies.`
     : "";
   if (answerable) {
-    Object.assign(props, { type: "button", "data-click-key": `obj:${effectiveObjectId}`, "aria-label": `${clickAria(name, entry)}${groupNote}`, onclick: (event) => { if (event.shiftKey || Date.now() < state.suppressNextClickUntil) return; boardClick({ type: "object", id: effectiveObjectId }, event.currentTarget); } });
+    Object.assign(props, { type: "button", "data-click-key": `obj:${effectiveObjectId}`, "aria-label": clickAria(name, entry), onclick: (event) => { if (event.shiftKey || Date.now() < state.suppressNextClickUntil) return; boardClick({ type: "object", id: effectiveObjectId }, event.currentTarget); } });
+    if (groupNote) props["aria-label"] = `${clickAria(name, entry)}${groupNote}`;
     el = h("button", props, cardFace(name));
   } else if (fanOpener) {
     Object.assign(props, {
@@ -1041,13 +1042,13 @@ function cardTile(name, options = {}) {
   if (groupView && groupView.menu) {
     // right-click on the tile stays the card zoom of the page; the keyboard reaches the group menu
     // with G (the right-click of the count badge below is the pointer route)
-    el.addEventListener("keydown", (event) => {
+    el.onkeydown = (event) => {
       if (event.key !== "g" && event.key !== "G") return;
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
       event.stopPropagation();
       openGroupMenu(el, group);
-    });
+    };
   }
   if (options.count > 1) {
     const badgeAction = groupView ? groupView.badgeAction : "none";
@@ -3491,7 +3492,7 @@ function renderView() {
   const finished = state.index === state.frames.length - 1 && !state.running;
   const banner = finished ? `banner:${JSON.stringify(state.result)}` : "";
   const humanPendingSeat = state.interactive && state.pendingDecision ? state.pendingDecision.seat : null;
-  const fanSig = state.fanOpen.length || state.fanCollapsed.length ? JSON.stringify([state.fanOpen, state.fanCollapsed]) : "";
+  const fanSig = (state.fanOpen && state.fanOpen.length) || (state.fanCollapsed && state.fanCollapsed.length) ? JSON.stringify([state.fanOpen, state.fanCollapsed]) : "";
   const stagedSourcesSig = state.stagedHand && Array.isArray(state.stagedHand.sourceObjectIds) ? state.stagedHand.sourceObjectIds : [];
   const waitSeatSig = atLiveTail && state.interactive && state.running && state.pendingDecision ? state.pendingDecision.seat : frame.seat;
   const castingSig = typeof StudioBoardUX !== "undefined" && StudioBoardUX.detectCastingSeat
