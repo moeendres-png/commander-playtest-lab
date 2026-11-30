@@ -32,7 +32,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", logPinned: false, seatKeys: [], poll: 0 };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", logPinned: false, seatKeys: [], poll: 0, appliedTable: null };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -1533,8 +1533,26 @@ function buildTorchCompass(torch) {
   }
   return svg;
 }
+// MP-17 (#1942): the ONE layout truth for the grid, the mode bar and the panels alike: the applied
+// table renderView froze (state.appliedTable), or, before the first freeze exists, the frame's own
+// contraction model (a rejoin whose very first render already sits at the live tail with a decision
+// open has no frozen table yet). The table contracts only when a seat is lost, never per AI turn.
+function effectiveTableLayout(frame, contractionModel) {
+  if (state.appliedTable) return state.appliedTable;
+  if (contractionModel) return contractionModel;
+  return typeof StudioBoardUX !== "undefined" && StudioBoardUX.tableContractionModel
+    ? StudioBoardUX.tableContractionModel(frame.players)
+    : null;
+}
 function seatPanel(player, frame) {
   const info = seatInfo(player.seat);
+  // MP-17 (#1942): a seat the applied layout has taken over as eliminated renders as a slim memorial
+  // plaque (its plate, the published zone counts, and the honest "unknown" stamp data) instead of the
+  // full panel. renderView freezes the applied layout while a human decision is open, so a panel never
+  // changes shape mid-targeting; the finished end frame keeps the classic full table.
+  const viewFinished = state.index === state.frames.length - 1 && !state.running;
+  const layoutModel = viewFinished ? null : effectiveTableLayout(frame);
+  const isPlaque = Boolean(layoutModel && layoutModel.lostSeats.includes(player.seat));
   // MP-23 (#1948): AI seats get a commander-art playmat, a geometric seat emblem and, from turn 3,
   // style tags derived purely from public counters (StudioBoardUX: lands on the battlefield,
   // commander damage the engine published). Human seats keep the plain panel; a seat whose pilot
@@ -1548,7 +1566,7 @@ function seatPanel(player, frame) {
         ...(player.command || []),
       ])
     : null;
-  const showPlaymat = Boolean(playmatName) && !state.noImage.has(playmatName);
+  const showPlaymat = Boolean(playmatName) && !state.noImage.has(playmatName) && !isPlaque;
   const playmatNode = showPlaymat
     ? (() => {
         const img = h("img", { class: "seat-playmat", alt: "", "aria-hidden": "true", loading: "lazy", referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(playmatName)}` });
@@ -1602,8 +1620,8 @@ function seatPanel(player, frame) {
   const isCompactTile = state.focusSeat !== null && state.focusSeat !== player.seat;
   // MP-22 (#1947): passing-torch spotlight of this seat (public: active seat, ring order)
   const torch = viewLayout.torch;
-  const isTorchActive = Boolean(torch && torch.activeSeat === player.seat);
-  const isTorchNext = Boolean(torch && torch.nextSeat === player.seat && !player.lost);
+  const isTorchActive = Boolean(torch && torch.activeSeat === player.seat && !isPlaque);
+  const isTorchNext = Boolean(torch && torch.nextSeat === player.seat && !player.lost && !isPlaque);
   const boardEmpty = !player.battlefield || player.battlefield.length === 0;
   const seatClick = seatEntry(player.seat);
   const seatAnswerable = Boolean(seatClick) && clickAction({ type: "seat", seat: player.seat }) !== "none";
@@ -1624,6 +1642,8 @@ function seatPanel(player, frame) {
     state.humanSeats.includes(player.seat) && "own",
     isFocused && "focused",
     isCompactTile && "compact-tile",
+    isPlaque && "plaque",
+    layoutModel && layoutModel.duel && !isPlaque && "duel-seat",
     isTorchActive && "torch-active",
     isTorchNext && "torch-next",
     showPlaymat && "has-playmat",
@@ -1730,7 +1750,7 @@ function seatPanel(player, frame) {
       "aria-label": seatAria(player.seat, seatClick),
       onclick: (event) => boardClick({ type: "seat", seat: player.seat }, event.currentTarget)
     }, seatClickText(seatClick)) : null,
-    focusNode: h("button", {
+    focusNode: isPlaque ? null : h("button", {
       type: "button",
       class: "seat-focus-btn",
       "aria-pressed": isFocused ? "true" : "false",
@@ -1772,6 +1792,19 @@ function seatPanel(player, frame) {
         yard,
         exileStat,
         planNode);
+  if (isPlaque) {
+    // the dead board stays inspectable through the zone viewers; placement, loss reason and causer are
+    // A-22 data the bridge does not publish (#1905): stated as unknown, never derived from the order
+    return h("div", { class: classes, "data-seat": String(player.seat) },
+      plate,
+      h("div", { class: "plaque-stats" },
+        h("span", { class: "stat", title: "Cards in this hand, the count is public" }, `Hand ${Number.isFinite(player.hand_count) ? player.hand_count : "—"}`),
+        h("span", { class: "stat" }, `Library ${Number.isFinite(player.library_count) ? player.library_count : "—"}`),
+        yard,
+        exileStat),
+      h("div", { class: "plaque-unknown", title: "Placement, loss reason and causer are not published by the engine bridge (#1905), so they are shown as unknown instead of being derived." },
+        h("span", null, "Placement: unknown"), h("span", null, "·"), h("span", null, "Reason: unknown"), h("span", null, "·"), h("span", null, "Eliminated by: unknown")));
+  }
   const panel = h("div", { class: classes, "data-seat": String(player.seat) },
     playmatNode,
     plate,
@@ -3655,7 +3688,23 @@ function renderView() {
     ? StudioBoardUX.torchModel(frame.players, frame.active_seat, directionState.direction)
     : null;
   viewLayout = { torch: torchModel, compass: torchModel ? buildTorchCompass(torchModel) : null };
-  if (typeof StudioBoardUX !== "undefined" && StudioBoardUX.gridModeClass) {
+  // MP-17 (#1942): the table contracts around the seats still in the game: the grid follows the
+  // survivor count, eliminated seats become memorial plaques, and at two survivors the table is the
+  // final duel. Public input only (the published lost flags); it moves only when a seat is lost, never
+  // per AI turn, and not while a human decision is open (the applied layout stays frozen then, panels
+  // included: no layout jump during target selection). The finished end frame keeps the classic table.
+  const viewFinished = state.index === state.frames.length - 1 && !state.running;
+  const contractionModel = typeof StudioBoardUX !== "undefined" && StudioBoardUX.tableContractionModel
+    ? StudioBoardUX.tableContractionModel(frame.players)
+    : null;
+  if (viewFinished) state.appliedTable = null;
+  else if (contractionModel && !atLiveTail) state.appliedTable = contractionModel;
+  const layoutModel = viewFinished ? null : effectiveTableLayout(frame, contractionModel);
+  // a focus on a seat the applied layout shows as a plaque is released (a plaque has no board to enlarge)
+  if (layoutModel && state.focusSeat !== null && layoutModel.lostSeats.includes(state.focusSeat)) state.focusSeat = null;
+  if (layoutModel && layoutModel.contracted && typeof StudioBoardUX !== "undefined" && StudioBoardUX.contractionGridClasses) {
+    table.className = StudioBoardUX.contractionGridClasses(layoutModel, state.focusSeat).join(" ");
+  } else if (typeof StudioBoardUX !== "undefined" && StudioBoardUX.gridModeClass) {
     table.className = StudioBoardUX.gridModeClass(frame.players.length, state.focusSeat).join(" ");
   } else if (table.classList && typeof table.classList.toggle === "function") {
     table.classList.toggle("one", frame.players.length <= 1);
@@ -3664,21 +3713,40 @@ function renderView() {
   }
   const modeBar = $("table-mode-bar");
   if (modeBar) {
-    modeBar.textContent = "";
-    if (state.focusSeat !== null) {
-      modeBar.append(
-        h("span", null, "Focus view: ", h("b", { class: `s${state.focusSeat}` }, seatName(state.focusSeat)), ` · ${seatLabel(state.focusSeat)}`),
-        h("button", { type: "button", class: "seat-focus-btn", onclick: () => toggleFocusSeat(null) }, "⊞ Back to the grid (Esc)")
-      );
-      modeBar.hidden = false;
-    } else {
-      modeBar.hidden = true;
+    // The bar is rebuilt only when its content changes (focus seat, duel seats or their life totals), not on
+    // every render: the FINALE status is a live region and must not be re-created per frame.
+    const duelAlive = layoutModel && layoutModel.duel ? layoutModel.aliveSeats : null;
+    const duelLife = (seat) => {
+      const p = frame.players.find((q) => q.seat === seat);
+      const lifeInfo = p && typeof StudioBoardUX !== "undefined" ? StudioBoardUX.lifeStatus(p) : null;
+      return lifeInfo ? String(lifeInfo.displayLife) : "?";
+    };
+    const barKey = JSON.stringify([state.focusSeat, duelAlive ? duelAlive.map((seat) => [seat, duelLife(seat)]) : null]);
+    if (modeBar.dataset.barKey !== barKey) {
+      modeBar.dataset.barKey = barKey;
+      modeBar.textContent = "";
+      if (state.focusSeat !== null) {
+        modeBar.append(
+          h("span", null, "Focus view: ", h("b", { class: `s${state.focusSeat}` }, seatName(state.focusSeat)), ` · ${seatLabel(state.focusSeat)}`),
+          h("button", { type: "button", class: "seat-focus-btn", onclick: () => toggleFocusSeat(null) }, "⊞ Back to the grid (Esc)")
+        );
+      }
+      if (duelAlive) {
+        // MP-17 (#1942): FINALE banner for the last two seats: names and life totals as published; the
+        // head-to-head commander damage is on the two plates (the received-damage chips)
+        const [duelA, duelB] = duelAlive;
+        modeBar.append(h("span", { class: "finale-banner", role: "status" },
+          "🏆 FINALE — ", h("b", { class: `s${duelA}` }, seatName(duelA)), ` · ${duelLife(duelA)} life`,
+          " vs ", h("b", { class: `s${duelB}` }, seatName(duelB)), ` · ${duelLife(duelB)} life`));
+      }
     }
+    modeBar.hidden = state.focusSeat === null && !duelAlive;
   }
   const finished = state.index === state.frames.length - 1 && !state.running;
   const banner = finished ? `banner:${JSON.stringify(state.result)}` : "";
   const humanPendingSeat = state.interactive && state.pendingDecision ? state.pendingDecision.seat : null;
-  const layoutSig = JSON.stringify(torchModel ? [torchModel.activeSeat, torchModel.nextSeat, torchModel.direction] : null);
+  const tableSig = layoutModel && layoutModel.contracted ? JSON.stringify([layoutModel.lostSeats, layoutModel.duel]) : "";
+  const layoutSig = tableSig + JSON.stringify(torchModel ? [torchModel.activeSeat, torchModel.nextSeat, torchModel.direction] : null);
   const fanSig = (state.fanOpen && state.fanOpen.length) || (state.fanCollapsed && state.fanCollapsed.length) ? JSON.stringify([state.fanOpen, state.fanCollapsed]) : "";
   const stagedSourcesSig = state.stagedHand && Array.isArray(state.stagedHand.sourceObjectIds) ? state.stagedHand.sourceObjectIds : [];
   const waitSeatSig = atLiveTail && state.interactive && state.running && state.pendingDecision ? state.pendingDecision.seat : frame.seat;
@@ -4296,7 +4364,7 @@ function resetFrames() {
   // that reload is catch-up, never live — disarm the audio gate so the history
   // stays silent; loadMoreOnce re-arms it when the reload finishes (#1941).
   if (typeof disarmAudioLive === "function") disarmAudioLive();
-  Object.assign(state, { frames: [], lines: [], logRuns: [], seatKeys: [] });
+  Object.assign(state, { frames: [], lines: [], logRuns: [], seatKeys: [], appliedTable: null });
   resetSnapshotStore();
   $("log").textContent = ""; $("table").textContent = ""; delete $("table").dataset.banner;
 }
@@ -4409,7 +4477,7 @@ async function openGame(gameId) {
   if (typeof disarmAudioLive === "function") disarmAudioLive();
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
-  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
+  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], appliedTable: null, header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
   if ($("postgame-sheet")) { $("postgame-sheet").hidden = true; $("postgame-sheet").textContent = ""; if ($("postgame-sheet").dataset) delete $("postgame-sheet").dataset.gameId; }
   if ($("log-search")) $("log-search").value = "";
   if (typeof StudioSeatPlate !== "undefined") StudioSeatPlate.resetPulses();

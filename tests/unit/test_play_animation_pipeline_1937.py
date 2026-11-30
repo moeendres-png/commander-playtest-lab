@@ -660,3 +660,13 @@ def test_torch_is_geometry_free_and_never_switches_the_view(
         "castingKept": True,
     }
     assert run["movedRectsIdentical"] is True
+    # MP-17 (#1942): the table contracts on an elimination only. While a decision is open the applied layout
+    # stays frozen; once released, a lost seat becomes a plaque (the last two survivors the final duel with its
+    # FINALE banner), and a mere change of the active seat afterwards moves nothing.
+    assert run["frozenWhileDecisionOpen"] is True
+    assert run["lossChangedGeometry"] is True
+    assert run["firstLoss"]["plaques"] == run["beforeLoss"]["plaques"] + 1
+    assert run["activeChangeAfterLossIdentical"] is True
+    assert run["duel"]["cls"].endswith("contracted duel") and run["duel"]["banner"] == 1
+    assert run["duel"]["plaques"] == seats - 2 and run["duel"]["focus"] is False
+    assert run["activeChangeInDuelIdentical"] is True

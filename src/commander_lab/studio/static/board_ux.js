@@ -167,6 +167,52 @@ const StudioBoardUX = (() => {
     return { activeSeat, nextSeat, direction: dir, seatCount, nodes, arcPath };
   }
 
+  // ---- MP-17 (#1942): table contraction on elimination --------------------------------
+  // Pure projections of the engine-published lost flags in a frame: the table grid
+  // contracts to the seats still in the game, an eliminated seat's panel becomes a
+  // slim memorial plaque, and at two survivors the table is the final duel.
+  // What this layer must never produce: the A-22 stamp data. Placement (including
+  // ties), the engine's loss reason and the causer are NOT published by the bridge
+  // (#1905), so the plaque names all three as unknown — a placement is never
+  // derived from the observed elimination order, and no rule is computed here.
+
+  // The contraction state of one frame: which seats are still in the game and
+  // which are out, in clockwise seat order (the seat ring never reorders).
+  function tableContractionModel(players) {
+    const list = Array.isArray(players) ? players : [];
+    const seats = sortedSeatList(list);
+    const lost = new Set(
+      list.filter((p) => p && p.lost && Number.isInteger(p.seat)).map((p) => p.seat)
+    );
+    const aliveSeats = seats.filter((s) => !lost.has(s));
+    const lostSeats = seats.filter((s) => lost.has(s));
+    return {
+      seats,
+      aliveSeats,
+      lostSeats,
+      total: seats.length,
+      survivors: aliveSeats.length,
+      contracted: lostSeats.length > 0,
+      // the final duel needs an ELIMINATION: a game that starts with two seats is no duel
+      duel: lostSeats.length > 0 && aliveSeats.length === 2,
+    };
+  }
+
+  // Grid classes for a contraction model: the base grid keeps following the TOTAL seat count (every
+  // seat stays a grid cell, a plaque included, so the table never needs more rows than before), plus
+  // the contraction/duel markers. A focus seat is a seat number, so it is validated against the
+  // SURVIVING seats: a focus on an eliminated seat (a plaque, not a board) must not switch the table.
+  function contractionGridClasses(model, focusSeat) {
+    const m = model && typeof model === "object" ? model : tableContractionModel([]);
+    const classes = gridModeClass(m.total, null);
+    if (Number.isInteger(focusSeat) && Array.isArray(m.aliveSeats) && m.aliveSeats.includes(focusSeat)) {
+      classes.push("focus-mode");
+    }
+    if (m.contracted) classes.push("contracted");
+    if (m.duel) classes.push("duel");
+    return classes;
+  }
+
   // Never render negative life values on eliminated seats (#1824).
   function lifeStatus(player) {
     const lost = Boolean(player && player.lost);
@@ -695,6 +741,8 @@ const StudioBoardUX = (() => {
   return {
     TRIGGER_COLLAPSE_THRESHOLD,
     gridModeClass,
+    tableContractionModel,
+    contractionGridClasses,
     sortedSeatList,
     nextSeatInTurn,
     turnDirectionInfo,
