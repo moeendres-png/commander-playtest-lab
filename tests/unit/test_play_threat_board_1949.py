@@ -328,9 +328,7 @@ def test_threat_panel_wiring_and_english_strings() -> None:
     # removed helper is scoped to the panel's own render body: main has since
     # gained a separate, typeof-guarded buildCommanderMatrix use in the MP-17
     # plaque path (#2021), which is not the panel's code.
-    panel = _function_body(
-        partie_js, "function renderThreatPanel", "function renderHumanDecision"
-    )
+    panel = _function_body(partie_js, "function renderThreatPanel", "function renderHumanDecision")
     assert "StudioBoardUX.buildCommanderMatrix(" not in panel
     assert "frame.commanders" in panel
     assert "StudioSeatPlate.matrix(" in partie_js
