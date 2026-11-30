@@ -2,12 +2,52 @@
 
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from commander_lab.studio import StudioStore
 from commander_lab.studio.web import STATIC, create_app
+
+AREA_HREFS = ("index.html", "tierliste.html", "decks.html", "partie.html", "daten.html")
+GERMAN_AREA_LABELS = ("Deckbau", "Tierliste", "Deck-Browser", "Partien", "Daten")
+ENGLISH_AREA_LABELS = ("Build", "Tier list", "Deck browser", "Games", "Data")
+
+
+def _area_links(lang: str, shell_dir: Path = STATIC) -> list[tuple[str, str]]:
+    """The ordered (href, label) pairs of the ``#areas`` anchors shell.js builds for a page language."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    harness = Path(__file__).resolve().parents[1] / "fixtures" / "studio_shell_harness.js"
+    done = subprocess.run(
+        [node, str(harness), lang, "none"],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=shell_dir,
+    )
+
+    def find(node_: dict[str, object]) -> dict[str, object] | None:
+        attrs = node_["attrs"]
+        assert isinstance(attrs, dict)
+        if attrs.get("id") == "areas":
+            return node_
+        for kid in node_["kids"]:  # type: ignore[attr-defined]
+            if isinstance(kid, dict) and (hit := find(kid)):
+                return hit
+        return None
+
+    nav = find(json.loads(done.stdout))
+    assert nav is not None
+    return [
+        (kid["attrs"]["href"], "".join(k for k in kid["kids"] if isinstance(k, str)))
+        for kid in nav["kids"]  # type: ignore[attr-defined]
+    ]
 
 
 def test_data_page_is_linked_in_all_studio_navs_and_served(tmp_path: Path) -> None:
@@ -17,7 +57,8 @@ def test_data_page_is_linked_in_all_studio_navs_and_served(tmp_path: Path) -> No
         html = (STATIC / name).read_text(encoding="utf-8")
         # the nav exists once, in the shared shell (shell.js), which every page loads
         assert 'src="shell.js"' in html, f"{name} does not mount the shared shell"
-    assert '["daten.html", "Daten"]' in (STATIC / "shell.js").read_text(encoding="utf-8")
+    for lang, labels in (("de", GERMAN_AREA_LABELS), ("en", ENGLISH_AREA_LABELS)):
+        assert _area_links(lang) == list(zip(AREA_HREFS, labels, strict=True)), lang
 
     store = StudioStore.open(tmp_path / "studio")
     _fill(store, tmp_path)

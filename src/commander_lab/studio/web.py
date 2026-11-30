@@ -403,7 +403,7 @@ class PairedSeriesBody(BaseModel):
         ge=paired_comparison.MIN_BUDGET_PAIRS,
         le=paired_comparison.MAX_BUDGET_PAIRS,
     )
-    look_every_pairs: int = Field(default=4, ge=1, le=100)
+    look_every_pairs: int = Field(default=4, ge=1, le=paired_comparison.MAX_BUDGET_PAIRS)
     base_seed: int = Field(default=1000, ge=0, le=2_000_000_000)
     rotate_seats: bool = True
     threshold_pp: float = Field(default=paired_comparison.DEFAULT_THRESHOLD_PP, ge=-50.0, le=50.0)
@@ -1849,6 +1849,9 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         table_size: int | None = Query(default=None, ge=launch.MIN_SEATS, le=launch.MAX_SEATS),
         rotate_seats: bool = True,
         pod: str | None = None,
+        target_pp: float = Query(
+            default=paired_series.PLANNING_REFERENCE_EFFECT_PP, ge=1.0, le=100.0
+        ),
     ) -> dict[str, object]:
         """Pre-run plan of a paired series: detectable difference and its assumptions.
 
@@ -1859,7 +1862,9 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         if pod is not None and table_size is None:
             raise HTTPException(422, "pod gehört zu einer Tischgröße: table_size fehlt")
         if table_size is not None:
-            plan = paired_series.table_plan(table_size, budget_pairs, rotate_seats=rotate_seats)
+            plan = paired_series.table_plan(
+                table_size, budget_pairs, rotate_seats=rotate_seats, target_pp=target_pp
+            )
             if pod is not None:
                 try:
                     opponents = launch.pod_opponent_ids(pod, table_size - 1)

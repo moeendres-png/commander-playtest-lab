@@ -63,56 +63,6 @@ const StudioBoardUX = (() => {
     };
   }
 
-  function commanderDamageLevel(total) {
-    const n = Number(total);
-    if (!Number.isFinite(n) || n <= 0) return "none";
-    if (n >= 21) return "lethal";
-    if (n >= 15) return "warn";
-    return "normal";
-  }
-
-  function formatSeatName(seat, seatNameFn) {
-    if (typeof seatNameFn === "function") return seatNameFn(seat);
-    return Number.isInteger(seat) ? `Seat ${seat + 1}` : "?";
-  }
-
-  // Pairwise engine-published commander damage (never summed across commanders, never derives tax).
-  function buildCommanderMatrix(frame, seat, seatNameFn) {
-    const commandersMap = frame && frame.commanders && typeof frame.commanders === "object"
-      ? frame.commanders
-      : null;
-    if (!commandersMap) return null;
-    const info = commandersMap[seat];
-    if (!info || typeof info !== "object") return null;
-    const owned = (Array.isArray(info.commanders) ? info.commanders : []).map((entry) => {
-      const name = typeof entry.name === "string" && entry.name ? entry.name : "?";
-      const casts = Number.isInteger(entry.casts) ? entry.casts : null;
-      return {
-        name,
-        casts,
-        castsLabel: casts === null ? "Casts unknown" : `${casts}× from the command zone`,
-      };
-    });
-    const rows = (Array.isArray(info.received) ? info.received : [])
-      .map((hit) => {
-        const fromSeat = hit && Number.isInteger(hit.fromSeat) ? hit.fromSeat : null;
-        const fromName = hit && typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?";
-        const total = hit && Number.isFinite(hit.total) ? Number(hit.total) : 0;
-        const level = commanderDamageLevel(total);
-        const badgeText = level === "lethal" ? "☠ 21+ Lethal" : level === "warn" ? "⚠ 15+" : "";
-        return {
-          fromSeat,
-          fromName,
-          seatLabel: formatSeatName(fromSeat, seatNameFn),
-          total,
-          level,
-          badgeText,
-        };
-      })
-      .sort((a, b) => b.total - a.total || (a.fromSeat ?? 99) - (b.fromSeat ?? 99));
-    return { owned, rows };
-  }
-
   function stripMarkupText(raw) {
     return String(raw || "")
       .replace(/<[^>]*>/g, " ")
@@ -357,16 +307,126 @@ const StudioBoardUX = (() => {
     };
   }
 
+  // ---- Scale Theatre (MP-27, #1952) ---------------------------------------------------
+  // Pure projections of engine-published frame values only: stack counts come from the
+  // exact-state aggregation (grouped()), stack depth/controllers from the published rail,
+  // commander casts from frame.commanders, life totals from frame.players. No rules state
+  // is derived here; in particular the commander tax is NOT computed (the engine publishes
+  // no tax and the page does not derive it — the milestone plaque shows the published cast
+  // count with notches, in the issue's colour steps at the +6/+8 tax-step thresholds).
+
+  // Weight class of one aggregated stack tile: 2-4 pill, 5-14 bronze, 15-39 banner, 40+ swarm.
+  function stackWeight(count) {
+    const n = Number(count);
+    if (!Number.isInteger(n) || n < 2) return null;
+    if (n <= 4) return { tier: 1, className: "scale-w1" };
+    if (n <= 14) return { tier: 2, className: "scale-w2" };
+    if (n <= 39) return { tier: 3, className: "scale-w3" };
+    return { tier: 4, className: "scale-w4" };
+  }
+
+  // Summed power/toughness of an aggregated creature stack, from the published per-card
+  // values only; null for non-creatures or unpublished values. Creature-ness comes from the
+  // published type line (front face), the same test the pre-commit guard uses: power and
+  // toughness cannot testify, the bridge publishes 0/0 for lands, Treasure and Clue too. A
+  // face-down card has no published type: it is never guessed.
+  function stackSumPT(card, count, typeLine) {
+    if (!card || !Number.isInteger(count) || count < 2) return null;
+    const front = typeof typeLine === "string" ? typeLine.split("//")[0] : "";
+    if (!/\bCreature\b/.test(front)) return null;
+    if (!Number.isInteger(card.power) || !Number.isInteger(card.toughness)) return null;
+    return `Σ ${card.power * count}/${card.toughness * count}`;
+  }
+
+  // The mega-hit shockwave ring for one seat panel (its client rect: left, top, width, height):
+  // centre and the largest radius that keeps the ring, with its stroke (at most 4 px, half of
+  // it outside the path) and a 1 px margin, inside the panel. null without a usable rect.
+  function shockwaveRing(rect) {
+    if (!rect || !(rect.width > 0) || !(rect.height > 0)) return null;
+    return {
+      cx: rect.left + rect.width / 2,
+      cy: rect.top + rect.height / 2,
+      maxR: Math.max(1, Math.min(rect.width, rect.height) / 2 - 3),
+    };
+  }
+
+  // STACK WAR: published stack depth >= 4 with objects from >= 2 distinct seats.
+  // The resolution ladder is capped at 5 steps.
+  function stackWarState(rail) {
+    const items = Array.isArray(rail) ? rail : [];
+    const seats = new Set();
+    for (const item of items) {
+      if (item && Number.isInteger(item.controllerSeat)) seats.add(item.controllerSeat);
+    }
+    const depth = items.length;
+    return {
+      active: depth >= 4 && seats.size >= 2,
+      depth,
+      seatCount: seats.size,
+      ladder: Math.min(depth, 5),
+    };
+  }
+
+  // Commander milestone plaque: from 3 casts amber, from 4 casts crimson-gold
+  // (the milestone thresholds of issue #1952); notches = the published cast
+  // count. No tax amount is computed or shown — the engine does not publish
+  // one and the commander tax stays unknown (#1169 doctrine).
+  function commanderMilestonePlaque(casts) {
+    if (!Number.isInteger(casts) || casts < 3) return null;
+    return { level: casts >= 4 ? "crimson" : "amber", notches: casts };
+  }
+
+  // Fortress line for very high life totals: shown from 80 life, full at 200;
+  // the width between the two anchors is logarithmic, never linear.
+  function fortressLine(life) {
+    if (typeof life !== "number" || !Number.isFinite(life) || life < 80) return null;
+    if (life >= 200) return { tier: 2, widthPct: 100 };
+    const pct = 10 + (90 * (Math.log(life) - Math.log(80))) / (Math.log(200) - Math.log(80));
+    return { tier: 1, widthPct: Math.max(10, Math.min(100, Math.round(pct))) };
+  }
+
+  // Mega-hit detection between two consecutive published frames: a seat lost >= 15 life
+  // (display values, eliminated seats clamp at 0 like the event log) or gained >= 10
+  // permanents on the battlefield. Pure snapshot difference of published values.
+  function detectMegaHit(beforePlayers, afterPlayers) {
+    const before = new Map(
+      (Array.isArray(beforePlayers) ? beforePlayers : []).map((p) => [p && p.seat, p]),
+    );
+    const hits = [];
+    for (const player of Array.isArray(afterPlayers) ? afterPlayers : []) {
+      if (!player || !before.has(player.seat)) continue;
+      const old = before.get(player.seat);
+      if (typeof old.life === "number" && typeof player.life === "number") {
+        const shownOld = old.lost && old.life < 0 ? 0 : old.life;
+        const shownNew = player.lost && player.life < 0 ? 0 : player.life;
+        if (shownOld - shownNew >= 15) {
+          hits.push({ seat: player.seat, kind: "damage", amount: shownOld - shownNew });
+        }
+      }
+      const oldBf = Array.isArray(old.battlefield) ? old.battlefield.length : null;
+      const newBf = Array.isArray(player.battlefield) ? player.battlefield.length : null;
+      if (oldBf !== null && newBf !== null && newBf - oldBf >= 10) {
+        hits.push({ seat: player.seat, kind: "permanents", amount: newBf - oldBf });
+      }
+    }
+    return hits;
+  }
+
   return {
     TRIGGER_COLLAPSE_THRESHOLD,
     gridModeClass,
     lifeStatus,
-    commanderDamageLevel,
-    buildCommanderMatrix,
     extractCardFromStackName,
     detectCastingSeat,
     annotateStackRail,
     shortenRuleProse,
     classifyLogEntry,
+    stackWeight,
+    stackSumPT,
+    shockwaveRing,
+    stackWarState,
+    commanderMilestonePlaque,
+    fortressLine,
+    detectMegaHit,
   };
 })();

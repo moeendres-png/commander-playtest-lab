@@ -45,13 +45,15 @@ const StudioBadgeUX = (() => {
     return knownIds(group).filter((id) => Boolean(memberEntry(model, id)));
   }
 
-  // The copy a tile click addresses: the creature the engine asks about now wins over order,
-  // because that is the copy the decision is about; otherwise the first offered copy.
+  // The copy a tile click addresses, only when that is not a choice between copies: the creature
+  // the engine asks about now, or the one copy the decision offers. When the decision offers
+  // several copies and names none, the tile does not pick (null): the copies can differ in state
+  // the frame does not publish, so the human picks one in the fan. Never the first offered copy.
   function primaryId(group, model) {
     const offered = offeredIds(group, model);
     if (!offered.length) return null;
     if (model && model.asked && offered.includes(model.asked)) return model.asked;
-    return offered[0];
+    return offered.length === 1 ? offered[0] : null;
   }
 
   // Everything the page needs to draw and wire one group tile for the pending decision.
@@ -59,11 +61,13 @@ const StudioBadgeUX = (() => {
   //                "choose" badge click / right-click opens the exact-K attack flow
   //                "fan"    badge click / right-click opens the fan of single copies
   //                "none"   the badge stays a plain count, the tile click still works
-  //   fanAuto      a staged multi-target prompt fans the group out without being asked
+  //   fanAuto      a staged prompt that asks for several targets (maxSel > 1) fans the group out
+  //   ambiguous    the decision offers several copies and names none: a tile click opens the fan
+  //   disabledReason  why the badge gestures are unavailable although the engine offers copies
   function describeGroup(group, model, selectedOptionIds, maxSel) {
     const none = {
-      known: false, offeredIds: [], offeredCount: 0, primaryId: null,
-      pickedCount: 0, badgeAction: "none", menu: false, fanAuto: false,
+      known: false, offeredIds: [], offeredCount: 0, primaryId: null, ambiguous: false,
+      pickedCount: 0, badgeAction: "none", menu: false, fanAuto: false, disabledReason: null,
     };
     if (!group || !model || model.kind === "none" || model.mode === "info") return none;
     const known = fullMembership(group);
@@ -88,15 +92,24 @@ const StudioBadgeUX = (() => {
     } else if (model.mode === "immediate") {
       if (known && offered.length >= 2) badgeAction = "fan";
     }
+    const primary = primaryId(group, model);
+    let disabledReason = null;
+    if (offered.length && badgeAction === "none") {
+      disabledReason = !known
+        ? "The frame does not publish an id for every copy, so only the copy the engine offers can be addressed."
+        : `The engine offers only ${offered.length} of these ${group.count} copies for this decision.`;
+    }
     return {
       known,
       offeredIds: offered,
       offeredCount: offered.length,
-      primaryId: primaryId(group, model),
+      primaryId: primary,
+      ambiguous: offered.length >= 2 && primary === null,
       pickedCount,
       badgeAction,
       menu: Boolean(known && badgeAction !== "none"),
-      fanAuto: Boolean(model.mode === "staged" && known && offered.length >= 2),
+      fanAuto: Boolean(model.mode === "staged" && known && offered.length >= 2 && Number(maxSel) > 1),
+      disabledReason,
     };
   }
 
