@@ -55,7 +55,8 @@ def build_run_report(
     if detail is None:
         raise KeyError(experiment_id)
     entry = detail["result"]
-    assert isinstance(entry, dict)
+    if not isinstance(entry, dict):
+        raise ValueError(f"Ergebnis-Eintrag ist keine Map: {experiment_id!r}")
     experiment = detail["experiment"] if isinstance(detail["experiment"], dict) else None
     series_id = str(entry["series_id"])
     plan = detail["plan"] if isinstance(detail["plan"], dict) else None
@@ -232,13 +233,13 @@ def _controls(
                 "detail": f"plan_state={plan_state}: Plan-Datei fehlt oder unlesbar",
             }
         )
+    guard: dict[str, object] | None = None
+    guard_error: str | None = None
     try:
         guard = series_record.series_guard(data_folder, series_id)
     except (series_record.ManifestMismatch, OSError, ValueError) as error:
         guard = None
         guard_error = type(error).__name__
-    else:
-        guard_error = None
     if guard_error is not None:
         controls.append(
             {
@@ -502,19 +503,22 @@ def render_report_html(report: Mapping[str, object]) -> str:
     run = section("run")
     question = section("question")
     plan = section("plan")
-    plan_fields = plan.get("fields") if isinstance(plan.get("fields"), Mapping) else {}
+    fields_raw = plan.get("fields")
+    plan_fields: Mapping[str, object] = fields_raw if isinstance(fields_raw, Mapping) else {}
     policies = section("policies")
     results = section("results")
     validity = section("validity_block")
     manifest = section("manifest")
     provenance = section("provenance")
     decision = section("decision")
-    arms = report.get("arms") if isinstance(report.get("arms"), list) else []
-    controls = report.get("controls") if isinstance(report.get("controls"), list) else []
-    completeness = (
-        report.get("completeness") if isinstance(report.get("completeness"), list) else []
-    )
-    seeds = plan.get("seeds") if isinstance(plan.get("seeds"), Mapping) else {}
+    arms_raw = report.get("arms")
+    arms: list[object] = arms_raw if isinstance(arms_raw, list) else []
+    controls_raw = report.get("controls")
+    controls: list[object] = controls_raw if isinstance(controls_raw, list) else []
+    completeness_raw = report.get("completeness")
+    completeness: list[object] = completeness_raw if isinstance(completeness_raw, list) else []
+    seeds_raw = plan.get("seeds")
+    seeds: Mapping[str, object] = seeds_raw if isinstance(seeds_raw, Mapping) else {}
     validity_statement = validity.get("validity_statement")
     statement_html = (
         f'<p class="validity">{_esc(validity_statement)}</p>'
