@@ -576,10 +576,11 @@ def test_mp23_playmat_css_contract_and_contrast() -> None:
     assert "var(--ink-1)" in panel
     assert "--ink-1:#11141a" in base.replace(" ", "").lower()
 
-    # Every PLAY seat (0..5) has its own emblem colour slot and the six shapes of
-    # the first six seats are geometrically distinct clip/border forms.
-    for seat in range(6):
-        assert f'.seat[data-seat="{seat}"] .seat-emblem' in css
+    # The emblem is identity by shape; its fill is the text token (not a seat colour, which
+    # reached only 2.5-2.8:1 on the worst art blend) and the six shapes of the first six seats
+    # are geometrically distinct clip forms.
+    assert "background:var(--text)" in _mp23_css_rule(css, ".seat-emblem").replace(" ", "")
+    assert not re.search(r"\.seat\[data-seat=.\d.\] \.seat-emblem\{", css)
     shape_rules = set(re.findall(r"\.seat-emblem\.shape-([a-z]+)\{", css))
     assert {"circle", "triangle", "square", "diamond", "pentagon", "hexagon"} <= shape_rules
 
@@ -631,8 +632,8 @@ def test_mp23_seat_panel_wires_playmat_for_ai_seats_only() -> None:
     assert "emblemNode, planButton" in partie_js and "statusNodes: [seatDeltaPill" in partie_js
     assert '"aria-label": tag.label' in partie_js
     # the art is background only and public: no referrer, decorative, the commander's name
-    assert 'referrerpolicy: "no-referrer"' in partie_js
     mp23 = partie_js.split("const isAiSeat", 1)[1].split("const winners", 1)[0]
+    assert 'referrerpolicy: "no-referrer"' in mp23 and "/img-name?name=" in mp23
     assert ".hand" not in mp23 and "hand_count" not in mp23  # nothing hidden feeds identity or tags
 
 
@@ -685,3 +686,29 @@ console.log(JSON.stringify({{
     mp23 = js.split("const isAiSeat", 1)[1].split("const winners", 1)[0]
     assert "state.humanSeats.includes(player.seat)" in mp23  # never on a human seat
     assert "typeof fact.type_line" in mp23  # three-state land test: unloaded facts are unknown
+
+
+def test_mp23_text_on_the_mat_sits_on_an_opaque_panel_chip() -> None:
+    css = (STATIC / "partie.css").read_text(encoding="utf-8")
+    base = (STATIC / "base.css").read_text(encoding="utf-8")
+    # the plate, the stats column and the commander line are opaque panel chips on the mat: the
+    # art can lower no contrast there, whatever the image (the light theme with black art
+    # dropped --good text to 3.5:1 before)
+    rule = re.search(r"((?:\.seat\.has-playmat [^,{]+,?)+)\{background:var\(--panel\)", css)
+    assert rule, "missing the opaque chip rule for text drawn on the mat"
+    for part in (".seat-plate", ".zone-stats", ".commander-line"):
+        assert part in rule.group(1), part
+    assert "--panel:var(--ink-2)" in base.replace(" ", "")
+    light_split = "@media (prefers-color-scheme: light)"
+    for name, block in (
+        ("dark", base.split(light_split)[0]),
+        ("light", base.split(light_split, 1)[1]),
+    ):
+        tokens = dict(re.findall(r"(--[a-z0-9-]+):(#[0-9a-f]{6})", block))
+        panel = tokens["--ink-2"]
+        for token in ("--text", "--muted", "--good", "--warn", "--bad"):
+            ratio = _mp23_contrast(_mp23_luminance(tokens[token]), _mp23_luminance(panel))
+            assert ratio >= 4.5, f"{name} {token} on the panel chip: {ratio:.2f}"
+        # non-text: the emblem fill (--text) against the chip
+        emblem = _mp23_contrast(_mp23_luminance(tokens["--text"]), _mp23_luminance(panel))
+        assert emblem >= 3, f"{name} emblem {emblem:.2f}"
