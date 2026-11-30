@@ -631,24 +631,32 @@ def torch_run() -> dict[str, object]:
     return _drive(STATIC_DIR, "torch.js")
 
 
-@pytest.mark.parametrize("seats", ["seats4", "seats6"])
+@pytest.mark.parametrize("run_key", ["seats4w1440", "seats6w1440", "seats6w1280"])
 def test_torch_is_geometry_free_and_never_switches_the_view(
-    torch_run: dict[str, object], seats: str
+    torch_run: dict[str, object], run_key: str
 ) -> None:
-    run = torch_run[seats]
-    # the active and the next seat are marked, the compass names both (the next one as projected)
+    run = torch_run[run_key]
+    seats = int(run_key[5])
+    # the active and the next seat are marked; the compass (ring + arrow, no numerals, a <title>) sits
+    # in the phase bar and names both, the next one as projected
     assert run["active"] == ["1"] and run["next"] == ["2"]
-    assert run["compassNodes"] == int(seats[-1])
-    assert "Seat 3 is next (projected)" in run["compassLabel"]
+    compass = run["compass"]
+    assert compass["inPhaseBar"] == 1 and compass["inControls"] == 0 and compass["texts"] == 0
+    assert compass["role"] == "img" and compass["nodes"] == seats
+    assert "next: Seat 3 (projected)" in compass["title"]
     assert "Next in turn order" in run["nextTitle"]
-    # no layout change: every seat and plate rect, the table, the controls row and the hand dock
-    # are identical with and without the torch (own dock stays 236 px)
+    # no layout change: every seat and plate rect, the table, the controls row, the phase bar, #where
+    # (rect, scroll and client width, text) and the hand dock are identical with and without the torch
     assert run["geometryIdentical"] is True and run["dock"] == 236
+    assert run["controlsHasNoTorchElement"] is True
     # no keyframe animation, no loop, no promoted layer
     assert run["keyframeAnimations"] == 0 and run["infinite"] == 0 and run["willChange"] == 0
-    # the active seat moves with the AI turn; the view does not switch by itself
-    assert run["moved"] == {"focus": False, "arc": False, "active": ["2"], "modeBarHidden": True}
-    # the optional arc layout is off by default, manual, and Escape leaves it
-    assert run["arcDefault"] == {"pressed": "false", "arc": False}
-    assert run["arcOn"]["arc"] is True and run["arcOn"]["bays"] == 1 and run["arcOn"]["selfs"] == 1
-    assert run["arcAfterEscape"] is False
+    # the active seat moves with the AI turn: the ring moves, no rect changes, the view does not switch,
+    # and a casting-spotlight seat keeps its shadow when it becomes the torch seat
+    assert run["moved"] == {
+        "focus": False,
+        "active": ["2"],
+        "modeBarHidden": True,
+        "castingKept": True,
+    }
+    assert run["movedRectsIdentical"] is True

@@ -1,57 +1,69 @@
 "use strict";
 // Browser check of the passing torch (#1947, MP-22): it is geometry-free (the same rects with and
-// without it), never switches the view by itself, uses no animation, and the arc layout is a manual,
-// default-off toggle. usage: node torch.js <staticDir>   (needs playwright + chromium)
+// without it, also when the active seat moves), never switches the view by itself, uses no animation,
+// keeps the casting spotlight, and leaves the controls row (#where) untouched. The compass sits in
+// the phase bar. usage: node torch.js <staticDir>   (needs playwright + chromium)
 const { chromium } = require("playwright");
 const { start } = require("./server");
 const [staticDir] = process.argv.slice(2);
 
 const rects = () => {
-  const r = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((v) => Math.round(v * 10) / 10).join(","); };
-  const out = { seats: [...document.querySelectorAll("#table .seat")].map(r), plates: [...document.querySelectorAll("#table .seat-plate")].map(r), table: r(document.getElementById("table")), controls: r(document.getElementById("controls")) };
-  const dock = document.getElementById("hand-dock"); out.dock = dock ? Math.round(dock.getBoundingClientRect().height) : null;
-  return JSON.stringify(out);
+  const r = (el) => { if (!el) return "none"; const b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((v) => Math.round(v * 10) / 10).join(","); };
+  const where = document.getElementById("where");
+  const dock = document.getElementById("hand-dock");
+  return JSON.stringify({
+    seats: [...document.querySelectorAll("#table .seat")].map(r), plates: [...document.querySelectorAll("#table .seat-plate")].map(r),
+    table: r(document.getElementById("table")), controls: r(document.getElementById("controls")), phaseBar: r(document.getElementById("phase-bar")),
+    where: [r(where), where.scrollWidth, where.clientWidth, where.textContent], dock: dock ? Math.round(dock.getBoundingClientRect().height) : null,
+  });
 };
+const stripTorch = () => { for (const e of document.querySelectorAll("#table .seat")) e.classList.remove("torch-active", "torch-next"); for (const c of document.querySelectorAll("#phase-bar .torch-compass")) c.remove(); };
 
 (async () => {
   const browser = await chromium.launch();
   const out = {};
   try {
-    for (const seats of [4, 6]) {
+    for (const [seats, width] of [[4, 1440], [6, 1440], [6, 1280]]) {
       const server = await start(staticDir, 0, seats);
-      const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+      const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
       await page.goto(`http://127.0.0.1:${server.address().port}/partie.html`);
       await page.waitForSelector("#table .seat");
       await page.waitForTimeout(800);
       const r = {};
       r.active = await page.evaluate(() => [...document.querySelectorAll("#table .seat.torch-active")].map((e) => e.dataset.seat));
       r.next = await page.evaluate(() => [...document.querySelectorAll("#table .seat.torch-next")].map((e) => e.dataset.seat));
-      r.compassNodes = await page.evaluate(() => document.querySelectorAll("#torch-slot .torch-node").length);
-      r.compassLabel = await page.evaluate(() => { const c = document.querySelector("#torch-slot svg"); return c ? c.getAttribute("aria-label") : null; });
+      r.compass = await page.evaluate(() => { const c = document.querySelectorAll("#phase-bar svg.torch-compass"); const e = c[0]; return { inPhaseBar: c.length, inControls: document.querySelectorAll("#controls svg, #controls #layout-arc").length, texts: e ? e.querySelectorAll("text").length : null, title: e ? e.querySelector("title").textContent : null, role: e ? e.getAttribute("role") : null, nodes: e ? e.querySelectorAll(".torch-node").length : 0 }; });
       r.nextTitle = await page.evaluate(() => { const n = document.querySelector("#table .seat.torch-next .seat-name"); return n ? n.getAttribute("title") : null; });
-      // geometry: identical rects with the torch (classes + compass) and with it stripped
+      // geometry: identical with the torch (classes + compass) and with it stripped; #where not shrunk
       const withTorch = await page.evaluate(rects);
-      await page.evaluate(() => { for (const e of document.querySelectorAll("#table .seat")) e.classList.remove("torch-active", "torch-next"); document.getElementById("torch-slot").replaceChildren(); });
+      await page.evaluate(stripTorch);
       const withoutTorch = await page.evaluate(rects);
       r.geometryIdentical = withTorch === withoutTorch;
+      r.where = JSON.parse(withTorch).where;
       r.dock = JSON.parse(withTorch).dock;
-      // no keyframe animation, nothing loops (a seat's border colour keeps the page's existing short
-      // transition, as for .seat.active), nothing is promoted
+      r.controlsHasNoTorchElement = await page.evaluate(() => !document.getElementById("torch-slot") && !document.getElementById("layout-arc"));
+      // no keyframe animation, nothing loops, nothing promoted
       r.keyframeAnimations = await page.evaluate(() => document.getAnimations().filter((a) => typeof CSSAnimation !== "undefined" && a instanceof CSSAnimation).length);
       r.infinite = await page.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.getTiming().iterations === Infinity).length);
-      r.willChange = await page.evaluate(() => [...document.querySelectorAll("#table .seat, #table .seat *, #torch-slot, #torch-slot *")].filter((e) => getComputedStyle(e).willChange !== "auto").length);
-      // the active seat moves (an AI turn passes): the view never switches by itself
-      const moved = await page.evaluate(() => { const ps = state.pendingDecision.pilot_state; ps.active_player_id = "op-2"; renderView(); return { focus: document.getElementById("table").classList.contains("focus-mode"), arc: document.getElementById("table").classList.contains("arc-mode"), active: [...document.querySelectorAll("#table .seat.torch-active")].map((e) => e.dataset.seat), modeBarHidden: document.getElementById("table-mode-bar").hidden }; });
+      r.willChange = await page.evaluate(() => [...document.querySelectorAll("#table .seat, #table .seat *, #phase-bar svg, #phase-bar svg *")].filter((e) => getComputedStyle(e).willChange !== "auto").length);
+      // the active seat moves (an AI turn passes): the ring moves, no rect changes, no view switch, and
+      // the casting spotlight of that seat keeps its shadow
+      await page.evaluate(() => { renderView(); });
+      const rectsBefore = await page.evaluate(rects);
+      const moved = await page.evaluate(() => {
+        state.pendingDecision.pilot_state.active_player_id = "op-2"; renderView();
+        const seat2 = document.querySelector('#table .seat[data-seat="2"]');
+        const shadowWith = getComputedStyle(seat2).boxShadow; const classes = seat2.className;
+        const active = [...document.querySelectorAll("#table .seat.torch-active")].map((e) => e.dataset.seat);
+        seat2.classList.remove("torch-active", "torch-next");
+        const shadowWithout = getComputedStyle(seat2).boxShadow;
+        return { focus: document.getElementById("table").classList.contains("focus-mode"), active, modeBarHidden: document.getElementById("table-mode-bar").hidden, castingKept: classes.includes("casting-spotlight") && shadowWith === shadowWithout };
+      });
+      await page.evaluate(() => { state.pendingDecision.pilot_state.active_player_id = "op-2"; renderView(); });
+      const rectsAfter = await page.evaluate(rects);
       r.moved = moved;
-      // the arc layout: off by default, manual toggle, Escape leaves it
-      r.arcDefault = await page.evaluate(() => ({ pressed: document.getElementById("layout-arc").getAttribute("aria-pressed"), arc: document.getElementById("table").classList.contains("arc-mode") }));
-      await page.locator("#layout-arc").click();
-      await page.waitForTimeout(300);
-      r.arcOn = await page.evaluate(() => ({ pressed: document.getElementById("layout-arc").getAttribute("aria-pressed"), arc: document.getElementById("table").classList.contains("arc-mode"), bays: document.querySelectorAll("#table .seat.arc-bay").length, selfs: document.querySelectorAll("#table .seat.arc-self").length, wings: document.querySelectorAll("#table .seat.arc-wing").length }));
-      await page.keyboard.press("Escape");
-      await page.waitForTimeout(300);
-      r.arcAfterEscape = await page.evaluate(() => document.getElementById("table").classList.contains("arc-mode"));
-      out[`seats${seats}`] = r;
+      r.movedRectsIdentical = rectsBefore === rectsAfter;
+      out[`seats${seats}w${width}`] = r;
       server.closeAllConnections(); server.close(); await page.context().close();
     }
   } finally {

@@ -32,7 +32,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, arcMode: false, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", logPinned: false, seatKeys: [], poll: 0 };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", logPinned: false, seatKeys: [], poll: 0 };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -1453,21 +1453,12 @@ function fortressLineNode(fortress, lifeInfo) {
   fill.style.width = `${fortress.widthPct}%`;
   return h("div", { class: `fortress-line tier-${fortress.tier}`, title: `Fortress line: ${lifeInfo.displayLife} life (logarithmic scale, full from 200)` }, fill);
 }
-// MP-22 (#1947): per-render layout projection (passing torch + arc roles), recomputed by renderView
-// from the published frame and consumed by seatPanel. The pure models live in StudioBoardUX
-// (torchModel / arcLayoutModel). The torch is geometry-free: it styles seats and fills a small
-// compass in the controls row; it never switches the view, and the focus lock stays manual.
-let viewLayout = { torch: null, arc: null };
-function syncLayoutToggle() {
-  const arcBtn = $("layout-arc");
-  if (arcBtn) arcBtn.setAttribute("aria-pressed", state.arcMode ? "true" : "false");
-}
-function setArcMode(on) {
-  state.arcMode = Boolean(on);
-  syncLayoutToggle();
-  closeBoardMenu(false);
-  render();
-}
+// MP-22 (#1947): per-render torch projection, recomputed by renderView from the published frame and
+// consumed by seatPanel. The pure model lives in StudioBoardUX (torchModel). The torch is
+// geometry-free: it styles seats (colour/outline only) and adds a small compass to the phase bar;
+// it never switches the view, and the focus lock stays manual. (The horseshoe arc layout is a later
+// package, #1947 / build plan.)
+let viewLayout = { torch: null, compass: null };
 // Turn direction as observed on the recorded frames up to the current one (the pure
 // StudioBoardUX.turnDirectionInfo): without a direction-carrying transition the torch runs clockwise
 // as a display projection and `observed` is false, so the next seat is marked "projected".
@@ -1479,22 +1470,30 @@ function turnDirectionState(frame) {
   }
   if (typeof StudioBoardUX !== "undefined" && StudioBoardUX.turnDirectionInfo) {
     const last = Math.min(state.index, state.frames.length - 1);
+    const lostOf = (f) => (Array.isArray(f.players) ? f.players.filter((p) => p && p.lost).map((p) => p.seat) : []);
     const history = [];
-    for (let i = 0; i <= last; i++) history.push(state.frames[i] ? state.frames[i].active_seat : null);
+    for (let i = 0; i <= last; i++) {
+      const f = state.frames[i];
+      if (f) history.push({ seat: f.active_seat, lost: lostOf(f) });
+    }
+    history.push({ seat: cur, lost: lostOf(frame) }); // the live frame is not in state.frames
     return StudioBoardUX.turnDirectionInfo(history, cur, frame.players.length);
   }
   return { direction: 1, observed: false };
 }
-function buildTorchCompass(torch, nextProjected) {
+function buildTorchCompass(torch) {
   if (typeof document.createElementNS !== "function") return null;
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("class", "torch-compass");
   svg.setAttribute("viewBox", "0 0 100 100");
   svg.setAttribute("role", "img");
   svg.setAttribute("data-torch", "compass");
+  const title = document.createElementNS(SVG_NS, "title");
+  title.textContent = `Turn order: ${seatName(torch.activeSeat)} is active${torch.nextSeat !== null ? ` · next: ${seatName(torch.nextSeat)} (projected)` : ""}`;
+  svg.append(title);
   svg.setAttribute(
     "aria-label",
-    `Turn order compass: ${seatName(torch.activeSeat)} is active${torch.nextSeat !== null ? `, ${seatName(torch.nextSeat)} is next${nextProjected ? " (projected)" : ""}` : ""}`
+    `Turn order compass: ${seatName(torch.activeSeat)} is active${torch.nextSeat !== null ? `, ${seatName(torch.nextSeat)} is next (projected)` : ""}`
   );
   const ring = document.createElementNS(SVG_NS, "circle");
   ring.setAttribute("class", "torch-ring");
@@ -1531,13 +1530,6 @@ function buildTorchCompass(torch, nextProjected) {
     circle.setAttribute("cy", String(node.y));
     circle.setAttribute("r", node.state === "active" ? "8" : "6.5");
     svg.append(circle);
-    const label = document.createElementNS(SVG_NS, "text");
-    label.setAttribute("class", `torch-node-label ${node.state}`);
-    label.setAttribute("x", String(node.x));
-    label.setAttribute("y", String(node.y));
-    label.setAttribute("dy", "0.35em");
-    label.textContent = String(node.seat + 1);
-    svg.append(label);
   }
   return svg;
 }
@@ -1606,13 +1598,12 @@ function seatPanel(player, frame) {
     ? StudioBoardUX.detectCastingSeat(frame, atSeatLiveTail ? state.pendingDecision : null)
     : null;
   const seatCasting = Boolean(castingInfo && castingInfo.seat === player.seat && !player.lost);
-  const isFocused = !viewLayout.arc && state.focusSeat === player.seat;
-  const isCompactTile = !viewLayout.arc && state.focusSeat !== null && state.focusSeat !== player.seat;
-  // MP-22 (#1947): passing-torch spotlight + arc role of this seat (public: active seat, ring order)
+  const isFocused = state.focusSeat === player.seat;
+  const isCompactTile = state.focusSeat !== null && state.focusSeat !== player.seat;
+  // MP-22 (#1947): passing-torch spotlight of this seat (public: active seat, ring order)
   const torch = viewLayout.torch;
   const isTorchActive = Boolean(torch && torch.activeSeat === player.seat);
   const isTorchNext = Boolean(torch && torch.nextSeat === player.seat && !player.lost);
-  const arcSeat = viewLayout.arc && viewLayout.arc.roles ? viewLayout.arc.roles[player.seat] : null;
   const boardEmpty = !player.battlefield || player.battlefield.length === 0;
   const seatClick = seatEntry(player.seat);
   const seatAnswerable = Boolean(seatClick) && clickAction({ type: "seat", seat: player.seat }) !== "none";
@@ -1635,7 +1626,6 @@ function seatPanel(player, frame) {
     isCompactTile && "compact-tile",
     isTorchActive && "torch-active",
     isTorchNext && "torch-next",
-    arcSeat && `arc-${arcSeat.role}`,
     showPlaymat && "has-playmat",
     player.lost && "out",
     last && winners.includes(player.seat) && "winner"
@@ -1789,8 +1779,6 @@ function seatPanel(player, frame) {
     plaqueNodes.length ? h("div", { class: "commander-line plaques" }, ...plaqueNodes) : null,
     permLine(player.seat, "others", [...commandTiles(player), ...others.flatMap((item) => groupTiles(item, otherCards, frame))]),
     permLine(player.seat, "lands", lands.flatMap((item) => groupTiles(item, landCards, frame)), stats));
-  // arc layout (manual toggle): wing panels drop along the horseshoe as a layout margin
-  if (arcSeat && arcSeat.role === "wing" && arcSeat.liftPx > 0 && panel.style) panel.style.marginTop = `${arcSeat.liftPx}px`;
   return panel;
 }
 // one battlefield row: tiles in a single line, paged with the pills by table_layout.js (#1933)
@@ -3107,7 +3095,9 @@ function renderPhaseBar(frame, atLiveTail) {
   const waitBox = h("div", { class: "phase-waiting" },
     timeline.turn !== null ? h("span", { class: "pill" }, `Turn ${timeline.turn}`) : null,
     h("span", { class: waitCls, "data-waiting-seat": waitInfo.waitingSeat !== null ? String(waitInfo.waitingSeat) : "" }, waitInfo.bannerText));
-  bar.append(track, waitBox);
+  // MP-22 (#1947): the passing-torch compass sits in the free space of the phase bar (the controls
+  // row keeps its width): ring + arrow only, no numerals
+  if (viewLayout.compass) bar.append(track, viewLayout.compass, waitBox); else bar.append(track, waitBox);
   bar.hidden = false;
 }
 
@@ -3625,6 +3615,7 @@ function renderView() {
   const table = $("table");
   if (!frame) {
     state.seatKeys = [];
+    viewLayout = { torch: null, compass: null };
     state.combatPreview = null;
     if (typeof renderCombatPreview === "function") renderCombatPreview(null);
     if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
@@ -3650,7 +3641,6 @@ function renderView() {
       }
     }
     $("where").textContent = "";
-    if ($("torch-slot")) $("torch-slot").textContent = "";
     if (typeof StudioMotion !== "undefined") StudioMotion.finishAll();
     return;
   }
@@ -3658,31 +3648,15 @@ function renderView() {
   if (state.focusSeat !== null && !frame.players.some((p) => p.seat === state.focusSeat)) {
     state.focusSeat = null;
   }
-  // MP-22 (#1947): passing-torch + optional arc layout projection for this frame. The torch never
-  // changes the layout; arc mode is a manual toggle (off by default) and replaces the focus view.
+  // MP-22 (#1947): passing-torch projection for this frame. The torch never changes the layout or the
+  // view; the next seat is always a projection of the ring order (the engine owns the turn order).
   const directionState = turnDirectionState(frame);
   const torchModel = typeof StudioBoardUX !== "undefined" && StudioBoardUX.torchModel
     ? StudioBoardUX.torchModel(frame.players, frame.active_seat, directionState.direction)
     : null;
-  const nextProjected = Boolean(torchModel && torchModel.nextSeat !== null && !directionState.observed);
-  const arcModel = typeof StudioBoardUX !== "undefined" && StudioBoardUX.arcLayoutModel
-    ? StudioBoardUX.arcLayoutModel(frame.players, { arcMode: state.arcMode, humanSeats: state.humanSeats, focusSeat: state.focusSeat, activeSeat: frame.active_seat })
-    : null;
-  viewLayout = { torch: torchModel, arc: arcModel };
-  syncLayoutToggle();
-  const torchSlot = $("torch-slot");
-  if (torchSlot) {
-    torchSlot.textContent = "";
-    const compass = torchModel ? buildTorchCompass(torchModel, nextProjected) : null;
-    if (compass) {
-      compass.setAttribute("title", `Turn order: ${seatName(torchModel.activeSeat)} is active${torchModel.nextSeat !== null ? ` · next: ${seatName(torchModel.nextSeat)}${nextProjected ? " (projected)" : ""}` : ""}`);
-      torchSlot.append(compass);
-    }
-  }
+  viewLayout = { torch: torchModel, compass: torchModel ? buildTorchCompass(torchModel) : null };
   if (typeof StudioBoardUX !== "undefined" && StudioBoardUX.gridModeClass) {
-    const tableClasses = StudioBoardUX.gridModeClass(frame.players.length, arcModel ? null : state.focusSeat);
-    if (arcModel) tableClasses.push("arc-mode");
-    table.className = tableClasses.join(" ");
+    table.className = StudioBoardUX.gridModeClass(frame.players.length, state.focusSeat).join(" ");
   } else if (table.classList && typeof table.classList.toggle === "function") {
     table.classList.toggle("one", frame.players.length <= 1);
   } else {
@@ -3691,13 +3665,7 @@ function renderView() {
   const modeBar = $("table-mode-bar");
   if (modeBar) {
     modeBar.textContent = "";
-    if (arcModel) {
-      modeBar.append(
-        h("span", { class: "torch-summary" }, "Arc view: ", h("b", { class: `s${arcModel.baySeat}` }, seatName(arcModel.baySeat)), ` · ${seatLabel(arcModel.baySeat)} in the center bay — another seat's focus button moves it into the bay`),
-        h("button", { type: "button", class: "seat-focus-btn", onclick: () => setArcMode(false) }, "⊞ Grid view (Esc)")
-      );
-      modeBar.hidden = false;
-    } else if (state.focusSeat !== null) {
+    if (state.focusSeat !== null) {
       modeBar.append(
         h("span", null, "Focus view: ", h("b", { class: `s${state.focusSeat}` }, seatName(state.focusSeat)), ` · ${seatLabel(state.focusSeat)}`),
         h("button", { type: "button", class: "seat-focus-btn", onclick: () => toggleFocusSeat(null) }, "⊞ Back to the grid (Esc)")
@@ -3710,7 +3678,7 @@ function renderView() {
   const finished = state.index === state.frames.length - 1 && !state.running;
   const banner = finished ? `banner:${JSON.stringify(state.result)}` : "";
   const humanPendingSeat = state.interactive && state.pendingDecision ? state.pendingDecision.seat : null;
-  const layoutSig = JSON.stringify([state.arcMode, arcModel ? arcModel.baySeat : null, torchModel ? [torchModel.activeSeat, torchModel.nextSeat, torchModel.direction] : null]);
+  const layoutSig = JSON.stringify(torchModel ? [torchModel.activeSeat, torchModel.nextSeat, torchModel.direction] : null);
   const fanSig = (state.fanOpen && state.fanOpen.length) || (state.fanCollapsed && state.fanCollapsed.length) ? JSON.stringify([state.fanOpen, state.fanCollapsed]) : "";
   const stagedSourcesSig = state.stagedHand && Array.isArray(state.stagedHand.sourceObjectIds) ? state.stagedHand.sourceObjectIds : [];
   const waitSeatSig = atLiveTail && state.interactive && state.running && state.pendingDecision ? state.pendingDecision.seat : frame.seat;
@@ -4441,7 +4409,7 @@ async function openGame(gameId) {
   if (typeof disarmAudioLive === "function") disarmAudioLive();
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
-  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, arcMode: false, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
+  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true } });
   if ($("postgame-sheet")) { $("postgame-sheet").hidden = true; $("postgame-sheet").textContent = ""; if ($("postgame-sheet").dataset) delete $("postgame-sheet").dataset.gameId; }
   if ($("log-search")) $("log-search").value = "";
   if (typeof StudioSeatPlate !== "undefined") StudioSeatPlate.resetPulses();
@@ -4976,7 +4944,6 @@ async function listGames(wanted) {
     state.lines = [];
     state.logRuns = [];
     state.focusSeat = null;
-    state.arcMode = false;
     if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
     if ($("replay-timeline")) { $("replay-timeline").hidden = true; $("replay-timeline").textContent = ""; }
     if ($("stack-count")) $("stack-count").textContent = "";
@@ -5015,9 +4982,6 @@ async function start() {
   for (const [delay, label] of SPEEDS) $("speed").append(h("option", { value: String(delay) }, label));
   $("speed").value = String(DEFAULT_AI_DELAY_MS);
   $("speed").title = "Pause before visible AI steps (forced steps and priority passes run without a pause)";
-  // MP-22 (#1947): optional table layout toggle (grid / arc), manual, grid by default
-  if ($("layout-arc")) $("layout-arc").addEventListener("click", () => setArcMode(!state.arcMode));
-  syncLayoutToggle();
   $("speed").addEventListener("change", async () => {
     if (state.interactive && state.running && state.gameId) {
       try { await api(`/api/play/${encodeURIComponent(state.gameId)}/speed`, "POST", { ai_delay_ms: Number($("speed").value) }); } catch (error) { /* ignore speed update errors */ }
@@ -5122,7 +5086,7 @@ async function start() {
   document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === "Enter" || event.key === " ") lastKeyActivateAt = Date.now();
-    if (event.key === "Escape") { if (state.ff && state.ff.on) { endFastForward("stopped by you"); return; } if (cancelActiveDrag(true)) return; if (dismissTargetMode()) return; if (closeBoardMenu(true)) return; if (!$("modal").hidden) { $("modal").hidden = true; finishConfirmModal(false); return; } if (state.arcMode) { setArcMode(false); return; } if (state.focusSeat !== null) { toggleFocusSeat(null); return; } return; }
+    if (event.key === "Escape") { if (state.ff && state.ff.on) { endFastForward("stopped by you"); return; } if (cancelActiveDrag(true)) return; if (dismissTargetMode()) return; if (closeBoardMenu(true)) return; if (!$("modal").hidden) { $("modal").hidden = true; finishConfirmModal(false); return; } if (state.focusSeat !== null) { toggleFocusSeat(null); return; } return; }
     if (event.key === "Tab" && $("modal") && !$("modal").hidden && $("modal-box") && $("modal-box").dataset.confirmOpen === "1") {
       const items = [...$("modal-box").querySelectorAll("button:not([disabled])")];
       if (items.length) {

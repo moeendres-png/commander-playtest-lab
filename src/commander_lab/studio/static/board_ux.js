@@ -32,13 +32,12 @@ const StudioBoardUX = (() => {
     return classes;
   }
 
-  // ---- MP-22 (#1947): passing-torch + arc seat geometry --------------------------------
+  // ---- MP-22 (#1947): passing-torch seat geometry --------------------------------
   // Pure projections of engine-published frame values (active seat, lost flags, the seat
-  // ring). These names are the shared seat-geometry vocabulary of the table: the torch
-  // compass nodes, the arc roles (bay/wing/self) and the seat ring order are what later
-  // overlays (e.g. the #1950 conflict arcs) anchor on. Nothing here computes a rule:
-  // the "next seat" is the next still-alive seat in the observed turn direction, the
-  // direction itself is read off observed active-seat transitions, never decided here.
+  // ring). The torch compass nodes and the seat ring order are the shared seat-geometry
+  // vocabulary later overlays (e.g. the #1950 conflict arcs) anchor on. Nothing here computes
+  // a rule: the "next seat" is a display projection (the next still-alive seat in the
+  // clockwise or, when corroborated, the observed direction); the engine owns the turn order.
 
   function sortedSeatList(players) {
     const seats = (Array.isArray(players) ? players : [])
@@ -72,42 +71,46 @@ const StudioBoardUX = (() => {
     return null;
   }
 
-  // Direction of an observed active-seat transition on the seat ring: +1 when the
-  // shorter way around the ring runs clockwise, -1 counter-clockwise, null when the
-  // step carries no direction information (same seat, exactly opposite seat, invalid).
-  function inferTurnDirection(prevSeat, nextSeat, seatCount) {
+  // Direction credited to one active-seat step: +1 / -1 only when the two seats are ADJACENT on the
+  // ring of seats still in the game at that frame (eliminated seats are skipped), null otherwise
+  // (a jump over a live seat, an eliminated seat on either end, or only two seats left, where both
+  // directions look the same). Extra turns and skipped turns therefore carry no direction.
+  function stepDirection(prevSeat, nextSeat, seatCount, lostSeats) {
     const n = Number(seatCount);
     if (!Number.isInteger(prevSeat) || !Number.isInteger(nextSeat) || prevSeat === nextSeat) return null;
-    if (!Number.isFinite(n) || n < 2 || prevSeat < 0 || nextSeat < 0 || prevSeat >= n || nextSeat >= n) return null;
-    const cw = (nextSeat - prevSeat + n) % n;
-    const ccw = (prevSeat - nextSeat + n) % n;
-    if (cw === ccw) return null;
-    return cw < ccw ? 1 : -1;
+    if (!Number.isFinite(n) || n < 3) return null;
+    const lost = new Set(Array.isArray(lostSeats) ? lostSeats : []);
+    const alive = [];
+    for (let seat = 0; seat < n; seat++) if (!lost.has(seat)) alive.push(seat);
+    const from = alive.indexOf(prevSeat);
+    const to = alive.indexOf(nextSeat);
+    if (from < 0 || to < 0 || alive.length < 3) return null;
+    if ((from + 1) % alive.length === to) return 1;
+    if ((from - 1 + alive.length) % alive.length === to) return -1;
+    return null;
   }
 
-  // Turn-direction display info for a sequence of published active seats (frame
-  // order, oldest first) and the seat the display is anchored on: the direction
-  // the passing-torch display uses, and whether that direction was actually
-  // observed in an active-seat transition. The most recent transition that
-  // differs from the current seat decides; a transition to the exactly opposite
-  // seat carries no direction (inferTurnDirection null), and with no transition
-  // at all there is nothing observed either — in both cases the direction is
-  // the clockwise display projection and `observed` is false, so the UI can
-  // mark the projected next seat as projected. Display projection only — the
-  // engine alone owns the real turn order.
-  function turnDirectionInfo(activeSeats, currentSeat, seatCount) {
-    if (!Number.isInteger(currentSeat)) return { direction: 1, observed: false };
-    const seats = Array.isArray(activeSeats) ? activeSeats : [];
-    for (let i = seats.length - 1; i >= 0; i--) {
-      const prev = seats[i];
-      if (Number.isInteger(prev) && prev !== currentSeat) {
-        const dir = inferTurnDirection(prev, currentSeat, seatCount);
-        return dir === null
-          ? { direction: 1, observed: false }
-          : { direction: dir, observed: true };
+  // Turn-direction display info from the published active seats, oldest first (a plain seat number,
+  // or {seat, lost: [seats out of the game at that frame]}), ending at the current seat. A direction
+  // counts as observed only when the TWO most recent seat changes are both adjacent steps in the same
+  // direction on the ring of seats still in the game; one step, a jump, an extra turn or an
+  // eliminated seat in between leaves it a clockwise projection (observed: false). Even when observed
+  // the next seat stays a display projection: the engine alone owns the real turn order.
+  function turnDirectionInfo(history, currentSeat, seatCount) {
+    const fallback = { direction: 1, observed: false };
+    if (!Number.isInteger(currentSeat)) return fallback;
+    const entries = (Array.isArray(history) ? history : [])
+      .map((e) => (e && typeof e === "object" ? { seat: e.seat, lost: e.lost } : { seat: e, lost: [] }))
+      .filter((e) => Number.isInteger(e.seat));
+    const steps = [];
+    for (let i = 1; i < entries.length; i++) {
+      if (entries[i].seat !== entries[i - 1].seat) {
+        steps.push(stepDirection(entries[i - 1].seat, entries[i].seat, seatCount, entries[i].lost));
       }
     }
-    return { direction: 1, observed: false };
+    if (!entries.length || entries[entries.length - 1].seat !== currentSeat || steps.length < 2) return fallback;
+    const [before, last] = steps.slice(-2);
+    return last !== null && before === last ? { direction: last, observed: true } : fallback;
   }
 
   const TORCH_VIEWBOX = 100;
@@ -162,55 +165,6 @@ const StudioBoardUX = (() => {
       arcPath = `M ${start.x} ${start.y} A ${TORCH_ARC_RADIUS} ${TORCH_ARC_RADIUS} 0 ${largeArc} ${sweep} ${end.x} ${end.y}`;
     }
     return { activeSeat, nextSeat, direction: dir, seatCount, nodes, arcPath };
-  }
-
-  const ARC_MAX_LIFT_PX = 28;
-
-  // Horseshoe lift of a wing panel: the middle wing sits highest, the outer wings
-  // drop by up to ARC_MAX_LIFT_PX (a shallow parabola over the wing row).
-  function arcWingLiftPx(wingIndex, wingCount) {
-    if (!Number.isInteger(wingIndex) || !Number.isInteger(wingCount) || wingCount <= 1) return 0;
-    if (wingIndex < 0 || wingIndex >= wingCount) return 0;
-    const t = wingIndex / (wingCount - 1);
-    return Math.round(ARC_MAX_LIFT_PX * Math.pow(2 * t - 1, 2));
-  }
-
-  // Arc-focus layout: one seat in the central bay, the human seats on the near row,
-  // every other seat a wing panel along the horseshoe arc. The bay is the focused
-  // seat when one is chosen, else the active opponent, else the first non-human
-  // seat. Pure role assignment; partie.js turns roles into classes and wing lift.
-  function arcLayoutModel(players, opts) {
-    const o = opts && typeof opts === "object" ? opts : {};
-    if (!o.arcMode) return null;
-    const seats = sortedSeatList(players);
-    if (seats.length < 3) return null;
-    const humanSeats = new Set(Array.isArray(o.humanSeats) ? o.humanSeats : []);
-    let baySeat;
-    if (Number.isInteger(o.focusSeat) && seats.includes(o.focusSeat)) {
-      baySeat = o.focusSeat;
-    } else if (Number.isInteger(o.activeSeat) && seats.includes(o.activeSeat) && !humanSeats.has(o.activeSeat)) {
-      baySeat = o.activeSeat;
-    } else {
-      baySeat = seats.find((s) => !humanSeats.has(s)) ?? seats[0];
-    }
-    const wingSeats = seats.filter((s) => s !== baySeat && !humanSeats.has(s));
-    const roles = {};
-    for (const seat of seats) {
-      if (seat === baySeat) {
-        roles[seat] = { role: "bay", wingIndex: null, wingCount: wingSeats.length, liftPx: 0 };
-      } else if (humanSeats.has(seat)) {
-        roles[seat] = { role: "self", wingIndex: null, wingCount: wingSeats.length, liftPx: 0 };
-      } else {
-        const wingIndex = wingSeats.indexOf(seat);
-        roles[seat] = {
-          role: "wing",
-          wingIndex,
-          wingCount: wingSeats.length,
-          liftPx: arcWingLiftPx(wingIndex, wingSeats.length),
-        };
-      }
-    }
-    return { baySeat, wingSeats, roles };
   }
 
   // Never render negative life values on eliminated seats (#1824).
@@ -743,12 +697,9 @@ const StudioBoardUX = (() => {
     gridModeClass,
     sortedSeatList,
     nextSeatInTurn,
-    inferTurnDirection,
     turnDirectionInfo,
     compassPoint,
     torchModel,
-    arcWingLiftPx,
-    arcLayoutModel,
     lifeStatus,
     extractCardFromStackName,
     detectCastingSeat,

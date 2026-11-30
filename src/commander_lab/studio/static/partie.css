@@ -365,15 +365,14 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .pill.casting{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--panel2));color:var(--text);font-weight:700}
 
 
-/* Passing torch, turn-order compass and optional arc layout (#1947, MP-22). Display only, from published
-   frame values (active seat, eliminated seats, observed turn direction). Geometry-free: the torch
-   changes colours and outlines only (no size, margin, padding or border-width change, no animation,
-   no layer promotion), so a seat plate has the same rect with and without it. The arc layout is a manual
-   toggle, off by default. The block sits in the layout section, not at the end of the file, so it does
-   not collide with the MP-23 playmat block. */
-.seat.torch-active{border-color:var(--warn);box-shadow:0 0 0 2px var(--warn),0 0 18px color-mix(in srgb,var(--warn) 45%,transparent)}
-.seat.torch-next{border-style:dashed;border-color:color-mix(in srgb,var(--warn) 70%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--warn) 55%,transparent)}
-.torch-compass{width:30px;height:30px;flex:0 0 auto;vertical-align:middle}
+/* Passing torch and turn-order compass (#1947, MP-22). Display only, from published frame values (active
+   seat, eliminated seats). Geometry-free: the torch changes colours and outlines only (no size, margin,
+   padding or border-width change, no animation, no layer promotion), so a seat plate has the same rect
+   with and without it, and it never overrides the casting / waiting / human-turn seat states. The block
+   sits in the layout section, not at the end of the file, so it does not collide with the MP-23 block. */
+.seat.torch-active:not(.casting-spotlight):not(.human-turn):not(.waiting-decision){border-color:var(--warn);box-shadow:0 0 0 2px var(--warn),0 0 18px color-mix(in srgb,var(--warn) 45%,transparent)}
+.seat.torch-next:not(.casting-spotlight):not(.human-turn):not(.waiting-decision){border-style:dashed;border-color:color-mix(in srgb,var(--warn) 70%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--warn) 55%,transparent)}
+.torch-compass{width:24px;height:24px;flex:0 0 auto}
 .torch-ring{fill:none;stroke:var(--line);stroke-width:1.5}
 .torch-arc{fill:none;stroke:var(--warn);stroke-width:2;stroke-linecap:round}
 .torch-arrow-head{fill:var(--warn)}
@@ -381,20 +380,6 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .torch-node.active{fill:var(--warn);stroke:var(--warn)}
 .torch-node.next{stroke:var(--warn);stroke-width:2;stroke-dasharray:3 2}
 .torch-node.out{opacity:.35}
-.torch-node-label{fill:var(--text);font-size:9px;font-weight:700;text-anchor:middle;pointer-events:none}
-.torch-node-label.active{fill:var(--gold-fg)}
-.torch-summary{font-variant-numeric:tabular-nums}
-#layout-arc[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
-#table.arc-mode{grid-template-columns:repeat(4,minmax(0,1fr))}
-.seat.arc-wing{order:1}
-.seat.arc-bay{order:2;grid-column:2/4;padding:var(--s3);border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
-.seat.arc-bay .card,.seat.arc-bay .card img,.seat.arc-bay .card .nocard{width:92px}
-.seat.arc-bay .card img,.seat.arc-bay .card .nocard{height:128px}
-.seat.arc-bay .card.tapped{width:128px;height:92px}
-.seat.arc-bay .card.tapped img,.seat.arc-bay .card.tapped .nocard{left:18px;top:-18px}
-.seat.arc-self{order:3;grid-column:1/-1}
-@media (max-width:1180px){#table.arc-mode{grid-template-columns:repeat(2,minmax(0,1fr))}.seat.arc-bay{grid-column:1/-1}}
-@media (max-width:1000px){#table.arc-mode{grid-template-columns:1fr}.seat.arc-bay,.seat.arc-self{grid-column:auto}.seat.arc-wing{margin-top:0!important}}
 
 /* Geordneter Stapel & Icon-Kachel-Verlauf mit Trigger-Faltung (#1825) */
 .stack-item{cursor:pointer}
