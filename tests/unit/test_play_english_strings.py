@@ -88,6 +88,10 @@ ALLOWED_LITERALS: dict[str, str] = {
         "data sentinel: the server (games.py, postgame.py) writes it for a hidden card and recorded "
         "game logs contain it; the page compares against it and never shows it as text"
     ),
+    "Sitz ${p.seat + 1}": (
+        "data: seat reference form in the event text of games recorded before the English switch; "
+        "the ticker target resolver (board_ux.js, #1943) compares against it and never shows it as text"
+    ),
 }
 
 # Exact Python string constants of games.py / play.py / postgame.py that may stay German.
