@@ -1688,7 +1688,7 @@ def test_badge_wiring_static_guards() -> None:
     autopay = js.index("maybeAutoPayMana(pending)) return")
     assert autopay < hook
     # the fan state is part of the seat render key, or collapsing a fan would not redraw
-    assert "previewSig, fanSig]" in js
+    assert "previewSig, fanSig," in js
 
     grouped_src = _slice(js, "function grouped(cards) {", "function permanentTile(")
     assert "state.click.objects" not in grouped_src  # the click split is superseded by the grammar

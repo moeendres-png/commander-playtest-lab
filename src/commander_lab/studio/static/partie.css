@@ -368,7 +368,7 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 /* Passing torch, turn-order compass and optional arc layout (#1947, MP-22). Display only, from published
    frame values (active seat, eliminated seats, observed turn direction). Geometry-free: the torch
    changes colours and outlines only (no size, margin, padding or border-width change, no animation,
-   no will-change), so a seat plate has the same rect with and without it. The arc layout is a manual
+   no layer promotion), so a seat plate has the same rect with and without it. The arc layout is a manual
    toggle, off by default. The block sits in the layout section, not at the end of the file, so it does
    not collide with the MP-23 playmat block. */
 .seat.torch-active{border-color:var(--warn);box-shadow:0 0 0 2px var(--warn),0 0 18px color-mix(in srgb,var(--warn) 45%,transparent)}
@@ -384,8 +384,7 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .torch-node-label{fill:var(--text);font-size:9px;font-weight:700;text-anchor:middle;pointer-events:none}
 .torch-node-label.active{fill:var(--gold-fg)}
 .torch-summary{font-variant-numeric:tabular-nums}
-.layout-toggle{display:inline-flex;gap:var(--sp-1);align-items:center}
-.layout-toggle button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
+#layout-arc[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
 #table.arc-mode{grid-template-columns:repeat(4,minmax(0,1fr))}
 .seat.arc-wing{order:1}
 .seat.arc-bay{order:2;grid-column:2/4;padding:var(--s3);border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}

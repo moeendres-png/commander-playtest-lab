@@ -1459,9 +1459,7 @@ function fortressLineNode(fortress, lifeInfo) {
 // compass in the controls row; it never switches the view, and the focus lock stays manual.
 let viewLayout = { torch: null, arc: null };
 function syncLayoutToggle() {
-  const gridBtn = $("layout-grid");
   const arcBtn = $("layout-arc");
-  if (gridBtn) gridBtn.setAttribute("aria-pressed", state.arcMode ? "false" : "true");
   if (arcBtn) arcBtn.setAttribute("aria-pressed", state.arcMode ? "true" : "false");
 }
 function setArcMode(on) {
@@ -5018,8 +5016,7 @@ async function start() {
   $("speed").value = String(DEFAULT_AI_DELAY_MS);
   $("speed").title = "Pause before visible AI steps (forced steps and priority passes run without a pause)";
   // MP-22 (#1947): optional table layout toggle (grid / arc), manual, grid by default
-  if ($("layout-grid")) $("layout-grid").addEventListener("click", () => setArcMode(false));
-  if ($("layout-arc")) $("layout-arc").addEventListener("click", () => setArcMode(true));
+  if ($("layout-arc")) $("layout-arc").addEventListener("click", () => setArcMode(!state.arcMode));
   syncLayoutToggle();
   $("speed").addEventListener("change", async () => {
     if (state.interactive && state.running && state.gameId) {

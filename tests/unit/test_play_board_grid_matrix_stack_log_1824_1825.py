@@ -644,10 +644,11 @@ def test_partie_torch_arc_static_wiring() -> None:
     partie_html = (STATIC / "partie.html").read_text(encoding="utf-8")
     board_js = (STATIC / "board_ux.js").read_text(encoding="utf-8")
 
-    # The layout toggle sits next to the standard controls (grid by default); both buttons are wired.
-    assert 'id="layout-grid"' in partie_html and 'aria-pressed="true"' in partie_html
-    assert 'id="layout-arc"' in partie_html
-    assert "setArcMode(true)" in partie_js and "setArcMode(false)" in partie_js
+    # One optional Arc toggle sits next to the standard controls (grid by default, off); Esc and the
+    # mode bar button leave it. The controls row stays as wide as before otherwise (one small button).
+    assert 'id="layout-arc"' in partie_html and 'id="layout-grid"' not in partie_html
+    assert 'aria-pressed="false"' in partie_html
+    assert "setArcMode(!state.arcMode)" in partie_js and "setArcMode(false)" in partie_js
     assert "arcMode: false" in partie_js
     assert "syncLayoutToggle" in partie_js
 
@@ -676,7 +677,7 @@ def test_partie_torch_arc_static_wiring() -> None:
     assert ".seat.torch-active{border-color:var(--warn)" in partie_css
     assert ".torch-arc{fill:none;stroke:var(--warn);stroke-width:2" in partie_css
     torch_rules = "".join(
-        line for line in partie_css.splitlines() if "torch" in line or "layout-toggle" in line
+        line for line in partie_css.splitlines() if "torch" in line or "#layout-arc" in line
     )
     for forbidden in ("filter:", "will-change", "animation", "transition", "@keyframes"):
         assert forbidden not in torch_rules, forbidden
