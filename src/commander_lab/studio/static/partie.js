@@ -40,7 +40,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", logPinned: false, seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0, appliedTable: null, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, grudgeSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", logPinned: false, seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0, appliedTable: null, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -482,7 +482,7 @@ function resolveTargetSourceAnchor(anchor) {
 }
 function ensureArrowMarkers(svg) {
   const defs = document.createElementNS(SVG_NS, "defs");
-  const colors = { target: "var(--accent)", attack: "var(--bad)", block: "var(--good)", spell: "var(--warn)", land: "var(--warn)", action: "var(--warn)" };
+  const colors = { target: "var(--accent)", attack: "var(--bad)", block: "var(--good)", spell: "var(--warn)", land: "var(--warn)", action: "var(--warn)", grudge: "var(--warn)" };
   for (const [kind, color] of Object.entries(colors)) {
     const marker = document.createElementNS(SVG_NS, "marker");
     marker.setAttribute("id", `arrow-head-${kind}`);
@@ -759,6 +759,44 @@ function drawBlockLinks() {
         appendCurvedArrow(svg, src.x, src.y, state.targetPointer.x, state.targetPointer.y, "target", true);
       }
     }
+  }
+}
+// MP-25 (#1950): the grudge web of the toggled seat on its own overlay — at most
+// the GRUDGE_ARC_LIMIT strongest directed conflict arcs with fact labels, drawn
+// from the seat panels' DOM anchors. Zero prompt overlay: while the human
+// decision prompt is open at the live tail, the overlay stays empty.
+function drawGrudgeLinks() {
+  const svg = $("grudge-links");
+  if (!svg) return;
+  svg.textContent = "";
+  if (!Number.isInteger(state.grudgeSeat)) return;
+  if (typeof document.createElementNS !== "function") return;
+  const promptOpen = Boolean(state.interactive && state.running && state.pendingDecision && state.index >= Math.max(0, state.frames.length - 1));
+  if (promptOpen) return;
+  if (typeof StudioBoardUX === "undefined" || !StudioBoardUX.buildGrudgeWeb || !StudioBoardUX.grudgeArcsForSeat) return;
+  const frame = currentFrameObj();
+  if (!frame) return;
+  const web = StudioBoardUX.buildGrudgeWeb(frame, seatName);
+  if (!web) return;
+  const arcs = StudioBoardUX.grudgeArcsForSeat(web, state.grudgeSeat);
+  if (!arcs.length) return;
+  ensureArrowMarkers(svg);
+  for (const arc of arcs) {
+    const fromC = visibleCenterOfEl(elementForBoardTarget({ type: "seat", seat: arc.from }));
+    const toC = visibleCenterOfEl(elementForBoardTarget({ type: "seat", seat: arc.to }));
+    if (!fromC || !toC) continue;
+    appendCurvedArrow(svg, fromC.x, fromC.y, toC.x, toC.y, "grudge", false);
+    const geom = typeof StudioDragTargetUX !== "undefined" && StudioDragTargetUX.computeCurvedArrowPath
+      ? StudioDragTargetUX.computeCurvedArrowPath(fromC.x, fromC.y, toC.x, toC.y)
+      : null;
+    if (!geom) continue;
+    // Midpoint of the quadratic curve at t = 0.5: 0.25*P0 + 0.5*C + 0.25*P2.
+    const label = document.createElementNS(SVG_NS, "text");
+    label.setAttribute("class", "grudge-arc-label");
+    label.setAttribute("x", String(Math.round(0.25 * fromC.x + 0.5 * geom.cx + 0.25 * toC.x)));
+    label.setAttribute("y", String(Math.round(0.25 * fromC.y + 0.5 * geom.cy + 0.25 * toC.y)));
+    label.textContent = arc.label;
+    svg.append(label);
   }
 }
 const BAR_HINTS = {
@@ -1454,6 +1492,13 @@ function toggleFocusSeat(seat) {
   closeBoardMenu(false);
   render();
 }
+// MP-25 (#1950): toggle the grudge web of one seat (its strongest directed
+// conflict arcs, engine-published commander damage only).
+function toggleGrudgeSeat(seat) {
+  state.grudgeSeat = Number.isInteger(seat) && state.grudgeSeat !== seat ? seat : null;
+  closeBoardMenu(false);
+  render();
+}
 function fortressLineNode(fortress, lifeInfo) {
   // The fill width is set as a DOM property, not an inline style attribute
   // (the static guards ban inline style keys in the studio JS).
@@ -1705,6 +1750,12 @@ function seatPanel(player, frame) {
           : null;
       }).filter(Boolean)
     : [];
+  const grudgeWeb = typeof StudioBoardUX !== "undefined" && StudioBoardUX.buildGrudgeWeb
+    ? StudioBoardUX.buildGrudgeWeb(frame, seatName)
+    : null;
+  const grudgeArcs = grudgeWeb && StudioBoardUX.grudgeArcsForSeat
+    ? StudioBoardUX.grudgeArcsForSeat(grudgeWeb, player.seat)
+    : [];
   const seatCombatEff = state.combatPreview && state.combatPreview.seatEffects
     ? state.combatPreview.seatEffects[player.seat]
     : null;
@@ -1738,6 +1789,15 @@ function seatPanel(player, frame) {
         : h("span", { class: "stat" }, `Mana ${Object.entries(player.mana_pool).map(([color, amount]) => `${amount} ${POOL_COLORS[color] || color}`).join(", ")}`))
     : null;
   if (typeof StudioSeatPlate === "undefined") noteMissingModule("seat_plate.js");
+  // MP-25 (#1950): the grudge toggle rides in the plate's extra nodes, next to the focus button;
+  // the arcs themselves render as board links (drawGrudgeLinks) while state.grudgeSeat is this seat.
+  const grudgeNode = !isPlaque && grudgeArcs.length ? h("button", {
+    type: "button",
+    class: "seat-grudge-btn",
+    "aria-pressed": state.grudgeSeat === player.seat ? "true" : "false",
+    title: "Public conflict arcs for this seat — engine-published commander damage only",
+    onclick: () => toggleGrudgeSeat(player.seat)
+  }, state.grudgeSeat === player.seat ? "Hide grudges" : "Grudges") : null;
   const plateArgs = {
     seat: player.seat,
     own: ownSeat,
@@ -1752,7 +1812,7 @@ function seatPanel(player, frame) {
     onMatrix: () => showCommanderMatrix(frame),
     statusNodes: [seatDeltaPill, tickerHit ? h("span", { class: "pill bad ticker-lethal-chip", "data-ticker-lethal": String(player.seat), title: tickerHit.lethalText }, `💀 ${tickerHit.sumText}`) : null, ...shownStatus.map((entry) => entry[1])].filter(Boolean),
     maxChips: narrowPlate ? 1 : 2,
-    extraNodes: [poolNode].filter(Boolean),
+    extraNodes: [poolNode, grudgeNode].filter(Boolean),
     pickNode: seatAnswerable ? h("button", {
       type: "button",
       class: `seat-pick${entryPicked(seatClick) ? " picked" : ""}`,
@@ -3845,6 +3905,9 @@ function renderView() {
   if (state.focusSeat !== null && !frame.players.some((p) => p.seat === state.focusSeat)) {
     state.focusSeat = null;
   }
+  if (state.grudgeSeat !== null && !frame.players.some((p) => p.seat === state.grudgeSeat)) {
+    state.grudgeSeat = null;
+  }
   // MP-22 (#1947): passing-torch projection for this frame. The torch never changes the layout or the
   // view; the next seat is always a projection of the ring order (the engine owns the turn order).
   const directionState = turnDirectionState(frame);
@@ -4010,6 +4073,7 @@ function renderView() {
     if (owner) { showZone(owner, openName); $("modal-box").dataset.sig = clickSig; }
   }
   drawBlockLinks();
+  if (typeof drawGrudgeLinks === "function") drawGrudgeLinks();
   if (typeof renderPhaseBar === "function") renderPhaseBar(frame, atLiveTail);
   if (typeof renderDecisionBar === "function") renderDecisionBar(frame, atLiveTail);
   if (typeof renderPrecommitGuard === "function") renderPrecommitGuard();
@@ -4716,7 +4780,7 @@ async function openGame(gameId) {
   if (typeof disarmAudioLive === "function") disarmAudioLive();
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
-  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], appliedTable: null, header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, recapTracker: null, recapCursor: 0, recapChips: [], ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } });
+  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, grudgeSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], appliedTable: null, header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, recapTracker: null, recapCursor: 0, recapChips: [], ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } });
   if ($("postgame-sheet")) { $("postgame-sheet").hidden = true; $("postgame-sheet").textContent = ""; if ($("postgame-sheet").dataset) delete $("postgame-sheet").dataset.gameId; }
   if (typeof renderRecapRail === "function") renderRecapRail();
   if ($("log-search")) $("log-search").value = "";
@@ -5459,6 +5523,7 @@ async function listGames(wanted) {
     if (typeof resetRecap === "function") resetRecap();
     if (typeof resetDirector === "function") resetDirector();
     state.focusSeat = null;
+    state.grudgeSeat = null;
     if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
     if ($("replay-timeline")) { $("replay-timeline").hidden = true; $("replay-timeline").textContent = ""; }
     if ($("stack-count")) $("stack-count").textContent = "";
@@ -5697,6 +5762,7 @@ async function start() {
     state.targetPointer = inTable ? { x: event.clientX, y: event.clientY } : null;
     syncHoverHighlights();
     drawBlockLinks();
+    if (typeof drawGrudgeLinks === "function") drawGrudgeLinks();
   }, { passive: true });
   // A click on any decision control while a run is going stops the run (the click itself still works).
   document.addEventListener("click", (event) => {
@@ -5707,9 +5773,9 @@ async function start() {
   document.addEventListener("click", (event) => {
     if (!$("board-menu").hidden && !event.target.closest("#board-menu, .clickable, .seat-pick")) closeBoardMenu(false);
   });
-  $("table").addEventListener("scroll", () => { closeBoardMenu(false); drawBlockLinks(); }, { passive: true });
-  if ($("side")) $("side").addEventListener("scroll", () => { closeBoardMenu(false); drawBlockLinks(); }, { passive: true });
-  window.addEventListener("resize", () => { closeBoardMenu(false); drawBlockLinks(); });
+  $("table").addEventListener("scroll", () => { closeBoardMenu(false); drawBlockLinks(); if (typeof drawGrudgeLinks === "function") drawGrudgeLinks(); }, { passive: true });
+  if ($("side")) $("side").addEventListener("scroll", () => { closeBoardMenu(false); drawBlockLinks(); if (typeof drawGrudgeLinks === "function") drawGrudgeLinks(); }, { passive: true });
+  window.addEventListener("resize", () => { closeBoardMenu(false); drawBlockLinks(); if (typeof drawGrudgeLinks === "function") drawGrudgeLinks(); });
   if ($("log-search")) {
     $("log-search").addEventListener("input", () => {
       state.logQuery = $("log-search").value || "";
