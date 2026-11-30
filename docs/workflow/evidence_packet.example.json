@@ -1,0 +1,1 @@
+{"delta_files":["scripts/example.py","tests/unit/test_example.py"],"findings":[],"gate_verdicts":{"infrastructure":"UNKNOWN","quality":"PASS","security":"PASS"},"head_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tests_failed":0,"tests_run":12}

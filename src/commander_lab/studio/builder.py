@@ -887,7 +887,10 @@ def _unowned_pool_cards(
                 "basic": type_line.startswith("Basic ") and "Land" in type_line,
                 "produced_mana": row["produced_mana"] or "",
                 "edhrec_rank": row["edhrec_rank"],
-                "game_changer": bool(row["game_changer"]),
+                # None stays None: an unpublished flag is unknown, never a flattened "no".
+                "game_changer": (
+                    None if row["game_changer"] is None else bool(row["game_changer"])
+                ),
                 "has_back": image_url_back is not None,
                 "has_image": image_url_front is not None,
                 "image_url_front": image_url_front,
@@ -1052,7 +1055,10 @@ def pool_cards(
                 "basic": bool(row["is_basic_land"]),
                 "produced_mana": row["produced_mana"] or "",
                 "edhrec_rank": row["edhrec_rank"],
-                "game_changer": bool(row["game_changer"]),
+                # None stays None: an unpublished flag is unknown, never a flattened "no".
+                "game_changer": (
+                    None if row["game_changer"] is None else bool(row["game_changer"])
+                ),
                 "has_back": image_url_back is not None,
                 "has_image": image_url_front is not None,
                 "image_url_front": image_url_front,

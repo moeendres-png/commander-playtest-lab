@@ -86,6 +86,373 @@ const StudioDeckHud = (() => {
     };
   }
 
+  // Deck health strip (Bold-UX B1): a condensed re-presentation of figures the Numbers,
+  // Build plan and Facts tabs already publish (it shows no castability probabilities). Pips,
+  // sources, lands and the curve are a JS port of builder.deck_shape, mirrored by
+  // test_studio_deck_health_b1.py; roles follow deck_roles and Game Changers deck_facts. All
+  // are counted locally from the pool card fields, so the strip always describes the visible
+  // list. No new figure is invented and no score is computed; what a source does not
+  // publish stays "unknown" (a card without any role tag is unknown, never a count of 0).
+  const HEALTH_ROLE_KEYS = ["ramp", "card_draw", "removal", "board_wipe"];
+  const HEALTH_ROLE_LABELS = { ramp: "Ramp", card_draw: "Card draw", removal: "Removal", board_wipe: "Board wipe" };
+  const HEALTH_SOURCE_KEYS = ["W", "U", "B", "R", "G", "C"];
+
+  function formatFlex(value) {
+    if (typeof StudioUI !== "undefined" && typeof StudioUI.numFlex === "function") {
+      return StudioUI.numFlex(value);
+    }
+    return formatNum(value, 1);
+  }
+
+  // identityLetters: the commander's colour identity (WUBRG); empty = no filter, as in
+  // builder.shape. commanderCards count only toward the Game Changer line, whose published
+  // count includes the commander (deck_facts: "Commander eingeschlossen").
+  function healthSummary(cards, qtyOf, identityLetters, commanderCards) {
+    const identity = new Set((identityLetters || []).filter((letter) => "WUBRG".includes(letter)));
+    const pips = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+    const sources = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+    const roles = {};
+    const curve = [0, 0, 0, 0, 0, 0, 0, 0];
+    let total = 0;
+    let lands = 0;
+    let nonLands = 0;
+    let mvSum = 0;
+    let rolesTagged = 0;
+    let gcCount = 0;
+    let gcUnknown = 0;
+    let gcOf = 0;
+    // The payload carries the flag as the card data publishes it: true/1 count,
+    // null (or a missing field) is unknown, false/0 is a published "no" — the
+    // deck_facts semantics (``in (1, True)`` counts, ``is None`` is unknown).
+    const countGameChanger = (card, q) => {
+      gcOf += q;
+      if (card.game_changer === true || card.game_changer === 1) gcCount += q;
+      else if (card.game_changer === null || card.game_changer === undefined) gcUnknown += q;
+    };
+    for (const card of cards || []) {
+      if (!card) continue;
+      const q = typeof qtyOf === "function" ? Number(qtyOf(card.card_id)) || 0 : 1;
+      if (q <= 0) continue;
+      total += q;
+      countGameChanger(card, q);
+      const produced = String(card.produced_mana || "");
+      for (const letter of produced) {
+        if (!(letter in sources)) continue;
+        if (!identity.size || identity.has(letter) || letter === "C") sources[letter] += q;
+      }
+      if (Array.isArray(card.roles) && card.roles.length) rolesTagged += q;
+      for (const role of card.roles || []) {
+        roles[role] = (roles[role] || 0) + q;
+      }
+      if ((card.group || "Other") === "Land") {
+        lands += q;
+        continue;
+      }
+      nonLands += q;
+      const mv = Number.isFinite(Number(card.mana_value)) ? Math.max(0, Number(card.mana_value)) : 0;
+      mvSum += mv * q;
+      curve[Math.min(7, Math.floor(mv))] += q;
+      const front = String(card.mana_cost || "").split(" // ")[0];
+      const symbols = front.match(/\{([^}]+)\}/g) || [];
+      for (const token of symbols) {
+        const parts = token.slice(1, -1).toUpperCase().split("/");
+        for (const letter of ["W", "U", "B", "R", "G"]) {
+          if (parts.includes(letter)) pips[letter] += q;
+        }
+      }
+    }
+    for (const card of commanderCards || []) {
+      if (card) countGameChanger(card, 1);
+    }
+    return {
+      total,
+      lands,
+      nonLands,
+      curve,
+      avgMv: nonLands > 0 ? mvSum / nonLands : null,
+      pips,
+      sources,
+      roles,
+      rolesTagged,
+      gameChangers: { count: gcCount, unknown: gcUnknown, of: gcOf },
+    };
+  }
+
+  function healthSpan(value) {
+    if (!value || typeof value !== "object") return null;
+    const median = Number(value.median);
+    const p25 = Number(value.p25);
+    const p75 = Number(value.p75);
+    if (![median, p25, p75].every(Number.isFinite)) return null;
+    return { median, p25, p75 };
+  }
+
+  // The comparison bands the Build plan and the Numbers tab publish: the cohort row of
+  // state.shapes for the active cohort (median and middle half p25-p75 per figure).
+  function healthBands(state) {
+    if (!state || !Array.isArray(state.shapes)) return null;
+    const row = state.shapes.find((item) => item && item.cohort === state.cohort);
+    if (!row) return null;
+    const roles = {};
+    for (const key of HEALTH_ROLE_KEYS) roles[key] = healthSpan(row.roles ? row.roles[key] : null);
+    return {
+      cohort: row.cohort,
+      decks: typeof row.decks === "number" ? row.decks : null,
+      decksCounted: typeof row.decks_counted === "number" ? row.decks_counted : null,
+      lands: healthSpan(row.lands),
+      roles,
+    };
+  }
+
+  // Bar geometry for the focus roles: the fill is the deck count, the band zone is the
+  // cohort middle half. All four rows share one scale (the largest count or band edge in
+  // the strip) so the eye compares positions across roles, not a verdict.
+  function healthRoleRows(summary, bands) {
+    const rows = HEALTH_ROLE_KEYS.map((role) => ({
+      role,
+      label: HEALTH_ROLE_LABELS[role],
+      count: (summary && summary.roles && summary.roles[role]) || 0,
+      span: bands ? bands.roles[role] : null,
+    }));
+    const max = Math.max(1, ...rows.map((row) => Math.max(row.count, row.span ? row.span.p75 : 0)));
+    const pct = (value) => Math.max(0, Math.min(100, Math.round((100 * value) / max)));
+    for (const row of rows) {
+      row.fillPct = pct(row.count);
+      row.bandLeftPct = row.span ? pct(row.span.p25) : null;
+      row.bandWidthPct = row.span ? Math.max(0, pct(row.span.p75) - pct(row.span.p25)) : null;
+    }
+    return rows;
+  }
+
+  // The combo short form of the Facts tab, from the combo state the save round-trip
+  // already published; without a stored list the count is unknown, never 0.
+  function healthComboFacts(state) {
+    const combos = state ? state.combos : null;
+    if (!combos || !combos.listed) return null;
+    return {
+      listed: combos.listed,
+      complete: Array.isArray(combos.complete) ? combos.complete.length : 0,
+      oneMissing: Array.isArray(combos.one_missing) ? combos.one_missing.length : 0,
+    };
+  }
+
+  // The Details toggle is remembered per browser; storage that is missing or blocked just
+  // leaves the strip collapsed.
+  const HEALTH_OPEN_KEY = "studio.builder.health-open";
+  function readHealthOpen() {
+    try {
+      return typeof localStorage !== "undefined" && localStorage.getItem(HEALTH_OPEN_KEY) === "1";
+    } catch (error) {
+      return false;
+    }
+  }
+  function writeHealthOpen(open) {
+    try {
+      if (typeof localStorage !== "undefined") localStorage.setItem(HEALTH_OPEN_KEY, open ? "1" : "0");
+    } catch (error) {
+      // storage blocked: the toggle still works for this render
+    }
+  }
+
+  function renderHealth(deps) {
+    const { h, state } = deps;
+    const cards = deps.deckCards();
+    const commanderCards = ((state && state.commanderIds) || [])
+      .map((id) => state.byId.get(id))
+      .filter(Boolean);
+    const identity = [];
+    for (const card of commanderCards) {
+      for (const letter of String(card.colors || "")) {
+        if ("WUBRG".includes(letter) && !identity.includes(letter)) identity.push(letter);
+      }
+    }
+    const hs = healthSummary(cards, deps.qty, identity, commanderCards);
+    const bands = healthBands(state);
+    const combos = healthComboFacts(state);
+
+    const maxCurve = Math.max(1, ...hs.curve);
+    const spark = h(
+      "div",
+      { class: "hud-health-spark", "aria-hidden": "true" },
+      hs.curve.map((val) => {
+        const col = h("div", {});
+        col.style.setProperty("--h", `${Math.max(0, Math.min(100, Math.round((100 * val) / maxCurve)))}%`);
+        return col;
+      })
+    );
+    const curveCell = h(
+      "div",
+      { class: "hud-health-cell" },
+      h("span", { class: "hud-health-label" }, "Mana curve"),
+      spark,
+      h("span", {}, `Avg. MV ${hs.avgMv === null ? "–" : formatNum(hs.avgMv, 2)} · ${formatNum(hs.nonLands, 0)} non-lands`)
+    );
+
+    const pipRows = HEALTH_SOURCE_KEYS.filter((key) => hs.pips[key] || hs.sources[key]).map((key) =>
+      h(
+        "div",
+        { class: "hud-health-piprow" },
+        h("span", { class: `ms ms-${key}` }, key),
+        h(
+          "span",
+          {},
+          key in hs.pips
+            ? `${formatNum(hs.pips[key], 0)} pips · ${formatNum(hs.sources[key], 0)} sources`
+            : `${formatNum(hs.sources[key], 0)} sources`
+        )
+      )
+    );
+    const pipsCell = h(
+      "div",
+      {
+        class: "hud-health-cell",
+        title: "Coloured symbols in non-land costs vs cards that can produce the colour — the pairing of the Numbers tab; sources include lands and other producers, filtered to the commander's colour identity",
+      },
+      h("span", { class: "hud-health-label" }, "Pips vs sources"),
+      pipRows.length ? pipRows : h("span", { class: "muted" }, "–")
+    );
+
+    const landBandText =
+      bands && bands.lands
+        ? `cohort median ${formatFlex(bands.lands.median)} (middle half ${formatFlex(bands.lands.p25)}–${formatFlex(bands.lands.p75)})`
+        : "comparison unknown";
+    const landCountText =
+      bands && bands.decksCounted !== null ? ` · n = ${formatNum(bands.decksCounted, 0)} decks counted` : "";
+    const landsTitle = !bands
+      ? "No comparison data for the active cohort"
+      : bands.decksCounted === null
+        ? `Comparison group: ${bands.cohort} (decks counted unknown)`
+        : `Comparison group: ${bands.cohort} (${formatNum(bands.decksCounted, 0)} of ${bands.decks === null ? "unknown" : formatNum(bands.decks, 0)} decks counted)`;
+    const landsCell = h(
+      "div",
+      {
+        class: "hud-health-cell",
+        title: landsTitle,
+      },
+      h("span", { class: "hud-health-label" }, "Lands"),
+      h("span", {}, `${formatNum(hs.lands, 0)} lands · ${landBandText}${landCountText}`)
+    );
+
+    // A deck whose cards carry no role tag at all has unknown roles, not zero of each.
+    const rolesKnown = hs.rolesTagged > 0;
+    const roleRows = healthRoleRows(hs, bands).map((row) => {
+      const bar = h("div", { class: "hud-health-bar" });
+      if (row.span) {
+        const band = h("div", { class: "hud-health-band" });
+        band.style.setProperty("--l", `${row.bandLeftPct}%`);
+        band.style.setProperty("--w", `${row.bandWidthPct}%`);
+        bar.append(band);
+      }
+      const fill = h("div", { class: "hud-health-fill" });
+      fill.style.setProperty("--w", `${row.fillPct}%`);
+      bar.append(fill);
+      return h(
+        "div",
+        { class: "hud-health-role" },
+        h("span", { class: "hud-health-role-name" }, row.label),
+        bar,
+        h(
+          "span",
+          { class: "hud-health-role-num" },
+          row.span
+            ? `${formatNum(row.count, 0)} · band ${formatFlex(row.span.p25)}–${formatFlex(row.span.p75)}`
+            : `${formatNum(row.count, 0)} · band unknown`
+        )
+      );
+    });
+    // The bands name their comparison group and its counted decks in the visible
+    // text, as the Numbers tab does — not in a tooltip only.
+    const rolesCaption = !bands
+      ? null
+      : bands.decksCounted === null
+        ? `Bands: cohort ${bands.cohort} · decks counted unknown`
+        : `Bands: cohort ${bands.cohort} · n = ${formatNum(bands.decksCounted, 0)} decks counted`;
+    const rolesCell = h(
+      "div",
+      {
+        class: "hud-health-cell",
+        title: "Cards carrying the public role tag (a card can carry several); the band is the comparison group's middle half (p25–p75) as published by the Build plan",
+      },
+      h("span", { class: "hud-health-label" }, "Roles"),
+      rolesKnown ? roleRows : h("span", {}, "Roles unknown — no card in the list carries a public role tag"),
+      rolesKnown && rolesCaption ? h("span", { class: "muted" }, rolesCaption) : null
+    );
+
+    const gc = hs.gameChangers;
+    const factsCell = h(
+      "div",
+      { class: "hud-health-cell", title: "Short form of the Facts tab; limits and card names stay there" },
+      h("span", { class: "hud-health-label" }, "Bracket facts"),
+      h(
+        "span",
+        {},
+        `Game Changers: ${formatNum(gc.count, 0)} of ${formatNum(gc.of, 0)}${gc.unknown ? ` (+${formatNum(gc.unknown, 0)} unknown)` : ""}`
+      ),
+      h(
+        "span",
+        {},
+        combos
+          ? `Combos: ${formatNum(combos.complete, 0)} of ${formatNum(combos.listed, 0)} listed complete · ${formatNum(combos.oneMissing, 0)} missing one card`
+          : "Combos: unknown (no combo list stored)"
+      )
+    );
+
+    // The one-row summary: the same five facts as short pills, each with its denominator and
+    // its "unknown" wording. The full cells above stay behind the Details toggle.
+    const pipText = HEALTH_SOURCE_KEYS.filter((key) => hs.pips[key] || hs.sources[key])
+      .map((key) => (key in hs.pips ? `${key}${formatNum(hs.pips[key], 0)}/${formatNum(hs.sources[key], 0)}` : `${key}${formatNum(hs.sources[key], 0)}`))
+      .join(" ");
+    const roleRowsAll = healthRoleRows(hs, bands);
+    const roleText = rolesKnown
+      ? `${roleRowsAll.map((row) => `${row.label} ${formatNum(row.count, 0)}`).join(" · ")}${
+          roleRowsAll.some((row) => !row.span) ? " · bands unknown" : ""
+        }`
+      : "Roles unknown (no role tags on the deck's cards)";
+    // Curve and lands repeat the cockpit just above; their full cells stay in the Details.
+    const pills = [
+      [`Pips/src ${pipText || "–"}`, "Coloured symbols in non-land costs / cards that can produce the colour, per colour"],
+      [roleText, "Cards carrying each public role tag; the cohort bands are in the details"],
+      [`Game Changers ${formatNum(gc.count, 0)} of ${formatNum(gc.of, 0)}${gc.unknown ? ` (+${formatNum(gc.unknown, 0)} unknown)` : ""}`, "Short form of the Facts tab"],
+    ].map(([text, title]) => h("span", { class: "hud-health-pill", title }, text));
+
+    return h(
+      "details",
+      {
+        class: "hud-health",
+        "aria-label": "Deck health, condensed",
+        open: readHealthOpen(),
+        ontoggle: (event) => writeHealthOpen(Boolean(event && event.target && event.target.open)),
+        onkeydown: (event) => {
+          // Escape closes the open drawer and hands focus back to the summary.
+          if (!event || event.key !== "Escape") return;
+          const el = event.currentTarget;
+          if (!el || !el.open) return;
+          el.open = false;
+          const summary = el.querySelector("summary");
+          if (summary && typeof summary.focus === "function") summary.focus();
+          if (typeof event.stopPropagation === "function") event.stopPropagation();
+        },
+      },
+      h("summary", { class: "hud-health-summary" }, ...pills, h("span", { class: "hud-health-toggle" }, "Details")),
+      h(
+        "div",
+        { class: "hud-health-body" },
+        h(
+          "div",
+          { class: "hud-health-head" },
+          h("strong", {}, "Deck health"),
+          h("span", { class: "muted" }, "condensed from the Numbers, Build plan and Facts tabs — counts only, no score")
+        ),
+        h("div", { class: "hud-health-grid" }, curveCell, pipsCell, landsCell, rolesCell, factsCell),
+        h(
+          "div",
+          { class: "hud-health-note muted" },
+          "Counted from the deck list; bands are the comparison group's middle half (p25–p75)."
+        )
+      )
+    );
+  }
+
   function rankMatches(pool, query, limit = 12, excludeIds = []) {
     const excluded = excludeIds instanceof Set ? excludeIds : new Set(excludeIds || []);
     const q = String(query || "").trim().toLowerCase();
@@ -256,7 +623,7 @@ const StudioDeckHud = (() => {
       h("div", { class: "hud-footnote muted" }, "gezählt aus der Deckliste")
     );
 
-    host.replaceChildren(...kidsList([banner, topRow, metaRow]));
+    host.replaceChildren(...kidsList([banner, topRow, metaRow, renderHealth(deps)]));
   }
 
   function makeStackCard(card, deps) {
@@ -758,7 +1125,7 @@ const StudioDeckHud = (() => {
     actionProvider = typeof fn === "function" ? fn : null;
   }
 
-  return { MIME, summarize, rankMatches, render, renderStacks, setup, setDraggingSource, setActionProvider, open: openPalette, close: closePalette };
+  return { MIME, summarize, healthSummary, healthBands, healthRoleRows, healthComboFacts, renderHealth, rankMatches, render, renderStacks, setup, setDraggingSource, setActionProvider, open: openPalette, close: closePalette };
 })();
 
 if (typeof module !== "undefined") module.exports = StudioDeckHud;
