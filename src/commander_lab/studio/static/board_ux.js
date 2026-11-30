@@ -326,11 +326,28 @@ const StudioBoardUX = (() => {
   }
 
   // Summed power/toughness of an aggregated creature stack, from the published per-card
-  // values only; null for non-creatures or unpublished values.
-  function stackSumPT(card, count) {
+  // values only; null for non-creatures or unpublished values. Creature-ness comes from the
+  // published type line (front face), the same test the pre-commit guard uses: power and
+  // toughness cannot testify, the bridge publishes 0/0 for lands, Treasure and Clue too. A
+  // face-down card has no published type: it is never guessed.
+  function stackSumPT(card, count, typeLine) {
     if (!card || !Number.isInteger(count) || count < 2) return null;
+    const front = typeof typeLine === "string" ? typeLine.split("//")[0] : "";
+    if (!/\bCreature\b/.test(front)) return null;
     if (!Number.isInteger(card.power) || !Number.isInteger(card.toughness)) return null;
     return `Σ ${card.power * count}/${card.toughness * count}`;
+  }
+
+  // The mega-hit shockwave ring for one seat panel (its client rect: left, top, width, height):
+  // centre and the largest radius that keeps the ring, with its stroke (at most 4 px, half of
+  // it outside the path) and a 1 px margin, inside the panel. null without a usable rect.
+  function shockwaveRing(rect) {
+    if (!rect || !(rect.width > 0) || !(rect.height > 0)) return null;
+    return {
+      cx: rect.left + rect.width / 2,
+      cy: rect.top + rect.height / 2,
+      maxR: Math.max(1, Math.min(rect.width, rect.height) / 2 - 3),
+    };
   }
 
   // STACK WAR: published stack depth >= 4 with objects from >= 2 distinct seats.
@@ -406,6 +423,7 @@ const StudioBoardUX = (() => {
     classifyLogEntry,
     stackWeight,
     stackSumPT,
+    shockwaveRing,
     stackWarState,
     commanderMilestonePlaque,
     fortressLine,
