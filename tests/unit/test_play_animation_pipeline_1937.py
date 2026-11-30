@@ -447,7 +447,7 @@ def _node_path() -> str:
     return os.pathsep.join(parts)
 
 
-def _drive(static_dir: Path) -> dict[str, object]:
+def _drive(static_dir: Path, script: str = "motion_hitbox.js") -> dict[str, object]:
     node = shutil.which("node")
     if node is None:
         pytest.skip("NOT_RUN: node is not installed")
@@ -458,7 +458,7 @@ def _drive(static_dir: Path) -> dict[str, object]:
     if probe.returncode != 0:
         pytest.skip("NOT_RUN: the playwright package is not installed")
     done = subprocess.run(
-        [node, str(BROWSER_DIR / "motion_hitbox.js"), str(static_dir)],
+        [node, str(BROWSER_DIR / script), str(static_dir)],
         capture_output=True,
         text=True,
         env=env,
@@ -550,3 +550,73 @@ def test_mutant_art_that_catches_the_pointer_is_caught(tmp_path: Path) -> None:
     )
     run = _drive(mutant)
     assert run["fiveReceived"] < 5
+
+
+# ---- group badge grammar in the browser (#1938): a x12 group of identical tokens -------------
+# tests/js/browser/group_badge.js drives the real page; the mock server replays engine-shaped
+# decisions and records every answer the page posts (the mock decides nothing).
+
+
+@pytest.fixture(scope="module")
+def group_run() -> dict[str, object]:
+    return _drive(STATIC_DIR, "group_badge.js")
+
+
+def test_exact_k_attack_sends_engine_offered_options_one_decision_at_a_time(
+    group_run: dict[str, object],
+) -> None:
+    # one tile of x12 that carries its member ids but is no click target of its own
+    assert group_run["groupTiles"] == 1 and group_run["memberIds"] == 12
+    assert group_run["groupHasObjectId"] is False and group_run["tileIsButton"] is True
+    # right-click on the badge: exact numbers 1..12 plus the way out, with the honest note
+    assert group_run["menuItems"] == 13 and group_run["menuNote"] == 1
+    assert group_run["defenderItems"] == [
+        "Spirit Token attacks Seat 2",
+        "Spirit Token attacks Seat 3",
+        "Spirit Token attacks Seat 4",
+    ]
+    ids = group_run["ids"]
+    posts = group_run["posts"]
+    # K = 3, defender seat 3: exactly three answers, in order, one per engine question, each
+    # with the single option that question offered for that copy and defender
+    assert posts == [
+        {"decision_id": f"atk-dec-{i}", "selected": [f"atk-{ids[i]}-s3"]} for i in range(3)
+    ]
+    assert group_run["planAfter"] is None and group_run["pendingAfter"] == "atk-dec-3"
+
+
+def test_staged_multi_target_prompt_fans_out_and_only_stages_a_selection(
+    group_run: dict[str, object],
+) -> None:
+    # the prompt asks for up to three targets: the group opens into the 12 single copies by itself
+    assert group_run["fanTiles"] == 12 and group_run["fanCollapse"] == 1
+    assert group_run["collapsedGroups"] == 1  # and collapses back on demand
+    # badge = all copies within the decision's limit (3), exact K = 2 replaces that selection
+    assert len(group_run["selectedByBadge"]) == 3
+    assert group_run["selectedExactTwo"] == group_run["selectedByBadge"][:2]
+    assert group_run["selectMenu"][-2] == (
+        "This decision allows at most 3 selections, fewer than the 12 offered copies."
+    )
+    # nothing was sent: the human confirms a staged selection as before
+    assert group_run["postsStaged"] == 0
+    # keyboard: G on the focused group tile opens the same menu
+    assert group_run["keyboardMenu"] is True
+
+
+def test_a_refused_or_ignored_answer_ends_or_pins_the_attack_plan(
+    group_run: dict[str, object],
+) -> None:
+    # 422 on the first answer: exactly that one send, the plan is gone (nothing counted), and the
+    # refusal is shown
+    refused = group_run["rejected"]
+    assert refused["posts"] == 1 and refused["plan"] is None
+    assert "did not accept" in refused["toast"]
+    # an accepted answer that leaves the same decision pending is never sent twice (the
+    # same-decision guard); the plan counted that one accepted answer only
+    stalled = group_run["stalled"]
+    assert stalled["posts"] == 1
+    assert stalled["plan"] == {"remaining": 2, "answered": 1}
+
+
+def test_collapsing_a_fan_hands_the_focus_to_the_group_tile(group_run: dict[str, object]) -> None:
+    assert str(group_run["focusAfterCollapse"]).startswith("m:")

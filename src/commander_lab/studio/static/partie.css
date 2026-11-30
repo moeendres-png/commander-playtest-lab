@@ -143,6 +143,16 @@ button.stat:hover:not(:disabled){background:none;border:0;color:var(--text)}
 .board-menu-title{padding:var(--sp-0) var(--sp-2);font-size:var(--fs-xs);letter-spacing:var(--track-micro);text-transform:uppercase;color:var(--muted)}
 .board-menu-item{text-align:left;cursor:pointer}
 .board-menu-item.picked{background:color-mix(in srgb,var(--accent) 25%,var(--panel));border-color:var(--accent);font-weight:600}
+.board-menu-item.disabled{opacity:.6;cursor:not-allowed}
+.board-menu-note{padding:var(--sp-1) var(--sp-2);font-size:var(--fs-xs);color:var(--muted);max-width:320px}
+.badge.count.badge-all{cursor:pointer;box-shadow:inset 0 0 0 1px var(--on-dark)}
+.badge.count.badge-disabled{cursor:help;opacity:.75;border-style:dashed}
+.card.group-picked{outline:2px dashed var(--accent);outline-offset:-2px}
+.card.group-all-picked{outline:2px solid var(--accent);outline-offset:-2px}
+.perm-row .fan-collapse{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);width:var(--card-w);height:var(--card-h);padding:var(--sp-1);border:1px dashed var(--accent);border-radius:var(--radius-2);background:var(--ink-1);color:var(--text);font-size:var(--fs-xs);cursor:pointer}
+.perm-row .fan-collapse .fan-picked{color:var(--muted);font-variant-numeric:tabular-nums}
+.perm-row .card.perm.fan-member{outline:1px dashed var(--accent);outline-offset:-1px}
+.attack-plan-pill{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
 .board-links{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
 .board-link{stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-dasharray:2 9}
 @media (prefers-reduced-motion:reduce){.card{transition:none}.card.clickable:hover,.card.clickable:focus-visible{transform:none}}
