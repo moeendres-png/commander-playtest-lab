@@ -35,6 +35,8 @@ from commander_lab.studio.web import create_app
 
 HEADERS = {"X-Studio": "1"}
 
+pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
+
 
 def _seed(store: StudioStore) -> None:
     src = store.register_source(
