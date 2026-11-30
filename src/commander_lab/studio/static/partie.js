@@ -1455,6 +1455,34 @@ function fortressLineNode(fortress, lifeInfo) {
 }
 function seatPanel(player, frame) {
   const info = seatInfo(player.seat);
+  // MP-23 (#1948): AI seats get a commander-art playmat, a geometric seat emblem and, from turn 3,
+  // style tags derived purely from public counters (StudioBoardUX: lands on the battlefield,
+  // commander damage the engine published). Human seats keep the plain panel; a seat whose pilot
+  // the header does not name gets none of it, not a guess. The art is the commander's card image
+  // through the page's one card-image route (no referrer, public name only); it is background only.
+  const isAiSeat = typeof StudioBoardUX !== "undefined" && StudioBoardUX.isAiSeatPilot(info.pilot) && !state.humanSeats.includes(player.seat);
+  const playmatName = isAiSeat
+    ? StudioBoardUX.playmatArtName([
+        ...(Array.isArray(info.commanders) ? info.commanders : []),
+        ...(((frame.commanders || {})[player.seat] || {}).commanders || []).map((c) => c && c.name),
+        ...(player.command || []),
+      ])
+    : null;
+  const showPlaymat = Boolean(playmatName) && !state.noImage.has(playmatName);
+  const playmatNode = showPlaymat
+    ? (() => {
+        const img = h("img", { class: "seat-playmat", alt: "", "aria-hidden": "true", loading: "lazy", referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(playmatName)}` });
+        img.addEventListener("error", () => {
+          state.noImage.add(playmatName);
+          const panel = img.closest(".seat");
+          if (panel) panel.classList.remove("has-playmat");
+          img.remove();
+        });
+        return img;
+      })()
+    : null;
+  const emblem = isAiSeat ? StudioBoardUX.seatEmblem(player.seat) : null;
+  const styleTags = isAiSeat ? StudioBoardUX.seatStyleTags(frame, player.seat, (name) => { const fact = state.facts[name]; return fact && typeof fact.type_line === "string" ? isLand(name) : null; }) : [];
   const winners = (state.result && state.result.winner_seats) || [];
   const last = state.index === state.frames.length - 1 && !state.running;
   const isTargetSeat = Boolean(
@@ -1512,6 +1540,7 @@ function seatPanel(player, frame) {
     state.humanSeats.includes(player.seat) && "own",
     isFocused && "focused",
     isCompactTile && "compact-tile",
+    showPlaymat && "has-playmat",
     player.lost && "out",
     last && winners.includes(player.seat) && "winner"
   ].filter(Boolean).join(" ");
@@ -1636,7 +1665,12 @@ function seatPanel(player, frame) {
         ...plateArgs.extraNodes,
         plateArgs.pickNode,
         plateArgs.focusNode);
-  const planNode = info.deck_plan ? h("button", { type: "button", class: "stat link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan") : null;
+  const planButton = info.deck_plan ? h("button", { type: "button", class: "stat link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan") : null;
+  // the seat emblem and the public style tags sit in the stats column beside the plan link: the
+  // plate line is full (inline, they clipped the plate and truncated the seat name at 5-6 seats)
+  const emblemNode = emblem ? h("span", { class: `seat-emblem shape-${emblem.shape}`, "data-shape": emblem.shape, role: "img", "aria-label": emblem.label, title: emblem.label }) : null;
+  const tagNodes = styleTags.map((tag) => h("span", { class: "pill seat-tag", "data-tag": tag.kind, title: `${tag.label} — ${tag.title}`, "aria-label": tag.label }, tag.short || tag.label));
+  const planNode = emblemNode || tagNodes.length ? h("span", { class: "stat-tags" }, emblemNode, planButton, ...tagNodes) : planButton;
   const stats = typeof StudioSeatPlate !== "undefined"
     ? StudioSeatPlate.buildStats(h, {
         own: ownSeat,
@@ -1653,6 +1687,7 @@ function seatPanel(player, frame) {
         exileStat,
         planNode);
   return h("div", { class: classes, "data-seat": String(player.seat) },
+    playmatNode,
     plate,
     fortress ? fortressLineNode(fortress, lifeInfo) : null,
     plaqueNodes.length ? h("div", { class: "commander-line plaques" }, ...plaqueNodes) : null,

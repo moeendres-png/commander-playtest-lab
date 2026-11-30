@@ -412,6 +412,151 @@ const StudioBoardUX = (() => {
     return hits;
   }
 
+  // ---- MP-23 (#1948): AI-seat playmat identity + public style tags -------------------------
+  // Everything here is a projection of engine-published frame values only: the commander a
+  // seat owns, the lands on its battlefield and the commander damage its commanders dealt
+  // (commander_status, audit #1933 Q9). Total damage per seat is not published, so no tag
+  // claims it; nothing about a pilot's intent or plan is derived or invented.
+
+  // The MP-23 identity block (playmat, emblem, style tags) is for AI seats only. The game
+  // header names each seat's pilot; a seat is an AI seat when that name is a non-empty
+  // string other than the human marker "Mensch". A pilot the header does not name
+  // (missing, empty or not a string) is not an AI seat — never a guess.
+  function isAiSeatPilot(pilot) {
+    return typeof pilot === "string" && pilot !== "" && pilot !== "Mensch";
+  }
+
+  // Geometric seat emblems: identity by shape, never by colour alone (colour-blind safe).
+  // PLAY seats are 0..5; the list runs to 8 so every seat the table can show has a shape.
+  const SEAT_EMBLEM_SHAPES = [
+    "circle",
+    "triangle",
+    "square",
+    "diamond",
+    "pentagon",
+    "hexagon",
+    "cross",
+    "octagon",
+  ];
+
+  function seatEmblem(seat) {
+    if (!Number.isInteger(seat) || seat < 0) return null;
+    const shape = SEAT_EMBLEM_SHAPES[seat % SEAT_EMBLEM_SHAPES.length];
+    return { shape, label: `Seat ${seat + 1} emblem: ${shape}` };
+  }
+
+  // First usable commander name for the playmat art: skips hidden/placeholder entries.
+  // Candidates are tried in the caller's order (header deck commanders, frame commanders,
+  // command-zone names); returns null when no public name exists.
+  function playmatArtName(candidates) {
+    for (const name of Array.isArray(candidates) ? candidates : []) {
+      if (typeof name === "string" && name && name !== "(verdeckt)" && name !== "?") return name;
+    }
+    return null;
+  }
+
+  // Commander damage each seat DEALT, totalled over its commanders and targets from the
+  // engine-published received rows (frame.commanders, built from commander_status).
+  // This is an attack-volume descriptor for the style tag only: lethal commander damage is
+  // tracked per single commander on the receiving side (the commander damage matrix) and is never
+  // summed there; nothing here feeds a rules or lethal statement.
+  // Returns null when the frame publishes no commander data at all (unknown, not zero).
+  function commanderDamageDealtBySeat(frame) {
+    const map = frame && frame.commanders && typeof frame.commanders === "object"
+      ? frame.commanders
+      : null;
+    if (!map) return null;
+    const dealt = {};
+    for (const info of Object.values(map)) {
+      const received = info && Array.isArray(info.received) ? info.received : [];
+      for (const hit of received) {
+        if (hit && Number.isInteger(hit.fromSeat) && Number.isFinite(hit.total)) {
+          dealt[hit.fromSeat] = (dealt[hit.fromSeat] || 0) + Number(hit.total);
+        }
+      }
+    }
+    return dealt;
+  }
+
+  const STYLE_TAG_MIN_TURN = 3;
+  const STYLE_TAG_RAMP_MIN_LANDS = 5;
+  const STYLE_TAG_AGGRESSOR_MIN_DAMAGE = 7;
+
+  // The seat that alone holds the highest value, or null on a tie / no values:
+  // a style tag names what a seat leads the table in; a tie leads nowhere.
+  function uniqueLeaderSeat(values) {
+    let leader = null;
+    let best = null;
+    let tied = false;
+    for (const [seat, value] of values) {
+      if (best === null || value > best) {
+        leader = seat;
+        best = value;
+        tied = false;
+      } else if (value === best) {
+        tied = true;
+      }
+    }
+    return tied ? null : leader;
+  }
+
+  // Up to two style tags for one seat, from turn 3 on, purely from public counters:
+  // "Most lands" for the unique land leader (>= 5 lands), "Most commander damage" for the
+  // unique leader in commander damage dealt (>= 7). Facts only: no tag names an intent, a plan
+  // or a personality (#1977 item 15). isLandFn(name) is the caller's battlefield land test
+  // (the page's fact-based isLand); without it the land counter is unknown and no lands tag
+  // is shown. Unknown inputs yield fewer tags, never guessed ones.
+  function seatStyleTags(frame, seat, isLandFn) {
+    if (!frame || !Number.isInteger(seat)) return [];
+    if (!Number.isInteger(frame.turn) || frame.turn < STYLE_TAG_MIN_TURN) return [];
+    const players = (Array.isArray(frame.players) ? frame.players : [])
+      .filter((p) => p && Number.isInteger(p.seat));
+    if (!players.some((p) => p.seat === seat)) return [];
+    const tags = [];
+    // isLandFn(name) is three-state: true (a land), false (known not a land), null/undefined
+    // (the card facts are not loaded: unknown). A face-down permanent has no land type (CR 708.2a)
+    // and is never counted. One unknown face-up card anywhere on the table makes every count
+    // uncertain, so no lands tag is shown then (never a guessed leader).
+    if (typeof isLandFn === "function") {
+      let unknown = false;
+      const landCounts = players.map((p) => {
+        let lands = 0;
+        for (const card of Array.isArray(p.battlefield) ? p.battlefield : []) {
+          if (!card || card.face_down === true || card.name === "(verdeckt)") continue;
+          const verdict = isLandFn(card.name);
+          if (verdict === true) lands += 1;
+          else if (verdict !== false) unknown = true;
+        }
+        return [p.seat, lands];
+      });
+      const mine = landCounts.find(([s]) => s === seat)[1];
+      if (!unknown && uniqueLeaderSeat(landCounts) === seat && mine >= STYLE_TAG_RAMP_MIN_LANDS) {
+        tags.push({
+          kind: "most-lands",
+          value: mine,
+          label: `Most lands: ${mine}`,
+          short: `Lands ${mine}`,
+          title: "Public counter: face-up lands on this seat's battlefield, from printed card types (type-changing effects are not seen) — the most at the table",
+        });
+      }
+    }
+    const dealt = commanderDamageDealtBySeat(frame);
+    if (dealt) {
+      const dealtRows = players.map((p) => [p.seat, dealt[p.seat] || 0]);
+      const mine = dealt[seat] || 0;
+      if (uniqueLeaderSeat(dealtRows) === seat && mine >= STYLE_TAG_AGGRESSOR_MIN_DAMAGE) {
+        tags.push({
+          kind: "most-commander-damage",
+          value: mine,
+          label: `Most commander damage: ${mine}`,
+          short: `Dmg ${mine}`,
+          title: "Public counter, as published by the engine: commander damage this seat's commanders have dealt, the most at the table",
+        });
+      }
+    }
+    return tags;
+  }
+
   return {
     TRIGGER_COLLAPSE_THRESHOLD,
     gridModeClass,
@@ -428,5 +573,10 @@ const StudioBoardUX = (() => {
     commanderMilestonePlaque,
     fortressLine,
     detectMegaHit,
+    isAiSeatPilot,
+    seatEmblem,
+    playmatArtName,
+    commanderDamageDealtBySeat,
+    seatStyleTags,
   };
 })();
