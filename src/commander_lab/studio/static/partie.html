@@ -38,6 +38,7 @@
     <span id="replay-note" class="muted" hidden>AI hands revealed (game finished)</span>
   </span>
   <label>Speed <select id="speed"></select></label>
+  <label id="ticker-slow-wrap" title="Halve the playback tempo while a declared attack is lethal at a seat"><input id="ticker-slow" type="checkbox"> Slow on lethal</label>
   <button id="audio-mute" type="button" aria-pressed="false" title="Game sound on/off (Web Audio, MP-16)">🔊 Sound</button>
   <label>Animation <select id="motion-speed"></select></label>
   <label id="hold-confirm-wrap" hidden><input id="hold-confirm-toggle" type="checkbox" checked> Protect Pass (hold to confirm)</label>
@@ -53,6 +54,7 @@
 <div id="ff-status" class="ff-status" role="status" aria-live="polite" hidden></div>
 <div id="replay-timeline" class="replay-timeline" role="region" aria-label="Event timeline (replay)" hidden></div>
 <section id="phase-bar" class="phase-bar" role="region" aria-label="Phase bar and priority" hidden></section>
+<div id="ticker" class="ticker" role="status" aria-label="Broadcast ticker" hidden></div>
 <div id="table-mode-bar" class="table-mode-bar" hidden></div>
 <div id="board-bar" class="board-bar" role="region" aria-label="Action on the battlefield" hidden></div>
 <main id="game">
@@ -64,7 +66,9 @@
     <section id="combat-preview" class="combat-preview" role="region" aria-label="Combat result preview" hidden></section>
     <div id="now"></div>
     <section id="own-combat" class="own-combat" role="region" aria-label="Own combat interim state" hidden></section>
+    <section id="threat-panel" class="threat-panel" role="region" aria-label="Table overview: threat board and commander damage" hidden></section>
     <section id="postgame-sheet" class="postgame-sheet" role="region" aria-label="Postgame sheet" hidden></section>
+    <section id="recap-rail" class="recap-rail" role="region" aria-label="Clash recaps" hidden></section>
     <div class="side-tabs" role="tablist" aria-label="Stack and log">
       <button id="side-tab-stack" type="button" role="tab" aria-selected="true" aria-controls="side-pane-stack" class="side-tab">Stack <span id="stack-count" class="muted"></span></button>
       <button id="side-tab-log" type="button" role="tab" aria-selected="false" aria-controls="side-pane-log" class="side-tab" tabindex="-1">Log</button>
@@ -99,6 +103,7 @@
 <div id="board-menu" class="board-menu" role="menu" aria-label="Options" hidden></div>
 <div id="drag-ghost" class="drag-ghost" aria-hidden="true" hidden></div>
 <svg id="board-links" class="board-links" aria-hidden="true" focusable="false"></svg>
+<svg id="grudge-links" class="grudge-links" aria-hidden="true" focusable="false"></svg>
 <div id="modal" hidden><div id="modal-box" class="plain"></div></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <script src="commander.js"></script>
