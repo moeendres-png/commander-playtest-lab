@@ -492,6 +492,28 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 #fx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 @media (prefers-reduced-motion:reduce){.dragging-source,.card.drop-target-hover,.card.target-aimed,.seat.drop-target-hover,.seat.target-aimed{transform:none}}
 
+/* Director mode (#1953, MP-28): entry panel, tempo switch, life chart, full-height stage */
+.director-panel{background:var(--panel2);border:2px solid var(--accent);border-radius:var(--radius-2);padding:var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-2);margin-bottom:var(--sp-1)}
+.director-panel[hidden]{display:none}
+.director-panel.entry{border-color:var(--line-strong)}
+.director-title{margin:0;font-size:var(--fs-base);color:var(--text);border-bottom:0;padding-bottom:0}
+.director-summary{margin:0;padding-left:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-0);font-size:var(--fs-s);color:var(--muted)}
+.director-actions{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.director-tempos{display:flex;gap:var(--sp-1);flex-wrap:wrap}
+.director-tempos button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.director-status{margin:0;font-size:var(--fs-s);color:var(--muted);line-height:1.35}
+.director-chart{width:100%;height:72px;display:block;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-1)}
+.director-line{fill:none;stroke-width:2}
+.director-line.dl-0,.director-dot.dl-0{stroke:var(--seat-1)}
+.director-line.dl-1,.director-dot.dl-1{stroke:var(--seat-2)}
+.director-line.dl-2,.director-dot.dl-2{stroke:var(--seat-3)}
+.director-line.dl-3,.director-dot.dl-3{stroke:var(--seat-4)}
+.director-line.dl-4,.director-dot.dl-4{stroke:var(--seat-5)}
+.director-line.dl-5,.director-dot.dl-5{stroke:var(--seat-6)}
+.director-dot{fill:none}
+.director-legend{display:flex;gap:var(--sp-1) var(--sp-3);flex-wrap:wrap;font-size:var(--fs-s);font-variant-numeric:tabular-nums}
+body.director-mode #hand-dock{display:none}
+body.director-mode #game{flex:1 1 auto;min-height:0}
 /* Near-hand dock (#1936, MP-06 partial form): fixed command zone left of the hand fan and the
    castable tray (exile/graveyard, zone pill per entry) on its right. Both areas sit outside the
    scrolling #hand element, so they stay fixed and distinguishable while the hand scrolls. */
