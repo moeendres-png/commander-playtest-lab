@@ -169,6 +169,15 @@ button.stat:hover:not(:disabled){background:none;border:0;color:var(--text)}
 .own-combat[hidden]{display:none}
 .own-combat-title{font-weight:700;color:var(--warn);font-size:var(--fs-s)}
 .own-combat-list{margin:0;padding-left:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-0)}
+/* Clash recaps (#1951, MP-26): passive chips in the right rail, never block input. */
+.recap-rail{display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-2) 0}
+.recap-rail[hidden]{display:none}
+.recap-chip{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:var(--radius-2);padding:var(--sp-2);display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-s)}
+.recap-chip-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2)}
+.recap-chip-title{font-weight:700;color:var(--text)}
+.recap-chip-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:var(--fs-m);line-height:1;padding:var(--sp-0) var(--sp-1)}
+.recap-chip-close:hover{color:var(--text)}
+.recap-chip-lines{margin:0;padding-left:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-0);color:var(--muted)}
 .line.auto-pass{color:var(--muted);font-style:italic}
 
 /* Concede feedback, spectator status, and theme-safe in-app confirmation modal (#1829). */
