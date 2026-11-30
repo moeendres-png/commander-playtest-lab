@@ -4489,6 +4489,7 @@ async function start() {
     StudioMotion.install(document);
   } else if (motionSelect) {
     motionSelect.disabled = true;
+    noteMissingModule("motion.js");
   }
   for (const [id, key, shiftKey] of [["pass-once", " ", false], ["pass-continue", "Enter", false], ["pass-to-my-turn", "Enter", true]]) {
     $(id).addEventListener("click", () => runPassAction(key, shiftKey, true));

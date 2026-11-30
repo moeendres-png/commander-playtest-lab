@@ -7,6 +7,11 @@
 // finishes the previous snapshot's animations before its own start, and a hard watchdog ends any
 // animation that outlives its budget. Only transform and opacity are ever animated; layers are
 // promoted dynamically (will-change) under a hard cap instead of statically on every card.
+// The clickable card element ([data-object-id]) is never moved: its hit box sits at its final
+// position at every moment (#1977 V-01, static hitboxes). A move animates the visual children
+// of the card (art, badges) from the old position to rest; a new card only fades in, and only
+// when the board already showed cards of the same game. All animations of one engine snapshot
+// start together: DOM order carries no engine sequence, so no stagger suggests one (V-06).
 const StudioMotion = (() => {
   // Issue #1937: at most 20 promoted layers at any time.
   const LAYER_CAP = 20;
@@ -20,10 +25,6 @@ const StudioMotion = (() => {
   // 150 ms opacity crossfades.
   const ENTER_MS = 150;
   const EASING = "cubic-bezier(0, 0, 0.2, 1)";
-  // FEELS combat anatomy: stagger of at most 35 ms per creature; FEELS pitfall V-03: a cascade of
-  // more than 10 similar events is compressed into at most 1.5 s in total.
-  const PACING_STEP_MS = 35;
-  const PACING_WINDOW_MS = 1500;
   // A move of at most this many pixels is layout noise (scrollbars, rounding), not a movement.
   const MIN_MOVE_PX = 1;
   const SPEED_STORAGE_KEY = "studio.play.motionSpeed";
@@ -60,24 +61,24 @@ const StudioMotion = (() => {
     return Math.round(ENTER_MS / factor);
   }
 
-  // KI pacing: the cosmetic animations of one snapshot form a batch; item `index` of `count`
-  // starts this many ms after the batch start so a cascade stays readable instead of firing all
-  // at once. The step is compressed so the whole batch starts inside PACING_WINDOW_MS.
-  function pacingDelayMs(index, count, speedId, reduced) {
-    const factor = speedFactor(speedId);
-    if (reduced || !Number.isFinite(factor) || count <= 1 || index <= 0) return 0;
-    const step = Math.min(PACING_STEP_MS, Math.floor(PACING_WINDOW_MS / count));
-    return Math.round((index * step) / factor);
-  }
-
   // FLIP plan from two position maps (id -> {x, y}): cards present in both that actually moved
   // get the inverse offset they must start from; cards only in `after` enter. Cards only in
   // `before` are gone with the state render itself — the cosmetic layer never resurrects them
-  // (a ghost overlay could cover the board, FEELS pitfall V-07).
+  // (a ghost overlay could cover the board, FEELS pitfall V-07). When the board showed no card
+  // before, or none of the same cards (first render, another game), nothing is a movement and
+  // nothing "enters": the board simply is there.
   function planFlips(before, after) {
     const moves = [];
     const enters = [];
     if (!before || !after) return { moves, enters };
+    let shared = false;
+    for (const id of after.keys()) {
+      if (before.has(id)) {
+        shared = true;
+        break;
+      }
+    }
+    if (!shared) return { moves, enters };
     for (const [id, pos] of after) {
       const old = before.get(id);
       if (!old) {
@@ -92,7 +93,12 @@ const StudioMotion = (() => {
   }
 
   // Keyframes touch transform and opacity only — nothing here may trigger layout or paint.
-  function moveKeyframes(dx, dy) {
+  // `base` is the transform the animated element already has at rest (a tapped card's
+  // rotation, a badge's centring): the offset is put in front of it so the base is kept.
+  function moveKeyframes(dx, dy, base) {
+    if (base && base !== "none") {
+      return [{ transform: `translate(${dx}px, ${dy}px) ${base}` }, { transform: `translate(0px, 0px) ${base}` }];
+    }
     return [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }];
   }
 
@@ -189,6 +195,7 @@ const StudioMotion = (() => {
       entry.el.style.willChange = entry.prevWillChange;
     }
     entry.el.style.transition = entry.prevTransition;
+    entry.el.style.pointerEvents = entry.prevPointerEvents;
     running.delete(entry);
   }
 
@@ -202,12 +209,16 @@ const StudioMotion = (() => {
       promoted,
       prevWillChange: el.style.willChange || "",
       prevTransition: el.style.transition || "",
+      prevPointerEvents: el.style.pointerEvents || "",
       done: false,
     };
     if (promoted) el.style.willChange = kind === "move" ? "transform" : "opacity";
-    // The board's own CSS transitions transform on .card; a FLIP inverse transform must apply
-    // instantly, not transition, so the transition is muted while the animation runs.
+    // The board's own CSS transitions transform on the card art; a FLIP inverse transform must
+    // apply instantly, not transition, so the transition is muted while the animation runs.
     el.style.transition = "none";
+    // A sliding piece of art must never catch a click meant for the card it passes over: while it
+    // moves it is transparent to the pointer, so every click reaches the card at its final place.
+    if (kind === "move") el.style.pointerEvents = "none";
     let animation;
     try {
       animation = el.animate(keyframes, timing);
@@ -215,6 +226,7 @@ const StudioMotion = (() => {
       if (promoted) budget.release();
       el.style.willChange = entry.prevWillChange;
       el.style.transition = entry.prevTransition;
+      el.style.pointerEvents = entry.prevPointerEvents;
       return false;
     }
     entry.animation = animation;
@@ -229,6 +241,26 @@ const StudioMotion = (() => {
     }, WATCHDOG_MS);
     if (entry.timer && typeof entry.timer.unref === "function") entry.timer.unref();
     return true;
+  }
+
+  // The transform an element rests at ("none" when it has none or the page has no styles).
+  function restingTransform(el) {
+    try {
+      if (typeof getComputedStyle === "function") return getComputedStyle(el).transform || "none";
+    } catch (error) { /* a detached node: no base */ }
+    return "none";
+  }
+
+  // A move animates the visual children of the card, never the card itself: the clickable
+  // element keeps its final hit box while the art slides in. Returns whether anything started.
+  function startMove(card, move, duration) {
+    const kids = Array.from(card.children || []);
+    let any = false;
+    for (const kid of kids) {
+      const frames = moveKeyframes(move.dx, move.dy, restingTransform(kid));
+      if (startOne(kid, frames, { duration, easing: EASING }, "move")) any = true;
+    }
+    return any;
   }
 
   // Ends every running animation at its final state, synchronously restoring styles and budget.
@@ -259,20 +291,16 @@ const StudioMotion = (() => {
       ...plan.enters.map((id) => ({ kind: "enter", id })),
     ];
     let started = 0;
-    items.forEach((item, index) => {
+    for (const item of items) {
       const target = after.get(item.id);
-      if (!target) return;
+      if (!target) continue;
       const duration = planFor(item.kind, level, reduced);
-      if (duration <= 0) return;
-      const keyframes = item.kind === "move" ? moveKeyframes(item.dx, item.dy) : enterKeyframes();
-      const timing = {
-        duration,
-        delay: pacingDelayMs(index, items.length, level, reduced),
-        easing: EASING,
-        fill: "backwards",
-      };
-      if (startOne(target.el, keyframes, timing, item.kind)) started += 1;
-    });
+      if (duration <= 0) continue;
+      const ok = item.kind === "move"
+        ? startMove(target.el, item, duration)
+        : startOne(target.el, enterKeyframes(), { duration, easing: EASING }, "enter");
+      if (ok) started += 1;
+    }
     return started;
   }
 
@@ -289,15 +317,12 @@ const StudioMotion = (() => {
     MOVE_MS,
     ENTER_MS,
     EASING,
-    PACING_STEP_MS,
-    PACING_WINDOW_MS,
     SPEED_STORAGE_KEY,
     SPEED_LEVELS,
     DEFAULT_SPEED_ID,
     normalizeSpeedId,
     speedFactor,
     planFor,
-    pacingDelayMs,
     planFlips,
     moveKeyframes,
     enterKeyframes,
