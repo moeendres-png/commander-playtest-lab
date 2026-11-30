@@ -57,6 +57,38 @@ function experimentPairs(result) {
   return `n/N ${StudioUI.num(result.pairs_completed)} / ${StudioUI.num(result.pairs_planned)} Paare (abgeschlossen / geplant)`;
 }
 
+// The one-click result report of a stored run (#1929): the export route renders a single
+// self-contained HTML file, or the JSON with the same numbers, from the stored run only.
+// The UI only links there; the numbers are never recomputed in the browser.
+function experimentExportHref(id, format) {
+  return `/api/experiments/${encodeURIComponent(id)}/export?format=${format}`;
+}
+
+function experimentExportId(detail) {
+  if (detail.experiment && detail.experiment.experiment_id) return detail.experiment.experiment_id;
+  if (detail.experiment_id) return detail.experiment_id;
+  return detail.result ? detail.result.series_id : null;
+}
+
+function experimentExportLinks(h, id) {
+  return h("span", { class: "experiment-export" },
+    h("a", { href: experimentExportHref(id, "html"), download: "", "aria-label": "Download HTML report" }, "HTML"),
+    " · ",
+    h("a", { href: experimentExportHref(id, "json"), download: "", "aria-label": "Download JSON report" }, "JSON"));
+}
+
+function experimentExport(h, detail) {
+  const result = detail.result || {};
+  const id = experimentExportId(detail);
+  if (!result.counts_as_result || !id) return h("div", {});
+  return h("div", { class: "experiment-export-block" },
+    h("h4", {}, "Export report"),
+    h("p", { class: "muted" }, "One self-contained file with the same numbers as this view, rendered from the stored run (SIMULATED_RESULT)."),
+    h("div", { class: "actions" },
+      h("a", { class: "btn", href: experimentExportHref(id, "html"), download: "" }, "HTML report"),
+      h("a", { class: "btn", href: experimentExportHref(id, "json"), download: "" }, "JSON (same numbers)")));
+}
+
 function experimentRows(data) {
   return data.series.map((entry) => ({
     key: entry.experiment ? entry.experiment.experiment_id : entry.series_id,
@@ -87,7 +119,8 @@ function experimentListTable(h, data, onOpen) {
       h("td", { class: "num" }, experimentPairs(entry)),
       h("td", {}, entry.status_text),
       h("td", {}, exp ? (exp.status === "withdrawn" ? (exp.status_text || "zurückgezogen") : exp.decision_text) : "keine Entscheidung (Alt-Serie)"),
-      h("td", {}, h("button", { type: "button", class: "small", onclick: () => onOpen(key) }, "Ansehen")));
+      h("td", {}, h("button", { type: "button", class: "small", onclick: () => onOpen(key) }, "Ansehen"),
+        entry.counts_as_result ? experimentExportLinks(h, key) : ""));
   });
   return h("div", { class: "table-wrap" }, h("table", {},
     h("thead", {}, h("tr", {}, ["Angelegt", "Frage", "Zweck", "Tisch", "Paare (n/N)", "Status", "Entscheidung", ""].map((label) => h("th", {}, label)))),
@@ -356,7 +389,8 @@ function experimentDetailView(h, detail, ctx) {
     experimentArms(h, detail, ctx.labels),
     experimentProvenance(h, detail),
     experimentFinding(h, detail, ctx.zahlen),
-    experimentDecision(h, detail, ctx.labels, ctx));
+    experimentDecision(h, detail, ctx.labels, ctx),
+    experimentExport(h, detail));
 }
 
 async function experimentOpen(target, key, ctx) {
@@ -402,5 +436,5 @@ async function renderExperiments(slot, historyRows, deps) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { renderExperiments, experimentDetailView, experimentListTable, experimentLegacyNote, experimentConsequences, experimentPairs, experimentOpen, experimentTableText, experimentEntryTable };
+  module.exports = { renderExperiments, experimentDetailView, experimentListTable, experimentLegacyNote, experimentConsequences, experimentPairs, experimentOpen, experimentTableText, experimentEntryTable, experimentExport, experimentExportHref, experimentExportLinks };
 }

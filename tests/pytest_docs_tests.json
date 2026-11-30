@@ -20,6 +20,7 @@
   "tests/unit/test_docs_archive.py",
   "tests/unit/test_docs_current_status.py",
   "tests/unit/test_docs_deck_variant_workflow.py",
+  "tests/unit/test_eff08_10_context.py",
   "tests/unit/test_first_option_ratchet.py",
   "tests/unit/test_full107_direct_correspondence.py",
   "tests/unit/test_generic_multideck_decommission.py",
