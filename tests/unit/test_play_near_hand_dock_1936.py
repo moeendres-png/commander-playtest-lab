@@ -167,6 +167,7 @@ const docks = counts.map((casts) => StudioHandUX.buildNearHandDock(player, [], [
 console.log(JSON.stringify(docks.map((d) => d.command[0])));
 """
     )
+    assert len(out) == 5, out
     for entry, casts in zip(out, [0, 1, 2, 5, None], strict=True):
         assert entry["casts"] == casts
         assert entry["tax"] is None, entry
