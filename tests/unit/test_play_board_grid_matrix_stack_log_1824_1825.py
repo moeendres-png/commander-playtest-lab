@@ -683,6 +683,8 @@ console.log(JSON.stringify({
   firstSeatOut: m(P([0])),
   duel: m(P([1, 3, 4, 5])),
   winnerStillAlive: m(P([1, 3, 4, 5], 0)),
+  twoSeatGame: m([{ seat: 0 }, { seat: 1 }]),
+  threeSeatOneOut: m([{ seat: 0 }, { seat: 1 }, { seat: 2, lost: true }]),
   empty: m([]),
   noArg: m(null)
 }));
@@ -705,6 +707,10 @@ console.log(JSON.stringify({
     # The winner (won, not lost) still counts as a survivor of the duel.
     assert out["winnerStillAlive"]["duel"] is True
     assert out["winnerStillAlive"]["aliveSeats"] == [0, 2]
+    # a game that STARTS with two seats is not a duel: the final duel needs an elimination
+    assert out["twoSeatGame"]["duel"] is False and out["twoSeatGame"]["contracted"] is False
+    # three seats with one out is a final duel
+    assert out["threeSeatOneOut"]["duel"] is True and out["threeSeatOneOut"]["contracted"] is True
     assert out["empty"]["total"] == 0 and out["empty"]["contracted"] is False
     assert out["noArg"]["total"] == 0
 
@@ -753,6 +759,12 @@ def test_mp17_partie_contraction_static_wiring_and_a22_honesty() -> None:
     assert partie_js.count("Placement: unknown") == 1
     assert partie_js.count("Reason: unknown") == 1
     assert partie_js.count("Eliminated by: unknown") == 1
+    # no torch on a plaque; the FINALE banner is rebuilt only when its content changes
+    assert (
+        "const isTorchActive = Boolean(torch && torch.activeSeat === player.seat && !isPlaque)"
+        in partie_js
+    )
+    assert "barKey" in partie_js and "modeBar.dataset.barKey" in partie_js
     for banned in ("placementRank", "eliminationOrder"):
         assert banned not in partie_js and banned not in board_js
     for name in ("tableContractionModel", "contractionGridClasses"):

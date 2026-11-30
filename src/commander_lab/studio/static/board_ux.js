@@ -193,7 +193,8 @@ const StudioBoardUX = (() => {
       total: seats.length,
       survivors: aliveSeats.length,
       contracted: lostSeats.length > 0,
-      duel: aliveSeats.length === 2,
+      // the final duel needs an ELIMINATION: a game that starts with two seats is no duel
+      duel: lostSeats.length > 0 && aliveSeats.length === 2,
     };
   }
 

@@ -1620,8 +1620,8 @@ function seatPanel(player, frame) {
   const isCompactTile = state.focusSeat !== null && state.focusSeat !== player.seat;
   // MP-22 (#1947): passing-torch spotlight of this seat (public: active seat, ring order)
   const torch = viewLayout.torch;
-  const isTorchActive = Boolean(torch && torch.activeSeat === player.seat);
-  const isTorchNext = Boolean(torch && torch.nextSeat === player.seat && !player.lost);
+  const isTorchActive = Boolean(torch && torch.activeSeat === player.seat && !isPlaque);
+  const isTorchNext = Boolean(torch && torch.nextSeat === player.seat && !player.lost && !isPlaque);
   const boardEmpty = !player.battlefield || player.battlefield.length === 0;
   const seatClick = seatEntry(player.seat);
   const seatAnswerable = Boolean(seatClick) && clickAction({ type: "seat", seat: player.seat }) !== "none";
@@ -3713,30 +3713,34 @@ function renderView() {
   }
   const modeBar = $("table-mode-bar");
   if (modeBar) {
-    modeBar.textContent = "";
-    let modeBarShown = false;
-    if (state.focusSeat !== null) {
-      modeBar.append(
-        h("span", null, "Focus view: ", h("b", { class: `s${state.focusSeat}` }, seatName(state.focusSeat)), ` · ${seatLabel(state.focusSeat)}`),
-        h("button", { type: "button", class: "seat-focus-btn", onclick: () => toggleFocusSeat(null) }, "⊞ Back to the grid (Esc)")
-      );
-      modeBarShown = true;
+    // The bar is rebuilt only when its content changes (focus seat, duel seats or their life totals), not on
+    // every render: the FINALE status is a live region and must not be re-created per frame.
+    const duelAlive = layoutModel && layoutModel.duel ? layoutModel.aliveSeats : null;
+    const duelLife = (seat) => {
+      const p = frame.players.find((q) => q.seat === seat);
+      const lifeInfo = p && typeof StudioBoardUX !== "undefined" ? StudioBoardUX.lifeStatus(p) : null;
+      return lifeInfo ? String(lifeInfo.displayLife) : "?";
+    };
+    const barKey = JSON.stringify([state.focusSeat, duelAlive ? duelAlive.map((seat) => [seat, duelLife(seat)]) : null]);
+    if (modeBar.dataset.barKey !== barKey) {
+      modeBar.dataset.barKey = barKey;
+      modeBar.textContent = "";
+      if (state.focusSeat !== null) {
+        modeBar.append(
+          h("span", null, "Focus view: ", h("b", { class: `s${state.focusSeat}` }, seatName(state.focusSeat)), ` · ${seatLabel(state.focusSeat)}`),
+          h("button", { type: "button", class: "seat-focus-btn", onclick: () => toggleFocusSeat(null) }, "⊞ Back to the grid (Esc)")
+        );
+      }
+      if (duelAlive) {
+        // MP-17 (#1942): FINALE banner for the last two seats: names and life totals as published; the
+        // head-to-head commander damage is on the two plates (the received-damage chips)
+        const [duelA, duelB] = duelAlive;
+        modeBar.append(h("span", { class: "finale-banner", role: "status" },
+          "🏆 FINALE — ", h("b", { class: `s${duelA}` }, seatName(duelA)), ` · ${duelLife(duelA)} life`,
+          " vs ", h("b", { class: `s${duelB}` }, seatName(duelB)), ` · ${duelLife(duelB)} life`));
+      }
     }
-    if (layoutModel && layoutModel.duel) {
-      // MP-17 (#1942): FINALE banner for the last two seats: names and life totals as published; the
-      // head-to-head commander damage is on the two plates (the received-damage chips)
-      const [duelA, duelB] = layoutModel.aliveSeats;
-      const duelLife = (seat) => {
-        const p = frame.players.find((q) => q.seat === seat);
-        const lifeInfo = p && typeof StudioBoardUX !== "undefined" ? StudioBoardUX.lifeStatus(p) : null;
-        return lifeInfo ? String(lifeInfo.displayLife) : "?";
-      };
-      modeBar.append(h("span", { class: "finale-banner", role: "status" },
-        "🏆 FINALE — ", h("b", { class: `s${duelA}` }, seatName(duelA)), ` · ${duelLife(duelA)} life`,
-        " vs ", h("b", { class: `s${duelB}` }, seatName(duelB)), ` · ${duelLife(duelB)} life`));
-      modeBarShown = true;
-    }
-    modeBar.hidden = !modeBarShown;
+    modeBar.hidden = state.focusSeat === null && !duelAlive;
   }
   const finished = state.index === state.frames.length - 1 && !state.running;
   const banner = finished ? `banner:${JSON.stringify(state.result)}` : "";
