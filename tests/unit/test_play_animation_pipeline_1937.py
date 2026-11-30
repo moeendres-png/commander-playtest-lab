@@ -620,3 +620,35 @@ def test_a_refused_or_ignored_answer_ends_or_pins_the_attack_plan(
 
 def test_collapsing_a_fan_hands_the_focus_to_the_group_tile(group_run: dict[str, object]) -> None:
     assert str(group_run["focusAfterCollapse"]).startswith("m:")
+
+
+# ---- passing torch in the browser (#1947): geometry-free, no auto view switching ---------------
+# tests/js/browser/torch.js drives the real page on the synthetic 4- and 6-seat games.
+
+
+@pytest.fixture(scope="module")
+def torch_run() -> dict[str, object]:
+    return _drive(STATIC_DIR, "torch.js")
+
+
+@pytest.mark.parametrize("seats", ["seats4", "seats6"])
+def test_torch_is_geometry_free_and_never_switches_the_view(
+    torch_run: dict[str, object], seats: str
+) -> None:
+    run = torch_run[seats]
+    # the active and the next seat are marked, the compass names both (the next one as projected)
+    assert run["active"] == ["1"] and run["next"] == ["2"]
+    assert run["compassNodes"] == int(seats[-1])
+    assert "Seat 3 is next (projected)" in run["compassLabel"]
+    assert "Next in turn order" in run["nextTitle"]
+    # no layout change: every seat and plate rect, the table, the controls row and the hand dock
+    # are identical with and without the torch (own dock stays 236 px)
+    assert run["geometryIdentical"] is True and run["dock"] == 236
+    # no keyframe animation, no loop, no promoted layer
+    assert run["keyframeAnimations"] == 0 and run["infinite"] == 0 and run["willChange"] == 0
+    # the active seat moves with the AI turn; the view does not switch by itself
+    assert run["moved"] == {"focus": False, "arc": False, "active": ["2"], "modeBarHidden": True}
+    # the optional arc layout is off by default, manual, and Escape leaves it
+    assert run["arcDefault"] == {"pressed": "false", "arc": False}
+    assert run["arcOn"]["arc"] is True and run["arcOn"]["bays"] == 1 and run["arcOn"]["selfs"] == 1
+    assert run["arcAfterEscape"] is False

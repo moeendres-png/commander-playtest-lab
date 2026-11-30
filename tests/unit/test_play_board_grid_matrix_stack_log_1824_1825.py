@@ -6,6 +6,7 @@ Stack rail, Icon-Tile Log collapsing >=5 identical triggers, log search, card zo
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -480,3 +481,220 @@ const fetch = async (path) => {{
     assert out["handMainTag"] == "BUTTON"
     assert "Sol Ring" in out["handClickToast"]
     assert float(out["handStrip"]) >= 56.0
+
+
+# ---- #1947 (MP-22): passing torch, turn-order compass, optional arc layout --------------------
+# Pure projections of engine-published frame values (active seat, lost flags, the seat ring) in
+# StudioBoardUX; partie.js only turns them into classes and DOM. Folded into this file on purpose:
+# a new test file would break the unweighted-file limit of tests/unit/test_pytest_shards.py.
+
+
+def test_board_ux_torch_model_clockwise_reversed_and_eliminations() -> None:
+    board_js = (STATIC / "board_ux.js").read_text(encoding="utf-8")
+    out = _run_node(
+        f"""
+{board_js}
+const P = (n, lost = []) => Array.from({{ length: n }}, (_, s) => ({{ seat: s, lost: lost.includes(s) }}));
+const result = {{
+  nextCw: StudioBoardUX.nextSeatInTurn(P(6), 2, 1),
+  nextCcw: StudioBoardUX.nextSeatInTurn(P(6), 2, -1),
+  nextSkipLost: StudioBoardUX.nextSeatInTurn(P(6, [3]), 2, 1),
+  nextWrap: StudioBoardUX.nextSeatInTurn(P(6), 5, 1),
+  nextAlone: StudioBoardUX.nextSeatInTurn(P(4, [1, 2, 3]), 0, 1),
+  nextInvalid: StudioBoardUX.nextSeatInTurn(P(4), 9, 1),
+  dirCw: StudioBoardUX.inferTurnDirection(2, 3, 6),
+  dirCcw: StudioBoardUX.inferTurnDirection(3, 2, 6),
+  dirOpposite: StudioBoardUX.inferTurnDirection(0, 3, 6),
+  dirSame: StudioBoardUX.inferTurnDirection(2, 2, 6),
+  dirSkipStep: StudioBoardUX.inferTurnDirection(5, 1, 6),
+  compassTop: StudioBoardUX.compassPoint(0, 6),
+  compassBottom: StudioBoardUX.compassPoint(3, 6),
+  torch: StudioBoardUX.torchModel(P(6, [3]), 2, 1),
+  torchReversed: StudioBoardUX.torchModel(P(6), 2, -1),
+  torchNoActive: StudioBoardUX.torchModel(P(6), null, 1),
+}};
+console.log(JSON.stringify(result));
+"""
+    )
+
+    assert out["nextCw"] == 3
+    assert out["nextCcw"] == 1
+    assert out["nextSkipLost"] == 4  # eliminated seat 3 is skipped, never named next
+    assert out["nextWrap"] == 0
+    assert out["nextAlone"] is None  # only one seat alive: no next seat is claimed
+    assert out["nextInvalid"] is None
+
+    assert out["dirCw"] == 1
+    assert out["dirCcw"] == -1
+    assert out["dirOpposite"] is None  # exactly opposite: no direction information
+    assert out["dirSame"] is None
+    assert out["dirSkipStep"] == 1  # 5 -> 1 over the wrap is a clockwise step
+
+    assert out["compassTop"] == {"x": 50, "y": 12}  # seat 0 at the top of the ring
+    assert out["compassBottom"] == {"x": 50, "y": 88}
+
+    torch = out["torch"]
+    assert torch["activeSeat"] == 2
+    assert torch["nextSeat"] == 4  # seat 3 is out, so the torch passes to seat 4
+    assert torch["direction"] == 1
+    assert [n["state"] for n in torch["nodes"]] == ["idle", "idle", "active", "out", "next", "idle"]
+    assert re.search(r"A 27 27 0 0 1 ", torch["arcPath"])  # sweep=1: clockwise arc
+
+    reversed_torch = out["torchReversed"]
+    assert reversed_torch["nextSeat"] == 1
+    assert re.search(r"A 27 27 0 0 0 ", reversed_torch["arcPath"])  # sweep=0: reversed arc
+
+    assert out["torchNoActive"] is None
+
+
+def test_board_ux_turn_direction_info_observed_vs_projected() -> None:
+    board_js = (STATIC / "board_ux.js").read_text(encoding="utf-8")
+    out = _run_node(
+        f"""
+{board_js}
+const TDI = StudioBoardUX.turnDirectionInfo;
+const result = {{
+  singleFrame: TDI([0], 0, 4),
+  noChange: TDI([0, 0, 0], 0, 4),
+  clockwise: TDI([0, 1], 1, 4),
+  reversed: TDI([0, 1, 2, 1], 1, 4),
+  oppositeOnly: TDI([0, 2], 2, 4),
+  oppositeThenStep: TDI([0, 2, 3], 3, 4),
+  staleEntries: TDI([null, 0, 1], 1, 4),
+  anchorDiffers: TDI([0, 1, 2], 1, 4),
+  empty: TDI([], 0, 4),
+  noCurrent: TDI([0, 1], null, 4),
+}};
+console.log(JSON.stringify(result));
+"""
+    )
+
+    # No transition seen yet: the direction is the clockwise projection, honestly
+    # flagged as not observed.
+    assert out["singleFrame"] == {"direction": 1, "observed": False}
+    assert out["noChange"] == {"direction": 1, "observed": False}
+    # A real transition carries the direction with it.
+    assert out["clockwise"] == {"direction": 1, "observed": True}
+    assert out["reversed"] == {"direction": -1, "observed": True}
+    # A jump to the exactly opposite seat carries no direction information, so the
+    # display falls back to the projection even though a transition happened.
+    assert out["oppositeOnly"] == {"direction": 1, "observed": False}
+    # The most recent differing seat decides (the scan stops there, as partie.js did).
+    assert out["oppositeThenStep"] == {"direction": 1, "observed": True}
+    # Unpublished entries in the history are skipped, never read as a transition.
+    assert out["staleEntries"] == {"direction": 1, "observed": True}
+    # The anchor seat is explicit: scanning back from it finds seat 2 -> -1.
+    assert out["anchorDiffers"] == {"direction": -1, "observed": True}
+    assert out["empty"] == {"direction": 1, "observed": False}
+    assert out["noCurrent"] == {"direction": 1, "observed": False}
+
+
+def test_board_ux_arc_layout_model_roles_and_lift() -> None:
+    board_js = (STATIC / "board_ux.js").read_text(encoding="utf-8")
+    out = _run_node(
+        f"""
+{board_js}
+const P = (n, lost = []) => Array.from({{ length: n }}, (_, s) => ({{ seat: s, lost: lost.includes(s) }}));
+const result = {{
+  arc: StudioBoardUX.arcLayoutModel(P(6), {{ arcMode: true, humanSeats: [0], focusSeat: null, activeSeat: 2 }}),
+  arcFocus: StudioBoardUX.arcLayoutModel(P(6), {{ arcMode: true, humanSeats: [0], focusSeat: 4, activeSeat: 2 }}),
+  arcFocusHuman: StudioBoardUX.arcLayoutModel(P(4), {{ arcMode: true, humanSeats: [0], focusSeat: 0, activeSeat: 1 }}),
+  arcSpectate: StudioBoardUX.arcLayoutModel(P(5), {{ arcMode: true, humanSeats: [], focusSeat: null, activeSeat: 3 }}),
+  arcOff: StudioBoardUX.arcLayoutModel(P(6), {{ arcMode: false, humanSeats: [0], focusSeat: null, activeSeat: 2 }}),
+  arcTwoPlayers: StudioBoardUX.arcLayoutModel(P(2), {{ arcMode: true, humanSeats: [0], focusSeat: null, activeSeat: 1 }}),
+  lift4: [0, 1, 2, 3].map((i) => StudioBoardUX.arcWingLiftPx(i, 4)),
+  lift5: [0, 1, 2, 3, 4].map((i) => StudioBoardUX.arcWingLiftPx(i, 5)),
+  liftSingle: StudioBoardUX.arcWingLiftPx(0, 1),
+}};
+console.log(JSON.stringify(result));
+"""
+    )
+
+    arc = out["arc"]
+    assert arc["baySeat"] == 2  # no focus chosen: the active opponent takes the bay
+    assert arc["wingSeats"] == [1, 3, 4, 5]  # exactly the four other opponents in the arc
+    assert arc["roles"]["0"]["role"] == "self"
+    assert arc["roles"]["2"]["role"] == "bay"
+    assert [arc["roles"][str(s)]["liftPx"] for s in (1, 3, 4, 5)] == [28, 3, 3, 28]
+
+    assert out["arcFocus"]["baySeat"] == 4  # an explicit focus choice wins over the active seat
+    assert out["arcFocus"]["wingSeats"] == [1, 2, 3, 5]
+
+    focus_human = out["arcFocusHuman"]
+    assert focus_human["baySeat"] == 0  # focusing your own seat puts it in the bay
+    assert focus_human["roles"]["0"]["role"] == "bay"
+    assert focus_human["wingSeats"] == [1, 2, 3]
+
+    spectate = out["arcSpectate"]
+    assert spectate["baySeat"] == 3
+    assert spectate["wingSeats"] == [0, 1, 2, 4]
+    assert all(role["role"] != "self" for role in spectate["roles"].values())
+
+    assert out["arcOff"] is None
+    assert out["arcTwoPlayers"] is None  # a two-seat table has no arc to form
+
+    assert out["lift4"] == [28, 3, 3, 28]  # shallow parabola: outer wings drop, middle stays high
+    assert out["lift5"] == [28, 7, 0, 7, 28]
+    assert out["liftSingle"] == 0
+
+
+def test_partie_torch_arc_static_wiring() -> None:
+    partie_js = (STATIC / "partie.js").read_text(encoding="utf-8")
+    partie_css = (STATIC / "partie.css").read_text(encoding="utf-8")
+    partie_html = (STATIC / "partie.html").read_text(encoding="utf-8")
+    board_js = (STATIC / "board_ux.js").read_text(encoding="utf-8")
+
+    # The layout toggle sits next to the standard controls (grid by default); both buttons are wired.
+    assert 'id="layout-grid"' in partie_html and 'aria-pressed="true"' in partie_html
+    assert 'id="layout-arc"' in partie_html
+    assert "setArcMode(true)" in partie_js and "setArcMode(false)" in partie_js
+    assert "arcMode: false" in partie_js
+    assert "syncLayoutToggle" in partie_js
+
+    # renderView computes both pure models once and seatPanel consumes them via viewLayout.
+    assert "StudioBoardUX.torchModel(" in partie_js
+    assert "StudioBoardUX.arcLayoutModel(" in partie_js
+    assert "StudioBoardUX.turnDirectionInfo(" in partie_js
+    assert "inferTurnDirection(prev, currentSeat, seatCount)" in board_js
+    assert "(projected)" in partie_js  # the projected-next marker
+    # Escape: in arc mode the arc exit precedes the focus-seat release.
+    esc_line = next(line for line in partie_js.splitlines() if 'event.key === "Escape"' in line)
+    assert esc_line.index("state.arcMode") < esc_line.index("state.focusSeat !== null")
+    assert "viewLayout" in partie_js
+    assert '"torch-active"' in partie_js and '"torch-next"' in partie_js
+    assert "`arc-${arcSeat.role}`" in partie_js
+    assert "Grid view" in partie_js and "Arc view" in partie_js
+
+    # Geometry-free torch (#1977 item 10): no automatic view switching, no seat chrome in the plate.
+    torch_wiring = partie_js.split("let viewLayout", 1)[1]
+    assert "toggleFocusSeat(torch" not in torch_wiring and "focusSeat = torch" not in torch_wiring
+    assert "torch-next-pill" not in partie_js and "torch-rest" not in partie_js
+    # the next seat is marked by a dashed outline and the plate's title, not by a new pill
+    assert ".seat.torch-next{border-style:dashed" in partie_css
+
+    # Spotlight colours: --warn (gold is reserved for .seat.human-turn by the foundation guard).
+    assert ".seat.torch-active{border-color:var(--warn)" in partie_css
+    assert ".torch-arc{fill:none;stroke:var(--warn);stroke-width:2" in partie_css
+    torch_rules = "".join(
+        line for line in partie_css.splitlines() if "torch" in line or "layout-toggle" in line
+    )
+    for forbidden in ("filter:", "will-change", "animation", "transition", "@keyframes"):
+        assert forbidden not in torch_rules, forbidden
+    for layout in ("width:", "height:", "margin", "padding", "border-width"):
+        torch_seat_rules = "".join(
+            line for line in torch_rules.splitlines() if line.startswith(".seat.torch")
+        )
+        assert layout not in torch_seat_rules, layout  # seat plates keep their geometry
+
+    # Arc layout: four-column horseshoe, bay in the center, own seat on the near row,
+    # and a one-column collapse that also neutralises the wing lift (no clipping).
+    assert "#table.arc-mode{grid-template-columns:repeat(4,minmax(0,1fr))}" in partie_css
+    assert ".seat.arc-bay{order:2;grid-column:2/4" in partie_css
+    assert ".seat.arc-self{order:3;grid-column:1/-1}" in partie_css
+    assert ".seat.arc-wing{margin-top:0!important}" in partie_css
+
+    # board_ux.js stays a pure projection module (same guards as #1824/#1825).
+    for forbidden in ("innerHTML", "outerHTML", "style=", 'setAttribute("style"', ".toFixed("):
+        assert forbidden not in board_js, f"board_ux.js must not contain {forbidden}"
+    for sink in ("document.", "window.", "fetch(", "eval("):
+        assert sink not in board_js, f"board_ux.js must remain pure without {sink}"

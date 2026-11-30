@@ -371,15 +371,15 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
    no will-change), so a seat plate has the same rect with and without it. The arc layout is a manual
    toggle, off by default. The block sits in the layout section, not at the end of the file, so it does
    not collide with the MP-23 playmat block. */
-.seat.torch-active{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 18px color-mix(in srgb,var(--gold) 45%,transparent)}
-.seat.torch-next{border-style:dashed;border-color:color-mix(in srgb,var(--gold) 70%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 55%,transparent)}
+.seat.torch-active{border-color:var(--warn);box-shadow:0 0 0 2px var(--warn),0 0 18px color-mix(in srgb,var(--warn) 45%,transparent)}
+.seat.torch-next{border-style:dashed;border-color:color-mix(in srgb,var(--warn) 70%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--warn) 55%,transparent)}
 .torch-compass{width:30px;height:30px;flex:0 0 auto;vertical-align:middle}
 .torch-ring{fill:none;stroke:var(--line);stroke-width:1.5}
-.torch-arc{fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round}
-.torch-arrow-head{fill:var(--gold)}
+.torch-arc{fill:none;stroke:var(--warn);stroke-width:2;stroke-linecap:round}
+.torch-arrow-head{fill:var(--warn)}
 .torch-node{fill:var(--panel2);stroke:var(--muted);stroke-width:1}
-.torch-node.active{fill:var(--gold);stroke:var(--gold)}
-.torch-node.next{stroke:var(--gold);stroke-width:2;stroke-dasharray:3 2}
+.torch-node.active{fill:var(--warn);stroke:var(--warn)}
+.torch-node.next{stroke:var(--warn);stroke-width:2;stroke-dasharray:3 2}
 .torch-node.out{opacity:.35}
 .torch-node-label{fill:var(--text);font-size:9px;font-weight:700;text-anchor:middle;pointer-events:none}
 .torch-node-label.active{fill:var(--gold-fg)}
