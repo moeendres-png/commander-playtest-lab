@@ -315,14 +315,30 @@ def _code_without_comments(source: str) -> str:
 def test_grudge_honesty_scan_scope_beyond_the_section() -> None:
     # Second layer next to the behavioural pins (see the module docstring for
     # the honest scope statement). The zone tokens are banned in ALL of
-    # board_ux.js, not just the grudge section: no section of this module
-    # reads zone contents today, so a helper parked outside the section (the
-    # demonstrated bypass) trips this scan too. classifyLogEntry/ansText stay
-    # section-scoped on purpose: classifyLogEntry is legitimately defined in
-    # board_ux.js itself (the shared event classifier), so a file-wide ban
-    # would false-positive on its definition — the behavioural pins above
-    # are the guard against a classifier-fed counter.
-    board_code = _code_without_comments(_board_js())
+    # board_ux.js, not just the grudge section: a helper parked outside the
+    # section (the demonstrated bypass) trips this scan too.
+    # classifyLogEntry/ansText stay section-scoped on purpose:
+    # classifyLogEntry is legitimately defined in board_ux.js itself (the
+    # shared event classifier), so a file-wide ban would false-positive on
+    # its definition — the behavioural pins above are the guard against a
+    # classifier-fed counter.
+    # Re-hosted at the integration onto the current main: board_ux.js has
+    # since gained zone-reading sections that are unrelated to the grudge
+    # web — detectMegaHit (a snapshot difference of published battlefield
+    # counts), seatStyleTags (the public land counter), findTickerCard
+    # (MP-18's lookup of a declared attacker/blocker card for the lethal
+    # projection) and the whole MP-26 recap section (a snapshot difference
+    # of published battlefield counts and life totals). The scan removes
+    # exactly those named functions and that one named section and stays
+    # file-wide for everything else; none of them feeds the grudge web, and
+    # the behavioural pins above run on zone-carrying frames.
+    board_js = _board_js()
+    for unrelated in ("detectMegaHit", "seatStyleTags", "findTickerCard"):
+        board_js = board_js.replace(_slice_function(board_js, unrelated), "", 1)
+    recap_start = board_js.index("// ---- MP-26 (#1951)")
+    recap_end = board_js.index("// ---- MP-18 (#1943)", recap_start)
+    board_js = board_js[:recap_start] + board_js[recap_end:]
+    board_code = _code_without_comments(board_js)
     for token in _ZONE_TOKENS:
         assert token not in board_code, f"board_ux.js must not read {token} anywhere"
     # The render entry point in partie.js is scanned with all eight tokens:
