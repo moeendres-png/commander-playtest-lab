@@ -755,10 +755,12 @@ def test_mp17_partie_contraction_static_wiring_and_a22_honesty() -> None:
     assert "const layoutModel = viewFinished ? null : effectiveTableLayout(frame);" in partie_js
     assert "layoutModel.lostSeats.includes(player.seat)" in partie_js
     assert "finale-banner" in partie_js and "FINALE" in partie_js
-    # A-22 honesty: placement / reason / causer are unknown, exactly once each; nothing derives a rank
-    assert partie_js.count("Placement: unknown") == 1
-    assert partie_js.count("Reason: unknown") == 1
-    assert partie_js.count("Eliminated by: unknown") == 1
+    # A-22 honesty: placement / reason / causer are unknown, exactly once each; nothing derives a rank.
+    # Scoped to the plaque's own spans: the director's summary lines (MP-28) carry the same honesty
+    # words in their own text form and are pinned by the MP-28 tests.
+    assert partie_js.count('h("span", null, "Placement: unknown")') == 1
+    assert partie_js.count('h("span", null, "Reason: unknown")') == 1
+    assert partie_js.count('h("span", null, "Eliminated by: unknown")') == 1
     # no torch on a plaque; the FINALE banner is rebuilt only when its content changes
     assert (
         "const isTorchActive = Boolean(torch && torch.activeSeat === player.seat && !isPlaque)"
