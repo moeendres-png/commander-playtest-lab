@@ -601,3 +601,22 @@ def test_staged_multi_target_prompt_fans_out_and_only_stages_a_selection(
     assert group_run["postsStaged"] == 0
     # keyboard: G on the focused group tile opens the same menu
     assert group_run["keyboardMenu"] is True
+
+
+def test_a_refused_or_ignored_answer_ends_or_pins_the_attack_plan(
+    group_run: dict[str, object],
+) -> None:
+    # 422 on the first answer: exactly that one send, the plan is gone (nothing counted), and the
+    # refusal is shown
+    refused = group_run["rejected"]
+    assert refused["posts"] == 1 and refused["plan"] is None
+    assert "did not accept" in refused["toast"]
+    # an accepted answer that leaves the same decision pending is never sent twice (the
+    # same-decision guard); the plan counted that one accepted answer only
+    stalled = group_run["stalled"]
+    assert stalled["posts"] == 1
+    assert stalled["plan"] == {"remaining": 2, "answered": 1}
+
+
+def test_collapsing_a_fan_hands_the_focus_to_the_group_tile(group_run: dict[str, object]) -> None:
+    assert str(group_run["focusAfterCollapse"]).startswith("m:")

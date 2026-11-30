@@ -1715,3 +1715,82 @@ def test_badge_wiring_static_guards() -> None:
 
     # the human-seat guard of #1169 forbids the substring anywhere in partie.js; keep it that way
     assert "undo" not in js.lower()
+
+
+def test_badge_a_limit_of_one_is_honoured_and_never_a_silent_no_op() -> None:
+    out = _badge_pure(
+        """
+function choosePending(minSel, maxSel, ids) {
+  return {
+    decision_id: "c1", decision_class: "choose_object", seat: 0, actor_id: "p0",
+    minimum_selections: minSel, maximum_selections: maxSel, context: {},
+    legal_options: ids.map((id) => ({
+      option_id: id, option_type: "choose_object", label: `Choose ${id}`, metadata: { object_id: id },
+    })),
+    pilot_state: pilotState,
+  };
+}
+const ids = ["t1", "t2", "t3"];
+const group = { name: "Soldier", count: 3, firstId: "t1", memberIds: ids };
+// the decision offers the three copies and an outsider (t9) that is already selected; limit 1
+const withOutsider = choosePending(0, 1, [...ids, "t9"]);
+const model = StudioBoardClick.build(withOutsider);
+const exact = StudioBadgeUX.exactKSelection(group, model, ["t9"], 1, 2);
+const all = StudioBadgeUX.badgeSelection(group, model, ["t9"], 1);
+// immediate decision with a copy that has no published id: no gestures, and a reason
+const immediate = StudioBoardClick.build(choosePending(1, 1, ids));
+const holey = { name: "Soldier", count: 3, firstId: "t1", memberIds: ["t1", null, "t3"] };
+const view = StudioBadgeUX.describeGroup(holey, immediate, [], 1);
+console.log(JSON.stringify({
+  exact, all,
+  holey: { badgeAction: view.badgeAction, menu: view.menu, reason: view.disabledReason, ambiguous: view.ambiguous },
+}));
+"""
+    )
+    # a second option would exceed the limit of 1: nothing is staged, the shortfall is reported
+    assert out["exact"]["add"] == [] and out["exact"]["chosen"] == 0
+    assert out["exact"]["shortfall"] == 2
+    assert out["all"]["add"] == []
+    assert out["holey"]["badgeAction"] == "none" and out["holey"]["menu"] is False
+    assert "does not publish an id" in out["holey"]["reason"]
+
+
+def test_badge_menu_shows_a_disabled_select_all_with_its_reason() -> None:
+    js = _BADGE_PARTIE_JS.read_text(encoding="utf-8")
+    menu = _slice(js, "function openGroupMenu(", "function openAttackDefenderMenu(")
+    assert '"aria-disabled": "true"' in menu and "Select all copies (unavailable)" in menu
+    assert 'view.badgeAction === "all" && allPossible >= 2' in menu
+    assert 'allPossible === 1 ? "selection" : "selections"' in menu
+
+
+def test_badge_group_tiles_keep_drop_and_arrow_lookups_through_their_members() -> None:
+    js = _BADGE_PARTIE_JS.read_text(encoding="utf-8")
+    # no raw data-object-id lookup is left in the targeting code: each goes through the helpers
+    # that fall back to the group tile (members / primary copy)
+    for raw in (
+        'querySelector(`[data-object-id="${target.id}"]`)',
+        'querySelector(`[data-object-id="${state.click.asked}"]`)',
+        'querySelector(`[data-object-id="${optionId}"]`)',
+        'node.closest("[data-object-id]")',
+    ):
+        assert raw not in js.replace(
+            'const own = document.querySelector(`[data-object-id="${id}"]`);', ""
+        ).replace('const own = node.closest("[data-object-id]");', "")
+    assert 'props["data-primary-id"] = effectiveObjectId' in js
+    out = _node_stdin(
+        """
+const els = [
+  { dataset: { memberIds: "a,b,c" }, tag: "group" },
+];
+const document = { querySelector: () => null, querySelectorAll: () => els };
+"""
+        + _slice(js, "function objectElementFor(id) {", "function elementForBoardTarget(")
+        + """
+const node = (ownId, primary) => ({ closest: (sel) => (sel === "[data-object-id]" ? (ownId ? { dataset: { objectId: ownId } } : null) : (primary ? { dataset: { primaryId: primary } } : null)) });
+console.log(JSON.stringify({
+  member: objectElementFor("b") && objectElementFor("b").tag, stranger: objectElementFor("z"),
+  own: boardObjectIdOf(node("x", null)), group: boardObjectIdOf(node(null, "c")), none: boardObjectIdOf(node(null, null)),
+}));
+"""
+    )
+    assert out == {"member": "group", "stranger": None, "own": "x", "group": "c", "none": None}

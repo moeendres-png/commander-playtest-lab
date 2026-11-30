@@ -16,7 +16,8 @@ function svgCard(name, colour, type) {
 // script (optional): { decisions(scen) -> [pending decision, ...] }. The server then serves the
 // decisions in order, moves to the next one on every POST to /decision, and records each posted
 // answer in server.posts, so a test can assert exactly what the page sent and in which order.
-// The mock decides nothing: it only replays the engine-shaped decisions the test wrote.
+// The mock decides nothing: it only replays the engine-shaped decisions the test wrote (a decision
+// may carry __reject or __stall to play a refused or an ignored answer).
 function start(staticDir, port, seatCount, script) {
   const scen = build(seatCount, 20261129);
   const gid = `synthetic-${seatCount}`;
@@ -39,7 +40,15 @@ function start(staticDir, port, seatCount, script) {
     }
     if (queue && req.method === "POST" && /^\/api\/play\/[^/]+\/decision$/.test(url.pathname)) {
       let body = ""; req.on("data", (c) => { body += c; });
-      req.on("end", () => { posts.push(JSON.parse(body || "{}")); at += 1; send(200, "{}"); });
+      req.on("end", () => {
+        posts.push(JSON.parse(body || "{}"));
+        const cur = queue[at];
+        // a decision flagged __reject refuses its first answer with 422 (the engine moved on)
+        if (cur && cur.__reject) { cur.__reject = false; return send(422, JSON.stringify({ error: "stale" })); }
+        // a decision flagged __stall accepts the answer (200) but stays the pending decision
+        if (!(cur && cur.__stall)) at += 1;
+        send(200, "{}");
+      });
       return;
     }
     if (url.pathname.startsWith("/api/play/") || url.pathname.startsWith("/api/games/")) {

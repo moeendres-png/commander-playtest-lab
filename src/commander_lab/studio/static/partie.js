@@ -416,9 +416,32 @@ function centerOfEl(el) {
   if (!r || (r.width === 0 && r.height === 0)) return null;
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, rect: r };
 }
+// A permanent is on the board either as its own tile (data-object-id) or as a member of a group
+// tile (#1938): the group tile names its members in data-member-ids and, when the decision
+// addresses exactly one of them without a choice, that copy in data-primary-id. Anchors (arrows,
+// click feedback) fall back to the group tile that lists the id; a pointer hit on a group tile
+// resolves to its primary copy only. When the decision offers several copies of a group and names
+// none, a drop or hover on the group tile resolves to nothing (fail-closed: the human opens the
+// fan and aims at a single copy).
+function objectElementFor(id) {
+  if (!id) return null;
+  const own = document.querySelector(`[data-object-id="${id}"]`);
+  if (own) return own;
+  for (const el of document.querySelectorAll("[data-member-ids]")) {
+    if (el.dataset.memberIds.split(",").includes(id)) return el;
+  }
+  return null;
+}
+function boardObjectIdOf(node) {
+  if (!node || !node.closest) return null;
+  const own = node.closest("[data-object-id]");
+  if (own && own.dataset && own.dataset.objectId) return own.dataset.objectId;
+  const group = node.closest("[data-primary-id]");
+  return group && group.dataset && group.dataset.primaryId ? group.dataset.primaryId : null;
+}
 function elementForBoardTarget(target) {
   if (!target) return null;
-  if (target.type === "object" && target.id) return document.querySelector(`[data-object-id="${target.id}"]`);
+  if (target.type === "object" && target.id) return objectElementFor(target.id);
   if (target.type === "seat" && target.seat !== undefined && target.seat !== null) return document.querySelector(`.seat[data-seat="${target.seat}"]`);
   return null;
 }
@@ -438,7 +461,7 @@ function visibleCenterOfEl(el) {
 }
 function resolveTargetSourceAnchor(anchor) {
   if (anchor && anchor.type === "object" && anchor.id) {
-    const onBoard = document.querySelector(`[data-object-id="${anchor.id}"]`) || document.querySelector(`[data-stack-object-id="${anchor.id}"]`);
+    const onBoard = objectElementFor(anchor.id) || document.querySelector(`[data-stack-object-id="${anchor.id}"]`);
     const c = visibleCenterOfEl(onBoard);
     if (c) return c;
   }
@@ -511,9 +534,9 @@ function hitTestDragTarget(clientX, clientY, dragCfg) {
   const overBoard = !overHand && (stack.some((el) => el && el.closest && (el.closest("#table") || el.closest(".seat"))) || overTableRect);
   let target = null;
   for (const node of stack) {
-    const objEl = node && node.closest ? node.closest("[data-object-id]") : null;
-    if (objEl && objEl.dataset && objEl.dataset.objectId) {
-      const cand = { type: "object", id: objEl.dataset.objectId };
+    const hitId = boardObjectIdOf(node);
+    if (hitId) {
+      const cand = { type: "object", id: hitId };
       if (StudioDragTargetUX.isLegalDropTarget(dragCfg, cand, state.click)) {
         target = cand;
         break;
@@ -693,11 +716,11 @@ function drawBlockLinks() {
   if (typeof document.createElementNS !== "function") return;
   ensureArrowMarkers(svg);
   if (hasBlockerLines) {
-    const from = document.querySelector(`[data-object-id="${state.click.asked}"]`);
+    const from = objectElementFor(state.click.asked);
     if (from) {
       const a = from.getBoundingClientRect();
       for (const optionId of state.selectedOptions) {
-        const to = document.querySelector(`[data-object-id="${optionId}"]`);
+        const to = objectElementFor(optionId);
         if (!to) continue;
         const b = to.getBoundingClientRect();
         appendCurvedArrow(svg, a.left + a.width / 2, a.top + a.height / 2, b.left + b.width / 2, b.top + b.height / 2, "block", false);
@@ -1013,6 +1036,8 @@ function cardTile(name, options = {}) {
   // addresses the members through this list)
   const memberIds = Array.isArray(options.memberIds) ? options.memberIds.filter((id) => typeof id === "string" && id) : [];
   if (memberIds.length) props["data-member-ids"] = memberIds.join(",");
+  if (group && typeof StudioBadgeUX !== "undefined") props["data-group-key"] = StudioBadgeUX.groupKey(group);
+  if (group && effectiveObjectId) props["data-primary-id"] = effectiveObjectId;
   if (permDragCfg.draggable) {
     props["data-draggable"] = "1";
     props.draggable = false;
@@ -1252,6 +1277,9 @@ function collapseFan(key) {
   state.fanCollapsed = [...new Set([...state.fanCollapsed, key])];
   state.fanOpen = state.fanOpen.filter((k) => k !== key);
   render();
+  // the collapse tile that held the focus is gone: the group tile of this key takes it
+  const tile = document.querySelector(`[data-group-key="${key}"]`);
+  if (tile && typeof tile.focus === "function") tile.focus();
 }
 function applyGroupSelection(add, remove) {
   const pending = boardDecision();
@@ -1312,9 +1340,18 @@ function openGroupMenu(anchor, group) {
     box.append(note("The engine asks about one copy at a time; only copies it offers can attack."));
   } else if (choices.kind === "select") {
     for (const k of choices.counts) box.append(item(`Select exactly ${k} ${k === 1 ? "copy" : "copies"}`, () => applyExactK(group, k)));
-    if (choices.counts.length) box.append(item(`Select all ${choices.counts.length} possible copies`, () => applyBadgeSelection(group)));
-    if (choices.counts.length < choices.offeredCount) {
-      box.append(note(choices.counts.length ? `This decision allows at most ${choices.counts.length} selections, fewer than the ${choices.offeredCount} offered copies.` : "This decision allows no selection here."));
+    const allPossible = choices.counts.length;
+    if (view.badgeAction === "all" && allPossible >= 2) {
+      box.append(item(`Select all ${allPossible} possible copies`, () => applyBadgeSelection(group)));
+    } else if (allPossible >= 1) {
+      // "all" would be the same as "exactly 1" (or the decision's options do not map one to one):
+      // shown disabled with its reason instead of being a silent no-op
+      const reason = allPossible === 1 ? "This decision allows only one selection, so \"all\" is the same as exactly 1." : "The options of this decision do not map one to one onto these copies.";
+      box.append(h("button", { type: "button", role: "menuitem", class: "board-menu-item disabled", "aria-disabled": "true", title: reason, onclick: (event) => { event.stopPropagation(); toast(reason); } }, "Select all copies (unavailable)"));
+    }
+    if (allPossible < choices.offeredCount) {
+      const unit = allPossible === 1 ? "selection" : "selections";
+      box.append(note(allPossible ? `This decision allows at most ${allPossible} ${unit}, fewer than the ${choices.offeredCount} offered copies.` : "This decision allows no selection here."));
     }
   }
   if (view.known && view.offeredCount >= 1) box.append(item("Pick a single copy…", () => openFan(group)));
@@ -1383,11 +1420,22 @@ function maybeApplyAttackPlan(pending) {
     }
     return false;
   }
-  plan.remaining = step.remainingAfter;
-  plan.answered += 1;
+  // one send per decision; the plan advances only when the engine accepted the answer, and a refusal
+  // (or a send that did not happen) ends the plan, so no later decision is answered on its account
   state.attackPlanAttempt = pending.decision_id;
-  if (plan.remaining <= 0) state.attackPlan = null;
-  submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [step.optionId], ordering: [] });
+  submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [step.optionId], ordering: [] }, {
+    onAccepted: () => {
+      if (state.attackPlan !== plan) return;
+      plan.answered += 1;
+      plan.remaining = step.remainingAfter;
+      if (plan.remaining <= 0) state.attackPlan = null;
+    },
+    onRejected: (why) => {
+      if (state.attackPlan !== plan) return;
+      state.attackPlan = null;
+      if (why !== "error") toast(`Attack plan stopped: ${plan.answered} of ${plan.total} copies of ${plan.name} attacked ${plan.defenderLabel}. The remaining copies are yours to declare by hand.`);
+    }
+  });
   return true;
 }
 
@@ -1862,8 +1910,11 @@ function renderPrecommitGuard() {
   box.hidden = false;
 }
 
+// opts.onAccepted / opts.onRejected (the attack plan of #1938): the plan counts an answer only once
+// the engine accepted it, and any path that does not send or is refused ends the plan.
 async function submitHumanChoice(payload, opts) {
-  if (!state.gameId || !state.pendingDecision || state.submitting) return;
+  const rejected = (why) => { if (opts && typeof opts.onRejected === "function") opts.onRejected(why); };
+  if (!state.gameId || !state.pendingDecision || state.submitting) { rejected("not-sent"); return; }
   if (!(opts && opts.autoPassReason) && typeof StudioPreCommitUX !== "undefined") {
     const guard = StudioPreCommitUX.evaluateGuard(state.pendingDecision, payload.selected_option_ids, state.facts);
     if (guard) {
@@ -1883,6 +1934,7 @@ async function submitHumanChoice(payload, opts) {
         state.precommitArm = machine ? machine.current() : { signature, ...record };
         renderPrecommitGuard();
         toast(guard.message, 6000);
+        rejected("guard");
         return;
       }
       state.precommitArm = null; // the identical second send confirms; the arm is consumed
@@ -1904,6 +1956,7 @@ async function submitHumanChoice(payload, opts) {
       logAutoPass: appendAutoPassLog,
       keepReply: (answer) => { reply = answer; }
     }, sent, opts);
+    if (opts && typeof opts.onAccepted === "function") opts.onAccepted();
     state.selectedOptions = [];
     state.orderList = [];
     if (typeof clearPrecommitArm === "function") clearPrecommitArm(); else state.precommitArm = null;
@@ -1917,6 +1970,7 @@ async function submitHumanChoice(payload, opts) {
       ? `The engine did not accept this answer (${error.message}). The decision has probably changed in the meantime; the table is being reloaded, please choose again.`
       : `Decision rejected: ${error.message}`, 8000);
     endFastForward(`the engine did not accept the answer (${error.message})`);
+    rejected("error");
     state.selectedOptions = [];
     if (typeof clearPrecommitArm === "function") clearPrecommitArm(); else state.precommitArm = null;
     if (stale) { try { await loadMore(); } catch (reloadError) { /* the next poll tries again */ } }
@@ -4976,9 +5030,9 @@ async function start() {
     const inTable = Boolean(tr && event.clientX >= tr.left && event.clientX <= tr.right && event.clientY >= tr.top && event.clientY <= tr.bottom);
     let nextTarget = null;
     for (const node of stack) {
-      const objEl = node && node.closest ? node.closest("[data-object-id]") : null;
-      if (objEl && objEl.dataset && objEl.dataset.objectId && state.click.objects[objEl.dataset.objectId]) {
-        nextTarget = { type: "object", id: objEl.dataset.objectId };
+      const hitId = boardObjectIdOf(node);
+      if (hitId && state.click.objects[hitId]) {
+        nextTarget = { type: "object", id: hitId };
         break;
       }
       const seatEl = node && node.closest ? node.closest(".seat[data-seat]") : null;

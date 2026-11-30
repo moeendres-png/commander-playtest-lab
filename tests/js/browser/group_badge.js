@@ -104,6 +104,7 @@ const groupTile = (page) => page.locator('#table .seat[data-seat="0"] .perm[data
     await page2.waitForTimeout(200);
     const tile2 = groupTile(page2);
     out.collapsedGroups = await tile2.count();
+    out.focusAfterCollapse = await page2.evaluate(() => (document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.groupKey || null : null));
     await tile2.first().locator(".badge.badge-all").click();
     await page2.waitForTimeout(200);
     out.selectedByBadge = await page2.evaluate(() => state.selectedOptions.slice());
@@ -124,6 +125,28 @@ const groupTile = (page) => page.locator('#table .seat[data-seat="0"] .perm[data
     out.postsStaged = server2.posts.length;
     server2.closeAllConnections(); server2.close();
     await page2.context().close();
+
+    // ---- 3) the engine refuses the first answer of the plan (422): the plan ends, nothing more is sent
+    // ---- 4) the engine accepts but the same decision stays pending: one send per decision only
+    for (const [name, flag] of [["rejected", "__reject"], ["stalled", "__stall"]]) {
+      const srv = await start(staticDir, 0, 4, { decisions: (scen) => { ids = readyTokens(scen); return ids.map((_, i) => Object.assign(attackerDecision(scen, ids, i), i === 0 ? { [flag]: true } : {})); } });
+      const pg = await open(browser, srv);
+      const t = groupTile(pg);
+      await settle(t.first());
+      await t.first().locator(".badge.badge-all").click({ button: "right" });
+      await pg.waitForSelector("#board-menu:not([hidden]) button");
+      await pg.locator("#board-menu button", { hasText: /^Attack with exactly 3 of 12$/ }).click();
+      await pg.waitForSelector("#board-menu:not([hidden]) button");
+      await pg.locator("#board-menu button", { hasText: /Seat 3$/ }).click();
+      await pg.waitForTimeout(2000);
+      out[name] = {
+        posts: srv.posts.length,
+        plan: await pg.evaluate(() => (state.attackPlan ? { remaining: state.attackPlan.remaining, answered: state.attackPlan.answered } : null)),
+        toast: await pg.evaluate(() => (document.getElementById("toast") || {}).textContent || ""),
+      };
+      srv.closeAllConnections(); srv.close();
+      await pg.context().close();
+    }
   } finally {
     console.log(JSON.stringify(out));
     await browser.close();

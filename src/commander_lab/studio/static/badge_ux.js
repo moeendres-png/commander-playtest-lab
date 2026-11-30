@@ -151,7 +151,7 @@ const StudioBadgeUX = (() => {
       result.remove = view.offeredIds.map((id) => singleOptionOf(model, id));
       return result;
     }
-    const cap = Number(maxSel) > 1 ? Number(maxSel) : 0;
+    const cap = Number(maxSel) >= 1 ? Number(maxSel) : 0;
     const room = cap > 0 ? Math.max(0, cap - selected.size) : unpicked.length;
     const take = unpicked.slice(0, room);
     result.add = take.map((id) => singleOptionOf(model, id));
@@ -160,7 +160,10 @@ const StudioBadgeUX = (() => {
   }
 
   // Right-click "exactly K" in a staged choice: afterwards exactly the first K offered copies
-  // of the group are selected (copies of the group beyond K are taken back out; selections
+  // of the group are selected. "First K in member order" is the human's explicit choice among
+  // copies that look identical in the frame; the copies may still differ in state the frame does
+  // not publish (summoning sickness, attachments), and a human who cares picks single copies in
+  // the fan. Nothing here ever chooses for the human without that gesture. (copies of the group beyond K are taken back out; selections
   // outside the group are untouched). K is capped by the copies on offer and by the room the
   // decision's selection limit leaves next to the selections outside the group.
   function exactKSelection(group, model, selectedOptionIds, maxSel, k) {
@@ -172,7 +175,7 @@ const StudioBadgeUX = (() => {
     const groupOptions = new Set(usable.map((id) => singleOptionOf(model, id)));
     const wanted = Math.max(0, Math.min(Math.trunc(Number(k) || 0), usable.length));
     let chosen = wanted;
-    const cap = Number(maxSel) > 1 ? Number(maxSel) : 0;
+    const cap = Number(maxSel) >= 1 ? Number(maxSel) : 0; // a published limit of 1 is a limit too
     if (cap > 0) {
       const outsidePicked = [...selected].filter((id) => !groupOptions.has(id)).length;
       chosen = Math.min(chosen, Math.max(0, cap - outsidePicked));
