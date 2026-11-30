@@ -103,6 +103,17 @@ function seatLabel(seat) {
 }
 const { isPass, isMinor } = StudioReplay; // one definition, shared with replay.js
 function isLand(name) { const fact = state.facts[name]; return Boolean(fact && fact.type_line && fact.type_line.split("//")[0].includes("Land")); }
+function isLandCreature(name) {
+  // MTR 4.7 row order (#1935): a permanent printed as both Land and Creature (Dryad Arbor) sits in
+  // the creature row, not the land row. The check reads the same local card facts as isLand: the
+  // frame publishes no live card types (#1933 audit Q6), so a land that is a creature only through
+  // an animation effect (printed "Land") stays in the land row; that case is not decidable from
+  // the published data and is not guessed here.
+  const fact = state.facts[name];
+  if (!fact || !fact.type_line) return false;
+  const front = fact.type_line.split("//")[0];
+  return front.includes("Land") && front.includes("Creature");
+}
 function isCreature(name, card) {
   const fact = state.facts[name];
   if (fact && fact.type_line) return fact.type_line.includes("Creature") || fact.type_line.includes("Vehicle");
@@ -972,6 +983,11 @@ function cardTile(name, options = {}) {
   ].filter(Boolean).join(" ");
   const props = { class: classes, title: permDragCfg.draggable ? `${options.title || name} — drag: ${permDragCfg.dropHint}` : (options.title || name) };
   if (options.objectId) props["data-object-id"] = options.objectId;
+  // a group tile (#1935) names its member copies; it carries no data-object-id itself, so it is
+  // neither a click target nor something the motion pipeline moves (the badge grammar of #1938
+  // addresses the members through this list)
+  const memberIds = Array.isArray(options.memberIds) ? options.memberIds.filter((id) => typeof id === "string" && id) : [];
+  if (memberIds.length) props["data-member-ids"] = memberIds.join(",");
   if (permDragCfg.draggable) {
     props["data-draggable"] = "1";
     props.draggable = false;
@@ -1012,8 +1028,15 @@ function cardTile(name, options = {}) {
   return el;
 }
 function grouped(cards) {
-  // identical permanents (same name, same state) share one tile with a count; a permanent the
-  // current decision points at stays its own tile, so a click never has to guess between twins
+  // Identical permanents share one tile with a count (#1935, MP-05 partial form). The key covers
+  // the per-copy state the frame publishes (#1933 audit Q6): name, tapped, power, toughness, damage,
+  // counters (order-independent), face-down, and owner/controller seat. A field the frame does not
+  // publish is absent on every member and so cannot split a group; nothing is invented for it. The
+  // full 12-field key of the issue (summoning sickness, attachments, phased-out, combat group) needs
+  // a bridge extension. A permanent the current decision or the combat preview points at, and every
+  // face-down permanent, stays its own tile, so a click never has to guess between twins. Each entry
+  // also carries the member object ids (objectIds: one slot per member, in encounter order, null
+  // where the frame publishes no id), the membership interface the badge grammar of #1938 builds on.
   const groups = new Map();
   let position = 0;
   for (const card of cards) {
@@ -1025,13 +1048,17 @@ function grouped(cards) {
       : (card.face_down === true || card.name === "(verdeckt)");
     const faceDownOwn = faceDown ? (card.object_id || `face-down-${position}`) : null;
     const previewOwn = card.object_id && state.combatPreview && state.combatPreview.creatureOutcomes && state.combatPreview.creatureOutcomes[card.object_id] ? card.object_id : null;
-    const key = JSON.stringify([card.name, card.tapped, card.power, card.toughness, card.damage, card.counters || null, own || previewOwn, faceDownOwn]);
-    const entry = groups.get(key) || { card, count: 0 };
-    entry.count += 1; groups.set(key, entry);
+    const countersKey = card.counters ? Object.keys(card.counters).sort().map((type) => [type, card.counters[type]]) : null;
+    const seatKey = (seat) => (Number.isInteger(seat) ? seat : null);
+    const key = JSON.stringify([card.name, card.tapped, card.power, card.toughness, card.damage, countersKey, own || previewOwn, faceDownOwn, seatKey(card.owner_seat), seatKey(card.controller_seat)]);
+    const entry = groups.get(key) || { card, count: 0, objectIds: [] };
+    entry.count += 1;
+    entry.objectIds.push(typeof card.object_id === "string" ? card.object_id : null);
+    groups.set(key, entry);
   }
   return [...groups.values()];
 }
-function permanentTile({ card, count }, frame) {
+function permanentTile({ card, count, objectIds }, frame) {
   if (typeof StudioPermanentState === "undefined") noteMissingModule("permanent_state.js");
   const model = typeof StudioPermanentState !== "undefined"
     ? StudioPermanentState.tileModel(card, isCreature(card.name, card))
@@ -1087,7 +1114,8 @@ function permanentTile({ card, count }, frame) {
     combatBadge,
     scaleClass: weight ? weight.className : null,
     sumPt,
-    objectId: count === 1 ? card.object_id : null
+    objectId: count === 1 ? card.object_id : null,
+    memberIds: count > 1 && Array.isArray(objectIds) ? objectIds : null
   });
   tile.classList.add("perm");
   return tile;
@@ -1169,8 +1197,8 @@ function seatPanel(player, frame) {
     player.lost && "out",
     last && winners.includes(player.seat) && "winner"
   ].filter(Boolean).join(" ");
-  const lands = grouped(player.battlefield.filter((card) => isLand(card.name)));
-  const others = grouped(player.battlefield.filter((card) => !isLand(card.name)));
+  const lands = grouped(player.battlefield.filter((card) => isLand(card.name) && !isLandCreature(card.name)));
+  const others = grouped(player.battlefield.filter((card) => !isLand(card.name) || isLandCreature(card.name)));
   const yard = h("button", { type: "button", class: `stat link${inZone("graveyard") ? " zone-legal" : ""}`, title: "View graveyard", onclick: () => showZone(player, "graveyard") }, `Graveyard ${player.graveyard.length}`);
   const exileList = player.exile || [];
   const exileCount = player.exile_count || exileList.length;

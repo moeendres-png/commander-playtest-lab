@@ -912,3 +912,158 @@ def test_status_pills_dropped_from_the_plate_stay_in_its_title() -> None:
 def test_board_ux_keeps_no_dead_lethal_badge_for_commander_damage() -> None:
     assert "21+ Lethal" not in _text("board_ux.js")
     assert "buildCommanderMatrix" not in _text("board_ux.js")
+
+
+# ---- #1935 (MP-05 partial form): exact-state aggregation with member ids and row logic -------
+# Folded into this file on purpose: a new test file would break the unweighted-file limit of
+# tests/unit/test_pytest_shards.py.
+
+
+def _slice(src: str, start_marker: str, end_marker: str) -> str:
+    start = src.index(start_marker)
+    return src[start : src.index(end_marker, start)]
+
+
+def _aggregation_harness(extra: str) -> object:
+    js = _text("partie.js")
+    helpers = _slice(js, "function isLand(name)", "function isCreature(name")
+    grouped_src = _slice(js, "function grouped(cards) {", "function permanentTile(")
+    tile_src = _slice(js, "function permanentTile(", "// ---- table")
+    perm = json.dumps(str(STATIC / "permanent_state.js"))
+    return _node_stdin(
+        f"""
+const StudioPermanentState = require({perm});
+let state = {{ clickActive: false, click: {{ objects: {{}} }}, combatPreview: null, facts: {{}} }};
+{helpers}
+{grouped_src}
+function isCreature(name, card) {{ return Boolean(card && (card.power || card.toughness)); }}
+const captured = [];
+function cardTile(name, options) {{ captured.push({{ name, options }}); return {{ classList: {{ add() {{}} }}, options }}; }}
+function noteMissingModule() {{}}
+{tile_src}
+{extra}
+"""
+    )
+
+
+def test_aggregation_key_splits_on_state_and_carries_member_ids() -> None:
+    out = _aggregation_harness(
+        """
+const mk = (id, over = {}) => Object.assign(
+  { object_id: id, name: "Soldier", tapped: false, power: 1, toughness: 1, damage: 0 }, over);
+// acceptance shape of the issue: 30 identical 1/1 tokens in 3 states collapse to x12 / x10 / x8
+const batch = [
+  ...Array.from({ length: 12 }, (_, i) => mk(`t${i + 1}`)),
+  ...Array.from({ length: 10 }, (_, i) => mk(`t${i + 13}`, { tapped: true })),
+  ...Array.from({ length: 8 }, (_, i) => mk(`t${i + 23}`, { damage: 1 })),
+];
+const acc = grouped(batch);
+// counters split a group; the same counters in another literal order do not
+const ct = grouped([
+  mk("c1", { counters: { "+1/+1": 1, charge: 2 } }),
+  mk("c2", { counters: { charge: 2, "+1/+1": 1 } }),
+  mk("c3", { counters: { "+1/+1": 2 } }),
+  mk("c4"),
+]);
+// a stolen copy (owner differs from controller) never shares a tile with the own copies
+const seats = grouped([
+  mk("s1", { owner_seat: 0, controller_seat: 0 }),
+  mk("s2", { owner_seat: 0, controller_seat: 0 }),
+  mk("s3", { owner_seat: 1, controller_seat: 0 }),
+  mk("s4", { owner_seat: 0, controller_seat: 2 }),
+]);
+// fields the frame does not publish are absent on every member: they split nothing, and no
+// value is invented for them; id-less copies record null
+const absent = grouped([
+  mk("g1", { summoning_sick: true }),
+  mk("g2", { summoning_sick: false }),
+  { name: "Goblin", tapped: false, power: 1, toughness: 1, damage: 0 },
+  { name: "Goblin", tapped: false, power: 1, toughness: 1, damage: 0 },
+]);
+// a decision / preview target and every face-down copy keep their own tile and their object id
+state.clickActive = true;
+state.click = { objects: { t5: {} } };
+state.combatPreview = { creatureOutcomes: { t7: {} } };
+const own = grouped(batch.slice(0, 12));
+const faceDown = grouped([
+  mk("f1", { name: "(verdeckt)", face_down: true }),
+  mk("f2", { name: "(verdeckt)", face_down: true }),
+]);
+console.log(JSON.stringify({
+  accCounts: acc.map((g) => g.count),
+  accIdsOk: acc.every((g) => g.objectIds.length === g.count),
+  accUnion: acc.flatMap((g) => g.objectIds).sort(),
+  accExpected: batch.map((c) => c.object_id).sort(),
+  ctCounts: ct.map((g) => g.count).sort(),
+  seatCounts: seats.map((g) => g.count).sort(),
+  absentCounts: absent.map((g) => g.count),
+  absentKeys: Object.keys(absent[0]).sort(),
+  absentIds: absent.map((g) => g.objectIds),
+  ownSingles: own.filter((g) => g.count === 1).map((g) => g.objectIds[0]).sort(),
+  ownTotal: own.reduce((sum, g) => sum + g.count, 0),
+  faceDown: faceDown.map((g) => [g.count, g.objectIds]),
+}));
+"""
+    )
+    assert out["accCounts"] == [12, 10, 8]
+    assert out["accIdsOk"] is True
+    assert out["accUnion"] == out["accExpected"]
+    assert out["ctCounts"] == [1, 1, 2]
+    assert out["seatCounts"] == [1, 1, 2]
+    assert out["absentCounts"] == [2, 2]
+    assert out["absentKeys"] == ["card", "count", "objectIds"]
+    assert out["absentIds"] == [["g1", "g2"], [None, None]]
+    assert out["ownSingles"] == ["t5", "t7"]
+    assert out["ownTotal"] == 12
+    assert out["faceDown"] == [[1, ["f1"]], [1, ["f2"]]]
+
+
+def test_group_tile_names_members_but_is_not_a_click_target() -> None:
+    out = _aggregation_harness(
+        """
+const ids = Array.from({ length: 12 }, (_, i) => `t${i + 1}`);
+const card = { object_id: "t1", name: "Soldier", tapped: false, power: 1, toughness: 1, damage: 0 };
+const group = permanentTile({ card, count: 12, objectIds: ids }, null).options;
+const single = permanentTile({ card, count: 1, objectIds: ["t1"] }, null).options;
+console.log(JSON.stringify({
+  group: { count: group.count, objectId: group.objectId, memberIds: group.memberIds },
+  single: { objectId: single.objectId, memberIds: single.memberIds },
+}));
+"""
+    )
+    assert out["group"] == {
+        "count": 12,
+        "objectId": None,
+        "memberIds": [f"t{i + 1}" for i in range(12)],
+    }
+    assert out["single"] == {"objectId": "t1", "memberIds": None}
+    js = _text("partie.js")
+    tile = _slice(js, "function cardTile(name, options = {}) {", "function grouped(cards) {")
+    # member ids ride on data-member-ids, never on data-object-id (the motion pipeline and every
+    # click lookup address data-object-id: a group tile must not be one of them)
+    assert 'props["data-member-ids"]' in tile
+    assert tile.count('props["data-object-id"] = options.objectId') == 1
+
+
+def test_land_creature_is_promoted_to_the_creature_row() -> None:
+    out = _aggregation_harness(
+        """
+state.facts = {
+  "Dryad Arbor": { type_line: "Land Creature — Forest Dryad" },
+  "Forest": { type_line: "Basic Land — Forest" },
+  "Creeping Tar Pit": { type_line: "Land" },
+  "Soldier": { type_line: "Token Creature — Soldier" },
+};
+const names = ["Dryad Arbor", "Forest", "Creeping Tar Pit", "Soldier", "Unknown Card"];
+console.log(JSON.stringify({
+  lands: names.filter((n) => isLand(n) && !isLandCreature(n)),
+  others: names.filter((n) => !isLand(n) || isLandCreature(n)),
+}));
+"""
+    )
+    # a printed-"Land" manland stays in the land row: the frame publishes no live card types
+    assert out["lands"] == ["Forest", "Creeping Tar Pit"]
+    assert out["others"] == ["Dryad Arbor", "Soldier", "Unknown Card"]
+    seat = _slice(_text("partie.js"), "function seatPanel(", "function seatAria(")
+    assert "isLand(card.name) && !isLandCreature(card.name)" in seat
+    assert "!isLand(card.name) || isLandCreature(card.name)" in seat
