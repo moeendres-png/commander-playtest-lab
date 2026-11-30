@@ -494,7 +494,7 @@ const StudioBoardUX = (() => {
   // commander casts from frame.commanders, life totals from frame.players. No rules state
   // is derived here; in particular the commander tax is NOT computed (the engine publishes
   // no tax and the page does not derive it — the milestone plaque shows the published cast
-  // count with notches, in the issue's colour steps at the +6/+8 tax-step thresholds).
+  // count with notches, in the issue's colour steps at the 6/8 cast-count thresholds).
 
   // Weight class of one aggregated stack tile: 2-4 pill, 5-14 bronze, 15-39 banner, 40+ swarm.
   function stackWeight(count) {
