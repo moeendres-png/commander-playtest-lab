@@ -1,5 +1,5 @@
 // node --test tests/js/  (#1937 MP-12, decoupled non-blocking animation pipeline)
-// The pure logic of static/motion.js: speed levels, durations, pacing, the FLIP plan and the
+// The pure logic of static/motion.js: speed levels, durations, the FLIP plan and the
 // layer budget. The pipeline is cosmetic only — these tests pin that it can never invent a
 // duration, a layer or a movement the snapshot did not make.
 import test from "node:test";
@@ -44,19 +44,10 @@ test("instant and reduced motion never move anything", () => {
   assert.equal(M.planFor("enter", "2x", true), 150);
 });
 
-test("pacing staggers a batch, compresses it into the 1.5 s window and scales with speed", () => {
-  assert.equal(M.pacingDelayMs(0, 10, "1x", false), 0);
-  assert.equal(M.pacingDelayMs(3, 1, "1x", false), 0);
-  assert.equal(M.pacingDelayMs(1, 10, "1x", false), 35);
-  assert.equal(M.pacingDelayMs(2, 10, "1x", false), 70);
-  assert.equal(M.pacingDelayMs(2, 10, "2x", false), 35);
-  assert.equal(M.pacingDelayMs(5, 10, "instant", false), 0);
-  assert.equal(M.pacingDelayMs(5, 10, "1x", true), 0);
-  // A 60-permanent batch: the last item still starts inside the cascade window (V-03).
-  const last = M.pacingDelayMs(59, 60, "1x", false);
-  assert.ok(last > 0 && last <= M.PACING_WINDOW_MS, `last delay ${last} within window`);
-  assert.equal(M.PACING_WINDOW_MS, 1500);
-  assert.equal(M.PACING_STEP_MS, 35);
+test("no stagger or delay exists: all animations of one snapshot start together (V-06)", () => {
+  assert.equal(M.pacingDelayMs, undefined);
+  assert.equal(M.PACING_STEP_MS, undefined);
+  assert.equal(M.PACING_WINDOW_MS, undefined);
 });
 
 test("planFlips: moved cards get the inverse offset, new cards enter, gone cards stay gone", () => {
@@ -77,6 +68,10 @@ test("planFlips: moved cards get the inverse offset, new cards enter, gone cards
   // is not resurrected; e is new.
   assert.deepEqual(plan.moves, [{ id: "b", dx: 40, dy: -10 }]);
   assert.deepEqual(plan.enters, ["e"]);
+  // First render (nothing before) or a board with no card in common (another game): the board
+  // simply is there — nothing moves, nothing fades in.
+  assert.deepEqual(M.planFlips(new Map(), after), { moves: [], enters: [] });
+  assert.deepEqual(M.planFlips(new Map([["z", { x: 0, y: 0 }]]), after), { moves: [], enters: [] });
   assert.deepEqual(M.planFlips(null, after), { moves: [], enters: [] });
   assert.deepEqual(M.planFlips(before, null), { moves: [], enters: [] });
 });
@@ -89,6 +84,10 @@ test("keyframes animate transform and opacity only", () => {
   }
   assert.equal(M.moveKeyframes(12, -8)[0].transform, "translate(12px, -8px)");
   assert.equal(M.moveKeyframes(12, -8)[1].transform, "none");
+  // a resting transform (a tapped card's rotation) is kept at both ends
+  const kept = M.moveKeyframes(12, -8, "matrix(0, 1, -1, 0, 0, 0)");
+  assert.equal(kept[0].transform, "translate(12px, -8px) matrix(0, 1, -1, 0, 0, 0)");
+  assert.equal(kept[1].transform, "translate(0px, 0px) matrix(0, 1, -1, 0, 0, 0)");
   assert.deepEqual(M.enterKeyframes(), [{ opacity: "0" }, { opacity: "1" }]);
 });
 
