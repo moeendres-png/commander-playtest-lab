@@ -249,6 +249,118 @@ const StudioBoardUX = (() => {
     return Number.isInteger(seat) ? `Seat ${seat + 1}` : "?";
   }
 
+  // MP-24 (#1949): public threat telemetry over engine-published frame values only.
+  // Published dimensions: board power (sum of the published effective power of the
+  // permanents the board itself classifies as creatures), hand size (the published
+  // count only, never card identities), and nonland permanents (the board's own land
+  // separation). The fourth report dimension, mana open/total, would need the colours
+  // a seat can produce; those are never serialised per land (Bridge-Schema-Audit #1933
+  // Q7: ManaOptions stay JVM-internal), so the dimension is reported as null (unknown)
+  // and is never estimated from lands, the floating mana pool, or card text.
+  // Leadership = the sole highest value among seats still in the game (a tie at the top
+  // is not a clear lead), and it counts only when at least one other seat still in the
+  // game has a known value in the same dimension: a seat whose value is the only one
+  // published (e.g. the sole published hand count, even 0) leads nothing by default.
+  // The leader wreath needs a clear lead in at least two of the
+  // published dimensions from turn 4 on; it marks a board & resource lead only, never
+  // a win chance (the combo blind spot is deliberate, per the package definition).
+  const THREAT_DIMENSIONS = [
+    { key: "boardPower", label: "Board power" },
+    { key: "handCount", label: "Hand cards" },
+    { key: "nonlandPermanents", label: "Nonland permanents" },
+  ];
+  const THREAT_WREATH_FROM_TURN = 4;
+  const THREAT_WREATH_MIN_DIMENSIONS = 2;
+
+  function buildThreatBoard(frame, options) {
+    const opts = options && typeof options === "object" ? options : {};
+    const seatNameFn = typeof opts.seatNameFn === "function" ? opts.seatNameFn : null;
+    const isLandName = typeof opts.isLandName === "function" ? opts.isLandName : () => false;
+    const isCreatureCard = typeof opts.isCreatureCard === "function" ? opts.isCreatureCard : () => false;
+    const players = frame && Array.isArray(frame.players) ? frame.players : [];
+    const turn = frame && Number.isInteger(frame.turn) ? frame.turn : null;
+    const rows = players.map((player, index) => {
+      const p = player && typeof player === "object" ? player : {};
+      const seat = Number.isInteger(p.seat) ? p.seat : index;
+      const battlefield = Array.isArray(p.battlefield) ? p.battlefield : [];
+      let boardPower = 0;
+      let nonlandPermanents = 0;
+      for (const card of battlefield) {
+        if (!card || typeof card !== "object") continue;
+        if (!isLandName(card.name)) nonlandPermanents += 1;
+        if (isCreatureCard(card.name, card)) {
+          const power = Number(card.power);
+          if (Number.isFinite(power)) boardPower += power;
+        }
+      }
+      const handCount = Number.isInteger(p.hand_count)
+        ? p.hand_count
+        : (Array.isArray(p.hand) ? p.hand.length : null);
+      return {
+        seat,
+        seatLabel: formatSeatName(seat, seatNameFn),
+        lost: Boolean(p.lost),
+        values: { boardPower, handCount, nonlandPermanents, mana: null },
+        leadsDimensions: [],
+        wreath: false,
+      };
+    });
+    const maxima = {};
+    for (const dim of THREAT_DIMENSIONS) {
+      maxima[dim.key] = rows.reduce((max, row) => {
+        const v = row.values[dim.key];
+        return typeof v === "number" && v > max ? v : max;
+      }, 0);
+    }
+    const leaders = {};
+    for (const dim of THREAT_DIMENSIONS) {
+      let bestSeat = null;
+      let bestValue = null;
+      let tied = false;
+      let knownCount = 0;
+      for (const row of rows) {
+        if (row.lost) continue;
+        const v = row.values[dim.key];
+        if (typeof v !== "number") continue;
+        knownCount += 1;
+        if (bestValue === null || v > bestValue) {
+          bestValue = v;
+          bestSeat = row.seat;
+          tied = false;
+        } else if (v === bestValue) {
+          tied = true;
+        }
+      }
+      // A lead needs a comparison: with fewer than two known values among the
+      // seats still in the game there is nobody to lead against.
+      leaders[dim.key] = bestSeat !== null && !tied && knownCount >= 2 ? bestSeat : null;
+    }
+    for (const row of rows) {
+      row.barWidths = {};
+      for (const dim of THREAT_DIMENSIONS) {
+        const v = row.values[dim.key];
+        const max = maxima[dim.key];
+        row.barWidths[dim.key] = typeof v === "number" && max > 0 ? Math.max(0, Math.round((v / max) * 100)) : (v === 0 ? 0 : null);
+      }
+      row.leadsDimensions = THREAT_DIMENSIONS
+        .filter((dim) => leaders[dim.key] === row.seat)
+        .map((dim) => dim.key);
+      row.wreath = Boolean(
+        !row.lost &&
+        turn !== null &&
+        turn >= THREAT_WREATH_FROM_TURN &&
+        row.leadsDimensions.length >= THREAT_WREATH_MIN_DIMENSIONS
+      );
+    }
+    return {
+      turn,
+      dimensions: THREAT_DIMENSIONS.map((dim) => ({ key: dim.key, label: dim.label })),
+      maxima,
+      leaders,
+      rows,
+    };
+  }
+
   // MP-25 (#1950): the public grievance & grudge web. The only counters are the
   // engine-published commander facts of pilot_state.commander_status, projected
   // into frame.commanders by partie.js (commanderRows): commander damage per
@@ -1536,6 +1648,9 @@ const StudioBoardUX = (() => {
 
   return {
     TRIGGER_COLLAPSE_THRESHOLD,
+    THREAT_DIMENSIONS,
+    THREAT_WREATH_FROM_TURN,
+    THREAT_WREATH_MIN_DIMENSIONS,
     gridModeClass,
     tableContractionModel,
     contractionGridClasses,
@@ -1545,6 +1660,7 @@ const StudioBoardUX = (() => {
     compassPoint,
     torchModel,
     lifeStatus,
+    buildThreatBoard,
     GRUDGE_ARC_LIMIT,
     buildGrudgeWeb,
     grudgeArcsForSeat,

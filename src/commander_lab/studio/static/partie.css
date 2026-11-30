@@ -515,6 +515,29 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .fortress-line.tier-2{height:6px;box-shadow:0 0 8px color-mix(in srgb,var(--good) 60%,transparent)}
 #fx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 @media (prefers-reduced-motion:reduce){.dragging-source,.card.drop-target-hover,.card.target-aimed,.seat.drop-target-hover,.seat.target-aimed{transform:none}}
+.threat-panel{margin-top:var(--sp-3)}
+.threat-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);flex-wrap:wrap}
+.threat-head h3{margin:0}
+.threat-tabs{display:flex;gap:var(--sp-1)}
+.threat-tab{padding:var(--sp-0) var(--sp-2);min-height:22px;font-size:var(--fs-s);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer}
+.threat-tab:hover{border-color:var(--accent)}
+.threat-tab.active{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700}
+.threat-rows{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-2)}
+.threat-row{padding:var(--sp-1) var(--sp-2);border-radius:var(--radius-1);background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:var(--sp-1)}
+.threat-row.out{opacity:.65}
+.threat-seat{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.threat-dim{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-s)}
+.threat-dim-label{flex:0 0 8.5rem;color:var(--muted)}
+.threat-dim-value{flex:0 0 auto;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.threat-bar{flex:1 1 auto;height:8px;border-radius:var(--radius-pill);background:var(--panel2);overflow:hidden}
+.threat-fill{display:block;height:100%;background:currentColor;border-radius:var(--radius-pill)}
+.threat-wreath{background:color-mix(in srgb,var(--warn) 20%,var(--panel2));color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 50%,transparent);font-weight:700}
+.threat-note{margin-top:var(--sp-2);font-size:var(--fs-xs);line-height:1.35}
+.threat-matrix{display:flex;flex-direction:column;gap:var(--sp-1);margin-top:var(--sp-2)}
+.threat-matrix-row{display:flex;align-items:center;gap:var(--sp-1);flex-wrap:wrap;font-size:var(--fs-s)}
+.threat-cmd{font-variant-numeric:tabular-nums}
+.threat-cmd.warn{border-color:color-mix(in srgb,var(--warn) 55%,transparent);color:var(--warn)}
+.threat-cmd.lethal{background:var(--bad);border-color:var(--bad);color:var(--bad-fg);font-weight:700}
 
 /* Director mode (#1953, MP-28): entry panel, tempo switch, life chart, full-height stage */
 .director-panel{background:var(--panel2);border:2px solid var(--accent);border-radius:var(--radius-2);padding:var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-2);margin-bottom:var(--sp-1)}
