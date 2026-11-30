@@ -1460,7 +1460,7 @@ function seatPanel(player, frame) {
   // commander damage the engine published). Human seats keep the plain panel; a seat whose pilot
   // the header does not name gets none of it, not a guess. The art is the commander's card image
   // through the page's one card-image route (no referrer, public name only); it is background only.
-  const isAiSeat = typeof StudioBoardUX !== "undefined" && StudioBoardUX.isAiSeatPilot(info.pilot);
+  const isAiSeat = typeof StudioBoardUX !== "undefined" && StudioBoardUX.isAiSeatPilot(info.pilot) && !state.humanSeats.includes(player.seat);
   const playmatName = isAiSeat
     ? StudioBoardUX.playmatArtName([
         ...(Array.isArray(info.commanders) ? info.commanders : []),
@@ -1482,7 +1482,7 @@ function seatPanel(player, frame) {
       })()
     : null;
   const emblem = isAiSeat ? StudioBoardUX.seatEmblem(player.seat) : null;
-  const styleTags = isAiSeat ? StudioBoardUX.seatStyleTags(frame, player.seat, isLand) : [];
+  const styleTags = isAiSeat ? StudioBoardUX.seatStyleTags(frame, player.seat, (name) => { const fact = state.facts[name]; return fact && typeof fact.type_line === "string" ? isLand(name) : null; }) : [];
   const winners = (state.result && state.result.winner_seats) || [];
   const last = state.index === state.frames.length - 1 && !state.running;
   const isTargetSeat = Boolean(
@@ -1669,7 +1669,7 @@ function seatPanel(player, frame) {
   // the seat emblem and the public style tags sit in the stats column beside the plan link: the
   // plate line is full (inline, they clipped the plate and truncated the seat name at 5-6 seats)
   const emblemNode = emblem ? h("span", { class: `seat-emblem shape-${emblem.shape}`, "data-shape": emblem.shape, role: "img", "aria-label": emblem.label, title: emblem.label }) : null;
-  const tagNodes = styleTags.map((tag) => h("span", { class: "pill seat-tag", "data-tag": tag.kind, title: `${tag.label}: ${tag.title}`, "aria-label": tag.label }, tag.short || tag.label));
+  const tagNodes = styleTags.map((tag) => h("span", { class: "pill seat-tag", "data-tag": tag.kind, title: `${tag.label} — ${tag.title}`, "aria-label": tag.label }, tag.short || tag.label));
   const planNode = emblemNode || tagNodes.length ? h("span", { class: "stat-tags" }, emblemNode, planButton, ...tagNodes) : planButton;
   const stats = typeof StudioSeatPlate !== "undefined"
     ? StudioSeatPlate.buildStats(h, {

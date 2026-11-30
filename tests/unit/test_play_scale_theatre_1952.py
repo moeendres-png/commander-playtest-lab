@@ -634,3 +634,54 @@ def test_mp23_seat_panel_wires_playmat_for_ai_seats_only() -> None:
     assert 'referrerpolicy: "no-referrer"' in partie_js
     mp23 = partie_js.split("const isAiSeat", 1)[1].split("const winners", 1)[0]
     assert ".hand" not in mp23 and "hand_count" not in mp23  # nothing hidden feeds identity or tags
+
+
+def test_mp23_lands_tag_ignores_face_down_cards_and_needs_known_card_types() -> None:
+    out = _mp23_run_node(
+        f"""
+{(STATIC / "board_ux.js").read_text(encoding="utf-8")}
+const LANDS = new Set(["Forest", "Plains"]);
+const facts = new Set(["Forest", "Plains", "Sol Ring"]);
+const three = (name) => (facts.has(name) ? LANDS.has(name) : null);
+const row = (names, extra = {{}}) => names.map((n) => Object.assign({{ name: n }}, extra));
+const lands = (n) => row(Array.from({{ length: n }}, () => "Forest"));
+const kinds = (frame, seat, fn) => StudioBoardUX.seatStyleTags(frame, seat, fn).map((t) => t.kind);
+// seat 0: 5 real lands; seat 1: 4 real lands + 2 FACE-DOWN cards that carry a land name
+const faceDown = {{ turn: 5, players: [
+  {{ seat: 0, battlefield: lands(5) }},
+  {{ seat: 1, battlefield: [...lands(4), ...row(["Forest", "Forest"], {{ face_down: true }})] }},
+]}};
+const sentinel = {{ turn: 5, players: [
+  {{ seat: 0, battlefield: lands(5) }},
+  {{ seat: 1, battlefield: [...lands(4), ...row(["(verdeckt)", "(verdeckt)"])] }},
+]}};
+// seat A 6 lands with facts; seat B 5 lands + one card whose facts are not loaded
+const unknownCard = {{ turn: 5, players: [
+  {{ seat: 0, battlefield: lands(6) }},
+  {{ seat: 1, battlefield: [...lands(5), ...row(["Mystery Token"])] }},
+]}};
+const unknownFaceDown = {{ turn: 5, players: [
+  {{ seat: 0, battlefield: lands(6) }},
+  {{ seat: 1, battlefield: [...lands(5), ...row(["Mystery Token"], {{ face_down: true }})] }},
+]}};
+console.log(JSON.stringify({{
+  faceDown0: kinds(faceDown, 0, three), faceDown1: kinds(faceDown, 1, three), sentinel1: kinds(sentinel, 1, three),
+  unknown0: kinds(unknownCard, 0, three), unknown1: kinds(unknownCard, 1, three),
+  unknownFd0: kinds(unknownFaceDown, 0, three),
+  twoState0: kinds(unknownCard, 0, (n) => LANDS.has(n)),
+}}));
+"""
+    )
+    # a face-down card with a land name has no land type (CR 708.2a): seat 1 stays at 4 lands
+    assert out["faceDown0"] == ["most-lands"] and out["faceDown1"] == []
+    assert out["sentinel1"] == []
+    # an unknown face-up card makes every count uncertain: no lands tag for anyone
+    assert out["unknown0"] == [] and out["unknown1"] == []
+    # an unknown face-down card is not a face-up card: it does not block the tag
+    assert out["unknownFd0"] == ["most-lands"]
+    # a caller that cannot tell (two-state false) is the old behaviour, pinned for the record
+    assert out["twoState0"] == ["most-lands"]
+    js = (STATIC / "partie.js").read_text(encoding="utf-8")
+    mp23 = js.split("const isAiSeat", 1)[1].split("const winners", 1)[0]
+    assert "state.humanSeats.includes(player.seat)" in mp23  # never on a human seat
+    assert "typeof fact.type_line" in mp23  # three-state land test: unloaded facts are unknown

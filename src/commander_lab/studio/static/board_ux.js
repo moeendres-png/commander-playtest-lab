@@ -513,20 +513,30 @@ const StudioBoardUX = (() => {
       .filter((p) => p && Number.isInteger(p.seat));
     if (!players.some((p) => p.seat === seat)) return [];
     const tags = [];
+    // isLandFn(name) is three-state: true (a land), false (known not a land), null/undefined
+    // (the card facts are not loaded: unknown). A face-down permanent has no land type (CR 708.2a)
+    // and is never counted. One unknown face-up card anywhere on the table makes every count
+    // uncertain, so no lands tag is shown then (never a guessed leader).
     if (typeof isLandFn === "function") {
-      const landCounts = players.map((p) => [
-        p.seat,
-        (Array.isArray(p.battlefield) ? p.battlefield : [])
-          .filter((card) => card && isLandFn(card.name)).length,
-      ]);
+      let unknown = false;
+      const landCounts = players.map((p) => {
+        let lands = 0;
+        for (const card of Array.isArray(p.battlefield) ? p.battlefield : []) {
+          if (!card || card.face_down === true || card.name === "(verdeckt)") continue;
+          const verdict = isLandFn(card.name);
+          if (verdict === true) lands += 1;
+          else if (verdict !== false) unknown = true;
+        }
+        return [p.seat, lands];
+      });
       const mine = landCounts.find(([s]) => s === seat)[1];
-      if (uniqueLeaderSeat(landCounts) === seat && mine >= STYLE_TAG_RAMP_MIN_LANDS) {
+      if (!unknown && uniqueLeaderSeat(landCounts) === seat && mine >= STYLE_TAG_RAMP_MIN_LANDS) {
         tags.push({
           kind: "most-lands",
           value: mine,
           label: `Most lands: ${mine}`,
           short: `Lands ${mine}`,
-          title: "Public counter: lands on this seat's battlefield — the most at the table",
+          title: "Public counter: face-up lands on this seat's battlefield, from printed card types (type-changing effects are not seen) — the most at the table",
         });
       }
     }
@@ -540,7 +550,7 @@ const StudioBoardUX = (() => {
           value: mine,
           label: `Most commander damage: ${mine}`,
           short: `Dmg ${mine}`,
-          title: "Public counter: commander damage this seat's commanders have dealt, as published by the engine",
+          title: "Public counter, as published by the engine: commander damage this seat's commanders have dealt, the most at the table",
         });
       }
     }
