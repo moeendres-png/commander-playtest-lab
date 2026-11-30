@@ -539,7 +539,7 @@ const StudioBoardUX = (() => {
           kind: "most-commander-damage",
           value: mine,
           label: `Most commander damage: ${mine}`,
-          short: `Cmdr dmg ${mine}`,
+          short: `Dmg ${mine}`,
           title: "Public counter: commander damage this seat's commanders have dealt, as published by the engine",
         });
       }
