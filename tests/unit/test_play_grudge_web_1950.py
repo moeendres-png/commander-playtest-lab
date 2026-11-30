@@ -338,6 +338,12 @@ def test_grudge_honesty_scan_scope_beyond_the_section() -> None:
     recap_start = board_js.index("// ---- MP-26 (#1951)")
     recap_end = board_js.index("// ---- MP-18 (#1943)", recap_start)
     board_js = board_js[:recap_start] + board_js[recap_end:]
+    # The MP-24 threat section (public telemetry over the published
+    # battlefield, like detectMegaHit a snapshot projection) is likewise
+    # unrelated to the grudge web and is cut by its section markers.
+    threat_start = board_js.index("// MP-24 (#1949)")
+    threat_end = board_js.index("// MP-25 (#1950)", threat_start)
+    board_js = board_js[:threat_start] + board_js[threat_end:]
     board_code = _code_without_comments(board_js)
     for token in _ZONE_TOKENS:
         assert token not in board_code, f"board_ux.js must not read {token} anywhere"

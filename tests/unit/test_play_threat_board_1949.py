@@ -320,10 +320,20 @@ def test_threat_panel_wiring_and_english_strings() -> None:
     ):
         assert text in partie_js, text
 
-    # The toggle's matrix view and the seat panels both keep using the existing
-    # per-seat commander matrix (re-hosted, not replaced).
-    assert partie_js.count("StudioBoardUX.buildCommanderMatrix(frame, player.seat, seatName)") >= 2
-    assert "function commanderLine(" in partie_js
+    # Re-hosted at the integration onto the current main: the per-seat matrix
+    # helper and the old commander line were removed with table v2 — the seat
+    # plates carry the same published data as damage chips and the matrix
+    # modal reads StudioSeatPlate.matrix. The toggle's matrix view now reads
+    # the published per-seat facts (frame.commanders) directly. The ban on the
+    # removed helper is scoped to the panel's own render body: main has since
+    # gained a separate, typeof-guarded buildCommanderMatrix use in the MP-17
+    # plaque path (#2021), which is not the panel's code.
+    panel = _function_body(
+        partie_js, "function renderThreatPanel", "function renderHumanDecision"
+    )
+    assert "StudioBoardUX.buildCommanderMatrix(" not in panel
+    assert "frame.commanders" in panel
+    assert "StudioSeatPlate.matrix(" in partie_js
 
     # Styles for the new surface exist.
     for selector in (
