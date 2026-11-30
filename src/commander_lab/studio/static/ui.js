@@ -67,8 +67,9 @@ const StudioUI = (() => {
   const GERMAN_TEXTS = {
     errorPill: "Fehler",
     techDetails: "Technische Details",
+    noDiagnostics: "Keine weiteren Diagnosen gemeldet.",
     seat: (number) => `Sitz ${number}`,
-    action: { retrySeries: "Serie erneut starten", newGame: "Neue Partie starten", build: "Zum Deckbau", gamesList: "Zur Spieleliste", retry: "Erneut versuchen", checkDeck: "Deck im Deckbau prüfen" },
+    action: { retrySeries: "Serie erneut starten", newGame: "Neue Partie starten", build: "Zum Deckbau", gamesList: "Zur Spieleliste", retry: "Erneut versuchen", checkDeck: "Deck im Deckbau prüfen", deleteGame: "Diese Partie löschen" },
     unclean: {
       title: "Ergebnis nicht gewertet",
       sentence: (extra) => `Die Partie lief bis zum Ende, aber der Engine-Prozess endete danach nicht sauber.${extra}`,
@@ -92,6 +93,12 @@ const StudioUI = (() => {
       sentence: "Die Regeln-Engine (XMage) wurde unerwartet beendet oder hat einen internen Fehler gemeldet.",
       batch: "Die betroffenen Partien wurden nicht zu Ende gespielt.",
       game: "Die Partie wurde beendet und nicht gewertet.",
+    },
+    bridgeStartFailed: {
+      title: "Engine konnte nicht gestartet werden",
+      sentence: "Die Regeln-Engine (XMage) konnte nicht gestartet werden — der Bridge-Prozess kam nicht hoch (häufige Ursachen: fehlende Engine-Dateien, oder das Engine-Programm kann auf diesem Computer nicht gestartet werden).",
+      batch: "Die betroffenen Partien wurden nicht gespielt.",
+      game: "Es wurde keine Partie gestartet und keine Spielzüge aufgezeichnet.",
     },
     validation: {
       title: "Deck oder Startvorgabe ungültig",
@@ -143,8 +150,9 @@ const StudioUI = (() => {
   const ENGLISH_TEXTS = {
     errorPill: "Error",
     techDetails: "Technical details",
+    noDiagnostics: "No further diagnostics were reported.",
     seat: (number) => `Seat ${number}`,
-    action: { retrySeries: "Restart the series", newGame: "Start a new game", build: "To deck building", gamesList: "To the game list", retry: "Try again", checkDeck: "Check the deck in deck building" },
+    action: { retrySeries: "Restart the series", newGame: "Start a new game", build: "Go to the deck builder", gamesList: "Back to the game list", retry: "Try again", checkDeck: "Check the deck in the builder", deleteGame: "Delete this game" },
     unclean: {
       title: "Result not counted",
       sentence: (extra) => `The game ran to the end, but the engine process did not exit cleanly afterwards.${extra}`,
@@ -152,7 +160,7 @@ const StudioUI = (() => {
       consequence: "For safety the result is not counted.",
     },
     decisionTimeout: {
-      title: "Decision time limit exceeded",
+      title: "Decision time limit reached",
       sentence: "The rules engine waited for a decision and reached the time limit.",
       batch: "Affected games were ended.",
       game: "The running game was ended.",
@@ -168,6 +176,12 @@ const StudioUI = (() => {
       sentence: "The rules engine (XMage) ended unexpectedly or reported an internal error.",
       batch: "The affected games were not played to the end.",
       game: "The game was ended and not counted.",
+    },
+    bridgeStartFailed: {
+      title: "Engine could not be started",
+      sentence: "The rules engine (XMage) could not be started — the bridge process never came up (common causes: missing engine files, or the engine program cannot be launched on this machine).",
+      batch: "The affected games were not played.",
+      game: "No game was started and no moves were recorded.",
     },
     validation: {
       title: "Deck or start setting invalid",
@@ -192,7 +206,7 @@ const StudioUI = (() => {
       game: "The game was ended early.",
     },
     fallback: {
-      title: "Action not completed",
+      title: "Action did not finish",
       sentence: "An unexpected error occurred during the run.",
       batch: "The series could not be evaluated completely.",
       game: "The game was not played to the end.",
@@ -640,6 +654,13 @@ const StudioUI = (() => {
     return sanitizeTechnicalText(text).split(/\r?\n/)[0].slice(0, 80) || R.error;
   }
 
+  // Error faces (P1): every failure class gets one plain-language sentence (per page language,
+  // from the shared tables above), its consequence and the next step as a button. Diagnostics
+  // (class, diagnostics hash, raw output, paths) never appear in the sentence; they travel in
+  // the collapsible details, which are always present. An unknown class falls back to the
+  // generic face with the raw class named in the details — no invented mapping. A free-text
+  // server message without a class still passes through the shared germanError/englishError
+  // mapper (that wording layer belongs to every page, not to this taxonomy).
   function classifyError(input, opts = {}) {
     const context = opts && opts.context ? opts.context : "generic";
     let rawCode = "";
@@ -660,15 +681,32 @@ const StudioUI = (() => {
     const sanitizedMsg = sanitizeTechnicalText(rawMessage);
     const combined = [rawCode, rawMessage, rawDetails].filter(Boolean).join("\n");
     const looksLikeTrace = /Traceback \(most recent call last\):|\.py", line \d+|\/home\/|[A-Z]:\\|\(diagnostics sha256:/i.test(combined);
-    const detailsText = rawDetails || (looksLikeTrace || rawCode ? [rawCode ? `Code: ${rawCode}` : "", rawMessage].filter(Boolean).join("\n") : "");
+    const hashMatch = /(?:diagnostics\s+)?sha256:([0-9a-f]{12,64})/i.exec(combined);
+    // The details always name the class and carry the diagnostics hash when one was reported;
+    // raw output (traceback, paths) belongs here and only here. The details are identical in
+    // both languages: code, hash and raw output carry no page language.
+    const buildDetails = (code, extra = []) => {
+      const lines = [`Code: ${code}`];
+      if (hashMatch) lines.push(`Diagnostics sha256: ${hashMatch[1]}`);
+      for (const line of extra) if (line) lines.push(line);
+      if (rawDetails) lines.push(rawDetails);
+      else if (looksLikeTrace && rawMessage) lines.push(rawMessage);
+      return lines.join("\n");
+    };
     const T = texts();
     const batch = context === "batch";
     const stepPrimary = batch
       ? { action: "retry", label: T.action.retrySeries, primary: true }
-      : { action: "newGame", label: T.action.newGame, primary: true };
+      : context === "game" || context === "start"
+        ? { action: "newGame", label: T.action.newGame, primary: true }
+        : { action: "retry", label: T.action.retry, primary: true };
     const stepSecondary = batch
       ? { action: "build", label: T.action.build }
-      : { action: "gamesList", label: T.action.gamesList };
+      : context === "game" || context === "start"
+        ? { action: "gamesList", label: T.action.gamesList }
+        : null;
+    const stepDelete = context === "game" ? { action: "deleteGame", label: T.action.deleteGame } : null;
+    const steps = (...list) => list.filter(Boolean);
 
     if (input && typeof input === "object" && input.game_reached_engine_end === true && input.shutdown_disposition) {
       const uncredited = Array.isArray(input.uncredited_winner_seats) ? input.uncredited_winner_seats : [];
@@ -678,8 +716,8 @@ const StudioUI = (() => {
         title: T.unclean.title,
         sentence: T.unclean.sentence(extra),
         consequence: T.unclean.consequence,
-        nextSteps: [stepPrimary, stepSecondary],
-        details: detailsText || `shutdown_disposition: ${input.shutdown_disposition}`,
+        nextSteps: steps(stepPrimary, stepSecondary),
+        details: buildDetails("UNCLEAN_SHUTDOWN", rawDetails ? [] : [`shutdown_disposition: ${input.shutdown_disposition}`]),
       };
     }
 
@@ -689,8 +727,8 @@ const StudioUI = (() => {
         title: T.decisionTimeout.title,
         sentence: T.decisionTimeout.sentence,
         consequence: batch ? T.decisionTimeout.batch : T.decisionTimeout.game,
-        nextSteps: [stepPrimary, stepSecondary],
-        details: detailsText,
+        nextSteps: steps(stepPrimary, stepSecondary),
+        details: buildDetails("DECISION_TIMEOUT"),
       };
     }
 
@@ -700,11 +738,8 @@ const StudioUI = (() => {
         title: T.bridgeTimeout.title,
         sentence: T.bridgeTimeout.sentence,
         consequence: batch ? T.bridgeTimeout.batch : T.bridgeTimeout.game,
-        nextSteps: [
-          { action: "retry", label: T.action.retry, primary: true },
-          stepSecondary,
-        ],
-        details: detailsText,
+        nextSteps: steps({ action: "retry", label: T.action.retry, primary: true }, stepSecondary),
+        details: buildDetails("BRIDGE_TIMEOUT"),
       };
     }
 
@@ -714,8 +749,8 @@ const StudioUI = (() => {
         title: T.bridgeError.title,
         sentence: T.bridgeError.sentence,
         consequence: batch ? T.bridgeError.batch : T.bridgeError.game,
-        nextSteps: [stepPrimary, stepSecondary],
-        details: detailsText,
+        nextSteps: steps(stepPrimary, stepDelete, stepSecondary),
+        details: buildDetails("BRIDGE_ERROR"),
       };
     }
 
@@ -729,7 +764,22 @@ const StudioUI = (() => {
         nextSteps: [
           { action: "build", label: T.action.build, primary: true },
         ],
-        details: "",
+        details: buildDetails("VALIDATION", sanitizedMsg && sanitizedMsg !== cleanSentence ? [sanitizedMsg] : []),
+      };
+    }
+
+    // BRIDGE_START_FAILED is its own public code (the bridge process never came up — it could
+    // not be launched at all). It needs this explicit entry before the generic rule below:
+    // that rule's start_failed substring would otherwise catch it by accident and reuse the
+    // START_FAILED face, whose sentence blames the deck instead of the engine start.
+    if (/BRIDGE_START_FAILED/i.test(combined)) {
+      return {
+        code: "BRIDGE_START_FAILED",
+        title: T.bridgeStartFailed.title,
+        sentence: T.bridgeStartFailed.sentence,
+        consequence: batch ? T.bridgeStartFailed.batch : T.bridgeStartFailed.game,
+        nextSteps: steps(stepPrimary, stepDelete, stepSecondary),
+        details: buildDetails("BRIDGE_START_FAILED"),
       };
     }
 
@@ -739,11 +789,12 @@ const StudioUI = (() => {
         title: T.startFailed.title,
         sentence: T.startFailed.sentence,
         consequence: T.startFailed.consequence,
-        nextSteps: [
+        nextSteps: steps(
           { action: "build", label: T.action.checkDeck, primary: true },
-          stepSecondary,
-        ],
-        details: detailsText || sanitizedMsg,
+          stepDelete,
+          stepSecondary
+        ),
+        details: buildDetails("START_FAILED", rawDetails || looksLikeTrace ? [] : [sanitizedMsg]),
       };
     }
 
@@ -753,11 +804,8 @@ const StudioUI = (() => {
         title: T.network.title,
         sentence: T.network.sentence,
         consequence: batch ? T.network.batch : T.network.game,
-        nextSteps: [
-          { action: "retry", label: T.action.retry, primary: true },
-          stepSecondary,
-        ],
-        details: detailsText || sanitizedMsg,
+        nextSteps: steps({ action: "retry", label: T.action.retry, primary: true }, stepSecondary),
+        details: buildDetails("NETWORK", rawDetails || looksLikeTrace ? [] : [sanitizedMsg]),
       };
     }
 
@@ -767,8 +815,8 @@ const StudioUI = (() => {
         title: T.cancelled.title,
         sentence: T.cancelled.sentence,
         consequence: batch ? T.cancelled.batch : T.cancelled.game,
-        nextSteps: [stepPrimary, stepSecondary],
-        details: detailsText,
+        nextSteps: steps(stepPrimary, stepSecondary),
+        details: buildDetails("CANCELLED"),
       };
     }
 
@@ -783,11 +831,8 @@ const StudioUI = (() => {
       title: T.fallback.title,
       sentence: fallbackMsg,
       consequence: batch ? T.fallback.batch : T.fallback.game,
-      nextSteps: [
-        { action: "retry", label: T.action.retry, primary: true },
-        stepSecondary,
-      ],
-      details: detailsText,
+      nextSteps: steps({ action: "retry", label: T.action.retry, primary: true }, stepSecondary),
+      details: buildDetails(rawCode || "UNKNOWN"),
     };
   }
 
@@ -802,6 +847,9 @@ const StudioUI = (() => {
         actions.push(el("button", { type: "button", class: step.primary ? "primary" : "", onclick: fn }, step.label));
       }
     }
+    // The diagnostics are always one click away, never the headline: class, hash and raw
+    // output live in the details — also for a spec a caller built by hand.
+    const detailsText = info.details || (info.code ? `Code: ${info.code}` : texts().noDiagnostics);
     return el("div", { class: "error-card", role: "alert" },
       el("div", { class: "error-card-head" },
         el("span", { class: "pill bad" }, texts().errorPill),
@@ -809,11 +857,9 @@ const StudioUI = (() => {
       el("p", { class: "error-card-sentence" }, info.sentence),
       info.consequence ? el("p", { class: "error-card-consequence" }, info.consequence) : null,
       actions.length ? el("div", { class: "error-card-actions" }, actions) : null,
-      info.details
-        ? el("details", { class: "error-details" },
-            el("summary", {}, texts().techDetails),
-            el("pre", { class: "error-out" }, info.details))
-        : null);
+      el("details", { class: "error-details" },
+        el("summary", {}, texts().techDetails),
+        el("pre", { class: "error-out" }, detailsText)));
   }
 
   const busyControlLocks = new WeakMap();
