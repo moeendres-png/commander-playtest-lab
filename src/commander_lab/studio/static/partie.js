@@ -1098,7 +1098,7 @@ function permanentTile({ card, count, objectIds }, frame) {
     ? StudioBoardUX.stackWeight(count)
     : null;
   const sumPt = weight && weight.tier >= 3 && typeof StudioBoardUX !== "undefined" && StudioBoardUX.stackSumPT
-    ? StudioBoardUX.stackSumPT(card, count)
+    ? StudioBoardUX.stackSumPT(card, count, (state.facts[card.name] || {}).type_line)
     : null;
   const tile = cardTile(card.name, {
     tapped: card.tapped,
@@ -2367,9 +2367,9 @@ function renderManaStageBar(frame, atLiveTail) {
       actions.append(h("button", {
         type: "button",
         disabled: state.submitting,
-        title: "Tastatur: Z",
+        title: "Keyboard: Z",
         onclick: triggerCancelManaPayment
-      }, cancelBtnLabel), h("span", { class: "muted" }, "Taste Z"));
+      }, cancelBtnLabel), h("span", { class: "muted" }, "Key Z"));
     }
   } else if (staged && pending && pending.decision_class === "priority" && state.humanSeats.includes(pending.seat)) {
     const liveInfo = (snapshotStore().annotation(frame, "handClassified") || []).find((c) => (staged.objectId && c.objectId === staged.objectId) || c.name === staged.name);
@@ -2771,9 +2771,13 @@ function renderStackRail(frame, atLiveTail) {
   // (grid mode), and the seat panels below it are the dim targets.
   const gameEl = $("game");
   if (gameEl && gameEl.classList) gameEl.classList.toggle("stack-war-dim", war.active);
-  if (war.active) {
-    stack.append(h("div", { class: "stack-war-banner", role: "status" },
-      `⚔ STACK WAR · Depth ${war.depth} · ${war.seatCount} seats · ${"●".repeat(war.ladder)}${"○".repeat(5 - war.ladder)}`));
+  // The banner is a status element of its own, beside the list: a role="list" holds list items only.
+  const warBanner = $("stack-war-banner");
+  if (warBanner) {
+    warBanner.hidden = !war.active;
+    warBanner.textContent = war.active
+      ? `⚔ STACK WAR · Depth ${war.depth} · ${war.seatCount} seats · ${"●".repeat(war.ladder)}${"○".repeat(5 - war.ladder)}`
+      : "";
   }
   if (typeof StudioStackRail !== "undefined") StudioStackRail.applyTab(StudioStackRail.chooseTab(rail.length, state.sideTab || null));
   if (!rail.length) {
@@ -2842,8 +2846,11 @@ function fireShockwave(seat) {
   const panel = document.querySelector(`[data-seat="${seat}"]`);
   if (!canvas || !panel || !canvas.getContext) return;
   const rect = panel.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
+  // The ring belongs to its seat: radius and centre come from the panel, and the drawing is
+  // clipped to the panel as well, so it never reaches the neighbouring seats.
+  const ring = typeof StudioBoardUX !== "undefined" && StudioBoardUX.shockwaveRing ? StudioBoardUX.shockwaveRing(rect) : null;
+  if (!ring) return;
+  const { cx, cy } = ring;
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
   const ctx = canvas.getContext("2d");
@@ -2852,7 +2859,7 @@ function fireShockwave(seat) {
   shockwaveRunning = true;
   const started = performance.now();
   const duration = 240;
-  const maxR = Math.max(rect.width, rect.height) * 0.75;
+  const maxR = ring.maxR;
   const step = (nowMs) => {
     const t = (nowMs - started) / duration;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -2860,13 +2867,17 @@ function fireShockwave(seat) {
       shockwaveRunning = false;
       return;
     }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(rect.left, rect.top, rect.width, rect.height);
+    ctx.clip();
     ctx.beginPath();
     ctx.arc(cx, cy, Math.max(1, maxR * t), 0, Math.PI * 2);
     ctx.globalAlpha = 0.85 * (1 - t);
     ctx.strokeStyle = gold;
     ctx.lineWidth = 3 * (1 - t) + 1;
     ctx.stroke();
-    ctx.globalAlpha = 1;
+    ctx.restore();
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -3443,6 +3454,15 @@ function studioAudio() {
   } catch (error) { audioEngine = null; }
   return audioEngine;
 }
+// The mute button's face. aria-pressed follows the label: pressed = sound on.
+function audioButtonState(muted) {
+  return muted
+    ? { pressed: "false", label: "🔇 Sound off" }
+    : { pressed: "true", label: "🔊 Sound on" };
+}
+// An attack's target arrives as the seat label of the game log; the published attack carries no
+// seat index. "Sitz N" is the label recorded game logs contain (data, compared against); the
+// page's own labels ("Seat N" or the commander names) are matched through seatName/seatLabel.
 function audioTargetSeat(frame) {
   const attacks = frame && frame.combat && Array.isArray(frame.combat.attacks) ? frame.combat.attacks : [];
   for (const attack of attacks) {
@@ -4721,8 +4741,9 @@ async function start() {
     const syncAudioBtn = () => {
       const engine = studioAudio();
       const muted = engine ? engine.getSettings().muted : false;
-      audioBtn.setAttribute("aria-pressed", String(muted));
-      audioBtn.textContent = muted ? "🔇 Sound off" : "🔊 Sound on";
+      const face = audioButtonState(muted);
+      audioBtn.setAttribute("aria-pressed", face.pressed);
+      audioBtn.textContent = face.label;
     };
     audioBtn.addEventListener("click", () => { const engine = studioAudio(); if (engine) engine.toggleMute(); syncAudioBtn(); });
     syncAudioBtn();

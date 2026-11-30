@@ -8,7 +8,9 @@ What is scanned (a literal is flagged when it holds an umlaut/eszett or a clearl
 * the JavaScript string literals (comments and regular expressions stripped) of the files that only
   the PLAY page loads: ``partie.js``, ``prompts.js``, ``turn_bar.js``, ``combat_preview_ux.js``,
   ``hand_ux.js``, ``board_ux.js``, ``drag_target_ux.js``, ``play_p1a.js``, ``vorspulen.js``,
-  ``boardclick.js``, ``replay.js``, ``follow.js`` (``PLAY_JS_FILES``);
+  ``boardclick.js``, ``replay.js``, ``follow.js`` and the table scripts ``table_layout.js``,
+  ``stack_rail.js``, ``seat_plate.js``, ``permanent_state.js``, ``precommit_ux.js``,
+  ``snapshot_store.js``, ``audio_ux.js``, ``motion.js`` (``PLAY_JS_FILES``);
 * the PLAY-only parts of ``cohort.js``: the pill in the page header (``seatsText`` and ``pill``) and
   its own English seat name; the rest of the file is the list mark of the SIMULATE page (German);
 * the markup of ``partie.html`` (without the shared ``<header id="brand">`` navigation);
@@ -56,6 +58,16 @@ PLAY_JS_FILES = (
     "boardclick.js",
     "replay.js",
     "follow.js",
+    # PLAY-only scripts added with the table rework, the snapshot store, the animation pipeline,
+    # the audio engine, the pre-commit guards and the scale theatre (#2003-#2005 follow-up)
+    "table_layout.js",
+    "stack_rail.js",
+    "seat_plate.js",
+    "permanent_state.js",
+    "precommit_ux.js",
+    "snapshot_store.js",
+    "audio_ux.js",
+    "motion.js",
 )
 
 # Exact literal -> reason it may stay German.
@@ -128,6 +140,7 @@ _GERMAN_WORD_TEXT = (
     " antwort benutzer unbegrenzt zeitlimit gibt aufgeben möglich platz diesen diesem herkunft"
     " bekannt simulationszahl simulationszahl plätzen sitzen kohorte menschen spielprotokoll"
     " lesbar protokoll weder noch einzelne simulierte simulierten gespielte"
+    " tastatur taste"
 )
 GERMAN_WORDS = frozenset(_GERMAN_WORD_TEXT.split())
 
