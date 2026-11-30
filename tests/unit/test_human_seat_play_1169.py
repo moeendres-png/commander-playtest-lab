@@ -5556,7 +5556,7 @@ function renderCase(overrides) {{
     'renderBridgeBanner', 'endFastForward', 'renderHumanDecision', 'renderReplayControls',
     'pilotStateToFrame', 'endText', 'seatPanel', 'seatName', 'seatLabel', 'answer',
     'renderOwnCombat', 'renderStackRail', 'cardTile', 'showZone', 'drawBlockLinks', 'lineFor',
-    'turnDirectionState', 'syncLayoutToggle', 'buildTorchCompass',
+    'turnDirectionState', 'buildTorchCompass', 'effectiveTableLayout',
     grab('renderView') + '; return renderView;'
   );
   const renderView = make(
@@ -5566,7 +5566,7 @@ function renderCase(overrides) {{
     () => {{}}, () => {{}}, () => {{}}, () => {{}}, () => frame, () => 'Ende', () => ({{}}),
     (s) => 'Seat ' + (s + 1), () => 'Deck', () => 'passt', () => {{}}, () => {{}}, () => ({{}}),
     () => {{}}, () => {{}}, () => null,
-    () => ({{direction: 1, observed: false}}), () => {{}}, () => null
+    () => ({{direction: 1, observed: false}}), () => null, () => null
   );
   renderView();
   return el('where').textContent;

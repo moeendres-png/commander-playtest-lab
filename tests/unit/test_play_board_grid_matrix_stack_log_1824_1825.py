@@ -441,6 +441,7 @@ const fetch = async (path) => {{
     seatCount: seatPanels.length,
     elimContainsNeg17: elimText.includes("-17"),
     elimTextSample: elimText.slice(0, 60),
+    elimIsPlaque: elimSeat.className.includes("plaque"),
     seat1Danger: seatPanels[1].className,
     seat2Spotlight: seatPanels[2].className,
     focusClasses,
@@ -469,7 +470,10 @@ const fetch = async (path) => {{
     assert "casting-spotlight" in out["seat2Spotlight"]
     assert "focus-mode" in out["focusClasses"]
     assert out["modeBarHiddenWhenFocused"] is False
-    assert out["gridClasses"] == "seats-6"
+    # MP-17 (#1942): seat 3 is out in this frame, so the eliminated seat is a memorial plaque and the
+    # grid carries the contracted marker (the grid class keeps the total seat count)
+    assert out["elimIsPlaque"] is True
+    assert out["gridClasses"] == "seats-6 contracted"
     assert out["stackItems"] == 3
     assert "#1" in out["stackFirstText"]
     assert out["groupedTriggerCount"] == 1
@@ -654,3 +658,107 @@ def test_partie_torch_static_wiring() -> None:
         assert forbidden not in board_js, f"board_ux.js must not contain {forbidden}"
     for sink in ("document.", "window.", "fetch(", "eval("):
         assert sink not in board_js, f"board_ux.js must remain pure without {sink}"
+
+
+# ---- #1942 (MP-17 partial): table contraction on elimination, memorial plaque, final duel -------
+# Pure projection of the published lost flags (board_ux.js); partie.js applies it. Folded into this file
+# on purpose (shard limit). Placement, loss reason and causer are not published (#1905): unknown.
+
+
+def _mp17_model_script(body: str) -> dict:
+    board_js = (STATIC / "board_ux.js").read_text(encoding="utf-8")
+    return _run_node(board_js + "\nconst UX = StudioBoardUX;\n" + body)
+
+
+def test_mp17_contraction_model_counts_survivors_and_marks_the_duel() -> None:
+    out = _mp17_model_script(
+        """
+const P = (lostSeats, wonSeat = -1) => [0, 1, 2, 3, 4, 5].map((s) => ({
+  seat: s, lost: lostSeats.includes(s), won: s === wonSeat
+}));
+const m = UX.tableContractionModel;
+console.log(JSON.stringify({
+  full: m(P([])),
+  oneOut: m(P([5])),
+  firstSeatOut: m(P([0])),
+  duel: m(P([1, 3, 4, 5])),
+  winnerStillAlive: m(P([1, 3, 4, 5], 0)),
+  empty: m([]),
+  noArg: m(null)
+}));
+"""
+    )
+    assert out["full"] == {
+        "seats": [0, 1, 2, 3, 4, 5],
+        "aliveSeats": [0, 1, 2, 3, 4, 5],
+        "lostSeats": [],
+        "total": 6,
+        "survivors": 6,
+        "contracted": False,
+        "duel": False,
+    }
+    assert out["oneOut"]["survivors"] == 5 and out["oneOut"]["contracted"] is True
+    assert out["oneOut"]["duel"] is False and out["oneOut"]["lostSeats"] == [5]
+    assert out["firstSeatOut"]["aliveSeats"] == [1, 2, 3, 4, 5]
+    assert out["duel"]["survivors"] == 2 and out["duel"]["duel"] is True
+    assert out["duel"]["aliveSeats"] == [0, 2] and out["duel"]["lostSeats"] == [1, 3, 4, 5]
+    # The winner (won, not lost) still counts as a survivor of the duel.
+    assert out["winnerStillAlive"]["duel"] is True
+    assert out["winnerStillAlive"]["aliveSeats"] == [0, 2]
+    assert out["empty"]["total"] == 0 and out["empty"]["contracted"] is False
+    assert out["noArg"]["total"] == 0
+
+
+def test_mp17_contraction_grid_classes_keep_the_total_and_validate_focus_by_seat() -> None:
+    out = _mp17_model_script(
+        """
+const P = (lostSeats) => [0, 1, 2, 3, 4, 5].map((s) => ({ seat: s, lost: lostSeats.includes(s) }));
+const g = UX.contractionGridClasses;
+console.log(JSON.stringify({
+  notContracted: g(UX.tableContractionModel(P([])), null),
+  fiveAlive: g(UX.tableContractionModel(P([5])), null),
+  focusHighSeat: g(UX.tableContractionModel(P([4])), 5),
+  focusDeadSeat: g(UX.tableContractionModel(P([4])), 4),
+  duel: g(UX.tableContractionModel(P([1, 3, 4, 5])), null),
+  empty: g(UX.tableContractionModel([]), null)
+}));
+"""
+    )
+    # The grid keeps the TOTAL seat count: every seat (a plaque included) stays a grid cell, so the
+    # table never needs more rows than before (a survivor-count grid made 5 seats scroll at 1440x900).
+    assert out["notContracted"] == ["seats-6"]
+    assert "contracted" not in out["empty"]
+    assert out["fiveAlive"] == ["seats-6", "contracted"]
+    # A focus on a surviving seat is kept; on the eliminated seat itself it is dropped.
+    assert out["focusHighSeat"] == ["seats-6", "focus-mode", "contracted"]
+    assert out["focusDeadSeat"] == ["seats-6", "contracted"]
+    assert out["duel"] == ["seats-6", "contracted", "duel"]
+
+
+def test_mp17_partie_contraction_static_wiring_and_a22_honesty() -> None:
+    partie_js = (STATIC / "partie.js").read_text(encoding="utf-8")
+    board_js = (STATIC / "board_ux.js").read_text(encoding="utf-8")
+    css = (STATIC / "partie.css").read_text(encoding="utf-8")
+    # One applied layout, frozen while a human decision is open (atLiveTail), dropped on the finished
+    # end frame (classic postgame board); the panels read the same helper as the grid.
+    assert "contractionModel && !atLiveTail" in partie_js
+    assert "state.appliedTable = contractionModel" in partie_js
+    assert "if (viewFinished) state.appliedTable = null;" in partie_js
+    assert "StudioBoardUX.contractionGridClasses(layoutModel, state.focusSeat)" in partie_js
+    assert "function effectiveTableLayout(frame, contractionModel)" in partie_js
+    assert "const layoutModel = viewFinished ? null : effectiveTableLayout(frame);" in partie_js
+    assert "layoutModel.lostSeats.includes(player.seat)" in partie_js
+    assert "finale-banner" in partie_js and "FINALE" in partie_js
+    # A-22 honesty: placement / reason / causer are unknown, exactly once each; nothing derives a rank
+    assert partie_js.count("Placement: unknown") == 1
+    assert partie_js.count("Reason: unknown") == 1
+    assert partie_js.count("Eliminated by: unknown") == 1
+    for banned in ("placementRank", "eliminationOrder"):
+        assert banned not in partie_js and banned not in board_js
+    for name in ("tableContractionModel", "contractionGridClasses"):
+        assert f"{name}," in board_js
+    # geometry only on loss, no animation: the contraction CSS has no animation / transition / keyframes
+    block = css.split("Table contraction, memorial plaque", 1)[1].split(".table-mode-bar{", 1)[0]
+    for forbidden in ("animation", "transition", "@keyframes", "will-change"):
+        assert forbidden not in block, forbidden
+    assert ".seat.plaque{" in css and ".finale-banner{" in css

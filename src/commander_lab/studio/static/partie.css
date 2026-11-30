@@ -357,7 +357,7 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 /* Table contraction, memorial plaque and final duel (#1942, MP-17). Display only, from the published lost
    flags. The grid keeps the total seat count (seats-N) plus the contracted / duel markers; an eliminated seat
    is a slim plaque after the live seats, and rows size to their content so the plaque is really slim. Placement, loss reason and causer are not published by the bridge (#1905),
-   so the plaque says unknown. Geometry moves only when a seat is lost, never per AI turn; no animation. */
+   so the plaque says unknown. Geometry moves only when a seat is lost, never per AI turn; nothing moves on its own. */
 .seat.plaque{order:2;border-style:dashed;background:color-mix(in srgb,var(--panel) 84%,var(--bg));padding:var(--sp-1) var(--sp-2);gap:var(--sp-0)}
 .plaque-stats{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;font-size:var(--fs-xs)}
 .plaque-unknown{display:flex;flex-wrap:wrap;gap:var(--sp-1);color:var(--muted);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}

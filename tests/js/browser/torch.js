@@ -61,6 +61,33 @@ const stripTorch = () => { for (const e of document.querySelectorAll("#table .se
       });
       await page.evaluate(() => { state.pendingDecision.pilot_state.active_player_id = "op-2"; renderView(); });
       const rectsAfter = await page.evaluate(rects);
+      // MP-17 (#1942): the table contracts on an ELIMINATION only. A lost flag turns a seat into a
+      // plaque (and the last two survivors into the final duel); a mere change of the active seat after
+      // it moves nothing.
+      const stepLoss = async (seatNo) => {
+        await page.evaluate((n) => { const ps = state.pendingDecision.pilot_state; ps.active_player_id = "op-1"; renderView(); const p = ps.players.find((q) => q.seat === n); p.has_lost = true; p.life = -3; renderView(); }, seatNo);
+        return page.evaluate(rects);
+      };
+      const lossState = () => page.evaluate(() => ({ cls: document.getElementById("table").className, plaques: document.querySelectorAll("#table .seat.plaque").length, banner: [...document.querySelectorAll("#table-mode-bar .finale-banner")].length, focus: document.getElementById("table").classList.contains("focus-mode") }));
+      const alive = await page.evaluate(() => state.pendingDecision.pilot_state.players.filter((p) => !p.has_lost && p.seat >= 2).map((p) => p.seat));
+      const beforeLoss = await page.evaluate(rects);
+      r.beforeLoss = await lossState();
+      // a decision is open (the live tail): the applied layout stays frozen, so a loss does not move the table
+      // until the next non-live render releases it (state.appliedTable is what renderView froze last)
+      await page.evaluate(() => { state.appliedTable = StudioBoardUX.tableContractionModel(pilotStateToFrame(state.pendingDecision).players); });
+      const frozenRects = await stepLoss(alive[0]);
+      r.frozenWhileDecisionOpen = frozenRects === beforeLoss && JSON.stringify(await lossState()) === JSON.stringify(r.beforeLoss);
+      await page.evaluate(() => { state.appliedTable = null; renderView(); });
+      const afterFirstLoss = await page.evaluate(rects);
+      r.firstLoss = await lossState();
+      r.lossChangedGeometry = beforeLoss !== afterFirstLoss;
+      await page.evaluate(() => { state.pendingDecision.pilot_state.active_player_id = "op-0"; renderView(); });
+      r.activeChangeAfterLossIdentical = JSON.parse(await page.evaluate(rects)).seats.join("|") === JSON.parse(afterFirstLoss).seats.join("|");
+      for (const seatNo of alive.slice(1)) await stepLoss(seatNo);
+      r.duel = await lossState();
+      const duelRects = await page.evaluate(rects);
+      await page.evaluate(() => { state.pendingDecision.pilot_state.active_player_id = "op-1"; renderView(); });
+      r.activeChangeInDuelIdentical = JSON.stringify(JSON.parse(await page.evaluate(rects)).seats) === JSON.stringify(JSON.parse(duelRects).seats);
       r.moved = moved;
       r.movedRectsIdentical = rectsBefore === rectsAfter;
       out[`seats${seats}w${width}`] = r;
