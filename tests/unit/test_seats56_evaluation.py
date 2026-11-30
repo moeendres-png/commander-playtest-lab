@@ -428,13 +428,13 @@ process.stdout.write(JSON.stringify({
 }));
 """
     )
-    assert out["five"] == "simuliert (KI auf allen Plätzen, 5 Sitze)"
-    assert out["six"] == "simuliert (KI auf allen Plätzen, 6 Sitze)"
-    assert "Tisch mit 6 Sitzen (eigene Kohorte" in str(out["sixTitle"])
-    assert out["played"] == "gespielt (Mensch an Sitz 1, 5 Sitze), zählt in keiner Simulationszahl"
-    assert out["none"] == "simuliert (KI auf allen Plätzen)"
-    assert out["bad"] == ["simuliert (KI auf allen Plätzen)"] * 2
-    assert out["unknown"] == "Herkunft unbekannt, nicht als Simulation gewertet"
+    assert out["five"] == "simulated (AI on all seats, 5 seats)"
+    assert out["six"] == "simulated (AI on all seats, 6 seats)"
+    assert "table of 6 seats (its own cohort" in str(out["sixTitle"])
+    assert out["played"] == "played (Human at Seat 1, 5 seats), counts in no simulation figure"
+    assert out["none"] == "simulated (AI on all seats)"
+    assert out["bad"] == ["simulated (AI on all seats)"] * 2
+    assert out["unknown"] == "Origin unknown, not counted as a simulation"
 
 
 # -- stored series: the table size from the seed plan, the cohort of its figure ----------------

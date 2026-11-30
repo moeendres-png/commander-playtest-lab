@@ -40,6 +40,7 @@ from .deck_series import (
     experiments_folder,
     plan_sha,
     read_series_file,
+    recorded_campaign,
     recorded_deviation,
     row_status,
     withdraw_blocked_reasons,
@@ -85,7 +86,7 @@ class ExperimentPlan(BaseModel):
     budget_pairs: int = Field(
         ge=paired_comparison.MIN_BUDGET_PAIRS, le=paired_comparison.MAX_BUDGET_PAIRS
     )
-    look_every_pairs: int = Field(default=4, ge=1, le=100)
+    look_every_pairs: int = Field(default=4, ge=1, le=paired_comparison.MAX_BUDGET_PAIRS)
     threshold_pp: float = Field(default=paired_comparison.DEFAULT_THRESHOLD_PP, ge=-50, le=50)
     significance_level: float = Field(
         default=paired_comparison.DEFAULT_SIGNIFICANCE_LEVEL, gt=0.0, lt=0.5
@@ -166,9 +167,15 @@ def _opponent_hash(store: StudioStore, ref: str) -> str | None:
     raise ValueError(f"Unbekanntes Gegner-Deck: {ref!r}")
 
 
-def resolve_plan(store: StudioStore, plan: ExperimentPlan) -> dict[str, object]:
+def resolve_plan(
+    store: StudioStore, plan: ExperimentPlan, *, allow_foreign_variant_deck: bool = False
+) -> dict[str, object]:
     """The resolved plan: arms with deck hashes, the table with hashes and pilot fingerprint,
-    seeds and tested seats, ``table_hash``; deterministic for the same plan and store."""
+    seeds and tested seats, ``table_hash``; deterministic for the same plan and store.
+
+    ``allow_foreign_variant_deck`` (#1927): a variant that belongs to another deck than the
+    base is accepted for a ``control`` plan only (the copy deck of a negative control has its own
+    ``deck_id``). For every other purpose, and for the base, the flag changes nothing."""
     plan.table.ensure_runnable()
     arms: list[dict[str, object]] = []
     base_found = _revision_deck(store, plan.base.revision_id)
@@ -187,7 +194,8 @@ def resolve_plan(store: StudioStore, plan: ExperimentPlan) -> dict[str, object]:
         found = _revision_deck(store, ref.revision_id)
         if found is None:
             raise KeyError(ref.revision_id)
-        if found[0] != plan.deck_id:
+        foreign_ok = allow_foreign_variant_deck and plan.purpose == "control"
+        if found[0] != plan.deck_id and not foreign_ok:
             raise ValueError(f"{ref.revision_id} ist kein Stand des Decks {plan.deck_id}")
         arms.append({"role": "variant", "revision_id": ref.revision_id, "deck_hash": found[1]})
     if len(plan.variants) != 1:
@@ -264,7 +272,15 @@ def start_gate_view(
         expected = start_gate.expected_from_record(record)
     try:
         plan = ExperimentPlan.model_validate(record["plan"])
-        current = registered_fingerprints(store, data_path, plan)
+        marker = recorded_campaign(record)
+        current = start_gate.values_from_resolved(
+            resolve_plan(
+                store,
+                plan,
+                allow_foreign_variant_deck=marker is not None and marker.get("role") == "control",
+            ),
+            current_bridge_sha(data_path),
+        )
     except Exception:  # fail closed: a plan that cannot be re-resolved is UNKNOWN
         current = {}
     source = stored.get("expected_source") if isinstance(stored, Mapping) else None
@@ -402,8 +418,15 @@ def start_experiment(
     start_series: SeriesStarter | None = None,
     expected: Mapping[str, str | None] | None = None,
     confirm_fingerprint_deviation: bool = False,
+    campaign: Mapping[str, object] | None = None,
 ) -> dict[str, object]:
     """Resolve and write the plan, index it, then start its paired series.
+
+    ``campaign`` (#1927): the marker of a control campaign member (``campaign_id``,
+    ``block_id``, ``role``, and for a released main arm the gate snapshot). It is written to
+    ``provenance.campaign`` and to the ``experiment`` entry of the series file, never into the
+    plan or the plan SHA: a plan started without it records exactly what it recorded before.
+    Role ``control`` lets the variant sit in another deck (``resolve_plan``).
 
     Start gate (#1926): the pilot fingerprint, the bridge JAR SHA-256 and the deck hashes
     recomputed now must equal ``expected`` (values registered earlier, see
@@ -423,7 +446,12 @@ def start_experiment(
 
     data_path = Path(data_folder).resolve()
     raw_plan = plan.model_dump(by_alias=True, mode="json")
-    resolved = resolve_plan(store, plan)
+    foreign_ok = campaign is not None and campaign.get("role") == "control"
+    resolved = (
+        resolve_plan(store, plan, allow_foreign_variant_deck=True)
+        if foreign_ok
+        else resolve_plan(store, plan)
+    )
     seeds = cast(dict[str, object], resolved["seeds"])
     check_seed_register(
         store, plan.deck_id, plan.purpose, int(str(seeds["first"])), int(str(seeds["last"]))
@@ -464,6 +492,7 @@ def start_experiment(
             "bridge_jar_sha256": jar_sha,  # the registered JAR; the series records its own
             "start_gate": gate,
             **({"fingerprint_deviation": deviation} if deviation else {}),
+            **({"campaign": dict(campaign)} if campaign else {}),
         },
     }
     folder = experiments_folder(data_path) / experiment_id
@@ -532,6 +561,7 @@ def start_experiment(
                     "plan_sha": sha,
                     "table_hash": resolved["table_hash"],
                     **({"fingerprint_deviation": deviation} if deviation else {}),
+                    **({"campaign": dict(campaign)} if campaign else {}),
                 },
                 table=resolved["table"],
                 table_hash=resolved["table_hash"],

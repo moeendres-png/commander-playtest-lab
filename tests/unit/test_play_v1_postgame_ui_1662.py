@@ -294,7 +294,7 @@ const fetchStub = async (path, options = {}) => {
   return { ok: true, json: async () => ({}) };
 };
 
-const files = ['ui.js', 'commander.js', 'turn_bar.js', 'vorspulen.js', 'boardclick.js', 'replay.js', 'play_p1a.js', 'follow.js', 'cohort.js', 'partie.js'];
+const files = ['ui.js', 'commander.js', 'turn_bar.js', 'vorspulen.js', 'boardclick.js', 'replay.js', 'play_p1a.js', 'follow.js', 'snapshot_store.js', 'cohort.js', 'partie.js'];
 let src = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n;\n');
 src = src.replace(/\nstart\(\);\s*$/, '\n');
 const make = new Function(
