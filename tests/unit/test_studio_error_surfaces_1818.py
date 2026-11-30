@@ -241,8 +241,8 @@ console.log(JSON.stringify({{
     assert "sha256" not in out["shaOnlySpec"]["sentence"]
     assert "Users" not in out["winPathSpec"]["sentence"]
     assert "Revision" in out["englishSpec"]["sentence"] or "nicht" in out["englishSpec"]["sentence"]
-    assert "Restart the series" in out["batchCardVis"]
-    assert "Start a new game" not in out["batchCardVis"]
+    assert "Serie erneut starten" in out["batchCardVis"]
+    assert "Neue Partie starten" not in out["batchCardVis"]
     assert out["connHiddenBeforeClick"] is False
     assert out["connBtnsCount"] == 2
     assert "undefined" not in out["orphanedTitle"].lower()

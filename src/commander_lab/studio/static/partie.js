@@ -3632,6 +3632,7 @@ function buildResultErrorCard(result) {
       {
         newGame: () => { void newGame(); },
         retry: () => { if (state.gameId) void openGame(state.gameId); },
+        deleteGame: () => { const btn = $("delete-game"); if (btn) btn.click(); },
         gamesList: async () => {
           try {
             await listGames(state.gameId);
@@ -3666,14 +3667,14 @@ function syncEngineStartBusy(waiting) {
     engineStartControlsLocked = true;
   }
   if (!engineStartBusy && typeof StudioUI !== "undefined" && StudioUI.createBusyView) {
+    // No stage list: the start request reports no phases, so the view names only what is
+    // true — the engine is starting and the table appears with the first decision. The
+    // elapsed-time badge of the busy view is the one real progress signal there is.
     engineStartBusy = StudioUI.createBusyView({
       id: "engine-start-busy",
       title: "XMage engine starting …",
       stages: [
-        { afterSec: 0, text: "Initializing the Java process and the bridge …" },
-        { afterSec: 3, text: "Loading, checking and shuffling the decks …" },
-        { afterSec: 12, text: "Preparing opening hands and first priority …" },
-        { afterSec: 25, text: "The cold start takes a moment longer — the engine is working …" },
+        { afterSec: 0, text: "The engine is starting — a cold start can take up to a minute. The table appears as soon as the first decision is available." },
       ],
       lines: 3,
     });
@@ -4928,7 +4929,7 @@ function showConnectionLost(failures, detail) {
   banner.replaceChildren(
     ...StudioUI.kids(
       h("span", { class: "conn-status-msg" },
-        "Connection to the Studio lost. The page keeps retrying automatically — whether the game is still running is unknown."
+        `Connection to the Studio lost — ${failures} checks in a row failed. The page keeps retrying automatically; whether the game is still running is unknown.`
       ),
       h("span", { class: "conn-status-actions" },
         h("button", {
@@ -4947,7 +4948,7 @@ function showConnectionLost(failures, detail) {
               showConnectionLost(state.pollFailures, error.message);
             }
           },
-        }, "Try again"),
+        }, "Reconnect"),
         h("button", {
           type: "button",
           onclick: async () => {
@@ -4959,12 +4960,12 @@ function showConnectionLost(failures, detail) {
               toast(`Game list not reachable: ${formatPlayError(error)}`);
             }
           },
-        }, "To the game list")
+        }, "Back to the game list")
       ),
       safeDetail
         ? h("details", { class: "conn-status-details" },
             h("summary", {}, "Technical details"),
-            h("span", {}, `${failures} requests failed: ${safeDetail}`))
+            h("span", {}, `${failures} checks failed: ${safeDetail}`))
         : null
     )
   );
@@ -5509,6 +5510,12 @@ async function newGame(wantedRevision) {
     const seatStyles = [Number(ownStyle.value), ...oppStyles];
     if (new Set(opponents).size !== opponents.length) { note.textContent = "Every seat needs a different deck."; return; }
     go.disabled = true; note.textContent = "The engine is starting (measured about 6–10 seconds).";
+    // The start request is one blocking call without phase reports: the shared busy view
+    // shows the wait with its elapsed-time badge until the game exists (X1).
+    const startBusy = typeof StudioUI !== "undefined" && StudioUI.createBusyView
+      ? StudioUI.createBusyView({ title: "Game is starting …", lines: 2, compact: true })
+      : null;
+    if (startBusy) note.append(startBusy.el);
     try {
       const body = {
         revision_id: own.value,
@@ -5531,10 +5538,12 @@ async function newGame(wantedRevision) {
         ownStyle: Number(ownStyle.value),
         oppStyles,
       });
+      if (startBusy) startBusy.stop();
       $("modal").hidden = true;
       await listGames(made.game_id);
       if (!made.interactive) setPlaying(true);
     } catch (error) {
+      if (startBusy) startBusy.stop();
       note.replaceChildren(
         typeof StudioUI !== "undefined" && StudioUI.renderErrorCard
           ? StudioUI.renderErrorCard(StudioUI.classifyError(error, { context: "start" }), {
