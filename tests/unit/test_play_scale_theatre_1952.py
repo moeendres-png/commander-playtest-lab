@@ -607,3 +607,11 @@ def test_mp23_seat_panel_wires_playmat_for_ai_seats_only() -> None:
     assert '"has-playmat"' in partie_js
     assert "seat-emblem shape-" in partie_js
     assert "pill seat-tag" in partie_js
+    # the tags sit in the stats column (the plate line is full at 4-6 seats: the fit check at
+    # 1440x900 found the plate clipping with them inline); compact text, full label in the title
+    assert 'class: "stat-tags"' in partie_js and "tag.short || tag.label" in partie_js
+    assert '"aria-label": tag.label' in partie_js
+    # the art is background only and public: no referrer, decorative, the commander's name
+    assert 'referrerpolicy: "no-referrer"' in partie_js
+    mp23 = partie_js.split("const isAiSeat", 1)[1].split("const winners", 1)[0]
+    assert ".hand" not in mp23 and "hand_count" not in mp23  # nothing hidden feeds identity or tags

@@ -673,3 +673,4 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
 .seat-emblem.shape-cross{clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
 .seat-emblem.shape-octagon{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
 .seat-tag{border-color:var(--line-strong);font-weight:600}
+.stat-tags{display:inline-flex;flex-wrap:wrap;gap:var(--sp-1);align-items:center}

@@ -1640,7 +1640,7 @@ function seatPanel(player, frame) {
       ...shownStatus.map((entry) => entry[1])
     ].filter(Boolean),
     maxChips: narrowPlate ? 1 : 2,
-    extraNodes: [poolNode, ...styleTags.map((tag) => h("span", { class: "pill seat-tag", "data-tag": tag.kind, title: tag.title }, tag.label))].filter(Boolean),
+    extraNodes: [poolNode].filter(Boolean),
     pickNode: seatAnswerable ? h("button", {
       type: "button",
       class: `seat-pick${entryPicked(seatClick) ? " picked" : ""}`,
@@ -1669,7 +1669,10 @@ function seatPanel(player, frame) {
         ...plateArgs.extraNodes,
         plateArgs.pickNode,
         plateArgs.focusNode);
-  const planNode = info.deck_plan ? h("button", { type: "button", class: "stat link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan") : null;
+  const planButton = info.deck_plan ? h("button", { type: "button", class: "stat link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan") : null;
+  // the public style tags sit in the stats column beside the plan link: the plate line is full
+  const tagNodes = styleTags.map((tag) => h("span", { class: "pill seat-tag", "data-tag": tag.kind, title: `${tag.label}: ${tag.title}`, "aria-label": tag.label }, tag.short || tag.label));
+  const planNode = tagNodes.length ? h("span", { class: "stat-tags" }, planButton, ...tagNodes) : planButton;
   const stats = typeof StudioSeatPlate !== "undefined"
     ? StudioSeatPlate.buildStats(h, {
         own: ownSeat,

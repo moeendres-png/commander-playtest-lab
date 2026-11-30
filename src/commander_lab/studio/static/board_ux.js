@@ -458,7 +458,7 @@ const StudioBoardUX = (() => {
   // Commander damage each seat DEALT, totalled over its commanders and targets from the
   // engine-published received rows (frame.commanders, built from commander_status).
   // This is an attack-volume descriptor for the style tag only: lethal commander damage is
-  // tracked per single commander on the receiving side (buildCommanderMatrix) and is never
+  // tracked per single commander on the receiving side (the commander damage matrix) and is never
   // summed there; nothing here feeds a rules or lethal statement.
   // Returns null when the frame publishes no commander data at all (unknown, not zero).
   function commanderDamageDealtBySeat(frame) {
@@ -524,6 +524,7 @@ const StudioBoardUX = (() => {
           kind: "ramp",
           value: mine,
           label: `Ramp · ${mine} lands`,
+          short: `Ramp ${mine}`,
           title: "Public counter: lands on this seat's battlefield — the most at the table",
         });
       }
@@ -537,6 +538,7 @@ const StudioBoardUX = (() => {
           kind: "aggressor",
           value: mine,
           label: `Aggressor · ${mine} commander damage`,
+          short: `Dmg ${mine}`,
           title: "Public counter: commander damage this seat's commanders have dealt, as published by the engine",
         });
       }
