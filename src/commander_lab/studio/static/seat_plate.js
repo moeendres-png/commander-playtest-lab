@@ -1,0 +1,153 @@
+"use strict";
+// PLAY seat plate (#1933): life, poison pill, commander damage chips, the zone counters and the opponent's
+// hand as fanned backs. Display only: every number is the engine's own (nothing is added up, nothing is
+// derived), an unknown value is a dash and never 0, and the commander tax stays a dash until the engine
+// publishes it. The page decides no rule here.
+
+const StudioSeatPlate = (() => {
+  // Display constants only. The page never says "lethal" and never eliminates a seat: XMage decides.
+  // COMMANDER_DAMAGE_DENOMINATOR is the 21 of rule 903.10a (comprehensive rules), shown as the denominator
+  // of every commander-damage number so that no count appears without it. It belongs to one commander, not
+  // to a player: two partners are two chips and two cells, never one summed value.
+  const COMMANDER_DAMAGE_DENOMINATOR = 21;
+  // PULSE_FROM is a project display threshold (not a rule and not a published standard): from this value a
+  // chip gets the warning glyph and a short pulse.
+  const PULSE_FROM = 15;
+  // Design thresholds of this project, not published standards: the opponent life 26 px and own life 36 px
+  // (partie.css) and the card floors 72x88 own / 60x74 opponent (table_layout.js, partie.css). The one
+  // published figure is WCAG 2.5.8: an interactive target is at least 24x24 CSS px, kept for every control.
+  const MAX_INLINE_CHIPS = 2;
+  const MAX_BACKS = 8;
+  const TAX_CELL = Object.freeze({ text: "—", title: "provided by the engine once the bridge supports it" });
+
+  const isCount = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
+
+  function castsText(casts) {
+    return Number.isInteger(casts) && casts >= 0 ? `cast ${casts}` : null;
+  }
+  function shortName(name) {
+    const text = typeof name === "string" && name ? name : "?";
+    return text.split(",")[0].trim();
+  }
+
+  // received: [{fromSeat, fromName, total}] as the engine reported them; only values above 0 get a chip
+  function damageChips(received) {
+    return (Array.isArray(received) ? received : [])
+      .filter((hit) => hit && typeof hit.total === "number" && Number.isFinite(hit.total) && hit.total > 0)
+      .map((hit) => ({ fromSeat: Number.isInteger(hit.fromSeat) ? hit.fromSeat : null, fromName: typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?", total: hit.total, pulse: hit.total >= PULSE_FROM }))
+      .sort((a, b) => b.total - a.total || (a.fromSeat ?? 99) - (b.fromSeat ?? 99));
+  }
+
+  // The pulse is an attention cue for a change, not ambient motion: it runs only when a value rises since the last
+  // drawing of that victim/commander pair. The previous totals are kept here, keyed by victim seat and commander.
+  const lastTotals = new Map();
+  function markRises(chips, victimSeat) {
+    return (Array.isArray(chips) ? chips : []).map((chip) => {
+      const key = `${victimSeat}:${chip.fromSeat}:${chip.fromName}`;
+      const before = lastTotals.get(key);
+      lastTotals.set(key, chip.total);
+      return Object.assign({}, chip, { rising: before !== undefined && chip.total > before });
+    });
+  }
+  function resetPulses() { lastTotals.clear(); }
+
+  // commanders: the frame's per-seat map {seat: {commanders: [{name, casts}], received: [...]}}
+  function matrix(commanders, seats) {
+    const map = commanders && typeof commanders === "object" ? commanders : {};
+    const order = (Array.isArray(seats) ? seats : []).filter((seat) => Number.isInteger(seat));
+    const sources = [];
+    for (const seat of order) {
+      const info = map[seat];
+      for (const entry of info && Array.isArray(info.commanders) ? info.commanders : []) {
+        sources.push({ seat, name: typeof entry.name === "string" && entry.name ? entry.name : "?", cast: castsText(entry.casts) });
+      }
+    }
+    const rows = order.map((seat) => {
+      const info = map[seat];
+      const received = info && Array.isArray(info.received) ? info.received : [];
+      return {
+        seat,
+        cells: sources.map((src) => {
+          const hit = received.find((r) => r && r.fromSeat === src.seat && r.fromName === src.name);
+          return { total: hit && typeof hit.total === "number" && Number.isFinite(hit.total) ? hit.total : null };
+        }),
+      };
+    });
+    return { sources, rows };
+  }
+
+  function chipNode(h, chip) {
+    const hot = chip.pulse;
+    const value = `${chip.total}/${COMMANDER_DAMAGE_DENOMINATOR}`;
+    return h("span", {
+      class: `cmd-chip${hot ? " hot" : ""}${hot && chip.rising ? " rising" : ""}`,
+      "data-dmg": String(chip.total),
+      title: `${value} combat damage from the commander ${chip.fromName}, as reported by the engine (display of rule 903.10a; one commander, not summed)${hot ? ", from 15 shown with a warning" : ""}`,
+    }, hot ? `⚠ ${value}` : `⚔ ${value}`, h("span", { class: `cmd-chip-from${chip.fromSeat !== null ? ` s${chip.fromSeat}` : ""}` }, shortName(chip.fromName)),
+      chip.fromSeat !== null ? h("span", { class: `cmd-chip-seat s${chip.fromSeat}` }, `S${chip.fromSeat + 1}`) : null);
+  }
+
+  // p: {seat, own, lifeText, danger, name, nameTitle, poison, chips, hasMatrix, onMatrix, statusNodes, extraNodes, pickNode, focusNode}
+  function buildPlate(h, p) {
+    const chips = Array.isArray(p.chips) ? p.chips : [];
+    const limit = Number.isInteger(p.maxChips) && p.maxChips >= 0 ? p.maxChips : MAX_INLINE_CHIPS;
+    const shown = chips.slice(0, limit);
+    const more = chips.length - shown.length;
+    const open = typeof p.onMatrix === "function" ? p.onMatrix : null;
+    return h("div", { class: `seat-plate danger-${p.danger || "ok"}` },
+      h("span", { class: `life${p.danger === "warn" ? " warn low" : p.danger === "critical" ? " critical low" : ""}${p.danger === "eliminated" ? " eliminated" : ""}`, "data-danger": p.danger || "ok", title: "Life total" }, String(p.lifeText)),
+      h("b", { class: `seat-name s${p.seat}`, title: p.nameTitle || p.name }, p.name),
+      p.label ? h("span", { class: "seat-label", title: p.label }, p.label) : null,
+      ...(Array.isArray(p.statusNodes) ? p.statusNodes : []),
+      isCount(p.poison) && p.poison > 0
+        ? h("span", { class: "poison-pill", title: `${p.poison} poison counters` }, `☠ ${p.poison}`)
+        : null,
+      h("span", { class: "plate-spacer" }),
+      ...shown.map((chip) => chipNode(h, chip)),
+      more > 0 ? h("button", { type: "button", class: "cmd-chip-more", title: "More commander damage: open the matrix", onclick: open }, `+${more}`) : null,
+      p.hasMatrix ? h("button", { type: "button", class: "cmd-matrix-btn", title: "Commander damage matrix (all seats)", "aria-label": "Open the commander damage matrix", onclick: open }, "⚔", h("span", { class: "btn-text" }, " Matrix")) : null,
+      ...(Array.isArray(p.extraNodes) ? p.extraNodes : []),
+      p.pickNode || null,
+      p.focusNode || null);
+  }
+
+  // s: {own, handCount, libraryCount, yardNode, exileNode, planNode}
+  function buildStats(h, s) {
+    const known = isCount(s.handCount);
+    const backs = !s.own && known ? Math.min(s.handCount, MAX_BACKS) : 0;
+    return h("div", { class: "zone-stats" },
+      h("div", { class: "hand-line" },
+        backs > 0 ? h("span", { class: "opp-hand-backs", "aria-hidden": "true" }, Array.from({ length: backs }, (_, i) => h("span", { class: `hand-back hb-${i}` }))) : null,
+        h("span", { class: "hand-count stat", title: s.own ? "Cards in the own hand" : "Cards in this hand, the count is public" }, `Hand ${known ? s.handCount : "—"}`)),
+      h("span", { class: "stat" }, `Library ${isCount(s.libraryCount) ? s.libraryCount : "—"}`),
+      s.yardNode || null,
+      s.exileNode || null,
+      s.planNode || null);
+  }
+
+  // The matrix dialog: rows are the victims, columns the commanders; a cell is the engine's total or a dash.
+  function buildMatrixDialog(h, model, seatName, onClose) {
+    const head = h("tr", null, h("th", { scope: "col" }, "Received by ↓ / from →"),
+      ...model.sources.map((src) => h("th", { scope: "col", title: `${src.name} (${seatName(src.seat)})` },
+        h("div", { class: `s${src.seat}` }, shortName(src.name)),
+        h("div", { class: "muted" }, src.cast || "cast —"),
+        h("div", { class: "muted", title: TAX_CELL.title }, `tax ${TAX_CELL.text}`))));
+    const rows = model.rows.map((row) => h("tr", null, h("th", { scope: "row", class: `s${row.seat}` }, seatName(row.seat)),
+      ...row.cells.map((cell) => {
+        if (cell.total === null) return h("td", { title: "Not reported by the engine" }, "—");
+        const hot = cell.total >= PULSE_FROM;
+        const value = `${cell.total}/${COMMANDER_DAMAGE_DENOMINATOR}`;
+        return h("td", { class: hot ? "hot" : "" }, hot ? `⚠ ${value}` : value);
+      })));
+    return [
+      h("h2", null, "Commander damage matrix"),
+      h("p", { class: "muted" }, "Combat damage dealt by each commander, exactly as the engine reports it. A dash means the engine reported nothing; totals of different commanders are never added up. The /21 is the commander-damage figure of rule 903.10a, shown as the denominator; the engine decides what follows from it."),
+      h("table", { class: "cmd-matrix" }, h("thead", null, head), h("tbody", null, ...rows)),
+      h("p", null, h("button", { type: "button", onclick: onClose }, "Close")),
+    ];
+  }
+
+  return { COMMANDER_DAMAGE_DENOMINATOR, PULSE_FROM, TAX_CELL, castsText, shortName, damageChips, markRises, resetPulses, matrix, buildPlate, buildStats, buildMatrixDialog };
+})();
+if (typeof globalThis !== "undefined") globalThis.StudioSeatPlate = StudioSeatPlate;
+if (typeof module !== "undefined") module.exports = StudioSeatPlate;
