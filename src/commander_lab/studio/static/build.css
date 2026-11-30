@@ -311,6 +311,190 @@ body.build-studio .hud-footnote {
   font-size: var(--fs-xs);
 }
 
+/* Deck health strip (Bold-UX B1): one compact summary row, the full cells behind a Details
+   toggle in a height-capped area that scrolls inside itself, so the deck panel never grows. */
+body.build-studio .hud-health {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  border-top: 1px solid var(--line);
+  padding-top: var(--sp-2);
+}
+
+body.build-studio .hud-health-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+  list-style: none;
+  cursor: pointer;
+}
+
+body.build-studio .hud-health-summary::-webkit-details-marker {
+  display: none;
+}
+
+body.build-studio .hud-health-pill {
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--panel2);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.build-studio .hud-health-toggle {
+  margin-left: auto;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--accent);
+}
+
+body.build-studio .hud-health-toggle::after {
+  content: " \25BE";
+}
+
+body.build-studio .hud-health[open] .hud-health-toggle::after {
+  content: " \25B4";
+}
+
+body.build-studio .hud-health-summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
+}
+
+/* Open: a drawer over the deck list, not extra height in the panel, so the list never moves. */
+body.build-studio .hud-health-body {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-height: clamp(160px, 30vh, 300px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-2);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--ink-void) 28%, transparent);
+}
+
+body.build-studio .hud-health-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+  align-items: baseline;
+  font-size: var(--fs-s);
+}
+
+body.build-studio .hud-health-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--sp-2);
+}
+
+body.build-studio .hud-health-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding: var(--sp-2);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  font-size: var(--fs-s);
+}
+
+body.build-studio .hud-health-label {
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+
+body.build-studio .hud-health-spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 26px;
+}
+
+body.build-studio .hud-health-spark div {
+  flex: 1;
+  height: var(--h, 0%);
+  min-height: 2px;
+  background: var(--accent);
+  border-radius: 1px 1px 0 0;
+}
+
+body.build-studio .hud-health-piprow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+body.build-studio .hud-health-role {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-1) var(--sp-2);
+  align-items: center;
+}
+
+body.build-studio .hud-health-role-name {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+body.build-studio .hud-health-role-num {
+  grid-column: 2;
+  grid-row: 1;
+  white-space: nowrap;
+}
+
+body.build-studio .hud-health-bar {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 96px;
+  position: relative;
+  height: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+body.build-studio .hud-health-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--l, 0%);
+  width: var(--w, 0%);
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+body.build-studio .hud-health-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--w, 0%);
+  background: var(--accent);
+}
+
+body.build-studio .hud-health-note {
+  font-size: var(--fs-xs);
+}
+
 /* Segmented deck tabs and stack/curve view */
 body.build-studio #deck-tabs {
   min-height: 0;
@@ -617,4 +801,69 @@ body.build-studio .quick-add-foot {
   body.build-studio .hud-ring.bump {
     animation: none;
   }
+}
+
+/* Goldfish-Light (B3): the drawn starting hand as one row of card images. The right rail is
+   narrow (about 386 px) and #deck-body short, so the row never wraps (no clipped or overlapping
+   cards): it scrolls sideways inside the box, and the box scrolls inside itself. */
+body.build-studio .goldfish-box {
+  min-width: 0;
+  max-height: min(60vh, 28rem);
+  margin-bottom: var(--sp-2);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+body.build-studio .goldfish-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  padding: var(--sp-1) 0;
+}
+
+body.build-studio .goldfish-controls button {
+  min-height: 28px;
+  white-space: nowrap;
+}
+
+body.build-studio .goldfish-fan {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-1);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+
+body.build-studio .goldfish-card {
+  flex: 0 0 104px;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+body.build-studio .goldfish-img {
+  width: 100%;
+  display: block;
+  border-radius: 6px;
+}
+
+body.build-studio .goldfish-card-name {
+  font-size: var(--fs-s);
+  margin-top: var(--s1);
+  overflow-wrap: anywhere;
+}
+
+body.build-studio .goldfish-badges {
+  margin-top: var(--s1);
+}
+
+body.build-studio .goldfish-bottomed {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+
+body.build-studio .goldfish-series-row {
+  margin: 0 0 var(--s1);
 }

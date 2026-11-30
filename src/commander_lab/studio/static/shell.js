@@ -6,13 +6,37 @@
 
 (() => {
   const SVG = "http://www.w3.org/2000/svg";
-  const AREAS = [
-    ["index.html", "Deckbau"],
-    ["tierliste.html", "Tierliste"],
-    ["decks.html", "Deck-Browser"],
-    ["partie.html", "Partien"],
-    ["daten.html", "Daten"],
-  ];
+  // One string table per language; the page language is the <html lang> the page declares: the PLAY
+  // page says "en" and gets English, every other page keeps German. Hrefs and ids never change.
+  const GERMAN_TEXTS = {
+    areas: ["Deckbau", "Tierliste", "Deck-Browser", "Partien", "Daten"],
+    areasLabel: "Bereiche",
+    statusTitle: "Bridge-, Qualifikations- und Datenstand",
+    popLabel: "Status des Studios",
+    bridgeHeading: "Bridge und Qualifikation",
+    bridgeLoading: "Stand wird geladen …",
+    dataHeading: "Datenlage",
+    simHeading: "Simulationsergebnisse",
+    simNote: "Messungen aus Simulationen sind SIMULATED_RESULT: sie zeigen, was Simulationspartien ergeben haben, sind keine Qualifikation und fließen nie in die Tierliste ein.",
+    commanderChoose: "Commander wählen",
+  };
+  // ---- English texts (lang="en") ----
+  const ENGLISH_TEXTS = {
+    areas: ["Build", "Tier list", "Deck browser", "Games", "Data"],
+    areasLabel: "Areas",
+    statusTitle: "Bridge, qualification and data state",
+    popLabel: "Studio status",
+    bridgeHeading: "Bridge and qualification",
+    bridgeLoading: "Loading state …",
+    dataHeading: "Data coverage",
+    simHeading: "Simulation results",
+    simNote: "Measurements from simulations are SIMULATED_RESULT: they show what simulated games produced, are no qualification and never flow into the tier list.",
+    commanderChoose: "Choose commander",
+  };
+  // ---- end English texts ----
+  const T = document.documentElement && document.documentElement.lang === "en" ? ENGLISH_TEXTS : GERMAN_TEXTS;
+  const AREA_HREFS = ["index.html", "tierliste.html", "decks.html", "partie.html", "daten.html"];
+  const AREAS = AREA_HREFS.map((href, index) => [href, T.areas[index]]);
   const script = document.currentScript;
   const shell = (script && script.previousElementSibling && script.previousElementSibling.id === "brand")
     ? script.previousElementSibling : document.getElementById("brand");
@@ -42,24 +66,24 @@
   const heading = make("h1", { class: "brand-h1" }, logo);
   if (title) heading.append(make("span", { class: "visually-hidden" }, ` – ${title}`));
 
-  const nav = make("nav", { id: "areas", "aria-label": "Bereiche" });
+  const nav = make("nav", { id: "areas", "aria-label": T.areasLabel });
   for (const [href, label] of AREAS) nav.append(make("a", { href }, label));
 
-  const chip = make("button", { id: "shell-status", class: "shell-status", type: "button", "aria-expanded": "false", "aria-controls": "shell-pop", "data-tone": "idle", title: "Bridge-, Qualifikations- und Datenstand" },
+  const chip = make("button", { id: "shell-status", class: "shell-status", type: "button", "aria-expanded": "false", "aria-controls": "shell-pop", "data-tone": "idle", title: T.statusTitle },
     make("span", { class: "shell-dot", "aria-hidden": "true" }),
     make("span", { class: "shell-status-text", id: "shell-status-text" }, "Status"),
     make("span", { class: "shell-status-text shell-gap", id: "shell-gap", hidden: "" }));
-  const pop = make("div", { id: "shell-pop", class: "shell-pop", role: "region", "aria-label": "Status des Studios", hidden: "" },
-    make("section", { id: "shell-pop-bridge" }, make("h2", {}, "Bridge und Qualifikation"), make("p", { id: "shell-pop-bridge-text" }, "Stand wird geladen …")),
-    make("section", { id: "shell-pop-data", hidden: "" }, make("h2", {}, "Datenlage")),
-    make("section", { id: "shell-pop-sim" }, make("h2", {}, "Simulationsergebnisse"),
-      make("p", {}, "Messungen aus Simulationen sind SIMULATED_RESULT: sie zeigen, was Simulationspartien ergeben haben, sind keine Qualifikation und fließen nie in die Tierliste ein.")));
+  const pop = make("div", { id: "shell-pop", class: "shell-pop", role: "region", "aria-label": T.popLabel, hidden: "" },
+    make("section", { id: "shell-pop-bridge" }, make("h2", {}, T.bridgeHeading), make("p", { id: "shell-pop-bridge-text" }, T.bridgeLoading)),
+    make("section", { id: "shell-pop-data", hidden: "" }, make("h2", {}, T.dataHeading)),
+    make("section", { id: "shell-pop-sim" }, make("h2", {}, T.simHeading),
+      make("p", {}, T.simNote)));
   const statusWrap = make("span", { class: "shell-status-wrap" }, chip, pop);
 
   shell.append(heading, nav, make("span", { class: "spacer" }));
   shell.append(statusWrap);
   if (shell.dataset.select !== "none") {
-    shell.append(make("label", {}, "Commander ", make("select", { id: "commander-select", "aria-label": "Commander wählen" })));
+    shell.append(make("label", {}, "Commander ", make("select", { id: "commander-select", "aria-label": T.commanderChoose })));
   }
   shell.append(make("button", { id: "theme-toggle", type: "button", class: "ghost" }));
 })();
