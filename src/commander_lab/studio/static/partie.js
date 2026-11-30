@@ -1675,7 +1675,7 @@ function seatPanel(player, frame) {
   const fortress = !player.lost && typeof StudioBoardUX !== "undefined" && StudioBoardUX.fortressLine
     ? StudioBoardUX.fortressLine(player.life)
     : null;
-  // Scale Theatre milestone plaques (MP-27, #1952): colour step at the +6/+8 tax-step
+  // Scale Theatre milestone plaques (MP-27, #1952): colour step at the 6/8 cast-count
   // thresholds, one notch per published cast. The cast counts come straight from the
   // frame's published commander entries (buildCommanderMatrix was removed with table
   // v2); the plaque line stays outside the plate on purpose: the engine does not
@@ -2988,6 +2988,69 @@ function onHandCardActivate(info, atLiveTail) {
   }
   toast(`${info.name}: ${info.reasonText}`);
 }
+// Near-hand dock (#1936, MP-06 partial form): the command zone stays fixed on the left of the
+// hand fan and the castable tray on its right; both live OUTSIDE the scrolling #hand element, so
+// scrolling a large hand never moves them. All data comes from StudioHandUX.buildNearHandDock —
+// a frame join over this frame's zone arrays and the engine's legal_options (#1933 Q4); the page
+// adds no zone or playability information of its own. Commander tax honesty (#1169): the engine
+// publishes the casts from the command zone (pilot_state.commander_status) but NO commander tax,
+// so the dock shows the casts and "Commander tax unknown" — a "+N tax" figure is never derived
+// from the cast count here.
+function renderNearHandDock(handOwner, handSeat, frame, atLiveTail) {
+  const commandEl = $("near-command");
+  const trayEl = $("castable-tray");
+  if (!commandEl && !trayEl) return;
+  const pending = atLiveTail && state.pendingDecision && state.pendingDecision.seat === handSeat && state.pendingDecision.decision_class === "priority"
+    ? state.pendingDecision
+    : null;
+  const legalOptions = pending && Array.isArray(pending.legal_options) ? pending.legal_options : [];
+  const commanderInfo = frame && frame.commanders && frame.commanders[handSeat] ? frame.commanders[handSeat] : { commanders: [] };
+  const dockData = typeof StudioHandUX !== "undefined" && StudioHandUX.buildNearHandDock
+    ? StudioHandUX.buildNearHandDock(handOwner, legalOptions, commanderInfo.commanders)
+    : { command: [], castables: [] };
+  if (commandEl) {
+    commandEl.textContent = "";
+    commandEl.hidden = !dockData.command.length;
+    if (dockData.command.length) {
+      commandEl.append(h("div", { class: "zone-title" }, "Command zone"));
+      const tiles = h("div", { class: "cards" });
+      for (const entry of dockData.command) {
+        if (entry.name) tiles.append(cardTile(entry.name, { small: true, objectId: entry.objectId }));
+      }
+      commandEl.append(tiles);
+      for (const entry of dockData.command) {
+        commandEl.append(h("div", {
+          class: "near-command-tax",
+          title: "The engine publishes the casts from the command zone, but no commander tax: the page does not work it out."
+        }, `${entry.name || "?"}: ${entry.casts === null ? "Casts unknown" : `${entry.casts}× cast from the command zone`} · Commander tax unknown`));
+      }
+    }
+  }
+  if (trayEl) {
+    trayEl.textContent = "";
+    trayEl.hidden = !dockData.castables.length;
+    if (dockData.castables.length) {
+      trayEl.append(h("div", { class: "zone-title" }, "Playable from exile / graveyard"));
+      for (const entry of dockData.castables) {
+        const btn = h("button", {
+          type: "button",
+          class: "castable-card",
+          "data-object-id": entry.objectId,
+          "data-zone": entry.zone,
+          title: `${entry.name || "?"} — playable from ${entry.zoneLabel.toLowerCase()}, as offered by the engine`,
+          onclick: () => {
+            if (pending && entry.primaryOptionId && offeredOption(entry.primaryOptionId)) {
+              submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [entry.primaryOptionId], ordering: [] });
+            }
+          }
+        },
+          h("span", { class: "pill castable-zone-pill", "data-zone": entry.zone }, entry.zoneLabel),
+          h("span", { class: "castable-name" }, entry.name || "?"));
+        trayEl.append(btn);
+      }
+    }
+  }
+}
 function renderHandDock(handOwner, handSeat, revealedNote, frame, atLiveTail) {
   const dock = $("hand-dock");
   const titleEl = $("hand-title");
@@ -3030,6 +3093,7 @@ function renderHandDock(handOwner, handSeat, revealedNote, frame, atLiveTail) {
   }
 
   renderManaStageBar(frame, atLiveTail);
+  if (typeof renderNearHandDock === "function") renderNearHandDock(handOwner, handSeat, frame, atLiveTail);
 
   if (!names.length) {
     handEl.append(h("span", { class: "muted" }, handOwner && handOwner.hand ? "empty" : "not visible"));

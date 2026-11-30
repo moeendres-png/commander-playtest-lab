@@ -492,6 +492,24 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 #fx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 @media (prefers-reduced-motion:reduce){.dragging-source,.card.drop-target-hover,.card.target-aimed,.seat.drop-target-hover,.seat.target-aimed{transform:none}}
 
+/* Near-hand dock (#1936, MP-06 partial form): fixed command zone left of the hand fan and the
+   castable tray (exile/graveyard, zone pill per entry) on its right. Both areas sit outside the
+   scrolling #hand element, so they stay fixed and distinguishable while the hand scrolls. */
+.near-hand-row{display:flex;align-items:flex-start;gap:var(--sp-3);width:100%;box-sizing:border-box}
+.near-hand-row .cards.hand-fan{flex:1 1 auto;min-width:0;width:auto}
+.near-command{flex:0 0 auto;max-width:220px;display:flex;flex-direction:column;gap:var(--sp-1);padding-top:var(--sp-4)}
+.near-command[hidden]{display:none}
+.near-command .cards{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.near-command-tax{font-size:var(--fs-xs);color:var(--muted);line-height:1.35}
+.castable-tray{flex:0 0 auto;max-width:240px;display:flex;flex-direction:column;gap:var(--sp-1);padding-top:var(--sp-4)}
+.castable-tray[hidden]{display:none}
+.castable-card{display:flex;align-items:center;gap:var(--sp-2);text-align:left;padding:var(--sp-1) var(--sp-2);border:1px solid var(--good);border-radius:var(--radius-2);background:var(--panel);color:var(--text);cursor:pointer;font-size:var(--fs-s)}
+.castable-card:hover{border-color:var(--accent)}
+.castable-zone-pill{flex:0 0 auto}
+.castable-zone-pill[data-zone="exile"]{border-color:var(--warn)}
+.castable-zone-pill[data-zone="graveyard"]{border-color:var(--muted)}
+.castable-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:820px){.near-hand-row{flex-wrap:wrap}.near-command,.castable-tray{max-width:100%;padding-top:var(--sp-1)}}
 /* ======== table v2 (#1933): geometry at 1440x900, card floors, paged rows, side rail ======== */
 :root{--card-w-own:72px;--card-h-own:88px;--card-w-opp:60px;--card-h-opp:74px}
 
