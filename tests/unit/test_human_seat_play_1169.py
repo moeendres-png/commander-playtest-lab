@@ -921,7 +921,7 @@ def test_partie_ui_covers_human_seat_controls_without_client_rules() -> None:
     assert ".legal-target" in css_text
     assert ".human-decision" in css_text
 
-    assert "Sitz 1 selbst spielen (Mensch)" in js_text
+    assert "Play seat 1 yourself (human)" in js_text
     assert "BRIDGE_AHEAD_OF_QUALIFICATION" in js_text
     assert "/api/play/" in js_text
     assert "/decision" in js_text
@@ -933,7 +933,7 @@ def test_partie_ui_covers_human_seat_controls_without_client_rules() -> None:
     assert (
         '(dc === "trigger_order" || dc === "order") && !(minSel === 1 && maxSel === 1)' in js_text
     )
-    assert "(Live)" in js_text
+    assert "(live)" in js_text
     assert "rawCounters" in js_text
     # REQ-02/04/06/08/10: no client-side undo / legality reconstruction
     assert "undo" not in js_text.lower()
@@ -1179,18 +1179,18 @@ def test_no_time_limit_for_a_human_seat_on_every_start_path(
     # Owner decision 2026-11-17: a human waits without limit. The bridge falls back to 120 s
     # when it gets no value, so every path hands it the explicit 0.
     for bad in (1, 120, 600):
-        with pytest.raises(ValueError, match="Zeitlimit"):
+        with pytest.raises(ValueError, match="time limit"):
             play.prepare_game(
                 decks, seed=1, game_id="g", human_seats=[0], decision_timeout_seconds=bad
             )
-        with pytest.raises(ValueError, match="Zeitlimit"):
+        with pytest.raises(ValueError, match="time limit"):
             play.InteractiveGameSession(
                 tmp_path,
                 play.prepare_game(decks, seed=1, game_id="g"),
                 human_seats=[0],
                 decision_timeout_seconds=bad,
             )
-        with pytest.raises(ValueError, match="Zeitlimit"):
+        with pytest.raises(ValueError, match="time limit"):
             play.InteractivePlayManager().start_game(
                 tmp_path, [], seed=1, human_seats=[0], decision_timeout_seconds=bad
             )
@@ -1247,7 +1247,7 @@ def test_web_refuses_a_time_limit_for_a_human_seat(
         },
     )
     assert refused.status_code == 422
-    assert "Zeitlimit" in refused.text
+    assert "time limit" in refused.text
 
 
 def test_server_refuses_five_and_six_seat_tables_with_a_clear_reason(
@@ -3352,13 +3352,13 @@ def test_partie_replay_controls_contract_and_no_extra_api_routes() -> None:
     # replay.js is loaded before partie.js and #replay-controls starts hidden with all controls
     assert html.index('src="replay.js"') < html.index('src="partie.js"')
     assert 'id="replay-controls"' in html and 'id="prev-turn"' in html and 'id="turn-jump"' in html
-    assert 'aria-label="Zu Zug springen"' in html
+    assert 'aria-label="Jump to turn"' in html
     assert ".replay-controls" in css and "#replay-controls button:focus-visible" in css
 
     # One definition of isPass/isMinor (replay.js), the hint for revealed AI hands exists
     assert "const { isPass, isMinor } = StudioReplay;" in js
     assert "const isPass" not in js.replace("const { isPass", "")
-    assert 'id="replay-note"' in html and "KI-Hände aufgedeckt" in html
+    assert 'id="replay-note"' in html and "AI hands revealed" in html
 
     # No new/additional server route in partie.js (only the existing Studio endpoints)
     api_paths = sorted(set(re.findall(r"/api/[a-z0-9_/${}()?=&.-]+", js, re.IGNORECASE)))
@@ -3439,7 +3439,7 @@ console.log(JSON.stringify({{ whileRunning, atStart, atEnd, runningAi }}));
     assert dom_out["whileRunning"] == {"hidden": True, "allDisabled": True, "stopped": 1}
     assert dom_out["atStart"] == {
         "hidden": False,
-        "options": [["1", "Zug 1"], ["2", "Zug 2"], ["3", "Zug 3"]],
+        "options": [["1", "Turn 1"], ["2", "Turn 2"], ["3", "Turn 3"]],
         "selected": "1",
         "firstDis": True,
         "prevTurnDis": True,
@@ -3660,7 +3660,7 @@ const pilotState = {
     {object_id: 'st-bot', name: 'stack ability (Draw a card.)', controller_id: 'p0', targets: [{object_id: 'cre-2', face_down: true}, {player_id: 'p0'}]},
   ],
 };
-const rail = P1a.buildStackRail(pilotState, (s) => 'Sitz ' + (s + 1));
+const rail = P1a.buildStackRail(pilotState, (s) => 'Seat ' + (s + 1));
 
 let ledger = P1a.emptyCombatLedger();
 const atkDec = {
@@ -3693,17 +3693,17 @@ console.log(JSON.stringify({rail, ledger, afterBlk, clearedStep, clearedTurn}));
     rail = out["rail"]
     assert len(rail) == 3
     assert rail[0]["isTop"] is True and rail[0]["name"] == "Swords to Plowshares"
-    assert rail[0]["controllerLabel"] == "Sitz 2"
+    assert rail[0]["controllerLabel"] == "Seat 2"
     assert rail[0]["targets"] == ["Llanowar Elves"] and rail[0]["targetsPublished"] is True
-    assert rail[1]["isTop"] is False and rail[1]["name"] == "verdeckt"
+    assert rail[1]["isTop"] is False and rail[1]["name"] == "face down"
     assert rail[1]["targets"] == [] and rail[1]["targetsPublished"] is False
     assert "Secret Spell" not in json.dumps(rail)
-    assert rail[2]["isAbility"] is True and rail[2]["displayName"] == "Fähigkeit: Draw a card."
-    assert rail[2]["controllerLabel"] == "Sitz 1"
-    assert rail[2]["targets"] == ["verdeckt", "Sitz 1"]
+    assert rail[2]["isAbility"] is True and rail[2]["displayName"] == "Ability: Draw a card."
+    assert rail[2]["controllerLabel"] == "Seat 1"
+    assert rail[2]["targets"] == ["face down", "Seat 1"]
 
     ledger = out["ledger"]
-    assert "eigene Angaben" in ledger["label"]
+    assert "own inputs" in ledger["label"]
     assert len(ledger["entries"]) == 1
     assert ledger["entries"][0]["optionId"] == "opt-atk"
     assert len(out["afterBlk"]["entries"]) == 2
@@ -3788,7 +3788,7 @@ def test_play_p1a_submit_answer_books_the_sent_decision_and_logs_only_accepted_p
     b = out["b"]
     assert b["calls"] == ["post", "ledger", "log"]  # the line comes after the accepted post
     assert b["log"] == [
-        {"seat": 0, "tag": "S1", "text": "Auto-Pass (Bis Zugende): Priorität abgegeben"}
+        {"seat": 0, "tag": "S1", "text": "Auto-pass (Bis Zugende): priority passed"}
     ]
     assert b["entries"] == []  # a priority pass is no combat answer
     for key in ("c", "c2"):
@@ -3798,7 +3798,7 @@ def test_play_p1a_submit_answer_books_the_sent_decision_and_logs_only_accepted_p
     assert out["d"]["log"] == [] and out["d"]["calls"] == ["post", "ledger"]
     assert len(out["d"]["entries"]) == 1
     assert out["e"] == {"sent": None, "calls": []}
-    assert out["lineManual"]["text"].startswith("Auto-Pass (Auto-Pass bis eigene Aktion)")
+    assert out["lineManual"]["text"].startswith("Auto-pass (Auto-Pass bis eigene Aktion)")
 
 
 def test_play_p1a_own_combat_survives_rewind_and_is_cleaned_up_only_at_the_live_end() -> None:
@@ -4805,6 +4805,7 @@ _SUBMIT_PRELUDE = f"""
 const F = require('./follow.js');
 const P1a = require('./play_p1a.js');
 const C = require('./cohort.js');
+const SS = require('./snapshot_store.js');
 const SRC = require('fs').readFileSync({json.dumps((STATIC / "partie.js").as_posix())}, 'utf8');
 const grab = (name) => {{
   const start = SRC.indexOf('function ' + name + '(');
@@ -4815,7 +4816,7 @@ const grab = (name) => {{
   return head + SRC.slice(start, i + 1);
 }};
 const NAMES = ['submitHumanChoice', 'loadMore', 'abortHeldRequest', 'loadMoreOnce', 'render', 'viewState',
-  'followTick', 'renderCohortPill'];
+  'followTick', 'renderCohortPill', 'snapshotStore'];
 const pending = (id) => ({{decision_id: id, seat: 0, decision_class: 'priority',
   legal_options: [{{option_id: 'pass-' + id, option_type: 'pass_priority', label: 'Pass'}}],
   pilot_state: {{turn_number: 3, players: []}}}});
@@ -4828,6 +4829,10 @@ async function run(opts) {{
     ff: {{on: false}}, autoPassAttempt: null, foreground: 0, pollAbort: null, followGen: 0, poll: 0,
     pollFailures: 0, playing: false, handsRevealed: false, canConcede: true, result: null, renderedKey: null,
     ownCombat: P1a.emptyCombatLedger(), humanSeats: [0], header: {{}}, cohortRecord: null}};
+  // MP-01 (#1934): the frames the page already holds entered through the snapshot store,
+  // exactly as on the real page; the store is bound to the revision the page holds.
+  state.snapshotStore = SS.createStore();
+  state.snapshotStore.admit({{frames: state.frames, start: 0, revision: 4}});
   // the pill of the page header: what renderCohortPill writes is read back by the tests
   const pill = {{className: 'pill', title: '', textContent: 'START'}};
   const api = async (path, method, body) => {{
@@ -4839,15 +4844,15 @@ async function run(opts) {{
   const make = new Function('state', 'api', 'StudioPlayP1a', 'StudioFollow', 'calls', '$', 'ffStatus',
     'renderHumanDecision', 'appendAutoPassLog', 'toast', 'endFastForward', 'go', 'follow', 'renderView',
     'adoptPendingDecision', 'loadFacts', 'appendLog', 'resetFrames', 'armFollow', 'showConnectionLost',
-    'refreshTitles', 'performance', 'StudioCohort',
+    'refreshTitles', 'performance', 'StudioCohort', 'StudioSnapshotStore',
     body + '; return {{' + NAMES.join(',') + '}};');
   const fns = make(state, api, P1a, F, calls, (id) => (id === 'sim-pill' ? pill : {{max: '0'}}), () => {{}}, () => {{}}, () => {{}},
     (text) => calls.toasts.push(text), () => {{}}, (i) => {{ state.index = i; fns.render(); }},
     () => {{ calls.follows += 1; calls.followWhileSending.push(state.submitting); }},
     () => {{ calls.renders += 1; if (opts.onRender) opts.onRender(state, fns); }},
     (next) => {{ state.pendingDecision = next; }}, async () => {{}}, () => {{}},
-    () => {{ state.frames = []; }}, () => {{}},
-    () => {{}}, () => {{}}, {{now: () => 0}}, C);
+    () => {{ state.frames = []; state.snapshotStore = SS.createStore(); }}, () => {{}},
+    () => {{}}, () => {{}}, {{now: () => 0}}, C, SS);
   return {{state, calls, fns, pill}};
 }}
 const parked = (state, start, extra) => Object.assign({{game_id: 'g', interactive: true, running: true,
@@ -4908,7 +4913,7 @@ def test_page_answer_takes_the_state_from_the_post_and_asks_again_only_when_unus
     assert usable["follows"] == 1 and usable["submitting"] is False
     assert usable["followGen"] == 1  # the follow loop was stopped before the post
     # the state that came with the answer carries the cohort: the pill says "gespielt"
-    assert usable["pill"] == "gespielt (Mensch an Sitz 1), zählt in keiner Simulationszahl"
+    assert usable["pill"] == "played (Human at Seat 1), counts in no simulation figure"
     # every unusable state: exactly one plain request, as before, with the same result
     for name in ("noState", "otherGame", "otherStart", "older"):
         row = out[name]
@@ -4971,6 +4976,113 @@ def test_page_uses_the_answer_state_once_even_when_the_first_page_is_asked_again
     assert out["handsRevealed"] is True and out["revealRevision"] == 7
     assert out["sameStartRequests"] == ["GET /api/play/g?start=2&count=1000"]
     assert out["sameStartInteractive"] is True
+
+
+def test_stale_page_below_the_store_revision_takes_over_nothing_and_ends_the_loop() -> None:
+    """MP-01 review (#1934, P2): a page whose revision is older than the revision the snapshot
+    store is bound to is dropped whole. loadMoreOnce must take over nothing from it (not the
+    rolled-back revision, not its pending decision) and end the loop; before the fix it took the
+    state over first, the store then refused the frames, ``frames.length < total`` held, and the
+    loop asked again, forever, at the lowered revision."""
+    script = (
+        _SUBMIT_PRELUDE
+        + """
+(async () => {
+  let gets = 0;
+  const page = await run({
+    reply: () => { throw new Error('unexpected POST'); },
+    get: (path, state) => {
+      gets += 1;
+      if (gets > 6) throw new Error('runaway: the loop asks again forever');
+      return parked(state, state.frames.length, {revision: 3, total: 5});
+    }});
+  let outcome = 'returned', added = null;
+  try { added = await page.fns.loadMoreOnce(false, null); } catch (e) { outcome = String(e.message); }
+  console.log(JSON.stringify({
+    outcome, added, gets,
+    revision: page.state.revision, pending: page.state.pendingDecision.decision_id,
+    frames: page.state.frames.map((f) => f.n), storeRevision: page.state.snapshotStore.revision(),
+    storeLength: page.state.snapshotStore.length(), running: page.state.running,
+  }));
+})();
+"""
+    )
+    out = _node_json(script)
+    assert isinstance(out, dict)
+    assert out["outcome"] == "returned", out["outcome"]
+    assert out["gets"] == 1 and out["added"] is False
+    assert out["revision"] == 4 and out["pending"] == "d1"  # nothing taken over from the stale page
+    assert out["frames"] == [1, 2] and out["storeLength"] == 2 and out["storeRevision"] == 4
+
+
+# A store that refuses the first frame of every packet (as a late duplicate): the page must hold
+# exactly what the store accepted, never the packet's own frames.
+_REFUSING_STORE_SCENARIO = """
+(async () => {
+  const page = await run({
+    reply: () => { throw new Error('unexpected POST'); },
+    get: (path, state) => parked(state, state.frames.length, {frames: [frame(3), frame(9)], total: 3, revision: 6})});
+  page.state.snapshotStore = {
+    revision: () => 4,
+    admit: (packet) => ({accepted: packet.frames.slice(1), discarded: 1, stalePacket: false, gap: false}),
+    annotate() {}, annotation: () => undefined,
+  };
+  await page.fns.loadMoreOnce(false, null);
+  console.log(JSON.stringify({frames: page.state.frames.map((f) => f.n)}));
+})();
+"""
+
+
+def test_the_page_holds_exactly_the_frames_the_store_accepted() -> None:
+    out = _node_json(_SUBMIT_PRELUDE + _REFUSING_STORE_SCENARIO)
+    assert out == {"frames": [1, 2, 9]}
+
+
+def test_pushing_the_packet_frames_instead_of_the_accepted_ones_is_caught() -> None:
+    """Mutant check: with ``verdict.accepted`` replaced by ``page.frames`` the scenario above
+    holds the refused frame as well, so the assertion of the test above would fail."""
+    src = (STATIC / "partie.js").read_text(encoding="utf-8")
+    needle = "state.frames.push(...verdict.accepted);"
+    assert src.count(needle) == 1
+    mutated = _SUBMIT_PRELUDE.replace(
+        "'utf8');",
+        "'utf8').replace('state.frames.push(...verdict.accepted);', 'state.frames.push(...page.frames);');",
+        1,
+    )
+    assert mutated != _SUBMIT_PRELUDE
+    out = _node_json(mutated + _REFUSING_STORE_SCENARIO)
+    assert out == {
+        "frames": [1, 2, 3, 9]
+    }  # the mutant leaks the refused frame; the real code does not
+
+
+def test_the_page_says_so_when_the_snapshot_store_script_did_not_load() -> None:
+    script = (
+        """
+const SRC = require('fs').readFileSync("""
+        + json.dumps((STATIC / "partie.js").as_posix())
+        + """, 'utf8');
+const grab = (name) => {
+  const start = SRC.indexOf('function ' + name + '(');
+  if (start < 0) throw new Error('missing ' + name);
+  let depth = 0, i = SRC.indexOf('{', start);
+  for (; i < SRC.length; i += 1) { if (SRC[i] === '{') depth += 1; else if (SRC[i] === '}' && --depth === 0) break; }
+  return SRC.slice(start, i + 1);
+};
+const toasts = [];
+const toast = (text) => toasts.push(text);
+const state = {snapshotStore: null};
+const body = 'const missingModuleNotes = new Set();\\n' + ['noteMissingModule', 'snapshotStore'].map(grab).join('\\n')
+  + '; return {snapshotStore};';
+const fns = new Function('state', 'toast', 'console', body)(state, toast, {error() {}});
+const store = fns.snapshotStore();
+const verdict = store.admit({frames: [{n: 1}], start: 0, revision: null});
+console.log(JSON.stringify({toasts: toasts.length, named: /snapshot_store\\.js/.test(toasts[0] || ''),
+  accepted: verdict.accepted.length, again: fns.snapshotStore() === store}));
+"""
+    )
+    out = _node_json(script)
+    assert out == {"toasts": 1, "named": True, "accepted": 1, "again": True}
 
 
 def test_follow_tick_draws_only_when_the_view_changed() -> None:
@@ -5142,17 +5254,17 @@ def test_page_pill_follows_the_cohort_of_every_state_answer_and_never_a_fixed_wo
     out = _node_json(script)
     assert isinstance(out, dict)
     rows = out["rows"]
-    played = "zählt in keiner Simulationszahl"
+    played = "counts in no simulation figure"
     expected = {
-        "human": f"gespielt (Mensch an Sitz 1), {played}",
-        "humanSeats": f"gespielt (Mensch an Sitz 1, Sitz 3), {played}",
-        "humanNoSeat": f"gespielt (Mensch), {played}",
-        "ai": "simuliert (KI auf allen Plätzen)",
-        "unknown": "Herkunft unbekannt, nicht als Simulation gewertet",
-        "absent": "Herkunft unbekannt, nicht als Simulation gewertet",
-        "garbage": "Herkunft unbekannt, nicht als Simulation gewertet",
-        "headerHumanCohortUnknown": "Herkunft unbekannt, nicht als Simulation gewertet",
-        "headerEmptyCohortAi": "simuliert (KI auf allen Plätzen)",
+        "human": f"played (Human at Seat 1), {played}",
+        "humanSeats": f"played (Human at Seat 1, Seat 3), {played}",
+        "humanNoSeat": f"played (Human), {played}",
+        "ai": "simulated (AI on all seats)",
+        "unknown": "Origin unknown, not counted as a simulation",
+        "absent": "Origin unknown, not counted as a simulation",
+        "garbage": "Origin unknown, not counted as a simulation",
+        "headerHumanCohortUnknown": "Origin unknown, not counted as a simulation",
+        "headerEmptyCohortAi": "simulated (AI on all seats)",
     }
     for name, text in expected.items():
         # a state read by a state request and the state that comes back with an own answer
@@ -5161,11 +5273,11 @@ def test_page_pill_follows_the_cohort_of_every_state_answer_and_never_a_fixed_wo
         assert rows[name]["get"][1] == rows[name]["post"][1], name
     assert rows["human"]["get"][1] == "pill good" and rows["ai"]["get"][1] == "pill warn"
     assert rows["human"]["record"] == {"cohort": "PLAYED_GAME", "played_seats": [0]}
-    assert out["first"] == "simuliert (KI auf allen Plätzen)"
+    assert out["first"] == "simulated (AI on all seats)"
     # a human state replaces an earlier "simuliert" at once
     assert out["replaced"] == expected["human"]
     # before any state arrived the pill claims nothing
-    assert out["idle"] == ["Herkunft noch nicht bekannt", "pill"]
+    assert out["idle"] == ["Origin not known yet", "pill"]
 
 
 def test_a_late_answer_of_a_game_left_behind_never_changes_the_pill_of_the_open_game() -> None:
@@ -5194,7 +5306,7 @@ def test_a_late_answer_of_a_game_left_behind_never_changes_the_pill_of_the_open_
     )
     out = _node_json(script)
     assert isinstance(out, dict)
-    human = "gespielt (Mensch an Sitz 1), zählt in keiner Simulationszahl"
+    human = "played (Human at Seat 1), counts in no simulation figure"
     assert out["before"] == human and out["after"] == human
     assert out["record"] == {"cohort": "PLAYED_GAME", "played_seats": [0]}
     assert out["added"] is False and out["frames"] == 2  # the late page was dropped altogether
@@ -5203,6 +5315,7 @@ def test_a_late_answer_of_a_game_left_behind_never_changes_the_pill_of_the_open_
 _OPEN_PRELUDE = f"""
 const C = require('./cohort.js');
 const P1a = require('./play_p1a.js');
+const SS = require('./snapshot_store.js');
 const SRC = require('fs').readFileSync({json.dumps((STATIC / "partie.js").as_posix())}, 'utf8');
 const grab = (name) => {{
   const start = SRC.indexOf('function ' + name + '(');
@@ -5212,7 +5325,7 @@ const grab = (name) => {{
   const head = SRC.lastIndexOf('async ', start) === start - 6 ? 'async ' : '';
   return head + SRC.slice(start, i + 1);
 }};
-const NAMES = ['openGame', 'listGames', 'renderCohortPill', 'gameTitle'];
+const NAMES = ['openGame', 'listGames', 'renderCohortPill', 'gameTitle', 'resetSnapshotStore'];
 const AI_GAME = {{game_id: 'ai-1', header: {{seats: [{{deck_id: 'a'}}], seed: 1}}, frames: 3, running: false,
   cohort: 'SIMULATED_RESULT', played_seats: [], result: {{status: 'finished', winner_seats: [0]}}}};
 const HUMAN_GAME = Object.assign({{}}, AI_GAME, {{game_id: 'me-1', cohort: 'PLAYED_GAME', played_seats: [0]}});
@@ -5227,15 +5340,15 @@ function page(opts) {{
   const state = {{games: [], gameId: 'ai-1', cohortRecord: {{cohort: 'SIMULATED_RESULT', played_seats: []}},
     header: null, frames: [], interactive: false, ff: {{on: false}}, pendingDecision: null, canConcede: false,
     lines: [], ownCombat: null}};
-  el('sim-pill').textContent = 'simuliert (KI auf allen Plätzen)';
+  el('sim-pill').textContent = 'simulated (AI on all seats)';
   const names = ['state', '$', 'api', 'StudioCohort', 'StudioPlayP1a', 'h', 'setPlaying', 'abortHeldRequest',
     'restoreAiDelayOnLeave', 'selectedFastForwardMode', 'ffStatus', 'showConnectionLost', 'loadMore', 'follow',
-    'render', 'setAiDelay', 'renderHumanDecision', 'renderReplayControls', 'seatName'];
+    'render', 'setAiDelay', 'renderHumanDecision', 'renderReplayControls', 'seatName', 'StudioSnapshotStore'];
   const stubs = [state, el, opts.api || (async () => []), C, P1a,
     (tag, props, ...kids) => ({{tag, props, kids}}), () => {{}}, () => {{}}, () => {{}}, () => 'until_my_turn',
     () => {{}}, () => {{}},
     async () => {{ seen.pillAtLoad = el('sim-pill').textContent; if (load.fn) load.fn(); if (opts.loadFails) throw new Error('no answer'); }},
-    () => {{}}, () => {{}}, () => {{}}, () => {{}}, () => {{}}, (s) => 'Sitz ' + (s + 1)];
+    () => {{}}, () => {{}}, () => {{}}, () => {{}}, () => {{}}, (s) => 'Seat ' + (s + 1), SS];
   const make = new Function(...names, NAMES.map(grab).join('\\n') + '; return {{' + NAMES.join(',') + '}};');
   return {{state, el, seen, setLoad: (fn) => {{ load.fn = fn; }}, fns: make(...stubs)}};
 }}
@@ -5275,7 +5388,7 @@ def test_opening_another_game_and_an_empty_list_reset_the_pill_at_once() -> None
     )
     out = _node_json(script)
     assert isinstance(out, dict)
-    neutral = "Herkunft noch nicht bekannt"
+    neutral = "Origin not known yet"
     assert out["toHuman"] == {"atLoad": neutral, "record": None}
     assert out["failing"] == {"failed": True, "atLoad": neutral, "after": neutral, "cls": "pill"}
     assert out["empty"] == {
@@ -5289,7 +5402,7 @@ def test_opening_another_game_and_an_empty_list_reset_the_pill_at_once() -> None
 
 
 def test_the_game_info_line_names_the_origin_from_the_same_cohort_as_the_pill() -> None:
-    """#1662: ``game-info`` never says "Mensch gegen KI" or "KI: …" against the pill: both read
+    """#1662: ``game-info`` never says "Human vs. AI" or "AI: …" against the pill: both read
     the server's cohort, whatever the header's own ``human_seats`` or ``pilot`` fields look like."""
     script = (
         _OPEN_PRELUDE
@@ -5320,16 +5433,14 @@ def test_the_game_info_line_names_the_origin_from_the_same_cohort_as_the_pill() 
     )
     out = _node_json(script)
     assert isinstance(out, dict)
-    assert (
-        "Mensch gegen KI" in out["oldPilotRow"]["info"] and "KI: " not in out["oldPilotRow"]["info"]
-    )
-    assert out["oldPilotRow"]["pill"].startswith("gespielt (Mensch an Sitz 1)")
+    assert "Human vs. AI" in out["oldPilotRow"]["info"] and "AI: " not in out["oldPilotRow"]["info"]
+    assert out["oldPilotRow"]["pill"].startswith("played (Human at Seat 1)")
     for name in ("garbledSeats", "absent"):
-        assert "Herkunft unbekannt" in out[name]["info"], name
-        assert "Mensch gegen KI" not in out[name]["info"] and "KI: " not in out[name]["info"], name
-        assert out[name]["pill"] == "Herkunft unbekannt, nicht als Simulation gewertet", name
-    assert "KI: KI-Pilot 1" in out["sim"]["info"] and "Mensch gegen KI" not in out["sim"]["info"]
-    assert out["sim"]["pill"] == "simuliert (KI auf allen Plätzen)"
+        assert "Origin unknown" in out[name]["info"], name
+        assert "Human vs. AI" not in out[name]["info"] and "AI: " not in out[name]["info"], name
+        assert out[name]["pill"] == "Origin unknown, not counted as a simulation", name
+    assert "AI: KI-Pilot 1" in out["sim"]["info"] and "Human vs. AI" not in out["sim"]["info"]
+    assert out["sim"]["pill"] == "simulated (AI on all seats)"
 
 
 def test_partie_adopts_live_forced_passes_and_resets_on_game_switch() -> None:
@@ -5342,16 +5453,17 @@ def test_partie_adopts_live_forced_passes_and_resets_on_game_switch() -> None:
   const responses = [
     parked({}, 2, {forced_passes_answered_by_engine: null, frames: [], total: 2}),
     parked({}, 2, {forced_passes_answered_by_engine: 7, frames: [], total: 2}),
-    parked({}, 2, {forced_passes_answered_by_engine: -3, frames: [], total: 2}),
-    parked({}, 2, {forced_passes_answered_by_engine: '7', frames: [], total: 2}),
-    parked({}, 2, {forced_passes_answered_by_engine: true, frames: [], total: 2}),
-    parked({}, 2, {forced_passes_answered_by_engine: null, frames: [], total: 2}),
+    parked({}, 2, {forced_passes_answered_by_engine: -3, frames: [], total: 2, revision: 7}),
+    parked({}, 2, {forced_passes_answered_by_engine: '7', frames: [], total: 2, revision: 7}),
+    parked({}, 2, {forced_passes_answered_by_engine: true, frames: [], total: 2, revision: 7}),
+    parked({}, 2, {forced_passes_answered_by_engine: null, frames: [], total: 2, revision: 7}),
   ];
   let idx = 0;
   const page = await run({
     reply: () => ({accepted: true}),
     get: () => responses[idx++],
   });
+  // the revisions only rise (a page older than the store's revision is a late packet, MP-01)
   page.state.forcedPasses = null;
   await page.fns.loadMoreOnce(false);
   const afterNull = page.state.forcedPasses;
@@ -5412,7 +5524,7 @@ def test_partie_adopts_live_forced_passes_and_resets_on_game_switch() -> None:
 
 
 def test_partie_render_view_shows_live_and_finished_forced_passes() -> None:
-    """#1591: renderView shows (+ N erzwungene Pässe) in #where while running from
+    """#1591: renderView shows (+ N forced passes) in #where while running from
     state.forcedPasses, prefers result.forced_decisions_skipped when finished, and hides 0/null."""
     script = f"""
 const SRC = require('fs').readFileSync({json.dumps((STATIC / "partie.js").as_posix())}, 'utf8');
@@ -5444,6 +5556,7 @@ function renderCase(overrides) {{
     'renderBridgeBanner', 'endFastForward', 'renderHumanDecision', 'renderReplayControls',
     'pilotStateToFrame', 'endText', 'seatPanel', 'seatName', 'seatLabel', 'answer',
     'renderOwnCombat', 'renderStackRail', 'cardTile', 'showZone', 'drawBlockLinks', 'lineFor',
+    'turnDirectionState', 'buildTorchCompass', 'effectiveTableLayout',
     grab('renderView') + '; return renderView;'
   );
   const renderView = make(
@@ -5451,8 +5564,9 @@ function renderCase(overrides) {{
     {{precombat_main: 'Hauptphase 1'}}, {{precombat_main: 'Hauptphase 1'}}, {{priority: 'Aktion'}},
     {{querySelectorAll: () => []}},
     () => {{}}, () => {{}}, () => {{}}, () => {{}}, () => frame, () => 'Ende', () => ({{}}),
-    (s) => 'Sitz ' + (s + 1), () => 'Deck', () => 'passt', () => {{}}, () => {{}}, () => ({{}}),
-    () => {{}}, () => {{}}, () => null
+    (s) => 'Seat ' + (s + 1), () => 'Deck', () => 'passt', () => {{}}, () => {{}}, () => ({{}}),
+    () => {{}}, () => {{}}, () => null,
+    () => ({{direction: 1, observed: false}}), () => null, () => null
   );
   renderView();
   return el('where').textContent;
@@ -5468,11 +5582,11 @@ console.log(JSON.stringify({{
 """
     out = _node_json(script)
     assert isinstance(out, dict)
-    assert "(+ 7 erzwungene Pässe)" in out["liveCount"]
-    assert "(Partie läuft noch)" in out["liveCount"]
-    assert "erzwungene Pässe" not in out["liveNull"]
-    assert "erzwungene Pässe" not in out["liveZero"]
-    assert "(+ 14 erzwungene Pässe)" in out["finishedPrefersResult"]
+    assert "(+ 7 forced passes)" in out["liveCount"]
+    assert "(game still running)" in out["liveCount"]
+    assert "forced passes" not in out["liveNull"]
+    assert "forced passes" not in out["liveZero"]
+    assert "(+ 14 forced passes)" in out["finishedPrefersResult"]
     assert "12" not in out["finishedPrefersResult"]
-    assert "erzwungene Pässe" not in out["finishedZeroResult"]
-    assert "(+ 5 erzwungene Pässe)" in out["finishedFallback"]
+    assert "forced passes" not in out["finishedZeroResult"]
+    assert "(+ 5 forced passes)" in out["finishedFallback"]

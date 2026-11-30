@@ -1,0 +1,996 @@
+﻿Visual Order for Digital Card Games: A Board Architecture and Aggregation Specification for Commander Studio
+A readable 2–6-player Magic: The Gathering Commander interface at 1920×1080 cannot be achieved by scaling down rows of full paper cards; it requires a strict separation between glanceable battlefield telemetry and on-demand card inspection, backed by an exact-state aggregation engine that never conflates rules-distinct permanents. Across fifteen commercial digital card games, open-source rules engines, virtual tabletops, and tournament paper play, the largest readability gain comes from collapsing identical permanents into compact art-crop tiles with high-contrast count badges while enforcing automatic splits on any difference in tapped state, marked damage, counters, summoning sickness, attachments, or combat assignment [designer statement]1, [your inference]2. In an analytical 1920×1080 pixel-budget model of a realistic wide Commander board (15 non-token creatures, 30 identical 1/1 tokens in three states, 12 lands, and 4 attachments), progressive exact-state aggregation reduces creature-row demand from 49 full-card widths (forcing 27.9×39.0 px illegible thumbnails) down to at most 10 slots per sub-row at 100 px width—recovering 79.6% of horizontal space without hiding a single rules-relevant distinction [your inference]2.
+The second structural requirement is visual truthfulness: every visual shortcut must match Magic's actual rules rather than borrowing convenient abstractions from simpler digital games. Documented player failures in MTG Arena—where marked damage is drawn as reduced toughness, stacked creatures block multi-target counter distribution, and overflowing rows push lethal attackers off-screen—illustrate how polished visual shortcuts can misrepresent game state [community report]3. Conversely, native XMage and unconfigured Cockatrice show the opposite failure mode: faithful rules representation paired with unaggregated text-heavy cards and cramped 4–6-seat layouts that break legibility on 1080p monitors and laptops [community report]8.
+This report distils the ten highest-leverage visual-order rules for Commander Studio, profiles all fifteen reference systems across spatial geometry, aggregation, state iconography, multiplayer compression, small-size rendering, off-board zones, colour systems, and zoom/focus controls, synthesizes a build-ready aggregation rulebook and 1080p board specification for 2–6 seats, catalogues truthfulness failure modes with concrete guardrails, and isolates eight perceptual questions that must be screenshot-tested on live XMage game states. Where exact pixel or angle constants are absent from primary documentation or open-source code, they are explicitly marked unverified; all Commander Studio pixel budgets, rotation trigonometry, WCAG 2.1 contrast ratios, and visual-angle calculations are derived analytically and tagged [your inference]2.
+1. Executive Summary: Ten Visual-Order Rules for a 2–6-Player Commander Table
+Ranked by concrete readability gain on a single 1920×1080 screen, the following ten rules govern how Commander Studio keeps complex 2–6-seat board states readable at a glance without misrepresenting the XMage game state:
+1. Stack permanents strictly by exact rules-state identity and auto-split on any divergence — Analytical modelling shows collapsing identical tokens and lands frees 83.3%–96.7% of token-row width and 33.3%–66.7% of land-row width while ensuring tapped state, damage, counters, sickness, attachments, and combat assignments never hide inside a pile [designer statement]1, [your inference]2.
+2. Render battlefield permanents as compact art-crop tiles (~0.82 aspect ratio) and move rules text to hover-inspect — Stripping rules text and type lines on the board keeps art and power/toughness numerals legible down to 76×92 px on opponent boards, whereas full 5:7 cards collapse into unreadable noise on wide boards [patch/release-note evidence]11, [your inference]2.
+3. Never depict marked damage as reduced toughness; draw intact P/T plus a separate red damage pill — Separating true toughness from marked damage directly addresses the mechanism behind MTG Arena's documented rules confusion on indestructible creatures, -X/-X removal, toughness checks (Cut Down), and toughness-based combat (Doran) [community report]3, [patch/release-note evidence]14.
+4. Enforce nonlands-in-front / lands-in-back (MTR 4.7) and split tokens into a dedicated sub-row on overflow — Routing every active creature (including Dryad Arbor and animated manlands) to the front row eliminates hidden blockers, while Forge's separate token sub-row stops token swarms from shrinking unique engines [designer statement]1, [community report]16.
+5. Tuck attachments up-and-left behind their host (2 visible name peeks; 3+ collapse to a +N pill) — Tucking Auras, Equipment, and linked exiled cards removes them from horizontal row slots while keeping up to two card names legible and stopping Voltron stacks from colliding into adjacent rows [patch/release-note evidence]14, [your inference]2.
+6. Use a 2-row Survey Grid (5–6 seats) with collapsed opponent land strips plus one-click Focus Mode — Five equal columns on 1080p crush opponent cards to ~45.6 px wide, whereas a 3+2 grid with collapsed opponent mana-summary strips maintains 76×92 px creature tiles and pairs with SpellTable-style instant full-seat focus [patch/release-note evidence]19, [your inference]2.
+7. Rotate tapped permanents a full 90° (with counter-rotated upright P/T) instead of a 15°–45° tilt — Trigonometrically, a 90° turn on a 92×112 px compact tile occupies less horizontal width (112 px, +21.7%) and less vertical height (92 px, −17.9%) than a 22° tilt (127.3×138.3 px, +38.3% width) or 45° tilt (144.2×144.2 px, +56.8% width), creating an immediate silhouette step-down [designer statement]20, [your inference]2.
+8. Reserve a small, single-meaning semantic colour palette on a deep neutral charcoal canvas, paired with shape/icon redundancy — Reading saturated semantic accents against #11141A yields 5.19:1–18.44:1 WCAG 2.1 contrast (the Balatro principle), while distinct shapes and prefixes prevent red-green colourblindness failures documented in Hearthstone and Cockatrice [measured/study]21, [community report]22, [your inference]2.
+9. Attach batch, single-copy, and partial-count (K of N) actions directly to the count badge without permanent unstacking — Combining Forge's badge grammar (click card = split 1, left-click badge = all, right-click badge = exact K prompt) with Arena's 1-to-1 stack blocking supports partial combat and mana tapping without exploding stacks across the screen [designer statement]1, [community report]26.
+10. Keep Command Zone, Commander Tax, active priority, and non-zero Commander Damage permanently visible on seat plates — Always-visible commander tiles with live total cost (Arena Brawl), a gold priority frame (XMage Nexus), and auto-surfacing per-victim Commander Damage chips (pulsing red from 15 onward) eliminate lethal blind spots created by hover-only telemetry [patch/release-note evidence]11, [designer statement]1.
+2. Per-Game Looks Profiles (Dimensions A–H)
+Each game or tool is dissected strictly by concrete spatial arrangements, grouping rules, iconography, compression mechanics, and sourced constraints across dimensions A through H. Where exact pixel dimensions or rotation angles are absent from primary documentation or open-source code, they are labelled unverified.
+Commercial Digital Card Games
+Hearthstone (including Battlegrounds and Mobile)
+(A) Board geometry: A strictly fixed two-row 1v1 board caps each side at 7 minions—a mechanical cap adopted specifically because seven minions fit the visual layout without shrinking, alongside a 30-card deck cap similarly tied to UI constraints (as summarized in community notes on Senior UI Designer Derek Sakamoto's GDC 2015 talk) [designer statement] / [community report]30, [community report]32. Hands cap at 10 cards [community report]32. Fixed semantic screen regions—hero portrait centred between board and hand, hero power right of portrait, mana crystal bar up to 10 crystals, deck slot on the right edge, End Turn button mid-right, and a vertical History tile bar on the left—make the layout predictable enough that an academic vision-based GUI agent segmented game state reliably by fixed screen coordinates [measured/study]33, [community report]34. (B) Aggregation: None. Because the 7-minion board cap and positional mechanics (Dire Wolf Alpha, Explosive Shot, and Battlegrounds attack ordering) make left-to-right placement mechanically binding, identical tokens never stack [community report]36. (C) State iconography: Minions on the board drop their rectangular card frame and render as oval portraits carrying two bold numerals—Attack on a yellow sword (bottom-left) and Health on a red blood drop (bottom-right)—with red denoting damaged health and green denoting buffed stats [community report]23. Attack-ready minions carry a bright green border glow; summoning-sick ("asleep"/exhausted) minions emit floating "zzz" particles [community report]38. Persistent abilities map to diegetic overlays or bottom-portrait emblems: skull-and-crossbones (Deathrattle), lightning bolt (triggered effect), broken pink heart (Lifesteal), blue flag (Inspire), yellow translucent cocoon (Divine Shield), ice crystals (Freeze), purple bands (Silence), cracked blue glow (Reborn), and yellow fog (Elusive) [community report]38. (D) Multiplayer table: Traditional Hearthstone is 1v1; 8-player Battlegrounds runs 1v1 combat rounds on the standard full-size board while tracking other seats via an opponent sidebar displaying player faces and emotes [community report]37 (exact sidebar sort order and eliminated portrait styling unverified in the retrieved wiki text). (E) Card rendering at size: On the board, rules text, mana cost, and card names disappear entirely, leaving only the oval art crop, stat badges, and ability glyphs; full rectangular cards appear in hand (constrained to 4 lines of short text) and on hover inspect [community report]32. Exact pixel sizes are unverified. Community critiques document that cosmetic Diamond and Signature frames broke readability by misaligning mana symbols in hand and altering minion silhouettes on the board so they looked like a different card type [community report]40. (F) Zones beyond the board: No interactive graveyard zone exists; dead minions enter a hidden card-ID pool [community report]41. Decks show remaining card counts on mouseover [community report]34. The left-side History bar lists the 7–10 most recent actions stacked newest-at-top, framed in blue for player actions and red for opponent actions, expanding details on hover [community report]35. (G) Colour and visual language: Bright green signals actionable readiness (playable cards, attack-ready minions, and the End Turn button when no playable actions remain) [community report]34. Heavy reliance on red vs. green for damaged/buffed stats, Mercenaries class roles, and End Turn illumination has triggered recurring red-green colourblind accessibility complaints [community report]22. (H) Zoom, focus, and density controls: No manual board zoom. On phones, the hand tucks into the bottom-right corner as a minimized fan that expands on tap to keep the board visible, though mobile players report accidental hand-expansion collisions when trying to tap their Hero Power while the hand is maximized [community report]42.
+Magic: The Gathering Arena (with Peer Context from Third-Party Replay Renderer Tapps Tracker)
+(A) Board geometry: Modeled visually on Hearthstone's symmetric 1v1 arena presentation [community report]45, Arena renders creatures noticeably larger than lands to enforce combat hierarchy [community report]47, anchors the stack in a vertical column ([patch/release-note evidence]49), and places near-hand castables (commanders in the Command Zone, Adventures, Flashback, and playable exiles) immediately adjacent to the player's hand [community report]50 (exact pixel coordinates of Arena's peripheral graveyard/library piles unverified). (B) Aggregation: Identical lands and tokens collapse into single-slot piles topped with a numeric count badge above/top-left of the stack [community report]26. Tapped copies do not stack with untapped copies, and assigning a blocker or activating an ability pulls copies out of the pile [community report]6. To halt server crashes from exponential Scute Swarm triggers (which previously hit a 2,147,483,647 32-bit integer ceiling [community report]54), Wizards of the Coast enforced a hard 250-token limit per player in December 2020 based on match data and Esports coordination [designer statement] / [patch/release-note evidence]55. Clicking the count number above a friendly stack selects all copies, and clicking the count number above an opponent's attacking stack auto-assigns 1-to-1 blockers [community report]26. Outside combat, however, players report being unable to unstack identical creatures mid-cast to distribute counters or target non-top copies [community report]6. In the third-party Arena replay renderer Tapps Tracker, identical tokens and lands similarly stack with stepped edges beneath the top card, move ×N centred above land piles so it never collides with the hand, and collapse consecutive identical stack triggers into one card with a bold ×N count [patch/release-note evidence]14. (C) State iconography: Battlefield permanents crop to near-square tiles rather than 5:7 rectangles; because rotating a square 90° creates weak silhouette contrast, Arena taps cards via a slight clockwise tilt (community estimates range from ~5%–10% to 20°–35° across early builds; exact current angle unverified) combined with greyed-out desaturation and a curved tap-arrow overlay [community report]59. Critically, Arena draws marked damage as reduced toughness in red (for example, a 5/5 indestructible creature with 6 marked damage displays as 5/-1), creating persistent rules misconceptions around indestructible creatures, -X/-X spells, Cut Down, and Doran [community report]3—whereas third-party replay tool Tapps Tracker renders marked damage separately as red −N badges [patch/release-note evidence]14. Over 50 keyword abilities render as icons along the card's bottom edge—white for evergreen keywords and yellow/gold gradient for set mechanics—falling back to three generic category icons when unmapped: bullseye (activated), swirl (static), and refresh-arrow clock (triggered), alongside a dedicated Summon Sickness icon [community report]64. Hideaway exiled cards appear tucked under their source permanent [designer statement]65 (and Tapps Tracker similarly tucks Banishing Light exiles, collapsing 3+ under a permanent into an "N under" pile [patch/release-note evidence]14). Arena applies a "Phased out" graphic overlay (exact opacity unverified), though a documented bug left that graphic stuck on permanents after they phased back in [community report]66. (D) Multiplayer table: Strictly 1v1; Arena has no 4-player Commander mode as of November 2026 [community report]67. (E) Card rendering at size: Battlefield tiles strip full rules text and subtype lines to keep art and P/T legible; exact pixel minima are unverified. Community reports note that "parallax" 3D styles darken card borders and hurt colour-identity readability—especially on lands—while overly ornate Showcase and Secret Lair frames degrade glanceability [community report]70. (F) Zones beyond the board: In Brawl, the commander starts in the Command Zone as a "near-hand" castable displaying its total cost including commander tax, with the commander's name clickable beneath each player and a distinct border once on the battlefield [patch/release-note evidence]29, [community report]51. Mirroring playable exiled and graveyard cards beside the hand improves access, though newer players occasionally misread them as being inside their hand [community report]50. (G) Colour and visual language: Relies on MTG's five mana colours for card frames and red for reduced/damaged toughness; deck-filter icons lacking hover tooltips (such as a gold circle for multicolour vs. a diamond for colourless) have drawn clarity complaints [community report]73. (H) Zoom, focus, and density controls: No manual board zoom or multi-row toggle. When permanents exceed horizontal width, Arena falls back to horizontal scroll arrows or drag-scrolling—a documented failure mode on wide boards and mobile where off-screen attackers or untapped lands become unreachable because releasing drag snaps the row back [community report]5.
+Legends of Runeterra
+(A) Board geometry: Separates resting units from combat via two depth bands per player: a back Bench (capped at 6 units) directly above the hand (capped at 10 cards), and a central Battlefield where attackers and blockers clash and strike strictly left-to-right [community report]75. Nexus health anchors on the left, the Oracle's Eye sits directly between the two Nexuses, and the central-right column houses The Button flanked above and below by each player's 10-pip regular Mana bar, 3-pip Spell Mana bank, and Attack/Play-Order token [community report]75. (B) Aggregation: Units never stack because the 6-unit bench cap and left-to-right strike/Support mechanics make slot order binding [community report]75. Identical Curse spells in hand do stack into one card with summed cost [community report]78. Visual handling of Equipment attachments on board is unverified in the retrieved documentation. (C) State iconography: A gold sword (Attack Token) vs. shield marks attack rights for the round [community report]79. Spells use circular artwork frames (visually distinct from rectangular units) plus shape-and-colour speed icons on the left side: sparkle (Burst), winged shoe (Fast), and purple clock (Slow) [designer statement]81, [community report]82. Unit abilities that allow opponent reactions display a dedicated "Skills" icon beside Play/Attack text [patch/release-note evidence]83. After keyword bloat created "Keyword Soup," Riot formally acknowledged the visual clutter in Patch 3.14 and committed to restricting which mechanics receive keyword status [designer statement]84, [community report]85. Exact modified-health colour cues are unverified in native documentation. (D) Multiplayer table: 1v1 only. (E) Card rendering at size: Mana costs sit at upper-left on hand cards [community report]75; exact board-tile pixel dimensions and stat badge colours are unverified. Prismatic card styles apply silver borders (gold for Champions) and holographic sheen without altering card bounds [community report]87. (F) Zones beyond the board: The Spell Stack forms horizontally across the centre of the board, holding up to 9 Fast/Slow spells or skills (with a 10th slot reserved for Burst); new responses push onto the left so resolution reads naturally left-to-right [designer statement]88, [community report]82. Always-visible blue targeting lines connect stack items to targets without requiring hover [community report]76. Hovering the Oracle's Eye previews exact post-resolution Nexus health, unit survival, and status whenever no random effect is queued [community report]76. (G) Colour and visual language: Region icons distinguish factions, blue arcs unify stack targeting, and Riot explicitly toned down board lens flares and repeated grass textures in Patch 0.9.0 to preserve spell contrast [patch/release-note evidence]83. (H) Zoom, focus, and density controls: Fixed board scale; hover inspect expands cards and adds a "Created by" origin tooltip on generated cards [patch/release-note evidence]83.
+Marvel Snap
+(A) Board geometry: Designed around extreme portrait compression (later expanded to PC Widescreen in August 2023), the board centres on 3 hexagonal Locations arranged horizontally, each holding up to 4 cards per player in a 2×2 front-row/back-row grid, paired with a 7-card max hand along the bottom, a central Energy display, and the Stakes Cube at the top [community report]92. (B) Aggregation: None; the hard 4-card-per-location limit (12 cards max per player across the entire board) eliminates overflow by rule constraint [community report]93. (C) State iconography: Extreme typographic reduction displays just two numerals on each card: Energy Cost in a glowing blue circle (top-left) and Power in a glowing orange circle/hexagon (top-right), plus a stylized nameplate [community report]92 (exact colour shifts for buffed vs. afflicted card Power unverified). Winning a location turns that side's Location Power total glowing yellowish-orange, and turn reveal priority is marked by an orange glow around the priority player's username [community report]99. (D) Multiplayer table: 1v1 only. (E) Card rendering at size: Board cards carry zero rules text; identification depends purely on character silhouette, nameplate, and Power. Exact pixel sizes are unverified. Community feedback documents that Inked (greyscale) splits and busy Character Mastery finishes wash out figure-ground contrast, forcing opponents to tap small thumbnails to verify card identity [community report]102. (F) Zones beyond the board: Even after adding wide sidebars in its PC Widescreen client, Marvel Snap kept Deck Size, Hand Size, Destroyed, and Discarded counts hidden behind portrait clicks—prompting broad criticism and third-party overlay adoption (Untapped.gg) [community report]95. (G) Colour and visual language: Rigid two-hue functional coding: blue = Energy/Cost, orange = Power, winning location, and reveal priority [community report]92. (H) Zoom, focus, and density controls: PC client adds a Landscape vs. Portrait toggle and collection card-size bars, with click-to-inspect modals for full card text [community report]95.
+Yu-Gi-Oh! Master Duel
+(A) Board geometry: Fixed symmetric grid reproducing the tabletop mat: 5 Main Monster Zones (front row), 5 Spell/Trap Zones (back row, outer two doubling as Pendulum Zones), 2 shared Extra Monster Zones between players, Field Zone, Extra Deck, Main Deck, Graveyard, and Banished zone, framed top and bottom by opponent/player Hands, Life Points, and Mates [community report]107. (B) Aggregation: Main grid slots strictly hold one card each, except Xyz Materials, which stack physically underneath the Xyz Monster with a material indicator and dedicated detach/inspect list [community report]109. (C) State iconography: Monsters switch between Attack Position and Defense Position (exact render rotation angle unverified in retrieved sources); Set cards lie face down [community report]108. Modified ATK/DEF numerals colour-code blue for increases and red for reductions [community report]112. Target-selection prompts stamp Card Location Icons coloured blue for your control and red for opponent control (Hand, Field, Deck, Extra Deck, GY, Banished, Xyz Material) [community report]108. A July 14, 2023 update added an on-screen total ATK infobox to eliminate mental lethal math [patch/release-note evidence] / [community report]113. Special states (Effects Negated, Cannot be Special Summoned, Temporarily Banished, Fusion/Synchro Material, Destroyed by Battle, Cannot Attack) render as a left-to-right Card Status Icon strip beneath selected card details [community report]108. (D) Multiplayer table: 1v1 only. (E) Card rendering at size: Field cards rely on art recognition plus ATK/DEF values while lengthy rules text moves to the Card List/detail panel and a mid-duel decklist viewer [community report]114. A third-party Japanese UI design audit measured Master Duel's flat SF HUD typography at 30–32 px (Username), 28–30 px (Header Values / smallest body), 32–34 px (Buttons), and 40–42 px (Body Text), noting frame-first art loading keeps small mobile cards identifiable ([measured/study]115; exact desktop duel-tile pixel size unverified). Glossy/Royal Finishes add shimmer without altering card bounds [community report]114. (F) Zones beyond the board: Chains assign explicit Chain Link numbers (CL1, CL2, CL3…) resolving strictly from highest link downward [community report]110. Duel Log, Field Status, GY, Banished, and Extra Deck open scrollable lists on click [community report]108. (G) Colour and visual language: Deep navy/purple dark UI canvas with glowing white text, reserving blue = friendly / increased ATK and red = opponent / decreased ATK [measured/study]115, [community report]108. (H) Zoom, focus, and density controls: Fixed duel-field view with a top-left Menu exposing view mode and duel settings [community report]108.
+Gwent: The Witcher Card Game (Post-Homecoming)
+(A) Board geometry: In the October 2018 Homecoming redesign, CD Projekt Red cut each player's side from 3 rows (Melee, Ranged, Siege) down to 2 rows (Melee and Ranged), with a 9-card row cap (PTR tested 12) and a 10-card hand limit [patch/release-note evidence] / [community report]119. Removing the third row explicitly enlarged card artwork and improved mobile legibility [community report]122. Each row anchors its row-power total along the left score rail, summing into total round score alongside round-win crown counters [community report]125. (B) Aggregation: None; row capacity (9) and adjacent-unit effects (Crew) keep every unit individual [community report]119. (C) State iconography: A top-left rhombus encodes faction colour (Purple = Skellige, Green = Scoia'tael, Red = Monsters, Black = Nilfgaard, Blue = Northern Realms, Brown = Neutral) and card type (Number = Unit Power, Goblet = Artifact, Flame = Special, Crown = Leader) [community report]128. Unit Power turns green when boosted above base strength [community report]128 (damaged power colour unverified in retrieved snippets), while Armor, Charges, Order, and Cooldowns display separately [community report]127. Thirteen statuses (Bleeding, Bounty, Defender, Doomed, Immunity, Poison, Resilience, Rupture, Shield, Spying, Locked, Vitality, Veil) render as compact icons on cards—though mobile players report tiny status symbols become hard to distinguish [community report]127. (D) Multiplayer table: 1v1 only. (E) Card rendering at size: Full-art rectangular cards on the board with zero rules text; right-clicking inspects full details [community report]119. Exact pixel sizes are unverified. (F) Zones beyond the board: Dedicated Leader zone, Deck and Graveyard piles with counts, and an expandable recently-played history panel [community report]126. (G) Colour and visual language: Darker post-Homecoming battlefields increase contrast behind faction colours and boosted-green power numerals [community report]119. (H) Zoom, focus, and density controls: Fixed board scale; right-click full-card inspection [community report]128.
+Engine-Builders & Roguelike Deckbuilders
+Balatro
+(A) Board geometry: Strict horizontal band hierarchy reading top-to-bottom: top-left holds up to 5 Joker slots (4/5 counter), top-right holds 2 Consumable slots (0/2), the left sidebar pins the Blind target, Round Score, Hand Type, Chips × Mult calculator, and Hands/Discards/Money/Ante budgets, the centre scores played cards, the bottom holds the 8-card hand above Play/Discard buttons, and lower-right holds the remaining draw deck pile [community report]131. Left-to-right ordering of both Jokers (+Mult left, ×Mult right) and played cards is mechanically decisive [community report]131. (B) Aggregation: None on Jokers or hand cards (order matters); the deck viewer aggregates remaining cards in a suit-by-rank summary view [community report]132. (C) State iconography: Demonstrates three orthogonal visual layers coexisting cleanly on a single card: (1) Enhancements alter card surface material (Bonus, Mult, Wild, Glass, Steel, Stone, Gold, Lucky), (2) Editions apply a shader/halo (Foil, Holographic, Polychrome, Negative colour-inversion), and (3) Seals stamp a crisp monocoloured wax seal (Gold, Red, Blue, Purple), plus Stake stickers (Eternal #c75985, Perishable #4f5da1, Rental #b18f43) [measured/study]21, [community report]134. (D) Multiplayer table: Single-player natively. (E) Card rendering at size: Flat, high-contrast lo-fi silhouettes and bold slab-serif/condensed score numerals (with 5%–10% widened letter-spacing at small sizes, per a third-party ArtStation visual breakdown) preserve crisp legibility down to mobile screens [community report]137. Exact pixel sizes are unverified. (F) Zones beyond the board: Single lower-right draw pile showing remaining/total counts, opening a full deck matrix on click [community report]132. (G) Colour and visual language: Benchmark for single-meaning reserved colour palettes. Directly from Balatro's G.C localization code (Module:Localization/loadL10n), every core metric owns one fixed hue against dark neutral UI slate (#374244 in G.C.BACKGROUND21, paired with low-luminance warm near-black table contrast noted in third-party visual analysis137): Chips = Blue (#009dff), Mult / XMult = Red (#FE5F55), Money = Gold (#f3b958), Chance / Uncommon = Green (#4BC292), Important / Orange = #fda200, and Purple = #8867a5 [measured/study]21. Built-in High Contrast 4-colour suit modes (SO_1 and SO_2, separating Hearts #f83b2f, Diamonds #e29000, Spades #4f31b9, Clubs #008ee6) plus CRT and screen-shake toggles make accessibility first-class [measured/study]21, [community report]138. (H) Zoom, focus, and density controls: Fixed board scale with crisp hover tooltips explaining every Joker, modifier, and Boss Blind.
+Slay the Spire (and Slay the Spire 2 Notes)
+(A) Board geometry: Minimal-chrome asymmetric battle stage separating the player avatar (left) from 1–4 enemies (right), framed by relic/potion HUD bars, Energy counter, fanned central hand (5 cards drawn per turn), and clickable corner Draw, Discard, and Exhaust piles [community report]140 (exact native StS1 pixel coordinates of every corner cluster unverified). (B) Aggregation: Repeated buffs and debuffs on any character collapse into one icon plus an integer stack value (duration or intensity, e.g., Strength, Weak, Vulnerable, Poison) [community report]141. (C) State iconography: The Enemy Intent icon floating directly above every enemy exposes exact incoming moves so skill shifts from memorization to tactical hand optimization (lead designer Casey Yano, cited in an academic design thesis [designer statement]145, [community report]144). Intents pair action category (Aggressive, Defensive, Buff, Debuff, Compound, Stunned, Unknown) with pre-calculated post-modifier damage (damage × hits) incorporating Weak and Vulnerable, plus 7 escalating weapon silhouettes keyed to total damage (0–4, 5–9, 10–14, 15–19, 20–24, 25–29, 30+) [community report]147. Temporary Block displays via a distinct shield icon beside HP [community report]148. (D) Multiplayer table: Single-player originally; Slay the Spire 2 co-op adds compact per-player status panels in the upper-right HUD [community report]150 (with community HUD mods adding per-player compact panels143). (E) Card rendering at size: Full-size cards exist only in hand (updating damage numbers dynamically when targeting enemies) and pile browsers; no miniaturised board permanents exist. Exact pixel sizes are unverified. (F) Zones beyond the board: Draw, Discard, and Exhaust piles expose live counts and remain inspectable even mid-card-selection (added via patch, with scrollbars on large Exhaust piles) [patch/release-note evidence]140. (G) Colour and visual language: Ascetic, low-noise backgrounds keep intents, HP, Block, and playable highlights instantly scannable—explicitly prioritized for glanceability and streamability [community report]144. (H) Zoom, focus, and density controls: Hovering enlarges hand cards; early controller bugs where enlarged hover tooltips obscured enemy health bars prompted Mega Crit to relocate tips clear of vital combat numbers [designer statement]152.
+Open-Source Rules-Enforced MTG Clients
+Playmat (arcanite24/playmat) — with Peer Context from XMage Nexus
+(A) Board geometry: Open-source React 19 + TypeScript + Vite web client built atop XMage (with an opt-in Rust engine rewrite that XMage's upstream maintainer notes has diverged from upstream Java [community report]153), explicitly styled for MTG Arena-level ease of play on desktop browsers, tablets, and Android [designer statement]154. Playmat renders attack arrows, a visible stack, priority shown directly on the table, customizable auto-pass stops, and clockwise multiplayer seats [designer statement]154, [patch/release-note evidence]156. Styling runs through CSS Modules backed by centralized design tokens (tokens.css: --z-overlay, --z-dialog, --z-toast), though exact DESIGN.md dimensions were inaccessible in retrieved files (unverified) [designer statement]155. (B) Aggregation: Exact battlefield stacking criteria in Playmat's client are unverified; however, a real Commander playtest exposed a critical overflow failure: piloting a Vivi storm deck with 60+ cards in hand and castable from exile left the hand/exile area unscrollable [community report]157. (C) State iconography: Playmat's engine view snapshots explicitly expose tapped, damage, counters, attachments, combat, revealed, emblems, and playable highlights [designer statement]158 (exact tap angle and icon art unverified). Peer React XMage client XMage Nexus (v0.5.0–0.7.0) documents Arena-style compact art-crop tiles (one-click toggle), a gold frame on the seat holding priority, an Emoji keyword-icon style, pulsing badges when counters/loyalty change, and a vertical Arena-style stack column labelling every entry as spell vs. ability with its source [patch/release-note evidence]11. (D) Multiplayer table: Playmat supports 1v1 up to 6-player FFA Commander with AI bots [community report]153, and Release v0.4.0 improved 4-player seat clarity while keeping multiplayer seats clockwise after rollbacks [patch/release-note evidence]156. XMage Nexus assigns each opponent a distinct seat colour, pins turn order across the top, and houses a Commander Damage Matrix in a side drawer (unifying double-faced commanders into a single column and pulsing the cell red on lethal [patch/release-note evidence]11). (E) Card rendering at size: Playmat caches Scryfall images locally (20 GB LRU default on server; offline device cache on Android [designer statement]153); exact minimum px dimensions are unverified. XMage Nexus provides a card-preview size slider up to 200% and a two-column Card Inspector (card art left, battlefield state & oracle text right, becoming a bottom sheet below 760 px) [patch/release-note evidence]11. (F) Zones beyond the board: Both clients render live stacks, library/hand/graveyard/exile counts, and persistent command zones (XMage Nexus anchors the commander above the log [patch/release-note evidence]11). (G) Colour and visual language: Strict token-based styling in Playmat [designer statement]155; per-seat colours, gold priority frame, and red lethal matrix pulse in XMage Nexus [patch/release-note evidence]11. (H) Zoom, focus, and density controls: Playmat v0.3.0 introduced a match size setting for laptop screens [patch/release-note evidence]153. XMage Nexus v0.7.0 added board peeking while searching your library and responsive breakpoints at 760 px and 560 px [patch/release-note evidence]11.
+Forge (Desktop Classic and Neo Forge Reference)
+(A) Board geometry: Forge Desktop builds its match screen from draggable, resizable XML-saved cells, each holding tabbed panels (Battlefield, Hand, Stack, Combat Assignments, Action Log, Card Detail, Card Picture, Prompt Panel, Mana Pool, Turn Phases) [designer statement]1. Each player's battlefield separates creatures/nonlands from lands, with an optional Tokens in Separate Row toggle [designer statement]1. (B) Aggregation: Forge implements the most explicit permanent aggregation rulebook among open-source MTG clients (Game > Stack/Group Permanents) [designer statement]1. Four modes step from spread to compact: (1) Default (creatures individual; lands, tokens, artifacts, enchantments fan with ~30% of the left edge visible [community report]161), (2) Stack Creatures (identical creatures also fan), (3) Group Creatures/Tokens (identical creatures/tokens collapse into one pile with a count badge), and (4) Group All Permanents (every identical permanent collapses with a count badge) [designer statement]1. Max stack depth defaults to 4 [designer statement]1. Permanents group only when 7 exact fields match: Name, Power/Toughness, Counters, Abilities, Tapped state, Damage, and Absence of attachments; any change—or differing combat assignments—splits that copy out immediately [designer statement]1. Count-badge interactions handle both batch and partial control: left-click badge selects all (or undoes the last batched tap on a tapped group), left-click individual card splits 1 copy out (click again merges back), Shift+click taps/attacks all, and right-click badge opens an exact count (N) prompt for partial attacking, blocking, or targeting [designer statement]1. Separate Combatants from Stacks optionally spreads attacking/blocking piles for arrow clarity [designer statement]1. (C) State iconography: Exact tap rotation angle in Forge desktop is unverified in the retrieved wiki, though Neo Forge confirms cards rotate after Lanczos scaling [patch/release-note evidence]12. Card Name, Mana Cost, and P/T overlays toggle independently [community report]162. Hovering stack items draws targeting arrows: red if activated by an opponent, blue if activated by an ally [designer statement]1. Independent desktop UI Neo Forge (v1.0.61) introduced two notable clarity upgrades: "Counters, explained" showing full counter names (+1/+1 counter ×1, Stun counter ×1) with clickable rules text on zoom, and a dashed playable border on lands in hand that would currently enter tapped [patch/release-note evidence]163. (D) Multiplayer table: Supports 3+ players with mid-game switchable settings: Sort Multiplayer Fields (turn order), Layout (Grid across top+bottom vs. Rows all opponents on top), and Panels (Tabbed with an (N new) header delta badge showing changed cards since last viewed vs. Split side-by-side panels) [designer statement]1. Commander damage is hidden behind hovering the avatar/life box [designer statement]1. Neo Forge adds a "Show every opponent battlefield at once" 4-board setting [patch/release-note evidence]12. (E) Card rendering at size: Dynamic scaling to cell size (exact minimum px unverified); community issues note cards overlapping undesirably when cells crowd [community report]164. Forge reserves XLHQ images exclusively for zoom view to limit RAM use [designer statement]1. Neo Forge replaced on-the-fly downscaling with single-pass Lanczos resizing to exact display size before rotation, citing major legibility gains on 1080p screens and crowded boards [patch/release-note evidence]12. (F) Zones beyond the board: Zone buttons show live counts for Hand, Library, Graveyard, Exile, Command, and Sideboard; the Stack sits inside Game State tabs [designer statement]1. (G) Colour and visual language: Skin-aware components favouring accessibility (UI-Guidelines), forbidding hard-coded styles [designer statement]165. (H) Zoom, focus, and density controls: Mouse-wheel forward (or middle-mouse / L+R hold) invokes Card Zoomer, auto-rotating Split cards 90° and toggling DFC faces via scroll/CTRL [designer statement]1.
+XMage (Native Java Swing Client)
+(A) Board geometry: Modeled after classic Magic Online [community report]166, XMage wraps each player in a PlayAreaPanel pairing a left stat/avatar column with a BattlefieldPanel (creatures above lands), shares the bottom strip between Hand and a configurable-width Stack panel (Stack %width), and docks chat, log, and card preview on the right [community report]10. (B) Aggregation: Historically rendered every permanent individually, forcing vertical battlefield scrolling in Commander [community report]169. A June 2024 release added stacked tokens [patch/release-note evidence]170, though exact stacking predicates and badge mechanics were not detailed in the retrieved release summary (unverified). Repeated stack triggers do not group, forcing players to resolve 32–72+ triggers individually (Najeela, Grim Guardian) [community report]170. (C) State iconography: Uses rotated cards (exact angle constant unverified in retrieved code) and small overlaid counter icons that users report are difficult to count without hovering [community report]172. A documented contrast bug rendered white card names unreadable on white stack tooltip popups (#14930) [community report]173. (D) Multiplayer table: Supports 2 to 10 players in Commander free-for-all [designer statement]174. However, Swing's fixed-pixel scaling leaves the player avatar/life/hand/graveyard box unreadably tiny on 1080p laptops and HiDPI displays regardless of card-size sliders, forcing manual Windows java.exe High-DPI overrides [community report]9. (E) Card rendering at size: Offers m15 and classic render modes [patch/release-note evidence]176 plus separate GUI Size sliders per zone—though maintainer JayDi85 notes each distinct slider size duplicates resized bitmaps in JVM memory [designer statement]177. Minimum readable px is unverified. (F) Zones beyond the board: Hand and Stack compete for bottom horizontal width (Stack %width [community report]168); >10-card hands and deep stacks require cumbersome scrolling [community report]172. (G) Colour and visual language: Functional, unstyled Swing chrome without enforced foreground/background contrast rules (exemplified by #14930173). (H) Zoom, focus, and density controls: Per-zone GUI Size sliders, collapsible chat/preview panes, and scroll-wheel popup preview sizing; an older UI overhaul issue (#4952) noted the absence of a global "reset to default" layout control [community report]169.
+Virtual Tabletops, Webcam Tools & Paper Baseline
+Cockatrice
+(A) Board geometry: Freeform 2D virtual tabletop colour-tinted by zone: green hand (bottom), blue battlefield split into lower lands and upper nonlands (double-clicking a land auto-places it in the lower band), and a vertical red stack zone on the left that Commander pods repurpose as a Command Zone by parking commanders there and drawing arrows on cast [community report]166. (B) Aggregation: Automatically stacks identical cards dropped on the battlefield—raised from 3 cards to 4 cards per stack in #2224 (closed October 2020) so playsets, lands, and tokens consume fewer horizontal pixels without compressing the table vertically [patch/release-note evidence]181. Exact stagger offset in pixels is unverified. Because coordinates track server-side, players must manually pack cards leftward to avoid stretching everyone's viewport [community report]8. (C) State iconography: Tapping rotates 90° (180° flip and 270° rotation added in #3094 [patch/release-note evidence]182). Attached Auras/Equipment sit behind the host via Ctrl+A [community report]180. Players draw right-click-drag arrows for attacks, blocks, and targets [community report]166. After RG-colourblind players flagged the original 3 fixed counter colours (red, green, yellow) as indistinguishable, Release 3.0.0 (#2020/#5882) added configurable counter colours [patch/release-note evidence]24. (D) Multiplayer table: Release 2.7.0 (#3533) lowered the default multi-column threshold from 5 players down to 4 players (2×2 grid) because 4-player single-column stacking squashed cards vertically [patch/release-note evidence]8. Per-seat backgrounds (tablezone1..N) distinguish playmats [community report]186. (E) Card rendering at size: Full-frame 5:7 cards dynamically scaled to the widest player's spread; exact pixel floor is unverified. (F) Zones beyond the board: Vertical red Stack on the left; Library (F3), Graveyard (F4), Exile, and Sideboard (Ctrl+F3) open modal search dialogs [community report]166. (G) Colour and visual language: Distinct tinted zone surfaces (green hand, blue battlefield, red stack), custom per-seat themes, and configurable counter hues [community report]24. (H) Zoom, focus, and density controls: Persistent right-hand card preview pane; no focus-on-one-opponent layout.
+Untap.in
+(A) Board geometry: Browser-based tabletop (4 seats free, 6 paid, plus Team Play up to 4 per side [community report]68, [patch/release-note evidence]18) offering independent local Seat Side flipping (avatar/life/deck left, piles right) and movable Chat side [patch/release-note evidence]18. Customizable Snap Boxes (including Commander and Commander Damage trays) support faint inside background labels that read as mat zones rather than hard boxes [patch/release-note evidence]18. (B) Aggregation: Medium Snap-to-Grid creates a 16×3 slot grid per player side stacking up to 3 cards evenly per slot, and expanded zone piles stack duplicate cards rather than repeating artwork, raising hovered cards to the front [patch/release-note evidence]18. (C) State iconography: Fast snap-flick tapping animation with configurable opponent card orientation [patch/release-note evidence]18. Attached cards fan in any of 8 directions with configurable spacing—explicitly noting that fanning up-and-left leaves each card's name corner showing [patch/release-note evidence]18—and travel with their parent during grid drags [patch/release-note evidence]18. Over 43,921 Magic cards carry lightweight Untap Scripts drawing inline bookkeeping buttons and washing out unaffordable mana costs in hand (pairing affordable cards with a one-click Pay / Undo button) [designer statement]18. Players also shake/ping cards, draw arrows, or annotate freehand (Shift+O) [community report]18. (D) Multiplayer table: Scales from 2 to 6 seats; a fill-screen toggle stretches the board across large displays while preserving shared relative coordinates across differing monitor sizes [patch/release-note evidence]18. (E) Card rendering at size: Full cards with responsive phone scaling (cost pips sit lower on mobile; fixed modal heights prevent jumpiness; exact pixel floor unverified) [patch/release-note evidence]18. (F) Zones beyond the board: Piles align horizontally along the bottom when width allows and stack into a column only on narrow viewports; filling hands overlap their own cards rather than colliding into piles, and an optional arc-fanned hand draws cards 1.5× larger partially below the viewport edge, lifting hovered cards into full view [patch/release-note evidence]18. (G) Colour and visual language: Washed-out vs. lit mana costs for affordability, tinted snap boxes, and offline-bundled icon fonts preventing broken glyph boxes [patch/release-note evidence]18. (H) Zoom, focus, and density controls: Capped -/= preview zoom limits, mobile pinch-zoom, and whole-table Rewind (Ctrl+Z) [patch/release-note evidence]18.
+SpellTable
+(A) Board geometry: Official webcam Commander platform hard-capped at 4 players [designer statement]190, [community report]191. Update v0.1.6 replaced wide left vertical sidebars with a Slim Player UI horizontal top bar across each video box to reclaim horizontal playmat space [patch/release-note evidence]19. (B) Aggregation: Physical paper play over camera only. (C) State iconography: The horizontal top bar always shows life total, player name, commander name(s), deck colour identity, a host shield icon, and a turn indicator/clock [patch/release-note evidence]19. Commander damage and infect sit behind a click-to-open info overlay on each player's name bar [patch/release-note evidence]19. (D) Multiplayer table: Provides two mid-game toggleable layouts directly transferable to Commander Studio: a Four-Corner 2×2 Grid for equal table survey and a Focused Video Layout placing all seats as a vertical left rail of small thumbnails ordered top-to-bottom in turn order (with an eyeball icon marking the focused seat) beside one large focused feed on the right [patch/release-note evidence]19. SpellTable intentionally disabled card-spotting inside thumbnails so a single click switches focus cleanly [patch/release-note evidence]19. (E) Card rendering at size: Video streams at 720p (with users reporting compression degrading even 4K cameras below 720p [community report]69), rendering card text unreadable in 2×2 view; clicking a card triggers optical recognition into a right-hand card-reader drawer [designer statement]190. Sleeve glare, overhead light, and black sleeves on black mats frequently break recognition [community report]194. (F) Zones beyond the board: Physical on camera; digital HUD tracks Life, Infect, Commander Damage, Monarch, Elimination, and Turn Clock [community report]191. (G) Colour and visual language: Dark chrome framing video feeds, deck colour-identity pips in top bars, and strong practical evidence that low-contrast dark sleeves on dark mats obscure card silhouettes [community report]194. (H) Zoom, focus, and density controls: One-click switch between 2×2 Grid and Focused View plus hover-revealed video flip [patch/release-note evidence]19.
+Tabletop Simulator (TTS) & The Paper Commander Baseline (MTR 4.7 / 3.14)
+(A) Board geometry: Competitive paper layout is governed by Magic Tournament Rules (MTR) 4.7 (Game Layout): nonland permanents must sit closer to the opponent than lands; any permanent currently possessing the creature type (Dryad Arbor, animated manlands) must sit in the nonland/creature area; library, graveyard, and exile must stay grouped together and distinct on one flank; attached cards must stay in contact with their host; and linked exiled cards should remain clearly associated [designer statement]15. Popular scripted 4-player (Oops I Baked a Pie) and 6-player (Anile8er) TTS Commander tables embed these zones onto grid-lined tables with dedicated Command/Library/Graveyard/Exile spaces, automated Scry/Mill/Mulligan/Untap buttons, and illuminated active-turn playmat highlights [community report]197. (B) Aggregation: Paper Commander etiquette converged on the Two-Token / Three-Token Rule: players represent 30 identical tokens using two or three token cards—one upright for untapped ready, one rotated 90° for tapped/attacking, and a third if needed for summoning-sick or countered copies—topped with polyhedral dice (D20 or dual D10s) for quantity [community report]199. Lands fan diagonally in piles of 3–4 with untapped card names kept visible [community report]20. Community etiquette firmly rejects bare dice without a token card because opponents overlook them, cannot read tapped state, and lose board state if the table bumps [community report]199. (C) State iconography: MTR 3.14 mandates turning cards approximately 90° for tapped and 180° for flipped; TTS MTG guides instruct players to lock Q/E rotation increments to 90° [designer statement]20, [community report]197. Paper players separate quantity from counters by spatial zoning—placing the quantity die at top-left/top-right or underneath the card and +1/+1 pip dice centred or over bottom-right P/T [community report]199. Scripted TTS cards place left-border buttons for +1/+1, Loyalty, P/T edits, and status tags (Exert, Frozen, Morph) and right-border buttons for Clone and Spawn Tokens [community report]197. (D) Multiplayer table: Scales physically to 4, 6, or 8+ seats. Scripted 6-player TTS tables add dual floating Hand Counters (a small private counter beside your hand and a large forward-facing counter readable by opponents), integrated per-opponent Commander Damage trackers, and active-seat illumination [community report]197. (E) Card rendering at size: Standard physical MTG cards are nominally 2.5 × 3.5 in / 63 × 88 mm (5:7 aspect ratio; 750 × 1050 px at 300 PPI; caliper-measured at 63.0 × 88.1 mm, with a 53 × 39 mm Postmodern art window) [designer statement] / [measured/study]206. TTS preserves readable digital textures via ALT Large Preview without webcam compression [community report]198. (F) Zones beyond the board: Dedicated Library, Graveyard, Exile, and Command Zone spaces (TTS Decksmith puts commanders above the library and tokens below [community report]209); paper players place spells on the Stack informally in table centre [community report]211. (G) Colour and visual language: TTS assigns every seat a player colour (Change Color [community report]198) and lights up the active turn's playmat [community report]197. (H) Zoom, focus, and density controls: Free WASD pan, right-click angle orbit, scroll zoom, ALT large hover preview, and ALT+SHIFT private face-down underside peek [community report]197.
+3. The Aggregation Rulebook
+Aggregation is the core mechanism that converts an overflowing 49-card horizontal sprawl into a scannable Commander battlefield. To maintain Commander Studio's truthfulness invariant—no visual shortcut may conceal a rules-relevant difference—every rule below is deterministic, derived purely from XMage's live game state, and resolves design conflicts across the surveyed games.
+3.1 The Canonical Twelve-Field Equivalence Key (What Stacks vs. What Never Stacks)
+Extending Forge's documented 7-factor grouping contract ([designer statement]1) and the timestamp/remembered-object edge cases identified in Forge Issue #6985 ([community report]161), two battlefield permanents A and B merge into one visual stack if and only if all twelve fields below match identically:
+
+
+#
+	Equivalence Field
+	Must Match to Stack?
+	Auto-Split Trigger / Never-Stack Exception
+	Evidence Basis
+	1
+	Controller & Owner
+	Exact match on both
+	Stolen permanents never stack with controller-owned copies (affects Homeward Path and elimination exile)
+	[your inference] grounded in rules212
+	2
+	Object Identity & Token Flag
+	Exact Name, types, subtypes, colours, mana value, and isToken boolean
+	A real card (Scute Swarm) never stacks with a token copy of itself (bounce, blink, and nontoken triggers diverge)
+	[designer statement]1, [community report]161
+	3
+	Effective & Base P/T
+	Exact match on both
+	Temporary pump (+3/+3 EOT) or base-setting effect (Humility) splits affected copies immediately
+	[designer statement]1
+	4
+	Counter Multiset
+	Exact map of {counterType: count}
+	One token with a +1/+1, stun, shield, or keyword counter splits immediately from unmodified copies
+	[designer statement]1
+	5
+	Active Abilities & Modifiers
+	Exact set of printed + granted/removed abilities
+	One copy granted Haste, Flying, or stripped of abilities splits immediately
+	[designer statement]1
+	6
+	Marked Damage
+	Exact integer (0 or >0)
+	Undamaged copies never stack with damaged copies; 1-damage copies never stack with 2-damage copies
+	[designer statement]1
+	7
+	Tapped State & Summoning Sickness
+	Exact match on both booleans
+	Tapped splits from untapped; summoning-sick splits from active ready copies
+	[community report]6, [patch/release-note evidence]14
+	8
+	Combat Assignment
+	Exact tuple (role, targetId, blockOrder)
+	Attackers hitting Seat 2 stack apart from attackers hitting Seat 4 or a Planeswalker; blocked copies split from unblocked
+	[designer statement]1, [your inference]
+	9
+	Status Flags
+	Face-up only; exact phasedOut, exerted, goaded, flipped/transformed
+	Face-down permanents NEVER stack (hidden identities and morph timestamps differ); phased-out splits from phased-in
+	[your inference] grounded in213
+	10
+	Zero Attachments & Linked Exiles
+	Must have attachments.length == 0 AND linkedExiled.length == 0
+	Any permanent carrying an Aura, Equipment, Fortification, Mutate stack, or Imprint/Banishing Light exile never stacks
+	[designer statement]1, [community report]161
+	11
+	Commander Flag
+	isCommander == false
+	A Commander never merges into a stack even when cloned (Helm of the Host, Sakashima), because only the true Commander deals Commander damage
+	[your inference] grounded in215
+	12
+	Active Target / Timestamp Lock
+	Not individually targeted on the Stack; no individual-order effect active
+	Targeting one copy of a stack immediately splits 1 copy out until the stack item resolves or leaves; timestamp-sensitive effects unstack affected copies
+	[community report]6
+	3.2 Solving Token Armies: Split Stacks by State vs. Single Partitioned Stack
+For a normal Commander army of 30 identical 1/1 tokens in mixed states—for example, 12 untapped and ready, 10 tapped and attacking Seat 3, and 8 untapped with summoning sickness—the interface must choose between one single tile with internal state partitions (×30 [12 Ready | 10 Tapped | 8 Sick]) or three separate state-split stacks (×12, ×10, ×8). Empirical precedent across the surveyed games and Commander Studio's truthfulness rule converge strongly on splitting stacks by state.
+First, orientation truthfulness breaks on a single partitioned card: one tile cannot simultaneously stand upright for 12 ready blockers and rotate 90° for 10 tapped attackers. Merging tapped and untapped tokens onto one card recreates the exact paper failure where players overlook tapped status on a single die-topped token [community report]199. Forge's grouping engine [designer statement]1, MTG Arena's combat/tap separation [community report]6, Tapps Tracker's replay rules [patch/release-note evidence]14, and paper Commander's universal Two-Token / Three-Token etiquette [community report]199 all enforce physical separation by state. Second, multiplayer combat requires distinct spatial anchors: when 10 tokens attack Seat 3 and 5 attack Seat 5, separate stacks let attack arrows and opposing blocker stacks connect cleanly without overlapping idle defenders [designer statement]1, [community report]26. Third, the horizontal pixel penalty is tiny: analytical modelling shows splitting 30 tokens across 3 states still frees 90.0% of row width (30 slots → 3 slots), and even 5 distinct states frees 83.3% (30 → 5 slots) [your inference]2. Saving two slots at the cost of losing silhouette-level tapped recognition is an unfavourable trade.
+3.3 Count Badge and Multiplicity Visual Specification
+Multiplicity must read in under one second without colliding with card stats, hand cards, or adjacent rows. Stacks of N = 2 draw 1 crisp offset card-edge shadow (3 px right, 3 px down) beneath the top tile, and stacks of N ≥ 3 draw 2 stepped edges (3 px and 6 px), capping visual depth at three layers so a stack of 250 tokens holds the exact same footprint as a stack of 3 [patch/release-note evidence]14, [community report]161, [your inference].
+The ×N count pill anchors centred straddling the top edge of the tile (protruding 6 px above the upper border). Adopting Tapps Tracker's fix that moved ×N off the lower corner keeps badges from overlapping the player's hand [patch/release-note evidence]14, physically separates quantity from bottom-right P/T and bottom-left counters (matching paper etiquette [community report]199), and stays unobstructed when the card rotates 90° because the pill counter-rotates and anchors at top-centre of the rotated bounding box [your inference]. Each badge provides a minimum 28 × 24 CSS px interactive target (meeting WCAG 2.2's 24 × 24 CSS px minimum target criterion [measured/study]217), styled as an obsidian pill (#0B0D12) with a 1.5 px pure-white or cyan border and bold tabular lining numerals (#FFFFFF on #0B0D12 = 19.43:1 WCAG contrast [your inference]2). Font size is 18 px on the player's board (28.5 arcmin on a 24″ 1080p monitor) and 14–15 px on opponent boards [your inference]2.
+Across large counts, the pill widens dynamically from ×2 to ×99 without shrinking type; at 3 digits (×100–×999) it widens to 50 px at 16 px bold; at 4 digits (×1000–×9999) it widens to 60 px at 14 px bold so exact counts remain truthful on Krenko or Scute Swarm boards [community report]54. Only at 5+ digits (≥10,000) does it abbreviate (×12.4K with an amber rounding border and the exact integer on hover), maintaining O(1) DOM cost without imposing Arena's rules-altering 250-token cap [patch/release-note evidence]55, [your inference].
+3.4 Ordered Aggregation Cascade for Wide Boards
+On the target wide Commander board—15 non-token creatures (including two duplicate pairs), 30 identical 1/1 tokens in three states, 12 lands, and 4 attachments inside a 1,560 px usable inner row width (the 1,640 px playfield minus 40 px horizontal margins)—unaggregated full cards demand 5,284 px and crush every creature to 27.9×39.0 px. The analytical breakdown below quantifies how each progressive tier reclaims horizontal width across the creature row and typical Commander land and token mixes.
+  
+
+Because each compression step trades a specific dimension of visual redundancy for horizontal pixels, Commander Studio applies a deterministic seven-tier priority cascade (Tiers 0–6), exhausting lossless spatial consolidation before shrinking cards [your inference]2:
+1. Always-On Tier 0 — Exact-State Token Stacking: Merges identical tokens satisfying the 12-field key. Gain: 83.3%–96.7% of token-row width freed [your inference]2. Trade-off: Alternate token artworks collapse beneath the top tile; acting on one copy uses card-face click or badge partial controls.
+2. Always-On Tier 1 — Tuck Attachments & Linked Exiles Behind Host: Moves Auras, Equipment, Fortifications, and Banishing Light-style exiled cards behind their host permanent, fanning up-and-left with an 18 px top-edge peek exposing card names for 1–2 cards (Untap.in v3.8.15 [patch/release-note evidence]18), and collapsing 3+ attachments into a left-edge +N badge that fans on hover/click (Tapps Tracker [patch/release-note evidence]14). Gain: Reclaims 4+ slots on Aura/Equipment boards, pushing cumulative creature-row savings from 55.1% to 63.3% [your inference]2. Trade-off: Full attachment text moves to hover; any attachment controlled by a different seat than its host stamps a 3 px stripe in the attachment controller's seat colour so foreign Auras/Equipment stay unmistakable [your inference] grounded in15.
+3. Always-On Tier 2 — Exact-State Land Stacking: Stacks identical lands by exact name, tapped state, counters, and granted abilities (while promoting animated creature-lands into the creature row per MTR 4.7 [designer statement]15). Gain: Frees 33.3% of land-row width in 3-colour decks, 41.7% in 2-colour decks, and 66.7% in mono-colour decks [your inference]2. Trade-off: Distinct basic-land artworks merge per basic type and tap state.
+4. Always-On Tier 3 — Exact-State Non-Token Duplicate Stacking: Stacks identical unattached, undamaged non-token copies (e.g., Relentless Rats, Hare Apparent, clones without timestamp conflicts—Forge's Group Creatures/Tokens mode [designer statement]1). Gain: Reclaims remaining duplicate creature slots (cumulative 67.3% width reduction on the benchmark board; 16 compact 92×112 px tiles fit inside 1,560 px at a 4 px gap [1,532 px] or inside the full 1,640 px playfield at an 8 px gap [1,592 px] [your inference]2). Trade-off: Auto-disables for cards involved in timestamp ordering or individual-choice effects (Starlight Spectacular) [community report]161.
+5. Overflow Tier 4 — Dedicated Token Sub-Row Split (Player Board >12 Creature Slots): Triggers Forge's Tokens in Separate Row automatically once the player's front row exceeds 12 slots [designer statement]1, placing non-token creatures on the upper sub-row and token stacks on the lower sub-row. Gain: Drops peak horizontal slots per sub-row to ≤10 (1,072 px at 100 px width—79.6% cumulative reduction [your inference]2). Trade-off: Vertical tile height per sub-row steps from 112 px down to 96–100 px.
+6. Overflow Tier 5 — Opponent Land Strip Collapse (5–6 Seats Default, or >10 Opponent Slots): On non-focused opponent seats, basic and mana-only lands collapse into a 38 px Mana Availability Strip displaying live untapped/total pips per colour ({W} 2/3 · {U} 2/2 · {G} 1/4 · Total 5/9), while nonbasic utility lands with activated or triggered non-mana abilities (Maze of Ith, Cabal Coffers, Field of the Dead, Boseiju, Glacial Chasm) stay pinned as clickable mini-chips beside the pips [your inference]2. Gain: Doubles vertical height for opponent creatures (holding them at 76×92 px in 5–6P Survey Grid [your inference]2) while answering "who has counterspell mana up?" in under 2 seconds. Trade-off: Basic-land tiles hide until that seat is clicked into Focus Mode.
+7. Last-Resort Tier 6 — Hard Floor + Explicit Paged Overflow: Cards scale smoothly down to the hard minimum floor (72×88 px on the player's board; 60×74 px on unfocused opponent mini-boards). Below that floor, rows never shrink further and never clip silently off-screen; instead, they wrap or display explicit ◀ +N ▶ overflow buttons carrying a pulsing red threat alert if any off-screen card is attacking, blocking, or carries lethal power [your inference] grounded in5.
+3.5 Resolving Design Conflicts Across Covered Games
+
+
+Conflict Across Reference Games
+	Competing Approaches
+	Commander Studio Resolution & Justification
+	Maximum Stack Depth Cap
+	Fixed cap of 3 (Untap.in18) or 4 (Forge default1, Cockatrice181) vs. unbounded single-slot pile (Arena26, Tapps14, paper dice199)
+	Unbounded count per exact-state pile, visual shadow capped at 3 edges. A 4-card cap fractures 30 tokens into 8 identical piles and destroys the 1080p wide-board budget; exact-state splitting already separates meaningful subsets while keeping DOM cost O(1) [your inference].
+	Token Engine Cap
+	Hard 250-token limit (MTG Arena55) vs. uncapped rules engine (XMage174)
+	No engine cap; O(1) visual DOM collapse. Commander Studio runs local XMage and should not alter MTG rules; rendering 500 identical tokens as 1 DOM tile eliminates Forge/XMage animation stutter (161) without nerfing token decks [your inference].
+	Combat Stack Splitting
+	Unstack all combatants (Forge Separate Combatants1) vs. keep identical attackers/blockers stacked (Arena26)
+	Cohort-split hybrid. Attackers hitting the same opponent/planeswalker stay stacked (×10 → Seat 3); identical 1-to-1 blocked copies pair as one matched stack (×6 blocked by ×6), while uniquely blocked, trample-assigned, or uniquely targeted copies auto-split out. Avoids 30 tangled combat arrows across 6 seats [your inference].
+	Repeated Stack Triggers
+	Show every individual trigger (XMage170) vs. collapse consecutive identical triggers (Tapps Tracker14)
+	Collapse consecutive identical triggers with ×N badge + expand chevron. When 12 identical Soul Warden triggers queue consecutively with identical targets/modes, render one stack entry with ×12 and "Resolve All Identical" / "Expand"; triggers with differing targets or intervening responses stay separate [patch/release-note evidence]14, [your inference].
+	3.6 Expansion Behaviour and Single-Copy Selection (One Copy Out of Many)
+Acting on one copy—or K of N copies—inside a stacked pile without permanently unstacking the whole board combines four zero-reflow patterns adapted from Forge ([designer statement]1), MTG Arena ([community report]26), and Forge #6985 ([community report]161):
+1. Single Copy (Left-Click Card Face): Clicking the tile art outside the ×N badge immediately splits 1 copy out (×12 → ×11 + 1 active copy) to tap one land, declare one attacker, block one specific attacker, or target one token. Clicking that split copy again before confirming cancels the action and merges it cleanly back into ×12 [designer statement]1.
+2. Whole-Stack Batch (Left-Click ×N Badge): Clicking the ×N pill selects all N copies at once (attack with all 12 tokens, tap all 5 Forests). Left-clicking the badge on a freshly tapped/assigned batch reverses the batched action [designer statement]1, [community report]26. During Declare Blockers, clicking your blocker badge (×8) and then an opponent's attacker badge (×10) offers instant 1-to-1 stack blocking (auto-splitting the opponent's pile into ×8 Blocked + ×2 Unblocked) or Gang-Block (All:1) via a compact 2-button confirmation chip [community report]27.
+3. Partial Stack (Right-Click ×N Badge or Click Hover ± Stepper): Opens an anchored Partial-Count Popover above the tile with quick presets (1, Half, All), a - [ K ] + stepper/slider, and—during multiplayer Declare Attackers—seat-colour target pills (Seat 2, Seat 3, Seat 4) so the player can assign "Send 4 to Seat 2, 5 to Seat 4, hold 3 back" in three clicks. Committing splits only the assigned cohorts (×4 → Seat 2, ×5 → Seat 4), leaving the unassigned ×3 neatly stacked [designer statement]1, [community report]161.
+4. Targeting Specific or Multiple Copies (Auto-Split on Target + Alt+Click Temporary Fan Drawer): Targeting a stack with any spell or ability immediately peels 1 copy into a "Targeted" sub-slot linked by a targeting arc, so a follow-up spell aimed at that specific damaged copy already has an isolated target [community report]161. Whenever a spell distributes effects across multiple targets (such as distributing three +1/+1 counters among up to three creatures), clicking a stack automatically opens a non-destructive floating fan overlay exposing individual selectable copies—directly addressing MTG Arena's documented stacked-creature counter-distribution lockout [community report]6.
+4. Commander Studio Board Specification (1080p-First, 2–6 Seats)
+This specification defines exact viewport budgets, 2–6-seat layouts, state iconography, card rendering tiers, reserved colour tokens, glanceability tiers, and zoom/focus behaviour concrete enough to implement directly on top of Commander Studio's browser frontend and XMage rules engine.
+4.1 Viewport Geometry and 2–6 Seat Scaling Architecture (1920×1080)
+The 1920×1080 viewport divides into five fixed vertical bands (36 + 360 + 24 + 440 + 220 = 1080 px) paired with a collapsible Right Context Rail (280 px wide when the Stack or Card Inspector is active; collapsing to 240 px when idle), preserving a guaranteed 1,640 px primary playfield (1,560 px inner usable row width with 40 px side margins) during peak combat-plus-stack states [your inference]2. The interactive architectural schematic below compares how the 1,640×360 px opponent region adapts across 2-player, 4-player, 6-player Survey Grid, and 6-player Focus Mode.
+  
+
+Exact 1920×1080 Band and Seat Allocation Table
+Region / Seat Count
+	Bounding Box (1920×1080)
+	Internal Row / Compartment Split
+	Default Card Tile (W×H)
+	Max Unshrunk Slots/Row
+	Top Turn-Order Ribbon
+	1920 × 36 px (y: 0–36)
+	Clockwise P1–P6 seat pills (active gold, priority pulse), 7-step phase track, Turn #, Monarch/Initiative/Day-Night pills, Zoom/Density toggle
+	N/A
+	N/A
+	Opponents: 2P (1 opp)
+	1640 × 360 px
+	1 seat (1640×360): 34 px Seat Plate + 2 full rows (Lands back, Creatures front)
+	92 × 112 px
+	16 slots/row
+	Opponents: 3P (2 opp)
+	2 × (816 × 360 px)
+	2 equal columns: 34 px Seat Plate + 2 full rows each
+	84 × 102 px
+	9 slots/row
+	Opponents: 4P (3 opp)
+	3 × (541 × 360 px) (Default) or Focus 820×360 + 2×(402×360)
+	3 equal columns: 34 px Seat Plate + 2 full rows (Creatures front, Lands/Noncreatures back)
+	76 × 92 px (Focus: 84×102)
+	6 slots/row (Focus: 9)
+	Opponents: 5P (4 opp)
+	2×2 grid of 816 × 176 px
+	Each cell: 30 px Seat Plate + 96 px Creature Row + 38 px Collapsed Mana/Utility-Land Strip
+	76 × 92 px
+	9 creature slots/row
+	Opponents: 6P Survey (5 opp)
+	3+2 grid of 541 × 176 px + 6th cell (541×176) = Live 6×6 Commander Damage Matrix
+	Each opponent cell: 30 px Seat Plate + 96 px Creature Row + 38 px Collapsed Mana/Utility-Land Strip
+	76 × 92 px
+	6 creature slots/row
+	Opponents: 6P Focus Mode
+	Focused 920 × 360 px + 2×2 Mini-Tiles (352 × 176 px each)
+	Focused: 2 full rows (84×102 px); 4 Mini-Tiles: 30 px Seat Plate + 1 Creature Row (60×74 px) + Mana Strip
+	Focus 84×102; Mini 60×74
+	Focus 10; Mini 5
+	Combat / Prompt Divider
+	1640 × 24 px (y: 396–420)
+	Active XMage prompt text, total incoming unblocked combat damage pill, quick combat summary
+	N/A
+	N/A
+	My Battlefield
+	1640 × 440 px (y: 420–860)
+	Front Row 216 px (Creatures / PWs / Animated Lands; splits into 2×100 px sub-rows on >12 slots) + 8 px gap + Back Row 216 px (Left 60% Lands; Right 40% Artifacts/Enchantments)
+	92 × 112 px (2-row split: 82×100 px)
+	16 slots/row (at 4 px gap in 1,560 px)
+	My Bottom Dock
+	1640 × 220 px (y: 860–1080)
+	Left 310 px: My Seat Plate + Command Zone (92×128 px always-visible tile + Tax badge) + Mana Pool; Centre 1060 px: My Hand + Castable-from-Exile tray; Right 270 px: Library / GY / Exile piles
+	Hand 140 × 196 px (5:7); Piles 82 × 114 px
+	7 unoverlapped hand cards (overlaps cleanly to 24)
+	Right Context Rail
+	280 × 1044 px (x: 1640–1920)
+	Upper 55%: LIFO Stack (or docked Card Inspector when stack empty); Middle 30%: Tabbed Matrix / Log / Mechanics; Bottom 15%: Pass / Pass Turn / Full Control buttons
+	Stack entry 256 × 64 px compact card strip
+	7 visible stack items + scroll
+	Evidence basis: [your inference] analytical 1920×1080 layout verification2, informed by MTR 4.715, SpellTable Slim/Focused layouts19, Forge multiplayer Grid/Rows1, and XMage Nexus11.
+Seat Plates, Turn Order, Commander Damage, and Eliminated Seats
+Seats arrange clockwise around the board (P1 = You at bottom; P2 top-left through P6 mid-left), mirrored left-to-right as seat pills in the 36 px Top Turn-Order Ribbon so turn sequence reads instantly in both 1D and 2D [patch/release-note evidence]49. Each seat carries a permanent categorical accent colour (Section 4.4). The active turn player's seat plate receives a 2 px Gold border (#F5B82E) and "TURN" tag, while the seat holding priority displays a pulsing Gold-Cyan priority halo ([patch/release-note evidence]11). Life totals scale for across-the-room reading at 36 px bold tabular on your own seat (57.1 arcmin on 24″ 1080p) and 26 px bold tabular on every opponent seat (41.2 arcmin on 24″ 1080p; 32.2 arcmin on a 15.6″ laptop—well above a 25 arcmin telemetry floor [your inference]2).
+Commander Damage surfaces through a dual-layer display so lethal threats never hide behind tooltips. First, directly on each victim's seat plate, a slim chip row auto-surfaces any incoming Commander Damage >0, tinted in the attacking commander's seat colour (e.g., [P2: 14] in Amber Orange). Chips at 0 stay hidden to keep early-game plates uncluttered; 1–10 render neutrally in the attacker's seat colour; 11–14 gain an amber warning outline; 15–20 pulse crimson red (#F24C4C) with a skull warning icon; and 21+ display a lethal crown badge without visually eliminating the seat until XMage's engine confirms state-based actions (respecting Platinum Angel exceptions [community report]219). Partner commanders render paired sub-pips (P2a: 8 · P2b: 4), and double-faced commanders stay unified under one tracking ID across both faces [patch/release-note evidence]11. Second, a full 6×6 Commander Damage Matrix occupies the otherwise-empty 6th cell of the 3+2 grid in 6-player matches at zero extra screen cost and resides one click away in the Right Rail drawer in 2–5P games [patch/release-note evidence]49.
+Poison (☠ N/10) auto-surfaces on any seat plate at ≥1 and pulses red at ≥7 [community report]191; Energy, Experience, and Radiation pills appear dynamically only when non-zero [community report]191. Eliminated (OUT) seats collapse vertically to a 28 px desaturated strip (35% opacity, OUT badge + cause tag such as 21 CMD DMG or 0 LIFE), returning their 176 px or 360 px board area to the surviving seats automatically [your inference] grounded in221.
+4.2 State Iconography and the Geometry of Tapped Rotation
+One of the clearest geometric trade-offs across digital Magic clients involves tapped rotation angle. MTG Arena opted for a slight clockwise tilt (~10%–35° across builds) because rotating its near-square tiles 90° produced weak silhouette contrast and players assumed a full 90° turn would consume excessive horizontal width [community report]59. Trigonometric bounding-box analysis (W·cos θ + H·sin θ) demonstrates the opposite on standard 5:7 cards and 0.82-ratio compact battlefield tiles: because partial angles project both edges diagonally, a 22° or 45° tilt requires substantially MORE horizontal width AND more vertical height than a crisp 90° rotation [your inference]2.
+  
+
+Complete Permanent State Iconography Specification
+Every state uses at least two independent visual channels (geometry/position plus colour plus glyph/label) so no state depends solely on colour perception:
+
+
+Permanent State
+	Visual Encoding on Battlefield Tile
+	Truthfulness & Accessibility Mechanism
+	Grounding
+	Tapped
+	90° clockwise rotation + 15% luminance dimming + 14 px curved tap-arrow badge (top-right of rotated frame); P/T and ×N badges counter-rotate upright
+	Aspect ratio flips 0.82 → 1.22 with −17.9% height step-down; narrower than 22°/45° tilts while keeping numerals upright
+	[designer statement]20, [your inference]2
+	Marked Damage
+	Intact effective P/T in bottom-right box + separate crimson jagged damage pill (−3) floating directly above Toughness
+	Never alters displayed toughness; 5/5 indestructible with −6 pill + Indestructible shield keeps -X/-X math transparent
+	[community report]3, [patch/release-note evidence]14
+	+1/+1 / -1/-1 Counters
+	Single summed pill bottom-left: Mint-Green diamond +3 (+1/+1) or Crimson inverted triangle -2 (-1/-1); effective P/T numeral tints Mint (#34D399) if boosted or Warning Orange if reduced
+	Distinct shape (diamond vs. triangle) + explicit sign avoids red-green colourblind failure; hover separates base P/T, counters, and anthems
+	[community report]23, [your inference]
+	Loyalty / Defense / Charge / Stun / Other Counters
+	Planeswalker Loyalty: black/gold bottom-right shield; Battle Defense: silver bastion; Keyword counters: white icon inside hexagonal ring; Other counters: compact named pills (STUN ×2, CHG ×4, FINALITY)
+	Clickable/hoverable full counter names + rules summary (adopting Neo Forge v1.0.61's "Counters, explained" pattern)
+	[patch/release-note evidence]163
+	Summoning Sickness
+	Violet Zzz pill top-left (#A78BFA) + subtle violet diagonal corner hatch; driven strictly by XMage's engine flag (respecting granted Haste)
+	Engine flag eliminates guesswork on externally granted Haste; separates sick tokens into their own stack
+	[patch/release-note evidence]14, [community report]38
+	Face-Down (Morph / Disguise / Manifest)
+	Obsidian card-back tile with bold 2/2 P/T + mechanic pill (MORPH / DISGUISE + Ward {2} shield / MANIFEST); owner-only translucent card-name peek strip at top
+	Never stacks with other face-down cards; owner sees identity privately without leaking to opponents
+	[community report]197
+	Phased Out
+	38% opacity translucent tile + dashed violet-cyan border + diagonal PHASED OUT ribbon + untargetable lock; derived strictly from live XMage state snapshots
+	Prevents stale phase-out overlays from lingering after phasing back in (avoiding Arena's documented visual bug)
+	[community report]66, [your inference]
+	Attachments (Aura / Equipment / Linked Exile)
+	Tucked up-and-left behind host (18 px peek exposing card names for 1–2 cards); 3+ collapse to a +N attachment chip on left edge (fans on hover/click); foreign-controller attachments carry a 3 px stripe in their controller's seat colour
+	Keeps names readable without consuming row slots (Untap.in v3.8.15 + Tapps); reveals stolen/opponent attachments clearly
+	[patch/release-note evidence]14, [community report]15
+	Commander / New / Playable / Enters-Tapped
+	Commander: gold corner crest + subtle gold outer bevel; New this turn: cyan corner dot (plus (N new) opponent header delta); Playable: 2 px cyan-white border; Land entering tapped (in hand): dashed playable border
+	Commander status reads immediately even when cloned; Neo Forge's dashed enters-tapped preview prevents sequencing errors
+	[designer statement]1, [patch/release-note evidence]163, [community report]67
+	Keyword Icons
+	Bottom art strip showing max 3 icons (white = evergreen; gold = set/non-evergreen per MTGA64), prioritized by combat lethality (Flying, Indestructible, Deathtouch, First/Double Strike, Trample, Reach, Hexproof/Ward, Menace, Lifelink, Vigilance); 4+ collapse to +N pill
+	Prevents LoR-style "keyword soup" clutter while preserving lethal evasion and protection cues in <5 s
+	[designer statement]84, [community report]64
+	4.3 Card Rendering Tiers, Minimum Sizes, and Asset Discipline
+To keep 1080p boards sharp without blurred text or alt-art noise, Commander Studio enforces five rendering tiers backed by single-pass high-quality downscaling before rotation (adopting Neo Forge's Lanczos pre-scaling lesson [patch/release-note evidence]12) and progressive detail stripping:
+
+
+Tier
+	Context
+	Dimensions (W × H px, Aspect Ratio)
+	Elements Retained
+	Elements Stripped
+	Tier A: Large Inspect
+	Hover dwell (250 ms), Middle-Click, or Q/Right-Click
+	300 × 420 px card (5:7) + 260 px side State/Oracle panel (zoomable to 400×560)
+	Full high-res Scryfall image, full oracle text, live state breakdown (base vs. effective P/T, marked damage, named counters + rules, controller/owner, attachment list, Front/Back DFC toggle)
+	None
+	Tier B: Hand Card
+	My Hand & Castable-from-Exile tray
+	140 × 196 px (5:7 full frame; lifts to 168×235 px on hover)
+	Name, mana cost, art, full readable text box, P/T, solid playable vs. dashed enters-tapped border
+	Flavour text hidden only if rules text overflows
+	Tier C: Standard Battlefield Tile
+	My Board default; 2P Opponent Board
+	92 × 112 px (0.82 art-crop tile)
+	11 px Name strip, Lanczos-scaled art crop, mana-colour identity frame, 15 px bold P/T, red Damage pill, Counter badges, up to 3 keyword icons, 18 px ×N badge
+	Rules text box, type/subtype line, flavour text, collector footer
+	Tier D: Compact Opponent Tile
+	3–4P Equal Grid; 5–6P Survey Grid; My Board 2-row token split
+	76 × 92 px (0.82 art-crop tile)
+	Truncated 10–11 px Name strip, art crop, colour frame, 13 px bold P/T (20.6 arcmin on 24″ 1080p2), Damage pill, +1/+1 badge, top-2 threat keyword icons, 14–15 px ×N badge
+	Rules text, type line, mana cost, 3rd+ keywords (+N pill)
+	Tier E: Hard Floor Mini-Tile
+	6P Focus-Mode unfocused mini-boards (2×2 side tiles)
+	60 × 74 px (ABSOLUTE FLOOR)
+	High-contrast art crop, colour frame, 13 px bold P/T, top-1 threat keyword icon, red Damage pill, 14 px ×N badge
+	Card Name bar stripped (art + stats + hover-inspect only). Never scale below 60×74 px
+	Evidence basis: [your inference] grounded in physical MTG 5:7 aspect206, WCAG 2.2 target minima217, angular-acuity modelling2, Neo Forge Lanczos downscaling12, XMage Nexus compact art-crop tiles & two-column inspector11, and MTGO hover-zoom tuning222.
+Premium / Alt-Art Readability Rule: Community reports across MTG Arena (darkened parallax borders hiding land colours70), Secret Lair printings (illegible typography72), Hearthstone (Diamond/Signature frame distortion40), and Marvel Snap (all-Inked decks stripping colour recognition102) demonstrate that unrestrained frame variety degrades board scanning. Commander Studio therefore defaults to uniform programmatic colour-identity frames around clean Scryfall art crops on the battlefield, offering original showcase/borderless frames strictly as an opt-in setting [your inference].
+4.4 Reserved Semantic Colour Palette and Typographic Scale
+Following Balatro's disciplined single-meaning colour system ([measured/study]21, [community report]137), every functional colour in Commander Studio owns one reserved role against a deep cool-charcoal neutral ground (#11141A playmat, #1A1F29 seat plates/panels, #0B0D12 badge pills). Seat identity uses six colourblind-friendly categorical hues distinct from lethal danger red (#F24C4C). Seat 1 (You) shares Sky Blue (#38BDF8) exclusively inside seat-identity stripes and friendly/allied arcs (consistent with Hearthstone, Forge, and Master Duel's "blue = yours/ally" convention1), while active priority and active turn reserve Gold (#F5B82E) so priority and seat identity never collide.
+Analytical WCAG 2.1 luminance calculations verify that all 13 palette roles exceed WCAG AA (4.5:1) against both the #11141A board canvas (5.19:1–18.44:1) and #1A1F29 panels (4.65:1–16.51:1), with 9 of 13 roles exceeding AAA (7.0:1) on the board and three more (Violet 6.78:1, Rose Magenta 6.96:1, Lavender Purple 6.98:1) sitting within 0.22 of AAA [your inference]2. The scorecard below pairs those contrast checks with ergonomic visual-angle projections across 24″, 27″, and 15.6″ 1080p displays.
+  
+
+Every changing numeral (Life, Commander Damage, P/T, Marked Damage, ×N, Mana counts, Deck/GY/Exile counts) renders in tabular lining figures (font-variant-numeric: tabular-nums) in a heavy geometric sans-serif or condensed slab weight (echoing Balatro's weighty score legibility [community report]137) so columns never jitter horizontally when values change. Uppercase micro-badges (PHASED OUT, STUN ×2, MORPH) apply 5%–8% letter-spacing (0.06em) to stay crisp at 10–11 px [community report]137. All tooltips enforce dark backgrounds (#0F131A) with light text (#F8FAFC), eliminating XMage's white-card-name-on-white-tooltip defect (#14930) [community report]173.
+4.5 The Glanceability Budget (Busiest Realistic Commander Moment)
+At peak table density—6 seats active, multi-opponent combat declared, and 4+ spells or triggers on the stack—the visual hierarchy enforces three explicit perceptual tiers:
+
+
+Perceptual Tier
+	Target Read Time
+	Information That Must Read Without Interaction
+	Visual Enforcers
+	Reference Games Demonstrating Tier
+	Tier 1: Immediate Orient
+	< 1 second
+	(1) Active turn player & who holds priority; (2) All 6 life totals; (3) Lethal/near-lethal alerts (Commander Damage ≥15, Poison ≥7, incoming unblocked combat damage into my seat); (4) Top stack item ("Resolves Next"); (5) My actionable Pass / Respond state
+	Gold active frame, 26–36 px bold life numerals, pulsing red alerts, glowing combat arrows, high-contrast bottom-right Pass button
+	Slay the Spire (floating enemy intent totals147), Marvel Snap (glowing orange winning lane & priority border99), Balatro (neon semantic pops on dark ground21), Hearthstone (green ready border & End Turn button34)
+	Tier 2: Tactical Survey
+	< 5 seconds
+	(1) Exact creature counts (×N badges) & effective P/T per seat; (2) Tapped vs. untapped status (90° silhouette step-down); (3) Open coloured mana & pinned utility lands per opponent (Mana Strip); (4) Commander location (Board vs. Command Zone + live Tax); (5) Key combat/evasion keywords (Flying, Deathtouch, Indestructible, Trample); (6) Full stack resolution order (#1–#N) & target lines
+	90° rotation step-down, top-centre ×N pills, opponent Mana Availability Strips, always-visible Command Zone, max-3 keyword icons, numbered LIFO stack with red/blue targeting arcs
+	Forge (exact-state stacks + red/blue targeting arrows1), MTG Arena (evergreen white/gold keyword strip & Brawl tax display29), Legends of Runeterra (persistent target lines & Oracle's Eye76), Master Duel (Chain Link numerals + total ATK box110), Gwent (row totals126)
+	Tier 3: Deep Inspection
+	Hover / Click
+	(1) Full card oracle text & DFC back face; (2) Exact counter rules definitions & P/T layer math; (3) Graveyard & Exile full lists (beyond top card + count); (4) Contents of 3+ attachment piles; (5) Full chronological Action Log & replay scrub; (6) 6×6 Commander Damage Matrix in 2–5P (already Tier 2 in 6P's 6th grid cell)
+	250 ms Hover Inspect + Q/Middle-Click Large Zoom (300×420 + state breakdown), clickable GY/Exile modal drawers, hover-fan for +N attachments, Right Rail tabs
+	MTGO Frame Refactor (tuned Hover Zoom + Q Large Zoom222), Neo Forge (clickable counter rules163), XMage Nexus (two-column battlefield-state inspector11), Forge (XLHQ zoom & tabbed game-state drawers1)
+	4.6 Zones Beyond the Board, Zoom, Focus, and Responsive Controls
+Off-board zones balance top-card glanceability with instant full-list inspection. Each seat displays face-up Graveyard and Exile top-card thumbnails (82×114 px on self; compact icon + live count chip on opponents) so graveyard-matters top cards (Anger, Wonder) read immediately, opening searchable, filterable grid viewers on click that separate face-down exiles clearly ([community report]28). Cards currently castable from Graveyard or Exile (Flashback, Escape, impulse draw, Adventure) mirror into a dedicated Castable side tray directly right of the player's hand with an explicit "EXILE" or "GY" pill so they are never mistaken for cards in hand [patch/release-note evidence]14, [community report]50. The Command Zone stays permanently anchored on the bottom-left dock (92×128 px when in the Command Zone; ghosted placeholder with live Tax +2, +4 and current zone badge [BATTLEFIELD] / [GY] when elsewhere), while opponents display a permanent commander portrait chip and live Tax badge on their Seat Plate [patch/release-note evidence]19. The Stack occupies the upper Right Rail (280 px wide), reading top-to-bottom in LIFO resolution order with numeric Chain-Link badges (#3 RESOLVES NEXT → #2 → #1), controller seat-colour left border, Spell vs. Activated vs. Triggered pill, hover-triggered red (hostile) / blue (allied) targeting arcs, and ×N collapsing for consecutive identical triggers [designer statement]1, [patch/release-note evidence]14, [community report]110. Opponent hands display as compact fanned backs with a live count (✋ 6) on each Seat Plate, flipping revealed cards (Telepathy, Gitaxian Probe) face-up inside a hoverable preview rail.
+Automatic vs. manual density and focus controls split cleanly by predictability. Automatically, Commander Studio collapses the Right Rail from 280 px to 240 px whenever the Stack is empty, scales hand card overlap dynamically (0% overlap at ≤7 cards, smooth overlap to 24 cards, and explicit ◀ / ▶ scroll buttons plus type filter chips above 24 cards—resolving Playmat's 60-card storm scroll deadlock [community report]157), and offers an opt-in "Auto-Focus Active Combatant" mode that defers whenever the player manually pins a seat. Manually, the player can toggle Focus-on-Opponent by clicking any opponent seat plate or pressing hotkeys 1–5 (expanding that seat to 920×360 px in 6P or 820×360 px in 4P on the SpellTable Focused Layout model [patch/release-note evidence]19), switch Board Density (Compact / Standard / Large, following Playmat's laptop match-size option153 and XMage Nexus11), Pin Inspect Card (Middle-click or Q, dismissed on any background click per MTGO222), press a persistent Peek Board toggle on every Scry/Tutor/Discard dialog (XMage Nexus v0.7.0 [patch/release-note evidence]11), and manually expand/collapse any stack with Alt+Click.
+Responsive behaviour beyond 1080p protects card minima at both extremes. Below 1440 px viewport width (e.g., 1366×768 laptops), 5–6P tables default straight into Focus Mode + Compact Mini-Rail and slide the Right Rail in as a translucent overlay when the Stack populates, preserving ≥64×78 px tiles. On ultrawide displays (≥2560 px), the central playfield caps at 1,800 px max-width to restrain eye-travel distance while the expanded 760+ px right column docks the Stack, Full Card Inspector, and 6×6 Commander Damage Matrix side-by-side simultaneously with zero tab switching [your inference].
+5. Comparison Tables Across Covered Games and Tools
+(a) Aggregation Behaviour by Game
+
+
+Game / Tool
+	What Stacks Automatically
+	Identity Criteria to Stack
+	Max Stack Depth
+	Count Badge Style & Position
+	Partial / Single-Copy Selection
+	Attachments Handling
+	Evidence Class & Sources
+	Hearthstone
+	Nothing
+	N/A (order matters; 7-minion cap)
+	1
+	None
+	Direct click on individual oval
+	Buff list inside hover tooltip
+	[designer statement]31, [community report]32
+	MTG Arena (+ Tapps Tracker)
+	Identical lands & tokens (some identical creatures)
+	Same name/state; tapped splits from untapped
+	Unbounded visual pile (250-token engine cap)
+	Numeric chip top-left / above pile (Tapps: top-centre ×N)
+	Click number = all; 1-to-1 stack blocking; non-combat single-target fragile
+	Hideaway tucked behind host (Tapps: N under pile for 3+ exiles)
+	[patch/release-note evidence]14, [community report]6
+	Legends of Runeterra
+	Identical Curses in hand only
+	Exact Curse card
+	Hand limit (10)
+	Combined cost on Curse
+	N/A (units cap at 6, never stack)
+	Visual Equipment attachment mechanics unverified
+	[community report]75
+	Marvel Snap
+	Nothing
+	N/A (4 cards/location cap)
+	1
+	None
+	Direct click/drag
+	No attachments (merged cards become one unit)
+	[community report]93
+	Yu-Gi-Oh! Master Duel
+	Xyz Materials under Xyz Monster only
+	Attached material relationship
+	Unbounded
+	Material count on Xyz card
+	Dedicated material-detach list
+	Materials stacked directly beneath host; Equip Spells use S/T slots
+	[community report]109
+	Gwent
+	Nothing
+	N/A (9/row cap; adjacency matters)
+	1
+	None
+	Direct click
+	No card attachments (uses status icons)
+	[community report]119
+	Balatro
+	Deck-view summary only
+	Rank & suit in deck overview
+	N/A
+	Remaining/total count on deck pile
+	Direct click on hand/Jokers (order matters)
+	Orthogonal card layers (Enhancement + Edition + Seal)
+	[community report]132
+	Slay the Spire
+	Identical status effects on characters
+	Same buff/debuff type
+	Unbounded
+	Integer intensity/duration under icon
+	N/A (no board permanents)
+	Relics in top bar; powers as stacked icons
+	[community report]141
+	Playmat (arcanite24)
+	unverified (Arena-styled web client over XMage)
+	unverified
+	unverified
+	unverified
+	Direct click; 60+ hand/exile scroll bug reported
+	Engine streams attachments; visual offset unverified
+	[designer statement]154, [community report]157
+	Forge
+	Configurable: Default (non-creatures fan), Stack Creatures, Group Creatures/Tokens, Group All
+	7 exact fields: Name, P/T, counters, abilities, tapped, damage, zero attachments + combat role
+	Configurable (default 4)
+	Numeric badge on top of collapsed pile
+	Left-click badge = all / undo; Left-click card = split 1; Right-click badge = exact N prompt; Shift+click = all
+	Attached cards never group; separated visually behind host
+	[designer statement]1
+	XMage (Native)
+	Tokens (added June 2024); lands partially grouped
+	unverified exact predicate
+	unverified
+	unverified
+	Direct click; triggers on stack do not group
+	Attached cards nested behind host
+	[patch/release-note evidence]170, [community report]170
+	Cockatrice
+	Identical cards dropped on battlefield (lands, tokens, playsets)
+	Manual/same card placement
+	4 (raised from 3 in #2224)
+	None (visual stagger only; px offset unverified)
+	Drag-box multi-select or click top card
+	Ctrl+A places behind host card
+	[patch/release-note evidence]181, [community report]166
+	Untap.in
+	Grid slots stack up to 3; expanded zone piles stack duplicates
+	Spatial grid slot / same name in pile
+	3 per 16×3 grid slot
+	Pile counts
+	Click card or hold Shift to drag touching group
+	8-direction configurable fan (up-left exposes card names); travels with host on drag
+	[patch/release-note evidence]18
+	SpellTable
+	Manual paper only
+	Player-managed on webcam
+	Physical
+	Physical dice
+	Physical
+	Physical
+	[community report]190
+	TTS & Paper Baseline
+	Manual 2–3 physical token cards per type + fanned 3–4 land piles
+	Untapped / tapped / sick / countered piles
+	Unbounded via dice
+	Polyhedral die (top-left/underneath) distinct from counter dice
+	Physically adjust dice between piles
+	Physically tucked behind/touching host (MTR 4.7)
+	[designer statement]15, [community report]197
+	(b) State Iconography by Game
+
+
+Game / Tool
+	Tapped / Exhausted Angle & Cue
+	Damage Marked vs. Toughness/Health
+	+1/+1 & Other Counters
+	Summoning Sickness
+	Face-Down / Phased Out
+	Commander / Active / Keyword Markers
+	Evidence Class & Sources
+	Hearthstone
+	Green glow = ready; no glow = spent (no rotation)
+	Reduced Health in red (permanent damage rules)
+	Buffed stats turn green; enchantments in tooltip
+	Floating "zzz" particles
+	Secrets as ? orb above hero
+	Diegetic portrait overlays (shield cocoon, skull, bolt, ice)
+	[community report]23
+	MTG Arena (+ Tapps Tracker)
+	Slight tilt (~5%–35° reported; exact unverified) + dim + tap arrow
+	Reduced Toughness in red (misleading vs. MTG rules; Tapps uses red −N pill)
+	Summed +1/+1 badge + distinct Loyalty/Shield/Stun states
+	Dedicated Summon Sickness icon (Tapps: purple Zzz)
+	Card back (owner peek); "Phased out" graphic (documented stuck bug)
+	Distinct Commander border; 50+ white (evergreen) & gold (set) keyword icons + 3 fallbacks
+	[patch/release-note evidence]14, [community report]3
+	Legends of Runeterra
+	No tapping; gold Attack Token sword shows attack rights
+	Damage persists in rules; exact colour coding unverified (previewed by Oracle's Eye)
+	Impact/stack pips; exact stat colour unverified
+	None (units attack immediately)
+	Ambush/trap hidden backs
+	Circular spells + 3 speed icons; keyword bar (pruned post-3.14)
+	[designer statement]81, [community report]79
+	Marvel Snap
+	No tapping
+	No toughness; top-right orange Power hex (modified colour shifts unverified)
+	Reflected directly in top-right Power hex
+	None
+	Unrevealed face-down card back
+	Orange Location Power = winning; Orange name glow = reveal priority
+	[community report]92
+	Yu-Gi-Oh! Master Duel
+	Defense Position (horizontal; exact render angle unverified)
+	No marked damage; ATK/DEF blue (up) / red (down)
+	Counter badges; Xyz Material count
+	None
+	Face-down Set cards
+	Status icon strip below details (Negated, Cannot Attack, etc.); Chain Link numbers
+	[community report]108
+	Gwent
+	Order icon (no rotation)
+	Current power boosted = green; damaged colour unverified
+	Separate Armor, Charge, and Cooldown indicators
+	Order unusable 1 turn without Zeal
+	Face-down Traps
+	13 status icons (Lock, Shield, Bleeding, Defender, etc.); faction/type top-left rhombus
+	[community report]127
+	Balatro
+	None
+	N/A
+	Chip (#009dff) & Mult (#FE5F55) scoring cues
+	N/A
+	Boss-flipped face-down backs
+	3 orthogonal modifier layers (Enhancement, Edition, Seal) + Stake stickers
+	[measured/study]21, [community report]135
+	Slay the Spire
+	N/A
+	HP bar + separate Block shield icon
+	Stacked icon + integer beneath character
+	N/A
+	N/A
+	Floating Enemy Intent icons (7 escalating weapon tiers + exact post-debuff damage)
+	[community report]141
+	Playmat / XMage Nexus
+	Engine streams tapped; Nexus uses gold priority seat frame & compact tiles (angle unverified)
+	Nexus inspector separates P/T & marked damage
+	Pulsing badge on counter/loyalty delta (Nexus)
+	Shown in Nexus inspector
+	Engine streams revealed
+	Attack arrows; Nexus adds Emoji keyword style & legendary/mythic entry ring
+	[designer statement]154, [patch/release-note evidence]11
+	Forge (incl. Neo Forge)
+	Rotated card (angle unverified; Lanczos pre-scaled in Neo Forge)
+	Separate damage overlay (toggleable overlays)
+	Counter overlay; Neo Forge v1.0.61 adds full counter names + clickable rules
+	Tracked by engine
+	Face-down / transform flip arrows (CTRL zoom flip)
+	Red (hostile) / Blue (ally) stack targeting arrows; Neo Forge dashed enters-tapped land border
+	[designer statement]1, [patch/release-note evidence]12
+	XMage (Native)
+	Rotated card (exact angle unverified)
+	Separate damage indicator
+	Small counter icons (hard to read without hover172)
+	Engine-enforced
+	Face-down card back
+	Hover tooltips (documented white-on-white contrast bug #14930)
+	[community report]172
+	Cockatrice
+	90° rotation (180°/270° added #3094)
+	Manual P/T annotation (Ctrl+P)
+	Configurable coloured counter chips (RG-colourblind fix in v3.0.0)
+	Manual
+	Shift+drag puts face down
+	Manual right-click-drag arrows; red stack zone doubles as command zone
+	[patch/release-note evidence]24, [community report]166
+	Untap.in
+	Fast-flick rotation + opponent orientation setting
+	Manual counter/annotation
+	Grid-snapping counters & dice (Shift+arrow ±10)
+	Manual
+	Alt+drop places face down
+	Scripted card buttons + washed-out unaffordable hand costs + shake/ping
+	[patch/release-note evidence]18
+	TTS & Paper Baseline
+	90° mandatory (MTR 3.14; TTS Q/E preset)
+	Separate damage dice/markers; toughness intact
+	Separate dice (quantity top vs. +1/+1 pips bottom-right); TTS left-border buttons
+	Paper 3rd token pile or memory
+	Face-down cards (F in TTS; Alt+Shift private underside peek)
+	MTR 4.7 nonlands-in-front; TTS active-area light glow
+	[designer statement]15, [community report]197
+	(c) Multiplayer Table Compression by Game
+
+
+Game / Tool
+	Max Seats
+	Multi-Opponent Layout Strategy
+	Full-Size vs. Shrunk / Collapsed
+	Seat Identity & Active/Turn Order
+	Commander Damage Display
+	Eliminated (OUT) Handling
+	Evidence Class & Sources
+	Hearthstone Battlegrounds
+	8 (1v1 rounds)
+	Active 1v1 combat board + opponent sidebar
+	Active fight full-size; other seats in opponent sidebar
+	Player faces & emotes in opponent sidebar (exact sort unverified)
+	N/A
+	unverified in retrieved wiki
+	[community report]37
+	MTG Arena / LoR / Snap / Master Duel / Gwent
+	2 (1v1 only)
+	Symmetric top/bottom mirror (no multiplayer compression)
+	Both sides equal scale
+	Active/priority highlight (LoR Attack Token, Snap orange name)
+	N/A (Arena Brawl omits Commander damage223)
+	Match ends immediately
+	[community report]68
+	Playmat (arcanite24)
+	2–6 FFA Commander
+	Browser Arena-style table; match-size setting for laptops
+	Responsive board scaling (exact tile sizes unverified)
+	Clockwise turn order preserved across rollbacks; v0.4.0 4P clarity update
+	Supported (details unverified)
+	unverified
+	[patch/release-note evidence]153, [community report]153
+	XMage Nexus
+	Multiplayer (XMage)
+	Compact art-crop tiles + top turn-order bar + tabbed side drawer
+	Compact tiles on board; full card + state in side inspector
+	Distinct seat colour per opponent; gold frame on priority holder; top turn order
+	Commander Damage Matrix in side drawer (DFCs unified in 1 column; cell pulses red on lethal)
+	CSS seatConcede visual state
+	[patch/release-note evidence]11
+	Forge
+	3+ (4P+ Commander)
+	Switchable Grid vs. Rows × Tabbed (single panel w/ (N new) badge) vs. Split side-by-side
+	Tabbed keeps 1 opponent full-size; Split shrinks all opponents simultaneously
+	Sort Multiplayer Fields orders by turn; active cell marked
+	Hidden behind avatar/life hover tooltip
+	Tab/field cleared
+	[designer statement]1
+	XMage (Native)
+	2–10
+	Multi-panel Swing PlayAreaPanel grid
+	All boards scale down; player stat boxes notoriously unreadably tiny at 1080p
+	Turn indicator & panel borders
+	Tracked by engine (DFC fix #16647)
+	Eliminated seat cleared
+	[designer statement]174, [patch/release-note evidence]176, [community report]9
+	Cockatrice
+	2–8+
+	Multi-column grid (default lowered to ≥4 players in v2.7.0)
+	Every player scales to fit widest player's horizontal spread
+	Per-seat background themes (tablezone1..N)
+	Manual counter tracking
+	Manual concede (F2)
+	[patch/release-note evidence]8, [community report]166
+	Untap.in
+	4 free / 6 paid (up to 4v4)
+	Shared browser table + fill-screen toggle + local seat flip
+	Dynamic board fill across monitors
+	Seat colours & turn phase plate
+	Dedicated Snap Box tray per opponent
+	Disconnected/left player unlock & removal
+	[patch/release-note evidence]18, [community report]68
+	SpellTable
+	4 hard cap
+	Toggleable 2×2 Four-Corner Grid vs. Focused Layout (left turn-order thumbnails + right focused board)
+	Slim horizontal top bar maximizes video area; thumbnails disable card click to enable 1-click focus
+	Turn indicator & clock; thumbnails ordered top-to-bottom in turn order + eyeball icon
+	Click top name bar to open Commander Damage modal
+	Elimination toggle
+	[patch/release-note evidence]19, [community report]191
+	Tabletop Simulator
+	2–10 (4P / 6P scripted tables)
+	3D physical table seating + free WASD/scroll camera
+	Cards small across 6P table; ALT magnification restores full-screen clarity
+	Seat colours (Change Color); illuminated active playmat (Highlight Turns)
+	Dedicated physical/scripted counter trays per seat
+	Manual / spectator seat
+	[community report]197
+	6. Pitfalls Checklist: Truthfulness and Failure Modes in Commander
+Visual order backfires the moment a compression shortcut creates a divergence between what the eye reads in one second and what the XMage rules engine enforces. The schematic below contrasts three recurring misleading shorthands against Commander Studio's truthful rendering standards, followed by the complete eleven-point engineering pitfalls checklist.
+  
+
+
+
+#
+	Failure Mode ("Look That Lies")
+	Real Documented Example
+	Mandatory Commander Studio Guardrail
+	1
+	Marked damage drawn as reduced toughness
+	MTG Arena renders a 5/5 indestructible creature with 6 damage as 5/-1 (and a 1/100 with 99 damage as 1/1), causing chronic misplays with -X/-X removal, Cut Down, and Doran [community report]3.
+	Never mutate displayed toughness for marked damage. Keep effective P/T intact and render marked damage in a separate crimson jagged pill (−6) directly above toughness [patch/release-note evidence]14.
+	2
+	Stacks hiding mixed states or trapping multi-target spells
+	Paper players forgetting tapped/sick status on single-die token piles [community report]199; MTG Arena auto-stacking two identical creatures mid-cast so counters cannot be distributed across both [community report]6.
+	Enforce the 12-field exact-state equivalence key (Section 3.1) with instant auto-split on divergence, plus an automatic temporary multi-target fan drawer whenever a spell/ability selects multiple targets or distributes counters.
+	3
+	Silent horizontal overflow hiding lethal attackers or open mana
+	MTG Arena wide/mobile boards pushing attacking fliers or untapped lands off-screen behind snapping drag-scroll [community report]5; Playmat 60-card storm hand/exile becoming unscrollable [community report]157.
+	Enforce the hard card floor (72×88 / 60×74 px) + automatic sub-row wrap + explicit ◀ +N ▶ pagination pills with a pulsing red threat alert whenever any off-screen card is attacking, blocking, or carries lethal power; hand scrolls cleanly above 24 cards.
+	4
+	Creature-lands camouflaged inside the land row ("Dryad Arbor Trap")
+	Competitive tournament misplays where Dryad Arbor sat hidden among Forests, motivating MTR 4.7 [designer statement]15, [community report]16.
+	Route rows strictly by live XMage card type: any permanent currently possessing the Creature type (Dryad Arbor, animated manlands, crewed Vehicles, earthbent lands) auto-promotes to the Creature Row immediately.
+	5
+	Stale status overlays desynchronising from true state
+	MTG Arena leaving the "Phased out" graphic visibly stuck on permanents after they phase back in [community report]66.
+	Derive 100% of visual overlays purely from immutable XMage game-state snapshots (echoing Playmat's pure Zustand slice derivation [designer statement]155)—never via imperative UI toggle flags.
+	6
+	Quantity badges colliding with hand/P/T or indistinguishable from counters
+	Tapps Tracker's lower-corner ×2 colliding with hand cards [patch/release-note evidence]14; paper players confusing quantity dice with +1/+1 dice [community report]199; XMage counters unreadable without hover [community report]172.
+	Lock strict tile zoning: Quantity ×N top-centre (white-on-obsidian pill, explicit × prefix), P/T bottom-right, Damage above P/T, Counters bottom-left (mint diamond +N / crimson triangle -N / named pills).
+	7
+	Colour-only cues & contrast collisions breaking legibility
+	Hearthstone red/green stat & Mercenaries class failures for RG-colourblind players [community report]22; Cockatrice RG-yellow counter failure (fixed in v3.0.0) [patch/release-note evidence]24; XMage white names unreadable on white stack tooltips (#14930) [community report]173.
+	Pair every semantic colour with an independent shape, position, or text prefix; enforce ≥4.5:1 WCAG AA contrast on dark surfaces across all tokens ([your inference]2); ban light-on-light tooltips globally.
+	8
+	Cosmetic / alt-art / foil noise destroying thumbnail recognition
+	MTG Arena darkened parallax borders obscuring land colours [community report]70; unreadable Secret Lair typography [community report]72; Marvel Snap all-Inked decks forcing taps to identify cards [community report]102; Hearthstone Signature frames altering minion silhouettes [community report]40.
+	Default to uniform programmatic colour-identity tile frames around clean Scryfall art crops; expose alternate/showcase frames strictly as an opt-in preference.
+	9
+	Clutter rebound from uncollapsed triggers, attachments, or single-column 4P layouts
+	32 Najeela / 72 Grim Guardian triggers flooding XMage [community report]170; towering Pinnacle Starcage exile fans [patch/release-note evidence]14; Cockatrice 4-player single-column squashing boards [patch/release-note evidence]8.
+	Auto-collapse consecutive identical stack triggers (×N), collapse 3+ attachments/exiles under a hover-fan +N pill, and lock 4–6P seats into multi-column Survey Grid / Focus layouts by default.
+	10
+	Unreadable player telemetry & hidden or split Commander Damage
+	XMage player stat boxes unreadably small on 1080p laptops [community report]9; Forge & SpellTable hiding Commander Damage behind hover/clicks [designer statement]1, [patch/release-note evidence]19; DFC commanders splitting into two matrix entries [patch/release-note evidence]11.
+	Lock opponent life totals ≥26 px and self ≥36 px; auto-surface per-victim Commander Damage chips at >0 (pulsing red ≥15); unify DFC commanders under one ID; never visually auto-eliminate without engine confirmation (Platinum Angel219).
+	11
+	Hidden cross-seat ownership on stolen cards & foreign attachments
+	Paper/SpellTable players losing track of stolen creatures or opponent-controlled Equipment/Auras [community report]15.
+	Stamp an owner-seat corner badge whenever controller != owner, and stamp a 3 px controller-seat stripe along the peeking header of any Aura/Equipment controlled by a different seat than its host.
+	7. Open Points: What Must Be Prototyped and Screenshot-Tested
+Literature, source audits, and geometric modelling narrow the design space substantially, but eight high-risk perceptual details cannot be finalized from analysis alone and must be prototyped against real 1080p screenshots of late-game 4- and 6-player XMage Commander matches:
+1. Counter-rotated upright P/T badges on 90°-tapped 76×92 px opponent tiles: While trigonometry establishes that 90° rotation saves bounding width over 22°–45° tilts [your inference]2, placing an upright 15/15 badge, red −6 damage pill, and two keyword icons inside a rotated 92×76 px horizontal rectangle may crowd the lower frame on 6-player boards. Prototype both an inset counter-rotated P/T pill and an external bottom-flush stat footer on dense tapped boards.
+2. Card-name strip legibility on 15.6″ 1080p laptops (13.6 arcmin): Visual-angle calculations indicate 11 px text falls below a 16 arcmin reading comfort floor at 50 cm on 15.6″ laptops [your inference]2. Screenshot-test 11 px condensed vs. 12 px semi-bold vs. stripping card names on 5–6P Survey Grid tiles (relying on art crop plus hover inspect) across 20 unfamiliar Commander staples.
+3. Collapsed Opponent Mana Strip saturation under heavy utility-land boards: Decks fielding 8+ nonbasic utility lands with activated abilities (Cabal Coffers, Urborg, Maze of Ith, Field of the Dead, Boseiju, Glacial Chasm, Yavimaya, Gaea's Cradle) will stress the 38 px Mana Availability Strip inside a 541 px 6P cell. Test how many pinned utility-land chips fit cleanly before requiring a clickable +N Utility badge without obscuring combat-critical lands like Maze of Ith.
+4. Hover-inspect dwell timing and collision geometry in 6-seat Survey Grid: MTGO's Frame Refactor highlighted dwell delay and anchor placement as delicate tuning parameters [designer statement]222, and Slay the Spire's controller beta suffered tooltips covering enemy health bars [designer statement]152. Prototype 200 ms, 250 ms, and 350 ms dwell times and verify deterministic flip-anchoring so the 560 px wide inspect popup never blocks the hovered card, active Stack item, or prompt bar.
+5. Hybrid combat stack splitting with multi-opponent combat arrows: In a 6-seat combat where Player 2 attacks Seat 1 with 12 tokens (6 blocked 1-to-1, 6 unblocked) and Seat 4 with 8 tokens while Seat 1 casts an instant targeting one specific attacking token, screenshot-test curved Bezier targeting arcs paired with seat-colour combat target badges (→ P1, → P4) to verify arrow crossings stay legible at 1080p.
+6. High-entropy counter boards (Cathars' Crusade, Scute Swarm + sequential +1/+1 triggers): Exact-state stacking intentionally refuses to merge 15 identical tokens carrying 15 different counter totals (+1 through +15). Stress-test Tier 6 pagination against an optional, explicitly bannered player-toggled "Sort by P/T" or "Summarise Same-Name (Read-Only)" view to evaluate board-survey speed.
+7. Browser single-pass Lanczos/mipmap scaling vs. DOM repaint latency on 80-permanent board wipes: Neo Forge documented sharp 1080p readability improvements from single-pass Lanczos downscaling before rotation [patch/release-note evidence]12, while native XMage suffered memory bloat caching multiple card sizes [designer statement]177. Benchmark OffscreenCanvas / createImageBitmap pre-scaled tile caches (at the three fixed tile sizes: 92×112, 76×92, 60×74) against CSS WebP thumbnails (350×490225) during rapid XMage state diffs.
+8. Auto-Focus Combatant vs. Manual Focus Lock during rapid AI turns: Because Commander Studio runs human-vs-AI pods where up to five AI opponents take fast consecutive turns, playtest whether automatic Focus-Mode switching on AI combat clarifies incoming threats or creates disorienting layout thrashing while the human is inspecting another seat's graveyard or reading a card.
+Referenzen
+1. User Guide · Card-Forge/forge Wiki - GitHub, https://github.com/Card-Forge/forge/wiki/User-Guide
+2. unknown_url
+3. Rules question: Indestructible and -X/-X effects : r/MagicArena - Reddit, https://www.reddit.com/r/MagicArena/comments/wf6yeu/rules_question_indestructible_and_xx_effects/
+4. Question on Indestructible in MTG Arena : r/MagicArena - Reddit, https://www.reddit.com/r/MagicArena/comments/8u29pu/question_on_indestructible_in_mtg_arena/
+5. Opponent attacking with an off screen flier that it won't let me block, https://www.reddit.com/r/MagicArena/comments/ohxkss/opponent_attacking_with_an_off_screen_flier_that/
+6. Mobile bug? How to distribute counters on stacked creatures? Can't, https://www.reddit.com/r/MagicArena/comments/n9xy7s/mobile_bug_how_to_distribute_counters_on_stacked/
+7. Damage does not reduce toughness : r/magicTCG - Reddit, https://www.reddit.com/r/magicTCG/comments/1lhm7f8/damage_does_not_reduce_toughness/
+8. Multi Column layout default should be 4, not 5. · Issue #3533 - GitHub, https://github.com/Cockatrice/Cockatrice/issues/3533
+9. Questions about GUI size, etc. : r/XMage - Reddit, https://www.reddit.com/r/XMage/comments/5x3dtk/questions_about_gui_size_etc/
+10. Sizing Issues : r/XMage - Reddit, https://www.reddit.com/r/XMage/comments/jsn1qf/sizing_issues/
+11. GitHub - Adamychen/xmage-nexus: Play Magic: The Gathering in, https://github.com/Adamychen/xmage-nexus
+12. I built a new desktop interface on top of Forge, mainly for ... - Reddit, https://www.reddit.com/r/forgeMTG/comments/1wg82cr/i_built_a_new_desktop_interface_on_top_of_forge/
+13. Is this a Bug or am I totally stupid? : r/MagicArena - Reddit, https://www.reddit.com/r/MagicArena/comments/n619hx/is_this_a_bug_or_am_i_totally_stupid/
+14. Changelog — Tapps Tracker, the free MTGA tracker, https://tappstracker.com/changelog/
+15. proper way to represent a stolen creature with equipment : r/mtgrules, https://www.reddit.com/r/mtgrules/comments/x78nag/proper_way_to_represent_a_stolen_creature_with/
+16. Is it dishonorable to have your creature-lands hiding in your land pile?, https://www.reddit.com/r/magicTCG/comments/unu5yk/is_it_dishonorable_to_have_your_creaturelands/
+17. Can you be disqualified because of where you put your cards. : r/EDH, https://www.reddit.com/r/EDH/comments/1r48xht/can_you_be_disqualified_because_of_where_you_put/
+18. Untap.in Updates & Release Notes — What's New, https://untap.in/updates
+19. 0.1.6: Slim Player UI and Focused Video Layout - SpellTable, https://blog.spelltable.com/updates/2020/04/21/slim-ui-and-focused-layout
+20. Lost to someone Hiding his Dryad Arbor in the middle of his Lands, https://www.reddit.com/r/magicTCG/comments/u56njc/lost_to_someone_hiding_his_dryad_arbor_in_the/
+21. https://balatrogame.fandom.com/wiki/Module:Localization/loadL10n
+22. Mercenaries is unplayable for me and many other men who are red, https://www.reddit.com/r/hearthstone/comments/q814ux/real_talk_time_mercenaries_is_unplayable_for_me/
+23. 5 Games You Should Play, https://www.prgda.net/blog/5-games-should-play-for-ux-design
+24. Add more color options for counters · Issue #2020 · Cockatrice, https://github.com/Cockatrice/Cockatrice/issues/2020
+25. User Guide · Card-Forge/forge Wiki - GitHub, https://github.com/Card-Forge/forge/wiki/User-Guide/1b5e3f02bd35ae821ca62cd4cc51191b0e763ab1
+26. How to use MTGA interface to easily manage stack of creatures, https://www.reddit.com/r/MagicArena/comments/cqwfbw/how_to_use_mtga_interface_to_easily_manage_stack/
+27. The nightmare we helped create. A broken blocking system and, https://www.reddit.com/r/MagicArena/comments/ivcvua/the_nightmare_we_helped_create_a_broken_blocking/
+28. MTG Commander Simulator - Free Online Virtual Tabletop, https://tablecommander.com/mtg-commander-simulator
+29. 0.18.00.00 Patch Notes • MTG Arena Zone, https://mtgazone.com/0-18-00-00-patch-notes/
+30. Hearthstone: How to Create an Immersive User Interface - GDC Vault, https://gdcvault.com/play/1022036/Hearthstone-How-to-Create-an
+31. Derek Sakamoto (Sr. UI Designer) on Hearthstone's UI - Reddit, https://www.reddit.com/r/hearthstone/comments/377ua7/derek_sakamoto_sr_ui_designer_on_hearthstones_ui/
+32. Hearthstone VS MTG Arena : r/MagicArena - Reddit, https://www.reddit.com/r/MagicArena/comments/8uybnz/hearthstone_vs_mtg_arena/
+33. HearthstoneGUI: GUI Agent for Hearthstone - Michielsen, DPJ - Pure, https://pure.tue.nl/ws/portalfiles/portal/413800577/Michielsen_D.pdf
+34. Gameplay - Hearthstone Wiki - Fandom, https://hearthstone.fandom.com/wiki/Gameplay
+35. https://hearthstone.fandom.com/wiki/History
+36. Weekly Design Competition #29: Positioning. : r/customhearthstone, https://www.reddit.com/r/customhearthstone/comments/2pyd1n/weekly_design_competition_29_positioning/
+37. Battlegrounds - Hearthstone Wiki - Fandom, https://hearthstone.fandom.com/wiki/Battlegrounds
+38. Minion - Hearthstone Wiki - Fandom, https://hearthstone.fandom.com/wiki/Minion
+39. Ability - Hearthstone Wiki - Fandom, https://hearthstone.fandom.com/wiki/Ability
+40. Hearthstone Art Direction: Missing a Sense of Belonging - Reddit, https://www.reddit.com/r/hearthstone/comments/za08jo/hearthstone_art_direction_missing_a_sense_of/
+41. How come silenced deathrattle minons can be triggered by cards?, https://www.reddit.com/r/hearthstone/comments/1vklt76/how_come_silenced_deathrattle_minons_can_be/
+42. Why does nobody complain about how the cards move when youre, https://www.reddit.com/r/hearthstone/comments/3wmxq6/why_does_nobody_complain_about_how_the_cards_move/
+43. Quality-of-Life Update: Better Hands, Shared Boards & Portrait Mode, https://fadeawaytoday.itch.io/shattered-realms-tcg/devlog/1738358/-quality-of-life-update-better-hands-shared-boards-portrait-mode
+44. Is it just me, or have the latest few boards been less "clickable"?, https://www.reddit.com/r/hearthstone/comments/uaecms/is_it_just_me_or_have_the_latest_few_boards_been/
+45. Magic: The Gathering Arena - MTG Wiki, https://mtg.wiki/page/Magic:_The_Gathering_Arena
+46. 6 Times Other Card Games Ripped Off Magic: The Gathering, https://www.tcgplayer.com/content/article/6-Times-Other-Card-Games-Ripped-Off-Magic-The-Gathering/581cf067-affb-45fd-b98b-3f01b71943ec/
+47. [Suggestion] Card Size/Appearance : r/MagicArena - Reddit, https://www.reddit.com/r/MagicArena/comments/75s6tm/suggestion_card_sizeappearance/
+48. Made a free web simulator to play MTG : r/magicTCG - Reddit, https://www.reddit.com/r/magicTCG/comments/1ku9xdh/made_a_free_web_simulator_to_play_mtg/
+49. XMage Nexus 0.5.0: a full UI redesign, plus a public ranking, new, https://www.reddit.com/r/XMageNexus/comments/1xadt01/xmage_nexus_050_a_full_ui_redesign_plus_a_public/
+50. Clarification on exile : r/MagicArena - Reddit, https://www.reddit.com/r/MagicArena/comments/1t3gci9/clarification_on_exile/
+51. Eldraine Courtside Brawl Event Guide and Decklists, https://mtgazone.com/eldraine-courtside-brawl-event-guide-and-decklists/
+52. PSA: You can block a stack of creatures by selecting your blockers, https://www.reddit.com/r/MagicArena/comments/crleai/psa_you_can_block_a_stack_of_creatures_by/
+53. Today I learned how Arena handles huge boardstates : r/magicTCG, https://www.reddit.com/r/magicTCG/comments/8mz98i/today_i_learned_how_arena_handles_huge_boardstates/
+54. MTG Arena's December Update Nerfs Tokens - TCGplayer, https://www.tcgplayer.com/content/article/MTG-Arena-s-December-Update-Nerfs-Tokens/c98c9e09-2aa6-4c0d-b4f9-be9e25d02bd3/
+55. MTG Arena: State of the Game – December 2020, https://magic.wizards.com/en/news/mtg-arena/mtg-arena-state-game-december-2020-12-07
+56. 1.15.00.00 Patch Notes - December Game Update - MTG Arena Zone, https://mtgazone.com/1-15-00-00-patch-notes/
+57. Whoever designed the blocking interface wasn't ready for piles of, https://www.reddit.com/r/MagicArena/comments/gk7urb/whoever_designed_the_blocking_interface_wasnt/
+58. Releases · pattont/MTGA-Tapps - GitHub, https://github.com/pattont/MTGA-Tapps/releases
+59. Unofficial MTG Arena 'tapped' card feedback : r/magicTCG - Reddit, https://www.reddit.com/r/magicTCG/comments/6yq4r9/unofficial_mtg_arena_tapped_card_feedback/
+60. Magic: Arena. Are Tapping mechanics different? : r/magicTCG - Reddit, https://www.reddit.com/r/magicTCG/comments/7zm3v3/magic_arena_are_tapping_mechanics_different/
+61. MTG Arena – First Gameplay Video : r/magicTCG - Reddit, https://www.reddit.com/r/magicTCG/comments/6yqkeu/mtg_arena_first_gameplay_video/
+62. Inner Workings of Arena • Beginner's Guide, https://mtgazone.com/inner-workings-of-arena/
+63. Explanation on 0 toughness. : r/MagicArena - Reddit, https://www.reddit.com/r/MagicArena/comments/11biej5/explanation_on_0_toughness/
+64. Arena keyword icons · Issue #41 · andrewgioia/mana - GitHub, https://github.com/andrewgioia/mana/issues/41
+65. MTG Arena: State of the Game – Streets of New Capenna, https://magic.wizards.com/en/news/mtg-arena/mtg-arena-state-game-streets-new-capenna-2022-04-21
+66. [Visual Bug] ”Phased out” graphic stays on permanents after they, https://www.reddit.com/r/MagicArena/comments/qepuw9/visual_bug_phased_out_graphic_stays_on_permanents/
+67. Brawl Format Guide - MTG Arena Zone, https://mtgazone.com/brawl-format-guide/
+68. The best way to play Commander online - Playgroup.gg, https://playgroup.gg/playgroup-live/play-commander-online
+69. How to play Commander online, with your own deck. - Convoke, https://convoke.games/en/play-commander-online
+70. who else thinks the card styles are just plain ugly? : r/MagicArena, https://www.reddit.com/r/MagicArena/comments/b7b4n9/ignoring_poor_production_who_else_thinks_the_card/
+71. How come Magic cards on Arena look kinda ugly? - Reddit, https://www.reddit.com/r/MagicArena/comments/itncka/how_come_magic_cards_on_arena_look_kinda_ugly/
+72. What's That Do? Ten Of The Most Unreadable Magic Cards, https://articles.starcitygames.com/magic-the-gathering/whats-that-do-ten-of-the-most-unreadable-magic-cards/
+73. Dumb question probably, but what do these symbols mean exactly, https://www.reddit.com/r/MagicArena/comments/egzdzs/dumb_question_probably_but_what_do_these_symbols/
+74. You're given the ability to add 3 things to Magic Arena, what are they?, https://www.reddit.com/r/MagicArena/comments/1jvqa50/youre_given_the_ability_to_add_3_things_to_magic/
+75. Board (Legends of Runeterra) - League of Legends Wiki | Fandom, https://leagueoflegends.fandom.com/wiki/Board_(Legends_of_Runeterra)
+76. Oracle's Eye (Legends of Runeterra), https://leagueoflegends.fandom.com/wiki/Oracle%27s_Eye_(Legends_of_Runeterra)
+77. Legends of Runeterra cards: keywords, abilities, and more | PC Gamer, https://www.pcgamer.com/all-legends-of-runeterra-cards-keywords-abilities-effects/
+78. Card types (Legends of Runeterra), https://leagueoflegends.fandom.com/wiki/Card_types_(Legends_of_Runeterra)
+79. Legends of Runeterra - Wikipedia, https://en.wikipedia.org/wiki/Legends_of_Runeterra
+80. Terms That Every Legends of Runeterra Player Should Know, https://mobalytics.gg/blog/lor/lor-terms/
+81. Types of Spell Cards and How They Work - Legends of Runeterra, https://support.riotgames.com/en-us/legends-of-runeterra/gameplay/types-of-spell-cards-and-how-they-work
+82. Spell (Legends of Runeterra) - League of Legends Wiki | Fandom, https://leagueoflegends.fandom.com/wiki/Spell_(Legends_of_Runeterra)
+83. Patch 0.9.0 Notes - Legends of Runeterra, https://playruneterra.com/en-us/news/patch-0-9-0-notes/?fbclid=IwAR3eoN43_kc0gMAGrTeLW6QCaNKTnm48uxLPkG2dR9X2mvQJ08Km1QlhUMo
+84. Patch 3.14.0 Notes - Legends of Runeterra, https://playruneterra.com/en-sg/news/game-updates/patch-3-14-0-notes/
+85. why does this card have its keyword icons with the words when most, https://www.reddit.com/r/LegendsOfRuneterra/comments/g9d9bw/why_does_this_card_have_its_keyword_icons_with/
+86. UI bug in Twist or hack? : r/hearthstone - Reddit, https://www.reddit.com/r/hearthstone/comments/14v1nny/ui_bug_in_twist_or_hack/
+87. Card style (Legends of Runeterra) - League of Legends Wiki | Fandom, https://leagueoflegends.fandom.com/wiki/Card_style_(Legends_of_Runeterra)
+88. Round FAQ - Legends of Runeterra Support, https://support.riotgames.com/en-us/legends-of-runeterra/gameplay/round-faq
+89. How does the system determine which spells activate first? - Reddit, https://www.reddit.com/r/LegendsOfRuneterra/comments/m4awwg/how_does_the_system_determine_which_spells/
+90. Do spells cast from left to right? : r/LegendsOfRuneterra - Reddit, https://www.reddit.com/r/LegendsOfRuneterra/comments/r2iv0b/do_spells_cast_from_left_to_right/
+91. [Game review] Legends of Runeterra open beta | by Strontium, https://medium.com/@strontiumz38/game-review-legends-of-runeterra-open-beta-c77fd0212e7d
+92. Marvel Snap Beginner's Guide: How to Play, Tips and Tricks, https://marvelsnapzone.com/marvel-snap-beginners-guide/
+93. How to Play Marvel Snap: A Comprehensive Beginner's Guide, https://finalboss.io/how-to-play-marvel-snap
+94. a scorpion BND affliction deck built on throwing priority (on purpose), https://www.reddit.com/r/MarvelSnapDecks/comments/1v4rd6c/affliction_after_the_luke_cage_rework_a_scorpion/
+95. Marvel Snap's New PC Client Guide: Changes, News, and Some, https://marvelsnapzone.com/pc-client-guide/
+96. What does snapping do in MARVEL SNAP? - Sportskeeda, https://www.sportskeeda.com/esports/what-does-snapping-do-in-marvel-snap
+97. New to game, I don't understand how this card works : r/MarvelSnap, https://www.reddit.com/r/MarvelSnap/comments/1fwsod2/new_to_game_i_dont_understand_how_this_card_works/
+98. Beginner's guide to Marvel Snap: best starting decks, new cards and, https://www.gosugamers.net/entertainment/features/63131-beginners-guide-to-marvel-snap-best-starting-decks-new-cards-and-more
+99. How did i lose : r/MarvelSnap - Reddit, https://www.reddit.com/r/MarvelSnap/comments/1p4g5ns/how_did_i_lose/
+100. Omega Red Marvel Snap Card Variant, https://marvelsnapzone.com/variants/omega-red-/
+101. Marvel Snap: A Guide for Priority - Cards Realm, https://snap.cardsrealm.com/en-us/articles/marvel-snap-a-guide-for-priority
+102. With all the new mastery finishes, do you guys still think Gold and Ink, https://www.reddit.com/r/MarvelSnap/comments/1iw5o1s/with_all_the_new_mastery_finishes_do_you_guys/
+103. Which should I run : r/MarvelSnap - Reddit, https://www.reddit.com/r/MarvelSnap/comments/1dy00ks/which_should_i_run/
+104. Is there any rare variant better than this one? : r/MarvelSnap - Reddit, https://www.reddit.com/r/MarvelSnap/comments/1t834ty/is_there_any_rare_variant_better_than_this_one/
+105. Confession: I Don't Hate Pixel Variants : r/MarvelSnap - Reddit, https://www.reddit.com/r/MarvelSnap/comments/1ike84p/confession_i_dont_hate_pixel_variants/
+106. New Untapped.gg Deck Tracker Overlay for PC : r/MarvelSnap, https://www.reddit.com/r/MarvelSnap/comments/164ov6h/new_untappedgg_deck_tracker_overlay_for_pc/
+107. Yu-Gi-Oh! - NamuWiki, https://en.namu.wiki/w/%EC%9C%A0%ED%9D%AC%EC%99%95%20%EC%98%A4%ED%94%BC%EC%85%9C%20%EC%B9%B4%EB%93%9C%EA%B2%8C%EC%9E%84/%EB%A3%B0
+108. https://gameplay.tips/guides/yu-gi-oh-master-duel-duel-screen-info-guide-duel-field-menu-and-icons.html
+109. How to summon in Yu-Gi-Oh!: Every summoning type explained, https://www.dicebreaker.com/games/yu-gi-oh-tcg/how-to/how-to-summon-yu-gi-oh
+110. Master Duel - Expanded Rule Book, https://www.masterduelmeta.com/articles/guides/expanded-rule-book
+111. A Beginners Guide to Yu-Gi-Oh! A Gamers Lodge Guide, https://thegamerslodge.com/blogs/yu-gi-oh/a-beginners-guide-to-yu-gi-oh-a-gamers-lodge-guide
+112. As a new player I think visual clarity for this game could be better., https://www.reddit.com/r/masterduel/comments/1inyhj8/as_a_new_player_i_think_visual_clarity_for_this/
+113. Yu-Gi-Oh! Master Duel (Video Game) - TV Tropes, https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/YuGiOhMasterDuel
+114. New Update's notable features : r/masterduel - Reddit, https://www.reddit.com/r/masterduel/comments/1gg7ppt/new_updates_notable_features/
+115. Praising the UI of "Yu-Gi-Oh! Master Duel"!｜TOGE / ゲームUI - note, https://note.com/togetogedesign/n/nd49bef3af6da?hl=en
+116. Master Duel Mega thread : r/yugioh - Reddit, https://www.reddit.com/r/yugioh/comments/s7lo1j/master_duel_mega_thread/
+117. Ask for explanation of any ruling interactions that occurred and I'll, https://www.reddit.com/r/masterduel/comments/tbdfgo/ask_for_explanation_of_any_ruling_interactions/
+118. Guide :: How to launch in fullscreen - Steam Community, https://steamcommunity.com/sharedfiles/filedetails/?id=2730683362
+119. Everything we know about Homecoming : r/gwent - Reddit, https://www.reddit.com/r/gwent/comments/93oq0m/everything_we_know_about_homecoming/
+120. 2 rows instead of 3. Homecoming. [POLL] | Page 5 - Cyberpunk, https://forums.cdprojektred.com/index.php?threads/2-rows-instead-of-3-homecoming-poll.10812791/page-5
+121. Cards History - Neutral (1) | Gwent Wiki - Fandom, https://gwent.fandom.com/wiki/Cards_History_-_Neutral_(1)
+122. The 2 rows : r/gwent - Reddit, https://www.reddit.com/r/gwent/comments/916wrd/the_2_rows/
+123. Why is 2 rows bad? : r/gwent - Reddit, https://www.reddit.com/r/gwent/comments/8j7p3f/why_is_2_rows_bad/
+124. HOMECOMING PREVIEW : r/gwent - Reddit, https://www.reddit.com/r/gwent/comments/9cdtf3/homecoming_preview/
+125. Gwent Beta Classic - The Witcher 3: Wild Hunt - Nexus Mods, https://www.nexusmods.com/witcher3/mods/13660
+126. Gwent The Witcher Card Game: User Interface - Gamepressure.com, https://www.gamepressure.com/gwent-the-witcher-card-game/user-interface/z79e5d
+127. Glossary - Gwent Wiki - Fandom, https://gwent.fandom.com/wiki/Glossary
+128. Unofficial Ruleset for the Gwent: The Witcher Card Game - Reddit, https://www.reddit.com/r/gwent/comments/bnbqzy/unofficial_ruleset_for_the_gwent_the_witcher_card/
+129. Gwent Strategy Articles | Page 3 | Forums - CD PROJEKT RED, https://forums.cdprojektred.com/index.php?threads/gwent-strategy-articles.11091847/page-3
+130. Rulebook | MNKY Entertainment, https://mnkyentertainment.com/wp-content/uploads/2026/04/GWENT_Retail_Rulebook_EN_MNKY.pdf
+131. bradjrenshaw/Blindfold: Screen-reader accessibility mod for Balatro, https://github.com/bradjrenshaw/blindfold/
+132. How to play Balatro - WANGO, https://wangogame.com/wiki/games/balatro
+133. is this the optimal joker layout? or should i move one of the blueprints?, https://www.reddit.com/r/balatro/comments/1i0pilh/is_this_the_optimal_joker_layout_or_should_i_move/
+134. Card Modifiers - Balatro Wiki - Fandom, https://balatrogame.fandom.com/wiki/Card_Modifiers
+135. Every Balatro Card Modifier - IGN, https://www.ign.com/wikis/balatro/Every_Balatro_Card_Modifier
+136. Negative (Consumable) | Balatro Editions & Seals, https://justgameguides.com/game/balatro/editions/e-negative-consumable
+137. https://www.artstation.com/blogs/retrostyle-games1/PQMKA/balatro-game-art-style-a-complete-visual-breakdown
+138. Balatro review - jokers to the right - TechRadar, https://www.techradar.com/gaming/balatro-review
+139. Balatro+ Apple Arcade - Tip, Walkthrough, Glitch, https://www.iofreeonline.com/clanguard20/Balatro.html
+140. https://store.steampowered.com/news/posts/?feed=steam_community_announcements&appids=646570&enddate=1547773983
+141. Combat Mechanics | Slay the Spire Wiki - Fandom, https://slay-the-spire.fandom.com/wiki/Combat_Mechanics
+142. Category:Relic - Slay the Spire Wiki - Fandom, https://slay-the-spire.fandom.com/wiki/Category:Relic
+143. Chaos Zero Nightmare - CznStyleUI at Slay The Spire II Nexus, https://www.nexusmods.com/slaythespire2/mods/1387
+144. Why revealing all is the secret of Slay The Spire's success - Reddit, https://www.reddit.com/r/slaythespire/comments/7yq1ti/why_revealing_all_is_the_secret_of_slay_the/
+145. Automated QA and Procedural Personas in Deck-Building RPGs, https://upcommons.upc.edu/bitstreams/1fe9b8c9-eeb8-45c2-ab24-c0c6701bb6b9/download
+146. I'm making a deckbuilder roguelike with some elements in common, https://www.reddit.com/r/slaythespire/comments/1845ch9/im_making_a_deckbuilder_roguelike_with_some/
+147. Intent | Slay the Spire Wiki - Fandom, https://slay-the-spire.fandom.com/wiki/Intent
+148. Block | Slay the Spire Wiki | Fandom, https://slay-the-spire.fandom.com/wiki/Block
+149. Module:Relics/data - Slay the Spire Wiki - Fandom, https://slay-the-spire.fandom.com/wiki/Module:Relics/data
+150. Why We Can't Stop Playing Slay the Spire 2: A UX Breakdown, https://medium.com/@wlexi/why-we-cant-stop-playing-slay-the-spire-2-a-ux-breakdown-37ebe1881219
+151. Why does Slay the Spire still dominate deckbuilders? - Reddit, https://www.reddit.com/r/deckbuildingroguelike/comments/1q1nhnw/why_does_slay_the_spire_still_dominate/
+152. UI with Controller on PC : r/slaythespire - Reddit, https://www.reddit.com/r/slaythespire/comments/c7nouc/ui_with_controller_on_pc/
+153. Playmat 0.3.0: my self-hosted MTG server now works behind your, https://www.reddit.com/r/selfhosted/comments/1y0hwz4/playmat_030_my_selfhosted_mtg_server_now_works/
+154. GitHub - arcanite24/playmat: A fan-made web client for XMage, the, https://github.com/arcanite24/playmat
+155. playmat/Mage.Web.Client/README.md at master ... - GitHub, https://github.com/arcanite24/playmat/blob/master/Mage.Web.Client/README.md
+156. arcanite24/playmat v0.4.0 on GitHub - NewReleases.io, https://newreleases.io/project/github/arcanite24/playmat/release/v0.4.0
+157. Playmat: a self-hosted Magic: The Gathering server you can play, https://www.reddit.com/r/selfhosted/comments/1xiqq8c/playmat_a_selfhosted_magic_the_gathering_server/
+158. playmat/docs/rust/GameHost.md at master - arcanite24 - GitHub, https://github.com/arcanite24/playmat/blob/master/docs/rust/GameHost.md
+159. playmat/docs/rust/Views.md at master - arcanite24 - GitHub, https://github.com/arcanite24/playmat/blob/master/docs/rust/Views.md
+160. xmage-nexus/buenas_animaciones.md at master - GitHub, https://github.com/Adamychen/xmage-nexus/blob/master/buenas_animaciones.md
+161. https://github.com/Card-Forge/forge/issues/6985
+162. how to fix annoying card name/stats overlay : r/forgeMTG - Reddit, https://www.reddit.com/r/forgeMTG/comments/1mb5l96/how_to_fix_annoying_card_namestats_overlay/
+163. Neo Forge MTG 1.0.61 (PC, Mac, Linux and Android): Counters, https://dokkodolabs.itch.io/neo-forge/devlog/1794639/neo-forge-mtg-1061-pc-mac-linux-and-android-counters-explained-lands-that-would-enter-tapped-and-tidier-draft-events
+164. FR: Option to not stack/overlap cards in hand · Issue #9721 - GitHub, https://github.com/Card-Forge/forge/issues/9721
+165. https://github.com/Card-Forge/forge/wiki/UI-Guidelines
+166. Cockatrice Guide: Basic Setup, Play, and Etiquette : r/CompetitiveEDH, https://www.reddit.com/r/CompetitiveEDH/comments/8lmxjj/cockatrice_guide_basic_setup_play_and_etiquette/
+167. How to cube not in person. : r/mtgcube - Reddit, https://www.reddit.com/r/mtgcube/comments/gho4ym/how_to_cube_not_in_person/
+168. hey guys how can i change the size of the box where the card in my, https://www.reddit.com/r/XMage/comments/u920vm/hey_guys_how_can_i_change_the_size_of_the_box/
+169. How can I get the cards on screen to scale down in size? - Reddit, https://www.reddit.com/r/XMage/comments/a8zq9w/how_can_i_get_the_cards_on_screen_to_scale_down/
+170. New release [June 2024] with stacked tokens, 700 cards and GUI, https://www.reddit.com/r/XMage/comments/1d9s1ns/new_release_june_2024_with_stacked_tokens_700/
+171. AI performance has gotten worse #5079 - magefree/mage - GitHub, https://github.com/magefree/mage/issues/5079
+172. Post your suggestions about User Interface improvements here, https://www.reddit.com/r/XMage/comments/9lu27b/post_your_suggestions_about_user_interface/
+173. Names of white cards are unreadable when referenced on stack, https://github.com/magefree/mage/issues/14930
+174. GitHub - magefree/mage: XMage - Magic Another Game Engine, https://github.com/magefree/mage
+175. Fixing Tiny font / Small side images and text - What worked for me., https://www.reddit.com/r/XMage/comments/1e95k4r/fixing_tiny_font_small_side_images_and_text_what/
+176. https://jaydi85.github.io/xmage-web-news/news.html
+177. Performance Improvements? : r/XMage - Reddit, https://www.reddit.com/r/XMage/comments/7n9zoq/performance_improvements/
+178. XMage UI Tutorial - YouTube, https://www.youtube.com/watch?v=iWmJ1K_mO2o
+179. Window, panel, and column size and position not persisted in many, https://github.com/magefree/mage/issues/4952
+180. Guide | Cockatrice, Installation and Configuration | Articles - Metagame, https://metagame.info/en-us/mtg/articles/guide-cockatrice-installation-and-configuration
+181. Cards in game should stack in 4s, not 3s · Issue #2224 - GitHub, https://github.com/Cockatrice/Cockatrice/issues/2224
+182. Allow to rotate cards 180° (e.g. Kamigawa flip cards) #3094 - GitHub, https://github.com/Cockatrice/Cockatrice/issues/3094
+183. Pro-tip to anyone new to Cockatrice - Reddit, https://www.reddit.com/r/Cockatrice/comments/386nul/protip_to_anyone_new_to_cockatrice/
+184. How do you actually play using cockatrice? - Reddit, https://www.reddit.com/r/Cockatrice/comments/3d57xn/how_do_you_actually_play_using_cockatrice/
+185. Fix UI for 4 player games · Issue #3158 - Cockatrice - GitHub, https://github.com/Cockatrice/Cockatrice/issues/3158
+186. the default tablezone tablezone.jpg, all players is not being honored, https://github.com/Cockatrice/Cockatrice/issues/3998
+187. Themes - Cockatrice/Cockatrice GitHub Wiki, https://github-wiki-see.page/m/Cockatrice/Cockatrice/wiki/Themes
+188. How to Play-test a Commander Deck Online - Untap.in, https://untap.in/guides/play-commander-online
+189. Playing MTG while mute : r/magicTCG - Reddit, https://www.reddit.com/r/magicTCG/comments/1pma4ef/playing_mtg_while_mute/
+190. Remote Magic Made Easy with SpellTable Beta | WPN, https://wpn.wizards.com/news/remote-magic-made-easy-spelltable-beta
+191. SpellTable Alternative - cardcast.gg vs SpellTable, https://cardcast.gg/spelltable-alternative
+192. Got tired of dealing with glare on spelltable. Built this in an hour, https://www.reddit.com/r/magicTCG/comments/x3ojgo/got_tired_of_dealing_with_glare_on_spelltable/
+193. New to spell table, is misrecognizing cards a common problem?, https://www.reddit.com/r/SpellTable/comments/18vr0w6/new_to_spell_table_is_misrecognizing_cards_a/
+194. Glare on Spelltable : r/EDH - Reddit, https://www.reddit.com/r/EDH/comments/wsh0re/glare_on_spelltable/
+195. Do you get spelltable to work well? : r/EDH - Reddit, https://www.reddit.com/r/EDH/comments/1lf9ttp/do_you_get_spelltable_to_work_well/
+196. Are there any actual rules around where to play cards on the board?, https://www.reddit.com/r/mtg/comments/1xvcy5i/are_there_any_actual_rules_around_where_to_play/
+197. https://steamcommunity.com/sharedfiles/filedetails/?id=2054059789
+198. https://www.coolstuffinc.com/a/playing-mtg-on-tabletop-simulator-09282026
+199. Does anyone actually have trouble with dice used in place of tokens?, https://www.reddit.com/r/EDH/comments/xlp8vg/does_anyone_actually_have_trouble_with_dice_used/
+200. What are your table life hacks? : r/EDH - Reddit, https://www.reddit.com/r/EDH/comments/1x4bm7z/what_are_your_table_life_hacks/
+201. How do you guys keep track of convoluted board states with ... - Reddit, https://www.reddit.com/r/EDH/comments/lk9sdi/how_do_you_guys_keep_track_of_convoluted_board/
+202. How do you handle tokens and counters in paper Magic? - Reddit, https://www.reddit.com/r/magicTCG/comments/tby2d2/how_do_you_handle_tokens_and_counters_in_paper/
+203. Question about displaying a lot of tokens : r/magicTCG - Reddit, https://www.reddit.com/r/magicTCG/comments/zl1w5m/question_about_displaying_a_lot_of_tokens/
+204. Decks you've taken apart because all triggers were too ... - Reddit, https://www.reddit.com/r/EDH/comments/13c3yvh/decks_youve_taken_apart_because_all_triggers_were/
+205. Is it technically against the rules/scummy to stack your lands ... - Reddit, https://www.reddit.com/r/mtgrules/comments/ypv9wd/is_it_technically_against_the_rulesscummy_to/
+206. MTG Card Size Guide: Dimensions, Pixels, and Printing Specs, https://www.qpmarketnetwork.com/trading-card-game/mtg-card-size-guide-dimensions-matter/
+207. MTG Card Size Guide: Dimensions + Pixels - Custom Packaging Pro, https://custompackagingpro.com/blog/mtg-card-size-guide-everything-you-need-to-know-about-dimensions-pixels-and-printing-specifications
+208. Which is the correct MTG Card size: 63.5×88.9mm or 63x88mm?, https://www.reddit.com/r/mpcproxies/comments/hn5tre/which_is_the_correct_mtg_card_size_635889mm_or/
+209. Export an MTG deck to Tabletop Simulator Saved Objects, https://ttsdecksmith.com/guides/export-deck-to-tabletop-simulator
+210. MTG Deck Builder for Tabletop Simulator | TTS Decksmith, https://ttsdecksmith.com/
+211. Where is a card physically while it's on the stack? — MTG Q&A, https://tappedout.net/mtg-questions/where-is-a-card-physically-while-its-on-the-stack/
+212. Commander Masters Release Notes - MTG, https://magic.wizards.com/en/news/feature/commander-masters-release-notes
+213. Phasing - MTG Wiki - Fandom, https://mtg.fandom.com/wiki/Phasing
+214. If I bounce an opponents morphed creature, do they need to reveal, https://www.reddit.com/r/askajudge/comments/1su0v36/if_i_bounce_an_opponents_morphed_creature_do_they/
+215. What Is Commander? How to Play the 100-Card Format Taking Over, https://www.tcgplayer.com/content/article/What-Is-Commander-How-to-Play-the-100-Card-Format-Taking-Over-MTG/28a9e32b-1312-458d-8110-d2376ec2f68f/
+216. The 16 Best Infinite Combat Combos in Magic Ranked - Draftsim, https://draftsim.com/mtg-infinite-combats/
+217. Understanding Success Criterion 2.5.8: Target Size (Minimum) | WAI, https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html
+218. All workflows - GitHub, https://github.com/arcanite24/playmat/actions
+219. We are building an EDH life counter app that lets you build up a rich, https://www.reddit.com/r/EDH/comments/142ms7r/we_are_building_an_edh_life_counter_app_that_lets/
+220. Content-type: matter-transport/sentient-life-form, https://www.rfc1437.de/en/category/article/page/2
+221. r/EDH, I Need Your Thoughts on This New Browser-Based Life, https://www.reddit.com/r/EDH/comments/1erf5w4/redh_i_need_your_thoughts_on_this_new/
+222. https://www.mtgo.com/news/frame-refactor
+223. Can You Play Commander in MTG Arena? Understanding Brawl, https://www.eneba.com/hub/games/game-guides/can-you-play-commander-in-mtg-arena/
+224. Spelltable is awesome for being able to play with your pod as, https://www.reddit.com/r/magicTCG/comments/1q20e8l/spelltable_is_awesome_for_being_able_to_play_with/
+225. mtg-crucible/README.md at main - GitHub, https://github.com/domainellipticlanguage/mtg-crucible/blob/main/README.md

@@ -68,6 +68,7 @@ from . import (
     roles,
     signals,
     similar_decks,
+    simulate_export,
     strength_view,
     swap,
     tam_prices,
@@ -403,7 +404,7 @@ class PairedSeriesBody(BaseModel):
         ge=paired_comparison.MIN_BUDGET_PAIRS,
         le=paired_comparison.MAX_BUDGET_PAIRS,
     )
-    look_every_pairs: int = Field(default=4, ge=1, le=100)
+    look_every_pairs: int = Field(default=4, ge=1, le=paired_comparison.MAX_BUDGET_PAIRS)
     base_seed: int = Field(default=1000, ge=0, le=2_000_000_000)
     rotate_seats: bool = True
     threshold_pp: float = Field(default=paired_comparison.DEFAULT_THRESHOLD_PP, ge=-50.0, le=50.0)
@@ -435,6 +436,11 @@ class ExperimentBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     plan: experiments.ExperimentPlan
+    #: Values registered earlier (``experiments.registered_fingerprints``): the start gate
+    #: compares them with the ones recomputed now (#1926).
+    expected: dict[str, str | None] | None = None
+    #: Explicit confirmation to start despite a fingerprint deviation or an unknown value.
+    confirm_fingerprint_deviation: bool = False
     workers: int | None = Field(default=None, ge=MIN_WORKERS, le=MAX_WORKERS)
     games_per_jvm: int | None = Field(default=None, ge=MIN_GAMES_PER_JVM, le=MAX_GAMES_PER_JVM)
 
@@ -1732,13 +1738,38 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 )
 
             with cache.write(store, _EXPERIMENTS):
-                return experiments.start_experiment(store, home, body.plan, start_series=start)
+                return experiments.start_experiment(
+                    store,
+                    home,
+                    body.plan,
+                    start_series=start,
+                    expected=body.expected,
+                    confirm_fingerprint_deviation=body.confirm_fingerprint_deviation,
+                )
         except KeyError as error:
             raise HTTPException(404, f"unknown deck revision: {error}") from error
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
         except RuntimeError as error:
             raise HTTPException(409, str(error)) from error
+        finally:
+            store.close()
+
+    @app.post("/api/experiments/fingerprints")
+    def experiment_fingerprints(plan: experiments.ExperimentPlan) -> dict[str, object]:
+        """Read-only preview (#1926): the pilot fingerprint, bridge JAR SHA-256 and deck
+        hashes a registration of this plan records now. Pin them in the plan file as
+        ``expected_fingerprints`` and the start gate holds the start to them. No write."""
+        store = open_store()
+        try:
+            return {
+                "schema": "studio-experiment-fingerprints-1",
+                "fingerprints": experiments.registered_fingerprints(store, games_home(), plan),
+            }
+        except KeyError as error:
+            raise HTTPException(404, f"unknown deck revision: {error}") from error
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
         finally:
             store.close()
 
@@ -1819,6 +1850,9 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         table_size: int | None = Query(default=None, ge=launch.MIN_SEATS, le=launch.MAX_SEATS),
         rotate_seats: bool = True,
         pod: str | None = None,
+        target_pp: float = Query(
+            default=paired_series.PLANNING_REFERENCE_EFFECT_PP, ge=1.0, le=100.0
+        ),
     ) -> dict[str, object]:
         """Pre-run plan of a paired series: detectable difference and its assumptions.
 
@@ -1829,7 +1863,9 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         if pod is not None and table_size is None:
             raise HTTPException(422, "pod gehört zu einer Tischgröße: table_size fehlt")
         if table_size is not None:
-            plan = paired_series.table_plan(table_size, budget_pairs, rotate_seats=rotate_seats)
+            plan = paired_series.table_plan(
+                table_size, budget_pairs, rotate_seats=rotate_seats, target_pp=target_pp
+            )
             if pod is not None:
                 try:
                     opponents = launch.pod_opponent_ids(pod, table_size - 1)
@@ -2184,6 +2220,16 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 deck_series.deck_revision_ids(store, deck_id) if isinstance(deck_id, str) else None
             )
             series_id = str(cast(dict[str, object], detail["result"])["series_id"])
+            record = (
+                deck_series.plan_record(games_home(), str(detail["experiment_id"]))
+                if not detail["legacy"] and detail["plan_state"] == "intact"
+                else None
+            )
+            detail["start_gate"] = (
+                experiments.start_gate_view(store, games_home(), record)
+                if record is not None
+                else None
+            )
             detail["reifegrad"] = None
             detail["reifegrad_hinweis"] = "Deck unbekannt: kein Reifegrad (unbekannt)"
             if revision_ids is not None:
@@ -2223,6 +2269,42 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         finally:
             store.close()
         return detail
+
+    @app.get("/api/experiments/{experiment_id}/export")
+    def export_experiment_report(
+        experiment_id: str = PathParam(min_length=1, max_length=120),
+        format: str = "html",
+    ) -> Response:
+        """One-click result report of a stored SIMULATE run (#1929): a single
+        self-contained HTML file, or the JSON with the same numbers, rendered
+        from the stored run only (plan record, series file, series manifest).
+        A local download — no hosting, no upload; ``SIMULATED_RESULT``
+        throughout, and what the run does not store is shown as missing.
+        Read-only: no store write, no file write."""
+        if format not in {"html", "json"}:
+            raise HTTPException(422, "unknown export format")
+        if not deck_series.valid_index_id(experiment_id):
+            raise HTTPException(422, "ungültige Experiment-ID")
+        store = open_store()
+        try:
+            report = simulate_export.build_run_report(store, games_home(), experiment_id)
+        except KeyError as error:
+            raise HTTPException(404, "unknown experiment") from error
+        finally:
+            store.close()
+        if format == "json":
+            return PlainTextResponse(
+                simulate_export.render_report_json(report),
+                media_type="application/json;charset=utf-8",
+                headers={
+                    "Content-Disposition": f'attachment; filename="{experiment_id}.report.json"'
+                },
+            )
+        return PlainTextResponse(
+            simulate_export.render_report_html(report),
+            media_type="text/html;charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{experiment_id}.report.html"'},
+        )
 
     @app.get("/api/decks/{deck_id}/history")
     def deck_history(deck_id: str) -> list[dict[str, object]]:
@@ -3279,7 +3361,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
     @app.post("/api/games/{game_id}/notes")
     def create_game_note(game_id: str, body: PlayNoteBody) -> dict[str, object]:
         if not body.note_text.strip():
-            raise HTTPException(422, "note_text darf nicht leer sein")
+            raise HTTPException(422, "note_text must not be empty")
         try:
             summary = postgame.summarize_game_for_postgame(
                 games_home(),
