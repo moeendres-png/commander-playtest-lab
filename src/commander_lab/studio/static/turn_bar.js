@@ -1,7 +1,9 @@
 "use strict";
 // Always-visible Phase/Step timeline, persistent waiting-seat state,
 // 3 named response profiles with fail-safe Interrupt-Table halt evaluation,
-// and unified Decision Action Bar with "Nothing left to do" & Hold-to-Confirm (#1822, #1823).
+// per-step stops split by turn scope (own / opponents' turns) on top of the
+// profiles (#1900, follow-up to #1823), and unified Decision Action Bar with
+// "Nothing left to do" & Hold-to-Confirm (#1822, #1823).
 // Strictly read-only UI projection over engine-published state and legal_options.
 
 const StudioTurnBar = (() => {
@@ -101,6 +103,78 @@ const StudioTurnBar = (() => {
     const profile = RESPONSE_PROFILES[modeId] || RESPONSE_PROFILES.big_moments;
     return { ...profile.defaultHalts };
   }
+
+  // Per-step stops (#1900): for every step of the turn, separately for the
+  // player's own turn and for opponents' turns, whether a priority window at
+  // that step halts instead of auto-passing. The scopes are relative to the
+  // seat being asked (pending.seat): "own" = that seat is the active player.
+  const STEP_STOP_SCOPES = [
+    { key: "own", label: "Your turn" },
+    { key: "opponent", label: "Opponents' turns" }
+  ];
+
+  // Steps the legacy coarse combat halt covered (Interrupt-Table rule 3).
+  // end_combat is deliberately absent: it never halted by step alone.
+  const COMBAT_HALT_STEPS = new Set([
+    "begin_combat",
+    "declare_attackers",
+    "declare_blockers",
+    "first_combat_damage",
+    "combat_damage"
+  ]);
+
+  // Derives the full step x scope stop matrix from a profile's coarse halt
+  // toggles, so the defaults reproduce the pre-#1900 halt behaviour exactly:
+  // combat steps halt on any turn (haltCombat), the main steps only on the
+  // player's own turn (haltOwnMain), the end step only on opponents' turns
+  // (haltOpponentEndStep); every other step defaults to no stop.
+  function stepStopDefaults(modeId, halts) {
+    const base = halts && typeof halts === "object" ? halts : defaultHaltConfig(modeId);
+    const matrix = { own: {}, opponent: {} };
+    for (const step of KNOWN_STEPS) {
+      matrix.own[step] = Boolean(
+        (COMBAT_HALT_STEPS.has(step) && base.haltCombat) ||
+        ((step === "precombat_main" || step === "postcombat_main") && base.haltOwnMain)
+      );
+      matrix.opponent[step] = Boolean(
+        (COMBAT_HALT_STEPS.has(step) && base.haltCombat) ||
+        (step === "end_turn" && base.haltOpponentEndStep)
+      );
+    }
+    return matrix;
+  }
+
+  // Merges an explicitly configured (partial) step-stop matrix over the
+  // derived defaults. Only known scopes, known steps and strict booleans are
+  // honoured; anything else in stored/user data is ignored, never trusted.
+  function resolveStepStops(modeId, halts, raw) {
+    const matrix = stepStopDefaults(modeId, halts);
+    if (!raw || typeof raw !== "object") return matrix;
+    for (const scope of STEP_STOP_SCOPES) {
+      const rawScope = raw[scope.key];
+      if (!rawScope || typeof rawScope !== "object") continue;
+      for (const step of KNOWN_STEPS) {
+        if (typeof rawScope[step] === "boolean") matrix[scope.key][step] = rawScope[step];
+      }
+    }
+    return matrix;
+  }
+
+  function defaultStepStops(modeId) {
+    const mode = modeId in RESPONSE_PROFILES ? modeId : "big_moments";
+    return stepStopDefaults(mode, defaultHaltConfig(mode));
+  }
+
+  // Complete, persistence-ready step-stop matrix for a profile plus explicit
+  // per-step choices. The settings layer stores this as JSON in localStorage
+  // under STEP_STOPS_STORAGE_KEY (the app's `studio.*` view-setting pattern:
+  // JSON, try/catch, view setting only); this module stays side-effect free.
+  function normalizeStepStops(raw, modeId) {
+    const mode = modeId in RESPONSE_PROFILES ? modeId : "big_moments";
+    return resolveStepStops(mode, defaultHaltConfig(mode), raw);
+  }
+
+  const STEP_STOPS_STORAGE_KEY = "studio.play.stepStops";
 
   function normKey(raw) {
     return typeof raw === "string" ? raw.trim().toLowerCase() : "";
@@ -269,19 +343,23 @@ const StudioTurnBar = (() => {
       return { action: "stop", reason: `${otherOptions.length} playable actions available` };
     }
 
-    // 3. Combat reaction windows
-    if (halts.haltCombat && (step === "begin_combat" || step === "declare_attackers" || step === "declare_blockers" || step === "first_combat_damage" || step === "combat_damage")) {
-      return { action: "stop", reason: `Halt in combat (${STEP_LABELS[step] || step})` };
-    }
-
-    // 4. Own main phase priority
-    if (halts.haltOwnMain && isOwnTurn && (step === "precombat_main" || step === "postcombat_main")) {
-      return { action: "stop", reason: `Halt in your own ${STEP_LABELS[step] || "main phase"}` };
-    }
-
-    // 5. Opponent End-of-Turn instant window
-    if (halts.haltOpponentEndStep && !isOwnTurn && step === "end_turn") {
-      return { action: "stop", reason: "Halt in the opponent's end step" };
+    // 3. Per-step stop for this turn scope (#1900). The matrix defaults are
+    // derived from the coarse halt toggles merged above, so a config without
+    // stepStops behaves exactly as before #1900, and an explicit per-step
+    // choice wins over the coarse toggle for that step and scope. (This one
+    // matrix check replaces the former coarse rules 3-5: combat windows,
+    // own main phase, opponent end step — the defaults reproduce them.)
+    const stepStops = resolveStepStops(
+      mode,
+      halts,
+      haltConfig && typeof haltConfig === "object" ? haltConfig.stepStops : null
+    );
+    const scope = isOwnTurn ? "own" : "opponent";
+    if (stepStops[scope][step]) {
+      return {
+        action: "stop",
+        reason: `Stop at step ${STEP_LABELS[step] || step} (${isOwnTurn ? "your turn" : "opponent's turn"})`
+      };
     }
 
     return {
@@ -480,7 +558,11 @@ const StudioTurnBar = (() => {
   return {
     PHASES,
     RESPONSE_PROFILES,
+    STEP_STOP_SCOPES,
+    STEP_STOPS_STORAGE_KEY,
     defaultHaltConfig,
+    defaultStepStops,
+    normalizeStepStops,
     buildPhaseTimeline,
     buildWaitingInfo,
     evaluateResponseProfile,
