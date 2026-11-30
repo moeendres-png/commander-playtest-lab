@@ -672,6 +672,7 @@ _SWEEP_EXPECTED_NON_200: dict[str, int] = {
     "/api/simulations/paired-plan": 422,
     "/api/simulations/paired/{series_id}": 404,
     "/api/experiments/{experiment_id}": 422,
+    "/api/experiments/{experiment_id}/export": 422,
     "/api/deck-browser/{item_id:path}": 404,
 }
 
