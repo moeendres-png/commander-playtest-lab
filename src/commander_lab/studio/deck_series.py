@@ -512,6 +512,20 @@ def withdraw_blocked_reasons(
     return reasons
 
 
+def recorded_deviation(record: Mapping[str, object] | None) -> list[str]:
+    """The permanent start-gate notes of a plan record (#1926); empty when there are none."""
+    provenance = record.get("provenance") if record else None
+    notes = provenance.get("fingerprint_deviation") if isinstance(provenance, dict) else None
+    return [n for n in notes if isinstance(n, str)] if isinstance(notes, list) else []
+
+
+def recorded_campaign(record: Mapping[str, object] | None) -> dict[str, object] | None:
+    """The control campaign marker of a plan record (#1927); None for a plan outside a campaign."""
+    provenance = record.get("provenance") if record else None
+    marker = provenance.get("campaign") if isinstance(provenance, dict) else None
+    return dict(marker) if isinstance(marker, dict) else None
+
+
 def experiment_view(
     row: sqlite3.Row,
     *,
@@ -532,6 +546,11 @@ def experiment_view(
         withdraw_blocked_reasons(store, data_folder, row)
         if store is not None and data_folder is not None
         else ["Prüfung nicht verfügbar (fail-closed)"]
+    )
+    deviation = (
+        recorded_deviation(plan_record(data_folder, str(row["experiment_id"])))
+        if data_folder is not None
+        else []
     )
     return {
         "experiment_id": str(row["experiment_id"]),
@@ -554,6 +573,7 @@ def experiment_view(
         "decision_at": row["decision_at"],
         "decision_note": row["decision_note"],
         "decision_tested": None if tested is None else bool(tested),
+        **({"fingerprint_deviation": deviation} if deviation else {}),
     }
 
 
@@ -811,6 +831,8 @@ def experiment_detail(
             "pilot_fingerprint": row["pilot_fingerprint"],
         },
         "experiment": experiment_view(row, store=store, data_folder=data_folder),
+        "fingerprint_deviation": recorded_deviation(record),
+        "campaign": recorded_campaign(record),
         "current_main_revision_id": None if main is None else str(main[0]),
         "result": entry_for_experiment(data_folder, row, store=store),
         "sources": {
