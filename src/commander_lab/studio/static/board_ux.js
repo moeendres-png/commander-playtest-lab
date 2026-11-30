@@ -32,6 +32,141 @@ const StudioBoardUX = (() => {
     return classes;
   }
 
+  // ---- MP-22 (#1947): passing-torch seat geometry --------------------------------
+  // Pure projections of engine-published frame values (active seat, lost flags, the seat
+  // ring). The torch compass nodes and the seat ring order are the shared seat-geometry
+  // vocabulary later overlays (e.g. the #1950 conflict arcs) anchor on. Nothing here computes
+  // a rule: the "next seat" is a display projection (the next still-alive seat in the
+  // clockwise or, when corroborated, the observed direction); the engine owns the turn order.
+
+  function sortedSeatList(players) {
+    const seats = (Array.isArray(players) ? players : [])
+      .map((p) => (p && Number.isInteger(p.seat) ? p.seat : null))
+      .filter((s) => s !== null);
+    return [...new Set(seats)].sort((a, b) => a - b);
+  }
+
+  function lostSeatSet(players) {
+    return new Set(
+      (Array.isArray(players) ? players : [])
+        .filter((p) => p && p.lost && Number.isInteger(p.seat))
+        .map((p) => p.seat)
+    );
+  }
+
+  // Next seat still in the game when walking the seat ring from the active seat in
+  // `direction` (+1 = clockwise seat order, -1 = reversed). Eliminated seats are
+  // skipped; null when no other seat is alive (or the active seat is not published).
+  function nextSeatInTurn(players, activeSeat, direction) {
+    const seats = sortedSeatList(players);
+    if (seats.length < 2 || !Number.isInteger(activeSeat)) return null;
+    const idx = seats.indexOf(activeSeat);
+    if (idx < 0) return null;
+    const dir = direction === -1 ? -1 : 1;
+    const lost = lostSeatSet(players);
+    for (let step = 1; step < seats.length; step++) {
+      const candidate = seats[(((idx + dir * step) % seats.length) + seats.length) % seats.length];
+      if (!lost.has(candidate)) return candidate;
+    }
+    return null;
+  }
+
+  // Direction credited to one active-seat step: +1 / -1 only when the two seats are ADJACENT on the
+  // ring of seats still in the game at that frame (eliminated seats are skipped), null otherwise
+  // (a jump over a live seat, an eliminated seat on either end, or only two seats left, where both
+  // directions look the same). Extra turns and skipped turns therefore carry no direction.
+  function stepDirection(prevSeat, nextSeat, seatCount, lostSeats) {
+    const n = Number(seatCount);
+    if (!Number.isInteger(prevSeat) || !Number.isInteger(nextSeat) || prevSeat === nextSeat) return null;
+    if (!Number.isFinite(n) || n < 3) return null;
+    const lost = new Set(Array.isArray(lostSeats) ? lostSeats : []);
+    const alive = [];
+    for (let seat = 0; seat < n; seat++) if (!lost.has(seat)) alive.push(seat);
+    const from = alive.indexOf(prevSeat);
+    const to = alive.indexOf(nextSeat);
+    if (from < 0 || to < 0 || alive.length < 3) return null;
+    if ((from + 1) % alive.length === to) return 1;
+    if ((from - 1 + alive.length) % alive.length === to) return -1;
+    return null;
+  }
+
+  // Turn-direction display info from the published active seats, oldest first (a plain seat number,
+  // or {seat, lost: [seats out of the game at that frame]}), ending at the current seat. A direction
+  // counts as observed only when the TWO most recent seat changes are both adjacent steps in the same
+  // direction on the ring of seats still in the game; one step, a jump, an extra turn or an
+  // eliminated seat in between leaves it a clockwise projection (observed: false). Even when observed
+  // the next seat stays a display projection: the engine alone owns the real turn order.
+  function turnDirectionInfo(history, currentSeat, seatCount) {
+    const fallback = { direction: 1, observed: false };
+    if (!Number.isInteger(currentSeat)) return fallback;
+    const entries = (Array.isArray(history) ? history : [])
+      .map((e) => (e && typeof e === "object" ? { seat: e.seat, lost: e.lost } : { seat: e, lost: [] }))
+      .filter((e) => Number.isInteger(e.seat));
+    const steps = [];
+    for (let i = 1; i < entries.length; i++) {
+      if (entries[i].seat !== entries[i - 1].seat) {
+        steps.push(stepDirection(entries[i - 1].seat, entries[i].seat, seatCount, entries[i].lost));
+      }
+    }
+    if (!entries.length || entries[entries.length - 1].seat !== currentSeat || steps.length < 2) return fallback;
+    const [before, last] = steps.slice(-2);
+    return last !== null && before === last ? { direction: last, observed: true } : fallback;
+  }
+
+  const TORCH_VIEWBOX = 100;
+  const TORCH_NODE_RADIUS = 38;
+  const TORCH_ARC_RADIUS = 27;
+  const TORCH_ARC_GAP_DEG = 8;
+
+  function polarPoint(angleDeg, radius) {
+    const angle = (angleDeg * Math.PI) / 180;
+    return {
+      x: Math.round((TORCH_VIEWBOX / 2 + radius * Math.cos(angle)) * 10) / 10,
+      y: Math.round((TORCH_VIEWBOX / 2 + radius * Math.sin(angle)) * 10) / 10,
+    };
+  }
+
+  // Compass position of the seat at ring position `ringIndex` (seat 0 at the top,
+  // the ring running clockwise, matching clockwise turn order).
+  function compassPoint(ringIndex, seatCount, radius) {
+    const angle = -90 + (360 / seatCount) * ringIndex;
+    return polarPoint(angle, typeof radius === "number" ? radius : TORCH_NODE_RADIUS);
+  }
+
+  // The passing-torch model for one frame: one compass node per seat (active / next /
+  // out / idle), plus the arc path from the active node toward the next node in the
+  // observed turn direction. Returns null without a published active seat.
+  function torchModel(players, activeSeat, direction) {
+    const seats = sortedSeatList(players);
+    if (seats.length < 2 || !Number.isInteger(activeSeat) || !seats.includes(activeSeat)) return null;
+    const dir = direction === -1 ? -1 : 1;
+    const seatCount = seats.length;
+    const nextSeat = nextSeatInTurn(players, activeSeat, dir);
+    const lost = lostSeatSet(players);
+    const nodes = seats.map((seat, ringIndex) => {
+      const point = compassPoint(ringIndex, seatCount);
+      const nodeState =
+        seat === activeSeat ? "active" : seat === nextSeat ? "next" : lost.has(seat) ? "out" : "idle";
+      return { seat, ringIndex, x: point.x, y: point.y, state: nodeState };
+    });
+    let arcPath = null;
+    if (nextSeat !== null) {
+      const stepDeg = 360 / seatCount;
+      const fromIdx = seats.indexOf(activeSeat);
+      const toIdx = seats.indexOf(nextSeat);
+      const spanSteps = (((toIdx - fromIdx) * dir) % seatCount + seatCount) % seatCount;
+      const spanDeg = spanSteps * stepDeg;
+      const startAngle = -90 + fromIdx * stepDeg + dir * TORCH_ARC_GAP_DEG;
+      const endAngle = -90 + toIdx * stepDeg - dir * TORCH_ARC_GAP_DEG;
+      const start = polarPoint(startAngle, TORCH_ARC_RADIUS);
+      const end = polarPoint(endAngle, TORCH_ARC_RADIUS);
+      const largeArc = spanDeg - 2 * TORCH_ARC_GAP_DEG > 180 ? 1 : 0;
+      const sweep = dir > 0 ? 1 : 0;
+      arcPath = `M ${start.x} ${start.y} A ${TORCH_ARC_RADIUS} ${TORCH_ARC_RADIUS} 0 ${largeArc} ${sweep} ${end.x} ${end.y}`;
+    }
+    return { activeSeat, nextSeat, direction: dir, seatCount, nodes, arcPath };
+  }
+
   // Never render negative life values on eliminated seats (#1824).
   function lifeStatus(player) {
     const lost = Boolean(player && player.lost);
@@ -560,6 +695,11 @@ const StudioBoardUX = (() => {
   return {
     TRIGGER_COLLAPSE_THRESHOLD,
     gridModeClass,
+    sortedSeatList,
+    nextSeatInTurn,
+    turnDirectionInfo,
+    compassPoint,
+    torchModel,
     lifeStatus,
     extractCardFromStackName,
     detectCastingSeat,

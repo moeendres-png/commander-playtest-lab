@@ -365,6 +365,22 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .pill.casting{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--panel2));color:var(--text);font-weight:700}
 
 
+/* Passing torch and turn-order compass (#1947, MP-22). Display only, from published frame values (active
+   seat, eliminated seats). Geometry-free: the torch changes colours and outlines only (no size, margin,
+   padding or border-width change, no animation, no layer promotion), so a seat plate has the same rect
+   with and without it, and it never overrides the casting / waiting / human-turn seat states. The block
+   sits in the layout section, not at the end of the file, so it does not collide with the MP-23 block. */
+.seat.torch-active:not(.casting-spotlight):not(.human-turn):not(.waiting-decision){border-color:var(--warn);box-shadow:0 0 0 2px var(--warn),0 0 18px color-mix(in srgb,var(--warn) 45%,transparent)}
+.seat.torch-next:not(.casting-spotlight):not(.human-turn):not(.waiting-decision){border-style:dashed;border-color:color-mix(in srgb,var(--warn) 70%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--warn) 55%,transparent)}
+.torch-compass{width:24px;height:24px;flex:0 0 auto}
+.torch-ring{fill:none;stroke:var(--line);stroke-width:1.5}
+.torch-arc{fill:none;stroke:var(--warn);stroke-width:2;stroke-linecap:round}
+.torch-arrow-head{fill:var(--warn)}
+.torch-node{fill:var(--panel2);stroke:var(--muted);stroke-width:1}
+.torch-node.active{fill:var(--warn);stroke:var(--warn)}
+.torch-node.next{stroke:var(--warn);stroke-width:2;stroke-dasharray:3 2}
+.torch-node.out{opacity:.35}
+
 /* Geordneter Stapel & Icon-Kachel-Verlauf mit Trigger-Faltung (#1825) */
 .stack-item{cursor:pointer}
 .stack-item:hover{border-color:var(--accent)}
