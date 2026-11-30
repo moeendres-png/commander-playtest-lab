@@ -333,6 +333,112 @@ const StudioBoardUX = (() => {
     return null;
   }
 
+  // The first frame after fromIndex that publishes an elimination no frame up
+  // to it published: a seat whose lost flag flips between frame i-1 and frame
+  // i. A seat already lost at fromIndex does not count — its flip lies in the
+  // past — and a seat that only appears mid-stream with lost already set has
+  // no published flip either. Pure projection of the recorded frames (the
+  // director-mode halt, #1953); the caller decides what holding there means.
+  function nextKnockoutIndex(frames, fromIndex) {
+    const list = Array.isArray(frames) ? frames : [];
+    const start = Number.isInteger(fromIndex) ? fromIndex : 0;
+    const lostBefore = new Set();
+    const playersAt = (i) => {
+      const frame = list[i];
+      return frame && Array.isArray(frame.players) ? frame.players : [];
+    };
+    for (let i = 0; i <= Math.min(start, list.length - 1); i += 1) {
+      for (const player of playersAt(i)) {
+        if (player && player.lost) lostBefore.add(player.seat);
+      }
+    }
+    for (let i = Math.max(1, start + 1); i < list.length; i += 1) {
+      const flipped = [];
+      for (const player of playersAt(i)) {
+        if (!player || !player.lost || lostBefore.has(player.seat)) continue;
+        const wasIn = playersAt(i - 1).some((p) => p && p.seat === player.seat);
+        if (wasIn) flipped.push(player.seat);
+      }
+      if (flipped.length) {
+        flipped.sort((a, b) => a - b);
+        const frame = list[i];
+        return {
+          index: i,
+          seats: flipped,
+          turn: frame && Number.isInteger(frame.turn) ? frame.turn : null,
+        };
+      }
+      for (const player of playersAt(i)) {
+        if (player && player.lost) lostBefore.add(player.seat);
+      }
+    }
+    return null;
+  }
+
+  // Life totals over the recorded frames, per seat, exactly as the table
+  // shows them (lifeStatus: an eliminated seat reads 0). A frame that
+  // publishes no life for a seat leaves a gap — no interpolation, no
+  // smoothing: one point per published value, in frame order.
+  function lifeHistorySeries(frames) {
+    const list = Array.isArray(frames) ? frames : [];
+    const bySeat = new Map();
+    for (let i = 0; i < list.length; i += 1) {
+      const frame = list[i];
+      const players = frame && Array.isArray(frame.players) ? frame.players : [];
+      for (const player of players) {
+        if (!player || !Number.isInteger(player.seat)) continue;
+        if (!bySeat.has(player.seat)) {
+          bySeat.set(player.seat, { seat: player.seat, points: [], currentLife: null, lost: false });
+        }
+        const entry = bySeat.get(player.seat);
+        const status = lifeStatus(player);
+        if (typeof status.displayLife === "number") {
+          entry.points.push({
+            index: i,
+            turn: frame && Number.isInteger(frame.turn) ? frame.turn : null,
+            life: status.displayLife,
+          });
+          entry.currentLife = status.displayLife;
+        }
+        if (player.lost) entry.lost = true;
+      }
+    }
+    return [...bySeat.values()].sort((a, b) => a.seat - b.seat);
+  }
+
+  // What the recorded frames publish about one seat's own elimination: the
+  // frame and turn of its first lost flag, the life the table showed just
+  // before it, and the first life it ever showed. The placement and the
+  // engine's loss reason are not in the frames (bridge audit #1933, A-22 /
+  // #1905) and are never derived here — no order-based placement either.
+  function seatEliminationInfo(frames, seat) {
+    const list = Array.isArray(frames) ? frames : [];
+    if (!Number.isInteger(seat)) return null;
+    let startLife = null;
+    let lifeBefore = null;
+    for (let i = 0; i < list.length; i += 1) {
+      const frame = list[i];
+      const players = frame && Array.isArray(frame.players) ? frame.players : [];
+      const player = players.find((p) => p && p.seat === seat);
+      if (!player) continue;
+      if (player.lost) {
+        return {
+          seat,
+          index: i,
+          turn: frame && Number.isInteger(frame.turn) ? frame.turn : null,
+          startLife,
+          lifeBefore,
+        };
+      }
+      const status = lifeStatus(player);
+      if (typeof status.displayLife === "number") {
+        if (startLife === null) startLife = status.displayLife;
+        lifeBefore = status.displayLife;
+      }
+    }
+    return null;
+  }
+
   function annotateStackRail(rail, knownFacts) {
     const items = Array.isArray(rail) ? rail : [];
     return items.map((item, idx) => {
@@ -754,6 +860,9 @@ const StudioBoardUX = (() => {
     annotateStackRail,
     shortenRuleProse,
     classifyLogEntry,
+    nextKnockoutIndex,
+    lifeHistorySeries,
+    seatEliminationInfo,
     stackWeight,
     stackSumPT,
     shockwaveRing,
