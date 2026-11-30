@@ -209,6 +209,7 @@ def test_journal_summary_never_yields_an_order() -> None:
         {"game_id": "c", "status": "finished"},
         {"game_id": "d", "status": "failed", "failure_class": "engine"},
     ]
+    assert len(summaries) == 4
     for summary in summaries:
         result = placement_from_journal_summary(summary)
         assert isinstance(result, PlacementUnknown)
