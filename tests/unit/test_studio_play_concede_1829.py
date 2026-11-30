@@ -380,7 +380,7 @@ def test_interactive_concede_immediate_vs_pending_decision_and_duplicate_guard(
         assert snap2["concede_pending_decision"] is True
 
         # Duplicate concede stays rejected cleanly (422-mapped ValueError)
-        with pytest.raises(ValueError, match="Aufgeben"):
+        with pytest.raises(ValueError, match="Conceding"):
             sess2.concede(0)
 
         # Answering the final open decision completes elimination cleanly
