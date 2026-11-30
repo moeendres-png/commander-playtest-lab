@@ -11,8 +11,13 @@ shockwave is a local <250 ms canvas ring at one seat panel, reduced-motion safe)
 from __future__ import annotations
 
 import json
+import os
+import re
+import shutil
 import subprocess
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = ROOT / "src" / "commander_lab" / "studio" / "static"
@@ -46,11 +51,25 @@ const result = {{
     return w ? w.className : null;
   }}),
   sum: [
-    U.stackSumPT({{ power: 2, toughness: 2 }}, 40),
-    U.stackSumPT({{ power: 1, toughness: 3 }}, 15),
-    U.stackSumPT({{ power: 2, toughness: 2 }}, 1),
-    U.stackSumPT({{ power: null, toughness: 2 }}, 20),
-    U.stackSumPT(null, 20),
+    U.stackSumPT({{ power: 2, toughness: 2 }}, 40, "Creature — Zombie"),
+    U.stackSumPT({{ power: 1, toughness: 3 }}, 15, "Artifact Creature — Golem"),
+    U.stackSumPT({{ power: 2, toughness: 2 }}, 1, "Creature — Zombie"),
+    U.stackSumPT({{ power: null, toughness: 2 }}, 20, "Creature — Zombie"),
+    U.stackSumPT(null, 20, "Creature — Zombie"),
+    // the bridge publishes 0/0 for lands, Treasure and Clue: no "Σ 0/0" for a non-creature
+    U.stackSumPT({{ name: "Mossy Glade", power: 0, toughness: 0 }}, 16, "Land — Forest"),
+    U.stackSumPT({{ power: 0, toughness: 0 }}, 20, "Artifact — Treasure"),
+    U.stackSumPT({{ power: 0, toughness: 0 }}, 20, "Artifact — Clue"),
+    U.stackSumPT({{ power: 2, toughness: 2 }}, 20),                 // no type line known
+    U.stackSumPT({{ power: 2, toughness: 2, face_down: true }}, 20), // hidden: never guessed
+    U.stackSumPT({{ power: 2, toughness: 2 }}, 20, "Land // Creature — Elf"), // front face decides
+    U.stackSumPT({{ power: 2, toughness: 2 }}, 20, "Creature — Elf // Land"),
+  ],
+  ring: [
+    U.shockwaveRing({{ left: 100, top: 50, width: 400, height: 120 }}),
+    U.shockwaveRing({{ left: 0, top: 0, width: 300, height: 600 }}),
+    U.shockwaveRing({{ left: 0, top: 0, width: 4, height: 4 }}),
+    U.shockwaveRing(null),
   ],
   war: [
     U.stackWarState(rail([0, 1, 0, 1])),
@@ -90,7 +109,27 @@ console.log(JSON.stringify(result));
         None,
         None,
     ]
-    assert out["sum"] == ["Σ 80/80", "Σ 15/45", None, None, None]
+    assert out["sum"] == [
+        "Σ 80/80",
+        "Σ 15/45",
+        None,
+        None,
+        None,
+        None,  # 16 Mossy Glade: a land stack shows no sum
+        None,
+        None,
+        None,
+        None,
+        None,
+        "Σ 40/40",
+    ]
+    # the shockwave ring lies inside the seat rect: radius = half the short side minus the
+    # stroke (<= 4 px, half of it outside the path) and a margin
+    ring = out["ring"]
+    assert ring[0] == {"cx": 300, "cy": 110, "maxR": 57}
+    assert ring[1] == {"cx": 150, "cy": 300, "maxR": 147}
+    assert ring[2] == {"cx": 2, "cy": 2, "maxR": 1}
+    assert ring[3] is None
     war = out["war"]
     assert war[0] == {"active": True, "depth": 4, "seatCount": 2, "ladder": 4}
     assert war[1] == {"active": True, "depth": 6, "seatCount": 3, "ladder": 5}
@@ -174,3 +213,90 @@ def test_scale_theatre_wiring_and_guardrails() -> None:
     assert "will-change" not in board_js and "will-change" not in partie_css
     assert "const duration = 240;" in partie_js
     assert "prefers-reduced-motion: reduce" in partie_js
+
+    # the STACK WAR banner is a status element of its own, not a child of the role="list" rail
+    # (a list holds list items only), and the stack-sum is fed the published type line
+    assert 'id="stack-war-banner"' in partie_html
+    assert partie_html.index('id="stack-war-banner"') < partie_html.index('id="stack"')
+    rail = partie_html.split('<div id="stack"', 1)[1].split("</div>", 1)[0]
+    assert "stack-war-banner" not in rail
+    assert 'stack.append(h("div", { class: "stack-war-banner"' not in partie_js
+    assert "StudioBoardUX.stackSumPT(card, count, " in partie_js
+    assert "StudioBoardUX.shockwaveRing(" in partie_js
+    assert "ctx.clip()" in partie_js  # the ring is also clipped to the seat panel
+
+
+# ---- browser test: the mega-hit shockwave never leaves its seat panel (real Chromium) -----------
+
+
+def _node_path() -> str:
+    parts = [p for p in os.environ.get("NODE_PATH", "").split(os.pathsep) if p]
+    for candidate in (
+        "/usr/local/lib/node_modules_global",
+        "/usr/lib/node_modules",
+        "/usr/local/lib/node_modules",
+    ):
+        if Path(candidate, "playwright").is_dir():
+            parts.append(candidate)
+    return os.pathsep.join(parts)
+
+
+def _drive_shockwave(static_dir: Path) -> dict:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("NOT_RUN: node is not installed")
+    env = {**os.environ, "NODE_PATH": _node_path()}
+    probe = subprocess.run(
+        [node, "-e", "require('playwright')"], capture_output=True, text=True, env=env, check=False
+    )
+    if probe.returncode != 0:
+        pytest.skip("NOT_RUN: the playwright package is not installed")
+    browser_dir = ROOT / "tests" / "js" / "browser"
+    done = subprocess.run(
+        [node, str(browser_dir / "shockwave.js"), str(static_dir)],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=browser_dir,
+        timeout=180,
+        check=False,
+    )
+    lines = [line for line in done.stdout.splitlines() if line.strip()]
+    result = json.loads(lines[-1]) if lines else {}
+    if "error" in result and "xecutable" in str(result["error"]):
+        pytest.skip("NOT_RUN: no Chromium build for Playwright")
+    assert done.returncode == 0 and "error" not in result, done.stdout + done.stderr
+    return result
+
+
+def test_the_shockwave_ring_never_leaves_its_seat_panel() -> None:
+    run = _drive_shockwave(STATIC)
+    assert run["pointerEvents"] == "none"
+    for seat in run["seats"]:
+        assert seat["litSamples"] >= 1, seat  # the ring really drew
+        assert seat["worstOverhangPx"] <= 0, seat  # and never past the panel rect
+    assert run["afterwards"] == 0  # a one-shot: the canvas is clear again
+    assert run["reducedLit"] == 0  # reduced motion draws nothing
+
+
+def test_mutant_the_old_viewport_wide_ring_is_caught(tmp_path: Path) -> None:
+    dest = tmp_path / "static"
+    shutil.copytree(STATIC, dest)
+    partie = dest / "partie.js"
+    src = partie.read_text(encoding="utf-8")
+    assert re.search(r"const maxR = [^\n]*;", src)
+    partie.write_text(
+        re.sub(
+            r"const maxR = [^\n]*;",
+            "const maxR = Math.max(rect.width, rect.height) * 0.75;",
+            src,
+            count=1,
+        ),
+        encoding="utf-8",
+    )
+    # the old radius, with the clip taken out as well
+    partie.write_text(
+        partie.read_text(encoding="utf-8").replace("ctx.clip();", "void 0;"), encoding="utf-8"
+    )
+    run = _drive_shockwave(dest)
+    assert any(seat["worstOverhangPx"] > 0 for seat in run["seats"])
