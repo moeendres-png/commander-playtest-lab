@@ -38,6 +38,7 @@
     <span id="replay-note" class="muted" hidden>AI hands revealed (game finished)</span>
   </span>
   <label>Speed <select id="speed"></select></label>
+  <label id="ticker-slow-wrap" title="Halve the playback tempo while a declared attack is lethal at a seat"><input id="ticker-slow" type="checkbox"> Slow on lethal</label>
   <button id="audio-mute" type="button" aria-pressed="false" title="Game sound on/off (Web Audio, MP-16)">🔊 Sound</button>
   <label>Animation <select id="motion-speed"></select></label>
   <label id="hold-confirm-wrap" hidden><input id="hold-confirm-toggle" type="checkbox" checked> Protect Pass (hold to confirm)</label>
@@ -53,6 +54,7 @@
 <div id="ff-status" class="ff-status" role="status" aria-live="polite" hidden></div>
 <div id="replay-timeline" class="replay-timeline" role="region" aria-label="Event timeline (replay)" hidden></div>
 <section id="phase-bar" class="phase-bar" role="region" aria-label="Phase bar and priority" hidden></section>
+<div id="ticker" class="ticker" role="status" aria-label="Broadcast ticker" hidden></div>
 <div id="table-mode-bar" class="table-mode-bar" hidden></div>
 <div id="board-bar" class="board-bar" role="region" aria-label="Action on the battlefield" hidden></div>
 <main id="game">

@@ -315,6 +315,14 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 /* Durchgehende Phasenleiste, Wartender-Sitz-Signal, Antwort-Modi & Entscheidungsleiste (#1822, #1823) */
 .phase-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);padding:var(--sp-2) var(--s4);background:color-mix(in srgb,var(--panel) 88%,var(--bg));border-bottom:1px solid var(--line);font-size:var(--fs-m)}
 .phase-bar[hidden]{display:none}
+.ticker{display:flex;align-items:center;gap:var(--s4);min-height:24px;padding:2px var(--s4);background:var(--panel2);border-bottom:1px solid var(--line);font-size:var(--fs-s);white-space:nowrap;overflow:hidden}
+.ticker[hidden]{display:none}
+.ticker-lethal{font-weight:700;color:var(--bad);animation:ticker-pulse .8s ease-in-out infinite alternate}
+@keyframes ticker-pulse{from{opacity:1}to{opacity:.45}}
+.ticker-event{overflow:hidden;text-overflow:ellipsis}
+.card.ticker-flash{outline:2px solid var(--accent);box-shadow:0 0 8px var(--glow-warn)}
+.seat.ticker-lethal-seat{border-color:var(--bad);box-shadow:0 0 10px var(--glow-bad)}
+.pill.ticker-lethal-chip{animation:ticker-pulse .8s ease-in-out infinite alternate}
 .phase-track{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-1)}
 .phase-node{display:inline-flex;align-items:center;gap:var(--sp-1);padding:var(--sp-1) var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-weight:600;transition:border-color .15s ease,background-color .15s ease,color .15s ease}
 .phase-node.done{opacity:.68}
