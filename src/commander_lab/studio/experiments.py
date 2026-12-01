@@ -163,7 +163,8 @@ def apply_run_mode_preset(mode: RunMode, payload: Mapping[str, object]) -> dict[
     out["purpose"] = preset["purpose"]
     out["stop_rule"] = preset["stop_rule"]
     out.setdefault("budget_pairs", preset["default_budget_pairs"])
-    out.setdefault("look_every_pairs", preset["default_look_every_pairs"])
+    default_look = out["budget_pairs"] if mode == "estimate" else preset["default_look_every_pairs"]
+    out.setdefault("look_every_pairs", default_look)
     return out
 
 

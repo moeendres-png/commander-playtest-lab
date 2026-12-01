@@ -1129,13 +1129,26 @@ function renderPairedComparisonSection(body, deps) {
   rotateCheck.addEventListener("change", () => { fillBudgets(tableSeats(), rotateCheck.checked); updateEstimate(); refreshPlan(); });
   thresholdInput.addEventListener("change", refreshPlan);
   targetInput.addEventListener("change", refreshPlan);
-  modeSelect.addEventListener("change", () => {
+  const applyModeToForm = () => {
     const preset = modePresets[modeSelect.value] || modePresets.decide;
     modeNote.textContent = preset.label;
-    if (modeSelect.value === "estimate") lookSelect.value = budgetSelect.value;
-    else if (preset.look && Array.from(lookSelect.options).some((o) => o.value === preset.look)) lookSelect.value = preset.look;
+    if (modeSelect.value === "estimate") {
+      lookSelect.disabled = true;
+      lookSelect.title = "Festes n (kein Zwischen-Stopp im Schätz-Modus)";
+    } else {
+      lookSelect.disabled = false;
+      lookSelect.title = "";
+      if (preset.look && Array.from(lookSelect.options).some((o) => o.value === preset.look)) {
+        lookSelect.value = preset.look;
+      }
+      if (modeSelect.value === "explore" && budgetSelect.options.length) {
+        budgetSelect.value = budgetSelect.options[0].value;
+        updateEstimate();
+      }
+    }
     refreshPlan();
-  });
+  };
+  modeSelect.addEventListener("change", applyModeToForm);
   workersInput.addEventListener("change", updateEstimate);
   workersInput.addEventListener("input", updateEstimate);
   updateTable();
@@ -1166,7 +1179,9 @@ function renderPairedComparisonSection(body, deps) {
           // the usual four-seat table is named by its pod as before; another size is sent explicitly
           ...(tableSeats() === PAIRED_DEFAULT_SEATS ? {} : { table_size: tableSeats() }),
           budget_pairs: parseInt(budgetSelect.value, 10),
-          look_every_pairs: parseInt(lookSelect.value, 10),
+          look_every_pairs: modeSelect.value === "estimate"
+            ? (parseInt(budgetSelect.value, 10) || 40)
+            : (parseInt(lookSelect.value, 10) || 4),
           base_seed: parseInt(seedInput.value, 10),
           rotate_seats: rotateCheck.checked,
           threshold_pp: parseFloat(thresholdInput.value) || 0.0,

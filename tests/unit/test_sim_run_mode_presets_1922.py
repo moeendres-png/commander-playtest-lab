@@ -104,6 +104,8 @@ def test_all_three_run_modes_and_method_declaration(
     assert decide_plan.purpose == "confirmation" and decide_plan.stop_rule == "obf_looks"
     assert estimate_plan.purpose == "confirmation" and estimate_plan.stop_rule == "fixed_n"
     assert explore_plan.purpose == "exploration" and explore_plan.budget_pairs == 12
+    est_80 = experiments.apply_run_mode_preset("estimate", {"budget_pairs": 80})
+    assert est_80["look_every_pairs"] == 80
 
     seq = {"n": 0}
 
