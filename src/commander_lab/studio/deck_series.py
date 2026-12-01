@@ -799,10 +799,10 @@ def experiment_detail(
     exp_status = row_status(row)
     exp_status_text = _EXPERIMENT_STATUS_TEXT.get(exp_status, "unbekannt")
     blocked = withdraw_blocked_reasons(store, data_folder, row)
-    from . import run_modes
+    from . import run_manifest, run_modes
 
     method_decl = run_modes.method_declaration(plan, purpose=str(row["purpose"]))
-    return {
+    detail: dict[str, object] = {
         "schema": "studio-experiment-detail-1",
         "data_class": "SIMULATED_RESULT",
         "experiment_id": own_id,
@@ -846,3 +846,11 @@ def experiment_detail(
             "index": "Studio-Store, Tabellen experiment/experiment_arm",
         },
     }
+    saved_manifest = run_manifest.load_run_manifest(data_folder, own_id)
+    detail["run_manifest"] = (
+        saved_manifest
+        if saved_manifest is not None
+        else run_manifest.build_run_manifest(detail, data_folder)
+    )
+    detail["verification"] = run_manifest.load_verification(data_folder, own_id)
+    return detail
