@@ -618,7 +618,7 @@ def _node_json(script: str) -> object:
     if node is None:
         pytest.skip("node is not installed")
     done = subprocess.run(
-        [node, "-e", script], capture_output=True, text=True, check=True, cwd=STATIC
+        [node, "-"], input=script, capture_output=True, text=True, check=True, cwd=STATIC
     )
     return json.loads(done.stdout)
 

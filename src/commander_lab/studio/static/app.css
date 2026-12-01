@@ -331,3 +331,11 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;background:var(--pane
 .control-arms-box{border:1px solid var(--line);padding:var(--s2);border-radius:4px;margin-top:var(--s2)}
 .control-arms-list{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
 .control-gate-warn{border-left:3px solid var(--warn)}
+.paired-curve-box{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--s2)}
+.paired-curve-svg{width:100%;height:auto;display:block}
+.paired-curve-band{fill:var(--line);opacity:.35}
+.paired-curve-line{fill:none;stroke:var(--ink);stroke-width:2}
+.paired-curve-thresh{stroke:var(--warn);stroke-dasharray:4 3;stroke-width:1}
+.conditions-line{font-size:.85rem;color:var(--muted)}
+.event-index-box,.elim-recap-box{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:var(--r-md)}
+.event-index-row{cursor:pointer;padding:2px 4px}
