@@ -22,16 +22,15 @@
   <button id="rematch-btn" type="button" hidden title="Play the last table again with a new seed">Rematch</button>
   <button id="new-game" type="button" class="primary">New game</button>
 </header>
-<div id="bridge-status" class="bridge-status" hidden></div>
 <div id="conn-status" class="conn-status" role="alert" hidden></div>
 <div id="sr-announce" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="controls">
   <span id="replay-controls" class="replay-controls" role="group" aria-label="Replay of the finished game" hidden>
-    <button id="first" type="button" title="Start">⏮</button>
+    <button id="first" type="button" title="Start" aria-label="Start">⏮</button>
     <button id="prev-turn" type="button" title="To the previous turn (Shift + Left arrow)">⏮ Turn</button>
-    <button id="back" type="button" title="One action back (Left arrow)">◀</button>
+    <button id="back" type="button" title="One action back (Left arrow)" aria-label="One action back">◀</button>
     <button id="play" type="button" class="primary" title="Play or pause (Space bar)">▶ Play</button>
-    <button id="next" type="button" title="One action forward (Right arrow)">▶</button>
+    <button id="next" type="button" title="One action forward (Right arrow)" aria-label="One action forward">▶</button>
     <button id="next-turn" type="button" title="To the next turn (Shift + Right arrow)">Turn ⏭</button>
     <label>Turn <select id="turn-jump" aria-label="Jump to turn"></select></label>
     <label><input id="skip" type="checkbox" checked> Skip passes and mana payments</label>
@@ -39,13 +38,9 @@
     <span id="replay-note" class="muted" hidden>AI hands revealed (game finished)</span>
   </span>
   <label>Speed <select id="speed"></select></label>
-  <label>Animation <select id="motion-speed"></select></label>
-  <button id="audio-mute" type="button" aria-pressed="false" title="Game sound on/off (Web Audio, MP-16)">🔊 Sound</button>
-  <span class="layout-toggle" role="group" aria-label="Table layout">
-    <button id="layout-grid" type="button" aria-pressed="true" title="Standard grid layout">Grid</button>
-    <button id="layout-arc" type="button" aria-pressed="false" title="Arc layout: opponents along a horseshoe arc, one opponent large in the center bay">Arc</button>
-  </span>
   <label id="ticker-slow-wrap" title="Halve the playback tempo while a declared attack is lethal at a seat"><input id="ticker-slow" type="checkbox"> Slow on lethal</label>
+  <button id="audio-mute" type="button" aria-pressed="false" title="Game sound on/off (Web Audio, MP-16)">🔊 Sound</button>
+  <label>Animation <select id="motion-speed"></select></label>
   <label id="hold-confirm-wrap" hidden><input id="hold-confirm-toggle" type="checkbox" checked> Protect Pass (hold to confirm)</label>
   <span id="pass-element" class="pass-element" role="group" aria-label="Passing" hidden>
     <button id="pass-once" type="button" title="Pass priority once (Space)">Pass (Space)</button>
@@ -54,6 +49,7 @@
     <span id="pass-rule" class="muted">Only ever sends the engine's own pass option. Continue stops at an opponent object on the stack, any other question, and my turn.</span>
   </span>
   <span id="where" class="muted"></span>
+  <span id="bridge-status" class="bridge-status" hidden></span>
 </div>
 <div id="ff-status" class="ff-status" role="status" aria-live="polite" hidden></div>
 <div id="replay-timeline" class="replay-timeline" role="region" aria-label="Event timeline (replay)" hidden></div>
@@ -70,13 +66,22 @@
     <section id="combat-preview" class="combat-preview" role="region" aria-label="Combat result preview" hidden></section>
     <div id="now"></div>
     <section id="own-combat" class="own-combat" role="region" aria-label="Own combat interim state" hidden></section>
+    <section id="threat-panel" class="threat-panel" role="region" aria-label="Table overview: threat board and commander damage" hidden></section>
     <section id="postgame-sheet" class="postgame-sheet" role="region" aria-label="Postgame sheet" hidden></section>
     <section id="recap-rail" class="recap-rail" role="region" aria-label="Clash recaps" hidden></section>
-    <h3>Stack <span id="stack-count" class="muted"></span></h3>
-    <div id="stack" class="stack-rail" role="list" aria-label="Stack rail"></div>
-    <h3>Log</h3>
-    <input id="log-search" type="search" class="log-search" placeholder="Filter log (card, seat, event) …" aria-label="Search log">
-    <div id="log"></div>
+    <div class="side-tabs" role="tablist" aria-label="Stack and log">
+      <button id="side-tab-stack" type="button" role="tab" aria-selected="true" aria-controls="side-pane-stack" class="side-tab">Stack <span id="stack-count" class="muted"></span></button>
+      <button id="side-tab-log" type="button" role="tab" aria-selected="false" aria-controls="side-pane-log" class="side-tab" tabindex="-1">Log</button>
+    </div>
+    <div id="side-pane-stack" class="side-pane" role="tabpanel" aria-labelledby="side-tab-stack">
+      <div id="stack-war-banner" class="stack-war-banner" role="status" hidden></div>
+      <div id="stack" class="stack-rail" role="list" aria-label="Stack rail"></div>
+    </div>
+    <div id="side-pane-log" class="side-pane" role="tabpanel" aria-labelledby="side-tab-log" hidden>
+      <button id="log-pin" type="button" aria-pressed="false" title="Pinned log: The view stays at your reading position while the game continues">📌 Pin</button>
+      <input id="log-search" type="search" class="log-search" placeholder="Filter log (card, seat, event) …" aria-label="Search log">
+      <div id="log"></div>
+    </div>
   </aside>
 </main>
 <canvas id="fx-canvas" aria-hidden="true"></canvas>
@@ -106,19 +111,23 @@
 <script src="hand_ux.js"></script>
 <script src="turn_bar.js"></script>
 <script src="board_ux.js"></script>
+<script src="table_layout.js"></script>
+<script src="stack_rail.js"></script>
+<script src="seat_plate.js"></script>
+<script src="permanent_state.js"></script>
 <script src="drag_target_ux.js"></script>
 <script src="combat_preview_ux.js"></script>
 <script src="vorspulen.js"></script>
 <script src="boardclick.js"></script>
-<script src="precommit_ux.js"></script>
 <script src="badge_ux.js"></script>
+<script src="precommit_ux.js"></script>
 <script src="replay.js"></script>
 <script src="play_p1a.js"></script>
 <script src="follow.js"></script>
 <script src="snapshot_store.js"></script>
 <script src="cohort.js"></script>
-<script src="motion.js"></script>
 <script src="audio_ux.js"></script>
+<script src="motion.js"></script>
 <script src="partie.js"></script>
 </body>
 </html>

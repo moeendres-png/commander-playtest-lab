@@ -40,7 +40,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, grudgeSeat: null, arcMode: false, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0, appliedTable: null, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, grudgeSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", logPinned: false, seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0, appliedTable: null, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -77,9 +77,19 @@ function toast(text, milliseconds = 3500) {
   const box = $("toast"); box.textContent = text; box.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { box.hidden = true; }, milliseconds);
 }
+// A table script that did not load is a real fault (the page lists them in partie.html before this file):
+// the board still draws, but it says so out loud instead of silently dropping poison, commander damage or P/T.
+const missingModuleNotes = new Set();
+function noteMissingModule(file) {
+  if (missingModuleNotes.has(file)) return;
+  missingModuleNotes.add(file);
+  if (typeof console !== "undefined") console.error(`table script did not load: ${file}`);
+  toast(`A table script did not load (${[...missingModuleNotes].join(", ")}): poison, commander damage and power/toughness may be missing. Reload the page.`, 60000);
+}
 function formatPlayError(error) {
   const msg = error && error.message ? String(error.message) : String(error || "Unknown error");
   if (/Failed to fetch|NetworkError/i.test(msg)) return "Server not reachable.";
+  if (typeof StudioUI !== "undefined" && StudioUI.englishError) return StudioUI.englishError(error);
   return msg;
 }
 
@@ -103,7 +113,7 @@ const { isPass, isMinor } = StudioReplay; // one definition, shared with replay.
 function isLand(name) { const fact = state.facts[name]; return Boolean(fact && fact.type_line && fact.type_line.split("//")[0].includes("Land")); }
 function isLandCreature(name) {
   // MTR 4.7 row order (#1935): a permanent printed as both Land and Creature (Dryad Arbor) sits in
-  // the creature row, not the land row. The check reads the same local card facts as isLand — the
+  // the creature row, not the land row. The check reads the same local card facts as isLand: the
   // frame publishes no live card types (#1933 audit Q6), so a land that is a creature only through
   // an animation effect (printed "Land") stays in the land row; that case is not decidable from
   // the published data and is not guessed here.
@@ -302,17 +312,6 @@ function adoptPendingDecision(nextDecision) {
     return;
   }
   const ps = nextDecision.pilot_state || {};
-  // Bold-UX C4 (#2031): freeze the newest live commander state for the match report.
-  // commanderRows folds pilot_state.commander_status into the frame.commanders shape;
-  // the recorded frames never carry that field, so without this freeze a game watched
-  // live would still show "not recorded" commander columns once it ends. A decision
-  // without a commander status keeps the previous freeze (it is the freshest the
-  // client legitimately saw).
-  const frozenCommanders = typeof commanderRows === "function" ? commanderRows(ps) : null;
-  if (frozenCommanders) {
-    state.liveCommanders = frozenCommanders;
-    state.liveCommandersGameId = state.gameId;
-  }
   if (nextDecision.decision_class === "priority" && state.humanSeats.includes(nextDecision.seat)) {
     state.lastOwnPriority = {
       seat: nextDecision.seat,
@@ -425,9 +424,32 @@ function centerOfEl(el) {
   if (!r || (r.width === 0 && r.height === 0)) return null;
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, rect: r };
 }
+// A permanent is on the board either as its own tile (data-object-id) or as a member of a group
+// tile (#1938): the group tile names its members in data-member-ids and, when the decision
+// addresses exactly one of them without a choice, that copy in data-primary-id. Anchors (arrows,
+// click feedback) fall back to the group tile that lists the id; a pointer hit on a group tile
+// resolves to its primary copy only. When the decision offers several copies of a group and names
+// none, a drop or hover on the group tile resolves to nothing (fail-closed: the human opens the
+// fan and aims at a single copy).
+function objectElementFor(id) {
+  if (!id) return null;
+  const own = document.querySelector(`[data-object-id="${id}"]`);
+  if (own) return own;
+  for (const el of document.querySelectorAll("[data-member-ids]")) {
+    if (el.dataset.memberIds.split(",").includes(id)) return el;
+  }
+  return null;
+}
+function boardObjectIdOf(node) {
+  if (!node || !node.closest) return null;
+  const own = node.closest("[data-object-id]");
+  if (own && own.dataset && own.dataset.objectId) return own.dataset.objectId;
+  const group = node.closest("[data-primary-id]");
+  return group && group.dataset && group.dataset.primaryId ? group.dataset.primaryId : null;
+}
 function elementForBoardTarget(target) {
   if (!target) return null;
-  if (target.type === "object" && target.id) return document.querySelector(`[data-object-id="${target.id}"]`);
+  if (target.type === "object" && target.id) return objectElementFor(target.id);
   if (target.type === "seat" && target.seat !== undefined && target.seat !== null) return document.querySelector(`.seat[data-seat="${target.seat}"]`);
   return null;
 }
@@ -447,7 +469,7 @@ function visibleCenterOfEl(el) {
 }
 function resolveTargetSourceAnchor(anchor) {
   if (anchor && anchor.type === "object" && anchor.id) {
-    const onBoard = document.querySelector(`[data-object-id="${anchor.id}"]`) || document.querySelector(`[data-stack-object-id="${anchor.id}"]`);
+    const onBoard = objectElementFor(anchor.id) || document.querySelector(`[data-stack-object-id="${anchor.id}"]`);
     const c = visibleCenterOfEl(onBoard);
     if (c) return c;
   }
@@ -520,9 +542,9 @@ function hitTestDragTarget(clientX, clientY, dragCfg) {
   const overBoard = !overHand && (stack.some((el) => el && el.closest && (el.closest("#table") || el.closest(".seat"))) || overTableRect);
   let target = null;
   for (const node of stack) {
-    const objEl = node && node.closest ? node.closest("[data-object-id]") : null;
-    if (objEl && objEl.dataset && objEl.dataset.objectId) {
-      const cand = { type: "object", id: objEl.dataset.objectId };
+    const hitId = boardObjectIdOf(node);
+    if (hitId) {
+      const cand = { type: "object", id: hitId };
       if (StudioDragTargetUX.isLegalDropTarget(dragCfg, cand, state.click)) {
         target = cand;
         break;
@@ -702,11 +724,11 @@ function drawBlockLinks() {
   if (typeof document.createElementNS !== "function") return;
   ensureArrowMarkers(svg);
   if (hasBlockerLines) {
-    const from = document.querySelector(`[data-object-id="${state.click.asked}"]`);
+    const from = objectElementFor(state.click.asked);
     if (from) {
       const a = from.getBoundingClientRect();
       for (const optionId of state.selectedOptions) {
-        const to = document.querySelector(`[data-object-id="${optionId}"]`);
+        const to = objectElementFor(optionId);
         if (!to) continue;
         const b = to.getBoundingClientRect();
         appendCurvedArrow(svg, a.left + a.width / 2, a.top + a.height / 2, b.left + b.width / 2, b.top + b.height / 2, "block", false);
@@ -865,7 +887,8 @@ function renderBoardBar(pending, model) {
 
 // ---- cards ---------------------------------------------------------------------------------
 function cardFace(name) {
-  if (state.noImage.has(name) || name === "(verdeckt)") return h("div", { class: "nocard" }, name);
+  if (name === "(verdeckt)") return h("div", { class: "nocard facedown-back" }, "Face down");
+  if (state.noImage.has(name)) return h("div", { class: "nocard" }, name);
   const img = h("img", { alt: name, loading: "lazy", referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(name)}` });
   img.addEventListener("error", () => { state.noImage.add(name); img.replaceWith(h("div", { class: "nocard" }, name)); });
   return img;
@@ -1014,57 +1037,72 @@ function isStagedManaSource(objectId) {
   return state.stagedHand.sourceObjectIds.includes(objectId);
 }
 function cardTile(name, options = {}) {
-  // A group tile (#1938) speaks for its copies through the badge grammar: the click layer below
-  // runs on the primary copy (the one the engine asks about, else the first offered copy), the
-  // count badge and the right-click menu address the whole group. Drag stays single-tile only.
+  // A group tile (#1938) speaks for its copies through the badge grammar. A tile click addresses
+  // one copy only when that is no choice between copies (the copy the engine asks about, or the
+  // single copy it offers); when it offers several, the click opens the fan of single copies and
+  // the human picks. The count badge (click, right-click) and the G key address the
+  // whole group. Every id used here was offered by the pending decision itself.
   const group = options.count > 1 && options.group ? options.group : null;
   const groupView = group && typeof StudioBadgeUX !== "undefined" && state.clickActive && state.click
     ? StudioBadgeUX.describeGroup(group, state.click, state.selectedOptions, Number((state.pendingDecision || {}).maximum_selections ?? 0))
     : null;
   const effectiveObjectId = options.objectId || (groupView ? groupView.primaryId : null);
+  const fanOpener = Boolean(groupView && !effectiveObjectId && groupView.ambiguous && groupView.known);
   const groupDimmed = Boolean(groupView && state.click && SELECTING_KINDS.includes(state.click.kind) && boardHasClickables(state.click) && groupView.offeredCount === 0);
   const entry = clickEntry(effectiveObjectId);
   const answerable = Boolean(entry) && clickAction({ type: "object", id: effectiveObjectId }) !== "none";
   const picked = Boolean(entry) && entry.optionIds.some((id) => state.selectedOptions.includes(id));
   const manaPreviewSrc = isStagedManaSource(effectiveObjectId);
   const permDragCfg = typeof StudioDragTargetUX !== "undefined"
-    ? StudioDragTargetUX.classifyPermanentDrag(options.objectId, name, state.pendingDecision, state.click, isAtLiveTail(), state.submitting, Boolean(state.ff && state.ff.on))
+    ? StudioDragTargetUX.classifyPermanentDrag(effectiveObjectId, name, state.pendingDecision, state.click, isAtLiveTail(), state.submitting, Boolean(state.ff && state.ff.on))
     : { draggable: false };
   const classes = [
     "card",
     options.tapped && "tapped",
+    options.faceDown && "face-down",
     options.small && "small",
     options.attacking && "attacking",
     options.blocking && "blocking",
     options.targeted && "targeted",
     options.scaleClass && options.scaleClass,
     manaPreviewSrc && "mana-preview-source",
-    entry && "legal",
+    (entry || fanOpener) && "legal",
     entry && `role-${entry.role}`,
-    answerable && "clickable",
+    (answerable || fanOpener) && "clickable",
     picked && "picked",
     groupView && groupView.pickedCount > 0 && "group-picked",
     groupView && groupView.offeredCount > 0 && groupView.pickedCount === groupView.offeredCount && "group-all-picked",
-    !entry && clickDimmed(options.objectId) && "dimmed",
-    !entry && groupDimmed && "dimmed"
+    !entry && !fanOpener && clickDimmed(options.objectId) && "dimmed",
+    !entry && !fanOpener && groupDimmed && "dimmed"
   ].filter(Boolean).join(" ");
   const props = { class: classes, title: permDragCfg.draggable ? `${options.title || name} — drag: ${permDragCfg.dropHint}` : (options.title || name) };
   if (options.objectId) props["data-object-id"] = options.objectId;
-  // a group tile (#1935) names its member copies; the badge grammar of #1938 addresses them.
-  // The projection is lossy by design: slots without a published id are dropped, never invented.
+  // a group tile (#1935) names its member copies; it carries no data-object-id itself, so it is
+  // neither a click target nor something the motion pipeline moves (the badge grammar of #1938
+  // addresses the members through this list)
   const memberIds = Array.isArray(options.memberIds) ? options.memberIds.filter((id) => typeof id === "string" && id) : [];
   if (memberIds.length) props["data-member-ids"] = memberIds.join(",");
+  if (group && typeof StudioBadgeUX !== "undefined") props["data-group-key"] = StudioBadgeUX.groupKey(group);
+  if (group && effectiveObjectId) props["data-primary-id"] = effectiveObjectId;
   if (permDragCfg.draggable) {
     props["data-draggable"] = "1";
     props.draggable = false;
   }
   let el;
+  const groupNote = group && groupView && groupView.menu
+    ? ` — group of ${options.count} copies: press G, or right-click the count badge, for all copies, an exact number or single copies.`
+    : "";
   if (answerable) {
     Object.assign(props, { type: "button", "data-click-key": `obj:${effectiveObjectId}`, "aria-label": clickAria(name, entry), onclick: (event) => { if (event.shiftKey || Date.now() < state.suppressNextClickUntil) return; boardClick({ type: "object", id: effectiveObjectId }, event.currentTarget); } });
-    if (groupView && groupView.menu) {
-      // the group tile keeps the copy's own label and adds how the whole group is addressed
-      props["aria-label"] = `${clickAria(name, entry)} — group of ${options.count} copies: a click addresses one copy; the count badge and right-click offer all copies, an exact number, or single copies.`;
-    }
+    if (groupNote) props["aria-label"] = `${clickAria(name, entry)}${groupNote}`;
+    el = h("button", props, cardFace(name));
+  } else if (fanOpener) {
+    Object.assign(props, {
+      type: "button",
+      "data-click-key": `grp:${StudioBadgeUX.groupKey(group)}`,
+      "aria-label": `${name}: group of ${options.count} copies, the engine offers ${groupView.offeredCount} of them. Open the copies one by one to choose.`,
+      onclick: (event) => { if (event.shiftKey || Date.now() < state.suppressNextClickUntil) return; openFan(group); }
+    });
     el = h("button", props, cardFace(name));
   } else {
     el = h("div", props, cardFace(name));
@@ -1073,7 +1111,15 @@ function cardTile(name, options = {}) {
     bindPointerDrag(el, () => StudioDragTargetUX.classifyPermanentDrag(options.objectId, name, state.pendingDecision, state.click, isAtLiveTail(), state.submitting, Boolean(state.ff && state.ff.on)));
   }
   if (groupView && groupView.menu) {
-    el.addEventListener("contextmenu", (event) => { event.preventDefault(); event.stopPropagation(); openGroupMenu(el, group); });
+    // right-click on the tile stays the card zoom of the page; the keyboard reaches the group menu
+    // with G (the right-click of the count badge below is the pointer route)
+    el.onkeydown = (event) => {
+      if (event.key !== "g" && event.key !== "G") return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openGroupMenu(el, group);
+    };
   }
   if (options.count > 1) {
     const badgeAction = groupView ? groupView.badgeAction : "none";
@@ -1083,17 +1129,23 @@ function cardTile(name, options = {}) {
         choose: "Attack with an exact number of these copies",
         fan: "Show the copies individually"
       };
-      const badge = h("span", { class: "badge count badge-all", role: "button", title: badgeTitles[badgeAction] }, `×${options.count}`);
+      const badge = h("span", { class: "badge count badge-all", title: badgeTitles[badgeAction] }, `×${options.count}`);
       badge.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); groupBadgeGesture(el, group, badgeAction); });
       badge.addEventListener("contextmenu", (event) => { event.preventDefault(); event.stopPropagation(); openGroupMenu(el, group); });
       el.append(badge);
+    } else if (groupView && groupView.disabledReason) {
+      el.append(h("span", { class: "badge count badge-disabled", title: groupView.disabledReason }, `×${options.count}`));
     } else {
       el.append(h("span", { class: "badge count" }, `×${options.count}`));
     }
   }
   if (options.sumPt) el.append(h("span", { class: "badge sumpt" }, options.sumPt));
-  if (options.pt) el.append(h("span", { class: `badge pt${options.damage ? " hurt" : ""}` }, options.pt));
-  if (options.counters) el.append(h("span", { class: "badge counter" }, options.counters));
+  if (options.pt) el.append(h("span", { class: "badge pt", title: "Power / toughness as the engine reports them" }, options.pt));
+  if (options.damage) el.append(h("span", { class: "badge damage-pill", title: "Damage marked on this permanent (the toughness above is not reduced)" }, options.damage));
+  if (Array.isArray(options.counters) && options.counters.length) {
+    el.append(h("span", { class: "badge-stack counter-stack" }, options.counters.slice(0, 2).map((pill) => h("span", { class: "badge counter-pill", title: pill.text }, pill.text)), options.counters.length > 2 ? h("span", { class: "badge counter-pill", title: options.counters.slice(2).map((pill) => pill.text).join(", ") }, `+${options.counters.length - 2}`) : null));
+  }
+  if (options.ownerMarker) el.append(h("span", { class: "badge owner-mark", title: `Owned by ${seatName(options.ownerMarker.ownerSeat)}, controlled by ${seatName(options.ownerMarker.controllerSeat)}` }, options.ownerMarker.text));
   if (manaPreviewSrc) el.append(h("span", { class: "badge mana-src", title: "Planned mana source (preview)" }, "💧"));
   const badge = options.combatBadge || clickBadge(options.objectId, entry);
   if (badge) {
@@ -1112,25 +1164,31 @@ function cardTile(name, options = {}) {
   return el;
 }
 function grouped(cards) {
-  // Identical permanents share one tile with a count. The grouping key covers exactly the
-  // per-copy state the bridge publishes in the frame (#1933 audit Q6; #1935, MP-05 partial
-  // form): name, tapped, power, toughness, damage, counters (canonical form) and face-down,
-  // plus the combat-preview component (a copy with a preview outcome splits: its per-copy
-  // outcome badge is display, not a click). Fields the bridge does not publish (summoning
-  // sickness, attachments, owner, phased-out, combat group) cannot split a group, so copies
-  // that differ only there still share a tile — the full 12-field key of the issue needs a
-  // bridge extension. A copy the current decision points at stays in its group (#1938,
-  // MP-13): the badge grammar addresses the copies deterministically — a tile click takes
-  // the first offered copy (or the one the engine asks about, via StudioBadgeUX.primaryId),
-  // the badge takes all of them, a right-click an exact number, and the fan shows single
-  // copies — so a click never has to guess between twins. Each entry also carries the member
-  // object ids (objectIds: one slot per member, in encounter order, null where the frame
-  // publishes no id) — the membership interface the badge grammar builds on.
+  // Identical permanents share one tile with a count (#1935, MP-05 partial form). The key covers
+  // the per-copy state the frame publishes (#1933 audit Q6): name, tapped, power, toughness, damage,
+  // counters (order-independent), face-down, and owner/controller seat. A field the frame does not
+  // publish is absent on every member and so cannot split a group; nothing is invented for it. The
+  // full 12-field key of the issue (summoning sickness, attachments, phased-out, combat group) needs
+  // a bridge extension. A permanent with a combat-preview outcome, and every face-down permanent,
+  // stays its own tile. A copy the current decision offers stays inside its group (#1938, MP-13):
+  // the badge grammar addresses single copies deterministically (the copy the engine asks about, the
+  // one offered copy, or the fan of single copies), so a click never has to guess between twins
+  // without splitting the group. Each entry also carries the member object ids (objectIds: one
+  // slot per member, in encounter order, null where the frame publishes no id), the membership
+  // interface the badge grammar builds on.
   const groups = new Map();
+  let position = 0;
   for (const card of cards) {
+    position += 1;
+    // a face-down permanent is never stacked: its tile stands alone
+    const faceDown = typeof StudioPermanentState !== "undefined"
+      ? StudioPermanentState.isFaceDown(card)
+      : (card.face_down === true || card.name === "(verdeckt)");
+    const faceDownOwn = faceDown ? (card.object_id || `face-down-${position}`) : null;
     const previewOwn = card.object_id && state.combatPreview && state.combatPreview.creatureOutcomes && state.combatPreview.creatureOutcomes[card.object_id] ? card.object_id : null;
     const countersKey = card.counters ? Object.keys(card.counters).sort().map((type) => [type, card.counters[type]]) : null;
-    const key = JSON.stringify([card.name, card.tapped, card.power, card.toughness, card.damage, countersKey, card.face_down === true, previewOwn]);
+    const seatKey = (seat) => (Number.isInteger(seat) ? seat : null);
+    const key = JSON.stringify([card.name, card.tapped, card.power, card.toughness, card.damage, countersKey, previewOwn, faceDownOwn, seatKey(card.owner_seat), seatKey(card.controller_seat)]);
     const entry = groups.get(key) || { card, count: 0, objectIds: [] };
     entry.count += 1;
     entry.objectIds.push(typeof card.object_id === "string" ? card.object_id : null);
@@ -1139,8 +1197,17 @@ function grouped(cards) {
   return [...groups.values()];
 }
 function permanentTile({ card, count, objectIds }, frame) {
-  const counters = card.counters ? Object.entries(card.counters).map(([type, amount]) => `${amount} ${type}`).join(", ") : null;
-  const pt = isCreature(card.name, card) ? `${card.power}/${card.toughness}${card.damage ? ` −${card.damage}` : ""}` : null;
+  if (typeof StudioPermanentState === "undefined") noteMissingModule("permanent_state.js");
+  const model = typeof StudioPermanentState !== "undefined"
+    ? StudioPermanentState.tileModel(card, isCreature(card.name, card))
+    : {
+        pt: null,
+        damage: null,
+        damageAmount: null,
+        counters: [],
+        faceDown: card.face_down === true || card.name === "(verdeckt)",
+        ownerMarker: null
+      };
   let attacking = false;
   let blocking = false;
   let targeted = false;
@@ -1169,14 +1236,16 @@ function permanentTile({ card, count, objectIds }, frame) {
     ? StudioBoardUX.stackWeight(count)
     : null;
   const sumPt = weight && weight.tier >= 3 && typeof StudioBoardUX !== "undefined" && StudioBoardUX.stackSumPT
-    ? StudioBoardUX.stackSumPT(card, count)
+    ? StudioBoardUX.stackSumPT(card, count, (state.facts[card.name] || {}).type_line)
     : null;
-  return cardTile(card.name, {
+  const tile = cardTile(card.name, {
     tapped: card.tapped,
     count,
-    pt,
-    damage: card.damage,
-    counters,
+    pt: model.pt,
+    damage: model.damage,
+    counters: model.counters,
+    ownerMarker: model.ownerMarker,
+    faceDown: model.faceDown,
     attacking,
     blocking,
     targeted,
@@ -1184,22 +1253,23 @@ function permanentTile({ card, count, objectIds }, frame) {
     scaleClass: weight ? weight.className : null,
     sumPt,
     objectId: count === 1 ? card.object_id : null,
-    // membership interface of #1935 (objectIds on the group entry), consumed by #1938: without
-    // it the group descriptor carries memberIds null and the badge grammar degrades to the
-    // tile click on the first offered copy — no id is ever invented here
     memberIds: count > 1 && Array.isArray(objectIds) ? objectIds : null,
+    // the group descriptor of the badge grammar (#1938); no id is invented for a missing slot
     group: count > 1
       ? { name: card.name, count, firstId: card.object_id || null, memberIds: Array.isArray(objectIds) ? objectIds : null }
       : null
   });
+  tile.classList.add("perm");
+  return tile;
 }
 
 // ---- group badge grammar (#1938, MP-13) -----------------------------------------------------
 // The wiring for StudioBadgeUX: gestures on a group tile become selections, a fan or an attack
-// plan. Every option id sent here was offered by the pending decision itself; the group layer
-// only chooses which offered copies a gesture means. Selections are applied in one pass (the
-// same invariants toggleOption keeps: only offered ids, never past the decision's limit is the
-// pure layer's job to compute — applyGroupSelection re-checks every id against the decision).
+// plan. Every option id used here was offered by the pending decision itself; the group layer only
+// chooses which offered copies a gesture means, never answers a decision on its own, and never
+// picks a copy for the human when the engine offers several (that is the fan). A selection is
+// only staged (state.selectedOptions, the same list toggleOption keeps) and the human confirms it
+// as before; the one automatic sequence is the attack plan the human started (below).
 function groupDescriptor(entry) {
   if (!entry || !(entry.count > 1)) return null;
   return {
@@ -1209,6 +1279,10 @@ function groupDescriptor(entry) {
     memberIds: Array.isArray(entry.objectIds) ? entry.objectIds : null
   };
 }
+// The tiles of one group entry: the group tile, or — while its fan is open — a collapse tile
+// followed by the single copies as ordinary tiles in the same row (so the row paging and its
+// alert pills keep working). Staged prompts that ask for several targets open the fan on their
+// own; the fan belongs to the decision and collapses back with it.
 function groupTiles(entry, cards, frame) {
   const group = groupDescriptor(entry);
   if (group && typeof StudioBadgeUX !== "undefined") {
@@ -1217,16 +1291,20 @@ function groupTiles(entry, cards, frame) {
     const fan = StudioBadgeUX.fanState(group, model, { open: state.fanOpen, collapsed: state.fanCollapsed }, state.selectedOptions, maxSel);
     if (fan.fan) {
       const view = model ? StudioBadgeUX.describeGroup(group, model, state.selectedOptions, maxSel) : null;
-      const head = h("div", { class: "fan-head" },
-        h("span", { class: "fan-title" }, `${group.name} ×${group.count}`),
-        view && view.pickedCount ? h("span", { class: "fan-picked" }, `${view.pickedCount} selected`) : null,
-        h("button", { type: "button", class: "small fan-collapse", onclick: () => collapseFan(fan.key) }, "Collapse"));
-      const tiles = [];
+      const collapse = h("button", {
+        type: "button", class: "perm fan-collapse", "data-fan-key": fan.key,
+        title: "Collapse the copies back into one tile",
+        onclick: () => collapseFan(fan.key)
+      }, h("b", null, `${group.name} ×${group.count}`), h("span", { class: "fan-picked" }, view && view.pickedCount ? `${view.pickedCount} selected` : "Collapse"));
+      const tiles = [collapse];
       for (const id of group.memberIds) {
         const card = cards.find((c) => c && c.object_id === id);
-        if (card) tiles.push(permanentTile({ card, count: 1, objectIds: [id] }, frame));
+        if (!card) continue;
+        const tile = permanentTile({ card, count: 1, objectIds: [id] }, frame);
+        tile.classList.add("fan-member");
+        tiles.push(tile);
       }
-      return [h("div", { class: "fan-cluster", "data-fan-key": fan.key }, head, ...tiles)];
+      return tiles;
     }
   }
   return [permanentTile(entry, frame)];
@@ -1238,17 +1316,24 @@ function openFan(group) {
   state.fanCollapsed = state.fanCollapsed.filter((k) => k !== key);
   closeBoardMenu(false);
   render();
+  const collapse = document.querySelector(`[data-fan-key="${key}"]`);
+  if (collapse) collapse.focus();
 }
 function collapseFan(key) {
   state.fanCollapsed = [...new Set([...state.fanCollapsed, key])];
   state.fanOpen = state.fanOpen.filter((k) => k !== key);
   render();
+  // the collapse tile that held the focus is gone: the group tile of this key takes it
+  const tile = document.querySelector(`[data-group-key="${key}"]`);
+  if (tile && typeof tile.focus === "function") tile.focus();
 }
 function applyGroupSelection(add, remove) {
   const pending = boardDecision();
   if (!pending) return;
+  // a changed selection disarms a pending misclick guard, as toggleOption does
+  if (typeof clearPrecommitArm === "function") clearPrecommitArm(); else state.precommitArm = null;
   const removeSet = new Set(remove.map(String));
-  let next = state.selectedOptions.filter((id) => !removeSet.has(String(id)));
+  const next = state.selectedOptions.filter((id) => !removeSet.has(String(id)));
   for (const id of add) {
     if (!next.includes(id) && offeredOption(id)) next.push(id);
   }
@@ -1294,14 +1379,29 @@ function openGroupMenu(anchor, group) {
   box.textContent = "";
   box.setAttribute("aria-label", `Copies of ${group.name}`);
   box.append(h("div", { class: "board-menu-title" }, `${group.name} ×${group.count}`));
-  const item = (label, fn) => h("button", { type: "button", role: "menuitem", class: "board-menu-item", onclick: () => { closeBoardMenu(false); fn(); } }, label);
+  const item = (label, fn) => h("button", { type: "button", role: "menuitem", class: "board-menu-item", onclick: (event) => { event.stopPropagation(); closeBoardMenu(false); fn(); } }, label);
+  const note = (text) => h("div", { class: "board-menu-note", role: "note" }, text);
   if (choices.kind === "attack") {
     for (const k of choices.counts) box.append(item(`Attack with exactly ${k} of ${group.count}`, () => openAttackDefenderMenu(anchor, group, k)));
+    box.append(note("The engine asks about one copy at a time; only copies it offers can attack."));
   } else if (choices.kind === "select") {
     for (const k of choices.counts) box.append(item(`Select exactly ${k} ${k === 1 ? "copy" : "copies"}`, () => applyExactK(group, k)));
-    box.append(item(`Select all ${choices.offeredCount} copies`, () => applyBadgeSelection(group)));
+    const allPossible = choices.counts.length;
+    if (view.badgeAction === "all" && allPossible >= 2) {
+      box.append(item(`Select all ${allPossible} possible copies`, () => applyBadgeSelection(group)));
+    } else if (allPossible >= 1) {
+      // "all" would be the same as "exactly 1" (or the decision's options do not map one to one):
+      // shown disabled with its reason instead of being a silent no-op
+      const reason = allPossible === 1 ? "This decision allows only one selection, so \"all\" is the same as exactly 1." : "The options of this decision do not map one to one onto these copies.";
+      box.append(h("button", { type: "button", role: "menuitem", class: "board-menu-item disabled", "aria-disabled": "true", title: reason, onclick: (event) => { event.stopPropagation(); toast(reason); } }, "Select all copies (unavailable)"));
+    }
+    if (allPossible < choices.offeredCount) {
+      const unit = allPossible === 1 ? "selection" : "selections";
+      box.append(note(allPossible ? `This decision allows at most ${allPossible} ${unit}, fewer than the ${choices.offeredCount} offered copies.` : "This decision allows no selection here."));
+    }
   }
   if (view.known && view.offeredCount >= 1) box.append(item("Pick a single copy…", () => openFan(group)));
+  if (!box.querySelector("button")) box.append(note(view.disabledReason || "The engine offers no action for these copies right now."));
   state.menu = { key: anchor && anchor.dataset ? anchor.dataset.clickKey : null };
   box.hidden = false;
   positionGroupMenu(box, anchor);
@@ -1318,7 +1418,7 @@ function openAttackDefenderMenu(anchor, group, k) {
   for (const defender of defenders) {
     box.append(h("button", {
       type: "button", role: "menuitem", class: "board-menu-item",
-      onclick: () => { closeBoardMenu(false); startAttackPlan(group, k, defender, pending); }
+      onclick: (event) => { event.stopPropagation(); closeBoardMenu(false); startAttackPlan(group, k, defender, pending); }
     }, localizeActionText(defender.label)));
   }
   state.menu = { key: anchor && anchor.dataset ? anchor.dataset.clickKey : null };
@@ -1344,12 +1444,15 @@ function startAttackPlan(group, k, defender, pending) {
     answered: 0
   };
   state.attackPlanAttempt = null;
+  // the render answers the decision on screen (it asks about a copy of this group) through
+  // maybeApplyAttackPlan, like any later declare-attacker decision
   render();
 }
-// The attack plan of #1938 answers declare-attacker decisions for the planned group, one offered
-// option at a time — the auto-pay shape: it fires only on a fresh decision, never while a submit
-// or fast-forward is running, and it ends the moment a decision does not match (StudioBadgeUX
-// decides), telling the human when fewer copies attacked than planned.
+// The attack plan answers declare-attacker decisions for the planned group one decision at a time,
+// each with the one option the decision itself offers for the creature it asks about and the
+// defender the human chose (StudioBadgeUX.attackPlanStep decides). It fires only on a fresh
+// decision (the auto-pay shape), never while a submit or fast-forward runs, and it ends the moment
+// a decision does not match, telling the human when fewer copies attacked than planned.
 function maybeApplyAttackPlan(pending) {
   const plan = state.attackPlan;
   if (!plan || !pending || state.submitting || state.ff.on) return false;
@@ -1363,11 +1466,22 @@ function maybeApplyAttackPlan(pending) {
     }
     return false;
   }
-  plan.remaining = step.remainingAfter;
-  plan.answered += 1;
+  // one send per decision; the plan advances only when the engine accepted the answer, and a refusal
+  // (or a send that did not happen) ends the plan, so no later decision is answered on its account
   state.attackPlanAttempt = pending.decision_id;
-  if (plan.remaining <= 0) state.attackPlan = null;
-  submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [step.optionId], ordering: [] });
+  submitHumanChoice({ decision_id: pending.decision_id, selected_option_ids: [step.optionId], ordering: [] }, {
+    onAccepted: () => {
+      if (state.attackPlan !== plan) return;
+      plan.answered += 1;
+      plan.remaining = step.remainingAfter;
+      if (plan.remaining <= 0) state.attackPlan = null;
+    },
+    onRejected: (why) => {
+      if (state.attackPlan !== plan) return;
+      state.attackPlan = null;
+      if (why !== "error") toast(`Attack plan stopped: ${plan.answered} of ${plan.total} copies of ${plan.name} attacked ${plan.defenderLabel}. The remaining copies are yours to declare by hand.`);
+    }
+  });
   return true;
 }
 
@@ -1378,29 +1492,30 @@ function toggleFocusSeat(seat) {
   closeBoardMenu(false);
   render();
 }
-// MP-22 (#1947): per-render layout projection (passing torch + arc roles), recomputed by
-// render() from the published frame and consumed by seatPanel. The pure models live in
-// StudioBoardUX (torchModel / arcLayoutModel); this holder only carries them to the panels.
-let viewLayout = { torch: null, arc: null };
-function syncLayoutToggle() {
-  const gridBtn = $("layout-grid");
-  const arcBtn = $("layout-arc");
-  if (gridBtn) gridBtn.setAttribute("aria-pressed", state.arcMode ? "false" : "true");
-  if (arcBtn) arcBtn.setAttribute("aria-pressed", state.arcMode ? "true" : "false");
-}
-function setArcMode(on) {
-  state.arcMode = Boolean(on);
-  syncLayoutToggle();
+// MP-25 (#1950): toggle the grudge web of one seat (its strongest directed
+// conflict arcs, engine-published commander damage only).
+function toggleGrudgeSeat(seat) {
+  state.grudgeSeat = Number.isInteger(seat) && state.grudgeSeat !== seat ? seat : null;
   closeBoardMenu(false);
   render();
 }
-// Turn direction as observed on the recorded frames up to the current one: the most
-// recent active-seat transition decides; without a direction-carrying transition the
-// torch runs clockwise as a display projection. The scan itself is the pure
-// StudioBoardUX.turnDirectionInfo; `observed` says whether the direction was really
-// observed — while it is false, the mode bar and the compass label mark the next
-// seat as projected. Display projection only — the engine alone owns the real
-// turn order.
+function fortressLineNode(fortress, lifeInfo) {
+  // The fill width is set as a DOM property, not an inline style attribute
+  // (the static guards ban inline style keys in the studio JS).
+  const fill = h("span", { class: "fortress-fill" });
+  fill.style.width = `${fortress.widthPct}%`;
+  return h("div", { class: `fortress-line tier-${fortress.tier}`, title: `Fortress line: ${lifeInfo.displayLife} life (logarithmic scale, full from 200)` }, fill);
+}
+// MP-22 (#1947): per-render torch projection, recomputed by renderView from the published frame and
+// consumed by seatPanel. The pure model lives in StudioBoardUX (torchModel). The torch is
+// geometry-free: it styles seats (colour/outline only) and adds a small compass to the phase bar;
+// it never switches the view, and the focus lock stays manual. (The horseshoe arc layout is a later
+// package, #1947 / build plan.)
+let viewLayout = { torch: null, compass: null };
+// Turn direction as observed on the recorded frames up to the current one (the pure
+// StudioBoardUX.turnDirectionInfo): without a direction-carrying transition the torch runs clockwise
+// as a display projection and `observed` is false, so the next seat is marked "projected".
+// Display only: the engine alone owns the real turn order.
 function turnDirectionState(frame) {
   const cur = frame && Number.isInteger(frame.active_seat) ? frame.active_seat : null;
   if (cur === null || !Array.isArray(frame.players) || !frame.players.length) {
@@ -1408,21 +1523,30 @@ function turnDirectionState(frame) {
   }
   if (typeof StudioBoardUX !== "undefined" && StudioBoardUX.turnDirectionInfo) {
     const last = Math.min(state.index, state.frames.length - 1);
+    const lostOf = (f) => (Array.isArray(f.players) ? f.players.filter((p) => p && p.lost).map((p) => p.seat) : []);
     const history = [];
-    for (let i = 0; i <= last; i++) history.push(state.frames[i] ? state.frames[i].active_seat : null);
+    for (let i = 0; i <= last; i++) {
+      const f = state.frames[i];
+      if (f) history.push({ seat: f.active_seat, lost: lostOf(f) });
+    }
+    history.push({ seat: cur, lost: lostOf(frame) }); // the live frame is not in state.frames
     return StudioBoardUX.turnDirectionInfo(history, cur, frame.players.length);
   }
   return { direction: 1, observed: false };
 }
-function buildTorchCompass(torch, nextProjected) {
+function buildTorchCompass(torch) {
   if (typeof document.createElementNS !== "function") return null;
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("class", "torch-compass");
   svg.setAttribute("viewBox", "0 0 100 100");
   svg.setAttribute("role", "img");
+  svg.setAttribute("data-torch", "compass");
+  const title = document.createElementNS(SVG_NS, "title");
+  title.textContent = `Turn order: ${seatName(torch.activeSeat)} is active${torch.nextSeat !== null ? ` · next: ${seatName(torch.nextSeat)} (projected)` : ""}`;
+  svg.append(title);
   svg.setAttribute(
     "aria-label",
-    `Turn order compass: ${seatName(torch.activeSeat)} is active${torch.nextSeat !== null ? `, ${seatName(torch.nextSeat)} is next${nextProjected ? " (projected)" : ""}` : ""}`
+    `Turn order compass: ${seatName(torch.activeSeat)} is active${torch.nextSeat !== null ? `, ${seatName(torch.nextSeat)} is next (projected)` : ""}`
   );
   const ring = document.createElementNS(SVG_NS, "circle");
   ring.setAttribute("class", "torch-ring");
@@ -1459,23 +1583,13 @@ function buildTorchCompass(torch, nextProjected) {
     circle.setAttribute("cy", String(node.y));
     circle.setAttribute("r", node.state === "active" ? "8" : "6.5");
     svg.append(circle);
-    const label = document.createElementNS(SVG_NS, "text");
-    label.setAttribute("class", `torch-node-label ${node.state}`);
-    label.setAttribute("x", String(node.x));
-    label.setAttribute("y", String(node.y));
-    label.setAttribute("dy", "0.35em");
-    label.textContent = String(node.seat + 1);
-    svg.append(label);
   }
   return svg;
 }
-// MP-17 (#1942): the ONE layout truth for grid, mode bar and panels alike — the
-// applied table renderView froze (state.appliedTable), or, before the first
-// freeze exists, the frame's current contraction model. Panels must read the
-// same fallback the grid uses: a rejoin whose very first render already sits
-// at the live tail with a decision open has no frozen table yet, and reading
-// the raw state.appliedTable there would show full panels under a contracted
-// grid until the prompt closes.
+// MP-17 (#1942): the ONE layout truth for the grid, the mode bar and the panels alike: the applied
+// table renderView froze (state.appliedTable), or, before the first freeze exists, the frame's own
+// contraction model (a rejoin whose very first render already sits at the live tail with a decision
+// open has no frozen table yet). The table contracts only when a seat is lost, never per AI turn.
 function effectiveTableLayout(frame, contractionModel) {
   if (state.appliedTable) return state.appliedTable;
   if (contractionModel) return contractionModel;
@@ -1483,37 +1597,29 @@ function effectiveTableLayout(frame, contractionModel) {
     ? StudioBoardUX.tableContractionModel(frame.players)
     : null;
 }
-// MP-25 (#1950): toggle the grudge web of one seat (its strongest directed
-// conflict arcs, engine-published commander damage only).
-function toggleGrudgeSeat(seat) {
-  state.grudgeSeat = Number.isInteger(seat) && state.grudgeSeat !== seat ? seat : null;
-  closeBoardMenu(false);
-  render();
-}
 function seatPanel(player, frame) {
   const info = seatInfo(player.seat);
-  // MP-17 (#1942): a seat whose elimination the applied layout has taken over renders
-  // as a slim memorial plaque instead of the full panel. renderView owns the applied
-  // layout and freezes it while a human decision is open, so a panel can never flip
-  // its shape mid-targeting. The finished end frame has no contraction layout
-  // (classic full table), exactly as renderView computes it for the grid.
+  // MP-17 (#1942): a seat the applied layout has taken over as eliminated renders as a slim memorial
+  // plaque (its plate, the published zone counts, and the honest "unknown" stamp data) instead of the
+  // full panel. renderView freezes the applied layout while a human decision is open, so a panel never
+  // changes shape mid-targeting; the finished end frame keeps the classic full table.
   const viewFinished = state.index === state.frames.length - 1 && !state.running;
   const layoutModel = viewFinished ? null : effectiveTableLayout(frame);
-  if (layoutModel && layoutModel.lostSeats.includes(player.seat)) {
-    return memorialPlaque(player, frame, info);
-  }
-  // MP-23 (#1948): AI seats get a commander-art playmat, a geometric seat emblem and, from
-  // turn 3, style tags derived purely from public counters (StudioBoardUX). Human seats keep
-  // the plain panel; a seat whose pilot the header does not name gets none of it, not a guess.
-  const isAiSeat = typeof StudioBoardUX !== "undefined" && StudioBoardUX.isAiSeatPilot(info.pilot);
-  const playmatName = isAiSeat && typeof StudioBoardUX !== "undefined"
+  const isPlaque = Boolean(layoutModel && layoutModel.lostSeats.includes(player.seat));
+  // MP-23 (#1948): AI seats get a commander-art playmat, a geometric seat emblem and, from turn 3,
+  // style tags derived purely from public counters (StudioBoardUX: lands on the battlefield,
+  // commander damage the engine published). Human seats keep the plain panel; a seat whose pilot
+  // the header does not name gets none of it, not a guess. The art is the commander's card image
+  // through the page's one card-image route (no referrer, public name only); it is background only.
+  const isAiSeat = typeof StudioBoardUX !== "undefined" && StudioBoardUX.isAiSeatPilot(info.pilot) && !state.humanSeats.includes(player.seat);
+  const playmatName = isAiSeat
     ? StudioBoardUX.playmatArtName([
         ...(Array.isArray(info.commanders) ? info.commanders : []),
         ...(((frame.commanders || {})[player.seat] || {}).commanders || []).map((c) => c && c.name),
         ...(player.command || []),
       ])
     : null;
-  const showPlaymat = Boolean(playmatName) && !state.noImage.has(playmatName);
+  const showPlaymat = Boolean(playmatName) && !state.noImage.has(playmatName) && !isPlaque;
   const playmatNode = showPlaymat
     ? (() => {
         const img = h("img", { class: "seat-playmat", alt: "", "aria-hidden": "true", loading: "lazy", referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(playmatName)}` });
@@ -1526,10 +1632,8 @@ function seatPanel(player, frame) {
         return img;
       })()
     : null;
-  const emblem = isAiSeat && typeof StudioBoardUX !== "undefined" ? StudioBoardUX.seatEmblem(player.seat) : null;
-  const styleTags = isAiSeat && typeof StudioBoardUX !== "undefined"
-    ? StudioBoardUX.seatStyleTags(frame, player.seat, isLand)
-    : [];
+  const emblem = isAiSeat ? StudioBoardUX.seatEmblem(player.seat) : null;
+  const styleTags = isAiSeat ? StudioBoardUX.seatStyleTags(frame, player.seat, (name) => { const fact = state.facts[name]; return fact && typeof fact.type_line === "string" ? isLand(name) : null; }) : [];
   const winners = (state.result && state.result.winner_seats) || [];
   const last = state.index === state.frames.length - 1 && !state.running;
   const isTargetSeat = Boolean(
@@ -1566,14 +1670,12 @@ function seatPanel(player, frame) {
     ? StudioBoardUX.detectCastingSeat(frame, atSeatLiveTail ? state.pendingDecision : null)
     : null;
   const seatCasting = Boolean(castingInfo && castingInfo.seat === player.seat && !player.lost);
-  const isFocused = !viewLayout.arc && state.focusSeat === player.seat;
-  const isCompactTile = !viewLayout.arc && state.focusSeat !== null && state.focusSeat !== player.seat;
-  // MP-22 (#1947): passing-torch spotlight + arc role for this seat (pure projection in
-  // StudioBoardUX, computed once per render into viewLayout).
+  const isFocused = state.focusSeat === player.seat;
+  const isCompactTile = state.focusSeat !== null && state.focusSeat !== player.seat;
+  // MP-22 (#1947): passing-torch spotlight of this seat (public: active seat, ring order)
   const torch = viewLayout.torch;
-  const isTorchActive = Boolean(torch && torch.activeSeat === player.seat);
-  const isTorchNext = Boolean(torch && torch.nextSeat === player.seat);
-  const arcSeat = viewLayout.arc && viewLayout.arc.roles ? viewLayout.arc.roles[player.seat] : null;
+  const isTorchActive = Boolean(torch && torch.activeSeat === player.seat && !isPlaque);
+  const isTorchNext = Boolean(torch && torch.nextSeat === player.seat && !player.lost && !isPlaque);
   const boardEmpty = !player.battlefield || player.battlefield.length === 0;
   const seatClick = seatEntry(player.seat);
   const seatAnswerable = Boolean(seatClick) && clickAction({ type: "seat", seat: player.seat }) !== "none";
@@ -1592,14 +1694,14 @@ function seatPanel(player, frame) {
     isTargetSeat && "attacked",
     tickerHit && "ticker-lethal-seat",
     boardEmpty && "board-empty",
+    state.humanSeats.includes(player.seat) && "own",
     isFocused && "focused",
     isCompactTile && "compact-tile",
-    showPlaymat && "has-playmat",
+    isPlaque && "plaque",
+    layoutModel && layoutModel.duel && !isPlaque && "duel-seat",
     isTorchActive && "torch-active",
     isTorchNext && "torch-next",
-    torch && !isTorchActive && !isTorchNext && !player.lost && "torch-rest",
-    arcSeat && `arc-${arcSeat.role}`,
-    layoutModel && layoutModel.duel && !player.lost && "duel-seat",
+    showPlaymat && "has-playmat",
     player.lost && "out",
     last && winners.includes(player.seat) && "winner"
   ].filter(Boolean).join(" ");
@@ -1624,33 +1726,30 @@ function seatPanel(player, frame) {
     lifeInfo.dangerLevel === "critical" && "critical low",
     lifeInfo.eliminated && "eliminated"
   ].filter(Boolean).join(" ");
-  const cmdMatrix = typeof StudioBoardUX !== "undefined"
-    ? StudioBoardUX.buildCommanderMatrix(frame, player.seat, seatName)
-    : null;
   // Scale Theatre fortress line (MP-27, #1952): logarithmic life line from 80, full at 200.
   const fortress = !player.lost && typeof StudioBoardUX !== "undefined" && StudioBoardUX.fortressLine
     ? StudioBoardUX.fortressLine(player.life)
     : null;
-  // Scale Theatre milestone plaques (MP-27, #1952): colour step at the 3/4-cast
-  // thresholds, one notch per published cast. Rendered outside commanderLine on purpose:
-  // that line is guard-locked to engine values only (the tax stays unknown there).
-  const plaqueNodes = cmdMatrix && typeof StudioBoardUX !== "undefined" && StudioBoardUX.commanderMilestonePlaque
-    ? cmdMatrix.owned.map((c) => {
-        const plaque = StudioBoardUX.commanderMilestonePlaque(c.casts);
+  // Scale Theatre milestone plaques (MP-27, #1952): colour step at the 6/8 cast-count
+  // thresholds, one notch per published cast. The cast counts come straight from the
+  // frame's published commander entries (buildCommanderMatrix was removed with table
+  // v2); the plaque line stays outside the plate on purpose: the engine does not
+  // report the tax itself, so no tax value is ever shown here.
+  const ownCommanders = frame.commanders && frame.commanders[player.seat]
+    ? (frame.commanders[player.seat].commanders || [])
+    : [];
+  const plaqueNodes = typeof StudioBoardUX !== "undefined" && StudioBoardUX.commanderMilestonePlaque
+    ? ownCommanders.map((c) => {
+        const casts = Number.isInteger(c.casts_from_command) ? c.casts_from_command : (Number.isInteger(c.casts) ? c.casts : null);
+        const plaque = StudioBoardUX.commanderMilestonePlaque(casts);
         return plaque
           ? h("span", {
               class: `tax-plaque ${plaque.level}`,
               title: `Milestone: ${plaque.notches} casts from the command zone — the engine does not report the tax itself.`
-            }, `${"✦".repeat(plaque.notches)} ${c.name}: ${plaque.notches} casts`)
+            }, `${"✦".repeat(plaque.notches)} ${c.name}: ${plaque.notches} Casts`)
           : null;
       }).filter(Boolean)
     : [];
-  // MP-17 (#1942): in the final duel the head-to-head balance replaces the full
-  // received-damage matrix in the two surviving panels (duelBalanceLine below).
-  const duelBalance = layoutModel && layoutModel.duel && !player.lost &&
-    typeof StudioBoardUX !== "undefined" && StudioBoardUX.duelBalanceModel
-    ? StudioBoardUX.duelBalanceModel(frame, player.seat, seatName)
-    : null;
   const grudgeWeb = typeof StudioBoardUX !== "undefined" && StudioBoardUX.buildGrudgeWeb
     ? StudioBoardUX.buildGrudgeWeb(frame, seatName)
     : null;
@@ -1668,168 +1767,136 @@ function seatPanel(player, frame) {
         ? `${seatCombatEff.certain ? "" : "≈ "}→ ${seatCombatEff.newLife} (${seatCombatEff.delta > 0 ? `+${seatCombatEff.delta}` : seatCombatEff.delta}${seatCombatEff.lethal ? " 💀" : ""})`
         : "≈ open")
     : null;
+  // status pills by priority; the plate shows the first two (the seat border and the title carry the rest)
+  const statusCandidates = [
+    player.lost && ["eliminated", h("span", { class: "pill bad", title: "This seat is out of the game" }, "eliminated")],
+    last && winners.includes(player.seat) && ["Winner", h("span", { class: "pill warn" }, "Winner")],
+    humanPending && ["your turn", h("span", { class: "pill warn" }, frame.players.length >= 5 ? "Your turn" : "It is your turn!")],
+    seatCasting && [castingInfo.label, h("span", { class: "pill casting", title: castingInfo.label }, "✨ Casting")],
+    seatWaiting && !humanPending && ["waiting for a decision", h("span", { class: "pill warn", title: "Waiting for a decision" }, "⏳ Waiting")],
+    isTargetSeat && ["attacked (target)", h("span", { class: "pill bad" }, "⚔️ Target")],
+    frame.active_seat === player.seat && ["active turn", h("span", { class: "pill good" }, "active turn")]
+  ].filter(Boolean);
+  // the plate shows the first one or two; the rest stay readable in its title, so no status is lost
+  const shownStatus = statusCandidates.slice(0, frame.players.length >= 5 ? 1 : 2);
+  const droppedStatus = statusCandidates.slice(shownStatus.length).map((entry) => entry[0]);
+  const narrowPlate = frame.players.length >= 5;
+  const ownSeat = state.humanSeats.includes(player.seat);
+  const commanderInfo = frame.commanders ? frame.commanders[player.seat] : null;
+  const poolNode = player.mana_pool
+    ? (typeof StudioPrompts !== "undefined" && StudioPrompts.renderManaPoolPips
+        ? StudioPrompts.renderManaPoolPips(h, player.mana_pool)
+        : h("span", { class: "stat" }, `Mana ${Object.entries(player.mana_pool).map(([color, amount]) => `${amount} ${POOL_COLORS[color] || color}`).join(", ")}`))
+    : null;
+  if (typeof StudioSeatPlate === "undefined") noteMissingModule("seat_plate.js");
+  // MP-25 (#1950): the grudge toggle rides in the plate's extra nodes, next to the focus button;
+  // the arcs themselves render as board links (drawGrudgeLinks) while state.grudgeSeat is this seat.
+  const grudgeNode = !isPlaque && grudgeArcs.length ? h("button", {
+    type: "button",
+    class: "seat-grudge-btn",
+    "aria-pressed": state.grudgeSeat === player.seat ? "true" : "false",
+    title: "Public conflict arcs for this seat — engine-published commander damage only",
+    onclick: () => toggleGrudgeSeat(player.seat)
+  }, state.grudgeSeat === player.seat ? "Hide grudges" : "Grudges") : null;
+  const plateArgs = {
+    seat: player.seat,
+    own: ownSeat,
+    lifeText: lifeInfo.displayLife,
+    danger: lifeInfo.dangerLevel,
+    name: ownSeat && !narrowPlate ? `${seatName(player.seat)} · You` : seatName(player.seat),
+    label: seatLabel(player.seat),
+    nameTitle: [seatLabel(player.seat), isTorchNext ? "Next in turn order" : null, info.deck_id, info.pilot === "Mensch" ? "Human" : null, info.style !== undefined && info.pilot !== "Mensch" ? `AI style ${info.style} (${info.style_name || ""})` : null, droppedStatus.length ? `Also: ${droppedStatus.join(", ")}` : null].filter(Boolean).join(" · "),
+    poison: player.poison,
+    chips: typeof StudioSeatPlate !== "undefined" ? StudioSeatPlate.markRises(StudioSeatPlate.damageChips(commanderInfo ? commanderInfo.received : []), player.seat) : [],
+    hasMatrix: Boolean(frame.commanders),
+    onMatrix: () => showCommanderMatrix(frame),
+    statusNodes: [seatDeltaPill, tickerHit ? h("span", { class: "pill bad ticker-lethal-chip", "data-ticker-lethal": String(player.seat), title: tickerHit.lethalText }, `💀 ${tickerHit.sumText}`) : null, ...shownStatus.map((entry) => entry[1])].filter(Boolean),
+    maxChips: narrowPlate ? 1 : 2,
+    extraNodes: [poolNode, grudgeNode].filter(Boolean),
+    pickNode: seatAnswerable ? h("button", {
+      type: "button",
+      class: `seat-pick${entryPicked(seatClick) ? " picked" : ""}`,
+      "data-click-key": `seat:${player.seat}`,
+      "aria-label": seatAria(player.seat, seatClick),
+      onclick: (event) => boardClick({ type: "seat", seat: player.seat }, event.currentTarget)
+    }, seatClickText(seatClick)) : null,
+    focusNode: isPlaque ? null : h("button", {
+      type: "button",
+      class: "seat-focus-btn",
+      "aria-pressed": isFocused ? "true" : "false",
+      title: isFocused ? "Back to the table grid" : `Show seat ${player.seat + 1} large in focus`,
+      onclick: () => toggleFocusSeat(player.seat)
+    }, isFocused ? "⊞" : "🔍", h("span", { class: "btn-text" }, isFocused ? " Grid" : " Focus"))
+  };
+  // if the seat-plate module failed to load, the plate degrades to life, name and the seat controls
+  // instead of taking the whole board render down with it
+  const plate = typeof StudioSeatPlate !== "undefined"
+    ? StudioSeatPlate.buildPlate(h, plateArgs)
+    : h("div", { class: `seat-plate danger-${lifeInfo.dangerLevel}` },
+        h("span", { class: lifeCls, "data-danger": lifeInfo.dangerLevel, title: "Life total" }, String(lifeInfo.displayLife)),
+        h("b", { class: `seat-name s${player.seat}`, title: plateArgs.nameTitle || plateArgs.name }, plateArgs.name),
+        plateArgs.label ? h("span", { class: "seat-label", title: plateArgs.label }, plateArgs.label) : null,
+        Number.isFinite(player.poison) && player.poison > 0 ? h("span", { class: "poison-pill", title: `${player.poison} poison counters` }, `☠ ${player.poison}`) : null,
+        ...plateArgs.statusNodes,
+        ...plateArgs.extraNodes,
+        plateArgs.pickNode,
+        plateArgs.focusNode);
+  const planButton = info.deck_plan ? h("button", { type: "button", class: "stat link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan") : null;
+  // the seat emblem and the public style tags sit in the stats column beside the plan link: the
+  // plate line is full (inline, they clipped the plate and truncated the seat name at 5-6 seats)
+  const emblemNode = emblem ? h("span", { class: `seat-emblem shape-${emblem.shape}`, "data-shape": emblem.shape, role: "img", "aria-label": emblem.label, title: emblem.label }) : null;
+  const tagNodes = styleTags.map((tag) => h("span", { class: "pill seat-tag", "data-tag": tag.kind, title: `${tag.label} — ${tag.title}`, "aria-label": tag.label }, tag.short || tag.label));
+  const planNode = emblemNode || tagNodes.length ? h("span", { class: "stat-tags" }, emblemNode, planButton, ...tagNodes) : planButton;
+  const stats = typeof StudioSeatPlate !== "undefined"
+    ? StudioSeatPlate.buildStats(h, {
+        own: ownSeat,
+        handCount: player.hand_count,
+        libraryCount: player.library_count,
+        yardNode: yard,
+        exileNode: exileStat,
+        planNode
+      })
+    : h("div", { class: "zone-stats" },
+        h("span", { class: "hand-count stat", title: "Cards in this hand" }, `Hand ${Number.isFinite(player.hand_count) ? player.hand_count : "—"}`),
+        h("span", { class: "stat" }, `Library ${Number.isFinite(player.library_count) ? player.library_count : "—"}`),
+        yard,
+        exileStat,
+        planNode);
+  if (isPlaque) {
+    // the dead board stays inspectable through the zone viewers; placement, loss reason and causer are
+    // A-22 data the bridge does not publish (#1905): stated as unknown, never derived from the order
+    return h("div", { class: classes, "data-seat": String(player.seat) },
+      plate,
+      h("div", { class: "plaque-stats" },
+        h("span", { class: "stat", title: "Cards in this hand, the count is public" }, `Hand ${Number.isFinite(player.hand_count) ? player.hand_count : "—"}`),
+        h("span", { class: "stat" }, `Library ${Number.isFinite(player.library_count) ? player.library_count : "—"}`),
+        yard,
+        exileStat),
+      h("div", { class: "plaque-unknown", title: "Placement, loss reason and causer are not published by the engine bridge (#1905), so they are shown as unknown instead of being derived." },
+        h("span", null, "Placement: unknown"), h("span", null, "·"), h("span", null, "Reason: unknown"), h("span", null, "·"), h("span", null, "Eliminated by: unknown")));
+  }
   const panel = h("div", { class: classes, "data-seat": String(player.seat) },
     playmatNode,
-    h("div", { class: "seat-head" },
-      h("span", { class: lifeCls, "data-danger": lifeInfo.dangerLevel }, String(lifeInfo.displayLife)),
-      seatDeltaPill,
-      emblem ? h("span", { class: `seat-emblem shape-${emblem.shape}`, "data-shape": emblem.shape, role: "img", "aria-label": emblem.label, title: emblem.label }) : null,
-      h("b", { class: `s${player.seat}` }, seatName(player.seat)),
-      h("span", null, seatLabel(player.seat)),
-      h("span", { class: "muted" }, info.deck_id || ""),
-      info.pilot === "Mensch" && h("span", { class: "pill good", title: "Controlled by you" }, "Human"),
-      humanPending && h("span", { class: "pill warn" }, "It is your turn!"),
-      seatWaiting && !humanPending && h("span", { class: "pill warn" }, "⏳ Waiting for a decision"),
-      seatCasting && h("span", { class: "pill casting" }, castingInfo.label),
-      frame.active_seat === player.seat && h("span", { class: "pill good" }, "active turn"),
-      isTorchNext && h("span", { class: "pill torch-next-pill", title: "Next in turn order" }, "Next"),
-      isTargetSeat && h("span", { class: "pill bad" }, "⚔️ Target"),
-      tickerHit && h("span", { class: "pill bad ticker-lethal-chip", "data-ticker-lethal": String(player.seat), title: tickerHit.lethalText }, `💀 ${tickerHit.sumText}`),
-      seatAnswerable && h("button", {
-        type: "button",
-        class: `seat-pick${entryPicked(seatClick) ? " picked" : ""}`,
-        "data-click-key": `seat:${player.seat}`,
-        "aria-label": seatAria(player.seat, seatClick),
-        onclick: (event) => boardClick({ type: "seat", seat: player.seat }, event.currentTarget)
-      }, seatClickText(seatClick)),
-      info.style !== undefined && info.pilot !== "Mensch" && h("span", { class: "pill", title: `AI style ${info.style} (${info.style_name || ""})` }, `Style ${info.style}`),
-      ...styleTags.map((tag) => h("span", { class: "pill seat-tag", "data-tag": tag.kind, title: tag.title }, tag.label)),
-      info.deck_plan && h("span", { class: "pill link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan"),
-      player.lost && h("span", { class: "pill bad" }, "eliminated"),
-      last && winners.includes(player.seat) && h("span", { class: "pill warn" }, "Winner"),
-      h("button", {
-        type: "button",
-        class: "seat-focus-btn",
-        "aria-pressed": isFocused ? "true" : "false",
-        title: isFocused ? "Back to the table grid" : `Show seat ${player.seat + 1} large in focus`,
-        onclick: () => toggleFocusSeat(player.seat)
-      }, isFocused ? "⊞ Grid" : "🔍 Focus"),
-      grudgeArcs.length ? h("button", {
-        type: "button",
-        class: "seat-grudge-btn",
-        "aria-pressed": state.grudgeSeat === player.seat ? "true" : "false",
-        title: "Public conflict arcs for this seat — engine-published commander damage only",
-        onclick: () => toggleGrudgeSeat(player.seat)
-      }, state.grudgeSeat === player.seat ? "Hide grudges" : "Grudges") : null),
-    fortress ? h("div", { class: `fortress-line tier-${fortress.tier}`, title: `Fortress line: ${lifeInfo.displayLife} life (logarithmic scale, full from 200)` },
-      h("span", { class: "fortress-fill", style: `width:${fortress.widthPct}%` })) : null,
-    h("div", { class: "seat-head" },
-      h("span", { class: "stat" }, `Hand ${player.hand_count ?? "?"}`),
-      h("span", { class: "stat" }, `Library ${player.library_count ?? "?"}`),
-      yard,
-      exileStat,
-      player.poison ? h("span", { class: "stat" }, `Poison ${player.poison}`) : null,
-      player.mana_pool
-        ? (typeof StudioPrompts !== "undefined" && StudioPrompts.renderManaPoolPips
-            ? StudioPrompts.renderManaPoolPips(h, player.mana_pool)
-            : h("span", { class: "stat" }, `Mana ${Object.entries(player.mana_pool).map(([color, amount]) => `${amount} ${POOL_COLORS[color] || color}`).join(", ")}`))
-        : null),
-    duelBalance ? duelBalanceLine(duelBalance) : (frame.commanders ? commanderLine(frame.commanders[player.seat] || { commanders: [], received: [] }, cmdMatrix) : null),
+    plate,
+    fortress ? fortressLineNode(fortress, lifeInfo) : null,
     plaqueNodes.length ? h("div", { class: "commander-line plaques" }, ...plaqueNodes) : null,
-    player.command.length ? h("div", null, h("div", { class: "zone-title" }, "Command zone"), h("div", { class: "cards" }, player.command.map((name, at) => cardTile(name, { small: true, objectId: (player.command_ids || [])[at] })))) : null,
-    h("div", { class: "zone-title" }, `Battlefield (${player.battlefield.length})`),
-    h("div", { class: "cards" }, others.flatMap((item) => groupTiles(item, otherCards, frame))),
-    lands.length ? h("div", { class: "cards lands" }, lands.flatMap((item) => groupTiles(item, landCards, frame))) : null);
-  // MP-22 (#1947): wing panels drop along the horseshoe arc (layout margin, so the arc
-  // never clips or overlaps the bay row); the lift comes from StudioBoardUX.arcLayoutModel.
-  if (arcSeat && arcSeat.role === "wing" && arcSeat.liftPx > 0 && panel.style) {
-    panel.style.marginTop = `${arcSeat.liftPx}px`;
-  }
+    permLine(player.seat, "others", [...commandTiles(player), ...others.flatMap((item) => groupTiles(item, otherCards, frame))]),
+    permLine(player.seat, "lands", lands.flatMap((item) => groupTiles(item, landCards, frame)), stats));
   return panel;
 }
-// MP-17 (#1942): the memorial plaque of an eliminated seat — a slim, still
-// inspectable stand-in for the dead board: seat identity, the published zone
-// counts with the usual zone viewers, the seat's commanders and the commander
-// damage it took (all engine-published frame values). The A-22 stamp data —
-// placement, loss reason and causer — is NOT published by the bridge (#1905),
-// so the plaque names all three as unknown; it never derives a placement from
-// the observed elimination order.
-function memorialPlaque(player, frame, info) {
-  const lifeInfo = typeof StudioBoardUX !== "undefined"
-    ? StudioBoardUX.lifeStatus(player)
-    : { displayLife: 0, dangerLevel: "eliminated", eliminated: true };
-  const isFocused = state.focusSeat === player.seat;
-  const classes = [
-    "seat",
-    "plaque",
-    "out",
-    isFocused && "focused",
-    state.focusSeat !== null && state.focusSeat !== player.seat && "compact-tile"
-  ].filter(Boolean).join(" ");
-  const yard = h("button", { type: "button", class: "stat link", title: "View graveyard", onclick: () => showZone(player, "graveyard") }, `Graveyard ${player.graveyard.length}`);
-  const exileList = player.exile || [];
-  const exileCount = player.exile_count || exileList.length;
-  const exileStat = exileCount
-    ? h("button", { type: "button", class: "stat link", title: "View exile", onclick: () => showZone(player, "exile") }, `Exile ${exileCount}`)
-    : null;
-  const cmdMatrix = typeof StudioBoardUX !== "undefined"
-    ? StudioBoardUX.buildCommanderMatrix(frame, player.seat, seatName)
-    : null;
-  const lands = grouped((player.battlefield || []).filter((card) => isLand(card.name)));
-  const others = grouped((player.battlefield || []).filter((card) => !isLand(card.name)));
-  return h("div", { class: classes, "data-seat": String(player.seat) },
-    h("div", { class: "seat-head" },
-      h("span", { class: "life eliminated", "data-danger": lifeInfo.dangerLevel }, String(lifeInfo.displayLife)),
-      h("b", { class: `s${player.seat}` }, seatName(player.seat)),
-      h("span", null, seatLabel(player.seat)),
-      h("span", { class: "muted" }, info.deck_id || ""),
-      h("span", { class: "pill bad" }, "Eliminated"),
-      h("button", {
-        type: "button",
-        class: "seat-focus-btn",
-        "aria-pressed": isFocused ? "true" : "false",
-        title: isFocused ? "Back to the table grid" : `Show seat ${player.seat + 1} large in focus`,
-        onclick: () => toggleFocusSeat(player.seat)
-      }, isFocused ? "⊞ Grid" : "🔍 Focus")),
-    h("div", { class: "seat-head" },
-      h("span", { class: "stat" }, `Hand ${player.hand_count ?? "?"}`),
-      h("span", { class: "stat" }, `Library ${player.library_count ?? "?"}`),
-      yard,
-      exileStat,
-      player.poison ? h("span", { class: "stat" }, `Poison ${player.poison}`) : null),
-    frame.commanders ? commanderLine(frame.commanders[player.seat] || { commanders: [], received: [] }, cmdMatrix) : null,
-    (player.battlefield || []).length ? h("div", null,
-      h("div", { class: "zone-title" }, `Battlefield (${player.battlefield.length})`),
-      h("div", { class: "cards" }, others.map((item) => permanentTile(item, frame))),
-      lands.length ? h("div", { class: "cards lands" }, lands.map((item) => permanentTile(item, frame))) : null) : null,
-    h("div", {
-      class: "plaque-unknown",
-      title: "Placement, loss reason and causer are A-22 data: the bridge does not publish them (#1905), so the plaque says unknown instead of deriving them."
-    },
-      h("span", null, "Placement: unknown"),
-      h("span", null, "·"),
-      h("span", null, "Reason: unknown"),
-      h("span", null, "·"),
-      h("span", null, "Eliminated by: unknown")));
+// one battlefield row: tiles in a single line, paged with the pills by table_layout.js (#1933)
+function permLine(seat, key, tiles, side) {
+  return h("div", { class: `perm-line ${key}` }, h("div", { class: "perm-row", "data-row-key": `${seat}:${key}` }, tiles), side || null);
 }
-
-// MP-17 (#1942): the duel balance shown in each surviving panel instead of the
-// full commander matrix — commander damage between the two duelists only, per
-// single commander (engine values, never summed across commanders).
-function duelBalanceLine(balance) {
-  const chip = (row, verb) => h("span", {
-    class: `cmd-dmg-chip${row.level === "lethal" ? " lethal" : row.level === "warn" ? " warn" : ""}`,
-    "data-dmg-level": row.level,
-    title: "Commander damage of this one commander, value published by the engine"
-  }, `${row.total} ${verb} ${row.fromName}`, row.badgeText ? ` ${row.badgeText}` : null);
-  if (!balance.commanderDataKnown) {
-    return h("div", { class: "commander-line duel-balance" },
-      h("span", { class: "muted" }, "Duel balance: commander damage unknown — the engine publishes none in this frame"));
-  }
-  return h("div", { class: "commander-line duel-balance" },
-    h("span", { class: "muted" }, `Duel balance vs ${balance.opponentLabel}:`),
-    h("div", { class: "cmd-dmg-matrix" },
-      h("span", { class: "muted" }, "taken:"),
-      ...(balance.takenFromOpponent.length
-        ? balance.takenFromOpponent.map((r) => chip(r, "from"))
-        : [h("span", { class: "cmd-dmg-chip" }, "none")])),
-    h("div", { class: "cmd-dmg-matrix" },
-      h("span", { class: "muted" }, "dealt:"),
-      ...(balance.dealtToOpponent.length
-        ? balance.dealtToOpponent.map((r) => chip(r, "by"))
-        : [h("span", { class: "cmd-dmg-chip" }, "none")])));
+// the command zone stays clickable as before; it now sits first in the row as a marked tile
+function commandTiles(player) {
+  return (player.command || []).map((name, at) => {
+    const tile = cardTile(name, { objectId: (player.command_ids || [])[at], title: `${name} (command zone)` });
+    tile.classList.add("perm", "cmd");
+    tile.append(h("span", { class: "badge cmd-mark", title: "In the command zone" }, "CMD"));
+    return tile;
+  });
 }
-
 function seatAria(seat, entry) {
   const options = entry.optionIds.map(offeredOption).filter(Boolean);
   const who = `${seatName(seat)} (${seatLabel(seat)})`;
@@ -1913,37 +1980,32 @@ function commanderRows(ps) {
       seatRow(target).received.push({ fromSeat: owner, fromName: typeof entry.name === "string" ? entry.name : "?", total: hit.total });
     }
   }
-  // A status whose entries resolve to no seat at this table is as unknown as no
-  // status at all: returning the empty object here would let the caller freeze
-  // it and call the commander end state known, so the seats would read "none"
-  // where nothing was ever recorded.
-  return Object.keys(bySeat).length ? bySeat : null;
+  return bySeat;
 }
-function commanderLine(info, matrix) {
-  if (!info) return null;
-  const owned = info.commanders.map((c) => h("span", { class: "stat", title: "The engine reports the casts from the command zone, but no commander tax: the page does not work it out." },
-    `${c.name}: ${c.casts === null ? "Casts unknown" : `${c.casts}× from the command zone`} · Tax unknown`));
-  let matrixNodes;
-  if (matrix && Array.isArray(matrix.rows)) {
-    matrixNodes = matrix.rows.length
-      ? matrix.rows.map((r) => h("span", {
-          class: `cmd-dmg-chip${r.level === "lethal" ? " lethal" : r.level === "warn" ? " warn" : ""}`,
-          "data-dmg-level": r.level,
-          title: "Combat damage from this commander to this player, value from the engine (never summed across different commanders)"
-        }, `${r.total} from ${r.fromName} (${r.seatLabel})`, r.badgeText ? ` ${r.badgeText}` : null))
-      : [h("span", { class: "cmd-dmg-chip", title: "The engine reports no commander damage to this player" }, "none")];
-  } else {
-    matrixNodes = info.received.length
-      ? info.received.map((r) => h("span", { class: "stat", title: "Combat damage from this commander to this player, value from the engine" }, `${r.total} from ${r.fromName} (${seatName(r.fromSeat)})`))
-      : [h("span", { class: "stat", title: "The engine reports no commander damage to this player" }, "none")];
+// The matrix of all seats in one dialog: the engine's own totals per commander, a dash where it reported none.
+function showCommanderMatrix(frame) {
+  finishConfirmModal(false);
+  const box = $("modal-box"); box.textContent = ""; box.className = "plain"; box.dataset.zone = "";
+  if (typeof StudioSeatPlate === "undefined") {
+    box.append(
+      h("p", { class: "muted" }, "Commander damage matrix unavailable (seat plate module not loaded)."),
+      h("p", null, h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Close")));
+    $("modal").hidden = false;
+    return;
   }
-  return h("div", { class: "commander-line" }, ...owned, h("div", { class: "cmd-dmg-matrix" }, h("span", { class: "muted" }, "Commander damage received:"), ...matrixNodes));
+  const model = StudioSeatPlate.matrix(frame.commanders, frame.players.map((p) => p.seat));
+  box.append(...StudioSeatPlate.buildMatrixDialog(h, model, seatName, () => { $("modal").hidden = true; }));
+  $("modal").hidden = false;
 }
 function pilotStateToFrame(pending) {
   const ps = (pending && pending.pilot_state) || {};
   const playersRaw = Array.isArray(ps.players) ? ps.players : [];
   const activeId = ps.active_player_id;
   let activeSeat = null;
+  const seatOfPlayerId = (playerId) => {
+    const found = typeof playerId === "string" ? playersRaw.find((q) => q && q.player_id === playerId) : null;
+    return found && Number.isInteger(found.seat) ? found.seat : null;
+  };
   const players = playersRaw.map((p) => {
     if (activeId && p.player_id === activeId) activeSeat = p.seat;
     const cardName = (c) => (c && c.face_down ? "(verdeckt)" : (c && c.name) || "?");
@@ -1972,12 +2034,18 @@ function pilotStateToFrame(pending) {
           object_id: c && typeof c.object_id === "string" ? c.object_id : null,
           name: cardName(c),
           tapped: Boolean(c.tapped),
-          face_down: Boolean(c && c.face_down),
           power: c.power,
           toughness: c.toughness,
           damage: c.damage
         };
         if (counters) rowCard.counters = counters;
+        // as the engine sends them: a face-down permanent is flagged, the controller and (when the frame
+        // carries it) the owner are named by seat; nothing is inferred
+        if (c && c.face_down === true) rowCard.face_down = true;
+        const controllerSeat = seatOfPlayerId(c && c.controller_id);
+        if (controllerSeat !== null) rowCard.controller_seat = controllerSeat;
+        const ownerSeat = seatOfPlayerId(c && c.owner_id);
+        if (ownerSeat !== null) rowCard.owner_seat = ownerSeat;
         return rowCard;
       }),
       graveyard: (p.graveyard || []).map(cardName),
@@ -2067,8 +2135,11 @@ function renderPrecommitGuard() {
   box.hidden = false;
 }
 
+// opts.onAccepted / opts.onRejected (the attack plan of #1938): the plan counts an answer only once
+// the engine accepted it, and any path that does not send or is refused ends the plan.
 async function submitHumanChoice(payload, opts) {
-  if (!state.gameId || !state.pendingDecision || state.submitting) return;
+  const rejected = (why) => { if (opts && typeof opts.onRejected === "function") opts.onRejected(why); };
+  if (!state.gameId || !state.pendingDecision || state.submitting) { rejected("not-sent"); return; }
   if (!(opts && opts.autoPassReason) && typeof StudioPreCommitUX !== "undefined") {
     const guard = StudioPreCommitUX.evaluateGuard(state.pendingDecision, payload.selected_option_ids, state.facts);
     if (guard) {
@@ -2088,6 +2159,7 @@ async function submitHumanChoice(payload, opts) {
         state.precommitArm = machine ? machine.current() : { signature, ...record };
         renderPrecommitGuard();
         toast(guard.message, 6000);
+        rejected("guard");
         return;
       }
       state.precommitArm = null; // the identical second send confirms; the arm is consumed
@@ -2109,6 +2181,7 @@ async function submitHumanChoice(payload, opts) {
       logAutoPass: appendAutoPassLog,
       keepReply: (answer) => { reply = answer; }
     }, sent, opts);
+    if (opts && typeof opts.onAccepted === "function") opts.onAccepted();
     state.selectedOptions = [];
     state.orderList = [];
     if (typeof clearPrecommitArm === "function") clearPrecommitArm(); else state.precommitArm = null;
@@ -2122,6 +2195,7 @@ async function submitHumanChoice(payload, opts) {
       ? `The engine did not accept this answer (${error.message}). The decision has probably changed in the meantime; the table is being reloaded, please choose again.`
       : `Decision rejected: ${error.message}`, 8000);
     endFastForward(`the engine did not accept the answer (${error.message})`);
+    rejected("error");
     state.selectedOptions = [];
     if (typeof clearPrecommitArm === "function") clearPrecommitArm(); else state.precommitArm = null;
     if (stale) { try { await loadMore(); } catch (reloadError) { /* the next poll tries again */ } }
@@ -2290,6 +2364,112 @@ function renderSpectatorStatus() {
   box.hidden = true;
   box.className = "spectator-status";
   box.textContent = "";
+}
+// MP-24 (#1949): table-overview panel in the side rail. The toggle switches this panel
+// between the threat board (public telemetry per seat) and the combined commander-damage
+// view; the per-seat commander line on the table itself is untouched. All values come
+// from StudioBoardUX.buildThreatBoard over the current frame — published values only,
+// and the mana dimension stays "not published" (Bridge-Schema-Audit #1933 Q7), it is
+// never estimated from lands, the mana pool, or card text.
+let threatPanelView = "threat";
+function threatFillNode(seat, width) {
+  // The fill width is set as a DOM property, not an inline style attribute
+  // (the static guards ban inline style keys in the studio JS).
+  const fill = h("span", { class: `threat-fill s${seat}` });
+  fill.style.width = `${width}%`;
+  return fill;
+}
+function threatRawTitle(board, row) {
+  const parts = board.dimensions.map((dim) => `${dim.label} ${row.values[dim.key] === null ? "unknown" : row.values[dim.key]}`);
+  parts.push("Mana (open/total) not published");
+  return parts.join(" · ");
+}
+function renderThreatPanel(frame) {
+  const box = $("threat-panel");
+  if (!box) return;
+  if (!frame || !Array.isArray(frame.players) || !frame.players.length || typeof StudioBoardUX === "undefined" || !StudioBoardUX.buildThreatBoard) {
+    box.hidden = true;
+    box.textContent = "";
+    return;
+  }
+  const board = StudioBoardUX.buildThreatBoard(frame, {
+    seatNameFn: seatName,
+    isLandName: (name) => isLand(name),
+    isCreatureCard: (name, card) => isCreature(name, card)
+  });
+  box.hidden = false;
+  box.textContent = "";
+  const tabButton = (view, label) => h("button", {
+    type: "button",
+    class: `threat-tab${threatPanelView === view ? " active" : ""}`,
+    "aria-pressed": threatPanelView === view ? "true" : "false",
+    onclick: () => { threatPanelView = view; render(); }
+  }, label);
+  box.append(h("div", { class: "threat-head" },
+    h("h3", null, "Table overview"),
+    h("div", { class: "threat-tabs", role: "group", "aria-label": "Table overview view" },
+      tabButton("threat", "Threat board"),
+      tabButton("matrix", "Commander damage"))));
+  if (threatPanelView === "matrix") {
+    // The rows read the published commander facts directly (frame.commanders,
+    // projected by commanderRows): the per-seat matrix helper was removed from
+    // board_ux.js with table v2, whose seat plates carry the same published
+    // data as damage chips. Pairwise per single commander, never summed.
+    const wrap = h("div", { class: "threat-matrix" });
+    for (const player of frame.players) {
+      const info = frame.commanders ? frame.commanders[player.seat] : null;
+      if (!info || typeof info !== "object") continue;
+      const rows = (Array.isArray(info.received) ? info.received : [])
+        .map((hit) => {
+          const total = hit && Number.isFinite(hit.total) ? Number(hit.total) : 0;
+          return {
+            fromSeat: hit && Number.isInteger(hit.fromSeat) ? hit.fromSeat : null,
+            fromName: hit && typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?",
+            total,
+            level: total >= 21 ? "lethal" : total >= 15 ? "warn" : "normal",
+          };
+        })
+        .sort((a, b) => b.total - a.total || (a.fromSeat ?? 99) - (b.fromSeat ?? 99));
+      wrap.append(h("div", { class: "threat-matrix-row" },
+        h("b", { class: `s${player.seat}` }, seatName(player.seat)),
+        rows.length
+          ? rows.map((hit) => h("span", {
+              class: `pill threat-cmd${hit.level === "lethal" ? " lethal" : hit.level === "warn" ? " warn" : ""}`,
+              title: `Commander damage received from ${hit.fromName}`
+            }, `${hit.fromName}: ${hit.total}`))
+          : h("span", { class: "muted" }, "no commander damage received")));
+    }
+    if (!wrap.children.length) wrap.append(h("div", { class: "muted" }, "Commander damage is not published for this frame."));
+    box.append(wrap);
+    return;
+  }
+  const list = h("div", { class: "threat-rows" });
+  for (const row of board.rows) {
+    const cells = board.dimensions.map((dim) => {
+      const value = row.values[dim.key];
+      const width = row.barWidths[dim.key];
+      return h("div", { class: "threat-dim", title: `${dim.label}: ${value === null ? "unknown" : value}` },
+        h("span", { class: "threat-dim-label" }, dim.label),
+        h("span", { class: "threat-dim-value" }, value === null ? "?" : String(value)),
+        h("span", { class: "threat-bar" }, width === null ? null : threatFillNode(row.seat, width)));
+    });
+    // The mana dimension is shown as not published, never as a number: the bridge does
+    // not serialise producible colours per land (#1933 Q7), and a count of untapped
+    // lands would be an estimate, not the published value.
+    cells.push(h("div", { class: "threat-dim threat-mana", title: "Mana (open/total): not published by the engine" },
+      h("span", { class: "threat-dim-label" }, "Mana (open/total)"),
+      h("span", { class: "threat-dim-value muted" }, "not published")));
+    list.append(h("div", { class: `threat-row${row.lost ? " out" : ""}`, "data-seat": String(row.seat) },
+      h("div", { class: "threat-seat" },
+        h("b", { class: `s${row.seat}` }, seatName(row.seat)),
+        row.lost ? h("span", { class: "pill bad" }, "eliminated") : null,
+        row.wreath
+          ? h("span", { class: "pill threat-wreath", title: `Board & resource leader — ${threatRawTitle(board, row)}` }, "👑 Board & resource leader")
+          : null),
+      ...cells));
+  }
+  box.append(list);
+  box.append(h("div", { class: "muted threat-note" }, "Public values only. The wreath marks a board & resource lead, not a win chance. Mana by colour is not published by the engine."));
 }
 function renderHumanDecision() {
   const panel = $("human-decision");
@@ -2610,6 +2790,7 @@ function renderBridgeBanner() {
   }
   const jarShort = header.bridge_jar_sha256 ? String(header.bridge_jar_sha256).slice(0, 12) : "–";
   banner.textContent = `BRIDGE_AHEAD_OF_QUALIFICATION · Bridge JAR ${jarShort} · Status ${header.bridge_qualification_state || "unknown"} (not covered by the sealed epoch)`;
+  banner.title = banner.textContent;
   banner.hidden = false;
 }
 
@@ -2845,9 +3026,9 @@ function renderManaStageBar(frame, atLiveTail) {
       actions.append(h("button", {
         type: "button",
         disabled: state.submitting,
-        title: "Tastatur: Z",
+        title: "Keyboard: Z",
         onclick: triggerCancelManaPayment
-      }, cancelBtnLabel), h("span", { class: "muted" }, "Taste Z"));
+      }, cancelBtnLabel), h("span", { class: "muted" }, "Key Z"));
     }
   } else if (staged && pending && pending.decision_class === "priority" && state.humanSeats.includes(pending.seat)) {
     const liveInfo = (snapshotStore().annotation(frame, "handClassified") || []).find((c) => (staged.objectId && c.objectId === staged.objectId) || c.name === staged.name);
@@ -3188,7 +3369,9 @@ function renderPhaseBar(frame, atLiveTail) {
   const waitBox = h("div", { class: "phase-waiting" },
     timeline.turn !== null ? h("span", { class: "pill" }, `Turn ${timeline.turn}`) : null,
     h("span", { class: waitCls, "data-waiting-seat": waitInfo.waitingSeat !== null ? String(waitInfo.waitingSeat) : "" }, waitInfo.bannerText));
-  bar.append(track, waitBox);
+  // MP-22 (#1947): the passing-torch compass sits in the free space of the phase bar (the controls
+  // row keeps its width): ring + arrow only, no numerals
+  if (viewLayout.compass) bar.append(track, viewLayout.compass, waitBox); else bar.append(track, waitBox);
   bar.hidden = false;
 }
 
@@ -3251,6 +3434,34 @@ function renderDecisionBar(frame, atLiveTail) {
   bar.hidden = false;
 }
 
+// #1904: display-only grouping of identical abilities on the stack. The group key is built
+// ONLY from fields the frame itself publishes for each stack object (bridge redactor:
+// object_id, name, face_down, controller_id — XmageFullGameStateRedactor) as projected by
+// StudioPlayP1a.buildStackRail: the controller id, the verbatim published name (for an
+// ability that is the engine text "stack ability (<label>)", source included exactly where
+// the engine prints it) and the published targets. Nothing is parsed out of the text and no
+// source identity is guessed — the frame publishes no source-object id for stack objects,
+// so a group states only: this published label appears N times for the same controller with
+// the same published targets. Only consecutive runs are grouped, so the visible order stays
+// exactly the engine's order; spells and face-down objects always keep their own row, and
+// the underlying rail list is never changed.
+function stackGroupKey(item) {
+  if (!item || !item.isAbility || item.faceDown) return null;
+  if (!item.name || !item.controllerId) return null;
+  const targets = Array.isArray(item.targets) ? item.targets.join("\u0001") : "";
+  return [item.controllerId, item.name, targets].join("\u0000");
+}
+function groupStackRail(rail) {
+  const groups = [];
+  for (const item of Array.isArray(rail) ? rail : []) {
+    const key = stackGroupKey(item);
+    const last = groups[groups.length - 1];
+    if (key && last && last.key === key) last.items.push(item);
+    else groups.push({ key, items: [item] });
+  }
+  return groups;
+}
+
 function renderStackRail(frame, atLiveTail) {
   const stack = $("stack");
   if (!stack) return;
@@ -3285,21 +3496,29 @@ function renderStackRail(frame, atLiveTail) {
   // (grid mode), and the seat panels below it are the dim targets.
   const gameEl = $("game");
   if (gameEl && gameEl.classList) gameEl.classList.toggle("stack-war-dim", war.active);
-  if (war.active) {
-    stack.append(h("div", { class: "stack-war-banner", role: "status" },
-      `⚔ STACK WAR · Depth ${war.depth} · ${war.seatCount} seats · ${"●".repeat(war.ladder)}${"○".repeat(5 - war.ladder)}`));
+  // The banner is a status element of its own, beside the list: a role="list" holds list items only.
+  const warBanner = $("stack-war-banner");
+  if (warBanner) {
+    warBanner.hidden = !war.active;
+    warBanner.textContent = war.active
+      ? `⚔ STACK WAR · Depth ${war.depth} · ${war.seatCount} seats · ${"●".repeat(war.ladder)}${"○".repeat(5 - war.ladder)}`
+      : "";
   }
+  if (typeof StudioStackRail !== "undefined") StudioStackRail.applyTab(StudioStackRail.chooseTab(rail.length, state.sideTab || null));
   if (!rail.length) {
     stack.append(h("span", { class: "muted" }, "empty"));
     return;
   }
-  for (const item of rail) {
+  for (const group of groupStackRail(rail)) {
+    const item = group.items[0];
+    const groupCount = group.items.length;
     const cardZoomName = item.zoomCardName || (!item.faceDown && !item.isAbility && item.name ? item.name : null);
     const body = h("div", { class: "stack-item-body" },
       h("div", { class: "stack-item-head" },
         item.orderLabel ? h("span", { class: "stack-order-badge" }, item.orderLabel) : (item.isTop && h("span", { class: "pill warn" }, "oben")),
         item.kindLabel ? h("span", { class: "pill" }, item.kindLabel) : null,
         h("span", { class: "stack-item-name" }, item.displayName),
+        groupCount > 1 ? h("span", { class: "pill stack-group-count", "data-group-count": String(groupCount) }, `×${groupCount}`) : null,
         cardZoomName && typeof showCardZoom === "function" && h("button", {
           type: "button",
           class: "zoom-mini-btn",
@@ -3314,10 +3533,11 @@ function renderStackRail(frame, atLiveTail) {
       ? null
       : cardTile(item.faceDown ? "(verdeckt)" : item.name, { small: true, objectId: item.objectId });
     const rowEl = h("div", {
-      class: `stack-item${item.isTop ? " top" : ""}`,
+      class: `stack-item${item.isTop ? " top" : ""} ${typeof StudioStackRail !== "undefined" ? StudioStackRail.edgeClass(item.controllerSeat) : ""}`.trim(),
       role: "listitem",
       "data-stack-order": String(item.orderNumber || ""),
       "data-stack-object-id": item.objectId || null,
+      "data-stack-group-count": groupCount > 1 ? String(groupCount) : null,
       onclick: cardZoomName && typeof showCardZoom === "function"
         ? (event) => {
             if (event && event.shiftKey) return;
@@ -3351,8 +3571,11 @@ function fireShockwave(seat) {
   const panel = document.querySelector(`[data-seat="${seat}"]`);
   if (!canvas || !panel || !canvas.getContext) return;
   const rect = panel.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
+  // The ring belongs to its seat: radius and centre come from the panel, and the drawing is
+  // clipped to the panel as well, so it never reaches the neighbouring seats.
+  const ring = typeof StudioBoardUX !== "undefined" && StudioBoardUX.shockwaveRing ? StudioBoardUX.shockwaveRing(rect) : null;
+  if (!ring) return;
+  const { cx, cy } = ring;
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
   const ctx = canvas.getContext("2d");
@@ -3361,7 +3584,7 @@ function fireShockwave(seat) {
   shockwaveRunning = true;
   const started = performance.now();
   const duration = 240;
-  const maxR = Math.max(rect.width, rect.height) * 0.75;
+  const maxR = ring.maxR;
   const step = (nowMs) => {
     const t = (nowMs - started) / duration;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -3369,13 +3592,17 @@ function fireShockwave(seat) {
       shockwaveRunning = false;
       return;
     }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(rect.left, rect.top, rect.width, rect.height);
+    ctx.clip();
     ctx.beginPath();
     ctx.arc(cx, cy, Math.max(1, maxR * t), 0, Math.PI * 2);
     ctx.globalAlpha = 0.85 * (1 - t);
     ctx.strokeStyle = gold;
     ctx.lineWidth = 3 * (1 - t) + 1;
     ctx.stroke();
-    ctx.globalAlpha = 1;
+    ctx.restore();
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -3504,193 +3731,12 @@ function renderPostgameCardList(title, cards, revisionId) {
               }, "Replace this card →"))))
       : h("p", { class: "muted" }, "None"));
 }
-// Bold-UX C4 (#2031): the match report inside the postgame sheet — winner stage, end
-// balance, arch-enemy line, key moments and the report actions. The model is
-// StudioBoardUX.buildMatchReport: pure projections of the recorded frames plus the
-// commander end state frozen while the game was watched live (state.liveCommanders).
-// A game opened from the list has no frozen end state, so its commander columns read
-// "not recorded" — never a value loaded or invented afterwards. Without the model
-// (node harnesses lift this file without board_ux.js) the sheet keeps its plain form.
-function renderMatchReport(postgame, gameId) {
-  if (typeof StudioBoardUX === "undefined" || typeof StudioBoardUX.buildMatchReport !== "function") return null;
-  const frames = Array.isArray(state.frames) ? state.frames : [];
-  const infos = frames.map((frame) =>
-    typeof StudioBoardUX.classifyLogEntry === "function"
-      ? StudioBoardUX.classifyLogEntry(frame, answer(frame), state.facts)
-      : null);
-  const tableSeats = Array.isArray(postgame.table_seats) ? postgame.table_seats : [];
-  const commanderNamesBySeat = {};
-  const deckBySeat = {};
-  for (const row of tableSeats) {
-    if (!row || !Number.isInteger(row.seat)) continue;
-    if (Array.isArray(row.commanders) && row.commanders.length) commanderNamesBySeat[row.seat] = row.commanders;
-    if (typeof row.deck_id === "string" && row.deck_id) deckBySeat[row.seat] = row.deck_id;
-  }
-  const commandersEnd = state.liveCommandersGameId && state.liveCommandersGameId === gameId
-    ? state.liveCommanders
-    : null;
-  if (commandersEnd) {
-    for (const [seatKey, info] of Object.entries(commandersEnd)) {
-      const seat = Number(seatKey);
-      if (!Number.isInteger(seat) || commanderNamesBySeat[seat]) continue;
-      const names = (info && Array.isArray(info.commanders) ? info.commanders : [])
-        .map((entry) => (entry ? entry.name : null))
-        .filter((name) => typeof name === "string" && name && name !== "?");
-      if (names.length) commanderNamesBySeat[seat] = names;
-    }
-  }
-  const report = StudioBoardUX.buildMatchReport(frames, infos, commandersEnd, commanderNamesBySeat, seatName);
-  const turnsText = postgame.total_turns !== null && postgame.total_turns !== undefined
-    ? String(postgame.total_turns)
-    : "unknown";
-  const durationText = formatPostgameDuration(postgame.duration_seconds);
-  const stageMeta = h("div", { class: "match-stage-meta" }, `Turns: ${turnsText} · Duration: ${durationText}`);
-
-  const winners = Array.isArray(postgame.winner_seats)
-    ? postgame.winner_seats.filter((seat) => Number.isInteger(seat))
-    : [];
-  let stage;
-  if (winners.length) {
-    const winnerNodes = winners.map((seat) => {
-      const names = commanderNamesBySeat[seat] || [];
-      const artName = names.length ? names[0] : null;
-      let art = null;
-      if (artName && !state.noImage.has(artName)) {
-        art = h("img", { class: "match-stage-art", alt: artName, loading: "lazy", referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(artName)}` });
-        art.addEventListener("error", () => {
-          state.noImage.add(artName);
-          art.remove();
-        });
-      }
-      return h("div", { class: "match-stage-winner" },
-        art,
-        h("div", { class: "match-stage-text" },
-          h("span", { class: "match-stage-label" }, "Winner"),
-          h("span", { class: "match-stage-name" }, names.length ? names.join(" + ") : seatName(seat)),
-          h("span", { class: "match-stage-seat" }, seatName(seat))));
-    });
-    stage = h("div", { class: "match-stage" }, ...winnerNodes, stageMeta);
-  } else {
-    stage = h("div", { class: "match-stage" },
-      h("div", { class: "match-stage-text" },
-        h("span", { class: "match-stage-label" }, "Result"),
-        h("span", { class: "match-stage-name" }, "Draw — no winner")),
-      stageMeta);
-  }
-
-  const pairList = (entries, renderEntry) => (entries.length
-    ? h("ul", { class: "match-pair-list" }, entries.map(renderEntry))
-    : h("span", { class: "muted" }, "none"));
-  const balanceRows = report.balance.map((row) => {
-    const names = commanderNamesBySeat[row.seat] || [];
-    const commanderLabel = names.length ? names.join(" + ") : (deckBySeat[row.seat] || "—");
-    const takenCell = row.taken === null
-      ? h("span", { class: "muted" }, "not recorded")
-      : pairList(row.taken, (hit) => h("li", null, `${hit.total} from ${hit.fromName} (${seatName(hit.fromSeat)})`));
-    const dealtCell = row.dealt === null
-      ? h("span", { class: "muted" }, "not recorded")
-      : pairList(row.dealt, (hit) => h("li", null, `${hit.total} to ${seatName(hit.toSeat)} (${hit.fromName})`));
-    let eliminationText;
-    if (row.elimination.state === "out") {
-      eliminationText = row.elimination.turn !== null && row.elimination.turn !== undefined
-        ? `Out #${row.elimination.order} · Turn ${row.elimination.turn}`
-        : `Out #${row.elimination.order}`;
-    } else if (row.elimination.state === "not_recorded") {
-      eliminationText = "not recorded";
-    } else {
-      eliminationText = "In at the end";
-    }
-    return h("tr", null,
-      h("td", null, seatName(row.seat)),
-      h("td", null, commanderLabel),
-      h("td", null, row.life === null ? "not recorded" : String(row.life)),
-      h("td", null, takenCell),
-      h("td", null, dealtCell),
-      h("td", null, eliminationText));
-  });
-  const balance = h("div", { class: "match-balance-section" },
-    h("h4", null, "End balance"),
-    h("table", { class: "match-balance" },
-      h("thead", null, h("tr", null,
-        h("th", null, "Seat"),
-        h("th", null, "Commander"),
-        h("th", null, "Life"),
-        h("th", null, "Commander damage taken"),
-        h("th", null, "Commander damage dealt"),
-        h("th", null, "Elimination"))),
-      h("tbody", null, ...balanceRows)));
-
-  const archEnemy = report.archEnemy
-    ? h("p", { class: "match-archenemy" },
-        `Arch-enemy of the game: ${report.archEnemy.fromName} (${seatName(report.archEnemy.fromSeat)}) dealt ${report.archEnemy.total} commander damage to ${seatName(report.archEnemy.toSeat)}.`)
-    : null;
-
-  const momentItems = report.moments.map((moment) => {
-    const lines = [];
-    if (moment.kind === "clash") {
-      if (moment.lethal) lines.push("Lethal clash");
-      if (moment.largestStack) {
-        const stackTrigger = (moment.triggers || []).find((trigger) => trigger.kind === "stack");
-        if (stackTrigger) lines.push(`Largest stack · ${stackTrigger.peak} on the stack`);
-      }
-      lines.push(...(moment.lines || []));
-    } else {
-      lines.push(moment.label);
-    }
-    const turnText = moment.turn !== null && moment.turn !== undefined ? `Turn ${moment.turn}` : "Turn unknown";
-    const jump = Number.isInteger(moment.index)
-      ? h("button", {
-          type: "button",
-          class: "match-moment-jump",
-          onclick: () => {
-            if (typeof StudioReplay === "undefined" || !StudioReplay.isReplayAvailable(state)) return;
-            setPlaying(false);
-            go(moment.index);
-            const sheet = $("postgame-sheet");
-            if (sheet && sheet.classList) sheet.classList.remove("match-report");
-          },
-        }, "Replay at this moment")
-      : null;
-    return h("li", { class: "match-moment" },
-      h("div", { class: "match-moment-lines" },
-        h("span", { class: "match-moment-turn" }, turnText),
-        lines.map((line) => h("span", { class: "match-moment-line" }, line))),
-      jump);
-  });
-  const moments = report.moments.length
-    ? h("div", { class: "match-moments-section" },
-        h("h4", null, "Key moments"),
-        h("ul", { class: "match-moments" }, ...momentItems))
-    : null;
-
-  const actions = h("div", { class: "match-actions" },
-    h("button", {
-      type: "button",
-      class: "match-rematch",
-      onclick: () => { if (typeof rematchLastTable === "function") void rematchLastTable(); },
-    }, "Rematch"),
-    h("a", {
-      class: "match-export",
-      href: `/api/games/${encodeURIComponent(gameId)}?start=0&count=1000`,
-    }, "Export game record (JSON)"),
-    h("button", {
-      type: "button",
-      class: "match-close",
-      onclick: () => {
-        const sheet = $("postgame-sheet");
-        if (sheet && sheet.classList) sheet.classList.remove("match-report");
-      },
-    }, "Close report"));
-
-  return h("div", { class: "match-report-body" }, stage, balance, archEnemy, moments, actions);
-}
 function renderPostgameSheet(postgame, container) {
   const box = container || $("postgame-sheet");
   if (!box) return;
   if (!postgame) {
     box.hidden = true;
     box.replaceChildren();
-    if (box.classList) box.classList.remove("match-report");
     return;
   }
   const gameId = postgame.game_id || state.gameId || "";
@@ -3765,8 +3811,6 @@ function renderPostgameSheet(postgame, container) {
         }))
     : h("p", { class: "muted" }, "No notes on this game yet.");
 
-  const matchReport = postgame.finished ? renderMatchReport(postgame, gameId) : null;
-
   const children = [
     h("div", { class: "postgame-head" },
       h("h3", null, "Postgame sheet"),
@@ -3778,7 +3822,6 @@ function renderPostgameSheet(postgame, container) {
       h("span", { class: "postgame-stat" }, `Turns: ${turnsText}`),
       h("span", { class: "postgame-stat" }, `Duration: ${durationText}`),
       h("span", { class: "postgame-stat" }, `Own clicks: ${clicksText}`)),
-    matchReport,
     renderPostgameCardList("Drawn", drawn, postgame.revision_id),
     renderPostgameCardList("Cast", cast, postgame.revision_id),
     renderPostgameCardList("Left in hand", leftInHand, postgame.revision_id),
@@ -3790,9 +3833,6 @@ function renderPostgameSheet(postgame, container) {
   const safeChildren = typeof StudioUI !== "undefined" && StudioUI.kids ? StudioUI.kids(...children) : children.filter(Boolean);
   box.replaceChildren(...safeChildren);
   if (box.dataset) box.dataset.gameId = gameId;
-  // Bold-UX C4 (#2031): a finished game with a report opens as the full view over the
-  // table; "Close report" in the report drops the class and the sheet stays in the rail.
-  if (box.classList) box.classList.toggle("match-report", Boolean(matchReport));
   box.hidden = false;
 }
 async function loadPostgameSheet(gameId, targetContainer = null) {
@@ -3938,8 +3978,10 @@ function renderView() {
   const table = $("table");
   if (!frame) {
     state.seatKeys = [];
+    viewLayout = { torch: null, compass: null };
     state.combatPreview = null;
     if (typeof renderCombatPreview === "function") renderCombatPreview(null);
+    if (typeof renderThreatPanel === "function") renderThreatPanel(null);
     if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
     if ($("replay-timeline")) $("replay-timeline").hidden = true;
     if (typeof renderPhaseBar === "function") renderPhaseBar(null, false);
@@ -3963,8 +4005,8 @@ function renderView() {
       }
     }
     $("where").textContent = "";
-    if (typeof StudioMotion !== "undefined") StudioMotion.finishAll();
     if (typeof renderTickerBar === "function") renderTickerBar(null);
+    if (typeof StudioMotion !== "undefined") StudioMotion.finishAll();
     return;
   }
   if (typeof syncEngineStartBusy === "function") syncEngineStartBusy(false);
@@ -3974,56 +4016,31 @@ function renderView() {
   if (state.grudgeSeat !== null && !frame.players.some((p) => p.seat === state.grudgeSeat)) {
     state.grudgeSeat = null;
   }
-  // MP-22 (#1947): passing-torch + arc layout projection for this frame (pure models in
-  // StudioBoardUX). In arc mode the bay replaces the focus-mode treatment of the panels.
-  const directionState = typeof turnDirectionState === "function"
-    ? turnDirectionState(frame)
-    : { direction: 1, observed: false };
+  // MP-22 (#1947): passing-torch projection for this frame. The torch never changes the layout or the
+  // view; the next seat is always a projection of the ring order (the engine owns the turn order).
+  const directionState = turnDirectionState(frame);
   const torchModel = typeof StudioBoardUX !== "undefined" && StudioBoardUX.torchModel
     ? StudioBoardUX.torchModel(frame.players, frame.active_seat, directionState.direction)
     : null;
-  // While no direction-carrying transition has been observed, the next seat is the
-  // clockwise projection — the mode bar and the compass label say so.
-  const nextProjected = Boolean(torchModel && torchModel.nextSeat !== null && !directionState.observed);
-  const arcModel = typeof StudioBoardUX !== "undefined" && StudioBoardUX.arcLayoutModel
-    ? StudioBoardUX.arcLayoutModel(frame.players, {
-        arcMode: state.arcMode,
-        humanSeats: state.humanSeats,
-        focusSeat: state.focusSeat,
-        activeSeat: frame.active_seat,
-      })
-    : null;
-  viewLayout = { torch: torchModel, arc: arcModel };
-  if (typeof syncLayoutToggle === "function") syncLayoutToggle();
-  // MP-17 (#1942): the table contracts around the seats still in the game — the grid
-  // follows the survivor count, eliminated seats become memorial plaques, and at two
-  // survivors the table is the final duel. The applied layout (state.appliedTable)
-  // only moves when no human decision is open: a layout shift must never land while
-  // the human is choosing targets (the issue's "0 Sprünge während Zielwahl"), so
-  // while a prompt is open the last applied layout stays frozen, panels included.
-  // The finished end frame keeps the classic full table with its result banner.
-  // The contraction classes are the grid truth when a contraction applies; the
-  // arc/grid classes of MP-22 govern every uncontracted table.
+  viewLayout = { torch: torchModel, compass: torchModel ? buildTorchCompass(torchModel) : null };
+  // MP-17 (#1942): the table contracts around the seats still in the game: the grid follows the
+  // survivor count, eliminated seats become memorial plaques, and at two survivors the table is the
+  // final duel. Public input only (the published lost flags); it moves only when a seat is lost, never
+  // per AI turn, and not while a human decision is open (the applied layout stays frozen then, panels
+  // included: no layout jump during target selection). The finished end frame keeps the classic table.
   const viewFinished = state.index === state.frames.length - 1 && !state.running;
   const contractionModel = typeof StudioBoardUX !== "undefined" && StudioBoardUX.tableContractionModel
     ? StudioBoardUX.tableContractionModel(frame.players)
     : null;
-  if (viewFinished) {
-    state.appliedTable = null;
-  } else if (contractionModel && !atLiveTail) {
-    state.appliedTable = contractionModel;
-  }
-  const layoutModel = viewFinished ? null : (typeof effectiveTableLayout === "function" ? effectiveTableLayout(frame, contractionModel) : (state.appliedTable || contractionModel));
-  const useContraction = Boolean(
-    layoutModel && layoutModel.contracted &&
-    typeof StudioBoardUX !== "undefined" && StudioBoardUX.contractionGridClasses
-  );
-  if (useContraction) {
+  if (viewFinished) state.appliedTable = null;
+  else if (contractionModel && !atLiveTail) state.appliedTable = contractionModel;
+  const layoutModel = viewFinished ? null : effectiveTableLayout(frame, contractionModel);
+  // a focus on a seat the applied layout shows as a plaque is released (a plaque has no board to enlarge)
+  if (layoutModel && state.focusSeat !== null && layoutModel.lostSeats.includes(state.focusSeat)) state.focusSeat = null;
+  if (layoutModel && layoutModel.contracted && typeof StudioBoardUX !== "undefined" && StudioBoardUX.contractionGridClasses) {
     table.className = StudioBoardUX.contractionGridClasses(layoutModel, state.focusSeat).join(" ");
   } else if (typeof StudioBoardUX !== "undefined" && StudioBoardUX.gridModeClass) {
-    const tableClasses = StudioBoardUX.gridModeClass(frame.players.length, arcModel ? null : state.focusSeat);
-    if (arcModel) tableClasses.push("arc-mode");
-    table.className = tableClasses.join(" ");
+    table.className = StudioBoardUX.gridModeClass(frame.players.length, state.focusSeat).join(" ");
   } else if (table.classList && typeof table.classList.toggle === "function") {
     table.classList.toggle("one", frame.players.length <= 1);
   } else {
@@ -4031,53 +4048,41 @@ function renderView() {
   }
   const modeBar = $("table-mode-bar");
   if (modeBar) {
-    modeBar.textContent = "";
-    let modeBarShown = false;
-    const compass = torchModel ? buildTorchCompass(torchModel, nextProjected) : null;
-    if (compass) { modeBar.append(compass); modeBarShown = true; }
-    if (arcModel) {
-      modeBar.append(
-        h("span", { class: "torch-summary" }, "Arc view: ", h("b", { class: `s${arcModel.baySeat}` }, seatName(arcModel.baySeat)), ` · ${seatLabel(arcModel.baySeat)} in the center bay — another seat's focus button moves it into the bay`),
-        h("button", { type: "button", class: "seat-focus-btn", onclick: () => setArcMode(false) }, "⊞ Grid view (Esc)")
-      );
-      modeBarShown = true;
-    } else if (state.focusSeat !== null) {
-      modeBar.append(
-        h("span", null, "Focus view: ", h("b", { class: `s${state.focusSeat}` }, seatName(state.focusSeat)), ` · ${seatLabel(state.focusSeat)}`),
-        h("button", { type: "button", class: "seat-focus-btn", onclick: () => toggleFocusSeat(null) }, "⊞ Back to the grid (Esc)")
-      );
-      modeBarShown = true;
-    } else if (torchModel) {
-      modeBar.append(
-        h("span", { class: "torch-summary" }, "Turn order: ", h("b", { class: `s${torchModel.activeSeat}` }, seatName(torchModel.activeSeat)), " is active", torchModel.nextSeat !== null ? ` · next: ${seatName(torchModel.nextSeat)}${nextProjected ? " (projected)" : ""}` : "")
-      );
-      modeBarShown = true;
+    // The bar is rebuilt only when its content changes (focus seat, duel seats or their life totals), not on
+    // every render: the FINALE status is a live region and must not be re-created per frame.
+    const duelAlive = layoutModel && layoutModel.duel ? layoutModel.aliveSeats : null;
+    const duelLife = (seat) => {
+      const p = frame.players.find((q) => q.seat === seat);
+      const lifeInfo = p && typeof StudioBoardUX !== "undefined" ? StudioBoardUX.lifeStatus(p) : null;
+      return lifeInfo ? String(lifeInfo.displayLife) : "?";
+    };
+    const barKey = JSON.stringify([state.focusSeat, duelAlive ? duelAlive.map((seat) => [seat, duelLife(seat)]) : null]);
+    if (modeBar.dataset.barKey !== barKey) {
+      modeBar.dataset.barKey = barKey;
+      modeBar.textContent = "";
+      if (state.focusSeat !== null) {
+        modeBar.append(
+          h("span", null, "Focus view: ", h("b", { class: `s${state.focusSeat}` }, seatName(state.focusSeat)), ` · ${seatLabel(state.focusSeat)}`),
+          h("button", { type: "button", class: "seat-focus-btn", onclick: () => toggleFocusSeat(null) }, "⊞ Back to the grid (Esc)")
+        );
+      }
+      if (duelAlive) {
+        // MP-17 (#1942): FINALE banner for the last two seats: names and life totals as published; the
+        // head-to-head commander damage is on the two plates (the received-damage chips)
+        const [duelA, duelB] = duelAlive;
+        modeBar.append(h("span", { class: "finale-banner", role: "status" },
+          "🏆 FINALE — ", h("b", { class: `s${duelA}` }, seatName(duelA)), ` · ${duelLife(duelA)} life`,
+          " vs ", h("b", { class: `s${duelB}` }, seatName(duelB)), ` · ${duelLife(duelB)} life`));
+      }
     }
-    if (layoutModel && layoutModel.duel) {
-      // MP-17 (#1942): FINALE banner for the last two seats, from published values
-      // only (names + life totals); the head-to-head commander balance stands in
-      // the two duel panels instead of the full matrix (duelBalanceLine).
-      const [duelA, duelB] = layoutModel.aliveSeats;
-      const duelPlayer = (seat) => frame.players.find((p) => p.seat === seat);
-      const duelLife = (seat) => {
-        const p = duelPlayer(seat);
-        const info = p && typeof StudioBoardUX !== "undefined" ? StudioBoardUX.lifeStatus(p) : null;
-        return info ? String(info.displayLife) : "?";
-      };
-      modeBar.append(
-        h("span", { class: "finale-banner", role: "status" },
-          "🏆 FINALE — ",
-          h("b", { class: `s${duelA}` }, seatName(duelA)), ` · ${duelLife(duelA)} life`,
-          " vs ",
-          h("b", { class: `s${duelB}` }, seatName(duelB)), ` · ${duelLife(duelB)} life`)
-      );
-      modeBarShown = true;
-    }
-    modeBar.hidden = !modeBarShown;
+    modeBar.hidden = state.focusSeat === null && !duelAlive;
   }
   const finished = state.index === state.frames.length - 1 && !state.running;
   const banner = finished ? `banner:${JSON.stringify(state.result)}` : "";
   const humanPendingSeat = state.interactive && state.pendingDecision ? state.pendingDecision.seat : null;
+  const tableSig = layoutModel && layoutModel.contracted ? JSON.stringify([layoutModel.lostSeats, layoutModel.duel]) : "";
+  const layoutSig = tableSig + JSON.stringify(torchModel ? [torchModel.activeSeat, torchModel.nextSeat, torchModel.direction] : null);
+  const fanSig = (state.fanOpen && state.fanOpen.length) || (state.fanCollapsed && state.fanCollapsed.length) ? JSON.stringify([state.fanOpen, state.fanCollapsed]) : "";
   const stagedSourcesSig = state.stagedHand && Array.isArray(state.stagedHand.sourceObjectIds) ? state.stagedHand.sourceObjectIds : [];
   const waitSeatSig = atLiveTail && state.interactive && state.running && state.pendingDecision ? state.pendingDecision.seat : frame.seat;
   const castingSig = typeof StudioBoardUX !== "undefined" && StudioBoardUX.detectCastingSeat
@@ -4093,21 +4098,11 @@ function renderView() {
         Object.entries(previewObj.seatEffects || {}).map(([s, e]) => [s, e.delta, e.newLife, e.certain, e.lethal])
       ])
     : "";
-  // The applied MP-17 layout is part of every panel key: when the contraction moves
-  // (an elimination takes effect, the duel begins), the affected panels re-render in
-  // their new shape even though the frame row itself did not change again. The MP-22
-  // arc/torch projection signs the same key, so a bay or next-seat change re-renders too.
-  const layoutSig = JSON.stringify([
-    state.arcMode,
-    arcModel ? arcModel.baySeat : null,
-    torchModel ? [torchModel.activeSeat, torchModel.nextSeat, torchModel.direction] : null,
-    layoutModel && layoutModel.contracted ? [layoutModel.lostSeats, layoutModel.duel] : null,
-  ]);
   const tickerData = typeof computeTickerData === "function"
     ? computeTickerData(frame, atLiveTail)
     : { lethal: [], events: [], humanPrompt: false };
   const tickerSig = JSON.stringify(tickerData.lethal.map((r) => [r.seat, r.lethal, r.incomingLife, r.incomingPoison, r.uncertain]));
-  const keys = frame.players.map((player) => JSON.stringify([player, frame.active_seat, frame.seat, humanPendingSeat, waitSeatSig, castingSig, frame.commanders, state.focusSeat, finished, clickSig, stagedSourcesSig, previewSig, layoutSig, tickerSig]));
+  const keys = frame.players.map((player) => JSON.stringify([player, frame.active_seat, frame.seat, humanPendingSeat, waitSeatSig, castingSig, frame.commanders, state.focusSeat, finished, clickSig, stagedSourcesSig, tickerSig, previewSig, fanSig, layoutSig]));
   if (table.dataset.banner !== banner || keys.length !== state.seatKeys.length) {
     table.textContent = ""; state.seatKeys = []; table.dataset.banner = banner;
     if (finished) {
@@ -4127,6 +4122,7 @@ function renderView() {
   });
   state.seatKeys = keys;
   if (typeof renderTickerBar === "function") renderTickerBar(tickerData);
+  if (typeof StudioTableLayout !== "undefined") { StudioTableLayout.fitRows(table); StudioTableLayout.observe(table); }
 
   const now = $("now"); now.textContent = "";
   const rawAskPrompt = typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
@@ -4148,6 +4144,7 @@ function renderView() {
   renderOwnCombat(frame, atLiveTail);
   if (typeof renderCombatPreview === "function") renderCombatPreview(state.combatPreview);
   renderStackRail(frame, atLiveTail);
+  if (typeof renderThreatPanel === "function") renderThreatPanel(frame);
   if (typeof noteScaleFrame === "function") noteScaleFrame(frame);
   const actor = frame.players.find((player) => player.seat === frame.seat);
   const handOwner = actor && Array.isArray(actor.hand)
@@ -4197,7 +4194,9 @@ function renderView() {
     const logEl = $("log");
     const closedGroup = line.closest ? line.closest("details.log-group-tile:not([open])") : null;
     const targetEl = closedGroup || line;
-    if (logEl && typeof targetEl.offsetTop === "number" && typeof logEl.clientHeight === "number") {
+    // #1904: a pinned log keeps the reader's scroll position — the follow-scroll below is
+    // skipped, so the view no longer jumps away while the game (and the log) moves on.
+    if (!state.logPinned && logEl && typeof targetEl.offsetTop === "number" && typeof logEl.clientHeight === "number") {
       const baseTop = typeof logEl.offsetTop === "number" && targetEl.offsetParent !== logEl ? logEl.offsetTop : 0;
       logEl.scrollTop = Math.max(0, (targetEl.offsetTop - baseTop) - Math.round(logEl.clientHeight / 3));
     }
@@ -4277,6 +4276,26 @@ function buildLogTile(index, frame, info, ansText) {
   if (info.cardName && typeof bindCardZoom === "function") bindCardZoom(el, info.cardName, () => ({ zoneLabel: "Log" }));
   return el;
 }
+// #1904: pinnable game log. The pin is a pure view setting of this browser (localStorage,
+// same pattern as app.js/buildlist.js): it survives reloads and reconnects, is restored at
+// boot, and never touches game state. While pinned, renderView skips its follow-scroll, so
+// the reader's position in the log stays put while the game moves on.
+const LOG_PIN_KEY = "studio.partie.logPinned";
+function readLogPinned() {
+  try { return localStorage.getItem(LOG_PIN_KEY) === "1"; } catch (error) { return false; }
+}
+function applyLogPin() {
+  const btn = $("log-pin");
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", state.logPinned ? "true" : "false");
+  btn.textContent = state.logPinned ? "📌 Pinned" : "📌 Pin";
+  btn.classList.toggle("active", Boolean(state.logPinned));
+}
+function setLogPinned(on) {
+  state.logPinned = Boolean(on);
+  try { localStorage.setItem(LOG_PIN_KEY, state.logPinned ? "1" : "0"); } catch (error) { /* view setting only */ }
+  applyLogPin();
+}
 function filterLog() {
   const log = $("log");
   if (!log) return;
@@ -4306,6 +4325,15 @@ function studioAudio() {
   } catch (error) { audioEngine = null; }
   return audioEngine;
 }
+// The mute button's face. aria-pressed follows the label: pressed = sound on.
+function audioButtonState(muted) {
+  return muted
+    ? { pressed: "false", label: "🔇 Sound off" }
+    : { pressed: "true", label: "🔊 Sound on" };
+}
+// An attack's target arrives as the seat label of the game log; the published attack carries no
+// seat index. "Sitz N" is the label recorded game logs contain (data, compared against); the
+// page's own labels ("Seat N" or the commander names) are matched through seatName/seatLabel.
 function audioTargetSeat(frame) {
   const attacks = frame && frame.combat && Array.isArray(frame.combat.attacks) ? frame.combat.attacks : [];
   for (const attack of attacks) {
@@ -4696,15 +4724,29 @@ async function loadFacts(from) {
   await ensureCardFacts(names);
 }
 // MP-01 (#1934): the frames of a game enter only through the snapshot store, which freezes
-// them, stamps a monotone stateVersion and drops late packets (see snapshot_store.js). A new
+// them, stamps a monotone localSeq (its own counter, not engine state) and drops late packets (see snapshot_store.js). A new
 // game — and the reload when the hands are revealed — starts a fresh store, so its versions
 // count that game's snapshots from 1.
 function snapshotStore() {
-  if (!state.snapshotStore) state.snapshotStore = StudioSnapshotStore.createStore();
+  if (!state.snapshotStore) {
+    if (typeof StudioSnapshotStore === "undefined") {
+      // A missing script is a real fault: say so, and keep the board drawing without the store's guarantees.
+      noteMissingModule("snapshot_store.js");
+      const notes = new WeakMap();
+      state.snapshotStore = {
+        admit: (packet) => ({ accepted: packet.frames, discarded: 0, stalePacket: false, gap: false }),
+        revision: () => null,
+        annotate: (frame, key, value) => { if (frame) notes.set(frame, { ...notes.get(frame), [key]: value }); },
+        annotation: (frame, key) => (frame && notes.has(frame) ? notes.get(frame)[key] : undefined)
+      };
+    } else {
+      state.snapshotStore = StudioSnapshotStore.createStore();
+    }
+  }
   return state.snapshotStore;
 }
 function resetSnapshotStore() {
-  state.snapshotStore = StudioSnapshotStore.createStore();
+  state.snapshotStore = null; // the next snapshotStore() call starts a fresh one
 }
 // One load at a time: loads run one after the other, so two calls never ask for the same frames
 // and an older answer can never overwrite a newer pending decision.
@@ -4774,6 +4816,12 @@ async function loadMoreOnce(hold, prefetched) {
       continue;
     }
     if (page.frames.length && page.start !== requestedStart) continue; // stale page: ask again
+    // A page older than the revision the snapshot store is bound to is a late packet: take over
+    // nothing from it (not its revision, header, result or pending decision) and end this load.
+    // The follow loop asks again from the revision the page still holds.
+    const heldRevision = snapshotStore().revision();
+    const pageRevision = state.interactive ? StudioFollow.parseRevision(page) : null;
+    if (pageRevision !== null && heldRevision !== null && pageRevision < heldRevision) break;
     state.header = page.header;
     state.cohortRecord = { cohort: page.cohort, played_seats: page.played_seats, table_size: page.table_size };
     renderCohortPill();
@@ -4817,14 +4865,15 @@ async function loadMoreOnce(hold, prefetched) {
       start: page.start,
       revision: state.interactive ? StudioFollow.parseRevision(page) : null
     });
+    if (verdict.gap) break; // the packet does not continue the held frames: ask again later
     if (verdict.accepted.length) {
       const from = state.frames.length;
       state.frames.push(...verdict.accepted);
       await loadFacts(from);
       if (state.gameId !== gameId) return false;
       appendLog(from);
-      if (typeof emitAudioForFrames === "function") emitAudioForFrames(from);
       if (typeof observeRecapFrames === "function") observeRecapFrames();
+      if (typeof emitAudioForFrames === "function") emitAudioForFrames(from);
       added = true;
     }
     if (state.frames.length >= page.total) break;
@@ -4840,10 +4889,11 @@ async function openGame(gameId) {
   if (typeof disarmAudioLive === "function") disarmAudioLive();
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
-  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, grudgeSeat: null, arcMode: false, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], appliedTable: null, header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: StudioSnapshotStore.createStore(), ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, recapTracker: null, recapCursor: 0, recapChips: [], ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } });
+  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, grudgeSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], appliedTable: null, header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, recapTracker: null, recapCursor: 0, recapChips: [], ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } });
   if ($("postgame-sheet")) { $("postgame-sheet").hidden = true; $("postgame-sheet").textContent = ""; if ($("postgame-sheet").dataset) delete $("postgame-sheet").dataset.gameId; }
   if (typeof renderRecapRail === "function") renderRecapRail();
   if ($("log-search")) $("log-search").value = "";
+  if (typeof StudioSeatPlate !== "undefined") StudioSeatPlate.resetPulses();
   if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
   ffStatus(""); showConnectionLost(0, ""); renderCohortPill();
   $("log").textContent = ""; $("table").textContent = ""; delete $("table").dataset.banner;
@@ -4856,6 +4906,7 @@ async function openGame(gameId) {
   const modeLabel = cohort === StudioCohort.PLAYED ? "Human vs. AI" : cohort === StudioCohort.SIMULATED ? `AI: ${header.pilot || "?"}` : "Origin unknown";
   const seedLabel = header.seed !== undefined && header.seed !== null ? `Seed ${header.seed}` : "Seed unknown";
   $("game-info").textContent = `${seedLabel} · Rules: XMage ${String(header.engine_commit || "").slice(0, 10) || "–"} · Bridge JAR: ${jarShort} · Epoch: ${epochLabel} · ${modeLabel} · started ${header.started_at || "–"}`;
+  $("game-info").title = $("game-info").textContent;
   $("table").classList.toggle("one", (header.seats || []).length <= 1);
   if (state.interactive && state.frames.length) state.index = state.frames.length - 1;
   render();
@@ -5197,7 +5248,7 @@ async function refreshTitles() {
 function gameTitle(game) {
   const hdr = game.header || {};
   const seats = (hdr.seats || []).map((seat) => (seat.commanders || []).join(" + ") || seat.deck_id).filter(Boolean).join(" · ");
-  const cohortMark = StudioCohort.mark(game);
+  const cohortMark = StudioCohort.mark(game, "en");
   const res = game.result || {};
   const reachedEnd = Boolean(game.game_reached_engine_end || res.game_reached_engine_end);
   const shutdownDisp = game.shutdown_disposition || res.shutdown_disposition || "";
@@ -5589,7 +5640,6 @@ async function listGames(wanted) {
     if (typeof resetRecap === "function") resetRecap();
     if (typeof resetDirector === "function") resetDirector();
     state.focusSeat = null;
-    state.arcMode = false;
     state.grudgeSeat = null;
     if ($("table-mode-bar")) $("table-mode-bar").hidden = true;
     if ($("replay-timeline")) { $("replay-timeline").hidden = true; $("replay-timeline").textContent = ""; }
@@ -5625,6 +5675,7 @@ async function listGames(wanted) {
 }
 async function start() {
   syncRematchButton();
+  if (typeof StudioStackRail !== "undefined") StudioStackRail.mountTabs((tab) => { state.sideTab = tab; if (tab === "log") render(); });
   for (const [delay, label] of SPEEDS) $("speed").append(h("option", { value: String(delay) }, label));
   $("speed").value = String(DEFAULT_AI_DELAY_MS);
   $("speed").title = "Pause before visible AI steps (forced steps and priority passes run without a pause)";
@@ -5633,6 +5684,10 @@ async function start() {
       try { await api(`/api/play/${encodeURIComponent(state.gameId)}/speed`, "POST", { ai_delay_ms: Number($("speed").value) }); } catch (error) { /* ignore speed update errors */ }
     }
   });
+  const tickerSlowToggle = $("ticker-slow");
+  if (tickerSlowToggle) {
+    tickerSlowToggle.addEventListener("change", () => { tickerSlowOnLethal = Boolean(tickerSlowToggle.checked); });
+  }
   // MP-12 (#1937): cosmetic animation speed (1x / 2x / Instant) — a pure view setting, separate
   // from the server-side AI delay above; animations never block input and a click finishes them.
   const motionSelect = $("motion-speed");
@@ -5644,16 +5699,7 @@ async function start() {
     StudioMotion.install(document);
   } else if (motionSelect) {
     motionSelect.disabled = true;
-  }
-  // MP-22 (#1947): table layout toggle (standard grid / arc focus) next to the speed control.
-  const layoutGridBtn = $("layout-grid");
-  const layoutArcBtn = $("layout-arc");
-  if (layoutGridBtn) layoutGridBtn.addEventListener("click", () => setArcMode(false));
-  if (layoutArcBtn) layoutArcBtn.addEventListener("click", () => setArcMode(true));
-  syncLayoutToggle();
-  const tickerSlowToggle = $("ticker-slow");
-  if (tickerSlowToggle) {
-    tickerSlowToggle.addEventListener("change", () => { tickerSlowOnLethal = Boolean(tickerSlowToggle.checked); });
+    noteMissingModule("motion.js");
   }
   for (const [id, key, shiftKey] of [["pass-once", " ", false], ["pass-continue", "Enter", false], ["pass-to-my-turn", "Enter", true]]) {
     $(id).addEventListener("click", () => runPassAction(key, shiftKey, true));
@@ -5741,10 +5787,7 @@ async function start() {
   document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === "Enter" || event.key === " ") lastKeyActivateAt = Date.now();
-    // Escape unwinds one layer at a time. In arc mode the first Escape leaves the arc —
-    // that is what the mode bar's "Grid view (Esc)" button promises — so the arc exit
-    // comes before releasing a focus seat; outside arc mode a focus seat goes first.
-    if (event.key === "Escape") { if (state.ff && state.ff.on) { endFastForward("stopped by you"); return; } if (cancelActiveDrag(true)) return; if (dismissTargetMode()) return; if (closeBoardMenu(true)) return; if (!$("modal").hidden) { $("modal").hidden = true; finishConfirmModal(false); return; } if (state.arcMode) { setArcMode(false); return; } if (state.focusSeat !== null) { toggleFocusSeat(null); return; } return; }
+    if (event.key === "Escape") { if (state.ff && state.ff.on) { endFastForward("stopped by you"); return; } if (cancelActiveDrag(true)) return; if (dismissTargetMode()) return; if (closeBoardMenu(true)) return; if (!$("modal").hidden) { $("modal").hidden = true; finishConfirmModal(false); return; } if (state.focusSeat !== null) { toggleFocusSeat(null); return; } return; }
     if (event.key === "Tab" && $("modal") && !$("modal").hidden && $("modal-box") && $("modal-box").dataset.confirmOpen === "1") {
       const items = [...$("modal-box").querySelectorAll("button:not([disabled])")];
       if (items.length) {
@@ -5821,9 +5864,9 @@ async function start() {
     const inTable = Boolean(tr && event.clientX >= tr.left && event.clientX <= tr.right && event.clientY >= tr.top && event.clientY <= tr.bottom);
     let nextTarget = null;
     for (const node of stack) {
-      const objEl = node && node.closest ? node.closest("[data-object-id]") : null;
-      if (objEl && objEl.dataset && objEl.dataset.objectId && state.click.objects[objEl.dataset.objectId]) {
-        nextTarget = { type: "object", id: objEl.dataset.objectId };
+      const hitId = boardObjectIdOf(node);
+      if (hitId && state.click.objects[hitId]) {
+        nextTarget = { type: "object", id: hitId };
         break;
       }
       const seatEl = node && node.closest ? node.closest(".seat[data-seat]") : null;
@@ -5861,11 +5904,17 @@ async function start() {
     const syncAudioBtn = () => {
       const engine = studioAudio();
       const muted = engine ? engine.getSettings().muted : false;
-      audioBtn.setAttribute("aria-pressed", String(muted));
-      audioBtn.textContent = muted ? "🔇 Sound off" : "🔊 Sound on";
+      const face = audioButtonState(muted);
+      audioBtn.setAttribute("aria-pressed", face.pressed);
+      audioBtn.textContent = face.label;
     };
     audioBtn.addEventListener("click", () => { const engine = studioAudio(); if (engine) engine.toggleMute(); syncAudioBtn(); });
     syncAudioBtn();
+  }
+  state.logPinned = readLogPinned();
+  applyLogPin();
+  if ($("log-pin")) {
+    $("log-pin").addEventListener("click", () => { setLogPinned(!state.logPinned); });
   }
   let any = false;
   try { any = await listGames(new URLSearchParams(location.search).get("partie") || new URLSearchParams(location.search).get("game")); } catch (error) { toast(`Games could not be loaded: ${error.message}`); return; }

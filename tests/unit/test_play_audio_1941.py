@@ -380,8 +380,6 @@ const fakeEngine = {
 var StudioAudioUX = { createEngine: () => fakeEngine };
 var StudioBoardUX = { classifyLogEntry: (frame) => frame.__cls || { kind: "none", cardName: null } };
 var state = { frames: [], humanSeats: [0], facts: {} };
-// resetFrames also resets the snapshot store since #1934; that wiring is not the
-// audio glue's subject, so the harness stubs it like the other page externals.
 function resetSnapshotStore() {}
 function isMinor(frame) { return Boolean(frame && frame.__minor); }
 function answer(frame) { return ""; }
@@ -582,3 +580,22 @@ def test_partie_wiring_is_live_only_and_complete() -> None:
     # Die Glue leitet nur bestaetigte Frame-Fakten ab (keine erfundenen Events).
     for needle in ('kind: "elimination"', 'kind: "draw"', 'kind: "wipe"', "commander_cast"):
         assert needle in partie, needle
+
+
+def test_mute_button_aria_pressed_matches_its_label() -> None:
+    """The label says what is on (Sound on / Sound off); aria-pressed follows the same meaning:
+    pressed = sound on. It used to carry the muted state, contradicting the label."""
+    out = _node_glue(
+        """
+        console.log(JSON.stringify({
+          on: audioButtonState(false),
+          off: audioButtonState(true),
+        }));
+        """
+    )
+    assert out["on"] == {"pressed": "true", "label": "🔊 Sound on"}
+    assert out["off"] == {"pressed": "false", "label": "🔇 Sound off"}
+    partie = (STATIC_DIR / "partie.js").read_text(encoding="utf-8")
+    sync = partie.split("const syncAudioBtn = () => {", 1)[1].split("};", 1)[0]
+    assert "audioButtonState(muted)" in sync
+    assert 'setAttribute("aria-pressed", String(muted))' not in partie

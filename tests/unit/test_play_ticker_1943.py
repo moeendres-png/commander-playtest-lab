@@ -37,7 +37,7 @@ def _run_node(script: str) -> dict:
 
 
 _CLASSIFY_SCRIPT = r"""
-const seatName = (s) => `Seat ${s + 1}`;
+const seatName = (s) => `Sitz ${s + 1}`;
 const facts = {
   "Lightning Bolt": { type_line: "Instant", oracle_text: "Lightning Bolt deals 3 damage to any target." },
   "Chulane, Teller of Tales": { type_line: "Legendary Creature", oracle_text: "Vigilance" },
@@ -45,33 +45,33 @@ const facts = {
   "Forest": { type_line: "Basic Land — Forest", oracle_text: "" }
 };
 
-const castFrame = { seat: 0, decision_class: "priority", chosen: ["Lightning Bolt — Seat 2"] };
+const castFrame = { seat: 0, decision_class: "priority", chosen: ["Lightning Bolt — Sitz 2"] };
 const castInfo = StudioBoardUX.classifyLogEntry(castFrame, "Cast Lightning Bolt", facts);
 const castEvent = StudioBoardUX.buildTickerEvent(castFrame, "Cast Lightning Bolt", facts, seatName);
 
 const cmdFrame = {
-  seat: 0, decision_class: "priority", chosen: ["Chulane, Teller of Tales — Seat 2"],
+  seat: 0, decision_class: "priority", chosen: ["Chulane, Teller of Tales — Sitz 2"],
   commanders: { 0: { commanders: [{ name: "Chulane, Teller of Tales", casts: 0 }], received: [] } }
 };
 const cmdEvent = StudioBoardUX.buildTickerEvent(cmdFrame, "Cast Chulane, Teller of Tales", facts, seatName);
 
 const cmdZoneFrame = {
-  seat: 0, decision_class: "priority", chosen: ["Chulane, Teller of Tales — Seat 2"],
+  seat: 0, decision_class: "priority", chosen: ["Chulane, Teller of Tales — Sitz 2"],
   players: [{ seat: 0, command: ["Chulane, Teller of Tales"] }]
 };
 const cmdZoneEvent = StudioBoardUX.buildTickerEvent(cmdZoneFrame, "Cast Chulane, Teller of Tales", facts, seatName);
 
 const attackFrame = { seat: 1, decision_class: "declare_attacker", chosen: ["Grizzly Bears"] };
-const attackEvent = StudioBoardUX.buildTickerEvent(attackFrame, "Grizzly Bears attacks Seat 1", facts, seatName);
+const attackEvent = StudioBoardUX.buildTickerEvent(attackFrame, "Grizzly Bears greift Sitz 1 an", facts, seatName);
 
 const landEvent = StudioBoardUX.buildTickerEvent(
-  { seat: 0, decision_class: "priority", chosen: ["Forest"] }, "Play land: Forest", facts, seatName);
+  { seat: 0, decision_class: "priority", chosen: ["Forest"] }, "Land spielen: Forest", facts, seatName);
 const drawEvent = StudioBoardUX.buildTickerEvent(
-  { seat: 0, decision_class: "priority", chosen: [] }, "Draw a card", facts, seatName);
+  { seat: 0, decision_class: "priority", chosen: [] }, "Zieht eine Karte", facts, seatName);
 const blockEvent = StudioBoardUX.buildTickerEvent(
-  { seat: 0, decision_class: "declare_blocker", chosen: ["Grizzly Bears"] }, "Grizzly Bears blocks", facts, seatName);
+  { seat: 0, decision_class: "declare_blocker", chosen: ["Grizzly Bears"] }, "Grizzly Bears blockt", facts, seatName);
 const manaEvent = StudioBoardUX.buildTickerEvent(
-  { seat: 0, decision_class: "mana_payment", chosen: [] }, "Pay mana", facts, seatName);
+  { seat: 0, decision_class: "mana_payment", chosen: [] }, "Mana bezahlen", facts, seatName);
 
 console.log(JSON.stringify({
   logKind: castInfo.kind,

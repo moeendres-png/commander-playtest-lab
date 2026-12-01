@@ -71,7 +71,7 @@ function mkNode(tag) {
   return node;
 }
 global.document = {
-  documentElement: { dataset: {}, setAttribute: () => {} },
+  documentElement: { dataset: {}, lang: 'en', setAttribute: () => {} },
   addEventListener: () => {},
   getElementById: () => null,
   createTextNode: (t) => String(t),

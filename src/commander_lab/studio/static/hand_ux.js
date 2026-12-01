@@ -557,6 +557,134 @@ const StudioHandUX = (() => {
     });
   }
 
+  // --- Near-hand dock (#1936, MP-06 partial form) ---------------------------------------------
+  // The dock is a read-only projection of one frame: the command zone of the hand owner and the
+  // tray of playable cards that are NOT in hand. Which zone a playable object sits in is decided
+  // ONLY by a frame join: a legal option's source_object_id is looked up in the zone arrays of
+  // the same frame's player row (Bridge-Schema-Audit #1933 Q4: the priority options themselves
+  // carry no zone field). Option labels and option metadata.zone are deliberately ignored here —
+  // the old label/regex derivation ("… from exile") is replaced by this join, so a misleading
+  // label can never move a card into the wrong tray, and an option whose source joins to no
+  // published zone (or to hand/battlefield) produces no tray entry at all (fail closed).
+  // buildZoneIndex scans the zones in this order and the first zone publishing an
+  // object_id wins. A published frame puts one object in exactly one zone, so a
+  // duplicate id cannot occur; the order only pins that unreachable case, and it
+  // stays fail-closed for the tray (a battlefield win produces no tray entry).
+  const NEAR_DOCK_ZONES = ["battlefield", "hand", "command", "graveyard", "exile"];
+  const TRAY_ZONE_LABELS = { exile: "Exile", graveyard: "Graveyard" };
+
+  // Zone entries of one player row, normalised over both published shapes: pilot_state rows
+  // carry card objects ({name, object_id}), the page frame carries name arrays with a parallel
+  // `<zone>_ids` array (battlefield rows are objects there too).
+  function zoneEntries(player, zone) {
+    if (!player || typeof player !== "object") return [];
+    const raw = Array.isArray(player[zone]) ? player[zone] : [];
+    const ids = Array.isArray(player[`${zone}_ids`]) ? player[`${zone}_ids`] : [];
+    return raw.map((entry, at) => {
+      if (entry && typeof entry === "object") {
+        return {
+          name: typeof entry.name === "string" ? entry.name : null,
+          objectId: typeof entry.object_id === "string" ? entry.object_id : null
+        };
+      }
+      return {
+        name: typeof entry === "string" ? entry : null,
+        objectId: typeof ids[at] === "string" ? ids[at] : null
+      };
+    });
+  }
+
+  // object_id -> {zone, name} over every published zone array of this player in this frame.
+  function buildZoneIndex(player) {
+    const index = {};
+    for (const zone of NEAR_DOCK_ZONES) {
+      for (const entry of zoneEntries(player, zone)) {
+        if (entry.objectId && !(entry.objectId in index)) {
+          index[entry.objectId] = { zone, name: entry.name, objectId: entry.objectId };
+        }
+      }
+    }
+    return index;
+  }
+
+  // Builds the near-hand dock model for one seat.
+  //   player:      the frame row of the hand owner (zone arrays + parallel id arrays, or
+  //                pilot_state card objects).
+  //   legalOptions: the engine's legal_options of the current priority decision for this seat
+  //                (empty when there is no live decision: then the tray stays empty, because
+  //                playability without an engine offer is unknown, never guessed).
+  //   commanders:  this seat's commander rows as derived from pilot_state.commander_status
+  //                ([{name, casts}] — casts is the engine-published count or null; commander
+  //                data comes only from commander_status, #1933 Q9).
+  // Commander tax honesty (#1169 doctrine): the engine publishes NO commander tax and this
+  // module never derives one — in particular tax is NOT computed from the cast count. Every
+  // command entry therefore carries tax: null / taxKnown: false, and the page renders
+  // "Commander tax unknown". A "+N tax" display becomes possible only when the engine itself
+  // publishes a tax value; until then any such number would be invented.
+  function buildNearHandDock(player, legalOptions, commanders) {
+    const options = Array.isArray(legalOptions) ? legalOptions : [];
+    const index = buildZoneIndex(player);
+    const castsByName = new Map();
+    for (const c of Array.isArray(commanders) ? commanders : []) {
+      if (!c || typeof c.name !== "string") continue;
+      if (!castsByName.has(c.name)) castsByName.set(c.name, []);
+      castsByName.get(c.name).push(Number.isInteger(c.casts) ? c.casts : null);
+    }
+    const command = zoneEntries(player, "command").map((entry) => {
+      const queue = entry.name ? castsByName.get(entry.name) : null;
+      return {
+        name: entry.name,
+        objectId: entry.objectId,
+        casts: queue && queue.length ? queue.shift() : null,
+        tax: null,
+        taxKnown: false,
+        optionIds: [],
+        primaryOptionId: null,
+        actionKind: null
+      };
+    });
+    const commandById = new Map(command.filter((e) => e.objectId).map((e) => [e.objectId, e]));
+    const castables = [];
+    const castableById = new Map();
+    for (const opt of options) {
+      if (!opt || typeof opt !== "object" || opt.option_type === "pass_priority") continue;
+      const sourceId = optionSourceId(opt);
+      if (!sourceId) continue;
+      const joined = index[sourceId];
+      if (!joined) continue;
+      if (joined.zone === "command") {
+        const entry = commandById.get(sourceId);
+        if (!entry) continue;
+        entry.optionIds.push(String(opt.option_id));
+        if (!entry.primaryOptionId) {
+          entry.primaryOptionId = String(opt.option_id);
+          entry.actionKind = resolveOptionKind(opt);
+        }
+        continue;
+      }
+      if (!(joined.zone in TRAY_ZONE_LABELS)) continue;
+      let entry = castableById.get(sourceId);
+      if (!entry) {
+        entry = {
+          name: joined.name,
+          objectId: sourceId,
+          zone: joined.zone,
+          zoneLabel: TRAY_ZONE_LABELS[joined.zone],
+          optionIds: [],
+          primaryOptionId: null,
+          actionKind: null
+        };
+        castableById.set(sourceId, entry);
+        castables.push(entry);
+      }
+      entry.optionIds.push(String(opt.option_id));
+      if (!entry.primaryOptionId) {
+        entry.primaryOptionId = String(opt.option_id);
+        entry.actionKind = resolveOptionKind(opt);
+      }
+    }
+    return { command, castables };
+  }
   const handScrollStates = new WeakMap();
   const handHoverStates = new WeakMap();
   const handPortalStates = new WeakMap();
@@ -991,135 +1119,6 @@ const StudioHandUX = (() => {
     ensureHandControls(scrollState, controlsHost);
     scrollState.sync();
     return scrollState.sync;
-  }
-
-  // --- Near-hand dock (#1936, MP-06 partial form) ---------------------------------------------
-  // The dock is a read-only projection of one frame: the command zone of the hand owner and the
-  // tray of playable cards that are NOT in hand. Which zone a playable object sits in is decided
-  // ONLY by a frame join: a legal option's source_object_id is looked up in the zone arrays of
-  // the same frame's player row (Bridge-Schema-Audit #1933 Q4: the priority options themselves
-  // carry no zone field). Option labels and option metadata.zone are deliberately ignored here —
-  // the old label/regex derivation ("… from exile") is replaced by this join, so a misleading
-  // label can never move a card into the wrong tray, and an option whose source joins to no
-  // published zone (or to hand/battlefield) produces no tray entry at all (fail closed).
-  // buildZoneIndex scans the zones in this order and the first zone publishing an
-  // object_id wins. A published frame puts one object in exactly one zone, so a
-  // duplicate id cannot occur; the order only pins that unreachable case, and it
-  // stays fail-closed for the tray (a battlefield win produces no tray entry).
-  const NEAR_DOCK_ZONES = ["battlefield", "hand", "command", "graveyard", "exile"];
-  const TRAY_ZONE_LABELS = { exile: "Exile", graveyard: "Graveyard" };
-
-  // Zone entries of one player row, normalised over both published shapes: pilot_state rows
-  // carry card objects ({name, object_id}), the page frame carries name arrays with a parallel
-  // `<zone>_ids` array (battlefield rows are objects there too).
-  function zoneEntries(player, zone) {
-    if (!player || typeof player !== "object") return [];
-    const raw = Array.isArray(player[zone]) ? player[zone] : [];
-    const ids = Array.isArray(player[`${zone}_ids`]) ? player[`${zone}_ids`] : [];
-    return raw.map((entry, at) => {
-      if (entry && typeof entry === "object") {
-        return {
-          name: typeof entry.name === "string" ? entry.name : null,
-          objectId: typeof entry.object_id === "string" ? entry.object_id : null
-        };
-      }
-      return {
-        name: typeof entry === "string" ? entry : null,
-        objectId: typeof ids[at] === "string" ? ids[at] : null
-      };
-    });
-  }
-
-  // object_id -> {zone, name} over every published zone array of this player in this frame.
-  function buildZoneIndex(player) {
-    const index = {};
-    for (const zone of NEAR_DOCK_ZONES) {
-      for (const entry of zoneEntries(player, zone)) {
-        if (entry.objectId && !(entry.objectId in index)) {
-          index[entry.objectId] = { zone, name: entry.name, objectId: entry.objectId };
-        }
-      }
-    }
-    return index;
-  }
-
-  // Builds the near-hand dock model for one seat.
-  //   player:      the frame row of the hand owner (zone arrays + parallel id arrays, or
-  //                pilot_state card objects).
-  //   legalOptions: the engine's legal_options of the current priority decision for this seat
-  //                (empty when there is no live decision: then the tray stays empty, because
-  //                playability without an engine offer is unknown, never guessed).
-  //   commanders:  this seat's commander rows as derived from pilot_state.commander_status
-  //                ([{name, casts}] — casts is the engine-published count or null; commander
-  //                data comes only from commander_status, #1933 Q9).
-  // Commander tax honesty (#1169 doctrine): the engine publishes NO commander tax and this
-  // module never derives one — in particular tax is NOT computed from the cast count. Every
-  // command entry therefore carries tax: null / taxKnown: false, and the page renders
-  // "Commander tax unknown". A "+N tax" display becomes possible only when the engine itself
-  // publishes a tax value; until then any such number would be invented.
-  function buildNearHandDock(player, legalOptions, commanders) {
-    const options = Array.isArray(legalOptions) ? legalOptions : [];
-    const index = buildZoneIndex(player);
-    const castsByName = new Map();
-    for (const c of Array.isArray(commanders) ? commanders : []) {
-      if (!c || typeof c.name !== "string") continue;
-      if (!castsByName.has(c.name)) castsByName.set(c.name, []);
-      castsByName.get(c.name).push(Number.isInteger(c.casts) ? c.casts : null);
-    }
-    const command = zoneEntries(player, "command").map((entry) => {
-      const queue = entry.name ? castsByName.get(entry.name) : null;
-      return {
-        name: entry.name,
-        objectId: entry.objectId,
-        casts: queue && queue.length ? queue.shift() : null,
-        tax: null,
-        taxKnown: false,
-        optionIds: [],
-        primaryOptionId: null,
-        actionKind: null
-      };
-    });
-    const commandById = new Map(command.filter((e) => e.objectId).map((e) => [e.objectId, e]));
-    const castables = [];
-    const castableById = new Map();
-    for (const opt of options) {
-      if (!opt || typeof opt !== "object" || opt.option_type === "pass_priority") continue;
-      const sourceId = optionSourceId(opt);
-      if (!sourceId) continue;
-      const joined = index[sourceId];
-      if (!joined) continue;
-      if (joined.zone === "command") {
-        const entry = commandById.get(sourceId);
-        if (!entry) continue;
-        entry.optionIds.push(String(opt.option_id));
-        if (!entry.primaryOptionId) {
-          entry.primaryOptionId = String(opt.option_id);
-          entry.actionKind = resolveOptionKind(opt);
-        }
-        continue;
-      }
-      if (!(joined.zone in TRAY_ZONE_LABELS)) continue;
-      let entry = castableById.get(sourceId);
-      if (!entry) {
-        entry = {
-          name: joined.name,
-          objectId: sourceId,
-          zone: joined.zone,
-          zoneLabel: TRAY_ZONE_LABELS[joined.zone],
-          optionIds: [],
-          primaryOptionId: null,
-          actionKind: null
-        };
-        castableById.set(sourceId, entry);
-        castables.push(entry);
-      }
-      entry.optionIds.push(String(opt.option_id));
-      if (!entry.primaryOptionId) {
-        entry.primaryOptionId = String(opt.option_id);
-        entry.actionKind = resolveOptionKind(opt);
-      }
-    }
-    return { command, castables };
   }
 
   return {

@@ -98,8 +98,8 @@ const StudioPreCommitUX = (() => {
       return {
         kind: "zero_attackers",
         message:
-          "Du bestätigst 0 Angreifer, obwohl ein Angriff möglich ist. Erneut ausführen, um wirklich nicht anzugreifen.",
-        confirmLabel: "Trotzdem nicht angreifen",
+          "You are confirming 0 attackers although an attack is possible. Run it again to really not attack.",
+        confirmLabel: "Don't attack anyway",
       };
     }
 
@@ -119,11 +119,11 @@ const StudioPreCommitUX = (() => {
       const fact = name && facts && typeof facts === "object" ? facts[name] : null;
       const oracle = fact && typeof fact.oracle_text === "string" ? fact.oracle_text : "";
       if (!name || !DAMAGE_RE.test(oracle)) return null;
-      const targetName = text(found.row.name) || "deine verdeckte Kreatur";
+      const targetName = text(found.row.name) || "your face-down creature";
       return {
         kind: "own_creature_damage",
-        message: `${name} fügt deiner eigenen Kreatur ${targetName} Schaden zu. Erneut ausführen, um dieses Ziel zu bestätigen.`,
-        confirmLabel: "Trotzdem dieses Ziel wählen",
+        message: `${name} deals damage to your own creature ${targetName}. Run it again to confirm this target.`,
+        confirmLabel: "Choose this target anyway",
       };
     }
 

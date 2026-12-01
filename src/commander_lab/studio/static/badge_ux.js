@@ -45,13 +45,15 @@ const StudioBadgeUX = (() => {
     return knownIds(group).filter((id) => Boolean(memberEntry(model, id)));
   }
 
-  // The copy a tile click addresses: the creature the engine asks about now wins over order,
-  // because that is the copy the decision is about; otherwise the first offered copy.
+  // The copy a tile click addresses, only when that is not a choice between copies: the creature
+  // the engine asks about now, or the one copy the decision offers. When the decision offers
+  // several copies and names none, the tile does not pick (null): the copies can differ in state
+  // the frame does not publish, so the human picks one in the fan. Never the first offered copy.
   function primaryId(group, model) {
     const offered = offeredIds(group, model);
     if (!offered.length) return null;
     if (model && model.asked && offered.includes(model.asked)) return model.asked;
-    return offered[0];
+    return offered.length === 1 ? offered[0] : null;
   }
 
   // Everything the page needs to draw and wire one group tile for the pending decision.
@@ -59,11 +61,13 @@ const StudioBadgeUX = (() => {
   //                "choose" badge click / right-click opens the exact-K attack flow
   //                "fan"    badge click / right-click opens the fan of single copies
   //                "none"   the badge stays a plain count, the tile click still works
-  //   fanAuto      a staged multi-target prompt fans the group out without being asked
+  //   fanAuto      a staged prompt that asks for several targets (maxSel > 1) fans the group out
+  //   ambiguous    the decision offers several copies and names none: a tile click opens the fan
+  //   disabledReason  why the badge gestures are unavailable although the engine offers copies
   function describeGroup(group, model, selectedOptionIds, maxSel) {
     const none = {
-      known: false, offeredIds: [], offeredCount: 0, primaryId: null,
-      pickedCount: 0, badgeAction: "none", menu: false, fanAuto: false,
+      known: false, offeredIds: [], offeredCount: 0, primaryId: null, ambiguous: false,
+      pickedCount: 0, badgeAction: "none", menu: false, fanAuto: false, disabledReason: null,
     };
     if (!group || !model || model.kind === "none" || model.mode === "info") return none;
     const known = fullMembership(group);
@@ -88,15 +92,24 @@ const StudioBadgeUX = (() => {
     } else if (model.mode === "immediate") {
       if (known && offered.length >= 2) badgeAction = "fan";
     }
+    const primary = primaryId(group, model);
+    let disabledReason = null;
+    if (offered.length && badgeAction === "none") {
+      disabledReason = !known
+        ? "The frame does not publish an id for every copy, so only the copy the engine offers can be addressed."
+        : `The engine offers only ${offered.length} of these ${group.count} copies for this decision.`;
+    }
     return {
       known,
       offeredIds: offered,
       offeredCount: offered.length,
-      primaryId: primaryId(group, model),
+      primaryId: primary,
+      ambiguous: offered.length >= 2 && primary === null,
       pickedCount,
       badgeAction,
       menu: Boolean(known && badgeAction !== "none"),
-      fanAuto: Boolean(model.mode === "staged" && known && offered.length >= 2),
+      fanAuto: Boolean(model.mode === "staged" && known && offered.length >= 2 && Number(maxSel) > 1),
+      disabledReason,
     };
   }
 
@@ -138,7 +151,7 @@ const StudioBadgeUX = (() => {
       result.remove = view.offeredIds.map((id) => singleOptionOf(model, id));
       return result;
     }
-    const cap = Number(maxSel) > 1 ? Number(maxSel) : 0;
+    const cap = Number(maxSel) >= 1 ? Number(maxSel) : 0;
     const room = cap > 0 ? Math.max(0, cap - selected.size) : unpicked.length;
     const take = unpicked.slice(0, room);
     result.add = take.map((id) => singleOptionOf(model, id));
@@ -147,7 +160,10 @@ const StudioBadgeUX = (() => {
   }
 
   // Right-click "exactly K" in a staged choice: afterwards exactly the first K offered copies
-  // of the group are selected (copies of the group beyond K are taken back out; selections
+  // of the group are selected. "First K in member order" is the human's explicit choice among
+  // copies that look identical in the frame; the copies may still differ in state the frame does
+  // not publish (summoning sickness, attachments), and a human who cares picks single copies in
+  // the fan. Nothing here ever chooses for the human without that gesture. (copies of the group beyond K are taken back out; selections
   // outside the group are untouched). K is capped by the copies on offer and by the room the
   // decision's selection limit leaves next to the selections outside the group.
   function exactKSelection(group, model, selectedOptionIds, maxSel, k) {
@@ -159,7 +175,7 @@ const StudioBadgeUX = (() => {
     const groupOptions = new Set(usable.map((id) => singleOptionOf(model, id)));
     const wanted = Math.max(0, Math.min(Math.trunc(Number(k) || 0), usable.length));
     let chosen = wanted;
-    const cap = Number(maxSel) > 1 ? Number(maxSel) : 0;
+    const cap = Number(maxSel) >= 1 ? Number(maxSel) : 0; // a published limit of 1 is a limit too
     if (cap > 0) {
       const outsidePicked = [...selected].filter((id) => !groupOptions.has(id)).length;
       chosen = Math.min(chosen, Math.max(0, cap - outsidePicked));

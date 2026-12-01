@@ -44,17 +44,8 @@ pre.error-out{background:var(--panel2);border:1px solid var(--line);border-radiu
 .card.small img,.card.small .nocard{height:78px}
 .badge{position:absolute;font-size:var(--fs-xs);font-weight:700;line-height:16px;padding:0 var(--sp-1);border-radius:var(--radius-2);background:color-mix(in srgb,var(--ink-void) 80%,transparent);color:var(--on-dark);font-variant-numeric:tabular-nums}
 .badge.pt{right:2px;bottom:2px}
-.badge.count{left:2px;top:2px;background:var(--accent)}
-.badge.count.badge-all{cursor:pointer;box-shadow:inset 0 0 0 1px var(--on-dark)}
-.badge.count.badge-all:hover{filter:brightness(1.25)}
-.card.group-picked{outline:2px dashed var(--accent);outline-offset:-2px}
-.card.group-all-picked{outline:2px solid var(--accent);outline-offset:-2px}
-.fan-cluster{display:flex;flex-wrap:wrap;gap:var(--sp-1);align-items:flex-start;flex:1 1 100%;border:1px dashed var(--accent);border-radius:var(--radius-2);padding:var(--sp-1)}
-.fan-head{display:flex;align-items:center;gap:var(--sp-2);flex:1 1 100%}
-.fan-title{font-weight:700}
-.fan-picked{color:var(--muted);font-variant-numeric:tabular-nums}
-.attack-plan-pill{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
-.badge.counter{left:2px;bottom:2px;background:var(--good);color:var(--pip-ink)}
+.badge.count{left:2px;top:2px;background:var(--accent);color:var(--accent-fg)}
+.badge.counter{left:2px;bottom:2px;background:var(--good);color:var(--good-fg)}
 .badge.hurt{color:var(--err-text)}
 #side{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding:var(--sp-3);gap:var(--sp-1)}
 #side h3{margin:var(--sp-2) 0 var(--sp-0);font-size:var(--fs-m);color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:var(--sp-0)}
@@ -65,13 +56,13 @@ pre.error-out{background:var(--panel2);border:1px solid var(--line);border-radiu
 #log{flex:1;overflow:auto;font-size:var(--fs-m);min-height:120px}
 .line{padding:var(--sp-0) var(--sp-1);border-radius:var(--radius-1);cursor:pointer;display:flex;gap:var(--sp-2)}
 .line:hover{background:var(--panel2)}
-.line.here{background:var(--accent);color:var(--on-dark)}
+.line.here{background:var(--accent);color:var(--accent-fg)}
 .line .tag{color:var(--muted);flex:0 0 auto;font-variant-numeric:tabular-nums}
-.line.here .tag{color:var(--on-dark)}
+.line.here .tag{color:var(--accent-fg)}
 .line.turn{font-weight:700;border-top:1px solid var(--line);margin-top:var(--sp-1);cursor:default}
 .line.event{color:var(--warn);cursor:default}
 .s0{color:var(--seat-1)}.s1{color:var(--seat-2)}.s2{color:var(--seat-3)}.s3{color:var(--seat-4)}.s4{color:var(--seat-5)}.s5{color:var(--seat-6)}
-.line.here .s0,.line.here .s1,.line.here .s2,.line.here .s3,.line.here .s4,.line.here .s5{color:var(--on-dark)}
+.line.here .s0,.line.here .s1,.line.here .s2,.line.here .s3,.line.here .s4,.line.here .s5{color:var(--accent-fg)}
 .empty{padding:var(--sp-6);color:var(--muted);max-width:720px}
 .empty code{background:var(--panel2);padding:1px var(--sp-1);border-radius:var(--radius-1)}
 .banner{grid-column:1/-1;background:var(--panel2);border:1px solid var(--line-strong);border-radius:var(--radius-2);padding:var(--sp-2) var(--sp-3);font-weight:700}
@@ -112,7 +103,7 @@ pre.error-out{background:var(--panel2);border:1px solid var(--line);border-radiu
 .pass-element #pass-rule{font-size:var(--fs-xs);max-width:520px}
 .pass-element button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 .ff-status{padding:var(--sp-2) var(--s4);font-weight:700;border-bottom:1px solid var(--line)}
-.ff-status.run{background:var(--panel2);color:var(--accent);border-bottom-color:var(--accent)}
+.ff-status.run{background:var(--panel2);color:var(--focus);border-bottom-color:var(--accent)}
 .ff-status.stop{background:var(--notice-bg);color:var(--notice-fg);border-bottom-color:var(--warn)}
 #side{overflow-y:auto}
 #side>*{flex-shrink:0}
@@ -152,11 +143,19 @@ button.stat:hover:not(:disabled){background:none;border:0;color:var(--text)}
 .board-menu-title{padding:var(--sp-0) var(--sp-2);font-size:var(--fs-xs);letter-spacing:var(--track-micro);text-transform:uppercase;color:var(--muted)}
 .board-menu-item{text-align:left;cursor:pointer}
 .board-menu-item.picked{background:color-mix(in srgb,var(--accent) 25%,var(--panel));border-color:var(--accent);font-weight:600}
+.board-menu-item.disabled{opacity:.6;cursor:not-allowed}
+.board-menu-note{padding:var(--sp-1) var(--sp-2);font-size:var(--fs-xs);color:var(--muted);max-width:320px}
+.badge.count.badge-all{cursor:pointer;box-shadow:inset 0 0 0 1px var(--on-dark)}
+.badge.count.badge-disabled{cursor:help;opacity:.75;border-style:dashed}
+.card.group-picked{outline:2px dashed var(--accent);outline-offset:-2px}
+.card.group-all-picked{outline:2px solid var(--accent);outline-offset:-2px}
+.perm-row .fan-collapse{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);width:var(--card-w);height:var(--card-h);padding:var(--sp-1);border:1px dashed var(--accent);border-radius:var(--radius-2);background:var(--ink-1);color:var(--text);font-size:var(--fs-xs);cursor:pointer}
+.perm-row .fan-collapse .fan-picked{color:var(--muted);font-variant-numeric:tabular-nums}
+.perm-row .card.perm.fan-member{outline:1px dashed var(--accent);outline-offset:-1px}
+.attack-plan-pill{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
 .board-links{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
 .board-link{stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-dasharray:2 9}
 @media (prefers-reduced-motion:reduce){.card{transition:none}.card.clickable:hover,.card.clickable:focus-visible{transform:none}}
-.commander-line{display:flex;flex-wrap:wrap;gap:var(--sp-0) var(--sp-3);align-items:center;font-size:var(--fs-s);color:var(--muted);margin:var(--sp-0) 0 var(--sp-1)}
-.commander-line .stat{white-space:normal}
 /* ---- Play P1a: stack rail, own combat ledger, yield mode ---- */
 .stack-rail{display:flex;flex-direction:column;gap:var(--sp-2);min-height:20px}
 .stack-item{display:flex;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-2) var(--sp-2);border:1px solid var(--line);border-radius:var(--radius-2);background:var(--panel2);font-size:var(--fs-m)}
@@ -203,7 +202,7 @@ button.stat:hover:not(:disabled){background:none;border:0;color:var(--text)}
 .error-card-consequence{margin:0;font-size:var(--fs-m);color:var(--muted)}
 .error-card-actions{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-1)}
 .error-card-actions .btn{display:inline-flex;align-items:center;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius-1);padding:var(--sp-1) var(--sp-3);background:var(--panel);color:var(--text);font-size:var(--fs-m);cursor:pointer}
-.error-card-actions .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-dark)}
+.error-card-actions .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 details.error-details{margin-top:var(--sp-1);border-top:1px dashed color-mix(in srgb,var(--bad) 40%,var(--line));padding-top:var(--sp-2)}
 details.error-details summary{cursor:pointer;font-size:var(--fs-s);color:var(--muted)}
 details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
@@ -320,7 +319,7 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .card-zoom-actions{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:auto}
 .zoom-mini-btn{padding:1px var(--sp-1);min-height:20px;font-size:var(--fs-xs);border-radius:var(--radius-1);margin-left:auto;flex-shrink:0}
 @media (max-width:820px){#modal-box.card-zoom-modal{grid-template-columns:1fr}.cards.hand-fan{--hand-card-width:108px}.hand-card{height:148px}}
-@media (prefers-reduced-motion:reduce){.hand-card,.hand-hover-portal{transition:none}}
+@media (prefers-reduced-motion:reduce){.hand-hover-portal{transition:none}.hand-card{transition:none}.hand-card:hover,.hand-card:focus-within,.hand-card:focus-visible{transform:none}}
 
 /* Durchgehende Phasenleiste, Wartender-Sitz-Signal, Antwort-Modi & Entscheidungsleiste (#1822, #1823) */
 .phase-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);padding:var(--sp-2) var(--s4);background:color-mix(in srgb,var(--panel) 88%,var(--bg));border-bottom:1px solid var(--line);font-size:var(--fs-m)}
@@ -374,50 +373,36 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .seat.focused .card.tapped{width:128px;height:92px}
 .seat.focused .card.tapped img,.seat.focused .card.tapped .nocard{left:18px;top:-18px}
 .seat.compact-tile{order:1;padding:var(--sp-2) var(--sp-3)}
-.seat.compact-tile .zone-title,.seat.compact-tile .cards,.seat.compact-tile .commander-line{display:none}
-/* Tisch-Kontraktion, Gedenk-Plakette & Final-Duell (#1942, MP-17) — reine Anzeige
-   veröffentlichter Frame-Werte (player.lost, Leben, Commander-Schaden je einzelnem
-   Kommandanten). Die Grid-Klassen (seats-N nach Überlebenden, contracted, duel) und die
-   Plaketten-/Duell-Modelle benennt StudioBoardUX (tableContractionModel,
-   contractionGridClasses, duelBalanceModel); partie.js wendet den Layout-Stand nur an,
-   solange keine menschliche Entscheidung offen ist. Platzierung, Verlustgrund und
-   Verursacher sind A-22-Daten und werden nicht publiziert (#1905) — die Plakette zeigt
-   sie als unbekannt, statt sie aus der Ausscheidungs-Reihenfolge abzuleiten. */
-.seat.plaque{border-style:dashed;background:color-mix(in srgb,var(--panel) 84%,var(--bg));padding:var(--sp-2) var(--sp-3)}
-.seat.plaque .zone-title{margin-top:var(--sp-1)}
-.plaque-unknown{display:flex;flex-wrap:wrap;gap:var(--sp-1);margin-top:var(--sp-1);color:var(--muted);font-size:var(--fs-s);font-variant-numeric:tabular-nums}
+.seat.compact-tile .zone-title,.seat.compact-tile .cards{display:none}
+/* Table contraction, memorial plaque and final duel (#1942, MP-17). Display only, from the published lost
+   flags. The grid keeps the total seat count (seats-N) plus the contracted / duel markers; an eliminated seat
+   is a slim plaque after the live seats, and rows size to their content so the plaque is really slim. Placement, loss reason and causer are not published by the bridge (#1905),
+   so the plaque says unknown. Geometry moves only when a seat is lost, never per AI turn; nothing moves on its own. */
+.seat.plaque{order:2;border-style:dashed;background:color-mix(in srgb,var(--panel) 84%,var(--bg));padding:var(--sp-1) var(--sp-2);gap:var(--sp-0)}
+.plaque-stats{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;font-size:var(--fs-xs)}
+.plaque-unknown{display:flex;flex-wrap:wrap;gap:var(--sp-1);color:var(--muted);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
 .finale-banner{font-weight:800;letter-spacing:.03em;border:1px solid var(--accent);border-radius:var(--radius-pill);padding:var(--sp-0) var(--sp-3);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
-#table.duel .seat.duel-seat .card,#table.duel .seat.duel-seat .card img,#table.duel .seat.duel-seat .card .nocard{width:92px}
-#table.duel .seat.duel-seat .card img,#table.duel .seat.duel-seat .card .nocard{height:112px}
-#table.duel .seat.duel-seat .card.tapped{width:112px;height:92px}
-#table.duel .seat.duel-seat .card.tapped img,#table.duel .seat.duel-seat .card.tapped .nocard{left:10px;top:-10px}
+#table.contracted{grid-auto-rows:max-content;align-content:start}
+#table.duel .seat.duel-seat{--card-w:var(--card-w-own);--card-h:var(--card-h-own)}
 .table-mode-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-2) var(--s4);background:color-mix(in srgb,var(--accent) 12%,var(--panel));border-bottom:1px solid var(--accent);font-size:var(--fs-m)}
 .table-mode-bar[hidden]{display:none}
 .seat.life-warn{border-color:var(--warn);box-shadow:0 0 12px 1px color-mix(in srgb,var(--warn) 45%,transparent)}
 .seat.life-critical{border-color:var(--bad);box-shadow:0 0 16px 2px color-mix(in srgb,var(--bad) 58%,transparent)}
 .life.warn{color:var(--warn)}
-.life.critical{color:var(--on-dark);background:var(--bad);border:1px solid var(--bad)}
+.life.critical{color:var(--bad-fg);background:var(--bad);border:1px solid var(--bad)}
 .life.eliminated{color:var(--muted);text-decoration:line-through}
 .seat.casting-spotlight{box-shadow:0 0 0 2px var(--accent),0 0 18px 3px color-mix(in srgb,var(--accent) 45%,transparent)}
 .pill.casting{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--panel2));color:var(--text);font-weight:700}
-.cmd-dmg-matrix{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2);width:100%}
-.cmd-dmg-chip{display:inline-flex;align-items:center;gap:var(--sp-1);padding:1px var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
-.cmd-dmg-chip.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 18%,var(--panel2));color:var(--warn);font-weight:700}
-.cmd-dmg-chip.lethal{border-color:var(--bad);background:var(--bad);color:var(--on-dark);font-weight:800}
 
-/* Passing-Torch-Spotlight, Zugfolge-Kompass & Hufeisen-Arc (#1947, MP-22) — reine Anzeige
-   veröffentlichter Frame-Werte (aktiver Sitz, ausgeschiedene Sitze, beobachtete Zugrichtung).
-   Die Sitzgeometrie benennt StudioBoardUX (Kompass-Knoten auf dem Sitzring, Arc-Rollen
-   bay/wing/self, Wing-Lift in px als Inline-Margin): dieselbe Geometrie ist die Anker-Basis
-   für spätere Brett-Overlays (u. a. die Konflikt-Bögen aus #1950). Der Block steht bewusst
-   hier im Layout-Abschnitt und nicht am Dateiende, damit er mit dem MP-23-Block (#1948,
-   .seat.has-playmat) am Dateiende nicht kollidiert; die Playmat-Regeln bleiben unberührt. */
-.seat.torch-active{border-color:var(--warn);box-shadow:0 0 0 2px var(--warn),0 0 18px color-mix(in srgb,var(--warn) 45%,transparent);filter:brightness(1.07) saturate(1.05)}
-.seat.torch-next{border-color:color-mix(in srgb,var(--warn) 60%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--warn) 55%,transparent)}
-.torch-next-pill{border-color:var(--warn);color:var(--warn);font-weight:700}
-.seat.torch-rest{background:color-mix(in srgb,var(--panel) 93%,var(--bg))}
-.seat.torch-rest .seat-head,.seat.torch-rest .zone-title{opacity:.88}
-.torch-compass{width:46px;height:46px;flex:0 0 auto}
+
+/* Passing torch and turn-order compass (#1947, MP-22). Display only, from published frame values (active
+   seat, eliminated seats). Geometry-free: the torch changes colours and outlines only (no size, margin,
+   padding or border-width change, no animation, no layer promotion), so a seat plate has the same rect
+   with and without it, and it never overrides the casting / waiting / human-turn seat states. The block
+   sits in the layout section, not at the end of the file, so it does not collide with the MP-23 block. */
+.seat.torch-active:not(.casting-spotlight):not(.human-turn):not(.waiting-decision){border-color:var(--warn);box-shadow:0 0 0 2px var(--warn),0 0 18px color-mix(in srgb,var(--warn) 45%,transparent)}
+.seat.torch-next:not(.casting-spotlight):not(.human-turn):not(.waiting-decision){border-style:dashed;border-color:color-mix(in srgb,var(--warn) 70%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--warn) 55%,transparent)}
+.torch-compass{width:24px;height:24px;flex:0 0 auto}
 .torch-ring{fill:none;stroke:var(--line);stroke-width:1.5}
 .torch-arc{fill:none;stroke:var(--warn);stroke-width:2;stroke-linecap:round}
 .torch-arrow-head{fill:var(--warn)}
@@ -425,22 +410,6 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .torch-node.active{fill:var(--warn);stroke:var(--warn)}
 .torch-node.next{stroke:var(--warn);stroke-width:2;stroke-dasharray:3 2}
 .torch-node.out{opacity:.35}
-.torch-node-label{fill:var(--text);font-size:9px;font-weight:700;text-anchor:middle;pointer-events:none}
-.torch-node-label.active{fill:var(--gold-fg)}
-.torch-summary{font-variant-numeric:tabular-nums}
-.layout-toggle{display:inline-flex;gap:var(--sp-1);align-items:center}
-.layout-toggle button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
-#table.arc-mode{grid-template-columns:repeat(4,minmax(0,1fr))}
-.seat.arc-wing{order:1}
-.seat.arc-bay{order:2;grid-column:2/4;padding:var(--s3);border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
-.seat.arc-bay .card,.seat.arc-bay .card img,.seat.arc-bay .card .nocard{width:92px}
-.seat.arc-bay .card img,.seat.arc-bay .card .nocard{height:128px}
-.seat.arc-bay .card.tapped{width:128px;height:92px}
-.seat.arc-bay .card.tapped img,.seat.arc-bay .card.tapped .nocard{left:18px;top:-18px}
-.seat.arc-self{order:3;grid-column:1/-1}
-@media (max-width:1180px){#table.arc-mode{grid-template-columns:repeat(2,minmax(0,1fr))}.seat.arc-bay{grid-column:1/-1}}
-@media (max-width:1000px){#table.arc-mode{grid-template-columns:1fr}.seat.arc-bay,.seat.arc-self{grid-column:auto}.seat.arc-wing{margin-top:0!important}}
-@media (prefers-reduced-motion:reduce){.seat.torch-active{filter:none}}
 
 /* Geordneter Stapel & Icon-Kachel-Verlauf mit Trigger-Faltung (#1825) */
 .stack-item{cursor:pointer}
@@ -453,7 +422,7 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .log-tile-main{display:flex;align-items:center;gap:var(--sp-2);cursor:pointer;min-width:0}
 .log-icon{flex:0 0 auto;font-size:var(--fs-m);line-height:1}
 .log-short{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.log-card-btn{padding:1px var(--sp-2);min-height:20px;font-size:var(--fs-xs);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--accent);flex-shrink:0}
+.log-card-btn{padding:1px var(--sp-2);min-height:20px;font-size:var(--fs-xs);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--focus);flex-shrink:0}
 .log-card-btn:hover{border-color:var(--accent)}
 details.log-detail{font-size:var(--fs-xs);color:var(--muted);padding-left:var(--sp-5)}
 details.log-detail summary{cursor:pointer;list-style:none}
@@ -515,18 +484,18 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .combat-life-chip{padding:var(--sp-0) var(--sp-2);border-radius:var(--radius-1);background:var(--panel);border:1px solid var(--line);font-size:var(--fs-s);font-variant-numeric:tabular-nums;color:var(--text)}
 .combat-life-chip.gain{border-color:color-mix(in srgb,var(--good) 55%,transparent);color:var(--good)}
 .combat-life-chip.loss{border-color:color-mix(in srgb,var(--warn) 55%,transparent);color:var(--warn)}
-.combat-life-chip.lethal{background:var(--bad);border-color:var(--bad);color:var(--on-dark);font-weight:700}
+.combat-life-chip.lethal{background:var(--bad);border-color:var(--bad);color:var(--bad-fg);font-weight:700}
 .combat-preview-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1)}
 .combat-preview-row{padding:var(--sp-1) var(--sp-2);border-radius:var(--radius-1);background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:var(--sp-0)}
 .combat-preview-row.staged{border-style:dashed;border-color:color-mix(in srgb,var(--accent) 65%,var(--line))}
 .combat-preview-row-note{font-size:var(--fs-xs);color:var(--muted)}
 .seat-life-preview{padding:1px var(--sp-2);border-radius:var(--radius-pill);font-size:var(--fs-xs);font-weight:700;background:color-mix(in srgb,var(--warn) 18%,var(--panel2));color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);font-variant-numeric:tabular-nums}
 .seat-life-preview.gain{background:color-mix(in srgb,var(--good) 18%,var(--panel2));color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
-.seat-life-preview.lethal{background:var(--bad);color:var(--on-dark);border-color:var(--bad)}
+.seat-life-preview.lethal{background:var(--bad);color:var(--bad-fg);border-color:var(--bad)}
 .card .badge.preview-dies,.card .badge.preview-survives,.card .badge.preview-uncertain{top:2px;left:2px;right:auto;bottom:auto;font-size:var(--fs-xs);padding:1px var(--sp-1);line-height:1.2;font-weight:700;white-space:nowrap;border:1px solid color-mix(in srgb,var(--on-dark) 22%,transparent)}
 .card .badge.preview-dies{background:var(--bad);color:var(--bad-fg)}
-.card .badge.preview-survives{background:var(--good);color:var(--on-dark)}
-.card .badge.preview-uncertain{background:var(--warn);color:var(--pip-ink)}
+.card .badge.preview-survives{background:var(--good);color:var(--good-fg)}
+.card .badge.preview-uncertain{background:var(--warn);color:var(--accent-fg)}
 /* Scale Theatre (MP-27, #1952): weight classes of aggregated stack tiles scale frame and
    shadow with the published count — the DOM stays O(1) per exact-state stack. Bronze is a
    gold/bad mix of the theme tokens; the swarm tier gets a double frame. */
@@ -534,7 +503,7 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .card.scale-w2 img,.card.scale-w2 .nocard{border-color:color-mix(in srgb,var(--warn) 65%,var(--bad));box-shadow:2px 0 0 color-mix(in srgb,var(--warn) 65%,var(--bad)),0 2px 0 color-mix(in srgb,var(--warn) 65%,var(--bad)),2px 2px 0 color-mix(in srgb,var(--warn) 65%,var(--bad))}
 .card.scale-w3 img,.card.scale-w3 .nocard{border-color:var(--warn);box-shadow:3px 0 0 var(--warn),0 3px 0 var(--warn),3px 3px 0 var(--warn),0 0 10px color-mix(in srgb,var(--warn) 45%,transparent)}
 .card.scale-w4 img,.card.scale-w4 .nocard{border-color:var(--warn);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--warn),0 0 14px color-mix(in srgb,var(--warn) 55%,transparent)}
-.badge.sumpt{right:2px;top:2px;background:var(--warn);color:var(--pip-ink)}
+.badge.sumpt{right:2px;top:2px;background:var(--warn);color:var(--accent-fg)}
 #stack.stack-war{border:2px solid var(--warn);border-radius:var(--radius-2);box-shadow:0 0 0 1px var(--bad),0 0 12px color-mix(in srgb,var(--bad) 55%,transparent);padding:var(--sp-1)}
 .stack-war-banner{font-weight:700;font-size:var(--fs-s);color:var(--warn);border:1px solid var(--bad);border-radius:var(--radius-2);background:color-mix(in srgb,var(--bad) 14%,var(--panel2));padding:var(--sp-1) var(--sp-2);font-variant-numeric:tabular-nums}
 #game.stack-war-dim #table .seat{opacity:.85}
@@ -546,31 +515,29 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .fortress-line.tier-2{height:6px;box-shadow:0 0 8px color-mix(in srgb,var(--good) 60%,transparent)}
 #fx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 @media (prefers-reduced-motion:reduce){.dragging-source,.card.drop-target-hover,.card.target-aimed,.seat.drop-target-hover,.seat.target-aimed{transform:none}}
-
-/* MP-23 (#1948): AI-seat playmat identity — dimmed, blurred commander art as the seat mat
-   (<=14% opacity + blur(6px) over the playmat base var(--ink-1), #11141A in the dark theme),
-   a geometric seat emblem (identity by shape, never colour alone) and public style tags.
-   Only .seat.has-playmat panels change; the block is self-contained so the following
-   seatPanel packages (#1947, #1942) build on the plain panel rules above. */
-.seat.has-playmat{position:relative;overflow:hidden;background:var(--ink-1)}
-.seat-playmat{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.14;filter:blur(6px);pointer-events:none;z-index:0}
-.seat.has-playmat>*:not(.seat-playmat){position:relative;z-index:1}
-.seat-emblem{display:inline-block;width:14px;height:14px;flex:0 0 auto;background:var(--muted)}
-.seat[data-seat="0"] .seat-emblem{background:var(--seat-1)}
-.seat[data-seat="1"] .seat-emblem{background:var(--seat-2)}
-.seat[data-seat="2"] .seat-emblem{background:var(--seat-3)}
-.seat[data-seat="3"] .seat-emblem{background:var(--seat-4)}
-.seat[data-seat="4"] .seat-emblem{background:var(--seat-5)}
-.seat[data-seat="5"] .seat-emblem{background:var(--seat-6)}
-.seat-emblem.shape-circle{border-radius:50%}
-.seat-emblem.shape-triangle{clip-path:polygon(50% 0,100% 100%,0 100%)}
-.seat-emblem.shape-square{border-radius:2px}
-.seat-emblem.shape-diamond{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
-.seat-emblem.shape-pentagon{clip-path:polygon(50% 0,100% 38%,81% 100%,19% 100%,0 38%)}
-.seat-emblem.shape-hexagon{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
-.seat-emblem.shape-cross{clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
-.seat-emblem.shape-octagon{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
-.seat-tag{border-color:var(--line-strong);font-weight:600}
+.threat-panel{margin-top:var(--sp-3)}
+.threat-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);flex-wrap:wrap}
+.threat-head h3{margin:0}
+.threat-tabs{display:flex;gap:var(--sp-1)}
+.threat-tab{padding:var(--sp-0) var(--sp-2);min-height:22px;font-size:var(--fs-s);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer}
+.threat-tab:hover{border-color:var(--accent)}
+.threat-tab.active{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700}
+.threat-rows{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-2)}
+.threat-row{padding:var(--sp-1) var(--sp-2);border-radius:var(--radius-1);background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:var(--sp-1)}
+.threat-row.out{opacity:.65}
+.threat-seat{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.threat-dim{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-s)}
+.threat-dim-label{flex:0 0 8.5rem;color:var(--muted)}
+.threat-dim-value{flex:0 0 auto;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.threat-bar{flex:1 1 auto;height:8px;border-radius:var(--radius-pill);background:var(--panel2);overflow:hidden}
+.threat-fill{display:block;height:100%;background:currentColor;border-radius:var(--radius-pill)}
+.threat-wreath{background:color-mix(in srgb,var(--warn) 20%,var(--panel2));color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 50%,transparent);font-weight:700}
+.threat-note{margin-top:var(--sp-2);font-size:var(--fs-xs);line-height:1.35}
+.threat-matrix{display:flex;flex-direction:column;gap:var(--sp-1);margin-top:var(--sp-2)}
+.threat-matrix-row{display:flex;align-items:center;gap:var(--sp-1);flex-wrap:wrap;font-size:var(--fs-s)}
+.threat-cmd{font-variant-numeric:tabular-nums}
+.threat-cmd.warn{border-color:color-mix(in srgb,var(--warn) 55%,transparent);color:var(--warn)}
+.threat-cmd.lethal{background:var(--bad);border-color:var(--bad);color:var(--bad-fg);font-weight:700}
 
 /* Director mode (#1953, MP-28): entry panel, tempo switch, life chart, full-height stage */
 .director-panel{background:var(--panel2);border:2px solid var(--accent);border-radius:var(--radius-2);padding:var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-2);margin-bottom:var(--sp-1)}
@@ -594,7 +561,6 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .director-legend{display:flex;gap:var(--sp-1) var(--sp-3);flex-wrap:wrap;font-size:var(--fs-s);font-variant-numeric:tabular-nums}
 body.director-mode #hand-dock{display:none}
 body.director-mode #game{flex:1 1 auto;min-height:0}
-
 /* Near-hand dock (#1936, MP-06 partial form): fixed command zone left of the hand fan and the
    castable tray (exile/graveyard, zone pill per entry) on its right. Both areas sit outside the
    scrolling #hand element, so they stay fixed and distinguishable while the hand scrolls. */
@@ -613,28 +579,208 @@ body.director-mode #game{flex:1 1 auto;min-height:0}
 .castable-zone-pill[data-zone="graveyard"]{border-color:var(--muted)}
 .castable-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:820px){.near-hand-row{flex-wrap:wrap}.near-command,.castable-tray{max-width:100%;padding-top:var(--sp-1)}}
+/* ======== table v2 (#1933): geometry at 1440x900, card floors, paged rows, side rail ======== */
+:root{--card-w-own:72px;--card-h-own:88px;--card-w-opp:60px;--card-h-opp:74px}
 
-/* Match report (#2031, Bold-UX C4): a finished game's postgame sheet becomes the full
-   view over the table (the render adds the .match-report class); "Close report" drops
-   the class and the sheet stays as the rail sheet. Winner stage with commander art,
-   the end-balance table, the arch-enemy line and the key-moment jump list. */
-.postgame-sheet.match-report{position:fixed;inset:2.5vh 2.5vw;z-index:45;overflow:auto;background:var(--panel);border:2px solid var(--accent);border-radius:var(--radius-3);box-shadow:var(--shadow);padding:var(--sp-4)}
-.match-stage{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4);padding:var(--sp-3);margin:var(--sp-3) 0;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-3)}
-.match-stage-winner{display:flex;align-items:center;gap:var(--sp-3)}
-.match-stage-art{width:120px;height:88px;object-fit:cover;object-position:top;border-radius:var(--radius-2);border:1px solid var(--line)}
-.match-stage-text{display:flex;flex-direction:column;gap:var(--sp-1)}
-.match-stage-label{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--good)}
-.match-stage-name{font-size:1.5rem;font-weight:700;line-height:1.15}
-.match-stage-seat{color:var(--muted)}
-.match-stage-meta{margin-left:auto;color:var(--muted)}
-.match-balance{border-collapse:collapse;width:100%;margin:var(--sp-2) 0}
-.match-balance th,.match-balance td{border:1px solid var(--line);padding:var(--sp-1) var(--sp-2);text-align:left;vertical-align:top}
-.match-balance th{background:var(--panel2)}
-.match-pair-list{margin:0;padding-left:1.1em}
-.match-archenemy{font-weight:600;color:var(--warn)}
-.match-moments{list-style:none;margin:var(--sp-2) 0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
-.match-moment{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--radius-2);background:var(--panel2)}
-.match-moment-lines{display:flex;flex-direction:column;gap:2px}
-.match-moment-turn{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.match-moment-jump{flex:0 0 auto}
-.match-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-3)}
+/* chrome: one line each, so the table keeps the height (plan PR-B) */
+#top{flex-wrap:nowrap;min-height:0;padding:var(--sp-1) var(--s4);gap:var(--sp-2) var(--sp-3)}
+#top #game-info{white-space:nowrap;flex:1 1 0;min-width:0;max-width:none}
+#top #sim-pill{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#game-select{max-width:min(340px,26vw)}
+#top button{min-height:28px;padding-top:0;padding-bottom:0}
+#controls{flex-wrap:nowrap;padding:var(--sp-1) var(--s4);gap:var(--sp-2) var(--s3);min-height:0}
+#controls label,#controls button{white-space:nowrap}
+#controls button{min-height:28px;padding-top:0;padding-bottom:0}
+#controls .replay-controls{flex-wrap:nowrap;min-width:0;flex:1 1 0}
+#controls .replay-controls #position{flex:1 1 60px;min-width:60px}
+#controls .replay-controls #replay-note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#controls .pass-element{flex-wrap:nowrap}
+#controls .pass-element #pass-rule{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#where{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bridge-status.bridge-status{flex:1 1 0;min-width:0;margin-left:auto;padding:1px var(--sp-3);border:1px solid var(--warn);border-radius:var(--radius-pill);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs);cursor:default}
+#bridge-status[hidden]{display:none}
+.phase-bar{flex-wrap:nowrap;padding:var(--sp-1) var(--s4);gap:var(--sp-3)}
+.phase-track{flex-wrap:nowrap}
+.phase-node{padding:1px var(--sp-2)}
+.board-bar{flex-wrap:nowrap;padding:var(--sp-1) var(--s4);border-bottom-width:1px}
+.board-bar-hint{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.decision-bar{flex-wrap:nowrap;padding:var(--sp-1) var(--s4)}
+.decision-bar-meta{flex:1 1 0}
+.decision-bar-hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.decision-bar button{min-height:32px}
+
+/* the table: 2x2 for 4 seats, the 3-column survey grid for 5 and 6; rows share the height */
+#table{padding:var(--sp-1);gap:var(--sp-1);grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(max-content,1fr);align-content:stretch;overflow:auto}
+#table.seats-2,#table.seats-3,#table.seats-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+#table.seats-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+#table.seats-5,#table.seats-6{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-1);padding:var(--sp-1)}
+#table.one{grid-template-columns:1fr}
+.seat{--card-w:var(--card-w-opp);--card-h:var(--card-h-opp);display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-1) var(--sp-2);border-width:2px;overflow:hidden}
+.seat.own{--card-w:var(--card-w-own);--card-h:var(--card-h-own)}
+
+/* permanent rows: one line each, overflow paged with the pills (never a silent clip) */
+.perm-line{display:flex;align-items:center;gap:var(--sp-1);min-height:var(--card-h);min-width:0}
+.perm-row{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--sp-1);flex:1 1 0;min-width:0;height:var(--card-h);overflow:hidden}
+.perm-row>.perm{flex:0 0 auto}
+.perm-row .paged-out{display:none}
+.row-pill{flex:0 0 auto;min-width:46px;height:var(--card-h);padding:0 var(--sp-1);font-size:var(--fs-s);font-weight:700;border-radius:var(--radius-2);border:1px solid var(--line-strong);background:var(--panel2);color:var(--text);white-space:nowrap}
+.row-pill.alert{border:2px solid var(--bad);color:var(--text);background:color-mix(in srgb,var(--bad) 24%,var(--ink-0))}
+.row-pill:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.perm-row .card.perm{width:var(--card-w);height:var(--card-h);margin:0;transition:none}
+.perm-row .card.perm img,.perm-row .card.perm .nocard{width:var(--card-w);height:var(--card-h);object-fit:cover;object-position:top center;border-radius:var(--radius-1)}
+.perm-row .card.perm .nocard{padding:var(--sp-4) var(--sp-0) var(--sp-0);font-size:var(--fs-xs);line-height:1.15}
+.perm-row .card.perm.small,.perm-row .card.perm.small img,.perm-row .card.perm.small .nocard{width:var(--card-w)}
+
+/* side rail: Stack and Log tabs, a numbered LIFO stack with a seat-colour edge */
+.side-tabs{display:flex;gap:var(--sp-1);border-bottom:1px solid var(--line);margin:var(--sp-1) 0 var(--sp-2)}
+.side-tab{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);padding:var(--sp-1) var(--sp-3);min-height:30px;font-weight:700}
+.side-tab[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
+.side-tab:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.side-pane[hidden]{display:none}
+.side-pane{display:flex;flex-direction:column;gap:var(--sp-2);min-height:0}
+#side .side-pane #log{max-height:none;min-height:160px}
+.stack-item{border-left:4px solid var(--line-strong)}
+.stack-item.edge-s0{border-left:4px solid var(--seat-1)}
+.stack-item.edge-s1{border-left:4px solid var(--seat-2)}
+.stack-item.edge-s2{border-left:4px solid var(--seat-3)}
+.stack-item.edge-s3{border-left:4px solid var(--seat-4)}
+.stack-item.edge-s4{border-left:4px solid var(--seat-5)}
+.stack-item.edge-s5{border-left:4px solid var(--seat-6)}
+.stack-order-badge{font-weight:800;font-variant-numeric:tabular-nums}
+
+/* ======== table v2 (#1933): seat plates, commander damage chips, zone counters, opponent hand fan ======== */
+.seat-plate{display:flex;align-items:center;flex-wrap:nowrap;gap:var(--sp-2);min-width:0;min-height:32px;overflow:hidden}
+.seat.own .seat-plate{min-height:40px}
+.seat-plate .life{font-size:26px;line-height:1;font-weight:800;min-width:40px;padding:2px var(--sp-1);flex:0 0 auto}
+.seat.own .seat-plate .life{font-size:36px;min-width:56px}
+.seat-plate .seat-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-base)}
+.seat-plate .pill{flex:0 0 auto;white-space:nowrap;padding:0 var(--sp-2);font-size:var(--fs-xs)}
+.seat-plate .plate-spacer{flex:1 1 0;min-width:0}
+.seat-plate .seat-pick,.seat-plate .seat-focus-btn{flex:0 0 auto;margin-left:0;white-space:nowrap;min-height:24px;padding:0 var(--sp-2);font-size:var(--fs-xs)}
+.poison-pill{flex:0 0 auto;display:inline-flex;align-items:center;padding:0 var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--good);background:color-mix(in srgb,var(--good) 18%,var(--ink-0));color:var(--text);font-size:var(--fs-s);font-weight:800;white-space:nowrap}
+.cmd-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-1);padding:0 var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:var(--ink-0);color:var(--text);font-size:var(--fs-s);font-weight:800;white-space:nowrap}
+.cmd-chip-from{font-weight:600;max-width:64px;overflow:hidden;text-overflow:ellipsis}
+.cmd-chip.hot{border:2px solid var(--lethal);color:var(--text);background:color-mix(in srgb,var(--lethal) 10%,var(--ink-2))}
+.cmd-chip.hot.rising{animation:cmd-pulse 700ms ease-in-out 3}
+@keyframes cmd-pulse{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.cmd-chip.hot.rising{animation:none}}
+.cmd-chip-more,.cmd-matrix-btn{flex:0 0 auto;min-height:22px;padding:0 var(--sp-2);font-size:var(--fs-xs);border-radius:var(--radius-pill);white-space:nowrap}
+table.cmd-matrix{border-collapse:collapse;margin:var(--sp-2) 0}
+table.cmd-matrix th,table.cmd-matrix td{border:1px solid var(--line);padding:var(--sp-1) var(--sp-3);text-align:center;font-variant-numeric:tabular-nums}
+table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
+.zone-stats{flex:0 0 auto;display:flex;flex-direction:column;justify-content:center;gap:0;width:92px;height:var(--card-h);overflow:hidden;font-size:var(--fs-xs);line-height:1.25}
+.zone-stats .stat,.zone-stats .hand-line{display:flex;align-items:center;gap:var(--sp-1);white-space:nowrap;padding:0;background:none;border:0;min-height:0;font-size:var(--fs-xs);line-height:1.25;color:var(--muted);text-align:left}
+.zone-stats button.stat.link{text-decoration:underline;cursor:pointer;justify-content:flex-start}
+.zone-stats .hand-line .hand-count{color:var(--text);font-weight:700}
+.opp-hand-backs{display:inline-flex;align-items:flex-end;height:20px;padding-left:2px}
+.hand-back{flex:0 0 auto;width:11px;height:17px;margin-left:-6px;border-radius:2px;border:1px solid var(--line-strong);background:repeating-linear-gradient(45deg,var(--ink-3) 0 3px,var(--ink-4) 3px 6px)}
+.hand-back:first-child{margin-left:0}
+.hand-back.hb-0{transform:rotate(-14deg)}.hand-back.hb-1{transform:rotate(-10deg)}.hand-back.hb-2{transform:rotate(-5deg)}.hand-back.hb-3{transform:rotate(-1deg)}
+.hand-back.hb-4{transform:rotate(3deg)}.hand-back.hb-5{transform:rotate(7deg)}.hand-back.hb-6{transform:rotate(11deg)}.hand-back.hb-7{transform:rotate(15deg)}
+.perm .cmd-mark{left:50%;top:2px;transform:translateX(-50%);background:var(--accent);color:var(--accent-fg);letter-spacing:.04em}
+#now .hint{display:none}
+.decision-bar-meta{flex-direction:row;align-items:center;gap:var(--sp-3);min-width:0}
+.decision-bar-state{flex:0 0 auto;flex-wrap:nowrap}
+.decision-bar-hint{flex:1 1 0;min-width:0}
+.seat{gap:var(--sp-0);padding:var(--sp-0) var(--sp-1)}
+#now{padding:var(--sp-2) var(--sp-3)}
+#now .ask{font-size:var(--fs-s);color:var(--muted)}
+#table{padding:var(--sp-0);gap:var(--sp-0)}
+#table.seats-5,#table.seats-6{padding:var(--sp-0);gap:var(--sp-0)}
+#table.seats-5 .btn-text,#table.seats-6 .btn-text{display:none}
+#table.seats-5 .seat-plate .seat-name,#table.seats-6 .seat-plate .seat-name{font-size:var(--fs-s)}
+#table.seats-5 .cmd-chip-from,#table.seats-6 .cmd-chip-from{max-width:44px}
+#table.seats-5 .seat-plate,#table.seats-6 .seat-plate{gap:var(--sp-1)}
+
+/* ======== table v2 (#1933): permanent truth: 90 degree tap, damage pill, counter pills, xN, owner mark ======== */
+.perm-row .card.perm.tapped{width:var(--card-h);height:var(--card-h);margin:0}
+.perm-row .card.perm.tapped img,.perm-row .card.perm.tapped .nocard{position:absolute;left:calc((var(--card-h) - var(--card-w)) / 2);top:0;transform:rotate(90deg);opacity:.86}
+.perm-row .card.perm img,.perm-row .card.perm .nocard{transition:transform 110ms ease-out,opacity 110ms ease-out}
+@media (prefers-reduced-motion:reduce){.perm-row .card.perm img,.perm-row .card.perm .nocard{transition:none}}
+.perm-row .card.perm .badge{z-index:2;font-size:var(--fs-xs);line-height:15px;padding:0 var(--sp-1)}
+.perm-row .card.perm .badge.pt{right:2px;bottom:2px;background:var(--ink-0);color:var(--text);border:1px solid var(--line-strong)}
+.badge.damage-pill{right:2px;bottom:19px;background:color-mix(in srgb,var(--bad) 30%,var(--ink-0));color:var(--text);border:1px solid var(--bad);border-radius:3px 8px 3px 8px;font-weight:800}
+.badge.count{left:50%;top:2px;transform:translateX(-50%);background:var(--ink-0);color:var(--text);border:1px solid var(--line-strong);font-weight:800}
+.badge-stack{position:absolute;left:2px;bottom:2px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;z-index:2;max-width:calc(100% - 4px)}
+.badge-stack .badge{position:static;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.badge.counter-pill{background:color-mix(in srgb,var(--good) 26%,var(--ink-0));color:var(--text);border:1px solid var(--good);border-radius:var(--radius-pill)}
+.badge.owner-mark{right:2px;top:2px;background:var(--ink-0);color:var(--text);border:1px solid var(--accent);font-weight:700}
+.perm-row .card.perm.face-down .nocard{display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(45deg,var(--ink-3) 0 4px,var(--ink-4) 4px 8px);border:1px solid var(--line-strong);padding:0;font-weight:700;color:var(--text)}
+.seat-plate .seat-name{min-width:3.4em}
+.zone-stats{width:80px}
+/* focus view: the focused seat shows every permanent, rows wrap instead of paging */
+#table.focus-mode .seat.focused .perm-row{flex-wrap:wrap;height:auto;overflow:visible}
+#table.focus-mode .seat.focused .perm-line{align-items:flex-start}
+#table.focus-mode .seat.focused{overflow:visible}
+#table.seats-5 .seat-plate .seat-name,#table.seats-6 .seat-plate .seat-name{min-width:2.9em}
+#table.seats-5 .cmd-chip-from,#table.seats-6 .cmd-chip-from{max-width:34px}
+#table.seats-5 .seat-plate .pill,#table.seats-6 .seat-plate .pill{padding:0 var(--sp-1)}
+#table.seats-5 .seat-plate .cmd-chip,#table.seats-6 .seat-plate .cmd-chip{padding:0 var(--sp-1);gap:2px}
+#table.seats-5 .seat.own .seat-plate .life,#table.seats-6 .seat.own .seat-plate .life{min-width:48px}
+
+/* ======== table v2: smaller windows keep the old flowing layout (the page scrolls, nothing overlaps) ======== */
+.badge.counter-pill{font-size:10px}
+@media (max-width:1180px) and (min-width:1001px){#table.seats-5,#table.seats-6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1000px){
+#top,#controls,.phase-bar,.board-bar,.decision-bar,#controls .replay-controls,#controls .pass-element,.phase-track{flex-wrap:wrap}
+#top #game-info,#top #sim-pill,#where,.board-bar-hint,.decision-bar-hint,#controls label,#controls button{white-space:normal}
+#top #game-info{flex:1 1 220px}
+#top #sim-pill{max-width:100%}
+#controls .pass-element #pass-rule{position:static;width:auto;height:auto;clip:auto;white-space:normal}
+#where,#bridge-status.bridge-status{flex:1 1 100%;margin-left:0;white-space:normal}
+.decision-bar-meta{flex-direction:column;align-items:flex-start;gap:var(--sp-0)}
+#game{min-height:auto;grid-template-columns:minmax(0,1fr)}
+#side{border-left:0;border-top:1px solid var(--line)}
+.decision-bar-meta{flex:1 1 100%}
+.decision-bar-state{flex-wrap:wrap}
+#table,#table.seats-2,#table.seats-3,#table.seats-4,#table.seats-5,#table.seats-6{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;overflow:visible}
+}
+.seat-plate .seat-label{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:var(--fs-s)}
+#table.seats-5 .seat-plate .seat-label,#table.seats-6 .seat-plate .seat-label{display:none}
+@media (max-width:1000px){#table.seats-5 .seat-plate .seat-label,#table.seats-6 .seat-plate .seat-label{display:block}}
+
+/* ======== table v2: size and contrast rules (#1933) ======== */
+/* Project design thresholds, not published standards: opponent life 26 px, own life 36 px, card floors
+   72x88 own and 60x74 opponent. The one published size is WCAG 2.5.8 (interactive targets at least 24x24 CSS px),
+   kept by the min-width/min-height below. Marker borders keep 3:1 non-text contrast against their fill and the
+   seat surface (pinned by a test that computes it from the base.css tokens); every marker also has a glyph or text. */
+.row-pill,.cmd-chip,.cmd-chip-more,.cmd-matrix-btn,.poison-pill,.side-tab,.seat-plate .seat-pick,.seat-plate .seat-focus-btn{min-width:24px;min-height:24px}
+.cmd-chip,.poison-pill{justify-content:center}
+.cmd-chip-seat{display:none;font-weight:700}
+#table.seats-5 .cmd-chip-from,#table.seats-6 .cmd-chip-from{display:none}
+#table.seats-5 .cmd-chip-seat,#table.seats-6 .cmd-chip-seat{display:inline}
+@media (max-width:1000px){#table.seats-5 .cmd-chip-from,#table.seats-6 .cmd-chip-from{display:inline}#table.seats-5 .cmd-chip-seat,#table.seats-6 .cmd-chip-seat{display:none}}
+@media (min-width:1001px){#table.seats-5 .seat-plate .cmd-chip,#table.seats-6 .seat-plate .cmd-chip{font-size:var(--fs-xs)}#table.seats-5 .seat-plate,#table.seats-6 .seat-plate{gap:var(--sp-0)}#table.seats-5 .seat.own .seat-plate .life,#table.seats-6 .seat.own .seat-plate .life{min-width:44px}}
+
+/* ======== table v2: bars a little tighter so the table keeps its height with the hand dock untouched ======== */
+#top{padding:var(--sp-0) var(--s4)}
+#controls{padding:var(--sp-0) var(--s4)}
+.phase-bar{padding:var(--sp-0) var(--s4)}
+.phase-node{padding:0 var(--sp-2)}
+.board-bar{padding:var(--sp-0) var(--s4)}
+.board-bar button{min-height:28px;padding-top:0;padding-bottom:0}
+.decision-bar{padding:var(--sp-0) var(--s4)}
+.decision-bar button{min-height:30px}
+
+/* MP-23 (#1948): AI-seat playmat identity — dimmed, blurred commander art as the seat mat
+   (<=14% opacity + blur(6px) over the playmat base var(--ink-1), #11141A in the dark theme),
+   a geometric seat emblem (identity by shape, never colour alone) and public style tags.
+   Only .seat.has-playmat panels change; the block is self-contained so the following
+   seatPanel packages (#1947, #1942) build on the plain panel rules above. */
+.seat.has-playmat{position:relative;overflow:hidden;background:var(--ink-1)}
+.seat-playmat{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.14;filter:blur(6px);pointer-events:none;z-index:0}
+.seat.has-playmat>*:not(.seat-playmat){position:relative;z-index:1}
+.seat-emblem{display:inline-block;width:14px;height:14px;flex:0 0 auto;background:var(--text)}
+.seat-emblem.shape-circle{border-radius:50%}
+.seat-emblem.shape-triangle{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.seat-emblem.shape-square{border-radius:2px}
+.seat-emblem.shape-diamond{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.seat-emblem.shape-pentagon{clip-path:polygon(50% 0,100% 38%,81% 100%,19% 100%,0 38%)}
+.seat-emblem.shape-hexagon{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.seat-emblem.shape-cross{clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
+.seat-emblem.shape-octagon{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.seat-tag{border-color:var(--line-strong);font-weight:600}
+/* Text drawn directly on the mat sits on an opaque panel chip (the seat panel token, as without a mat), so the art can never
+   lower its contrast whatever the image: the art shows around the plate, the rows and the stats. */
+.seat.has-playmat .seat-plate,.seat.has-playmat .zone-stats,.seat.has-playmat .commander-line,.seat.has-playmat .perm-line>.row-pill{background:var(--panel);border-radius:var(--radius-2)}
+.stat-tags{display:inline-flex;flex-wrap:nowrap;white-space:nowrap;gap:var(--sp-1);align-items:center}

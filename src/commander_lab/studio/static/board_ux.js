@@ -32,13 +32,12 @@ const StudioBoardUX = (() => {
     return classes;
   }
 
-  // ---- MP-22 (#1947): passing-torch + arc seat geometry --------------------------------
+  // ---- MP-22 (#1947): passing-torch seat geometry --------------------------------
   // Pure projections of engine-published frame values (active seat, lost flags, the seat
-  // ring). These names are the shared seat-geometry vocabulary of the table: the torch
-  // compass nodes, the arc roles (bay/wing/self) and the seat ring order are what later
-  // overlays (e.g. the #1950 conflict arcs) anchor on. Nothing here computes a rule:
-  // the "next seat" is the next still-alive seat in the observed turn direction, the
-  // direction itself is read off observed active-seat transitions, never decided here.
+  // ring). The torch compass nodes and the seat ring order are the shared seat-geometry
+  // vocabulary later overlays (e.g. the #1950 conflict arcs) anchor on. Nothing here computes
+  // a rule: the "next seat" is a display projection (the next still-alive seat in the
+  // clockwise or, when corroborated, the observed direction); the engine owns the turn order.
 
   function sortedSeatList(players) {
     const seats = (Array.isArray(players) ? players : [])
@@ -72,42 +71,46 @@ const StudioBoardUX = (() => {
     return null;
   }
 
-  // Direction of an observed active-seat transition on the seat ring: +1 when the
-  // shorter way around the ring runs clockwise, -1 counter-clockwise, null when the
-  // step carries no direction information (same seat, exactly opposite seat, invalid).
-  function inferTurnDirection(prevSeat, nextSeat, seatCount) {
+  // Direction credited to one active-seat step: +1 / -1 only when the two seats are ADJACENT on the
+  // ring of seats still in the game at that frame (eliminated seats are skipped), null otherwise
+  // (a jump over a live seat, an eliminated seat on either end, or only two seats left, where both
+  // directions look the same). Extra turns and skipped turns therefore carry no direction.
+  function stepDirection(prevSeat, nextSeat, seatCount, lostSeats) {
     const n = Number(seatCount);
     if (!Number.isInteger(prevSeat) || !Number.isInteger(nextSeat) || prevSeat === nextSeat) return null;
-    if (!Number.isFinite(n) || n < 2 || prevSeat < 0 || nextSeat < 0 || prevSeat >= n || nextSeat >= n) return null;
-    const cw = (nextSeat - prevSeat + n) % n;
-    const ccw = (prevSeat - nextSeat + n) % n;
-    if (cw === ccw) return null;
-    return cw < ccw ? 1 : -1;
+    if (!Number.isFinite(n) || n < 3) return null;
+    const lost = new Set(Array.isArray(lostSeats) ? lostSeats : []);
+    const alive = [];
+    for (let seat = 0; seat < n; seat++) if (!lost.has(seat)) alive.push(seat);
+    const from = alive.indexOf(prevSeat);
+    const to = alive.indexOf(nextSeat);
+    if (from < 0 || to < 0 || alive.length < 3) return null;
+    if ((from + 1) % alive.length === to) return 1;
+    if ((from - 1 + alive.length) % alive.length === to) return -1;
+    return null;
   }
 
-  // Turn-direction display info for a sequence of published active seats (frame
-  // order, oldest first) and the seat the display is anchored on: the direction
-  // the passing-torch display uses, and whether that direction was actually
-  // observed in an active-seat transition. The most recent transition that
-  // differs from the current seat decides; a transition to the exactly opposite
-  // seat carries no direction (inferTurnDirection null), and with no transition
-  // at all there is nothing observed either — in both cases the direction is
-  // the clockwise display projection and `observed` is false, so the UI can
-  // mark the projected next seat as projected. Display projection only — the
-  // engine alone owns the real turn order.
-  function turnDirectionInfo(activeSeats, currentSeat, seatCount) {
-    if (!Number.isInteger(currentSeat)) return { direction: 1, observed: false };
-    const seats = Array.isArray(activeSeats) ? activeSeats : [];
-    for (let i = seats.length - 1; i >= 0; i--) {
-      const prev = seats[i];
-      if (Number.isInteger(prev) && prev !== currentSeat) {
-        const dir = inferTurnDirection(prev, currentSeat, seatCount);
-        return dir === null
-          ? { direction: 1, observed: false }
-          : { direction: dir, observed: true };
+  // Turn-direction display info from the published active seats, oldest first (a plain seat number,
+  // or {seat, lost: [seats out of the game at that frame]}), ending at the current seat. A direction
+  // counts as observed only when the TWO most recent seat changes are both adjacent steps in the same
+  // direction on the ring of seats still in the game; one step, a jump, an extra turn or an
+  // eliminated seat in between leaves it a clockwise projection (observed: false). Even when observed
+  // the next seat stays a display projection: the engine alone owns the real turn order.
+  function turnDirectionInfo(history, currentSeat, seatCount) {
+    const fallback = { direction: 1, observed: false };
+    if (!Number.isInteger(currentSeat)) return fallback;
+    const entries = (Array.isArray(history) ? history : [])
+      .map((e) => (e && typeof e === "object" ? { seat: e.seat, lost: e.lost } : { seat: e, lost: [] }))
+      .filter((e) => Number.isInteger(e.seat));
+    const steps = [];
+    for (let i = 1; i < entries.length; i++) {
+      if (entries[i].seat !== entries[i - 1].seat) {
+        steps.push(stepDirection(entries[i - 1].seat, entries[i].seat, seatCount, entries[i].lost));
       }
     }
-    return { direction: 1, observed: false };
+    if (!entries.length || entries[entries.length - 1].seat !== currentSeat || steps.length < 2) return fallback;
+    const [before, last] = steps.slice(-2);
+    return last !== null && before === last ? { direction: last, observed: true } : fallback;
   }
 
   const TORCH_VIEWBOX = 100;
@@ -164,53 +167,50 @@ const StudioBoardUX = (() => {
     return { activeSeat, nextSeat, direction: dir, seatCount, nodes, arcPath };
   }
 
-  const ARC_MAX_LIFT_PX = 28;
+  // ---- MP-17 (#1942): table contraction on elimination --------------------------------
+  // Pure projections of the engine-published lost flags in a frame: the table grid
+  // contracts to the seats still in the game, an eliminated seat's panel becomes a
+  // slim memorial plaque, and at two survivors the table is the final duel.
+  // What this layer must never produce: the A-22 stamp data. Placement (including
+  // ties), the engine's loss reason and the causer are NOT published by the bridge
+  // (#1905), so the plaque names all three as unknown — a placement is never
+  // derived from the observed elimination order, and no rule is computed here.
 
-  // Horseshoe lift of a wing panel: the middle wing sits highest, the outer wings
-  // drop by up to ARC_MAX_LIFT_PX (a shallow parabola over the wing row).
-  function arcWingLiftPx(wingIndex, wingCount) {
-    if (!Number.isInteger(wingIndex) || !Number.isInteger(wingCount) || wingCount <= 1) return 0;
-    if (wingIndex < 0 || wingIndex >= wingCount) return 0;
-    const t = wingIndex / (wingCount - 1);
-    return Math.round(ARC_MAX_LIFT_PX * Math.pow(2 * t - 1, 2));
+  // The contraction state of one frame: which seats are still in the game and
+  // which are out, in clockwise seat order (the seat ring never reorders).
+  function tableContractionModel(players) {
+    const list = Array.isArray(players) ? players : [];
+    const seats = sortedSeatList(list);
+    const lost = new Set(
+      list.filter((p) => p && p.lost && Number.isInteger(p.seat)).map((p) => p.seat)
+    );
+    const aliveSeats = seats.filter((s) => !lost.has(s));
+    const lostSeats = seats.filter((s) => lost.has(s));
+    return {
+      seats,
+      aliveSeats,
+      lostSeats,
+      total: seats.length,
+      survivors: aliveSeats.length,
+      contracted: lostSeats.length > 0,
+      // the final duel needs an ELIMINATION: a game that starts with two seats is no duel
+      duel: lostSeats.length > 0 && aliveSeats.length === 2,
+    };
   }
 
-  // Arc-focus layout: one seat in the central bay, the human seats on the near row,
-  // every other seat a wing panel along the horseshoe arc. The bay is the focused
-  // seat when one is chosen, else the active opponent, else the first non-human
-  // seat. Pure role assignment; partie.js turns roles into classes and wing lift.
-  function arcLayoutModel(players, opts) {
-    const o = opts && typeof opts === "object" ? opts : {};
-    if (!o.arcMode) return null;
-    const seats = sortedSeatList(players);
-    if (seats.length < 3) return null;
-    const humanSeats = new Set(Array.isArray(o.humanSeats) ? o.humanSeats : []);
-    let baySeat;
-    if (Number.isInteger(o.focusSeat) && seats.includes(o.focusSeat)) {
-      baySeat = o.focusSeat;
-    } else if (Number.isInteger(o.activeSeat) && seats.includes(o.activeSeat) && !humanSeats.has(o.activeSeat)) {
-      baySeat = o.activeSeat;
-    } else {
-      baySeat = seats.find((s) => !humanSeats.has(s)) ?? seats[0];
+  // Grid classes for a contraction model: the base grid keeps following the TOTAL seat count (every
+  // seat stays a grid cell, a plaque included, so the table never needs more rows than before), plus
+  // the contraction/duel markers. A focus seat is a seat number, so it is validated against the
+  // SURVIVING seats: a focus on an eliminated seat (a plaque, not a board) must not switch the table.
+  function contractionGridClasses(model, focusSeat) {
+    const m = model && typeof model === "object" ? model : tableContractionModel([]);
+    const classes = gridModeClass(m.total, null);
+    if (Number.isInteger(focusSeat) && Array.isArray(m.aliveSeats) && m.aliveSeats.includes(focusSeat)) {
+      classes.push("focus-mode");
     }
-    const wingSeats = seats.filter((s) => s !== baySeat && !humanSeats.has(s));
-    const roles = {};
-    for (const seat of seats) {
-      if (seat === baySeat) {
-        roles[seat] = { role: "bay", wingIndex: null, wingCount: wingSeats.length, liftPx: 0 };
-      } else if (humanSeats.has(seat)) {
-        roles[seat] = { role: "self", wingIndex: null, wingCount: wingSeats.length, liftPx: 0 };
-      } else {
-        const wingIndex = wingSeats.indexOf(seat);
-        roles[seat] = {
-          role: "wing",
-          wingIndex,
-          wingCount: wingSeats.length,
-          liftPx: arcWingLiftPx(wingIndex, wingSeats.length),
-        };
-      }
-    }
-    return { baySeat, wingSeats, roles };
+    if (m.contracted) classes.push("contracted");
+    if (m.duel) classes.push("duel");
+    return classes;
   }
 
   // Never render negative life values on eliminated seats (#1824).
@@ -244,138 +244,121 @@ const StudioBoardUX = (() => {
     };
   }
 
-  function commanderDamageLevel(total) {
-    const n = Number(total);
-    if (!Number.isFinite(n) || n <= 0) return "none";
-    if (n >= 21) return "lethal";
-    if (n >= 15) return "warn";
-    return "normal";
-  }
-
   function formatSeatName(seat, seatNameFn) {
     if (typeof seatNameFn === "function") return seatNameFn(seat);
     return Number.isInteger(seat) ? `Seat ${seat + 1}` : "?";
   }
 
-  // Pairwise engine-published commander damage (never summed across commanders, never derives tax).
-  function buildCommanderMatrix(frame, seat, seatNameFn) {
-    const commandersMap = frame && frame.commanders && typeof frame.commanders === "object"
-      ? frame.commanders
-      : null;
-    if (!commandersMap) return null;
-    const info = commandersMap[seat];
-    if (!info || typeof info !== "object") return null;
-    const owned = (Array.isArray(info.commanders) ? info.commanders : []).map((entry) => {
-      const name = typeof entry.name === "string" && entry.name ? entry.name : "?";
-      const casts = Number.isInteger(entry.casts) ? entry.casts : null;
+  // MP-24 (#1949): public threat telemetry over engine-published frame values only.
+  // Published dimensions: board power (sum of the published effective power of the
+  // permanents the board itself classifies as creatures), hand size (the published
+  // count only, never card identities), and nonland permanents (the board's own land
+  // separation). The fourth report dimension, mana open/total, would need the colours
+  // a seat can produce; those are never serialised per land (Bridge-Schema-Audit #1933
+  // Q7: ManaOptions stay JVM-internal), so the dimension is reported as null (unknown)
+  // and is never estimated from lands, the floating mana pool, or card text.
+  // Leadership = the sole highest value among seats still in the game (a tie at the top
+  // is not a clear lead), and it counts only when at least one other seat still in the
+  // game has a known value in the same dimension: a seat whose value is the only one
+  // published (e.g. the sole published hand count, even 0) leads nothing by default.
+  // The leader wreath needs a clear lead in at least two of the
+  // published dimensions from turn 4 on; it marks a board & resource lead only, never
+  // a win chance (the combo blind spot is deliberate, per the package definition).
+  const THREAT_DIMENSIONS = [
+    { key: "boardPower", label: "Board power" },
+    { key: "handCount", label: "Hand cards" },
+    { key: "nonlandPermanents", label: "Nonland permanents" },
+  ];
+  const THREAT_WREATH_FROM_TURN = 4;
+  const THREAT_WREATH_MIN_DIMENSIONS = 2;
+
+  function buildThreatBoard(frame, options) {
+    const opts = options && typeof options === "object" ? options : {};
+    const seatNameFn = typeof opts.seatNameFn === "function" ? opts.seatNameFn : null;
+    const isLandName = typeof opts.isLandName === "function" ? opts.isLandName : () => false;
+    const isCreatureCard = typeof opts.isCreatureCard === "function" ? opts.isCreatureCard : () => false;
+    const players = frame && Array.isArray(frame.players) ? frame.players : [];
+    const turn = frame && Number.isInteger(frame.turn) ? frame.turn : null;
+    const rows = players.map((player, index) => {
+      const p = player && typeof player === "object" ? player : {};
+      const seat = Number.isInteger(p.seat) ? p.seat : index;
+      const battlefield = Array.isArray(p.battlefield) ? p.battlefield : [];
+      let boardPower = 0;
+      let nonlandPermanents = 0;
+      for (const card of battlefield) {
+        if (!card || typeof card !== "object") continue;
+        if (!isLandName(card.name)) nonlandPermanents += 1;
+        if (isCreatureCard(card.name, card)) {
+          const power = Number(card.power);
+          if (Number.isFinite(power)) boardPower += power;
+        }
+      }
+      const handCount = Number.isInteger(p.hand_count)
+        ? p.hand_count
+        : (Array.isArray(p.hand) ? p.hand.length : null);
       return {
-        name,
-        casts,
-        castsLabel: casts === null ? "Casts unknown" : `${casts}× from the command zone`,
+        seat,
+        seatLabel: formatSeatName(seat, seatNameFn),
+        lost: Boolean(p.lost),
+        values: { boardPower, handCount, nonlandPermanents, mana: null },
+        leadsDimensions: [],
+        wreath: false,
       };
     });
-    const rows = (Array.isArray(info.received) ? info.received : [])
-      .map((hit) => {
-        const fromSeat = hit && Number.isInteger(hit.fromSeat) ? hit.fromSeat : null;
-        const fromName = hit && typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?";
-        const total = hit && Number.isFinite(hit.total) ? Number(hit.total) : 0;
-        const level = commanderDamageLevel(total);
-        const badgeText = level === "lethal" ? "☠ 21+ Lethal" : level === "warn" ? "⚠ 15+" : "";
-        return {
-          fromSeat,
-          fromName,
-          seatLabel: formatSeatName(fromSeat, seatNameFn),
-          total,
-          level,
-          badgeText,
-        };
-      })
-      .sort((a, b) => b.total - a.total || (a.fromSeat ?? 99) - (b.fromSeat ?? 99));
-    return { owned, rows };
-  }
-
-  // ---- MP-17 (#1942): table contraction on elimination --------------------------------
-  // Pure projections of the engine-published lost flags in a frame: the table grid
-  // contracts to the seats still in the game, an eliminated seat's panel becomes a
-  // slim memorial plaque, and at two survivors the table is the final duel.
-  // What this layer must never produce: the A-22 stamp data. Placement (including
-  // ties), the engine's loss reason and the causer are NOT published by the bridge
-  // (#1905), so the plaque names all three as unknown — a placement is never
-  // derived from the observed elimination order, and no rule is computed here.
-
-
-  // The contraction state of one frame: which seats are still in the game and
-  // which are out, in clockwise seat order (the seat ring never reorders).
-  function tableContractionModel(players) {
-    const list = Array.isArray(players) ? players : [];
-    const seats = sortedSeatList(list);
-    const lost = new Set(
-      list.filter((p) => p && p.lost && Number.isInteger(p.seat)).map((p) => p.seat)
-    );
-    const aliveSeats = seats.filter((s) => !lost.has(s));
-    const lostSeats = seats.filter((s) => lost.has(s));
-    return {
-      seats,
-      aliveSeats,
-      lostSeats,
-      total: seats.length,
-      survivors: aliveSeats.length,
-      contracted: lostSeats.length > 0,
-      duel: aliveSeats.length === 2,
-    };
-  }
-
-  // Grid classes for a contraction model: the base grid follows the SURVIVOR
-  // count (gridModeClass), plus the contraction/duel markers. A focus seat is a
-  // seat number, so it is validated against the SURVIVING seats — gridModeClass
-  // validates against the seat count, which would drop the focus layout once the
-  // survivor count falls below the focused seat's number, and a focus on an
-  // eliminated seat (a plaque, not a board) must not switch the table either.
-  function contractionGridClasses(model, focusSeat) {
-    const m = model && typeof model === "object" ? model : tableContractionModel([]);
-    const classes = gridModeClass(m.survivors, null);
-    if (Number.isInteger(focusSeat) && Array.isArray(m.aliveSeats) && m.aliveSeats.includes(focusSeat)) {
-      classes.push("focus-mode");
+    const maxima = {};
+    for (const dim of THREAT_DIMENSIONS) {
+      maxima[dim.key] = rows.reduce((max, row) => {
+        const v = row.values[dim.key];
+        return typeof v === "number" && v > max ? v : max;
+      }, 0);
     }
-    if (m.contracted) classes.push("contracted");
-    if (m.duel) classes.push("duel");
-    return classes;
-  }
-
-  // Head-to-head balance for the final duel, built from the same published matrix
-  // data as the per-seat commander line (buildCommanderMatrix): commander damage
-  // stays listed per single commander and is never summed across commanders.
-  // Returns null unless exactly two seats are alive and `seat` is one of them.
-  function duelBalanceModel(frame, seat, seatNameFn) {
-    if (!frame || typeof frame !== "object") return null;
-    const model = tableContractionModel(frame.players);
-    if (!model.duel || !model.aliveSeats.includes(seat)) return null;
-    const opponent = model.aliveSeats.find((s) => s !== seat);
-    const players = Array.isArray(frame.players) ? frame.players : [];
-    const mine = players.find((p) => p && p.seat === seat) || null;
-    const opp = players.find((p) => p && p.seat === opponent) || null;
-    const myMatrix = buildCommanderMatrix(frame, seat, seatNameFn);
-    const oppMatrix = buildCommanderMatrix(frame, opponent, seatNameFn);
+    const leaders = {};
+    for (const dim of THREAT_DIMENSIONS) {
+      let bestSeat = null;
+      let bestValue = null;
+      let tied = false;
+      let knownCount = 0;
+      for (const row of rows) {
+        if (row.lost) continue;
+        const v = row.values[dim.key];
+        if (typeof v !== "number") continue;
+        knownCount += 1;
+        if (bestValue === null || v > bestValue) {
+          bestValue = v;
+          bestSeat = row.seat;
+          tied = false;
+        } else if (v === bestValue) {
+          tied = true;
+        }
+      }
+      // A lead needs a comparison: with fewer than two known values among the
+      // seats still in the game there is nobody to lead against.
+      leaders[dim.key] = bestSeat !== null && !tied && knownCount >= 2 ? bestSeat : null;
+    }
+    for (const row of rows) {
+      row.barWidths = {};
+      for (const dim of THREAT_DIMENSIONS) {
+        const v = row.values[dim.key];
+        const max = maxima[dim.key];
+        row.barWidths[dim.key] = typeof v === "number" && max > 0 ? Math.max(0, Math.round((v / max) * 100)) : (v === 0 ? 0 : null);
+      }
+      row.leadsDimensions = THREAT_DIMENSIONS
+        .filter((dim) => leaders[dim.key] === row.seat)
+        .map((dim) => dim.key);
+      row.wreath = Boolean(
+        !row.lost &&
+        turn !== null &&
+        turn >= THREAT_WREATH_FROM_TURN &&
+        row.leadsDimensions.length >= THREAT_WREATH_MIN_DIMENSIONS
+      );
+    }
     return {
-      seat,
-      opponent,
-      seatLabel: formatSeatName(seat, seatNameFn),
-      opponentLabel: formatSeatName(opponent, seatNameFn),
-      myLife: mine && Number.isFinite(mine.life) ? mine.life : null,
-      opponentLife: opp && Number.isFinite(opp.life) ? opp.life : null,
-      myPoison: mine && Number.isFinite(mine.poison) ? mine.poison : 0,
-      opponentPoison: opp && Number.isFinite(opp.poison) ? opp.poison : 0,
-      takenFromOpponent: myMatrix ? myMatrix.rows.filter((r) => r.fromSeat === opponent) : [],
-      dealtToOpponent: oppMatrix ? oppMatrix.rows.filter((r) => r.fromSeat === seat) : [],
-      commanderDataKnown: Boolean(myMatrix || oppMatrix),
+      turn,
+      dimensions: THREAT_DIMENSIONS.map((dim) => ({ key: dim.key, label: dim.label })),
+      maxima,
+      leaders,
+      rows,
     };
-  }
-
-  function stripMarkupText(raw) {
-    return String(raw || "")
-      .replace(/<[^>]*>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
   }
 
   // MP-25 (#1950): the public grievance & grudge web. The only counters are the
@@ -801,224 +784,245 @@ const StudioBoardUX = (() => {
     };
   }
 
-  // ---- Scale Theatre (MP-27, #1952) ---------------------------------------------------
-  // Pure projections of engine-published frame values only: stack counts come from the
-  // exact-state aggregation (grouped()), stack depth/controllers from the published rail,
-  // commander casts from frame.commanders, life totals from frame.players. No rules state
-  // is derived here; in particular the commander tax is NOT computed (the engine publishes
-  // no tax and the page does not derive it — the milestone plaque shows the published cast
-  // count with notches, in the issue's colour steps at the +6/+8 tax-step thresholds).
-
-  // Weight class of one aggregated stack tile: 2-4 pill, 5-14 bronze, 15-39 banner, 40+ swarm.
-  function stackWeight(count) {
-    const n = Number(count);
-    if (!Number.isInteger(n) || n < 2) return null;
-    if (n <= 4) return { tier: 1, className: "scale-w1" };
-    if (n <= 14) return { tier: 2, className: "scale-w2" };
-    if (n <= 39) return { tier: 3, className: "scale-w3" };
-    return { tier: 4, className: "scale-w4" };
+  function formatSeatName(seat, seatNameFn) {
+    if (typeof seatNameFn === "function") return seatNameFn(seat);
+    return Number.isInteger(seat) ? `Seat ${seat + 1}` : "?";
   }
 
-  // Summed power/toughness of an aggregated creature stack, from the published per-card
-  // values only; null for non-creatures or unpublished values.
-  function stackSumPT(card, count) {
-    if (!card || !Number.isInteger(count) || count < 2) return null;
-    if (!Number.isInteger(card.power) || !Number.isInteger(card.toughness)) return null;
-    return `Σ ${card.power * count}/${card.toughness * count}`;
-  }
+  // ---- MP-26 (#1951): clash recap from snapshot differences --------------------------------
+  // After a big clash the right rail shows one recap chip per clash, once the stack stands
+  // empty: net permanents and life deltas per seat between the snapshot before the clash and
+  // the snapshot that closed it. A clash qualifies through published frame values only:
+  // combat damage observed during the combat window (life lost plus damage newly marked on
+  // permanents) >= 15, a single-transition battlefield loss >= 4 (a wipe), a stack that
+  // reached >= 3 while at least one spell was cast, or an elimination. Everything here is a
+  // pure projection of engine-published values — no rule is computed, nothing is guessed.
+  //
+  // What the recap deliberately never does: name a "key card". The frames publish stack
+  // entries as bare names without event types (bridge audit #1933, Q8: a stack entry carries
+  // only object_id / name / controller_id), so no card can be safely identified as the one
+  // that decided the clash. The chip names the trigger kind and the published numbers only;
+  // a safe key-card naming needs a structured bridge event type that does not exist yet.
+  //
+  // Event kinds come from the one shared classification (classifyLogEntry above): the
+  // tracker counts the frames that classification calls a cast, so a deep stack of pure
+  // triggered/activated abilities never claims to be a stack war of spells. This section
+  // grows no second classifier, and the diff triggers classify nothing from text.
+  const RECAP_COMBAT_DAMAGE_MIN = 15;
+  const RECAP_WIPE_DROP_MIN = 4;
+  const RECAP_STACK_WAR_MIN = 3;
 
-  // STACK WAR: published stack depth >= 4 with objects from >= 2 distinct seats.
-  // The resolution ladder is capped at 5 steps.
-  function stackWarState(rail) {
-    const items = Array.isArray(rail) ? rail : [];
-    const seats = new Set();
-    for (const item of items) {
-      if (item && Number.isInteger(item.controllerSeat)) seats.add(item.controllerSeat);
+  function recapSnapshot(frame) {
+    const f = frame && typeof frame === "object" ? frame : {};
+    const players = Array.isArray(f.players) ? f.players : [];
+    const seats = [];
+    let markedDamage = 0;
+    for (const p of players) {
+      if (!p || !Number.isInteger(p.seat)) continue;
+      const bf = Array.isArray(p.battlefield) ? p.battlefield : [];
+      for (const c of bf) {
+        if (c && Number.isFinite(c.damage)) markedDamage += c.damage;
+      }
+      seats.push({
+        seat: p.seat,
+        life: Number.isFinite(p.life) ? p.life : null,
+        lost: Boolean(p.lost),
+        permanents: bf.length,
+      });
     }
-    const depth = items.length;
+    seats.sort((a, b) => a.seat - b.seat);
     return {
-      active: depth >= 4 && seats.size >= 2,
-      depth,
-      seatCount: seats.size,
-      ladder: Math.min(depth, 5),
+      turn: Number.isInteger(f.turn) ? f.turn : null,
+      stackDepth: Array.isArray(f.stack) ? f.stack.length : 0,
+      combat: recapIsCombatFrame(f),
+      seats,
+      markedDamage,
     };
   }
 
-  // Commander milestone plaque: from 3 casts amber, from 4 casts crimson-gold
-  // (the milestone thresholds of issue #1952); notches = the published cast
-  // count. No tax amount is computed or shown — the engine does not publish
-  // one and the commander tax stays unknown (#1169 doctrine).
-  function commanderMilestonePlaque(casts) {
-    if (!Number.isInteger(casts) || casts < 3) return null;
-    return { level: casts >= 4 ? "crimson" : "amber", notches: casts };
-  }
-
-  // Fortress line for very high life totals: shown from 80 life, full at 200;
-  // the width between the two anchors is logarithmic, never linear.
-  function fortressLine(life) {
-    if (typeof life !== "number" || !Number.isFinite(life) || life < 80) return null;
-    if (life >= 200) return { tier: 2, widthPct: 100 };
-    const pct = 10 + (90 * (Math.log(life) - Math.log(80))) / (Math.log(200) - Math.log(80));
-    return { tier: 1, widthPct: Math.max(10, Math.min(100, Math.round(pct))) };
-  }
-
-  // Mega-hit detection between two consecutive published frames: a seat lost >= 15 life
-  // (display values, eliminated seats clamp at 0 like the event log) or gained >= 10
-  // permanents on the battlefield. Pure snapshot difference of published values.
-  function detectMegaHit(beforePlayers, afterPlayers) {
-    const before = new Map(
-      (Array.isArray(beforePlayers) ? beforePlayers : []).map((p) => [p && p.seat, p]),
+  function recapIsCombatFrame(frame) {
+    if (!frame || typeof frame !== "object") return false;
+    if (frame.phase === "combat") return true;
+    const c = frame.combat;
+    return Boolean(
+      c &&
+        ((Array.isArray(c.attacks) && c.attacks.length > 0) ||
+          (Array.isArray(c.blocks) && c.blocks.length > 0))
     );
-    const hits = [];
-    for (const player of Array.isArray(afterPlayers) ? afterPlayers : []) {
-      if (!player || !before.has(player.seat)) continue;
-      const old = before.get(player.seat);
-      if (typeof old.life === "number" && typeof player.life === "number") {
-        const shownOld = old.lost && old.life < 0 ? 0 : old.life;
-        const shownNew = player.lost && player.life < 0 ? 0 : player.life;
-        if (shownOld - shownNew >= 15) {
-          hits.push({ seat: player.seat, kind: "damage", amount: shownOld - shownNew });
+  }
+
+  function recapSeatMap(snap) {
+    const map = new Map();
+    for (const s of (snap && snap.seats) || []) map.set(s.seat, s);
+    return map;
+  }
+
+  // Life as the table shows it: an eliminated seat displays 0, never a negative total
+  // (the same display rule as lifeStatus above). Combat damage below uses the raw
+  // published loss instead — it measures damage dealt, not the displayed change.
+  function recapDisplayLife(seatSnap) {
+    if (!seatSnap || seatSnap.life === null) return null;
+    return seatSnap.lost ? 0 : seatSnap.life;
+  }
+
+  function createRecapTracker() {
+    return { last: null, episode: null, castsSinceStackEmpty: 0 };
+  }
+
+  // Feeds one recorded frame (in stream order) plus the shared classification of that
+  // frame's answer into the tracker. Returns the finished recap exactly once — at the
+  // first frame that closes a qualified clash (stack empty outside combat) — or null.
+  function observeRecapFrame(tracker, frame, info) {
+    const t = tracker && typeof tracker === "object" ? tracker : createRecapTracker();
+    const snap = recapSnapshot(frame);
+    const prev = t.last;
+    const isCast = Boolean(info && info.kind === "cast");
+    if (isCast) t.castsSinceStackEmpty += 1;
+    if (!prev) {
+      t.last = snap;
+      return null;
+    }
+
+    // Transition facts, published values only.
+    const prevSeats = recapSeatMap(prev);
+    let grossLoss = 0;
+    const eliminatedNow = [];
+    for (const s of snap.seats) {
+      const before = prevSeats.get(s.seat);
+      if (!before) continue;
+      if (s.permanents < before.permanents) grossLoss += before.permanents - s.permanents;
+      if (s.lost && !before.lost) eliminatedNow.push(s.seat);
+    }
+    let combatDamageDelta = 0;
+    if (prev.combat || snap.combat) {
+      for (const s of snap.seats) {
+        const before = prevSeats.get(s.seat);
+        if (!before) continue;
+        if (before.life !== null && s.life !== null && s.life < before.life) {
+          combatDamageDelta += before.life - s.life;
         }
       }
-      const oldBf = Array.isArray(old.battlefield) ? old.battlefield.length : null;
-      const newBf = Array.isArray(player.battlefield) ? player.battlefield.length : null;
-      if (oldBf !== null && newBf !== null && newBf - oldBf >= 10) {
-        hits.push({ seat: player.seat, kind: "permanents", amount: newBf - oldBf });
+      if (snap.markedDamage > prev.markedDamage) {
+        combatDamageDelta += snap.markedDamage - prev.markedDamage;
       }
     }
-    return hits;
-  }
 
-  // ---- MP-23 (#1948): AI-seat playmat identity + public style tags -------------------------
-  // Everything here is a projection of engine-published frame values only: the commander a
-  // seat owns, the lands on its battlefield and the commander damage its commanders dealt
-  // (commander_status, audit #1933 Q9). Total damage per seat is not published, so no tag
-  // claims it; nothing about a pilot's intent or plan is derived or invented.
-
-  // The MP-23 identity block (playmat, emblem, style tags) is for AI seats only. The game
-  // header names each seat's pilot; a seat is an AI seat when that name is a non-empty
-  // string other than the human marker "Mensch". A pilot the header does not name
-  // (missing, empty or not a string) is not an AI seat — never a guess.
-  function isAiSeatPilot(pilot) {
-    return typeof pilot === "string" && pilot !== "" && pilot !== "Mensch";
-  }
-
-  // Geometric seat emblems: identity by shape, never by colour alone (colour-blind safe).
-  // PLAY seats are 0..5; the list runs to 8 so every seat the table can show has a shape.
-  const SEAT_EMBLEM_SHAPES = [
-    "circle",
-    "triangle",
-    "square",
-    "diamond",
-    "pentagon",
-    "hexagon",
-    "cross",
-    "octagon",
-  ];
-
-  function seatEmblem(seat) {
-    if (!Number.isInteger(seat) || seat < 0) return null;
-    const shape = SEAT_EMBLEM_SHAPES[seat % SEAT_EMBLEM_SHAPES.length];
-    return { shape, label: `Seat ${seat + 1} emblem: ${shape}` };
-  }
-
-  // First usable commander name for the playmat art: skips hidden/placeholder entries.
-  // Candidates are tried in the caller's order (header deck commanders, frame commanders,
-  // command-zone names); returns null when no public name exists.
-  function playmatArtName(candidates) {
-    for (const name of Array.isArray(candidates) ? candidates : []) {
-      if (typeof name === "string" && name && name !== "(verdeckt)" && name !== "?") return name;
-    }
-    return null;
-  }
-
-  // Commander damage each seat DEALT, totalled over its commanders and targets from the
-  // engine-published received rows (frame.commanders, built from commander_status).
-  // This is an attack-volume descriptor for the style tag only: lethal commander damage is
-  // tracked per single commander on the receiving side (buildCommanderMatrix) and is never
-  // summed there; nothing here feeds a rules or lethal statement.
-  // Returns null when the frame publishes no commander data at all (unknown, not zero).
-  function commanderDamageDealtBySeat(frame) {
-    const map = frame && frame.commanders && typeof frame.commanders === "object"
-      ? frame.commanders
-      : null;
-    if (!map) return null;
-    const dealt = {};
-    for (const info of Object.values(map)) {
-      const received = info && Array.isArray(info.received) ? info.received : [];
-      for (const hit of received) {
-        if (hit && Number.isInteger(hit.fromSeat) && Number.isFinite(hit.total)) {
-          dealt[hit.fromSeat] = (dealt[hit.fromSeat] || 0) + Number(hit.total);
-        }
+    let ep = t.episode;
+    let openedHere = false;
+    if (!ep) {
+      const opens =
+        snap.stackDepth >= RECAP_STACK_WAR_MIN ||
+        grossLoss >= RECAP_WIPE_DROP_MIN ||
+        eliminatedNow.length > 0 ||
+        snap.combat;
+      if (opens) {
+        ep = t.episode = {
+          start: prev,
+          combatDamage: 0,
+          peakStack: prev.stackDepth,
+          maxDrop: 0,
+          eliminated: [],
+          spellsCast: t.castsSinceStackEmpty,
+        };
+        openedHere = true;
       }
     }
-    return dealt;
+    if (ep) {
+      ep.combatDamage += combatDamageDelta;
+      if (snap.stackDepth > ep.peakStack) ep.peakStack = snap.stackDepth;
+      if (grossLoss > ep.maxDrop) ep.maxDrop = grossLoss;
+      for (const seat of eliminatedNow) {
+        if (!ep.eliminated.includes(seat)) ep.eliminated.push(seat);
+      }
+      if (isCast && !openedHere) ep.spellsCast += 1;
+    }
+
+    let recap = null;
+    if (ep && snap.stackDepth === 0 && !snap.combat) {
+      // The clash is over once the stack stands empty outside combat. (During combat
+      // the stack stands empty between steps, so a combat clash closes only after it.)
+      const triggers = [];
+      if (ep.combatDamage >= RECAP_COMBAT_DAMAGE_MIN) {
+        triggers.push({ kind: "combat", damage: ep.combatDamage });
+      }
+      if (ep.maxDrop >= RECAP_WIPE_DROP_MIN) {
+        triggers.push({ kind: "wipe", dropped: ep.maxDrop });
+      }
+      if (ep.peakStack >= RECAP_STACK_WAR_MIN && ep.spellsCast >= 1) {
+        triggers.push({ kind: "stack", peak: ep.peakStack, spells: ep.spellsCast });
+      }
+      if (ep.eliminated.length) {
+        triggers.push({ kind: "elimination", seats: [...ep.eliminated] });
+      }
+      if (triggers.length) recap = buildRecap(ep, snap, triggers);
+      t.episode = null;
+    }
+    if (!t.episode && snap.stackDepth === 0 && !isCast) t.castsSinceStackEmpty = 0;
+    t.last = snap;
+    return recap;
   }
 
-  const STYLE_TAG_MIN_TURN = 3;
-  const STYLE_TAG_RAMP_MIN_LANDS = 5;
-  const STYLE_TAG_AGGRESSOR_MIN_DAMAGE = 7;
-
-  // The seat that alone holds the highest value, or null on a tie / no values:
-  // a style tag names what a seat leads the table in; a tie leads nowhere.
-  function uniqueLeaderSeat(values) {
-    let leader = null;
-    let best = null;
-    let tied = false;
-    for (const [seat, value] of values) {
-      if (best === null || value > best) {
-        leader = seat;
-        best = value;
-        tied = false;
-      } else if (value === best) {
-        tied = true;
+  function buildRecap(ep, endSnap, triggers) {
+    const startSeats = recapSeatMap(ep.start);
+    const netPermanents = [];
+    const lifeDeltas = [];
+    for (const s of endSnap.seats) {
+      const before = startSeats.get(s.seat);
+      if (!before) continue;
+      const pd = s.permanents - before.permanents;
+      if (pd !== 0) netPermanents.push({ seat: s.seat, delta: pd });
+      const l0 = recapDisplayLife(before);
+      const l1 = recapDisplayLife(s);
+      if (l0 !== null && l1 !== null && l1 !== l0) {
+        lifeDeltas.push({ seat: s.seat, delta: l1 - l0 });
       }
     }
-    return tied ? null : leader;
+    return {
+      turnStart: ep.start.turn,
+      turnEnd: endSnap.turn,
+      triggers,
+      netPermanents,
+      lifeDeltas,
+      eliminatedSeats: [...ep.eliminated],
+    };
   }
 
-  // Up to two style tags for one seat, from turn 3 on, purely from public counters:
-  // "Ramp" for the unique land leader (>= 5 lands), "Aggressor" for the unique leader in
-  // commander damage dealt (>= 7). isLandFn(name) is the caller's battlefield land test
-  // (the page's fact-based isLand); without it the land counter is unknown and no Ramp
-  // tag is shown. Unknown inputs yield fewer tags, never guessed ones.
-  function seatStyleTags(frame, seat, isLandFn) {
-    if (!frame || !Number.isInteger(seat)) return [];
-    if (!Number.isInteger(frame.turn) || frame.turn < STYLE_TAG_MIN_TURN) return [];
-    const players = (Array.isArray(frame.players) ? frame.players : [])
-      .filter((p) => p && Number.isInteger(p.seat));
-    if (!players.some((p) => p.seat === seat)) return [];
-    const tags = [];
-    if (typeof isLandFn === "function") {
-      const landCounts = players.map((p) => [
-        p.seat,
-        (Array.isArray(p.battlefield) ? p.battlefield : [])
-          .filter((card) => card && isLandFn(card.name)).length,
-      ]);
-      const mine = landCounts.find(([s]) => s === seat)[1];
-      if (uniqueLeaderSeat(landCounts) === seat && mine >= STYLE_TAG_RAMP_MIN_LANDS) {
-        tags.push({
-          kind: "ramp",
-          value: mine,
-          label: `Ramp · ${mine} lands`,
-          title: "Public counter: lands on this seat's battlefield — the most at the table",
-        });
+  function recapSigned(n) {
+    return n < 0 ? `−${Math.abs(n)}` : `+${n}`;
+  }
+
+  function buildRecapView(recap, seatNameFn) {
+    if (!recap || typeof recap !== "object") return null;
+    const label = (seat) => formatSeatName(seat, seatNameFn);
+    const lines = [];
+    for (const tr of recap.triggers || []) {
+      if (tr.kind === "combat") {
+        lines.push(`Combat · ${tr.damage} damage`);
+      } else if (tr.kind === "wipe") {
+        lines.push(`Board wipe · ${tr.dropped} permanents lost`);
+      } else if (tr.kind === "stack") {
+        lines.push(
+          `Stack war · ${tr.peak} on the stack · ${tr.spells} ${tr.spells === 1 ? "spell" : "spells"} cast`
+        );
+      } else if (tr.kind === "elimination") {
+        lines.push(
+          `${tr.seats.length > 1 ? "Eliminations" : "Elimination"} · ${tr.seats.map(label).join(", ")}`
+        );
       }
     }
-    const dealt = commanderDamageDealtBySeat(frame);
-    if (dealt) {
-      const dealtRows = players.map((p) => [p.seat, dealt[p.seat] || 0]);
-      const mine = dealt[seat] || 0;
-      if (uniqueLeaderSeat(dealtRows) === seat && mine >= STYLE_TAG_AGGRESSOR_MIN_DAMAGE) {
-        tags.push({
-          kind: "aggressor",
-          value: mine,
-          label: `Aggressor · ${mine} commander damage`,
-          title: "Public counter: commander damage this seat's commanders have dealt, as published by the engine",
-        });
-      }
+    if ((recap.netPermanents || []).length) {
+      lines.push(
+        `Permanents · ${recap.netPermanents.map((d) => `${label(d.seat)} ${recapSigned(d.delta)}`).join(" · ")}`
+      );
     }
-    return tags;
+    if ((recap.lifeDeltas || []).length) {
+      lines.push(
+        `Life · ${recap.lifeDeltas.map((d) => `${label(d.seat)} ${recapSigned(d.delta)}`).join(" · ")}`
+      );
+    }
+    const turn = recap.turnEnd !== null && recap.turnEnd !== undefined ? recap.turnEnd : recap.turnStart;
+    const title = turn !== null && turn !== undefined ? `Clash recap · Turn ${turn}` : "Clash recap";
+    return { title, lines };
   }
 
   // ---- MP-18 (#1943): broadcast ticker classification + lethal tension framing ------------------
@@ -1392,547 +1396,279 @@ const StudioBoardUX = (() => {
     return out.sort((a, b) => a.seat - b.seat);
   }
 
-  // ---- MP-26 (#1951): clash recap from snapshot differences --------------------------------
-  // After a big clash the right rail shows one recap chip per clash, once the stack stands
-  // empty: net permanents and life deltas per seat between the snapshot before the clash and
-  // the snapshot that closed it. A clash qualifies through published frame values only:
-  // combat damage observed during the combat window (life lost plus damage newly marked on
-  // permanents) >= 15, a single-transition battlefield loss >= 4 (a wipe), a stack that
-  // reached >= 3 while at least one spell was cast, or an elimination. Everything here is a
-  // pure projection of engine-published values — no rule is computed, nothing is guessed.
-  //
-  // What the recap deliberately never does: name a "key card". The frames publish stack
-  // entries as bare names without event types (bridge audit #1933, Q8: a stack entry carries
-  // only object_id / name / controller_id), so no card can be safely identified as the one
-  // that decided the clash. The chip names the trigger kind and the published numbers only;
-  // a safe key-card naming needs a structured bridge event type that does not exist yet.
-  //
-  // Event kinds come from the one shared classification (classifyLogEntry above): the
-  // tracker counts the frames that classification calls a cast, so a deep stack of pure
-  // triggered/activated abilities never claims to be a stack war of spells. This section
-  // grows no second classifier, and the diff triggers classify nothing from text.
-  const RECAP_COMBAT_DAMAGE_MIN = 15;
-  const RECAP_WIPE_DROP_MIN = 4;
-  const RECAP_STACK_WAR_MIN = 3;
+  // ---- Scale Theatre (MP-27, #1952) ---------------------------------------------------
+  // Pure projections of engine-published frame values only: stack counts come from the
+  // exact-state aggregation (grouped()), stack depth/controllers from the published rail,
+  // commander casts from frame.commanders, life totals from frame.players. No rules state
+  // is derived here; in particular the commander tax is NOT computed (the engine publishes
+  // no tax and the page does not derive it — the milestone plaque shows the published cast
+  // count with notches, in the issue's colour steps at the 6/8 cast-count thresholds).
 
-  function recapSnapshot(frame) {
-    const f = frame && typeof frame === "object" ? frame : {};
-    const players = Array.isArray(f.players) ? f.players : [];
-    const seats = [];
-    let markedDamage = 0;
-    for (const p of players) {
-      if (!p || !Number.isInteger(p.seat)) continue;
-      const bf = Array.isArray(p.battlefield) ? p.battlefield : [];
-      for (const c of bf) {
-        if (c && Number.isFinite(c.damage)) markedDamage += c.damage;
-      }
-      seats.push({
-        seat: p.seat,
-        life: Number.isFinite(p.life) ? p.life : null,
-        lost: Boolean(p.lost),
-        permanents: bf.length,
-      });
-    }
-    seats.sort((a, b) => a.seat - b.seat);
+  // Weight class of one aggregated stack tile: 2-4 pill, 5-14 bronze, 15-39 banner, 40+ swarm.
+  function stackWeight(count) {
+    const n = Number(count);
+    if (!Number.isInteger(n) || n < 2) return null;
+    if (n <= 4) return { tier: 1, className: "scale-w1" };
+    if (n <= 14) return { tier: 2, className: "scale-w2" };
+    if (n <= 39) return { tier: 3, className: "scale-w3" };
+    return { tier: 4, className: "scale-w4" };
+  }
+
+  // Summed power/toughness of an aggregated creature stack, from the published per-card
+  // values only; null for non-creatures or unpublished values. Creature-ness comes from the
+  // published type line (front face), the same test the pre-commit guard uses: power and
+  // toughness cannot testify, the bridge publishes 0/0 for lands, Treasure and Clue too. A
+  // face-down card has no published type: it is never guessed.
+  function stackSumPT(card, count, typeLine) {
+    if (!card || !Number.isInteger(count) || count < 2) return null;
+    const front = typeof typeLine === "string" ? typeLine.split("//")[0] : "";
+    if (!/\bCreature\b/.test(front)) return null;
+    if (!Number.isInteger(card.power) || !Number.isInteger(card.toughness)) return null;
+    return `Σ ${card.power * count}/${card.toughness * count}`;
+  }
+
+  // The mega-hit shockwave ring for one seat panel (its client rect: left, top, width, height):
+  // centre and the largest radius that keeps the ring, with its stroke (at most 4 px, half of
+  // it outside the path) and a 1 px margin, inside the panel. null without a usable rect.
+  function shockwaveRing(rect) {
+    if (!rect || !(rect.width > 0) || !(rect.height > 0)) return null;
     return {
-      turn: Number.isInteger(f.turn) ? f.turn : null,
-      stackDepth: Array.isArray(f.stack) ? f.stack.length : 0,
-      combat: recapIsCombatFrame(f),
-      seats,
-      markedDamage,
+      cx: rect.left + rect.width / 2,
+      cy: rect.top + rect.height / 2,
+      maxR: Math.max(1, Math.min(rect.width, rect.height) / 2 - 3),
     };
   }
 
-  function recapIsCombatFrame(frame) {
-    if (!frame || typeof frame !== "object") return false;
-    if (frame.phase === "combat") return true;
-    const c = frame.combat;
-    return Boolean(
-      c &&
-        ((Array.isArray(c.attacks) && c.attacks.length > 0) ||
-          (Array.isArray(c.blocks) && c.blocks.length > 0))
-    );
-  }
-
-  function recapSeatMap(snap) {
-    const map = new Map();
-    for (const s of (snap && snap.seats) || []) map.set(s.seat, s);
-    return map;
-  }
-
-  // Life as the table shows it: an eliminated seat displays 0, never a negative total
-  // (the same display rule as lifeStatus above). Combat damage below uses the raw
-  // published loss instead — it measures damage dealt, not the displayed change.
-  function recapDisplayLife(seatSnap) {
-    if (!seatSnap || seatSnap.life === null) return null;
-    return seatSnap.lost ? 0 : seatSnap.life;
-  }
-
-  function createRecapTracker() {
-    return { last: null, episode: null, castsSinceStackEmpty: 0 };
-  }
-
-  // Feeds one recorded frame (in stream order) plus the shared classification of that
-  // frame's answer into the tracker. Returns the finished recap exactly once — at the
-  // first frame that closes a qualified clash (stack empty outside combat) — or null.
-  function observeRecapFrame(tracker, frame, info) {
-    const t = tracker && typeof tracker === "object" ? tracker : createRecapTracker();
-    const snap = recapSnapshot(frame);
-    const prev = t.last;
-    const isCast = Boolean(info && info.kind === "cast");
-    if (isCast) t.castsSinceStackEmpty += 1;
-    if (!prev) {
-      t.last = snap;
-      return null;
-    }
-
-    // Transition facts, published values only.
-    const prevSeats = recapSeatMap(prev);
-    let grossLoss = 0;
-    const eliminatedNow = [];
-    for (const s of snap.seats) {
-      const before = prevSeats.get(s.seat);
-      if (!before) continue;
-      if (s.permanents < before.permanents) grossLoss += before.permanents - s.permanents;
-      if (s.lost && !before.lost) eliminatedNow.push(s.seat);
-    }
-    let combatDamageDelta = 0;
-    if (prev.combat || snap.combat) {
-      for (const s of snap.seats) {
-        const before = prevSeats.get(s.seat);
-        if (!before) continue;
-        if (before.life !== null && s.life !== null && s.life < before.life) {
-          combatDamageDelta += before.life - s.life;
-        }
-      }
-      if (snap.markedDamage > prev.markedDamage) {
-        combatDamageDelta += snap.markedDamage - prev.markedDamage;
-      }
-    }
-
-    let ep = t.episode;
-    let openedHere = false;
-    if (!ep) {
-      const opens =
-        snap.stackDepth >= RECAP_STACK_WAR_MIN ||
-        grossLoss >= RECAP_WIPE_DROP_MIN ||
-        eliminatedNow.length > 0 ||
-        snap.combat;
-      if (opens) {
-        ep = t.episode = {
-          start: prev,
-          combatDamage: 0,
-          peakStack: prev.stackDepth,
-          maxDrop: 0,
-          eliminated: [],
-          spellsCast: t.castsSinceStackEmpty,
-        };
-        openedHere = true;
-      }
-    }
-    if (ep) {
-      ep.combatDamage += combatDamageDelta;
-      if (snap.stackDepth > ep.peakStack) ep.peakStack = snap.stackDepth;
-      if (grossLoss > ep.maxDrop) ep.maxDrop = grossLoss;
-      for (const seat of eliminatedNow) {
-        if (!ep.eliminated.includes(seat)) ep.eliminated.push(seat);
-      }
-      if (isCast && !openedHere) ep.spellsCast += 1;
-    }
-
-    let recap = null;
-    if (ep && snap.stackDepth === 0 && !snap.combat) {
-      // The clash is over once the stack stands empty outside combat. (During combat
-      // the stack stands empty between steps, so a combat clash closes only after it.)
-      const triggers = [];
-      if (ep.combatDamage >= RECAP_COMBAT_DAMAGE_MIN) {
-        triggers.push({ kind: "combat", damage: ep.combatDamage });
-      }
-      if (ep.maxDrop >= RECAP_WIPE_DROP_MIN) {
-        triggers.push({ kind: "wipe", dropped: ep.maxDrop });
-      }
-      if (ep.peakStack >= RECAP_STACK_WAR_MIN && ep.spellsCast >= 1) {
-        triggers.push({ kind: "stack", peak: ep.peakStack, spells: ep.spellsCast });
-      }
-      if (ep.eliminated.length) {
-        triggers.push({ kind: "elimination", seats: [...ep.eliminated] });
-      }
-      if (triggers.length) recap = buildRecap(ep, snap, triggers);
-      t.episode = null;
-    }
-    if (!t.episode && snap.stackDepth === 0 && !isCast) t.castsSinceStackEmpty = 0;
-    t.last = snap;
-    return recap;
-  }
-
-  function buildRecap(ep, endSnap, triggers) {
-    const startSeats = recapSeatMap(ep.start);
-    const netPermanents = [];
-    const lifeDeltas = [];
-    for (const s of endSnap.seats) {
-      const before = startSeats.get(s.seat);
-      if (!before) continue;
-      const pd = s.permanents - before.permanents;
-      if (pd !== 0) netPermanents.push({ seat: s.seat, delta: pd });
-      const l0 = recapDisplayLife(before);
-      const l1 = recapDisplayLife(s);
-      if (l0 !== null && l1 !== null && l1 !== l0) {
-        lifeDeltas.push({ seat: s.seat, delta: l1 - l0 });
-      }
-    }
-    return {
-      turnStart: ep.start.turn,
-      turnEnd: endSnap.turn,
-      triggers,
-      netPermanents,
-      lifeDeltas,
-      eliminatedSeats: [...ep.eliminated],
-    };
-  }
-
-  function recapSigned(n) {
-    return n < 0 ? `−${Math.abs(n)}` : `+${n}`;
-  }
-
-  function buildRecapView(recap, seatNameFn) {
-    if (!recap || typeof recap !== "object") return null;
-    const label = (seat) => formatSeatName(seat, seatNameFn);
-    const lines = [];
-    for (const tr of recap.triggers || []) {
-      if (tr.kind === "combat") {
-        lines.push(`Combat · ${tr.damage} damage`);
-      } else if (tr.kind === "wipe") {
-        lines.push(`Board wipe · ${tr.dropped} permanents lost`);
-      } else if (tr.kind === "stack") {
-        lines.push(
-          `Stack war · ${tr.peak} on the stack · ${tr.spells} ${tr.spells === 1 ? "spell" : "spells"} cast`
-        );
-      } else if (tr.kind === "elimination") {
-        lines.push(
-          `${tr.seats.length > 1 ? "Eliminations" : "Elimination"} · ${tr.seats.map(label).join(", ")}`
-        );
-      }
-    }
-    if ((recap.netPermanents || []).length) {
-      lines.push(
-        `Permanents · ${recap.netPermanents.map((d) => `${label(d.seat)} ${recapSigned(d.delta)}`).join(" · ")}`
-      );
-    }
-    if ((recap.lifeDeltas || []).length) {
-      lines.push(
-        `Life · ${recap.lifeDeltas.map((d) => `${label(d.seat)} ${recapSigned(d.delta)}`).join(" · ")}`
-      );
-    }
-    const turn = recap.turnEnd !== null && recap.turnEnd !== undefined ? recap.turnEnd : recap.turnStart;
-    const title = turn !== null && turn !== undefined ? `Clash recap · Turn ${turn}` : "Clash recap";
-    return { title, lines };
-  }
-
-  // ---- Match report (#2031, Bold-UX C4 / P3): the post-game full view -------------------
-  // Pure projections of the recorded frames plus the commander end state the client froze
-  // from the last live frame. frame.commanders exists only on live frames (folded in from
-  // pilot_state by commanderRows in partie.js); the recorded public frames never carry it,
-  // so a game loaded from the list has no commander end state and its commander columns
-  // stay unknown ("not recorded" in the view) — no value is invented for them here.
-  //
-  // Moments reuse the one shared classification: the caller passes the classifyLogEntry
-  // result of every frame (the same call appendLog makes), and the clash moments are the
-  // #1951 recap tracker's own output — this section grows no second classifier and no
-  // second trigger set, and like the recap it never names a key card (bridge audit #1933,
-  // Q8). Placements and loss reasons stay unpublished (A-22, #1905): the balance shows
-  // the elimination ORDER the frames prove (lost flips, the flip rule of
-  // seatEliminationInfo), never a placement derived from it. Commander damage stays
-  // pairwise: taken/dealt list every published pair, and the arch-enemy is the single
-  // highest published pair — never a sum across commanders.
-
-  function matchPlayerRow(frame, seat) {
-    const players = frame && Array.isArray(frame.players) ? frame.players : [];
-    return players.find((p) => p && p.seat === seat) || null;
-  }
-
-  // The elimination order the loaded frames prove, per seat: a flip is the first frame
-  // that shows the seat lost after its previous sighting showed it in the game. A seat
-  // whose first loaded sighting is already lost (or whose load is truncated before the
-  // flip) has no proven order; a seat never shown lost was in at the end.
-  function matchEliminationOrder(frames) {
-    const list = Array.isArray(frames) ? frames : [];
-    const flips = new Map();
-    const lastSeen = new Map();
-    let order = 0;
-    for (let i = 0; i < list.length; i += 1) {
-      const frame = list[i];
-      const players = frame && Array.isArray(frame.players) ? frame.players : [];
-      for (const p of players) {
-        if (!p || !Number.isInteger(p.seat)) continue;
-        const prev = lastSeen.get(p.seat);
-        if (p.lost && prev && !prev.lost && !flips.has(p.seat)) {
-          order += 1;
-          flips.set(p.seat, {
-            order,
-            index: i,
-            turn: frame && Number.isInteger(frame.turn) ? frame.turn : null,
-          });
-        }
-        lastSeen.set(p.seat, { lost: Boolean(p.lost) });
-      }
-    }
-    return { flips, lastSeen };
-  }
-
-  // One balance row per seat: end life (the last published life, display rule of
-  // lifeStatus), the pairwise commander damage taken and dealt from the frozen end
-  // state (null = not recorded, when no end state was frozen), and the elimination
-  // state the frames prove.
-  function matchEndBalance(frames, commandersEnd) {
-    const list = Array.isArray(frames) ? frames : [];
-    const end = commandersEnd && typeof commandersEnd === "object" ? commandersEnd : null;
-    const { flips, lastSeen } = matchEliminationOrder(list);
+  // STACK WAR: published stack depth >= 4 with objects from >= 2 distinct seats.
+  // The resolution ladder is capped at 5 steps.
+  function stackWarState(rail) {
+    const items = Array.isArray(rail) ? rail : [];
     const seats = new Set();
-    for (const frame of list) {
-      const players = frame && Array.isArray(frame.players) ? frame.players : [];
-      for (const p of players) {
-        if (p && Number.isInteger(p.seat)) seats.add(p.seat);
-      }
+    for (const item of items) {
+      if (item && Number.isInteger(item.controllerSeat)) seats.add(item.controllerSeat);
     }
-    if (end) {
-      for (const key of Object.keys(end)) {
-        const seat = Number(key);
-        if (Number.isInteger(seat)) seats.add(seat);
-      }
-    }
-    const rows = [];
-    for (const seat of [...seats].sort((a, b) => a - b)) {
-      let life = null;
-      for (let i = list.length - 1; i >= 0; i -= 1) {
-        const player = matchPlayerRow(list[i], seat);
-        if (!player) continue;
-        const status = lifeStatus(player);
-        if (typeof status.displayLife === "number") {
-          life = status.displayLife;
-          break;
-        }
-      }
-      let taken = null;
-      let dealt = null;
-      if (end) {
-        const info = end[seat];
-        taken = (info && Array.isArray(info.received) ? info.received : [])
-          .filter((hit) => hit && Number.isInteger(hit.fromSeat) && Number.isFinite(hit.total))
-          .map((hit) => ({
-            fromSeat: hit.fromSeat,
-            fromName: typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?",
-            total: Number(hit.total),
-          }))
-          .sort((a, b) => b.total - a.total || a.fromSeat - b.fromSeat);
-        dealt = [];
-        for (const [targetKey, targetInfo] of Object.entries(end)) {
-          const toSeat = Number(targetKey);
-          if (!Number.isInteger(toSeat)) continue;
-          const received = targetInfo && Array.isArray(targetInfo.received) ? targetInfo.received : [];
-          for (const hit of received) {
-            if (hit && hit.fromSeat === seat && Number.isFinite(hit.total)) {
-              dealt.push({
-                toSeat,
-                fromName: typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?",
-                total: Number(hit.total),
-              });
-            }
-          }
-        }
-        dealt.sort((a, b) => b.total - a.total || a.toSeat - b.toSeat);
-      }
-      const seen = lastSeen.get(seat);
-      let elimination;
-      if (flips.has(seat)) {
-        const flip = flips.get(seat);
-        elimination = { state: "out", order: flip.order, index: flip.index, turn: flip.turn };
-      } else if (!seen || seen.lost) {
-        elimination = { state: "not_recorded" };
-      } else {
-        elimination = { state: "in_at_end" };
-      }
-      rows.push({ seat, life, taken, dealt, elimination });
-    }
-    return rows;
+    const depth = items.length;
+    return {
+      active: depth >= 4 && seats.size >= 2,
+      depth,
+      seatCount: seats.size,
+      ladder: Math.min(depth, 5),
+    };
   }
 
-  // The arch-enemy of the game: the single pair with the highest dealt commander damage,
-  // exact from the published matrix (ties break to the lowest dealer seat, then the
-  // lowest target seat, so the line is deterministic). No pair above zero — or no
-  // frozen end state — means no arch-enemy line at all.
-  function matchArchEnemy(commandersEnd) {
-    const end = commandersEnd && typeof commandersEnd === "object" ? commandersEnd : null;
-    if (!end) return null;
-    let best = null;
-    for (const [targetKey, info] of Object.entries(end)) {
-      const toSeat = Number(targetKey);
-      if (!Number.isInteger(toSeat)) continue;
+  // Commander milestone plaque: from 3 casts amber, from 4 casts crimson-gold
+  // (the milestone thresholds of issue #1952); notches = the published cast
+  // count. No tax amount is computed or shown — the engine does not publish
+  // one and the commander tax stays unknown (#1169 doctrine).
+  function commanderMilestonePlaque(casts) {
+    if (!Number.isInteger(casts) || casts < 3) return null;
+    return { level: casts >= 4 ? "crimson" : "amber", notches: casts };
+  }
+
+  // Fortress line for very high life totals: shown from 80 life, full at 200;
+  // the width between the two anchors is logarithmic, never linear.
+  function fortressLine(life) {
+    if (typeof life !== "number" || !Number.isFinite(life) || life < 80) return null;
+    if (life >= 200) return { tier: 2, widthPct: 100 };
+    const pct = 10 + (90 * (Math.log(life) - Math.log(80))) / (Math.log(200) - Math.log(80));
+    return { tier: 1, widthPct: Math.max(10, Math.min(100, Math.round(pct))) };
+  }
+
+  // Mega-hit detection between two consecutive published frames: a seat lost >= 15 life
+  // (display values, eliminated seats clamp at 0 like the event log) or gained >= 10
+  // permanents on the battlefield. Pure snapshot difference of published values.
+  function detectMegaHit(beforePlayers, afterPlayers) {
+    const before = new Map(
+      (Array.isArray(beforePlayers) ? beforePlayers : []).map((p) => [p && p.seat, p]),
+    );
+    const hits = [];
+    for (const player of Array.isArray(afterPlayers) ? afterPlayers : []) {
+      if (!player || !before.has(player.seat)) continue;
+      const old = before.get(player.seat);
+      if (typeof old.life === "number" && typeof player.life === "number") {
+        const shownOld = old.lost && old.life < 0 ? 0 : old.life;
+        const shownNew = player.lost && player.life < 0 ? 0 : player.life;
+        if (shownOld - shownNew >= 15) {
+          hits.push({ seat: player.seat, kind: "damage", amount: shownOld - shownNew });
+        }
+      }
+      const oldBf = Array.isArray(old.battlefield) ? old.battlefield.length : null;
+      const newBf = Array.isArray(player.battlefield) ? player.battlefield.length : null;
+      if (oldBf !== null && newBf !== null && newBf - oldBf >= 10) {
+        hits.push({ seat: player.seat, kind: "permanents", amount: newBf - oldBf });
+      }
+    }
+    return hits;
+  }
+
+  // ---- MP-23 (#1948): AI-seat playmat identity + public style tags -------------------------
+  // Everything here is a projection of engine-published frame values only: the commander a
+  // seat owns, the lands on its battlefield and the commander damage its commanders dealt
+  // (commander_status, audit #1933 Q9). Total damage per seat is not published, so no tag
+  // claims it; nothing about a pilot's intent or plan is derived or invented.
+
+  // The MP-23 identity block (playmat, emblem, style tags) is for AI seats only. The game
+  // header names each seat's pilot; a seat is an AI seat when that name is a non-empty
+  // string other than the human marker "Mensch". A pilot the header does not name
+  // (missing, empty or not a string) is not an AI seat — never a guess.
+  function isAiSeatPilot(pilot) {
+    return typeof pilot === "string" && pilot !== "" && pilot !== "Mensch";
+  }
+
+  // Geometric seat emblems: identity by shape, never by colour alone (colour-blind safe).
+  // PLAY seats are 0..5; the list runs to 8 so every seat the table can show has a shape.
+  const SEAT_EMBLEM_SHAPES = [
+    "circle",
+    "triangle",
+    "square",
+    "diamond",
+    "pentagon",
+    "hexagon",
+    "cross",
+    "octagon",
+  ];
+
+  function seatEmblem(seat) {
+    if (!Number.isInteger(seat) || seat < 0) return null;
+    const shape = SEAT_EMBLEM_SHAPES[seat % SEAT_EMBLEM_SHAPES.length];
+    return { shape, label: `Seat ${seat + 1} emblem: ${shape}` };
+  }
+
+  // First usable commander name for the playmat art: skips hidden/placeholder entries.
+  // Candidates are tried in the caller's order (header deck commanders, frame commanders,
+  // command-zone names); returns null when no public name exists.
+  function playmatArtName(candidates) {
+    for (const name of Array.isArray(candidates) ? candidates : []) {
+      if (typeof name === "string" && name && name !== "(verdeckt)" && name !== "?") return name;
+    }
+    return null;
+  }
+
+  // Commander damage each seat DEALT, totalled over its commanders and targets from the
+  // engine-published received rows (frame.commanders, built from commander_status).
+  // This is an attack-volume descriptor for the style tag only: lethal commander damage is
+  // tracked per single commander on the receiving side (the commander damage matrix) and is never
+  // summed there; nothing here feeds a rules or lethal statement.
+  // Returns null when the frame publishes no commander data at all (unknown, not zero).
+  function commanderDamageDealtBySeat(frame) {
+    const map = frame && frame.commanders && typeof frame.commanders === "object"
+      ? frame.commanders
+      : null;
+    if (!map) return null;
+    const dealt = {};
+    for (const info of Object.values(map)) {
       const received = info && Array.isArray(info.received) ? info.received : [];
       for (const hit of received) {
-        if (!hit || !Number.isInteger(hit.fromSeat) || !Number.isFinite(hit.total)) continue;
-        const total = Number(hit.total);
-        if (total <= 0) continue;
-        if (
-          !best ||
-          total > best.total ||
-          (total === best.total &&
-            (hit.fromSeat < best.fromSeat ||
-              (hit.fromSeat === best.fromSeat && toSeat < best.toSeat)))
-        ) {
-          best = {
-            fromSeat: hit.fromSeat,
-            toSeat,
-            fromName: typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?",
-            total,
-          };
+        if (hit && Number.isInteger(hit.fromSeat) && Number.isFinite(hit.total)) {
+          dealt[hit.fromSeat] = (dealt[hit.fromSeat] || 0) + Number(hit.total);
         }
       }
     }
-    return best;
+    return dealt;
   }
 
-  const MATCH_MOMENT_LIMIT = 8;
+  const STYLE_TAG_MIN_TURN = 3;
+  const STYLE_TAG_RAMP_MIN_LANDS = 5;
+  const STYLE_TAG_AGGRESSOR_MIN_DAMAGE = 7;
 
-  // The key moments of a finished game, each a replay jump target (frame index):
-  // the first commander cast (the shared classification calls it a cast and the card
-  // is one of the acting seat's commanders), every observed elimination, and the
-  // #1951 tracker's clashes — of which the one with the highest published stack peak
-  // is flagged as the largest stack and a clash pairing a combat trigger with an
-  // elimination as the lethal moment. A clash still open at the last frame never
-  // closed, so the tracker never emitted it: it is not a moment.
-  function buildMatchMoments(frames, infos, commanderNamesBySeat, seatNameFn) {
-    const list = Array.isArray(frames) ? frames : [];
-    const infoList = Array.isArray(infos) ? infos : [];
-    const label = (seat) => formatSeatName(seat, seatNameFn);
-    const turnOf = (i) => (list[i] && Number.isInteger(list[i].turn) ? list[i].turn : null);
-    const moments = [];
-
-    const namesBySeat =
-      commanderNamesBySeat && typeof commanderNamesBySeat === "object" ? commanderNamesBySeat : {};
-    for (let i = 0; i < list.length; i += 1) {
-      const info = infoList[i];
-      const frame = list[i];
-      if (!info || info.kind !== "cast" || !info.cardName) continue;
-      if (!frame || !Number.isInteger(frame.seat)) continue;
-      const names = Array.isArray(namesBySeat[frame.seat]) ? namesBySeat[frame.seat] : [];
-      if (!names.includes(info.cardName)) continue;
-      moments.push({
-        kind: "commander_cast",
-        index: i,
-        turn: turnOf(i),
-        seat: frame.seat,
-        cardName: info.cardName,
-        label: `First commander cast · ${info.cardName} (${label(frame.seat)})`,
-      });
-      break;
+  // The seat that alone holds the highest value, or null on a tie / no values:
+  // a style tag names what a seat leads the table in; a tie leads nowhere.
+  function uniqueLeaderSeat(values) {
+    let leader = null;
+    let best = null;
+    let tied = false;
+    for (const [seat, value] of values) {
+      if (best === null || value > best) {
+        leader = seat;
+        best = value;
+        tied = false;
+      } else if (value === best) {
+        tied = true;
+      }
     }
+    return tied ? null : leader;
+  }
 
-    const { flips } = matchEliminationOrder(list);
-    const flipRows = [...flips.entries()]
-      .map(([seat, flip]) => ({ seat, order: flip.order, index: flip.index, turn: flip.turn }))
-      .sort((a, b) => a.index - b.index);
-    for (const flip of flipRows) {
-      moments.push({
-        kind: "elimination",
-        index: flip.index,
-        turn: flip.turn,
-        seat: flip.seat,
-        label: `Elimination · ${label(flip.seat)}`,
-      });
-    }
-
-    const tracker = createRecapTracker();
-    const clashes = [];
-    for (let i = 0; i < list.length; i += 1) {
-      const recap = observeRecapFrame(tracker, list[i], infoList[i] || null);
-      if (recap) clashes.push({ recap, index: i });
-    }
-    let largestStack = null;
-    for (const clash of clashes) {
-      for (const trigger of clash.recap.triggers || []) {
-        if (trigger.kind === "stack" && (!largestStack || trigger.peak > largestStack.peak)) {
-          largestStack = { peak: trigger.peak, index: clash.index };
+  // Up to two style tags for one seat, from turn 3 on, purely from public counters:
+  // "Most lands" for the unique land leader (>= 5 lands), "Most commander damage" for the
+  // unique leader in commander damage dealt (>= 7). Facts only: no tag names an intent, a plan
+  // or a personality (#1977 item 15). isLandFn(name) is the caller's battlefield land test
+  // (the page's fact-based isLand); without it the land counter is unknown and no lands tag
+  // is shown. Unknown inputs yield fewer tags, never guessed ones.
+  function seatStyleTags(frame, seat, isLandFn) {
+    if (!frame || !Number.isInteger(seat)) return [];
+    if (!Number.isInteger(frame.turn) || frame.turn < STYLE_TAG_MIN_TURN) return [];
+    const players = (Array.isArray(frame.players) ? frame.players : [])
+      .filter((p) => p && Number.isInteger(p.seat));
+    if (!players.some((p) => p.seat === seat)) return [];
+    const tags = [];
+    // isLandFn(name) is three-state: true (a land), false (known not a land), null/undefined
+    // (the card facts are not loaded: unknown). A face-down permanent has no land type (CR 708.2a)
+    // and is never counted. One unknown face-up card anywhere on the table makes every count
+    // uncertain, so no lands tag is shown then (never a guessed leader).
+    if (typeof isLandFn === "function") {
+      let unknown = false;
+      const landCounts = players.map((p) => {
+        let lands = 0;
+        for (const card of Array.isArray(p.battlefield) ? p.battlefield : []) {
+          if (!card || card.face_down === true || card.name === "(verdeckt)") continue;
+          const verdict = isLandFn(card.name);
+          if (verdict === true) lands += 1;
+          else if (verdict !== false) unknown = true;
         }
-      }
-    }
-    for (const clash of clashes) {
-      const kinds = (clash.recap.triggers || []).map((trigger) => trigger.kind);
-      const view = buildRecapView(clash.recap, seatNameFn);
-      moments.push({
-        kind: "clash",
-        index: clash.index,
-        turn: turnOf(clash.index),
-        triggers: clash.recap.triggers || [],
-        lines: view ? view.lines : [],
-        largestStack: Boolean(
-          largestStack && largestStack.index === clash.index && kinds.includes("stack")
-        ),
-        lethal: kinds.includes("combat") && kinds.includes("elimination"),
-        label: view ? view.title : "Clash",
+        return [p.seat, lands];
       });
-    }
-
-    moments.sort((a, b) => a.index - b.index);
-    if (moments.length <= MATCH_MOMENT_LIMIT) return moments;
-    const keep = new Set();
-    for (const moment of moments) {
-      if (
-        moment.kind === "commander_cast" ||
-        moment.kind === "elimination" ||
-        moment.largestStack ||
-        moment.lethal
-      ) {
-        keep.add(moment);
+      const mine = landCounts.find(([s]) => s === seat)[1];
+      if (!unknown && uniqueLeaderSeat(landCounts) === seat && mine >= STYLE_TAG_RAMP_MIN_LANDS) {
+        tags.push({
+          kind: "most-lands",
+          value: mine,
+          label: `Most lands: ${mine}`,
+          short: `Lands ${mine}`,
+          title: "Public counter: face-up lands on this seat's battlefield, from printed card types (type-changing effects are not seen) — the most at the table",
+        });
       }
     }
-    for (const moment of moments) {
-      if (keep.size >= MATCH_MOMENT_LIMIT) break;
-      keep.add(moment);
+    const dealt = commanderDamageDealtBySeat(frame);
+    if (dealt) {
+      const dealtRows = players.map((p) => [p.seat, dealt[p.seat] || 0]);
+      const mine = dealt[seat] || 0;
+      if (uniqueLeaderSeat(dealtRows) === seat && mine >= STYLE_TAG_AGGRESSOR_MIN_DAMAGE) {
+        tags.push({
+          kind: "most-commander-damage",
+          value: mine,
+          label: `Most commander damage: ${mine}`,
+          short: `Dmg ${mine}`,
+          title: "Public counter, as published by the engine: commander damage this seat's commanders have dealt, the most at the table",
+        });
+      }
     }
-    return moments.filter((moment) => keep.has(moment));
-  }
-
-  // The whole match report model: end balance, key moments and the arch-enemy line,
-  // from the recorded frames and the frozen commander end state (null when the game
-  // was never watched live — commanderKnown then reads false and the view shows
-  // "not recorded" for the commander columns).
-  function buildMatchReport(frames, infos, commandersEnd, commanderNamesBySeat, seatNameFn) {
-    return {
-      commanderKnown: Boolean(commandersEnd && typeof commandersEnd === "object"),
-      balance: matchEndBalance(frames, commandersEnd),
-      moments: buildMatchMoments(frames, infos, commanderNamesBySeat, seatNameFn),
-      archEnemy: matchArchEnemy(commandersEnd),
-    };
+    return tags;
   }
 
   return {
     TRIGGER_COLLAPSE_THRESHOLD,
+    THREAT_DIMENSIONS,
+    THREAT_WREATH_FROM_TURN,
+    THREAT_WREATH_MIN_DIMENSIONS,
     gridModeClass,
+    tableContractionModel,
+    contractionGridClasses,
+    sortedSeatList,
     nextSeatInTurn,
-    inferTurnDirection,
     turnDirectionInfo,
     compassPoint,
     torchModel,
-    arcWingLiftPx,
-    arcLayoutModel,
     lifeStatus,
-    commanderDamageLevel,
-    buildCommanderMatrix,
+    buildThreatBoard,
     GRUDGE_ARC_LIMIT,
     buildGrudgeWeb,
     grudgeArcsForSeat,
-    tableContractionModel,
-    contractionGridClasses,
-    duelBalanceModel,
     extractCardFromStackName,
     detectCastingSeat,
     annotateStackRail,
     shortenRuleProse,
     classifyLogEntry,
-    tickerKindFor,
-    buildTickerEvent,
-    detectTickerEliminations,
-    evaluateTickerLethal,
     RECAP_COMBAT_DAMAGE_MIN,
     RECAP_WIPE_DROP_MIN,
     RECAP_STACK_WAR_MIN,
@@ -1940,13 +1676,16 @@ const StudioBoardUX = (() => {
     createRecapTracker,
     observeRecapFrame,
     buildRecapView,
-    matchEliminationOrder,
-    matchEndBalance,
-    matchArchEnemy,
-    buildMatchMoments,
-    buildMatchReport,
+    tickerKindFor,
+    buildTickerEvent,
+    detectTickerEliminations,
+    evaluateTickerLethal,
+    nextKnockoutIndex,
+    lifeHistorySeries,
+    seatEliminationInfo,
     stackWeight,
     stackSumPT,
+    shockwaveRing,
     stackWarState,
     commanderMilestonePlaque,
     fortressLine,
@@ -1956,8 +1695,5 @@ const StudioBoardUX = (() => {
     playmatArtName,
     commanderDamageDealtBySeat,
     seatStyleTags,
-    nextKnockoutIndex,
-    lifeHistorySeries,
-    seatEliminationInfo,
   };
 })();

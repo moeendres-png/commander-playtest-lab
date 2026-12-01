@@ -101,8 +101,8 @@ const attackerDecision = {
 // empty confirmation while attacks are offered -> guard
 const guard = StudioPreCommitUX.evaluateGuard(attackerDecision, [], {});
 assert.ok(guard && guard.kind === "zero_attackers");
-assert.ok(guard.message.includes("0 Angreifer"));
-assert.ok(guard.confirmLabel.length > 0);
+assert.ok(guard.message.includes("0 attackers"));
+assert.strictEqual(guard.confirmLabel, "Don't attack anyway");
 
 // the explicit "do not attack" option is a labelled choice, never guarded
 assert.strictEqual(StudioPreCommitUX.evaluateGuard(attackerDecision, ["o_hold"], {}), null);
@@ -164,13 +164,15 @@ const guard = StudioPreCommitUX.evaluateGuard(targetDecision(), ["c1"], facts);
 assert.ok(guard && guard.kind === "own_creature_damage");
 assert.ok(guard.message.includes("Lightning Bolt"));
 assert.ok(guard.message.includes("Grizzly Bears"));
+assert.ok(guard.message.includes("your own creature"));
+assert.strictEqual(guard.confirmLabel, "Choose this target anyway");
 
 // face-down own permanent (published nameless) is guarded too, named honestly
 const fd = StudioPreCommitUX.evaluateGuard(
   targetDecision({ legal_options: [ { option_id: "c9", option_type: "target", metadata: { object_id: "c9" } } ] }),
   ["c9"], facts);
 assert.ok(fd && fd.kind === "own_creature_damage");
-assert.ok(fd.message.includes("verdeckte Kreatur"));
+assert.ok(fd.message.includes("your face-down creature"));
 
 // negative controls — one published fact removed each time
 assert.strictEqual(StudioPreCommitUX.evaluateGuard(targetDecision(), ["c2"], facts), null); // opponent's creature
