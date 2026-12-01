@@ -40,7 +40,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, grudgeSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", eventFilter: "all", eventOpen: false, eventShown: 0, eventCache: null, logPinned: false, seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0, appliedTable: null, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, grudgeSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, stackExpanded: false, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", eventFilter: "all", eventOpen: false, eventShown: 0, eventCache: null, logPinned: false, seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0, appliedTable: null, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -3608,6 +3608,19 @@ function groupStackRail(rail) {
   return groups;
 }
 
+function highlightStackSource(objectId, active) {
+  if (!objectId) return;
+  const table = typeof $ === "function" ? $("table") : null;
+  if (!table || !table.querySelectorAll) return;
+  const want = String(objectId);
+  for (const el of table.querySelectorAll("[data-object-id]")) {
+    const id = el.dataset && el.dataset.objectId ? String(el.dataset.objectId) : "";
+    if (id !== want) continue;
+    if (active) el.classList.add("stack-source-hover");
+    else el.classList.remove("stack-source-hover");
+  }
+}
+
 function renderStackRail(frame, atLiveTail) {
   const stack = $("stack");
   if (!stack) return;
@@ -3651,18 +3664,33 @@ function renderStackRail(frame, atLiveTail) {
       : "";
   }
   if (typeof StudioStackRail !== "undefined") StudioStackRail.applyTab(StudioStackRail.chooseTab(rail.length, state.sideTab || null));
+  const showExpand = typeof StudioStackRail !== "undefined" && StudioStackRail.needsExpand && StudioStackRail.needsExpand(rail);
+  if (!showExpand && state.stackExpanded) state.stackExpanded = false;
+  if (stack.classList) stack.classList.toggle("stack-rail-expanded", Boolean(showExpand && state.stackExpanded));
   if (!rail.length) {
     stack.append(h("span", { class: "muted" }, "empty"));
     return;
+  }
+  if (showExpand) {
+    stack.append(h("button", {
+      type: "button",
+      class: "stack-expand-btn",
+      "aria-expanded": state.stackExpanded ? "true" : "false",
+      onclick: () => { state.stackExpanded = !state.stackExpanded; renderStackRail(frame, atLiveTail); }
+    }, state.stackExpanded ? `Collapse full stack (${rail.length})` : `Expand full stack (${rail.length})`));
   }
   for (const group of groupStackRail(rail)) {
     const item = group.items[0];
     const groupCount = group.items.length;
     const cardZoomName = item.zoomCardName || (!item.faceDown && !item.isAbility && item.name ? item.name : null);
+    const ctrlChip = typeof StudioStackRail !== "undefined" && StudioStackRail.controllerChip
+      ? StudioStackRail.controllerChip(item)
+      : (item.controllerLabel ? { label: item.controllerLabel, seatClass: Number.isInteger(item.controllerSeat) ? `s${item.controllerSeat}` : "muted" } : null);
     const body = h("div", { class: "stack-item-body" },
       h("div", { class: "stack-item-head" },
         item.orderLabel ? h("span", { class: "stack-order-badge" }, item.orderLabel) : (item.isTop && h("span", { class: "pill warn" }, "oben")),
         item.kindLabel ? h("span", { class: "pill" }, item.kindLabel) : null,
+        ctrlChip ? h("span", { class: `stack-controller-chip ${ctrlChip.seatClass}`, title: `Controller: ${ctrlChip.label}` }, ctrlChip.label) : null,
         h("span", { class: "stack-item-name" }, item.displayName),
         groupCount > 1 ? h("span", { class: "pill stack-group-count", "data-group-count": String(groupCount) }, `×${groupCount}`) : null,
         cardZoomName && typeof showCardZoom === "function" && h("button", {
@@ -3678,7 +3706,7 @@ function renderStackRail(frame, atLiveTail) {
     const tile = item.isAbility
       ? null
       : cardTile(item.faceDown ? "(verdeckt)" : item.name, { small: true, objectId: item.objectId });
-    const rowEl = h("div", {
+    const rowProps = {
       class: `stack-item${item.isTop ? " top" : ""} ${typeof StudioStackRail !== "undefined" ? StudioStackRail.edgeClass(item.controllerSeat) : ""}`.trim(),
       role: "listitem",
       "data-stack-order": String(item.orderNumber || ""),
@@ -3691,7 +3719,15 @@ function renderStackRail(frame, atLiveTail) {
             showCardZoom(cardZoomName, { zoneLabel: "Stack" });
           }
         : null
-    }, tile, body);
+    };
+    if (item.objectId) {
+      rowProps.tabIndex = 0;
+      rowProps.onmouseenter = () => highlightStackSource(item.objectId, true);
+      rowProps.onmouseleave = () => highlightStackSource(item.objectId, false);
+      rowProps.onfocusin = () => highlightStackSource(item.objectId, true);
+      rowProps.onfocusout = () => highlightStackSource(item.objectId, false);
+    }
+    const rowEl = h("div", rowProps, tile, body);
     if (cardZoomName && typeof bindCardZoom === "function") bindCardZoom(rowEl, cardZoomName, () => ({ zoneLabel: "Stack" }));
     stack.append(rowEl);
   }

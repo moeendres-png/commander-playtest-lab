@@ -4,8 +4,21 @@
 // or reordered here (consecutive identical triggers stay separate rows).
 
 const StudioStackRail = (() => {
+  const EXPAND_THRESHOLD = 8;
+
   function edgeClass(controllerSeat) {
     return Number.isInteger(controllerSeat) && controllerSeat >= 0 && controllerSeat <= 5 ? `edge-s${controllerSeat}` : "edge-none";
+  }
+
+  function needsExpand(rail) {
+    return Array.isArray(rail) && rail.length >= EXPAND_THRESHOLD;
+  }
+
+  function controllerChip(item) {
+    if (!item || !item.controllerLabel) return null;
+    const seat = item.controllerSeat;
+    const seatClass = Number.isInteger(seat) && seat >= 0 && seat <= 5 ? `s${seat}` : "muted";
+    return { seat: Number.isInteger(seat) ? seat : null, label: String(item.controllerLabel), seatClass };
   }
 
   // rail: items as built by StudioPlayP1a.buildStackRail (index 0 is the top, it resolves first).
@@ -57,7 +70,7 @@ const StudioStackRail = (() => {
     }
   }
 
-  return { edgeClass, rows, chooseTab, applyTab, mountTabs };
+  return { EXPAND_THRESHOLD, edgeClass, needsExpand, controllerChip, rows, chooseTab, applyTab, mountTabs };
 })();
 if (typeof globalThis !== "undefined") globalThis.StudioStackRail = StudioStackRail;
 if (typeof module !== "undefined") module.exports = StudioStackRail;
