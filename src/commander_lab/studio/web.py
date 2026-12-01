@@ -473,6 +473,12 @@ class VerifyReplayBody(BaseModel):
     k: int = Field(default=3, ge=1, le=20)
 
 
+class CampaignStartMainBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confirm_bridge_change: bool = False
+
+
 class ReadinessAuditBody(BaseModel):
     commander: str | list[str]
     cards: list[CardEntry] | None = None
@@ -1880,6 +1886,87 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             raise HTTPException(404, "unknown experiment") from error
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
+        finally:
+            store.close()
+
+    @app.post("/api/campaigns")
+    def create_campaign_route(body: dict[str, object]) -> dict[str, object]:
+        """Register a control-arm campaign and its PASS/FAIL_CLOSED gate (#1927)."""
+        from pydantic import ValidationError
+
+        from . import control_campaign
+
+        store = open_store()
+        try:
+            plan = control_campaign.CampaignPlan.model_validate(body)
+            with cache.write(store, _EXPERIMENTS):
+                return control_campaign.register_campaign(store, games_home(), plan)
+        except ValidationError as error:
+            raise HTTPException(422, str(error)) from error
+        except (ValueError, experiments.SeedOverlap) as error:
+            raise HTTPException(422, str(error)) from error
+        except control_campaign.CampaignRefused as error:
+            raise HTTPException(409, str(error)) from error
+        finally:
+            store.close()
+
+    @app.get("/api/campaigns/{campaign_id}")
+    def get_campaign_route(campaign_id: str) -> dict[str, object]:
+        """Return campaign gate view, registered blocks, detection limits, and audit trail (#1927)."""
+        from . import control_campaign
+
+        store = open_store()
+        try:
+            return control_campaign.campaign_status(store, games_home(), campaign_id)
+        except KeyError as error:
+            raise HTTPException(404, "unknown campaign") from error
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        except control_campaign.CampaignRefused as error:
+            raise HTTPException(404, str(error)) from error
+        finally:
+            store.close()
+
+    @app.post("/api/campaigns/{campaign_id}/start-control")
+    def start_campaign_control_route(campaign_id: str) -> dict[str, object]:
+        """Start the next pending engine control block in a campaign (#1927)."""
+        from . import control_campaign
+
+        store = open_store()
+        try:
+            with cache.write(store, _EXPERIMENTS):
+                block_id = control_campaign.start_next_control(store, games_home(), campaign_id)
+            return {"campaign_id": campaign_id, "started_block_id": block_id}
+        except KeyError as error:
+            raise HTTPException(404, "unknown campaign") from error
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        except (control_campaign.CampaignRefused, control_campaign.GateRefused) as error:
+            raise HTTPException(409, str(error)) from error
+        finally:
+            store.close()
+
+    @app.post("/api/campaigns/{campaign_id}/start-main")
+    def start_campaign_main_route(
+        campaign_id: str, body: CampaignStartMainBody | None = None
+    ) -> dict[str, object]:
+        """Release and start main arms once all campaign controls PASS (#1927)."""
+        from . import control_campaign
+
+        store = open_store()
+        try:
+            confirm = False if body is None else body.confirm_bridge_change
+            with cache.write(store, _EXPERIMENTS):
+                started = control_campaign.start_main(
+                    store, games_home(), campaign_id, confirm_jar_deviation=confirm
+                )
+            return {"campaign_id": campaign_id, "started_main": started}
+        except KeyError as error:
+            raise HTTPException(404, "unknown campaign") from error
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        except (control_campaign.CampaignRefused, control_campaign.GateRefused) as error:
+            raise HTTPException(409, str(error)) from error
         finally:
             store.close()
 

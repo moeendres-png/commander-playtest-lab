@@ -1289,6 +1289,45 @@ function renderPairedComparisonSection(body, deps) {
   }).catch(() => {});
 }
 
+function renderControlArmsBuilder(h, opts) {
+  const cfg = opts || {};
+  const blocks = [
+    { id: "negative", label: "Negativ (identisch)", desc: "Identische Deck-Kopie, muss ~0 pp liefern." },
+    { id: "positive", label: "Positiv (bekannter Kontrast)", desc: "Bekannter Kontrast, prüft Nachweisgrenze vorab." },
+    { id: "analytic", label: "Analytisch (Hypergeometrie-Gegenprobe)", desc: "Exakte Gegenprobe ohne Engine-Partien." },
+  ];
+  const enabled = new Set(Array.isArray(cfg.enabledTypes) ? cfg.enabledTypes : ["negative", "analytic"]);
+  const contrastPp = typeof cfg.contrastPp === "number" ? cfg.contrastPp : 10;
+  const detectablePp = typeof cfg.detectablePp === "number" ? cfg.detectablePp : 16;
+  const underpowered = enabled.has("positive") && contrastPp < detectablePp;
+  const gateReq = cfg.gateRequired !== false;
+  return h("div", { class: "control-arms-box", id: "paired-control-arms" },
+    h("h5", { class: "mt-1" }, "Kontroll-Arme (Bausteine)"),
+    h("div", { class: "control-arms-list" }, blocks.map((b) => h("label", { class: "compare-axis-chip" },
+      h("input", {
+        type: "checkbox",
+        checked: enabled.has(b.id),
+        "data-control-type": b.id,
+        onchange: (ev) => {
+          if (typeof cfg.onToggle === "function") cfg.onToggle(b.id, Boolean(ev && ev.target && ev.target.checked));
+        },
+      }),
+      ` ${b.label}`))),
+    h("label", { class: "compare-axis-chip" },
+      h("input", {
+        type: "checkbox",
+        checked: gateReq,
+        "data-control-gate": "1",
+        onchange: (ev) => {
+          if (typeof cfg.onGateChange === "function") cfg.onGateChange(Boolean(ev && ev.target && ev.target.checked));
+        },
+      }),
+      " Hauptarme erst nach Kontroll-PASS starten (FAIL_CLOSED)"),
+    underpowered
+      ? h("p", { class: "note control-gate-warn" }, `Warnung: Positiv-Kontrast (${contrastPp} pp) liegt unter der Nachweisgrenze (${detectablePp} pp).`)
+      : null);
+}
+
 if (typeof module !== "undefined") {
-  module.exports = { renderPairedWorkerHealth };
+  module.exports = { renderPairedWorkerHealth, renderControlArmsBuilder };
 }
