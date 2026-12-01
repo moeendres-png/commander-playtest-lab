@@ -2166,6 +2166,7 @@ _PERFORMANCE_EXAMPLES = (
     "-Xms512m",
     "-Xss4m",
     "-XX:+UseSerialGC",
+    "-XX:ActiveProcessorCount=1",
     "-XX:+UseStringDeduplication",
     "-Xshare:auto",
     "-XX:SharedArchiveFile=/x/y/bridge.jsa",

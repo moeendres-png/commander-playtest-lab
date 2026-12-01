@@ -187,6 +187,11 @@ PERFORMANCE_ONLY_JVM_OPTIONS: Final[tuple[tuple[str, str], ...]] = (
     (r"-Xms\d+[kKmMgG]?", "initial heap: how much memory is reserved at start"),
     (r"-Xss\d+[kKmMgG]?", "thread stack size: the limit of recursion depth, not a rule"),
     (r"-XX:[+-]Use\w*GC", "garbage collector selection: pauses and CPU, not the game"),
+    (
+        r"-XX:ActiveProcessorCount=\d+",
+        "the processor count HotSpot sizes its GC and compiler thread pools from: pauses and "
+        "CPU, not the game",
+    ),
     (r"-XX:[+-]UseStringDeduplication", "heap compaction of equal strings: memory only"),
     (r"-Xshare:(?:auto|on|off|dump)", "class data sharing mode: start-up time"),
     (r"-XX:SharedArchiveFile=\S+", "AppCDS archive (a path, never hashed): start-up time"),

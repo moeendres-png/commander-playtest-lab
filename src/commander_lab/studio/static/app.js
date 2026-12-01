@@ -2175,6 +2175,14 @@ function batchDurationNote(gamesCount, tableSize) {
 function renderSimulations(body) {
   body.append(h("div", { class: "actions" }, h("a", { class: "nav", href: "partie.html" }, "Partien-Ansicht & Neue Einzelpartie →")));
 
+  // Mission Control (Bold-UX S1): the stage for every series running right now; it polls
+  // on its own while this view is mounted and stops when the view is left.
+  const missionSlot = h("div", { id: "mission-control-slot" });
+  body.append(missionSlot);
+  if (typeof renderMissionControl === "function") {
+    renderMissionControl(missionSlot, { h, api, fail, toast });
+  }
+
   if (typeof renderPairedComparisonSection === "function") {
     renderPairedComparisonSection(body, pairedDeps());
   }
@@ -4359,6 +4367,9 @@ async function showHistory() {
     renderExperiments($("experiment-slot"), rows, {
       h, api, deckId: state.deckId, onDecided: afterExperimentDecision,
       localMainDraft: () => state.branch === "main" && (state.dirty || state.baseStale),
+      // Bold-UX S2: the one-click follow-up of a finished experiment — the paired start
+      // form prefilled with the series' two arms, like "Als Variante testen" above.
+      openPaired: (baseRef, variantRef) => { closeModal(); openPairedWithPreset(baseRef, variantRef); },
     });
   }
 }
