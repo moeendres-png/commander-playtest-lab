@@ -87,15 +87,45 @@ const StudioSeatPlate = (() => {
       chip.fromSeat !== null ? h("span", { class: `cmd-chip-seat s${chip.fromSeat}` }, `S${chip.fromSeat + 1}`) : null);
   }
 
-  // p: {seat, own, lifeText, danger, name, nameTitle, poison, chips, hasMatrix, onMatrix, statusNodes, extraNodes, pickNode, focusNode}
+  // Pure frame-to-frame life delta per seat (Bold-UX C1 N1b): returns {} when either frame is missing
+  // or on a replay seek jump (caller passes prevFrame = null). Zero delta is omitted (no ghost).
+  function lifeDeltas(prevFrame, currFrame) {
+    const out = {};
+    if (!prevFrame || !currFrame || !Array.isArray(prevFrame.players) || !Array.isArray(currFrame.players)) {
+      return out;
+    }
+    const prevBySeat = new Map();
+    for (const p of prevFrame.players) {
+      if (p && Number.isInteger(p.seat) && typeof p.life === "number" && Number.isFinite(p.life)) {
+        prevBySeat.set(p.seat, p.life);
+      }
+    }
+    for (const p of currFrame.players) {
+      if (!p || !Number.isInteger(p.seat) || typeof p.life !== "number" || !Number.isFinite(p.life)) continue;
+      if (!prevBySeat.has(p.seat)) continue;
+      const delta = p.life - prevBySeat.get(p.seat);
+      if (delta === 0) continue;
+      out[p.seat] = {
+        delta,
+        text: delta > 0 ? `+${delta}` : String(delta),
+        sign: delta > 0 ? "gain" : "loss"
+      };
+    }
+    return out;
+  }
+
+  // p: {seat, own, lifeText, currentLifeText, lifeDelta, danger, name, nameTitle, poison, chips, hasMatrix, onMatrix, statusNodes, extraNodes, pickNode, focusNode}
   function buildPlate(h, p) {
     const chips = Array.isArray(p.chips) ? p.chips : [];
     const limit = Number.isInteger(p.maxChips) && p.maxChips >= 0 ? p.maxChips : MAX_INLINE_CHIPS;
     const shown = chips.slice(0, limit);
     const more = chips.length - shown.length;
     const open = typeof p.onMatrix === "function" ? p.onMatrix : null;
+    const delta = p.lifeDelta && p.lifeDelta.text ? p.lifeDelta : null;
     return h("div", { class: `seat-plate danger-${p.danger || "ok"}` },
-      h("span", { class: `life${p.danger === "warn" ? " warn low" : p.danger === "critical" ? " critical low" : ""}${p.danger === "eliminated" ? " eliminated" : ""}`, "data-danger": p.danger || "ok", title: "Life total" }, String(p.lifeText)),
+      h("span", { class: `life${p.danger === "warn" ? " warn low" : p.danger === "critical" ? " critical low" : ""}${p.danger === "eliminated" ? " eliminated" : ""}${p.currentLifeText ? " projected" : ""}`, "data-danger": p.danger || "ok", title: p.currentLifeText ? `Projected life (currently ${p.currentLifeText})` : "Life total" }, String(p.lifeText)),
+      p.currentLifeText ? h("span", { class: "life-current", title: "Current life total before combat" }, `now ${p.currentLifeText}`) : null,
+      delta ? h("span", { class: `life-delta-ghost ${delta.sign}`, "aria-hidden": "true" }, delta.text) : null,
       h("b", { class: `seat-name s${p.seat}`, title: p.nameTitle || p.name }, p.name),
       p.label ? h("span", { class: "seat-label", title: p.label }, p.label) : null,
       ...(Array.isArray(p.statusNodes) ? p.statusNodes : []),
@@ -147,7 +177,7 @@ const StudioSeatPlate = (() => {
     ];
   }
 
-  return { COMMANDER_DAMAGE_DENOMINATOR, PULSE_FROM, TAX_CELL, castsText, shortName, damageChips, markRises, resetPulses, matrix, buildPlate, buildStats, buildMatrixDialog };
+  return { COMMANDER_DAMAGE_DENOMINATOR, PULSE_FROM, TAX_CELL, castsText, shortName, damageChips, markRises, resetPulses, lifeDeltas, matrix, buildPlate, buildStats, buildMatrixDialog };
 })();
 if (typeof globalThis !== "undefined") globalThis.StudioSeatPlate = StudioSeatPlate;
 if (typeof module !== "undefined") module.exports = StudioSeatPlate;
