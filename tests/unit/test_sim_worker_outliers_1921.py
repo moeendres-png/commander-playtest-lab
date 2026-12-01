@@ -47,6 +47,25 @@ def test_summarize_worker_health_all_clean_has_zero_outliers() -> None:
     assert summary["outlier_count"] == 0
 
 
+def test_summarize_worker_health_handles_played_game_failure_class() -> None:
+    records = [
+        {"worker_id": "jvm-1", "failure_class": None, "game_key": "k1"},
+        {"worker_id": "jvm-1", "failure_class": None, "game_key": "k2"},
+        {"worker_id": "jvm-1", "failure_class": None, "game_key": "k3"},
+        {"worker_id": "jvm-1", "failure_class": None, "game_key": "k4"},
+        {"worker_id": "jvm-2", "failure_class": "timeout", "game_key": "k5"},
+        {"worker_id": "jvm-2", "failure_class": "timeout", "game_key": "k6"},
+    ]
+    summary = paired_series.summarize_worker_health(records)
+    assert summary["pool_games"] == 6
+    assert summary["pool_censored"] == 2
+    assert summary["outlier_count"] == 1
+    by_id = {w["worker_id"]: w for w in summary["workers"]}
+    assert by_id["jvm-2"]["censored"] == 2
+    assert by_id["jvm-2"]["timeouts"] == 2
+    assert by_id["jvm-2"]["outlier"] is True
+
+
 def test_paired_js_renders_worker_health_with_text_and_badge() -> None:
     node = shutil.which("node")
     if node is None:

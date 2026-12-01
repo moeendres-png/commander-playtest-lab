@@ -1067,10 +1067,20 @@ def summarize_worker_health(records: Sequence[Mapping[str, object]]) -> dict[str
         entry["games"] += 1
         err = rec.get("error")
         err_kind = str(rec.get("error_kind") or "").lower()
-        is_censored = bool(rec.get("censored")) or rec.get("status") == "censored" or bool(err)
+        failure_class = rec.get("failure_class")
+        is_censored = (
+            bool(rec.get("censored"))
+            or rec.get("status") == "censored"
+            or bool(err)
+            or bool(failure_class)
+        )
         if is_censored:
             entry["censored"] += 1
-        if err_kind == "timeout" or (isinstance(err, str) and "timeout" in err.lower()):
+        if (
+            err_kind == "timeout"
+            or (isinstance(err, str) and "timeout" in err.lower())
+            or (isinstance(failure_class, str) and "timeout" in failure_class.lower())
+        ):
             entry["timeouts"] += 1
 
     pool_games = sum(b["games"] for b in buckets.values())
