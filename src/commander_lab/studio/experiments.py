@@ -75,7 +75,7 @@ from .run_modes import (
     method_declaration as method_declaration,
 )
 from .store import StudioStore, now_utc
-from .table_spec import TableSpec, table_hash
+from .table_spec import TableSpec, sha256_of, table_hash
 
 SCHEMA_PLAN: Final = "studio-experiment-plan-1"
 SCHEMA_RECORD = "studio-experiment-record-1"
@@ -1081,4 +1081,181 @@ def rank_knockout_results(
         "status": "VALID",
         "negative_control_delta_pp": float(ctrl_delta),
         "ranked": ranked,
+    }
+
+
+def build_screening_plan(
+    *,
+    deck_id: str,
+    base_revision_id: str,
+    variant_revision_ids: Sequence[str],
+    stage1_budget_pairs: int,
+    stage2_budget_pairs: int,
+    promote_k: int,
+    first_seed: int,
+    min_delta_pp: float = 0.0,
+    seats: int = 4,
+) -> dict[str, object]:
+    """Build a pre-registered 2-stage screening plan (ERKUNDUNG -> Entscheiden, #1931)."""
+    if len(variant_revision_ids) < 2:
+        raise ValueError("Screening benötigt mindestens zwei Varianten")
+    if promote_k < 1 or promote_k > len(variant_revision_ids):
+        raise ValueError("promote_k muss zwischen 1 und Anzahl Varianten liegen")
+    if stage1_budget_pairs < paired_comparison.MIN_BUDGET_PAIRS:
+        raise ValueError(f"Stufe-1-Budget mindestens {paired_comparison.MIN_BUDGET_PAIRS} Paare")
+    if stage2_budget_pairs < stage1_budget_pairs:
+        raise ValueError("Stufe-2-Budget darf nicht kleiner als Stufe 1 sein")
+    stage1_last_seed = int(first_seed) + int(stage1_budget_pairs) - 1
+    stage2_first_seed = stage1_last_seed + 1
+    arms: list[dict[str, object]] = [
+        {
+            "arm_id": "screening-neg-control",
+            "role": "negative_control",
+            "revision_id": base_revision_id,
+            "run_mode": "explore",
+            "badge": "ERKUNDUNG",
+        }
+    ]
+    for idx, rev_id in enumerate(variant_revision_ids, start=1):
+        if rev_id == base_revision_id:
+            raise ValueError("Variante darf nicht mit Basis identisch sein")
+        arms.append(
+            {
+                "arm_id": f"screen-{idx}",
+                "role": "candidate",
+                "revision_id": rev_id,
+                "run_mode": "explore",
+                "badge": "ERKUNDUNG",
+            }
+        )
+    body: dict[str, object] = {
+        "schema": "studio-screening-plan-1",
+        "data_class": "SIMULATED_RESULT",
+        "deck_id": deck_id,
+        "base_revision_id": base_revision_id,
+        "stage1_mode": "explore",
+        "stage1_badge": "ERKUNDUNG",
+        "stage1_budget_pairs": int(stage1_budget_pairs),
+        "stage1_seed_block": {
+            "first_seed": int(first_seed),
+            "last_seed": stage1_last_seed,
+            "count": int(stage1_budget_pairs),
+        },
+        "stage2_mode": "decide",
+        "stage2_badge": "ENTSCHEIDEN",
+        "stage2_budget_pairs": int(stage2_budget_pairs),
+        "stage2_first_seed": stage2_first_seed,
+        "promote_k": int(promote_k),
+        "min_delta_pp": float(min_delta_pp),
+        "promotion_rule": f"top_{int(promote_k)}_delta_ge_{float(min_delta_pp)}",
+        "seats": int(seats),
+        "arms": arms,
+    }
+    body["plan_sha"] = sha256_of(body)
+    return body
+
+
+def verify_screening_plan_intact(plan: Mapping[str, object]) -> bool:
+    """Verify that pre-registered screening rules and budgets match ``plan_sha`` (#1931)."""
+    recorded = plan.get("plan_sha")
+    if not isinstance(recorded, str) or not recorded:
+        return False
+    body = {k: v for k, v in plan.items() if k != "plan_sha"}
+    return sha256_of(body) == recorded
+
+
+def evaluate_screening_stage(
+    plan: Mapping[str, object],
+    stage1_results: Sequence[Mapping[str, object]],
+    *,
+    max_control_deviation_pp: float = 5.0,
+) -> dict[str, object]:
+    """Evaluate Stage-1 screening results and build disjoint Stage-2 confirmation plans (#1931)."""
+    if not verify_screening_plan_intact(plan):
+        return {
+            "schema": "studio-screening-eval-1",
+            "data_class": "SIMULATED_RESULT",
+            "valid": False,
+            "status": "PLAN_TAMPERED",
+            "promoted": [],
+            "stage1_summary": [],
+        }
+    control = next((r for r in stage1_results if r.get("role") == "negative_control"), None)
+    ctrl_delta = control.get("delta_pp") if control is not None else None
+    if (
+        control is None
+        or not isinstance(ctrl_delta, (int, float))
+        or abs(float(ctrl_delta)) > max_control_deviation_pp
+    ):
+        return {
+            "schema": "studio-screening-eval-1",
+            "data_class": "SIMULATED_RESULT",
+            "valid": False,
+            "status": "INVALID_CONTROL",
+            "invalid_reason": f"Negativkontrolle ungültig ({ctrl_delta} pp)",
+            "promoted": [],
+            "stage1_summary": list(stage1_results),
+        }
+
+    promote_k = int(str(plan.get("promote_k") or 1))
+    min_delta = float(str(plan.get("min_delta_pp") or 0.0))
+    stage2_first_seed = int(str(plan.get("stage2_first_seed") or 1))
+    stage2_budget = int(str(plan.get("stage2_budget_pairs") or 40))
+
+    candidates = [r for r in stage1_results if r.get("role") != "negative_control"]
+    candidates_sorted = sorted(
+        candidates,
+        key=lambda r: float(
+            str(r.get("delta_pp") if isinstance(r.get("delta_pp"), (int, float)) else -999.0)
+        ),
+        reverse=True,
+    )
+    promoted_ids: set[str] = set()
+    promoted: list[dict[str, object]] = []
+    next_seed = stage2_first_seed
+    for cand in candidates_sorted:
+        if len(promoted) >= promote_k:
+            break
+        delta_val = cand.get("delta_pp")
+        if not isinstance(delta_val, (int, float)) or float(delta_val) < min_delta:
+            continue
+        arm_id = str(cand.get("arm_id") or "")
+        promoted_ids.add(arm_id)
+        promoted.append(
+            {
+                "arm_id": arm_id,
+                "revision_id": cand.get("revision_id"),
+                "stage1_delta_pp": float(delta_val),
+                "stage2_run_mode": "decide",
+                "stage2_badge": "ENTSCHEIDEN",
+                "stage2_budget_pairs": stage2_budget,
+                "stage2_seed_block": {
+                    "first_seed": next_seed,
+                    "last_seed": next_seed + stage2_budget - 1,
+                    "count": stage2_budget,
+                },
+            }
+        )
+        next_seed += stage2_budget
+
+    stage1_summary = [
+        {
+            "arm_id": cand.get("arm_id"),
+            "revision_id": cand.get("revision_id"),
+            "n_pairs": cand.get("n_pairs"),
+            "delta_pp": cand.get("delta_pp"),
+            "run_mode": "explore",
+            "badge": "ERKUNDUNG",
+            "promoted": str(cand.get("arm_id") or "") in promoted_ids,
+        }
+        for cand in candidates_sorted
+    ]
+    return {
+        "schema": "studio-screening-eval-1",
+        "data_class": "SIMULATED_RESULT",
+        "valid": True,
+        "status": "PROMOTED" if promoted else "NONE_PROMOTED",
+        "negative_control_delta_pp": float(ctrl_delta),
+        "promoted": promoted,
+        "stage1_summary": stage1_summary,
     }
