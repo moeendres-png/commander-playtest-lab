@@ -103,6 +103,7 @@ def build_run_report(
             "table_pilot": table.get("pilot") if isinstance(table, dict) else None,
         },
         "arms": detail["arms"],
+        "conditions_line": _build_conditions_line(detail, entry, experiment, validity_block),
         "results": {
             "pairs_planned": entry["pairs_planned"],
             "pairs_completed": entry["pairs_completed"],
@@ -444,6 +445,27 @@ def _write_text(path: Path, text: str) -> None:
 # -- HTML rendering ------------------------------------------------------------
 
 
+def _build_conditions_line(
+    detail: Mapping[str, object],
+    entry: Mapping[str, object],
+    experiment: Mapping[str, object] | None,
+    validity_block: Mapping[str, object] | None,
+) -> str:
+    """Build a compact single-line conditions label (seats, policy, pilot, mode, seeds)."""
+    seats = entry.get("table_size") or "unbekannt"
+    policy = detail.get("mulligan_policy") or "standard"
+    pilot = (validity_block or {}).get("pilot_fingerprint") or "unbekannt"
+    mode = (experiment or {}).get("purpose") or detail.get("run_mode") or "Erkundung"
+    reused = entry.get("baseline_reuse")
+    reused_count = reused.get("reused_count") if isinstance(reused, Mapping) else None
+    seed_origin = (
+        "wiederverwendet"
+        if isinstance(reused_count, (int, float)) and int(reused_count) > 0
+        else "frisch"
+    )
+    return f"{seats} Sitze (Pod) · Policy: {policy} · Pilot: {pilot} · Modus: {mode} · Seeds: {seed_origin}"
+
+
 def _esc(value: object) -> str:
     return html.escape(str(value), quote=True)
 
@@ -637,6 +659,7 @@ footer {{ color: #555; font-size: 0.85rem; }}
 <body>
 <div class="banner">SIMULATED_RESULT</div>
 <h1>{_esc(question.get("question") or "Simulationslauf")}</h1>
+<p class="conditions-line">{_esc(report.get("conditions_line") or "")}</p>
 <p>{_esc(FRAMING_SENTENCE)}</p>
 {statement_html}
 {_section("Lauf", _row("Experiment-ID", run.get("experiment_id")) + _row("Serien-ID", run.get("series_id")) + _row("Status", run.get("status_text")) + _row("Zählt als Ergebnis", run.get("counts_as_result")) + _row("Erstellt", run.get("created_at")) + _row("Plan-Stand", run.get("plan_state")))}

@@ -867,6 +867,27 @@ function renderPairedMonitor(h, job, deps) {
         h("div", { title: "Ein Intervall zu 95 %, das mit jedem Paar schmaler wird: ein Blick bei jedem Paar beweist nichts (Peeking). Das Intervall zum Look-Niveau steht im Block „Zwischenstand (Look k von K)“." }, h("span", { class: "muted" }, "95 %-Cluster-CI (Delta, unadjustiert, nur beschreibend): "), h("b", {}, fmtCiPp(interim.difference_ci95_pp))),
         h("div", {}, h("span", { class: "muted" }, "Diskordante Paare: "), h("b", {}, `${pairedNum(interim.variant_only_wins)}B : ${pairedNum(interim.baseline_only_wins)}A · ${pairedNum(interim.tied_pairs)} gleich (${pairedNum(interim.pairs_censored)} zensiert)`))),
       h("p", { class: "note note-compact", id: "paired-interim-pace" }, tempoText),
+      Array.isArray(job.progress_points) && job.progress_points.length
+        ? renderPairedProgressCurve(h, job.progress_points, {
+          pairsDone,
+          pairsBudget,
+          thresholdPp: Number(job.threshold_pp) || 0,
+          result: job.result || interim,
+        })
+        : null,
+      formatConditionsLine(job.conditions || {
+        seats: job.table_size,
+        policy: job.mulligan_policy,
+        pilot: job.pilot,
+        mode: job.purpose,
+        seedOrigin: job.seed_origin,
+      }) ? h("p", { class: "note note-compact conditions-line", id: "paired-interim-conditions" }, formatConditionsLine(job.conditions || {
+        seats: job.table_size,
+        policy: job.mulligan_policy,
+        pilot: job.pilot,
+        mode: job.purpose,
+        seedOrigin: job.seed_origin,
+      })) : null,
       partial ? null : renderPairedSeedPairs(h, job.seed_pairs, { pairs_censored: interim.pairs_censored }),
       renderPairedWorkerHealth(h, job.worker_health),
       h("p", { class: "note note-compact" }, "SIMULATED_RESULT (Teilstand): kein Entscheid vor Erreichen der geplanten Looks. Simulationsergebnisse fließen nie in die Tierliste ein (Gewicht 0)."));
@@ -890,6 +911,13 @@ function renderPairedMonitor(h, job, deps) {
       h("p", { class: "note" }, res.stop_reason || ""),
       h("p", { class: "note", id: "paired-chance-line" }, pairedChanceLine(res, "final")),
       res.stop_reason === "BUDGET_EXHAUSTED" ? h("p", { class: "note", id: "paired-not-decided" }, notDecidedText(res)) : null,
+      h("p", { class: "note note-compact conditions-line", id: "paired-result-conditions" }, formatConditionsLine(res.conditions || job.conditions || {
+        seats: job.table_size,
+        policy: job.mulligan_policy,
+        pilot: job.pilot,
+        mode: job.purpose,
+        seedOrigin: job.seed_origin,
+      })),
       h("div", { class: "sim-grid" },
         h("div", {}, h("span", { class: "muted" }, "Basis-Siegrate (A): "), h("b", {}, fmtRatePct(res.base_rate))),
         h("div", {}, h("span", { class: "muted" }, "Varianten-Siegrate (B): "), h("b", {}, fmtRatePct(res.variant_rate))),
@@ -1328,6 +1356,99 @@ function renderControlArmsBuilder(h, opts) {
       : null);
 }
 
+function progressStateLabel(res, pairsDone, budget) {
+  const r = res || {};
+  if (r.status === "DECIDED") {
+    if (r.answer === "ABOVE" || Number(r.difference_pp) > 0) return "beantwortet: B besser";
+    return "beantwortet: A besser";
+  }
+  if (r.stop_reason === "BUDGET_EXHAUSTED" || r.status === "NOT_DECIDED" || (budget > 0 && pairsDone >= budget)) {
+    return "NOT_DECIDED (Budget erreicht)";
+  }
+  return "offen";
+}
+
+function renderPairedProgressCurve(h, points, opts) {
+  const cfg = opts || {};
+  const pts = Array.isArray(points) ? points.filter((p) => p && typeof p.pair === "number" && typeof p.difference_pp === "number") : [];
+  const budget = Math.max(1, Number(cfg.pairsBudget) || (pts.length ? pts[pts.length - 1].pair : 1));
+  const done = Number.isFinite(Number(cfg.pairsDone)) ? Number(cfg.pairsDone) : (pts.length ? pts[pts.length - 1].pair : 0);
+  const stateLabel = progressStateLabel(cfg.result, done, budget);
+  const threshold = Number(cfg.thresholdPp) || 0;
+  const w = 360;
+  const height = 110;
+  const pad = 12;
+  const maxY = pts.reduce((acc, p) => {
+    const hi = Array.isArray(p.ci95_pp) ? Math.max(Math.abs(p.ci95_pp[0] || 0), Math.abs(p.ci95_pp[1] || 0)) : Math.abs(p.difference_pp);
+    return Math.max(acc, hi, Math.abs(threshold) + 2);
+  }, 10);
+  const xOf = (pair) => Math.round(pad + ((Math.min(pair, budget) / budget) * (w - 2 * pad)));
+  const yOf = (val) => Math.round((height / 2) - ((val / maxY) * ((height / 2) - pad)));
+  const lineD = pts.map((p, idx) => `${idx === 0 ? "M" : "L"}${xOf(p.pair)},${yOf(p.difference_pp)}`).join(" ");
+  const upper = pts.map((p) => `${xOf(p.pair)},${yOf(Array.isArray(p.ci95_pp) ? p.ci95_pp[1] : p.difference_pp)}`);
+  const lower = pts.slice().reverse().map((p) => `${xOf(p.pair)},${yOf(Array.isArray(p.ci95_pp) ? p.ci95_pp[0] : p.difference_pp)}`);
+  const bandD = pts.length ? `M${upper.concat(lower).join(" L")} Z` : "";
+  const zeroY = yOf(0);
+  const threshY = yOf(threshold);
+  return h("div", { class: "paired-curve-box", id: "paired-progress-curve" },
+    h("div", { class: "sim-monitor-head" },
+      h("strong", {}, `Verlauf (n = ${done} / ${budget} Paare)`),
+      h("span", { class: "pill", "data-curve-state": stateLabel }, stateLabel)),
+    pts.length
+      ? h("svg", { class: "paired-curve-svg", viewBox: `0 0 ${w} ${height}`, role: "img", "aria-label": "Verlaufskurve Differenz und 95 %-CI" },
+        bandD ? h("path", { class: "paired-curve-band", d: bandD }) : null,
+        h("line", { class: "paired-curve-thresh", x1: pad, y1: zeroY, x2: w - pad, y2: zeroY }),
+        threshold !== 0 ? h("line", { class: "paired-curve-thresh", x1: pad, y1: threshY, x2: w - pad, y2: threshY }) : null,
+        h("path", { class: "paired-curve-line", d: lineD }))
+      : h("p", { class: "note note-compact" }, "Noch keine abgeschlossenen Paare für die Verlaufskurve."));
+}
+
+function formatStopAndNotDecidedSummary(summary) {
+  const s = summary || {};
+  const n = Number.isFinite(Number(s.pairs_completed)) ? Number(s.pairs_completed) : 0;
+  const budget = Number.isFinite(Number(s.pairs_planned)) ? Number(s.pairs_planned) : n;
+  const censored = Number.isFinite(Number(s.pairs_censored)) ? Number(s.pairs_censored) : 0;
+  const mde = s.detectable_difference_pp;
+  const mdeStr = mde !== null && mde !== undefined ? `${StudioUI.num(Number(mde), 1)} pp` : "unbekannter Differenz";
+  if (s.stopped || s.partial || s.status === "STOPPED") {
+    return {
+      title: "Gestoppt — Teilergebnis",
+      note: "keine Entscheidung nach Plan-Regel",
+      historyBadge: "Teilergebnis",
+      countsText: `${n} / ${budget} Paare (${censored} zensiert)`,
+      ciText: Array.isArray(s.difference_ci95_pp) && s.difference_ci95_pp.length === 2
+        ? `[${StudioUI.num(s.difference_ci95_pp[0], 1)} pp; ${StudioUI.num(s.difference_ci95_pp[1], 1)} pp]`
+        : "unbekannt",
+    };
+  }
+  return {
+    title: "NOT_DECIDED (Budget erreicht)",
+    note: `Effekte unter ${mdeStr} waren mit diesem Budget nicht nachweisbar`,
+    historyBadge: "NOT_DECIDED",
+    countsText: `${n} / ${budget} Paare (${censored} zensiert)`,
+    ciText: Array.isArray(s.difference_ci95_pp) && s.difference_ci95_pp.length === 2
+      ? `[${StudioUI.num(s.difference_ci95_pp[0], 1)} pp; ${StudioUI.num(s.difference_ci95_pp[1], 1)} pp]`
+      : "unbekannt",
+  };
+}
+
+function formatConditionsLine(meta) {
+  const m = meta || {};
+  const seats = m.seats !== undefined && m.seats !== null ? `${m.seats} Sitze (Pod)` : "Sitze: unbekannt";
+  const policy = `Policy: ${m.policy || "unbekannt"}`;
+  const pilot = `Pilot: ${m.pilot || "unbekannt"}`;
+  const mode = `Modus: ${m.mode || "unbekannt"}`;
+  const seeds = `Seeds: ${m.seedOrigin || m.seed_origin || "frisch"}`;
+  return `${seats} · ${policy} · ${pilot} · ${mode} · ${seeds}`;
+}
+
 if (typeof module !== "undefined") {
-  module.exports = { renderPairedWorkerHealth, renderControlArmsBuilder };
+  module.exports = {
+    renderPairedWorkerHealth,
+    renderControlArmsBuilder,
+    renderPairedProgressCurve,
+    progressStateLabel,
+    formatStopAndNotDecidedSummary,
+    formatConditionsLine,
+  };
 }

@@ -280,6 +280,7 @@
     "tests/unit/test_sequential_runner_memory.py": 30.6,
     "tests/unit/test_signal_rate_alarm_1416.py": 1.0,
     "tests/unit/test_sim_control_arms_ui_1927.py": 0.5,
+    "tests/unit/test_sim_followup_1920.py": 0.5,
     "tests/unit/test_sim_history_compare_1930.py": 0.5,
     "tests/unit/test_sim_knockout_ablation_1924.py": 0.5,
     "tests/unit/test_sim_results_presentation_1828.py": 0.6,
