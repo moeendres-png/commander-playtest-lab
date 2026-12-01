@@ -513,6 +513,23 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .card.scale-w3 img,.card.scale-w3 .nocard{border-color:var(--warn);box-shadow:3px 0 0 var(--warn),0 3px 0 var(--warn),3px 3px 0 var(--warn),0 0 10px color-mix(in srgb,var(--warn) 45%,transparent)}
 .card.scale-w4 img,.card.scale-w4 .nocard{border-color:var(--warn);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--warn),0 0 14px color-mix(in srgb,var(--warn) 55%,transparent)}
 .badge.sumpt{right:2px;top:2px;background:var(--warn);color:var(--accent-fg)}
+/* Keyword badges (#2030, N4): up to three printed keywords on the tile's lower edge,
+   above the P/T and counter line; hover/focus shows the reminder sentence (title).
+   The zoom lists every keyword with the same sentences (card-zoom-keywords).
+   Placement on current main: bottom:37px, not the package's original 20px — the
+   damage pill (.badge.damage-pill, bottom:19px, ~17px tall, right edge) already
+   occupies the 19-36px band on this edge, so a centred row at 20px would share
+   its band and run under the pill on narrow tiles. 37px clears the pill band
+   while staying directly above the P/T + counter line; z-index:3 keeps the row
+   readable where a tall counter stack (left edge) reaches into the same band. */
+.kw-row{position:absolute;left:50%;transform:translateX(-50%);bottom:37px;z-index:3;display:flex;gap:2px;justify-content:center}
+.badge.kw{position:static;white-space:nowrap;cursor:help;border:1px solid color-mix(in srgb,var(--on-dark) 35%,transparent)}
+.badge.kw.more{background:var(--panel2);color:var(--text)}
+.card-zoom-keywords{display:flex;flex-direction:column;gap:var(--sp-1)}
+.card-zoom-keywords-title{font-size:var(--fs-s);font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:var(--track-micro)}
+.card-zoom-keyword{display:flex;gap:var(--sp-2);align-items:baseline;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-2);padding:var(--sp-1) var(--sp-2);font-size:var(--fs-s)}
+.card-zoom-keyword .kw-name{font-weight:700;white-space:nowrap}
+.card-zoom-keyword .kw-text{color:var(--muted)}
 #stack.stack-war{border:2px solid var(--warn);border-radius:var(--radius-2);box-shadow:0 0 0 1px var(--bad),0 0 12px color-mix(in srgb,var(--bad) 55%,transparent);padding:var(--sp-1)}
 .stack-war-banner{font-weight:700;font-size:var(--fs-s);color:var(--warn);border:1px solid var(--bad);border-radius:var(--radius-2);background:color-mix(in srgb,var(--bad) 14%,var(--panel2));padding:var(--sp-1) var(--sp-2);font-variant-numeric:tabular-nums}
 #game.stack-war-dim #table .seat{opacity:.85}
@@ -793,3 +810,28 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
    lower its contrast whatever the image: the art shows around the plate, the rows and the stats. */
 .seat.has-playmat .seat-plate,.seat.has-playmat .zone-stats,.seat.has-playmat .commander-line,.seat.has-playmat .perm-line>.row-pill{background:var(--panel);border-radius:var(--radius-2)}
 .stat-tags{display:inline-flex;flex-wrap:nowrap;white-space:nowrap;gap:var(--sp-1);align-items:center}
+
+/* Match report (#2031, Bold-UX C4): a finished game's postgame sheet becomes the full
+   view over the table (the render adds the .match-report class); "Close report" drops
+   the class and the sheet stays as the rail sheet. Winner stage with commander art,
+   the end-balance table, the arch-enemy line and the key-moment jump list. */
+.postgame-sheet.match-report{position:fixed;inset:2.5vh 2.5vw;z-index:45;overflow:auto;background:var(--panel);border:2px solid var(--accent);border-radius:var(--radius-3);box-shadow:var(--shadow);padding:var(--sp-4)}
+.match-stage{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4);padding:var(--sp-3);margin:var(--sp-3) 0;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-3)}
+.match-stage-winner{display:flex;align-items:center;gap:var(--sp-3)}
+.match-stage-art{width:120px;height:88px;object-fit:cover;object-position:top;border-radius:var(--radius-2);border:1px solid var(--line)}
+.match-stage-text{display:flex;flex-direction:column;gap:var(--sp-1)}
+.match-stage-label{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--good)}
+.match-stage-name{font-size:1.5rem;font-weight:700;line-height:1.15}
+.match-stage-seat{color:var(--muted)}
+.match-stage-meta{margin-left:auto;color:var(--muted)}
+.match-balance{border-collapse:collapse;width:100%;margin:var(--sp-2) 0}
+.match-balance th,.match-balance td{border:1px solid var(--line);padding:var(--sp-1) var(--sp-2);text-align:left;vertical-align:top}
+.match-balance th{background:var(--panel2)}
+.match-pair-list{margin:0;padding-left:1.1em}
+.match-archenemy{font-weight:600;color:var(--warn)}
+.match-moments{list-style:none;margin:var(--sp-2) 0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+.match-moment{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--radius-2);background:var(--panel2)}
+.match-moment-lines{display:flex;flex-direction:column;gap:2px}
+.match-moment-turn{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.match-moment-jump{flex:0 0 auto}
+.match-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-3)}

@@ -1646,6 +1646,283 @@ const StudioBoardUX = (() => {
     return tags;
   }
 
+  // ---- Match report (#2031, Bold-UX C4 / P3): the post-game full view -------------------
+  // Pure projections of the recorded frames plus the commander end state the client froze
+  // from the last live frame. frame.commanders exists only on live frames (folded in from
+  // pilot_state by commanderRows in partie.js); the recorded public frames never carry it,
+  // so a game loaded from the list has no commander end state and its commander columns
+  // stay unknown ("not recorded" in the view) — no value is invented for them here.
+  //
+  // Moments reuse the one shared classification: the caller passes the classifyLogEntry
+  // result of every frame (the same call appendLog makes), and the clash moments are the
+  // #1951 recap tracker's own output — this section grows no second classifier and no
+  // second trigger set, and like the recap it never names a key card (bridge audit #1933,
+  // Q8). Placements and loss reasons stay unpublished (A-22, #1905): the balance shows
+  // the elimination ORDER the frames prove (lost flips, the flip rule of
+  // seatEliminationInfo), never a placement derived from it. Commander damage stays
+  // pairwise: taken/dealt list every published pair, and the arch-enemy is the single
+  // highest published pair — never a sum across commanders.
+
+  function matchPlayerRow(frame, seat) {
+    const players = frame && Array.isArray(frame.players) ? frame.players : [];
+    return players.find((p) => p && p.seat === seat) || null;
+  }
+
+  // The elimination order the loaded frames prove, per seat: a flip is the first frame
+  // that shows the seat lost after its previous sighting showed it in the game. A seat
+  // whose first loaded sighting is already lost (or whose load is truncated before the
+  // flip) has no proven order; a seat never shown lost was in at the end.
+  function matchEliminationOrder(frames) {
+    const list = Array.isArray(frames) ? frames : [];
+    const flips = new Map();
+    const lastSeen = new Map();
+    let order = 0;
+    for (let i = 0; i < list.length; i += 1) {
+      const frame = list[i];
+      const players = frame && Array.isArray(frame.players) ? frame.players : [];
+      for (const p of players) {
+        if (!p || !Number.isInteger(p.seat)) continue;
+        const prev = lastSeen.get(p.seat);
+        if (p.lost && prev && !prev.lost && !flips.has(p.seat)) {
+          order += 1;
+          flips.set(p.seat, {
+            order,
+            index: i,
+            turn: frame && Number.isInteger(frame.turn) ? frame.turn : null,
+          });
+        }
+        lastSeen.set(p.seat, { lost: Boolean(p.lost) });
+      }
+    }
+    return { flips, lastSeen };
+  }
+
+  // One balance row per seat: end life (the last published life, display rule of
+  // lifeStatus), the pairwise commander damage taken and dealt from the frozen end
+  // state (null = not recorded, when no end state was frozen), and the elimination
+  // state the frames prove.
+  function matchEndBalance(frames, commandersEnd) {
+    const list = Array.isArray(frames) ? frames : [];
+    const end = commandersEnd && typeof commandersEnd === "object" ? commandersEnd : null;
+    const { flips, lastSeen } = matchEliminationOrder(list);
+    const seats = new Set();
+    for (const frame of list) {
+      const players = frame && Array.isArray(frame.players) ? frame.players : [];
+      for (const p of players) {
+        if (p && Number.isInteger(p.seat)) seats.add(p.seat);
+      }
+    }
+    if (end) {
+      for (const key of Object.keys(end)) {
+        const seat = Number(key);
+        if (Number.isInteger(seat)) seats.add(seat);
+      }
+    }
+    const rows = [];
+    for (const seat of [...seats].sort((a, b) => a - b)) {
+      let life = null;
+      for (let i = list.length - 1; i >= 0; i -= 1) {
+        const player = matchPlayerRow(list[i], seat);
+        if (!player) continue;
+        const status = lifeStatus(player);
+        if (typeof status.displayLife === "number") {
+          life = status.displayLife;
+          break;
+        }
+      }
+      let taken = null;
+      let dealt = null;
+      if (end) {
+        const info = end[seat];
+        taken = (info && Array.isArray(info.received) ? info.received : [])
+          .filter((hit) => hit && Number.isInteger(hit.fromSeat) && Number.isFinite(hit.total))
+          .map((hit) => ({
+            fromSeat: hit.fromSeat,
+            fromName: typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?",
+            total: Number(hit.total),
+          }))
+          .sort((a, b) => b.total - a.total || a.fromSeat - b.fromSeat);
+        dealt = [];
+        for (const [targetKey, targetInfo] of Object.entries(end)) {
+          const toSeat = Number(targetKey);
+          if (!Number.isInteger(toSeat)) continue;
+          const received = targetInfo && Array.isArray(targetInfo.received) ? targetInfo.received : [];
+          for (const hit of received) {
+            if (hit && hit.fromSeat === seat && Number.isFinite(hit.total)) {
+              dealt.push({
+                toSeat,
+                fromName: typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?",
+                total: Number(hit.total),
+              });
+            }
+          }
+        }
+        dealt.sort((a, b) => b.total - a.total || a.toSeat - b.toSeat);
+      }
+      const seen = lastSeen.get(seat);
+      let elimination;
+      if (flips.has(seat)) {
+        const flip = flips.get(seat);
+        elimination = { state: "out", order: flip.order, index: flip.index, turn: flip.turn };
+      } else if (!seen || seen.lost) {
+        elimination = { state: "not_recorded" };
+      } else {
+        elimination = { state: "in_at_end" };
+      }
+      rows.push({ seat, life, taken, dealt, elimination });
+    }
+    return rows;
+  }
+
+  // The arch-enemy of the game: the single pair with the highest dealt commander damage,
+  // exact from the published matrix (ties break to the lowest dealer seat, then the
+  // lowest target seat, so the line is deterministic). No pair above zero — or no
+  // frozen end state — means no arch-enemy line at all.
+  function matchArchEnemy(commandersEnd) {
+    const end = commandersEnd && typeof commandersEnd === "object" ? commandersEnd : null;
+    if (!end) return null;
+    let best = null;
+    for (const [targetKey, info] of Object.entries(end)) {
+      const toSeat = Number(targetKey);
+      if (!Number.isInteger(toSeat)) continue;
+      const received = info && Array.isArray(info.received) ? info.received : [];
+      for (const hit of received) {
+        if (!hit || !Number.isInteger(hit.fromSeat) || !Number.isFinite(hit.total)) continue;
+        const total = Number(hit.total);
+        if (total <= 0) continue;
+        if (
+          !best ||
+          total > best.total ||
+          (total === best.total &&
+            (hit.fromSeat < best.fromSeat ||
+              (hit.fromSeat === best.fromSeat && toSeat < best.toSeat)))
+        ) {
+          best = {
+            fromSeat: hit.fromSeat,
+            toSeat,
+            fromName: typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?",
+            total,
+          };
+        }
+      }
+    }
+    return best;
+  }
+
+  const MATCH_MOMENT_LIMIT = 8;
+
+  // The key moments of a finished game, each a replay jump target (frame index):
+  // the first commander cast (the shared classification calls it a cast and the card
+  // is one of the acting seat's commanders), every observed elimination, and the
+  // #1951 tracker's clashes — of which the one with the highest published stack peak
+  // is flagged as the largest stack and a clash pairing a combat trigger with an
+  // elimination as the lethal moment. A clash still open at the last frame never
+  // closed, so the tracker never emitted it: it is not a moment.
+  function buildMatchMoments(frames, infos, commanderNamesBySeat, seatNameFn) {
+    const list = Array.isArray(frames) ? frames : [];
+    const infoList = Array.isArray(infos) ? infos : [];
+    const label = (seat) => formatSeatName(seat, seatNameFn);
+    const turnOf = (i) => (list[i] && Number.isInteger(list[i].turn) ? list[i].turn : null);
+    const moments = [];
+
+    const namesBySeat =
+      commanderNamesBySeat && typeof commanderNamesBySeat === "object" ? commanderNamesBySeat : {};
+    for (let i = 0; i < list.length; i += 1) {
+      const info = infoList[i];
+      const frame = list[i];
+      if (!info || info.kind !== "cast" || !info.cardName) continue;
+      if (!frame || !Number.isInteger(frame.seat)) continue;
+      const names = Array.isArray(namesBySeat[frame.seat]) ? namesBySeat[frame.seat] : [];
+      if (!names.includes(info.cardName)) continue;
+      moments.push({
+        kind: "commander_cast",
+        index: i,
+        turn: turnOf(i),
+        seat: frame.seat,
+        cardName: info.cardName,
+        label: `First commander cast · ${info.cardName} (${label(frame.seat)})`,
+      });
+      break;
+    }
+
+    const { flips } = matchEliminationOrder(list);
+    const flipRows = [...flips.entries()]
+      .map(([seat, flip]) => ({ seat, order: flip.order, index: flip.index, turn: flip.turn }))
+      .sort((a, b) => a.index - b.index);
+    for (const flip of flipRows) {
+      moments.push({
+        kind: "elimination",
+        index: flip.index,
+        turn: flip.turn,
+        seat: flip.seat,
+        label: `Elimination · ${label(flip.seat)}`,
+      });
+    }
+
+    const tracker = createRecapTracker();
+    const clashes = [];
+    for (let i = 0; i < list.length; i += 1) {
+      const recap = observeRecapFrame(tracker, list[i], infoList[i] || null);
+      if (recap) clashes.push({ recap, index: i });
+    }
+    let largestStack = null;
+    for (const clash of clashes) {
+      for (const trigger of clash.recap.triggers || []) {
+        if (trigger.kind === "stack" && (!largestStack || trigger.peak > largestStack.peak)) {
+          largestStack = { peak: trigger.peak, index: clash.index };
+        }
+      }
+    }
+    for (const clash of clashes) {
+      const kinds = (clash.recap.triggers || []).map((trigger) => trigger.kind);
+      const view = buildRecapView(clash.recap, seatNameFn);
+      moments.push({
+        kind: "clash",
+        index: clash.index,
+        turn: turnOf(clash.index),
+        triggers: clash.recap.triggers || [],
+        lines: view ? view.lines : [],
+        largestStack: Boolean(
+          largestStack && largestStack.index === clash.index && kinds.includes("stack")
+        ),
+        lethal: kinds.includes("combat") && kinds.includes("elimination"),
+        label: view ? view.title : "Clash",
+      });
+    }
+
+    moments.sort((a, b) => a.index - b.index);
+    if (moments.length <= MATCH_MOMENT_LIMIT) return moments;
+    const keep = new Set();
+    for (const moment of moments) {
+      if (
+        moment.kind === "commander_cast" ||
+        moment.kind === "elimination" ||
+        moment.largestStack ||
+        moment.lethal
+      ) {
+        keep.add(moment);
+      }
+    }
+    for (const moment of moments) {
+      if (keep.size >= MATCH_MOMENT_LIMIT) break;
+      keep.add(moment);
+    }
+    return moments.filter((moment) => keep.has(moment));
+  }
+
+  // The whole match report model: end balance, key moments and the arch-enemy line,
+  // from the recorded frames and the frozen commander end state (null when the game
+  // was never watched live — commanderKnown then reads false and the view shows
+  // "not recorded" for the commander columns).
+  function buildMatchReport(frames, infos, commandersEnd, commanderNamesBySeat, seatNameFn) {
+    return {
+      commanderKnown: Boolean(commandersEnd && typeof commandersEnd === "object"),
+      balance: matchEndBalance(frames, commandersEnd),
+      moments: buildMatchMoments(frames, infos, commanderNamesBySeat, seatNameFn),
+      archEnemy: matchArchEnemy(commandersEnd),
+    };
+  }
+
   return {
     TRIGGER_COLLAPSE_THRESHOLD,
     THREAT_DIMENSIONS,
@@ -1683,6 +1960,11 @@ const StudioBoardUX = (() => {
     nextKnockoutIndex,
     lifeHistorySeries,
     seatEliminationInfo,
+    matchEliminationOrder,
+    matchEndBalance,
+    matchArchEnemy,
+    buildMatchMoments,
+    buildMatchReport,
     stackWeight,
     stackSumPT,
     shockwaveRing,
