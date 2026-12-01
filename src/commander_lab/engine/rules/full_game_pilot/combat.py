@@ -173,7 +173,7 @@ class _CombatDecisions(_ChoiceDecisions):
         self._block_round[seat] = round_
         note_attackers(round_, options, state)
         blocker_id = self._block_blocker_id(options)
-        urgent = urgent_scores(round_, blocker_id, options, ordinary, state)
+        urgent = urgent_scores(round_, blocker_id, options, ordinary, state, chump)
         scores = (
             settled_scores(round_, blocker_id, options, ordinary, chump)
             if urgent is None

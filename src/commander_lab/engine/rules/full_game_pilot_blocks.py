@@ -11,17 +11,37 @@ attackers each blocker may block, and what the earlier blockers of the same roun
 module keeps that round and says, for a blocker asked while the damage still unblocked is lethal,
 how much each of its options takes off the table.
 
+Two judgments bound that urgency (#2052, counted on the 48 finished #1524 audit games: 874
+declarations, 1,949 chosen blocks, 163 of them chump blocks the decision report calls needless).
+A chump block is not spent in a declaration no assignment of the seat's blockers can save - an
+upper bound on the damage still removable says the seat dies either way, so only blocks that
+survive or kill keep their ordinary score. And a chump block is not spent by a blocker that a
+cheaper creature the engine has not asked yet can replace on the same attacker for the same
+damage taken off the table: 60 of the 163 chump blockers were worth 5 or more, 8 of them the
+seat's own commander, while a token that would have taken the same hit sat untapped. Such a
+decline is allowed only while the blockers asked later can still cover the declaration
+without this one - a greedy assignment of them must leave the seat alive - so saving value
+never spends coverage the seat needs to survive.
+
 Pure functions of the rules-visible request and state; nothing here decides legality.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from commander_lab.agents.card_knowledge import card_facts, evasion
 
-from .full_game_pilot_views import creature_power, creature_toughness_left, permanent_owner
+from .full_game_pilot_views import (
+    block_score,
+    creature_power,
+    creature_toughness_left,
+    entry_value,
+    is_creature_entry,
+    permanent_owner,
+)
 
 # Commander damage that ends the game for the player that took it.
 _COMMANDER_LETHAL = 21.0
@@ -144,12 +164,212 @@ def is_pressing(round_: BlockRound, life: float, *, excluding: str = "") -> bool
     )
 
 
+# A permanent whose text lets one creature block more than a single attacker breaks the
+# removable-damage bound below (it could take several hits off the table at once), so its
+# presence on the seat's battlefield holds the hopeless judgment back.
+_MULTI_BLOCK = re.compile(r"block an additional creature|block any number of creatures")
+
+
+def _is_chump(option: Mapping[str, object], state: Mapping[str, object]) -> bool:
+    _score, facts = block_score(option, state)
+    return not facts.get("block_survives") and not facts.get("block_kills")
+
+
+def _actor(state: Mapping[str, object]) -> Mapping[str, object] | None:
+    actor_id = str(state.get("actor_id") or "")
+    return next(
+        (p for p in _items(state.get("players")) if str(p.get("player_id")) == actor_id),
+        None,
+    )
+
+
+def _taken_off(round_: BlockRound, attacker_id: str, remaining: float, toughness: float) -> float:
+    """The damage a blocker of this toughness takes off this attacker."""
+    return min(remaining, toughness) if attacker_id in round_.trample else remaining
+
+
+def _max_removable(
+    round_: BlockRound,
+    blocker_id: str,
+    options: Sequence[Mapping[str, object]],
+    remaining: Mapping[str, float],
+    state: Mapping[str, object],
+) -> float | None:
+    """An upper bound on the damage this declaration can still take off the table.
+
+    The current blocker's best option, plus for every own creature the engine has not
+    asked yet the best single hit it could take - judged generously (each creature
+    counted as if it alone faced the table), so the bound never underrates what
+    blocking could do.
+    None when a permanent on the seat's battlefield lets one creature block several
+    attackers: such a creature reaches past the bound, so the bound would not be one.
+    """
+    actor = _actor(state)
+    if actor is None:
+        return 0.0
+    for item in _items(actor.get("battlefield")):
+        facts = card_facts(str(item.get("name") or ""))
+        if facts is not None and _MULTI_BLOCK.search((facts.oracle_text or "").casefold()):
+            return None
+    blocker = permanent_owner(blocker_id, state)
+    toughness = float(creature_toughness_left(blocker[1])) if blocker is not None else 0.0
+    total = 0.0
+    for option in options:
+        metadata = option.get("metadata")
+        meta = metadata if isinstance(metadata, dict) else {}
+        attacker_id = str(meta.get("attacker_id") or "")
+        left = remaining.get(attacker_id, 0.0)
+        if attacker_id in round_.unblockable_alone or left <= 0.0:
+            continue
+        total = max(total, _taken_off(round_, attacker_id, left, toughness))
+    asked = set(round_.prevented) | {blocker_id}
+    for item in _items(actor.get("battlefield")):
+        if not is_creature_entry(item) or item.get("tapped") is True:
+            continue
+        object_id = str(item.get("object_id") or "")
+        if not object_id or object_id in asked:
+            continue
+        own_toughness = float(creature_toughness_left(item))
+        total += max(
+            (
+                _taken_off(round_, attacker_id, left, own_toughness)
+                for attacker_id, left in remaining.items()
+                if left > 0.0
+            ),
+            default=0.0,
+        )
+    return total
+
+
+def _can_block(item: Mapping[str, object], attacker_card: Mapping[str, object]) -> bool:
+    """Whether this creature can block that attacker, by the pilot's own keyword model.
+
+    The model ``attack_score`` uses: a flyer needs flying or reach. A creature whose
+    known text says it cannot block never can; an unknown card is judged by its body,
+    as everywhere else in the pilot.
+    """
+    facts = card_facts(str(item.get("name") or ""))
+    if facts is not None:
+        text = (facts.oracle_text or "").casefold()
+        if "can't block" in text or "cannot block" in text:
+            return False
+    raw_abilities = item.get("abilities")
+    abilities = (
+        tuple(str(ability) for ability in raw_abilities)
+        if isinstance(raw_abilities, (list, tuple))
+        else ()
+    )
+    keywords = evasion(facts, abilities)
+    raw_attacker_abilities = attacker_card.get("abilities")
+    attacker_abilities = (
+        tuple(str(ability) for ability in raw_attacker_abilities)
+        if isinstance(raw_attacker_abilities, (list, tuple))
+        else ()
+    )
+    attacker_keywords = evasion(
+        card_facts(str(attacker_card.get("name") or "")),
+        attacker_abilities,
+    )
+    return "flying" not in attacker_keywords or bool(keywords & {"flying", "reach"})
+
+
+def _unasked_creatures(
+    round_: BlockRound, blocker_id: str, state: Mapping[str, object]
+) -> list[Mapping[str, object]]:
+    """Own untapped creatures the engine has not asked yet this round."""
+    actor = _actor(state)
+    if actor is None:
+        return []
+    asked = set(round_.prevented) | {blocker_id}
+    return [
+        item
+        for item in _items(actor.get("battlefield"))
+        if is_creature_entry(item)
+        and item.get("tapped") is not True
+        and str(item.get("object_id") or "") not in asked
+        and str(item.get("object_id") or "")
+    ]
+
+
+def _future_coverage(
+    round_: BlockRound,
+    blocker_id: str,
+    remaining: Mapping[str, float],
+    state: Mapping[str, object],
+) -> float:
+    """The damage the blockers asked after this one can take off the table without it.
+
+    A greedy assignment: repeatedly spend the creature that takes the most off the
+    attacker it can block best. The assignment it builds is one the later blockers
+    can actually make, so the total never overstates what is still coverable - the
+    decline gate below may trust it.
+    """
+    left = {attacker_id: damage for attacker_id, damage in remaining.items() if damage > 0.0}
+    creatures = _unasked_creatures(round_, blocker_id, state)
+    total = 0.0
+    while creatures and left:
+        best: tuple[float, int, str] | None = None
+        for index, item in enumerate(creatures):
+            toughness = float(creature_toughness_left(item))
+            for attacker_id, damage in left.items():
+                if attacker_id in round_.unblockable_alone:
+                    continue
+                attacker = permanent_owner(attacker_id, state)
+                if attacker is None or not _can_block(item, attacker[1]):
+                    continue
+                removal = _taken_off(round_, attacker_id, damage, toughness)
+                if removal > 0.0 and (best is None or removal > best[0]):
+                    best = (removal, index, attacker_id)
+        if best is None:
+            break
+        removal, index, attacker_id = best
+        total += removal
+        left[attacker_id] -= removal
+        if left[attacker_id] <= 0.0:
+            del left[attacker_id]
+        creatures.pop(index)
+    return total
+
+
+def _cheaper_substitute(
+    round_: BlockRound,
+    blocker_id: str,
+    blocker_card: Mapping[str, object] | None,
+    attacker_id: str,
+    taken: float,
+    state: Mapping[str, object],
+) -> bool:
+    """Whether an unasked cheaper creature can take this blocker's chump block instead.
+
+    The substitute is an own untapped creature the engine has not asked yet this round,
+    worth less than this blocker, that can block the same attacker and takes at least
+    as much damage off it.
+    """
+    if blocker_card is None:
+        return False
+    attacker = permanent_owner(attacker_id, state)
+    if attacker is None:
+        return False
+    blocker_value = entry_value(blocker_card, state)
+    remaining = _remaining(round_, attacker_id, excluding=blocker_id)
+    for item in _unasked_creatures(round_, blocker_id, state):
+        if entry_value(item, state) >= blocker_value:
+            continue
+        if not _can_block(item, attacker[1]):
+            continue
+        removal = _taken_off(round_, attacker_id, remaining, float(creature_toughness_left(item)))
+        if removal >= taken:
+            return True
+    return False
+
+
 def urgent_scores(
     round_: BlockRound,
     blocker_id: str,
     options: Sequence[Mapping[str, object]],
     ordinary: Sequence[float],
     state: Mapping[str, object],
+    chump: Sequence[bool] | None = None,
 ) -> list[float] | None:
     """Scores for this blocker's options when the declaration must take damage off the table.
 
@@ -158,6 +378,15 @@ def urgent_scores(
     blocker's toughness), best first, with the ordinary score as the tie-break. An option on an
     attacker that is already blocked enough, or that cannot be blocked by one creature (menace),
     takes nothing off the table and is capped at the ordinary "do not block".
+
+    Two bounds on that urgency (#2052). When even the most generous count of the damage this
+    declaration can still take off the table leaves the pilot dead, no chump block is spent:
+    the scores fall back to the ordinary ones with every chump capped at "do not block", so a
+    block that survives or kills is still made. And a chump block that a cheaper unasked
+    creature can take over on the same attacker is capped the same way - the hit lands on the
+    creature it costs least to lose. A decline is allowed only while the blockers asked
+    later can still take enough off the table without this one: survival is judged
+    first, value second, at every blocker of the round.
     """
     actor_id = str(state.get("actor_id") or "")
     life = _life(state, actor_id)
@@ -165,17 +394,51 @@ def urgent_scores(
         return None
     blocker = permanent_owner(blocker_id, state)
     toughness = float(creature_toughness_left(blocker[1])) if blocker is not None else 0.0
+    if chump is None:
+        chump = [_is_chump(option, state) for option in options]
+    remaining = {
+        attacker_id: _remaining(round_, attacker_id, excluding=blocker_id)
+        for attacker_id in round_.damage
+    }
+    if sum(remaining.values()) >= life:
+        removable = _max_removable(round_, blocker_id, options, remaining, state)
+        if removable is not None and sum(remaining.values()) - removable >= life:
+            return [
+                min(base, 0.0) if is_chump else base
+                for base, is_chump in zip(ordinary, chump, strict=True)
+            ]
+    # A chump block may be declined onto a cheaper substitute only while the seat
+    # survives without this blocker: the blockers asked later must still be able to
+    # take enough off the table on their own. The gate is re-judged at every blocker,
+    # so a decline can never spend coverage the declaration still needs.
+    declines_allowed = (
+        sum(remaining.values()) - _future_coverage(round_, blocker_id, remaining, state) < life
+    )
     scores: list[float] = []
-    for option, base in zip(options, ordinary, strict=True):
+    for option, base, is_chump in zip(options, ordinary, chump, strict=True):
         metadata = option.get("metadata")
         meta = metadata if isinstance(metadata, dict) else {}
         attacker_id = str(meta.get("attacker_id") or "")
-        remaining = _remaining(round_, attacker_id, excluding=blocker_id)
-        if attacker_id in round_.unblockable_alone or remaining <= 0.0:
+        left = remaining.get(attacker_id, 0.0)
+        if attacker_id in round_.unblockable_alone or left <= 0.0:
             scores.append(min(base, 0.0))
             continue
-        taken = min(remaining, toughness) if attacker_id in round_.trample else remaining
+        taken = _taken_off(round_, attacker_id, left, toughness)
         if taken <= 0.0:
+            scores.append(min(base, 0.0))
+            continue
+        if (
+            is_chump
+            and declines_allowed
+            and _cheaper_substitute(
+                round_,
+                blocker_id,
+                blocker[1] if blocker is not None else None,
+                attacker_id,
+                taken,
+                state,
+            )
+        ):
             scores.append(min(base, 0.0))
             continue
         score = _URGENT_BASE + taken * _URGENT_PER_DAMAGE
