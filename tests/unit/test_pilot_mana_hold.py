@@ -232,16 +232,16 @@ def test_other_options_are_left_alone() -> None:
     assert not _breaking(_board(5, _SWORDS), ability)
 
 
-def test_the_seat_develops_after_two_turns_of_holding_mana_back() -> None:
+def test_the_seat_develops_after_three_turns_of_holding_mana_back() -> None:
     policy = _policy()
-    for turn in (5, 9):
+    for turn in (5, 9, 13):
         state = _board(5, _SWORDS, turn=turn)
         assert _breaking(state, policy=policy)
         policy._note_mana_hold(1, state)
-    # Two own turns in a row held: the third develops.
-    assert not _breaking(_board(5, _SWORDS, turn=13), policy=policy)
+    # Three own turns in a row held: the fourth develops.
+    assert not _breaking(_board(5, _SWORDS, turn=17), policy=policy)
     # The turn after that starts a new run.
-    assert _breaking(_board(5, _SWORDS, turn=17), policy=policy)
+    assert _breaking(_board(5, _SWORDS, turn=21), policy=policy)
 
 
 def test_the_same_turn_counts_once() -> None:
@@ -265,3 +265,57 @@ def test_the_pilot_passes_instead_of_spending_the_mana_held_for_its_removal() ->
 
 def test_the_pilot_casts_it_when_the_mana_for_the_instant_is_left() -> None:
     assert _priority_answer(_board(6, _SWORDS)) == _SERRA["option_id"]
+
+
+_ISLAND = "{T}: Add {U}."
+_CRYPTIC = ["Cryptic Command"]
+_AIR_ELEMENTAL = _cast("Air Elemental")
+
+
+def _island_board(plains: int, hand: list[str], **kwargs: Any) -> Any:
+    """The ``_board`` table with Islands instead of Plains: the open mana is blue."""
+    state = _board(plains, hand, **kwargs)
+    for entry in state["players"][0]["battlefield"]:
+        if entry["name"] == "Plains":
+            entry["name"] = "Island"
+            entry["abilities"] = [_ISLAND]
+    return state
+
+
+def test_a_four_mana_counter_is_a_held_instant() -> None:
+    assert held_instants(_island_board(6, _CRYPTIC), "actor") == (
+        HeldInstant("Cryptic Command", "counter"),
+    )
+
+
+def test_a_cast_that_would_spend_the_mana_held_for_a_four_mana_counter_is_withheld() -> None:
+    assert _breaking(_island_board(6, _CRYPTIC), _AIR_ELEMENTAL)
+
+
+def test_the_cast_stays_when_the_mana_for_the_four_mana_counter_is_left() -> None:
+    assert not _breaking(_island_board(9, _CRYPTIC), _AIR_ELEMENTAL)
+
+
+def test_a_five_mana_counter_still_holds_nothing() -> None:
+    # The widened reach stays bounded: an instant dearer than four is not held for.
+    assert held_instants(_island_board(6, ["Force of Will"]), "actor") == ()
+    assert not _breaking(_island_board(6, ["Force of Will"]), _AIR_ELEMENTAL)
+
+
+def test_the_pilot_passes_instead_of_spending_the_mana_held_for_its_four_mana_counter() -> None:
+    pass_option = _option("pass", "pass_priority", "Pass priority")
+    request = _request(
+        "priority",
+        [_AIR_ELEMENTAL, pass_option],
+        state=_island_board(6, _CRYPTIC),
+        prompt="Priority",
+    )
+    assert str(_policy().decide(request)["selected_option_ids"][0]) == "pass"
+
+
+def test_the_hold_reading_is_deterministic() -> None:
+    state = _island_board(6, _CRYPTIC)
+    assert held_instants(state, "actor") == held_instants(state, "actor")
+    first = _policy()._casts_that_break_the_mana_hold([_AIR_ELEMENTAL], state, 1)
+    second = _policy()._casts_that_break_the_mana_hold([_AIR_ELEMENTAL], state, 1)
+    assert [option["option_id"] for option in first] == [option["option_id"] for option in second]
