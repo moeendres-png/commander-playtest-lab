@@ -248,7 +248,7 @@ const StudioReplay = (() => {
         seat: ev.seat,
         turn: ev.turn,
         frameIndex: ev.frameIndex,
-        heading: `Ausscheiden in Runde ${turnLabel}`,
+        heading: `Eliminated on turn ${turnLabel}`,
         events: list.slice(start, i + 1),
       });
     }
@@ -265,7 +265,7 @@ const StudioReplay = (() => {
         h("input", {
           type: "search",
           class: "event-index-search",
-          placeholder: "Ereignis oder Karte suchen…",
+          placeholder: "Search event or card…",
           value: cfg.query || "",
           oninput: (ev) => {
             if (typeof cfg.onQueryChange === "function") cfg.onQueryChange(ev && ev.target ? ev.target.value : "");
@@ -285,11 +285,11 @@ const StudioReplay = (() => {
         onclick: () => {
           if (typeof cfg.onJump === "function") cfg.onJump(ev);
         },
-      }, `R${ev.turn ?? "?"} · Sitz ${ev.seat ?? "?"} · ${ev.label || ev.kind}`))),
+      }, `T${ev.turn ?? "?"} · Seat ${ev.seat ?? "?"} · ${ev.label || ev.kind}`))),
       recaps.length
         ? h("div", { class: "elim-recap-box" }, recaps.map((recap) => h("div", { class: "elim-recap-item" },
-          h("strong", {}, `${recap.heading} (Sitz ${recap.seat ?? "?"})`),
-          h("ul", {}, recap.events.map((re) => h("li", {}, `R${re.turn ?? "?"} · ${re.label || re.kind}`))))))
+          h("strong", {}, `${recap.heading} (Seat ${recap.seat ?? "?"})`),
+          h("ul", {}, recap.events.map((re) => h("li", {}, `T${re.turn ?? "?"} · ${re.label || re.kind}`))))))
         : null);
   }
 

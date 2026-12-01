@@ -135,7 +135,7 @@ def test_b15_event_index_search_and_elimination_recap() -> None:
     assert len(out["byKind"]) == 1
     assert out["byKind"][0]["cardName"] == "Chulane, Teller of Tales"
     assert len(out["recaps"]) == 1
-    assert out["recaps"][0]["heading"] == "Ausscheiden in Runde 6"
+    assert out["recaps"][0]["heading"] == "Eliminated on turn 6"
     assert len(out["recaps"][0]["events"]) == 3
 
 
