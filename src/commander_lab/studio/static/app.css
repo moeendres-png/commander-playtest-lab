@@ -317,3 +317,12 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;background:var(--pane
 .verify-badge{display:inline-block;padding:2px 7px;border-radius:3px;font-size:0.72rem;font-weight:700}
 .verify-ok{color:var(--ok);border:1px solid var(--ok)}
 .verify-mismatch{color:var(--bad);border:1px solid var(--bad)}
+.compare-diff{background:var(--panel-alt,var(--bg));font-weight:700}
+.compare-warning{border-left:3px solid var(--warn)}
+.compare-parallel-svg{width:100%;max-width:560px;height:auto;display:block;margin-top:var(--s2)}
+.compare-axis-line{stroke:var(--line);stroke-width:1}
+.compare-axis-label{fill:var(--ink);font-size:11px;font-weight:600}
+.compare-line-answered{stroke:var(--ok);stroke-width:2}
+.compare-line-open{stroke:var(--warn);stroke-width:2;stroke-dasharray:4 2}
+.compare-axes-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:var(--s2)}
+.compare-axis-chip{display:inline-flex;align-items:center;gap:4px;font-size:0.85rem}

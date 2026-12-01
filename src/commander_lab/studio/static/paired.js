@@ -997,10 +997,25 @@ function refreshPairedSlots(deps) {
     if (!historyList.length) {
       histSlot.replaceChildren();
     } else {
+      const compareSelected = deps.compareSelected || (deps._compareSelected = new Set());
+      const compareState = deps.compareState || (deps._compareState = { axes: ["seats", "budget", "delta_pp"], showPlot: true });
+      const compareSlot = h("div", { id: "paired-compare-slot" });
+      const rerenderCompare = () => {
+        if (typeof StudioRunCompare === "undefined") {
+          compareSlot.replaceChildren();
+          return;
+        }
+        const selectedItems = historyList.slice(0, 10).filter((it) => compareSelected.has(it.series_id));
+        if (selectedItems.length >= 2) {
+          compareSlot.replaceChildren(StudioRunCompare.renderComparePanel(h, selectedItems, compareState, rerenderCompare));
+        } else {
+          compareSlot.replaceChildren();
+        }
+      };
       histSlot.replaceChildren(
         h("h4", { class: "mt-2" }, "Gespeicherte Nachtlauf-Serien"),
         h("div", { class: "table-wrap" }, h("table", {},
-          h("thead", {}, h("tr", {}, h("th", {}, "Serie"), h("th", {}, "Status"), h("th", {}, "Ergebnis"), h("th", { class: "num" }, "Differenz"), h("th", {}, "Plätze"), h("th", {}, "Wächter"), h("th", {}, ""))),
+          h("thead", {}, h("tr", {}, h("th", {}, "Vergleich"), h("th", {}, "Serie"), h("th", {}, "Status"), h("th", {}, "Ergebnis"), h("th", { class: "num" }, "Differenz"), h("th", {}, "Plätze"), h("th", {}, "Wächter"), h("th", {}, ""))),
           h("tbody", {}, historyList.slice(0, 10).map((item) => {
             const r = item.result || null;
             const v = pairedVerdictInfo(r);
@@ -1025,7 +1040,18 @@ function refreshPairedSlots(deps) {
                 },
               }, "Fortsetzen");
             }
+            const cmpCheckbox = h("input", {
+              type: "checkbox",
+              "aria-label": `Serie ${item.series_id} vergleichen`,
+              checked: compareSelected.has(item.series_id),
+              onchange: (ev) => {
+                if (ev && ev.target && ev.target.checked) compareSelected.add(item.series_id);
+                else compareSelected.delete(item.series_id);
+                rerenderCompare();
+              },
+            });
             return h("tr", {},
+              h("td", {}, cmpCheckbox),
               h("td", {}, h("code", {}, item.series_id)),
               h("td", {}, item.status === "interrupted" ? "unterbrochen" : item.status),
               h("td", {}, v ? v[1] : `${StudioUI.num(item.pairs_attempted ?? 0, 0)}/${item.budget_pairs !== null && item.budget_pairs !== undefined ? StudioUI.num(item.budget_pairs, 0) : "?"} Paare`),
@@ -1042,8 +1068,10 @@ function refreshPairedSlots(deps) {
                   },
                 }, "Details"),
                 histResumeBtn)));
-          }))))
+          })))),
+        compareSlot
       );
+      rerenderCompare();
     }
   }
 }
