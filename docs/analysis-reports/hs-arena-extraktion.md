@@ -1,7 +1,7 @@
 # Hearthstone × MTG Arena — Extraktion für Commander Studio
 
 **Art:** Recherche- und Extraktions-Ergebnis (kein Code, keine Einreichung). **Stand:** 2026-11-29.
-**Auftrag:** Moritz, 2026-11-29 01:39 — „alles extrahieren was geht", Fokus Aussehen/Feel, Interaktionen, Karten-Lesbarkeit, Leben/HP/Schaden-Anzeige; gerne auch Code-Quellen.
+**Auftrag:** Owner, 2026-11-29 01:39 — „alles extrahieren was geht", Fokus Aussehen/Feel, Interaktionen, Karten-Lesbarkeit, Leben/HP/Schaden-Anzeige; gerne auch Code-Quellen.
 **Geprüft gegen:** Repo-Code auf `origin/main` = `0a4e09b5a` (Clone `~/workspace/projects/cpl-easytest`) plus die lokal gebauten Welle-1-Branches (MP-01/12/16/21/27). Ergänzt den Bold-UX-Plan (`bold-ux-plan.md`, Vorschläge P1–P4, B1–B5, S1–S2, X1–X2) und die MP-Pakete der Gemini-Synthese.
 
 **Ehrlichkeits-Vorbemerkungen (wichtig, bevor jemand Zahlen übernimmt):**
@@ -222,7 +222,7 @@ Vorhanden und **nicht** neu zu erfinden: kurvige SVG-Ziel-/Kampf-Pfeile (#1821, 
 - **(a) Vorbild:** Arena dreht getappte Permanents **nicht** um 90°, sondern leicht rotiert + ausgeblichen + Tap-Wasserzeichen — spart Platz, bleibt lesbar. Papier/HS-nahe Erwartung ist dagegen die volle 90°-Drehung. Quelle: https://mtg.wiki/page/Gem
 - **(b) Unser IST:** 90°-Rotation (`.card.tapped`: 106×76-Querformat, Bild rotiert, Opacity .8) — papiertreu, aber das Querformat frisst bei 6 Sitzen Breite und die Karte ist im getappten Zustand am schlechtesten lesbar.
 - **(c) Frame:** `tapped` publiziert; reine CSS-Frage.
-- **(d) Skizze:** Als **A/B-Entscheid für Moritz** formulieren, nicht still bauen: Variante B = 15°-Neigung + Abdunkelung + ↷-Badge, Karte behält Hochformat und volle Größe. Empfehlung der Recherche: Bei 6 Sitzen gewinnt B die Übersicht (Nordstern), A gewinnt Papier-Gefühl. Bis zum Entscheid bleibt A.
+- **(d) Skizze:** Als **A/B-Entscheid für den Owner** formulieren, nicht still bauen: Variante B = 15°-Neigung + Abdunkelung + ↷-Badge, Karte behält Hochformat und volle Größe. Empfehlung der Recherche: Bei 6 Sitzen gewinnt B die Übersicht (Nordstern), A gewinnt Papier-Gefühl. Bis zum Entscheid bleibt A.
 - **(e) Aufwand:** S (CSS) — aber Design-Entscheid. **(f) Zuordnung:** Neu, als Option in den Bold-Plan nachtragen.
 - **Multiplayer-Grenze:** Genau hier schlägt Multiplayer das Vorbild: Arenas Platzproblem ist 1v1 klein gegen unseres; das Argument für B ist bei uns stärker als bei Arena selbst.
 
