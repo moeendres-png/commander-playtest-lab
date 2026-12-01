@@ -955,3 +955,130 @@ def _rebuild(store: StudioStore, data_folder: str | Path) -> dict[str, int]:
         for row, arms in rows:
             _insert(store, row, arms)
     return counts
+
+
+def build_knockout_plan(
+    *,
+    deck_id: str,
+    base_cards: Sequence[str],
+    target_cards: Sequence[str],
+    replacement_card: str,
+    budget_pairs: int,
+    first_seed: int,
+    seats: int = 4,
+    rotate_seats: bool = True,
+) -> dict[str, object]:
+    """Build a per-card knockout ablation plan with built-in identity negative control (#1924)."""
+    if not target_cards:
+        raise ValueError("Mindestens eine Zielkarte für Knockout erforderlich")
+    if budget_pairs < paired_comparison.MIN_BUDGET_PAIRS:
+        raise ValueError(f"Budget mindestens {paired_comparison.MIN_BUDGET_PAIRS} Paare")
+    base_list = list(base_cards)
+    seed_block = {
+        "first_seed": int(first_seed),
+        "last_seed": int(first_seed) + int(budget_pairs) - 1,
+        "count": int(budget_pairs),
+    }
+    arms: list[dict[str, object]] = [
+        {
+            "arm_id": "knockout-neg-control",
+            "role": "negative_control",
+            "removed_card": None,
+            "replacement_card": None,
+            "cards": list(base_list),
+            "seed_block": seed_block,
+        }
+    ]
+    for idx, card in enumerate(target_cards, start=1):
+        if card not in base_list:
+            raise ValueError(f"Karte {card!r} ist nicht im Basis-Deck enthalten")
+        mutated = list(base_list)
+        mutated.remove(card)
+        mutated.append(replacement_card)
+        arms.append(
+            {
+                "arm_id": f"knockout-{idx}",
+                "role": "ablation",
+                "removed_card": card,
+                "replacement_card": replacement_card,
+                "cards": mutated,
+                "seed_block": seed_block,
+            }
+        )
+    return {
+        "schema": "studio-knockout-plan-1",
+        "data_class": "SIMULATED_RESULT",
+        "deck_id": deck_id,
+        "replacement_rule": f"-Karte + {replacement_card}",
+        "budget_pairs": int(budget_pairs),
+        "seats": int(seats),
+        "rotate_seats": bool(rotate_seats),
+        "seed_block": seed_block,
+        "arms": arms,
+    }
+
+
+def rank_knockout_results(
+    arm_results: Sequence[Mapping[str, object]],
+    *,
+    max_control_deviation_pp: float = 5.0,
+) -> dict[str, object]:
+    """Rank knockout ablation arms by Delta ± CI and validate the identity negative control (#1924)."""
+    control = next((r for r in arm_results if r.get("role") == "negative_control"), None)
+    if control is None:
+        return {
+            "schema": "studio-knockout-ranking-1",
+            "data_class": "SIMULATED_RESULT",
+            "valid": False,
+            "status": "INVALID_CONTROL",
+            "invalid_reason": "Negativkontrolle fehlt",
+            "ranked": [],
+        }
+    ctrl_delta = control.get("delta_pp")
+    if (
+        not isinstance(ctrl_delta, (int, float))
+        or abs(float(ctrl_delta)) > max_control_deviation_pp
+    ):
+        return {
+            "schema": "studio-knockout-ranking-1",
+            "data_class": "SIMULATED_RESULT",
+            "valid": False,
+            "status": "INVALID_CONTROL",
+            "invalid_reason": f"Negativkontrolle weicht ab ({ctrl_delta} pp > {max_control_deviation_pp} pp)",
+            "ranked": [],
+        }
+
+    ranked: list[dict[str, object]] = []
+    for res in arm_results:
+        if res.get("role") == "negative_control":
+            continue
+        delta_raw = res.get("delta_pp")
+        delta = float(delta_raw) if isinstance(delta_raw, (int, float)) else 0.0
+        ci_raw = res.get("ci95_pp")
+        ci: list[float] | None = None
+        if isinstance(ci_raw, Sequence) and len(ci_raw) == 2:
+            lo, hi = ci_raw[0], ci_raw[1]
+            if isinstance(lo, (int, float)) and isinstance(hi, (int, float)):
+                ci = [float(lo), float(hi)]
+        includes_zero = ci is None or (ci[0] <= 0.0 <= ci[1])
+        ranked.append(
+            {
+                "arm_id": res.get("arm_id"),
+                "removed_card": res.get("removed_card"),
+                "replacement_card": res.get("replacement_card"),
+                "delta_pp": delta,
+                "ci95_pp": ci,
+                "detection_limit_pp": res.get("detection_limit_pp"),
+                "distinguishable": not includes_zero,
+                "status": "nicht unterscheidbar" if includes_zero else "unterscheidbar",
+            }
+        )
+    ranked.sort(key=lambda item: abs(float(str(item["delta_pp"]))), reverse=True)
+    return {
+        "schema": "studio-knockout-ranking-1",
+        "data_class": "SIMULATED_RESULT",
+        "valid": True,
+        "status": "VALID",
+        "negative_control_delta_pp": float(ctrl_delta),
+        "ranked": ranked,
+    }
