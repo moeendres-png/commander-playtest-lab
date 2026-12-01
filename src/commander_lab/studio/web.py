@@ -458,6 +458,12 @@ class WithdrawBody(BaseModel):
     note: str = Field(default="", max_length=1000)
 
 
+class VerifyReplayBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    k: int = Field(default=3, ge=1, le=20)
+
+
 class ReadinessAuditBody(BaseModel):
     commander: str | list[str]
     cards: list[CardEntry] | None = None
@@ -1838,6 +1844,33 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             raise HTTPException(422, str(error)) from error
         except experiments.WithdrawRefused as error:
             raise HTTPException(409, str(error)) from error
+        finally:
+            store.close()
+
+    @app.post("/api/experiments/{experiment_id}/verify-replay")
+    def verify_experiment_replay(
+        experiment_id: str, body: VerifyReplayBody | None = None
+    ) -> dict[str, object]:
+        """Verify reproducibility of ``experiment_id`` via sample replay without altering results (#1928)."""
+        from . import run_manifest
+
+        store = open_store()
+        try:
+            detail = deck_series.experiment_detail(store, games_home(), experiment_id)
+            if detail is None:
+                raise KeyError(experiment_id)
+            k = run_manifest.DEFAULT_SAMPLE_K if body is None else body.k
+            manifest = run_manifest.load_run_manifest(games_home(), experiment_id)
+            if manifest is None:
+                manifest = run_manifest.build_run_manifest(detail, games_home())
+            run_manifest.save_run_manifest(games_home(), experiment_id, manifest)
+            verification = run_manifest.verify_manifest_replay(manifest, k=k)
+            run_manifest.save_verification(games_home(), experiment_id, verification)
+            return verification
+        except KeyError as error:
+            raise HTTPException(404, "unknown experiment") from error
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
         finally:
             store.close()
 

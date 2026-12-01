@@ -313,3 +313,7 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;background:var(--pane
 .mode-badge-explore{font-weight:800;border-color:var(--warn)}
 .mode-badge-estimate{font-weight:700}
 .mode-badge-decide{font-weight:700}
+.experiment-verify-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.verify-badge{display:inline-block;padding:2px 7px;border-radius:3px;font-size:0.72rem;font-weight:700}
+.verify-ok{background:#e8f5ec;color:#1f5c35;border:1px solid #9fd4b1}
+.verify-mismatch{background:#fdecec;color:#8c2020;border:1px solid #e6a2a2}
