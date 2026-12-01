@@ -356,7 +356,9 @@ def permanent_owner(object_id: str, state: Mapping[str, Any]) -> tuple[str, dict
     return None
 
 
-def graveyard_owner(object_id: str, state: Mapping[str, Any]) -> tuple[str, dict[str, Any]] | None:
+def graveyard_owner(
+    object_id: str, state: Mapping[str, object]
+) -> tuple[str, dict[str, object]] | None:
     """(owner player id, graveyard entry) for a card id."""
     for player in players(state):
         for item in _items(player.get("graveyard")):
@@ -1506,7 +1508,7 @@ _EACH_CREATURE_COUNTER_MODE = re.compile(
 _MODE_COUNTS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3}
 
 
-def mode_board_value(label: str, state: Mapping[str, Any], actor_id: str) -> float | None:
+def mode_board_value(label: str, state: Mapping[str, object], actor_id: str) -> float | None:
     """What a mode visibly adds to the actor's board, in entry-value units; None if unpriced.
 
     Two shapes are priced (#2053): creating tokens of a printed size, and a +1/+1 counter
@@ -1568,7 +1570,7 @@ _GAIN_FROM_GRAVEYARD = re.compile(r"(?:return|put) [\w ]*?from (?:your|a) gravey
 
 
 def _graveyard_target_value(
-    value: float, mine: bool, beneficial: bool, item: Mapping[str, Any], source_name: str
+    value: float, mine: bool, beneficial: bool, item: Mapping[str, object], source_name: str
 ) -> float:
     """How good a graveyard card is as this target (#2053).
 

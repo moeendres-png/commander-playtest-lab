@@ -335,9 +335,9 @@ class _ChoiceDecisions(_PaymentDecisions):
     def _rank_convoke_cost(
         self,
         ranked: list[tuple[float, str, str]],
-        built: list[tuple[dict[str, Any], PilotActionView]],
-        state: dict[str, Any],
-        request: dict[str, Any],
+        built: list[tuple[dict[str, object], PilotActionView]],
+        state: Mapping[str, object],
+        request: Mapping[str, object],
     ) -> list[tuple[float, str, str]]:
         """A convoke tap is a cost, not a target: pay it with the least valuable creature.
 
