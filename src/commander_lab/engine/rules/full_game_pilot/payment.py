@@ -807,7 +807,7 @@ class _PaymentDecisions(_PolicyState):
         instant is then cast on an opponent's turn. Only an optional extra waits. Left alone are
         a seat with a thin board, its commander, mana, wipes, instants, a spell whose cost the
         model cannot read, a board with a cost reducer, a seat that has already held mana back
-        two turns in a row, and every cast when the instant would not be payable anyway.
+        three turns in a row, and every cast when the instant would not be payable anyway.
         """
         actor_id = str(state.get("actor_id") or "")
         run = self._mana_hold_run(seat, state)

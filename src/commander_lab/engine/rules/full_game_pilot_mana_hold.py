@@ -24,13 +24,17 @@ from commander_lab.models import CardRole
 
 from .full_game_pilot_views import best_removal_target_value, board_summary, players
 
-# An instant dearer than this is not worth holding the mana of a whole turn for.
-HOLD_MAX_MANA_VALUE = 3
+# An instant dearer than this is not worth holding the mana of a whole turn for. Four covers
+# the dearest answers a seat routinely holds up (Cryptic Command and its class); at five the
+# price of a turn's mana buys more on the board than the answer is worth.
+HOLD_MAX_MANA_VALUE = 4
 # A seat with fewer non-land permanents than this develops its board first.
 THIN_BOARD = 2
 # Own turns in a row a seat holds mana back before it develops one turn: an instant that never
 # finds its moment (no target, no spell worth countering) must not stall the seat for good.
-HOLD_TURNS_IN_A_ROW = 2
+# At two the protection lapsed on every third own turn whatever the table looked like — a
+# window the opponents' turns reliably fell into; three keeps the bound without the rhythm.
+HOLD_TURNS_IN_A_ROW = 3
 # Casts that are the plan of the turn, never held back: they make mana, or answer the table now.
 _PLAN_ROLES = frozenset({CardRole.RAMP, CardRole.MANA_SOURCE, CardRole.WIPE})
 _MAIN_STEPS = frozenset({"precombat_main", "postcombat_main"})
