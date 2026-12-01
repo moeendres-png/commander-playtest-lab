@@ -18,6 +18,7 @@ import mage.counters.Counter;
 import mage.counters.CounterType;
 import mage.game.Game;
 import mage.game.permanent.Permanent;
+import mage.game.permanent.PermanentToken;
 import mage.game.stack.Spell;
 import mage.game.stack.StackObject;
 import mage.players.Player;
@@ -669,6 +670,15 @@ final class XmageFullGameStateRedactor {
         item.addProperty("power", permanent.getPower().getValue());
         item.addProperty("toughness", permanent.getToughness().getValue());
         item.addProperty("damage", permanent.getDamage());
+        item.addProperty("owner_seat", game == null ? -1 : seat(game, permanent.getOwnerId()));
+        item.addProperty(
+                "controller_seat", game == null ? -1 : seat(game, permanent.getControllerId())
+        );
+        item.addProperty("summoning_sick", permanent.hasSummoningSickness());
+        item.addProperty("is_token", permanent instanceof PermanentToken);
+        item.addProperty("phased_out", !permanent.isPhasedIn());
+        item.add("attachments", attachmentsView(permanent, game));
+        item.add("producible_mana_colors", producibleManaColors(permanent, game, faceDown));
         JsonArray counters = new JsonArray();
         List<String> counterNames = new ArrayList<>(permanent.getCounters(game).keySet());
         counterNames.sort(String::compareTo);
@@ -705,6 +715,62 @@ final class XmageFullGameStateRedactor {
             item.addProperty("ability_count", 0);
         }
         return item;
+    }
+
+    private static JsonArray attachmentsView(Permanent permanent, Game game) {
+        JsonArray result = new JsonArray();
+        if (game == null || permanent.getAttachments() == null || permanent.getAttachments().isEmpty()) {
+            return result;
+        }
+        List<Permanent> attached = new ArrayList<>();
+        for (UUID attachmentId : permanent.getAttachments()) {
+            Permanent p = game.getPermanent(attachmentId);
+            if (p != null) {
+                attached.add(p);
+            }
+        }
+        attached.sort(Comparator.comparing(Permanent::getId, XmageStableOrder.objects(game)));
+        for (Permanent p : attached) {
+            JsonObject entry = new JsonObject();
+            entry.addProperty("object_id", p.getId().toString());
+            entry.addProperty("name", p.getName());
+            result.add(entry);
+        }
+        return result;
+    }
+
+    private static JsonArray producibleManaColors(Permanent permanent, Game game, boolean faceDown) {
+        JsonArray result = new JsonArray();
+        if (game == null || faceDown || permanent.isTapped()) {
+            return result;
+        }
+        List<String> ordered = List.of("W", "U", "B", "R", "G", "C");
+        java.util.Set<String> found = new java.util.HashSet<>();
+        try {
+            for (ActivatedManaAbilityImpl ability : permanent.getAbilities(game)
+                    .getActivatedManaAbilities(Zone.BATTLEFIELD)) {
+                for (ManaType mt : ability.getProducableManaTypes(game)) {
+                    switch (mt) {
+                        case WHITE -> found.add("W");
+                        case BLUE -> found.add("U");
+                        case BLACK -> found.add("B");
+                        case RED -> found.add("R");
+                        case GREEN -> found.add("G");
+                        case COLORLESS -> found.add("C");
+                        default -> {
+                        }
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) {
+            return result;
+        }
+        for (String sym : ordered) {
+            if (found.contains(sym)) {
+                result.add(sym);
+            }
+        }
+        return result;
     }
 
     /** A narrow native tap-cost fact, independent of the current mana pool. */

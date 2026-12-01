@@ -196,6 +196,13 @@ final class XmageFullGameActionProjection {
             metadata.addProperty("option_type", optionType);
             metadata.addProperty("label", label);
             metadata.add("xmage_option_metadata", optionMetadata);
+            if (optionMetadata.has("source_zone") && !optionMetadata.get("source_zone").isJsonNull()) {
+                action.addProperty("source_zone", optionMetadata.get("source_zone").getAsString());
+                metadata.addProperty("source_zone", optionMetadata.get("source_zone").getAsString());
+            } else if (optionMetadata.has("zone") && !optionMetadata.get("zone").isJsonNull()) {
+                action.addProperty("source_zone", optionMetadata.get("zone").getAsString());
+                metadata.addProperty("source_zone", optionMetadata.get("zone").getAsString());
+            }
             if (sourceObject != null) {
                 metadata.add("source_object", sourceObject.deepCopy());
             }
