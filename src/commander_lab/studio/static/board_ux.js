@@ -380,6 +380,79 @@ const StudioBoardUX = (() => {
     return `${part.name}: ${part.damage} commander damage (${castsText})`;
   }
 
+  const RADAR_MIN_DAMAGE = 15;
+  const COMMANDER_LETHAL_THRESHOLD = 21;
+  const POISON_LETHAL_THRESHOLD = 10;
+
+  // Pairwise commander-damage lethal radar (#2029 C2): lists only engine-published pairs at >= 15,
+  // never sums across different commanders, and never predicts elimination (XMage decides).
+  function buildLethalRadar(frame, seatNameFn) {
+    const commandersMap = frame && frame.commanders && typeof frame.commanders === "object"
+      ? frame.commanders
+      : null;
+    if (!commandersMap) return [];
+    const pairs = [];
+    for (const [victimKey, info] of Object.entries(commandersMap)) {
+      const victimSeat = Number(victimKey);
+      if (!Number.isInteger(victimSeat) || !info || typeof info !== "object") continue;
+      const received = Array.isArray(info.received) ? info.received : [];
+      for (const hit of received) {
+        const fromSeat = hit && Number.isInteger(hit.fromSeat) ? hit.fromSeat : null;
+        const total = hit && typeof hit.total === "number" && Number.isFinite(hit.total) ? hit.total : 0;
+        if (fromSeat === null || total < RADAR_MIN_DAMAGE) continue;
+        const fromName = typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?";
+        const level = total >= COMMANDER_LETHAL_THRESHOLD ? "critical" : (total >= 18 ? "high" : "warn");
+        pairs.push({
+          fromSeat,
+          fromName,
+          fromLabel: formatSeatName(fromSeat, seatNameFn),
+          victimSeat,
+          victimLabel: formatSeatName(victimSeat, seatNameFn),
+          total,
+          remaining: Math.max(0, COMMANDER_LETHAL_THRESHOLD - total),
+          level,
+        });
+      }
+    }
+    pairs.sort((a, b) => b.total - a.total || a.fromSeat - b.fromSeat || a.victimSeat - b.victimSeat || a.fromName.localeCompare(b.fromName));
+    return pairs;
+  }
+
+  // Pairwise outgoing commander damage derived strictly from others' received entries (#2029 C2).
+  // Never sums across different commanders or victims into one aggregate number.
+  function buildCommanderOutgoing(frame) {
+    const commandersMap = frame && frame.commanders && typeof frame.commanders === "object"
+      ? frame.commanders
+      : null;
+    if (!commandersMap) return {};
+    const bySource = {};
+    for (const [victimKey, info] of Object.entries(commandersMap)) {
+      const victimSeat = Number(victimKey);
+      if (!Number.isInteger(victimSeat) || !info || typeof info !== "object") continue;
+      const received = Array.isArray(info.received) ? info.received : [];
+      for (const hit of received) {
+        const fromSeat = hit && Number.isInteger(hit.fromSeat) ? hit.fromSeat : null;
+        const total = hit && typeof hit.total === "number" && Number.isFinite(hit.total) ? hit.total : 0;
+        if (fromSeat === null || total <= 0) continue;
+        const fromName = typeof hit.fromName === "string" && hit.fromName ? hit.fromName : "?";
+        if (!bySource[fromSeat]) bySource[fromSeat] = [];
+        let cmd = bySource[fromSeat].find((entry) => entry.fromName === fromName);
+        if (!cmd) {
+          cmd = { fromName, targets: [] };
+          bySource[fromSeat].push(cmd);
+        }
+        cmd.targets.push({ victimSeat, total });
+      }
+    }
+    for (const entries of Object.values(bySource)) {
+      entries.sort((a, b) => a.fromName.localeCompare(b.fromName));
+      for (const cmd of entries) {
+        cmd.targets.sort((a, b) => b.total - a.total || a.victimSeat - b.victimSeat);
+      }
+    }
+    return bySource;
+  }
+
   function buildGrudgeWeb(frame, seatNameFn) {
     const commandersMap = frame && frame.commanders && typeof frame.commanders === "object"
       ? frame.commanders
@@ -1939,6 +2012,10 @@ const StudioBoardUX = (() => {
     lifeStatus,
     buildThreatBoard,
     GRUDGE_ARC_LIMIT,
+    RADAR_MIN_DAMAGE,
+    POISON_LETHAL_THRESHOLD,
+    buildLethalRadar,
+    buildCommanderOutgoing,
     buildGrudgeWeb,
     grudgeArcsForSeat,
     extractCardFromStackName,

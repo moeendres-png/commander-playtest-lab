@@ -696,9 +696,20 @@ body.director-mode #game{flex:1 1 auto;min-height:0}
 .seat-plate .plate-spacer{flex:1 1 0;min-width:0}
 .seat-plate .seat-pick,.seat-plate .seat-focus-btn{flex:0 0 auto;margin-left:0;white-space:nowrap;min-height:24px;padding:0 var(--sp-2);font-size:var(--fs-xs)}
 .poison-pill{flex:0 0 auto;display:inline-flex;align-items:center;padding:0 var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--good);background:color-mix(in srgb,var(--good) 18%,var(--ink-0));color:var(--text);font-size:var(--fs-s);font-weight:800;white-space:nowrap}
+.poison-pill.hot{border:2px solid var(--lethal);background:var(--bad);color:var(--bad-fg)}
 .cmd-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-1);padding:0 var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:var(--ink-0);color:var(--text);font-size:var(--fs-s);font-weight:800;white-space:nowrap}
 .cmd-chip-from{font-weight:600;max-width:64px;overflow:hidden;text-overflow:ellipsis}
 .cmd-chip.hot{border:2px solid var(--lethal);color:var(--text);background:color-mix(in srgb,var(--lethal) 10%,var(--ink-2))}
+.cmd-chip.prominent{font-size:var(--fs-m);padding:1px var(--sp-2)}
+.cmd-radar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-2);padding:var(--sp-1) var(--sp-2);border-radius:var(--radius-2);background:var(--panel2);border:1px solid var(--line-strong);font-size:var(--fs-s)}
+.cmd-radar[hidden]{display:none}
+.cmd-radar-title{font-weight:800;color:var(--warn);white-space:nowrap}
+.cmd-radar-item{padding:2px var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 14%,var(--panel));color:var(--text);font-size:var(--fs-xs);font-weight:700;cursor:pointer}
+.cmd-radar-item.high,.cmd-radar-item.critical{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 20%,var(--panel))}
+.cmd-radar-item.active{outline:2px solid var(--accent);outline-offset:1px}
+.seat.radar-highlight{outline:2px solid var(--warn);outline-offset:2px;box-shadow:0 0 14px 2px color-mix(in srgb,var(--warn) 40%,transparent)}
+.cmd-outgoing-section{margin-top:var(--sp-3)}
+.cmd-outgoing-list{margin:var(--sp-1) 0 0;padding-left:var(--sp-4);font-size:var(--fs-s)}
 .cmd-chip.hot.rising{animation:cmd-pulse 700ms ease-in-out 3}
 @keyframes cmd-pulse{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){.cmd-chip.hot.rising{animation:none}}

@@ -40,7 +40,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, grudgeSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, stackExpanded: false, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", eventFilter: "all", eventOpen: false, eventShown: 0, eventCache: null, logPinned: false, seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0, appliedTable: null, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, grudgeSeat: null, radarHighlight: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, stackExpanded: false, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", eventFilter: "all", eventOpen: false, eventShown: 0, eventCache: null, logPinned: false, seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0, appliedTable: null, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -1779,8 +1779,13 @@ function seatPanel(player, frame) {
   const seatClick = seatEntry(player.seat);
   const seatAnswerable = Boolean(seatClick) && clickAction({ type: "seat", seat: player.seat }) !== "none";
   const inZone = (zone) => state.clickActive && Object.values(state.click.objects).some((entry) => entry.zone === zone && entry.seat === player.seat);
+  const isRadarPair = Boolean(
+    state.radarHighlight &&
+    (state.radarHighlight.fromSeat === player.seat || state.radarHighlight.victimSeat === player.seat)
+  );
   const classes = [
     "seat",
+    isRadarPair && "radar-highlight",
     seatAnswerable && "targetable",
     entryPicked(seatClick) && "picked",
     frame.active_seat === player.seat && "active",
@@ -2106,8 +2111,44 @@ function showCommanderMatrix(frame) {
     return;
   }
   const model = StudioSeatPlate.matrix(frame.commanders, frame.players.map((p) => p.seat));
-  box.append(...StudioSeatPlate.buildMatrixDialog(h, model, seatName, () => { $("modal").hidden = true; }));
+  const outgoing = typeof StudioBoardUX !== "undefined" && StudioBoardUX.buildCommanderOutgoing
+    ? StudioBoardUX.buildCommanderOutgoing(frame)
+    : null;
+  box.append(...StudioSeatPlate.buildMatrixDialog(h, model, seatName, () => { $("modal").hidden = true; }, outgoing));
   $("modal").hidden = false;
+}
+
+function renderCommanderRadar(frame) {
+  const bar = $("cmd-radar");
+  if (!bar) return;
+  bar.textContent = "";
+  const pairs = typeof StudioBoardUX !== "undefined" && StudioBoardUX.buildLethalRadar
+    ? StudioBoardUX.buildLethalRadar(frame, seatName)
+    : [];
+  if (!pairs.length) {
+    bar.hidden = true;
+    return;
+  }
+  bar.append(h("span", { class: "cmd-radar-title" }, "Commander radar (≥15/21)"));
+  for (const pair of pairs) {
+    const active = Boolean(
+      state.radarHighlight &&
+      state.radarHighlight.fromSeat === pair.fromSeat &&
+      state.radarHighlight.victimSeat === pair.victimSeat
+    );
+    bar.append(h("button", {
+      type: "button",
+      class: `cmd-radar-item ${pair.level}${active ? " active" : ""}`,
+      "aria-pressed": active ? "true" : "false",
+      title: `${pair.fromName} (${pair.fromLabel}) → ${pair.victimLabel}: ${pair.total}/21 (${pair.remaining} remaining, rule 903.10a; engine decides)`,
+      onclick: () => {
+        const same = state.radarHighlight && state.radarHighlight.fromSeat === pair.fromSeat && state.radarHighlight.victimSeat === pair.victimSeat;
+        state.radarHighlight = same ? null : { fromSeat: pair.fromSeat, victimSeat: pair.victimSeat };
+        if (typeof render === "function") render();
+      }
+    }, `${pair.fromLabel} (${pair.fromName}) → ${pair.victimLabel}: ${pair.total}/21 (${pair.remaining} left)`));
+  }
+  bar.hidden = false;
 }
 function pilotStateToFrame(pending) {
   const ps = (pending && pending.pilot_state) || {};
@@ -4477,7 +4518,7 @@ function renderView() {
   state.seatLifeDeltas = typeof StudioSeatPlate !== "undefined" && StudioSeatPlate.lifeDeltas
     ? StudioSeatPlate.lifeDeltas(prevFrameForDelta, frame)
     : {};
-  const keys = frame.players.map((player) => JSON.stringify([player, frame.active_seat, frame.seat, humanPendingSeat, waitSeatSig, castingSig, frame.commanders, state.focusSeat, finished, clickSig, stagedSourcesSig, tickerSig, state.seatLifeDeltas[player.seat] || null, previewSig, fanSig, layoutSig]));
+  const keys = frame.players.map((player) => JSON.stringify([player, frame.active_seat, frame.seat, humanPendingSeat, waitSeatSig, castingSig, frame.commanders, state.focusSeat, state.radarHighlight, finished, clickSig, stagedSourcesSig, tickerSig, state.seatLifeDeltas[player.seat] || null, previewSig, fanSig, layoutSig]));
   if (table.dataset.banner !== banner || keys.length !== state.seatKeys.length) {
     table.textContent = ""; state.seatKeys = []; table.dataset.banner = banner;
     if (finished) {
@@ -4500,6 +4541,7 @@ function renderView() {
   state.prevLifeIndex = state.index;
   state.prevLifeGameId = state.gameId;
   if (typeof renderTickerBar === "function") renderTickerBar(tickerData);
+  if (typeof renderCommanderRadar === "function") renderCommanderRadar(frame);
   if (typeof StudioTableLayout !== "undefined") { StudioTableLayout.fitRows(table); StudioTableLayout.observe(table); }
 
   const now = $("now"); now.textContent = "";
@@ -5276,7 +5318,8 @@ function resetFrames() {
   // that reload is catch-up, never live — disarm the audio gate so the history
   // stays silent; loadMoreOnce re-arms it when the reload finishes (#1941).
   if (typeof disarmAudioLive === "function") disarmAudioLive();
-  Object.assign(state, { frames: [], lines: [], logRuns: [], seatKeys: [], appliedTable: null, eventCache: null, eventShown: 0, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {} });
+  Object.assign(state, { frames: [], lines: [], logRuns: [], seatKeys: [], appliedTable: null, eventCache: null, eventShown: 0, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, radarHighlight: null });
+  if ($("cmd-radar")) { $("cmd-radar").textContent = ""; $("cmd-radar").hidden = true; }
   resetSnapshotStore();
   if (typeof resetDirector === "function") resetDirector();
   $("log").textContent = ""; $("table").textContent = ""; delete $("table").dataset.banner;
@@ -5392,7 +5435,7 @@ async function openGame(gameId) {
   if (typeof disarmAudioLive === "function") disarmAudioLive();
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
-  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, grudgeSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", eventFilter: "all", eventOpen: false, eventShown: 0, eventCache: null, index: 0, seatKeys: [], appliedTable: null, header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, recapTracker: null, recapCursor: 0, recapChips: [], ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } });
+  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, grudgeSeat: null, radarHighlight: null, frames: [], lines: [], logRuns: [], logQuery: "", eventFilter: "all", eventOpen: false, eventShown: 0, eventCache: null, index: 0, seatKeys: [], appliedTable: null, header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, recapTracker: null, recapCursor: 0, recapChips: [], ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } });
   if ($("postgame-sheet")) { $("postgame-sheet").hidden = true; $("postgame-sheet").textContent = ""; if ($("postgame-sheet").dataset) delete $("postgame-sheet").dataset.gameId; }
   if (typeof renderRecapRail === "function") renderRecapRail();
   if ($("log-search")) $("log-search").value = "";
