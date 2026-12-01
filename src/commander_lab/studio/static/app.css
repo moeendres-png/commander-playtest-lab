@@ -140,6 +140,22 @@ code.cmd{white-space:pre-wrap;word-break:break-all;font-size:var(--fs-s)}
 .seed-input{width:90px}
 .sim-monitor{margin-top:var(--s3);padding-top:var(--sp-3);border-top:1px solid var(--line)}
 .sim-monitor-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--sp-2);gap:var(--s2);flex-wrap:wrap}
+.mission-control{margin-bottom:var(--s3)}
+.mission-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--s3);margin-top:var(--s2)}
+.mission-card{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-s);padding:var(--sp-3)}
+.mission-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2)}
+.mission-card progress{width:100%}
+.seat-curve-plot{display:block;width:100%;max-width:560px;height:auto;margin:var(--sp-1) 0}
+.seat-track{fill:var(--panel2)}
+.seat-bar{fill:var(--accent)}
+.seat-ci{stroke:var(--warn);stroke-width:1.6}
+.seat-ref{stroke:var(--bad);stroke-width:1.6}
+.forest-plot{display:block;width:100%;height:auto;margin:var(--sp-1) 0}
+.forest-name{fill:var(--text);font-family:inherit}
+.forest-whisker{stroke:var(--warn);stroke-width:1.6}
+.forest-point{fill:var(--accent)}
+.forest-zero{stroke:var(--muted);stroke-width:1}
+.forest-value{fill:var(--muted);font-family:inherit}
 .sim-summary{margin-top:var(--sp-3);background:var(--panel);padding:var(--sp-3);border-radius:var(--radius-s)}
 .sim-summary h4{margin:0 0 var(--sp-2)}
 .sim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--s2)}
