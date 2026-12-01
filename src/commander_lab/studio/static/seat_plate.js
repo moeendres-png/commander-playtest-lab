@@ -80,7 +80,7 @@ const StudioSeatPlate = (() => {
     const hot = chip.pulse;
     const value = `${chip.total}/${COMMANDER_DAMAGE_DENOMINATOR}`;
     return h("span", {
-      class: `cmd-chip${hot ? " hot" : ""}${hot && chip.rising ? " rising" : ""}`,
+      class: `cmd-chip${hot ? " hot prominent" : ""}${hot && chip.rising ? " rising" : ""}`,
       "data-dmg": String(chip.total),
       title: `${value} combat damage from the commander ${chip.fromName}, as reported by the engine (display of rule 903.10a; one commander, not summed)${hot ? ", from 15 shown with a warning" : ""}`,
     }, hot ? `⚠ ${value}` : `⚔ ${value}`, h("span", { class: `cmd-chip-from${chip.fromSeat !== null ? ` s${chip.fromSeat}` : ""}` }, shortName(chip.fromName)),
@@ -130,7 +130,7 @@ const StudioSeatPlate = (() => {
       p.label ? h("span", { class: "seat-label", title: p.label }, p.label) : null,
       ...(Array.isArray(p.statusNodes) ? p.statusNodes : []),
       isCount(p.poison) && p.poison > 0
-        ? h("span", { class: "poison-pill", title: `${p.poison} poison counters` }, `☠ ${p.poison}`)
+        ? h("span", { class: `poison-pill${p.poison >= 10 ? " hot" : ""}`, title: p.poison >= 10 ? `${p.poison} poison counters (rule 104.3d; engine decides)` : `${p.poison} poison counters` }, `☠ ${p.poison}`)
         : null,
       h("span", { class: "plate-spacer" }),
       ...shown.map((chip) => chipNode(h, chip)),
@@ -156,7 +156,7 @@ const StudioSeatPlate = (() => {
   }
 
   // The matrix dialog: rows are the victims, columns the commanders; a cell is the engine's total or a dash.
-  function buildMatrixDialog(h, model, seatName, onClose) {
+  function buildMatrixDialog(h, model, seatName, onClose, outgoing) {
     const head = h("tr", null, h("th", { scope: "col" }, "Received by ↓ / from →"),
       ...model.sources.map((src) => h("th", { scope: "col", title: `${src.name} (${seatName(src.seat)})` },
         h("div", { class: `s${src.seat}` }, shortName(src.name)),
@@ -169,12 +169,23 @@ const StudioSeatPlate = (() => {
         const value = `${cell.total}/${COMMANDER_DAMAGE_DENOMINATOR}`;
         return h("td", { class: hot ? "hot" : "" }, hot ? `⚠ ${value}` : value);
       })));
+    const outItems = [];
+    if (outgoing && typeof outgoing === "object") {
+      for (const [seatKey, list] of Object.entries(outgoing)) {
+        const fromSeat = Number(seatKey);
+        for (const cmd of Array.isArray(list) ? list : []) {
+          const parts = (cmd.targets || []).map((t) => `${seatName(t.victimSeat)}: ${t.total}/${COMMANDER_DAMAGE_DENOMINATOR}`);
+          if (parts.length) outItems.push(h("li", null, h("span", { class: `s${fromSeat}` }, `${shortName(cmd.fromName)} (${seatName(fromSeat)})`), ` → ${parts.join(", ")}`));
+        }
+      }
+    }
     return [
       h("h2", null, "Commander damage matrix"),
       h("p", { class: "muted" }, "Combat damage dealt by each commander, exactly as the engine reports it. A dash means the engine reported nothing; totals of different commanders are never added up. The /21 is the commander-damage figure of rule 903.10a, shown as the denominator; the engine decides what follows from it."),
       h("table", { class: "cmd-matrix" }, h("thead", null, head), h("tbody", null, ...rows)),
+      outItems.length ? h("div", { class: "cmd-outgoing-section" }, h("h3", null, "Outgoing by commander"), h("ul", { class: "cmd-outgoing-list" }, ...outItems)) : null,
       h("p", null, h("button", { type: "button", onclick: onClose }, "Close")),
-    ];
+    ].filter(Boolean);
   }
 
   return { COMMANDER_DAMAGE_DENOMINATOR, PULSE_FROM, TAX_CELL, castsText, shortName, damageChips, markRises, resetPulses, lifeDeltas, matrix, buildPlate, buildStats, buildMatrixDialog };
