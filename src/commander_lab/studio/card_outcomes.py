@@ -383,18 +383,6 @@ def _seat_exposure(
         turn = _int(frame.get("turn"))
         if _int(frame.get("active_seat")) == seat and turn is not None:
             own_turns.add(turn)
-        if len(own_turns) <= OWN_TURNS_SECONDARY:
-            for p in _player_rows(frame):
-                if _int(p.get("seat")) != seat:
-                    continue
-                for zone_key in ("battlefield", "graveyard"):
-                    z_items = p.get(zone_key)
-                    if isinstance(z_items, list):
-                        for item in z_items:
-                            if isinstance(item, dict) and isinstance(item.get("name"), str):
-                                played.add(item["name"])
-                            elif isinstance(item, str) and item:
-                                played.add(item)
         if _int(frame.get("seat")) != seat:
             continue  # only the deciding seat's own hand is visible
         hand = _hand_of(frame, seat)
@@ -410,6 +398,17 @@ def _seat_exposure(
             if frame.get("decision_class") in ("cast_spell", "play_land", "play_card"):
                 chosen = _names(frame.get("chosen")) or []
                 played.update(chosen)
+            for p in _player_rows(frame):
+                if _int(p.get("seat")) != seat:
+                    continue
+                for zone_key in ("battlefield", "graveyard"):
+                    z_items = p.get(zone_key)
+                    if isinstance(z_items, list):
+                        for item in z_items:
+                            if isinstance(item, dict) and isinstance(item.get("name"), str):
+                                played.add(item["name"])
+                            elif isinstance(item, str) and item:
+                                played.add(item)
         if hand and len(own_turns) <= OWN_TURNS_SECONDARY:
             seen.update(hand)
     result, credit = _credit(seat, winners)

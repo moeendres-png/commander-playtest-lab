@@ -284,8 +284,14 @@ function outcomesSortCards(cards) {
     const oa = OUTCOMES_CARD_ORDER[a.status] ?? 9;
     const ob = OUTCOMES_CARD_ORDER[b.status] ?? 9;
     if (oa !== ob) return oa - ob;
-    const ciA = Array.isArray(a.difference_ci95_pp) && a.difference_ci95_pp.length === 2 ? Number(a.difference_ci95_pp[0]) : null;
-    const ciB = Array.isArray(b.difference_ci95_pp) && b.difference_ci95_pp.length === 2 ? Number(b.difference_ci95_pp[0]) : null;
+    const ciLow = (row) => {
+      if (Array.isArray(row.difference_ci95_pp) && row.difference_ci95_pp.length === 2) return Number(row.difference_ci95_pp[0]);
+      const opening = row.splits && typeof row.splits === "object" ? row.splits.opening_hand : null;
+      if (opening && typeof opening.ci_low === "number") return opening.ci_low * 100;
+      return null;
+    };
+    const ciA = ciLow(a);
+    const ciB = ciLow(b);
     if (ciA !== null && ciB !== null && ciA !== ciB) return ciB - ciA;
     if (ciA !== null && ciB === null) return -1;
     if (ciA === null && ciB !== null) return 1;
