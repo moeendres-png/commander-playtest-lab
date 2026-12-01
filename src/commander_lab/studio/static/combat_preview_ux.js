@@ -27,7 +27,11 @@
     { re: /\bprotection from\b|\bschutz vor\b/i, reason: "Protection ability in the card text" },
     { re: /\b(?:infect|wither|toxic\s+\d+|poisonous\s+\d+|annihilator\s+\d+|bushido\s+\d+|flanking|exalted|dethrone|melee|myriad|prowess|afflict\s+\d+|regenerate)\b/i, reason: "Special combat ability (e.g. infect/wither/trigger)" },
     { re: /\b(?:damage can't be prevented|combat damage can't be prevented)\b/i, reason: "Special damage rule in the card text" },
-    { re: /\bassign combat damage (?:rather than|using|as though)\b/i, reason: "Deviating combat damage formula" }
+    // Assign-by-toughness (and any other "rather than" damage assignment), aligned with the
+    // ticker's TICKER_COMPLEX_COMBAT_RES (#1943, #2000): the damage a creature deals is then
+    // not its published power, so the projection cannot certify it.
+    { re: /\bassigns? combat damage\b[^.\n]{0,80}\brather than\b/i, reason: "Deviating combat damage formula" },
+    { re: /\bassign combat damage as though\b/i, reason: "Deviating combat damage formula" }
   ];
 
   const NON_SELF_KEYWORD_LINE_RE = /\b(?:other creatures|other \w+ you control|creatures blocking|creatures blocked by|blocking creatures|loses|lose|without|can't have|cannot have)\b/i;
