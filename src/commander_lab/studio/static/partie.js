@@ -4441,7 +4441,7 @@ function renderView() {
   state.seatLifeDeltas = typeof StudioSeatPlate !== "undefined" && StudioSeatPlate.lifeDeltas
     ? StudioSeatPlate.lifeDeltas(prevFrameForDelta, frame)
     : {};
-  const keys = frame.players.map((player) => JSON.stringify([player, frame.active_seat, frame.seat, humanPendingSeat, waitSeatSig, castingSig, frame.commanders, state.focusSeat, finished, clickSig, stagedSourcesSig, tickerSig, previewSig, fanSig, layoutSig, state.seatLifeDeltas[player.seat] || null]));
+  const keys = frame.players.map((player) => JSON.stringify([player, frame.active_seat, frame.seat, humanPendingSeat, waitSeatSig, castingSig, frame.commanders, state.focusSeat, finished, clickSig, stagedSourcesSig, tickerSig, state.seatLifeDeltas[player.seat] || null, previewSig, fanSig, layoutSig]));
   if (table.dataset.banner !== banner || keys.length !== state.seatKeys.length) {
     table.textContent = ""; state.seatKeys = []; table.dataset.banner = banner;
     if (finished) {

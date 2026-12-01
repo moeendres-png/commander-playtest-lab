@@ -629,7 +629,7 @@ def test_mp23_seat_panel_wires_playmat_for_ai_seats_only() -> None:
     # 1440x900 found the plate clipping with them inline); compact text, full label in the title
     assert 'class: "stat-tags"' in partie_js and "tag.short || tag.label" in partie_js
     # the emblem is not a plate node (inline it truncated "Seat 3" to "Sea…" at 6 seats)
-    assert "emblemNode, planButton" in partie_js and "statusNodes: [seatDeltaPill" in partie_js
+    assert "emblemNode, planButton" in partie_js and "statusNodes: [tickerHit" in partie_js
     assert '"aria-label": tag.label' in partie_js
     # the art is background only and public: no referrer, decorative, the commander's name
     mp23 = partie_js.split("const isAiSeat", 1)[1].split("const winners", 1)[0]
