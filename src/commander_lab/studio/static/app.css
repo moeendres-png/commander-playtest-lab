@@ -342,3 +342,5 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;background:var(--pane
 .opp-mana-bar,.exposure-radar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .mana-pip,.exposure-shield{padding:1px 5px;border:1px solid var(--line);border-radius:var(--r-sm);font-size:.75rem}
 .exposure-shield.active{border-color:var(--warn)}
+.fight-recap-card,.director-chair-panel{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--s2)}
+.director-chair-actions,.director-chair-speeds{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}

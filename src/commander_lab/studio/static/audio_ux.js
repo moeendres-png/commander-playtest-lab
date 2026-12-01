@@ -442,6 +442,21 @@
     };
   }
 
+  function colorIdentityTimbre(colors) {
+    const list = Array.isArray(colors) ? colors.map((c) => String(c).toUpperCase()) : [];
+    const key = [...new Set(list)].filter((c) => "WUBRGC".includes(c)).sort().join("") || "C";
+    const table = {
+      W: { waveform: "sine", baseHz: 523.25 },
+      U: { waveform: "triangle", baseHz: 440.0 },
+      B: { waveform: "sawtooth", baseHz: 196.0 },
+      R: { waveform: "square", baseHz: 329.63 },
+      G: { waveform: "triangle", baseHz: 261.63 },
+      C: { waveform: "sine", baseHz: 293.66 },
+    };
+    const primary = table[key[0]] || table.C;
+    return { identity: key, waveform: primary.waveform, baseHz: primary.baseHz };
+  }
+
   return {
     MAX_VOICES,
     PAN_LIMIT,
@@ -452,6 +467,7 @@
     dbToGain,
     seatPan,
     classifyEvent,
+    colorIdentityTimbre,
     createEngine
   };
 });
