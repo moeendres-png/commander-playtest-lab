@@ -339,3 +339,6 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;background:var(--pane
 .conditions-line{font-size:.85rem;color:var(--muted)}
 .event-index-box,.elim-recap-box{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:var(--r-md)}
 .event-index-row{cursor:pointer;padding:2px 4px}
+.opp-mana-bar,.exposure-radar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.mana-pip,.exposure-shield{padding:1px 5px;border:1px solid var(--line);border-radius:var(--r-sm);font-size:.75rem}
+.exposure-shield.active{border-color:var(--warn)}

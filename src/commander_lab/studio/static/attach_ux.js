@@ -31,9 +31,11 @@ const StudioAttachUX = (() => {
   const FAN_STEP_PX = 48;
 
   function isForeignControlled(attachment) {
-    // The stripe marks an attachment whose owner is not its controller. Both ids
-    // must be published; a missing owner_id (today's frame reality) never guesses.
+    // The stripe marks an attachment whose owner is not its controller.
     if (!attachment || typeof attachment !== "object") return false;
+    if (Number.isInteger(attachment.owner_seat) && Number.isInteger(attachment.controller_seat)) {
+      return attachment.owner_seat !== attachment.controller_seat;
+    }
     const owner = attachment.owner_id;
     const controller = attachment.controller_id;
     if (typeof owner !== "string" || owner === "") return false;
