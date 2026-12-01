@@ -73,6 +73,8 @@ td.text{max-width:360px;font-size:var(--fs-s);color:var(--muted);white-space:pre
 #modal-box h2{margin:0 0 var(--sp-1)}
 #modal-box textarea{width:100%;min-height:60px}
 .actions{display:flex;gap:var(--s2);flex-wrap:wrap;margin:var(--s2) 0;align-items:center}
+.actions a.btn{display:inline-flex;align-items:center;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius-s);padding:var(--sp-1) var(--sp-3);background:var(--panel);color:var(--text);font-size:var(--fs-m);cursor:pointer}
+.experiment-export{margin-left:var(--s2);white-space:nowrap}
 .sim-box,.card-box{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s3);margin:0 0 var(--s3)}
 .card-box h4{margin:0 0 var(--s2);font-size:var(--fs-base);display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex-wrap:wrap}
 .overview-grid{display:grid;grid-template-columns:1fr;gap:var(--s3)}

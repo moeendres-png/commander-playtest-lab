@@ -169,6 +169,15 @@ button.stat:hover:not(:disabled){background:none;border:0;color:var(--text)}
 .own-combat[hidden]{display:none}
 .own-combat-title{font-weight:700;color:var(--warn);font-size:var(--fs-s)}
 .own-combat-list{margin:0;padding-left:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-0)}
+/* Clash recaps (#1951, MP-26): passive chips in the right rail, never block input. */
+.recap-rail{display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-2) 0}
+.recap-rail[hidden]{display:none}
+.recap-chip{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:var(--radius-2);padding:var(--sp-2);display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-s)}
+.recap-chip-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2)}
+.recap-chip-title{font-weight:700;color:var(--text)}
+.recap-chip-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:var(--fs-m);line-height:1;padding:var(--sp-0) var(--sp-1)}
+.recap-chip-close:hover{color:var(--text)}
+.recap-chip-lines{margin:0;padding-left:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-0);color:var(--muted)}
 .line.auto-pass{color:var(--muted);font-style:italic}
 
 /* Concede feedback, spectator status, and theme-safe in-app confirmation modal (#1829). */
@@ -315,6 +324,14 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 /* Durchgehende Phasenleiste, Wartender-Sitz-Signal, Antwort-Modi & Entscheidungsleiste (#1822, #1823) */
 .phase-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);padding:var(--sp-2) var(--s4);background:color-mix(in srgb,var(--panel) 88%,var(--bg));border-bottom:1px solid var(--line);font-size:var(--fs-m)}
 .phase-bar[hidden]{display:none}
+.ticker{display:flex;align-items:center;gap:var(--s4);min-height:24px;padding:2px var(--s4);background:var(--panel2);border-bottom:1px solid var(--line);font-size:var(--fs-s);white-space:nowrap;overflow:hidden}
+.ticker[hidden]{display:none}
+.ticker-lethal{font-weight:700;color:var(--bad);animation:ticker-pulse .8s ease-in-out infinite alternate}
+@keyframes ticker-pulse{from{opacity:1}to{opacity:.45}}
+.ticker-event{overflow:hidden;text-overflow:ellipsis}
+.card.ticker-flash{outline:2px solid var(--accent);box-shadow:0 0 8px var(--glow-warn)}
+.seat.ticker-lethal-seat{border-color:var(--bad);box-shadow:0 0 10px var(--glow-bad)}
+.pill.ticker-lethal-chip{animation:ticker-pulse .8s ease-in-out infinite alternate}
 .phase-track{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-1)}
 .phase-node{display:inline-flex;align-items:center;gap:var(--sp-1);padding:var(--sp-1) var(--sp-2);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-weight:600;transition:border-color .15s ease,background-color .15s ease,color .15s ease}
 .phase-node.done{opacity:.68}
@@ -346,6 +363,9 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;color:var(--muted)}
 .seat.board-empty{padding:var(--s2)}
 .seat-focus-btn{padding:var(--sp-0) var(--sp-2);min-height:22px;font-size:var(--fs-s);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--text)}
 .seat-focus-btn:hover{border-color:var(--accent)}
+.seat-grudge-btn{padding:var(--sp-0) var(--sp-2);min-height:22px;font-size:var(--fs-s);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+.seat-grudge-btn:hover{border-color:var(--warn)}
+.seat-grudge-btn[aria-pressed="true"]{border-color:var(--warn);color:var(--warn)}
 #table.focus-mode{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .seat.focused{grid-column:1/-1;order:2;padding:var(--s3);border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
 .seat.focused .card,.seat.focused .card img,.seat.focused .card .nocard{width:92px}
@@ -443,6 +463,10 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .board-arrow-origin.attack{fill:var(--bad)}
 .board-arrow-origin.block{fill:var(--good)}
 .board-arrow-origin.spell,.board-arrow-origin.land,.board-arrow-origin.action{fill:var(--warn)}
+.grudge-links{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:19}
+.board-arrow.grudge{stroke:var(--warn)}
+.board-arrow-origin.grudge{fill:var(--warn)}
+.grudge-arc-label{fill:var(--text);font-size:11px;font-weight:600;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
 .target-mode-pill{display:inline-flex;align-items:center;gap:var(--sp-1);padding:var(--sp-0) var(--sp-2);border-radius:var(--radius-pill);background:color-mix(in srgb,var(--accent) 20%,var(--panel2));border:1px solid var(--accent);color:var(--accent);font-size:var(--fs-s);font-weight:700}
 
 /* Oracle's-Eye Kampf-Ergebnis-Vorschau (#1827) */
@@ -491,6 +515,29 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .fortress-line.tier-2{height:6px;box-shadow:0 0 8px color-mix(in srgb,var(--good) 60%,transparent)}
 #fx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 @media (prefers-reduced-motion:reduce){.dragging-source,.card.drop-target-hover,.card.target-aimed,.seat.drop-target-hover,.seat.target-aimed{transform:none}}
+.threat-panel{margin-top:var(--sp-3)}
+.threat-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);flex-wrap:wrap}
+.threat-head h3{margin:0}
+.threat-tabs{display:flex;gap:var(--sp-1)}
+.threat-tab{padding:var(--sp-0) var(--sp-2);min-height:22px;font-size:var(--fs-s);border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer}
+.threat-tab:hover{border-color:var(--accent)}
+.threat-tab.active{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700}
+.threat-rows{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-2)}
+.threat-row{padding:var(--sp-1) var(--sp-2);border-radius:var(--radius-1);background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:var(--sp-1)}
+.threat-row.out{opacity:.65}
+.threat-seat{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.threat-dim{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-s)}
+.threat-dim-label{flex:0 0 8.5rem;color:var(--muted)}
+.threat-dim-value{flex:0 0 auto;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.threat-bar{flex:1 1 auto;height:8px;border-radius:var(--radius-pill);background:var(--panel2);overflow:hidden}
+.threat-fill{display:block;height:100%;background:currentColor;border-radius:var(--radius-pill)}
+.threat-wreath{background:color-mix(in srgb,var(--warn) 20%,var(--panel2));color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 50%,transparent);font-weight:700}
+.threat-note{margin-top:var(--sp-2);font-size:var(--fs-xs);line-height:1.35}
+.threat-matrix{display:flex;flex-direction:column;gap:var(--sp-1);margin-top:var(--sp-2)}
+.threat-matrix-row{display:flex;align-items:center;gap:var(--sp-1);flex-wrap:wrap;font-size:var(--fs-s)}
+.threat-cmd{font-variant-numeric:tabular-nums}
+.threat-cmd.warn{border-color:color-mix(in srgb,var(--warn) 55%,transparent);color:var(--warn)}
+.threat-cmd.lethal{background:var(--bad);border-color:var(--bad);color:var(--bad-fg);font-weight:700}
 
 /* Director mode (#1953, MP-28): entry panel, tempo switch, life chart, full-height stage */
 .director-panel{background:var(--panel2);border:2px solid var(--accent);border-radius:var(--radius-2);padding:var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-2);margin-bottom:var(--sp-1)}

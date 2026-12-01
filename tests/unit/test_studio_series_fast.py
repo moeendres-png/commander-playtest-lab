@@ -73,7 +73,10 @@ def test_chunks_respect_games_per_jvm_and_use_every_worker() -> None:
     assert all(len(c) <= 1 for c in plan_chunks(list(range(5)), 2, 1))
 
 
-def test_settings_defaults_and_ranges() -> None:
+def test_settings_defaults_and_ranges(monkeypatch: pytest.MonkeyPatch) -> None:
+    # the EFF-14 guard (#1974) caps workers on a host below 2.0 CPUs of cgroup quota; the
+    # defaults and ranges are pinned with the guard off, so the test says the same everywhere
+    monkeypatch.setattr(launch, "host_cpu_quota", lambda: None)
     workers, per_jvm = launch.checked_series_settings(None, None)
     assert 1 <= workers <= 4 and per_jvm == 16 == launch.DEFAULT_GAMES_PER_JVM  # #1587
     assert launch.checked_series_settings(16, 24) == (16, 24)
