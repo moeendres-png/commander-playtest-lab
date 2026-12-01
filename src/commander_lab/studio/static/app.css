@@ -307,3 +307,6 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;background:var(--pane
 .seed-delta.pos{border-color:var(--good);color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--panel2))}
 .seed-delta.neg{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--panel2))}
 .seed-delta.zero{color:var(--muted)}
+
+.low-n-dim{opacity:0.6}
+.outcomes-bias-warn{border-left:3px solid var(--warn)}
