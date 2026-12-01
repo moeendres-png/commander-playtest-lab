@@ -20,6 +20,9 @@
 // named apart with their own n and origin (played_cohort); a missing count reads "unbekannt".
 
 const OUTCOMES_CARD_ORDER = { MEASURED: 0, INSUFFICIENT_SAMPLE: 1 };
+const OUTCOMES_DIM_THRESHOLD = 30;
+const OUTCOMES_BIAS_WARNING = "Gezogen-Raten sind expositionsverzerrt (gewonnene Partien sind länger); "
+  + "Gespielt-Raten überzeichnen Finisher. Entscheidend ist die Differenz mit CI, nicht die Roh-Rate.";
 
 const OUTCOMES_QUAL_LABELS = {
   QUALIFIED: "QUALIFIED (qualifiziert)",
@@ -275,6 +278,38 @@ const outcomesQueryLabel = (queryId, baseRevision, revHash) =>
     ? `Deck-Stand (Hash): ${revHash}`
     : `über Deck-ID ${queryId || "unbekannt"}, Deck-Stand der Partien unbekannt`;
 
+function outcomesSortCards(cards) {
+  const list = Array.isArray(cards) ? cards.slice() : [];
+  return list.sort((a, b) => {
+    const oa = OUTCOMES_CARD_ORDER[a.status] ?? 9;
+    const ob = OUTCOMES_CARD_ORDER[b.status] ?? 9;
+    if (oa !== ob) return oa - ob;
+    const ciA = Array.isArray(a.difference_ci95_pp) && a.difference_ci95_pp.length === 2 ? Number(a.difference_ci95_pp[0]) : null;
+    const ciB = Array.isArray(b.difference_ci95_pp) && b.difference_ci95_pp.length === 2 ? Number(b.difference_ci95_pp[0]) : null;
+    if (ciA !== null && ciB !== null && ciA !== ciB) return ciB - ciA;
+    if (ciA !== null && ciB === null) return -1;
+    if (ciA === null && ciB !== null) return 1;
+    return String(a.card).localeCompare(String(b.card));
+  });
+}
+
+function outcomesSplitCell(h, split) {
+  if (!split || typeof split !== "object") {
+    return h("td", { class: "low-n-dim" }, h("span", { class: "muted" }, "n=0 · zu wenig Daten"));
+  }
+  const n = typeof split.exposed === "number" ? split.exposed : 0;
+  const dimmed = Boolean(split.dimmed || n < OUTCOMES_DIM_THRESHOLD);
+  const ci = split.ci_low !== null && split.ci_low !== undefined && split.ci_high !== null && split.ci_high !== undefined
+    ? [split.ci_low, split.ci_high]
+    : null;
+  const per100 = split.rate_per_100_exposures !== null && split.rate_per_100_exposures !== undefined
+    ? `${StudioUI.num(split.rate_per_100_exposures, 1)} / 100 Exp.`
+    : "zu wenig Daten";
+  return h("td", { class: dimmed ? "low-n-dim" : "" },
+    h("div", {}, n > 0 ? outcomesPctInterval(split.win_rate, ci) : "zu wenig Daten"),
+    h("div", { class: "muted" }, `n=${StudioUI.num(n, 0)} · ${per100}`));
+}
+
 function outcomesCardRow(h, card, deps) {
   const isMeasured = card && card.status === "MEASURED";
   const reasonText = card && card.status === "INSUFFICIENT_SAMPLE"
@@ -314,22 +349,30 @@ function outcomesCardRow(h, card, deps) {
   const nameNode = deps.openCard
     ? h("button", { type: "button", class: "ghost", onclick: () => deps.openCard(card.card) }, card.card)
     : card.card;
+  const splits = card && typeof card.splits === "object" && card.splits ? card.splits : null;
+  const expN = typeof card.games_in_first_hand === "number" ? card.games_in_first_hand : 0;
 
-  return h("tr", {}, h("td", {}, nameNode), h("td", {}, inCell), h("td", {}, notCell), h("td", {}, diffCell));
+  return h("tr", {},
+    h("td", {}, nameNode),
+    h("td", { class: expN < OUTCOMES_DIM_THRESHOLD ? "low-n-dim" : "" }, `n=${StudioUI.num(expN, 0)}`),
+    h("td", { class: expN < OUTCOMES_DIM_THRESHOLD ? "low-n-dim" : "" }, inCell),
+    h("td", {}, notCell),
+    splits ? outcomesSplitCell(h, splits.drawn) : h("td", { class: "low-n-dim" }, "—"),
+    splits ? outcomesSplitCell(h, splits.played) : h("td", { class: "low-n-dim" }, "—"),
+    h("td", {}, diffCell));
 }
 
 function outcomesCardTable(h, cards, deps, caption) {
-  const sorted = cards.slice().sort((a, b) => {
-    const oa = OUTCOMES_CARD_ORDER[a.status] ?? 9;
-    const ob = OUTCOMES_CARD_ORDER[b.status] ?? 9;
-    return oa !== ob ? oa - ob : String(a.card).localeCompare(String(b.card));
-  });
+  const sorted = outcomesSortCards(cards);
   return h("div", { class: "table-wrap deck-series-scroll" }, h("table", {},
     h("caption", { class: "visually-hidden" }, caption),
     h("thead", {}, h("tr", {},
       h("th", { scope: "col" }, "Karte"),
-      h("th", { scope: "col" }, "In Starthand (Siege inkl. Remis / n)"),
+      h("th", { scope: "col" }, "Expositionen n"),
+      h("th", { scope: "col" }, "Starthand (Siege inkl. Remis / n)"),
       h("th", { scope: "col" }, "Nicht in Starthand (Siege inkl. Remis / n)"),
+      h("th", { scope: "col" }, "Gezogen (WR ± CI, /100)"),
+      h("th", { scope: "col" }, "Gespielt (WR ± CI, /100)"),
       h("th", { scope: "col" }, "Differenz & 95 %-Intervall"))),
     h("tbody", {}, sorted.map((card) => outcomesCardRow(h, card, deps)))));
 }
@@ -550,9 +593,10 @@ async function renderCardOutcomes(slot, deps) {
     return;
   }
 
+  const biasWarn = h("p", { class: "note note-compact outcomes-bias-warn" }, data.exposure_bias_warning || OUTCOMES_BIAS_WARNING);
   const forest = outcomesForestPlot(h, data.cards);
   const table = outcomesCardTable(h, data.cards, deps, "Karten-Auswertung aus simulierten Partien (Starthand gegen nicht in Starthand)");
-  slot.replaceChildren(...StudioUI.kids(h("h3", {}, title), fixedNote, dirtyNote, ...meta, standNote, playedNote, forest, table, ...sections));
+  slot.replaceChildren(...StudioUI.kids(h("h3", {}, title), fixedNote, biasWarn, dirtyNote, ...meta, standNote, playedNote, forest, table, ...sections));
 }
 
 if (typeof module !== "undefined" && module.exports) {
@@ -573,6 +617,11 @@ if (typeof module !== "undefined" && module.exports) {
     outcomesForestRows,
     outcomesForestPlot,
     OUTCOMES_AXES,
+    OUTCOMES_BIAS_WARNING,
+    OUTCOMES_DIM_THRESHOLD,
+    outcomesSortCards,
+    outcomesCardRow,
+    outcomesCardTable,
     renderCardOutcomes,
   };
 }

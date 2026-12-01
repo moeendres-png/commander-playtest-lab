@@ -78,6 +78,11 @@ ESTIMAND = (
     "simulated games, these pilots, this pod set"
 )
 DEFAULT_MIN_EXPOSED = 100
+DEFAULT_DIM_THRESHOLD = 30
+EXPOSURE_BIAS_WARNING = (
+    "Gezogen-Raten sind expositionsverzerrt (gewonnene Partien sind länger); "
+    "Gespielt-Raten überzeichnen Finisher. Entscheidend ist die Differenz mit CI, nicht die Roh-Rate."
+)
 MULLIGAN_CLASS = "mulligan"
 TAKE_MULLIGAN_LABEL = "Take mulligan"
 OWN_TURNS_SECONDARY = 3
@@ -119,6 +124,9 @@ class SeatExposure(TypedDict):
     # The deck state of the seat (#1657); missing or None in a log without one.
     deck_hash: NotRequired[str | None]
     revision_id: NotRequired[str | None]
+    # Exposure splits (#1923): cards drawn/seen in hand and cards played/seen on board/graveyard.
+    drawn_cards: NotRequired[list[str]]
+    played_cards: NotRequired[list[str]]
 
 
 class GameExposure(TypedDict):
@@ -145,6 +153,25 @@ class SecondaryCount(TypedDict):
     note: str
 
 
+class SplitMetrics(TypedDict):
+    exposed: int
+    wins: float
+    win_rate: float | None
+    ci_low: float | None
+    ci_high: float | None
+    diff_vs_deck: float | None
+    diff_ci_low: float | None
+    diff_ci_high: float | None
+    rate_per_100_exposures: float | None
+    dimmed: bool
+
+
+class CardSplits(TypedDict):
+    opening_hand: SplitMetrics
+    drawn: SplitMetrics
+    played: SplitMetrics
+
+
 class CardOutcome(TypedDict):
     card: str
     status: CardStatus
@@ -161,6 +188,7 @@ class CardOutcome(TypedDict):
     difference_pp: float | None
     difference_ci95_pp: list[float] | None
     secondary: SecondaryCount
+    splits: NotRequired[CardSplits]
     # Pooled row only: the number of strata (deck states of one table size) whose own
     # difference enters this row.
     strata: NotRequired[int]
@@ -216,6 +244,8 @@ class CardOutcomeTable(TypedDict):
     commanders_excluded: list[str]
     warnings: list[str]
     cards: list[CardOutcome]
+    exposure_bias_warning: NotRequired[str]
+    dim_threshold: NotRequired[int]
     # One stratum (#1657, #1683, #1687): its deck state (None = "Stand unbekannt"), its table
     # size (None = "Tischgröße unbekannt"), its pilot fingerprint (None = "Pilot unbekannt")
     # and the Studio revisions the logs name for it.
@@ -346,11 +376,25 @@ def _seat_exposure(
     first: list[str] | None = None
     taken = 0
     seen: set[str] = set()
+    drawn: set[str] = set()
+    played: set[str] = set()
     own_turns: set[int] = set()
     for frame in frames:
         turn = _int(frame.get("turn"))
         if _int(frame.get("active_seat")) == seat and turn is not None:
             own_turns.add(turn)
+        if len(own_turns) <= OWN_TURNS_SECONDARY:
+            for p in _player_rows(frame):
+                if _int(p.get("seat")) != seat:
+                    continue
+                for zone_key in ("battlefield", "graveyard"):
+                    z_items = p.get(zone_key)
+                    if isinstance(z_items, list):
+                        for item in z_items:
+                            if isinstance(item, dict) and isinstance(item.get("name"), str):
+                                played.add(item["name"])
+                            elif isinstance(item, str) and item:
+                                played.add(item)
         if _int(frame.get("seat")) != seat:
             continue  # only the deciding seat's own hand is visible
         hand = _hand_of(frame, seat)
@@ -360,6 +404,12 @@ def _seat_exposure(
                 taken += 1
             if first is None and hand:
                 first = list(hand)
+        elif len(own_turns) <= OWN_TURNS_SECONDARY:
+            if hand:
+                drawn.update(hand)
+            if frame.get("decision_class") in ("cast_spell", "play_land", "play_card"):
+                chosen = _names(frame.get("chosen")) or []
+                played.update(chosen)
         if hand and len(own_turns) <= OWN_TURNS_SECONDARY:
             seen.update(hand)
     result, credit = _credit(seat, winners)
@@ -370,6 +420,8 @@ def _seat_exposure(
         "first_dealt_hand": first,
         "mulligans_taken": taken,
         "seen_by_own_turn_3": sorted(seen),
+        "drawn_cards": sorted(drawn),
+        "played_cards": sorted(played),
         "result": result,
         "win_credit": credit,
         "deck_hash": deck_hash,
@@ -912,6 +964,68 @@ def _pp(value: float) -> float:
     return round(value * 100.0, 3)
 
 
+def _split_metrics(
+    wins_in: float,
+    n_in: int,
+    total_wins: float,
+    total: int,
+    *,
+    dim_threshold: int = DEFAULT_DIM_THRESHOLD,
+) -> SplitMetrics:
+    n_not, wins_not = total - n_in, total_wins - wins_in
+    rate_in = wins_in / n_in if n_in else None
+    rate_not = wins_not / n_not if n_not else None
+    ci_in = wilson_score_interval(wins_in, n_in) if n_in else None
+    diff: float | None = None
+    diff_lo: float | None = None
+    diff_hi: float | None = None
+    if rate_in is not None and rate_not is not None:
+        d, lo, hi = newcombe_difference(
+            rate_in, wilson_unrounded(wins_in, n_in), rate_not, wilson_unrounded(wins_not, n_not)
+        )
+        diff, diff_lo, diff_hi = _pp(d), _pp(lo), _pp(hi)
+    return {
+        "exposed": n_in,
+        "wins": round(wins_in, 6),
+        "win_rate": None if rate_in is None else round(rate_in, 6),
+        "ci_low": None if ci_in is None else ci_in[0],
+        "ci_high": None if ci_in is None else ci_in[1],
+        "diff_vs_deck": diff,
+        "diff_ci_low": diff_lo,
+        "diff_ci_high": diff_hi,
+        "rate_per_100_exposures": round((wins_in / n_in) * 100.0, 2) if n_in else None,
+        "dimmed": n_in < dim_threshold,
+    }
+
+
+def sort_cards_by_ci_lower_bound(cards: Sequence[CardOutcome]) -> list[CardOutcome]:
+    """Sort card outcomes by CI lower bound descending (measured cards first)."""
+
+    def _key(row: CardOutcome) -> tuple[int, float, int, str]:
+        status_rank = 0 if row.get("status") == "MEASURED" else 1
+        diff_ci = row.get("difference_ci95_pp")
+        ci_low: float | None = None
+        if isinstance(diff_ci, list) and len(diff_ci) == 2 and isinstance(diff_ci[0], int | float):
+            ci_low = float(diff_ci[0])
+        else:
+            splits = row.get("splits")
+            if isinstance(splits, dict):
+                opening = splits.get("opening_hand")
+                if isinstance(opening, dict):
+                    opening_ci_low = opening.get("ci_low")
+                    if isinstance(opening_ci_low, int | float):
+                        ci_low = float(opening_ci_low) * 100.0
+        has_ci = 0 if ci_low is not None else 1
+        return (
+            status_rank,
+            -(ci_low if ci_low is not None else -1e9),
+            has_ci,
+            str(row.get("card", "")),
+        )
+
+    return sorted(cards, key=_key)
+
+
 def _card_row(
     card: str,
     *,
@@ -922,6 +1036,11 @@ def _card_row(
     seen_games: int,
     seen_wins: float,
     min_exposed: int,
+    drawn_games: int = 0,
+    drawn_wins: float = 0.0,
+    played_games: int = 0,
+    played_wins: float = 0.0,
+    dim_threshold: int = DEFAULT_DIM_THRESHOLD,
 ) -> CardOutcome:
     n_not, wins_not = total - n_in, total_wins - wins_in
     rate_in = wins_in / n_in if n_in else None
@@ -959,6 +1078,17 @@ def _card_row(
             "games_seen_by_own_turn_3": seen_games,
             "wins_seen_by_own_turn_3": round(seen_wins, 6),
             "note": "NOT randomised: effect draws and mulligan bottoms depend on play",
+        },
+        "splits": {
+            "opening_hand": _split_metrics(
+                wins_in, n_in, total_wins, total, dim_threshold=dim_threshold
+            ),
+            "drawn": _split_metrics(
+                drawn_wins, drawn_games, total_wins, total, dim_threshold=dim_threshold
+            ),
+            "played": _split_metrics(
+                played_wins, played_games, total_wins, total, dim_threshold=dim_threshold
+            ),
         },
     }
 
@@ -1015,6 +1145,8 @@ def empty_table(deck_id: str, *, min_exposed: int = DEFAULT_MIN_EXPOSED) -> Card
         "commanders_excluded": [],
         "warnings": [],
         "cards": [],
+        "exposure_bias_warning": EXPOSURE_BIAS_WARNING,
+        "dim_threshold": DEFAULT_DIM_THRESHOLD,
     }
 
 
@@ -1084,6 +1216,10 @@ def aggregate(
     wins_in: defaultdict[str, float] = defaultdict(float)
     seen_n: Counter[str] = Counter()
     seen_w: defaultdict[str, float] = defaultdict(float)
+    drawn_n: Counter[str] = Counter()
+    drawn_w: defaultdict[str, float] = defaultdict(float)
+    played_n: Counter[str] = Counter()
+    played_w: defaultdict[str, float] = defaultdict(float)
     pods: Counter[tuple[str, ...]] = Counter()
     for game, seat in usable:
         hand = set(seat["first_dealt_hand"] or []) - commander_set
@@ -1093,8 +1229,20 @@ def aggregate(
         for card in set(seat["seen_by_own_turn_3"]) - commander_set:
             seen_n[card] += 1
             seen_w[card] += seat["win_credit"]
+        drawn_src = seat.get("drawn_cards")
+        drawn_set = (
+            set(drawn_src) if drawn_src is not None else set(seat["seen_by_own_turn_3"])
+        ) - commander_set
+        for card in drawn_set:
+            drawn_n[card] += 1
+            drawn_w[card] += seat["win_credit"]
+        played_src = seat.get("played_cards")
+        if played_src is not None:
+            for card in set(played_src) - commander_set:
+                played_n[card] += 1
+                played_w[card] += seat["win_credit"]
         pods[tuple(sorted(o["deck_id"] for o in game["seats"] if o["seat"] != seat["seat"]))] += 1
-    names = sorted(set(n_in) | set(seen_n))
+    names = sorted(set(n_in) | set(seen_n) | set(drawn_n) | set(played_n))
     table["status"] = "OK"
     table["games_total"] = total
     table["seats_without_opening_hand"] = no_hand
@@ -1129,19 +1277,25 @@ def aggregate(
             f"{EXPECTED_EXPOSURE:.0%} of games, so few cards can reach {min_exposed} exposed games"
         )
     table["warnings"] = warnings
-    rows = [
-        _card_row(
-            card,
-            total=total,
-            total_wins=total_wins,
-            n_in=n_in[card],
-            wins_in=wins_in[card],
-            seen_games=seen_n[card],
-            seen_wins=seen_w[card],
-            min_exposed=min_exposed,
-        )
-        for card in names
-    ]
+    rows = sort_cards_by_ci_lower_bound(
+        [
+            _card_row(
+                card,
+                total=total,
+                total_wins=total_wins,
+                n_in=n_in[card],
+                wins_in=wins_in[card],
+                seen_games=seen_n[card],
+                seen_wins=seen_w[card],
+                min_exposed=min_exposed,
+                drawn_games=drawn_n[card],
+                drawn_wins=drawn_w[card],
+                played_games=played_n[card],
+                played_wins=played_w[card],
+            )
+            for card in names
+        ]
+    )
     table["cards"] = rows
     table["comparisons"] = sum(1 for row in rows if row["status"] == "MEASURED")
     table["expected_chance_findings"] = round(CHANCE_RATE * table["comparisons"], 1)
