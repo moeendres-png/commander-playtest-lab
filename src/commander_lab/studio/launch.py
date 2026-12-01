@@ -192,13 +192,58 @@ def engine_command(data_folder: str | Path) -> tuple[str, ...] | None:
     return None
 
 
+#: EFF-14 (#1974): below this cgroup CPU quota a host cannot feed two bridge JVMs at once —
+#: their GC and compiler bursts share one CFS window, so the games time out instead of
+#: playing. A series on such a host runs on one worker, with a note on stderr. The threshold
+#: is the issue's: parallel XMage runs are refused below 2.0 CPUs of quota.
+MIN_PARALLEL_CPU_QUOTA = 2.0
+
+
+def host_cpu_quota() -> float | None:
+    """The CPU quota of this host's cgroup in CPUs, or ``None`` when there is none to read.
+
+    Deliberately uncached, like ``_java_major``: a quota can change while the Studio runs,
+    and a stale verdict would cap (or fail to cap) legitimate starts until a restart.
+    """
+    from commander_lab.engine.rules.fast_jvm_options import cgroup_cpu_quota
+
+    return cgroup_cpu_quota()
+
+
+def _guarded_workers(workers: int) -> int:
+    """``workers`` under the EFF-14 placement guard: 1 on a host below the parallel quota.
+
+    Fail-safe: a host without a readable quota (the owner's PC, CI) is never capped, a
+    single worker is never touched, and nothing is refused — the cap and a note on stderr
+    are all that happens, so a legitimate start always starts.
+    """
+    quota = host_cpu_quota()
+    if workers <= 1 or quota is None or quota >= MIN_PARALLEL_CPU_QUOTA:
+        return workers
+    print(
+        f"host CPU quota {quota:g} is below {MIN_PARALLEL_CPU_QUOTA:g}: "
+        "series workers capped at 1 (EFF-14, #1974)",
+        file=sys.stderr,
+    )
+    return 1
+
+
 def default_workers() -> int:
-    """Games a series plays at once unless told otherwise: ``min(4, cpu count - 1)``, at least 1."""
-    return max(MIN_WORKERS, min(4, (os.cpu_count() or 1) - 1))
+    """Games a series plays at once unless told otherwise: ``min(4, cpu count - 1)``, at least 1.
+
+    Under the EFF-14 guard (``_guarded_workers``) a host below the parallel CPU quota
+    defaults to 1.
+    """
+    return _guarded_workers(max(MIN_WORKERS, min(4, (os.cpu_count() or 1) - 1)))
 
 
 def checked_series_settings(workers: int | None, games_per_jvm: int | None) -> tuple[int, int]:
-    """The series settings with their defaults; ``ValueError`` outside the allowed ranges."""
+    """The series settings with their defaults; ``ValueError`` outside the allowed ranges.
+
+    The ranges are validated first (an out-of-range wish stays an error on every host);
+    the EFF-14 guard then caps the workers of a valid wish on a host below the parallel
+    CPU quota.
+    """
     used_workers = default_workers() if workers is None else workers
     used_batch = DEFAULT_GAMES_PER_JVM if games_per_jvm is None else games_per_jvm
     if not MIN_WORKERS <= used_workers <= MAX_WORKERS:
@@ -207,7 +252,7 @@ def checked_series_settings(workers: int | None, games_per_jvm: int | None) -> t
         raise ValueError(
             f"games_per_jvm must be between {MIN_GAMES_PER_JVM} and {MAX_GAMES_PER_JVM}"
         )
-    return used_workers, used_batch
+    return _guarded_workers(used_workers), used_batch
 
 
 @dataclass(frozen=True)
