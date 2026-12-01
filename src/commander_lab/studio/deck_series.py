@@ -799,9 +799,9 @@ def experiment_detail(
     exp_status = row_status(row)
     exp_status_text = _EXPERIMENT_STATUS_TEXT.get(exp_status, "unbekannt")
     blocked = withdraw_blocked_reasons(store, data_folder, row)
-    from . import experiments as _exp
+    from . import run_modes
 
-    method_decl = _exp.method_declaration(plan, purpose=str(row["purpose"]))
+    method_decl = run_modes.method_declaration(plan, purpose=str(row["purpose"]))
     return {
         "schema": "studio-experiment-detail-1",
         "data_class": "SIMULATED_RESULT",

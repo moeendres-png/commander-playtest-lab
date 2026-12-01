@@ -30,7 +30,14 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Final, Literal, cast
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 from . import paired_comparison, paired_series, start_gate
 from .deck_series import (
@@ -49,6 +56,24 @@ from .games import games_folder
 from .launch import _precons, bridge_jar_sha256, engine_state
 from .pilot_fingerprint import pilot_fingerprint
 from .play import POLICY_VERSION, snapshot_deck_hash
+from .run_modes import (
+    RUN_MODE_PRESETS as RUN_MODE_PRESETS,
+)
+from .run_modes import (
+    RunMode as RunMode,
+)
+from .run_modes import (
+    StopRule as StopRule,
+)
+from .run_modes import (
+    apply_run_mode_preset as apply_run_mode_preset,
+)
+from .run_modes import (
+    infer_run_mode as infer_run_mode,
+)
+from .run_modes import (
+    method_declaration as method_declaration,
+)
 from .store import StudioStore, now_utc
 from .table_spec import TableSpec, table_hash
 
@@ -62,110 +87,6 @@ MAX_FILE_BYTES = 2_000_000
 _SAFE_ID = EXPERIMENT_ID_PATTERN
 _SEQ = itertools.count(1)
 _SEQ_LOCK = threading.Lock()
-
-RunMode = Literal["decide", "estimate", "explore"]
-StopRule = Literal["obf_looks", "fixed_n"]
-
-RUN_MODE_PRESETS: dict[str, dict[str, object]] = {
-    "decide": {
-        "mode": "decide",
-        "label": "Entscheiden",
-        "badge": "ENTSCHEIDEN",
-        "purpose": "confirmation",
-        "stop_rule": "obf_looks",
-        "default_budget_pairs": 40,
-        "default_look_every_pairs": 4,
-        "allows_early_stop": True,
-        "shows_significance": True,
-        "summary": "Sequentiell (Schwelle + Looks, Selbst-Stopp)",
-    },
-    "estimate": {
-        "mode": "estimate",
-        "label": "Schätzen",
-        "badge": "SCHÄTZEN",
-        "purpose": "confirmation",
-        "stop_rule": "fixed_n",
-        "default_budget_pairs": 40,
-        "default_look_every_pairs": 40,
-        "allows_early_stop": False,
-        "shows_significance": False,
-        "summary": "Festes n (Schätzwert ± CI, kein Signifikanz-Label)",
-    },
-    "explore": {
-        "mode": "explore",
-        "label": "Erkunden",
-        "badge": "ERKUNDUNG",
-        "purpose": "exploration",
-        "stop_rule": "obf_looks",
-        "default_budget_pairs": 12,
-        "default_look_every_pairs": 4,
-        "allows_early_stop": True,
-        "shows_significance": False,
-        "summary": "Kleines Budget (dauerhaft als ERKUNDUNG markiert)",
-    },
-}
-
-
-def infer_run_mode(
-    *,
-    run_mode: object = None,
-    purpose: object = None,
-    stop_rule: object = None,
-) -> RunMode:
-    """Resolve the canonical RunMode from explicit run_mode or legacy purpose/stop_rule."""
-    if isinstance(run_mode, str) and run_mode in RUN_MODE_PRESETS:
-        return cast(RunMode, run_mode)
-    if purpose == "exploration":
-        return "explore"
-    if stop_rule == "fixed_n":
-        return "estimate"
-    return "decide"
-
-
-def method_declaration(
-    source: ExperimentPlan | Mapping[str, object] | None,
-    *,
-    purpose: object = None,
-) -> dict[str, object]:
-    """Return the visible method declaration for a plan, record, or detail dict."""
-    eff_purpose: object = purpose
-    eff_stop: object = None
-    if isinstance(source, ExperimentPlan):
-        mode = infer_run_mode(
-            run_mode=source.run_mode, purpose=source.purpose, stop_rule=source.stop_rule
-        )
-        eff_purpose = source.purpose
-        eff_stop = source.stop_rule
-    elif isinstance(source, Mapping):
-        eff_purpose = source.get("purpose", purpose)
-        eff_stop = source.get("stop_rule")
-        mode = infer_run_mode(
-            run_mode=source.get("run_mode"),
-            purpose=eff_purpose,
-            stop_rule=eff_stop,
-        )
-    else:
-        mode = infer_run_mode(purpose=purpose)
-        eff_stop = RUN_MODE_PRESETS[mode]["stop_rule"]
-    preset = dict(RUN_MODE_PRESETS[mode])
-    preset["purpose"] = eff_purpose if isinstance(eff_purpose, str) else preset["purpose"]
-    preset["stop_rule"] = eff_stop if isinstance(eff_stop, str) else preset["stop_rule"]
-    return preset
-
-
-def apply_run_mode_preset(mode: RunMode, payload: Mapping[str, object]) -> dict[str, object]:
-    """Populate safe preset defaults for ``mode`` without overwriting explicit caller values."""
-    if mode not in RUN_MODE_PRESETS:
-        raise ValueError(f"Unbekannter Lauf-Modus: {mode!r}")
-    preset = RUN_MODE_PRESETS[mode]
-    out = dict(payload)
-    out["run_mode"] = mode
-    out["purpose"] = preset["purpose"]
-    out["stop_rule"] = preset["stop_rule"]
-    out.setdefault("budget_pairs", preset["default_budget_pairs"])
-    default_look = out["budget_pairs"] if mode == "estimate" else preset["default_look_every_pairs"]
-    out.setdefault("look_every_pairs", default_look)
-    return out
 
 
 class ArmRef(BaseModel):
@@ -202,6 +123,13 @@ class ExperimentPlan(BaseModel):
     #: start gate compares them with the ones recomputed at the start. Excluded from the dump,
     #: so the key never enters ``plan_sha``: a plan without it hashes exactly as before.
     expected_fingerprints: dict[str, str | None] | None = Field(default=None, exclude=True)
+
+    @model_serializer(mode="wrap")
+    def _serialize_plan(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
+        data = handler(self)
+        if isinstance(data, dict) and data.get("run_mode") is None:
+            data.pop("run_mode", None)
+        return dict(data)
 
     @model_validator(mode="after")
     def _check_variants(self) -> ExperimentPlan:
@@ -550,7 +478,7 @@ def start_experiment(
     from commander_lab.bridge_qualification import bridge_qualification
 
     data_path = Path(data_folder).resolve()
-    raw_plan = plan.model_dump(by_alias=True, mode="json", exclude_none=True)
+    raw_plan = plan.model_dump(by_alias=True, mode="json")
     foreign_ok = campaign is not None and campaign.get("role") == "control"
     resolved = (
         resolve_plan(store, plan, allow_foreign_variant_deck=True)
