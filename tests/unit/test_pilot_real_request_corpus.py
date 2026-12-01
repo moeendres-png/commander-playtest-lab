@@ -235,16 +235,17 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     quiet = capsys.readouterr().out
     # Preserve the historical engine recording: the deliberately changed answers are the two
     # declined unfunded Chandra casts, the two round-5 ramp casts the pilot now takes first
-    # (the ramp bonus counts game rounds, not the engine's per-player turn counter), and the
+    # (the ramp bonus counts game rounds, not the engine's per-player turn counter), the
     # one block the #2052 urgent rule no longer spends on a chump a cheaper creature can
-    # take. Every other stateless answer must stay identical.
+    # take, and the one forced graveyard exile #2053 now answers with the cheaper card.
+    # Every other stateless answer must stay identical.
     changed_rows = [
         (row, outcome)
         for row, outcome in zip(corpus[1], replayed, strict=True)
         if row["stateless"]
         and corpus_tool.answer_key(outcome["answer"]) != corpus_tool.answer_key(row["answer"])
     ]
-    assert len(changed_rows) == 5
+    assert len(changed_rows) == 6
 
     def chosen(row: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
         options = row["request"]["legal_options"]
@@ -279,7 +280,17 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
         # asked - so the Jumper takes the block that kills, Notion Thief.
         assert "Orc Army Token" in chosen(row, row["answer"])["label"]
         assert "Notion Thief" in chosen(row, outcome["answer"])["label"]
-    assert "changed in total: 5 of" in quiet, quiet
+
+    target_rows = [(r, o) for r, o in changed_rows if r["class"] == "target"]
+    assert len(target_rows) == 1
+    for row, outcome in target_rows:
+        # #2053: Augusta, Order Returned makes each player exile a card from their own
+        # graveyard. The recorded pilot gave up Boros Charm (mana value 2); a card the
+        # actor is forced to lose is worth what it could still become, so the pilot now
+        # gives up the cheaper Swords to Plowshares (mana value 1).
+        assert "Boros Charm" in chosen(row, row["answer"])["label"]
+        assert "Swords to Plowshares" in chosen(row, outcome["answer"])["label"]
+    assert "changed in total: 6 of" in quiet, quiet
 
     _break_priority_answers(monkeypatch, legal=True)
     assert corpus_tool.diff(args) == 0
@@ -287,7 +298,7 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     priority_line = next(line for line in loud.splitlines() if line.strip().startswith("priority"))
     changed = int(priority_line.split()[1])
     assert changed > 0, loud
-    assert "changed in total: 5 of" not in loud
+    assert "changed in total: 6 of" not in loud
 
 
 def test_a_full_dump_is_replayed_with_one_policy_per_seed(

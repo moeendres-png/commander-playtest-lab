@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import itertools
 import json
+import math
 import random
 import re
 from collections.abc import Mapping
@@ -24,7 +25,9 @@ from ..full_game_pilot_views import (
     color_choice_rank,
     commander_creature_ids,
     counter_cost_kinds,
+    entry_value,
     is_unsuspendable_target,
+    mode_board_value,
     named_choice_rank,
     named_counter_piles,
     needed_colors,
@@ -83,6 +86,9 @@ _COUNTER_KIND_PROMPT = re.compile(r"Remove an? .+ counter from an? permanent you
 _COUNTER_CHOICE_PROMPT = re.compile(
     r"Choose a counter to remove from (?:<[^>]*>)?(?P<name>[^<\[]+)"
 )
+# The engine's convoke cost prompt: the "target" it asks for is a creature the actor pays
+# with, not a permanent the effect acts on (#2053).
+_CONVOKE_TAP_PROMPT = re.compile(r"to tap for convoke")
 
 
 def _targets_own_spell(option: Mapping[str, object], own_ids: set[str]) -> bool:
@@ -302,6 +308,7 @@ class _ChoiceDecisions(_PaymentDecisions):
             ranked.append((score, action.card_name, action.action_id))
         ranked.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
         by_score = ranked
+        ranked = self._rank_convoke_cost(ranked, built, state, request)
         ranked = self._rank_land_search(ranked, built, state, rng, max_selections)
         searched = ranked is not by_score
         if not searched:
@@ -324,6 +331,39 @@ class _ChoiceDecisions(_PaymentDecisions):
             return [raw_by_stable_id[stable_id] for _score, _label, stable_id in ranked[:take]]
         except KeyError:
             raise FullGameProtocolError("pilot returned unknown stable target action") from None
+
+    def _rank_convoke_cost(
+        self,
+        ranked: list[tuple[float, str, str]],
+        built: list[tuple[dict[str, Any], PilotActionView]],
+        state: dict[str, Any],
+        request: dict[str, Any],
+    ) -> list[tuple[float, str, str]]:
+        """A convoke tap is a cost, not a target: pay it with the least valuable creature.
+
+        #2053, measured on the #1524 audit games: 54 of 104 convoke taps spent a strictly
+        more valuable creature than the cheapest on offer (mean excess 5.1 entry-value
+        units), up to the commander itself, because the target score rewards threat and
+        the object bonus rewards value. Which creatures may pay is the engine's call;
+        among the offered, the cheapest is the pick. An option whose object cannot be
+        found keeps its place behind every priced one.
+        """
+        if _CONVOKE_TAP_PROMPT.search(str(request.get("prompt") or "")) is None:
+            return ranked
+        options_by_action = {action.action_id: option for option, action in built}
+
+        def cost(entry: tuple[float, str, str]) -> float:
+            option = options_by_action.get(entry[2])
+            if option is None:
+                return math.inf
+            metadata = option.get("metadata")
+            object_id = (metadata.get("object_id") if isinstance(metadata, dict) else None) or (
+                option.get("option_id")
+            )
+            found = permanent_owner(str(object_id), state)
+            return entry_value(found[1], state) if found is not None else math.inf
+
+        return sorted(ranked, key=cost)
 
     @staticmethod
     def _equal_scores_by_rng(
@@ -614,6 +654,19 @@ class _ChoiceDecisions(_PaymentDecisions):
             if min_selections == 0 and float(best_net or 0.0) <= 0.0:
                 return None
             return self._required_text(best, "option_id")
+        # #2053: when every mode's worth is a board sum the pilot can price (a token of a
+        # printed size, a counter on each creature it controls), the priced mode wins --
+        # the semantic ranking reads both shapes as the same flat role and took the token
+        # on boards of 11-17 creatures (audit I022/I224). A mode it cannot price, or an
+        # exact tie, keeps the semantic choice.
+        values = [
+            mode_board_value(str(option.get("label", "")), state, actor_id) for option in candidates
+        ]
+        if candidates and all(value is not None for value in values):
+            priced = [float(value) for value in values if value is not None]
+            best_value = max(priced)
+            if priced.count(best_value) == 1:
+                return self._required_text(candidates[priced.index(best_value)], "option_id")
         return self._decide_semantic_option(runtime, state, candidates, rng)
 
     def _decide_boolean(

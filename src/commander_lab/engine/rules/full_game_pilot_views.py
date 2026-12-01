@@ -356,6 +356,15 @@ def permanent_owner(object_id: str, state: Mapping[str, Any]) -> tuple[str, dict
     return None
 
 
+def graveyard_owner(object_id: str, state: Mapping[str, Any]) -> tuple[str, dict[str, Any]] | None:
+    """(owner player id, graveyard entry) for a card id."""
+    for player in players(state):
+        for item in _items(player.get("graveyard")):
+            if str(item.get("object_id", "")) == object_id:
+                return str(player.get("player_id", "")), item
+    return None
+
+
 def is_land_entry(item: Mapping[str, Any]) -> bool:
     facts = card_facts(str(item.get("name") or ""))
     if facts is not None:
@@ -1488,6 +1497,104 @@ def sweep_mode_net(label: str, state: Mapping[str, Any], actor_id: str) -> float
     return theirs - 1.5 * mine
 
 
+_TOKEN_MODE = re.compile(
+    r"create (an?|one|two|three|\d+) (\d+)/(\d+) [^.]*?\btokens?\b", re.IGNORECASE
+)
+_EACH_CREATURE_COUNTER_MODE = re.compile(
+    r"\+1/\+1 counter on each creature you control", re.IGNORECASE
+)
+_MODE_COUNTS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3}
+
+
+def mode_board_value(label: str, state: Mapping[str, Any], actor_id: str) -> float | None:
+    """What a mode visibly adds to the actor's board, in entry-value units; None if unpriced.
+
+    Two shapes are priced (#2053): creating tokens of a printed size, and a +1/+1 counter
+    on each creature the actor controls, priced as the sum of the pilot's own value gains
+    creature by creature. The semantic mode ranking cannot see the second shape's scaling:
+    it priced one 2/2 token above counters on 11-17 creatures (audit items I022/I224), and
+    all 43 recorded decisions of that shape chose the token.
+    """
+    token = _TOKEN_MODE.search(label)
+    if token is not None:
+        if "for each" in label.casefold():
+            return None  # a scaling count ("a token for each ...") is not the printed one
+        count_word = token.group(1).casefold()
+        count = int(count_word) if count_word.isdigit() else _MODE_COUNTS[count_word]
+        return count * permanent_value(
+            None, power=int(token.group(2)), toughness=int(token.group(3))
+        )
+    if _EACH_CREATURE_COUNTER_MODE.search(label) is not None:
+        gain = 0.0
+        for player in players(state):
+            if str(player.get("player_id", "")) != actor_id:
+                continue
+            for item in _items(player.get("battlefield")):
+                if not is_creature_entry(item):
+                    continue
+                facts = card_facts(str(item.get("name") or ""))
+                power = item.get("power")
+                toughness = item.get("toughness")
+                base_power = power if isinstance(power, int) else (facts.power if facts else None)
+                base_toughness = (
+                    toughness
+                    if isinstance(toughness, int)
+                    else (facts.toughness if facts else None)
+                )
+                if base_power is None or base_toughness is None:
+                    continue
+                boosted = {**item, "power": base_power + 1, "toughness": base_toughness + 1}
+                gain += entry_value(boosted, state) - entry_value(item, state)
+        return gain
+    return None
+
+
+# The +1/+1 counter a source promises for exiling a creature card, in entry-value units:
+# the counter's own marginal worth in permanent_value's creature terms (0.6 for the power,
+# 0.15 for the toughness). The life point that usually comes with it is worth less and
+# stays uncounted.
+_CREATURE_CARD_RIDER = 0.75
+
+
+# The source's own text says what happens to a targeted graveyard card. An exile from a
+# graveyard consumes the card (its owner loses it); a return/put from a graveyard hands
+# the card to the actor. The bridge's outcome names neither: "putcreatureinplay" carries
+# no side at all, and "returntohand" is the bounce outcome even when the card comes from
+# the actor's own graveyard (Eternal Witness).
+_EXILE_FROM_GRAVEYARD = re.compile(
+    r"exiles? (?:target |a |an )?(?:\w+ )?cards? from (?:a|your|their) graveyard"
+)
+_GAIN_FROM_GRAVEYARD = re.compile(r"(?:return|put) [\w ]*?from (?:your|a) graveyard")
+
+
+def _graveyard_target_value(
+    value: float, mine: bool, beneficial: bool, item: Mapping[str, Any], source_name: str
+) -> float:
+    """How good a graveyard card is as this target (#2053).
+
+    The value model saturates for graveyard targets, so before #2053 every card scored
+    alike and the pick was the tie-break: recursion took a land over a creature in 57 of
+    165 recorded decisions, a forced exile ate a real card over a land in 56 of 79. The
+    source's text decides the direction: an exile consumes the card, so its owner wants
+    to lose the least valuable one and the actor wants an opponent to lose the most
+    valuable one, with a promised creature-card rider (Scavenging Ooze: "if it was a
+    creature card") paying extra for a creature card; a return or put hands the card to
+    the actor, who takes the most valuable one from any graveyard. Anything else keeps
+    the battlefield reading (a beneficial effect wants the actor's most valuable card,
+    a detrimental one the opponent's).
+    """
+    facts = card_facts(source_name) if source_name else None
+    text = facts.oracle_text.casefold() if facts is not None else ""
+    if _EXILE_FROM_GRAVEYARD.search(text) is not None:
+        bonus = -value * 0.5 if mine else value * 0.5
+        if "if it was a creature card" in text and is_creature_entry(item):
+            bonus += _CREATURE_CARD_RIDER
+        return bonus
+    if _GAIN_FROM_GRAVEYARD.search(text) is not None:
+        return value * 0.5
+    return value * 0.5 if beneficial == mine else -value * 0.5
+
+
 def target_object_bonus(
     option: Mapping[str, Any],
     state: Mapping[str, Any],
@@ -1507,6 +1614,10 @@ def target_object_bonus(
     meta: Mapping[str, Any] = meta_raw if isinstance(meta_raw, dict) else {}
     object_id = str(meta.get("object_id") or option.get("option_id") or "")
     found = permanent_owner(object_id, state)
+    in_graveyard = False
+    if found is None:
+        found = graveyard_owner(object_id, state)
+        in_graveyard = found is not None
     actor_id = str(state.get("actor_id", ""))
     beneficial = target_side(outcome, source_name) == "own"
     if found is None:
@@ -1530,6 +1641,8 @@ def target_object_bonus(
     controller, item = found
     value = min(12.0, entry_value(item, state))
     mine = controller == actor_id
+    if in_graveyard:
+        return _graveyard_target_value(value, mine, beneficial, item, source_name)
     if beneficial:
         return value * 0.5 if mine else -value * 0.5
     return value * 0.5 if not mine else -value * 0.5
