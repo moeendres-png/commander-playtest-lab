@@ -1057,6 +1057,63 @@ def pilot_change_message(
     )
 
 
+def summarize_worker_health(records: Sequence[Mapping[str, object]]) -> dict[str, object]:
+    """Summarize per-JVM/worker game, censor, and timeout counts with outlier flags (#1921)."""
+    buckets: dict[str, dict[str, int]] = {}
+    for rec in records:
+        raw_id = rec.get("worker_id") or rec.get("jvm_id") or rec.get("worker") or "worker-0"
+        wid = str(raw_id)
+        entry = buckets.setdefault(wid, {"games": 0, "censored": 0, "timeouts": 0})
+        entry["games"] += 1
+        err = rec.get("error")
+        err_kind = str(rec.get("error_kind") or "").lower()
+        is_censored = bool(rec.get("censored")) or rec.get("status") == "censored" or bool(err)
+        if is_censored:
+            entry["censored"] += 1
+        if err_kind == "timeout" or (isinstance(err, str) and "timeout" in err.lower()):
+            entry["timeouts"] += 1
+
+    pool_games = sum(b["games"] for b in buckets.values())
+    pool_censored = sum(b["censored"] for b in buckets.values())
+    pool_rate = round(pool_censored / pool_games, 4) if pool_games > 0 else 0.0
+    threshold = max(0.25, 2.0 * pool_rate)
+    workers_out: list[dict[str, object]] = []
+    outlier_count = 0
+    for wid in sorted(buckets):
+        b = buckets[wid]
+        g = b["games"]
+        c = b["censored"]
+        t = b["timeouts"]
+        rate = round(c / g, 4) if g > 0 else 0.0
+        is_outlier = g >= 2 and rate > threshold
+        if is_outlier:
+            outlier_count += 1
+        workers_out.append(
+            {
+                "worker_id": wid,
+                "games": g,
+                "censored": c,
+                "timeouts": t,
+                "censored_rate": rate,
+                "outlier": is_outlier,
+                "outlier_label": "Ausreißer" if is_outlier else None,
+                "outlier_reason": (
+                    f"Zensurrate {round(rate * 100.0, 1)} % > Grenze {round(threshold * 100.0, 1)} %"
+                    if is_outlier
+                    else None
+                ),
+            }
+        )
+    return {
+        "workers": workers_out,
+        "pool_games": pool_games,
+        "pool_censored": pool_censored,
+        "pool_censored_rate": pool_rate,
+        "outlier_threshold": round(threshold, 4),
+        "outlier_count": outlier_count,
+    }
+
+
 class PairedSeriesJob:
     """In-memory + on-disk handle for one background paired A-vs-B comparison series."""
 
@@ -1557,6 +1614,7 @@ class PairedSeriesJob:
                 payload["games_played_at_run_start"] = (
                     self._played_at_run_start if self.run_started_at is not None else None
                 )
+                payload["worker_health"] = summarize_worker_health(list(self._live_games.values()))
             return payload
 
     def run(self) -> None:

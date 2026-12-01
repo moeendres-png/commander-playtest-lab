@@ -326,3 +326,5 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;background:var(--pane
 .compare-line-open{stroke:var(--warn);stroke-width:2;stroke-dasharray:4 2}
 .compare-axes-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:var(--s2)}
 .compare-axis-chip{display:inline-flex;align-items:center;gap:4px;font-size:0.85rem}
+.worker-outlier-row{background:var(--panel-alt,var(--bg));font-weight:700}
+.worker-outlier-badge{border-color:var(--bad);color:var(--bad)}
