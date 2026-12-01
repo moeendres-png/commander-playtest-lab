@@ -117,6 +117,133 @@ const StudioReplay = (() => {
     return frames.length - 1;
   }
 
+  // ---- Event index (#2032, Bold-UX C5): a classified second view over the same frames -------
+  // The index reuses the log's one classification (StudioBoardUX.classifyLogEntry): the caller
+  // injects it as classifyFn(frame, facts) -> info, so this module grows no classifier of its
+  // own and the log and the index can never disagree about a frame's card or class. The kind
+  // mapping mirrors the ticker's (#1943): a cast of the acting seat's own commander (published
+  // in frame.commanders or in the seat's command zone) is a "commander" event, other casts are
+  // "spell", attacks and blocks are "combat", mana decisions are "mana", an elimination is a
+  // "death" — the lost flip between two consecutive frames, the same published-value difference
+  // the log's elimination lines and the ticker use — and everything else the classifier
+  // returns (trigger, land, target, mulligan, choice, action) stays "other": shown as what it
+  // is, never renamed into a class it does not have. Minor frames (passes, mana payments) are
+  // skipped exactly like the log skips them. An entry without a recognised card keeps
+  // cardName: null and carries the classification's own text as its label — no name is guessed.
+  const EVENT_INDEX_KINDS = ["spell", "combat", "death", "commander", "mana", "other"];
+  const EVENT_INDEX_FILTERS = [
+    { kind: "all", label: "All" },
+    { kind: "spell", label: "Spells" },
+    { kind: "combat", label: "Combat" },
+    { kind: "death", label: "Deaths" },
+    { kind: "commander", label: "Commander" },
+    { kind: "mana", label: "Mana" },
+    { kind: "other", label: "Other" },
+  ];
+  // Render cap for the index list in the page: the model always holds the full list; the page
+  // renders at most this many rows before the reader expands it (long games run to 1,000+
+  // frames, and an unbounded list would bury the page — the same reason the log collapses
+  // its runs).
+  const EVENT_INDEX_RENDER_LIMIT = 150;
+
+  function eventKindFor(info, frame) {
+    if (!info || typeof info !== "object") return "other";
+    if (info.kind === "cast") {
+      const seat = frame && Number.isInteger(frame.seat) ? frame.seat : null;
+      if (seat !== null && info.cardName) {
+        const owned = frame.commanders && frame.commanders[seat] && Array.isArray(frame.commanders[seat].commanders)
+          ? frame.commanders[seat].commanders.map((c) => c && c.name)
+          : [];
+        const player = frame.players && Array.isArray(frame.players)
+          ? frame.players.find((p) => p && p.seat === seat)
+          : null;
+        const inCommandZone = player && Array.isArray(player.command) ? player.command : [];
+        if (owned.includes(info.cardName) || inCommandZone.includes(info.cardName)) return "commander";
+      }
+      return "spell";
+    }
+    if (info.kind === "attack" || info.kind === "block") return "combat";
+    if (info.kind === "mana") return "mana";
+    return "other";
+  }
+
+  // Flat event list over the recorded frames, in frame order. Deaths of a frame are emitted
+  // before that frame's own classified entry — the log's order (its elimination line precedes
+  // the frame's tile). A seat counts once, at the first frame that publishes it as lost; a
+  // seat already lost in the first frame it appears in is not attributed to a frame (the
+  // ticker's rule in detectTickerEliminations — no flip, no death entry).
+  function buildEventIndex(frames, classifyFn, facts) {
+    if (!Array.isArray(frames) || typeof classifyFn !== "function") return [];
+    const events = [];
+    for (let i = 0; i < frames.length; i += 1) {
+      const frame = frames[i];
+      if (!frame || typeof frame !== "object") continue;
+      const turn = Number.isInteger(frame.turn) ? frame.turn : null;
+      if (Array.isArray(frame.players)) {
+        const before = i > 0 ? frames[i - 1] : null;
+        const beforePlayers = before && Array.isArray(before.players) ? before.players : [];
+        for (const player of frame.players) {
+          if (!player || !player.lost || !Number.isInteger(player.seat)) continue;
+          const old = beforePlayers.find((entry) => entry && entry.seat === player.seat);
+          if (old && !old.lost) {
+            events.push({
+              frameIndex: i,
+              kind: "death",
+              label: "Player eliminated",
+              cardName: null,
+              seat: player.seat,
+              turn,
+              icon: "☠",
+            });
+          }
+        }
+      }
+      if (isMinor(frame)) continue;
+      let info = null;
+      try {
+        info = classifyFn(frame, facts);
+      } catch (error) {
+        info = null;
+      }
+      if (!info || typeof info !== "object") continue;
+      events.push({
+        frameIndex: i,
+        kind: eventKindFor(info, frame),
+        label: info.shortText || info.fullText || "",
+        cardName: info.cardName || null,
+        seat: Number.isInteger(frame.seat) ? frame.seat : null,
+        turn,
+        icon: info.icon || "",
+      });
+    }
+    return events;
+  }
+
+  function filterEventIndex(events, kind) {
+    const list = Array.isArray(events) ? events : [];
+    if (!kind || kind === "all" || !EVENT_INDEX_KINDS.includes(kind)) return list.slice();
+    return list.filter((event) => event && event.kind === kind);
+  }
+
+  // The event one step from the view's current frame within the (filtered) stream: Down takes
+  // the first event on a later frame, Up the last event on an earlier frame; at the ends the
+  // walk stays on the first/last event instead of leaving the stream. Null only when the
+  // stream is empty. Frame-based like stepForward/stepBackward — the view's position is a
+  // frame, and several events on one frame are walked as one stop.
+  function stepEvent(events, frameIndex, direction) {
+    if (!Array.isArray(events) || !events.length) return null;
+    if (direction >= 0) {
+      for (let i = 0; i < events.length; i += 1) {
+        if (events[i] && events[i].frameIndex > frameIndex) return events[i];
+      }
+      return events[events.length - 1];
+    }
+    for (let i = events.length - 1; i >= 0; i -= 1) {
+      if (events[i] && events[i].frameIndex < frameIndex) return events[i];
+    }
+    return events[0];
+  }
+
   return {
     isPass,
     isMinor,
@@ -127,6 +254,12 @@ const StudioReplay = (() => {
     jumpToTurn,
     prevTurn,
     nextTurn,
+    EVENT_INDEX_KINDS,
+    EVENT_INDEX_FILTERS,
+    EVENT_INDEX_RENDER_LIMIT,
+    buildEventIndex,
+    filterEventIndex,
+    stepEvent,
   };
 })();
 if (typeof module !== "undefined") module.exports = StudioReplay;
