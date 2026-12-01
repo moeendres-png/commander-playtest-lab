@@ -124,6 +124,8 @@ def build_run_report(
         "validity_block": validity_block,
         "consistency_table": entry["consistency_table"],
         "manifest": manifest,
+        "run_manifest": detail.get("run_manifest"),
+        "verification": detail.get("verification"),
         "provenance": {
             **_provenance(detail),
             "bridge_jar_sha256s": entry["bridge_jar_sha256s"],
@@ -592,6 +594,30 @@ def render_report_html(report: Mapping[str, object]) -> str:
         method_decl.get("badge") if isinstance(method_decl, Mapping) else question.get("run_mode")
     )
     mode_summary = method_decl.get("summary") if isinstance(method_decl, Mapping) else None
+    verification = report.get("verification")
+    verify_label = (
+        verification.get("label")
+        if isinstance(verification, Mapping) and verification.get("label")
+        else None
+    )
+    verify_seeds = (
+        verification.get("mismatched_seeds")
+        if isinstance(verification, Mapping)
+        and isinstance(verification.get("mismatched_seeds"), list)
+        else None
+    )
+    verify_html = (
+        _section(
+            "Verifikations-Replay",
+            _row("Status", verify_label)
+            + _row(
+                "Geprüfte Stichproben", f"{verification.get('matched')}/{verification.get('total')}"
+            )
+            + _row("Abweichende Seeds", verify_seeds or None),
+        )
+        if isinstance(verification, Mapping)
+        else ""
+    )
     return f"""<!DOCTYPE html>
 <html lang="de">
 <head>
@@ -620,6 +646,7 @@ footer {{ color: #555; font-size: 0.85rem; }}
 {_section("Ergebnisse", _row("Paare abgeschlossen (n/N)", pairs_text, raw_html=True) + _row("Paare versucht", results.get("pairs_attempted")) + _row("Differenz (pp)", results.get("difference_pp")) + _row("Differenz CI95 (pp)", _interval(results.get("difference_ci95_pp")), raw_html=True) + _row("Entscheidungs-CI (pp)", _interval(results.get("decision_ci_pp")), raw_html=True) + _row("Entscheidungs-Niveau (%)", results.get("decision_level_pct")) + _row("Stopp-Grund", results.get("stop_reason")) + _row("Fehler", results.get("error")))}
 {_section("Zensuren", _row("Zensierte Paare (n/N)", censored_text, raw_html=True))}
 {controls_section}
+{verify_html}
 {_section("Gültigkeitsblock", _row("Gültigkeits-Satz", validity.get("validity_statement")) + _row("Piloten-Fingerabdruck", validity.get("pilot_fingerprint")) + _row("Pods", validity.get("pods")) + _row("Engine-Version", validity.get("engine_version")) + _row("Piloten-Auslassungen", validity.get("pilot_omissions")))}
 {seat_curve_html}
 {consistency_html}

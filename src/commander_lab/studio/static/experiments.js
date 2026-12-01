@@ -335,8 +335,11 @@ function experimentArms(h, detail, labels) {
 
 function experimentProvenance(h, detail) {
   const p = detail.provenance || {};
+  const manifest = detail.run_manifest || {};
+  const code = manifest.code_version || {};
+  const codeText = code.git_commit || code.package_version || "unbekannt";
   return h("div", { class: "muted" },
-    `Engine-Pin: ${experimentShort(p.engine_pin)} · Bridge-JAR: ${experimentShort(p.bridge_jar_sha256)} · Bridge-Zustand: ${experimentText(p.bridge_state)} · Pilot-Fingerabdruck: ${experimentShort(p.pilot_fingerprint)}`);
+    `Engine-Pin: ${experimentShort(p.engine_pin)} · Bridge-JAR: ${experimentShort(p.bridge_jar_sha256)} · Bridge-Zustand: ${experimentText(p.bridge_state)} · Pilot-Fingerabdruck: ${experimentShort(p.pilot_fingerprint)} · Code: ${codeText} · Manifest: ${experimentShort(manifest.manifest_sha256)}`);
 }
 
 // Whether the route already says the server will refuse the adoption (main moved off the base).
@@ -513,7 +516,37 @@ function experimentDetailView(h, detail, ctx) {
     experimentFinding(h, detail, ctx.zahlen),
     experimentDecideBlock(h, detail, ctx),
     experimentDecision(h, detail, ctx.labels, ctx),
+    experimentVerification(h, detail, ctx),
     experimentExport(h, detail));
+}
+
+function experimentVerification(h, detail, ctx) {
+  const v = detail.verification || null;
+  const statusBox = h("span", { class: v && v.status === "ABWEICHUNG" ? "verify-badge verify-mismatch" : (v && v.status === "REPRODUZIERT" ? "verify-badge verify-ok" : "muted") },
+    v ? v.label : "Reproduzierbarkeit noch nicht geprüft.");
+  const seedsBox = v && Array.isArray(v.mismatched_seeds) && v.mismatched_seeds.length
+    ? h("span", { class: "muted" }, ` Abweichende Seeds: ${v.mismatched_seeds.join(", ")}`)
+    : null;
+  const msg = h("span", { class: "muted" });
+  const btn = ctx && ctx.api ? h("button", {
+    type: "button",
+    class: "small",
+    onclick: async () => {
+      btn.disabled = true;
+      msg.textContent = " prüft …";
+      try {
+        const res = await ctx.api(`/api/experiments/${encodeURIComponent(detail.experiment_id)}/verify-replay`, { method: "POST", body: JSON.stringify({}) });
+        statusBox.textContent = res.label || "geprüft";
+        statusBox.className = res.status === "ABWEICHUNG" ? "verify-badge verify-mismatch" : (res.status === "REPRODUZIERT" ? "verify-badge verify-ok" : "muted");
+        msg.textContent = Array.isArray(res.mismatched_seeds) && res.mismatched_seeds.length ? ` Abweichende Seeds: ${res.mismatched_seeds.join(", ")}` : "";
+      } catch (err) {
+        msg.textContent = ` ${StudioUI.germanError(err)}`;
+      } finally {
+        btn.disabled = false;
+      }
+    },
+  }, "Reproduzierbarkeit prüfen") : null;
+  return h("div", { class: "experiment-verify-row" }, statusBox, seedsBox, btn, msg);
 }
 
 async function experimentOpen(target, key, ctx) {
