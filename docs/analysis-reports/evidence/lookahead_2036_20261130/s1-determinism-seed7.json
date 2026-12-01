@@ -1,0 +1,22 @@
+{
+ "seed": 7,
+ "first": {
+  "ended": "game_over",
+  "winner_seats": [
+   3
+  ],
+  "decisions": 4289,
+  "wall_s": 34.0
+ },
+ "replay": {
+  "ended": "game_over",
+  "winner_seats": [
+   3
+  ],
+  "decisions": 4289,
+  "wall_s": 22.2
+ },
+ "same_answers_asked": true,
+ "same_winners": true,
+ "decisions": 4289
+}

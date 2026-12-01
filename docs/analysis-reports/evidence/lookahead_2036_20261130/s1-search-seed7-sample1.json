@@ -1,0 +1,43 @@
+{
+ "seed": 7,
+ "recorded_game": {
+  "ended": "game_over",
+  "winner_seats": [
+   3
+  ],
+  "decisions": 4289,
+  "wall_s": 22.5
+ },
+ "horizon_turns": 4,
+ "branch_points": [
+  {
+   "decision": 200,
+   "turn": 6,
+   "phase": "precombat_main",
+   "pilot_choice": [
+    "Forest \u2014 Play Forest"
+   ],
+   "candidates": [
+    {
+     "label": "Pass priority",
+     "chosen_by_pilot": false,
+     "ended": "horizon",
+     "score": 1.13,
+     "wall_s": 7.1
+    },
+    {
+     "label": "Island \u2014 {T}: Add {U}.",
+     "chosen_by_pilot": false,
+     "ended": "horizon",
+     "score": 1.2,
+     "wall_s": 7.3
+    }
+   ],
+   "search_choice": "Island \u2014 {T}: Add {U}.",
+   "search_differs": true
+  }
+ ],
+ "note": "rollouts use the real library order; board_score is a plain proxy",
+ "rollouts": 2,
+ "rollout_wall_s_median": 7.2
+}
