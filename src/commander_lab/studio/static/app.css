@@ -328,3 +328,6 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;background:var(--pane
 .compare-axis-chip{display:inline-flex;align-items:center;gap:4px;font-size:0.85rem}
 .worker-outlier-row{background:var(--panel-alt,var(--bg));font-weight:700}
 .worker-outlier-badge{border-color:var(--bad);color:var(--bad)}
+.control-arms-box{border:1px solid var(--line);padding:var(--s2);border-radius:4px;margin-top:var(--s2)}
+.control-arms-list{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
+.control-gate-warn{border-left:3px solid var(--warn)}
