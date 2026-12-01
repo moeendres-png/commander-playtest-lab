@@ -273,7 +273,8 @@ def test_combat_preview_static_wiring_and_security_hygiene() -> None:
     for token in (
         ".combat-preview",
         ".combat-preview.uncertain",
-        ".seat-life-preview",
+        ".life.projected",
+        ".life-current",
         ".badge.preview-dies",
     ):
         assert token in css
