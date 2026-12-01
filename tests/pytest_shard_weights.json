@@ -88,6 +88,7 @@
     "tests/unit/test_eff11_claim_ledger.py": 3.4,
     "tests/unit/test_eff12_gh_broker.py": 2.0,
     "tests/unit/test_eff13_lock_guard.py": 1.8,
+    "tests/unit/test_eff23_interrupt_routing_1976.py": 0.5,
     "tests/unit/test_engine_process_manager_full_game_handshake.py": 0.1,
     "tests/unit/test_engine_verify_cli.py": 1.6,
     "tests/unit/test_engine_verify_required_capability_set.py": 0.5,
