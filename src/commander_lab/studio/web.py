@@ -1918,12 +1918,8 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         store = open_store()
         try:
             return control_campaign.campaign_status(store, games_home(), campaign_id)
-        except KeyError as error:
+        except (KeyError, ValueError, control_campaign.CampaignRefused) as error:
             raise HTTPException(404, "unknown campaign") from error
-        except ValueError as error:
-            raise HTTPException(422, str(error)) from error
-        except control_campaign.CampaignRefused as error:
-            raise HTTPException(404, str(error)) from error
         finally:
             store.close()
 

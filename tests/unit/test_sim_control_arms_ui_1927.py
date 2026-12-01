@@ -40,6 +40,9 @@ def test_campaign_http_routes_404_and_422_validation(tmp_path: Path) -> None:
     r_missing = client.get("/api/campaigns/camp-does-not-exist", headers=HEADERS)
     assert r_missing.status_code == 404
 
+    r_short = client.get("/api/campaigns/x", headers=HEADERS)
+    assert r_short.status_code == 404
+
     r_bad = client.post("/api/campaigns", headers=HEADERS, json={"invalid": True})
     assert r_bad.status_code == 422
 
