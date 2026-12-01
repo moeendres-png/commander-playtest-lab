@@ -9,10 +9,17 @@ games 136 of 2,948 payments ended in "Cancel mana payment".
 This module answers one question about an offer: after which of the offered options can the
 rest of the cost still be paid? It reads only what the engine shows (the unpaid cost, the pool
 and the text of each mana ability) and makes no legality claim; the engine still accepts or
-refuses whatever is chosen. Anything it cannot read (a cost it does not know, an ability that
-taps another creature, a count that depends on counters) makes it answer None, and the caller
-keeps its existing choice. Where it cannot be sure it is optimistic, so a dead end it reports is
-a dead end.
+refuses whatever is chosen. Anything it cannot read (a cost it does not know, a count that
+depends on counters) makes it answer None, and the caller keeps its existing choice. Where it
+cannot be sure it is optimistic, so a dead end it reports is a dead end.
+
+#2053 widened two readings, both measured on the #1524 audit games (29,315 payment offers, of
+which the model could not judge 8,149): a cost that taps another creature (1,736 offers) is
+read with that creature as an untracked resource -- the affordability guard, which counts the
+creatures actually standing, still refuses the pick when there is none to tap -- and "any
+color that a land an opponent controls could produce" (6,468 offers) is read as any colour,
+the same optimism as the commander's-colour-identity wording. Both readings can only widen
+the completing set, so a reported dead end stays a dead end.
 """
 
 from __future__ import annotations
@@ -37,7 +44,8 @@ _NODE_CAP = 20000
 _FIXED_MANA = re.compile(r"add ((?:\{[wubrgc]\})+)", re.IGNORECASE)
 _ANY_COLOR = re.compile(
     r"add (one|two|three) mana of any (?:one )?colou?r"
-    r"(?: in your commander's colou?r identity)?",
+    r"(?: in your commander's colou?r identity"
+    r"| that a land an opponent controls could produce)?",
     re.IGNORECASE,
 )
 _COMBINATION = re.compile(
@@ -46,6 +54,11 @@ _COMBINATION = re.compile(
 )
 _SACRIFICE_COST = re.compile(r"sacrifice this \w+", re.IGNORECASE)
 _LIFE_COST = re.compile(r"pay \d+ life", re.IGNORECASE)
+# "Tap an untapped creature you control" beside the source's own {T} (Jaspera Sentinel,
+# Springleaf Drum): the tapped creature is a resource this model does not track (#2053).
+_TAP_CREATURE_COST = re.compile(
+    r"tap (?:an?|one|two|three|\d+) untapped creatures? you control", re.IGNORECASE
+)
 
 Pip = frozenset[str]
 # generic mana still owed, the coloured and hybrid pips still owed, mana in the pool by type
@@ -152,6 +165,12 @@ def parse_ability(option: Mapping[str, object]) -> Ability | None:
         if token.casefold() == "{t}" or _SACRIFICE_COST.fullmatch(token):
             consumes_source = True
         elif _LIFE_COST.fullmatch(token):
+            continue
+        elif _TAP_CREATURE_COST.fullmatch(token):
+            # Read optimistically: the model does not track the other creature, so the
+            # ability counts like any other source-consuming one. An ability whose ONLY
+            # cost is tapping creatures still falls to the consumes_source gate below --
+            # nothing would bound how often it could be used.
             continue
         elif token.startswith("{") and token.endswith("}") and _SYMBOL.fullmatch(token):
             read = _cost_symbol(token[1:-1])

@@ -362,3 +362,224 @@ def test_the_pilot_view_carries_the_actors_commander_damage() -> None:
     }
     assert dealt["opponent-1"] == {"Isamaru, Hound of Konda": 6.0}
     assert dealt["opponent-2"] == {}
+
+
+# --- #2053: free choices among graveyard cards, and the convoke tap -----------------------------
+#
+# Measured on the 48 finished #1524 audit games. The value model saturates for these target
+# kinds, so every graveyard card scored alike and the pick among them was the seeded tie-break:
+# recursion took a land over a creature in 57 of 165 decisions, Scavenging Ooze took a
+# non-creature over a creature in 93 of 188, and a forced exile from the actor's own graveyard
+# ate a real card over a land in 56 of 79. Convoke taps spent a strictly more valuable creature
+# than the cheapest on offer in 54 of 104 (mean excess 5.1 entry-value units).
+
+
+def _grave(object_id: str, name: str) -> dict[str, Any]:
+    return _option(object_id, "target", name, name=name, object_id=object_id, zone="graveyard")
+
+
+def _bury(state: dict[str, Any], seat: int, *cards: tuple[str, str]) -> None:
+    for object_id, name in cards:
+        state["players"][seat]["graveyard"].append({"object_id": object_id, "name": name})
+
+
+def _grave_request(
+    outcome: str,
+    options: list[dict[str, Any]],
+    state: dict[str, Any],
+    *,
+    source: str,
+    prompt: str,
+) -> dict[str, Any]:
+    request = _target_request(outcome, options, state, source=source)
+    request["prompt"] = prompt
+    return request
+
+
+def test_recursion_from_the_own_graveyard_takes_the_most_valuable_card() -> None:
+    state = _state(step="precombat_main")
+    # The audit regime: a developed board saturates the value model, so the graveyard cards
+    # scored exactly alike (12.386 for a land and a 3/3 alike) and the tie-break decided.
+    _strong_actor(state)
+    _bury(
+        state,
+        0,
+        ("gy-plains", "Plains"),
+        ("gy-expanse", "Terramorphic Expanse"),
+        ("gy-construct", "Containment Construct"),
+        ("gy-spirit", "Selfless Spirit"),
+        ("gy-guardian", "Guardian of Faith"),
+    )
+    options = [
+        _grave("gy-plains", "Plains"),
+        _grave("gy-expanse", "Terramorphic Expanse"),
+        _grave("gy-construct", "Containment Construct"),
+        _grave("gy-spirit", "Selfless Spirit"),
+        _grave("gy-guardian", "Guardian of Faith"),
+    ]
+    request = _grave_request(
+        "putcreatureinplay",
+        options,
+        state,
+        source="Sun Titan",
+        prompt="Select a permanent card with mana value 3 or less from your graveyard",
+    )
+    # Offset 2 reproduces the audit pick on the old code (the tie-break took the land).
+    request["decision_offset"] = 2
+    request["decision_id"] = "opaque-target-2"
+    assert _choose(request) == ["gy-guardian"]
+
+
+def test_a_return_to_hand_takes_the_most_valuable_card() -> None:
+    state = _state(step="precombat_main")
+    _bury(
+        state,
+        0,
+        ("gy-plains", "Plains"),
+        ("gy-expanse", "Terramorphic Expanse"),
+        ("gy-spirit", "Selfless Spirit"),
+    )
+    options = [
+        _grave("gy-plains", "Plains"),
+        _grave("gy-expanse", "Terramorphic Expanse"),
+        _grave("gy-spirit", "Selfless Spirit"),
+    ]
+    request = _grave_request(
+        "returntohand",
+        options,
+        state,
+        source="Eternal Witness",
+        prompt="Select a card from your graveyard",
+    )
+    assert _choose(request) == ["gy-spirit"]
+
+
+def test_a_forced_exile_from_the_own_graveyard_gives_up_a_land() -> None:
+    state = _state(step="precombat_main")
+    _bury(
+        state,
+        0,
+        ("gy-baloths", "Rampaging Baloths"),
+        ("gy-guardian", "Guardian of Faith"),
+        ("gy-construct", "Containment Construct"),
+        ("gy-spirit", "Selfless Spirit"),
+        ("gy-expanse", "Terramorphic Expanse"),
+        ("gy-forest", "Forest"),
+    )
+    options = [
+        _grave("gy-baloths", "Rampaging Baloths"),
+        _grave("gy-guardian", "Guardian of Faith"),
+        _grave("gy-construct", "Containment Construct"),
+        _grave("gy-spirit", "Selfless Spirit"),
+        _grave("gy-expanse", "Terramorphic Expanse"),
+        _grave("gy-forest", "Forest"),
+    ]
+    request = _grave_request(
+        "exile",
+        options,
+        state,
+        source="Augusta, Order Returned",
+        prompt="Select a card from your graveyard",
+    )
+    assert _choose(request)[0] in {"gy-expanse", "gy-forest"}
+
+
+def test_an_exile_with_a_creature_rider_takes_the_creature_from_an_opponents_graveyard() -> None:
+    state = _state(step="precombat_main")
+    # The audit regime again (I014, turn 58): the owner's board saturates the value model.
+    _give(
+        state,
+        1,
+        _perm("their-big", "Bronze Guardian", 11, 5),
+        _perm("their-big-2", "Bronze Guardian", 11, 5),
+        _perm("their-big-3", "Bronze Guardian", 11, 5),
+    )
+    _bury(
+        state,
+        1,
+        ("gy-plains", "Plains"),
+        ("gy-expanse", "Terramorphic Expanse"),
+        ("gy-spirit", "Selfless Spirit"),
+        ("gy-ao", "Ao, the Dawn Sky"),
+    )
+    options = [
+        _grave("gy-plains", "Plains"),
+        _grave("gy-expanse", "Terramorphic Expanse"),
+        _grave("gy-spirit", "Selfless Spirit"),
+        _grave("gy-ao", "Ao, the Dawn Sky"),
+    ]
+    request = _grave_request(
+        "benefit",
+        options,
+        state,
+        source="Scavenging Ooze",
+        prompt="Select a card from a graveyard",
+    )
+    assert _choose(request) == ["gy-ao"]
+
+
+def test_an_exile_with_a_creature_rider_spends_the_cheaper_own_creature() -> None:
+    state = _state(step="precombat_main")
+    _bury(state, 0, ("gy-guardian", "Guardian of Faith"), ("gy-spirit", "Selfless Spirit"))
+    options = [_grave("gy-guardian", "Guardian of Faith"), _grave("gy-spirit", "Selfless Spirit")]
+    request = _grave_request(
+        "benefit",
+        options,
+        state,
+        source="Scavenging Ooze",
+        prompt="Select a card from a graveyard",
+    )
+    assert _choose(request) == ["gy-spirit"]
+
+
+def test_a_graveyard_pick_without_the_exile_wording_uses_the_side_reading() -> None:
+    # No source text promises an exile or a rider, so a graveyard card is read like a
+    # battlefield one: a beneficial effect does not pick the opponent's most valuable card.
+    state = _state(step="precombat_main")
+    _bury(state, 1, ("gy-plains", "Plains"), ("gy-ao", "Ao, the Dawn Sky"))
+    options = [_grave("gy-plains", "Plains"), _grave("gy-ao", "Ao, the Dawn Sky")]
+    request = _grave_request(
+        "benefit",
+        options,
+        state,
+        source="Some Spell",
+        prompt="Select a card from a graveyard",
+    )
+    assert _choose(request) == ["gy-plains"]
+
+
+def _convoke_request(state: dict[str, Any], *, prompt: str) -> dict[str, Any]:
+    options = [
+        _permanent("bf-baloth", "Thunderfoot Baloth"),
+        _permanent("bf-spirit", "Selfless Spirit"),
+        _permanent("bf-soldier", "Soldier Token"),
+        _permanent("bf-saproling", "Saproling Token"),
+    ]
+    request = _target_request("benefit", options, state, source="Conclave Tribunal")
+    request["prompt"] = prompt
+    return request
+
+
+def _convoke_board() -> dict[str, Any]:
+    state = _state(step="precombat_main")
+    _give(
+        state,
+        0,
+        _perm("bf-baloth", "Thunderfoot Baloth", 5, 5),
+        _perm("bf-spirit", "Selfless Spirit", 2, 1),
+        _perm("bf-soldier", "Soldier Token", 1, 1),
+        _perm("bf-saproling", "Saproling Token", 1, 1),
+    )
+    return state
+
+
+def test_a_convoke_tap_is_paid_with_the_cheapest_creature() -> None:
+    request = _convoke_request(_convoke_board(), prompt="Select a creature to tap for convoke")
+    assert _choose(request)[0] in {"bf-soldier", "bf-saproling"}
+
+
+def test_the_same_board_without_the_convoke_prompt_keeps_the_old_pick() -> None:
+    # Control: the cheapest-first order belongs to the convoke cost prompt alone; a plain
+    # beneficial target on the same board still takes the most valuable own permanent.
+    request = _convoke_request(_convoke_board(), prompt="Select a target")
+    assert _choose(request) == ["bf-baloth"]
