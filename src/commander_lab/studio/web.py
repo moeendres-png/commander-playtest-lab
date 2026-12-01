@@ -458,6 +458,15 @@ class WithdrawBody(BaseModel):
     note: str = Field(default="", max_length=1000)
 
 
+class ImportPreviewBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(default="", max_length=50000)
+    commander: str | None = Field(default=None, max_length=200)
+    partner: str | None = Field(default=None, max_length=200)
+    companion: str | None = Field(default=None, max_length=200)
+
+
 class VerifyReplayBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -3155,6 +3164,24 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         try:
             rows = list_rows(store, _cards(body.cards))
             return engine_check.check_rows(rows, games_home())
+        finally:
+            store.close()
+
+    @app.post("/api/decks/import-preview")
+    def deck_import_preview_route(body: ImportPreviewBody) -> dict[str, object]:
+        """Live deck import preview with explicit Commander/Partner/Companion & fixable error rows (#1919)."""
+        from . import import_legality
+
+        store = open_store()
+        try:
+            return import_legality.preview_import_legality(
+                store,
+                games_home(),
+                text=body.text,
+                commander=body.commander,
+                partner=body.partner,
+                companion=body.companion,
+            )
         finally:
             store.close()
 

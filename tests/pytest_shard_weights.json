@@ -219,6 +219,7 @@
     "tests/unit/test_play_english_prompts_1826.py": 0.3,
     "tests/unit/test_play_english_strings.py": 2.3,
     "tests/unit/test_play_hand_fan_zoom_playability_1819_1820.py": 0.3,
+    "tests/unit/test_play_import_legality_1919.py": 0.8,
     "tests/unit/test_play_near_hand_dock_1936.py": 0.6,
     "tests/unit/test_play_phase_bar_decision_bar_1822_1823.py": 0.3,
     "tests/unit/test_play_precommit_undo_1946.py": 0.7,
