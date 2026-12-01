@@ -30,7 +30,14 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Final, Literal, cast
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 from . import paired_comparison, paired_series, start_gate
 from .deck_series import (
@@ -49,6 +56,24 @@ from .games import games_folder
 from .launch import _precons, bridge_jar_sha256, engine_state
 from .pilot_fingerprint import pilot_fingerprint
 from .play import POLICY_VERSION, snapshot_deck_hash
+from .run_modes import (
+    RUN_MODE_PRESETS as RUN_MODE_PRESETS,
+)
+from .run_modes import (
+    RunMode as RunMode,
+)
+from .run_modes import (
+    StopRule as StopRule,
+)
+from .run_modes import (
+    apply_run_mode_preset as apply_run_mode_preset,
+)
+from .run_modes import (
+    infer_run_mode as infer_run_mode,
+)
+from .run_modes import (
+    method_declaration as method_declaration,
+)
 from .store import StudioStore, now_utc
 from .table_spec import TableSpec, table_hash
 
@@ -92,11 +117,19 @@ class ExperimentPlan(BaseModel):
         default=paired_comparison.DEFAULT_SIGNIFICANCE_LEVEL, gt=0.0, lt=0.5
     )
     first_seed: int = Field(ge=0, le=2_000_000_000)
-    stop_rule: Literal["obf_looks"] = "obf_looks"
+    stop_rule: StopRule = "obf_looks"
+    run_mode: RunMode | None = None
     #: Values the plan registered earlier (output of ``registered_fingerprints``, #1926). The
     #: start gate compares them with the ones recomputed at the start. Excluded from the dump,
     #: so the key never enters ``plan_sha``: a plan without it hashes exactly as before.
     expected_fingerprints: dict[str, str | None] | None = Field(default=None, exclude=True)
+
+    @model_serializer(mode="wrap")
+    def _serialize_plan(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
+        data = handler(self)
+        if isinstance(data, dict) and data.get("run_mode") is None:
+            data.pop("run_mode", None)
+        return dict(data)
 
     @model_validator(mode="after")
     def _check_variants(self) -> ExperimentPlan:

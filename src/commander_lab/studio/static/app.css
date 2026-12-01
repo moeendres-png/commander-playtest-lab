@@ -310,3 +310,6 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;background:var(--pane
 
 .low-n-dim{opacity:0.6}
 .outcomes-bias-warn{border-left:3px solid var(--warn)}
+.mode-badge-explore{font-weight:800;border-color:var(--warn)}
+.mode-badge-estimate{font-weight:700}
+.mode-badge-decide{font-weight:700}

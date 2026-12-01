@@ -85,6 +85,8 @@ def build_run_report(
             "question": detail["question"],
             "question_kind": experiment.get("question_kind") if experiment else None,
             "purpose": detail["purpose"],
+            "run_mode": detail.get("run_mode"),
+            "method_declaration": detail.get("method_declaration"),
             "deck_id": detail["deck_id"],
         },
         "plan": {
@@ -585,6 +587,11 @@ def render_report_html(report: Mapping[str, object]) -> str:
         if isinstance(seat_curve, Mapping) and seat_curve
         else ""
     )
+    method_decl = question.get("method_declaration")
+    mode_badge = (
+        method_decl.get("badge") if isinstance(method_decl, Mapping) else question.get("run_mode")
+    )
+    mode_summary = method_decl.get("summary") if isinstance(method_decl, Mapping) else None
     return f"""<!DOCTYPE html>
 <html lang="de">
 <head>
@@ -607,7 +614,7 @@ footer {{ color: #555; font-size: 0.85rem; }}
 <p>{_esc(FRAMING_SENTENCE)}</p>
 {statement_html}
 {_section("Lauf", _row("Experiment-ID", run.get("experiment_id")) + _row("Serien-ID", run.get("series_id")) + _row("Status", run.get("status_text")) + _row("Zählt als Ergebnis", run.get("counts_as_result")) + _row("Erstellt", run.get("created_at")) + _row("Plan-Stand", run.get("plan_state")))}
-{_section("Frage und Plan", _row("Frage", question.get("question")) + _row("Frage-Art", question.get("question_kind")) + _row("Modus (purpose)", question.get("purpose")) + _row("Deck", question.get("deck_id")) + _row("plan_sha", plan.get("plan_sha")) + _row("table_hash", plan.get("table_hash")) + _row("Budget (Paare)", plan_fields.get("budget_pairs")) + _row("Look alle (Paare)", plan_fields.get("look_every_pairs")) + _row("Schwelle (pp)", plan_fields.get("threshold_pp")) + _row("Signifikanz-Niveau", plan_fields.get("significance_level")) + _row("Stopp-Regel", plan_fields.get("stop_rule")) + _row("Seeds (erster/letzter/Anzahl)", f"{_val(seeds.get('first'))} / {_val(seeds.get('last'))} / {_val(seeds.get('count'))}", raw_html=True) + _row("Getestete Sitze", plan.get("tested_seats")) + _row("Tischgröße (geprüft)", results.get("table_size")) + _row("Entscheidung", decision.get("decision_text")) + _row("Entscheidung am", decision.get("decision_at")))}
+{_section("Frage und Plan", _row("Frage", question.get("question")) + _row("Frage-Art", question.get("question_kind")) + _row("Modus (purpose)", question.get("purpose")) + _row("Lauf-Modus", mode_badge) + _row("Methoden-Deklaration", mode_summary) + _row("Deck", question.get("deck_id")) + _row("plan_sha", plan.get("plan_sha")) + _row("table_hash", plan.get("table_hash")) + _row("Budget (Paare)", plan_fields.get("budget_pairs")) + _row("Look alle (Paare)", plan_fields.get("look_every_pairs")) + _row("Schwelle (pp)", plan_fields.get("threshold_pp")) + _row("Signifikanz-Niveau", plan_fields.get("significance_level")) + _row("Stopp-Regel", plan_fields.get("stop_rule")) + _row("Seeds (erster/letzter/Anzahl)", f"{_val(seeds.get('first'))} / {_val(seeds.get('last'))} / {_val(seeds.get('count'))}", raw_html=True) + _row("Getestete Sitze", plan.get("tested_seats")) + _row("Tischgröße (geprüft)", results.get("table_size")) + _row("Entscheidung", decision.get("decision_text")) + _row("Entscheidung am", decision.get("decision_at")))}
 {arms_section}
 {_section("Policies", _row("Piloten-Fingerabdruck", policies.get("pilot_fingerprint")) + _row("Piloten", policies.get("pilots")) + _row("Tabellen-Pilot (Plan)", policies.get("table_pilot")))}
 {_section("Ergebnisse", _row("Paare abgeschlossen (n/N)", pairs_text, raw_html=True) + _row("Paare versucht", results.get("pairs_attempted")) + _row("Differenz (pp)", results.get("difference_pp")) + _row("Differenz CI95 (pp)", _interval(results.get("difference_ci95_pp")), raw_html=True) + _row("Entscheidungs-CI (pp)", _interval(results.get("decision_ci_pp")), raw_html=True) + _row("Entscheidungs-Niveau (%)", results.get("decision_level_pct")) + _row("Stopp-Grund", results.get("stop_reason")) + _row("Fehler", results.get("error")))}

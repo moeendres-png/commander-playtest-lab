@@ -16,6 +16,11 @@
 // DOM only through h() and text nodes; numbers only through StudioUI.num.
 
 const EXPERIMENT_PURPOSE_TEXT = { exploration: "Erkundung", confirmation: "Bestätigung", control: "Kontrolle" };
+const EXPERIMENT_RUN_MODE_META = {
+  decide: { label: "Entscheiden", badge: "ENTSCHEIDEN", cls: "pill mode-badge-decide", showsSignificance: true },
+  estimate: { label: "Schätzen", badge: "SCHÄTZEN", cls: "pill mode-badge-estimate", showsSignificance: false },
+  explore: { label: "Erkunden", badge: "ERKUNDUNG", cls: "pill warn mode-badge-explore", showsSignificance: false },
+};
 const EXPERIMENT_KIND_TEXT = { package: "Paket", axis: "Bauachse", single_swap: "Einzeltausch" };
 const EXPERIMENT_PLAN_STATE = {
   intact: ["pill good", "Plan intakt (Plan-SHA passt zum Index)"],
@@ -293,8 +298,14 @@ function experimentPlan(h, detail) {
   const seedText = seeds.first === null || seeds.first === undefined
     ? "unbekannt"
     : `${String(seeds.first)} bis ${seeds.last === null || seeds.last === undefined ? "unbekannt" : String(seeds.last)} (${StudioUI.num(seeds.count)} Seeds)`; // seeds are ids: no thousands dots
+  const decl = detail && detail.method_declaration && typeof detail.method_declaration === "object"
+    ? detail.method_declaration
+    : null;
+  const modeKey = (decl && decl.mode) || (detail && detail.run_mode) || (detail && detail.purpose === "exploration" ? "explore" : (plan && plan.stop_rule === "fixed_n" ? "estimate" : "decide"));
+  const modeMeta = EXPERIMENT_RUN_MODE_META[modeKey] || EXPERIMENT_RUN_MODE_META.decide;
   const items = [
-    h("div", {}, h("span", { class: cls }, text)),
+    h("div", {}, h("span", { class: cls }, text), " ", h("span", { class: modeMeta.cls }, (decl && decl.badge) || modeMeta.badge)),
+    decl && decl.summary ? h("div", { class: "muted" }, `Methode: ${decl.summary}`) : null,
     h("div", {}, `Zweck: ${experimentPurpose(detail.purpose)}`),
     h("div", {}, `Seeds: ${seedText}`),
     h("div", {}, experimentTableText(detail)),

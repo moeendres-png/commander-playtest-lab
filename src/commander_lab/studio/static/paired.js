@@ -1082,6 +1082,16 @@ function renderPairedComparisonSection(body, deps) {
   const seedInput = h("input", { type: "number", value: "1000", class: "seed-input", id: "paired-seed-input" });
   const thresholdInput = h("input", { type: "number", value: "0", step: "0.5", class: "seed-input", id: "paired-threshold-input" });
   const workersInput = h("input", { type: "number", value: "4", min: "1", max: "16", class: "seed-input", id: "paired-workers-input" });
+  const modePresets = {
+    decide: { label: "Entscheiden (sequentiell, Schwelle + Looks, Selbst-Stopp)", look: "4" },
+    estimate: { label: "Schätzen (festes n, Schätzwert ± CI, kein Signifikanz-Label)", look: null },
+    explore: { label: "Erkunden (kleines Budget, dauerhaft als ERKUNDUNG markiert)", look: "4" },
+  };
+  const modeSelect = h("select", { id: "paired-mode-select" },
+    h("option", { value: "decide" }, "Entscheiden"),
+    h("option", { value: "estimate" }, "Schätzen"),
+    h("option", { value: "explore" }, "Erkunden"));
+  const modeNote = h("p", { class: "note note-compact", id: "paired-mode-note" }, modePresets.decide.label);
   const gamesPerJvmInput = h("input", { type: "number", value: "16", min: "1", max: "24", class: "seed-input", id: "paired-games-per-jvm-input" });
   const targetInput = h("input", { type: "number", value: "5", min: "1", max: "100", step: "0.5", class: "seed-input", id: "paired-target-input" });
   const rotateCheck = h("input", { type: "checkbox", checked: true, id: "paired-rotate-check" });
@@ -1119,6 +1129,26 @@ function renderPairedComparisonSection(body, deps) {
   rotateCheck.addEventListener("change", () => { fillBudgets(tableSeats(), rotateCheck.checked); updateEstimate(); refreshPlan(); });
   thresholdInput.addEventListener("change", refreshPlan);
   targetInput.addEventListener("change", refreshPlan);
+  const applyModeToForm = () => {
+    const preset = modePresets[modeSelect.value] || modePresets.decide;
+    modeNote.textContent = preset.label;
+    if (modeSelect.value === "estimate") {
+      lookSelect.disabled = true;
+      lookSelect.title = "Festes n (kein Zwischen-Stopp im Schätz-Modus)";
+    } else {
+      lookSelect.disabled = false;
+      lookSelect.title = "";
+      if (preset.look && Array.from(lookSelect.options).some((o) => o.value === preset.look)) {
+        lookSelect.value = preset.look;
+      }
+      if (modeSelect.value === "explore" && budgetSelect.options.length) {
+        budgetSelect.value = budgetSelect.options[0].value;
+        updateEstimate();
+      }
+    }
+    refreshPlan();
+  };
+  modeSelect.addEventListener("change", applyModeToForm);
   workersInput.addEventListener("change", updateEstimate);
   workersInput.addEventListener("input", updateEstimate);
   updateTable();
@@ -1149,7 +1179,9 @@ function renderPairedComparisonSection(body, deps) {
           // the usual four-seat table is named by its pod as before; another size is sent explicitly
           ...(tableSeats() === PAIRED_DEFAULT_SEATS ? {} : { table_size: tableSeats() }),
           budget_pairs: parseInt(budgetSelect.value, 10),
-          look_every_pairs: parseInt(lookSelect.value, 10),
+          look_every_pairs: modeSelect.value === "estimate"
+            ? (parseInt(budgetSelect.value, 10) || 40)
+            : (parseInt(lookSelect.value, 10) || 4),
           base_seed: parseInt(seedInput.value, 10),
           rotate_seats: rotateCheck.checked,
           threshold_pp: parseFloat(thresholdInput.value) || 0.0,
@@ -1170,6 +1202,7 @@ function renderPairedComparisonSection(body, deps) {
     h("label", {}, "Variante (B)", varSelect),
     h("label", {}, "Gegnertisch", podSelect),
     h("label", {}, "Tischgröße", tableSelect),
+    h("label", {}, "Lauf-Modus", modeSelect),
     h("label", {}, "Budget", budgetSelect),
     h("label", {}, "Sequential-Look", lookSelect),
     h("label", {}, "Schwelle (pp)", thresholdInput),
@@ -1183,7 +1216,7 @@ function renderPairedComparisonSection(body, deps) {
 
   const monSlot = h("div", { id: "paired-monitor-slot" });
   const histSlot = h("div", { id: "paired-history-slot" });
-  pBox.append(form, ...(tableNote ? [tableNote] : []), estLine, planBox, monSlot, histSlot);
+  pBox.append(form, modeNote, ...(tableNote ? [tableNote] : []), estLine, planBox, monSlot, histSlot);
 
   body.append(pBox, renderReadinessAuditBox(h, deps));
   refreshPairedSlots(deps);
