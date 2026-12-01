@@ -224,6 +224,7 @@
     "tests/unit/test_play_near_hand_dock_1936.py": 0.6,
     "tests/unit/test_play_phase_bar_decision_bar_1822_1823.py": 0.3,
     "tests/unit/test_play_precommit_undo_1946.py": 0.7,
+    "tests/unit/test_play_ux_full_1935_1955.py": 0.4,
     "tests/unit/test_playgroup_wave1_import_1556.py": 0.2,
     "tests/unit/test_play_scale_theatre_1952.py": 0.6,
     "tests/unit/test_play_snapshot_store_1934.py": 0.4,

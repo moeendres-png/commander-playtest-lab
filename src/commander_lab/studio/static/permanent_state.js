@@ -25,6 +25,49 @@ const StudioPermanentState = (() => {
     return { ownerSeat: owner, controllerSeat: controller, text: `⇄ S${owner + 1}` };
   }
 
+  function exactStateKey(card) {
+    const c = card || {};
+    const countersKey = c.counters ? Object.keys(c.counters).sort().map((t) => [t, c.counters[t]]) : null;
+    const attKey = Array.isArray(c.attachments)
+      ? c.attachments.map((a) => (a && (a.name || a.object_id)) || "").sort()
+      : null;
+    const seatKey = (s) => (Number.isInteger(s) ? s : null);
+    return JSON.stringify([
+      c.name,
+      Boolean(c.tapped),
+      c.power,
+      c.toughness,
+      c.damage,
+      countersKey,
+      isFaceDown(c) ? (c.object_id || "face-down") : null,
+      seatKey(c.owner_seat),
+      seatKey(c.controller_seat),
+      Boolean(c.summoning_sick),
+      Boolean(c.is_token),
+      Boolean(c.phased_out),
+      attKey,
+    ]);
+  }
+
+  function extractZoneCastables(options, commanderTax) {
+    const list = Array.isArray(options) ? options : [];
+    const tax = Number.isFinite(Number(commanderTax)) ? Number(commanderTax) : 0;
+    const out = { EXILE: [], GRAVEYARD: [], COMMAND: [] };
+    for (const opt of list) {
+      if (!opt || typeof opt !== "object") continue;
+      const rawZone = opt.source_zone || (opt.metadata && opt.metadata.source_zone) || "";
+      const zone = String(rawZone).toUpperCase();
+      if (zone !== "EXILE" && zone !== "GRAVEYARD" && zone !== "COMMAND") continue;
+      out[zone].push({
+        label: opt.label || opt.name || "Cast",
+        zone,
+        actionId: opt.action_id || opt.option_id || null,
+        taxLabel: zone === "COMMAND" && tax > 0 ? `+${tax} tax` : null,
+      });
+    }
+    return out;
+  }
+
   // card: a frame permanent; creature: whether the page treats it as a creature (type line from the card data)
   function tileModel(card, creature) {
     const c = card || {};
@@ -37,10 +80,14 @@ const StudioPermanentState = (() => {
       counters: counterPills(c.counters),
       faceDown: isFaceDown(c),
       ownerMarker: ownerMarker(c),
+      summoningSick: Boolean(c.summoning_sick),
+      isToken: Boolean(c.is_token),
+      phasedOut: Boolean(c.phased_out),
+      attachments: Array.isArray(c.attachments) ? c.attachments : [],
     };
   }
 
-  return { FACE_DOWN_NAME, isFaceDown, counterPills, ownerMarker, tileModel };
+  return { FACE_DOWN_NAME, isFaceDown, counterPills, ownerMarker, exactStateKey, extractZoneCastables, tileModel };
 })();
 if (typeof globalThis !== "undefined") globalThis.StudioPermanentState = StudioPermanentState;
 if (typeof module !== "undefined") module.exports = StudioPermanentState;
