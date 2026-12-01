@@ -11,6 +11,8 @@ the Owner can remove it when convenient.
 
 from __future__ import annotations
 
+import json
+import sqlite3
 from contextlib import suppress
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -143,40 +145,74 @@ def web_image_url(store: StudioStore, card_id: str, face: str = "front") -> str 
     return found[1] if found is not None else None
 
 
+def _parse_keywords(raw: object) -> list[str]:
+    """Parse stored Scryfall keywords (JSON list or comma text) into clean strings.
+
+    Same storage convention as in builder/combos: the ``scryfall_card.keywords``
+    column is TEXT holding a JSON list. A card without keywords yields an empty
+    list, never ``None`` — the game page reads the result as the card's printed
+    keywords (#2030).
+    """
+    if isinstance(raw, list):
+        return [str(item).strip() for item in raw if str(item).strip()]
+    if not raw:
+        return []
+    text = str(raw).strip()
+    if not text:
+        return []
+    if text.startswith("["):
+        try:
+            loaded = json.loads(text)
+            if isinstance(loaded, list):
+                return [str(item).strip() for item in loaded if str(item).strip()]
+        except ValueError:
+            pass
+    return [part.strip() for part in text.split(",") if part.strip()]
+
+
+def _public_card_row(row: sqlite3.Row) -> dict[str, object]:
+    """One ``public_card`` result row as a dict, keywords parsed into a list."""
+    card = dict(row)
+    card["keywords"] = _parse_keywords(card.get("keywords"))
+    return card
+
+
 def public_card(store: StudioStore, name: str) -> dict[str, object] | None:
     """Public facts of a card by its name (full name or front face), or ``None``.
 
     For cards outside the collection, such as the cards of the other seats in a game.
     Tokens ending in ' Token' fallback to their base card/token name and vice versa.
+    The stored ``keywords`` column is served parsed (a list of the card's printed
+    keyword names, #2030) — read-only, no schema change.
     """
     row = store.connection.execute(
         "SELECT oracle_id, name, mana_cost, mana_value, type_line, oracle_text, power, "
-        "toughness, image_front FROM scryfall_card WHERE name = :name OR front_name = :name "
-        "ORDER BY name = :name DESC LIMIT 1",
+        "toughness, image_front, keywords FROM scryfall_card WHERE name = :name OR "
+        "front_name = :name ORDER BY name = :name DESC LIMIT 1",
         {"name": name},
     ).fetchone()
     if row is not None:
-        return dict(row)
+        return _public_card_row(row)
     if name.endswith(" Token"):
         base_name = name[:-6].strip()
         row = store.connection.execute(
             "SELECT oracle_id, name, mana_cost, mana_value, type_line, oracle_text, power, "
-            "toughness, image_front FROM scryfall_card WHERE name = :name OR front_name = :name "
-            "ORDER BY name = :name DESC LIMIT 1",
+            "toughness, image_front, keywords FROM scryfall_card WHERE name = :name OR "
+            "front_name = :name ORDER BY name = :name DESC LIMIT 1",
             {"name": base_name},
         ).fetchone()
         if row is not None:
-            return dict(row)
+            return _public_card_row(row)
     elif not name.endswith(" Token"):
         token_name = f"{name} Token"
         row = store.connection.execute(
             "SELECT oracle_id, name, mana_cost, mana_value, type_line, oracle_text, power, "
-            "toughness, image_front FROM scryfall_card WHERE name = :name OR front_name = :name "
-            "ORDER BY name = :name DESC LIMIT 1",
+            "toughness, image_front, keywords FROM scryfall_card WHERE name = :name OR "
+            "front_name = :name ORDER BY name = :name DESC LIMIT 1",
             {"name": token_name},
         ).fetchone()
         if row is not None:
-            return dict(row)
+            return _public_card_row(row)
     return None
 
 

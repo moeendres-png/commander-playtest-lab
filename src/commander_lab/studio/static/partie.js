@@ -991,6 +991,31 @@ function showCardZoom(name, meta) {
       : "no free sources on the battlefield";
     details.append(h("div", { class: "card-zoom-reason" }, `Planned mana sources (preview): ${srcText}`));
   }
+  // Keyword reminders (#2030, N4): the zoom lists the card's printed keywords with the
+  // reminder sentences of the static reference table in keywords.js — the same table
+  // the tile badges use, so hover text and zoom text can never drift apart. The names
+  // resolve through printedKeywordNames with the tile's precedence: the frame card
+  // object the zoom was opened from (meta.frameCard, carried by the tile) first,
+  // then the facts, then the combat-extraction subset. The table is reference text,
+  // not engine data and not a complete rule; keywords granted by other cards are
+  // not published by the frame and are not listed. A keyword outside the table
+  // shows the honest note instead of a guessed sentence.
+  if (typeof StudioKeywords !== "undefined" && StudioKeywords.zoomModel) {
+    const kwNames = typeof printedKeywordNames === "function"
+      ? printedKeywordNames(meta && meta.frameCard ? meta.frameCard : null, name)
+      : StudioKeywords.resolveKeywords({ fact: state.facts[name] || null });
+    const kwEntries = StudioKeywords.zoomModel(kwNames || []);
+    if (kwEntries.length) {
+      const kwBox = h("div", { class: "card-zoom-keywords" });
+      kwBox.append(h("div", { class: "card-zoom-keywords-title" }, "Keywords — reminder text (reference, not the full rule)"));
+      for (const entry of kwEntries) {
+        kwBox.append(h("div", { class: "card-zoom-keyword" },
+          h("span", { class: "kw-name" }, entry.name),
+          h("span", { class: "kw-text" }, entry.text || (entry.kind === "ability-word" ? StudioKeywords.ABILITY_WORD_NOTE : StudioKeywords.NO_REMINDER_NOTE))));
+      }
+      details.append(kwBox);
+    }
+  }
   const actions = h("div", { class: "card-zoom-actions" });
   if (meta && typeof meta.onPlay === "function") {
     actions.append(h("button", {
@@ -1159,8 +1184,37 @@ function cardTile(name, options = {}) {
     const outClass = `badge preview-${combatOutcome.outcome === "dies" ? "dies" : (combatOutcome.outcome === "uncertain" ? "uncertain" : "survives")}`;
     el.append(h("span", { class: outClass, title: `Combat preview: ${combatOutcome.text}` }, `${combatOutcome.icon} ${combatOutcome.outcome === "dies" ? "Dies" : (combatOutcome.outcome === "uncertain" ? "Open" : "Survives")}`));
   }
+  // Keyword badges (#2030, N4): up to three printed keywords on the tile's lower edge,
+  // "+N" beyond that (the zoom lists all of them). Hover on a badge shows the
+  // reminder sentence of the static reference table in keywords.js — the same sentence
+  // the zoom lists, from the same table. A keyword without a table entry keeps its
+  // badge and carries the honest note the zoom prints next to its name (the
+  // no-reminder note, or the ability-word note) as title and aria-label instead of
+  // a sentence, so the missing explanation is never silent. The badges are display
+  // only: a click on them is the tile's click, no gesture of their own (the badge
+  // grammar of #1938 is not reinvented here).
+  const kwModel = Array.isArray(options.keywords) && typeof StudioKeywords !== "undefined" && StudioKeywords.badgeModel
+    ? StudioKeywords.badgeModel(options.keywords)
+    : null;
+  if (kwModel && kwModel.visible.length) {
+    const kwRow = h("span", { class: "kw-row" });
+    for (const entry of kwModel.visible) {
+      const kwNote = entry.text ? null
+        : (entry.kind === "ability-word" ? StudioKeywords.ABILITY_WORD_NOTE : StudioKeywords.NO_REMINDER_NOTE);
+      const kwProps = { class: "badge kw", "aria-label": entry.text ? `${entry.name}: ${entry.text}` : `${entry.name}: ${kwNote}` };
+      kwProps.title = entry.text || kwNote;
+      kwRow.append(h("span", kwProps, entry.short));
+    }
+    if (kwModel.overflow > 0) {
+      kwRow.append(h("span", { class: "badge kw more", title: "More printed keywords on this card — open the card zoom (right-click or Shift+click) to see all of them" }, `+${kwModel.overflow}`));
+    }
+    el.append(kwRow);
+  }
   hover(el, name);
-  bindCardZoom(el, name);
+  // The zoom meta carries the frame card object this tile was built from (#2030),
+  // so the zoom resolves the printed keywords from that object first — the tile's
+  // precedence — instead of from the facts alone.
+  bindCardZoom(el, name, options.frameCard ? () => ({ frameCard: options.frameCard }) : undefined);
   return el;
 }
 function grouped(cards) {
@@ -1238,6 +1292,12 @@ function permanentTile({ card, count, objectIds }, frame) {
   const sumPt = weight && weight.tier >= 3 && typeof StudioBoardUX !== "undefined" && StudioBoardUX.stackSumPT
     ? StudioBoardUX.stackSumPT(card, count, (state.facts[card.name] || {}).type_line)
     : null;
+  // Keyword badges (#2030, N4): the tile names the card's PRINTED keywords, resolved
+  // by printedKeywordNames (below) — the one resolution the card zoom shares, with
+  // the frame card object first. The card object also travels into the tile options
+  // (frameCard) so the zoom opened from this tile resolves from the very same
+  // object instead of falling back to the facts alone.
+  const keywordNames = typeof printedKeywordNames === "function" ? printedKeywordNames(card, card.name) : null;
   const tile = cardTile(card.name, {
     tapped: card.tapped,
     count,
@@ -1252,6 +1312,8 @@ function permanentTile({ card, count, objectIds }, frame) {
     combatBadge,
     scaleClass: weight ? weight.className : null,
     sumPt,
+    keywords: keywordNames,
+    frameCard: card,
     objectId: count === 1 ? card.object_id : null,
     memberIds: count > 1 && Array.isArray(objectIds) ? objectIds : null,
     // the group descriptor of the badge grammar (#1938); no id is invented for a missing slot
@@ -1261,6 +1323,32 @@ function permanentTile({ card, count, objectIds }, frame) {
   });
   tile.classList.add("perm");
   return tile;
+}
+
+// Printed-keyword resolution for one card (#2030, N4), the ONE resolution both
+// surfaces share — the board tile (permanentTile above) and the card zoom
+// (showCardZoom) — so they can never resolve different names for the same card.
+// Precedence, following enrichCard (combat_preview_ux.js): keywords the frame
+// card object itself carries first, then the public facts (the store's keywords
+// column, served by /api/public-cards), then — only when neither carries a
+// list — the combat-preview oracle-text extraction, an honest subset of nine
+// combat keywords. Keywords granted by other cards are not published by the
+// frame and are never claimed; face-down cards resolve to nothing
+// (StudioKeywords guards it). Returns null when the keywords module is
+// unavailable.
+function printedKeywordNames(card, name) {
+  const kwFact = state.facts[name] || null;
+  const kwPrinted = (card && Array.isArray(card.keywords) && card.keywords.length)
+    || (kwFact && Array.isArray(kwFact.keywords) && kwFact.keywords.length);
+  return typeof StudioKeywords !== "undefined" && StudioKeywords.resolveKeywords
+    ? StudioKeywords.resolveKeywords({
+        card: card || null,
+        fact: kwFact,
+        combatBooleans: !kwPrinted && typeof StudioCombatPreviewUX !== "undefined" && StudioCombatPreviewUX.extractKeywords
+          ? StudioCombatPreviewUX.extractKeywords({ oracle_text: kwFact ? kwFact.oracle_text : null, keywords: kwFact ? kwFact.keywords : null })
+          : null,
+      })
+    : null;
 }
 
 // ---- group badge grammar (#1938, MP-13) -----------------------------------------------------
