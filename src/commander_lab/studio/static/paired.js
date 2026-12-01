@@ -716,6 +716,22 @@ function renderPairedLookCard(h, view, kind, extraLines, seedRows) {
     h("p", { class: "note note-compact" }, "SIMULATED_RESULT (Zwischenstand, nicht zusammengezählt mit anderen Serien oder Deck-Ständen): der Stopp ist vorab durch Looks mit geplantem α-Verbrauch festgelegt; ein früherer Stopp ist nur beschreibend. Simulationsergebnisse fließen nie in die Tierliste ein (Gewicht 0)."));
 }
 
+function renderPairedWorkerHealth(h, health) {
+  if (!health || !Array.isArray(health.workers) || !health.workers.length) return null;
+  return h("div", { class: "sim-worker-health", id: "paired-worker-health" },
+    h("h5", { class: "mt-1" }, "JVM-/Worker-Gesundheit"),
+    h("div", { class: "table-wrap" }, h("table", {},
+      h("thead", {}, h("tr", {}, h("th", {}, "Worker / JVM"), h("th", { class: "num" }, "Partien"), h("th", { class: "num" }, "Zensuren"), h("th", { class: "num" }, "Timeouts"), h("th", {}, "Status"))),
+      h("tbody", {}, health.workers.map((w) => h("tr", { class: w.outlier ? "worker-outlier-row" : "" },
+        h("td", {}, h("code", {}, w.worker_id)),
+        h("td", { class: "num" }, StudioUI.num(w.games, 0)),
+        h("td", { class: "num" }, StudioUI.num(w.censored, 0)),
+        h("td", { class: "num" }, StudioUI.num(w.timeouts, 0)),
+        h("td", {}, w.outlier
+          ? h("span", { class: "pill warn worker-outlier-badge", title: w.outlier_reason || "" }, w.outlier_label || "Ausreißer")
+          : "unauffällig")))))));
+}
+
 function renderPairedMonitor(h, job, deps) {
   const isRunning = job.status === "running" || job.status === "pending";
   const isInterrupted = job.status === "interrupted";
@@ -852,6 +868,7 @@ function renderPairedMonitor(h, job, deps) {
         h("div", {}, h("span", { class: "muted" }, "Diskordante Paare: "), h("b", {}, `${pairedNum(interim.variant_only_wins)}B : ${pairedNum(interim.baseline_only_wins)}A · ${pairedNum(interim.tied_pairs)} gleich (${pairedNum(interim.pairs_censored)} zensiert)`))),
       h("p", { class: "note note-compact", id: "paired-interim-pace" }, tempoText),
       partial ? null : renderPairedSeedPairs(h, job.seed_pairs, { pairs_censored: interim.pairs_censored }),
+      renderPairedWorkerHealth(h, job.worker_health),
       h("p", { class: "note note-compact" }, "SIMULATED_RESULT (Teilstand): kein Entscheid vor Erreichen der geplanten Looks. Simulationsergebnisse fließen nie in die Tierliste ein (Gewicht 0)."));
     monitor.append(abInterim);
   }
@@ -1270,4 +1287,8 @@ function renderPairedComparisonSection(body, deps) {
     baseSelect.replaceChildren(...list.map((o) => h("option", { value: o.ref, selected: o.ref === defaultBase }, o.label)));
     varSelect.replaceChildren(...list.map((o) => h("option", { value: o.ref, selected: o.ref === defaultVar }, o.label)));
   }).catch(() => {});
+}
+
+if (typeof module !== "undefined") {
+  module.exports = { renderPairedWorkerHealth };
 }
