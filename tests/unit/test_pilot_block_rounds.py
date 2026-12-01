@@ -312,3 +312,195 @@ def test_a_new_turn_gives_a_fresh_round() -> None:
     assert fresh_round(stored, 4) is stored
     assert fresh_round(stored, 5).damage == {}
     assert fresh_round(None, 5).turn == 5
+
+
+# #2052: the audit games (48 finished, 874 declarations) counted 163 blocks the decision
+# report calls needless chumps. 100 of them sat in declarations that still ended lethal
+# after every block the pilot made, and 60 of the 163 blockers were worth 5 or more (8
+# were the seat's own commander): the urgent rule spends whichever blocker the engine
+# asks, on damage alone, even when no assignment of the seat's blockers can save it and
+# even when a cheaper creature could take the same hit. The pins below hold the two
+# corrections: no chump in a declaration that cannot save the pilot, and no chump from
+# a blocker a cheaper unasked creature can replace on the same attacker.
+
+
+def test_a_declaration_that_cannot_save_the_pilot_gets_no_chump_block() -> None:
+    # 20 + 20 against 10 life, one 1/1: blocking either hit still leaves a lethal 20.
+    # The old urgent rule threw the myr in anyway.
+    state = _state(
+        actor_board=_myrs(1),
+        opponent_board=[_brute("a20", 20), _brute("b20", 20)],
+        actor_life=10,
+    )
+    assert _declare(_policy(), state, {"myr-0": ["a20", "b20"]}) == {"myr-0": []}
+
+
+def test_a_hopeless_declaration_still_blocks_where_the_block_kills() -> None:
+    # The same hopeless table (43 damage, one blocker can take 20 off, 23 stay lethal),
+    # but the dragon also has a 3/1 it survives and kills: that block keeps its value.
+    state = _state(
+        actor_board=[_card("dragon", "Dragon Token", 6, 6)],
+        opponent_board=[
+            _brute("a20", 20),
+            _brute("b20", 20),
+            _card("orc", "Merciless Executioner", 3, 1),
+        ],
+        actor_life=10,
+    )
+    assert _declare(_policy(), state, {"dragon": ["a20", "b20", "orc"]}) == {"dragon": ["orc"]}
+
+
+def test_a_cheap_blocker_takes_the_chump_the_commander_was_asked_for_first() -> None:
+    # 8 + 7 against 12 life is pressing. The engine asks the commander first; the 1/1
+    # token behind it takes the same hit for a fraction of the value, so the commander
+    # stays home and the token chumps the 8.
+    state = _state(
+        actor_board=[_card("cmd", "Esior, Wardwing Familiar", 3, 3), *_myrs(1)],
+        opponent_board=[_brute("a8", 8), _brute("a7", 7)],
+        actor_life=12,
+    )
+    frames = {"cmd": ["a8", "a7"], "myr-0": ["a8", "a7"]}
+    assert _declare(_policy(), state, frames) == {"cmd": [], "myr-0": ["a8"]}
+
+
+def test_the_commander_keeps_the_flyer_only_it_can_block() -> None:
+    # The token cannot block the 8-power flyer, so that chump is no substitute case:
+    # the commander takes the flyer, and the token takes the 9-power brute instead of
+    # the commander wasting itself on the brute while the flyer comes through.
+    state = _state(
+        actor_board=[_card("cmd", "Esior, Wardwing Familiar", 3, 3), *_myrs(1)],
+        opponent_board=[_brute("fly", 8, abilities=["Flying"]), _brute("ground", 9)],
+        actor_life=12,
+    )
+    frames = {"cmd": ["fly", "ground"], "myr-0": ["ground"]}
+    assert _declare(_policy(), state, frames) == {"cmd": ["fly"], "myr-0": ["ground"]}
+
+
+def test_a_blocker_that_was_already_asked_is_no_substitute() -> None:
+    # Control: the token is asked first and spends itself on the 8; when the commander
+    # is asked, no unasked creature is left to take the 7, so the commander chumps it
+    # (21 - 8 - 7 = 6 stays, the seat lives). A decline here would be a death sentence.
+    state = _state(
+        actor_board=[*_myrs(1), _card("cmd", "Esior, Wardwing Familiar", 3, 3)],
+        opponent_board=[_brute("a8", 8), _brute("a7", 7), _brute("a6", 6)],
+        actor_life=12,
+    )
+    frames = {"myr-0": ["a8", "a7", "a6"], "cmd": ["a8", "a7", "a6"]}
+    assert _declare(_policy(), state, frames) == {"myr-0": ["a8"], "cmd": ["a7"]}
+
+
+def test_a_substitute_that_takes_less_off_a_trampler_is_no_substitute() -> None:
+    # Control: against the 9-power trampler the 2/8 takes eight damage off the table;
+    # the 1/1 would take one. The 2/8 is not replaceable, so it blocks as before.
+    state = _state(
+        actor_board=[_card("big", "Fixture Wall", 2, 8), *_myrs(1)],
+        opponent_board=[_brute("tramp", 9, abilities=["Trample"]), _brute("brute", 7)],
+        actor_life=13,
+    )
+    frames = {"big": ["tramp", "brute"], "myr-0": ["tramp", "brute"]}
+    assert _declare(_policy(), state, frames) == {"big": ["tramp"], "myr-0": []}
+
+
+def test_a_dearer_substitute_is_no_substitute() -> None:
+    # Control: the only unasked creature behind the 2/2 is the commander, worth more
+    # than the 2/2. Nothing is gained by declining, so the 2/2 takes the chump.
+    state = _state(
+        actor_board=[
+            _card("adept", "Fixture Adept", 2, 2),
+            _card("cmd", "Esior, Wardwing Familiar", 3, 3),
+        ],
+        opponent_board=[_brute("a8", 8), _brute("a7", 7)],
+        actor_life=12,
+    )
+    frames = {"adept": ["a8", "a7"], "cmd": ["a8", "a7"]}
+    assert _declare(_policy(), state, frames) == {"adept": ["a8"], "cmd": ["a7"]}
+
+
+def test_a_tapped_substitute_is_no_substitute() -> None:
+    # Control: the token is tapped, so the engine will never ask it; the commander
+    # cannot count on it and takes the chump itself.
+    state = _state(
+        actor_board=[
+            _card("cmd", "Esior, Wardwing Familiar", 3, 3),
+            _card("myr-0", "Fixture Myr", 1, 1, tapped=True),
+        ],
+        opponent_board=[_brute("a8", 8), _brute("a7", 7)],
+        actor_life=12,
+    )
+    assert _declare(_policy(), state, {"cmd": ["a8", "a7"]}) == {"cmd": ["a8"]}
+
+
+def test_two_blockers_do_not_decline_onto_the_same_substitute() -> None:
+    # Regression, audit game s30002 turn 44: at 6 life against 21 + 6 + 5 + 4 the seat's
+    # four blockers each chumped a different attacker and the seat lived. A substitute
+    # rule without a coverage gate let two valuable blockers both decline onto the one
+    # cheap creature behind them; it can take only one hit, the rest came through (15
+    # damage at 6 life). With the gate, the first valuable blocker may decline - the
+    # three behind it still cover enough - but the commander may not: with only the
+    # 2/2 left behind it, 9 of the remaining 15 would stay unblocked. The 4-power
+    # attacker comes through at the end, survivable at 6 life, and the 3/2 is saved.
+    state = _state(
+        actor_board=[
+            _card("elf", "Fixture Myr", 1, 1),
+            _card("mid", "Fixture Adept", 3, 2),
+            _card("cmd", "Esior, Wardwing Familiar", 3, 3),
+            _card("sub", "Fixture Adept", 2, 2),
+        ],
+        opponent_board=[
+            _brute("a21", 21),
+            _brute("a6", 6),
+            _brute("a5", 5),
+            _brute("a4", 4),
+        ],
+        actor_life=6,
+    )
+    frames = {blocker: ["a21", "a6", "a5", "a4"] for blocker in ("elf", "mid", "cmd", "sub")}
+    assert _declare(_policy(), state, frames) == {
+        "elf": ["a21"],
+        "mid": [],
+        "cmd": ["a6"],
+        "sub": ["a5"],
+    }
+
+
+def test_a_decline_is_refused_when_the_later_blockers_cannot_cover() -> None:
+    # 9 + 9 + 9 against 10 life, the commander and one token: the token alone takes
+    # one hit off, 18 stay - not survivable - so the commander may not decline onto
+    # it, however cheap the token is. Both block, the third 9 comes through, the
+    # seat lives at 1. Without the gate the commander declined and the token then
+    # faced a hopeless table and blocked nothing: 27 through, dead.
+    state = _state(
+        actor_board=[_card("cmd", "Esior, Wardwing Familiar", 3, 3), *_myrs(1)],
+        opponent_board=[_brute("a9", 9), _brute("b9", 9), _brute("c9", 9)],
+        actor_life=10,
+    )
+    frames = {"cmd": ["a9", "b9", "c9"], "myr-0": ["a9", "b9", "c9"]}
+    answers = _declare(_policy(), state, frames)
+    # Both block (which of the three identical 9s each one takes is the tie-break's
+    # business); exactly one 9 comes through and the seat lives at 1.
+    assert len(answers["cmd"]) == 1
+    assert len(answers["myr-0"]) == 1
+    assert answers["cmd"] != answers["myr-0"]
+
+
+def test_two_tokens_carry_a_declaration_every_valuable_declines() -> None:
+    # The gate's other side: two tokens behind three valuable blockers cover 8 + 7
+    # on their own, so every valuable blocker declines and the tokens take the hits.
+    state = _state(
+        actor_board=[
+            _card("cmd", "Esior, Wardwing Familiar", 3, 3),
+            _card("adept", "Fixture Adept", 2, 2),
+            _card("adept2", "Fixture Adept", 2, 2),
+            *_myrs(2),
+        ],
+        opponent_board=[_brute("a8", 8), _brute("a7", 7)],
+        actor_life=12,
+    )
+    frames = {blocker: ["a8", "a7"] for blocker in ("cmd", "adept", "adept2", "myr-0", "myr-1")}
+    assert _declare(_policy(), state, frames) == {
+        "cmd": [],
+        "adept": [],
+        "adept2": [],
+        "myr-0": ["a8"],
+        "myr-1": ["a7"],
+    }

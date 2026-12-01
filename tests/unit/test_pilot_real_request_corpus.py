@@ -234,16 +234,17 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     assert corpus_tool.diff(args) == 0
     quiet = capsys.readouterr().out
     # Preserve the historical engine recording: the deliberately changed answers are the two
-    # declined unfunded Chandra casts and the two round-5 ramp casts the pilot now takes first
-    # (the ramp bonus counts game rounds, not the engine's per-player turn counter). Every other
-    # stateless answer must stay identical.
+    # declined unfunded Chandra casts, the two round-5 ramp casts the pilot now takes first
+    # (the ramp bonus counts game rounds, not the engine's per-player turn counter), and the
+    # one block the #2052 urgent rule no longer spends on a chump a cheaper creature can
+    # take. Every other stateless answer must stay identical.
     changed_rows = [
         (row, outcome)
         for row, outcome in zip(corpus[1], replayed, strict=True)
         if row["stateless"]
         and corpus_tool.answer_key(outcome["answer"]) != corpus_tool.answer_key(row["answer"])
     ]
-    assert len(changed_rows) == 4
+    assert len(changed_rows) == 5
 
     def chosen(row: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
         options = row["request"]["legal_options"]
@@ -269,7 +270,16 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
         ),
         ("Swamp \u2014 Play Swamp", "Relic of Sauron \u2014 Cast Relic of Sauron"),
     ]
-    assert "changed in total: 4 of" in quiet, quiet
+
+    block_rows = [(r, o) for r, o in changed_rows if r["class"] == "declare_blocker"]
+    assert len(block_rows) == 1
+    for row, outcome in block_rows:
+        # #2052: at 8 life against 18 damage the Claim Jumper no longer chumps the 6/6
+        # Orc Army Token - an untapped Spirit Token worth less takes that hit when it is
+        # asked - so the Jumper takes the block that kills, Notion Thief.
+        assert "Orc Army Token" in chosen(row, row["answer"])["label"]
+        assert "Notion Thief" in chosen(row, outcome["answer"])["label"]
+    assert "changed in total: 5 of" in quiet, quiet
 
     _break_priority_answers(monkeypatch, legal=True)
     assert corpus_tool.diff(args) == 0
@@ -277,7 +287,7 @@ def test_diff_reports_paid_cast_fixes_and_counts_an_additionally_changed_pilot(
     priority_line = next(line for line in loud.splitlines() if line.strip().startswith("priority"))
     changed = int(priority_line.split()[1])
     assert changed > 0, loud
-    assert "changed in total: 4 of" not in loud
+    assert "changed in total: 5 of" not in loud
 
 
 def test_a_full_dump_is_replayed_with_one_policy_per_seed(
