@@ -1,7 +1,7 @@
 # Addendum zum BOLD-UX-Plan: Nordstern „playgroup.gg × Hearthstone" + MTG Arena
 
 **Art:** Recherche- und Planungs-Ergänzung (kein Code, keine Einreichung). **Ergänzt:** `bold-ux-plan.md` (13 Vorschläge, Paketfolge A–F — beides bleibt bestehen; dieses Addendum schärft und erweitert).
-**Anlass:** Owner-Klarstellungen Moritz, 2026-11-29 01:37 („es soll sich wirklich playgroup.gg × Hearthstone anfühlen … man genau weiß, wer wie viel Schaden macht und HP hat, die Effekte gut lesbar sind") und 01:38 („schau wie MTG Arena … das auch macht mit Interaktionen und wie was auf Karten steht und das Feld aussieht").
+**Anlass:** Owner-Klarstellungen, 2026-11-29 01:37 („es soll sich wirklich playgroup.gg × Hearthstone anfühlen … man genau weiß, wer wie viel Schaden macht und HP hat, die Effekte gut lesbar sind") und 01:38 („schau wie MTG Arena … das auch macht mit Interaktionen und wie was auf Karten steht und das Feld aussieht").
 **Prüfstand:** Code-Belege gegen `origin/main` = `0a4e09b5a` im Clone `~/workspace/projects/cpl-easytest` (per `git show origin/main:…` verifiziert). Web-Quellen mit URL je Beleg.
 
 ---

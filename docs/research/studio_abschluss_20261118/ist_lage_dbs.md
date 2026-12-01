@@ -9,7 +9,7 @@ Nur gelesen/gemessen; nichts gebaut, gepusht, gepostet. Einzige Schreibaktion: k
 - Doku-Drift gefunden: AGENTS.md §6.1 + CI_GATES_PLAN sagen "keine Required Checks", live sind lint+pytest als Required Checks auf main aktiv (strict=false) [M: gh api branches/main/protection]; Owner-Kommentar #1 (14:54 UTC) bestätigt V-8.
 
 ## 1) Scope laut AGENTS.md (314 Z., vollständig gelesen) [D]
-- §1: BUILD-only, sammlungsbasierter Commander-Deckbauer; keine Simulation/Rules-Engine/PLAY-Code; Bestand MTG_Kartensammlung.xlsx (1.337 Lots/1.325 Namen/1.816 Ex.; effektiv 1.324 Identitäten/1.336 Lots/1.815 Ex., 63 eligible Commander; Orte Schwarze Box/Foundation/Alen Lorwyn Box); MTG_Kartensammlung-2.xlsx ist veraltet.
+- §1: BUILD-only, sammlungsbasierter Commander-Deckbauer; keine Simulation/Rules-Engine/PLAY-Code; Bestand MTG_Kartensammlung.xlsx (1.337 Lots/1.325 Namen/1.816 Ex.; effektiv 1.324 Identitäten/1.336 Lots/1.815 Ex., 63 eligible Commander; Orte Schwarze Box/Foundation/Lorwyn Box); MTG_Kartensammlung-2.xlsx ist veraltet.
 - Hart verboten: Shopping/Preis/Kauf, "neue Karten hinzufügen", bezahlte Dienste ohne Go, private XLSX/Rohdaten im Repo, Alt-Studio-Exportformat, hartcodierter Commander, Tierliste (entfernt per Owner 2026-11-14, #58/#59 beide geschlossen [M]).
 - [M] Kein Import von commander_lab/xmage/forge in src/tests (grep ^(from|import) = 0 Treffer); keine xlsx/sqlite/csv in git ls-files (310 Dateien); Repo privat (gh api).
 - §9: Ausgründung aus commander-playtest-lab; Upstream-Übernahmen nur nach Abgleich + Protokoll (docs/UPSTREAM_SYNC.md).
