@@ -12,7 +12,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def _run_node(script: str) -> None:
+def _run_node(script: str) -> str:
     node = shutil.which("node")
     if node is None:
         pytest.skip("node not available")
@@ -20,6 +20,7 @@ def _run_node(script: str) -> None:
         [node, "-e", script], cwd=REPO_ROOT, capture_output=True, text=True, check=False
     )
     assert proc.returncode == 0, proc.stderr + proc.stdout
+    return proc.stdout.strip()
 
 
 def test_compare_runs_highlights_single_diff_and_warns_on_incompatible() -> None:
@@ -83,7 +84,7 @@ def test_compare_runs_highlights_single_diff_and_warns_on_incompatible() -> None
     if (!txt.includes('nicht ohne Weiteres vergleichbar:')) throw new Error('panel missing warning');
     console.log('OK');
     """
-    _run_node(script)
+    assert _run_node(script) == "OK"
 
 
 def test_parallel_coordinates_svg_with_three_runs_and_selectable_axes() -> None:
@@ -112,7 +113,7 @@ def test_parallel_coordinates_svg_with_three_runs_and_selectable_axes() -> None:
     if (polylines[2].attrs.class !== 'compare-line-open') throw new Error('expected open class');
     console.log('OK');
     """
-    _run_node(script)
+    assert _run_node(script) == "OK"
 
 
 def test_index_html_loads_run_compare_before_paired() -> None:
