@@ -801,3 +801,28 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
    lower its contrast whatever the image: the art shows around the plate, the rows and the stats. */
 .seat.has-playmat .seat-plate,.seat.has-playmat .zone-stats,.seat.has-playmat .commander-line,.seat.has-playmat .perm-line>.row-pill{background:var(--panel);border-radius:var(--radius-2)}
 .stat-tags{display:inline-flex;flex-wrap:nowrap;white-space:nowrap;gap:var(--sp-1);align-items:center}
+
+/* Match report (#2031, Bold-UX C4): a finished game's postgame sheet becomes the full
+   view over the table (the render adds the .match-report class); "Close report" drops
+   the class and the sheet stays as the rail sheet. Winner stage with commander art,
+   the end-balance table, the arch-enemy line and the key-moment jump list. */
+.postgame-sheet.match-report{position:fixed;inset:2.5vh 2.5vw;z-index:45;overflow:auto;background:var(--panel);border:2px solid var(--accent);border-radius:var(--radius-3);box-shadow:var(--shadow);padding:var(--sp-4)}
+.match-stage{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4);padding:var(--sp-3);margin:var(--sp-3) 0;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-3)}
+.match-stage-winner{display:flex;align-items:center;gap:var(--sp-3)}
+.match-stage-art{width:120px;height:88px;object-fit:cover;object-position:top;border-radius:var(--radius-2);border:1px solid var(--line)}
+.match-stage-text{display:flex;flex-direction:column;gap:var(--sp-1)}
+.match-stage-label{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--good)}
+.match-stage-name{font-size:1.5rem;font-weight:700;line-height:1.15}
+.match-stage-seat{color:var(--muted)}
+.match-stage-meta{margin-left:auto;color:var(--muted)}
+.match-balance{border-collapse:collapse;width:100%;margin:var(--sp-2) 0}
+.match-balance th,.match-balance td{border:1px solid var(--line);padding:var(--sp-1) var(--sp-2);text-align:left;vertical-align:top}
+.match-balance th{background:var(--panel2)}
+.match-pair-list{margin:0;padding-left:1.1em}
+.match-archenemy{font-weight:600;color:var(--warn)}
+.match-moments{list-style:none;margin:var(--sp-2) 0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+.match-moment{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--radius-2);background:var(--panel2)}
+.match-moment-lines{display:flex;flex-direction:column;gap:2px}
+.match-moment-turn{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.match-moment-jump{flex:0 0 auto}
+.match-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-3)}

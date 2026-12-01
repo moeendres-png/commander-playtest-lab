@@ -40,7 +40,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, grudgeSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", logPinned: false, seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0, appliedTable: null, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, grudgeSeat: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", logPinned: false, seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0, appliedTable: null, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -312,6 +312,17 @@ function adoptPendingDecision(nextDecision) {
     return;
   }
   const ps = nextDecision.pilot_state || {};
+  // Bold-UX C4 (#2031): freeze the newest live commander state for the match report.
+  // commanderRows folds pilot_state.commander_status into the frame.commanders shape;
+  // the recorded frames never carry that field, so without this freeze a game watched
+  // live would still show "not recorded" commander columns once it ends. A decision
+  // without a commander status keeps the previous freeze (it is the freshest the
+  // client legitimately saw).
+  const frozenCommanders = typeof commanderRows === "function" ? commanderRows(ps) : null;
+  if (frozenCommanders) {
+    state.liveCommanders = frozenCommanders;
+    state.liveCommandersGameId = state.gameId;
+  }
   if (nextDecision.decision_class === "priority" && state.humanSeats.includes(nextDecision.seat)) {
     state.lastOwnPriority = {
       seat: nextDecision.seat,
@@ -2068,7 +2079,11 @@ function commanderRows(ps) {
       seatRow(target).received.push({ fromSeat: owner, fromName: typeof entry.name === "string" ? entry.name : "?", total: hit.total });
     }
   }
-  return bySeat;
+  // A status whose entries resolve to no seat at this table is as unknown as no
+  // status at all: returning the empty object here would let the caller freeze
+  // it and call the commander end state known, so the seats would read "none"
+  // where nothing was ever recorded.
+  return Object.keys(bySeat).length ? bySeat : null;
 }
 // The matrix of all seats in one dialog: the engine's own totals per commander, a dash where it reported none.
 function showCommanderMatrix(frame) {
@@ -3819,12 +3834,193 @@ function renderPostgameCardList(title, cards, revisionId) {
               }, "Replace this card →"))))
       : h("p", { class: "muted" }, "None"));
 }
+// Bold-UX C4 (#2031): the match report inside the postgame sheet — winner stage, end
+// balance, arch-enemy line, key moments and the report actions. The model is
+// StudioBoardUX.buildMatchReport: pure projections of the recorded frames plus the
+// commander end state frozen while the game was watched live (state.liveCommanders).
+// A game opened from the list has no frozen end state, so its commander columns read
+// "not recorded" — never a value loaded or invented afterwards. Without the model
+// (node harnesses lift this file without board_ux.js) the sheet keeps its plain form.
+function renderMatchReport(postgame, gameId) {
+  if (typeof StudioBoardUX === "undefined" || typeof StudioBoardUX.buildMatchReport !== "function") return null;
+  const frames = Array.isArray(state.frames) ? state.frames : [];
+  const infos = frames.map((frame) =>
+    typeof StudioBoardUX.classifyLogEntry === "function"
+      ? StudioBoardUX.classifyLogEntry(frame, answer(frame), state.facts)
+      : null);
+  const tableSeats = Array.isArray(postgame.table_seats) ? postgame.table_seats : [];
+  const commanderNamesBySeat = {};
+  const deckBySeat = {};
+  for (const row of tableSeats) {
+    if (!row || !Number.isInteger(row.seat)) continue;
+    if (Array.isArray(row.commanders) && row.commanders.length) commanderNamesBySeat[row.seat] = row.commanders;
+    if (typeof row.deck_id === "string" && row.deck_id) deckBySeat[row.seat] = row.deck_id;
+  }
+  const commandersEnd = state.liveCommandersGameId && state.liveCommandersGameId === gameId
+    ? state.liveCommanders
+    : null;
+  if (commandersEnd) {
+    for (const [seatKey, info] of Object.entries(commandersEnd)) {
+      const seat = Number(seatKey);
+      if (!Number.isInteger(seat) || commanderNamesBySeat[seat]) continue;
+      const names = (info && Array.isArray(info.commanders) ? info.commanders : [])
+        .map((entry) => (entry ? entry.name : null))
+        .filter((name) => typeof name === "string" && name && name !== "?");
+      if (names.length) commanderNamesBySeat[seat] = names;
+    }
+  }
+  const report = StudioBoardUX.buildMatchReport(frames, infos, commandersEnd, commanderNamesBySeat, seatName);
+  const turnsText = postgame.total_turns !== null && postgame.total_turns !== undefined
+    ? String(postgame.total_turns)
+    : "unknown";
+  const durationText = formatPostgameDuration(postgame.duration_seconds);
+  const stageMeta = h("div", { class: "match-stage-meta" }, `Turns: ${turnsText} · Duration: ${durationText}`);
+
+  const winners = Array.isArray(postgame.winner_seats)
+    ? postgame.winner_seats.filter((seat) => Number.isInteger(seat))
+    : [];
+  let stage;
+  if (winners.length) {
+    const winnerNodes = winners.map((seat) => {
+      const names = commanderNamesBySeat[seat] || [];
+      const artName = names.length ? names[0] : null;
+      let art = null;
+      if (artName && !state.noImage.has(artName)) {
+        art = h("img", { class: "match-stage-art", alt: artName, loading: "lazy", referrerpolicy: "no-referrer", src: `/img-name?name=${encodeURIComponent(artName)}` });
+        art.addEventListener("error", () => {
+          state.noImage.add(artName);
+          art.remove();
+        });
+      }
+      return h("div", { class: "match-stage-winner" },
+        art,
+        h("div", { class: "match-stage-text" },
+          h("span", { class: "match-stage-label" }, "Winner"),
+          h("span", { class: "match-stage-name" }, names.length ? names.join(" + ") : seatName(seat)),
+          h("span", { class: "match-stage-seat" }, seatName(seat))));
+    });
+    stage = h("div", { class: "match-stage" }, ...winnerNodes, stageMeta);
+  } else {
+    stage = h("div", { class: "match-stage" },
+      h("div", { class: "match-stage-text" },
+        h("span", { class: "match-stage-label" }, "Result"),
+        h("span", { class: "match-stage-name" }, "Draw — no winner")),
+      stageMeta);
+  }
+
+  const pairList = (entries, renderEntry) => (entries.length
+    ? h("ul", { class: "match-pair-list" }, entries.map(renderEntry))
+    : h("span", { class: "muted" }, "none"));
+  const balanceRows = report.balance.map((row) => {
+    const names = commanderNamesBySeat[row.seat] || [];
+    const commanderLabel = names.length ? names.join(" + ") : (deckBySeat[row.seat] || "—");
+    const takenCell = row.taken === null
+      ? h("span", { class: "muted" }, "not recorded")
+      : pairList(row.taken, (hit) => h("li", null, `${hit.total} from ${hit.fromName} (${seatName(hit.fromSeat)})`));
+    const dealtCell = row.dealt === null
+      ? h("span", { class: "muted" }, "not recorded")
+      : pairList(row.dealt, (hit) => h("li", null, `${hit.total} to ${seatName(hit.toSeat)} (${hit.fromName})`));
+    let eliminationText;
+    if (row.elimination.state === "out") {
+      eliminationText = row.elimination.turn !== null && row.elimination.turn !== undefined
+        ? `Out #${row.elimination.order} · Turn ${row.elimination.turn}`
+        : `Out #${row.elimination.order}`;
+    } else if (row.elimination.state === "not_recorded") {
+      eliminationText = "not recorded";
+    } else {
+      eliminationText = "In at the end";
+    }
+    return h("tr", null,
+      h("td", null, seatName(row.seat)),
+      h("td", null, commanderLabel),
+      h("td", null, row.life === null ? "not recorded" : String(row.life)),
+      h("td", null, takenCell),
+      h("td", null, dealtCell),
+      h("td", null, eliminationText));
+  });
+  const balance = h("div", { class: "match-balance-section" },
+    h("h4", null, "End balance"),
+    h("table", { class: "match-balance" },
+      h("thead", null, h("tr", null,
+        h("th", null, "Seat"),
+        h("th", null, "Commander"),
+        h("th", null, "Life"),
+        h("th", null, "Commander damage taken"),
+        h("th", null, "Commander damage dealt"),
+        h("th", null, "Elimination"))),
+      h("tbody", null, ...balanceRows)));
+
+  const archEnemy = report.archEnemy
+    ? h("p", { class: "match-archenemy" },
+        `Arch-enemy of the game: ${report.archEnemy.fromName} (${seatName(report.archEnemy.fromSeat)}) dealt ${report.archEnemy.total} commander damage to ${seatName(report.archEnemy.toSeat)}.`)
+    : null;
+
+  const momentItems = report.moments.map((moment) => {
+    const lines = [];
+    if (moment.kind === "clash") {
+      if (moment.lethal) lines.push("Lethal clash");
+      if (moment.largestStack) {
+        const stackTrigger = (moment.triggers || []).find((trigger) => trigger.kind === "stack");
+        if (stackTrigger) lines.push(`Largest stack · ${stackTrigger.peak} on the stack`);
+      }
+      lines.push(...(moment.lines || []));
+    } else {
+      lines.push(moment.label);
+    }
+    const turnText = moment.turn !== null && moment.turn !== undefined ? `Turn ${moment.turn}` : "Turn unknown";
+    const jump = Number.isInteger(moment.index)
+      ? h("button", {
+          type: "button",
+          class: "match-moment-jump",
+          onclick: () => {
+            if (typeof StudioReplay === "undefined" || !StudioReplay.isReplayAvailable(state)) return;
+            setPlaying(false);
+            go(moment.index);
+            const sheet = $("postgame-sheet");
+            if (sheet && sheet.classList) sheet.classList.remove("match-report");
+          },
+        }, "Replay at this moment")
+      : null;
+    return h("li", { class: "match-moment" },
+      h("div", { class: "match-moment-lines" },
+        h("span", { class: "match-moment-turn" }, turnText),
+        lines.map((line) => h("span", { class: "match-moment-line" }, line))),
+      jump);
+  });
+  const moments = report.moments.length
+    ? h("div", { class: "match-moments-section" },
+        h("h4", null, "Key moments"),
+        h("ul", { class: "match-moments" }, ...momentItems))
+    : null;
+
+  const actions = h("div", { class: "match-actions" },
+    h("button", {
+      type: "button",
+      class: "match-rematch",
+      onclick: () => { if (typeof rematchLastTable === "function") void rematchLastTable(); },
+    }, "Rematch"),
+    h("a", {
+      class: "match-export",
+      href: `/api/games/${encodeURIComponent(gameId)}?start=0&count=1000`,
+    }, "Export game record (JSON)"),
+    h("button", {
+      type: "button",
+      class: "match-close",
+      onclick: () => {
+        const sheet = $("postgame-sheet");
+        if (sheet && sheet.classList) sheet.classList.remove("match-report");
+      },
+    }, "Close report"));
+
+  return h("div", { class: "match-report-body" }, stage, balance, archEnemy, moments, actions);
+}
 function renderPostgameSheet(postgame, container) {
   const box = container || $("postgame-sheet");
   if (!box) return;
   if (!postgame) {
     box.hidden = true;
     box.replaceChildren();
+    if (box.classList) box.classList.remove("match-report");
     return;
   }
   const gameId = postgame.game_id || state.gameId || "";
@@ -3899,6 +4095,8 @@ function renderPostgameSheet(postgame, container) {
         }))
     : h("p", { class: "muted" }, "No notes on this game yet.");
 
+  const matchReport = postgame.finished ? renderMatchReport(postgame, gameId) : null;
+
   const children = [
     h("div", { class: "postgame-head" },
       h("h3", null, "Postgame sheet"),
@@ -3910,6 +4108,7 @@ function renderPostgameSheet(postgame, container) {
       h("span", { class: "postgame-stat" }, `Turns: ${turnsText}`),
       h("span", { class: "postgame-stat" }, `Duration: ${durationText}`),
       h("span", { class: "postgame-stat" }, `Own clicks: ${clicksText}`)),
+    matchReport,
     renderPostgameCardList("Drawn", drawn, postgame.revision_id),
     renderPostgameCardList("Cast", cast, postgame.revision_id),
     renderPostgameCardList("Left in hand", leftInHand, postgame.revision_id),
@@ -3921,6 +4120,9 @@ function renderPostgameSheet(postgame, container) {
   const safeChildren = typeof StudioUI !== "undefined" && StudioUI.kids ? StudioUI.kids(...children) : children.filter(Boolean);
   box.replaceChildren(...safeChildren);
   if (box.dataset) box.dataset.gameId = gameId;
+  // Bold-UX C4 (#2031): a finished game with a report opens as the full view over the
+  // table; "Close report" in the report drops the class and the sheet stays in the rail.
+  if (box.classList) box.classList.toggle("match-report", Boolean(matchReport));
   box.hidden = false;
 }
 async function loadPostgameSheet(gameId, targetContainer = null) {
@@ -4977,7 +5179,7 @@ async function openGame(gameId) {
   if (typeof disarmAudioLive === "function") disarmAudioLive();
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
-  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, grudgeSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], appliedTable: null, header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, recapTracker: null, recapCursor: 0, recapChips: [], ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } });
+  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, grudgeSeat: null, frames: [], lines: [], logRuns: [], logQuery: "", index: 0, seatKeys: [], appliedTable: null, header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, recapTracker: null, recapCursor: 0, recapChips: [], ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } });
   if ($("postgame-sheet")) { $("postgame-sheet").hidden = true; $("postgame-sheet").textContent = ""; if ($("postgame-sheet").dataset) delete $("postgame-sheet").dataset.gameId; }
   if (typeof renderRecapRail === "function") renderRecapRail();
   if ($("log-search")) $("log-search").value = "";
