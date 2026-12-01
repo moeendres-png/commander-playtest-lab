@@ -309,6 +309,7 @@
     "tests/unit/test_studio_chulane_textfit.py": 0.2,
     "tests/unit/test_studio_combo_query_eval.py": 0.1,
     "tests/unit/test_studio_combos.py": 0.2,
+    "tests/unit/test_studio_data_gate_1746.py": 0.2,
     "tests/unit/test_studio_commander_binding.py": 98.9,
     "tests/unit/test_studio_cooccurrence_reference.py": 0.2,
     "tests/unit/test_studio_corpus_audit.py": 1.8,
