@@ -31,116 +31,6 @@ const experimentText = (value) => (typeof value === "string" && value ? value : 
 const experimentDate = (iso) => (iso ? iso.slice(0, 16).replace("T", " ") : "unbekannt");
 const experimentPp = (value) =>
   value === null || value === undefined ? "unbekannt" : `${value >= 0 ? "+" : ""}${StudioUI.num(value, 1)} pp`;
-const experimentKnown = (value) =>
-  value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
-
-// The story of a finished series (Bold-UX S2): the verdict in one sentence at the top of the
-// detail. Every part is a stored text, repeated as it is: the maturity verdict
-// (reifegrad.urteil_text) verbatim — without a maturity finding the stored status text —
-// the pair count and the recorded decision (decision_text) verbatim. No verdict word is
-// written here; a missing part is left out, never paraphrased. The difference itself is
-// not repeated here: it stands in the finding below as the view's only number-contract
-// figure (zahl.js) and is never shown twice. Null when the series does not count as a
-// result (nothing told yet).
-function experimentStory(h, detail, ctx) {
-  const result = detail && detail.result && typeof detail.result === "object" ? detail.result : null;
-  if (!result || !result.counts_as_result) return null;
-  const befund = detail.reifegrad && typeof detail.reifegrad === "object" ? detail.reifegrad : null;
-  const exp = detail.experiment && typeof detail.experiment === "object" ? detail.experiment : null;
-  const verdict = befund && befund.urteil_text
-    ? String(befund.urteil_text)
-    : result.status_text
-      ? String(result.status_text)
-      : null;
-  const segments = [];
-  if (verdict) segments.push(verdict);
-  segments.push(experimentPairs(result));
-  if (exp && exp.decision_text) segments.push(`Decision: ${exp.decision_text}`);
-  if (!segments.length) return null;
-  return h("div", { class: "sim-box experiment-story" },
-    h("h4", {}, "Result story"),
-    h("p", {}, segments.join(" · ")));
-}
-
-// "What would decide it?" (Bold-UX S2): the projection of the existing plan computation at
-// this series' own stored plan — the lines of the plan box (planPairedLines of paired.js,
-// the same lines the start form shows) at the planned budget — plus a one-click follow-up:
-// the paired start form prefilled with this series' two arms (ctx.openPaired, wired by
-// app.js). Shown only while the decision is open, the plan is intact and the series counts
-// as a result. The figures come from the plan endpoint; nothing is projected locally beyond
-// subtracting the completed pairs from the plan's own pairs-needed figures.
-function experimentDecideBlock(h, detail, ctx) {
-  const exp = detail && detail.experiment && typeof detail.experiment === "object" ? detail.experiment : null;
-  const plan = detail && detail.plan_state === "intact" && detail.plan && typeof detail.plan === "object" ? detail.plan : null;
-  const result = detail && detail.result && typeof detail.result === "object" ? detail.result : null;
-  if (!exp || exp.decision !== "open" || !plan || !result || !result.counts_as_result) return null;
-  if (!experimentKnown(plan.budget_pairs)) return null;
-  const arms = Array.isArray(detail.arms) ? detail.arms : [];
-  const base = arms.find((arm) => arm && arm.role === "base");
-  const variant = arms.find((arm) => arm && arm.role === "variant");
-  if (!base || !variant || !base.revision_id || !variant.revision_id) return null;
-  if (!ctx || typeof ctx.api !== "function") return null;
-  const slot = h("div", { class: "muted" });
-  const button = h("button", {
-    type: "button",
-    class: "ghost",
-    onclick: async () => {
-      button.disabled = true;
-      slot.replaceChildren("Reading the plan computation …");
-      try {
-        const table = detail.table && typeof detail.table === "object" ? detail.table : null;
-        const tableSize = table && Number.isInteger(table.seats) ? table.seats
-          : Number.isInteger(result.table_size) ? result.table_size : null;
-        let url = null;
-        if (tableSize !== null && tableSize >= 2) {
-          const rotate = !(table && table.seat_policy === "fixed");
-          url = `/api/simulations/paired-plan?budget_pairs=${encodeURIComponent(plan.budget_pairs)}&table_size=${encodeURIComponent(tableSize)}&rotate_seats=${rotate ? "true" : "false"}`;
-        } else if (Array.isArray(detail.tested_seats) && detail.tested_seats.length) {
-          url = `/api/simulations/paired-plan?budget_pairs=${encodeURIComponent(plan.budget_pairs)}&seats_per_seed=${encodeURIComponent(detail.tested_seats.length)}`;
-        }
-        if (url === null) {
-          slot.replaceChildren("Projection unknown: the series names neither a table size nor tested seats.");
-          button.disabled = false;
-          return;
-        }
-        const planData = await ctx.api(url);
-        const lines = typeof planPairedLines === "function"
-          ? planPairedLines(planData, experimentKnown(plan.threshold_pp) ? Number(plan.threshold_pp) : 0)
-          : null;
-        const kids = [];
-        if (lines && lines.length) {
-          kids.push(h("p", {}, "Projection from the plan computation, at this series' stored plan:"));
-          for (const line of lines) kids.push(h("p", { class: "muted" }, line));
-        } else {
-          kids.push(h("p", {}, "Projection unknown: the plan computation sent no lines."));
-        }
-        if (planData && experimentKnown(planData.pairs_needed_low) && experimentKnown(result.pairs_completed)) {
-          const moreLow = Math.max(0, Number(planData.pairs_needed_low) - Number(result.pairs_completed));
-          const moreHigh = experimentKnown(planData.pairs_needed_high)
-            ? Math.max(0, Number(planData.pairs_needed_high) - Number(result.pairs_completed))
-            : null;
-          kids.push(h("p", {},
-            `At the reference effect of ${experimentPp(planData.reference_effect_pp)} that is about ${StudioUI.num(moreLow, 0)}${moreHigh !== null ? ` to ${StudioUI.num(moreHigh, 0)}` : ""} more pairs than the ${StudioUI.num(result.pairs_completed, 0)} completed.`));
-        }
-        if (typeof ctx.openPaired === "function") {
-          const follow = h("button", {
-            type: "button",
-            onclick: () => ctx.openPaired(base.revision_id, variant.revision_id),
-          }, "Plan follow-up series");
-          kids.push(h("p", {}, follow));
-        }
-        slot.replaceChildren(...kids);
-      } catch (error) {
-        slot.replaceChildren(StudioUI.germanError(error));
-        button.disabled = false;
-      }
-    },
-  }, "What would decide it?");
-  return h("div", { class: "sim-box experiment-decide" },
-    h("h4", {}, "What would decide it?"),
-    h("p", {}, button),
-    slot);
-}
 
 function experimentStand(revisionId, labels) {
   if (!revisionId) return "unbekannt";
@@ -165,6 +55,38 @@ function experimentPairs(result) {
   if (!result) return "Paare unbekannt";
   if (!result.counts_as_result) return `kein Ergebnis (${StudioUI.num(result.pairs_attempted)} von ${StudioUI.num(result.pairs_planned)} Paaren begonnen)`;
   return `n/N ${StudioUI.num(result.pairs_completed)} / ${StudioUI.num(result.pairs_planned)} Paare (abgeschlossen / geplant)`;
+}
+
+// The one-click result report of a stored run (#1929): the export route renders a single
+// self-contained HTML file, or the JSON with the same numbers, from the stored run only.
+// The UI only links there; the numbers are never recomputed in the browser.
+function experimentExportHref(id, format) {
+  return `/api/experiments/${encodeURIComponent(id)}/export?format=${format}`;
+}
+
+function experimentExportId(detail) {
+  if (detail.experiment && detail.experiment.experiment_id) return detail.experiment.experiment_id;
+  if (detail.experiment_id) return detail.experiment_id;
+  return detail.result ? detail.result.series_id : null;
+}
+
+function experimentExportLinks(h, id) {
+  return h("span", { class: "experiment-export" },
+    h("a", { href: experimentExportHref(id, "html"), download: "", "aria-label": "Download HTML report" }, "HTML"),
+    " · ",
+    h("a", { href: experimentExportHref(id, "json"), download: "", "aria-label": "Download JSON report" }, "JSON"));
+}
+
+function experimentExport(h, detail) {
+  const result = detail.result || {};
+  const id = experimentExportId(detail);
+  if (!result.counts_as_result || !id) return h("div", {});
+  return h("div", { class: "experiment-export-block" },
+    h("h4", {}, "Export report"),
+    h("p", { class: "muted" }, "One self-contained file with the same numbers as this view, rendered from the stored run (SIMULATED_RESULT)."),
+    h("div", { class: "actions" },
+      h("a", { class: "btn", href: experimentExportHref(id, "html"), download: "" }, "HTML report"),
+      h("a", { class: "btn", href: experimentExportHref(id, "json"), download: "" }, "JSON (same numbers)")));
 }
 
 function experimentRows(data) {
@@ -197,7 +119,8 @@ function experimentListTable(h, data, onOpen) {
       h("td", { class: "num" }, experimentPairs(entry)),
       h("td", {}, entry.status_text),
       h("td", {}, exp ? (exp.status === "withdrawn" ? (exp.status_text || "zurückgezogen") : exp.decision_text) : "keine Entscheidung (Alt-Serie)"),
-      h("td", {}, h("button", { type: "button", class: "small", onclick: () => onOpen(key) }, "Ansehen")));
+      h("td", {}, h("button", { type: "button", class: "small", onclick: () => onOpen(key) }, "Ansehen"),
+        entry.counts_as_result ? experimentExportLinks(h, key) : ""));
   });
   return h("div", { class: "table-wrap" }, h("table", {},
     h("thead", {}, h("tr", {}, ["Angelegt", "Frage", "Zweck", "Tisch", "Paare (n/N)", "Status", "Entscheidung", ""].map((label) => h("th", {}, label)))),
@@ -462,13 +385,12 @@ function experimentDecision(h, detail, labels, deps) {
 function experimentDetailView(h, detail, ctx) {
   return h("div", { class: "experiment-detail" },
     h("h3", {}, detail.question),
-    experimentStory(h, detail, ctx),
     experimentPlan(h, detail),
     experimentArms(h, detail, ctx.labels),
     experimentProvenance(h, detail),
     experimentFinding(h, detail, ctx.zahlen),
-    experimentDecideBlock(h, detail, ctx),
-    experimentDecision(h, detail, ctx.labels, ctx));
+    experimentDecision(h, detail, ctx.labels, ctx),
+    experimentExport(h, detail));
 }
 
 async function experimentOpen(target, key, ctx) {
@@ -514,5 +436,5 @@ async function renderExperiments(slot, historyRows, deps) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { renderExperiments, experimentDetailView, experimentListTable, experimentLegacyNote, experimentConsequences, experimentPairs, experimentOpen, experimentTableText, experimentEntryTable, experimentStory, experimentDecideBlock };
+  module.exports = { renderExperiments, experimentDetailView, experimentListTable, experimentLegacyNote, experimentConsequences, experimentPairs, experimentOpen, experimentTableText, experimentEntryTable, experimentExport, experimentExportHref, experimentExportLinks };
 }
