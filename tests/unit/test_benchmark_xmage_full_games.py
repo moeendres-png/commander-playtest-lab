@@ -258,7 +258,14 @@ def test_compare_reads_pod_sweep_files_too(tmp_path: Path, capsys) -> None:
     assert "DIFFERENT ('pod-001', 1)" in capsys.readouterr().out
 
 
-def test_fast_options_use_the_jars_cds_archive_only_when_it_exists(tmp_path: Path) -> None:
+def test_fast_options_use_the_jars_cds_archive_only_when_it_exists(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # the host of the test may carry a cgroup quota, which adds ActiveProcessorCount
+    # (EFF-16, #1974); the archive behaviour is pinned with the quota off
+    monkeypatch.setattr(
+        "commander_lab.engine.rules.fast_jvm_options.cgroup_cpu_quota", lambda: None
+    )
     module = _module()
     jar = tmp_path / "bridge.jar"
     jar.write_bytes(b"")
