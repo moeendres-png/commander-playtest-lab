@@ -469,6 +469,7 @@
     "tests/unit/test_xmage_full_game_artifact_integrity.py": 0.1,
     "tests/unit/test_xmage_full_game_decision_matrix.py": 0.1,
     "tests/unit/test_table_options_and_loss_1905_1925.py": 0.1,
+    "tests/unit/test_play_ux_followups_1896_1898_1902.py": 0.1,
     "tests/unit/test_xmage_variable_player.py": 0.1
   }
 }

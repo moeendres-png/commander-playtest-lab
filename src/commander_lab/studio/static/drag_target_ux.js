@@ -197,13 +197,40 @@ const StudioDragTargetUX = (() => {
     };
   }
 
+  const ARROW_LANGUAGES = Object.freeze({
+    attack: Object.freeze({ token: "oxblood", dash: "solid", shape: "chevron" }),
+    stack_target: Object.freeze({ token: "ink", dash: "dashed", shape: "dot" }),
+    live_target: Object.freeze({ token: "amber", dash: "dotted", shape: "ring" }),
+  });
+
+  function bundleAttackerArrows(arrows) {
+    const list = Array.isArray(arrows) ? arrows : [];
+    const groups = new Map();
+    for (const arrow of list) {
+      if (!arrow || typeof arrow !== "object") continue;
+      const sourceName = String(arrow.sourceName || arrow.name || "Attacker");
+      const targetKey = String(arrow.targetKey || arrow.defenderKey || "target");
+      const key = `${sourceName}::${targetKey}`;
+      if (!groups.has(key)) {
+        groups.set(key, { ...arrow, sourceName, targetKey, bundleCount: 0 });
+      }
+      groups.get(key).bundleCount += 1;
+    }
+    return Array.from(groups.values()).map((g) => ({
+      ...g,
+      badgeText: g.bundleCount > 1 ? `x${g.bundleCount}` : null,
+    }));
+  }
+
   return {
     DRAG_THRESHOLD_PX,
+    ARROW_LANGUAGES,
     classifyHandDrag,
     classifyPermanentDrag,
     isLegalDropTarget,
     resolveTargetMode,
     computeCurvedArrowPath,
+    bundleAttackerArrows,
   };
 })();
 if (typeof module !== "undefined") module.exports = StudioDragTargetUX;
