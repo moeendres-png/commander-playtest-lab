@@ -430,6 +430,16 @@ final class XmageFullGameStateRedactor {
             p.addProperty("has_lost", player.hasLost());
             p.addProperty("has_won", player.hasWon());
             p.addProperty("is_actor", player.getId().equals(actor.getId()));
+            p.addProperty(
+                    "in_range",
+                    actor == null
+                            || game.getState().getPlayersInRange(actor.getId(), game)
+                                    .contains(player.getId())
+            );
+            if (player.hasLost()) {
+                p.addProperty("loss_reason", lossReasonFor(game, player));
+                p.addProperty("placement", placementForLostPlayer(game));
+            }
 
             JsonArray battlefield = new JsonArray();
             for (Permanent permanent : game.getBattlefield().getAllPermanents()) {
@@ -548,7 +558,36 @@ final class XmageFullGameStateRedactor {
         // F-26: what the engine showed this principal (looks) and everyone (reveals).
         view.add("looked_at", observedView(game, actor, false));
         view.add("revealed", observedView(game, actor, true));
+        view.addProperty(
+                "range_of_influence",
+                actor != null && actor.getRange() != null
+                        ? actor.getRange().name()
+                        : "ALL"
+        );
         return view;
+    }
+
+    private static int placementForLostPlayer(Game game) {
+        int alive = 0;
+        for (Player p : game.getPlayers().values()) {
+            if (p != null && !p.hasLost()) {
+                alive++;
+            }
+        }
+        return alive + 1;
+    }
+
+    private static String lossReasonFor(Game game, Player player) {
+        if (player.getCountersCount(CounterType.POISON) >= 10) {
+            return "poison";
+        }
+        if (player.getLife() <= 0) {
+            return "life";
+        }
+        if (player.getLibrary().size() == 0) {
+            return "empty_library";
+        }
+        return "effect_or_concede";
     }
 
     /**

@@ -237,6 +237,20 @@ final class XmageFullGameJsonlBridge {
                 decisionTimeout = XmageFullGameDecisionController.defaultTimeoutFromProperty();
             }
             List<Integer> humanSeats = optionalIntArray(payload, "human_seats");
+            Integer freeMulligansOverride = payload.has("free_mulligans")
+                    && !payload.get("free_mulligans").isJsonNull()
+                    ? payload.get("free_mulligans").getAsInt() : null;
+            mage.constants.RangeOfInfluence rangeOverride = null;
+            if (payload.has("range_of_influence") && !payload.get("range_of_influence").isJsonNull()) {
+                String rawRoi = payload.get("range_of_influence").getAsString().trim().toUpperCase();
+                if ("ONE".equals(rawRoi)) {
+                    rangeOverride = mage.constants.RangeOfInfluence.ONE;
+                } else if ("TWO".equals(rawRoi)) {
+                    rangeOverride = mage.constants.RangeOfInfluence.TWO;
+                } else if ("ALL".equals(rawRoi)) {
+                    rangeOverride = mage.constants.RangeOfInfluence.ALL;
+                }
+            }
 
             if (gamesCreated > 0) {
                 // Batch: the decks of the earlier games (about 2 MiB per four-player game),
@@ -253,7 +267,9 @@ final class XmageFullGameJsonlBridge {
                     deckImporter,
                     null,
                     decisionTimeout,
-                    humanSeats
+                    humanSeats,
+                    freeMulligansOverride,
+                    rangeOverride
             );
             // Counted once the game exists: a create that fails does not use up a game slot.
             gamesCreated++;

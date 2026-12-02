@@ -128,6 +128,34 @@ final class XmageFullGameSession {
             Duration decisionTimeout,
             List<Integer> humanSeats
     ) {
+        this(
+                protocolGameId,
+                deckHandles,
+                startingPlayerSeat,
+                startingLife,
+                seed,
+                deckImporter,
+                restoration,
+                decisionTimeout,
+                humanSeats,
+                null,
+                null
+        );
+    }
+
+    XmageFullGameSession(
+            String protocolGameId,
+            List<String> deckHandles,
+            int startingPlayerSeat,
+            int startingLife,
+            long seed,
+            XmageDeckImporter deckImporter,
+            XmageNativeStateRestoration restoration,
+            Duration decisionTimeout,
+            List<Integer> humanSeats,
+            Integer freeMulligansOverride,
+            RangeOfInfluence rangeOfInfluenceOverride
+    ) {
         if (protocolGameId == null || protocolGameId.isBlank()) {
             throw new IllegalArgumentException("game_id must be nonblank");
         }
@@ -201,7 +229,12 @@ final class XmageFullGameSession {
         // multiplayer = more than two players), so 2P London bottoms one
         // card while 3..6P keep the free first mulligan. A blanket grant
         // would silently zero the 2P bottom count the fixtures require.
-        int freeMulligans = sessionsPlayers > 2 ? 1 : 0;
+        int freeMulligans = freeMulligansOverride != null
+                ? Math.max(0, freeMulligansOverride)
+                : (sessionsPlayers > 2 ? 1 : 0);
+        RangeOfInfluence effectiveRangeOfInfluence = rangeOfInfluenceOverride != null
+                ? rangeOfInfluenceOverride
+                : RangeOfInfluence.ALL;
         // Two-player tables use the engine's own two-player Commander type so
         // the engine applies CR 103.8a (see XmageCommanderGames).
         this.game = XmageCommanderGames.create(
@@ -241,7 +274,7 @@ final class XmageFullGameSession {
             Deck deck = decks.get(index);
             XmageFullGamePlayer player = new XmageFullGamePlayer(
                     "Full Game Seat " + (index + 1),
-                    RangeOfInfluence.ALL,
+                    effectiveRangeOfInfluence,
                     controller
             );
             player.init(game);
