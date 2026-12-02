@@ -288,7 +288,7 @@ const StudioSeatPlate = (() => {
     const remaining = Math.max(0, COMMANDER_DAMAGE_DENOMINATOR - chip.total);
     const name = typeof chip.fromName === "string" && chip.fromName ? chip.fromName : "Commander";
     return remaining === 0
-      ? `${name}: ${chip.total}/${COMMANDER_DAMAGE_DENOMINATOR} (lethal threshold reached)`
+      ? `${name}: ${chip.total}/${COMMANDER_DAMAGE_DENOMINATOR} (rule 903.10a threshold reached)`
       : `${name}: ${chip.total}/${COMMANDER_DAMAGE_DENOMINATOR} (${remaining} more to ${COMMANDER_DAMAGE_DENOMINATOR})`;
   }
 

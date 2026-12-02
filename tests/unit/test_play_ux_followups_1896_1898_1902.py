@@ -42,7 +42,7 @@ console.log(JSON.stringify({{
     assert out["warn"] == "warn"
     assert out["crit"] == "critical"
     assert "5 more to 21" in str(out["tip16"])
-    assert "lethal threshold reached" in str(out["tip21"])
+    assert "rule 903.10a threshold reached" in str(out["tip21"])
 
 
 def test_hand_ux_playability_cue_and_commander_cost_breakdown() -> None:
