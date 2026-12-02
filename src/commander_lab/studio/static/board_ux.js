@@ -1098,6 +1098,33 @@ const StudioBoardUX = (() => {
     return { title, lines };
   }
 
+  function detectConflictRecap(events) {
+    const list = Array.isArray(events) ? events : [];
+    let totalDamage = 0;
+    let wipeCount = 0;
+    let stackSpells = 0;
+    let elimination = null;
+    for (const ev of list) {
+      if (!ev || typeof ev !== "object") continue;
+      if (Number.isFinite(Number(ev.damage))) totalDamage += Number(ev.damage);
+      if (ev.kind === "wipe" || ev.wipeCount) wipeCount += Number(ev.wipeCount || 1);
+      if (ev.kind === "cast" || ev.onStack) stackSpells += 1;
+      if (ev.kind === "death" || ev.eliminated) elimination = ev;
+    }
+    if (elimination) return { trigger: "elimination", headline: `Elimination recap (Seat ${(elimination.seat ?? 0) + 1})`, totalDamage, wipeCount, stackSpells };
+    if (totalDamage >= RECAP_COMBAT_DAMAGE_MIN) return { trigger: "combat", headline: `Combat clash: ${totalDamage} damage`, totalDamage, wipeCount, stackSpells };
+    if (wipeCount >= RECAP_WIPE_DROP_MIN) return { trigger: "wipe", headline: `Board wipe: ${wipeCount} permanents`, totalDamage, wipeCount, stackSpells };
+    if (stackSpells >= RECAP_STACK_WAR_MIN) return { trigger: "stack_war", headline: `Stack war: ${stackSpells} spells`, totalDamage, wipeCount, stackSpells };
+    return null;
+  }
+
+  function renderConflictRecap(h, recap) {
+    if (!recap) return null;
+    return h("div", { class: "fight-recap-card", "data-recap-trigger": recap.trigger },
+      h("strong", {}, recap.headline),
+      h("span", { class: "muted" }, `Damage ${recap.totalDamage} · Cleared ${recap.wipeCount} · Stack ${recap.stackSpells}`));
+  }
+
   // ---- MP-18 (#1943): broadcast ticker classification + lethal tension framing ------------------
   // One shared event classification: the ticker reads classifyLogEntry (the same classification
   // the log tiles use), so the log, this ticker, the recap (#1951) and the post-game views never
@@ -2039,33 +2066,6 @@ const StudioBoardUX = (() => {
       seat: Number.isInteger(e.seat) ? e.seat : null,
       summary: text,
     };
-  }
-
-  function detectConflictRecap(events) {
-    const list = Array.isArray(events) ? events : [];
-    let totalDamage = 0;
-    let wipeCount = 0;
-    let stackSpells = 0;
-    let elimination = null;
-    for (const ev of list) {
-      if (!ev || typeof ev !== "object") continue;
-      if (Number.isFinite(Number(ev.damage))) totalDamage += Number(ev.damage);
-      if (ev.kind === "wipe" || ev.destroyed) wipeCount += Number(ev.destroyed || 1);
-      if (ev.kind === "cast" || ev.onStack) stackSpells += 1;
-      if (ev.kind === "death" || ev.eliminated) elimination = ev;
-    }
-    if (elimination) return { trigger: "elimination", headline: `Elimination recap (Seat ${(elimination.seat ?? 0) + 1})`, totalDamage, wipeCount, stackSpells };
-    if (totalDamage >= RECAP_COMBAT_DAMAGE_MIN) return { trigger: "combat", headline: `Combat clash: ${totalDamage} damage`, totalDamage, wipeCount, stackSpells };
-    if (wipeCount >= RECAP_WIPE_DROP_MIN) return { trigger: "wipe", headline: `Board wipe: ${wipeCount} permanents`, totalDamage, wipeCount, stackSpells };
-    if (stackSpells >= RECAP_STACK_WAR_MIN) return { trigger: "stack_war", headline: `Stack war: ${stackSpells} spells`, totalDamage, wipeCount, stackSpells };
-    return null;
-  }
-
-  function renderConflictRecap(h, recap) {
-    if (!recap) return null;
-    return h("div", { class: "fight-recap-card", "data-recap-trigger": recap.trigger },
-      h("strong", {}, recap.headline),
-      h("span", { class: "muted" }, `Damage ${recap.totalDamage} · Removed ${recap.wipeCount} · Stack ${recap.stackSpells}`));
   }
 
   function directorChairState(frame, humanSeat, speed = 1) {
