@@ -188,7 +188,111 @@ const StudioSeatPlate = (() => {
     ].filter(Boolean);
   }
 
-  return { COMMANDER_DAMAGE_DENOMINATOR, PULSE_FROM, TAX_CELL, castsText, shortName, damageChips, markRises, resetPulses, lifeDeltas, matrix, buildPlate, buildStats, buildMatrixDialog };
+  function buildOpponentManaSummary(battlefield) {
+    const perms = Array.isArray(battlefield) ? battlefield : [];
+    const counts = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+    const utilityLands = [];
+    let totalOpen = 0;
+    let entersTappedCount = 0;
+    for (const p of perms) {
+      if (!p || p.face_down) continue;
+      if (p.tapped) {
+        if (p.enters_tapped) entersTappedCount += 1;
+        continue;
+      }
+      const colors = Array.isArray(p.producible_mana_colors) ? p.producible_mana_colors : [];
+      if (colors.length > 0) {
+        totalOpen += 1;
+        for (const c of colors) {
+          if (Object.prototype.hasOwnProperty.call(counts, c)) counts[c] += 1;
+        }
+        if (Array.isArray(p.abilities) && p.abilities.length > 1) {
+          utilityLands.push(p.name || "Land");
+        }
+      }
+    }
+    return {
+      counts,
+      totalOpen,
+      utilityLands: utilityLands.slice(0, 2),
+      utilityOverflow: Math.max(0, utilityLands.length - 2),
+      entersTappedCount,
+    };
+  }
+
+  function buildExposureRadar(battlefield) {
+    const perms = Array.isArray(battlefield) ? battlefield : [];
+    const mana = buildOpponentManaSummary(perms);
+    const openBlockers = perms.filter((p) => p && !p.tapped && !p.phased_out && p.power !== undefined && p.power !== null).length;
+    return {
+      manaShield: mana.totalOpen > 0,
+      blockerShield: openBlockers > 0,
+      totalOpenMana: mana.totalOpen,
+      openBlockers,
+    };
+  }
+
+  function renderOpponentManaBar(h, battlefield) {
+    const summary = buildOpponentManaSummary(battlefield);
+    const pips = Object.entries(summary.counts)
+      .filter(([, n]) => n > 0)
+      .map(([sym, n]) => h("span", { class: "mana-pip", "data-mana": sym }, `${sym}:${n}`));
+    return h("div", { class: "opp-mana-bar" },
+      h("span", { class: "muted" }, `Open mana: ${summary.totalOpen}`),
+      ...pips,
+      ...summary.utilityLands.map((u) => h("span", { class: "pill" }, u)),
+      summary.utilityOverflow > 0 ? h("span", { class: "pill" }, `+${summary.utilityOverflow}`) : null,
+      summary.entersTappedCount > 0 ? h("span", { class: "pill" }, `Tapped: ${summary.entersTappedCount}`) : null);
+  }
+
+  function renderExposureRadar(h, battlefield) {
+    const radar = buildExposureRadar(battlefield);
+    return h("div", { class: "exposure-radar" },
+      h("span", { class: `exposure-shield${radar.manaShield ? " active" : ""}` }, `Mana shield: ${radar.totalOpenMana}`),
+      h("span", { class: `exposure-shield${radar.blockerShield ? " active" : ""}` }, `Blockers: ${radar.openBlockers}`));
+  }
+
+  function normalizeTableOptions(opts) {
+    const o = opts || {};
+    const seats = Number.isFinite(Number(o.seats)) ? Number(o.seats) : 4;
+    const rawFree = o.freeMulligans !== undefined ? o.freeMulligans : o.free_mulligans;
+    const freeMulligans = Number.isFinite(Number(rawFree)) && Number(rawFree) >= 0
+      ? Math.floor(Number(rawFree))
+      : (seats > 2 ? 1 : 0);
+    const rawRule = String(o.mulliganRule || o.mulligan_rule || "LONDON").toUpperCase();
+    const mulliganRule = ["LONDON", "VANCOUVER", "PARTIAL_PARIS"].includes(rawRule) ? rawRule : "LONDON";
+    const rawRange = String(o.rangeOfInfluence || o.range_of_influence || "ALL").toUpperCase();
+    const rangeOfInfluence = ["ALL", "ONE", "TWO"].includes(rawRange) ? rawRange : "ALL";
+    return { freeMulligans, mulliganRule, rangeOfInfluence };
+  }
+
+  function renderOutOfRangeBadge(h, seat) {
+    if (!seat || seat.in_range !== false) return null;
+    return h("span", { class: "pill out-of-range-badge", "data-out-of-range": "true" }, "Out of range");
+  }
+
+  const LIFE_WARN_THRESHOLD = 10;
+  const LIFE_CRITICAL_THRESHOLD = 5;
+
+  function lifeTier(life) {
+    if (typeof life !== "number" || !Number.isFinite(life)) return "normal";
+    if (life <= LIFE_CRITICAL_THRESHOLD) return "critical";
+    if (life <= LIFE_WARN_THRESHOLD) return "warn";
+    return "normal";
+  }
+
+  function commanderDamageTooltip(chip) {
+    if (!chip || typeof chip.total !== "number" || !Number.isFinite(chip.total)) {
+      return "Commander damage unknown";
+    }
+    const remaining = Math.max(0, COMMANDER_DAMAGE_DENOMINATOR - chip.total);
+    const name = typeof chip.fromName === "string" && chip.fromName ? chip.fromName : "Commander";
+    return remaining === 0
+      ? `${name}: ${chip.total}/${COMMANDER_DAMAGE_DENOMINATOR} (rule 903.10a threshold reached)`
+      : `${name}: ${chip.total}/${COMMANDER_DAMAGE_DENOMINATOR} (${remaining} more to ${COMMANDER_DAMAGE_DENOMINATOR})`;
+  }
+
+  return { COMMANDER_DAMAGE_DENOMINATOR, PULSE_FROM, LIFE_WARN_THRESHOLD, LIFE_CRITICAL_THRESHOLD, TAX_CELL, castsText, shortName, damageChips, markRises, resetPulses, lifeDeltas, lifeTier, commanderDamageTooltip, matrix, buildPlate, buildStats, buildMatrixDialog, buildOpponentManaSummary, buildExposureRadar, renderOpponentManaBar, renderExposureRadar, normalizeTableOptions, renderOutOfRangeBadge };
 })();
 if (typeof globalThis !== "undefined") globalThis.StudioSeatPlate = StudioSeatPlate;
 if (typeof module !== "undefined") module.exports = StudioSeatPlate;

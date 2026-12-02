@@ -85,6 +85,8 @@ def build_run_report(
             "question": detail["question"],
             "question_kind": experiment.get("question_kind") if experiment else None,
             "purpose": detail["purpose"],
+            "run_mode": detail.get("run_mode"),
+            "method_declaration": detail.get("method_declaration"),
             "deck_id": detail["deck_id"],
         },
         "plan": {
@@ -101,6 +103,7 @@ def build_run_report(
             "table_pilot": table.get("pilot") if isinstance(table, dict) else None,
         },
         "arms": detail["arms"],
+        "conditions_line": _build_conditions_line(detail, entry, experiment, validity_block),
         "results": {
             "pairs_planned": entry["pairs_planned"],
             "pairs_completed": entry["pairs_completed"],
@@ -122,6 +125,8 @@ def build_run_report(
         "validity_block": validity_block,
         "consistency_table": entry["consistency_table"],
         "manifest": manifest,
+        "run_manifest": detail.get("run_manifest"),
+        "verification": detail.get("verification"),
         "provenance": {
             **_provenance(detail),
             "bridge_jar_sha256s": entry["bridge_jar_sha256s"],
@@ -440,6 +445,27 @@ def _write_text(path: Path, text: str) -> None:
 # -- HTML rendering ------------------------------------------------------------
 
 
+def _build_conditions_line(
+    detail: Mapping[str, object],
+    entry: Mapping[str, object],
+    experiment: Mapping[str, object] | None,
+    validity_block: Mapping[str, object] | None,
+) -> str:
+    """Build a compact single-line conditions label (seats, policy, pilot, mode, seeds)."""
+    seats = entry.get("table_size") or "unbekannt"
+    policy = detail.get("mulligan_policy") or "standard"
+    pilot = (validity_block or {}).get("pilot_fingerprint") or "unbekannt"
+    mode = (experiment or {}).get("purpose") or detail.get("run_mode") or "Erkundung"
+    reused = entry.get("baseline_reuse")
+    reused_count = reused.get("reused_count") if isinstance(reused, Mapping) else None
+    seed_origin = (
+        "wiederverwendet"
+        if isinstance(reused_count, (int, float)) and int(reused_count) > 0
+        else "frisch"
+    )
+    return f"{seats} Sitze (Pod) · Policy: {policy} · Pilot: {pilot} · Modus: {mode} · Seeds: {seed_origin}"
+
+
 def _esc(value: object) -> str:
     return html.escape(str(value), quote=True)
 
@@ -585,6 +611,35 @@ def render_report_html(report: Mapping[str, object]) -> str:
         if isinstance(seat_curve, Mapping) and seat_curve
         else ""
     )
+    method_decl = question.get("method_declaration")
+    mode_badge = (
+        method_decl.get("badge") if isinstance(method_decl, Mapping) else question.get("run_mode")
+    )
+    mode_summary = method_decl.get("summary") if isinstance(method_decl, Mapping) else None
+    verification = report.get("verification")
+    verify_label = (
+        verification.get("label")
+        if isinstance(verification, Mapping) and verification.get("label")
+        else None
+    )
+    verify_seeds = (
+        verification.get("mismatched_seeds")
+        if isinstance(verification, Mapping)
+        and isinstance(verification.get("mismatched_seeds"), list)
+        else None
+    )
+    verify_html = (
+        _section(
+            "Verifikations-Replay",
+            _row("Status", verify_label)
+            + _row(
+                "Geprüfte Stichproben", f"{verification.get('matched')}/{verification.get('total')}"
+            )
+            + _row("Abweichende Seeds", verify_seeds or None),
+        )
+        if isinstance(verification, Mapping)
+        else ""
+    )
     return f"""<!DOCTYPE html>
 <html lang="de">
 <head>
@@ -604,15 +659,17 @@ footer {{ color: #555; font-size: 0.85rem; }}
 <body>
 <div class="banner">SIMULATED_RESULT</div>
 <h1>{_esc(question.get("question") or "Simulationslauf")}</h1>
+<p class="conditions-line">{_esc(report.get("conditions_line") or "")}</p>
 <p>{_esc(FRAMING_SENTENCE)}</p>
 {statement_html}
 {_section("Lauf", _row("Experiment-ID", run.get("experiment_id")) + _row("Serien-ID", run.get("series_id")) + _row("Status", run.get("status_text")) + _row("Zählt als Ergebnis", run.get("counts_as_result")) + _row("Erstellt", run.get("created_at")) + _row("Plan-Stand", run.get("plan_state")))}
-{_section("Frage und Plan", _row("Frage", question.get("question")) + _row("Frage-Art", question.get("question_kind")) + _row("Modus (purpose)", question.get("purpose")) + _row("Deck", question.get("deck_id")) + _row("plan_sha", plan.get("plan_sha")) + _row("table_hash", plan.get("table_hash")) + _row("Budget (Paare)", plan_fields.get("budget_pairs")) + _row("Look alle (Paare)", plan_fields.get("look_every_pairs")) + _row("Schwelle (pp)", plan_fields.get("threshold_pp")) + _row("Signifikanz-Niveau", plan_fields.get("significance_level")) + _row("Stopp-Regel", plan_fields.get("stop_rule")) + _row("Seeds (erster/letzter/Anzahl)", f"{_val(seeds.get('first'))} / {_val(seeds.get('last'))} / {_val(seeds.get('count'))}", raw_html=True) + _row("Getestete Sitze", plan.get("tested_seats")) + _row("Tischgröße (geprüft)", results.get("table_size")) + _row("Entscheidung", decision.get("decision_text")) + _row("Entscheidung am", decision.get("decision_at")))}
+{_section("Frage und Plan", _row("Frage", question.get("question")) + _row("Frage-Art", question.get("question_kind")) + _row("Modus (purpose)", question.get("purpose")) + _row("Lauf-Modus", mode_badge) + _row("Methoden-Deklaration", mode_summary) + _row("Deck", question.get("deck_id")) + _row("plan_sha", plan.get("plan_sha")) + _row("table_hash", plan.get("table_hash")) + _row("Budget (Paare)", plan_fields.get("budget_pairs")) + _row("Look alle (Paare)", plan_fields.get("look_every_pairs")) + _row("Schwelle (pp)", plan_fields.get("threshold_pp")) + _row("Signifikanz-Niveau", plan_fields.get("significance_level")) + _row("Stopp-Regel", plan_fields.get("stop_rule")) + _row("Seeds (erster/letzter/Anzahl)", f"{_val(seeds.get('first'))} / {_val(seeds.get('last'))} / {_val(seeds.get('count'))}", raw_html=True) + _row("Getestete Sitze", plan.get("tested_seats")) + _row("Tischgröße (geprüft)", results.get("table_size")) + _row("Entscheidung", decision.get("decision_text")) + _row("Entscheidung am", decision.get("decision_at")))}
 {arms_section}
 {_section("Policies", _row("Piloten-Fingerabdruck", policies.get("pilot_fingerprint")) + _row("Piloten", policies.get("pilots")) + _row("Tabellen-Pilot (Plan)", policies.get("table_pilot")))}
 {_section("Ergebnisse", _row("Paare abgeschlossen (n/N)", pairs_text, raw_html=True) + _row("Paare versucht", results.get("pairs_attempted")) + _row("Differenz (pp)", results.get("difference_pp")) + _row("Differenz CI95 (pp)", _interval(results.get("difference_ci95_pp")), raw_html=True) + _row("Entscheidungs-CI (pp)", _interval(results.get("decision_ci_pp")), raw_html=True) + _row("Entscheidungs-Niveau (%)", results.get("decision_level_pct")) + _row("Stopp-Grund", results.get("stop_reason")) + _row("Fehler", results.get("error")))}
 {_section("Zensuren", _row("Zensierte Paare (n/N)", censored_text, raw_html=True))}
 {controls_section}
+{verify_html}
 {_section("Gültigkeitsblock", _row("Gültigkeits-Satz", validity.get("validity_statement")) + _row("Piloten-Fingerabdruck", validity.get("pilot_fingerprint")) + _row("Pods", validity.get("pods")) + _row("Engine-Version", validity.get("engine_version")) + _row("Piloten-Auslassungen", validity.get("pilot_omissions")))}
 {seat_curve_html}
 {consistency_html}

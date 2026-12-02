@@ -1121,6 +1121,32 @@ const StudioHandUX = (() => {
     return scrollState.sync;
   }
 
+  function playabilityCue(info) {
+    if (!info || !info.playableNow) {
+      return { glow: "none", clickable: false, label: "Unavailable" };
+    }
+    return { glow: "ivory", clickable: true, label: "Playable" };
+  }
+
+  function commanderCostBreakdown(baseManaCost, casts) {
+    const base = typeof baseManaCost === "string" && baseManaCost ? baseManaCost : "";
+    if (!Number.isInteger(casts) || casts < 0) {
+      return {
+        baseManaCost: base,
+        taxKnown: false,
+        taxMana: null,
+        tooltip: base ? `Base ${base} (commander tax unknown)` : "Commander tax unknown",
+      };
+    }
+    const taxMana = casts * 2;
+    return {
+      baseManaCost: base,
+      taxKnown: true,
+      taxMana,
+      tooltip: base ? `Base ${base} + Tax +${taxMana}` : `Tax +${taxMana}`,
+    };
+  }
+
   return {
     CANCEL_PAYMENT_LABEL: "Take back payment (Undo)",
     CANCEL_PAYMENT_HINT: "Payment taken back — the spell stays in staging; sources can be chosen again.",
@@ -1138,7 +1164,9 @@ const StudioHandUX = (() => {
     nextAutoPayOptionId,
     classifyHandCards,
     buildZoneIndex,
-    buildNearHandDock
+    buildNearHandDock,
+    playabilityCue,
+    commanderCostBreakdown
   };
 })();
 if (typeof globalThis !== "undefined") globalThis.StudioHandUX = StudioHandUX;

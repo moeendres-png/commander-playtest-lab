@@ -107,7 +107,25 @@ def test_unpaid_cost_it_does_not_know_is_unreadable(text: str) -> None:
         ("Treasure — {T}, Sacrifice this artifact: Add one mana of any color.", True),
         ("Caves of Koilos — {T}, Pay 1 life: Add {W}.", True),
         (
+            # #2053: read since the #1524 audit measurement -- 1,736 of 29,315 recorded payment
+            # offers carried this cost shape, and an unreadable offer silences the model for the
+            # whole payment. The other tapped creature is a resource the model does not track,
+            # so the ability is read optimistically like every other uncertain shape here; the
+            # affordability guard still refuses the pick when the source is the only creature.
             "Springleaf Drum — {T}, Tap an untapped creature you control: Add one mana of any color.",
+            True,
+        ),
+        (
+            # #2053: the same optimism as the commander's-colour-identity wording below -- the
+            # colours an opponent's lands could produce are not visible from the offer (6,468 of
+            # 29,315 recorded payment offers carried this shape).
+            "Fellwar Stone — {T}: Add one mana of any color that a land an opponent controls could produce.",
+            True,
+        ),
+        (
+            # No {T} of its own: nothing bounds how often the ability could be used, so the
+            # model still refuses it.
+            "Springleaf Drum — Tap an untapped creature you control: Add one mana of any color.",
             False,
         ),
         (
@@ -208,10 +226,16 @@ def test_a_second_ability_of_a_used_source_is_not_extra_mana() -> None:
     "extra",
     [
         _option(
-            "drum",
+            "mine",
             "mana_ability",
-            "Springleaf Drum — {T}, Tap an untapped creature you control: Add {G}.",
-            source_object_id="drum",
+            "Gemstone Mine — {T}, Remove a mining counter from this land: Add one mana of any color.",
+            source_object_id="mine",
+        ),
+        _option(
+            "heritage",
+            "mana_ability",
+            "Heritage Druid — Tap three untapped Elves you control: Add {G}{G}{G}.",
+            source_object_id="heritage",
         ),
         _option("delve", "special_mana_action", "Dig Through Time — Delve", source_object_id="d"),
         _option("odd", "mana_pool", "Spend plasma mana from pool", mana_type="plasma"),
@@ -296,13 +320,13 @@ def test_a_payment_that_cannot_finish_still_taps_instead_of_cancelling() -> None
 
 
 def test_an_unreadable_offer_keeps_the_usual_choice() -> None:
-    drum = _option(
-        "drum",
+    mine = _option(
+        "mine",
         "mana_ability",
-        "Springleaf Drum — {T}, Tap an untapped creature you control: Add one mana of any color.",
-        source_object_id="drum",
+        "Gemstone Mine — {T}, Remove a mining counter from this land: Add one mana of any color.",
+        source_object_id="mine",
     )
-    options = [_CANCEL, _pool("red"), drum]
+    options = [_CANCEL, _pool("red"), mine]
     response = _policy().decide(_request("mana_payment", options, context={"unpaid_mana": "{1}"}))
     assert response["selected_option_ids"] == ["pool-red"]
 
@@ -435,3 +459,81 @@ def test_the_pilot_splits_a_combination_towards_the_colour_still_owed() -> None:
 def test_a_combination_outside_a_payment_is_left_to_the_pilot() -> None:
     split = _policy().decide(_combination_request())["numeric_choices"]
     assert sum(split) == 2
+
+
+# --- #2053: the two unreadable shapes the audit corpus actually carries -------------------------
+#
+# Census over the 48 finished #1524 audit games (29,315 mana-payment offers): the model could
+# not judge 8,149 offers (27.8%). Two shapes made up nearly all of them -- a cost that taps
+# another creature (1,736 offers) and Fellwar Stone's opponent-lands wording (6,468 offers).
+# Both are read optimistically now, in the model's own terms: an over-inclusive reading can
+# only widen the completing set, never invent a dead end, so a False verdict stays proven.
+
+
+def _drum() -> Any:
+    return _option(
+        "drum",
+        "mana_ability",
+        "Springleaf Drum — {T}, Tap an untapped creature you control: Add one mana of any color.",
+        source_name="Springleaf Drum",
+        source_object_id="drum",
+        requires_tap_source=True,
+        source_tapped=False,
+        pool_covers_mana_cost=True,
+    )
+
+
+def _jaspera() -> Any:
+    return _option(
+        "jaspera",
+        "mana_ability",
+        "Jaspera Sentinel — {T}, Tap an untapped creature you control: Add one mana of any color.",
+        source_name="Jaspera Sentinel",
+        source_object_id="jaspera",
+        requires_tap_source=True,
+        source_tapped=False,
+        pool_covers_mana_cost=True,
+    )
+
+
+def _fellwar() -> Any:
+    return _option(
+        "fellwar",
+        "mana_ability",
+        "Fellwar Stone — {T}: Add one mana of any color that a land an opponent controls could produce.",
+        source_name="Fellwar Stone",
+        source_object_id="fellwar",
+        requires_tap_source=True,
+        source_tapped=False,
+        pool_covers_mana_cost=True,
+    )
+
+
+def test_an_offer_with_a_creature_tap_cost_is_judged() -> None:
+    options = [_CANCEL, _tap("mountain-r", "Mountain", "{R}"), _drum()]
+    assert completing_options(options, "{1}") == frozenset({"mountain-r", "drum"})
+
+
+def test_a_creature_tap_source_completes_a_two_pip_payment_with_a_land() -> None:
+    # The audit shape (seat 2, Emmara): a Plains and Jaspera Sentinel together pay {W}{W};
+    # before #2053 the model saw neither step, so no steering happened at any prompt.
+    options = [_CANCEL, _tap("plains-w", "Plains", "{W}"), _jaspera()]
+    assert completing_options(options, "{W}{W}") == frozenset({"plains-w", "jaspera"})
+
+
+def test_an_offer_with_an_opponent_lands_wording_is_judged() -> None:
+    # Before #2053 this offer answered None (the whole payment went unjudged); now the
+    # Fellwar Stone is one of the steps after which {U} can still be paid.
+    options = [_CANCEL, _tap("mountain-r", "Mountain", "{R}"), _fellwar()]
+    completing = completing_options(options, "{U}")
+    assert completing is not None
+    assert "fellwar" in completing
+
+
+def test_the_lone_creature_tap_source_stays_withheld_despite_the_model() -> None:
+    # Control: the model now believes Jaspera Sentinel completes {W}, but the harness state
+    # holds no other untapped creature, so the engine would fail the activation (its {T}
+    # already spent the source). The affordability guard, not the model, has the last word.
+    options = [_CANCEL, _tap("mountain-r", "Mountain", "{R}"), _jaspera()]
+    response = _policy().decide(_request("mana_payment", options, context={"unpaid_mana": "{W}"}))
+    assert response["selected_option_ids"] == ["mountain-r"]

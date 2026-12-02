@@ -458,6 +458,27 @@ class WithdrawBody(BaseModel):
     note: str = Field(default="", max_length=1000)
 
 
+class ImportPreviewBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(default="", max_length=50000)
+    commander: str | None = Field(default=None, max_length=200)
+    partner: str | None = Field(default=None, max_length=200)
+    companion: str | None = Field(default=None, max_length=200)
+
+
+class VerifyReplayBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    k: int = Field(default=3, ge=1, le=20)
+
+
+class CampaignStartMainBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confirm_bridge_change: bool = False
+
+
 class ReadinessAuditBody(BaseModel):
     commander: str | list[str]
     cards: list[CardEntry] | None = None
@@ -1841,6 +1862,110 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         finally:
             store.close()
 
+    @app.post("/api/experiments/{experiment_id}/verify-replay")
+    def verify_experiment_replay(
+        experiment_id: str, body: VerifyReplayBody | None = None
+    ) -> dict[str, object]:
+        """Verify reproducibility of ``experiment_id`` via sample replay without altering results (#1928)."""
+        from . import run_manifest
+
+        store = open_store()
+        try:
+            detail = deck_series.experiment_detail(store, games_home(), experiment_id)
+            if detail is None:
+                raise KeyError(experiment_id)
+            k = run_manifest.DEFAULT_SAMPLE_K if body is None else body.k
+            manifest = run_manifest.load_run_manifest(games_home(), experiment_id)
+            if manifest is None:
+                manifest = run_manifest.build_run_manifest(detail, games_home())
+            run_manifest.save_run_manifest(games_home(), experiment_id, manifest)
+            verification = run_manifest.verify_manifest_replay(manifest, k=k)
+            run_manifest.save_verification(games_home(), experiment_id, verification)
+            return verification
+        except KeyError as error:
+            raise HTTPException(404, "unknown experiment") from error
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        finally:
+            store.close()
+
+    @app.post("/api/campaigns")
+    def create_campaign_route(body: dict[str, object]) -> dict[str, object]:
+        """Register a control-arm campaign and its PASS/FAIL_CLOSED gate (#1927)."""
+        from pydantic import ValidationError
+
+        from . import control_campaign
+
+        store = open_store()
+        try:
+            plan = control_campaign.CampaignPlan.model_validate(body)
+            with cache.write(store, _EXPERIMENTS):
+                return control_campaign.register_campaign(store, games_home(), plan)
+        except ValidationError as error:
+            raise HTTPException(422, str(error)) from error
+        except (ValueError, experiments.SeedOverlap) as error:
+            raise HTTPException(422, str(error)) from error
+        except control_campaign.CampaignRefused as error:
+            raise HTTPException(409, str(error)) from error
+        finally:
+            store.close()
+
+    @app.get("/api/campaigns/{campaign_id}")
+    def get_campaign_route(campaign_id: str) -> dict[str, object]:
+        """Return campaign gate view, registered blocks, detection limits, and audit trail (#1927)."""
+        from . import control_campaign
+
+        store = open_store()
+        try:
+            return control_campaign.campaign_status(store, games_home(), campaign_id)
+        except (KeyError, ValueError, control_campaign.CampaignRefused) as error:
+            raise HTTPException(404, "unknown campaign") from error
+        finally:
+            store.close()
+
+    @app.post("/api/campaigns/{campaign_id}/start-control")
+    def start_campaign_control_route(campaign_id: str) -> dict[str, object]:
+        """Start the next pending engine control block in a campaign (#1927)."""
+        from . import control_campaign
+
+        store = open_store()
+        try:
+            with cache.write(store, _EXPERIMENTS):
+                block_id = control_campaign.start_next_control(store, games_home(), campaign_id)
+            return {"campaign_id": campaign_id, "started_block_id": block_id}
+        except KeyError as error:
+            raise HTTPException(404, "unknown campaign") from error
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        except (control_campaign.CampaignRefused, control_campaign.GateRefused) as error:
+            raise HTTPException(409, str(error)) from error
+        finally:
+            store.close()
+
+    @app.post("/api/campaigns/{campaign_id}/start-main")
+    def start_campaign_main_route(
+        campaign_id: str, body: CampaignStartMainBody | None = None
+    ) -> dict[str, object]:
+        """Release and start main arms once all campaign controls PASS (#1927)."""
+        from . import control_campaign
+
+        store = open_store()
+        try:
+            confirm = False if body is None else body.confirm_bridge_change
+            with cache.write(store, _EXPERIMENTS):
+                started = control_campaign.start_main(
+                    store, games_home(), campaign_id, confirm_jar_deviation=confirm
+                )
+            return {"campaign_id": campaign_id, "started_main": started}
+        except KeyError as error:
+            raise HTTPException(404, "unknown campaign") from error
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        except (control_campaign.CampaignRefused, control_campaign.GateRefused) as error:
+            raise HTTPException(409, str(error)) from error
+        finally:
+            store.close()
+
     @app.get("/api/simulations/paired-plan")
     def paired_series_plan(
         budget_pairs: int = Query(
@@ -3122,6 +3247,24 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         try:
             rows = list_rows(store, _cards(body.cards))
             return engine_check.check_rows(rows, games_home())
+        finally:
+            store.close()
+
+    @app.post("/api/decks/import-preview")
+    def deck_import_preview_route(body: ImportPreviewBody) -> dict[str, object]:
+        """Live deck import preview with explicit Commander/Partner/Companion & fixable error rows (#1919)."""
+        from . import import_legality
+
+        store = open_store()
+        try:
+            return import_legality.preview_import_legality(
+                store,
+                games_home(),
+                text=body.text,
+                commander=body.commander,
+                partner=body.partner,
+                companion=body.companion,
+            )
         finally:
             store.close()
 

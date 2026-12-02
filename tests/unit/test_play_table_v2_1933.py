@@ -977,8 +977,8 @@ const seats = grouped([
 // fields the frame does not publish are absent on every member: they split nothing, and no
 // value is invented for them; id-less copies record null
 const absent = grouped([
-  mk("g1", { summoning_sick: true }),
-  mk("g2", { summoning_sick: false }),
+  mk("g1", { unpublished_flag: true }),
+  mk("g2", { unpublished_flag: false }),
   { name: "Goblin", tapped: false, power: 1, toughness: 1, damage: 0 },
   { name: "Goblin", tapped: false, power: 1, toughness: 1, damage: 0 },
 ]);

@@ -1252,8 +1252,9 @@ function grouped(cards) {
     const faceDownOwn = faceDown ? (card.object_id || `face-down-${position}`) : null;
     const previewOwn = card.object_id && state.combatPreview && state.combatPreview.creatureOutcomes && state.combatPreview.creatureOutcomes[card.object_id] ? card.object_id : null;
     const countersKey = card.counters ? Object.keys(card.counters).sort().map((type) => [type, card.counters[type]]) : null;
+    const attKey = Array.isArray(card.attachments) ? card.attachments.map((a) => (a && (a.name || a.object_id)) || "").sort() : null;
     const seatKey = (seat) => (Number.isInteger(seat) ? seat : null);
-    const key = JSON.stringify([card.name, card.tapped, card.power, card.toughness, card.damage, countersKey, previewOwn, faceDownOwn, seatKey(card.owner_seat), seatKey(card.controller_seat)]);
+    const key = JSON.stringify([card.name, card.tapped, card.power, card.toughness, card.damage, countersKey, previewOwn, faceDownOwn, seatKey(card.owner_seat), seatKey(card.controller_seat), Boolean(card.summoning_sick), Boolean(card.is_token), Boolean(card.phased_out), attKey]);
     const entry = groups.get(key) || { card, count: 0, objectIds: [] };
     entry.count += 1;
     entry.objectIds.push(typeof card.object_id === "string" ? card.object_id : null);

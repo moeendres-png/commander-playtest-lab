@@ -172,6 +172,9 @@ _PUBLIC_ROW_KEYS = frozenset(
         "private_state_visible",
         "granted_library",
         "library_top_revealed",
+        "in_range",
+        "loss_reason",
+        "placement",
     }
 )
 _ROW_KEY_NAME = re.compile(r"[a-z_]{1,40}")

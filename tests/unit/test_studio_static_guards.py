@@ -618,7 +618,7 @@ def _node_json(script: str) -> object:
     if node is None:
         pytest.skip("node is not installed")
     done = subprocess.run(
-        [node, "-e", script], capture_output=True, text=True, check=True, cwd=STATIC
+        [node, "-"], input=script, capture_output=True, text=True, check=True, cwd=STATIC
     )
     return json.loads(done.stdout)
 
@@ -3424,8 +3424,8 @@ def test_experiment_view_static_guards() -> None:
     assert not re.search(r"\w\.difference_pp", js)
     assert not re.search(r"\.(n|N|stufe)\s*[<>]", js)
     assert "befund.stufe ?" in js and "befund.empfehlungsfaehig" in js
-    # the decision and withdraw actions are posted only from their confirm buttons' handlers
-    assert js.count('"POST"') == 2
+    # the decision, withdraw, and verify-replay (#1928) actions are posted from their handlers
+    assert js.count('"POST"') == 3
     first_post = js.index('"POST"')
     second_post = js.index('"POST"', first_post + 1)
     assert js.index("const yes = h(") < first_post < js.index('"Ja, übernehmen" : "Ja, verwerfen"')

@@ -716,6 +716,22 @@ function renderPairedLookCard(h, view, kind, extraLines, seedRows) {
     h("p", { class: "note note-compact" }, "SIMULATED_RESULT (Zwischenstand, nicht zusammengezählt mit anderen Serien oder Deck-Ständen): der Stopp ist vorab durch Looks mit geplantem α-Verbrauch festgelegt; ein früherer Stopp ist nur beschreibend. Simulationsergebnisse fließen nie in die Tierliste ein (Gewicht 0)."));
 }
 
+function renderPairedWorkerHealth(h, health) {
+  if (!health || !Array.isArray(health.workers) || !health.workers.length) return null;
+  return h("div", { class: "sim-worker-health", id: "paired-worker-health" },
+    h("h5", { class: "mt-1" }, "JVM-/Worker-Gesundheit"),
+    h("div", { class: "table-wrap" }, h("table", {},
+      h("thead", {}, h("tr", {}, h("th", {}, "Worker / JVM"), h("th", { class: "num" }, "Partien"), h("th", { class: "num" }, "Zensuren"), h("th", { class: "num" }, "Timeouts"), h("th", {}, "Status"))),
+      h("tbody", {}, health.workers.map((w) => h("tr", { class: w.outlier ? "worker-outlier-row" : "" },
+        h("td", {}, h("code", {}, w.worker_id)),
+        h("td", { class: "num" }, StudioUI.num(w.games, 0)),
+        h("td", { class: "num" }, StudioUI.num(w.censored, 0)),
+        h("td", { class: "num" }, StudioUI.num(w.timeouts, 0)),
+        h("td", {}, w.outlier
+          ? h("span", { class: "pill warn worker-outlier-badge", title: w.outlier_reason || "" }, w.outlier_label || "Ausreißer")
+          : "unauffällig")))))));
+}
+
 function renderPairedMonitor(h, job, deps) {
   const isRunning = job.status === "running" || job.status === "pending";
   const isInterrupted = job.status === "interrupted";
@@ -851,7 +867,29 @@ function renderPairedMonitor(h, job, deps) {
         h("div", { title: "Ein Intervall zu 95 %, das mit jedem Paar schmaler wird: ein Blick bei jedem Paar beweist nichts (Peeking). Das Intervall zum Look-Niveau steht im Block „Zwischenstand (Look k von K)“." }, h("span", { class: "muted" }, "95 %-Cluster-CI (Delta, unadjustiert, nur beschreibend): "), h("b", {}, fmtCiPp(interim.difference_ci95_pp))),
         h("div", {}, h("span", { class: "muted" }, "Diskordante Paare: "), h("b", {}, `${pairedNum(interim.variant_only_wins)}B : ${pairedNum(interim.baseline_only_wins)}A · ${pairedNum(interim.tied_pairs)} gleich (${pairedNum(interim.pairs_censored)} zensiert)`))),
       h("p", { class: "note note-compact", id: "paired-interim-pace" }, tempoText),
+      Array.isArray(job.progress_points) && job.progress_points.length
+        ? renderPairedProgressCurve(h, job.progress_points, {
+          pairsDone,
+          pairsBudget,
+          thresholdPp: Number(job.threshold_pp) || 0,
+          result: job.result || interim,
+        })
+        : null,
+      formatConditionsLine(job.conditions || {
+        seats: job.table_size,
+        policy: job.mulligan_policy,
+        pilot: job.pilot,
+        mode: job.purpose,
+        seedOrigin: job.seed_origin,
+      }) ? h("p", { class: "note note-compact conditions-line", id: "paired-interim-conditions" }, formatConditionsLine(job.conditions || {
+        seats: job.table_size,
+        policy: job.mulligan_policy,
+        pilot: job.pilot,
+        mode: job.purpose,
+        seedOrigin: job.seed_origin,
+      })) : null,
       partial ? null : renderPairedSeedPairs(h, job.seed_pairs, { pairs_censored: interim.pairs_censored }),
+      renderPairedWorkerHealth(h, job.worker_health),
       h("p", { class: "note note-compact" }, "SIMULATED_RESULT (Teilstand): kein Entscheid vor Erreichen der geplanten Looks. Simulationsergebnisse fließen nie in die Tierliste ein (Gewicht 0)."));
     monitor.append(abInterim);
   }
@@ -873,6 +911,13 @@ function renderPairedMonitor(h, job, deps) {
       h("p", { class: "note" }, res.stop_reason || ""),
       h("p", { class: "note", id: "paired-chance-line" }, pairedChanceLine(res, "final")),
       res.stop_reason === "BUDGET_EXHAUSTED" ? h("p", { class: "note", id: "paired-not-decided" }, notDecidedText(res)) : null,
+      h("p", { class: "note note-compact conditions-line", id: "paired-result-conditions" }, formatConditionsLine(res.conditions || job.conditions || {
+        seats: job.table_size,
+        policy: job.mulligan_policy,
+        pilot: job.pilot,
+        mode: job.purpose,
+        seedOrigin: job.seed_origin,
+      })),
       h("div", { class: "sim-grid" },
         h("div", {}, h("span", { class: "muted" }, "Basis-Siegrate (A): "), h("b", {}, fmtRatePct(res.base_rate))),
         h("div", {}, h("span", { class: "muted" }, "Varianten-Siegrate (B): "), h("b", {}, fmtRatePct(res.variant_rate))),
@@ -997,10 +1042,25 @@ function refreshPairedSlots(deps) {
     if (!historyList.length) {
       histSlot.replaceChildren();
     } else {
+      const compareSelected = deps.compareSelected || (deps._compareSelected = new Set());
+      const compareState = deps.compareState || (deps._compareState = { axes: ["seats", "budget", "delta_pp"], showPlot: true });
+      const compareSlot = h("div", { id: "paired-compare-slot" });
+      const rerenderCompare = () => {
+        if (typeof StudioRunCompare === "undefined") {
+          compareSlot.replaceChildren();
+          return;
+        }
+        const selectedItems = historyList.slice(0, 10).filter((it) => compareSelected.has(it.series_id));
+        if (selectedItems.length >= 2) {
+          compareSlot.replaceChildren(StudioRunCompare.renderComparePanel(h, selectedItems, compareState, rerenderCompare));
+        } else {
+          compareSlot.replaceChildren();
+        }
+      };
       histSlot.replaceChildren(
         h("h4", { class: "mt-2" }, "Gespeicherte Nachtlauf-Serien"),
         h("div", { class: "table-wrap" }, h("table", {},
-          h("thead", {}, h("tr", {}, h("th", {}, "Serie"), h("th", {}, "Status"), h("th", {}, "Ergebnis"), h("th", { class: "num" }, "Differenz"), h("th", {}, "Plätze"), h("th", {}, "Wächter"), h("th", {}, ""))),
+          h("thead", {}, h("tr", {}, h("th", {}, "Vergleich"), h("th", {}, "Serie"), h("th", {}, "Status"), h("th", {}, "Ergebnis"), h("th", { class: "num" }, "Differenz"), h("th", {}, "Plätze"), h("th", {}, "Wächter"), h("th", {}, ""))),
           h("tbody", {}, historyList.slice(0, 10).map((item) => {
             const r = item.result || null;
             const v = pairedVerdictInfo(r);
@@ -1025,7 +1085,18 @@ function refreshPairedSlots(deps) {
                 },
               }, "Fortsetzen");
             }
+            const cmpCheckbox = h("input", {
+              type: "checkbox",
+              "aria-label": `Serie ${item.series_id} vergleichen`,
+              checked: compareSelected.has(item.series_id),
+              onchange: (ev) => {
+                if (ev && ev.target && ev.target.checked) compareSelected.add(item.series_id);
+                else compareSelected.delete(item.series_id);
+                rerenderCompare();
+              },
+            });
             return h("tr", {},
+              h("td", {}, cmpCheckbox),
               h("td", {}, h("code", {}, item.series_id)),
               h("td", {}, item.status === "interrupted" ? "unterbrochen" : item.status),
               h("td", {}, v ? v[1] : `${StudioUI.num(item.pairs_attempted ?? 0, 0)}/${item.budget_pairs !== null && item.budget_pairs !== undefined ? StudioUI.num(item.budget_pairs, 0) : "?"} Paare`),
@@ -1042,8 +1113,10 @@ function refreshPairedSlots(deps) {
                   },
                 }, "Details"),
                 histResumeBtn)));
-          }))))
+          })))),
+        compareSlot
       );
+      rerenderCompare();
     }
   }
 }
@@ -1082,6 +1155,16 @@ function renderPairedComparisonSection(body, deps) {
   const seedInput = h("input", { type: "number", value: "1000", class: "seed-input", id: "paired-seed-input" });
   const thresholdInput = h("input", { type: "number", value: "0", step: "0.5", class: "seed-input", id: "paired-threshold-input" });
   const workersInput = h("input", { type: "number", value: "4", min: "1", max: "16", class: "seed-input", id: "paired-workers-input" });
+  const modePresets = {
+    decide: { label: "Entscheiden (sequentiell, Schwelle + Looks, Selbst-Stopp)", look: "4" },
+    estimate: { label: "Schätzen (festes n, Schätzwert ± CI, kein Signifikanz-Label)", look: null },
+    explore: { label: "Erkunden (kleines Budget, dauerhaft als ERKUNDUNG markiert)", look: "4" },
+  };
+  const modeSelect = h("select", { id: "paired-mode-select" },
+    h("option", { value: "decide" }, "Entscheiden"),
+    h("option", { value: "estimate" }, "Schätzen"),
+    h("option", { value: "explore" }, "Erkunden"));
+  const modeNote = h("p", { class: "note note-compact", id: "paired-mode-note" }, modePresets.decide.label);
   const gamesPerJvmInput = h("input", { type: "number", value: "16", min: "1", max: "24", class: "seed-input", id: "paired-games-per-jvm-input" });
   const targetInput = h("input", { type: "number", value: "5", min: "1", max: "100", step: "0.5", class: "seed-input", id: "paired-target-input" });
   const rotateCheck = h("input", { type: "checkbox", checked: true, id: "paired-rotate-check" });
@@ -1119,6 +1202,26 @@ function renderPairedComparisonSection(body, deps) {
   rotateCheck.addEventListener("change", () => { fillBudgets(tableSeats(), rotateCheck.checked); updateEstimate(); refreshPlan(); });
   thresholdInput.addEventListener("change", refreshPlan);
   targetInput.addEventListener("change", refreshPlan);
+  const applyModeToForm = () => {
+    const preset = modePresets[modeSelect.value] || modePresets.decide;
+    modeNote.textContent = preset.label;
+    if (modeSelect.value === "estimate") {
+      lookSelect.disabled = true;
+      lookSelect.title = "Festes n (kein Zwischen-Stopp im Schätz-Modus)";
+    } else {
+      lookSelect.disabled = false;
+      lookSelect.title = "";
+      if (preset.look && Array.from(lookSelect.options).some((o) => o.value === preset.look)) {
+        lookSelect.value = preset.look;
+      }
+      if (modeSelect.value === "explore" && budgetSelect.options.length) {
+        budgetSelect.value = budgetSelect.options[0].value;
+        updateEstimate();
+      }
+    }
+    refreshPlan();
+  };
+  modeSelect.addEventListener("change", applyModeToForm);
   workersInput.addEventListener("change", updateEstimate);
   workersInput.addEventListener("input", updateEstimate);
   updateTable();
@@ -1149,7 +1252,9 @@ function renderPairedComparisonSection(body, deps) {
           // the usual four-seat table is named by its pod as before; another size is sent explicitly
           ...(tableSeats() === PAIRED_DEFAULT_SEATS ? {} : { table_size: tableSeats() }),
           budget_pairs: parseInt(budgetSelect.value, 10),
-          look_every_pairs: parseInt(lookSelect.value, 10),
+          look_every_pairs: modeSelect.value === "estimate"
+            ? (parseInt(budgetSelect.value, 10) || 40)
+            : (parseInt(lookSelect.value, 10) || 4),
           base_seed: parseInt(seedInput.value, 10),
           rotate_seats: rotateCheck.checked,
           threshold_pp: parseFloat(thresholdInput.value) || 0.0,
@@ -1170,6 +1275,7 @@ function renderPairedComparisonSection(body, deps) {
     h("label", {}, "Variante (B)", varSelect),
     h("label", {}, "Gegnertisch", podSelect),
     h("label", {}, "Tischgröße", tableSelect),
+    h("label", {}, "Lauf-Modus", modeSelect),
     h("label", {}, "Budget", budgetSelect),
     h("label", {}, "Sequential-Look", lookSelect),
     h("label", {}, "Schwelle (pp)", thresholdInput),
@@ -1183,7 +1289,7 @@ function renderPairedComparisonSection(body, deps) {
 
   const monSlot = h("div", { id: "paired-monitor-slot" });
   const histSlot = h("div", { id: "paired-history-slot" });
-  pBox.append(form, ...(tableNote ? [tableNote] : []), estLine, planBox, monSlot, histSlot);
+  pBox.append(form, modeNote, ...(tableNote ? [tableNote] : []), estLine, planBox, monSlot, histSlot);
 
   body.append(pBox, renderReadinessAuditBox(h, deps));
   refreshPairedSlots(deps);
@@ -1209,4 +1315,165 @@ function renderPairedComparisonSection(body, deps) {
     baseSelect.replaceChildren(...list.map((o) => h("option", { value: o.ref, selected: o.ref === defaultBase }, o.label)));
     varSelect.replaceChildren(...list.map((o) => h("option", { value: o.ref, selected: o.ref === defaultVar }, o.label)));
   }).catch(() => {});
+}
+
+function renderControlArmsBuilder(h, opts) {
+  const cfg = opts || {};
+  const blocks = [
+    { id: "negative", label: "Negativ (identisch)", desc: "Identische Deck-Kopie, muss ~0 pp liefern." },
+    { id: "positive", label: "Positiv (bekannter Kontrast)", desc: "Bekannter Kontrast, prüft Nachweisgrenze vorab." },
+    { id: "analytic", label: "Analytisch (Hypergeometrie-Gegenprobe)", desc: "Exakte Gegenprobe ohne Engine-Partien." },
+  ];
+  const enabled = new Set(Array.isArray(cfg.enabledTypes) ? cfg.enabledTypes : ["negative", "analytic"]);
+  const contrastPp = typeof cfg.contrastPp === "number" ? cfg.contrastPp : 10;
+  const detectablePp = typeof cfg.detectablePp === "number" ? cfg.detectablePp : 16;
+  const underpowered = enabled.has("positive") && contrastPp < detectablePp;
+  const gateReq = cfg.gateRequired !== false;
+  return h("div", { class: "control-arms-box", id: "paired-control-arms" },
+    h("h5", { class: "mt-1" }, "Kontroll-Arme (Bausteine)"),
+    h("div", { class: "control-arms-list" }, blocks.map((b) => h("label", { class: "compare-axis-chip" },
+      h("input", {
+        type: "checkbox",
+        checked: enabled.has(b.id),
+        "data-control-type": b.id,
+        onchange: (ev) => {
+          if (typeof cfg.onToggle === "function") cfg.onToggle(b.id, Boolean(ev && ev.target && ev.target.checked));
+        },
+      }),
+      ` ${b.label}`))),
+    h("label", { class: "compare-axis-chip" },
+      h("input", {
+        type: "checkbox",
+        checked: gateReq,
+        "data-control-gate": "1",
+        onchange: (ev) => {
+          if (typeof cfg.onGateChange === "function") cfg.onGateChange(Boolean(ev && ev.target && ev.target.checked));
+        },
+      }),
+      " Hauptarme erst nach Kontroll-PASS starten (FAIL_CLOSED)"),
+    underpowered
+      ? h("p", { class: "note control-gate-warn" }, `Warnung: Positiv-Kontrast (${contrastPp} pp) liegt unter der Nachweisgrenze (${detectablePp} pp).`)
+      : null);
+}
+
+function progressStateLabel(res, pairsDone, budget) {
+  const r = res || {};
+  if (r.status === "DECIDED") {
+    if (r.answer === "ABOVE" || Number(r.difference_pp) > 0) return "beantwortet: B besser";
+    return "beantwortet: A besser";
+  }
+  if (r.stop_reason === "BUDGET_EXHAUSTED" || r.status === "NOT_DECIDED" || (budget > 0 && pairsDone >= budget)) {
+    return "NOT_DECIDED (Budget erreicht)";
+  }
+  return "offen";
+}
+
+function renderPairedProgressCurve(h, points, opts) {
+  const cfg = opts || {};
+  const pts = Array.isArray(points) ? points.filter((p) => p && typeof p.pair === "number" && typeof p.difference_pp === "number") : [];
+  const budget = Math.max(1, Number(cfg.pairsBudget) || (pts.length ? pts[pts.length - 1].pair : 1));
+  const done = Number.isFinite(Number(cfg.pairsDone)) ? Number(cfg.pairsDone) : (pts.length ? pts[pts.length - 1].pair : 0);
+  const stateLabel = progressStateLabel(cfg.result, done, budget);
+  const threshold = Number(cfg.thresholdPp) || 0;
+  const w = 360;
+  const height = 110;
+  const pad = 12;
+  const maxY = pts.reduce((acc, p) => {
+    const hi = Array.isArray(p.ci95_pp) ? Math.max(Math.abs(p.ci95_pp[0] || 0), Math.abs(p.ci95_pp[1] || 0)) : Math.abs(p.difference_pp);
+    return Math.max(acc, hi, Math.abs(threshold) + 2);
+  }, 10);
+  const xOf = (pair) => Math.round(pad + ((Math.min(pair, budget) / budget) * (w - 2 * pad)));
+  const yOf = (val) => Math.round((height / 2) - ((val / maxY) * ((height / 2) - pad)));
+  const lineD = pts.map((p, idx) => `${idx === 0 ? "M" : "L"}${xOf(p.pair)},${yOf(p.difference_pp)}`).join(" ");
+  const upper = pts.map((p) => `${xOf(p.pair)},${yOf(Array.isArray(p.ci95_pp) ? p.ci95_pp[1] : p.difference_pp)}`);
+  const lower = pts.slice().reverse().map((p) => `${xOf(p.pair)},${yOf(Array.isArray(p.ci95_pp) ? p.ci95_pp[0] : p.difference_pp)}`);
+  const bandD = pts.length ? `M${upper.concat(lower).join(" L")} Z` : "";
+  const zeroY = yOf(0);
+  const threshY = yOf(threshold);
+  return h("div", { class: "paired-curve-box", id: "paired-progress-curve" },
+    h("div", { class: "sim-monitor-head" },
+      h("strong", {}, `Verlauf (n = ${done} / ${budget} Paare)`),
+      h("span", { class: "pill", "data-curve-state": stateLabel }, stateLabel)),
+    pts.length
+      ? h("svg", { class: "paired-curve-svg", viewBox: `0 0 ${w} ${height}`, role: "img", "aria-label": "Verlaufskurve Differenz und 95 %-CI" },
+        bandD ? h("path", { class: "paired-curve-band", d: bandD }) : null,
+        h("line", { class: "paired-curve-thresh", x1: pad, y1: zeroY, x2: w - pad, y2: zeroY }),
+        threshold !== 0 ? h("line", { class: "paired-curve-thresh", x1: pad, y1: threshY, x2: w - pad, y2: threshY }) : null,
+        h("path", { class: "paired-curve-line", d: lineD }))
+      : h("p", { class: "note note-compact" }, "Noch keine abgeschlossenen Paare für die Verlaufskurve."));
+}
+
+function formatStopAndNotDecidedSummary(summary) {
+  const s = summary || {};
+  const n = Number.isFinite(Number(s.pairs_completed)) ? Number(s.pairs_completed) : 0;
+  const budget = Number.isFinite(Number(s.pairs_planned)) ? Number(s.pairs_planned) : n;
+  const censored = Number.isFinite(Number(s.pairs_censored)) ? Number(s.pairs_censored) : 0;
+  const mde = s.detectable_difference_pp;
+  const mdeStr = mde !== null && mde !== undefined ? `${StudioUI.num(Number(mde), 1)} pp` : "unbekannter Differenz";
+  if (s.stopped || s.partial || s.status === "STOPPED") {
+    return {
+      title: "Gestoppt — Teilergebnis",
+      note: "keine Entscheidung nach Plan-Regel",
+      historyBadge: "Teilergebnis",
+      countsText: `${n} / ${budget} Paare (${censored} zensiert)`,
+      ciText: Array.isArray(s.difference_ci95_pp) && s.difference_ci95_pp.length === 2
+        ? `[${StudioUI.num(s.difference_ci95_pp[0], 1)} pp; ${StudioUI.num(s.difference_ci95_pp[1], 1)} pp]`
+        : "unbekannt",
+    };
+  }
+  return {
+    title: "NOT_DECIDED (Budget erreicht)",
+    note: `Effekte unter ${mdeStr} waren mit diesem Budget nicht nachweisbar`,
+    historyBadge: "NOT_DECIDED",
+    countsText: `${n} / ${budget} Paare (${censored} zensiert)`,
+    ciText: Array.isArray(s.difference_ci95_pp) && s.difference_ci95_pp.length === 2
+      ? `[${StudioUI.num(s.difference_ci95_pp[0], 1)} pp; ${StudioUI.num(s.difference_ci95_pp[1], 1)} pp]`
+      : "unbekannt",
+  };
+}
+
+function formatConditionsLine(meta) {
+  const m = meta || {};
+  const seats = m.seats !== undefined && m.seats !== null ? `${m.seats} Sitze (Pod)` : "Sitze: unbekannt";
+  const policy = `Policy: ${m.policy || "unbekannt"}`;
+  const pilot = `Pilot: ${m.pilot || "unbekannt"}`;
+  const mode = `Modus: ${m.mode || "unbekannt"}`;
+  const seeds = `Seeds: ${m.seedOrigin || m.seed_origin || "frisch"}`;
+  return `${seats} · ${policy} · ${pilot} · ${mode} · ${seeds}`;
+}
+
+const MULLIGAN_POLICY_PROFILES = Object.freeze({
+  london_casual: { id: "london_casual", label: "London (1 Free)", freeMulligans: 1, maxMulligans: 3 },
+  london_competitive: { id: "london_competitive", label: "London (0 Free)", freeMulligans: 0, maxMulligans: 3 },
+  no_mulligan: { id: "no_mulligan", label: "Keep First 7", freeMulligans: 0, maxMulligans: 0 },
+});
+
+function normalizeMulliganPolicy(profile) {
+  if (typeof profile === "string" && MULLIGAN_POLICY_PROFILES[profile]) {
+    return { ...MULLIGAN_POLICY_PROFILES[profile] };
+  }
+  if (profile && typeof profile === "object") {
+    const id = String(profile.id || "custom");
+    if (MULLIGAN_POLICY_PROFILES[id]) return { ...MULLIGAN_POLICY_PROFILES[id] };
+    return {
+      id,
+      label: String(profile.label || id),
+      freeMulligans: Math.max(0, Math.floor(Number(profile.freeMulligans || 0))),
+      maxMulligans: Math.max(0, Math.floor(Number(profile.maxMulligans ?? 3))),
+    };
+  }
+  return { ...MULLIGAN_POLICY_PROFILES.london_casual };
+}
+
+if (typeof module !== "undefined") {
+  module.exports = {
+    renderPairedWorkerHealth,
+    renderControlArmsBuilder,
+    renderPairedProgressCurve,
+    progressStateLabel,
+    formatStopAndNotDecidedSummary,
+    formatConditionsLine,
+    MULLIGAN_POLICY_PROFILES,
+    normalizeMulliganPolicy,
+  };
 }

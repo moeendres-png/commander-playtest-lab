@@ -306,5 +306,91 @@ def main(argv: list[str] | None = None) -> int:
     return 1 if errors else 0
 
 
+ONE_WAY_DOOR_AREAS: tuple[str, ...] = (
+    "ui_ux",
+    "xmage_rules",
+    "sqlite_schema",
+    "statistical_thresholds",
+    "external_provenance",
+)
+
+
+def classify_interrupt(
+    *,
+    invariant_breach: bool = False,
+    security_defect: bool = False,
+    consecutive_429: int = 0,
+    one_way_door: bool = False,
+    needs_owner_decision: bool = False,
+) -> str:
+    """Route an agent event to P0 (immediate), P1 (digest card), or P2 (pull status) (#1976)."""
+    if invariant_breach or security_defect or consecutive_429 >= 2:
+        return "P0"
+    if one_way_door or needs_owner_decision:
+        return "P1"
+    return "P2"
+
+
+def validate_decision_card(card: dict[str, Any]) -> list[str]:
+    """Validate a P1 Decision Card (required fields, reversibility, <=150 words) (#1976)."""
+    errors: list[str] = []
+    for key in (
+        "decision_id",
+        "blocked_lanes",
+        "options",
+        "recommendation",
+        "reversibility",
+        "summary",
+    ):
+        val = card.get(key)
+        if val is None or (isinstance(val, str) and not val.strip()):
+            errors.append(f"missing or empty field: {key}")
+    opts = card.get("options")
+    if not isinstance(opts, list) or len(opts) < 2:
+        errors.append("options must contain at least 2 alternatives")
+    rev = card.get("reversibility")
+    if rev not in {"1-way", "2-way"}:
+        errors.append(f"reversibility must be '1-way' or '2-way', got {rev!r}")
+    rendered = render_decision_card(card) if not errors else str(card.get("summary") or "")
+    word_count = len(rendered.split())
+    if word_count > 150:
+        errors.append(f"decision card exceeds 150 words ({word_count})")
+    return errors
+
+
+def render_decision_card(card: dict[str, Any]) -> str:
+    """Render a compact P1 Decision Card markdown block (#1976)."""
+    lanes = ", ".join(str(x) for x in (card.get("blocked_lanes") or [])) or "none"
+    opts = " | ".join(str(x) for x in (card.get("options") or []))
+    return (
+        f"[{card.get('decision_id')}] ({card.get('reversibility')}) "
+        f"Blocked: {lanes} | Options: {opts} | "
+        f"Rec: {card.get('recommendation')} — {card.get('summary')}"
+    )
+
+
+def preflight_issue(
+    *,
+    title: str,
+    body: str,
+    unresolved_one_way_doors: list[str] | None = None,
+) -> dict[str, Any]:
+    """Check whether an issue is ready to claim without mid-flight ambiguity (#1976)."""
+    reasons: list[str] = []
+    has_acceptance = ("- [ ]" in body) or ("Abnahme:" in body) or ("- [x]" in body)
+    if not title.strip():
+        reasons.append("empty issue title")
+    if not has_acceptance:
+        reasons.append("missing acceptance criteria")
+    doors = [d for d in (unresolved_one_way_doors or []) if d in ONE_WAY_DOOR_AREAS]
+    if doors:
+        reasons.append("unresolved one-way-door decision: " + ", ".join(doors))
+    return {
+        "ready": len(reasons) == 0,
+        "reasons": reasons,
+        "route": "P1" if doors else "P2",
+    }
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

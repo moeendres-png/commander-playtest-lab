@@ -599,6 +599,70 @@ def test_one_or_more_sweep_takes_only_the_modes_that_hurt_the_table() -> None:
     assert policy.decide(request)["selected_option_ids"] == []
 
 
+_FELIDAR_MODES = [
+    _option(
+        "mode-token",
+        "mode",
+        "create a 2/2 white Cat Beast creature token.",
+    ),
+    _option(
+        "mode-counters",
+        "mode",
+        "put a +1/+1 counter on each creature you control. "
+        "Those creatures gain vigilance until end of turn.",
+    ),
+]
+
+
+def _felidar_request(state: dict[str, Any], modes: list[dict[str, Any]]) -> dict[str, Any]:
+    request = _request("mode", modes, state=state)
+    request["source_object"] = {
+        "ability_type": "triggered",
+        "source_name": "Felidar Retreat",
+        "source_object_id": "felidar",
+        "ability_original_id": "ability-felidar",
+    }
+    return request
+
+
+def _felidar_board(creatures: int) -> dict[str, Any]:
+    state = _state(step="precombat_main")
+    for index in range(creatures):
+        state["players"][0]["battlefield"].append(
+            {
+                "object_id": f"lion-{index}",
+                "name": "Savannah Lions",
+                "tapped": False,
+                "power": 2,
+                "toughness": 1,
+            }
+        )
+    return state
+
+
+def test_a_wide_board_takes_the_counter_mode_over_the_token() -> None:
+    # #2053, audit items I022/I224: on 11-17 creatures the pilot still made one 2/2 token.
+    # In the pilot's own value units the counters are worth ~0.75 per creature (the +1/+1
+    # marginal in permanent_value), the token 2.5 -- six creatures already settle it.
+    # All 43 recorded Felidar decisions chose the token; 41 of them had >= 4 creatures.
+    request = _felidar_request(_felidar_board(6), _FELIDAR_MODES)
+    assert _policy().decide(request)["selected_option_ids"] == ["mode-counters"]
+
+
+def test_a_narrow_board_keeps_the_token_mode() -> None:
+    # Control: one creature gains ~0.75 from the counter mode, less than the 2/2 token.
+    request = _felidar_request(_felidar_board(1), _FELIDAR_MODES)
+    assert _policy().decide(request)["selected_option_ids"] == ["mode-token"]
+
+
+def test_an_unpriced_third_mode_keeps_the_semantic_pick() -> None:
+    # Control: a mode the board valuation cannot price ("draw a card") leaves the whole
+    # choice to the standing semantic ranking, even on a wide board.
+    modes = [*_FELIDAR_MODES, _option("mode-draw", "mode", "draw a card.")]
+    request = _felidar_request(_felidar_board(6), modes)
+    assert _policy().decide(request)["selected_option_ids"] == ["mode-draw"]
+
+
 def test_reversed_free_cast_is_not_retried_forever() -> None:
     # #816/#817: XMage keeps a free-cast card whose cast was reversed (Shatter
     # with no artifact) and re-asks "Continue casting?" for a non-computer

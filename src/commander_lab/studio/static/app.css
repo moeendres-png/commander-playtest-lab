@@ -310,3 +310,37 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;background:var(--pane
 
 .low-n-dim{opacity:0.6}
 .outcomes-bias-warn{border-left:3px solid var(--warn)}
+.mode-badge-explore{font-weight:800;border-color:var(--warn)}
+.mode-badge-estimate{font-weight:700}
+.mode-badge-decide{font-weight:700}
+.experiment-verify-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.verify-badge{display:inline-block;padding:2px 7px;border-radius:3px;font-size:0.72rem;font-weight:700}
+.verify-ok{color:var(--ok);border:1px solid var(--ok)}
+.verify-mismatch{color:var(--bad);border:1px solid var(--bad)}
+.compare-diff{background:var(--panel-alt,var(--bg));font-weight:700}
+.compare-warning{border-left:3px solid var(--warn)}
+.compare-parallel-svg{width:100%;max-width:560px;height:auto;display:block;margin-top:var(--s2)}
+.compare-axis-line{stroke:var(--line);stroke-width:1}
+.compare-axis-label{fill:var(--ink);font-size:11px;font-weight:600}
+.compare-line-answered{stroke:var(--ok);stroke-width:2}
+.compare-line-open{stroke:var(--warn);stroke-width:2;stroke-dasharray:4 2}
+.compare-axes-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:var(--s2)}
+.compare-axis-chip{display:inline-flex;align-items:center;gap:4px;font-size:0.85rem}
+.worker-outlier-row{background:var(--panel-alt,var(--bg));font-weight:700}
+.worker-outlier-badge{border-color:var(--bad);color:var(--bad)}
+.control-arms-box{border:1px solid var(--line);padding:var(--s2);border-radius:4px;margin-top:var(--s2)}
+.control-arms-list{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
+.control-gate-warn{border-left:3px solid var(--warn)}
+.paired-curve-box{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--s2)}
+.paired-curve-svg{width:100%;height:auto;display:block}
+.paired-curve-band{fill:var(--line);opacity:.35}
+.paired-curve-line{fill:none;stroke:var(--ink);stroke-width:2}
+.paired-curve-thresh{stroke:var(--warn);stroke-dasharray:4 3;stroke-width:1}
+.conditions-line{font-size:.85rem;color:var(--muted)}
+.event-index-box,.elim-recap-box{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:var(--r-md)}
+.event-index-row{cursor:pointer;padding:2px 4px}
+.opp-mana-bar,.exposure-radar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.mana-pip,.exposure-shield{padding:1px 5px;border:1px solid var(--line);border-radius:var(--r-sm);font-size:.75rem}
+.exposure-shield.active{border-color:var(--warn)}
+.fight-recap-card,.director-chair-panel{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--s2)}
+.director-chair-actions,.director-chair-speeds{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
