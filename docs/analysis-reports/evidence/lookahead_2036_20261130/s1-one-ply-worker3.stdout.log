@@ -1,0 +1,12 @@
+{"all_private": true, "configuration": "recon_2036", "rollout_horizon": "next_published_decision", "workers": 3}
+{"private": true, "summary": {"decisions": 4289, "ended": "game_over", "winner_seats": [3]}, "wall_s": 24.391}
+{"diagnostic": "runner_error", "error_code": null, "error_type": "Exception", "public_error": "Exception (diagnostics sha256:bd8f3571c05e5b58)"}
+{"private": true, "summary": {"decisions": 57, "ended": "horizon"}, "wall_s": 7.719}
+{"diagnostic": "runner_error", "error_code": null, "error_type": "Exception", "public_error": "Exception (diagnostics sha256:bd8f3571c05e5b58)"}
+{"private": true, "summary": {"decisions": 57, "ended": "horizon"}, "wall_s": 7.812}
+{"diagnostic": "runner_error", "error_code": null, "error_type": "Exception", "public_error": "Exception (diagnostics sha256:bd8f3571c05e5b58)"}
+{"private": true, "summary": {"decisions": 57, "ended": "horizon"}, "wall_s": 8.5}
+{"diagnostic": "runner_error", "error_code": null, "error_type": "Exception", "public_error": "Exception (diagnostics sha256:bd8f3571c05e5b58)"}
+{"private": true, "summary": {"decisions": 57, "ended": "horizon"}, "wall_s": 6.281}
+{"private": true, "summary": {"decisions": 4289, "ended": "game_over", "winner_seats": [3]}, "wall_s": 37.687}
+7 rule [3] search game_over [3] searched 1 overrides 0 wall 38

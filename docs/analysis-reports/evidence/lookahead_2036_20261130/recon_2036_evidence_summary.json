@@ -1,0 +1,386 @@
+{
+  "source_lock": "270df3300b19c9bd6c274b043436ef3d7819085a",
+  "tracked_status": "",
+  "engine_pin": "f4d12f6e8066203fba7aa38bd35ea3358117393d",
+  "bridge_jar_sha256": "8a173ce2f61d3f5cb39e6774744a74d23595f68923c2871428831220e706b6a3",
+  "runs": {
+    "shared_base_four_turn_w1": {
+      "log": "s1-diagnostic-v4.stdout.log",
+      "result": "s1-game-seed7-one-search-worker1-shared-base.json",
+      "game_walls_s": [
+        61.156,
+        28.891
+      ],
+      "rollout_count": 4,
+      "rollout_outcomes": {
+        "error": 4
+      },
+      "rollout_decisions": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "rollout_walls_s": [
+        0.031,
+        0.0,
+        0.015,
+        0.016
+      ],
+      "rollout_wall_sum_s": 0.062,
+      "rollout_wall_median_s": 0.0155,
+      "public_error_codes": [
+        "BRIDGE_START_FAILED"
+      ],
+      "stats": {
+        "searched": 1,
+        "rollouts": 4,
+        "rollout_wall_s": 0.1,
+        "search_wall_s": 0.1,
+        "overrides": 0,
+        "points": [
+          {
+            "decision": 56,
+            "turn": 2,
+            "pilot": "Island — Play Island",
+            "scores": {},
+            "search": "Island — Play Island",
+            "overrode_pilot": false
+          }
+        ]
+      },
+      "rule": {
+        "ended": "game_over",
+        "winner_seats": [
+          3
+        ],
+        "decisions": 4289,
+        "wall_s": 61.2,
+        "checkpoints": {
+          "8": 2.03,
+          "16": 3.5,
+          "24": 4.87
+        }
+      },
+      "search": {
+        "ended": "game_over",
+        "winner_seats": [
+          3
+        ],
+        "decisions": 4289,
+        "wall_s": 28.9,
+        "checkpoints": {
+          "8": 2.03,
+          "16": 3.5,
+          "24": 4.87
+        }
+      }
+    },
+    "all_private_four_turn_w1": {
+      "log": "s1-all-private-worker1.stdout.log",
+      "result": "s1-game-seed7-one-search-worker1-all-private.json",
+      "game_walls_s": [
+        61.656,
+        60.625
+      ],
+      "rollout_count": 4,
+      "rollout_outcomes": {
+        "horizon": 4
+      },
+      "rollout_decisions": [
+        192,
+        192,
+        191,
+        190
+      ],
+      "rollout_walls_s": [
+        9.312,
+        8.25,
+        7.89,
+        7.907
+      ],
+      "rollout_wall_sum_s": 33.359,
+      "rollout_wall_median_s": 8.0785,
+      "public_error_codes": [],
+      "stats": {
+        "searched": 1,
+        "rollouts": 4,
+        "rollout_wall_s": 33.4,
+        "search_wall_s": 33.4,
+        "overrides": 0,
+        "points": [
+          {
+            "decision": 56,
+            "turn": 2,
+            "pilot": "Island — Play Island",
+            "scores": {
+              "Island — Play Island": 0.97,
+              "Pass priority": 0.97,
+              "Simic Growth Chamber — Play Simic Growth Chamber": -0.23,
+              "Temple of Enlightenment — Play Temple of Enlightenment": 0.17
+            },
+            "search": "Island — Play Island",
+            "overrode_pilot": false
+          }
+        ]
+      },
+      "rule": {
+        "ended": "game_over",
+        "winner_seats": [
+          3
+        ],
+        "decisions": 4289,
+        "wall_s": 61.7,
+        "checkpoints": {
+          "8": 2.03,
+          "16": 3.5,
+          "24": 4.87
+        }
+      },
+      "search": {
+        "ended": "game_over",
+        "winner_seats": [
+          3
+        ],
+        "decisions": 4289,
+        "wall_s": 60.6,
+        "checkpoints": {
+          "8": 2.03,
+          "16": 3.5,
+          "24": 4.87
+        }
+      }
+    },
+    "all_private_one_ply_w1": {
+      "log": "s1-one-ply-worker1.stdout.log",
+      "result": "s1-one-ply-seed7-one-search-worker1-all-private.json",
+      "game_walls_s": [
+        73.766,
+        59.718
+      ],
+      "rollout_count": 4,
+      "rollout_outcomes": {
+        "horizon": 4
+      },
+      "rollout_decisions": [
+        57,
+        57,
+        57,
+        57
+      ],
+      "rollout_walls_s": [
+        7.578,
+        8.0,
+        7.703,
+        8.203
+      ],
+      "rollout_wall_sum_s": 31.484,
+      "rollout_wall_median_s": 7.8515,
+      "public_error_codes": [],
+      "stats": {
+        "searched": 1,
+        "rollouts": 4,
+        "rollout_wall_s": 31.5,
+        "search_wall_s": 31.5,
+        "overrides": 0,
+        "points": [
+          {
+            "decision": 56,
+            "turn": 2,
+            "pilot": "Island — Play Island",
+            "scores": {
+              "Island — Play Island": 0.6,
+              "Pass priority": 0.4,
+              "Simic Growth Chamber — Play Simic Growth Chamber": 0.6,
+              "Temple of Enlightenment — Play Temple of Enlightenment": 0.6
+            },
+            "search": "Island — Play Island",
+            "overrode_pilot": false
+          }
+        ]
+      },
+      "rule": {
+        "ended": "game_over",
+        "winner_seats": [
+          3
+        ],
+        "decisions": 4289,
+        "wall_s": 73.8,
+        "checkpoints": {
+          "8": 2.03,
+          "16": 3.5,
+          "24": 4.87
+        }
+      },
+      "search": {
+        "ended": "game_over",
+        "winner_seats": [
+          3
+        ],
+        "decisions": 4289,
+        "wall_s": 59.7,
+        "checkpoints": {
+          "8": 2.03,
+          "16": 3.5,
+          "24": 4.87
+        }
+      }
+    },
+    "all_private_one_ply_w3": {
+      "log": "s1-one-ply-worker3.stdout.log",
+      "result": "s1-one-ply-seed7-one-search-worker3-all-private.json",
+      "game_walls_s": [
+        24.391,
+        37.687
+      ],
+      "rollout_count": 4,
+      "rollout_outcomes": {
+        "horizon": 4
+      },
+      "rollout_decisions": [
+        57,
+        57,
+        57,
+        57
+      ],
+      "rollout_walls_s": [
+        7.719,
+        7.812,
+        8.5,
+        6.281
+      ],
+      "rollout_wall_sum_s": 30.312,
+      "rollout_wall_median_s": 7.7655,
+      "public_error_codes": [],
+      "stats": {
+        "searched": 1,
+        "rollouts": 4,
+        "rollout_wall_s": 30.3,
+        "search_wall_s": 14.0,
+        "overrides": 0,
+        "points": [
+          {
+            "decision": 56,
+            "turn": 2,
+            "pilot": "Island — Play Island",
+            "scores": {
+              "Island — Play Island": 0.6,
+              "Pass priority": 0.4,
+              "Simic Growth Chamber — Play Simic Growth Chamber": 0.6,
+              "Temple of Enlightenment — Play Temple of Enlightenment": 0.6
+            },
+            "search": "Island — Play Island",
+            "overrode_pilot": false
+          }
+        ]
+      },
+      "rule": {
+        "ended": "game_over",
+        "winner_seats": [
+          3
+        ],
+        "decisions": 4289,
+        "wall_s": 24.4,
+        "checkpoints": {
+          "8": 2.03,
+          "16": 3.5,
+          "24": 4.87
+        }
+      },
+      "search": {
+        "ended": "game_over",
+        "winner_seats": [
+          3
+        ],
+        "decisions": 4289,
+        "wall_s": 37.7,
+        "checkpoints": {
+          "8": 2.03,
+          "16": 3.5,
+          "24": 4.87
+        }
+      },
+      "runtime_factor_one_search": 1.5451191013078596
+    }
+  },
+  "determinism": {
+    "seed": 7,
+    "first": {
+      "ended": "game_over",
+      "winner_seats": [
+        3
+      ],
+      "decisions": 4289,
+      "wall_s": 34.0
+    },
+    "replay": {
+      "ended": "game_over",
+      "winner_seats": [
+        3
+      ],
+      "decisions": 4289,
+      "wall_s": 22.2
+    },
+    "same_answers_asked": true,
+    "same_winners": true,
+    "decisions": 4289
+  },
+  "serial_prefix_200": {
+    "seed": 7,
+    "recorded_game": {
+      "ended": "game_over",
+      "winner_seats": [
+        3
+      ],
+      "decisions": 4289,
+      "wall_s": 22.5
+    },
+    "horizon_turns": 4,
+    "branch_points": [
+      {
+        "decision": 200,
+        "turn": 6,
+        "phase": "precombat_main",
+        "pilot_choice": [
+          "Forest — Play Forest"
+        ],
+        "candidates": [
+          {
+            "label": "Pass priority",
+            "chosen_by_pilot": false,
+            "ended": "horizon",
+            "score": 1.13,
+            "wall_s": 7.1
+          },
+          {
+            "label": "Island — {T}: Add {U}.",
+            "chosen_by_pilot": false,
+            "ended": "horizon",
+            "score": 1.2,
+            "wall_s": 7.3
+          }
+        ],
+        "search_choice": "Island — {T}: Add {U}.",
+        "search_differs": true
+      }
+    ],
+    "note": "rollouts use the real library order; board_score is a plain proxy",
+    "rollouts": 2,
+    "rollout_wall_s_median": 7.2
+  },
+  "source_sha256": {
+    "recon_2036_diagnose_s1_game.py": "958e8ccd61c9e9fae8ed1a2a67f12029f96704ea98792c8d4e32e2a977684cec",
+    "s1-all-private-worker1.stdout.log": "9059483add4d75b0bdf367ad4e99a69dfee8a81dbcd271d85b6186cdfd9371e9",
+    "s1-determinism-seed7.json": "0e472f338da502ef3ef55164f52b903f1afa852aacde49d0460bb2989c83bfb8",
+    "s1-diagnostic-v4.stdout.log": "40e47c9f2ebfd625e16b3b6bd3a6b811c70adc01fea62fbc5a0ca4bcb3b1724d",
+    "s1-game-seed7-one-search-worker1-all-private.json": "35b78aae0d58741c31237b1750ee819d11607cc4532177881abf62b0f4963b1b",
+    "s1-game-seed7-one-search-worker1-shared-base.json": "1c816341f5d9183ac3671ea74add197c9644b553b77d14cabf343107eb9648af",
+    "s1-one-ply-seed7-one-search-worker1-all-private.json": "5d461a9897b58d7593372270f15ea2bed81498f79050043abdb60ddbaa85647d",
+    "s1-one-ply-seed7-one-search-worker3-all-private.json": "d1cb3fedb74978ef9dfeb960afe184479663558afe342ed79795ad3b51dd07f5",
+    "s1-one-ply-worker1.stdout.log": "bc53475456f0ef7929d6b9961ddc42f248734d79d2ae262d1b5fd93089a7842c",
+    "s1-one-ply-worker3.stdout.log": "e7405dac76be5ac823cbbea86cdd0a03b87ba6bb919d0ca14db99f37a6723570",
+    "s1-private-isolation.log": "6d38973bcbc1d24e9aafddebbb2f968ede6e2d82834fc94ab23d3acb10682cf2",
+    "s1-search-seed7-sample1.json": "fa031fef06a3b3874339db256dfd711c3d2a6a137d81ddd4b8e5d6823afd7adf",
+    "spike_s1_lookahead_at_1180.py": "ddb7e4f7c332eeda34579069cf5dec90fe3dd22aa73a82861147ef4ee865ece4"
+  }
+}

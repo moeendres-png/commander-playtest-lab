@@ -1,0 +1,48 @@
+[
+ {
+  "seed": 7,
+  "rule": {
+   "ended": "game_over",
+   "winner_seats": [
+    3
+   ],
+   "decisions": 4289,
+   "wall_s": 61.2,
+   "checkpoints": {
+    "8": 2.03,
+    "16": 3.5,
+    "24": 4.87
+   }
+  },
+  "search": {
+   "ended": "game_over",
+   "winner_seats": [
+    3
+   ],
+   "decisions": 4289,
+   "wall_s": 28.9,
+   "checkpoints": {
+    "8": 2.03,
+    "16": 3.5,
+    "24": 4.87
+   }
+  },
+  "stats": {
+   "searched": 1,
+   "rollouts": 4,
+   "rollout_wall_s": 0.1,
+   "search_wall_s": 0.1,
+   "overrides": 0,
+   "points": [
+    {
+     "decision": 56,
+     "turn": 2,
+     "pilot": "Island \u2014 Play Island",
+     "scores": {},
+     "search": "Island \u2014 Play Island",
+     "overrode_pilot": false
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,53 @@
+[
+ {
+  "seed": 7,
+  "rule": {
+   "ended": "game_over",
+   "winner_seats": [
+    3
+   ],
+   "decisions": 4289,
+   "wall_s": 73.8,
+   "checkpoints": {
+    "8": 2.03,
+    "16": 3.5,
+    "24": 4.87
+   }
+  },
+  "search": {
+   "ended": "game_over",
+   "winner_seats": [
+    3
+   ],
+   "decisions": 4289,
+   "wall_s": 59.7,
+   "checkpoints": {
+    "8": 2.03,
+    "16": 3.5,
+    "24": 4.87
+   }
+  },
+  "stats": {
+   "searched": 1,
+   "rollouts": 4,
+   "rollout_wall_s": 31.5,
+   "search_wall_s": 31.5,
+   "overrides": 0,
+   "points": [
+    {
+     "decision": 56,
+     "turn": 2,
+     "pilot": "Island \u2014 Play Island",
+     "scores": {
+      "Island \u2014 Play Island": 0.6,
+      "Pass priority": 0.4,
+      "Simic Growth Chamber \u2014 Play Simic Growth Chamber": 0.6,
+      "Temple of Enlightenment \u2014 Play Temple of Enlightenment": 0.6
+     },
+     "search": "Island \u2014 Play Island",
+     "overrode_pilot": false
+    }
+   ]
+  }
+ }
+]

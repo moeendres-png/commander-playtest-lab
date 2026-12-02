@@ -1,0 +1,11 @@
+{"private": false, "summary": {"decisions": 4289, "ended": "game_over", "winner_seats": [3]}, "wall_s": 61.156}
+{"diagnostic": "runner_error", "error_code": "BRIDGE_START_FAILED", "error_type": "FullGameProtocolError", "public_error": "full-game diagnostics redacted: BRIDGE_START_FAILED [BRIDGE_START_FAILED] (diagnostics sha256:778de6979345312e)"}
+{"private": true, "summary": {"decisions": 0, "ended": "error", "error": "FullGameProtocolError"}, "wall_s": 0.031}
+{"diagnostic": "runner_error", "error_code": "BRIDGE_START_FAILED", "error_type": "FullGameProtocolError", "public_error": "full-game diagnostics redacted: BRIDGE_START_FAILED [BRIDGE_START_FAILED] (diagnostics sha256:778de6979345312e)"}
+{"private": true, "summary": {"decisions": 0, "ended": "error", "error": "FullGameProtocolError"}, "wall_s": 0.0}
+{"diagnostic": "runner_error", "error_code": "BRIDGE_START_FAILED", "error_type": "FullGameProtocolError", "public_error": "full-game diagnostics redacted: BRIDGE_START_FAILED [BRIDGE_START_FAILED] (diagnostics sha256:778de6979345312e)"}
+{"private": true, "summary": {"decisions": 0, "ended": "error", "error": "FullGameProtocolError"}, "wall_s": 0.015}
+{"diagnostic": "runner_error", "error_code": "BRIDGE_START_FAILED", "error_type": "FullGameProtocolError", "public_error": "full-game diagnostics redacted: BRIDGE_START_FAILED [BRIDGE_START_FAILED] (diagnostics sha256:778de6979345312e)"}
+{"private": true, "summary": {"decisions": 0, "ended": "error", "error": "FullGameProtocolError"}, "wall_s": 0.016}
+{"private": false, "summary": {"decisions": 4289, "ended": "game_over", "winner_seats": [3]}, "wall_s": 28.891}
+7 rule [3] search game_over [3] searched 1 overrides 0 wall 29

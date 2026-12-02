@@ -1,0 +1,136 @@
+[
+ {
+  "seed": 7,
+  "rule": {
+   "ended": "game_over",
+   "winner_seats": [
+    3
+   ],
+   "decisions": 4289,
+   "wall_s": 23.0,
+   "checkpoints": {
+    "8": 2.03,
+    "16": 3.5,
+    "24": 4.87
+   }
+  },
+  "search": {
+   "ended": "game_over",
+   "winner_seats": [
+    3
+   ],
+   "decisions": 4289,
+   "wall_s": 22.5,
+   "checkpoints": {
+    "8": 2.03,
+    "16": 3.5,
+    "24": 4.87
+   }
+  },
+  "stats": {
+   "searched": 12,
+   "rollouts": 47,
+   "rollout_wall_s": 0.6,
+   "search_wall_s": 0.5,
+   "overrides": 0,
+   "points": [
+    {
+     "decision": 56,
+     "turn": 2,
+     "pilot": "Island \u2014 Play Island",
+     "scores": {},
+     "search": "Island \u2014 Play Island",
+     "overrode_pilot": false
+    },
+    {
+     "decision": 200,
+     "turn": 6,
+     "pilot": "Forest \u2014 Play Forest",
+     "scores": {},
+     "search": "Forest \u2014 Play Forest",
+     "overrode_pilot": false
+    },
+    {
+     "decision": 201,
+     "turn": 6,
+     "pilot": "Llanowar Elves \u2014 Cast Llanowar Elves",
+     "scores": {},
+     "search": "Llanowar Elves \u2014 Cast Llanowar Elves",
+     "overrode_pilot": false
+    },
+    {
+     "decision": 357,
+     "turn": 10,
+     "pilot": "Tireless Provisioner \u2014 Cast Tireless Provisioner",
+     "scores": {},
+     "search": "Tireless Provisioner \u2014 Cast Tireless Provisioner",
+     "overrode_pilot": false
+    },
+    {
+     "decision": 368,
+     "turn": 10,
+     "pilot": "Plains \u2014 Play Plains",
+     "scores": {},
+     "search": "Plains \u2014 Play Plains",
+     "overrode_pilot": false
+    },
+    {
+     "decision": 547,
+     "turn": 14,
+     "pilot": "Temple of Enlightenment \u2014 Play Temple of Enlightenment",
+     "scores": {},
+     "search": "Temple of Enlightenment \u2014 Play Temple of Enlightenment",
+     "overrode_pilot": false
+    },
+    {
+     "decision": 762,
+     "turn": 18,
+     "pilot": "Chulane, Teller of Tales \u2014 Cast Chulane, Teller of Tales",
+     "scores": {},
+     "search": "Chulane, Teller of Tales \u2014 Cast Chulane, Teller of Tales",
+     "overrode_pilot": false
+    },
+    {
+     "decision": 1008,
+     "turn": 22,
+     "pilot": "Plains \u2014 Play Plains",
+     "scores": {},
+     "search": "Plains \u2014 Play Plains",
+     "overrode_pilot": false
+    },
+    {
+     "decision": 1014,
+     "turn": 22,
+     "pilot": "Shattered Acolyte \u2014 Cast Shattered Acolyte",
+     "scores": {},
+     "search": "Shattered Acolyte \u2014 Cast Shattered Acolyte",
+     "overrode_pilot": false
+    },
+    {
+     "decision": 1300,
+     "turn": 26,
+     "pilot": "Fumigate \u2014 Cast Fumigate",
+     "scores": {},
+     "search": "Fumigate \u2014 Cast Fumigate",
+     "overrode_pilot": false
+    },
+    {
+     "decision": 1318,
+     "turn": 26,
+     "pilot": "Plains \u2014 Play Plains",
+     "scores": {},
+     "search": "Plains \u2014 Play Plains",
+     "overrode_pilot": false
+    },
+    {
+     "decision": 1319,
+     "turn": 26,
+     "pilot": "Helpful Hunter \u2014 Cast Helpful Hunter",
+     "scores": {},
+     "search": "Helpful Hunter \u2014 Cast Helpful Hunter",
+     "overrode_pilot": false
+    }
+   ]
+  }
+ }
+]
