@@ -271,7 +271,28 @@ const StudioSeatPlate = (() => {
     return h("span", { class: "pill out-of-range-badge", "data-out-of-range": "true" }, "Out of range");
   }
 
-  return { COMMANDER_DAMAGE_DENOMINATOR, PULSE_FROM, TAX_CELL, castsText, shortName, damageChips, markRises, resetPulses, lifeDeltas, matrix, buildPlate, buildStats, buildMatrixDialog, buildOpponentManaSummary, buildExposureRadar, renderOpponentManaBar, renderExposureRadar, normalizeTableOptions, renderOutOfRangeBadge };
+  const LIFE_WARN_THRESHOLD = 10;
+  const LIFE_CRITICAL_THRESHOLD = 5;
+
+  function lifeTier(life) {
+    if (typeof life !== "number" || !Number.isFinite(life)) return "normal";
+    if (life <= LIFE_CRITICAL_THRESHOLD) return "critical";
+    if (life <= LIFE_WARN_THRESHOLD) return "warn";
+    return "normal";
+  }
+
+  function commanderDamageTooltip(chip) {
+    if (!chip || typeof chip.total !== "number" || !Number.isFinite(chip.total)) {
+      return "Commander damage unknown";
+    }
+    const remaining = Math.max(0, COMMANDER_DAMAGE_DENOMINATOR - chip.total);
+    const name = typeof chip.fromName === "string" && chip.fromName ? chip.fromName : "Commander";
+    return remaining === 0
+      ? `${name}: ${chip.total}/${COMMANDER_DAMAGE_DENOMINATOR} (rule 903.10a threshold reached)`
+      : `${name}: ${chip.total}/${COMMANDER_DAMAGE_DENOMINATOR} (${remaining} more to ${COMMANDER_DAMAGE_DENOMINATOR})`;
+  }
+
+  return { COMMANDER_DAMAGE_DENOMINATOR, PULSE_FROM, LIFE_WARN_THRESHOLD, LIFE_CRITICAL_THRESHOLD, TAX_CELL, castsText, shortName, damageChips, markRises, resetPulses, lifeDeltas, lifeTier, commanderDamageTooltip, matrix, buildPlate, buildStats, buildMatrixDialog, buildOpponentManaSummary, buildExposureRadar, renderOpponentManaBar, renderExposureRadar, normalizeTableOptions, renderOutOfRangeBadge };
 })();
 if (typeof globalThis !== "undefined") globalThis.StudioSeatPlate = StudioSeatPlate;
 if (typeof module !== "undefined") module.exports = StudioSeatPlate;
