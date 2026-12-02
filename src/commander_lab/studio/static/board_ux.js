@@ -2127,6 +2127,43 @@ const StudioBoardUX = (() => {
     return scored.sort((a, b) => b.score - a.score || a.index - b.index).slice(0, 10);
   }
 
+  function formatPostGameSummary(frame, opts) {
+    const f = frame || {};
+    const o = opts || {};
+    const players = Array.isArray(f.players) ? f.players : [];
+    const reasonLabels = {
+      life: "Life <= 0",
+      poison: "Poison >= 10",
+      decked: "Empty deck",
+      effect_or_concede: "Conceded or effect",
+    };
+    const rows = players.map((p, idx) => {
+      const seat = typeof p.seat === "number" ? p.seat : idx;
+      const lost = Boolean(p.has_lost);
+      const placement = typeof p.placement === "number"
+        ? p.placement
+        : (lost ? players.length : 1);
+      const rawReason = p.loss_reason ? String(p.loss_reason) : null;
+      const lossLabel = lost ? (reasonLabels[rawReason] || "Eliminated") : "Winner";
+      return {
+        seat,
+        playerId: p.player_id || `seat-${seat}`,
+        placement,
+        hasLost: lost,
+        lossReason: rawReason,
+        lossLabel,
+      };
+    });
+    rows.sort((a, b) => a.placement - b.placement || a.seat - b.seat);
+    const winner = rows.find((r) => !r.hasLost) || rows[0] || null;
+    const winnerSeat = o.winnerSeat !== undefined ? o.winnerSeat : (winner ? winner.seat : null);
+    return {
+      turn: Number.isFinite(Number(f.turn)) ? Number(f.turn) : 0,
+      winnerSeat,
+      placements: rows,
+    };
+  }
+
   return {
     TRIGGER_COLLAPSE_THRESHOLD,
     THREAT_DIMENSIONS,
@@ -2192,6 +2229,7 @@ const StudioBoardUX = (() => {
     directorChairState,
     renderDirectorChairPanel,
     selectPlayOfTheGameKeyframes,
+    formatPostGameSummary,
   };
 })();
 if (typeof module !== "undefined") module.exports = StudioBoardUX;

@@ -252,7 +252,26 @@ const StudioSeatPlate = (() => {
       h("span", { class: `exposure-shield${radar.blockerShield ? " active" : ""}` }, `Blockers: ${radar.openBlockers}`));
   }
 
-  return { COMMANDER_DAMAGE_DENOMINATOR, PULSE_FROM, TAX_CELL, castsText, shortName, damageChips, markRises, resetPulses, lifeDeltas, matrix, buildPlate, buildStats, buildMatrixDialog, buildOpponentManaSummary, buildExposureRadar, renderOpponentManaBar, renderExposureRadar };
+  function normalizeTableOptions(opts) {
+    const o = opts || {};
+    const seats = Number.isFinite(Number(o.seats)) ? Number(o.seats) : 4;
+    const rawFree = o.freeMulligans !== undefined ? o.freeMulligans : o.free_mulligans;
+    const freeMulligans = Number.isFinite(Number(rawFree)) && Number(rawFree) >= 0
+      ? Math.floor(Number(rawFree))
+      : (seats > 2 ? 1 : 0);
+    const rawRule = String(o.mulliganRule || o.mulligan_rule || "LONDON").toUpperCase();
+    const mulliganRule = ["LONDON", "VANCOUVER", "PARTIAL_PARIS"].includes(rawRule) ? rawRule : "LONDON";
+    const rawRange = String(o.rangeOfInfluence || o.range_of_influence || "ALL").toUpperCase();
+    const rangeOfInfluence = ["ALL", "ONE", "TWO"].includes(rawRange) ? rawRange : "ALL";
+    return { freeMulligans, mulliganRule, rangeOfInfluence };
+  }
+
+  function renderOutOfRangeBadge(h, seat) {
+    if (!seat || seat.in_range !== false) return null;
+    return h("span", { class: "pill out-of-range-badge", "data-out-of-range": "true" }, "Out of range");
+  }
+
+  return { COMMANDER_DAMAGE_DENOMINATOR, PULSE_FROM, TAX_CELL, castsText, shortName, damageChips, markRises, resetPulses, lifeDeltas, matrix, buildPlate, buildStats, buildMatrixDialog, buildOpponentManaSummary, buildExposureRadar, renderOpponentManaBar, renderExposureRadar, normalizeTableOptions, renderOutOfRangeBadge };
 })();
 if (typeof globalThis !== "undefined") globalThis.StudioSeatPlate = StudioSeatPlate;
 if (typeof module !== "undefined") module.exports = StudioSeatPlate;

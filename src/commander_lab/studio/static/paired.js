@@ -1442,6 +1442,29 @@ function formatConditionsLine(meta) {
   return `${seats} · ${policy} · ${pilot} · ${mode} · ${seeds}`;
 }
 
+const MULLIGAN_POLICY_PROFILES = Object.freeze({
+  london_casual: { id: "london_casual", label: "London (1 Free)", freeMulligans: 1, maxMulligans: 3 },
+  london_competitive: { id: "london_competitive", label: "London (0 Free)", freeMulligans: 0, maxMulligans: 3 },
+  no_mulligan: { id: "no_mulligan", label: "Keep First 7", freeMulligans: 0, maxMulligans: 0 },
+});
+
+function normalizeMulliganPolicy(profile) {
+  if (typeof profile === "string" && MULLIGAN_POLICY_PROFILES[profile]) {
+    return { ...MULLIGAN_POLICY_PROFILES[profile] };
+  }
+  if (profile && typeof profile === "object") {
+    const id = String(profile.id || "custom");
+    if (MULLIGAN_POLICY_PROFILES[id]) return { ...MULLIGAN_POLICY_PROFILES[id] };
+    return {
+      id,
+      label: String(profile.label || id),
+      freeMulligans: Math.max(0, Math.floor(Number(profile.freeMulligans || 0))),
+      maxMulligans: Math.max(0, Math.floor(Number(profile.maxMulligans ?? 3))),
+    };
+  }
+  return { ...MULLIGAN_POLICY_PROFILES.london_casual };
+}
+
 if (typeof module !== "undefined") {
   module.exports = {
     renderPairedWorkerHealth,
@@ -1450,5 +1473,7 @@ if (typeof module !== "undefined") {
     progressStateLabel,
     formatStopAndNotDecidedSummary,
     formatConditionsLine,
+    MULLIGAN_POLICY_PROFILES,
+    normalizeMulliganPolicy,
   };
 }
