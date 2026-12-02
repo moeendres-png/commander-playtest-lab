@@ -1,4 +1,5 @@
 """Recon-only wrapper for #2036: log each S1 rollout outcome, including errors."""
+
 from __future__ import annotations
 
 import importlib.util
@@ -14,6 +15,7 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 if os.environ.get("RECON_2036_ONE_PLY") == "1":
+
     class ImmediatePolicy(module.SteeredPolicy):
         def decide(self, decision):
             if self.branch_index is not None and self.index > self.branch_index:

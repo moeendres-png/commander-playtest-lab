@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """S1 spike: what does look-ahead by restart cost, and does it change the pilot's choice?
 
 Measurement only (issue #1168). Nothing here is evidence of deck strength and nothing here

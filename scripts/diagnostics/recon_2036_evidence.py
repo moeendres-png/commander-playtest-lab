@@ -140,7 +140,9 @@ summary = {
     "source_lock": source_lock,
     "source_tree": git("rev-parse", "HEAD^{tree}"),
     "tracked_status": tracked_status,
-    "engine_pin": "f4d12f6e8066203fba7aa38bd35ea3358117393d",
+    "engine_pin": json.loads(
+        (REPO_ROOT / "config" / "rules_engines.json").read_text(encoding="utf-8")
+    )["primary_engine"]["commit"],
     "bridge_jar_sha256": bridge_jar_sha256,
     "runs": runs,
     "determinism": json.loads(read_text(ROOT / "s1-determinism-seed7.json")),
