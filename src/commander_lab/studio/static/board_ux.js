@@ -1098,6 +1098,33 @@ const StudioBoardUX = (() => {
     return { title, lines };
   }
 
+  function detectConflictRecap(events) {
+    const list = Array.isArray(events) ? events : [];
+    let totalDamage = 0;
+    let wipeCount = 0;
+    let stackSpells = 0;
+    let elimination = null;
+    for (const ev of list) {
+      if (!ev || typeof ev !== "object") continue;
+      if (Number.isFinite(Number(ev.damage))) totalDamage += Number(ev.damage);
+      if (ev.kind === "wipe" || ev.wipeCount) wipeCount += Number(ev.wipeCount || 1);
+      if (ev.kind === "cast" || ev.onStack) stackSpells += 1;
+      if (ev.kind === "death" || ev.eliminated) elimination = ev;
+    }
+    if (elimination) return { trigger: "elimination", headline: `Elimination recap (Seat ${(elimination.seat ?? 0) + 1})`, totalDamage, wipeCount, stackSpells };
+    if (totalDamage >= RECAP_COMBAT_DAMAGE_MIN) return { trigger: "combat", headline: `Combat clash: ${totalDamage} damage`, totalDamage, wipeCount, stackSpells };
+    if (wipeCount >= RECAP_WIPE_DROP_MIN) return { trigger: "wipe", headline: `Board wipe: ${wipeCount} permanents`, totalDamage, wipeCount, stackSpells };
+    if (stackSpells >= RECAP_STACK_WAR_MIN) return { trigger: "stack_war", headline: `Stack war: ${stackSpells} spells`, totalDamage, wipeCount, stackSpells };
+    return null;
+  }
+
+  function renderConflictRecap(h, recap) {
+    if (!recap) return null;
+    return h("div", { class: "fight-recap-card", "data-recap-trigger": recap.trigger },
+      h("strong", {}, recap.headline),
+      h("span", { class: "muted" }, `Damage ${recap.totalDamage} · Cleared ${recap.wipeCount} · Stack ${recap.stackSpells}`));
+  }
+
   // ---- MP-18 (#1943): broadcast ticker classification + lethal tension framing ------------------
   // One shared event classification: the ticker reads classifyLogEntry (the same classification
   // the log tiles use), so the log, this ticker, the recap (#1951) and the post-game views never
@@ -1996,6 +2023,110 @@ const StudioBoardUX = (() => {
     };
   }
 
+  function createTriggerAutoOrder() {
+    const rules = new Map();
+    return {
+      setRule(name, position) {
+        if (typeof name === "string" && name.trim() && (position === "first" || position === "last")) {
+          rules.set(name.trim(), position);
+        }
+      },
+      getRule(name) {
+        return rules.get(name) || null;
+      },
+      sortTriggers(triggers) {
+        const list = Array.isArray(triggers) ? triggers.slice() : [];
+        return list.sort((a, b) => {
+          const na = (a && a.name) || String(a || "");
+          const nb = (b && b.name) || String(b || "");
+          const ra = rules.get(na) || "mid";
+          const rb = rules.get(nb) || "mid";
+          const rank = { first: 0, mid: 1, last: 2 };
+          return (rank[ra] ?? 1) - (rank[rb] ?? 1);
+        });
+      },
+    };
+  }
+
+  function classifyStructuredLogEvent(ev) {
+    const e = ev || {};
+    const text = String(e.label || e.text || e.summary || "");
+    const low = text.toLowerCase();
+    let kind = e.kind || "other";
+    if (!e.kind) {
+      if (low.includes("cast") || low.includes("play")) kind = "cast";
+      else if (low.includes("attack") || low.includes("block") || low.includes("combat")) kind = "combat";
+      else if (low.includes("trigger")) kind = "trigger";
+      else if (low.includes("damage")) kind = "damage";
+      else if (low.includes("eliminat") || low.includes("lost")) kind = "death";
+    }
+    return {
+      kind,
+      turn: Number.isInteger(e.turn) ? e.turn : null,
+      seat: Number.isInteger(e.seat) ? e.seat : null,
+      summary: text,
+    };
+  }
+
+  function directorChairState(frame, humanSeat, speed = 1) {
+    const f = frame || {};
+    const players = Array.isArray(f.players) ? f.players : [];
+    const seatObj = players.find((p) => p && p.seat === humanSeat) || null;
+    const eliminated = Boolean(seatObj && seatObj.lost);
+    const aliveCount = players.filter((p) => p && !p.lost).length;
+    return {
+      eliminated,
+      placement: eliminated ? aliveCount + 1 : null,
+      lossReason: (seatObj && seatObj.loss_reason) || "eliminated",
+      autoContinueAi: eliminated,
+      speed: Number.isFinite(Number(speed)) ? Number(speed) : 1,
+    };
+  }
+
+  function renderDirectorChairPanel(h, chairState, opts) {
+    const s = chairState || {};
+    const cfg = opts || {};
+    const speeds = [0.5, 1, 2, 4];
+    return h("div", { class: "director-chair-panel" },
+      h("h4", { class: "mt-0" }, `Placement #${s.placement ?? "?"} (${s.lossReason || "eliminated"})`),
+      h("div", { class: "director-chair-actions" },
+        h("button", { type: "button", class: "btn-sm", onclick: () => { if (typeof cfg.onNewGame === "function") cfg.onNewGame(); } }, "New game"),
+        h("button", { type: "button", class: "btn-sm", onclick: () => { if (typeof cfg.onWatchAi === "function") cfg.onWatchAi(); } }, "Director mode")),
+      h("div", { class: "director-chair-speeds" }, speeds.map((sp) => h("button", {
+        type: "button",
+        class: `btn-sm${s.speed === sp ? " active" : ""}`,
+        "data-speed": String(sp),
+        onclick: () => { if (typeof cfg.onSpeed === "function") cfg.onSpeed(sp); },
+      }, `${sp}x`))));
+  }
+
+  function selectPlayOfTheGameKeyframes(frames, maxFrames = 500) {
+    const list = Array.isArray(frames) ? frames : [];
+    const cap = Math.max(1, Math.min(500, Number(maxFrames) || 500));
+    const bounded = list.slice(-cap);
+    const scored = [];
+    for (let i = 0; i < bounded.length; i += 1) {
+      const f = bounded[i];
+      if (!f || typeof f !== "object") continue;
+      let score = 0;
+      const players = Array.isArray(f.players) ? f.players : [];
+      const prev = i > 0 ? bounded[i - 1] : null;
+      const prevPlayers = prev && Array.isArray(prev.players) ? prev.players : [];
+      for (const p of players) {
+        if (!p) continue;
+        const old = prevPlayers.find((op) => op && op.seat === p.seat);
+        if (p.lost && old && !old.lost) score += 100;
+        if (old && Number.isFinite(old.life) && Number.isFinite(p.life)) {
+          const drop = old.life - p.life;
+          if (drop >= 10) score += drop * 2;
+        }
+      }
+      if (f.decision_class === "commander" || (f.stack && f.stack.length >= 3)) score += 25;
+      if (score > 0) scored.push({ index: i, turn: f.turn ?? null, score });
+    }
+    return scored.sort((a, b) => b.score - a.score || a.index - b.index).slice(0, 10);
+  }
+
   return {
     TRIGGER_COLLAPSE_THRESHOLD,
     THREAT_DIMENSIONS,
@@ -2054,5 +2185,13 @@ const StudioBoardUX = (() => {
     playmatArtName,
     commanderDamageDealtBySeat,
     seatStyleTags,
+    createTriggerAutoOrder,
+    classifyStructuredLogEvent,
+    detectConflictRecap,
+    renderConflictRecap,
+    directorChairState,
+    renderDirectorChairPanel,
+    selectPlayOfTheGameKeyframes,
   };
 })();
+if (typeof module !== "undefined") module.exports = StudioBoardUX;
