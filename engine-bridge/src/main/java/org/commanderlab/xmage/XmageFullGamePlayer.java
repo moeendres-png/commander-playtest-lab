@@ -2646,15 +2646,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
         }
         JsonArray options = new JsonArray();
         Map<String, TriggeredAbility> byId = new LinkedHashMap<>();
-        List<TriggeredAbility> sorted = new ArrayList<>(abilities);
-        // Twin-stable trigger order: Rules-visible label, then source
-        // zone-change counter (entry order, identical on twin
-        // re-execution). Native UUIDs must never sequence triggers.
-        sorted.sort(Comparator
-                .comparing((TriggeredAbility ability) -> abilityLabel(ability, game))
-                .thenComparingInt(ability -> ability.getSourceId() == null
-                        ? -1
-                        : game.getState().getZoneChangeCounter(ability.getSourceId())));
+        List<TriggeredAbility> sorted = sortTriggeredAbilities(abilities, game);
         for (TriggeredAbility ability : sorted) {
             String optionId = abilityOptionId("trigger", ability);
             options.add(XmageFullGameDecisionController.option(
@@ -2694,6 +2686,42 @@ final class XmageFullGamePlayer extends PlayerImpl {
         // #689: the TriggeredAbility put on the stack is the selected one.
         recordNativeReturn(answeredDecisionOffset(), result);
         return result;
+    }
+
+    /**
+     * #1715: Twin-stable trigger ordering with full deterministic tie-breakers
+     * (never relies on raw JVM UUIDs or input list iteration order on ties).
+     */
+    static List<TriggeredAbility> sortTriggeredAbilities(List<TriggeredAbility> abilities, Game game) {
+        List<TriggeredAbility> sorted = new ArrayList<>(abilities);
+        sorted.sort(Comparator
+                .comparing((TriggeredAbility ability) -> safeAbilityLabel(ability, game))
+                .thenComparingInt(ability -> ability.getSourceId() == null
+                        ? -1
+                        : game.getState().getZoneChangeCounter(ability.getSourceId()))
+                .thenComparing(ability -> ability.getSourceId() == null
+                        ? ""
+                        : XmageStableOrder.objectKey(ability.getSourceId(), game))
+                .thenComparing(ability -> ability.getRule() == null ? "" : ability.getRule())
+                .thenComparing(ability -> ability.getSourceId() == null
+                        ? ""
+                        : XmageStableOrder.contentKey(ability.getSourceId(), game))
+                .thenComparing(ability -> ability.getClass().getName())
+                .thenComparingInt(TriggeredAbility::getStackMomentSourceZCC));
+        return sorted;
+    }
+
+    private static String safeAbilityLabel(Ability ability, Game game) {
+        if (ability == null) {
+            return "";
+        }
+        String rule = ability.getRule();
+        if (ability.getSourceId() == null) {
+            return rule == null ? "" : rule;
+        }
+        MageObject source = game.getObject(ability.getSourceId());
+        String sourceName = source == null ? "" : source.getName();
+        return sourceName + (rule == null || rule.isEmpty() ? "" : ": " + rule);
     }
 
     @Override
