@@ -267,6 +267,7 @@
     "tests/unit/test_rules_coverage_current_sources.py": 0.1,
     "tests/unit/test_rules_engines_capability_derivation.py": 4.3,
     "tests/unit/test_rules_project_loader.py": 0.1,
+    "tests/unit/test_schema22_split_1703.py": 0.3,
     "tests/unit/test_runtime_hygiene.py": 0.1,
     "tests/unit/test_scryfall_research_artifacts.py": 0.1,
     "tests/unit/test_seats56_evaluation.py": 9.6,
