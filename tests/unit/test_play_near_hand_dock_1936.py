@@ -174,6 +174,32 @@ console.log(JSON.stringify(docks.map((d) => d.command[0])));
         assert entry["taxKnown"] is False, entry
 
 
+def test_published_engine_tax_is_carried_unchanged() -> None:
+    """When the bridge publishes commander_tax the dock carries exactly that value (the
+    engine's own figure, not 2 x casts: a tax that differs from the casts proves it)."""
+    hand_js = _hand_js()
+    out = _run_node(
+        f"""
+{hand_js}
+{_PLAYER}
+const rows = [
+  {{ name: "Chulane, Teller of Tales", casts: 2, tax: 4 }},
+  {{ name: "Chulane, Teller of Tales", casts: 2, tax: 6 }},
+  {{ name: "Chulane, Teller of Tales", casts: 2, tax: -1 }},
+  {{ name: "Chulane, Teller of Tales", casts: 2, tax: "4" }},
+];
+const docks = rows.map((r) => StudioHandUX.buildNearHandDock(player, [], [r]));
+console.log(JSON.stringify(docks.map((d) => d.command[0])));
+"""
+    )
+    assert [(e["tax"], e["taxKnown"]) for e in out] == [
+        (4, True),
+        (6, True),
+        (None, False),
+        (None, False),
+    ]
+
+
 def test_pilot_state_card_object_shape_joins_the_same_way() -> None:
     hand_js = _hand_js()
     out = _run_node(
@@ -252,8 +278,10 @@ def test_dock_wiring_is_outside_the_scrolling_hand_and_tax_stays_unknown() -> No
     # without a published source turns this pin red.
     for text in (js, hand_js):
         assert not re.search(r"\+\d+\s*(?:Commander\s+)?[Tt]ax", text)
-    # The model pins the tax to unknown in code, not just in prose.
-    assert "tax: null" in hand_js and "taxKnown: false" in hand_js
+    # The model reads the tax only from the published field (commander_status.commander_tax):
+    # known exactly when the engine published an integer, unknown otherwise.
+    assert "tax: Number.isInteger(c.tax)" in hand_js
+    assert "taxKnown: published.tax !== null" in hand_js
 
     # The fixed areas have their own styles, distinct from the hand fan.
     assert ".near-command" in css and ".castable-tray" in css and ".castable-zone-pill" in css

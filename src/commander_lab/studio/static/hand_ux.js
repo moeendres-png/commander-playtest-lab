@@ -616,11 +616,11 @@ const StudioHandUX = (() => {
   //   commanders:  this seat's commander rows as derived from pilot_state.commander_status
   //                ([{name, casts}] — casts is the engine-published count or null; commander
   //                data comes only from commander_status, #1933 Q9).
-  // Commander tax honesty (#1169 doctrine): the engine publishes NO commander tax and this
-  // module never derives one — in particular tax is NOT computed from the cast count. Every
-  // command entry therefore carries tax: null / taxKnown: false, and the page renders
-  // "Commander tax unknown". A "+N tax" display becomes possible only when the engine itself
-  // publishes a tax value; until then any such number would be invented.
+  // Commander tax honesty (#1169 doctrine): this module never derives a tax — in particular it
+  // is NOT computed from the cast count. A command entry carries the tax only when the engine
+  // published it (commander_status[].commander_tax, read from the Rules Core's own cost rule by
+  // the bridge): tax is an integer and taxKnown true. Otherwise tax: null / taxKnown: false and
+  // the page renders "Commander tax unknown".
   function buildNearHandDock(player, legalOptions, commanders) {
     const options = Array.isArray(legalOptions) ? legalOptions : [];
     const index = buildZoneIndex(player);
@@ -628,16 +628,20 @@ const StudioHandUX = (() => {
     for (const c of Array.isArray(commanders) ? commanders : []) {
       if (!c || typeof c.name !== "string") continue;
       if (!castsByName.has(c.name)) castsByName.set(c.name, []);
-      castsByName.get(c.name).push(Number.isInteger(c.casts) ? c.casts : null);
+      castsByName.get(c.name).push({
+        casts: Number.isInteger(c.casts) ? c.casts : null,
+        tax: Number.isInteger(c.tax) && c.tax >= 0 ? c.tax : null,
+      });
     }
     const command = zoneEntries(player, "command").map((entry) => {
       const queue = entry.name ? castsByName.get(entry.name) : null;
+      const published = queue && queue.length ? queue.shift() : { casts: null, tax: null };
       return {
         name: entry.name,
         objectId: entry.objectId,
-        casts: queue && queue.length ? queue.shift() : null,
-        tax: null,
-        taxKnown: false,
+        casts: published.casts,
+        tax: published.tax,
+        taxKnown: published.tax !== null,
         optionIds: [],
         primaryOptionId: null,
         actionKind: null
