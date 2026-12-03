@@ -64,6 +64,7 @@ class OptionalManaCostHintTest {
                 RangeOfInfluence.ALL, MulliganType.LONDON.getMulligan(1), 40, 7);
         game.setRulesSeed(4242L);
         game.addPlayer(player, new Deck());
+        player.updateRange(game);
         Card card = new Card(player.getId());
         game.loadCards(Set.of(card), player.getId());
         SpellAbility source = new SpellAbility(new ManaCostsImpl<>("{0}"), "Test Source");

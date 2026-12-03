@@ -295,6 +295,7 @@ class XmageFullGameCombatDamageTest {
         );
         game.setRulesSeed(4242L);
         game.addPlayer(player, new Deck());
+        player.updateRange(game);
         return new Fixture(game, controller, player);
     }
 

@@ -1839,7 +1839,7 @@ function seatPanel(player, frame) {
   // thresholds, one notch per published cast. The cast counts come straight from the
   // frame's published commander entries (buildCommanderMatrix was removed with table
   // v2); the plaque line stays outside the plate on purpose: the engine does not
-  // report the tax itself, so no tax value is ever shown here.
+  // report the tax in the milestone plaque; the engine-published tax shows in the dock.
   const ownCommanders = frame.commanders && frame.commanders[player.seat]
     ? (frame.commanders[player.seat].commanders || [])
     : [];
@@ -2072,8 +2072,8 @@ function showDeckPlan(title, plan) {
 
 // Commander facts of the live decision, exactly as the engine published them in pilot_state.commander_status:
 // the commanders a seat owns (with the casts from the command zone, or null when unknown) and the combat
-// damage a seat has taken from each commander. Nothing is added up or derived here; the engine publishes
-// no commander tax, so the page says so instead of working it out.
+// damage a seat has taken from each commander. Nothing is added up or derived here; the commander tax is
+// shown only when the engine published it (commander_tax), otherwise the page says it is unknown.
 function commanderRows(ps) {
   // no list from the engine (missing, wrong type, empty) means unknown: the page then shows no commander line at all
   if (!ps || !Array.isArray(ps.commander_status) || !ps.commander_status.length) return null;
@@ -2087,7 +2087,10 @@ function commanderRows(ps) {
     const owner = seatOf(entry.owner_id);
     if (owner === null) continue;
     const casts = Number.isInteger(entry.casts_from_command) ? entry.casts_from_command : null;
-    seatRow(owner).commanders.push({ name: typeof entry.name === "string" ? entry.name : "?", casts });
+    // the tax is the engine's own figure (bridge: Rules Core cost rule); never worked out from the casts here
+    const row = { name: typeof entry.name === "string" ? entry.name : "?", casts };
+    if (Number.isInteger(entry.commander_tax) && entry.commander_tax >= 0) row.tax = entry.commander_tax;
+    seatRow(owner).commanders.push(row);
     for (const hit of Array.isArray(entry.commander_damage_to_player) ? entry.commander_damage_to_player : []) {
       const target = hit && seatOf(hit.player_id);
       if (target === null || target === undefined || !Number.isFinite(hit.total)) continue;
@@ -3357,10 +3360,10 @@ function onHandCardActivate(info, atLiveTail) {
 // hand fan and the castable tray on its right; both live OUTSIDE the scrolling #hand element, so
 // scrolling a large hand never moves them. All data comes from StudioHandUX.buildNearHandDock —
 // a frame join over this frame's zone arrays and the engine's legal_options (#1933 Q4); the page
-// adds no zone or playability information of its own. Commander tax honesty (#1169): the engine
-// publishes the casts from the command zone (pilot_state.commander_status) but NO commander tax,
-// so the dock shows the casts and "Commander tax unknown" — a "+N tax" figure is never derived
-// from the cast count here.
+// adds no zone or playability information of its own. Commander tax honesty (#1169): the dock shows
+// the tax only when the engine published it (pilot_state.commander_status[].commander_tax);
+// without it the dock says "Commander tax unknown" — a "+N tax" figure is never derived from the
+// cast count here.
 function renderNearHandDock(handOwner, handSeat, frame, atLiveTail) {
   const commandEl = $("near-command");
   const trayEl = $("castable-tray");
@@ -3386,8 +3389,10 @@ function renderNearHandDock(handOwner, handSeat, frame, atLiveTail) {
       for (const entry of dockData.command) {
         commandEl.append(h("div", {
           class: "near-command-tax",
-          title: "The engine publishes the casts from the command zone, but no commander tax: the page does not work it out."
-        }, `${entry.name || "?"}: ${entry.casts === null ? "Casts unknown" : `${entry.casts}× cast from the command zone`} · Commander tax unknown`));
+          title: entry.taxKnown
+            ? "Commander tax as published by the rules engine: extra generic mana for the next cast from the command zone."
+            : "The engine did not publish a commander tax for this commander: the page does not work it out."
+        }, `${entry.name || "?"}: ${entry.casts === null ? "Casts unknown" : `${entry.casts}× cast from the command zone`} · ${entry.taxKnown ? `Commander tax: +${entry.tax}` : "Commander tax unknown"}`));
       }
     }
   }

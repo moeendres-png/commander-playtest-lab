@@ -955,10 +955,51 @@ final class XmageFullGameStateRedactor {
                     entry.addProperty("casts_from_command",
                             playsWatcher.getPlaysCount(commanderId));
                 }
+                addCommanderTax(entry, game, commanderCard);
                 result.add(entry);
             }
         }
         return result;
+    }
+
+    /**
+     * Publishes the commander tax (CR 903.8) the Rules Core itself would add to the next cast
+     * of this commander from the command zone. Nothing is computed here: the engine's own
+     * {@link Card#commanderCost} runs against a throw-away copy of the commander's spell
+     * ability and the added generic mana is read back. {@code null} when the commander has no
+     * spell ability (a land commander) or the engine query fails: unknown stays unknown.
+     */
+    static void addCommanderTax(JsonObject entry, Game game, Card commanderCard) {
+        Integer tax = engineCommanderTax(game, commanderCard);
+        if (tax == null) {
+            entry.add("commander_tax", JsonNull.INSTANCE);
+        } else {
+            entry.addProperty("commander_tax", tax);
+        }
+    }
+
+    static Integer engineCommanderTax(Game game, Card commanderCard) {
+        if (commanderCard == null || game.getState().getWatcher(CommanderPlaysCountWatcher.class) == null) {
+            return null;
+        }
+        try {
+            mage.abilities.SpellAbility spell = commanderCard.getMainCard().getSpellAbility();
+            if (spell == null) {
+                return null;
+            }
+            mage.abilities.Ability probe = spell.copy();
+            int before = probe.getManaCostsToPay().manaValue();
+            int costsBefore = probe.getCosts().size();
+            commanderCard.commanderCost(game, null, probe);
+            if (probe.getCosts().size() != costsBefore) {
+                // The card pays its commander tax in something other than generic mana (Liesa,
+                // Shroud of Dusk: life). A mana figure would misstate CR 903.8: stay unknown.
+                return null;
+            }
+            return probe.getManaCostsToPay().manaValue() - before;
+        } catch (RuntimeException ex) {
+            return null;
+        }
     }
 
     private static JsonObject publicCard(Card card) {

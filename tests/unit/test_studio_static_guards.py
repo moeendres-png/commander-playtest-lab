@@ -499,8 +499,11 @@ def test_commander_rows_show_engine_values_and_compute_nothing() -> None:
     assert "function commanderLine(" not in js
     assert "provided by the engine once the bridge supports it" in plate
     assert 'text: "—"' in plate
-    for word in ("tax", "21", "* 2", "+ 2"):
+    for word in ("21", "* 2", "+ 2"):
         assert word not in rows, word
+    # the tax is only ever the engine's published value, never worked out from the casts
+    assert "row.tax = entry.commander_tax" in rows
+    assert "tax = casts" not in rows and "casts *" not in rows and "casts +" not in rows
     # damage totals are shown as the engine's own numbers: only assigned, never summed
     assert "+=" not in rows and "reduce(" not in rows and "reduce(" not in plate
     assert "commanders," in js.split("function pilotStateToFrame(", 1)[1].split("return {", 1)[1]
