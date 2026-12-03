@@ -44,7 +44,7 @@ ALLOWED_LITERAL_CONSUMERS = frozenset(
         "engine-bridge/src/test/java/org/commanderlab/xmage/JsonlBridgeTest.java",
         "engine-bridge/src/test/java/org/commanderlab/xmage/XmageCandidateEngineFingerprintTest.java",
         # Deliberate pin-authority guards: a repin must change them consciously.
-        "tests/qualification/test_xmage_upstream_fixes_repin_v15_20261108.py",
+        "tests/qualification/test_xmage_master_chef_block_requirement_repin_v16_20261203.py",
         "tests/unit/test_ws_a1d_docker_pin_authority.py",
         "tests/unit/test_ws_a1r_pin_authority.py",
         "tests/unit/test_ws_arclose_d1_authority_drift.py",

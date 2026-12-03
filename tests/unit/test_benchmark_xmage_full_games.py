@@ -296,7 +296,7 @@ def test_failure_isolation_check_reads_only_ok_games_of_a_reference(tmp_path: Pa
 def test_parse_reference_metadata_reads_commit_and_pin() -> None:
     module = _module()
     meta = module.parse_reference_metadata(module.REFERENCE_DOC)
-    assert meta == {"lab_commit": "2cc29df14", "xmage_pin": "f4d12f6e80"}
+    assert meta == {"lab_commit": "2cc29df14", "xmage_pin": "1a32d0b953"}
 
 
 def test_parse_reference_metadata_fails_closed_without_commit_row(tmp_path: Path) -> None:

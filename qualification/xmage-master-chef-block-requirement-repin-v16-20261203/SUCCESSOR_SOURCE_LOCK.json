@@ -1,0 +1,170 @@
+{
+  "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
+  "workstream": "xmage-master-chef-block-requirement-repin-v16-20261203",
+  "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
+  "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
+  "status_note": "the pin is the head of the fork branch claude/project-thread-mep5xo (moeendres-png/mage, Mage PR #73, to be fast-forwarded into the candidate line claude/xmage-mp-candidate-20260929): the v15 pin f4d12f6e80 plus two commits, the Master Chef fix (Lab #1093) and the CR 509.1c block-requirement fix for menace attackers (Lab #1628). The Lab bridge suite of the repin pull request is not yet bound (no Actions run, no CI-level credit), so the status stays PIN_MOVED_LAB_EVIDENCE_PENDING; GitHub Actions are disabled on the fork, so the native run is local only (LOCAL_OBSERVED).",
+  "not_a": [
+    "PRODUCTION_PROVIDER_SELECTION",
+    "ARCHITECTURE_FREEZE",
+    "ARCHITECTURE_FREEZE_REBIND",
+    "DENOMINATOR_CHANGE"
+  ],
+  "rules_authority": {
+    "effective_date": "2026-09-25",
+    "official_txt_sha256": "8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca"
+  },
+  "owner_go": {
+    "decision": "Owner, 2026-12-03, in the project thread: \"Hier mein Go für die Repins\" and \"Kümmer dich auch um den repin\". The go covers the push of the fork branch, the repin pull request and the requalification steps that follow it.",
+    "scope": "push to the fork branch claude/project-thread-mep5xo, fast-forward of the candidate line to the pin, repin of config/rules_engines.json, this lock; no history rewrite, no change of the Owner-signed Architecture Freeze, no Production Provider selection"
+  },
+  "prior_live_pin": {
+    "commit": "f4d12f6e8066203fba7aa38bd35ea3358117393d",
+    "tree": "a4e99a96c3da1bcaa3a7ff2ce33c576b9e3e4919",
+    "role": "prior live XMage pin (repin v15, upstream fixes, engine 1.4.62); stays historical and is the engine of the current_qualification epoch 5bd29ab6f318-c6942825587a until this repin is requalified",
+    "successor_locks": [
+      "qualification/xmage-upstream-fixes-repin-v15-20261108/SUCCESSOR_SOURCE_LOCK.json"
+    ]
+  },
+  "lineage": {
+    "prior_pin": {
+      "commit": "f4d12f6e8066203fba7aa38bd35ea3358117393d",
+      "tree": "a4e99a96c3da1bcaa3a7ff2ce33c576b9e3e4919"
+    },
+    "candidate_line_head": {
+      "commit": "1a32d0b953b2b42144b7341f50bf040de82d8fcc",
+      "branch": "claude/xmage-mp-candidate-20260929",
+      "content": "fast-forwarded from the v15 pin to this pin together with the merge of Mage PR #73 after the repin pull request is reviewed (Owner go of 2026-12-03)"
+    },
+    "final_integrated_candidate": {
+      "commit": "1a32d0b953b2b42144b7341f50bf040de82d8fcc",
+      "tree": "a86643c3abbe0094c223a9f8f030f573e1ee673f",
+      "content": "v15 pin plus the Master Chef fix and the block-requirement fix; no other engine change"
+    },
+    "identity_rule": "the pin is the head commit of the fork branch claude/project-thread-mep5xo; its parent 873b90f7cc is the Master Chef commit on top of the v15 pin"
+  },
+  "new_live_pin": {
+    "repository": "https://github.com/moeendres-png/mage.git",
+    "branch": "claude/project-thread-mep5xo",
+    "commit": "1a32d0b953b2b42144b7341f50bf040de82d8fcc",
+    "tree": "a86643c3abbe0094c223a9f8f030f573e1ee673f",
+    "parents": [
+      "873b90f7cccc9d9d3856087321fac3fc2575fa8c"
+    ],
+    "committed_at": "2026-12-03T22:14:16+00:00",
+    "source_archive": "https://github.com/moeendres-png/mage/archive/1a32d0b953b2b42144b7341f50bf040de82d8fcc.tar.gz",
+    "fork_ref_note": "the commit is the head of claude/project-thread-mep5xo and of Mage PR #73 (base: the candidate line)"
+  },
+  "donors": [
+    {
+      "finding": "LAB-1093-MASTER-CHEF",
+      "branch": "claude/project-thread-mep5xo (moeendres-png/mage)",
+      "head": "873b90f7cccc9d9d3856087321fac3fc2575fa8c",
+      "observation": "Master Chef grants the additional +1/+1 counter to commander creatures its controller owns through a static ability; the commander that is itself entering did not have that ability yet, so it entered without the counter (upstream magefree/mage#12239)",
+      "fix": "the replacement effect lives on Master Chef itself (a rule-invisible static ability, rules text unchanged); MasterChefTest, 3 tests, 2 fail without the fix"
+    },
+    {
+      "finding": "LAB-1628-BLOCK-REQUIREMENT-MENACE",
+      "branch": "claude/project-thread-mep5xo (moeendres-png/mage)",
+      "head": "1a32d0b953b2b42144b7341f50bf040de82d8fcc",
+      "observation": "in Combat.checkBlockRequirementsAfter the mustBlockAny branch skipped every attacker with menace, because minBlockedBy >= alreadyBlocking is true for every realistic count; a block decider other than the defender (Brutal Hordechief) could declare no block although the forced creatures could block the menace attacker together (CR 509.1c)",
+      "fix": "the other creatures of the same controller that must block and can block this attacker count as participants; the check stays conservative (a free creature that could join voluntarily is not counted); Lab test XmageMultiplayerHordechiefMenaceTest"
+    }
+  ],
+  "engine_delta": {
+    "method": "git diff --stat f4d12f6e80 1a32d0b953 in moeendres-png/mage; blob ids from git rev-parse 1a32d0b953:path",
+    "commits": [
+      {
+        "commit": "873b90f7cccc9d9d3856087321fac3fc2575fa8c",
+        "title": "Master Chef: commander creatures you own enter with the additional +1/+1 counter (Lab #1093, upstream #12239)",
+        "files": [
+          "see post_pin_edits"
+        ]
+      },
+      {
+        "commit": "1a32d0b953b2b42144b7341f50bf040de82d8fcc",
+        "title": "Combat: a must-block creature may satisfy a menace attacker together with other forced blockers (CR 509.1c)",
+        "files": [
+          "see post_pin_edits"
+        ]
+      }
+    ],
+    "commit_count": 2,
+    "files_changed": 3,
+    "insertions": 143,
+    "deletions": 2,
+    "post_pin_edits": [
+      {
+        "path": "Mage.Sets/src/mage/cards/m/MasterChef.java",
+        "blob": "9beafb81a6dd842ea1efac7cac81ff3ce162106b"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/commander/duel/MasterChefTest.java",
+        "blob": "f36bd046b227537451d73f8e5b8eff89e310dd0d"
+      },
+      {
+        "path": "Mage/src/main/java/mage/game/combat/Combat.java",
+        "blob": "7ab22ba91ce9667a25729012c4aecd4cd2a72487"
+      }
+    ],
+    "test_files_changed": 1,
+    "engine_classes_changed": true,
+    "engine_classes_note": "Mage/ file changed: Combat (checkBlockRequirementsAfter, one new private helper)",
+    "dependency_change": false,
+    "build_files_changed": [],
+    "version_change": {
+      "from": "1.4.62",
+      "to": "1.4.62",
+      "note": "unchanged; the engine version string does not move with this repin"
+    }
+  },
+  "not_in_pin": [
+    "the perf port 0c0132a2ef and the 35-commit Muse handover patch set stay out as before (see the v12 lock)",
+    "no JIT or JVM speed flag and no change of the H2 version (Owner recommendation: not do)",
+    "the remaining upstream XMage delta (see the U-1 check) is not merged"
+  ],
+  "native_qualification": {
+    "full_mage_tests": {
+      "command": "mvn -o test -pl Mage.Tests in a local worktree of moeendres-png/mage at 1a32d0b953 (Actions are disabled on the fork, maven.yml could not be started)",
+      "commit": "1a32d0b953b2b42144b7341f50bf040de82d8fcc",
+      "run": 7622,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 126,
+      "status": "LOCAL_OBSERVED",
+      "note": "v15 ran 7618 tests with 126 skipped on Actions; a local run carries no CI-level credit"
+    },
+    "mage_verify": {
+      "result": "NOT_RUN",
+      "detail": "Mage.Verify needs mage-client and further artifacts that the offline environment does not have; not run"
+    }
+  },
+  "local_observed": {
+    "status": "LOCAL_OBSERVED (no CI-level credit)",
+    "jar": "mage and mage-sets 1.4.62 built and installed from the worktree at 1a32d0b953",
+    "red_control": "XmageMultiplayerHordechiefMenaceTest fails on the engine with Combat.java of f4d12f6e80 (the block decider is asked 2 times, the empty declaration stands) and passes with the pin (asked 4 times, both Bears block one attacker)",
+    "bridge_tests": "XmageCandidateEngineFingerprintTest 8/8, JsonlBridgeTest 13/13, XmageMultiplayerMenaceMustBlockTest 2/2, XmageChulaneComboFinisherLinesTest 27/27 against the local build",
+    "combat_suites": "BlockRequirementTest, AttackBlockRestrictionsTest, CanBlockMultipleCreaturesTest, AttackRequirementTest, BlockSimulationAITest pass inside the full Mage.Tests run"
+  },
+  "lab_runtime_qualification": {
+    "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite once it exists (XMage built and installed from exactly 1a32d0b953 for that job)",
+    "installed_artifacts_commit": null,
+    "installed_artifacts": {},
+    "bridge_suite": {
+      "status": "PENDING",
+      "note": "XMage Full Game Conformance and the real four-player smoke run on the repin pull request; their run ids are bound by a later commit or a follow-up"
+    },
+    "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.62; XmageCandidateEngineFingerprintTest and the v6, v7 and v8 hooks stay checked."
+  },
+  "architecture_freeze_binding": {
+    "status": "UNCHANGED_BY_THIS_REPIN",
+    "engine_commit": "b479fe74fd1eaf899ff16c6a9203e74a91c0f339",
+    "engine_artifact_sha256": "ebcb7006e4e90237e82a5e27eca5dd260dfc4e9f1cf7aa851de9356740c02f2d",
+    "evidence_epoch": "qualification/current-boundary-epochs/f881d56fb33f-aef9f7f660b4",
+    "why": "the Owner-signed Architecture Freeze (2026-10-10) is bound to the epoch it was signed against; a pin move is not a re-signing. architecture_freeze.current_qualification stays on the epoch it names (5bd29ab6f318-c6942825587a, engine f4d12f6e80) until PB-03 runs on the Lab main merge commit of this repin, AF11 is re-adjudicated for this pin and the epoch is sealed."
+  },
+  "current_boundary": {
+    "status": "REQUALIFICATION_REQUIRED",
+    "how": "Repin-time record; the status field keeps the value the repin was merged with. Sealed epoch of the v15 pin: qualification/current-boundary-epochs/5bd29ab6f318-c6942825587a (PB-03 run 42513112953 on main 5bd29ab6, FULL107 107/107, AF00-AF11 PASS; AF11 under qualification/af11-xmage-only-topology-20261108-v15/). The next steps are PB-03 on the Lab main merge commit of this repin, the AF11 adjudication for 1a32d0b953 and the seals."
+  }
+}
