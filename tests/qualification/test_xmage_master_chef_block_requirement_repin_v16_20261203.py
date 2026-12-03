@@ -1,12 +1,14 @@
 """Successor guard for the 2026-12-03 Master Chef and block-requirement repin (v16).
 
 The live XMage pin is the head of the fork branch ``claude/project-thread-mep5xo``
-(moeendres-png/mage, Mage PR #73): the v15 pin (f4d12f6e80, engine 1.4.62) plus two commits.
+(moeendres-png/mage, Mage PR #73): the v15 pin (f4d12f6e80, engine 1.4.62) plus three commits.
 The first makes a commander creature that its owner controls enter with Master Chef's additional
 +1/+1 counter even when it is the creature that enters (Lab #1093). The second is the CR 509.1c
 block-requirement fix: a creature that must block can meet a menace attacker together with other
 forced blockers, so a block decider other than the defender (Brutal Hordechief) cannot declare an
-empty block (Lab #1628). The pin changes no build file; the engine version stays 1.4.62.
+empty block (Lab #1628). The third commit keeps an attacker that needs two blockers but may be
+blocked by only one (menace plus "can't be blocked by more than one creature") out of that
+requirement, which would otherwise ask the decider again without end. The pin changes no build file; the engine version stays 1.4.62.
 
 GitHub Actions are disabled on the fork, so the native run is local only. NOT_RUN, PENDING or
 LOCAL_OBSERVED never counts as PASS. The prior pins stay historical. The Owner-signed Architecture
@@ -23,9 +25,9 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-CURRENT_PIN = "1a32d0b953b2b42144b7341f50bf040de82d8fcc"
-CURRENT_TREE = "a86643c3abbe0094c223a9f8f030f573e1ee673f"
-PIN_PARENTS = ["873b90f7cccc9d9d3856087321fac3fc2575fa8c"]  # Master Chef fix
+CURRENT_PIN = "0feab045ba2058248d603b8d22a3661d74963628"
+CURRENT_TREE = "caa932c0b1cc32707b368d66e7918e8da68e617a"
+PIN_PARENTS = ["1a32d0b953b2b42144b7341f50bf040de82d8fcc"]  # block requirement with menace
 PRIOR_PIN = "f4d12f6e8066203fba7aa38bd35ea3358117393d"
 PRIOR_TREE = "a4e99a96c3da1bcaa3a7ff2ce33c576b9e3e4919"
 PRIOR_LOCK = "qualification/xmage-upstream-fixes-repin-v15-20261108/SUCCESSOR_SOURCE_LOCK.json"
@@ -41,7 +43,8 @@ SUCCESSOR_LOCK = (
 )
 ENGINE_COMMITS = (
     "873b90f7cccc9d9d3856087321fac3fc2575fa8c",  # Master Chef (Lab #1093)
-    CURRENT_PIN,  # block requirement with menace (Lab #1628)
+    "1a32d0b953b2b42144b7341f50bf040de82d8fcc",  # block requirement with menace (Lab #1628)
+    CURRENT_PIN,  # menace with a maximum of one blocker imposes nothing
 )
 EDITED_FILES = {
     "Mage.Sets/src/mage/cards/m/MasterChef.java",
@@ -132,10 +135,10 @@ def test_owner_go_is_recorded_with_its_scope() -> None:
     assert "no history rewrite" in go["scope"]
 
 
-def test_engine_delta_names_the_two_commits_and_no_dependency_change() -> None:
+def test_engine_delta_names_the_three_commits_and_no_dependency_change() -> None:
     delta = _lock()["engine_delta"]
     assert tuple(item["commit"] for item in delta["commits"]) == ENGINE_COMMITS
-    assert delta["commit_count"] == len(ENGINE_COMMITS) == 2
+    assert delta["commit_count"] == len(ENGINE_COMMITS) == 3
     assert {item["path"] for item in delta["post_pin_edits"]} == EDITED_FILES
     assert all(len(item["blob"]) == 40 for item in delta["post_pin_edits"])
     assert delta["engine_classes_changed"] is True

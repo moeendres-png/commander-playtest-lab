@@ -27,20 +27,50 @@ class XmageMultiplayerHordechiefMenaceTest {
     private static final String HORDECHIEF = "Brutal Hordechief";
     private static final String DRUMS = "Goblin War Drums";
     private static final String ATTACKER = "Hill Giant";
+    private static final String TROLL = "Challenger Troll";
     private static final String BEARS = "Grizzly Bears";
 
     @Test
     void theBlockDeciderCannotDeclareNoBlockWhenTheRequiredBlockersCanMeetMenace() {
-        String tag = "hordechief-menace";
+        Outcome outcome = play("hordechief-menace", ATTACKER, 2, 2);
+        assertEquals(4, outcome.deciderAsks(),
+                "the empty declaration is refused and the blockers are asked again");
+        assertEquals(1, outcome.blockedGroups(), "exactly one attacker is blocked, by both Bears");
+        assertEquals(2, outcome.maxBlockersOfOneGroup(), "both Bears block the same attacker (menace)");
+    }
+
+    @Test
+    void anEmptyDeclarationStandsWhenTooFewCreaturesMustBlockForMenace() {
+        // wrong-reason control: one Bear alone can never meet menace, so nothing is required
+        Outcome outcome = play("hordechief-menace-one", ATTACKER, 1, Integer.MAX_VALUE);
+        assertEquals(1, outcome.deciderAsks(), "the single empty declaration is accepted");
+        assertEquals(0, outcome.blockedGroups());
+    }
+
+    @Test
+    void anEmptyDeclarationStandsWhenMenaceAndAMaximumOfOneBlockerCannotBothBeMet() {
+        // Challenger Troll: this attacker can't be blocked by more than one creature, and menace
+        // needs two; no declaration obeys both, so the requirement imposes nothing (CR 509.1b/c)
+        Outcome outcome = play("hordechief-menace-max1", TROLL, 2, Integer.MAX_VALUE);
+        assertEquals(2, outcome.deciderAsks(), "both Bears are asked once and the empty declaration stands");
+        assertEquals(0, outcome.blockedGroups());
+    }
+
+    private record Outcome(int deciderAsks, int blockedGroups, int maxBlockersOfOneGroup) {
+    }
+
+    /** Plays one turn: P1 (Hordechief, Goblin War Drums) attacks P2 with the named creature only. */
+    private static Outcome play(String tag, String attackerName, int bears, int blockFromAsk) {
         List<XmageNativeStateRestoration.RequestedObject> objects = new ArrayList<>();
-        objects.add(bf("P1", HORDECHIEF, 0));
+        objects.add(tapped(bf("P1", HORDECHIEF, 0)));
         objects.add(bf("P1", DRUMS, 0));
-        objects.add(bf("P1", ATTACKER, 0));
+        objects.add(bf("P1", attackerName, 0));
         for (int index = 0; index < 5; index++) {
             objects.add(bf("P1", "Mountain", index));
         }
-        objects.add(bf("P2", BEARS, 0));
-        objects.add(bf("P2", BEARS, 1));
+        for (int index = 0; index < bears; index++) {
+            objects.add(bf("P2", BEARS, index));
+        }
         XmageActualCardCorpusTest.Started started = XmageActualCardCorpusTest.start(tag, 2, objects);
         XmageFullGameSession session = started.session();
         Game game = session.restorationGame();
@@ -70,12 +100,11 @@ class XmageMultiplayerHordechiefMenaceTest {
                         XmageActualCardCorpusTest.pass(started, tag + "-pass-" + step);
                     }
                 }
-                case "declare_attacker" ->
-                        XmageFullGameTaxExecutionTest.submit(session, tag + "-attack-" + step,
-                                attackOption(legal, p2));
+                case "declare_attacker" -> XmageFullGameTaxExecutionTest.submit(session,
+                        tag + "-attack-" + step, attackOption(legal, p2));
                 case "declare_blocker" -> {
                     // the engine asks the decider (P1) once per blocker; first round: no block at all
-                    boolean block = deciderAsks >= 2;
+                    boolean block = deciderAsks >= blockFromAsk;
                     deciderAsks++;
                     if (block) {
                         selectOne(session, tag + "-block-" + step, 0);
@@ -90,16 +119,23 @@ class XmageMultiplayerHordechiefMenaceTest {
         }
         assertTrue(activated, "the Hordechief ability was activated");
         assertTrue(blocksDeclared, "combat reached declare blockers");
-        assertEquals(4, deciderAsks, "the empty declaration is refused and the blockers are asked again");
-        // both of P1's creatures attack with menace; the decider sends the two Bears at one of them
         int blockedGroups = 0;
+        int maxBlockers = 0;
         for (CombatGroup group : game.getCombat().getGroups()) {
             if (!group.getBlockers().isEmpty()) {
                 blockedGroups++;
-                assertEquals(2, group.getBlockers().size(), "both Bears block the same attacker (menace)");
+                maxBlockers = Math.max(maxBlockers, group.getBlockers().size());
             }
         }
-        assertEquals(1, blockedGroups, "exactly one attacker is blocked, by both Bears");
+        return new Outcome(deciderAsks, blockedGroups, maxBlockers);
+    }
+
+    /** The Hordechief stays untapped-for-effect only: tapped, it cannot attack, so the named creature is the lone attacker. */
+    private static XmageNativeStateRestoration.RequestedObject tapped(
+            XmageNativeStateRestoration.RequestedObject object) {
+        return new XmageNativeStateRestoration.RequestedObject(
+                object.semanticId(), object.cardIdentity(), object.owner(), object.controller(),
+                object.zone(), true);
     }
 
     private static XmageNativeStateRestoration.RequestedObject bf(

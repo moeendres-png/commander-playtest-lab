@@ -21,7 +21,7 @@ final class XmageProvider {
     static final String ENGINE = "xmage";
     static final String ENGINE_VERSION = "1.4.62";
     static final String ENGINE_COMMIT =
-            "1a32d0b953b2b42144b7341f50bf040de82d8fcc";
+            "0feab045ba2058248d603b8d22a3661d74963628";
     static final String PROTOCOL_VERSION = "2.0.0";
 
     private XmageProvider() {

@@ -3,7 +3,7 @@
   "workstream": "xmage-master-chef-block-requirement-repin-v16-20261203",
   "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
   "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
-  "status_note": "the pin is the head of the fork branch claude/project-thread-mep5xo (moeendres-png/mage, Mage PR #73, to be fast-forwarded into the candidate line claude/xmage-mp-candidate-20260929): the v15 pin f4d12f6e80 plus two commits, the Master Chef fix (Lab #1093) and the CR 509.1c block-requirement fix for menace attackers (Lab #1628). The Lab bridge suite of the repin pull request is not yet bound (no Actions run, no CI-level credit), so the status stays PIN_MOVED_LAB_EVIDENCE_PENDING; GitHub Actions are disabled on the fork, so the native run is local only (LOCAL_OBSERVED).",
+  "status_note": "the pin is the head of the fork branch claude/project-thread-mep5xo (moeendres-png/mage, Mage PR #73, to be fast-forwarded into the candidate line claude/xmage-mp-candidate-20260929): the v15 pin f4d12f6e80 plus three commits, the Master Chef fix (Lab #1093) and the CR 509.1c block-requirement fix for menace attackers (Lab #1628, two commits). The Lab bridge suite of the repin pull request is not yet bound (no Actions run, no CI-level credit), so the status stays PIN_MOVED_LAB_EVIDENCE_PENDING; GitHub Actions are disabled on the fork, so the native run is local only (LOCAL_OBSERVED).",
   "not_a": [
     "PRODUCTION_PROVIDER_SELECTION",
     "ARCHITECTURE_FREEZE",
@@ -32,27 +32,27 @@
       "tree": "a4e99a96c3da1bcaa3a7ff2ce33c576b9e3e4919"
     },
     "candidate_line_head": {
-      "commit": "1a32d0b953b2b42144b7341f50bf040de82d8fcc",
+      "commit": "0feab045ba2058248d603b8d22a3661d74963628",
       "branch": "claude/xmage-mp-candidate-20260929",
       "content": "fast-forwarded from the v15 pin to this pin together with the merge of Mage PR #73 after the repin pull request is reviewed (Owner go of 2026-12-03)"
     },
     "final_integrated_candidate": {
-      "commit": "1a32d0b953b2b42144b7341f50bf040de82d8fcc",
-      "tree": "a86643c3abbe0094c223a9f8f030f573e1ee673f",
+      "commit": "0feab045ba2058248d603b8d22a3661d74963628",
+      "tree": "caa932c0b1cc32707b368d66e7918e8da68e617a",
       "content": "v15 pin plus the Master Chef fix and the block-requirement fix; no other engine change"
     },
-    "identity_rule": "the pin is the head commit of the fork branch claude/project-thread-mep5xo; its parent 873b90f7cc is the Master Chef commit on top of the v15 pin"
+    "identity_rule": "the pin is the head commit of the fork branch claude/project-thread-mep5xo; its parent 1a32d0b953 (block requirement) sits on 873b90f7cc (Master Chef), which sits on the v15 pin"
   },
   "new_live_pin": {
     "repository": "https://github.com/moeendres-png/mage.git",
     "branch": "claude/project-thread-mep5xo",
-    "commit": "1a32d0b953b2b42144b7341f50bf040de82d8fcc",
-    "tree": "a86643c3abbe0094c223a9f8f030f573e1ee673f",
+    "commit": "0feab045ba2058248d603b8d22a3661d74963628",
+    "tree": "caa932c0b1cc32707b368d66e7918e8da68e617a",
     "parents": [
-      "873b90f7cccc9d9d3856087321fac3fc2575fa8c"
+      "1a32d0b953b2b42144b7341f50bf040de82d8fcc"
     ],
-    "committed_at": "2026-12-03T22:14:16+00:00",
-    "source_archive": "https://github.com/moeendres-png/mage/archive/1a32d0b953b2b42144b7341f50bf040de82d8fcc.tar.gz",
+    "committed_at": "2026-12-03T22:31:36+00:00",
+    "source_archive": "https://github.com/moeendres-png/mage/archive/0feab045ba2058248d603b8d22a3661d74963628.tar.gz",
     "fork_ref_note": "the commit is the head of claude/project-thread-mep5xo and of Mage PR #73 (base: the candidate line)"
   },
   "donors": [
@@ -66,13 +66,13 @@
     {
       "finding": "LAB-1628-BLOCK-REQUIREMENT-MENACE",
       "branch": "claude/project-thread-mep5xo (moeendres-png/mage)",
-      "head": "1a32d0b953b2b42144b7341f50bf040de82d8fcc",
+      "head": "0feab045ba2058248d603b8d22a3661d74963628",
       "observation": "in Combat.checkBlockRequirementsAfter the mustBlockAny branch skipped every attacker with menace, because minBlockedBy >= alreadyBlocking is true for every realistic count; a block decider other than the defender (Brutal Hordechief) could declare no block although the forced creatures could block the menace attacker together (CR 509.1c)",
-      "fix": "the other creatures of the same controller that must block and can block this attacker count as participants; the check stays conservative (a free creature that could join voluntarily is not counted); Lab test XmageMultiplayerHordechiefMenaceTest"
+      "fix": "the other creatures of the same controller that must block and can block this attacker count as participants; an attacker that needs min blockers but allows fewer (menace with a maximum of one blocker) is skipped, because no declaration could meet the check and the decider would be asked again without end (found by the fresh-context review of the first version of this fix); the check stays conservative (a free creature that could join voluntarily is not counted); Lab tests XmageMultiplayerHordechiefMenaceTest, three cases"
     }
   ],
   "engine_delta": {
-    "method": "git diff --stat f4d12f6e80 1a32d0b953 in moeendres-png/mage; blob ids from git rev-parse 1a32d0b953:path",
+    "method": "git diff --stat f4d12f6e80 0feab045ba in moeendres-png/mage; blob ids from git rev-parse 0feab045ba:path",
     "commits": [
       {
         "commit": "873b90f7cccc9d9d3856087321fac3fc2575fa8c",
@@ -87,11 +87,18 @@
         "files": [
           "see post_pin_edits"
         ]
+      },
+      {
+        "commit": "0feab045ba2058248d603b8d22a3661d74963628",
+        "title": "Combat: a block requirement that menace and a maximum of one blocker cannot both meet imposes nothing",
+        "files": [
+          "see post_pin_edits"
+        ]
       }
     ],
-    "commit_count": 2,
+    "commit_count": 3,
     "files_changed": 3,
-    "insertions": 143,
+    "insertions": 149,
     "deletions": 2,
     "post_pin_edits": [
       {
@@ -104,7 +111,7 @@
       },
       {
         "path": "Mage/src/main/java/mage/game/combat/Combat.java",
-        "blob": "7ab22ba91ce9667a25729012c4aecd4cd2a72487"
+        "blob": "468668358893e70cd21424370d730b3842a6153e"
       }
     ],
     "test_files_changed": 1,
@@ -125,8 +132,8 @@
   ],
   "native_qualification": {
     "full_mage_tests": {
-      "command": "mvn -o test -pl Mage.Tests in a local worktree of moeendres-png/mage at 1a32d0b953 (Actions are disabled on the fork, maven.yml could not be started)",
-      "commit": "1a32d0b953b2b42144b7341f50bf040de82d8fcc",
+      "command": "mvn -o test -pl Mage.Tests in a local worktree of moeendres-png/mage at 0feab045ba (Actions are disabled on the fork, maven.yml could not be started)",
+      "commit": "0feab045ba2058248d603b8d22a3661d74963628",
       "run": 7622,
       "failures": 0,
       "errors": 0,
@@ -141,13 +148,13 @@
   },
   "local_observed": {
     "status": "LOCAL_OBSERVED (no CI-level credit)",
-    "jar": "mage and mage-sets 1.4.62 built and installed from the worktree at 1a32d0b953",
-    "red_control": "XmageMultiplayerHordechiefMenaceTest fails on the engine with Combat.java of f4d12f6e80 (the block decider is asked 2 times, the empty declaration stands) and passes with the pin (asked 4 times, both Bears block one attacker)",
+    "jar": "mage and mage-sets 1.4.62 built and installed from the worktree at 0feab045ba",
+    "red_control": "XmageMultiplayerHordechiefMenaceTest fails on the engine with Combat.java of f4d12f6e80 (the block decider is asked 2 times, the empty declaration stands) and passes with the pin (asked 4 times, both Bears block one attacker); the min 2 / max 1 case livelocks on the first version of the fix (1a32d0b953) and passes on the pin",
     "bridge_tests": "XmageCandidateEngineFingerprintTest 8/8, JsonlBridgeTest 13/13, XmageMultiplayerMenaceMustBlockTest 2/2, XmageChulaneComboFinisherLinesTest 27/27 against the local build",
     "combat_suites": "BlockRequirementTest, AttackBlockRestrictionsTest, CanBlockMultipleCreaturesTest, AttackRequirementTest, BlockSimulationAITest pass inside the full Mage.Tests run"
   },
   "lab_runtime_qualification": {
-    "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite once it exists (XMage built and installed from exactly 1a32d0b953 for that job)",
+    "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite once it exists (XMage built and installed from exactly 0feab045ba for that job)",
     "installed_artifacts_commit": null,
     "installed_artifacts": {},
     "bridge_suite": {
@@ -165,6 +172,6 @@
   },
   "current_boundary": {
     "status": "REQUALIFICATION_REQUIRED",
-    "how": "Repin-time record; the status field keeps the value the repin was merged with. Sealed epoch of the v15 pin: qualification/current-boundary-epochs/5bd29ab6f318-c6942825587a (PB-03 run 42513112953 on main 5bd29ab6, FULL107 107/107, AF00-AF11 PASS; AF11 under qualification/af11-xmage-only-topology-20261108-v15/). The next steps are PB-03 on the Lab main merge commit of this repin, the AF11 adjudication for 1a32d0b953 and the seals."
+    "how": "Repin-time record; the status field keeps the value the repin was merged with. Sealed epoch of the v15 pin: qualification/current-boundary-epochs/5bd29ab6f318-c6942825587a (PB-03 run 42513112953 on main 5bd29ab6, FULL107 107/107, AF00-AF11 PASS; AF11 under qualification/af11-xmage-only-topology-20261108-v15/). The next steps are PB-03 on the Lab main merge commit of this repin, the AF11 adjudication for 0feab045ba and the seals."
   }
 }
