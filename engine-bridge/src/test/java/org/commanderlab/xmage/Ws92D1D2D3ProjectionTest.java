@@ -305,6 +305,9 @@ class Ws92D1D2D3ProjectionTest {
         List<XmageFullGamePlayer> players = (List<XmageFullGamePlayer>) field(
                 session, "players", List.class
         );
+        for (XmageFullGamePlayer seat : players) {
+            seat.updateRange(game);
+        }
         return new Fixture(session, game, players);
     }
 

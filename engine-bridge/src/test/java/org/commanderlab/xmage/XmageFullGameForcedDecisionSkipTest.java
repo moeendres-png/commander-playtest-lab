@@ -444,6 +444,7 @@ class XmageFullGameForcedDecisionSkipTest {
         );
         game.setRulesSeed(1299L);
         game.addPlayer(player, new Deck());
+        player.updateRange(game);
         return new Fixture(game, controller, player);
     }
 
@@ -466,6 +467,8 @@ class XmageFullGameForcedDecisionSkipTest {
         game.setRulesSeed(1299L);
         game.addPlayer(seat0, new Deck());
         game.addPlayer(seat1, new Deck());
+        seat0.updateRange(game);
+        seat1.updateRange(game);
         return new TwoPlayerFixture(game, controller, seat0, seat1);
     }
 

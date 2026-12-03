@@ -471,7 +471,7 @@ class XmageNumericDomainWs229Test {
     // evidence (DIRECTLY_VERIFIED) until a card-driven live fire exists.
     @Test
     void targetAmountLiveCallbackBlockedOnUnstartedGame() {
-        Fixture fixture = liveFixture();
+        Fixture fixture = liveFixture(false);
         mage.target.common.TargetAnyTargetAmount target =
                 new mage.target.common.TargetAnyTargetAmount(1, 1, 1);
         IllegalStateException blocked = assertThrows(
@@ -612,6 +612,11 @@ class XmageNumericDomainWs229Test {
     }
 
     private static Fixture liveFixture() {
+        return liveFixture(true);
+    }
+
+    /** {@code fillRange} false keeps the game as unstarted as it was (range of influence empty). */
+    private static Fixture liveFixture(boolean fillRange) {
         XmageFullGameDecisionController controller = new XmageFullGameDecisionController();
         XmageFullGamePlayer player = new XmageFullGamePlayer(
                 "ws229-numeric", RangeOfInfluence.ALL, controller
@@ -625,6 +630,9 @@ class XmageNumericDomainWs229Test {
         );
         game.setRulesSeed(4242L);
         game.addPlayer(player, new Deck());
+        if (fillRange) {
+            player.updateRange(game);
+        }
         return new Fixture(game, controller, player);
     }
 
