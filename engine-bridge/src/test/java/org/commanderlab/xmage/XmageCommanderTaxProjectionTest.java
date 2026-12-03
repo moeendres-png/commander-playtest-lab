@@ -61,6 +61,47 @@ class XmageCommanderTaxProjectionTest {
         assertTrue(seen, "the commander with two casts must publish tax 4");
     }
 
+    /**
+     * Wrong-reason control: Liesa, Shroud of Dusk pays her tax in life, not mana. A bridge that
+     * computed 2 x casts would publish 4; reading the engine's mana cost would publish 0.
+     * Neither is true, so the value must stay unknown (null).
+     */
+    @Test
+    void aTaxPaidInLifeStaysUnknownInsteadOfAFalseManaFigure() throws Exception {
+        XmageMultiplayerScenario s = XmageMultiplayerScenario.start(
+                "commander-tax-liesa", 2, "P1", List.of(
+                        XmageMultiplayerScenario.obj("P1", "Liesa, Shroud of Dusk", 0, mage.constants.Zone.HAND)));
+        Game game = s.session.restorationGame();
+        Card liesa = game.getPlayer(s.seats.get("P1").getId()).getHand().getCards(game).stream()
+                .filter(c -> c.getName().equals("Liesa, Shroud of Dusk")).findFirst().orElseThrow();
+        CommanderPlaysCountWatcher watcher = game.getState().getWatcher(CommanderPlaysCountWatcher.class);
+        java.lang.reflect.Field plays = CommanderPlaysCountWatcher.class.getDeclaredField("playsCount");
+        plays.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        Map<UUID, Integer> counts = (Map<UUID, Integer>) plays.get(watcher);
+        counts.put(liesa.getMainCard().getId(), 2);
+
+        assertEquals(null, XmageFullGameStateRedactor.engineCommanderTax(game, liesa));
+    }
+
+    @Test
+    void probingTheTaxLeavesTheLiveSpellAbilityUntouched() {
+        XmageMultiplayerScenario s = XmageMultiplayerScenario.start(
+                "commander-tax-isolation", 2, "P1", List.of());
+        Game game = s.session.restorationGame();
+        UUID id = game.getCommandersIds(
+                s.seats.get("P1"), mage.constants.CommanderCardType.COMMANDER_OR_OATHBREAKER, false)
+                .iterator().next();
+        CommanderPlaysCountWatcher watcher = game.getState().getWatcher(CommanderPlaysCountWatcher.class);
+        watcher.restoreStateForGameLoad(CommanderPlaysCountState.fromMap(Map.of(id, 3)), game);
+        Card commander = game.getCard(id);
+        int before = commander.getSpellAbility().getManaCostsToPay().manaValue();
+
+        assertEquals(6, XmageFullGameStateRedactor.engineCommanderTax(game, commander));
+        assertEquals(6, XmageFullGameStateRedactor.engineCommanderTax(game, commander), "repeatable");
+        assertEquals(before, commander.getSpellAbility().getManaCostsToPay().manaValue());
+    }
+
     @Test
     void taxStaysUnknownWithoutACommanderCard() {
         JsonObject entry = new JsonObject();

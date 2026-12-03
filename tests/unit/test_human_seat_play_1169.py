@@ -5590,3 +5590,26 @@ console.log(JSON.stringify({{
     assert "12" not in out["finishedPrefersResult"]
     assert "forced passes" not in out["finishedZeroResult"]
     assert "(+ 5 forced passes)" in out["finishedFallback"]
+
+
+def test_commander_rows_carry_the_published_tax_only_when_present() -> None:
+    out = _node_json(
+        _PAGE_PRELUDE
+        + """
+const rows = new Function(grab('commanderRows') + '; return commanderRows;')();
+const ps = {players: [{player_id: 'p0', seat: 0}], commander_status: [
+  {owner_id: 'p0', name: 'A', commander_damage_to_player: [], casts_from_command: 2, commander_tax: 6},
+  {owner_id: 'p0', name: 'B', commander_damage_to_player: [], casts_from_command: 2},
+  {owner_id: 'p0', name: 'C', commander_damage_to_player: [], casts_from_command: 2, commander_tax: null},
+  {owner_id: 'p0', name: 'D', commander_damage_to_player: [], casts_from_command: 2, commander_tax: -2},
+  {owner_id: 'p0', name: 'E', commander_damage_to_player: [], casts_from_command: 2, commander_tax: '4'}]};
+console.log(JSON.stringify(rows(ps)['0'].commanders));
+"""
+    )
+    assert out == [
+        {"name": "A", "casts": 2, "tax": 6},  # the engine's 6, not 2 x casts
+        {"name": "B", "casts": 2},
+        {"name": "C", "casts": 2},
+        {"name": "D", "casts": 2},
+        {"name": "E", "casts": 2},
+    ]

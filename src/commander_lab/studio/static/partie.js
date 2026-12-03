@@ -2088,8 +2088,9 @@ function commanderRows(ps) {
     if (owner === null) continue;
     const casts = Number.isInteger(entry.casts_from_command) ? entry.casts_from_command : null;
     // the tax is the engine's own figure (bridge: Rules Core cost rule); never worked out from the casts here
-    const tax = Number.isInteger(entry.commander_tax) && entry.commander_tax >= 0 ? entry.commander_tax : null;
-    seatRow(owner).commanders.push({ name: typeof entry.name === "string" ? entry.name : "?", casts, tax });
+    const row = { name: typeof entry.name === "string" ? entry.name : "?", casts };
+    if (Number.isInteger(entry.commander_tax) && entry.commander_tax >= 0) row.tax = entry.commander_tax;
+    seatRow(owner).commanders.push(row);
     for (const hit of Array.isArray(entry.commander_damage_to_player) ? entry.commander_damage_to_player : []) {
       const target = hit && seatOf(hit.player_id);
       if (target === null || target === undefined || !Number.isFinite(hit.total)) continue;

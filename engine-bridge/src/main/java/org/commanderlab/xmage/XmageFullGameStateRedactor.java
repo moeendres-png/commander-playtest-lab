@@ -989,7 +989,13 @@ final class XmageFullGameStateRedactor {
             }
             mage.abilities.Ability probe = spell.copy();
             int before = probe.getManaCostsToPay().manaValue();
+            int costsBefore = probe.getCosts().size();
             commanderCard.commanderCost(game, null, probe);
+            if (probe.getCosts().size() != costsBefore) {
+                // The card pays its commander tax in something other than generic mana (Liesa,
+                // Shroud of Dusk: life). A mana figure would misstate CR 903.8: stay unknown.
+                return null;
+            }
             return probe.getManaCostsToPay().manaValue() - before;
         } catch (RuntimeException ex) {
             return null;
