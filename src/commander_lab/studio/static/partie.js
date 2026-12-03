@@ -3392,7 +3392,7 @@ function renderNearHandDock(handOwner, handSeat, frame, atLiveTail) {
           title: entry.taxKnown
             ? "Commander tax as published by the rules engine: extra generic mana for the next cast from the command zone."
             : "The engine did not publish a commander tax for this commander: the page does not work it out."
-        }, `${entry.name || "?"}: ${entry.casts === null ? "Casts unknown" : `${entry.casts}× cast from the command zone`} · ${entry.taxKnown ? `Commander tax +${entry.tax}` : "Commander tax unknown"}`));
+        }, `${entry.name || "?"}: ${entry.casts === null ? "Casts unknown" : `${entry.casts}× cast from the command zone`} · ${entry.taxKnown ? `Commander tax: +${entry.tax}` : "Commander tax unknown"}`));
       }
     }
   }
