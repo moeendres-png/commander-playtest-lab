@@ -3,7 +3,7 @@
   "workstream": "xmage-master-chef-block-requirement-repin-v16-20261203",
   "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
   "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
-  "status_note": "the pin is the head of the fork branch claude/project-thread-mep5xo (moeendres-png/mage, Mage PR #73, to be fast-forwarded into the candidate line claude/xmage-mp-candidate-20260929): the v15 pin f4d12f6e80 plus four commits, the Master Chef fix (Lab #1093) and the CR 509.1c block-requirement fix for menace attackers (Lab #1628, three commits). The Lab bridge suite of the repin pull request is not yet bound (no Actions run, no CI-level credit), so the status stays PIN_MOVED_LAB_EVIDENCE_PENDING; GitHub Actions are disabled on the fork, so the native run is local only (LOCAL_OBSERVED).",
+  "status_note": "the pin is the head of the fork branch claude/project-thread-mep5xo (moeendres-png/mage, Mage PR #73, to be fast-forwarded into the candidate line claude/xmage-mp-candidate-20260929): the v15 pin f4d12f6e80 plus four commits, the Master Chef fix (Lab #1093) and the CR 509.1c block-requirement fix for menace attackers (Lab #1628, three commits). The Lab bridge suite of the repin pull request is not yet bound (XMage Full Game Conformance of the final head pending), so the status stays PIN_MOVED_LAB_EVIDENCE_PENDING; The native fork run (maven.yml, run 47222006199) is bound under native_qualification: Mage.Tests 7621/0 failures, Mage.Verify red on baseline-attributed data checks.",
   "not_a": [
     "PRODUCTION_PROVIDER_SELECTION",
     "ARCHITECTURE_FREEZE",
@@ -15,7 +15,7 @@
     "official_txt_sha256": "8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca"
   },
   "owner_go": {
-    "decision": "Owner, 2026-12-03, in the project thread: \"Hier mein Go für die Repins\" and \"Kümmer dich auch um den repin\". The go covers the push of the fork branch, the repin pull request and the requalification steps that follow it.",
+    "decision": "Owner, 2026-12-03, in the project thread: \"Hier mein Go für die Repins\" (2026-12-03 20:22 UTC, together with the wish for a real commander tax and the closing of further items) and \"Kümmer dich auch um den repin\" (22:05 UTC). The go covers the push of the fork branch, the repin pull request and the requalification steps that follow it.",
     "scope": "push to the fork branch claude/project-thread-mep5xo, fast-forward of the candidate line to the pin, repin of config/rules_engines.json, this lock; no history rewrite, no change of the Owner-signed Architecture Freeze, no Production Provider selection"
   },
   "prior_live_pin": {
@@ -139,18 +139,25 @@
   ],
   "native_qualification": {
     "full_mage_tests": {
-      "command": "mvn -o test -pl Mage.Tests in a local worktree of moeendres-png/mage at a321e213c9 (Actions are disabled on the fork, maven.yml could not be started)",
+      "command": "maven.yml workflow_dispatch on branch claude/project-thread-mep5xo of moeendres-png/mage",
       "commit": "a321e213c9bec166544153675ec720fcb0fa5b94",
-      "run": 7622,
+      "run_id": 47222006199,
+      "job": "build (17, temurin, jdk)",
+      "job_id": 144666423319,
+      "run": 7621,
       "failures": 0,
       "errors": 0,
       "skipped": 126,
-      "status": "LOCAL_OBSERVED",
-      "note": "v15 ran 7618 tests with 126 skipped on Actions; a local run carries no CI-level credit"
+      "status": "COMPLETE",
+      "note": "v15 ran 7618 tests (126 skipped); the three more are MasterChefTest. The job concludes failure only because of Mage.Verify, see mage_verify. A local run of the same suite on this head (7622 run, 0 failures, 126 skipped) agrees and carries no CI credit."
     },
     "mage_verify": {
-      "result": "NOT_RUN",
-      "detail": "Mage.Verify needs mage-client and further artifacts that the offline environment does not have; not run"
+      "result": "BASELINE_ATTRIBUTED_FAIL",
+      "run": 28,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 8,
+      "detail": "VerifyCardDataTest.test_verifyCards (1 error: HML Sengir Autocrat rarity, MtgJson Rare vs set file Uncommon) and test_checkMissingSetData (3 errors: sets 4BB and FBB missing for draft, TRK without boosters). These are MtgJson data checks without relation to Master Chef or Combat. The same two tests fail with the same four messages on the v15 pin f4d12f6e80 in run 47223227080 (workflow_dispatch on claude/trial-ue4-20261031, 2026-12-03); the v15 lock recorded Verify PASS on 2026-11-05, so the upstream data drifted since. Not a PASS: the Verify suite is red on this pin and on its predecessor."
     }
   },
   "local_observed": {
@@ -158,7 +165,8 @@
     "jar": "mage and mage-sets 1.4.62 built and installed from the worktree at a321e213c9",
     "red_control": "XmageMultiplayerHordechiefMenaceTest fails on the engine with Combat.java of f4d12f6e80 (the block decider is asked 2 times, the empty declaration stands) and passes with the pin (asked 4 times, both Bears block one attacker); the min 2 / max 1 case livelocks on the first version of the fix (1a32d0b953); the Silent Arbiter case livelocks on the second version (0feab045ba) and passes on the pin",
     "bridge_tests": "XmageMultiplayerHordechiefMenaceTest 4/4, XmageCandidateEngineFingerprintTest 8/8, JsonlBridgeTest 13/13, XmageMultiplayerMenaceMustBlockTest 2/2, XmageChulaneComboFinisherLinesTest 27/27 against the local build",
-    "combat_suites": "BlockRequirementTest, AttackBlockRestrictionsTest, CanBlockMultipleCreaturesTest, AttackRequirementTest, BlockSimulationAITest pass inside the full Mage.Tests run"
+    "combat_suites": "BlockRequirementTest, AttackBlockRestrictionsTest, CanBlockMultipleCreaturesTest, AttackRequirementTest, BlockSimulationAITest pass inside the full Mage.Tests run",
+    "identity_vs_v15": "36 real-pod seeds (benchmark_xmage_full_games.py run --seeds 1-36 --workers 2 --games-per-jvm 9 --fast) with two bridge jars built from the same Lab tree (8a02f55c0), one against the f4d12f6e80 engine (sha256 c136e1b00d2637c08976e7dec53788d54f123ee0b2c38f8c27d3cd1b3feed202) and one against a321e213c9 (sha256 79ab3d7f3ef240de140d4e2cf1c5fb86f0223bd6f12ce945317ba114a191bb2f): compare reports identical 36/36 semantic hashes and frames identical 36/36. The 36 games do not reach the changed paths (Master Chef, forced blockers with menace); this is an identity gate, not coverage. The elapsed time (533.5 s against 602.2 s) is two sequential runs, not a speed claim."
   },
   "lab_runtime_qualification": {
     "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite once it exists (XMage built and installed from exactly a321e213c9 for that job)",
@@ -168,7 +176,7 @@
       "status": "PENDING",
       "note": "XMage Full Game Conformance and the real four-player smoke run on the repin pull request; their run ids are bound by a later commit or a follow-up"
     },
-    "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.62; XmageCandidateEngineFingerprintTest and the v6, v7 and v8 hooks stay checked."
+    "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.62; XmageCandidateEngineFingerprintTest and the v6, v7 and v8 hooks stay checked. XmageMirroredEngineMethodPinTest: PlayerImpl.java is byte-identical between f4d12f6e80 and a321e213c9 (git diff is empty), so manaAvailableInPlayableCalcCopy needs no change and only the pin hash moved."
   },
   "architecture_freeze_binding": {
     "status": "UNCHANGED_BY_THIS_REPIN",
