@@ -1336,7 +1336,7 @@ def import_simulation_report(
     store: StudioStore,
     path: str | Path,
     *,
-    engine_pin: str = "0feab045ba",
+    engine_pin: str = "a321e213c9",
     pilot_policy: str = "tuned",
 ) -> dict[str, object]:
     """Import one ``deckbau_eval.py`` JSON report or a folder of ``chulane_*_seeds*.json`` reports."""

@@ -133,7 +133,7 @@ def _parser() -> argparse.ArgumentParser:
     scryfall.add_argument("--disambiguation")
     sim = commands.add_parser("import-simulation")
     sim.add_argument("path")
-    sim.add_argument("--engine-pin", default="0feab045ba")
+    sim.add_argument("--engine-pin", default="a321e213c9")
     sim.add_argument("--pilot-policy", default="tuned")
     lab_deck = commands.add_parser("import-lab-deck")
     lab_deck.add_argument("path")

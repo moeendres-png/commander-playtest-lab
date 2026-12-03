@@ -162,7 +162,7 @@ def main() -> None:
     parser.add_argument("--out", help="midgame: output directory")
     parser.add_argument(
         "--commit",
-        default="0feab045ba2058248d603b8d22a3661d74963628",
+        default="a321e213c9bec166544153675ec720fcb0fa5b94",
         help="midgame: candidate commit recorded in the document",
     )
     a = parser.parse_args()

@@ -32,7 +32,7 @@ class XmageMultiplayerHordechiefMenaceTest {
 
     @Test
     void theBlockDeciderCannotDeclareNoBlockWhenTheRequiredBlockersCanMeetMenace() {
-        Outcome outcome = play("hordechief-menace", ATTACKER, 2, 2);
+        Outcome outcome = play("hordechief-menace", ATTACKER, 2, 2, false);
         assertEquals(4, outcome.deciderAsks(),
                 "the empty declaration is refused and the blockers are asked again");
         assertEquals(1, outcome.blockedGroups(), "exactly one attacker is blocked, by both Bears");
@@ -42,7 +42,7 @@ class XmageMultiplayerHordechiefMenaceTest {
     @Test
     void anEmptyDeclarationStandsWhenTooFewCreaturesMustBlockForMenace() {
         // wrong-reason control: one Bear alone can never meet menace, so nothing is required
-        Outcome outcome = play("hordechief-menace-one", ATTACKER, 1, Integer.MAX_VALUE);
+        Outcome outcome = play("hordechief-menace-one", ATTACKER, 1, Integer.MAX_VALUE, false);
         assertEquals(1, outcome.deciderAsks(), "the single empty declaration is accepted");
         assertEquals(0, outcome.blockedGroups());
     }
@@ -51,7 +51,16 @@ class XmageMultiplayerHordechiefMenaceTest {
     void anEmptyDeclarationStandsWhenMenaceAndAMaximumOfOneBlockerCannotBothBeMet() {
         // Challenger Troll: this attacker can't be blocked by more than one creature, and menace
         // needs two; no declaration obeys both, so the requirement imposes nothing (CR 509.1b/c)
-        Outcome outcome = play("hordechief-menace-max1", TROLL, 2, Integer.MAX_VALUE);
+        Outcome outcome = play("hordechief-menace-max1", TROLL, 2, Integer.MAX_VALUE, false);
+        assertEquals(2, outcome.deciderAsks(), "both Bears are asked once and the empty declaration stands");
+        assertEquals(0, outcome.blockedGroups());
+    }
+
+    @Test
+    void anEmptyDeclarationStandsWhenAnotherEffectLetsOnlyOneCreatureBlockEachCombat() {
+        // Silent Arbiter: once one creature blocks, no other can; two Bears can never block the
+        // menace attacker together, so nothing is required and the decider is not asked without end
+        Outcome outcome = play("hordechief-menace-arbiter", ATTACKER, 2, Integer.MAX_VALUE, true);
         assertEquals(2, outcome.deciderAsks(), "both Bears are asked once and the empty declaration stands");
         assertEquals(0, outcome.blockedGroups());
     }
@@ -60,13 +69,17 @@ class XmageMultiplayerHordechiefMenaceTest {
     }
 
     /** Plays one turn: P1 (Hordechief, Goblin War Drums) attacks P2 with the named creature only. */
-    private static Outcome play(String tag, String attackerName, int bears, int blockFromAsk) {
+    private static Outcome play(
+            String tag, String attackerName, int bears, int blockFromAsk, boolean arbiter) {
         List<XmageNativeStateRestoration.RequestedObject> objects = new ArrayList<>();
         objects.add(tapped(bf("P1", HORDECHIEF, 0)));
         objects.add(bf("P1", DRUMS, 0));
         objects.add(bf("P1", attackerName, 0));
         for (int index = 0; index < 5; index++) {
             objects.add(bf("P1", "Mountain", index));
+        }
+        if (arbiter) {
+            objects.add(bf("P1", "Silent Arbiter", 0));
         }
         for (int index = 0; index < bears; index++) {
             objects.add(bf("P2", BEARS, index));
@@ -100,8 +113,16 @@ class XmageMultiplayerHordechiefMenaceTest {
                         XmageActualCardCorpusTest.pass(started, tag + "-pass-" + step);
                     }
                 }
-                case "declare_attacker" -> XmageFullGameTaxExecutionTest.submit(session,
-                        tag + "-attack-" + step, attackOption(legal, p2));
+                case "declare_attacker" -> {
+                    JsonObject attack = attackOption(legal, p2);
+                    if (attack != null) {
+                        XmageFullGameTaxExecutionTest.submit(session, tag + "-attack-" + step, attack);
+                    } else {
+                        // e.g. Silent Arbiter: only one creature can attack each combat; the only option is to hold
+                        XmageFullGameTaxExecutionTest.submit(session, tag + "-hold-attack-" + step,
+                                legal.getAsJsonArray("actions").get(0).getAsJsonObject());
+                    }
+                }
                 case "declare_blocker" -> {
                     // the engine asks the decider (P1) once per blocker; first round: no block at all
                     boolean block = deciderAsks >= blockFromAsk;
@@ -130,7 +151,7 @@ class XmageMultiplayerHordechiefMenaceTest {
         return new Outcome(deciderAsks, blockedGroups, maxBlockers);
     }
 
-    /** The Hordechief stays untapped-for-effect only: tapped, it cannot attack, so the named creature is the lone attacker. */
+    /** The Hordechief is tapped so it cannot attack and the named creature is the lone attacker; its ability still applies. */
     private static XmageNativeStateRestoration.RequestedObject tapped(
             XmageNativeStateRestoration.RequestedObject object) {
         return new XmageNativeStateRestoration.RequestedObject(
@@ -154,7 +175,6 @@ class XmageMultiplayerHordechiefMenaceTest {
                 return element.getAsJsonObject();
             }
         }
-        fail("attack at " + defender + " not offered: " + legal);
         return null;
     }
 
