@@ -86,6 +86,9 @@ def test_windows_studio_smoke_runs_the_store_cache_export_and_backup_tests(
         "test_studio_cache_groups.py",
         "test_studio_state_export.py",
         "test_studio_backup.py",
+        "test_studio_handback.py",
+        "test_studio_oneclick.py",
+        "test_studio_oneclick_static.py",
     ):
         assert f"tests/unit/{name}" in pytest_lines[0], name
         assert (repo_root / "tests" / "unit" / name).is_file(), name
