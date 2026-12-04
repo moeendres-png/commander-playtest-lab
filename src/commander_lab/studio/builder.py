@@ -1664,6 +1664,38 @@ def _run_opponents(raw: object, set_hash: object) -> list[str] | None:
     return [str(item) for item in decoded] if isinstance(decoded, list) else None
 
 
+_PROVENANCE_FIELDS = ("pilot_fingerprint", "engine_pin", "bridge_jar_sha256")
+
+
+def _provenance_mix(pod_runs: Sequence[dict[str, object]]) -> dict[str, object]:
+    """What the runs of one row were played with. A row that adds runs from different pilots,
+    engine pins or bridge jars is a mix: it is flagged, never silently one figure. A run with a
+    field not stored counts as a different (unknown) provenance next to stored ones."""
+    values: dict[str, list[str]] = {}
+    mixed: list[str] = []
+    for name in _PROVENANCE_FIELDS:
+        stored = [str(r[name]) for r in pod_runs if r.get(name)]
+        distinct = sorted(set(stored))
+        values[name + "s"] = distinct
+        if len(distinct) > 1 or (distinct and len(stored) < len(pod_runs)):
+            mixed.append(name)
+    hinweise = (
+        [
+            "Gemischte Herkunft: Läufe mit verschiedenem "
+            + ", ".join(mixed)
+            + " (oder nicht gespeichert) sind in einer Zeile zusammengefasst"
+        ]
+        if mixed
+        else []
+    )
+    return {
+        **values,
+        "provenance_mixed": bool(mixed),
+        "provenance_mixed_fields": mixed,
+        "provenance_hinweise": hinweise,
+    }
+
+
 def pod_matchup_matrix(store: StudioStore, commander_names: Sequence[str]) -> dict[str, object]:
     """Aggregate stored simulation runs of the commander by pod, opponent set and table size
     (#1404, #1688). Two runs under one pod name that played different tables are two rows; runs
@@ -1716,6 +1748,7 @@ def pod_matchup_matrix(store: StudioStore, commander_names: Sequence[str]) -> di
             bool(r.get("covered_by_sealed_epoch")) for r in pod_runs
         )
         deck_ids = sorted({str(r["deck_id"]) for r in pod_runs if r.get("deck_id")})
+        provenance = _provenance_mix(pod_runs)
         pods_out.append(
             {
                 "pod": pod_name,
@@ -1724,9 +1757,11 @@ def pod_matchup_matrix(store: StudioStore, commander_names: Sequence[str]) -> di
                 "opponent_ids": pod_runs[0]["opponent_ids"] if set_hash is not None else None,
                 "table_size": size,
                 # the row of unknown opponents is no cohort: its reservation travels with it
-                "hinweise": []
-                if set_hash is not None
-                else [unknown_opponents_caveat(len(pod_runs))],
+                "hinweise": [
+                    *([] if set_hash is not None else [unknown_opponents_caveat(len(pod_runs))]),
+                    *provenance["provenance_hinweise"],  # type: ignore[misc]
+                ],
+                **{k: v for k, v in provenance.items() if k != "provenance_hinweise"},
                 "runs_count": len(pod_runs),
                 "games_planned": planned,
                 "games_completed": completed,

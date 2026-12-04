@@ -414,9 +414,13 @@ def test_pod_matchup_matrix_aggregates_runs_by_pod_with_denominators_and_qualifi
         # both rows predate #1688: one row "Gegnersatz unbekannt", no table claimed
         assert p0["opponent_set_known"] is False
         assert p0["opponent_ids"] is None and p0["table_size"] is None
-        assert p0["hinweise"] == [
+        # r1 and r2 ran on different bridge jars: the row says so (audit 2026-12-04)
+        assert p0["provenance_mixed_fields"] == ["bridge_jar_sha256"]
+        assert p0["bridge_jar_sha256s"] == ["sha-a", "sha-b"]
+        assert p0["hinweise"][0] == (
             "Gegnersatz unbekannt: mehrere Läufe, möglicherweise verschiedene Gegner"
-        ]
+        )
+        assert len(p0["hinweise"]) == 2 and "Gemischte Herkunft" in p0["hinweise"][1]
         assert p0["runs_count"] == 2
         assert p0["games_completed"] == 20
         assert p0["games_planned"] == 20
