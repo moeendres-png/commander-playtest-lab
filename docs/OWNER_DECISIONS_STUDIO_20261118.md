@@ -1068,6 +1068,26 @@ nach `AGENTS.md` §8.
    Thread-Sitzung: „los“ gibt die Aufträge frei; die Sitzung prüft sie zuerst und legt Reihenfolge
    und Umfang fest (Lead-Entscheidung nach §8), Owner-Vorbehalte nach `AGENTS.md` §8 bleiben.
 
+### E21: Abschluss-Stand der Qualifikation und Form des Pakets (2026-12-04, #1533)
+
+Owner, 2026-12-04, Session-Chat (Thread-Sitzung, Antwort auf die Vorlage des Aktionsblatts).
+Owner-Wortlaut: „Entscheidung für #1533: a) Epoche 27a179f09691-2c53af626816 gilt als Stand des
+Abschlusses. Und b) Entwurf-Release“. Alles Weitere ist Auslegung der Thread-Sitzung (Einspruch des
+Owners jederzeit möglich).
+
+1. **a) Qualifikationszustand:** Die Epoche `qualification/current-boundary-epochs/27a179f09691-2c53af626816`
+   (Engine-Pin `a321e213c9`, PB-03-Lauf 47240607053 auf main `27a179f096`, AF00 bis AF11 PASS,
+   FULL107 107/107) ist der Abschluss-Stand; `architecture_freeze.current_qualification` nennt sie
+   (#2090). Lesart: Sie deckt die Brücke, solange `engine-bridge/` und Pin unverändert bleiben
+   (`bridge_qualification()` meldet `ALIGNED_WITH_SEALED_EPOCH`). Wird danach eine Studio-Brückenänderung
+   gemergt, gilt `BRIDGE_AHEAD_OF_QUALIFICATION` wieder sichtbar, bis eine neue Epoche folgt; nichts
+   auf der späteren Brücke gilt als von dieser Epoche abgedeckt. Keine Änderung der Owner-Vorbehalte
+   nach `AGENTS.md` §8 (jedes weitere Versiegeln und jeder Repin braucht ein neues Go).
+2. **b) Paket:** Entwurf-Release (Option C vom 2026-12-01). Veröffentlicht wird es nicht von der
+   Sitzung; die Veröffentlichung bleibt Owner-Sache (`AGENTS.md` §8) und folgt nach der Abnahme am PC.
+3. **Offen in #1533:** Der Windows-Durchlauf „von null“ am Owner-PC mit dem ausgefüllten
+   `docs/STUDIO_ABNAHME_PROTOKOLL.md`.
+
 ## 3. Was aufgehoben, geändert oder neu ist
 
 | Bisher | Jetzt | Quelle |
