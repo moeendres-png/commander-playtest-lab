@@ -473,7 +473,19 @@ def main() -> None:
     for x in s_rows:
         by_s[x["card"]].append(float(x["scores"]["H"]))
     s_err = {c: abs(statistics.fmean(v) - fixed_h[c]) for c, v in by_s.items()}
+
+    def top3_split(err: dict[str, float]) -> dict[str, object]:
+        ranked = sorted(err.items(), key=lambda kv: kv[1], reverse=True)
+        total = sum(e for _, e in ranked)
+        return {
+            "top3": [c for c, _ in ranked[:3]],
+            "top3_share_of_total_error": r(sum(e for _, e in ranked[:3]) / total, 3),
+            "mae_without_top3": r(statistics.fmean([e for _, e in ranked[3:]]), 2),
+        }
+
     res["anchors_h_fixed_v1"] = {
+        "split_T1_T2": top3_split(t_err),
+        "split_S1_S2": top3_split(s_err),
         "mae_v21_T1_T2_rater_mean": r(statistics.fmean(list(t_err.values())), 2),
         "n_anchors_v21_T": len(t_err),
         "mae_v2_S1_S2_rater_mean": r(statistics.fmean(list(s_err.values())), 2),

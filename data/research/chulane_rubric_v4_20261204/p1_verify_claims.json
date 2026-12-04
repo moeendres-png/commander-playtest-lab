@@ -70,6 +70,24 @@
     "r2": 85.0
    }
   },
+  "split_S1_S2": {
+   "mae_without_top3": 5.29,
+   "top3": [
+    "Command Tower",
+    "Counterspell",
+    "Cultivate"
+   ],
+   "top3_share_of_total_error": 0.656
+  },
+  "split_T1_T2": {
+   "mae_without_top3": 5.79,
+   "top3": [
+    "Counterspell",
+    "Command Tower",
+    "Cultivate"
+   ],
+   "top3_share_of_total_error": 0.609
+  },
   "top3_by_pilot_error": [
    "Counterspell",
    "Command Tower",

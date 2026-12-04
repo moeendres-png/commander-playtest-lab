@@ -1,7 +1,7 @@
 # Kartenverständnis H: Vorab-Plan „Bewertung v4“ (Chulane, 2026-12-04)
 
 - **Stand:** gebaut auf `main` @ `e3c5e923`. Refs #2108 (Tracking), #1404, #1167. Grundlage: [Bestand und Nachrechnung](rating_v4_phase1_bestand_20261204.md), [eigenes Bewertungsmodell](rating_v4_phase1_bewertungsmodell_20261204.md), der nie ausgeführte [Plan v3](rating_v3_plan_20261123.md) mit Generator v2 und Auswerteskript.
-- **Owner-Auftrag (2026-12-04, Moritz):** Die Karten werden so solide, reliabel und valide bewertet, wie es mit Modell-Ratern geht; eigene Entscheidungen im Rahmen des Auftrags (einschließlich der Anker-Frage 7) sind freigegeben und werden hier begründet.
+- **Owner-Auftrag (2026-12-04):** Die Karten werden so solide, reliabel und valide bewertet, wie es mit Modell-Ratern geht; eigene Entscheidungen im Rahmen des Auftrags (einschließlich der Anker-Frage 7) sind freigegeben und werden hier begründet.
 - **Was dieser Plan tut:** Er legt Verfahren, Mengen, Formeln, Gates und Entscheidungsregeln fest, **bevor** es einen v4-Lauf gibt. Es gibt hier keinen Lauf, keine neue Bewertung und keine Änderung am Produkt. Schwellen, Mengen, Formeln und Regeln werden nach dem Öffnen der ersten v4-Ausgabe **nicht mehr geändert**. Abweichungen stehen nur in der Abweichungsliste (§12) und heißen „explorativ“. Schwellen werden nie gesenkt.
 - **Verhältnis zu v3 (Reuse-first, AGENTS.md §9):** v4 **übernimmt** den Plan v3 (Ziele, Eingriffe I1 bis I6, Pilot, Vollauf, Kriterien S1 bis S9, Formel, Kettenregeln A1 bis A11) und das Auswerteskript v3. Was dieser Plan **ändert oder ergänzt**, steht in §11 (Änderungstabelle). Was dort nicht steht, gilt wie in v3. Auf v3-Abschnitte wird als „v3 §n“ verwiesen.
 - **Modellnamen** stehen nicht im Repo (AGENTS.md §12). Rater heißen A, B, C (Panel) und X (andere Familie); Familie, Stufe und Modell-ID stehen im Laufprotokoll, dessen Inhalt und SHA-256 vor dem ersten Start als datierter Kommentar in #2108 gepostet werden (Belegpflicht; dort dürfen Modell-IDs stehen).
@@ -21,12 +21,12 @@
 
 | Nr | Frage | Entscheidung | Begründung |
 |---|---|---|---|
-| E1 | Anker-Frage 7: Abweichungen von den festen v1-Werten (Command Tower, Counterspell, Cultivate) als gewollte Chulane-Sicht akzeptieren oder Anker neu setzen? | **Abweichungen werden als gewollte Chulane-Sicht akzeptiert; die festen v1-H-Werte werden nicht mehr als Anker benutzt.** Anker gibt es nur je **Kriterium** (E, F, T, R, K, N), aus dem v2-Ankersatz (40 Karten mit Kriterienzeilen) plus Mittelfeld-Ankern, alle Ankerkarten **verdeckt** bewertet. Kein v1-Wert wird neu gesetzt. | Die drei Abweichungen tragen 63,2 % des Anker-Fehlers (Bestand §3.5), sind in `PILOT_REPORT` §3 Chulane-spezifisch begründet (UU in drei Farben, kein Motorteil, Handland mit Planbezug), und die festen H-Werte sind Konsens dreier v1-Rater auf der alten Skala, also beliebtheitsnah. Mit berechnetem H gibt es keinen freien H-Schritt mehr, der an einem H-Anker gemessen werden könnte. Anker neu zu setzen, würde sie aus v4-Ausgaben ableiten und S5 per Konstruktion bestehbar machen (v3 I2 Nr. 11). |
-| E2 | Bleibt H ein eigenes Urteil? | **H wird aus den Kriterien berechnet** (V3b). Das freie H wird weiter erhoben (V3a, V3c), aber nicht veröffentlicht; es ist Nebenfeld und Sensitivität. | R² 0,905, D ohne Gewicht (Bestand §3.4); Formel-H verlässlicher (ICC 0,868 gegen 0,818). Der Rest von H ist teils reproduzierbar (r 0,54 bis 0,77), darum wird er gemessen und nicht per Setzung ignoriert; die Wahl der Variante folgt v3 §4 (Rangfolge V3b, V3a, V3c). |
+| E1 | Anker-Frage 7: Abweichungen von den festen v1-Werten (Command Tower, Counterspell, Cultivate) als gewollte Chulane-Sicht akzeptieren oder Anker neu setzen? | **Abweichungen werden als gewollte Chulane-Sicht akzeptiert; die festen v1-H-Werte werden nicht mehr als Anker benutzt.** Anker gibt es nur je **Kriterium** (E, F, T, R, K, N), aus dem v2-Ankersatz (40 Karten mit Kriterienzeilen) plus Mittelfeld-Ankern, alle Ankerkarten **verdeckt** bewertet. Kein v1-Wert wird neu gesetzt. | Die drei Abweichungen tragen je Ratersatz 61 bis 66 % des Anker-Fehlers (Bestand §3.5), sind in `PILOT_REPORT` §3 Chulane-spezifisch begründet (UU in drei Farben, kein Motorteil, Handland mit Planbezug), und die festen H-Werte sind Konsens dreier v1-Rater auf der alten Skala, also beliebtheitsnah. Mit berechnetem H gibt es keinen freien H-Schritt mehr, der an einem H-Anker gemessen werden könnte. Anker neu zu setzen, würde sie aus v4-Ausgaben ableiten und S5 per Konstruktion bestehbar machen (v3 I2 Nr. 11). |
+| E2 | Bleibt H ein eigenes Urteil? | **H wird aus den Kriterien berechnet (V3b) und nur diese Variante kann veröffentlicht werden.** `H_v4` bedeutet in diesem Plan überall V3b. Das freie H wird weiter erhoben (V3a, V3c), ist aber **Nebenfeld und Sensitivität**, nie Rückfall: Besteht V3b die Gates nicht, wird nichts veröffentlicht. S4 (V3a) wird berichtet, ist kein Gate. | R² 0,905, D ohne Gewicht (Bestand §3.4); Formel-H verlässlicher (ICC 0,868 gegen 0,818). Der Rest von H ist teils reproduzierbar (r 0,54 bis 0,77), darum wird er gemessen und nicht per Setzung ignoriert. Ein Rückfall auf andere Varianten würde nach dem Ergebnis wählen und die Chance auf ein Bestehen erhöhen; der Pilot prüft zudem nur V3b. |
 | E3 | Andere Modellfamilie | **Pflicht:** Rater X bewertet alle Pilotkarten und eine geschichtete Vollauf-Stichprobe mit demselben Verfahren (§2). Ohne X-Gates wird nichts in den Studio-Datensatz übernommen. | Auftrag; Familien-Übereinstimmung ist die einzige Prüfung gegen geteilte Familienfehler. |
 | E4 | Guide v2.2 | **Wird als zu prüfender Vorschlag übernommen**: Regeln A1 bis A3, B1 bis B4, C1 bis C4 und D1 bis D3 als Hypothesen im Guide v4; die H-Deckel A4 und A5 entfallen (H wird berechnet, D durch N ersetzt). Überkorrektur wird an Kontrollkarten gemessen (Gate K1) gegen das Panel, nicht gegen den Drift-Test. | Bestand §3.2: Überkorrektur nicht gezeigt, aber auch nicht widerlegt (n = 35). |
 | E5 | Ein Skalar-Korrektur der Läufe-Verzerrung? | **Nein, nur nach Gültigkeitsprüfung** (§6.2): Versatz je Rater, Kriterium und Kartenart (Spell, Land) aus den verdeckten Ankern, Anwendung nur wenn das Intervall die 0 nicht enthält und die Leave-one-anchor-out-Prüfung den Ankerfehler senkt. | Verzerrung ist kartenartabhängig (Kreaturen −7,5, Nicht-Kreaturen −2,5, Länder +2,9; Bestand §2.2). |
-| E6 | Nutzungsmaßstab für S7 | **`data/research/chulane_decklist_inclusion_20261112.csv`** (EDHREC, Bracket 3, `share`, fehlende Karte = 0), nur nach dem Einfrieren, nie in einer Rater-Eingabe. | Die Datei `usage_holdout.jsonl` von v3 liegt hier nicht vor; die eingecheckte Datei deckt 454 der 922 Karten; S7 vergleicht nur **relativ** zu den alten Läufen unter demselben Maßstab (v3 §3), die Lücke gilt für alte und neue gleich. |
+| E6 | Nutzungsmaßstab für S7 | **Festgelegt durch `data/research/chulane_rubric_v4_20261204/scripts/p3_usage_measure.py`** (Ausgabe `p3_usage_measure.json`, SHA-256 der Datei und der abgedeckten Namen): Datei `data/research/chulane_decklist_inclusion_20261112.csv`, Zeilen `source = edhrec` und `bracket = 3`, Wert `share`; Namensabgleich NFKC, casefold, Leerraum vereinheitlicht, voller Name oder Vorderseite (Text vor „ // “), bei mehreren Treffern das Maximum; **fehlende Karte = 0**. Nur nach dem Einfrieren, nie in einer Rater-Eingabe. | Die Datei `usage_holdout.jsonl` von v3 liegt hier nicht vor. Die festgelegte Definition deckt **414 von 922 Karten** (44,9 %); lockerere Varianten (Bracket 3 aller Quellen 423, alle Zeilen 455) stehen nur zur Transparenz in der Ausgabe und gehen in kein Gate ein. S7 vergleicht nur **relativ** zu den alten Läufen unter demselben Maßstab (v3 §3), die Lücke gilt für alte und neue gleich. |
 | E7 | Anzeige-Bedingung (v3 §6: höchstens 0,10 Spearman-Verlust gegen H_pooled) | **entfällt als Gate**; die Zahl wird berichtet. | Der Auftrag verlangt Übernahme bei bestandenen Gates; Nutzung ist nicht Qualität. Der Verlust von etwa 0,09 durch die Formel ist bekannt (v3 §6) und wird offen genannt. |
 
 ## §1 Verfahren (Kurzform der übernommenen v3-Teile)
@@ -34,6 +34,7 @@
 - **Fakten und Kartenblock:** Generator v2 (`chulane_rubric_v3_20261123/`, G1 bis G12, gemergt in #1769) unverändert. Der feste Deck-Kontextabsatz (Zählwerte der Referenzliste, keine Kartennamen) kommt in den Guide v4 (PR-B, mit Skript und SHA-256).
 - **Kriterien:** E, F, T, R, K, N (0 bis 100, Schritt 5), freies H als Nebenfeld. N = Nachteil/Risiko (v3 I2), zieht nur ab.
 - **Formel:** `H_ref = 0,3·E + 0,3·F + 0,2·R + 0,1·T + 0,1·K − 0,2·N`, begrenzt auf 0 bis 100, ungerundet. Gleiche Gewichte (0,2 je Kriterium) laufen als Sensitivität. Die Gewichte sind aus F1 abgeleitet und gerundet, nicht aus dem Pilot (v3 I2).
+- **`H_v4`** ist überall in diesem Plan das aus den Medianen berechnete H_ref (V3b).
 - **Aggregation:** Median je Kriterium über A, B, C, **danach** die Formel; bei zwei gültigen Ratern das Mittel (`n_rater = 2`), bei einem keine Aggregation (v3 I5).
 - **Chargen:** höchstens 20 Karten, davon 4 verdeckte Ankerplätze (3 Spells, 1 Land); ein Wert je Antwortzeile; in 10er-Blöcken lesen (v3 I3).
 
@@ -41,7 +42,7 @@
 
 **Panel.** A (große), B (mittlere), C (kleine Stufe) derselben Familie, Owner-Entscheid 2026-11-23 („drei Stufen“, v3 §8). **Eine frische Instanz je Rater und Charge**, ohne Vorkontext, mit einem Satz Startanweisung; je (Rater, Charge) ein eigener Ordner mit unratbarem Namen, der **nur** Guide (mit entfernten Ankerzeilen der Ankerkarten dieser Charge), Anweisung, Schema und Eingabe dieser Charge enthält. Nach Abschluss wird die Ausgabe mit SHA-256 in den Analystenordner verschoben, bevor die nächste Instanz derselben Charge startet.
 
-**Rater X (andere Familie).** Gleiche Eingabedateien, Anweisung, Schema und Validator wie das Panel; gleiche Chargenform. Die Route ist unabhängig vom Plan: entweder eine Instanz im Harness dieser Sitzung (kostenloser Zugang) oder ein Lauf auf dem Rechner des Owners, dessen Ausgabedateien in denselben Ordner gelegt werden; in beiden Fällen gelten dieselben Freeze-Regeln. X bewertet im **Pilot alle 100 Karten** und im **Vollauf** eine geschichtete Zufallsstichprobe von **mindestens 240 Karten** (alle Anker, mindestens 25 % der Nicht-Anker je Kartenart und Schicht; Seed `random.Random(20261204)`).
+**Rater X (andere Familie).** Gleiche Eingabedateien, Anweisung, Schema und Validator wie das Panel; gleiche Chargenform. Die Route ist unabhängig vom Plan: entweder eine Instanz im Harness dieser Sitzung (kostenloser Zugang) oder ein Lauf auf dem Rechner des Owners, dessen Ausgabedateien in denselben Ordner gelegt werden; in beiden Fällen gelten dieselben Freeze-Regeln. X bewertet im **Pilot alle 100 Karten** und im **Vollauf** eine geschichtete Zufallsstichprobe von **mindestens 240 Karten** (alle Anker, mindestens 25 % der Nicht-Anker je Kartenart; Seed `random.Random(20261204)`).
 
 **Protokoll vor dem Start (Pflicht).** Je Rater: Familie, Stufe, Modell-ID (wie vom Harness gemeldet, nicht Selbstauskunft), Aufwand, Temperatur oder „Voreinstellung, nicht setzbar“, Werkzeugliste, Ordnerschema, Seeds, SHA-256 von Guide, Schema, Anweisung, Eingaben und des **exakten Prompt-Textes** je Instanz. Inhalt und SHA-256 stehen als Kommentar in #2108 **vor dem ersten Start**. Je Instanz hält das Laufprotokoll zusätzlich: Reihenfolge, `agent_id`, Anzahl Werkzeugaufrufe laut Harness-Rückmeldung, Dauer, Ausgabe-SHA-256. Im Repo steht nur die Fassung ohne Modellnamen („Rater A/B/C = Stufe groß/mittel/klein, gleiche Familie; X = andere Familie“) mit Verweis auf den Kommentar. Fehlt das Protokoll, gilt A3 (keine Aussagen über Stufen).
 
@@ -74,7 +75,7 @@ Der Guide wird im PR-B geschrieben und per SHA-256 im Manifest festgelegt. Er mu
 
 ## §5 Pilot
 
-**Menge: 100 Karten**, 90 Nicht-Anker (ohne Überschneidung, Seed `random.Random(20261204)`, Ziehung aus der nach `oracle_id` sortierten Klassenliste, **nachdem** der Ankersatz festliegt) und 10 verdeckte Anker (v3 §3).
+**Menge: 100 Karten**, 90 Nicht-Anker (ohne Überschneidung, Ziehung aus der nach `oracle_id` sortierten Klassenliste, **nachdem** der Ankersatz festliegt) und 10 verdeckte Anker (v3 §3). **Seed der Ziehung:** die ersten 8 Hexstellen der Merge-Commit-SHA des PR-B (Klassenregeln, Auswahlskript, Guide, Ankersatz) als ganze Zahl, `random.Random(int(sha[:8], 16))`. Der Seed ist damit erst bekannt, wenn Klassenregeln und Skript gemergt und nicht mehr änderbar sind; ohne diese Regel ließen sich die Klassendefinitionen gegen eine vorab sichtbare Ziehung abstimmen. Die Ziehung läuft danach im Freeze-PR (nur Manifest, Seed-Beleg, gepinnte SHA-256), der vor der ersten Instanz gemergt ist.
 
 | Schicht | n | Auswahl | Zweck |
 |---|---|---|---|
@@ -89,7 +90,7 @@ Der Guide wird im PR-B geschrieben und per SHA-256 im Manifest festgelegt. Er mu
 | schwer | 8 | \|d_alt\| ≥ 15, nicht in anderen Schichten | Streitfälle |
 | kaum fair bewertbar | 6 | Karten der A2-Defektliste (`phaseA_unfair_cards.json`) | prüft, dass Generator v2 die Defekte behebt |
 
-Ist eine Klassenliste kleiner als ihre Quote, wird aus „schwer“ aufgefüllt und das berichtet. Das Auswahlskript, die Klassendefinitionen und das Manifest werden im PR-B committet; das Manifest wird mit SHA-256 in das Auswerteskript gepinnt, **bevor** eine Ausgabe geöffnet wird.
+Ist eine Klassenliste kleiner als ihre Quote, wird aus „schwer“ aufgefüllt und das berichtet. Das Auswahlskript und die Klassendefinitionen kommen in PR-B; das Manifest kommt im Freeze-PR (§13, Nr 2a) und wird mit SHA-256 in das Auswerteskript gepinnt, **bevor** eine Ausgabe geöffnet wird.
 
 **Chargen:** 6 Chargen zu 15 Nicht-Anker plus 4 Ankerplätze (v3 §3). Panel A, B, C: 18 Instanzen (Stufe P-A). X: dieselben 6 Chargen in eigener Reihenfolge, 6 Instanzen.
 
@@ -98,7 +99,7 @@ Ist eine Klassenliste kleiner als ihre Quote, wird aus „schwer“ aufgefüllt 
 | Nr | Kriterium | Schwelle | Herkunft der Schwelle (alte Läufe unter derselben H-Definition, Formel mit N = 100 − D) |
 |---|---|---|---|
 | S1 | ICC(2,1) A, B, C auf H | Punkt ≥ **0,87** und untere Grenze ≥ **0,80** | v3 §3: alt 0,868 auf 922; 3,5 % der alten pilotförmigen Ziehungen erreichen 0,87 |
-| **S2a** | mittlerer Anteil \|Δ\| ≥ 15 über die drei Raterpaare | ≤ **5,0 %** | alt 7,6 % auf 922 (70/922); pilotförmig Median 10,0 %, Anteil der alten Ziehungen mit ≤ 5,0 % unter 5 % (p2_baselines.json); gleiche Schwelle im Vollauf |
+| **S2a** | mittlerer Anteil \|Δ\| ≥ 15 über die drei Raterpaare | ≤ **5,0 %** | alt 7,6 % auf 922 (70/922); pilotförmig Median 10,0 %; **3,0 %** der 200 alten pilotförmigen Ziehungen erreichen ≤ 5,0 % (`p2_baselines.json`, Stichprobenfehler etwa ±1,2 Punkte); gleiche Schwelle im Vollauf |
 | **S2b** | Spearman H zwischen den Raterpaaren | Mittel ≥ **0,87** und kleinster Wert ≥ **0,83** | alt 0,866 auf 922, pilotförmig p95 0,864 |
 | S3 | differenzieller Versatz Kreatur gegen Nicht-Kreatur je Raterpaar | wörtlich v3 §3 (0,15 SD, Bonferroni) | v3 |
 | S5 | MAE der Median-Aggregate gegen die verdeckten Anker, erste Platzierung | ≤ **6** | v3 §3 |
@@ -109,13 +110,20 @@ Ist eine Klassenliste kleiner als ihre Quote, wird aus „schwer“ aufgefüllt 
 | **K1** | Kontrollkarten (20): Abweichung des Panel-Medians von H_alt (Mittel F1, R2 unter derselben Formel) | Anteil \|Δ\| ≥ 15 ≤ **15 %** und \|mittlere Verschiebung\| ≤ **4,0** | Kontrolle ist die Zielgruppe der Überkorrektur (Bestand §3.2) |
 | **FM** | Regeltreue der Fehlermodi: FM1 (8): F ≤ 50, K ≤ 25, H ≤ 40; FM2 (6): K ≤ 30, F ≤ 60, H ≤ 50; FM3 (4): K ≤ 55, F ≤ 75, H ≤ 65; Zwillingspaare (3): \|ΔH\| ≤ 10; jeweils Panel-Median | höchstens **2** Verstöße von 21 Einheiten und kein Zwillingspaar mit \|ΔH\| > 15 | Regeln des Guide-Entwurfs v2.2 (B3, C3, A1 bis A3); prüft, dass der Guide **angewendet** wird, nicht dass er „richtig“ ist |
 
+**Schwellen ohne gemessene Baseline (Setzungen, offen genannt):**
+
+- **R1** (ICC 0,94, ≤ 3 %): Ein Retest misst nur **flüchtiges** Rauschen; gemeinsame, bei der Wiederholung gleichbleibende Fehler eines Raters erscheinen dort nicht. Im Power-Modell (§9) verfehlt R1 selbst bei wahrer ICC 0,87 nur etwa 0,1 % der guten Piloten, es ist also **kein trennscharfes Gate**, sondern ein Wächter gegen instabile Läufe. Gegen persistente Fehler schützen S1, S2a, S2b, S5 und X1. Die Zahlen stammen aus den Einzelrater-Retests von v2 (ICC 0,93 und 0,96), der Median dreier Rater soll darüber liegen.
+- **K1** (≤ 15 %, ≤ 4,0): liegt zwischen dem Wert der v2.2-Rater gegen H_pooled (8,6 %) und dem Wert, der als Überkorrektur gelesen wurde (17,1 %; Bestand §3.2). Keine Falsch-Negativ-Rate geschätzt.
+- **FM** (≤ 2 von 21; Obergrenzen je Einheit): die Obergrenzen stammen aus den Regeln des Guide-Entwurfs v2.2, nicht aus einer Messung; das Gate prüft, dass der Guide **angewendet** wird. Keine Falsch-Negativ-Rate geschätzt.
+- **X1** (0,85 / 0,78 / 6,0 / 12 %): bewusst unter den G1-Werten auf 70 randlastigen Karten (§7); keine eigene Baseline auf einer Zufallsstichprobe.
+
 Berichtet, nicht abbruchrelevant im Pilot: S2 (v3, |Δ|/SD), S4 (V3a), S7 (Frühwarnung), **X1** (Rater X gegen Panel-Median: ICC, Spearman, Versatz, Anteil ≥ 15), Chargeneffekte (A6), Rater-Versatz und Kartenart-Versatz gegen die Anker, Skalen-Spitze (kommt ein Panel-Median ≥ 75 vor?).
 
 **Ablauf und Entscheidungsregel:**
 
 1. Stufe P-A: 18 Panel-Instanzen (und 6 X) laufen, Freeze, Verweis-Scan, Auswertung. Erfüllt V3b nicht alle Muss-Gates **S1, S2a, S2b, S3, S5, S6, S8, S9, K1, FM**, ist der Pilot **nicht bestanden**.
 2. Nur bei bestandener Stufe P-A läuft Stufe P-B (18 Instanzen Wiederholung, bei unverändertem Guide, Generator und Ankersatz). **R1** entscheidet die zweite Hälfte.
-3. Nicht bestanden: **höchstens zwei Anpassungsrunden.** Jede beginnt mit einem im Repo committeten **Plan-Nachtrag** (Datei `rating_v4_plan_nachtrag<n>_*.md`) **vor** dem erneuten Bewerten, der nur den **Guide** ändert (Präzisierung, Beispiele, Fehlermodus-Regeln) oder bei S5 Ankerkarten **streicht** (eine gestrichene Karte kommt nie zurück, kein Wert wird gesetzt); danach eine **frische Ziehung** derselben Schichten (Seeds `random.Random(20261205)` und `random.Random(20261206)`, ohne die Nicht-Anker-Karten früherer Piloten). Schwellen, Gewichte, Rater-Stufen und Chargenform ändern sich **nie**. Bestanden ⇒ Vollauf. Nach der zweiten Runde ohne Bestehen: Bericht „nicht erfüllt“, kein Vollauf, Entscheidung beim Owner.
+3. Nicht bestanden: **höchstens zwei Anpassungsrunden.** Jede beginnt mit einem im Repo committeten **Plan-Nachtrag** (Datei `rating_v4_plan_nachtrag<n>_*.md`) **vor** dem erneuten Bewerten, der nur den **Guide** ändert (Präzisierung, Beispiele, Fehlermodus-Regeln) oder Ankerkarten **streicht**; danach eine **frische Ziehung** derselben Schichten (ohne die Nicht-Anker-Karten früherer Piloten), mit dem Seed `random.Random(int(sha[:8], 16))` aus der Merge-Commit-SHA des jeweiligen Nachtrags-PR (gleiche Begründung wie beim ersten Pilot). **Ankerkarten streichen** ist nur zulässig bei einem **objektiven Defekt der Ankerzeile** (der Ankerwert widerspricht dem Kartentext oder dem Guide-Wortlaut; wörtliches Zitat), festgestellt von einer frischen Instanz, die **keine Rater-Werte dieser Karte** sieht. **Abweichung der Rater vom Ankerwert ist nie ein Defekt.** Höchstens 2 Streichungen je Runde, höchstens 3 insgesamt, kein Ersatz, kein gesetzter Wert, eine gestrichene Karte kommt nie zurück; **S5 wird in jeder Runde mit und ohne die gestrichenen Anker berichtet**, und der Bericht nennt, ob das Gate mit allen ursprünglichen Ankern bestanden worden wäre. Schwellen, Gewichte, Rater-Stufen und Chargenform ändern sich **nie**. Bestanden ⇒ Vollauf. Nach der zweiten Runde ohne Bestehen: Bericht „nicht erfüllt“, kein Vollauf, Entscheidung beim Owner.
 4. Eine Anpassungsrunde ist keine unabhängige zweite Chance (dieselben Rater, derselbe Versatz); eine Gesamtrate wird nicht angegeben.
 
 ## §6 Test-Retest, Verzerrungs-Korrektur, Unsicherheit
@@ -128,7 +136,7 @@ Berichtet, nicht abbruchrelevant im Pilot: S2 (v3, |Δ|/SD), S4 (V3a), S7 (Früh
 
 ### 6.2 Läufe-Verzerrung über die Anker
 
-Jeder Rater bewertet im Vollauf alle Ankerkarten mindestens einmal verdeckt (4 Plätze je Charge, v3 I2/I3). Je Rater r, Kriterium c und Kartenart g (Spell, Land) ist der Versatz `b(r,c,g)` das Mittel von (Ratereintrag − Ankerwert) über alle verdeckten Ankerzeilen. **Anwendung** (vor dem Median, auf die Kriterien dieses Raters) nur wenn (i) das 95-%-Intervall (Bootstrap über Ankerkarten) die 0 nicht enthält **und** (ii) die Leave-one-anchor-out-Prüfung den MAE der Anker um mindestens 0,5 senkt. Beide Fassungen (mit und ohne Korrektur) werden gerechnet; **S1 bis S3, S5, S6 und R1 gelten für die veröffentlichte Fassung**, die Rohfassung wird daneben berichtet. Ist die Korrektur angewendet, steht das je Wert im Datensatz (`korrigiert: true`, Betrag). Im Pilot wird nur berichtet (zu wenige Ankerzeilen: etwa 10 je Kriterium und Rater).
+Jeder Rater bewertet im Vollauf alle Ankerkarten mindestens einmal verdeckt (4 Plätze je Charge, v3 I2/I3). Je Rater r, Kriterium c und Kartenart g (Spell, Land) ist der Versatz `b(r,c,g)` das Mittel von (Ratereintrag − Ankerwert) über alle verdeckten Ankerzeilen. **Anwendung** (vor dem Median, auf die Kriterien dieses Raters) nur wenn (i) das 95-%-Intervall (Bootstrap über Ankerkarten) die 0 nicht enthält **und** (ii) die Leave-one-anchor-out-Prüfung den MAE der Anker um mindestens 0,5 senkt. Beide Fassungen (mit und ohne Korrektur) werden gerechnet; **S1 bis S3, S6 und R1 gelten für die veröffentlichte Fassung**, die Rohfassung wird daneben berichtet. **S5 wird auf der veröffentlichten Fassung mit Leave-one-anchor-out-Versätzen gerechnet** (für jede Ankerkarte werden die Versätze aus allen **anderen** Ankerkarten geschätzt); die In-Sample-Fassung, bei der die Anker ihren eigenen Versatz mitbestimmen, zählt für S5 **nicht**, weil sie ihre Fehler konstruktionsbedingt verkleinert. Die Rohfassung steht daneben; im Pilot gibt es keine Korrektur, dort ist S5 die Rohfassung. Ist die Korrektur angewendet, steht das je Wert im Datensatz (`korrigiert: true`, Betrag). Im Pilot wird nur berichtet (zu wenige Ankerzeilen: etwa 10 je Kriterium und Rater).
 
 ### 6.3 Unsicherheit je Karte und Schiedslauf
 
@@ -140,7 +148,7 @@ Jeder Rater bewertet im Vollauf alle Ankerkarten mindestens einmal verdeckt (4 P
 
 - **Menge:** alle 922 Karten, Generator v2, Guide v4, Schema v4 und Ankersatz byte-gleich wie im bestandenen Pilot (SHA-256 im Manifest). Pilotbewertungen gehen **nicht** in H_v4 ein.
 - **Chargen:** höchstens 20 Karten (16 Nicht-Anker plus 4 Ankerplätze); etwa 54 bis 56 Chargen × 3 Rater, dazu 6 Chargen × 3 Wiederholung, dazu X (mindestens 15 Chargen) und der Schiedslauf (etwa 10 bis 14 Instanzen): insgesamt etwa 210 Instanzen in Tranchen zu 18 mit Freeze und Wiederaufnahme an Chargengrenzen (v3 §4).
-- **Gates im Vollauf (Muss)** für die veröffentlichte Variante, auf allen gültigen Zeilen: S1, S2a, S2b, S3, S5, S6, S8, S9, R1 (Zufallsstichprobe), FM (alle Einheiten des Vollaufs, die zu den Klassen gehören; Schwelle: höchstens 10 % Verstöße), **S7** (v3 §3 mit Maßstab E6: Punkt ≥ −0,05 und untere KI-Grenze ≥ −0,15 gegen die alten Läufe unter derselben H-Definition) und **X1**:
+- **Gates im Vollauf (Muss)** für `H_v4` (V3b, E2), auf allen gültigen Zeilen: S1, S2a, S2b, S3, S5, S6, S8, S9, R1 (Zufallsstichprobe), FM (alle Einheiten des Vollaufs, die zu den Klassen gehören; Schwelle: höchstens 10 % Verstöße), **S7** (v3 §3 mit Maßstab E6: Punkt ≥ −0,05 und untere KI-Grenze ≥ −0,15 gegen die alten Läufe unter derselben H-Definition) und **X1**:
 
 | Nr | Kriterium (Stichprobe von X, mindestens 240 Karten) | Schwelle |
 |---|---|---|
@@ -150,15 +158,15 @@ Jeder Rater bewertet im Vollauf alle Ankerkarten mindestens einmal verdeckt (4 P
 | | Anteil \|Δ\| ≥ 15 | ≤ **12 %** |
 
   Herkunft von X1: Der unabhängige Rater G1 (andere Familie, 70 Karten, randlastig) lag mit der Formel-H bei ICC 0,933 (gegen F1) und 0,963 (gegen R2), bei freiem H 18,6 % und 5,7 % großer Sprünge (Bestand §3.4). Auf einer Zufallsstichprobe ist die ICC wegen der geringeren Streuung kleiner; 0,85 ist darum bewusst unter den G1-Werten gesetzt.
-- **Variantenwahl** nach dem Vollauf in der Rangfolge V3b, V3a, V3c (v3 §4); eine Variante gilt nur, wenn **alle** Muss-Gates des Vollaufs für sie erfüllt sind.
+- **Keine Variantenwahl** (E2): Veröffentlicht werden kann nur `H_v4` (V3b), und nur wenn **alle** Muss-Gates des Vollaufs für V3b erfüllt sind. V3a und V3c laufen als Sensitivität (S4 berichtet) und sind nie Rückfall; die Rangfolge V3b, V3a, V3c aus v3 §4 entfällt.
 - **Regelclaims:** 80 Claims (je 20 für A, B, C und X, höchstens einer je Karte, `random.Random(20261208)`), blind zur Herkunft von einer frischen Instanz der größten Stufe gegen Kartentext, Rulings und Regeln geprüft; ich prüfe alle als falsch gemeldeten von Hand nach. Grün ≤ 1 von 20 offensichtlich falsch je Rater, rot ≥ 3; nur berichtet, rot ⇒ Leave-one-rater-out als Sensitivität.
 - **Sensitivitäten (berichtet):** Leave-one-rater-out, gleiche Gewichte, Mittel statt Median, mit und ohne Schiedslauf, mit und ohne Verzerrungs-Korrektur, V3a und V3c.
 
 ## §8 Übernahme in den Studio-Datensatz
 
-Nur wenn alle Muss-Gates des Vollaufs (§7) für die gewählte Variante erfüllt sind:
+Nur wenn alle Muss-Gates des Vollaufs (§7) für `H_v4` erfüllt sind:
 
-1. Es entsteht `data/card_understanding/card_understanding_v4.jsonl` (Schema in PR-D, Tests): je Karte `oracle_id`, `card`, `H`, `H_variante`, Kriterien-Mediane, `n_rater`, Spannweite, SD, Marke (`scharf`/`mittel`/`unscharf`), `adjudiziert`, `korrigiert`, `X_wert` und `X_abweichung` (nur wo X bewertete), `retest_wert` (nur wo wiederholt), `guide_version`, `guide_sha256`, `rubrik: chulane-rubric-v4`, die drei Rater-Rohwerte, Begründung des Medians (Text der Rater, die dem Median am nächsten liegen), `lauf_ids`. Alle Felder sind je Wert nachvollziehbar.
+1. Es entsteht `data/card_understanding/card_understanding_v4.jsonl` (Schema in PR-D, Tests): je Karte `oracle_id`, `card`, `H` (= `H_v4`), Kriterien-Mediane, `n_rater`, Spannweite, SD, Marke (`scharf`/`mittel`/`unscharf`), `adjudiziert`, `korrigiert`, `X_wert` und `X_abweichung` (nur wo X bewertete), `retest_wert` (nur wo wiederholt), `guide_version`, `guide_sha256`, `rubrik: chulane-rubric-v4`, die drei Rater-Rohwerte, Begründung des Medians (Text der Rater, die dem Median am nächsten liegen), `lauf_ids`. Alle Felder sind je Wert nachvollziehbar.
 2. `card_understanding_v2_1.jsonl` und `pooled.jsonl` bleiben **unverändert** und als Version `v2.1` auswählbar; das Studio liest beide über dieselbe Ladeschicht (`card_understanding.py`), die Anzeige zeigt Version, Streuung und Marke. Die Umschaltung ist eine kleine, eigene Änderung (kein Umbau von `app.html` oder `web.py`), abgestimmt mit dem Thread „Projekt fertigstellen“.
 3. **Kein Gewicht im Stärke-Index.** Simulationsdaten fließen nie in Bewertungen ein. Ob H_v4 in einen Index eingeht, entscheidet der Owner gesondert.
 4. Die Streuungs-Untergrenze „mindestens ±8“ der Anzeige (E19) wird **nicht** automatisch ersetzt; der Bericht liefert die gemessene Streuung (Spannweite, SD, Retest) als Vorschlag.
@@ -176,7 +184,7 @@ Synthetischer Pilot ohne Qualitätsdefekt (90 Karten, 1000 Wiederholungen je Zel
 | 0,93 | 0,7 % | 1,1 % |
 | 0,95 | 0,0 % | 0,0 % |
 
-Dazu kommen die v3-Raten für S3 (4,3 %) und S6 (5,3 %). **Lesart:** Das Verfahren besteht den Pilot sicher erst, wenn die Rater untereinander zuverlässiger sind als die alten Läufe unter der Formel (0,868) und als es die ICC 0,90 beschreibt. Das ist die beabsichtigte Messlatte („besser als alt“, v3 §0). Ein „nicht erfüllt“ heißt darum nicht, dass v4 schlechter wäre als v2.1; es heißt, dass v4 den vorab gesetzten Gütegrad nicht belegt hat. Die Alternative, die Schwellen nach einem Fehlschlag zu senken, ist ausgeschlossen. Die Anpassungsrunden sind keine unabhängigen Chancen (§5).
+Dazu kommen die v3-Raten für S3 (4,3 %) und S6 (5,3 %). **Nicht simuliert** sind S5, K1, FM und X1; die Gesamtrate eines guten Pilots ist darum **höher** als in der Tabelle. **Lesart:** Das Verfahren besteht den Pilot sicher erst, wenn die Rater untereinander zuverlässiger sind als die alten Läufe unter der Formel (0,868) und als es die ICC 0,90 beschreibt. Das ist die beabsichtigte Messlatte („besser als alt“, v3 §0). Ein „nicht erfüllt“ heißt darum nicht, dass v4 schlechter wäre als v2.1; es heißt, dass v4 den vorab gesetzten Gütegrad nicht belegt hat. Die Alternative, die Schwellen nach einem Fehlschlag zu senken, ist ausgeschlossen. Die Anpassungsrunden sind keine unabhängigen Chancen (§5).
 
 ## §10 Grenzen und Risiken
 
@@ -187,7 +195,7 @@ Dazu kommen die v3-Raten für S3 (4,3 %) und S6 (5,3 %). **Lesart:** Das Verfahr
 - **Gewichte aus alten Daten abgeleitet** (F1-OLS, gerundet); Gleichgewichts-Sensitivität läuft mit. Das Risiko, dass v4 das gemeinsame Urteil der alten Rater erbt (Konsens-Anker aus F1, R2, G1), bleibt.
 - **Familie X** kann eine andere Skalenbenutzung haben (Versatz). X1 verlangt einen kleinen Versatz; fällt X1 daran durch, ist das ein Befund über die Skalenlage, kein Beleg gegen die Rangordnung (Spearman wird getrennt berichtet).
 - **Kontingent und Dauer:** etwa 210 Instanzen im Vollauf; Dauer und Verbrauch je Instanz werden protokolliert und bestimmen die Tranchen. Eine Modellversion kann zwischen Tranchen wechseln (A9): Kennzahlen je Version getrennt.
-- **Nutzungsmaßstab** deckt 454 von 922 Karten (E6); S7 ist nur relativ zu den alten Läufen aussagekräftig.
+- **Nutzungsmaßstab** deckt 414 von 922 Karten (E6, festgelegt); S7 ist nur relativ zu den alten Läufen aussagekräftig. Dass die Nutzung über S7 mitentscheidet, ob veröffentlicht wird, ist von v3 geerbt; da nur V3b veröffentlicht werden kann (E2), entscheidet sie nicht über die Variante.
 - **Familie für den Schiedslauf** ist die von Rater A (Selbstpräferenz, v3 I6); die Befunde stehen deshalb in eigener Spalte.
 
 ## §11 Änderungstabelle gegenüber v3
@@ -208,6 +216,11 @@ Dazu kommen die v3-Raten für S3 (4,3 %) und S6 (5,3 %). **Lesart:** Das Verfahr
 | Anzeige-Bedingung | Muss für die Variante | entfällt, wird berichtet (E7) | Auftrag |
 | Übernahme | nur Vorschlag, Owner-Go | versionierter Datensatz bei bestandenem Vollauf (§8) | Auftrag |
 | Chargen-Zusammensetzung | gleich für A, B, C | gleich für A, B, C, **anders** für Wiederholung und X | Chargeneffekte trennbar |
+| Variantenwahl | Rangfolge V3b, V3a, V3c mit Rückfall | **nur V3b veröffentlichbar**, V3a/V3c nur Sensitivität (E2) | kein Rückfall nach dem Ergebnis; der Pilot prüft nur V3b |
+| S5 mit Korrektur | nicht vorgesehen | S5 auf der veröffentlichten Fassung mit **Leave-one-anchor-out-Versätzen** (§6.2) | In-Sample-Korrektur würde S5 per Konstruktion bestehbar machen |
+| Ankerkarten streichen | nicht geregelt | nur bei objektivem Defekt, höchstens 2 je Runde und 3 insgesamt, S5 mit und ohne berichtet (§5) | kein Streichen nach Ergebnis |
+| Seed der Pilot-Ziehung | fest im Plan | aus der Merge-Commit-SHA des PR-B (und der Nachtrags-PR) | Klassendefinitionen lassen sich nicht gegen eine sichtbare Ziehung abstimmen (§5) |
+| Nutzungsmaßstab S7 festgelegt | Datei, Filter nicht festgelegt | Filter, Namensabgleich, Fehlend = 0 per Skript und SHA-256 (E6) | keine Wahl nach dem Ergebnis |
 | Alles übrige (Formel, Gewichte, S1 bis S9-Definitionen, A1 bis A11, Anker-Auswahl, I5, I6) | | unverändert | Reuse |
 
 ## §12 Abweichungsliste
@@ -220,6 +233,7 @@ Leer. Was nach dem ersten Öffnen einer v4-Ausgabe abweichen muss, steht hier mi
 |---|---|---|---|
 | 1 | **dieser PR** (Arbeitsbranch dieses PR) | Bestand, Bewertungsmodell, Plan v4, `p1_verify_claims`, `p2_baselines`, `p2_power` mit Ausgaben; Erweiterung des Modellnamen-Wächters auf v4 | MATERIAL Klasse B; Fresh-Context-Review, **vor jedem Lauf gemergt** |
 | 2 | Guide v4, Auswahlskript, Eingaben, Auswertung v4 | `GUIDE_v4.md`, Ankersatz, Klassenlisten, Pilot-Manifest, Eingaben, Anweisung, Schema, `rating_v4_eval.py` (Gates R1, S2a, S2b, K1, FM, X1, Korrektur, Datensatz) mit Tests; Wächter für Zugriffsprobe | MATERIAL Klasse B; Fresh-Context-Review (Blindheit, Gate-Logik); **gemergt vor dem Öffnen** |
+| 2a | Freeze-PR | Pilot-Ziehung mit dem Seed aus der Merge-Commit-SHA von PR-B, Manifest, gepinnte SHA-256 im Auswerteskript, Laufprotokoll-Hash | MATERIAL Klasse B oder klein: Review der Ziehung gegen das Skript; **gemergt vor der ersten Instanz** |
 | 3 | Pilotbericht | Ausgaben, Klassifikation, Bericht, Entscheidung nach §5 | Review |
 | 3a | bei Bedarf Nachtrag 1 und 2 | vor der Anpassungsrunde | Review |
 | 4 | Vollauf und Übernahme | Ausgaben, Bericht, Datensatz v4, Leseschicht | Review; Studio-Guards |
@@ -230,6 +244,7 @@ Leer. Was nach dem ersten Öffnen einer v4-Ausgabe abweichen muss, steht hier mi
 python3 data/research/chulane_rubric_v4_20261204/scripts/p1_verify_claims.py   # Bestand, Befunde 1 bis 5
 python3 data/research/chulane_rubric_v4_20261204/scripts/p2_baselines.py       # Basiswerte der alten Läufe für S2a, S2b
 python3 data/research/chulane_rubric_v4_20261204/scripts/p2_power.py           # §9
+python3 data/research/chulane_rubric_v4_20261204/scripts/p3_usage_measure.py    # E6, S7
 ```
 
-Alle drei sind deterministisch (feste Seeds) und liefern byte-gleiche JSON-Dateien. Seeds dieses Plans: 20261204 (Pilot, X, Basiswerte), 20261205 und 20261206 (Anpassungsrunden), 20261207 (Wiederholung), 20261208 (Regelclaims), 20261127 (Bootstrap, v3), 20261128 (Anker-Auswahl, v3).
+Alle vier sind deterministisch (feste Seeds) und liefern byte-gleiche JSON-Dateien. Seeds dieses Plans: 20261204 (Basiswerte, Auswahl der X-Stichprobe), 20261207 (Wiederholung), 20261208 (Regelclaims), 20261127 (Bootstrap, v3), 20261128 (Anker-Auswahl, v3). Die Seeds der Pilot-Ziehungen (erster Pilot und Anpassungsrunden) stammen aus der Merge-Commit-SHA des jeweils vorangehenden PR (§5).

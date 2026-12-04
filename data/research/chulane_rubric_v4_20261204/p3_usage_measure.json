@@ -1,0 +1,22 @@
+{
+ "csv_rows": 15038,
+ "csv_sha256": "650e0404eb10f57cbfc5bea77aa7dc922d8524fdd91ef730c269574e2ed2c58e",
+ "definition": "source=edhrec, bracket=3, share, NFKC casefold, full or front-face name, max, missing=0",
+ "looser_all_rows": {
+  "covered_names_sha256": "ea3ae301b25a57c754242e152e5a896d0d3f9451ac68a7af592ce72bb1675f7c",
+  "pool_cards_covered": 455,
+  "rows": 15038
+ },
+ "looser_bracket3_any_source": {
+  "covered_names_sha256": "2aaced7ccf0eb69554baf1c55a6f1d2619ef07050fcdd7e4b39940256909c5bb",
+  "pool_cards_covered": 423,
+  "rows": 8683
+ },
+ "pinned_edhrec_bracket3": {
+  "covered_names_sha256": "71e8e28c58088c5971f3789eb13cc9d44bf75b14c6e832ad15ca1e6d00748b11",
+  "pool_cards_covered": 414,
+  "rows": 5352
+ },
+ "pool_cards": 922,
+ "schema": "rating-v4-p3-usage-measure-1"
+}
