@@ -69,6 +69,9 @@ def test_fast_options_pin_the_processor_count_to_the_quota(
 ) -> None:
     jar = tmp_path / "bridge.jar"
     jar.write_bytes(b"")
+    # the count is capped by the CPUs the OS reports: fixed here, so a 2-CPU runner and a
+    # 4-CPU one give the same answer (the 3.7-CPU quota below needs at least 3 CPUs)
+    monkeypatch.setattr(os, "cpu_count", lambda: 8)
     _pin_quota(monkeypatch, 1.5)  # the VM of the issue: 1.5 CPUs must not become 2
     assert fast_options.fast_jvm_options(jar)[-1] == "-XX:ActiveProcessorCount=1"
     _pin_quota(monkeypatch, 3.7)
