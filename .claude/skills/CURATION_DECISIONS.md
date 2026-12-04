@@ -82,8 +82,8 @@ creating the Production Repository or selecting a provider.
 
 ## Project-written skills
 
-`lab-review` and `lab-audit` (2026-12-04; Owner's choice "Eigene Skills nach Vorbild bauen" on the decision card in the project thread, Refs #1167) are written for this repository.
+`lab-review`, `lab-audit` and `lab-lean` (2026-12-04; Owner's choice "Eigene Skills nach Vorbild bauen" on the decision card in the project thread, Refs #1167) are written for this repository.
 The idea (review with the surrounding code, findings that say what goes wrong and what happens if
 left; an audit that maps entry points, data flow and load before ranking) follows the public
-`ponytail` skill set (MIT). No upstream text or code is copied, no hooks or install steps are taken
-over, and both skills are subordinate to `AGENTS.md`.
+`ponytail` skill set (MIT); `lab-lean` follows the core skill's decision order and its never-cut list, rebuilt around `AGENTS.md`, opt-in instead of always on. No upstream text or code is copied, no hooks or install steps are taken
+over, and all three skills are subordinate to `AGENTS.md`.
