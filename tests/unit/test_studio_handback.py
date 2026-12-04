@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import gzip
+import hashlib
 import json
 import os
 import zipfile
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -71,20 +73,66 @@ def test_all_takes_old_files_too(tmp_path: Path) -> None:
     assert manifest["game_files"] == 4 and manifest["window"] == "all"
 
 
-def test_reports_have_home_folder_and_user_name_replaced(tmp_path: Path) -> None:
-    home = tmp_path / "Users" / "moritzmuster"
-    text = redact_sample(home)
-    assert str(home) not in text and "moritzmuster" not in text
-    assert "<HOME>" in text
+def test_redaction_covers_every_windows_form_and_any_case() -> None:
+    home = PureWindowsPath("C:/Users/MoritzMuster")
+    raw = json.dumps(
+        {"a": str(home / "x"), "b": "C:\\USERS\\MORITZMUSTER\\y", "c": "C:/Users/MoritzMuster/z"}
+    )
+    out = handback.redact(raw, home=home, user="")  # type: ignore[arg-type]
+    assert "MoritzMuster" not in out and "MORITZMUSTER" not in out
+    assert out.count("<HOME>") == 3
 
 
-def redact_sample(home: Path) -> str:
-    raw = json.dumps({"p": str(home / "x"), "u": "moritzmuster", "q": home.as_posix()})
-    return handback.redact(raw, home=home, user="moritzmuster")
+def test_user_name_is_replaced_but_short_names_are_not() -> None:
+    assert handback.redact("moritzmuster", home=Path("/h/x"), user="moritzmuster") == "<USER>"
+    assert handback.redact("max_wins", home=Path("/h/x"), user="max") == "max_wins"
 
 
-def test_short_user_names_are_not_replaced() -> None:
-    assert handback.redact("a ab abc", home=Path("/h/ab"), user="ab") == "a ab abc"
+def test_game_files_are_redacted_before_they_are_packed_and_hashed(tmp_path: Path) -> None:
+    home = Path(handback.__file__).anchor + "Users" + os.sep + "Testperson"
+    data = _data_dir(tmp_path)
+    games = data / "games"
+    series = games / "s-new.series.json"
+    series.write_text(json.dumps({"log_path": home + os.sep + "g.out"}), encoding="utf-8")
+    out_file = games / "g-new.out"
+    out_file.write_text(f"Traceback in {home}{os.sep}x.py", encoding="utf-8")
+    gz = games / "g-new.jsonl.gz"
+    gz.write_bytes(gzip.compress(f'{{"p": "{home}"}}\n'.encode()))
+    for path in (series, out_file, gz):
+        os.utime(path, (NOW - 86400, NOW - 86400))
+    zip_path = tmp_path / "r.zip"
+    manifest = handback.collect(
+        data,
+        zip_path,
+        days=3,
+        doctor=_fake_report,
+        engine_status=_fake_report,
+        now=NOW,
+        home=Path(home),
+        user="Testperson",
+    )
+    with zipfile.ZipFile(zip_path) as archive:
+        packed = {n: archive.read(n) for n in archive.namelist()}
+    assert b"Testperson" not in packed["games/s-new.series.json"]
+    assert b"Testperson" not in packed["games/g-new.out"]
+    assert b"Testperson" not in gzip.decompress(packed["games/g-new.jsonl.gz"])
+    for entry in manifest["files"]:  # type: ignore[attr-defined]
+        assert entry["sha256"] == hashlib.sha256(packed[entry["name"]]).hexdigest()
+
+
+def test_an_unchanged_gz_file_is_copied_byte_for_byte(tmp_path: Path) -> None:
+    gz = tmp_path / "g.jsonl.gz"
+    gz.write_bytes(gzip.compress(b"nothing personal here"))
+    assert handback.pack_game_file(gz, home=Path("/h/nobody"), user="") == gz.read_bytes()
+
+
+def test_a_binary_or_broken_file_is_not_altered(tmp_path: Path) -> None:
+    raw = tmp_path / "g.out"
+    raw.write_bytes(b"\xff\xfe\x00broken")
+    assert handback.pack_game_file(raw, home=Path("/h/x"), user="") == raw.read_bytes()
+    bad = tmp_path / "g.jsonl.gz"
+    bad.write_bytes(b"not gzip")
+    assert handback.pack_game_file(bad, home=Path("/h/x"), user="") == b"not gzip"
 
 
 def test_a_failing_report_is_recorded_and_the_zip_is_still_written(tmp_path: Path) -> None:
@@ -98,6 +146,7 @@ def test_a_failing_report_is_recorded_and_the_zip_is_still_written(tmp_path: Pat
         data, out, days=3, doctor=broken, engine_status=_fake_report, now=NOW
     )
     assert any("doctor.json" in p and "kaputt" in p for p in manifest["problems"])  # type: ignore[attr-defined]
+    assert str(Path.home()) not in json.dumps(manifest)
     with zipfile.ZipFile(out) as archive:
         assert "kaputt" in archive.read("doctor.json").decode()
 
@@ -134,3 +183,25 @@ def test_the_cli_command_is_registered() -> None:
 
     args = _parser().parse_args(["handback", "--days", "7", "--out", "x.zip"])
     assert args.command == "handback" and args.days == 7.0 and args.all is False
+
+
+def test_a_failed_write_leaves_no_part_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _data_dir(tmp_path)
+    out = tmp_path / "x.zip"
+
+    def boom(self: zipfile.ZipFile, *args: object, **kwargs: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(zipfile.ZipFile, "writestr", boom)
+    with pytest.raises(OSError):
+        handback.collect(
+            data, out, days=3, doctor=_fake_report, engine_status=_fake_report, now=NOW
+        )
+    assert not out.exists() and not (tmp_path / "x.zip.part").exists()
+
+
+def test_the_wrapper_reports_failure_through_its_exit_code() -> None:
+    text = (ROOT / "Abgabe packen.cmd").read_text(encoding="utf-8")
+    assert "exit /b 1" in text and "ABGABE_FEHLER" in text

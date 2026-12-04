@@ -8,15 +8,18 @@ collects them with one command so nobody has to find and copy them by hand:
 
 Read-only on the Studio data folder: it never changes, moves or deletes anything there. The
 two JSON reports are written with the user's home folder and user name replaced, because
-the ZIP leaves the machine (AGENTS.md section 12). Game logs are copied as they are; they
-hold game data only.
+the ZIP leaves the machine (AGENTS.md section 12). The game, log and series files get the same
+replacement (they can hold absolute paths: ``log_path`` in a series file, tracebacks in ``.out``),
+so the packed bytes, not the originals, are what the manifest hashes.
 """
 
 from __future__ import annotations
 
 import getpass
+import gzip
 import hashlib
 import json
+import re
 import time
 import zipfile
 from collections.abc import Callable
@@ -28,19 +31,55 @@ from .games import GAMES_FOLDER
 DEFAULT_DAYS = 3
 GAME_SUFFIXES = (".jsonl.gz", ".jsonl", ".out", ".series.json")
 SCHEMA = "studio-handback-1"
+MIN_USER_LENGTH = 4  # shorter names would also hit ordinary words and keys
+
+
+def _patterns(home: Path | None, user: str | None) -> list[tuple[re.Pattern[str], str]]:
+    home_path = home if home is not None else Path.home()
+    user_name = user if user is not None else _user_name()
+    variants = {
+        str(home_path),
+        home_path.as_posix(),
+        str(home_path).replace("\\", "\\\\"),
+        str(home_path).replace("\\", "/"),
+    }
+    out: list[tuple[re.Pattern[str], str]] = []
+    # longest first: a shorter variant must not eat part of a longer one
+    for variant in sorted(variants, key=len, reverse=True):
+        if variant and variant not in ("/", "\\", "."):
+            out.append((re.compile(re.escape(variant), re.IGNORECASE), "<HOME>"))
+    if user_name and len(user_name) >= MIN_USER_LENGTH:
+        out.append((re.compile(re.escape(user_name), re.IGNORECASE), "<USER>"))
+    return out
 
 
 def redact(text: str, home: Path | None = None, user: str | None = None) -> str:
-    """Replace the home folder (both slash styles) and the user name in a report."""
-    home_path = home if home is not None else Path.home()
-    user_name = user if user is not None else _user_name()
-    out = text
-    for variant in {str(home_path), home_path.as_posix(), str(home_path).replace("\\", "\\\\")}:
-        if variant and variant not in ("/", "\\", "."):
-            out = out.replace(variant, "<HOME>")
-    if user_name and len(user_name) >= 3:
-        out = out.replace(user_name, "<USER>")
-    return out
+    """Replace the home folder (all slash styles, any case) and the user name in a report."""
+    for pattern, replacement in _patterns(home, user):
+        text = pattern.sub(replacement, text)
+    return text
+
+
+def redact_bytes(raw: bytes, home: Path | None = None, user: str | None = None) -> bytes:
+    """``redact`` for a text file of unknown encoding: bytes that are not UTF-8 stay as they are."""
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw
+    return redact(text, home, user).encode("utf-8")
+
+
+def pack_game_file(path: Path, home: Path | None = None, user: str | None = None) -> bytes:
+    """The bytes of a game, log or series file as they go into the ZIP (paths redacted)."""
+    raw = path.read_bytes()
+    if path.name.endswith(".gz"):
+        try:
+            plain = gzip.decompress(raw)
+        except (OSError, EOFError):
+            return raw
+        clean = redact_bytes(plain, home, user)
+        return raw if clean == plain else gzip.compress(clean, mtime=0)
+    return redact_bytes(raw, home, user)
 
 
 def _user_name() -> str:
@@ -65,14 +104,6 @@ def select_game_files(games: Path, *, days: float | None, now: float) -> list[Pa
     return sorted(picked, key=lambda p: (-p.stat().st_mtime, p.name))
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def collect(
     data_dir: Path,
     out: Path,
@@ -81,8 +112,10 @@ def collect(
     doctor: Callable[[Path], dict[str, object]] | None = None,
     engine_status: Callable[[Path], dict[str, object]] | None = None,
     now: float | None = None,
+    home: Path | None = None,
+    user: str | None = None,
 ) -> dict[str, object]:
-    """Write the ZIP at ``out`` and return its manifest."""
+    """Write the ZIP at ``out`` and return its manifest (``home``/``user``: for tests)."""
     moment = time.time() if now is None else now
     if doctor is None:
         from .doctor import run_doctor
@@ -103,27 +136,21 @@ def collect(
             payload = producer(data_dir)
             text = json.dumps(payload, indent=2, ensure_ascii=False, default=str)
         except Exception as error:  # a broken report must not stop the rest of the handback
-            problems.append(f"{name}: {type(error).__name__}: {error}")
+            problems.append(redact(f"{name}: {type(error).__name__}: {error}", home, user))
             text = json.dumps({"error": f"{type(error).__name__}: {error}"}, indent=2)
-        members.append((name, redact(text).encode("utf-8")))
+        members.append((name, redact(text, home, user).encode("utf-8")))
 
     pin = data_dir / "engine" / "ENGINE_PIN.txt"
     if pin.is_file():
         members.append(("ENGINE_PIN.txt", pin.read_bytes()))
 
     files = select_game_files(data_dir / GAMES_FOLDER, days=days, now=moment)
+    for path in files:
+        members.append((f"{GAMES_FOLDER}/{path.name}", pack_game_file(path, home, user)))
     entries: list[dict[str, object]] = [
         {"name": name, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
         for name, raw in members
     ]
-    for path in files:
-        entries.append(
-            {
-                "name": f"{GAMES_FOLDER}/{path.name}",
-                "bytes": path.stat().st_size,
-                "sha256": _sha256(path),
-            }
-        )
 
     manifest: dict[str, object] = {
         "schema": SCHEMA,
@@ -139,13 +166,15 @@ def collect(
     }
     out.parent.mkdir(parents=True, exist_ok=True)
     temp = out.with_name(out.name + ".part")
-    with zipfile.ZipFile(temp, "w", zipfile.ZIP_DEFLATED) as archive:
-        for name, raw in members:
-            archive.writestr(name, raw)
-        for path in files:
-            archive.write(path, f"{GAMES_FOLDER}/{path.name}")
-        archive.writestr("MANIFEST.json", json.dumps(manifest, indent=2, ensure_ascii=False))
-    temp.replace(out)
+    try:
+        with zipfile.ZipFile(temp, "w", zipfile.ZIP_DEFLATED) as archive:
+            for name, raw in members:
+                archive.writestr(name, raw)
+            archive.writestr("MANIFEST.json", json.dumps(manifest, indent=2, ensure_ascii=False))
+        temp.replace(out)
+    except BaseException:
+        temp.unlink(missing_ok=True)
+        raise
     return manifest
 
 

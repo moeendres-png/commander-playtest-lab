@@ -14,8 +14,8 @@ ist der erste echte Lauf** (zu prüfen am PC, `docs/STUDIO_ABNAHME_PROTOKOLL.md`
 
 Zum Zurückgeben nach einer Abnahme-Sitzung: doppelt auf **`Abgabe packen.cmd`** klicken. Das
 packt Systemprüfung, Engine-Status und die Spieldateien der letzten Tage in eine ZIP-Datei im
-Ordner `abgabe` des Datenordners (mehr Tage: `docs/STUDIO_ABNAHME_PROTOKOLL.md`, Block G). Es
-ändert nichts am Datenordner.
+Ordner `abgabe` des Datenordners (mehr Tage: `docs/STUDIO_ABNAHME_PROTOKOLL.md`, Block G). Es legt nur
+die ZIP-Datei dort ab und ändert sonst nichts im Datenordner.
 
 Der Starter macht jedes Mal dieselben acht Schritte und überspringt, was schon fertig ist:
 Python und Java prüfen, das Programm aktualisieren (nur wenn du auf `main` bist und nichts

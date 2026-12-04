@@ -181,8 +181,9 @@ Checkliste für die Rückgabe nach der Abnahme-Sitzung am Owner-PC:
 `python -m commander_lab.studio handback`). Das packt `doctor.json`, `engine_status.json`,
 `ENGINE_PIN.txt` und alle Spiel-, Log- und Serien-Dateien der letzten drei Tage (`--days N` oder
 `--all` ändert das) in eine ZIP-Datei unter `<Datenordner>\abgabe\`; `MANIFEST.json` darin listet
-jede Datei mit Prüfsumme. Pfade zum Benutzerordner und der Benutzername sind in den beiden
-JSON-Berichten ersetzt. Von Hand bleiben nur die Bildschirmfotos und das ausgefüllte Protokoll.
+jede Datei mit Prüfsumme. Pfade zum Benutzerordner und der Benutzername sind in den Berichten und
+in den Spiel-, Log- und Serien-Dateien ersetzt (`<HOME>`, `<USER>`); die Prüfsummen im Manifest gelten
+für die gepackten Dateien, nicht für die Originale. Von Hand bleiben nur die Bildschirmfotos und das ausgefüllte Protokoll.
 Die Liste unten zeigt, was die ZIP-Datei ersetzt.
 
 - [ ] Ausgefülltes `docs/STUDIO_ABNAHME_PROTOKOLL.md` (alle Blöcke A–F)
