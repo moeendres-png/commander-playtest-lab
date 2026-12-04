@@ -2074,9 +2074,13 @@ const StudioBoardUX = (() => {
     const seatObj = players.find((p) => p && p.seat === humanSeat) || null;
     const eliminated = Boolean(seatObj && seatObj.lost);
     const aliveCount = players.filter((p) => p && !p.lost).length;
+    const lostCount = players.filter((p) => p && p.lost).length;
+    // alive + 1 is the viewer's place only while nobody else has lost: later losses move
+    // aliveCount while the viewer's place stays, and the engine publishes no loss order, so with
+    // two or more lost seats the placement is unknown (null), never a guess.
     return {
       eliminated,
-      placement: eliminated ? aliveCount + 1 : null,
+      placement: eliminated && lostCount === 1 ? aliveCount + 1 : null,
       lossReason: (seatObj && seatObj.loss_reason) || "eliminated",
       autoContinueAi: eliminated,
       speed: Number.isFinite(Number(speed)) ? Number(speed) : 1,
@@ -2137,12 +2141,17 @@ const StudioBoardUX = (() => {
       decked: "Empty deck",
       effect_or_concede: "Conceded or effect",
     };
+    // The bridge stamps every lost seat with "alive + 1" of the frame it builds, so with two or more
+    // lost seats the numbers repeat and do not give the finishing order. They count only when
+    // they are all numbers and pairwise different; otherwise a lost seat's placement is null
+    // ("order unknown", sorted after the winner by seat), never a guessed rank.
+    const lostNumbers = players.filter((p) => p.has_lost).map((p) => p.placement);
+    const placementsTrusted = lostNumbers.every((n) => typeof n === "number")
+      && new Set(lostNumbers).size === lostNumbers.length;
     const rows = players.map((p, idx) => {
       const seat = typeof p.seat === "number" ? p.seat : idx;
       const lost = Boolean(p.has_lost);
-      const placement = typeof p.placement === "number"
-        ? p.placement
-        : (lost ? players.length : 1);
+      const placement = lost ? (placementsTrusted ? p.placement : null) : 1;
       const rawReason = p.loss_reason ? String(p.loss_reason) : null;
       const lossLabel = lost ? (reasonLabels[rawReason] || "Eliminated") : "Winner";
       return {
@@ -2154,7 +2163,7 @@ const StudioBoardUX = (() => {
         lossLabel,
       };
     });
-    rows.sort((a, b) => a.placement - b.placement || a.seat - b.seat);
+    rows.sort((a, b) => (a.placement ?? Infinity) - (b.placement ?? Infinity) || a.seat - b.seat);
     const winner = rows.find((r) => !r.hasLost) || rows[0] || null;
     const winnerSeat = o.winnerSeat !== undefined ? o.winnerSeat : (winner ? winner.seat : null);
     return {

@@ -81,6 +81,50 @@ console.log(JSON.stringify(summary));
     assert placements[2]["lossLabel"] == "Life <= 0"
 
 
+def test_board_ux_post_game_summary_does_not_rank_equal_engine_placements() -> None:
+    """Audit 2026-12-04: the bridge stamps every lost seat with alive + 1 of the frame, so three
+    losers of a finished game all read placement 2. That is no finishing order: it is shown as
+    unknown (null), sorted after the winner by seat, with the loss reasons kept."""
+    board_ux_path = json.dumps(str(STATIC / "board_ux.js"))
+    out = _run_node(f"""
+const B = require({board_ux_path});
+const summary = B.formatPostGameSummary({{
+  turn: 12,
+  players: [
+    {{ seat: 0, player_id: "p0", has_lost: true, loss_reason: "life", placement: 2 }},
+    {{ seat: 1, player_id: "p1", has_lost: false }},
+    {{ seat: 2, player_id: "p2", has_lost: true, loss_reason: "poison", placement: 2 }},
+    {{ seat: 3, player_id: "p3", has_lost: true, loss_reason: "effect_or_concede", placement: 2 }},
+  ],
+}});
+console.log(JSON.stringify(summary));
+""")
+    rows = out["placements"]
+    assert [r["seat"] for r in rows] == [1, 0, 2, 3]
+    assert rows[0]["placement"] == 1
+    assert [r["placement"] for r in rows[1:]] == [None, None, None]
+    assert [r["lossLabel"] for r in rows[1:]] == [
+        "Life <= 0",
+        "Poison >= 10",
+        "Conceded or effect",
+    ]
+
+
+def test_director_chair_placement_is_unknown_once_a_second_seat_has_lost() -> None:
+    board_ux_path = json.dumps(str(STATIC / "board_ux.js"))
+    out = _run_node(f"""
+const B = require({board_ux_path});
+const lone = B.directorChairState({{ players: [
+  {{ seat: 0, lost: true }}, {{ seat: 1, lost: false }}, {{ seat: 2, lost: false }}, {{ seat: 3, lost: false }},
+] }}, 0);
+const later = B.directorChairState({{ players: [
+  {{ seat: 0, lost: true }}, {{ seat: 1, lost: true }}, {{ seat: 2, lost: false }}, {{ seat: 3, lost: false }},
+] }}, 0);
+console.log(JSON.stringify({{ lone: lone.placement, later: later.placement }}));
+""")
+    assert out == {"lone": 4, "later": None}
+
+
 def test_paired_mulligan_policy_profiles_and_normalization() -> None:
     paired_path = json.dumps(str(STATIC / "paired.js"))
     out = _run_node(f"""

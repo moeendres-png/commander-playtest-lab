@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Authoritative Gate-(a) test wrapper enforcing --no-testmon and minimum test count (EFF-03, #1970)."""
+"""Test wrapper enforcing --no-testmon and a minimum test count (EFF-03, #1970).
+
+Not wired into any workflow: run it by hand. #1970 was closed as not planned on 2026-12-03, and
+this wrapper is not one of the required checks (`quality`, `security`, `infrastructure`).
+"""
 
 from __future__ import annotations
 

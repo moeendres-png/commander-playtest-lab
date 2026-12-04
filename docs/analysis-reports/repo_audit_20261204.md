@@ -111,3 +111,38 @@ behaviour, the real-engine paths (`NOT_RUN`), observation redaction in `play.py`
 broad `except Exception` sites outside the sampled modules, `XmageBridgePlayer`, the midgame
 bridges, thread safety of `nestedCopySkip`, whether set or list order feeds `choices.py:386,609`
 and `combat.py:134` (seed determinism, `UNKNOWN`), the 1166 documents beyond pin and epoch claims.
+
+## Follow-up decisions (2026-12-04, Lead under the Owner's standing go "Mach weiter nach deinen Empfehlungen")
+
+Done: pod-matrix mixing flag (#2096), mutation credit from the surefire report (#2095).
+
+1. **Loss placement and reason: no bridge change now.** Checked consumers. The evidence path does
+   not read the frame fields: `finishing_scores()` in `full_game_comparison.py` ranks the result
+   `outcomes` by `lost_on_turn`, and `placement_analysis.py` reads the `lost` flags over the frame
+   sequence. The only reader of the bridge's `placement` is the PLAY UI (`board_ux.js`), so this is
+   a display defect (P2), not an evidence defect. Fixed on the UI side: with two or more lost seats
+   the placement is shown as unknown (`null`), not as the repeated `alive + 1`; the director chair
+   no longer drifts when a second seat loses. The bridge still publishes the guessed values and
+   `lossReasonFor` still has no branch for commander damage (it reads `effect_or_concede`). The real
+   fix (record the engine's loss order and cause, else publish `null`) is a `BEHAVIOUR` change under
+   the Studio bridge gate and waits until the closing package of E21 (epoch 27a179f09691) is
+   published: any merged change under `engine-bridge/` turns `bridge_qualification()` into
+   `BRIDGE_AHEAD_OF_QUALIFICATION`. A per-game cache inside the static redactor is not the way: the
+   public view feeds the transcript hash, and copies, resume and the midgame bridges would each
+   rebuild it.
+2. **Blocker re-ask livelock: no cap now.** A cap is a bridge change (same hold as above) and the
+   `Combat` fix lives in the engine fork (a push there is the Owner's). Bounded today: a stuck game
+   in a series runs into the chunk time limit and is recorded as a failed game
+   (`TimeoutExpired`, `simulations.py`), never as a result. The #1628 gaps stay P3. If a cap is
+   built later it is a `NEUTRAL` bridge change that fails the game as a classified failure and
+   never picks "no blocks" for the seat, with a test that reproduces a re-ask loop on the BEFORE
+   bridge; without a reproduction it cannot pass the gate.
+3. **Tactical oracle: kept as is.** It already fails closed on non-boolean flags and on input keys
+   it does not model (#734); the `True` defaults are explicit in the primitives, not a missing-field
+   pass. `ALLOW_TACTICAL_ORACLE_FALLBACK` defaults to `false` and both workflows that set it use
+   `false`. It cannot override the external engine (`registry.py`). Reach: `phase85.py` and one
+   test; no sealed `qualification/` fixture uses these primitives. No change.
+4. **Unwired gate scripts:** `check_studio_data_gate.py` and `run_gate_tests.py` now say in their
+   docstrings that they are run by hand and are not required checks; #1970 is closed as not planned.
+   Wiring them stays an Owner decision (`AGENTS.md` section 10). `test_health_ledger.py` is left
+   untouched.
