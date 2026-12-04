@@ -116,13 +116,18 @@ def _mutate_real_tape(tape: dict[str, Any], mutation_id: str) -> tuple[dict[str,
     raise KeyError(f"unknown mutation: {mutation_id}")
 
 
-def surefire_testcase_passed(report: Path, *, classname: str, test_name: str) -> bool:
+def surefire_testcase_passed(
+    report: Path, *, classname: str, test_name: str, not_before: float | None = None
+) -> bool:
     """True only when a Maven surefire report holds this testcase and it ran clean.
 
     A missing or unreadable report, a missing or renamed testcase, and a testcase with a
-    skipped, failure or error child are all False (UNKNOWN is not a kill).
+    skipped, failure or error child are all False (UNKNOWN is not a kill). With ``not_before``
+    a report older than that mtime is stale evidence and is False too.
     """
     try:
+        if not_before is not None and report.stat().st_mtime < not_before:
+            return False
         root = ElementTree.parse(report).getroot()
     except (OSError, ElementTree.ParseError):
         return False

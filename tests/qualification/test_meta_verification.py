@@ -6,7 +6,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from commander_lab.meta_qualification import run_meta_verification
+from commander_lab.meta_qualification import run_meta_verification, surefire_testcase_passed
 
 
 def _real_tape(repo_root: Path) -> tuple[Path, dict]:
@@ -91,18 +91,18 @@ _HIDDEN_CLASS = "org.commanderlab.xmage.XmageFullGameHiddenInformationTest"
 _HIDDEN_TEST = "qualificationOracleKillsInjectedOpponentPrivateIdentity"
 
 
-def _surefire(path: Path, body: str, *, name: str = _HIDDEN_TEST) -> Path:
+def _surefire(
+    path: Path, body: str, *, name: str = _HIDDEN_TEST, classname: str = _HIDDEN_CLASS
+) -> Path:
     path.write_text(
         '<?xml version="1.0"?><testsuite name="x" tests="1">'
-        f'<testcase name="{name}" classname="{_HIDDEN_CLASS}" time="1.0">{body}</testcase>'
+        f'<testcase name="{name}" classname="{classname}" time="1.0">{body}</testcase>'
         "</testsuite>"
     )
     return path
 
 
 def test_surefire_evidence_requires_a_clean_testcase(tmp_path: Path) -> None:
-    from commander_lab.meta_qualification import surefire_testcase_passed
-
     def check(report: Path) -> bool:
         return surefire_testcase_passed(report, classname=_HIDDEN_CLASS, test_name=_HIDDEN_TEST)
 
@@ -112,6 +112,17 @@ def test_surefire_evidence_requires_a_clean_testcase(tmp_path: Path) -> None:
     assert not check(_surefire(tmp_path / "failure.xml", '<failure message="m"/>'))
     assert not check(_surefire(tmp_path / "error.xml", '<error message="m"/>'))
     assert not check(_surefire(tmp_path / "renamed.xml", "", name="otherTest"))
+    assert not check(_surefire(tmp_path / "otherclass.xml", "", classname="org.other.SomeTest"))
+    duplicate = tmp_path / "duplicate.xml"
+    case = f'<testcase name="{_HIDDEN_TEST}" classname="{_HIDDEN_CLASS}"/>'
+    duplicate.write_text(f"<testsuite>{case}{case}</testsuite>")
+    assert not check(duplicate)
+    stale = _surefire(tmp_path / "stale.xml", "")
+    os.utime(stale, (1_000_000_000, 1_000_000_000))
+    assert check(stale)
+    assert not surefire_testcase_passed(
+        stale, classname=_HIDDEN_CLASS, test_name=_HIDDEN_TEST, not_before=1_500_000_000
+    )
     garbage = tmp_path / "garbage.xml"
     garbage.write_text("not xml")
     assert not check(garbage)
@@ -123,7 +134,7 @@ def test_runtime_flag_without_surefire_evidence_fails_closed(
     import subprocess
     import sys
 
-    def run(report: Path) -> tuple[int, dict | None]:
+    def run(report: Path) -> tuple[int, dict | None, str]:
         out = tmp_path / "result.json"
         out.unlink(missing_ok=True)
         proc = subprocess.run(
@@ -141,12 +152,25 @@ def test_runtime_flag_without_surefire_evidence_fails_closed(
             check=False,
             env={**os.environ, "PYTHONPATH": str(repo_root / "src")},
         )
-        return proc.returncode, (json.loads(out.read_text()) if out.exists() else None)
+        return (
+            proc.returncode,
+            (json.loads(out.read_text()) if out.exists() else None),
+            proc.stderr,
+        )
 
-    code, result = run(tmp_path / "absent.xml")
-    assert code != 0 and result is None
-    code, result = run(_surefire(tmp_path / "skipped.xml", "<skipped/>"))
-    assert code != 0 and result is None
-    code, result = run(_surefire(tmp_path / "ok.xml", ""))
+    def assert_not_credited(report: Path) -> None:
+        code, result, stderr = run(report)
+        assert code == 4 and "NOT_RUN" in stderr
+        assert result is not None and result["not_run"] == 1
+        hidden = next(r for r in result["results"] if r["mutation_id"] == "MQ-HIDDEN-001")
+        assert hidden["status"] == "NOT_RUN"
+
+    assert_not_credited(tmp_path / "absent.xml")
+    assert_not_credited(_surefire(tmp_path / "skipped.xml", "<skipped/>"))
+    assert_not_credited(_surefire(tmp_path / "otherclass.xml", "", classname="org.other.T"))
+    stale = _surefire(tmp_path / "stale.xml", "")
+    os.utime(stale, (1_000_000_000, 1_000_000_000))
+    assert_not_credited(stale)
+    code, result, _ = run(_surefire(tmp_path / "ok.xml", ""))
     assert code == 0 and result is not None
     assert result["not_run"] == 0 and result["killed"] == 8
