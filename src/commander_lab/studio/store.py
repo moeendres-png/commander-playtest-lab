@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import sqlite3
+import sys
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -1110,7 +1111,17 @@ def _backup_before_migration(directory: Path, path: Path) -> None:
             "Studio store needs a schema migration but no backup function is registered: "
             f"refusing to migrate {path} (import commander_lab.studio first)"
         )
+    print(
+        f"[studio] Schema-Migration v{version} -> v{SCHEMA_VERSION}: erstelle Sicherung vor Migration …",
+        file=sys.stderr,
+        flush=True,
+    )
     _migration_backup(directory, SCHEMA_VERSION)
+    print(
+        f"[studio] Sicherung abgeschlossen, aktualisiere Schema auf v{SCHEMA_VERSION} …",
+        file=sys.stderr,
+        flush=True,
+    )
 
 
 class StudioStore:
@@ -1141,6 +1152,7 @@ class StudioStore:
         connection.execute("PRAGMA foreign_keys=ON")
         connection.executescript(_SCHEMA)
         row = connection.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
+        migrated_from: int | None = None
         if row is None:
             connection.execute(
                 "INSERT INTO meta(key, value) VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),)
@@ -1151,6 +1163,7 @@ class StudioStore:
             )
         elif int(row["value"]) < SCHEMA_VERSION:
             current = int(row["value"])
+            migrated_from = current
             if current < 16:
                 columns = {
                     str(r["name"]) for r in connection.execute("PRAGMA table_info(scryfall_card)")
@@ -1185,6 +1198,12 @@ class StudioStore:
         _ensure_tam_price_columns(connection)
         _ensure_experiment_status_column(connection)
         connection.commit()
+        if migrated_from is not None:
+            print(
+                f"[studio] Schema-Migration v{migrated_from} -> v{SCHEMA_VERSION} abgeschlossen.",
+                file=sys.stderr,
+                flush=True,
+            )
         return connection
 
     def compact(self) -> None:

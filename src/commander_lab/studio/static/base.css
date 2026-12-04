@@ -196,7 +196,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .error-state{border:1px solid var(--bad);border-left:4px solid var(--bad);border-radius:var(--radius-2);padding:var(--sp-3);background:color-mix(in srgb,var(--panel2) 88%,var(--bad) 12%)}
 
 /* ---------- the app shell: one header on every page ---------- */
-#brand{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4);background:linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--panel) 88%,var(--bg)));border-bottom:1px solid var(--line);flex-wrap:wrap;flex-shrink:0;position:relative;z-index:12}
+#brand{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4);background:linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--panel) 88%,var(--bg)));border-bottom:1px solid var(--line);flex-wrap:wrap;flex-shrink:0;position:relative;z-index:40}
 #brand::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,var(--accent),transparent 38%);opacity:.5;pointer-events:none}
 #brand .brand-h1{margin:0;font:inherit;display:inline-flex}
 #brand .logo{display:inline-flex;align-items:center;gap:var(--sp-2);color:var(--text);text-decoration:none;margin-right:var(--sp-2)}
@@ -217,6 +217,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 /* the one status chip: bridge/qualification state and the data-gap notice, details in the popover */
 .shell-status-wrap{position:relative;display:inline-flex;min-width:0;flex:0 1 auto}
 .shell-status{display:inline-flex;align-items:center;gap:var(--sp-2);border-radius:var(--radius-pill);padding:2px var(--sp-3);min-height:28px;font-size:var(--fs-s);background:var(--panel2);border-color:var(--line-strong);color:var(--text);max-width:min(46vw,420px);min-width:0}
+.shell-status::after{content:"▾";opacity:.75;font-size:.85em;flex:none}
 .shell-status .shell-dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
 .shell-status[data-tone=good] .shell-dot{background:var(--good)}
 .shell-status[data-tone=warn] .shell-dot{background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)}
@@ -237,10 +238,10 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:1500px){#brand{gap:var(--sp-2)}#brand .commander-badge{max-width:160px}#brand label{font-size:0}#brand label select{font-size:var(--fs-base)}}
 @media (max-width:1180px){#brand #commander-select{max-width:170px}#brand label{font-size:0}#brand label select{font-size:var(--fs-base)}}
 @media (max-width:900px){#brand #theme-toggle{min-width:0}.shell-pop{position:fixed;left:var(--sp-2);right:var(--sp-2);top:auto;width:auto}}
-@media (max-width:480px){#areas{order:5;flex:1 0 100%;overflow-x:auto;scrollbar-width:none}#areas a{padding:var(--sp-1) var(--sp-2)}#brand .spacer{display:none}.shell-status-wrap{margin-left:auto}#brand .brand-word{display:none}#brand #commander-select{min-width:0;max-width:130px}#brand .commander-badge{display:none}.shell-status .shell-gap{display:none}}
+@media (max-width:480px){#areas{order:5;flex:1 0 100%;overflow-x:auto;scrollbar-width:none}#areas a{padding:var(--sp-1) var(--sp-2)}#brand .spacer{display:none}.shell-status-wrap{margin-left:auto}#brand .brand-word{display:none}#brand #commander-select{min-width:0;max-width:130px}#brand .commander-badge{display:none}.shell-status .shell-gap{display:none}#top label{white-space:normal}}
 /* the toolbar below the shell: one row of page controls */
 #top{display:flex;flex-shrink:0;align-items:center;gap:var(--sp-2) var(--sp-3);padding:var(--sp-2) var(--sp-4);background:color-mix(in srgb,var(--panel) 70%,var(--bg));border-bottom:1px solid var(--line);flex-wrap:wrap}
-#top label{display:inline-flex;gap:var(--sp-1);align-items:center;color:var(--muted)}
+#top label{display:inline-flex;gap:var(--sp-1);align-items:center;color:var(--muted);white-space:nowrap}
 #top h1{font-size:var(--fs-l);margin:0 var(--sp-2) 0 0}
 
 /* ---------- tooltips: dark in both themes (#1965 LOOK-33) ---------- */

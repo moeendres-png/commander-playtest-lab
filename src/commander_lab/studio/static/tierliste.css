@@ -186,6 +186,8 @@ td.spread{min-width:160px}
 #tier-table .tcell{white-space:nowrap;flex-wrap:nowrap;gap:var(--s1)}
 #tier-table .ucell{flex-direction:row;gap:var(--s1);align-items:center}
 #understanding-hint{line-height:1.35}
+#understanding-hint>summary{cursor:pointer;list-style-position:inside}
+#understanding-hint .understanding-hint-body{margin-top:var(--sp-1);padding-top:var(--sp-1);border-top:1px solid var(--line)}
 .zahl-kompakt{white-space:nowrap}
 .zahl-kompakt .zahl-band,.zahl-kompakt .zahl-vertrauen,.zahl-kompakt .zahl-bewertungen{color:var(--muted);font-size:var(--fs-s)}
 .zahl-kompakt .badge{margin-left:var(--sp-1)}

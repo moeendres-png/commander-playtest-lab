@@ -149,6 +149,7 @@ code.cmd{white-space:pre-wrap;word-break:break-all;font-size:var(--fs-s)}
 .mission-recent{margin-top:var(--s3);padding-top:var(--sp-3);border-top:1px solid var(--line)}
 .mission-recent-head{margin:0 0 var(--sp-2);font-size:var(--fs-m);color:var(--muted)}
 .mission-card.recent{background:color-mix(in srgb,var(--panel2) 70%,var(--panel))}
+.summary-bar{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4);align-items:baseline;margin:var(--sp-2) 0 var(--sp-3)}
 .seat-curve-plot{display:block;width:100%;max-width:560px;height:auto;margin:var(--sp-1) 0}
 .seat-track{fill:var(--panel2)}
 .seat-bar{fill:var(--accent)}
@@ -250,7 +251,7 @@ body:has(#data-state details.datastate[open]) main{min-height:540px}
 #deck-tabs{min-height:112px}
 @media (min-width:1181px){
   #brand{gap:var(--s2)}
-  #top{flex-wrap:nowrap;gap:var(--s1) var(--s2)}
+  body.build-studio #top{flex-wrap:nowrap;gap:var(--s1) var(--s2)}
   #pool>#filters{min-height:312px;align-content:flex-start}
 }
 

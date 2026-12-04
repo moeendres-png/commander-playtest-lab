@@ -91,11 +91,11 @@ body.build-studio .wb-modes button:hover:not(:disabled) {
 }
 
 body.build-studio .wb-modes button.on {
-  color: var(--text);
-  background:
-    linear-gradient(var(--panel), var(--panel)) padding-box,
-    var(--wb-identity) border-box;
-  box-shadow: 0 3px 12px color-mix(in srgb, var(--wb-c1) 28%, transparent);
+  color: var(--accent-fg);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 34%, transparent);
 }
 
 body.build-studio .wb-mode-icon {
@@ -227,6 +227,7 @@ body.build-studio.wb-mode-analyze #deck-hud {
 body.build-studio.wb-mode-analyze #deck-hud .hud-banner {
   height: auto;
   min-height: 118px;
+  max-height: 148px;
 }
 
 body.build-studio.wb-mode-analyze #deck-hud .hud-health {
@@ -244,6 +245,10 @@ body.build-studio.wb-mode-analyze #play-row button {
 
 body.build-studio.wb-mode-analyze #deck-tabs {
   grid-area: tabs;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
   overflow: auto;
   border-bottom: 0;
   border-right: 1px solid var(--line);
@@ -481,11 +486,7 @@ body.build-studio .wb-help-foot {
   body.build-studio.wb-mode-analyze #deck-hud .hud-health {
     grid-column: 1 / -1;
   }
-}
-
-@media (max-width: 1599px) {
-  body.build-studio .wb-modes .wb-label,
-  body.build-studio #quick-add-open kbd {
+  body.build-studio .wb-modes .wb-label {
     display: none;
   }
   body.build-studio .wb-modes button {
@@ -493,6 +494,12 @@ body.build-studio .wb-help-foot {
   }
   body.build-studio .wb-mode-icon {
     font-size: var(--fs-l);
+  }
+}
+
+@media (max-width: 1599px) {
+  body.build-studio #quick-add-open kbd {
+    display: none;
   }
 }
 
@@ -537,6 +544,8 @@ body.build-studio .wb-help-foot {
     grid-template-columns: minmax(0, 1fr);
   }
   body.build-studio.wb-mode-analyze #deck-tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
     border-right: 0;
     border-bottom: 1px solid var(--line);
   }
