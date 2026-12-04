@@ -44,7 +44,9 @@ existing engine repositories. For current work:
 7. `lab-review` (diff, read with the code around it, per finding: what goes wrong, fix, cost of leaving
    it) and `lab-audit` (a ranked audit of an area or the repo, map first) are quick review
    methods; neither replaces the fresh-context `reviewer` review of a MATERIAL change.
-8. `rules-check-drift` checks whether durable agent policy became stale; it is
+8. `lab-lean` is an opt-in working style (smallest complete change, reuse first, name what was
+   skipped); it never cuts rules, evidence, tests or fail-closed behaviour.
+9. `rules-check-drift` checks whether durable agent policy became stale; it is
    advisory and must not rewrite `AGENTS.md` without explicit adjudication.
 
 ## PRD usage
