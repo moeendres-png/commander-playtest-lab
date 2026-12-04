@@ -1604,11 +1604,13 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
     @app.get("/api/simulations/batch/{batch_id}")
     def get_simulation_batch(batch_id: str) -> dict[str, object]:
         from .games import games_folder
-        from .simulations import simulation_manager
+        from .simulations import is_safe_batch_id, simulation_manager
 
         batch = simulation_manager.get_batch(batch_id)
         if batch is not None:
             return batch.to_dict()
+        if not is_safe_batch_id(batch_id):
+            raise HTTPException(404, "unknown batch")
         series_file = games_folder(games_home()) / f"{batch_id}.series.json"
         if series_file.is_file():
             try:

@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from commander_lab.studio.playgroup_parser import (
     PLAYGROUP_DISCLOSURE,
     parse_playgroup_card_html,
@@ -747,3 +749,60 @@ def test_limit_zero_rejected_and_file_targets_deduplicated(
     names.write_text("Sol Ring\nBirds of Paradise\nSol Ring\n", encoding="utf-8")
     targets = module.load_target_cards(explicit_names=[str(names)])
     assert [t["card_name"] for t in targets] == ["Birds of Paradise", "Sol Ring"]
+
+
+def test_card_detail_marks_unreadable_quality_warnings_instead_of_hiding_them() -> None:
+    """A corrupt ``quality_warnings_json`` is shown as UNKNOWN, never as "no warnings"."""
+    from commander_lab.studio import builder, importers
+    from commander_lab.studio.store import DataClass, StudioStore
+
+    store = StudioStore.in_memory()
+    db = store.connection
+    source_id = store.register_source(
+        data_class=DataClass.ORIGINAL_SOURCE, title="test_source", sha256="abc12345"
+    )
+    db.execute(
+        """
+        INSERT INTO card (
+            card_id, oracle_id, oracle_name, color_identity, mana_cost, mana_value,
+            type_line, oracle_text, is_basic_land, commander_legal, source_id
+        ) VALUES (
+            'card:project:koma-uuid', '6ba0656f-e0d2-4735-9c66-3a00afa9fc23',
+            'Koma, Cosmos Serpent', 'GU', '{3}{G}{G}{U}{U}', 7.0,
+            'Legendary Creature — Serpent', 'Cannot be countered...', 0, 1, ?
+        )
+        """,
+        (source_id,),
+    )
+    importers.import_playgroup_atlas(store, FIXTURES_DIR / "koma-cosmos-serpent.html")
+    db.execute("UPDATE playgroup_card_atlas SET quality_warnings_json = '{not json'")
+    detail = builder.card_detail(store, "card:project:koma-uuid", ["Koma, Cosmos Serpent"])
+    warnings = detail["playgroup"]["quality_warnings"]
+    assert warnings == ["quality_warnings_json is unreadable (UNKNOWN)"]
+
+
+def test_batch_id_must_be_a_generated_looking_id() -> None:
+    """Path separators, dots and glob characters never reach the series-file lookup."""
+    from commander_lab.studio.simulations import is_safe_batch_id
+
+    assert is_safe_batch_id("batch-1764800000-chulane")
+    assert is_safe_batch_id("batch-1764800000-chulane-2")
+    for bad in ("../x", "a/b", "a\\b", "batch-*", "batch-?", "a..b", "", ".hidden", "x" * 200):
+        assert not is_safe_batch_id(bad), bad
+
+
+def test_unsafe_batch_id_is_refused_even_when_a_file_of_that_name_exists(tmp_path: Path) -> None:
+    """The guard, not a missing file, makes an unsafe id a KeyError (control: the file exists)."""
+    from fastapi.testclient import TestClient
+
+    from commander_lab.studio.games import games_folder
+    from commander_lab.studio.simulations import BatchSimulation
+    from commander_lab.studio.web import create_app
+
+    folder = games_folder(tmp_path)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / ".hidden.series.json").write_text('{"games": []}', encoding="utf-8")
+    with pytest.raises(KeyError):
+        BatchSimulation.from_saved_series(tmp_path, ".hidden")
+    client = TestClient(create_app(tmp_path))
+    assert client.get("/api/simulations/batch/.hidden").status_code == 404

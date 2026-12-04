@@ -2076,6 +2076,8 @@ class BatchSimulation:
         them was written before the fix of the opponent lookup (whose games ran against a
         stand-in table) and is refused: one series never mixes two tables.
         """
+        if not is_safe_batch_id(batch_id):
+            raise KeyError(f"no series record found for batch_id {batch_id!r}")
         data_path = Path(data_folder)
         folder = games_folder(data_path)
         series_file = folder / f"{batch_id}.series.json"
@@ -2535,6 +2537,16 @@ def _played_game(line: str) -> str | None:
 
 
 BATCH_ID_ATTEMPTS = 1000
+
+# A batch id becomes part of file names and glob patterns (``<id>.series.json``,
+# ``batch-<id>-s*.jsonl*``). Generated ids always match; anything else (path separators, glob
+# metacharacters, ``..``) is refused before it reaches the file system.
+SAFE_BATCH_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
+
+
+def is_safe_batch_id(batch_id: str) -> bool:
+    """True for an id the Studio itself could have generated."""
+    return SAFE_BATCH_ID.fullmatch(batch_id) is not None
 
 
 def batch_id_in_use(store: StudioStore, data_folder: Path, batch_id: str) -> bool:

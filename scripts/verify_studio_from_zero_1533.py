@@ -9,11 +9,25 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
+from commander_lab.bridge_qualification import bridge_qualification
 from commander_lab.studio.store import StudioStore
 
 
 def verify_from_zero(data_dir: Path) -> dict[str, object]:
-    """Open a fresh StudioStore from an empty directory and verify clean initialization."""
+    """Open a fresh StudioStore from an empty directory and verify clean initialization.
+
+    A directory that already holds anything is not "from zero": it is refused (``FAIL_CLOSED``)
+    and never opened. The qualification label is the live ``bridge_qualification()`` state of
+    this checkout, not a constant.
+    """
+    if data_dir.exists() and any(data_dir.iterdir()):
+        return {
+            "status": "FAIL_CLOSED",
+            "data_dir": str(data_dir),
+            "db_exists": False,
+            "reason": "data directory is not empty",
+            "bridge_qualification_label": bridge_qualification()["status"],
+        }
     data_dir.mkdir(parents=True, exist_ok=True)
     store = StudioStore.open(data_dir)
     try:
@@ -22,7 +36,7 @@ def verify_from_zero(data_dir: Path) -> dict[str, object]:
             "status": "PASS" if db_exists else "FAIL_CLOSED",
             "data_dir": str(data_dir),
             "db_exists": db_exists,
-            "bridge_qualification_label": "BRIDGE_AHEAD_OF_QUALIFICATION",
+            "bridge_qualification_label": bridge_qualification()["status"],
         }
     finally:
         store.close()
