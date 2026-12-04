@@ -805,6 +805,30 @@ def test_from_saved_series_records_an_unreadable_game_log(
     assert batch.record_dropped == [("batch-d6-s2", simulations.UNREADABLE_LOG_CLASS, False)]
 
 
+def test_from_saved_series_records_an_unreadable_log_of_a_seed_without_a_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The same for a seed the record holds no row for: the log is the only trace of it."""
+    from commander_lab.studio import simulations
+
+    _write_series_record(tmp_path, "d7", with_seeds=True)
+    record_path = tmp_path / "games" / "d7.series.json"
+    record = json.loads(record_path.read_text(encoding="utf-8"))
+    record["games"] = [g for g in record["games"] if g["seed"] != 3]
+    record_path.write_text(json.dumps(record), encoding="utf-8")
+    _write_game_log(tmp_path, "d7", 3, "finished")
+    real = simulations.extract_game_log_telemetry
+
+    def flaky(data_path: Path, game_id: str, **kwargs: object) -> GameSummary:
+        if game_id.endswith("-s3"):
+            raise ValueError("broken log")
+        return real(data_path, game_id, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(simulations, "extract_game_log_telemetry", flaky)
+    batch = BatchSimulation.from_saved_series(tmp_path, "d7", chunk_runner=lambda seeds: iter(()))
+    assert ("batch-d7-s3", simulations.UNREADABLE_LOG_CLASS, False) in batch.record_dropped
+
+
 def test_from_saved_series_reads_legacy_record_without_seeds_field(tmp_path: Path) -> None:
     """Records written before the seeds field fall back to the execution chunks."""
     _write_series_record(tmp_path, "d2", with_seeds=False)
