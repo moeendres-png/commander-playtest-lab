@@ -257,7 +257,11 @@ def _finished(lab: dict[str, object], series_id: str) -> dict[str, object]:
             raw = json.loads(path.read_text(encoding="utf-8"))
             if raw.get("status") in {"completed", "failed", "cancelled"}:
                 assert raw["status"] == "completed", raw.get("error")
-                return raw
+                # the record is written before the job's own status flips: a resume right
+                # now would still find the series running
+                job = paired_series.paired_series_manager.get_job(series_id)
+                if job is None or job.status not in {"pending", "running"}:
+                    return raw
         time.sleep(0.05)
     pytest.fail(f"series {series_id} did not finish")
 

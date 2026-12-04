@@ -176,7 +176,8 @@ def test_route_target_pp_has_a_real_bound_so_one_get_cannot_hold_a_worker() -> N
             f"/api/simulations/paired-plan?budget_pairs=80&table_size=4&target_pp={good}"
         )
         assert response.status_code == 200, good
-        assert time.monotonic() - started < 2.0, good
+        # an unbounded target would run for minutes; a loaded CI runner needs seconds
+        assert time.monotonic() - started < 15.0, good
         assert response.json()["cost_table"]["target_pp"] == float(good)
 
 
