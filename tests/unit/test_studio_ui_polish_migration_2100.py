@@ -393,21 +393,42 @@ def test_workbench_mode_labels_visible_on_laptop_widths_and_high_contrast_active
 
 
 def test_cosmetic_fixes_deck_browser_label_tokens_summary_bar_and_analyze_rail() -> None:
-    """Point 6: (6a) filter labels stay single-line, (6b) Tokens ``.summary-bar`` has flex spacing,
-    (6c) Analyse rail stacks vertically with compact HUD banner."""
+    """Point 6: (6a) filter labels stay single-line on desktop and wrap at <=480px in cascade
+    order, (6b) Tokens ``.summary-bar`` has flex spacing, (6c) Analyse rail stacks vertically with
+    compact HUD banner, and <=1400px compacts Deckbau ``#top`` after base rules."""
     base_css = (STATIC / "base.css").read_text(encoding="utf-8")
     app_css = (STATIC / "app.css").read_text(encoding="utf-8")
     workbench_css = (STATIC / "workbench.css").read_text(encoding="utf-8")
 
-    # 6a: #top label stays on one line on desktop, wraps on very narrow mobile (<=480px);
-    # flex-wrap:nowrap at >=1181px is scoped to body.build-studio so multi-filter pages like
-    # Deck-Browser wrap cleanly without overflowing horizontally.
-    assert re.search(r"#top label\{[^}]*white-space:nowrap", base_css) is not None
-    mq_480 = _extract_media_block(base_css, "max-width:480px")
-    assert "white-space:normal" in mq_480
+    # 6a: #top label stays on one line on desktop, wraps on very narrow mobile (<=480px) via a
+    # rule placed AFTER the base #top label rule in cascade order; flex-wrap:nowrap at >=1181px is
+    # scoped to body.build-studio so multi-filter pages like Deck-Browser wrap cleanly.
+    base_label_match = re.search(r"#top label\{[^}]*white-space:nowrap", base_css)
+    mobile_label_match = re.search(
+        r"@media\s*\(max-width:480px\)\{[^}]*#top label\{white-space:normal\}",
+        base_css,
+    )
+    assert base_label_match is not None
+    assert mobile_label_match is not None
+    assert mobile_label_match.start() > base_label_match.start()
+
     mq_1181 = _extract_media_block(app_css, "min-width:1181px")
     assert "body.build-studio #top{flex-wrap:nowrap" in mq_1181
     assert re.search(r"(?<!build-studio )#top\{flex-wrap:nowrap", mq_1181) is None
+
+    # Deckbau <=1400px compaction comes AFTER base #quick-add-open.top-search so 1181-1400px fits
+    base_search_match = re.search(
+        r"body\.build-studio\s+#quick-add-open\.top-search\s*\{", workbench_css
+    )
+    compact_1400_match = re.search(
+        r"@media\s*\(max-width:\s*1400px\)\s*\{[^}]*body\.build-studio\s+#top\s*\{",
+        workbench_css,
+        re.DOTALL,
+    )
+    assert base_search_match is not None and compact_1400_match is not None
+    assert compact_1400_match.start() > base_search_match.start()
+    mq_1400 = _extract_media_block(workbench_css, "max-width: 1400px")
+    assert "min-width: 0" in mq_1400
 
     # 6b: Tokens summary bar has flex layout and gap
     summary_match = re.search(r"\.summary-bar\{([^}]*)\}", app_css)
@@ -442,19 +463,29 @@ def test_cosmetic_fixes_deck_browser_label_tokens_summary_bar_and_analyze_rail()
 # ---------- Point 7: Header status popover stacking, caret & plain-language explanation ----------
 
 
-def test_shell_header_stacks_above_build_topbar_and_shows_dropdown_caret() -> None:
-    """``#brand`` sits above ``body.build-studio #top`` so ``#shell-pop`` is never clipped."""
+def test_shell_header_stacks_above_build_topbar_and_below_modals() -> None:
+    """``#brand`` sits above ``body.build-studio #top`` so ``#shell-pop`` is never clipped, while
+    remaining strictly below ``#preview`` and ``#modal`` (both base and Tierliste drawer)."""
     base_css = (STATIC / "base.css").read_text(encoding="utf-8")
+    app_css = (STATIC / "app.css").read_text(encoding="utf-8")
+    tierliste_css = (STATIC / "tierliste.css").read_text(encoding="utf-8")
     workbench_css = (STATIC / "workbench.css").read_text(encoding="utf-8")
 
     brand_z = re.search(r"#brand\{[^}]*z-index:(\d+)", base_css)
+    modal_base_z = re.search(r"#modal\{[^}]*z-index:(\d+)", base_css)
+    modal_tier_z = re.search(r"#modal\{[^}]*z-index:(\d+)", tierliste_css)
+    preview_z = re.search(r"#preview\{[^}]*z-index:(\d+)", app_css)
     top_z = re.search(
         r"body\.build-studio\s+#top\s*\{[^}]*z-index:\s*(\d+)",
         workbench_css,
         re.DOTALL,
     )
-    assert brand_z is not None and top_z is not None
-    assert int(brand_z.group(1)) > int(top_z.group(1))
+    assert all(m is not None for m in (brand_z, modal_base_z, modal_tier_z, preview_z, top_z))
+    assert brand_z and modal_base_z and modal_tier_z and preview_z and top_z
+    bz = int(brand_z.group(1))
+    assert int(top_z.group(1)) < bz < int(preview_z.group(1))
+    assert bz < int(modal_base_z.group(1))
+    assert bz < int(modal_tier_z.group(1))
     assert '.shell-status::after{content:"▾"' in base_css
 
 
@@ -509,11 +540,23 @@ def test_ui_bridge_sealed_epoch_does_not_show_ahead_explanation() -> None:
 
 
 def test_schema_migration_emits_stderr_progress_and_keeps_stdout_clean(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Opening an older schema store prints backup + migration progress to ``stderr`` only,
-    while opening a fresh or already-current store emits nothing."""
-    # Negative control 1: brand-new store produces no migration progress output.
+    while fresh, in-memory, or already-current stores emit nothing and a failed backup fails
+    closed without printing completion."""
+    import commander_lab.studio.store as store_mod
+
+    # Negative control 1: in-memory store produces no migration progress output.
+    mem = StudioStore.in_memory()
+    mem.close()
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
+
+    # Negative control 2: brand-new file store produces no migration progress output.
     store_dir = tmp_path / "studio-store"
     fresh = StudioStore.open(store_dir)
     fresh.close()
@@ -521,7 +564,7 @@ def test_schema_migration_emits_stderr_progress_and_keeps_stdout_clean(
     assert captured.out == ""
     assert captured.err == ""
 
-    # Negative control 2: reopening an already-current store produces no migration progress.
+    # Negative control 3: reopening an already-current store produces no migration progress.
     reopened = StudioStore.open(store_dir)
     reopened.close()
     captured = capsys.readouterr()
@@ -538,6 +581,20 @@ def test_schema_migration_emits_stderr_progress_and_keeps_stdout_clean(
     finally:
         conn.close()
 
+    # Negative control 4: failing backup fails closed and never emits completion.
+    def _boom(_dir: Path, _ver: int) -> None:
+        raise OSError("disk full during backup")
+
+    with monkeypatch.context() as mp:
+        mp.setattr(store_mod, "_migration_backup", _boom)
+        with pytest.raises(OSError, match="disk full during backup"):
+            StudioStore.open(store_dir)
+    failed_capture = capsys.readouterr()
+    assert failed_capture.out == ""
+    assert "erstelle Sicherung" in failed_capture.err
+    assert "abgeschlossen" not in failed_capture.err
+
+    # Positive case: real backup + migration emits all 3 progress lines on stderr, none on stdout.
     migrated = StudioStore.open(store_dir)
     try:
         row = migrated.connection.execute(

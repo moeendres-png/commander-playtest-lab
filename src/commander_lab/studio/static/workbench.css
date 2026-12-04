@@ -579,7 +579,7 @@ body.build-studio .wb-help-foot {
 /* ---------- top bar: deck, state, modes, quick search, one primary action, one overflow menu ---------- */
 body.build-studio #top {
   position: relative;
-  z-index: 30;
+  z-index: 15;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -1286,6 +1286,30 @@ body.build-studio.wb-has-identity .hud-banner {
 }
 
 /* ---------- smaller windows ---------- */
+@media (max-width: 1400px) {
+  body.build-studio #top {
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+  }
+  body.build-studio .top-deck label {
+    font-size: 0;
+  }
+  body.build-studio .top-deck label select {
+    font-size: var(--fs-base);
+    max-width: 148px;
+  }
+  body.build-studio #quick-add-open.top-search {
+    min-width: 0;
+    flex: 0 1 180px;
+    overflow: hidden;
+  }
+  body.build-studio #quick-add-open .top-search-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 1180px) {
   body.build-studio #top {
     flex-wrap: wrap;
