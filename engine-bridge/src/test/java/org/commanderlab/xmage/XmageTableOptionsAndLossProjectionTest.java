@@ -30,6 +30,12 @@ class XmageTableOptionsAndLossProjectionTest {
 
         p2.setLife(0, game, null);
         p2.lost(game);
+        // a view built before the loss was recorded carries no placement, never a guess
+        JsonObject unrecorded = XmageFullGameStateRedactor.actorView(game, p1);
+        for (JsonElement el : unrecorded.getAsJsonArray("players")) {
+            assertFalse(el.getAsJsonObject().has("placement"));
+        }
+        XmageFullGameStateRedactor.recordLosses(game);
         JsonObject after = XmageFullGameStateRedactor.actorView(game, p1);
         JsonObject p2Json = null;
         for (JsonElement el : after.getAsJsonArray("players")) {
