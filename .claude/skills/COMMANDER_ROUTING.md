@@ -41,7 +41,10 @@ existing engine repositories. For current work:
    `piv-review-pr` before integration.
 6. `lab-ops` for day-to-day operations: compact PR/CI status, open review threads, failing-job
    lines, CI waiting, PB-03 packet summaries and real-engine row runs (token- and time-efficient).
-7. `rules-check-drift` checks whether durable agent policy became stale; it is
+7. `lab-review` (diff, read with the code around it, per finding: what goes wrong, fix, cost of leaving
+   it) and `lab-audit` (a ranked audit of an area or the repo, map first) are quick review
+   methods; neither replaces the fresh-context `reviewer` review of a MATERIAL change.
+8. `rules-check-drift` checks whether durable agent policy became stale; it is
    advisory and must not rewrite `AGENTS.md` without explicit adjudication.
 
 ## PRD usage
