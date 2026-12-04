@@ -2223,6 +2223,15 @@ class BatchSimulation:
 
                 self.deck_hash = snapshot_deck_hash(own_deck_path)
             if self.chunks:
+                if (
+                    self.chunk_runner is None
+                    and self.game_executor is None
+                    and self.workers > 1
+                    and len(self.chunks) > 1
+                    and own_deck_path is not None
+                    and not self.is_cancelled
+                ):
+                    self._warm_shared_card_repository(own_deck_path)
                 with ThreadPoolExecutor(
                     max_workers=min(self.workers, len(self.chunks)),
                     thread_name_prefix=f"series-{self.batch_id}",
@@ -2287,6 +2296,36 @@ class BatchSimulation:
             (folder / f"{self.batch_id}.series.json").write_text(
                 json.dumps(self.to_dict(live=False), indent=1, ensure_ascii=False) + "\n",
                 encoding="utf-8",
+            )
+
+    def _warm_shared_card_repository(self, own_deck_path: Path) -> None:
+        """Materialize XMage's shared card repository once before parallel chunks launch (Refs #2100).
+
+        When the shared ``cards.h2.mv.db`` already exists this is a fast stat check; on a cold
+        runtime directory it avoids N parallel JVMs simultaneously building N copies of the H2
+        card database and hitting the 120 s request timeout on every chunk's first game. Any
+        engine startup error is logged to stderr so the chunk runners still record the explicit
+        per-game public failure class rather than aborting before recording.
+        """
+        from commander_lab.engine.rules.full_game import (
+            FullGameConformanceError,
+            FullGameProtocolError,
+            ensure_shared_card_repository,
+        )
+
+        from .launch import engine_command
+        from .play import load_decks
+
+        cmd = self.engine.command if self.engine is not None else engine_command(self.data_folder)
+        if not cmd:
+            return
+        try:
+            deck = load_decks([own_deck_path, *self.opponent_paths[:1]])[0]
+            ensure_shared_card_repository(cmd, deck=deck)
+        except (FullGameProtocolError, FullGameConformanceError, OSError, ValueError) as exc:
+            print(
+                f"[studio] shared card repository warm-up skipped: {type(exc).__name__}",
+                file=sys.stderr,
             )
 
     def _run_chunk(self, seeds: Sequence[int], own_deck_path: Path | None) -> None:
