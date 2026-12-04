@@ -145,7 +145,7 @@ Done: pod-matrix mixing flag (#2096), mutation credit from the surefire report (
    after a commander's owner leaves is unlikely in the pin but untested. `main` is now
    `BRIDGE_AHEAD_OF_QUALIFICATION` (visible state, as `AGENTS.md` section 10 prescribes).
 2. **Blocker re-ask livelock: capped in the bridge (#2104, `NEUTRAL`).** The bridge counts the
-   engine's block declaration rounds per defender and turn and fails the game with the classified
+   engine's block declaration rounds per defender and combat (turn plus declare-blockers step) and fails the game with the classified
    failure `BLOCKER_REASK_LIMIT` past 64 rounds; it never picks "no blocks" for the seat. The
    reference set is identical (hashes and frames 36/36). Honest limit: no card scenario in the
    pinned engine reaches the cap (the menace case of #1628 is fixed in the pin), so the cap is
