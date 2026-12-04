@@ -1031,6 +1031,9 @@ def _is_draw(game: GameSummary) -> bool:
 #: ran into a time limit at any attempt stays a ``timeout``, a failure is never downgraded by a
 #: later stop, and an aborted game (``cancelled``) is not a failure at all.
 REPLAY_CLASSES = ("timeout", "failed", "cancelled")
+#: failure class a resume records for a game whose log exists but cannot be read (it counts as
+#: not finished and is played again); the replay history classifies it as ``failed``.
+UNREADABLE_LOG_CLASS = "LogUnreadable"
 _TIMEOUT_MARKERS = ("timeout", "timelimit")
 
 
@@ -2102,15 +2105,19 @@ class BatchSimulation:
 
         # Scan for already completed games on disk
         completed_games: list[GameSummary] = []
+        unreadable_logs: set[str] = set()
         for seed in planned_seeds:
             gid = f"batch-{batch_id}-s{seed}"
             if any(folder.glob(f"{gid}.jsonl*")):
                 try:
                     summary = extract_game_log_telemetry(data_path, gid, candidate_seat=0)
-                    if summary.status == "finished":
-                        completed_games.append(summary)
                 except Exception:
-                    pass
+                    # a log that cannot be read counts as not finished (the resume plays the seed
+                    # again), and the replay history says why instead of dropping it silently
+                    unreadable_logs.add(gid)
+                    continue
+                if summary.status == "finished":
+                    completed_games.append(summary)
 
         # The rows of the record that were not finished and whose game is not finished on disk
         # either: this load does not carry them over, a resume plays them again (#1857).
@@ -2124,11 +2131,17 @@ class BatchSimulation:
             if isinstance(row, dict) and isinstance(row_key, str) and row_key:
                 latest_rows[row_key] = row
         for row_id, row in latest_rows.items():
-            if row.get("status") == "finished" or row_id in finished_ids:
+            if row_id in finished_ids:
+                continue
+            if row.get("status") == "finished" and row_id not in unreadable_logs:
                 continue
             row_class = row.get("failure_class")
             failure_class = row_class if isinstance(row_class, str) and row_class else None
+            if failure_class is None and row_id in unreadable_logs:
+                failure_class = UNREADABLE_LOG_CLASS
             record_dropped.append((row_id, failure_class, failure_class == CANCELLED_CLASS))
+        for gid in sorted(unreadable_logs - latest_rows.keys()):
+            record_dropped.append((gid, UNREADABLE_LOG_CLASS, False))
 
         # Resolve opponents if needed: the stored ids, else the stored pod preset; an unknown
         # one is an error, never a stand-in deck (B2, #1658)

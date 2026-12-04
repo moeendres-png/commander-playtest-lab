@@ -781,6 +781,30 @@ def test_from_saved_series_takes_over_finished_games_from_disk(tmp_path: Path) -
     assert sorted(seed for chunk in batch.chunks for seed in chunk) == [2, 3]
 
 
+def test_from_saved_series_records_an_unreadable_game_log(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Audit 2026-12-04: a game log that cannot be read was skipped without a trace. The seed is
+    played again and the replay history names the game with the class ``LogUnreadable``."""
+    from commander_lab.studio import simulations
+
+    _write_series_record(tmp_path, "d6", with_seeds=True)
+    _write_game_log(tmp_path, "d6", 1, "finished")
+    _write_game_log(tmp_path, "d6", 2, "finished")
+    real = simulations.extract_game_log_telemetry
+
+    def flaky(data_path: Path, game_id: str, **kwargs: object) -> GameSummary:
+        if game_id.endswith("-s2"):
+            raise ValueError("broken log")
+        return real(data_path, game_id, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(simulations, "extract_game_log_telemetry", flaky)
+    batch = BatchSimulation.from_saved_series(tmp_path, "d6", chunk_runner=lambda seeds: iter(()))
+    assert [game.seed for game in batch._games] == [1]
+    assert sorted(seed for chunk in batch.chunks for seed in chunk) == [2, 3]
+    assert batch.record_dropped == [("batch-d6-s2", simulations.UNREADABLE_LOG_CLASS, False)]
+
+
 def test_from_saved_series_reads_legacy_record_without_seeds_field(tmp_path: Path) -> None:
     """Records written before the seeds field fall back to the execution chunks."""
     _write_series_record(tmp_path, "d2", with_seeds=False)

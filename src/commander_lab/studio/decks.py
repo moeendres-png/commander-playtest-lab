@@ -440,6 +440,9 @@ def lab_snapshot(
         "WHERE r.revision_id = ?",
         (revision_id,),
     ).fetchone()
+    if header is None:
+        # card rows without their revision: not a revision, like an unknown id (404, not 500)
+        raise KeyError(revision_id)
     commanders = [str(row["engine_name"]) for row in rows if row["zone"] == "commander"]
     return {
         "deck_id": str(header["deck_id"]),

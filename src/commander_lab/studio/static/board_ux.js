@@ -2139,6 +2139,8 @@ const StudioBoardUX = (() => {
       life: "Life <= 0",
       poison: "Poison >= 10",
       decked: "Empty deck",
+      empty_library: "Empty deck",
+      commander_damage: "Commander damage 21",
       effect_or_concede: "Conceded or effect",
     };
     // The bridge stamps every lost seat with "alive + 1" of the frame it builds, so with two or more
