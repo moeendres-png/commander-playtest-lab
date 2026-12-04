@@ -1,4 +1,9 @@
-"""Studio Data Gate for schema, migration, and export-format changes (#1746)."""
+"""Studio Data Gate for schema, migration, and export-format changes (#1746).
+
+Not wired into any workflow: run it by hand. It is not one of the required checks
+(`quality`, `security`, `infrastructure`); wiring it would change a gate definition, which is
+the Owner's (AGENTS.md section 10).
+"""
 
 from __future__ import annotations
 
