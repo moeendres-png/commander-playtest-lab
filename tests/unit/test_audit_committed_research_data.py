@@ -201,6 +201,21 @@ def test_rating_v3_plan_and_scripts_contain_no_model_or_vendor_names() -> None:
     assert _find_model_vendor_mentions([*v3_docs, *v3_scripts, *v3_data_files]) == []
 
 
+def test_rating_v4_plan_scripts_and_data_contain_no_model_or_vendor_names() -> None:
+    """#2108 (AGENTS.md §12): rating-v4 plan, reports, scripts and data stay neutral."""
+    v4_docs = sorted(Path("docs/analysis-reports").glob("rating_v4_*.md"))
+    v4_scripts = sorted(Path("scripts/analysis").glob("rating_v4_*.py"))
+    v4_data_dirs = sorted(
+        path for path in Path("data/research").glob("chulane_rubric_v4_*") if path.is_dir()
+    )
+    v4_data_files = [
+        path for directory in v4_data_dirs for path in _iter_committed_files(directory)
+    ]
+    assert len(v4_docs) >= 1
+    assert len(v4_data_files) >= 1
+    assert _find_model_vendor_mentions([*v4_docs, *v4_scripts, *v4_data_files]) == []
+
+
 def test_model_vendor_guard_catches_leaks_and_ignores_bytecode_and_mtg_opus(tmp_path: Path) -> None:
     """Negative control: model/rater/snake_case leaks are caught; bytecode and MTG Opus pass."""
     sample = tmp_path / "plan.md"
