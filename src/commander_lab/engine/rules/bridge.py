@@ -256,7 +256,7 @@ class JsonLineBridgeClient:
                 # keyed digest leaves this method (same rule as full_game, C4).
                 raise RulesEngineProtocolError(
                     f"invalid JSONL bridge response for {message_type.value!r}: "
-                    + redacted_summary("BRIDGE_RESPONSE_INVALID", (line,))
+                    + redacted_summary("INVALID_RESPONSE", (line,))
                 ) from exc
             if response.protocol_version != self.protocol_version:
                 raise RulesEngineProtocolError(

@@ -23,4 +23,5 @@ def test_invalid_bridge_line_is_redacted_in_the_exception() -> None:
     message = str(caught.value)
     assert "invalid JSONL bridge response" in message
     assert SECRET not in message
+    assert "INVALID_RESPONSE" in message
     assert "sha256:" in message

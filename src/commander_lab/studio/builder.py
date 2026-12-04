@@ -1823,7 +1823,7 @@ def card_detail(
         if pg_row["quality_warnings_json"]:
             try:
                 warnings = json.loads(pg_row["quality_warnings_json"])
-            except ValueError:
+            except (ValueError, TypeError):
                 # A corrupt column is not "no warnings": say so in the list the reader sees.
                 warnings = ["quality_warnings_json is unreadable (UNKNOWN)"]
         playgroup_detail = dict(pg_row)

@@ -783,11 +783,26 @@ def test_card_detail_marks_unreadable_quality_warnings_instead_of_hiding_them() 
 
 def test_batch_id_must_be_a_generated_looking_id() -> None:
     """Path separators, dots and glob characters never reach the series-file lookup."""
-    from commander_lab.studio.simulations import BatchSimulation, is_safe_batch_id
+    from commander_lab.studio.simulations import is_safe_batch_id
 
     assert is_safe_batch_id("batch-1764800000-chulane")
     assert is_safe_batch_id("batch-1764800000-chulane-2")
     for bad in ("../x", "a/b", "a\\b", "batch-*", "batch-?", "a..b", "", ".hidden", "x" * 200):
         assert not is_safe_batch_id(bad), bad
+
+
+def test_unsafe_batch_id_is_refused_even_when_a_file_of_that_name_exists(tmp_path: Path) -> None:
+    """The guard, not a missing file, makes an unsafe id a KeyError (control: the file exists)."""
+    from fastapi.testclient import TestClient
+
+    from commander_lab.studio.games import games_folder
+    from commander_lab.studio.simulations import BatchSimulation
+    from commander_lab.studio.web import create_app
+
+    folder = games_folder(tmp_path)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / ".hidden.series.json").write_text('{"games": []}', encoding="utf-8")
     with pytest.raises(KeyError):
-        BatchSimulation.from_saved_series(Path("."), "../x")
+        BatchSimulation.from_saved_series(tmp_path, ".hidden")
+    client = TestClient(create_app(tmp_path))
+    assert client.get("/api/simulations/batch/.hidden").status_code == 404

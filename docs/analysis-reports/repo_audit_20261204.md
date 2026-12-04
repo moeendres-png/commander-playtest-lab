@@ -25,7 +25,7 @@ re-checked against the code by the main session where it fixed them. Evidence cl
 | Engine, qualification (Python) | NEEDS_WORK | 0 | 3 | 4 |
 | Java bridge | NEEDS_WORK | 0 | 2 | 3 |
 | CI, scripts, tests, docs | NEEDS_WORK | 0 | 2 | 4 |
-| Recent merges (review) | PASS_WITH_NOTES | 0 | 2 P2 + 1 P2 | 3 P3 |
+| Recent merges (review) | PASS_WITH_NOTES | 0 | 3 (P2) | 3 (P3) |
 
 No finding reports a failure as PASS on a production path, and no hidden-information leak was
 reproduced. Verified clean: local-only middleware (foreign Host 403, POST without marker 403,
