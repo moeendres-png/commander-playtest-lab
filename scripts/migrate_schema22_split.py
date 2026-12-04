@@ -65,11 +65,14 @@ def migrate_export_to_split_dbs(export_path: Path, target_dir: Path) -> dict[str
     finally:
         store.close()
 
+    declared = imported.get("content_sha256")
+    roundtrip_sha = roundtrip.get("content_sha256")
     return {
-        "status": "PASS",
+        "status": "PASS" if declared and declared == roundtrip_sha else "FAIL_ROUNDTRIP_MISMATCH",
+        "declared_content_sha256": declared,
         "schema_split": ["reference.sqlite3", "studio.sqlite3", "simulate.sqlite3"],
         "imported": imported,
-        "roundtrip_content_sha256": roundtrip.get("content_sha256"),
+        "roundtrip_content_sha256": roundtrip_sha,
         "backup_dir": str(backup_dir) if backup_dir else None,
     }
 
@@ -82,7 +85,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(list(argv) if argv is not None else None)
     result = migrate_export_to_split_dbs(args.export, args.target_dir)
     print(json.dumps(result, ensure_ascii=False))
-    return 0
+    return 0 if result["status"] == "PASS" else 2
 
 
 if __name__ == "__main__":

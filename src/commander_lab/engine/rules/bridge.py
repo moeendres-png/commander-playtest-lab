@@ -42,6 +42,7 @@ from .base import (
     RulesEngineUnavailable,
     resolve_engine_working_directory,
 )
+from .failure_privacy import redacted_summary
 
 _BACKEND_ENV = {
     RulesBackend.XMAGE: "COMMANDER_LAB_XMAGE_BRIDGE_CMD",
@@ -251,8 +252,11 @@ class JsonLineBridgeClient:
             try:
                 response = EngineProtocolResponse.from_wire(json.loads(line))
             except Exception as exc:
+                # The raw line may carry a seat's private zones; only a classified summary with a
+                # keyed digest leaves this method (same rule as full_game, C4).
                 raise RulesEngineProtocolError(
-                    f"invalid JSONL bridge response for {message_type.value!r}: {line!r}"
+                    f"invalid JSONL bridge response for {message_type.value!r}: "
+                    + redacted_summary("BRIDGE_RESPONSE_INVALID", (line,))
                 ) from exc
             if response.protocol_version != self.protocol_version:
                 raise RulesEngineProtocolError(
