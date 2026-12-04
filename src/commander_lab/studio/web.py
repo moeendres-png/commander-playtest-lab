@@ -345,6 +345,8 @@ class GameBody(BaseModel):
     human_seats: list[int] | None = None
     decision_timeout_seconds: int = Field(default=0, ge=0, le=86_400)
     ai_delay_ms: int = Field(default=play.DEFAULT_AI_DELAY_MS, ge=0, le=5_000)
+    free_mulligans: StrictInt | None = Field(default=None, ge=0, le=7)
+    range_of_influence: Literal["ALL", "ONE", "TWO"] | None = None
 
 
 class PlayDecisionBody(BaseModel):
@@ -3433,6 +3435,20 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                     if body.seat_styles
                     else None
                 )
+                if body.free_mulligans is not None or body.range_of_influence is not None:
+                    return play_manager.start_game(
+                        games_home(),
+                        deck_paths,
+                        seed=body.seed,
+                        human_seats=body.human_seats,
+                        decision_timeout_seconds=body.decision_timeout_seconds,
+                        ai_delay_ms=body.ai_delay_ms,
+                        game_id=game_id,
+                        style=body.style,
+                        seat_styles=seat_styles_map,
+                        free_mulligans=body.free_mulligans,
+                        range_of_influence=body.range_of_influence,
+                    )
                 return play_manager.start_game(
                     games_home(),
                     deck_paths,
@@ -3444,15 +3460,28 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                     style=body.style,
                     seat_styles=seat_styles_map,
                 )
-            game_id = launch.start_game(
-                store,
-                games_home(),
-                revision_id=body.revision_id,
-                opponent_ids=body.opponent_ids,
-                seed=body.seed,
-                style=body.style,
-                seat_styles=body.seat_styles,
-            )
+            if body.free_mulligans is not None or body.range_of_influence is not None:
+                game_id = launch.start_game(
+                    store,
+                    games_home(),
+                    revision_id=body.revision_id,
+                    opponent_ids=body.opponent_ids,
+                    seed=body.seed,
+                    style=body.style,
+                    seat_styles=body.seat_styles,
+                    free_mulligans=body.free_mulligans,
+                    range_of_influence=body.range_of_influence,
+                )
+            else:
+                game_id = launch.start_game(
+                    store,
+                    games_home(),
+                    revision_id=body.revision_id,
+                    opponent_ids=body.opponent_ids,
+                    seed=body.seed,
+                    style=body.style,
+                    seat_styles=body.seat_styles,
+                )
             return {"game_id": game_id}
         except KeyError as error:
             raise HTTPException(404, "unknown deck") from error

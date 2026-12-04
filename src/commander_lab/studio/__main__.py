@@ -361,6 +361,18 @@ def _parser() -> argparse.ArgumentParser:
         default=None,
         help="Seat-specific style in seat:style format (e.g. 1:0.0 or 2:1.0).",
     )
+    play.add_argument(
+        "--free-mulligans",
+        type=int,
+        default=None,
+        help="Override free London mulligans (0..7; omit for Commander default).",
+    )
+    play.add_argument(
+        "--range-of-influence",
+        choices=("ALL", "ONE", "TWO"),
+        default=None,
+        help="Override XMage range of influence (ALL, ONE, or TWO; omit for ALL).",
+    )
     chunk = commands.add_parser(
         "play-batch",
         help="play several games in one rules-engine process (used by simulation series)",
@@ -909,6 +921,8 @@ def _games(args: argparse.Namespace) -> int:
             style=args.style,
             seat_styles=seat_styles or None,
             max_decisions=args.max_decisions,
+            free_mulligans=args.free_mulligans,
+            range_of_influence=args.range_of_influence,
         )
     else:
         result = [

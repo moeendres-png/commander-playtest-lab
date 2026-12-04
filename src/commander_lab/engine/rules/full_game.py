@@ -88,6 +88,37 @@ class FullGameCancelled(FullGameConformanceError):
     """The caller stopped a game before it was created (``should_stop`` of ``create_game``)."""
 
 
+VALID_RANGE_OF_INFLUENCE: frozenset[str] = frozenset({"ALL", "ONE", "TWO"})
+MAX_FREE_MULLIGANS = 7
+
+
+def normalize_table_options(
+    free_mulligans: int | None = None,
+    range_of_influence: str | None = None,
+) -> tuple[int | None, str | None]:
+    """Validate optional XMage table overrides for ``create_full_game`` (Refs #2100).
+
+    ``None`` leaves the Rules Core's own Commander default intact (0 free mulligans for 2 seats,
+    1 for 3+ seats; range of influence ``ALL``). Invalid overrides fail closed with ``ValueError``.
+    """
+    norm_free: int | None = None
+    if free_mulligans is not None:
+        if isinstance(free_mulligans, bool) or not isinstance(free_mulligans, int):
+            raise ValueError("free_mulligans must be an integer between 0 and 7")
+        if free_mulligans < 0 or free_mulligans > MAX_FREE_MULLIGANS:
+            raise ValueError(f"free_mulligans must be between 0 and {MAX_FREE_MULLIGANS}")
+        norm_free = free_mulligans
+    norm_roi: str | None = None
+    if range_of_influence is not None:
+        if not isinstance(range_of_influence, str):
+            raise ValueError("range_of_influence must be one of ALL, ONE, TWO")
+        candidate = range_of_influence.strip().upper()
+        if candidate not in VALID_RANGE_OF_INFLUENCE:
+            raise ValueError("range_of_influence must be one of ALL, ONE, TWO")
+        norm_roi = candidate
+    return norm_free, norm_roi
+
+
 ClaimEvidenceStatus = Literal[
     "OBSERVED",
     "CODE_DERIVED",
@@ -1039,6 +1070,15 @@ FULL_GAME_STARTUP_BACKOFF_SECONDS = 3.0
 _STARTUP_ATTEMPTS = FULL_GAME_STARTUP_ATTEMPTS
 _STARTUP_BACKOFF_SECONDS = FULL_GAME_STARTUP_BACKOFF_SECONDS
 
+# A chunk's first game on a cold JVM can hit BRIDGE_TIMEOUT during pre-game
+# initialization (H2 repository scan, class loading, JIT) before any decision
+# is taken (Refs #2100). Retry once strictly before _drive() starts; mid-game
+# hangs are never retried.
+COLD_START_RETRY_ATTEMPTS = 2
+COLD_START_RETRY_BACKOFF_SECONDS = 2.0
+CARD_REPOSITORY_WARMUP_TIMEOUT_SECONDS = 300.0
+_CARD_REPO_WARMUP_LOCK_FILE = "card_repository_warmup.lock"
+
 
 def is_startup_collision(exc: Exception) -> bool:
     """True when ``exc`` is the card repository start-up collision: nothing of the game exists
@@ -1049,6 +1089,77 @@ def is_startup_collision(exc: Exception) -> bool:
 
 
 _is_startup_collision = is_startup_collision
+
+
+def is_cold_start_timeout(exc: Exception) -> bool:
+    """True when ``exc`` is a ``BRIDGE_TIMEOUT`` raised before the game began."""
+    return isinstance(exc, FullGameProtocolError) and exc.code == "BRIDGE_TIMEOUT"
+
+
+def ensure_shared_card_repository(
+    command: Sequence[str],
+    *,
+    deck: RulesDeckInput,
+    cwd: str | Path | None = None,
+    timeout_seconds: float = CARD_REPOSITORY_WARMUP_TIMEOUT_SECONDS,
+) -> bool:
+    """Initialize XMage's shared H2 card repository once before parallel workers start (Refs #2100).
+
+    When ``workers > 1`` chunks start on a cold runtime directory without ``db/cards.h2.mv.db``,
+    each worker otherwise builds its own 260 MB H2 database concurrently and hits the 120 s
+    request timeout on its chunk-start game. Running one serialized ``start_engine`` +
+    ``import_deck`` pass in an isolated private slot first lets ``_RawFullGameClient`` atomically
+    promote ``private/slot-N/db`` to ``shared/db`` only after a graceful shutdown (discarding any
+    half-written DB on timeout or crash), so concurrent callers never copy an in-progress DB and
+    every subsequent worker slot copies the completed repository in milliseconds.
+
+    Returns ``True`` when this call built the repository, ``False`` when it already existed.
+    """
+    shared = Path(resolve_engine_working_directory(cwd) or ".")
+    shared_db = shared / "db" / XMAGE_CARD_REPOSITORY_FILE
+    if shared_db.is_file():
+        return False
+    shared.mkdir(parents=True, exist_ok=True)
+    lock_path = shared / _CARD_REPO_WARMUP_LOCK_FILE
+    descriptor = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+    locked = False
+    try:
+        deadline = time.monotonic() + max(1.0, float(timeout_seconds))
+        while True:
+            try:
+                _lock_slot(descriptor)
+                locked = True
+                break
+            except OSError:
+                if shared_db.is_file():
+                    return False
+                if time.monotonic() >= deadline:
+                    raise FullGameProtocolError(
+                        "timed out waiting for shared card repository warm-up lock",
+                        code="BRIDGE_TIMEOUT",
+                    ) from None
+                time.sleep(0.25)
+        if shared_db.is_file():
+            return False
+        payload = XmageFullGameRunner._deck_payload(deck)
+        client = _RawFullGameClient(
+            tuple(command),
+            cwd=shared,
+            request_timeout_seconds=timeout_seconds,
+            private_card_repository=True,
+        )
+        with client:
+            started = cast(StartEngineWire, client.request("start_engine"))
+            if started.get("lane") != FULL_GAME_LANE:
+                raise FullGameConformanceError("bridge did not enter explicit full-game lane")
+            client.request("import_deck", {"deck": payload})
+        return shared_db.is_file()
+    finally:
+        if locked:
+            with contextlib.suppress(OSError):
+                _unlock_slot(descriptor)
+        with contextlib.suppress(OSError):
+            os.close(descriptor)
 
 
 def public_error(exc: Exception) -> Exception:
@@ -1299,12 +1410,15 @@ class XmageFullGameRunner:
         scenario: FutureXmageScenario,
         decks: tuple[RulesDeckInput, ...],
         pilots: tuple[FullGamePilotBinding, ...],
+        free_mulligans: int | None = None,
+        range_of_influence: str | None = None,
     ) -> FullGameConformanceResult:
         command = self.command
         if command is None:
             raise FullGameConformanceError(
                 f"full-game bridge is not configured; set {XMAGE_FULL_GAME_COMMAND_ENV}"
             )
+        norm_free, norm_roi = normalize_table_options(free_mulligans, range_of_influence)
         policy = self.decision_policy(scenario, decks, pilots)
         audit = FullGameHiddenInformationAudit()
         self._hidden_audit = audit
@@ -1316,7 +1430,16 @@ class XmageFullGameRunner:
             private_card_repository=self.private_card_repository,
             shutdown_grace_seconds=self.shutdown_grace_seconds,
         ) as client:
-            provider = self._open_game(client, scenario, decks)
+            if norm_free is not None or norm_roi is not None:
+                provider = self._open_game(
+                    client,
+                    scenario,
+                    decks,
+                    free_mulligans=norm_free,
+                    range_of_influence=norm_roi,
+                )
+            else:
+                provider = self._open_game(client, scenario, decks)
             try:
                 _decision_count, _, terminal = self._drive(client, policy, stop_after=None)
             finally:
@@ -1360,7 +1483,10 @@ class XmageFullGameRunner:
 
         A first game that fails on the card repository start-up collision says nothing about
         the game; it is started again in a fresh process (up to ``_STARTUP_ATTEMPTS`` times,
-        with back-off), as the batch runner does for single games.
+        with back-off), as the batch runner does for single games. Likewise, a first game in
+        a fresh process that hits ``BRIDGE_TIMEOUT`` before ``_drive`` begins (JVM / H2 cold
+        start) is retried once in a fresh process (up to ``COLD_START_RETRY_ATTEMPTS`` total
+        attempts); mid-game hangs and timeouts on later games in a warm process never retry.
         """
         return self._run_batch(games, replay_after_unclean_exit=True)
 
@@ -1384,6 +1510,7 @@ class XmageFullGameRunner:
         outcomes: list[FullGameConformanceResult | Exception] = []
         pending = list(games)
         startup_attempts: dict[int, int] = {}
+        cold_start_attempts: dict[int, int] = {}
         while pending:
             played: list[tuple[int, Any, ProviderIdentityWire, FullGameResultWire, Any]] = []
             game_failed = False
@@ -1400,12 +1527,14 @@ class XmageFullGameRunner:
                     scenario, decks, pilots = pending.pop(0)
                     index = len(outcomes)
                     outcomes.append(FullGameConformanceError("game not finished"))
+                    opened = False
                     try:
                         policy = self.decision_policy(scenario, decks, pilots)
                         audit = FullGameHiddenInformationAudit()
                         self._hidden_audit = audit
                         try:
                             provider = self._open_game(client, scenario, decks)
+                            opened = True
                             _count, _, terminal = self._drive(client, policy, stop_after=None)
                         finally:
                             self._hidden_audit = None
@@ -1423,6 +1552,19 @@ class XmageFullGameRunner:
                             # nothing of this game exists yet: start it again, not as a failure
                             startup_attempts[index] = attempts
                             backoff = _STARTUP_BACKOFF_SECONDS * attempts
+                            outcomes.pop()
+                            pending.insert(0, games[index])
+                            break
+                        cold_attempts = cold_start_attempts.get(index, 0) + 1
+                        if (
+                            not played
+                            and not opened
+                            and is_cold_start_timeout(exc)
+                            and cold_attempts < COLD_START_RETRY_ATTEMPTS
+                        ):
+                            # cold JVM timed out during pre-game init (0 decisions): retry once
+                            cold_start_attempts[index] = cold_attempts
+                            backoff = COLD_START_RETRY_BACKOFF_SECONDS * cold_attempts
                             outcomes.pop()
                             pending.insert(0, games[index])
                             break
@@ -1633,12 +1775,16 @@ class XmageFullGameRunner:
         human_seats: Sequence[int] = (),
         decision_timeout_seconds: int | None = None,
         should_stop: Callable[[], bool] | None = None,
+        free_mulligans: int | None = None,
+        range_of_influence: str | None = None,
     ) -> ProviderIdentityWire:
         """Enter the lane, check the handshake, import the decks and create the game.
 
-        ``human_seats`` and ``decision_timeout_seconds`` go into ``create_full_game`` only when
-        given (a game with seats answered from outside, PLAY); ``should_stop`` is asked before
-        each deck import and before the game is created and raises ``FullGameCancelled``."""
+        ``human_seats``, ``decision_timeout_seconds``, ``free_mulligans`` and
+        ``range_of_influence`` go into ``create_full_game`` only when given; ``should_stop`` is
+        asked before each deck import and before the game is created and raises
+        ``FullGameCancelled``."""
+        norm_free, norm_roi = normalize_table_options(free_mulligans, range_of_influence)
         started = cast(StartEngineWire, client.request("start_engine"))
         if started.get("lane") != FULL_GAME_LANE:
             raise FullGameConformanceError("bridge did not enter explicit full-game lane")
@@ -1674,6 +1820,10 @@ class XmageFullGameRunner:
             create_payload["human_seats"] = sorted({int(seat) for seat in human_seats})
         if decision_timeout_seconds is not None:
             create_payload["decision_timeout_seconds"] = int(decision_timeout_seconds)
+        if norm_free is not None:
+            create_payload["free_mulligans"] = norm_free
+        if norm_roi is not None:
+            create_payload["range_of_influence"] = norm_roi
         created = client.request("create_full_game", create_payload)
         if created.get("player_count") != player_count or created.get("seed") != scenario.seed:
             raise FullGameConformanceError(
@@ -2368,15 +2518,30 @@ class FullGameBridgeSession:
         human_seats: Sequence[int] = (),
         decision_timeout_seconds: int | None = None,
         should_stop: Callable[[], bool] | None = None,
+        free_mulligans: int | None = None,
+        range_of_influence: str | None = None,
     ) -> FullGameMatch:
         """Enter the full-game lane, check the handshake, import the decks and create the game
         of ``scenario`` (``policy`` from :meth:`XmageFullGameRunner.decision_policy`).
 
         ``human_seats``: seats whose decisions come from outside (the engine waits for them,
-        ``decision_timeout_seconds`` long, 0 = unlimited); both are sent only when given.
-        ``should_stop`` is asked between the deck imports; ``True`` raises
+        ``decision_timeout_seconds`` long, 0 = unlimited); ``free_mulligans`` and
+        ``range_of_influence`` override XMage's Commander table defaults; all are sent only
+        when given. ``should_stop`` is asked between the deck imports; ``True`` raises
         ``FullGameCancelled`` before the game exists."""
-        if human_seats or decision_timeout_seconds is not None or should_stop is not None:
+        norm_free, norm_roi = normalize_table_options(free_mulligans, range_of_influence)
+        if norm_free is not None or norm_roi is not None:
+            provider = self.runner._open_game(
+                self.client,
+                scenario,
+                decks,
+                human_seats=human_seats,
+                decision_timeout_seconds=decision_timeout_seconds,
+                should_stop=should_stop,
+                free_mulligans=norm_free,
+                range_of_influence=norm_roi,
+            )
+        elif human_seats or decision_timeout_seconds is not None or should_stop is not None:
             provider = self.runner._open_game(
                 self.client,
                 scenario,
@@ -2406,6 +2571,9 @@ class FullGameBridgeSession:
 
 
 __all__ = [
+    "CARD_REPOSITORY_WARMUP_TIMEOUT_SECONDS",
+    "COLD_START_RETRY_ATTEMPTS",
+    "COLD_START_RETRY_BACKOFF_SECONDS",
     "FULL_GAME_DECISION_PROTOCOL_VERSION",
     "FULL_GAME_EVIDENCE_CLASS",
     "FULL_GAME_LANE",
@@ -2415,6 +2583,8 @@ __all__ = [
     "FULL_GAME_SHUTDOWN_UNACKED_EXIT",
     "FULL_GAME_STARTUP_ATTEMPTS",
     "FULL_GAME_STARTUP_BACKOFF_SECONDS",
+    "MAX_FREE_MULLIGANS",
+    "VALID_RANGE_OF_INFLUENCE",
     "XMAGE_FULL_GAME_COMMAND_ENV",
     "ExternalPilotDecisionPolicy",
     "FullGameBridgeClient",
@@ -2432,9 +2602,12 @@ __all__ = [
     "ProgressEntry",
     "XmageFullGameRunner",
     "_RuntimePilot",
+    "ensure_shared_card_repository",
     "full_game_protocol_id",
+    "is_cold_start_timeout",
     "is_startup_collision",
     "mana_payment_fit",
+    "normalize_table_options",
     "public_error",
     "public_full_game_errors",
     "validate_deck_construction",

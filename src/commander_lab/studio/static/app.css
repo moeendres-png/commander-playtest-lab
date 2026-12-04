@@ -143,8 +143,12 @@ code.cmd{white-space:pre-wrap;word-break:break-all;font-size:var(--fs-s)}
 .mission-control{margin-bottom:var(--s3)}
 .mission-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--s3);margin-top:var(--s2)}
 .mission-card{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-s);padding:var(--sp-3)}
-.mission-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2)}
+.mission-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2);flex-wrap:wrap}
+.mission-card-badges{display:inline-flex;align-items:center;gap:var(--sp-1);flex-wrap:wrap}
 .mission-card progress{width:100%}
+.mission-recent{margin-top:var(--s3);padding-top:var(--sp-3);border-top:1px solid var(--line)}
+.mission-recent-head{margin:0 0 var(--sp-2);font-size:var(--fs-m);color:var(--muted)}
+.mission-card.recent{background:color-mix(in srgb,var(--panel2) 70%,var(--panel))}
 .seat-curve-plot{display:block;width:100%;max-width:560px;height:auto;margin:var(--sp-1) 0}
 .seat-track{fill:var(--panel2)}
 .seat-bar{fill:var(--accent)}
