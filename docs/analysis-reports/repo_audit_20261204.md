@@ -93,6 +93,17 @@ Ranked by cost of being wrong. All are `CODE_DERIVED` unless noted.
    `.claude/hooks/session-start.sh` runs an unpinned `pip install --upgrade pip`;
    `placement_analysis.py` (497 lines) has no importer in `src` (check #1975 before removal);
    no Mage.Tests regression test for the `Combat` change (coverage lives in the bridge tests).
+   Status of item 7 on 2026-12-04: the Python items (unreadable resume log, 404 for an orphan
+   revision, `--help` of the manifest script, the session hook) were fixed in #2098. The three
+   bridge items stay open on purpose, each with its reason: `awaitPriorityPause` belongs to the
+   mid-game `XmageGameManager`, not to the Studio full-game path, and the race has no reproduction
+   (`UNKNOWN`); the raw engine exception text in the failure detail of `XmageFullGameSession` has no
+   proven path to a pilot or off the machine (sink `UNKNOWN`, no evidence of a leak), and a change
+   would alter every failure record; the redactor's per-game maps are released by `forgetGame`
+   and the other per-process maps are bounded by the games of one process (9 per JVM in the
+   Studio). None of them has a
+   test that fails today, so none can pass the bridge gate as a fix; they are re-opened by a
+   reproduction, not by this list.
 8. **Not wired but harmless**: 18 superseded repin test files (106 passed, 76 skipped by design at
    the current pin) stay; `midgame_rows.py` (5.7k lines) and `knowledge_projection.py` (3.8k)
    are complexity hot spots named by qualification records, so a split needs impact adjudication.
@@ -114,29 +125,34 @@ and `combat.py:134` (seed determinism, `UNKNOWN`), the 1166 documents beyond pin
 
 ## Follow-up decisions (2026-12-04, Lead under the Owner's standing go "Mach weiter nach deinen Empfehlungen")
 
-Done: pod-matrix mixing flag (#2096), mutation credit from the surefire report (#2095).
+Done: pod-matrix mixing flag (#2096), mutation credit from the surefire report (#2095), small audit fixes (#2098), loss placement and reason (#2099), blocker round cap (#2104).
 
-1. **Loss placement and reason: no bridge change now.** Checked consumers. The evidence path does
-   not read the frame fields: `finishing_scores()` in `full_game_comparison.py` ranks the result
-   `outcomes` by `lost_on_turn`, and `placement_analysis.py` reads the `lost` flags over the frame
-   sequence. The only reader of the bridge's `placement` is the PLAY UI (`board_ux.js`), so this is
-   a display defect (P2), not an evidence defect. Fixed on the UI side: with two or more lost seats
-   the placement is shown as unknown (`null`), not as the repeated `alive + 1`; the director chair
-   no longer drifts when a second seat loses. The bridge still publishes the guessed values and
-   `lossReasonFor` still has no branch for commander damage (it reads `effect_or_concede`). The real
-   fix (record the engine's loss order and cause, else publish `null`) is a `BEHAVIOUR` change under
-   the Studio bridge gate and waits until the closing package of E21 (epoch 27a179f09691) is
-   published: any merged change under `engine-bridge/` turns `bridge_qualification()` into
-   `BRIDGE_AHEAD_OF_QUALIFICATION`. A per-game cache inside the static redactor is not the way: the
-   public view feeds the transcript hash, and copies, resume and the midgame bridges would each
-   rebuild it.
-2. **Blocker re-ask livelock: no cap now.** A cap is a bridge change (same hold as above) and the
-   `Combat` fix lives in the engine fork (a push there is the Owner's). Bounded today: a stuck game
-   in a series runs into the chunk time limit and is recorded as a failed game
-   (`TimeoutExpired`, `simulations.py`), never as a result. The #1628 gaps stay P3. If a cap is
-   built later it is a `NEUTRAL` bridge change that fails the game as a classified failure and
-   never picks "no blocks" for the seat, with a test that reproduces a re-ask loop on the BEFORE
-   bridge; without a reproduction it cannot pass the gate.
+1. **Loss placement and reason: fixed in the bridge (#2099, `BEHAVIOUR`).** The first decision of
+   this section (hold until the closing package of E21) was replaced the same day: the Owner asked
+   for the recommended fixes to be done now ("nichts aufschieben"), and the E21 package is cut
+   from the sealed commit, not from `main`. What changed: `XmageFullGameStateRedactor.recordLosses`
+   freezes each lost player's place when the loss is first seen (players first seen lost together
+   share a place), `placement` is published only from that record, and `loss_reason` names
+   `commander_damage` (CR 704.6c) before the library check. The earlier worry that a per-game cache
+   in the static redactor would feed the transcript hash did not hold: on the 36-game reference set
+   the semantic hash is identical 36/36, and with only `placement` and `loss_reason` removed from
+   the frame digest the frames are identical 36/36 (unstripped they differ 36/36, as declared). The
+   evidence path never read these fields (`finishing_scores()` ranks the result `outcomes` by
+   `lost_on_turn`; `placement_analysis.py` reads the `lost` flags); the only reader is the PLAY UI
+   (`board_ux.js`), which keeps showing equal or missing places as unknown. `UNKNOWN`: views built
+   outside the decision controller (mid-game restoration) carry no place; losses that follow each
+   other with no decision request between them share one place; a later relabel of `loss_reason`
+   after a commander's owner leaves is unlikely in the pin but untested. `main` is now
+   `BRIDGE_AHEAD_OF_QUALIFICATION` (visible state, as `AGENTS.md` section 10 prescribes).
+2. **Blocker re-ask livelock: capped in the bridge (#2104, `NEUTRAL`).** The bridge counts the
+   engine's block declaration rounds per defender and turn and fails the game with the classified
+   failure `BLOCKER_REASK_LIMIT` past 64 rounds; it never picks "no blocks" for the seat. The
+   reference set is identical (hashes and frames 36/36). Honest limit: no card scenario in the
+   pinned engine reaches the cap (the menace case of #1628 is fixed in the pin), so the cap is
+   tested at the counter on a real restored game and its end-to-end path is `UNKNOWN`; the
+   gate's "fails on BEFORE" can only be met structurally. The `Combat` fix in the engine fork is
+   already in the pin. Still open from #1628 (P3, no reproduction): voluntary blockers and no
+   livelock detector on the human block path (`Combat.selectBlockers`).
 3. **Tactical oracle: kept as is.** It already fails closed on non-boolean flags and on input keys
    it does not model (#734); the `True` defaults are explicit in the primitives, not a missing-field
    pass. `ALLOW_TACTICAL_ORACLE_FALLBACK` defaults to `false` and both workflows that set it use
