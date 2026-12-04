@@ -15,6 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree
 
 from commander_lab.semantic_replay.comparator import compare_tapes
 from commander_lab.semantic_replay.divergence import DivergenceClass, ReplayDivergence
@@ -113,6 +114,31 @@ def _mutate_real_tape(tape: dict[str, Any], mutation_id: str) -> tuple[dict[str,
         return mutated, len(steps)
 
     raise KeyError(f"unknown mutation: {mutation_id}")
+
+
+def surefire_testcase_passed(
+    report: Path, *, classname: str, test_name: str, not_before: float | None = None
+) -> bool:
+    """True only when a Maven surefire report holds this testcase and it ran clean.
+
+    A missing or unreadable report, a missing or renamed testcase, and a testcase with a
+    skipped, failure or error child are all False (UNKNOWN is not a kill). With ``not_before``
+    a report older than that mtime is stale evidence and is False too.
+    """
+    try:
+        if not_before is not None and report.stat().st_mtime < not_before:
+            return False
+        root = ElementTree.parse(report).getroot()
+    except (OSError, ElementTree.ParseError):
+        return False
+    cases = [
+        case
+        for case in root.iter("testcase")
+        if case.get("classname") == classname and case.get("name") == test_name
+    ]
+    if len(cases) != 1:
+        return False
+    return not any(child.tag in {"skipped", "failure", "error"} for child in cases[0])
 
 
 def run_meta_verification(
