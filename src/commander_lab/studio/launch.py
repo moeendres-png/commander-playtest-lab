@@ -1052,6 +1052,8 @@ def start_game(
     seed: int,
     style: float | None = None,
     seat_styles: Sequence[float] | None = None,
+    free_mulligans: int | None = None,
+    range_of_influence: str | None = None,
 ) -> str:
     """Start the game process and return the id of the game it records.
 
@@ -1059,6 +1061,9 @@ def start_game(
     (it stays in the Studio data folder). Raises ``KeyError`` for an unknown revision or
     opponent and ``RuntimeError`` when the engine is not set up.
     """
+    from commander_lab.engine.rules.full_game import normalize_table_options
+
+    norm_free, norm_roi = normalize_table_options(free_mulligans, range_of_influence)
     game_id, deck_paths = prepare_table_deck_paths(
         store,
         data_folder,
@@ -1078,6 +1083,10 @@ def start_game(
     if seat_styles:
         for idx, s in enumerate(seat_styles, start=1):
             command += ["--seat-style", f"{idx}:{s}"]
+    if norm_free is not None:
+        command += ["--free-mulligans", str(norm_free)]
+    if norm_roi is not None:
+        command += ["--range-of-influence", norm_roi]
     folder = games_folder(data_folder)
     with (folder / f"{game_id}.out").open("w", encoding="utf-8") as output:
         process = subprocess.Popen(

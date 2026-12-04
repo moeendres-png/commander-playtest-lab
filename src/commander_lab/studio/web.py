@@ -345,6 +345,8 @@ class GameBody(BaseModel):
     human_seats: list[int] | None = None
     decision_timeout_seconds: int = Field(default=0, ge=0, le=86_400)
     ai_delay_ms: int = Field(default=play.DEFAULT_AI_DELAY_MS, ge=0, le=5_000)
+    free_mulligans: int | None = Field(default=None, ge=0, le=7)
+    range_of_influence: Literal["ALL", "ONE", "TWO"] | None = None
 
 
 class PlayDecisionBody(BaseModel):
@@ -3433,6 +3435,11 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                     if body.seat_styles
                     else None
                 )
+                table_opts: dict[str, object] = {}
+                if body.free_mulligans is not None:
+                    table_opts["free_mulligans"] = body.free_mulligans
+                if body.range_of_influence is not None:
+                    table_opts["range_of_influence"] = body.range_of_influence
                 return play_manager.start_game(
                     games_home(),
                     deck_paths,
@@ -3443,7 +3450,13 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                     game_id=game_id,
                     style=body.style,
                     seat_styles=seat_styles_map,
+                    **table_opts,  # type: ignore[arg-type]
                 )
+            launch_opts: dict[str, object] = {}
+            if body.free_mulligans is not None:
+                launch_opts["free_mulligans"] = body.free_mulligans
+            if body.range_of_influence is not None:
+                launch_opts["range_of_influence"] = body.range_of_influence
             game_id = launch.start_game(
                 store,
                 games_home(),
@@ -3452,6 +3465,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 seed=body.seed,
                 style=body.style,
                 seat_styles=body.seat_styles,
+                **launch_opts,  # type: ignore[arg-type]
             )
             return {"game_id": game_id}
         except KeyError as error:

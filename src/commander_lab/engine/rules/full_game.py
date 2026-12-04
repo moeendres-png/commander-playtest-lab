@@ -88,6 +88,37 @@ class FullGameCancelled(FullGameConformanceError):
     """The caller stopped a game before it was created (``should_stop`` of ``create_game``)."""
 
 
+VALID_RANGE_OF_INFLUENCE: frozenset[str] = frozenset({"ALL", "ONE", "TWO"})
+MAX_FREE_MULLIGANS = 7
+
+
+def normalize_table_options(
+    free_mulligans: int | None = None,
+    range_of_influence: str | None = None,
+) -> tuple[int | None, str | None]:
+    """Validate optional XMage table overrides for ``create_full_game`` (Refs #2100).
+
+    ``None`` leaves the Rules Core's own Commander default intact (0 free mulligans for 2 seats,
+    1 for 3+ seats; range of influence ``ALL``). Invalid overrides fail closed with ``ValueError``.
+    """
+    norm_free: int | None = None
+    if free_mulligans is not None:
+        if isinstance(free_mulligans, bool) or not isinstance(free_mulligans, int):
+            raise ValueError("free_mulligans must be an integer between 0 and 7")
+        if free_mulligans < 0 or free_mulligans > MAX_FREE_MULLIGANS:
+            raise ValueError(f"free_mulligans must be between 0 and {MAX_FREE_MULLIGANS}")
+        norm_free = free_mulligans
+    norm_roi: str | None = None
+    if range_of_influence is not None:
+        if not isinstance(range_of_influence, str):
+            raise ValueError("range_of_influence must be one of ALL, ONE, TWO")
+        candidate = range_of_influence.strip().upper()
+        if candidate not in VALID_RANGE_OF_INFLUENCE:
+            raise ValueError("range_of_influence must be one of ALL, ONE, TWO")
+        norm_roi = candidate
+    return norm_free, norm_roi
+
+
 ClaimEvidenceStatus = Literal[
     "OBSERVED",
     "CODE_DERIVED",
@@ -1379,12 +1410,15 @@ class XmageFullGameRunner:
         scenario: FutureXmageScenario,
         decks: tuple[RulesDeckInput, ...],
         pilots: tuple[FullGamePilotBinding, ...],
+        free_mulligans: int | None = None,
+        range_of_influence: str | None = None,
     ) -> FullGameConformanceResult:
         command = self.command
         if command is None:
             raise FullGameConformanceError(
                 f"full-game bridge is not configured; set {XMAGE_FULL_GAME_COMMAND_ENV}"
             )
+        norm_free, norm_roi = normalize_table_options(free_mulligans, range_of_influence)
         policy = self.decision_policy(scenario, decks, pilots)
         audit = FullGameHiddenInformationAudit()
         self._hidden_audit = audit
@@ -1396,7 +1430,16 @@ class XmageFullGameRunner:
             private_card_repository=self.private_card_repository,
             shutdown_grace_seconds=self.shutdown_grace_seconds,
         ) as client:
-            provider = self._open_game(client, scenario, decks)
+            if norm_free is not None or norm_roi is not None:
+                provider = self._open_game(
+                    client,
+                    scenario,
+                    decks,
+                    free_mulligans=norm_free,
+                    range_of_influence=norm_roi,
+                )
+            else:
+                provider = self._open_game(client, scenario, decks)
             try:
                 _decision_count, _, terminal = self._drive(client, policy, stop_after=None)
             finally:
@@ -1732,12 +1775,16 @@ class XmageFullGameRunner:
         human_seats: Sequence[int] = (),
         decision_timeout_seconds: int | None = None,
         should_stop: Callable[[], bool] | None = None,
+        free_mulligans: int | None = None,
+        range_of_influence: str | None = None,
     ) -> ProviderIdentityWire:
         """Enter the lane, check the handshake, import the decks and create the game.
 
-        ``human_seats`` and ``decision_timeout_seconds`` go into ``create_full_game`` only when
-        given (a game with seats answered from outside, PLAY); ``should_stop`` is asked before
-        each deck import and before the game is created and raises ``FullGameCancelled``."""
+        ``human_seats``, ``decision_timeout_seconds``, ``free_mulligans`` and
+        ``range_of_influence`` go into ``create_full_game`` only when given; ``should_stop`` is
+        asked before each deck import and before the game is created and raises
+        ``FullGameCancelled``."""
+        norm_free, norm_roi = normalize_table_options(free_mulligans, range_of_influence)
         started = cast(StartEngineWire, client.request("start_engine"))
         if started.get("lane") != FULL_GAME_LANE:
             raise FullGameConformanceError("bridge did not enter explicit full-game lane")
@@ -1773,6 +1820,10 @@ class XmageFullGameRunner:
             create_payload["human_seats"] = sorted({int(seat) for seat in human_seats})
         if decision_timeout_seconds is not None:
             create_payload["decision_timeout_seconds"] = int(decision_timeout_seconds)
+        if norm_free is not None:
+            create_payload["free_mulligans"] = norm_free
+        if norm_roi is not None:
+            create_payload["range_of_influence"] = norm_roi
         created = client.request("create_full_game", create_payload)
         if created.get("player_count") != player_count or created.get("seed") != scenario.seed:
             raise FullGameConformanceError(
@@ -2467,15 +2518,30 @@ class FullGameBridgeSession:
         human_seats: Sequence[int] = (),
         decision_timeout_seconds: int | None = None,
         should_stop: Callable[[], bool] | None = None,
+        free_mulligans: int | None = None,
+        range_of_influence: str | None = None,
     ) -> FullGameMatch:
         """Enter the full-game lane, check the handshake, import the decks and create the game
         of ``scenario`` (``policy`` from :meth:`XmageFullGameRunner.decision_policy`).
 
         ``human_seats``: seats whose decisions come from outside (the engine waits for them,
-        ``decision_timeout_seconds`` long, 0 = unlimited); both are sent only when given.
-        ``should_stop`` is asked between the deck imports; ``True`` raises
+        ``decision_timeout_seconds`` long, 0 = unlimited); ``free_mulligans`` and
+        ``range_of_influence`` override XMage's Commander table defaults; all are sent only
+        when given. ``should_stop`` is asked between the deck imports; ``True`` raises
         ``FullGameCancelled`` before the game exists."""
-        if human_seats or decision_timeout_seconds is not None or should_stop is not None:
+        norm_free, norm_roi = normalize_table_options(free_mulligans, range_of_influence)
+        if (
+            human_seats
+            or decision_timeout_seconds is not None
+            or should_stop is not None
+            or norm_free is not None
+            or norm_roi is not None
+        ):
+            extra: dict[str, object] = {}
+            if norm_free is not None:
+                extra["free_mulligans"] = norm_free
+            if norm_roi is not None:
+                extra["range_of_influence"] = norm_roi
             provider = self.runner._open_game(
                 self.client,
                 scenario,
@@ -2483,6 +2549,7 @@ class FullGameBridgeSession:
                 human_seats=human_seats,
                 decision_timeout_seconds=decision_timeout_seconds,
                 should_stop=should_stop,
+                **extra,  # type: ignore[arg-type]
             )
         else:
             # without options the hook is called as before (a runner hook with the old
@@ -2517,6 +2584,8 @@ __all__ = [
     "FULL_GAME_SHUTDOWN_UNACKED_EXIT",
     "FULL_GAME_STARTUP_ATTEMPTS",
     "FULL_GAME_STARTUP_BACKOFF_SECONDS",
+    "MAX_FREE_MULLIGANS",
+    "VALID_RANGE_OF_INFLUENCE",
     "XMAGE_FULL_GAME_COMMAND_ENV",
     "ExternalPilotDecisionPolicy",
     "FullGameBridgeClient",
@@ -2539,6 +2608,7 @@ __all__ = [
     "is_cold_start_timeout",
     "is_startup_collision",
     "mana_payment_fit",
+    "normalize_table_options",
     "public_error",
     "public_full_game_errors",
     "validate_deck_construction",
