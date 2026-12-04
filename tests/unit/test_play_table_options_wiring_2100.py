@@ -170,12 +170,55 @@ def test_game_body_validates_table_options() -> None:
     with pytest.raises(ValueError):
         GameBody(revision_id="rev-1", opponent_ids=["opp-1"], seed=12, free_mulligans=9)
     with pytest.raises(ValueError):
+        GameBody(revision_id="rev-1", opponent_ids=["opp-1"], seed=12, free_mulligans=True)
+    with pytest.raises(ValueError):
+        GameBody(revision_id="rev-1", opponent_ids=["opp-1"], seed=12, free_mulligans=False)
+    with pytest.raises(ValueError):
+        GameBody.model_validate_json(
+            '{"revision_id":"rev-1","opponent_ids":["opp-1"],"seed":12,"free_mulligans":true}'
+        )
+    with pytest.raises(ValueError):
+        GameBody.model_validate_json(
+            '{"revision_id":"rev-1","opponent_ids":["opp-1"],"seed":12,"free_mulligans":false}'
+        )
+    with pytest.raises(ValueError):
         GameBody(
             revision_id="rev-1",
             opponent_ids=["opp-1"],
             seed=12,
             range_of_influence="INVALID",  # type: ignore[arg-type]
         )
+
+
+def test_games_frame_of_preserves_boolean_in_range() -> None:
+    from commander_lab.studio.games import frame_of
+
+    frame = frame_of(
+        0,
+        {
+            "decision_id": "d-1",
+            "seat": 0,
+            "decision_class": "priority",
+            "prompt": "Pass",
+            "pilot_state": {
+                "turn": 1,
+                "phase": "PRECOMBAT_MAIN",
+                "step": "PRECOMBAT_MAIN",
+                "active_player_id": "p0",
+                "players": [
+                    {"seat": 0, "player_id": "p0", "life": 40, "in_range": True},
+                    {"seat": 1, "player_id": "p1", "life": 40, "in_range": False},
+                    {"seat": 2, "player_id": "p2", "life": 40},
+                ],
+            },
+        },
+        {"selected_option_ids": ["pass"]},
+    )
+    players = frame["players"]
+    assert isinstance(players, list)
+    assert players[0]["in_range"] is True
+    assert players[1]["in_range"] is False
+    assert "in_range" not in players[2]
 
 
 def test_launch_start_game_appends_table_option_cli_flags(
@@ -369,7 +412,7 @@ src = src.replace(/\\nstart\\(\\);\\s*$/, "\\n");
 const make = new Function(
   "document", "window", "location", "history", "fetch", "localStorage", "sessionStorage",
   "setTimeout", "clearTimeout", "requestAnimationFrame",
-  src + "\\n;return { newGame, rematchLastTable, readLastTable };"
+  src + "\\n;return { state, newGame, rematchLastTable, readLastTable, pilotStateToFrame, seatPanel };"
 );
 const page = make(
   document, window, window.location, { replaceState() {} }, fetchStub, localStorage,
@@ -392,19 +435,52 @@ const page = make(
 
   await page.rematchLastTable();
 
-  const partieSrc = fs.readFileSync(path.join(staticDir, "partie.js"), "utf8");
-  const wiredBadge = partieSrc.includes("StudioSeatPlate.renderOutOfRangeBadge(h, player)");
+  // Drive pilotStateToFrame -> seatPanel end-to-end with in_range: false vs true vs omitted
+  page.state.header = {
+    seats: [
+      { seat: 0, deck_id: "d0", commanders: ["Chulane"], pilot: "Mensch" },
+      { seat: 1, deck_id: "d1", commanders: ["Kinnan"], pilot: "KI" },
+      { seat: 2, deck_id: "d2", commanders: ["Tymna"], pilot: "KI" },
+      { seat: 3, deck_id: "d3", commanders: ["Kraum"], pilot: "KI" },
+    ],
+  };
+  const frame = page.pilotStateToFrame({
+    seat: 0,
+    decision_class: "priority",
+    prompt: "Pass",
+    pilot_state: {
+      turn: 1,
+      phase: "PRECOMBAT_MAIN",
+      step: "PRECOMBAT_MAIN",
+      active_player_id: "p0",
+      players: [
+        { seat: 0, player_id: "p0", life: 40, in_range: true, battlefield: [], graveyard: [], command: [], exile: [] },
+        { seat: 1, player_id: "p1", life: 40, in_range: true, battlefield: [], graveyard: [], command: [], exile: [] },
+        { seat: 2, player_id: "p2", life: 40, in_range: false, battlefield: [], graveyard: [], command: [], exile: [] },
+        { seat: 3, player_id: "p3", life: 40, battlefield: [], graveyard: [], command: [], exile: [] },
+      ],
+    },
+  });
+  const panelOut = page.seatPanel(frame.players[2], frame, {});
+  const panelIn = page.seatPanel(frame.players[1], frame, {});
+  const panelAbsent = page.seatPanel(frame.players[3], frame, {});
+  const outBadges = panelOut.findAll((el) => el.attrs && el.attrs["data-out-of-range"] === "true");
+  const inBadges = panelIn.findAll((el) => el.attrs && el.attrs["data-out-of-range"] === "true");
+  const absentBadges = panelAbsent.findAll((el) => el.attrs && el.attrs["data-out-of-range"] === "true");
+
   console.log(JSON.stringify({
     posts,
     restoredFree: freeSel2.value,
     restoredRoi: roiSel2.value,
-    wiredBadge,
+    frameInRanges: frame.players.map((p) => p.in_range ?? null),
+    outBadgeTexts: outBadges.map((el) => el.textContent),
+    inBadgeCount: inBadges.length,
+    absentBadgeCount: absentBadges.length,
   }));
 })().catch((err) => { console.error(err); process.exit(1); });
 """.replace("__STATIC_DIR__", json.dumps(str(STATIC_DIR)))
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     data = json.loads(proc.stdout.strip().splitlines()[-1])
-    assert data["wiredBadge"] is True
     assert data["restoredFree"] == "1"
     assert data["restoredRoi"] == "ONE"
     assert len(data["posts"]) == 2
@@ -412,6 +488,10 @@ const page = make(
     assert data["posts"][0]["range_of_influence"] == "ONE"
     assert data["posts"][1]["free_mulligans"] == 1
     assert data["posts"][1]["range_of_influence"] == "ONE"
+    assert data["frameInRanges"] == [True, True, False, None]
+    assert data["outBadgeTexts"] == ["Out of range"]
+    assert data["inBadgeCount"] == 0
+    assert data["absentBadgeCount"] == 0
 
 
 def test_interactive_session_forwards_prepared_table_options(

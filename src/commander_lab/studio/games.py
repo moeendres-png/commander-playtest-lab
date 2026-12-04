@@ -152,6 +152,8 @@ def _player(player: Mapping[str, object]) -> dict[str, object]:
         "exile_count": _whole(player.get("exile_count")) or len(exile_cards),
         "exile": exile_cards,
     }
+    if isinstance(player.get("in_range"), bool):
+        row["in_range"] = player["in_range"]
     if "hand" in player:
         row["hand"] = [_card_name(card) for card in _items(player.get("hand"))]
     pool = player.get("mana_pool")

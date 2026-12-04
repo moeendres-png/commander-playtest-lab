@@ -345,7 +345,7 @@ class GameBody(BaseModel):
     human_seats: list[int] | None = None
     decision_timeout_seconds: int = Field(default=0, ge=0, le=86_400)
     ai_delay_ms: int = Field(default=play.DEFAULT_AI_DELAY_MS, ge=0, le=5_000)
-    free_mulligans: int | None = Field(default=None, ge=0, le=7)
+    free_mulligans: StrictInt | None = Field(default=None, ge=0, le=7)
     range_of_influence: Literal["ALL", "ONE", "TWO"] | None = None
 
 

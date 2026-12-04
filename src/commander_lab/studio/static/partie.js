@@ -2217,6 +2217,7 @@ function pilotStateToFrame(pending) {
       exile: (p.exile || []).map(cardName),
       exile_ids: (p.exile || []).map(objectIdOf)
     };
+    if (typeof p.in_range === "boolean") row.in_range = p.in_range;
     if (Array.isArray(p.hand)) { row.hand = p.hand.map(cardName); row.hand_ids = p.hand.map(objectIdOf); }
     if (p.mana_pool && typeof p.mana_pool === "object") row.mana_pool = p.mana_pool;
     return row;
@@ -5931,10 +5932,14 @@ async function rematchLastTable() {
       body.decision_timeout_seconds = 0; // explicit: unlimited, the bridge default of 120 s must not apply
       body.ai_delay_ms = Number($("speed").value);
     }
-    const savedFree = saved.freeMulligans !== undefined && saved.freeMulligans !== null && saved.freeMulligans !== ""
-      ? Math.max(0, Math.min(7, Math.floor(Number(saved.freeMulligans))))
+    const rawSavedFree = saved.freeMulligans;
+    const parsedSavedFree = (rawSavedFree !== undefined && rawSavedFree !== null && rawSavedFree !== "" && typeof rawSavedFree !== "boolean")
+      ? Number(rawSavedFree)
+      : NaN;
+    const savedFree = Number.isFinite(parsedSavedFree)
+      ? Math.max(0, Math.min(7, Math.floor(parsedSavedFree)))
       : null;
-    if (savedFree !== null && Number.isFinite(savedFree)) body.free_mulligans = savedFree;
+    if (savedFree !== null) body.free_mulligans = savedFree;
     const savedRange = typeof StudioSeatPlate !== "undefined" && StudioSeatPlate.normalizeTableOptions
       ? StudioSeatPlate.normalizeTableOptions({ rangeOfInfluence: saved.rangeOfInfluence }).rangeOfInfluence
       : (["ALL", "ONE", "TWO"].includes(String(saved.rangeOfInfluence || "ALL").toUpperCase())
