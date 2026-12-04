@@ -1922,11 +1922,7 @@ function seatPanel(player, frame) {
     chips: typeof StudioSeatPlate !== "undefined" ? StudioSeatPlate.markRises(StudioSeatPlate.damageChips(commanderInfo ? commanderInfo.received : []), player.seat) : [],
     hasMatrix: Boolean(frame.commanders),
     onMatrix: () => showCommanderMatrix(frame),
-    statusNodes: [
-      tickerHit ? h("span", { class: "pill bad ticker-lethal-chip", "data-ticker-lethal": String(player.seat), title: tickerHit.lethalText }, `💀 ${tickerHit.sumText}`) : null,
-      typeof StudioSeatPlate !== "undefined" && StudioSeatPlate.renderOutOfRangeBadge ? StudioSeatPlate.renderOutOfRangeBadge(h, player) : null,
-      ...shownStatus.map((entry) => entry[1])
-    ].filter(Boolean),
+    statusNodes: [tickerHit ? h("span", { class: "pill bad ticker-lethal-chip", "data-ticker-lethal": String(player.seat), title: tickerHit.lethalText }, `💀 ${tickerHit.sumText}`) : null, typeof StudioSeatPlate !== "undefined" && StudioSeatPlate.renderOutOfRangeBadge ? StudioSeatPlate.renderOutOfRangeBadge(h, player) : null, ...shownStatus.map((entry) => entry[1])].filter(Boolean),
     maxChips: narrowPlate ? 1 : 2,
     extraNodes: [poolNode, grudgeNode].filter(Boolean),
     pickNode: seatAnswerable ? h("button", {

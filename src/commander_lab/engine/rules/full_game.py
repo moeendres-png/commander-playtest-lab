@@ -2530,18 +2530,7 @@ class FullGameBridgeSession:
         when given. ``should_stop`` is asked between the deck imports; ``True`` raises
         ``FullGameCancelled`` before the game exists."""
         norm_free, norm_roi = normalize_table_options(free_mulligans, range_of_influence)
-        if (
-            human_seats
-            or decision_timeout_seconds is not None
-            or should_stop is not None
-            or norm_free is not None
-            or norm_roi is not None
-        ):
-            extra: dict[str, object] = {}
-            if norm_free is not None:
-                extra["free_mulligans"] = norm_free
-            if norm_roi is not None:
-                extra["range_of_influence"] = norm_roi
+        if norm_free is not None or norm_roi is not None:
             provider = self.runner._open_game(
                 self.client,
                 scenario,
@@ -2549,7 +2538,17 @@ class FullGameBridgeSession:
                 human_seats=human_seats,
                 decision_timeout_seconds=decision_timeout_seconds,
                 should_stop=should_stop,
-                **extra,  # type: ignore[arg-type]
+                free_mulligans=norm_free,
+                range_of_influence=norm_roi,
+            )
+        elif human_seats or decision_timeout_seconds is not None or should_stop is not None:
+            provider = self.runner._open_game(
+                self.client,
+                scenario,
+                decks,
+                human_seats=human_seats,
+                decision_timeout_seconds=decision_timeout_seconds,
+                should_stop=should_stop,
             )
         else:
             # without options the hook is called as before (a runner hook with the old

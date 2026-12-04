@@ -17,6 +17,7 @@ from commander_lab.engine.rules.full_game import (
     normalize_table_options,
 )
 from commander_lab.models import RulesDeckInput
+from commander_lab.qualification.current_boundary.bridge_launcher import canonical_xmage_engine_pin
 from commander_lab.studio import launch, play
 from commander_lab.studio.play import _with_hash, prepare_game
 from commander_lab.studio.web import GameBody
@@ -62,7 +63,7 @@ def test_open_game_and_create_game_forward_table_options_only_when_given() -> No
         seat=1,
         scenario_id="s-table-opts",
         seed=42,
-        xmage_commit="a321e213c9bec166544153675ec720fcb0fa5b94",
+        xmage_commit=canonical_xmage_engine_pin(),
         bridge_version="0.1",
         pilot_identity="GenericCommanderPilot",
         pilot_version="1.0.0",
@@ -384,7 +385,7 @@ const fetchStub = async (url, opts) => {
   const method = (opts && opts.method) || "GET";
   if (url === "/api/table") {
     return okJson({
-      engine: { ready: true, pin: "a321e213c9bec166544153675ec720fcb0fa5b94" },
+      engine: { ready: true, pin: "deadbeef00000000000000000000000000000000" },
       decks: [{ name: "Chulane", branches: [{ revision_id: "rev@a", branch: "main", cards: 100 }] }],
       opponents: [
         { deck_id: "opp-1", name: "Opp 1", year: 2024, commanders: ["A"] },

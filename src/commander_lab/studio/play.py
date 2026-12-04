@@ -1173,20 +1173,29 @@ class InteractiveGameSession:
             raw_result = None
             with bridge:
                 try:
-                    create_extra: dict[str, object] = {}
-                    if self.prepared.free_mulligans is not None:
-                        create_extra["free_mulligans"] = self.prepared.free_mulligans
-                    if self.prepared.range_of_influence is not None:
-                        create_extra["range_of_influence"] = self.prepared.range_of_influence
-                    match = bridge.create_game(
-                        self.prepared.scenario,
-                        self.prepared.decks,
-                        policy,
-                        human_seats=sorted(self.human_seats),
-                        decision_timeout_seconds=self.decision_timeout_seconds,
-                        should_stop=self._shutdown_event.is_set,
-                        **create_extra,  # type: ignore[arg-type]
-                    )
+                    if (
+                        self.prepared.free_mulligans is not None
+                        or self.prepared.range_of_influence is not None
+                    ):
+                        match = bridge.create_game(
+                            self.prepared.scenario,
+                            self.prepared.decks,
+                            policy,
+                            human_seats=sorted(self.human_seats),
+                            decision_timeout_seconds=self.decision_timeout_seconds,
+                            should_stop=self._shutdown_event.is_set,
+                            free_mulligans=self.prepared.free_mulligans,
+                            range_of_influence=self.prepared.range_of_influence,
+                        )
+                    else:
+                        match = bridge.create_game(
+                            self.prepared.scenario,
+                            self.prepared.decks,
+                            policy,
+                            human_seats=sorted(self.human_seats),
+                            decision_timeout_seconds=self.decision_timeout_seconds,
+                            should_stop=self._shutdown_event.is_set,
+                        )
                 except FullGameCancelled:
                     match = None
                 if match is not None and not self._play(bridge, match, policy):
