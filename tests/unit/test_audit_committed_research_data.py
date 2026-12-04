@@ -27,6 +27,7 @@ _MODEL_VENDOR_RE = re.compile(
 _PERSONAL_NAME_RE = re.compile(
     r"\b(?:Moritz|Alen|Alens|Leon|Leons)\b|(?<=[:_])(?:alen|leon|moritz|ALEN|LEON)(?=[_-]|$)"
 )
+_OWNER_FIRST_NAME_ANYCASE_RE = re.compile(r"moritz", re.IGNORECASE)
 
 
 def _is_bytecode_cache(path: Path) -> bool:
@@ -225,7 +226,7 @@ def test_rating_v4_plan_scripts_and_data_contain_no_model_or_vendor_names() -> N
         (path.as_posix(), line_no)
         for path in v4_files
         for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1)
-        if _PERSONAL_NAME_RE.search(line)
+        if _PERSONAL_NAME_RE.search(line) or _OWNER_FIRST_NAME_ANYCASE_RE.search(line)
     ]
     assert name_hits == []
 
