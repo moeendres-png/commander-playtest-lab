@@ -1,6 +1,6 @@
 ---
 name: lab-review
-description: Review a diff (uncommitted, staged, a branch or a PR) the way the person who gets paged when it breaks would, for Commander Playtest Lab. Reads the code around the change, not only the hunks, and states per finding what goes wrong, the fix and the cost of leaving it. Use for a quick pre-commit or pre-merge pass; the fresh-context MATERIAL review of AGENTS.md section 10 still runs on the `reviewer` helper.
+description: Review a diff (uncommitted, staged, a branch or a PR) from the view of the engineer on call for it, for Commander Playtest Lab. Reads the code around the change, not only the hunks, and states per finding what goes wrong, the fix and the cost of leaving it. Use for a quick pre-commit or pre-merge pass; the fresh-context MATERIAL review of AGENTS.md section 10 still runs on the `reviewer` helper.
 argument-hint: "[uncommitted|staged|branch|PR number or link]"
 ---
 
