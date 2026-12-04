@@ -613,3 +613,60 @@ def test_the_run_list_and_the_pod_table_render_the_base_text() -> None:
     ).read_text(encoding="utf-8")
     assert "${runWinBaseText(run)}`" in app
     assert "${podWinBaseText(fig, agg.completed)}`" in app
+
+
+def _set_provenance(store: StudioStore, run_id: str, **fields: str | None) -> None:
+    for column, value in fields.items():
+        store.connection.execute(
+            f"UPDATE simulation_run SET {column} = ? WHERE run_id = ?",
+            (value, run_id),
+        )
+    store.connection.commit()
+
+
+def test_pod_matrix_flags_runs_of_different_pilot_pin_or_jar(tmp_path: Path) -> None:
+    """Audit 2026-12-04: runs of one pod and table that were played with different pilots or
+    bridge jars used to be summed into one row without a trace."""
+    store = StudioStore.open(tmp_path / "data")
+    try:
+        _insert_run(store, "r1", completed=12, wins=5.0, win_rate=0.5, drawn=2, decided=10)
+        _insert_run(store, "r2", completed=12, wins=6.0, win_rate=0.6, drawn=2, decided=10)
+        _set_provenance(store, "r1", pilot_fingerprint="fp-a", bridge_jar_sha256="jar-a")
+        _set_provenance(store, "r2", pilot_fingerprint="fp-b", bridge_jar_sha256="jar-a")
+        pods = builder.pod_matchup_matrix(store, [COMMANDER])["pods"]
+    finally:
+        store.close()
+    assert len(pods) == 1  # type: ignore[arg-type]
+    pod = pods[0]  # type: ignore[index]
+    assert pod["provenance_mixed"] is True
+    assert pod["provenance_mixed_fields"] == ["pilot_fingerprint"]
+    assert pod["pilot_fingerprints"] == ["fp-a", "fp-b"]
+    assert pod["bridge_jar_sha256s"] == ["jar-a"]
+    assert any("Gemischte Herkunft" in note for note in pod["hinweise"])
+
+
+def test_pod_matrix_a_run_without_stored_provenance_is_a_mix_not_a_match(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "data")
+    try:
+        _insert_run(store, "r1", completed=12, wins=5.0, win_rate=0.5, drawn=2, decided=10)
+        _insert_run(store, "r2", completed=12, wins=6.0, win_rate=0.6, drawn=2, decided=10)
+        _set_provenance(store, "r1", bridge_jar_sha256="jar-a")
+        pod = builder.pod_matchup_matrix(store, [COMMANDER])["pods"][0]  # type: ignore[index]
+    finally:
+        store.close()
+    assert pod["provenance_mixed_fields"] == ["bridge_jar_sha256"]
+
+
+def test_pod_matrix_uniform_provenance_is_not_flagged(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "data")
+    try:
+        _insert_run(store, "r1", completed=12, wins=5.0, win_rate=0.5, drawn=2, decided=10)
+        _insert_run(store, "r2", completed=12, wins=6.0, win_rate=0.6, drawn=2, decided=10)
+        for rid in ("r1", "r2"):
+            _set_provenance(store, rid, pilot_fingerprint="fp-a", bridge_jar_sha256="jar-a")
+        pod = builder.pod_matchup_matrix(store, [COMMANDER])["pods"][0]  # type: ignore[index]
+    finally:
+        store.close()
+    assert pod["provenance_mixed"] is False
+    assert pod["provenance_mixed_fields"] == []
+    assert not any("Gemischte Herkunft" in note for note in pod["hinweise"])
