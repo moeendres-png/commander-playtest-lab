@@ -79,3 +79,11 @@ Therefore the recommended sequence is:
 This gives the project a clean separation between product intent, current brownfield
 technical truth, architecture decisions, and executable work packets without prematurely
 creating the Production Repository or selecting a provider.
+
+## Project-written skills
+
+`lab-review` and `lab-audit` (2026-12-04, Owner choice on request) are written for this repository.
+The idea (review with the surrounding code, findings that say what goes wrong and what happens if
+left; an audit that maps entry points, data flow and load before ranking) follows the public
+`ponytail` skill set (MIT). No upstream text or code is copied, no hooks or install steps are taken
+over, and both skills are subordinate to `AGENTS.md`.
