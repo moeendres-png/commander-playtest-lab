@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Audit 2026-12-04 (the livelock class of Lab #1628): the engine asks for a defender's blocks
  * again after every declaration it rejects (CR 509.1c). The bridge bounds those rounds per
- * defender and turn: past {@link XmageFullGamePlayer#MAX_BLOCK_DECLARATION_ROUNDS} the game
+ * defender and combat (one declare-blockers step): past {@link XmageFullGamePlayer#MAX_BLOCK_DECLARATION_ROUNDS} the game
  * ends with the classified failure BLOCKER_REASK_LIMIT; the bridge never answers for the seat.
  *
  * <p>The cap is tested at the counter, on a real restored game: with the pinned engine no
@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class XmageMultiplayerBlockerReaskLimitTest {
 
     @Test
-    void theRoundsOfOneDefenderAndTurnAreBoundedAndOnlyThatPairIsCounted() {
+    void theRoundsOfOneDefenderAndCombatAreBoundedAndOnlyThatPairIsCounted() {
         List<XmageNativeStateRestoration.RequestedObject> objects = new ArrayList<>();
         objects.add(new XmageNativeStateRestoration.RequestedObject(
                 "obj:bf-P2-0-GrizzlyBears", "Grizzly Bears", "P2", "P2",
@@ -60,5 +60,10 @@ class XmageMultiplayerBlockerReaskLimitTest {
                 "the game is failed closed: " + payload);
         assertTrue(payload.getAsJsonObject("failure").toString().contains("BLOCKER_REASK_LIMIT"),
                 "the failure names the limit: " + payload.get("failure"));
+
+        // the next combat phase of the same turn is a new declare-blockers step: a new count
+        game.getState().increaseStepNum();
+        assertDoesNotThrow(() -> p2.noteBlockDeclarationRound(game, p2Id),
+                "an extra combat phase starts a new count");
     }
 }

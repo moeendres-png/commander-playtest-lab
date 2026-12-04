@@ -3179,7 +3179,8 @@ final class XmageFullGamePlayer extends PlayerImpl {
 
     /**
      * Upper bound on how often the engine may ask for one defender's blocks
-     * within one turn: it asks again after every declaration it rejects (an
+     * within one combat (one declare-blockers step; an extra combat phase of
+     * the same turn starts a new count): it asks again after every declaration it rejects (an
      * unmet "blocks if able" requirement, CR 509.1c). A pilot that keeps
      * answering the same rejected way, or a requirement the engine wrongly
      * believes satisfiable, would otherwise loop for as long as the game is
@@ -3192,7 +3193,10 @@ final class XmageFullGamePlayer extends PlayerImpl {
     private final Map<String, Integer> blockDeclarationRounds = new HashMap<>();
 
     void noteBlockDeclarationRound(Game game, UUID defendingPlayerId) {
-        String key = game.getState().getTurnNum() + ":" + defendingPlayerId;
+        // one declare-blockers step is one combat: its re-asks share the step number, the
+        // next combat phase of the same turn has its own
+        String key = game.getState().getTurnNum() + ":" + game.getState().getStepNum()
+                + ":" + defendingPlayerId;
         int rounds = blockDeclarationRounds.merge(key, 1, Integer::sum);
         if (rounds > MAX_BLOCK_DECLARATION_ROUNDS) {
             fail("BLOCKER_REASK_LIMIT",
