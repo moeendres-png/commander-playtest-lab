@@ -68,7 +68,12 @@ jobs:
           cache-dependency-path: pyproject.toml
       - name: Install runtime and test tools
         shell: pwsh
-        run: python -m pip install -e '.[dev,api]'
+        # fastapi 0.165.x calls opentelemetry's get_logger with positional arguments that
+        # opentelemetry-api 1.46 only accepts as keywords, so every request raises a TypeError
+        # (seen 2026-12-04 on this lane, whose range install picked the newest of both). The
+        # locked CI lanes pin fastapi 0.141.1 and are not affected. Remove the cap when a
+        # fastapi release works with the current opentelemetry-api.
+        run: python -m pip install -e '.[dev,api]' 'fastapi<0.165'
       - name: Assert clean checkout
         shell: pwsh
         run: |
