@@ -91,7 +91,7 @@ final class XmageFullGameStateRedactor {
      * Placement of each lost player, frozen when the loss is first observed
      * ({@link #recordLosses}): the number of players still in the game then,
      * plus one. Players first seen lost in the same observation share a place
-     * (a simultaneous loss, CR 104.4a). Keyed by game id like the maps above;
+     * (simultaneous loss, CR 704.3). Keyed by game id like the maps above;
      * read-only observation provenance, no Rules semantics.
      */
     private static final Map<String, Map<UUID, Integer>> LOSS_PLACEMENTS =

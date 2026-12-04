@@ -94,5 +94,6 @@ class XmageFullGameLossPlacementTest {
         assertEquals("life", p3.get("loss_reason").getAsString());
         assertFalse(row(view, 0).has("placement"), "a player still in has no place");
         assertFalse(row(view, 3).has("loss_reason"));
+        XmageFullGameStateRedactor.forgetGame(game.getId().toString());
     }
 }

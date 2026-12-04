@@ -198,6 +198,30 @@ class XmageCommanderDamageRestorationTest {
     }
 
     @Test
+    void twentyCommanderDamageOrDamageToAnotherPlayerIsNotTheLossReason() {
+        // P2 has 20 commander damage (not enough) and loses with an empty library; P3 took
+        // the 21 and lost to it. Each loser keeps its own reason (CR 704.6c is per player).
+        XmageNativeStateRestoration.Plan p = plan(
+                "loss-cd-control", 3, commanders(3, "Isamaru, Hound of Konda"),
+                List.of(damage("cmd:P1-A", "P2", 20), damage("cmd:P1-A", "P3", 21)),
+                List.of());
+        Arrived arrived = arrive(p, "loss-cd-control");
+        Player viewer = arrived.seats().get("P1");
+        Player p2 = arrived.seats().get("P2");
+        assertFalse(p2.hasLost(), "20 commander damage does not lose");
+        assertTrue(arrived.seats().get("P3").hasLost(), "21 does");
+        p2.getLibrary().clear();
+        p2.lost(arrived.game());
+        assertTrue(p2.hasLost());
+
+        JsonObject view = XmageFullGameStateRedactor.actorView(arrived.game(), viewer);
+        assertEquals("empty_library", playerRow(view, 1).get("loss_reason").getAsString(),
+                "20 commander damage is not the reason P2 lost");
+        assertEquals("commander_damage", playerRow(view, 2).get("loss_reason").getAsString());
+        XmageFullGameStateRedactor.forgetGame(arrived.game().getId().toString());
+    }
+
+    @Test
     void splitCommanderDamageDoesNotAggregateAndPartnersStayIndependent() {
         List<XmageNativeStateRestoration.RequestedCommander> split = List.of(
                 commander("cmd:P1-A", "Rograkh, Son of Rohgahh", "P1"),
