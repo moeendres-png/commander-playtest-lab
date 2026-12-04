@@ -110,6 +110,21 @@ console.log(JSON.stringify(summary));
     ]
 
 
+def test_post_game_summary_names_the_bridge_loss_reasons() -> None:
+    """Loss reasons the bridges emit (``empty_library`` in game frames, ``commander_damage``) have a label."""
+    board_ux_path = json.dumps(str(STATIC / "board_ux.js"))
+    out = _run_node(f"""
+const B = require({board_ux_path});
+const summary = B.formatPostGameSummary({{ players: [
+  {{ seat: 0, has_lost: true, loss_reason: "empty_library", placement: 3 }},
+  {{ seat: 1, has_lost: true, loss_reason: "commander_damage", placement: 2 }},
+  {{ seat: 2, has_lost: false }},
+] }});
+console.log(JSON.stringify(summary.placements.map((r) => r.lossLabel)));
+""")
+    assert out == ["Winner", "Commander damage 21", "Empty deck"]
+
+
 def test_director_chair_placement_is_unknown_once_a_second_seat_has_lost() -> None:
     board_ux_path = json.dumps(str(STATIC / "board_ux.js"))
     out = _run_node(f"""

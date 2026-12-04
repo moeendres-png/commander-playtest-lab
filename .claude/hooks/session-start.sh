@@ -23,7 +23,6 @@ lock_sha="$(sha256sum "${repo}/requirements/lock.txt" | cut -d' ' -f1)"
 if [ ! -x "${venv}/bin/python" ] || [ "$(cat "${stamp}" 2>/dev/null)" != "${lock_sha}" ]; then
   rm -rf "${venv}"
   python3.12 -m venv "${venv}"
-  "${venv}/bin/python" -m pip install -q --upgrade pip
   "${venv}/bin/python" -m pip install -q --require-hashes -r "${repo}/requirements/lock.txt"
   echo "${lock_sha}" > "${stamp}"
 fi

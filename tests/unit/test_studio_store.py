@@ -276,6 +276,19 @@ def test_validation_of_commanders_and_ownership(store: StudioStore) -> None:
     assert _codes(store, revision, owned_only=False) == set()
 
 
+def test_snapshot_of_an_unknown_or_orphan_revision_is_a_key_error(store: StudioStore) -> None:
+    """Audit 2026-12-04: card rows whose revision row is gone raised a TypeError (a 500 on the
+    export route); like an unknown id it is a KeyError (404)."""
+    with pytest.raises(KeyError):
+        lab_snapshot(store, "rev-unknown")
+    revision = create_revision(store, deck_id="orph", name="Orphan", cards=_legal_deck(store))
+    store.connection.execute("PRAGMA foreign_keys=OFF")
+    store.connection.execute("DELETE FROM deck_revision WHERE revision_id = ?", (revision,))
+    store.connection.commit()
+    with pytest.raises(KeyError):
+        lab_snapshot(store, revision)
+
+
 def test_snapshot_is_readable_by_the_lab_loader(store: StudioStore, tmp_path: Path) -> None:
     revision = create_revision(store, deck_id="test", name="Test deck", cards=_legal_deck(store))
     snapshot = lab_snapshot(store, revision)
