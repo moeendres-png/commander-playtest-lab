@@ -1922,7 +1922,7 @@ function seatPanel(player, frame) {
     chips: typeof StudioSeatPlate !== "undefined" ? StudioSeatPlate.markRises(StudioSeatPlate.damageChips(commanderInfo ? commanderInfo.received : []), player.seat) : [],
     hasMatrix: Boolean(frame.commanders),
     onMatrix: () => showCommanderMatrix(frame),
-    statusNodes: [tickerHit ? h("span", { class: "pill bad ticker-lethal-chip", "data-ticker-lethal": String(player.seat), title: tickerHit.lethalText }, `💀 ${tickerHit.sumText}`) : null, ...shownStatus.map((entry) => entry[1])].filter(Boolean),
+    statusNodes: [tickerHit ? h("span", { class: "pill bad ticker-lethal-chip", "data-ticker-lethal": String(player.seat), title: tickerHit.lethalText }, `💀 ${tickerHit.sumText}`) : null, typeof StudioSeatPlate !== "undefined" && StudioSeatPlate.renderOutOfRangeBadge ? StudioSeatPlate.renderOutOfRangeBadge(h, player) : null, ...shownStatus.map((entry) => entry[1])].filter(Boolean),
     maxChips: narrowPlate ? 1 : 2,
     extraNodes: [poolNode, grudgeNode].filter(Boolean),
     pickNode: seatAnswerable ? h("button", {
@@ -2213,6 +2213,7 @@ function pilotStateToFrame(pending) {
       exile: (p.exile || []).map(cardName),
       exile_ids: (p.exile || []).map(objectIdOf)
     };
+    if (typeof p.in_range === "boolean") row.in_range = p.in_range;
     if (Array.isArray(p.hand)) { row.hand = p.hand.map(cardName); row.hand_ids = p.hand.map(objectIdOf); }
     if (p.mana_pool && typeof p.mana_pool === "object") row.mana_pool = p.mana_pool;
     return row;
@@ -5927,6 +5928,20 @@ async function rematchLastTable() {
       body.decision_timeout_seconds = 0; // explicit: unlimited, the bridge default of 120 s must not apply
       body.ai_delay_ms = Number($("speed").value);
     }
+    const rawSavedFree = saved.freeMulligans;
+    const parsedSavedFree = (rawSavedFree !== undefined && rawSavedFree !== null && rawSavedFree !== "" && typeof rawSavedFree !== "boolean")
+      ? Number(rawSavedFree)
+      : NaN;
+    const savedFree = Number.isFinite(parsedSavedFree)
+      ? Math.max(0, Math.min(7, Math.floor(parsedSavedFree)))
+      : null;
+    if (savedFree !== null) body.free_mulligans = savedFree;
+    const savedRange = typeof StudioSeatPlate !== "undefined" && StudioSeatPlate.normalizeTableOptions
+      ? StudioSeatPlate.normalizeTableOptions({ rangeOfInfluence: saved.rangeOfInfluence }).rangeOfInfluence
+      : (["ALL", "ONE", "TWO"].includes(String(saved.rangeOfInfluence || "ALL").toUpperCase())
+          ? String(saved.rangeOfInfluence || "ALL").toUpperCase()
+          : "ALL");
+    if (savedRange !== "ALL") body.range_of_influence = savedRange;
     const made = await api("/api/games", "POST", body);
     writeLastTable({
       revision_id: saved.revision_id,
@@ -5935,6 +5950,8 @@ async function rematchLastTable() {
       opponents: oppList,
       ownStyle: ownStyleVal,
       oppStyles: oppStyleVals,
+      freeMulligans: savedFree,
+      rangeOfInfluence: savedRange,
     });
     await listGames(made.game_id);
     if (!made.interactive) setPlaying(true);
@@ -6053,6 +6070,29 @@ async function newGame(wantedRevision) {
   };
   const podButtons = table.pods ? Object.entries(table.pods).map(([name, ids]) =>
     h("button", { type: "button", onclick: () => applyPod(ids) }, `Pod: ${name}`)) : [];
+  // Table options enforced by XMage (#2081, Refs #2100): London free mulligans and range of influence.
+  const freeMulligans = h("select", { id: "new-free-mulligans", class: "table-option-pick" },
+    h("option", { value: "" }, "Commander default (0 for 2P, 1 for 3–6P)"),
+    h("option", { value: "0" }, "0 (no free mulligan)"),
+    h("option", { value: "1" }, "1 free mulligan"),
+    h("option", { value: "2" }, "2 free mulligans")
+  );
+  if (savedTable && savedTable.freeMulligans !== undefined && savedTable.freeMulligans !== null && ["0", "1", "2"].includes(String(savedTable.freeMulligans))) {
+    freeMulligans.value = String(savedTable.freeMulligans);
+  }
+  const rangeOfInfluence = h("select", { id: "new-range-of-influence", class: "table-option-pick" },
+    h("option", { value: "ALL" }, "All (whole table)"),
+    h("option", { value: "ONE" }, "1 (adjacent seats)"),
+    h("option", { value: "TWO" }, "2 (up to 2 seats away)")
+  );
+  const initialRange = savedTable && savedTable.rangeOfInfluence
+    ? (typeof StudioSeatPlate !== "undefined" && StudioSeatPlate.normalizeTableOptions
+        ? StudioSeatPlate.normalizeTableOptions({ rangeOfInfluence: savedTable.rangeOfInfluence }).rangeOfInfluence
+        : (["ALL", "ONE", "TWO"].includes(String(savedTable.rangeOfInfluence).toUpperCase())
+            ? String(savedTable.rangeOfInfluence).toUpperCase()
+            : "ALL"))
+    : "ALL";
+  rangeOfInfluence.value = initialRange;
   const seed = h("input", { type: "number", min: "0", max: "2000000000", value: String(Math.floor(Math.random() * 1000000)) });
   const go = h("button", { type: "button", class: "primary" }, "Start game");
   const note = h("div", { class: "muted" });
@@ -6081,6 +6121,12 @@ async function newGame(wantedRevision) {
         body.decision_timeout_seconds = 0; // explicit: unlimited, the bridge default of 120 s must not apply
         body.ai_delay_ms = Number($("speed").value);
       }
+      const chosenFree = freeMulligans.value === "" ? null : Number(freeMulligans.value);
+      if (chosenFree !== null && Number.isFinite(chosenFree)) body.free_mulligans = chosenFree;
+      const chosenRange = typeof StudioSeatPlate !== "undefined" && StudioSeatPlate.normalizeTableOptions
+        ? StudioSeatPlate.normalizeTableOptions({ seats: opponents.length + 1, rangeOfInfluence: rangeOfInfluence.value }).rangeOfInfluence
+        : rangeOfInfluence.value;
+      if (chosenRange && chosenRange !== "ALL") body.range_of_influence = chosenRange;
       const made = await api("/api/games", "POST", body);
       writeLastTable({
         revision_id: own.value,
@@ -6089,6 +6135,8 @@ async function newGame(wantedRevision) {
         opponents,
         ownStyle: Number(ownStyle.value),
         oppStyles,
+        freeMulligans: chosenFree,
+        rangeOfInfluence: chosenRange || "ALL",
       });
       if (startBusy) startBusy.stop();
       $("modal").hidden = true;
@@ -6125,6 +6173,8 @@ async function newGame(wantedRevision) {
       h("div", { class: "actions" },
         h("button", { type: "button", onclick: () => { seats.textContent = ""; fill(); } }, "Reroll opponents"),
         ...podButtons),
+      h("label", null, "Free mulligans (London) ", freeMulligans),
+      h("label", null, "Range of influence ", rangeOfInfluence),
       h("label", null, "Seed ", seed)),
     ...(typeof wantedRevision === "string" && !preselected ? [h("p", { class: "pill warn" }, "The requested revision is no longer saved. Please choose a deck.")] : []),
     note, h("p", null, go, " ", close));

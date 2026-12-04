@@ -320,6 +320,8 @@ class PreparedGame:
     decks: tuple[RulesDeckInput, ...]
     pilots: tuple[FullGamePilotBinding, ...]
     header: dict[str, object]
+    free_mulligans: int | None = None
+    range_of_influence: str | None = None
 
 
 def prepare_game(
@@ -336,9 +338,14 @@ def prepare_game(
     command: Sequence[str] | None = None,
     jar_sha256: str | None = None,
     qualification: Mapping[str, object] | None = None,
+    free_mulligans: int | None = None,
+    range_of_influence: str | None = None,
 ) -> PreparedGame:
     """Scenario, pilots and log header of one game. A game played alone and a game played in a
     batch (``play_batch``) are built by this one function, so they cannot differ in setup."""
+    from commander_lab.engine.rules.full_game import normalize_table_options
+
+    norm_free, norm_roi = normalize_table_options(free_mulligans, range_of_influence)
     own = decks[0]
     if own.deck_hash is None:
         raise ValueError("the own deck has no deck hash")
@@ -428,7 +435,19 @@ def prepare_game(
     if human_set or decision_timeout_seconds != 120:
         header["human_seats"] = human_set
         header["decision_timeout_seconds"] = int(decision_timeout_seconds)
-    return PreparedGame(game_id, scenario, decks, tuple(pilots_list), header)
+    if norm_free is not None:
+        header["free_mulligans"] = norm_free
+    if norm_roi is not None:
+        header["range_of_influence"] = norm_roi
+    return PreparedGame(
+        game_id,
+        scenario,
+        decks,
+        tuple(pilots_list),
+        header,
+        free_mulligans=norm_free,
+        range_of_influence=norm_roi,
+    )
 
 
 def _seat_header(
@@ -615,6 +634,8 @@ def play_recorded_game(
     seat_styles: Mapping[int, float] | None = None,
     max_decisions: int = 50_000,
     request_timeout_seconds: float = 120.0,
+    free_mulligans: int | None = None,
+    range_of_influence: str | None = None,
 ) -> dict[str, object]:
     """Play one game on the configured engine and write its log. Returns a short summary.
 
@@ -636,6 +657,8 @@ def play_recorded_game(
         data_folder=data_folder,
         command=cmd,
         jar_sha256=sha,
+        free_mulligans=free_mulligans,
+        range_of_influence=range_of_influence,
     )
     recorder = GameRecorder(data_folder, game, prepared.header)
     runner = _RecordingRunner(
@@ -645,7 +668,16 @@ def play_recorded_game(
     )
     runner.recorder = recorder
     try:
-        result = runner.run(scenario=prepared.scenario, decks=decks, pilots=prepared.pilots)
+        if prepared.free_mulligans is not None or prepared.range_of_influence is not None:
+            result = runner.run(
+                scenario=prepared.scenario,
+                decks=decks,
+                pilots=prepared.pilots,
+                free_mulligans=prepared.free_mulligans,
+                range_of_influence=prepared.range_of_influence,
+            )
+        else:
+            result = runner.run(scenario=prepared.scenario, decks=decks, pilots=prepared.pilots)
     except Exception as error:
         return close_recorded_game(recorder, error)
     return close_recorded_game(recorder, result)
@@ -1141,14 +1173,29 @@ class InteractiveGameSession:
             raw_result = None
             with bridge:
                 try:
-                    match = bridge.create_game(
-                        self.prepared.scenario,
-                        self.prepared.decks,
-                        policy,
-                        human_seats=sorted(self.human_seats),
-                        decision_timeout_seconds=self.decision_timeout_seconds,
-                        should_stop=self._shutdown_event.is_set,
-                    )
+                    if (
+                        self.prepared.free_mulligans is not None
+                        or self.prepared.range_of_influence is not None
+                    ):
+                        match = bridge.create_game(
+                            self.prepared.scenario,
+                            self.prepared.decks,
+                            policy,
+                            human_seats=sorted(self.human_seats),
+                            decision_timeout_seconds=self.decision_timeout_seconds,
+                            should_stop=self._shutdown_event.is_set,
+                            free_mulligans=self.prepared.free_mulligans,
+                            range_of_influence=self.prepared.range_of_influence,
+                        )
+                    else:
+                        match = bridge.create_game(
+                            self.prepared.scenario,
+                            self.prepared.decks,
+                            policy,
+                            human_seats=sorted(self.human_seats),
+                            decision_timeout_seconds=self.decision_timeout_seconds,
+                            should_stop=self._shutdown_event.is_set,
+                        )
                 except FullGameCancelled:
                     match = None
                 if match is not None and not self._play(bridge, match, policy):
@@ -1381,6 +1428,8 @@ class InteractivePlayManager:
         seat_styles: Mapping[int, float] | None = None,
         max_decisions: int = 50_000,
         client_factory: Callable[..., FullGameBridgeClient] | None = None,
+        free_mulligans: int | None = None,
+        range_of_influence: str | None = None,
     ) -> dict[str, object]:
         if int(decision_timeout_seconds) != HUMAN_SEAT_TIMEOUT_SECONDS:
             raise ValueError(_HUMAN_TIMEOUT_MESSAGE)
@@ -1414,6 +1463,8 @@ class InteractivePlayManager:
             data_folder=data_folder,
             command=cmd,
             jar_sha256=sha,
+            free_mulligans=free_mulligans,
+            range_of_influence=range_of_influence,
         )
         session = InteractiveGameSession(
             data_folder,
