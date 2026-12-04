@@ -177,6 +177,14 @@ Gemessen mit `benchmark_xmage_full_games.py run --jar <JAR> --out <OUT>.json --f
 
 Checkliste für die Rückgabe nach der Abnahme-Sitzung am Owner-PC:
 
+**Einfacher Weg:** im Programmordner doppelt auf `Abgabe packen.cmd` klicken (oder
+`python -m commander_lab.studio handback`). Das packt `doctor.json`, `engine_status.json`,
+`ENGINE_PIN.txt` und alle Spiel-, Log- und Serien-Dateien der letzten drei Tage (`--days N` oder
+`--all` ändert das) in eine ZIP-Datei unter `<Datenordner>\abgabe\`; `MANIFEST.json` darin listet
+jede Datei mit Prüfsumme. Pfade zum Benutzerordner und der Benutzername sind in den beiden
+JSON-Berichten ersetzt. Von Hand bleiben nur die Bildschirmfotos und das ausgefüllte Protokoll.
+Die Liste unten zeigt, was die ZIP-Datei ersetzt.
+
 - [ ] Ausgefülltes `docs/STUDIO_ABNAHME_PROTOKOLL.md` (alle Blöcke A–F)
 - [ ] JSON-Ausgabe von `python -m commander_lab.studio doctor --json`
 - [ ] JSON-Ausgabe von `python scripts/provision_engine_bridge.py --status`

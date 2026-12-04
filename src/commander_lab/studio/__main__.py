@@ -595,6 +595,15 @@ def _parser() -> argparse.ArgumentParser:
             "plaintext stderr diagnostics locally on failure"
         ),
     )
+    handback_cmd = commands.add_parser(
+        "handback",
+        help="pack the doctor report, engine status and the session's game files into one ZIP",
+    )
+    handback_cmd.add_argument(
+        "--days", type=float, default=3.0, help="game files of the last N days (default: 3)"
+    )
+    handback_cmd.add_argument("--all", action="store_true", help="take every game file")
+    handback_cmd.add_argument("--out", type=Path, default=None, help="ZIP path to write")
     appcds_cmd = commands.add_parser(
         "build-appcds",
         help="build a companion AppCDS archive (<jar>.jsa) for faster bridge JVM startup",
@@ -1441,6 +1450,19 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(format_doctor_report(doctor_report))
         return 0 if bool(doctor_report["ok"]) else 1
+    if args.command == "handback":
+        from .handback import collect, default_output
+        from .store import studio_data_dir
+
+        folder = Path(args.data).resolve() if args.data else studio_data_dir()
+        target = args.out if args.out is not None else default_output(folder)
+        manifest = collect(folder, target, days=None if args.all else args.days)
+        print(f"Abgabe-Datei: {target}")
+        print(f"{manifest['game_files']} Spieldateien, Zeitraum: {manifest['window']}")
+        for problem in manifest["problems"]:  # type: ignore[attr-defined]
+            print(f"Hinweis: {problem}")
+        print(str(manifest["note"]))
+        return 0
     if args.command == "build-appcds":
         try:
             payload = build_appcds_archive(
