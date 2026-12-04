@@ -1077,8 +1077,10 @@ def ensure_shared_card_repository(
     When ``workers > 1`` chunks start on a cold runtime directory without ``db/cards.h2.mv.db``,
     each worker otherwise builds its own 260 MB H2 database concurrently and hits the 120 s
     request timeout on its chunk-start game. Running one serialized ``start_engine`` +
-    ``import_deck`` pass first materializes and cleanly closes the shared repository so every
-    private worker slot copies it in milliseconds.
+    ``import_deck`` pass in an isolated private slot first lets ``_RawFullGameClient`` atomically
+    promote ``private/slot-N/db`` to ``shared/db`` only after a graceful shutdown (discarding any
+    half-written DB on timeout or crash), so concurrent callers never copy an in-progress DB and
+    every subsequent worker slot copies the completed repository in milliseconds.
 
     Returns ``True`` when this call built the repository, ``False`` when it already existed.
     """
@@ -1113,7 +1115,7 @@ def ensure_shared_card_repository(
             tuple(command),
             cwd=shared,
             request_timeout_seconds=timeout_seconds,
-            private_card_repository=False,
+            private_card_repository=True,
         )
         with client:
             started = cast(StartEngineWire, client.request("start_engine"))
@@ -1438,7 +1440,10 @@ class XmageFullGameRunner:
 
         A first game that fails on the card repository start-up collision says nothing about
         the game; it is started again in a fresh process (up to ``_STARTUP_ATTEMPTS`` times,
-        with back-off), as the batch runner does for single games.
+        with back-off), as the batch runner does for single games. Likewise, a first game in
+        a fresh process that hits ``BRIDGE_TIMEOUT`` before ``_drive`` begins (JVM / H2 cold
+        start) is retried once in a fresh process (up to ``COLD_START_RETRY_ATTEMPTS`` total
+        attempts); mid-game hangs and timeouts on later games in a warm process never retry.
         """
         return self._run_batch(games, replay_after_unclean_exit=True)
 

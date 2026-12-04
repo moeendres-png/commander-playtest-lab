@@ -2312,17 +2312,25 @@ class BatchSimulation:
             FullGameProtocolError,
             ensure_shared_card_repository,
         )
+        from commander_lab.engine.rules.project import load_rules_deck_snapshot
 
         from .launch import engine_command
-        from .play import load_decks
+        from .play import _with_hash
 
         cmd = self.engine.command if self.engine is not None else engine_command(self.data_folder)
         if not cmd:
             return
         try:
-            deck = load_decks([own_deck_path, *self.opponent_paths[:1]])[0]
+            deck = _with_hash(load_rules_deck_snapshot(own_deck_path))
             ensure_shared_card_repository(cmd, deck=deck)
-        except (FullGameProtocolError, FullGameConformanceError, OSError, ValueError) as exc:
+        except (
+            FullGameProtocolError,
+            FullGameConformanceError,
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+        ) as exc:
             print(
                 f"[studio] shared card repository warm-up skipped: {type(exc).__name__}",
                 file=sys.stderr,
