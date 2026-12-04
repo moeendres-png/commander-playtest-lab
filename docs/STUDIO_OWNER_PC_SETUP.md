@@ -52,9 +52,9 @@ Alle Schritte sind aus den Skripten abgeleitet; keiner wurde auf dem Owner-PC au
 
 1. Java 17+ installieren; in einer neuen PowerShell `java -version` prüfen (ZPAP).
 2. Repository auf den PC holen, Python-Umgebung `.venv` (Python 3.12+) im Repo anlegen
-   (Pakete am PC: ZPAP). Installiere mit dem Lock, nicht mit `pip install -e ".[api]"`: der
-   freie Bereich zieht jeweils das neueste fastapi, und fastapi 0.165 stürzt mit dem neuesten
-   `opentelemetry-api` bei jeder Anfrage ab (Stand 2026-12-04):
+   (Pakete am PC: ZPAP). Mit dem Lock installieren, nicht mit `pip install -e ".[api]"`: jedes
+   fastapi ab 0.142 zieht `opentelemetry-api`, und dessen Version 1.46 lässt fastapi bei jeder
+   Anfrage abstürzen (Stand 2026-12-04; der Lock pinnt fastapi 0.141.1 ohne diese Abhängigkeit):
    `python -m pip install --require-hashes -r requirements/lock.txt`, danach
    `python -m pip install --no-deps --no-build-isolation -e .`.
 3. Bridge-JAR beschaffen: entweder aus dem aktuellen GitHub-Actions-Artefakt von
