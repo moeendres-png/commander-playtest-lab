@@ -3084,6 +3084,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
             UUID defendingPlayerId
     ) {
         witness("declare_blocker");
+        noteBlockDeclarationRound(game, defendingPlayerId);
         // #1584: the creatures that may block are the defending player's
         // (CR 509.1a). XMage asks the player who controls how they block:
         // normally the defender itself, but a block controller other than the
@@ -3173,6 +3174,33 @@ final class XmageFullGamePlayer extends PlayerImpl {
             // the witness of the option set the pilot selected (empty = no
             // block, which XMage reads as an empty selection).
             recordNativeReturn(answered, blocker.getId(), List.copyOf(declared));
+        }
+    }
+
+    /**
+     * Upper bound on how often the engine may ask for one defender's blocks
+     * within one combat (one declare-blockers step; an extra combat phase of
+     * the same turn starts a new count): it asks again after every declaration it rejects (an
+     * unmet "blocks if able" requirement, CR 509.1c). A pilot that keeps
+     * answering the same rejected way, or a requirement the engine wrongly
+     * believes satisfiable, would otherwise loop for as long as the game is
+     * allowed to run. Far above anything a legal combat needs; reaching it
+     * fails the game closed with a classified failure and never answers for
+     * the seat.
+     */
+    static final int MAX_BLOCK_DECLARATION_ROUNDS = 64;
+
+    private final Map<String, Integer> blockDeclarationRounds = new HashMap<>();
+
+    void noteBlockDeclarationRound(Game game, UUID defendingPlayerId) {
+        // one declare-blockers step is one combat: its re-asks share the step number, the
+        // next combat phase of the same turn has its own
+        String key = game.getState().getTurnNum() + ":" + game.getState().getStepNum()
+                + ":" + defendingPlayerId;
+        int rounds = blockDeclarationRounds.merge(key, 1, Integer::sum);
+        if (rounds > MAX_BLOCK_DECLARATION_ROUNDS) {
+            fail("BLOCKER_REASK_LIMIT",
+                    "the engine asked for blocks " + rounds + " times in one turn");
         }
     }
 
