@@ -789,14 +789,11 @@ def test_price_tables_stay_out_of_the_user_state_export(tmp_path: Path) -> None:
     text = gzip.decompress(target.read_bytes()).decode("utf-8").casefold()
     assert "deck" in text  # the export holds the user state
     assert "tam_cardmarket_price" in text  # manual Owner entries are preserved in local v2 export
-    for marker in (
-        "876543",
-        "1234",
-        "tam_price",
-        "tam_cardmarket_guide",
-        "low_cents",
-        "trend_cents",
-    ):
+    # the cent sentinels are matched as whole numbers: the export carries random hex digests,
+    # and a digest holding "1234" by chance is not a price leak (seen once in CI)
+    for number in ("876543", "1234"):
+        assert not re.search(rf"\b{number}\b", text), number
+    for marker in ("tam_price", "tam_cardmarket_guide", "low_cents", "trend_cents"):
         assert marker not in text, marker
 
 
