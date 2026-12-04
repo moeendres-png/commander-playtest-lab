@@ -921,6 +921,9 @@ final class XmageFullGameDecisionController {
         if (game == null) {
             return;
         }
+        // The placement of a new loser is frozen before any view of this
+        // decision is built, so the first frame that shows the loss carries it.
+        XmageFullGameStateRedactor.recordLosses(game);
         for (Player player : game.getPlayers().values()) {
             if (player.hasLost()) {
                 lostOnTurn.putIfAbsent(player.getId(), game.getState().getTurnNum());

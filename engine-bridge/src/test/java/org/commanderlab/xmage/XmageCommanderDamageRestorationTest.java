@@ -159,6 +159,44 @@ class XmageCommanderDamageRestorationTest {
         assertTrue(at21.seats().get("P2").hasLost());
     }
 
+    /** The row of a seat; the view numbers seats from 0 (P2 is seat 1). */
+    private static JsonObject playerRow(JsonObject view, int seat) {
+        for (com.google.gson.JsonElement element : view.getAsJsonArray("players")) {
+            JsonObject row = element.getAsJsonObject();
+            if (row.get("seat").getAsInt() == seat) {
+                return row;
+            }
+        }
+        throw new AssertionError("no player row for seat " + seat);
+    }
+
+    @Test
+    void aLossToCommanderDamageIsNamedAsSuchAndItsPlaceIsFrozen() {
+        XmageNativeStateRestoration.Plan twentyOne = plan(
+                "loss-cd-21", 3, commanders(3, "Isamaru, Hound of Konda"),
+                List.of(damage("cmd:P1-A", "P2", 21)), List.of());
+        Arrived arrived = arrive(twentyOne, "loss-cd-21");
+        Player viewer = arrived.seats().get("P1");
+        assertTrue(arrived.seats().get("P2").hasLost());
+
+        // a view built before the loss was recorded carries a reason but no guessed place
+        JsonObject before = playerRow(
+                XmageFullGameStateRedactor.actorView(arrived.game(), viewer), 1);
+        assertEquals("commander_damage", before.get("loss_reason").getAsString(),
+                "CR 704.6c: 21 commander damage is not 'effect_or_concede'");
+        assertFalse(before.has("placement"), "no recorded placement, none published");
+
+        XmageFullGameStateRedactor.recordLosses(arrived.game());
+        JsonObject after = playerRow(
+                XmageFullGameStateRedactor.actorView(arrived.game(), viewer), 1);
+        assertEquals(3, after.get("placement").getAsInt(),
+                "two of three players are still in: the loser is third");
+
+        XmageFullGameStateRedactor.forgetGame(arrived.game().getId().toString());
+        assertFalse(XmageFullGameStateRedactor.holdsRecordsFor(
+                arrived.game().getId().toString()), "forgetGame releases the loss records");
+    }
+
     @Test
     void splitCommanderDamageDoesNotAggregateAndPartnersStayIndependent() {
         List<XmageNativeStateRestoration.RequestedCommander> split = List.of(

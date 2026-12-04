@@ -87,6 +87,16 @@ final class XmageFullGameStateRedactor {
     private static final Map<String, Map<UUID, Long>> LIBRARY_SHUFFLE_EPOCHS =
             new ConcurrentHashMap<>();
 
+    /**
+     * Placement of each lost player, frozen when the loss is first observed
+     * ({@link #recordLosses}): the number of players still in the game then,
+     * plus one. Players first seen lost in the same observation share a place
+     * (a simultaneous loss, CR 104.4a). Keyed by game id like the maps above;
+     * read-only observation provenance, no Rules semantics.
+     */
+    private static final Map<String, Map<UUID, Integer>> LOSS_PLACEMENTS =
+            new ConcurrentHashMap<>();
+
     private static final class ObservedCards {
         private final boolean revealed;
         private final UUID principalId;
@@ -126,6 +136,32 @@ final class XmageFullGameStateRedactor {
         RESTORED_FACE_DOWN_IDENTITIES.remove(engineGameId);
         OBSERVED_CARDS.remove(engineGameId);
         LIBRARY_SHUFFLE_EPOCHS.remove(engineGameId);
+        LOSS_PLACEMENTS.remove(engineGameId);
+    }
+
+    /**
+     * Freezes the placement of every player that is lost and not yet recorded.
+     * Called by the decision controller before it builds any view of a
+     * decision, so a loss is recorded before the first frame that shows it.
+     * Read-only: nothing here changes the game.
+     */
+    static void recordLosses(Game game) {
+        if (game == null) {
+            return;
+        }
+        int alive = 0;
+        for (Player player : game.getPlayers().values()) {
+            if (player != null && !player.hasLost()) {
+                alive++;
+            }
+        }
+        Map<UUID, Integer> placements = LOSS_PLACEMENTS.computeIfAbsent(
+                game.getId().toString(), key -> new ConcurrentHashMap<>());
+        for (Player player : game.getPlayers().values()) {
+            if (player != null && player.hasLost()) {
+                placements.putIfAbsent(player.getId(), alive + 1);
+            }
+        }
     }
 
     /** Whether any per-game map still holds records of this engine game; for tests. */
@@ -134,7 +170,8 @@ final class XmageFullGameStateRedactor {
                 || ZONE_LOOK_CARDS.containsKey(engineGameId)
                 || RESTORED_FACE_DOWN_IDENTITIES.containsKey(engineGameId)
                 || OBSERVED_CARDS.containsKey(engineGameId)
-                || LIBRARY_SHUFFLE_EPOCHS.containsKey(engineGameId);
+                || LIBRARY_SHUFFLE_EPOCHS.containsKey(engineGameId)
+                || LOSS_PLACEMENTS.containsKey(engineGameId);
     }
 
     static void recordLibraryShuffle(Game game, UUID libraryOwnerId) {
@@ -438,7 +475,13 @@ final class XmageFullGameStateRedactor {
             );
             if (player.hasLost()) {
                 p.addProperty("loss_reason", lossReasonFor(game, player));
-                p.addProperty("placement", placementForLostPlayer(game));
+                // Only a placement that was recorded when the loss was first seen is
+                // published; a view built outside the decision controller (no record)
+                // carries none, never a guess from the players alive now.
+                Integer placement = recordedPlacement(game, player);
+                if (placement != null) {
+                    p.addProperty("placement", placement);
+                }
             }
 
             JsonArray battlefield = new JsonArray();
@@ -567,14 +610,9 @@ final class XmageFullGameStateRedactor {
         return view;
     }
 
-    private static int placementForLostPlayer(Game game) {
-        int alive = 0;
-        for (Player p : game.getPlayers().values()) {
-            if (p != null && !p.hasLost()) {
-                alive++;
-            }
-        }
-        return alive + 1;
+    private static Integer recordedPlacement(Game game, Player player) {
+        Map<UUID, Integer> placements = LOSS_PLACEMENTS.get(game.getId().toString());
+        return placements == null ? null : placements.get(player.getId());
     }
 
     private static String lossReasonFor(Game game, Player player) {
@@ -584,10 +622,32 @@ final class XmageFullGameStateRedactor {
         if (player.getLife() <= 0) {
             return "life";
         }
+        if (lostToCommanderDamage(game, player)) {
+            return "commander_damage";
+        }
         if (player.getLibrary().size() == 0) {
             return "empty_library";
         }
         return "effect_or_concede";
+    }
+
+    /** CR 704.6c: some commander has dealt the player 21 or more combat damage. */
+    private static boolean lostToCommanderDamage(Game game, Player player) {
+        for (Player other : game.getPlayers().values()) {
+            if (other == null) {
+                continue;
+            }
+            for (UUID commanderId : game.getCommandersIds(
+                    other, CommanderCardType.COMMANDER_OR_OATHBREAKER, false)) {
+                CommanderInfoWatcher watcher = game.getState()
+                        .getWatcher(CommanderInfoWatcher.class, commanderId);
+                if (watcher != null
+                        && watcher.getDamageToPlayer().getOrDefault(player.getId(), 0) > 20) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
