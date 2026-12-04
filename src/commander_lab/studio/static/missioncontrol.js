@@ -161,8 +161,8 @@ function missionRecentBatchModel(batch) {
   const completed =
     summary && missionKnown(summary.games_completed)
       ? Number(summary.games_completed)
-      : missionKnown(batch.games_played)
-        ? Number(batch.games_played)
+      : missionKnown(batch.games_completed)
+        ? Number(batch.games_completed)
         : null;
   const planned =
     summary && missionKnown(summary.games_planned)
@@ -211,6 +211,7 @@ function missionRecentBatchModel(batch) {
     status: String(batch.status || ""),
     refsLine: batch.deck_id ? `Deck ${batch.deck_id}` : null,
     completed,
+    attempted: null,
     planned,
     failed,
     cancelled,
@@ -221,9 +222,11 @@ function missionRecentBatchModel(batch) {
     differencePp: null,
     differenceCi95Pp: null,
     answer: null,
+    isPartial: batch.status === "cancelled" || batch.status === "interrupted",
     coveredBySealedEpoch: covered,
     endedAt: batch.ended_at ? String(batch.ended_at) : null,
     startedAt: batch.started_at ? String(batch.started_at) : null,
+    createdAt: batch.created_at ? String(batch.created_at) : null,
   };
 }
 function missionRecentPairedModel(job) {
@@ -234,11 +237,8 @@ function missionRecentPairedModel(job) {
       : null;
   const src = res || cmp;
   const completed =
-    src && missionKnown(src.pairs_completed)
-      ? Number(src.pairs_completed)
-      : missionKnown(job.pairs_attempted)
-        ? Number(job.pairs_attempted)
-        : null;
+    src && missionKnown(src.pairs_completed) ? Number(src.pairs_completed) : null;
+  const attempted = missionKnown(job.pairs_attempted) ? Number(job.pairs_attempted) : null;
   const planned = missionKnown(job.budget_pairs) ? Number(job.budget_pairs) : null;
   const differencePp =
     src && missionKnown(src.difference_pp) ? Number(src.difference_pp) : null;
@@ -247,6 +247,7 @@ function missionRecentPairedModel(job) {
       ? src.difference_ci95_pp
       : null;
   const answer = res && typeof res.answer === "string" && res.answer ? res.answer : null;
+  const isPartial = Boolean((!res && cmp) || job.summary_partial === true);
   const covered =
     typeof job.covered_by_sealed_epoch === "boolean"
       ? job.covered_by_sealed_epoch
@@ -264,6 +265,7 @@ function missionRecentPairedModel(job) {
         ? `${job.base_ref || "unknown"} → ${job.variant_ref || "unknown"}`
         : null,
     completed,
+    attempted,
     planned,
     failed: null,
     cancelled: null,
@@ -274,9 +276,11 @@ function missionRecentPairedModel(job) {
     differencePp,
     differenceCi95Pp,
     answer,
+    isPartial,
     coveredBySealedEpoch: covered,
     endedAt: job.ended_at ? String(job.ended_at) : null,
     startedAt: job.started_at ? String(job.started_at) : null,
+    createdAt: job.created_at ? String(job.created_at) : null,
   };
 }
 function missionRecentCards(pairedList, batchList, limit = 5) {
@@ -289,8 +293,8 @@ function missionRecentCards(pairedList, batchList, limit = 5) {
     if (missionIsFinished(batch)) cards.push(missionRecentBatchModel(batch));
   }
   cards.sort((a, b) => {
-    const ta = a.endedAt || a.startedAt || "";
-    const tb = b.endedAt || b.startedAt || "";
+    const ta = a.endedAt || a.startedAt || a.createdAt || "";
+    const tb = b.endedAt || b.startedAt || b.createdAt || "";
     return tb.localeCompare(ta) || b.id.localeCompare(a.id);
   });
   return cards.slice(0, maxItems);
@@ -347,11 +351,15 @@ function missionRecentSummaryText(model) {
   if (model.kind === "paired") {
     if (model.differencePp === null) return "Difference (B − A): unknown (no paired result published).";
     const iv = missionPpInterval(model.differenceCi95Pp);
+    if (model.isPartial) {
+      return `Difference (B − A): ${missionPp(model.differencePp)}${iv ? ` · 95 % CI ${iv}` : ""} — partial (unplanned stop), descriptive only, no decision.`;
+    }
     const verdict = model.answer ? ` · verdict: ${model.answer}` : "";
     return `Difference (B − A): ${missionPp(model.differencePp)}${iv ? ` · 95 % CI ${iv}` : ""}${verdict}.`;
   }
   if (model.winRatePercent === null) {
-    return "Win rate seat 1: unknown (no decided game).";
+    if (model.decided === 0) return "Win rate seat 1: unknown (no decided game).";
+    return "Win rate seat 1: unknown (no summary published).";
   }
   const iv =
     model.intervalPercent !== null
@@ -359,14 +367,19 @@ function missionRecentSummaryText(model) {
       : "";
   const rounds =
     model.meanRounds !== null ? ` · mean ${StudioUI.num(model.meanRounds, 1)} rounds` : "";
-  return `Win rate seat 1: ${StudioUI.num(model.winRatePercent, 1)} % (${model.decided !== null ? StudioUI.num(model.decided, 0) : "unknown"} decided games)${iv}${rounds}.`;
+  const suffix = model.isPartial ? " — partial (stopped early), descriptive only." : ".";
+  return `Win rate seat 1: ${StudioUI.num(model.winRatePercent, 1)} % (${model.decided !== null ? StudioUI.num(model.decided, 0) : "unknown"} decided games)${iv}${rounds}${suffix}`;
 }
 function missionRecentCountText(model) {
-  const done = model.completed !== null ? StudioUI.num(model.completed, 0) : "unknown";
   const plan = model.planned !== null ? StudioUI.num(model.planned, 0) : "unknown";
   if (model.kind === "paired") {
-    return `${done} of ${plan} pairs completed`;
+    if (model.completed !== null) return `${StudioUI.num(model.completed, 0)} of ${plan} pairs completed`;
+    if (model.attempted !== null) {
+      return `${StudioUI.num(model.attempted, 0)} of ${plan} pairs attempted (completed unknown)`;
+    }
+    return `unknown of ${plan} pairs completed`;
   }
+  const done = model.completed !== null ? StudioUI.num(model.completed, 0) : "unknown";
   const parts = [`${done} of ${plan} games completed`];
   if (model.failed !== null && model.failed > 0) parts.push(`${StudioUI.num(model.failed, 0)} failed`);
   if (model.cancelled !== null && model.cancelled > 0) parts.push(`${StudioUI.num(model.cancelled, 0)} cancelled`);

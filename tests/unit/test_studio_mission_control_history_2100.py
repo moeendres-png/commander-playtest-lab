@@ -52,7 +52,7 @@ const findButtons = (node, out = []) => {
 """
 
 
-def test_mission_recent_cards_filters_sorts_and_limits() -> None:
+def test_mission_recent_cards_filters_sorts_and_separates_completed_from_attempted() -> None:
     subprocess.run(["node", "--check", str(STATIC / "missioncontrol.js")], check=True)
     out = _run_node(
         _PREAMBLE
@@ -66,20 +66,30 @@ const paired = [
     ended_at: "2026-12-04T18:00:00Z", covered_by_sealed_epoch: true,
     result: {
       pairs_completed: 20, difference_pp: 6.0, difference_ci95_pp: [1.2, 10.8],
-      answer: "variant_better"
+      answer: "ABOVE"
+    }
+  },
+  {
+    series_id: "p-cancel-interim", status: "cancelled", pod: "precon",
+    base_ref: "main", variant_ref: "rev@3", budget_pairs: 20, pairs_attempted: 8,
+    ended_at: "2026-12-04T17:30:00Z", summary_partial: true, result: null,
+    interim_comparison: {
+      pairs_completed: 7, difference_pp: 3.5, difference_ci95_pp: [-2.0, 9.0],
+      answer: "ABOVE"
     }
   },
   {
     series_id: "p-bare-fail", status: "failed", pod: "precon",
-    budget_pairs: 10, started_at: "2026-12-04T15:00:00Z"
+    budget_pairs: 10, pairs_attempted: 4, created_at: "2026-12-04T15:00:00Z",
+    result: null
   }
 ];
 const batches = [
   { batch_id: "b-pend", status: "pending", started_at: "2026-12-04T19:10:00Z" },
   {
     batch_id: "b-ok", status: "completed", deck_id: "chulane-current", pod: "precon",
-    table_size: 2, games_planned: 10, games_played: 10, games_failed: 0, games_cancelled: 0,
-    started_at: "2026-12-04T17:18:22Z", ended_at: "2026-12-04T17:21:00Z",
+    table_size: 2, games_planned: 10, games_played: 10, games_completed: 10, games_failed: 0,
+    games_cancelled: 0, started_at: "2026-12-04T17:18:22Z", ended_at: "2026-12-04T17:21:00Z",
     summary: {
       games_planned: 10, games_completed: 10, games_decided: 10, games_failed: 0,
       games_cancelled: 0, win_rate_percent: 20.0, mean_rounds: 17.9,
@@ -88,9 +98,14 @@ const batches = [
     }
   },
   {
+    batch_id: "b-failed-nosum", status: "failed", deck_id: "chulane-current", pod: "precon",
+    table_size: 2, games_planned: 10, games_played: 5, games_completed: 3, games_failed: 2,
+    games_cancelled: 0, ended_at: "2026-12-04T17:15:00Z", summary: null
+  },
+  {
     batch_id: "b-cancel", status: "cancelled", deck_id: "chulane-current", pod: "precon",
-    table_size: 2, games_planned: 10, games_played: 0, games_failed: 0, games_cancelled: 6,
-    started_at: "2026-12-04T17:06:15Z", ended_at: "2026-12-04T17:10:40Z",
+    table_size: 2, games_planned: 10, games_played: 0, games_completed: 0, games_failed: 0,
+    games_cancelled: 6, started_at: "2026-12-04T17:06:15Z", ended_at: "2026-12-04T17:10:40Z",
     summary: {
       games_planned: 10, games_completed: 0, games_decided: 0, games_failed: 0,
       games_cancelled: 6, win_rate_percent: null, mean_rounds: null,
@@ -100,7 +115,7 @@ const batches = [
   }
 ];
 const running = missionCards(paired, batches);
-const recentAll = missionRecentCards(paired, batches, 5);
+const recentAll = missionRecentCards(paired, batches, 10);
 const recentTop2 = missionRecentCards(paired, batches, 2);
 console.log(JSON.stringify({
   runningIds: running.map(c => c.id),
@@ -108,21 +123,38 @@ console.log(JSON.stringify({
   recentTop2Ids: recentTop2.map(c => c.id),
   cancelRate: recentAll.find(c => c.id === "b-cancel").winRatePercent,
   okModel: recentAll.find(c => c.id === "b-ok"),
-  pairedModel: recentAll.find(c => c.id === "p-done"),
-  bareFailModel: recentAll.find(c => c.id === "p-bare-fail")
+  failedNoSumModel: recentAll.find(c => c.id === "b-failed-nosum"),
+  pairedDone: recentAll.find(c => c.id === "p-done"),
+  pairedCancelInterim: recentAll.find(c => c.id === "p-cancel-interim"),
+  pairedBareFail: recentAll.find(c => c.id === "p-bare-fail")
 }));
 """
     )
     assert out["runningIds"] == ["p-run", "b-pend"]
-    assert out["recentIds"] == ["p-done", "b-ok", "b-cancel", "p-bare-fail"]
-    assert out["recentTop2Ids"] == ["p-done", "b-ok"]
+    assert out["recentIds"] == [
+        "p-done",
+        "p-cancel-interim",
+        "b-ok",
+        "b-failed-nosum",
+        "b-cancel",
+        "p-bare-fail",
+    ]
+    assert out["recentTop2Ids"] == ["p-done", "p-cancel-interim"]
     assert out["cancelRate"] is None
     assert out["okModel"]["winRatePercent"] == 20.0
     assert out["okModel"]["intervalPercent"] == [5.7, 51.0]
     assert out["okModel"]["coveredBySealedEpoch"] is True
-    assert out["pairedModel"]["differencePp"] == 6.0
-    assert out["pairedModel"]["answer"] == "variant_better"
-    assert out["bareFailModel"]["differencePp"] is None
+    # Failed batch with summary=null must use games_completed (3), NOT games_played (5)
+    assert out["failedNoSumModel"]["completed"] == 3
+    assert out["failedNoSumModel"]["decided"] is None
+    # Paired completed keeps final answer; cancelled interim is partial and ignores interim.answer
+    assert out["pairedDone"]["answer"] == "ABOVE"
+    assert out["pairedDone"]["isPartial"] is False
+    assert out["pairedCancelInterim"]["isPartial"] is True
+    assert out["pairedCancelInterim"]["answer"] is None
+    # Failed paired without result keeps completed=null and attempted=4 separately
+    assert out["pairedBareFail"]["completed"] is None
+    assert out["pairedBareFail"]["attempted"] == 4
 
 
 def test_mission_control_renders_recent_finished_series_honestly() -> None:
@@ -132,20 +164,36 @@ def test_mission_control_renders_recent_finished_series_honestly() -> None:
         + r"""
 (async () => {
   const slot = makeNode("div", {});
-  const paired = [{
-    series_id: "p-done", status: "completed", pod: "precon",
-    base_ref: "main", variant_ref: "rev@2", budget_pairs: 20, pairs_attempted: 20,
-    ended_at: "2026-12-04T18:00:00Z", covered_by_sealed_epoch: true,
-    result: {
-      pairs_completed: 20, difference_pp: 6.0, difference_ci95_pp: [1.2, 10.8],
-      answer: "variant_better"
+  const paired = [
+    {
+      series_id: "p-done", status: "completed", pod: "precon",
+      base_ref: "main", variant_ref: "rev@2", budget_pairs: 20, pairs_attempted: 20,
+      ended_at: "2026-12-04T18:00:00Z", covered_by_sealed_epoch: true,
+      result: {
+        pairs_completed: 20, difference_pp: 6.0, difference_ci95_pp: [1.2, 10.8],
+        answer: "ABOVE"
+      }
+    },
+    {
+      series_id: "p-cancel", status: "cancelled", pod: "precon",
+      base_ref: "main", variant_ref: "rev@3", budget_pairs: 20, pairs_attempted: 8,
+      ended_at: "2026-12-04T17:45:00Z", summary_partial: true, result: null,
+      interim_comparison: {
+        pairs_completed: 7, difference_pp: 3.5, difference_ci95_pp: [-2.0, 9.0],
+        answer: "ABOVE"
+      }
+    },
+    {
+      series_id: "p-fail", status: "failed", pod: "precon",
+      budget_pairs: 10, pairs_attempted: 4, ended_at: "2026-12-04T17:30:00Z",
+      result: null
     }
-  }];
+  ];
   const batches = [
     {
       batch_id: "b-ok", status: "completed", deck_id: "chulane-current", pod: "precon",
-      table_size: 2, games_planned: 10, games_played: 10, games_failed: 0, games_cancelled: 0,
-      started_at: "2026-12-04T17:18:22Z", ended_at: "2026-12-04T17:21:00Z",
+      table_size: 2, games_planned: 10, games_played: 10, games_completed: 10, games_failed: 0,
+      games_cancelled: 0, started_at: "2026-12-04T17:18:22Z", ended_at: "2026-12-04T17:21:00Z",
       summary: {
         games_planned: 10, games_completed: 10, games_decided: 10, games_failed: 0,
         games_cancelled: 0, win_rate_percent: 20.0, mean_rounds: 17.9,
@@ -154,15 +202,9 @@ def test_mission_control_renders_recent_finished_series_honestly() -> None:
       }
     },
     {
-      batch_id: "b-cancel", status: "cancelled", deck_id: "chulane-current", pod: "precon",
-      table_size: 2, games_planned: 10, games_played: 0, games_failed: 0, games_cancelled: 6,
-      started_at: "2026-12-04T17:06:15Z", ended_at: "2026-12-04T17:10:40Z",
-      summary: {
-        games_planned: 10, games_completed: 0, games_decided: 0, games_failed: 0,
-        games_cancelled: 6, win_rate_percent: null, mean_rounds: null,
-        covered_by_sealed_epoch: false,
-        confidence_interval_95: { lower_percent: null, upper_percent: null }
-      }
+      batch_id: "b-fail", status: "failed", deck_id: "chulane-current", pod: "precon",
+      table_size: 2, games_planned: 10, games_played: 5, games_completed: 3, games_failed: 2,
+      games_cancelled: 0, ended_at: "2026-12-04T17:15:00Z", summary: null
     }
   ];
   const deps = {
@@ -170,8 +212,24 @@ def test_mission_control_renders_recent_finished_series_honestly() -> None:
     api: async (path) => path.includes("paired") ? paired : batches
   };
   await missionControlPoll(slot, deps);
+  const cancelBatchSlot = makeNode("div", {});
+  await missionControlPoll(cancelBatchSlot, {
+    ...deps,
+    api: async (path) => path.includes("paired") ? [] : [{
+      batch_id: "b-cancel", status: "cancelled", deck_id: "chulane-current", pod: "precon",
+      table_size: 2, games_planned: 10, games_played: 0, games_completed: 0, games_failed: 0,
+      games_cancelled: 6, ended_at: "2026-12-04T17:10:40Z",
+      summary: {
+        games_planned: 10, games_completed: 0, games_decided: 0, games_failed: 0,
+        games_cancelled: 6, win_rate_percent: null, mean_rounds: null,
+        covered_by_sealed_epoch: false,
+        confidence_interval_95: { lower_percent: null, upper_percent: null }
+      }
+    }]
+  });
   console.log(JSON.stringify({
     text: slot.textContent,
+    cancelBatchText: cancelBatchSlot.textContent,
     buttons: findButtons(slot).map(b => b.textContent)
   }));
 })();
@@ -185,11 +243,22 @@ def test_mission_control_renders_recent_finished_series_honestly() -> None:
     assert "95 % Wilson interval [5,7 %, 51,0 %]" in text
     assert "mean 17,9 rounds" in text
     assert "sealed epoch" in text
-    assert "0 of 10 games completed · 6 cancelled" in text
-    assert "Win rate seat 1: unknown (no decided game)." in text
-    assert "unsealed" in text
+    # Failed batch with summary=null: 3 of 10 games completed (not 5) & no summary published
+    assert "3 of 10 games completed · 2 failed" in text
+    assert "Win rate seat 1: unknown (no summary published)." in text
+    # Completed paired shows real ABOVE verdict; cancelled paired shows partial/descriptive and no verdict
     assert (
-        "Difference (B \u2212 A): +6,0 pp · 95 % CI [+1,2 pp; +10,8 pp] · verdict: variant_better."
+        "Difference (B \u2212 A): +6,0 pp · 95 % CI [+1,2 pp; +10,8 pp] · verdict: ABOVE." in text
+    )
+    assert (
+        "Difference (B \u2212 A): +3,5 pp · 95 % CI [-2,0 pp; +9,0 pp] — partial (unplanned stop), descriptive only, no decision."
         in text
     )
+    # Failed paired without result does NOT mislabel attempted pairs as completed
+    assert "4 of 10 pairs attempted (completed unknown)" in text
+    assert "4 of 10 pairs completed" not in text
+    # Cancelled batch with decided=0 says no decided game + unsealed
+    assert "0 of 10 games completed · 6 cancelled" in out["cancelBatchText"]
+    assert "Win rate seat 1: unknown (no decided game)." in out["cancelBatchText"]
+    assert "unsealed" in out["cancelBatchText"]
     assert out["buttons"] == []
