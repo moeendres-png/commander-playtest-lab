@@ -15,7 +15,8 @@ new) made explicit. It applies for the session once invoked, until the Owner say
 ## Before you write
 
 1. Read the task and the code it touches. Find every place the change reaches: callers
-   (`grep`/`ast-grep`), tests, fixtures, config, exports, generated docs and hash manifests.
+   (`grep`/`ast-grep`), tests, fixtures, config, exports, generated docs and hash manifests (`WS17_SHA256SUMS` only as `AGENTS.md` section 8 allows; sealed
+   records never).
 2. Name what it could break: stored data (Studio store migrations), callers that stop working,
    evidence or qualification records that name the file by path (never rewritten).
 3. This breakage check is scope. Extra features are not.
@@ -35,7 +36,8 @@ Take the first option that fully works:
    works, and nothing "for later": no wrapper, option, config, type conversion or abstraction
    without a second user today.
 
-Deletion beats addition; code that is moved or merged keeps its validation and error handling;
+Deletion beats addition, within the `AGENTS.md` section 9 cleanup rules (an Owner-decision document
+is archived, a test is deleted only when its subject is gone); code that is moved or merged keeps its validation and error handling;
 between options of equal size take the one correct on edge cases. A bug fix greps every caller of
 the touched function first and fixes the root cause once in shared code. Comments say only the
 why the code cannot show. A deliberate limit gets one line: `shortcut: <the limit>, <when to
@@ -55,7 +57,8 @@ none. A test, gate or check is never skipped, weakened or deleted to be smaller.
 - **lite**: build what was asked; name the smaller option in one line and let the Owner pick.
 - **full** (default): the rules above.
 - **ultra**: also question the request before building; push back on any part the stated need does
-  not justify, then proceed on the part that is justified.
+  not justify. Build the undisputed part and leave the disputed part until the Owner answers; only
+  the Owner switches `ultra` on.
 
 ## End of every reply
 
