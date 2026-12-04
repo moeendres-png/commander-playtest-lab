@@ -111,7 +111,7 @@ console.log(JSON.stringify(summary));
 
 
 def test_post_game_summary_names_the_bridge_loss_reasons() -> None:
-    """The game-frame bridge says ``empty_library`` and ``commander_damage``: both have a label."""
+    """Loss reasons the bridges emit (``empty_library`` in game frames, ``commander_damage``) have a label."""
     board_ux_path = json.dumps(str(STATIC / "board_ux.js"))
     out = _run_node(f"""
 const B = require({board_ux_path});
