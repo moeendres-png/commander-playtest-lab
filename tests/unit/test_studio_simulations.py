@@ -1026,6 +1026,7 @@ def test_a_new_second_keeps_the_plain_id_and_resume_reads_the_stored_id(
         third = _start(manager, store, tmp_path, rev_id, 30)
         _wait(third)
         assert third.batch_id == "batch-1800000000-chulane-2"
+        _wait_for_record(tmp_path, third)  # the record is written after the status flips
         resumed = BatchSimulation.from_saved_series(
             tmp_path, third.batch_id, chunk_runner=_cards_runner
         )

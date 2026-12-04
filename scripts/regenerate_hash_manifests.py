@@ -25,6 +25,7 @@ output.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import sys
 from pathlib import Path
@@ -103,5 +104,14 @@ def regenerate() -> int:
     return 0
 
 
+def main(argv: list[str] | None = None) -> int:
+    # No options: any argument, ``--help`` included, must not start a regeneration.
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawTextHelpFormatter
+    )
+    parser.parse_args(argv)
+    return regenerate()
+
+
 if __name__ == "__main__":
-    raise SystemExit(regenerate())
+    raise SystemExit(main())

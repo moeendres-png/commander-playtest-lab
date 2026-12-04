@@ -19,6 +19,9 @@ ACTIVE_ROUTING = (
     ROOT / "docs" / "claude" / "SESSION_PLAYBOOK.md",
     ROOT / ".claude" / "skills" / "COMMANDER_ROUTING.md",
     ROOT / ".claude" / "skills" / "lab-ops" / "SKILL.md",
+    ROOT / ".claude" / "skills" / "lab-review" / "SKILL.md",
+    ROOT / ".claude" / "skills" / "lab-audit" / "SKILL.md",
+    ROOT / ".claude" / "skills" / "lab-lean" / "SKILL.md",
     *sorted(AGENTS_DIR.glob("*.md")),
 )
 
