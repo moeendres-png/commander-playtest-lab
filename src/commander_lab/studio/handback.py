@@ -6,7 +6,8 @@ collects them with one command so nobody has to find and copy them by hand:
 
     python -m commander_lab.studio handback [--days N | --all] [--out FILE]
 
-Read-only on the Studio data folder: it never changes, moves or deletes anything there. The
+It changes nothing in the Studio data folder except the ZIP it writes below ``<data>/abgabe``
+(the folder is created on demand); it never moves or deletes anything there. The
 two JSON reports are written with the user's home folder and user name replaced, because
 the ZIP leaves the machine (AGENTS.md section 12). The game, log and series files get the same
 replacement (they can hold absolute paths: ``log_path`` in a series file, tracebacks in ``.out``),
@@ -22,6 +23,7 @@ import json
 import re
 import time
 import zipfile
+import zlib
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -61,25 +63,44 @@ def redact(text: str, home: Path | None = None, user: str | None = None) -> str:
 
 
 def redact_bytes(raw: bytes, home: Path | None = None, user: str | None = None) -> bytes:
-    """``redact`` for a text file of unknown encoding: bytes that are not UTF-8 stay as they are."""
+    """``redact`` for a text file of unknown encoding.
+
+    Bytes that are not UTF-8 (the JVM writes umlauts in the ANSI code page) survive the round
+    trip unchanged through ``surrogateescape``; the paths around them are still replaced.
+    """
+    text = raw.decode("utf-8", "surrogateescape")
+    return redact(text, home, user).encode("utf-8", "surrogateescape")
+
+
+def _gunzip_lenient(raw: bytes) -> bytes:
+    """Whatever a possibly truncated gzip file yields; a killed game leaves such files."""
+    inflater = zlib.decompressobj(16 + zlib.MAX_WBITS)
     try:
-        text = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        return raw
-    return redact(text, home, user).encode("utf-8")
+        return inflater.decompress(raw)
+    except zlib.error:
+        return b""
 
 
 def pack_game_file(path: Path, home: Path | None = None, user: str | None = None) -> bytes:
     """The bytes of a game, log or series file as they go into the ZIP (paths redacted)."""
     raw = path.read_bytes()
-    if path.name.endswith(".gz"):
-        try:
-            plain = gzip.decompress(raw)
-        except (OSError, EOFError):
-            return raw
-        clean = redact_bytes(plain, home, user)
-        return raw if clean == plain else gzip.compress(clean, mtime=0)
-    return redact_bytes(raw, home, user)
+    if not path.name.endswith(".gz"):
+        return redact_bytes(raw, home, user)
+    plain = _gunzip_lenient(raw)
+    if not plain:  # not gzip at all, or empty: treat the bytes as text
+        return redact_bytes(raw, home, user)
+    clean = redact_bytes(plain, home, user)
+    if clean == plain and _complete_gzip(raw):
+        return raw  # nothing to replace: keep the original file byte for byte
+    return gzip.compress(clean, mtime=0)
+
+
+def _complete_gzip(raw: bytes) -> bool:
+    try:
+        gzip.decompress(raw)
+    except (OSError, EOFError):
+        return False
+    return True
 
 
 def _user_name() -> str:

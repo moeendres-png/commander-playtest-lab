@@ -205,3 +205,18 @@ def test_a_failed_write_leaves_no_part_file(
 def test_the_wrapper_reports_failure_through_its_exit_code() -> None:
     text = (ROOT / "Abgabe packen.cmd").read_text(encoding="utf-8")
     assert "exit /b 1" in text and "ABGABE_FEHLER" in text
+
+
+def test_a_non_utf8_out_file_is_still_redacted(tmp_path: Path) -> None:
+    out = tmp_path / "g.out"
+    out.write_bytes("für Jar C:\\Users\\Testperson\\x.jar".encode("cp1252"))
+    packed = handback.pack_game_file(out, home=PureWindowsPath("C:/Users/Testperson"), user="")  # type: ignore[arg-type]
+    assert b"Testperson" not in packed and "für".encode("cp1252") in packed
+
+
+def test_a_truncated_gz_log_is_redacted_and_repacked(tmp_path: Path) -> None:
+    whole = gzip.compress(b'{"p": "C:/Users/Testperson/x"}\n' * 200)
+    cut = tmp_path / "g.jsonl.gz"
+    cut.write_bytes(whole[: len(whole) // 2])
+    packed = handback.pack_game_file(cut, home=PureWindowsPath("C:/Users/Testperson"), user="")  # type: ignore[arg-type]
+    assert b"Testperson" not in gzip.decompress(packed)
