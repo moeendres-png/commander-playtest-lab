@@ -1,0 +1,1429 @@
+{
+ "cells": [
+  {
+   "candidates": 2,
+   "card": "Tel-Jilad Defiance",
+   "criterion": "E",
+   "level": 30,
+   "stage": 1
+  },
+  {
+   "candidates": 1,
+   "card": "Tethermage's Advantage",
+   "criterion": "E",
+   "level": 40,
+   "stage": 1
+  },
+  {
+   "candidates": 3,
+   "card": "Fumigate",
+   "criterion": "E",
+   "level": 60,
+   "stage": 1
+  },
+  {
+   "candidates": 2,
+   "card": "Faerie Mastermind",
+   "criterion": "E",
+   "level": 70,
+   "stage": 1
+  },
+  {
+   "candidates": 21,
+   "card": "Arcane Denial",
+   "criterion": "F",
+   "level": 30,
+   "stage": 2
+  },
+  {
+   "candidates": 5,
+   "card": "Preordain",
+   "criterion": "F",
+   "level": 40,
+   "stage": 1
+  },
+  {
+   "candidates": 5,
+   "card": "Summit Sentinel",
+   "criterion": "F",
+   "level": 60,
+   "stage": 2
+  },
+  {
+   "candidates": 1,
+   "card": "Omni-Changeling",
+   "criterion": "F",
+   "level": 70,
+   "stage": 1
+  },
+  {
+   "candidates": 3,
+   "card": "Wilt-Leaf Liege",
+   "criterion": "T",
+   "level": 30,
+   "stage": 1
+  },
+  {
+   "candidates": 10,
+   "card": "Celestial Purge",
+   "criterion": "T",
+   "level": 40,
+   "stage": 2
+  },
+  {
+   "candidates": 1,
+   "card": "Aerial Extortionist",
+   "criterion": "T",
+   "level": 60,
+   "stage": 2
+  },
+  {
+   "candidates": 0,
+   "card": null,
+   "criterion": "T",
+   "level": 70,
+   "stage": null
+  },
+  {
+   "candidates": 1,
+   "card": "Sleep",
+   "criterion": "R",
+   "level": 30,
+   "stage": 1
+  },
+  {
+   "candidates": 1,
+   "card": "Runeclaw Bear",
+   "criterion": "R",
+   "level": 40,
+   "stage": 1
+  },
+  {
+   "candidates": 1,
+   "card": "Nadir Kraken",
+   "criterion": "R",
+   "level": 60,
+   "stage": 1
+  },
+  {
+   "candidates": 3,
+   "card": "Potioner's Trove",
+   "criterion": "R",
+   "level": 70,
+   "stage": 1
+  },
+  {
+   "candidates": 1,
+   "card": "Relic of Legends",
+   "criterion": "K",
+   "level": 30,
+   "stage": 1
+  },
+  {
+   "candidates": 1,
+   "card": "Flitterwing Nuisance",
+   "criterion": "K",
+   "level": 40,
+   "stage": 1
+  },
+  {
+   "candidates": 2,
+   "card": "Prismatic Undercurrents",
+   "criterion": "K",
+   "level": 60,
+   "stage": 2
+  },
+  {
+   "candidates": 0,
+   "card": null,
+   "criterion": "K",
+   "level": 70,
+   "stage": null
+  },
+  {
+   "candidates": 4,
+   "card": "Cat Collector",
+   "criterion": "N",
+   "level": 30,
+   "stage": 1
+  },
+  {
+   "candidates": 1,
+   "card": "Steel Hellkite",
+   "criterion": "N",
+   "level": 40,
+   "stage": 1
+  },
+  {
+   "candidates": 1,
+   "card": "Arcanis the Omnipotent",
+   "criterion": "N",
+   "level": 60,
+   "stage": 2
+  },
+  {
+   "candidates": 0,
+   "card": null,
+   "criterion": "N",
+   "level": 70,
+   "stage": null
+  }
+ ],
+ "counts": {
+  "anchor_cards": 61,
+  "empty_cells": [
+   "T70",
+   "K70",
+   "N70"
+  ],
+  "land_cards": 11,
+  "new_cards": 21,
+  "new_criterion": 18,
+  "new_n": 3,
+  "old_cards": 40,
+  "retired_only_h_cards": [
+   "Avacyn's Pilgrim",
+   "Cryptic Caves",
+   "Negate",
+   "Reality Shift",
+   "Tatyova, Benthic Druid",
+   "Temple of Plenty"
+  ],
+  "spell_cards": 50
+ },
+ "criteria": [
+  "E",
+  "F",
+  "T",
+  "R",
+  "K",
+  "N"
+ ],
+ "land": {
+  "E": [
+   {
+    "card": "Maze's End",
+    "kind": "v1_consensus",
+    "value": 0,
+    "why": "tapped, colourless, a Gate tutor with a high price"
+   },
+   {
+    "card": "Reliquary Tower",
+    "kind": "v1_consensus",
+    "value": 10,
+    "why": "colourless, no effect worth a slot"
+   },
+   {
+    "card": "Sungrass Prairie",
+    "kind": "v1_consensus",
+    "value": 25,
+    "why": "needs {1} each time it taps for mana; a filter"
+   },
+   {
+    "card": "Selesnya Guildgate",
+    "kind": "v1_fixed",
+    "value": 25,
+    "why": "v1 fixed (E 1)"
+   },
+   {
+    "card": "Tranquil Cove",
+    "kind": "v1_consensus",
+    "value": 35,
+    "why": "tapped dual with 1 life"
+   },
+   {
+    "card": "Adarkar Wastes",
+    "kind": "v1_consensus",
+    "value": 50,
+    "why": "untapped dual with 1 damage per colour tap"
+   },
+   {
+    "card": "Evolving Wilds",
+    "kind": "v1_fixed",
+    "value": 50,
+    "why": "v1 fixed (E 2)"
+   },
+   {
+    "card": "Prairie Stream",
+    "kind": "v1_consensus",
+    "value": 75,
+    "why": "check land: untapped early with two basics"
+   },
+   {
+    "card": "Azorius Chancery",
+    "kind": "v1_consensus",
+    "value": 75,
+    "why": "bounce land: two mana for one land card"
+   },
+   {
+    "card": "Simic Growth Chamber",
+    "kind": "v1_fixed",
+    "value": 75,
+    "why": "v1 fixed (E 3)"
+   },
+   {
+    "card": "Command Tower",
+    "kind": "v1_fixed",
+    "value": 100,
+    "why": "v1 fixed (E 4)"
+   }
+  ],
+  "F": [
+   {
+    "card": "Maze's End",
+    "kind": "v1_consensus",
+    "value": 15,
+    "why": "no link to the plan"
+   },
+   {
+    "card": "Selesnya Guildgate",
+    "kind": "v1_fixed",
+    "value": 25,
+    "why": "v1 fixed (F 1)"
+   },
+   {
+    "card": "Tranquil Cove",
+    "kind": "v1_consensus",
+    "value": 35,
+    "why": "no link to the plan"
+   },
+   {
+    "card": "Adarkar Wastes",
+    "kind": "v1_consensus",
+    "value": 40,
+    "why": "no link to the plan; colours only"
+   },
+   {
+    "card": "Command Tower",
+    "kind": "v1_fixed",
+    "value": 50,
+    "why": "v1 fixed (F 2)"
+   },
+   {
+    "card": "Prairie Stream",
+    "kind": "v1_consensus",
+    "value": 50,
+    "why": "good in any deck"
+   },
+   {
+    "card": "Evolving Wilds",
+    "kind": "v1_fixed",
+    "value": 75,
+    "why": "v1 fixed (F 3): puts a land onto the battlefield, a landfall trigger"
+   },
+   {
+    "card": "Azorius Chancery",
+    "kind": "v1_consensus",
+    "value": 100,
+    "why": "returns a land to the hand: a second land drop per turn cycle, landfall twice"
+   },
+   {
+    "card": "Simic Growth Chamber",
+    "kind": "v1_fixed",
+    "value": 100,
+    "why": "v1 fixed (F 4)"
+   }
+  ],
+  "N": [
+   {
+    "card": "Prairie Stream",
+    "kind": "v2_proposal",
+    "value": 10,
+    "why": "small risk of entering tapped early; the lowest cost among the land anchors"
+   },
+   {
+    "card": "Adarkar Wastes",
+    "kind": "v2_proposal",
+    "value": 25,
+    "why": "1 damage per coloured tap"
+   },
+   {
+    "card": "Reliquary Tower",
+    "kind": "v2_proposal",
+    "value": 50,
+    "why": "colourless land strains a three-colour mana base"
+   },
+   {
+    "card": "Tranquil Cove",
+    "kind": "v2_proposal",
+    "value": 50,
+    "why": "enters tapped"
+   },
+   {
+    "card": "Azorius Chancery",
+    "kind": "v2_proposal",
+    "value": 50,
+    "why": "tapped and loses a land drop's tempo if no land to bounce"
+   },
+   {
+    "card": "Maze's End",
+    "kind": "v2_proposal",
+    "value": 75,
+    "why": "tapped, colourless, and a bounce cost in the effect"
+   }
+  ],
+  "R": [
+   {
+    "card": "Maze's End",
+    "kind": "v1_consensus",
+    "value": 35,
+    "why": "tapped and colourless"
+   },
+   {
+    "card": "Reliquary Tower",
+    "kind": "v1_consensus",
+    "value": 50,
+    "why": "colourless: hurts WUG costs"
+   },
+   {
+    "card": "Sungrass Prairie",
+    "kind": "v1_consensus",
+    "value": 50,
+    "why": "needs {1} to make coloured mana"
+   },
+   {
+    "card": "Selesnya Guildgate",
+    "kind": "v1_fixed",
+    "value": 75,
+    "why": "v1 fixed (R 3)"
+   },
+   {
+    "card": "Azorius Chancery",
+    "kind": "v1_consensus",
+    "value": 75,
+    "why": "tapped, and needs another land to bounce"
+   },
+   {
+    "card": "Evolving Wilds",
+    "kind": "v1_fixed",
+    "value": 75,
+    "why": "v1 fixed (R 3)"
+   },
+   {
+    "card": "Simic Growth Chamber",
+    "kind": "v1_fixed",
+    "value": 75,
+    "why": "v1 fixed (R 3)"
+   },
+   {
+    "card": "Adarkar Wastes",
+    "kind": "v1_consensus",
+    "value": 90,
+    "why": "untapped, two colours"
+   },
+   {
+    "card": "Prairie Stream",
+    "kind": "v1_consensus",
+    "value": 100,
+    "why": "two colours, untapped from turn 3"
+   },
+   {
+    "card": "Command Tower",
+    "kind": "v1_fixed",
+    "value": 100,
+    "why": "v1 fixed (R 4)"
+   }
+  ]
+ },
+ "rows": {
+  "Adarkar Wastes": {
+   "kind": "land",
+   "oracle_id": "d5ad26cc-2bdb-46b7-b8bf-dd099d5fa09b",
+   "rows": {
+    "E": 50,
+    "F": 40,
+    "N": 25,
+    "R": 90
+   }
+  },
+  "Aerial Extortionist": {
+   "kind": "spell",
+   "oracle_id": "7e7d7f4d-2c22-4803-ba5e-5eb653c25b5e",
+   "rows": {
+    "T": 60
+   }
+  },
+  "Arcane Denial": {
+   "kind": "spell",
+   "oracle_id": "ab1cc360-b9de-48d9-9983-4dfe4a7d2a37",
+   "rows": {
+    "F": 30
+   }
+  },
+  "Arcane Signet": {
+   "kind": "spell",
+   "oracle_id": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+   "rows": {
+    "E": 100,
+    "F": 50,
+    "N": 0,
+    "R": 100
+   }
+  },
+  "Arcanis the Omnipotent": {
+   "kind": "spell",
+   "oracle_id": "8a7183cc-161c-444d-a889-a17519c8061b",
+   "rows": {
+    "N": 60
+   }
+  },
+  "Azorius Chancery": {
+   "kind": "land",
+   "oracle_id": "189fc8f4-17ac-4f1d-82c8-8401445bdaf4",
+   "rows": {
+    "E": 75,
+    "F": 100,
+    "N": 50,
+    "R": 75
+   }
+  },
+  "Cat Collector": {
+   "kind": "spell",
+   "oracle_id": "52f1b5a4-62ff-44de-80da-503d4e52d312",
+   "rows": {
+    "N": 30
+   }
+  },
+  "Celestial Purge": {
+   "kind": "spell",
+   "oracle_id": "ec1f6188-2516-46ac-8a03-7b7285b23a62",
+   "rows": {
+    "T": 40
+   }
+  },
+  "Command Tower": {
+   "kind": "land",
+   "oracle_id": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+   "rows": {
+    "E": 100,
+    "F": 50,
+    "R": 100
+   }
+  },
+  "Counterspell": {
+   "kind": "spell",
+   "oracle_id": "cc187110-1148-4090-bbb8-e205694a39f5",
+   "rows": {
+    "E": 75,
+    "F": 25,
+    "R": 75,
+    "T": 50
+   }
+  },
+  "Cultivate": {
+   "kind": "spell",
+   "oracle_id": "8b755881-a72d-4e21-a369-d2924eb4585a",
+   "rows": {
+    "E": 50,
+    "F": 50,
+    "R": 75,
+    "T": 25
+   }
+  },
+  "Divine Favor": {
+   "kind": "spell",
+   "oracle_id": "bffa18c3-642c-4239-b425-238599007976",
+   "rows": {
+    "E": 10
+   }
+  },
+  "Elvish Mystic": {
+   "kind": "spell",
+   "oracle_id": "3f3b2c10-21f8-4e13-be83-4ef3fa36e123",
+   "rows": {
+    "F": 75,
+    "N": 25,
+    "T": 25
+   }
+  },
+  "Evolving Wilds": {
+   "kind": "land",
+   "oracle_id": "a75445d3-1303-4bb5-89ad-26ea93fecd48",
+   "rows": {
+    "E": 50,
+    "F": 75,
+    "R": 75
+   }
+  },
+  "Faerie Mastermind": {
+   "kind": "spell",
+   "oracle_id": "a984db23-40ea-428d-829f-e944267280f8",
+   "rows": {
+    "E": 70
+   }
+  },
+  "Farseek": {
+   "kind": "spell",
+   "oracle_id": "495e52e6-4c2b-4574-9474-eadbdcc8b4ac",
+   "rows": {
+    "E": 75,
+    "F": 50,
+    "R": 75,
+    "T": 25
+   }
+  },
+  "Fellwar Stone": {
+   "kind": "spell",
+   "oracle_id": "95560508-7ac9-4be9-8a3f-3c7d5b52807b",
+   "rows": {
+    "E": 50
+   }
+  },
+  "Flitterwing Nuisance": {
+   "kind": "spell",
+   "oracle_id": "9148f2cb-5594-463c-a21b-a67706ec46d1",
+   "rows": {
+    "K": 40
+   }
+  },
+  "Fumigate": {
+   "kind": "spell",
+   "oracle_id": "b17ea905-0696-4e58-b564-557e87236e27",
+   "rows": {
+    "E": 60
+   }
+  },
+  "Giant Growth": {
+   "kind": "spell",
+   "oracle_id": "5748ebf1-24e3-499d-ab7c-c2cebd462a24",
+   "rows": {
+    "R": 25
+   }
+  },
+  "Gilded Lotus": {
+   "kind": "spell",
+   "oracle_id": "9a02a9a7-39d9-4763-85d3-747a0540b60b",
+   "rows": {
+    "R": 50
+   }
+  },
+  "Grizzly Bears": {
+   "kind": "spell",
+   "oracle_id": "14c8f55d-d177-4c25-a931-ebeb9e6062a0",
+   "rows": {
+    "E": 25,
+    "T": 0
+   }
+  },
+  "Hornet Queen": {
+   "kind": "spell",
+   "oracle_id": "3b1f8108-6911-49e9-8f78-f950bb58cb6c",
+   "rows": {
+    "T": 75
+   }
+  },
+  "Koma, Cosmos Serpent": {
+   "kind": "spell",
+   "oracle_id": "6ba0656f-e0d2-4735-9c66-3a00afa9fc23",
+   "rows": {
+    "T": 90
+   }
+  },
+  "Kor Skyfisher": {
+   "kind": "spell",
+   "oracle_id": "054a0193-861e-4644-ab0a-8aa33407abc8",
+   "rows": {
+    "E": 75,
+    "R": 75
+   }
+  },
+  "Llanowar Elves": {
+   "kind": "spell",
+   "oracle_id": "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+   "rows": {
+    "E": 100,
+    "F": 75,
+    "R": 75,
+    "T": 25
+   }
+  },
+  "Maze's End": {
+   "kind": "land",
+   "oracle_id": "49479778-c4c0-43ba-a7b7-45f00d067462",
+   "rows": {
+    "E": 0,
+    "F": 15,
+    "N": 75,
+    "R": 35
+   }
+  },
+  "Mechanized Production": {
+   "kind": "spell",
+   "oracle_id": "39d8406a-90c3-460c-b4e8-0f590573db51",
+   "rows": {
+    "R": 0
+   }
+  },
+  "Mind Stone": {
+   "kind": "spell",
+   "oracle_id": "c97361b5-af16-4a7b-af85-a429dbaf4ad2",
+   "rows": {
+    "E": 75
+   }
+  },
+  "Mistmeadow Council": {
+   "kind": "spell",
+   "oracle_id": "9acfec0d-05a0-4b28-a883-e6863f1cb773",
+   "rows": {
+    "K": 50
+   }
+  },
+  "Nadir Kraken": {
+   "kind": "spell",
+   "oracle_id": "5a73d439-bd78-42e1-90ae-eedd30536881",
+   "rows": {
+    "R": 60
+   }
+  },
+  "Omni-Changeling": {
+   "kind": "spell",
+   "oracle_id": "66d4370e-19b9-4680-9b1e-a192537bc002",
+   "rows": {
+    "F": 70
+   }
+  },
+  "Pacifism": {
+   "kind": "spell",
+   "oracle_id": "5f5e0b10-c8cf-450c-bfd3-bcb0528ec330",
+   "rows": {
+    "F": 25,
+    "T": 50
+   }
+  },
+  "Path to Exile": {
+   "kind": "spell",
+   "oracle_id": "d683d985-9888-4d21-8b5f-69e69ce4a03b",
+   "rows": {
+    "E": 100,
+    "F": 50,
+    "K": 25,
+    "R": 100,
+    "T": 50
+   }
+  },
+  "Potioner's Trove": {
+   "kind": "spell",
+   "oracle_id": "d604c75e-9d81-49de-80bc-08f4ef3ee975",
+   "rows": {
+    "R": 70
+   }
+  },
+  "Prairie Stream": {
+   "kind": "land",
+   "oracle_id": "5330e24a-8568-446e-840a-594cd08bd1bc",
+   "rows": {
+    "E": 75,
+    "F": 50,
+    "N": 10,
+    "R": 100
+   }
+  },
+  "Preordain": {
+   "kind": "spell",
+   "oracle_id": "ac641490-ca14-48d7-8cc4-b69ce984befa",
+   "rows": {
+    "F": 40
+   }
+  },
+  "Primeval Bounty": {
+   "kind": "spell",
+   "oracle_id": "f633c16d-d943-421c-ad18-af35db9ec9fc",
+   "rows": {
+    "K": 75
+   }
+  },
+  "Prismatic Undercurrents": {
+   "kind": "spell",
+   "oracle_id": "27a3aa64-1de7-4b0c-af23-52886e7d258a",
+   "rows": {
+    "K": 60
+   }
+  },
+  "Rampaging Baloths": {
+   "kind": "spell",
+   "oracle_id": "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+   "rows": {
+    "N": 50
+   }
+  },
+  "Reclamation Sage": {
+   "kind": "spell",
+   "oracle_id": "032ec6e2-6cc3-4a97-9cc7-3233f5e11904",
+   "rows": {
+    "E": 50
+   }
+  },
+  "Relic of Legends": {
+   "kind": "spell",
+   "oracle_id": "4d9554de-c005-41ab-a941-39328ebff9de",
+   "rows": {
+    "K": 30
+   }
+  },
+  "Reliquary Tower": {
+   "kind": "land",
+   "oracle_id": "c23e5b80-08d2-4e24-9908-fe2aa4f30f6f",
+   "rows": {
+    "E": 10,
+    "N": 50,
+    "R": 50
+   }
+  },
+  "Rites of Flourishing": {
+   "kind": "spell",
+   "oracle_id": "7080fb43-5d93-41f5-87d3-bc1801805ea0",
+   "rows": {
+    "N": 75
+   }
+  },
+  "Runeclaw Bear": {
+   "kind": "spell",
+   "oracle_id": "ec49dfcf-d16d-4621-af4b-4a6f09043221",
+   "rows": {
+    "R": 40
+   }
+  },
+  "Selesnya Guildgate": {
+   "kind": "land",
+   "oracle_id": "75b235d3-595a-4859-be45-9559d8445db5",
+   "rows": {
+    "E": 25,
+    "F": 25,
+    "R": 75
+   }
+  },
+  "Shrieking Drake": {
+   "kind": "spell",
+   "oracle_id": "2a8e14be-6f93-428d-a204-e2399dc93797",
+   "rows": {
+    "F": 100,
+    "K": 100
+   }
+  },
+  "Simic Growth Chamber": {
+   "kind": "land",
+   "oracle_id": "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+   "rows": {
+    "E": 75,
+    "F": 100,
+    "R": 75
+   }
+  },
+  "Sleep": {
+   "kind": "spell",
+   "oracle_id": "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
+   "rows": {
+    "R": 30
+   }
+  },
+  "Sol Ring": {
+   "kind": "spell",
+   "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+   "rows": {
+    "E": 100,
+    "F": 50,
+    "R": 100,
+    "T": 25
+   }
+  },
+  "Steel Hellkite": {
+   "kind": "spell",
+   "oracle_id": "6e64f1e0-ddd6-4ee7-8797-086e234b02e8",
+   "rows": {
+    "N": 40
+   }
+  },
+  "Storm Crow": {
+   "kind": "spell",
+   "oracle_id": "000d5588-5a4c-434e-988d-396632ade42c",
+   "rows": {
+    "K": 0
+   }
+  },
+  "Summit Sentinel": {
+   "kind": "spell",
+   "oracle_id": "e7b88da3-7dd1-45f8-b555-98ad838b2917",
+   "rows": {
+    "F": 60
+   }
+  },
+  "Sungrass Prairie": {
+   "kind": "land",
+   "oracle_id": "0a28dff0-2bd6-4105-b73a-b6c4735833fd",
+   "rows": {
+    "E": 25,
+    "R": 50
+   }
+  },
+  "Swords to Plowshares": {
+   "kind": "spell",
+   "oracle_id": "b1544f21-7e98-461b-aed5-e748b0168c52",
+   "rows": {
+    "E": 100,
+    "F": 50,
+    "R": 100,
+    "T": 50
+   }
+  },
+  "Tel-Jilad Defiance": {
+   "kind": "spell",
+   "oracle_id": "73c7d938-5cec-4f96-b649-3f67bef29407",
+   "rows": {
+    "E": 30
+   }
+  },
+  "Tethermage's Advantage": {
+   "kind": "spell",
+   "oracle_id": "b4f89885-eeb9-46c7-9820-9758b624ca24",
+   "rows": {
+    "E": 40
+   }
+  },
+  "Tireless Provisioner": {
+   "kind": "spell",
+   "oracle_id": "ab8d5f5c-1976-4f77-8ed2-8d28ee666741",
+   "rows": {
+    "F": 100,
+    "K": 75
+   }
+  },
+  "Tranquil Cove": {
+   "kind": "land",
+   "oracle_id": "5d641bf6-0f93-4189-8dc1-ec7ea446dade",
+   "rows": {
+    "E": 35,
+    "F": 35,
+    "N": 50
+   }
+  },
+  "Wilt-Leaf Liege": {
+   "kind": "spell",
+   "oracle_id": "2441696b-a9ba-4813-ba2e-e71f85281d05",
+   "rows": {
+    "T": 30
+   }
+  },
+  "Winds of Rath": {
+   "kind": "spell",
+   "oracle_id": "a6fd90dc-0ec3-4dce-a77a-4d04f5e254bf",
+   "rows": {
+    "F": 0,
+    "N": 100
+   }
+  }
+ },
+ "schema": "rating-v4-anchors-1",
+ "seed": 20261128,
+ "spell": {
+  "E": [
+   {
+    "card": "Divine Favor",
+    "kind": "v1_consensus",
+    "value": 10,
+    "why": "2 mana Aura: 3 life and +1/+3; clearly overcosted"
+   },
+   {
+    "card": "Grizzly Bears",
+    "kind": "v1_consensus",
+    "value": 25,
+    "why": "vanilla 2/2 for 2; below the format's average for its job"
+   },
+   {
+    "card": "Tel-Jilad Defiance",
+    "kind": "v4_consensus",
+    "value": 30,
+    "why": "2 mana instant: target creature gains protection from artifacts until end of turn; draw a card"
+   },
+   {
+    "card": "Tethermage's Advantage",
+    "kind": "v4_consensus",
+    "value": 40,
+    "why": "1 mana instant: target creature gets +2/+2 and reach until end of turn, then untaps"
+   },
+   {
+    "card": "Reclamation Sage",
+    "kind": "v1_consensus",
+    "value": 50,
+    "why": "3 mana 2/1 with a conditional ETB; fair price"
+   },
+   {
+    "card": "Fellwar Stone",
+    "kind": "v1_consensus",
+    "value": 50,
+    "why": "2 mana rock whose colours depend on opponents' lands; fair"
+   },
+   {
+    "card": "Cultivate",
+    "kind": "v1_fixed",
+    "value": 50,
+    "why": "v1 fixed (E 2)"
+   },
+   {
+    "card": "Fumigate",
+    "kind": "v4_consensus",
+    "value": 60,
+    "why": "5 mana sorcery: destroys all creatures and gains 1 life per creature destroyed"
+   },
+   {
+    "card": "Faerie Mastermind",
+    "kind": "v4_consensus",
+    "value": 70,
+    "why": "2 mana 2/1 flash flier: draws when an opponent draws a second card; {3}{U}: each player draws"
+   },
+   {
+    "card": "Kor Skyfisher",
+    "kind": "v1_consensus",
+    "value": 75,
+    "why": "2 mana 2/3 flier with a bounce ETB; better than most"
+   },
+   {
+    "card": "Mind Stone",
+    "kind": "v1_consensus",
+    "value": 75,
+    "why": "2 mana rock that cashes in for a card later"
+   },
+   {
+    "card": "Counterspell",
+    "kind": "v1_fixed",
+    "value": 75,
+    "why": "v1 fixed (E 3)"
+   },
+   {
+    "card": "Farseek",
+    "kind": "v1_fixed",
+    "value": 75,
+    "why": "v1 fixed (E 3)"
+   },
+   {
+    "card": "Path to Exile",
+    "kind": "v1_consensus",
+    "value": 100,
+    "why": "1 mana unconditional creature exile"
+   },
+   {
+    "card": "Arcane Signet",
+    "kind": "v1_consensus",
+    "value": 100,
+    "why": "2 mana rock, any colour of the identity, no drawback"
+   },
+   {
+    "card": "Sol Ring",
+    "kind": "v1_fixed",
+    "value": 100,
+    "why": "v1 fixed (E 4)"
+   },
+   {
+    "card": "Swords to Plowshares",
+    "kind": "v1_fixed",
+    "value": 100,
+    "why": "v1 fixed (E 4)"
+   },
+   {
+    "card": "Llanowar Elves",
+    "kind": "v1_fixed",
+    "value": 100,
+    "why": "v1 fixed (E 4)"
+   }
+  ],
+  "F": [
+   {
+    "card": "Winds of Rath",
+    "kind": "v1_consensus",
+    "value": 0,
+    "why": "destroys all own creatures: works against the plan"
+   },
+   {
+    "card": "Pacifism",
+    "kind": "v1_consensus",
+    "value": 25,
+    "why": "creature-slot removal; no link to cast triggers, lands or bounce"
+   },
+   {
+    "card": "Counterspell",
+    "kind": "v1_fixed",
+    "value": 25,
+    "why": "v1 fixed (F 1)"
+   },
+   {
+    "card": "Arcane Denial",
+    "kind": "v4_consensus",
+    "value": 30,
+    "why": "2 mana counterspell; at the next upkeep its controller may draw up to two cards and you draw one"
+   },
+   {
+    "card": "Preordain",
+    "kind": "v4_consensus",
+    "value": 40,
+    "why": "1 mana sorcery: scry 2, then draw a card"
+   },
+   {
+    "card": "Path to Exile",
+    "kind": "v1_consensus",
+    "value": 50,
+    "why": "good in any deck, nothing special here"
+   },
+   {
+    "card": "Arcane Signet",
+    "kind": "v1_consensus",
+    "value": 50,
+    "why": "good in any deck, nothing special here"
+   },
+   {
+    "card": "Sol Ring",
+    "kind": "v1_fixed",
+    "value": 50,
+    "why": "v1 fixed (F 2)"
+   },
+   {
+    "card": "Swords to Plowshares",
+    "kind": "v1_fixed",
+    "value": 50,
+    "why": "v1 fixed (F 2)"
+   },
+   {
+    "card": "Farseek",
+    "kind": "v1_fixed",
+    "value": 50,
+    "why": "v1 fixed (F 2)"
+   },
+   {
+    "card": "Cultivate",
+    "kind": "v1_fixed",
+    "value": 50,
+    "why": "v1 fixed (F 2)"
+   },
+   {
+    "card": "Summit Sentinel",
+    "kind": "v4_consensus",
+    "value": 60,
+    "why": "2 mana 1/3 creature that draws a card when it dies"
+   },
+   {
+    "card": "Omni-Changeling",
+    "kind": "v4_consensus",
+    "value": 70,
+    "why": "5 mana 0/0 with convoke and changeling; may enter as a copy of any creature"
+   },
+   {
+    "card": "Elvish Mystic",
+    "kind": "v1_consensus",
+    "value": 75,
+    "why": "1 mana creature: casting it triggers Chulane, it ramps, it can be replayed"
+   },
+   {
+    "card": "Llanowar Elves",
+    "kind": "v1_fixed",
+    "value": 75,
+    "why": "v1 fixed (F 3)"
+   },
+   {
+    "card": "Shrieking Drake",
+    "kind": "v1_consensus",
+    "value": 100,
+    "why": "1 mana creature whose ETB bounces an own creature: replays ETBs, re-triggers Chulane"
+   },
+   {
+    "card": "Tireless Provisioner",
+    "kind": "v1_consensus",
+    "value": 100,
+    "why": "creature, landfall engine, extra land drops pay off twice"
+   }
+  ],
+  "K": [
+   {
+    "card": "Storm Crow",
+    "kind": "v2_proposal",
+    "value": 0,
+    "why": "no repeatable part, no loop, no combo link"
+   },
+   {
+    "card": "Path to Exile",
+    "kind": "v2_proposal",
+    "value": 25,
+    "why": "one-shot effect, nothing to repeat"
+   },
+   {
+    "card": "Relic of Legends",
+    "kind": "v4_consensus",
+    "value": 30,
+    "why": "3 mana rock: {T} for one mana of any color; tap a legendary creature for one more"
+   },
+   {
+    "card": "Flitterwing Nuisance",
+    "kind": "v4_consensus",
+    "value": 40,
+    "why": "1 mana 2/2 flier with a -1/-1 counter; removing it can draw when a creature connects"
+   },
+   {
+    "card": "Mistmeadow Council",
+    "kind": "v2_proposal",
+    "value": 50,
+    "why": "own ETB (draw): can repeat through Chulane's {3},{T} bounce, but at a high price per loop"
+   },
+   {
+    "card": "Prismatic Undercurrents",
+    "kind": "v4_consensus",
+    "value": 60,
+    "why": "4 mana enchantment: fetches basic lands to hand, up to the colors you control; one extra land drop per turn"
+   },
+   {
+    "card": "Tireless Provisioner",
+    "kind": "v2_proposal",
+    "value": 75,
+    "why": "repeatable value engine: every land drop (Chulane gives extra ones) pays out"
+   },
+   {
+    "card": "Primeval Bounty",
+    "kind": "v2_proposal",
+    "value": 75,
+    "why": "every creature spell, so every Chulane replay, pays out again"
+   },
+   {
+    "card": "Shrieking Drake",
+    "kind": "v2_proposal",
+    "value": 100,
+    "why": "1 mana self-bounce: with another ETB creature it re-casts and re-triggers Chulane for almost nothing"
+   }
+  ],
+  "N": [
+   {
+    "card": "Arcane Signet",
+    "kind": "v2_proposal",
+    "value": 0,
+    "why": "no Wrath exposure, no symmetry, no self-damage, no colour strain"
+   },
+   {
+    "card": "Elvish Mystic",
+    "kind": "v2_proposal",
+    "value": 25,
+    "why": "dies to every sweeper but costs 1 and is replaceable; one pip"
+   },
+   {
+    "card": "Cat Collector",
+    "kind": "v4_consensus",
+    "value": 30,
+    "why": "3 mana 3/2: makes a Food on entering and a 1/1 Cat on its first life gain each turn"
+   },
+   {
+    "card": "Steel Hellkite",
+    "kind": "v4_consensus",
+    "value": 40,
+    "why": "6 mana 5/5 flier: {2} gives +1/+0; {X} destroys nonland permanents of mana value X after combat damage"
+   },
+   {
+    "card": "Rampaging Baloths",
+    "kind": "v2_proposal",
+    "value": 50,
+    "why": "6 mana, GG, Wrath-exposed, but leaves tokens behind"
+   },
+   {
+    "card": "Arcanis the Omnipotent",
+    "kind": "v4_consensus",
+    "value": 60,
+    "why": "6 mana 3/4: {T} draws three cards; {2}{U}{U} returns it to hand"
+   },
+   {
+    "card": "Rites of Flourishing",
+    "kind": "v2_proposal",
+    "value": 75,
+    "why": "symmetric: every opponent draws and lands as much as you"
+   },
+   {
+    "card": "Winds of Rath",
+    "kind": "v2_proposal",
+    "value": 100,
+    "why": "destroys the own creature engine; Wrath-style, symmetric"
+   }
+  ],
+  "R": [
+   {
+    "card": "Mechanized Production",
+    "kind": "v1_consensus",
+    "value": 0,
+    "why": "dead without a very specific artifact setup"
+   },
+   {
+    "card": "Giant Growth",
+    "kind": "v1_consensus",
+    "value": 25,
+    "why": "situational combat trick"
+   },
+   {
+    "card": "Sleep",
+    "kind": "v4_consensus",
+    "value": 30,
+    "why": "4 mana sorcery: taps all of one player's creatures, which stay tapped through their next untap step"
+   },
+   {
+    "card": "Runeclaw Bear",
+    "kind": "v4_consensus",
+    "value": 40,
+    "why": "2 mana vanilla 2/2 creature with no abilities"
+   },
+   {
+    "card": "Gilded Lotus",
+    "kind": "v1_consensus",
+    "value": 50,
+    "why": "5 mana rock: usually useful, but late and slow"
+   },
+   {
+    "card": "Nadir Kraken",
+    "kind": "v4_consensus",
+    "value": 60,
+    "why": "3 mana 2/3: whenever you draw, pay {1} to grow it and make a 1/1 Tentacle"
+   },
+   {
+    "card": "Potioner's Trove",
+    "kind": "v4_consensus",
+    "value": 70,
+    "why": "3 mana rock: {T} for one mana of any color; {T} for 2 life after an instant or sorcery"
+   },
+   {
+    "card": "Kor Skyfisher",
+    "kind": "v1_consensus",
+    "value": 75,
+    "why": "useful in almost every game state; needs a permanent to return"
+   },
+   {
+    "card": "Counterspell",
+    "kind": "v1_fixed",
+    "value": 75,
+    "why": "v1 fixed (R 3)"
+   },
+   {
+    "card": "Farseek",
+    "kind": "v1_fixed",
+    "value": 75,
+    "why": "v1 fixed (R 3)"
+   },
+   {
+    "card": "Cultivate",
+    "kind": "v1_fixed",
+    "value": 75,
+    "why": "v1 fixed (R 3)"
+   },
+   {
+    "card": "Llanowar Elves",
+    "kind": "v1_fixed",
+    "value": 75,
+    "why": "v1 fixed (R 3)"
+   },
+   {
+    "card": "Arcane Signet",
+    "kind": "v1_consensus",
+    "value": 100,
+    "why": "never a bad draw"
+   },
+   {
+    "card": "Path to Exile",
+    "kind": "v1_consensus",
+    "value": 100,
+    "why": "never a bad draw"
+   },
+   {
+    "card": "Sol Ring",
+    "kind": "v1_fixed",
+    "value": 100,
+    "why": "v1 fixed (R 4)"
+   },
+   {
+    "card": "Swords to Plowshares",
+    "kind": "v1_fixed",
+    "value": 100,
+    "why": "v1 fixed (R 4)"
+   }
+  ],
+  "T": [
+   {
+    "card": "Grizzly Bears",
+    "kind": "v1_consensus",
+    "value": 0,
+    "why": "no effect on any opponent"
+   },
+   {
+    "card": "Elvish Mystic",
+    "kind": "v1_consensus",
+    "value": 25,
+    "why": "only you, small"
+   },
+   {
+    "card": "Sol Ring",
+    "kind": "v1_fixed",
+    "value": 25,
+    "why": "v1 fixed (T 1)"
+   },
+   {
+    "card": "Llanowar Elves",
+    "kind": "v1_fixed",
+    "value": 25,
+    "why": "v1 fixed (T 1)"
+   },
+   {
+    "card": "Farseek",
+    "kind": "v1_fixed",
+    "value": 25,
+    "why": "v1 fixed (T 1)"
+   },
+   {
+    "card": "Cultivate",
+    "kind": "v1_fixed",
+    "value": 25,
+    "why": "v1 fixed (T 1)"
+   },
+   {
+    "card": "Wilt-Leaf Liege",
+    "kind": "v4_consensus",
+    "value": 30,
+    "why": "4 mana 4/4 hybrid green-white creature: your other green and white creatures get +1/+1"
+   },
+   {
+    "card": "Celestial Purge",
+    "kind": "v4_consensus",
+    "value": 40,
+    "why": "2 mana instant: exile target black or red permanent"
+   },
+   {
+    "card": "Path to Exile",
+    "kind": "v1_consensus",
+    "value": 50,
+    "why": "flexible answer to any one opponent's threat"
+   },
+   {
+    "card": "Pacifism",
+    "kind": "v1_consensus",
+    "value": 50,
+    "why": "answers one opponent's creature"
+   },
+   {
+    "card": "Swords to Plowshares",
+    "kind": "v1_fixed",
+    "value": 50,
+    "why": "v1 fixed (T 2)"
+   },
+   {
+    "card": "Counterspell",
+    "kind": "v1_fixed",
+    "value": 50,
+    "why": "v1 fixed (T 2)"
+   },
+   {
+    "card": "Aerial Extortionist",
+    "kind": "v4_consensus",
+    "value": 60,
+    "why": "5 mana 4/3 flier; ETB or combat hit exiles a nonland permanent, its owner may still cast it"
+   },
+   {
+    "card": "Hornet Queen",
+    "kind": "v1_consensus",
+    "value": 75,
+    "why": "a board that deters attacks from all three opponents"
+   },
+   {
+    "card": "Koma, Cosmos Serpent",
+    "kind": "v1_consensus",
+    "value": 90,
+    "why": "uncounterable, makes a threat every upkeep, answers anything; no pool card reaches 100 on T"
+   }
+  ]
+ }
+}
