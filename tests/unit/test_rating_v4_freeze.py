@@ -172,6 +172,7 @@ def test_no_chunk_guide_names_a_card_of_its_own_chunk(phase: str) -> None:
 def test_a_chunk_guide_is_the_guide_without_exactly_the_anchors_of_its_chunk() -> None:
     man = _manifest("pilot_a")
     kit = bi.load_guide_kit(ROOT)
+    assert len(man["chargen"]) == 6
     for c in man["chargen"]:
         own = sorted(man["karten"][o]["card"] for o in c["karten"] if man["karten"][o]["anker"])
         assert len(own) >= 3
@@ -182,7 +183,9 @@ def test_a_chunk_guide_is_the_guide_without_exactly_the_anchors_of_its_chunk() -
 def test_the_input_files_hold_the_chunk_cards_in_the_rater_order() -> None:
     for phase in ("pilot_a", "pilot_b"):
         man = _manifest(phase)
+        assert len(man["chargen"]) == 6
         for c in man["chargen"]:
+            assert set(c["eingabe"]) == set(c["reihenfolge"])
             for r, name in c["eingabe"].items():
                 rows = [
                     json.loads(x)
