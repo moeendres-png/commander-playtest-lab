@@ -1,0 +1,1269 @@
+{
+ "chargen": [
+  {
+   "eingabe": {
+    "A": "v4_input_pilot_b_1_A.jsonl",
+    "B": "v4_input_pilot_b_1_B.jsonl",
+    "C": "v4_input_pilot_b_1_C.jsonl"
+   },
+   "k": 1,
+   "karten": [
+    "096a878e-cff0-430a-90b5-031ecb9bfe1b",
+    "2bfec482-be0d-4768-84e7-1c2c74ea1373",
+    "32fc8fa7-7e0a-4d4e-85cf-2f98b3fc6ecf",
+    "5e7586dd-d42e-4ac6-adb8-d46b6cdef923",
+    "697b14c6-fe6a-4880-9cf2-b6602a52ca0b",
+    "751321ac-af07-4b7e-976f-5bf4e4281470",
+    "89f43e27-790b-4ca1-8ba7-0882b31e0783",
+    "95630a83-3699-4340-b3e5-17e81db1b82f",
+    "a16509da-ad46-4ee3-86f3-06c521c23481",
+    "b0d639cb-71d4-454f-9dd6-89cd7a59b702",
+    "dfe1a112-97aa-4e81-8431-81552ba2cdcf",
+    "e0b15374-b4f6-48e0-8477-4eb5d5c2a938",
+    "e3afc704-220f-498f-9eaa-0821b17dc24c",
+    "e6555cca-e608-4c87-b835-9cd47fd1f543",
+    "fa85c5a2-8e83-4624-a35a-a0bbf17ecbb4",
+    "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+    "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+    "27a3aa64-1de7-4b0c-af23-52886e7d258a",
+    "ec1f6188-2516-46ac-8a03-7b7285b23a62"
+   ],
+   "reihenfolge": {
+    "A": [
+     "a16509da-ad46-4ee3-86f3-06c521c23481",
+     "b0d639cb-71d4-454f-9dd6-89cd7a59b702",
+     "e3afc704-220f-498f-9eaa-0821b17dc24c",
+     "697b14c6-fe6a-4880-9cf2-b6602a52ca0b",
+     "dfe1a112-97aa-4e81-8431-81552ba2cdcf",
+     "e6555cca-e608-4c87-b835-9cd47fd1f543",
+     "32fc8fa7-7e0a-4d4e-85cf-2f98b3fc6ecf",
+     "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+     "fa85c5a2-8e83-4624-a35a-a0bbf17ecbb4",
+     "e0b15374-b4f6-48e0-8477-4eb5d5c2a938",
+     "ec1f6188-2516-46ac-8a03-7b7285b23a62",
+     "2bfec482-be0d-4768-84e7-1c2c74ea1373",
+     "096a878e-cff0-430a-90b5-031ecb9bfe1b",
+     "95630a83-3699-4340-b3e5-17e81db1b82f",
+     "751321ac-af07-4b7e-976f-5bf4e4281470",
+     "89f43e27-790b-4ca1-8ba7-0882b31e0783",
+     "5e7586dd-d42e-4ac6-adb8-d46b6cdef923",
+     "27a3aa64-1de7-4b0c-af23-52886e7d258a",
+     "0bc7f093-bef0-4f1a-852c-4b75ebf54838"
+    ],
+    "B": [
+     "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+     "89f43e27-790b-4ca1-8ba7-0882b31e0783",
+     "e6555cca-e608-4c87-b835-9cd47fd1f543",
+     "b0d639cb-71d4-454f-9dd6-89cd7a59b702",
+     "697b14c6-fe6a-4880-9cf2-b6602a52ca0b",
+     "ec1f6188-2516-46ac-8a03-7b7285b23a62",
+     "fa85c5a2-8e83-4624-a35a-a0bbf17ecbb4",
+     "2bfec482-be0d-4768-84e7-1c2c74ea1373",
+     "32fc8fa7-7e0a-4d4e-85cf-2f98b3fc6ecf",
+     "a16509da-ad46-4ee3-86f3-06c521c23481",
+     "95630a83-3699-4340-b3e5-17e81db1b82f",
+     "e0b15374-b4f6-48e0-8477-4eb5d5c2a938",
+     "096a878e-cff0-430a-90b5-031ecb9bfe1b",
+     "5e7586dd-d42e-4ac6-adb8-d46b6cdef923",
+     "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+     "e3afc704-220f-498f-9eaa-0821b17dc24c",
+     "27a3aa64-1de7-4b0c-af23-52886e7d258a",
+     "751321ac-af07-4b7e-976f-5bf4e4281470",
+     "dfe1a112-97aa-4e81-8431-81552ba2cdcf"
+    ],
+    "C": [
+     "e3afc704-220f-498f-9eaa-0821b17dc24c",
+     "751321ac-af07-4b7e-976f-5bf4e4281470",
+     "ec1f6188-2516-46ac-8a03-7b7285b23a62",
+     "fa85c5a2-8e83-4624-a35a-a0bbf17ecbb4",
+     "e6555cca-e608-4c87-b835-9cd47fd1f543",
+     "a16509da-ad46-4ee3-86f3-06c521c23481",
+     "dfe1a112-97aa-4e81-8431-81552ba2cdcf",
+     "e0b15374-b4f6-48e0-8477-4eb5d5c2a938",
+     "89f43e27-790b-4ca1-8ba7-0882b31e0783",
+     "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+     "2bfec482-be0d-4768-84e7-1c2c74ea1373",
+     "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+     "096a878e-cff0-430a-90b5-031ecb9bfe1b",
+     "697b14c6-fe6a-4880-9cf2-b6602a52ca0b",
+     "32fc8fa7-7e0a-4d4e-85cf-2f98b3fc6ecf",
+     "95630a83-3699-4340-b3e5-17e81db1b82f",
+     "27a3aa64-1de7-4b0c-af23-52886e7d258a",
+     "b0d639cb-71d4-454f-9dd6-89cd7a59b702",
+     "5e7586dd-d42e-4ac6-adb8-d46b6cdef923"
+    ]
+   }
+  },
+  {
+   "eingabe": {
+    "A": "v4_input_pilot_b_2_A.jsonl",
+    "B": "v4_input_pilot_b_2_B.jsonl",
+    "C": "v4_input_pilot_b_2_C.jsonl"
+   },
+   "k": 2,
+   "karten": [
+    "15cc068c-f424-433e-b165-8457c62a4b35",
+    "163baf58-b35d-4f2b-aa53-8384b8b5800a",
+    "16629f59-bae8-4c19-bf50-443eb0ed6856",
+    "1c9e1f75-73f0-4846-b53f-458a0984b1bb",
+    "28564d10-bfc5-4beb-b0e2-b9aa5c03f740",
+    "53e88e64-6f82-4154-a66e-6aeb0154b368",
+    "5b2c6b44-99b3-496d-93ca-d5211222038f",
+    "5b5e0df8-f8f0-40a1-9814-89d73a026ad0",
+    "6b633e58-ea1b-4ed0-addb-6dfd93645ae4",
+    "765863c8-1be0-4bb1-9e9c-db7701cffde3",
+    "7c709413-dacf-48af-8ac9-8f61b2699bf1",
+    "a51ec70d-1356-4403-a858-b99445bac54a",
+    "a7b0d897-38c0-4f90-81e8-3c5b8d31a607",
+    "e521322b-0e83-458c-8936-7021a80ee279",
+    "f8848065-7075-41d8-82f6-67ace390625a",
+    "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+    "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+    "6ad8011d-3471-4369-9d68-b264cc027487",
+    "a984db23-40ea-428d-829f-e944267280f8"
+   ],
+   "reihenfolge": {
+    "A": [
+     "e521322b-0e83-458c-8936-7021a80ee279",
+     "7c709413-dacf-48af-8ac9-8f61b2699bf1",
+     "163baf58-b35d-4f2b-aa53-8384b8b5800a",
+     "1c9e1f75-73f0-4846-b53f-458a0984b1bb",
+     "a7b0d897-38c0-4f90-81e8-3c5b8d31a607",
+     "a984db23-40ea-428d-829f-e944267280f8",
+     "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+     "6ad8011d-3471-4369-9d68-b264cc027487",
+     "15cc068c-f424-433e-b165-8457c62a4b35",
+     "5b5e0df8-f8f0-40a1-9814-89d73a026ad0",
+     "6b633e58-ea1b-4ed0-addb-6dfd93645ae4",
+     "a51ec70d-1356-4403-a858-b99445bac54a",
+     "16629f59-bae8-4c19-bf50-443eb0ed6856",
+     "53e88e64-6f82-4154-a66e-6aeb0154b368",
+     "765863c8-1be0-4bb1-9e9c-db7701cffde3",
+     "28564d10-bfc5-4beb-b0e2-b9aa5c03f740",
+     "5b2c6b44-99b3-496d-93ca-d5211222038f",
+     "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+     "f8848065-7075-41d8-82f6-67ace390625a"
+    ],
+    "B": [
+     "a984db23-40ea-428d-829f-e944267280f8",
+     "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+     "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+     "5b5e0df8-f8f0-40a1-9814-89d73a026ad0",
+     "a7b0d897-38c0-4f90-81e8-3c5b8d31a607",
+     "7c709413-dacf-48af-8ac9-8f61b2699bf1",
+     "53e88e64-6f82-4154-a66e-6aeb0154b368",
+     "6ad8011d-3471-4369-9d68-b264cc027487",
+     "15cc068c-f424-433e-b165-8457c62a4b35",
+     "1c9e1f75-73f0-4846-b53f-458a0984b1bb",
+     "a51ec70d-1356-4403-a858-b99445bac54a",
+     "5b2c6b44-99b3-496d-93ca-d5211222038f",
+     "16629f59-bae8-4c19-bf50-443eb0ed6856",
+     "28564d10-bfc5-4beb-b0e2-b9aa5c03f740",
+     "765863c8-1be0-4bb1-9e9c-db7701cffde3",
+     "f8848065-7075-41d8-82f6-67ace390625a",
+     "163baf58-b35d-4f2b-aa53-8384b8b5800a",
+     "e521322b-0e83-458c-8936-7021a80ee279",
+     "6b633e58-ea1b-4ed0-addb-6dfd93645ae4"
+    ],
+    "C": [
+     "a984db23-40ea-428d-829f-e944267280f8",
+     "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+     "15cc068c-f424-433e-b165-8457c62a4b35",
+     "16629f59-bae8-4c19-bf50-443eb0ed6856",
+     "7c709413-dacf-48af-8ac9-8f61b2699bf1",
+     "53e88e64-6f82-4154-a66e-6aeb0154b368",
+     "765863c8-1be0-4bb1-9e9c-db7701cffde3",
+     "5b2c6b44-99b3-496d-93ca-d5211222038f",
+     "28564d10-bfc5-4beb-b0e2-b9aa5c03f740",
+     "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+     "6ad8011d-3471-4369-9d68-b264cc027487",
+     "5b5e0df8-f8f0-40a1-9814-89d73a026ad0",
+     "f8848065-7075-41d8-82f6-67ace390625a",
+     "e521322b-0e83-458c-8936-7021a80ee279",
+     "a51ec70d-1356-4403-a858-b99445bac54a",
+     "6b633e58-ea1b-4ed0-addb-6dfd93645ae4",
+     "a7b0d897-38c0-4f90-81e8-3c5b8d31a607",
+     "163baf58-b35d-4f2b-aa53-8384b8b5800a",
+     "1c9e1f75-73f0-4846-b53f-458a0984b1bb"
+    ]
+   }
+  },
+  {
+   "eingabe": {
+    "A": "v4_input_pilot_b_3_A.jsonl",
+    "B": "v4_input_pilot_b_3_B.jsonl",
+    "C": "v4_input_pilot_b_3_C.jsonl"
+   },
+   "k": 3,
+   "karten": [
+    "05608055-d97a-4c8f-833d-47b3dd1ea255",
+    "10d1d6ca-95f8-48da-8798-37c8aadb1f1f",
+    "1b2826ea-a3d5-4b8a-b362-0b0880d1cc48",
+    "339a7418-9a29-4eae-a3c2-ea590d175936",
+    "377d9245-9a70-4e35-9ed1-308565fc1acc",
+    "4288ba56-ddd0-4bd9-ba61-daf03e9f2d7f",
+    "593caa15-e1d1-477f-bbb4-124d7a7b81f3",
+    "6588ea9a-658f-40d9-a64b-3a418ab81183",
+    "7060f2c8-fca0-4b7a-bddf-37682f434596",
+    "8e4dc1fc-e412-4aa3-8793-5c4abc598521",
+    "ca5d0a56-69c1-4bdb-95f0-af0dec3604a5",
+    "d6786f80-818c-433d-8978-81814171dd39",
+    "de6d0248-79f6-48df-bdca-8ce207b2ec08",
+    "ec96cde2-f1e6-495c-94e2-3e8ae79e556c",
+    "f30aa897-7027-47e7-ae58-73cbc448c1f0",
+    "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+    "27a3aa64-1de7-4b0c-af23-52886e7d258a",
+    "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
+    "a984db23-40ea-428d-829f-e944267280f8"
+   ],
+   "reihenfolge": {
+    "A": [
+     "ca5d0a56-69c1-4bdb-95f0-af0dec3604a5",
+     "6588ea9a-658f-40d9-a64b-3a418ab81183",
+     "8e4dc1fc-e412-4aa3-8793-5c4abc598521",
+     "4288ba56-ddd0-4bd9-ba61-daf03e9f2d7f",
+     "7060f2c8-fca0-4b7a-bddf-37682f434596",
+     "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+     "ec96cde2-f1e6-495c-94e2-3e8ae79e556c",
+     "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
+     "05608055-d97a-4c8f-833d-47b3dd1ea255",
+     "339a7418-9a29-4eae-a3c2-ea590d175936",
+     "10d1d6ca-95f8-48da-8798-37c8aadb1f1f",
+     "377d9245-9a70-4e35-9ed1-308565fc1acc",
+     "593caa15-e1d1-477f-bbb4-124d7a7b81f3",
+     "1b2826ea-a3d5-4b8a-b362-0b0880d1cc48",
+     "d6786f80-818c-433d-8978-81814171dd39",
+     "f30aa897-7027-47e7-ae58-73cbc448c1f0",
+     "27a3aa64-1de7-4b0c-af23-52886e7d258a",
+     "de6d0248-79f6-48df-bdca-8ce207b2ec08",
+     "a984db23-40ea-428d-829f-e944267280f8"
+    ],
+    "B": [
+     "377d9245-9a70-4e35-9ed1-308565fc1acc",
+     "339a7418-9a29-4eae-a3c2-ea590d175936",
+     "1b2826ea-a3d5-4b8a-b362-0b0880d1cc48",
+     "6588ea9a-658f-40d9-a64b-3a418ab81183",
+     "a984db23-40ea-428d-829f-e944267280f8",
+     "ec96cde2-f1e6-495c-94e2-3e8ae79e556c",
+     "f30aa897-7027-47e7-ae58-73cbc448c1f0",
+     "ca5d0a56-69c1-4bdb-95f0-af0dec3604a5",
+     "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
+     "27a3aa64-1de7-4b0c-af23-52886e7d258a",
+     "de6d0248-79f6-48df-bdca-8ce207b2ec08",
+     "4288ba56-ddd0-4bd9-ba61-daf03e9f2d7f",
+     "10d1d6ca-95f8-48da-8798-37c8aadb1f1f",
+     "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+     "d6786f80-818c-433d-8978-81814171dd39",
+     "05608055-d97a-4c8f-833d-47b3dd1ea255",
+     "8e4dc1fc-e412-4aa3-8793-5c4abc598521",
+     "7060f2c8-fca0-4b7a-bddf-37682f434596",
+     "593caa15-e1d1-477f-bbb4-124d7a7b81f3"
+    ],
+    "C": [
+     "ec96cde2-f1e6-495c-94e2-3e8ae79e556c",
+     "f30aa897-7027-47e7-ae58-73cbc448c1f0",
+     "ca5d0a56-69c1-4bdb-95f0-af0dec3604a5",
+     "1b2826ea-a3d5-4b8a-b362-0b0880d1cc48",
+     "339a7418-9a29-4eae-a3c2-ea590d175936",
+     "d6786f80-818c-433d-8978-81814171dd39",
+     "a984db23-40ea-428d-829f-e944267280f8",
+     "de6d0248-79f6-48df-bdca-8ce207b2ec08",
+     "05608055-d97a-4c8f-833d-47b3dd1ea255",
+     "4288ba56-ddd0-4bd9-ba61-daf03e9f2d7f",
+     "7060f2c8-fca0-4b7a-bddf-37682f434596",
+     "8e4dc1fc-e412-4aa3-8793-5c4abc598521",
+     "377d9245-9a70-4e35-9ed1-308565fc1acc",
+     "6588ea9a-658f-40d9-a64b-3a418ab81183",
+     "593caa15-e1d1-477f-bbb4-124d7a7b81f3",
+     "27a3aa64-1de7-4b0c-af23-52886e7d258a",
+     "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
+     "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+     "10d1d6ca-95f8-48da-8798-37c8aadb1f1f"
+    ]
+   }
+  },
+  {
+   "eingabe": {
+    "A": "v4_input_pilot_b_4_A.jsonl",
+    "B": "v4_input_pilot_b_4_B.jsonl",
+    "C": "v4_input_pilot_b_4_C.jsonl"
+   },
+   "k": 4,
+   "karten": [
+    "1a60dc0f-e387-4d28-8ff0-c3f1883d0c5d",
+    "2358ffc2-6663-4ef3-b3a4-b036a4733ac6",
+    "29a90fda-541e-4923-b3ed-e2b35d02c74b",
+    "445bb343-9758-459b-970f-47f1705f1e55",
+    "44c5f8e1-d9b8-4067-a60a-1ecc8bd11145",
+    "4f890d42-e4f1-4eed-aa6c-718865de8927",
+    "5b6bdf5a-2742-4851-92cd-a857a3852836",
+    "5e316864-d55c-496f-8f46-773567896864",
+    "60033841-71c7-4370-a2bc-e570a5c100ea",
+    "66c227f2-0e74-43e2-ab24-3866d15c5eef",
+    "b9dec104-c636-4770-a7fc-7a3331face15",
+    "bb7c069b-8d3f-4ba2-874b-8ec575fd6dd4",
+    "cde68428-0033-4ede-92f1-ab91de0a41fb",
+    "db27c686-e202-4b60-9a10-0a0fef25576c",
+    "dfa459a1-b065-4488-88d3-4da388261b52",
+    "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+    "6ad8011d-3471-4369-9d68-b264cc027487",
+    "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
+    "b1544f21-7e98-461b-aed5-e748b0168c52"
+   ],
+   "reihenfolge": {
+    "A": [
+     "b1544f21-7e98-461b-aed5-e748b0168c52",
+     "bb7c069b-8d3f-4ba2-874b-8ec575fd6dd4",
+     "4f890d42-e4f1-4eed-aa6c-718865de8927",
+     "5e316864-d55c-496f-8f46-773567896864",
+     "44c5f8e1-d9b8-4067-a60a-1ecc8bd11145",
+     "60033841-71c7-4370-a2bc-e570a5c100ea",
+     "6ad8011d-3471-4369-9d68-b264cc027487",
+     "5b6bdf5a-2742-4851-92cd-a857a3852836",
+     "66c227f2-0e74-43e2-ab24-3866d15c5eef",
+     "db27c686-e202-4b60-9a10-0a0fef25576c",
+     "445bb343-9758-459b-970f-47f1705f1e55",
+     "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+     "1a60dc0f-e387-4d28-8ff0-c3f1883d0c5d",
+     "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
+     "29a90fda-541e-4923-b3ed-e2b35d02c74b",
+     "2358ffc2-6663-4ef3-b3a4-b036a4733ac6",
+     "dfa459a1-b065-4488-88d3-4da388261b52",
+     "b9dec104-c636-4770-a7fc-7a3331face15",
+     "cde68428-0033-4ede-92f1-ab91de0a41fb"
+    ],
+    "B": [
+     "60033841-71c7-4370-a2bc-e570a5c100ea",
+     "1a60dc0f-e387-4d28-8ff0-c3f1883d0c5d",
+     "445bb343-9758-459b-970f-47f1705f1e55",
+     "5b6bdf5a-2742-4851-92cd-a857a3852836",
+     "5e316864-d55c-496f-8f46-773567896864",
+     "66c227f2-0e74-43e2-ab24-3866d15c5eef",
+     "2358ffc2-6663-4ef3-b3a4-b036a4733ac6",
+     "bb7c069b-8d3f-4ba2-874b-8ec575fd6dd4",
+     "44c5f8e1-d9b8-4067-a60a-1ecc8bd11145",
+     "6ad8011d-3471-4369-9d68-b264cc027487",
+     "29a90fda-541e-4923-b3ed-e2b35d02c74b",
+     "4f890d42-e4f1-4eed-aa6c-718865de8927",
+     "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+     "b1544f21-7e98-461b-aed5-e748b0168c52",
+     "cde68428-0033-4ede-92f1-ab91de0a41fb",
+     "db27c686-e202-4b60-9a10-0a0fef25576c",
+     "dfa459a1-b065-4488-88d3-4da388261b52",
+     "b9dec104-c636-4770-a7fc-7a3331face15",
+     "9b93ff69-f195-4d72-8e1d-574c3e53bca8"
+    ],
+    "C": [
+     "29a90fda-541e-4923-b3ed-e2b35d02c74b",
+     "4f890d42-e4f1-4eed-aa6c-718865de8927",
+     "44c5f8e1-d9b8-4067-a60a-1ecc8bd11145",
+     "2358ffc2-6663-4ef3-b3a4-b036a4733ac6",
+     "b1544f21-7e98-461b-aed5-e748b0168c52",
+     "b9dec104-c636-4770-a7fc-7a3331face15",
+     "66c227f2-0e74-43e2-ab24-3866d15c5eef",
+     "dfa459a1-b065-4488-88d3-4da388261b52",
+     "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
+     "bb7c069b-8d3f-4ba2-874b-8ec575fd6dd4",
+     "60033841-71c7-4370-a2bc-e570a5c100ea",
+     "445bb343-9758-459b-970f-47f1705f1e55",
+     "5b6bdf5a-2742-4851-92cd-a857a3852836",
+     "db27c686-e202-4b60-9a10-0a0fef25576c",
+     "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+     "1a60dc0f-e387-4d28-8ff0-c3f1883d0c5d",
+     "6ad8011d-3471-4369-9d68-b264cc027487",
+     "cde68428-0033-4ede-92f1-ab91de0a41fb",
+     "5e316864-d55c-496f-8f46-773567896864"
+    ]
+   }
+  },
+  {
+   "eingabe": {
+    "A": "v4_input_pilot_b_5_A.jsonl",
+    "B": "v4_input_pilot_b_5_B.jsonl",
+    "C": "v4_input_pilot_b_5_C.jsonl"
+   },
+   "k": 5,
+   "karten": [
+    "014d0bcd-b80f-4c43-8f00-f4c31e8f3370",
+    "05d0b904-a680-4f2f-aaa1-e227a7fe7e79",
+    "11ceb2db-021e-422d-976e-7bfe3b67a8aa",
+    "1232c461-643c-40a3-901e-09b665f817da",
+    "12d617b1-c95b-4b1c-a586-ccfdf5898b03",
+    "1d7d9404-cad6-4c1a-bd47-7a31ebb2791c",
+    "3c87ea85-ca29-45a7-b5b2-758c62898b0a",
+    "635fe908-6f58-4c9e-ac55-0775a7c6f278",
+    "63eed1f5-442f-433d-989c-397b88543162",
+    "8973bd99-20f8-4867-90ef-50392147ee1b",
+    "a4630da0-fe9b-4ead-9621-eac4b7825c35",
+    "aa6723a2-75da-49f5-a1ba-cbfa82c55301",
+    "c2898bbd-82a4-4d26-b6ee-169b0ebe71b4",
+    "d9a3207a-a330-4517-967e-f37c9a9f1355",
+    "fe55f366-2996-4a4f-9b30-fc494cc80f87",
+    "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+    "a984db23-40ea-428d-829f-e944267280f8",
+    "b1544f21-7e98-461b-aed5-e748b0168c52",
+    "ec49dfcf-d16d-4621-af4b-4a6f09043221"
+   ],
+   "reihenfolge": {
+    "A": [
+     "ec49dfcf-d16d-4621-af4b-4a6f09043221",
+     "63eed1f5-442f-433d-989c-397b88543162",
+     "12d617b1-c95b-4b1c-a586-ccfdf5898b03",
+     "11ceb2db-021e-422d-976e-7bfe3b67a8aa",
+     "8973bd99-20f8-4867-90ef-50392147ee1b",
+     "d9a3207a-a330-4517-967e-f37c9a9f1355",
+     "1d7d9404-cad6-4c1a-bd47-7a31ebb2791c",
+     "05d0b904-a680-4f2f-aaa1-e227a7fe7e79",
+     "aa6723a2-75da-49f5-a1ba-cbfa82c55301",
+     "b1544f21-7e98-461b-aed5-e748b0168c52",
+     "c2898bbd-82a4-4d26-b6ee-169b0ebe71b4",
+     "3c87ea85-ca29-45a7-b5b2-758c62898b0a",
+     "a984db23-40ea-428d-829f-e944267280f8",
+     "fe55f366-2996-4a4f-9b30-fc494cc80f87",
+     "635fe908-6f58-4c9e-ac55-0775a7c6f278",
+     "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+     "1232c461-643c-40a3-901e-09b665f817da",
+     "a4630da0-fe9b-4ead-9621-eac4b7825c35",
+     "014d0bcd-b80f-4c43-8f00-f4c31e8f3370"
+    ],
+    "B": [
+     "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+     "63eed1f5-442f-433d-989c-397b88543162",
+     "fe55f366-2996-4a4f-9b30-fc494cc80f87",
+     "ec49dfcf-d16d-4621-af4b-4a6f09043221",
+     "a4630da0-fe9b-4ead-9621-eac4b7825c35",
+     "d9a3207a-a330-4517-967e-f37c9a9f1355",
+     "aa6723a2-75da-49f5-a1ba-cbfa82c55301",
+     "a984db23-40ea-428d-829f-e944267280f8",
+     "8973bd99-20f8-4867-90ef-50392147ee1b",
+     "014d0bcd-b80f-4c43-8f00-f4c31e8f3370",
+     "b1544f21-7e98-461b-aed5-e748b0168c52",
+     "1d7d9404-cad6-4c1a-bd47-7a31ebb2791c",
+     "1232c461-643c-40a3-901e-09b665f817da",
+     "635fe908-6f58-4c9e-ac55-0775a7c6f278",
+     "05d0b904-a680-4f2f-aaa1-e227a7fe7e79",
+     "3c87ea85-ca29-45a7-b5b2-758c62898b0a",
+     "11ceb2db-021e-422d-976e-7bfe3b67a8aa",
+     "c2898bbd-82a4-4d26-b6ee-169b0ebe71b4",
+     "12d617b1-c95b-4b1c-a586-ccfdf5898b03"
+    ],
+    "C": [
+     "11ceb2db-021e-422d-976e-7bfe3b67a8aa",
+     "fe55f366-2996-4a4f-9b30-fc494cc80f87",
+     "05d0b904-a680-4f2f-aaa1-e227a7fe7e79",
+     "1232c461-643c-40a3-901e-09b665f817da",
+     "63eed1f5-442f-433d-989c-397b88543162",
+     "ec49dfcf-d16d-4621-af4b-4a6f09043221",
+     "a4630da0-fe9b-4ead-9621-eac4b7825c35",
+     "635fe908-6f58-4c9e-ac55-0775a7c6f278",
+     "d9a3207a-a330-4517-967e-f37c9a9f1355",
+     "c2898bbd-82a4-4d26-b6ee-169b0ebe71b4",
+     "1d7d9404-cad6-4c1a-bd47-7a31ebb2791c",
+     "3c87ea85-ca29-45a7-b5b2-758c62898b0a",
+     "12d617b1-c95b-4b1c-a586-ccfdf5898b03",
+     "aa6723a2-75da-49f5-a1ba-cbfa82c55301",
+     "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+     "b1544f21-7e98-461b-aed5-e748b0168c52",
+     "8973bd99-20f8-4867-90ef-50392147ee1b",
+     "a984db23-40ea-428d-829f-e944267280f8",
+     "014d0bcd-b80f-4c43-8f00-f4c31e8f3370"
+    ]
+   }
+  },
+  {
+   "eingabe": {
+    "A": "v4_input_pilot_b_6_A.jsonl",
+    "B": "v4_input_pilot_b_6_B.jsonl",
+    "C": "v4_input_pilot_b_6_C.jsonl"
+   },
+   "k": 6,
+   "karten": [
+    "00c0543c-2a1f-4425-8283-4062d74a1637",
+    "2876e74f-a242-4995-9702-0b737a1ab67a",
+    "458d2b12-f578-4392-98d3-c3bc83f316c4",
+    "4c8167af-2eb0-4f0a-a1b9-b61b65bac261",
+    "531f78d5-5004-4b02-99c7-b390cb342fd9",
+    "579cbd92-797f-4cdf-91ed-fca7a523eae5",
+    "855353e2-b686-482a-b987-c6ae456f088c",
+    "8fcf50cd-e6d0-4516-850f-d42ee75dcc3a",
+    "937cb494-7dcb-4a40-b1e0-6e6b31f5c8a6",
+    "abcfcc71-77c0-46e7-93c3-726967946b12",
+    "c8f8fbf0-4f51-4a5c-82f9-99917513df6d",
+    "cfdd5dc6-593e-495a-8cfe-3a56b3c4c7df",
+    "d7572f17-f85d-45c0-ac64-43aac760eafe",
+    "e018773f-95b3-49a3-9674-6f04ddef2092",
+    "e02740e6-3eba-4f82-831b-35a9f122f07f",
+    "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+    "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
+    "ec1f6188-2516-46ac-8a03-7b7285b23a62",
+    "ec49dfcf-d16d-4621-af4b-4a6f09043221"
+   ],
+   "reihenfolge": {
+    "A": [
+     "531f78d5-5004-4b02-99c7-b390cb342fd9",
+     "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
+     "8fcf50cd-e6d0-4516-850f-d42ee75dcc3a",
+     "4c8167af-2eb0-4f0a-a1b9-b61b65bac261",
+     "cfdd5dc6-593e-495a-8cfe-3a56b3c4c7df",
+     "937cb494-7dcb-4a40-b1e0-6e6b31f5c8a6",
+     "ec1f6188-2516-46ac-8a03-7b7285b23a62",
+     "e02740e6-3eba-4f82-831b-35a9f122f07f",
+     "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+     "c8f8fbf0-4f51-4a5c-82f9-99917513df6d",
+     "ec49dfcf-d16d-4621-af4b-4a6f09043221",
+     "2876e74f-a242-4995-9702-0b737a1ab67a",
+     "579cbd92-797f-4cdf-91ed-fca7a523eae5",
+     "abcfcc71-77c0-46e7-93c3-726967946b12",
+     "e018773f-95b3-49a3-9674-6f04ddef2092",
+     "855353e2-b686-482a-b987-c6ae456f088c",
+     "458d2b12-f578-4392-98d3-c3bc83f316c4",
+     "00c0543c-2a1f-4425-8283-4062d74a1637",
+     "d7572f17-f85d-45c0-ac64-43aac760eafe"
+    ],
+    "B": [
+     "8fcf50cd-e6d0-4516-850f-d42ee75dcc3a",
+     "579cbd92-797f-4cdf-91ed-fca7a523eae5",
+     "e02740e6-3eba-4f82-831b-35a9f122f07f",
+     "855353e2-b686-482a-b987-c6ae456f088c",
+     "ec49dfcf-d16d-4621-af4b-4a6f09043221",
+     "ec1f6188-2516-46ac-8a03-7b7285b23a62",
+     "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+     "2876e74f-a242-4995-9702-0b737a1ab67a",
+     "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
+     "c8f8fbf0-4f51-4a5c-82f9-99917513df6d",
+     "531f78d5-5004-4b02-99c7-b390cb342fd9",
+     "937cb494-7dcb-4a40-b1e0-6e6b31f5c8a6",
+     "458d2b12-f578-4392-98d3-c3bc83f316c4",
+     "00c0543c-2a1f-4425-8283-4062d74a1637",
+     "4c8167af-2eb0-4f0a-a1b9-b61b65bac261",
+     "abcfcc71-77c0-46e7-93c3-726967946b12",
+     "e018773f-95b3-49a3-9674-6f04ddef2092",
+     "cfdd5dc6-593e-495a-8cfe-3a56b3c4c7df",
+     "d7572f17-f85d-45c0-ac64-43aac760eafe"
+    ],
+    "C": [
+     "00c0543c-2a1f-4425-8283-4062d74a1637",
+     "abcfcc71-77c0-46e7-93c3-726967946b12",
+     "4c8167af-2eb0-4f0a-a1b9-b61b65bac261",
+     "ec49dfcf-d16d-4621-af4b-4a6f09043221",
+     "579cbd92-797f-4cdf-91ed-fca7a523eae5",
+     "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+     "ec1f6188-2516-46ac-8a03-7b7285b23a62",
+     "c8f8fbf0-4f51-4a5c-82f9-99917513df6d",
+     "937cb494-7dcb-4a40-b1e0-6e6b31f5c8a6",
+     "531f78d5-5004-4b02-99c7-b390cb342fd9",
+     "e02740e6-3eba-4f82-831b-35a9f122f07f",
+     "458d2b12-f578-4392-98d3-c3bc83f316c4",
+     "e018773f-95b3-49a3-9674-6f04ddef2092",
+     "d7572f17-f85d-45c0-ac64-43aac760eafe",
+     "2876e74f-a242-4995-9702-0b737a1ab67a",
+     "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
+     "cfdd5dc6-593e-495a-8cfe-3a56b3c4c7df",
+     "8fcf50cd-e6d0-4516-850f-d42ee75dcc3a",
+     "855353e2-b686-482a-b987-c6ae456f088c"
+    ]
+   }
+  }
+ ],
+ "dateien": {
+  "GUIDE_v4.md": "73e4a112b89dc607e033762f32e0675b06f50fdc6d86d896a4352a8890323c8d",
+  "output_schema_v4.json": "b556aace4903531abdc5a3cbeee55ccf3c7dfaa7483c2480f339167e4a3773a9",
+  "v4_guide_pilot_b_1.md": "9fb1c31eec7925d517da2488cf159344e5239d2a232e79c174178ae952ed4d72",
+  "v4_guide_pilot_b_2.md": "d71a53577663e0a5504598bc50433648939bb08a5eb82dda8d3c244e114795ef",
+  "v4_guide_pilot_b_3.md": "b19aa0097642c8514f89909d97ac0e0425aca8581f7da7362dda2798ec2776ab",
+  "v4_guide_pilot_b_4.md": "8a630b23e13fd71af21007a0e94514c8fb196439b807bd37b4de5efa223b60e3",
+  "v4_guide_pilot_b_5.md": "4815a79d3fe54809be9e2aa084c3d501e3c88c268c8025abbfe32d7dcd3329de",
+  "v4_guide_pilot_b_6.md": "28883ea81bc5df6d2e58baa36c198758a8871296844ec781fcf373d61f1d1bf1",
+  "v4_input_pilot_b_1_A.jsonl": "b9f913ffa537a4ef378cf79170136a34ff0a93697f4d61c7b028cf44445d1b7b",
+  "v4_input_pilot_b_1_B.jsonl": "f8f729013f54c8dff16f10a3440bd9c412fc18acd3dc2eeaba03f0d14fead216",
+  "v4_input_pilot_b_1_C.jsonl": "5ed4f3d116260ea7eb3d222d39737c4a0318cc7117678080b98bc60da0d79a02",
+  "v4_input_pilot_b_2_A.jsonl": "daa2bc20b672d08f35fd175aaee604cc2f3fa1787b31f418134f65eaf466af28",
+  "v4_input_pilot_b_2_B.jsonl": "49ca27b09ad194767d36367d63a99ccdbfbb51e69dc091fea687ec7c23630a3f",
+  "v4_input_pilot_b_2_C.jsonl": "f5e76cef58ba898c729f7de24e9b2db838cfb99a32d72239d46ccaa6a7c5695c",
+  "v4_input_pilot_b_3_A.jsonl": "09686ed426288d466a4b7450b59c65458089770d468d3d9fde4c9012c467d77f",
+  "v4_input_pilot_b_3_B.jsonl": "4bf76b98a29a733a5c0f93221ff8e0f076c79c3e486501584e993ef863cd4878",
+  "v4_input_pilot_b_3_C.jsonl": "34981c104dc3560720ec01bd3ae8355309fbbd1273acd95ff31ad35b47871c73",
+  "v4_input_pilot_b_4_A.jsonl": "b07f1fa0cc83e99a7b5b1b00fdd80cc60cff00bd9bccabfbc4b16398e512fd8d",
+  "v4_input_pilot_b_4_B.jsonl": "cb61124a277ad467cea9acc1cd0d41b140c935dda6979fcb71d5e4d1ee02a715",
+  "v4_input_pilot_b_4_C.jsonl": "cafa64121f2f9080b1c66cb13f29afd21e44aa7013585aa10d199b6c5f3840e0",
+  "v4_input_pilot_b_5_A.jsonl": "b12ba19b2912ad2b7f6a8cbe3adcfc2dbd96b6af035f06e0102cf848d9096942",
+  "v4_input_pilot_b_5_B.jsonl": "e1d4dff117e41579c390aeaa8b85d2e6fa16992196f71efcf759b88cf6c1621b",
+  "v4_input_pilot_b_5_C.jsonl": "7a5f291980729625743b80cbaeb1fafad085e3e574754097c92d5aae857d63b6",
+  "v4_input_pilot_b_6_A.jsonl": "987b4a993d3e45f91a667abb1f8c41bfe75cb371e02d754eb29a1fa365f855a6",
+  "v4_input_pilot_b_6_B.jsonl": "243c9c52ae4044ccae26165f49e048ab0151d11cc0bbfed6fd6afc0d2a131ae4",
+  "v4_input_pilot_b_6_C.jsonl": "7c6a9d0bff340252953426ad124b82f7b97ed6caa5ef9902adcd096fa8be25bc",
+  "v4_rater_instructions.md": "9bc14cbfd9cc138990596fb56c4eacd863c0fc436605a81289b04ccb4a643c9e"
+ },
+ "karten": {
+  "00c0543c-2a1f-4425-8283-4062d74a1637": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Solemn Simulacrum",
+   "schicht": "spitze"
+  },
+  "014d0bcd-b80f-4c43-8f00-f4c31e8f3370": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Yargle, Goliath of Otaria",
+   "schicht": "FM1"
+  },
+  "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a": {
+   "anker": {
+    "satz": "alt",
+    "zeilen": {
+     "E": 75,
+     "F": 100,
+     "R": 75
+    }
+   },
+   "art": "land",
+   "card": "Simic Growth Chamber",
+   "schicht": "anker"
+  },
+  "05608055-d97a-4c8f-833d-47b3dd1ea255": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Perimeter Captain",
+   "schicht": "kontrolle"
+  },
+  "05d0b904-a680-4f2f-aaa1-e227a7fe7e79": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Unruly Mob",
+   "schicht": "schwer"
+  },
+  "0895c9b7-ae7d-4bb3-af17-3b75deb50a25": {
+   "anker": {
+    "satz": "alt",
+    "zeilen": {
+     "E": 100,
+     "F": 50,
+     "R": 100
+    }
+   },
+   "art": "land",
+   "card": "Command Tower",
+   "schicht": "anker"
+  },
+  "096a878e-cff0-430a-90b5-031ecb9bfe1b": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Tam, Mindful First-Year",
+   "schicht": "kaum_fair"
+  },
+  "0bc7f093-bef0-4f1a-852c-4b75ebf54838": {
+   "anker": {
+    "satz": "alt",
+    "zeilen": {
+     "E": 100,
+     "F": 50,
+     "N": 0,
+     "R": 100
+    }
+   },
+   "art": "nicht_kreatur",
+   "card": "Arcane Signet",
+   "schicht": "anker"
+  },
+  "10d1d6ca-95f8-48da-8798-37c8aadb1f1f": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Detective of the Month",
+   "schicht": "FM3"
+  },
+  "11ceb2db-021e-422d-976e-7bfe3b67a8aa": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Foraging Wickermaw",
+   "schicht": "grenz"
+  },
+  "1232c461-643c-40a3-901e-09b665f817da": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Noxious Newt",
+   "schicht": "kontrolle"
+  },
+  "12d617b1-c95b-4b1c-a586-ccfdf5898b03": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Hexhaven Invigorator",
+   "schicht": "kontrolle"
+  },
+  "15cc068c-f424-433e-b165-8457c62a4b35": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Azure Drake",
+   "schicht": "FM1"
+  },
+  "163baf58-b35d-4f2b-aa53-8384b8b5800a": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Replication Technique",
+   "schicht": "kontrolle"
+  },
+  "16629f59-bae8-4c19-bf50-443eb0ed6856": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Felidar Retreat",
+   "schicht": "spitze"
+  },
+  "1a60dc0f-e387-4d28-8ff0-c3f1883d0c5d": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Hamlet Captain",
+   "schicht": "schwer"
+  },
+  "1b2826ea-a3d5-4b8a-b362-0b0880d1cc48": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Hedron Rover",
+   "schicht": "kontrolle"
+  },
+  "1c9e1f75-73f0-4846-b53f-458a0984b1bb": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Teferi's Ageless Insight",
+   "schicht": "spitze"
+  },
+  "1d7d9404-cad6-4c1a-bd47-7a31ebb2791c": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Tangletrove Kelp",
+   "schicht": "schwer"
+  },
+  "2358ffc2-6663-4ef3-b3a4-b036a4733ac6": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Faithful Squire // Kaiso, Memory of Loyalty",
+   "schicht": "kaum_fair"
+  },
+  "27a3aa64-1de7-4b0c-af23-52886e7d258a": {
+   "anker": {
+    "satz": "neu",
+    "zeilen": {
+     "K": 60
+    }
+   },
+   "art": "nicht_kreatur",
+   "card": "Prismatic Undercurrents",
+   "schicht": "anker"
+  },
+  "28564d10-bfc5-4beb-b0e2-b9aa5c03f740": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Dundoolin Weaver",
+   "schicht": "grenz"
+  },
+  "2876e74f-a242-4995-9702-0b737a1ab67a": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Psychosis Crawler",
+   "schicht": "FM3"
+  },
+  "29a90fda-541e-4923-b3ed-e2b35d02c74b": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Sylvan Ranger",
+   "paar": 1,
+   "schicht": "zwillinge"
+  },
+  "2bfec482-be0d-4768-84e7-1c2c74ea1373": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Journey to Nowhere",
+   "schicht": "grenz"
+  },
+  "32fc8fa7-7e0a-4d4e-85cf-2f98b3fc6ecf": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Garruk's Companion",
+   "schicht": "FM1"
+  },
+  "339a7418-9a29-4eae-a3c2-ea590d175936": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Imprisoned in the Moon",
+   "schicht": "grenz"
+  },
+  "377d9245-9a70-4e35-9ed1-308565fc1acc": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Scepter of Empires",
+   "schicht": "kaum_fair"
+  },
+  "3c87ea85-ca29-45a7-b5b2-758c62898b0a": {
+   "anker": null,
+   "art": "land",
+   "card": "Scattered Groves",
+   "schicht": "laender"
+  },
+  "4288ba56-ddd0-4bd9-ba61-daf03e9f2d7f": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Shore Lurker",
+   "schicht": "schwer"
+  },
+  "445bb343-9758-459b-970f-47f1705f1e55": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Armored Cancrix",
+   "schicht": "FM1"
+  },
+  "44c5f8e1-d9b8-4067-a60a-1ecc8bd11145": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Augury Owl",
+   "schicht": "grenz"
+  },
+  "458d2b12-f578-4392-98d3-c3bc83f316c4": {
+   "anker": null,
+   "art": "land",
+   "card": "Port Town",
+   "schicht": "laender"
+  },
+  "4c8167af-2eb0-4f0a-a1b9-b61b65bac261": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Kemba's Skyguard",
+   "schicht": "schwer"
+  },
+  "4f890d42-e4f1-4eed-aa6c-718865de8927": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Vizier of the Menagerie",
+   "schicht": "spitze"
+  },
+  "531f78d5-5004-4b02-99c7-b390cb342fd9": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Make a Stand",
+   "schicht": "schwer"
+  },
+  "53e88e64-6f82-4154-a66e-6aeb0154b368": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Rule of Law",
+   "schicht": "kontrolle"
+  },
+  "579cbd92-797f-4cdf-91ed-fca7a523eae5": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Deep Analysis",
+   "schicht": "grenz"
+  },
+  "593caa15-e1d1-477f-bbb4-124d7a7b81f3": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Mighty Leap",
+   "schicht": "kontrolle"
+  },
+  "5b2c6b44-99b3-496d-93ca-d5211222038f": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Graf Mole",
+   "schicht": "kaum_fair"
+  },
+  "5b5e0df8-f8f0-40a1-9814-89d73a026ad0": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Pride of Lions",
+   "schicht": "schwer"
+  },
+  "5b6bdf5a-2742-4851-92cd-a857a3852836": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Treasure Cruise",
+   "schicht": "kontrolle"
+  },
+  "5e316864-d55c-496f-8f46-773567896864": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Broken Wings",
+   "schicht": "grenz"
+  },
+  "5e7586dd-d42e-4ac6-adb8-d46b6cdef923": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Disorder in the Court",
+   "schicht": "grenz"
+  },
+  "60033841-71c7-4370-a2bc-e570a5c100ea": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Swell of Courage",
+   "schicht": "kontrolle"
+  },
+  "635fe908-6f58-4c9e-ac55-0775a7c6f278": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Angel of Vitality",
+   "schicht": "schwer"
+  },
+  "63eed1f5-442f-433d-989c-397b88543162": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Wary Farmer",
+   "schicht": "kaum_fair"
+  },
+  "6588ea9a-658f-40d9-a64b-3a418ab81183": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Ulvenwald Mysteries",
+   "schicht": "schwer"
+  },
+  "66c227f2-0e74-43e2-ab24-3866d15c5eef": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Gateway Sneak",
+   "schicht": "kontrolle"
+  },
+  "697b14c6-fe6a-4880-9cf2-b6602a52ca0b": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Summoned Dromedary",
+   "schicht": "schwer"
+  },
+  "6ad8011d-3471-4369-9d68-b264cc027487": {
+   "anker": {
+    "satz": "alt",
+    "zeilen": {
+     "E": 100,
+     "F": 50,
+     "R": 100,
+     "T": 25
+    }
+   },
+   "art": "nicht_kreatur",
+   "card": "Sol Ring",
+   "schicht": "anker"
+  },
+  "6b633e58-ea1b-4ed0-addb-6dfd93645ae4": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Banishing Betrayal",
+   "schicht": "grenz"
+  },
+  "7060f2c8-fca0-4b7a-bddf-37682f434596": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Whirler Rogue",
+   "schicht": "grenz"
+  },
+  "751321ac-af07-4b7e-976f-5bf4e4281470": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Assembly-Worker",
+   "schicht": "kontrolle"
+  },
+  "765863c8-1be0-4bb1-9e9c-db7701cffde3": {
+   "anker": null,
+   "art": "land",
+   "card": "Lonely Sandbar",
+   "schicht": "laender"
+  },
+  "7c709413-dacf-48af-8ac9-8f61b2699bf1": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Sphere of the Suns",
+   "schicht": "schwer"
+  },
+  "855353e2-b686-482a-b987-c6ae456f088c": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Whoosh!",
+   "paar": 2,
+   "schicht": "zwillinge"
+  },
+  "8973bd99-20f8-4867-90ef-50392147ee1b": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Wood Elves",
+   "schicht": "spitze"
+  },
+  "89f43e27-790b-4ca1-8ba7-0882b31e0783": {
+   "anker": null,
+   "art": "land",
+   "card": "Temple of Enlightenment",
+   "schicht": "laender"
+  },
+  "8e4dc1fc-e412-4aa3-8793-5c4abc598521": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Stampeding Rhino",
+   "schicht": "FM1"
+  },
+  "8fcf50cd-e6d0-4516-850f-d42ee75dcc3a": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Expedition Map",
+   "schicht": "kontrolle"
+  },
+  "937cb494-7dcb-4a40-b1e0-6e6b31f5c8a6": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Captured Sunlight",
+   "schicht": "schwer"
+  },
+  "95630a83-3699-4340-b3e5-17e81db1b82f": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Hydro-Channeler",
+   "schicht": "kontrolle"
+  },
+  "9b93ff69-f195-4d72-8e1d-574c3e53bca8": {
+   "anker": {
+    "satz": "neu",
+    "zeilen": {
+     "R": 30
+    }
+   },
+   "art": "nicht_kreatur",
+   "card": "Sleep",
+   "schicht": "anker"
+  },
+  "a16509da-ad46-4ee3-86f3-06c521c23481": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Phyrexian Hulk",
+   "schicht": "FM1"
+  },
+  "a4630da0-fe9b-4ead-9621-eac4b7825c35": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Wash Away",
+   "schicht": "grenz"
+  },
+  "a51ec70d-1356-4403-a858-b99445bac54a": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Predator Ooze",
+   "schicht": "kontrolle"
+  },
+  "a7b0d897-38c0-4f90-81e8-3c5b8d31a607": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Glamermite",
+   "schicht": "grenz"
+  },
+  "a984db23-40ea-428d-829f-e944267280f8": {
+   "anker": {
+    "satz": "neu",
+    "zeilen": {
+     "E": 70
+    }
+   },
+   "art": "kreatur",
+   "card": "Faerie Mastermind",
+   "schicht": "anker"
+  },
+  "aa6723a2-75da-49f5-a1ba-cbfa82c55301": {
+   "anker": null,
+   "art": "land",
+   "card": "Opal Palace",
+   "schicht": "laender"
+  },
+  "abcfcc71-77c0-46e7-93c3-726967946b12": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Grizzled Outcasts // Krallenhorde Wantons",
+   "schicht": "kaum_fair"
+  },
+  "b0d639cb-71d4-454f-9dd6-89cd7a59b702": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Serene Sleuth",
+   "schicht": "schwer"
+  },
+  "b1544f21-7e98-461b-aed5-e748b0168c52": {
+   "anker": {
+    "satz": "alt",
+    "zeilen": {
+     "E": 100,
+     "F": 50,
+     "R": 100,
+     "T": 50
+    }
+   },
+   "art": "nicht_kreatur",
+   "card": "Swords to Plowshares",
+   "schicht": "anker"
+  },
+  "b9dec104-c636-4770-a7fc-7a3331face15": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Wildwood Scourge",
+   "schicht": "schwer"
+  },
+  "bb7c069b-8d3f-4ba2-874b-8ec575fd6dd4": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Jace's Erasure",
+   "schicht": "FM3"
+  },
+  "c2898bbd-82a4-4d26-b6ee-169b0ebe71b4": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Into the Roil",
+   "paar": 2,
+   "schicht": "zwillinge"
+  },
+  "c8f8fbf0-4f51-4a5c-82f9-99917513df6d": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Lush Growth",
+   "schicht": "kontrolle"
+  },
+  "ca5d0a56-69c1-4bdb-95f0-af0dec3604a5": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Steward of Valeron",
+   "schicht": "spitze"
+  },
+  "cde68428-0033-4ede-92f1-ab91de0a41fb": {
+   "anker": null,
+   "art": "land",
+   "card": "Rustic Clachan",
+   "schicht": "laender"
+  },
+  "cfdd5dc6-593e-495a-8cfe-3a56b3c4c7df": {
+   "anker": null,
+   "art": "land",
+   "card": "Temple of the False God",
+   "schicht": "laender"
+  },
+  "d6786f80-818c-433d-8978-81814171dd39": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Wind Zendikon",
+   "schicht": "schwer"
+  },
+  "d7572f17-f85d-45c0-ac64-43aac760eafe": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Circle of Protection: Blue",
+   "schicht": "kontrolle"
+  },
+  "d9a3207a-a330-4517-967e-f37c9a9f1355": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Clinquant Skymage",
+   "schicht": "FM3"
+  },
+  "db27c686-e202-4b60-9a10-0a0fef25576c": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Dehydration",
+   "schicht": "schwer"
+  },
+  "de6d0248-79f6-48df-bdca-8ce207b2ec08": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Dawntreader Elk",
+   "schicht": "kontrolle"
+  },
+  "dfa459a1-b065-4488-88d3-4da388261b52": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Safe Passage",
+   "schicht": "kontrolle"
+  },
+  "dfe1a112-97aa-4e81-8431-81552ba2cdcf": {
+   "anker": null,
+   "art": "land",
+   "card": "Crawling Barrens",
+   "schicht": "laender"
+  },
+  "e018773f-95b3-49a3-9674-6f04ddef2092": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Azorius Signet",
+   "schicht": "grenz"
+  },
+  "e02740e6-3eba-4f82-831b-35a9f122f07f": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Tel-Jilad Fallen",
+   "schicht": "FM1"
+  },
+  "e0b15374-b4f6-48e0-8477-4eb5d5c2a938": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Squad Rallier",
+   "schicht": "grenz"
+  },
+  "e3afc704-220f-498f-9eaa-0821b17dc24c": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Sakura-Tribe Elder",
+   "schicht": "spitze"
+  },
+  "e521322b-0e83-458c-8936-7021a80ee279": {
+   "anker": null,
+   "art": "land",
+   "card": "Temple of Plenty",
+   "schicht": "laender"
+  },
+  "e6555cca-e608-4c87-b835-9cd47fd1f543": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Tireless Tracker",
+   "schicht": "spitze"
+  },
+  "ec1f6188-2516-46ac-8a03-7b7285b23a62": {
+   "anker": {
+    "satz": "neu",
+    "zeilen": {
+     "T": 40
+    }
+   },
+   "art": "nicht_kreatur",
+   "card": "Celestial Purge",
+   "schicht": "anker"
+  },
+  "ec49dfcf-d16d-4621-af4b-4a6f09043221": {
+   "anker": {
+    "satz": "neu",
+    "zeilen": {
+     "R": 40
+    }
+   },
+   "art": "kreatur",
+   "card": "Runeclaw Bear",
+   "schicht": "anker"
+  },
+  "ec96cde2-f1e6-495c-94e2-3e8ae79e556c": {
+   "anker": null,
+   "art": "land",
+   "card": "Thornwood Falls",
+   "schicht": "laender"
+  },
+  "f30aa897-7027-47e7-ae58-73cbc448c1f0": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Environmental Scientist",
+   "paar": 1,
+   "schicht": "zwillinge"
+  },
+  "f8848065-7075-41d8-82f6-67ace390625a": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Peregrine Griffin",
+   "schicht": "FM1"
+  },
+  "fa85c5a2-8e83-4624-a35a-a0bbf17ecbb4": {
+   "anker": null,
+   "art": "nicht_kreatur",
+   "card": "Think Twice",
+   "schicht": "kontrolle"
+  },
+  "fe55f366-2996-4a4f-9b30-fc494cc80f87": {
+   "anker": null,
+   "art": "kreatur",
+   "card": "Thran Golem",
+   "schicht": "kontrolle"
+  }
+ },
+ "phase": "pilot_b",
+ "runde": "r1",
+ "schema": "rating-v4-manifest-1"
+}
