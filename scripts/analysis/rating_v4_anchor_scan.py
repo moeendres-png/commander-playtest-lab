@@ -97,7 +97,12 @@ def _check_defect(
     if not isinstance(defect, dict):
         return None, "defect is not an object"
     crit, value = defect.get("criterion"), defect.get("value")
-    if crit not in record["rows"] or isinstance(value, bool) or value != record["rows"][crit]:
+    if (
+        not isinstance(crit, str)
+        or crit not in record["rows"]
+        or type(value) is not int
+        or value != record["rows"][crit]
+    ):
         return None, f"criterion/value {crit!r}/{value!r} is no row of this card"
     note = defect.get("contradiction")
     if not isinstance(note, str) or not note.strip() or len(note) > MAX_NOTE:
@@ -138,7 +143,7 @@ def evaluate(
             bad_lines.append(f"line {n}: not JSON")
             continue
         oid = obj.get("oracle_id") if isinstance(obj, dict) else None
-        if oid not in by_id:
+        if not isinstance(oid, str) or oid not in by_id:
             bad_lines.append(f"line {n}: unknown oracle_id")
             continue
         parsed.setdefault(oid, []).append(obj)
