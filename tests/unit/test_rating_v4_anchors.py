@@ -48,15 +48,19 @@ b4 = _load_builder()
 
 @pytest.fixture(scope="module")
 def inputs():
-    # The candidate functions of the plan are the v3 baseline script, which needs numpy; the
-    # CI test environment has none. Without it these tests are NOT RUN (never a pass); the
-    # tests on the committed files below run everywhere.
-    pytest.importorskip("numpy", reason="NOT RUN (not a pass): numpy is not installed")
     return b4.load_inputs()
 
 
 @pytest.fixture(scope="module")
-def built(inputs):
+def baselines_available():
+    # The candidate functions of the plan are the v3 baseline script, which needs numpy; the
+    # CI test environment has none. Without it the tests that compute the candidate lists are
+    # NOT RUN (never a pass); everything else runs everywhere.
+    pytest.importorskip("numpy", reason="NOT RUN (not a pass): numpy is not installed")
+
+
+@pytest.fixture(scope="module")
+def built(inputs, baselines_available):
     return b4.build(inputs)
 
 
@@ -80,7 +84,7 @@ def test_rebuild_is_byte_identical_to_committed_files(built) -> None:
     assert b4.render_md(built).encode("utf-8") == (V4 / "anchors_v4.md").read_bytes()
 
 
-def test_candidate_lists_equal_the_v3_baselines(inputs) -> None:
+def test_candidate_lists_equal_the_v3_baselines(inputs, baselines_available) -> None:
     expected = json.loads((V3 / "v3_baselines.json").read_text(encoding="utf-8"))[
         "anker_kandidaten"
     ]
@@ -224,7 +228,7 @@ def test_empty_cells_are_listed_and_match_the_plan(committed) -> None:
             assert cell["candidates"] == 0
 
 
-def test_cells_follow_the_two_stage_procedure(committed, inputs) -> None:
+def test_cells_follow_the_two_stage_procedure(committed, inputs, baselines_available) -> None:
     report = b4.candidate_report(inputs)
     s1 = report["stufe1_F1_R2_G1_hoechstens_5_auseinander"]
     s2 = report["stufe2_F1_gleich_R2_gleich_Stufe_anzahl"]
@@ -343,7 +347,7 @@ def test_check_rejects_a_popularity_word_in_a_why_text(committed, pool_names) ->
         b4.check_anchor_set(bad, pool_names)
 
 
-def test_check_rejects_too_many_anchor_cards(committed, pool_names, inputs) -> None:
+def test_check_rejects_too_many_anchor_cards(committed, pool_names) -> None:
     bad = copy.deepcopy(committed)
     extra = sorted(pool_names - set(bad["rows"]))[:25]
     for name in extra:

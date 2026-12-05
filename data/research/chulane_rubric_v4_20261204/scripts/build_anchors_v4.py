@@ -35,12 +35,13 @@ texts) and ``phaseA_scripts/v3_baselines.py`` (the candidate functions of the pl
 from __future__ import annotations
 
 import argparse
+import functools
 import importlib.util
 import json
 import random
 import sys
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 ROOT = Path(__file__).resolve().parents[4]
 V2 = ROOT / "data/research/chulane_rubric_v2_20261118"
@@ -123,14 +124,15 @@ class Inputs(NamedTuple):
     anchors_v2: dict
     anchor_names: set[str]
     oracle: dict[str, str]  # card name -> Oracle text of all faces
-    baselines: object  # the v3_baselines module
 
 
 def _jl(path: Path) -> list[dict]:
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
-def _load_baselines() -> object:
+@functools.cache
+def _load_baselines() -> Any:
+    """The v3 baseline script (needs numpy), loaded only where the candidate lists are computed."""
     path = V3 / "phaseA_scripts/v3_baselines.py"
     spec = importlib.util.spec_from_file_location("v3_baselines_for_v4_anchors", path)
     if spec is None or spec.loader is None:
@@ -173,12 +175,12 @@ def load_inputs() -> Inputs:
     oracle = {}
     for r in _jl(V3 / "facts_v2.jsonl"):
         oracle[r["name"]] = " // ".join(f["oracle_text"] for f in r["faces"])
-    return Inputs(pairs, g1, anchors_v2, anchor_names, oracle, _load_baselines())
+    return Inputs(pairs, g1, anchors_v2, anchor_names, oracle)
 
 
 def candidate_report(inputs: Inputs) -> dict:
     """The plan's candidate lists (stage 1) and counts (stage 2), for spells without old anchors."""
-    return inputs.baselines.anchor_candidates(inputs.pairs, inputs.g1, inputs.anchor_names)
+    return _load_baselines().anchor_candidates(inputs.pairs, inputs.g1, inputs.anchor_names)
 
 
 def _stage2_names(inputs: Inputs, crit: str, level: int) -> list[str]:
