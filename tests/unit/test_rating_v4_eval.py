@@ -1139,6 +1139,20 @@ def test_a_restart_is_not_offered_for_a_guard_violation_so_it_cannot_hide_it(lab
     assert res["stufe_a"]["chargen"]["A:2"]["A2"]["grund"] == "A2_verstoss"
 
 
+def test_an_output_frozen_twice_must_be_flagged_as_a_repeat_else_no_second_restart(
+    lab: Lab,
+) -> None:
+    lab.meta_over[("A", 2)] = {"werkzeuge": 14}  # frisch_wiederholt stays false
+    lab.build()
+    lab.freeze_again("A", 2)  # frozen a second time, meta unchanged
+    with pytest.raises(ev.RefusedError, match=r"frozen more than once.*frisch_wiederholt false"):
+        go(lab)
+    lab.meta_over[("A", 2)] = {"werkzeuge": 14, "frisch_wiederholt": True}
+    lab.freeze_again("A", 2)  # now flagged: the second overrun is invalid, not a second restart
+    res, _ = go(lab)
+    assert status(res, "S8") == FAIL and gate(res, "S8")["chargen_werkzeug_ungueltig"] == 1
+
+
 def test_a_restart_is_not_offered_for_a_counting_hit_either(lab: Lab) -> None:
     k = first_chunk(lab, "grenz00")
     lab.note = {("A", "grenz00", k): "like the earlier rating"}

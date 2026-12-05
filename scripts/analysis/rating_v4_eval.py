@@ -90,6 +90,7 @@ import os
 import statistics
 import sys
 import tempfile
+import time
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -750,6 +751,16 @@ def restart_list(
     out = []
     for st in stages:
         for key, meta in sorted(st.metas.items()):
+            rater0, _, chunk0 = key.partition(":")
+            if (
+                meta and not meta["frisch_wiederholt"]
+                and len(st.checksums.get(output_name(rater0, int(chunk0)), [])) > 1
+            ):  # fmt: skip
+                raise RefusedError(
+                    f"{key} (stage {st.tag}) was frozen more than once but its meta says "
+                    "frisch_wiederholt false: a repeat must be flagged, else a second restart "
+                    "would be offered (plan section 3 no. 3: a second case is invalid)"
+                )
             if not meta or meta["werkzeuge"] <= TOOL_CALLS_MAX or meta["frisch_wiederholt"]:
                 continue
             rater, _, chunk = key.partition(":")
@@ -1587,10 +1598,10 @@ def atime_canary(directory: Path) -> bool:
     with tempfile.NamedTemporaryFile(dir=directory, prefix=".guard_canary_") as fh:
         fh.write(b"canary\n")
         fh.flush()
-        mtime = os.stat(fh.name).st_mtime_ns
-        os.utime(fh.name, ns=(mtime, mtime))
+        past = time.time_ns() - 10_000_000_000  # not "now": coarse timestamps would hide the read
+        os.utime(fh.name, ns=(past, past))
         Path(fh.name).read_bytes()
-        return os.stat(fh.name).st_atime_ns != mtime
+        return os.stat(fh.name).st_atime_ns != past
 
 
 def guard_arm(list_path: Path, canary_dir: Path | None = None) -> dict[str, Any]:
