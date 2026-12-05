@@ -48,6 +48,10 @@ b4 = _load_builder()
 
 @pytest.fixture(scope="module")
 def inputs():
+    # The candidate functions of the plan are the v3 baseline script, which needs numpy; the
+    # CI test environment has none. Without it these tests are NOT RUN (never a pass); the
+    # tests on the committed files below run everywhere.
+    pytest.importorskip("numpy", reason="NOT RUN (not a pass): numpy is not installed")
     return b4.load_inputs()
 
 
