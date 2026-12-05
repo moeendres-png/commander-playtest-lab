@@ -102,15 +102,18 @@ def test_committed_schema_and_no_h_table(committed) -> None:
 
 
 def test_e_f_t_r_k_rows_of_old_anchors_are_unchanged(committed, v2_anchors) -> None:
+    compared = 0
     for group in ("spell", "land"):
         for crit in "EFTRK":
             old = v2_anchors[group].get(crit)
             if old is None:
                 continue
+            compared += 1
             kept = [r for r in committed[group][crit] if r["kind"] != "v4_consensus"]
             assert sorted(kept, key=lambda r: (r["value"], r["card"])) == sorted(
                 old, key=lambda r: (r["value"], r["card"])
             )
+    assert compared >= 5, "the old criterion tables were found"
 
 
 def test_old_n_rows_are_100_minus_d(committed, v2_anchors) -> None:
@@ -134,11 +137,14 @@ def test_old_n_rows_are_100_minus_d(committed, v2_anchors) -> None:
 
 
 def test_values_are_multiples_of_five_and_in_range(committed) -> None:
+    n_rows = 0
     for group in ("spell", "land"):
         for rows in committed[group].values():
             for r in rows:
+                n_rows += 1
                 assert r["value"] % 5 == 0
                 assert 0 <= r["value"] <= 100
+    assert n_rows >= 30, "the anchor tables were found"
 
 
 def test_every_anchor_card_is_in_the_pool(committed, pool_names) -> None:
@@ -164,10 +170,14 @@ def test_rows_are_consistent_with_the_tables(committed) -> None:
 
 
 def test_no_card_twice_in_one_criterion_table(committed) -> None:
+    n_tables = 0
     for group in ("spell", "land"):
         for crit, rows in committed[group].items():
+            n_tables += 1
             names = [r["card"] for r in rows]
+            assert names, (group, crit)
             assert len(names) == len(set(names)), (group, crit)
+    assert n_tables >= 6, "the criterion tables were found"
 
 
 def test_counts_match_the_plan(committed, v2_anchors) -> None:
@@ -243,14 +253,17 @@ def test_selection_is_deterministic_and_seeded(inputs, built) -> None:
 
 
 def test_new_why_texts_are_short_and_neutral(committed) -> None:
+    n_consensus = 0
     for group in ("spell", "land"):
         for rows in committed[group].values():
             for r in rows:
                 low = r["why"].lower()
                 assert not any(w in low for w in BANNED_WORDS), r
                 if r["kind"] == "v4_consensus":
+                    n_consensus += 1
                     assert 1 <= len(r["why"].split()) <= 20, r
                     assert re.search(r"\d+%|\$|€|price", low) is None, r
+    assert n_consensus >= 1, "the new consensus rows were found"
 
 
 def test_md_has_the_guide_layout(committed) -> None:

@@ -1604,6 +1604,11 @@ def atime_canary(directory: Path) -> bool:
         return os.stat(fh.name).st_atime_ns != past
 
 
+def _same_device(files: Sequence[Path], where: Path) -> bool:
+    """The canary only speaks for the protected files if it lives on their device."""
+    return all(f.stat().st_dev == where.stat().st_dev for f in files)
+
+
 def guard_arm(list_path: Path, canary_dir: Path | None = None) -> dict[str, Any]:
     """atime := mtime for every protected file, then record both (and whether a read shows).
 
@@ -1619,9 +1624,8 @@ def guard_arm(list_path: Path, canary_dir: Path | None = None) -> dict[str, Any]
         entries.append(
             {"pfad": f.as_posix(), "mtime_ns": st.st_mtime_ns, "atime_ns": st.st_atime_ns}
         )
-    same_fs = all(f.stat().st_dev == where.stat().st_dev for f in files)
     return {"schema": SCHEMA_GUARD, "dateien": entries,
-            "lesezugriff_sichtbar": atime_canary(where) if same_fs else None}  # fmt: skip
+            "lesezugriff_sichtbar": atime_canary(where) if _same_device(files, where) else None}  # fmt: skip
 
 
 def guard_check(state: Any) -> list[str]:

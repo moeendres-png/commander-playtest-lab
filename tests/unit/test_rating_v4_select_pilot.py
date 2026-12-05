@@ -325,7 +325,9 @@ def test_committed_twins_have_identical_text_cost_and_type_group() -> None:
         c["oracle_id"]: c
         for c in sp.read_jsonl(ROOT / "data/research/chulane_rubric_v3_20261123/facts_v2.jsonl")
     }
-    for a, b in _classes()["classes"]["zwillinge"]:
+    pairs = _classes()["classes"]["zwillinge"]
+    assert len(pairs) >= 3, "the twin pairs were found"
+    for a, b in pairs:
         assert a["oracle_id"] != b["oracle_id"]
         assert sp.twin_key(facts[a["oracle_id"]]) == sp.twin_key(facts[b["oracle_id"]])
         assert a["card"] == facts[a["oracle_id"]]["name"]

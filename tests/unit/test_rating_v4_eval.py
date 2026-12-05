@@ -1757,15 +1757,9 @@ def test_the_canary_is_skipped_across_devices_and_reported_unknown(
     f1, _, _ = _guard_files(tmp_path)
     lst = tmp_path / "list.txt"
     lst.write_text(f"{f1}\n", encoding="utf-8")
-    real_stat = Path.stat
-
-    def fake_stat(self: Path, *a: Any, **k: Any) -> os.stat_result:
-        st = real_stat(self, *a, **k)
-        if self == tmp_path.resolve():
-            vals = list(st)
-            vals[2] = st.st_dev + 1  # another device than the protected files
-            return os.stat_result(vals)
-        return st
-
-    monkeypatch.setattr(Path, "stat", fake_stat)
+    assert ev._same_device([f1], tmp_path) is True  # same directory tree, same device
+    monkeypatch.setattr(ev, "_same_device", lambda files, where: False)
+    monkeypatch.setattr(
+        ev, "atime_canary", lambda directory: pytest.fail("no canary across devices")
+    )
     assert ev.guard_arm(lst)["lesezugriff_sichtbar"] is None
