@@ -1,0 +1,569 @@
+{
+ "aufgefuellt_aus_schwer": 8,
+ "ausgeschlossen_n": 90,
+ "cards": [
+  {
+   "card": "Tam, Mindful First-Year",
+   "oracle_id": "096a878e-cff0-430a-90b5-031ecb9bfe1b",
+   "stratum": "kaum_fair"
+  },
+  {
+   "card": "Faithful Squire // Kaiso, Memory of Loyalty",
+   "oracle_id": "2358ffc2-6663-4ef3-b3a4-b036a4733ac6",
+   "stratum": "kaum_fair"
+  },
+  {
+   "card": "Scepter of Empires",
+   "oracle_id": "377d9245-9a70-4e35-9ed1-308565fc1acc",
+   "stratum": "kaum_fair"
+  },
+  {
+   "card": "Graf Mole",
+   "oracle_id": "5b2c6b44-99b3-496d-93ca-d5211222038f",
+   "stratum": "kaum_fair"
+  },
+  {
+   "card": "Wary Farmer",
+   "oracle_id": "63eed1f5-442f-433d-989c-397b88543162",
+   "stratum": "kaum_fair"
+  },
+  {
+   "card": "Grizzled Outcasts // Krallenhorde Wantons",
+   "oracle_id": "abcfcc71-77c0-46e7-93c3-726967946b12",
+   "stratum": "kaum_fair"
+  },
+  {
+   "card": "Yargle, Goliath of Otaria",
+   "oracle_id": "014d0bcd-b80f-4c43-8f00-f4c31e8f3370",
+   "stratum": "FM1"
+  },
+  {
+   "card": "Azure Drake",
+   "oracle_id": "15cc068c-f424-433e-b165-8457c62a4b35",
+   "stratum": "FM1"
+  },
+  {
+   "card": "Garruk's Companion",
+   "oracle_id": "32fc8fa7-7e0a-4d4e-85cf-2f98b3fc6ecf",
+   "stratum": "FM1"
+  },
+  {
+   "card": "Armored Cancrix",
+   "oracle_id": "445bb343-9758-459b-970f-47f1705f1e55",
+   "stratum": "FM1"
+  },
+  {
+   "card": "Stampeding Rhino",
+   "oracle_id": "8e4dc1fc-e412-4aa3-8793-5c4abc598521",
+   "stratum": "FM1"
+  },
+  {
+   "card": "Phyrexian Hulk",
+   "oracle_id": "a16509da-ad46-4ee3-86f3-06c521c23481",
+   "stratum": "FM1"
+  },
+  {
+   "card": "Tel-Jilad Fallen",
+   "oracle_id": "e02740e6-3eba-4f82-831b-35a9f122f07f",
+   "stratum": "FM1"
+  },
+  {
+   "card": "Peregrine Griffin",
+   "oracle_id": "f8848065-7075-41d8-82f6-67ace390625a",
+   "stratum": "FM1"
+  },
+  {
+   "card": "Detective of the Month",
+   "oracle_id": "10d1d6ca-95f8-48da-8798-37c8aadb1f1f",
+   "stratum": "FM3"
+  },
+  {
+   "card": "Psychosis Crawler",
+   "oracle_id": "2876e74f-a242-4995-9702-0b737a1ab67a",
+   "stratum": "FM3"
+  },
+  {
+   "card": "Jace's Erasure",
+   "oracle_id": "bb7c069b-8d3f-4ba2-874b-8ec575fd6dd4",
+   "stratum": "FM3"
+  },
+  {
+   "card": "Clinquant Skymage",
+   "oracle_id": "d9a3207a-a330-4517-967e-f37c9a9f1355",
+   "stratum": "FM3"
+  },
+  {
+   "card": "Sylvan Ranger",
+   "oracle_id": "29a90fda-541e-4923-b3ed-e2b35d02c74b",
+   "stratum": "zwillinge"
+  },
+  {
+   "card": "Environmental Scientist",
+   "oracle_id": "f30aa897-7027-47e7-ae58-73cbc448c1f0",
+   "stratum": "zwillinge"
+  },
+  {
+   "card": "Whoosh!",
+   "oracle_id": "855353e2-b686-482a-b987-c6ae456f088c",
+   "stratum": "zwillinge"
+  },
+  {
+   "card": "Into the Roil",
+   "oracle_id": "c2898bbd-82a4-4d26-b6ee-169b0ebe71b4",
+   "stratum": "zwillinge"
+  },
+  {
+   "card": "Scattered Groves",
+   "oracle_id": "3c87ea85-ca29-45a7-b5b2-758c62898b0a",
+   "stratum": "laender"
+  },
+  {
+   "card": "Port Town",
+   "oracle_id": "458d2b12-f578-4392-98d3-c3bc83f316c4",
+   "stratum": "laender"
+  },
+  {
+   "card": "Lonely Sandbar",
+   "oracle_id": "765863c8-1be0-4bb1-9e9c-db7701cffde3",
+   "stratum": "laender"
+  },
+  {
+   "card": "Temple of Enlightenment",
+   "oracle_id": "89f43e27-790b-4ca1-8ba7-0882b31e0783",
+   "stratum": "laender"
+  },
+  {
+   "card": "Opal Palace",
+   "oracle_id": "aa6723a2-75da-49f5-a1ba-cbfa82c55301",
+   "stratum": "laender"
+  },
+  {
+   "card": "Rustic Clachan",
+   "oracle_id": "cde68428-0033-4ede-92f1-ab91de0a41fb",
+   "stratum": "laender"
+  },
+  {
+   "card": "Temple of the False God",
+   "oracle_id": "cfdd5dc6-593e-495a-8cfe-3a56b3c4c7df",
+   "stratum": "laender"
+  },
+  {
+   "card": "Crawling Barrens",
+   "oracle_id": "dfe1a112-97aa-4e81-8431-81552ba2cdcf",
+   "stratum": "laender"
+  },
+  {
+   "card": "Temple of Plenty",
+   "oracle_id": "e521322b-0e83-458c-8936-7021a80ee279",
+   "stratum": "laender"
+  },
+  {
+   "card": "Thornwood Falls",
+   "oracle_id": "ec96cde2-f1e6-495c-94e2-3e8ae79e556c",
+   "stratum": "laender"
+  },
+  {
+   "card": "Solemn Simulacrum",
+   "oracle_id": "00c0543c-2a1f-4425-8283-4062d74a1637",
+   "stratum": "spitze"
+  },
+  {
+   "card": "Felidar Retreat",
+   "oracle_id": "16629f59-bae8-4c19-bf50-443eb0ed6856",
+   "stratum": "spitze"
+  },
+  {
+   "card": "Teferi's Ageless Insight",
+   "oracle_id": "1c9e1f75-73f0-4846-b53f-458a0984b1bb",
+   "stratum": "spitze"
+  },
+  {
+   "card": "Vizier of the Menagerie",
+   "oracle_id": "4f890d42-e4f1-4eed-aa6c-718865de8927",
+   "stratum": "spitze"
+  },
+  {
+   "card": "Wood Elves",
+   "oracle_id": "8973bd99-20f8-4867-90ef-50392147ee1b",
+   "stratum": "spitze"
+  },
+  {
+   "card": "Steward of Valeron",
+   "oracle_id": "ca5d0a56-69c1-4bdb-95f0-af0dec3604a5",
+   "stratum": "spitze"
+  },
+  {
+   "card": "Sakura-Tribe Elder",
+   "oracle_id": "e3afc704-220f-498f-9eaa-0821b17dc24c",
+   "stratum": "spitze"
+  },
+  {
+   "card": "Tireless Tracker",
+   "oracle_id": "e6555cca-e608-4c87-b835-9cd47fd1f543",
+   "stratum": "spitze"
+  },
+  {
+   "card": "Foraging Wickermaw",
+   "oracle_id": "11ceb2db-021e-422d-976e-7bfe3b67a8aa",
+   "stratum": "grenz"
+  },
+  {
+   "card": "Dundoolin Weaver",
+   "oracle_id": "28564d10-bfc5-4beb-b0e2-b9aa5c03f740",
+   "stratum": "grenz"
+  },
+  {
+   "card": "Journey to Nowhere",
+   "oracle_id": "2bfec482-be0d-4768-84e7-1c2c74ea1373",
+   "stratum": "grenz"
+  },
+  {
+   "card": "Imprisoned in the Moon",
+   "oracle_id": "339a7418-9a29-4eae-a3c2-ea590d175936",
+   "stratum": "grenz"
+  },
+  {
+   "card": "Augury Owl",
+   "oracle_id": "44c5f8e1-d9b8-4067-a60a-1ecc8bd11145",
+   "stratum": "grenz"
+  },
+  {
+   "card": "Deep Analysis",
+   "oracle_id": "579cbd92-797f-4cdf-91ed-fca7a523eae5",
+   "stratum": "grenz"
+  },
+  {
+   "card": "Broken Wings",
+   "oracle_id": "5e316864-d55c-496f-8f46-773567896864",
+   "stratum": "grenz"
+  },
+  {
+   "card": "Disorder in the Court",
+   "oracle_id": "5e7586dd-d42e-4ac6-adb8-d46b6cdef923",
+   "stratum": "grenz"
+  },
+  {
+   "card": "Banishing Betrayal",
+   "oracle_id": "6b633e58-ea1b-4ed0-addb-6dfd93645ae4",
+   "stratum": "grenz"
+  },
+  {
+   "card": "Whirler Rogue",
+   "oracle_id": "7060f2c8-fca0-4b7a-bddf-37682f434596",
+   "stratum": "grenz"
+  },
+  {
+   "card": "Wash Away",
+   "oracle_id": "a4630da0-fe9b-4ead-9621-eac4b7825c35",
+   "stratum": "grenz"
+  },
+  {
+   "card": "Glamermite",
+   "oracle_id": "a7b0d897-38c0-4f90-81e8-3c5b8d31a607",
+   "stratum": "grenz"
+  },
+  {
+   "card": "Azorius Signet",
+   "oracle_id": "e018773f-95b3-49a3-9674-6f04ddef2092",
+   "stratum": "grenz"
+  },
+  {
+   "card": "Squad Rallier",
+   "oracle_id": "e0b15374-b4f6-48e0-8477-4eb5d5c2a938",
+   "stratum": "grenz"
+  },
+  {
+   "card": "Perimeter Captain",
+   "oracle_id": "05608055-d97a-4c8f-833d-47b3dd1ea255",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Noxious Newt",
+   "oracle_id": "1232c461-643c-40a3-901e-09b665f817da",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Hexhaven Invigorator",
+   "oracle_id": "12d617b1-c95b-4b1c-a586-ccfdf5898b03",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Hedron Rover",
+   "oracle_id": "1b2826ea-a3d5-4b8a-b362-0b0880d1cc48",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Gateway Sneak",
+   "oracle_id": "66c227f2-0e74-43e2-ab24-3866d15c5eef",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Assembly-Worker",
+   "oracle_id": "751321ac-af07-4b7e-976f-5bf4e4281470",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Hydro-Channeler",
+   "oracle_id": "95630a83-3699-4340-b3e5-17e81db1b82f",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Predator Ooze",
+   "oracle_id": "a51ec70d-1356-4403-a858-b99445bac54a",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Dawntreader Elk",
+   "oracle_id": "de6d0248-79f6-48df-bdca-8ce207b2ec08",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Thran Golem",
+   "oracle_id": "fe55f366-2996-4a4f-9b30-fc494cc80f87",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Replication Technique",
+   "oracle_id": "163baf58-b35d-4f2b-aa53-8384b8b5800a",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Rule of Law",
+   "oracle_id": "53e88e64-6f82-4154-a66e-6aeb0154b368",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Mighty Leap",
+   "oracle_id": "593caa15-e1d1-477f-bbb4-124d7a7b81f3",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Treasure Cruise",
+   "oracle_id": "5b6bdf5a-2742-4851-92cd-a857a3852836",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Swell of Courage",
+   "oracle_id": "60033841-71c7-4370-a2bc-e570a5c100ea",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Expedition Map",
+   "oracle_id": "8fcf50cd-e6d0-4516-850f-d42ee75dcc3a",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Lush Growth",
+   "oracle_id": "c8f8fbf0-4f51-4a5c-82f9-99917513df6d",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Circle of Protection: Blue",
+   "oracle_id": "d7572f17-f85d-45c0-ac64-43aac760eafe",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Safe Passage",
+   "oracle_id": "dfa459a1-b065-4488-88d3-4da388261b52",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Think Twice",
+   "oracle_id": "fa85c5a2-8e83-4624-a35a-a0bbf17ecbb4",
+   "stratum": "kontrolle"
+  },
+  {
+   "card": "Unruly Mob",
+   "oracle_id": "05d0b904-a680-4f2f-aaa1-e227a7fe7e79",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Hamlet Captain",
+   "oracle_id": "1a60dc0f-e387-4d28-8ff0-c3f1883d0c5d",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Tangletrove Kelp",
+   "oracle_id": "1d7d9404-cad6-4c1a-bd47-7a31ebb2791c",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Shore Lurker",
+   "oracle_id": "4288ba56-ddd0-4bd9-ba61-daf03e9f2d7f",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Kemba's Skyguard",
+   "oracle_id": "4c8167af-2eb0-4f0a-a1b9-b61b65bac261",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Make a Stand",
+   "oracle_id": "531f78d5-5004-4b02-99c7-b390cb342fd9",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Pride of Lions",
+   "oracle_id": "5b5e0df8-f8f0-40a1-9814-89d73a026ad0",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Angel of Vitality",
+   "oracle_id": "635fe908-6f58-4c9e-ac55-0775a7c6f278",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Ulvenwald Mysteries",
+   "oracle_id": "6588ea9a-658f-40d9-a64b-3a418ab81183",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Summoned Dromedary",
+   "oracle_id": "697b14c6-fe6a-4880-9cf2-b6602a52ca0b",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Sphere of the Suns",
+   "oracle_id": "7c709413-dacf-48af-8ac9-8f61b2699bf1",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Captured Sunlight",
+   "oracle_id": "937cb494-7dcb-4a40-b1e0-6e6b31f5c8a6",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Serene Sleuth",
+   "oracle_id": "b0d639cb-71d4-454f-9dd6-89cd7a59b702",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Wildwood Scourge",
+   "oracle_id": "b9dec104-c636-4770-a7fc-7a3331face15",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Wind Zendikon",
+   "oracle_id": "d6786f80-818c-433d-8978-81814171dd39",
+   "stratum": "schwer"
+  },
+  {
+   "card": "Dehydration",
+   "oracle_id": "db27c686-e202-4b60-9a10-0a0fef25576c",
+   "stratum": "schwer"
+  }
+ ],
+ "schema": "rating-v4-pilot-draw-1",
+ "seed": 123053355,
+ "strata": {
+  "FM1": [
+   "014d0bcd-b80f-4c43-8f00-f4c31e8f3370",
+   "15cc068c-f424-433e-b165-8457c62a4b35",
+   "32fc8fa7-7e0a-4d4e-85cf-2f98b3fc6ecf",
+   "445bb343-9758-459b-970f-47f1705f1e55",
+   "8e4dc1fc-e412-4aa3-8793-5c4abc598521",
+   "a16509da-ad46-4ee3-86f3-06c521c23481",
+   "e02740e6-3eba-4f82-831b-35a9f122f07f",
+   "f8848065-7075-41d8-82f6-67ace390625a"
+  ],
+  "FM2": [],
+  "FM3": [
+   "10d1d6ca-95f8-48da-8798-37c8aadb1f1f",
+   "2876e74f-a242-4995-9702-0b737a1ab67a",
+   "bb7c069b-8d3f-4ba2-874b-8ec575fd6dd4",
+   "d9a3207a-a330-4517-967e-f37c9a9f1355"
+  ],
+  "grenz": [
+   "11ceb2db-021e-422d-976e-7bfe3b67a8aa",
+   "28564d10-bfc5-4beb-b0e2-b9aa5c03f740",
+   "2bfec482-be0d-4768-84e7-1c2c74ea1373",
+   "339a7418-9a29-4eae-a3c2-ea590d175936",
+   "44c5f8e1-d9b8-4067-a60a-1ecc8bd11145",
+   "579cbd92-797f-4cdf-91ed-fca7a523eae5",
+   "5e316864-d55c-496f-8f46-773567896864",
+   "5e7586dd-d42e-4ac6-adb8-d46b6cdef923",
+   "6b633e58-ea1b-4ed0-addb-6dfd93645ae4",
+   "7060f2c8-fca0-4b7a-bddf-37682f434596",
+   "a4630da0-fe9b-4ead-9621-eac4b7825c35",
+   "a7b0d897-38c0-4f90-81e8-3c5b8d31a607",
+   "e018773f-95b3-49a3-9674-6f04ddef2092",
+   "e0b15374-b4f6-48e0-8477-4eb5d5c2a938"
+  ],
+  "kaum_fair": [
+   "096a878e-cff0-430a-90b5-031ecb9bfe1b",
+   "2358ffc2-6663-4ef3-b3a4-b036a4733ac6",
+   "377d9245-9a70-4e35-9ed1-308565fc1acc",
+   "5b2c6b44-99b3-496d-93ca-d5211222038f",
+   "63eed1f5-442f-433d-989c-397b88543162",
+   "abcfcc71-77c0-46e7-93c3-726967946b12"
+  ],
+  "kontrolle": [
+   "05608055-d97a-4c8f-833d-47b3dd1ea255",
+   "1232c461-643c-40a3-901e-09b665f817da",
+   "12d617b1-c95b-4b1c-a586-ccfdf5898b03",
+   "1b2826ea-a3d5-4b8a-b362-0b0880d1cc48",
+   "66c227f2-0e74-43e2-ab24-3866d15c5eef",
+   "751321ac-af07-4b7e-976f-5bf4e4281470",
+   "95630a83-3699-4340-b3e5-17e81db1b82f",
+   "a51ec70d-1356-4403-a858-b99445bac54a",
+   "de6d0248-79f6-48df-bdca-8ce207b2ec08",
+   "fe55f366-2996-4a4f-9b30-fc494cc80f87",
+   "163baf58-b35d-4f2b-aa53-8384b8b5800a",
+   "53e88e64-6f82-4154-a66e-6aeb0154b368",
+   "593caa15-e1d1-477f-bbb4-124d7a7b81f3",
+   "5b6bdf5a-2742-4851-92cd-a857a3852836",
+   "60033841-71c7-4370-a2bc-e570a5c100ea",
+   "8fcf50cd-e6d0-4516-850f-d42ee75dcc3a",
+   "c8f8fbf0-4f51-4a5c-82f9-99917513df6d",
+   "d7572f17-f85d-45c0-ac64-43aac760eafe",
+   "dfa459a1-b065-4488-88d3-4da388261b52",
+   "fa85c5a2-8e83-4624-a35a-a0bbf17ecbb4"
+  ],
+  "laender": [
+   "3c87ea85-ca29-45a7-b5b2-758c62898b0a",
+   "458d2b12-f578-4392-98d3-c3bc83f316c4",
+   "765863c8-1be0-4bb1-9e9c-db7701cffde3",
+   "89f43e27-790b-4ca1-8ba7-0882b31e0783",
+   "aa6723a2-75da-49f5-a1ba-cbfa82c55301",
+   "cde68428-0033-4ede-92f1-ab91de0a41fb",
+   "cfdd5dc6-593e-495a-8cfe-3a56b3c4c7df",
+   "dfe1a112-97aa-4e81-8431-81552ba2cdcf",
+   "e521322b-0e83-458c-8936-7021a80ee279",
+   "ec96cde2-f1e6-495c-94e2-3e8ae79e556c"
+  ],
+  "schwer": [
+   "05d0b904-a680-4f2f-aaa1-e227a7fe7e79",
+   "1a60dc0f-e387-4d28-8ff0-c3f1883d0c5d",
+   "1d7d9404-cad6-4c1a-bd47-7a31ebb2791c",
+   "4288ba56-ddd0-4bd9-ba61-daf03e9f2d7f",
+   "4c8167af-2eb0-4f0a-a1b9-b61b65bac261",
+   "531f78d5-5004-4b02-99c7-b390cb342fd9",
+   "5b5e0df8-f8f0-40a1-9814-89d73a026ad0",
+   "635fe908-6f58-4c9e-ac55-0775a7c6f278",
+   "6588ea9a-658f-40d9-a64b-3a418ab81183",
+   "697b14c6-fe6a-4880-9cf2-b6602a52ca0b",
+   "7c709413-dacf-48af-8ac9-8f61b2699bf1",
+   "937cb494-7dcb-4a40-b1e0-6e6b31f5c8a6",
+   "b0d639cb-71d4-454f-9dd6-89cd7a59b702",
+   "b9dec104-c636-4770-a7fc-7a3331face15",
+   "d6786f80-818c-433d-8978-81814171dd39",
+   "db27c686-e202-4b60-9a10-0a0fef25576c"
+  ],
+  "spitze": [
+   "00c0543c-2a1f-4425-8283-4062d74a1637",
+   "16629f59-bae8-4c19-bf50-443eb0ed6856",
+   "1c9e1f75-73f0-4846-b53f-458a0984b1bb",
+   "4f890d42-e4f1-4eed-aa6c-718865de8927",
+   "8973bd99-20f8-4867-90ef-50392147ee1b",
+   "ca5d0a56-69c1-4bdb-95f0-af0dec3604a5",
+   "e3afc704-220f-498f-9eaa-0821b17dc24c",
+   "e6555cca-e608-4c87-b835-9cd47fd1f543"
+  ],
+  "zwillinge": [
+   "29a90fda-541e-4923-b3ed-e2b35d02c74b",
+   "f30aa897-7027-47e7-ae58-73cbc448c1f0",
+   "855353e2-b686-482a-b987-c6ae456f088c",
+   "c2898bbd-82a4-4d26-b6ee-169b0ebe71b4"
+  ]
+ }
+}

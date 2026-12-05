@@ -30,7 +30,13 @@ import rating_v4_eval as ev
 
 ROUNDS = ("r0", "r1", "r2")
 # phase -> SHA-256 of the manifest, per adjustment round; written by the round's Freeze PR.
-ROUND_PINNED_MANIFEST_SHA256: dict[str, dict[str, str]] = {"r1": {}, "r2": {}}
+ROUND_PINNED_MANIFEST_SHA256: dict[str, dict[str, str]] = {
+    "r1": {
+        "pilot_a": "826fe2781defdcc04616d3a1119aa9fd4590f68eee31292567db4fd0e8c997b0",
+        "pilot_b": "846d1cd233343cbfaa5b4bd9bb10f74f6604a732ef7351edc0857041b0e3697b",
+    },
+    "r2": {},
+}
 MANIFEST_OPTIONS = ("--manifest", "--manifest-b")
 
 

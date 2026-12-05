@@ -1,0 +1,61 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Rating v4 output: one card line, then seven criterion lines per card (JSON Lines, one value per line)",
+ "x-schema-id": "rubric-v4-lines-1",
+ "x-order": "per card: the card line, then the criterion lines E, F, T, R, K, N, H; cards in input order; no other text",
+ "oneOf": [
+  {"$ref": "#/$defs/card_line"},
+  {"$ref": "#/$defs/criterion_line"}
+ ],
+ "$defs": {
+  "card_line": {
+   "type": "object",
+   "required": ["oracle_id", "reason", "confidence", "uncertainty", "rule_claims", "pattern_check"],
+   "additionalProperties": false,
+   "properties": {
+    "oracle_id": {"type": "string", "description": "copied exactly from the card block"},
+    "reason": {"type": "string", "minLength": 60, "maxLength": 900, "description": "2 to 3 sentences: what the card really does and what follows"},
+    "confidence": {"enum": ["high", "medium", "low"]},
+    "uncertainty": {"type": "string", "maxLength": 400, "description": "empty only when confidence is high"},
+    "rule_claims": {
+     "type": "array",
+     "maxItems": 6,
+     "items": {
+      "type": "object",
+      "required": ["quote", "interaction", "claim", "basis"],
+      "additionalProperties": false,
+      "properties": {
+       "quote": {"type": "string", "description": "literal piece of the card block, of the commander text, or of rule C1 or C2 of the guide"},
+       "interaction": {"type": "string"},
+       "claim": {"type": "string"},
+       "basis": {"enum": ["card_text", "ruling_shown", "inferred_from_text", "guide_rule"]}
+      }
+     }
+    },
+    "pattern_check": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": ["rule_id", "verdict"],
+      "additionalProperties": false,
+      "properties": {
+       "rule_id": {"type": "string"},
+       "verdict": {"enum": ["correct", "wrong", "irrelevant"]},
+       "why": {"type": "string", "maxLength": 160}
+      }
+     }
+    }
+   }
+  },
+  "criterion_line": {
+   "type": "object",
+   "required": ["criterion", "note", "value"],
+   "additionalProperties": false,
+   "properties": {
+    "criterion": {"enum": ["E", "F", "T", "R", "K", "N", "H"]},
+    "note": {"type": "string", "description": "one phrase, at most 15 words; written before the value"},
+    "value": {"type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 5}
+   }
+  }
+ }
+}

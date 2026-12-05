@@ -371,9 +371,10 @@ def test_a_manifest_of_another_round_is_refused_before_the_evaluator_runs(
 
 
 def test_an_unpinned_round_manifest_is_refused_by_the_evaluator(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     r1 = _manifest(tmp_path / "m1.json", "r1")
+    monkeypatch.setitem(rw.ROUND_PINNED_MANIFEST_SHA256, "r1", {})
     assert rw.main(["--round", "r1", *_args(r1, tmp_path)]) == 2
     assert "no pinned manifest SHA-256 for phase pilot_a" in capsys.readouterr().err
 
