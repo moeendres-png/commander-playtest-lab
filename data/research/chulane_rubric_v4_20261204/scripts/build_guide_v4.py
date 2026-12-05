@@ -15,9 +15,13 @@ tables (plan section 5); it is still rated blind in its chunk and counts in no g
 ``render_guide(exclude, struck)`` is also the leave-one-anchor-out renderer of the inputs builder
 (``scripts/analysis/rating_v4_inputs.py``): ``exclude`` are the anchor cards of one chunk.
 
+Rounds (Nachtrag 2): round ``r0`` is the first pilot (``guide_v4_body.md`` -> ``GUIDE_v4.md``, never
+changed); an adjustment round ``r1`` renders ``guide_v4_body_r1.md`` -> ``GUIDE_v4_r1.md`` with the same
+deck context, anchor tables and strike list (``round_paths``).
+
 Usage (repository root):
 
-  python3 data/research/chulane_rubric_v4_20261204/scripts/build_guide_v4.py [--check]
+  python3 data/research/chulane_rubric_v4_20261204/scripts/build_guide_v4.py [--round r0|r1] [--check]
 """
 
 from __future__ import annotations
@@ -37,6 +41,9 @@ DECK_CONTEXT = V4 / "deck_context_v4.md"
 ANCHORS = V4 / "anchors_v4.json"
 STRIKES = V4 / "anchor_strikes_v4.json"
 GUIDE = V4 / "GUIDE_v4.md"
+BODY_R1 = V4 / "guide_v4_body_r1.md"
+GUIDE_R1 = V4 / "GUIDE_v4_r1.md"
+ROUND_PATHS: Mapping[str, tuple[Path, Path]] = {"r0": (BODY, GUIDE), "r1": (BODY_R1, GUIDE_R1)}
 INSTRUCTIONS_TEMPLATE = V4 / "v4_rater_instructions.md"
 SCHEMA_PATH = V4 / "output_schema_v4.json"
 
@@ -72,6 +79,14 @@ PLACEHOLDER_ANCHORS = "{{ANCHORS}}"
 
 class GuideError(ValueError):
     """The guide cannot be rendered as specified."""
+
+
+def round_paths(runde: str) -> tuple[Path, Path]:
+    """(body file, rendered guide file) of one round."""
+    try:
+        return ROUND_PATHS[runde]
+    except KeyError as exc:
+        raise GuideError(f"round must be one of {sorted(ROUND_PATHS)}") from exc
 
 
 def load_anchors(path: Path = ANCHORS) -> dict[str, Any]:
@@ -163,16 +178,18 @@ def whole_word_hits(text: str, names: Sequence[str]) -> list[str]:
 
 def main(argv: Iterable[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    ap.add_argument("--check", action="store_true", help="fail if GUIDE_v4.md differs")
+    ap.add_argument("--round", default="r0", choices=sorted(ROUND_PATHS))
+    ap.add_argument("--check", action="store_true", help="fail if the rendered guide differs")
     args = ap.parse_args(list(argv) if argv is not None else None)
-    data = render_guide().encode("utf-8")
+    body, target = round_paths(args.round)
+    data = render_guide(body=body).encode("utf-8")
     if args.check:
-        if not GUIDE.exists() or GUIDE.read_bytes() != data:
-            print("GUIDE_v4.md is out of date", file=sys.stderr)
+        if not target.exists() or target.read_bytes() != data:
+            print(f"{target.name} is out of date", file=sys.stderr)
             return 1
-        print("GUIDE_v4.md is up to date")
+        print(f"{target.name} is up to date")
         return 0
-    GUIDE.write_bytes(data)
+    target.write_bytes(data)
     return 0
 
 

@@ -26,12 +26,17 @@ byte-identical manifest and input files; only the folder names (``secrets.token_
 
 Usage:
   python3 scripts/analysis/rating_v4_inputs.py build --phase pilot_a --draw DRAW.json --repo . \\
-      --inputs-out DIR --rater-root DIR --analyst-out DIR [--with-x] [--struck FILE]
+      --inputs-out DIR --rater-root DIR --analyst-out DIR [--with-x] [--struck FILE] [--round r1]
+
+``--round r1`` renders the guide from the revised body (``guide_v4_body_r1.md``) and writes
+``"runde": "r1"`` into the manifest; the manifest of round ``r0`` carries no ``runde`` key (its bytes are
+those of the first pilot). Everything else (anchors, composition, orders) follows the draw's seed.
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import importlib.util
 import json
@@ -54,6 +59,7 @@ SCHEMA_DRAW = "rating-v4-pilot-draw-1"
 SCHEMA_MANIFEST = ev.SCHEMA_MANIFEST
 SCHEMA_INSTANCES = "rating-v4-instances-1"
 PHASES = ev.PHASES
+ROUNDS = ("r0", "r1", "r2")  # r0 = the first pilot; r1, r2 = adjustment rounds (Nachtrag 2)
 ANCHOR_SEED = 20261128  # the anchor draw, independent of the commit seed
 COMPOSITION_OFFSET = {"pilot_a": 0, "pilot_b": 100}
 RATER_INDEX = {"A": 1, "B": 2, "C": 3, "X": 4}
@@ -115,9 +121,15 @@ def load_card_data(repo: Path) -> CardData:
     return CardData({f["oracle_id"]: f for f in built.facts}, dict(built.blocks))
 
 
-def load_guide_kit(repo: Path) -> GuideKit:
+def load_guide_kit(repo: Path, runde: str = "r0") -> GuideKit:
+    """The guide renderer of one round (``r0``: the first pilot's guide, ``r1``: the revised body)."""
     mod = _module(repo / GUIDE_MODULE_REL, "build_guide_v4_for_inputs")
-    return GuideKit(mod.render_guide, Path(mod.INSTRUCTIONS_TEMPLATE), Path(mod.SCHEMA_PATH))
+    body = mod.round_paths(runde)[0]
+    return GuideKit(
+        functools.partial(mod.render_guide, body=body),
+        Path(mod.INSTRUCTIONS_TEMPLATE),
+        Path(mod.SCHEMA_PATH),
+    )
 
 
 # ---------------------------------------------------------------- pure helpers
@@ -363,15 +375,18 @@ def build_phase(
     schema_path: Path | None = None,
     repo: Path | None = None,
     token_hex: Callable[[int], str] = secrets.token_hex,
+    runde: str = "r0",
 ) -> dict[str, Any]:
     if phase not in PHASES:
         raise ValueError(f"phase must be one of {PHASES}")
+    if runde not in ROUNDS:
+        raise ValueError(f"round must be one of {ROUNDS}")
     check_struck_count(struck)
     _check_dirs(inputs_out, rater_root, analyst_out)
     if guide_renderer is None or instructions_template is None or schema_path is None:
         if repo is None:
             raise ValueError("without an injected guide kit the repository path is needed")
-        kit = load_guide_kit(repo)
+        kit = load_guide_kit(repo, runde)
         guide_renderer = guide_renderer or kit.render
         instructions_template = instructions_template or kit.instructions_template
         schema_path = schema_path or kit.schema_path
@@ -510,6 +525,8 @@ def build_phase(
         "karten": karten,
         "chargen": chargen,
     }
+    if runde != "r0":
+        manifest["runde"] = runde
     manifest_path = inputs_out / f"v4_manifest_{phase}.json"
     write_text(manifest_path, dumps(manifest))
     manifest_sha = sha256_file(manifest_path)
@@ -588,6 +605,7 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--analyst-out", type=Path, required=True, help="instances and prompts")
     b.add_argument("--with-x", action="store_true", help="also write the inputs of rater X")
     b.add_argument("--struck", type=Path, help='JSON {"struck": [card names]}, at most three')
+    b.add_argument("--round", dest="runde", default="r0", choices=ROUNDS)
     return ap
 
 
@@ -601,7 +619,7 @@ def main(
     draw = json.loads(a.draw.read_text(encoding="utf-8"))
     anchors = json.loads((repo / ANCHORS_REL).read_text(encoding="utf-8"))
     struck = read_struck(a.struck) if a.struck else []
-    kit = guide_kit or load_guide_kit(repo)
+    kit = guide_kit or load_guide_kit(repo, a.runde)
     cards = card_data or load_card_data(repo)
     summary = build_phase(
         a.phase,
@@ -616,6 +634,7 @@ def main(
         guide_renderer=kit.render,
         instructions_template=kit.instructions_template,
         schema_path=kit.schema_path,
+        runde=a.runde,
     )
     print(f"{summary['manifest_sha256']}  {Path(summary['manifest']).name}")
     return 0

@@ -24,7 +24,7 @@ import json
 import random
 import re
 import sys
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -497,13 +497,29 @@ def build_bytes(root: Path = ROOT) -> bytes:
 # ------------------------------------------------------------------------------------------------- draw
 
 
-def draw(data: Mapping[str, Any], seed: int) -> dict[str, Any]:
+def draw(
+    data: Mapping[str, Any], seed: int, exclude: Collection[str] = frozenset()
+) -> dict[str, Any]:
     """One draw: strata in ORDER, one rng instance, sample from the oracle_id-sorted candidates.
 
     A stratum smaller than its quota is filled up from 'schwer' (extra draw at the end); if 'schwer' is
     too small the call raises. The pooled values are not an input.
+
+    ``exclude`` (adjustment rounds, plan section 5 no. 3: a fresh draw without the non-anchor cards of
+    earlier pilots) removes those oracle_ids from every candidate list; a twin pair with an excluded
+    member is dropped as a whole. Without ``exclude`` the output is byte-identical to the first draw.
     """
-    classes = data["classes"]
+    out_ids = set(exclude)
+    classes = {
+        name: (
+            {part: [m for m in ms if m["oracle_id"] not in out_ids] for part, ms in members.items()}
+            if isinstance(members, dict)
+            else [pair for pair in members if not any(m["oracle_id"] in out_ids for m in pair)]
+            if name == "zwillinge"
+            else [m for m in members if m["oracle_id"] not in out_ids]
+        )
+        for name, members in data["classes"].items()
+    }
     quotas = data.get("quotas", QUOTAS)
     order = data.get("order", ORDER)
     rng = random.Random(seed)
@@ -557,12 +573,16 @@ def draw(data: Mapping[str, Any], seed: int) -> dict[str, Any]:
     ids_flat = [c["oracle_id"] for c in cards]
     if len(set(ids_flat)) != len(ids_flat):
         raise ValueError("draw is not disjoint")
-    return {
+    result: dict[str, Any] = {
         "schema": SCHEMA_DRAW,
         "seed": seed,
         "strata": {name: list(chosen[name]) for name in order},
         "cards": cards,
     }
+    if out_ids:
+        result["ausgeschlossen_n"] = len(out_ids)
+        result["aufgefuellt_aus_schwer"] = fill
+    return result
 
 
 # --------------------------------------------------------------------------------------------------- CLI
@@ -579,12 +599,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     d.add_argument("--seed", type=int, required=True)
     d.add_argument("--out", type=Path, required=True)
     d.add_argument("--classes", type=Path, default=ROOT / CLASSES_REL)
+    d.add_argument(
+        "--exclude",
+        type=Path,
+        action="append",
+        default=[],
+        help="an earlier draw whose cards are left out (adjustment rounds); repeatable",
+    )
     args = parser.parse_args(argv)
     if args.cmd == "build":
         args.out.write_bytes(build_bytes(ROOT))
         return 0
     data = json.loads(args.classes.read_text(encoding="utf-8"))
-    args.out.write_text(dumps(draw(data, args.seed)), encoding="utf-8")
+    excluded: set[str] = set()
+    for earlier in args.exclude:
+        prior = json.loads(earlier.read_text(encoding="utf-8"))
+        excluded |= {str(c["oracle_id"]) for c in prior["cards"]}
+    args.out.write_text(dumps(draw(data, args.seed, excluded)), encoding="utf-8")
     return 0
 
 
