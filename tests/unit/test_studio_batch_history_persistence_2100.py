@@ -227,3 +227,100 @@ def test_web_batch_endpoints_surface_persisted_batches_after_restart(tmp_path: P
     )
     assert single_res.status_code == 200
     assert single_res.json()["status"] == "interrupted"
+
+
+def test_list_batches_never_evicts_live_pending_or_resumed_older_running_batches(
+    tmp_path: Path,
+) -> None:
+    """P2-1: Live ``pending`` (``started_at=None``) and resumed ``running`` (older
+    ``started_at``) batches stay ahead of completed disk records and are not evicted by ``limit``."""
+    for idx in range(5):
+        _write_series(
+            tmp_path,
+            f"batch-hist-{idx}.series.json",
+            _sample_batch_record(
+                f"batch-hist-{idx}",
+                status="completed",
+                started_at=f"2026-12-04T18:0{idx}:00Z",
+            ),
+        )
+
+    class _FakeActiveBatch:
+        def __init__(self, batch_id: str, status: str, started_at: str | None) -> None:
+            self.batch_id = batch_id
+            self.data_folder = tmp_path
+            self._status = status
+            self._started_at = started_at
+
+        def to_dict(self) -> dict[str, object]:
+            rec = _sample_batch_record(
+                self.batch_id,
+                status=self._status,
+                started_at=self._started_at or "",
+            )
+            rec["started_at"] = self._started_at
+            return rec
+
+    manager = SimulationBatchManager()
+    manager._batches["batch-pending"] = _FakeActiveBatch("batch-pending", "pending", None)  # type: ignore[assignment]
+    manager._batches["batch-resumed"] = _FakeActiveBatch(
+        "batch-resumed", "running", "2026-12-01T00:00:00Z"
+    )  # type: ignore[assignment]
+
+    rows = manager.list_batches(tmp_path, limit=3)
+    assert len(rows) == 3
+    assert [row["batch_id"] for row in rows[:2]] == ["batch-resumed", "batch-pending"]
+    assert rows[2]["batch_id"] == "batch-hist-4"
+
+
+def test_list_batches_zero_or_negative_limit_returns_empty(tmp_path: Path) -> None:
+    """P2-2: ``limit <= 0`` fails closed to ``[]`` instead of Python negative slicing."""
+    _write_series(
+        tmp_path,
+        "batch-one.series.json",
+        _sample_batch_record("batch-one", status="completed"),
+    )
+
+    class _FakeLive:
+        def __init__(self) -> None:
+            self.data_folder = tmp_path
+
+        def to_dict(self) -> dict[str, object]:
+            return _sample_batch_record("batch-live", status="running")
+
+    manager = SimulationBatchManager()
+    manager._batches["batch-live"] = _FakeLive()  # type: ignore[assignment]
+
+    assert manager.list_batches(tmp_path, limit=0) == []
+    assert manager.list_batches(tmp_path, limit=-1) == []
+    assert manager.list_batches(limit=0) == []
+    assert manager.list_batches(limit=-1) == []
+
+
+def test_symlink_series_json_is_rejected_by_list_and_single_batch_endpoints(
+    tmp_path: Path,
+) -> None:
+    """P2-3: Symlinked ``*.series.json`` files pointing outside ``games_folder`` are rejected."""
+    store_dir = tmp_path / "store"
+    store = StudioStore.open(store_dir)
+    store.close()
+
+    outside = tmp_path / "outside.json"
+    outside.write_text(
+        json.dumps(_sample_batch_record("batch-sym", status="completed")),
+        encoding="utf-8",
+    )
+    gdir = games_folder(store_dir)
+    gdir.mkdir(parents=True, exist_ok=True)
+    link = gdir / "batch-sym.series.json"
+    link.symlink_to(outside)
+
+    manager = SimulationBatchManager()
+    assert manager.list_batches(store_dir) == []
+
+    app = create_app(store_dir)
+    client = TestClient(app)
+    assert client.get("/api/simulations/batches", headers={"X-Studio": "1"}).json() == []
+    assert (
+        client.get("/api/simulations/batch/batch-sym", headers={"X-Studio": "1"}).status_code == 404
+    )

@@ -1614,7 +1614,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         if not is_safe_batch_id(batch_id):
             raise HTTPException(404, "unknown batch")
         series_file = games_folder(games_home()) / f"{batch_id}.series.json"
-        if series_file.is_file():
+        if not series_file.is_symlink() and series_file.is_file():
             try:
                 payload = json.loads(series_file.read_text(encoding="utf-8"))
             except ValueError:

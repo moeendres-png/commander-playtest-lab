@@ -2932,6 +2932,8 @@ class SimulationBatchManager:
     def list_batches(
         self, data_folder: str | Path | None = None, *, limit: int = 30
     ) -> list[dict[str, object]]:
+        if limit <= 0:
+            return []
         if data_folder is None:
             with self._lock:
                 return [b.to_dict() for b in reversed(list(self._batches.values()))]
@@ -2942,12 +2944,16 @@ class SimulationBatchManager:
         if folder.is_dir():
             candidates: list[tuple[float, str, Path]] = []
             for path in folder.glob("*.series.json"):
+                if path.is_symlink() or not path.is_file():
+                    continue
                 with contextlib.suppress(OSError):
                     candidates.append((path.stat().st_mtime, path.name, path))
             candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
             for _, _, path in candidates:
                 if len(by_id) >= limit:
                     break
+                if path.is_symlink() or not path.is_file():
+                    continue
                 with contextlib.suppress(OSError, ValueError):
                     raw = json.loads(path.read_text(encoding="utf-8"))
                     if not isinstance(raw, dict):
@@ -2966,7 +2972,11 @@ class SimulationBatchManager:
                     by_id[bid] = batch.to_dict()
         items = list(by_id.values())
         items.sort(
-            key=lambda row: (str(row.get("started_at") or ""), str(row.get("batch_id") or "")),
+            key=lambda row: (
+                1 if row.get("status") in {"running", "pending"} else 0,
+                str(row.get("started_at") or ""),
+                str(row.get("batch_id") or ""),
+            ),
             reverse=True,
         )
         return items[:limit]
