@@ -161,14 +161,24 @@ def test_the_round_guide_keeps_the_blindness_rules_and_hints_no_design(guide1: s
     assert not any(w in new_rules for w in BANNED)
 
 
-def test_the_new_rule_ranges_agree_with_the_anchor_values(anchors: dict[str, Any]) -> None:
+def test_the_new_rule_ranges_agree_with_the_anchor_values(
+    anchors: dict[str, Any], guide1: str
+) -> None:
     def value(group: str, crit: str, card: str) -> int:
         rows = [r for r in anchors[group][crit] if r["card"] == card]
         assert len(rows) == 1, (group, crit, card)
         return int(rows[0]["value"])
 
-    # P3: always tapped -> N 45 to 55, E at most 35
+    # P2: a body at the median is the plain-body reference of the E table; FM4 shape holds
+    assert value("spell", "E", "Grizzly Bears") == 25  # P2: "at the median, E 25"
+    fm4 = re.search(r"^\| FM4 \|(.+)$", guide1, flags=re.MULTILINE)
+    assert fm4 is not None and "E 25 to 50" in fm4.group(1)  # P2: "30 to 50" lies inside
+    p2 = guide1.split("- **P2 Body line.**")[1].split("- **P3")[0]
+    assert "at the median, E 25" in p2 and "E 30 to 50" in p2 and "E 50 to 60" in p2
+    assert "never gets more than 60" in p2
+    # P3: always tapped -> N 45 to 55 for the entry alone; extra costs add up to the table's 75
     assert 45 <= value("land", "N", "Tranquil Cove") <= 55
+    assert value("land", "N", "Maze's End") >= 75  # tapped + colourless + bounce cost
     assert value("land", "E", "Tranquil Cove") <= 35
     assert value("land", "E", "Selesnya Guildgate") <= 35
     # P3: untapped on a condition -> N 10 to 25, E 65 to 80, R 90 to 100
@@ -180,10 +190,40 @@ def test_the_new_rule_ranges_agree_with_the_anchor_values(anchors: dict[str, Any
         value("land", "E", "Sungrass Prairie") <= 35
         and value("land", "R", "Sungrass Prairie") <= 55
     )
-    # P4: own-side resources T 25, a body without text T 0
-    for card in ("Cultivate", "Elvish Mystic", "Farseek", "Llanowar Elves"):
+    # P4: own-side resources T 25, an own-side boost T 30, a body without text T 0
+    for card in ("Cultivate", "Elvish Mystic", "Farseek", "Llanowar Elves", "Sol Ring"):
         assert value("spell", "T", card) == 25, card
+    assert value("spell", "T", "Wilt-Leaf Liege") == 30
     assert value("spell", "T", "Grizzly Bears") == 0
+
+
+def test_the_new_rules_leak_only_the_anchors_named_in_the_nachtrag(anchors: dict[str, Any]) -> None:
+    """The ten hidden anchors (seed 20261128) whose value a section P rule restates; the Nachtrag lists them."""
+    rows = anchors["rows"]
+    kinds: dict[str, set[str]] = {}
+    for table in ("spell", "land"):
+        for rs in anchors[table].values():
+            for r in rs:
+                kinds.setdefault(r["card"], set()).add(r["kind"])
+    new = {n for n, k in kinds.items() if k == {"v4_consensus"}}
+
+    def pick(names: Any) -> list[str]:
+        return sorted(rows[n]["oracle_id"] for n in names)
+
+    import random
+
+    rng = random.Random(20261128)
+    old_s = pick(n for n in rows if rows[n]["kind"] == "spell" and n not in new)
+    old_l = pick(n for n in rows if rows[n]["kind"] == "land" and n not in new)
+    new_s = pick(n for n in rows if rows[n]["kind"] == "spell" and n in new)
+    ids = {*rng.sample(old_s, 3), *rng.sample(old_l, 2), *rng.sample(new_s, 5)}
+    hidden = sorted(n for n, r in rows.items() if r["oracle_id"] in ids)
+    assert len(hidden) == 10
+    nachtrag = (ROOT / "docs/analysis-reports/rating_v4_plan_nachtrag2_20261205.md").read_text(
+        "utf-8"
+    )
+    assert "Sol Ring" in hidden and "Sol Ring" in nachtrag  # T 25 of P4 restates its hidden row
+    assert "Hinweis zur Verdeckung" in nachtrag
 
 
 # ---------------------------------------------------------------- the draw without earlier cards
@@ -358,6 +398,38 @@ def test_the_right_pin_passes_the_pin_check(
     assert rw.main(["--round", "r1", *_args(r1, tmp_path)]) == 2  # fails later: no cards and chunks
     err = capsys.readouterr().err
     assert "pinned" not in err and "manifest needs 'karten' and 'chargen'" in err
+
+
+def test_round_pins_equal_to_a_first_pilot_pin_are_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    r1 = _manifest(tmp_path / "m1.json", "r1")
+    first_pin = next(iter(ev.PINNED_MANIFEST_SHA256.values()))
+    monkeypatch.setitem(rw.ROUND_PINNED_MANIFEST_SHA256, "r1", {"pilot_a": first_pin})
+    assert rw.main(["--round", "r1", *_args(r1, tmp_path)]) == 2
+    assert "are pins of the first pilot" in capsys.readouterr().err
+
+
+def test_a_manifest_without_an_fm2_card_gets_a_note(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    man = {
+        "schema": ev.SCHEMA_MANIFEST,
+        "phase": "pilot_a",
+        "runde": "r1",
+        "karten": {"x": {"schicht": "FM1"}, "y": {"schicht": "grenz"}},
+        "chargen": [{"karten": ["x", "y"]}],
+    }
+    path = tmp_path / "m.json"
+    path.write_text(json.dumps(man), encoding="utf-8")
+    note = rw.fm2_note(path)
+    assert note is not None and "FM2" in note and "nicht geprueft" in note
+    man["karten"]["y"]["schicht"] = "FM2"
+    path.write_text(json.dumps(man), encoding="utf-8")
+    assert rw.fm2_note(path) is None
+    # the first pilot's manifest holds three FM2 cards: no note
+    first = V4 / "pilot/pilot_a_inputs/v4_manifest_pilot_a.json"
+    assert rw.fm2_note(first) is None
 
 
 def test_the_round_wrapper_does_not_touch_the_evaluator_file() -> None:

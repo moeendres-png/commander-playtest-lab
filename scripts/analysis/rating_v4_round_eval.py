@@ -54,6 +54,24 @@ def option_values(rest: Sequence[str], names: Sequence[str]) -> list[Path]:
     return out
 
 
+def fm2_note(path: Path) -> str | None:
+    """A reminder when a manifest holds no card of the failure-mode class FM2 (its class is used up in
+    the first pilot): the evaluator's FM gate counts only the units that exist, so it cannot say so."""
+    try:
+        man = json.loads(path.read_text(encoding="utf-8"))
+        used = {o for ch in man["chargen"] for o in ch["karten"]}
+        n = sum(1 for o in used if man["karten"][o].get("schicht") == "FM2")
+    except (OSError, KeyError, TypeError, json.JSONDecodeError):
+        return None
+    if n:
+        return None
+    return (
+        f"Hinweis: das Manifest {path.name} enthaelt keine Karte der Schicht FM2: der Fehlermodus FM2 "
+        "ist in dieser Runde nicht geprueft (UNBEKANNT); das FM-Gate des Auswerteskripts zaehlt nur die "
+        "vorhandenen Einheiten und darf im Bericht nicht als FM2-Pruefung gelesen werden."
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("--round", dest="runde", default="r0", choices=ROUNDS)
@@ -70,15 +88,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"VERWEIGERT: {exc}", file=sys.stderr)
         return 2
     if args.runde == "r0":
-        return ev.main(rest)
-    saved = dict(ev.PINNED_MANIFEST_SHA256)
-    ev.PINNED_MANIFEST_SHA256.clear()
-    ev.PINNED_MANIFEST_SHA256.update(ROUND_PINNED_MANIFEST_SHA256.get(args.runde, {}))
-    try:
-        return ev.main(rest)
-    finally:
+        code = ev.main(rest)
+    else:
+        round_pins = dict(ROUND_PINNED_MANIFEST_SHA256.get(args.runde, {}))
+        clash = sorted(set(round_pins.values()) & set(ev.PINNED_MANIFEST_SHA256.values()))
+        if clash:
+            print(
+                f"VERWEIGERT: round {args.runde} pins {clash} are pins of the first pilot",
+                file=sys.stderr,
+            )
+            return 2
+        saved = dict(ev.PINNED_MANIFEST_SHA256)
         ev.PINNED_MANIFEST_SHA256.clear()
-        ev.PINNED_MANIFEST_SHA256.update(saved)
+        ev.PINNED_MANIFEST_SHA256.update(round_pins)
+        try:
+            code = ev.main(rest)
+        finally:
+            ev.PINNED_MANIFEST_SHA256.clear()
+            ev.PINNED_MANIFEST_SHA256.update(saved)
+    for path in manifests:
+        note = fm2_note(path)
+        if note:
+            print(note)
+    return code
 
 
 if __name__ == "__main__":

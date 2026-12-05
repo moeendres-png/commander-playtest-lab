@@ -57,8 +57,9 @@ The mana base has 20 basic lands and 16 other lands. Lands that make mana of eac
 9. **Write English.** Reasons and notes are short and plain.
 10. **Bracket before you score.** For each criterion find, in the table of that criterion (spell tables for a spell, land tables for a land), the
     nearest reference level at or below the card and the nearest at or above it, and place the card between them by what it does and what it costs.
-    Name the nearer reference card in the note. A value of 25, 50 or 75 is right only for a card that does the job of a reference card of that level
-    at about the same cost; every other card gets a value in between.
+    Name the nearer reference card in the note. Where a table has no row for a criterion (T and K of lands), use the rules below instead. A value of 25, 50
+    or 75 is right only for a card that does the job of a reference card of that level at about the same cost, or where a rule in section P gives that value;
+    every other card gets a value in between.
 
 ## The fixed order for every card
 
@@ -176,16 +177,20 @@ Score the criteria first, then run these checks. "Shape" lines describe card sha
   tap another creature) or an alternative payment counts at the cheapest way this deck can meet from its normal resources; a cost that needs a tribe, a
   graveyard or a card type the deck does not supply is not met (rule A2). A cost reduction that works only in a late game state is a late bonus, not the mana value.
 - **P2 Body line.** A creature whose text does nothing for this deck (rules A1 to A3) is rated on E by its place in the body line of the card block (power plus
-  toughness against the peers of the same mana value): nearly all peers smaller, E 65 to 80; about the median, E 45 to 55; nearly all peers larger, E 25 to 35.
-  This sets E only: F stays under A3, K stays 0 to 25, and colour pips belong to N.
-- **P3 Lands.** A land that always enters tapped: N 45 to 55 and E at most 35, unless its entry or its text gives something real (then E rates that effect).
+  toughness against the peers of the same mana value), on the scale of the plain-body reference in the E table: at the median, E 25 (a plain body of the usual size is
+  below a fair price, because it has no effect); below the median, E 5 to 20; clearly above the median with most peers smaller, E 30 to 50 (failure mode FM4 holds);
+  at the top of the line, nearly all peers smaller, E 50 to 60. A body alone never gets more than 60 on E. This sets E only: F stays under A3, K stays 0 to 25,
+  and colour pips belong to N.
+- **P3 Lands.** A land that always enters tapped: N 45 to 55 for the tapped entry alone (colourless output, a bounce cost or life paid add to it, as the land N table shows)
+  and E at most 35, unless its entry or its text gives something real (then E rates that effect).
   A land that enters untapped when a condition holds that this deck meets from about turn 3 (two basic lands, a basic land type, a count of lands): N 10 to 25,
   and for a two-colour land of this deck's colours E 65 to 80 and R 90 to 100. A land that needs extra mana to make coloured mana (a filter): E at most 35,
   R at most 55, N 25 to 50.
 - **P4 T for an effect that touches only you.** T 0 if the card adds nothing the table can feel (a body without text). T 25 if it only adds resources,
-  mana, cards or protection on your own side (ramp, fixing, a card drawn or looted, life). An own-side effect is not T 0 for being "only you".
+  mana, cards or protection on your own side (ramp, fixing, a card drawn or looted, life); an own-side boost to your creatures (an anthem) is T 30. An own-side effect
+  is not T 0 for being "only you".
 - **P5 Symmetry.** An effect is symmetric when it hits every player whatever you choose. A spell that makes you choose its targets is not symmetric: it costs
-  you only what you must put among its targets (rate that in N, 25 to 50, and in F). "Can hit my own permanents" is not "symmetric".
+  you only what you must put among its targets (rate that in N, 0 to 50 by how many of your own permanents it must hit, and in F). "Can hit my own permanents" is not "symmetric".
 
 ## Named failure modes and what to do about them
 
