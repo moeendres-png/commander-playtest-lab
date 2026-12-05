@@ -1,0 +1,5 @@
+## The deck around the card (counts only)
+
+A tuned list for this commander has 99 cards besides the commander: 36 lands and 63 other cards. The other cards are 41 creatures and 22 non-creature cards (6 artifact, 4 enchantment, 7 instant, 1 planeswalker, 4 sorcery). By mana value: 12 at 1 or less, 18 at 2, 11 at 3, 10 at 4, 7 at 5, 5 at 6 or more. Primary role labels of those 63 cards (labels from a tagger, they can be wrong; one label per card): 19 mana (land search, creatures and artifacts that make mana); 16 card advantage and draw; 9 removal and bounce; 3 counterspells; 2 board wipes; 5 protection; 6 token makers; 3 other. So a slot of any one job is a small number of cards: a card competes with the other cards that do its job, and the tenth card of a job adds less than the first.
+
+The mana base has 20 basic lands and 16 other lands. Lands that make mana of each colour of the deck: white 15, blue 17, green 18; 3 lands make no mana themselves and fetch a basic land. Three colours, no colour much more than half the lands: double-coloured costs and costs in all three colours are a real strain on this mana base.

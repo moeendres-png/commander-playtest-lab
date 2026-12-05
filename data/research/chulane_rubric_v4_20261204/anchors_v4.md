@@ -20,7 +20,7 @@
 |---|---|
 | 0 | Winds of Rath (v1 mean): destroys all own creatures: works against the plan |
 | 25 | Pacifism (v1 mean): creature-slot removal; no link to cast triggers, lands or bounce; Counterspell (v1 fixed) |
-| 30 | Arcane Denial (consensus): 2 mana counterspell; at the next upkeep its controller may draw up to two cards and you draw one |
+| 30 | Arcane Denial (consensus): 2 mana instant: counter target spell; next upkeep its controller may draw up to two cards and you draw one |
 | 40 | Preordain (consensus): 1 mana sorcery: scry 2, then draw a card |
 | 50 | Path to Exile (v1 mean): good in any deck, nothing special here; Arcane Signet (v1 mean): good in any deck, nothing special here; Sol Ring (v1 fixed); Swords to Plowshares (v1 fixed); Farseek (v1 fixed); Cultivate (v1 fixed) |
 | 60 | Summit Sentinel (consensus): 2 mana 1/3 creature that draws a card when it dies |

@@ -91,7 +91,7 @@ N_WHY_REWORD = {
 # facts_v2.jsonl (what the card does and costs). At most 20 words; no usage statements.
 NEW_WHY: dict[str, str] = {
     "Aerial Extortionist": "5 mana 4/3 flier; ETB or combat hit exiles a nonland permanent, its owner may still cast it",
-    "Arcane Denial": "2 mana counterspell; at the next upkeep its controller may draw up to two cards and you draw one",
+    "Arcane Denial": "2 mana instant: counter target spell; next upkeep its controller may draw up to two cards and you draw one",
     "Arcanis the Omnipotent": "6 mana 3/4: {T} draws three cards; {2}{U}{U} returns it to hand",
     "Cat Collector": "3 mana 3/2: makes a Food on entering and a 1/1 Cat on its first life gain each turn",
     "Celestial Purge": "2 mana instant: exile target black or red permanent",

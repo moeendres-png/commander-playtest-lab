@@ -1048,7 +1048,7 @@
     "card": "Arcane Denial",
     "kind": "v4_consensus",
     "value": 30,
-    "why": "2 mana counterspell; at the next upkeep its controller may draw up to two cards and you draw one"
+    "why": "2 mana instant: counter target spell; next upkeep its controller may draw up to two cards and you draw one"
    },
    {
     "card": "Preordain",

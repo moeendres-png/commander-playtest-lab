@@ -1,0 +1,45 @@
+{
+ "counts": {
+  "basic_lands": 20,
+  "cards_besides_commander": 99,
+  "creatures": 41,
+  "lands": 36,
+  "lands_making_colour": {
+   "G": 18,
+   "U": 17,
+   "W": 15
+  },
+  "lands_that_fetch_a_basic": 3,
+  "mana_value_of_nonland": {
+   "1 or less": 12,
+   "2": 18,
+   "3": 11,
+   "4": 10,
+   "5": 7,
+   "6 or more": 5
+  },
+  "nonbasic_lands": 16,
+  "nonland_cards": 63,
+  "nonland_types": {
+   "Artifact": 6,
+   "Enchantment": 4,
+   "Instant": 7,
+   "Planeswalker": 1,
+   "Sorcery": 4
+  },
+  "role_groups": {
+   "board wipes": 2,
+   "card advantage and draw": 16,
+   "counterspells": 3,
+   "mana (land search, creatures and artifacts that make mana)": 19,
+   "other": 3,
+   "protection": 5,
+   "removal and bounce": 9,
+   "token makers": 6
+  }
+ },
+ "paragraph_sha256": "eb2df31da0c3aef9a28ac1e1cb194e70ea20570ede53680c7078ae7cc37dc3dd",
+ "schema": "rating-v4-deck-context-1",
+ "source_deck_sha256": "9ab09182f22ce2dc513366bcc805b00087df3f839539e44eeac982887a97b469",
+ "source_facts_sha256": "1a441ffa80de173f6166a2df4e9b8eeb7e28093ac67fa61878e2c8864fdbb9ba"
+}
