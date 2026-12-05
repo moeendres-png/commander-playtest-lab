@@ -120,6 +120,8 @@ def test_a_verified_defect_flags_the_card_and_whitespace_runs_count_as_one_space
         ({"contradiction": ""}, "contradiction text missing"),
         ({"contradiction": "x" * 251}, "contradiction text missing"),
         ({"value": True}, "is no row of this card"),
+        ({"value": 25.0}, "is no row of this card"),
+        ({"criterion": ["N"]}, "is no row of this card"),
     ],
 )
 def test_a_defect_that_fails_a_check_is_void_and_the_card_is_not_flagged(
@@ -369,3 +371,21 @@ def test_the_committed_strikes_are_the_ones_the_guide_and_the_inputs_builder_use
     assert kit.render((), None) == kit.render((), tuple(strikes["struck"]))  # file is read
     start = (SCAN_DIR / "scan_start_prompt_v4.txt").read_text("utf-8").strip()
     assert start == sc.START_PROMPT
+
+
+def test_a_line_with_an_unhashable_or_non_object_shape_is_a_bad_line_not_a_crash() -> None:
+    records = _records()
+    lines = [
+        json.dumps({"oracle_id": ["x"], "verdict": "ok"}),
+        json.dumps(["not", "an", "object"]),
+        json.dumps({"oracle_id": 5, "verdict": "ok"}),
+    ]
+    res = sc.evaluate(records, GUIDE, "\n".join(lines) + "\n")
+    assert len(res["bad_lines"]) == 3 and res["n_ok"] == 0 and len(res["unscanned"]) == 5
+
+
+def test_the_scanned_guide_is_still_the_guide_without_a_strike() -> None:
+    """The guide is fixed before the scan (Nachtrag 1 Nr 5). A later guide change belongs to a
+    committed Nachtrag and must update the scan record on purpose."""
+    kit = bi.load_guide_kit(ROOT)
+    assert (SCAN_DIR / "scan_guide_v4.md").read_text("utf-8") == kit.render((), ())
