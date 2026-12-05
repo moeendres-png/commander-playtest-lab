@@ -48,8 +48,8 @@ Manifest (``rating-v4-manifest-1``, written by the Freeze PR; this script define
                 "reihenfolge": {"A": [...], "B": [...], "C": [...], "X": [...] (optional)},
                 "eingabe": {"A": "<input file>", ..., "X": ...}}]}
 An input file is JSON Lines ``{"seq", "oracle_id", "card", "card_block"}`` in the rater's order.
-Pinned SHA-256 per phase in ``PINNED_MANIFEST_SHA256`` (empty until the Freeze PR: every command
-refuses). Lands carry anchor rows only for E, F, R, N.
+Pinned SHA-256 per phase in ``PINNED_MANIFEST_SHA256`` (set by the Freeze PR; a phase without a pin:
+every command refuses). Lands carry anchor rows only for E, F, R, N.
 
 Rater folder: ``v4_output_<R>_<k>.jsonl`` and ``v4_meta_<R>_<k>.json`` for R in A B C X, meta =
 {"agent_id": str, "werkzeuge": int, "dauer_s": number, "frisch_wiederholt": bool,
@@ -182,9 +182,13 @@ RUN_LOG_INSTANCE_FIELDS = ("modell_id", "stufe", "version", "aufwand")
 META_KEYS = ("agent_id", "werkzeuge", "dauer_s", "frisch_wiederholt", "guard_verstoss")
 S8_NOTE = "Indiz, nicht Beweis"
 
-# Pins. The manifests are committed by the Freeze PR; their SHA-256 must be entered here (by
-# phase) before any v4 output is opened. Until then every command refuses.
-PINNED_MANIFEST_SHA256: dict[str, str] = {}
+# Pins. The manifests are committed by the Freeze PR (``pilot/pilot_<a|b>_inputs/``); their SHA-256
+# is entered here (by phase) before any v4 output is opened. A phase without a pin is refused.
+# Seed of both draws: int("850578a6", 16), the merge commit of PR-B2 (#2114), plan section 5.
+PINNED_MANIFEST_SHA256: dict[str, str] = {
+    "pilot_a": "703d3fc4ed77ea810c23460da36f33c44e5bf4f4e9796e82c91b0def30ffb2f8",
+    "pilot_b": "cc8bf46f43e6506c6739ff1142de5066e8551c37312067edfacca51a92d7d826",
+}
 POOLED_SHA256 = v3.POOLED_SHA256  # pooled.jsonl of the old runs (K1), pinned in full
 
 RefusedError = v3.RefusedError

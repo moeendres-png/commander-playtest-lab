@@ -37,6 +37,7 @@
     "tests/unit/test_rating_v4_anchor_scan.py",
     "tests/unit/test_rating_v4_anchors.py",
     "tests/unit/test_rating_v4_eval.py",
+    "tests/unit/test_rating_v4_freeze.py",
     "tests/unit/test_rating_v4_guide.py",
     "tests/unit/test_rating_v4_inputs.py",
     "tests/unit/test_release_workflow_contract.py",

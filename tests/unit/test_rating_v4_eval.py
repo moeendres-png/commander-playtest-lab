@@ -390,7 +390,7 @@ def test_no_threshold_seed_or_draw_count_is_a_command_line_option() -> None:
 
 def test_refuses_with_an_empty_pin(lab: Lab) -> None:
     lab.build()
-    ev.PINNED_MANIFEST_SHA256.clear()
+    lab.mp.setattr(ev, "PINNED_MANIFEST_SHA256", {})
     with pytest.raises(ev.RefusedError, match="no pinned manifest SHA-256"):
         ev.run_hits(lab.paths(), None)
     out = lab.root / "hits.json"
