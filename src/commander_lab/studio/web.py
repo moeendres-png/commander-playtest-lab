@@ -1614,15 +1614,19 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         if not is_safe_batch_id(batch_id):
             raise HTTPException(404, "unknown batch")
         series_file = games_folder(games_home()) / f"{batch_id}.series.json"
-        if series_file.is_file():
+        if not series_file.is_symlink() and series_file.is_file():
             try:
                 payload = json.loads(series_file.read_text(encoding="utf-8"))
             except ValueError:
                 raise HTTPException(422, "corrupt series record") from None
             if isinstance(payload, dict):
-                from .simulations import build_validity_block, compute_seat_curve
+                from .simulations import (
+                    build_validity_block,
+                    compute_seat_curve,
+                    normalize_disk_batch,
+                )
 
-                result_payload = cast(dict[str, object], payload)
+                result_payload = normalize_disk_batch(cast(dict[str, object], payload))
                 raw_summary = result_payload.get("summary")
                 summary_dict = raw_summary if isinstance(raw_summary, dict) else None
                 raw_vb = (
@@ -1710,7 +1714,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
     def list_simulation_batches() -> list[dict[str, object]]:
         from .simulations import simulation_manager
 
-        return simulation_manager.list_batches()
+        return simulation_manager.list_batches(games_home())
 
     @app.post("/api/simulations/paired")
     def start_paired_series(body: PairedSeriesBody) -> dict[str, object]:
