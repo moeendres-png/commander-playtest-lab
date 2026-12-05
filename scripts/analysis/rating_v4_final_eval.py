@@ -76,7 +76,10 @@ PATTERN_CHECK_ALLOWED: frozenset[str] = frozenset({"rule_id", "verdict", "why"})
 SCORE_KEYS_SET: frozenset[str] = frozenset(ALL_SCORE_KEYS)
 
 # Manifest SHA-256 pins set by each Freeze commit BEFORE any output is evaluated
-PINNED_MANIFEST_SHA256: dict[str, str] = {}
+PINNED_MANIFEST_SHA256: dict[str, str] = {
+    "pilot_a": "0b7546b304e32099d79e4a5de34197087e7f82244e6f44ee8ace2183a3b69034",
+    "pilot_b": "bbefd37322f010b1d5f2b1d7e7bdf8ac8fc77872090871e174399fa6f423c2b6",
+}
 
 # Pre-registered hard gate thresholds (NEVER lowered after opening outputs)
 THRESHOLDS: dict[str, Any] = {
@@ -336,6 +339,9 @@ def _validate_record_schema(obj: object, prefix: str) -> list[str]:
     if missing:
         return errs
 
+    oid_val = obj["oracle_id"]
+    if not isinstance(oid_val, str) or not oid_val.strip():
+        errs.append(f"{prefix}: oracle_id must be a non-empty string")
     reason = obj["reason"]
     if not isinstance(reason, str) or not (50 <= len(reason) <= 900):
         errs.append(f"{prefix}: reason must be str length 50..900")
