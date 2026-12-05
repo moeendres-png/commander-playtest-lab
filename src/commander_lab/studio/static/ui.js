@@ -142,6 +142,7 @@ const StudioUI = (() => {
       sealedShort: "Bridge: versiegelt",
       ahead: "Bridge: Engine-Stand noch nicht qualifiziert",
       aheadShort: "Bridge: nicht qualifiziert",
+      aheadExplain: "Diese Bridge liegt vor der versiegelten Qualifikations-Epoche: Partien und Serien laufen regulär als SIMULATED_RESULT, sind aber nicht durch die versiegelte Epoche abgedeckt.",
       rawCode: (state) => `Rohcode: ${state}`,
       sealedEpoch: (epoch) => `Versiegelte Epoche: ${epoch}`,
     },
@@ -225,6 +226,7 @@ const StudioUI = (() => {
       sealedShort: "Bridge: sealed",
       ahead: "Bridge: engine state not qualified yet",
       aheadShort: "Bridge: not qualified",
+      aheadExplain: "This bridge is ahead of the sealed qualification epoch: games and series run as SIMULATED_RESULT but are not covered by the sealed epoch.",
       rawCode: (state) => `Raw code: ${state}`,
       sealedEpoch: (epoch) => `Sealed epoch: ${epoch}`,
     },
@@ -549,9 +551,10 @@ const StudioUI = (() => {
           label = `Bridge: ${state}`;
           short = label;
         }
+        const explain = state === "BRIDGE_AHEAD_OF_QUALIFICATION" ? B.aheadExplain : null;
         const tip = [state === "BRIDGE_AHEAD_OF_QUALIFICATION" ? B.rawCode(state) : null, qual.reason, qual.sealed_epoch ? B.sealedEpoch(qual.sealed_epoch) : null].filter(Boolean).join(" · ");
-        text.replaceChildren(el("span", { id: "bridge-qualification-pill", title: tip || label }, el("span", { class: "pill-long" }, label), el("span", { class: "pill-short" }, short)));
-        detail.replaceChildren(...kids(label, tip ? el("span", { class: "shell-pop-reason" }, ` ${tip}`) : null));
+        text.replaceChildren(el("span", { id: "bridge-qualification-pill", title: [explain, tip].filter(Boolean).join(" — ") || label }, el("span", { class: "pill-long" }, label), el("span", { class: "pill-short" }, short)));
+        detail.replaceChildren(...kids(label, explain ? el("span", { class: "shell-pop-reason" }, ` ${explain}`) : null, tip ? el("span", { class: "shell-pop-reason" }, ` ${tip}`) : null));
         parts.bridge = tone;
         paintTone();
       } catch (error) { unknown(); /* status endpoint is optional in isolated views */ }

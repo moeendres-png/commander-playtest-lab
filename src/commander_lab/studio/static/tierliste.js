@@ -683,13 +683,15 @@ function understandingHint() {
       : ` · H nur Lauf 1 (F1), Mittel nicht verfügbar: ${ratings.grund || "kein Grund geliefert"}`;
   const ratingTitle = ratings ? [ratings.text, ratings.standardfehler_hinweis, ratings.quelle].filter(Boolean).join(" · ") : "";
   const title = [UNDERSTANDING_H, ratingTitle, spread ? spreadTitle(spread) : "", doubt ? doubt.quelle : "", basisTitle, lands ? `${lands.text}; ${lands.quelle}` : ""].filter(Boolean).join(" · ");
-  return [h("div", { id: "understanding-hint", class: "hint", title },
-    h("b", {}, `${UNDERSTANDING_NAME}: `),
-    `Kriterium H, ${nf(field.n_bewertet)} von ${nf(field.n_gesamt)} Karten bewertet · `,
-    h("span", { class: "understanding-origin" }, `Quelle: ${sources.join(" | ") || "unbekannt"} · Kohorte: ${cohorts.join(" | ") || "unbekannt"}`),
-    h("span", { class: "understanding-ratings-head", title: ratingTitle }, ratingText),
-    h("span", { class: "understanding-spread-head", title: spread ? spreadTitle(spread) : "" }, ` · ${spreadText}`),
-    `${doubtText}${landText} · nicht gegen Spielergebnisse validiert; keine Spielstärke, keine Stufe, kein Rang.`)];
+  return [h("details", { id: "understanding-hint", class: "hint", title },
+    h("summary", {},
+      h("b", {}, `${UNDERSTANDING_NAME}: `),
+      `Kriterium H, ${nf(field.n_bewertet)} von ${nf(field.n_gesamt)} Karten bewertet · keine Spielstärke, keine Stufe, kein Rang · Methodik & Streuung`),
+    h("div", { class: "understanding-hint-body" },
+      h("span", { class: "understanding-origin" }, `Quelle: ${sources.join(" | ") || "unbekannt"} · Kohorte: ${cohorts.join(" | ") || "unbekannt"}`),
+      h("span", { class: "understanding-ratings-head", title: ratingTitle }, ratingText),
+      h("span", { class: "understanding-spread-head", title: spread ? spreadTitle(spread) : "" }, ` · ${spreadText}`),
+      `${doubtText}${landText} · nicht gegen Spielergebnisse validiert; keine Spielstärke, keine Stufe, kein Rang.`))];
 }
 // ---------- pool view "Nutzung n/N" (Q1-b5, #1680) ----------
 // The counted spread of one card in the chosen universe as one number contract of class GEZÄHLT (zahl.js):
