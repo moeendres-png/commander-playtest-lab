@@ -1,0 +1,261 @@
+{
+  "anchors": [
+    {
+      "band": "S",
+      "card": "Command Tower",
+      "kind": "land",
+      "oracle_id": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "rationale": "Unconditional untapped 3-colour land with zero drawback",
+      "target_G_ref": 100.0,
+      "target_scores": {
+        "K1": 100,
+        "K2": 100,
+        "K3": 0,
+        "K4": 100,
+        "K5": 100,
+        "N_risk": 0
+      }
+    },
+    {
+      "band": "S",
+      "card": "Sol Ring",
+      "kind": "spell",
+      "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "rationale": "Net-positive turn-1 fast mana rock",
+      "target_G_ref": 98.1,
+      "target_scores": {
+        "K1": 100,
+        "K2": 100,
+        "K3": 0,
+        "K4": 95,
+        "K5": 100,
+        "N_risk": 5
+      }
+    },
+    {
+      "band": "S",
+      "card": "Swords to Plowshares",
+      "kind": "spell",
+      "oracle_id": "b1544f21-7e98-461b-aed5-e748b0168c52",
+      "rationale": "1-mana unconditional instant creature exile",
+      "target_G_ref": 96.6,
+      "target_scores": {
+        "K1": 95,
+        "K2": 100,
+        "K3": 0,
+        "K4": 95,
+        "K5": 100,
+        "N_risk": 5
+      }
+    },
+    {
+      "band": "S",
+      "card": "Shrieking Drake",
+      "kind": "spell",
+      "oracle_id": "2a8e14be-6f93-428d-a204-e2399dc93797",
+      "rationale": "1-mana self-bounce core Chulane loop creature",
+      "target_G_ref": 96.5,
+      "target_scores": {
+        "K1": 85,
+        "K2": 95,
+        "K3": 40,
+        "K4": 50,
+        "K5": 95,
+        "N_risk": 25
+      }
+    },
+    {
+      "band": "A",
+      "card": "Llanowar Elves",
+      "kind": "spell",
+      "oracle_id": "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+      "rationale": "1-mana green mana creature accelerating Chulane",
+      "target_G_ref": 88.9,
+      "target_scores": {
+        "K1": 75,
+        "K2": 90,
+        "K3": 25,
+        "K4": 75,
+        "K5": 85,
+        "N_risk": 20
+      }
+    },
+    {
+      "band": "A",
+      "card": "Arcane Signet",
+      "kind": "spell",
+      "oracle_id": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+      "rationale": "2-mana unconditional 3-colour mana rock",
+      "target_G_ref": 83.35,
+      "target_scores": {
+        "K1": 75,
+        "K2": 85,
+        "K3": 0,
+        "K4": 90,
+        "K5": 90,
+        "N_risk": 5
+      }
+    },
+    {
+      "band": "A",
+      "card": "Prairie Stream",
+      "kind": "land",
+      "oracle_id": "5330e24a-8568-446e-840a-594cd08bd1bc",
+      "rationale": "Conditionally untapped typed WU dual land",
+      "target_G_ref": 78.05,
+      "target_scores": {
+        "K1": 80,
+        "K2": 80,
+        "K3": 0,
+        "K4": 85,
+        "K5": 80,
+        "N_risk": 15
+      }
+    },
+    {
+      "band": "A",
+      "card": "Counterspell",
+      "kind": "spell",
+      "oracle_id": "cc187110-1148-4090-bbb8-e205694a39f5",
+      "rationale": "2-mana unconditional hard spell-counter protecting engine and stopping wincons",
+      "target_G_ref": 78.0,
+      "target_scores": {
+        "K1": 80,
+        "K2": 85,
+        "K3": 0,
+        "K4": 80,
+        "K5": 85,
+        "N_risk": 25
+      }
+    },
+    {
+      "band": "A",
+      "card": "Simic Growth Chamber",
+      "kind": "land",
+      "oracle_id": "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+      "rationale": "UG bounce land feeding extra land drops and landfall",
+      "target_G_ref": 75.9,
+      "target_scores": {
+        "K1": 75,
+        "K2": 70,
+        "K3": 25,
+        "K4": 70,
+        "K5": 75,
+        "N_risk": 45
+      }
+    },
+    {
+      "band": "B",
+      "card": "Reclamation Sage",
+      "kind": "spell",
+      "oracle_id": "032ec6e2-6cc3-4a97-9cc7-3233f5e11904",
+      "rationale": "3-mana replayable ETB artifact/enchantment removal creature",
+      "target_G_ref": 66.3,
+      "target_scores": {
+        "K1": 60,
+        "K2": 60,
+        "K3": 15,
+        "K4": 65,
+        "K5": 65,
+        "N_risk": 15
+      }
+    },
+    {
+      "band": "B",
+      "card": "Cultivate",
+      "kind": "spell",
+      "oracle_id": "8b755881-a72d-4e21-a369-d2924eb4585a",
+      "rationale": "3-mana sorcery land ramp putting second land to hand",
+      "target_G_ref": 60.45,
+      "target_scores": {
+        "K1": 55,
+        "K2": 55,
+        "K3": 10,
+        "K4": 75,
+        "K5": 50,
+        "N_risk": 10
+      }
+    },
+    {
+      "band": "C",
+      "card": "Mind Stone",
+      "kind": "spell",
+      "oracle_id": "c97361b5-af16-4a7b-af85-a429dbaf4ad2",
+      "rationale": "2-mana colourless rock with late-game cycling floor",
+      "target_G_ref": 55.45,
+      "target_scores": {
+        "K1": 50,
+        "K2": 60,
+        "K3": 0,
+        "K4": 80,
+        "K5": 45,
+        "N_risk": 10
+      }
+    },
+    {
+      "band": "D",
+      "card": "Tranquil Cove",
+      "kind": "land",
+      "oracle_id": "5d641bf6-0f93-4189-8dc1-ec7ea446dade",
+      "rationale": "Always-tapped WU dual land gaining 1 life",
+      "target_G_ref": 32.3,
+      "target_scores": {
+        "K1": 45,
+        "K2": 35,
+        "K3": 0,
+        "K4": 70,
+        "K5": 20,
+        "N_risk": 40
+      }
+    },
+    {
+      "band": "D",
+      "card": "Sleep",
+      "kind": "spell",
+      "oracle_id": "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
+      "rationale": "4-mana sorcery tapping one opponent creatures for one cycle",
+      "target_G_ref": 26.75,
+      "target_scores": {
+        "K1": 35,
+        "K2": 30,
+        "K3": 0,
+        "K4": 35,
+        "K5": 25,
+        "N_risk": 25
+      }
+    },
+    {
+      "band": "F",
+      "card": "Runeclaw Bear",
+      "kind": "spell",
+      "oracle_id": "ec49dfcf-d16d-4621-af4b-4a6f09043221",
+      "rationale": "2-mana vanilla 2/2 creature with no gameplan function",
+      "target_G_ref": 8.75,
+      "target_scores": {
+        "K1": 10,
+        "K2": 20,
+        "K3": 0,
+        "K4": 20,
+        "K5": 5,
+        "N_risk": 25
+      }
+    },
+    {
+      "band": "F",
+      "card": "Rule of Law",
+      "kind": "spell",
+      "oracle_id": "53e88e64-6f82-4154-a66e-6aeb0154b368",
+      "rationale": "Hard one-spell-per-turn lock actively breaking Chulane chain",
+      "target_G_ref": 0.0,
+      "target_scores": {
+        "K1": 5,
+        "K2": 15,
+        "K3": -40,
+        "K4": 10,
+        "K5": 5,
+        "N_risk": 85
+      }
+    }
+  ],
+  "schema": "rating-v4-final-anchors-1"
+}
