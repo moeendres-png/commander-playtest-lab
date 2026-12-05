@@ -1,0 +1,65 @@
+{
+ "boot": 200,
+ "icc_0.87_offset_0.0": {
+  "ALL4": 0.896,
+  "R1": 0.001,
+  "S1": 0.544,
+  "S2a": 0.782,
+  "S2b": 0.728
+ },
+ "icc_0.87_offset_0.1": {
+  "ALL4": 0.935,
+  "R1": 0.001,
+  "S1": 0.654,
+  "S2a": 0.897,
+  "S2b": 0.701
+ },
+ "icc_0.93_offset_0.0": {
+  "ALL4": 0.007,
+  "R1": 0.0,
+  "S1": 0.0,
+  "S2a": 0.0,
+  "S2b": 0.007
+ },
+ "icc_0.93_offset_0.1": {
+  "ALL4": 0.011,
+  "R1": 0.0,
+  "S1": 0.004,
+  "S2a": 0.001,
+  "S2b": 0.01
+ },
+ "icc_0.95_offset_0.0": {
+  "ALL4": 0.0,
+  "R1": 0.0,
+  "S1": 0.0,
+  "S2a": 0.0,
+  "S2b": 0.0
+ },
+ "icc_0.95_offset_0.1": {
+  "ALL4": 0.0,
+  "R1": 0.0,
+  "S1": 0.0,
+  "S2a": 0.0,
+  "S2b": 0.0
+ },
+ "icc_0.9_offset_0.0": {
+  "ALL4": 0.283,
+  "R1": 0.0,
+  "S1": 0.088,
+  "S2a": 0.113,
+  "S2b": 0.219
+ },
+ "icc_0.9_offset_0.1": {
+  "ALL4": 0.482,
+  "R1": 0.0,
+  "S1": 0.179,
+  "S2a": 0.335,
+  "S2b": 0.248
+ },
+ "n_cards": 90,
+ "note": "values are the share of simulated good pilots that FAIL the gate; ALL4 = fail at least one of the four",
+ "reps": 1000,
+ "schema": "rating-v4-p2-power-1",
+ "sd_total": 16.0,
+ "transient_sd": 3.5
+}

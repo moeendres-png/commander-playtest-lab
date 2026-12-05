@@ -24,6 +24,12 @@ _MODEL_VENDOR_RE = re.compile(
 )
 
 
+_PERSONAL_NAME_RE = re.compile(
+    r"\b(?:Moritz|Alen|Alens|Leon|Leons)\b|(?<=[:_])(?:alen|leon|moritz|ALEN|LEON)(?=[_-]|$)"
+)
+_OWNER_FIRST_NAME_ANYCASE_RE = re.compile(r"moritz", re.IGNORECASE)
+
+
 def _is_bytecode_cache(path: Path) -> bool:
     return "__pycache__" in path.parts or path.suffix in _BYTECODE_SUFFIXES
 
@@ -199,6 +205,30 @@ def test_rating_v3_plan_and_scripts_contain_no_model_or_vendor_names() -> None:
     assert len(v3_scripts) >= 1
     assert len(v3_data_files) >= 1
     assert _find_model_vendor_mentions([*v3_docs, *v3_scripts, *v3_data_files]) == []
+
+
+def test_rating_v4_plan_scripts_and_data_contain_no_model_or_vendor_names() -> None:
+    """#2108 (AGENTS.md §12): rating-v4 plan, reports, scripts and data stay neutral."""
+    v4_docs = sorted(Path("docs/analysis-reports").glob("rating_v4_*.md"))
+    v4_scripts = sorted(Path("scripts/analysis").glob("rating_v4_*.py"))
+    v4_data_dirs = sorted(
+        path for path in Path("data/research").glob("chulane_rubric_v4_*") if path.is_dir()
+    )
+    v4_data_files = [
+        path for directory in v4_data_dirs for path in _iter_committed_files(directory)
+    ]
+    assert len(v4_docs) >= 1
+    assert len(v4_data_files) >= 1
+    v4_files = [*v4_docs, *v4_scripts, *v4_data_files]
+    assert _find_model_vendor_mentions(v4_files) == []
+    # initials only for the Owner in repo content (AGENTS.md §12, same token as the collection tests)
+    name_hits = [
+        (path.as_posix(), line_no)
+        for path in v4_files
+        for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1)
+        if _PERSONAL_NAME_RE.search(line) or _OWNER_FIRST_NAME_ANYCASE_RE.search(line)
+    ]
+    assert name_hits == []
 
 
 def test_model_vendor_guard_catches_leaks_and_ignores_bytecode_and_mtg_opus(tmp_path: Path) -> None:
