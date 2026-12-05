@@ -41,7 +41,7 @@ auf die Lesart einer Stufe zugeschnitten.
 
 | Teil | Inhalt | Anker, mit dem sie übereinstimmt |
 |---|---|---|
-| Q1 Anforderung auf Seite der Gegner | Antwort, die das Ziel entfernt (zerstören, Exil, auf die Hand, Gegenzauber) und jede Kreatur oder jedes Permanent trifft: R 75 bis 100, oben für eine billige Antwort ohne zweite Bedingung; mit zweiter Bedingung (getappt, angreifend, eine Farbe, enger Typ) oder wenn sie Kreaturen auf dem Feld braucht: R 55 bis 80; Farbkosten wie bisher aus den Fakten; ein Effekt, der nur einen Gegner für einen Zug aufhält, ist keine Antwort in diesem Sinn | Entfernungszauber R 100, Gegenzauber R 75, Rückkehr-Kreatur mit Ziel R 75 |
+| Q1 Anforderung auf Seite der Gegner | Antwort, die das Ziel entfernt oder zurückschickt (zerstören, Exil, auf die Hand) und jede Kreatur oder jedes Permanent trifft: R 75 bis 100, oben für eine billige Antwort ohne zweite Bedingung; Gegenzauber für jeden Zauber: R 65 bis 80; mit zweiter Bedingung (getappt, angreifend, eine Farbe, enger Typ) oder wenn sie Kreaturen auf dem Feld braucht: R 55 bis 80; Farbkosten wie bisher aus den Fakten; ein Effekt, der nur einen Gegner für einen Zug aufhält, ist keine Antwort in diesem Sinn | Entfernungszauber R 100, Gegenzauber R 75 |
 | Q2 Anforderung auf der eigenen Seite | braucht eine eigene Kreatur (der Deck-Kontext nennt 41 Kreaturen unter 99 Karten): R 10 bis 20 unter demselben Effekt ohne die Anforderung; nur im Kampf oder mit einer zweiten Voraussetzung nützlich: R 25 bis 50 | Kampftrick R 25 |
 | Q3 Wartet auf eine Handlung der Gegner | Schutz oder Antwort auf einen gezielten Zauber: R 25 bis 45, bis 55 nur wenn das in fast jeder Partie dieser Art vorkommt | Kampftrick R 25 |
 
@@ -77,13 +77,13 @@ Erfolgswahrscheinlichkeit; wahrscheinlich bleibt S3 knapp.** Bleibt S3 verfehlt,
 
 - **Seed:** `int(sha[:8], 16)` der Merge-Commit-SHA **dieses** Nachtrags-PR; der Freeze-PR von Runde 2 legt sie fest.
 - **Ziehung:** `select_pilot_v4.py draw --seed S --exclude pilot/pilot_draw_v4.json --exclude pilot/r1/pilot_draw_v4_r1.json`:
-  dieselben Schichten und Quoten, aber ohne die 180 Nicht-Anker-Karten der beiden bisherigen Pilotstufen (ein Zwillingspaar mit
+  dieselben Schichten und Quoten, soweit die Klassen es erlauben (FM2 und Zwillinge sind leer, siehe unten), aber ohne die 180 Nicht-Anker-Karten der beiden bisherigen Pilotstufen (ein Zwillingspaar mit
   einem ausgeschlossenen Mitglied entfällt als Ganzes).
 - **Folge für die Schichten (aus den Klassenlisten, nicht aus Ergebnissen; Probeziehung mit einem Wegwerf-Seed):** FM2 hat 0 Karten
   und die Klasse „Zwillinge“ 0 Paare (alle in den beiden bisherigen Ziehungen verbraucht); FM3 hat 2, FM1 8, Kontrolle 20, Länder 10, „schwer“ 22
   (14 davon als Auffüllung für FM2 und Zwillinge). **FM-Einheiten: 8 (FM1) + 2 (FM3) = 10; erlaubte Verstöße nach der Regel „10 % der
   Einheiten, abgerundet“ = 1.** Der Fehlermodus FM2 wird in Runde 2 **nicht** geprüft; das FM-Gate gilt, wie das Auswerteskript es meldet
-  (10 Einheiten, 1 Verstoß erlaubt, kein Zwillingspaar), und der Bericht sagt, dass FM2 in keiner der beiden Anpassungsrunden geprüft wurde.
+  (10 Einheiten, 1 Verstoß erlaubt, kein Zwillingspaar), und der Bericht sagt, dass FM2 in keiner der beiden Anpassungsrunden geprüft wurde. Weil es in Runde 2 keine Zwillingspaare gibt, wird auch der Teil des FM-Gates über den Abstand der Zwillinge (größer als 15) nicht geprüft.
 - P-B (Wiederholung derselben 90 Karten mit anderer Zusammensetzung, Seed S + 100) läuft nur bei bestandener Stufe P-A.
 
 ## 4. Werkzeug (nur Verwaltung, keine Regel)
@@ -103,7 +103,7 @@ und die bestehenden Rundentests.
    verworfen, **und steht in der Abweichungsliste** (Nachtrag 2 §5 Nr. 5; in Runde 1 zuerst vergessen, siehe Bericht §2).
    **Folge, vorab benannt:** jeder Eintrag in der Liste sperrt den Schluss (A8). Ein Neustart macht „bestanden“ in dieser Runde unmöglich;
    sind dann alle zehn Muss-Gates erfüllt, ist das Ergebnis „kein Schluss“ und der Owner entscheidet, ob ein Wiederholungslauf desselben
-   Leitfadens erlaubt wird. Ich ändere diese Regel **nicht** vor dem Lauf; ich vermeide Neustarts, indem ich die Wellen so starte, dass die
+   Leitfadens erlaubt wird. Ein Neustart mit einem verfehlten Gate gibt ebenfalls „kein Schluss (Sperre: A8)“ (wie in Runde 1); **das zählt als Anpassungsrunde 2 verbraucht und als „nicht erfüllt“ nach Plan §5 Nr. 3, ein dritter Versuch wird dadurch nicht eröffnet.** Ich ändere diese Regel **nicht** vor dem Lauf; ich vermeide Neustarts, indem ich die Wellen so starte, dass die
    Stufen genug Spielraum haben (eine Stufe nach der anderen, nicht gleichzeitig).
 6. In `a8_abweichungen` stehen **nur** echte Abweichungen vom Verfahren (jeder Neustart durch die Infrastruktur, jede Zugriffsverletzung); Grenzen der Umgebung
    stehen im Kommentar. Die Liste wird **vor** der Auswertung festgelegt und danach nicht mehr geändert.

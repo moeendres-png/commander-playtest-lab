@@ -4,6 +4,7 @@ draws has the strata the Nachtrag names."""
 
 from __future__ import annotations
 
+import difflib
 import hashlib
 import importlib.util
 import json
@@ -97,16 +98,21 @@ def test_round_r2_adds_only_rule_q_and_one_pointer(guide1: str, guide2: str) -> 
     head2, tables2 = guide2.split("#### Spells", 1)
     assert tables1 == tables2  # same anchors, same strike list, same values
     lines1, lines2 = head1.splitlines(), head2.splitlines()
-    gone = [ln for ln in lines1 if ln not in lines2]
-    assert len(gone) == 1 and gone[0].endswith("(rule A2).") and "reliability" in head1, gone
-    changed = [ln for ln in lines2 if ln not in lines1 and ln.startswith(gone[0][:-1])]
-    assert changed == [gone[0] + POINTER], changed
-    q = {"### Q. Targets and conditions in R", *_q_section(guide2).splitlines()}
-    other = [ln for ln in lines2 if ln not in lines1 and ln not in q and ln not in changed]
-    assert other == [], other  # nothing else is new
+    ops = [
+        op
+        for op in difflib.SequenceMatcher(a=lines1, b=lines2, autojunk=False).get_opcodes()
+        if op[0] != "equal"
+    ]
+    assert [op[0] for op in ops] == ["replace", "insert"], ops  # the pointer line, then rule Q
+    replace, insert = ops
+    assert replace[2] - replace[1] == 1 and replace[4] - replace[3] == 1
+    old_line, new_line = lines1[replace[1]], lines2[replace[3]]
+    assert old_line.endswith("(rule A2).") and new_line == old_line + POINTER
+    block = lines2[insert[3] : insert[4]]
+    assert block[0] == "### Q. Targets and conditions in R"
+    assert "\n".join(block[:-1] if block[-1] == "" else block).count("- **Q") == 3
     for rule in ("Q1", "Q2", "Q3"):
         assert f"**{rule} " in head2 and f"**{rule} " not in head1, rule
-    assert "### Q. Targets and conditions in R" in head2
 
 
 def test_no_pool_card_name_in_the_round_guide_outside_the_anchor_tables(guide2: str) -> None:
@@ -141,7 +147,8 @@ def test_rule_q_ranges_agree_with_the_anchor_values(anchors: dict[str, Any], gui
     q = _q_section(guide2)
     # Q1: the visible removal reference is at 100, a counterspell and a card that needs a permanent at 75
     assert value("Path to Exile") == 100 and "R 75 to 100" in q and "R 55 to 80" in q
-    assert value("Counterspell") == 75 and value("Kor Skyfisher") == 75
+    assert value("Counterspell") == 75 and "R 65 to 80" in q  # a counter sits around its reference
+    assert value("Kor Skyfisher") == 75
     # Q2 and Q3: the trick reference is at 25, the floor of both ranges
     assert value("Giant Growth") == 25 and "R 25 to 50" in q and "R 25 to 45" in q
     assert "up to 55" in q
@@ -162,12 +169,23 @@ def test_rule_q_restates_no_hidden_anchor_value(anchors: dict[str, Any], guide2:
 def test_nachtrag3_states_what_the_guide_says(guide2: str) -> None:
     text = NACHTRAG3.read_text(encoding="utf-8")
     assert EVALUATOR_SHA256 in text
-    for rng in ("R 75 bis 100", "R 55 bis 80", "R 25 bis 50", "R 25 bis 45", "bis 55"):
+    for rng in (
+        "R 75 bis 100",
+        "R 65 bis 80",
+        "R 55 bis 80",
+        "R 25 bis 50",
+        "R 25 bis 45",
+        "bis 55",
+    ):
         assert rng in text, rng
     q = _q_section(guide2)
-    for rng in ("R 75 to 100", "R 55 to 80", "R 25 to 50", "R 25 to 45", "up to 55"):
+    for rng in ("R 75 to 100", "R 65 to 80", "R 55 to 80", "R 25 to 50", "R 25 to 45", "up to 55"):
         assert rng in q, rng
     assert "Anpassungsrunde 1 von höchstens 2 verbraucht" in text
+    assert (
+        "Anpassungsrunde 2 verbraucht und als „nicht erfüllt“" in text
+    )  # restart plus a failed gate
+    assert "or this table" not in q  # rule A2 is not widened to the opponents' side
     assert "jeder Neustart durch die Infrastruktur" in text
     assert (
         re.search(r"claude|opus|sonnet|haiku|anthropic|gemini|gpt|moritz", text, re.IGNORECASE)

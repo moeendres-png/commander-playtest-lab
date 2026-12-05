@@ -193,18 +193,18 @@ Score the criteria first, then run these checks. "Shape" lines describe card sha
   you only what you must put among its targets (rate that in N, 0 to 50 by how many of your own permanents it must hit, and in F). "Can hit my own permanents" is not "symmetric".
 
 ### Q. Targets and conditions in R
-Rate R on how often the requirement is met, not on the fact that a requirement exists. Rule A2 still holds for a requirement that this deck or this table does not supply (a tribe, an artifact,
-a graveyard of your own cards): that text is blank.
+Rate R on how often the requirement is met, not on the fact that a requirement exists. Rule A2 still holds for a requirement on your own side that this deck does not supply (a tribe, an artifact
+of your own, a graveyard of your own cards): that text is blank.
 - **Q1 The requirement is on an opponent's side.** A spell or ability that needs an opposing creature, a nonland permanent, an attacker or a spell to aim at finds one in most game states of a
-  four-player game from about the third turn, because three opponents field three boards. The requirement alone does not make the card situational. An answer that removes its target
-  (destroy, exile, return to hand, counter) and can aim at any creature or any permanent: R 75 to 100, the top for a cheap answer with no second condition (the removal reference of the R table at 100
-  shows that a creature-only answer is not narrow). A second condition (the target must be tapped, attacking, of one colour, or only a narrow type of permanent qualifies) or an answer that needs creatures
+  four-player game from about the third turn, because three opponents field three boards. The requirement alone does not make the card situational. An answer that removes or returns its target
+  (destroy, exile, return to hand) and can aim at any creature or any permanent: R 75 to 100, the top for a cheap answer with no second condition (the removal reference of the R table at 100
+  shows that a creature-only answer is not narrow). An answer that counters any spell: R 65 to 80, around the counter reference of the R table at 75. A second condition (the target must be tapped, attacking, of one colour, or only a narrow type of permanent qualifies) or an answer that needs creatures
   on the battlefield before it can do anything: R 55 to 80. Colour cost is read from the facts, as the definition of R says. An effect that only holds back one opponent for a turn is not an answer in this sense.
 - **Q2 The requirement is on your own side.** A card that needs a creature of your own (to protect, to enlarge, to carry the effect): the deck context says how many creatures the list plays, so the
   requirement is met in most games after the second turn. It lowers R by 10 to 20 from the same effect without the requirement. A card that is useful only in a combat, or only when a second thing
   happens as well, is situational: R 25 to 50, with the trick reference of the R table at 25 as the floor for a card that needs a creature and a combat.
 - **Q3 The card waits for an opponent to act.** A card that does nothing until an opponent acts against your permanents (protection against removal, an answer to a targeted spell): R by how often three
-  opponents do that in a game. A card that is live whenever an opponent aims a spell or an attack at your creature: R 25 to 45; up to 55 only if that happens in almost every game of this kind.
+  opponents do that in a game. A card that is live whenever an opponent aims a spell or an ability at your creature or attacks you: R 25 to 45; up to 55 only if that happens in almost every game of this kind.
 
 ## Named failure modes and what to do about them
 
