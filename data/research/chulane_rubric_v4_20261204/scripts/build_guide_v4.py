@@ -17,11 +17,12 @@ tables (plan section 5); it is still rated blind in its chunk and counts in no g
 
 Rounds (Nachtrag 2): round ``r0`` is the first pilot (``guide_v4_body.md`` -> ``GUIDE_v4.md``, never
 changed); an adjustment round ``r1`` renders ``guide_v4_body_r1.md`` -> ``GUIDE_v4_r1.md`` with the same
-deck context, anchor tables and strike list (``round_paths``).
+deck context, anchor tables and strike list (``round_paths``); the last adjustment round ``r2`` renders
+``guide_v4_body_r2.md`` -> ``GUIDE_v4_r2.md`` (Nachtrag 3).
 
 Usage (repository root):
 
-  python3 data/research/chulane_rubric_v4_20261204/scripts/build_guide_v4.py [--round r0|r1] [--check]
+  python3 data/research/chulane_rubric_v4_20261204/scripts/build_guide_v4.py [--round r0|r1|r2] [--check]
 """
 
 from __future__ import annotations
@@ -43,7 +44,13 @@ STRIKES = V4 / "anchor_strikes_v4.json"
 GUIDE = V4 / "GUIDE_v4.md"
 BODY_R1 = V4 / "guide_v4_body_r1.md"
 GUIDE_R1 = V4 / "GUIDE_v4_r1.md"
-ROUND_PATHS: Mapping[str, tuple[Path, Path]] = {"r0": (BODY, GUIDE), "r1": (BODY_R1, GUIDE_R1)}
+BODY_R2 = V4 / "guide_v4_body_r2.md"
+GUIDE_R2 = V4 / "GUIDE_v4_r2.md"
+ROUND_PATHS: Mapping[str, tuple[Path, Path]] = {
+    "r0": (BODY, GUIDE),
+    "r1": (BODY_R1, GUIDE_R1),
+    "r2": (BODY_R2, GUIDE_R2),
+}
 INSTRUCTIONS_TEMPLATE = V4 / "v4_rater_instructions.md"
 SCHEMA_PATH = V4 / "output_schema_v4.json"
 
