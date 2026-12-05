@@ -42,7 +42,7 @@
 
 - **Runden-Zählung:** Die frühere v4-Linie (P-A, r1, Plan-Nachtrag 3) wird durch den Konstrukt-Neustart (`K1–K5 + N_risk`) sauber abgeschlossen; die neue Pilot-Runde startet als **finale Pilot-Stufe P-A (`n = 100`: 16 verdeckte Anker + 84 Nicht-Anker)** gefolgt bei Bestehen von **Stufe P-B (`n = 84` Retest mit neuer Chargenzusammensetzung)**.
 - **Pflicht-Besetzung aller Klassen im Pilot (`n = 84` Nicht-Anker):** `FM1 = 8`, **`FM2 = 6` (echte Einmal-Bounce/-Blink-Fälle inkl. Blink-Fall `Personify`!)**, `FM3 = 4` (strikt eigene „second card each turn“-Zähler), Textzwillinge `6` (3 Paare), nicht-Anker Dominanz-Paare `12` (6 Paare; insgesamt `≥ 8` Dominanz-Paare im Pilot), Multi-Face/Adventure-Kontrollen `4` (inkl. `Brazen Borrower // Petty Theft`), Länder `10`, Spitze `8`, neutrale Kontrolle `12`, Mitte `14`.
-- **Kompakte Chargen:** `14–15` Karten im Pilot (`7` Chargen P-A, `6` Chargen P-B), `15–16` Karten im Vollauf (`58` Chargen × 3 Rater = `174` Instanzen plus `6` Retest-Chargen `n = 93` × 3 = `18` Instanzen).
+- **Kompakte Chargen:** `14–15` Karten im Pilot (`7` Chargen P-A, `6` Chargen P-B), `15–16` Karten im Vollauf (`58` Chargen × 3 Rater = `174` Instanzen plus `6` Retest-Chargen `n = 93` × 3 = `18` Instanzen, Retest-Ziehungs-Seed `20261207`).
 - **Seed der Pilot-Ziehung:** `int(merge_sha[:8], 16)` des Merge-Commits dieses Plan-Nachtrags-PR.
 
 | Gate | Kennzahl | Vorab festgelegte harte Schwelle (nie gesenkt) |

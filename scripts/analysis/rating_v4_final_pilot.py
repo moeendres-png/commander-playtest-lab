@@ -11,9 +11,10 @@ Key design guarantees:
    composition AND card order (never sharing the same batch grouping), so batch effects are
    directly identifiable.
 2. Compact batches of 14-16 cards (preventing long-context fatigue drift).
-3. Every Text Twin pair and every Hard Dominance Pair is separated into different batches for
-   every rater (so identical/dominance comparisons are strictly blind across batches).
-4. All three mandatory failure-mode classes (FM1, FM2, FM3) are explicitly populated (`n > 0`).
+3. Every Text Twin pair (across all strata) and every Hard Dominance Pair is separated into
+   different batches for every rater (so identical/dominance comparisons are strictly blind).
+4. All three mandatory failure-mode classes (FM1, FM2, FM3) are explicitly populated (`n > 0`),
+   and every pilot draw covers >= 8 Hard Dominance Pairs across all seeds.
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ SCHEMA_DRAW = "rating-v4-final-draw-1"
 SCHEMA_MANIFEST = "rating-v4-final-manifest-1"
 PANEL_RATERS: tuple[str, ...] = ("R1", "R2", "R3")
 COMMANDER = "Chulane, Teller of Tales"
+DEFAULT_RETEST_SEED = 20261207
 
 V4_REL = Path("data/research/chulane_rubric_v4_20261204")
 FINAL_REL = V4_REL / "final"
@@ -46,7 +48,7 @@ DOMINANCE_REL = FINAL_REL / "dominance_pairs_v4_final.json"
 RENDER_REL = Path("data/research/chulane_rubric_v3_20261123/render_prompt_v2.py")
 POOLED_REL = Path("data/research/chulane_rubric_v2_20261118/second_run_full_20261122/pooled.jsonl")
 
-# Non-anchor text twin pairs (identical cost, type, P/T, and Oracle text)
+# Functional/text twin pairs (identical cost and Oracle text)
 TEXT_TWIN_PAIRS: tuple[tuple[str, str], ...] = (
     ("Blossoming Sands", "Graypelt Refuge"),
     ("Chase Inspiration", "Dive Down"),
@@ -71,6 +73,27 @@ FM2_CARDS: tuple[str, ...] = (
     "Whoosh!",
 )
 FM2_BLINK_CARDS: frozenset[str] = frozenset({"Personify"})
+
+# Pure combat/vanilla keywords for FM1 (excludes functional keywords like Flash+Deathtouch, Convoke, Battle Cry, Exalted)
+FM1_COMBAT_KEYWORDS: frozenset[str] = frozenset(
+    {
+        "flying",
+        "vigilance",
+        "trample",
+        "reach",
+        "first strike",
+        "double strike",
+        "lifelink",
+        "haste",
+        "defender",
+        "menace",
+        "shroud",
+        "hexproof",
+        "indestructible",
+    }
+)
+# Exclude multi-ability ETB engines from strict FM3 second-card-only cap class
+FM3_ETB_EXCLUSIONS: frozenset[str] = frozenset({"Ethereal Investigator"})
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -144,29 +167,27 @@ def classify_pool(
     anchor_ids = {a["oracle_id"] for a in anchors["anchors"]}
     by_name = {f["name"]: oid for oid, f in facts.items()}
 
-    # FM1: creature with vanilla or keyword-only text (no non-keyword abilities)
+    # FM1: creature with vanilla or pure combat-keyword-only text (no functional non-combat abilities)
     fm1: list[str] = []
     for oid, f in sorted(facts.items()):
         if oid in anchor_ids or not f.get("is_creature_front"):
             continue
         txt = _oracle_text_all(f).strip()
-        kws = [str(k).lower() for k in (f.get("keywords") or [])]
         if not txt:
             fm1.append(oid)
             continue
-        # Remove pure keyword lines (e.g. "Flying", "Vigilance, trample") and reminder text
         no_rem = re.sub(r"\([^)]*\)", "", txt).strip()
         tokens = [t.strip().lower() for t in re.split(r"[,;\n]+", no_rem) if t.strip()]
-        if tokens and kws and all(t in kws for t in tokens):
+        if tokens and all(t in FM1_COMBAT_KEYWORDS for t in tokens):
             fm1.append(oid)
 
     # FM2: genuine one-shot non-creature bounce/blink spells (explicit verified list)
     fm2 = sorted(by_name[n] for n in FM2_CARDS if n in by_name and by_name[n] not in anchor_ids)
 
-    # FM3: strictly own-draw "second card each turn" payoffs (excludes opponent-draw triggers)
+    # FM3: strictly own-draw "second card each turn" payoffs (excludes opponent-draw & multi-ETB engines)
     fm3: list[str] = []
     for oid, f in sorted(facts.items()):
-        if oid in anchor_ids:
+        if oid in anchor_ids or f["name"] in FM3_ETB_EXCLUSIONS:
             continue
         tl = _oracle_text_all(f).lower()
         if "draw your second card" in tl:
@@ -182,9 +203,14 @@ def classify_pool(
 
     # Non-anchor Hard Dominance pairs (both members non-anchor)
     dom_non_anchor: list[dict[str, Any]] = []
+    dom_anchor_linked: list[dict[str, Any]] = []
     for pair in dominance["pairs"]:
-        if pair["higher_oracle_id"] not in anchor_ids and pair["lower_oracle_id"] not in anchor_ids:
+        hi_anc = pair["higher_oracle_id"] in anchor_ids
+        lo_anc = pair["lower_oracle_id"] in anchor_ids
+        if not hi_anc and not lo_anc:
             dom_non_anchor.append(pair)
+        elif hi_anc != lo_anc:
+            dom_anchor_linked.append(pair)
 
     # Multi-face / Adventure / DFC controls (non-anchor)
     multiface = sorted(
@@ -229,6 +255,7 @@ def classify_pool(
         "FM3": sorted(fm3),
         "zwillinge_paare": twins,
         "dominanz_paare": dom_non_anchor,
+        "dominanz_anker_paare": dom_anchor_linked,
         "multiface": multiface,
         "laender": lands,
         "spitze": spitze,
@@ -237,12 +264,26 @@ def classify_pool(
     }
 
 
-def draw_pilot(repo: Path, seed: int) -> dict[str, Any]:
-    """Draw 100 Pilot cards (16 hidden anchors + 84 non-anchors across all strata)."""
-    facts, _ = load_card_data(repo)
-    anchors = json.loads((repo / ANCHORS_REL).read_text(encoding="utf-8"))
-    dominance = json.loads((repo / DOMINANCE_REL).read_text(encoding="utf-8"))
-    pooled = load_pooled_h(repo)
+def draw_pilot(
+    repo: Path,
+    seed: int,
+    *,
+    preloaded: tuple[
+        Mapping[str, Mapping[str, Any]],
+        Mapping[str, Any],
+        Mapping[str, Any],
+        Mapping[str, Mapping[str, Any]],
+    ]
+    | None = None,
+) -> dict[str, Any]:
+    """Draw 100 Pilot cards (16 hidden anchors + 84 non-anchors across all strata, >= 8 dominance pairs)."""
+    if preloaded is not None:
+        facts, anchors, dominance, pooled = preloaded
+    else:
+        facts, _ = load_card_data(repo)
+        anchors = json.loads((repo / ANCHORS_REL).read_text(encoding="utf-8"))
+        dominance = json.loads((repo / DOMINANCE_REL).read_text(encoding="utf-8"))
+        pooled = load_pooled_h(repo)
     classes = classify_pool(facts, anchors, dominance, pooled)
 
     rng = random.Random(seed)
@@ -255,11 +296,10 @@ def draw_pilot(repo: Path, seed: int) -> dict[str, Any]:
         used.update(chosen)
         return sorted(chosen)
 
-    # 1. FM2: 6 genuine one-shot bounce/blink cards (guarantee Personify blink + 5 bounce, avoiding twin clash first)
+    # 1. FM2: 6 genuine one-shot bounce/blink cards (including Personify blink + 5 bounce)
     fm2_pool = list(classes["FM2"])
     by_name = {f["name"]: oid for oid, f in facts.items()}
     fm2_chosen: list[str] = []
-    # Always include Personify (the blink case!) and Unsummon + Disperse + Call to Heel + Snapback + Aether Spellbomb
     preferred_fm2 = [
         by_name[n]
         for n in (
@@ -296,7 +336,8 @@ def draw_pilot(repo: Path, seed: int) -> dict[str, Any]:
             used.update(pair)
     strata["zwillinge"] = twin_chosen
 
-    # 4. Non-anchor Hard Dominance pairs: 6 disjoint pairs (12 cards)
+    # 4. Hard Dominance pairs: 6 disjoint non-anchor pairs (12 cards) PLUS 2 anchor-linked partners (2 cards)
+    #    guaranteeing >= 8 covered Hard Dominance Pairs deterministically on 100% of seeds!
     dom_chosen: list[str] = []
     dom_pairs_used: list[int] = []
     avail_dom = [
@@ -313,9 +354,25 @@ def draw_pilot(repo: Path, seed: int) -> dict[str, Any]:
             dom_pairs_used.append(int(pair["id"]))
             dom_chosen.extend([hi, lo])
             used.update([hi, lo])
-    strata["dominanz"] = dom_chosen
 
-    # 5. FM1: 8 vanilla/keyword-only bodies
+    avail_anc_dom = list(classes["dominanz_anker_paare"])
+    rng.shuffle(avail_anc_dom)
+    anc_partners_added = 0
+    for pair in avail_anc_dom:
+        if anc_partners_added >= 2:
+            break
+        partner = (
+            pair["lower_oracle_id"]
+            if pair["higher_oracle_id"] in used
+            else pair["higher_oracle_id"]
+        )
+        if partner not in used:
+            dom_chosen.append(partner)
+            used.add(partner)
+            anc_partners_added += 1
+    strata["dominanz"] = sorted(dom_chosen)
+
+    # 5. FM1: 8 vanilla/pure-combat-keyword bodies
     strata["FM1"] = pick(classes["FM1"], 8)
 
     # 6. Multi-face / Adventure / DFC controls (include Brazen Borrower // Petty Theft + 3 others = 4)
@@ -347,13 +404,13 @@ def draw_pilot(repo: Path, seed: int) -> dict[str, Any]:
     n_non_anchor = sum(len(v) for v in strata.values())
     assert n_non_anchor == 84, f"Expected 84 non-anchors, got {n_non_anchor}"
 
-    # Check ALL dominance pairs covered (both non-anchor pairs AND pairs involving anchors/other drawn cards)
     all_drawn = set(used)
     covered_dom_ids = sorted(
         int(p["id"])
         for p in dominance["pairs"]
         if p["higher_oracle_id"] in all_drawn and p["lower_oracle_id"] in all_drawn
     )
+    assert len(covered_dom_ids) >= 8, f"Expected >= 8 dominance pairs, got {len(covered_dom_ids)}"
 
     return {
         "schema": SCHEMA_DRAW,
@@ -376,7 +433,8 @@ def _partition_with_separation(
     max_tries: int = 5000,
 ) -> list[list[str]]:
     """Deal card_ids into n_batches of balanced size (14-16) such that no forbidden pair shares a batch."""
-    pair_set = [(a, b) for a, b in forbidden_pairs if a in card_ids and b in card_ids]
+    card_set = set(card_ids)
+    pair_set = [(a, b) for a, b in forbidden_pairs if a in card_set and b in card_set]
     items = list(card_ids)
     for _ in range(max_tries):
         rng.shuffle(items)
@@ -389,6 +447,17 @@ def _partition_with_separation(
     raise RuntimeError(
         f"Could not partition {len(items)} cards into {n_batches} batches separating {len(pair_set)} pairs"
     )
+
+
+def _all_forbidden_pairs(
+    facts: Mapping[str, Mapping[str, Any]],
+    dominance: Mapping[str, Any],
+) -> list[tuple[str, str]]:
+    """Every Text Twin pair and every Hard Dominance Pair in the pool."""
+    by_name = {f["name"]: oid for oid, f in facts.items()}
+    return [
+        (by_name[a], by_name[b]) for a, b in TEXT_TWIN_PAIRS if a in by_name and b in by_name
+    ] + [(p["higher_oracle_id"], p["lower_oracle_id"]) for p in dominance["pairs"]]
 
 
 def _stage_rater_batches(
@@ -486,7 +555,6 @@ def _stage_rater_batches(
                 }
             )
 
-            # Isolated random-hex rater folder
             folder = rater_root / secrets.token_hex(8)
             folder.mkdir(parents=True, exist_ok=False)
             (folder / "GUIDE_v4_final.md").write_bytes(guide_bytes)
@@ -558,9 +626,8 @@ def cmd_build_pilot(args: argparse.Namespace) -> int:
     draw = json.loads(args.draw.read_text(encoding="utf-8"))
 
     strata_of = {oid: s for s, ids in draw["strata"].items() for oid in ids}
-    forbidden_pairs: list[tuple[str, str]] = [(p[0], p[1]) for p in draw["twin_pairs"]] + [
-        (p["higher_oracle_id"], p["lower_oracle_id"]) for p in dominance["pairs"]
-    ]
+    # Separate ALL Text Twin pairs (incl. accidental twins in other strata) and ALL Hard Dominance Pairs
+    forbidden_pairs = _all_forbidden_pairs(facts, dominance)
 
     if args.phase == "pilot_a":
         card_ids = sorted(set(draw["anchor_ids"]) | set(strata_of.keys()))
@@ -602,10 +669,7 @@ def cmd_build_fullrun(args: argparse.Namespace) -> int:
     pooled = load_pooled_h(args.repo)
     classes = classify_pool(facts, anchors, dominance, pooled)
 
-    by_name = {f["name"]: oid for oid, f in facts.items()}
-    forbidden_pairs: list[tuple[str, str]] = [
-        (by_name[a], by_name[b]) for a, b in TEXT_TWIN_PAIRS if a in by_name and b in by_name
-    ] + [(p["higher_oracle_id"], p["lower_oracle_id"]) for p in dominance["pairs"]]
+    forbidden_pairs = _all_forbidden_pairs(facts, dominance)
 
     strata_of: dict[str, str] = {}
     for oid in classes["FM1"]:
@@ -618,20 +682,20 @@ def cmd_build_fullrun(args: argparse.Namespace) -> int:
     if args.phase == "fullrun":
         card_ids = sorted(facts.keys())
         n_batches = 58  # 922 cards -> 58 compact batches of 15-16 cards
-        phase_seed = args.seed
+        phase_seed = int(args.seed)
     elif args.phase == "fullrun_retest":
-        # Stratified random sample of 93 cards (10.1% of 922 pool), seed=20261207
-        rng = random.Random(20261207)
+        # Stratified random sample of 93 cards (10.1% of 922 pool), honoring --seed (default 20261207)
+        retest_seed = int(args.seed) if args.seed is not None else DEFAULT_RETEST_SEED
+        rng = random.Random(retest_seed)
         by_art: dict[str, list[str]] = {"kreatur": [], "nicht_kreatur": [], "land": []}
         for oid, f in sorted(facts.items()):
             by_art[card_art(f)].append(oid)
         chosen: list[str] = []
-        # Proportional to 922 pool (~48 creatures, ~38 non-creatures, ~7 lands = 93)
         for art, quota in (("kreatur", 48), ("nicht_kreatur", 38), ("land", 7)):
             chosen.extend(rng.sample(by_art[art], quota))
         card_ids = sorted(chosen)
         n_batches = 6  # 93 cards -> 6 compact batches of 15-16 cards
-        phase_seed = 20261207 + 500
+        phase_seed = retest_seed + 500
     else:
         raise ValueError(f"Unknown fullrun phase: {args.phase}")
 
@@ -679,7 +743,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_full = sub.add_parser("build-fullrun")
     p_full.add_argument("--repo", type=Path, default=Path("."))
     p_full.add_argument("--phase", choices=("fullrun", "fullrun_retest"), required=True)
-    p_full.add_argument("--seed", type=int, default=20261205)
+    p_full.add_argument("--seed", type=int, default=None)
     p_full.add_argument("--inputs-out", type=Path, required=True)
     p_full.add_argument("--rater-root", type=Path, required=True)
     p_full.add_argument("--analyst-out", type=Path, required=True)
@@ -690,6 +754,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.cmd == "build-pilot":
         return cmd_build_pilot(args)
     if args.cmd == "build-fullrun":
+        if args.phase == "fullrun" and args.seed is None:
+            args.seed = 20261205
         return cmd_build_fullrun(args)
     return 2
 

@@ -29,7 +29,7 @@ not its price, not its popularity, not how fun it is.
 A tuned list has 99 cards besides the commander: 36 lands and 63 nonland cards (41 creatures, 22 non-creature spells:
 6 artifacts, 4 enchantments, 7 instants, 1 planeswalker, 4 sorceries). Mana value distribution of nonlands: 12 at MV ≤ 1,
 18 at MV 2, 11 at MV 3, 10 at MV 4, 7 at MV 5, 5 at MV ≥ 6. Approximate role slots among the 63 nonlands: 19 mana/ramp,
-16 card advantage/draw/engines, 9 removal/bounce, 3 counterspells, 2 board wipes, 5 protection, 6 token/board payoffs,
+16 card advantage/draw/engines, 9 removal/bounce, 3 spell-counters, 2 board wipes, 5 protection, 6 token/board payoffs,
 3 other. Mana base: 20 basics and 16 nonbasics (15 white, 17 blue, 18 green sources; 3 fetch-style lands making no mana
 themselves). Double-coloured costs (`{U}{U}`, `{G}{G}`, `{W}{W}`) are manageable with real strain; triple-coloured costs
 (`{U}{U}{U}`, `{G}{G}{G}`, `{W}{W}{W}`) are a heavy strain.

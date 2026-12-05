@@ -16,7 +16,7 @@ Alle Kennzahlen wurden direkt aus `data/research/chulane_rubric_v4_20261204/pilo
 - **S5 ohne geleakten `Sol Ring T = 25`-Term (Regel P4, 22 Terme):** Panel-Median **`4,773`** (A `3,409`, B `5,455`, **C `8,409`** — C einzeln klar über 6,0).
 - **FM2-Lücke:** `n = 0` in Runde 1 (ungeprüft).
 - **Rater-C-Klumpung:** `49,4 %` aller Kriterienwerte von C liegen trotz Regel 10 auf `{25, 50, 75}` (vs. A `25,3 %`, B `22,3 %`); alle `13/13` großen Sprünge `≥ 15` liegen ausschließlich in C-Paaren.
-- **Skalenkompression (`Dissens 1`):** Panel-Median `SD(H_v4) = 15,85` vs. `SD(H_frei) = 19,31` (`−17,9 %`); Maximum über alle 99 Karten **`69,5`** (`0` Karten `≥ 70`; `Sol Ring = 69,5` vs. `H_frei = 95,0`, `Command Tower = 63,5` vs. `H_frei = 95,0`, nur 1 Punkt über `Simic Growth Chamber = 62,5`); SD-skaliertes `S2a = 6,4 % > 5,0 %`.
+- **Skalenkompression (`Dissens 1`):** Panel-Median (`n = 89` Nicht-Anker) `SD(H_v4) = 15,85` vs. `SD(H_frei) = 19,31` (`−17,9 %`; alle 99 Karten: `16,83` vs. `21,31`, `−21,0 %`); Maximum über alle 99 Karten **`69,5`** (`0` Karten `≥ 70`; `Sol Ring = 69,5` vs. `H_frei = 95,0`, `Command Tower = 63,5` vs. `H_frei = 95,0`, nur 1 Punkt über `Simic Growth Chamber = 62,5`); SD-skaliertes `S2a = 6,4 % > 5,0 %`.
 - **Gate-Verdikt:** **`BLOCKER`** gegen jeden Übergang in Stufe P-B oder Vollauf unter `H_v4`.
 
 ## 2. Prüfung der P2-Hypothese zu S3 (A–B) — Ehrliche Selbstkorrektur
@@ -30,7 +30,7 @@ Gezielter Test auf den 49 Kreaturen: `FM1`-Körper (`n = 8`) haben nur `dE = −
 
 ## 3. Protokollkonformer Fremdfamilien-Lauf `Rater X` (`X1`, v4-Schema, Runde 1)
 
-Sechs frische, isolierte Instanzen der anderen Modellfamilie (`X:1` bis `X:6`, `19/19` gültige Karten je Charge = `114/114`, `0` Verweis-Treffer, `0` Neustarts; unveränderter Evaluator `rating_v4_round_eval.py --round r1 pilot`, Skript-SHA-256 `5e102c53…`).
+Sechs frische, isolierte Instanzen der anderen Modellfamilie (`X:1` bis `X:6`, `19/19` gültige Karten je Charge = `114/114`, `0` Verweis-Treffer, `0` Neustarts; ausgewertet über den unveränderten Runden-Wrapper `rating_v4_round_eval.py --round r1 pilot`, Wrapper-SHA-256 `60827958…`, mit dem unveränderten Evaluator `rating_v4_eval.py`, Skript-SHA-256 `5e102c53…`).
 
 - **Offizielle `X1`-Kennzahlen (`n = 90` gegen Panel-Median `A/B/C`):**
   - `ICC(2,1) = 0,931` (`[0,90; 0,95]`, Vollauf-Schwelle `≥ 0,85 / ≥ 0,78`)
@@ -53,7 +53,7 @@ Sieben frische, isolierte Instanzen (`14–15` Karten je Charge, `100/100` gült
 - **Anti-Kompression (`G1`):** `SD(G_ref) = 24,04` (90 Nicht-Anker) / `27,37` (alle 100), **`max = 100,0`**, **`min = 0,0`** — Skalenkompression vollständig beseitigt!
 - **Spitzenkarten & Länder:** `Command Tower = 100,0`, `Sol Ring = 98,1`, `Swords to Plowshares = 95,7`, `Sakura-Tribe Elder = 86,5`, `Faerie Mastermind = 84,3`, `Arcane Signet = 83,3`, `Tireless Tracker = 82,4`, `Felidar Retreat = 82,2`, `Simic Growth Chamber = 77,4` (klar 22,6 Punkte unter `Command Tower`), alle 12 Länder ohne eine einzige Inversion geordnet (`100,0 → 3,9`).
 - **Formel-Kohärenz ohne Gewichts-Kenntnis (`G_hol − G_ref`):** Mittel `+0,85`, `MAD = 4,62`, nur `2/100` Karten mit `|Δ| > 12`.
-- **Klumpung `{25, 50, 75}`:** **`7,6 %`**.
+- **Klumpung `{25, 50, 75}`:** **`38/500 = 7,6 %`** über die fünf `0..100`-Kriterien `K1, K2, K4, K5, N_risk` (inkl. `K3`: `42/600 = 7,0 %`).
 - **Fehlermodi & Textzwillinge:** Alle `8/8` FM1-Körper liegen bei `0,0–6,0` (0 Verstöße); Textzwillinge in getrennten Chargen: `Sylvan Ranger (54,0)` vs. `Environmental Scientist (54,3)` (`|Δ| = 0,3`), `Whoosh! (60,2)` vs. `Into the Roil (58,0)` (`|Δ| = 2,2`).
 - **Fremdfamilien-Konkordanz gegen unkomprimiertes `H_frei` von Familie 1 (`A`):** `Spearman = 0,8934`, `ICC(2,1) = 0,8895`, Versatz `−0,48` Punkte (`n = 99`).
 
