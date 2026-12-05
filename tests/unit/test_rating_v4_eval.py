@@ -794,6 +794,20 @@ def test_s5_boundary_six_passes_six_point_zero_one_fails() -> None:
     assert ev.s5_gate(one)["status"] == UNKNOWN  # an anchor row without an aggregate is no pass
 
 
+def test_more_than_three_struck_anchors_are_refused(lab: Lab) -> None:
+    anchors = sorted(o for o, c in lab.cards.items() if c.get("anker") is not None)
+    assert len(anchors) >= 4
+    for o in anchors[:3]:
+        lab.cards[o]["anker"]["gestrichen"] = True
+    lab.build()
+    res, _ = go(lab)  # three strikes are the allowed maximum
+    assert res["stufe_a"]["gates"]["S5"]["mit_gestrichenen"]["n_gestrichen_terme"] > 0
+    lab.cards[anchors[3]]["anker"]["gestrichen"] = True
+    lab.build()
+    with pytest.raises(ev.RefusedError, match="4 anchors struck"):
+        go(lab)
+
+
 def test_struck_anchors_do_not_count_for_the_gate_but_are_reported(lab: Lab) -> None:
     lab.cards["a0"]["anker"]["gestrichen"] = True
     lab.hooks.append(lambda r, o, k, v: v.update(dict.fromkeys(CRIT, 0)) if o == "a0" else None)
@@ -1109,6 +1123,55 @@ def test_a_restarted_chunk_is_accepted_and_a_second_tool_count_overrun_is_invali
     assert {r["n_rater"] for r in rows2 if r["oracle_id"] in lab.chunks[1]["karten"]} == {2}
 
 
+def test_a_restart_is_not_offered_for_a_guard_violation_so_it_cannot_hide_it(lab: Lab) -> None:
+    lab.meta_over[("A", 2)] = {"werkzeuge": 20, "guard_verstoss": True}
+    lab.meta_over[("C", 5)] = {"werkzeuge": 40}  # a plain overrun still demands a restart
+    lab.build()
+    with pytest.raises(ev.RefusedError, match=r"NEU_STARTEN.*C:5") as err:
+        go(lab)
+    listed = str(err.value).split("run log: ")[1].split(". Only after")[0]
+    assert listed == "C:5"  # A:2 is not on the restart list
+    lab.meta_over[("C", 5)] = {"werkzeuge": 12}
+    lab.build()
+    res, _ = go(lab)  # the violation is evaluated instead of offered a fresh start
+    assert status(res, "S8") == FAIL and gate(res, "S8")["guard_verstoesse"] == 1
+    assert res["stufe_a"]["chargen"]["A:2"]["ausgeschlossen"] is True
+    assert res["stufe_a"]["chargen"]["A:2"]["A2"]["grund"] == "A2_verstoss"
+
+
+def test_a_restart_is_not_offered_for_a_counting_hit_either(lab: Lab) -> None:
+    k = first_chunk(lab, "grenz00")
+    lab.note = {("A", "grenz00", k): "like the earlier rating"}
+    lab.meta_over[("A", k)] = {"werkzeuge": 30}
+    lab.build()
+    res, _ = go(lab, counting=lambda h: h["rater"] == "A")
+    assert status(res, "S8") == FAIL and gate(res, "S8")["zaehlende_treffer"] == 7
+    assert res["stufe_a"]["chargen"][f"A:{k}"]["ausgeschlossen"] is True
+
+
+def test_a_non_counting_hit_does_not_block_the_restart_of_an_overrun(lab: Lab) -> None:
+    k = first_chunk(lab, "grenz00")
+    lab.note = {("A", "grenz00", k): "like the earlier rating"}
+    lab.meta_over[("A", k)] = {"werkzeuge": 30}
+    lab.build()
+    with pytest.raises(ev.RefusedError, match=rf"NEU_STARTEN.*A:{k}"):
+        go(lab)  # the hits are all classified as not counting: the overrun alone asks for a restart
+
+
+def test_a_violation_of_the_first_output_of_a_restarted_chunk_still_counts_in_s8(lab: Lab) -> None:
+    lab.meta_over[("A", 2)] = {"werkzeuge": 9, "frisch_wiederholt": True}
+    lab.build()
+    lab.freeze_again("A", 2)
+    log = make_run_log(lab)
+    log["instanzen"]["A:2"]["a2_verstoesse_frueher"] = 1
+    res, _ = go(lab, run_log=log)
+    s8 = gate(res, "S8")
+    assert status(res, "S8") == FAIL and s8["fruehere_verstoesse_wiederholter_chargen"] == 1
+    assert s8["je_gruppe"]["panel"] == 1
+    assert res["stufe_a"]["chargen"]["A:2"]["A2"]["verstoesse_gesamt"] == 1
+    assert res["entscheidung"]["stufe_a"]["bestanden"] is False
+
+
 def test_a_missing_or_broken_meta_leaves_s8_unknown_never_met(lab: Lab) -> None:
     lab.skip_files.add("v4_meta_A_1.json")
     lab.build()
@@ -1245,6 +1308,7 @@ def test_retest_of_a_clean_panel_meets_r1_and_the_whole_pilot_passes(
     res, _ = go(lab, b)
     r1 = res["stufe_b"]["R1"]
     assert r1["status"] == OK and r1["n"] == 90 and r1["icc21"] > 0.94 and r1["anteil_ge15"] == 0.0
+    assert r1["n_paare_mit_drei_ratern_beider_stufen"] == 90  # every pair rested on three raters
     assert (
         res["entscheidung"]["stufe_b"]["R1"] == OK
         and res["entscheidung"]["pilot_bestanden"] is True
@@ -1638,3 +1702,56 @@ def test_guard_arm_refuses_a_missing_path_and_check_refuses_a_bad_state(
     bad.write_text("{}", encoding="utf-8")
     assert ev.main(["guard-check", "--state", str(bad)]) == 2
     assert "VERWEIGERT" in capsys.readouterr().err
+
+
+def test_a_guard_that_cannot_see_reads_says_so_instead_of_reporting_a_clean_zero(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    f1, _, _ = _guard_files(tmp_path)
+    lst = tmp_path / "list.txt"
+    lst.write_text(f"{f1}\n", encoding="utf-8")
+    state = tmp_path / "state.json"
+    monkeypatch.setattr(ev, "atime_canary", lambda directory: False)  # a noatime filesystem
+    assert ev.main(["guard-arm", "--list", str(lst), "--out", str(state)]) == 0
+    assert json.loads(state.read_text(encoding="utf-8"))["lesezugriff_sichtbar"] is False
+    assert ev.GUARD_BLIND_NOTE in capsys.readouterr().out
+    assert ev.main(["guard-check", "--state", str(state)]) == 0
+    out = capsys.readouterr().out
+    assert "0 Verstoesse" in out and ev.GUARD_BLIND_NOTE in out  # clean count, but not "covered"
+    monkeypatch.setattr(ev, "atime_canary", lambda directory: True)
+    assert ev.main(["guard-arm", "--list", str(lst), "--out", str(state)]) == 0
+    assert json.loads(state.read_text(encoding="utf-8"))["lesezugriff_sichtbar"] is True
+    capsys.readouterr()
+    assert ev.main(["guard-check", "--state", str(state)]) == 0
+    assert ev.GUARD_BLIND_NOTE not in capsys.readouterr().out
+
+
+def test_the_atime_canary_leaves_no_file_behind_and_matches_the_filesystem(tmp_path: Path) -> None:
+    seen = ev.atime_canary(tmp_path)
+    assert list(tmp_path.iterdir()) == []
+    probe = tmp_path / "probe.txt"
+    probe.write_text("x", encoding="utf-8")
+    m = probe.stat().st_mtime_ns
+    os.utime(probe, ns=(m, m))
+    probe.read_bytes()
+    assert seen == (probe.stat().st_atime_ns != m)
+
+
+def test_the_canary_is_skipped_across_devices_and_reported_unknown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    f1, _, _ = _guard_files(tmp_path)
+    lst = tmp_path / "list.txt"
+    lst.write_text(f"{f1}\n", encoding="utf-8")
+    real_stat = Path.stat
+
+    def fake_stat(self: Path, *a: Any, **k: Any) -> os.stat_result:
+        st = real_stat(self, *a, **k)
+        if self == tmp_path.resolve():
+            vals = list(st)
+            vals[2] = st.st_dev + 1  # another device than the protected files
+            return os.stat_result(vals)
+        return st
+
+    monkeypatch.setattr(Path, "stat", fake_stat)
+    assert ev.guard_arm(lst)["lesezugriff_sichtbar"] is None

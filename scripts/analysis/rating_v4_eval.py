@@ -89,6 +89,7 @@ import math
 import os
 import statistics
 import sys
+import tempfile
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -171,6 +172,7 @@ MARK_MID_MAX = 15.0
 TOP_H = 75.0  # reported: does a panel-median H >= 75 occur
 PILOT_CHUNKS = v3.PILOT_CHUNKS
 MAX_CHUNK_CARDS = v3.MAX_CHUNK_CARDS
+MAX_STRUCK_ANCHORS = 3  # plan section 5: one pre-pilot defect scan strikes at most three anchors
 A1_VALID_SHARE = v3.A1_VALID_SHARE
 A5_FORMAT_SHARE = v3.A5_FORMAT_SHARE
 A11_MIN_VALID_CHUNKS = v3.A11_MIN_VALID_CHUNKS
@@ -541,6 +543,15 @@ def load_manifest(path: Path, expect: str) -> dict[str, Any]:
     twice = sorted(o for o, n in seen_plain.items() if n > 1)
     if twice:
         raise RefusedError(f"non-anchor cards in more than one chunk: {twice}")
+    struck = sorted(
+        o for o in {o for ch in chunks for o in ch["karten"]}
+        if (cards[o].get("anker") or {}).get("gestrichen")
+    )  # fmt: skip
+    if len(struck) > MAX_STRUCK_ANCHORS:
+        raise RefusedError(
+            f"{len(struck)} anchors struck ({struck}): the one defect scan strikes at most "
+            f"{MAX_STRUCK_ANCHORS}; more means the anchor set is rebuilt, not struck"
+        )
     bad_pairs = sorted(p for p, members in twins.items() if len(members) != 2)
     if bad_pairs:
         raise RefusedError(f"twin pair {bad_pairs}: every pair needs exactly two cards")
@@ -721,13 +732,30 @@ def load_stages(pa: PhasePaths, pb: PhasePaths | None) -> list[Stage]:
     return stages
 
 
-def restart_list(stages: Sequence[Stage]) -> list[str]:
-    """Instances above the tool-call limit that are not a fresh repeat: S8 (c), NEU_STARTEN."""
+def restart_list(
+    stages: Sequence[Stage],
+    cls: Mapping[str, Mapping[str, Any]] | None = None,
+    hits: Sequence[Mapping[str, Any]] = (),
+) -> list[str]:
+    """Instances above the tool-call limit that are not a fresh repeat: S8 (c), NEU_STARTEN.
+
+    A restart never hides a blindness violation (plan section 3 no. 2: an access makes the chunk
+    invalid, A2): an instance with ``guard_verstoss`` or with a counting reference hit is NOT
+    offered a restart, it stays in the evaluation as an A2 violation (stage_core counts it)."""
+    counting = {
+        (h["phase"], h["rater"], h["charge"])
+        for h in hits
+        if cls is not None and cls[h["id"]]["zaehlt"]
+    }
     out = []
     for st in stages:
         for key, meta in sorted(st.metas.items()):
-            if meta and meta["werkzeuge"] > TOOL_CALLS_MAX and not meta["frisch_wiederholt"]:
-                out.append(key if st.tag == "a" else f"pilot_b/{key}")
+            if not meta or meta["werkzeuge"] <= TOOL_CALLS_MAX or meta["frisch_wiederholt"]:
+                continue
+            rater, _, chunk = key.partition(":")
+            if meta["guard_verstoss"] or (f"pilot_{st.tag}", rater, int(chunk)) in counting:
+                continue
+            out.append(key if st.tag == "a" else f"pilot_b/{key}")
     return out
 
 
@@ -889,7 +917,7 @@ def stage_core(st: Stage, cls: Mapping[str, Mapping[str, Any]], hits: Sequence[M
     excluded: dict[str, set[int]] = {r: set() for r in raters}
     viol_chunks: dict[str, list[int]] = {r: [] for r in raters}
     grp = {"panel": 0, "x": 0}
-    n_hits = n_guard = n_tool = 0
+    n_hits = n_guard = n_tool = n_prior = 0
     meta_missing: list[str] = []
     n_out = 0
     for ch in st.man["chargen"]:
@@ -909,7 +937,8 @@ def stage_core(st: Stage, cls: Mapping[str, Mapping[str, Any]], hits: Sequence[M
             prior = log_inst[key]["a2_verstoesse_frueher"]
             total = prior + int(current)
             n_hits, n_guard, n_tool = n_hits + hit_n, n_guard + int(guard), n_tool + int(tool)
-            grp["x" if r == RATER_X else "panel"] += hit_n + int(guard) + int(tool)
+            n_prior += prior
+            grp["x" if r == RATER_X else "panel"] += hit_n + int(guard) + int(tool) + prior
             if current:
                 excluded[r].add(k)
             if total >= 1:
@@ -952,7 +981,8 @@ def stage_core(st: Stage, cls: Mapping[str, Mapping[str, Any]], hits: Sequence[M
     panel_meta_missing = [m for m in meta_missing if not m.startswith(f"{RATER_X}:")]
     known = n_out > 0 and not panel_meta_missing
     s8 = {"zaehlende_treffer": n_hits, "guard_verstoesse": n_guard,
-          "chargen_werkzeug_ungueltig": n_tool, "je_gruppe": grp,
+          "chargen_werkzeug_ungueltig": n_tool, "fruehere_verstoesse_wiederholter_chargen": n_prior,
+          "je_gruppe": grp,
           "meta_fehlt": sorted(meta_missing), "n_instanzen_mit_ausgabe": n_out,
           "schwelle_max": S8_MAX, "hinweis": S8_NOTE,
           "status": FAIL if count > S8_MAX else (OK if known else UNKNOWN)}  # fmt: skip
@@ -1259,6 +1289,10 @@ def stage_b_section(sa_passed: bool, sb: Stage | None, core_b: Mapping[str, Any]
              if o in agg_b and agg_a[o]["V3b"] is not None and agg_b[o]["V3b"] is not None]  # fmt: skip
     res = r1(pairs, draws)
     res["N"] = len(plc_a["plain"])
+    res["n_paare_mit_drei_ratern_beider_stufen"] = sum(
+        1 for o in plc_a["plain"]
+        if o in agg_b and agg_a[o]["n_rater"] == 3 and agg_b[o]["n_rater"] == 3
+    )  # fmt: skip
     base["R1"] = res
     je_rater: dict[str, Any] = {}
     for r in PANEL:
@@ -1287,15 +1321,17 @@ def analyse(
     """Stage 2. ``draws`` is only for tests; the command line always uses the plan's 2000."""
     draws = DRAWS if draws is None else draws
     hits_bytes, hits, stages = run_hits(pa, pb)
-    restarts = restart_list(stages)
-    if restarts:
-        raise RefusedError(
-            "NEU_STARTEN: re-run these chunks with a fresh instance (frisch_wiederholt true) "
-            f"before any S-value is produced: {', '.join(restarts)}"
-        )
     cls, classification = gate_classification(
         hits_bytes, hits, hits_file_bytes, classification_bytes, classification_sha256
     )
+    restarts = restart_list(stages, cls, hits)
+    if restarts:
+        raise RefusedError(
+            "NEU_STARTEN: re-run these chunks with a fresh instance (frisch_wiederholt true) "
+            "before any S-value is produced, and state a2_verstoesse_frueher in the run log: "
+            f"{', '.join(restarts)}. Only after the reference scan of the first output (hits, "
+            "classification) showed no counting hit and the first meta no guard violation."
+        )
     log = run_log_view(run_log, stages)
     sa, sb = stages[0], (stages[1] if len(stages) > 1 else None)
     old_rows, pooled_sha = v3._pinned_rows(old_ratings_path, "pooled", POOLED_SHA256, None)
@@ -1457,7 +1493,7 @@ def report(result: Mapping[str, Any]) -> str:
         "",
         "| Gate | Wert | Intervall | Schwelle | Status |",
         "|---|---|---|---|---|",
-        f"| R1 ICC(2,1) | {fmt(sb['R1']['icc21'])} (n = {sb['R1']['n']}); Anteil >= 15: {fmt(sb['R1'].get('anteil_ge15'))} "
+        f"| R1 ICC(2,1) | {fmt(sb['R1']['icc21'])} (n = {sb['R1']['n']}, davon mit drei Ratern in beiden Stufen: {sb['R1'].get('n_paare_mit_drei_ratern_beider_stufen', '-')}); Anteil >= 15: {fmt(sb['R1'].get('anteil_ge15'))} "
         f"| {fmt_ci(sb['R1']['ci95'])} | ICC >= {R1_ICC_MIN}, Anteil <= {R1_SHARE_MAX} | {disp(sb['R1']['status'])} |",
         "",
         *([f"R1: {sb['R1']['grund']}", ""] if sb["R1"].get("grund") else []),
@@ -1536,17 +1572,45 @@ def _guard_files(list_path: Path) -> list[Path]:
     return [files[k] for k in sorted(files)]
 
 
-def guard_arm(list_path: Path) -> dict[str, Any]:
-    """atime := mtime for every protected file, then record both. Only metadata is touched."""
+GUARD_BLIND_NOTE = (
+    "UNBEKANNT: die Zugriffsprobe zeigt hier keinen Lesezugriff (Dateisystem ohne atime-Update "
+    "oder anderes Geraet als die geschuetzten Dateien): 0 Verstoesse heisst NICHT, dass nichts "
+    "gelesen wurde, S8 stuetzt sich dann nur auf Referenzsuche und Werkzeugzahl."
+)
+
+
+def atime_canary(directory: Path) -> bool:
+    """Does a read move the atime of a file armed like the protected ones, on this filesystem?
+
+    A noatime or otherwise silent filesystem cannot show a read: the guard would then be blind,
+    so the state records the answer and ``guard-check`` says so (UNKNOWN, never covered)."""
+    with tempfile.NamedTemporaryFile(dir=directory, prefix=".guard_canary_") as fh:
+        fh.write(b"canary\n")
+        fh.flush()
+        mtime = os.stat(fh.name).st_mtime_ns
+        os.utime(fh.name, ns=(mtime, mtime))
+        Path(fh.name).read_bytes()
+        return os.stat(fh.name).st_atime_ns != mtime
+
+
+def guard_arm(list_path: Path, canary_dir: Path | None = None) -> dict[str, Any]:
+    """atime := mtime for every protected file, then record both (and whether a read shows).
+
+    Only metadata of the protected files is touched. The canary file lives in ``canary_dir``
+    (default: the directory of the list) and is deleted at once."""
+    files = _guard_files(list_path)
+    where = canary_dir or list_path.resolve().parent
     entries = []
-    for f in _guard_files(list_path):
+    for f in files:
         mtime = f.stat().st_mtime_ns
         os.utime(f, ns=(mtime, mtime))
         st = f.stat()
         entries.append(
             {"pfad": f.as_posix(), "mtime_ns": st.st_mtime_ns, "atime_ns": st.st_atime_ns}
         )
-    return {"schema": SCHEMA_GUARD, "dateien": entries}
+    same_fs = all(f.stat().st_dev == where.stat().st_dev for f in files)
+    return {"schema": SCHEMA_GUARD, "dateien": entries,
+            "lesezugriff_sichtbar": atime_canary(where) if same_fs else None}  # fmt: skip
 
 
 def guard_check(state: Any) -> list[str]:
@@ -1626,6 +1690,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             state = guard_arm(a.list_file)
             a.out.write_bytes(dumps(state).encode("utf-8"))
             print(f"Zugriffsprobe scharf: {len(state['dateien'])} Dateien")
+            if state["lesezugriff_sichtbar"] is not True:
+                print(GUARD_BLIND_NOTE)
             return 0
         if a.cmd == "guard-check":
             try:
@@ -1635,6 +1701,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             bad = guard_check(state)
             print("\n".join(bad))
             print(f"{len(bad)} Verstoesse")
+            if state.get("lesezugriff_sichtbar") is not True:
+                print(GUARD_BLIND_NOTE)
             return 1 if bad else 0
         pa, pb = _paths(a)
         if a.cmd == "hits":
