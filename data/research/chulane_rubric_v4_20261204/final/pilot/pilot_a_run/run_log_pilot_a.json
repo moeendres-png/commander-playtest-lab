@@ -1,0 +1,76 @@
+{
+  "a8_abweichungen": [
+    {
+      "description": "Previous lead session terminated mid-run during an earlier Pilot P-A attempt due to harness usage-limit (quota exhaustion); temporary outputs were never committed to the repository (0/21 files present on repo/branch), never inspected, never reconstructed, and never adopted.",
+      "id": "predecessor_session_quota_death",
+      "when": "before_start_of_this_run"
+    },
+    {
+      "description": "Complete unselective fresh execution of all 21/21 Pilot P-A batches (R1:1..7, R2:1..7, R3:1..7) on the unchanged Freeze commit 6641188c in 4 waves of <=6 isolated instances (0 retries within this run).",
+      "id": "full_clean_restart_pilot_a",
+      "when": "before_start_of_this_run"
+    }
+  ],
+  "date": "2026-12-05",
+  "environment_limits": [
+    "Subagent transcripts are not materialized on disk by the remote environment (UNKNOWN).",
+    "Filesystem atime guard-check is not evaluable on this VM filesystem (UNKNOWN).",
+    "Blindness rests on isolated one-way temporary directories, disabled MCP/subagent tools, 0 reference/popularity hits, 0 guide anchor leaks, and verbatim rule quotes (indication, not cryptographic proof)."
+  ],
+  "freeze_commit": "6641188c3bd43b563a030fd2d03fc75cfc6f40f5",
+  "manifest_sha256": "0b7546b304e32099d79e4a5de34197087e7f82244e6f44ee8ace2183a3b69034",
+  "panel_declaration": "Three independent high-tier instances (same model family, separate randomized batch compositions and orders per rater; explicitly not a multi-family or multi-tier panel). Exact session/model identifiers live only in dated #2108 comments.",
+  "phase": "pilot_a",
+  "pre_run_protocol_comment": "https://github.com/moeendres-png/commander-playtest-lab/issues/2108#issuecomment-7443965205",
+  "schema": "rating-v4-final-run-log-1",
+  "waves": [
+    {
+      "comment_id": 7444041731,
+      "instances": [
+        "R1:1",
+        "R1:2",
+        "R1:3",
+        "R1:4",
+        "R1:5",
+        "R1:6"
+      ],
+      "retries": 0,
+      "wave": 1
+    },
+    {
+      "comment_id": 7444137521,
+      "instances": [
+        "R1:7",
+        "R2:1",
+        "R2:2",
+        "R2:3",
+        "R2:4",
+        "R2:5"
+      ],
+      "retries": 0,
+      "wave": 2
+    },
+    {
+      "comment_id": 7444223157,
+      "instances": [
+        "R2:6",
+        "R2:7",
+        "R3:1",
+        "R3:2",
+        "R3:3",
+        "R3:4"
+      ],
+      "retries": 0,
+      "wave": 3
+    },
+    {
+      "instances": [
+        "R3:5",
+        "R3:6",
+        "R3:7"
+      ],
+      "retries": 0,
+      "wave": 4
+    }
+  ]
+}
