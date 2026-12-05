@@ -1,0 +1,152 @@
+{"oracle_id":"9b93ff69-f195-4d72-8e1d-574c3e53bca8","reason":"Sleep is a 4 mana sorcery that taps every creature one target player controls and keeps them tapped through that player's next untap step, so it works as a one-sided board tap for two turns. It is not a creature spell and has no ETB, so it triggers nothing with Chulane and it is not on the return loop. Its value is a single-opponent answer that scales weakly in a four-player pod.","confidence":"medium","uncertainty":"The value depends on how many creatures the target player has and on the rest of the deck's removal and tapper count, which I cannot see.","rule_claims":[{"quote":"Tap all creatures target player controls.","interaction":"tap_all_target_player","claim":"affects the creatures that player controls as Sleep resolves, one opponent only","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"4 mana sorcery, one-player board tap; dearer than most of its job","value":50}
+{"criterion":"F","note":"non-creature, no cast trigger or ETB; only board protection value","value":40}
+{"criterion":"T","note":"taps one opponent's whole board; single-player effect in a four-player pod","value":50}
+{"criterion":"R","note":"needs UU and four lands; useful only when the target has creatures","value":50}
+{"criterion":"K","note":"one-shot effect with nothing to repeat","value":25}
+{"criterion":"N","note":"two blue pips in a three-colour base; no symmetry","value":25}
+{"criterion":"H","note":"a reasonable one-opponent tap, no link to the engine","value":35}
+{"oracle_id":"793fe31a-2b11-49f8-9851-719469ad1726","reason":"Priests of Norn is a 3 mana 1/4 vigilance creature with infect and no ETB or other text. Casting it is a creature spell, so it triggers Chulane's draw, but the body has no function of its own and nothing to replay. Its infect damage is slow and the body is an ordinary blocker.","confidence":"medium","uncertainty":"Infect matters only if the table has poison pressure; the value of the body against this table is judged from the text alone.","rule_claims":[{"quote":"Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.","interaction":"cast_trigger","claim":"casting this creature draws one card with the commander out","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"3 mana body slightly above median size; no ETB; infect is slow","value":40}
+{"criterion":"F","note":"creature cast triggers Chulane; no ETB or replay function","value":35}
+{"criterion":"T","note":"infect damage to each opponent is slow; small effect per opponent","value":25}
+{"criterion":"R","note":"castable on time; a body is useful in most game states","value":60}
+{"criterion":"K","note":"plain body with no engine part","value":0}
+{"criterion":"N","note":"one white pip; a cheap body that dies to sweepers","value":25}
+{"criterion":"H","note":"ordinary infect blocker; small gain for the deck","value":25}
+{"oracle_id":"94688e25-28cb-45aa-95ea-0d6f547cae57","reason":"Matterbending Mage is a 3 mana 2/2 whose ETB returns up to one other target creature to its owner's hand, and it is a creature spell that triggers Chulane. Chulane's {3},{T} return can send it back to hand, so each recast draws a card and replays the bounce, which can hit an opponent's creature as well as one of yours. The loop costs six mana per cycle, so it is a slow engine rather than a free one.","confidence":"medium","uncertainty":"The loop's value depends on spare mana each turn and on whether there are creatures worth bouncing; the rules of the ETB target are read from the card text only.","rule_claims":[{"quote":"When this creature enters, return up to one other target creature to its owner's hand.","interaction":"etb_bounce_replay","claim":"each cast of this creature runs the bounce again","basis":"card_text"},{"quote":"Chulane's trigger resolves before the creature spell that caused it","interaction":"cast_trigger_timing","claim":"the cast draw resolves before the creature that caused it","basis":"guide_rule"}],"pattern_check":[{"rule_id":"bounce_any_creature_target","verdict":"correct"},{"rule_id":"cast_trigger_other_type","verdict":"irrelevant","why":"the X-cost clause is rarely live in this deck"},{"rule_id":"etb_own","verdict":"correct"}]}
+{"criterion":"E","note":"3 mana 2/2 with a tempo bounce ETB; above average for its job","value":60}
+{"criterion":"F","note":"cast trigger plus an ETB that Chulane's return can replay","value":70}
+{"criterion":"T","note":"bounces one creature of any opponent; tempo, not permanent removal","value":50}
+{"criterion":"R","note":"body always useful; ETB has targets in most games","value":65}
+{"criterion":"K","note":"own ETB replayed by the {3},{T} return; each loop costs mana","value":50}
+{"criterion":"N","note":"one blue pip; small body that dies to sweepers","value":25}
+{"criterion":"H","note":"tempo creature that becomes a repeatable bounce engine with Chulane","value":65}
+{"oracle_id":"dcb7e046-f01b-497c-88e5-57794eb30ce5","reason":"Canopy Vista is a green-white dual that taps for G or W and enters tapped unless you control two or more basic lands. It has no blue, no pain and no link to creatures, cast triggers or bounce, so it only fixes the two colours it makes. Its value is the untapped mana from mid-game on.","confidence":"medium","uncertainty":"Whether it enters tapped depends on the basic land count at the time it is played, which I cannot see; the colour needs come from the rest of the mana base.","rule_claims":[{"quote":"This land enters tapped unless you control two or more basic lands.","interaction":"conditional_enter","claim":"tapped early, untapped once two basics are out","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"dual of two deck colours, conditionally tapped, no pain","value":40}
+{"criterion":"F","note":"colours only; no link to casts, lands or bounce","value":35}
+{"criterion":"T","note":"a land; affects only you","value":0}
+{"criterion":"R","note":"makes both needed colours; tapped only in early turns","value":75}
+{"criterion":"K","note":"a land with no loop","value":0}
+{"criterion":"N","note":"may enter tapped early; no colour strain","value":10}
+{"criterion":"H","note":"a fixing dual in two of the deck's colours; modest gain","value":40}
+{"oracle_id":"b9110be0-3f0c-449b-8baf-689e92fdb8f0","reason":"Embrace the Paradox is a 5 mana blue-green instant that draws three cards and may put a land from hand onto the battlefield tapped. It is not a creature spell, so it triggers nothing, but it is real card gain plus ramp at instant speed. At five mana it is expensive for its card advantage.","confidence":"medium","uncertainty":"The land put-in is a plain ramp and does not feed the Chulane trigger; the value depends on the land count in hand.","rule_claims":[{"quote":"Draw three cards.","interaction":"draw_three","claim":"three cards for five mana at instant speed","basis":"card_text"},{"quote":"You may put a land card from your hand onto the battlefield tapped.","interaction":"land_from_hand","claim":"a land from hand enters tapped; it is not a land drop","basis":"card_text"}],"pattern_check":[{"rule_id":"land_extra_drop_or_from_hand","verdict":"correct"}]}
+{"criterion":"E","note":"five mana for three cards and a tapped land; fair, not efficient","value":50}
+{"criterion":"F","note":"non-creature; real card gain, but no trigger link","value":50}
+{"criterion":"T","note":"affects only you","value":25}
+{"criterion":"R","note":"draws are always useful; five mana is a late-game cost","value":60}
+{"criterion":"K","note":"one-shot draw with nothing to repeat","value":25}
+{"criterion":"N","note":"two colour pips, both in the deck; no symmetry","value":10}
+{"criterion":"H","note":"strong draw at instant speed, but the deck already has many draws","value":45}
+{"oracle_id":"60b36821-0fad-423c-98c4-f64d991719f3","reason":"Graypelt Refuge is a green-white dual that enters tapped, gains 1 life on entry and taps for G or W. It has no link to casts, bounce or lands beyond the colours it makes. It is a tapped dual with a small life gain.","confidence":"medium","uncertainty":"Its value depends on how many tapped lands the rest of the base already has.","rule_claims":[{"quote":"This land enters tapped.","interaction":"enter_tapped","claim":"it is tapped on the turn it enters","basis":"card_text"},{"quote":"When this land enters, you gain 1 life.","interaction":"etb_life","claim":"one life on entry","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"tapped dual with one life; same shape as the tapped dual reference","value":35}
+{"criterion":"F","note":"colours only; no link to casts or lands","value":25}
+{"criterion":"T","note":"a land; affects only you","value":0}
+{"criterion":"R","note":"makes both colours; tapped only on the turn it enters","value":75}
+{"criterion":"K","note":"a land with no loop","value":0}
+{"criterion":"N","note":"enters tapped; one minor life cost","value":50}
+{"criterion":"H","note":"a tapped dual in two deck colours; small gain","value":25}
+{"oracle_id":"d004b481-a1d5-459d-8282-76baa9d13652","reason":"Merfolk Spy is a 1 mana 1/1 creature with islandwalk; when it deals combat damage to a player, that player reveals a card at random from their hand. Casting it triggers Chulane's draw, which is its main contribution. The body is small and the random reveal is minor disruption.","confidence":"medium","uncertainty":"Islandwalk matters only against a table with Islands; the reveal effect's value depends on the opponent's hand.","rule_claims":[{"quote":"Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.","interaction":"cast_trigger","claim":"casting this creature draws one card with the commander out","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"1 mana 1/1 below average body; cheap cast trigger","value":30}
+{"criterion":"F","note":"cheap creature cast triggers Chulane; no ramp or replay","value":50}
+{"criterion":"T","note":"minor reveal to one opponent when it connects","value":25}
+{"criterion":"R","note":"castable turn one; a weak body is often dead late","value":40}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"one blue pip; a cheap body that dies to sweepers","value":25}
+{"criterion":"H","note":"cheap cast trigger with a weak body","value":35}
+{"oracle_id":"0895c9b7-ae7d-4bb3-af17-3b75deb50a25","reason":"Command Tower is an untapped land that taps for one mana of any colour in the commander's colour identity. With Chulane's three colours of green, white and blue, it makes every colour the deck needs, enters untapped and costs nothing beyond the land drop. It is the cleanest fixing a land can give this deck.","confidence":"medium","uncertainty":"It produces mana only while a commander is present; with Chulane out of play the land gives no mana. Whether the commander counts from the command zone is taken from the card's rulings.","rule_claims":[{"quote":"{T}: Add one mana of any color in your commander's color identity.","interaction":"commander_identity_mana","claim":"makes green, white or blue for this deck","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"untapped land making all three deck colours with no drawback","value":90}
+{"criterion":"F","note":"fixing only; no cast or bounce link","value":50}
+{"criterion":"T","note":"a land; affects only you","value":0}
+{"criterion":"R","note":"untapped and always makes a deck colour while the commander is out","value":95}
+{"criterion":"K","note":"a land with no loop","value":0}
+{"criterion":"N","note":"no notable cost","value":0}
+{"criterion":"H","note":"untapped three-colour fixing; the commander condition is the only limit","value":85}
+{"oracle_id":"a984db23-40ea-428d-829f-e944267280f8","reason":"Faerie Mastermind is a 2 mana 2/1 flash flier, a creature spell that triggers Chulane, and it draws a card whenever an opponent draws their second card in a turn. Its {3}{U} ability has each player draw, a symmetric repeatable card gain that costs four mana per use and helps the opponents as much as you. The flash flier is a cheap trigger with a mild draw sink.","confidence":"medium","uncertainty":"The opponent-draw trigger rarely fires in this deck; the symmetric ability's value depends on the table's hand sizes.","rule_claims":[{"quote":"Whenever an opponent draws their second card each turn, you draw a card.","interaction":"opponent_second_draw","claim":"pays only when an opponent draws twice in a turn","basis":"card_text"},{"quote":"{3}{U}: Each player draws a card.","interaction":"symmetric_draw","claim":"each activation gives every player a card","basis":"card_text"}],"pattern_check":[{"rule_id":"symmetric_benefit","verdict":"correct"}]}
+{"criterion":"E","note":"2 mana flash flier with a draw sink; above average for its job","value":60}
+{"criterion":"F","note":"cheap creature trigger; symmetric draw is off-plan","value":50}
+{"criterion":"T","note":"each player draws, so the three opponents gain too","value":50}
+{"criterion":"R","note":"flying body with flash is useful in most game states","value":60}
+{"criterion":"K","note":"repeatable draw for four mana each, symmetric","value":50}
+{"criterion":"N","note":"symmetric draw helps the opponents; one blue pip","value":40}
+{"criterion":"H","note":"flash flier with a symmetric sink; modest gain","value":45}
+{"oracle_id":"b21d6482-1b3a-47e6-98a5-3067f5f3818b","reason":"Aether Gale is a five mana blue sorcery that returns six target nonland permanents to their owners' hands. It is a whole-table reset that also returns your own creatures and Chulane itself if chosen, and it needs six legal targets to be cast. It triggers nothing and it is not a repeatable engine.","confidence":"medium","uncertainty":"Its use depends on how many nonland permanents are on the table; with a small board it forces bad targets, which I judge from the rulings only.","rule_claims":[{"quote":"Return six target nonland permanents to their owners' hands.","interaction":"six_target_bounce","claim":"six nonland permanents of any owner return to hand","basis":"card_text"},{"quote":"You must choose six different legal targets in order to cast Aether Gale.","interaction":"six_targets_required","claim":"it cannot be cast with fewer than six legal targets","basis":"ruling_shown"}],"pattern_check":[{"rule_id":"bounce_any_creature_target","verdict":"correct"}]}
+{"criterion":"E","note":"five mana mass bounce with symmetric targets; overcosted for one effect","value":40}
+{"criterion":"F","note":"non-creature; returns own creatures, off-plan","value":25}
+{"criterion":"T","note":"a board reset that hits several opponents at once","value":75}
+{"criterion":"R","note":"needs six legal targets; often dead on a small board","value":40}
+{"criterion":"K","note":"one-shot effect with nothing to repeat","value":25}
+{"criterion":"N","note":"symmetric reset; hits own creatures and Chulane; UU pips","value":75}
+{"criterion":"H","note":"mass bounce that works against the creature engine","value":20}
+{"oracle_id":"845d80ee-1cd5-437a-90a5-40dcc657d3aa","reason":"Kinsbaile Aspirant is a one mana 2/1 creature with behold or a {2} tax, and it gets +1/+1 whenever another creature you control enters. Casting it is a creature spell that triggers Chulane, and each creature that returns and re-enters pumps it for a turn. The pump is a combat rider, not a real engine.","confidence":"medium","uncertainty":"The per-entry pump only matters in combat; the behold or {2} additional cost changes the cheapness of the trigger.","rule_claims":[{"quote":"Whenever another creature you control enters, this creature gets +1/+1 until end of turn.","interaction":"etb_other_creature","claim":"each creature entering under your control pumps it for the turn","basis":"card_text"}],"pattern_check":[{"rule_id":"etb_other_creature","verdict":"correct"}]}
+{"criterion":"E","note":"1 mana 2/1 with a combat rider; the extra cost cuts its value","value":45}
+{"criterion":"F","note":"cheap creature trigger; combat rider adds little","value":50}
+{"criterion":"T","note":"combat rider only; no effect on opponents","value":0}
+{"criterion":"R","note":"castable early; weak late and behold may be needed","value":50}
+{"criterion":"K","note":"small pump per entering creature; no real loop","value":25}
+{"criterion":"N","note":"one white pip; fragile body","value":25}
+{"criterion":"H","note":"cheap aggressive body with a small pump","value":30}
+{"oracle_id":"76f335d0-7f71-4b1a-b60d-73de954cbe2c","reason":"Skycloud Expanse is a white-blue filter land that enters untapped and makes W and U together for {1} and a tap. It needs another mana source to produce both colours, so it nets no extra mana, but it makes two colours in one tap. It has no link to casts or lands.","confidence":"medium","uncertainty":"Its value depends on having a spare mana source each turn; the land count of the rest of the base is not visible.","rule_claims":[{"quote":"{1}, {T}: Add {W}{U}.","interaction":"filter_cost","claim":"needs one other mana to make both colours","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"untapped two-colour filter that needs {1}; below a plain dual","value":35}
+{"criterion":"F","note":"colours only; no link to casts or lands","value":35}
+{"criterion":"T","note":"a land; affects only you","value":0}
+{"criterion":"R","note":"makes both colours, but only with {1} spent","value":50}
+{"criterion":"K","note":"a land with no loop","value":0}
+{"criterion":"N","note":"needs another mana source each tap; no pain","value":20}
+{"criterion":"H","note":"useful two-colour fixing; modest gain","value":30}
+{"oracle_id":"755bd5d8-67f1-4f24-a4e8-d98edf2f2e03","reason":"Finale of Revelation is an X UU sorcery that draws X cards and is exiled after it resolves. Cast for X, it costs X plus two, so it is flexible card advantage that scales late; the ten-plus mode is rarely live. It is not a creature spell and it triggers nothing.","confidence":"medium","uncertainty":"The value depends on how much mana is spare late; the X >= 10 mode needs a large graveyard and mana I cannot see.","rule_claims":[{"quote":"Draw X cards.","interaction":"x_draw","claim":"X cards for X plus two mana","basis":"card_text"},{"quote":"Exile Finale of Revelation.","interaction":"self_exile","claim":"it is a one-shot spell","basis":"card_text"}],"pattern_check":[{"rule_id":"untapper","verdict":"irrelevant","why":"untap only happens at X of 10 or more"}]}
+{"criterion":"E","note":"X plus two for X cards; flexible, fair for a late draw","value":60}
+{"criterion":"F","note":"non-creature card draw; no trigger link","value":50}
+{"criterion":"T","note":"affects only you","value":25}
+{"criterion":"R","note":"draws always useful; needs UU and spare mana","value":60}
+{"criterion":"K","note":"one-shot draw, exiled afterwards","value":25}
+{"criterion":"N","note":"two blue pips in a three-colour base","value":25}
+{"criterion":"H","note":"scalable draw; the deck already has many draws","value":40}
+{"oracle_id":"6c5b02eb-7829-436a-8555-fea200e4b67f","reason":"Oracle of Mul Daya is a 4 mana 2/2 creature whose text allows an additional land each turn and lets you play lands from the top of your library. Its casting triggers Chulane's draw, and the extra land drops and the top-of-library lands raise the deck's land profit on every turn. The body is weak, but the land payoff is repeatable.","confidence":"medium","uncertainty":"The value depends on how many land drops the deck can use; the land-from-top play is limited to the top card of the library and the timing of the main phase.","rule_claims":[{"quote":"You may play an additional land on each of your turns.","interaction":"extra_land_drop","claim":"one extra land drop each of your turns","basis":"card_text"},{"quote":"Doing so counts as one of your land plays for the turn.","interaction":"land_from_top","claim":"a land played from the top counts as a land play","basis":"ruling_shown"}],"pattern_check":[{"rule_id":"land_extra_drop_or_from_hand","verdict":"correct"}]}
+{"criterion":"E","note":"4 mana body below average; the land effect carries it","value":50}
+{"criterion":"F","note":"creature cast triggers Chulane; extra land drops and lands from top profit","value":80}
+{"criterion":"T","note":"affects only you","value":0}
+{"criterion":"R","note":"castable on time; the extra land is useful most turns","value":60}
+{"criterion":"K","note":"repeatable land value each turn on normal resources","value":60}
+{"criterion":"N","note":"one green pip; small body dies to sweepers","value":25}
+{"criterion":"H","note":"extra land drops and lands from top help this deck; solid","value":60}
+{"oracle_id":"ec1f6188-2516-46ac-8a03-7b7285b23a62","reason":"Celestial Purge is a two mana white instant that exiles one target black or red permanent. It is conditional removal: it does nothing against a green, white or blue target and never touches lands. It has no link to casts, lands or bounce.","confidence":"medium","uncertainty":"Its value depends entirely on whether the opponents play black or red permanents, which I cannot see.","rule_claims":[{"quote":"Exile target black or red permanent.","interaction":"colour_restricted_exile","claim":"only a black or red permanent is a legal target","basis":"card_text"},{"quote":"You can’t target a Swamp, a Mountain, or any other land with Celestial Purge","interaction":"land_not_target","claim":"lands are colourless and cannot be targeted","basis":"ruling_shown"}],"pattern_check":[]}
+{"criterion":"E","note":"two mana instant exile with a colour condition; fair when it has a target","value":40}
+{"criterion":"F","note":"non-creature, colour-restricted removal; no trigger link","value":25}
+{"criterion":"T","note":"answers one opponent's permanent when it has the right colour","value":35}
+{"criterion":"R","note":"often no legal target; situational","value":35}
+{"criterion":"K","note":"one-shot exile with nothing to repeat","value":25}
+{"criterion":"N","note":"one white pip; no other cost","value":10}
+{"criterion":"H","note":"conditional instant removal; small gain","value":30}
+{"oracle_id":"91363d71-eef0-48e8-9a68-8f363ff2790e","reason":"Tend the Sprigs is a three mana green sorcery that puts a basic land onto the battlefield tapped and, with seven or more lands, makes a 3/4 reach Treefolk token. The land comes from the library, not from the hand, so it is ramp that does not trigger Chulane, and the token is not a cast. It is a cultivate-style ramp with a late body.","confidence":"medium","uncertainty":"The token needs seven lands or Treefolk, which may be rare early; the value of the one land depends on the mana needs of the deck.","rule_claims":[{"quote":"Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.","interaction":"land_to_battlefield","claim":"one basic land enters tapped from the library","basis":"card_text"},{"quote":"Things that put a creature onto the battlefield without casting it (tokens, flicker, reanimation) do not trigger it","interaction":"token_no_trigger","claim":"the Treefolk token does not trigger Chulane","basis":"guide_rule"}],"pattern_check":[{"rule_id":"land_onto_battlefield_effect","verdict":"correct"}]}
+{"criterion":"E","note":"three mana for one tapped land plus a late token; fair ramp","value":45}
+{"criterion":"F","note":"puts a land onto the battlefield; no trigger link","value":50}
+{"criterion":"T","note":"affects only you","value":25}
+{"criterion":"R","note":"castable on time; ramp is useful in most games","value":60}
+{"criterion":"K","note":"one-shot ramp with a late token","value":25}
+{"criterion":"N","note":"one green pip; no sweeper or symmetry cost","value":10}
+{"criterion":"H","note":"replaceable ramp with a late body; modest gain","value":35}
+{"oracle_id":"c96803dc-b69b-4fc3-a39b-1aad6d800e86","reason":"Narrow Escape is a three mana white instant that returns one permanent you control to hand and gains 4 life. Used on a creature, it protects it and makes it recastable, so Chulane's trigger can pay again once. It is a single one-shot effect with no repeatable part.","confidence":"medium","uncertainty":"Its value depends on having a creature worth saving and on the removal the table plays; the recast draw counts only if the creature is cast again.","rule_claims":[{"quote":"Return target permanent you control to its owner's hand. You gain 4 life.","interaction":"own_bounce_instant","claim":"one own permanent returns to hand and you gain 4","basis":"card_text"}],"pattern_check":[{"rule_id":"bounce_own_creature","verdict":"correct"}]}
+{"criterion":"E","note":"three mana protection and four life; below fair for its job","value":40}
+{"criterion":"F","note":"a saved creature can be recast for one more draw; otherwise no link","value":50}
+{"criterion":"T","note":"affects only you","value":25}
+{"criterion":"R","note":"situational; useful when a permanent of yours is threatened","value":40}
+{"criterion":"K","note":"one-shot save; nothing repeats","value":25}
+{"criterion":"N","note":"one white pip; no other cost","value":10}
+{"criterion":"H","note":"protective instant; situational gain","value":35}
+{"oracle_id":"b8ca5877-ac9e-4b15-8c23-c70f61b01895","reason":"Dryad Militant is a one mana hybrid green-white 2/1 that exiles every instant and sorcery card that would go to any graveyard. The body is a cheap creature trigger for Chulane, but the effect also exiles this deck's own instants and sorceries, so it works against part of the deck. It is a graveyard hate card with a self-cost.","confidence":"medium","uncertainty":"The hate value depends on whether opponents use graveyard or discard plans; the self-cost counts the deck's instants and sorceries as the card's own downside.","rule_claims":[{"quote":"If an instant or sorcery card would be put into a graveyard from anywhere, exile it instead.","interaction":"graveyard_exile_all","claim":"this deck's own instants and sorceries are exiled too","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"1 mana 2/1 body; the hate effect is a cost to this deck","value":40}
+{"criterion":"F","note":"cheap creature trigger; exiles own spells, off-plan","value":40}
+{"criterion":"T","note":"hits opponents' graveyard plans; small and situational","value":25}
+{"criterion":"R","note":"castable early; hate is situational","value":50}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"exiles own instants and sorceries; a clear self-cost","value":40}
+{"criterion":"H","note":"small body with a self-cost; low gain","value":20}
+{"oracle_id":"939e6f71-185e-41f2-9d54-72cce06f1dce","reason":"Thirst for Knowledge is a three mana blue instant that draws three cards and then discards two unless you discard an artifact. It is net one card for three mana, with a discard cost, and it is not a creature spell. It triggers nothing and does not repeat.","confidence":"medium","uncertainty":"The discard cost is small but real; the artifact exception depends on how many artifacts are in hand, which I cannot see.","rule_claims":[{"quote":"Draw three cards. Then discard two cards unless you discard an artifact card.","interaction":"net_draw","claim":"net one card for three mana unless artifacts are discarded","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"three mana for a net card; below average for card advantage","value":35}
+{"criterion":"F","note":"non-creature card gain; net one card, no trigger link","value":40}
+{"criterion":"T","note":"affects only you","value":25}
+{"criterion":"R","note":"usually useful as card selection; discard cost limits it","value":60}
+{"criterion":"K","note":"one-shot draw with nothing to repeat","value":25}
+{"criterion":"N","note":"one blue pip; discard two cards unless an artifact is discarded","value":25}
+{"criterion":"H","note":"a net card for three mana; the deck has many draws already","value":30}
