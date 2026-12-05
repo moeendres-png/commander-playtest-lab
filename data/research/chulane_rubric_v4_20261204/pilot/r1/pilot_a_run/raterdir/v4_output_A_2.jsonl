@@ -1,0 +1,152 @@
+{"oracle_id":"89f43e27-790b-4ca1-8ba7-0882b31e0783","reason":"A two-colour land for white and blue that always enters tapped and scries 1 when it enters. It fixes two of the deck's three colours but costs tempo on the turn it is played, and the scry is a minor rider. It has no link to Chulane's land drops beyond being a land card that the trigger can put onto the battlefield.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"This land enters tapped.","interaction":"tapped_entry","claim":"the land gives no mana on the turn it enters","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"tapped dual with scry 1, near Tranquil Cove","value":35}
+{"criterion":"F","note":"colours only, no plan link, like Tranquil Cove","value":35}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"two deck colours but tapped, like Selesnya Guildgate","value":75}
+{"criterion":"K","note":"no loop","value":0}
+{"criterion":"N","note":"enters tapped, as Tranquil Cove","value":50}
+{"criterion":"H","note":"filler tapped dual, small fixing gain","value":35}
+{"oracle_id":"0895c9b7-ae7d-4bb3-af17-3b75deb50a25","reason":"A land that enters untapped and taps for any colour of the commander's identity, so here green, white or blue with no cost or condition. It fixes all three colours from turn one and can be put onto the battlefield by Chulane's trigger like any land card. It has no other effect.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"{T}: Add one mana of any color in your commander's color identity.","interaction":"fixing","claim":"makes G, W or U untapped with Chulane as commander","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"untapped three-colour land with no cost, above Prairie Stream","value":95}
+{"criterion":"F","note":"good in any deck, like Prairie Stream","value":50}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"all three colours untapped always, like Prairie Stream","value":100}
+{"criterion":"K","note":"no loop","value":0}
+{"criterion":"N","note":"no tapped entry, no pain, no restriction","value":0}
+{"criterion":"H","note":"untapped land making all three colours, no condition","value":95}
+{"oracle_id":"377d9245-9a70-4e35-9ed1-308565fc1acc","reason":"A 3 mana artifact that taps to deal 1 damage to one player or planeswalker; the 3-damage mode needs two other named artifacts that this deck does not run, so that text is blank. One damage a turn to one opponent does very little in a 40-life four-player game, and it is a non-creature card that triggers nothing.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"It deals 3 damage instead if you control artifacts named Crown of Empires and Throne of Empires.","interaction":"dead_text","claim":"the upgrade needs two named artifacts the deck does not supply, so it is blank","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"3 mana for 1 damage a turn, near Divine Favor","value":10}
+{"criterion":"F","note":"non-creature card with no plan function","value":10}
+{"criterion":"T","note":"one damage to one opponent per turn, small","value":20}
+{"criterion":"R","note":"always castable but rarely matters","value":30}
+{"criterion":"K","note":"repeatable ping but negligible, no combo link","value":10}
+{"criterion":"N","note":"colourless, no exposure worth noting","value":10}
+{"criterion":"H","note":"wasted slot in this deck","value":5}
+{"oracle_id":"05d0b904-a680-4f2f-aaa1-e227a7fe7e79","reason":"A 2 mana 1/1 that gets a +1/+1 counter whenever another creature you control dies. The deck has no sacrifice plan, so the growth is a minor rider; what is left is a small creature spell that triggers Chulane once when cast. The body is below the median for its mana value.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Whenever another creature you control dies, put a +1/+1 counter on this creature.","interaction":"counter_rider","claim":"growth only when own creatures die, no card or mana gained","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"1/1 for 2, below body median","value":10}
+{"criterion":"F","note":"cast trigger at mana value 2 only, no function","value":35}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"weak body, rider rarely matters, below Runeclaw Bear","value":35}
+{"criterion":"K","note":"no repeatable value worth counting","value":5}
+{"criterion":"N","note":"cheap replaceable body, one pip, like Elvish Mystic","value":25}
+{"criterion":"H","note":"cheap cast trigger with no function","value":20}
+{"oracle_id":"e02740e6-3eba-4f82-831b-35a9f122f07f","reason":"A 4 mana 3/1 with infect and protection from artifacts and no other text. Alone it threatens one opponent with poison slowly and dies to most blockers; the deck has no infect support. It is a creature spell that triggers Chulane once, with a GG cost and a below-median body.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)","interaction":"infect","claim":"damage to players gives poison, which needs ten to win, so one creature is slow","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"3/1 for 4, below body median","value":10}
+{"criterion":"F","note":"cast trigger only at 4 mana, no function","value":25}
+{"criterion":"T","note":"lone infect attacker pressures one opponent slightly","value":20}
+{"criterion":"R","note":"often irrelevant, GG cost on time under half","value":25}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"GG strain plus a fragile 4 mana body","value":40}
+{"criterion":"H","note":"off-plan body that the deck would cut","value":10}
+{"oracle_id":"751321ac-af07-4b7e-976f-5bf4e4281470","reason":"A 3 mana colourless 2/2 whose only ability taps to pump an Assembly-Worker creature; without other Assembly-Workers it can only pump itself, which needs tapping and so is nearly blank. What remains is a median body and one Chulane cast trigger at 3 mana.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"{T}: Target Assembly-Worker creature gets +1/+1 until end of turn.","interaction":"dead_text","claim":"needs a creature type the deck does not supply, so it counts as blank","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"body at median for 3, plain body like Grizzly Bears","value":25}
+{"criterion":"F","note":"cast trigger only at 3 mana","value":30}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"vanilla-like body, like Runeclaw Bear","value":40}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"colourless, cheap body lost to sweepers","value":15}
+{"criterion":"H","note":"filler creature with no function","value":15}
+{"oracle_id":"0bc7f093-bef0-4f1a-852c-4b75ebf54838","reason":"A 2 mana artifact that taps for one mana of any colour in the commander's identity, so green, white or blue. It ramps from turn two to a turn-three Chulane on four mana and fixes all three colours. It is a non-creature card that triggers nothing, so it carries itself by mana alone.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"{T}: Add one mana of any color in your commander's color identity.","interaction":"fixing_ramp","claim":"one mana of G, W or U each turn","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"2 mana rock with full fixing, above Mind Stone","value":80}
+{"criterion":"F","note":"good in any deck, like Sol Ring","value":50}
+{"criterion":"T","note":"own-side mana only","value":25}
+{"criterion":"R","note":"useful early, weaker late, above Farseek","value":80}
+{"criterion":"K","note":"repeatable mana, no loop link","value":10}
+{"criterion":"N","note":"colourless, small artifact exposure","value":10}
+{"criterion":"H","note":"clean early ramp with three-colour fixing","value":70}
+{"oracle_id":"b1544f21-7e98-461b-aed5-e748b0168c52","reason":"A 1 mana instant that exiles any target creature; its controller gains life equal to its power. It answers any one opponent's creature at instant speed for one white pip, and can also exile an own creature in a pinch. It triggers nothing for Chulane and is rated on its removal function.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Exile target creature. Its controller gains life equal to its power.","interaction":"removal","claim":"unconditional exile of one creature, opponent gains some life","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"1 mana unconditional exile, Path to Exile rate","value":100}
+{"criterion":"F","note":"good in any deck, like Path to Exile","value":50}
+{"criterion":"T","note":"answers any one opponent's threat, like Path to Exile","value":50}
+{"criterion":"R","note":"never a bad draw, like Path to Exile","value":100}
+{"criterion":"K","note":"one-shot, like Path to Exile","value":25}
+{"criterion":"N","note":"one white pip only","value":10}
+{"criterion":"H","note":"cheapest clean answer to one creature","value":80}
+{"oracle_id":"3c87ea85-ca29-45a7-b5b2-758c62898b0a","reason":"A Forest Plains land that always enters tapped and taps for green or white; it can be cycled for {2} to draw a card when a land is not needed. The basic land types let effects that look for a Forest or Plains find it. It is otherwise a tapped two-colour land for the deck.","confidence":"high","uncertainty":"Whether the deck runs effects that search for a Forest or Plains card is not shown.","rule_claims":[{"quote":"Cycling {2} ({2}, Discard this card: Draw a card.)","interaction":"cycling","claim":"late it can be traded for a new card","basis":"card_text"},{"quote":"This land enters tapped.","interaction":"tapped_entry","claim":"no mana the turn it enters","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"tapped dual with cycling, above Tranquil Cove","value":40}
+{"criterion":"F","note":"colours plus cycling, like Tranquil Cove","value":35}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"tapped two colours, cycling late, like Selesnya Guildgate","value":75}
+{"criterion":"K","note":"no loop","value":0}
+{"criterion":"N","note":"enters tapped, as Tranquil Cove","value":50}
+{"criterion":"H","note":"acceptable tapped dual with late flexibility","value":40}
+{"oracle_id":"fa85c5a2-8e83-4624-a35a-a0bbf17ecbb4","reason":"A 2 mana instant that draws one card and can be flashed back for {2}{U} to draw another, so two cards for five mana over two casts. It is slow card advantage that does not trigger Chulane and competes with creature spells that draw a card while adding a body.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Flashback {2}{U}","interaction":"flashback","claim":"a second draw from the graveyard for three more mana","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"two cards for five mana, near Tethermage's Advantage","value":40}
+{"criterion":"F","note":"non-creature draw, slightly below Preordain","value":35}
+{"criterion":"T","note":"own-side cards only","value":25}
+{"criterion":"R","note":"instant draw is usually useful","value":65}
+{"criterion":"K","note":"one second use, nothing repeatable","value":20}
+{"criterion":"N","note":"one blue pip","value":10}
+{"criterion":"H","note":"weak draw compared with creature-based draw here","value":25}
+{"oracle_id":"00c0543c-2a1f-4425-8283-4062d74a1637","reason":"A 4 mana colourless 2/2 whose ETB puts a basic land onto the battlefield tapped, and which draws a card when it dies. Casting it triggers Chulane, and the {3},{T} return lets the ramp ETB be replayed with a new cast trigger each time. By C2 the fetched land cannot be used for the triggering land drop, but the land is already on the battlefield.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.","interaction":"etb_reuse","claim":"each recast after Chulane's return ramps again and triggers Chulane again","basis":"card_text"},{"quote":"When this creature dies, you may draw a card.","interaction":"death_draw","claim":"a sweeper still leaves a card","basis":"card_text"},{"quote":"{3}, {T}: Return target creature you control to its owner's hand.","interaction":"return","claim":"returns it for a replay","basis":"guide_rule"}],"pattern_check":[{"rule_id":"etb_own","verdict":"correct"},{"rule_id":"land_onto_battlefield_effect","verdict":"correct"}]}
+{"criterion":"E","note":"4 mana ramp body plus death draw, above Cultivate","value":55}
+{"criterion":"F","note":"replayable land ETB plus cast trigger, near Elvish Mystic","value":75}
+{"criterion":"T","note":"own-side resources only","value":25}
+{"criterion":"R","note":"colourless, useful early and late","value":80}
+{"criterion":"K","note":"own ETB replayed by the return, like Mistmeadow Council","value":50}
+{"criterion":"N","note":"colourless, loses little to sweepers","value":15}
+{"criterion":"H","note":"solid ramp creature that rewards replay","value":65}
+{"oracle_id":"e018773f-95b3-49a3-9674-6f04ddef2092","reason":"A 2 mana artifact that turns one mana into white and blue, so it nets one extra mana each turn and fixes two of the three colours. It cannot make green and needs another mana to use. It triggers nothing for Chulane and carries itself by ramp.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"{1}, {T}: Add {W}{U}.","interaction":"filter_ramp","claim":"net one extra mana per turn, in white and blue","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"2 mana rock netting one mana, near Mind Stone","value":70}
+{"criterion":"F","note":"good in any deck, like Sol Ring","value":50}
+{"criterion":"T","note":"own-side mana only","value":25}
+{"criterion":"R","note":"needs input mana, no green, like Farseek","value":70}
+{"criterion":"K","note":"repeatable mana, no loop","value":10}
+{"criterion":"N","note":"no green, needs a mana to activate","value":15}
+{"criterion":"H","note":"useful early ramp with partial fixing","value":60}
+{"oracle_id":"de6d0248-79f6-48df-bdca-8ce207b2ec08","reason":"A 2 mana 2/2 that can pay {G} and sacrifice itself to put a basic land onto the battlefield tapped. Its cast triggers Chulane, and later it converts into a land, which ramps toward the commander. Because it sacrifices itself it is not replayed by the return, and the activation costs one more mana.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"{G}, Sacrifice this creature: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.","interaction":"land_ramp","claim":"ramps one land but the creature is gone","basis":"card_text"}],"pattern_check":[{"rule_id":"land_onto_battlefield_effect","verdict":"correct"}]}
+{"criterion":"E","note":"2 mana creature ramp needing extra G, below Farseek","value":55}
+{"criterion":"F","note":"cheap creature spell that ramps, below Elvish Mystic","value":60}
+{"criterion":"T","note":"own-side ramp only","value":25}
+{"criterion":"R","note":"useful early, a body late, like Farseek","value":70}
+{"criterion":"K","note":"one-shot sacrifice, nothing repeats","value":10}
+{"criterion":"N","note":"cheap body, one pip, sacrifice saves it from sweepers","value":20}
+{"criterion":"H","note":"playable ramp creature, slower than better ones","value":50}
+{"oracle_id":"db27c686-e202-4b60-9a10-0a0fef25576c","reason":"A 4 mana Aura that stops the enchanted creature from untapping during its controller's untap step. It does not tap the creature, so an untapped target can still attack or block once, and abilities that do not need tapping still work. It is weak removal for one creature and triggers nothing for Chulane.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Enchanted creature doesn't untap during its controller's untap step.","interaction":"soft_removal","claim":"only locks a creature that is already tapped","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"4 mana partial lock, near Divine Favor","value":15}
+{"criterion":"F","note":"non-creature soft removal, like Pacifism","value":25}
+{"criterion":"T","note":"weak answer to one opponent's creature, below Pacifism","value":35}
+{"criterion":"R","note":"often fails against untapped or static threats","value":35}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"one pip, Aura can be undone by bounce","value":20}
+{"criterion":"H","note":"poor removal, a tuned deck cuts it","value":10}
+{"oracle_id":"28564d10-bfc5-4beb-b0e2-b9aa5c03f740","reason":"A 2 mana 2/1 whose ETB, if you control three or more creatures, returns a permanent card from your graveyard to hand. A creature deck often meets the condition by mid-game, and Chulane's {3},{T} return lets it be recast for a new cast trigger and another regrowth. Early or after a sweeper the condition can fail, which makes it a plain body.","confidence":"medium","uncertainty":"How often three creatures are present and how many good permanent cards are in the graveyard depends on the game.","rule_claims":[{"quote":"When this creature enters, if you control three or more creatures, return target permanent card from your graveyard to your hand.","interaction":"etb_reuse","claim":"each recast after the return can regrow another permanent card if the count holds","basis":"card_text"},{"quote":"If you don't control three or more creatures immediately after Dundoolin Weaver enters, its ability won't trigger.","interaction":"condition","claim":"it counts itself, so two other creatures are needed","basis":"ruling_shown"}],"pattern_check":[{"rule_id":"etb_own","verdict":"correct"}]}
+{"criterion":"E","note":"2 mana regrowth body with a condition, near Reclamation Sage","value":55}
+{"criterion":"F","note":"cheap cast trigger plus replayable card ETB","value":70}
+{"criterion":"T","note":"own-side card only","value":25}
+{"criterion":"R","note":"condition fails early and after sweepers","value":55}
+{"criterion":"K","note":"own ETB repeated by the return, like Mistmeadow Council","value":50}
+{"criterion":"N","note":"cheap body, one pip, like Elvish Mystic","value":25}
+{"criterion":"H","note":"good cheap value creature in a creature deck","value":55}
+{"oracle_id":"ec1f6188-2516-46ac-8a03-7b7285b23a62","reason":"A 2 mana instant that exiles one black or red permanent. Against opponents in those colours it is cheap, flexible removal for any permanent type; against green, white, blue or colourless threats it is dead. It triggers nothing for Chulane.","confidence":"medium","uncertainty":"Its value depends on how many opponents play black or red, which is not known.","rule_claims":[{"quote":"Exile target black or red permanent.","interaction":"colour_restricted_removal","claim":"dead against permanents of other colours and lands","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"cheap exile but colour restricted, below Reclamation Sage","value":45}
+{"criterion":"F","note":"non-creature narrow removal, near Counterspell","value":30}
+{"criterion":"T","note":"answers one permanent of some opponents, below Path","value":40}
+{"criterion":"R","note":"situational on opponents' colours, near Giant Growth","value":30}
+{"criterion":"K","note":"one-shot","value":25}
+{"criterion":"N","note":"one white pip","value":10}
+{"criterion":"H","note":"narrow answer, replaceable by flexible removal","value":25}
+{"oracle_id":"8e4dc1fc-e412-4aa3-8793-5c4abc598521","reason":"A 5 mana 4/4 trample with no other text. The body is above the median for its mana value, but it has no function for this deck beyond one Chulane cast trigger at a high cost, and the return gives it nothing to repeat.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)","interaction":"combat_keyword","claim":"a combat keyword, no card, mana or land effect","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"body above median at 5, plain body otherwise","value":35}
+{"criterion":"F","note":"cast trigger only at mana value 5","value":25}
+{"criterion":"T","note":"no effect beyond combat","value":0}
+{"criterion":"R","note":"vanilla body late, like Runeclaw Bear","value":40}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"5 mana body lost to sweepers, one pip","value":30}
+{"criterion":"H","note":"filler body, a tuned deck cuts it","value":15}
+{"oracle_id":"e3afc704-220f-498f-9eaa-0821b17dc24c","reason":"A 2 mana 1/1 that can be sacrificed at any time, with no mana cost, to put a basic land onto the battlefield tapped. Its cast triggers Chulane, it can block first and then become a land, and it ramps toward a turn-three commander. It is gone after use, so the return does not replay it.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.","interaction":"land_ramp","claim":"free activation at instant speed, also after blocking","basis":"card_text"}],"pattern_check":[{"rule_id":"land_onto_battlefield_effect","verdict":"correct"}]}
+{"criterion":"E","note":"2 mana creature ramp with free activation, near Farseek","value":70}
+{"criterion":"F","note":"cheap creature spell that ramps, below Elvish Mystic","value":65}
+{"criterion":"T","note":"own-side ramp, small chump-block value","value":25}
+{"criterion":"R","note":"useful early, chump blocker late, near Farseek","value":75}
+{"criterion":"K","note":"one-shot sacrifice","value":10}
+{"criterion":"N","note":"one pip, sacrifice dodges sweepers","value":15}
+{"criterion":"H","note":"efficient ramp creature for this plan","value":60}
+{"oracle_id":"a4630da0-fe9b-4ead-9621-eac4b7825c35","reason":"A 1 mana counterspell for spells not cast from their owner's hand (commanders from the command zone, flashback, copies), or for {1}{U}{U} a hard counter for any spell. The cheap mode is narrow but hits opposing commanders, and the full mode is a 3 mana Counterspell with heavy blue. It triggers nothing for Chulane.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Counter target spell [that wasn't cast from its owner's hand].","interaction":"narrow_counter","claim":"the 1 mana mode counters commanders and copies only","basis":"card_text"},{"quote":"A cleave cost is an alternative cost that's paid instead of the spell's mana cost.","interaction":"cleave","claim":"3 mana UU removes the restriction","basis":"ruling_shown"}],"pattern_check":[]}
+{"criterion":"E","note":"flexible but 3 mana for full mode, below Counterspell","value":55}
+{"criterion":"F","note":"counter with no plan link, like Counterspell","value":25}
+{"criterion":"T","note":"answers one spell of any opponent, below Counterspell","value":45}
+{"criterion":"R","note":"full mode always works but costs UU","value":60}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"UU in the full mode strains the base","value":25}
+{"criterion":"H","note":"playable interaction, replaceable","value":35}

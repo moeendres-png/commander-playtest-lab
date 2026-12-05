@@ -1,0 +1,152 @@
+{"oracle_id":"6588ea9a-658f-40d9-a64b-3a418ab81183","reason":"The enchantment makes a Clue whenever a nontoken creature you control dies, and a 1/1 token whenever you sacrifice a Clue. Chulane gives it no trigger, no ETB and no return credit, and it only pays off when creatures die, so it is slow in a deck that wants creature casts. Its card gain costs two more mana per Clue, which keeps it a conditional engine.","confidence":"medium","uncertainty":"How often creatures die in this pod decides the value; the token half needs a Clue sacrifice that costs mana.","rule_claims":[{"quote":"Whenever a nontoken creature you control dies, investigate.","interaction":"death_clue","claim":"each own nontoken creature death makes one Clue","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"3 mana enchantment; card gain only when creatures die","value":40}
+{"criterion":"F","note":"no creature trigger; Clue card gain is conditional","value":35}
+{"criterion":"T","note":"card gain for you only; no effect on opponents","value":25}
+{"criterion":"R","note":"dead early; needs creature deaths and mana to cash Clues","value":40}
+{"criterion":"K","note":"death triggers repeat, but each Clue costs two more mana","value":30}
+{"criterion":"N","note":"one green pip; enchantment, no sweeper exposure","value":25}
+{"criterion":"H","note":"conditional card gain; takes a slot from creature casts","value":35}
+{"oracle_id":"1c9e1f75-73f0-4846-b53f-458a0984b1bb","reason":"Legendary enchantment that makes every draw beyond the first in each draw step draw two cards. Each creature spell's Chulane draw therefore becomes two cards, with no mana per trigger after the four-mana cast. Its effect is pure card advantage on your side, so it competes for the slot of cheap engine pieces.","confidence":"medium","uncertainty":"UU at turn four is only about 47 percent on time; two copies would stack under the legendary ruling.","rule_claims":[{"quote":"If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.","interaction":"draw_doubling","claim":"each draw after the first in a draw step becomes two cards, including Chulane's draw","basis":"card_text"},{"quote":"every creature spell you cast draws one more","interaction":"chulane_draw_count","claim":"each creature spell's Chulane draw is doubled by this enchantment","basis":"guide_rule"}],"pattern_check":[]}
+{"criterion":"E","note":"4 mana, no body; doubles every draw, above most card draw","value":80}
+{"criterion":"F","note":"doubles Chulane's creature-spell draw; real card gain","value":85}
+{"criterion":"T","note":"own-side card advantage only","value":25}
+{"criterion":"R","note":"UU on time about half the time; useful whenever you draw","value":60}
+{"criterion":"K","note":"repeatable on every draw with no mana per trigger","value":75}
+{"criterion":"N","note":"two blue pips in a three-colour base","value":30}
+{"criterion":"H","note":"turns every creature spell into two cards; strong engine","value":80}
+{"oracle_id":"60033841-71c7-4370-a2bc-e570a5c100ea","reason":"Five-mana instant that gives your creatures +2/+2 until end of turn, or pumps one creature with reinforce from hand. It triggers nothing and does nothing on its own, and it needs creatures on the battlefield to matter. Its WW cost is hard to cast on time with the reference mana base.","confidence":"medium","uncertainty":"Reinforce discards the card for counters; value depends on how many creatures are out.","rule_claims":[{"quote":"Creatures you control get +2/+2 until end of turn.","interaction":"team_pump","claim":"only your creatures are pumped, temporarily","basis":"card_text"}],"pattern_check":[{"rule_id":"creature_dependent","verdict":"correct","why":"needs creatures on the battlefield to do anything"}]}
+{"criterion":"E","note":"5 mana team pump for one turn; weak for its cost","value":25}
+{"criterion":"F","note":"non-creature instant; no cast trigger link, no function","value":25}
+{"criterion":"T","note":"own-side temporary team boost","value":30}
+{"criterion":"R","note":"situational combat trick; WW at five mana","value":25}
+{"criterion":"K","note":"one-shot pump; reinforce is a single use","value":25}
+{"criterion":"N","note":"WW pips at five mana","value":25}
+{"criterion":"H","note":"a trick that does little for the plan","value":25}
+{"oracle_id":"b0d639cb-71d4-454f-9dd6-89cd7a59b702","reason":"Two-mana 2/2 whose ETB makes a Clue, which is a card for two more mana. The creature triggers Chulane on cast, and its ETB can be replayed when Chulane returns it for three mana and it is cast again, since the return credit belongs to a creature with its own ETB. The goad clause needs goaded creatures and does little here.","confidence":"medium","uncertainty":"The Clue ETB is card gain at two mana, so its value depends on spare mana.","rule_claims":[{"quote":"When this creature enters, investigate.","interaction":"etb_replay","claim":"its ETB makes a Clue; replayed when Chulane returns it and it is cast again","basis":"card_text"},{"quote":"Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.","interaction":"cast_trigger","claim":"casting it draws one card","basis":"card_text"}],"pattern_check":[{"rule_id":"etb_own","verdict":"correct"}]}
+{"criterion":"E","note":"2 mana body plus a Clue ETB; above a plain two-drop","value":60}
+{"criterion":"F","note":"cheap cast trigger plus an ETB worth replaying","value":65}
+{"criterion":"T","note":"card gain for you only","value":25}
+{"criterion":"R","note":"castable on turn 2; ETB works with no other cards","value":70}
+{"criterion":"K","note":"own ETB replayed by the three-mana return, at a price","value":50}
+{"criterion":"N","note":"one white pip; small body dies to sweepers","value":25}
+{"criterion":"H","note":"cheap creature with a useful ETB; good slot for this deck","value":60}
+{"oracle_id":"aa6723a2-75da-49f5-a1ba-cbfa82c55301","reason":"Untapped land that taps for colourless, or for one mana of your commander's colours at the cost of one extra mana. It makes the deck's three colours only through a filter, so it fixes slowly, and the commander counter clause applies only when the commander is cast from the command zone. It has no Chulane trigger and no landfall.","confidence":"medium","uncertainty":"Commander counters apply only after a command zone cast, which adds little in most games.","rule_claims":[{"quote":"{1}, {T}: Add one mana of any color in your commander's color identity.","interaction":"filter_fixing","claim":"coloured mana needs one extra mana","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"colourless land; coloured mana costs one extra mana","value":35}
+{"criterion":"F","note":"land with no landfall or bounce link","value":40}
+{"criterion":"T","note":"no table effect","value":0}
+{"criterion":"R","note":"colourless always; coloured needs another mana source","value":50}
+{"criterion":"K","note":"no loop; counters only from command zone casts","value":0}
+{"criterion":"N","note":"colourless mana in a three-colour base; filter cost","value":35}
+{"criterion":"H","note":"fixing land with a cost; useful but not a lever","value":40}
+{"oracle_id":"cfdd5dc6-593e-495a-8cfe-3a56b3c4c7df","reason":"Untapped land that taps for two colourless only once you control five lands. It makes no coloured mana, does nothing before the fifth land, and has no link to creature casts or land drops. In this three-colour deck it is little more than a late colourless mana source.","confidence":"medium","uncertainty":"Its value depends on reaching five lands, which the 36-land list makes likely only by mid-game.","rule_claims":[{"quote":"Activate only if you control five or more lands.","interaction":"land_count_gate","claim":"the ability works only with five lands controlled","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"colourless land; two mana only late","value":25}
+{"criterion":"F","note":"no link to creature casts, bounce or landfall","value":15}
+{"criterion":"T","note":"no effect on any table","value":0}
+{"criterion":"R","note":"dead until five lands; colourless only","value":35}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"colourless land strains a three-colour base","value":50}
+{"criterion":"H","note":"late colourless mana source; weak here","value":15}
+{"oracle_id":"635fe908-6f58-4c9e-ac55-0775a7c6f278","reason":"Three-mana 2/2 flier whose static adds 1 to your lifegain and gives +2/+2 at 25 life. It triggers Chulane on cast but has no ETB, so the return gives no credit, and the static adds little in most games. Its body is about a plain three-drop with evasion.","confidence":"medium","uncertainty":"The life-total clause matters only with lifegain, which the card block does not show the deck supplying.","rule_claims":[{"quote":"If you would gain life, you gain that much life plus 1 instead.","interaction":"lifegain_static","claim":"own lifegain is increased by one","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"3 mana 2/2 flier; static needs lifegain","value":35}
+{"criterion":"F","note":"cast trigger only; life static is a minor rider","value":35}
+{"criterion":"T","note":"own-side lifegain bonus only","value":25}
+{"criterion":"R","note":"a flier body is useful in most game states","value":60}
+{"criterion":"K","note":"no ETB, no return credit, no loop","value":0}
+{"criterion":"N","note":"one white pip; small body","value":25}
+{"criterion":"H","note":"playable flier; little plan link beyond the cast draw","value":35}
+{"oracle_id":"855353e2-b686-482a-b987-c6ae456f088c","reason":"Two-mana instant that returns any nonland permanent to hand; kicked for four total it also draws a card. It is a one-shot tempo answer to any opponent's permanent, and it can return your own creature so Chulane can recast it. It is not a creature and triggers nothing on its own.","confidence":"medium","uncertainty":"Returning an own creature gives a recast trigger only if it is cast again, which costs mana.","rule_claims":[{"quote":"Return target nonland permanent to its owner's hand. If this spell was kicked, draw a card.","interaction":"bounce_and_kicker_draw","claim":"single bounce at instant speed; the kicked version draws one card","basis":"card_text"}],"pattern_check":[{"rule_id":"bounce_any_creature_target","verdict":"correct","why":"instant bounce of any nonland permanent; one-shot"}]}
+{"criterion":"E","note":"2 mana instant bounce with optional card; above average removal","value":65}
+{"criterion":"F","note":"non-creature; kicker draw is real card gain","value":45}
+{"criterion":"T","note":"flexible answer to any one opponent's nonland permanent","value":50}
+{"criterion":"R","note":"usually has a target and works at instant speed","value":75}
+{"criterion":"K","note":"one-shot bounce; nothing repeats","value":25}
+{"criterion":"N","note":"one blue pip; no board cost","value":25}
+{"criterion":"H","note":"cheap flexible interaction that also draws when kicked","value":55}
+{"oracle_id":"bb7c069b-8d3f-4ba2-874b-8ec575fd6dd4","reason":"Two-mana enchantment: whenever you draw a card, you may have a target player mill a card. Each creature spell's Chulane draw fires it, so it is a free repeatable payoff per draw, under the per-draw rule C4. The payoff is a mill of one card that gains you no card, so its value stays small unless the mill matters in this game.","confidence":"medium","uncertainty":"A mill of one card is minor; whether it matters depends on the target's library and the length of the game.","rule_claims":[{"quote":"Whenever you draw a card, you may have target player mill a card.","interaction":"draw_payoff","claim":"each draw, including Chulane's, may mill one card","basis":"card_text"},{"quote":"every creature spell you cast draws one more","interaction":"chulane_draw_count","claim":"each Chulane draw fires this trigger","basis":"guide_rule"}],"pattern_check":[]}
+{"criterion":"E","note":"2 mana enchantment; mill one per draw is a small payoff","value":30}
+{"criterion":"F","note":"per-draw trigger from Chulane's draws; mill is minor","value":40}
+{"criterion":"T","note":"can mill one card of one player; small","value":25}
+{"criterion":"R","note":"may trigger often, but its payoff is small","value":40}
+{"criterion":"K","note":"pays per draw for free; capped by the minor payoff","value":60}
+{"criterion":"N","note":"one blue pip; enchantment with no board cost","value":25}
+{"criterion":"H","note":"small free payoff per draw; not a card","value":40}
+{"oracle_id":"ec1f6188-2516-46ac-8a03-7b7285b23a62","reason":"Two-mana white instant that exiles a target black or red permanent. Lands are colourless and cannot be targeted, so it answers only black or red nonland permanents, which may or may not be present. It triggers nothing, and its usefulness depends on the colours at the table.","confidence":"medium","uncertainty":"Whether a black or red target exists depends on the opponents' decks, which the card block does not show.","rule_claims":[{"quote":"Exile target black or red permanent.","interaction":"colour_restricted_exile","claim":"legal only against black or red permanents","basis":"card_text"},{"quote":"You can’t target a Swamp, a Mountain, or any other land with Celestial Purge","interaction":"land_exclusion","claim":"lands are colourless and cannot be targeted","basis":"ruling_shown"}],"pattern_check":[]}
+{"criterion":"E","note":"2 mana exile, but only black or red permanents","value":40}
+{"criterion":"F","note":"non-creature removal; no link to the plan","value":25}
+{"criterion":"T","note":"answers one opponent's black or red permanent","value":40}
+{"criterion":"R","note":"often blank unless a black or red target exists","value":35}
+{"criterion":"K","note":"one-shot exile","value":25}
+{"criterion":"N","note":"one white pip","value":25}
+{"criterion":"H","note":"conditional removal; helps only against some tables","value":30}
+{"oracle_id":"fe55f366-2996-4a4f-9b30-fc494cc80f87","reason":"Five-mana colourless artifact creature, 3/3, whose only text gives +2/+2, flying, first strike and trample while enchanted. The guide does not describe Auras as part of the plan, so the text is treated as blank (rule A2), leaving a plain 3/3 for five. It triggers Chulane on cast but has no ETB, so the return gives no credit.","confidence":"medium","uncertainty":"Whether the deck runs Auras is not stated; if it does, the body is better.","rule_claims":[{"quote":"As long as this creature is enchanted, it gets +2/+2 and has flying, first strike, and trample.","interaction":"aura_dependent","claim":"no bonus without an attached Aura","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"five-mana 3/3 body, below the median body at its cost","value":15}
+{"criterion":"F","note":"cast trigger only; aura text is dead here","value":25}
+{"criterion":"T","note":"a body without table effect","value":0}
+{"criterion":"R","note":"usually a useful body; no trick","value":50}
+{"criterion":"K","note":"no ETB, no return credit, no loop","value":0}
+{"criterion":"N","note":"five-mana body; sweeper exposure, no pips","value":25}
+{"criterion":"H","note":"plain body at five; weak for the plan","value":15}
+{"oracle_id":"b1544f21-7e98-461b-aed5-e748b0168c52","reason":"One-mana white instant that exiles target creature; its controller gains life equal to its power. It is unconditional creature removal at the cheapest cost, so it answers any single opponent's threat at instant speed. It triggers nothing and is good in any deck.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Exile target creature. Its controller gains life equal to its power.","interaction":"exile_and_lifegain","claim":"exiles one creature at instant speed; its controller gains life equal to its last known power","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"1 mana unconditional exile; best the format offers for this job","value":100}
+{"criterion":"F","note":"good in any deck; no link to the plan","value":50}
+{"criterion":"T","note":"flexible answer to any one opponent's threat","value":50}
+{"criterion":"R","note":"never a bad draw while a creature is on the board","value":100}
+{"criterion":"K","note":"one-shot exile","value":25}
+{"criterion":"N","note":"one white pip; life gained by the exiled creature's controller","value":25}
+{"criterion":"H","note":"cheap clean removal; strong insurance for the engine","value":75}
+{"oracle_id":"44c5f8e1-d9b8-4067-a60a-1ecc8bd11145","reason":"Two-mana 1/1 flier with an ETB scry 3. It triggers Chulane on cast as a cheap creature, and its scry can be replayed when Chulane returns it for three mana and it is cast again, but scry is card selection, not card gain. The body is very small.","confidence":"medium","uncertainty":"Scry 3 is a modest effect; its value depends on how much the deck needs to filter.","rule_claims":[{"quote":"When this creature enters, scry 3.","interaction":"etb_replay","claim":"the ETB scry 3 repeats if the creature is returned and cast again","basis":"card_text"}],"pattern_check":[{"rule_id":"etb_own","verdict":"correct","why":"own ETB scry 3, replayable by Chulane"}]}
+{"criterion":"E","note":"2 mana 1/1 flier with a modest scry ETB","value":40}
+{"criterion":"F","note":"cheap cast trigger; scry adds little to the plan","value":50}
+{"criterion":"T","note":"one-player effect only; no table impact","value":0}
+{"criterion":"R","note":"usually useful; scry is always available","value":50}
+{"criterion":"K","note":"scry ETB replayable at three mana per loop","value":35}
+{"criterion":"N","note":"one blue pip; fragile body","value":25}
+{"criterion":"H","note":"cheap flier that filters; modest for the plan","value":35}
+{"oracle_id":"a7b0d897-38c0-4f90-81e8-3c5b8d31a607","reason":"Three-mana 2/2 flash flier whose ETB taps one creature or untaps one, a tempo effect. It triggers Chulane on cast, and its ETB can be replayed when Chulane returns it for three mana and it is cast again. The tap or untap is minor, so its replay value is modest.","confidence":"medium","uncertainty":"The untap mode helps your own creatures; the tap mode is a tempo effect only.","rule_claims":[{"quote":"When this creature enters, choose one —","interaction":"etb_modal","claim":"one mode taps or untaps a target creature","basis":"card_text"},{"quote":"Flash","interaction":"flash_cast","claim":"can be cast at instant speed","basis":"card_text"}],"pattern_check":[{"rule_id":"etb_own","verdict":"correct","why":"own ETB modal: tap or untap"},{"rule_id":"untapper","verdict":"correct","why":"untap mode is a real option"}]}
+{"criterion":"E","note":"3 mana flash flier with a minor tap or untap ETB","value":50}
+{"criterion":"F","note":"cast trigger plus a replayable ETB","value":55}
+{"criterion":"T","note":"can tap one opponent's creature; flexible tempo","value":40}
+{"criterion":"R","note":"flier body always useful; ETB optional","value":60}
+{"criterion":"K","note":"own ETB replayed at three mana per loop; minor effect","value":40}
+{"criterion":"N","note":"one blue pip; small flier dies to sweepers","value":25}
+{"criterion":"H","note":"solid tempo creature; modest slot improvement","value":45}
+{"oracle_id":"a984db23-40ea-428d-829f-e944267280f8","reason":"Two-mana 2/1 flash flier. Its draw trigger fires only on an opponent's second draw in a turn, so it needs that event to pay. Its four-mana ability makes each player draw, so it gives three opponents cards along with you; the ability is the only repeatable part.","confidence":"medium","uncertainty":"The symmetric draw helps opponents as much per player; the net value depends on the table state.","rule_claims":[{"quote":"{3}{U}: Each player draws a card.","interaction":"symmetric_draw","claim":"every player draws, including opponents","basis":"card_text"},{"quote":"Whenever an opponent draws their second card each turn, you draw a card.","interaction":"opponent_second_draw","claim":"the draw trigger fires only on an opponent's second draw in a turn","basis":"card_text"}],"pattern_check":[{"rule_id":"symmetric_benefit","verdict":"correct","why":"each player draws, so opponents benefit too"}]}
+{"criterion":"E","note":"2 mana flier; repeatable draw at four mana for all","value":50}
+{"criterion":"F","note":"cast trigger; draw ability is symmetric, not own-side","value":50}
+{"criterion":"T","note":"every player draws; scales with the table","value":50}
+{"criterion":"R","note":"flier useful early; draw ability needs four spare mana","value":60}
+{"criterion":"K","note":"repeatable draw at a mana price per loop","value":50}
+{"criterion":"N","note":"symmetric draw helps opponents; one blue pip","value":50}
+{"criterion":"H","note":"symmetric card draw; does not favour the plan","value":40}
+{"oracle_id":"096a878e-cff0-430a-90b5-031ecb9bfe1b","reason":"Two-mana legendary 2/2 hybrid creature. The other creatures you control gain hexproof from each of their colours, and its tap ability makes a creature all colours. The hexproof shields your creature engine from targeted removal, not from sweepers. It triggers Chulane on cast.","confidence":"medium","uncertainty":"Hexproof does not stop sweepers; its value depends on opponents using targeted removal.","rule_claims":[{"quote":"Each other creature you control has hexproof from each of its colors.","interaction":"board_hexproof","claim":"other own creatures cannot be targeted by opponents","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"2 mana board protection; cheap for its effect","value":60}
+{"criterion":"F","note":"cast trigger plus protection for the creature engine","value":60}
+{"criterion":"T","note":"protects your own board only","value":25}
+{"criterion":"R","note":"static works whenever you have other creatures","value":60}
+{"criterion":"K","note":"no repeatable value or loop","value":0}
+{"criterion":"N","note":"one cheap body; hybrid cost is light","value":25}
+{"criterion":"H","note":"cheap protection for the creature plan","value":55}
+{"oracle_id":"15cc068c-f424-433e-b165-8457c62a4b35","reason":"Four-mana 2/4 flier with no other text. It triggers Chulane on cast and is otherwise a plain body with evasion. Its body is around the median for four mana, and nothing in its text adds to the plan.","confidence":"medium","uncertainty":"Evasion matters in a four-player pod only if the deck attacks.","rule_claims":[{"quote":"Flying","interaction":"keyword_only","claim":"the only text is the flying keyword","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"4 mana 2/4 flier; body at the median, no effect","value":25}
+{"criterion":"F","note":"cast trigger only; no function beyond the body","value":25}
+{"criterion":"T","note":"a body without table effect","value":0}
+{"criterion":"R","note":"usually useful as a body","value":50}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"one blue pip; sweeper exposure at four","value":25}
+{"criterion":"H","note":"plain flier; weak slot for this deck","value":20}
+{"oracle_id":"046f5783-cc7b-416a-8cf6-2bcef9c2cc1a","reason":"Bounce land that makes G and U, both deck colours, and enters tapped; on entry it returns a land you control to hand. It gives two mana for one land card and fixes two colours. A land returned to hand can be put back into play by Chulane's trigger, so it pairs with the land ability.","confidence":"medium","uncertainty":"With no other land out it returns itself, as the ruling shows; the combination hint is not described in the block.","rule_claims":[{"quote":"If this land enters the battlefield and you control no other lands, its ability will force you to return it to your hand.","interaction":"bounce_land_return","claim":"the return is mandatory; with no other land it returns itself","basis":"ruling_shown"},{"quote":"This land enters tapped.","interaction":"tapped_entry","claim":"the land enters tapped","basis":"card_text"}],"pattern_check":[{"rule_id":"bounce_own_land","verdict":"correct","why":"returns own land on entry; a tempo cost"}]}
+{"criterion":"E","note":"bounce land, two colours, tapped; two mana for one land","value":70}
+{"criterion":"F","note":"bounce returns a land Chulane can put back","value":85}
+{"criterion":"T","note":"fixing only; no effect on opponents","value":0}
+{"criterion":"R","note":"two deck colours, but tapped and needs another land","value":75}
+{"criterion":"K","note":"repeats land returns on each entry; costs tempo","value":50}
+{"criterion":"N","note":"enters tapped and returns a land","value":50}
+{"criterion":"H","note":"good fixing for the plan; enters tapped","value":60}
+{"oracle_id":"1232c461-643c-40a3-901e-09b665f817da","reason":"Two-mana 1/2 deathtouch creature that taps for G. It triggers Chulane on cast and ramps from turn three, a creature spell that makes mana. Chulane's return gives no credit since it has no ETB, and it dies to sweepers. One green pip is light.","confidence":"medium","uncertainty":"Mana creatures are removal-prone; its value depends on the number of cheap spells in hand.","rule_claims":[{"quote":"{T}: Add {G}.","interaction":"mana_creature","claim":"taps for one green mana","basis":"card_text"}],"pattern_check":[{"rule_id":"mana_creature_cheap","verdict":"correct","why":"two-mana creature with a mana ability"}]}
+{"criterion":"E","note":"2 mana creature making one green; ramp for two cost","value":70}
+{"criterion":"F","note":"cheap cast trigger plus ramp; below a one-drop mana creature","value":65}
+{"criterion":"T","note":"ramp on your side only","value":25}
+{"criterion":"R","note":"usually castable on time; deathtouch helps blocking","value":70}
+{"criterion":"K","note":"no ETB, so the return gives no credit","value":0}
+{"criterion":"N","note":"one green pip; sweeper exposure","value":25}
+{"criterion":"H","note":"solid early ramp for creature casts","value":55}
