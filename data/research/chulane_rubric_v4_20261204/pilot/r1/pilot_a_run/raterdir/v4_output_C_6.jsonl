@@ -1,0 +1,152 @@
+{"oracle_id":"8fcf50cd-e6d0-4516-850f-d42ee75dcc3a","reason":"Expedition Map is a colourless artifact that, for {2} and a sacrifice, finds any land card and puts it in hand, so it trades itself for one land card. It is not a creature, so it does not trigger Chulane, but the land it finds can be put onto the battlefield by Chulane's trigger later.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"You may find any land card, not just a basic land card.","interaction":"land_search","claim":"any land card can be found, including nonbasic lands","basis":"ruling_shown"}],"pattern_check":[]}
+{"criterion":"E","note":"Three mana in total for one land card; card-neutral, no body","value":30}
+{"criterion":"F","note":"No creature trigger; a land in hand feeds Chulane's put","value":40}
+{"criterion":"T","note":"Only my own resources, a land card for me","value":25}
+{"criterion":"R","note":"A land search is useful in nearly every game state","value":75}
+{"criterion":"K","note":"One-shot tutor, nothing to repeat","value":25}
+{"criterion":"N","note":"No pips and no real cost beyond the mana","value":0}
+{"criterion":"H","note":"Cheap land tutor, a fair filler that adds little to the plan","value":35}
+{"oracle_id":"53e88e64-6f82-4154-a66e-6aeb0154b368","reason":"Rule of Law limits every player to one spell per turn, which also stops Chulane from drawing on every creature spell beyond the first. It is symmetric and costs one white pip, so it hurts this deck's engine as much as the opponents' decks. Nothing in the deck's plan gains from it.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Each player can't cast more than one spell each turn.","interaction":"spell_limit_chulane","claim":"at most one creature spell per turn, so at most one Chulane draw per turn","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"Three mana for a symmetric hate effect; below average for its job","value":20}
+{"criterion":"F","note":"Caps creature casts at one per turn, which works against the plan","value":0}
+{"criterion":"T","note":"Affects every player at the table, the whole board","value":75}
+{"criterion":"R","note":"Situational; useful only against spell-heavy tables","value":25}
+{"criterion":"K","note":"No repeatable part and no link to a loop","value":0}
+{"criterion":"N","note":"Symmetric, one pip, and it caps this deck's own creature spells","value":75}
+{"criterion":"H","note":"It cripples the deck's casting plan and does not help it","value":0}
+{"oracle_id":"16629f59-bae8-4c19-bf50-443eb0ed6856","reason":"Felidar Retreat makes a 2/2 Cat token or pumps the team each time a land enters under my control, and both land drops and Chulane's land put count. It is not a creature spell, so the cast trigger does not apply, but each Chulane land put is a landfall payoff, which makes it a repeatable engine on normal resources.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Whenever a land you control enters,","interaction":"landfall_land_put","claim":"landfall triggers for lands entering by any means","basis":"card_text"},{"quote":"A landfall ability triggers whenever a land you control enters for any reason.","interaction":"landfall_land_put","claim":"Chulane's put of a land from hand also triggers landfall","basis":"ruling_shown"},{"quote":"then you may put a land card from your hand onto the battlefield.","interaction":"chulane_land_put","claim":"each creature spell can add a land that triggers landfall","basis":"card_text"}],"pattern_check":[{"rule_id":"landfall","verdict":"correct","why":"landfall trigger on every land entering under my control"}]}
+{"criterion":"E","note":"Four mana for a token or counter each land; repeatable, clearly fair","value":65}
+{"criterion":"F","note":"Landfall pays on Chulane's land puts; a land engine, not a creature","value":75}
+{"criterion":"T","note":"Makes tokens or counters for me only; own-side board","value":25}
+{"criterion":"R","note":"Useful while lands keep entering; weak late when none come","value":60}
+{"criterion":"K","note":"Repeatable per land on normal resources; a true engine","value":75}
+{"criterion":"N","note":"One white pip; enchantment survives sweepers, so the cost is small","value":25}
+{"criterion":"H","note":"Strong value engine for this deck; adds no cast trigger","value":70}
+{"oracle_id":"014d0bcd-b80f-4c43-8f00-f4c31e8f3370","reason":"Yargle is a vanilla 3/9 for five mana with a single blue pip, and it has no text of its own. Chulane's draw still happens when it is cast, and Chulane's return can bring it back for another cast, but nothing else follows from its text. Its body is one of the largest at its mana value, which keeps the rate near the top of the body line.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"(no rules text: a known fact, not missing data)","interaction":"vanilla_body","claim":"no abilities; its only deck role is the cast trigger and the body","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"Body at the top of its mana-value line; no effect for five mana","value":50}
+{"criterion":"F","note":"Only the cast trigger from Chulane; no ETB or other function","value":25}
+{"criterion":"T","note":"No effect on any opponent","value":0}
+{"criterion":"R","note":"Five-mana vanilla body; on-time castability only about 44 percent","value":40}
+{"criterion":"K","note":"No repeatable part and no loop","value":0}
+{"criterion":"N","note":"One blue pip and a body lost to sweepers at five mana","value":25}
+{"criterion":"H","note":"Large wall for five mana with no text; a weak slot filler","value":25}
+{"oracle_id":"046f5783-cc7b-416a-8cf6-2bcef9c2cc1a","reason":"Simic Growth Chamber enters tapped and must return a land I control to hand, then taps for G and U, both colours of the deck. The returned land can be put in again later, so the bounce gives back a land drop and feeds Chulane's land put. The tapped entry and the forced return are its costs.","confidence":"medium","uncertainty":"The forced return has no value when it is the only land out, as the ruling shows; the tapped entry costs tempo.","rule_claims":[{"quote":"This land enters tapped.","interaction":"tapped_entry","claim":"enters tapped every time","basis":"card_text"},{"quote":"When this land enters, return a land you control to its owner's hand.","interaction":"bounce_own_land","claim":"a land returns to hand and can be played or put in again later","basis":"card_text"},{"quote":"If this land enters the battlefield and you control no other lands, its ability will force you to return it to your hand.","interaction":"bounce_self_only_land","claim":"with no other land out, it must return itself","basis":"ruling_shown"}],"pattern_check":[{"rule_id":"bounce_own_land","verdict":"correct","why":"returns a land you control on entry"}]}
+{"criterion":"E","note":"Two mana from one land, with tapped entry and a forced return","value":65}
+{"criterion":"F","note":"Bounce land whose returned land feeds Chulane's land puts and landfall","value":90}
+{"criterion":"T","note":"Land; no effect on opponents","value":0}
+{"criterion":"R","note":"Both deck colours, but tapped and needs another land to bounce","value":75}
+{"criterion":"K","note":"Bounce happens once per entry; no loop","value":25}
+{"criterion":"N","note":"Enters tapped and forces a land back; no pips","value":50}
+{"criterion":"H","note":"Tapped bounce land in the two deck colours; helps land drops, costs tempo","value":60}
+{"oracle_id":"27a3aa64-1de7-4b0c-af23-52886e7d258a","reason":"Prismatic Undercurrents fetches up to X basic lands into hand when it enters, where X is the number of colours among my permanents, and lets me play an additional land each turn. Both fit the deck: lands in hand feed Chulane's put, and extra land drops trigger landfall. It is a non-creature, so it triggers nothing on its own.","confidence":"medium","uncertainty":"X depends on the colours among my permanents when it enters; typically two to three in this deck.","rule_claims":[{"quote":"search your library for up to X basic land cards, where X is the number of colors among permanents you control.","interaction":"vivid_fetch","claim":"X counts colours among permanents on entry; basics go to hand","basis":"card_text"},{"quote":"You may play an additional land on each of your turns.","interaction":"extra_land_drop","claim":"an extra land drop each turn, so more landfall triggers","basis":"card_text"}],"pattern_check":[{"rule_id":"land_extra_drop_or_from_hand","verdict":"correct","why":"extra land drop each turn"}]}
+{"criterion":"E","note":"Four mana for up to three basics to hand plus an extra land each turn","value":65}
+{"criterion":"F","note":"Extra land drops and lands in hand feed Chulane and landfall","value":75}
+{"criterion":"T","note":"Only my own resources; cards and land drops for me","value":25}
+{"criterion":"R","note":"Fetch depends on colours on entry; extra land plays help later","value":65}
+{"criterion":"K","note":"Repeatable extra land each turn, but a resource rather than an engine","value":50}
+{"criterion":"N","note":"One green pip, a deck colour; no other cost","value":0}
+{"criterion":"H","note":"Good ramp-and-land card for the plan, not a creature trigger","value":65}
+{"oracle_id":"937cb494-7dcb-4a40-b1e0-6e6b31f5c8a6","reason":"Captured Sunlight is a sorcery that cascades into a cheaper nonland spell I cast for free, and it gains 4 life, so it adds one card of value. It is not a creature spell, so the cascade is the only link: a creature it hits is cast and triggers Chulane once. Two coloured pips, both deck colours, make it a fair four-mana card.","confidence":"medium","uncertainty":"The cascade hit varies: a creature triggers Chulane, a non-creature has no link to the plan.","rule_claims":[{"quote":"Cascade triggers when you cast the spell, meaning that it resolves before that spell.","interaction":"cascade_timing","claim":"the cascade resolves before the Captured Sunlight itself","basis":"ruling_shown"},{"quote":"You may cast it without paying its mana cost.","interaction":"cascade_free_cast","claim":"a free cast of a creature still counts as a cast for Chulane","basis":"inferred_from_text"}],"pattern_check":[]}
+{"criterion":"E","note":"Four mana for a free spell from cascade and four life","value":70}
+{"criterion":"F","note":"Non-creature; a cascaded creature triggers Chulane once; neutral","value":50}
+{"criterion":"T","note":"Life and a card for me; no effect on opponents","value":25}
+{"criterion":"R","note":"Cascade almost always hits a spell; GW costs usually met","value":75}
+{"criterion":"K","note":"One-shot cascade; nothing to repeat","value":25}
+{"criterion":"N","note":"Two pips, both deck colours; a minor colour cost","value":25}
+{"criterion":"H","note":"Solid card advantage with a neutral fit; fair in this deck","value":55}
+{"oracle_id":"9b93ff69-f195-4d72-8e1d-574c3e53bca8","reason":"Sleep taps every creature one chosen opponent controls and keeps them tapped through that player's next untap step, so it is a two-turn board stop for one player. It is a sorcery with no creature link to Chulane. It needs UU, a double blue cost that this three-colour mana base meets only part of the time.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Tap all creatures target player controls.","interaction":"single_player_tap","claim":"affects only one chosen player's creatures, not every player","basis":"card_text"},{"quote":"Those creatures don't untap during that player's next untap step.","interaction":"next_untap","claim":"the tapped creatures stay tapped through one untap step","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"Four-mana sorcery; one player's board tapped for two turns, tempo only","value":40}
+{"criterion":"F","note":"No creature link; a non-creature with no Chulane function","value":25}
+{"criterion":"T","note":"Board effect on one chosen opponent; answers a board, one player only","value":55}
+{"criterion":"R","note":"Useful when an opponent has a board; weak in an empty-board game","value":50}
+{"criterion":"K","note":"One-shot effect; nothing to repeat","value":25}
+{"criterion":"N","note":"UU double blue strain in a three-colour base; no symmetry","value":40}
+{"criterion":"H","note":"Situational tempo card; modest, fair addition here","value":35}
+{"oracle_id":"531f78d5-5004-4b02-99c7-b390cb342fd9","reason":"Make a Stand is a three-mana instant that gives my creatures +1/+0 and indestructible until end of turn, which can save the creature engine from a destroy-based sweeper or a combat loss. It is not a creature, so it does not trigger Chulane. Its value depends on having creatures on the battlefield and open mana.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"creatures you control get +1/+0 and gain indestructible until end of turn.","interaction":"own_creatures_only","claim":"affects only my creatures; indestructible answers destroy effects","basis":"card_text"}],"pattern_check":[{"rule_id":"creature_dependent","verdict":"correct","why":"needs creatures you control on the battlefield"}]}
+{"criterion":"E","note":"Three-mana instant protection and pump; below a fair price","value":40}
+{"criterion":"F","note":"Protects the creature engine from destroy sweepers; non-creature","value":40}
+{"criterion":"T","note":"Own-side boost to my creatures, an anthem-like effect","value":30}
+{"criterion":"R","note":"Situational: needs creatures on the board and open mana","value":30}
+{"criterion":"K","note":"One-shot instant, nothing to repeat","value":25}
+{"criterion":"N","note":"One white pip, no other cost","value":25}
+{"criterion":"H","note":"Useful protection in a creature deck, but reactive and narrow","value":35}
+{"oracle_id":"f30aa897-7027-47e7-ae58-73cbc448c1f0","reason":"Environmental Scientist is a two-mana 2/2 whose enter trigger fetches a basic land into hand, and its cast draws a card through Chulane. Chulane's return can replay it, which repeats the land search and the cast trigger, so the ETB is worth more here. The land found by its ETB comes too late for the same cast's land put, so it feeds a later turn.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"When this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.","interaction":"etb_land_to_hand","claim":"a basic land goes to hand on each entry","basis":"card_text"},{"quote":"{3}, {T}: Return target creature you control to its owner's hand.","interaction":"chulane_return_replay","claim":"after the return, recasting it re-runs the ETB and the cast trigger","basis":"card_text"},{"quote":"a land found by its ETB comes too late for that trigger's land drop.","interaction":"etb_land_timing","claim":"the basic land from the ETB is available only for a later trigger","basis":"guide_rule"}],"pattern_check":[{"rule_id":"etb_own","verdict":"correct","why":"own ETB searches for a basic land to hand"}]}
+{"criterion":"E","note":"Two mana for a 2/2 plus a basic land card in hand; fair to good","value":60}
+{"criterion":"F","note":"Cheap creature trigger plus a useful ETB that Chulane can replay","value":60}
+{"criterion":"T","note":"Own-side resource: a land card for me only","value":25}
+{"criterion":"R","note":"Land to hand is useful in almost every game; G plus generic cost","value":70}
+{"criterion":"K","note":"Own ETB replayed by the {3},{T} return, at a high price per loop","value":50}
+{"criterion":"N","note":"One green pip; a cheap, replaceable creature","value":25}
+{"criterion":"H","note":"Good cheap creature for the loop; the search helps land drops","value":60}
+{"oracle_id":"63eed1f5-442f-433d-989c-397b88543162","reason":"Wary Farmer is a three-mana 3/3 whose end-step surveil 1 needs another creature to have entered under my control that turn. It is a creature spell, so Chulane draws for it, but the surveil is a minor rider and not a real function. Its body is above the median at its mana value, which places it in the body-line range.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"At the beginning of your end step, if another creature entered the battlefield under your control this turn, surveil 1.","interaction":"end_step_surveil","claim":"surveil 1 only when another creature entered under my control this turn","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"Three-mana 3/3 with a minor rider; body above median, no real effect","value":40}
+{"criterion":"F","note":"Cast trigger only; surveil is a minor rider, slightly off plan","value":30}
+{"criterion":"T","note":"No effect on any opponent","value":0}
+{"criterion":"R","note":"Usually useful as a body; hybrid cost is easy to cast","value":50}
+{"criterion":"K","note":"Surveil repeats only when a creature enters; a minor loop","value":20}
+{"criterion":"N","note":"Replaceable three-drop lost to sweepers; hybrid pips are light","value":25}
+{"criterion":"H","note":"Playable body with a small surveil; replacement level here","value":40}
+{"oracle_id":"765863c8-1be0-4bb1-9e9c-db7701cffde3","reason":"Lonely Sandbar is a blue land that enters tapped and taps for U, with cycling for U to draw a card. The cycling makes it useful after the land count is met, so it is not blank. Its one colour fits the deck, but the tapped entry costs tempo on the early turns.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"This land enters tapped.","interaction":"tapped_entry","claim":"enters tapped every time","basis":"card_text"},{"quote":"Cycling {U} ({U}, Discard this card: Draw a card.)","interaction":"cycling_draw","claim":"for U, discard it to draw a card","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"Tapped single-colour land with cycling; a real effect beyond colour","value":40}
+{"criterion":"F","note":"No link to the plan; a land with cycling only","value":35}
+{"criterion":"T","note":"Land; no effect on opponents","value":0}
+{"criterion":"R","note":"Makes the deck's blue; cycling keeps it useful when flooded","value":70}
+{"criterion":"K","note":"No repeatable part and no loop","value":0}
+{"criterion":"N","note":"Enters tapped; one blue pip, otherwise no strain","value":50}
+{"criterion":"H","note":"Fair blue land with cycling; replacement level here","value":40}
+{"oracle_id":"0bc7f093-bef0-4f1a-852c-4b75ebf54838","reason":"Arcane Signet is a two-mana artifact that taps for one mana of any colour in Chulane's identity, which is green, white and blue. It fixes all three colours of this deck and ramps toward the commander's {3} return and the land drops. It is not a creature, so it triggers nothing, and its cost has no colour.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"{T}: Add one mana of any color in your commander's color identity.","interaction":"commander_identity_mana","claim":"taps for one of W, G or U with Chulane in the identity","basis":"card_text"},{"quote":"If you don't have a commander, Arcane Signet's ability produces no mana.","interaction":"commander_required","claim":"it needs a commander to produce mana","basis":"ruling_shown"}],"pattern_check":[]}
+{"criterion":"E","note":"Two-mana rock with three deck colours; efficient ramp and fixing","value":75}
+{"criterion":"F","note":"Mana fixing and ramp; a non-creature, good in any deck","value":50}
+{"criterion":"T","note":"Mana for me only; own-side resource","value":25}
+{"criterion":"R","note":"Taps for a deck colour nearly every turn; rarely a bad draw","value":90}
+{"criterion":"K","note":"Mana each turn, but no loop or engine","value":25}
+{"criterion":"N","note":"Colourless cost, no pips, no real cost beyond the artifact","value":0}
+{"criterion":"H","note":"Strong fixing rock that smooths the three-colour base","value":65}
+{"oracle_id":"cde68428-0033-4ede-92f1-ab91de0a41fb","reason":"Rustic Clachan taps for white and enters untapped only if I reveal a Kithkin card from my hand, otherwise it enters tapped. The deck does not reliably supply that card, so it usually enters tapped. Its reinforce is a one-shot late counter, so the land is weak in this deck.","confidence":"medium","uncertainty":"How often the deck holds a Kithkin card early is not in the guide; if it does, the land is better.","rule_claims":[{"quote":"As this land enters, you may reveal a Kithkin card from your hand. If you don't, this land enters tapped.","interaction":"conditional_entry","claim":"enters untapped only when a Kithkin card is revealed","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"Usually tapped white land with a late reinforce; below a fair land","value":30}
+{"criterion":"F","note":"No link to the plan; colour only","value":25}
+{"criterion":"T","note":"Land; no effect on opponents","value":0}
+{"criterion":"R","note":"Makes white, but usually enters tapped; wrong colour timing","value":50}
+{"criterion":"K","note":"No loop; reinforce is one-shot","value":0}
+{"criterion":"N","note":"Usually enters tapped; a Kithkin condition the deck does not reliably meet","value":50}
+{"criterion":"H","note":"Weak land: usually tapped, one colour, a late counter","value":25}
+{"oracle_id":"339a7418-9a29-4eae-a3c2-ea590d175936","reason":"Imprisoned in the Moon is a three-mana blue Aura that turns an opponent's creature into a colourless land that taps for C and loses its other abilities. It answers a single threat at sorcery speed and leaves a mana source behind. It has no link to Chulane's creature casts, but a neutralised creature stops being a threat.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"loses all other card types and abilities.","interaction":"aura_removal","claim":"the enchanted permanent stops being a creature and loses its abilities","basis":"card_text"},{"quote":"At the time the permanent becomes enchanted, Imprisoned in the Moon causes it to lose all abilities except the noted mana ability.","interaction":"aura_ability_loss","claim":"abilities gained after enchanting still work normally","basis":"ruling_shown"}],"pattern_check":[]}
+{"criterion":"E","note":"Three-mana single-target answer that leaves a mana land behind","value":60}
+{"criterion":"F","note":"Aura with no creature link; no Chulane function","value":25}
+{"criterion":"T","note":"Answers one opponent's threat; a flexible one-target answer","value":50}
+{"criterion":"R","note":"Needs an opposing target; usually useful, can be undone","value":60}
+{"criterion":"K","note":"One-shot aura, nothing to repeat","value":25}
+{"criterion":"N","note":"One blue pip; needs a target and can be undone","value":25}
+{"criterion":"H","note":"Fair removal aura for this deck; a replacement-level answer","value":50}
+{"oracle_id":"5e316864-d55c-496f-8f46-773567896864","reason":"Broken Wings is a three-mana green instant that destroys one artifact, enchantment or creature with flying. It is a narrow one-for-one answer that is not a creature and has no link to Chulane. Its target types are common enough in a Commander pod to be useful in most games.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Destroy target artifact, enchantment, or creature with flying.","interaction":"narrow_removal","claim":"one target, from three narrow types","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"Three-mana instant with narrow targets; a fair one-for-one","value":45}
+{"criterion":"F","note":"No Chulane function; a non-creature removal spell","value":25}
+{"criterion":"T","note":"Answers one opponent's flyer, artifact or enchantment; narrow threat","value":40}
+{"criterion":"R","note":"Often has a target in this format; dead when none is out","value":45}
+{"criterion":"K","note":"One-shot removal, nothing to repeat","value":25}
+{"criterion":"N","note":"One green pip, a deck colour; no other cost","value":25}
+{"criterion":"H","note":"Solid narrow answer; a fair slot card","value":40}
+{"oracle_id":"10d1d6ca-95f8-48da-8798-37c8aadb1f1f","reason":"Detective of the Month is a three-mana blue 2/3 that makes a 2/2 token whenever I draw my second card each turn. With Chulane out, the first creature spell of my turn draws my second card, so the token comes once per turn. The body is ordinary, and the token needs Chulane on the battlefield.","confidence":"medium","uncertainty":"The token needs Chulane and a creature cast each turn; the Ascend unblocking matters only late.","rule_claims":[{"quote":"Whenever you draw your second card each turn, create a 2/2 white and blue Detective creature token.","interaction":"second_card_token","claim":"one token per own turn when the first creature spell draws card 2","basis":"card_text"},{"quote":"the first creature spell of your turn is card 2, the next is card 3.","interaction":"chulane_draw_count","claim":"Chulane's draw on the first creature spell is my second card","basis":"guide_rule"}],"pattern_check":[]}
+{"criterion":"E","note":"Three-mana body with a token each turn under Chulane; above fair","value":60}
+{"criterion":"F","note":"Second-card payoff with Chulane out; capped at 75 by rule C3","value":75}
+{"criterion":"T","note":"Token for me only; own-side board","value":25}
+{"criterion":"R","note":"Token needs Chulane on the battlefield; body usually useful","value":50}
+{"criterion":"K","note":"Once-per-turn token with Chulane out, on normal creature casts","value":50}
+{"criterion":"N","note":"One blue pip and a replaceable three-drop body","value":25}
+{"criterion":"H","note":"Good for the plan with Chulane; a bonus payoff, not a core piece","value":60}
+{"oracle_id":"1b2826ea-a3d5-4b8a-b362-0b0880d1cc48","reason":"Hedron Rover is a four-mana colourless 2/2 whose landfall gives it +2/+2 until end of turn, so it is a combat trick that fires on land drops and Chulane's land puts. It is a creature spell, so Chulane draws for it, but its body is below the median at its mana value and the pump lasts only a turn.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.","interaction":"landfall_pump","claim":"fires on each land entering, including Chulane's put","basis":"card_text"},{"quote":"It triggers whenever you play a land, as well as whenever a spell or ability puts a land onto the battlefield under your control.","interaction":"landfall_chulane_put","claim":"Chulane's land put triggers the pump","basis":"ruling_shown"}],"pattern_check":[{"rule_id":"landfall","verdict":"correct","why":"landfall pump on each land entering"}]}
+{"criterion":"E","note":"Four mana for a below-median 2/2 with a temporary pump","value":15}
+{"criterion":"F","note":"Cast trigger plus a combat-only landfall pump; minor function","value":35}
+{"criterion":"T","note":"No effect on any opponent","value":0}
+{"criterion":"R","note":"Vanilla-like 2/2 most turns; the pump is conditional","value":40}
+{"criterion":"K","note":"Pump repeats with land puts but adds no value","value":20}
+{"criterion":"N","note":"Colourless, but dies to any sweeper at four mana","value":25}
+{"criterion":"H","note":"Below-replacement body for four; little gain in this deck","value":20}
+{"oracle_id":"4288ba56-ddd0-4bd9-ba61-daf03e9f2d7f","reason":"Shore Lurker is a four-mana white 3/3 flier whose enter trigger is surveil 1, a minor rider. It is a creature spell, so Chulane draws for it, and a Chulane return replays the surveil and the cast trigger for three mana. The flier is solid combat value, but the ETB adds little to the loop.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"When this creature enters, surveil 1.","interaction":"etb_minor_reuse","claim":"a return and recast repeats only surveil 1","basis":"card_text"},{"quote":"{3}, {T}: Return target creature you control to its owner's hand.","interaction":"chulane_return_replay","claim":"the recast triggers Chulane's draw again","basis":"card_text"}],"pattern_check":[{"rule_id":"etb_own","verdict":"correct","why":"own ETB, but only surveil 1"}]}
+{"criterion":"E","note":"Four-mana 3/3 flier with a minor ETB; a fair body","value":45}
+{"criterion":"F","note":"Cast trigger and a minor ETB that a return can replay","value":35}
+{"criterion":"T","note":"Body only; no effect on any opponent","value":0}
+{"criterion":"R","note":"On-time castability about 57 percent; a usable flier","value":50}
+{"criterion":"K","note":"Replayed surveil only; no real loop","value":25}
+{"criterion":"N","note":"One white pip and a sweeper-exposed four-drop","value":25}
+{"criterion":"H","note":"Playable flier with a surveil; replacement level here","value":40}

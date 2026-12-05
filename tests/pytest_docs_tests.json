@@ -42,6 +42,7 @@
     "tests/unit/test_rating_v4_guide.py",
     "tests/unit/test_rating_v4_inputs.py",
     "tests/unit/test_rating_v4_pilot_a_result.py",
+    "tests/unit/test_rating_v4_round1_result.py",
     "tests/unit/test_rating_v4_rounds.py",
     "tests/unit/test_release_workflow_contract.py",
     "tests/unit/test_repository_tree_guard.py",

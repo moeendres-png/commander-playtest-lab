@@ -1,0 +1,152 @@
+{"oracle_id":"d7572f17-f85d-45c0-ac64-43aac760eafe","reason":"Circle of Protection: Blue is a 2-mana enchantment that, for {1} each time, prevents the next damage from a blue source to you this turn. It creates no creature, draws nothing and does not trigger Chulane. Its use is narrow, limited to blue damage sources, so it mainly answers one kind of threat at a four-player table.","confidence":"high","uncertainty":"","rule_claims":[],"pattern_check":[]}
+{"criterion":"E","note":"2 mana shield for one colour of damage; below average for its job","value":25}
+{"criterion":"F","note":"non-creature; no link to casts, lands or bounce","value":25}
+{"criterion":"T","note":"shields you from blue damage only; small effect","value":25}
+{"criterion":"R","note":"needs a blue damage source to matter; situational","value":25}
+{"criterion":"K","note":"no repeatable value loop and no combo link","value":0}
+{"criterion":"N","note":"one white pip; enchantment with no sweeper exposure","value":25}
+{"criterion":"H","note":"narrow shield; replacement level in this deck","value":25}
+{"oracle_id":"593caa15-e1d1-477f-bbb4-124d7a7b81f3","reason":"Mighty Leap is a 2-mana instant that gives a target creature +2/+2 and flying until end of turn. It is a combat trick with no draw, no ETB and no Chulane link, and it helps only the creature it targets. Its value depends on a creature already attacking or blocking.","confidence":"high","uncertainty":"","rule_claims":[],"pattern_check":[]}
+{"criterion":"E","note":"2 mana pump only; below average for its job","value":25}
+{"criterion":"F","note":"non-creature trick; no link to cast triggers or lands","value":25}
+{"criterion":"T","note":"own-side pump on one creature; little table impact","value":25}
+{"criterion":"R","note":"situational: needs combat to be useful","value":25}
+{"criterion":"K","note":"one-shot pump; nothing repeats","value":0}
+{"criterion":"N","note":"one white pip; instant with no sweeper exposure","value":25}
+{"criterion":"H","note":"combat-only trick; replacement level","value":25}
+{"oracle_id":"445bb343-9758-459b-970f-47f1705f1e55","reason":"Armored Cancrix is a 5-mana blue 2/5 with no rules text. Its only Chulane function is the draw from casting it as a creature spell; the body blocks and does nothing else. With the reference mana base it is castable on turn 5 about 44 percent of the time.","confidence":"high","uncertainty":"","rule_claims":[],"pattern_check":[]}
+{"criterion":"E","note":"5 mana vanilla 2/5; median body for its mana value, no effect","value":25}
+{"criterion":"F","note":"cast trigger only; mana value above 2","value":25}
+{"criterion":"T","note":"no effect on any opponent","value":0}
+{"criterion":"R","note":"a body that is usually useful and never more","value":50}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"one blue pip; a replaceable body in sweeper range","value":25}
+{"criterion":"H","note":"plain five-mana body; only the cast draw for the deck","value":25}
+{"oracle_id":"abcfcc71-77c0-46e7-93c3-726967946b12","reason":"Grizzled Outcasts is a 5-mana green 4/4 with no ETB; it transforms into a 7/7 when a turn passes with no spells cast. Its Chulane function is the draw from casting it as a creature spell. The flip is a board-state effect with no link to the plan, so it is a sizable body at a plain price.","confidence":"medium","uncertainty":"The transform depends on how many spells are cast each turn; the back face has its own trigger and is not cast.","rule_claims":[{"quote":"At the beginning of each upkeep, if no spells were cast last turn, transform this creature.","interaction":"transform_on_quiet_turn","claim":"flips only after a turn with no spells; it adds a body, not a card or a loop","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"5 mana 4/4 with a flip to 7/7; above median body, below fair price","value":35}
+{"criterion":"F","note":"cast trigger only; five mana is above the cheap cutoff","value":25}
+{"criterion":"T","note":"a body that adds nothing the table can feel","value":0}
+{"criterion":"R","note":"usually a useful body; one green pip","value":50}
+{"criterion":"K","note":"no repeatable part; flip is a board-state effect","value":0}
+{"criterion":"N","note":"one green pip; a body in sweeper range","value":25}
+{"criterion":"H","note":"solid five-mana body with no engine link","value":30}
+{"oracle_id":"12d617b1-c95b-4b1c-a586-ccfdf5898b03","reason":"Hexhaven Invigorator is a 4-mana 6/6 vigilance with GGGG in its cost. Whenever it is dealt damage, you may search for that many lands and put them onto the battlefield tapped, a land-onto-battlefield effect that fits Chulane's plan. The four green pips are a heavy strain on this three-colour base, so it is often stuck in hand early.","confidence":"medium","uncertainty":"With the reference base the four green pips are met on turn 4 only about 11 percent of the time; the damage trigger depends on combat.","rule_claims":[{"quote":"Whenever this creature is dealt damage, you may search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.","interaction":"damage_lands_onto_battlefield","claim":"each damage event can put that many lands onto the battlefield tapped; it is not a cast trigger","basis":"card_text"},{"quote":"Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.","interaction":"chulane_cast_trigger","claim":"casting this creature draws a card and may put a land from hand; the damage trigger is separate and does not fire on cast","basis":"card_text"}],"pattern_check":[{"rule_id":"land_onto_battlefield_effect","verdict":"correct","why":"the damage trigger puts lands onto the battlefield tapped"}]}
+{"criterion":"E","note":"4 mana 6/6 vigilance with a land effect; GGGG strain offsets it","value":50}
+{"criterion":"F","note":"cast trigger plus land-onto-battlefield on damage","value":60}
+{"criterion":"T","note":"large body deters attacks; no direct effect on opponents","value":25}
+{"criterion":"R","note":"four green pips leave it stuck on early turns","value":25}
+{"criterion":"K","note":"damage-triggered land search; no loop","value":25}
+{"criterion":"N","note":"GGGG colour strain and sweeper exposure at four mana","value":60}
+{"criterion":"H","note":"powerful body whose colour cost is often unmet","value":40}
+{"oracle_id":"7c709413-dacf-48af-8ac9-8f61b2699bf1","reason":"Sphere of the Suns is a colourless 2-mana artifact that enters tapped with three charge counters and taps for one mana of any colour per counter. It is finite three-mana ramp and fixing, so it helps the colour base a few times and then is gone. It does not trigger Chulane and has no loop.","confidence":"high","uncertainty":"","rule_claims":[],"pattern_check":[]}
+{"criterion":"E","note":"2 mana, enters tapped, three uses in total; fair but slow","value":45}
+{"criterion":"F","note":"non-creature ramp and fixing; slightly below the 50 rock anchor","value":40}
+{"criterion":"T","note":"adds only your own mana","value":25}
+{"criterion":"R","note":"any colour on demand once in play; reliable","value":75}
+{"criterion":"K","note":"charge counters run out; no loop","value":0}
+{"criterion":"N","note":"colourless, no sweeper exposure, minor tempo cost","value":5}
+{"criterion":"H","note":"useful fixing, but finite and tapped on entry","value":45}
+{"oracle_id":"1d7d9404-cad6-4c1a-bd47-7a31ebb2791c","reason":"Tangletrove Kelp is a 7-mana blue artifact creature 6/6 with ward 2. Its sacrifice ability, for {2}, draws a card, which is real card gain. Casting it draws one card through Chulane, but the 7 mana with a double blue pip means it is rarely on time.","confidence":"medium","uncertainty":"The Clue animation is dead text in this deck (rule A2); the value rests on the sacrifice draw and the 7-mana cost.","rule_claims":[{"quote":"{2}, Sacrifice this creature: Draw a card.","interaction":"sacrifice_draw","claim":"a card gain for 2 mana at the cost of the creature","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"7 mana 6/6 ward body; the sacrifice draw is the only real effect","value":30}
+{"criterion":"F","note":"cast trigger plus a sacrifice draw; seven mana is the drawback","value":55}
+{"criterion":"T","note":"ward body; no effect on opponents","value":25}
+{"criterion":"R","note":"UU at seven mana: late, rarely castable early","value":35}
+{"criterion":"K","note":"one-shot sacrifice draw; nothing repeats","value":25}
+{"criterion":"N","note":"seven mana with UU; large creature in sweeper range","value":50}
+{"criterion":"H","note":"a late card draw; competes with cheaper ones","value":30}
+{"oracle_id":"046f5783-cc7b-416a-8cf6-2bcef9c2cc1a","reason":"Simic Growth Chamber is a land that enters tapped, returns a land you control to hand on entry, and taps for G and U, both colours of the deck. The returned land can be played again as a land drop, so it gives an extra land drop in some turns and suits landfall. It is a tapped two-colour bounce land and does not trigger Chulane.","confidence":"medium","uncertainty":"With no other land in play it must return itself, so its value depends on having a land to return.","rule_claims":[{"quote":"When this land enters, return a land you control to its owner's hand.","interaction":"bounce_own_land","claim":"the entry ability returns a land you control; the returned land can be played again as a land drop","basis":"inferred_from_text"},{"quote":"This land enters tapped.","interaction":"enters_tapped","claim":"the land is tapped on entry, so its mana comes a turn later","basis":"card_text"}],"pattern_check":[{"rule_id":"bounce_own_land","verdict":"correct","why":"entry ability returns own land"}]}
+{"criterion":"E","note":"tapped two-colour land with a bounce; effect rated, tapped cost in N","value":55}
+{"criterion":"F","note":"bounce land whose replay adds a land drop; the plan profits from lands","value":80}
+{"criterion":"T","note":"land; nothing the table can feel","value":0}
+{"criterion":"R","note":"two deck colours; enters tapped and needs another land","value":70}
+{"criterion":"K","note":"one-shot return on entry; no repeatable part","value":25}
+{"criterion":"N","note":"tapped entry plus a land bounce cost","value":50}
+{"criterion":"H","note":"useful bounce land for this deck; tapped and one-shot","value":55}
+{"oracle_id":"2bfec482-be0d-4768-84e7-1c2c74ea1373","reason":"Journey to Nowhere is a 2-mana white enchantment: on entry it exiles target creature, and the creature returns if the enchantment leaves the battlefield. It is sorcery-speed creature removal with an enchantment weakness, and it does nothing for Chulane's trigger. It answers one opponent's creature at a time, which matters at a four-player table.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"When this enchantment enters, exile target creature.","interaction":"etb_exile","claim":"exiles one target creature on entry; the creature returns if the enchantment leaves","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"2 mana creature exile at sorcery speed; better than most of its job","value":75}
+{"criterion":"F","note":"non-creature removal; good in any deck, nothing special here","value":50}
+{"criterion":"T","note":"flexible answer to any one opponent's creature","value":50}
+{"criterion":"R","note":"answers a creature in almost every state; enchantment can be removed","value":75}
+{"criterion":"K","note":"one-shot exile; nothing repeats","value":25}
+{"criterion":"N","note":"one white pip; enchantment can be destroyed and the creature returns","value":25}
+{"criterion":"H","note":"a removal slot that is good and replaceable","value":50}
+{"oracle_id":"c2898bbd-82a4-4d26-b6ee-169b0ebe71b4","reason":"Into the Roil is a 2-mana blue instant that returns target nonland permanent to its owner's hand; kicked for {1}{U} more it also draws a card. It is one-shot interaction at instant speed. Returning your own creature lets a recast replay its ETB, but this card is not a creature spell and does not trigger Chulane.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Return target nonland permanent to its owner's hand. If this spell was kicked, draw a card.","interaction":"kicked_bounce_draw","claim":"a kicked cast bounces one nonland permanent and draws one card","basis":"card_text"}],"pattern_check":[{"rule_id":"bounce_any_creature_target","verdict":"correct","why":"bounces any nonland permanent and draws when kicked"}]}
+{"criterion":"E","note":"2 mana instant bounce with a late cantrip; above average for its job","value":60}
+{"criterion":"F","note":"non-creature; a recast of a returned creature triggers Chulane at most","value":50}
+{"criterion":"T","note":"answers any opponent's nonland permanent at instant speed","value":60}
+{"criterion":"R","note":"answers almost any permanent at instant speed; draw when kicked","value":75}
+{"criterion":"K","note":"one-shot bounce; nothing repeats","value":25}
+{"criterion":"N","note":"one blue pip; instant with no sweeper exposure","value":25}
+{"criterion":"H","note":"flexible instant with a late draw; replaceable bounce","value":55}
+{"oracle_id":"27a3aa64-1de7-4b0c-af23-52886e7d258a","reason":"Prismatic Undercurrents is a 4-mana green enchantment: on entry it searches for up to X basic lands into hand, where X is the number of colours among your permanents, and it lets you play an extra land each turn. The extra drops and the hand of basics feed Chulane's land put and land-drop plan. It does not trigger Chulane itself.","confidence":"medium","uncertainty":"X depends on the colours among permanents at the time of entry; the extra land each turn is an effect within the deck's normal resources.","rule_claims":[{"quote":"You may play an additional land on each of your turns.","interaction":"extra_land_drop","claim":"one extra land each turn while it is on the battlefield","basis":"card_text"},{"quote":"put a land card from your hand onto the battlefield.","interaction":"chulane_land_put","claim":"the basics fetched into hand are the land cards Chulane can put onto the battlefield","basis":"inferred_from_text"}],"pattern_check":[{"rule_id":"land_extra_drop_or_from_hand","verdict":"correct","why":"extra land each turn and a hand of basics"}]}
+{"criterion":"E","note":"4 mana: up to three basics to hand plus an extra land each turn","value":70}
+{"criterion":"F","note":"extra land drops and a land hand that feed Chulane's land put","value":75}
+{"criterion":"T","note":"own-side resources only","value":25}
+{"criterion":"R","note":"colour count is usually two or three by turn four; reliable","value":75}
+{"criterion":"K","note":"extra land drop repeats each turn on normal resources","value":60}
+{"criterion":"N","note":"one green pip; enchantment with no sweeper exposure","value":25}
+{"criterion":"H","note":"a land and card engine that suits this deck","value":70}
+{"oracle_id":"458d2b12-f578-4392-98d3-c3bc83f316c4","reason":"Port Town is a white-blue land that enters untapped if you reveal a Plains or Island card from your hand, and enters tapped otherwise; it taps for white or blue. Both colours are in the deck's identity, so it fixes the W and U of Chulane's cost. It does not trigger Chulane and has no loop.","confidence":"medium","uncertainty":"The untapped entry depends on holding a Plains or Island card, so it is often tapped on early turns.","rule_claims":[{"quote":"As this land enters, you may reveal a Plains or Island card from your hand. If you don't, this land enters tapped.","interaction":"conditional_enter","claim":"enters untapped only when a Plains or Island card is revealed from hand","basis":"card_text"},{"quote":"You may reveal any land card with either or both of the appropriate subtypes.","interaction":"reveal_any_basic_type","claim":"the revealed card can be any land with those subtypes, not only a basic","basis":"ruling_shown"}],"pattern_check":[]}
+{"criterion":"E","note":"untapped two-colour land when the reveal holds; tapped otherwise","value":65}
+{"criterion":"F","note":"a land good in any deck; nothing special in this plan","value":50}
+{"criterion":"T","note":"land; nothing the table can feel","value":0}
+{"criterion":"R","note":"two deck colours, untapped in most games from turn 3","value":90}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"conditional tapped entry; no coloured strain","value":15}
+{"criterion":"H","note":"useful W/U dual; the conditional entry is the cost","value":55}
+{"oracle_id":"2876e74f-a242-4995-9702-0b737a1ab67a","reason":"Psychosis Crawler is a 5-mana colourless artifact creature whose power and toughness equal the cards in your hand; it makes each opponent lose 1 life whenever you draw. With Chulane out, each creature spell draws, so each draw costs each opponent one life. The payoff is per draw and free to pay, so it grows with each creature cast.","confidence":"medium","uncertainty":"The body size depends on hand size, which is often small in a creature-heavy deck; the drain works only while it is on the battlefield.","rule_claims":[{"quote":"Whenever you draw a card, each opponent loses 1 life.","interaction":"draw_payoff_drain","claim":"each draw drains every opponent by one; Chulane's cast draw counts","basis":"card_text"},{"quote":"Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.","interaction":"chulane_draw_then_drain","claim":"casting a creature with Chulane out draws, which fires the drain","basis":"card_text"},{"quote":"If an effect causes you to draw multiple cards, Psychosis Crawler will trigger that many times.","interaction":"multi_draw","claim":"each draw triggers separately","basis":"ruling_shown"}],"pattern_check":[]}
+{"criterion":"E","note":"5 mana colourless body with a draw-drain; fair price","value":50}
+{"criterion":"F","note":"every creature cast with Chulane out draws and drains","value":75}
+{"criterion":"T","note":"drains each of three opponents per draw","value":50}
+{"criterion":"R","note":"castable on turn 5 about 45 percent of the time; body size varies","value":50}
+{"criterion":"K","note":"drain per draw repeats with each creature spell, free to pay","value":60}
+{"criterion":"N","note":"colourless artifact creature; sweeper exposure at five mana","value":25}
+{"criterion":"H","note":"a Chulane payoff in a body; hand-size dependent","value":55}
+{"oracle_id":"a984db23-40ea-428d-829f-e944267280f8","reason":"Faerie Mastermind is a 2-mana blue 2/1 flash flier; casting it as a creature spell triggers Chulane's draw. Its {3}{U} ability has each player draw a card, a symmetric effect that hands three opponents cards too. The opponent-draw trigger needs an opponent's second draw in a turn, which is rare in this deck.","confidence":"medium","uncertainty":"The symmetric ability gives opponents cards too; whether it is net positive depends on the board.","rule_claims":[{"quote":"{3}{U}: Each player draws a card.","interaction":"symmetric_draw","claim":"every player, including each opponent, draws one card per activation","basis":"card_text"}],"pattern_check":[{"rule_id":"symmetric_benefit","verdict":"correct","why":"each player draws, including opponents"}]}
+{"criterion":"E","note":"2 mana flash flier; symmetric mana sink, below average","value":40}
+{"criterion":"F","note":"2-mana cast trigger; the opponent-draw clause rarely fires","value":50}
+{"criterion":"T","note":"symmetric draw reaches all three opponents","value":50}
+{"criterion":"R","note":"usually a playable flier; flash helps","value":60}
+{"criterion":"K","note":"repeatable draw at four mana per loop","value":50}
+{"criterion":"N","note":"symmetric draw helps opponents; one blue pip","value":50}
+{"criterion":"H","note":"flexible but symmetric; roughly neutral overall","value":50}
+{"oracle_id":"95630a83-3699-4340-b3e5-17e81db1b82f","reason":"Hydro-Channeler is a 2-mana blue 1/3 whose mana can be spent only to cast instant or sorcery spells. It does not ramp creature spells and does not help Chulane's {3},{T} return. It is mostly a blocker with one blue pip.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Spend this mana only to cast an instant or sorcery spell.","interaction":"mana_restriction","claim":"mana from this creature cannot pay for a creature spell, so it gives no ramp for Chulane's creatures","basis":"card_text"}],"pattern_check":[{"rule_id":"mana_creature_cheap","verdict":"wrong","why":"mana is restricted to instants and sorceries; no creature ramp"}]}
+{"criterion":"E","note":"2 mana 1/3 body with restricted mana; below average","value":30}
+{"criterion":"F","note":"two-mana cast trigger; ramp restricted to instants and sorceries","value":40}
+{"criterion":"T","note":"own-side mana only","value":25}
+{"criterion":"R","note":"restricted mana is blank for creatures; body only","value":35}
+{"criterion":"K","note":"no loop; restricted mana","value":0}
+{"criterion":"N","note":"one blue pip; small body","value":25}
+{"criterion":"H","note":"mostly a blocker in this deck","value":30}
+{"oracle_id":"1a60dc0f-e387-4d28-8ff0-c3f1883d0c5d","reason":"Hamlet Captain is a 2-mana green 2/2 that gives other Humans +1/+1 when it attacks or blocks. Chulane is a Human Druid, so the buff works when Chulane attacks or blocks, but the buff is conditional on combat. Casting it draws through Chulane; it has no other function.","confidence":"medium","uncertainty":"The number of other Humans in the deck is not visible; the buff counts only in combat.","rule_claims":[{"quote":"Whenever this creature attacks or blocks, other Humans you control get +1/+1 until end of turn.","interaction":"human_buff","claim":"buffs Chulane when Chulane attacks or blocks; conditional on combat","basis":"card_text"},{"quote":"Legendary Creature — Human Druid","interaction":"commander_is_human","claim":"Chulane is a Human, so the buff can reach the commander","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"2 mana 2/2 with only a tribal buff; median body","value":25}
+{"criterion":"F","note":"two-mana cast trigger; a small Human buff on Chulane","value":45}
+{"criterion":"T","note":"no effect on any opponent","value":0}
+{"criterion":"R","note":"usually a playable 2/2; the attack buff is situational","value":50}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"one green pip; cheap, replaceable body","value":25}
+{"criterion":"H","note":"cheap creature with a Chulane buff; otherwise plain","value":35}
+{"oracle_id":"7060f2c8-fca0-4b7a-bddf-37682f434596","reason":"Whirler Rogue is a 4-mana blue 2/2 whose ETB creates two 1/1 flying Thopter tokens; it can also tap two artifacts to make a creature unblockable. Casting it triggers Chulane's draw. Returned by Chulane's {3},{T} ability and recast, its ETB makes two more Thopters each time, at 7 mana per replay, so it is a late engine.","confidence":"medium","uncertainty":"UU on turn 4 is met only about 47 percent of the time with the reference base.","rule_claims":[{"quote":"When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.","interaction":"etb_reuse","claim":"each recast after a return makes two more Thopters","basis":"card_text"},{"quote":"{3}, {T}: Return target creature you control to its owner's hand.","interaction":"chulane_return_replay","claim":"Chulane's ability returns this creature for 3 mana, so its ETB can be replayed by recasting it","basis":"card_text"}],"pattern_check":[{"rule_id":"etb_own","verdict":"correct","why":"ETB creates two flying Thopter tokens"}]}
+{"criterion":"E","note":"4 mana for three bodies, two of them flying; strong","value":70}
+{"criterion":"F","note":"strong ETB creature, replayable by Chulane and drawing on cast","value":75}
+{"criterion":"T","note":"two flying bodies affect several opponents' plans","value":50}
+{"criterion":"R","note":"UU strain on turn 4; usually useful once cast","value":60}
+{"criterion":"K","note":"return and recast loop costs 7 mana; repeatable only at high price","value":50}
+{"criterion":"N","note":"UU pips and three bodies in sweeper range","value":40}
+{"criterion":"H","note":"a strong creature the deck replays through its own ability","value":70}
+{"oracle_id":"e6555cca-e608-4c87-b835-9cd47fd1f543","reason":"Tireless Tracker is a 3-mana green 3/2 that investigates whenever a land you control enters, and gets a +1/+1 counter whenever you sacrifice a Clue. Chulane's land put and extra land drops both fire landfall, so each land becomes a Clue and each Clue can be cashed for a card. It is a card-advantage engine that runs on the deck's normal land flow.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"A landfall ability triggers whenever a land you control enters for any reason. It triggers whenever you play a land, as well as whenever a spell or ability puts a land onto the battlefield under your control.","interaction":"landfall_from_chulane","claim":"a land put onto the battlefield by Chulane triggers landfall","basis":"ruling_shown"},{"quote":"put a land card from your hand onto the battlefield.","interaction":"chulane_land_put","claim":"each creature cast with Chulane out may trigger landfall through this put","basis":"inferred_from_text"}],"pattern_check":[{"rule_id":"landfall","verdict":"correct","why":"investigates on each land entering"}]}
+{"criterion":"E","note":"3 mana creature with a Clue per land; among the best of its job","value":85}
+{"criterion":"F","note":"landfall payoff fed by Chulane's land put and extra land drops","value":90}
+{"criterion":"T","note":"own-side card advantage; no effect on opponents","value":25}
+{"criterion":"R","note":"castable on turn 3 about 73 percent of the time; useful most states","value":75}
+{"criterion":"K","note":"Clue sacrifice repeats with each land on normal resources","value":75}
+{"criterion":"N","note":"one green pip; a 3/2 body in sweeper range","value":25}
+{"criterion":"H","note":"a core engine piece for this deck","value":80}
+{"oracle_id":"ec49dfcf-d16d-4621-af4b-4a6f09043221","reason":"Runeclaw Bear is a 2-mana green 2/2 with no rules text. Its Chulane function is the draw from casting it as a creature spell; a cheap creature is a cheap trigger. The body is replacement level and is lost to sweepers at a low cost.","confidence":"high","uncertainty":"","rule_claims":[],"pattern_check":[]}
+{"criterion":"E","note":"2 mana vanilla 2/2; below average for its job","value":25}
+{"criterion":"F","note":"cheap creature; cast trigger at mana value 2 or less","value":50}
+{"criterion":"T","note":"no effect on any opponent","value":0}
+{"criterion":"R","note":"usually castable on turn 2 with one green pip; plain body","value":50}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"one green pip; cheap, replaceable body","value":25}
+{"criterion":"H","note":"a cheap Chulane trigger body and nothing more","value":35}

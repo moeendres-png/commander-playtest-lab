@@ -1,0 +1,152 @@
+{"oracle_id":"8973bd99-20f8-4867-90ef-50392147ee1b","reason":"According to the card text the ETB puts a Forest onto the battlefield (untapped, not a land drop), so a 3 mana 1/1 ramps by one land and the land stays if the body dies. It is a creature spell, so it triggers Chulane when cast, and the {3},{T} return replays the ETB for another Forest, a card and a land drop, but each loop costs about six mana. The value is solid ramp plus a cheap trigger.","confidence":"medium","uncertainty":"Depends on how many Forest cards stay in the library; with few left the search can find nothing.","rule_claims":[{"quote":"When this creature enters, search your library for a Forest card, put that card onto the battlefield, then shuffle.","interaction":"etb_ramp","claim":"each cast or replay puts a Forest onto the battlefield","basis":"card_text"},{"quote":"{3}, {T}: Return target creature you control to its owner's hand.","interaction":"etb_replay","claim":"return then recast replays the ETB and re-triggers Chulane at a high mana price","basis":"card_text"}],"pattern_check":[{"rule_id":"etb_own","verdict":"correct","why":"Own ETB puts a land onto the battlefield and the return can replay it."}]}
+{"criterion":"E","note":"3 mana 1/1 plus an untapped land, near Cultivate's ramp with a body","value":55}
+{"criterion":"F","note":"creature with a land-putting ETB the return can replay, below Shrieking Drake","value":75}
+{"criterion":"T","note":"ramp for me only, like Cultivate","value":25}
+{"criterion":"R","note":"useful early and late unless no Forest is left, near Kor Skyfisher","value":70}
+{"criterion":"K","note":"own ETB replay through the return, like Mistmeadow Council, pricey loop","value":50}
+{"criterion":"N","note":"one pip, small body, but the land stays after a sweeper","value":20}
+{"criterion":"H","note":"ramp body with a replayable land ETB, a good slot","value":70}
+{"oracle_id":"dfe1a112-97aa-4e81-8431-81552ba2cdcf","reason":"According to the card text this is an untapped land that taps only for colourless mana, with a {4} sink that adds counters and can animate it for one turn. It is not a creature spell and has no link to Chulane's cast trigger or the return, and colourless output strains a three-colour mana base. The sink is a real late-game use of spare mana, so it is not a dead slot.","confidence":"medium","uncertainty":"The late-game sink value depends on spare mana, and the strain from colourless output depends on the rest of the base.","rule_claims":[{"quote":"{T}: Add {C}.","interaction":"colourless_mana","claim":"makes none of the deck's colours","basis":"card_text"},{"quote":"Then you may have it become a 0/0 Elemental creature until end of turn.","interaction":"animation","claim":"becomes a creature only until end of turn and is never cast, so Chulane does not trigger","basis":"inferred_from_text"}],"pattern_check":[]}
+{"criterion":"E","note":"untapped colourless land with a mana sink, between Selesnya Guildgate and Reliquary Tower","value":30}
+{"criterion":"F","note":"no link to casts, hand lands or bounce, near Maze's End","value":20}
+{"criterion":"T","note":"late growing threat, but a land adds little at the table","value":10}
+{"criterion":"R","note":"colourless output hurts coloured costs like Reliquary Tower, the sink helps late","value":45}
+{"criterion":"K","note":"repeatable sink at four mana per use, no tie to the engine","value":25}
+{"criterion":"N","note":"colourless in a three-colour base like Reliquary Tower, exposed when animated","value":50}
+{"criterion":"H","note":"colourless utility land, a cut candidate in this mana base","value":30}
+{"oracle_id":"32fc8fa7-7e0a-4d4e-85cf-2f98b3fc6ecf","reason":"According to the card text this is a 2 mana 3/2 trampler with no other text, so it has no ETB for the return to replay. As a creature spell it is a cheap Chulane trigger (draw a card, maybe put a land), and its body is near the top of its mana value, but GG is a strain on a three-colour base. It carries itself only as a cheap trigger and body.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.","interaction":"cast_trigger","claim":"casting it draws a card and may put a land onto the battlefield","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"plain 3/2 trample body, better than Grizzly Bears but no effect","value":45}
+{"criterion":"F","note":"cheap cast trigger only, no ETB or ramp, below Elvish Mystic","value":45}
+{"criterion":"T","note":"plain body, no effect on opponents, like Grizzly Bears","value":0}
+{"criterion":"R","note":"GG hurts early castability, body usable any time, near Runeclaw Bear","value":40}
+{"criterion":"K","note":"no repeatable part, like Storm Crow","value":0}
+{"criterion":"N","note":"GG strain in three colours plus sweeper exposure of a cheap body","value":40}
+{"criterion":"H","note":"cheap trigger and a good body, but easily replaced","value":35}
+{"oracle_id":"ec96cde2-f1e6-495c-94e2-3e8ae79e556c","reason":"According to the card text this is a green-blue dual land that enters tapped and gains 1 life. It has no link to creature casts or the return, so it is plain fixing that costs tempo. Its colours are two of the deck's three, so it helps a strained three-colour base.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"This land enters tapped.","interaction":"tapped_entry","claim":"it costs tempo on the turn it is played","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"tapped dual with a small life gain, like Tranquil Cove","value":35}
+{"criterion":"F","note":"no link to the plan, like Tranquil Cove","value":35}
+{"criterion":"T","note":"one life for me only, no table effect","value":0}
+{"criterion":"R","note":"tapped but two of the deck's colours, like Selesnya Guildgate","value":75}
+{"criterion":"K","note":"no loop or combo link","value":0}
+{"criterion":"N","note":"always enters tapped, like Tranquil Cove","value":50}
+{"criterion":"H","note":"tapped fixing dual, an ordinary land slot","value":40}
+{"oracle_id":"5b5e0df8-f8f0-40a1-9814-89d73a026ad0","reason":"According to the card text this is a 5 mana 4/4 whose only ability is a combat-damage rule that lets it ignore blockers, which is not a function for this deck. It is a creature spell, so it gives one Chulane trigger, but it has no ETB to replay and it costs GG at five mana. The body is above the median for its cost, and that is all it brings.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"You may have this creature assign its combat damage as though it weren't blocked.","interaction":"combat_only","claim":"combat text only, no link to casts, lands or the return","basis":"card_text"},{"quote":"Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.","interaction":"cast_trigger","claim":"one trigger when cast, none when returned without a recast","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"big body for five mana, above the median, no useful text","value":35}
+{"criterion":"F","note":"cast trigger only at five mana, no function","value":30}
+{"criterion":"T","note":"hits one opponent past blockers, small table effect","value":10}
+{"criterion":"R","note":"GG at five mana, castable late, plain body","value":40}
+{"criterion":"K","note":"no repeatable part, like Storm Crow","value":0}
+{"criterion":"N","note":"GG and five mana of sweeper exposure, no leftovers, unlike Rampaging Baloths","value":45}
+{"criterion":"H","note":"plain big body, replaceable","value":25}
+{"oracle_id":"5e7586dd-d42e-4ac6-adb8-d46b6cdef923","reason":"According to the card text it exiles X target creatures at instant speed and returns them tapped at the next end step, and it makes X Clues. Returned creatures are not cast, so replayed ETBs give no Chulane trigger, and it works as protection against removal, a multi-ETB replay and a temporary answer to attackers. It is a one-shot non-creature spell with a growing price, and it needs creatures on the battlefield to be worth it.","confidence":"medium","uncertainty":"Value depends on how many ETB creatures are on board and on spare mana for the Clues; the on-time fact counts X as 0.","rule_claims":[{"quote":"Return the exiled cards to the battlefield tapped under their owners' control at the beginning of the next end step.","interaction":"flicker_not_cast","claim":"creatures return to the battlefield, they are not cast, so Chulane does not trigger","basis":"inferred_from_text"},{"quote":"Exile X target creatures, then investigate X times.","interaction":"multi_flicker","claim":"replays the ETBs of several creatures once for one X each","basis":"card_text"}],"pattern_check":[{"rule_id":"blink_own","verdict":"correct","why":"Flickers own creatures but returns them uncast, so F is capped and K stays low."}]}
+{"criterion":"E","note":"flexible X instant that replays ETBs and makes Clues, fair price","value":50}
+{"criterion":"F","note":"flicker is not a cast so no Chulane trigger; protection and ETB replay","value":45}
+{"criterion":"T","note":"can exile attackers or blockers for a turn, mostly own side","value":30}
+{"criterion":"R","note":"needs creatures on the battlefield; WU cost and X make it situational","value":45}
+{"criterion":"K","note":"one-shot, though it replays several ETBs once","value":30}
+{"criterion":"N","note":"W and U pips, X price, Clues cost two more each","value":30}
+{"criterion":"H","note":"flexible protection and ETB replay at instant speed","value":45}
+{"oracle_id":"6ad8011d-3471-4369-9d68-b264cc027487","reason":"According to the card text it taps for two colourless mana for one mana, so from the next turn it returns more mana than it cost, with no condition. It is not a creature and triggers nothing, but the extra mana pays for creature casts and the {3},{T} return, and generic costs are easy to meet in this base. It is colourless only, so it does not fix colours.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"{T}: Add {C}{C}.","interaction":"mana_rock","claim":"two mana each turn from the turn after it is cast, which repays its cost","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"one mana for two each turn, better than Arcane Signet","value":100}
+{"criterion":"F","note":"ramp that pays for creatures and the return, colourless only","value":55}
+{"criterion":"T","note":"ramp for me only, like Cultivate","value":25}
+{"criterion":"R","note":"never a bad draw early, slightly weaker late, colourless only","value":95}
+{"criterion":"K","note":"repeatable mana each turn, no value loop of its own, near Relic of Legends","value":35}
+{"criterion":"N","note":"no pips, no sweeper exposure, no drawback","value":0}
+{"criterion":"H","note":"cheapest big ramp, returns more mana than it costs","value":95}
+{"oracle_id":"a16509da-ad46-4ee3-86f3-06c521c23481","reason":"According to the card text there is no rules text, so this is a 6 mana 5/4 artifact creature. It is a creature spell and triggers Chulane once, but it has no ETB to replay and no function beyond the trigger, and at six mana it is slow and exposed to sweepers. The body is at the median of its mana value, and the colourless cost avoids colour strain.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.","interaction":"cast_trigger","claim":"one trigger when cast, and the return adds nothing without an ETB","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"plain body at the median for six mana, needs a reason it lacks","value":20}
+{"criterion":"F","note":"cast trigger only at six mana, no function","value":25}
+{"criterion":"T","note":"body without text, like Grizzly Bears","value":0}
+{"criterion":"R","note":"colourless so castable, but six mana and a plain body","value":35}
+{"criterion":"K","note":"no repeatable part, like Storm Crow","value":0}
+{"criterion":"N","note":"six mana of board lost to a sweeper, no pips","value":35}
+{"criterion":"H","note":"expensive plain body, a cut","value":10}
+{"oracle_id":"9b93ff69-f195-4d72-8e1d-574c3e53bca8","reason":"According to the card text it taps all creatures one chosen player controls and keeps them tapped through that player's next untap step, a one-turn lock on one opponent. It is a sorcery that draws nothing and triggers nothing, and this deck has no alpha-strike plan, so it only works as a short defensive or tempo play. UU makes it harder to cast on time.","confidence":"medium","uncertainty":"Value depends on whether the deck wants an alpha strike or a one-turn defence; the guide shows no such plan.","rule_claims":[{"quote":"Tap all creatures target player controls. Those creatures don't untap during that player's next untap step.","interaction":"one_player_tempo","claim":"affects one chosen player's board for about a turn, not symmetric","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"four mana sorcery delaying one player a turn, between Divine Favor and Grizzly Bears","value":20}
+{"criterion":"F","note":"no link to casts, lands or bounce, below Pacifism","value":20}
+{"criterion":"T","note":"locks one opponent's whole board for a turn, one player only","value":35}
+{"criterion":"R","note":"needs a clear moment, UU at four mana is hard on time","value":30}
+{"criterion":"K","note":"one-shot effect, nothing to repeat, below Path to Exile","value":20}
+{"criterion":"N","note":"UU on a three-colour base, a card spent for a short delay","value":35}
+{"criterion":"H","note":"short delay with no card flow, below replacement level","value":15}
+{"oracle_id":"4f890d42-e4f1-4eed-aa6c-718865de8927","reason":"According to the card text it lets you cast creature spells from the top of your library and pay for creature spells with mana of any type. Every creature cast from the top is a creature spell, so Chulane triggers and the library refills itself with real card advantage, and the any-type mana removes colour strain for the deck's creatures. It is a 3/4 body that dies to sweepers, and it pays only when a creature sits on top.","confidence":"medium","uncertainty":"How often a creature is on top is deck-dependent; about four in ten cards are creatures in a list of this shape (41 of 99).","rule_claims":[{"quote":"You may cast creature spells from the top of your library.","interaction":"cast_from_library","claim":"creatures cast from the top are cast, so Chulane triggers and the library is used as extra cards","basis":"inferred_from_text"},{"quote":"You can spend mana of any type to cast creature spells.","interaction":"colour_fixing","claim":"removes colour strain for every creature spell","basis":"card_text"},{"quote":"Chulane's trigger resolves before the creature spell that caused it","interaction":"timing","claim":"the draw comes first, so the new top card is seen after the trigger","basis":"guide_rule"}],"pattern_check":[]}
+{"criterion":"E","note":"3/4 body with a card advantage static, better than most of its job","value":70}
+{"criterion":"F","note":"extra creature casts from the top, fixing for creature costs, replaces itself","value":85}
+{"criterion":"T","note":"own-side card advantage only","value":25}
+{"criterion":"R","note":"fixing always works, card advantage needs a creature on top","value":65}
+{"criterion":"K","note":"each creature cast pays again from the top, near Primeval Bounty, mana limited","value":70}
+{"criterion":"N","note":"four mana creature dies to a sweeper, one green pip","value":30}
+{"criterion":"H","note":"card advantage engine in a creature deck with fixing","value":80}
+{"oracle_id":"c8f8fbf0-4f51-4a5c-82f9-99917513df6d","reason":"According to the card text this Aura turns a land into a Mountain, Forest and Plains, and the ruling says it loses its other abilities, so it fixes at most green and white on one land and adds no mana. It costs a card, the land is exposed to removal together with it, and it never helps blue. It is not a creature and triggers nothing, so it adds almost nothing to this deck.","confidence":"medium","uncertainty":"Best case is turning a colourless utility land into a green-white source; the exact lands of the list are not shown.","rule_claims":[{"quote":"Enchanted land is a Mountain, Forest, and Plains.","interaction":"land_fixing","claim":"the land taps for red, green or white, only green and white are useful here","basis":"card_text"},{"quote":"The enchanted land loses its existing land types and any abilities printed on it.","interaction":"ability_loss","claim":"the land loses its own abilities and blue","basis":"ruling_shown"}],"pattern_check":[]}
+{"criterion":"E","note":"one mana fixes one land, adds no mana, between Divine Favor and Grizzly Bears","value":20}
+{"criterion":"F","note":"fixes green and white only, no link to the plan","value":20}
+{"criterion":"T","note":"nothing the table can feel","value":0}
+{"criterion":"R","note":"needs a land and helps only some colour problems, like Giant Growth","value":25}
+{"criterion":"K","note":"no repeatable part, like Storm Crow","value":0}
+{"criterion":"N","note":"Aura on a land: card lost with the land, one green pip","value":30}
+{"criterion":"H","note":"weak fixing Aura, a cut","value":10}
+{"oracle_id":"a51ec70d-1356-4403-a858-b99445bac54a","reason":"According to the card text it is a 3 mana 1/1 indestructible creature that grows only when it attacks or when a creature it damaged dies, which is combat text with no function for this deck. It triggers Chulane once when cast, has no ETB to replay, and GGG is very hard on a three-colour base. The body starts below the median for its cost and survives destroy-based sweepers.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Whenever this creature attacks, put a +1/+1 counter on it.","interaction":"combat_growth","claim":"growth needs attacks, no link to casts, lands or the return","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"starts as a 1/1 below the body line, but indestructible and growing","value":20}
+{"criterion":"F","note":"cast trigger only at three mana, combat text is no function","value":30}
+{"criterion":"T","note":"slow threat toward one opponent only","value":10}
+{"criterion":"R","note":"GGG on time is rare, small until it attacks","value":30}
+{"criterion":"K","note":"no repeatable value part, like Storm Crow","value":0}
+{"criterion":"N","note":"GGG strain in three colours, survives destroy wipes","value":50}
+{"criterion":"H","note":"triple-green plain threat, easily replaced","value":15}
+{"oracle_id":"11ceb2db-021e-422d-976e-7bfe3b67a8aa","reason":"According to the card text it is a 2 mana colourless 1/3 with a minor surveil 1 ETB and a {1} filter that turns one mana into one mana of any colour once per turn. It is a cheap creature spell for Chulane, and the filter eases the three-colour strain without adding mana, while the surveil is a minor rider that adds little on a replay. The colourless cost makes it easy to cast.","confidence":"medium","uncertainty":"Fixing value depends on how strained the colours are in the actual list; it ramps nothing.","rule_claims":[{"quote":"{1}: Add one mana of any color. This creature becomes that color until end of turn. Activate only once each turn.","interaction":"filter","claim":"turns one mana into one coloured mana, no net gain","basis":"card_text"},{"quote":"When this creature enters, surveil 1.","interaction":"etb_minor","claim":"a replay gives only surveil 1","basis":"card_text"},{"quote":"Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.","interaction":"cast_trigger","claim":"cheap creature spell, one trigger when cast","basis":"card_text"}],"pattern_check":[{"rule_id":"etb_own","verdict":"correct","why":"Own ETB exists but is only surveil 1, a minor rider, so no replay credit."}]}
+{"criterion":"E","note":"cheap 1/3 body with a filter and surveil, near Reclamation Sage","value":50}
+{"criterion":"F","note":"cheap cast trigger plus colour filter, surveil is a minor rider","value":55}
+{"criterion":"T","note":"fixing for me only, below Elvish Mystic","value":15}
+{"criterion":"R","note":"colourless, always castable, fixes any colour but no ramp, near Nadir Kraken","value":60}
+{"criterion":"K","note":"ETB replay adds only surveil 1, high price, below Mistmeadow Council","value":20}
+{"criterion":"N","note":"no pips, small replaceable body, minor sweeper loss","value":15}
+{"criterion":"H","note":"cheap trigger that also fixes colours","value":50}
+{"oracle_id":"a984db23-40ea-428d-829f-e944267280f8","reason":"According to the card text it is a 2 mana flash flier whose trigger draws for you when an opponent draws a second card in a turn, and {3}{U} makes each player draw. The activation is optional but gives all three opponents a card for each one you draw, so it is a pricey, symmetric use of mana. Flash lets it be cast on another player's turn as a cheap Chulane trigger, but the passive draw relies on opponents' own extra draws.","confidence":"medium","uncertainty":"The passive trigger depends on how often opponents draw extra cards; the activation helps opponents too.","rule_claims":[{"quote":"Whenever an opponent draws their second card each turn, you draw a card.","interaction":"second_draw","claim":"pays only after an opponent has already drawn once that turn","basis":"card_text"},{"quote":"{3}{U}: Each player draws a card.","interaction":"symmetry","claim":"every opponent draws as well; after an opponent's draw step it also feeds the trigger","basis":"inferred_from_text"}],"pattern_check":[{"rule_id":"symmetric_benefit","verdict":"correct","why":"The activation draws for every player, but it is optional."}]}
+{"criterion":"E","note":"2 mana flash flier with a conditional draw, fair, below Kor Skyfisher","value":45}
+{"criterion":"F","note":"cheap flash cast trigger, its own draw text is off-plan","value":40}
+{"criterion":"T","note":"punishes opponents' extra draws, helps them if activated","value":30}
+{"criterion":"R","note":"flash flier always usable, draw text depends on opponents","value":50}
+{"criterion":"K","note":"pricey symmetric activation, below Mistmeadow Council","value":40}
+{"criterion":"N","note":"optional symmetric activation, 2/1 dies easily, one blue pip","value":30}
+{"criterion":"H","note":"cheap flash body with situational draws","value":40}
+{"oracle_id":"2358ffc2-6663-4ef3-b3a4-b036a4733ac6","reason":"According to the card text its ki counters need Spirit or Arcane spells, which this deck does not supply, so the flip to Kaiso is dead text and what remains is a 3 mana 2/2 with WW. It is a creature spell that triggers Chulane once, with no ETB to replay. The body is at the median of its mana value, and WW is a strain on a three-colour base.","confidence":"medium","uncertainty":"A few Spirit or Arcane spells in the list could change the flip; the guide's counts show no such plan.","rule_claims":[{"quote":"Whenever you cast a Spirit or Arcane spell, you may put a ki counter on this creature.","interaction":"dead_text","claim":"needs Spirit or Arcane spells the deck does not supply, so it counts as blank","basis":"inferred_from_text"}],"pattern_check":[{"rule_id":"cast_trigger_other_type","verdict":"irrelevant","why":"It counts Spirit or Arcane casts, not creature casts, and the deck lacks them."}]}
+{"criterion":"E","note":"plain 2/2 body at the median for three mana, text dead","value":25}
+{"criterion":"F","note":"cast trigger only, flip text is dead","value":30}
+{"criterion":"T","note":"plain body, like Grizzly Bears","value":0}
+{"criterion":"R","note":"WW on time is poor, body fine later, near Runeclaw Bear","value":35}
+{"criterion":"K","note":"no repeatable part, like Storm Crow","value":0}
+{"criterion":"N","note":"WW strain and a cheap body exposed to sweepers","value":45}
+{"criterion":"H","note":"plain two-two with WW, a cut","value":15}
+{"oracle_id":"05608055-d97a-4c8f-833d-47b3dd1ea255","reason":"According to the card text it is a 1 mana 0/4 defender whose life gain triggers only when a defender blocks, a minor rider. As a 1 mana creature spell it is the cheapest possible Chulane trigger (draw a card and maybe a land) and a solid blocker, but it has no ETB to replay and no function of its own. Its body is at the top of its mana value.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Whenever a creature you control with defender blocks, you may gain 2 life.","interaction":"minor_lifegain","claim":"small life gain only when a defender blocks, not a function","basis":"card_text"},{"quote":"Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.","interaction":"cast_trigger","claim":"one cheap trigger when cast","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"0/4 wall at the top of its mana value line, no real effect","value":50}
+{"criterion":"F","note":"cheapest cast trigger, no ETB or ramp, below Elvish Mystic","value":45}
+{"criterion":"T","note":"blocker and small life gain for me only","value":10}
+{"criterion":"R","note":"one cheap W pip, useful blocker and trigger, above Runeclaw Bear","value":45}
+{"criterion":"K","note":"no repeatable value, like Storm Crow","value":0}
+{"criterion":"N","note":"one pip, cheap replaceable body, like Elvish Mystic","value":20}
+{"criterion":"H","note":"cheap trigger with a good wall, but nothing more","value":40}
+{"oracle_id":"b9dec104-c636-4770-a7fc-7a3331face15","reason":"According to the card text it is an X creature that enters with X +1/+1 counters, so it can be cast for any amount and triggers Chulane when cast. Its second ability needs counters put on other non-Hydra creatures, which this deck does not supply, so it counts as blank. The result is a flexible mana-sink body with no ETB to replay.","confidence":"medium","uncertainty":"Counter synergy depends on other creatures that get counters in the list, none shown; value depends on spare mana.","rule_claims":[{"quote":"This creature enters with X +1/+1 counters on it.","interaction":"x_body","claim":"size scales with the mana paid, printed mana value is only one","basis":"card_text"},{"quote":"Whenever one or more +1/+1 counters are put on another non-Hydra creature you control, put a +1/+1 counter on this creature.","interaction":"dead_text","claim":"needs counter sources the deck does not supply, so it counts as blank","basis":"inferred_from_text"}],"pattern_check":[]}
+{"criterion":"E","note":"flexible X body, near the median per mana, no effect, like Grizzly Bears","value":35}
+{"criterion":"F","note":"cast trigger at any mana level, counter text is dead","value":40}
+{"criterion":"T","note":"plain body, like Grizzly Bears","value":0}
+{"criterion":"R","note":"always castable, scales with mana, one green pip","value":55}
+{"criterion":"K","note":"no loop, the counter text needs counters the deck lacks","value":5}
+{"criterion":"N","note":"one pip, bigger casts expose more mana to sweepers","value":25}
+{"criterion":"H","note":"flexible body and cheap trigger, replacement level","value":40}
+{"oracle_id":"6b633e58-ea1b-4ed0-addb-6dfd93645ae4","reason":"According to the card text it returns any nonland permanent to its owner's hand at instant speed and surveils 1. It is a one-shot: on your own creature it saves it from removal and replays its ETB once, with one recast trigger for Chulane, and on an opponent's permanent it is a flexible tempo answer. It is not a creature spell and does not repeat.","confidence":"medium","uncertainty":"How good a temporary answer is depends on the opponents' boards and the other interaction in the list.","rule_claims":[{"quote":"Return target nonland permanent to its owner's hand.","interaction":"one_shot_bounce","claim":"a bounced own creature recast triggers Chulane once; an opponent's permanent returns only for a while","basis":"card_text"}],"pattern_check":[{"rule_id":"bounce_any_creature_target","verdict":"correct","why":"It can target any nonland permanent, but it is a one-shot with no repeat credit."}]}
+{"criterion":"E","note":"two mana instant bounce plus surveil, flexible tempo, below Counterspell","value":55}
+{"criterion":"F","note":"one-shot bounce: one recast trigger, protects creatures, neutral","value":50}
+{"criterion":"T","note":"flexible instant answer to one opponent's permanent, only temporary","value":45}
+{"criterion":"R","note":"instant with a target nearly always, blue pip, below Kor Skyfisher","value":65}
+{"criterion":"K","note":"one-shot effect, like Path to Exile","value":25}
+{"criterion":"N","note":"one blue pip, costs a card, no other cost","value":10}
+{"criterion":"H","note":"flexible bounce answer that also saves creatures","value":55}
+{"oracle_id":"0895c9b7-ae7d-4bb3-af17-3b75deb50a25","reason":"According to the card text it taps for any colour of Chulane's identity, so it makes green, white and blue, enters untapped and has no cost or condition. It has no link to the cast trigger or the return, but it fixes all three colours of a strained base with no drawback. It is the best untapped fixing a land can give here.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"{T}: Add one mana of any color in your commander's color identity.","interaction":"fixing","claim":"makes green, white and blue with Chulane as the commander","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"untapped, all three colours, no condition, beyond Prairie Stream","value":95}
+{"criterion":"F","note":"pure fixing, good in any deck like Prairie Stream, helps pips","value":55}
+{"criterion":"T","note":"no table effect","value":0}
+{"criterion":"R","note":"right colour every time, untapped, better than Prairie Stream","value":100}
+{"criterion":"K","note":"no loop or combo link","value":0}
+{"criterion":"N","note":"no tapped entry, no pain, no colour limits","value":0}
+{"criterion":"H","note":"untapped three-colour land with no cost","value":95}
