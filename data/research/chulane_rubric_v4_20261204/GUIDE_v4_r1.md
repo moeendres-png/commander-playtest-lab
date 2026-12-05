@@ -179,9 +179,9 @@ Score the criteria first, then run these checks. "Shape" lines describe card sha
 - **P2 Body line.** A creature whose text does nothing for this deck (rules A1 to A3) is rated on E by its place in the body line of the card block (power plus
   toughness against the peers of the same mana value), on the scale of the plain-body reference in the E table: at the median, E 25 (a plain body of the usual size is
   below a fair price, because it has no effect); below the median, E 5 to 20; clearly above the median with most peers smaller, E 30 to 50 (failure mode FM4 holds);
-  at the top of the line, nearly all peers smaller, E 50 to 60. A body alone never gets more than 60 on E. This sets E only: F stays under A3, K stays 0 to 25,
-  and colour pips belong to N.
-- **P3 Lands.** A land that always enters tapped: N 45 to 55 for the tapped entry alone (colourless output, a bounce cost or life paid add to it, as the land N table shows)
+  at the top of the line (no peer larger, nearly all smaller), E 50 to 60. A body alone never gets more than 60 on E. The block's line uses the printed mana value:
+  where rule P1 makes the price you pay higher, take the next lower range. This sets E only: F stays under A3, K stays 0 to 25, and colour pips belong to N.
+- **P3 Lands.** A land that always enters tapped: N 45 to 55 for the tapped entry alone (a bounce land's own return of a land is inside that range; colourless output, life paid or another cost in its effect add to it, as the land N table shows)
   and E at most 35, unless its entry or its text gives something real (then E rates that effect).
   A land that enters untapped when a condition holds that this deck meets from about turn 3 (two basic lands, a basic land type, a count of lands): N 10 to 25,
   and for a two-colour land of this deck's colours E 65 to 80 and R 90 to 100. A land that needs extra mana to make coloured mana (a filter): E at most 35,

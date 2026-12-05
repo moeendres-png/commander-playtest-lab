@@ -176,6 +176,7 @@ def test_the_new_rule_ranges_agree_with_the_anchor_values(
     p2 = guide1.split("- **P2 Body line.**")[1].split("- **P3")[0]
     assert "at the median, E 25" in p2 and "E 30 to 50" in p2 and "E 50 to 60" in p2
     assert "never gets more than 60" in p2
+    assert "no peer larger" in p2 and "next lower range" in p2
     # P3: always tapped -> N 45 to 55 for the entry alone; extra costs add up to the table's 75
     assert 45 <= value("land", "N", "Tranquil Cove") <= 55
     assert value("land", "N", "Maze's End") >= 75  # tapped + colourless + bounce cost
