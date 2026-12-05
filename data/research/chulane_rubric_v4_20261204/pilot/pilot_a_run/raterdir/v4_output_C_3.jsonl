@@ -1,0 +1,152 @@
+{"oracle_id":"ad1712d8-809f-410c-8b91-ffe6fb8a69a1","reason":"A land that enters tapped and taps for W or U, both colours the deck needs, with no other text. Nothing in it touches Chulane's cast trigger or the return ability, so it only fills a colour slot and is tapped on the turn it is played.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"This land enters tapped.","interaction":"enters_tapped","claim":"no untapped mana on the turn it is played","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"tapped two-colour land with no extra effect","value":25}
+{"criterion":"F","note":"land only, no link to casts, lands put or bounce","value":25}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"taps for both deck colours, tapped on entry","value":75}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"enters tapped, one minor cost","value":25}
+{"criterion":"H","note":"colour fixing, but tapped and otherwise plain","value":30}
+{"oracle_id":"ccfe72b2-8a9a-4ad6-ab1d-676bb376b0ac","reason":"A four-mana 2/2 whose only ability is exalted, a combat bonus that draws and returns nothing. Chulane draws once when it is cast, so it gives one card for a high cost and a weak body. Chulane's return adds nothing more, because the creature has no enters-the-battlefield effect of its own.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.","interaction":"cast_trigger","claim":"casting it draws one card","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"2/2 body with no effect for four mana","value":15}
+{"criterion":"F","note":"cast draw only, exalted is a combat bonus","value":30}
+{"criterion":"T","note":"exalted only helps its own attacker","value":0}
+{"criterion":"R","note":"weak body, useful mainly when attacking alone","value":35}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"small body, one blue pip","value":25}
+{"criterion":"H","note":"one cast draw on a weak body at four mana","value":20}
+{"oracle_id":"97bb1589-2941-4a75-a5f6-916871e51e9e","reason":"Alandra makes a 2/2 flying Drake the first time each turn you draw a second card. With Chulane out, the first creature spell of your turn is card 2, so a Drake comes once per turn on top of the cast draw. Without Chulane the trigger needs a second draw, so the synergy is strong here.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Whenever you draw your second card each turn, create a 2/2 blue Drake creature token with flying.","interaction":"second_draw_token","claim":"one Drake per turn once card 2 is drawn","basis":"card_text"},{"quote":"the first creature spell of your turn is card 2","interaction":"chulane_second_draw","claim":"with Chulane out the first creature spell of each turn gives the second draw","basis":"guide_rule"},{"quote":"The first triggered ability can trigger only once each turn.","interaction":"once_per_turn","claim":"no more than one Drake per turn from this ability","basis":"ruling_shown"}],"pattern_check":[]}
+{"criterion":"E","note":"four-mana 2/4 with a once-per-turn flier token","value":50}
+{"criterion":"F","note":"second draw makes a token each turn with Chulane","value":70}
+{"criterion":"T","note":"Drake helps only you, small","value":25}
+{"criterion":"R","note":"UU cost is strained, body useful when drawn","value":50}
+{"criterion":"K","note":"once-per-turn token engine on normal creature casts","value":50}
+{"criterion":"N","note":"UU pips and a token-sized board presence","value":40}
+{"criterion":"H","note":"flier each turn tied to Chulane's cast draw","value":65}
+{"oracle_id":"79dfe2eb-82b9-4dae-95c8-58fdf9006bc7","reason":"A one-mana 1/2 that triggers Chulane for one mana, which is a cheap trigger. From the graveyard, for W at sorcery speed, it makes a 1/1 token once, so its late value is one body. The token is not tied to casts, so it adds only a small late function.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Whenever you cast a creature spell, draw a card","interaction":"cast_trigger","claim":"casting it for one mana draws one card","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"one-mana body with a late token from graveyard","value":50}
+{"criterion":"F","note":"cheap creature cast triggers Chulane","value":50}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"cheap and castable early, modest body","value":50}
+{"criterion":"K","note":"one graveyard token, nothing repeats","value":25}
+{"criterion":"N","note":"small body, one white pip","value":25}
+{"criterion":"H","note":"cheap trigger plus a late token","value":40}
+{"oracle_id":"e1708ad9-35d4-4243-92ca-ddf9d129aa32","reason":"An instant that flickers one of your creatures and makes a 1/1 changeling token. The flickered creature returns without being cast, so it does not trigger Chulane, and the token is not tied to casts. It is a one-shot, which keeps K low.","confidence":"medium","uncertainty":"Its value depends on having a creature whose enters-the-battlefield effect is worth reusing.","rule_claims":[{"quote":"Exile target creature you control, then return that card to the battlefield under its owner's control.","interaction":"flicker_no_cast","claim":"the returned creature is not cast, so no Chulane draw","basis":"guide_rule"},{"quote":"F at most 50 if it is flickered (not cast: no Chulane trigger)","interaction":"flicker_cap","claim":"F is capped at 50 for a flicker","basis":"guide_rule"}],"pattern_check":[{"rule_id":"blink_own","verdict":"correct","why":"flickers own creature and makes a token"}]}
+{"criterion":"E","note":"two-mana instant, flicker plus a 1/1 token","value":40}
+{"criterion":"F","note":"flicker without a cast, no Chulane trigger","value":35}
+{"criterion":"T","note":"only affects your own board","value":0}
+{"criterion":"R","note":"needs an own creature to flicker, token still useful","value":40}
+{"criterion":"K","note":"one-shot effect, nothing to repeat","value":25}
+{"criterion":"N","note":"one white pip, no board exposure","value":10}
+{"criterion":"H","note":"small instant with a token and a reused ETB","value":35}
+{"oracle_id":"d2605782-09f1-4d52-b3e7-5ec1442bd9b5","reason":"A four-mana 3/3 whose enters-the-battlefield ability tutors one instant or sorcery with mana value 1 into hand, a real card gain. Chulane's return sends it back to hand, and its recast triggers Chulane and the ability again, so it is a replayable tutor at six mana per loop. The tutor only works if the deck runs such cards, which the facts do not show.","confidence":"medium","uncertainty":"How many mana value 1 instants or sorceries the deck runs decides how often the tutor finds a card.","rule_claims":[{"quote":"When this creature enters, you may search your library for an instant or sorcery card with mana value 1","interaction":"etb_tutor_reuse","claim":"each recast after a Chulane return finds one more card","basis":"card_text"},{"quote":"The {3},{T} return is open to every creature in the deck.","interaction":"return_credit","claim":"the return credit goes to this creature because its ETB is useful","basis":"guide_rule"}],"pattern_check":[{"rule_id":"etb_own","verdict":"correct","why":"enters-the-battlefield tutor for one card"}]}
+{"criterion":"E","note":"four-mana 3/3 with a tutor ETB","value":40}
+{"criterion":"F","note":"useful ETB that Chulane's return can replay","value":65}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"depends on mana value 1 spells in the deck","value":50}
+{"criterion":"K","note":"replayable ETB, but each loop costs six mana","value":50}
+{"criterion":"N","note":"3/3 dies to sweepers, one blue pip","value":25}
+{"criterion":"H","note":"replayable tutor for a four-drop body","value":50}
+{"oracle_id":"702e871d-90d8-4468-8f69-5ae42af2c9d3","reason":"A four-mana 4/3 whose landfall makes it prepared, so its sorcery copy Deep Sight can be cast to draw a card and gain 1 life. Lands that Chulane puts onto the battlefield are land entries and can prepare it again, while Deep Sight is a sorcery and triggers nothing itself. The engine repeats per land at a GU cost per draw.","confidence":"medium","uncertainty":"Prepare is a new mechanic; a second landfall while prepared does nothing, which limits value per turn.","rule_claims":[{"quote":"Landfall — Whenever a land you control enters, Tam becomes prepared.","interaction":"landfall_from_chulane","claim":"a land that Chulane puts onto the battlefield prepares Tam","basis":"card_text"},{"quote":"You draw a card and gain 1 life.","interaction":"deep_sight_draw","claim":"a sorcery draw that triggers no Chulane draw","basis":"card_text"},{"quote":"A creature with a prepare spell can't become prepared more than once at the same time.","interaction":"prepare_once","claim":"landfall does nothing while Tam is already prepared","basis":"ruling_shown"}],"pattern_check":[{"rule_id":"landfall","verdict":"correct","why":"landfall makes it prepared"}]}
+{"criterion":"E","note":"four-mana body plus a draw spell","value":60}
+{"criterion":"F","note":"landfall from Chulane's lands, prepared draw","value":70}
+{"criterion":"T","note":"card draw for you only","value":0}
+{"criterion":"R","note":"body usually useful, GU needs met on time","value":60}
+{"criterion":"K","note":"repeats per land at a GU cost per draw","value":60}
+{"criterion":"N","note":"gold pips, one two-colour cost","value":30}
+{"criterion":"H","note":"landfall and draw fit the lands in this plan","value":65}
+{"oracle_id":"162421d2-8761-437f-bed9-578b61c96f1f","reason":"A four-mana 2/2 with a free trigger on each creature spell you cast, which exiles and returns another of your creatures. Each return replays an enters-the-battlefield effect, such as Micromancer's tutor, and the return is not a cast, so it does not trigger Chulane. The engine depends on creatures with an enters effect, and the body itself is weak.","confidence":"medium","uncertainty":"A token that is exiled ceases to exist, and the 2/2 body is weak; the value depends on the creatures in the deck.","rule_claims":[{"quote":"Whenever you cast a creature spell, exile up to one other target creature you control, then return that card to the battlefield under its owner's control.","interaction":"cast_blink_loop","claim":"each creature cast replays one enters-the-battlefield effect for free","basis":"card_text"},{"quote":"F at most 50 if it is flickered (not cast: no Chulane trigger)","interaction":"flicker_no_draw","claim":"the blink itself draws nothing from Chulane","basis":"guide_rule"}],"pattern_check":[{"rule_id":"blink_own","verdict":"correct","why":"exiles and returns own creature"},{"rule_id":"cast_trigger_creature","verdict":"correct","why":"trigger on each creature spell cast"}]}
+{"criterion":"E","note":"weak body at four mana, free trigger on top","value":50}
+{"criterion":"F","note":"free repeatable blink on each creature cast","value":70}
+{"criterion":"T","note":"only affects your own creatures","value":0}
+{"criterion":"R","note":"useful only with enters-the-battlefield creatures","value":50}
+{"criterion":"K","note":"free repeat on every creature cast","value":75}
+{"criterion":"N","note":"2/2 body and token exile risk","value":25}
+{"criterion":"H","note":"strong engine with enters creatures, weak alone","value":60}
+{"oracle_id":"046f5783-cc7b-416a-8cf6-2bcef9c2cc1a","reason":"A tapped G/U bounce land: it makes two mana from one land card and returns a land you control when it enters. A land that Chulane puts onto the battlefield triggers the bounce, and the returned land can come back later as an extra land drop. It does the job of the Chancery anchor at a tapped entry, with a mandatory bounce on entry.","confidence":"medium","uncertainty":"The combination database lists one line with Chulane; its content is not visible, so no combo credit is given.","rule_claims":[{"quote":"This land enters tapped.","interaction":"enters_tapped","claim":"no untapped mana on the turn it is played","basis":"card_text"},{"quote":"When this land enters, return a land you control to its owner's hand.","interaction":"bounce_on_enter","claim":"one land card returns to hand on entry","basis":"card_text"},{"quote":"If this land enters the battlefield and you control no other lands, its ability will force you to return it to your hand.","interaction":"bounce_self_only","claim":"with no other land it returns itself","basis":"ruling_shown"}],"pattern_check":[{"rule_id":"bounce_own_land","verdict":"correct","why":"returns own land on entry"}]}
+{"criterion":"E","note":"two mana from one land, but enters tapped","value":70}
+{"criterion":"F","note":"bounce land, landfall and extra land drops","value":90}
+{"criterion":"T","note":"land, no effect on opponents","value":0}
+{"criterion":"R","note":"two colours on time after the first land","value":75}
+{"criterion":"K","note":"bounce only, no loop worth repeating","value":25}
+{"criterion":"N","note":"tapped entry and a land lost on entry","value":50}
+{"criterion":"H","note":"bounce land with two deck colours, tapped","value":70}
+{"oracle_id":"46762944-8364-45c4-8008-e693e97ddc46","reason":"A five-mana 3/3 with first strike and no other text. Its only Chulane link is the cast draw, and the body sits at the median for its cost, so it is replacement level at best. A five-mana body with one white pip is a clear cost in a deck that wants cheap triggers.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"First strike","interaction":"keyword_only","claim":"no enters-the-battlefield or other text","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"five-mana 3/3 first strike, no effect","value":20}
+{"criterion":"F","note":"cast draw only, no function","value":25}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"usually castable as a body","value":50}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"five-mana body exposed to sweepers, one pip","value":25}
+{"criterion":"H","note":"plain body at five mana","value":20}
+{"oracle_id":"84681f12-2978-4f62-ab89-b579033c5192","reason":"An X instant that returns up to X instant or sorcery cards from your graveyard to hand, then exiles itself, so it is one-shot card advantage. It triggers nothing with Chulane, its cost grows with X, and it needs spells in the graveyard to work. The recursion is real card gain, but it is a single use.","confidence":"medium","uncertainty":"Value depends on instants and sorceries in the graveyard when it is cast.","rule_claims":[{"quote":"Return up to X target instant and/or sorcery cards from your graveyard to your hand.","interaction":"one_shot_recursion","claim":"up to X cards return to hand once","basis":"card_text"},{"quote":"Exile Divergent Equation.","interaction":"self_exile","claim":"the spell is gone after resolving","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"up to X cards for X+X+1 mana, one use","value":40}
+{"criterion":"F","note":"real card gain, but a non-creature trigger nothing","value":40}
+{"criterion":"T","note":"only your own graveyard","value":0}
+{"criterion":"R","note":"needs instants or sorceries in the graveyard","value":25}
+{"criterion":"K","note":"one-shot, nothing to repeat","value":25}
+{"criterion":"N","note":"one blue pip, X cost","value":10}
+{"criterion":"H","note":"one-use recursion with a variable cost","value":30}
+{"oracle_id":"9275108c-7eaf-4edd-aa6d-e5263d5ac7fd","reason":"A one-mana 1/1 whose metalcraft needs three artifacts, and the deck runs only six, so the text is mostly blank. It is a cheap creature spell that triggers Chulane for one mana. As a body it is replacement level.","confidence":"medium","uncertainty":"Metalcraft works only with three artifacts out; the deck runs six, so it is sometimes live.","rule_claims":[{"quote":"Metalcraft — This creature gets +2/+2 as long as you control three or more artifacts.","interaction":"metalcraft_condition","claim":"the bonus needs three artifacts, usually not met","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"one-mana 1/1 body, replacement level","value":35}
+{"criterion":"F","note":"cheap creature cast triggers Chulane","value":50}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"castable early, plain body","value":50}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"cheap replaceable body, one white pip","value":25}
+{"criterion":"H","note":"cheap trigger, weak body","value":35}
+{"oracle_id":"0b751cc7-3a19-4207-9e64-83e18d279588","reason":"A three-mana 2/3 flier with no enters-the-battlefield or cast effect, so Chulane's cast draw is its only link. Evasion lets it attack past ground blockers, but it can block only fliers, so it is a weak defender. Its body is good for three mana in this pool.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"This creature can block only creatures with flying.","interaction":"block_restriction","claim":"it cannot block ground creatures","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"three-mana 2/3 flier, good body for cost","value":50}
+{"criterion":"F","note":"cast draw only, no other function","value":30}
+{"criterion":"T","note":"flying damage to one opponent, small","value":25}
+{"criterion":"R","note":"flier usually useful when drawn","value":60}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"one blue pip, cannot block ground creatures","value":25}
+{"criterion":"H","note":"solid flier, no engine","value":35}
+{"oracle_id":"27a3aa64-1de7-4b0c-af23-52886e7d258a","reason":"A four-mana enchantment whose enters-the-battlefield ability fetches up to X basic lands into hand, where X is the number of colours among your permanents, so up to three with Chulane out. It also lets you play an extra land each turn. Both are land-driven fixing and card gain, and the lands in hand feed Chulane's land put; the enchantment triggers nothing itself.","confidence":"medium","uncertainty":"X is one or two early in many games; the deck's colours usually appear once Chulane is out.","rule_claims":[{"quote":"where X is the number of colors among permanents you control","interaction":"fetch_count","claim":"X is the colours among your permanents, up to three","basis":"card_text"},{"quote":"You may play an additional land on each of your turns.","interaction":"extra_land_drop","claim":"one more land per turn","basis":"card_text"}],"pattern_check":[{"rule_id":"land_extra_drop_or_from_hand","verdict":"correct","why":"extra land each turn plus lands to hand"}]}
+{"criterion":"E","note":"fetch plus extra land drop for four mana","value":60}
+{"criterion":"F","note":"lands to hand and extra land drops feed Chulane","value":70}
+{"criterion":"T","note":"helps only you","value":0}
+{"criterion":"R","note":"green cost met on time, useful most games","value":60}
+{"criterion":"K","note":"static extra land drop each turn, no loop","value":40}
+{"criterion":"N","note":"one green pip, no board exposure","value":15}
+{"criterion":"H","note":"fixing and land supply fit the plan","value":65}
+{"oracle_id":"510bccb1-61cd-49f1-a54a-80352653d1e3","reason":"A four-mana 4/3 reach creature whose lifegain and discard text is blank unless the deck gains life, which its counts do not show. It triggers Chulane only on cast and has no enters-the-battlefield effect, so it is a body with replacement-level value. Reach matters little in a four-player deck.","confidence":"medium","uncertainty":"The blank text assumes the deck has no lifegain sources; the deck counts do not list any.","rule_claims":[{"quote":"Whenever you gain life, put two +1/+1 counters on Titanbones.","interaction":"lifegain_counters","claim":"blank unless the deck gains life","basis":"inferred_from_text"}],"pattern_check":[]}
+{"criterion":"E","note":"four-mana 4/3 body, blank extra text","value":35}
+{"criterion":"F","note":"cast draw only, no link to the plan","value":30}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"body usually useful once cast","value":50}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"one green pip, four-mana body","value":25}
+{"criterion":"H","note":"sturdy body, nothing for the plan","value":30}
+{"oracle_id":"ec49dfcf-d16d-4621-af4b-4a6f09043221","reason":"A two-mana 2/2 with no text, so it is a body that triggers Chulane for two mana. Its cast trigger is its only function, and the body is replacement level for its cost. It has no enters-the-battlefield effect and nothing to repeat.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"(no rules text: a known fact, not missing data)","interaction":"no_text","claim":"vanilla body with only the cast trigger","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"vanilla 2/2 for two, replacement level","value":25}
+{"criterion":"F","note":"cheap creature cast, cast trigger only","value":50}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"castable early, plain body","value":50}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"replaceable body, one green pip","value":25}
+{"criterion":"H","note":"cheap trigger, plain body","value":30}
+{"oracle_id":"0bc7f093-bef0-4f1a-852c-4b75ebf54838","reason":"A two-mana artifact that taps for one mana of any colour in your commander's colour identity, which is white, blue and green here. It fixes all three colours of the deck and is not a creature, so it triggers nothing. Its value is colour fixing and early mana, with no card gain.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Add one mana of any color in your commander's color identity.","interaction":"identity_fixing","claim":"one mana of white, blue or green for Chulane's colours","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"two-mana rock fixing all three deck colours","value":65}
+{"criterion":"F","note":"ramp and fixing, not a creature, nothing triggered","value":50}
+{"criterion":"T","note":"helps only you","value":0}
+{"criterion":"R","note":"always castable, any deck colour","value":85}
+{"criterion":"K","note":"mana each turn, no loop","value":30}
+{"criterion":"N","note":"no pips, no exposure","value":0}
+{"criterion":"H","note":"reliable fixing rock for this colour set","value":60}
+{"oracle_id":"3dfbf95e-a91b-429c-96e2-95ac777e7027","reason":"A tapped white land whose entry gives one of your creatures protection from a colour of your choice until end of turn, which can protect Chulane from removal. It triggers nothing and the protection covers only your own creature. It makes one colour, so its colour value is a backup.","confidence":"medium","uncertainty":"Protection helps only if the land is played when a removal spell is coming.","rule_claims":[{"quote":"When this land enters, target creature you control gains protection from the color of your choice until end of turn.","interaction":"etb_protection","claim":"one of your creatures gains protection on entry","basis":"card_text"},{"quote":"This land enters tapped.","interaction":"enters_tapped","claim":"no untapped mana on the turn it is played","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"tapped mono-colour land with a protection entry","value":40}
+{"criterion":"F","note":"protects own creature, no cast link","value":50}
+{"criterion":"T","note":"protects only your own creature","value":0}
+{"criterion":"R","note":"makes white, tapped on entry","value":75}
+{"criterion":"K","note":"one-shot on entry, nothing repeats","value":0}
+{"criterion":"N","note":"tapped entry, one minor cost","value":25}
+{"criterion":"H","note":"protection land, a colour backup","value":40}
+{"oracle_id":"6f856f99-4cb4-479d-958d-964220965ed6","reason":"A four-mana enchantment that untaps all your lands at your end step, so the mana can be spent again on the opponents' turn or on Chulane's {3} return. It triggers nothing and ramps no cards. It is a repeatable mana engine, but slow at four mana.","confidence":"medium","uncertainty":"How often the returned mana gets used depends on instants and on Chulane's return being worth paying for.","rule_claims":[{"quote":"At the beginning of your end step, untap all lands you control.","interaction":"end_step_untap","claim":"lands are available again at instant speed on opponents' turns","basis":"card_text"}],"pattern_check":[{"rule_id":"untapper","verdict":"correct","why":"untaps all lands at end step"}]}
+{"criterion":"E","note":"four-mana enchantment, doubles mana use","value":40}
+{"criterion":"F","note":"mana function, no cast or land link","value":50}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"useful with mana sinks, no board effect","value":50}
+{"criterion":"K","note":"repeats each turn on normal lands","value":60}
+{"criterion":"N","note":"one green pip, no exposure","value":15}
+{"criterion":"H","note":"mana engine, slow for this trigger plan","value":40}

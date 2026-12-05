@@ -1,0 +1,152 @@
+{"oracle_id":"0895c9b7-ae7d-4bb3-af17-3b75deb50a25","reason":"According to the card text, Command Tower enters untapped and taps for one mana of any colour in the commander's colour identity, so with this commander it makes green, white or blue at will. It is a pure fixing land with no cost or condition, which eases the strain of double and triple coloured costs in a three-colour base. It has no link to casts or bounce, so its value is mana quality only.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"{T}: Add one mana of any color in your commander's color identity.","interaction":"fixing","claim":"taps for G, W or U for this commander, untapped, with no cost","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"untapped, all three colours, no cost: best possible land for this base","value":90}
+{"criterion":"F","note":"good in any deck, no link to casts or bounce","value":50}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"always untapped and makes every colour of the deck","value":100}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"no tapped entry, pain or colour cost","value":0}
+{"criterion":"H","note":"untapped land making all three colours with no condition","value":90}
+{"oracle_id":"9f8fe514-77ed-41b4-a6f3-c6f095bb97be","reason":"According to the card text this land enters tapped and taps only for green, so it adds no fixing for white or blue, but it can be cycled for {G} when the mana base floods. It has no tie to casts or bounce. In effect it is a basic Forest with a tempo cost and a late-game card option.","confidence":"medium","uncertainty":"How much the late cycling is worth against entering tapped depends on how often the deck floods, which the block does not show.","rule_claims":[{"quote":"Cycling {G} ({G}, Discard this card: Draw a card.)","interaction":"cycling","claim":"a surplus land late in the game can be turned into a card","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"enters tapped, single colour, cycling later gives flexibility","value":30}
+{"criterion":"F","note":"no link to casts; cycling avoids flood","value":35}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"always makes green and never dead late thanks to cycling","value":60}
+{"criterion":"K","note":"cycling is a one-shot, nothing repeats","value":15}
+{"criterion":"N","note":"enters tapped and adds no fixing","value":45}
+{"criterion":"H","note":"about a tapped Forest with a late cycling option","value":30}
+{"oracle_id":"397df813-c759-4246-8def-122c7ff82d88","reason":"Per the card text this Aura gives one creature +2/+2 and a regeneration ability for {1}{G}, so it protects only against destroy effects and damage on that one creature. It is not a creature spell, so it triggers nothing for Chulane, it needs a creature on the board and it risks a two-for-one when the creature is removed in response or returned to hand. What remains is a minor combat bonus and narrow protection.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Enchanted creature gets +2/+2 and has","interaction":"aura_dependence","claim":"needs a creature on the battlefield and the bonus is lost when that creature leaves","basis":"card_text"},{"quote":"{1}{G}: Regenerate this creature.","interaction":"regeneration","claim":"the enchanted creature can regenerate each time for {1}{G}, which only protects it","basis":"card_text"}],"pattern_check":[{"rule_id":"creature_dependent","verdict":"correct","why":"The Aura does nothing without a creature on the battlefield"}]}
+{"criterion":"E","note":"three mana aura, small bonus and narrow regeneration: below replacement","value":25}
+{"criterion":"F","note":"creature-dependent aura, no cast trigger, narrow protection only","value":25}
+{"criterion":"T","note":"only buffs own creature; little effect on opponents","value":10}
+{"criterion":"R","note":"needs a creature and a threat to matter: situational","value":25}
+{"criterion":"K","note":"regeneration only protects; no value loop","value":10}
+{"criterion":"N","note":"aura needs a creature, two-for-one risk, one green pip","value":50}
+{"criterion":"H","note":"narrow protection aura, below replacement level","value":10}
+{"oracle_id":"5a6d01c8-47b6-43e5-a6e9-c48088286007","reason":"According to the card text this is a 2 mana 1/2 flier with vigilance whose ability, {1}{U} and tap, loots. Casting it triggers Chulane (draw and a land drop), which is its main job here; it has no ETB, so the {3},{T} return adds nothing. The loot repeats every turn but costs mana and only filters, turning surplus lands and dead cards into fresh ones.","confidence":"medium","uncertainty":"The worth of looting depends on how often the deck has spare mana and dead cards, which the block does not show.","rule_claims":[{"quote":"{1}{U}, {T}: Draw a card, then discard a card.","interaction":"loot","claim":"repeatable filtering each turn for two mana, no net cards","basis":"card_text"},{"quote":"Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.","interaction":"cast_trigger","claim":"casting this creature draws a card and may put a land into play","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"cheap evasive body with repeatable loot, fair price","value":50}
+{"criterion":"F","note":"cheap cast trigger; loot is only a minor rider, no ETB","value":45}
+{"criterion":"T","note":"flying chump blocker; loot affects only you","value":10}
+{"criterion":"R","note":"body and loot useful early and late; needs blue on turn two","value":65}
+{"criterion":"K","note":"loot repeats each turn for two mana but gains no cards","value":30}
+{"criterion":"N","note":"dies to sweepers but costs two; one blue pip","value":25}
+{"criterion":"H","note":"cheap trigger that filters lands and dead cards","value":45}
+{"oracle_id":"3a198a16-17b9-481e-b516-5bc945c7e247","reason":"According to the card text the Priest taps for green for each Elf on the battlefield, and it is itself an Elf, so it taps for at least one green and more only when other Elves are in play, opponents' Elves included. It is a 2 mana creature that ramps, so casting it triggers Chulane and speeds up the next creature. The body is a 1/1 that dies to every sweeper and does little more than a plain mana creature.","confidence":"medium","uncertainty":"The number of Elves on the table is unknown; usually it is only the Priest, which makes it a one-mana dork for two.","rule_claims":[{"quote":"{T}: Add {G} for each Elf on the battlefield.","interaction":"mana","claim":"at least G from itself, more only with other Elves","basis":"card_text"},{"quote":"This includes Priest of Titania itself as well as Elves controlled by other players.","interaction":"elf_count","claim":"opponents' Elves also raise the mana it makes","basis":"ruling_shown"}],"pattern_check":[{"rule_id":"mana_creature_cheap","verdict":"correct","why":"Two mana creature that taps for green: a ramp creature spell"}]}
+{"criterion":"E","note":"two mana dork giving at least one green, fair for its job","value":60}
+{"criterion":"F","note":"cheap creature spell that ramps and triggers Chulane","value":65}
+{"criterion":"T","note":"only ramps you","value":25}
+{"criterion":"R","note":"usually useful early; green mana only, weak late","value":65}
+{"criterion":"K","note":"mana each turn but no ETB and nothing to repeat","value":25}
+{"criterion":"N","note":"dies to every sweeper but cheap; one green pip","value":25}
+{"criterion":"H","note":"two mana ramp creature that triggers Chulane","value":55}
+{"oracle_id":"d36075c2-de66-4202-9217-b1102a2bc14b","reason":"According to the card text this is a 7 mana 7/7 trampler that gains 7 life when it enters and draws a card when it dies. Casting it triggers Chulane, but seven mana with GGG is on time only about 16 percent of the time on turn seven. The ETB is only life, so the {3},{T} return would cost seven more mana to replay it for little; the death draw softens a sweeper.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"When this creature enters, you gain 7 life.","interaction":"etb_lifegain","claim":"replaying it costs {3} plus seven mana for 7 life and another cast trigger","basis":"card_text"},{"quote":"When this creature dies, draw a card.","interaction":"death_draw","claim":"it replaces itself when it dies, which offsets part of the sweeper exposure","basis":"card_text"}],"pattern_check":[{"rule_id":"etb_own","verdict":"irrelevant","why":"The ETB is only life gain; replaying it would cost seven mana"}]}
+{"criterion":"E","note":"seven mana for a big body, life and a death draw: overcosted","value":20}
+{"criterion":"F","note":"creature spell, but seven mana; life and death draw are minor","value":35}
+{"criterion":"T","note":"7/7 trampler deters attacks; life gain only for you","value":30}
+{"criterion":"R","note":"dead early, GGG strain, fine late","value":25}
+{"criterion":"K","note":"life ETB replay costs seven mana per loop; no value","value":10}
+{"criterion":"N","note":"seven mana, GGG, sweeper exposure softened by death draw","value":65}
+{"criterion":"H","note":"overcosted top-end body, below replacement","value":15}
+{"oracle_id":"b1544f21-7e98-461b-aed5-e748b0168c52","reason":"According to the card text this is a 1 mana instant that exiles any one creature; its controller gains life equal to its power. It answers any opponent's threat at instant speed, including a commander or a recursive creature, for the lowest possible mana, and the life gain is a small price. It triggers nothing with Chulane, so it earns its slot as interaction alone.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Exile target creature. Its controller gains life equal to its power.","interaction":"removal","claim":"exiles one creature at instant speed for one mana; the opponent gains life","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"one mana unconditional exile at instant speed","value":100}
+{"criterion":"F","note":"good in any deck, no link to casts, lands or bounce","value":50}
+{"criterion":"T","note":"answers any one opponent's threat","value":50}
+{"criterion":"R","note":"needs only a creature target and a white source","value":100}
+{"criterion":"K","note":"one-shot effect, nothing to repeat","value":25}
+{"criterion":"N","note":"one white pip, opponent gains life; no sweeper exposure","value":15}
+{"criterion":"H","note":"cheapest unconditional answer to any one threat","value":80}
+{"oracle_id":"3a0dd318-9523-4740-b0aa-a911032e3851","reason":"According to the card text this 3 mana instant returns one permanent you control and one you do not control to their owners' hands, so it needs a target on both sides. Returning an own creature lets you recast it, which triggers Chulane once and reuses one ETB, and it can also save that creature from removal. It is one-shot tempo that costs a card, not a repeatable engine, and it is not a creature spell.","confidence":"medium","uncertainty":"Its worth depends on how many strong ETB creatures or removal targets are around; the block does not show the rest of the deck.","rule_claims":[{"quote":"Return target permanent you control and target permanent you don't control to their owners' hands.","interaction":"one_shot_bounce","claim":"an own creature in hand can be recast once, triggering Chulane once; an opposing permanent is bounced","basis":"card_text"},{"quote":"If one target permanent becomes an illegal target, the other will be returned to its owner's hand.","interaction":"targets","claim":"it still works for the other target if one becomes illegal","basis":"ruling_shown"}],"pattern_check":[{"rule_id":"bounce_own_creature","verdict":"correct","why":"It can return an own creature, but only once and it costs a card"}]}
+{"criterion":"E","note":"three mana tempo bounce of two permanents, costs a card","value":40}
+{"criterion":"F","note":"one-shot: recasting an own creature triggers Chulane once; costs a card","value":50}
+{"criterion":"T","note":"bounces one opposing permanent, tempo only","value":35}
+{"criterion":"R","note":"needs two targets; useful most turns; one blue pip","value":55}
+{"criterion":"K","note":"one-shot, reuses one ETB once","value":30}
+{"criterion":"N","note":"one blue pip; no sweeper exposure; costs a card","value":15}
+{"criterion":"H","note":"flexible instant tempo and ETB reuse, below a removal spell","value":35}
+{"oracle_id":"27a3aa64-1de7-4b0c-af23-52886e7d258a","reason":"According to the card text, when it enters it fetches up to X basic lands into hand, where X counts the colours among permanents you control (lands are colourless per the ruling), and it grants one additional land play on each of your turns. In this deck both halves feed Chulane: land cards to put onto the battlefield and an extra land drop every turn. It is not a creature spell and puts no land onto the battlefield itself, so it is slow, and X is only about one to three when it is cast.","confidence":"medium","uncertainty":"X depends on the colours of the permanents in play when it resolves, which the block does not show; late in the game extra land drops matter less.","rule_claims":[{"quote":"You may play an additional land on each of your turns.","interaction":"extra_land_drop","claim":"a permanent extra land drop each turn that uses the lands it fetched","basis":"card_text"},{"quote":"Lands are normally colorless permanents, even if they tap for mana of a certain color.","interaction":"x_count","claim":"X counts only coloured permanents, not lands","basis":"ruling_shown"},{"quote":"The value of X is calculated only once, as Prismatic Undercurrents's first ability resolves.","interaction":"x_once","claim":"the number of basics fetched is fixed on resolution","basis":"ruling_shown"}],"pattern_check":[{"rule_id":"land_extra_drop_or_from_hand","verdict":"correct","why":"The extra land drop each turn fits the land plan"}]}
+{"criterion":"E","note":"four mana, lands to hand and an extra drop, slow but value","value":55}
+{"criterion":"F","note":"extra land drop each turn and land fuel for this plan","value":75}
+{"criterion":"T","note":"only helps you","value":15}
+{"criterion":"R","note":"needs coloured permanents for X; weaker once lands are plentiful late","value":55}
+{"criterion":"K","note":"extra drop pays every turn, but the fetched lands are one-shot","value":55}
+{"criterion":"N","note":"four mana, one green pip; X depends on coloured permanents","value":25}
+{"criterion":"H","note":"land fuel and extra drops fit the plan, but slow","value":55}
+{"oracle_id":"a5f537f6-3254-45a3-a4e7-d4d4fd7a972d","reason":"According to the card text this 4 mana 2/2 may search for a Plains card and put it onto the battlefield tapped when it enters. Casting it triggers Chulane, and the ETB is useful ramp, so the {3},{T} return lets it be recast for another Plains plus another draw and land drop, though one loop costs seven mana. Only Plains cards can be fetched, which limits it to the white part of the mana base, and the 2/2 body is small and dies to sweepers.","confidence":"medium","uncertainty":"How many Plains cards remain in the library, and whether dual lands with the Plains type are in the deck, is not shown.","rule_claims":[{"quote":"When this creature enters, you may search your library for a Plains card, put it onto the battlefield tapped, then shuffle.","interaction":"etb_ramp","claim":"each cast and each replay puts one Plains onto the battlefield tapped","basis":"card_text"},{"quote":"{3}, {T}: Return target creature you control to its owner's hand.","interaction":"replay","claim":"the returned creature is recast: a new Chulane trigger and a new ETB","basis":"card_text"}],"pattern_check":[{"rule_id":"etb_own","verdict":"correct","why":"Own ETB fetches a Plains; useful ramp and replayable"}]}
+{"criterion":"E","note":"four mana for a tapped Plains and a small body","value":40}
+{"criterion":"F","note":"creature with own ramp ETB, replayable via the return","value":70}
+{"criterion":"T","note":"only ramps you","value":25}
+{"criterion":"R","note":"needs four mana and a Plains in the library; body remains","value":55}
+{"criterion":"K","note":"ETB replay costs seven mana per loop, adds a land each time","value":45}
+{"criterion":"N","note":"four mana 2/2 exposed to sweepers, one white pip","value":30}
+{"criterion":"H","note":"slow ramp creature with a replayable land ETB","value":45}
+{"oracle_id":"6ad8011d-3471-4369-9d68-b264cc027487","reason":"According to the card text Sol Ring taps for two colourless mana for one mana, so it pays for itself at once and then gives one extra mana every turn. That speeds up every creature cast, the {3},{T} return and Chulane's own cost; the only limit is the colourless type, since it cannot pay coloured pips in a three-colour base. It triggers nothing itself but accelerates the engine strongly.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"{T}: Add {C}{C}.","interaction":"mana","claim":"net plus one mana every turn, colourless only","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"one mana for two mana every turn, no drawback","value":100}
+{"criterion":"F","note":"ramp good in any deck; speeds the creature chain","value":55}
+{"criterion":"T","note":"only ramps you","value":25}
+{"criterion":"R","note":"good early and late; colourless mana only","value":95}
+{"criterion":"K","note":"repeatable mana each turn but no loop of its own","value":30}
+{"criterion":"N","note":"no sweeper exposure or colour strain; only colourless mana","value":5}
+{"criterion":"H","note":"mana source returning more than it costs at once, no drawback","value":95}
+{"oracle_id":"797155cd-faf4-4321-8629-c8c352392748","reason":"According to the card text this 1 mana instant puts one card from your graveyard on top of your library. It costs a card to put back a card that then replaces your next draw, so it is at best card-neutral and slow. It is not a creature spell, has no link to bounce or lands, and only matters when a key card was discarded, milled or destroyed.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Put target card from your graveyard on top of your library.","interaction":"recursion_to_top","claim":"one card goes on top, costing a card and replacing the next draw","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"one mana but costs a card and replaces the next draw","value":20}
+{"criterion":"F","note":"no link to casts or lands; recursion is slow here","value":20}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"needs a worthwhile graveyard card; often dead","value":25}
+{"criterion":"K","note":"one-shot, nothing to repeat","value":10}
+{"criterion":"N","note":"one green pip; spends a card slot","value":15}
+{"criterion":"H","note":"slow recursion, below replacement","value":10}
+{"oracle_id":"5ccb57e1-ca94-4b5a-8e5f-b8b5e692cfb9","reason":"According to the card text this is a colourless 1 mana 0/4 defender with no other ability. It is the cheapest possible creature spell, so with Chulane out it draws a card and may put a land into play for one mana of any colour, and it blocks well, but it has no ETB, no mana and no other function, so the {3},{T} return adds nothing. The body is the largest for its mana value, yet it cannot attack.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.","interaction":"cast_trigger","claim":"one mana for a draw and a land drop when Chulane is out","basis":"card_text"},{"quote":"Defender (This creature can't attack.)","interaction":"defender","claim":"it cannot attack, so it is only a blocker","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"best body for one mana but defender and no effect","value":40}
+{"criterion":"F","note":"cheapest cast trigger, colourless, no function of its own","value":45}
+{"criterion":"T","note":"blocker only; no effect on opponents","value":10}
+{"criterion":"R","note":"always castable; blocker and trigger fodder, weak late","value":45}
+{"criterion":"K","note":"no repeatable part, no ETB to replay","value":0}
+{"criterion":"N","note":"one mana, no pip; dies to sweepers but trivial","value":10}
+{"criterion":"H","note":"cheap trigger fodder without any effect, below replacement","value":25}
+{"oracle_id":"5c68853e-4fb8-465e-b262-e6dbaf972533","reason":"According to the card text this 6 mana sorcery makes a token copy of a creature you control, and flashback for {3}{U} makes a second copy later. The copy's ETB triggers again, so it reuses a good ETB twice, but a token is not cast, so Chulane does not trigger, and it needs a creature on the battlefield. At six mana with UU it is slow and only as good as the ETB creature in play.","confidence":"medium","uncertainty":"Its value depends on which ETB creatures are in play; the block shows nothing about the rest of the deck.","rule_claims":[{"quote":"Create a token that's a copy of target creature you control.","interaction":"token_copy","claim":"a token enters without being cast, so Chulane's cast trigger does not happen","basis":"inferred_from_text"},{"quote":"abilities of the copied creature will trigger when the token enters.","interaction":"etb_reuse","claim":"the copy's ETB triggers again","basis":"ruling_shown"},{"quote":"Flashback {3}{U}","interaction":"flashback","claim":"a second copy later for four mana, then it is exiled","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"six mana, one ETB reuse now and one later via flashback","value":35}
+{"criterion":"F","note":"reuses ETBs but token is not cast: no Chulane trigger","value":40}
+{"criterion":"T","note":"only reuses own creature ETBs; indirect","value":20}
+{"criterion":"R","note":"needs a good creature on board; six mana, UU","value":30}
+{"criterion":"K","note":"two uses only: six mana, then four with flashback","value":35}
+{"criterion":"N","note":"six mana, UU strain, sorcery speed, needs a creature","value":50}
+{"criterion":"H","note":"slow and conditional, below replacement","value":20}
+{"oracle_id":"9c055ef0-1164-4a9f-80de-23405423aed5","reason":"According to the card text this 1 mana instant gives one creature you control +0/+3 and hexproof until end of turn. It can protect Chulane or an ETB creature from targeted removal and damage, but only for one turn, only against targeting, and not at all against a board wipe. It is not a creature spell, so it must carry itself as narrow protection.","confidence":"medium","uncertainty":"How often opponents aim targeted removal at the key creature is not shown; against sweepers or exile without targets it does nothing.","rule_claims":[{"quote":"Target creature you control gets +0/+3 and gains hexproof until end of turn.","interaction":"protection","claim":"one creature is safe from opponents' targeted spells and abilities this turn; no help against non-targeted sweepers","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"one mana targeted-removal protection, one turn only","value":45}
+{"criterion":"F","note":"can protect Chulane or an ETB creature; not a cast trigger","value":45}
+{"criterion":"T","note":"affects only your creature","value":10}
+{"criterion":"R","note":"situational: needs a creature and a targeted answer to beat","value":30}
+{"criterion":"K","note":"one-shot, nothing to repeat","value":15}
+{"criterion":"N","note":"one blue pip; costs a card for one turn of safety","value":15}
+{"criterion":"H","note":"narrow one-turn protection, below replacement","value":25}
+{"oracle_id":"b2eb7a64-a307-4a78-a25d-63fb3ae1e237","reason":"According to the card text this land enters untapped but taps only for colourless mana, which is a real cost in a three-colour base with double-coloured costs. Late it can sacrifice itself for {1} to draw a card once five lands are out, which turns a surplus land into a card, and the ruling says the Cave counts as one of the five. It has no link to casts or bounce.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"{1}, {T}, Sacrifice this land: Draw a card. Activate only if you control five or more lands.","interaction":"late_draw","claim":"a one-shot draw that needs five lands and costs the land","basis":"card_text"},{"quote":"Cryptic Caves can be one of the five lands you control.","interaction":"five_lands","claim":"it needs only four other lands","basis":"ruling_shown"}],"pattern_check":[]}
+{"criterion":"E","note":"untapped colourless land with a late card; weak in three colours","value":25}
+{"criterion":"F","note":"late sacrifice turns a surplus land into a card; no cast link","value":35}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"colourless mana hurts coloured costs; late card helps","value":45}
+{"criterion":"K","note":"one-shot sacrifice, nothing repeats","value":15}
+{"criterion":"N","note":"colourless land strains a three-colour base; costs a land to draw","value":55}
+{"criterion":"H","note":"colourless utility land below replacement in this base","value":10}
+{"oracle_id":"666b34b5-a0c2-43e3-befd-7c3979313682","reason":"According to the card text this 3 mana Aura taps the enchanted creature when it enters; the creature then loses all abilities and does not untap, so it neutralises one opposing creature or commander, abilities included, at sorcery speed. The creature stays on the battlefield, so bounce or sacrifice can free it, and the Aura is not a creature spell, so it triggers nothing for Chulane. It is creature-slot removal, not an engine piece.","confidence":"medium","uncertainty":"The Prepared keyword on an Aura is not explained by the card text; the rating ignores it and rests on the tap and the loss of abilities.","rule_claims":[{"quote":"Enchanted creature loses all abilities and doesn't untap during its controller's untap step.","interaction":"lockdown","claim":"the enchanted creature stays tapped and has no abilities","basis":"card_text"},{"quote":"When this Aura enters, tap enchanted creature.","interaction":"etb_tap","claim":"the creature is tapped on entering, so it cannot attack or block until freed","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"three mana lockdown that also removes abilities: fair","value":50}
+{"criterion":"F","note":"removal Aura with no link to casts, lands or bounce","value":25}
+{"criterion":"T","note":"locks down one opposing creature, not the table","value":50}
+{"criterion":"R","note":"needs a target creature; useful in most games, one blue pip","value":60}
+{"criterion":"K","note":"single lockdown, nothing repeats","value":15}
+{"criterion":"N","note":"Aura can be undone by bounce or sacrifice; one blue pip","value":25}
+{"criterion":"H","note":"decent creature lockdown for one removal slot","value":40}
+{"oracle_id":"a5f5e71e-83a7-468d-829a-6392b764c76e","reason":"According to the card text this 1 mana Aura makes the enchanted creature lose all abilities and become a vanilla 1/1 named Legitimate Businessperson, so it shuts down a big or ability-based threat for one blue mana at sorcery speed. It leaves a 1/1 body that can still block or attack and can be pumped again, and it is not a creature spell, so nothing happens for Chulane. As an answer it is efficient but not clean removal.","confidence":"medium","uncertainty":"How much a leftover 1/1 matters depends on opposing pump effects and evasion, which the block does not show.","rule_claims":[{"quote":"Enchanted creature loses all abilities and is a green and white Citizen creature with base power and toughness 1/1","interaction":"neutralise","claim":"the target becomes a 1/1 with no abilities but stays on the battlefield","basis":"card_text"},{"quote":"Witness Protection overwrites all previous effects that set the creature's base power and toughness to specific values.","interaction":"base_pt","claim":"base power and toughness become 1/1 even over earlier setting effects","basis":"ruling_shown"}],"pattern_check":[]}
+{"criterion":"E","note":"one mana neutralises most threats but leaves a 1/1","value":65}
+{"criterion":"F","note":"removal Aura with no link to casts, lands or bounce","value":25}
+{"criterion":"T","note":"shuts down one opposing creature, leaves a small body","value":45}
+{"criterion":"R","note":"needs a creature target; good early and late","value":65}
+{"criterion":"K","note":"single neutralise, nothing repeats","value":15}
+{"criterion":"N","note":"one blue pip; target stays and can be freed","value":20}
+{"criterion":"H","note":"cheap answer to one threat, leaves a 1/1","value":45}
+{"oracle_id":"449142ff-7190-471b-99a5-f77095a827dd","reason":"According to the card text this is a 2 mana 1/1 flier that may draw a card when it dies. Casting it triggers Chulane, and it replaces itself as a chump blocker or after a sweeper, so it is a cheap trigger that does not lose a card. It has no ETB, so the {3},{T} return adds nothing, and the dies trigger cannot be repeated without a sacrifice outlet.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"When this creature dies, you may draw a card.","interaction":"death_draw","claim":"it replaces itself once on death, which is sweeper insurance","basis":"card_text"},{"quote":"Whenever you cast a creature spell, draw a card, then you may put a land card from your hand onto the battlefield.","interaction":"cast_trigger","claim":"casting this creature draws a card and may put a land into play","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"cheap flier that replaces itself when it dies","value":45}
+{"criterion":"F","note":"cheap cast trigger plus a real card on death","value":60}
+{"criterion":"T","note":"flying chump blocker; only affects you","value":10}
+{"criterion":"R","note":"useful in most states; needs to die for the card","value":60}
+{"criterion":"K","note":"death draw is one-shot, cannot be replayed with the return","value":15}
+{"criterion":"N","note":"dies to sweepers but replaces itself; one blue pip","value":15}
+{"criterion":"H","note":"cheap trigger that keeps card parity","value":45}

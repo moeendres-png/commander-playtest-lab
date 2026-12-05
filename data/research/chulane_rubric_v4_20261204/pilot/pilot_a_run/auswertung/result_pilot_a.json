@@ -1,0 +1,2551 @@
+{
+ "A11": {
+  "N": 6,
+  "chargen_alle_drei_gueltig": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "kein_schluss": false,
+  "n": 6
+ },
+ "X": {
+  "X1": {
+   "N": 90,
+   "anteil_ge15": null,
+   "ci95": [
+    null,
+    null
+   ],
+   "hinweis": "Pilot: berichtet, kein Gate; die Schwellen des Vollaufs stehen nur zur Orientierung",
+   "icc21": null,
+   "je_kriterium": {
+    "E": null,
+    "F": null,
+    "K": null,
+    "N": null,
+    "R": null,
+    "T": null
+   },
+   "n": 0,
+   "schwellen_vollauf": {
+    "anteil_max": 0.12,
+    "icc_punkt_min": 0.85,
+    "icc_untere_grenze_min": 0.78,
+    "spearman_min": 0.85,
+    "verschiebung_max": 6.0
+   },
+   "spearman": null,
+   "status": "unbekannt",
+   "verschiebung_mittel": null
+  },
+  "anker": {
+   "mae_ankerzeilen": null,
+   "n": 0,
+   "n_ankerzeilen": 0,
+   "verschiebung_mittel": null
+  },
+  "vorhanden": true
+ },
+ "entscheidung": {
+  "pilot_bestanden": false,
+  "stufe_a": {
+   "bestanden": false,
+   "ergebnis": "kein Schluss (Sperre: A8)",
+   "muss": {
+    "FM": "erfuellt",
+    "K1": "erfuellt",
+    "S1": "verfehlt",
+    "S2a": "verfehlt",
+    "S2b": "verfehlt",
+    "S3": "verfehlt",
+    "S5": "erfuellt",
+    "S6": "erfuellt",
+    "S8": "erfuellt",
+    "S9": "erfuellt"
+   },
+   "sperren": [
+    "A8"
+   ],
+   "unbekannt": [],
+   "verfehlt": [
+    "S1",
+    "S2a",
+    "S2b",
+    "S3"
+   ]
+  },
+  "stufe_b": {
+   "R1": "unbekannt",
+   "ergebnis": "kein Schluss (nicht berechnet: keine Stufe P-B angegeben)"
+  }
+ },
+ "herkunft": {
+  "checksummen_sha256": {
+   "pilot_a": "50383979a30a278a7b8171409edba279b63ea2da2a466b2cef3b88d7c83d2e3a"
+  },
+  "draws": 2000,
+  "eingabedateien_sha256": {
+   "old_ratings": "3e6d82d0d7c4d3e46bc069ce000ac45d1c96cca994036f434ca449f35ff2b8c3",
+   "run_log": "98d40844fef7fb2af402b667b9515d22c23225f7205062dc7c0d116293b90247"
+  },
+  "eingaben_sha256": {
+   "pilot_a": {
+    "GUIDE_v4.md": "8b9602b66173825c81c4c0c3113b8e2b8fedb2da10974fbb70da4dd014304bca",
+    "output_schema_v4.json": "b556aace4903531abdc5a3cbeee55ccf3c7dfaa7483c2480f339167e4a3773a9",
+    "v4_guide_pilot_a_1.md": "bb0ee107673eafee405ed9a359410ec17bfcaec4e450da0bffb25373ee73709f",
+    "v4_guide_pilot_a_2.md": "7f5e01eb63b69968f5c4a6299f6773d4cfb0ea39041fb7913a806676ac46e342",
+    "v4_guide_pilot_a_3.md": "efd496e876212e3aac825ca99bb7fd2088b70528d729edd89d456a05e1f3e9a6",
+    "v4_guide_pilot_a_4.md": "8bdb7088a30fb097f080b1234c06b8386475a21b54c78546f7e7061e1bc32be6",
+    "v4_guide_pilot_a_5.md": "5f27c2003a68ac4e94bc71c56623b2471986c90dcf03bcf2e5560208e1f2c6a1",
+    "v4_guide_pilot_a_6.md": "df27820adbde694ee230ca5e9980e15fb9e71ef9da7e8c353af0afc2963d7bbe",
+    "v4_input_pilot_a_1_A.jsonl": "21db170a8457939e2fbbdef40f8c17eec0510cb79b1ea2f5bf60b43af6afdd87",
+    "v4_input_pilot_a_1_B.jsonl": "d9a2d4d3353c8df8109f830c3ea6ef8c5cd6b8f87b38d688bff7af06a54ea836",
+    "v4_input_pilot_a_1_C.jsonl": "bbf549cb16398c580f605373f58a10d654a0b0b6d8772597b3c48cfaaec492e0",
+    "v4_input_pilot_a_1_X.jsonl": "3561ff95844c59cf295f0131814efccfc12fb92a4dea001e6538f4b8711c5eb9",
+    "v4_input_pilot_a_2_A.jsonl": "8658db773d8aae2b9d18a0fe45c10c590629711a8488732af3b829d143f6f65b",
+    "v4_input_pilot_a_2_B.jsonl": "9ade8c4043840dece545653f73bca21adf9637e6fb6a387f570aedbc54ce3a29",
+    "v4_input_pilot_a_2_C.jsonl": "1f20dc6b0b915c6d5d7da5633fcfd6719cfb96ca3595e9323030ab6c219a0d67",
+    "v4_input_pilot_a_2_X.jsonl": "7ab77d513a55680333f530810856666bd08f12f3232642b7ede8bce1dd1768ff",
+    "v4_input_pilot_a_3_A.jsonl": "d44b790967683b2791f5ca1cfc59f7cb4a8ef9f190c015fa4f2dd86b96a61e94",
+    "v4_input_pilot_a_3_B.jsonl": "8141488f978228c8f9b0ea381d60a7fd2b2c8aecb4b0abd2d36dd48a0814db47",
+    "v4_input_pilot_a_3_C.jsonl": "617b51ee8446327fc29e7df320a3ef40abadaabcdc8637895fc3d04f4f00dfab",
+    "v4_input_pilot_a_3_X.jsonl": "107eca792a5c160a4b3375f22190105fafb03497fbd4a3831d5ac2e99c488319",
+    "v4_input_pilot_a_4_A.jsonl": "ede464d7c54170e6fd23c075bdd0d00e4c44246f32fa01080493b79ae36ef303",
+    "v4_input_pilot_a_4_B.jsonl": "156f3c3f4af230c3ada02900ae9f4a05c239e567ba80bbe252c088b1b7d4769f",
+    "v4_input_pilot_a_4_C.jsonl": "54423f22f20eb012cd177f3fcf9bbc7fc120076d1e423d364336e7e53d9621bb",
+    "v4_input_pilot_a_4_X.jsonl": "845b5e5f06e42477f25f33d0f332ce6b7917126619b1414f45877630c7e8b807",
+    "v4_input_pilot_a_5_A.jsonl": "44b9e3f7df54456ae8e70d1592458b106d441fc91340ab58b8e8f4ef594b9c1f",
+    "v4_input_pilot_a_5_B.jsonl": "ceac34d1481a1d8015c82c1283b36204476ce37e70e9922a6b1e4f60390e11da",
+    "v4_input_pilot_a_5_C.jsonl": "d088500e54d189efb47cf4cbefde7677294a6a4c59dc3c4cc5e348d5a8a97d58",
+    "v4_input_pilot_a_5_X.jsonl": "7b2152123f4eb113047a920e39ddcf9d2959d0e76f502f8d622af09a234f907d",
+    "v4_input_pilot_a_6_A.jsonl": "6fdb8c5ae81cd587e91885d31d4ce9aa268f5537697329f080ba92b489be3e81",
+    "v4_input_pilot_a_6_B.jsonl": "e7abee2eed4c05dc3e8e433ff7f28611151529cec7a6d077a4ec30fc6cda7c77",
+    "v4_input_pilot_a_6_C.jsonl": "80a10686c638ad2f02bbd6be62a9854d3bfacaf92c1316a5f9dae3ccbe640178",
+    "v4_input_pilot_a_6_X.jsonl": "79d45bb60f32a795d0c7447da4f062900ddbcc8015379b7db6dbd6052a465a2f",
+    "v4_rater_instructions.md": "9bc14cbfd9cc138990596fb56c4eacd863c0fc436605a81289b04ccb4a643c9e"
+   }
+  },
+  "eingefroren_sha256": {
+   "pilot_a": {
+    "v4_meta_A_1.json": "6fd0f0f9ef3f71d9462149791aa3522eaba29de90cb8d7cd08018304c82f6ddf",
+    "v4_meta_A_2.json": "456979385a04c61ece209c6405ed84901af6e3c3e15da1972c051c3dcecf2199",
+    "v4_meta_A_3.json": "7b44329a19094731756dbde9642086c74b1c0f8860932dee4908553f7b73d48d",
+    "v4_meta_A_4.json": "abeefd0738b00df1c66f619b771652b7a642f43681a4ee1cc20cc18e8ec5ba4e",
+    "v4_meta_A_5.json": "f93b9bfffd7de1131ca8c3a4eca7ac48b6ae447cd62aa6d3a185a4d5cb557856",
+    "v4_meta_A_6.json": "c95b215ed08d8dc7fe8cb5219aa1d152f85bde763e84c19f56c452c3c3dad777",
+    "v4_meta_B_1.json": "8432d06e9351a7bac6ae0db4c8308cb518ccfcc195c19d3585888da3104199ce",
+    "v4_meta_B_2.json": "d60db78534f2d41cb874888a01dff08da6c74d62058309bc2e6562ce6ffc2b11",
+    "v4_meta_B_3.json": "dd4d49ab2944844ed4c579e7775436bc632a82f46f6ebabfd7cb88435e44d583",
+    "v4_meta_B_4.json": "145186444fd0fce9c924947995676d818c3e2e1a459b32087a7370a8ce6a4789",
+    "v4_meta_B_5.json": "766714f125eef287680d2b0d765499423e32f6f4912e465449261905e200c0fe",
+    "v4_meta_B_6.json": "64fd2a8354d736c6e350990a5d05d08785fc3b2f5688737c4277a0bec294ac06",
+    "v4_meta_C_1.json": "4ab67a6283c10d02b9f02146731ff06a4670374a5f8cb2ab68f7ab2c4e8ec784",
+    "v4_meta_C_2.json": "ad69c3a3a26082d8aef2de7b91127a75f4dc6df7dfa646ae70c333f2833a1e02",
+    "v4_meta_C_3.json": "ec692442256359b01e2e16bf55158025c33957ee8526283841f92377dc4b3f90",
+    "v4_meta_C_4.json": "615622e875ca253f62e5f841c603a0c4312f8ccccc5d1887dbdf40a8da90c4ba",
+    "v4_meta_C_5.json": "bae55df4640fa30e618108eeab14ed1e49f82d2527a7a5a65d18ba8500ce2c67",
+    "v4_meta_C_6.json": "5f3951b79398478fd4fd5efb9511d5a3b5b672b2d0c2486c0ca9e29c36e8c702",
+    "v4_output_A_1.jsonl": "903d051e91311c764fc07b9951327aad832020c59e5a18c40c7be1880b306bd5",
+    "v4_output_A_2.jsonl": "3e743f12210fe5d99e09e8705e0e7102510f4183866bf16d392a66cc3cd96366",
+    "v4_output_A_3.jsonl": "ab2ed6933893193c59b5f189032c15fda280c27c8bd0ebc4271c76afc7f46ea3",
+    "v4_output_A_4.jsonl": "0182ebf0eb9c2059b3d599ced09d6d2ea0232ffab1b4aa31f2ba7a3760240a10",
+    "v4_output_A_5.jsonl": "b513c45c58f8597b5dbac23ace02c35a738b3e252eb399aba6cbef76b3fc2ec2",
+    "v4_output_A_6.jsonl": "ef9306296b48ba5b394e978646617ffc4d7324e1c26add640392578d748ece92",
+    "v4_output_B_1.jsonl": "a8b64fceffe122963f23bfbcd43e3f3868ed90d61b17295fbb209475043a2a17",
+    "v4_output_B_2.jsonl": "705dca340142ec1a43149751b059956a7911258b2e977a532b193c293439da6f",
+    "v4_output_B_3.jsonl": "d888057bfb22af2fafbe553a51aa2f669eed15e2b00b6570af71676111a44fa7",
+    "v4_output_B_4.jsonl": "6801b99da7725f1ebfb5a8f7cac5c8980ab7fd47b0541c9589952a639abef55f",
+    "v4_output_B_5.jsonl": "03859c80515e821611607dd858327a0cc635cf288822c94367889c4b1aabd33b",
+    "v4_output_B_6.jsonl": "353c7a952fdf2dd5a6d0ac7b582047704377e3f948e29496f47ee95754c40ad0",
+    "v4_output_C_1.jsonl": "5944955fdbe77fbbe442a2346d7b949d884009f492595a0852d8ef0716d91f94",
+    "v4_output_C_2.jsonl": "a47e575e98aec70b8eb749dc8d02c4034be52680e018c0825094214368eaf00c",
+    "v4_output_C_3.jsonl": "348720c49691d1a0e9622396c9216f07d789a9921e5e09564daea7184feadd85",
+    "v4_output_C_4.jsonl": "1b43b349026024e8f296bfb8b7bdf896b0145fbc34baf00968920be22c9a5a0e",
+    "v4_output_C_5.jsonl": "496462a5bf83cf2d63b338797dd069160be7667e069301919c7b7bd146197217",
+    "v4_output_C_6.jsonl": "45812ad1d1b6c9e62d4dd8fa9ecb1d1bb664b231764bb1504a665a12c07e6b44"
+   }
+  },
+  "hits_sha256": "7f5eb819f21b3f502f67980f3871e2e206e1c05903546fdf6bb3fc7d30af05e0",
+  "klassifikation_kommentar": "https://github.com/moeendres-png/commander-playtest-lab/issues/2108#issuecomment-7436126807",
+  "klassifikation_sha256": "9c18aae8f4d234c9f21f94e6e52c0e90eea7b32f4f8418d1ff2a09db3cebb46d",
+  "laufprotokoll_sha256": "98d40844fef7fb2af402b667b9515d22c23225f7205062dc7c0d116293b90247",
+  "manifest_sha256": {
+   "pilot_a": "703d3fc4ed77ea810c23460da36f33c44e5bf4f4e9796e82c91b0def30ffb2f8"
+  },
+  "pooled_sha256": "3e6d82d0d7c4d3e46bc069ce000ac45d1c96cca994036f434ca449f35ff2b8c3",
+  "seed": 20261127,
+  "skript_sha256": "5e102c532bf604f874d10673fb213267b9770da5d18f377064153d2a1db363a3"
+ },
+ "karten": {
+  "N": 100,
+  "n_rater": {
+   "2": 1,
+   "3": 99
+  },
+  "nicht_anker": 90,
+  "nicht_anker_mit_drei_ratern": 89
+ },
+ "kennzeichnung": [
+  "nicht nach Plan (A8): Welle A: guard-check meldet atime-Aenderung von instances_pilot_a.json; Ursache war die eigene Lesung des Analysten nach dem Scharfstellen (kein Zugriff eines Raters).; Wiederholung C:1 bis C:3: guard-check meldet atime-Aenderung der Planfassung; Ursache war ein grep des Analysten nach Ende der Instanzen.; C:1 bis C:3 erster Versuch durch Ratenbegrenzung (HTTP 429) des Harness abgebrochen, ungesehen archiviert, frisch wiederholt (frisch_wiederholt=true).; C:3 Wiederholung: Instanz meldet einmaligen Shell-Lesezugriff auf die erlaubte Anweisungsdatei (Werkzeuge laut Harness 7, Grenze 12); Charge behalten.; Selbstauskuenfte einzelner Instanzen weichen von der Harness-Zahl ab; gezaehlt wird die Harness-Zahl.; Nicht geprueft: Webzugriff, Zugriff ausserhalb der geschuetzten Liste; Modell-ID je Instanz wird vom Harness nicht gemeldet; Projekt-Regelwerk kann als Kontext injiziert sein.; Rater X laeuft nicht in diesem Durchgang; X1 wird als nicht vorhanden berichtet."
+ ],
+ "laufprotokoll": {
+  "A10": false,
+  "A3": false,
+  "A8": true,
+  "A9_versionswechsel": {
+   "A": false,
+   "B": false,
+   "C": false,
+   "X": false
+  },
+  "a8_abweichungen": [
+   "Welle A: guard-check meldet atime-Aenderung von instances_pilot_a.json; Ursache war die eigene Lesung des Analysten nach dem Scharfstellen (kein Zugriff eines Raters).",
+   "Wiederholung C:1 bis C:3: guard-check meldet atime-Aenderung der Planfassung; Ursache war ein grep des Analysten nach Ende der Instanzen.",
+   "C:1 bis C:3 erster Versuch durch Ratenbegrenzung (HTTP 429) des Harness abgebrochen, ungesehen archiviert, frisch wiederholt (frisch_wiederholt=true).",
+   "C:3 Wiederholung: Instanz meldet einmaligen Shell-Lesezugriff auf die erlaubte Anweisungsdatei (Werkzeuge laut Harness 7, Grenze 12); Charge behalten.",
+   "Selbstauskuenfte einzelner Instanzen weichen von der Harness-Zahl ab; gezaehlt wird die Harness-Zahl.",
+   "Nicht geprueft: Webzugriff, Zugriff ausserhalb der geschuetzten Liste; Modell-ID je Instanz wird vom Harness nicht gemeldet; Projekt-Regelwerk kann als Kontext injiziert sein.",
+   "Rater X laeuft nicht in diesem Durchgang; X1 wird als nicht vorhanden berichtet."
+  ],
+  "hashes_vor_oeffnen_gepostet": true,
+  "instanzen": {
+   "A:1": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "A:2": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "A:3": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "A:4": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "A:5": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "A:6": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "B:1": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "B:2": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "B:3": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "B:4": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "B:5": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "B:6": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "C:1": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "C:2": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "C:3": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "C:4": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "C:5": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "C:6": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": true,
+    "pflichtfelder_vollstaendig": true
+   },
+   "X:1": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": false,
+    "pflichtfelder_vollstaendig": false
+   },
+   "X:2": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": false,
+    "pflichtfelder_vollstaendig": false
+   },
+   "X:3": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": false,
+    "pflichtfelder_vollstaendig": false
+   },
+   "X:4": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": false,
+    "pflichtfelder_vollstaendig": false
+   },
+   "X:5": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": false,
+    "pflichtfelder_vollstaendig": false
+   },
+   "X:6": {
+    "a2_verstoesse_frueher": 0,
+    "ausgabe_eingefroren": false,
+    "pflichtfelder_vollstaendig": false
+   }
+  },
+  "instanzen_b": {},
+  "skript_vor_oeffnen_committet": true,
+  "vorhanden": true
+ },
+ "schema": "rating-v4-pilot-auswertung-1",
+ "stufe_a": {
+  "A2": {
+   "je_instanz": {
+    "A:1": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A:2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A:3": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A:4": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A:5": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A:6": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "B:1": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "B:2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "B:3": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "B:4": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "B:5": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "B:6": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "C:1": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "C:2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "C:3": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "C:4": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "C:5": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "C:6": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    }
+   },
+   "rater_ausgefallen": []
+  },
+  "anker_terme": [
+   {
+    "aggregat": 70.0,
+    "ankerwert": 75.0,
+    "art": "land",
+    "card": "Simic Growth Chamber",
+    "gestrichen": false,
+    "kriterium": "E",
+    "oracle_id": "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+    "satz": "alt",
+    "werte": {
+     "A": 75.0,
+     "B": 70.0,
+     "C": 65.0
+    }
+   },
+   {
+    "aggregat": 100.0,
+    "ankerwert": 100.0,
+    "art": "land",
+    "card": "Simic Growth Chamber",
+    "gestrichen": false,
+    "kriterium": "F",
+    "oracle_id": "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+    "satz": "alt",
+    "werte": {
+     "A": 100.0,
+     "B": 100.0,
+     "C": 75.0
+    }
+   },
+   {
+    "aggregat": 75.0,
+    "ankerwert": 75.0,
+    "art": "land",
+    "card": "Simic Growth Chamber",
+    "gestrichen": false,
+    "kriterium": "R",
+    "oracle_id": "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+    "satz": "alt",
+    "werte": {
+     "A": 75.0,
+     "B": 70.0,
+     "C": 75.0
+    }
+   },
+   {
+    "aggregat": 90.0,
+    "ankerwert": 100.0,
+    "art": "land",
+    "card": "Command Tower",
+    "gestrichen": false,
+    "kriterium": "E",
+    "oracle_id": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+    "satz": "alt",
+    "werte": {
+     "A": 100.0,
+     "B": 90.0,
+     "C": 90.0
+    }
+   },
+   {
+    "aggregat": 50.0,
+    "ankerwert": 50.0,
+    "art": "land",
+    "card": "Command Tower",
+    "gestrichen": false,
+    "kriterium": "F",
+    "oracle_id": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+    "satz": "alt",
+    "werte": {
+     "A": 50.0,
+     "B": 50.0,
+     "C": 50.0
+    }
+   },
+   {
+    "aggregat": 100.0,
+    "ankerwert": 100.0,
+    "art": "land",
+    "card": "Command Tower",
+    "gestrichen": false,
+    "kriterium": "R",
+    "oracle_id": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+    "satz": "alt",
+    "werte": {
+     "A": 100.0,
+     "B": 100.0,
+     "C": 95.0
+    }
+   },
+   {
+    "aggregat": 75.0,
+    "ankerwert": 100.0,
+    "art": "nicht_kreatur",
+    "card": "Arcane Signet",
+    "gestrichen": false,
+    "kriterium": "E",
+    "oracle_id": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+    "satz": "alt",
+    "werte": {
+     "A": 75.0,
+     "B": 80.0,
+     "C": 65.0
+    }
+   },
+   {
+    "aggregat": 50.0,
+    "ankerwert": 50.0,
+    "art": "nicht_kreatur",
+    "card": "Arcane Signet",
+    "gestrichen": false,
+    "kriterium": "F",
+    "oracle_id": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+    "satz": "alt",
+    "werte": {
+     "A": 45.0,
+     "B": 50.0,
+     "C": 50.0
+    }
+   },
+   {
+    "aggregat": 5.0,
+    "ankerwert": 0.0,
+    "art": "nicht_kreatur",
+    "card": "Arcane Signet",
+    "gestrichen": false,
+    "kriterium": "N",
+    "oracle_id": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+    "satz": "alt",
+    "werte": {
+     "A": 5.0,
+     "B": 5.0,
+     "C": 0.0
+    }
+   },
+   {
+    "aggregat": 85.0,
+    "ankerwert": 100.0,
+    "art": "nicht_kreatur",
+    "card": "Arcane Signet",
+    "gestrichen": false,
+    "kriterium": "R",
+    "oracle_id": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+    "satz": "alt",
+    "werte": {
+     "A": 80.0,
+     "B": 85.0,
+     "C": 85.0
+    }
+   },
+   {
+    "aggregat": 55.0,
+    "ankerwert": 60.0,
+    "art": "nicht_kreatur",
+    "card": "Prismatic Undercurrents",
+    "gestrichen": false,
+    "kriterium": "K",
+    "oracle_id": "27a3aa64-1de7-4b0c-af23-52886e7d258a",
+    "satz": "neu",
+    "werte": {
+     "A": 50.0,
+     "B": 55.0,
+     "C": 60.0
+    }
+   },
+   {
+    "aggregat": 100.0,
+    "ankerwert": 100.0,
+    "art": "nicht_kreatur",
+    "card": "Sol Ring",
+    "gestrichen": false,
+    "kriterium": "E",
+    "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+    "satz": "alt",
+    "werte": {
+     "A": 100.0,
+     "B": 100.0,
+     "C": 100.0
+    }
+   },
+   {
+    "aggregat": 55.0,
+    "ankerwert": 50.0,
+    "art": "nicht_kreatur",
+    "card": "Sol Ring",
+    "gestrichen": false,
+    "kriterium": "F",
+    "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+    "satz": "alt",
+    "werte": {
+     "A": 55.0,
+     "B": 55.0,
+     "C": 75.0
+    }
+   },
+   {
+    "aggregat": 95.0,
+    "ankerwert": 100.0,
+    "art": "nicht_kreatur",
+    "card": "Sol Ring",
+    "gestrichen": false,
+    "kriterium": "R",
+    "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+    "satz": "alt",
+    "werte": {
+     "A": 95.0,
+     "B": 95.0,
+     "C": 90.0
+    }
+   },
+   {
+    "aggregat": 25.0,
+    "ankerwert": 25.0,
+    "art": "nicht_kreatur",
+    "card": "Sol Ring",
+    "gestrichen": false,
+    "kriterium": "T",
+    "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+    "satz": "alt",
+    "werte": {
+     "A": 25.0,
+     "B": 25.0,
+     "C": 0.0
+    }
+   },
+   {
+    "aggregat": 35.0,
+    "ankerwert": 30.0,
+    "art": "nicht_kreatur",
+    "card": "Sleep",
+    "gestrichen": false,
+    "kriterium": "R",
+    "oracle_id": "9b93ff69-f195-4d72-8e1d-574c3e53bca8",
+    "satz": "neu",
+    "werte": {
+     "A": 35.0,
+     "B": 30.0,
+     "C": 45.0
+    }
+   },
+   {
+    "aggregat": 60.0,
+    "ankerwert": 70.0,
+    "art": "kreatur",
+    "card": "Faerie Mastermind",
+    "gestrichen": false,
+    "kriterium": "E",
+    "oracle_id": "a984db23-40ea-428d-829f-e944267280f8",
+    "satz": "neu",
+    "werte": {
+     "A": 60.0,
+     "B": 55.0,
+     "C": 60.0
+    }
+   },
+   {
+    "aggregat": 100.0,
+    "ankerwert": 100.0,
+    "art": "nicht_kreatur",
+    "card": "Swords to Plowshares",
+    "gestrichen": false,
+    "kriterium": "E",
+    "oracle_id": "b1544f21-7e98-461b-aed5-e748b0168c52",
+    "satz": "alt",
+    "werte": {
+     "A": 100.0,
+     "B": 100.0,
+     "C": 95.0
+    }
+   },
+   {
+    "aggregat": 50.0,
+    "ankerwert": 50.0,
+    "art": "nicht_kreatur",
+    "card": "Swords to Plowshares",
+    "gestrichen": false,
+    "kriterium": "F",
+    "oracle_id": "b1544f21-7e98-461b-aed5-e748b0168c52",
+    "satz": "alt",
+    "werte": {
+     "A": 50.0,
+     "B": 50.0,
+     "C": 50.0
+    }
+   },
+   {
+    "aggregat": 95.0,
+    "ankerwert": 100.0,
+    "art": "nicht_kreatur",
+    "card": "Swords to Plowshares",
+    "gestrichen": false,
+    "kriterium": "R",
+    "oracle_id": "b1544f21-7e98-461b-aed5-e748b0168c52",
+    "satz": "alt",
+    "werte": {
+     "A": 95.0,
+     "B": 100.0,
+     "C": 90.0
+    }
+   },
+   {
+    "aggregat": 50.0,
+    "ankerwert": 50.0,
+    "art": "nicht_kreatur",
+    "card": "Swords to Plowshares",
+    "gestrichen": false,
+    "kriterium": "T",
+    "oracle_id": "b1544f21-7e98-461b-aed5-e748b0168c52",
+    "satz": "alt",
+    "werte": {
+     "A": 50.0,
+     "B": 50.0,
+     "C": 50.0
+    }
+   },
+   {
+    "aggregat": 40.0,
+    "ankerwert": 40.0,
+    "art": "nicht_kreatur",
+    "card": "Celestial Purge",
+    "gestrichen": false,
+    "kriterium": "T",
+    "oracle_id": "ec1f6188-2516-46ac-8a03-7b7285b23a62",
+    "satz": "neu",
+    "werte": {
+     "A": 45.0,
+     "B": 40.0,
+     "C": 35.0
+    }
+   },
+   {
+    "aggregat": 50.0,
+    "ankerwert": 40.0,
+    "art": "kreatur",
+    "card": "Runeclaw Bear",
+    "gestrichen": false,
+    "kriterium": "R",
+    "oracle_id": "ec49dfcf-d16d-4621-af4b-4a6f09043221",
+    "satz": "neu",
+    "werte": {
+     "A": 40.0,
+     "B": 55.0,
+     "C": 50.0
+    }
+   }
+  ],
+  "berichtet": {
+   "H_frei": {
+    "hinweis": "nur berichtet, kein Gate",
+    "icc21_a_b_c": 0.7989441850594228,
+    "je_rater": {
+     "A": {
+      "verteilung_abs_diff": {
+       "max": 22.5,
+       "median": 4.0,
+       "mittel": 4.388888888888889,
+       "n": 90,
+       "p90": 8.5
+      }
+     },
+     "B": {
+      "verteilung_abs_diff": {
+       "max": 22.0,
+       "median": 5.25,
+       "mittel": 6.266666666666667,
+       "n": 90,
+       "p90": 12.5
+      }
+     },
+     "C": {
+      "verteilung_abs_diff": {
+       "max": 30.5,
+       "median": 5.0,
+       "mittel": 6.758426966292135,
+       "n": 89,
+       "p90": 14.0
+      }
+     },
+     "X": {
+      "verteilung_abs_diff": {
+       "max": null,
+       "median": null,
+       "mittel": null,
+       "n": 0,
+       "p90": null
+      }
+     }
+    },
+    "n": 89
+   },
+   "S2": {
+    "n": 89,
+    "punkte": 5.820224719101124,
+    "schwelle_max": 0.39,
+    "sd_gepoolt": 13.829215379946207,
+    "soll": true,
+    "status": "verfehlt",
+    "wert": 0.4208644206627262
+   },
+   "S4_info": {
+    "A": {
+     "anteil": 0.03333333333333333,
+     "grob_gt15": 3,
+     "n": 90,
+     "schwelle_info": 15.0
+    },
+    "B": {
+     "anteil": 0.03333333333333333,
+     "grob_gt15": 3,
+     "n": 90,
+     "schwelle_info": 15.0
+    },
+    "C": {
+     "anteil": 0.07865168539325842,
+     "grob_gt15": 7,
+     "n": 89,
+     "schwelle_info": 15.0
+    },
+    "X": {
+     "anteil": null,
+     "grob_gt15": 0,
+     "n": 0,
+     "schwelle_info": 15.0
+    }
+   },
+   "anker_wiederholung": {
+    "mae": 5.0,
+    "n": 93
+   },
+   "chargeneffekt": {
+    "A": {
+     "1": {
+      "auffaellig": false,
+      "gap_means": 0.25858918128654973,
+      "gap_pooled": 0.308641975308642,
+      "mean_d": -0.05555555555555555,
+      "n": 18
+     },
+     "2": {
+      "auffaellig": false,
+      "gap_means": -1.2221125730994151,
+      "gap_pooled": -1.2144736842105264,
+      "mean_d": -1.2894736842105263,
+      "n": 19
+     },
+     "3": {
+      "auffaellig": false,
+      "gap_means": -2.0747441520467835,
+      "gap_pooled": -2.0180722891566263,
+      "mean_d": -2.0,
+      "n": 16
+     },
+     "4": {
+      "auffaellig": false,
+      "gap_means": 1.3652558479532164,
+      "gap_pooled": 1.3845238095238095,
+      "mean_d": 0.8666666666666667,
+      "n": 15
+     },
+     "5": {
+      "auffaellig": false,
+      "gap_means": 1.7877558479532163,
+      "gap_pooled": 1.8211596385542168,
+      "mean_d": 1.21875,
+      "n": 16
+     },
+     "6": {
+      "auffaellig": false,
+      "gap_means": -0.11474415204678362,
+      "gap_pooled": -0.06904761904761902,
+      "mean_d": -0.36666666666666664,
+      "n": 15
+     }
+    },
+    "B": {
+     "1": {
+      "auffaellig": false,
+      "gap_means": 0.06511695906432746,
+      "gap_pooled": 0.043209876543209846,
+      "mean_d": -0.7777777777777778,
+      "n": 18
+     },
+     "2": {
+      "auffaellig": false,
+      "gap_means": 0.05108187134502917,
+      "gap_pooled": 0.02927631578947365,
+      "mean_d": -0.7894736842105263,
+      "n": 19
+     },
+     "3": {
+      "auffaellig": false,
+      "gap_means": 0.6609502923976608,
+      "gap_pooled": 0.6344126506024096,
+      "mean_d": -0.28125,
+      "n": 16
+     },
+     "4": {
+      "auffaellig": false,
+      "gap_means": -0.9615497076023392,
+      "gap_pooled": -0.9666666666666667,
+      "mean_d": -1.6333333333333333,
+      "n": 15
+     },
+     "5": {
+      "auffaellig": false,
+      "gap_means": 1.1859502923976608,
+      "gap_pooled": 1.15625,
+      "mean_d": 0.15625,
+      "n": 16
+     },
+     "6": {
+      "auffaellig": false,
+      "gap_means": -1.0015497076023392,
+      "gap_pooled": -1.005952380952381,
+      "mean_d": -1.6666666666666667,
+      "n": 15
+     }
+    },
+    "C": {
+     "1": {
+      "auffaellig": false,
+      "gap_means": -1.3583260233918129,
+      "gap_pooled": -1.4444444444444446,
+      "mean_d": -0.2777777777777778,
+      "n": 18
+     },
+     "2": {
+      "auffaellig": false,
+      "gap_means": 2.290796783625731,
+      "gap_pooled": 2.300657894736842,
+      "mean_d": 2.763157894736842,
+      "n": 19
+     },
+     "3": {
+      "auffaellig": false,
+      "gap_means": 1.7125073099415205,
+      "gap_pooled": 1.6426957831325302,
+      "mean_d": 2.28125,
+      "n": 16
+     },
+     "4": {
+      "auffaellig": false,
+      "gap_means": -0.9449926900584795,
+      "gap_pooled": -0.986904761904762,
+      "mean_d": 0.06666666666666667,
+      "n": 15
+     },
+     "5": {
+      "auffaellig": false,
+      "gap_means": -0.8749926900584795,
+      "gap_pooled": -0.9292168674698795,
+      "mean_d": 0.125,
+      "n": 16
+     },
+     "6": {
+      "auffaellig": false,
+      "gap_means": -0.8249926900584796,
+      "gap_pooled": -0.8690476190476192,
+      "mean_d": 0.16666666666666666,
+      "n": 15
+     }
+    }
+   },
+   "raterpaare": {
+    "A-B": {
+     "anteil_ge15": 0.0,
+     "mittlere_abs_diff": 3.893258426966292,
+     "mittlere_diff": 0.46629213483146065,
+     "n": 89,
+     "spearman": 0.9376854618526372
+    },
+    "A-C": {
+     "anteil_ge15": 0.07865168539325842,
+     "mittlere_abs_diff": 7.213483146067416,
+     "mittlere_diff": -1.4831460674157304,
+     "n": 89,
+     "spearman": 0.7936664774825634
+    },
+    "B-C": {
+     "anteil_ge15": 0.07865168539325842,
+     "mittlere_abs_diff": 6.353932584269663,
+     "mittlere_diff": -1.949438202247191,
+     "n": 89,
+     "spearman": 0.8127751626451567
+    }
+   },
+   "spitze": {
+    "ge75_vorhanden": false,
+    "max_H": 65.0,
+    "n": 90,
+    "n_ge75": 0,
+    "schwelle": 75.0
+   },
+   "versatz_anker": {
+    "angewendet": false,
+    "je_art": {
+     "kreatur": {
+      "ci95": [
+       -10.0,
+       10.0
+      ],
+      "n_karten": 2,
+      "versatz": 0.0
+     },
+     "land": {
+      "ci95": [
+       -3.3333333333333335,
+       -1.6666666666666667
+      ],
+      "n_karten": 2,
+      "versatz": -2.5
+     },
+     "nicht_kreatur": {
+      "ci95": [
+       -5.208333333333333,
+       1.6666666666666667
+      ],
+      "n_karten": 6,
+      "versatz": -1.6666666666666667
+     }
+    },
+    "je_rater": {
+     "A": {
+      "ci95": [
+       -5.869565217391305,
+       0.21739130434782608
+      ],
+      "n": 23,
+      "versatz": -2.608695652173913
+     },
+     "B": {
+      "ci95": [
+       -5.434782608695652,
+       0.43478260869565216
+      ],
+      "n": 23,
+      "versatz": -2.391304347826087
+     },
+     "C": {
+      "ci95": [
+       -10.434782608695652,
+       -0.21739130434782608
+      ],
+      "n": 23,
+      "versatz": -5.0
+     }
+    }
+   }
+  },
+  "chargen": {
+   "A:1": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "A:2": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "A:3": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "A:4": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "A:5": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "A:6": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "B:1": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "B:2": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "B:3": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "B:4": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "B:5": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "B:6": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "C:1": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": true,
+    "A5_formatfehler": [
+     1,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     18,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {
+     "7": [
+      "missing"
+     ]
+    },
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 144,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "C:2": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "C:3": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "C:4": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "C:5": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "C:6": {
+    "A1_unter_90_prozent": false,
+    "A2": {
+     "ausgeschlossen": false,
+     "grund": null,
+     "guard_verstoss": false,
+     "verstoesse_frueher": 0,
+     "verstoesse_gesamt": 0,
+     "verstoss_aktuell": false,
+     "werkzeug_ungueltig": false,
+     "zaehlende_treffer": 0
+    },
+    "A5_ausgeloest": false,
+    "A5_formatfehler": [
+     0,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     19,
+     19
+    ],
+    "ausgabe_vorhanden": true,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {},
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 152,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "X:1": {
+    "A1_unter_90_prozent": true,
+    "A2": null,
+    "A5_ausgeloest": true,
+    "A5_formatfehler": [
+     19,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     0,
+     19
+    ],
+    "ausgabe_vorhanden": false,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {
+     "1": [
+      "missing"
+     ],
+     "10": [
+      "missing"
+     ],
+     "11": [
+      "missing"
+     ],
+     "12": [
+      "missing"
+     ],
+     "13": [
+      "missing"
+     ],
+     "14": [
+      "missing"
+     ],
+     "15": [
+      "missing"
+     ],
+     "16": [
+      "missing"
+     ],
+     "17": [
+      "missing"
+     ],
+     "18": [
+      "missing"
+     ],
+     "19": [
+      "missing"
+     ],
+     "2": [
+      "missing"
+     ],
+     "3": [
+      "missing"
+     ],
+     "4": [
+      "missing"
+     ],
+     "5": [
+      "missing"
+     ],
+     "6": [
+      "missing"
+     ],
+     "7": [
+      "missing"
+     ],
+     "8": [
+      "missing"
+     ],
+     "9": [
+      "missing"
+     ]
+    },
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 0,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "X:2": {
+    "A1_unter_90_prozent": true,
+    "A2": null,
+    "A5_ausgeloest": true,
+    "A5_formatfehler": [
+     19,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     0,
+     19
+    ],
+    "ausgabe_vorhanden": false,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {
+     "1": [
+      "missing"
+     ],
+     "10": [
+      "missing"
+     ],
+     "11": [
+      "missing"
+     ],
+     "12": [
+      "missing"
+     ],
+     "13": [
+      "missing"
+     ],
+     "14": [
+      "missing"
+     ],
+     "15": [
+      "missing"
+     ],
+     "16": [
+      "missing"
+     ],
+     "17": [
+      "missing"
+     ],
+     "18": [
+      "missing"
+     ],
+     "19": [
+      "missing"
+     ],
+     "2": [
+      "missing"
+     ],
+     "3": [
+      "missing"
+     ],
+     "4": [
+      "missing"
+     ],
+     "5": [
+      "missing"
+     ],
+     "6": [
+      "missing"
+     ],
+     "7": [
+      "missing"
+     ],
+     "8": [
+      "missing"
+     ],
+     "9": [
+      "missing"
+     ]
+    },
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 0,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "X:3": {
+    "A1_unter_90_prozent": true,
+    "A2": null,
+    "A5_ausgeloest": true,
+    "A5_formatfehler": [
+     19,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     0,
+     19
+    ],
+    "ausgabe_vorhanden": false,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {
+     "1": [
+      "missing"
+     ],
+     "10": [
+      "missing"
+     ],
+     "11": [
+      "missing"
+     ],
+     "12": [
+      "missing"
+     ],
+     "13": [
+      "missing"
+     ],
+     "14": [
+      "missing"
+     ],
+     "15": [
+      "missing"
+     ],
+     "16": [
+      "missing"
+     ],
+     "17": [
+      "missing"
+     ],
+     "18": [
+      "missing"
+     ],
+     "19": [
+      "missing"
+     ],
+     "2": [
+      "missing"
+     ],
+     "3": [
+      "missing"
+     ],
+     "4": [
+      "missing"
+     ],
+     "5": [
+      "missing"
+     ],
+     "6": [
+      "missing"
+     ],
+     "7": [
+      "missing"
+     ],
+     "8": [
+      "missing"
+     ],
+     "9": [
+      "missing"
+     ]
+    },
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 0,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "X:4": {
+    "A1_unter_90_prozent": true,
+    "A2": null,
+    "A5_ausgeloest": true,
+    "A5_formatfehler": [
+     19,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     0,
+     19
+    ],
+    "ausgabe_vorhanden": false,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {
+     "1": [
+      "missing"
+     ],
+     "10": [
+      "missing"
+     ],
+     "11": [
+      "missing"
+     ],
+     "12": [
+      "missing"
+     ],
+     "13": [
+      "missing"
+     ],
+     "14": [
+      "missing"
+     ],
+     "15": [
+      "missing"
+     ],
+     "16": [
+      "missing"
+     ],
+     "17": [
+      "missing"
+     ],
+     "18": [
+      "missing"
+     ],
+     "19": [
+      "missing"
+     ],
+     "2": [
+      "missing"
+     ],
+     "3": [
+      "missing"
+     ],
+     "4": [
+      "missing"
+     ],
+     "5": [
+      "missing"
+     ],
+     "6": [
+      "missing"
+     ],
+     "7": [
+      "missing"
+     ],
+     "8": [
+      "missing"
+     ],
+     "9": [
+      "missing"
+     ]
+    },
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 0,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "X:5": {
+    "A1_unter_90_prozent": true,
+    "A2": null,
+    "A5_ausgeloest": true,
+    "A5_formatfehler": [
+     19,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     0,
+     19
+    ],
+    "ausgabe_vorhanden": false,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {
+     "1": [
+      "missing"
+     ],
+     "10": [
+      "missing"
+     ],
+     "11": [
+      "missing"
+     ],
+     "12": [
+      "missing"
+     ],
+     "13": [
+      "missing"
+     ],
+     "14": [
+      "missing"
+     ],
+     "15": [
+      "missing"
+     ],
+     "16": [
+      "missing"
+     ],
+     "17": [
+      "missing"
+     ],
+     "18": [
+      "missing"
+     ],
+     "19": [
+      "missing"
+     ],
+     "2": [
+      "missing"
+     ],
+     "3": [
+      "missing"
+     ],
+     "4": [
+      "missing"
+     ],
+     "5": [
+      "missing"
+     ],
+     "6": [
+      "missing"
+     ],
+     "7": [
+      "missing"
+     ],
+     "8": [
+      "missing"
+     ],
+     "9": [
+      "missing"
+     ]
+    },
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 0,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   },
+   "X:6": {
+    "A1_unter_90_prozent": true,
+    "A2": null,
+    "A5_ausgeloest": true,
+    "A5_formatfehler": [
+     19,
+     19
+    ],
+    "C": 19,
+    "V_gueltig": [
+     0,
+     19
+    ],
+    "ausgabe_vorhanden": false,
+    "ausgeschlossen": false,
+    "nicht_gueltig": {
+     "1": [
+      "missing"
+     ],
+     "10": [
+      "missing"
+     ],
+     "11": [
+      "missing"
+     ],
+     "12": [
+      "missing"
+     ],
+     "13": [
+      "missing"
+     ],
+     "14": [
+      "missing"
+     ],
+     "15": [
+      "missing"
+     ],
+     "16": [
+      "missing"
+     ],
+     "17": [
+      "missing"
+     ],
+     "18": [
+      "missing"
+     ],
+     "19": [
+      "missing"
+     ],
+     "2": [
+      "missing"
+     ],
+     "3": [
+      "missing"
+     ],
+     "4": [
+      "missing"
+     ],
+     "5": [
+      "missing"
+     ],
+     "6": [
+      "missing"
+     ],
+     "7": [
+      "missing"
+     ],
+     "8": [
+      "missing"
+     ],
+     "9": [
+      "missing"
+     ]
+    },
+    "nicht_vielfache_5_werte": 0,
+    "schema_maengel_karten": 0,
+    "zeilen": 0,
+    "zeilen_ohne_karte": 0,
+    "zusatzkarten": 0
+   }
+  },
+  "gates": {
+   "FM": {
+    "einheiten_ohne_wert": [],
+    "n_einheiten": 18,
+    "schwelle": {
+     "anteil_max": 0.1,
+     "obergrenzen": {
+      "FM1": {
+       "F": 50,
+       "H": 40,
+       "K": 25
+      },
+      "FM2": {
+       "F": 60,
+       "H": 50,
+       "K": 30
+      },
+      "FM3": {
+       "F": 75,
+       "H": 65,
+       "K": 55
+      }
+     },
+     "verstoesse_max": 1,
+     "zwilling_fail": 15.0,
+     "zwilling_max": 10.0
+    },
+    "status": "erfuellt",
+    "verletzte_einheiten": [],
+    "verstoesse": 0,
+    "zwilling_ueber_15": []
+   },
+   "K1": {
+    "anteil_ge15": 0.0,
+    "mittlere_verschiebung": -0.525,
+    "n": 20,
+    "n_bekannt": 20,
+    "schwelle": {
+     "anteil_max": 0.15,
+     "luecke": 15.0,
+     "verschiebung_max": 4.0
+    },
+    "status": "erfuellt"
+   },
+   "S1": {
+    "ci95": [
+     0.798160889478108,
+     0.8915295149036829
+    ],
+    "icc21": 0.8534428998389636,
+    "kein_schluss_rater_ausgefallen": false,
+    "n": 89,
+    "schwelle": {
+     "punkt_min": 0.87,
+     "untere_grenze_min": 0.8
+    },
+    "status": "verfehlt"
+   },
+   "S2a": {
+    "anteil": 0.052434456928838954,
+    "n": 89,
+    "paare": {
+     "A-B": {
+      "anteil": 0.0,
+      "n_gross": 0
+     },
+     "A-C": {
+      "anteil": 0.07865168539325842,
+      "n_gross": 7
+     },
+     "B-C": {
+      "anteil": 0.07865168539325842,
+      "n_gross": 7
+     }
+    },
+    "schwelle": {
+     "anteil_max": 0.05,
+     "luecke": 15.0
+    },
+    "status": "verfehlt"
+   },
+   "S2b": {
+    "minimum": 0.7936664774825634,
+    "mittel": 0.8480423673267857,
+    "n": 89,
+    "paare": {
+     "A-B": {
+      "spearman": 0.9376854618526372
+     },
+     "A-C": {
+      "spearman": 0.7936664774825634
+     },
+     "B-C": {
+      "spearman": 0.8127751626451567
+     }
+    },
+    "schwelle": {
+     "minimum_min": 0.83,
+     "mittel_min": 0.87
+    },
+    "status": "verfehlt"
+   },
+   "S3": {
+    "n": 89,
+    "paare": {
+     "A-B": {
+      "S3b_gleichmaessig_in_sd": 0.03371790242761223,
+      "S3c_nur_berichtet": {
+       "kreatur_gegen_land": {
+        "auffaellig": false,
+        "kontrast_in_sd": -0.03899569529079101,
+        "z": 0.44273405972049584
+       },
+       "nicht_kreatur_gegen_land": {
+        "auffaellig": false,
+        "kontrast_in_sd": 0.22642642035127453,
+        "z": 2.3399536962758876
+       }
+      },
+      "kontrast_in_sd": -0.2654221156420656,
+      "kontrast_punkte": -3.670579603815114,
+      "n_je_art": {
+       "kreatur": 47,
+       "land": 13,
+       "nicht_kreatur": 29
+      },
+      "verfehlt": true,
+      "z": 3.075587254124329
+     },
+     "A-C": {
+      "S3b_gleichmaessig_in_sd": -0.10724730410710398,
+      "S3c_nur_berichtet": {
+       "kreatur_gegen_land": {
+        "auffaellig": false,
+        "kontrast_in_sd": -0.3507837354837772,
+        "z": 1.686281783863003
+       },
+       "nicht_kreatur_gegen_land": {
+        "auffaellig": false,
+        "kontrast_in_sd": 0.017454302627671312,
+        "z": 0.07449372519832402
+       }
+      },
+      "kontrast_in_sd": -0.36823803811144856,
+      "kontrast_punkte": -5.092443140132062,
+      "n_je_art": {
+       "kreatur": 47,
+       "land": 13,
+       "nicht_kreatur": 29
+      },
+      "verfehlt": false,
+      "z": 2.412784910696525
+     },
+     "B-C": {
+      "S3b_gleichmaessig_in_sd": -0.1409652065347162,
+      "S3c_nur_berichtet": {
+       "kreatur_gegen_land": {
+        "auffaellig": false,
+        "kontrast_in_sd": -0.3117880401929862,
+        "z": 1.4656205230236647
+       },
+       "nicht_kreatur_gegen_land": {
+        "auffaellig": false,
+        "kontrast_in_sd": -0.2089721177236032,
+        "z": 0.9230005355640596
+       }
+      },
+      "kontrast_in_sd": -0.10281592246938297,
+      "kontrast_punkte": -1.4218635363169478,
+      "n_je_art": {
+       "kreatur": 47,
+       "land": 13,
+       "nicht_kreatur": 29
+      },
+      "verfehlt": false,
+      "z": 0.7849426739036931
+     }
+    },
+    "schwelle": {
+     "kritischer_wert": 2.5,
+     "sd_max": 0.15
+    },
+    "sd_gepoolt": 13.829215379946207,
+    "status": "verfehlt"
+   },
+   "S5": {
+    "N_terme": 23,
+    "je_art": {
+     "kreatur": {
+      "mae": 10.0,
+      "n": 2
+     },
+     "land": {
+      "mae": 2.5,
+      "n": 6
+     },
+     "nicht_kreatur": {
+      "mae": 4.666666666666667,
+      "n": 15
+     }
+    },
+    "je_rater": {
+     "A": {
+      "mae": 4.3478260869565215,
+      "n": 23
+     },
+     "B": {
+      "mae": 4.565217391304348,
+      "n": 23
+     },
+     "C": {
+      "mae": 9.347826086956522,
+      "n": 23
+     }
+    },
+    "mae": 4.565217391304348,
+    "mae_alt": {
+     "mae": 4.166666666666667,
+     "n": 18
+    },
+    "mae_neu": {
+     "mae": 6.0,
+     "n": 5
+    },
+    "mae_rater_A": {
+     "mae": 4.3478260869565215,
+     "n": 23
+    },
+    "mae_rater_B": {
+     "mae": 4.565217391304348,
+     "n": 23
+    },
+    "mae_rater_C": {
+     "mae": 9.347826086956522,
+     "n": 23
+    },
+    "mit_gestrichenen": {
+     "N_terme": 23,
+     "mae": 4.565217391304348,
+     "n_gestrichen_terme": 0,
+     "n_terme": 23
+    },
+    "n_terme": 23,
+    "schwelle_max": 6.0,
+    "status": "erfuellt"
+   },
+   "S6": {
+    "je_rater": {
+     "A": {
+      "steigung_je_10": 0.2324654076674533,
+      "t": 0.32314570442760265,
+      "verfehlt": false
+     },
+     "B": {
+      "steigung_je_10": 0.6523758541423939,
+      "t": 1.1656116752320396,
+      "verfehlt": false
+     },
+     "C": {
+      "steigung_je_10": 0.47545320227552207,
+      "t": 0.3613452115365249,
+      "verfehlt": false
+     }
+    },
+    "n": 89,
+    "schwelle": {
+     "kritischer_wert": 2.44,
+     "punkte_je_10_max": 1.5
+    },
+    "status": "erfuellt"
+   },
+   "S8": {
+    "chargen_werkzeug_ungueltig": 0,
+    "fruehere_verstoesse_wiederholter_chargen": 0,
+    "guard_verstoesse": 0,
+    "hinweis": "Indiz, nicht Beweis",
+    "je_gruppe": {
+     "panel": 0,
+     "x": 0
+    },
+    "meta_fehlt": [],
+    "n_instanzen_mit_ausgabe": 18,
+    "schwelle_max": 0,
+    "status": "erfuellt",
+    "zaehlende_treffer": 0
+   },
+   "S9": {
+    "je_rater": {
+     "A": {
+      "max_r": 0.7942083952988295,
+      "paar": "FK"
+     },
+     "B": {
+      "max_r": 0.7989865805077048,
+      "paar": "FK"
+     },
+     "C": {
+      "max_r": 0.7529995655050372,
+      "paar": "FK"
+     }
+    },
+    "max_r": 0.793190892612248,
+    "n": 90,
+    "paar": "FK",
+    "schwelle_max": 0.9,
+    "status": "erfuellt"
+   }
+  }
+ },
+ "stufe_b": {
+  "R1": {
+   "ci95": [
+    null,
+    null
+   ],
+   "grund": "nicht berechnet: keine Stufe P-B angegeben",
+   "icc21": null,
+   "n": 0,
+   "status": "unbekannt"
+  },
+  "S8": null,
+  "je_rater": null,
+  "vorhanden": false
+ },
+ "verweis_treffer": {
+  "einstufung": [],
+  "n": 0,
+  "zaehlend": {}
+ }
+}

@@ -1,0 +1,152 @@
+{"oracle_id":"91363d71-eef0-48e8-9a68-8f363ff2790e","reason":"A 3 mana sorcery that puts one basic land onto the battlefield tapped and, once you control seven or more lands, also makes a 3/4 reach token. It ramps one land and adds a landfall event; it is not a creature spell, so it does not trigger Chulane, and the token is a late bonus that Chulane's extra land drops make reachable.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Search your library for a basic land card, put it onto the battlefield tapped","interaction":"land_ramp","claim":"one land of ramp, enters tapped","basis":"card_text"},{"quote":"if you control seven or more lands and/or Treefolk, create a 3/4 green Treefolk creature token with reach","interaction":"conditional_token","claim":"late-game token, not cast, so no Chulane trigger","basis":"card_text"}],"pattern_check":[{"rule_id":"land_onto_battlefield_effect","verdict":"correct","why":"puts a basic land onto the battlefield"}]}
+{"criterion":"E","note":"one tapped land for 3 mana, token rider late","value":45}
+{"criterion":"F","note":"non-creature ramp with one landfall event","value":45}
+{"criterion":"T","note":"affects only you","value":25}
+{"criterion":"R","note":"useful early, token keeps it useful late","value":70}
+{"criterion":"K","note":"one-shot ramp","value":25}
+{"criterion":"N","note":"one pip, no other cost","value":10}
+{"criterion":"H","note":"fair ramp spell that takes a creature slot","value":45}
+{"oracle_id":"845d80ee-1cd5-437a-90a5-40dcc657d3aa","reason":"Without Kithkin in the deck, the behold cost is dead, so this is effectively a 3 mana 2/1 that gets +1/+1 until end of turn when another creature enters. The pump is a combat rider only; its one function here is the cast trigger, at an effective cost of three.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"As an additional cost to cast this spell, behold a Kithkin or pay {2}.","interaction":"dead_text","claim":"no Kithkin in this deck, so it costs 3 in practice","basis":"inferred_from_text"},{"quote":"Whenever you cast a creature spell, draw a card","interaction":"cast_trigger","claim":"casting it triggers Chulane","basis":"card_text"}],"pattern_check":[{"rule_id":"etb_other_creature","verdict":"irrelevant","why":"only a temporary combat pump"}]}
+{"criterion":"E","note":"effectively 3 mana 2/1, far below the body line","value":15}
+{"criterion":"F","note":"cast trigger only, effective cost three","value":30}
+{"criterion":"T","note":"no effect on opponents","value":0}
+{"criterion":"R","note":"castable, but a weak body when drawn","value":35}
+{"criterion":"K","note":"pump repeats but feeds nothing","value":10}
+{"criterion":"N","note":"cheap creature lost to sweepers, extra cost","value":20}
+{"criterion":"H","note":"overcosted body without a function","value":15}
+{"oracle_id":"d004b481-a1d5-459d-8282-76baa9d13652","reason":"A 1 mana 1/1 with islandwalk whose combat hit reveals a random card from the opponent's hand. The text is combat information only; its function here is a cheap cast trigger for Chulane.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Whenever this creature deals combat damage to a player, that player reveals a card at random from their hand.","interaction":"minor_rider","claim":"information only, no card gain","basis":"card_text"},{"quote":"Whenever you cast a creature spell, draw a card","interaction":"cast_trigger","claim":"a 1 mana cast trigger","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"1/1 for one, at the body line, no real effect","value":20}
+{"criterion":"F","note":"cheap cast trigger only","value":45}
+{"criterion":"T","note":"reveal against one opponent, negligible","value":10}
+{"criterion":"R","note":"always castable, rarely matters","value":40}
+{"criterion":"K","note":"nothing repeatable that matters","value":0}
+{"criterion":"N","note":"one pip, minimal sweeper loss","value":15}
+{"criterion":"H","note":"cheap trigger, otherwise blank","value":25}
+{"oracle_id":"a984db23-40ea-428d-829f-e944267280f8","reason":"A 2 mana 2/1 flash flier that draws you a card whenever an opponent draws their second card in a turn, which can happen once per opponent per turn at a four-player table. It is a cheap cast trigger that can be cast on an opponent's turn; its {3}{U} activation is symmetric and gives all three opponents a card too.","confidence":"medium","uncertainty":"How often opponents draw a second card each turn depends on their decks.","rule_claims":[{"quote":"Whenever an opponent draws their second card each turn, you draw a card.","interaction":"opponent_draw_payoff","claim":"can pay once per opponent per turn","basis":"card_text"},{"quote":"{3}{U}: Each player draws a card.","interaction":"symmetric_draw","claim":"each opponent also draws","basis":"card_text"},{"quote":"Flash","interaction":"cast_trigger","claim":"cast at instant speed, still a creature spell for Chulane","basis":"inferred_from_text"}],"pattern_check":[{"rule_id":"symmetric_benefit","verdict":"correct","why":"activation draws for every player"}]}
+{"criterion":"E","note":"2 mana flash flier with conditional card draw","value":60}
+{"criterion":"F","note":"cheap cast trigger plus card gain from opponents","value":55}
+{"criterion":"T","note":"punishes three opponents' extra draws","value":40}
+{"criterion":"R","note":"draw depends on opponents' decks","value":55}
+{"criterion":"K","note":"repeats on opponents' draws, not on own resources","value":40}
+{"criterion":"N","note":"fragile body, symmetric activation","value":30}
+{"criterion":"H","note":"cheap trigger with real card upside","value":55}
+{"oracle_id":"b8ca5877-ac9e-4b15-8c23-c70f61b01895","reason":"A 1 mana hybrid 2/1 that exiles instant and sorcery cards instead of letting them go to any graveyard. That is narrow graveyard hate against opponents and a mild cost to own spells; its function here is a cheap cast trigger with an easy hybrid cost.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"If an instant or sorcery card would be put into a graveyard from anywhere, exile it instead.","interaction":"graveyard_hate","claim":"stops instant/sorcery recursion for all players","basis":"card_text"},{"quote":"Whenever you cast a creature spell, draw a card","interaction":"cast_trigger","claim":"1 mana cast trigger","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"2/1 for one with a narrow hate rider","value":35}
+{"criterion":"F","note":"cheap cast trigger, hate rider off-plan","value":45}
+{"criterion":"T","note":"narrow hate against all opponents' graveyards","value":20}
+{"criterion":"R","note":"always castable, hate rarely decisive","value":45}
+{"criterion":"K","note":"no loop","value":0}
+{"criterion":"N","note":"hybrid cost, small body","value":15}
+{"criterion":"H","note":"cheap trigger with a minor rider","value":30}
+{"oracle_id":"60b36821-0fad-423c-98c4-f64d991719f3","reason":"A green-white dual land that always enters tapped and gains 1 life. It fixes two of the three colours and has no link to the plan beyond being a land Chulane can put onto the battlefield.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"This land enters tapped.","interaction":"tapped_land","claim":"always costs tempo","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"tapped dual with 1 life","value":35}
+{"criterion":"F","note":"colours only, no plan link","value":35}
+{"criterion":"T","note":"no table effect","value":0}
+{"criterion":"R","note":"two deck colours, tapped","value":75}
+{"criterion":"K","note":"no loop","value":0}
+{"criterion":"N","note":"enters tapped","value":50}
+{"criterion":"H","note":"filler dual land","value":30}
+{"oracle_id":"6c5b02eb-7829-436a-8555-fea200e4b67f","reason":"A 4 mana 2/2 that gives an extra land play each turn and lets you play lands from the top of your library. Lands from the top keep spells in hand for Chulane's land drop and add landfall every turn; it is a creature spell, so casting or replaying it triggers Chulane, though the replay adds no ETB.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"You may play an additional land on each of your turns.","interaction":"extra_land_drop","claim":"one more land each own turn","basis":"card_text"},{"quote":"You may play lands from the top of your library.","interaction":"card_advantage_lands","claim":"lands from the library save cards in hand","basis":"card_text"},{"quote":"Doing so counts as one of your land plays for the turn.","interaction":"land_play_limit","claim":"bounded by land plays, Chulane's put is separate","basis":"ruling_shown"}],"pattern_check":[{"rule_id":"land_extra_drop_or_from_hand","verdict":"correct","why":"grants an extra land play"}]}
+{"criterion":"E","note":"4 mana engine, small body","value":65}
+{"criterion":"F","note":"extra lands and landfall every turn","value":80}
+{"criterion":"T","note":"affects only you","value":25}
+{"criterion":"R","note":"useful in most states, slower early","value":65}
+{"criterion":"K","note":"repeats every turn on normal resources","value":75}
+{"criterion":"N","note":"fragile 4 mana 2/2, top card revealed","value":35}
+{"criterion":"H","note":"strong land engine for this plan","value":75}
+{"oracle_id":"c96803dc-b69b-4fc3-a39b-1aad6d800e86","reason":"A 3 mana instant that returns one permanent you control to hand and gains 4 life. It can save a creature from removal or reset one ETB, and the recast of a creature triggers Chulane once, but it costs a card and is a one-shot.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Return target permanent you control to its owner's hand.","interaction":"one_shot_bounce","claim":"re-uses one ETB once, recast triggers Chulane","basis":"card_text"}],"pattern_check":[{"rule_id":"bounce_own_creature","verdict":"correct","why":"can return an own creature"}]}
+{"criterion":"E","note":"3 mana for a one-shot own bounce","value":35}
+{"criterion":"F","note":"one replay of an ETB, protection","value":45}
+{"criterion":"T","note":"affects only you","value":10}
+{"criterion":"R","note":"needs a target worth saving","value":45}
+{"criterion":"K","note":"one-shot, capped by B3","value":25}
+{"criterion":"N","note":"one pip, no other cost","value":10}
+{"criterion":"H","note":"weak protection spell","value":30}
+{"oracle_id":"0895c9b7-ae7d-4bb3-af17-3b75deb50a25","reason":"A land that enters untapped and taps for any colour of the commander's identity, so all three of the deck's colours with no cost or condition. It solves the mana base's three-colour strain and has no plan link beyond that.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"{T}: Add one mana of any color in your commander's color identity.","interaction":"three_colour_land","claim":"makes white, blue and green","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"untapped, all three colours, no cost","value":90}
+{"criterion":"F","note":"good in any deck","value":50}
+{"criterion":"T","note":"no table effect","value":0}
+{"criterion":"R","note":"right colour every time, untapped","value":100}
+{"criterion":"K","note":"no loop","value":0}
+{"criterion":"N","note":"no cost","value":0}
+{"criterion":"H","note":"untapped three-colour land without condition","value":95}
+{"oracle_id":"793fe31a-2b11-49f8-9851-719469ad1726","reason":"A 3 mana 1/4 vigilance creature with infect. Without other infect support the poison plan is dead, so it is a defensive body whose only function is the cast trigger at three mana.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Infect","interaction":"dead_text","claim":"no poison plan in this deck","basis":"inferred_from_text"}],"pattern_check":[]}
+{"criterion":"E","note":"defensive 1/4 body, no effect","value":25}
+{"criterion":"F","note":"cast trigger only at three mana","value":30}
+{"criterion":"T","note":"blocks one attacker at most","value":5}
+{"criterion":"R","note":"castable, rarely relevant","value":35}
+{"criterion":"K","note":"no repeatable part","value":0}
+{"criterion":"N","note":"replaceable creature, one pip","value":20}
+{"criterion":"H","note":"body without function","value":15}
+{"oracle_id":"94688e25-28cb-45aa-95ea-0d6f547cae57","reason":"A 3 mana 2/2 whose ETB returns up to one other target creature to its owner's hand. It can return an own ETB creature to recast it (Chulane triggers again) or bounce an opponent's creature, and its own replay through Chulane's return repeats that. The X-spell evasion clause is mostly dead here.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"When this creature enters, return up to one other target creature to its owner's hand.","interaction":"etb_bounce","claim":"returns an own creature for a recast or an opponent's creature","basis":"card_text"},{"quote":"{3}, {T}: Return target creature you control to its owner's hand.","interaction":"replay_loop","claim":"replaying it repeats the ETB bounce","basis":"card_text"}],"pattern_check":[{"rule_id":"bounce_any_creature_target","verdict":"correct","why":"can hit any creature"},{"rule_id":"cast_trigger_other_type","verdict":"irrelevant","why":"deck has few X spells"},{"rule_id":"etb_own","verdict":"correct","why":"useful ETB of its own"}]}
+{"criterion":"E","note":"3 mana bounce ETB on a fair body","value":65}
+{"criterion":"F","note":"ETB returns own creature: repeat casts","value":90}
+{"criterion":"T","note":"tempo answer to one opponent's creature","value":45}
+{"criterion":"R","note":"almost always has a target","value":75}
+{"criterion":"K","note":"self-reinforcing ETB bounce loop","value":80}
+{"criterion":"N","note":"small body, one pip","value":25}
+{"criterion":"H","note":"flexible repeatable bounce creature","value":75}
+{"oracle_id":"b9110be0-3f0c-449b-8baf-689e92fdb8f0","reason":"A 5 mana instant that draws three cards and lets you put a land from hand onto the battlefield tapped. It is real card advantage plus a land, at instant speed, but costly and not a creature spell.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Draw three cards. You may put a land card from your hand onto the battlefield tapped.","interaction":"draw_and_land","claim":"three cards and one extra land","basis":"card_text"},{"quote":"Putting a land card onto the battlefield with Embrace the Paradox doesn't count as playing a land.","interaction":"extra_land","claim":"stacks with normal land play","basis":"ruling_shown"}],"pattern_check":[{"rule_id":"land_extra_drop_or_from_hand","verdict":"correct","why":"puts a land from hand onto the battlefield"}]}
+{"criterion":"E","note":"three cards plus land for five","value":50}
+{"criterion":"F","note":"non-creature, land put helps a bit","value":50}
+{"criterion":"T","note":"affects only you","value":0}
+{"criterion":"R","note":"good when cast, late","value":60}
+{"criterion":"K","note":"one-shot","value":25}
+{"criterion":"N","note":"two colours, five mana","value":20}
+{"criterion":"H","note":"solid but expensive draw","value":45}
+{"oracle_id":"9b93ff69-f195-4d72-8e1d-574c3e53bca8","reason":"A 4 mana sorcery that taps all creatures of one player and keeps them tapped through their next untap step. It is a one-opponent tempo or defence effect with no link to the plan.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Tap all creatures target player controls.","interaction":"single_player_tap","claim":"affects one opponent only","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"4 mana for one turn of tempo","value":35}
+{"criterion":"F","note":"non-creature, no plan link","value":25}
+{"criterion":"T","note":"one opponent's whole board, one turn","value":40}
+{"criterion":"R","note":"situational","value":35}
+{"criterion":"K","note":"one-shot","value":0}
+{"criterion":"N","note":"double blue pips","value":30}
+{"criterion":"H","note":"rarely worth a slot","value":20}
+{"oracle_id":"b21d6482-1b3a-47e6-98a5-3067f5f3818b","reason":"A 5 mana sorcery that returns six target nonland permanents to their owners' hands. It can split targets between opponents' threats and own ETB creatures whose recasts trigger Chulane; it needs six legal targets and is a one-shot.","confidence":"medium","uncertainty":"Needs six different legal targets; early in the game there may be too few.","rule_claims":[{"quote":"Return six target nonland permanents to their owners' hands.","interaction":"mass_bounce","claim":"tempo against several opponents plus own replays","basis":"card_text"},{"quote":"You must choose six different legal targets in order to cast Aether Gale.","interaction":"target_requirement","claim":"cannot be cast with fewer targets","basis":"ruling_shown"}],"pattern_check":[{"rule_id":"bounce_any_creature_target","verdict":"correct","why":"hits any nonland permanent"}]}
+{"criterion":"E","note":"six bounces for five mana","value":55}
+{"criterion":"F","note":"own ETB replays, recasts trigger Chulane","value":60}
+{"criterion":"T","note":"hits several opponents at once","value":70}
+{"criterion":"R","note":"needs six targets, late","value":55}
+{"criterion":"K","note":"one-shot, capped","value":30}
+{"criterion":"N","note":"double blue, five mana","value":30}
+{"criterion":"H","note":"strong swing turn, sorcery speed","value":55}
+{"oracle_id":"76f335d0-7f71-4b1a-b60d-73de954cbe2c","reason":"An untapped land whose only ability needs {1} to make white and blue; alone it makes no mana. It is a filter that needs another land and never makes green.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"{1}, {T}: Add {W}{U}.","interaction":"filter_land","claim":"needs another mana source to produce anything","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"filter only, no mana alone","value":20}
+{"criterion":"F","note":"no plan link","value":30}
+{"criterion":"T","note":"no table effect","value":0}
+{"criterion":"R","note":"needs {1}, no green","value":45}
+{"criterion":"K","note":"no loop","value":0}
+{"criterion":"N","note":"useless as a lone land","value":55}
+{"criterion":"H","note":"below replacement land","value":15}
+{"oracle_id":"939e6f71-185e-41f2-9d54-72cce06f1dce","reason":"A 3 mana instant that draws three and then discards two cards, or one artifact card. With few artifacts in the deck it is mostly card filtering with net one card, though extra lands are fine to discard.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Draw three cards. Then discard two cards unless you discard an artifact card.","interaction":"filter","claim":"net one card unless an artifact is discarded","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"3 mana filter, net one card","value":40}
+{"criterion":"F","note":"non-creature filter, neutral at best","value":40}
+{"criterion":"T","note":"affects only you","value":0}
+{"criterion":"R","note":"usually useful","value":55}
+{"criterion":"K","note":"one-shot","value":20}
+{"criterion":"N","note":"discard cost","value":25}
+{"criterion":"H","note":"replaceable draw spell","value":30}
+{"oracle_id":"dcb7e046-f01b-497c-88e5-57794eb30ce5","reason":"A green-white dual with basic land types that enters untapped once you control two or more basic lands. With 20 basics it is usually untapped from turn 3; it has no plan link beyond colours.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"This land enters tapped unless you control two or more basic lands.","interaction":"conditional_untapped","claim":"untapped from the third land on most games","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"untapped dual after two basics","value":75}
+{"criterion":"F","note":"good in any deck","value":50}
+{"criterion":"T","note":"no table effect","value":0}
+{"criterion":"R","note":"two colours, untapped from turn 3","value":100}
+{"criterion":"K","note":"no loop","value":0}
+{"criterion":"N","note":"small risk of entering tapped early","value":10}
+{"criterion":"H","note":"good dual land","value":60}
+{"oracle_id":"ec1f6188-2516-46ac-8a03-7b7285b23a62","reason":"A 2 mana instant that exiles one black or red permanent. Efficient against those colours, dead against green, white or blue opponents; non-creature, so it must carry itself as removal.","confidence":"medium","uncertainty":"Value depends on whether opponents play black or red.","rule_claims":[{"quote":"Exile target black or red permanent.","interaction":"colour_restricted_removal","claim":"dead against other colours","basis":"card_text"}],"pattern_check":[]}
+{"criterion":"E","note":"cheap exile, colour restricted","value":55}
+{"criterion":"F","note":"removal, below neutral by restriction","value":40}
+{"criterion":"T","note":"answer to one opponent's threat, conditional","value":45}
+{"criterion":"R","note":"often dead depending on opponents","value":45}
+{"criterion":"K","note":"one-shot","value":25}
+{"criterion":"N","note":"one pip","value":5}
+{"criterion":"H","note":"narrow removal","value":40}
+{"oracle_id":"755bd5d8-67f1-4f24-a4e8-d98edf2f2e03","reason":"An X sorcery with double blue that draws X cards and exiles itself; the X of 10 or more mode needs twelve mana. It is scalable late card draw at a poor rate early, non-creature, and strains the mana base with UU.","confidence":"high","uncertainty":"","rule_claims":[{"quote":"Draw X cards.","interaction":"x_draw","claim":"X+2 mana for X cards","basis":"card_text"},{"quote":"If X is 10 or more","interaction":"rare_mode","claim":"needs twelve mana, rarely reached","basis":"card_text"}],"pattern_check":[{"rule_id":"untapper","verdict":"irrelevant","why":"only at X 10 or more"}]}
+{"criterion":"E","note":"X+2 for X cards, inefficient","value":45}
+{"criterion":"F","note":"non-creature draw, neutral","value":45}
+{"criterion":"T","note":"affects only you","value":0}
+{"criterion":"R","note":"flexible, UU strain","value":55}
+{"criterion":"K","note":"one-shot","value":20}
+{"criterion":"N","note":"double blue pips","value":25}
+{"criterion":"H","note":"replaceable late draw","value":40}

@@ -1,0 +1,143 @@
+{
+ "a8_abweichungen": [
+  "Welle A: guard-check meldet atime-Aenderung von instances_pilot_a.json; Ursache war die eigene Lesung des Analysten nach dem Scharfstellen (kein Zugriff eines Raters).",
+  "Wiederholung C:1 bis C:3: guard-check meldet atime-Aenderung der Planfassung; Ursache war ein grep des Analysten nach Ende der Instanzen.",
+  "C:1 bis C:3 erster Versuch durch Ratenbegrenzung (HTTP 429) des Harness abgebrochen, ungesehen archiviert, frisch wiederholt (frisch_wiederholt=true).",
+  "C:3 Wiederholung: Instanz meldet einmaligen Shell-Lesezugriff auf die erlaubte Anweisungsdatei (Werkzeuge laut Harness 7, Grenze 12); Charge behalten.",
+  "Selbstauskuenfte einzelner Instanzen weichen von der Harness-Zahl ab; gezaehlt wird die Harness-Zahl.",
+  "Nicht geprueft: Webzugriff, Zugriff ausserhalb der geschuetzten Liste; Modell-ID je Instanz wird vom Harness nicht gemeldet; Projekt-Regelwerk kann als Kontext injiziert sein.",
+  "Rater X laeuft nicht in diesem Durchgang; X1 wird als nicht vorhanden berichtet."
+ ],
+ "hash_kommentar": "https://github.com/moeendres-png/commander-playtest-lab/issues/2108#issuecomment-7432731681",
+ "hashes_vor_oeffnen_gepostet": true,
+ "instanzen": {
+  "A:1": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-gross",
+   "stufe": "gross",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "A:2": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-gross",
+   "stufe": "gross",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "A:3": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-gross",
+   "stufe": "gross",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "A:4": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-gross",
+   "stufe": "gross",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "A:5": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-gross",
+   "stufe": "gross",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "A:6": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-gross",
+   "stufe": "gross",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "B:1": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-mittel",
+   "stufe": "mittel",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "B:2": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-mittel",
+   "stufe": "mittel",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "B:3": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-mittel",
+   "stufe": "mittel",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "B:4": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-mittel",
+   "stufe": "mittel",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "B:5": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-mittel",
+   "stufe": "mittel",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "B:6": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-mittel",
+   "stufe": "mittel",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "C:1": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-klein",
+   "stufe": "klein",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "C:2": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-klein",
+   "stufe": "klein",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "C:3": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-klein",
+   "stufe": "klein",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "C:4": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-klein",
+   "stufe": "klein",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "C:5": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-klein",
+   "stufe": "klein",
+   "version": "alias-der-stufe-2026-12-05"
+  },
+  "C:6": {
+   "a2_verstoesse_frueher": 0,
+   "aufwand": "Voreinstellung",
+   "modell_id": "stufe-klein",
+   "stufe": "klein",
+   "version": "alias-der-stufe-2026-12-05"
+  }
+ },
+ "laufprotokoll_vorhanden": true,
+ "skript_vor_oeffnen_committet": true
+}
