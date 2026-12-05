@@ -1,0 +1,17 @@
+{
+ "bad_lines": [],
+ "flagged": [],
+ "n_cards": 61,
+ "n_ok": 61,
+ "rejected_defects": [],
+ "reported_not_struck": [],
+ "rule": "valid flagged cards in oracle_id order, at most 3 struck, the rest reported and kept (plan v4 section 5)",
+ "schema": "rating-v4-anchor-strikes-1",
+ "sha256": {
+  "guide": "8b9602b66173825c81c4c0c3113b8e2b8fedb2da10974fbb70da4dd014304bca",
+  "output": "8798d541445ab8b4e94e5d45f0a3a88e6592d855498293c892fd015855695626",
+  "scan_input": "3be0a0847a2836d7e2f6426a68e670555b523b8617848106b661b9c538f4bb92"
+ },
+ "struck": [],
+ "unscanned": []
+}

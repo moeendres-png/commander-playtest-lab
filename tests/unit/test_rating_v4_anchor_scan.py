@@ -324,3 +324,48 @@ def test_the_real_template_has_the_placeholders_and_names_the_checks() -> None:
     assert "at least 12 characters" in text and str(sc.MIN_QUOTE) in text
     assert "Use only the Read and Write tools" in text
     assert "A difference of taste is **not** a defect" in text
+
+
+# ---------------------------------------------------------------- the committed scan record
+
+SCAN_DIR = ROOT / sc.V4_REL / "anchor_scan_v4"
+
+
+def _committed() -> tuple[list[dict], str, str, dict]:
+    records = [
+        json.loads(x)
+        for x in (SCAN_DIR / "scan_input_v4.jsonl").read_text("utf-8").splitlines()
+        if x.strip()
+    ]
+    guide = (SCAN_DIR / "scan_guide_v4.md").read_text("utf-8")
+    output = (SCAN_DIR / "scan_output_v4.jsonl").read_text("utf-8")
+    strikes = json.loads((ROOT / sc.V4_REL / "anchor_strikes_v4.json").read_text("utf-8"))
+    return records, guide, output, strikes
+
+
+def test_the_committed_scan_record_reproduces_its_strike_file() -> None:
+    records, guide, output, strikes = _committed()
+    anchors = json.loads((ROOT / bi.ANCHORS_REL).read_text("utf-8"))
+    assert len(records) == len(anchors["rows"]) == 61
+    assert [r["oracle_id"] for r in records] == sorted(r["oracle_id"] for r in records)
+    assert {r["card"] for r in records} == set(anchors["rows"])
+    assert all(r["rows"] == anchors["rows"][r["card"]]["rows"] for r in records)
+    result = sc.evaluate(records, guide, output)
+    hashes = {
+        "scan_input": sc.sha256_bytes((SCAN_DIR / "scan_input_v4.jsonl").read_bytes()),
+        "guide": sc.sha256_bytes((SCAN_DIR / "scan_guide_v4.md").read_bytes()),
+        "output": sc.sha256_bytes((SCAN_DIR / "scan_output_v4.jsonl").read_bytes()),
+    }
+    assert json.loads(sc.strikes_file(result, hashes)) == strikes
+    assert strikes["schema"] == sc.SCHEMA_STRIKES and len(strikes["struck"]) <= 3
+    assert strikes["unscanned"] == [] and strikes["bad_lines"] == []
+
+
+def test_the_committed_strikes_are_the_ones_the_guide_and_the_inputs_builder_use() -> None:
+    _, _, _, strikes = _committed()
+    path = ROOT / sc.V4_REL / "anchor_strikes_v4.json"
+    assert bi.read_struck(path) == strikes["struck"]
+    kit = bi.load_guide_kit(ROOT)
+    assert kit.render((), None) == kit.render((), tuple(strikes["struck"]))  # file is read
+    start = (SCAN_DIR / "scan_start_prompt_v4.txt").read_text("utf-8").strip()
+    assert start == sc.START_PROMPT
