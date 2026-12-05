@@ -2929,9 +2929,60 @@ class SimulationBatchManager:
         batch.cancel()
         return True
 
-    def list_batches(self) -> list[dict[str, object]]:
+    def list_batches(
+        self, data_folder: str | Path | None = None, *, limit: int = 30
+    ) -> list[dict[str, object]]:
+        if data_folder is None:
+            with self._lock:
+                return [b.to_dict() for b in reversed(list(self._batches.values()))]
+
+        target_folder = Path(data_folder).resolve()
+        folder = games_folder(target_folder)
+        by_id: dict[str, dict[str, object]] = {}
+        if folder.is_dir():
+            candidates: list[tuple[float, str, Path]] = []
+            for path in folder.glob("*.series.json"):
+                with contextlib.suppress(OSError):
+                    candidates.append((path.stat().st_mtime, path.name, path))
+            candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+            for _, _, path in candidates:
+                if len(by_id) >= limit:
+                    break
+                with contextlib.suppress(OSError, ValueError):
+                    raw = json.loads(path.read_text(encoding="utf-8"))
+                    if not isinstance(raw, dict):
+                        continue
+                    bid = raw.get("batch_id")
+                    if (
+                        not isinstance(bid, str)
+                        or not is_safe_batch_id(bid)
+                        or path.name != f"{bid}.series.json"
+                    ):
+                        continue
+                    by_id[bid] = normalize_disk_batch(raw)
         with self._lock:
-            return [b.to_dict() for b in reversed(list(self._batches.values()))]
+            for bid, batch in self._batches.items():
+                if Path(batch.data_folder).resolve() == target_folder:
+                    by_id[bid] = batch.to_dict()
+        items = list(by_id.values())
+        items.sort(
+            key=lambda row: (str(row.get("started_at") or ""), str(row.get("batch_id") or "")),
+            reverse=True,
+        )
+        return items[:limit]
+
+
+def normalize_disk_batch(raw: Mapping[str, object]) -> dict[str, object]:
+    """Normalize a disk-only ``<batch_id>.series.json`` snapshot (fail-closed).
+
+    If no active worker in this process owns the batch, a persisted ``running`` or ``pending``
+    status belongs to an earlier process that exited before completion and is surfaced as
+    ``interrupted`` rather than phantom-running.
+    """
+    out = dict(raw)
+    if out.get("status") in {"running", "pending"}:
+        out["status"] = "interrupted"
+    return out
 
 
 # Global manager singleton for web runtime
