@@ -18,6 +18,11 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 V4 = ROOT / "data/research/chulane_rubric_v4_20261204"
+# a criterion letter followed (within a short stretch) by a numeric range or bound
+FM_RANGE = re.compile(
+    r"\b[EFTRKN]\b[^.|]{0,24}?(?:\d+ to \d+|at most \d+|at least \d+|at \d+ or more|about \d+)"
+)
+
 V3 = ROOT / "data/research/chulane_rubric_v3_20261123"
 SCRIPTS = V4 / "scripts"
 BANNED = (
@@ -108,6 +113,27 @@ def test_deck_context_refuses_a_card_without_facts() -> None:
         dc.counts([(1, "A Card That Does Not Exist")], {})
 
 
+def test_a_land_counts_as_a_fetch_only_when_its_text_says_so() -> None:
+    def land(name: str, text: str, produced: str) -> dict:
+        return {
+            "name": name,
+            "is_land_front": True,
+            "produced_mana": produced,
+            "faces": [{"oracle_text": text}],
+        }
+
+    facts = {
+        "Fetcher": land(
+            "Fetcher", "{T}, Sacrifice: Search your library for a basic land card.", ""
+        ),
+        "Wastes Like": land("Wastes Like", "{T}: Add {C}.", "C"),
+        "Painland": land("Painland", "{T}: Add {G}.", "G"),
+    }
+    out = dc.counts([(1, "Fetcher"), (1, "Wastes Like"), (1, "Painland")], facts)
+    assert out["lands_that_fetch_a_basic"] == 1 and out["nonbasic_lands"] == 3
+    assert out["lands_making_colour"]["G"] == 1
+
+
 # ---------------------------------------------------------------- content list of plan section 4
 
 
@@ -120,6 +146,8 @@ def test_the_nine_required_contents_are_in_the_guide(guide: str) -> None:
         row = re.search(rf"^\| FM{fm} \|(.+)$", guide, flags=re.MULTILINE)
         assert row is not None, f"FM{fm} missing"
         assert row.group(1).count("|") == 3, f"FM{fm}: needs mode, rule and shape cells"
+        shape = row.group(1).split("|")[2]
+        assert FM_RANGE.search(shape), f"FM{fm}: the shape cell needs an expected criterion range"
     for rule in (
         "A1",
         "A2",
@@ -332,10 +360,27 @@ def test_the_example_in_the_instructions_is_a_valid_card_for_the_evaluator() -> 
 
 def test_the_instructions_carry_the_placeholders_and_the_tool_limit() -> None:
     text = (V4 / "v4_rater_instructions.md").read_text(encoding="utf-8")
-    for token in ("<RATER_DIR>", "<R>", "<K>", "<C>"):
+    for token in ("<RATER_DIR>", "<C>"):
         assert token in text, token
     assert f"at most {ev.TOOL_CALLS_MAX} tool calls" in text
     for forbidden in ("shell", "web fetch", "web search", "Glob", "Grep", "another agent"):
         assert forbidden in text, forbidden
     assert "Use only the Read and Write tools" in text
-    assert sorted(set(re.findall(r"<[A-Z_]+>", text))) == ["<C>", "<K>", "<R>", "<RATER_DIR>"]
+    assert sorted(set(re.findall(r"<[A-Z_]+>", text))) == ["<C>", "<RATER_DIR>"]
+    assert (
+        "v4_output.jsonl" in text and "v4_output_" not in text
+    )  # a neutral name, no letter, no chunk
+    assert "never `50.0`" in text  # the parser takes integers only
+
+
+def test_rater_facing_texts_give_no_hint_at_the_study_design(guide: str) -> None:
+    text = (V4 / "v4_rater_instructions.md").read_text(encoding="utf-8")
+    hints = re.compile(
+        r"other raters?|another rater|raters have|you are rater|checked later|checked against|"
+        r"\bpilots?\b|\bpanel\b|\bretest\b|\bchunks?\b|left out of your tables|"
+        r"hidden anchor|\bstudy\b|\bthresholds?\b",
+        re.IGNORECASE,
+    )
+    assert hints.findall(guide) == []
+    assert hints.findall(text) == []
+    assert "Ratings go wrong in these ten ways" in guide

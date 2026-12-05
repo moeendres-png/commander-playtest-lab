@@ -83,8 +83,7 @@ class World:
         self.guide_calls: list[tuple[tuple[str, ...], tuple[str, ...]]] = []
         self.template = tmp / "template.md"
         self.template.write_text(
-            "Rater <R> chunk <K>: <C> cards.\nFolder: <RATER_DIR>\n"
-            "Input: <RATER_DIR>/v4_input.jsonl\n",
+            "Chunk of <C> cards.\nFolder: <RATER_DIR>\nInput: <RATER_DIR>/v4_input.jsonl\n",
             encoding="utf-8",
         )
         self.schema = tmp / "schema.json"
@@ -449,6 +448,13 @@ def test_guide_check_is_whole_word_and_allows_the_commander(world: World) -> Non
     assert bi.name_hits(["Tethermage's Advantage"], "x tethermage's advantage.") == [
         "Tethermage's Advantage"
     ]
+    # a possessive, a quoted name and the face of a double-faced card are hits as well
+    assert bi.name_hits(["Sol Ring"], "the Sol Ring's job") == ["Sol Ring"]
+    assert bi.name_hits(["Sol Ring"], "the card 'Sol Ring' here") == ["Sol Ring"]
+    assert bi.name_hits(["Front Face // Back Face"], "only the back face is meant") == [
+        "Front Face // Back Face"
+    ]
+    assert bi.name_hits(["Front Face // Back Face"], "a front faced idea") == []
 
 
 def test_leaking_anchor_in_the_guide_raises(world: World) -> None:
@@ -487,12 +493,16 @@ def test_rater_folder_files_are_the_chunk_files_and_the_filled_instructions(worl
     ).read_bytes()
     assert (folder / "output_schema_v4.json").read_bytes() == world.schema.read_bytes()
     text = (folder / "v4_rater_instructions.md").read_text("utf-8")
-    assert text == f"Rater B chunk 3: 19 cards.\nFolder: {folder}\nInput: {folder}/v4_input.jsonl\n"
-    assert "<R>" not in text and "<RATER_DIR>" not in text
+    assert text == f"Chunk of 19 cards.\nFolder: {folder}\nInput: {folder}/v4_input.jsonl\n"
+    assert "<RATER_DIR>" not in text
     assert entry["dateien"] == {p.name: _hex(p) for p in folder.iterdir()}
-    prompt = f"You are rater B, chunk 3. Read {folder}/v4_rater_instructions.md and follow it."
+    prompt = f"Read {folder}/v4_rater_instructions.md and follow it."
     assert entry["startprompt"] == prompt
     assert entry["startprompt_sha256"] == hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+    # the rater writes a neutral file name; the analyst files it under the name the evaluator reads
+    assert entry["ausgabedatei"] == f"{folder}/v4_output.jsonl"
+    assert entry["ablage"] == "v4_output_B_3.jsonl"
+    assert not [p for p in folder.iterdir() if p.name.startswith("v4_output")]
 
 
 def test_instances_prompts_and_folder_names_cover_every_instance(world: World) -> None:

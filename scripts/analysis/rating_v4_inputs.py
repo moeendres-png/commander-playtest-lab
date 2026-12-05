@@ -74,9 +74,8 @@ INSTRUCTIONS = "v4_rater_instructions.md"
 SCHEMA = "output_schema_v4.json"
 RATER_INPUT = "v4_input.jsonl"
 PLACEHOLDER_DIR = "<RATER_DIR>"
-START_PROMPT = (
-    "You are rater <R>, chunk <K>. Read <RATER_DIR>/v4_rater_instructions.md and follow it."
-)
+START_PROMPT = "Read <RATER_DIR>/v4_rater_instructions.md and follow it."
+RATER_OUTPUT = "v4_output.jsonl"  # neutral name inside a rater folder; the analyst files it under ev.output_name
 
 GuideRenderer = Callable[..., str]
 
@@ -142,11 +141,17 @@ def write_text(path: Path, text: str) -> None:
 
 
 def name_hits(names: Iterable[str], text: str) -> list[str]:
-    """Card names that occur in ``text`` as whole words, ignoring case (no letter, digit, underscore
-    or apostrophe right before or after), so a short name like "Opt" does not hit "optional"."""
+    """Card names that occur in ``text`` as whole words, ignoring case, so a short name like "Opt"
+    does not hit "optional". An apostrophe counts as a boundary ("Sol Ring's" is a hit), and a
+    double-faced name ("A // B") is hit when the whole name or one face name occurs."""
     hits = []
     for n in sorted(set(names)):
-        if re.search(r"(?<![\w'])" + re.escape(n) + r"(?![\w'])", text, re.IGNORECASE):
+        variants = {n, *(f.strip() for f in n.split(" // "))}
+        if any(
+            re.search(r"(?<!\w)" + re.escape(v) + r"(?!\w)", text, re.IGNORECASE)
+            for v in variants
+            if v
+        ):
             hits.append(n)
     return hits
 
@@ -335,11 +340,11 @@ def _check_dirs(inputs_out: Path, rater_root: Path, analyst_out: Path) -> None:
             )
 
 
-def _fill(template: str, folder: Path, rater: str, k: int, n_cards: int) -> str:
+def _fill(template: str, folder: Path, n_cards: int) -> str:
+    """Only the folder and the card count: a rater is told neither its letter nor its chunk."""
     if PLACEHOLDER_DIR not in template:
         raise ValueError(f"instructions template has no {PLACEHOLDER_DIR} placeholder")
-    text = template.replace(PLACEHOLDER_DIR, str(folder))
-    return text.replace("<R>", rater).replace("<K>", str(k)).replace("<C>", str(n_cards))
+    return template.replace(PLACEHOLDER_DIR, str(folder)).replace("<C>", str(n_cards))
 
 
 def build_phase(
@@ -518,15 +523,16 @@ def build_phase(
         for r in raters:
             folder = _new_folder(rater_root, token_hex)
             shutil.copyfile(inputs_out / guide_names[k], folder / BASE_GUIDE)
-            write_text(folder / INSTRUCTIONS, _fill(template_text, folder, r, k, len(ids)))
+            write_text(folder / INSTRUCTIONS, _fill(template_text, folder, len(ids)))
             (folder / SCHEMA).write_bytes(schema_bytes)
             shutil.copyfile(inputs_out / input_names[(r, k)], folder / RATER_INPUT)
-            prompt = START_PROMPT.replace(PLACEHOLDER_DIR, str(folder)).replace("<R>", r)
-            prompt = prompt.replace("<K>", str(k))
+            prompt = START_PROMPT.replace(PLACEHOLDER_DIR, str(folder))
             instances[ev.inst(r, k)] = {
                 "rater": r,
                 "k": k,
                 "ordner": str(folder),
+                "ausgabedatei": str(folder / RATER_OUTPUT),
+                "ablage": ev.output_name(r, k),
                 "dateien": {p.name: sha256_file(p) for p in sorted(folder.iterdir())},
                 "startprompt": prompt,
                 "startprompt_sha256": sha256_bytes(prompt.encode("utf-8")),

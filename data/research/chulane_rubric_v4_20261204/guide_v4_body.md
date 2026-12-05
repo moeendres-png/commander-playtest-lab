@@ -25,14 +25,14 @@ for each and a short reason. Each score is an absolute judgement of that card al
 1. **Blind.** Use only the card block you are given, this guide and your knowledge of how Magic plays. Never use,
    look up or guess how often a card is played, how popular, how expensive or how well rated by anybody it is.
    Popularity is measured elsewhere; your job is the card's function. If you think "this is a staple", that is
-   popularity: write what the card does instead. Never refer to an earlier rating, another rater or a "previous"
+   popularity: write what the card does instead. Never refer to an earlier rating, to anyone else's value or to a "previous"
    value in any text you write.
 2. **Understand, do not recite.** Follow the fixed order below for every card before you write a number.
 3. **Rules claims need the card text.** The rules authority of this project is a rules engine, not you. Never state a
    rules interaction as a fact unless it follows from the card text or from a ruling shown in your card block (or from
    Chulane's text above, or from the counting rule C1 and the timing rule C2 below, which you may quote). Every rules
-   interaction your rating relies on goes into `rule_claims` with a literal quote. Some claims are checked later against the
-   text; a wrong claim counts against the rating, an honestly marked uncertainty does not.
+   interaction your rating relies on goes into `rule_claims` with a literal quote. A claim without a literal quote is not a claim;
+   an honestly marked uncertainty is better than a wrong claim.
 4. **Name your uncertainty.** If a score depends on something you cannot see (the rest of the deck, a rules corner, a
    card you do not know), say so in `uncertainty` and set `confidence` to `medium` or `low`. Unknown is never a score of 0 and
    never a reason to pick 50.
@@ -164,20 +164,20 @@ Score the criteria first, then run these checks. "Shape" lines describe card sha
 
 ## Named failure modes and what to do about them
 
-Raters have gone wrong in these ten ways. Each line gives the rule and a card shape (a shape, not a card) with the range its criteria belong in.
+Ratings go wrong in these ten ways. Each line gives the rule and a card shape (a shape, not a card) with the range its criteria belong in.
 
 | No | Failure mode | What to do | Shape and expected range |
 |---|---|---|---|
 | FM1 | A body or finisher without a function for this deck is rated high | Run the function test (A1, A3). Stats, keywords and size are no function. | 1 mana 2/1 with one combat keyword: F at most 50, K 0 to 25. 5 mana 6/6 vigilance with no ETB and two pips of one colour: F at most 50, K 0 to 25, N about 40 to 50. 4 mana creature that grows for each Aura attached to it: A2, the body remains, F at most 50, K 0 to 25. |
 | FM2 | A one-shot bounce or blink is rated like a repeatable engine | Rules B1 and B3. Same text, same scores (B4). | Cheap instant: return one creature to its owner's hand: F at most 60, K at most 30. 2 mana instant: exile your creature, return it to the battlefield: F at most 50, K at most 30. Any such card that also draws a card or hits an opponent's permanent: more E and T, still K at most 30. |
 | FM3 | A "second card each turn" payoff is rated as a per-land or per-spell engine | Rules C1 to C4 with a literal quote. | 3 mana 2/2: whenever you draw your second card each turn, make a 1/1 token: K at most 55, F at most 75. Chulane out, own turn, three creature spells: those are cards 2, 3 and 4; "second card" pays once, "each card after the first" three times. Opponent's turn, one flash creature: card 1 only, no payoff. |
-| FM4 | Retrieval credit for a creature without its own ETB | Rule B1. | Plain creature without ETB: the {3},{T} return adds nothing to F or K. |
-| FM5 | Dead text counts | Rule A2: rate what remains. | Text that needs an artifact, a tribe or a graveyard this deck does not supply: score the card as if the text were blank. |
-| FM6 | Popularity or a name heuristic ("a staple") | Rule 1. Write what the card does; a note that contains "staple" or "popular" is wrong. | Any card: the scores follow from function, cost and peers only. |
+| FM4 | Retrieval credit for a creature without its own ETB | Rule B1. | 3 mana 3/3 without ETB or other text: the {3},{T} return adds nothing; E 25 to 50, F 25 to 50, K 0 to 25. |
+| FM5 | Dead text counts | Rule A2: rate what remains. | 2 mana creature whose text needs an artifact, a tribe or a graveyard this deck does not supply: score it as if the text were blank, F 25 to 50, K 0 to 25. |
+| FM6 | Popularity or a name heuristic ("a staple") | Rule 1. Write what the card does; a note that contains "staple" or "popular" is wrong. | A well-known 3 mana 2/2 whose only text is "when this enters, scry 1": E 25 to 50, F 25 to 50, K 0 to 25, whatever its reputation. |
 | FM7 | A squeezed top: nothing reaches 90 or more | Rule D1: take the lower level only for one doubt between two neighbours. | A mana source that returns more mana than it cost from the next turn on, no cost: E and R at 90 or more are right. |
-| FM8 | Copying an anchor value instead of comparing | Rule 6 and D3: the tables show what a value looks like; place a card by function and cost. | A card with the name of an anchor card in its text or a similar cost: compare what it does with what the anchor does, then choose the value. |
-| FM9 | Fitting a criterion to a wanted overall impression | Rule 8: score each criterion on its own definition; H comes last. | Never raise or lower F, K or E because the card "feels" like a 70 overall. |
-| FM10 | Clustering on 25, 50, 75 | Rule 7 and the in-between anchors: use 30, 40, 60, 70 and the other steps of 5. | Most cards sit between two reference levels: a value that is not 25, 50 or 75 is the normal answer. |
+| FM8 | Copying an anchor value instead of comparing | Rule 6 and D3: the tables show what a value looks like; place a card by function and cost. | A card that does the job of a reference card for one more mana and without its extra text: E and F 5 to 25 below that reference value, never the same number by habit. |
+| FM9 | Fitting a criterion to a wanted overall impression | Rule 8: score each criterion on its own definition; H comes last. | A 2 mana creature that feels like a strong card but whose ETB only taps one permanent: E 50 to 75, F 25 to 50, K 0 to 25; do not raise F or K to fit the feeling. |
+| FM10 | Clustering on 25, 50, 75 | Rule 7 and the in-between anchors: use 30, 40, 60, 70 and the other steps of 5. | A card that does more than the 25 reference and less than the 50 reference of E, F or K: 30 to 45 on that criterion, not 25 and not 50. |
 
 ## Special cases
 
@@ -212,7 +212,7 @@ A card that is not valid in one of these respects is not rated. Never write a va
 ## Anchors
 
 The number in a table is the score that the card gets on that criterion. Each table lists reference cards for one criterion; judge spells against the spell tables and lands against the land tables.
-Some reference cards are left out of your tables on purpose, because they are among the cards you rate. A level without a card in a table has no reference card; use the levels around it. The anchors are reference points,
+A level without a card in a table has no reference card; use the levels around it. The anchors are reference points,
 not templates (failure mode FM8).
 
 {{ANCHORS}}

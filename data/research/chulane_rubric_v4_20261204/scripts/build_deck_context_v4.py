@@ -111,8 +111,9 @@ def counts(
             made = {c for c in COLOURS if c in str(row["produced_mana"])}
             for c in made:
                 colours[c] += n
-            if not made:
-                fetch += n  # makes no mana itself: fetches a basic land
+            text = " ".join(str(f.get("oracle_text", "")) for f in row.get("faces", []))
+            if "search your library for a basic land" in text.lower():
+                fetch += n  # the Oracle text says it fetches a basic land
         else:
             nonland.extend([row] * n)
     types: Counter[str] = Counter(str(r["type_group"]) for r in nonland)

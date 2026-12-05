@@ -145,12 +145,20 @@ def render_guide(
 
 
 def whole_word_hits(text: str, names: Sequence[str]) -> list[str]:
-    """Card names occurring as whole words (case-insensitive), the commander's own name masked."""
+    """Card names occurring as whole words (case-insensitive), the commander's own name masked.
+
+    An apostrophe counts as a boundary (so "Sol Ring's" and a quoted 'Sol Ring' are hits), and a
+    double-faced name ("A // B") is hit when the whole name or one face name occurs."""
     masked = re.sub(re.escape("Chulane, Teller of Tales"), " ", text, flags=re.IGNORECASE)
-    return sorted(
-        n for n in set(names)
-        if re.search(rf"(?<![\w'\u2019]){re.escape(n)}(?![\w'\u2019])", masked, flags=re.IGNORECASE)
-    )  # fmt: skip
+
+    def hit(name: str) -> bool:
+        return any(
+            re.search(rf"(?<!\w){re.escape(v)}(?!\w)", masked, flags=re.IGNORECASE)
+            for v in {name, *(f.strip() for f in name.split(" // "))}
+            if v
+        )
+
+    return sorted(n for n in set(names) if hit(n))
 
 
 def main(argv: Iterable[str] | None = None) -> int:
