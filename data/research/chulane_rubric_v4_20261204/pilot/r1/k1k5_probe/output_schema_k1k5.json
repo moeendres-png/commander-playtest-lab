@@ -1,0 +1,70 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Rating K1-K5 + N_risk output: one JSON object per card (JSON Lines)",
+ "x-schema-id": "rubric-k1k5-lines-1",
+ "type": "object",
+ "required": ["oracle_id", "reason", "confidence", "uncertainty", "rule_claims", "pattern_check", "notes", "scores"],
+ "additionalProperties": false,
+ "properties": {
+  "oracle_id": {"type": "string"},
+  "reason": {"type": "string", "minLength": 50, "maxLength": 900},
+  "confidence": {"enum": ["high", "medium", "low"]},
+  "uncertainty": {"type": "string", "maxLength": 400},
+  "rule_claims": {
+   "type": "array",
+   "maxItems": 6,
+   "items": {
+    "type": "object",
+    "required": ["quote", "interaction", "claim", "basis"],
+    "additionalProperties": false,
+    "properties": {
+     "quote": {"type": "string"},
+     "interaction": {"type": "string"},
+     "claim": {"type": "string"},
+     "basis": {"enum": ["card_text", "ruling_shown", "inferred_from_text", "guide_rule"]}
+    }
+   }
+  },
+  "pattern_check": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["rule_id", "verdict"],
+    "additionalProperties": false,
+    "properties": {
+     "rule_id": {"type": "string"},
+     "verdict": {"enum": ["correct", "wrong", "irrelevant"]},
+     "why": {"type": "string", "maxLength": 180}
+    }
+   }
+  },
+  "notes": {
+   "type": "object",
+   "required": ["K1", "K2", "K3", "K4", "K5", "N_risk", "G_hol"],
+   "additionalProperties": false,
+   "properties": {
+    "K1": {"type": "string", "maxLength": 160},
+    "K2": {"type": "string", "maxLength": 160},
+    "K3": {"type": "string", "maxLength": 160},
+    "K4": {"type": "string", "maxLength": 160},
+    "K5": {"type": "string", "maxLength": 160},
+    "N_risk": {"type": "string", "maxLength": 160},
+    "G_hol": {"type": "string", "maxLength": 160}
+   }
+  },
+  "scores": {
+   "type": "object",
+   "required": ["K1", "K2", "K3", "K4", "K5", "N_risk", "G_hol"],
+   "additionalProperties": false,
+   "properties": {
+    "K1": {"type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 5},
+    "K2": {"type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 5},
+    "K3": {"type": "integer", "minimum": -40, "maximum": 40, "multipleOf": 5},
+    "K4": {"type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 5},
+    "K5": {"type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 5},
+    "N_risk": {"type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 5},
+    "G_hol": {"type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 5}
+   }
+  }
+ }
+}

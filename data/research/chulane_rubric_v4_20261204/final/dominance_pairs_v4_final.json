@@ -1,0 +1,133 @@
+{
+  "pairs": [
+    {
+      "higher_card": "Command Tower",
+      "higher_oracle_id": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "id": 1,
+      "lower_card": "Seaside Citadel",
+      "lower_oracle_id": "2ae77795-6a80-498b-bf69-6fd612f601e4",
+      "rationale": "Untapped 3-colour land vs always-tapped 3-colour land"
+    },
+    {
+      "higher_card": "Command Tower",
+      "higher_oracle_id": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "id": 2,
+      "lower_card": "Selesnya Guildgate",
+      "lower_oracle_id": "75b235d3-595a-4859-be45-9559d8445db5",
+      "rationale": "Untapped 3-colour land vs always-tapped 2-colour land"
+    },
+    {
+      "higher_card": "Command Tower",
+      "higher_oracle_id": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "id": 3,
+      "lower_card": "Exotic Orchard",
+      "lower_oracle_id": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+      "rationale": "Unconditional 3-colour land vs opponent-dependent colours"
+    },
+    {
+      "higher_card": "Canopy Vista",
+      "higher_oracle_id": "dcb7e046-f01b-497c-88e5-57794eb30ce5",
+      "id": 4,
+      "lower_card": "Selesnya Guildgate",
+      "lower_oracle_id": "75b235d3-595a-4859-be45-9559d8445db5",
+      "rationale": "Conditionally untapped typed GW dual vs always-tapped GW dual"
+    },
+    {
+      "higher_card": "Prairie Stream",
+      "higher_oracle_id": "5330e24a-8568-446e-840a-594cd08bd1bc",
+      "id": 5,
+      "lower_card": "Azorius Guildgate",
+      "lower_oracle_id": "ad1712d8-809f-410c-8b91-ffe6fb8a69a1",
+      "rationale": "Conditionally untapped typed WU dual vs always-tapped WU dual"
+    },
+    {
+      "higher_card": "Glacial Fortress",
+      "higher_oracle_id": "027dd013-baa7-4111-b3c9-f4d1414e9c45",
+      "id": 6,
+      "lower_card": "Tranquil Cove",
+      "lower_oracle_id": "5d641bf6-0f93-4189-8dc1-ec7ea446dade",
+      "rationale": "Conditionally untapped WU dual vs always-tapped WU dual + 1 life"
+    },
+    {
+      "higher_card": "Simic Growth Chamber",
+      "higher_oracle_id": "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+      "id": 7,
+      "lower_card": "Simic Guildgate",
+      "lower_oracle_id": "e8705df9-6439-4930-91b6-229f818559af",
+      "rationale": "UG bounce land (card + extra land drop) vs plain tapped UG dual"
+    },
+    {
+      "higher_card": "Fabled Passage",
+      "higher_oracle_id": "0c85b8f7-0bd0-4680-9ec5-d4b110460a54",
+      "id": 8,
+      "lower_card": "Evolving Wilds",
+      "lower_oracle_id": "a75445d3-1303-4bb5-89ad-26ea93fecd48",
+      "rationale": "Untapped turn 4+ basic fetch vs always-tapped basic fetch"
+    },
+    {
+      "higher_card": "Counterspell",
+      "higher_oracle_id": "cc187110-1148-4090-bbb8-e205694a39f5",
+      "id": 9,
+      "lower_card": "Cancel",
+      "lower_oracle_id": "7d00fb28-ea6c-49a9-b4af-ffb38860a9a7",
+      "rationale": "2-mana UU unconditional counter vs 3-mana 1UU unconditional counter"
+    },
+    {
+      "higher_card": "Swords to Plowshares",
+      "higher_oracle_id": "b1544f21-7e98-461b-aed5-e748b0168c52",
+      "id": 10,
+      "lower_card": "Pacifism",
+      "lower_oracle_id": "5f5e0b10-c8cf-450c-bfd3-bcb0528ec330",
+      "rationale": "1-mana instant exile vs 2-mana aura leaving creature/abilities in play"
+    },
+    {
+      "higher_card": "Path to Exile",
+      "higher_oracle_id": "d683d985-9888-4d21-8b5f-69e69ce4a03b",
+      "id": 11,
+      "lower_card": "Pacifism",
+      "lower_oracle_id": "5f5e0b10-c8cf-450c-bfd3-bcb0528ec330",
+      "rationale": "1-mana instant exile vs 2-mana aura leaving creature/abilities in play"
+    },
+    {
+      "higher_card": "Llanowar Elves",
+      "higher_oracle_id": "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+      "id": 12,
+      "lower_card": "Copper Myr",
+      "lower_oracle_id": "8b52f30c-5e38-4333-88ab-901b37105b36",
+      "rationale": "1-mana G mana dork vs 2-mana colourless mana dork"
+    },
+    {
+      "higher_card": "Elvish Mystic",
+      "higher_oracle_id": "3f3b2c10-21f8-4e13-be83-4ef3fa36e123",
+      "id": 13,
+      "lower_card": "Silver Myr",
+      "lower_oracle_id": "66e8f7f8-3a6d-46ba-837c-b9713ddf7f40",
+      "rationale": "1-mana G mana dork vs 2-mana colourless mana dork"
+    },
+    {
+      "higher_card": "Nature's Claim",
+      "higher_oracle_id": "6d4e558e-9109-4918-a082-fdcbaffd516b",
+      "id": 14,
+      "lower_card": "Solemn Offering",
+      "lower_oracle_id": "aff51c27-fb61-41b3-a7ea-7092cd280c63",
+      "rationale": "1-mana instant artifact/enchantment removal vs 3-mana sorcery"
+    },
+    {
+      "higher_card": "Nature's Lore",
+      "higher_oracle_id": "78826359-fe63-44ad-adc4-a17ffcd710e4",
+      "id": 15,
+      "lower_card": "Tend the Sprigs",
+      "lower_oracle_id": "91363d71-eef0-48e8-9a68-8f363ff2790e",
+      "rationale": "2-mana untapped Forest ramp vs 3-mana tapped basic search"
+    },
+    {
+      "higher_card": "Whitemane Lion",
+      "higher_oracle_id": "e8d6084b-9b72-438e-a30a-851b888f3e4d",
+      "id": 16,
+      "lower_card": "Aether Adept",
+      "lower_oracle_id": "e076067c-77b7-4a37-a62d-51434392dd53",
+      "rationale": "2-mana 1W flash self-bounce creature vs 3-mana 1UU sorcery bounce"
+    }
+  ],
+  "schema": "rating-v4-final-dominance-1"
+}
