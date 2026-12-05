@@ -23,6 +23,7 @@ V4 = ROOT / "data/research/chulane_rubric_v4_20261204"
 IN = V4 / "pilot/r1/pilot_a_inputs"
 RUN = V4 / "pilot/r1/pilot_a_run"
 OUT = RUN / "auswertung"
+FIRST = RUN / "auswertung_erste_fassung_a8_leer"
 OLD = ROOT / "data/research/chulane_rubric_v2_20261118/second_run_full_20261122/pooled.jsonl"
 REPORT = ROOT / "docs/analysis-reports/rating_v4_round1_bericht_20261205.md"
 
@@ -66,7 +67,7 @@ def test_freeze_list_matches_the_frozen_files() -> None:
         assert sums[name] == [_sha(RUN / "raterdir" / name)], name
 
 
-def test_evaluation_reruns_byte_identical_through_the_round_wrapper(tmp_path: Path) -> None:
+def _rerun(tmp_path: Path, run_log: Path) -> dict[str, Path]:
     names = ("result_pilot_a.json", "report_pilot_a.md", "h_v4_pilot_a.jsonl", "SHA256SUMS")
     out = {n: tmp_path / n for n in names}
     code = rw.main(
@@ -79,22 +80,55 @@ def test_evaluation_reruns_byte_identical_through_the_round_wrapper(tmp_path: Pa
             "--hits", str(RUN / "hits_pilot_a.json"),
             "--classification", str(RUN / "classification_pilot_a.json"),
             "--classification-sha256", CLASSIFICATION_SHA256,
-            "--run-log", str(RUN / "run_log_pilot_a_public.json"),
+            "--run-log", str(run_log),
             "--old-ratings", str(OLD),
             "--out", str(out[names[0]]), "--report", str(out[names[1]]),
             "--h-out", str(out[names[2]]), "--sums-out", str(out[names[3]]),
         ]
     )  # fmt: skip
     assert code == 0
-    for name in names:
-        assert out[name].read_bytes() == (OUT / name).read_bytes(), name
+    return out
+
+
+def test_evaluation_reruns_byte_identical_through_the_round_wrapper(tmp_path: Path) -> None:
+    out = _rerun(tmp_path, RUN / "run_log_pilot_a_public.json")
+    assert len(out) == 4
+    for name, path in out.items():
+        assert path.read_bytes() == (OUT / name).read_bytes(), name
+
+
+def test_first_evaluation_with_empty_deviation_list_is_reproduced_and_differs_only_by_a8(
+    tmp_path: Path,
+) -> None:
+    """The first evaluation ran with an empty `a8_abweichungen`; the entry for the restarted wave
+    was added afterwards (reviewer finding, Nachtrag 2 section 5 no. 5). Both versions are kept."""
+    log = json.loads((RUN / "run_log_pilot_a_public.json").read_text("utf-8"))
+    assert len(log["a8_abweichungen"]) == 1
+    log["a8_abweichungen"] = []
+    first_log = tmp_path / "run_log_erste_fassung.json"
+    first_log.write_text(
+        json.dumps(log, indent=1, sort_keys=True, ensure_ascii=False) + "\n", "utf-8"
+    )
+    (tmp_path / "erste").mkdir()
+    out = _rerun(tmp_path / "erste", first_log)
+    for name in ("result_pilot_a.json", "report_pilot_a.md"):
+        assert out[name].read_bytes() == (FIRST / name).read_bytes(), name
+    assert out["h_v4_pilot_a.jsonl"].read_bytes() == (OUT / "h_v4_pilot_a.jsonl").read_bytes()
+    first = json.loads((FIRST / "result_pilot_a.json").read_text("utf-8"))
+    final = json.loads((OUT / "result_pilot_a.json").read_text("utf-8"))
+    assert first["entscheidung"]["stufe_a"]["sperren"] == []
+    assert first["entscheidung"]["stufe_a"]["ergebnis"].startswith("nicht bestanden")
+    assert first["entscheidung"]["stufe_a"]["verfehlt"] == ["S3"]
+    assert final["entscheidung"]["stufe_a"]["verfehlt"] == ["S3"]
+    assert first["stufe_a"]["gates"] == final["stufe_a"]["gates"]  # the numbers did not change
 
 
 def test_recorded_decision_is_not_a_pass_and_only_s3_is_missed() -> None:
     res = json.loads((OUT / "result_pilot_a.json").read_text("utf-8"))
     dec = res["entscheidung"]
     assert dec["pilot_bestanden"] is False
-    assert dec["stufe_a"]["sperren"] == []
+    assert dec["stufe_a"]["sperren"] == ["A8"]  # the restarted wave is a listed deviation
+    assert dec["stufe_a"]["ergebnis"] == "kein Schluss (Sperre: A8)"
     assert dec["stufe_a"]["verfehlt"] == ["S3"]
     assert dec["stufe_a"]["unbekannt"] == []
     assert dec["stufe_a"]["muss"] == {
@@ -106,9 +140,10 @@ def test_recorded_decision_is_not_a_pass_and_only_s3_is_missed() -> None:
     assert [k for k, v in s3.items() if v["verfehlt"]] == ["A-B"]
 
 
-def test_run_log_has_no_deviation_and_marks_exactly_the_restarted_wave() -> None:
+def test_run_log_lists_the_restart_as_the_only_deviation_and_marks_exactly_that_wave() -> None:
     log = json.loads((RUN / "run_log_pilot_a_public.json").read_text("utf-8"))
-    assert log["a8_abweichungen"] == []
+    assert len(log["a8_abweichungen"]) == 1
+    assert "Welle B" in log["a8_abweichungen"][0] and "429" in log["a8_abweichungen"][0]
     assert len(log["instanzen"]) == 18
     assert all(v["modell_id"].startswith("stufe-") for v in log["instanzen"].values())
     restarted = set()
@@ -123,7 +158,7 @@ def test_run_log_has_no_deviation_and_marks_exactly_the_restarted_wave() -> None
 
 def test_no_model_name_or_owner_name_in_committed_run_files_and_report() -> None:
     files = [p for p in RUN.rglob("*") if p.is_file()]
-    assert len(files) == 44, "round 1 run files missing"
+    assert len(files) == 46, "round 1 run files missing"
     for path in [*files, REPORT]:
         hit = FORBIDDEN.search(path.read_text("utf-8"))
         assert hit is None, f"{path.name}: {hit and hit.group(0)}"

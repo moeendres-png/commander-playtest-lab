@@ -54,7 +54,7 @@
   "pilot_bestanden": false,
   "stufe_a": {
    "bestanden": false,
-   "ergebnis": "nicht bestanden: Guide-Anpassungsrunde mit Plan-Nachtrag (Plan Abschnitt 5 Nr. 3, hoechstens zwei)",
+   "ergebnis": "kein Schluss (Sperre: A8)",
    "muss": {
     "FM": "erfuellt",
     "K1": "erfuellt",
@@ -67,7 +67,9 @@
     "S8": "erfuellt",
     "S9": "erfuellt"
    },
-   "sperren": [],
+   "sperren": [
+    "A8"
+   ],
    "unbekannt": [],
    "verfehlt": [
     "S3"
@@ -85,7 +87,7 @@
   "draws": 2000,
   "eingabedateien_sha256": {
    "old_ratings": "3e6d82d0d7c4d3e46bc069ce000ac45d1c96cca994036f434ca449f35ff2b8c3",
-   "run_log": "1f2bf642214305c15b5c7b53bbaccc99d43743c31c4c8b6859d6998e7302ee43"
+   "run_log": "8f3cfb28985c26d3ca03cdf02ab88f3182f8e88021ca9ee9753dfbda03ce8c75"
   },
   "eingaben_sha256": {
    "pilot_a": {
@@ -167,7 +169,7 @@
   "hits_sha256": "474c291b4e82637f8e51f7028260cb5c7dd6133c861de87b5b79c784cb8619f0",
   "klassifikation_kommentar": "https://github.com/moeendres-png/commander-playtest-lab/issues/2108#issuecomment-7440162097",
   "klassifikation_sha256": "2994c2409983c956a219fc2a329875375c612f3e763f8e2462390f076a056999",
-  "laufprotokoll_sha256": "1f2bf642214305c15b5c7b53bbaccc99d43743c31c4c8b6859d6998e7302ee43",
+  "laufprotokoll_sha256": "8f3cfb28985c26d3ca03cdf02ab88f3182f8e88021ca9ee9753dfbda03ce8c75",
   "manifest_sha256": {
    "pilot_a": "826fe2781defdcc04616d3a1119aa9fd4590f68eee31292567db4fd0e8c997b0"
   },
@@ -184,18 +186,22 @@
   "nicht_anker": 90,
   "nicht_anker_mit_drei_ratern": 89
  },
- "kennzeichnung": [],
+ "kennzeichnung": [
+  "nicht nach Plan (A8): Welle B: erster Anlauf vom Harness beim Start wegen Ratenbegrenzung (HTTP 429) beendet, keine Ausgabedatei entstanden, ungesehen verworfen, die sechs Instanzen frisch wiederholt (frisch_wiederholt=true); Nachtrag 2 Abschnitt 5 Nr. 5. Der Eintrag wurde erst nach der ersten Auswertung nachgetragen (siehe Bericht Abschnitt 2)."
+ ],
  "laufprotokoll": {
   "A10": false,
   "A3": false,
-  "A8": false,
+  "A8": true,
   "A9_versionswechsel": {
    "A": false,
    "B": false,
    "C": false,
    "X": false
   },
-  "a8_abweichungen": [],
+  "a8_abweichungen": [
+   "Welle B: erster Anlauf vom Harness beim Start wegen Ratenbegrenzung (HTTP 429) beendet, keine Ausgabedatei entstanden, ungesehen verworfen, die sechs Instanzen frisch wiederholt (frisch_wiederholt=true); Nachtrag 2 Abschnitt 5 Nr. 5. Der Eintrag wurde erst nach der ersten Auswertung nachgetragen (siehe Bericht Abschnitt 2)."
+  ],
   "hashes_vor_oeffnen_gepostet": true,
   "instanzen": {
    "A:1": {

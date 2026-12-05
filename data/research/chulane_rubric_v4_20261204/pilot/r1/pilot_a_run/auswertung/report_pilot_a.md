@@ -4,11 +4,11 @@ Erzeugt von `scripts/analysis/rating_v4_eval.py` (SHA-256 `5e102c532bf604f874d10
 
 ## Kennzeichnung
 
-- keine
+- nicht nach Plan (A8): Welle B: erster Anlauf vom Harness beim Start wegen Ratenbegrenzung (HTTP 429) beendet, keine Ausgabedatei entstanden, ungesehen verworfen, die sechs Instanzen frisch wiederholt (frisch_wiederholt=true); Nachtrag 2 Abschnitt 5 Nr. 5. Der Eintrag wurde erst nach der ersten Auswertung nachgetragen (siehe Bericht Abschnitt 2).
 
 ## Entscheidung
 
-- Stufe P-A: **nicht bestanden: Guide-Anpassungsrunde mit Plan-Nachtrag (Plan Abschnitt 5 Nr. 3, hoechstens zwei)**; Sperren: keine; verfehlt: ['S3']; unbekannt: keine.
+- Stufe P-A: **kein Schluss (Sperre: A8)**; Sperren: ['A8']; verfehlt: ['S3']; unbekannt: keine.
 - Stufe P-B: kein Schluss (nicht berechnet: keine Stufe P-B angegeben).
 - Pilot bestanden: **nein**.
 

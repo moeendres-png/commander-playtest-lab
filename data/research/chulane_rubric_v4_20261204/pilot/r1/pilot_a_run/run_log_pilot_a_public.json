@@ -1,5 +1,7 @@
 {
- "a8_abweichungen": [],
+ "a8_abweichungen": [
+  "Welle B: erster Anlauf vom Harness beim Start wegen Ratenbegrenzung (HTTP 429) beendet, keine Ausgabedatei entstanden, ungesehen verworfen, die sechs Instanzen frisch wiederholt (frisch_wiederholt=true); Nachtrag 2 Abschnitt 5 Nr. 5. Der Eintrag wurde erst nach der ersten Auswertung nachgetragen (siehe Bericht Abschnitt 2)."
+ ],
  "hash_kommentar": "https://github.com/moeendres-png/commander-playtest-lab/issues/2108#issuecomment-7436931369",
  "hashes_vor_oeffnen_gepostet": true,
  "instanzen": {
