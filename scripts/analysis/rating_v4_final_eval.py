@@ -79,6 +79,8 @@ SCORE_KEYS_SET: frozenset[str] = frozenset(ALL_SCORE_KEYS)
 PINNED_MANIFEST_SHA256: dict[str, str] = {
     "pilot_a": "0b7546b304e32099d79e4a5de34197087e7f82244e6f44ee8ace2183a3b69034",
     "pilot_b": "bbefd37322f010b1d5f2b1d7e7bdf8ac8fc77872090871e174399fa6f423c2b6",
+    "fullrun": "a75bec6c46b9f73ed2d5ba2a52587ff72c864d7eb04c46a1c3259812fe6b948b",
+    "fullrun_retest": "ef11c53ed21399313998d05a9bbfe95b79be3ec74cee059343ee11183be1b495",
 }
 
 # Pre-registered hard gate thresholds (NEVER lowered after opening outputs)
