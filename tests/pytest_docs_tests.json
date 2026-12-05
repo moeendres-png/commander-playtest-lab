@@ -34,6 +34,7 @@
     "tests/unit/test_rating_second_run_full_inputs.py",
     "tests/unit/test_rating_v3_eval.py",
     "tests/unit/test_rating_v3_generator.py",
+    "tests/unit/test_rating_v4_anchor_scan.py",
     "tests/unit/test_rating_v4_anchors.py",
     "tests/unit/test_rating_v4_eval.py",
     "tests/unit/test_rating_v4_guide.py",
