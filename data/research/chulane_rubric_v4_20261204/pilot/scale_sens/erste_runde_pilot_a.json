@@ -1,0 +1,60 @@
+{
+ "hinweis": "nur berichtet, kein Gate, vorab nicht festgelegt",
+ "mittel_anteil_skaliert": 0.112,
+ "n_karten": 89,
+ "paare": {
+  "A-B": {
+   "anteil_15": 0.0,
+   "anteil_skaliert": 0.022,
+   "grosse_spruenge_15": 0,
+   "grosse_spruenge_skaliert": 2,
+   "n": 89,
+   "schwelle_skaliert": 11.8
+  },
+  "A-C": {
+   "anteil_15": 0.079,
+   "anteil_skaliert": 0.157,
+   "grosse_spruenge_15": 7,
+   "grosse_spruenge_skaliert": 14,
+   "n": 89,
+   "schwelle_skaliert": 12.1
+  },
+  "B-C": {
+   "anteil_15": 0.079,
+   "anteil_skaliert": 0.157,
+   "grosse_spruenge_15": 7,
+   "grosse_spruenge_skaliert": 14,
+   "n": 89,
+   "schwelle_skaliert": 11.4
+  }
+ },
+ "schaetzer": "pop = Grundgesamtheit, sample = Stichprobe",
+ "sd_h_frei": {
+  "A": {
+   "pop": 18.35,
+   "sample": 18.45
+  },
+  "B": {
+   "pop": 19.05,
+   "sample": 19.16
+  },
+  "C": {
+   "pop": 15.12,
+   "sample": 15.21
+  }
+ },
+ "sd_h_v4": {
+  "A": {
+   "pop": 15.2,
+   "sample": 15.28
+  },
+  "B": {
+   "pop": 14.17,
+   "sample": 14.25
+  },
+  "C": {
+   "pop": 11.83,
+   "sample": 11.9
+  }
+ }
+}
