@@ -44,3 +44,21 @@ Fortsetzung: Den gespeicherten Variantenstand in PLAY übernehmen. Live-Mulligan
 | PLAY-Regressionstests | PASS | 142/142 ausgewählte Tests bestanden, 9 externe Testfälle waren nicht Teil dieses Befehls. Dateien: `test_human_seat_play_1169.py`, `test_studio_play_concede_1829.py`, `test_play_animation_pipeline_1937.py`, `test_play_scale_theatre_1952.py`, mit `-m 'not external'`. |
 
 Die Spielbeobachtungen stammen aus Studio und XMage auf der aktuellen Bridge und enthalten keine Qualifikationsaussage. Nicht vorkommende Entscheidungsklassen und die Owner-Abnahme bleiben UNKNOWN. Fortsetzung: SIMULATE mit derselben Revision, Live-Serie und gepaarte Kontrolle, Ergebnisse in Mission Control, Verlauf und Analyse verfolgen. Die Viererpartie ist als reproduzierbarer Fehler separat erfasst.
+
+## SIMULATE · Laufzeitbelege am 7. Dezember
+
+| Prüfpunkt | Verdikt | Tatsächlicher Beleg |
+| --- | --- | --- |
+| BUILD → Batch und Mission Control | PASS für den Lauf | 2 Sitze, Precon, Seeds `2123100–2123104`, Revision `chulane-current@41f393530bb16ee9`. Im Browser gestartet: 5/5 mit 0 Fehlern, 1/5 Siege, 95%-Wilson-Intervall 3,6–62,5 %. Mission Control zeigte den laufenden und nach Reload den abgeschlossenen Batch. [Laufend](studio_runtime_audit_20261207/simulate-running.jpg) |
+| Gepaarte Analyse | PASS für den Lauf | Basis gegen `1 Forest → 1 Island` aus demselben Deckstand, zwei gemeinsame Seeds `2123200–2123201`, gleicher Precon-Tisch. 2/2 Paare ohne Ausfälle, beobachtete Differenz 0,0 pp, Budget beendet, kein eindeutiger Unterschied. Serie `paired-1796672495-1-0e67b3b3` in der Historie sichtbar. [Historie](studio_runtime_audit_20261207/simulate-paired.jpg) |
+| Analysescope und Eingangskontrollen | PASS für ausgeführte Schritte | Die Chulane-Analyse führte 5 Simulationsspiele und 5 Menschpartien als getrennte Zähler vor der gepaarten Serie. Kein SIMULATE-Resultat wurde der Tierliste zugerechnet. 4/4 absichtlich ungültige Requests (0 Partien, 9 Sitze, entferntes `seed_step`, identische Revision) erhielten HTTP 422. |
+| 7 Sitze | PASS für den Lauf | 1/1 Partien abgeschlossen, Seed `2123307`, 0 Fehler. 8-Sitze-Lauf separat gestartet; Endstatus folgt im letzten Checkpoint. |
+| Falsche Fehlstarts | FAIL auf Basis, PASS im gezielten Fix-Test | 4 Worker-Dateien erzeugten zusätzlich 4 Fehlstart-Zeilen, obwohl die Serie 5/5 ergab. #2126, Fix #2127. In den realen Batch-Daten zeigte der korrigierte Viewer 0/4 Worker-Dateien als Partien. 34/34 gezielte Regressionstests bestanden. |
+| Optionale Ergebnisnotizen | FAIL auf Basis, PASS im gezielten Fix-Test | 2 sichtbare `null`-Knoten auf der abgeschlossenen Serie. #2128, Fix #2130. Browser nach Korrektur: 0/2 unerwünschte Textknoten; bei tatsächlicher Serie ohne Draw-Hinweis 0 Notizen, bei synthetischen Legacy-Draw-Daten 2/2 Hinweise sichtbar. 35/35 gezielte Tests bestanden. |
+| SIMULATE-Regressionstests | PASS | 331/331 ausgewählte Tests bestanden. Enthält Batch, 7/8-Sitze-Grenzen, Paarvergleich, Mission Control, Batch-Historie, Ergebnisdarstellung, Deck→Serie und Kartenauswertung. |
+
+[SIMULATE auf Basis](studio_runtime_audit_20261207/simulate-before.jpg) · [Browser mit beiden Fix-Kandidaten auf denselben realen Daten](studio_runtime_audit_20261207/simulate-reviewed.jpg)
+
+Alle Serien sind `SIMULATED_RESULT` auf der Bridge vor Qualifikation. Die Laufzeittests erlauben keine Aussage über reale Siegquoten oder Karteneffekte.
+
+**Fortsetzung:** Lokale vollständige Matrix und PR-CI zu Ende prüfen. Beide Fixes sind gepusht und unabhängig geprüft. Der Pflicht-Check `security` des ersten PRs scheitert im CI-Tooling-Scope an `filelock 4.2.1`; Owner-Gate und Audit-Artefakt stehen in #2129. Merge erst nach grünen Pflicht-Gates auf neu geprüftem Head.
