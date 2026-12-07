@@ -62,3 +62,22 @@ Die Spielbeobachtungen stammen aus Studio und XMage auf der aktuellen Bridge und
 Alle Serien sind `SIMULATED_RESULT` auf der Bridge vor Qualifikation. Die Laufzeittests erlauben keine Aussage über reale Siegquoten oder Karteneffekte.
 
 **Fortsetzung:** Lokale vollständige Matrix und PR-CI zu Ende prüfen. Beide Fixes sind gepusht und unabhängig geprüft. Der Pflicht-Check `security` des ersten PRs scheitert im CI-Tooling-Scope an `filelock 4.2.1`; Owner-Gate und Audit-Artefakt stehen in #2129. Merge erst nach grünen Pflicht-Gates auf neu geprüftem Head.
+
+## Letzter Checkpoint und Übergabe
+
+- BUILD: 16/16 Analyse-/Arbeitsansichten im Browser geöffnet, ohne unbehandelte Seitenfehler. Einige Ansichten zeigten beim Öffnen erst ihren Ladezustand, daher ist die Navigation belegt und die vollständige Funktionsabnahme je Einzelansicht offen. Der geladene BUILD-Bildschirm passte bei 390 CSS-Pixeln ohne Überlauf des Dokuments. [Schmaler BUILD-Bildschirm](studio_runtime_audit_20261207/build-narrow.jpg) · [Analyse](studio_runtime_audit_20261207/build-analysis.jpg)
+- PLAY: Der dritte Lauf für Seed 2123004 erreichte ebenfalls 1.130 Frames und 469 menschliche Entscheidungen. Ein lokaler Diagnose-Hook bestätigte `decision_controller` / `XMAGE_ACTION_EXECUTION_FAILED`; keine rohen privaten Frames veröffentlicht. [Diagnose im Befund](https://github.com/moeendres-png/commander-playtest-lab/issues/2125#issuecomment-7494233352).
+- SIMULATE: 1/1 Partien mit 7 Sitzen (Seed 2123307) und 1/1 mit 8 Sitzen (Seed 2123308) liefen bis zum Engine-Ende. Beide Batches meldeten 0 Fehler und `SIMULATED_RESULT`.
+- Lokale vollständige Matrix auf Anwendungscode von `main` `9d732277fd94c845fe76b071e942453d7d5a401e`: vier mit `python -m tests.pytest_shards matrix --scope all` gewählte Slots, Packaging und Qualifikations-Infrastruktur. JUnit: 10.391/10.487 bestanden, 96 übersprungen, 0 Fehler. Manifestprüfung, Ruff und mypy bestanden. Die übersprungenen Tests erhalten kein PASS. Separat ausgeführte Live- und Browser-Läufe sind oben aufgeführt. Die Test-Temporärdaten lagen unter einem eigenen Pfad in `/dev/shm`, damit der Cloud-`.git`-Platzhalter keine Pilot-Audit-Ausgabe blockiert.
+- Die Pflicht-Gates auf den exakten PR-Heads wurden mit den vorhandenen Workflows ausgeführt. Beide PRs sind konfliktfrei und vom Merge-Gate blockiert. Ein älterer Push-Lauf auf dem unveränderten Basis-SHA war grün; die aktuellen Audits haben Vorrang bei der Freigabe.
+
+| Fix | Exakter geprüfter Head | Review | quality | infrastructure | security | Ausgang |
+| --- | --- | --- | --- | --- | --- | --- |
+| [#2127](https://github.com/moeendres-png/commander-playtest-lab/pull/2127) | `646efcd4492d64853af85ee613afc56245519fc8` | [PASS](https://github.com/moeendres-png/commander-playtest-lab/pull/2127#issuecomment-7494043047) | [PASS](https://github.com/moeendres-png/commander-playtest-lab/actions/runs/47903388597/job/146924394412) | [PASS](https://github.com/moeendres-png/commander-playtest-lab/actions/runs/47903395627/job/146921929080) | [FAIL](https://github.com/moeendres-png/commander-playtest-lab/actions/runs/47903388597/job/146922732409) | Offen, wartet auf #2129 |
+| [#2130](https://github.com/moeendres-png/commander-playtest-lab/pull/2130) | `583be46d88cae817f7acd39c1a26d9730e91e449` | [PASS](https://github.com/moeendres-png/commander-playtest-lab/pull/2130#issuecomment-7494168969) | [PASS](https://github.com/moeendres-png/commander-playtest-lab/actions/runs/47904388472/job/146927534545) | [PASS](https://github.com/moeendres-png/commander-playtest-lab/actions/runs/47904396396/job/146925193243) | [FAIL](https://github.com/moeendres-png/commander-playtest-lab/actions/runs/47904388472/job/146926245674) | Offen, wartet auf #2129 |
+
+**Fortsetzung**
+
+1. #2129: Beide Audit-Artefakte melden 30 Advisory-Einträge für `filelock 4.2.1` im CI-Tooling. Produktlaufzeit-Scan ohne Treffer. Eine Korrektur berührt das unter `AGENTS.md` §10 geschützte Lockfile und braucht eine eigene Freigabe.
+2. Nach Freigabe und Korrektur: Jeden Fix-Branch auf den dann aktuellen Zielstand bringen, Regressionschecks und Review des Deltas auf exaktem Head dokumentieren und alle Pflicht-Gates neu verifizieren. Erst danach kommt ein PR-Merge in Betracht.
+3. #2125 enthält den reproduzierbaren PLAY-Fehler, #2124 die fehlende englische Standardoberfläche. Vollständige Windows-/Owner-Abnahme und alle nicht beobachteten Entscheidungsklassen bleiben UNKNOWN. Tracking #2123 bleibt offen.
