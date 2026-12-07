@@ -113,6 +113,7 @@ const SORT_KEY = "studio.tier.sort";
 const PRESET_KEY = "studio.tier.preset";
 const COMPARE_KEY = "studio.tier.compare";
 const METHOD_KEY = "studio.tier.method-open";
+const UNDERSTANDING_MODE_KEY = "studio.tier.understandingMode";
 const COMPACT_BELOW = 1500; // px: narrower windows start with the compact column set
 const STRENGTH_NOTE = "Der Stärke-Index ist eine Schätzung aus Nutzungssignalen (wie oft die Karte bei diesem Commander, im Bracket, in den gewählten Decklisten und in Turnierlisten gespielt wird). Er ist keine gemessene Siegrate. Eine Karte, die eine Quelle nicht nennt, senkt die Datenlage, nie die Karte. Favoriten, Ausschlüsse und Notizen fließen nicht ein.";
 const UNKNOWN_TIER = "zu wenig Daten";
@@ -147,6 +148,8 @@ const state = {
   view: "commander", tab: "cards", data: null, marks: new Map(), decks: [],
   universe: { profiles: [], name: "", summary: null, spread: null, options: null },
   strength: { meta: null, settings: null, profiles: [], counted: [], result: null, map: null, ticket: 0, tiers: new Set(), selectedProfile: "", good: null, note: "", draft: { fields: {}, name: "" }, status: "loading" },
+  understandingV4: { status: "idle", bracket: null, ticket: 0, result: null, figures: new Map(), stage2: null, stage2Status: "idle" },
+  understandingMode: "v4", v4Filter: "", bwsSubtab: "bws", bwsBucket: "all", bwsScope: "all",
   deckCards: new Map(), deckRoles: {}, pool: new Map(), ticket: 0, need: "", sortKey: "strength", sortDir: -1, shown: 150,
   roleAudit: null,
   cohortShapes: [], roleGapOnly: false,
@@ -236,9 +239,15 @@ function renderColumnControls() {
   if (!host) return;
   const compact = state.preset === "compact";
   const presetButtons = [["compact", "Kompakt"], ["detail", "Detail"]].map(([key, label]) => h("button", { type: "button", class: "chip" + (state.preset === key ? " on" : ""), "aria-pressed": String(state.preset === key), onclick: () => setPreset(key), title: key === "compact" ? "Stufe, Karte, Rolle, Manawert und Quelldecks" : "Alle Spalten" }, label));
+  const modeSection = typeof understandingV4Available === "function" && understandingV4Available()
+    ? h("div", { class: "chips", role: "group", "aria-label": "Modellurteil-Rubrik" },
+        h("span", { class: "rule" }, "Rubrik:"),
+        ...[["v4", "v4.1"], ["v2", "v2.1 (Archiv)"]].map(([key, label]) =>
+          h("button", { type: "button", class: "chip" + (state.understandingMode === key ? " on" : ""), "aria-pressed": String(state.understandingMode === key), onclick: () => setUnderstandingMode(key) }, label)))
+    : null;
   const menu = h("details", { class: "col-menu", id: "col-menu" },
     h("summary", {}, `Spalten: ${compact ? "Kompakt" : "Detail"}`),
-    h("div", { class: "col-menu-body" }, h("div", { class: "chips", role: "group", "aria-label": "Spaltenauswahl" }, ...presetButtons)));
+    h("div", { class: "col-menu-body" }, h("div", { class: "chips", role: "group", "aria-label": "Spaltenauswahl" }, ...presetButtons), modeSection));
   const wasOpen = $("col-menu") ? $("col-menu").open : false;
   host.replaceChildren(menu);
   if (wasOpen) $("col-menu").open = true;
@@ -301,6 +310,10 @@ function visibleCards() {
     if (gapRoles && (state.deckCards.has(card.card_id) || !cardRoles(card).some((r) => gapRoles.has(r)))) return false;
     if (state.strength.tiers.size && state.strength.map) { const item = state.strength.map.get(card.card_id); if (!item || !state.strength.tiers.has(item.tier)) return false; }
     if (spreadKind && state.universe.spread) { const item = state.universe.spread.get(card.card_id); if (spreadKindOf(item, state.universe.spread.universe) !== spreadKind) return false; }
+    if (state.v4Filter && typeof StudioTierlisteV4 !== "undefined" && understandingV4Available()) {
+      const metaV4 = state.understandingV4.result.karten ? state.understandingV4.result.karten[card.card_id] : null;
+      if (!StudioTierlisteV4.matchesFilter(card, metaV4, state.v4Filter, state.deckCards.has(card.card_id))) return false;
+    }
     if (free && state.view !== "deck" && !(card.available > 0)) return false; // a deck is always shown whole
     if (fav && !mark.favorite) return false;
     if (!showExcluded && mark.excluded) return false;
@@ -748,6 +761,112 @@ function needBadges(card) {
   return card.coverage.needs.map((need) => h("span", { class: "badge warn" }, NEED_NAMES[need] || need));
 }
 
+// ---------- rubric v4.1 helpers (additive; keeps archived v2.1 block above untouched) ----------
+function understandingV4Field() {
+  if (state.view === "global") return null;
+  const u = state.understandingV4;
+  return u && u.result && typeof u.result === "object" ? u.result : null;
+}
+function understandingV4Available() {
+  const f = understandingV4Field();
+  return Boolean(f && f.anzeigen !== false && f.verfuegbar === true);
+}
+function understandingV4Active() {
+  return typeof StudioTierlisteV4 !== "undefined" && understandingV4Available() && state.understandingMode === "v4";
+}
+function understandingV4Figure(card) {
+  const u = state.understandingV4;
+  if (!u || !u.figures || typeof StudioTierlisteV4 === "undefined") return null;
+  return u.figures.get(StudioTierlisteV4.ID_PREFIX + card.card_id) || null;
+}
+function setUnderstandingMode(mode) {
+  state.understandingMode = mode === "v2" ? "v2" : "v4";
+  StudioUI.remember(UNDERSTANDING_MODE_KEY, state.understandingMode);
+  renderColumnControls();
+  renderV4FilterSlot();
+  render(false);
+}
+function renderV4FilterSlot() {
+  const slot = $("v4-filter-slot");
+  if (!slot) return;
+  if (typeof StudioTierlisteV4 === "undefined" || !understandingV4Available() || state.view === "global") {
+    slot.replaceChildren();
+    return;
+  }
+  const sel = h("select", {
+    id: "v4-context-filter",
+    "aria-label": "Kartenverständnis v4.1 Filter",
+    title: "Nach v4.1-Kontextklasse, Risiko oder Schicht-2-Status (BWS / Clue-Paket) filtern",
+    onchange: () => { state.v4Filter = sel.value; state.shown = 150; render(false); },
+  }, ...StudioTierlisteV4.FILTER_OPTIONS.map(([val, label]) => h("option", { value: val }, label)));
+  sel.value = state.v4Filter || "";
+  slot.replaceChildren(sel);
+}
+function openBwsTab() {
+  state.tab = "bws";
+  renderTabs();
+  ensureStage2V4();
+  render(false);
+}
+function activeUnderstandingColumns() {
+  if (understandingV4Active()) {
+    return StudioTierlisteV4.columns(h, state.understandingV4.result, understandingV4Figure, { compact: state.preset === "compact" });
+  }
+  return understandingColumns();
+}
+function activeUnderstandingHint() {
+  const f = understandingV4Field();
+  if (typeof StudioTierlisteV4 !== "undefined" && f && f.anzeigen !== false && state.understandingMode === "v4") {
+    return StudioTierlisteV4.hintBanner(h, f, state.understandingMode, setUnderstandingMode, openBwsTab);
+  }
+  const nodes = understandingHint();
+  if (understandingV4Available() && nodes.length && state.understandingMode === "v2") {
+    nodes.push(h("div", { class: "hint v4-archive-notice" },
+      "Archiv-Ansicht aktiv (Rubrik v2.1). ",
+      h("button", { type: "button", class: "chip small", onclick: () => setUnderstandingMode("v4") }, "Zu v4.1 wechseln")));
+  }
+  return nodes;
+}
+async function refreshUnderstandingV4(bracket) {
+  if (typeof StudioTierlisteV4 === "undefined") return;
+  const u = state.understandingV4;
+  const wanted = bracket || "upgraded";
+  if (u.status === "ready" && u.bracket === wanted) return;
+  const ticket = ++u.ticket;
+  u.bracket = wanted;
+  u.status = "loading";
+  try {
+    const res = await api(`/api/understanding/v4?commander=${encodeURIComponent(COMMANDER)}&bracket=${encodeURIComponent(wanted)}`);
+    if (ticket !== u.ticket) return;
+    u.result = res;
+    u.figures = res && res.verfuegbar === true && Array.isArray(res.zahlen) ? StudioZahl.index(res.zahlen) : new Map();
+    u.status = "ready";
+  } catch (_) {
+    if (ticket !== u.ticket) return;
+    u.result = null;
+    u.figures = new Map();
+    u.status = "error";
+  }
+  renderColumnControls();
+  renderV4FilterSlot();
+  renderTabs();
+  if (state.data) render();
+}
+async function ensureStage2V4() {
+  const u = state.understandingV4;
+  if (u.stage2Status === "ready" || u.stage2Status === "loading") return;
+  u.stage2Status = "loading";
+  try {
+    const res = await api(`/api/understanding/v4/stage2?commander=${encodeURIComponent(COMMANDER)}`);
+    u.stage2 = res;
+    u.stage2Status = "ready";
+  } catch (error) {
+    u.stage2 = { verfuegbar: false, anzeigen: true, grund: StudioUI.germanError(error) };
+    u.stage2Status = "error";
+  }
+  if (state.tab === "bws" && state.data) render(false);
+}
+
 // ---------- tables ----------
 // Columns of the card table. "Kompakt" keeps the tier, card, marks, rank, mana value, roles and source decks;
 // "Detail" adds the spread, mechanics, EDHREC, games and layers. Tier and card stay sticky.
@@ -764,7 +883,7 @@ function tableColumns() {
       const mark = state.marks.get(card.card_id) || {};
       return h("td", { class: "cardcell name stick-2", tabindex: "-1", "data-card-id": card.card_id, title: card.name, onclick: () => openCard(card) }, thumb(card), mark.favorite ? h("span", { class: "star" }, "★ ") : null, card.name);
     } },
-    ...(commander ? understandingColumns() : []),
+    ...(commander ? activeUnderstandingColumns() : []),
     { head: () => plainHead("Favorit / Deck"), cell: cell("acts", markButtons) },
     ...(state.funcMode && commander ? [{ head: () => sortHead("Rang in Funktion", "rolerank", "", "Rang k von n Karten mit Stufe in der gleichen Funktion (Rolle), nach dem Index im Gesamtpool. Die Stufe bleibt die Stufe im Gesamtpool."), cell: cell("", functionRankCell) }] : []),
     ...(compact || !commander ? [] : [{ head: () => sortHead("Datenlage", "confidence", "", CONFIDENCE_TEXT), cell: cell("", datenlageCell) }]),
@@ -867,7 +986,10 @@ function showRowPreview(card, event) {
       h("div", { class: "preview-type" }, card.type_line || "Unbekannter Typ")));
   const oracle = h("div", { class: "preview-oracle" }, card.text ? card.text : "Kein Regeltext.");
   const tier = h("div", { class: "preview-tier" }, previewTierSummary(card));
-  box.replaceChildren(head, oracle, tier);
+  const v4Line = typeof StudioTierlisteV4 !== "undefined" && state.view !== "global" && state.understandingV4
+    ? StudioTierlisteV4.previewLine(h, card, state.understandingV4.result)
+    : null;
+  box.replaceChildren(...[head, oracle, tier, v4Line].filter(Boolean));
   box.hidden = false;
   moveRowPreview(event);
 }
@@ -948,10 +1070,32 @@ function render(keepScroll = true) {
   body.replaceChildren();
   const cards = visibleCards();
   $("count").textContent = `${countLine(cards.length)}${state.nameSorted ? " · Treffer nach Name zuerst" : ""}`;
-  body.setAttribute("aria-label", state.tab === "research" ? "Forschungsliste" : "Tierliste: Kartentabelle");
+  body.setAttribute("aria-label", state.tab === "research" ? "Forschungsliste" : state.tab === "bws" ? "Slot-Vergleich (BWS)" : "Tierliste: Kartentabelle");
   const sortNote = hiddenSortNote();
   $("sort-note").textContent = sortNote;
   $("sort-note").hidden = !sortNote;
+  if (state.tab === "bws" && typeof StudioTierlisteV4 !== "undefined") {
+    if (state.view === "global") {
+      body.append(h("p", { class: "note" }, `Der Slot-Vergleich (BWS) gilt nur für Chulane. Wähle die Ansicht ${VIEW_NAMES.commander}.`));
+      return;
+    }
+    ensureStage2V4();
+    body.append(StudioTierlisteV4.stage2Panel(h, state.understandingV4.stage2, {
+      subtab: state.bwsSubtab,
+      bucket: state.bwsBucket,
+      scope: state.bwsScope,
+      search: $("q") ? $("q").value : "",
+      poolMap: state.pool,
+      deckCards: state.deckCards,
+      onSubtab: (next) => { state.bwsSubtab = next; render(false); },
+      onBucket: (next) => { state.bwsBucket = next; render(false); },
+      onScope: (next) => { state.bwsScope = next; render(false); },
+      onOpenCard: (poolCard) => openCard(poolCard),
+      renderActions: (poolCard) => markButtons(poolCard),
+    }));
+    if (keepScroll) { body.scrollTop = top; body.scrollLeft = left; }
+    return;
+  }
   if (state.searchErrors && state.searchErrors.length) {
     body.append(h("div", { id: "search-syntax-error", class: "empty" },
       h("b", {}, "Hinweis zur Such-Syntax:"),
@@ -971,7 +1115,7 @@ function render(keepScroll = true) {
     return;
   }
   if (!cards.length) { body.append(emptyState(cards)); return; }
-  body.append(...understandingHint(), cardsTable(cards));
+  body.append(...activeUnderstandingHint(), cardsTable(cards));
   if (cards.length > state.shown) body.append(h("p", {}, h("button", { type: "button", onclick: () => { state.shown += 200; render(); } }, `weitere ${nf(Math.min(200, cards.length - state.shown))} zeigen`)));
   if (keepScroll) { body.scrollTop = top; body.scrollLeft = left; }
 }
@@ -1348,13 +1492,19 @@ async function openCard(card) {
     if (ticket !== state.modalTicket || modal.hidden) return;
     const full = detail.card;
     const strengthSection = strengthBox(card);
-    // T2: the single ratings of "Kartenverständnis (Modellurteil)", only while the column is shown (Chulane, Bracket 3)
+    // T2: the single ratings of "Kartenverständnis (Modellurteil)", only while shown (Chulane, Bracket 3)
     const understandingSection = h("div", { id: "understanding-detail" });
     const understandingV4Section = h("div", { id: "understanding-v4-detail" });
-    if (understandingShown()) {
+    const showU = understandingShown() || (typeof understandingV4Available === "function" && understandingV4Available());
+    if (showU) {
       StudioKartenverstaendnis.fillV4(understandingV4Section, h, api, card.card_id, COMMANDER);
       StudioKartenverstaendnis.fill(understandingSection, h, api, card.card_id, COMMANDER);
     }
+    const understandingV2Wrap = showU
+      ? h("details", { class: "v2-archive-wrap", id: "understanding-v2-archive" },
+          h("summary", {}, "Archiv: Rubrik v2.1 (Mittel aus 2 Läufen, unverändert)"),
+          understandingSection)
+      : understandingSection;
     let face = "front";
     const picture = full.has_image ? h("img", { class: "big", loading: "lazy", referrerpolicy: "no-referrer", alt: full.name, src: cardImageUrl(full, "front") }) : h("div", { class: "muted" }, "Kein Bild in den Kartendaten.");
     if (full.has_image) picture.addEventListener("error", () => picture.replaceWith(h("div", { class: "muted" }, "Kein Bild geladen (offline).")), { once: true });
@@ -1370,7 +1520,7 @@ async function openCard(card) {
       h("div", { class: "policy" }, h("b", {}, `${OUTCOME_HEADING}. `), "Es gibt kein geprüftes Modell mit Partiedaten. Fehlende Beobachtung ist nie ein niedriger Tier. Favoriten, Ausschlüsse und Notizen fließen nicht ein."),
       strengthSection,
       understandingV4Section,
-      understandingSection,
+      understandingV2Wrap,
       ...drawer(full));
     if (!hadFocus) content.focus();
     try {
@@ -1661,6 +1811,7 @@ async function refreshStrength() {
   syncRankGroupToggle();
   syncRanking();
   render();
+  refreshUnderstandingV4(s.settings && s.settings.bracket);
 }
 // Which deck lists and which denominator the index used, and whether the choice was automatic.
 function universeLine(choice) {
@@ -1776,6 +1927,7 @@ async function loadSavedProfile(profile) {
     renderStrengthPanel();
     syncRanking();
     render();
+    refreshUnderstandingV4(s.settings && s.settings.bracket);
   } catch (error) {
     if (ticket === s.ticket) renderStrengthSummary();
     throw error;
@@ -2205,6 +2357,8 @@ async function setView(view) {
   state.view = view;
   syncRanking();
   syncRankGroupToggle();
+  if (typeof renderV4FilterSlot === "function") renderV4FilterSlot();
+  if (typeof renderTabs === "function") renderTabs();
   const audit = loadRoleAudit().catch(() => {});
   await loadEvidence();
   if (view === "deck") await loadDeck();
@@ -2212,7 +2366,18 @@ async function setView(view) {
 }
 
 function renderTabs() {
-  $("tabs").replaceChildren(...[["cards", "Karten"], ["research", "Forschungsliste"]].map(([key, label]) => h("button", { type: "button", class: "chip" + (state.tab === key ? " on" : ""), "aria-pressed": String(state.tab === key), onclick: () => { state.tab = key; renderTabs(); render(false); } }, label)));
+  const tabs = [["cards", "Karten"], ["research", "Forschungsliste"]];
+  if (typeof understandingV4Available === "function" && understandingV4Available() && state.view !== "global") {
+    tabs.push(["bws", "Slot-Vergleich (BWS)"]);
+  } else if (state.tab === "bws") {
+    state.tab = "cards";
+  }
+  $("tabs").replaceChildren(...tabs.map(([key, label]) => h("button", {
+    type: "button",
+    class: "chip" + (state.tab === key ? " on" : ""),
+    "aria-pressed": String(state.tab === key),
+    onclick: () => { state.tab = key; if (key === "bws") ensureStage2V4(); renderTabs(); render(false); },
+  }, label)));
 }
 function renderCoreLine() {
   $("core-line").textContent = state.view === "global"
@@ -2279,6 +2444,8 @@ async function init() {
   const storedPreset = StudioUI.recall(PRESET_KEY, "");
   state.preset = storedPreset === "compact" || storedPreset === "detail" ? storedPreset : window.innerWidth < COMPACT_BELOW ? "compact" : "detail";
   state.funcMode = StudioUI.recall(COMPARE_KEY, "") === "function";
+  const storedMode = StudioUI.recall(UNDERSTANDING_MODE_KEY, "v4");
+  state.understandingMode = storedMode === "v2" ? "v2" : "v4";
   const method = $("method-panel");
   method.open = StudioUI.recall(METHOD_KEY, "") === "1";
   method.addEventListener("toggle", () => StudioUI.remember(METHOD_KEY, method.open ? "1" : ""));
@@ -2299,6 +2466,8 @@ async function init() {
     $("land-filter").value = cfg.land || "";
     $("role-filter").value = cfg.role || "";
     $("spread-filter").value = spreadFilterValue(cfg.spread);
+    state.v4Filter = typeof cfg.v4Filter === "string" ? cfg.v4Filter : "";
+    if ($("v4-context-filter")) $("v4-context-filter").value = state.v4Filter;
     $("f-free").checked = cfg.free !== false;
     $("f-fav").checked = Boolean(cfg.fav);
     $("f-excl").checked = Boolean(cfg.excl);
@@ -2325,7 +2494,7 @@ async function init() {
         render(false);
       } }, "Schließt offenen Deck-Bedarf"),
       h("button", { type: "button", class: "chip", onclick: () => {
-        const snap = { q: $("q").value, type: $("type-filter").value, land: $("land-filter").value, role: $("role-filter").value, spread: $("spread-filter").value, free: $("f-free").checked, fav: $("f-fav").checked, excl: $("f-excl").checked, roleGapOnly: state.roleGapOnly, tiers: [...state.strength.tiers], columns: state.preset };
+        const snap = { q: $("q").value, type: $("type-filter").value, land: $("land-filter").value, role: $("role-filter").value, spread: $("spread-filter").value, v4Filter: state.v4Filter, free: $("f-free").checked, fav: $("f-fav").checked, excl: $("f-excl").checked, roleGapOnly: state.roleGapOnly, tiers: [...state.strength.tiers], columns: state.preset };
         StudioUI.remember("studio.tierlist.savedPreset", JSON.stringify(snap));
         toast("Tierlisten-Filteransicht gespeichert.");
       } }, "Ansicht merken"),

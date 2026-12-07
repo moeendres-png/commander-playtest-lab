@@ -111,12 +111,16 @@ def test_pool_and_detail_contracts_and_commander_isolation() -> None:
     # Non-Chulane commander gets None / anzeigen=False
     assert (
         understanding_field_v4.pool_understanding_v4(
-            store, ["c_fw"], "Tam, Observant Sequencer // Deep Sight"  # type: ignore[arg-type]
+            store,
+            ["c_fw"],
+            "Tam, Observant Sequencer // Deep Sight",  # type: ignore[arg-type]
         )
         is None
     )
     tam_detail = understanding_field_v4.card_detail_v4(
-        store, "c_fw", "Tam, Observant Sequencer // Deep Sight"  # type: ignore[arg-type]
+        store,
+        "c_fw",
+        "Tam, Observant Sequencer // Deep Sight",  # type: ignore[arg-type]
     )
     assert tam_detail["anzeigen"] is False
 
@@ -190,7 +194,10 @@ def test_pool_and_detail_contracts_and_commander_isolation() -> None:
 
     # Unrated card stays unknown (never 0)
     un_det = understanding_field_v4.card_detail_v4(
-        store, "c_un", "Chulane, Teller of Tales", dataset=rows  # type: ignore[arg-type]
+        store,
+        "c_un",
+        "Chulane, Teller of Tales",
+        dataset=rows,  # type: ignore[arg-type]
     )
     assert un_det["bewertet"] is False
     assert un_det["primaer"] is None
@@ -198,7 +205,10 @@ def test_pool_and_detail_contracts_and_commander_isolation() -> None:
     # Unknown card raises KeyError (404 at route)
     with pytest.raises(KeyError):
         understanding_field_v4.card_detail_v4(
-            store, "does_not_exist", "Chulane, Teller of Tales", dataset=rows  # type: ignore[arg-type]
+            store,
+            "does_not_exist",
+            "Chulane, Teller of Tales",
+            dataset=rows,  # type: ignore[arg-type]
         )
 
 
@@ -216,7 +226,10 @@ def test_js_box_v4_renders_and_hides_other_commander() -> None:
         bws_fits={},  # type: ignore[arg-type]
     )
     hidden = understanding_field_v4.card_detail_v4(
-        store, "c_sm", "Other Commander", dataset=rows  # type: ignore[arg-type]
+        store,
+        "c_sm",
+        "Other Commander",
+        dataset=rows,  # type: ignore[arg-type]
     )
     script = f"""
 const StudioZahl = require({json.dumps(str(STATIC / "zahl.js"))});

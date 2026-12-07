@@ -192,7 +192,9 @@ def parse_input_blocks(inputs_dir: Path) -> dict[str, dict[str, Any]]:
                         main_role = mr.strip()
                         roles = [x.strip() for x in rlist.split(";") if x.strip()]
                     else:
-                        roles = [x.strip() for x in after.split(";") if x.strip() and x.strip() != "none"]
+                        roles = [
+                            x.strip() for x in after.split(";") if x.strip() and x.strip() != "none"
+                        ]
             meta[oid] = {
                 "game_changer": "Game Changer: yes" in cb,
                 "oracle_text": "\n".join(ot_lines),
@@ -252,7 +254,13 @@ def detect_subpackage_tags(
     payoff_tags = [t for t in tags if t != "board_wipe_class"]
     if payoff_tags and (
         (in_deck and g_hol <= 55.0)
-        or (k3 < 0.0 and any(t in payoff_tags for t in ("clue_investigate", "artifact_density", "token_synergy", "aura_equipment")))
+        or (
+            k3 < 0.0
+            and any(
+                t in payoff_tags
+                for t in ("clue_investigate", "artifact_density", "token_synergy", "aura_equipment")
+            )
+        )
     ):
         context_mode = "paket_abhaengig"
     elif "board_wipe_class" in tags:
@@ -292,9 +300,7 @@ def build_dataset(
             prop = a_rec.get("proposal") or {}
             s2r = a_rec.get("slot_to_rater") or {}
             flagged_slots = list(prop.get("flagged_slots") or [])
-            flagged_raters = sorted(
-                str(s2r[str(s)]) for s in flagged_slots if str(s) in s2r
-            )
+            flagged_raters = sorted(str(s2r[str(s)]) for s in flagged_slots if str(s) in s2r)
             arb_reviews[str(a_oid)] = {
                 "selection": str(a_rec.get("selection", "")),
                 "dispute_kind": str((a_rec.get("arbiter") or {}).get("dispute_kind", "")),
@@ -479,7 +485,14 @@ def build_dataset(
         "primary_display": {
             "metric": "H_hol",
             "step": 5,
-            "bands": {"S": [90, 100], "A": [75, 89], "B": [60, 74], "C": [45, 59], "D": [25, 44], "F": [0, 24]},
+            "bands": {
+                "S": [90, 100],
+                "A": [75, 89],
+                "B": [60, 74],
+                "C": [45, 59],
+                "D": [25, 44],
+                "F": [0, 24],
+            },
             "calibration_note": (
                 "Explorative Kalibrationsentscheidung per Owner-Go 2026-12-07: G_hol-Median "
                 "(5er-Schritt nach strukturierter K1-K5+N_risk-Analyse) als primäre Anzeige "
@@ -579,9 +592,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument(
         "--rater-dir",
         type=Path,
-        default=Path(
-            "data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/raterdir"
-        ),
+        default=Path("data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/raterdir"),
     )
     ap.add_argument(
         "--claim-audit",

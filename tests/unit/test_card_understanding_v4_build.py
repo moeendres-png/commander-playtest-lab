@@ -116,7 +116,10 @@ def test_helper_bands_and_g_nodbl() -> None:
     assert builder.calc_g_nodbl(land, "land") == 84.0
     # clips cleanly to [0, 100]
     assert builder.calc_g_nodbl({"K1": 0, "K2": 0, "K3": -40, "K4": 0, "K5": 0}, "spell") == 0.0
-    assert builder.calc_g_nodbl({"K1": 100, "K2": 100, "K3": 40, "K4": 100, "K5": 100}, "spell") == 100.0
+    assert (
+        builder.calc_g_nodbl({"K1": 100, "K2": 100, "K3": 40, "K4": 100, "K5": 100}, "spell")
+        == 100.0
+    )
 
 
 def test_detect_subpackage_tags_rules() -> None:

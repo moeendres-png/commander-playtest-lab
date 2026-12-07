@@ -186,9 +186,18 @@ def build_bws_tuples(
         best_perm = members[:]
         best_cost = 10**9
         perms = [
-            [0, 1, 2, 3], [1, 2, 3, 0], [2, 3, 0, 1], [3, 0, 1, 2],
-            [0, 2, 1, 3], [2, 0, 3, 1], [1, 3, 0, 2], [3, 1, 2, 0],
-            [0, 3, 2, 1], [3, 2, 1, 0], [1, 0, 3, 2], [2, 1, 0, 3],
+            [0, 1, 2, 3],
+            [1, 2, 3, 0],
+            [2, 3, 0, 1],
+            [3, 0, 1, 2],
+            [0, 2, 1, 3],
+            [2, 0, 3, 1],
+            [1, 3, 0, 2],
+            [3, 1, 2, 0],
+            [0, 3, 2, 1],
+            [3, 2, 1, 0],
+            [1, 0, 3, 2],
+            [2, 1, 0, 3],
         ]
         rng.shuffle(perms)
         for p in perms:
@@ -205,9 +214,7 @@ def build_bws_tuples(
     return tuples
 
 
-def bws_to_pairs(
-    items: Sequence[str], best_oid: str, worst_oid: str
-) -> list[tuple[str, str]]:
+def bws_to_pairs(items: Sequence[str], best_oid: str, worst_oid: str) -> list[tuple[str, str]]:
     """Extract exact implied pairwise wins (winner, loser) from a BWS response."""
     if best_oid == worst_oid:
         return []
@@ -292,10 +299,7 @@ def anchor_theta_to_scale(
     sr = statistics.pstdev(rs)
     if st < 1e-12 or sr < 1e-12:
         return {o: round(mr, 2) for o in ids}
-    return {
-        o: round(max(0.0, min(100.0, mr + (theta[o] - mt) * (sr / st))), 2)
-        for o in ids
-    }
+    return {o: round(max(0.0, min(100.0, mr + (theta[o] - mt) * (sr / st))), 2) for o in ids}
 
 
 def _load_oracle_texts(inputs_dir: Path) -> dict[str, str]:
@@ -322,11 +326,7 @@ def _load_oracle_texts(inputs_dir: Path) -> dict[str, str]:
 def _card_prereasoning(row: Mapping[str, Any], oracle_text: str) -> dict[str, Any]:
     """Compact PRePair card payload: facts + pointwise notes ONLY (no numeric scores!)."""
     notes = row.get("notes", {})
-    clean_notes = {
-        k: str(notes[k])
-        for k in ("K1", "K2", "K3", "K4", "K5", "N_risk")
-        if k in notes
-    }
+    clean_notes = {k: str(notes[k]) for k in ("K1", "K2", "K3", "K4", "K5", "N_risk") if k in notes}
     return {
         "oracle_id": row["oracle_id"],
         "card": row["card"],
@@ -557,13 +557,13 @@ def cmd_fit_bws(args: argparse.Namespace) -> int:
             passes_present.append(p)
             for inp, out in zip(read_jsonl(in_f), read_jsonl(out_f), strict=True):
                 items = [str(o["oracle_id"]) for o in inp["options"]]
-                tuple_records.append((items, str(out["best_oracle_id"]), str(out["worst_oracle_id"]), p))
+                tuple_records.append(
+                    (items, str(out["best_oracle_id"]), str(out["worst_oracle_id"]), p)
+                )
         if not tuple_records:
             continue
 
-        all_pairs = [
-            pair for items, b, w, _ in tuple_records for pair in bws_to_pairs(items, b, w)
-        ]
+        all_pairs = [pair for items, b, w, _ in tuple_records for pair in bws_to_pairs(items, b, w)]
         theta = fit_bradley_terry(oids, all_pairs, prior=args.prior)
         ref_hol = {o: float(ds_rows[o]["H_hol"]) for o in oids}
         anchored = anchor_theta_to_scale(theta, ref_hol)
@@ -615,8 +615,12 @@ def cmd_fit_bws(args: argparse.Namespace) -> int:
         split_half: float | None = None
         if len(passes_present) >= 2 and len(oids) >= 3:
             p_a, p_b = passes_present[0], passes_present[1]
-            pairs_a = [pr for it, b, w, pid in tuple_records if pid == p_a for pr in bws_to_pairs(it, b, w)]
-            pairs_b = [pr for it, b, w, pid in tuple_records if pid == p_b for pr in bws_to_pairs(it, b, w)]
+            pairs_a = [
+                pr for it, b, w, pid in tuple_records if pid == p_a for pr in bws_to_pairs(it, b, w)
+            ]
+            pairs_b = [
+                pr for it, b, w, pid in tuple_records if pid == p_b for pr in bws_to_pairs(it, b, w)
+            ]
             th_a = fit_bradley_terry(oids, pairs_a, prior=args.prior)
             th_b = fit_bradley_terry(oids, pairs_b, prior=args.prior)
             split_half = round(_spearman([th_a[o] for o in oids], [th_b[o] for o in oids]), 4)
@@ -666,7 +670,9 @@ def cmd_fit_bws(args: argparse.Namespace) -> int:
         "cards": cards_map,
     }
     summary_path.write_text(pretty_json(summary_doc), encoding="utf-8")
-    print(f"fitted {len(out_buckets)} buckets ({len(cards_map)} cards) -> {args.out} + {summary_path.name}")
+    print(
+        f"fitted {len(out_buckets)} buckets ({len(cards_map)} cards) -> {args.out} + {summary_path.name}"
+    )
     return 0
 
 
@@ -704,14 +710,18 @@ def cmd_prepare_context(args: argparse.Namespace) -> int:
 
     # All cards in active deck with subpackage tags + pool cards marked paket_abhaengig & relevant
     deck_subpkg = [
-        r for r in rows
+        r
+        for r in rows
         if r["in_active_deck"] and [t for t in r["subpackage_tags"] if t != "board_wipe_class"]
     ]
     selected = sorted(
         {
             r["oracle_id"]: r
             for r in rows
-            if (r["context_mode"] == "paket_abhaengig" and (r["in_active_deck"] or float(r["H_hol"]) >= 25.0))
+            if (
+                r["context_mode"] == "paket_abhaengig"
+                and (r["in_active_deck"] or float(r["H_hol"]) >= 25.0)
+            )
             or (r["in_active_deck"] and "clue_investigate" in r["subpackage_tags"])
         }.values(),
         key=lambda r: (not r["in_active_deck"], -float(r["H_hol"]), r["card"]),
@@ -738,8 +748,12 @@ def cmd_prepare_context(args: argparse.Namespace) -> int:
     in_path = out_dir / "context_addon_input.jsonl"
     in_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    clue_names = sorted(r["card"] for r in deck_subpkg if "clue_investigate" in r["subpackage_tags"])
-    art_tok_names = sorted(r["card"] for r in deck_subpkg if "artifact_tokens" in r["subpackage_tags"])
+    clue_names = sorted(
+        r["card"] for r in deck_subpkg if "clue_investigate" in r["subpackage_tags"]
+    )
+    art_tok_names = sorted(
+        r["card"] for r in deck_subpkg if "artifact_tokens" in r["subpackage_tags"]
+    )
     instr = (
         "# Sub-Package Context Add-On Instructions (Clue / Artifact-Token Chulane, Bracket 3)\n\n"
         "You evaluate **<N>** Magic: The Gathering cards **specifically under the assumption** that "
@@ -770,7 +784,9 @@ def cmd_prepare_context(args: argparse.Namespace) -> int:
         "cards": [r["card"] for r in selected],
     }
     (out_dir / "manifest_context.json").write_text(pretty_json(manifest), encoding="utf-8")
-    print(f"prepared context add-on: {len(selected)} cards ({manifest['n_in_active_deck']} in deck) -> {out_dir}")
+    print(
+        f"prepared context add-on: {len(selected)} cards ({manifest['n_in_active_deck']} in deck) -> {out_dir}"
+    )
     return 0
 
 
@@ -904,9 +920,20 @@ def cmd_prepare_owner_sheet(args: argparse.Namespace) -> int:
     for r in sorted(rows, key=lambda x: (-abs(float(x["konsistenz_delta"])), x["oracle_id"])):
         if sum(1 for s, _ in picks.values() if s == "formel_divergenz") >= 10:
             break
-        if r["card"] in {"Farewell", "Fumigate", "Selvala, Explorer Returned", "Narset, Parter of Veils",
-                         "Preordain", "Tireless Provisioner", "Unsummon", "Winds of Rath",
-                         "Slash the Ranks", "Whitemane Lion", "Naturalize", "Kederekt Leviathan"}:
+        if r["card"] in {
+            "Farewell",
+            "Fumigate",
+            "Selvala, Explorer Returned",
+            "Narset, Parter of Veils",
+            "Preordain",
+            "Tireless Provisioner",
+            "Unsummon",
+            "Winds of Rath",
+            "Slash the Ranks",
+            "Whitemane Lion",
+            "Naturalize",
+            "Kederekt Leviathan",
+        }:
             add_pick("formel_divergenz", r)
     # Fill to 10 deterministically if fewer preferred cards matched
     for r in sorted(rows, key=lambda x: (-abs(float(x["konsistenz_delta"])), x["oracle_id"])):
@@ -915,19 +942,36 @@ def cmd_prepare_owner_sheet(args: argparse.Namespace) -> int:
         add_pick("formel_divergenz", r)
 
     # 2. 6 active-deck Clue/Token sub-package cards
-    for nm in ["Academy Manufactor", "Tangletrove Kelp", "Mechanized Production",
-               "Adrix and Nev, Twincasters", "Tezzeret, Betrayer of Flesh", "Bennie Bracks, Zoologist"]:
+    for nm in [
+        "Academy Manufactor",
+        "Tangletrove Kelp",
+        "Mechanized Production",
+        "Adrix and Nev, Twincasters",
+        "Tezzeret, Betrayer of Flesh",
+        "Bennie Bracks, Zoologist",
+    ]:
         if nm in by_name:
             add_pick("subpaket_deck", by_name[nm])
 
     # 3. 5 underplayed / cold-start gems
-    for nm in ["Slip Out the Back", "Wash Away", "Teyo, Lightshield Expert",
-               "Walking Atlas", "Pest Infestation"]:
+    for nm in [
+        "Slip Out the Back",
+        "Wash Away",
+        "Teyo, Lightshield Expert",
+        "Walking Atlas",
+        "Pest Infestation",
+    ]:
         if nm in by_name:
             add_pick("cold_start", by_name[nm])
 
     # 4. 5 sanity/trap controls across S/A/D/F
-    for nm in ["Sol Ring", "Shrieking Drake", "Reliquary Tower", "Temple of the False God", "Storm Crow"]:
+    for nm in [
+        "Sol Ring",
+        "Shrieking Drake",
+        "Reliquary Tower",
+        "Temple of the False God",
+        "Storm Crow",
+    ]:
         if nm in by_name:
             add_pick("kontrolle", by_name[nm])
 
@@ -944,7 +988,11 @@ def cmd_prepare_owner_sheet(args: argparse.Namespace) -> int:
     rng.shuffle(card_list)
 
     # Build 24 role-internal A-vs-B slot pairs (close in cut zone, randomized A/B order)
-    shortlist = [r for r in rows if float(r["G_ref"]) >= 45.0 or float(r["H_hol"]) >= 45.0 or r["in_active_deck"]]
+    shortlist = [
+        r
+        for r in rows
+        if float(r["G_ref"]) >= 45.0 or float(r["H_hol"]) >= 45.0 or r["in_active_deck"]
+    ]
     buckets: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
     for r in shortlist:
         buckets[assign_bucket(r)].append(r)
@@ -962,7 +1010,10 @@ def cmd_prepare_owner_sheet(args: argparse.Namespace) -> int:
     ]
     pair_rows: list[dict[str, Any]] = []
     for bname, count in target_buckets:
-        brows = sorted(buckets.get(bname, []), key=lambda x: (-float(x["H_hol"]), -float(x["G_ref"]), x["oracle_id"]))
+        brows = sorted(
+            buckets.get(bname, []),
+            key=lambda x: (-float(x["H_hol"]), -float(x["G_ref"]), x["oracle_id"]),
+        )
         cands = []
         for i in range(len(brows) - 1):
             a, b = brows[i], brows[i + 1]
@@ -1065,7 +1116,9 @@ def cmd_prepare_owner_sheet(args: argparse.Namespace) -> int:
         "pairs": key_pairs,
     }
     args.out_key.write_text(pretty_json(key_doc), encoding="utf-8")
-    print(f"wrote blind owner sheet ({len(key_cards)} cards, {len(key_pairs)} pairs) -> {args.out_md}")
+    print(
+        f"wrote blind owner sheet ({len(key_cards)} cards, {len(key_pairs)} pairs) -> {args.out_md}"
+    )
     return 0
 
 
@@ -1074,16 +1127,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     pb = sub.add_parser("prepare-bws")
-    pb.add_argument("--dataset", type=Path, default=Path("data/card_understanding/card_understanding_v4.jsonl"))
-    pb.add_argument("--inputs-dir", type=Path, default=Path("data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_inputs"))
-    pb.add_argument("--out", type=Path, default=Path("data/research/chulane_rubric_v4_20261204/stage2_slot_bws"))
+    pb.add_argument(
+        "--dataset", type=Path, default=Path("data/card_understanding/card_understanding_v4.jsonl")
+    )
+    pb.add_argument(
+        "--inputs-dir",
+        type=Path,
+        default=Path("data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_inputs"),
+    )
+    pb.add_argument(
+        "--out", type=Path, default=Path("data/research/chulane_rubric_v4_20261204/stage2_slot_bws")
+    )
     pb.add_argument("--threshold", type=float, default=SHORTLIST_THRESHOLD)
     pb.add_argument("--reps", type=int, default=4)
     pb.add_argument("--passes", type=int, default=2)
     pb.set_defaults(func=cmd_prepare_bws)
 
     sb = sub.add_parser("stage-bws")
-    sb.add_argument("--bws-dir", type=Path, default=Path("data/research/chulane_rubric_v4_20261204/stage2_slot_bws"))
+    sb.add_argument(
+        "--bws-dir",
+        type=Path,
+        default=Path("data/research/chulane_rubric_v4_20261204/stage2_slot_bws"),
+    )
     sb.add_argument("--bucket", required=True)
     sb.add_argument("--pass-id", type=int, required=True)
     sb.add_argument("--root", type=Path, default=Path("/tmp/v4_stage2_bws"))
@@ -1095,17 +1160,39 @@ def main(argv: Sequence[str] | None = None) -> int:
     vb.set_defaults(func=cmd_validate_bws)
 
     fb = sub.add_parser("fit-bws")
-    fb.add_argument("--bws-dir", type=Path, default=Path("data/research/chulane_rubric_v4_20261204/stage2_slot_bws"))
-    fb.add_argument("--dataset", type=Path, default=Path("data/card_understanding/card_understanding_v4.jsonl"))
-    fb.add_argument("--out", type=Path, default=Path("data/research/chulane_rubric_v4_20261204/stage2_slot_bws/bws_fit_results.json"))
+    fb.add_argument(
+        "--bws-dir",
+        type=Path,
+        default=Path("data/research/chulane_rubric_v4_20261204/stage2_slot_bws"),
+    )
+    fb.add_argument(
+        "--dataset", type=Path, default=Path("data/card_understanding/card_understanding_v4.jsonl")
+    )
+    fb.add_argument(
+        "--out",
+        type=Path,
+        default=Path(
+            "data/research/chulane_rubric_v4_20261204/stage2_slot_bws/bws_fit_results.json"
+        ),
+    )
     fb.add_argument("--prior", type=float, default=0.25)
     fb.add_argument("--boot", type=int, default=500)
     fb.set_defaults(func=cmd_fit_bws)
 
     pc = sub.add_parser("prepare-context")
-    pc.add_argument("--dataset", type=Path, default=Path("data/card_understanding/card_understanding_v4.jsonl"))
-    pc.add_argument("--inputs-dir", type=Path, default=Path("data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_inputs"))
-    pc.add_argument("--out", type=Path, default=Path("data/research/chulane_rubric_v4_20261204/stage2_context_addon"))
+    pc.add_argument(
+        "--dataset", type=Path, default=Path("data/card_understanding/card_understanding_v4.jsonl")
+    )
+    pc.add_argument(
+        "--inputs-dir",
+        type=Path,
+        default=Path("data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_inputs"),
+    )
+    pc.add_argument(
+        "--out",
+        type=Path,
+        default=Path("data/research/chulane_rubric_v4_20261204/stage2_context_addon"),
+    )
     pc.set_defaults(func=cmd_prepare_context)
 
     vc = sub.add_parser("validate-context")
@@ -1114,14 +1201,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     vc.set_defaults(func=cmd_validate_context)
 
     sc = sub.add_parser("summarize-context")
-    sc.add_argument("--ctx-dir", type=Path, default=Path("data/research/chulane_rubric_v4_20261204/stage2_context_addon"))
-    sc.add_argument("--dataset", type=Path, default=Path("data/card_understanding/card_understanding_v4.jsonl"))
+    sc.add_argument(
+        "--ctx-dir",
+        type=Path,
+        default=Path("data/research/chulane_rubric_v4_20261204/stage2_context_addon"),
+    )
+    sc.add_argument(
+        "--dataset", type=Path, default=Path("data/card_understanding/card_understanding_v4.jsonl")
+    )
     sc.set_defaults(func=cmd_summarize_context)
 
     po = sub.add_parser("prepare-owner-sheet")
-    po.add_argument("--dataset", type=Path, default=Path("data/card_understanding/card_understanding_v4.jsonl"))
-    po.add_argument("--out-md", type=Path, default=Path("docs/analysis-reports/chulane_owner_kalibration_20261207.md"))
-    po.add_argument("--out-key", type=Path, default=Path("data/research/chulane_rubric_v4_20261204/stage3_owner_kalibration_key_20261207.json"))
+    po.add_argument(
+        "--dataset", type=Path, default=Path("data/card_understanding/card_understanding_v4.jsonl")
+    )
+    po.add_argument(
+        "--out-md",
+        type=Path,
+        default=Path("docs/analysis-reports/chulane_owner_kalibration_20261207.md"),
+    )
+    po.add_argument(
+        "--out-key",
+        type=Path,
+        default=Path(
+            "data/research/chulane_rubric_v4_20261204/stage3_owner_kalibration_key_20261207.json"
+        ),
+    )
     po.set_defaults(func=cmd_prepare_owner_sheet)
 
     args = ap.parse_args(argv)

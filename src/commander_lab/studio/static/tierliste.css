@@ -214,3 +214,47 @@ tbody tr.card-row:focus-visible{outline:2px solid var(--accent);outline-offset:-
 #preview .preview-oracle{white-space:pre-line;line-height:1.35;color:var(--text);display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 #preview .preview-tier{border-top:1px solid var(--line);padding-top:var(--sp-2);color:var(--muted);font-size:var(--fs-xs);line-height:1.35}
 .modal-oracle{white-space:pre-line;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-1);padding:var(--sp-3) var(--sp-3);margin:var(--sp-2) 0 var(--sp-3);font-size:var(--fs-m);line-height:1.45}
+
+/* Rating v4.1 (4-Schichten-Verfahren, #2108): primary URTEIL column, separate risk, Stage-2 BWS & Clue/Token pills */
+#understanding-v4-hint{line-height:1.35}
+#understanding-v4-hint>summary{cursor:pointer;list-style-position:inside}
+#understanding-v4-hint .understanding-hint-body{margin-top:var(--sp-1);padding-top:var(--sp-1);border-top:1px solid var(--line);display:grid;gap:var(--sp-1)}
+#understanding-v4-hint .v4-hint-line{margin:0;font-size:var(--fs-s);color:var(--muted)}
+.v4-hint-actions{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap;margin-top:var(--sp-1)}
+.v4-mode-switch{display:inline-flex;gap:var(--sp-1);align-items:center}
+.v4-filter-slot:empty{display:none}
+.v4-filter-slot select{min-width:190px}
+td.understanding-v4{min-width:170px}
+td.understanding-v4-risk{min-width:105px;white-space:nowrap}
+td.understanding-v4-s2{min-width:185px;white-space:nowrap}
+.v4-s2-wrap{display:inline-flex;gap:var(--sp-1);align-items:center;flex-wrap:nowrap}
+.badge.v4-ctx-pill.boost{border-color:var(--good);color:var(--good)}
+.badge.v4-bws-pill{border-color:var(--accent);color:var(--accent)}
+.badge.v4-in-deck{border-color:var(--good);color:var(--good)}
+.understanding-v4-badges{display:flex;gap:var(--sp-1);flex-wrap:wrap;align-items:center}
+.understanding-v4-detail .v4-ref-formulas{margin:var(--s2) 0;padding:var(--sp-1) var(--s2);border:1px solid var(--line);border-radius:var(--radius-s);background:var(--panel)}
+.understanding-v4-detail .v4-ref-formulas>summary{cursor:pointer;font-size:var(--fs-s);font-weight:600}
+.v2-archive-wrap{margin:var(--s2) 0;border:1px dashed var(--line);border-radius:var(--radius);padding:var(--s1) var(--s3);background:var(--panel)}
+.v2-archive-wrap>summary{cursor:pointer;font-size:var(--fs-s);color:var(--muted);padding:var(--sp-1) 0}
+.preview-v4{color:var(--text);font-weight:500}
+
+/* Dedicated Slot-Vergleich (BWS) & Clue/Token Context tab */
+.v4-stage2-panel{padding:var(--s2) 0 var(--s5);display:grid;gap:var(--s3)}
+.v4-kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--s2)}
+.v4-kpi{border:1px solid var(--line);border-radius:var(--radius);padding:var(--s2) var(--s3);background:var(--panel2);display:flex;flex-direction:column;gap:2px}
+.v4-kpi-val{font-size:var(--fs-l,1.1rem);font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.v4-kpi-lbl{font-size:var(--fs-xs);color:var(--muted)}
+.v4-stage2-bar{display:flex;gap:var(--s3);flex-wrap:wrap;align-items:center;justify-content:space-between}
+.v4-bucket-chips{display:flex;gap:var(--sp-1);flex-wrap:wrap}
+.v4-bucket-section h3{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
+.v4-bucket-meta{font-size:var(--fs-s);font-weight:400}
+.v4-s2-table-wrap{overflow-x:auto}
+table.v4-s2-table{width:100%;border-collapse:collapse;font-size:var(--fs-s)}
+table.v4-s2-table th,table.v4-s2-table td{padding:var(--sp-1) var(--s2);border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+table.v4-s2-table th.num,table.v4-s2-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+table.v4-s2-table tbody tr.v4-row-bench td.name{color:var(--text)}
+table.v4-s2-table tbody tr:hover td{background:color-mix(in srgb,var(--panel) 92%,var(--accent))}
+.bws-ci-bar{position:relative;display:inline-block;width:64px;height:8px;border-radius:4px;background:var(--line);vertical-align:middle;margin:0 var(--sp-1)}
+.bws-ci-span{position:absolute;top:1px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--accent) 45%,transparent)}
+.bws-ci-dot{position:absolute;top:0;width:4px;height:8px;border-radius:2px;background:var(--accent);transform:translateX(-50%)}
+@media (max-width:700px){.bws-ci-bar{display:none}.v4-kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}

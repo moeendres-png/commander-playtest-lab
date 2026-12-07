@@ -185,17 +185,24 @@ const StudioKartenverstaendnis = (() => {
           + `Entdoppelte Referenzformel G_nodbl = ${score2(ref.G_nodbl)} (ohne N_risk-Doppelabzug). `
           + (ref.konsistenz_flag_gt12 ? "Hinweis: |H_hol − G_ref| > 12 Punkte (Doppelbestrafungs-Divergenz)." : ""))));
     }
+    const BKT_DE = { board_wipe: "Massenremoval", bounce_engine: "Bounce-Motor", card_advantage: "Kartenvorteil", counterspell: "Gegenzauber", land_ramp: "Land-Ramp", lands: "Länder", mana_dork: "Mana-Kreaturen", mana_rock: "Mana-Artefakte", payoff_token: "Token / Payoff", protection: "Schutz", removal: "Einzelremoval", utility_flex: "Flex / Nützlichkeit" };
+    const ROLE_DE = { core_enabler: "Kern-Enabler", strong_payoff: "Starker Payoff", moderate_boost: "Moderater Schub", minimal_change: "Kaum Änderung" };
     if (detail.schicht2_kontext) {
       const s2c = detail.schicht2_kontext;
+      const d = typeof s2c.delta_H_ctx_vs_standalone === "number" ? `${s2c.delta_H_ctx_vs_standalone > 0 ? "+" : ""}${score(s2c.delta_H_ctx_vs_standalone)}` : UNKNOWN;
+      const pTxt = Array.isArray(s2c.H_ctx_passes) ? ` (Pässe: ${s2c.H_ctx_passes.join(" / ")})` : "";
       out.append(h("p", { class: "v4-stage2-context" },
-        h("span", { class: "badge" }, "Schicht 2: Kontext-Add-on (Clue-/Token-Paket)"),
-        ` H_ctx ${score(s2c.H_ctx_median)} (Δ vs. Standalone ${score(s2c.delta_H_ctx_vs_standalone)}) · K3_ctx ${score(s2c.K3_ctx_median)} · Rolle: ${s2c.depends_on_package || UNKNOWN} (n=${num(s2c.n_passes || 0)} Pässe). Standalone-Wert bleibt unverändert.`));
+        h("span", { class: "badge v4-ctx-pill" }, "Schicht 2: Kontext-Add-on (Clue-/Token-Paket)"),
+        ` H_ctx ${score(s2c.H_ctx_median)}${pTxt} · Δ vs. Standalone ${d} · K3_ctx ${score(s2c.K3_ctx_median)} · Rolle: ${ROLE_DE[s2c.depends_on_package] || s2c.depends_on_package || UNKNOWN} (n=${num(s2c.n_passes || 0)}). Standalone-Wert bleibt unverändert.`));
     }
     if (detail.schicht2_bws) {
       const s2b = detail.schicht2_bws;
+      const bLabel = BKT_DE[s2b.bucket] || s2b.bucket || UNKNOWN;
+      const ciTxt = Array.isArray(s2b.bt_ci95) && s2b.bt_ci95.length === 2 ? ` · 95%-KI [${score(s2b.bt_ci95[0])}; ${score(s2b.bt_ci95[1])}]` : "";
+      const rhoTxt = typeof s2b.split_half_spearman === "number" ? ` · Split-Half ρ = ${typeof StudioUI !== "undefined" ? StudioUI.num(s2b.split_half_spearman, 3) : String(s2b.split_half_spearman)}` : "";
       out.append(h("p", { class: "v4-stage2-bws" },
-        h("span", { class: "badge" }, `Schicht 2: Slot-BWS (${s2b.bucket || UNKNOWN})`),
-        ` Rang ${s2b.rank != null ? num(s2b.rank) : UNKNOWN}/${s2b.n_bucket != null ? num(s2b.n_bucket) : UNKNOWN} · BT-Anker ${s2b.anchored_score != null ? score(s2b.anchored_score) : UNKNOWN} · θ ${s2b.theta != null ? score2(s2b.theta) : UNKNOWN}.`));
+        h("span", { class: "badge v4-bws-pill" }, `Schicht 2: Slot-BWS (${bLabel})`),
+        ` Platz ${s2b.rank != null ? num(s2b.rank) : UNKNOWN}/${s2b.n_bucket != null ? num(s2b.n_bucket) : UNKNOWN} · BT-Anker ${s2b.anchored_score != null ? score(s2b.anchored_score) : UNKNOWN}${ciTxt} · θ ${s2b.theta != null ? score2(s2b.theta) : UNKNOWN}${rhoTxt}.`));
     }
     const rows = (detail.kriterien || []).map((entry) => {
       const er = entry.einzelrater ? `${score(entry.einzelrater.R1)} / ${score(entry.einzelrater.R2)} / ${score(entry.einzelrater.R3)}` : UNKNOWN;

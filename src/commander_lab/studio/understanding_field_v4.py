@@ -91,6 +91,33 @@ SPAN_LABELS: Final[dict[str, str]] = {
     "mittel": "mittel (Spanne 10-14)",
     "unscharf": "unscharf (Spanne >= 15)",
 }
+BUCKET_LABELS_DE: Final[dict[str, str]] = {
+    "board_wipe": "Massenremoval",
+    "bounce_engine": "Bounce-Motor",
+    "card_advantage": "Kartenvorteil",
+    "counterspell": "Gegenzauber",
+    "land_ramp": "Land-Ramp",
+    "lands": "Länder",
+    "mana_dork": "Mana-Kreaturen",
+    "mana_rock": "Mana-Artefakte",
+    "payoff_token": "Token / Payoff",
+    "protection": "Schutz",
+    "removal": "Einzelremoval",
+    "utility_flex": "Flex / Nützlichkeit",
+}
+PACKAGE_ROLE_LABELS_DE: Final[dict[str, str]] = {
+    "core_enabler": "Kern-Enabler",
+    "strong_payoff": "Starker Payoff",
+    "moderate_boost": "Moderater Schub",
+    "minimal_change": "Kaum Änderung",
+}
+STAGE2_ISOLATION_NOTE: Final = (
+    "Isolierte blinde Schicht-2-Läufe in opaquen /tmp-Ordnern (Dateisystem-Grenze per Anweisung, "
+    "keine OS-Sandbox; 0 Schema-Fehler, 0 Score-/Referenz-Leaks). 3/3 Kontext-Pässe und 16/24 "
+    "BWS-Pässe meldeten run_command = 0; 8/24 BWS-Pässe schrieben fehlerfreie Ausgaben vor einer "
+    "Kontingent-Pause vor Abschlussmeldung (Werkzeugzähler dort UNKNOWN). Familien-Unabhängigkeit "
+    "zwischen Läufen = UNKNOWN; keine Spielstärke, keine Stufe, nicht gegen Partien validiert."
+)
 
 SPREAD_FIELD: Final[dict[str, object]] = {
     "kriterium": "H_hol",
@@ -376,7 +403,13 @@ def pool_understanding_v4(
             "context_addon_fehler": ctx_err,
             "bws_verfuegbar": bws_map is not None,
             "bws_n": len(bws_map) if bws_map is not None else 0,
+            "bws_n_buckets": len({str(v.get("bucket", "")) for v in bws_map.values()})
+            if bws_map
+            else 0,
+            "bws_mean_split_half_spearman": _mean_split_half(bws_map),
             "bws_fehler": bws_err,
+            "bucket_labels": dict(BUCKET_LABELS_DE),
+            "package_role_labels": dict(PACKAGE_ROLE_LABELS_DE),
         },
         "zahlen": figures,
         "karten": per_card,
@@ -520,7 +553,9 @@ def card_detail_v4(
             "name": CRITERIA_NAMES[crit],
             "zahl": criterion_figure(card_id, row, crit),
             "notiz": row["notes"].get(crit) or None,
-            "einzelrater": {r: row["rater_scores"][r][crit] for r in card_understanding_v4.PANEL_RATERS},
+            "einzelrater": {
+                r: row["rater_scores"][r][crit] for r in card_understanding_v4.PANEL_RATERS
+            },
         }
         for crit in card_understanding_v4.CRITERIA
     ]
@@ -600,4 +635,195 @@ def card_detail_v4(
         "schicht2_bws": dict(bws_entry) if bws_entry is not None else None,
         "schicht2_fehler": {"context_addon": ctx_err, "bws": bws_err},
         "abdeckung": coverage,
+    }
+
+
+def _mean_split_half(bws_map: Mapping[str, Mapping[str, object]] | None) -> float | None:
+    if not bws_map:
+        return None
+    by_bucket: dict[str, float] = {}
+    for entry in bws_map.values():
+        bname = str(entry.get("bucket", ""))
+        rho = entry.get("split_half_spearman")
+        if bname and isinstance(rho, int | float) and not isinstance(rho, bool):
+            by_bucket[bname] = float(rho)
+    if not by_bucket:
+        return None
+    return round(sum(by_bucket.values()) / len(by_bucket), 4)
+
+
+def _card_ids_by_oracle(store: StudioStore, oracle_ids: Sequence[str]) -> dict[str, str]:
+    found: dict[str, str] = {}
+    unique = sorted({oid for oid in oracle_ids if oid})
+    for start in range(0, len(unique), 500):
+        chunk = unique[start : start + 500]
+        marks = ",".join("?" for _ in chunk)
+        for card_id, oracle_id in store.connection.execute(
+            f"SELECT card_id, oracle_id FROM card WHERE oracle_id IN ({marks}) ORDER BY card_id",
+            chunk,
+        ):
+            if oracle_id:
+                found.setdefault(str(oracle_id), str(card_id))
+    return found
+
+
+def stage2_overview_v4(
+    store: StudioStore,
+    commander: str,
+    *,
+    bws_doc: Mapping[str, object] | None = None,
+    ctx_doc: Mapping[str, object] | None = None,
+) -> dict[str, object]:
+    """Full Stage-2 payload (12-bucket PRePair BWS fits + 23-card Clue/Token Context Add-On).
+
+    Only returned for Chulane (``anzeigen: false`` for every other commander).
+    """
+    expected = card_understanding_v4.DATASET_COMMANDER
+    if commander.strip().casefold() != expected.casefold():
+        return {
+            "verfuegbar": False,
+            "anzeigen": False,
+            "grund": f"Schicht-2-Auswertung v4.1 gibt es nur für {expected}, nicht für {commander}",
+            "name": NAME,
+            "version": card_understanding_v4.DATASET_VERSION,
+        }
+
+    bws_err: str | None = None
+    ctx_err: str | None = None
+    bws_raw = bws_doc
+    if bws_raw is None:
+        try:
+            bws_raw = card_understanding_v4.load_optional_json(
+                card_understanding_v4.BWS_FITS_PATH,
+                expected_schema="rating-v4-stage2-bws-fit-1",
+            )
+        except UnderstandingDataError as err:
+            bws_err = str(err)
+            bws_raw = None
+
+    ctx_raw = ctx_doc
+    if ctx_raw is None:
+        try:
+            ctx_raw = card_understanding_v4.load_optional_json(
+                card_understanding_v4.CONTEXT_SUMMARY_PATH,
+                expected_schema="rating-v4-stage2-context-summary-1",
+            )
+        except UnderstandingDataError as err:
+            ctx_err = str(err)
+            ctx_raw = None
+
+    all_oids: list[str] = []
+    raw_buckets = bws_raw.get("buckets") if isinstance(bws_raw, Mapping) else None
+    if isinstance(raw_buckets, Mapping):
+        for bdata in raw_buckets.values():
+            if isinstance(bdata, Mapping) and isinstance(bdata.get("cards"), list):
+                for c in bdata["cards"]:
+                    if isinstance(c, Mapping) and c.get("oracle_id"):
+                        all_oids.append(str(c["oracle_id"]))
+    raw_ctx_cards = ctx_raw.get("cards") if isinstance(ctx_raw, Mapping) else None
+    if isinstance(raw_ctx_cards, Mapping):
+        all_oids.extend(str(oid) for oid in raw_ctx_cards)
+
+    oid_to_cid = _card_ids_by_oracle(store, all_oids)
+
+    buckets_out: list[dict[str, object]] = []
+    rhos: list[float] = []
+    total_cards = 0
+    total_tuples = 0
+    total_pairs = 0
+    total_passes = 0
+    if isinstance(raw_buckets, Mapping):
+        for bname in sorted(raw_buckets.keys()):
+            bdata = raw_buckets[bname]
+            if not isinstance(bdata, Mapping):
+                continue
+            rho = bdata.get("split_half_spearman")
+            if isinstance(rho, int | float) and not isinstance(rho, bool):
+                rhos.append(float(rho))
+            cards_list: list[dict[str, object]] = []
+            for c in bdata.get("cards", []):  # type: ignore[union-attr]
+                if not isinstance(c, Mapping):
+                    continue
+                oid = str(c["oracle_id"])
+                cards_list.append({**dict(c), "card_id": oid_to_cid.get(oid)})
+            n_cards = int(bdata.get("n_cards", len(cards_list)))
+            n_tuples = int(bdata.get("n_tuples", 0))
+            n_pairs = int(bdata.get("n_implied_pairs", 0))
+            passes = list(bdata.get("passes_present", []))  # type: ignore[arg-type]
+            total_cards += n_cards
+            total_tuples += n_tuples
+            total_pairs += n_pairs
+            total_passes += len(passes)
+            buckets_out.append(
+                {
+                    "bucket": str(bname),
+                    "label": BUCKET_LABELS_DE.get(str(bname), str(bname)),
+                    "n_cards": n_cards,
+                    "passes_present": passes,
+                    "n_tuples": n_tuples,
+                    "n_implied_pairs": n_pairs,
+                    "split_half_spearman": rho,
+                    "cards": cards_list,
+                }
+            )
+
+    ctx_cards_out: list[dict[str, object]] = []
+    if isinstance(raw_ctx_cards, Mapping):
+        for oid, rec in raw_ctx_cards.items():
+            if not isinstance(rec, Mapping):
+                continue
+            dep = str(rec.get("depends_on_package", ""))
+            ctx_cards_out.append(
+                {
+                    **dict(rec),
+                    "oracle_id": str(oid),
+                    "card_id": oid_to_cid.get(str(oid)),
+                    "depends_label": PACKAGE_ROLE_LABELS_DE.get(dep, dep),
+                }
+            )
+        ctx_cards_out.sort(
+            key=lambda x: (
+                -float(x.get("delta_H_ctx_vs_standalone", 0.0)),  # type: ignore[arg-type]
+                -float(x.get("H_ctx_median", 0.0)),  # type: ignore[arg-type]
+                str(x.get("card", "")),
+            )
+        )
+
+    available = bool(buckets_out or ctx_cards_out)
+    return {
+        "verfuegbar": available,
+        "anzeigen": True,
+        "grund": None if available else (bws_err or ctx_err or "Keine Schicht-2-Daten gefunden"),
+        "name": NAME,
+        "version": card_understanding_v4.DATASET_VERSION,
+        "klasse": number_contract.URTEIL,
+        "kohorte": cohort(),
+        "hinweis": f"{NOT_STRENGTH}; {NOT_VALIDATED}",
+        "isolation_hinweis": STAGE2_ISOLATION_NOTE,
+        "rauschgate": NOISE_GATE_FIELD,
+        "bws": {
+            "verfuegbar": bool(buckets_out),
+            "fehler": bws_err,
+            "prior": bws_raw.get("prior") if isinstance(bws_raw, Mapping) else None,
+            "bootstrap_draws": bws_raw.get("bootstrap_draws")
+            if isinstance(bws_raw, Mapping)
+            else None,
+            "n_buckets": len(buckets_out),
+            "n_cards": total_cards,
+            "n_passes": total_passes,
+            "n_tuples": total_tuples,
+            "n_implied_pairs": total_pairs,
+            "n_buckets_mit_split_half": len(rhos),
+            "mean_split_half_spearman": round(sum(rhos) / len(rhos), 4) if rhos else None,
+            "buckets": buckets_out,
+        },
+        "context_addon": {
+            "verfuegbar": bool(ctx_cards_out),
+            "fehler": ctx_err,
+            "package": ctx_raw.get("package") if isinstance(ctx_raw, Mapping) else None,
+            "n_cards": len(ctx_cards_out),
+            "n_passes": int(ctx_raw.get("n_passes", 0)) if isinstance(ctx_raw, Mapping) else 0,
+            "n_in_active_deck": sum(1 for c in ctx_cards_out if c.get("in_active_deck") is True),
+            "cards": ctx_cards_out,
+        },
     }

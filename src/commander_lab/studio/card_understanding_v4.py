@@ -65,6 +65,14 @@ BWS_SUMMARY_PATH: Final = (
     / "stage2_slot_bws"
     / "bws_fits_summary.json"
 )
+BWS_FITS_PATH: Final = (
+    _REPO_ROOT
+    / "data"
+    / "research"
+    / "chulane_rubric_v4_20261204"
+    / "stage2_slot_bws"
+    / "bws_fit_results.json"
+)
 
 _REQUIRED_KEYS: Final[frozenset[str]] = frozenset(
     {
@@ -571,3 +579,24 @@ def load_optional_json_map(path: Path, *, expected_key: str) -> dict[str, dict[s
             raise UnderstandingDataError(f"Stage-2 summary {path.name} entry {oid!r} not an object")
         out[str(oid)] = dict(rec)
     return out
+
+
+def load_optional_json(
+    path: Path, *, expected_schema: str | None = None
+) -> dict[str, object] | None:
+    """Load an optional Stage-2 JSON document (None if absent; fail closed if malformed)."""
+    if not path.is_file():
+        return None
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise UnderstandingDataError(
+            f"Stage-2 document {path.name} cannot be read ({type(error).__name__})"
+        ) from error
+    if not isinstance(doc, dict):
+        raise UnderstandingDataError(f"Stage-2 document {path.name} must be a JSON object")
+    if expected_schema is not None and doc.get("schema") != expected_schema:
+        raise UnderstandingDataError(
+            f"Stage-2 document {path.name} schema {doc.get('schema')!r} != {expected_schema!r}"
+        )
+    return doc

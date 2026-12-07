@@ -1211,6 +1211,19 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         finally:
             store.close()
 
+    @app.get("/api/understanding/v4/stage2")
+    def stage2_understanding_v4(
+        commander: str = Query(min_length=1),
+    ) -> dict[str, object]:
+        """Full Stage-2 Chulane Rating v4.1 overview: 12 role-internal PRePair BWS Bradley-Terry
+        slot rankings (178 cards) and the 23-card Clue/Artifact-Token sub-package context add-on.
+        Returns ``anzeigen: false`` for every commander other than Chulane."""
+        store = open_store()
+        try:
+            return understanding_field_v4.stage2_overview_v4(store, commander)
+        finally:
+            store.close()
+
     @app.get("/api/strength/presets")
     def strength_presets() -> dict[str, object]:
         return strength_view.presets()

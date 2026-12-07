@@ -16,7 +16,11 @@ import rating_v4_stage2_bws as bws  # noqa: E402
 BWS_DIR = ROOT / "data" / "research" / "chulane_rubric_v4_20261204" / "stage2_slot_bws"
 CTX_DIR = ROOT / "data" / "research" / "chulane_rubric_v4_20261204" / "stage2_context_addon"
 OWNER_KEY = (
-    ROOT / "data" / "research" / "chulane_rubric_v4_20261204" / "stage3_owner_kalibration_key_20261207.json"
+    ROOT
+    / "data"
+    / "research"
+    / "chulane_rubric_v4_20261204"
+    / "stage3_owner_kalibration_key_20261207.json"
 )
 SCORE_LEAK_KEYS = {
     "H_hol",
@@ -174,7 +178,9 @@ def test_validate_bws_and_context_files_fail_closed(tmp_path: Path) -> None:
     # Context add-on validator: valid vs off-grid H_ctx
     in_ctx = tmp_path / "in_ctx.jsonl"
     out_ctx = tmp_path / "out_ctx.jsonl"
-    in_ctx.write_text(json.dumps({"oracle_id": "o1", "card": "Tangletrove Kelp"}) + "\n", encoding="utf-8")
+    in_ctx.write_text(
+        json.dumps({"oracle_id": "o1", "card": "Tangletrove Kelp"}) + "\n", encoding="utf-8"
+    )
     out_ctx.write_text(
         json.dumps(
             {
