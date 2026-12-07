@@ -30,3 +30,17 @@ Je Tranche werden verifizierte Ergebnisse und der nächste Schritt auf dem Issue
 | BUILD-Regressionstests | PASS | 203/203 bestanden. Ausgeführt: `pytest -q` über `test_studio_build_workbench.py`, `test_studio_build_filter_count.py`, `test_studio_deck_browser_actions.py`, `test_studio_decklist_hardening.py`, `test_studio_data_page.py`, `test_studio_tierliste_h_pooled.py`, `test_studio_tierliste_wp6.py`, `test_studio_universe_web.py`, `test_studio_schema_migration.py`, `test_studio_state_export.py`. |
 
 Fortsetzung: Den gespeicherten Variantenstand in PLAY übernehmen. Live-Mulligan, Wahl, Ablehnung einer veralteten Wahl, Abschluss und Replay prüfen. App-Datenkopie und Browser-Rohlogs liegen in der Prüfmaschine außerhalb des Git-Baums.
+
+## PLAY · Laufzeitbelege am 7. Dezember
+
+| Prüfpunkt | Verdikt | Tatsächlicher Beleg |
+| --- | --- | --- |
+| BUILD → PLAY, Optionen und Sprache | PASS | Die gespeicherte Variante `chulane-current@41f393530bb16ee9` kam über den BUILD-Button in den englischen Dialog. Standard 4 Sitze, angeboten 2–6. Die Startanfrage enthielt die Revision, Sitz 1 als Mensch, unbegrenzte Entscheidungszeit, Seed und freie Mulligans. [Startdialog](studio_runtime_audit_20261207/play-setup.jpg) |
+| 2 Sitze, Seed 2123001 | PASS | 1/1 Partien bis zum Engine-Ende, 279/279 Antworten mit bestehendem deterministischen Testhelfer angenommen, davon 3 Mulligan- und 3 Zielentscheidungen. Sieger Sitz 2. Während PLAY war `hands_revealed=false`, am Ende `true`. |
+| Wiedergabe und Nachspielbericht | PASS für ausgeführte Schritte | Nachspielbericht HTTP 200. „Replay at this moment“ öffnete die Wiedergabe, ein Schritt zurück änderte die Frame-Position 521 → 520. [Replay](studio_runtime_audit_20261207/play-replay.jpg) |
+| 4 Sitze, Seed 2123004 | FAIL | 0/2 Partien abgeschlossen. In 2/2 Läufen `ENGINE_FAILURE` nach 1.130 Frames, Zug 33, Mensch-Sitz, Manazahlung. Identischer Diagnose-Hash `a66f98d5fd2714ba`. #2125 enthält Repro, Pin, SHA und Abnahmekriterium. Vier Lebenspunkte-Anzeigen waren bei 1440 × 900 im gemessenen laufenden Frame gleichzeitig sichtbar. [Partie](studio_runtime_audit_20261207/play-four-seats.jpg) |
+| 5 und 6 Sitze | PASS für Start und Aufgabe | 2/2 Anfragen starteten die echte Engine, zeigten eine Human-Entscheidung und nahmen das Aufgeben an. Vollständige Partien in diesen Tischgrößen bleiben UNKNOWN. |
+| Ungültige Eingaben | PASS | 4/4 absichtlich ungültige bzw. veraltete Antworten bei den zwei Erstpartien ergaben HTTP 422, ohne die aktuelle Wahl zu verbrauchen. 1/1 Startanfrage für 7 PLAY-Sitze und 2/2 ungültige Tempi ergaben HTTP 422. |
+| PLAY-Regressionstests | PASS | 142/142 ausgewählte Tests bestanden, 9 externe Testfälle waren nicht Teil dieses Befehls. Dateien: `test_human_seat_play_1169.py`, `test_studio_play_concede_1829.py`, `test_play_animation_pipeline_1937.py`, `test_play_scale_theatre_1952.py`, mit `-m 'not external'`. |
+
+Die Spielbeobachtungen stammen aus Studio und XMage auf der aktuellen Bridge und enthalten keine Qualifikationsaussage. Nicht vorkommende Entscheidungsklassen und die Owner-Abnahme bleiben UNKNOWN. Fortsetzung: SIMULATE mit derselben Revision, Live-Serie und gepaarte Kontrolle, Ergebnisse in Mission Control, Verlauf und Analyse verfolgen. Die Viererpartie ist als reproduzierbarer Fehler separat erfasst.
