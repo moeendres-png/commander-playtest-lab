@@ -1,6 +1,6 @@
 # Rating v4 Final — Einarbeitung (Schritt 1 von 3)
 
-Refs #2108. Arbeitsstand 1: Verfahrensfestlegung und Guide gelesen; Auswertung und Rohdaten folgen in diesem Dokument. Keine Methodenbewertung, keine Änderungen an eingefrorenen Daten, keine Lektüre der Prüf-/Gegenprüfungskommentare.
+Refs #2108. Abschlussstand: Verfahrensfestlegung, Guide, Auswertungen und ausgewiesene Rohdatenstichproben gelesen. Keine Methodenbewertung, keine Änderungen an eingefrorenen Daten, keine Lektüre der Prüf-/Gegenprüfungskommentare.
 
 ## Gegenstand und Zweck
 
@@ -80,3 +80,49 @@ Alle zehn erforderlichen Gates stehen auf erfüllt, failed_gates und unknown_req
 Laut Laufprotokoll 174 Haupt- und 18 Retest-Ausgaben eingefroren; separate und gemeinsame SHA256-Listen vorhanden. Keine eigene Hashprüfung in diesem Schritt. Verzeichnis der Auswertung enthält außerdem Claim-Audit und Familien-/Sitzungssplits. Ein Schieds-Eingabeverzeichnis existiert; die 11 Streitfälle und unveränderten Schärfezahlen belegen noch keinen abgeschlossenen Schiedslauf.
 
 Quellen: `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/auswertung/result_fullrun.json`, `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/run_log_fullrun.json`, Verzeichnislisten unter `data/research/chulane_rubric_v4_20261204/final/fullrun/` und `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/`.
+
+## Pilot, weitere Auswertungsartefakte und Rohdatenstichproben
+
+P-A: 100 Karten, 97 scharf/3 mittel/0 unscharf, ICC 0,9901 auf 84 Nichtankern, keine großen Sprünge, Anker-MAE 2,65, 11 Dominanzpaare geprüft. Alle acht erforderlichen Gates erfüllt, dennoch passed=false/A8-Sperre. P-B: 84 Retestkarten, ICC 0,991, null Sprünge ≥15, MAD 2,452, Versatz −0,218; alle neun erforderlichen Gates erfüllt, ebenfalls passed=false/A8-Sperre. G11 in beiden Pilotauswertungen nicht erforderlich und unbekannt. P-A wurde nach Sitzungsabbruch vollständig neu ausgeführt; P-B hatte Übergabe, Familienwechsel bei R3, angepasste Werkzeugbezeichnungen und drei Schema-Reruns mit zusätzlichem Schema-Lesehinweis, nachdem das erste G4-Ergebnis bereits bekannt war. Dies ist der dokumentierte Ablauf, keine eigene Beurteilung.
+
+Quellen:
+- `data/research/chulane_rubric_v4_20261204/final/pilot/pilot_a_run/auswertung/result_pilot_a.json`
+- `data/research/chulane_rubric_v4_20261204/final/pilot/pilot_b_run/auswertung/result_pilot_a_mit_retest_b.json`
+- `data/research/chulane_rubric_v4_20261204/final/pilot/pilot_b_run/run_log_pilot_b.json`
+
+Der Claim-Audit enthält 80 verschiedene Karten, maximal ein Claim pro Karte, stratifiziert 27/27/26 nach Rater, zwei blind prüfende Instanzen à 40 Claims und manuelle Bestätigung der nicht korrekten Fälle. Ergebnis: 80 wörtliche Zitate, 76 korrekt, 2 unpräzise, 2 falsch. Das ist eine Stichprobe, keine Vollprüfung aller Claims. Die Familien-/Sitzungsauswertung enthält unter anderem R3-Teilmengen 368/554 Karten, Panel-ICC 0,9839/0,9834; Retest-Aufteilung 45/48 Karten mit ICC 0,9889/0,9898. Konkordanz mit eingefrorenem v2.1 auf 922: Spearman 0,816 zu H_pooled, 0,8599 zu H_R2, MAD zu H_pooled 10,27. Ein Abgleich mit H_frei ist in dieser gelesenen Split-Datei nicht ausgewiesen.
+
+Quellen:
+- `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/auswertung/claim_audit_fullrun_80.json`
+- `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/auswertung/family_session_splits.json`
+
+### Rohdaten: gezielte, nicht repräsentative Stichprobe
+
+Jeweils erste JSONL-Zeile aus R1-Charge 1 in P-A, P-B, Vollauf und Vollauf-Retest (vier Eingabe-/Ausgabepaare, drei unterschiedliche Karten). Eingaben haben seq, oracle_id, card, card_block. Der Block enthält Kosten, Typ, Farbidentität, Werte, Game-Changer-Status, Layout, Oracle-Text, Rollenhinweise, On-time-Cast-Wahrscheinlichkeiten (Landdrops, Farben bedingt auf Länder, gemeinsam), Peerzahlen/MV-Verteilung, ggf. Körpervergleich, Rulings, Musterhinweise und Commandertext. Ausgaben enthalten die im Guide beschriebenen Felder; die ID stimmt in den vier gelesenen Paaren überein. Kein Anspruch auf Repräsentativität oder vollständige Validierung.
+
+| Phase | Karte | K1/K2/K3/K4/K5/N_risk/G_hol |
+|---|---|---|
+| P-A | Call to Heel | 35/45/10/55/30/20/35 |
+| P-B | Solemn Offering | 35/30/0/60/15/10/30 |
+| Vollauf | Call to Heel | 35/45/10/55/30/20/35 |
+| Vollauf-Retest | Llanowar Elves | 75/90/25/70/85/15/85 |
+
+Die Bounce-Karte zeigt wörtliche Claims zum Kartentext, Ruling und Commander sowie einen bestätigten Musterhinweis; das P-B-Beispiel hat keine Musterhits und eine leere pattern_check-Liste. Der Retest zeigt zusätzlich Körper-Peers im Input. Die genannten Werte sind einzelne Raterwerte, keine Panelwerte.
+
+Exakte Stichprobenpfade (je Zeile 1):
+- `data/research/chulane_rubric_v4_20261204/final/pilot/pilot_a_inputs/input_pilot_a_R1_1.jsonl`
+- `data/research/chulane_rubric_v4_20261204/final/pilot/pilot_a_run/raterdir/output_pilot_a_R1_1.jsonl`
+- `data/research/chulane_rubric_v4_20261204/final/pilot/pilot_b_inputs/input_pilot_b_R1_1.jsonl`
+- `data/research/chulane_rubric_v4_20261204/final/pilot/pilot_b_run/raterdir/output_pilot_b_R1_1.jsonl`
+- `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_inputs/input_fullrun_R1_1.jsonl`
+- `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/raterdir/output_fullrun_R1_1.jsonl`
+- `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_retest_inputs/input_fullrun_retest_R1_1.jsonl`
+- `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/retestdir/output_fullrun_retest_R1_1.jsonl`
+
+Weitere Stichprobe aus result_fullrun.json (erste drei Kartenobjekte): Storm Crow H=10/G_ref=9,55 (Kreatur), Veil of Summer H=79/G_ref=78,6 (Nichtkreatur), Escape Tunnel H=51/G_ref=51,45 (Land); alle drei scharf, n_rater=3, keine gestrichenen Rater. Damit sind unterschiedliche Kartenklassen und die Trennung von Einzelwert, Median und gerundetem Hauptwert sichtbar.
+
+## Arbeitsstand und Grenzen
+
+Vorliegend: verbindlicher Plan, Guide, Anker/Dominanzdateien, Schema, getrennte Eingaben und Ausgaben beider Piloten sowie Hauptlauf/Retest, Freeze-Listen, Auswertungen, Claim-Audit und Split-Auswertung. Die drei Auswertungsdateien melden trotz erfüllter erforderlicher numerischer Gates keine Freigabe wegen A8. Offen bzw. anhand dieser Unterlagen nicht als abgeschlossen belegt: Aufhebung der A8-Sperre, Schiedslauf der 11 Fälle, vollständiger H_frei-Abgleich, unabhängige Schlussgegenprüfung und Studio-Übernahme. Der vorgesehene Zielpfad `data/card_understanding/card_understanding_v4.jsonl` war auf diesem Branch beim direkten Abruf nicht vorhanden (404). Keine Aussage über andere Branches. Die Prüf-/Gegenprüfungskommentare auf #2108 wurden ausdrücklich nicht abgerufen. Keine Gate-Neuberechnung, keine vollständige Rohdaten-/Hashprüfung und keine Bewertung des Verfahrens.
+
+Einarbeitung Schritt 1 abgeschlossen im beschriebenen Leseumfang. 
