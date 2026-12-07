@@ -1,0 +1,59 @@
+# Rating v4 Final — Einarbeitung (Schritt 1 von 3)
+
+Refs #2108. Arbeitsstand 1: Verfahrensfestlegung und Guide gelesen; Auswertung und Rohdaten folgen in diesem Dokument. Keine Methodenbewertung, keine Änderungen an eingefrorenen Daten, keine Lektüre der Prüf-/Gegenprüfungskommentare.
+
+## Gegenstand und Zweck
+
+Bewertet wird der funktionale Beitrag jeder Karte zu einem optimierten Chulane-Commander-Deck an einem Vierertisch in Bracket 3 (maximal drei Game-Changer-Karten, keine schnellen unendlichen Kombos in Zug 3). Kein allgemeines Kartenranking, kein Preis-, Beliebtheits- oder Spaßurteil. Referenz: 99 Karten neben dem Commander, 36 Länder, 41 Kreaturen und 22 sonstige Sprüche; 30 Nichtländer mit Mana Value höchstens 2. Der Spielplan ist frühe Beschleunigung/Farbkonsistenz (Züge 1–3), Aufbau und Schutz des Cast-/Land-Engines (4–6), dann redundante Engines und gegen drei Gegner skalierende Abschlüsse (6+). Der Commander zieht beim Wirken eines Kreaturenspruchs eine Karte und erlaubt einen Landdrop aus der Hand; für drei Mana und Tappen kann eine eigene Kreatur auf die Hand zurückkehren. Die Cast-Fähigkeit löst vor Eintritt der Kreatur auf, Blink ist kein erneutes Wirken.
+
+Das vorgesehene Studio-Feld ist ein URTEIL mit Hauptwert H und Schärfeangabe, kein Indexgewicht und kein Preis-, Nutzungs- oder Simulationsinput. Übernahme nur nach bestandenem Vollauf; archivierte Vorversionen bleiben erhalten.
+
+## Festgelegtes Verfahren
+
+Die endgültige Fassung ersetzt die frühere komprimierende Formel und die eigenständige Mehrspielerachse; Mehrspielerwirkung steckt jetzt in K1. Bewertet werden je Karte unabhängig:
+- K1: funktionale Rollenwirkung am Vierertisch, einschließlich Skalierung.
+- K2: tatsächliche Mana-/Tempoeffizienz inklusive zusätzlicher Kosten und Geschwindigkeit.
+- K3: spezifische Synergie bzw. Anti-Synergie mit dem Commander, −40 bis +40, neutral exakt 0 (auch universelle Nichtkreaturen und Länder ohne spezielle Synergie).
+- K4: Bodenwert und Verlässlichkeit ohne Commander und Nischenpakete.
+- K5: Stärke relativ zu realistischen Alternativen desselben Deckslots.
+- N_risk: aktive Kosten/Nachteile (z. B. Farbstrain, Symmetrie, Wipe-Risiko, getappter Eintritt), nur Abzug.
+- G_hol: freies Gesamt-Bandurteil zuletzt, unabhängig von Formel, diagnostisch.
+
+Alle außer K3 auf 0–100; Einzelwerte in Fünferschritten. Erst alle Kartenflächen, Regeltexte und Rulings lesen, dann je Kriterium kurze Notiz vor der Zahl; konkrete Funktion statt bloßer Körpergröße. Eingabe besteht aus Kartenblock, Guide und allgemeinem Spielwissen; keine Preise, Nutzung, Altwerte, Ranglisten oder chargeninternen Vergleiche. Regelbehauptungen mit wörtlichem Zitat (Kartenblock/Commander/Guide-Zähl- oder Timingregel), Musterhinweise einzeln als korrekt/falsch/irrelevant einstufen, Unsicherheit ausdrücklich markieren statt mit Standardwert ersetzen. Ausgabe JSONL je Karte in Eingabereihenfolge: oracle_id, reason, confidence, uncertainty, rule_claims, pattern_check, notes, scores.
+
+Bänder des freien Urteils: S 90–100, A 75–89, B 60–74, C 45–59, D 25–44, F 0–24. Reine Körper ohne Funktion: K1 ≤20, K2 ≤40, K3=0, K5 ≤25, G_hol ≤25 (MV≤2) bzw. ≤30. Nicht nutzbarer Text zählt nicht. Einmaliger Nichtkreaturen-Handbounce: K3 ≤10, K5 ≤50, G_hol ≤50; Blink K3 ≤0, G_hol ≤45. Mehrflächenkarten mit unabhängiger Kreaturenseite werden als Ganzes beurteilt, nicht pauschal als Einmal-Bounce gekappt. Textzwillinge sollen identisch bewertet werden. Zweite eigene gezogene Karte pro Zug ist kein Pro-Cast-Engine (K3 ≤15, K1/G_hol ≤60); Pro-Draw-Trigger können deutlich höher liegen, mit Manakosten K3 ≤20. Tatsächlich zahlbare Fallback-Kosten verwenden. Symmetrie nur bei zwangsweiser Wirkung auf alle; keine Aufwertung allein durch frühe Zweikarten-Infinite-Kombo. K4-Zielverfügbarkeit für alle Kartentypen: dauerhafte breite Entfernung 85–100, Einmal-Bounce 65–75, bedingungslose Gegenzauber 75–85.
+
+### Aggregation
+
+Drei unabhängige frische Instanzen derselben Familie auf hoher Stufe, getrennt zufällig zusammengesetzte und sortierte Chargen; Zwillinge und Dominanzpaare getrennt. Keine drei unterschiedlichen Stufen oder Familien. Kriteriumsweise Panel-Mediane:
+- Sprüche: G_core = 0,30 K1 + 0,25 K2 + 0,20 K4 + 0,25 K5.
+- Länder: G_core = 0,30 K1 + 0,30 K2 + 0,15 K4 + 0,25 K5.
+- Δ_syn = 0,45 K3 bei K3 ≥0, sonst 0,80 K3.
+- G_raw = clip(G_core + Δ_syn − 0,18 N_risk, 0, 100).
+- Veto 1: K3 ≤−30 oder K1=0 → höchstens 15.
+- Veto 2: Kreatur K1 ≤20 und K3 ≤0 → höchstens 25 bei MV≤2, sonst 30.
+- H = round(G_ref), ganzzahlig; G_hol-Median minus G_ref bleibt Konsistenzdiagnose.
+
+### Versuchsanordnung und Abnahme (Soll)
+
+P-A: 100 Karten (16 verdeckte Anker, 84 Nichtanker); P-B: Retest der 84 Nichtanker, nur nach Bestehen, neue Chargen. Pilot: 7 bzw. 6 Chargen à 14–15 pro Rater. Stratifizierung der 84: FM1 8, FM2 6 (inkl. echtem Blink), FM3 4, Zwillinge 6, Dominanz 14, Mehrflächen 4, Länder 10, Spitze 8, neutrale Kontrolle 12, Mitte 12. 16 verdeckte Anker über sechs Bänder (12 Sprüche, 4 Länder); 16 harte Dominanzpaare ohne Nutzungsdaten, mindestens 8 im Pilot abgedeckt. Keine Poolkartennamen im Guide außer Commander. Pilotseed aus ersten acht Hex-Zeichen des Merge-SHA der Vorabfestlegung. Vollauf 922, 58 Chargen je Rater (174 Instanzen); Retest 93, sechs Chargen je Rater (18 Instanzen), Seed 20261207.
+
+| Gate | Vorab festgelegtes Soll |
+|---|---|
+| G1 | Nichtanker-SD ≥18, max ≥90, min ≤5 |
+| G2 | ICC(2,1) ≥0,88, 95%-UG ≥0,82; mittlerer Spearman ≥0,89, Minimum ≥0,85 |
+| G3 | Paarmittel großer Differenzen (≥15 bzw. ≥0,75 SD) jeweils ≤8%; Einzelpaar max 10% |
+| G4 | ICC ≥0,94, Sprünge ≥15 ≤3%, absoluter Versatz ≤2 |
+| G6 | Anker-MAE ≤6, Maximalfehler ≤15, keine Guide-Lecks |
+| G7 | FM1–3 alle vertreten, Gesamtverstoß ≤10%, Zwillinge Δ≤10 (keine >15), null Dominanzinversionen |
+| G8 | Kartenart-Versatz ≤0,15 SD oder absolut z≤2,5; Positionsdrift ≤1,5/10 (absolut t≤2,44) |
+| G9 | Adventure-Kontrolle G_ref≥55; G_hol−G_ref berichtet |
+| G10 | Keine Popularitäts-/Verweistreffer oder Schemafehler, wörtliche Zitate ≥98% |
+| G11 | Nur Vollauf: ΔSpearman vs. v2.1 ≥−0,05, 95%-UG ≥−0,15 |
+
+G5 ist in dieser Festlegung nicht aufgeführt. Alle Gates vor Adjudikation. A8 verlangt Manifest-, Eingabe- und Prompt-Hashes vor Lauf, Ausgabe-Hashes und fixierte Abweichungsliste vor Auswertung. Vollauf: Bei Einzelrater-Spannweite ≥15 blinder Schiedslauf in Gruppen bis 10; nur objektiv belegter Fehler streicht eine Bewertung, echter Ermessensdissens bleibt unscharf. Regelclaim-Audit 80 zufällige Claims (Seed 20261208). Absicherung laut Plan: vorangegangener Fremdfamilienlauf X1, Konkordanz mit eingefrorenen Altwerten und Frozen Usage Holdout nach Freeze, anschließend unabhängige Schlussgegenprüfung. Soll-Übernahme: deterministischer Bau von `data/card_understanding/card_understanding_v4.jsonl` (922, scharf/mittel/unscharf) und Integration in `card_understanding.py`, `understanding_field.py`, Studio-UI.
+
+## Quellen für diesen Zwischenstand
+
+- `docs/analysis-reports/rating_v4_plan_nachtrag4_final_20261205.md` (gesamte Festlegung, §§1–3)
+- `data/research/chulane_rubric_v4_20261204/final/GUIDE_v4_final.md` (gesamter Guide)
