@@ -49,7 +49,7 @@ GAMES_FOLDER = "games"
 STALE_SECONDS = 600.0
 _GAME_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,79}")
 # Batch workers write stderr for a group of seeds, without an individual game log.
-_BATCH_WORKER_ID = re.compile(r"batch-[0-9]+-[a-z0-9-]+-chunk-s[0-9]+")
+_BATCH_WORKER_ID = re.compile(r"batch-[0-9]+-[a-z0-9-]+-chunk-s-?[0-9]+")
 _TAG = re.compile(r"<[^>]{0,400}>")
 _SPACE = re.compile(r"\s+")
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)

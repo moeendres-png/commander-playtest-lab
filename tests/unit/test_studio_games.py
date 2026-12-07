@@ -548,9 +548,10 @@ def test_delete_game_and_orphaned_out(tmp_path: Path) -> None:
     assert not orphaned_out.exists()
 
 
-def test_batch_worker_stderr_is_not_a_game(studio_folder: Path) -> None:
+@pytest.mark.parametrize("seed", [2123100, -7])
+def test_batch_worker_stderr_is_not_a_game(studio_folder: Path, seed: int) -> None:
     folder = games.games_folder(studio_folder)
-    worker_id = "batch-1796672420-chulane-current-2-chunk-s2123100"
+    worker_id = f"batch-1796672420-chulane-current-2-chunk-s{seed}"
     worker_log = folder / f"{worker_id}.out"
     worker_log.write_text("worker diagnostics\n", encoding="utf-8")
     (folder / "crashed-start.out").write_text("game startup failed\n", encoding="utf-8")
