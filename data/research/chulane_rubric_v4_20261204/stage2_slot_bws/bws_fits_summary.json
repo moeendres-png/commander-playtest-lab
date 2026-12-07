@@ -1,0 +1,651 @@
+{
+  "cards": {
+    "032ec6e2-6cc3-4a97-9cc7-3233f5e11904": {
+      "anchored_score": 61.58,
+      "bt_ci95": [
+        56.03,
+        65.43
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.25,
+      "card": "Reclamation Sage",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 14,
+      "split_half_spearman": null,
+      "theta": -0.4652
+    },
+    "163f1fce-70c8-44e3-a679-f97d52cd1e9a": {
+      "anchored_score": 55.55,
+      "bt_ci95": [
+        48.92,
+        60.56
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.25,
+      "card": "Spider-Man No More",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 19,
+      "split_half_spearman": null,
+      "theta": -2.0637
+    },
+    "1b388371-f9ef-45b4-82a3-ca20a8cd7807": {
+      "anchored_score": 73.59,
+      "bt_ci95": [
+        68.34,
+        76.9
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": 0.25,
+      "card": "Dovin's Veto",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 4,
+      "split_half_spearman": 0.9091,
+      "theta": 2.1397
+    },
+    "1b5e6560-ff2e-4475-96cb-63f64c8a86db": {
+      "anchored_score": 42.25,
+      "bt_ci95": [
+        35.83,
+        53.91
+      ],
+      "bucket": "removal",
+      "bws_count_score": -1.0,
+      "card": "Soul-Guide Lantern",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 23,
+      "split_half_spearman": null,
+      "theta": -5.5858
+    },
+    "1b704798-0c69-4c18-ac7e-42933ce90028": {
+      "anchored_score": 66.3,
+      "bt_ci95": [
+        55.56,
+        73.17
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.0,
+      "card": "Pest Infestation",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 11,
+      "split_half_spearman": null,
+      "theta": 0.7865
+    },
+    "234a734b-ba28-4f1b-9d01-3c3e7d516590": {
+      "anchored_score": 91.17,
+      "bt_ci95": [
+        86.79,
+        92.73
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": 1.0,
+      "card": "An Offer You Can't Refuse",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": 0.9091,
+      "theta": 7.3494
+    },
+    "3407fe41-fdd3-4119-8f70-4bc4590a379f": {
+      "anchored_score": 75.55,
+      "bt_ci95": [
+        72.67,
+        80.04
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": 0.5,
+      "card": "Negate",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 3,
+      "split_half_spearman": 0.9091,
+      "theta": 2.7206
+    },
+    "48d14b5c-711a-4f8a-9de5-55415cb7a79a": {
+      "anchored_score": 38.91,
+      "bt_ci95": [
+        32.98,
+        63.33
+      ],
+      "bucket": "removal",
+      "bws_count_score": -1.0,
+      "card": "Angel of Finality",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 24,
+      "split_half_spearman": null,
+      "theta": -6.4728
+    },
+    "4eb813fd-2d5a-4b02-8193-662681ef4e7d": {
+      "anchored_score": 65.0,
+      "bt_ci95": [
+        65.0,
+        65.0
+      ],
+      "bucket": "board_wipe",
+      "bws_count_score": 1.0,
+      "card": "Farewell",
+      "n_bucket": 2,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": null,
+      "theta": 1.2865
+    },
+    "57f58d52-0014-4cac-94fc-668063cc147a": {
+      "anchored_score": 62.38,
+      "bt_ci95": [
+        53.9,
+        73.5
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.25,
+      "card": "Shattered Acolyte",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 12,
+      "split_half_spearman": null,
+      "theta": -0.2523
+    },
+    "5d96840e-f9b3-4c86-8f59-f12e5736318f": {
+      "anchored_score": 42.31,
+      "bt_ci95": [
+        39.21,
+        47.02
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": -1.0,
+      "card": "Voracious Greatshark",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 11,
+      "split_half_spearman": 0.9091,
+      "theta": -7.1252
+    },
+    "6d4e558e-9109-4918-a082-fdcbaffd516b": {
+      "anchored_score": 81.97,
+      "bt_ci95": [
+        69.91,
+        88.36
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.75,
+      "card": "Nature's Claim",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 3,
+      "split_half_spearman": null,
+      "theta": 4.9396
+    },
+    "6d7be242-a072-40ce-b540-95880506cccd": {
+      "anchored_score": 53.34,
+      "bt_ci95": [
+        49.75,
+        60.08
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": -0.25,
+      "card": "Dispel",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 9,
+      "split_half_spearman": 0.9091,
+      "theta": -3.8587
+    },
+    "70dc830e-d05b-4fc7-88dd-879e140b3fbf": {
+      "anchored_score": 72.56,
+      "bt_ci95": [
+        65.28,
+        79.42
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.25,
+      "card": "Reality Shift",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 6,
+      "split_half_spearman": null,
+      "theta": 2.445
+    },
+    "7735eeba-693b-47e2-bd51-414379cf1016": {
+      "anchored_score": 82.75,
+      "bt_ci95": [
+        72.73,
+        89.04
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.75,
+      "card": "Beast Within",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": null,
+      "theta": 5.1448
+    },
+    "7e7d7f4d-2c22-4803-ba5e-5eb653c25b5e": {
+      "anchored_score": 69.95,
+      "bt_ci95": [
+        60.3,
+        78.42
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.0,
+      "card": "Aerial Extortionist",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 8,
+      "split_half_spearman": null,
+      "theta": 1.754
+    },
+    "814e321d-16fd-4f7b-a8d8-2b089be76f2c": {
+      "anchored_score": 73.67,
+      "bt_ci95": [
+        63.39,
+        83.25
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.5,
+      "card": "Resculpt",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 5,
+      "split_half_spearman": null,
+      "theta": 2.739
+    },
+    "81ba3a33-0e04-4f68-9a42-1dd717733b57": {
+      "anchored_score": 52.52,
+      "bt_ci95": [
+        45.49,
+        57.23
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": -0.75,
+      "card": "Lavinia, Azorius Renegade",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 10,
+      "split_half_spearman": 0.9091,
+      "theta": -4.1003
+    },
+    "826f17d1-3806-4579-8b1b-2082b7b03d69": {
+      "anchored_score": 44.25,
+      "bt_ci95": [
+        37.03,
+        61.64
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.75,
+      "card": "Vigorbloom Charm",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 22,
+      "split_half_spearman": null,
+      "theta": -5.0583
+    },
+    "855353e2-b686-482a-b987-c6ae456f088c": {
+      "anchored_score": 52.52,
+      "bt_ci95": [
+        44.84,
+        65.54
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.25,
+      "card": "Whoosh!",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 20,
+      "split_half_spearman": null,
+      "theta": -2.8662
+    },
+    "8e720216-a980-4a34-8aef-62ac3ef15a6e": {
+      "anchored_score": 49.72,
+      "bt_ci95": [
+        41.91,
+        62.03
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.5,
+      "card": "Leonin Relic-Warder",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 21,
+      "split_half_spearman": null,
+      "theta": -3.6082
+    },
+    "9a107e48-3d50-4941-95b1-10f2b29a4245": {
+      "anchored_score": 76.99,
+      "bt_ci95": [
+        66.23,
+        86.71
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.5,
+      "card": "Stroke of Midnight",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 4,
+      "split_half_spearman": null,
+      "theta": 3.6194
+    },
+    "a4630da0-fe9b-4ead-9621-eac4b7825c35": {
+      "anchored_score": 62.9,
+      "bt_ci95": [
+        58.66,
+        66.5
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": -0.5,
+      "card": "Wash Away",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 7,
+      "split_half_spearman": 0.9091,
+      "theta": -1.0261
+    },
+    "a5f5e71e-83a7-468d-829a-6392b764c76e": {
+      "anchored_score": 61.08,
+      "bt_ci95": [
+        56.1,
+        65.15
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.25,
+      "card": "Witness Protection",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 15,
+      "split_half_spearman": null,
+      "theta": -0.5984
+    },
+    "a7e97fa9-4b72-4548-b854-5be5f18a6f1a": {
+      "anchored_score": 67.15,
+      "bt_ci95": [
+        62.87,
+        72.38
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.25,
+      "card": "Disenchant",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 10,
+      "split_half_spearman": null,
+      "theta": 1.0112
+    },
+    "ab1cc360-b9de-48d9-9983-4dfe4a7d2a37": {
+      "anchored_score": 69.23,
+      "bt_ci95": [
+        63.76,
+        72.41
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": -0.125,
+      "card": "Arcane Denial",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 5,
+      "split_half_spearman": 0.9091,
+      "theta": 0.8487
+    },
+    "ac4277d7-d78a-4d6e-8d6d-11f9e56f8ae7": {
+      "anchored_score": 55.64,
+      "bt_ci95": [
+        48.62,
+        65.46
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.25,
+      "card": "Glorious Decay",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 18,
+      "split_half_spearman": null,
+      "theta": -2.0379
+    },
+    "b1544f21-7e98-461b-aed5-e748b0168c52": {
+      "anchored_score": 90.34,
+      "bt_ci95": [
+        70.23,
+        94.86
+      ],
+      "bucket": "removal",
+      "bws_count_score": 1.0,
+      "card": "Swords to Plowshares",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": null,
+      "theta": 7.1561
+    },
+    "b17ea905-0696-4e58-b564-557e87236e27": {
+      "anchored_score": 30.0,
+      "bt_ci95": [
+        30.0,
+        30.0
+      ],
+      "bucket": "board_wipe",
+      "bws_count_score": -1.0,
+      "card": "Fumigate",
+      "n_bucket": 2,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": null,
+      "theta": -1.2865
+    },
+    "b3d81980-76f2-44e2-b1c9-01e30c726312": {
+      "anchored_score": 71.21,
+      "bt_ci95": [
+        63.41,
+        73.52
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.25,
+      "card": "Loran of the Third Path",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 7,
+      "split_half_spearman": null,
+      "theta": 2.0871
+    },
+    "b49efbe8-e15b-4dc7-82de-970cbce92b79": {
+      "anchored_score": 55.87,
+      "bt_ci95": [
+        49.01,
+        61.81
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.25,
+      "card": "Noggle the Mind",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 17,
+      "split_half_spearman": null,
+      "theta": -1.9787
+    },
+    "ba9e129d-a3cf-431c-93af-f2e4902d40a0": {
+      "anchored_score": 67.32,
+      "bt_ci95": [
+        65.35,
+        71.22
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": 0.375,
+      "card": "Whirlwind Denial",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 6,
+      "split_half_spearman": 0.9091,
+      "theta": 0.2836
+    },
+    "c2898bbd-82a4-4d26-b6ee-169b0ebe71b4": {
+      "anchored_score": 56.29,
+      "bt_ci95": [
+        52.92,
+        62.84
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.25,
+      "card": "Into the Roil",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 16,
+      "split_half_spearman": null,
+      "theta": -1.8659
+    },
+    "c7b044c3-3cfa-407e-bf20-2875e8e04b7b": {
+      "anchored_score": 68.74,
+      "bt_ci95": [
+        63.65,
+        76.45
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.5,
+      "card": "Brazen Borrower // Petty Theft",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 9,
+      "split_half_spearman": null,
+      "theta": 1.4328
+    },
+    "cc187110-1148-4090-bbb8-e205694a39f5": {
+      "anchored_score": 82.17,
+      "bt_ci95": [
+        78.21,
+        85.1
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": 0.625,
+      "card": "Counterspell",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": 0.9091,
+      "theta": 4.6824
+    },
+    "d740dbd9-8e90-4121-8d53-c6ddf5178d58": {
+      "anchored_score": 62.34,
+      "bt_ci95": [
+        54.43,
+        69.39
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.0,
+      "card": "Chomping Changeling",
+      "n_bucket": 24,
+      "passes_present": [
+        2
+      ],
+      "rank": 13,
+      "split_half_spearman": null,
+      "theta": -0.2622
+    },
+    "f43e36ea-6bf5-45bd-a4ad-cc507ae45641": {
+      "anchored_score": 59.9,
+      "bt_ci95": [
+        56.91,
+        64.03
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": -0.125,
+      "card": "Quandrix Charm",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 8,
+      "split_half_spearman": 0.9091,
+      "theta": -1.9144
+    }
+  },
+  "n_buckets_fitted": 3,
+  "n_cards": 37,
+  "schema": "rating-v4-stage2-bws-summary-1",
+  "source_file": "bws_fit_results.json",
+  "source_sha256": "e0a87bff3b9d60fff673a5a82237735ff63186ff506ca1aad7f2ae474e97d590"
+}
