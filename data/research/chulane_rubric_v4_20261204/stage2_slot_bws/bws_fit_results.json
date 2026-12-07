@@ -49,6 +49,108 @@
       ],
       "split_half_spearman": null
     },
+    "bounce_engine": {
+      "cards": [
+        {
+          "G_ref": 100.0,
+          "H_hol": 95.0,
+          "appearances": 8,
+          "best": 8,
+          "bt_anchored": 97.29,
+          "bt_ci95": [
+            96.01,
+            98.28
+          ],
+          "bt_theta": 5.152182,
+          "bws_count_score": 1.0,
+          "card": "Shrieking Drake",
+          "in_active_deck": true,
+          "oracle_id": "2a8e14be-6f93-428d-a204-e2399dc93797",
+          "slot_rank": 1,
+          "worst": 0
+        },
+        {
+          "G_ref": 95.2,
+          "H_hol": 85.0,
+          "appearances": 8,
+          "best": 2,
+          "bt_anchored": 83.52,
+          "bt_ci95": [
+            79.24,
+            85.76
+          ],
+          "bt_theta": 1.819497,
+          "bws_count_score": 0.25,
+          "card": "Whitemane Lion",
+          "in_active_deck": true,
+          "oracle_id": "e8d6084b-9b72-438e-a30a-851b888f3e4d",
+          "slot_rank": 2,
+          "worst": 0
+        },
+        {
+          "G_ref": 89.65,
+          "H_hol": 80.0,
+          "appearances": 8,
+          "best": 0,
+          "bt_anchored": 76.0,
+          "bt_ci95": [
+            72.42,
+            79.93
+          ],
+          "bt_theta": 2.4e-05,
+          "bws_count_score": 0.0,
+          "card": "Kor Skyfisher",
+          "in_active_deck": false,
+          "oracle_id": "054a0193-861e-4644-ab0a-8aa33407abc8",
+          "slot_rank": 3,
+          "worst": 0
+        },
+        {
+          "G_ref": 69.5,
+          "H_hol": 65.0,
+          "appearances": 8,
+          "best": 0,
+          "bt_anchored": 68.48,
+          "bt_ci95": [
+            66.52,
+            73.2
+          ],
+          "bt_theta": -1.819462,
+          "bws_count_score": -0.25,
+          "card": "Fleetfoot Panther",
+          "in_active_deck": true,
+          "oracle_id": "d99e8f94-4a8a-42a1-b5d0-2b08cacb8676",
+          "slot_rank": 4,
+          "worst": 2
+        },
+        {
+          "G_ref": 52.2,
+          "H_hol": 55.0,
+          "appearances": 8,
+          "best": 0,
+          "bt_anchored": 54.71,
+          "bt_ci95": [
+            53.58,
+            55.81
+          ],
+          "bt_theta": -5.15224,
+          "bws_count_score": -1.0,
+          "card": "Stormfront Riders",
+          "in_active_deck": false,
+          "oracle_id": "9df318b9-16c6-42f1-9f81-6f73ca01e5c1",
+          "slot_rank": 5,
+          "worst": 8
+        }
+      ],
+      "n_cards": 5,
+      "n_implied_pairs": 50,
+      "n_tuples": 10,
+      "passes_present": [
+        1,
+        2
+      ],
+      "split_half_spearman": 1.0
+    },
     "counterspell": {
       "cards": [
         {
@@ -58,8 +160,8 @@
           "best": 8,
           "bt_anchored": 91.17,
           "bt_ci95": [
-            86.79,
-            92.73
+            86.55,
+            92.91
           ],
           "bt_theta": 7.349443,
           "bws_count_score": 1.0,
@@ -76,8 +178,8 @@
           "best": 5,
           "bt_anchored": 82.17,
           "bt_ci95": [
-            78.21,
-            85.1
+            78.7,
+            85.28
           ],
           "bt_theta": 4.682417,
           "bws_count_score": 0.625,
@@ -94,8 +196,8 @@
           "best": 4,
           "bt_anchored": 75.55,
           "bt_ci95": [
-            72.67,
-            80.04
+            71.28,
+            80.37
           ],
           "bt_theta": 2.720631,
           "bws_count_score": 0.5,
@@ -112,8 +214,8 @@
           "best": 2,
           "bt_anchored": 73.59,
           "bt_ci95": [
-            68.34,
-            76.9
+            68.55,
+            76.42
           ],
           "bt_theta": 2.139749,
           "bws_count_score": 0.25,
@@ -130,8 +232,8 @@
           "best": 0,
           "bt_anchored": 69.23,
           "bt_ci95": [
-            63.76,
-            72.41
+            64.65,
+            72.34
           ],
           "bt_theta": 0.848729,
           "bws_count_score": -0.125,
@@ -148,8 +250,8 @@
           "best": 3,
           "bt_anchored": 67.32,
           "bt_ci95": [
-            65.35,
-            71.22
+            65.51,
+            72.85
           ],
           "bt_theta": 0.283585,
           "bws_count_score": 0.375,
@@ -166,8 +268,8 @@
           "best": 0,
           "bt_anchored": 62.9,
           "bt_ci95": [
-            58.66,
-            66.5
+            57.25,
+            66.62
           ],
           "bt_theta": -1.026071,
           "bws_count_score": -0.5,
@@ -184,8 +286,8 @@
           "best": 0,
           "bt_anchored": 59.9,
           "bt_ci95": [
-            56.91,
-            64.03
+            56.28,
+            64.27
           ],
           "bt_theta": -1.914361,
           "bws_count_score": -0.125,
@@ -202,8 +304,8 @@
           "best": 0,
           "bt_anchored": 53.34,
           "bt_ci95": [
-            49.75,
-            60.08
+            49.66,
+            60.81
           ],
           "bt_theta": -3.858687,
           "bws_count_score": -0.25,
@@ -220,8 +322,8 @@
           "best": 0,
           "bt_anchored": 52.52,
           "bt_ci95": [
-            45.49,
-            57.23
+            45.27,
+            57.44
           ],
           "bt_theta": -4.100271,
           "bws_count_score": -0.75,
@@ -238,8 +340,8 @@
           "best": 0,
           "bt_anchored": 42.31,
           "bt_ci95": [
-            39.21,
-            47.02
+            38.9,
+            48.11
           ],
           "bt_theta": -7.125164,
           "bws_count_score": -1.0,
@@ -264,14 +366,14 @@
         {
           "G_ref": 95.7,
           "H_hol": 95.0,
-          "appearances": 4,
-          "best": 4,
-          "bt_anchored": 90.34,
+          "appearances": 8,
+          "best": 8,
+          "bt_anchored": 91.59,
           "bt_ci95": [
-            70.23,
-            94.86
+            82.04,
+            92.03
           ],
-          "bt_theta": 7.156128,
+          "bt_theta": 9.836926,
           "bws_count_score": 1.0,
           "card": "Swords to Plowshares",
           "in_active_deck": true,
@@ -280,53 +382,53 @@
           "worst": 0
         },
         {
-          "G_ref": 76.8,
+          "G_ref": 81.95,
           "H_hol": 80.0,
-          "appearances": 4,
-          "best": 3,
-          "bt_anchored": 82.75,
+          "appearances": 8,
+          "best": 5,
+          "bt_anchored": 84.56,
           "bt_ci95": [
-            72.73,
-            89.04
+            72.04,
+            86.7
           ],
-          "bt_theta": 5.144805,
-          "bws_count_score": 0.75,
-          "card": "Beast Within",
+          "bt_theta": 7.389852,
+          "bws_count_score": 0.625,
+          "card": "Nature's Claim",
           "in_active_deck": false,
-          "oracle_id": "7735eeba-693b-47e2-bd51-414379cf1016",
+          "oracle_id": "6d4e558e-9109-4918-a082-fdcbaffd516b",
           "slot_rank": 2,
           "worst": 0
         },
         {
-          "G_ref": 81.95,
+          "G_ref": 76.8,
           "H_hol": 80.0,
-          "appearances": 4,
-          "best": 3,
-          "bt_anchored": 81.97,
+          "appearances": 8,
+          "best": 6,
+          "bt_anchored": 82.55,
           "bt_ci95": [
-            69.91,
-            88.36
+            79.02,
+            86.92
           ],
-          "bt_theta": 4.939635,
+          "bt_theta": 6.690143,
           "bws_count_score": 0.75,
-          "card": "Nature's Claim",
+          "card": "Beast Within",
           "in_active_deck": false,
-          "oracle_id": "6d4e558e-9109-4918-a082-fdcbaffd516b",
+          "oracle_id": "7735eeba-693b-47e2-bd51-414379cf1016",
           "slot_rank": 3,
           "worst": 0
         },
         {
           "G_ref": 73.45,
           "H_hol": 70.0,
-          "appearances": 4,
-          "best": 2,
-          "bt_anchored": 76.99,
+          "appearances": 8,
+          "best": 3,
+          "bt_anchored": 76.86,
           "bt_ci95": [
-            66.23,
-            86.71
+            71.65,
+            80.66
           ],
-          "bt_theta": 3.619429,
-          "bws_count_score": 0.5,
+          "bt_theta": 4.710089,
+          "bws_count_score": 0.375,
           "card": "Stroke of Midnight",
           "in_active_deck": false,
           "oracle_id": "9a107e48-3d50-4941-95b1-10f2b29a4245",
@@ -334,376 +436,377 @@
           "worst": 0
         },
         {
-          "G_ref": 70.65,
-          "H_hol": 70.0,
-          "appearances": 4,
-          "best": 2,
-          "bt_anchored": 73.67,
-          "bt_ci95": [
-            63.39,
-            83.25
-          ],
-          "bt_theta": 2.738952,
-          "bws_count_score": 0.5,
-          "card": "Resculpt",
-          "in_active_deck": false,
-          "oracle_id": "814e321d-16fd-4f7b-a8d8-2b089be76f2c",
-          "slot_rank": 5,
-          "worst": 0
-        },
-        {
-          "G_ref": 73.15,
-          "H_hol": 70.0,
-          "appearances": 4,
-          "best": 1,
-          "bt_anchored": 72.56,
-          "bt_ci95": [
-            65.28,
-            79.42
-          ],
-          "bt_theta": 2.444995,
-          "bws_count_score": 0.25,
-          "card": "Reality Shift",
-          "in_active_deck": false,
-          "oracle_id": "70dc830e-d05b-4fc7-88dd-879e140b3fbf",
-          "slot_rank": 6,
-          "worst": 0
-        },
-        {
           "G_ref": 80.4,
           "H_hol": 80.0,
-          "appearances": 4,
-          "best": 1,
-          "bt_anchored": 71.21,
+          "appearances": 8,
+          "best": 2,
+          "bt_anchored": 75.72,
           "bt_ci95": [
-            63.41,
-            73.52
+            70.95,
+            77.52
           ],
-          "bt_theta": 2.087122,
+          "bt_theta": 4.312231,
           "bws_count_score": 0.25,
           "card": "Loran of the Third Path",
           "in_active_deck": true,
           "oracle_id": "b3d81980-76f2-44e2-b1c9-01e30c726312",
+          "slot_rank": 5,
+          "worst": 0
+        },
+        {
+          "G_ref": 70.65,
+          "H_hol": 70.0,
+          "appearances": 8,
+          "best": 5,
+          "bt_anchored": 74.26,
+          "bt_ci95": [
+            71.07,
+            82.1
+          ],
+          "bt_theta": 3.80562,
+          "bws_count_score": 0.5,
+          "card": "Resculpt",
+          "in_active_deck": false,
+          "oracle_id": "814e321d-16fd-4f7b-a8d8-2b089be76f2c",
+          "slot_rank": 6,
+          "worst": 1
+        },
+        {
+          "G_ref": 73.15,
+          "H_hol": 70.0,
+          "appearances": 8,
+          "best": 1,
+          "bt_anchored": 71.31,
+          "bt_ci95": [
+            67.63,
+            75.5
+          ],
+          "bt_theta": 2.777465,
+          "bws_count_score": 0.125,
+          "card": "Reality Shift",
+          "in_active_deck": false,
+          "oracle_id": "70dc830e-d05b-4fc7-88dd-879e140b3fbf",
           "slot_rank": 7,
           "worst": 0
         },
         {
           "G_ref": 69.55,
           "H_hol": 70.0,
-          "appearances": 4,
-          "best": 1,
-          "bt_anchored": 69.95,
+          "appearances": 8,
+          "best": 2,
+          "bt_anchored": 68.9,
           "bt_ci95": [
-            60.3,
-            78.42
+            63.92,
+            73.85
           ],
-          "bt_theta": 1.753993,
+          "bt_theta": 1.937312,
           "bws_count_score": 0.0,
           "card": "Aerial Extortionist",
           "in_active_deck": true,
           "oracle_id": "7e7d7f4d-2c22-4803-ba5e-5eb653c25b5e",
           "slot_rank": 8,
+          "worst": 2
+        },
+        {
+          "G_ref": 67.05,
+          "H_hol": 70.0,
+          "appearances": 8,
+          "best": 2,
+          "bt_anchored": 66.59,
+          "bt_ci95": [
+            61.88,
+            71.1
+          ],
+          "bt_theta": 1.135305,
+          "bws_count_score": 0.0,
+          "card": "Pest Infestation",
+          "in_active_deck": false,
+          "oracle_id": "1b704798-0c69-4c18-ac7e-42933ce90028",
+          "slot_rank": 9,
+          "worst": 2
+        },
+        {
+          "G_ref": 62.05,
+          "H_hol": 65.0,
+          "appearances": 8,
+          "best": 4,
+          "bt_anchored": 65.95,
+          "bt_ci95": [
+            62.29,
+            73.51
+          ],
+          "bt_theta": 0.912655,
+          "bws_count_score": 0.375,
+          "card": "Chomping Changeling",
+          "in_active_deck": false,
+          "oracle_id": "d740dbd9-8e90-4121-8d53-c6ddf5178d58",
+          "slot_rank": 10,
           "worst": 1
         },
         {
           "G_ref": 66.85,
           "H_hol": 65.0,
-          "appearances": 4,
+          "appearances": 8,
           "best": 2,
-          "bt_anchored": 68.74,
+          "bt_anchored": 64.22,
           "bt_ci95": [
-            63.65,
-            76.45
+            61.15,
+            68.98
           ],
-          "bt_theta": 1.432793,
-          "bws_count_score": 0.5,
+          "bt_theta": 0.309803,
+          "bws_count_score": 0.125,
           "card": "Brazen Borrower // Petty Theft",
           "in_active_deck": true,
           "oracle_id": "c7b044c3-3cfa-407e-bf20-2875e8e04b7b",
-          "slot_rank": 9,
-          "worst": 0
-        },
-        {
-          "G_ref": 55.85,
-          "H_hol": 45.0,
-          "appearances": 4,
-          "best": 1,
-          "bt_anchored": 67.15,
-          "bt_ci95": [
-            62.87,
-            72.38
-          ],
-          "bt_theta": 1.01125,
-          "bws_count_score": 0.25,
-          "card": "Disenchant",
-          "in_active_deck": false,
-          "oracle_id": "a7e97fa9-4b72-4548-b854-5be5f18a6f1a",
-          "slot_rank": 10,
-          "worst": 0
-        },
-        {
-          "G_ref": 67.05,
-          "H_hol": 70.0,
-          "appearances": 4,
-          "best": 1,
-          "bt_anchored": 66.3,
-          "bt_ci95": [
-            55.56,
-            73.17
-          ],
-          "bt_theta": 0.786529,
-          "bws_count_score": 0.0,
-          "card": "Pest Infestation",
-          "in_active_deck": false,
-          "oracle_id": "1b704798-0c69-4c18-ac7e-42933ce90028",
           "slot_rank": 11,
-          "worst": 1
-        },
-        {
-          "G_ref": 57.55,
-          "H_hol": 55.0,
-          "appearances": 4,
-          "best": 2,
-          "bt_anchored": 62.38,
-          "bt_ci95": [
-            53.9,
-            73.5
-          ],
-          "bt_theta": -0.252295,
-          "bws_count_score": 0.25,
-          "card": "Shattered Acolyte",
-          "in_active_deck": true,
-          "oracle_id": "57f58d52-0014-4cac-94fc-668063cc147a",
-          "slot_rank": 12,
-          "worst": 1
-        },
-        {
-          "G_ref": 62.05,
-          "H_hol": 65.0,
-          "appearances": 4,
-          "best": 1,
-          "bt_anchored": 62.34,
-          "bt_ci95": [
-            54.43,
-            69.39
-          ],
-          "bt_theta": -0.262226,
-          "bws_count_score": 0.0,
-          "card": "Chomping Changeling",
-          "in_active_deck": false,
-          "oracle_id": "d740dbd9-8e90-4121-8d53-c6ddf5178d58",
-          "slot_rank": 13,
           "worst": 1
         },
         {
           "G_ref": 71.05,
           "H_hol": 70.0,
-          "appearances": 4,
+          "appearances": 8,
           "best": 0,
-          "bt_anchored": 61.58,
+          "bt_anchored": 63.3,
           "bt_ci95": [
-            56.03,
-            65.43
+            57.9,
+            67.68
           ],
-          "bt_theta": -0.46523,
-          "bws_count_score": -0.25,
+          "bt_theta": -0.010355,
+          "bws_count_score": -0.375,
           "card": "Reclamation Sage",
           "in_active_deck": false,
           "oracle_id": "032ec6e2-6cc3-4a97-9cc7-3233f5e11904",
-          "slot_rank": 14,
-          "worst": 1
+          "slot_rank": 12,
+          "worst": 3
+        },
+        {
+          "G_ref": 57.55,
+          "H_hol": 55.0,
+          "appearances": 8,
+          "best": 5,
+          "bt_anchored": 60.92,
+          "bt_ci95": [
+            58.08,
+            72.52
+          ],
+          "bt_theta": -0.839729,
+          "bws_count_score": 0.375,
+          "card": "Shattered Acolyte",
+          "in_active_deck": true,
+          "oracle_id": "57f58d52-0014-4cac-94fc-668063cc147a",
+          "slot_rank": 13,
+          "worst": 2
         },
         {
           "G_ref": 70.4,
           "H_hol": 65.0,
-          "appearances": 4,
+          "appearances": 8,
           "best": 0,
-          "bt_anchored": 61.08,
+          "bt_anchored": 60.46,
           "bt_ci95": [
-            56.1,
-            65.15
+            57.54,
+            63.37
           ],
-          "bt_theta": -0.598353,
+          "bt_theta": -1.000198,
           "bws_count_score": -0.25,
           "card": "Witness Protection",
           "in_active_deck": false,
           "oracle_id": "a5f5e71e-83a7-468d-829a-6392b764c76e",
-          "slot_rank": 15,
-          "worst": 1
+          "slot_rank": 14,
+          "worst": 2
         },
         {
-          "G_ref": 56.05,
+          "G_ref": 55.85,
           "H_hol": 45.0,
-          "appearances": 4,
-          "best": 0,
-          "bt_anchored": 56.29,
+          "appearances": 8,
+          "best": 1,
+          "bt_anchored": 60.4,
           "bt_ci95": [
-            52.92,
-            62.84
+            57.4,
+            68.1
           ],
-          "bt_theta": -1.865913,
-          "bws_count_score": -0.25,
-          "card": "Into the Roil",
+          "bt_theta": -1.020328,
+          "bws_count_score": 0.125,
+          "card": "Disenchant",
           "in_active_deck": false,
-          "oracle_id": "c2898bbd-82a4-4d26-b6ee-169b0ebe71b4",
-          "slot_rank": 16,
-          "worst": 1
+          "oracle_id": "a7e97fa9-4b72-4548-b854-5be5f18a6f1a",
+          "slot_rank": 15,
+          "worst": 0
         },
         {
           "G_ref": 62.55,
           "H_hol": 60.0,
-          "appearances": 4,
-          "best": 0,
-          "bt_anchored": 55.87,
+          "appearances": 8,
+          "best": 1,
+          "bt_anchored": 57.87,
           "bt_ci95": [
-            49.01,
-            61.81
+            55.45,
+            61.54
           ],
-          "bt_theta": -1.978664,
-          "bws_count_score": -0.25,
+          "bt_theta": -1.902786,
+          "bws_count_score": -0.125,
           "card": "Noggle the Mind",
           "in_active_deck": false,
           "oracle_id": "b49efbe8-e15b-4dc7-82de-970cbce92b79",
-          "slot_rank": 17,
-          "worst": 1
-        },
-        {
-          "G_ref": 56.2,
-          "H_hol": 55.0,
-          "appearances": 4,
-          "best": 0,
-          "bt_anchored": 55.64,
-          "bt_ci95": [
-            48.62,
-            65.46
-          ],
-          "bt_theta": -2.037926,
-          "bws_count_score": -0.25,
-          "card": "Glorious Decay",
-          "in_active_deck": false,
-          "oracle_id": "ac4277d7-d78a-4d6e-8d6d-11f9e56f8ae7",
-          "slot_rank": 18,
-          "worst": 1
+          "slot_rank": 16,
+          "worst": 2
         },
         {
           "G_ref": 60.4,
           "H_hol": 55.0,
-          "appearances": 4,
+          "appearances": 8,
           "best": 0,
-          "bt_anchored": 55.55,
+          "bt_anchored": 54.46,
           "bt_ci95": [
-            48.92,
-            60.56
+            52.12,
+            56.75
           ],
-          "bt_theta": -2.063716,
+          "bt_theta": -3.089603,
           "bws_count_score": -0.25,
           "card": "Spider-Man No More",
           "in_active_deck": false,
           "oracle_id": "163f1fce-70c8-44e3-a679-f97d52cd1e9a",
-          "slot_rank": 19,
-          "worst": 1
-        },
-        {
-          "G_ref": 56.05,
-          "H_hol": 50.0,
-          "appearances": 4,
-          "best": 0,
-          "bt_anchored": 52.52,
-          "bt_ci95": [
-            44.84,
-            65.54
-          ],
-          "bt_theta": -2.866208,
-          "bws_count_score": -0.25,
-          "card": "Whoosh!",
-          "in_active_deck": false,
-          "oracle_id": "855353e2-b686-482a-b987-c6ae456f088c",
-          "slot_rank": 20,
-          "worst": 1
-        },
-        {
-          "G_ref": 55.55,
-          "H_hol": 55.0,
-          "appearances": 4,
-          "best": 0,
-          "bt_anchored": 49.72,
-          "bt_ci95": [
-            41.91,
-            62.03
-          ],
-          "bt_theta": -3.608194,
-          "bws_count_score": -0.5,
-          "card": "Leonin Relic-Warder",
-          "in_active_deck": false,
-          "oracle_id": "8e720216-a980-4a34-8aef-62ac3ef15a6e",
-          "slot_rank": 21,
+          "slot_rank": 17,
           "worst": 2
         },
         {
-          "G_ref": 55.65,
-          "H_hol": 55.0,
-          "appearances": 4,
+          "G_ref": 56.05,
+          "H_hol": 45.0,
+          "appearances": 8,
           "best": 0,
-          "bt_anchored": 44.25,
+          "bt_anchored": 53.13,
           "bt_ci95": [
-            37.03,
-            61.64
+            46.42,
+            61.61
           ],
-          "bt_theta": -5.0583,
-          "bws_count_score": -0.75,
-          "card": "Vigorbloom Charm",
+          "bt_theta": -3.553185,
+          "bws_count_score": -0.25,
+          "card": "Into the Roil",
           "in_active_deck": false,
-          "oracle_id": "826f17d1-3806-4579-8b1b-2082b7b03d69",
-          "slot_rank": 22,
-          "worst": 3
+          "oracle_id": "c2898bbd-82a4-4d26-b6ee-169b0ebe71b4",
+          "slot_rank": 18,
+          "worst": 2
+        },
+        {
+          "G_ref": 56.2,
+          "H_hol": 55.0,
+          "appearances": 8,
+          "best": 0,
+          "bt_anchored": 49.78,
+          "bt_ci95": [
+            45.32,
+            54.3
+          ],
+          "bt_theta": -4.717516,
+          "bws_count_score": -0.5,
+          "card": "Glorious Decay",
+          "in_active_deck": false,
+          "oracle_id": "ac4277d7-d78a-4d6e-8d6d-11f9e56f8ae7",
+          "slot_rank": 19,
+          "worst": 4
         },
         {
           "G_ref": 65.85,
           "H_hol": 55.0,
-          "appearances": 4,
+          "appearances": 8,
           "best": 0,
-          "bt_anchored": 42.25,
+          "bt_anchored": 49.59,
           "bt_ci95": [
-            35.83,
-            53.91
+            42.9,
+            54.72
           ],
-          "bt_theta": -5.585835,
-          "bws_count_score": -1.0,
+          "bt_theta": -4.784686,
+          "bws_count_score": -0.625,
           "card": "Soul-Guide Lantern",
           "in_active_deck": false,
           "oracle_id": "1b5e6560-ff2e-4475-96cb-63f64c8a86db",
+          "slot_rank": 20,
+          "worst": 5
+        },
+        {
+          "G_ref": 55.65,
+          "H_hol": 55.0,
+          "appearances": 8,
+          "best": 1,
+          "bt_anchored": 49.29,
+          "bt_ci95": [
+            41.07,
+            55.55
+          ],
+          "bt_theta": -4.888948,
+          "bws_count_score": -0.375,
+          "card": "Vigorbloom Charm",
+          "in_active_deck": false,
+          "oracle_id": "826f17d1-3806-4579-8b1b-2082b7b03d69",
+          "slot_rank": 21,
+          "worst": 4
+        },
+        {
+          "G_ref": 55.55,
+          "H_hol": 55.0,
+          "appearances": 8,
+          "best": 0,
+          "bt_anchored": 49.27,
+          "bt_ci95": [
+            44.14,
+            53.51
+          ],
+          "bt_theta": -4.896575,
+          "bws_count_score": -0.375,
+          "card": "Leonin Relic-Warder",
+          "in_active_deck": false,
+          "oracle_id": "8e720216-a980-4a34-8aef-62ac3ef15a6e",
+          "slot_rank": 22,
+          "worst": 3
+        },
+        {
+          "G_ref": 56.05,
+          "H_hol": 50.0,
+          "appearances": 8,
+          "best": 0,
+          "bt_anchored": 48.67,
+          "bt_ci95": [
+            41.46,
+            62.71
+          ],
+          "bt_theta": -5.106263,
+          "bws_count_score": -0.5,
+          "card": "Whoosh!",
+          "in_active_deck": false,
+          "oracle_id": "855353e2-b686-482a-b987-c6ae456f088c",
           "slot_rank": 23,
           "worst": 4
         },
         {
           "G_ref": 41.9,
           "H_hol": 40.0,
-          "appearances": 4,
+          "appearances": 8,
           "best": 0,
-          "bt_anchored": 38.91,
+          "bt_anchored": 40.34,
           "bt_ci95": [
-            32.98,
-            63.33
+            35.36,
+            48.09
           ],
-          "bt_theta": -6.472773,
+          "bt_theta": -8.00723,
           "bws_count_score": -1.0,
           "card": "Angel of Finality",
           "in_active_deck": true,
           "oracle_id": "48d14b5c-711a-4f8a-9de5-55415cb7a79a",
           "slot_rank": 24,
-          "worst": 4
+          "worst": 8
         }
       ],
       "n_cards": 24,
-      "n_implied_pairs": 120,
-      "n_tuples": 24,
+      "n_implied_pairs": 240,
+      "n_tuples": 48,
       "passes_present": [
+        1,
         2
       ],
-      "split_half_spearman": null
+      "split_half_spearman": 0.88
     }
   },
-  "n_buckets_fitted": 3,
+  "n_buckets_fitted": 4,
   "prior": 0.25,
   "schema": "rating-v4-stage2-bws-fit-1"
 }
