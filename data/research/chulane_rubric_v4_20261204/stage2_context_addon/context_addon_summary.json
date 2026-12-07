@@ -1,0 +1,799 @@
+{
+  "cards": {
+    "0be907b2-54f9-4c8c-b6af-7c0093892e42": {
+      "G_ref_standalone": 21.1,
+      "H_ctx_median": 35.0,
+      "H_ctx_passes": [
+        35,
+        40,
+        35
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 30.0,
+      "K3_ctx_median": 5.0,
+      "K3_ctx_passes": [
+        5,
+        5,
+        5
+      ],
+      "K3_standalone": -5.0,
+      "card": "Curiosity Crafter",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 5.0,
+      "delta_K3_ctx_vs_standalone": 10.0,
+      "depends_on_package": "minimal_change",
+      "in_active_deck": false,
+      "n_passes": 3,
+      "oracle_id": "0be907b2-54f9-4c8c-b6af-7c0093892e42",
+      "reasons": [
+        "4-MV flyer triggering Chulane with no max hand size, but its draw trigger needs creature tokens hitting players. Unanimated Clues, Foods, and Treasures never trigger it, leaving only a few Spirit, Thopter, or animator lines.",
+        "Token-type mismatch: it triggers only on creature tokens dealing combat damage, missing Clues, Foods, and Treasures unless animated. Aside from incidental Spirits, Thopters, or Rhinos, it is mostly a 4-mana flyer removing maximum hand size.",
+        "4-MV flyer triggering Chulane with no max hand size, yet triggers only on creature-token combat damage. Misses Clues, Foods, and Treasures directly, making zero tokens alone and leaning on scarce Spirit, Thopter, or animation lines."
+      ],
+      "subpackage_tags": [
+        "token_synergy"
+      ]
+    },
+    "0ee06ed0-717a-4bfa-b634-d00e013c1f16": {
+      "G_ref_standalone": 78.25,
+      "H_ctx_median": 85.0,
+      "H_ctx_passes": [
+        85,
+        85,
+        90
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 75.0,
+      "K3_ctx_median": 35.0,
+      "K3_ctx_passes": [
+        35,
+        35,
+        40
+      ],
+      "K3_standalone": 25.0,
+      "card": "Lonis, Cryptozoologist",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 10.0,
+      "delta_K3_ctx_vs_standalone": 10.0,
+      "depends_on_package": "core_enabler",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "0ee06ed0-717a-4bfa-b634-d00e013c1f16",
+      "reasons": [
+        "Low-MV creature that investigates on every other nontoken creature ETB, turning Chulane chains and bounce loops into dense Clue piles. Its tap ability offers a mana-free instant-speed sink for accumulated Clues.",
+        "At 2 mana, Lonis triggers Chulane and investigates on every other nontoken creature ETB, even without lands in hand. Its zero-mana tap ability also converts accumulated Clues from the whole package into stolen nonland permanents at instant speed.",
+        "2-MV creature that investigates on every nontoken creature ETB, chaining off Chulane cast and bounce loops even without extra lands. Also acts as a zero-mana Clue sacrifice outlet at instant speed, stealing opponent nonland permanents."
+      ],
+      "subpackage_tags": [
+        "clue_investigate"
+      ]
+    },
+    "0f30f32f-3c4c-4f73-8b2a-82045a40bda9": {
+      "G_ref_standalone": 29.15,
+      "H_ctx_median": 50.0,
+      "H_ctx_passes": [
+        50,
+        55,
+        50
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 30.0,
+      "K3_ctx_median": 15.0,
+      "K3_ctx_passes": [
+        15,
+        15,
+        15
+      ],
+      "K3_standalone": 0.0,
+      "card": "Killer Service",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 20.0,
+      "delta_K3_ctx_vs_standalone": 15.0,
+      "depends_on_package": "moderate_boost",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "0f30f32f-3c4c-4f73-8b2a-82045a40bda9",
+      "reasons": [
+        "Makes three Foods on ETB in 4-player games for artifact counts and token multipliers. Paying {2} and a token on your end step for a vanilla 4/4 gives Foods an outlet, though it is slow and misses Chulane cast triggers.",
+        "Makes three Food tokens on ETB for 3 mana, bursting hard with Academy Manufactor and artifact-count payoffs, and converts spare tokens into 4/4 Rhinos at end step. Noncreature typing misses Chulane and the {2} sink competes with cracking Clues.",
+        "3-MV noncreature making 3 Foods on ETB in 4-player pods, efficiently feeding multipliers and artifact-tap payoffs. Misses Chulane's cast trigger, and paying {2} at end step for a single vanilla 4/4 Rhino is slow and competes with cracking Clues."
+      ],
+      "subpackage_tags": [
+        "artifact_tokens",
+        "token_synergy"
+      ]
+    },
+    "12a6cad9-eb42-43bd-9e68-aaf862cd83db": {
+      "G_ref_standalone": 25.2,
+      "H_ctx_median": 80.0,
+      "H_ctx_passes": [
+        80,
+        80,
+        75
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 35.0,
+      "K3_ctx_median": 30.0,
+      "K3_ctx_passes": [
+        30,
+        30,
+        30
+      ],
+      "K3_standalone": -5.0,
+      "card": "Adrix and Nev, Twincasters",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 45.0,
+      "delta_K3_ctx_vs_standalone": 35.0,
+      "depends_on_package": "strong_payoff",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "12a6cad9-eb42-43bd-9e68-aaf862cd83db",
+      "reasons": [
+        "Ward {2} creature that triggers Chulane and doubles every token type in the sub-package, including Clues, Foods, Treasures, Spirits, Thopters, and copy tokens. Blank alone without a generator, but snowballs hard once one sticks.",
+        "A 4-mana Ward {2} creature that triggers Chulane and doubles every Clue, Food, Treasure, and creature token the package produces. It generates nothing alone, yet multiplies explosive turns and stacks cleanly with Academy Manufactor.",
+        "4-MV creature with Ward {2} that triggers Chulane and doubles every Clue, Food, Treasure, Spirit, Thopter, and copy token created. Accelerates every token payoff drastically once paired, though it produces zero tokens on its own."
+      ],
+      "subpackage_tags": [
+        "token_synergy"
+      ]
+    },
+    "17bd7ef7-8b4b-4a2d-a667-c751e10e2a47": {
+      "G_ref_standalone": 47.25,
+      "H_ctx_median": 75.0,
+      "H_ctx_passes": [
+        75,
+        75,
+        80
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 45.0,
+      "K3_ctx_median": 25.0,
+      "K3_ctx_passes": [
+        25,
+        25,
+        30
+      ],
+      "K3_standalone": 5.0,
+      "card": "Bennie Bracks, Zoologist",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 30.0,
+      "delta_K3_ctx_vs_standalone": 20.0,
+      "depends_on_package": "strong_payoff",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "17bd7ef7-8b4b-4a2d-a667-c751e10e2a47",
+      "reasons": [
+        "Convoke lets Chulane's mana creatures and tokens cast this for minimal mana while triggering Chulane. Repeatable Clue, Food, Treasure, and Spirit creation reliably nets cards on your end step and occasionally on opponents' turns.",
+        "Convoke lets Chulane's creature board cast this for minimal mana while triggering Chulane. It counts Clues, Foods, and Treasures as well as creature tokens, drawing reliably on your end step and up to four cards per cycle with instant-speed tokens.",
+        "Convoke cuts its cost sharply in creature-dense Chulane while still triggering Chulane on cast. Draws at each end step if you created any Clue, Food, Treasure, or creature token, though blank without an active generator."
+      ],
+      "subpackage_tags": [
+        "token_synergy"
+      ]
+    },
+    "1d7d9404-cad6-4c1a-bd47-7a31ebb2791c": {
+      "G_ref_standalone": 0.0,
+      "H_ctx_median": 65.0,
+      "H_ctx_passes": [
+        65,
+        65,
+        60
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 15.0,
+      "K3_ctx_median": 25.0,
+      "K3_ctx_passes": [
+        25,
+        25,
+        25
+      ],
+      "K3_standalone": -10.0,
+      "card": "Tangletrove Kelp",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 50.0,
+      "delta_K3_ctx_vs_standalone": 35.0,
+      "depends_on_package": "strong_payoff",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "1d7d9404-cad6-4c1a-bd47-7a31ebb2791c",
+      "reasons": [
+        "Ward {2} Clue creature animating other Clues into 6/6s every combat, threatening lethal swings immediately while providing big blockers. Clues stay crackable as artifacts, though 7 MV, Clue-only scope, and no evasion hold it back.",
+        "Ward {2} creature closer turning older Clues into 6/6 attackers the turn it lands and all Clues into 6/6 blockers every combat while dodging sorcery creature wraths outside combat. Steep 7 MV, no evasion, and ignoring Foods and Treasures cap it.",
+        "7-MV Ward {2} Clue creature turning other Clues into 6/6 attackers immediately and 6/6 blockers on each opponent's combat. Held back by steep {5}{U}{U} cost, no evasion, fresh-Clue summoning sickness, and ignoring Foods and Treasures."
+      ],
+      "subpackage_tags": [
+        "clue_investigate"
+      ]
+    },
+    "24038629-7c12-45ef-8ec4-0d2bb3e2265c": {
+      "G_ref_standalone": 57.65,
+      "H_ctx_median": 75.0,
+      "H_ctx_passes": [
+        75,
+        70,
+        75
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 55.0,
+      "K3_ctx_median": 25.0,
+      "K3_ctx_passes": [
+        30,
+        25,
+        25
+      ],
+      "K3_standalone": 15.0,
+      "card": "Ethereal Investigator",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 20.0,
+      "delta_K3_ctx_vs_standalone": 10.0,
+      "depends_on_package": "core_enabler",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "24038629-7c12-45ef-8ec4-0d2bb3e2265c",
+      "reasons": [
+        "Investigates three times on ETB in a 4-player pod and loops cleanly with Chulane's bounce. Also converts Chulane cast draws and multi-draw turns into 1/1 flying Spirits that feed token payoffs and blockers.",
+        "Bursts three Clues on ETB in a 4-player pod on a flying creature you can bounce and replay with Chulane. Extra draws from Chulane or cracking Clues also yield steady 1/1 flying Spirit tokens that feed token payoffs.",
+        "4-MV flyer that triggers Chulane and makes 3 Clues on ETB in a 4-player pod, repeatable via bounce and huge with multipliers. Makes a 1/1 flying Spirit each turn you draw a second card, easily fed by Chulane or instant Clue draws."
+      ],
+      "subpackage_tags": [
+        "clue_investigate"
+      ]
+    },
+    "2d6a0d89-7ebd-420e-9892-be1506ab3714": {
+      "G_ref_standalone": 20.7,
+      "H_ctx_median": 45.0,
+      "H_ctx_passes": [
+        45,
+        55,
+        45
+      ],
+      "H_ctx_span": 10,
+      "H_hol_standalone": 30.0,
+      "K3_ctx_median": 15.0,
+      "K3_ctx_passes": [
+        15,
+        20,
+        15
+      ],
+      "K3_standalone": -10.0,
+      "card": "Follow the Bodies",
+      "confidence": "medium",
+      "delta_H_ctx_vs_standalone": 15.0,
+      "delta_K3_ctx_vs_standalone": 25.0,
+      "depends_on_package": "moderate_boost",
+      "in_active_deck": false,
+      "n_passes": 3,
+      "oracle_id": "2d6a0d89-7ebd-420e-9892-be1506ab3714",
+      "reasons": [
+        "Gravestorm counts sacrificed Clues, Foods, Treasures, and fetchlands for big Clue refills after your own wipes or sacrifice bursts. Sorcery speed and noncreature typing leave a weak floor without setup.",
+        "Sacrificed Clue, Food, and Treasure tokens plus fetchlands hit the graveyard before vanishing, boosting gravestorm for explosive Clue refills and multiplier chains. Noncreature sorcery timing blocks using opponents' wipes and leaves a 1-Clue floor.",
+        "3-MV sorcery whose Gravestorm counts sacrificed Clues, Foods, Treasures, and fetchlands (tokens briefly hit graveyards), yielding counter-resistant bursts on big sac turns. Misses Chulane and opponent-turn wipes, with a poor 1-2 Clue floor."
+      ],
+      "subpackage_tags": [
+        "clue_investigate"
+      ]
+    },
+    "2ecf7771-8061-4710-ad2e-80b092ae0b4b": {
+      "G_ref_standalone": 17.4,
+      "H_ctx_median": 45.0,
+      "H_ctx_passes": [
+        45,
+        50,
+        40
+      ],
+      "H_ctx_span": 10,
+      "H_hol_standalone": 25.0,
+      "K3_ctx_median": 5.0,
+      "K3_ctx_passes": [
+        10,
+        5,
+        5
+      ],
+      "K3_standalone": -10.0,
+      "card": "Open the Armory",
+      "confidence": "medium",
+      "delta_H_ctx_vs_standalone": 20.0,
+      "delta_K3_ctx_vs_standalone": 15.0,
+      "depends_on_package": "moderate_boost",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "2ecf7771-8061-4710-ad2e-80b092ae0b4b",
+      "reasons": [
+        "Noncreature sorcery that tutors Mechanized Production to hand, raising consistency for the artifact-token win line. Revealing an upkeep Aura telegraphs the threat, and its floor depends on other Auras or Equipment in the 99.",
+        "A 2-mana sorcery tutor that misses Chulane's creature trigger, but gains an active win-condition target in Mechanized Production alongside any general Auras or Equipment. Overall reliability depends on backup targets in the rest of the 99.",
+        "2-MV sorcery missing Chulane's creature trigger with almost no direct Clue/token link. Its value here hinges on tutoring a specific Aura wincon like Mechanized Production (telegraphed via reveal) or standalone utility Auras and Equipment."
+      ],
+      "subpackage_tags": [
+        "aura_equipment"
+      ]
+    },
+    "39d8406a-90c3-460c-b4e8-0f590573db51": {
+      "G_ref_standalone": 0.0,
+      "H_ctx_median": 65.0,
+      "H_ctx_passes": [
+        65,
+        65,
+        65
+      ],
+      "H_ctx_span": 0,
+      "H_hol_standalone": 15.0,
+      "K3_ctx_median": 25.0,
+      "K3_ctx_passes": [
+        25,
+        25,
+        25
+      ],
+      "K3_standalone": -15.0,
+      "card": "Mechanized Production",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 50.0,
+      "delta_K3_ctx_vs_standalone": 40.0,
+      "depends_on_package": "strong_payoff",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "39d8406a-90c3-460c-b4e8-0f590573db51",
+      "reasons": [
+        "4-MV alternate wincon: wins on upkeep with eight same-named Clues, Foods, or Treasures even while enchanting a different artifact. Full-cycle telegraphing across three opponents, Aura blowout risk, and noncreature typing hold it back.",
+        "Real 4-mana alternate wincon: the package hits eight Clues fast, and it can enchant a different artifact for upkeep copies while still counting Clues. Noncreature Aura blowout risk and a full-cycle upkeep telegraph are real liabilities.",
+        "Turns 8 same-named Clues, Foods, or Treasures into a noncombat upkeep wincon; the 8 need not match the enchanted artifact's name, enabling safe value copies. Held back by noncreature {2}{U}{U} cost, Aura 2-for-1 risk, and upkeep telegraphing."
+      ],
+      "subpackage_tags": [
+        "artifact_density"
+      ]
+    },
+    "5b677e88-bcc9-4a55-9c89-8bbd0e2344dc": {
+      "G_ref_standalone": 10.6,
+      "H_ctx_median": 70.0,
+      "H_ctx_passes": [
+        70,
+        75,
+        70
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 30.0,
+      "K3_ctx_median": 30.0,
+      "K3_ctx_passes": [
+        30,
+        30,
+        30
+      ],
+      "K3_standalone": -10.0,
+      "card": "Junk Winder",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 40.0,
+      "delta_K3_ctx_vs_standalone": 40.0,
+      "depends_on_package": "strong_payoff",
+      "in_active_deck": false,
+      "n_passes": 3,
+      "oracle_id": "5b677e88-bcc9-4a55-9c89-8bbd0e2344dc",
+      "reasons": [
+        "Token affinity often discounts this 5/6 creature to {U}{U} for Chulane triggers and bounce loops. Every entering token taps and stuns an opponent's nonland permanent, clearing blockers or rocks, though empty boards strand it at 7 MV.",
+        "Affinity for tokens routinely drops this 5/6 creature to {U}{U} for low-cost Chulane triggers. Every Clue, Food, Treasure, or creature token entering freezes an opponent's nonland permanent, clearing blockers and stalling tap engines.",
+        "Affinity for any token often discounts this creature to {U}{U} while triggering Chulane. Each incoming token taps an opponent's nonland permanent and skips its next untap, locking down blockers and rocks; unprotected and clunky with few tokens."
+      ],
+      "subpackage_tags": [
+        "token_synergy"
+      ]
+    },
+    "5dedd5a9-bc5d-47bb-9ae1-7d683843d041": {
+      "G_ref_standalone": 3.05,
+      "H_ctx_median": 70.0,
+      "H_ctx_passes": [
+        70,
+        70,
+        70
+      ],
+      "H_ctx_span": 0,
+      "H_hol_standalone": 20.0,
+      "K3_ctx_median": 25.0,
+      "K3_ctx_passes": [
+        25,
+        25,
+        25
+      ],
+      "K3_standalone": -15.0,
+      "card": "Tezzeret, Betrayer of Flesh",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 50.0,
+      "delta_K3_ctx_vs_standalone": 40.0,
+      "depends_on_package": "strong_payoff",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "5dedd5a9-bc5d-47bb-9ae1-7d683843d041",
+      "reasons": [
+        "Cuts the first artifact activation each turn by {2}, enabling up to four free Clue draws per 4-player cycle. Also loots and animates 4/4 artifact blockers, tempered by double-blue noncreature typing and combat pressure.",
+        "Reduces the first Clue or Food activation to {0} on every player's turn, removing Clue mana bottlenecks while -2 makes a permanent 4/4 blocker and +1 loots. Noncreature {2}{U}{U} typing and combat vulnerability across three opponents cap its ceiling.",
+        "Lets you activate one Clue for zero mana each turn (4 free draws per cycle if sequenced before artifact mana abilities), while -2 permanently animates a 4/4 blocker. Held back by noncreature {2}{U}{U} cost and combat pressure from 3 opponents."
+      ],
+      "subpackage_tags": [
+        "artifact_density"
+      ]
+    },
+    "5ff4ef34-acb9-46c3-8530-f4b093807066": {
+      "G_ref_standalone": 8.3,
+      "H_ctx_median": 50.0,
+      "H_ctx_passes": [
+        50,
+        55,
+        50
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 15.0,
+      "K3_ctx_median": 20.0,
+      "K3_ctx_passes": [
+        20,
+        20,
+        15
+      ],
+      "K3_standalone": -5.0,
+      "card": "Erdwal Illuminator",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 35.0,
+      "delta_K3_ctx_vs_standalone": 25.0,
+      "depends_on_package": "moderate_boost",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "5ff4ef34-acb9-46c3-8530-f4b093807066",
+      "reasons": [
+        "2-MV flyer that triggers Chulane and adds one Clue on the first investigate each turn, stacking with token multipliers. It makes zero tokens alone, ignores Food or Treasure triggers, and caps at once per turn.",
+        "Low-MV 1/3 flyer that triggers Chulane and adds an extra investigate the first time you investigate each turn, including opponents' turns. Blank without an investigate card, ignores Foods and Treasures, and caps at one bonus Clue per turn.",
+        "2-MV flyer triggering Chulane that adds one Clue the first time you investigate each turn. Blank without another investigate source, ignores Food and Treasure makers, and caps at +1 per turn instead of doubling multi-Clue bursts."
+      ],
+      "subpackage_tags": [
+        "clue_investigate"
+      ]
+    },
+    "7060f2c8-fca0-4b7a-bddf-37682f434596": {
+      "G_ref_standalone": 42.7,
+      "H_ctx_median": 60.0,
+      "H_ctx_passes": [
+        60,
+        60,
+        60
+      ],
+      "H_ctx_span": 0,
+      "H_hol_standalone": 40.0,
+      "K3_ctx_median": 20.0,
+      "K3_ctx_passes": [
+        20,
+        15,
+        20
+      ],
+      "K3_standalone": 10.0,
+      "card": "Whirler Rogue",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 20.0,
+      "delta_K3_ctx_vs_standalone": 10.0,
+      "depends_on_package": "moderate_boost",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "7060f2c8-fca0-4b7a-bddf-37682f434596",
+      "reasons": [
+        "Bounceable creature making two flying artifact tokens on ETB to feed token and artifact payoffs. Tapping two idle Clues, Foods, or Thopters grants mana-free unblockability for grown attackers or animated Clues.",
+        "Creates two flying Thopter artifact tokens on a bounceable creature, boosting artifact count and token payoffs. Unused Clues safely tap for free repeatable unblockability without preventing sacrifices, helping oversized threats close games.",
+        "4-MV creature creating two 1/1 flying Thopter artifact tokens on ETB, boosting artifact density though missing Clue-only triggers. Tapping two idle Clues or Foods grants free instant-speed evasion to push through key combat threats."
+      ],
+      "subpackage_tags": [
+        "artifact_density"
+      ]
+    },
+    "7fd2cac5-cd29-4a47-9e89-9c6be39a0b67": {
+      "G_ref_standalone": 20.9,
+      "H_ctx_median": 30.0,
+      "H_ctx_passes": [
+        25,
+        30,
+        30
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 35.0,
+      "K3_ctx_median": -10.0,
+      "K3_ctx_passes": [
+        -10,
+        -10,
+        -10
+      ],
+      "K3_standalone": -15.0,
+      "card": "Plan for All Outcomes",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": -5.0,
+      "delta_K3_ctx_vs_standalone": 5.0,
+      "depends_on_package": "minimal_change",
+      "in_active_deck": false,
+      "n_passes": 3,
+      "oracle_id": "7fd2cac5-cd29-4a47-9e89-9c6be39a0b67",
+      "reasons": [
+        "4-MV sorcery-speed tuck enchantment whose Jace token trigger requires casting noncreature spells across separate turns. Pulls against Chulane's creature-dense plan and produces neither artifact tokens nor repeatable token ETBs.",
+        "Clashes with creature-heavy Chulane: a 4-mana noncreature enchantment offering soft sorcery-speed tuck (owner chooses top or bottom) and demanding repeated noncreature spells for slow Jace loyalty. Creates neither Clues nor artifact tokens.",
+        "4-MV noncreature tuck (owner chooses top or bottom) that misses Chulane and demands noncreature spells, clashing with a creature-heavy shell. Makes at most one slow non-artifact Jace token, giving almost zero Clue/token synergy."
+      ],
+      "subpackage_tags": [
+        "token_synergy"
+      ]
+    },
+    "b0d639cb-71d4-454f-9dd6-89cd7a59b702": {
+      "G_ref_standalone": 49.05,
+      "H_ctx_median": 45.0,
+      "H_ctx_passes": [
+        40,
+        45,
+        45
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 40.0,
+      "K3_ctx_median": 10.0,
+      "K3_ctx_passes": [
+        10,
+        10,
+        10
+      ],
+      "K3_standalone": 15.0,
+      "card": "Serene Sleuth",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 5.0,
+      "delta_K3_ctx_vs_standalone": -5.0,
+      "depends_on_package": "moderate_boost",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "b0d639cb-71d4-454f-9dd6-89cd7a59b702",
+      "reasons": [
+        "Triggers Chulane at 2 MV and produces one bounceable ETB Clue for package triggers and multipliers. However, its anti-goad clause rarely applies in most pods, leaving its single-Clue rate low impact for 2 mana.",
+        "A 2-mana creature that triggers Chulane and makes one Clue on ETB for minor multiplier and bounce value. It is outclassed by 1-mana investigate creatures because the anti-goad trigger rarely fires in typical pods.",
+        "Cheap 2-MV creature that triggers Chulane and makes 1 Clue on ETB, giving minor fuel for artifact-token multipliers and payoffs. Outclassed on rate by 1-MV investigate creatures, and its anti-goad clause is blank in most 4-player pods."
+      ],
+      "subpackage_tags": [
+        "clue_investigate"
+      ]
+    },
+    "b401a490-d25f-4029-bb91-8999e140c6a1": {
+      "G_ref_standalone": 22.55,
+      "H_ctx_median": 40.0,
+      "H_ctx_passes": [
+        40,
+        40,
+        40
+      ],
+      "H_ctx_span": 0,
+      "H_hol_standalone": 25.0,
+      "K3_ctx_median": 10.0,
+      "K3_ctx_passes": [
+        10,
+        10,
+        10
+      ],
+      "K3_standalone": -5.0,
+      "card": "Armed with Proof",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 15.0,
+      "delta_K3_ctx_vs_standalone": 15.0,
+      "depends_on_package": "moderate_boost",
+      "in_active_deck": false,
+      "n_passes": 3,
+      "oracle_id": "b401a490-d25f-4029-bb91-8999e140c6a1",
+      "reasons": [
+        "Noncreature 3-MV enchantment making two Clues on ETB and granting Clues +2/+0 with equip {2}. Sorcery-speed equip {2} competes poorly with cracking Clues for cards, offers no evasion, and unattaches if Clues become creatures.",
+        "Enters with two Clues for 3 mana, giving modest fuel to token multipliers and artifact payoffs. However, noncreature typing misses Chulane and paying {2} per +2/+0 equip without evasion or toughness is far weaker than drawing cards in 40-life pods.",
+        "3-MV noncreature making 2 Clues on ETB for modest token-multiplier and artifact fodder. Making Clues +2/+0 equip {2} Equipment is a poor mana sink without evasion, competes with cracking Clues, misses Foods/Treasures, and unattaches if animated."
+      ],
+      "subpackage_tags": [
+        "clue_investigate"
+      ]
+    },
+    "c232d974-9c65-4bce-b045-e5a7cc0c62e0": {
+      "G_ref_standalone": 20.7,
+      "H_ctx_median": 60.0,
+      "H_ctx_passes": [
+        60,
+        65,
+        60
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 30.0,
+      "K3_ctx_median": 20.0,
+      "K3_ctx_passes": [
+        20,
+        20,
+        20
+      ],
+      "K3_standalone": -10.0,
+      "card": "Idol of Oblivion",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 30.0,
+      "delta_K3_ctx_vs_standalone": 30.0,
+      "depends_on_package": "strong_payoff",
+      "in_active_deck": false,
+      "n_passes": 3,
+      "oracle_id": "c232d974-9c65-4bce-b045-e5a7cc0c62e0",
+      "reasons": [
+        "2-MV artifact that survives creature wipes, raises artifact counts, and taps for free draw on token turns, with a late {8} 10/10 mode. Noncreature typing misses Chulane triggers and pauses on turns without fresh tokens.",
+        "Low-cost {2} artifact that counts toward artifact density and draws a free card each round whenever any Clue, Food, Treasure, or creature token enters, with a late 10/10 flood sink. Noncreature typing misses Chulane and it caps at one draw per untap.",
+        "2-MV artifact counting toward artifact density and tapping for a free card on any turn you make a token, with a rare {8} 10/10 sink. Efficient beside repeatable makers, though noncreature, capped at one draw per untap, and blank on dry turns."
+      ],
+      "subpackage_tags": [
+        "token_synergy"
+      ]
+    },
+    "d1ec1e4e-faa6-4afc-9e00-a3327105c11b": {
+      "G_ref_standalone": 59.4,
+      "H_ctx_median": 60.0,
+      "H_ctx_passes": [
+        60,
+        60,
+        65
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 55.0,
+      "K3_ctx_median": 20.0,
+      "K3_ctx_passes": [
+        20,
+        20,
+        25
+      ],
+      "K3_standalone": 20.0,
+      "card": "Wavesifter",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 5.0,
+      "delta_K3_ctx_vs_standalone": 0.0,
+      "depends_on_package": "moderate_boost",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "d1ec1e4e-faa6-4afc-9e00-a3327105c11b",
+      "reasons": [
+        "Evoke for {G}{U} triggers Chulane and investigates twice, with an option to bounce it using Chulane before the evoke sacrifice resolves. Mediocre solo, but shines with token multipliers, Lonis, or artifact-density payoffs.",
+        "Evoke {G}{U} gives a 2-mana Chulane creature-cast trigger plus two Clues immediately, and Chulane can bounce it before the sacrifice resolves. Hardcasting at 5 mana is clunky, so its value relies on token multipliers and artifact payoffs.",
+        "Evoking for {G}{U} triggers Chulane and makes 2 Clues cheaply, scaling well with token multipliers or bouncing via Chulane before the evoke sacrifice resolves. Limited by being one-shot if sacrificed and an overcosted 5-MV hardcast."
+      ],
+      "subpackage_tags": [
+        "clue_investigate"
+      ]
+    },
+    "de1316f2-1cca-4ac4-aead-0fd8b4036d88": {
+      "G_ref_standalone": 0.0,
+      "H_ctx_median": 75.0,
+      "H_ctx_passes": [
+        70,
+        75,
+        75
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 15.0,
+      "K3_ctx_median": 30.0,
+      "K3_ctx_passes": [
+        30,
+        30,
+        30
+      ],
+      "K3_standalone": -10.0,
+      "card": "Shimmer Dragon",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 60.0,
+      "delta_K3_ctx_vs_standalone": 40.0,
+      "depends_on_package": "strong_payoff",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "de1316f2-1cca-4ac4-aead-0fd8b4036d88",
+      "reasons": [
+        "Hexproof 5/6 flyer at four artifacts that triggers Chulane and taps pairs of idle artifact tokens for free instant draw without sacrificing them. Keeps Clue counts intact for other payoffs, balanced by its {4}{U}{U} mana cost.",
+        "Artifact tokens easily grant hexproof and fuel immediate zero-mana instant draw without sacrificing Clues, preserving counts for finishers. Its {4}{U}{U} cost is heavy, yet manageable via Chulane's ramp, and it triggers Chulane on cast.",
+        "6-MV flyer triggering Chulane with easy hexproof at 4+ artifacts. Taps idle Clues, Foods, or Treasures for instant zero-mana, uncapped card draw without sacrificing them, preserving artifact counts. Only held down by its steep {4}{U}{U} cost."
+      ],
+      "subpackage_tags": [
+        "artifact_density"
+      ]
+    },
+    "e6555cca-e608-4c87-b835-9cd47fd1f543": {
+      "G_ref_standalone": 83.65,
+      "H_ctx_median": 85.0,
+      "H_ctx_passes": [
+        90,
+        85,
+        85
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 80.0,
+      "K3_ctx_median": 35.0,
+      "K3_ctx_passes": [
+        40,
+        35,
+        35
+      ],
+      "K3_standalone": 25.0,
+      "card": "Tireless Tracker",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 5.0,
+      "delta_K3_ctx_vs_standalone": 10.0,
+      "depends_on_package": "core_enabler",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "e6555cca-e608-4c87-b835-9cd47fd1f543",
+      "reasons": [
+        "Turns Chulane's land drops and fetchlands into repeatable Clues while triggering Chulane at 3 MV. Grows from sacrificing any Clue (even to other outlets) and reliably fuels every artifact and token payoff.",
+        "A 3-mana creature that triggers Chulane and turns every extra land drop and fetchland into free Clue generation. Any Clue sacrificed across the package also adds +1/+1 counters, scaling it into a real combat threat.",
+        "3-MV creature that triggers Chulane and turns every extra land drop and fetchland into a Clue, fueling all artifact-token payoffs and multipliers. Grows into a major combat threat as you sacrifice Clues from across the entire sub-package."
+      ],
+      "subpackage_tags": [
+        "clue_investigate"
+      ]
+    },
+    "ef764497-800e-4cbd-805e-7635919a983c": {
+      "G_ref_standalone": 14.95,
+      "H_ctx_median": 55.0,
+      "H_ctx_passes": [
+        55,
+        55,
+        55
+      ],
+      "H_ctx_span": 0,
+      "H_hol_standalone": 30.0,
+      "K3_ctx_median": 20.0,
+      "K3_ctx_passes": [
+        20,
+        20,
+        20
+      ],
+      "K3_standalone": -10.0,
+      "card": "Innocuous Researcher",
+      "confidence": "medium",
+      "delta_H_ctx_vs_standalone": 25.0,
+      "delta_K3_ctx_vs_standalone": 30.0,
+      "depends_on_package": "moderate_boost",
+      "in_active_deck": false,
+      "n_passes": 3,
+      "oracle_id": "ef764497-800e-4cbd-805e-7635919a983c",
+      "reasons": [
+        "Optional end-step land untap funds Clue cracks and Chulane bounce off-turn despite locking out spells. Attacking investigates for each nonland revealed via Parley, but gifting three opponents free cards carries real risk.",
+        "A 4-mana 3/5 creature averaging ~2.5 Clues per attack whose optional end-step untap funds Clue cracks and Chulane bounces. Feeding three opponents free cards and shutting off instant spells when untapping are notable liabilities.",
+        "4-MV creature whose optional end-step land untap funds Clue cracking and Chulane bounces despite locking out spells; Parley attacks net ~2-3 Clues plus a draw. Heavy drawback: feeds 3 opponents free cards and telegraphs zero spell interaction."
+      ],
+      "subpackage_tags": [
+        "clue_investigate"
+      ]
+    },
+    "f36d1d8b-8303-44a9-ab56-531931641ea2": {
+      "G_ref_standalone": 13.85,
+      "H_ctx_median": 85.0,
+      "H_ctx_passes": [
+        85,
+        90,
+        85
+      ],
+      "H_ctx_span": 5,
+      "H_hol_standalone": 30.0,
+      "K3_ctx_median": 40.0,
+      "K3_ctx_passes": [
+        35,
+        40,
+        40
+      ],
+      "K3_standalone": -10.0,
+      "card": "Academy Manufactor",
+      "confidence": "high",
+      "delta_H_ctx_vs_standalone": 55.0,
+      "delta_K3_ctx_vs_standalone": 50.0,
+      "depends_on_package": "strong_payoff",
+      "in_active_deck": true,
+      "n_passes": 3,
+      "oracle_id": "f36d1d8b-8303-44a9-ab56-531931641ea2",
+      "reasons": [
+        "Triples every Clue, Food, and Treasure trigger into one of each on a 3-MV artifact creature that triggers Chulane. Bonus Treasures fuel further creature chains and triple artifact counts, though it needs a generator online.",
+        "The package's highest-ceiling multiplier: turns every Clue, Food, or Treasure into one of each on a 3-mana artifact creature that triggers Chulane. Added Treasures supply colored mana to chain creature spells while tripling artifact counts.",
+        "3-MV artifact creature that triggers Chulane and turns every Clue, Food, or Treasure creation into all three types. Extra Treasures convert Clue generators into mana engines and triple artifact count, though fragile and blank without a generator."
+      ],
+      "subpackage_tags": [
+        "artifact_tokens",
+        "clue_investigate",
+        "token_synergy"
+      ]
+    }
+  },
+  "n_cards": 23,
+  "n_passes": 3,
+  "note": "Conditional judgement WITH sub-package online; sits alongside, never replaces, standalone H_hol.",
+  "package": "Clue / Artifact-Token sub-package (chulane_current.txt, Bracket 3)",
+  "pass_files": [
+    "context_output_P1.jsonl",
+    "context_output_P2.jsonl",
+    "context_output_P3.jsonl"
+  ],
+  "schema": "rating-v4-stage2-context-summary-1"
+}

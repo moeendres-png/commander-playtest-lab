@@ -612,11 +612,21 @@ def cmd_fit_bws(args: argparse.Namespace) -> int:
                     "appearances": app,
                 }
             )
+        split_half: float | None = None
+        if len(passes_present) >= 2 and len(oids) >= 3:
+            p_a, p_b = passes_present[0], passes_present[1]
+            pairs_a = [pr for it, b, w, pid in tuple_records if pid == p_a for pr in bws_to_pairs(it, b, w)]
+            pairs_b = [pr for it, b, w, pid in tuple_records if pid == p_b for pr in bws_to_pairs(it, b, w)]
+            th_a = fit_bradley_terry(oids, pairs_a, prior=args.prior)
+            th_b = fit_bradley_terry(oids, pairs_b, prior=args.prior)
+            split_half = round(_spearman([th_a[o] for o in oids], [th_b[o] for o in oids]), 4)
+
         out_buckets[bname] = {
             "n_cards": len(oids),
             "passes_present": passes_present,
             "n_tuples": len(tuple_records),
             "n_implied_pairs": len(all_pairs),
+            "split_half_spearman": split_half,
             "cards": cards_out,
         }
 
@@ -628,8 +638,61 @@ def cmd_fit_bws(args: argparse.Namespace) -> int:
         "buckets": out_buckets,
     }
     args.out.write_text(pretty_json(doc), encoding="utf-8")
-    print(f"fitted {len(out_buckets)} buckets -> {args.out}")
+
+    # Studio overlay map keyed by oracle_id (read by card_understanding_v4.py)
+    cards_map: dict[str, dict[str, Any]] = {}
+    for bname, bdoc in out_buckets.items():
+        nb = int(bdoc["n_cards"])
+        for c in bdoc["cards"]:
+            cards_map[str(c["oracle_id"])] = {
+                "bucket": bname,
+                "card": c["card"],
+                "rank": int(c["slot_rank"]),
+                "n_bucket": nb,
+                "anchored_score": round(float(c["bt_anchored"]), 2),
+                "theta": round(float(c["bt_theta"]), 4),
+                "bt_ci95": list(c["bt_ci95"]),
+                "bws_count_score": float(c["bws_count_score"]),
+                "passes_present": list(bdoc["passes_present"]),
+                "split_half_spearman": bdoc["split_half_spearman"],
+            }
+    summary_path = base / "bws_fits_summary.json"
+    summary_doc = {
+        "schema": "rating-v4-stage2-bws-summary-1",
+        "n_buckets_fitted": len(out_buckets),
+        "n_cards": len(cards_map),
+        "source_file": args.out.name,
+        "source_sha256": sha256_file(args.out),
+        "cards": cards_map,
+    }
+    summary_path.write_text(pretty_json(summary_doc), encoding="utf-8")
+    print(f"fitted {len(out_buckets)} buckets ({len(cards_map)} cards) -> {args.out} + {summary_path.name}")
     return 0
+
+
+def _avg_ranks(vals: Sequence[float]) -> list[float]:
+    n = len(vals)
+    order = sorted(range(n), key=lambda i: vals[i])
+    ranks = [0.0] * n
+    i = 0
+    while i < n:
+        j = i
+        while j + 1 < n and vals[order[j + 1]] == vals[order[i]]:
+            j += 1
+        avg = (i + j) / 2.0 + 1.0
+        for k in range(i, j + 1):
+            ranks[order[k]] = avg
+        i = j + 1
+    return ranks
+
+
+def _spearman(xs: Sequence[float], ys: Sequence[float]) -> float:
+    rx, ry = _avg_ranks(xs), _avg_ranks(ys)
+    mx, my = statistics.fmean(rx), statistics.fmean(ry)
+    num = sum((a - mx) * (b - my) for a, b in zip(rx, ry, strict=True))
+    dx = math.sqrt(sum((a - mx) ** 2 for a in rx))
+    dy = math.sqrt(sum((b - my) ** 2 for b in ry))
+    return num / (dx * dy) if dx > 0 and dy > 0 else 0.0
 
 
 # --------------------------------------------------------------------------- prepare-context
@@ -750,6 +813,76 @@ def cmd_validate_context(args: argparse.Namespace) -> int:
     for e in errs[:25]:
         print("ERR", e)
     return 1 if errs else 0
+
+
+def cmd_summarize_context(args: argparse.Namespace) -> int:
+    ctx_dir: Path = args.ctx_dir
+    in_path = ctx_dir / "context_addon_input.jsonl"
+    runs_dir = ctx_dir / "runs"
+    run_files = sorted(runs_dir.glob("context_output_P*.jsonl"))
+    if not run_files:
+        raise SystemExit(f"no context_output_P*.jsonl files in {runs_dir}")
+    ds_rows = {str(r["oracle_id"]): r for r in read_jsonl(args.dataset)}
+    in_rows = read_jsonl(in_path)
+    per_oid: dict[str, list[dict[str, Any]]] = {str(r["oracle_id"]): [] for r in in_rows}
+    sums: list[str] = [f"{sha256_file(in_path)}  context_addon_input.jsonl"]
+    for rf in run_files:
+        errs = validate_context_file(in_path, rf)
+        if errs:
+            raise SystemExit(f"{rf.name} failed validation: {errs[:5]}")
+        sums.append(f"{sha256_file(rf)}  runs/{rf.name}")
+        for rec in read_jsonl(rf):
+            per_oid[str(rec["oracle_id"])].append(rec)
+    (ctx_dir / "SHA256SUMS_context_runs").write_text("\n".join(sums) + "\n", encoding="utf-8")
+
+    cards_map: dict[str, dict[str, Any]] = {}
+    for inp in in_rows:
+        oid = str(inp["oracle_id"])
+        ds = ds_rows[oid]
+        recs = per_oid[oid]
+        h_vals = [int(r["H_ctx"]) for r in recs]
+        k_vals = [int(r["K3_ctx"]) for r in recs]
+        h_med = float(statistics.median(h_vals))
+        k_med = float(statistics.median(k_vals))
+        dep_counts = collections.Counter(str(r["depends_on_package"]) for r in recs)
+        dep_top = sorted(dep_counts.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+        conf_counts = collections.Counter(str(r["confidence"]) for r in recs)
+        conf_top = sorted(conf_counts.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+        h_std = float(ds["H_hol"])
+        k_std = float(ds["scores"]["K3"])
+        cards_map[oid] = {
+            "oracle_id": oid,
+            "card": ds["card"],
+            "in_active_deck": bool(ds["in_active_deck"]),
+            "subpackage_tags": list(ds["subpackage_tags"]),
+            "H_hol_standalone": h_std,
+            "G_ref_standalone": float(ds["G_ref"]),
+            "K3_standalone": k_std,
+            "H_ctx_median": h_med,
+            "K3_ctx_median": k_med,
+            "H_ctx_passes": h_vals,
+            "K3_ctx_passes": k_vals,
+            "H_ctx_span": max(h_vals) - min(h_vals),
+            "delta_H_ctx_vs_standalone": round(h_med - h_std, 2),
+            "delta_K3_ctx_vs_standalone": round(k_med - k_std, 2),
+            "depends_on_package": dep_top,
+            "confidence": conf_top,
+            "n_passes": len(recs),
+            "reasons": [str(r["reason_ctx"]) for r in recs],
+        }
+    out_doc = {
+        "schema": "rating-v4-stage2-context-summary-1",
+        "package": "Clue / Artifact-Token sub-package (chulane_current.txt, Bracket 3)",
+        "note": "Conditional judgement WITH sub-package online; sits alongside, never replaces, standalone H_hol.",
+        "n_cards": len(cards_map),
+        "n_passes": len(run_files),
+        "pass_files": [rf.name for rf in run_files],
+        "cards": cards_map,
+    }
+    out_path = ctx_dir / "context_addon_summary.json"
+    out_path.write_text(pretty_json(out_doc), encoding="utf-8")
+    print(f"summarized {len(cards_map)} cards across {len(run_files)} passes -> {out_path}")
+    return 0
 
 
 # --------------------------------------------------------------------------- prepare-owner-sheet
@@ -979,6 +1112,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     vc.add_argument("--input", type=Path, required=True)
     vc.add_argument("--output", type=Path, required=True)
     vc.set_defaults(func=cmd_validate_context)
+
+    sc = sub.add_parser("summarize-context")
+    sc.add_argument("--ctx-dir", type=Path, default=Path("data/research/chulane_rubric_v4_20261204/stage2_context_addon"))
+    sc.add_argument("--dataset", type=Path, default=Path("data/card_understanding/card_understanding_v4.jsonl"))
+    sc.set_defaults(func=cmd_summarize_context)
 
     po = sub.add_parser("prepare-owner-sheet")
     po.add_argument("--dataset", type=Path, default=Path("data/card_understanding/card_understanding_v4.jsonl"))
