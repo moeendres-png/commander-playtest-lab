@@ -384,3 +384,162 @@ Quelle: `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/rate
   "identical_vectors": 12
 }
 ```
+
+## Eigene Nachrechnung Anker, Dominanz, externer Nutzungsabgleich und erweiterte Sensitivität
+
+Aus Hauptlauf-Rohscores (Extrakte 00–10) wie oben; Anker- und Paar-Definitionen `data/research/chulane_rubric_v4_20261204/final/anchors_v4_final.json`, `data/research/chulane_rubric_v4_20261204/final/dominance_pairs_v4_final.json`. Externes Kriterium `data/research/chulane_decklist_inclusion_20261112.csv` (gefiltert source=edhrec, bracket=3, normalisierte Namen, Front-Fallback), Altwert gemäß vorgeschriebenem eingefrorenem `data/research/chulane_rubric_v2_20261118/second_run_full_20261122/pooled.jsonl` (H_pooled als Baseline, nicht neu aus alten Einzelratings aggregiert). Eigene Spearman-Berechnung mit mittleren Rängen. G11-Definition: maximaler Share pro Name, nicht gematchte Karten als 0. Sensitivität: Mittel statt Maximum sowie Ausschluss nicht gematchter Karten. Paired-Bootstrap 2.000 Ziehungen auf Kartenebene, LCG-Seed 20261207, empirische Quantile; kein exakter Nachbau des Bootstrap-RNG des Projekts. Die alternativen Formeln sind bewusst explorativ und nicht auf dem Holdout ausgewählt. No-synergy/no-risk/no-veto isolieren Komponenten; half/double skalieren positive/negative Synergie und Risiko gemeinsam, alle anderen Regeln unverändert. Kein neuer Ratinglauf.
+
+```json
+{
+  "anchor": {
+    "n": 16,
+    "mae": 2.96875,
+    "max": 10
+  },
+  "dominance": {
+    "n": 16,
+    "inversions": 0,
+    "min_margin": 16.95
+  },
+  "usage": {
+    "max_zero": {
+      "n": 922,
+      "old": 0.60947,
+      "current": 0.64827,
+      "holistic": 0.69623,
+      "mean_individual": 0.64782,
+      "median_individual": 0.64835,
+      "equal_core": 0.64645,
+      "no_synergy": 0.66602,
+      "no_risk": 0.66194,
+      "no_veto": 0.64827,
+      "half_synergy_risk": 0.66718,
+      "double_synergy_risk": 0.62725
+    },
+    "max_matched_only": {
+      "n": 414,
+      "old": 0.48253,
+      "current": 0.61592,
+      "holistic": 0.66075,
+      "mean_individual": 0.61652,
+      "median_individual": 0.61444,
+      "equal_core": 0.61648,
+      "no_synergy": 0.61247,
+      "no_risk": 0.63703,
+      "no_veto": 0.61592,
+      "half_synergy_risk": 0.62897,
+      "double_synergy_risk": 0.58973
+    },
+    "mean_zero": {
+      "n": 922,
+      "old": 0.60947,
+      "current": 0.64827,
+      "holistic": 0.69623,
+      "mean_individual": 0.64782,
+      "median_individual": 0.64835,
+      "equal_core": 0.64645,
+      "no_synergy": 0.66602,
+      "no_risk": 0.66194,
+      "no_veto": 0.64827,
+      "half_synergy_risk": 0.66718,
+      "double_synergy_risk": 0.62725
+    },
+    "mean_matched_only": {
+      "n": 414,
+      "old": 0.48253,
+      "current": 0.61592,
+      "holistic": 0.66075,
+      "mean_individual": 0.61652,
+      "median_individual": 0.61444,
+      "equal_core": 0.61648,
+      "no_synergy": 0.61247,
+      "no_risk": 0.63703,
+      "no_veto": 0.61592,
+      "half_synergy_risk": 0.62897,
+      "double_synergy_risk": 0.58973
+    },
+    "bootstrap_2000_delta_max_zero": [
+      0.0081,
+      0.07025
+    ]
+  },
+  "concordance": {
+    "n": 922,
+    "pooled": 0.81598,
+    "R2": 0.85995,
+    "mad": 10.2699
+  },
+  "sensitivity": {
+    "current": {
+      "mad": 0,
+      "max": 0,
+      "ge15": 0,
+      "rho": 1,
+      "band_changes": 0
+    },
+    "holistic": {
+      "mad": 4.66318,
+      "max": 28.05,
+      "ge15": 30,
+      "rho": 0.94688,
+      "band_changes": 138
+    },
+    "mean_individual": {
+      "mad": 0.80987,
+      "max": 4.05,
+      "ge15": 0,
+      "rho": 0.99788,
+      "band_changes": 22
+    },
+    "median_individual": {
+      "mad": 0.47663,
+      "max": 4.9,
+      "ge15": 0,
+      "rho": 0.99858,
+      "band_changes": 12
+    },
+    "equal_core": {
+      "mad": 0.54441,
+      "max": 3.25,
+      "ge15": 0,
+      "rho": 0.99959,
+      "band_changes": 22
+    },
+    "no_synergy": {
+      "mad": 2.6378,
+      "max": 20,
+      "ge15": 7,
+      "rho": 0.9781,
+      "band_changes": 94
+    },
+    "no_risk": {
+      "mad": 4.59273,
+      "max": 13.5,
+      "ge15": 0,
+      "rho": 0.99121,
+      "band_changes": 160
+    },
+    "no_veto": {
+      "mad": 0,
+      "max": 0,
+      "ge15": 0,
+      "rho": 1,
+      "band_changes": 0
+    },
+    "half_synergy_risk": {
+      "mad": 2.58693,
+      "max": 16.75,
+      "ge15": 1,
+      "rho": 0.99118,
+      "band_changes": 68
+    },
+    "double_synergy_risk": {
+      "mad": 4.01161,
+      "max": 23.7,
+      "ge15": 6,
+      "rho": 0.98319,
+      "band_changes": 109
+    }
+  }
+}
+```
