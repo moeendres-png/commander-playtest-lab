@@ -20,3 +20,367 @@ Der Zielwert ist ein redaktionelles, kontextspezifisches Urteil und kein kausal 
 
 ## Prüfplan
 Einzelbewertungen vor Adjudikation aus JSONL, Kartentyp/MV aus eingefrorener Eingabe bzw. Ergebnis-Metadaten, eigene Formel und Aggregation; Retest und Fehlersensitivität soweit abrufbar. Gegenprüfungskommentare getrennt von eigenen Befunden. Keine nachträgliche Änderung von Gate-Schwellen.
+
+## Eigene Rohdatenrechnung
+
+Quelle: `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/raterdir/output_fullrun_R{1..3}_{1..58}.jsonl` und `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/retestdir/output_fullrun_retest_R{1..3}_{1..6}.jsonl` @ `6b88c8f2`; Typ, MV und Anker-Schicht aus `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/auswertung/result_fullrun.json` (nur Metadaten; gespeicherte G_ref_pre für Vergleich). Kompakte Rohscore-Extrakte inkl. Git-Blob-SHA, Charge und ursprünglicher Reihenfolge: `rating_v4_verdikt_audit_20261207/scores_00.json` bis `scores_11.json` (je 16 Dateien). Alle Kennzahlen aus Einzel-Scores mit eigener Formel nach Plan in Ganzzahl-Hundertsteln; kein Evaluator. Populations-SD und zusätzlich Stichproben-SD; ICC(2,1) aus zweifaktorieller ANOVA, Spearman aus mittleren Rängen; Differenzen mit numerischer Toleranz 1e-8. Positionsregression unadjustiert auf 1-basierte Position mit zwei Residualdefinitionen (gegen Panel bzw. Mittel der anderen beiden); keine Cluster-Korrektur. Alternativen rein deskriptiv, keine externe Güteprüfung: gleiche Kerngewichte 25%, Mittel/Median der Einzel-G_ref statt Kriterienmedian, G_hol-Median; Bandwechsel an ungerundeten Grenzen 25,45,60,75,90. Hashprüfung nicht durchgeführt.
+
+```json
+{
+  "files": 192,
+  "claims": {
+    "full": 6053,
+    "retest": 566
+  },
+  "counts": {
+    "full": [
+      922,
+      922,
+      922
+    ],
+    "retest": [
+      93,
+      93,
+      93
+    ]
+  },
+  "n": 922,
+  "n_non": 906,
+  "n_retest": 93,
+  "panel": {
+    "mean": 28.48671,
+    "sd_all": 23.58494,
+    "sd_non": 22.84741,
+    "sd_non_sample": 22.86003,
+    "min": 0,
+    "max": 100,
+    "max_diff_saved": 0,
+    "count_ge80": 28
+  },
+  "icc": 0.98234,
+  "pairs": [
+    {
+      "pair": [
+        1,
+        2
+      ],
+      "n": 906,
+      "mad": 3.16617,
+      "shift": -0.11363,
+      "jumps": 5,
+      "max": 18.5,
+      "rho": 0.97356,
+      "jumps_scaled": 3
+    },
+    {
+      "pair": [
+        1,
+        3
+      ],
+      "n": 906,
+      "mad": 3.03825,
+      "shift": -0.16164,
+      "jumps": 3,
+      "max": 16.35,
+      "rho": 0.9751,
+      "jumps_scaled": 0
+    },
+    {
+      "pair": [
+        2,
+        3
+      ],
+      "n": 906,
+      "mad": 3.1468,
+      "shift": -0.04801,
+      "jumps": 6,
+      "max": 21.65,
+      "rho": 0.97521,
+      "jumps_scaled": 4
+    }
+  ],
+  "range": {
+    "sharp": 853,
+    "medium": 58,
+    "unclear": 11,
+    "unclear_cards": [
+      [
+        "Treasure Hunt",
+        17.15
+      ],
+      [
+        "Staggering Insight",
+        16.75
+      ],
+      [
+        "Killer Service",
+        15.25
+      ],
+      [
+        "Splendid Reclamation",
+        18.5
+      ],
+      [
+        "Open the Armory",
+        15.15
+      ],
+      [
+        "Culling Dais",
+        16.35
+      ],
+      [
+        "Farewell",
+        19.65
+      ],
+      [
+        "Spider-Man, Web-Slinger",
+        21.65
+      ],
+      [
+        "Duelist's Heritage",
+        18.35
+      ],
+      [
+        "Micromancer",
+        19.15
+      ],
+      [
+        "Innocuous Researcher",
+        17.15
+      ]
+    ]
+  },
+  "retest": {
+    "n": 93,
+    "mad": 2.45323,
+    "shift": -0.67043,
+    "jumps": 0,
+    "max": 10.25,
+    "icc": 0.98924,
+    "rho": 0.98163
+  },
+  "alternatives": {
+    "equal_core": {
+      "n": 922,
+      "mad": 0.54441,
+      "shift": 0.3878,
+      "jumps": 0,
+      "max": 3.25,
+      "rho": 0.99959,
+      "band_changes": 22
+    },
+    "mean_individual": {
+      "n": 922,
+      "mad": 0.80987,
+      "shift": -0.04107,
+      "jumps": 0,
+      "max": 4.05,
+      "rho": 0.99788,
+      "band_changes": 22
+    },
+    "median_individual": {
+      "n": 922,
+      "mad": 0.47663,
+      "shift": 0.01795,
+      "jumps": 0,
+      "max": 4.9,
+      "rho": 0.99858,
+      "band_changes": 12
+    },
+    "holistic": {
+      "n": 922,
+      "mad": 4.66318,
+      "shift": 1.57294,
+      "jumps": 30,
+      "max": 28.05,
+      "rho": 0.94688,
+      "band_changes": 138
+    }
+  },
+  "positions": {
+    "R1": {
+      "panel_residual": {
+        "slope10": -0.20674,
+        "t": -1.12722
+      },
+      "other_mean_residual": {
+        "slope10": -0.2386,
+        "t": -0.92521
+      }
+    },
+    "R2": {
+      "panel_residual": {
+        "slope10": 0.14852,
+        "t": 0.71345
+      },
+      "other_mean_residual": {
+        "slope10": 0.20397,
+        "t": 0.73245
+      }
+    },
+    "R3": {
+      "panel_residual": {
+        "slope10": 0.58401,
+        "t": 3.09224
+      },
+      "other_mean_residual": {
+        "slope10": 0.92366,
+        "t": 3.54568
+      }
+    }
+  },
+  "by_type": {
+    "land": {
+      "n": 65,
+      "icc": 0.98454,
+      "sd": 22.40118,
+      "hol": {
+        "n": 65,
+        "mad": 4.29692,
+        "shift": 2.84923,
+        "jumps": 2,
+        "max": 20
+      }
+    },
+    "kreatur": {
+      "n": 478,
+      "icc": 0.98482,
+      "sd": 23.32911,
+      "hol": {
+        "n": 478,
+        "mad": 4.50188,
+        "shift": 1.95209,
+        "jumps": 15,
+        "max": 22.6
+      }
+    },
+    "nicht_kreatur": {
+      "n": 379,
+      "icc": 0.98008,
+      "sd": 22.80262,
+      "hol": {
+        "n": 379,
+        "mad": 4.92942,
+        "shift": 0.87586,
+        "jumps": 13,
+        "max": 28.05
+      }
+    }
+  },
+  "criterion_corr": {
+    "K1": {
+      "K1": 1,
+      "K2": 0.89749,
+      "K3": 0.4996,
+      "K4": 0.90217,
+      "K5": 0.9547,
+      "N_risk": -0.05029
+    },
+    "K2": {
+      "K1": 0.89749,
+      "K2": 1,
+      "K3": 0.49808,
+      "K4": 0.86271,
+      "K5": 0.94383,
+      "N_risk": -0.27414
+    },
+    "K3": {
+      "K1": 0.4996,
+      "K2": 0.49808,
+      "K3": 1,
+      "K4": 0.46437,
+      "K5": 0.52169,
+      "N_risk": -0.14163
+    },
+    "K4": {
+      "K1": 0.90217,
+      "K2": 0.86271,
+      "K3": 0.46437,
+      "K4": 1,
+      "K5": 0.88487,
+      "N_risk": -0.19449
+    },
+    "K5": {
+      "K1": 0.9547,
+      "K2": 0.94383,
+      "K3": 0.52169,
+      "K4": 0.88487,
+      "K5": 1,
+      "N_risk": -0.14237
+    },
+    "N_risk": {
+      "K1": -0.05029,
+      "K2": -0.27414,
+      "K3": -0.14163,
+      "K4": -0.19449,
+      "K5": -0.14237,
+      "N_risk": 1
+    }
+  },
+  "splits": {
+    "R3early": {
+      "n": 368,
+      "icc": 0.98394,
+      "R3_vs_R1": {
+        "n": 368,
+        "mad": 2.99959,
+        "shift": 0.05938,
+        "jumps": 0,
+        "max": 13
+      },
+      "R3_vs_R2": {
+        "n": 368,
+        "mad": 3.10041,
+        "shift": 0.13084,
+        "jumps": 3,
+        "max": 21.65
+      }
+    },
+    "R3late": {
+      "n": 554,
+      "icc": 0.98343,
+      "R3_vs_R1": {
+        "n": 554,
+        "mad": 3.01236,
+        "shift": -0.31273,
+        "jumps": 3,
+        "max": 16.35
+      },
+      "R3_vs_R2": {
+        "n": 554,
+        "mad": 3.13114,
+        "shift": -0.17013,
+        "jumps": 3,
+        "max": 19.65
+      }
+    }
+  },
+  "retest_by_rater": [
+    {
+      "r": 1,
+      "n": 93,
+      "mad": 3.2086,
+      "shift": -0.7871,
+      "jumps": 1,
+      "max": 16
+    },
+    {
+      "r": 2,
+      "n": 93,
+      "mad": 3.19677,
+      "shift": -0.43011,
+      "jumps": 1,
+      "max": 15
+    },
+    {
+      "r": 3,
+      "n": 93,
+      "mad": 3.72849,
+      "shift": -1.25645,
+      "jumps": 3,
+      "max": 17.05
+    }
+  ],
+  "identical_vectors": 12
+}
+```
