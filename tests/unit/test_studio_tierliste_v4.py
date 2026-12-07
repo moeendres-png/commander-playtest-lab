@@ -247,10 +247,22 @@ console.log(JSON.stringify({{
 def test_tierliste_html_and_css_wiring_and_no_sort_key_for_v4() -> None:
     html = (STATIC / "tierliste.html").read_text(encoding="utf-8")
     js = (STATIC / "tierliste.js").read_text(encoding="utf-8")
+    v4_js = (STATIC / "tierliste_v4.js").read_text(encoding="utf-8")
     css = (STATIC / "tierliste.css").read_text(encoding="utf-8")
     assert html.index('<script src="zahl.js">') < html.index('<script src="tierliste_v4.js">')
     assert html.index('<script src="tierliste_v4.js">') < html.index('<script src="tierliste.js">')
-    assert 'id="v4-filter-slot"' in html
+    # E15 Q1: main tier list carries no judgement filter, sort key, or second tier letter.
+    assert 'id="v4-filter-slot"' not in html
+    f_start = js.index("// ---------- filters and sorting")
+    f_block = js[f_start : js.index("// The filters that are on, in words", f_start)]
+    assert "understanding" not in f_block
+    # Preserve literal v2.1 modal guard checked by test_studio_tierliste_wp6.py.
+    assert "if (understandingShown()) StudioKartenverstaendnis.fill(" in js
+    # Stage-2 fetch guards "error" to prevent infinite render/retry loops.
+    assert 'u.stage2Status === "error"' in js
+    # Zero inline styles in tierliste_v4.js; quantized 2%-step classes present in CSS.
+    assert not re.search(r"\bstyle\s*:", v4_js)
+    assert ".bws-l-0{left:0%}" in css and ".bws-w-100{width:100%}" in css
     assert "#0d131d" not in css and "#182132" not in css
     sorts = js[js.index("const SORTS = [") : js.index("];", js.index("const SORTS = ["))]
     keys = re.findall(r'^\s*\["([^"]+)",', sorts, flags=re.MULTILINE)
@@ -258,3 +270,81 @@ def test_tierliste_html_and_css_wiring_and_no_sort_key_for_v4() -> None:
         assert not any(
             tok in k.lower() for tok in ("v4", "bws", "h_hol", "n_risk", "understanding", "urteil")
         ), k
+
+
+def test_stage2_panel_keyboard_a11y_and_manual_retry() -> None:
+    script = """
+let retried = 0;
+const errPanel = V4.stage2Panel(h, { verfuegbar: false, anzeigen: true, grund: "Netzwerkfehler" }, {
+  onRetry: () => { retried += 1; },
+});
+const retryBtns = findAll(errPanel, (n) => n.tag === "button" && text(n).includes("Erneut laden"));
+if (retryBtns.length) retryBtns[0].props.onclick();
+
+let opened = null;
+const poolMap = new Map([["c1", { card_id: "c1", name: "Sol Ring" }]]);
+const okPanel = V4.stage2Panel(h, {
+  verfuegbar: true,
+  anzeigen: true,
+  bws: {
+    n_buckets: 1, n_cards: 1, n_tuples: 1, n_passes: 2, n_implied_pairs: 1,
+    n_buckets_mit_split_half: 0, mean_split_half_spearman: null,
+    buckets: [{
+      bucket: "mana_rock", label: "Mana-Rocks", n_cards: 1, n_tuples: 1, n_implied_pairs: 1,
+      split_half_spearman: null,
+      cards: [{ card_id: "c1", card: "Sol Ring", slot_rank: 1, H_hol: 95, G_ref: 92, bt_anchored: 95, bt_ci95: [90, 99], bws_count_score: 1.0, best: 2, worst: 0, appearances: 2 }],
+    }],
+  },
+  context_addon: { n_cards: 0, n_passes: 0, cards: [] },
+}, {
+  poolMap,
+  onOpenCard: (c) => { opened = c.card_id; },
+});
+const nameTds = findAll(okPanel, (n) => n.tag === "td" && n.props.class === "name");
+let prevented = false;
+nameTds[0].props.onkeydown({ key: "Enter", preventDefault: () => { prevented = true; } });
+const spans = findAll(okPanel, (n) => n.tag === "span" && String(n.props.class || "").includes("bws-ci-span"));
+console.log(JSON.stringify({
+  retryCount: retryBtns.length,
+  retried,
+  role: nameTds[0].props.role,
+  opened,
+  prevented,
+  ciClass: spans[0].props.class,
+}));
+"""
+    res = _node(script)
+    assert res["retryCount"] == 1 and res["retried"] == 1
+    assert res["role"] == "button" and res["opened"] == "c1" and res["prevented"] is True
+    assert "bws-l-90" in str(res["ciClass"]) and "bws-w-" in str(res["ciClass"])
+
+
+def test_stage2_overview_v4_fails_closed_on_malformed_json() -> None:
+    store = _full_store()
+    try:
+        out = understanding_field_v4.stage2_overview_v4(
+            store,  # type: ignore[arg-type]
+            "Chulane, Teller of Tales",
+            bws_doc={
+                "schema": "rating-v4-stage2-bws-fit-1",
+                "buckets": {
+                    "mana_rock": {
+                        "n_cards": True,  # bool rejected as int
+                        "cards": [{"card": "Missing Oracle"}],
+                    }
+                },
+            },
+            ctx_doc={
+                "schema": "rating-v4-stage2-context-summary-1",
+                "n_passes": "bad",
+                "cards": {"o1": {"delta_H_ctx_vs_standalone": "oops", "H_ctx_median": 50}},
+            },
+        )
+        assert out["anzeigen"] is True
+        assert out["verfuegbar"] is False
+        bws_out = out["bws"]
+        ctx_out = out["context_addon"]
+        assert isinstance(bws_out, dict) and bws_out["verfuegbar"] is False and bws_out["fehler"]
+        assert isinstance(ctx_out, dict) and ctx_out["verfuegbar"] is False and ctx_out["fehler"]
+    finally:
+        store.connection.close()

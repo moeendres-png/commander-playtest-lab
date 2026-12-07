@@ -28,6 +28,7 @@ from .store import StudioStore
 
 FIELD: Final = "kartenverstaendnis_v4"
 NAME: Final = "Kartenverständnis v4.1 (Modellurteil)"
+DATASET_COMMANDER: Final = card_understanding_v4.DATASET_COMMANDER
 RATER_BRACKET: Final = "upgraded"
 ID_PREFIX: Final = "kartenverstaendnis_v4:"
 SPREAD_FLOOR: Final = 8
@@ -298,7 +299,9 @@ def _card_summary(
         "game_changer": row["game_changer"],
         "adjudiziert": row["adjudiziert"],
         "arbitration_decision": str(arb["decision"]) if arb else None,
-        "arbitration_flagged_raters": list(arb.get("flagged_raters", [])) if arb else [],  # type: ignore[arg-type]
+        "arbitration_flagged_raters": [str(r) for r in raw_flagged]
+        if (arb and isinstance((raw_flagged := arb.get("flagged_raters")), list))
+        else [],
         "n_claim_audit_flags": len(row["claim_audit_flags"]),
         "context_addon": dict(ctx_entry) if ctx_entry is not None else None,
         "stage2_bws": dict(bws_entry) if bws_entry is not None else None,
@@ -736,20 +739,61 @@ def stage2_overview_v4(
         for bname in sorted(raw_buckets.keys()):
             bdata = raw_buckets[bname]
             if not isinstance(bdata, Mapping):
-                continue
-            rho = bdata.get("split_half_spearman")
-            if isinstance(rho, int | float) and not isinstance(rho, bool):
-                rhos.append(float(rho))
+                bws_err = f"Ungültiger Bucket-Eintrag für {bname!r}"
+                buckets_out = []
+                rhos = []
+                total_cards = total_tuples = total_pairs = total_passes = 0
+                break
+            rho_raw = bdata.get("split_half_spearman")
+            rho: float | None = None
+            if rho_raw is not None:
+                if isinstance(rho_raw, int | float) and not isinstance(rho_raw, bool):
+                    rho = float(rho_raw)
+                    rhos.append(rho)
+                else:
+                    bws_err = f"Ungültiges split_half_spearman in Bucket {bname!r}"
+                    buckets_out = []
+                    rhos = []
+                    total_cards = total_tuples = total_pairs = total_passes = 0
+                    break
+            raw_bucket_cards = bdata.get("cards", [])
+            if not isinstance(raw_bucket_cards, list):
+                bws_err = f"Ungültige Kartenliste in Bucket {bname!r}"
+                buckets_out = []
+                rhos = []
+                total_cards = total_tuples = total_pairs = total_passes = 0
+                break
             cards_list: list[dict[str, object]] = []
-            for c in bdata.get("cards", []):  # type: ignore[union-attr]
-                if not isinstance(c, Mapping):
-                    continue
+            bad_card = False
+            for c in raw_bucket_cards:
+                if not isinstance(c, Mapping) or not isinstance(c.get("oracle_id"), str):
+                    bad_card = True
+                    break
                 oid = str(c["oracle_id"])
                 cards_list.append({**dict(c), "card_id": oid_to_cid.get(oid)})
-            n_cards = int(bdata.get("n_cards", len(cards_list)))
-            n_tuples = int(bdata.get("n_tuples", 0))
-            n_pairs = int(bdata.get("n_implied_pairs", 0))
-            passes = list(bdata.get("passes_present", []))  # type: ignore[arg-type]
+            raw_nc = bdata.get("n_cards", len(cards_list))
+            raw_nt = bdata.get("n_tuples", 0)
+            raw_np = bdata.get("n_implied_pairs", 0)
+            raw_passes = bdata.get("passes_present", [])
+            if (
+                bad_card
+                or not isinstance(raw_nc, int)
+                or isinstance(raw_nc, bool)
+                or not isinstance(raw_nt, int)
+                or isinstance(raw_nt, bool)
+                or not isinstance(raw_np, int)
+                or isinstance(raw_np, bool)
+                or not isinstance(raw_passes, list)
+            ):
+                bws_err = f"Ungültige Kennzahlen in Bucket {bname!r}"
+                buckets_out = []
+                rhos = []
+                total_cards = total_tuples = total_pairs = total_passes = 0
+                break
+            n_cards = raw_nc
+            n_tuples = raw_nt
+            n_pairs = raw_np
+            passes = list(raw_passes)
             total_cards += n_cards
             total_tuples += n_tuples
             total_pairs += n_pairs
@@ -767,27 +811,47 @@ def stage2_overview_v4(
                 }
             )
 
+    def _ctx_sort_num(rec: Mapping[str, object], key: str) -> float:
+        val = rec.get(key, 0.0)
+        if isinstance(val, int | float) and not isinstance(val, bool):
+            return float(val)
+        raise TypeError(f"non-numeric {key!r}")
+
     ctx_cards_out: list[dict[str, object]] = []
     if isinstance(raw_ctx_cards, Mapping):
-        for oid, rec in raw_ctx_cards.items():
-            if not isinstance(rec, Mapping):
-                continue
-            dep = str(rec.get("depends_on_package", ""))
-            ctx_cards_out.append(
-                {
-                    **dict(rec),
-                    "oracle_id": str(oid),
-                    "card_id": oid_to_cid.get(str(oid)),
-                    "depends_label": PACKAGE_ROLE_LABELS_DE.get(dep, dep),
-                }
+        try:
+            for oid, rec in raw_ctx_cards.items():
+                if not isinstance(rec, Mapping):
+                    raise TypeError(f"invalid context entry for {oid!r}")
+                dep = str(rec.get("depends_on_package", ""))
+                _ctx_sort_num(rec, "delta_H_ctx_vs_standalone")
+                _ctx_sort_num(rec, "H_ctx_median")
+                ctx_cards_out.append(
+                    {
+                        **dict(rec),
+                        "oracle_id": str(oid),
+                        "card_id": oid_to_cid.get(str(oid)),
+                        "depends_label": PACKAGE_ROLE_LABELS_DE.get(dep, dep),
+                    }
+                )
+            ctx_cards_out.sort(
+                key=lambda x: (
+                    -_ctx_sort_num(x, "delta_H_ctx_vs_standalone"),
+                    -_ctx_sort_num(x, "H_ctx_median"),
+                    str(x.get("card", "")),
+                )
             )
-        ctx_cards_out.sort(
-            key=lambda x: (
-                -float(x.get("delta_H_ctx_vs_standalone", 0.0)),  # type: ignore[arg-type]
-                -float(x.get("H_ctx_median", 0.0)),  # type: ignore[arg-type]
-                str(x.get("card", "")),
-            )
-        )
+        except (KeyError, TypeError, ValueError) as exc:
+            ctx_cards_out = []
+            ctx_err = f"Ungültiges Kontext-Add-on: {exc}"
+
+    raw_ctx_passes = ctx_raw.get("n_passes", 0) if isinstance(ctx_raw, Mapping) else 0
+    if isinstance(raw_ctx_passes, int) and not isinstance(raw_ctx_passes, bool):
+        ctx_n_passes = raw_ctx_passes
+    else:
+        ctx_cards_out = []
+        ctx_n_passes = 0
+        ctx_err = "Ungültiges Feld n_passes im Kontext-Add-on"
 
     available = bool(buckets_out or ctx_cards_out)
     return {
@@ -822,7 +886,7 @@ def stage2_overview_v4(
             "fehler": ctx_err,
             "package": ctx_raw.get("package") if isinstance(ctx_raw, Mapping) else None,
             "n_cards": len(ctx_cards_out),
-            "n_passes": int(ctx_raw.get("n_passes", 0)) if isinstance(ctx_raw, Mapping) else 0,
+            "n_passes": ctx_n_passes,
             "n_in_active_deck": sum(1 for c in ctx_cards_out if c.get("in_active_deck") is True),
             "cards": ctx_cards_out,
         },

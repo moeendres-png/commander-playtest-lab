@@ -291,7 +291,7 @@ def test_score_owner_sheet_partial_dual_band_bws_and_warnings(tmp_path: Path) ->
         ]
     )
     key = {
-        "schema": bws.SCHEMA_OWNER_KEY,
+        "schema": bws.SCHEMA_OWNER_ANSWER,
         "dataset_sha256": "abc",
         "cards": [
             {
@@ -376,8 +376,8 @@ def test_score_owner_sheet_partial_dual_band_bws_and_warnings(tmp_path: Path) ->
     }
     bws_sum = {
         "cards": {
-            "pa": {"bucket": "counterspell", "bt_anchored": 64.0},
-            "pb": {"bucket": "counterspell", "bt_anchored": 91.2},
+            "pa": {"bucket": "counterspell", "anchored_score": 64.0},
+            "pb": {"bucket": "counterspell", "anchored_score": 91.2},
         }
     }
     ctx_sum = {
@@ -431,3 +431,35 @@ def test_score_owner_sheet_partial_dual_band_bws_and_warnings(tmp_path: Path) ->
     assert rc == 0
     assert json.loads(out_j.read_text(encoding="utf-8"))["answered_cards"] == 3
     assert "Spearman rho" in out_m.read_text(encoding="utf-8")
+
+
+def test_score_owner_sheet_reads_real_bws_and_v2_1_schemas() -> None:
+    """Regression guard: real bws_fits_summary uses anchored_score and v2.1 uses scores.H."""
+    v2_scores = bws._load_v2_scores(Path("data/card_understanding/card_understanding_v2_1.jsonl"))
+    assert len(v2_scores) >= 920
+    key = json.loads(OWNER_KEY.read_text(encoding="utf-8"))
+    bws_sum = json.loads((BWS_DIR / "bws_fits_summary.json").read_text(encoding="utf-8"))
+    ctx_sum = json.loads((CTX_DIR / "context_addon_summary.json").read_text(encoding="utf-8"))
+    lines = [
+        "## Teil 1 - Test",
+        "| # | Karte | Kosten | Typ | Deck | Band | Notiz |",
+        "|---:|---|---|---|:---:|---|---|",
+    ]
+    for c in key["cards"]:
+        lines.append(f"| {c['nr']} | **{c['card']}** | x | y | nein | C | |")
+    lines += ["", "## Teil 2 - Test", "| # | Slot | A | B | Wahl |", "|---:|---|---|---|---:|"]
+    for p in key["pairs"]:
+        lines.append(f"| {p['nr']} | `{p['bucket']}` | **{p['a_card']}** | **{p['b_card']}** | A |")
+    rep = bws.evaluate_owner_sheet(
+        "\n".join(lines),
+        key,
+        bws_summary=bws_sum,
+        context_summary=ctx_sum,
+        v2_scores=v2_scores,
+    )
+    assert rep["status"] == "COMPLETE"
+    assert rep["warnings"] == []
+    assert rep["card_metrics"]["v2_1_archive"]["n"] >= 30
+    assert rep["pair_metrics"]["stage2_bws"]["decisive_owner_pairs"] >= 15
+    assert bws._is_num(True) is False
+    assert bws.score_to_band(75.0 - 1e-12) == "A"

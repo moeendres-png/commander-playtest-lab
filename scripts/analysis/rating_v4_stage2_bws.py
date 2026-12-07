@@ -42,7 +42,7 @@ SCHEMA_BWS_OUTPUT = "rating-v4-stage2-bws-output-1"
 SCHEMA_BWS_FIT = "rating-v4-stage2-bws-fit-1"
 SCHEMA_CTX_MANIFEST = "rating-v4-stage2-context-manifest-1"
 SCHEMA_CTX_OUTPUT = "rating-v4-stage2-context-output-1"
-SCHEMA_OWNER_KEY = "rating-v4-stage3-owner-key-1"
+SCHEMA_OWNER_ANSWER = "rating-v4-stage3-owner-key-1"
 SCHEMA_OWNER_SCORE = "rating-v4-stage3-owner-score-1"
 
 BAND_ORDINAL: dict[str, int] = {"F": 0, "D": 1, "C": 2, "B": 3, "A": 4, "S": 5}
@@ -1122,7 +1122,7 @@ def cmd_prepare_owner_sheet(args: argparse.Namespace) -> int:
     args.out_md.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
     args.out_key.parent.mkdir(parents=True, exist_ok=True)
     key_doc = {
-        "schema": SCHEMA_OWNER_KEY,
+        "schema": SCHEMA_OWNER_ANSWER,
         "seed": SEED_OWNER,
         "dataset_sha256": sha256_file(args.dataset),
         "n_cards": len(key_cards),
@@ -1137,16 +1137,21 @@ def cmd_prepare_owner_sheet(args: argparse.Namespace) -> int:
     return 0
 
 
+def _is_num(val: object) -> bool:
+    return isinstance(val, int | float) and not isinstance(val, bool) and math.isfinite(float(val))
+
+
 def score_to_band(val: float) -> str:
-    if val >= 90.0:
+    eps = 1e-9
+    if val >= 90.0 - eps:
         return "S"
-    if val >= 75.0:
+    if val >= 75.0 - eps:
         return "A"
-    if val >= 60.0:
+    if val >= 60.0 - eps:
         return "B"
-    if val >= 45.0:
+    if val >= 45.0 - eps:
         return "C"
-    if val >= 25.0:
+    if val >= 25.0 - eps:
         return "D"
     return "F"
 
@@ -1194,6 +1199,9 @@ def parse_owner_sheet(
                     f"line {lineno}: Teil 1 row {nr} ({card_name}) unrecognized band {band_raw!r}"
                 )
                 continue
+            if nr in cards:
+                warnings.append(f"line {lineno}: duplicate Teil 1 row {nr} ignored")
+                continue
             b_main = m.group(1).upper()
             b_ctx = m.group(2).upper() if m.group(2) else None
             cards[nr] = {
@@ -1216,6 +1224,9 @@ def parse_owner_sheet(
                     f"line {lineno}: Teil 2 row {nr} unrecognized choice {choice_raw!r}"
                 )
                 continue
+            if nr in pairs:
+                warnings.append(f"line {lineno}: duplicate Teil 2 row {nr} ignored")
+                continue
             pairs[nr] = choice_raw
     return cards, pairs, warnings
 
@@ -1226,13 +1237,12 @@ def _load_v2_scores(v2_path: Path | None) -> dict[str, float]:
     out: dict[str, float] = {}
     for row in read_jsonl(v2_path):
         oid = row.get("oracle_id")
-        val = row.get("score")
-        if val is None:
-            val = row.get("gesamt")
-        if val is None:
-            val = row.get("mean_score")
-        if isinstance(oid, str) and isinstance(val, (int, float)):
-            out[oid] = float(val)
+        scores_obj = row.get("scores")
+        val: object = scores_obj.get("H") if isinstance(scores_obj, Mapping) else None
+        if isinstance(oid, str) and isinstance(val, int | float) and not isinstance(val, bool):
+            fval = float(val)
+            if math.isfinite(fval):
+                out[oid] = fval
     return out
 
 
@@ -1364,7 +1374,7 @@ def evaluate_owner_sheet(
     v2_scores: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """Compare filled Owner calibration responses against key and Stage-2 baselines."""
-    if key_doc.get("schema") != SCHEMA_OWNER_KEY:
+    if key_doc.get("schema") != SCHEMA_OWNER_ANSWER:
         raise ValueError(f"unexpected owner key schema: {key_doc.get('schema')!r}")
     ans_cards, ans_pairs, warnings = parse_owner_sheet(md_text)
     key_cards: list[dict[str, Any]] = list(key_doc["cards"])
@@ -1378,6 +1388,13 @@ def evaluate_owner_sheet(
         warnings.append(f"Teil 1 row {nr} not in hidden key")
     for nr in sorted(set(ans_pairs) - valid_pair_nrs):
         warnings.append(f"Teil 2 row {nr} not in hidden key")
+    for krow in key_cards:
+        nr = int(krow["nr"])
+        ans = ans_cards.get(nr)
+        if ans is not None and ans["card"].casefold() != str(krow["card"]).casefold():
+            warnings.append(
+                f"Teil 1 row {nr} card name mismatch: sheet={ans['card']!r} key={krow['card']!r}"
+            )
 
     by_oid_dataset = {str(r["oracle_id"]): r for r in (dataset_rows or []) if r.get("oracle_id")}
     bws_cards: Mapping[str, Any] = (
@@ -1396,7 +1413,7 @@ def evaluate_owner_sheet(
             if ans is None:
                 continue
             val = krow.get(mkey)
-            if isinstance(val, (int, float)):
+            if _is_num(val):
                 matched.append((krow, ans, float(val)))
         card_metrics[mkey] = _metric_card_stats(matched)
 
@@ -1417,11 +1434,12 @@ def evaluate_owner_sheet(
         if ans is None or not ans.get("band_context"):
             continue
         crow = ctx_cards.get(krow["oracle_id"])
-        if not isinstance(crow, Mapping) or not isinstance(crow.get("H_ctx_median"), (int, float)):
+        if not isinstance(crow, Mapping) or not _is_num(crow.get("H_ctx_median")):
             continue
         ctx_matched.append((krow, ans, float(crow["H_ctx_median"])))
         owner_delta = BAND_ORDINAL[ans["band_context"]] - BAND_ORDINAL[ans["band_standalone"]]
-        model_delta = float(crow.get("delta_H_ctx_vs_standalone") or 0.0)
+        raw_delta = crow.get("delta_H_ctx_vs_standalone")
+        model_delta = float(raw_delta) if _is_num(raw_delta) else 0.0
         if owner_delta != 0 and abs(model_delta) >= 5.0:
             ctx_dir_n += 1
             if (owner_delta > 0) == (model_delta > 0):
@@ -1438,8 +1456,8 @@ def evaluate_owner_sheet(
             (
                 prow,
                 ans_pairs[int(prow["nr"])],
-                float(prow[ak]) if isinstance(prow.get(ak), (int, float)) else None,
-                float(prow[bk]) if isinstance(prow.get(bk), (int, float)) else None,
+                float(prow[ak]) if _is_num(prow.get(ak)) else None,
+                float(prow[bk]) if _is_num(prow.get(bk)) else None,
             )
             for prow in key_pairs
             if int(prow["nr"]) in ans_pairs
@@ -1454,12 +1472,8 @@ def evaluate_owner_sheet(
                 continue
             ra = by_oid_dataset.get(prow["a_oracle_id"])
             rb = by_oid_dataset.get(prow["b_oracle_id"])
-            va = (
-                float(ra["G_nodbl"]) if ra and isinstance(ra.get("G_nodbl"), (int, float)) else None
-            )
-            vb = (
-                float(rb["G_nodbl"]) if rb and isinstance(rb.get("G_nodbl"), (int, float)) else None
-            )
+            va = float(ra["G_nodbl"]) if ra and _is_num(ra.get("G_nodbl")) else None
+            vb = float(rb["G_nodbl"]) if rb and _is_num(rb.get("G_nodbl")) else None
             gn_entries.append((prow, ans_pairs[nr], va, vb))
         pair_metrics["G_nodbl"] = _pair_agreement(gn_entries)
 
@@ -1475,11 +1489,16 @@ def evaluate_owner_sheet(
                 isinstance(ba, Mapping)
                 and isinstance(bb, Mapping)
                 and ba.get("bucket") == bb.get("bucket")
-                and isinstance(ba.get("bt_anchored"), (int, float))
-                and isinstance(bb.get("bt_anchored"), (int, float))
+                and _is_num(ba.get("anchored_score"))
+                and _is_num(bb.get("anchored_score"))
             ):
                 bws_entries.append(
-                    (prow, ans_pairs[nr], float(ba["bt_anchored"]), float(bb["bt_anchored"]))
+                    (
+                        prow,
+                        ans_pairs[nr],
+                        float(ba["anchored_score"]),
+                        float(bb["anchored_score"]),
+                    )
                 )
         pair_metrics["stage2_bws"] = _pair_agreement(bws_entries)
 

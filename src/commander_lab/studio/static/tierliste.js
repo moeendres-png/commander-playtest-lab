@@ -149,7 +149,7 @@ const state = {
   universe: { profiles: [], name: "", summary: null, spread: null, options: null },
   strength: { meta: null, settings: null, profiles: [], counted: [], result: null, map: null, ticket: 0, tiers: new Set(), selectedProfile: "", good: null, note: "", draft: { fields: {}, name: "" }, status: "loading" },
   understandingV4: { status: "idle", bracket: null, ticket: 0, result: null, figures: new Map(), stage2: null, stage2Status: "idle" },
-  understandingMode: "v4", v4Filter: "", bwsSubtab: "bws", bwsBucket: "all", bwsScope: "all",
+  understandingMode: "v4", bwsSubtab: "bws", bwsBucket: "all", bwsScope: "all",
   deckCards: new Map(), deckRoles: {}, pool: new Map(), ticket: 0, need: "", sortKey: "strength", sortDir: -1, shown: 150,
   roleAudit: null,
   cohortShapes: [], roleGapOnly: false,
@@ -310,10 +310,6 @@ function visibleCards() {
     if (gapRoles && (state.deckCards.has(card.card_id) || !cardRoles(card).some((r) => gapRoles.has(r)))) return false;
     if (state.strength.tiers.size && state.strength.map) { const item = state.strength.map.get(card.card_id); if (!item || !state.strength.tiers.has(item.tier)) return false; }
     if (spreadKind && state.universe.spread) { const item = state.universe.spread.get(card.card_id); if (spreadKindOf(item, state.universe.spread.universe) !== spreadKind) return false; }
-    if (state.v4Filter && typeof StudioTierlisteV4 !== "undefined" && understandingV4Available()) {
-      const metaV4 = state.understandingV4.result.karten ? state.understandingV4.result.karten[card.card_id] : null;
-      if (!StudioTierlisteV4.matchesFilter(card, metaV4, state.v4Filter, state.deckCards.has(card.card_id))) return false;
-    }
     if (free && state.view !== "deck" && !(card.available > 0)) return false; // a deck is always shown whole
     if (fav && !mark.favorite) return false;
     if (!showExcluded && mark.excluded) return false;
@@ -783,24 +779,7 @@ function setUnderstandingMode(mode) {
   state.understandingMode = mode === "v2" ? "v2" : "v4";
   StudioUI.remember(UNDERSTANDING_MODE_KEY, state.understandingMode);
   renderColumnControls();
-  renderV4FilterSlot();
   render(false);
-}
-function renderV4FilterSlot() {
-  const slot = $("v4-filter-slot");
-  if (!slot) return;
-  if (typeof StudioTierlisteV4 === "undefined" || !understandingV4Available() || state.view === "global") {
-    slot.replaceChildren();
-    return;
-  }
-  const sel = h("select", {
-    id: "v4-context-filter",
-    "aria-label": "Kartenverständnis v4.1 Filter",
-    title: "Nach v4.1-Kontextklasse, Risiko oder Schicht-2-Status (BWS / Clue-Paket) filtern",
-    onchange: () => { state.v4Filter = sel.value; state.shown = 150; render(false); },
-  }, ...StudioTierlisteV4.FILTER_OPTIONS.map(([val, label]) => h("option", { value: val }, label)));
-  sel.value = state.v4Filter || "";
-  slot.replaceChildren(sel);
 }
 function openBwsTab() {
   state.tab = "bws";
@@ -815,9 +794,8 @@ function activeUnderstandingColumns() {
   return understandingColumns();
 }
 function activeUnderstandingHint() {
-  const f = understandingV4Field();
-  if (typeof StudioTierlisteV4 !== "undefined" && f && f.anzeigen !== false && state.understandingMode === "v4") {
-    return StudioTierlisteV4.hintBanner(h, f, state.understandingMode, setUnderstandingMode, openBwsTab);
+  if (understandingV4Active()) {
+    return StudioTierlisteV4.hintBanner(h, understandingV4Field(), state.understandingMode, setUnderstandingMode, openBwsTab);
   }
   const nodes = understandingHint();
   if (understandingV4Available() && nodes.length && state.understandingMode === "v2") {
@@ -848,14 +826,18 @@ async function refreshUnderstandingV4(bracket) {
     u.status = "error";
   }
   renderColumnControls();
-  renderV4FilterSlot();
   renderTabs();
   if (state.data) render();
 }
-async function ensureStage2V4() {
+async function ensureStage2V4(force = false) {
   const u = state.understandingV4;
-  if (u.stage2Status === "ready" || u.stage2Status === "loading") return;
+  if (!force && (u.stage2Status === "ready" || u.stage2Status === "loading" || u.stage2Status === "error")) return;
+  if (u.stage2Status === "loading") return;
   u.stage2Status = "loading";
+  if (force && state.tab === "bws" && state.data) {
+    u.stage2 = null;
+    render(false);
+  }
   try {
     const res = await api(`/api/understanding/v4/stage2?commander=${encodeURIComponent(COMMANDER)}`);
     u.stage2 = res;
@@ -1091,6 +1073,7 @@ function render(keepScroll = true) {
       onBucket: (next) => { state.bwsBucket = next; render(false); },
       onScope: (next) => { state.bwsScope = next; render(false); },
       onOpenCard: (poolCard) => openCard(poolCard),
+      onRetry: () => ensureStage2V4(true),
       renderActions: (poolCard) => markButtons(poolCard),
     }));
     if (keepScroll) { body.scrollTop = top; body.scrollLeft = left; }
@@ -1496,10 +1479,8 @@ async function openCard(card) {
     const understandingSection = h("div", { id: "understanding-detail" });
     const understandingV4Section = h("div", { id: "understanding-v4-detail" });
     const showU = understandingShown() || (typeof understandingV4Available === "function" && understandingV4Available());
-    if (showU) {
-      StudioKartenverstaendnis.fillV4(understandingV4Section, h, api, card.card_id, COMMANDER);
-      StudioKartenverstaendnis.fill(understandingSection, h, api, card.card_id, COMMANDER);
-    }
+    if (showU) StudioKartenverstaendnis.fillV4(understandingV4Section, h, api, card.card_id, COMMANDER);
+    if (understandingShown()) StudioKartenverstaendnis.fill(understandingSection, h, api, card.card_id, COMMANDER);
     const understandingV2Wrap = showU
       ? h("details", { class: "v2-archive-wrap", id: "understanding-v2-archive" },
           h("summary", {}, "Archiv: Rubrik v2.1 (Mittel aus 2 Läufen, unverändert)"),
@@ -2357,7 +2338,6 @@ async function setView(view) {
   state.view = view;
   syncRanking();
   syncRankGroupToggle();
-  if (typeof renderV4FilterSlot === "function") renderV4FilterSlot();
   if (typeof renderTabs === "function") renderTabs();
   const audit = loadRoleAudit().catch(() => {});
   await loadEvidence();
@@ -2466,8 +2446,6 @@ async function init() {
     $("land-filter").value = cfg.land || "";
     $("role-filter").value = cfg.role || "";
     $("spread-filter").value = spreadFilterValue(cfg.spread);
-    state.v4Filter = typeof cfg.v4Filter === "string" ? cfg.v4Filter : "";
-    if ($("v4-context-filter")) $("v4-context-filter").value = state.v4Filter;
     $("f-free").checked = cfg.free !== false;
     $("f-fav").checked = Boolean(cfg.fav);
     $("f-excl").checked = Boolean(cfg.excl);
@@ -2494,7 +2472,7 @@ async function init() {
         render(false);
       } }, "Schließt offenen Deck-Bedarf"),
       h("button", { type: "button", class: "chip", onclick: () => {
-        const snap = { q: $("q").value, type: $("type-filter").value, land: $("land-filter").value, role: $("role-filter").value, spread: $("spread-filter").value, v4Filter: state.v4Filter, free: $("f-free").checked, fav: $("f-fav").checked, excl: $("f-excl").checked, roleGapOnly: state.roleGapOnly, tiers: [...state.strength.tiers], columns: state.preset };
+        const snap = { q: $("q").value, type: $("type-filter").value, land: $("land-filter").value, role: $("role-filter").value, spread: $("spread-filter").value, free: $("f-free").checked, fav: $("f-fav").checked, excl: $("f-excl").checked, roleGapOnly: state.roleGapOnly, tiers: [...state.strength.tiers], columns: state.preset };
         StudioUI.remember("studio.tierlist.savedPreset", JSON.stringify(snap));
         toast("Tierlisten-Filteransicht gespeichert.");
       } }, "Ansicht merken"),

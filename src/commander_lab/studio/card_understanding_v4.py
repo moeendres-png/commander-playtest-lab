@@ -422,10 +422,10 @@ def parse_row(raw: object) -> UnderstandingV4Row:
         "mana_cost": str(raw["mana_cost"]),
         "type_line": str(raw["type_line"]),
         "main_role": str(raw["main_role"]),
-        "roles": [str(x) for x in raw["roles"]],  # type: ignore[union-attr]
+        "roles": [str(x) for x in raw["roles"]],
         "game_changer": bool(raw["game_changer"]),
         "in_active_deck": bool(raw["in_active_deck"]),
-        "subpackage_tags": [str(x) for x in raw["subpackage_tags"]],  # type: ignore[union-attr]
+        "subpackage_tags": [str(x) for x in raw["subpackage_tags"]],
         "context_mode": context_mode,
         "primary_metric": PRIMARY_METRIC,
         "H_hol": h_hol,
@@ -455,9 +455,9 @@ def parse_row(raw: object) -> UnderstandingV4Row:
         "sd": _score_range(raw, "sd", 0.0, 100.0),
         "marke": str(raw["marke"]),
         "marke_pre": str(raw["marke_pre"]),
-        "vetoes": [str(x) for x in raw["vetoes"]],  # type: ignore[union-attr]
+        "vetoes": [str(x) for x in raw["vetoes"]],
         "adjudiziert": bool(raw["adjudiziert"]),
-        "dropped_raters": [str(x) for x in raw["dropped_raters"]],  # type: ignore[union-attr]
+        "dropped_raters": [str(x) for x in raw["dropped_raters"]],
         "adjudication_note": adj_note,
         "arbitration_review": dict(arb_rev) if arb_rev is not None else None,
         "claim_audit_flags": [dict(x) for x in cflags],

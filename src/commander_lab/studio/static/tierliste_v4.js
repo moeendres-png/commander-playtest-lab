@@ -65,17 +65,17 @@ const StudioTierlisteV4 = (() => {
   const deltaText = (v) => `${v > 0 ? "+" : ""}${flex(v, 0)}`;
 
   function spreadFloor(field) {
-    const raw = field && field.streuung && typeof field.streuung.mindestens === "number"
+    const raw = field && field.streuung && Number.isFinite(field.streuung.mindestens)
       ? field.streuung.mindestens
       : DEFAULT_SPREAD_FLOOR;
     return Math.max(DEFAULT_SPREAD_FLOOR, raw);
   }
 
   function noiseGatePoints(field) {
-    const raw = field && field.rauschgate && typeof field.rauschgate.punkte === "number"
+    const raw = field && field.rauschgate && Number.isFinite(field.rauschgate.punkte)
       ? field.rauschgate.punkte
       : DEFAULT_NOISE_GATE;
-    return Math.max(DEFAULT_SPREAD_FLOOR, raw);
+    return Math.max(DEFAULT_NOISE_GATE, raw);
   }
 
   function primaryTooltip(field, meta) {
@@ -328,17 +328,20 @@ const StudioTierlisteV4 = (() => {
   }
 
   function ciBar(h, anchored, ci) {
-    const cssPct = (v) => String(Math.round(v * 10) / 10);
+    const q2 = (v) => Math.max(0, Math.min(100, Math.round(v / 2) * 2));
     const val = Math.max(0, Math.min(100, Number(anchored) || 0));
     const lo = Array.isArray(ci) ? Math.max(0, Math.min(100, Number(ci[0]) || val)) : val;
     const hi = Array.isArray(ci) ? Math.max(lo, Math.min(100, Number(ci[1]) || val)) : val;
+    const loStep = q2(lo);
+    const wStep = Math.max(2, Math.min(100 - loStep, q2(hi - lo)));
+    const valStep = q2(val);
     return h("span", {
       class: "bws-ci-bar",
       "aria-hidden": "true",
       title: `BT-Anker ${flex(val, 1)} · 95%-KI [${flex(lo, 1)}; ${flex(hi, 1)}]`,
     },
-      h("span", { class: "bws-ci-span", style: `left:${cssPct(lo)}%;width:${cssPct(Math.max(1.5, hi - lo))}%` }),
-      h("span", { class: "bws-ci-dot", style: `left:${cssPct(val)}%` }));
+      h("span", { class: `bws-ci-span bws-l-${loStep} bws-w-${wStep}` }),
+      h("span", { class: `bws-ci-dot bws-l-${valStep}` }));
   }
 
   // Dedicated "Slot-Vergleich (BWS)" tab inside #pool-body.
@@ -354,6 +357,7 @@ const StudioTierlisteV4 = (() => {
       onBucket = () => {},
       onScope = () => {},
       onOpenCard = () => {},
+      onRetry = null,
       renderActions = null,
     } = opts;
     const wrap = h("div", { id: "v4-stage2-panel", class: "v4-stage2-panel" });
@@ -366,7 +370,11 @@ const StudioTierlisteV4 = (() => {
       return wrap;
     }
     if (stage2.verfuegbar !== true) {
-      wrap.append(h("p", { class: "empty-note" }, `Schicht-2-Auswertung nicht verfügbar: ${stage2.grund || "keine Daten"}.`));
+      const msg = [`Schicht-2-Auswertung nicht verfügbar: ${stage2.grund || "keine Daten"}.`];
+      if (typeof onRetry === "function") {
+        msg.push(" ", h("button", { type: "button", class: "chip small", onclick: () => onRetry() }, "Erneut laden"));
+      }
+      wrap.append(h("p", { class: "empty-note" }, ...msg));
       return wrap;
     }
 
@@ -411,7 +419,18 @@ const StudioTierlisteV4 = (() => {
     const nameCell = (row) => {
       const poolCard = row.card_id ? poolMap.get(row.card_id) : null;
       if (poolCard) {
-        return h("td", { class: "name", tabindex: "0", onclick: () => onOpenCard(poolCard) }, row.card);
+        return h("td", {
+          class: "name",
+          role: "button",
+          tabindex: "0",
+          onclick: () => onOpenCard(poolCard),
+          onkeydown: (ev) => {
+            if (ev && (ev.key === "Enter" || ev.key === " ")) {
+              if (typeof ev.preventDefault === "function") ev.preventDefault();
+              onOpenCard(poolCard);
+            }
+          },
+        }, row.card);
       }
       return h("td", {}, row.card);
     };

@@ -1190,12 +1190,31 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
     ) -> dict[str, object]:
         """Pool-level Chulane Rating v4.1 URTEIL figures (additive endpoint; archived v2.1 stays
         on POST /api/strength). Absent / anzeigen: false for every commander other than Chulane."""
+        if commander.strip().casefold() != understanding_field_v4.DATASET_COMMANDER.casefold():
+            return {
+                "verfuegbar": False,
+                "anzeigen": False,
+                "grund": f"Kartenverständnis v4.1 gibt es nur für Chulane, nicht für {commander}",
+                "name": understanding_field_v4.NAME,
+                "version": "v4.1",
+            }
         store = open_store()
         try:
-            card_ids = [
-                str(row[0])
-                for row in store.connection.execute("SELECT card_id FROM card ORDER BY card_id")
-            ]
+            try:
+                from .decks import color_set as _color_set
+
+                identity, _ = builder.commander_identity(store, [commander])
+                card_ids = [
+                    str(row["card_id"])
+                    for row in store.connection.execute(
+                        "SELECT c.card_id, c.color_identity "
+                        "FROM card_fact c JOIN inventory i USING (card_id) "
+                        "WHERE c.commander_legal = 1 ORDER BY c.card_id"
+                    )
+                    if _color_set(row["color_identity"]) <= identity
+                ]
+            except (KeyError, ValueError):
+                card_ids = []
             field = understanding_field_v4.pool_understanding_v4(
                 store, card_ids, commander, bracket=bracket
             )
