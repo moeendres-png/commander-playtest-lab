@@ -543,3 +543,133 @@ Aus Hauptlauf-Rohscores (Extrakte 00–10) wie oben; Anker- und Paar-Definitione
   }
 }
 ```
+
+## Ergänzende Diagnose: lokale Auflösung, holistischer Vergleich und Regelclaim-Stichprobe
+
+Erneut aus allen Rohscore-Extraktionen. Lokale ICCs konditionieren auf das nachträgliche Panelband und sind deskriptiv (Range Restriction und Selektionswirkung); kein neues Gate. Top-N als reine Rangdiagnose, keine Deckempfehlung (bei Gleichstand Oracle-ID). Anker-MAE des freien Urteils nur gegen die für die Formel festgelegten numerischen Ankerziele; keine unabhängige Bevorzugung eines Verfahrens. Audit-Zählung aus einzelnen Audit-Einträgen, keine neue Vollprüfung ihrer semantischen Urteile. Zwei gezielt ausgewählte falsche Claims zusätzlich direkt in Eingabe/Ausgabe R3:39 und R3:32 @ 6b88c8f2 gelesen (keine repräsentative Stichprobe).
+
+```json
+{
+  "non_anchor_range": {
+    "min": 0,
+    "max": 97.4,
+    "ge80": 22
+  },
+  "holistic": {
+    "icc": 0.97732,
+    "retest_icc": 0.98725,
+    "retest_diff": {
+      "n": 93,
+      "mad": 1.72043,
+      "shift": -0.64516,
+      "jumps": 1,
+      "max": 15
+    },
+    "anchor_mae_vs_formula_targets": 3.53125,
+    "dominance_inversions_or_ties": 0,
+    "top_30_overlap": 24,
+    "top_60_overlap": 54,
+    "top_100_overlap": 90
+  },
+  "local": {
+    "0-25": {
+      "n": 490,
+      "icc": 0.86849,
+      "panel_sd": 7.01853,
+      "mean_pair_mad": 2.6149,
+      "span_ge15": 4
+    },
+    "25-45": {
+      "n": 201,
+      "icc": 0.73381,
+      "panel_sd": 5.67047,
+      "mean_pair_mad": 3.64196,
+      "span_ge15": 4
+    },
+    "45-60": {
+      "n": 121,
+      "icc": 0.48905,
+      "panel_sd": 4.09654,
+      "mean_pair_mad": 3.99807,
+      "span_ge15": 3
+    },
+    "60-75": {
+      "n": 58,
+      "icc": 0.57246,
+      "panel_sd": 4.49766,
+      "mean_pair_mad": 3.99828,
+      "span_ge15": 0
+    },
+    "75-101": {
+      "n": 36,
+      "icc": 0.82485,
+      "panel_sd": 5.5575,
+      "mean_pair_mad": 2.64074,
+      "span_ge15": 0
+    },
+    "45-101": {
+      "n": 215,
+      "icc": 0.92277,
+      "panel_sd": 12.28383,
+      "mean_pair_mad": 3.77085,
+      "span_ge15": 3
+    }
+  },
+  "card_type_contrast": [
+    {
+      "pair": [
+        1,
+        2
+      ],
+      "contrast": -0.62439,
+      "contrast_sd": -0.02733,
+      "z": 2.00994
+    },
+    {
+      "pair": [
+        1,
+        3
+      ],
+      "contrast": 0.00424,
+      "contrast_sd": 0.00019,
+      "z": 0.01466
+    },
+    {
+      "pair": [
+        2,
+        3
+      ],
+      "contrast": 0.62863,
+      "contrast_sd": 0.02751,
+      "z": 2.00881
+    }
+  ],
+  "claim_audit_counts": {
+    "correct": 76,
+    "imprecise": 2,
+    "wrong": 2
+  },
+  "wrong_examples": [
+    {
+      "card": "Refute",
+      "span": 4.4,
+      "panel": 50.35,
+      "rater_scores": [
+        48.45,
+        50.6,
+        52.85
+      ]
+    },
+    {
+      "card": "Spirit Mantle",
+      "span": 6.75,
+      "panel": 13.05,
+      "rater_scores": [
+        13.05,
+        19.8,
+        13.05
+      ]
+    }
+  ]
+}
+```
