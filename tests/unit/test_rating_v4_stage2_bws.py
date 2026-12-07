@@ -241,3 +241,193 @@ def test_frozen_stage2_inputs_and_owner_key_blindness() -> None:
     key = json.loads(OWNER_KEY.read_text(encoding="utf-8"))
     assert len(key["cards"]) == 36
     assert len(key["pairs"]) == 24
+
+
+def test_score_owner_sheet_empty_roundtrip_is_unknown(tmp_path: Path) -> None:
+    blank_sheet = tmp_path / "blank_sheet.txt"
+    gen_key = tmp_path / "gen_key.json"
+    rc = bws.main(
+        [
+            "prepare-owner-sheet",
+            "--dataset",
+            "data/card_understanding/card_understanding_v4.jsonl",
+            "--out-md",
+            str(blank_sheet),
+            "--out-key",
+            str(gen_key),
+        ]
+    )
+    assert rc == 0
+    key = json.loads(gen_key.read_text(encoding="utf-8"))
+    report = bws.evaluate_owner_sheet(blank_sheet.read_text(encoding="utf-8"), key)
+    assert report["schema"] == bws.SCHEMA_OWNER_SCORE
+    assert report["status"] == "EMPTY"
+    assert report["answered_cards"] == 0
+    assert report["total_cards"] == 36
+    assert report["answered_pairs"] == 0
+    assert report["total_pairs"] == 24
+    assert report["warnings"] == []
+    assert report["card_metrics"]["H_hol"]["spearman_rho"] is None
+    assert report["pair_metrics"]["H_hol"]["accuracy_non_tie"] is None
+
+
+def test_score_owner_sheet_partial_dual_band_bws_and_warnings(tmp_path: Path) -> None:
+    md = "\n".join(
+        [
+            "## Teil 1 - Einzelkarten",
+            "| # | Karte | Kosten | Typ | Im akt. Deck | Dein Band (`S-F`) | Notiz |",
+            "|---:|---|---|---|:---:|---|---|",
+            "| 1 | **Sol Ring** | `{1}` | Artifact | ja | S | Pflicht |",
+            "| 2 | **Academy Manufactor** | `{3}` | Artifact Creature | ja | D / A (mit Clue-Paket) | Paketkarte |",
+            "| 3 | **Storm Crow** | `{1}{U}` | Creature | nein | F | |",
+            "| 4 | **Bad Row** | `{1}` | Instant | nein | Z+ | ungültig |",
+            "",
+            "## Teil 2 - Paare",
+            "| # | Slot | Karte A | Karte B | Wahl |",
+            "|---:|---|---|---|---:|",
+            "| 1 | `counterspell` | **Wash Away** | **An Offer You Can't Refuse** | B |",
+            "| 2 | `counterspell` | **Dispel** | **Quandrix Charm** | = |",
+            "| 3 | `counterspell` | **Card X** | **Card Y** | Q |",
+        ]
+    )
+    key = {
+        "schema": bws.SCHEMA_OWNER_KEY,
+        "dataset_sha256": "abc",
+        "cards": [
+            {
+                "nr": 1,
+                "oracle_id": "o1",
+                "card": "Sol Ring",
+                "H_hol": 95.0,
+                "G_ref": 92.0,
+                "G_nodbl": 94.0,
+                "stratum": "top",
+                "context_mode": "standalone",
+            },
+            {
+                "nr": 2,
+                "oracle_id": "o2",
+                "card": "Academy Manufactor",
+                "H_hol": 30.0,
+                "G_ref": 13.85,
+                "G_nodbl": 28.0,
+                "stratum": "clue",
+                "context_mode": "paket_abhaengig",
+            },
+            {
+                "nr": 3,
+                "oracle_id": "o3",
+                "card": "Storm Crow",
+                "H_hol": 10.0,
+                "G_ref": 9.55,
+                "G_nodbl": 10.0,
+                "stratum": "floor",
+                "context_mode": "standalone",
+            },
+            {
+                "nr": 4,
+                "oracle_id": "o4",
+                "card": "Bad Row",
+                "H_hol": 50.0,
+                "G_ref": 50.0,
+                "G_nodbl": 50.0,
+                "stratum": "mid",
+                "context_mode": "standalone",
+            },
+        ],
+        "pairs": [
+            {
+                "nr": 1,
+                "bucket": "counterspell",
+                "a_oracle_id": "pa",
+                "a_card": "Wash Away",
+                "a_H_hol": 65.0,
+                "a_G_ref": 62.0,
+                "b_oracle_id": "pb",
+                "b_card": "An Offer You Can't Refuse",
+                "b_H_hol": 80.0,
+                "b_G_ref": 75.1,
+            },
+            {
+                "nr": 2,
+                "bucket": "counterspell",
+                "a_oracle_id": "pc",
+                "a_card": "Dispel",
+                "a_H_hol": 55.0,
+                "a_G_ref": 54.0,
+                "b_oracle_id": "pd",
+                "b_card": "Quandrix Charm",
+                "b_H_hol": 55.0,
+                "b_G_ref": 52.0,
+            },
+            {
+                "nr": 3,
+                "bucket": "counterspell",
+                "a_oracle_id": "pe",
+                "a_card": "Card X",
+                "a_H_hol": 60.0,
+                "a_G_ref": 60.0,
+                "b_oracle_id": "pf",
+                "b_card": "Card Y",
+                "b_H_hol": 50.0,
+                "b_G_ref": 50.0,
+            },
+        ],
+    }
+    bws_sum = {
+        "cards": {
+            "pa": {"bucket": "counterspell", "bt_anchored": 64.0},
+            "pb": {"bucket": "counterspell", "bt_anchored": 91.2},
+        }
+    }
+    ctx_sum = {
+        "cards": {
+            "o2": {"H_ctx_median": 85.0, "delta_H_ctx_vs_standalone": 55.0},
+        }
+    }
+    rep = bws.evaluate_owner_sheet(md, key, bws_summary=bws_sum, context_summary=ctx_sum)
+    assert rep["status"] == "PARTIAL"
+    assert rep["answered_cards"] == 3
+    assert rep["answered_pairs"] == 2
+    assert rep["owner_pair_ties"] == 1
+    assert len(rep["warnings"]) == 2
+    assert rep["card_metrics"]["H_hol"]["spearman_rho"] == 1.0
+    assert rep["card_metrics"]["H_hol"]["exact_band"] == 3
+    assert rep["context_dual_band_metrics"]["n"] == 1
+    assert rep["context_dual_band_metrics"]["exact_band"] == 1
+    assert rep["context_dual_band_metrics"]["delta_direction_agree"] == 1
+    assert rep["pair_metrics"]["H_hol"]["accuracy_non_tie"] == 1.0
+    assert rep["pair_metrics"]["H_hol"]["noise_gate_agree"] == 1
+    assert rep["pair_metrics"]["stage2_bws"]["accuracy_non_tie"] == 1.0
+
+    # End-to-end CLI check writing JSON and rendered Markdown report.
+    s_file = tmp_path / "sheet.txt"
+    k_file = tmp_path / "key.json"
+    out_j = tmp_path / "out.json"
+    out_m = tmp_path / "out.txt"
+    s_file.write_text(md, encoding="utf-8")
+    k_file.write_text(json.dumps(key), encoding="utf-8")
+    rc = bws.main(
+        [
+            "score-owner-sheet",
+            "--sheet",
+            str(s_file),
+            "--key",
+            str(k_file),
+            "--bws-summary",
+            str(tmp_path / "missing.json"),
+            "--context-summary",
+            str(tmp_path / "missing2.json"),
+            "--dataset",
+            str(tmp_path / "missing3.jsonl"),
+            "--v2-dataset",
+            str(tmp_path / "missing4.jsonl"),
+            "--out-json",
+            str(out_j),
+            "--out-md",
+            str(out_m),
+        ]
+    )
+    assert rc == 0
+    assert json.loads(out_j.read_text(encoding="utf-8"))["answered_cards"] == 3
+    assert "Spearman rho" in out_m.read_text(encoding="utf-8")

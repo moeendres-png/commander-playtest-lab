@@ -14,6 +14,9 @@ Refs #2108. Implements:
 - ``validate-context``: strict validation of context add-on outputs.
 - ``prepare-owner-sheet``: builds the blind 36-card + 24-pair Owner mini-calibration sheet
   (Markdown + separate hidden key JSON; ~15-20 min human grounding).
+- ``score-owner-sheet``: evaluates a filled Owner mini-calibration Markdown sheet against
+  the hidden key JSON (plus optional Stage-2 BWS, context add-on, and archived v2.1 baselines)
+  without modifying frozen datasets or ratings.
 
 Pure Python standard library, deterministic, neutral (no model, vendor, or personal names).
 """
@@ -40,6 +43,18 @@ SCHEMA_BWS_FIT = "rating-v4-stage2-bws-fit-1"
 SCHEMA_CTX_MANIFEST = "rating-v4-stage2-context-manifest-1"
 SCHEMA_CTX_OUTPUT = "rating-v4-stage2-context-output-1"
 SCHEMA_OWNER_KEY = "rating-v4-stage3-owner-key-1"
+SCHEMA_OWNER_SCORE = "rating-v4-stage3-owner-score-1"
+
+BAND_ORDINAL: dict[str, int] = {"F": 0, "D": 1, "C": 2, "B": 3, "A": 4, "S": 5}
+BAND_MIDPOINT: dict[str, float] = {
+    "F": 12.0,
+    "D": 35.0,
+    "C": 52.0,
+    "B": 67.0,
+    "A": 82.0,
+    "S": 95.0,
+}
+NOISE_GATE_POINTS = 10.0
 
 SEED_BWS = 20261210
 SEED_OWNER = 20261211
@@ -1122,6 +1137,477 @@ def cmd_prepare_owner_sheet(args: argparse.Namespace) -> int:
     return 0
 
 
+def score_to_band(val: float) -> str:
+    if val >= 90.0:
+        return "S"
+    if val >= 75.0:
+        return "A"
+    if val >= 60.0:
+        return "B"
+    if val >= 45.0:
+        return "C"
+    if val >= 25.0:
+        return "D"
+    return "F"
+
+
+_BAND_DUAL_RE = re.compile(
+    r"^\s*([SABCDF])\s*(?:/\s*([SABCDF]))?(?:\s*\([^)]*\))?\s*$",
+    re.IGNORECASE,
+)
+
+
+def parse_owner_sheet(
+    md_text: str,
+) -> tuple[dict[int, dict[str, Any]], dict[int, str], list[str]]:
+    """Parse filled Markdown Owner mini-calibration sheet (fail-closed on bad cells)."""
+    cards: dict[int, dict[str, Any]] = {}
+    pairs: dict[int, str] = {}
+    warnings: list[str] = []
+    section: str | None = None
+    for lineno, raw in enumerate(md_text.splitlines(), 1):
+        line = raw.strip()
+        if line.startswith("## Teil 1"):
+            section = "cards"
+            continue
+        if line.startswith("## Teil 2"):
+            section = "pairs"
+            continue
+        if section is None or not line.startswith("|") or not line.endswith("|"):
+            continue
+        cols = [c.strip() for c in line[1:-1].split("|")]
+        if not cols or not cols[0].isdigit():
+            continue
+        nr = int(cols[0])
+        if section == "cards":
+            if len(cols) < 6:
+                warnings.append(f"line {lineno}: Teil 1 row {nr} has fewer than 6 columns")
+                continue
+            card_name = cols[1].replace("**", "").strip()
+            band_raw = cols[5].replace("`", "").replace("**", "").strip()
+            note = cols[6].strip() if len(cols) >= 7 else ""
+            if not band_raw:
+                continue
+            m = _BAND_DUAL_RE.match(band_raw)
+            if not m:
+                warnings.append(
+                    f"line {lineno}: Teil 1 row {nr} ({card_name}) unrecognized band {band_raw!r}"
+                )
+                continue
+            b_main = m.group(1).upper()
+            b_ctx = m.group(2).upper() if m.group(2) else None
+            cards[nr] = {
+                "nr": nr,
+                "card": card_name,
+                "band_standalone": b_main,
+                "band_context": b_ctx,
+                "note": note,
+                "raw": band_raw,
+            }
+        elif section == "pairs":
+            if len(cols) < 5:
+                warnings.append(f"line {lineno}: Teil 2 row {nr} has fewer than 5 columns")
+                continue
+            choice_raw = cols[4].replace("`", "").replace("**", "").strip().upper()
+            if not choice_raw:
+                continue
+            if choice_raw not in {"A", "B", "="}:
+                warnings.append(
+                    f"line {lineno}: Teil 2 row {nr} unrecognized choice {choice_raw!r}"
+                )
+                continue
+            pairs[nr] = choice_raw
+    return cards, pairs, warnings
+
+
+def _load_v2_scores(v2_path: Path | None) -> dict[str, float]:
+    if v2_path is None or not v2_path.is_file():
+        return {}
+    out: dict[str, float] = {}
+    for row in read_jsonl(v2_path):
+        oid = row.get("oracle_id")
+        val = row.get("score")
+        if val is None:
+            val = row.get("gesamt")
+        if val is None:
+            val = row.get("mean_score")
+        if isinstance(oid, str) and isinstance(val, (int, float)):
+            out[oid] = float(val)
+    return out
+
+
+def _metric_card_stats(
+    rows: Sequence[tuple[dict[str, Any], dict[str, Any], float]],
+    *,
+    owner_field: str = "band_standalone",
+) -> dict[str, Any]:
+    n = len(rows)
+    if n == 0:
+        return {
+            "n": 0,
+            "spearman_rho": None,
+            "exact_band": 0,
+            "within_1_band": 0,
+            "mae_midpoint": None,
+            "mean_signed_bias": None,
+            "disagreements_ge_2_bands": [],
+        }
+    owner_ords = [float(BAND_ORDINAL[ans[owner_field]]) for _, ans, _ in rows]
+    owner_mids = [BAND_MIDPOINT[ans[owner_field]] for _, ans, _ in rows]
+    vals = [v for _, _, v in rows]
+    exact = 0
+    within1 = 0
+    disagreements: list[dict[str, Any]] = []
+    for krow, ans, v in rows:
+        ob = ans[owner_field]
+        mb = score_to_band(v)
+        diff = BAND_ORDINAL[mb] - BAND_ORDINAL[ob]
+        if diff == 0:
+            exact += 1
+        if abs(diff) <= 1:
+            within1 += 1
+        if abs(diff) >= 2:
+            disagreements.append(
+                {
+                    "nr": krow["nr"],
+                    "card": krow["card"],
+                    "stratum": krow.get("stratum"),
+                    "context_mode": krow.get("context_mode"),
+                    "owner_band": ob,
+                    "model_band": mb,
+                    "model_value": round(v, 2),
+                    "band_delta_model_minus_owner": diff,
+                }
+            )
+    rho = round(_spearman(owner_ords, vals), 4) if n >= 3 else None
+    mae = round(sum(abs(v - m) for v, m in zip(vals, owner_mids, strict=True)) / n, 2)
+    bias = round(sum(v - m for v, m in zip(vals, owner_mids, strict=True)) / n, 2)
+    disagreements.sort(key=lambda d: (-abs(d["band_delta_model_minus_owner"]), d["nr"]))
+    return {
+        "n": n,
+        "spearman_rho": rho,
+        "exact_band": exact,
+        "exact_band_rate": round(exact / n, 4),
+        "within_1_band": within1,
+        "within_1_band_rate": round(within1 / n, 4),
+        "mae_midpoint": mae,
+        "mean_signed_bias": bias,
+        "disagreements_ge_2_bands": disagreements,
+    }
+
+
+def _pair_agreement(
+    entries: Sequence[tuple[dict[str, Any], str, float | None, float | None]],
+    *,
+    noise_gate: float = NOISE_GATE_POINTS,
+) -> dict[str, Any]:
+    decisive = 0
+    non_tie = 0
+    agree = 0
+    model_ties = 0
+    gate_n = 0
+    gate_agree = 0
+    flips: list[dict[str, Any]] = []
+    for prow, choice, va, vb in entries:
+        if choice == "=" or va is None or vb is None:
+            continue
+        decisive += 1
+        delta = va - vb
+        if abs(delta) < 1e-9:
+            model_ties += 1
+            continue
+        non_tie += 1
+        pred = "A" if delta > 0 else "B"
+        ok = pred == choice
+        if ok:
+            agree += 1
+        else:
+            flips.append(
+                {
+                    "nr": prow["nr"],
+                    "bucket": prow.get("bucket"),
+                    "a_card": prow["a_card"],
+                    "b_card": prow["b_card"],
+                    "owner_choice": choice,
+                    "model_choice": pred,
+                    "a_value": round(va, 2),
+                    "b_value": round(vb, 2),
+                    "delta_abs": round(abs(delta), 2),
+                }
+            )
+        if abs(delta) >= noise_gate:
+            gate_n += 1
+            if ok:
+                gate_agree += 1
+    return {
+        "decisive_owner_pairs": decisive,
+        "model_non_tie": non_tie,
+        "model_ties": model_ties,
+        "agree": agree,
+        "accuracy_non_tie": round(agree / non_tie, 4) if non_tie else None,
+        "accuracy_all_decisive": round(agree / decisive, 4) if decisive else None,
+        "noise_gate_points": noise_gate,
+        "noise_gate_n": gate_n,
+        "noise_gate_agree": gate_agree,
+        "noise_gate_accuracy": round(gate_agree / gate_n, 4) if gate_n else None,
+        "disagreements": flips,
+    }
+
+
+def evaluate_owner_sheet(
+    md_text: str,
+    key_doc: Mapping[str, Any],
+    *,
+    bws_summary: Mapping[str, Any] | None = None,
+    context_summary: Mapping[str, Any] | None = None,
+    dataset_rows: Sequence[Mapping[str, Any]] | None = None,
+    v2_scores: Mapping[str, float] | None = None,
+) -> dict[str, Any]:
+    """Compare filled Owner calibration responses against key and Stage-2 baselines."""
+    if key_doc.get("schema") != SCHEMA_OWNER_KEY:
+        raise ValueError(f"unexpected owner key schema: {key_doc.get('schema')!r}")
+    ans_cards, ans_pairs, warnings = parse_owner_sheet(md_text)
+    key_cards: list[dict[str, Any]] = list(key_doc["cards"])
+    key_pairs: list[dict[str, Any]] = list(key_doc["pairs"])
+    n_cards = len(key_cards)
+    n_pairs = len(key_pairs)
+
+    valid_card_nrs = {int(c["nr"]) for c in key_cards}
+    valid_pair_nrs = {int(p["nr"]) for p in key_pairs}
+    for nr in sorted(set(ans_cards) - valid_card_nrs):
+        warnings.append(f"Teil 1 row {nr} not in hidden key")
+    for nr in sorted(set(ans_pairs) - valid_pair_nrs):
+        warnings.append(f"Teil 2 row {nr} not in hidden key")
+
+    by_oid_dataset = {str(r["oracle_id"]): r for r in (dataset_rows or []) if r.get("oracle_id")}
+    bws_cards: Mapping[str, Any] = (
+        bws_summary.get("cards", {}) if isinstance(bws_summary, Mapping) else {}
+    )
+    ctx_cards: Mapping[str, Any] = (
+        context_summary.get("cards", {}) if isinstance(context_summary, Mapping) else {}
+    )
+    v2_map = dict(v2_scores or {})
+
+    card_metrics: dict[str, dict[str, Any]] = {}
+    for mkey in ("H_hol", "G_ref", "G_nodbl"):
+        matched: list[tuple[dict[str, Any], dict[str, Any], float]] = []
+        for krow in key_cards:
+            ans = ans_cards.get(int(krow["nr"]))
+            if ans is None:
+                continue
+            val = krow.get(mkey)
+            if isinstance(val, (int, float)):
+                matched.append((krow, ans, float(val)))
+        card_metrics[mkey] = _metric_card_stats(matched)
+
+    if v2_map:
+        v2_matched = [
+            (krow, ans_cards[int(krow["nr"])], float(v2_map[krow["oracle_id"]]))
+            for krow in key_cards
+            if int(krow["nr"]) in ans_cards and krow["oracle_id"] in v2_map
+        ]
+        card_metrics["v2_1_archive"] = _metric_card_stats(v2_matched)
+
+    # Dual-band sub-package comparison against Stage-2 Clue/Token context add-on.
+    ctx_matched: list[tuple[dict[str, Any], dict[str, Any], float]] = []
+    ctx_dir_n = 0
+    ctx_dir_agree = 0
+    for krow in key_cards:
+        ans = ans_cards.get(int(krow["nr"]))
+        if ans is None or not ans.get("band_context"):
+            continue
+        crow = ctx_cards.get(krow["oracle_id"])
+        if not isinstance(crow, Mapping) or not isinstance(crow.get("H_ctx_median"), (int, float)):
+            continue
+        ctx_matched.append((krow, ans, float(crow["H_ctx_median"])))
+        owner_delta = BAND_ORDINAL[ans["band_context"]] - BAND_ORDINAL[ans["band_standalone"]]
+        model_delta = float(crow.get("delta_H_ctx_vs_standalone") or 0.0)
+        if owner_delta != 0 and abs(model_delta) >= 5.0:
+            ctx_dir_n += 1
+            if (owner_delta > 0) == (model_delta > 0):
+                ctx_dir_agree += 1
+    context_stats = _metric_card_stats(ctx_matched, owner_field="band_context")
+    context_stats["delta_direction_n"] = ctx_dir_n
+    context_stats["delta_direction_agree"] = ctx_dir_agree
+
+    # Pairwise comparisons (Teil 2).
+    owner_ties = sum(1 for prow in key_pairs if ans_pairs.get(int(prow["nr"])) == "=")
+    pair_metrics: dict[str, dict[str, Any]] = {}
+    for mkey, ak, bk in (("H_hol", "a_H_hol", "b_H_hol"), ("G_ref", "a_G_ref", "b_G_ref")):
+        entries = [
+            (
+                prow,
+                ans_pairs[int(prow["nr"])],
+                float(prow[ak]) if isinstance(prow.get(ak), (int, float)) else None,
+                float(prow[bk]) if isinstance(prow.get(bk), (int, float)) else None,
+            )
+            for prow in key_pairs
+            if int(prow["nr"]) in ans_pairs
+        ]
+        pair_metrics[mkey] = _pair_agreement(entries)
+
+    if by_oid_dataset:
+        gn_entries = []
+        for prow in key_pairs:
+            nr = int(prow["nr"])
+            if nr not in ans_pairs:
+                continue
+            ra = by_oid_dataset.get(prow["a_oracle_id"])
+            rb = by_oid_dataset.get(prow["b_oracle_id"])
+            va = (
+                float(ra["G_nodbl"]) if ra and isinstance(ra.get("G_nodbl"), (int, float)) else None
+            )
+            vb = (
+                float(rb["G_nodbl"]) if rb and isinstance(rb.get("G_nodbl"), (int, float)) else None
+            )
+            gn_entries.append((prow, ans_pairs[nr], va, vb))
+        pair_metrics["G_nodbl"] = _pair_agreement(gn_entries)
+
+    if bws_cards:
+        bws_entries = []
+        for prow in key_pairs:
+            nr = int(prow["nr"])
+            if nr not in ans_pairs:
+                continue
+            ba = bws_cards.get(prow["a_oracle_id"])
+            bb = bws_cards.get(prow["b_oracle_id"])
+            if (
+                isinstance(ba, Mapping)
+                and isinstance(bb, Mapping)
+                and ba.get("bucket") == bb.get("bucket")
+                and isinstance(ba.get("bt_anchored"), (int, float))
+                and isinstance(bb.get("bt_anchored"), (int, float))
+            ):
+                bws_entries.append(
+                    (prow, ans_pairs[nr], float(ba["bt_anchored"]), float(bb["bt_anchored"]))
+                )
+        pair_metrics["stage2_bws"] = _pair_agreement(bws_entries)
+
+    answered_cards = sum(1 for c in key_cards if int(c["nr"]) in ans_cards)
+    answered_pairs = sum(1 for p in key_pairs if int(p["nr"]) in ans_pairs)
+    if answered_cards == 0 and answered_pairs == 0:
+        status = "EMPTY"
+    elif answered_cards == n_cards and answered_pairs == n_pairs:
+        status = "COMPLETE"
+    else:
+        status = "PARTIAL"
+
+    return {
+        "schema": SCHEMA_OWNER_SCORE,
+        "status": status,
+        "dataset_sha256": key_doc.get("dataset_sha256"),
+        "answered_cards": answered_cards,
+        "total_cards": n_cards,
+        "answered_pairs": answered_pairs,
+        "total_pairs": n_pairs,
+        "owner_pair_ties": owner_ties,
+        "warnings": warnings,
+        "card_metrics": card_metrics,
+        "context_dual_band_metrics": context_stats,
+        "pair_metrics": pair_metrics,
+    }
+
+
+def render_owner_score_markdown(report: Mapping[str, Any]) -> str:
+    def fmt(v: Any, digits: int = 2) -> str:
+        if v is None:
+            return "UNKNOWN"
+        if isinstance(v, float):
+            return f"{v:.{digits}f}".replace(".", ",")
+        return str(v)
+
+    lines = [
+        "# Auswertung Owner-Mini-Kalibration (Schicht 3, `MENSCH`)",
+        "",
+        f"- **Status:** `{report['status']}` | `Refs #2108`",
+        f"- **Teil 1 (Einzelkarten):** `{report['answered_cards']} / {report['total_cards']}` beantwortet",
+        f"- **Teil 2 (Slot-Paare):** `{report['answered_pairs']} / {report['total_pairs']}` beantwortet (`{report['owner_pair_ties']}` Unentschieden `=`)",
+        f"- **Hinweise / Parse-Warnungen:** `{len(report['warnings'])}`",
+        "",
+        "## Teil 1 - Einzelkarten-Abgleich (Standalone-Band `S-F`)",
+        "",
+        "| Metrik | n | Spearman rho | Exaktes Band | <= 1 Band | MAE (Midpoint) | Bias (Modell - Owner) |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for name, st in report["card_metrics"].items():
+        n = st["n"]
+        ex = f"{st['exact_band']}/{n}" if n else "0/0"
+        w1 = f"{st['within_1_band']}/{n}" if n else "0/0"
+        lines.append(
+            f"| `{name}` | {n} | {fmt(st['spearman_rho'], 4)} | {ex} | {w1} | "
+            f"{fmt(st['mae_midpoint'], 2)} | {fmt(st['mean_signed_bias'], 2)} |"
+        )
+    ctx = report["context_dual_band_metrics"]
+    if ctx["n"] > 0:
+        lines.extend(
+            [
+                "",
+                f"### Doppel-Bänder (Sub-Paket-Kontext vs. `H_ctx_median`, n = {ctx['n']})",
+                f"- Spearman rho: `{fmt(ctx['spearman_rho'], 4)}` | Exakt: `{ctx['exact_band']}/{ctx['n']}` | <= 1 Band: `{ctx['within_1_band']}/{ctx['n']}` | MAE: `{fmt(ctx['mae_midpoint'], 2)}` | Richtungs-Treffer: `{ctx['delta_direction_agree']}/{ctx['delta_direction_n']}`",
+            ]
+        )
+    lines.extend(
+        [
+            "",
+            "## Teil 2 - Rollen-Paarvergleiche (entschiedene Owner-Wahlen `A`/`B`)",
+            "",
+            "| Metrik | Entschieden | Ohne Modell-Tie | Treffer | Quote (ohne Tie) | Quote >= Rauschgate (10 Pkt.) |",
+            "|---|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for name, pm in report["pair_metrics"].items():
+        gn = pm["noise_gate_n"]
+        ga = pm["noise_gate_agree"]
+        gtxt = f"{ga}/{gn} ({fmt(pm['noise_gate_accuracy'], 4)})" if gn else "0/0 (UNKNOWN)"
+        lines.append(
+            f"| `{name}` | {pm['decisive_owner_pairs']} | {pm['model_non_tie']} | "
+            f"{pm['agree']}/{pm['model_non_tie']} | {fmt(pm['accuracy_non_tie'], 4)} | {gtxt} |"
+        )
+    if report["warnings"]:
+        lines.extend(["", "## Parse-Warnungen"])
+        for w in report["warnings"]:
+            lines.append(f"- {w}")
+    return "\n".join(lines) + "\n"
+
+
+def cmd_score_owner_sheet(args: argparse.Namespace) -> int:
+    md_text = args.sheet.read_text(encoding="utf-8")
+    key_doc = json.loads(args.key.read_text(encoding="utf-8"))
+    bws_summary = (
+        json.loads(args.bws_summary.read_text(encoding="utf-8"))
+        if args.bws_summary and args.bws_summary.is_file()
+        else None
+    )
+    context_summary = (
+        json.loads(args.context_summary.read_text(encoding="utf-8"))
+        if args.context_summary and args.context_summary.is_file()
+        else None
+    )
+    dataset_rows = read_jsonl(args.dataset) if args.dataset and args.dataset.is_file() else None
+    v2_scores = _load_v2_scores(args.v2_dataset)
+    report = evaluate_owner_sheet(
+        md_text,
+        key_doc,
+        bws_summary=bws_summary,
+        context_summary=context_summary,
+        dataset_rows=dataset_rows,
+        v2_scores=v2_scores,
+    )
+    if args.out_json is not None:
+        args.out_json.parent.mkdir(parents=True, exist_ok=True)
+        args.out_json.write_text(pretty_json(report), encoding="utf-8")
+    if args.out_md is not None:
+        args.out_md.parent.mkdir(parents=True, exist_ok=True)
+        args.out_md.write_text(render_owner_score_markdown(report), encoding="utf-8")
+    print(
+        f"owner-sheet status={report['status']} "
+        f"cards={report['answered_cards']}/{report['total_cards']} "
+        f"pairs={report['answered_pairs']}/{report['total_pairs']} "
+        f"warnings={len(report['warnings'])}"
+    )
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else "")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1228,6 +1714,47 @@ def main(argv: Sequence[str] | None = None) -> int:
         ),
     )
     po.set_defaults(func=cmd_prepare_owner_sheet)
+
+    so = sub.add_parser("score-owner-sheet")
+    so.add_argument(
+        "--sheet",
+        type=Path,
+        default=Path("docs/analysis-reports/chulane_owner_kalibration_20261207.md"),
+    )
+    so.add_argument(
+        "--key",
+        type=Path,
+        default=Path(
+            "data/research/chulane_rubric_v4_20261204/stage3_owner_kalibration_key_20261207.json"
+        ),
+    )
+    so.add_argument(
+        "--bws-summary",
+        type=Path,
+        default=Path(
+            "data/research/chulane_rubric_v4_20261204/stage2_slot_bws/bws_fits_summary.json"
+        ),
+    )
+    so.add_argument(
+        "--context-summary",
+        type=Path,
+        default=Path(
+            "data/research/chulane_rubric_v4_20261204/stage2_context_addon/context_addon_summary.json"
+        ),
+    )
+    so.add_argument(
+        "--dataset",
+        type=Path,
+        default=Path("data/card_understanding/card_understanding_v4.jsonl"),
+    )
+    so.add_argument(
+        "--v2-dataset",
+        type=Path,
+        default=Path("data/card_understanding/card_understanding_v2_1.jsonl"),
+    )
+    so.add_argument("--out-json", type=Path, default=None)
+    so.add_argument("--out-md", type=Path, default=None)
+    so.set_defaults(func=cmd_score_owner_sheet)
 
     args = ap.parse_args(argv)
     return int(args.func(args))
