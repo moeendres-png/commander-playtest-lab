@@ -57,3 +57,26 @@ G5 ist in dieser Festlegung nicht aufgeführt. Alle Gates vor Adjudikation. A8 v
 
 - `docs/analysis-reports/rating_v4_plan_nachtrag4_final_20261205.md` (gesamte Festlegung, §§1–3)
 - `data/research/chulane_rubric_v4_20261204/final/GUIDE_v4_final.md` (gesamter Guide)
+
+## Ist-Stand des Vollaufs (Auswertung und Laufprotokoll)
+
+Die Ergebnisdatei liegt tatsächlich unter `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/auswertung/result_fullrun.json`. Sie wurde als JSON gelesen; 922 Kartenobjekte, 16 Anker, 906 Nichtanker, 11 Streitfälle vor Schiedslauf. Schärfe vor und nach: 853 scharf, 58 mittel, 11 unscharf. Die Datei enthält je Oracle-ID Kartenart, MV, Kriterienmediane, Einzelrater-G_ref, Streuung/Spannweite, H, G_raw, G_ref, G_hol-Median, Konsistenzdelta, repräsentative Begründung/Notizen/Regelzitate, Konfidenz, Unsicherheit, Veto- und Adjudikationsfelder sowie Vorher-Werte.
+
+| Gate | Gespeicherter Ist-Wert (keine eigene Nachrechnung) |
+|---|---|
+| G1 | Nichtanker-SD 22,847; min 0, max 100; Gesamtmittel 28,49 |
+| G2 | ICC 0,9823 (95% 0,9798–0,9844); Spearman Mittel 0,9746, min 0,9736 |
+| G3 | Sprünge ≥15 im Paarmittel 0,52%, max 0,66%; SD-skaliert 0,26%, max 0,44% |
+| G4 | 93 Karten; ICC 0,9892; null Sprünge ≥15; Versatz −0,67 |
+| G6 | 16 Anker; MAE 2,969, max 10; keine Guide-Lecks |
+| G7 | FM1/2/3: 44/10/6, null Verstöße; 16 Dominanzpaare, null Inversionen; 7 Zwillingspaare, keines >10 |
+| G8 | Kartenartkontraste −0,0273 bis +0,0275 SD; Positionssteigungen −0,2067 / +0,1485 / +0,584 pro 10; t 1,1272 / 0,7134 / 3,0922 |
+| G9 | Adventure-Kontrolle 66,85; Konsistenz-MAD 4,663, mittleres Delta 1,573; 54 Fälle >12 laut Feld consistency_gt12_n |
+| G10 | 0 Schema-/Verweisfehler; 6053/6053 wörtliche Zitate |
+| G11 | 414 Nutzungs-Matches; Spearman 0,6483 vs. 0,6095; Delta +0,0388 (95% 0,0072–0,0687) |
+
+Alle zehn erforderlichen Gates stehen auf erfüllt, failed_gates und unknown_required_gates sind leer. Trotzdem ausdrücklich **passed=false**, decision **kein Schluss (Sperre: A8)**. Das numerische Ergebnis ist daher nicht gleichbedeutend mit einer Freigabe. Die dokumentierte Ist-Panelbesetzung weicht von der geplanten Einfamilienbesetzung ab: Familie A R1:1–58, R2:1–58, R3:1–23; Familie B R3:24–58 und alle 18 Retestchargen. Vier Sitzungsabschnitte. Sieben A8-Abweichungen: zwei ID-Übertragungsfehler mit blindem Neustart, ein Fehlalarm der Sprachprüfung mit blindem Neustart, zwei vor Ausgabe abgebrochene Chargen, Sitzungsübergabe in derselben Familie, Familienwechsel, Umgebungsneustart vor Ausgabe. Drei ungültige Erstversuche separat archiviert. Transkripte nicht im Repo, atime-Kontrolle nicht auswertbar; Blindheit im Protokoll als Indiz, nicht als kryptografischer Beweis bezeichnet.
+
+Laut Laufprotokoll 174 Haupt- und 18 Retest-Ausgaben eingefroren; separate und gemeinsame SHA256-Listen vorhanden. Keine eigene Hashprüfung in diesem Schritt. Verzeichnis der Auswertung enthält außerdem Claim-Audit und Familien-/Sitzungssplits. Ein Schieds-Eingabeverzeichnis existiert; die 11 Streitfälle und unveränderten Schärfezahlen belegen noch keinen abgeschlossenen Schiedslauf.
+
+Quellen: `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/auswertung/result_fullrun.json`, `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/run_log_fullrun.json`, Verzeichnislisten unter `data/research/chulane_rubric_v4_20261204/final/fullrun/` und `data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/`.
