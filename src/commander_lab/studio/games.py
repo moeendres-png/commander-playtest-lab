@@ -48,6 +48,8 @@ LOG_SCHEMA = "studio-game-log-1"
 GAMES_FOLDER = "games"
 STALE_SECONDS = 600.0
 _GAME_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,79}")
+# Batch workers write stderr for a group of seeds, without an individual game log.
+_BATCH_WORKER_ID = re.compile(r"batch-[0-9]+-[a-z0-9-]+-chunk-s-?[0-9]+")
 _TAG = re.compile(r"<[^>]{0,400}>")
 _SPACE = re.compile(r"\s+")
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
@@ -681,6 +683,8 @@ def _entries(path: Path) -> Iterator[dict[str, object]]:
 
 
 def _read_orphaned_out(data_folder: str | Path, game_id: str) -> dict[str, object]:
+    if _BATCH_WORKER_ID.fullmatch(game_id):
+        raise KeyError(game_id)
     out_path = games_folder(data_folder) / f"{_checked_id(game_id)}.out"
     if not out_path.is_file():
         raise KeyError(game_id)
@@ -881,7 +885,12 @@ def delete_game(data_folder: str | Path, game_id: str) -> bool:
     checked = _checked_id(game_id)
     folder = games_folder(data_folder)
     deleted = False
-    for suffix in (".jsonl.gz", ".jsonl", ".out"):
+    suffixes = (
+        (".jsonl.gz", ".jsonl")
+        if _BATCH_WORKER_ID.fullmatch(checked)
+        else (".jsonl.gz", ".jsonl", ".out")
+    )
+    for suffix in suffixes:
         target = folder / f"{checked}{suffix}"
         if target.is_file():
             target.unlink()

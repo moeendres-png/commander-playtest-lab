@@ -548,6 +548,28 @@ def test_delete_game_and_orphaned_out(tmp_path: Path) -> None:
     assert not orphaned_out.exists()
 
 
+@pytest.mark.parametrize("seed", [2123100, -7])
+def test_batch_worker_stderr_is_not_a_game(studio_folder: Path, seed: int) -> None:
+    folder = games.games_folder(studio_folder)
+    worker_id = f"batch-1796672420-chulane-current-2-chunk-s{seed}"
+    worker_log = folder / f"{worker_id}.out"
+    worker_log.write_text("worker diagnostics\n", encoding="utf-8")
+    (folder / "crashed-start.out").write_text("game startup failed\n", encoding="utf-8")
+    recorder = games.GameRecorder(studio_folder, "batch-game-s2123100", HEADER)
+    recorder.close({"status": "finished"})
+
+    with TestClient(create_app(studio_folder)) as client:
+        listed = {row["game_id"]: row for row in client.get("/api/games").json()}
+        assert set(listed) == {"crashed-start", "batch-game-s2123100"}
+        assert listed["crashed-start"]["result"]["failure_class"] == "start_failed"
+        assert client.get(f"/api/games/{worker_id}").status_code == 404
+        assert (
+            client.delete(f"/api/games/{worker_id}", headers={"X-Studio": "1"}).status_code == 404
+        )
+
+    assert worker_log.read_text(encoding="utf-8") == "worker diagnostics\n"
+
+
 def test_web_api_delete_game(studio_folder: Path) -> None:
     rec = games.GameRecorder(studio_folder, "api-del", HEADER)
     rec.record(_decision(), {"selected_option_ids": ["o1"]})
