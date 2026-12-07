@@ -1,0 +1,301 @@
+{
+ "cards": {
+  "05079479-86a6-4041-a395-83d325b6ddb7": {
+   "G_ref_pre": 37.3,
+   "H_pre": 37,
+   "card": "Treasure Hunt",
+   "group": 1,
+   "marke_pre": "unscharf",
+   "rater_G_ref_pre": {
+    "R1": 37.3,
+    "R2": 31.05,
+    "R3": 48.2
+   },
+   "selection": "spannweite_pre>=15",
+   "seq": 2,
+   "slot_to_rater": {
+    "1": "R2",
+    "2": "R1",
+    "3": "R3"
+   },
+   "spannweite_pre": 17.15
+  },
+  "09071f5f-c9cb-43a9-b41d-faf6caf3beff": {
+   "G_ref_pre": 30.05,
+   "H_pre": 30,
+   "card": "Staggering Insight",
+   "group": 1,
+   "marke_pre": "unscharf",
+   "rater_G_ref_pre": {
+    "R1": 30.05,
+    "R2": 21.05,
+    "R3": 37.8
+   },
+   "selection": "spannweite_pre>=15",
+   "seq": 1,
+   "slot_to_rater": {
+    "1": "R2",
+    "2": "R3",
+    "3": "R1"
+   },
+   "spannweite_pre": 16.75
+  },
+  "0f30f32f-3c4c-4f73-8b2a-82045a40bda9": {
+   "G_ref_pre": 29.15,
+   "H_pre": 29,
+   "card": "Killer Service",
+   "group": 1,
+   "marke_pre": "unscharf",
+   "rater_G_ref_pre": {
+    "R1": 33.15,
+    "R2": 17.9,
+    "R3": 28.35
+   },
+   "selection": "spannweite_pre>=15",
+   "seq": 4,
+   "slot_to_rater": {
+    "1": "R3",
+    "2": "R2",
+    "3": "R1"
+   },
+   "spannweite_pre": 15.25
+  },
+  "13fe5e46-77a6-45d8-ac0b-c3d740eccf86": {
+   "G_ref_pre": 12.65,
+   "H_pre": 13,
+   "card": "Splendid Reclamation",
+   "group": 1,
+   "marke_pre": "unscharf",
+   "rater_G_ref_pre": {
+    "R1": 6.15,
+    "R2": 24.65,
+    "R3": 11.75
+   },
+   "selection": "spannweite_pre>=15",
+   "seq": 3,
+   "slot_to_rater": {
+    "1": "R2",
+    "2": "R3",
+    "3": "R1"
+   },
+   "spannweite_pre": 18.5
+  },
+  "2ecf7771-8061-4710-ad2e-80b092ae0b4b": {
+   "G_ref_pre": 17.4,
+   "H_pre": 17,
+   "card": "Open the Armory",
+   "group": 2,
+   "marke_pre": "unscharf",
+   "rater_G_ref_pre": {
+    "R1": 4.4,
+    "R2": 19.55,
+    "R3": 17.4
+   },
+   "selection": "spannweite_pre>=15",
+   "seq": 6,
+   "slot_to_rater": {
+    "1": "R2",
+    "2": "R3",
+    "3": "R1"
+   },
+   "spannweite_pre": 15.15
+  },
+  "42b03dd7-e796-47c3-b596-87960d72818b": {
+   "G_ref_pre": 2.7,
+   "H_pre": 3,
+   "card": "Culling Dais",
+   "group": 2,
+   "marke_pre": "unscharf",
+   "rater_G_ref_pre": {
+    "R1": 0.0,
+    "R2": 2.7,
+    "R3": 16.35
+   },
+   "selection": "spannweite_pre>=15",
+   "seq": 4,
+   "slot_to_rater": {
+    "1": "R2",
+    "2": "R1",
+    "3": "R3"
+   },
+   "spannweite_pre": 16.35
+  },
+  "4eb813fd-2d5a-4b02-8193-662681ef4e7d": {
+   "G_ref_pre": 51.8,
+   "H_pre": 52,
+   "card": "Farewell",
+   "group": 2,
+   "marke_pre": "unscharf",
+   "rater_G_ref_pre": {
+    "R1": 51.8,
+    "R2": 56.05,
+    "R3": 36.4
+   },
+   "selection": "spannweite_pre>=15",
+   "seq": 3,
+   "slot_to_rater": {
+    "1": "R3",
+    "2": "R2",
+    "3": "R1"
+   },
+   "spannweite_pre": 19.65
+  },
+  "505231d8-714f-4c5b-a635-d1662bd18a78": {
+   "G_ref_pre": 50.9,
+   "H_pre": 51,
+   "card": "Spider-Man, Web-Slinger",
+   "group": 1,
+   "marke_pre": "unscharf",
+   "rater_G_ref_pre": {
+    "R1": 50.9,
+    "R2": 37.75,
+    "R3": 59.4
+   },
+   "selection": "spannweite_pre>=15",
+   "seq": 5,
+   "slot_to_rater": {
+    "1": "R3",
+    "2": "R2",
+    "3": "R1"
+   },
+   "spannweite_pre": 21.65
+  },
+  "5cdc4654-b8c5-4599-a1d2-9e9d5f6509cb": {
+   "G_ref_pre": 30.3,
+   "H_pre": 30,
+   "card": "Duelist's Heritage",
+   "group": 2,
+   "marke_pre": "unscharf",
+   "rater_G_ref_pre": {
+    "R1": 33.4,
+    "R2": 15.05,
+    "R3": 30.3
+   },
+   "selection": "spannweite_pre>=15",
+   "seq": 2,
+   "slot_to_rater": {
+    "1": "R1",
+    "2": "R3",
+    "3": "R2"
+   },
+   "spannweite_pre": 18.35
+  },
+  "81a51328-b995-4f3b-90bc-a20ae21dd254": {
+   "G_ref_pre": 13.05,
+   "H_pre": 13,
+   "card": "Spirit Mantle",
+   "group": 1,
+   "marke_pre": "scharf",
+   "rater_G_ref_pre": {
+    "R1": 13.05,
+    "R2": 19.8,
+    "R3": 13.05
+   },
+   "selection": "claim_audit_extension",
+   "seq": 6,
+   "slot_to_rater": {
+    "1": "R2",
+    "2": "R1",
+    "3": "R3"
+   },
+   "spannweite_pre": 6.75
+  },
+  "d2605782-09f1-4d52-b3e7-5ec1442bd9b5": {
+   "G_ref_pre": 51.9,
+   "H_pre": 52,
+   "card": "Micromancer",
+   "group": 1,
+   "marke_pre": "unscharf",
+   "rater_G_ref_pre": {
+    "R1": 51.9,
+    "R2": 55.4,
+    "R3": 36.25
+   },
+   "selection": "spannweite_pre>=15",
+   "seq": 7,
+   "slot_to_rater": {
+    "1": "R1",
+    "2": "R3",
+    "3": "R2"
+   },
+   "spannweite_pre": 19.15
+  },
+  "eb1dfa29-7371-4cb6-bfa2-16f7820b69be": {
+   "G_ref_pre": 50.35,
+   "H_pre": 50,
+   "card": "Refute",
+   "group": 2,
+   "marke_pre": "scharf",
+   "rater_G_ref_pre": {
+    "R1": 48.45,
+    "R2": 50.6,
+    "R3": 52.85
+   },
+   "selection": "claim_audit_extension",
+   "seq": 5,
+   "slot_to_rater": {
+    "1": "R3",
+    "2": "R1",
+    "3": "R2"
+   },
+   "spannweite_pre": 4.4
+  },
+  "ef764497-800e-4cbd-805e-7635919a983c": {
+   "G_ref_pre": 14.95,
+   "H_pre": 15,
+   "card": "Innocuous Researcher",
+   "group": 2,
+   "marke_pre": "unscharf",
+   "rater_G_ref_pre": {
+    "R1": 22.45,
+    "R2": 5.3,
+    "R3": 15.85
+   },
+   "selection": "spannweite_pre>=15",
+   "seq": 1,
+   "slot_to_rater": {
+    "1": "R1",
+    "2": "R3",
+    "3": "R2"
+   },
+   "spannweite_pre": 17.15
+  }
+ },
+ "group_max": 10,
+ "groups": [
+  {
+   "file": "arbitration_input_G1.jsonl",
+   "group": 1,
+   "n_cards": 7,
+   "oracle_ids": [
+    "09071f5f-c9cb-43a9-b41d-faf6caf3beff",
+    "05079479-86a6-4041-a395-83d325b6ddb7",
+    "13fe5e46-77a6-45d8-ac0b-c3d740eccf86",
+    "0f30f32f-3c4c-4f73-8b2a-82045a40bda9",
+    "505231d8-714f-4c5b-a635-d1662bd18a78",
+    "81a51328-b995-4f3b-90bc-a20ae21dd254",
+    "d2605782-09f1-4d52-b3e7-5ec1442bd9b5"
+   ],
+   "sha256": "d8d1eed1806df3a670fc9ff7bd38f66a6885616ae3bd96bad6c78410a3e97273"
+  },
+  {
+   "file": "arbitration_input_G2.jsonl",
+   "group": 2,
+   "n_cards": 6,
+   "oracle_ids": [
+    "ef764497-800e-4cbd-805e-7635919a983c",
+    "5cdc4654-b8c5-4599-a1d2-9e9d5f6509cb",
+    "4eb813fd-2d5a-4b02-8193-662681ef4e7d",
+    "42b03dd7-e796-47c3-b596-87960d72818b",
+    "eb1dfa29-7371-4cb6-bfa2-16f7820b69be",
+    "2ecf7771-8061-4710-ad2e-80b092ae0b4b"
+   ],
+   "sha256": "1c5f3b0c9ef421b75c23dc0ab03ea9f5a618b9b71ac078878a5ba149c9b5db43"
+  }
+ ],
+ "guide_sha256": "5b245ed5c3077780bdac168e414409bd49708ef8b32c2cd2f3058d98fd3ec4c7",
+ "schema": "rating-v4-arbitration-manifest-1",
+ "seed": 20261209,
+ "source_manifest_sha256": "a75bec6c46b9f73ed2d5ba2a52587ff72c864d7eb04c46a1c3259812fe6b948b",
+ "source_result_sha256": "10f9d2fcdc2eff6b92f84fb26c21167d788f4cab988869e056e208a31daf1d35"
+}

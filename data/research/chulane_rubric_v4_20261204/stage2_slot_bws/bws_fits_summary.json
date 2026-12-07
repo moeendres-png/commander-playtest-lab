@@ -1,0 +1,3213 @@
+{
+  "cards": {
+    "002965be-a36f-4a09-9ce0-c6535bca1703": {
+      "anchored_score": 70.37,
+      "bt_ci95": [
+        63.04,
+        74.76
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.25,
+      "card": "Veil of Summer",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 6,
+      "split_half_spearman": 0.9388,
+      "theta": 4.1817
+    },
+    "00e35322-1a9a-41e3-9ce1-359c8eaa3bc7": {
+      "anchored_score": 73.22,
+      "bt_ci95": [
+        69.84,
+        78.6
+      ],
+      "bucket": "mana_rock",
+      "bws_count_score": 0.25,
+      "card": "Talisman of Progress",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 5,
+      "split_half_spearman": 0.9818,
+      "theta": 0.3743
+    },
+    "00ef1c55-dea1-4564-bd57-66de86cba4df": {
+      "anchored_score": 62.89,
+      "bt_ci95": [
+        58.26,
+        66.14
+      ],
+      "bucket": "lands",
+      "bws_count_score": -0.375,
+      "card": "Selesnya Sanctuary",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 11,
+      "split_half_spearman": 0.9753,
+      "theta": 0.0122
+    },
+    "027dd013-baa7-4111-b3c9-f4d1414e9c45": {
+      "anchored_score": 77.37,
+      "bt_ci95": [
+        71.15,
+        81.5
+      ],
+      "bucket": "lands",
+      "bws_count_score": 0.375,
+      "card": "Glacial Fortress",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 4,
+      "split_half_spearman": 0.9753,
+      "theta": 4.7219
+    },
+    "032ec6e2-6cc3-4a97-9cc7-3233f5e11904": {
+      "anchored_score": 63.3,
+      "bt_ci95": [
+        57.66,
+        67.35
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.375,
+      "card": "Reclamation Sage",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 12,
+      "split_half_spearman": 0.88,
+      "theta": -0.0104
+    },
+    "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a": {
+      "anchored_score": 67.3,
+      "bt_ci95": [
+        62.13,
+        70.04
+      ],
+      "bucket": "lands",
+      "bws_count_score": -0.25,
+      "card": "Simic Growth Chamber",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 9,
+      "split_half_spearman": 0.9753,
+      "theta": 1.4469
+    },
+    "054a0193-861e-4644-ab0a-8aa33407abc8": {
+      "anchored_score": 76.0,
+      "bt_ci95": [
+        72.38,
+        79.73
+      ],
+      "bucket": "bounce_engine",
+      "bws_count_score": 0.0,
+      "card": "Kor Skyfisher",
+      "n_bucket": 5,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 3,
+      "split_half_spearman": 1.0,
+      "theta": 0.0
+    },
+    "069f6530-e65c-4d52-85f3-e0a2acd148c5": {
+      "anchored_score": 88.85,
+      "bt_ci95": [
+        83.78,
+        90.71
+      ],
+      "bucket": "mana_dork",
+      "bws_count_score": 0.375,
+      "card": "Avacyn's Pilgrim",
+      "n_bucket": 14,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": 0.8286,
+      "theta": 5.9043
+    },
+    "0715e860-3b3b-4331-9718-207973e94fee": {
+      "anchored_score": 97.46,
+      "bt_ci95": [
+        82.78,
+        98.24
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 1.0,
+      "card": "Tatyova, Benthic Druid",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": 0.9388,
+      "theta": 11.4127
+    },
+    "0895c9b7-ae7d-4bb3-af17-3b75deb50a25": {
+      "anchored_score": 91.68,
+      "bt_ci95": [
+        84.14,
+        93.17
+      ],
+      "bucket": "lands",
+      "bws_count_score": 1.0,
+      "card": "Command Tower",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": 0.9753,
+      "theta": 9.378
+    },
+    "096a878e-cff0-430a-90b5-031ecb9bfe1b": {
+      "anchored_score": 71.88,
+      "bt_ci95": [
+        69.33,
+        76.92
+      ],
+      "bucket": "protection",
+      "bws_count_score": 0.625,
+      "card": "Tam, Mindful First-Year",
+      "n_bucket": 13,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 3,
+      "split_half_spearman": 0.9066,
+      "theta": 4.0358
+    },
+    "0a28dff0-2bd6-4105-b73a-b6c4735833fd": {
+      "anchored_score": 55.27,
+      "bt_ci95": [
+        50.04,
+        63.49
+      ],
+      "bucket": "lands",
+      "bws_count_score": 0.0,
+      "card": "Sungrass Prairie",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 15,
+      "split_half_spearman": 0.9753,
+      "theta": -2.4672
+    },
+    "0bc7f093-bef0-4f1a-852c-4b75ebf54838": {
+      "anchored_score": 85.29,
+      "bt_ci95": [
+        80.58,
+        86.76
+      ],
+      "bucket": "mana_rock",
+      "bws_count_score": 0.375,
+      "card": "Arcane Signet",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": 0.9818,
+      "theta": 5.1541
+    },
+    "0c85b8f7-0bd0-4680-9ec5-d4b110460a54": {
+      "anchored_score": 73.14,
+      "bt_ci95": [
+        65.42,
+        78.24
+      ],
+      "bucket": "lands",
+      "bws_count_score": 0.125,
+      "card": "Fabled Passage",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 6,
+      "split_half_spearman": 0.9753,
+      "theta": 3.3442
+    },
+    "0ee06ed0-717a-4bfa-b634-d00e013c1f16": {
+      "anchored_score": 69.35,
+      "bt_ci95": [
+        61.92,
+        74.79
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.375,
+      "card": "Lonis, Cryptozoologist",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 8,
+      "split_half_spearman": 0.9388,
+      "theta": 3.9105
+    },
+    "0f30f32f-3c4c-4f73-8b2a-82045a40bda9": {
+      "anchored_score": 29.67,
+      "bt_ci95": [
+        27.35,
+        35.9
+      ],
+      "bucket": "payoff_token",
+      "bws_count_score": -0.375,
+      "card": "Killer Service",
+      "n_bucket": 9,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 8,
+      "split_half_spearman": 0.95,
+      "theta": -4.8839
+    },
+    "10d1d6ca-95f8-48da-8798-37c8aadb1f1f": {
+      "anchored_score": 42.74,
+      "bt_ci95": [
+        36.38,
+        46.92
+      ],
+      "bucket": "payoff_token",
+      "bws_count_score": -0.125,
+      "card": "Detective of the Month",
+      "n_bucket": 9,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 6,
+      "split_half_spearman": 0.95,
+      "theta": -1.4633
+    },
+    "1232c461-643c-40a3-901e-09b665f817da": {
+      "anchored_score": 59.82,
+      "bt_ci95": [
+        55.62,
+        65.75
+      ],
+      "bucket": "mana_dork",
+      "bws_count_score": 0.125,
+      "card": "Noxious Newt",
+      "n_bucket": 14,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 10,
+      "split_half_spearman": 0.8286,
+      "theta": -2.7
+    },
+    "12a6cad9-eb42-43bd-9e68-aaf862cd83db": {
+      "anchored_score": 39.66,
+      "bt_ci95": [
+        36.88,
+        43.51
+      ],
+      "bucket": "protection",
+      "bws_count_score": -1.0,
+      "card": "Adrix and Nev, Twincasters",
+      "n_bucket": 13,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 13,
+      "split_half_spearman": 0.9066,
+      "theta": -8.0859
+    },
+    "162421d2-8761-437f-bed9-578b61c96f1f": {
+      "anchored_score": 64.17,
+      "bt_ci95": [
+        62.54,
+        68.29
+      ],
+      "bucket": "utility_flex",
+      "bws_count_score": 0.75,
+      "card": "Flickering Hound",
+      "n_bucket": 10,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 3,
+      "split_half_spearman": 0.8667,
+      "theta": 2.0931
+    },
+    "163f1fce-70c8-44e3-a679-f97d52cd1e9a": {
+      "anchored_score": 54.46,
+      "bt_ci95": [
+        51.98,
+        56.92
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.25,
+      "card": "Spider-Man No More",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 17,
+      "split_half_spearman": 0.88,
+      "theta": -3.0896
+    },
+    "16629f59-bae8-4c19-bf50-443eb0ed6856": {
+      "anchored_score": 78.18,
+      "bt_ci95": [
+        74.25,
+        80.44
+      ],
+      "bucket": "payoff_token",
+      "bws_count_score": 1.0,
+      "card": "Felidar Retreat",
+      "n_bucket": 9,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": 0.95,
+      "theta": 7.8103
+    },
+    "17bd7ef7-8b4b-4a2d-a667-c751e10e2a47": {
+      "anchored_score": 35.61,
+      "bt_ci95": [
+        24.83,
+        47.09
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.5,
+      "card": "Bennie Bracks, Zoologist",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 28,
+      "split_half_spearman": 0.9388,
+      "theta": -5.0937
+    },
+    "189fc8f4-17ac-4f1d-82c8-8401445bdaf4": {
+      "anchored_score": 63.83,
+      "bt_ci95": [
+        60.38,
+        65.91
+      ],
+      "bucket": "lands",
+      "bws_count_score": -0.375,
+      "card": "Azorius Chancery",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 10,
+      "split_half_spearman": 0.9753,
+      "theta": 0.3173
+    },
+    "1a9048d6-f3fa-4f3b-9baa-35318177bc6e": {
+      "anchored_score": 62.42,
+      "bt_ci95": [
+        59.95,
+        68.28
+      ],
+      "bucket": "protection",
+      "bws_count_score": 0.375,
+      "card": "Loran's Escape",
+      "n_bucket": 13,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 8,
+      "split_half_spearman": 0.9066,
+      "theta": 0.4776
+    },
+    "1b388371-f9ef-45b4-82a3-ca20a8cd7807": {
+      "anchored_score": 73.59,
+      "bt_ci95": [
+        68.1,
+        76.51
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": 0.25,
+      "card": "Dovin's Veto",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 4,
+      "split_half_spearman": 0.9091,
+      "theta": 2.1397
+    },
+    "1b5e6560-ff2e-4475-96cb-63f64c8a86db": {
+      "anchored_score": 49.59,
+      "bt_ci95": [
+        43.23,
+        55.2
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.625,
+      "card": "Soul-Guide Lantern",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 20,
+      "split_half_spearman": 0.88,
+      "theta": -4.7847
+    },
+    "1b704798-0c69-4c18-ac7e-42933ce90028": {
+      "anchored_score": 66.59,
+      "bt_ci95": [
+        61.57,
+        71.29
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.0,
+      "card": "Pest Infestation",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 9,
+      "split_half_spearman": 0.88,
+      "theta": 1.1353
+    },
+    "1bd3e453-aa21-4ee6-95c2-d6d920ee8e7a": {
+      "anchored_score": 35.62,
+      "bt_ci95": [
+        28.98,
+        40.11
+      ],
+      "bucket": "lands",
+      "bws_count_score": -0.875,
+      "card": "Terramorphic Expanse",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 21,
+      "split_half_spearman": 0.9753,
+      "theta": -8.8602
+    },
+    "1c9e1f75-73f0-4846-b53f-458a0984b1bb": {
+      "anchored_score": 57.57,
+      "bt_ci95": [
+        55.37,
+        60.99
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.125,
+      "card": "Teferi's Ageless Insight",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 14,
+      "split_half_spearman": 0.9388,
+      "theta": 0.7673
+    },
+    "1d7d9404-cad6-4c1a-bd47-7a31ebb2791c": {
+      "anchored_score": 14.12,
+      "bt_ci95": [
+        6.9,
+        21.62
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -1.0,
+      "card": "Tangletrove Kelp",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 33,
+      "split_half_spearman": 0.9388,
+      "theta": -10.8282
+    },
+    "1e6a24be-8281-41c1-a5ba-b68f0ef1d7b8": {
+      "anchored_score": 52.84,
+      "bt_ci95": [
+        49.77,
+        58.53
+      ],
+      "bucket": "protection",
+      "bws_count_score": -0.25,
+      "card": "Snakeskin Veil",
+      "n_bucket": 13,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 10,
+      "split_half_spearman": 0.9066,
+      "theta": -3.1273
+    },
+    "21d3858f-441d-4bb2-888e-8b147ecad7e9": {
+      "anchored_score": 55.53,
+      "bt_ci95": [
+        49.6,
+        60.14
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.25,
+      "card": "Durnan of the Yawning Portal",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 17,
+      "split_half_spearman": 0.9388,
+      "theta": 0.223
+    },
+    "234a734b-ba28-4f1b-9d01-3c3e7d516590": {
+      "anchored_score": 91.17,
+      "bt_ci95": [
+        86.76,
+        92.63
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": 1.0,
+      "card": "An Offer You Can't Refuse",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": 0.9091,
+      "theta": 7.3494
+    },
+    "24038629-7c12-45ef-8ec4-0d2bb3e2265c": {
+      "anchored_score": 57.52,
+      "bt_ci95": [
+        51.58,
+        66.54
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.25,
+      "card": "Ethereal Investigator",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 15,
+      "split_half_spearman": 0.9388,
+      "theta": 0.7544
+    },
+    "27a3aa64-1de7-4b0c-af23-52886e7d258a": {
+      "anchored_score": 58.59,
+      "bt_ci95": [
+        55.31,
+        60.56
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": -0.375,
+      "card": "Prismatic Undercurrents",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 17,
+      "split_half_spearman": 0.9685,
+      "theta": -2.35
+    },
+    "27b047e3-0d41-45e2-98e9-9391d7923a1e": {
+      "anchored_score": 82.16,
+      "bt_ci95": [
+        71.86,
+        85.82
+      ],
+      "bucket": "lands",
+      "bws_count_score": 0.5,
+      "card": "Exotic Orchard",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 3,
+      "split_half_spearman": 0.9753,
+      "theta": 6.2789
+    },
+    "28564d10-bfc5-4beb-b0e2-b9aa5c03f740": {
+      "anchored_score": 44.47,
+      "bt_ci95": [
+        36.45,
+        48.76
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.5,
+      "card": "Dundoolin Weaver",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 23,
+      "split_half_spearman": 0.9388,
+      "theta": -2.7293
+    },
+    "2876e74f-a242-4995-9702-0b737a1ab67a": {
+      "anchored_score": 42.27,
+      "bt_ci95": [
+        34.32,
+        48.09
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.5,
+      "card": "Psychosis Crawler",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 24,
+      "split_half_spearman": 0.9388,
+      "theta": -3.317
+    },
+    "28b46183-c62f-47b1-9fee-3ba148202cab": {
+      "anchored_score": 57.55,
+      "bt_ci95": [
+        53.96,
+        61.94
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": -0.625,
+      "card": "Crop Rotation",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 19,
+      "split_half_spearman": 0.9685,
+      "theta": -2.7407
+    },
+    "2a8e14be-6f93-428d-a204-e2399dc93797": {
+      "anchored_score": 97.29,
+      "bt_ci95": [
+        96.11,
+        98.28
+      ],
+      "bucket": "bounce_engine",
+      "bws_count_score": 1.0,
+      "card": "Shrieking Drake",
+      "n_bucket": 5,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": 1.0,
+      "theta": 5.1522
+    },
+    "2ae77795-6a80-498b-bf69-6fd612f601e4": {
+      "anchored_score": 50.07,
+      "bt_ci95": [
+        47.53,
+        53.84
+      ],
+      "bucket": "lands",
+      "bws_count_score": -0.25,
+      "card": "Seaside Citadel",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 17,
+      "split_half_spearman": 0.9753,
+      "theta": -4.1605
+    },
+    "2d3e6549-6cc6-434f-a189-ba3b55e64c34": {
+      "anchored_score": 66.34,
+      "bt_ci95": [
+        61.11,
+        68.86
+      ],
+      "bucket": "payoff_token",
+      "bws_count_score": 0.375,
+      "card": "Rampaging Baloths",
+      "n_bucket": 9,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": 0.95,
+      "theta": 4.7127
+    },
+    "2ecf7771-8061-4710-ad2e-80b092ae0b4b": {
+      "anchored_score": 20.75,
+      "bt_ci95": [
+        12.8,
+        25.87
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.875,
+      "card": "Open the Armory",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 32,
+      "split_half_spearman": 0.9388,
+      "theta": -9.0598
+    },
+    "339a7418-9a29-4eae-a3c2-ea590d175936": {
+      "anchored_score": 48.02,
+      "bt_ci95": [
+        43.93,
+        52.44
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": -1.0,
+      "card": "Imprisoned in the Moon",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 23,
+      "split_half_spearman": 0.9685,
+      "theta": -6.3466
+    },
+    "3407fe41-fdd3-4119-8f70-4bc4590a379f": {
+      "anchored_score": 75.55,
+      "bt_ci95": [
+        71.07,
+        79.93
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": 0.5,
+      "card": "Negate",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 3,
+      "split_half_spearman": 0.9091,
+      "theta": 2.7206
+    },
+    "376c9d3f-21d3-4251-bb6a-026fa9e1b0e1": {
+      "anchored_score": 72.18,
+      "bt_ci95": [
+        70.07,
+        78.0
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": 0.5,
+      "card": "Skyshroud Claim",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 8,
+      "split_half_spearman": 0.9685,
+      "theta": 2.7899
+    },
+    "39d8406a-90c3-460c-b4e8-0f590573db51": {
+      "anchored_score": 17.98,
+      "bt_ci95": [
+        14.54,
+        20.79
+      ],
+      "bucket": "payoff_token",
+      "bws_count_score": -1.0,
+      "card": "Mechanized Production",
+      "n_bucket": 9,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 9,
+      "split_half_spearman": 0.95,
+      "theta": -7.9434
+    },
+    "3a198a16-17b9-481e-b516-5bc945c7e247": {
+      "anchored_score": 72.01,
+      "bt_ci95": [
+        67.56,
+        76.39
+      ],
+      "bucket": "mana_dork",
+      "bws_count_score": 0.0,
+      "card": "Priest of Titania",
+      "n_bucket": 14,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 6,
+      "split_half_spearman": 0.8286,
+      "theta": 0.9121
+    },
+    "3f3b2c10-21f8-4e13-be83-4ef3fa36e123": {
+      "anchored_score": 78.78,
+      "bt_ci95": [
+        73.17,
+        83.19
+      ],
+      "bucket": "mana_dork",
+      "bws_count_score": 0.0,
+      "card": "Elvish Mystic",
+      "n_bucket": 14,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 4,
+      "split_half_spearman": 0.8286,
+      "theta": 2.9184
+    },
+    "4247b667-a0a8-4995-97c7-622d20132f7d": {
+      "anchored_score": 62.82,
+      "bt_ci95": [
+        58.04,
+        68.59
+      ],
+      "bucket": "protection",
+      "bws_count_score": 0.125,
+      "card": "Tyvar's Stand",
+      "n_bucket": 13,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 6,
+      "split_half_spearman": 0.9066,
+      "theta": 0.6279
+    },
+    "44503105-3e13-408d-a44f-37d503c61d72": {
+      "anchored_score": 68.98,
+      "bt_ci95": [
+        67.12,
+        74.35
+      ],
+      "bucket": "mana_rock",
+      "bws_count_score": 0.125,
+      "card": "Simic Signet",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 7,
+      "split_half_spearman": 0.9818,
+      "theta": -1.3054
+    },
+    "4567a528-75f0-4ea6-b927-3a500caf76ac": {
+      "anchored_score": 78.32,
+      "bt_ci95": [
+        74.18,
+        84.43
+      ],
+      "bucket": "mana_dork",
+      "bws_count_score": 0.25,
+      "card": "Arbor Elf",
+      "n_bucket": 14,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 5,
+      "split_half_spearman": 0.8286,
+      "theta": 2.7822
+    },
+    "458d2b12-f578-4392-98d3-c3bc83f316c4": {
+      "anchored_score": 57.25,
+      "bt_ci95": [
+        50.41,
+        63.93
+      ],
+      "bucket": "lands",
+      "bws_count_score": 0.0,
+      "card": "Port Town",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 14,
+      "split_half_spearman": 0.9753,
+      "theta": -1.8228
+    },
+    "48d14b5c-711a-4f8a-9de5-55415cb7a79a": {
+      "anchored_score": 40.34,
+      "bt_ci95": [
+        35.48,
+        50.58
+      ],
+      "bucket": "removal",
+      "bws_count_score": -1.0,
+      "card": "Angel of Finality",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 24,
+      "split_half_spearman": 0.88,
+      "theta": -8.0072
+    },
+    "48d1b217-b068-468c-bc6c-4bef9e44cc6e": {
+      "anchored_score": 60.72,
+      "bt_ci95": [
+        59.72,
+        62.8
+      ],
+      "bucket": "utility_flex",
+      "bws_count_score": 0.125,
+      "card": "Lizard, Connors's Curse",
+      "n_bucket": 10,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 6,
+      "split_half_spearman": 0.8667,
+      "theta": -0.1881
+    },
+    "495e52e6-4c2b-4574-9474-eadbdcc8b4ac": {
+      "anchored_score": 69.88,
+      "bt_ci95": [
+        64.23,
+        72.99
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": -0.125,
+      "card": "Farseek",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 9,
+      "split_half_spearman": 0.9685,
+      "theta": 1.9202
+    },
+    "4d9554de-c005-41ab-a941-39328ebff9de": {
+      "anchored_score": 56.29,
+      "bt_ci95": [
+        51.75,
+        59.7
+      ],
+      "bucket": "mana_rock",
+      "bws_count_score": -0.875,
+      "card": "Relic of Legends",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 11,
+      "split_half_spearman": 0.9818,
+      "theta": -6.3293
+    },
+    "4eb813fd-2d5a-4b02-8193-662681ef4e7d": {
+      "anchored_score": 65.0,
+      "bt_ci95": [
+        65.0,
+        65.0
+      ],
+      "bucket": "board_wipe",
+      "bws_count_score": 1.0,
+      "card": "Farewell",
+      "n_bucket": 2,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": null,
+      "theta": 1.2865
+    },
+    "4f819ba4-52ef-4fdd-8e4c-5ae3b2f44db5": {
+      "anchored_score": 57.03,
+      "bt_ci95": [
+        55.16,
+        60.23
+      ],
+      "bucket": "utility_flex",
+      "bws_count_score": -0.25,
+      "card": "Ramunap Excavator",
+      "n_bucket": 10,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 7,
+      "split_half_spearman": 0.8667,
+      "theta": -2.6191
+    },
+    "4f890d42-e4f1-4eed-aa6c-718865de8927": {
+      "anchored_score": 77.25,
+      "bt_ci95": [
+        70.71,
+        85.46
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.75,
+      "card": "Vizier of the Menagerie",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 5,
+      "split_half_spearman": 0.9388,
+      "theta": 6.0177
+    },
+    "5104053a-d394-4b00-82a4-60fd9f051a6e": {
+      "anchored_score": 48.39,
+      "bt_ci95": [
+        44.3,
+        51.76
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.25,
+      "card": "Fierce Empath",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 21,
+      "split_half_spearman": 0.9388,
+      "theta": -1.6834
+    },
+    "5330e24a-8568-446e-840a-594cd08bd1bc": {
+      "anchored_score": 73.02,
+      "bt_ci95": [
+        69.31,
+        77.99
+      ],
+      "bucket": "lands",
+      "bws_count_score": 0.375,
+      "card": "Prairie Stream",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 7,
+      "split_half_spearman": 0.9753,
+      "theta": 3.3075
+    },
+    "57f58d52-0014-4cac-94fc-668063cc147a": {
+      "anchored_score": 60.92,
+      "bt_ci95": [
+        57.03,
+        73.66
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.375,
+      "card": "Shattered Acolyte",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 13,
+      "split_half_spearman": 0.88,
+      "theta": -0.8397
+    },
+    "58b0c737-0a84-4f9a-b3b7-300c5de43874": {
+      "anchored_score": 64.83,
+      "bt_ci95": [
+        62.4,
+        66.72
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": -0.25,
+      "card": "Studious First-Year // Rampant Growth",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 13,
+      "split_half_spearman": 0.9685,
+      "theta": 0.0107
+    },
+    "5a73d439-bd78-42e1-90ae-eedd30536881": {
+      "anchored_score": 41.5,
+      "bt_ci95": [
+        33.59,
+        54.01
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.25,
+      "card": "Nadir Kraken",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 25,
+      "split_half_spearman": 0.9388,
+      "theta": -3.5208
+    },
+    "5a851367-1c4a-4cc9-a9c3-3d2775986b4c": {
+      "anchored_score": 47.88,
+      "bt_ci95": [
+        45.43,
+        55.44
+      ],
+      "bucket": "protection",
+      "bws_count_score": -0.375,
+      "card": "Blossoming Defense",
+      "n_bucket": 13,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 12,
+      "split_half_spearman": 0.9066,
+      "theta": -4.994
+    },
+    "5b6bdf5a-2742-4851-92cd-a857a3852836": {
+      "anchored_score": 62.88,
+      "bt_ci95": [
+        53.55,
+        70.61
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.0,
+      "card": "Treasure Cruise",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 11,
+      "split_half_spearman": 0.9388,
+      "theta": 2.1846
+    },
+    "5c5b308c-07d5-422a-8b45-b8b19cb967ca": {
+      "anchored_score": 62.6,
+      "bt_ci95": [
+        59.94,
+        67.57
+      ],
+      "bucket": "protection",
+      "bws_count_score": 0.375,
+      "card": "Blacksmith's Skill",
+      "n_bucket": 13,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 7,
+      "split_half_spearman": 0.9066,
+      "theta": 0.5455
+    },
+    "5cb6ebf7-6a75-4464-9e39-e171fcb52de3": {
+      "anchored_score": 66.44,
+      "bt_ci95": [
+        60.95,
+        70.82
+      ],
+      "bucket": "mana_dork",
+      "bws_count_score": -0.25,
+      "card": "Great Forest Druid",
+      "n_bucket": 14,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 8,
+      "split_half_spearman": 0.8286,
+      "theta": -0.7367
+    },
+    "5d96840e-f9b3-4c86-8f59-f12e5736318f": {
+      "anchored_score": 42.31,
+      "bt_ci95": [
+        39.05,
+        47.47
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": -1.0,
+      "card": "Voracious Greatshark",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 11,
+      "split_half_spearman": 0.9091,
+      "theta": -7.1252
+    },
+    "5dedd5a9-bc5d-47bb-9ae1-7d683843d041": {
+      "anchored_score": 31.68,
+      "bt_ci95": [
+        24.81,
+        50.07
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.375,
+      "card": "Tezzeret, Betrayer of Flesh",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 30,
+      "split_half_spearman": 0.9388,
+      "theta": -6.1414
+    },
+    "5faa9e54-1cc4-48c0-bbfa-a495087c36d6": {
+      "anchored_score": 61.1,
+      "bt_ci95": [
+        57.14,
+        65.23
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": 0.0,
+      "card": "Zimone's Experiment",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 15,
+      "split_half_spearman": 0.9685,
+      "theta": -1.4004
+    },
+    "5ff4ef34-acb9-46c3-8530-f4b093807066": {
+      "anchored_score": 28.36,
+      "bt_ci95": [
+        21.97,
+        53.56
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.375,
+      "card": "Erdwal Illuminator",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 31,
+      "split_half_spearman": 0.9388,
+      "theta": -7.0287
+    },
+    "60fc89a1-cc6f-4a32-84c3-09abf7a4a1df": {
+      "anchored_score": 60.0,
+      "bt_ci95": [
+        55.13,
+        64.42
+      ],
+      "bucket": "mana_dork",
+      "bws_count_score": -0.25,
+      "card": "Brigid, Clachan's Heart // Brigid, Doun's Mind",
+      "n_bucket": 14,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 9,
+      "split_half_spearman": 0.8286,
+      "theta": -2.6461
+    },
+    "65d63518-3261-40b5-87b8-19c152b29ee3": {
+      "anchored_score": 59.04,
+      "bt_ci95": [
+        57.81,
+        62.47
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": 0.0,
+      "card": "Roiling Regrowth",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 16,
+      "split_half_spearman": 0.9685,
+      "theta": -2.1766
+    },
+    "66d4370e-19b9-4680-9b1e-a192537bc002": {
+      "anchored_score": 62.24,
+      "bt_ci95": [
+        60.78,
+        64.25
+      ],
+      "bucket": "utility_flex",
+      "bws_count_score": 0.125,
+      "card": "Omni-Changeling",
+      "n_bucket": 10,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 5,
+      "split_half_spearman": 0.8667,
+      "theta": 0.8179
+    },
+    "66e8f7f8-3a6d-46ba-837c-b9713ddf7f40": {
+      "anchored_score": 53.11,
+      "bt_ci95": [
+        48.7,
+        56.86
+      ],
+      "bucket": "mana_dork",
+      "bws_count_score": -0.375,
+      "card": "Silver Myr",
+      "n_bucket": 14,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 13,
+      "split_half_spearman": 0.8286,
+      "theta": -4.6883
+    },
+    "68954295-54e3-4303-a6bc-fc4547a4e3a3": {
+      "anchored_score": 81.57,
+      "bt_ci95": [
+        76.6,
+        85.39
+      ],
+      "bucket": "mana_dork",
+      "bws_count_score": 0.125,
+      "card": "Llanowar Elves",
+      "n_bucket": 14,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 3,
+      "split_half_spearman": 0.8286,
+      "theta": 3.7468
+    },
+    "6ad8011d-3471-4369-9d68-b264cc027487": {
+      "anchored_score": 92.79,
+      "bt_ci95": [
+        89.8,
+        93.66
+      ],
+      "bucket": "mana_rock",
+      "bws_count_score": 1.0,
+      "card": "Sol Ring",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": 0.9818,
+      "theta": 8.1257
+    },
+    "6ba0656f-e0d2-4735-9c66-3a00afa9fc23": {
+      "anchored_score": 51.59,
+      "bt_ci95": [
+        47.37,
+        56.1
+      ],
+      "bucket": "protection",
+      "bws_count_score": -0.875,
+      "card": "Koma, Cosmos Serpent",
+      "n_bucket": 13,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 11,
+      "split_half_spearman": 0.9066,
+      "theta": -3.5984
+    },
+    "6bd872b2-5c40-4e11-9a7f-0136a51b0642": {
+      "anchored_score": 65.98,
+      "bt_ci95": [
+        62.57,
+        71.84
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.25,
+      "card": "Hydroid Krasis",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 10,
+      "split_half_spearman": 0.9388,
+      "theta": 3.0115
+    },
+    "6c5b02eb-7829-436a-8555-fea200e4b67f": {
+      "anchored_score": 83.95,
+      "bt_ci95": [
+        73.83,
+        88.29
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": 0.75,
+      "card": "Oracle of Mul Daya",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 3,
+      "split_half_spearman": 0.9685,
+      "theta": 7.2414
+    },
+    "6d4e558e-9109-4918-a082-fdcbaffd516b": {
+      "anchored_score": 84.56,
+      "bt_ci95": [
+        71.3,
+        87.13
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.625,
+      "card": "Nature's Claim",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": 0.88,
+      "theta": 7.3899
+    },
+    "6d7be242-a072-40ce-b540-95880506cccd": {
+      "anchored_score": 53.34,
+      "bt_ci95": [
+        49.86,
+        60.41
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": -0.25,
+      "card": "Dispel",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 9,
+      "split_half_spearman": 0.9091,
+      "theta": -3.8587
+    },
+    "6f856f99-4cb4-479d-958d-964220965ed6": {
+      "anchored_score": 62.67,
+      "bt_ci95": [
+        59.14,
+        65.03
+      ],
+      "bucket": "utility_flex",
+      "bws_count_score": 0.0,
+      "card": "Wilderness Reclamation",
+      "n_bucket": 10,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 4,
+      "split_half_spearman": 0.8667,
+      "theta": 1.1009
+    },
+    "705509e9-a034-4a5a-9c65-66f58748b8a2": {
+      "anchored_score": 64.72,
+      "bt_ci95": [
+        61.56,
+        69.95
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": 0.25,
+      "card": "Harrow",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 14,
+      "split_half_spearman": 0.9685,
+      "theta": -0.0317
+    },
+    "7060f2c8-fca0-4b7a-bddf-37682f434596": {
+      "anchored_score": 36.93,
+      "bt_ci95": [
+        31.96,
+        44.49
+      ],
+      "bucket": "payoff_token",
+      "bws_count_score": -0.25,
+      "card": "Whirler Rogue",
+      "n_bucket": 9,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 7,
+      "split_half_spearman": 0.95,
+      "theta": -2.9841
+    },
+    "70dc830e-d05b-4fc7-88dd-879e140b3fbf": {
+      "anchored_score": 71.31,
+      "bt_ci95": [
+        68.42,
+        74.91
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.125,
+      "card": "Reality Shift",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 7,
+      "split_half_spearman": 0.88,
+      "theta": 2.7775
+    },
+    "755bd5d8-67f1-4f24-a4e8-d98edf2f2e03": {
+      "anchored_score": 61.85,
+      "bt_ci95": [
+        58.52,
+        72.48
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.5,
+      "card": "Finale of Revelation",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 12,
+      "split_half_spearman": 0.9388,
+      "theta": 1.9098
+    },
+    "7735eeba-693b-47e2-bd51-414379cf1016": {
+      "anchored_score": 82.55,
+      "bt_ci95": [
+        78.96,
+        87.79
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.75,
+      "card": "Beast Within",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 3,
+      "split_half_spearman": 0.88,
+      "theta": 6.6901
+    },
+    "77a9fac6-3c26-4456-9e0b-f5839a3dcae2": {
+      "anchored_score": 63.88,
+      "bt_ci95": [
+        59.11,
+        68.85
+      ],
+      "bucket": "protection",
+      "bws_count_score": 0.0,
+      "card": "Teyo, Lightshield Expert",
+      "n_bucket": 13,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 5,
+      "split_half_spearman": 0.9066,
+      "theta": 1.0261
+    },
+    "78826359-fe63-44ad-adc4-a17ffcd710e4": {
+      "anchored_score": 85.28,
+      "bt_ci95": [
+        76.96,
+        89.5
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": 0.75,
+      "card": "Nature's Lore",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": 0.9685,
+      "theta": 7.7469
+    },
+    "788a4896-3414-40bf-b391-d2efea2fb5f9": {
+      "anchored_score": 75.2,
+      "bt_ci95": [
+        67.54,
+        80.74
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": 0.375,
+      "card": "Springbloom Druid",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 7,
+      "split_half_spearman": 0.9685,
+      "theta": 3.9323
+    },
+    "7e26f0b7-20e6-46d5-8130-d98c14d6aa29": {
+      "anchored_score": 53.46,
+      "bt_ci95": [
+        49.88,
+        62.89
+      ],
+      "bucket": "lands",
+      "bws_count_score": -0.25,
+      "card": "Temple of Mystery",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 16,
+      "split_half_spearman": 0.9753,
+      "theta": -3.0571
+    },
+    "7e7d7f4d-2c22-4803-ba5e-5eb653c25b5e": {
+      "anchored_score": 68.9,
+      "bt_ci95": [
+        64.2,
+        73.31
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.0,
+      "card": "Aerial Extortionist",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 8,
+      "split_half_spearman": 0.88,
+      "theta": 1.9373
+    },
+    "814e321d-16fd-4f7b-a8d8-2b089be76f2c": {
+      "anchored_score": 74.26,
+      "bt_ci95": [
+        71.1,
+        81.49
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.5,
+      "card": "Resculpt",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 6,
+      "split_half_spearman": 0.88,
+      "theta": 3.8056
+    },
+    "81ba3a33-0e04-4f68-9a42-1dd717733b57": {
+      "anchored_score": 52.52,
+      "bt_ci95": [
+        45.67,
+        58.32
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": -0.75,
+      "card": "Lavinia, Azorius Renegade",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 10,
+      "split_half_spearman": 0.9091,
+      "theta": -4.1003
+    },
+    "82506e51-3fe1-446f-83c9-69e67583cefc": {
+      "anchored_score": 77.51,
+      "bt_ci95": [
+        70.02,
+        80.84
+      ],
+      "bucket": "protection",
+      "bws_count_score": 0.625,
+      "card": "Slip Out the Back",
+      "n_bucket": 13,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": 0.9066,
+      "theta": 6.1519
+    },
+    "826f17d1-3806-4579-8b1b-2082b7b03d69": {
+      "anchored_score": 49.29,
+      "bt_ci95": [
+        41.84,
+        55.24
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.375,
+      "card": "Vigorbloom Charm",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 21,
+      "split_half_spearman": 0.88,
+      "theta": -4.8889
+    },
+    "855353e2-b686-482a-b987-c6ae456f088c": {
+      "anchored_score": 48.67,
+      "bt_ci95": [
+        42.99,
+        55.9
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.5,
+      "card": "Whoosh!",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 23,
+      "split_half_spearman": 0.88,
+      "theta": -5.1063
+    },
+    "855a4837-7fc8-4b97-afbd-daa88e322c89": {
+      "anchored_score": 75.96,
+      "bt_ci95": [
+        72.24,
+        83.11
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": 0.5,
+      "card": "Walking Atlas",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 6,
+      "split_half_spearman": 0.9685,
+      "theta": 4.2222
+    },
+    "8973bd99-20f8-4867-90ef-50392147ee1b": {
+      "anchored_score": 86.27,
+      "bt_ci95": [
+        80.97,
+        89.77
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": 0.875,
+      "card": "Wood Elves",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": 0.9685,
+      "theta": 8.1187
+    },
+    "89f43e27-790b-4ca1-8ba7-0882b31e0783": {
+      "anchored_score": 43.51,
+      "bt_ci95": [
+        40.06,
+        49.93
+      ],
+      "bucket": "lands",
+      "bws_count_score": -0.5,
+      "card": "Temple of Enlightenment",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 19,
+      "split_half_spearman": 0.9753,
+      "theta": -6.2955
+    },
+    "8a83ecee-092b-456c-803f-a9aaa17c4da9": {
+      "anchored_score": 53.24,
+      "bt_ci95": [
+        48.65,
+        60.55
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": -0.375,
+      "card": "Exploration Broodship",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 21,
+      "split_half_spearman": 0.9685,
+      "theta": -4.3727
+    },
+    "8aed54cb-d1bb-45ad-adbe-38e55d84ff31": {
+      "anchored_score": 66.69,
+      "bt_ci95": [
+        63.34,
+        67.65
+      ],
+      "bucket": "utility_flex",
+      "bws_count_score": 0.375,
+      "card": "Silence",
+      "n_bucket": 10,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": 0.8667,
+      "theta": 3.7596
+    },
+    "8b52f30c-5e38-4333-88ab-901b37105b36": {
+      "anchored_score": 56.82,
+      "bt_ci95": [
+        53.68,
+        68.87
+      ],
+      "bucket": "mana_dork",
+      "bws_count_score": -0.25,
+      "card": "Copper Myr",
+      "n_bucket": 14,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 11,
+      "split_half_spearman": 0.8286,
+      "theta": -3.5876
+    },
+    "8b755881-a72d-4e21-a369-d2924eb4585a": {
+      "anchored_score": 67.63,
+      "bt_ci95": [
+        64.84,
+        70.61
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": 0.0,
+      "card": "Cultivate",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 10,
+      "split_half_spearman": 0.9685,
+      "theta": 1.0697
+    },
+    "8c34b089-aad1-476e-958a-3077bf1bbb51": {
+      "anchored_score": 76.89,
+      "bt_ci95": [
+        72.64,
+        81.04
+      ],
+      "bucket": "mana_rock",
+      "bws_count_score": 0.125,
+      "card": "Talisman of Curiosity",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 4,
+      "split_half_spearman": 0.9818,
+      "theta": 1.8293
+    },
+    "8e720216-a980-4a34-8aef-62ac3ef15a6e": {
+      "anchored_score": 49.27,
+      "bt_ci95": [
+        43.79,
+        55.53
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.375,
+      "card": "Leonin Relic-Warder",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 22,
+      "split_half_spearman": 0.88,
+      "theta": -4.8966
+    },
+    "93953926-a644-49bb-9b5a-4c8f19114c7e": {
+      "anchored_score": 68.98,
+      "bt_ci95": [
+        67.31,
+        76.12
+      ],
+      "bucket": "lands",
+      "bws_count_score": 0.625,
+      "card": "Demolition Field",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 8,
+      "split_half_spearman": 0.9753,
+      "theta": 1.9918
+    },
+    "95560508-7ac9-4be9-8a3f-3c7d5b52807b": {
+      "anchored_score": 80.73,
+      "bt_ci95": [
+        73.28,
+        83.68
+      ],
+      "bucket": "mana_rock",
+      "bws_count_score": 0.25,
+      "card": "Fellwar Stone",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 3,
+      "split_half_spearman": 0.9818,
+      "theta": 3.3483
+    },
+    "9a107e48-3d50-4941-95b1-10f2b29a4245": {
+      "anchored_score": 76.86,
+      "bt_ci95": [
+        72.34,
+        80.87
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.375,
+      "card": "Stroke of Midnight",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 4,
+      "split_half_spearman": 0.88,
+      "theta": 4.7101
+    },
+    "9df318b9-16c6-42f1-9f81-6f73ca01e5c1": {
+      "anchored_score": 54.71,
+      "bt_ci95": [
+        53.57,
+        55.81
+      ],
+      "bucket": "bounce_engine",
+      "bws_count_score": -1.0,
+      "card": "Stormfront Riders",
+      "n_bucket": 5,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 5,
+      "split_half_spearman": 1.0,
+      "theta": -5.1522
+    },
+    "9e774188-caa1-4b62-b9cc-547f8e444b7f": {
+      "anchored_score": 78.93,
+      "bt_ci95": [
+        66.9,
+        89.3
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.5,
+      "card": "Augur of Autumn",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 4,
+      "split_half_spearman": 0.9388,
+      "theta": 6.4673
+    },
+    "9f013b5d-fff0-4c50-8621-158b6dc34834": {
+      "anchored_score": 55.9,
+      "bt_ci95": [
+        51.74,
+        58.75
+      ],
+      "bucket": "protection",
+      "bws_count_score": -0.5,
+      "card": "Rhys, the Evermore",
+      "n_bucket": 13,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 9,
+      "split_half_spearman": 0.9066,
+      "theta": -1.9767
+    },
+    "a4630da0-fe9b-4ead-9621-eac4b7825c35": {
+      "anchored_score": 62.9,
+      "bt_ci95": [
+        56.89,
+        65.72
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": -0.5,
+      "card": "Wash Away",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 7,
+      "split_half_spearman": 0.9091,
+      "theta": -1.0261
+    },
+    "a5f5e71e-83a7-468d-829a-6392b764c76e": {
+      "anchored_score": 60.46,
+      "bt_ci95": [
+        57.21,
+        63.73
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.25,
+      "card": "Witness Protection",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 14,
+      "split_half_spearman": 0.88,
+      "theta": -1.0002
+    },
+    "a75445d3-1303-4bb5-89ad-26ea93fecd48": {
+      "anchored_score": 37.84,
+      "bt_ci95": [
+        31.89,
+        44.11
+      ],
+      "bucket": "lands",
+      "bws_count_score": -0.75,
+      "card": "Evolving Wilds",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 20,
+      "split_half_spearman": 0.9753,
+      "theta": -8.1375
+    },
+    "a7e97fa9-4b72-4548-b854-5be5f18a6f1a": {
+      "anchored_score": 60.4,
+      "bt_ci95": [
+        57.21,
+        67.61
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.125,
+      "card": "Disenchant",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 15,
+      "split_half_spearman": 0.88,
+      "theta": -1.0203
+    },
+    "a8fdbcdf-479d-4582-9ad5-9fbd4c740c29": {
+      "anchored_score": 51.6,
+      "bt_ci95": [
+        46.99,
+        57.52
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.25,
+      "card": "Spectral Sailor",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 20,
+      "split_half_spearman": 0.9388,
+      "theta": -0.8267
+    },
+    "a984db23-40ea-428d-829f-e944267280f8": {
+      "anchored_score": 88.27,
+      "bt_ci95": [
+        71.9,
+        90.17
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.625,
+      "card": "Faerie Mastermind",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": 0.9388,
+      "theta": 8.9584
+    },
+    "a99ce9db-9b7d-45a0-bee7-0875fc62ca48": {
+      "anchored_score": 67.65,
+      "bt_ci95": [
+        63.93,
+        73.64
+      ],
+      "bucket": "mana_dork",
+      "bws_count_score": 0.25,
+      "card": "Loot, the Nexus",
+      "n_bucket": 14,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 7,
+      "split_half_spearman": 0.8286,
+      "theta": -0.3777
+    },
+    "ab1cc360-b9de-48d9-9983-4dfe4a7d2a37": {
+      "anchored_score": 69.23,
+      "bt_ci95": [
+        65.12,
+        72.72
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": -0.125,
+      "card": "Arcane Denial",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 5,
+      "split_half_spearman": 0.9091,
+      "theta": 0.8487
+    },
+    "ab26fbe2-e808-48b9-8d0d-3fbb6c3d554f": {
+      "anchored_score": 56.83,
+      "bt_ci95": [
+        51.71,
+        66.86
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.375,
+      "card": "Narset, Parter of Veils",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 16,
+      "split_half_spearman": 0.9388,
+      "theta": 0.5701
+    },
+    "ab8d5f5c-1976-4f77-8ed2-8d28ee666741": {
+      "anchored_score": 98.51,
+      "bt_ci95": [
+        93.25,
+        100.0
+      ],
+      "bucket": "mana_dork",
+      "bws_count_score": 1.0,
+      "card": "Tireless Provisioner",
+      "n_bucket": 14,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": 0.8286,
+      "theta": 8.7652
+    },
+    "ac4277d7-d78a-4d6e-8d6d-11f9e56f8ae7": {
+      "anchored_score": 49.78,
+      "bt_ci95": [
+        44.23,
+        55.07
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.5,
+      "card": "Glorious Decay",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 19,
+      "split_half_spearman": 0.88,
+      "theta": -4.7175
+    },
+    "ac641490-ca14-48d7-8cc4-b69ce984befa": {
+      "anchored_score": 45.96,
+      "bt_ci95": [
+        37.53,
+        50.98
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.625,
+      "card": "Preordain",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 22,
+      "split_half_spearman": 0.9388,
+      "theta": -2.3308
+    },
+    "b0d639cb-71d4-454f-9dd6-89cd7a59b702": {
+      "anchored_score": 40.11,
+      "bt_ci95": [
+        32.83,
+        54.49
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.375,
+      "card": "Serene Sleuth",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 26,
+      "split_half_spearman": 0.9388,
+      "theta": -3.8926
+    },
+    "b1544f21-7e98-461b-aed5-e748b0168c52": {
+      "anchored_score": 91.59,
+      "bt_ci95": [
+        84.08,
+        92.29
+      ],
+      "bucket": "removal",
+      "bws_count_score": 1.0,
+      "card": "Swords to Plowshares",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": 0.88,
+      "theta": 9.8369
+    },
+    "b17ea905-0696-4e58-b564-557e87236e27": {
+      "anchored_score": 30.0,
+      "bt_ci95": [
+        30.0,
+        30.0
+      ],
+      "bucket": "board_wipe",
+      "bws_count_score": -1.0,
+      "card": "Fumigate",
+      "n_bucket": 2,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": null,
+      "theta": -1.2865
+    },
+    "b3d81980-76f2-44e2-b1c9-01e30c726312": {
+      "anchored_score": 75.72,
+      "bt_ci95": [
+        70.53,
+        77.73
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.25,
+      "card": "Loran of the Third Path",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 5,
+      "split_half_spearman": 0.88,
+      "theta": 4.3122
+    },
+    "b473e293-59e3-4e04-acf2-622604aeb25f": {
+      "anchored_score": 58.34,
+      "bt_ci95": [
+        52.03,
+        64.38
+      ],
+      "bucket": "lands",
+      "bws_count_score": -0.25,
+      "card": "Path of Ancestry",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 13,
+      "split_half_spearman": 0.9753,
+      "theta": -1.4704
+    },
+    "b49efbe8-e15b-4dc7-82de-970cbce92b79": {
+      "anchored_score": 57.87,
+      "bt_ci95": [
+        55.09,
+        61.55
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.125,
+      "card": "Noggle the Mind",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 16,
+      "split_half_spearman": 0.88,
+      "theta": -1.9028
+    },
+    "b628a39b-c923-473d-900a-1617f47ecb76": {
+      "anchored_score": 54.0,
+      "bt_ci95": [
+        46.3,
+        61.98
+      ],
+      "bucket": "mana_dork",
+      "bws_count_score": -0.25,
+      "card": "Selvala, Explorer Returned",
+      "n_bucket": 14,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 12,
+      "split_half_spearman": 0.8286,
+      "theta": -4.4245
+    },
+    "b8f566ea-8283-4afa-9ac8-737e26419283": {
+      "anchored_score": 58.49,
+      "bt_ci95": [
+        56.57,
+        61.51
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": -0.125,
+      "card": "Explore",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 18,
+      "split_half_spearman": 0.9685,
+      "theta": -2.386
+    },
+    "ba9e129d-a3cf-431c-93af-f2e4902d40a0": {
+      "anchored_score": 67.32,
+      "bt_ci95": [
+        65.39,
+        72.93
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": 0.375,
+      "card": "Whirlwind Denial",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 6,
+      "split_half_spearman": 0.9091,
+      "theta": 0.2836
+    },
+    "bdeb440d-a714-40e8-9038-f651e6ae45fb": {
+      "anchored_score": 65.25,
+      "bt_ci95": [
+        62.1,
+        67.29
+      ],
+      "bucket": "mana_rock",
+      "bws_count_score": -0.625,
+      "card": "Springleaf Drum",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 8,
+      "split_half_spearman": 0.9818,
+      "theta": -2.7814
+    },
+    "c0864adb-e9aa-40b6-91ff-a0646193e887": {
+      "anchored_score": 59.6,
+      "bt_ci95": [
+        55.57,
+        62.93
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.125,
+      "card": "Helpful Hunter",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 13,
+      "split_half_spearman": 0.9388,
+      "theta": 1.3072
+    },
+    "c2898bbd-82a4-4d26-b6ee-169b0ebe71b4": {
+      "anchored_score": 53.13,
+      "bt_ci95": [
+        48.04,
+        61.07
+      ],
+      "bucket": "removal",
+      "bws_count_score": -0.25,
+      "card": "Into the Roil",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 18,
+      "split_half_spearman": 0.88,
+      "theta": -3.5532
+    },
+    "c549b0fd-1e08-4873-952e-a14dc45a0fd2": {
+      "anchored_score": 56.72,
+      "bt_ci95": [
+        53.63,
+        59.16
+      ],
+      "bucket": "utility_flex",
+      "bws_count_score": -0.75,
+      "card": "Champion of Lambholt",
+      "n_bucket": 10,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 9,
+      "split_half_spearman": 0.8667,
+      "theta": -2.8268
+    },
+    "c63402b2-1f8c-4004-82d8-48ea26bfe3fc": {
+      "anchored_score": 65.84,
+      "bt_ci95": [
+        63.92,
+        71.29
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": 0.375,
+      "card": "Shimmerwilds Growth",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 12,
+      "split_half_spearman": 0.9685,
+      "theta": 0.3951
+    },
+    "c7b044c3-3cfa-407e-bf20-2875e8e04b7b": {
+      "anchored_score": 64.22,
+      "bt_ci95": [
+        60.61,
+        68.08
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.125,
+      "card": "Brazen Borrower // Petty Theft",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 11,
+      "split_half_spearman": 0.88,
+      "theta": 0.3098
+    },
+    "c8b143ad-43ec-4e0d-a440-e348daa31391": {
+      "anchored_score": 67.8,
+      "bt_ci95": [
+        60.79,
+        70.2
+      ],
+      "bucket": "protection",
+      "bws_count_score": 0.125,
+      "card": "Swiftfoot Boots",
+      "n_bucket": 13,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 4,
+      "split_half_spearman": 0.9066,
+      "theta": 2.5009
+    },
+    "c97361b5-af16-4a7b-af85-a429dbaf4ad2": {
+      "anchored_score": 57.86,
+      "bt_ci95": [
+        53.13,
+        63.82
+      ],
+      "bucket": "mana_rock",
+      "bws_count_score": -0.75,
+      "card": "Mind Stone",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 10,
+      "split_half_spearman": 0.9818,
+      "theta": -5.7067
+    },
+    "ca204b66-8d0c-431a-8d34-282f7c2d17da": {
+      "anchored_score": 78.21,
+      "bt_ci95": [
+        70.37,
+        81.29
+      ],
+      "bucket": "protection",
+      "bws_count_score": 0.75,
+      "card": "Lightning Greaves",
+      "n_bucket": 13,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": 0.9066,
+      "theta": 6.4167
+    },
+    "ca5d0a56-69c1-4bdb-95f0-af0dec3604a5": {
+      "anchored_score": 49.13,
+      "bt_ci95": [
+        41.58,
+        52.73
+      ],
+      "bucket": "mana_dork",
+      "bws_count_score": -0.75,
+      "card": "Steward of Valeron",
+      "n_bucket": 14,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 14,
+      "split_half_spearman": 0.8286,
+      "theta": -5.8682
+    },
+    "cc187110-1148-4090-bbb8-e205694a39f5": {
+      "anchored_score": 82.17,
+      "bt_ci95": [
+        78.06,
+        85.1
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": 0.625,
+      "card": "Counterspell",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": 0.9091,
+      "theta": 4.6824
+    },
+    "cf14d4e5-5965-45ad-97f7-26facf2884b5": {
+      "anchored_score": 67.6,
+      "bt_ci95": [
+        63.89,
+        73.62
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": 0.375,
+      "card": "Fertile Ground",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 11,
+      "split_half_spearman": 0.9685,
+      "theta": 1.0572
+    },
+    "d1ec1e4e-faa6-4afc-9e00-a3327105c11b": {
+      "anchored_score": 54.54,
+      "bt_ci95": [
+        48.27,
+        62.03
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.125,
+      "card": "Wavesifter",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 18,
+      "split_half_spearman": 0.9388,
+      "theta": -0.043
+    },
+    "d4ec0df9-a4a3-48cf-a0aa-b1aea5c49142": {
+      "anchored_score": 71.24,
+      "bt_ci95": [
+        69.19,
+        71.64
+      ],
+      "bucket": "utility_flex",
+      "bws_count_score": 1.0,
+      "card": "Clever Impersonator",
+      "n_bucket": 10,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 1,
+      "split_half_spearman": 0.8667,
+      "theta": 6.7634
+    },
+    "d5ad26cc-2bdb-46b7-b8bf-dd099d5fa09b": {
+      "anchored_score": 83.01,
+      "bt_ci95": [
+        73.57,
+        87.83
+      ],
+      "bucket": "lands",
+      "bws_count_score": 0.625,
+      "card": "Adarkar Wastes",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": 0.9753,
+      "theta": 6.5579
+    },
+    "d683d985-9888-4d21-8b5f-69e69ce4a03b": {
+      "anchored_score": 46.55,
+      "bt_ci95": [
+        42.93,
+        55.03
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": -0.625,
+      "card": "Path to Exile",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 24,
+      "split_half_spearman": 0.9685,
+      "theta": -6.9003
+    },
+    "d740dbd9-8e90-4121-8d53-c6ddf5178d58": {
+      "anchored_score": 65.95,
+      "bt_ci95": [
+        61.1,
+        72.84
+      ],
+      "bucket": "removal",
+      "bws_count_score": 0.375,
+      "card": "Chomping Changeling",
+      "n_bucket": 24,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 10,
+      "split_half_spearman": 0.88,
+      "theta": 0.9127
+    },
+    "d99e8f94-4a8a-42a1-b5d0-2b08cacb8676": {
+      "anchored_score": 68.48,
+      "bt_ci95": [
+        66.52,
+        73.25
+      ],
+      "bucket": "bounce_engine",
+      "bws_count_score": -0.25,
+      "card": "Fleetfoot Panther",
+      "n_bucket": 5,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 4,
+      "split_half_spearman": 1.0,
+      "theta": -1.8195
+    },
+    "d9a10971-f32b-4978-952d-fed0a5bc9e36": {
+      "anchored_score": 60.29,
+      "bt_ci95": [
+        54.15,
+        66.53
+      ],
+      "bucket": "lands",
+      "bws_count_score": -0.125,
+      "card": "Krosan Verge",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 12,
+      "split_half_spearman": 0.9753,
+      "theta": -0.834
+    },
+    "da35de40-6fde-4018-bda8-b0ae91ed872a": {
+      "anchored_score": 49.05,
+      "bt_ci95": [
+        44.6,
+        53.81
+      ],
+      "bucket": "payoff_token",
+      "bws_count_score": 0.0,
+      "card": "Kinbinding",
+      "n_bucket": 9,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 5,
+      "split_half_spearman": 0.95,
+      "theta": 0.1869
+    },
+    "dcb7e046-f01b-497c-88e5-57794eb30ce5": {
+      "anchored_score": 76.27,
+      "bt_ci95": [
+        72.2,
+        85.54
+      ],
+      "bucket": "lands",
+      "bws_count_score": 0.75,
+      "card": "Canopy Vista",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 5,
+      "split_half_spearman": 0.9753,
+      "theta": 4.3653
+    },
+    "de1316f2-1cca-4ac4-aead-0fd8b4036d88": {
+      "anchored_score": 33.4,
+      "bt_ci95": [
+        25.32,
+        49.29
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.5,
+      "card": "Shimmer Dragon",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 29,
+      "split_half_spearman": 0.9388,
+      "theta": -5.6824
+    },
+    "de6d0248-79f6-48df-bdca-8ce207b2ec08": {
+      "anchored_score": 54.6,
+      "bt_ci95": [
+        50.28,
+        65.35
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": -0.25,
+      "card": "Dawntreader Elk",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 20,
+      "split_half_spearman": 0.9685,
+      "theta": -3.8591
+    },
+    "e018773f-95b3-49a3-9674-6f04ddef2092": {
+      "anchored_score": 64.52,
+      "bt_ci95": [
+        62.66,
+        68.83
+      ],
+      "bucket": "mana_rock",
+      "bws_count_score": -0.25,
+      "card": "Azorius Signet",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 9,
+      "split_half_spearman": 0.9818,
+      "theta": -3.069
+    },
+    "e3afc704-220f-498f-9eaa-0821b17dc24c": {
+      "anchored_score": 78.07,
+      "bt_ci95": [
+        71.7,
+        79.92
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": 0.375,
+      "card": "Sakura-Tribe Elder",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 4,
+      "split_half_spearman": 0.9685,
+      "theta": 5.0189
+    },
+    "e521322b-0e83-458c-8936-7021a80ee279": {
+      "anchored_score": 48.67,
+      "bt_ci95": [
+        44.96,
+        56.05
+      ],
+      "bucket": "lands",
+      "bws_count_score": -0.375,
+      "card": "Temple of Plenty",
+      "n_bucket": 21,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 18,
+      "split_half_spearman": 0.9753,
+      "theta": -4.6169
+    },
+    "e5fcc5d7-6a60-4a5b-9d02-6c30041a95b9": {
+      "anchored_score": 73.18,
+      "bt_ci95": [
+        70.04,
+        78.22
+      ],
+      "bucket": "mana_rock",
+      "bws_count_score": 0.375,
+      "card": "Talisman of Unity",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 6,
+      "split_half_spearman": 0.9818,
+      "theta": 0.3602
+    },
+    "e6555cca-e608-4c87-b835-9cd47fd1f543": {
+      "anchored_score": 83.16,
+      "bt_ci95": [
+        69.1,
+        87.84
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.5,
+      "card": "Tireless Tracker",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 3,
+      "split_half_spearman": 0.9388,
+      "theta": 7.5971
+    },
+    "e8d20361-d9b7-4f9c-8ec5-3ac7c460dcb2": {
+      "anchored_score": 76.94,
+      "bt_ci95": [
+        69.41,
+        78.45
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": 0.25,
+      "card": "Horizon Explorer",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 5,
+      "split_half_spearman": 0.9685,
+      "theta": 4.5925
+    },
+    "e8d6084b-9b72-438e-a30a-851b888f3e4d": {
+      "anchored_score": 83.52,
+      "bt_ci95": [
+        79.28,
+        85.57
+      ],
+      "bucket": "bounce_engine",
+      "bws_count_score": 0.25,
+      "card": "Whitemane Lion",
+      "n_bucket": 5,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 2,
+      "split_half_spearman": 1.0,
+      "theta": 1.8195
+    },
+    "ea91be73-40f5-461a-bb39-d60216829a53": {
+      "anchored_score": 66.94,
+      "bt_ci95": [
+        63.27,
+        81.01
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.875,
+      "card": "Lead the Stampede",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 9,
+      "split_half_spearman": 0.9388,
+      "theta": 3.2682
+    },
+    "f088817a-570d-4480-bc59-f2ad6675a71b": {
+      "anchored_score": 56.84,
+      "bt_ci95": [
+        54.54,
+        59.4
+      ],
+      "bucket": "utility_flex",
+      "bws_count_score": -0.375,
+      "card": "Tromell, Seymour's Butler",
+      "n_bucket": 10,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 8,
+      "split_half_spearman": 0.8667,
+      "theta": -2.7465
+    },
+    "f30aa897-7027-47e7-ae58-73cbc448c1f0": {
+      "anchored_score": 49.14,
+      "bt_ci95": [
+        44.54,
+        53.99
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": -0.625,
+      "card": "Environmental Scientist",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 22,
+      "split_half_spearman": 0.9685,
+      "theta": -5.9232
+    },
+    "f36d1d8b-8303-44a9-ab56-531931641ea2": {
+      "anchored_score": 39.34,
+      "bt_ci95": [
+        35.46,
+        44.2
+      ],
+      "bucket": "land_ramp",
+      "bws_count_score": -1.0,
+      "card": "Academy Manufactor",
+      "n_bucket": 25,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 25,
+      "split_half_spearman": 0.9685,
+      "theta": -9.6286
+    },
+    "f43e36ea-6bf5-45bd-a4ad-cc507ae45641": {
+      "anchored_score": 59.9,
+      "bt_ci95": [
+        56.33,
+        64.53
+      ],
+      "bucket": "counterspell",
+      "bws_count_score": -0.125,
+      "card": "Quandrix Charm",
+      "n_bucket": 11,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 8,
+      "split_half_spearman": 0.9091,
+      "theta": -1.9144
+    },
+    "f633c16d-d943-421c-ad18-af35db9ec9fc": {
+      "anchored_score": 56.45,
+      "bt_ci95": [
+        52.28,
+        63.41
+      ],
+      "bucket": "payoff_token",
+      "bws_count_score": 0.25,
+      "card": "Primeval Bounty",
+      "n_bucket": 9,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 4,
+      "split_half_spearman": 0.95,
+      "theta": 2.1241
+    },
+    "f84d1291-1f82-4b67-a26e-b79624b4ce1d": {
+      "anchored_score": 53.44,
+      "bt_ci95": [
+        47.52,
+        62.11
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.125,
+      "card": "Cloudblazer",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 19,
+      "split_half_spearman": 0.9388,
+      "theta": -0.3356
+    },
+    "f8640899-2458-40f2-98a3-35c402ee9a7a": {
+      "anchored_score": 57.66,
+      "bt_ci95": [
+        51.98,
+        61.99
+      ],
+      "bucket": "payoff_token",
+      "bws_count_score": 0.125,
+      "card": "Jolrael, Mwonvuli Recluse",
+      "n_bucket": 9,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 3,
+      "split_half_spearman": 0.95,
+      "theta": 2.4407
+    },
+    "f8b17b89-26ce-4208-874a-9e1d66514640": {
+      "anchored_score": 69.99,
+      "bt_ci95": [
+        63.73,
+        82.08
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": 0.5,
+      "card": "Dig Through Time",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 7,
+      "split_half_spearman": 0.9388,
+      "theta": 4.0805
+    },
+    "fb60739e-1dc3-481d-a056-ad72e665c680": {
+      "anchored_score": 51.68,
+      "bt_ci95": [
+        50.34,
+        53.36
+      ],
+      "bucket": "utility_flex",
+      "bws_count_score": -1.0,
+      "card": "Rite of Replication",
+      "n_bucket": 10,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 10,
+      "split_half_spearman": 0.8667,
+      "theta": -6.1545
+    },
+    "ffc95093-24a2-4616-a44a-24788e8df9c8": {
+      "anchored_score": 39.3,
+      "bt_ci95": [
+        31.18,
+        50.69
+      ],
+      "bucket": "card_advantage",
+      "bws_count_score": -0.375,
+      "card": "Trinket Mage",
+      "n_bucket": 33,
+      "passes_present": [
+        1,
+        2
+      ],
+      "rank": 27,
+      "split_half_spearman": 0.9388,
+      "theta": -4.1085
+    }
+  },
+  "n_buckets_fitted": 12,
+  "n_cards": 178,
+  "schema": "rating-v4-stage2-bws-summary-1",
+  "source_file": "bws_fit_results.json",
+  "source_sha256": "813cf85ba663c222b7fb2b3110e991d503715633ddfb885cccedd42b60eb21c0"
+}

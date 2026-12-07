@@ -1,0 +1,76 @@
+{
+  "schema": "rating-v4-final-run-log-1",
+  "phase": "fullrun",
+  "date": "2026-12-07",
+  "inputs_freeze_commit": "44ed58abc828e8ec928f35c21fd85f0b57db554e",
+  "manifest_sha256": "a75bec6c46b9f73ed2d5ba2a52587ff72c864d7eb04c46a1c3259812fe6b948b",
+  "retest_manifest_sha256": "ef11c53ed21399313998d05a9bbfe95b79be3ec74cee059343ee11183be1b495",
+  "pre_run_protocol_comment": "https://github.com/moeendres-png/commander-playtest-lab/issues/2108#issuecomment-7447368183",
+  "outputs_dirs": {
+    "fullrun": "data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/raterdir",
+    "retest": "data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/retestdir",
+    "archived_invalid_first_attempts": "data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/ungueltig_versuch1"
+  },
+  "freeze_checksum_files": {
+    "fullrun_174": {
+      "path": "data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/SHA256SUMS_freeze",
+      "sha256": "c2a50255f3a58ff54b1b39531e2028d874c91ddb67cb143cc38f72cf02de0a9a"
+    },
+    "retest_18": {
+      "path": "data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/SHA256SUMS_retest_freeze",
+      "sha256": "e334092676c63483e2527b068cf043c6e0f9536a9a70eada13fc41cdbb914792"
+    },
+    "all_192": {
+      "path": "data/research/chulane_rubric_v4_20261204/final/fullrun/fullrun_run/SHA256SUMS_all_192_freeze",
+      "sha256": "a90c63a4ac5dd63ac7df541d4d4ab319804808eded65b4421d961a3b10d6b347"
+    }
+  },
+  "archived_invalid_attempts": {
+    "output_fullrun_R2_13.jsonl": "963dede9a8c4c52e80fa27055ef4f86e7c40fb71711603a65132e153ec78acb7",
+    "output_fullrun_R3_33.jsonl": "8c4db3eefe886531bd157873e9e2262071ee35767e5b16b9539d4212eb6ba058",
+    "output_fullrun_R3_9.jsonl": "0e2ce0efd0cae7650ed02dc705097e4ea69586a30aba4c7b0b655fdaa61157b4"
+  },
+  "panel_declaration": "Three independent high-tier panel raters (R1, R2, R3) with separate randomized batch compositions and orders. R1:1-58, R2:1-47 (waves 1-9, session 1) and R2:48-58, R3:1-23 (waves 10-12, session 2) ran in model family A; R3:24-47 (waves 13-14, session 3) and R3:48-58 plus all 18 retest batches R1:1-6, R2:1-6, R3:1-6 (waves 15-17, session 4) ran in model family B. Exact session identifiers live only in dated #2108 comments.",
+  "environment_limits": [
+    "Subagent transcripts are not materialized in the repository (UNKNOWN).",
+    "Filesystem atime guard-check is not evaluable on this VM filesystem (UNKNOWN).",
+    "Blindness rests on isolated opaque staging directories, disabled MCP/subagent tools, 0 reference/popularity hits, 0 guide anchor leaks, and 100% verbatim rule quotes (indication, not cryptographic proof)."
+  ],
+  "a8_abweichungen": [
+    {
+      "id": "r2_13_invalid_oracle_id_rerun",
+      "when": "wave_6_to_7a_before_evaluation",
+      "description": "R2:13 attempt 1 failed blind validation due to a transcribed oracle_id typo; archived unchanged in ungueltig_versuch1/output_fullrun_R2_13.jsonl and rerun blindly in wave 7a without inspecting scores."
+    },
+    {
+      "id": "wave_7a_quota_interruption_r2_24_25",
+      "when": "wave_7a_before_output_creation",
+      "description": "R2:24 and R2:25 were aborted by a usage limit before writing any output files; started cleanly in wave 8."
+    },
+    {
+      "id": "session_handover_wave_10",
+      "when": "before_start_of_wave_10",
+      "description": "Predecessor session ended at quota after wave 9 (105/174); new session of the same model family A took over from wave 10 (R2:48-58, R3:1-23) with byte-identical frozen inputs, declared in advance in #2108 comment 7465918180."
+    },
+    {
+      "id": "r3_9_ref_pop_false_positive_rerun",
+      "when": "wave_11_to_12_before_evaluation",
+      "description": "R3:9 attempt 1 triggered REF_POP_RE on the phrase replay rate (substring play rate); archived unchanged in ungueltig_versuch1/output_fullrun_R3_9.jsonl and rerun blindly in wave 12 without inspecting scores."
+    },
+    {
+      "id": "model_family_change_wave_13_r3_and_retest",
+      "when": "before_start_of_wave_13",
+      "description": "Predecessor session terminated during wave 13 (0 outputs adopted); new session of model family B took over R3:24-47 (waves 13-14) and a subsequent session of model family B completed R3:48-58 (wave 15) and all 18/18 retest batches (waves 16-17), declared in advance in #2108 comments 7466548165 and 7479866572. Session/family splits are reported alongside G2/G3 and G4."
+    },
+    {
+      "id": "r3_33_invalid_oracle_id_rerun",
+      "when": "wave_13_before_evaluation",
+      "description": "R3:33 attempt 1 failed blind validation due to a transcribed oracle_id typo on line 2; archived unchanged in ungueltig_versuch1/output_fullrun_R3_33.jsonl and rerun blindly in wave 13 without inspecting scores."
+    },
+    {
+      "id": "wave_15_env_restart_before_output",
+      "when": "wave_15_before_output_creation",
+      "description": "Environment restarted during initial wave 15 launch before any output.jsonl was written (0/11 files written); all 11/11 instances were launched cleanly afterward with 0 retries."
+    }
+  ]
+}

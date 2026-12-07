@@ -123,6 +123,120 @@ const StudioKartenverstaendnis = (() => {
     }
   }
 
-  return { box, fill };
+  // Rating v4.1 detail box (4-layer architecture, #2108): primary H_hol (5-step, URTEIL) + descriptive zone,
+  // separate N_risk badge, context_mode tag, M2 arbitration review, transparent G_ref/G_nodbl reference block,
+  // K1-K5 + N_risk criteria with R1-R3 values, honest UNKNOWN panel label, and optional Stage-2 overlays.
+  function boxV4(h, detail) {
+    if (!detail || detail.anzeigen === false) return null;
+    const title = detail.name || "Kartenverständnis v4.1 (Modellurteil)";
+    const out = h("div", { class: "layer understanding-detail understanding-v4-detail" },
+      h("h3", {}, title, " ", h("span", { class: "zahl-klasse zahl-urteil" }, "Modellurteil")));
+    out.append(h("p", { class: "understanding-note" }, `${detail.hinweis || "Modellurteil, keine Spielstärke"}.`));
+    if (detail.verfuegbar !== true) {
+      out.append(h("p", {}, `${title} nicht verfügbar: ${detail.grund || "kein Grund geliefert"}.`));
+      return out;
+    }
+    const origin = detail.herkunft || {};
+    out.append(h("p", { class: "understanding-origin" },
+      `Quelle: Rubrik ${origin.version || UNKNOWN} (${origin.rubric || UNKNOWN}) · Panel: ${origin.n_rater != null ? `${num(origin.n_rater)} Rater` : UNKNOWN} · Kohorte: ${detail.kohorte || UNKNOWN}`));
+    if (detail.kalibration_hinweis) out.append(h("p", { class: "understanding-note v4-calibration-note" }, detail.kalibration_hinweis));
+    if (detail.panel_hinweis) out.append(h("p", { class: "understanding-note v4-panel-note" }, detail.panel_hinweis));
+    if (detail.bewertet !== true) {
+      out.append(h("p", { class: "understanding-unrated" }, "Diese Karte ist im v4.1-Datensatz nicht bewertet: alle Werte sind unbekannt, nicht 0."));
+      return out;
+    }
+    const pri = detail.primaer || {};
+    const risk = detail.risiko || {};
+    const ctx = detail.kontext || {};
+    const badges = [
+      pri.band ? h("span", { class: "badge v4-band", title: pri.band_text || pri.band }, pri.band_text || `Zone ${pri.band}`) : null,
+      pri.marke ? h("span", { class: pri.marke === "unscharf" ? "badge warn v4-marke" : "badge v4-marke" }, pri.marke_text || pri.marke) : null,
+      risk.band ? h("span", { class: (risk.band === "hoch" || risk.band === "sehr_hoch") ? "badge warn v4-risk" : "badge v4-risk" }, `${risk.band_text || risk.band} (N_risk ${score(risk.zahl ? risk.zahl.wert : 0)})`) : null,
+      ctx.mode && ctx.mode !== "standalone" ? h("span", { class: ctx.mode === "paket_abhaengig" ? "badge warn v4-context" : "badge v4-context" }, ctx.text || ctx.mode) : null,
+      ctx.game_changer === true ? h("span", { class: "badge v4-gc" }, "Game Changer (Bracket 3: max. 3)") : null,
+    ].filter(Boolean);
+    const rVals = pri.einzelrater ? `R1 ${score(pri.einzelrater.R1)} / R2 ${score(pri.einzelrater.R2)} / R3 ${score(pri.einzelrater.R3)}` : UNKNOWN;
+    out.append(h("p", { class: "understanding-v4-primary" },
+      h("b", {}, `Primärwert H_hol: ${pri.zahl ? score(pri.zahl.wert) : UNKNOWN}`),
+      ` (5er-Schritt · Spanne ${pri.spannweite != null ? score(pri.spannweite) : UNKNOWN} · ${rVals})`));
+    if (badges.length) out.append(h("p", { class: "understanding-v4-badges" }, ...badges));
+    if (Array.isArray(ctx.subpackage_tags) && ctx.subpackage_tags.length) {
+      out.append(h("p", { class: "understanding-note v4-tags" }, `Sub-Paket-/Klassen-Tags: ${ctx.subpackage_tags.join(", ")}.`));
+    }
+    const arb = detail.schiedslauf && detail.schiedslauf.review ? detail.schiedslauf.review : null;
+    if (arb) {
+      const warn = arb.decision === "keep_manual_flagged" || (Array.isArray(arb.flagged_raters) && arb.flagged_raters.length > 0);
+      out.append(h("p", { class: "v4-arbitration-detail" },
+        h("span", { class: warn ? "badge warn v4-arb" : "badge v4-arb" }, `Schiedslauf M2: ${arb.decision || "geprüft"}`),
+        arb.flagged_raters && arb.flagged_raters.length ? ` (markiert: ${arb.flagged_raters.join(", ")})` : "",
+        arb.rationale ? ` — ${arb.rationale}` : ""));
+    }
+    if (Array.isArray(detail.claim_audit_befunde) && detail.claim_audit_befunde.length) {
+      out.append(h("ul", { class: "v4-claim-audit" }, detail.claim_audit_befunde.map((f) =>
+        h("li", {}, h("span", { class: "badge warn" }, `${f.audit_id} (${f.rater}): ${f.verdict}`), ` ${f.reason || ""}`))));
+    }
+    const score2 = (value) => (typeof StudioUI !== "undefined" ? StudioUI.numFlex(value, 2) : String(value));
+    const ref = detail.referenz_formeln;
+    if (ref) {
+      out.append(h("details", { class: "v4-ref-formulas" },
+        h("summary", {}, `Referenzformeln & Audit-Werte: G_ref ${score2(ref.G_ref)} (H_ref ${num(ref.H_ref)}, Zone ${ref.band_ref}) · G_nodbl ${score2(ref.G_nodbl)} · Δ(H_hol − G_ref) ${score2(ref.konsistenz_delta)}`),
+        h("p", { class: "understanding-note" },
+          `Präregistrierte v4-Formel G_ref = ${score2(ref.G_ref)} (vor Schiedslauf ${score2(ref.G_ref_pre)}, roh ${score2(ref.G_raw)}, Spanne ${score2(ref.spannweite)}, Marke ${ref.marke}). `
+          + `Entdoppelte Referenzformel G_nodbl = ${score2(ref.G_nodbl)} (ohne N_risk-Doppelabzug). `
+          + (ref.konsistenz_flag_gt12 ? "Hinweis: |H_hol − G_ref| > 12 Punkte (Doppelbestrafungs-Divergenz)." : ""))));
+    }
+    const BKT_DE = { board_wipe: "Massenremoval", bounce_engine: "Bounce-Motor", card_advantage: "Kartenvorteil", counterspell: "Gegenzauber", land_ramp: "Land-Ramp", lands: "Länder", mana_dork: "Mana-Kreaturen", mana_rock: "Mana-Artefakte", payoff_token: "Token / Payoff", protection: "Schutz", removal: "Einzelremoval", utility_flex: "Flex / Nützlichkeit" };
+    const ROLE_DE = { core_enabler: "Kern-Enabler", strong_payoff: "Starker Payoff", moderate_boost: "Moderater Schub", minimal_change: "Kaum Änderung" };
+    if (detail.schicht2_kontext) {
+      const s2c = detail.schicht2_kontext;
+      const d = typeof s2c.delta_H_ctx_vs_standalone === "number" ? `${s2c.delta_H_ctx_vs_standalone > 0 ? "+" : ""}${score(s2c.delta_H_ctx_vs_standalone)}` : UNKNOWN;
+      const pTxt = Array.isArray(s2c.H_ctx_passes) ? ` (Pässe: ${s2c.H_ctx_passes.join(" / ")})` : "";
+      out.append(h("p", { class: "v4-stage2-context" },
+        h("span", { class: "badge v4-ctx-pill" }, "Schicht 2: Kontext-Add-on (Clue-/Token-Paket)"),
+        ` H_ctx ${score(s2c.H_ctx_median)}${pTxt} · Δ vs. Standalone ${d} · K3_ctx ${score(s2c.K3_ctx_median)} · Rolle: ${ROLE_DE[s2c.depends_on_package] || s2c.depends_on_package || UNKNOWN} (n=${num(s2c.n_passes || 0)}). Standalone-Wert bleibt unverändert.`));
+    }
+    if (detail.schicht2_bws) {
+      const s2b = detail.schicht2_bws;
+      const bLabel = BKT_DE[s2b.bucket] || s2b.bucket || UNKNOWN;
+      const ciTxt = Array.isArray(s2b.bt_ci95) && s2b.bt_ci95.length === 2 ? ` · 95%-KI [${score(s2b.bt_ci95[0])}; ${score(s2b.bt_ci95[1])}]` : "";
+      const rhoTxt = typeof s2b.split_half_spearman === "number" ? ` · Split-Half ρ = ${typeof StudioUI !== "undefined" ? StudioUI.num(s2b.split_half_spearman, 3) : String(s2b.split_half_spearman)}` : "";
+      out.append(h("p", { class: "v4-stage2-bws" },
+        h("span", { class: "badge v4-bws-pill" }, `Schicht 2: Slot-BWS (${bLabel})`),
+        ` Platz ${s2b.rank != null ? num(s2b.rank) : UNKNOWN}/${s2b.n_bucket != null ? num(s2b.n_bucket) : UNKNOWN} · BT-Anker ${s2b.anchored_score != null ? score(s2b.anchored_score) : UNKNOWN}${ciTxt} · θ ${s2b.theta != null ? score2(s2b.theta) : UNKNOWN}${rhoTxt}.`));
+    }
+    const rows = (detail.kriterien || []).map((entry) => {
+      const er = entry.einzelrater ? `${score(entry.einzelrater.R1)} / ${score(entry.einzelrater.R2)} / ${score(entry.einzelrater.R3)}` : UNKNOWN;
+      return h("tr", { "data-kriterium": entry.kriterium },
+        h("th", { scope: "row" }, `${entry.kriterium} ${entry.name}`),
+        StudioZahl.zelle(h, entry.zahl || null, "URTEIL", { class: "num" }, { kompakt: true }),
+        h("td", { class: "num nowrap" }, er),
+        h("td", { class: entry.notiz ? "" : "unknown" }, entry.notiz || UNKNOWN));
+    });
+    out.append(h("div", { class: "table-wrap" }, h("table", { class: "understanding-criteria understanding-v4-criteria" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Kriterium"), h("th", {}, "Median"), h("th", {}, "R1 / R2 / R3"), h("th", {}, "Notiz"))),
+      h("tbody", {}, rows))));
+    if (detail.streuung) out.append(h("p", { class: "understanding-spread" }, `Streuung: ${detail.streuung.text} (${detail.streuung.art}).`));
+    if (detail.rauschgate && typeof detail.rauschgate.punkte === "number") out.append(h("p", { class: "understanding-gate" }, `${detail.rauschgate.text}.`));
+    if (detail.vertrauen) out.append(h("p", {}, `Rater-Vertrauen (Selbstauskunft): ${CONFIDENCE[detail.vertrauen] || detail.vertrauen}.`));
+    out.append(h("h4", {}, "Begründung des Raters"),
+      h("p", { class: detail.begruendung ? "" : "unknown" }, detail.begruendung || UNKNOWN));
+    if (detail.unsicherheit) out.append(h("p", { class: "muted" }, `Offene Unsicherheit: ${detail.unsicherheit}`));
+    out.append(h("h4", {}, detail.regelclaims_titel || CLAIMS_HEADING),
+      h("p", { class: "understanding-note claims-note" }, `${detail.regelclaims_hinweis || CLAIMS_NOTE}.`),
+      ...claimNodes(h, detail.regelclaims, []));
+    return out;
+  }
+
+  async function fillV4(into, h, api, cardId, commander) {
+    try {
+      const detail = await api(`/api/cards/${encodeURIComponent(cardId)}/understanding/v4?commander=${encodeURIComponent(commander)}`);
+      const node = boxV4(h, detail);
+      into.replaceChildren(...(node ? [node] : []));
+    } catch (error) {
+      into.replaceChildren(h("p", { class: "muted" }, `Kartenverständnis v4.1 nicht ladbar: ${typeof StudioUI !== "undefined" ? StudioUI.germanError(error) : String(error)}`));
+    }
+  }
+
+  return { box, fill, boxV4, fillV4 };
 })();
 if (typeof module !== "undefined") module.exports = StudioKartenverstaendnis;

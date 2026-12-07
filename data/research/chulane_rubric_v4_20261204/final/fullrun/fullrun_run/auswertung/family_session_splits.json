@@ -1,0 +1,357 @@
+{
+  "schema": "rating-v4-final-splits-1",
+  "r1_r2_session_split_all_922": {
+    "R2_1_47_session1_familyA": {
+      "n": 752,
+      "mad": 3.145,
+      "mean_diff_b_minus_a": -0.268,
+      "jump15_n": 4,
+      "jump15_rate": 0.0053,
+      "spearman": 0.9741,
+      "icc21": 0.9829
+    },
+    "R2_48_58_session2_familyA": {
+      "n": 170,
+      "mad": 3.088,
+      "mean_diff_b_minus_a": 0.565,
+      "jump15_n": 1,
+      "jump15_rate": 0.0059,
+      "spearman": 0.9759,
+      "icc21": 0.9843
+    },
+    "all_922": {
+      "n": 922,
+      "mad": 3.135,
+      "mean_diff_b_minus_a": -0.114,
+      "jump15_n": 5,
+      "jump15_rate": 0.0054,
+      "spearman": 0.9746,
+      "icc21": 0.9832
+    }
+  },
+  "r1_r2_session_split_non_anchors_906": {
+    "R2_1_47": {
+      "n": 739,
+      "mad": 3.178,
+      "mean_diff_b_minus_a": -0.27,
+      "jump15_n": 4,
+      "jump15_rate": 0.0054,
+      "spearman": 0.9731,
+      "icc21": 0.9817
+    },
+    "R2_48_58": {
+      "n": 167,
+      "mad": 3.114,
+      "mean_diff_b_minus_a": 0.578,
+      "jump15_n": 1,
+      "jump15_rate": 0.006,
+      "spearman": 0.9746,
+      "icc21": 0.9825
+    }
+  },
+  "r3_model_family_split_all_922": {
+    "R3_1_23_familyA": {
+      "R1_R3": {
+        "n": 368,
+        "mad": 3.0,
+        "mean_diff_b_minus_a": 0.059,
+        "jump15_n": 0,
+        "jump15_rate": 0.0,
+        "spearman": 0.9769,
+        "icc21": 0.9856
+      },
+      "R2_R3": {
+        "n": 368,
+        "mad": 3.1,
+        "mean_diff_b_minus_a": 0.131,
+        "jump15_n": 3,
+        "jump15_rate": 0.0082,
+        "spearman": 0.98,
+        "icc21": 0.9834
+      },
+      "panel_icc21": 0.9839
+    },
+    "R3_24_58_familyB": {
+      "R1_R3": {
+        "n": 554,
+        "mad": 3.012,
+        "mean_diff_b_minus_a": -0.313,
+        "jump15_n": 3,
+        "jump15_rate": 0.0054,
+        "spearman": 0.9757,
+        "icc21": 0.9849
+      },
+      "R2_R3": {
+        "n": 554,
+        "mad": 3.131,
+        "mean_diff_b_minus_a": -0.17,
+        "jump15_n": 3,
+        "jump15_rate": 0.0054,
+        "spearman": 0.9738,
+        "icc21": 0.982
+      },
+      "panel_icc21": 0.9834
+    }
+  },
+  "r3_model_family_split_non_anchors_906": {
+    "R3_1_23_familyA": {
+      "R1_R3": {
+        "n": 363,
+        "mad": 3.02,
+        "mean_diff_b_minus_a": 0.063,
+        "jump15_n": 0,
+        "jump15_rate": 0.0,
+        "spearman": 0.976,
+        "icc21": 0.9844
+      },
+      "R2_R3": {
+        "n": 363,
+        "mad": 3.117,
+        "mean_diff_b_minus_a": 0.131,
+        "jump15_n": 3,
+        "jump15_rate": 0.0083,
+        "spearman": 0.9792,
+        "icc21": 0.9821
+      }
+    },
+    "R3_24_58_familyB": {
+      "R1_R3": {
+        "n": 543,
+        "mad": 3.051,
+        "mean_diff_b_minus_a": -0.312,
+        "jump15_n": 3,
+        "jump15_rate": 0.0055,
+        "spearman": 0.9747,
+        "icc21": 0.9837
+      },
+      "R2_R3": {
+        "n": 543,
+        "mad": 3.167,
+        "mean_diff_b_minus_a": -0.168,
+        "jump15_n": 3,
+        "jump15_rate": 0.0055,
+        "spearman": 0.9727,
+        "icc21": 0.9806
+      }
+    }
+  },
+  "g4_retest_family_breakdown": {
+    "note": "All 18/18 retest batches ran in model family B (same family as fullrun R3:24-58; fullrun R1:1-58, R2:1-58, R3:1-23 ran in model family A).",
+    "panel_all_93": {
+      "n": 93,
+      "icc21": 0.9892,
+      "spearman": 0.9816,
+      "mad": 2.453,
+      "shift_retest_minus_full": -0.67,
+      "jump15_n": 0,
+      "jump15_rate": 0.0
+    },
+    "panel_where_fullrun_R3_familyA": {
+      "n": 45,
+      "icc21": 0.9889,
+      "spearman": 0.9726,
+      "mad": 2.594,
+      "shift_retest_minus_full": -0.594,
+      "jump15_n": 0,
+      "jump15_rate": 0.0
+    },
+    "panel_where_fullrun_R3_familyB": {
+      "n": 48,
+      "icc21": 0.9898,
+      "spearman": 0.9906,
+      "mad": 2.321,
+      "shift_retest_minus_full": -0.742,
+      "jump15_n": 0,
+      "jump15_rate": 0.0
+    },
+    "panel_where_fullrun_R2_1_47": {
+      "n": 72,
+      "icc21": 0.9905,
+      "spearman": 0.9835,
+      "mad": 2.382,
+      "shift_retest_minus_full": -0.393,
+      "jump15_n": 0,
+      "jump15_rate": 0.0
+    },
+    "panel_where_fullrun_R2_48_58": {
+      "n": 21,
+      "icc21": 0.9765,
+      "spearman": 0.9753,
+      "mad": 2.698,
+      "shift_retest_minus_full": -1.621,
+      "jump15_n": 0,
+      "jump15_rate": 0.0
+    },
+    "single_rater_full_vs_retest": {
+      "R1_familyA_vs_familyB": {
+        "n": 93,
+        "icc21": 0.9827,
+        "spearman": 0.974,
+        "mad": 3.209,
+        "shift_retest_minus_full": -0.787,
+        "jump15_n": 1
+      },
+      "R2_familyA_vs_familyB": {
+        "n": 93,
+        "icc21": 0.9814,
+        "spearman": 0.9776,
+        "mad": 3.197,
+        "shift_retest_minus_full": -0.43,
+        "jump15_n": 1
+      },
+      "R3_all_93": {
+        "n": 93,
+        "icc21": 0.975,
+        "spearman": 0.9609,
+        "mad": 3.728,
+        "shift_retest_minus_full": -1.256,
+        "jump15_n": 3
+      },
+      "R3_familyA_vs_familyB": {
+        "n": 45,
+        "icc21": 0.9734,
+        "spearman": 0.9397,
+        "mad": 4.081,
+        "shift_retest_minus_full": -1.719,
+        "jump15_n": 1
+      },
+      "R3_familyB_vs_familyB": {
+        "n": 48,
+        "icc21": 0.9771,
+        "spearman": 0.9788,
+        "mad": 3.398,
+        "shift_retest_minus_full": -0.823,
+        "jump15_n": 2
+      }
+    }
+  },
+  "concordance_vs_frozen_v2_1": {
+    "n": 922,
+    "spearman_vs_H_pooled": 0.816,
+    "spearman_vs_H_R2": 0.8599,
+    "mad_vs_H_pooled": 10.27
+  },
+  "disputed_cards_pre_adj": [
+    {
+      "oracle_id": "05079479-86a6-4041-a395-83d325b6ddb7",
+      "card": "Treasure Hunt",
+      "art": "nicht_kreatur",
+      "R1": 37.3,
+      "R2": 31.05,
+      "R3": 48.2,
+      "R3_family": "A",
+      "G_ref_pre": 37.3,
+      "spannweite_pre": 17.15
+    },
+    {
+      "oracle_id": "09071f5f-c9cb-43a9-b41d-faf6caf3beff",
+      "card": "Staggering Insight",
+      "art": "nicht_kreatur",
+      "R1": 30.05,
+      "R2": 21.05,
+      "R3": 37.8,
+      "R3_family": "A",
+      "G_ref_pre": 30.05,
+      "spannweite_pre": 16.75
+    },
+    {
+      "oracle_id": "0f30f32f-3c4c-4f73-8b2a-82045a40bda9",
+      "card": "Killer Service",
+      "art": "nicht_kreatur",
+      "R1": 33.15,
+      "R2": 17.9,
+      "R3": 28.35,
+      "R3_family": "A",
+      "G_ref_pre": 29.15,
+      "spannweite_pre": 15.25
+    },
+    {
+      "oracle_id": "13fe5e46-77a6-45d8-ac0b-c3d740eccf86",
+      "card": "Splendid Reclamation",
+      "art": "nicht_kreatur",
+      "R1": 6.15,
+      "R2": 24.65,
+      "R3": 11.75,
+      "R3_family": "A",
+      "G_ref_pre": 12.65,
+      "spannweite_pre": 18.5
+    },
+    {
+      "oracle_id": "2ecf7771-8061-4710-ad2e-80b092ae0b4b",
+      "card": "Open the Armory",
+      "art": "nicht_kreatur",
+      "R1": 4.4,
+      "R2": 19.55,
+      "R3": 17.4,
+      "R3_family": "B",
+      "G_ref_pre": 17.4,
+      "spannweite_pre": 15.15
+    },
+    {
+      "oracle_id": "42b03dd7-e796-47c3-b596-87960d72818b",
+      "card": "Culling Dais",
+      "art": "nicht_kreatur",
+      "R1": 0.0,
+      "R2": 2.7,
+      "R3": 16.35,
+      "R3_family": "B",
+      "G_ref_pre": 2.7,
+      "spannweite_pre": 16.35
+    },
+    {
+      "oracle_id": "4eb813fd-2d5a-4b02-8193-662681ef4e7d",
+      "card": "Farewell",
+      "art": "nicht_kreatur",
+      "R1": 51.8,
+      "R2": 56.05,
+      "R3": 36.4,
+      "R3_family": "B",
+      "G_ref_pre": 51.8,
+      "spannweite_pre": 19.65
+    },
+    {
+      "oracle_id": "505231d8-714f-4c5b-a635-d1662bd18a78",
+      "card": "Spider-Man, Web-Slinger",
+      "art": "kreatur",
+      "R1": 50.9,
+      "R2": 37.75,
+      "R3": 59.4,
+      "R3_family": "A",
+      "G_ref_pre": 50.9,
+      "spannweite_pre": 21.65
+    },
+    {
+      "oracle_id": "5cdc4654-b8c5-4599-a1d2-9e9d5f6509cb",
+      "card": "Duelist's Heritage",
+      "art": "nicht_kreatur",
+      "R1": 33.4,
+      "R2": 15.05,
+      "R3": 30.3,
+      "R3_family": "B",
+      "G_ref_pre": 30.3,
+      "spannweite_pre": 18.35
+    },
+    {
+      "oracle_id": "d2605782-09f1-4d52-b3e7-5ec1442bd9b5",
+      "card": "Micromancer",
+      "art": "kreatur",
+      "R1": 51.9,
+      "R2": 55.4,
+      "R3": 36.25,
+      "R3_family": "B",
+      "G_ref_pre": 51.9,
+      "spannweite_pre": 19.15
+    },
+    {
+      "oracle_id": "ef764497-800e-4cbd-805e-7635919a983c",
+      "card": "Innocuous Researcher",
+      "art": "kreatur",
+      "R1": 22.45,
+      "R2": 5.3,
+      "R3": 15.85,
+      "R3_family": "B",
+      "G_ref_pre": 14.95,
+      "spannweite_pre": 17.15
+    }
+  ]
+}

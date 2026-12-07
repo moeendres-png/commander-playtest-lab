@@ -1,0 +1,74 @@
+{
+  "05079479-86a6-4041-a395-83d325b6ddb7": {
+    "decision": "keep",
+    "rationale": "Treasure Hunt (spannweite_pre=17.15): Lead confirmed all three ratings read the reveal-until-nonland mechanic and negative hypergeometric math accurately (36 lands in 99 cards: E[lands]=36/64=0.5625, P(top nonland)=63/99=63.6%). Spread is weighting taste only (no rule error).",
+    "slot": null
+  },
+  "09071f5f-c9cb-43a9-b41d-faf6caf3beff": {
+    "decision": "keep",
+    "rationale": "Staggering Insight (spannweite_pre=16.75): Lead confirmed all three ratings read the Aura combat-damage draw trigger and 2-for-1/bounce risk accurately. Shorthand on one card per turn omits rare double-strike/extra-combat cases without affecting scores. Taste dispute only.",
+    "slot": null
+  },
+  "0f30f32f-3c4c-4f73-8b2a-82045a40bda9": {
+    "decision": "keep",
+    "rationale": "Killer Service (spannweite_pre=15.25): Lead confirmed all three ratings read the 4-player Food ETB (3 Foods) and optional end-step {2} sacrifice trigger accurately. K3=-5 on slot 2 (R2) reflects mild off-plan penalty, not a guide inversion. Taste dispute only.",
+    "slot": null
+  },
+  "13fe5e46-77a6-45d8-ac0b-c3d740eccf86": {
+    "decision": "keep",
+    "rationale": "Splendid Reclamation (spannweite_pre=18.50): Lead confirmed all three ratings read the graveyard land return, tapped-entry ruling, and three-fetch reference mana base accurately. Colloquial use of 'target' in slot 2 (R3) is immaterial. Taste dispute only.",
+    "slot": null
+  },
+  "2ecf7771-8061-4710-ad2e-80b092ae0b4b": {
+    "decision": "keep",
+    "rationale": "Open the Armory (spannweite_pre=15.15): Lead confirmed all three ratings read the Aura/Equipment tutor restriction and low reference-deck target density accurately. Note: card is in active deck (chulane_current.txt) and tagged context_mode=paket_abhaengig in v4.1; standalone dispute is taste only.",
+    "slot": null
+  },
+  "42b03dd7-e796-47c3-b596-87960d72818b": {
+    "decision": "keep",
+    "rationale": "Culling Dais (spannweite_pre=16.35): Lead confirmed all three ratings read the tap-sacrifice charge-counter buildup and delayed sacrifice draw accurately. Slot 1 (R2) rule_claims says 'destroying the artifact' instead of sacrificing, while reason states sacrifice; immaterial wording slip with no score impact. Taste dispute only.",
+    "slot": null
+  },
+  "4eb813fd-2d5a-4b02-8193-662681ef4e7d": {
+    "decision": "keep",
+    "rationale": "Farewell (spannweite_pre=19.65): Lead confirmed all three ratings read modal exile, symmetric creature-mode drawback, double-white pips, and Bracket-3 Game Changer cost accurately. Large G_ref spread is taste/weighting on K3 (-25 vs -10) amplified by 0.80*K3_neg (G_hol ratings are 60/65/70, span 10).",
+    "slot": null
+  },
+  "505231d8-714f-4c5b-a635-d1662bd18a78": {
+    "decision": "keep",
+    "rationale": "Spider-Man, Web-Slinger (spannweite_pre=21.65): Lead confirmed all three ratings read web-slinging timing, self-funded mana-dork bounce, Chulane cast triggers, and lack of self-loop accurately. Taste dispute on sorcery-speed tapped-creature bounce valuation.",
+    "slot": null
+  },
+  "5cdc4654-b8c5-4599-a1d2-9e9d5f6509cb": {
+    "decision": "keep",
+    "rationale": "Duelist's Heritage (spannweite_pre=18.35): Lead confirmed all three ratings read the optional double-strike trigger across all players' combats accurately. Taste dispute on off-plan political combat buff.",
+    "slot": null
+  },
+  "81a51328-b995-4f3b-90bc-a20ae21dd254": {
+    "decision": "keep_manual_flagged",
+    "flagged_raters": [
+      "R2",
+      "R3"
+    ],
+    "rationale": "Spirit Mantle (claim_audit_extension, CLAIM-59, spannweite_pre=6.75): Blind arbiter independently caught verbatim CR 702.16b rule error on BOTH slot 1 (R2) and slot 3 (R3): protection from creatures prevents Chulane's creature-sourced targeted activated ability ({3},{T}: Return target creature you control to its owner's hand, CR 115.1c) from targeting the enchanted creature. Slot 2 (R1) states this accurately. Per pre-registered Rule 4 (comment 7481725746), >=2 flagged ratings receive no automatic drop (dropping two raters would reduce n=1). Panel G_ref stays 13.05 (identical to clean R1 alone: K1=25, K2=35, K3=-10, K4=35, K5=20, N_risk=40, G_ref=13.05); G_hol median stays 30 vs clean R1=25 (delta=5, inside noise gate 10). Flagged transparently in v4.1 dataset.",
+    "slot": null
+  },
+  "d2605782-09f1-4d52-b3e7-5ec1442bd9b5": {
+    "decision": "keep",
+    "rationale": "Micromancer (spannweite_pre=19.15): Lead confirmed all three ratings read the MV-1 instant/sorcery ETB tutor, X=0 ruling in library, and Chulane replay interaction accurately. Taste dispute on 4-mana rate with thin MV-1 spell density.",
+    "slot": null
+  },
+  "eb1dfa29-7371-4cb6-bfa2-16f7820b69be": {
+    "decision": "keep",
+    "immaterial_slip_raters": [
+      "R3"
+    ],
+    "rationale": "Refute (claim_audit_extension, CLAIM-28, spannweite_pre=4.40): Blind arbiter independently identified slot 1 (R3) rule_claims slip: under CR 101.2 and CR 608.2b an uncounterable spell remains a legal target, so Refute still resolves and loots. Lead confirmed error is immaterial to scores: R3 does not mention uncounterable spells in reason or any criterion note and gave the highest score (G_ref=52.85, G_hol=55 vs R1 48.45/45 and R2 50.60/45). Keep all three ratings per Rule 3; record claim slip transparently in v4.1.",
+    "slot": null
+  },
+  "ef764497-800e-4cbd-805e-7635919a983c": {
+    "decision": "keep",
+    "rationale": "Innocuous Researcher (spannweite_pre=17.15): Lead confirmed all three ratings read Parley draw, Clue mana cost, and the optional end-step untap spell lock accurately. Taste dispute on symmetric draw and spell-lock downside.",
+    "slot": null
+  }
+}

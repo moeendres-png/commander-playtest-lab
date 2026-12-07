@@ -1,0 +1,37 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Rating v4 final arbitration output: one JSON object per card (JSON Lines)",
+ "x-schema-id": "rating-v4-arbitration-output-1",
+ "type": "object",
+ "required": ["oracle_id", "verdicts", "dispute_kind", "summary"],
+ "additionalProperties": false,
+ "properties": {
+  "oracle_id": {"type": "string"},
+  "verdicts": {
+   "type": "array",
+   "minItems": 3,
+   "maxItems": 3,
+   "items": {
+    "type": "object",
+    "required": ["rating", "error_found", "error_type", "affects_criteria", "source", "source_quote", "rating_quote", "explanation"],
+    "additionalProperties": false,
+    "properties": {
+     "rating": {"type": "integer", "minimum": 1, "maximum": 3},
+     "error_found": {"type": "boolean"},
+     "error_type": {"enum": ["none", "text_misread", "rule_error", "criterion_misapplied"]},
+     "affects_criteria": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"enum": ["K1", "K2", "K3", "K4", "K5", "N_risk", "G_hol"]}
+     },
+     "source": {"enum": ["", "card_text", "ruling_shown", "guide"]},
+     "source_quote": {"type": "string"},
+     "rating_quote": {"type": "string"},
+     "explanation": {"type": "string", "maxLength": 500}
+    }
+   }
+  },
+  "dispute_kind": {"enum": ["taste", "objective_error", "mixed"]},
+  "summary": {"type": "string", "minLength": 1, "maxLength": 400}
+ }
+}

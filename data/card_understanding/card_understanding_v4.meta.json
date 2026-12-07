@@ -1,0 +1,102 @@
+{
+  "archived_datasets_untouched": [
+    "data/card_understanding/card_understanding_v2_1.jsonl",
+    "data/research/chulane_rubric_v2_20261118/second_run_full_20261122/pooled.jsonl"
+  ],
+  "band_counts_H_hol": {
+    "A": 36,
+    "B": 66,
+    "C": 114,
+    "D": 267,
+    "F": 434,
+    "S": 5
+  },
+  "band_counts_H_ref": {
+    "A": 36,
+    "B": 63,
+    "C": 123,
+    "D": 202,
+    "F": 489,
+    "S": 9
+  },
+  "bracket": 3,
+  "commander": "Chulane, Teller of Tales",
+  "context_mode_counts": {
+    "board_wipe": 8,
+    "land": 65,
+    "paket_abhaengig": 31,
+    "standalone": 818
+  },
+  "dataset_file": "card_understanding_v4.jsonl",
+  "dataset_sha256": "cfc54f7354c5bd1aa17ed3cc0ef2f6fc306276388568f7f447e20e5f5cb97281",
+  "mark_counts_G_hol": {
+    "mittel": 108,
+    "scharf": 792,
+    "unscharf": 22
+  },
+  "mark_counts_G_ref": {
+    "mittel": 58,
+    "scharf": 853,
+    "unscharf": 11
+  },
+  "n_adjudicated": 0,
+  "n_arbitration_manual_flagged": 1,
+  "n_arbitration_reviewed": 13,
+  "n_cards": 922,
+  "n_consistency_flagged_gt12": 54,
+  "n_in_active_deck": 79,
+  "noise_gate": 10,
+  "noise_gate_note": "Unterschiede unter 10 Punkten sind kein belastbarer Rangunterschied (gestützt auf reale Fremdfamilien-MAD 6,1-6,8 aus Pilot P-B R3, n=84).",
+  "number_contract_class": "URTEIL",
+  "owner_decision_date": "2026-12-07",
+  "owner_decision_ref": "docs/analysis-reports/rating_v4_1_festlegung_und_handover_20261207.md",
+  "panel_classification": {
+    "family_status": "R1:1-58, R2:1-58, R3:1-23 = Familie A; R3:24-58 und Retest (n=93) wurden im Laufprotokoll als Familienwechsel deklariert, tatsächliche Familien-Unabhängigkeit bleibt nach Abgleich mit Pilot P-B R3 (MAD 3,01 vs. 6,35) UNKNOWN.",
+    "n_raters_nominal": 3,
+    "tier": "high (3 unabhängige, chargengetrennte Instanzen)"
+  },
+  "primary_display": {
+    "bands": {
+      "A": [
+        75,
+        89
+      ],
+      "B": [
+        60,
+        74
+      ],
+      "C": [
+        45,
+        59
+      ],
+      "D": [
+        25,
+        44
+      ],
+      "F": [
+        0,
+        24
+      ],
+      "S": [
+        90,
+        100
+      ]
+    },
+    "calibration_note": "Explorative Kalibrationsentscheidung per Owner-Go 2026-12-07: G_hol-Median (5er-Schritt nach strukturierter K1-K5+N_risk-Analyse) als primäre Anzeige zur Vermeidung der Doppelbestrafung (0,80*K3_neg + 0,18*N_risk); präregistriertes G_ref und entdoppeltes G_nodbl bleiben im Datensatz erhalten.",
+    "metric": "H_hol",
+    "separate_risk_field": "N_risk",
+    "step": 5
+  },
+  "rubric": "chulane-rubric-v4-final-k1k5",
+  "schema": "card-understanding-v4-meta-1",
+  "sources_sha256": {
+    "active_deck": "9ab09182f22ce2dc513366bcc805b00087df3f839539e44eeac982887a97b469",
+    "adjudications": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    "arbitration_decisions": "45f4b61ba26c2c1ffbdf7b2f9adc6e2f2defba2e70b5b6d89a7f8e847c5c2f04",
+    "claim_audit_80": "f8b4fca49066e1bc0ff66ac95326dc7157383f39c6c4f1423423f1ea71b81ff1",
+    "result_post_arbitration": "10f9d2fcdc2eff6b92f84fb26c21167d788f4cab988869e056e208a31daf1d35",
+    "result_pre_arbitration": "10f9d2fcdc2eff6b92f84fb26c21167d788f4cab988869e056e208a31daf1d35"
+  },
+  "spread_floor": 8,
+  "version": "v4.1"
+}

@@ -1,0 +1,85 @@
+{
+  "a8_abweichungen": [
+    {
+      "id": "predecessor_session_quota_death_pb_wave3",
+      "when": "before_start_of_wave_3",
+      "description": "The previous lead session terminated during P-B wave 3 (R3:1-R3:6) because of a usage limit; 0/6 outputs were present in the repository, none was inspected, reconstructed or adopted."
+    },
+    {
+      "id": "lead_handover_pb_wave3",
+      "when": "before_start_of_wave_3",
+      "description": "Wave 3 was executed by a new lead session after the handover; inputs, manifest, evaluator and guide are byte-identical to the freeze commit 6641188c."
+    },
+    {
+      "id": "rater_model_family_change_r3",
+      "when": "before_start_of_wave_3",
+      "description": "R1 and R2 of P-B (and all P-A instances) ran with the predecessor session model; R3:1-R3:6 ran as fresh isolated instances of a different model family (high tier, agent subagents). G4 is therefore also reported without R3."
+    },
+    {
+      "id": "rater_tool_names_adapted",
+      "when": "before_start_of_wave_3",
+      "description": "view_file/write_to_file were replaced by Read/Write in the prompt; the subagent type cannot be restricted to two tools, blindness rests on the prompt and is an indication only."
+    },
+    {
+      "id": "r3_schema_invalid_first_attempt_rerun",
+      "when": "before_evaluation_of_final_files",
+      "description": "First attempt of R3:3, R3:5 and R3:6 failed the output schema (rule_claims basis outside the enum: chulane_text / commander_text; 10 lines). The cause was that those three instances did not read the optional schema file. The three batches were rerun once with identical inputs and the same prompt plus one added sentence telling the instance to also read output_pilot schema file. The invalid first attempts stay in the repository (ungueltig_versuch1/, SHA-256 listed); the rerun was chosen only for schema invalidity, but the G4 result on the first attempt had already been seen (G4 itself passed with them, ICC 0.9903)."
+    }
+  ],
+  "freeze_commit": "6641188c3bd43b563a030fd2d03fc75cfc6f40f5",
+  "phase": "pilot_b",
+  "pre_run_protocol_comment": "https://github.com/moeendres-png/commander-playtest-lab/issues/2108#issuecomment-7444735353",
+  "schema": "rating-v4-final-run-log-1",
+  "waves": [
+    {
+      "wave": 1,
+      "instances": [
+        "R1:1",
+        "R1:2",
+        "R1:3",
+        "R1:4",
+        "R1:5",
+        "R1:6"
+      ],
+      "comment_id": 7444410410,
+      "retries": 0
+    },
+    {
+      "wave": 2,
+      "instances": [
+        "R2:1",
+        "R2:2",
+        "R2:3",
+        "R2:4",
+        "R2:5",
+        "R2:6"
+      ],
+      "comment_id": 7444494999,
+      "retries": 0
+    },
+    {
+      "wave": 3,
+      "instances": [
+        "R3:1",
+        "R3:2",
+        "R3:3",
+        "R3:4",
+        "R3:5",
+        "R3:6"
+      ],
+      "comment_id": null,
+      "retries": 0
+    },
+    {
+      "wave": 4,
+      "instances": [
+        "R3:3",
+        "R3:5",
+        "R3:6"
+      ],
+      "comment_id": null,
+      "retries": 1,
+      "note": "rerun after schema failure"
+    }
+  ]
+}

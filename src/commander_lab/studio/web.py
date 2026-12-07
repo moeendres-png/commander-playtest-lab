@@ -74,6 +74,7 @@ from . import (
     tam_prices,
     tokens,
     understanding_field,
+    understanding_field_v4,
     universe,
     universe_choice,
     universe_view,
@@ -1163,6 +1164,82 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             return understanding_field.card_detail(store, card_id, commander)
         except KeyError as error:
             raise HTTPException(404, "unknown card") from error
+        finally:
+            store.close()
+
+    @app.get("/api/cards/{card_id}/understanding/v4")
+    def card_understanding_v4_detail(
+        card_id: str, commander: str = Query(min_length=1)
+    ) -> dict[str, object]:
+        """One card's Chulane Rating v4.1 judgement (4-layer architecture, #2108): primary H_hol
+        (5-point step, URTEIL), separate N_risk, transparent G_ref/G_nodbl, K1-K5 medians with
+        R1-R3 values, sub-package context tag, M2 arbitration review, and optional Stage-2
+        context add-on / role-internal BWS fits. Only for Chulane (anzeigen: false otherwise)."""
+        store = open_store()
+        try:
+            return understanding_field_v4.card_detail_v4(store, card_id, commander)
+        except KeyError as error:
+            raise HTTPException(404, "unknown card") from error
+        finally:
+            store.close()
+
+    @app.get("/api/understanding/v4")
+    def pool_understanding_v4(
+        commander: str = Query(min_length=1),
+        bracket: str = Query(default=understanding_field_v4.RATER_BRACKET),
+    ) -> dict[str, object]:
+        """Pool-level Chulane Rating v4.1 URTEIL figures (additive endpoint; archived v2.1 stays
+        on POST /api/strength). Absent / anzeigen: false for every commander other than Chulane."""
+        if commander.strip().casefold() != understanding_field_v4.DATASET_COMMANDER.casefold():
+            return {
+                "verfuegbar": False,
+                "anzeigen": False,
+                "grund": f"Kartenverständnis v4.1 gibt es nur für Chulane, nicht für {commander}",
+                "name": understanding_field_v4.NAME,
+                "version": "v4.1",
+            }
+        store = open_store()
+        try:
+            try:
+                from .decks import color_set as _color_set
+
+                identity, _ = builder.commander_identity(store, [commander])
+                card_ids = [
+                    str(row["card_id"])
+                    for row in store.connection.execute(
+                        "SELECT c.card_id, c.color_identity "
+                        "FROM card_fact c JOIN inventory i USING (card_id) "
+                        "WHERE c.commander_legal = 1 ORDER BY c.card_id"
+                    )
+                    if _color_set(row["color_identity"]) <= identity
+                ]
+            except (KeyError, ValueError):
+                card_ids = []
+            field = understanding_field_v4.pool_understanding_v4(
+                store, card_ids, commander, bracket=bracket
+            )
+            if field is None:
+                return {
+                    "verfuegbar": False,
+                    "anzeigen": False,
+                    "grund": f"Kartenverständnis v4.1 gibt es nur für Chulane, nicht für {commander}",
+                    "name": understanding_field_v4.NAME,
+                    "version": "v4.1",
+                }
+            return {"anzeigen": True, **field}
+        finally:
+            store.close()
+
+    @app.get("/api/understanding/v4/stage2")
+    def stage2_understanding_v4(
+        commander: str = Query(min_length=1),
+    ) -> dict[str, object]:
+        """Full Stage-2 Chulane Rating v4.1 overview: 12 role-internal PRePair BWS Bradley-Terry
+        slot rankings (178 cards) and the 23-card Clue/Artifact-Token sub-package context add-on.
+        Returns ``anzeigen: false`` for every commander other than Chulane."""
+        store = open_store()
+        try:
+            return understanding_field_v4.stage2_overview_v4(store, commander)
         finally:
             store.close()
 
