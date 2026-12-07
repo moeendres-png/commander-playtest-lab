@@ -344,7 +344,7 @@ def build_dataset(
         if not active_raters:
             raise ValueError(f"oracle_id {oid} has no active raters after adjudication")
 
-        g_hol_raters = {r: int(round(raw_scores[oid][r]["G_hol"])) for r in PANEL_RATERS}
+        g_hol_raters = {r: round(raw_scores[oid][r]["G_hol"]) for r in PANEL_RATERS}
         active_hol = [float(raw_scores[oid][r]["G_hol"]) for r in active_raters]
         h_hol = float(statistics.median(active_hol))
         g_hol_span = float(max(active_hol) - min(active_hol))
@@ -423,7 +423,7 @@ def build_dataset(
             "scores_pre": {k: float(rec["kriterien_median_pre"][k]) for k in CRITERIA},
             "rater_G_ref": {r: float(rec["rater_G_ref"][r]) for r in PANEL_RATERS},
             "rater_scores": {
-                r: {k: int(round(raw_scores[oid][r][k])) for k in (*CRITERIA, "G_hol")}
+                r: {k: round(raw_scores[oid][r][k]) for k in (*CRITERIA, "G_hol")}
                 for r in PANEL_RATERS
             },
             "n_rater": int(rec["n_rater"]),

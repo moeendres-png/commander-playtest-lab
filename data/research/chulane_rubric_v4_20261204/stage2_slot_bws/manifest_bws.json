@@ -1,0 +1,621 @@
+{
+  "buckets": {
+    "board_wipe": {
+      "cards": [
+        "Farewell",
+        "Fumigate"
+      ],
+      "n_cards": 2,
+      "oracle_ids": [
+        "4eb813fd-2d5a-4b02-8193-662681ef4e7d",
+        "b17ea905-0696-4e58-b564-557e87236e27"
+      ],
+      "passes": [
+        {
+          "file": "bws_input_board_wipe_P1.jsonl",
+          "n_tuples": 1,
+          "pass": 1,
+          "sha256": "e82409c341f65acc9e4f3b080599b1b066b98cd4dc31dbcec1e51338cec5731b"
+        },
+        {
+          "file": "bws_input_board_wipe_P2.jsonl",
+          "n_tuples": 1,
+          "pass": 2,
+          "sha256": "cbb4ac6ed3e8b5b400aa260cb785bdc153a8079a2853d326f291bf7bdb4b142c"
+        }
+      ]
+    },
+    "bounce_engine": {
+      "cards": [
+        "Shrieking Drake",
+        "Whitemane Lion",
+        "Kor Skyfisher",
+        "Fleetfoot Panther",
+        "Stormfront Riders"
+      ],
+      "n_cards": 5,
+      "oracle_ids": [
+        "2a8e14be-6f93-428d-a204-e2399dc93797",
+        "e8d6084b-9b72-438e-a30a-851b888f3e4d",
+        "054a0193-861e-4644-ab0a-8aa33407abc8",
+        "d99e8f94-4a8a-42a1-b5d0-2b08cacb8676",
+        "9df318b9-16c6-42f1-9f81-6f73ca01e5c1"
+      ],
+      "passes": [
+        {
+          "file": "bws_input_bounce_engine_P1.jsonl",
+          "n_tuples": 5,
+          "pass": 1,
+          "sha256": "e862594a0215269498f6dc4faddc8b5a9fd45109dd7152976de4e96200336f8c"
+        },
+        {
+          "file": "bws_input_bounce_engine_P2.jsonl",
+          "n_tuples": 5,
+          "pass": 2,
+          "sha256": "b62391509b8ee49ea612754c5830cd599676c72a5bebf9d9a3475774a2c0a3e1"
+        }
+      ]
+    },
+    "card_advantage": {
+      "cards": [
+        "Tatyova, Benthic Druid",
+        "Faerie Mastermind",
+        "Tireless Tracker",
+        "Augur of Autumn",
+        "Veil of Summer",
+        "Vizier of the Menagerie",
+        "Lonis, Cryptozoologist",
+        "Teferi's Ageless Insight",
+        "Hydroid Krasis",
+        "Helpful Hunter",
+        "Durnan of the Yawning Portal",
+        "Dig Through Time",
+        "Treasure Cruise",
+        "Preordain",
+        "Spectral Sailor",
+        "Dundoolin Weaver",
+        "Wavesifter",
+        "Fierce Empath",
+        "Psychosis Crawler",
+        "Ethereal Investigator",
+        "Lead the Stampede",
+        "Nadir Kraken",
+        "Finale of Revelation",
+        "Trinket Mage",
+        "Narset, Parter of Veils",
+        "Cloudblazer",
+        "Bennie Bracks, Zoologist",
+        "Serene Sleuth",
+        "Open the Armory",
+        "Tezzeret, Betrayer of Flesh",
+        "Erdwal Illuminator",
+        "Tangletrove Kelp",
+        "Shimmer Dragon"
+      ],
+      "n_cards": 33,
+      "oracle_ids": [
+        "0715e860-3b3b-4331-9718-207973e94fee",
+        "a984db23-40ea-428d-829f-e944267280f8",
+        "e6555cca-e608-4c87-b835-9cd47fd1f543",
+        "9e774188-caa1-4b62-b9cc-547f8e444b7f",
+        "002965be-a36f-4a09-9ce0-c6535bca1703",
+        "4f890d42-e4f1-4eed-aa6c-718865de8927",
+        "0ee06ed0-717a-4bfa-b634-d00e013c1f16",
+        "1c9e1f75-73f0-4846-b53f-458a0984b1bb",
+        "6bd872b2-5c40-4e11-9a7f-0136a51b0642",
+        "c0864adb-e9aa-40b6-91ff-a0646193e887",
+        "21d3858f-441d-4bb2-888e-8b147ecad7e9",
+        "f8b17b89-26ce-4208-874a-9e1d66514640",
+        "5b6bdf5a-2742-4851-92cd-a857a3852836",
+        "ac641490-ca14-48d7-8cc4-b69ce984befa",
+        "a8fdbcdf-479d-4582-9ad5-9fbd4c740c29",
+        "28564d10-bfc5-4beb-b0e2-b9aa5c03f740",
+        "d1ec1e4e-faa6-4afc-9e00-a3327105c11b",
+        "5104053a-d394-4b00-82a4-60fd9f051a6e",
+        "2876e74f-a242-4995-9702-0b737a1ab67a",
+        "24038629-7c12-45ef-8ec4-0d2bb3e2265c",
+        "ea91be73-40f5-461a-bb39-d60216829a53",
+        "5a73d439-bd78-42e1-90ae-eedd30536881",
+        "755bd5d8-67f1-4f24-a4e8-d98edf2f2e03",
+        "ffc95093-24a2-4616-a44a-24788e8df9c8",
+        "ab26fbe2-e808-48b9-8d0d-3fbb6c3d554f",
+        "f84d1291-1f82-4b67-a26e-b79624b4ce1d",
+        "17bd7ef7-8b4b-4a2d-a667-c751e10e2a47",
+        "b0d639cb-71d4-454f-9dd6-89cd7a59b702",
+        "2ecf7771-8061-4710-ad2e-80b092ae0b4b",
+        "5dedd5a9-bc5d-47bb-9ae1-7d683843d041",
+        "5ff4ef34-acb9-46c3-8530-f4b093807066",
+        "1d7d9404-cad6-4c1a-bd47-7a31ebb2791c",
+        "de1316f2-1cca-4ac4-aead-0fd8b4036d88"
+      ],
+      "passes": [
+        {
+          "file": "bws_input_card_advantage_P1.jsonl",
+          "n_tuples": 33,
+          "pass": 1,
+          "sha256": "be313b5c02bc522869ba5167e056caffe6c5460332b32f2b85c3b42c559bd200"
+        },
+        {
+          "file": "bws_input_card_advantage_P2.jsonl",
+          "n_tuples": 33,
+          "pass": 2,
+          "sha256": "25877294953aea494a64c9c013d24fe8a4c652c906788bc2a9a22ecb28a61cbd"
+        }
+      ]
+    },
+    "counterspell": {
+      "cards": [
+        "Dovin's Veto",
+        "Counterspell",
+        "Arcane Denial",
+        "An Offer You Can't Refuse",
+        "Wash Away",
+        "Negate",
+        "Lavinia, Azorius Renegade",
+        "Whirlwind Denial",
+        "Quandrix Charm",
+        "Dispel",
+        "Voracious Greatshark"
+      ],
+      "n_cards": 11,
+      "oracle_ids": [
+        "1b388371-f9ef-45b4-82a3-ca20a8cd7807",
+        "cc187110-1148-4090-bbb8-e205694a39f5",
+        "ab1cc360-b9de-48d9-9983-4dfe4a7d2a37",
+        "234a734b-ba28-4f1b-9d01-3c3e7d516590",
+        "a4630da0-fe9b-4ead-9621-eac4b7825c35",
+        "3407fe41-fdd3-4119-8f70-4bc4590a379f",
+        "81ba3a33-0e04-4f68-9a42-1dd717733b57",
+        "ba9e129d-a3cf-431c-93af-f2e4902d40a0",
+        "f43e36ea-6bf5-45bd-a4ad-cc507ae45641",
+        "6d7be242-a072-40ce-b540-95880506cccd",
+        "5d96840e-f9b3-4c86-8f59-f12e5736318f"
+      ],
+      "passes": [
+        {
+          "file": "bws_input_counterspell_P1.jsonl",
+          "n_tuples": 11,
+          "pass": 1,
+          "sha256": "3010bf9e47fc4fe3705344fa25539e2e2f092ca20a461988b84f4def4b734400"
+        },
+        {
+          "file": "bws_input_counterspell_P2.jsonl",
+          "n_tuples": 11,
+          "pass": 2,
+          "sha256": "97afd6d237b9db3b7b47251c1422100542d3fee51a59fa69ff1a3042d0cccb8e"
+        }
+      ]
+    },
+    "land_ramp": {
+      "cards": [
+        "Path to Exile",
+        "Oracle of Mul Daya",
+        "Sakura-Tribe Elder",
+        "Nature's Lore",
+        "Horizon Explorer",
+        "Wood Elves",
+        "Crop Rotation",
+        "Studious First-Year // Rampant Growth",
+        "Springbloom Druid",
+        "Farseek",
+        "Walking Atlas",
+        "Cultivate",
+        "Skyshroud Claim",
+        "Imprisoned in the Moon",
+        "Fertile Ground",
+        "Prismatic Undercurrents",
+        "Harrow",
+        "Zimone's Experiment",
+        "Roiling Regrowth",
+        "Explore",
+        "Shimmerwilds Growth",
+        "Exploration Broodship",
+        "Environmental Scientist",
+        "Dawntreader Elk",
+        "Academy Manufactor"
+      ],
+      "n_cards": 25,
+      "oracle_ids": [
+        "d683d985-9888-4d21-8b5f-69e69ce4a03b",
+        "6c5b02eb-7829-436a-8555-fea200e4b67f",
+        "e3afc704-220f-498f-9eaa-0821b17dc24c",
+        "78826359-fe63-44ad-adc4-a17ffcd710e4",
+        "e8d20361-d9b7-4f9c-8ec5-3ac7c460dcb2",
+        "8973bd99-20f8-4867-90ef-50392147ee1b",
+        "28b46183-c62f-47b1-9fee-3ba148202cab",
+        "58b0c737-0a84-4f9a-b3b7-300c5de43874",
+        "788a4896-3414-40bf-b391-d2efea2fb5f9",
+        "495e52e6-4c2b-4574-9474-eadbdcc8b4ac",
+        "855a4837-7fc8-4b97-afbd-daa88e322c89",
+        "8b755881-a72d-4e21-a369-d2924eb4585a",
+        "376c9d3f-21d3-4251-bb6a-026fa9e1b0e1",
+        "339a7418-9a29-4eae-a3c2-ea590d175936",
+        "cf14d4e5-5965-45ad-97f7-26facf2884b5",
+        "27a3aa64-1de7-4b0c-af23-52886e7d258a",
+        "705509e9-a034-4a5a-9c65-66f58748b8a2",
+        "5faa9e54-1cc4-48c0-bbfa-a495087c36d6",
+        "65d63518-3261-40b5-87b8-19c152b29ee3",
+        "b8f566ea-8283-4afa-9ac8-737e26419283",
+        "c63402b2-1f8c-4004-82d8-48ea26bfe3fc",
+        "8a83ecee-092b-456c-803f-a9aaa17c4da9",
+        "f30aa897-7027-47e7-ae58-73cbc448c1f0",
+        "de6d0248-79f6-48df-bdca-8ce207b2ec08",
+        "f36d1d8b-8303-44a9-ab56-531931641ea2"
+      ],
+      "passes": [
+        {
+          "file": "bws_input_land_ramp_P1.jsonl",
+          "n_tuples": 25,
+          "pass": 1,
+          "sha256": "0ae53fe34773b63f5b16c16b3a492e37dc75a65cb3f5989bd9f2d79688d245e8"
+        },
+        {
+          "file": "bws_input_land_ramp_P2.jsonl",
+          "n_tuples": 25,
+          "pass": 2,
+          "sha256": "ddc6f8f3c35cde9ebfc43a3b9b0eca678ab040caff4f00edc334b1d9860d204f"
+        }
+      ]
+    },
+    "lands": {
+      "cards": [
+        "Command Tower",
+        "Exotic Orchard",
+        "Adarkar Wastes",
+        "Glacial Fortress",
+        "Fabled Passage",
+        "Simic Growth Chamber",
+        "Selesnya Sanctuary",
+        "Azorius Chancery",
+        "Prairie Stream",
+        "Canopy Vista",
+        "Path of Ancestry",
+        "Krosan Verge",
+        "Demolition Field",
+        "Port Town",
+        "Seaside Citadel",
+        "Sungrass Prairie",
+        "Evolving Wilds",
+        "Terramorphic Expanse",
+        "Temple of Enlightenment",
+        "Temple of Plenty",
+        "Temple of Mystery"
+      ],
+      "n_cards": 21,
+      "oracle_ids": [
+        "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+        "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+        "d5ad26cc-2bdb-46b7-b8bf-dd099d5fa09b",
+        "027dd013-baa7-4111-b3c9-f4d1414e9c45",
+        "0c85b8f7-0bd0-4680-9ec5-d4b110460a54",
+        "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+        "00ef1c55-dea1-4564-bd57-66de86cba4df",
+        "189fc8f4-17ac-4f1d-82c8-8401445bdaf4",
+        "5330e24a-8568-446e-840a-594cd08bd1bc",
+        "dcb7e046-f01b-497c-88e5-57794eb30ce5",
+        "b473e293-59e3-4e04-acf2-622604aeb25f",
+        "d9a10971-f32b-4978-952d-fed0a5bc9e36",
+        "93953926-a644-49bb-9b5a-4c8f19114c7e",
+        "458d2b12-f578-4392-98d3-c3bc83f316c4",
+        "2ae77795-6a80-498b-bf69-6fd612f601e4",
+        "0a28dff0-2bd6-4105-b73a-b6c4735833fd",
+        "a75445d3-1303-4bb5-89ad-26ea93fecd48",
+        "1bd3e453-aa21-4ee6-95c2-d6d920ee8e7a",
+        "89f43e27-790b-4ca1-8ba7-0882b31e0783",
+        "e521322b-0e83-458c-8936-7021a80ee279",
+        "7e26f0b7-20e6-46d5-8130-d98c14d6aa29"
+      ],
+      "passes": [
+        {
+          "file": "bws_input_lands_P1.jsonl",
+          "n_tuples": 21,
+          "pass": 1,
+          "sha256": "27398998dc436e042c1bf15c1e50cffcc60ce2219fb06dd2d6f9ae0c44224556"
+        },
+        {
+          "file": "bws_input_lands_P2.jsonl",
+          "n_tuples": 21,
+          "pass": 2,
+          "sha256": "993f14d579a7c0b7bfba12601ed0d858825703ba80cb9415bab8853cf7c3c9c0"
+        }
+      ]
+    },
+    "mana_dork": {
+      "cards": [
+        "Tireless Provisioner",
+        "Avacyn's Pilgrim",
+        "Llanowar Elves",
+        "Elvish Mystic",
+        "Arbor Elf",
+        "Priest of Titania",
+        "Great Forest Druid",
+        "Loot, the Nexus",
+        "Brigid, Clachan's Heart // Brigid, Doun's Mind",
+        "Noxious Newt",
+        "Silver Myr",
+        "Selvala, Explorer Returned",
+        "Steward of Valeron",
+        "Copper Myr"
+      ],
+      "n_cards": 14,
+      "oracle_ids": [
+        "ab8d5f5c-1976-4f77-8ed2-8d28ee666741",
+        "069f6530-e65c-4d52-85f3-e0a2acd148c5",
+        "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+        "3f3b2c10-21f8-4e13-be83-4ef3fa36e123",
+        "4567a528-75f0-4ea6-b927-3a500caf76ac",
+        "3a198a16-17b9-481e-b516-5bc945c7e247",
+        "5cb6ebf7-6a75-4464-9e39-e171fcb52de3",
+        "a99ce9db-9b7d-45a0-bee7-0875fc62ca48",
+        "60fc89a1-cc6f-4a32-84c3-09abf7a4a1df",
+        "1232c461-643c-40a3-901e-09b665f817da",
+        "66e8f7f8-3a6d-46ba-837c-b9713ddf7f40",
+        "b628a39b-c923-473d-900a-1617f47ecb76",
+        "ca5d0a56-69c1-4bdb-95f0-af0dec3604a5",
+        "8b52f30c-5e38-4333-88ab-901b37105b36"
+      ],
+      "passes": [
+        {
+          "file": "bws_input_mana_dork_P1.jsonl",
+          "n_tuples": 14,
+          "pass": 1,
+          "sha256": "9718575e5644eecfca8fcb34a6f7aab3b5a53ec3674f78ce13f8f46d4f7515e2"
+        },
+        {
+          "file": "bws_input_mana_dork_P2.jsonl",
+          "n_tuples": 14,
+          "pass": 2,
+          "sha256": "cd22f095fe0a86951d865d48d1084210d1dfc4a3b746eaccc60b8d67afb6286b"
+        }
+      ]
+    },
+    "mana_rock": {
+      "cards": [
+        "Sol Ring",
+        "Arcane Signet",
+        "Fellwar Stone",
+        "Talisman of Curiosity",
+        "Springleaf Drum",
+        "Talisman of Progress",
+        "Talisman of Unity",
+        "Relic of Legends",
+        "Simic Signet",
+        "Azorius Signet",
+        "Mind Stone"
+      ],
+      "n_cards": 11,
+      "oracle_ids": [
+        "6ad8011d-3471-4369-9d68-b264cc027487",
+        "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+        "95560508-7ac9-4be9-8a3f-3c7d5b52807b",
+        "8c34b089-aad1-476e-958a-3077bf1bbb51",
+        "bdeb440d-a714-40e8-9038-f651e6ae45fb",
+        "00e35322-1a9a-41e3-9ce1-359c8eaa3bc7",
+        "e5fcc5d7-6a60-4a5b-9d02-6c30041a95b9",
+        "4d9554de-c005-41ab-a941-39328ebff9de",
+        "44503105-3e13-408d-a44f-37d503c61d72",
+        "e018773f-95b3-49a3-9674-6f04ddef2092",
+        "c97361b5-af16-4a7b-af85-a429dbaf4ad2"
+      ],
+      "passes": [
+        {
+          "file": "bws_input_mana_rock_P1.jsonl",
+          "n_tuples": 11,
+          "pass": 1,
+          "sha256": "c5db6baafdb65ff02d02305e7f4087ce28d3e63a7388bd99aa06116a64615f95"
+        },
+        {
+          "file": "bws_input_mana_rock_P2.jsonl",
+          "n_tuples": 11,
+          "pass": 2,
+          "sha256": "858c23f77e68621af7709f16459a620ad9b7556430e4ac371ba1760747286375"
+        }
+      ]
+    },
+    "payoff_token": {
+      "cards": [
+        "Felidar Retreat",
+        "Rampaging Baloths",
+        "Jolrael, Mwonvuli Recluse",
+        "Primeval Bounty",
+        "Kinbinding",
+        "Detective of the Month",
+        "Whirler Rogue",
+        "Killer Service",
+        "Mechanized Production"
+      ],
+      "n_cards": 9,
+      "oracle_ids": [
+        "16629f59-bae8-4c19-bf50-443eb0ed6856",
+        "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+        "f8640899-2458-40f2-98a3-35c402ee9a7a",
+        "f633c16d-d943-421c-ad18-af35db9ec9fc",
+        "da35de40-6fde-4018-bda8-b0ae91ed872a",
+        "10d1d6ca-95f8-48da-8798-37c8aadb1f1f",
+        "7060f2c8-fca0-4b7a-bddf-37682f434596",
+        "0f30f32f-3c4c-4f73-8b2a-82045a40bda9",
+        "39d8406a-90c3-460c-b4e8-0f590573db51"
+      ],
+      "passes": [
+        {
+          "file": "bws_input_payoff_token_P1.jsonl",
+          "n_tuples": 9,
+          "pass": 1,
+          "sha256": "e31c12425facca70300a63eba26c82f580338e2c36e7af5968b75d5a195fd7bd"
+        },
+        {
+          "file": "bws_input_payoff_token_P2.jsonl",
+          "n_tuples": 9,
+          "pass": 2,
+          "sha256": "5172f12f58dd9c8ef89b0fe577257b1fc87072bb946e8e5aa339ef3184905a98"
+        }
+      ]
+    },
+    "protection": {
+      "cards": [
+        "Lightning Greaves",
+        "Slip Out the Back",
+        "Swiftfoot Boots",
+        "Koma, Cosmos Serpent",
+        "Tam, Mindful First-Year",
+        "Teyo, Lightshield Expert",
+        "Tyvar's Stand",
+        "Rhys, the Evermore",
+        "Blacksmith's Skill",
+        "Loran's Escape",
+        "Snakeskin Veil",
+        "Blossoming Defense",
+        "Adrix and Nev, Twincasters"
+      ],
+      "n_cards": 13,
+      "oracle_ids": [
+        "ca204b66-8d0c-431a-8d34-282f7c2d17da",
+        "82506e51-3fe1-446f-83c9-69e67583cefc",
+        "c8b143ad-43ec-4e0d-a440-e348daa31391",
+        "6ba0656f-e0d2-4735-9c66-3a00afa9fc23",
+        "096a878e-cff0-430a-90b5-031ecb9bfe1b",
+        "77a9fac6-3c26-4456-9e0b-f5839a3dcae2",
+        "4247b667-a0a8-4995-97c7-622d20132f7d",
+        "9f013b5d-fff0-4c50-8621-158b6dc34834",
+        "5c5b308c-07d5-422a-8b45-b8b19cb967ca",
+        "1a9048d6-f3fa-4f3b-9baa-35318177bc6e",
+        "1e6a24be-8281-41c1-a5ba-b68f0ef1d7b8",
+        "5a851367-1c4a-4cc9-a9c3-3d2775986b4c",
+        "12a6cad9-eb42-43bd-9e68-aaf862cd83db"
+      ],
+      "passes": [
+        {
+          "file": "bws_input_protection_P1.jsonl",
+          "n_tuples": 13,
+          "pass": 1,
+          "sha256": "9ea49e6a74cba4d0420420028f457915373d956d943255aa923cd48ee3cb0ac5"
+        },
+        {
+          "file": "bws_input_protection_P2.jsonl",
+          "n_tuples": 13,
+          "pass": 2,
+          "sha256": "11689d08b1e367b264a91038d08937115533a33838df753d125d653c8b59f8a3"
+        }
+      ]
+    },
+    "removal": {
+      "cards": [
+        "Swords to Plowshares",
+        "Nature's Claim",
+        "Loran of the Third Path",
+        "Beast Within",
+        "Stroke of Midnight",
+        "Reality Shift",
+        "Reclamation Sage",
+        "Resculpt",
+        "Aerial Extortionist",
+        "Pest Infestation",
+        "Witness Protection",
+        "Brazen Borrower // Petty Theft",
+        "Chomping Changeling",
+        "Noggle the Mind",
+        "Soul-Guide Lantern",
+        "Spider-Man No More",
+        "Shattered Acolyte",
+        "Glorious Decay",
+        "Vigorbloom Charm",
+        "Leonin Relic-Warder",
+        "Whoosh!",
+        "Into the Roil",
+        "Disenchant",
+        "Angel of Finality"
+      ],
+      "n_cards": 24,
+      "oracle_ids": [
+        "b1544f21-7e98-461b-aed5-e748b0168c52",
+        "6d4e558e-9109-4918-a082-fdcbaffd516b",
+        "b3d81980-76f2-44e2-b1c9-01e30c726312",
+        "7735eeba-693b-47e2-bd51-414379cf1016",
+        "9a107e48-3d50-4941-95b1-10f2b29a4245",
+        "70dc830e-d05b-4fc7-88dd-879e140b3fbf",
+        "032ec6e2-6cc3-4a97-9cc7-3233f5e11904",
+        "814e321d-16fd-4f7b-a8d8-2b089be76f2c",
+        "7e7d7f4d-2c22-4803-ba5e-5eb653c25b5e",
+        "1b704798-0c69-4c18-ac7e-42933ce90028",
+        "a5f5e71e-83a7-468d-829a-6392b764c76e",
+        "c7b044c3-3cfa-407e-bf20-2875e8e04b7b",
+        "d740dbd9-8e90-4121-8d53-c6ddf5178d58",
+        "b49efbe8-e15b-4dc7-82de-970cbce92b79",
+        "1b5e6560-ff2e-4475-96cb-63f64c8a86db",
+        "163f1fce-70c8-44e3-a679-f97d52cd1e9a",
+        "57f58d52-0014-4cac-94fc-668063cc147a",
+        "ac4277d7-d78a-4d6e-8d6d-11f9e56f8ae7",
+        "826f17d1-3806-4579-8b1b-2082b7b03d69",
+        "8e720216-a980-4a34-8aef-62ac3ef15a6e",
+        "855353e2-b686-482a-b987-c6ae456f088c",
+        "c2898bbd-82a4-4d26-b6ee-169b0ebe71b4",
+        "a7e97fa9-4b72-4548-b854-5be5f18a6f1a",
+        "48d14b5c-711a-4f8a-9de5-55415cb7a79a"
+      ],
+      "passes": [
+        {
+          "file": "bws_input_removal_P1.jsonl",
+          "n_tuples": 24,
+          "pass": 1,
+          "sha256": "dc06013e35814b3fd1957aa9428c680d0112b226cc83a53fb7e0b972b9037fe7"
+        },
+        {
+          "file": "bws_input_removal_P2.jsonl",
+          "n_tuples": 24,
+          "pass": 2,
+          "sha256": "dffb8943353536a394645651bd9adcd963de1fcdfec3eeb1b09a7452e90b47d7"
+        }
+      ]
+    },
+    "utility_flex": {
+      "cards": [
+        "Clever Impersonator",
+        "Silence",
+        "Wilderness Reclamation",
+        "Omni-Changeling",
+        "Champion of Lambholt",
+        "Flickering Hound",
+        "Tromell, Seymour's Butler",
+        "Lizard, Connors's Curse",
+        "Ramunap Excavator",
+        "Rite of Replication"
+      ],
+      "n_cards": 10,
+      "oracle_ids": [
+        "d4ec0df9-a4a3-48cf-a0aa-b1aea5c49142",
+        "8aed54cb-d1bb-45ad-adbe-38e55d84ff31",
+        "6f856f99-4cb4-479d-958d-964220965ed6",
+        "66d4370e-19b9-4680-9b1e-a192537bc002",
+        "c549b0fd-1e08-4873-952e-a14dc45a0fd2",
+        "162421d2-8761-437f-bed9-578b61c96f1f",
+        "f088817a-570d-4480-bc59-f2ad6675a71b",
+        "48d1b217-b068-468c-bc6c-4bef9e44cc6e",
+        "4f819ba4-52ef-4fdd-8e4c-5ae3b2f44db5",
+        "fb60739e-1dc3-481d-a056-ad72e665c680"
+      ],
+      "passes": [
+        {
+          "file": "bws_input_utility_flex_P1.jsonl",
+          "n_tuples": 10,
+          "pass": 1,
+          "sha256": "50222384be33c9383116421bcbb0a708c2a04630016af0849e60e02612bb1530"
+        },
+        {
+          "file": "bws_input_utility_flex_P2.jsonl",
+          "n_tuples": 10,
+          "pass": 2,
+          "sha256": "c125acf4af4d85306bee2c0d88801ada83c79fdac4026c5b635fccc0061d6135"
+        }
+      ]
+    }
+  },
+  "dataset_sha256": "cfc54f7354c5bd1aa17ed3cc0ef2f6fc306276388568f7f447e20e5f5cb97281",
+  "instructions_sha256": "8c2821861983b7866e908ac357dbda832a78b6858234b9ef0eded585f56d9b14",
+  "n_shortlist": 178,
+  "passes": 2,
+  "reps_per_card": 4,
+  "schema": "rating-v4-stage2-bws-manifest-1",
+  "seed": 20261210,
+  "threshold": 55.0,
+  "total_tuples": 354
+}
