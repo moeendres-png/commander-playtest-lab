@@ -1,0 +1,85 @@
+{
+  "a8_abweichungen": [
+    {
+      "code": "predecessor_session_ended_before_arbitration_outputs",
+      "detail": "The prior session (comment 7481725746) froze arbitration_inputs at commit 0fd9dcff and ended without persisting arbitration_output_G1.jsonl or G2.jsonl in the repository (0/2 files). Byte-identical frozen inputs (all 7 SHA-256 pins verified) were freshly staged into isolated /tmp hex directories and pre-announced in comment 7489512405 prior to launching the two blind arbiter instances."
+    }
+  ],
+  "artifacts_sha256": {
+    "SHA256SUMS_arbitration_freeze": "0bef3e830186fa614741c132af1cebea33f595300fa13f9609baa6c88232f325",
+    "adjudications_fullrun.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    "arbitration_decisions_draft.json": "45f4b61ba26c2c1ffbdf7b2f9adc6e2f2defba2e70b5b6d89a7f8e847c5c2f04",
+    "lead_confirmations.json": "425f5ec9f88083a7eed3b75857e3ec34d3bbe61c2803d529d21a0cc241ca7c53"
+  },
+  "claim_audit_comparison": {
+    "CLAIM-28_Refute": {
+      "blind_arbiter_matched_audit": true,
+      "detail": "Blind G2 arbiter independently detected the CR 101.2/608.2b rule_claims slip on R3 (slot 1, CLAIM-28: uncounterable spell stays a legal target so Refute still loots) and classified it as immaterial (no score rests on it). Lead verified and confirmed keep.",
+      "oracle_id": "eb1dfa29-7371-4cb6-bfa2-16f7820b69be"
+    },
+    "CLAIM-59_Spirit_Mantle": {
+      "blind_arbiter_matched_audit": true,
+      "detail": "Blind G1 arbiter independently detected the CR 702.16b protection-from-creatures rule error on R3 (slot 3, CLAIM-59) AND additionally detected the identical error on R2 (slot 1, outside the 80-claim sample). Only R1 (slot 2) was clean. Under Rule 4 (>=2 flagged ratings -> no automatic drop), panel median G_ref stays 13.05 (identical to clean R1 alone) and G_hol median stays 30 vs clean R1=25 (delta=5 < noise gate 10); flagged transparently as keep_manual_flagged.",
+      "oracle_id": "81a51328-b995-4f3b-90bc-a20ae21dd254"
+    }
+  },
+  "date": "2026-12-07",
+  "inputs_freeze_commit": "0fd9dcff",
+  "instances": [
+    {
+      "attempt": 1,
+      "flagged_ratings": 2,
+      "group": 1,
+      "input_sha256": "d8d1eed1806df3a670fc9ff7bd38f66a6885616ae3bd96bad6c78410a3e97273",
+      "n_cards": 7,
+      "output_file": "arbitration_run/arbitration_output_G1.jsonl",
+      "output_sha256": "b830fcd44c8edc8129c76cf96610819fbcc488fdb253c7145bfd6c39a0f949d8",
+      "prompt_sha256": "317d35a999920c6050775973baa042b5c63abda531aa97ea32616b1ec93906c5",
+      "reported_tools_count": 6,
+      "staging_dir": "/tmp/v4_final_arbitration/29be461a1858971e",
+      "status": "VALID"
+    },
+    {
+      "attempt": 1,
+      "flagged_ratings": 0,
+      "group": 2,
+      "input_sha256": "1c5f3b0c9ef421b75c23dc0ab03ea9f5a618b9b71ac078878a5ba149c9b5db43",
+      "n_cards": 6,
+      "output_file": "arbitration_run/arbitration_output_G2.jsonl",
+      "output_sha256": "3fccbbe98926b92c7552cb47389488fd6169850207378c184d8108d017e9f4ff",
+      "prompt_sha256": "7fe142ca9278c6b0ed85a370af5906f3625aba98ce14d4d2a5e87a0cef5f5441",
+      "reported_tools_count": 5,
+      "staging_dir": "/tmp/v4_final_arbitration/27f0694280384908",
+      "status": "VALID"
+    }
+  ],
+  "isolation": {
+    "agent_type": "blind-arbiter-v4",
+    "blindness_limit": "Filesystem boundary enforced by instruction and opaque /tmp hex dir, not OS sandbox.",
+    "enable_mcp_tools": false,
+    "enable_subagent_tools": false,
+    "model_tier_setting": "inherit (actual family/tier not assigned to A/B; cross-family independence UNKNOWN)"
+  },
+  "issue_ref": "#2108",
+  "prerun_staging_ref": "https://github.com/moeendres-png/commander-playtest-lab/issues/2108#issuecomment-7489512405",
+  "protocol_ref": "https://github.com/moeendres-png/commander-playtest-lab/issues/2108#issuecomment-7481725746",
+  "schema": "rating-v4-arbitration-run-log-1",
+  "seed": 20261209,
+  "validation": {
+    "flagged_ratings": 2,
+    "lead_decisions": {
+      "drop": 0,
+      "keep": 12,
+      "keep_manual_flagged": 1
+    },
+    "n_cards": 13,
+    "n_dropped_raters_total": 0,
+    "n_ratings_checked": 39,
+    "non_verbatim_quotes": [],
+    "proposals": {
+      "keep": 12,
+      "manual": 1
+    },
+    "schema_errors": 0
+  }
+}

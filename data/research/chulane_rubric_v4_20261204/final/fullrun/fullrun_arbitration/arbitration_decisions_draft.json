@@ -1,0 +1,1049 @@
+{
+ "cards": {
+  "05079479-86a6-4041-a395-83d325b6ddb7": {
+   "G_ref_pre": 37.3,
+   "H_pre": 37,
+   "arbiter": {
+    "dispute_kind": "taste",
+    "oracle_id": "05079479-86a6-4041-a395-83d325b6ddb7",
+    "summary": "All three ratings accurately state the reveal-until-nonland mechanic and 36-land math (~1.57 cards, ~64% one-card floor); disagreements on K1-K5 and G_hol reflect weighting of high-variance pseudo-cantrip draw.",
+    "verdicts": [
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; land-ratio math and floor are accurate.",
+      "rating": 1,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; land-ratio math and floor are accurate.",
+      "rating": 2,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No material error; calling the nonland guaranteed omits the all-lands-left library corner case without affecting scores.",
+      "rating": 3,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     }
+    ]
+   },
+   "card": "Treasure Hunt",
+   "lead": {
+    "decision": "keep",
+    "rationale": "Treasure Hunt (spannweite_pre=17.15): Lead confirmed all three ratings read the reveal-until-nonland mechanic and negative hypergeometric math accurately (36 lands in 99 cards: E[lands]=36/64=0.5625, P(top nonland)=63/99=63.6%). Spread is weighting taste only (no rule error).",
+    "slot": null
+   },
+   "marke_pre": "unscharf",
+   "proposal": {
+    "flagged_slots": [],
+    "proposal": "keep",
+    "slot": null
+   },
+   "quote_checks": [
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    }
+   ],
+   "rater_G_ref_pre": {
+    "R1": 37.3,
+    "R2": 31.05,
+    "R3": 48.2
+   },
+   "selection": "spannweite_pre>=15",
+   "slot_to_rater": {
+    "1": "R2",
+    "2": "R1",
+    "3": "R3"
+   },
+   "spannweite_pre": 17.15
+  },
+  "09071f5f-c9cb-43a9-b41d-faf6caf3beff": {
+   "G_ref_pre": 30.05,
+   "H_pre": 30,
+   "arbiter": {
+    "dispute_kind": "taste",
+    "oracle_id": "09071f5f-c9cb-43a9-b41d-faf6caf3beff",
+    "summary": "All three ratings accurately read the Aura's text and 2-for-1/bounce dynamics; the 5-to-10-point spreads across K1-K5 and G_hol reflect minor weighting differences (including vigilance vs bounce friction on K3).",
+    "verdicts": [
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error.",
+      "rating": 1,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No material error; saying it caps at one card per turn is minor shorthand ignoring rare double-strike or extra-combat cases.",
+      "rating": 2,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No material error; saying at most one card per turn is minor shorthand ignoring rare double-strike or extra-combat cases.",
+      "rating": 3,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     }
+    ]
+   },
+   "card": "Staggering Insight",
+   "lead": {
+    "decision": "keep",
+    "rationale": "Staggering Insight (spannweite_pre=16.75): Lead confirmed all three ratings read the Aura combat-damage draw trigger and 2-for-1/bounce risk accurately. Shorthand on one card per turn omits rare double-strike/extra-combat cases without affecting scores. Taste dispute only.",
+    "slot": null
+   },
+   "marke_pre": "unscharf",
+   "proposal": {
+    "flagged_slots": [],
+    "proposal": "keep",
+    "slot": null
+   },
+   "quote_checks": [
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    }
+   ],
+   "rater_G_ref_pre": {
+    "R1": 30.05,
+    "R2": 21.05,
+    "R3": 37.8
+   },
+   "selection": "spannweite_pre>=15",
+   "slot_to_rater": {
+    "1": "R2",
+    "2": "R3",
+    "3": "R1"
+   },
+   "spannweite_pre": 16.75
+  },
+  "0f30f32f-3c4c-4f73-8b2a-82045a40bda9": {
+   "G_ref_pre": 29.15,
+   "H_pre": 29,
+   "arbiter": {
+    "dispute_kind": "taste",
+    "oracle_id": "0f30f32f-3c4c-4f73-8b2a-82045a40bda9",
+    "summary": "All three ratings accurately read the 4-player Food ETB, optional end-step sacrifice trigger, and 5-to-9-mana cost for vanilla 4/4 tokens; spreads on K1-K5, N_risk, and G_hol are purely weighting differences.",
+    "verdicts": [
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error.",
+      "rating": 1,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; K3 = -5 treats this narrow mana-sink enchantment as mildly off-plan rather than inverting an explicit guide rule.",
+      "rating": 2,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error.",
+      "rating": 3,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     }
+    ]
+   },
+   "card": "Killer Service",
+   "lead": {
+    "decision": "keep",
+    "rationale": "Killer Service (spannweite_pre=15.25): Lead confirmed all three ratings read the 4-player Food ETB (3 Foods) and optional end-step {2} sacrifice trigger accurately. K3=-5 on slot 2 (R2) reflects mild off-plan penalty, not a guide inversion. Taste dispute only.",
+    "slot": null
+   },
+   "marke_pre": "unscharf",
+   "proposal": {
+    "flagged_slots": [],
+    "proposal": "keep",
+    "slot": null
+   },
+   "quote_checks": [
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    }
+   ],
+   "rater_G_ref_pre": {
+    "R1": 33.15,
+    "R2": 17.9,
+    "R3": 28.35
+   },
+   "selection": "spannweite_pre>=15",
+   "slot_to_rater": {
+    "1": "R3",
+    "2": "R2",
+    "3": "R1"
+   },
+   "spannweite_pre": 15.25
+  },
+  "13fe5e46-77a6-45d8-ac0b-c3d740eccf86": {
+   "G_ref_pre": 12.65,
+   "H_pre": 13,
+   "arbiter": {
+    "dispute_kind": "taste",
+    "oracle_id": "13fe5e46-77a6-45d8-ac0b-c3d740eccf86",
+    "summary": "All three ratings accurately apply the Oracle text, tapped-entry ruling, and three-fetch reference mana base; disagreements on K1, K2, K5, and G_hol reflect how steeply each discounts sparse graveyard fuel.",
+    "verdicts": [
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error.",
+      "rating": 1,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No material error; the word target is colloquial for eligible graveyard lands and no score relies on targeting rules.",
+      "rating": 2,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error.",
+      "rating": 3,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     }
+    ]
+   },
+   "card": "Splendid Reclamation",
+   "lead": {
+    "decision": "keep",
+    "rationale": "Splendid Reclamation (spannweite_pre=18.50): Lead confirmed all three ratings read the graveyard land return, tapped-entry ruling, and three-fetch reference mana base accurately. Colloquial use of 'target' in slot 2 (R3) is immaterial. Taste dispute only.",
+    "slot": null
+   },
+   "marke_pre": "unscharf",
+   "proposal": {
+    "flagged_slots": [],
+    "proposal": "keep",
+    "slot": null
+   },
+   "quote_checks": [
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    }
+   ],
+   "rater_G_ref_pre": {
+    "R1": 6.15,
+    "R2": 24.65,
+    "R3": 11.75
+   },
+   "selection": "spannweite_pre>=15",
+   "slot_to_rater": {
+    "1": "R2",
+    "2": "R3",
+    "3": "R1"
+   },
+   "spannweite_pre": 18.5
+  },
+  "2ecf7771-8061-4710-ad2e-80b092ae0b4b": {
+   "G_ref_pre": 17.4,
+   "H_pre": 17,
+   "arbiter": {
+    "dispute_kind": "taste",
+    "oracle_id": "2ecf7771-8061-4710-ad2e-80b092ae0b4b",
+    "summary": "All three ratings accurately describe Open the Armory's Aura/Equipment tutor restriction and the reference deck's sparse artifact/enchantment counts; the 10-15 point spreads reflect weighting of unseen incidental targets.",
+    "verdicts": [
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; accurately describes the Aura/Equipment restriction and low target density.",
+      "rating": 1,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; accurately cites reference deck counts and narrow target pool.",
+      "rating": 2,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; accurately cites reference deck counts and narrow target pool.",
+      "rating": 3,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     }
+    ]
+   },
+   "card": "Open the Armory",
+   "lead": {
+    "decision": "keep",
+    "rationale": "Open the Armory (spannweite_pre=15.15): Lead confirmed all three ratings read the Aura/Equipment tutor restriction and low reference-deck target density accurately. Note: card is in active deck (chulane_current.txt) and tagged context_mode=paket_abhaengig in v4.1; standalone dispute is taste only.",
+    "slot": null
+   },
+   "marke_pre": "unscharf",
+   "proposal": {
+    "flagged_slots": [],
+    "proposal": "keep",
+    "slot": null
+   },
+   "quote_checks": [
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    }
+   ],
+   "rater_G_ref_pre": {
+    "R1": 4.4,
+    "R2": 19.55,
+    "R3": 17.4
+   },
+   "selection": "spannweite_pre>=15",
+   "slot_to_rater": {
+    "1": "R2",
+    "2": "R3",
+    "3": "R1"
+   },
+   "spannweite_pre": 15.15
+  },
+  "42b03dd7-e796-47c3-b596-87960d72818b": {
+   "G_ref_pre": 2.7,
+   "H_pre": 3,
+   "arbiter": {
+    "dispute_kind": "taste",
+    "oracle_id": "42b03dd7-e796-47c3-b596-87960d72818b",
+    "summary": "All three ratings correctly read Culling Dais's tap-sacrifice counter buildup and delayed sacrifice draw; the 10-15 point gaps reflect weighting of how unplayable the off-plan artifact is in Chulane.",
+    "verdicts": [
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "Immaterial wording slip in rule_claims calls sacrificing the artifact 'destroying', but reason states sacrifice and no score rests on it.",
+      "rating": 1,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; accurately captures the tap-sacrifice cost and delayed draw cash-in.",
+      "rating": 2,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; K2 note is loose on breaking even, though reason accurately states card-negative draw.",
+      "rating": 3,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     }
+    ]
+   },
+   "card": "Culling Dais",
+   "lead": {
+    "decision": "keep",
+    "rationale": "Culling Dais (spannweite_pre=16.35): Lead confirmed all three ratings read the tap-sacrifice charge-counter buildup and delayed sacrifice draw accurately. Slot 1 (R2) rule_claims says 'destroying the artifact' instead of sacrificing, while reason states sacrifice; immaterial wording slip with no score impact. Taste dispute only.",
+    "slot": null
+   },
+   "marke_pre": "unscharf",
+   "proposal": {
+    "flagged_slots": [],
+    "proposal": "keep",
+    "slot": null
+   },
+   "quote_checks": [
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    }
+   ],
+   "rater_G_ref_pre": {
+    "R1": 0.0,
+    "R2": 2.7,
+    "R3": 16.35
+   },
+   "selection": "spannweite_pre>=15",
+   "slot_to_rater": {
+    "1": "R2",
+    "2": "R1",
+    "3": "R3"
+   },
+   "spannweite_pre": 16.35
+  },
+  "4eb813fd-2d5a-4b02-8193-662681ef4e7d": {
+   "G_ref_pre": 51.8,
+   "H_pre": 52,
+   "arbiter": {
+    "dispute_kind": "taste",
+    "oracle_id": "4eb813fd-2d5a-4b02-8193-662681ef4e7d",
+    "summary": "All three ratings accurately describe Farewell's modal exile modes, symmetric creature-mode drawback, double-white cost, and Game Changer slot; spreads reflect weighting of modality mitigating creature-wipe friction.",
+    "verdicts": [
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; accurately covers modal exile, creature-mode symmetry, and Game Changer cost.",
+      "rating": 1,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; accurately treats modal exile as mitigating the symmetric creature mode.",
+      "rating": 2,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; accurately covers modal exile, creature-mode symmetry, and Game Changer cost.",
+      "rating": 3,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     }
+    ]
+   },
+   "card": "Farewell",
+   "lead": {
+    "decision": "keep",
+    "rationale": "Farewell (spannweite_pre=19.65): Lead confirmed all three ratings read modal exile, symmetric creature-mode drawback, double-white pips, and Bracket-3 Game Changer cost accurately. Large G_ref spread is taste/weighting on K3 (-25 vs -10) amplified by 0.80*K3_neg (G_hol ratings are 60/65/70, span 10).",
+    "slot": null
+   },
+   "marke_pre": "unscharf",
+   "proposal": {
+    "flagged_slots": [],
+    "proposal": "keep",
+    "slot": null
+   },
+   "quote_checks": [
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    }
+   ],
+   "rater_G_ref_pre": {
+    "R1": 51.8,
+    "R2": 56.05,
+    "R3": 36.4
+   },
+   "selection": "spannweite_pre>=15",
+   "slot_to_rater": {
+    "1": "R3",
+    "2": "R2",
+    "3": "R1"
+   },
+   "spannweite_pre": 19.65
+  },
+  "505231d8-714f-4c5b-a635-d1662bd18a78": {
+   "G_ref_pre": 50.9,
+   "H_pre": 51,
+   "arbiter": {
+    "dispute_kind": "taste",
+    "oracle_id": "505231d8-714f-4c5b-a635-d1662bd18a78",
+    "summary": "All three ratings correctly apply web-slinging timing, self-funded mana-dork bounce, Chulane cast triggers, and lack of self-loop; score spreads reflect different valuations of sorcery-speed tapped-creature bounce.",
+    "verdicts": [
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error.",
+      "rating": 1,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error.",
+      "rating": 2,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error.",
+      "rating": 3,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     }
+    ]
+   },
+   "card": "Spider-Man, Web-Slinger",
+   "lead": {
+    "decision": "keep",
+    "rationale": "Spider-Man, Web-Slinger (spannweite_pre=21.65): Lead confirmed all three ratings read web-slinging timing, self-funded mana-dork bounce, Chulane cast triggers, and lack of self-loop accurately. Taste dispute on sorcery-speed tapped-creature bounce valuation.",
+    "slot": null
+   },
+   "marke_pre": "unscharf",
+   "proposal": {
+    "flagged_slots": [],
+    "proposal": "keep",
+    "slot": null
+   },
+   "quote_checks": [
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    }
+   ],
+   "rater_G_ref_pre": {
+    "R1": 50.9,
+    "R2": 37.75,
+    "R3": 59.4
+   },
+   "selection": "spannweite_pre>=15",
+   "slot_to_rater": {
+    "1": "R3",
+    "2": "R2",
+    "3": "R1"
+   },
+   "spannweite_pre": 21.65
+  },
+  "5cdc4654-b8c5-4599-a1d2-9e9d5f6509cb": {
+   "G_ref_pre": 30.3,
+   "H_pre": 30,
+   "arbiter": {
+    "dispute_kind": "taste",
+    "oracle_id": "5cdc4654-b8c5-4599-a1d2-9e9d5f6509cb",
+    "summary": "All three ratings accurately describe the optional double-strike trigger across all players' combats; the 10-15 point spreads reflect taste on how off-plan and weak the political combat buff is in Chulane.",
+    "verdicts": [
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; informal wording on combat targets is immaterial.",
+      "rating": 1,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; reads the optional multi-combat trigger accurately.",
+      "rating": 2,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; accurately notes single-attacker boost and lack of defensive use.",
+      "rating": 3,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     }
+    ]
+   },
+   "card": "Duelist's Heritage",
+   "lead": {
+    "decision": "keep",
+    "rationale": "Duelist's Heritage (spannweite_pre=18.35): Lead confirmed all three ratings read the optional double-strike trigger across all players' combats accurately. Taste dispute on off-plan political combat buff.",
+    "slot": null
+   },
+   "marke_pre": "unscharf",
+   "proposal": {
+    "flagged_slots": [],
+    "proposal": "keep",
+    "slot": null
+   },
+   "quote_checks": [
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    }
+   ],
+   "rater_G_ref_pre": {
+    "R1": 33.4,
+    "R2": 15.05,
+    "R3": 30.3
+   },
+   "selection": "spannweite_pre>=15",
+   "slot_to_rater": {
+    "1": "R1",
+    "2": "R3",
+    "3": "R2"
+   },
+   "spannweite_pre": 18.35
+  },
+  "81a51328-b995-4f3b-90bc-a20ae21dd254": {
+   "G_ref_pre": 13.05,
+   "H_pre": 13,
+   "arbiter": {
+    "dispute_kind": "mixed",
+    "oracle_id": "81a51328-b995-4f3b-90bc-a20ae21dd254",
+    "summary": "Ratings 1 and 3 commit a rules error claiming Chulane can bounce a creature enchanted by Spirit Mantle; protection from creatures stops Chulane's targeted creature-sourced ability (CR 702.16b), as Rating 2 notes. Five-point gaps on K1, K5, and G_hol are taste differences.",
+    "verdicts": [
+     {
+      "affects_criteria": [
+       "K3"
+      ],
+      "error_found": true,
+      "error_type": "rule_error",
+      "explanation": "Under CR 702.16b, protection from creatures stops abilities from creature sources from targeting the enchanted creature. Because Chulane is a creature whose bounce ability ({3}, {T}: Return target creature you control to its owner's hand.) targets, Chulane cannot legally bounce the enchanted creature; R1 rests K3 (-5) directly on this impossible interaction.",
+      "rating": 1,
+      "rating_quote": "falls off to the graveyard if you bounce the enchanted creature with Chulane.",
+      "source": "card_text",
+      "source_quote": "Enchanted creature gets +1/+1 and has protection from creatures."
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "Correctly notes that protection from creatures stops Chulane's creature-sourced targeted ability from targeting the enchanted creature.",
+      "rating": 2,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [
+       "K3"
+      ],
+      "error_found": true,
+      "error_type": "rule_error",
+      "explanation": "Under CR 702.16b, protection from creatures stops abilities from creature sources from targeting the enchanted creature. Because Chulane is a creature whose bounce ability ({3}, {T}: Return target creature you control to its owner's hand.) targets, Chulane cannot legally bounce the enchanted creature; R3's K3 (-10) note and rule claim rest solely on this impossible interaction.",
+      "rating": 3,
+      "rating_quote": "falls off into the graveyard whenever Chulane bounces the enchanted creature.",
+      "source": "card_text",
+      "source_quote": "Enchanted creature gets +1/+1 and has protection from creatures."
+     }
+    ]
+   },
+   "card": "Spirit Mantle",
+   "lead": {
+    "decision": "keep_manual_flagged",
+    "flagged_raters": [
+     "R2",
+     "R3"
+    ],
+    "rationale": "Spirit Mantle (claim_audit_extension, CLAIM-59, spannweite_pre=6.75): Blind arbiter independently caught verbatim CR 702.16b rule error on BOTH slot 1 (R2) and slot 3 (R3): protection from creatures prevents Chulane's creature-sourced targeted activated ability ({3},{T}: Return target creature you control to its owner's hand, CR 115.1c) from targeting the enchanted creature. Slot 2 (R1) states this accurately. Per pre-registered Rule 4 (comment 7481725746), >=2 flagged ratings receive no automatic drop (dropping two raters would reduce n=1). Panel G_ref stays 13.05 (identical to clean R1 alone: K1=25, K2=35, K3=-10, K4=35, K5=20, N_risk=40, G_ref=13.05); G_hol median stays 30 vs clean R1=25 (delta=5, inside noise gate 10). Flagged transparently in v4.1 dataset.",
+    "slot": null
+   },
+   "marke_pre": "scharf",
+   "proposal": {
+    "flagged_slots": [
+     1,
+     3
+    ],
+    "proposal": "manual",
+    "slot": null
+   },
+   "quote_checks": [
+    {
+     "rating_quote_verbatim": true,
+     "source_quote_verbatim": true
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": true,
+     "source_quote_verbatim": true
+    }
+   ],
+   "rater_G_ref_pre": {
+    "R1": 13.05,
+    "R2": 19.8,
+    "R3": 13.05
+   },
+   "selection": "claim_audit_extension",
+   "slot_to_rater": {
+    "1": "R2",
+    "2": "R1",
+    "3": "R3"
+   },
+   "spannweite_pre": 6.75
+  },
+  "d2605782-09f1-4d52-b3e7-5ec1442bd9b5": {
+   "G_ref_pre": 51.9,
+   "H_pre": 52,
+   "arbiter": {
+    "dispute_kind": "taste",
+    "oracle_id": "d2605782-09f1-4d52-b3e7-5ec1442bd9b5",
+    "summary": "All three ratings accurately read Micromancer's MV-1 instant/sorcery ETB tutor and Chulane replay interaction; disagreements across K1-K5 and G_hol reflect different weighting of a 4-mana rate with thin spell density.",
+    "verdicts": [
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; MV-1 tutor scope and X=0 ruling are read accurately.",
+      "rating": 1,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; reference deck count of 11 instants and sorceries (7 + 4) is exact.",
+      "rating": 2,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; MV-1 tutor scope and {X}{G}/{X}{U} examples match the X=0 ruling.",
+      "rating": 3,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     }
+    ]
+   },
+   "card": "Micromancer",
+   "lead": {
+    "decision": "keep",
+    "rationale": "Micromancer (spannweite_pre=19.15): Lead confirmed all three ratings read the MV-1 instant/sorcery ETB tutor, X=0 ruling in library, and Chulane replay interaction accurately. Taste dispute on 4-mana rate with thin MV-1 spell density.",
+    "slot": null
+   },
+   "marke_pre": "unscharf",
+   "proposal": {
+    "flagged_slots": [],
+    "proposal": "keep",
+    "slot": null
+   },
+   "quote_checks": [
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    }
+   ],
+   "rater_G_ref_pre": {
+    "R1": 51.9,
+    "R2": 55.4,
+    "R3": 36.25
+   },
+   "selection": "spannweite_pre>=15",
+   "slot_to_rater": {
+    "1": "R1",
+    "2": "R3",
+    "3": "R2"
+   },
+   "spannweite_pre": 19.15
+  },
+  "eb1dfa29-7371-4cb6-bfa2-16f7820b69be": {
+   "G_ref_pre": 50.35,
+   "H_pre": 50,
+   "arbiter": {
+    "dispute_kind": "taste",
+    "oracle_id": "eb1dfa29-7371-4cb6-bfa2-16f7820b69be",
+    "summary": "Ratings disagree by 10 points on K2/G_hol weighting for a 3-mana double-blue counter with loot versus cheaper peers; rating 1 has an immaterial rule_claims slip about uncounterable targets losing the loot.",
+    "verdicts": [
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "Immaterial rule slip in rule_claims: an uncounterable spell stays a legal target so Refute still resolves and loots, but no score rests on this.",
+      "rating": 1,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; K4=70 reflects the guide's castability adjustment for turn-3 double blue.",
+      "rating": 2,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; accurately captures the unconditional counter, loot, and fizzle ruling.",
+      "rating": 3,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     }
+    ]
+   },
+   "card": "Refute",
+   "lead": {
+    "decision": "keep",
+    "immaterial_slip_raters": [
+     "R3"
+    ],
+    "rationale": "Refute (claim_audit_extension, CLAIM-28, spannweite_pre=4.40): Blind arbiter independently identified slot 1 (R3) rule_claims slip: under CR 101.2 and CR 608.2b an uncounterable spell remains a legal target, so Refute still resolves and loots. Lead confirmed error is immaterial to scores: R3 does not mention uncounterable spells in reason or any criterion note and gave the highest score (G_ref=52.85, G_hol=55 vs R1 48.45/45 and R2 50.60/45). Keep all three ratings per Rule 3; record claim slip transparently in v4.1.",
+    "slot": null
+   },
+   "marke_pre": "scharf",
+   "proposal": {
+    "flagged_slots": [],
+    "proposal": "keep",
+    "slot": null
+   },
+   "quote_checks": [
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    }
+   ],
+   "rater_G_ref_pre": {
+    "R1": 48.45,
+    "R2": 50.6,
+    "R3": 52.85
+   },
+   "selection": "claim_audit_extension",
+   "slot_to_rater": {
+    "1": "R3",
+    "2": "R1",
+    "3": "R2"
+   },
+   "spannweite_pre": 4.4
+  },
+  "ef764497-800e-4cbd-805e-7635919a983c": {
+   "G_ref_pre": 14.95,
+   "H_pre": 15,
+   "arbiter": {
+    "dispute_kind": "taste",
+    "oracle_id": "ef764497-800e-4cbd-805e-7635919a983c",
+    "summary": "All three ratings read Parley, Clue costs, and the optional end-step untap spell lock accurately; the 10-15 point gaps reflect weighting of slow attack-gated symmetric draw and the untap downside.",
+    "verdicts": [
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; reads Parley and the optional spell-locking end-step untap accurately.",
+      "rating": 1,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; accurately states Parley draw, Clue cost, and untap spell lock.",
+      "rating": 2,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     },
+     {
+      "affects_criteria": [],
+      "error_found": false,
+      "error_type": "none",
+      "explanation": "No objective error; accurately states Parley draw, Clue cost, and untap spell lock.",
+      "rating": 3,
+      "rating_quote": "",
+      "source": "",
+      "source_quote": ""
+     }
+    ]
+   },
+   "card": "Innocuous Researcher",
+   "lead": {
+    "decision": "keep",
+    "rationale": "Innocuous Researcher (spannweite_pre=17.15): Lead confirmed all three ratings read Parley draw, Clue mana cost, and the optional end-step untap spell lock accurately. Taste dispute on symmetric draw and spell-lock downside.",
+    "slot": null
+   },
+   "marke_pre": "unscharf",
+   "proposal": {
+    "flagged_slots": [],
+    "proposal": "keep",
+    "slot": null
+   },
+   "quote_checks": [
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    },
+    {
+     "rating_quote_verbatim": null,
+     "source_quote_verbatim": null
+    }
+   ],
+   "rater_G_ref_pre": {
+    "R1": 22.45,
+    "R2": 5.3,
+    "R3": 15.85
+   },
+   "selection": "spannweite_pre>=15",
+   "slot_to_rater": {
+    "1": "R1",
+    "2": "R3",
+    "3": "R2"
+   },
+   "spannweite_pre": 17.15
+  }
+ },
+ "n_cards": 13,
+ "n_pending_lead_confirmation": 0,
+ "schema": "rating-v4-arbitration-decisions-1",
+ "seed": 20261209
+}
