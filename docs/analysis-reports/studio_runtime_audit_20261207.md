@@ -16,3 +16,17 @@ Source Lock: `main` `9d732277fd94c845fe76b071e942453d7d5a401e`, Tree `d7c9ace0c6
 | Abschluss | Jeder Befund bekommt Repro, Verdikt und Fix-PR oder Folge-Issue. Frischer Review und Pflicht-Gates auf genau dem PR-Head vor jedem Merge. Abschließend volle Tests, Live-Checks auf aktuellem `main` und Abgleich mit der Matrix. | Commit-, CI- und Issue-Links, rohe Messdaten bleiben lokal. |
 
 Je Tranche werden verifizierte Ergebnisse und der nächste Schritt auf dem Issue und im Bericht unter `docs/analysis-reports/` gesichert. Änderungen in versiegelten oder fremd beanspruchten Flächen bleiben außerhalb dieses Claims. Reale und synthetische Belege werden mit der jeweiligen Herkunft ausgewiesen. Nächster Schritt: BUILD mit vorhandener Studio-Datenkopie starten und die sichtbaren Ansichten erfassen.
+
+## BUILD · Laufzeitbelege am 7. Dezember
+
+| Prüfpunkt | Verdikt | Tatsächlicher Beleg |
+| --- | --- | --- |
+| Chulane-Startdeck, Bestand, Suche | PASS | Browser: 100/100, 1 gesuchter Kartenname sichtbar, 0 Treffer für absichtlich unbekannten Namen. [BUILD](studio_runtime_audit_20261207/build.jpg) |
+| Variantenstand und Export | PASS | Browser speicherte `audit-check` als `chulane-current@41f393530bb16ee9`. Über den Exportlink waren 100/100 Karten lesbar. Ein ungültiges Exportformat ergab HTTP 422. Textvorschau markierte 1/2 Eingabezeilen als unbekannt. |
+| Tierliste und Rolle | PASS für ausgeführte Schritte | Browser filterte auf „Sol Ring“ und aktivierte den Funktionsrang. Die Liste zeigte 4/927 Karten bei diesem Suchbegriff, darunter Sol Ring; die Angabe zum Kartenverständnis erschien getrennt. [Tierliste](studio_runtime_audit_20261207/tier-list.jpg) |
+| Daten und Deck-Browser | PASS für ausgeführte Schritte | Oberfläche zeigte 100/10.128 gefilterte Chulane-Quelldecks und den Nenner für Kookkurrenz. Datenansicht zeigte die Herkunftsschichten und den Bridge-Status. [Daten](studio_runtime_audit_20261207/data.jpg) |
+| Theme und Seitenfehler | PASS für ausgeführte Schritte | 1/1 Theme-Wechsel blieb nach Reload erhalten. 0 unbehandelte Seitenfehler während der erfassten BUILD-Navigation. |
+| Englische Standardoberfläche | FAIL | 4/4 Routen deutsch in frischem Browserprofil mit `en-US`, darunter sichtbare Texte und `html[lang=de]`. Vollständige Lokalisierung in #2124 erfasst. |
+| BUILD-Regressionstests | PASS | 203/203 bestanden. Ausgeführt: `pytest -q` über `test_studio_build_workbench.py`, `test_studio_build_filter_count.py`, `test_studio_deck_browser_actions.py`, `test_studio_decklist_hardening.py`, `test_studio_data_page.py`, `test_studio_tierliste_h_pooled.py`, `test_studio_tierliste_wp6.py`, `test_studio_universe_web.py`, `test_studio_schema_migration.py`, `test_studio_state_export.py`. |
+
+Fortsetzung: Den gespeicherten Variantenstand in PLAY übernehmen. Live-Mulligan, Wahl, Ablehnung einer veralteten Wahl, Abschluss und Replay prüfen. App-Datenkopie und Browser-Rohlogs liegen in der Prüfmaschine außerhalb des Git-Baums.
