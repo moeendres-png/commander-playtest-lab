@@ -1350,7 +1350,11 @@ async function openCard(card) {
     const strengthSection = strengthBox(card);
     // T2: the single ratings of "Kartenverständnis (Modellurteil)", only while the column is shown (Chulane, Bracket 3)
     const understandingSection = h("div", { id: "understanding-detail" });
-    if (understandingShown()) StudioKartenverstaendnis.fill(understandingSection, h, api, card.card_id, COMMANDER);
+    const understandingV4Section = h("div", { id: "understanding-v4-detail" });
+    if (understandingShown()) {
+      StudioKartenverstaendnis.fillV4(understandingV4Section, h, api, card.card_id, COMMANDER);
+      StudioKartenverstaendnis.fill(understandingSection, h, api, card.card_id, COMMANDER);
+    }
     let face = "front";
     const picture = full.has_image ? h("img", { class: "big", loading: "lazy", referrerpolicy: "no-referrer", alt: full.name, src: cardImageUrl(full, "front") }) : h("div", { class: "muted" }, "Kein Bild in den Kartendaten.");
     if (full.has_image) picture.addEventListener("error", () => picture.replaceWith(h("div", { class: "muted" }, "Kein Bild geladen (offline).")), { once: true });
@@ -1365,6 +1369,7 @@ async function openCard(card) {
       picBox,
       h("div", { class: "policy" }, h("b", {}, `${OUTCOME_HEADING}. `), "Es gibt kein geprüftes Modell mit Partiedaten. Fehlende Beobachtung ist nie ein niedriger Tier. Favoriten, Ausschlüsse und Notizen fließen nicht ein."),
       strengthSection,
+      understandingV4Section,
       understandingSection,
       ...drawer(full));
     if (!hadFocus) content.focus();
