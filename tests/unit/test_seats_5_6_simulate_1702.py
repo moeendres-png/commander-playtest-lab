@@ -779,7 +779,7 @@ function h(tag, props, ...children) {
   return el;
 }
 const flush = () => new Promise((r) => setImmediate(r));
-function mount(lockAtFour, plans, failing, history) {
+function mount(lockAtFour, plans, failing, history, startSeries) {
   const paired = loadPaired(lockAtFour);
   const body = new El('div');
   const calls = [], toasts = [];
@@ -788,7 +788,7 @@ function mount(lockAtFour, plans, failing, history) {
     fail: (e, asText) => (asText ? e.message : e.message),
     api: async (path, method, payload) => {
       calls.push({ path, method: method || 'GET', payload });
-      if (method === 'POST') return { series_id: 'paired-x' };
+      if (method === 'POST') return startSeries ? startSeries() : { series_id: 'paired-x' };
       if (path.startsWith('/api/simulations/paired-plan?')) {
         if (failing && path.includes(failing.match)) throw new Error(failing.text);
         const q = Object.fromEntries(new URLSearchParams(path.split('?')[1]));
@@ -1124,3 +1124,32 @@ console.log(JSON.stringify({ cells: cells.map((c) => c.textContent), heads, titl
     assert isinstance(out, dict)
     assert out["cells"] == ["unbewacht 1/2", "unbekannt"] and "Wächter" in out["heads"]
     assert "vergleichbar: 1 Schlüssel mit mindestens 2 Partien" in out["title"]
+
+
+def test_pending_series_start_survives_table_change_and_allows_retry() -> None:
+    out = _paired_node(
+        """
+let rejectStart;
+const page = mount(false, PLANS, null, null, () => new Promise((resolve, reject) => {
+  rejectStart = reject;
+}));
+await flush();
+page.byId('paired-base-select').value = 'rev@base';
+page.byId('paired-variant-select').value = 'rev@variant';
+await pick(page, 'paired-table-size-select', 8);
+const button = page.byId('paired-start-btn');
+button.parent.fire('submit');
+await pick(page, 'paired-table-size-select', 6);
+const locked = button.disabled;
+button.parent.fire('submit');
+const postedSeats = () => page.calls.filter(c => c.method === 'POST').map(c => c.payload.table_size);
+const pending = postedSeats();
+rejectStart(new Error('start failed'));
+await flush();
+const retryEnabled = !button.disabled;
+button.parent.fire('submit');
+console.log(JSON.stringify({ locked, pending, retryEnabled, retried: postedSeats() }));
+""",
+        {},
+    )
+    assert out == {"locked": True, "pending": [8], "retryEnabled": True, "retried": [8, 6]}
