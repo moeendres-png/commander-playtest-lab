@@ -1,0 +1,1084 @@
+{
+  "answered_cards": 36,
+  "answered_pairs": 24,
+  "card_metrics": {
+    "G_nodbl": {
+      "disagreements_ge_2_bands": [
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Reliquary Tower",
+          "context_mode": "land",
+          "model_band": "D",
+          "model_value": 44.25,
+          "nr": 1,
+          "owner_band": "A",
+          "stratum": "kontrolle"
+        },
+        {
+          "band_delta_model_minus_owner": 3,
+          "card": "Slip Out the Back",
+          "context_mode": "standalone",
+          "model_band": "A",
+          "model_value": 75.75,
+          "nr": 3,
+          "owner_band": "D",
+          "stratum": "cold_start"
+        },
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Academy Manufactor",
+          "context_mode": "paket_abhaengig",
+          "model_band": "F",
+          "model_value": 23.75,
+          "nr": 10,
+          "owner_band": "B",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Adrix and Nev, Twincasters",
+          "context_mode": "paket_abhaengig",
+          "model_band": "D",
+          "model_value": 33.75,
+          "nr": 14,
+          "owner_band": "A",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Mechanized Production",
+          "context_mode": "paket_abhaengig",
+          "model_band": "F",
+          "model_value": 11.25,
+          "nr": 27,
+          "owner_band": "B",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": 3,
+          "card": "Teyo, Lightshield Expert",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 72.5,
+          "nr": 35,
+          "owner_band": "F",
+          "stratum": "cold_start"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Temple of the False God",
+          "context_mode": "land",
+          "model_band": "D",
+          "model_value": 32.75,
+          "nr": 2,
+          "owner_band": "B",
+          "stratum": "kontrolle"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Mind Stone",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 66.25,
+          "nr": 5,
+          "owner_band": "D",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Fleetfoot Panther",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 71.0,
+          "nr": 6,
+          "owner_band": "D",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Micromancer",
+          "context_mode": "standalone",
+          "model_band": "C",
+          "model_value": 54.0,
+          "nr": 8,
+          "owner_band": "F",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Tangletrove Kelp",
+          "context_mode": "paket_abhaengig",
+          "model_band": "F",
+          "model_value": 7.75,
+          "nr": 20,
+          "owner_band": "C",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Wash Away",
+          "context_mode": "standalone",
+          "model_band": "A",
+          "model_value": 77.25,
+          "nr": 21,
+          "owner_band": "C",
+          "stratum": "cold_start"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Banishing Betrayal",
+          "context_mode": "standalone",
+          "model_band": "C",
+          "model_value": 54.25,
+          "nr": 22,
+          "owner_band": "F",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Prismatic Undercurrents",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 67.25,
+          "nr": 24,
+          "owner_band": "D",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Roiling Regrowth",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 61.75,
+          "nr": 31,
+          "owner_band": "D",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Walking Atlas",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 74.0,
+          "nr": 36,
+          "owner_band": "D",
+          "stratum": "cold_start"
+        }
+      ],
+      "exact_band": 8,
+      "exact_band_rate": 0.2222,
+      "mae_midpoint": 23.65,
+      "mean_signed_bias": 2.28,
+      "n": 36,
+      "spearman_rho": 0.2355,
+      "within_1_band": 20,
+      "within_1_band_rate": 0.5556
+    },
+    "G_ref": {
+      "disagreements_ge_2_bands": [
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Reliquary Tower",
+          "context_mode": "land",
+          "model_band": "D",
+          "model_value": 36.65,
+          "nr": 1,
+          "owner_band": "A",
+          "stratum": "kontrolle"
+        },
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Temple of the False God",
+          "context_mode": "land",
+          "model_band": "F",
+          "model_value": 19.7,
+          "nr": 2,
+          "owner_band": "B",
+          "stratum": "kontrolle"
+        },
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Academy Manufactor",
+          "context_mode": "paket_abhaengig",
+          "model_band": "F",
+          "model_value": 13.85,
+          "nr": 10,
+          "owner_band": "B",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Adrix and Nev, Twincasters",
+          "context_mode": "paket_abhaengig",
+          "model_band": "D",
+          "model_value": 25.2,
+          "nr": 14,
+          "owner_band": "A",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Mechanized Production",
+          "context_mode": "paket_abhaengig",
+          "model_band": "F",
+          "model_value": 0.0,
+          "nr": 27,
+          "owner_band": "B",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": 3,
+          "card": "Teyo, Lightshield Expert",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 71.4,
+          "nr": 35,
+          "owner_band": "F",
+          "stratum": "cold_start"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Slip Out the Back",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 74.45,
+          "nr": 3,
+          "owner_band": "D",
+          "stratum": "cold_start"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Mind Stone",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 64.45,
+          "nr": 5,
+          "owner_band": "D",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Fleetfoot Panther",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 69.5,
+          "nr": 6,
+          "owner_band": "D",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Micromancer",
+          "context_mode": "standalone",
+          "model_band": "C",
+          "model_value": 51.9,
+          "nr": 8,
+          "owner_band": "F",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Fumigate",
+          "context_mode": "board_wipe",
+          "model_band": "F",
+          "model_value": 1.95,
+          "nr": 15,
+          "owner_band": "C",
+          "stratum": "formel_divergenz"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Narset, Parter of Veils",
+          "context_mode": "standalone",
+          "model_band": "D",
+          "model_value": 42.25,
+          "nr": 17,
+          "owner_band": "B",
+          "stratum": "formel_divergenz"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Tangletrove Kelp",
+          "context_mode": "paket_abhaengig",
+          "model_band": "F",
+          "model_value": 0.0,
+          "nr": 20,
+          "owner_band": "C",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Banishing Betrayal",
+          "context_mode": "standalone",
+          "model_band": "C",
+          "model_value": 52.95,
+          "nr": 22,
+          "owner_band": "F",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Prismatic Undercurrents",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 66.15,
+          "nr": 24,
+          "owner_band": "D",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Selvala, Explorer Returned",
+          "context_mode": "standalone",
+          "model_band": "D",
+          "model_value": 38.65,
+          "nr": 25,
+          "owner_band": "B",
+          "stratum": "formel_divergenz"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Glacial Fortress",
+          "context_mode": "land",
+          "model_band": "B",
+          "model_value": 74.05,
+          "nr": 26,
+          "owner_band": "S",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Roiling Regrowth",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 60.05,
+          "nr": 31,
+          "owner_band": "D",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Farewell",
+          "context_mode": "board_wipe",
+          "model_band": "C",
+          "model_value": 51.8,
+          "nr": 34,
+          "owner_band": "A",
+          "stratum": "formel_divergenz"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Walking Atlas",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 72.0,
+          "nr": 36,
+          "owner_band": "D",
+          "stratum": "cold_start"
+        }
+      ],
+      "exact_band": 7,
+      "exact_band_rate": 0.1944,
+      "mae_midpoint": 29.06,
+      "mean_signed_bias": -4.75,
+      "n": 36,
+      "spearman_rho": 0.1778,
+      "within_1_band": 16,
+      "within_1_band_rate": 0.4444
+    },
+    "H_hol": {
+      "disagreements_ge_2_bands": [
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Reliquary Tower",
+          "context_mode": "land",
+          "model_band": "D",
+          "model_value": 40.0,
+          "nr": 1,
+          "owner_band": "A",
+          "stratum": "kontrolle"
+        },
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Adrix and Nev, Twincasters",
+          "context_mode": "paket_abhaengig",
+          "model_band": "D",
+          "model_value": 35.0,
+          "nr": 14,
+          "owner_band": "A",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Mechanized Production",
+          "context_mode": "paket_abhaengig",
+          "model_band": "F",
+          "model_value": 15.0,
+          "nr": 27,
+          "owner_band": "B",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": 3,
+          "card": "Teyo, Lightshield Expert",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 65.0,
+          "nr": 35,
+          "owner_band": "F",
+          "stratum": "cold_start"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Temple of the False God",
+          "context_mode": "land",
+          "model_band": "D",
+          "model_value": 35.0,
+          "nr": 2,
+          "owner_band": "B",
+          "stratum": "kontrolle"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Slip Out the Back",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 70.0,
+          "nr": 3,
+          "owner_band": "D",
+          "stratum": "cold_start"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Mind Stone",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 60.0,
+          "nr": 5,
+          "owner_band": "D",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Fleetfoot Panther",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 65.0,
+          "nr": 6,
+          "owner_band": "D",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Micromancer",
+          "context_mode": "standalone",
+          "model_band": "C",
+          "model_value": 50.0,
+          "nr": 8,
+          "owner_band": "F",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Academy Manufactor",
+          "context_mode": "paket_abhaengig",
+          "model_band": "D",
+          "model_value": 30.0,
+          "nr": 10,
+          "owner_band": "B",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Tangletrove Kelp",
+          "context_mode": "paket_abhaengig",
+          "model_band": "F",
+          "model_value": 15.0,
+          "nr": 20,
+          "owner_band": "C",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Wash Away",
+          "context_mode": "standalone",
+          "model_band": "A",
+          "model_value": 75.0,
+          "nr": 21,
+          "owner_band": "C",
+          "stratum": "cold_start"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Banishing Betrayal",
+          "context_mode": "standalone",
+          "model_band": "C",
+          "model_value": 45.0,
+          "nr": 22,
+          "owner_band": "F",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Prismatic Undercurrents",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 60.0,
+          "nr": 24,
+          "owner_band": "D",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Walking Atlas",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 65.0,
+          "nr": 36,
+          "owner_band": "D",
+          "stratum": "cold_start"
+        }
+      ],
+      "exact_band": 8,
+      "exact_band_rate": 0.2222,
+      "mae_midpoint": 21.44,
+      "mean_signed_bias": -1.11,
+      "n": 36,
+      "spearman_rho": 0.2918,
+      "within_1_band": 21,
+      "within_1_band_rate": 0.5833
+    },
+    "v2_1_archive": {
+      "disagreements_ge_2_bands": [
+        {
+          "band_delta_model_minus_owner": -4,
+          "card": "Reliquary Tower",
+          "context_mode": "land",
+          "model_band": "F",
+          "model_value": 10.0,
+          "nr": 1,
+          "owner_band": "A",
+          "stratum": "kontrolle"
+        },
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Temple of the False God",
+          "context_mode": "land",
+          "model_band": "F",
+          "model_value": 15.0,
+          "nr": 2,
+          "owner_band": "B",
+          "stratum": "kontrolle"
+        },
+        {
+          "band_delta_model_minus_owner": 3,
+          "card": "Fleetfoot Panther",
+          "context_mode": "standalone",
+          "model_band": "A",
+          "model_value": 75.0,
+          "nr": 6,
+          "owner_band": "D",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Adrix and Nev, Twincasters",
+          "context_mode": "paket_abhaengig",
+          "model_band": "D",
+          "model_value": 30.0,
+          "nr": 14,
+          "owner_band": "A",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Mechanized Production",
+          "context_mode": "paket_abhaengig",
+          "model_band": "F",
+          "model_value": 0.0,
+          "nr": 27,
+          "owner_band": "B",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": -3,
+          "card": "Farewell",
+          "context_mode": "board_wipe",
+          "model_band": "D",
+          "model_value": 25.0,
+          "nr": 34,
+          "owner_band": "A",
+          "stratum": "formel_divergenz"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Mind Stone",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 60.0,
+          "nr": 5,
+          "owner_band": "D",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Preordain",
+          "context_mode": "standalone",
+          "model_band": "D",
+          "model_value": 40.0,
+          "nr": 9,
+          "owner_band": "B",
+          "stratum": "formel_divergenz"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Academy Manufactor",
+          "context_mode": "paket_abhaengig",
+          "model_band": "D",
+          "model_value": 30.0,
+          "nr": 10,
+          "owner_band": "B",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Fumigate",
+          "context_mode": "board_wipe",
+          "model_band": "F",
+          "model_value": 10.0,
+          "nr": 15,
+          "owner_band": "C",
+          "stratum": "formel_divergenz"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Narset, Parter of Veils",
+          "context_mode": "standalone",
+          "model_band": "D",
+          "model_value": 25.0,
+          "nr": 17,
+          "owner_band": "B",
+          "stratum": "formel_divergenz"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Bennie Bracks, Zoologist",
+          "context_mode": "paket_abhaengig",
+          "model_band": "D",
+          "model_value": 25.0,
+          "nr": 19,
+          "owner_band": "B",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Tangletrove Kelp",
+          "context_mode": "paket_abhaengig",
+          "model_band": "F",
+          "model_value": 20.0,
+          "nr": 20,
+          "owner_band": "C",
+          "stratum": "subpaket_deck"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Banishing Betrayal",
+          "context_mode": "standalone",
+          "model_band": "C",
+          "model_value": 55.0,
+          "nr": 22,
+          "owner_band": "F",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Prismatic Undercurrents",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 65.0,
+          "nr": 24,
+          "owner_band": "D",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": -2,
+          "card": "Glacial Fortress",
+          "context_mode": "land",
+          "model_band": "B",
+          "model_value": 60.0,
+          "nr": 26,
+          "owner_band": "S",
+          "stratum": "cut_zone"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Teyo, Lightshield Expert",
+          "context_mode": "standalone",
+          "model_band": "C",
+          "model_value": 50.0,
+          "nr": 35,
+          "owner_band": "F",
+          "stratum": "cold_start"
+        },
+        {
+          "band_delta_model_minus_owner": 2,
+          "card": "Walking Atlas",
+          "context_mode": "standalone",
+          "model_band": "B",
+          "model_value": 70.0,
+          "nr": 36,
+          "owner_band": "D",
+          "stratum": "cold_start"
+        }
+      ],
+      "exact_band": 7,
+      "exact_band_rate": 0.1944,
+      "mae_midpoint": 27.89,
+      "mean_signed_bias": -13.33,
+      "n": 36,
+      "spearman_rho": 0.1087,
+      "within_1_band": 18,
+      "within_1_band_rate": 0.5
+    }
+  },
+  "context_dual_band_metrics": {
+    "delta_direction_agree": 0,
+    "delta_direction_n": 0,
+    "disagreements_ge_2_bands": [],
+    "exact_band": 0,
+    "mae_midpoint": null,
+    "mean_signed_bias": null,
+    "n": 0,
+    "spearman_rho": null,
+    "within_1_band": 0
+  },
+  "dataset_sha256": "cfc54f7354c5bd1aa17ed3cc0ef2f6fc306276388568f7f447e20e5f5cb97281",
+  "owner_pair_ties": 5,
+  "pair_metrics": {
+    "G_nodbl": {
+      "accuracy_all_decisive": 0.5789,
+      "accuracy_non_tie": 0.6111,
+      "agree": 11,
+      "decisive_owner_pairs": 19,
+      "disagreements": [
+        {
+          "a_card": "Judge's Familiar",
+          "a_value": 52.5,
+          "b_card": "Louisoix's Sacrifice",
+          "b_value": 54.75,
+          "bucket": "counterspell",
+          "delta_abs": 2.25,
+          "model_choice": "B",
+          "nr": 4,
+          "owner_choice": "A"
+        },
+        {
+          "a_card": "Erdwal Illuminator",
+          "a_value": 13.25,
+          "b_card": "Tezzeret, Betrayer of Flesh",
+          "b_value": 17.0,
+          "bucket": "card_advantage",
+          "delta_abs": 3.75,
+          "model_choice": "B",
+          "nr": 8,
+          "owner_choice": "A"
+        },
+        {
+          "a_card": "Divine Resilience",
+          "a_value": 52.25,
+          "b_card": "Blossoming Defense",
+          "b_value": 57.25,
+          "bucket": "protection",
+          "delta_abs": 5.0,
+          "model_choice": "B",
+          "nr": 9,
+          "owner_choice": "A"
+        },
+        {
+          "a_card": "Dispel",
+          "a_value": 58.75,
+          "b_card": "Quandrix Charm",
+          "b_value": 60.75,
+          "bucket": "counterspell",
+          "delta_abs": 2.0,
+          "model_choice": "B",
+          "nr": 10,
+          "owner_choice": "A"
+        },
+        {
+          "a_card": "Shimmer Dragon",
+          "a_value": 12.75,
+          "b_card": "Tangletrove Kelp",
+          "b_value": 7.75,
+          "bucket": "card_advantage",
+          "delta_abs": 5.0,
+          "model_choice": "A",
+          "nr": 13,
+          "owner_choice": "B"
+        },
+        {
+          "a_card": "Avacyn's Pilgrim",
+          "a_value": 92.5,
+          "b_card": "Tireless Provisioner",
+          "b_value": 97.5,
+          "bucket": "mana_dork",
+          "delta_abs": 5.0,
+          "model_choice": "B",
+          "nr": 17,
+          "owner_choice": "A"
+        },
+        {
+          "a_card": "Reality Shift",
+          "a_value": 76.75,
+          "b_card": "Stroke of Midnight",
+          "b_value": 75.25,
+          "bucket": "removal",
+          "delta_abs": 1.5,
+          "model_choice": "A",
+          "nr": 24,
+          "owner_choice": "B"
+        }
+      ],
+      "model_non_tie": 18,
+      "model_ties": 1,
+      "noise_gate_accuracy": null,
+      "noise_gate_agree": 0,
+      "noise_gate_n": 0,
+      "noise_gate_points": 10.0
+    },
+    "G_ref": {
+      "accuracy_all_decisive": 0.7368,
+      "accuracy_non_tie": 0.8235,
+      "agree": 14,
+      "decisive_owner_pairs": 19,
+      "disagreements": [
+        {
+          "a_card": "Divine Resilience",
+          "a_value": 48.25,
+          "b_card": "Blossoming Defense",
+          "b_value": 55.95,
+          "bucket": "protection",
+          "delta_abs": 7.7,
+          "model_choice": "B",
+          "nr": 9,
+          "owner_choice": "A"
+        },
+        {
+          "a_card": "Dispel",
+          "a_value": 56.95,
+          "b_card": "Quandrix Charm",
+          "b_value": 57.15,
+          "bucket": "counterspell",
+          "delta_abs": 0.2,
+          "model_choice": "B",
+          "nr": 10,
+          "owner_choice": "A"
+        },
+        {
+          "a_card": "Avacyn's Pilgrim",
+          "a_value": 91.4,
+          "b_card": "Tireless Provisioner",
+          "b_value": 97.4,
+          "bucket": "mana_dork",
+          "delta_abs": 6.0,
+          "model_choice": "B",
+          "nr": 17,
+          "owner_choice": "A"
+        }
+      ],
+      "model_non_tie": 17,
+      "model_ties": 2,
+      "noise_gate_accuracy": 1.0,
+      "noise_gate_agree": 1,
+      "noise_gate_n": 1,
+      "noise_gate_points": 10.0
+    },
+    "H_hol": {
+      "accuracy_all_decisive": 0.2632,
+      "accuracy_non_tie": 0.4545,
+      "agree": 5,
+      "decisive_owner_pairs": 19,
+      "disagreements": [
+        {
+          "a_card": "Loamcrafter Faun",
+          "a_value": 50.0,
+          "b_card": "Cloudblazer",
+          "b_value": 45.0,
+          "bucket": "card_advantage",
+          "delta_abs": 5.0,
+          "model_choice": "A",
+          "nr": 2,
+          "owner_choice": "B"
+        },
+        {
+          "a_card": "Erdwal Illuminator",
+          "a_value": 15.0,
+          "b_card": "Tezzeret, Betrayer of Flesh",
+          "b_value": 20.0,
+          "bucket": "card_advantage",
+          "delta_abs": 5.0,
+          "model_choice": "B",
+          "nr": 8,
+          "owner_choice": "A"
+        },
+        {
+          "a_card": "Divine Resilience",
+          "a_value": 45.0,
+          "b_card": "Blossoming Defense",
+          "b_value": 50.0,
+          "bucket": "protection",
+          "delta_abs": 5.0,
+          "model_choice": "B",
+          "nr": 9,
+          "owner_choice": "A"
+        },
+        {
+          "a_card": "Dispel",
+          "a_value": 50.0,
+          "b_card": "Quandrix Charm",
+          "b_value": 55.0,
+          "bucket": "counterspell",
+          "delta_abs": 5.0,
+          "model_choice": "B",
+          "nr": 10,
+          "owner_choice": "A"
+        },
+        {
+          "a_card": "Treasure Cruise",
+          "a_value": 60.0,
+          "b_card": "Preordain",
+          "b_value": 55.0,
+          "bucket": "card_advantage",
+          "delta_abs": 5.0,
+          "model_choice": "A",
+          "nr": 11,
+          "owner_choice": "B"
+        },
+        {
+          "a_card": "Sungrass Prairie",
+          "a_value": 50.0,
+          "b_card": "Evolving Wilds",
+          "b_value": 45.0,
+          "bucket": "lands",
+          "delta_abs": 5.0,
+          "model_choice": "A",
+          "nr": 22,
+          "owner_choice": "B"
+        }
+      ],
+      "model_non_tie": 11,
+      "model_ties": 8,
+      "noise_gate_accuracy": 1.0,
+      "noise_gate_agree": 1,
+      "noise_gate_n": 1,
+      "noise_gate_points": 10.0
+    },
+    "stage2_bws": {
+      "accuracy_all_decisive": 0.3846,
+      "accuracy_non_tie": 0.3846,
+      "agree": 5,
+      "decisive_owner_pairs": 13,
+      "disagreements": [
+        {
+          "a_card": "Brazen Borrower // Petty Theft",
+          "a_value": 64.22,
+          "b_card": "Chomping Changeling",
+          "b_value": 65.95,
+          "bucket": "removal",
+          "delta_abs": 1.73,
+          "model_choice": "B",
+          "nr": 6,
+          "owner_choice": "A"
+        },
+        {
+          "a_card": "Erdwal Illuminator",
+          "a_value": 28.36,
+          "b_card": "Tezzeret, Betrayer of Flesh",
+          "b_value": 31.68,
+          "bucket": "card_advantage",
+          "delta_abs": 3.32,
+          "model_choice": "B",
+          "nr": 8,
+          "owner_choice": "A"
+        },
+        {
+          "a_card": "Dispel",
+          "a_value": 53.34,
+          "b_card": "Quandrix Charm",
+          "b_value": 59.9,
+          "bucket": "counterspell",
+          "delta_abs": 6.56,
+          "model_choice": "B",
+          "nr": 10,
+          "owner_choice": "A"
+        },
+        {
+          "a_card": "Treasure Cruise",
+          "a_value": 62.88,
+          "b_card": "Preordain",
+          "b_value": 45.96,
+          "bucket": "card_advantage",
+          "delta_abs": 16.92,
+          "model_choice": "A",
+          "nr": 11,
+          "owner_choice": "B"
+        },
+        {
+          "a_card": "Shimmer Dragon",
+          "a_value": 33.4,
+          "b_card": "Tangletrove Kelp",
+          "b_value": 14.12,
+          "bucket": "card_advantage",
+          "delta_abs": 19.28,
+          "model_choice": "A",
+          "nr": 13,
+          "owner_choice": "B"
+        },
+        {
+          "a_card": "Fertile Ground",
+          "a_value": 67.6,
+          "b_card": "Imprisoned in the Moon",
+          "b_value": 48.02,
+          "bucket": "land_ramp",
+          "delta_abs": 19.58,
+          "model_choice": "A",
+          "nr": 15,
+          "owner_choice": "B"
+        },
+        {
+          "a_card": "Avacyn's Pilgrim",
+          "a_value": 88.85,
+          "b_card": "Tireless Provisioner",
+          "b_value": 98.51,
+          "bucket": "mana_dork",
+          "delta_abs": 9.66,
+          "model_choice": "B",
+          "nr": 17,
+          "owner_choice": "A"
+        },
+        {
+          "a_card": "Sungrass Prairie",
+          "a_value": 55.27,
+          "b_card": "Evolving Wilds",
+          "b_value": 37.84,
+          "bucket": "lands",
+          "delta_abs": 17.43,
+          "model_choice": "A",
+          "nr": 22,
+          "owner_choice": "B"
+        }
+      ],
+      "model_non_tie": 13,
+      "model_ties": 0,
+      "noise_gate_accuracy": 0.4286,
+      "noise_gate_agree": 3,
+      "noise_gate_n": 7,
+      "noise_gate_points": 10.0
+    }
+  },
+  "schema": "rating-v4-stage3-owner-score-1",
+  "status": "COMPLETE",
+  "total_cards": 36,
+  "total_pairs": 24,
+  "warnings": []
+}
