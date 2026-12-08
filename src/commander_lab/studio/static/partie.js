@@ -1740,12 +1740,11 @@ function seatPanel(player, frame) {
     frame.combat &&
     (frame.combat.attacks || []).some((atk) => {
       const tgt = atk.target || "";
-      // the engine names a player "Full Game Seat N" with N = seat + 1 (the bridge's seat names);
-      // a 0-based reading would also mark the seat after the attacked one (#1661)
+      // Displayed seat numbers start at one. Only the legacy "Seat 0" label is unambiguous.
       return (
         tgt === `Full Game Seat ${player.seat + 1}` ||
         tgt === `p${player.seat}` ||
-        tgt === `Seat ${player.seat}` ||
+        (player.seat === 0 && tgt === "Seat 0") ||
         tgt === `Seat ${player.seat + 1}`
       );
     })
