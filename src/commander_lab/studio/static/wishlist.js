@@ -454,7 +454,9 @@ const StudioWishlist = (() => {
       const shown = sortTamRows(filtered.rows, state.sort);
       const summary = summarizeTamRows(shown);
       results.replaceChildren(
-        h("p", { id: "tam-zukauf-sum" }, h("b", {}, tamSumText(summary))),
+        h("p", { id: "tam-zukauf-sum" },
+          filtered.active ? `Showing ${shown.length} of ${rows.length} card rows. ` : "",
+          h("b", {}, tamSumText(summary))),
         unreadable
           ? h("p", { class: "note", id: "tam-zukauf-budget-invalid" }, `Budget „${budgetText}“ nicht lesbar (Beispiele: 10, 12,50, 1.000): Filter aus.`)
           : "",

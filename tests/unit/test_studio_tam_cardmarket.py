@@ -206,9 +206,16 @@ const staleGuide = W.tamPurchaseRows(missing, staleAnswer);
 const staleView = text(W.tamPurchaseView(h, staleAnswer, missing, { sort: 'name', budget: '' }));
 const noFlag = W.tamPurchaseRows(missing, { ...answer, guide_snapshot: { ...answer.guide_snapshot, stale: undefined } });
 const options = all(view).filter((el) => el.tag === 'option' && ['MT', 'NM', 'EX', 'GD', 'LP', 'PL'].includes(el.props.value)).map((el) => [el.props.value, text(el)]);
+const budgetInput = all(view).find((el) => el.props.id === 'tam-zukauf-budget');
+const subtotalAtBudget = (value) => {
+  budgetInput.props.oninput({ target: { value } });
+  return text(all(view).find((el) => el.props.id === 'tam-zukauf-sum'));
+};
+const subtotals = ['2', '1', ''].map(subtotalAtBudget);
 const button = all(view).find((el) => el.tag === 'button' && el.props.class === 'small tam-cm-save');
 button.props.onclick();
 console.log(JSON.stringify({
+  subtotals,
   rows: rows.map((r) => [r.card_id, r.status, r.basis, r.cents]),
   noGuide: noGuide.map((r) => [r.card_id, r.basis, r.cents]),
   staleGuide: staleGuide.map((r) => [r.card_id, r.basis, r.cents]),
@@ -672,3 +679,12 @@ def test_an_unreadable_note_blocks_only_for_a_day_from_its_file_time(
     report = tam_cardmarket.download(tmp_path, get=_local(server), now=start)  # type: ignore[arg-type]
     assert [r["from"] for r in report.values()] == ["download", "download"]
     assert not failure.exists()
+
+
+def test_budgeted_purchase_subtotal_counts_visible_rows_out_of_all_rows() -> None:
+    result = _node(_VIEW_SCRIPT)
+    assert isinstance(result, dict)
+    matched, empty, unfiltered = result["subtotals"]
+    assert "Showing 2 of 7 card rows" in matched and "3,50 €" in matched
+    assert "Showing 0 of 7 card rows" in empty and "unbekannt" in empty
+    assert "Showing" not in unfiltered and "30,00 €" in unfiltered
