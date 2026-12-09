@@ -2347,33 +2347,33 @@ function renderSimulations(body) {
 
     const renderPlacementsBlock = (pm) => {
       if (!pm || !Array.isArray(pm.by_seat) || !pm.by_seat.length) return null;
-      const sampleRanks = Object.keys(pm.by_seat[0].ranks || {}).sort((a, b) => Number(a) - Number(b));
-      const rankCols = sampleRanks.length <= 4 ? sampleRanks : ["1", "2", "3", "4+"];
+      const rankCols = Object.keys(pm.by_seat[0].ranks || {}).sort((a, b) => Number(a) - Number(b));
+      const provenance = pm.provenance === "abgeleitet aus Spielverlauf (winner_seats + players[].lost), keine Engine-Platzierungsmeldung"
+        ? "derived from the game log (winner_seats + players[].lost), not engine-reported placement"
+        : pm.provenance || "MODELED";
       return h("div", { class: "placements-block mt-2", "data-data-class": pm.data_class || "MODELED" },
-        h("h5", {}, "Platzierungs-Verteilung (", h("span", { class: "pill warn" }, "MODELED · abgeleitet aus Spielverlauf"), ")"),
+        h("h5", {}, "Placement distribution (", h("span", { class: "pill warn" }, "MODELED · derived from the game log"), ")"),
         h("div", { class: "table-wrap" }, h("table", {},
           h("thead", {}, h("tr", {},
-            h("th", {}, "Sitz"),
-            ...rankCols.map((rk) => h("th", { class: "num" }, `${rk}. Platz`)),
-            h("th", { class: "num" }, "Unbekannt"),
-            h("th", { class: "num" }, "Ø Platz"))),
+            h("th", {}, "Seat"),
+            ...rankCols.map((rk) => h("th", { class: "num" }, `Rank ${rk}`)),
+            h("th", { class: "num" }, "Unknown"),
+            h("th", { class: "num" }, "Average placement"))),
           h("tbody", {}, pm.by_seat.map((seatRow) => {
             const ranksMap = seatRow.ranks || {};
-            const nGames = Number(seatRow.games) || 0;
-            const rankCell = (rk) => {
-              const cnt = rk === "4+"
-                ? Object.entries(ranksMap).filter(([k]) => Number(k) >= 4).reduce((s, [, v]) => s + Number(v || 0), 0)
-                : Number(ranksMap[rk] || 0);
-              const pct = nGames > 0 ? ` (${StudioUI.num((100 * cnt) / nGames, 0)} %)` : "";
-              return `${StudioUI.num(cnt, 0)}/${StudioUI.num(nGames, 0)}${pct}`;
+            const nGames = seatRow.games;
+            const countCell = (count, showPercentage) => {
+              if (!Number.isInteger(count) || count < 0 || !Number.isInteger(nGames) || nGames < 0) return "–";
+              const pct = showPercentage && nGames > 0 ? ` (${StudioUI.num((100 * count) / nGames, 0)} %)` : "";
+              return `${StudioUI.num(count, 0)}/${StudioUI.num(nGames, 0)}${pct}`;
             };
             return h("tr", {},
-              h("td", {}, `Sitz ${StudioUI.num(seatRow.seat, 0)}${seatRow.label ? ` (${seatRow.label})` : ""}`),
-              ...rankCols.map((rk) => h("td", { class: "num" }, rankCell(rk))),
-              h("td", { class: "num" }, `${StudioUI.num(seatRow.unknown || 0, 0)}/${StudioUI.num(nGames, 0)}`),
+              h("td", {}, `Seat ${StudioUI.num(seatRow.seat, 0)}${seatRow.label ? ` (${seatRow.label})` : ""}`),
+              ...rankCols.map((rk) => h("td", { class: "num" }, countCell(ranksMap[rk], true))),
+              h("td", { class: "num" }, countCell(seatRow.unknown, false)),
               h("td", { class: "num" }, seatRow.mean_placement !== null && seatRow.mean_placement !== undefined ? StudioUI.num(seatRow.mean_placement, 2) : "–"));
           })))),
-        h("p", { class: "note note-compact" }, `Herkunft: ${pm.provenance || "MODELED"} (fließt nie in die Tierliste ein).`));
+        h("p", { class: "note note-compact" }, `Source: ${provenance} (not used in the Tier List).`));
     };
 
     // #1828: interim of the finished games while the series runs, the partial result after a stop
