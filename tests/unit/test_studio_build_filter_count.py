@@ -35,7 +35,12 @@ def _run_node_filter_probe() -> dict[str, object]:
     preset_end = app_js.index("  };\n  renderQuickFilterPresets();", preset_start) + 4
     preset_snippet = app_js[preset_start:preset_end]
 
+    copy_start = app_js.index("function buildCopy(")
+    copy_end = app_js.index("\n}", copy_start) + 2
+    build_copy = app_js[copy_start:copy_end]
+
     script = f"""
+{build_copy}
 const elements = new Map();
 const makeEl = (id, init = {{}}) => {{
   const el = {{
