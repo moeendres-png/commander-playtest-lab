@@ -406,21 +406,21 @@ const StudioDeckHud = (() => {
     const roleRowsAll = healthRoleRows(hs, bands);
     const roleText = rolesKnown
       ? `${roleRowsAll.map((row) => `${row.label} ${formatNum(row.count, 0)}`).join(" · ")}${
-          roleRowsAll.some((row) => !row.span) ? " · bands unknown" : ""
+          roleRowsAll.some((row) => !row.span) ? (deckhudGerman ? " · Vergleichsbereiche unbekannt" : " · bands unknown") : ""
         }`
-      : "Roles unknown (no role tags on the deck's cards)";
+      : (deckhudGerman ? "Rollen unbekannt (keine Rollenmarken im Deck)" : "Roles unknown (no role tags on the deck's cards)");
     // Curve and lands repeat the cockpit just above; their full cells stay in the Details.
     const pills = [
-      [`Pips/src ${pipText || "–"}`, "Coloured symbols in non-land costs / cards that can produce the colour, per colour"],
-      [roleText, "Cards carrying each public role tag; the cohort bands are in the details"],
-      [`Game Changers ${formatNum(gc.count, 0)} of ${formatNum(gc.of, 0)}${gc.unknown ? ` (+${formatNum(gc.unknown, 0)} unknown)` : ""}`, "Short form of the Facts tab"],
+      [`${deckhudGerman ? "Symbole/Quellen" : "Pips/src"} ${pipText || "–"}`, deckhudGerman ? "Farbsymbole in Nichtland-Kosten / Karten, die diese Farbe erzeugen können, je Farbe" : "Coloured symbols in non-land costs / cards that can produce the colour, per colour"],
+      [roleText, deckhudGerman ? "Karten mit öffentlicher Rollenmarke; Vergleichsbereiche stehen in den Details" : "Cards carrying each public role tag; the cohort bands are in the details"],
+      [`Game Changers ${formatNum(gc.count, 0)}${deckhudGerman ? " von " : " of "}${formatNum(gc.of, 0)}${gc.unknown ? ` (+${formatNum(gc.unknown, 0)} ${deckhudGerman ? "unbekannt" : "unknown"})` : ""}`, deckhudGerman ? "Kurzfassung der Deckfakten" : "Short form of the Facts tab"],
     ].map(([text, title]) => h("span", { class: "hud-health-pill", title }, text));
 
     return h(
       "details",
       {
         class: "hud-health",
-        "aria-label": "Deck health, condensed",
+        "aria-label": deckhudGerman ? "Deckzustand, Kurzfassung" : "Deck health, condensed",
         open: readHealthOpen(),
         ontoggle: (event) => writeHealthOpen(Boolean(event && event.target && event.target.open)),
         onkeydown: (event) => {
