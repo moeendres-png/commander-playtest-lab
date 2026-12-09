@@ -53,8 +53,12 @@ def _node_identity(colors: object) -> dict[str, str]:
     app = _read("app.js")
     start = app.index("function identityLetters(")
     end = app.index("// The card picture, or its colour-identity tint")
+    copy_start = app.index("function buildCopy(")
+    copy_end = app.index("\n}", copy_start) + 2
     script = (
-        app[start:end]
+        app[copy_start:copy_end]
+        + "\n"
+        + app[start:end]
         + f"\nconst card = {{ colors: {json.dumps(colors)} }};"
         + "\nconsole.log(JSON.stringify({ cls: identityClass(card), label: identityLabel(card) }));"
     )
