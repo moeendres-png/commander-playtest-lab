@@ -41,3 +41,7 @@ On the owned branch, omit the entire line when any selected axis is unknown or n
 ## Handoff
 
 Draft PR only. Next agent with a full checkout: verify latest main and PR head, review active claims and exact diff; run check_fast.sh, focused tests and broad Studio shards, ruff, mypy, Node syntax, docs classification/links as applicable, and a fresh-context review (MATERIAL per SR32 for simulation-result wording) on exact head. Check all applicable CI jobs, required quality/security/infrastructure, and mergeable clean, no unresolved threads. Do not merge without PASS or hide missing checks. Re-read main/tree after any lawful merge and release claim. No other write surfaces owned by this branch.
+
+## Integration follow-up
+
+Refs #2152 and #2155. The comparison draft was handed off without an active writer, and its original branch remains unchanged. The integrated patch reads the stored table size rather than the number of tested seats per seed, and serializes SVG coordinates separately from localized display text. A full fresh-context review of the production and test changes at `20172e7378c6fd9e3b784e33af7d40907251aeff` passed (five focused tests, Node syntax and Ruff; negative control on the original baseline). This report update records the handoff; check the current pull request for exact-head local gate and main-target CI status. No live engine or qualification claim is made by this report.
