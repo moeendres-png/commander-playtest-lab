@@ -55,6 +55,7 @@ from . import (
 )
 from .card_outcomes import pilot_identity, wilson_unrounded
 from .decks import RevisionCard, lab_snapshot, list_rows, resolve_repo_baseline_cards
+from .experiment_plan import EXPERIMENT_ID_PATTERN, plan_intact, plan_record
 from .games import games_folder
 from .launch import (
     MAX_SEATS,
@@ -1808,8 +1809,6 @@ def _seed_plan_with_linked_method(
     link = raw.get("experiment")
     if seed_plan.get("run_mode") is not None or data_folder is None or not isinstance(link, dict):
         return seed_plan
-
-    from .deck_series import EXPERIMENT_ID_PATTERN, plan_intact, plan_record
 
     experiment_id = link.get("experiment_id")
     if not isinstance(experiment_id, str) or not EXPERIMENT_ID_PATTERN.fullmatch(experiment_id):
