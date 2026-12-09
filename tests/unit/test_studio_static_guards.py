@@ -225,7 +225,8 @@ def test_deck_browser_reset_returns_to_the_source_only_default() -> None:
     assert '$("db-origin").value = "source"' in reset
     html = (STATIC / "decks.html").read_text(encoding="utf-8")
     select = html.split('<select id="db-origin">', 1)[1].split("</select>", 1)[0]
-    assert select.strip().startswith('<option value="source">')  # first option = the default
+    first_option = select.strip().split(">", 1)[0]
+    assert first_option.startswith('<option value="source" ')  # first option = the default
 
 
 def test_small_window_filter_fold_and_compact_evidence_panel() -> None:
@@ -1759,8 +1760,9 @@ def test_wishlist_js_behavior_and_static_guards() -> None:
     assert "Copy purchase list" in app_js
     # n/N (#1648): both counts over the 100 cards of a Commander deck, with their origin.
     assert (
-        "`Owned: ${StudioUI.num(ownership.owned, 0)}/100 · "
-        "To purchase: ${StudioUI.num(ownership.missing, 0)}/100`"
+        '`${buildCopy("Owned: ", "Im Besitz: ")}${StudioUI.num(ownership.owned, 0)}'
+        '${buildCopy("/100 · To purchase: ", "/100 · Zukauf: ")}'
+        "${StudioUI.num(ownership.missing, 0)}/100`"
     ) in app_js
     assert "a Commander deck has 100" in app_js
     # Collection and Zukauf cards are counted apart for the simulator readiness.
@@ -1861,7 +1863,8 @@ console.log(JSON.stringify({
     for chip in ("counters", "boardwipe", "fixing5c"):
         assert f'sfChip("{chip}"' in app_js, chip
     assert (
-        "if (dropped) toast(`${StudioUI.num(dropped, 0)} of" in app_js
+        'if (dropped) toast(`${StudioUI.num(dropped, 0)}${buildCopy(" of ", " von ")}'
+        "${StudioUI.num(mainEntries, 0)}" in app_js
     )  # useCards says what it left out (#1648)
     app_js = (STATIC / "app.js").read_text(encoding="utf-8")
     assert "async function ensureUnownedLoadedFor(" in app_js
@@ -2557,6 +2560,7 @@ const fs = require("fs");
 const app = fs.readFileSync("app.js", "utf8");
 const cut = (from, to) => app.slice(app.indexOf(from), app.indexOf(to));
 const code = [
+  cut("function buildCopy(", "const buildNum ="),
   cut("const BUILD_SERVER_COPY = {", "const BUILD_ISSUE_PATTERNS = {"),
   cut("let discardingStaleDraft = false;", "// Loads `target`"),
   cut("function openNewDeckModal() {", "function openImportDecklistModal() {"),
@@ -3460,7 +3464,7 @@ def test_simulate_validity_block_and_censored_round_ui_guards() -> None:
     assert '"Ø 1. Runde"' not in app_js
     assert "function formatCensoredFirstCastRound(" in app_js
     assert "formatCensoredFirstCastRound(c)" in app_js
-    assert "formatCensoredFirstCastRound(s, true)" in app_js
+    assert "formatCensoredFirstCastRound(s, buildCopy(true, false))" in app_js
     assert '"nicht erreicht"' in app_js
 
     paired_js = (STATIC / "paired.js").read_text(encoding="utf-8")
