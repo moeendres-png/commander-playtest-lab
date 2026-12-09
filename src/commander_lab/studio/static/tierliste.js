@@ -266,12 +266,12 @@ function renderColumnControls() {
   const presetButtons = [["compact", tierCopy("Compact", "Kompakt")], ["detail", "Detail"]].map(([key, label]) => h("button", { type: "button", class: "chip" + (state.preset === key ? " on" : ""), "aria-pressed": String(state.preset === key), onclick: () => setPreset(key), title: key === "compact" ? tierCopy("Tier, card, role, mana value, and source decks", "Stufe, Karte, Rolle, Manawert und Quelldecks") : tierCopy("All columns", "Alle Spalten") }, label));
   const modeSection = typeof understandingV4Available === "function" && understandingV4Available()
     ? h("div", { class: "chips", role: "group", "aria-label": tierCopy("Model judgment rubric", "Modellurteil-Rubrik") },
-        h("span", { class: "rule" }, "Rubrik:"),
+        h("span", { class: "rule" }, tierCopy("Rubric:", "Rubrik:")),
         ...[["v4", "v4.1"], ["v2", tierCopy("v2.1 (archive)", "v2.1 (Archiv)")]].map(([key, label]) =>
           h("button", { type: "button", class: "chip" + (state.understandingMode === key ? " on" : ""), "aria-pressed": String(state.understandingMode === key), onclick: () => setUnderstandingMode(key) }, label)))
     : null;
   const menu = h("details", { class: "col-menu", id: "col-menu" },
-    h("summary", {}, `Columns: ${compact ? tierCopy("Compact", "Kompakt") : "Detail"}`),
+    h("summary", {}, `${tierCopy("Columns:", "Spalten:")} ${compact ? tierCopy("Compact", "Kompakt") : "Detail"}`),
     h("div", { class: "col-menu-body" }, h("div", { class: "chips", role: "group", "aria-label": tierCopy("Choose columns", "Spaltenauswahl") }, ...presetButtons), modeSection));
   const wasOpen = $("col-menu") ? $("col-menu").open : false;
   host.replaceChildren(menu);
@@ -379,7 +379,7 @@ function countLine(shown) {
   const names = activeFilterNames();
   const what = state.view === "deck" ? tierCopy("Deck cards", "Deckkarten") : tierCopy("Cards", "Karten");
   if (shown === total) return `${nf(total)} ${what}`;
-  return `${nf(shown)} of ${nf(total)} ${what}${names.length ? tierCopy(` · Filters: ${names.join(", ")}`, ` · Filter: ${names.join(", ")}`) : ""}`;
+  return `${nf(shown)} ${tierCopy("of", "von")} ${nf(total)} ${what}${names.length ? tierCopy(` · Filters: ${names.join(", ")}`, ` · Filter: ${names.join(", ")}`) : ""}`;
 }
 
 // ---------- cells ----------
