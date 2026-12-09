@@ -8,7 +8,7 @@ Chromium 143.0.7499.0, fresh en-US and de-DE browser contexts, 1440 × 900. The 
 
 | View | Route | Verified render |
 | --- | --- | --- |
-| BUILD | `/index.html` | English workspace title and shell, 100/100 saved fixture; opened and closed the English search-operator help; shell still reports missing layers from structured counts. Switching into SIMULATE kept the legacy error copy and number format; switching back restored the English BUILD formatting. |
+| BUILD | `/index.html` | English workspace title and shell, 100/100 saved fixture; opened and closed the English search-operator help; shell still reports missing layers from structured counts. Switching into SIMULATE kept the legacy error copy and number format. BUILD pool/header renders and search help remained English beside that pane. Returning to the deck list restored the workspace formatting. |
 | Tier List | `/tierliste.html` | English workspace title, search control, Tier/Strength Index copy, and loaded collection. |
 | Deck Browser | `/decks.html` | English workspace title, search control and filtered deck listing from the seeded source. |
 | Data Health | `/daten.html` | English workspace title, Source registry & freshness heading, rendered collection count; used Refresh without a JavaScript error. |
