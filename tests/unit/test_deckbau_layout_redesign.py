@@ -71,7 +71,7 @@ def test_filters_are_a_collapsible_sidebar_with_sections() -> None:
     # the search sits above every collapsible section
     assert sidebar.index('id="q"') < sidebar.index("<details")
     sections = re.findall(
-        r'<details class="fs-section"[^>]*>\s*<summary>([^<]+)</summary>', sidebar
+        r'<details class="fs-section"[^>]*>\s*<summary(?:\s[^>]*)?>([^<]+)</summary>', sidebar
     )
     assert sections == [
         "Mana value", "Ownership and purchases", "Bracket and comparison", "Game-Changer",
