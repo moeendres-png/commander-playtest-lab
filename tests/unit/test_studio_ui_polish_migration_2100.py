@@ -28,7 +28,7 @@ import pytest
 
 import commander_lab.studio  # noqa: F401 - registers mandatory migration backup hook
 from commander_lab.studio.store import DATABASE_NAME, SCHEMA_VERSION, StudioStore
-from tests.unit.test_studio_static_guards import STATIC, _node_json
+from tests.unit.test_studio_static_guards import STATIC, _node_json, _tier_locale_prelude
 
 
 def _extract_media_block(css: str, query: str) -> str:
@@ -265,6 +265,7 @@ function textOf(node) {{
   if (!node || !node.children) return "";
   return node.children.map(textOf).join("");
 }}
+{_tier_locale_prelude(tierliste_js)}
 {understanding_block}
 
 // Positive case: available field with full provenance
