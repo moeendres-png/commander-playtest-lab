@@ -67,7 +67,8 @@ def test_data_page_is_linked_in_all_studio_navs_and_served(tmp_path: Path) -> No
     client = TestClient(create_app(tmp_path / "studio"), headers={"X-Studio": "1"})
     resp = client.get("/daten.html")
     assert resp.status_code == 200
-    assert "Datenlage" in resp.text
+    assert '<html lang="en">' in resp.text
+    assert "Data Health &amp; Sources" in resp.text
 
     js_resp = client.get("/daten.js")
     assert js_resp.status_code == 200
@@ -93,7 +94,16 @@ def test_daten_js_renders_counts_only_without_unsafe_html_or_pricing(tmp_path: P
         assert required in js
 
     lowered = js.casefold()
-    for forbidden in ("preis", "euro", "dollar", "kaufen", "empfehl"):
+    for forbidden in (
+        "preis",
+        "euro",
+        "dollar",
+        "kaufen",
+        "empfehl",
+        "price",
+        "purchase",
+        "recommend",
+    ):
         assert forbidden not in lowered
 
     # Verify that daten.js references real keys returned by the backend endpoints.
@@ -229,13 +239,13 @@ console.log(flat(load()(report)));
     out = done.stdout
     for expected in (
         "1 / 2",
-        "Speicherdatum des Autors (kein Abrufdatum) 5 / 7",
-        "Abrufdatum (als eine Gruppe) unbekannt (7 Dateien)",
+        "author's save date (not a retrieval date) 5 / 7",
+        "retrieval date (counted as one group) unknown (7 files)",
         "ORIGIN-TEXT",
         "undated.csv",
         "dated.csv",
         "2026-11-01",
-        "10 Tage",
+        "10 days",
     ):
         assert expected in out, expected
 
@@ -284,11 +294,14 @@ const makeHost = (id) => {
 globalThis.StudioUI = {
   h: (tag, props, ...kids) => ({ tag, props: props || {}, children: kids }),
   num: (v) => String(v),
-  pct: (v) => String(v),
+  pct: (v) => `${Number(v) * 100}%`,
+  sourceLayerLabel: (value) => value,
+  dataLayerLabel: (item) => item.layer,
+  importCommandLabel: (value) => value,
 };
 globalThis.StudioCommander = { shortName: (c) => String(c || '') };
 globalThis.document = { getElementById: (id) => hosts.get(id) || makeHost(id) };
-const load = new Function(src + '; return { renderBridge, renderSources, renderCollection, renderRoles, renderCorpus, renderLayersAndRecipes, safeCell, isRenderNode };');
+const load = new Function(src + '; return { renderBridge, renderSources, renderCollection, renderRoles, renderCorpus, renderLayersAndRecipes, safeCell, isRenderNode, signalRateAlert };');
 const mod = load();
 const [status, report, layers, audit] = JSON.parse(process.argv[1]);
 mod.renderBridge(report);
@@ -307,7 +320,11 @@ mod.renderRoles({ roles: { ...report.roles, fingerprint: { unexpected: 1 }, by_o
 const objBlocked = flat(hosts.get('data-roles').children);
 const directSafeObj = mod.safeCell({ bad: 1 });
 const domNodeCheck = mod.isRenderNode({ nodeType: 1 }) && mod.safeCell({ nodeType: 1 }).nodeType === 1;
-console.log(JSON.stringify({ sectionTexts, objCompat, objBlocked, directSafeObj, domNodeCheck }));
+const alertText = mod.signalRateAlert({
+  signal_name: 'test_signal', alarm_type: 'zero_numerator_rate', commander: 'Test Commander',
+  count: 3, denominator: 4, rate: .75, threshold: .5, message: 'LEGACY GERMAN BACKEND COPY',
+});
+console.log(JSON.stringify({ sectionTexts, objCompat, objBlocked, directSafeObj, domNodeCheck, alertText }));
 """
     done = subprocess.run(
         [node, "-e", script, json.dumps([status, report, layers, audit])],
@@ -319,14 +336,30 @@ console.log(JSON.stringify({ sectionTexts, objCompat, objBlocked, directSafeObj,
     payload = json.loads(done.stdout)
     texts = payload["sectionTexts"]
     assert fp[:16] in texts["data-roles"]
+    for sid, expected in {
+        "data-bridge": "System & bridge status",
+        "data-sources": "Source registry & freshness",
+        "data-collection": "Collection, Scryfall & import checks",
+        "data-roles": "Role & taxonomy health",
+        "data-corpus": "Corpus, universes & signal alerts",
+        "data-layers": "Data layers for Chulane, Teller of Tales & offline commands",
+    }.items():
+        assert expected in texts[sid]
+    assert "Not recorded in the store (no field)." in texts["data-sources"]
+    assert "Unknown (missing or unknown markings, or unresolved cards)" in texts["data-corpus"]
+    assert "A band is not a bracket" in texts["data-corpus"]
     for sid, text in texts.items():
         assert "[object Object]" not in text, f"[object Object] leaked into {sid}: {text}"
     assert "0123456789abcdef" in payload["objCompat"]
     assert "[object Object]" not in payload["objCompat"]
     assert "[object Object]" not in payload["objBlocked"]
-    assert "unbekannt" in payload["objBlocked"]
-    assert payload["directSafeObj"] == "unbekannt"
+    assert "unknown" in payload["objBlocked"]
+    assert payload["directSafeObj"] == "unknown"
     assert payload["domNodeCheck"] is True
+    assert payload["alertText"] == (
+        "test_signal [Test Commander]: Zero numerators with a positive denominator, 3/4 (75%), "
+        "threshold > 50%."
+    )
 
 
 def test_daten_page_has_theme_toggle_and_dark_surface_token() -> None:
