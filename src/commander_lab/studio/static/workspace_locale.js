@@ -1,0 +1,55 @@
+"use strict";
+// Browser-local display preference. Only the four workspace entry points load this script.
+const StudioLocale = (() => {
+  const KEY = "studio.workspace.language";
+  const valid = value => value === "en" || value === "de";
+  const root = document.documentElement;
+  let language = "en";
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (valid(saved)) language = saved;
+  } catch (error) { /* storage disabled: keep English */ }
+  root.lang = language;
+
+  const text = (english, german) => language === "de" ? german : english;
+  const ATTRIBUTES = ["title", "aria-label", "placeholder", "data-title", "alt", "aria-description"];
+  const alternates = ["text", "prefix", "suffix", ...ATTRIBUTES]
+    .map(name => `[data-de-${name}]`).join(",");
+  function edgeText(node, value) {
+    if (node?.nodeType !== 3 || !node.data.trim()) return;
+    node.data = value;
+  }
+  function applyStatic(scope = document) {
+    if (language !== "de") return;
+    for (const element of scope.querySelectorAll(alternates)) {
+      for (const attr of ATTRIBUTES) {
+        const value = element.getAttribute("data-de-" + attr);
+        if (value !== null) element.setAttribute(attr, value);
+      }
+      const nodeText = element.getAttribute("data-de-text");
+      if (nodeText !== null && element.childElementCount === 0) element.textContent = nodeText;
+      const prefix = element.getAttribute("data-de-prefix");
+      if (prefix !== null) edgeText(element.firstChild, prefix);
+      const suffix = element.getAttribute("data-de-suffix");
+      if (suffix !== null) edgeText(element.lastChild, suffix);
+    }
+  }
+  document.addEventListener("DOMContentLoaded", () => applyStatic(), { once: true });
+
+  function selectLanguage(next) {
+    if (!valid(next) || next === language) return null;
+    const event = new CustomEvent("studio-workspace-language-change", { cancelable: true });
+    if (!document.dispatchEvent(event)) {
+      return text("Save or close the current edit before changing language.", "Speichere oder schließe die aktuelle Bearbeitung, bevor du die Sprache wechselst.");
+    }
+    try {
+      localStorage.setItem(KEY, next);
+    } catch (error) {
+      return text("Could not save your language preference in this browser.", "Die Spracheinstellung konnte in diesem Browser nicht gespeichert werden.");
+    }
+    location.reload();
+    return null;
+  }
+
+  return Object.freeze({ language, text, applyStatic, selectLanguage });
+})();
