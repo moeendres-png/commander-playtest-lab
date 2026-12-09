@@ -272,6 +272,11 @@ def test_terminal_paging_keeps_focus_when_disabled_buttons_blur() -> None:
         const unavailable = {...first,status:"unavailable",coverage:null,
           previous_offset:null,next_offset:null};
         const failure = () => { throw new Error("local request failed"); };
+        const states = [];
+        function assertFocus(expected, label) {
+          assert.equal(document.activeElement, expected, label);
+          states.push(label);
+        }
         async function main() {
           answer = () => first;
           trigger.props.onclick({currentTarget:trigger});
@@ -294,22 +299,37 @@ def test_terminal_paging_keeps_focus_when_disabled_buttons_blur() -> None:
             await flush();
           }
           await navigate(next, () => last);
-          assert.equal(document.activeElement, status, "terminal Next");
+          assertFocus(status, "terminal Next");
           await navigate(prev, () => first);
-          assert.equal(document.activeElement, status, "terminal Previous");
+          assertFocus(status, "terminal Previous");
           await navigate(next, () => unavailable);
-          assert.equal(document.activeElement, search, "unavailable response");
+          assertFocus(search, "unavailable response");
           await submit();
           await navigate(next, failure);
-          assert.equal(document.activeElement, search, "transport error");
+          assertFocus(search, "transport error");
           await submit();
           await navigate(next, () => last, search);
-          assert.equal(document.activeElement, search, "in-dialog focus moved");
+          assertFocus(search, "in-dialog focus moved");
           await submit();
           const outside = h("button", {});
           await navigate(next, () => last, outside);
-          assert.equal(document.activeElement, outside, "outside focus moved");
+          assertFocus(outside, "outside focus moved");
+          console.log(JSON.stringify(states));
         }
         main().catch(error => { console.error(error); process.exitCode = 1; });
     """
-    subprocess.run([node, "-e", script, str(STATIC / "tam_abilities.js")], check=True, timeout=5)
+    result = subprocess.run(
+        [node, "-e", script, str(STATIC / "tam_abilities.js")],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=5,
+    )
+    assert json.loads(result.stdout) == [
+        "terminal Next",
+        "terminal Previous",
+        "unavailable response",
+        "transport error",
+        "in-dialog focus moved",
+        "outside focus moved",
+    ]
