@@ -212,7 +212,9 @@ def series_table_size(raw: Mapping[str, object]) -> int | None:
     return series_table_check(raw)[0]
 
 
-def _entry(raw: Mapping[str, object], status: str, data_folder: str | Path) -> dict[str, object]:
+def _entry(
+    raw: Mapping[str, object], status: str, data_folder: str | Path | None = None
+) -> dict[str, object]:
     result = raw.get("result")
     res: Mapping[str, object] = result if isinstance(result, dict) else {}
     counts = status in (STATUS_COMPLETED, STATUS_STOPPED_EARLY)
