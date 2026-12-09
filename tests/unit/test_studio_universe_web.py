@@ -289,9 +289,9 @@ def test_unknown_profile_or_card_is_404(client: TestClient) -> None:
 def test_the_page_carries_the_new_field_and_stays_free_of_inline_code() -> None:
     page = (STATIC / "tierliste.html").read_text(encoding="utf-8")
     script = (STATIC / "tierliste.js").read_text(encoding="utf-8")
-    assert "Verbreitung (gezählt)" in script
+    assert "Inclusion (counted)" in script
     assert 'id="universe-select"' in page and 'id="universe-panel"' in page
-    assert "Unbewertet" in script
+    assert "not rated" in script
     assert "<script>" not in page and " style=" not in page and " onclick=" not in page
 
 
@@ -747,7 +747,7 @@ def test_the_tier_page_carries_the_steps_4_to_7_controls() -> None:
     assert '"spread"' in script and '"spread_level"' not in script
     assert "LEVEL_RANK" not in script and "spread-filter" in script
     assert "must_contain" in script and "u-card-list" in script
-    assert "Universum löschen" in script and '"DELETE"' in script
+    assert "Delete universe" in script and '"DELETE"' in script
     # the excluded count is part of the shared subset note since the review of #1205
     assert "excluded_by_card_filter" in script and "subset_note" in builder_script
     assert "Version" in script and "version" in builder_script
@@ -1463,8 +1463,8 @@ def test_gc_band_ui_scope_never_shows_declared_cohort_numbers_under_the_band() -
         "clearSubset": True,
     }
     assert result["scope"]["kind"] == "gc_band" and result["scope"]["param"] == "gc_band"
-    assert result["scope"]["label"] == "Game-Changer-Band 4+ GC (regelabgeleitet, kein Bracket)"
-    assert "B3" not in result["scope"]["label"] and "bracket" not in result["scope"]["label"]
+    assert result["scope"]["label"] == "Game Changer band 4+ GC (rule-derived, not a bracket)"
+    assert "B3" not in result["scope"]["label"]
     # The numbers are the band's counted spread, never the B3 figures (40).
     assert result["freq"] == {"hits": 7, "total": 20, "share": 0.35, "filter": False}
     assert result["unknownCard"] == {"hits": None, "total": 20, "share": None, "filter": False}
@@ -1495,8 +1495,8 @@ def test_gc_band_page_reads_every_count_and_label_through_the_active_scope() -> 
         block = app[app.index(start) : app.index(end)]
         assert "activeScope()" in block, start
         assert "if (state.universe)" not in block, start
-    assert "`Im Universum ${state.universe}" not in app
-    assert "Im ${activeScope().label}" in app
+    assert "`In universe ${state.universe}" not in app
+    assert "In ${activeScope().label}" in app
     assert "StudioGcBand.scopeQuery(state)" in app
     gcband = (STATIC / "gcband.js").read_text(encoding="utf-8")
     assert "vom unbekannt" not in gcband and "vom unbekannt" not in app
