@@ -27,11 +27,12 @@ globalThis.StudioUI = load("ui.js", "StudioUI");
 const Search = load("search.js", "StudioSearch");
 const knownLayer = Object.freeze({ key: "inventory", layer: "Sammlung (Bestand)" });
 const storedLayer = Object.freeze({ key: "user", layer: "Meine Daten" });
+const labels = {};
 for (const pathname of ["/index.html", "/tierliste.html", "/decks.html", "/daten.html"]) {
   globalThis.location.pathname = pathname;
   assert.equal(StudioUI.num(1234.5, 1), "1,234.5");
   assert.equal(StudioUI.pct(0.125), "12.5%");
-  assert.equal(StudioUI.num(null), "unknown");
+  labels[pathname] = StudioUI.num(null);
   assert.equal(StudioUI.dataLayerLabel(knownLayer), "Collection inventory");
   assert.equal(StudioUI.dataLayerLabel(storedLayer), "Meine Daten");
   assert.equal(StudioUI.sourceLayerLabel("Quelldecks"), "Source decks");
@@ -57,9 +58,19 @@ globalThis.document.documentElement.dataset.studioPane = "build";
 assert.equal(StudioUI.num(1234.5, 1), "1,234.5");
 assert.equal(StudioUI.mapFailureReason("BRIDGE_TIMEOUT"), "engine time limit");
 globalThis.document.documentElement.lang = "de";
-assert.equal(StudioUI.num(null), "unbekannt");
+labels.germanDocument = StudioUI.num(null);
+console.log(JSON.stringify(labels));
 """
-    subprocess.run([node, "-e", source, str(STATIC)], check=True)
+    done = subprocess.run(
+        [node, "-e", source, str(STATIC)], check=True, capture_output=True, text=True
+    )
+    assert json.loads(done.stdout) == {
+        "/index.html": "unknown",
+        "/tierliste.html": "unknown",
+        "/decks.html": "unknown",
+        "/daten.html": "unknown",
+        "germanDocument": "unbekannt",
+    }
 
 
 def test_build_localizes_series_evidence_without_changing_shared_simulate_renderer() -> None:
@@ -80,13 +91,16 @@ const built = new Function("h", shared + adapter +
 assert.equal(built.legacy.attrs.class, built.build.attrs.class);
 assert.match(built.legacy.items[0], /^kein Befund/);
 assert.match(built.build.items[0], /^No finding .*unknown, not zero/);
-assert.equal(built.diff.attrs.id, "diff-evidence");
+console.log(built.diff.attrs.id);
 const text = JSON.stringify(built.diff);
 assert.match(text, /SIMULATED_RESULT/);
 assert.match(text, /exact revisions/);
 assert.match(text, /No finding: no saved series/);
 """
-    subprocess.run([node, "-e", source, str(STATIC)], check=True)
+    done = subprocess.run(
+        [node, "-e", source, str(STATIC)], check=True, capture_output=True, text=True
+    )
+    assert done.stdout.strip() == "diff-evidence"
 
 
 def test_workspace_save_conflicts_and_card_refusals_use_english_copy() -> None:
@@ -133,12 +147,15 @@ globalThis.document = { documentElement: { lang: "en", dataset: {} }, addEventLi
 globalThis.location = { pathname: "/index.html" };
 const UI = new Function(fs.readFileSync(process.argv[1], "utf8") + ";return StudioUI")();
 const cases = JSON.parse(process.argv[2]);
-for (const [detail, expected] of cases) assert.equal(UI.englishError({detail}), expected);
+const errors = cases.map(([detail]) => UI.englishError({detail}));
 document.documentElement.dataset.studioPane = "simulate";
 assert.equal(UI.englishError({detail:cases[0][0]}), cases[0][1]); // explicitly English BUILD error
-assert.equal(UI.mapFailureReason("BRIDGE_TIMEOUT"), "Engine-Zeitlimit"); // SIMULATE's own error copy
+console.log(JSON.stringify([errors, UI.mapFailureReason("BRIDGE_TIMEOUT")]));
 """
-    subprocess.run(
+    done = subprocess.run(
         [node, "-e", source, str(STATIC / "ui.js"), json.dumps(cases, ensure_ascii=False)],
         check=True,
+        capture_output=True,
+        text=True,
     )
+    assert json.loads(done.stdout) == [[expected for _, expected in cases], "Engine-Zeitlimit"]
