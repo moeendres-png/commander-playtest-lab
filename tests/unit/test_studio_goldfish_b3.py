@@ -345,37 +345,36 @@ def test_goldfish_layout_never_clips_or_overlaps_in_the_narrow_rail() -> None:
     assert 'class: "goldfish-controls"' in js
 
 
-def test_goldfish_strings_are_german_and_keep_the_pinned_label() -> None:
+def test_goldfish_strings_are_english_and_keep_the_pinned_label() -> None:
     js = (STATIC / "castability.js").read_text(encoding="utf-8")
     goldfish_code = js[js.index("// ---------- Goldfish-Light") :]
-    # The fixed label stays verbatim (issue and test pin it) and gets a German gloss.
+    # The fixed label stays verbatim (issue and test pin it) and gets an English explanation.
     assert (
         'const GOLDFISH_LABEL = "Starting-hand simulation — not a game, counts in no simulation result";'
         in js
     )
-    assert "Starthand-Simulation: kein Spiel, zählt in keinem Simulationsergebnis" in goldfish_code
+    assert "This exercise is not a game and is not included in simulation results." in goldfish_code
     assert (
-        "Beispielhand und Goldfish ziehen unabhängig; gleiche Seed-Nummer = andere Hand"
+        "Sample hand and Goldfish draw independently. The same seed gives a different hand in each exercise."
         in goldfish_code
     )
     for english in (
         "New hand",
-        "Draw for turn",
+        "Turn 4 reached",
         "Draw 10 hands",
-        "Early action",
+        "Early play",
         "Put on bottom",
-        "On the bottom",
+        "Bottom of library",
         "Kept hand",
         "Ten drawn hands",
-        "No cards in the deck list",
+        "Add cards to the deck list",
         "Exact for this deck",
         "Exact values",
-        "Counts describe",
+        "The counts describe",
         "Cards are drawn",
         "No image loaded",
-        "Turn 4 reached",
         '"Keep"',
     ):
-        assert english not in goldfish_code, english
+        assert english in goldfish_code, english
     # Numbers go through StudioUI.num / StudioUI.pct only, never toFixed or raw template numbers.
     assert ".toFixed(" not in goldfish_code
