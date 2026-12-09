@@ -3299,7 +3299,7 @@ const BUILD_SERIES_COPY = new Map([
   ["Befund zu einem anderen Stand (nicht der aktuelle)", "Finding for another revision (not the current one)"],
 ]);
 function buildSeriesText(text) {
-  if (typeof text !== "string") return text;
+  if (typeof text !== "string" || (typeof StudioLocale !== "undefined" && StudioLocale.language === "de")) return text;
   if (BUILD_SERIES_COPY.has(text)) return BUILD_SERIES_COPY.get(text);
   if (text.startsWith("kein Befund: keine gespeicherte Serie für genau diese beiden Stände")) {
     const caveat = text.includes("ältere Serien nicht geprüft") ? " (older series were not checked)" : "";
@@ -3381,7 +3381,7 @@ async function renderSwapBox(into, card, initialMode = null) {
         return;
       }
       const roleBadges = res.roles.map((r) => roleName(r)).join(", ");
-      const fmtDe = StudioUI.num;
+      const fmtDe = buildNum;
       const fmtInt = (v) => StudioUI.num(Number(v), 0);
       const headerNote = h("p", { class: "note" },
         `Roles: ${roleBadges} · Sorted by ${sortBy === "lift" ? "Lift (against global EDHREC usage)" : "Usage"} in “${cohortName(res.source_label)}” (denominator: ${fmtInt(res.of)} decks). `,
