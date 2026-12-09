@@ -546,7 +546,7 @@ function renderGoldfish(section, deps) {
       h("button", { id: "goldfish-new", type: "button", onclick: () => { st.seed += 1; st.series = null; seriesBox.replaceChildren(); deal(0); } }, "New hand (seed +1)"),
       h("button", { id: "goldfish-mulligan", type: "button", class: "secondary", onclick: () => deal(st.mulligans + 1) }, `Mulligan (${StudioUI.num(st.mulligans, 0)})`),
       h("button", { id: "goldfish-draw", type: "button", class: "secondary", ...(canDraw ? {} : { disabled: true }), onclick: () => { st.turns += 1; paint(); } },
-        st.turns >= GOLDFISH_MAX_TURN ? "Turn 4 reached" : `Turn ${StudioUI.num(st.turns + 1, 0)} ziehen`),
+        st.turns >= GOLDFISH_MAX_TURN ? "Turn 4 reached" : `Draw for turn ${StudioUI.num(st.turns + 1, 0)}`),
       h("button", { id: "goldfish-series", type: "button", class: "secondary", onclick: () => { st.series = goldfishSeries(library, st.seed + 500000); paintSeries(); } }, "Draw 10 hands (series)"));
     const items = [
       ...hand.map((card, index) => ({ card, index, drawn: 0 })),
