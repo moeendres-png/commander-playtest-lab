@@ -675,12 +675,171 @@ function renderConsistencyTable(h, ct) {
       h("tbody", {}, bodyRows))));
 }
 
-// The seed pair table (one row per pair, its seed, the outcome of A and of B, the difference), built
-// from the PairRecords of a result or the live rows; long tables show the first rows and say how many
-// more there are (n/N over all rows in the line above the table).
-function renderPairedSeedPairs(h, rows, ctx) {
+// Completed rows expose a one-based tested seat and a measured difference. Do not treat
+// a missing/invalid value or a non-paired row as numeric zero.
+function normalizedPairedReplayRows(rows) {
+  return rows.map((row) => ({
+    ...row,
+    seat: Number.isInteger(row.seat) && row.seat >= 1 && row.seat <= PAIRED_MAX_SEATS ? row.seat : null,
+    difference: row.status === "paired" && Number.isFinite(row.difference) ? row.difference : null,
+  }));
+}
+
+function pairedReplayOutcome(row) {
+  if (row.status === "censored") return "censored";
+  if (row.difference === null) return "unknown";
+  return row.difference > 0 ? "variant" : row.difference < 0 ? "baseline" : "equal";
+}
+
+// The dependency object is recreated when a normal batch poll replaces #deck-body, but
+// the app's API function is stable. Retain one completed-series view per application.
+const pairedReplayViews = new WeakMap();
+
+function pairedReplayView(deps, job) {
+  const keyed = typeof deps.api === "function";
+  if (job?.status !== "completed" || !job.result) {
+    if (keyed) pairedReplayViews.delete(deps.api);
+    return null;
+  }
+  if (!keyed || !job.series_id) return {};
+  const current = pairedReplayViews.get(deps.api);
+  if (current?.seriesId === job.series_id) return current;
+  const next = { seriesId: job.series_id };
+  pairedReplayViews.set(deps.api, next);
+  return next;
+}
+
+function renderPairedReplayControls(h, rows, view, renderRow) {
+  const controls = { "aria-controls": "paired-replay-rows" };
+  const option = (value, label) => h("option", { value }, label);
+  const size = PAIRED_SEED_PAIR_ROWS_SHOWN;
+  const range = (start, end, total) => total
+    ? `Showing ${start + 1}–${end} of ${total} matching pairs (${rows.length} listed).`
+    : `No matching pairs (${rows.length} listed).`;
+  const seats = [...new Set(rows.map((row) => row.seat).filter((seat) => seat !== null))].sort((a, b) => a - b);
+  const hasUnknown = rows.some((row) => row.seat === null);
+  const outcomes = [
+    ["baseline", "Baseline (A) higher"], ["variant", "Variant (B) higher"], ["equal", "Equal"],
+    ["censored", "Censored"], ["unknown", "Unknown result"],
+  ];
+  const seatKey = (row) => row.seat === null ? "unknown" : String(row.seat);
+  const matches = () => rows.filter((row) =>
+    (!view.seat || view.seat === seatKey(row)) &&
+    (!view.result || view.result === pairedReplayOutcome(row)));
+  if (!seats.some((n) => String(n) === view.seat) && !(hasUnknown && view.seat === "unknown")) {
+    view.seat = "";
+  }
+  if (!outcomes.some(([key]) => key === view.result)) view.result = "";
+  let filtered = matches();
+  view.page = Math.min(view.page || 0, Math.max(0, Math.ceil(filtered.length / size) - 1));
+  const pageStart = () => view.page * size;
+  const pageEnd = () => Math.min(pageStart() + size, filtered.length);
+  const pageRows = () => filtered.slice(pageStart(), pageEnd()).map(renderRow);
+  const tbody = h("tbody", { id: "paired-replay-rows" }, pageRows());
+  const seat = h("select", { id: "paired-replay-seat", ...controls, onchange: refilter },
+    option("", "All seats"), ...seats.map((n) => option(String(n), `Seat ${n}`)),
+    hasUnknown ? option("unknown", "Unknown seat") : null);
+  const result = h("select", { id: "paired-replay-result", ...controls, onchange: refilter },
+    option("", "All results"), ...outcomes.map(([key, label]) => option(key, label)));
+  seat.value = view.seat;
+  result.value = view.result;
+  const status = h("p", { class: "note note-compact", id: "paired-replay-status", role: "status" },
+    range(pageStart(), pageEnd(), filtered.length));
+  const prev = h("button", { id: "paired-replay-prev", type: "button", ...controls,
+    "aria-disabled": String(view.page === 0), class: view.page === 0 ? "muted" : "",
+    onclick: () => { if (view.page > 0) { view.page -= 1; refresh(); } },
+  }, "Previous page");
+  const next = h("button", { id: "paired-replay-next", type: "button", ...controls,
+    "aria-disabled": String(pageEnd() >= filtered.length), class: pageEnd() >= filtered.length ? "muted" : "",
+    onclick: () => { if (pageEnd() < filtered.length) { view.page += 1; refresh(); } },
+  }, "Next page");
+  const clear = h("button", { id: "paired-replay-clear", type: "button", ...controls,
+    onclick: () => { seat.value = ""; result.value = ""; refilter(); },
+  }, "Clear filters");
+  function refilter() {
+    view.seat = seat.value;
+    view.result = result.value;
+    filtered = matches();
+    view.page = 0;
+    refresh();
+  }
+  function refresh() {
+    tbody.replaceChildren(...pageRows());
+    // Keep controls mounted and focusable, including at the boundary reached by a key press.
+    prev.setAttribute("aria-disabled", String(view.page === 0));
+    next.setAttribute("aria-disabled", String(pageEnd() >= filtered.length));
+    prev.classList.toggle("muted", view.page === 0);
+    next.classList.toggle("muted", pageEnd() >= filtered.length);
+    status.textContent = range(pageStart(), pageEnd(), filtered.length);
+  }
+  const toolbar = h("div", {},
+    h("div", { class: "actions" },
+      h("label", { for: "paired-replay-seat" }, "Tested seat"), seat,
+      h("label", { for: "paired-replay-result" }, "Pair result"),
+      result, clear, prev, next),
+    status);
+  return { tbody, toolbar };
+}
+
+function pairedReplayFocusKey(panel, target) {
+  if (target.id) return `id:${target.id}`;
+  if (target.tagName === "SUMMARY") return "summary";
+  if (target.tagName === "A") {
+    // Include both location and href so a replaced row never receives the old link's focus.
+    return `link:${Array.from(panel.querySelectorAll("a")).indexOf(target)}:${target.getAttribute("href")}`;
+  }
+  return null;
+}
+
+function pairedReplayFocusHandlers(view, token) {
+  if (!Number.isInteger(token)) return {};
+  return {
+    onfocusin: (event) => {
+      const key = pairedReplayFocusKey(event.currentTarget, event.target);
+      view.focus = key ? { key, token, node: event.target } : null;
+    },
+    onfocusout: (event) => {
+      const previous = view.focus;
+      if (previous?.node !== event.target) return;
+      if (event.relatedTarget) {
+        view.focus = null;
+      } else {
+        // A node being removed may emit blur before it is actually detached.
+        // Keep only focus lost to removal, not a regular blur or click outside.
+        queueMicrotask(() => {
+          if (view.focus === previous && previous.node.isConnected) view.focus = null;
+        });
+      }
+    },
+  };
+}
+
+function restorePairedReplayFocus(view, panel, token) {
+  const previous = view.focus;
+  if (!previous) return;
+  if (token !== previous.token && token !== previous.token + 1) {
+    view.focus = null;
+    return;
+  }
+  queueMicrotask(() => {
+    if (view.panel !== panel || view.focus !== previous || !panel.isConnected) return;
+    const active = panel.ownerDocument.activeElement;
+    view.focus = null;
+    if (previous.node.isConnected || (active !== panel.ownerDocument.body &&
+        active !== panel.ownerDocument.documentElement)) return;
+    const target = Array.from(panel.querySelectorAll("summary, select, button, a"))
+      .find((node) => pairedReplayFocusKey(panel, node) === previous.key);
+    if (target && (panel.open || target.tagName === "SUMMARY")) target.focus({ preventScroll: true });
+  });
+}
+
+// For completed results the replay window can be browsed and filtered. Partial and live
+// tables retain their bounded initial view; series counts always describe every row.
+function renderPairedSeedPairs(h, rows, ctx, replayView = null, token = null) {
   if (!Array.isArray(rows) || !rows.length) return null;
-  const gameLink = (gid, label) => gid
+  const browsable = Boolean(replayView);
+  if (browsable) rows = normalizedPairedReplayRows(rows);
+  const gameLink = (gid, label) => gid && (!browsable || (typeof gid === "string" && gid.trim()))
     ? h("a", { href: `partie.html?partie=${encodeURIComponent(gid)}` }, `${label} →`)
     : h("span", { class: "muted" }, "–");
   const fmtSide = (credit, err, gid, sideLabel) => {
@@ -698,10 +857,22 @@ function renderPairedSeedPairs(h, rows, ctx) {
     return h("span", { class: cls }, txt);
   };
   const shownRows = rows.slice(0, PAIRED_SEED_PAIR_ROWS_SHOWN);
-  const text = pairedSeedPairSummaryText(rows, shownRows.length, ctx);
-  return h("details", { class: "paired-seed-pairs mt-2", id: "paired-seed-pairs", open: rows.length <= 20 },
-    h("summary", {}, text.summary),
+  const text = pairedSeedPairSummaryText(rows, browsable ? rows.length : shownRows.length, ctx);
+  const renderRow = (row) => h("tr", {},
+    h("td", { class: "num" }, row.seed !== null && row.seed !== undefined ? StudioUI.num(row.seed, 0) : "–"),
+    h("td", { class: "num" }, row.seat !== null && row.seat !== undefined ? `Sitz ${StudioUI.num(row.seat, 0)}` : "–"),
+    h("td", {}, fmtSide(row.base_credit, row.base_error, row.base_game_id, "A")),
+    h("td", {}, fmtSide(row.variant_credit, row.variant_error, row.variant_game_id, "B")),
+    h("td", {}, fmtDelta(row)));
+  const replay = browsable ? renderPairedReplayControls(h, rows, replayView, renderRow) : null;
+  const open = replayView?.panel?.open ?? replayView?.open ?? rows.length <= 20;
+  const details = h("details", { class: "paired-seed-pairs mt-2", id: "paired-seed-pairs",
+    open,
+    ...(browsable ? pairedReplayFocusHandlers(replayView, token) : {}),
+  },
+    h("summary", {}, browsable ? `Replay pairs (${rows.length} listed)` : text.summary),
     h("p", { class: "note note-compact", id: "paired-seed-pairs-counts" }, text.counts),
+    replay?.toolbar,
     h("div", { class: "table-wrap mt-2" }, h("table", {},
       h("thead", {}, h("tr", {},
         h("th", { class: "num" }, "Seed"),
@@ -709,13 +880,14 @@ function renderPairedSeedPairs(h, rows, ctx) {
         h("th", {}, "Basis (A)"),
         h("th", {}, "Variante (B)"),
         h("th", {}, "Paar-Delta"))),
-      h("tbody", {}, shownRows.map((row) => h("tr", {},
-        h("td", { class: "num" }, row.seed !== null && row.seed !== undefined ? StudioUI.num(row.seed, 0) : "–"),
-        h("td", { class: "num" }, row.seat !== null && row.seat !== undefined ? `Sitz ${StudioUI.num(row.seat, 0)}` : "–"),
-        h("td", {}, fmtSide(row.base_credit, row.base_error, row.base_game_id, "A")),
-        h("td", {}, fmtSide(row.variant_credit, row.variant_error, row.variant_game_id, "B")),
-        h("td", {}, fmtDelta(row))))))),
+      replay?.tbody || h("tbody", {}, shownRows.map(renderRow)))),
     text.more ? h("p", { class: "note note-compact", id: "paired-seed-pairs-more" }, text.more) : null);
+  if (browsable) {
+    replayView.panel = details;
+    replayView.open = open;
+    restorePairedReplayFocus(replayView, details, token);
+  }
+  return details;
 }
 
 // The interim card of one look (a running series) or the partial result of a stopped one: the same
@@ -761,6 +933,7 @@ function renderPairedWorkerHealth(h, health) {
 }
 
 function renderPairedMonitor(h, job, deps) {
+  const replayView = pairedReplayView(deps, job);
   const mode = job.seed_plan?.run_mode;
   const descriptiveMethod = pairedMethodIsDescriptive(mode);
   const isRunning = job.status === "running" || job.status === "pending";
@@ -971,7 +1144,8 @@ function renderPairedMonitor(h, job, deps) {
         : []),
       renderValidityBlock(h, res.validity_block || job.validity_block),
       renderConsistencyTable(h, res.consistency_table || job.consistency_table),
-      renderPairedSeedPairs(h, Array.isArray(job.seed_pairs) ? job.seed_pairs : pairedPairRows(res.pairs), { pairs_censored: res.pairs_censored, pairs_attempted: res.pairs_played }),
+      renderPairedSeedPairs(h, Array.isArray(job.seed_pairs) ? job.seed_pairs : pairedPairRows(res.pairs),
+        { pairs_censored: res.pairs_censored, pairs_attempted: res.pairs_played }, replayView, deps.token?.()),
       h("p", { class: "note note-compact" }, "SIMULATED_RESULT: gleiche Seeds, Sitze und Gegner-Tisch. Simulationsergebnisse fließen nie in die Tierliste ein (Gewicht 0)."));
     monitor.append(sumBox);
   }
@@ -1066,6 +1240,7 @@ function refreshPairedSlots(deps) {
   const monSlot = document.getElementById("paired-monitor-slot");
   if (monSlot) {
     const active = deps.activePaired();
+    if (!active) pairedReplayView(deps, null);
     monSlot.replaceChildren(...(active ? [renderPairedMonitor(h, active, deps)] : []));
   }
   const histSlot = document.getElementById("paired-history-slot");
