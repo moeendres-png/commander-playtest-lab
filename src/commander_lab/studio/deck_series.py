@@ -16,11 +16,26 @@ found by the bounded folder scan, so nothing the Owner played disappears.
 from __future__ import annotations
 
 import json
-import re
 import sqlite3
 from collections.abc import Mapping
 from pathlib import Path
 
+from .experiment_plan import (
+    EXPERIMENT_ID_PATTERN as EXPERIMENT_ID_PATTERN,
+)
+from .experiment_plan import (
+    experiments_folder as experiments_folder,
+)
+from .experiment_plan import (
+    plan_intact as plan_intact,
+)
+from .experiment_plan import (
+    plan_record as plan_record,
+)
+from .experiment_plan import (
+    plan_sha as plan_sha,
+)
+from .experiment_plan import seed_plan_with_linked_method
 from .games import games_folder
 from .launch import MAX_SEATS, MIN_SEATS
 from .paired_series import (
@@ -32,10 +47,6 @@ from .paired_series import (
 )
 from .simulations import build_validity_block, compute_seat_curve
 from .store import StudioStore
-from .table_spec import sha256_of
-
-#: An experiment id as ``experiments`` writes it; a legacy row's id is its series id.
-EXPERIMENT_ID_PATTERN = re.compile(r"^exp-[A-Za-z0-9_-]{1,90}$")
 
 #: An index row with its variant (``variant_revision_id``), as every reader of the index needs.
 EXPERIMENT_SELECT = (
@@ -201,7 +212,9 @@ def series_table_size(raw: Mapping[str, object]) -> int | None:
     return series_table_check(raw)[0]
 
 
-def _entry(raw: Mapping[str, object], status: str) -> dict[str, object]:
+def _entry(
+    raw: Mapping[str, object], status: str, data_folder: str | Path | None = None
+) -> dict[str, object]:
     result = raw.get("result")
     res: Mapping[str, object] = result if isinstance(result, dict) else {}
     counts = status in (STATUS_COMPLETED, STATUS_STOPPED_EARLY)
@@ -260,8 +273,14 @@ def _entry(raw: Mapping[str, object], status: str) -> dict[str, object]:
         else raw.get("consistency_table")
     )
     consistency_table: dict[str, object] | None = dict(raw_ct) if isinstance(raw_ct, dict) else None
+    raw_seed_plan = raw.get("seed_plan")
+    seed_plan = seed_plan_with_linked_method(
+        raw_seed_plan if isinstance(raw_seed_plan, dict) else {}, data_folder, raw
+    )
+    reports_decision = counts and seed_plan.get("run_mode") == "decide"
     return {
         "series_id": str(raw["series_id"]),
+        "run_mode": seed_plan.get("run_mode"),
         "created_at": raw.get("created_at") if isinstance(raw.get("created_at"), str) else None,
         "base_ref": str(raw["base_ref"]),
         "variant_ref": str(raw["variant_ref"]),
@@ -275,8 +294,10 @@ def _entry(raw: Mapping[str, object], status: str) -> dict[str, object]:
         "pairs_censored": _as_int(res.get("pairs_censored")) if counts else None,
         "difference_pp": _as_float(res.get("difference_pp")) if counts else None,
         "difference_ci95_pp": _interval(res.get("difference_ci95_pp")) if counts else None,
-        "decision_ci_pp": _interval(res.get("decision_ci_pp")) if counts else None,
-        "decision_level_pct": _as_float(res.get("decision_level_pct")) if counts else None,
+        "decision_ci_pp": _interval(res.get("decision_ci_pp")) if reports_decision else None,
+        "decision_level_pct": _as_float(res.get("decision_level_pct"))
+        if reports_decision
+        else None,
         "stop_reason": stop_reason if counts and isinstance(stop_reason, str) else None,
         "seeds": seeds,
         "tested_seats": seats,
@@ -329,40 +350,6 @@ def read_series_file(path: Path) -> dict[str, object] | None:
 
 
 # -- experiment index readers (B2, #1658); ``experiments`` writes, this module reads --
-
-
-def experiments_folder(data_folder: str | Path) -> Path:
-    return games_folder(Path(data_folder).resolve()) / "experiments"
-
-
-def plan_sha(plan: Mapping[str, object], resolved: Mapping[str, object]) -> str:
-    return sha256_of({"plan": plan, "resolved": resolved})
-
-
-def plan_record(data_folder: str | Path, experiment_id: str) -> dict[str, object] | None:
-    path = experiments_folder(data_folder) / experiment_id / "plan.json"
-    try:
-        if not path.is_file() or path.stat().st_size > MAX_FILE_BYTES:
-            return None
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError, RecursionError):
-        return None
-    return raw if isinstance(raw, dict) else None
-
-
-def plan_intact(record: Mapping[str, object] | None, series_raw: Mapping[str, object]) -> bool:
-    """The result belongs to this plan: the plan file's own SHA is right and the series names
-    it (M2). A result whose plan does not match never counts."""
-    if record is None:
-        return False
-    plan, resolved = record.get("plan"), record.get("resolved")
-    if not isinstance(plan, dict) or not isinstance(resolved, dict):
-        return False
-    sha = record.get("plan_sha")
-    if sha != plan_sha(plan, resolved):
-        return False
-    experiment = series_raw.get("experiment")
-    return isinstance(experiment, dict) and experiment.get("plan_sha") == sha
 
 
 _EXPERIMENT_STATUS_TEXT = {
@@ -601,7 +588,7 @@ def entry_for_experiment(
         plan_record(data_folder, str(row["experiment_id"])), raw
     ):
         status = STATUS_PLAN_MISMATCH
-    entry = _entry(raw, status)
+    entry = _entry(raw, status, data_folder)
     entry["experiment"] = experiment
     return entry
 
@@ -668,7 +655,7 @@ def deck_series(
             skipped += 1
             continue
         if raw["base_ref"] in wanted or raw["variant_ref"] in wanted:
-            entry = _entry(raw, series_status(raw))
+            entry = _entry(raw, series_status(raw), data_folder)
             entry["experiment"] = None
             found.append(entry)
     found.sort(key=lambda item: str(item["created_at"] or ""), reverse=True)
@@ -742,6 +729,7 @@ def _plan_state(record: Mapping[str, object] | None, row_sha: object) -> str:
 _PLAN_FIELDS = (
     "question",
     "question_kind",
+    "run_mode",
     "purpose",
     "budget_pairs",
     "look_every_pairs",
@@ -801,7 +789,9 @@ def experiment_detail(
     blocked = withdraw_blocked_reasons(store, data_folder, row)
     from . import run_manifest, run_modes
 
-    method_decl = run_modes.method_declaration(plan, purpose=str(row["purpose"]))
+    entry = entry_for_experiment(data_folder, row, store=store)
+    method_source = {"run_mode": entry["run_mode"]} if state == "legacy" else plan
+    method_decl = run_modes.method_declaration(method_source, purpose=str(row["purpose"]))
     detail: dict[str, object] = {
         "schema": "studio-experiment-detail-1",
         "data_class": "SIMULATED_RESULT",
@@ -810,7 +800,7 @@ def experiment_detail(
         "legacy": row["plan_sha"] is None,
         "question": str(row["question"]),
         "purpose": str(row["purpose"]),
-        "run_mode": method_decl["mode"],
+        "run_mode": method_decl["mode"] if method_decl else None,
         "method_declaration": method_decl,
         "status": exp_status,
         "status_text": exp_status_text,
@@ -839,7 +829,7 @@ def experiment_detail(
         "fingerprint_deviation": recorded_deviation(record),
         "campaign": recorded_campaign(record),
         "current_main_revision_id": None if main is None else str(main[0]),
-        "result": entry_for_experiment(data_folder, row, store=store),
+        "result": entry,
         "sources": {
             "plan": f"games/experiments/{own_id}/plan.json" if row["plan_sha"] else None,
             "result": f"games/{row['series_id']}.paired.json" if row["series_id"] else None,

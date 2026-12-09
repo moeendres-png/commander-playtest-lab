@@ -201,7 +201,7 @@ function deckSeriesCells(h, item, role, deps, labels, zahlen, befund) {
     ? [
       zahl ? h("div", {}, "Differenz (B − A): ", StudioZahl.knoten(h, zahl)) : h("div", {}, `Differenz (B − A): ${deckSeriesPp(item.difference_pp)}`),
       h("div", {}, `95 %-Intervall: ${deckSeriesInterval(item.difference_ci95_pp)}`),
-      h("div", {}, `Look-Intervall${item.decision_level_pct === null ? "" : ` (${StudioUI.num(item.decision_level_pct, 1)} %)`}: ${deckSeriesInterval(item.decision_ci_pp)}`),
+      item.run_mode === "decide" ? h("div", {}, `Look-Intervall${item.decision_level_pct === null ? "" : ` (${StudioUI.num(item.decision_level_pct, 1)} %)`}: ${deckSeriesInterval(item.decision_ci_pp)}`) : null,
       ...(item.pairs_censored ? [h("div", { class: "muted" }, `${StudioUI.num(item.pairs_censored)} Paare zensiert`)] : []),
     ]
     : [h("div", { class: "muted" }, "nicht als Ergebnis gezählt")];

@@ -41,6 +41,14 @@ FRAMING_SENTENCE: Final = (
 _MAX_MANIFEST_BYTES: Final = 2_000_000
 
 
+def _shows_decision(method: object) -> bool:
+    return (
+        isinstance(method, Mapping)
+        and method.get("mode") == "decide"
+        and method.get("shows_significance") is True
+    )
+
+
 def build_run_report(
     store: StudioStore, data_folder: str | Path, experiment_id: str
 ) -> dict[str, object]:
@@ -66,6 +74,23 @@ def build_run_report(
     )
     manifest = _manifest_summary(data_folder, series_id)
     controls = _controls(detail, entry, data_folder, series_id)
+    method = detail.get("method_declaration")
+    shows_decision = _shows_decision(method)
+    stop_reason = entry["stop_reason"]
+    if not shows_decision:
+        if stop_reason == "BUDGET_EXHAUSTED":
+            stop_reason = "Pair budget reached"
+        elif isinstance(stop_reason, str) and (
+            stop_reason == "DECIDED" or stop_reason.startswith("DECIDED_")
+        ):
+            if not isinstance(method, Mapping) or method.get("mode") not in ("estimate", "explore"):
+                stop_reason = "Recorded stopping rule reached (method unknown)"
+            else:
+                stop_reason = (
+                    "Pair budget reached"
+                    if entry["pairs_attempted"] == entry["pairs_planned"]
+                    else "Planned stopping rule reached"
+                )
     report: dict[str, object] = {
         "schema": SCHEMA_EXPORT,
         "data_class": DATA_CLASS,
@@ -86,7 +111,7 @@ def build_run_report(
             "question_kind": experiment.get("question_kind") if experiment else None,
             "purpose": detail["purpose"],
             "run_mode": detail.get("run_mode"),
-            "method_declaration": detail.get("method_declaration"),
+            "method_declaration": method,
             "deck_id": detail["deck_id"],
         },
         "plan": {
@@ -103,7 +128,7 @@ def build_run_report(
             "table_pilot": table.get("pilot") if isinstance(table, dict) else None,
         },
         "arms": detail["arms"],
-        "conditions_line": _build_conditions_line(detail, entry, experiment, validity_block),
+        "conditions_line": _build_conditions_line(detail, entry, validity_block),
         "results": {
             "pairs_planned": entry["pairs_planned"],
             "pairs_completed": entry["pairs_completed"],
@@ -111,9 +136,9 @@ def build_run_report(
             "pairs_censored": entry["pairs_censored"],
             "difference_pp": entry["difference_pp"],
             "difference_ci95_pp": entry["difference_ci95_pp"],
-            "decision_ci_pp": entry["decision_ci_pp"],
-            "decision_level_pct": entry["decision_level_pct"],
-            "stop_reason": entry["stop_reason"],
+            "decision_ci_pp": entry["decision_ci_pp"] if shows_decision else None,
+            "decision_level_pct": entry["decision_level_pct"] if shows_decision else None,
+            "stop_reason": stop_reason,
             "seeds_completed": entry["seeds"],
             "table_size": entry["table_size"],
             "table_size_check": entry["table_size_check"],
@@ -448,14 +473,13 @@ def _write_text(path: Path, text: str) -> None:
 def _build_conditions_line(
     detail: Mapping[str, object],
     entry: Mapping[str, object],
-    experiment: Mapping[str, object] | None,
     validity_block: Mapping[str, object] | None,
 ) -> str:
     """Build a compact single-line conditions label (seats, policy, pilot, mode, seeds)."""
     seats = entry.get("table_size") or "unbekannt"
     policy = detail.get("mulligan_policy") or "standard"
     pilot = (validity_block or {}).get("pilot_fingerprint") or "unbekannt"
-    mode = (experiment or {}).get("purpose") or detail.get("run_mode") or "Erkundung"
+    mode = detail.get("run_mode") or "Unknown"
     reused = entry.get("baseline_reuse")
     reused_count = reused.get("reused_count") if isinstance(reused, Mapping) else None
     seed_origin = (
@@ -612,10 +636,16 @@ def render_report_html(report: Mapping[str, object]) -> str:
         else ""
     )
     method_decl = question.get("method_declaration")
-    mode_badge = (
-        method_decl.get("badge") if isinstance(method_decl, Mapping) else question.get("run_mode")
-    )
+    mode_badge = method_decl.get("badge") if isinstance(method_decl, Mapping) else "Unknown"
     mode_summary = method_decl.get("summary") if isinstance(method_decl, Mapping) else None
+    decision_rows = (
+        ""
+        if not _shows_decision(method_decl)
+        else (
+            _row("Entscheidungs-CI (pp)", _interval(results.get("decision_ci_pp")), raw_html=True)
+            + _row("Entscheidungs-Niveau (%)", results.get("decision_level_pct"))
+        )
+    )
     verification = report.get("verification")
     verify_label = (
         verification.get("label")
@@ -666,7 +696,7 @@ footer {{ color: #555; font-size: 0.85rem; }}
 {_section("Frage und Plan", _row("Frage", question.get("question")) + _row("Frage-Art", question.get("question_kind")) + _row("Modus (purpose)", question.get("purpose")) + _row("Lauf-Modus", mode_badge) + _row("Methoden-Deklaration", mode_summary) + _row("Deck", question.get("deck_id")) + _row("plan_sha", plan.get("plan_sha")) + _row("table_hash", plan.get("table_hash")) + _row("Budget (Paare)", plan_fields.get("budget_pairs")) + _row("Look alle (Paare)", plan_fields.get("look_every_pairs")) + _row("Schwelle (pp)", plan_fields.get("threshold_pp")) + _row("Signifikanz-Niveau", plan_fields.get("significance_level")) + _row("Stopp-Regel", plan_fields.get("stop_rule")) + _row("Seeds (erster/letzter/Anzahl)", f"{_val(seeds.get('first'))} / {_val(seeds.get('last'))} / {_val(seeds.get('count'))}", raw_html=True) + _row("Getestete Sitze", plan.get("tested_seats")) + _row("Tischgröße (geprüft)", results.get("table_size")) + _row("Entscheidung", decision.get("decision_text")) + _row("Entscheidung am", decision.get("decision_at")))}
 {arms_section}
 {_section("Policies", _row("Piloten-Fingerabdruck", policies.get("pilot_fingerprint")) + _row("Piloten", policies.get("pilots")) + _row("Tabellen-Pilot (Plan)", policies.get("table_pilot")))}
-{_section("Ergebnisse", _row("Paare abgeschlossen (n/N)", pairs_text, raw_html=True) + _row("Paare versucht", results.get("pairs_attempted")) + _row("Differenz (pp)", results.get("difference_pp")) + _row("Differenz CI95 (pp)", _interval(results.get("difference_ci95_pp")), raw_html=True) + _row("Entscheidungs-CI (pp)", _interval(results.get("decision_ci_pp")), raw_html=True) + _row("Entscheidungs-Niveau (%)", results.get("decision_level_pct")) + _row("Stopp-Grund", results.get("stop_reason")) + _row("Fehler", results.get("error")))}
+{_section("Ergebnisse", _row("Paare abgeschlossen (n/N)", pairs_text, raw_html=True) + _row("Paare versucht", results.get("pairs_attempted")) + _row("Differenz (pp)", results.get("difference_pp")) + _row("Differenz CI95 (pp)", _interval(results.get("difference_ci95_pp")), raw_html=True) + decision_rows + _row("Stopp-Grund", results.get("stop_reason")) + _row("Fehler", results.get("error")))}
 {_section("Zensuren", _row("Zensierte Paare (n/N)", censored_text, raw_html=True))}
 {controls_section}
 {verify_html}

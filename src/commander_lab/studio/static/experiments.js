@@ -301,8 +301,8 @@ function experimentPlan(h, detail) {
   const decl = detail && detail.method_declaration && typeof detail.method_declaration === "object"
     ? detail.method_declaration
     : null;
-  const modeKey = (decl && decl.mode) || (detail && detail.run_mode) || (detail && detail.purpose === "exploration" ? "explore" : (plan && plan.stop_rule === "fixed_n" ? "estimate" : "decide"));
-  const modeMeta = EXPERIMENT_RUN_MODE_META[modeKey] || EXPERIMENT_RUN_MODE_META.decide;
+  const modeKey = (decl && decl.mode) || (detail && detail.run_mode) || null;
+  const modeMeta = EXPERIMENT_RUN_MODE_META[modeKey] || { cls: "pill", badge: "Unknown method" };
   const items = [
     h("div", {}, h("span", { class: cls }, text), " ", h("span", { class: modeMeta.cls }, (decl && decl.badge) || modeMeta.badge)),
     decl && decl.summary ? h("div", { class: "muted" }, `Methode: ${decl.summary}`) : null,

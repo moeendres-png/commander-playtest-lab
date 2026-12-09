@@ -66,6 +66,7 @@ from . import (
     postgame,
     queries,
     roles,
+    run_modes,
     signals,
     similar_decks,
     simulate_export,
@@ -396,6 +397,7 @@ class BatchSimulationBody(BaseModel):
 
 
 class PairedSeriesBody(BaseModel):
+    run_mode: run_modes.RunMode | None = None
     base_revision_id: str = Field(min_length=1, max_length=200)
     variant_revision_id: str = Field(min_length=1, max_length=200)
     pod: str = Field(default="precon", max_length=50)
@@ -1808,6 +1810,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 table_size=body.table_size,
                 budget_pairs=body.budget_pairs,
                 look_every_pairs=body.look_every_pairs,
+                run_mode=body.run_mode,
                 base_seed=body.base_seed,
                 rotate_seats=body.rotate_seats,
                 threshold_pp=body.threshold_pp,

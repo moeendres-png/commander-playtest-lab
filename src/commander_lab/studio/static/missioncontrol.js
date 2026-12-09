@@ -47,7 +47,8 @@ function missionPaceModel(pace) {
 // else the descriptive interim comparison (95 % interval, descriptive only), else unknown.
 function missionPairedDelta(job) {
   const look = job && job.interim && typeof job.interim === "object" ? job.interim : null;
-  if (look && missionKnown(look.difference_pp)) {
+  const mode = job?.seed_plan?.run_mode;
+  if (mode === "decide" && look && missionKnown(look.difference_pp)) {
     return {
       kind: "look",
       differencePp: Number(look.difference_pp),
@@ -60,7 +61,8 @@ function missionPairedDelta(job) {
   const cmp =
     job && job.interim_comparison && typeof job.interim_comparison === "object"
       ? job.interim_comparison
-      : null;
+      // An older record may have only a look object; its unadjusted interval is still descriptive.
+      : !["decide", "estimate", "explore"].includes(mode) ? look : null;
   if (cmp && missionKnown(cmp.difference_pp)) {
     return {
       kind: "descriptive",
@@ -246,7 +248,8 @@ function missionRecentPairedModel(job) {
     src && Array.isArray(src.difference_ci95_pp) && src.difference_ci95_pp.length === 2
       ? src.difference_ci95_pp
       : null;
-  const answer = res && typeof res.answer === "string" && res.answer ? res.answer : null;
+  const mode = job.seed_plan?.run_mode;
+  const answer = mode === "decide" && res && typeof res.answer === "string" && res.answer ? res.answer : null;
   const isPartial = Boolean((!res && cmp) || job.summary_partial === true);
   const covered =
     typeof job.covered_by_sealed_epoch === "boolean"
@@ -276,6 +279,7 @@ function missionRecentPairedModel(job) {
     differencePp,
     differenceCi95Pp,
     answer,
+    methodUnknown: mode !== "decide" && mode !== "estimate" && mode !== "explore",
     isPartial,
     coveredBySealedEpoch: covered,
     endedAt: job.ended_at ? String(job.ended_at) : null,
@@ -354,7 +358,9 @@ function missionRecentSummaryText(model) {
     if (model.isPartial) {
       return `Difference (B − A): ${missionPp(model.differencePp)}${iv ? ` · 95 % CI ${iv}` : ""} — partial (unplanned stop), descriptive only, no decision.`;
     }
-    const verdict = model.answer ? ` · verdict: ${model.answer}` : "";
+    const verdict = model.methodUnknown
+      ? " — method unknown, descriptive only"
+      : model.answer ? ` · verdict: ${model.answer}` : "";
     return `Difference (B − A): ${missionPp(model.differencePp)}${iv ? ` · 95 % CI ${iv}` : ""}${verdict}.`;
   }
   if (model.winRatePercent === null) {

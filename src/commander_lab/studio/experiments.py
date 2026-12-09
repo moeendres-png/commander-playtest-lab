@@ -589,6 +589,10 @@ def start_experiment(
                 threshold_pp=plan.threshold_pp,
                 significance_level=plan.significance_level,
                 purpose=plan.purpose,
+                run_mode=infer_run_mode(
+                    run_mode=plan.run_mode, purpose=plan.purpose, stop_rule=plan.stop_rule
+                ),
+                stop_rule=plan.stop_rule,
                 experiment={
                     "experiment_id": experiment_id,
                     "plan_sha": sha,
