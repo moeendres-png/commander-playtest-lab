@@ -32,7 +32,7 @@ def test_parallel_coordinates_omit_unknown_values() -> None:
         .map(c => c.attrs['data-run-id']);
     }
     const run = (id, seats, delta, policy = 'v1') => ({
-      series_id: id, seats_per_seed: seats, budget_pairs: 40,
+      series_id: id, table_size: seats, budget_pairs: 40,
       policy_version: policy, result: { difference_pp: delta, pairs_completed: 40 }
     });
     const good = [run('six', 6, -2), run('seven', 7, 0), run('eight', 8, 2)];
