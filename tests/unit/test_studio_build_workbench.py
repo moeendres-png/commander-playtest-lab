@@ -108,7 +108,7 @@ console.log(JSON.stringify({
     assert data["hex"] == ["#3f8fe0", "#3aa568"]
     assert data["grad"] == "linear-gradient(90deg, #e9d9a6 0%, #3f8fe0 50%, #3aa568 100%)"
     assert data["mono"] == "linear-gradient(90deg, #e2553f, #e2553f)"
-    assert data["label"] == "Weiß, Blau, Grün"
+    assert data["label"] == "White, Blue, Green"
 
 
 def test_modes_and_deck_width_are_clamped() -> None:
