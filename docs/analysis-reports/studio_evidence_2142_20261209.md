@@ -1,6 +1,6 @@
 # Commander Studio evidence checkpoint
 
-Source lock `38daa3c38159168aa2f37840c3591c911423318d`. Refs #2142, #2143, #2144, #2145. Evidence only; no product-fix or real-qualification claim.
+Source lock `38daa3c38159168aa2f37840c3591c911423318d`. Refs #2142, #2143, #2144, #2145. Evidence only; no real-engine or qualification claim.
 
 ## SIMULATE – paired method
 
@@ -19,25 +19,35 @@ Explicit requests sent canonical `run_mode`, `purpose`, and `stop_rule`; parsed 
 
 ## PLAY – large-table viewport
 
-**SYNTHETIC fixture inspected (2/2 sizes); browser geometry NOT_RUN (0/6).** Source lock `38daa3c38159168aa2f37840c3591c911423318d`, `tests/js/browser/scenario.js`, seed 20261129. Fixture life at five seats: 31, 19, 8, −4, 33; at six: 31, 19, 8, 25, −4, 12. Public commander data carries Krag → 16/7 in both, plus Ketu → 9/21 at six; the scenario supplies several stack entries, including Moonlit Rite. These are fixture values, not verified rendering. The real synthetic server started. The cloud browser could not reach its local port; the local Chromium executable is absent and standard provisioning failed. No screenshot or DOM measurements are claimed.
+**Browser evidence complete: 6/6 synthetic viewport cases**, Chromium 143.0.7499.0, reduced motion, actual `partie.html` on the existing test server, seed 20261129, pinned source `38daa3c38159168aa2f37840c3591c911423318d`. No page errors, live engine or network card/price fetches. Reused the normal seat and stack renderers. Coordinates are CSS pixels; reachability means bounds fit in the viewport after scrolling, not that everything is visible at once.
 
-| Seats | 1440×900 | 1100×800 | 390×844 |
-| --- | --- | --- | --- |
-| 5 | NOT_RUN | NOT_RUN | NOT_RUN |
-| 6 | NOT_RUN | NOT_RUN | NOT_RUN |
+| Seats | Viewport | Document width | Reachable names/life | Reachable rendered damage chips | Top stack item y before scrolling |
+| --- | --- | ---: | --- | --- | ---: |
+| 5 | 1440×900 | 1440 | 5/5 of each | 3/3 | 1353 |
+| 5 | 1100×800 | **1284** | 5/5 of each | 3/3 | 1394 |
+| 5 | 390×844 | 390 | 5/5 of each | 3/3 | 2610 |
+| 6 | 1440×900 | 1440 | 6/6 of each | 4/4 | 1480 |
+| 6 | 1100×800 | **1284** | 6/6 of each | 4/4 | 1521 |
+| 6 | 390×844 | 390 | 6/6 of each | 4/4 | 2963 |
 
-Next: run the existing `tests/js/browser/server.js` harness with supported Chromium, use actual seat/stack regions and capture geometry at the six fixed viewports. No changes to PLAY or any active branch.
+- Five seats show life 31/19/8/0/33; six show 31/19/8/25/0/12. At the eliminated seat, the UI shows 0 even though the fixture has −4. `Seat 1…6` names fit and long labels remain in titles. Damage chips identify Krag with 16 and 7, Veyra with 3, and Ketu with 21 at six seats. The additional published Ketu→seat 1 value is not one of the compact chips; the summary is not a completeness claim for all damage.
+- The displayed top stack item was Burnout Bolt, reachable after scrolling in 6/6. Both middle-width cells exhibit **184 px page overflow**, and the top stack text is well below the mobile fold. These are readability findings, not claims about rules or match completion.
+- Existing PLAY/TAM regression selection: 83/83 passed. No screenshots needed for the observed geometry; local browser logs were synthetic and are not committed.
+
+Follow-up: #2157 (width at 1100 px).
 
 ## TAM – budget interaction
 
-**SYNTHETIC component result: 5/5 cases. Browser keyboard, viewport and AX-tree NOT_RUN.** Source lock `38daa3c38159168aa2f37840c3591c911423318d`. Exercised the exact `openTamPurchase` function from `app.js` and `StudioWishlist.tamPurchaseView` from `wishlist.js` in Node with a minimal replaceChildren shim, mocked read endpoint, no checkout, writes or actual price traffic. Three temporary rows: €2 entered, €12 entered, unknown.
+**Browser evidence complete: 5/5 synthetic interaction cases**, Chromium 143.0.7499.0 at 1440×900, pinned source `38daa3c38159168aa2f37840c3591c911423318d`. Used the actual TAM modal call site, app DOM helper and purchase renderer, with a stub for its local data response (three rows: €2, €12, and unknown). No external price requests, writes, checkout or page errors.
 
-| Input | Rows | Subtotal | State |
-| --- | ---: | --- | --- |
-| 5 | 1 | €2.00 | input node retained |
-| 1 | 0 | unknown | not €0; input node retained |
-| oops | 3 | €14.00 of 2 known | invalid input shown |
-| cleared | 3 | €14.00 of 2 known | invalid notice gone |
-| Chulane control | n/a | n/a | 0 price requests, 0 price controls |
+| Keyboard input | Rows | Subtotal | Invalid note | Focus |
+| --- | ---: | --- | --- | --- |
+| 5 | 1 | €2.00 | No | Budget |
+| 1 | 0 | Unknown, not €0 | No | Budget |
+| oops | 3 | €14.00 known subtotal | Yes, unfiltered | Budget |
+| Clear | 3 | €14.00 known subtotal | No | Budget |
+| Chulane control | — | — | — | 0 TAM controls, 0 data requests |
 
-The rendered results have no explicit `aria-live`, `role=status`, alert or log. That is a DOM-props observation, not a screen-reader result. The shim verifies control identity, not keyboard focus. Browser connection/provisioning blocked as in #2144. Next: verify Tab/focus and announcements with a real browser; don't modify #2141 or translate/change prices as part of this probe.
+Budget was reachable after six native Tab presses from the open control; all four updates retained focus. Chromium AX tree reported the result container as generic with no live/atomic/relevant property (4/4); the page has no explicit live/status feedback for these updates. Actual screen-reader announcement remains UNKNOWN. Existing PLAY/TAM regression selection: 83/83 passed.
+
+Follow-up: #2158 (accessible result announcement).
