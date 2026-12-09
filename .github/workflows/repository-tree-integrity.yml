@@ -55,7 +55,7 @@ jobs:
           unset GH_TOKEN
           report=$(python scripts/verify_repository_tree.py --head "$CANDIDATE_SHA") || { printf '%s\n' "$report"; exit 1; }
           if ! GH_TOKEN="${{ github.token }}" python scripts/fetch_candidate_head.py --pr-number "$PR_NUMBER" --expected-sha "$CANDIDATE_SHA" --mode recheck --event-file "$GITHUB_EVENT_PATH"; then
-            echo "Repository Tree Integrity: PR #$PR_NUMBER, head $CANDIDATE_SHA: result not verified (head binding failed)." >> "$GITHUB_STEP_SUMMARY"
+            echo "Repository Tree Integrity: PR #$PR_NUMBER, head ${CANDIDATE_SHA}: result not verified (head binding failed)." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           printf '%s\n' "$report"

@@ -69,7 +69,7 @@ jobs:
           rc=$?
           set -e
           if ! GH_TOKEN="${{ github.token }}" python scripts/fetch_candidate_head.py --pr-number "$PR_NUMBER" --expected-sha "$CANDIDATE_SHA" --mode recheck --event-file "$GITHUB_EVENT_PATH"; then
-            echo "CI Definition Integrity Shadow: PR #$PR_NUMBER, head $CANDIDATE_SHA: result not verified (head binding failed)." >> "$GITHUB_STEP_SUMMARY"
+            echo "CI Definition Integrity Shadow: PR #$PR_NUMBER, head ${CANDIDATE_SHA}: result not verified (head binding failed)." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
