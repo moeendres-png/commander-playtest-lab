@@ -552,20 +552,20 @@ console.log(JSON.stringify(out));
     cells = result["cells"]
     assert (
         "80,6" in cells["a"]["text"]
-        and "Rang 1\u20132" in cells["a"]["text"]
+        and "Rank 1\u20132" in cells["a"]["text"]
         and cells["a"]["band"]
     )
-    assert "Gleichstand mit 1 weiteren Karten (Plätze 1\u20132 von 7)" in cells["a"]["title"]
+    assert "Tied with 1 other cards (places 1\u20132 of 7)" in cells["a"]["title"]
     assert (
-        "50,0" in cells["c"]["text"] and not cells["c"]["band"] and "Rang" not in cells["c"]["text"]
+        "50,0" in cells["c"]["text"] and not cells["c"]["band"] and "Rank" not in cells["c"]["text"]
     )
     for tied in ("d", "e", "f"):
-        assert "Rang 4\u20136" in cells[tied]["text"] and cells[tied]["band"], tied
+        assert "Rank 4\u20136" in cells[tied]["text"] and cells[tied]["band"], tied
         assert "3,0" not in cells[tied]["text"], tied  # no decimal in tier D
-        assert "Index 3,0" in cells[tied]["title"], tied  # the index stays in the tooltip
-    assert "Rang 7" in cells["g"]["text"] and "1,0" not in cells["g"]["text"]
-    assert result["role"] == "Rang 3\u20134 von 4 (2 gleichauf)"
-    assert result["roleSingle"] == "Rang 2 von 4"
+        assert "index 3,0" in cells[tied]["title"], tied  # the index stays in the tooltip
+    assert "Rank 7" in cells["g"]["text"] and "1,0" not in cells["g"]["text"]
+    assert result["role"] == "Rank 3\u20134 of 4 (2 tied)"
+    assert result["roleSingle"] == "Rank 2 of 4"
     assert result["sort"] == [80.6, 80.6, 50, 3, 3, 3, 1]
     assert result["seeming"] == 0
 
@@ -603,8 +603,8 @@ console.log(JSON.stringify(out));
     assert isinstance(result, dict)
     a, b, land, unrated = result["full"]["cells"]
     # the band of the H range: 90 -> -15/+8, 0 -> +-8 (floor), 30 (no band) -> the floor
-    assert a["text"].startswith("90") and "\u2248\u221215/+8" in a["text"] and "mittel" in a["text"]
-    assert "Kein Intervall" in a["band_title"] and "nach oben mindestens 8" in a["band_title"]
+    assert a["text"].startswith("90") and "\u2248\u221215/+8" in a["text"] and "Medium" in a["text"]
+    assert "No interval" in a["band_title"] and "nach oben mindestens 8" in a["band_title"]
     # inclusive band limits (H = 10 and H = 55 are frequent values of the data set)
     assert result["bands"] == [
         "±8",
@@ -621,45 +621,45 @@ console.log(JSON.stringify(out));
     assert (
         "Prüfbasis: 230 von 922" in result["doubtTitle"] and "nicht geprüft" in result["doubtTitle"]
     )
-    assert "Regelclaim laut Audit D falsch" in b["text"]
-    assert "Prüfer-Modell bezweifelt H: zu hoch" in a["text"]
+    assert "Rules claim incorrect in Audit D" in b["text"]
+    assert "Reviewer model questions H: too high" in a["text"]
     assert "Schätzung Rating-Audit A §4" in a["band_title"]
     assert "Modellurteil" in a["text"] and a["band"] and a["doubt"] and not a["land"]
     assert "Quelle: Rubrik v2.1" not in a["text"]  # the origin is in the head line, not per row
     assert "Quelle: Rubrik v2.1" in a["title"] and "Kohorte: Chulane" in a["title"]
     assert b["text"].startswith("0") and b["band"] and not b["doubt"]  # a real 0 stays 0
-    assert land["land"] and "Länder-Skala" in land["text"] and not land["doubt"]
-    assert "mind. ±8" in land["text"] and "Mindeststreuung" in land["band_title"]
+    assert land["land"] and "Land scale" in land["text"] and not land["doubt"]
+    assert "min. ±8" in land["text"] and "Minimum spread" in land["band_title"]
     # the band at the floor carries no "≈": it is the floor, not the audit's estimate
     assert " ±8 " in b["text"].replace("·", " ") and "\u2248±8" not in b["text"]
     assert "\u221215" not in b["text"]
     assert unrated["text"] == "unbekannt" and not unrated["band"]
     hint = result["full"]["hint"]
-    assert "Quelle: Rubrik v2.1 (chulane-rubric-v2.1)" in hint and "Kohorte: Chulane" in hint
+    assert "Source: Rubrik v2.1 (chulane-rubric-v2.1)" in hint and "Cohort: Chulane" in hint
     assert (
-        "Streuung mindestens ±8 Punkte (1\u03c3 eines Einzelwerts; für das Mittel zweier "
+        "Spread at least ±8 points (1\u03c3 eines Einzelwerts; für das Mittel zweier "
         "Bewertungen kleiner nur bei unabhängigen Fehlern, nicht belegt, A3; zweiter Rater-Lauf (Familie "
         "ungeprüft, A3): 8,1; n/N = 265/300, Herkunft Bericht rating_second_run_20261122)" in hint
     )
     assert (
-        "Bänder je H-Bereich ±8 / \u2248±10 / \u2248\u221215/+8 (\u2248 = Schätzung Audit A, nie "
-        "unter dem Mindestwert); gemessen: Drift n/N = 49/922, anderer Rater n/N = 70/922, "
-        "zweiter Lauf n/N = 265/300" in hint
+        "bands by H range ±8 / \u2248±10 / \u2248\u221215/+8 (\u2248 = Audit A estimate, never "
+        "below the floor); measured: Drift n/N = 49/922, Different rater n/N = 70/922, "
+        "Run 2 n/N = 265/300" in hint
     )
-    assert "Unterschiede von H unter 8 Punkten sind kein Rangunterschied" in hint
-    spread_part = hint.split("Streuung", 1)[1].split("Prüfer-Modell-Zweifel", 1)[0]
+    assert "H differences under 8 points do not establish a reliable rank difference" in hint
+    spread_part = hint.split("Spread", 1)[1].split("Reviewer model uncertainty", 1)[0]
     assert "230" not in spread_part  # the audit's estimate is no measured n beside the sigma
     assert (
-        "Prüfer-Modell-Zweifel: 35 von 35 zugeordnet, 1 im Pool, davon 0 innerhalb der Streuung "
-        "ohne Warnmarke" in hint
+        "Reviewer model uncertainty: 35 of 35 matched, 1 in the pool, including 0 "
+        "within the spread and unflagged" in hint
     )
-    assert "(Prüfbasis 230 von 922; ohne Kennzeichen heißt nicht geprüft oder ohne Befund)" in hint
-    assert "\u2248 = Schätzung Audit A" in hint
-    assert "Länder-Skala: 1 Länder, T = 0 bei 1" in hint and "3 von 4 Karten bewertet" in hint
-    assert "nicht gegen Spielergebnisse validiert" in hint and "keine Spielstärke" in hint
+    assert "(review basis 230 of 922; no badge could mean not reviewed or no finding)" in hint
+    assert "\u2248 = Audit A estimate" in hint
+    assert "Land scale: 1 lands, T = 0 for 1" in hint and "3 of 4 cards rated" in hint
+    assert "Not validated against game outcomes" in hint and "not strength" in hint
     missing = result["missing"]
-    assert "± unbekannt" in missing["cells"][0]["text"] and "Streuung unbekannt" in missing["hint"]
-    assert "Prüfer-Audit nicht verfügbar: Audit-Datei nicht gefunden" in missing["hint"]
+    assert "± unknown" in missing["cells"][0]["text"] and "Spread unknown" in missing["hint"]
+    assert "Reviewer audit unavailable: Audit file not found" in missing["hint"]
     assert not missing["cells"][0]["doubt"]
 
 
