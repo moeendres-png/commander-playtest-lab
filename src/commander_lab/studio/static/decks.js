@@ -6,6 +6,24 @@ const api = StudioUI.api;
 // replaceChildren passes null straight to the DOM (it would show the text "null"): StudioUI.kids drops empty children.
 const kids = StudioUI.kids;
 const PENDING_TOAST_KEY = "studio.pendingToast";
+const SECTION_LABELS = {
+  commander: "Commander",
+  main: "Main deck",
+  mainboard: "Main deck",
+  sideboard: "Sideboard",
+  maybeboard: "Maybeboard",
+  companion: "Companion",
+};
+
+function deckBrowserError(error) {
+  // Keep the API's existing German messages unchanged for other callers.
+  if (error?.status === 409) return "The deck was copied at the same time elsewhere. Try again.";
+  if (error?.status === 503) return "The Studio store is busy. Try again.";
+  if (error?.detail === "Keine bekannten Karten im Quelldeck gefunden.") {
+    return "No recognized cards were found in the source deck.";
+  }
+  return StudioUI.englishError(error);
+}
 
 function rememberPendingToast(message) {
   try {
@@ -21,13 +39,13 @@ function buildCopyToast(copied, nextStep) {
     0
   );
   const parts = [
-    `Kopie „${copied.name}“ angelegt (${StudioUI.num(copied.copied_total_cards, 0)}/${StudioUI.num(copied.source_total_cards, 0)} Karten).`,
+    `Created “${copied.name}” (${StudioUI.num(copied.copied_total_cards, 0)}/${StudioUI.num(copied.source_total_cards, 0)} cards copied).`,
   ];
   if (copied.unowned_cards > 0) {
-    parts.push(`${StudioUI.num(copied.unowned_cards, 0)} nicht in deiner Sammlung (bleiben als fehlend markiert).`);
+    parts.push(`${StudioUI.num(copied.unowned_cards, 0)} not in your collection (still marked as missing).`);
   }
   if (unresolvedCount > 0) {
-    parts.push(`${StudioUI.num(unresolvedCount, 0)} Karten im Katalog nicht auflösbar.`);
+    parts.push(`${StudioUI.num(unresolvedCount, 0)} cards could not be matched in the catalog.`);
   }
   parts.push(nextStep);
   return parts.join(" ");
@@ -59,7 +77,7 @@ function closeModal() {
 async function openDeckDetail(item) {
   const box = $("modal-box");
   box.className = "plain";
-  box.replaceChildren(h("h2", {}, item.name), StudioUI.loading("Deckliste lädt …"));
+  box.replaceChildren(h("h2", {}, item.name), StudioUI.loading("Loading deck list …"));
   $("modal").hidden = false;
   try {
     const detail = await api(`/api/deck-browser/${encodeURIComponent(item.id)}`);
@@ -68,15 +86,15 @@ async function openDeckDetail(item) {
     const total = cards.reduce((acc, c) => acc + (c.quantity || 1), 0);
     const tbl = h("div", { class: "table-wrap" }, h("table", {},
       h("thead", {}, h("tr", {},
-        h("th", {}, "Sektion"),
-        h("th", { class: "num" }, "Anzahl"),
-        h("th", {}, "Karte"),
-        h("th", {}, "Sammlung"))),
+        h("th", {}, "Section"),
+        h("th", { class: "num" }, "Quantity"),
+        h("th", {}, "Card"),
+        h("th", {}, "Collection"))),
       h("tbody", {}, cards.map((c) => h("tr", {},
-        h("td", {}, c.section),
+        h("td", {}, Object.hasOwn(SECTION_LABELS, c.section) ? SECTION_LABELS[c.section] : c.section),
         h("td", { class: "num" }, StudioUI.num(c.quantity, 0)),
         h("td", {}, c.name),
-        h("td", {}, c.in_collection ? `${StudioUI.num(c.available, 0)} frei / ${StudioUI.num(c.owned, 0)} im Besitz` : h("span", { class: "muted" }, "nicht in deiner Sammlung")))))));
+        h("td", {}, c.in_collection ? `${StudioUI.num(c.available, 0)} available / ${StudioUI.num(c.owned, 0)} owned` : h("span", { class: "muted" }, "not in your collection")))))));
 
     let copiedDeck = null;
     const statusNote = h("p", { class: "note", id: "deck-detail-action-status", hidden: true });
@@ -84,12 +102,12 @@ async function openDeckDetail(item) {
       type: "button",
       id: "deck-detail-copy-builder",
       class: "primary",
-    }, "Als Kopie im Deckbau öffnen");
+    }, "Open a copy in the deck builder");
     const playBtn = h("button", {
       type: "button",
       id: "deck-detail-start-game",
-    }, "Partie mit diesem Deck starten");
-    const closeBtn = h("button", { type: "button", onclick: closeModal }, "Schließen");
+    }, "Start a game with this deck");
+    const closeBtn = h("button", { type: "button", onclick: closeModal }, "Close");
 
     const setBusy = (busy) => {
       copyBtn.disabled = busy;
@@ -109,7 +127,7 @@ async function openDeckDetail(item) {
         if (copied.commander_in_collection && copied.commanders && copied.commanders.length) {
           const msg = buildCopyToast(
             copied,
-            "Im Deckbau geöffnet: Kartenliste prüfen, fehlende Karten außerhalb der Sammlung sichten oder direkt spielen."
+            "Opened in the deck builder: review the deck list, check missing cards, or start a game."
           );
           rememberPendingToast(msg);
           StudioUI.toast(msg);
@@ -118,13 +136,13 @@ async function openDeckDetail(item) {
         }
         const msg = buildCopyToast(
           copied,
-          "Der Commander steht nicht in deiner Sammlung; du kannst das Deck aber direkt für eine Partie verwenden."
+          "The commander is not in your collection, but you can still start a game with this deck."
         );
         statusNote.textContent = msg;
         statusNote.hidden = false;
         StudioUI.toast(msg);
       } catch (error) {
-        StudioUI.toast("Kopie konnte nicht angelegt werden: " + StudioUI.germanError(error), "error");
+        StudioUI.toast("Could not create a copy: " + deckBrowserError(error), "error");
       } finally {
         setBusy(false);
       }
@@ -136,20 +154,20 @@ async function openDeckDetail(item) {
         let revisionId = detail.origin === "saved" ? detail.revision_id : "";
         let msg = "";
         if (revisionId) {
-          msg = `„${detail.name}“ für neue Partie auf Sitz 1 vorausgewählt — Gegner und Seed prüfen und Partie starten.`;
+          msg = `Selected “${detail.name}” for seat 1. Check the opponents and seed before starting the game.`;
         } else {
           const copied = await ensureCopy();
           revisionId = copied.revision_id;
           msg = buildCopyToast(
             copied,
-            "Für neue Partie auf Sitz 1 vorausgewählt — Gegner und Seed prüfen und Partie starten."
+            "Selected for seat 1. Check the opponents and seed before starting the game."
           );
         }
         rememberPendingToast(msg);
         StudioUI.toast(msg);
         location.href = `partie.html?neu=1&revision=${encodeURIComponent(revisionId)}`;
       } catch (error) {
-        StudioUI.toast("Partie konnte nicht vorbereitet werden: " + StudioUI.germanError(error), "error");
+        StudioUI.toast("Could not set up the game: " + deckBrowserError(error), "error");
       } finally {
         setBusy(false);
       }
@@ -158,9 +176,9 @@ async function openDeckDetail(item) {
     box.replaceChildren(...kids(
       h("h2", {}, detail.name),
       h("p", { class: "note" },
-        `Nur-Lese-Ansicht (${detail.origin === "saved" ? "Gespeichertes Studio-Deck" : `Quelldeck · ${detail.platform || "Korpus"}`})` +
-        ` · ${StudioUI.num(inColl, 0)} von ${StudioUI.num(total, 0)} Karten in deiner Sammlung.`),
-      detail.url ? h("p", {}, h("a", { href: detail.url, target: "_blank", rel: "noopener" }, "Quelladresse öffnen ↗")) : null,
+        `Read-only view (${detail.origin === "saved" ? "Saved Studio deck" : `Source deck · ${detail.platform || "Corpus"}`})` +
+        ` · ${StudioUI.num(inColl, 0)} of ${StudioUI.num(total, 0)} cards in your collection.`),
+      detail.url ? h("p", {}, h("a", { href: detail.url, target: "_blank", rel: "noopener" }, "Open source link ↗")) : null,
       statusNote,
       tbl,
       h("div", { class: "actions" }, copyBtn, playBtn, closeBtn)
@@ -168,8 +186,8 @@ async function openDeckDetail(item) {
   } catch (error) {
     box.replaceChildren(
       h("h2", {}, item.name),
-      h("p", { class: "muted" }, "Deckliste nicht lesbar: " + StudioUI.germanError(error)),
-      h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, "Schließen"))
+      h("p", { class: "muted" }, "Could not load the deck list: " + deckBrowserError(error)),
+      h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, "Close"))
     );
   }
 }
@@ -181,50 +199,53 @@ function renderBrowser() {
   const small = Boolean(data.small_sample);
   const counts = data.origin_counts || {};
   const originBreakdown = counts.source && counts.saved
-    ? `${StudioUI.num(counts.source, 0)} Quelldecks + ${StudioUI.num(counts.saved, 0)} gespeicherte Studio-Decks`
+    ? `${StudioUI.num(counts.source, 0)} source deck${counts.source === 1 ? "" : "s"} + ${StudioUI.num(counts.saved, 0)} saved Studio deck${counts.saved === 1 ? "" : "s"}`
     : "";
   const activeFilters = [];
   if (state.commander) activeFilters.push(`Commander: ${state.commander}`);
-  if (state.origin !== "all") activeFilters.push(`Herkunft: ${state.origin === "saved" ? "Studio" : "Quelldecks"}`);
-  if (state.cohort !== "all") activeFilters.push(`Gruppe: ${state.cohort}`);
-  if (state.label) activeFilters.push(`Marke/Tag: ${state.label}`);
-  if (state.mustIn.length) activeFilters.push(`Enthält: ${state.mustIn.join(", ")}`);
-  if (state.mustOut.length) activeFilters.push(`Ohne: ${state.mustOut.join(", ")}`);
+  if (state.origin !== "all") activeFilters.push(`Origin: ${state.origin === "saved" ? "Studio" : "Source decks"}`);
+  if (state.cohort !== "all") {
+    const cohort = $("db-cohort").selectedOptions?.[0];
+    activeFilters.push(`Cohort: ${cohort ? cohort.textContent : state.cohort}`);
+  }
+  if (state.label) activeFilters.push(`Label/tag: ${state.label}`);
+  if (state.mustIn.length) activeFilters.push(`Contains: ${state.mustIn.join(", ")}`);
+  if (state.mustOut.length) activeFilters.push(`Excludes: ${state.mustOut.join(", ")}`);
 
   $("db-summary").replaceChildren(...kids(
-    h("b", {}, `${StudioUI.num(total, 0)} Decks in der aktuellen Filtermenge`),
+    h("b", {}, `${StudioUI.num(total, 0)} decks match these filters`),
     originBreakdown ? ` (= ${originBreakdown})` : null,
-    activeFilters.length ? ` · Filter: ${activeFilters.join(" · ")}` : " · alle passenden Decks",
+    activeFilters.length ? ` · Filter: ${activeFilters.join(" · ")}` : " · all matching decks",
     " ",
-    small ? h("span", { class: "pill low" }, `Kleine Stichprobe (< ${StudioUI.num(data.small_denominator || 30, 0)} Decks)`) : null
+    small ? h("span", { class: "pill low" }, `Small sample (< ${StudioUI.num(data.small_denominator || 30, 0)} decks)`) : null
   ));
 
   const decksBox = $("db-decks");
   const decks = data.decks || [];
   if (!decks.length) {
-    decksBox.replaceChildren(h("p", { class: "muted" }, "Keine Decks passen auf die gewählten Filter."));
+    decksBox.replaceChildren(h("p", { class: "muted" }, "No decks match these filters."));
   } else {
     const tbl = h("div", { class: "table-wrap" }, h("table", { id: "deck-browser-table" },
       h("thead", {}, h("tr", {},
-        h("th", {}, "Deck / Kennung"),
+        h("th", {}, "Deck / ID"),
         h("th", {}, "Commander"),
-        h("th", {}, "Herkunft / Plattform"),
-        h("th", {}, "Gruppe / Bracket"),
-        h("th", {}, "Marken / Tags"),
-        h("th", { class: "num" }, "Karten"),
-        h("th", {}, "Datum"),
+        h("th", {}, "Origin / platform"),
+        h("th", {}, "Cohort / bracket"),
+        h("th", {}, "Labels / tags"),
+        h("th", { class: "num" }, "Cards"),
+        h("th", {}, "Date"),
         h("th", {}, ""))),
       h("tbody", {}, decks.map((d) => h("tr", {},
         h("td", { class: "name", onclick: () => openDeckDetail(d) }, d.name),
         h("td", {}, d.commander || "–"),
-        h("td", {}, d.origin === "saved" ? "Gespeichert (Studio)" : (d.platform || "Quelldeck")),
+        h("td", {}, d.origin === "saved" ? "Saved (Studio)" : (d.platform || "Source deck")),
         h("td", {}, d.bracket || d.cohort || "–"),
         h("td", {}, (d.labels || []).length ? d.labels.slice(0, 4).join(", ") : "–"),
         h("td", { class: "num" }, d.cards === null || d.cards === undefined ? "–" : StudioUI.num(d.cards, 0)),
         h("td", {}, d.deck_date || "–"),
-        h("td", {}, h("button", { type: "button", class: "small", onclick: () => openDeckDetail(d) }, "Ansehen")))))));
+        h("td", {}, h("button", { type: "button", class: "small", onclick: () => openDeckDetail(d) }, "View")))))));
     decksBox.replaceChildren(
-      h("h3", {}, `Gefilterte Decks (${StudioUI.num(decks.length, 0)} von ${StudioUI.num(total, 0)} angezeigt)`),
+      h("h3", {}, `Filtered decks (showing ${StudioUI.num(decks.length, 0)} of ${StudioUI.num(total, 0)})`),
       tbl
     );
   }
@@ -233,29 +254,29 @@ function renderBrowser() {
   const coRows = data.cooccurrence || [];
   if (!total) {
     coBox.replaceChildren(
-      h("h3", {}, "Karten-Kookkurrenz in der Filtermenge"),
-      h("p", { class: "muted" }, "Keine Decks in der Filtermenge (Nenner 0).")
+      h("h3", {}, "Card co-occurrence in matching decks"),
+      h("p", { class: "muted" }, "No matching decks (denominator: 0).")
     );
     return;
   }
   const coTable = coRows.length
     ? h("div", { class: "table-wrap" }, h("table", { id: "deck-browser-cooccurrence" },
         h("thead", {}, h("tr", {},
-          h("th", {}, "Karte (ohne Standardländer)"),
+          h("th", {}, "Card (excluding basic lands)"),
           h("th", { class: "num" }, "Decks (n/N)"),
-          h("th", { class: "num" }, "Anteil"),
-          h("th", {}, "Sammlung"),
+          h("th", { class: "num" }, "Share"),
+          h("th", {}, "Collection"),
           h("th", {}, ""))),
         h("tbody", {}, coRows.map((row) => h("tr", { class: small ? "low" : "" },
           h("td", {}, row.name),
           h("td", { class: "num" }, `${StudioUI.num(row.decks, 0)}/${StudioUI.num(row.of, 0)}`),
           h("td", { class: "num" }, `${StudioUI.num(100 * row.share, 1)} %`),
-          h("td", {}, row.in_collection ? `${StudioUI.num(row.available, 0)} frei / ${StudioUI.num(row.owned, 0)}` : h("span", { class: "muted" }, "nicht in deiner Sammlung")),
+          h("td", {}, row.in_collection ? `${StudioUI.num(row.available, 0)} available / ${StudioUI.num(row.owned, 0)}` : h("span", { class: "muted" }, "not in your collection")),
           h("td", {},
             h("button", {
               type: "button",
               class: "small",
-              title: "Nur Decks mit dieser Karte filtern",
+              title: "Filter to decks containing this card",
               onclick: () => {
                 if (!state.mustIn.includes(row.name)) {
                   state.mustIn.push(row.name);
@@ -264,13 +285,13 @@ function renderBrowser() {
                 }
               },
             }, "+ Filter")))))))
-    : h("p", { class: "muted" }, "Keine weiteren Karten in dieser Filtermenge gefunden.");
+    : h("p", { class: "muted" }, "No additional cards in these matching decks.");
 
   coBox.replaceChildren(...kids(
-    h("h3", {}, `Karten-Kookkurrenz (Nenner: ${StudioUI.num(total, 0)} Decks)`),
-    originBreakdown ? h("p", { class: "note" }, `${StudioUI.num(total, 0)} Decks = ${originBreakdown}. Beide Gruppen sind hier gemischt; „Nur Quelldecks“ trennt sie.`) : null,
-    small ? h("p", { class: "pill low" }, `Kleine Stichprobe: nur ${StudioUI.num(total, 0)} Decks in der Filtermenge (< ${StudioUI.num(data.small_denominator || 30, 0)}).`) : null,
-    h("p", { class: "note" }, "Reine Zählung über die aktuell gefilterte Deckmenge: wie viele dieser Decks jede andere Karte spielen (n von N und Prozent). Ein Klick auf „+ Filter“ engt die Deckmenge auf Decks mit dieser Karte ein."),
+    h("h3", {}, `Card co-occurrence (denominator: ${StudioUI.num(total, 0)} decks)`),
+    originBreakdown ? h("p", { class: "note" }, `${StudioUI.num(total, 0)} decks = ${originBreakdown}. Both groups are included here. Select “Source decks only” to isolate the corpus.`) : null,
+    small ? h("p", { class: "pill low" }, `Small sample: only ${StudioUI.num(total, 0)} matching decks (< ${StudioUI.num(data.small_denominator || 30, 0)}).`) : null,
+    h("p", { class: "note" }, "Counts only for the current filters: how many matching decks contain each card (n of N and percentage). Select “+ Filter” to keep only decks containing that card."),
     coTable
   ));
 }
@@ -294,12 +315,12 @@ async function loadBrowser() {
   for (const card of state.mustOut) params.append("must_not_contain", card);
   if (state.includeUnowned) params.set("include_unowned", "true");
 
-  $("db-decks").replaceChildren(StudioUI.loading("Decks werden gefiltert …"));
+  $("db-decks").replaceChildren(StudioUI.loading("Filtering decks …"));
   try {
     state.data = await api("/api/deck-browser?" + params.toString());
     renderBrowser();
   } catch (error) {
-    $("db-decks").replaceChildren(h("p", { class: "muted" }, "Deck-Browser konnte nicht geladen werden: " + StudioUI.germanError(error)));
+    $("db-decks").replaceChildren(h("p", { class: "muted" }, "Could not load the Deck Browser: " + deckBrowserError(error)));
   }
 }
 
