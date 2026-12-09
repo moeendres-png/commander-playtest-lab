@@ -264,3 +264,95 @@ def test_cli_accepts_explicit_append_and_refuses_conflict_before_opening_store(
     assert json.loads(capsys.readouterr().out)["inserted"] == 1
     with pytest.raises(SystemExit, match="requires a single"):
         main(["--data", str(data), "import-scryfall", str(tmp_path), "--append-missing"])
+
+
+@pytest.mark.parametrize(
+    ("bad_cmc", "message"),
+    [
+        ("Infinity", "invalid JSON"),
+        ("NaN", "invalid JSON"),
+        ("1e999", "invalid JSON"),
+        ("-1", "normalized Oracle card"),
+        ("true", "normalized Oracle card"),
+        ('"2"', "normalized Oracle card"),
+        ("null", "normalized Oracle card"),
+        ("1" + "0" * 309, "normalized Oracle card"),
+        ('2, "cmc": 3', "invalid JSON"),
+    ],
+)
+def test_invalid_and_ambiguous_mana_value_does_not_write(
+    tmp_path: Path, bad_cmc: str, message: str
+) -> None:
+    store = StudioStore.in_memory()
+    before = _stored_tables(store)
+    path = tmp_path / "ambiguous.jsonl"
+    row = json.dumps(_card(NEW, 503, "Fixture New"))
+    path.write_text(f'{row[:-1]}, "cmc": {bad_cmc}}}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        catalog.import_scryfall_oracle(store, path, append_missing=True)
+    assert _stored_tables(store) == before
+
+
+@pytest.mark.parametrize(
+    ("location", "printing", "message"),
+    [
+        ("package", 503, "repeated Scryfall printing ID"),
+        ("prior", 503, "conflicts with the catalog"),
+        ("catalog", 201, "conflicts with the catalog"),
+        ("token", 204, "conflicts with a token"),
+        ("collection", 505, "conflicts with the collection"),
+    ],
+)
+def test_conflicting_printing_rejects_all_rows(
+    tmp_path: Path, location: str, printing: int, message: str
+) -> None:
+    store = StudioStore.in_memory()
+    _seed(store, tmp_path)
+    first = _card(NEW, 503, "Fixture New", cmc=2.5)
+    if location == "prior":
+        earlier = _write(tmp_path / "earlier.jsonl", first)
+        assert catalog.import_scryfall_oracle(store, earlier, append_missing=True)["inserted"] == 1
+        assert (
+            store.connection.execute(
+                "SELECT mana_value FROM scryfall_card WHERE oracle_id = ?", (NEW,)
+            ).fetchone()[0]
+            == 2.5
+        )
+    if location == "collection":
+        with store.connection as db:
+            db.execute(
+                "INSERT INTO card_printing(card_id, scryfall_id) VALUES ('owned', ?)",
+                (str(UUID(int=505)),),
+            )
+    before = _stored_tables(store)
+    path = _write(
+        tmp_path / "conflict.jsonl",
+        _card(str(UUID(int=105)), 506, "Unrelated Valid Row"),
+        *([first] if location == "package" else []),
+        _card(str(UUID(int=106)), printing, "Conflicting Row"),
+    )
+    with pytest.raises(ValueError, match=message):
+        catalog.import_scryfall_oracle(store, path, append_missing=True)
+    assert _stored_tables(store) == before
+    assert not store.connection.in_transaction
+
+
+def test_second_insert_failure_rolls_back_first_card_and_source(tmp_path: Path) -> None:
+    import sqlite3
+
+    store = StudioStore.in_memory()
+    _seed(store, tmp_path)
+    store.connection.execute(
+        "CREATE TRIGGER reject_second BEFORE INSERT ON scryfall_card "
+        "WHEN NEW.name = 'Second' BEGIN SELECT RAISE(ABORT, 'fixture failure'); END"
+    )
+    before = _stored_tables(store)
+    path = _write(
+        tmp_path / "two.jsonl",
+        _card(NEW, 503, "Fixture New"),
+        _card(str(UUID(int=105)), 506, "Second"),
+    )
+    with pytest.raises(sqlite3.IntegrityError, match="fixture failure"):
+        catalog.import_scryfall_oracle(store, path, append_missing=True)
+    assert _stored_tables(store) == before
+    assert not store.connection.in_transaction
