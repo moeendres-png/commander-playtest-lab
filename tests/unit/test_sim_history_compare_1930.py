@@ -42,7 +42,7 @@ def test_compare_runs_highlights_single_diff_and_warns_on_incompatible() -> None
     const r1 = {
       series_id: 's-1',
       run_mode: 'decide',
-      seats_per_seed: 4,
+      table_size: 4,
       policy_version: 'v1',
       pilot_fingerprint: 'pilot-a',
       bridge_jar_sha256: 'jar-a',
@@ -52,7 +52,7 @@ def test_compare_runs_highlights_single_diff_and_warns_on_incompatible() -> None
     const r2 = {
       series_id: 's-2',
       run_mode: 'decide',
-      seats_per_seed: 6,
+      table_size: 6,
       policy_version: 'v1',
       pilot_fingerprint: 'pilot-a',
       bridge_jar_sha256: 'jar-a',
@@ -99,9 +99,9 @@ def test_parallel_coordinates_svg_with_three_runs_and_selectable_axes() -> None:
       return el;
     }
     const runs = [
-      { series_id: 'a', lands: 36, seats_per_seed: 4, policy_version: 'v1', budget_pairs: 40, result: { difference_pp: 3.1, stop_reason: 'threshold' } },
-      { series_id: 'b', lands: 38, seats_per_seed: 4, policy_version: 'v1', budget_pairs: 40, result: { difference_pp: 5.4, stop_reason: 'threshold' } },
-      { series_id: 'c', lands: 40, seats_per_seed: 6, policy_version: 'v2', budget_pairs: 40, result: { difference_pp: -1.0, stop_reason: 'budget' } }
+      { series_id: 'a', lands: 36, table_size: 4, policy_version: 'v1', budget_pairs: 40, result: { difference_pp: 3.1, stop_reason: 'threshold' } },
+      { series_id: 'b', lands: 38, table_size: 4, policy_version: 'v1', budget_pairs: 40, result: { difference_pp: 5.4, stop_reason: 'threshold' } },
+      { series_id: 'c', lands: 40, table_size: 6, policy_version: 'v2', budget_pairs: 40, result: { difference_pp: -1.0, stop_reason: 'budget' } }
     ];
     const svg = cmp.buildParallelCoords(runs, ['lands', 'seats', 'policy', 'delta_pp'], { h });
     if (!svg || svg.tag !== 'svg') throw new Error('expected svg node');
