@@ -265,7 +265,7 @@ def test_mobile_deck_browser_columns_and_tier_banner_stay_in_the_viewport() -> N
         'class: "badge warn badge-text", id: "oracle-banner"',
         'id: "universe-empty", class: "badge warn badge-text"',
         'class: "badge warn badge-text" }, subsetText(summary.subset_note))',
-        'class: "badge warn badge-text" }, `below the minimum universe size',
+        'class: "badge warn badge-text" }, tierCopy(`below the minimum universe size',
         'class: "badge warn badge-text" }, strengthNotice(text))',
     ):
         assert site in tier_js, site
@@ -748,12 +748,21 @@ def test_tierliste_ux_batch_1_contract() -> None:
     assert "position:sticky;left:0" in css and "#pool-body .table-wrap{overflow:visible}" in css
     assert "body.modal-open" in css and "closeModal" in js and "trapModalFocus" in js
     # Labels explain raw codes in English; the machine code remains available in the title.
-    for code in ("COMPLETE", "NORMALIZED_SOURCE", "DERIVED_DESCRIPTIVE", "NEGATIVE_NEUTRAL"):
-        assert f'{code}: "' in js, code
+    for code, english, german in (
+        ("COMPLETE", "Complete", "vollständig"),
+        ("NORMALIZED_SOURCE", "Normalized source", "Quelle, vereinheitlicht"),
+        ("DERIVED_DESCRIPTIVE", "Derived, descriptive", "abgeleitet, beschreibend"),
+        (
+            "NEGATIVE_NEUTRAL",
+            "Negative value treated as neutral",
+            "negativer Wert, neutral gewertet",
+        ),
+    ):
+        assert f'{code}: tierCopy("{english}", "{german}")' in js, code
     for raw_label in ("(ZERO_COUNT)", "(NOT_LISTED)", "(NOT_COLLECTED)", "EDHREC Inclusion"):
         assert raw_label not in js, raw_label
     assert "keine echte oracle_id" not in js and "lack Oracle IDs" in js
-    assert "typeLabel(group)" in js and 'Artifact: "Artifact"' in js
+    assert "typeLabel(group)" in js and 'Artifact: tierCopy("Artifact", "Artefakt")' in js
     # the quick toggle is a view mode: it must not send rank_group to the server any more
     assert "rank_group: group" not in js and 'data-rank-group="function"' in html
     assert "role_ranks" in js and "Role rank" in js
@@ -803,6 +812,11 @@ def _ui_helpers_prelude() -> str:
     )
 
 
+def _tier_locale_prelude(js: str) -> str:
+    """Load the real locale helper before rendering isolated Tier List code."""
+    return js[js.index("const tierIsGerman") : js.index("const COMMANDER")]
+
+
 def test_why_box_names_the_further_signals_and_never_shows_zero_percent() -> None:
     """P3 of #1494: a positive share that rounds to 0 % is shown as "Under 1%", the number of
     further signals is named, and a top row under 1 % switches the percentages off. Rewritten in
@@ -815,6 +829,7 @@ def test_why_box_names_the_further_signals_and_never_shows_zero_percent() -> Non
     assert "function indexShares(item) {" in shares
     script = (
         _ui_helpers_prelude()
+        + _tier_locale_prelude(js)
         + nf_line
         + "\n"
         + shares
@@ -914,6 +929,7 @@ const view = () => { const columns = understandingColumns();
 """
     return (
         _ui_helpers_prelude()
+        + _tier_locale_prelude(js)
         + zahl
         + "\n"
         + nf_line
@@ -1037,7 +1053,17 @@ const item = (extra) => ({card_id: 'c1', matched: true, filter_card: false, hits
 const show = (it, uni = universe) => { const figure = spreadFigure(it, uni);
   return {kind: spreadKindOf(it, uni), figure, errors: figure ? StudioZahl.pruefe(figure) : null, text: figure ? text(StudioZahl.knoten(h, figure)) : null}; };
 """
-    return _ui_helpers_prelude() + zahl + "\n" + reasons + "\n" + block + "\n" + stub
+    return (
+        _ui_helpers_prelude()
+        + _tier_locale_prelude(js)
+        + zahl
+        + "\n"
+        + reasons
+        + "\n"
+        + block
+        + "\n"
+        + stub
+    )
 
 
 def test_the_pool_view_shows_n_of_n_as_a_counted_number_contract() -> None:
@@ -1575,7 +1601,10 @@ def test_tierliste_init_parallelizes_independent_requests_and_keeps_equivalence(
         ("async function loadRoleAudit() {", "async function setView(view) {"),
         ("async function setView(view) {", "function renderTabs() {"),
     ]
-    parts = "\n".join(js[js.index(a) : js.index(b)] for a, b in slices)
+    tier_error = js[js.index("const tierError") : js.index("const fail")]
+    parts = "\n".join(
+        [_tier_locale_prelude(js), tier_error, *(js[js.index(a) : js.index(b)] for a, b in slices)]
+    )
     init_tail = js[js.index("await StudioCommander.fill(") : js.index("init().catch(")].rsplit(
         "}", 1
     )[0]
@@ -1886,7 +1915,7 @@ console.log(JSON.stringify({
         ("proliferate", "Proliferate"),
         ("in_saved_deck", "In saved deck"),
     ):
-        assert f'{key}: "{label}"' in app_js
+        assert f'{key}: "{label}"' in app_js or f'{key}: buildCopy("{label}", ' in app_js
     assert "unownedReasonsText(card)" in app_js
     assert "renderUnownedSelection();" in app_js
     assert 'h("p", { class: "note" }, "Purchase selection: "' in app_js
@@ -1903,7 +1932,7 @@ const grab = (name) => {{
   for (; i < src.length; i += 1) {{ if (src[i] === '{{') depth += 1; else if (src[i] === '}}' && --depth === 0) break; }}
   return src.slice(start, i + 1);
 }};
-eval(labelsBlock + '\\n' + grab('unownedReasonsText') + '\\n' + grab('formatUnownedSelection'));
+eval(grab('buildCopy') + '\\n' + labelsBlock + '\\n' + grab('unownedReasonsText') + '\\n' + grab('formatUnownedSelection'));
 console.log(JSON.stringify({{
   reasons: unownedReasonsText({{ selected_by: ['corpus', 'in_saved_deck'] }}),
   emptyReasons: unownedReasonsText({{ selected_by: [] }}),
