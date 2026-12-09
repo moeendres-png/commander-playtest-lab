@@ -66,12 +66,12 @@ def _node_identity(colors: object) -> dict[str, str]:
 @pytest.mark.parametrize(
     ("colors", "cls", "label"),
     [
-        ("WUG", "ci-M ci-to-M", "Farbidentität WUG"),
-        ("WUBRG", "ci-M ci-to-M", "Farbidentität WUBRG"),
-        (None, "ci-C ci-to-C", "Farbidentität farblos"),
-        ("", "ci-C ci-to-C", "Farbidentität farblos"),
-        ("G", "ci-G ci-to-G", "Farbidentität G"),
-        ("WU", "ci-W ci-to-U", "Farbidentität WU"),
+        ("WUG", "ci-M ci-to-M", "Color identity WUG"),
+        ("WUBRG", "ci-M ci-to-M", "Color identity WUBRG"),
+        (None, "ci-C ci-to-C", "Color identity colorless"),
+        ("", "ci-C ci-to-C", "Color identity colorless"),
+        ("G", "ci-G ci-to-G", "Color identity G"),
+        ("WU", "ci-W ci-to-U", "Color identity WU"),
     ],
 )
 def test_identity_tint_covers_every_colour_count(colors: object, cls: str, label: str) -> None:
@@ -90,7 +90,7 @@ def test_multicolour_tint_uses_a_token_and_the_fallback_names_the_identity() -> 
 def test_low_sample_reaches_screen_readers() -> None:
     app = _read("app.js")
     tile = app[app.index("function tile(card) {") : app.index("const COLUMNS = [")]
-    assert tile.count("kleine Stichprobe") >= 2  # tooltip and a visually hidden text
+    assert tile.count("small sample") >= 2  # tooltip and a visually hidden text
 
 
 def test_labelled_chip_rows_have_a_role() -> None:
