@@ -6,6 +6,7 @@
 // instead of returning a silent empty list.
 
 const StudioSearch = (() => {
+  const copy = (en, de) => typeof StudioUI !== "undefined" ? (StudioUI.workspaceText?.(en, de) ?? de) : de;
   // Case-insensitive and sharp-s tolerant ("strasse" finds "Straße"), composed form.
   const fold = (text) => String(text || "").normalize("NFC").toLowerCase().replace(/ß/g, "ss");
 
@@ -273,10 +274,10 @@ const StudioSearch = (() => {
     const t = tok.text;
 
     if (!tok.hadQuotes && (t === "||" || t === "|" || t === "&&" || t === "&" || t === "!")) {
-      const hint = t === "!" ? "Nutze „-“ vor einem Ausdruck oder einer Klammer (z. B. -t:land oder -(t:land or mv>=4))."
-        : (t === "|" || t === "||") ? "Nutze „or“ statt „" + t + "“ (z. B. t:artifact or t:creature)."
-        : "Leerzeichen verknüpfen automatisch mit UND; „" + t + "“ ist nicht nötig.";
-      errors.push(`Nicht unterstützter Operator „${t}“. ${hint}`);
+      const hint = t === "!" ? copy("Use a minus sign before a term or group, such as -t:land or -(t:land or mv>=4).", "Nutze „-“ vor einem Ausdruck oder einer Klammer (z. B. -t:land oder -(t:land or mv>=4)).")
+        : (t === "|" || t === "||") ? copy(`Use "or" instead of "${t}", as in t:artifact or t:creature.`, "Nutze „or“ statt „" + t + "“ (z. B. t:artifact or t:creature).")
+        : copy(`Spaces already require both terms; "${t}" is unnecessary.`, "Leerzeichen verknüpfen automatisch mit UND; „" + t + "“ ist nicht nötig.");
+      errors.push(copy(`Unsupported operator "${t}". ${hint}`, `Nicht unterstützter Operator „${t}“. ${hint}`));
       return null;
     }
 
@@ -284,7 +285,7 @@ const StudioSearch = (() => {
     if (tok.standaloneQuoted) {
       const inner = stripQuotes(t).trim();
       if (!inner) {
-        errors.push('Leere Phrasensuche ("") — bitte Suchbegriff zwischen den Anführungszeichen angeben.');
+        errors.push(copy('Empty quoted search (""): enter a search term inside the quotation marks.', 'Leere Phrasensuche ("") — bitte Suchbegriff zwischen den Anführungszeichen angeben.'));
         return null;
       }
       const clause = { kind: "phrase", negated: false, value: fold(inner), rawValue: inner };
@@ -297,7 +298,7 @@ const StudioSearch = (() => {
     if (t.startsWith('-"') && t.endsWith('"') && t.length >= 3) {
       const inner = stripQuotes(t.slice(1)).trim();
       if (!inner) {
-        errors.push('Leere negierte Phrasensuche (-"") — bitte Suchbegriff angeben.');
+        errors.push(copy('Empty excluded phrase (-""): enter a search term.', 'Leere negierte Phrasensuche (-"") — bitte Suchbegriff angeben.'));
         return null;
       }
       const clause = { kind: "phrase", negated: true, value: fold(inner), rawValue: inner };
@@ -307,14 +308,14 @@ const StudioSearch = (() => {
 
     // Unsupported "!field:..." prefix
     if (!tok.hadQuotes && /^!(?:[a-zA-Z_äöüÄÖÜ]+[:=<>]|\(|")/.test(t)) {
-      errors.push(`Nicht unterstütztes Negationszeichen „!“ in „${t}“ (nutze „-“ statt „!“).`);
+      errors.push(copy(`Unsupported negation in "${t}". Use "-" instead of "!".`, `Nicht unterstütztes Negationszeichen „!“ in „${t}“ (nutze „-“ statt „!“).`));
       return null;
     }
 
     // Leading operator without field name (e.g. ":creature" or ">=3")
     const leadingOp = t.match(/^(-)?(:|!=|<=|>=|=|<|>)(.*)$/);
     if (leadingOp) {
-      errors.push(`Ungültiger Operator am Wortanfang „${t}“ (Feldname vor „${leadingOp[2]}“ erwartet, z. B. mv${leadingOp[2]}2).`);
+      errors.push(copy(`Operator at the start of "${t}". Put a field before "${leadingOp[2]}", as in mv${leadingOp[2]}2.`, `Ungültiger Operator am Wortanfang „${t}“ (Feldname vor „${leadingOp[2]}“ erwartet, z. B. mv${leadingOp[2]}2).`));
       return null;
     }
 
@@ -328,12 +329,12 @@ const StudioSearch = (() => {
       const valPart = stripQuotes(opMatch[4]).trim();
 
       if (!Object.prototype.hasOwnProperty.call(FIELD_ALIASES, fieldKey)) {
-        errors.push(`Unbekanntes Suchfeld „${fieldNameRaw}“ (erlaubt: t, subtype, super, o, kw, r, otag, c, id, mv, l, n, is).`);
+        errors.push(copy(`Unknown search field "${fieldNameRaw}". Use t, subtype, super, o, kw, r, otag, c, id, mv, l, n, or is.`, `Unbekanntes Suchfeld „${fieldNameRaw}“ (erlaubt: t, subtype, super, o, kw, r, otag, c, id, mv, l, n, is).`));
         return null;
       }
       const canonical = FIELD_ALIASES[fieldKey];
       if (!valPart) {
-        errors.push(`Fehlender Wert nach „${fieldNameRaw}${op}“.`);
+        errors.push(copy(`Missing value after "${fieldNameRaw}${op}".`, `Fehlender Wert nach „${fieldNameRaw}${op}“.`));
         return null;
       }
 
@@ -341,7 +342,7 @@ const StudioSearch = (() => {
         const vFold = fold(valPart);
         if (vFold === "even" || vFold === "gerade" || vFold === "odd" || vFold === "ungerade") {
           if (op !== ":" && op !== "=" && op !== "!=") {
-            errors.push(`Operator „${op}“ ist bei ${fieldNameRaw}:${valPart} nicht erlaubt (nutze : oder =).`);
+            errors.push(copy(`Operator "${op}" is not supported for ${fieldNameRaw}:${valPart}. Use : or =.`, `Operator „${op}“ ist bei ${fieldNameRaw}:${valPart} nicht erlaubt (nutze : oder =).`));
             return null;
           }
           if (op === "!=") negated = !negated;
@@ -352,7 +353,7 @@ const StudioSearch = (() => {
         }
         const normalizedNum = valPart.replace(",", ".");
         if (!/^\d+(?:\.\d+)?$/.test(normalizedNum)) {
-          errors.push(`Ungültiger Zahlenwert „${valPart}“ bei ${fieldNameRaw}${op} (Zahl oder even/odd erwartet).`);
+          errors.push(copy(`Invalid value "${valPart}" for ${fieldNameRaw}${op}. Enter a number, even, or odd.`, `Ungültiger Zahlenwert „${valPart}“ bei ${fieldNameRaw}${op} (Zahl oder even/odd erwartet).`));
           return null;
         }
         const clause = {
@@ -368,7 +369,7 @@ const StudioSearch = (() => {
       if (canonical === "color" || canonical === "identity") {
         const parsedCol = parseColors(valPart);
         if (!parsedCol) {
-          errors.push(`Unbekannte Farbangabe „${valPart}“ bei ${fieldNameRaw}${op} (erlaubt: W, U, B, R, G, C).`);
+          errors.push(copy(`Unknown color "${valPart}" for ${fieldNameRaw}${op}. Use W, U, B, R, G, or C.`, `Unbekannte Farbangabe „${valPart}“ bei ${fieldNameRaw}${op} (erlaubt: W, U, B, R, G, C).`));
           return null;
         }
         const clause = {
@@ -384,7 +385,7 @@ const StudioSearch = (() => {
 
       // Text / categorical fields: only :, =, != allowed
       if (op !== ":" && op !== "=" && op !== "!=") {
-        errors.push(`Operator „${op}“ wird für Feld „${fieldNameRaw}“ nicht unterstützt (nutze : oder =).`);
+        errors.push(copy(`Operator "${op}" is not supported for "${fieldNameRaw}". Use : or =.`, `Operator „${op}“ wird für Feld „${fieldNameRaw}“ nicht unterstützt (nutze : oder =).`));
         return null;
       }
       if (op === "!=") negated = !negated;
@@ -392,7 +393,7 @@ const StudioSearch = (() => {
       if (canonical === "is") {
         const isVal = fold(valPart);
         if (!IS_VALUES.has(isVal)) {
-          errors.push(`Unbekannte Eigenschaft „${valPart}“ bei ${fieldNameRaw}${op} (erlaubt: legendary, basic, gamechanger, fav, free, excluded).`);
+          errors.push(copy(`Unknown property "${valPart}" for ${fieldNameRaw}${op}. Use legendary, basic, gamechanger, fav, free, or excluded.`, `Unbekannte Eigenschaft „${valPart}“ bei ${fieldNameRaw}${op} (erlaubt: legendary, basic, gamechanger, fav, free, excluded).`));
           return null;
         }
         const clause = { kind: "is", negated, value: isVal };
@@ -431,7 +432,7 @@ const StudioSearch = (() => {
     if (t.startsWith("-")) {
       const inner = stripQuotes(t.slice(1)).trim();
       if (!inner) {
-        errors.push("Fehlender Suchbegriff nach „-“.");
+        errors.push(copy("Missing search term after the minus sign.", "Fehlender Suchbegriff nach „-“."));
         return null;
       }
       const clause = { kind: "phrase", negated: true, value: fold(inner) };
@@ -459,7 +460,7 @@ const StudioSearch = (() => {
     let hasBooleanSyntax = false;
 
     if (unclosedQuote) {
-      errors.push('Nicht geschlossenes Anführungszeichen (") in der Suchanfrage.');
+      errors.push(copy('Unclosed quotation mark in the search query.', 'Nicht geschlossenes Anführungszeichen (") in der Suchanfrage.'));
     }
 
     let pos = 0;
@@ -478,16 +479,16 @@ const StudioSearch = (() => {
         hasBooleanSyntax = true;
         next();
         if (!peek()) {
-          errors.push("Fehlendes Suchkriterium nach „or“.");
+          errors.push(copy("Missing search condition after or.", "Fehlendes Suchkriterium nach „or“."));
           break;
         }
         if (peek().type === "OR") {
-          errors.push("Unerwartetes „or“ direkt nach „or“.");
+          errors.push(copy("Unexpected second or.", "Unerwartetes „or“ direkt nach „or“."));
           next();
           continue;
         }
         if (peek().type === "RPAREN") {
-          errors.push("Fehlendes Suchkriterium vor „)“ nach „or“.");
+          errors.push(copy("Add a search condition after or and before the closing parenthesis.", "Fehlendes Suchkriterium vor „)“ nach „or“."));
           break;
         }
         const right = parseAnd(suppressWords);
@@ -511,7 +512,7 @@ const StudioSearch = (() => {
       if (!tok) return null;
       if (tok.type === "OR") {
         hasBooleanSyntax = true;
-        errors.push("Unerwartetes „or“ ohne linken Suchausdruck.");
+        errors.push(copy("Add a search condition before or.", "Unerwartetes „or“ ohne linken Suchausdruck."));
         next();
         return null;
       }
@@ -521,16 +522,16 @@ const StudioSearch = (() => {
         next();
         if (peek() && peek().type === "RPAREN") {
           next();
-          errors.push(negatedGroup ? "Leere negierte Klammergruppe „-()“ ist nicht erlaubt." : "Leere Klammergruppe „()“ ist nicht erlaubt.");
+          errors.push(copy(negatedGroup ? "The excluded group -() cannot be empty." : "A parenthesized group cannot be empty.", negatedGroup ? "Leere negierte Klammergruppe „-()“ ist nicht erlaubt." : "Leere Klammergruppe „()“ ist nicht erlaubt."));
           return null;
         }
         if (peek() && peek().type === "OR") {
-          errors.push("Unerwartetes „or“ direkt nach öffnender Klammer „(“.");
+          errors.push(copy("Start the group with a search condition, not or.", "Unerwartetes „or“ direkt nach öffnender Klammer „(“."));
           next();
         }
         const inner = parseOr(suppressWords || negatedGroup);
         if (!peek() || peek().type !== "RPAREN") {
-          errors.push("Fehlende schließende Klammer „)“ in der Suchanfrage.");
+          errors.push(copy("Missing closing parenthesis in the search query.", "Fehlende schließende Klammer „)“ in der Suchanfrage."));
           return inner;
         }
         next();
@@ -539,7 +540,7 @@ const StudioSearch = (() => {
       }
       if (tok.type === "RPAREN") {
         hasBooleanSyntax = true;
-        errors.push("Unerwartete schließende Klammer „)“ ohne öffnende Klammer.");
+        errors.push(copy("Closing parenthesis has no matching opening parenthesis.", "Unerwartete schließende Klammer „)“ ohne öffnende Klammer."));
         next();
         return null;
       }
@@ -551,13 +552,13 @@ const StudioSearch = (() => {
     while (peek()) {
       if (peek().type === "OR") {
         hasBooleanSyntax = true;
-        errors.push("Unerwartetes „or“ ohne linken Suchausdruck.");
+        errors.push(copy("Add a search condition before or.", "Unerwartetes „or“ ohne linken Suchausdruck."));
         next();
         continue;
       }
       if (peek().type === "RPAREN") {
         hasBooleanSyntax = true;
-        errors.push("Unerwartete schließende Klammer „)“ ohne öffnende Klammer.");
+        errors.push(copy("Closing parenthesis has no matching opening parenthesis.", "Unerwartete schließende Klammer „)“ ohne öffnende Klammer."));
         next();
         continue;
       }
@@ -953,21 +954,21 @@ const StudioSearch = (() => {
   }
 
   const SYNTAX_EXAMPLES = [
-    { op: "t:creature", label: "Kreaturen" },
-    { op: "subtype:elf", label: "Untertyp Elf" },
-    { op: "super:legendary", label: "Legendär" },
-    { op: "kw:flying", label: "Schlüsselwort Fliegend" },
-    { op: "otag:ramp", label: "Kategorie / Rolle Ramp" },
-    { op: "mv<=2", label: "Manawert ≤ 2" },
-    { op: "r:ramp", label: "Rolle Ramp" },
-    { op: "c:gu", label: "Farbe GU" },
-    { op: "id<=gwu", label: "Identität Bant" },
-    { op: "t:artifact or t:enchantment", label: "ODER-Verknüpfung" },
-    { op: "-(t:land or mv>=4)", label: "Gruppen-Negation" },
-    { op: "-t:land", label: "ohne Länder" },
-    { op: 'o:"draw a card"', label: "Regeltext" },
-    { op: "is:fav", label: "Favoriten" },
-    { op: "is:free", label: "nur freie" },
+    { op: "t:creature", label: copy("Creatures", "Kreaturen") },
+    { op: "subtype:elf", label: copy("Elf subtype", "Untertyp Elf") },
+    { op: "super:legendary", label: copy("Legendary", "Legendär") },
+    { op: "kw:flying", label: copy("Flying keyword", "Schlüsselwort Fliegend") },
+    { op: "otag:ramp", label: copy("Ramp category / role", "Kategorie / Rolle Ramp") },
+    { op: "mv<=2", label: copy("Mana value ≤ 2", "Manawert ≤ 2") },
+    { op: "r:ramp", label: copy("Ramp role", "Rolle Ramp") },
+    { op: "c:gu", label: copy("GU colors", "Farbe GU") },
+    { op: "id<=gwu", label: copy("Bant color identity", "Identität Bant") },
+    { op: "t:artifact or t:enchantment", label: copy("OR expression", "ODER-Verknüpfung") },
+    { op: "-(t:land or mv>=4)", label: copy("Exclude a group", "Gruppen-Negation") },
+    { op: "-t:land", label: copy("Exclude lands", "ohne Länder") },
+    { op: 'o:"draw a card"', label: copy("Rules text", "Regeltext") },
+    { op: "is:fav", label: copy("Favorites", "Favoriten") },
+    { op: "is:free", label: copy("Available only", "nur freie") },
   ];
 
   function appendOperator(currentQuery, operatorToken) {
@@ -991,19 +992,19 @@ const StudioSearch = (() => {
     btn.type = "button";
     btn.className = "chip search-help-btn";
     btn.textContent = "?";
-    btn.title = "Such-Operatoren einfügen (z. B. t:creature, mv<=2, r:ramp)";
-    btn.setAttribute("aria-label", "Such-Operatoren anzeigen");
+    btn.title = copy("Insert search operators (for example t:creature, mv<=2, r:ramp)", "Such-Operatoren einfügen (z. B. t:creature, mv<=2, r:ramp)");
+    btn.setAttribute("aria-label", copy("Show search operators", "Such-Operatoren anzeigen"));
     btn.setAttribute("aria-expanded", "false");
 
     const pop = document.createElement("div");
     pop.className = "search-help-popover";
     pop.hidden = true;
     pop.setAttribute("role", "region");
-    pop.setAttribute("aria-label", "Such-Operatoren");
+    pop.setAttribute("aria-label", copy("Search operators", "Such-Operatoren"));
 
     const head = document.createElement("div");
     head.className = "search-help-title";
-    head.textContent = "Such-Operatoren (Klick fügt ein):";
+    head.textContent = copy("Search operators (click to insert):", "Such-Operatoren (Klick fügt ein):");
     pop.appendChild(head);
 
     const chips = document.createElement("div");
