@@ -1311,6 +1311,8 @@ def test_dialog_method_survives_series_resume_and_indexed_export(
     completed = _finished(lab, sid)
     assert completed["seed_plan"].get("run_mode") == mode
     assert client.post("/api/experiments/rebuild-index", headers=HEADERS).status_code == 200
+    series_path = folder / "games" / f"{sid}.paired.json"
+    stored = series_path.read_bytes()
     response = client.get(f"/api/experiments/{sid}/export?format=json", headers=HEADERS)
     assert response.status_code == 200, response.text
     report = response.json()
@@ -1325,13 +1327,20 @@ def test_dialog_method_survives_series_resume_and_indexed_export(
     assert f"Modus: {mode or 'Unknown'}" in report["conditions_line"]
     html = client.get(f"/api/experiments/{sid}/export?format=html", headers=HEADERS)
     assert html.status_code == 200, html.text
-    if mode in {"estimate", "explore"}:
-        expected = "Planned stopping rule reached" if mode == "explore" else "Pair budget reached"
+    assert series_path.read_bytes() == stored
+    if mode != "decide":
+        expected = {
+            "estimate": "Pair budget reached",
+            "explore": "Planned stopping rule reached",
+            None: "Recorded stopping rule reached (method unknown)",
+        }[mode]
         assert report["results"]["decision_ci_pp"] is None
         assert report["results"]["decision_level_pct"] is None
         assert report["results"]["stop_reason"] == expected
         assert expected in html.text
         assert "Entscheidungs-CI (pp)" not in html.text
+        assert "Entscheidungs-Niveau (%)" not in html.text
+        assert report["results"]["difference_ci95_pp"] == completed["result"]["difference_ci95_pp"]
         assert "DECIDED_ABOVE" not in html.text
     else:
         assert report["results"]["decision_level_pct"] is not None
@@ -1381,7 +1390,7 @@ console.log(JSON.stringify(slot.all().filter(n => n.tagName === 'TR').slice(1).m
     assert "Estimate" in estimate and "Fixed-budget estimate" in estimate
     assert "Explore" in explore and "Exploratory result" in explore
     assert "Entschieden" not in estimate and "Entschieden" not in explore
-    assert "Unknown" in legacy
+    assert "Unknown" in legacy and "Entschieden" not in legacy
 
 
 def test_paired_monitor_preserves_descriptive_methods_when_the_internal_stop_is_decisive() -> None:
@@ -1393,22 +1402,33 @@ const result = {
   decision_ci_pp: [15, 30], decision_level_pct: 95, difference_pp: 20,
   difference_ci95_pp: [7, 42], sign_test_p_value: 0.001,
 };
-const contents = Object.fromEntries(['decide', 'estimate', 'explore'].map(mode => [
+const contents = Object.fromEntries(['decide', 'estimate', 'explore', 'unknown'].map(mode => [
   mode, paired.renderPairedMonitor(h, {
     series_id: 'p-' + mode, status: 'completed', pod: 'precon',
-    seed_plan: {run_mode: mode}, budget_pairs: 24,
-    pairs_attempted: mode === 'explore' ? 16 : 24, result,
+    seed_plan: mode === 'unknown' ? {purpose: 'confirmation'} : {run_mode: mode}, budget_pairs: 24,
+    pairs_attempted: mode === 'estimate' ? 24 : 16, result,
   }, {}).textContent,
 ]));
+contents.unknownLive = paired.renderPairedMonitor(h, {
+  series_id: 'p-unknown-live', status: 'running', pod: 'precon',
+  seed_plan: {purpose: 'confirmation'}, budget_pairs: 24, pairs_attempted: 16,
+  interim: {...result, look_index: 2, looks_planned: 3, pairs_completed: 16, pairs_budget: 24},
+}, {}).textContent;
 console.log(JSON.stringify(contents));
 """,
         {},
     )
     assert isinstance(out, dict)
+    assert "Method: Unknown" in out["unknownLive"]
+    assert "95% CI" in out["unknownLive"]
+    assert "descriptive interim result only" in out["unknownLive"]
+    assert "geplantem \u03b1-Verbrauch" not in out["unknownLive"]
     assert "DECIDED_ABOVE" in out["decide"] and "Sign-Test p" in out["decide"]
     assert "Pair budget reached" in out["estimate"]
     assert "Planned stopping rule reached" in out["explore"]
-    for mode in ("estimate", "explore"):
+    assert "Recorded stopping rule reached (method unknown)" in out["unknown"]
+    assert "Entschieden" not in out["unknown"]
+    for mode in ("estimate", "explore", "unknown"):
         assert "95 %-CI" in out[mode]
         assert "DECIDED_ABOVE" not in out[mode]
         assert "Look-CI" not in out[mode] and "Sign-Test p" not in out[mode]
