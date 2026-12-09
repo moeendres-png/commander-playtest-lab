@@ -15,15 +15,17 @@ STATIC = Path(__file__).resolve().parents[2] / "src/commander_lab/studio/static"
 def test_tier_list_declares_english_and_has_accessible_static_copy() -> None:
     html = (STATIC / "tierliste.html").read_text(encoding="utf-8")
     assert '<html lang="en">' in html
-    assert "<title>Commander Studio: Tier List</title>" in html
+    assert (
+        '<title data-de-text="Commander Studio: Tierliste">Commander Studio: Tier List</title>'
+        in html
+    )
     assert 'aria-label="Search cards"' in html
     assert 'placeholder="Search names and types"' in html
     assert 'aria-label="Filter by tier"' in html
-    assert '<option value="lands">Lands only</option>' in html
-    assert '<option value="spells">Spells only</option>' in html
+    assert '<option value="lands" data-de-text="nur Länder">Lands only</option>' in html
+    assert '<option value="spells" data-de-text="nur Zauber">Spells only</option>' in html
     js = (STATIC / "tierliste.js").read_text(encoding="utf-8")
-    assert '{ class: "toggle-label" }, "Tier:")' in js
-    assert "data-language" not in html and 'id="lang-switch"' not in html
+    assert '{ class: "toggle-label" }, tierCopy("Tier:", "Stufe:"))' in js
 
 
 def test_tier_settings_render_english_without_rewriting_incoming_data() -> None:
@@ -93,12 +95,13 @@ def test_saved_universe_names_do_not_collide_with_english_presets() -> None:
     source = r"""
 const fs = require("node:fs");
 const code = fs.readFileSync(process.argv[1], "utf8");
+const locale = code.slice(code.indexOf("const tierIsGerman"), code.indexOf("const COMMANDER"));
 const fill = code.slice(code.indexOf("function fillUniverseSelect"), code.indexOf("async function selectUniverse"));
 const names = ["Ausgewogen", "Balanced", "constructor"];
 const target = { options: [], replaceChildren(...opts) { this.options = opts; } };
 const state = { universe: { profiles: names.map(name => ({name})) } };
 const h = (tag, attrs, text) => [attrs.value, text];
-new Function("$", "state", "h", fill + "; fillUniverseSelect('constructor')")(() => target, state, h);
+new Function("$", "state", "h", locale + fill + "; fillUniverseSelect('constructor')")(() => target, state, h);
 console.log(JSON.stringify([target.options.slice(1), target.value]));
 """
     done = subprocess.run(
@@ -109,3 +112,108 @@ console.log(JSON.stringify([target.options.slice(1), target.value]));
     )
     names = ["Ausgewogen", "Balanced", "constructor"]
     assert json.loads(done.stdout) == [[[name, name] for name in names], "constructor"]
+
+
+def test_german_tier_display_keeps_protocol_values_and_user_names() -> None:
+    node = shutil.which("node")
+    assert node
+    source = r"""
+const fs = require("node:fs");
+const code = fs.readFileSync(process.argv[1], "utf8");
+const h = (tag, props, ...children) => ({tag, props, children});
+const selections = { replaceChildren(...opts) { this.options = opts; } };
+const document = { getElementById(id) { return id === "universe-select" ? selections : null; } };
+const StudioLocale = { language: "de" };
+const StudioCommander = { current: "Chulane, Teller of Tales", shortName: () => "Chulane" };
+const StudioUI = {
+  num: (v, d = 0) => new Intl.NumberFormat("de-DE", {minimumFractionDigits: d}).format(v),
+  numFlex: (v) => String(v),
+};
+const out = new Function("StudioCommander", "StudioUI", "StudioLocale", "document", "selections",
+  code.slice(0, code.lastIndexOf("init().catch(")) + `
+    state.universe.profiles = [{name: "Balanced"}, {name: "Ausgewogen"}, {name: "constructor"}];
+    fillUniverseSelect("constructor");
+    state.strength.meta = { panel: {
+      labels: {share_measure: "Anteil messen als"}, help: {share_measure: "Kleine Nenner beachten."},
+    }};
+    const select = { value: "wilson", label: "Wilson-Untergrenze (empfohlen)", recommended: true };
+    const field = strengthFieldText("share_measure", {type:"choice", choices:[select]}, {share_measure:"wilson"});
+    const clean = canChangeTierLanguage();
+    state.strength.draft.fields.share_measure = "raw";
+    const strengthEdit = canChangeTierLanguage();
+    state.strength.draft.fields = {};
+    state.universe.formEdited = true;
+    const universeEdit = canChangeTierLanguage();
+    return {
+      choice: strengthChoiceLabel("share_measure", select),
+      field,
+      subset: subsetText("Teilmenge: nur Decks mit Ärger, der Drache (42 Decks durch den Kartenfilter ausgeschlossen)"),
+      signal: signalLabel("commander_inclusion"),
+      options: selections.options.map(o => [o.props.value, o.children[0]]),
+      selection: selections.value,
+      guards: [clean, strengthEdit, universeEdit],
+    };
+  `
+)(StudioCommander, {...StudioUI, h}, StudioLocale, document, selections);
+console.log(JSON.stringify(out));
+"""
+    done = subprocess.run(
+        [node, "-e", source, str(STATIC / "tierliste.js")],
+        check=True,
+        text=True,
+        capture_output=True,
+        timeout=15,
+    )
+    out = json.loads(done.stdout)
+    assert out["field"] == [
+        "Anteil messen als (empfohlen: Wilson-Untergrenze)",
+        "Kleine Nenner beachten.",
+    ]
+    assert out["choice"] == "Wilson-Untergrenze (empfohlen)"
+    assert out["subset"] == (
+        "Teilmenge: nur Decks mit Ärger, der Drache (42 Decks durch den Kartenfilter ausgeschlossen)"
+    )
+    assert out["signal"] == "Aufnahme beim Commander (EDHREC)"
+    assert out["options"] == [
+        ["", "kein Universum"],
+        ["Balanced", "Balanced"],
+        ["Ausgewogen", "Ausgewogen"],
+        ["constructor", "constructor"],
+    ]
+    assert out["selection"] == "constructor"
+    assert out["guards"] == [True, False, False]
+
+
+def test_german_rubric_copy_preserves_card_names_and_filter_keys() -> None:
+    node = shutil.which("node")
+    assert node
+    source = r"""
+const fs = require("node:fs");
+const code = fs.readFileSync(process.argv[1], "utf8");
+const h = (tag, props, ...children) => ({
+  tag, props, children,
+  append(...more) { this.children.push(...more); },
+});
+const rub = new Function("StudioLocale", code + ";return StudioTierlisteV4")({language: "de"});
+const panel = rub.stage2Panel(h, null);
+console.log(JSON.stringify({
+  title: rub.NAME,
+  key: rub.FILTER_OPTIONS.find(([key]) => key === "has_bws"),
+  label: rub.roleLabel("core_enabler"),
+  panel: panel.children[0].children[0],
+}));
+"""
+    done = subprocess.run(
+        [node, "-e", source, str(STATIC / "tierliste_v4.js")],
+        check=True,
+        text=True,
+        capture_output=True,
+        timeout=15,
+    )
+    out = json.loads(done.stdout)
+    assert out == {
+        "title": "Kartenverständnis v4.1 (Modellurteil)",
+        "key": ["has_bws", "v4.1: Slot-BWS-Shortlist (178)"],
+        "label": "Kern-Enabler",
+        "panel": "Schicht-2-Auswertung wird geladen …",
+    }
