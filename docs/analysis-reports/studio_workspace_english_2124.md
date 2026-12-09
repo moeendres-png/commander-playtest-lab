@@ -1,6 +1,6 @@
 # Commander Studio workspace language verification (Refs #2124)
 
-Source lock: main `0ee34707c8fa5324f25eda5afccf0230fadd4e50`. This is a presentation-only change for BUILD, Tier List, Deck Browser, and Data Health. Actual card, user, and source text retains its original language. English does not depend on a locale picker. No stored values, endpoint schemas, numerical evidence, pricing rules, or gameplay are changed.
+Source lock: main `0ee34707c8fa5324f25eda5afccf0230fadd4e50`. This is a presentation-only change for BUILD, Tier List, Deck Browser, and Data Health. Actual card, user, and source text retains its original language. English is the default even when the browser is set to German. The shared Language control switches these four views between English and Deutsch and persists on the current browser and Studio origin. The selection is display-only, and the BUILD editor can block a switch while an edit is open. No stored deck values, endpoint schemas, numerical evidence, pricing rules, or gameplay are changed.
 
 ## Browser verification
 
@@ -14,3 +14,8 @@ Chromium 143.0.7499.0, fresh en-US and de-DE browser contexts, 1440 × 900. The 
 | Data Health | `/daten.html` | English workspace title, Source registry & freshness heading, rendered collection count; used Refresh without a JavaScript error. |
 
 Every route declared `lang=en`; all four opened with the English shell, and there were zero uncaught page errors. Controls and rendered notices were verified with the actual scripts rather than HTML attribute checks alone. Module-level regression tests also exercise preserved stored names, unchanged evidence class, unknown versus zero, copy actions, and a German-language fallback for out-of-scope shared helpers. Detailed test counts and exact CI/review evidence live on the PR rather than being inferred from this browser report.
+
+
+## Language-switch follow-up
+
+The same local FastAPI fixture and Chromium verified switching English → Deutsch → English, retaining Deutsch through navigation and reload, and leaving PLAY without a language control. At 1440 px, a BUILD card modal kept English status and numbers beside the intentionally German SIMULATE pane, which marks its own language. At 390 px the native selector remained usable. Tier List also retained the fixture card name across both languages. These checks cover the tested paths, not every possible data state. The browser only used synthetic local data; XMage and external price retrieval were not run for this presentation change.
