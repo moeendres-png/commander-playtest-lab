@@ -186,7 +186,6 @@ def test_b16_conditions_line_in_ui_and_export() -> None:
     cond_line = _build_conditions_line(
         {"mulligan_policy": "london", "run_mode": "Erkundung"},
         entry,
-        {"purpose": "Erkundung"},
         validity_block,
     )
     report = {

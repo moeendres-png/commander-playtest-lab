@@ -674,9 +674,12 @@ def test_table_spec_carries_five_and_six_seats_unless_the_lock_is_set_back_to_fo
         TableSpec(seats=7, opponents=opponents)
 
 
-@pytest.mark.parametrize("seats", [5, 6])
+@pytest.mark.parametrize(
+    ("seats", "purpose", "mode"),
+    [(5, "exploration", "explore"), (6, "exploration", "explore"), (6, "control", "decide")],
+)
 def test_an_experiment_plan_at_five_and_six_seats_plans_the_rotation_and_starts_the_series(
-    lab: dict[str, object], monkeypatch: pytest.MonkeyPatch, seats: int
+    lab: dict[str, object], monkeypatch: pytest.MonkeyPatch, seats: int, purpose: str, mode: str
 ) -> None:
     client = lab["client"]
     revs = lab["revs"]
@@ -689,7 +692,8 @@ def test_an_experiment_plan_at_five_and_six_seats_plans_the_rotation_and_starts_
         "base": {"revision_id": revs["base"]},
         "variants": [{"revision_id": revs["variant"]}],
         "table": {"seats": seats, "opponents": list(launch.pod_opponent_ids("precon", seats - 1))},
-        "purpose": "exploration",
+        "purpose": purpose,
+        "run_mode": mode,
         "budget_pairs": seats * seats,
         "look_every_pairs": 100,
         "first_seed": 300,
@@ -705,10 +709,56 @@ def test_an_experiment_plan_at_five_and_six_seats_plans_the_rotation_and_starts_
     assert started["seeds"]["count"] == seats and started["seeds"]["last"] == 300 + seats - 1
     assert started["seeds"]["starting_seat_rule"] == "seed % seats"
     job = _finished(lab, started["series_id"])
-    assert job["seed_plan"]["player_count"] == seats  # type: ignore[index]
+    seed_plan = job["seed_plan"]
+    assert isinstance(seed_plan, dict)
+    assert seed_plan["player_count"] == seats
+    assert seed_plan["run_mode"] == mode
+    assert seed_plan["purpose"] == purpose
+    assert seed_plan["stop_rule"] == "obf_looks"
+    assert job["look_every_pairs"] == 100
     assert job["tested_seats"] == list(range(seats))
     assert job["experiment"]["plan_sha"] == started["plan_sha"]  # type: ignore[index]
     assert len(lab["calls"]) == 2 * seats * seats  # type: ignore[arg-type]
+
+    folder = lab["folder"]
+    assert isinstance(folder, Path)
+    path = folder / "games" / f"{started['series_id']}.paired.json"
+    seed_plan.pop("run_mode")
+    seed_plan.pop("stop_rule")
+    result = job["result"]
+    assert isinstance(result, dict)
+    result["decision_ci_pp"] = [10.0, 90.0]
+    result["decision_level_pct"] = 96.0
+    path.write_text(json.dumps(job), encoding="utf-8")
+    fresh = paired_series.PairedSeriesManager()
+    prior = fresh.list_series(folder)[0]["seed_plan"]
+    assert isinstance(prior, dict)
+    assert prior["run_mode"] == mode
+    assert prior["stop_rule"] == "obf_looks"
+    indexed = client.get("/api/decks/chulane-b2/series", headers=HEADERS)
+    assert indexed.status_code == 200
+    entries = indexed.json()["series"]
+    recovered = next(item for item in entries if item["series_id"] == started["series_id"])
+    assert recovered["run_mode"] == mode
+    assert recovered["counts_as_result"] is True
+    assert recovered["decision_ci_pp"] == ([10.0, 90.0] if mode == "decide" else None)
+    assert recovered["decision_level_pct"] == (96.0 if mode == "decide" else None)
+    # A linked plan with a mismatched fingerprint cannot explain this older series.
+    assert isinstance(job["experiment"], dict)
+    job["experiment"]["plan_sha"] = "0" * 64
+    path.write_text(json.dumps(job), encoding="utf-8")
+    invalid = fresh.list_series(folder)[0]["seed_plan"]
+    assert isinstance(invalid, dict) and "run_mode" not in invalid
+    invalid_indexed = client.get("/api/decks/chulane-b2/series", headers=HEADERS)
+    assert invalid_indexed.status_code == 200
+    invalid_entry = next(
+        item
+        for item in invalid_indexed.json()["series"]
+        if item["series_id"] == started["series_id"]
+    )
+    assert invalid_entry["run_mode"] is None
+    assert invalid_entry["counts_as_result"] is False
+    assert invalid_entry["decision_ci_pp"] is None
 
 
 # -- results: the table size is its own stratum -----------------------------------------------
@@ -747,7 +797,10 @@ def test_five_and_six_seat_games_of_one_stand_land_in_their_own_strata(tmp_path:
 STATIC = Path(__file__).resolve().parents[2] / "src/commander_lab/studio/static"
 
 _PAIRED_HARNESS = r"""
-const StudioUI = { num: (v, d = 0) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }) };
+const StudioUI = {
+  num: (v, d = 0) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }),
+  numFlex: (v, d = 0) => Number(v).toLocaleString('de-DE', { maximumFractionDigits: d }),
+};
 function loadPaired(lockAtFour) {
   let src = fs.readFileSync('paired.js', 'utf8');
   if (lockAtFour) {
@@ -755,7 +808,7 @@ function loadPaired(lockAtFour) {
     if (!src.includes(shipped)) throw new Error('lock line changed');
     src = src.replace(shipped, 'const PAIRED_RELEASED_SEATS = 4;');
   }
-  return new Function('document', 'StudioUI', src + '\n;return {renderPairedComparisonSection, estimatePairedText, pairedMonitorTableText, pairedTableOptions, pairedBudgetOptions, pairedGuardParts, pairedLockNote};')(document, StudioUI);
+  return new Function('document', 'StudioUI', src + '\n;return {renderPairedComparisonSection, estimatePairedText, renderPairedMonitor, pairedMonitorTableText, pairedTableOptions, pairedBudgetOptions, pairedGuardParts, pairedLockNote};')(document, StudioUI);
 }
 function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -1218,3 +1271,164 @@ console.log(JSON.stringify({ remounted: before !== current, lockedOnMount, locke
         "polled": accepted,
         "errors": [] if first_outcome == "resolve" else ["start failed"],
     }
+
+
+@pytest.mark.parametrize(
+    ("seats", "mode"), [(6, "explore"), (8, "estimate"), (6, "decide"), (8, None)]
+)
+def test_dialog_method_survives_series_resume_and_indexed_export(
+    lab: dict[str, object], seats: int, mode: str | None
+) -> None:
+    client, folder, player_factory = lab["client"], lab["folder"], lab["player"]
+    assert isinstance(client, TestClient) and isinstance(folder, Path) and callable(player_factory)
+    args = {"run_mode": mode} if mode else {}
+    response = client.post(
+        "/api/simulations/paired",
+        headers=HEADERS,
+        json=_body(
+            lab, table_size=seats, budget_pairs=24, look_every_pairs=8, rotate_seats=False, **args
+        ),
+    )
+    assert response.status_code == 200, response.text
+    sid = response.json()["series_id"]
+    raw = _finished(lab, sid)
+    assert raw["seed_plan"].get("run_mode") == mode
+    if mode == "estimate":
+        assert raw["look_every_pairs"] == 24
+        assert raw["pairs_attempted"] == 24
+    if mode == "explore":
+        assert raw["pairs_attempted"] < 24
+    assert raw["result"]["stop_reason"] == "DECIDED_ABOVE"
+    raw["status"] = "interrupted"
+    if mode is None:
+        raw["seed_plan"].pop("purpose", None)
+    (folder / "games" / f"{sid}.paired.json").write_text(json.dumps(raw), encoding="utf-8")
+    fresh = paired_series.PairedSeriesManager()
+    assert fresh.list_series(folder)[0]["seed_plan"].get("run_mode") == mode
+    player = player_factory(seats, raw["base_deck_id"], raw["variant_deck_id"])
+    resumed = fresh.resume_series(folder, sid, play_override=player)
+    assert resumed.seed_plan.get("run_mode") == mode
+    completed = _finished(lab, sid)
+    assert completed["seed_plan"].get("run_mode") == mode
+    assert client.post("/api/experiments/rebuild-index", headers=HEADERS).status_code == 200
+    series_path = folder / "games" / f"{sid}.paired.json"
+    stored = series_path.read_bytes()
+    response = client.get(f"/api/experiments/{sid}/export?format=json", headers=HEADERS)
+    assert response.status_code == 200, response.text
+    report = response.json()
+    assert report["question"]["run_mode"] == report["run_manifest"]["run_mode"] == mode
+    decl = report["question"]["method_declaration"]
+    if mode:
+        assert decl["mode"] == mode
+        assert decl["purpose"] == ("exploration" if mode == "explore" else "confirmation")
+        assert decl["stop_rule"] == ("fixed_n" if mode == "estimate" else "obf_looks")
+    else:
+        assert decl is None
+    assert f"Modus: {mode or 'Unknown'}" in report["conditions_line"]
+    html = client.get(f"/api/experiments/{sid}/export?format=html", headers=HEADERS)
+    assert html.status_code == 200, html.text
+    assert series_path.read_bytes() == stored
+    if mode != "decide":
+        expected = {
+            "estimate": "Pair budget reached",
+            "explore": "Planned stopping rule reached",
+            None: "Recorded stopping rule reached (method unknown)",
+        }[mode]
+        assert report["results"]["decision_ci_pp"] is None
+        assert report["results"]["decision_level_pct"] is None
+        assert report["results"]["stop_reason"] == expected
+        assert expected in html.text
+        assert "Entscheidungs-CI (pp)" not in html.text
+        assert "Entscheidungs-Niveau (%)" not in html.text
+        assert report["results"]["difference_ci95_pp"] == completed["result"]["difference_ci95_pp"]
+        assert "DECIDED_ABOVE" not in html.text
+    else:
+        assert report["results"]["decision_level_pct"] is not None
+        assert "DECIDED_ABOVE" in html.text
+
+
+def test_paired_form_passes_selected_method_to_start() -> None:
+    out = _paired_node(
+        """
+const page = mount(false, PLANS);
+await flush();
+page.byId('paired-base-select').value = 'rev@base';
+page.byId('paired-variant-select').value = 'rev@variant';
+await pick(page, 'paired-table-size-select', 8);
+for (const id of ['paired-look-select', 'paired-budget-select']) {
+  const select = page.byId(id);
+  Object.defineProperty(select, 'options', { get: () => select.children });
+}
+for (const mode of ['decide', 'explore', 'estimate']) {
+  await pick(page, 'paired-mode-select', mode);
+  page.byId('paired-start-btn').parent.fire('submit');
+  await flush();
+}
+console.log(JSON.stringify(page.calls.filter(c => c.method === 'POST').map(c => c.payload.run_mode)));
+""",
+        {},
+    )
+    assert out == ["decide", "explore", "estimate"]
+
+
+def test_paired_history_shows_the_method_used_to_generate_the_result() -> None:
+    out = _paired_node(
+        """
+const history = ['decide', 'estimate', 'explore', undefined].map((mode, index) => ({
+  series_id: 'p' + index, status: 'completed', seed_plan: {run_mode: mode},
+  result: { status: 'DECIDED', answer: 'ABOVE', difference_pp: 20 },
+}));
+mount(false, {}, null, history);
+const slot = document.getElementById('paired-history-slot');
+console.log(JSON.stringify(slot.all().filter(n => n.tagName === 'TR').slice(1).map(n => n.textContent)));
+""",
+        {},
+    )
+    assert isinstance(out, list)
+    decide, estimate, explore, legacy = out
+    assert "Decide" in decide and "Entschieden" in decide
+    assert "Estimate" in estimate and "Fixed-budget estimate" in estimate
+    assert "Explore" in explore and "Exploratory result" in explore
+    assert "Entschieden" not in estimate and "Entschieden" not in explore
+    assert "Unknown" in legacy and "Entschieden" not in legacy
+
+
+def test_paired_monitor_preserves_descriptive_methods_when_the_internal_stop_is_decisive() -> None:
+    out = _paired_node(
+        """
+const paired = loadPaired(false);
+const result = {
+  status: 'DECIDED', stop_reason: 'DECIDED_ABOVE', answer: 'ABOVE',
+  decision_ci_pp: [15, 30], decision_level_pct: 95, difference_pp: 20,
+  difference_ci95_pp: [7, 42], sign_test_p_value: 0.001,
+};
+const contents = Object.fromEntries(['decide', 'estimate', 'explore', 'unknown'].map(mode => [
+  mode, paired.renderPairedMonitor(h, {
+    series_id: 'p-' + mode, status: 'completed', pod: 'precon',
+    seed_plan: mode === 'unknown' ? {purpose: 'confirmation'} : {run_mode: mode}, budget_pairs: 24,
+    pairs_attempted: mode === 'estimate' ? 24 : 16, result,
+  }, {}).textContent,
+]));
+contents.unknownLive = paired.renderPairedMonitor(h, {
+  series_id: 'p-unknown-live', status: 'running', pod: 'precon',
+  seed_plan: {purpose: 'confirmation'}, budget_pairs: 24, pairs_attempted: 16,
+  interim: {...result, look_index: 2, looks_planned: 3, pairs_completed: 16, pairs_budget: 24},
+}, {}).textContent;
+console.log(JSON.stringify(contents));
+""",
+        {},
+    )
+    assert isinstance(out, dict)
+    assert "Method: Unknown" in out["unknownLive"]
+    assert "95% CI" in out["unknownLive"]
+    assert "descriptive interim result only" in out["unknownLive"]
+    assert "geplantem \u03b1-Verbrauch" not in out["unknownLive"]
+    assert "DECIDED_ABOVE" in out["decide"] and "Sign-Test p" in out["decide"]
+    assert "Pair budget reached" in out["estimate"]
+    assert "Planned stopping rule reached" in out["explore"]
+    assert "Recorded stopping rule reached (method unknown)" in out["unknown"]
+    assert "Entschieden" not in out["unknown"]
+    for mode in ("estimate", "explore", "unknown"):
+        assert "95 %-CI" in out[mode]
+        assert "DECIDED_ABOVE" not in out[mode]
+        assert "Look-CI" not in out[mode] and "Sign-Test p" not in out[mode]

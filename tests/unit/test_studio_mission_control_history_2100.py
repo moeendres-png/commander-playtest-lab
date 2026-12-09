@@ -61,7 +61,7 @@ def test_mission_recent_cards_filters_sorts_and_separates_completed_from_attempt
 const paired = [
   { series_id: "p-run", status: "running", started_at: "2026-12-04T19:00:00Z" },
   {
-    series_id: "p-done", status: "completed", pod: "precon",
+    series_id: "p-done", status: "completed", pod: "precon", seed_plan: {run_mode: "decide"},
     base_ref: "main", variant_ref: "rev@2", budget_pairs: 20, pairs_attempted: 20,
     ended_at: "2026-12-04T18:00:00Z", covered_by_sealed_epoch: true,
     result: {
@@ -166,12 +166,21 @@ def test_mission_control_renders_recent_finished_series_honestly() -> None:
   const slot = makeNode("div", {});
   const paired = [
     {
-      series_id: "p-done", status: "completed", pod: "precon",
+      series_id: "p-done", status: "completed", pod: "precon", seed_plan: {run_mode: "decide"},
       base_ref: "main", variant_ref: "rev@2", budget_pairs: 20, pairs_attempted: 20,
       ended_at: "2026-12-04T18:00:00Z", covered_by_sealed_epoch: true,
       result: {
         pairs_completed: 20, difference_pp: 6.0, difference_ci95_pp: [1.2, 10.8],
         answer: "ABOVE"
+      }
+    },
+    {
+      series_id: "p-legacy", status: "completed", pod: "precon",
+      seed_plan: {purpose: "confirmation"},
+      budget_pairs: 20, pairs_attempted: 20, ended_at: "2026-12-04T17:55:00Z",
+      result: {
+        status: "DECIDED", answer: "ABOVE",
+        pairs_completed: 20, difference_pp: 7.0, difference_ci95_pp: [2.2, 11.8]
       }
     },
     {
@@ -209,9 +218,14 @@ def test_mission_control_renders_recent_finished_series_honestly() -> None:
   ];
   const deps = {
     h: makeNode, fail: () => {}, toast: () => {},
-    api: async (path) => path.includes("paired") ? paired : batches
+    api: async (path) => path.includes("paired") ? paired.filter(p => p.series_id !== "p-legacy") : batches
   };
   await missionControlPoll(slot, deps);
+  const legacySlot = makeNode("div", {});
+  await missionControlPoll(legacySlot, {
+    ...deps,
+    api: async (path) => path.includes("paired") ? paired.filter(p => p.series_id === "p-legacy") : [],
+  });
   const cancelBatchSlot = makeNode("div", {});
   await missionControlPoll(cancelBatchSlot, {
     ...deps,
@@ -229,6 +243,7 @@ def test_mission_control_renders_recent_finished_series_honestly() -> None:
   });
   console.log(JSON.stringify({
     text: slot.textContent,
+    legacyText: legacySlot.textContent,
     cancelBatchText: cancelBatchSlot.textContent,
     buttons: findButtons(slot).map(b => b.textContent)
   }));
@@ -254,6 +269,11 @@ def test_mission_control_renders_recent_finished_series_honestly() -> None:
         "Difference (B \u2212 A): +3,5 pp · 95 % CI [-2,0 pp; +9,0 pp] — partial (unplanned stop), descriptive only, no decision."
         in text
     )
+    assert (
+        "Difference (B \u2212 A): +7,0 pp · 95 % CI [+2,2 pp; +11,8 pp] — method unknown, descriptive only."
+        in out["legacyText"]
+    )
+    assert "verdict:" not in out["legacyText"]
     # Failed paired without result does NOT mislabel attempted pairs as completed
     assert "4 of 10 pairs attempted (completed unknown)" in text
     assert "4 of 10 pairs completed" not in text

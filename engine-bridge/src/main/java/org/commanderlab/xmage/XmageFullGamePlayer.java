@@ -2460,13 +2460,30 @@ final class XmageFullGamePlayer extends PlayerImpl {
         // #689: the ability handed to XMage is the selected option's; the
         // applied payment state is the pool/mana the engine then paid.
         recordNativeReturn(answeredDecisionOffset(), "ability", manaAbility);
-        boolean activated = activateAbility(manaAbility, game);
+        // Keep a cancellation inside this activation scoped to it. XMage's
+        // playManaAbility rolls back the activation on false; its HumanPlayer
+        // then continues the surrounding payment instead of cancelling it.
+        boolean enclosingCancellation = paymentCancelled;
+        boolean activated;
+        boolean cancelledDuringActivation;
+        paymentCancelled = false;
+        try {
+            activated = activateAbility(manaAbility, game);
+            cancelledDuringActivation = paymentCancelled;
+        } finally {
+            paymentCancelled = enclosingCancellation;
+        }
         if (!activated) {
             if (leftMidAction()) {
                 // F-39: the payer left the game mid-payment; the engine
                 // refuses the activation, so the cast unwinds as cancelled.
                 paymentCancelled = true;
                 return false;
+            }
+            if (cancelledDuringActivation && manaAbility.getAbilityType() == AbilityType.ACTIVATED_MANA) {
+                // #2125: the pilot explicitly cancelled this nested mana cost.
+                // Ask XMage to continue the outer payment with the restored state.
+                return true;
             }
             fail("XMAGE_ACTION_EXECUTION_FAILED", "mana activation failed: " + selected);
         }

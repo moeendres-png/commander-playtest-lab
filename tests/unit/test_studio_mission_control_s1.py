@@ -66,7 +66,7 @@ const findButtons = (node, out = []) => {
   return out;
 };
 const PAIRED_JOB = {
-  series_id: "paired-x", status: "running", pod: "precon",
+  series_id: "paired-x", status: "running", pod: "precon", seed_plan: {run_mode: "decide"},
   base_ref: "repo:main", variant_ref: "rev@b",
   budget_pairs: 40, pairs_attempted: 12,
   games_played: 24, games_planned_max: 80,

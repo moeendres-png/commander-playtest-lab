@@ -4308,6 +4308,7 @@ def test_paired_seed_pair_counts_and_truncation_by_hand() -> None:
 def test_paired_monitor_shows_interim_partial_and_unknown_partial() -> None:
     base = {
         "series_id": "p1", "pod": "precon", "base_ref": "a", "variant_ref": "b",
+        "seed_plan": {"run_mode": "decide"},
         "budget_pairs": 8, "pairs_attempted": 5, "games_played": 10, "games_planned_max": 16,
     }  # fmt: skip
     pairs = [
@@ -4423,7 +4424,7 @@ def _near_zero_difference(arm: str, seed: int, seat: int) -> int:
 def _real_chance_and_badge(result: dict[str, object]) -> tuple[str, str, str]:
     out = _paired_js(
         f"[pairedChanceLine({json.dumps(result)}, 'final'), pairedTruthBadge({json.dumps(result)}, false)[1],"
-        f" pairedVerdictInfo({json.dumps(result)})[1]]"
+        f" pairedVerdictInfo({json.dumps(result)}, 'decide')[1]]"
     )
     assert isinstance(out, list)
     return out[0], out[1], out[2]
@@ -4513,6 +4514,7 @@ def test_stopped_monitor_has_one_teilergebnis_the_last_look_and_a_separate_descr
 ):
     base = {
         "series_id": "p1", "pod": "precon", "base_ref": "a", "variant_ref": "b",
+        "seed_plan": {"run_mode": "decide"},
         "budget_pairs": 40, "pairs_attempted": 13, "games_played": 26, "games_planned_max": 80,
     }  # fmt: skip
     descriptive = {
