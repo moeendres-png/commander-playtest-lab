@@ -336,7 +336,10 @@ _AUTO = """
 load("commander.js", ["StudioCommander"]);
 const src = require("fs").readFileSync("app.js", "utf8");
 const slice = (from, to) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
-const code = slice("async function loadDecks() {", "function renderDeckSelects() {")
+const copyStart = src.indexOf("function buildCopy(");
+const copyEnd = src.indexOf("\\n}", copyStart) + 2;
+const code = src.slice(copyStart, copyEnd) + "\\n"
+  + slice("async function loadDecks() {", "function renderDeckSelects() {")
   + slice("function renderAutoDeckNote() {", "// The Partien page takes the saved revision");
 const note = new FakeNode("div");
 const run = async (existing) => {
