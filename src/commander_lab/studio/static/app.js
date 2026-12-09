@@ -609,7 +609,7 @@ function renderPoolContent() {
   updateFilterChip();
   renderActiveChips();
   const rows = filtered();
-  $("pool-count").textContent = `${StudioUI.num(rows.length, 0)} of ${StudioUI.num(state.pool.length - state.commanderIds.length, 0)} cards` + ($("q").value.trim() ? " · sorted by relevance" : "") + ($("q").value.trim() && state.germanNames === false ? " · German card names unavailable" : "") + (state.subset ? ` · ${state.subset.info.label}` : "");
+  $("pool-count").textContent = `${StudioUI.num(rows.length, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(state.pool.length - state.commanderIds.length, 0)}${buildCopy(" cards", " Karten")}` + ($("q").value.trim() ? buildCopy(" · sorted by relevance", " · nach Relevanz sortiert") : "") + ($("q").value.trim() && state.germanNames === false ? buildCopy(" · German card names unavailable", " · deutsche Kartennamen nicht verfügbar") : "") + (state.subset ? ` · ${state.subset.info.label}` : "");
   const body = $("pool-body"); body.replaceChildren();
   if (state.searchErrors && state.searchErrors.length) {
     body.append(h("div", { id: "search-syntax-error", class: "empty" },
@@ -798,7 +798,7 @@ function renderHeaderContent() {
   const errors = state.issues.filter((issue) => issue.severity === "error").length;
   const warnings = state.issues.length - errors;
   const pill = $("check-pill");
-  pill.textContent = errors ? `${errors} errors` : warnings ? `${warnings} notices` : "No issues found in the data check";
+  pill.textContent = errors ? `${errors}${buildCopy(" errors", " Fehler")}` : warnings ? `${warnings}${buildCopy(" notices", " Hinweise")}` : buildCopy("No issues found in the data check", "Keine Auffälligkeiten in der Datenprüfung");
   pill.className = "pill " + (errors ? "bad" : warnings ? "warn" : "good");
   $("save").disabled = !state.dirty;
   renderPlayButton();
