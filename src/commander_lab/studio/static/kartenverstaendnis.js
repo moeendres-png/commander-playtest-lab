@@ -7,13 +7,15 @@
 // criterion, never 0. For every commander but the data set's the server says anzeigen: false and nothing is shown
 // (no TAM, no other commander). A model judgement from the rules text: no strength in play, no tier, no rank.
 const StudioKartenverstaendnis = (() => {
-  const english = () => typeof StudioUI !== "undefined" && StudioUI.workspaceEnglish?.() === true;
+  const english = () => typeof StudioUI !== "undefined" && (StudioUI.workspacePageEnglish?.() ?? StudioUI.workspaceEnglish?.()) === true;
   const t = (en, de) => (english() ? en : de);
   const title = () => t("Card understanding (model judgment)", NAME);
   const titleV4 = () => t("Card understanding v4.1 (model judgment)", "Kartenverständnis v4.1 (Modellurteil)");
   const unknown = () => t("unknown", UNKNOWN);
   const modelJudgment = () => t("Model judgment", "Modellurteil");
   const NAME = "Kartenverständnis (Modellurteil)";
+  const inWorkspace = (render) => typeof StudioUI !== "undefined" && StudioUI.withWorkspacePresentation
+    ? StudioUI.withWorkspacePresentation(render) : render();
   const UNKNOWN = "unbekannt";
   const CONFIDENCE = { high: "hoch", medium: "mittel", low: "niedrig" };
   const CONFIDENCE_EN = { high: "high", medium: "medium", low: "low" };
@@ -219,7 +221,7 @@ const StudioKartenverstaendnis = (() => {
   async function fill(into, h, api, cardId, commander) {
     try {
       const detail = await api(`/api/cards/${encodeURIComponent(cardId)}/understanding?commander=${encodeURIComponent(commander)}`);
-      const node = box(h, detail);
+      const node = inWorkspace(() => box(h, detail));
       into.replaceChildren(...(node ? [node] : []));
     } catch (error) {
       into.replaceChildren(h("p", { class: "muted" }, `${t("Could not load card understanding", `${NAME} nicht ladbar`)}: ${loadError(error)}`));
@@ -333,13 +335,13 @@ const StudioKartenverstaendnis = (() => {
   async function fillV4(into, h, api, cardId, commander) {
     try {
       const detail = await api(`/api/cards/${encodeURIComponent(cardId)}/understanding/v4?commander=${encodeURIComponent(commander)}`);
-      const node = boxV4(h, detail);
+      const node = inWorkspace(() => boxV4(h, detail));
       into.replaceChildren(...(node ? [node] : []));
     } catch (error) {
       into.replaceChildren(h("p", { class: "muted" }, `${t("Could not load card understanding v4.1", "Kartenverständnis v4.1 nicht ladbar")}: ${loadError(error)}`));
     }
   }
 
-  return { box, fill, boxV4, fillV4 };
+  return { box: (...args) => inWorkspace(() => box(...args)), fill, boxV4: (...args) => inWorkspace(() => boxV4(...args)), fillV4 };
 })();
 if (typeof module !== "undefined") module.exports = StudioKartenverstaendnis;
