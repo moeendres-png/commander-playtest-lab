@@ -10,6 +10,7 @@ class FakeNode {
   constructor(tag) { this.tagName = String(tag).toUpperCase(); this.nodeType = 1; this.children = []; this.attrs = {}; this.dataset = {}; }
   append(...items) { for (const item of items) this.children.push(typeof item === "string" ? { nodeType: 3, text: item } : item); }
   setAttribute(key, value) { this.attrs[key] = String(value); }
+  getAttribute(key) { return this.attrs[key] ?? null; }
 }
 const header = new FakeNode("header");
 header.id = "brand";
