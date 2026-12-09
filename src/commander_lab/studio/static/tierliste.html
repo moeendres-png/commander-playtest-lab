@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Commander Studio: Tierliste</title>
+<title>Commander Studio: Tier List</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="app.css">
@@ -11,20 +11,20 @@
 <script src="ui.js"></script>
 </head>
 <body>
-<a class="skip-link" href="#pool-body">Zur Tabelle</a>
-<header id="brand" class="app-shell" data-title="Tierliste"></header>
+<a class="skip-link" href="#pool-body">Skip to the table</a>
+<header id="brand" class="app-shell" data-title="Tier List"></header>
 <script src="shell.js"></script>
 <header id="top">
-  <label>Ansicht <select id="view"></select></label>
-  <span id="deck-pick" class="pending" title="Karten, die du in der Tabelle mit „+ Deck“ wählst, kommen in dieses Deck (als Entwurf).">
-    <label>Ziel-Deck <select id="deck-select"></select></label>
-    <label>Variante <select id="branch-select"></select></label>
+  <label>View <select id="view"></select></label>
+  <span id="deck-pick" class="pending" title="Cards you add from the table go to this deck as a draft.">
+    <label>Target deck <select id="deck-select"></select></label>
+    <label>Variant <select id="branch-select"></select></label>
   </span>
-  <label>Universum <select id="universe-select" title="Deck-Universum für die gezählte Verbreitung"></select></label>
-  <span id="tier-pill" class="pill warn" title="Ein Ergebnis-Tier aus Partien braucht ein Modell mit Ergebnisdaten. Ein solches Modell gibt es noch nicht. Die Stufen S bis D gehören zum Stärke-Index (Schätzung aus Nutzungsdaten).">Stufen: Schätzung aus Nutzungsdaten · Ergebnis aus Partien: Unbewertet</span>
+  <label>Universe <select id="universe-select" title="Deck universe for the counted inclusion rate"></select></label>
+  <span id="tier-pill" class="pill warn" title="A tier based on game results needs a model trained on outcome data. No such model exists yet. The S to D tiers come from the Strength Index, an estimate based on usage.">Tiers: estimated from usage · Game outcomes: not rated</span>
 </header>
 <details id="method-panel" class="method">
-  <summary id="method-summary"><b id="core-line">Stufe = Nutzung in Commander-Decks, keine Spielstärke.</b> <span class="method-open">Methodik und Datenlage</span> <span id="method-hint" class="muted"></span></summary>
+  <summary id="method-summary"><b id="core-line">Tiers describe usage in Commander decks, not gameplay strength.</b> <span class="method-open">Method and data coverage</span> <span id="method-hint" class="muted"></span></summary>
   <div class="method-body">
     <div id="data-state"></div>
     <div id="notice"></div>
@@ -33,42 +33,42 @@
     <div id="role-audit-panel"></div>
   </div>
 </details>
-<div id="tier-bar" role="group" aria-label="Nach Stufe filtern"></div>
+<div id="tier-bar" role="group" aria-label="Filter by tier"></div>
 <div id="filters">
-  <input id="q" aria-label="Karten suchen" type="search" placeholder="Suche in Name und Typ" autocomplete="off">
-  <select id="type-filter" aria-label="Kartentyp"></select>
-  <select id="land-filter" aria-label="Länder und Zauber" title="Länder und Zauber werden im Stärke-Index getrennt gerankt (Einstellung „Länder getrennt von Zaubern ranken“)">
-    <option value="">Länder und Zauber</option>
-    <option value="spells">nur Zauber</option>
-    <option value="lands">nur Länder</option>
+  <input id="q" aria-label="Search cards" type="search" placeholder="Search names and types" autocomplete="off">
+  <select id="type-filter" aria-label="Card type"></select>
+  <select id="land-filter" aria-label="Lands and spells" title="Lands and spells are ranked separately in the Strength Index when “Rank lands separately from spells” is enabled.">
+    <option value="">Lands and spells</option>
+    <option value="spells">Spells only</option>
+    <option value="lands">Lands only</option>
   </select>
-  <select id="role-filter" aria-label="Rolle"></select>
-  <select id="spread-filter" aria-label="Verbreitung" title="Nach der gezählten Verbreitung im gewählten Universum filtern (n von N Decks, keine Stufe)">
-    <option value="">Verbreitung: alle</option>
-    <option value="counted">Verbreitung: gezählt</option>
-    <option value="unknown">Verbreitung: unbekannt</option>
-    <option value="filter">Verbreitung: Filterkarten</option>
+  <select id="role-filter" aria-label="Role"></select>
+  <select id="spread-filter" aria-label="Inclusion" title="Filter by counted inclusion in the selected universe (n of N decks, not a tier).">
+    <option value="">Inclusion: all</option>
+    <option value="counted">Inclusion: counted</option>
+    <option value="unknown">Inclusion: unknown</option>
+    <option value="filter">Inclusion: filter cards</option>
   </select>
   <span id="col-controls" class="col-controls"></span>
-  <span id="ranking-toggle" class="quick-toggle" role="group" aria-label="Ranking der Tabelle">
+  <span id="ranking-toggle" class="quick-toggle" role="group" aria-label="Table ranking">
     <span class="toggle-label">Ranking:</span>
-    <button id="rk-usage" type="button" class="chip on" data-ranking="usage" aria-pressed="true" disabled title="Nutzung: Stärke-Index mit Stufen S bis D aus Nutzungsdaten">Nutzung</button>
+    <button id="rk-usage" type="button" class="chip on" data-ranking="usage" aria-pressed="true" disabled title="Usage: the Strength Index assigns tiers S to D based on usage data">Usage</button>
   </span>
-  <span id="rank-group-toggle" class="quick-toggle" role="group" aria-label="Vergleichsgruppe für den Stärke-Index">
-    <span class="toggle-label">Vergleich:</span>
-    <button id="rg-pool" type="button" class="chip" data-rank-group="pool" title="Stufe und Index gelten im gesamten legalen Pool des Commanders">Gesamtpool</button>
-    <button id="rg-function" type="button" class="chip" data-rank-group="function" title="Zusätzlich den Rang innerhalb der gleichen Funktion (Rolle) zeigen: Rang k von n. Die Stufe bleibt die Stufe im Gesamtpool.">Gleiche Funktion</button>
+  <span id="rank-group-toggle" class="quick-toggle" role="group" aria-label="Strength Index comparison group">
+    <span class="toggle-label">Compare:</span>
+    <button id="rg-pool" type="button" class="chip" data-rank-group="pool" title="The tier and index apply to the commander’s entire legal card pool.">Entire pool</button>
+    <button id="rg-function" type="button" class="chip" data-rank-group="function" title="Also show each card’s rank among cards with the same role: rank k of n. The tier still applies to the entire pool.">Same role</button>
   </span>
-  <label><input id="f-free" type="checkbox" checked> nur freie</label>
-  <label><input id="f-fav" type="checkbox"> Favoriten</label>
-  <label><input id="f-excl" type="checkbox"> Ausgeschlossene zeigen</label>
-  <label>Sortierung <select id="sort"></select></label>
+  <label><input id="f-free" type="checkbox" checked> Available only</label>
+  <label><input id="f-fav" type="checkbox"> Favorites</label>
+  <label><input id="f-excl" type="checkbox"> Show excluded cards</label>
+  <label>Sort by <select id="sort"></select></label>
   <span id="sort-note" class="muted" role="status" hidden></span>
-  <span id="tier-quick-presets" class="chips" role="group" aria-label="Filter-Schnellansichten"></span>
-  <span class="chips" id="tabs" role="group" aria-label="Ansicht der Tabelle"></span>
+  <span id="tier-quick-presets" class="chips" role="group" aria-label="Quick filter presets"></span>
+  <span class="chips" id="tabs" role="group" aria-label="Table view"></span>
   <span id="count" class="muted" role="status" aria-live="polite"></span>
 </div>
-<div id="pool-body" role="region" aria-label="Tierliste: Kartentabelle" tabindex="0"></div>
+<div id="pool-body" role="region" aria-label="Tier list: card table" tabindex="0"></div>
 <div id="preview" class="tier-preview" hidden></div>
 <div id="modal" hidden><div id="modal-box" class="plain" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1"></div></div>
 <div id="toast" hidden></div>
