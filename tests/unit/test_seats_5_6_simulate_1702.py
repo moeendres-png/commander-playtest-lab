@@ -1218,3 +1218,63 @@ console.log(JSON.stringify({ remounted: before !== current, lockedOnMount, locke
         "polled": accepted,
         "errors": [] if first_outcome == "resolve" else ["start failed"],
     }
+
+
+@pytest.mark.parametrize(
+    ("seats", "mode"), [(6, "explore"), (8, "estimate"), (6, "decide"), (8, None)]
+)
+def test_dialog_method_survives_series_resume_and_indexed_export(lab, seats, mode):
+    client, folder = lab["client"], lab["folder"]
+    args = {"run_mode": mode} if mode else {}
+    response = _post(lab, table_size=seats, budget_pairs=seats, rotate_seats=False, **args)
+    assert response.status_code == 200, response.text
+    sid = response.json()["series_id"]
+    raw = _finished(lab, sid)
+    assert raw["seed_plan"].get("run_mode") == mode
+    if mode == "estimate":
+        assert raw["look_every_pairs"] == seats
+    raw["status"] = "interrupted"
+    if mode is None:
+        raw["seed_plan"].pop("purpose", None)
+    (folder / "games" / f"{sid}.paired.json").write_text(json.dumps(raw), encoding="utf-8")
+    fresh = paired_series.PairedSeriesManager()
+    assert fresh.list_series(folder)[0]["seed_plan"].get("run_mode") == mode
+    player = lab["player"](seats, raw["base_deck_id"], raw["variant_deck_id"])
+    resumed = fresh.resume_series(folder, sid, play_override=player)
+    assert resumed.seed_plan.get("run_mode") == mode
+    _finished(lab, sid)
+    assert client.post("/api/experiments/rebuild-index", headers=HEADERS).status_code == 200
+    report = client.get(f"/api/experiments/{sid}/export?format=json", headers=HEADERS).json()
+    assert report["question"]["run_mode"] == report["run_manifest"]["run_mode"] == mode
+    decl = report["question"]["method_declaration"]
+    if mode:
+        assert decl["mode"] == mode
+        assert decl["purpose"] == ("exploration" if mode == "explore" else "confirmation")
+        assert decl["stop_rule"] == ("fixed_n" if mode == "estimate" else "obf_looks")
+    else:
+        assert decl is None
+    assert f"Modus: {mode or 'Unknown'}" in report["conditions_line"]
+
+
+def test_paired_form_passes_selected_method_to_start():
+    out = _paired_node(
+        """
+const page = mount(false, PLANS);
+await flush();
+page.byId('paired-base-select').value = 'rev@base';
+page.byId('paired-variant-select').value = 'rev@variant';
+await pick(page, 'paired-table-size-select', 8);
+for (const id of ['paired-look-select', 'paired-budget-select']) {
+  const select = page.byId(id);
+  Object.defineProperty(select, 'options', { get: () => select.children });
+}
+for (const mode of ['decide', 'explore', 'estimate']) {
+  await pick(page, 'paired-mode-select', mode);
+  page.byId('paired-start-btn').parent.fire('submit');
+  await flush();
+}
+console.log(JSON.stringify(page.calls.filter(c => c.method === 'POST').map(c => c.payload.run_mode)));
+""",
+        {},
+    )
+    assert out == ["decide", "explore", "estimate"]
