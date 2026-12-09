@@ -35,6 +35,7 @@ from .experiment_plan import (
 from .experiment_plan import (
     plan_sha as plan_sha,
 )
+from .experiment_plan import seed_plan_with_linked_method
 from .games import games_folder
 from .launch import MAX_SEATS, MIN_SEATS
 from .paired_series import (
@@ -211,7 +212,7 @@ def series_table_size(raw: Mapping[str, object]) -> int | None:
     return series_table_check(raw)[0]
 
 
-def _entry(raw: Mapping[str, object], status: str) -> dict[str, object]:
+def _entry(raw: Mapping[str, object], status: str, data_folder: str | Path) -> dict[str, object]:
     result = raw.get("result")
     res: Mapping[str, object] = result if isinstance(result, dict) else {}
     counts = status in (STATUS_COMPLETED, STATUS_STOPPED_EARLY)
@@ -270,10 +271,14 @@ def _entry(raw: Mapping[str, object], status: str) -> dict[str, object]:
         else raw.get("consistency_table")
     )
     consistency_table: dict[str, object] | None = dict(raw_ct) if isinstance(raw_ct, dict) else None
-    seed_plan = raw.get("seed_plan")
+    raw_seed_plan = raw.get("seed_plan")
+    seed_plan = seed_plan_with_linked_method(
+        raw_seed_plan if isinstance(raw_seed_plan, dict) else {}, data_folder, raw
+    )
+    reports_decision = counts and seed_plan.get("run_mode") == "decide"
     return {
         "series_id": str(raw["series_id"]),
-        "run_mode": seed_plan.get("run_mode") if isinstance(seed_plan, dict) else None,
+        "run_mode": seed_plan.get("run_mode"),
         "created_at": raw.get("created_at") if isinstance(raw.get("created_at"), str) else None,
         "base_ref": str(raw["base_ref"]),
         "variant_ref": str(raw["variant_ref"]),
@@ -287,8 +292,10 @@ def _entry(raw: Mapping[str, object], status: str) -> dict[str, object]:
         "pairs_censored": _as_int(res.get("pairs_censored")) if counts else None,
         "difference_pp": _as_float(res.get("difference_pp")) if counts else None,
         "difference_ci95_pp": _interval(res.get("difference_ci95_pp")) if counts else None,
-        "decision_ci_pp": _interval(res.get("decision_ci_pp")) if counts else None,
-        "decision_level_pct": _as_float(res.get("decision_level_pct")) if counts else None,
+        "decision_ci_pp": _interval(res.get("decision_ci_pp")) if reports_decision else None,
+        "decision_level_pct": _as_float(res.get("decision_level_pct"))
+        if reports_decision
+        else None,
         "stop_reason": stop_reason if counts and isinstance(stop_reason, str) else None,
         "seeds": seeds,
         "tested_seats": seats,
@@ -579,7 +586,7 @@ def entry_for_experiment(
         plan_record(data_folder, str(row["experiment_id"])), raw
     ):
         status = STATUS_PLAN_MISMATCH
-    entry = _entry(raw, status)
+    entry = _entry(raw, status, data_folder)
     entry["experiment"] = experiment
     return entry
 
@@ -646,7 +653,7 @@ def deck_series(
             skipped += 1
             continue
         if raw["base_ref"] in wanted or raw["variant_ref"] in wanted:
-            entry = _entry(raw, series_status(raw))
+            entry = _entry(raw, series_status(raw), data_folder)
             entry["experiment"] = None
             found.append(entry)
     found.sort(key=lambda item: str(item["created_at"] or ""), reverse=True)
