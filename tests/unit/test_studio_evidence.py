@@ -523,6 +523,9 @@ def _sim_cell_text(groups: list[dict[str, object]]) -> str:
     script = (static / "tierliste.js").read_text(encoding="utf-8")
     found = re.search(r"^function simCell\(card\) \{.*?^\}$", script, re.M | re.S)
     assert found is not None
+    localized_lineup = re.search(
+        r"^function opponentLineupText\([^)]*\) \{.*?^\}$", script, re.M | re.S
+    )
     program = (
         "const text = (x) => x === null || x === undefined ? '' : Array.isArray(x) ? "
         "x.map(text).join('') : typeof x === 'object' ? x.t : String(x);\n"
@@ -530,6 +533,7 @@ def _sim_cell_text(groups: list[dict[str, object]]) -> str:
         "const nf = (n) => String(n);\n"
         "const unknown = (t) => ({ t: `?${t}` });\n"
         "const layer = (card, name) => card.layers[name];\n"
+        f"{localized_lineup.group(0) if localized_lineup else ''}\n"
         f"{found.group(0)}\n"
         "const card = { layers: { simulated_result: { status: 'PRESENT', groups: "
         f"{json.dumps(groups)} }} }} }};\n"
@@ -541,7 +545,11 @@ def _sim_cell_text(groups: list[dict[str, object]]) -> str:
 
 def test_the_tier_cell_shows_every_group_on_its_own_and_never_a_total() -> None:
     """P2-1 (#1706): simCell lists each group with its own n/N, no sum over the groups."""
+    # Keep the German API payloads so the test exercises the actual display conversion.
+    one_run = "Gegnersatz unbekannt: ein Lauf, Gegner nicht gespeichert"
+    one_run_display = "Opponent lineup unknown: one run, opponents not recorded"
     caveat = "Gegnersatz unbekannt: mehrere Läufe, möglicherweise verschiedene Gegner"
+    caveat_display = "Opponent lineup unknown: multiple runs, possibly with different opponents"
     groups: list[dict[str, object]] = [
         {"label": "A", "games_cast_after_offer": 4, "games_offered": 10, "vorbehalt": None},
         {"label": "B", "games_cast_after_offer": 6, "games_offered": 6, "vorbehalt": None},
@@ -550,15 +558,17 @@ def test_the_tier_cell_shows_every_group_on_its_own_and_never_a_total() -> None:
     text = _sim_cell_text(groups)
     lines = text.split("<div>")[1:]
     assert lines == [
-        "3 Gegnersätze (getrennt)",
-        "4/10 Partien",
-        "6/6 Partien",
-        f"1/5 Partien ({caveat})",
+        "3 opponent lineups (kept separate)",
+        "4/10 games",
+        "6/6 games",
+        f"1/5 games ({caveat_display})",
     ]
     assert "11/21" not in text and "10/16" not in text  # never a total
     # a single group of unknown opponents carries its reservation in the cell itself
     one = [{"label": caveat, "games_cast_after_offer": 2, "games_offered": 3, "vorbehalt": caveat}]
-    assert _sim_cell_text(one).split("<div>")[1:] == [f"2/3 Partien ({caveat})"]
+    assert _sim_cell_text(one).split("<div>")[1:] == [f"2/3 games ({caveat_display})"]
+    one[0].update(label=one_run, vorbehalt=one_run)
+    assert _sim_cell_text(one).split("<div>")[1:] == [f"2/3 games ({one_run_display})"]
 
 
 def test_the_tier_page_shows_the_groups_and_never_adds_them_up() -> None:
@@ -566,7 +576,7 @@ def test_the_tier_page_shows_the_groups_and_never_adds_them_up() -> None:
         Path(__file__).resolve().parents[2] / "src/commander_lab/studio/static/tierliste.js"
     ).read_text(encoding="utf-8")
     assert "sim.totals" not in script  # the total over all runs is gone (#1688)
-    assert "Gegnersätze (getrennt)" in script
+    assert "opponent lineups (kept separate)" in script
     assert "StudioZahl.knoten(h, g.zahl)" in script
 
 
