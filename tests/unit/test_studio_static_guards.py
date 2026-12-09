@@ -1918,7 +1918,9 @@ console.log(JSON.stringify({
         assert f'{key}: "{label}"' in app_js or f'{key}: buildCopy("{label}", ' in app_js
     assert "unownedReasonsText(card)" in app_js
     assert "renderUnownedSelection();" in app_js
-    assert 'h("p", { class: "note" }, "Purchase selection: "' in app_js
+    assert (
+        'h("p", { class: "note" }, buildCopy("Purchase selection: ", "Zukauf-Auswahl: ")' in app_js
+    )
 
     sel_script = f"""
 const fs = require('fs');
