@@ -66,6 +66,7 @@ const SIGNAL_LABELS = {
   global_inclusion: "Overall inclusion (EDHREC)", combos: "Combos", playgroup_observed: "Observed win-rate association (Playgroup)",
 };
 const PRESET_NAMES = { Ausgewogen: "Balanced", "Commander-nah": "Commander-focused", Turniernah: "Tournament-focused" };
+const presetLabel = (name) => Object.hasOwn(PRESET_NAMES, name) ? PRESET_NAMES[name] : name;
 const signalLabel = (key, fallback = key) => SIGNAL_LABELS[key] || fallback;
 const notRankedLabel = (item) => CODE_NAMES[item.reason] || "Not ranked";
 const TEXT_FIT_LABELS = { creature_spell: "Creature spell", self_bounce_or_blink: "Self-bounce / blink", landfall_or_extra_land: "Landfall / extra land", cheap_mana_dork: "Low-cost mana creature (MV ≤ 2)", own_etb_trigger: "Own ETB trigger" };
@@ -454,6 +455,12 @@ function gameCell(card) {
   const turn = atlas.median_cast_turn === null || atlas.median_cast_turn === undefined ? null : `Turn ~${StudioUI.numFlex(atlas.median_cast_turn, 1)}`;
   return h("span", { title: "Playgroup.gg (CC BY 4.0), all commanders, live games only. Observed association (uses turn timing to address survival bias), not a causal measure of card strength." }, brought, gap ? ` · ${gap}` : "", ci || "", turn ? ` · ${turn}` : "", atlas.insufficient_sample ? h("span", { class: "badge warn" }, "Small sample") : null);
 }
+function opponentLineupText(text) {
+  return String(text)
+    .replace(/^Gegnersatz unbekannt: ein Lauf, Gegner nicht gespeichert$/, "Opponent lineup unknown: one run, opponents not recorded")
+    .replace(/^Gegnersatz unbekannt: mehrere Läufe, möglicherweise verschiedene Gegner$/, "Opponent lineup unknown: multiple runs, possibly with different opponents")
+    .replace(/^Gegnersatz unbekannt/, "Opponent lineup unknown");
+}
 function simCell(card) {
   const sim = layer(card, "simulated_result");
   if (sim.status === "NOT_APPLICABLE") return unknown("–");
@@ -462,7 +469,7 @@ function simCell(card) {
   // one line per opponent set and table size (#1688): every group on its own, never a total;
   // a group of unknown opponents carries its reservation visibly, also without a figure
   return h("span", {}, groups.length > 1 ? h("div", {}, `${nf(groups.length)} opponent lineups (kept separate)`) : null,
-    ...groups.map((g) => h("div", { title: String(g.label).replace(/^Gegnersatz unbekannt/, "Opponent lineup unknown") }, `${nf(g.games_cast_after_offer)}/${nf(g.games_offered)} games`, g.vorbehalt ? ` (${String(g.vorbehalt).replace(/^Gegnersatz unbekannt: ein Lauf, Gegner nicht gespeichert$/, "Opponent lineup unknown: one run, opponents not recorded")})` : "")));
+    ...groups.map((g) => h("div", { title: opponentLineupText(g.label) }, `${nf(g.games_cast_after_offer)}/${nf(g.games_offered)} games`, g.vorbehalt ? ` (${opponentLineupText(g.vorbehalt)})` : "")));
 }
 function strengthItem(card) { const map = state.strength.map; return map ? map.get(card.card_id) || null : null; }
 const neutral = (text, title) => h("span", { class: "badge-neutral", title }, text);
@@ -1255,7 +1262,7 @@ function drawer(card) {
   const simGroups = sim.groups || [];
   box.push(h("div", { class: "layer" }, heading("simulated_result", sim.status),
     simGroups.length ? h("p", {}, `${nf(simGroups.length)} ${simGroups.length === 1 ? "Group" : "Groups"} by opponent lineup and table size, counted separately. Runs against different tables are never combined. Runs without a recorded lineup appear under “Opponent lineup unknown”. Simulated results are never combined with live games.`) : null,
-    ...simGroups.map((g) => h("p", {}, h("b", {}, String(g.label).replace(/^Gegnersatz unbekannt/, "Opponent lineup unknown")), `: ${nf(g.runs)} runs, cast after being offered in ${nf(g.games_cast_after_offer)} of ${nf(g.games_offered)} games (${nf(g.cast_count)} casts). `, g.zahl ? StudioZahl.knoten(h, g.zahl) : null))));
+    ...simGroups.map((g) => h("p", {}, h("b", {}, opponentLineupText(g.label)), `: ${nf(g.runs)} runs, cast after being offered in ${nf(g.games_cast_after_offer)} of ${nf(g.games_offered)} games (${nf(g.cast_count)} casts). `, g.zahl ? StudioZahl.knoten(h, g.zahl) : null))));
 
   const cov = card.coverage;
   box.push(h("div", { class: "layer" }, h("h3", {}, "Coverage and research needs"),
@@ -1691,7 +1698,7 @@ function renderUniversePanel() {
   panel.replaceChildren(facts, h("div", { class: "muted" }, SPREAD_NOTE), h("details", {}, h("summary", {}, uni.name ? "Edit or create a universe" : "Create a universe"), form));
 }
 function fillUniverseSelect(selected) {
-  $("universe-select").replaceChildren(h("option", { value: "" }, "No universe"), ...state.universe.profiles.map((p) => h("option", { value: p.name }, PRESET_NAMES[p.name] || p.name)));
+  $("universe-select").replaceChildren(h("option", { value: "" }, "No universe"), ...state.universe.profiles.map((p) => h("option", { value: p.name }, p.name)));
   $("universe-select").value = selected || "";
 }
 async function selectUniverse(name) {
@@ -2196,14 +2203,14 @@ function renderStrengthPanel() {
   const s = state.strength, panel = $("strength-panel");
   if (!s.meta || !s.settings) return;
   const run = (work) => work().catch((error) => fail(error));
-  const presetSelect = h("select", { id: "s-preset", title: "Load preset" }, h("option", { value: "" }, "Select a preset …"), s.meta.presets.map((p) => h("option", { value: p.name }, PRESET_NAMES[p.name] || p.name)));
+  const presetSelect = h("select", { id: "s-preset", title: "Load preset" }, h("option", { value: "" }, "Select a preset …"), s.meta.presets.map((p) => h("option", { value: p.name }, presetLabel(p.name))));
   presetSelect.addEventListener("change", () => {
     const p = s.meta.presets.find((x) => x.name === presetSelect.value);
     if (!p) return;
     // A preset replaces every setting and recalculates at once: say so.
     s.selectedProfile = "";
     s.draft.name = "";
-    s.note = `Preset “${PRESET_NAMES[p.name] || p.name}” loaded and calculated`;
+    s.note = `Preset “${presetLabel(p.name)}” loaded and calculated`;
     toast("Preset loaded and calculated", "ok");
     run(() => applyStrength(p.settings));
   });
