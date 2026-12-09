@@ -102,6 +102,8 @@ const buildError = (error) =>
   buildCopy(StudioUI.englishError, StudioUI.germanError)(error);
 const buildNum = (...args) => StudioUI.withWorkspacePresentation(() => StudioUI.num(...args));
 const buildPct = (...args) => StudioUI.withWorkspacePresentation(() => StudioUI.pct(...args));
+const buildNumFlex = (...args) => StudioUI.withWorkspacePresentation(() => StudioUI.numFlex(...args));
+const buildNumSig = (...args) => StudioUI.withWorkspacePresentation(() => StudioUI.numSig(...args));
 const buildSimStatus = status =>
   StudioUI.withWorkspacePresentation(() => StudioUI.simStatusLabel(status));
 const fail = (error, asText = false) => {
@@ -3658,6 +3660,22 @@ function _strengthStatusText(c) {
   if (c.status === "NO_VALUE") return c.reason ? `${buildCopy("no value (", "kein Wert (")}${c.reason})` : buildCopy("no value", "kein Wert");
   return c.status || buildCopy("unknown", "unbekannt");
 }
+// Only built-in component labels are localized. Unknown source wording remains evidence, not UI copy.
+const BUILD_STRENGTH_LABELS = {
+  commander_inclusion: "Commander inclusion (EDHREC)",
+  bracket_inclusion: "Bracket inclusion (EDHREC)",
+  deck_universe: "Decklist universe (counted)",
+  corpus_tuned: "Tuned corpus (Brackets 4 and 5, counted)",
+  corpus_log_lift: "Corpus lift over all decks (damped)",
+  corpus_bracket_slope: "Corpus bracket trend (4–5 vs. 2, damped)",
+  synergy: "Synergy (EDHREC)",
+  tournament: "Tournament (EDHTop16 and corpus Bracket 5)",
+  tournament_lists: "Commander tournament lists (TopDeck)",
+  edhrec_theme_reach: "EDHREC theme reach (maximum)",
+  global_inclusion: "Overall inclusion (EDHREC)",
+  combos: "Combos (EDHREC, for this commander)",
+  playgroup_observed: "Observed win-rate association (Playgroup)",
+};
 async function showStrengthBreakdown(into, card) {
   const isStale = (strengthRef) =>
     !into.isConnected
@@ -3672,7 +3690,7 @@ async function showStrengthBreakdown(into, card) {
   const strengthRef = state.strength;
   let st = strengthRef && strengthRef.map ? strengthRef.map.get(card.card_id) : null;
   if (st && !Array.isArray(st.components)) {
-    into.replaceChildren(h("h3", {}, "Strength index breakdown (v3)"), h("p", { class: "muted" }, "Loading signals …"));
+    into.replaceChildren(h("h3", {}, buildCopy("Strength index breakdown (v3)", "Stärke-Index-Aufschlüsselung (v3)")), h("p", { class: "muted" }, buildCopy("Loading signals …", "Lädt Signale …")));
     try {
       const base = strengthRef.payload || strengthBasePayload();
       const detail = await api("/api/strength", "POST", { ...base, detail: "full", card_id: card.card_id });
@@ -3683,7 +3701,7 @@ async function showStrengthBreakdown(into, card) {
       st = fullCard;
     } catch (error) {
       if (isStale(strengthRef)) return;
-      into.replaceChildren(h("h3", {}, "Strength index breakdown (v3)"), h("p", { class: "muted" }, "Could not read signals: " + StudioUI.englishError(error)));
+      into.replaceChildren(h("h3", {}, buildCopy("Strength index breakdown (v3)", "Stärke-Index-Aufschlüsselung (v3)")), h("p", { class: "muted" }, buildCopy("Could not read signals: ", "Signale konnten nicht geladen werden: ") + buildError(error)));
       return;
     }
     if (isStale(strengthRef)) return;
@@ -3693,31 +3711,31 @@ async function showStrengthBreakdown(into, card) {
     return;
   }
   const nodes = [h("h3", {}, buildCopy("Strength index breakdown (v3 · usage-based estimate)", "Stärke-Index-Aufschlüsselung (v3 · Schätzung aus Nutzungsdaten)"))];
-  const idxText = st.index !== null && st.index !== undefined ? StudioUI.num(st.index, 1) : buildCopy("unknown", "unbekannt");
-  const covText = st.coverage !== null && st.coverage !== undefined ? `${StudioUI.num(100 * st.coverage, 0)} %` : "–";
-  const confText = st.confidence !== null && st.confidence !== undefined ? `${st.confidence_level || ""} (${StudioUI.num(st.confidence, 2)})` : "–";
+  const idxText = st.index !== null && st.index !== undefined ? buildNum(st.index, 1) : buildCopy("unknown", "unbekannt");
+  const covText = st.coverage !== null && st.coverage !== undefined ? `${buildNum(100 * st.coverage, 0)} %` : "–";
+  const confText = st.confidence !== null && st.confidence !== undefined ? `${st.confidence_level || ""} (${buildNum(st.confidence, 2)})` : "–";
   nodes.push(h("p", {},
     `${buildCopy("Tier ", "Stufe ")}${st.tier} · Index ${idxText}${buildCopy(" · Coverage ", " · Datenlage ")}${covText}${buildCopy(" · Confidence ", " · Konfidenz ")}${confText}`,
-    st.borderline ? h("span", { class: "pill warn ml-1" }, `${buildCopy("borderline (", "grenzwertig (")}${StudioUI.num(st.cut_distance, 1)}${buildCopy(" points from ", " Pkt zu ")}${StudioUI.numFlex(st.borderline_cut, 1)})`) : null));
+    st.borderline ? h("span", { class: "pill warn ml-1" }, `${buildCopy("borderline (", "grenzwertig (")}${buildNum(st.cut_distance, 1)}${buildCopy(" points from ", " Pkt zu ")}${buildNumFlex(st.borderline_cut, 1)})`) : null));
   const rankEntries = st.role_ranks ? Object.entries(st.role_ranks) : [];
   if (rankEntries.length) {
     nodes.push(h("p", {}, buildCopy("Rank within role: ", "Rang in der Funktion: "),
-      ...rankEntries.map(([r, info]) => h("span", { class: "chip chip-static mr-1" }, `${roleName(r)}: #${StudioUI.num(info.rank, 0)}/${StudioUI.num(info.total, 0)}`))));
+      ...rankEntries.map(([r, info]) => h("span", { class: "chip chip-static mr-1" }, `${roleName(r)}: #${buildNum(info.rank, 0)}/${buildNum(info.total, 0)}`))));
   }
   const comps = st.components || [];
   if (comps.length) {
     nodes.push(h("div", { class: "table-wrap" }, h("table", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "Signal"), h("th", { class: "num" }, buildCopy("Numerator / denominator", "Zähler/Nenner")), h("th", { class: "num" }, buildCopy("Raw value", "Rohwert")), h("th", { class: "num" }, "Score 0–100"), h("th", { class: "num" }, buildCopy("Weight (effective)", "Gewicht (wirksam)")), h("th", {}, "Status"))),
+      h("thead", {}, h("tr", {}, h("th", {}, "Signal"), h("th", { class: "num" }, buildCopy("Numerator / denominator", "Zähler/Nenner")), h("th", { class: "num" }, buildCopy("Raw value", "Rohwert")), h("th", { class: "num" }, buildCopy("Score 0–100", "Wertung 0–100")), h("th", { class: "num" }, buildCopy("Weight (effective)", "Gewicht (wirksam)")), h("th", {}, "Status"))),
       h("tbody", {}, comps.map((c) => {
-        const countStr = c.denominator ? (c.numerator === null || c.numerator === undefined ? `n = ${StudioUI.num(c.denominator, 0)}` : `${StudioUI.num(c.numerator, 0)}/${StudioUI.num(c.denominator, 0)}`) : "–";
-        const rawStr = c.value === null || c.value === undefined ? buildCopy("unknown", "unbekannt") : StudioUI.numSig(c.value, 4);
-        const scoreStr = c.percentile === null || c.percentile === undefined ? "–" : `${StudioUI.num(100 * c.percentile, 1)}`;
+        const countStr = c.denominator ? (c.numerator === null || c.numerator === undefined ? `n = ${buildNum(c.denominator, 0)}` : `${buildNum(c.numerator, 0)}/${buildNum(c.denominator, 0)}`) : "–";
+        const rawStr = c.value === null || c.value === undefined ? buildCopy("unknown", "unbekannt") : buildNumSig(c.value, 4);
+        const scoreStr = c.percentile === null || c.percentile === undefined ? "–" : `${buildNum(100 * c.percentile, 1)}`;
         return h("tr", {},
-          h("td", { title: c.signal || "" }, c.label || c.component),
+          h("td", { title: c.signal || "" }, buildCopy(Object.hasOwn(BUILD_STRENGTH_LABELS, c.component) ? BUILD_STRENGTH_LABELS[c.component] : c.label || c.component, c.label || c.component)),
           h("td", { class: "num" }, countStr),
           h("td", { class: "num" }, rawStr),
           h("td", { class: "num" }, scoreStr),
-          h("td", { class: "num" }, c.weight == null ? "–" : StudioUI.numFlex(c.weight)),
+          h("td", { class: "num" }, c.weight == null ? "–" : buildNumFlex(c.weight)),
           h("td", {}, _strengthStatusText(c)));
       })))));
   }
