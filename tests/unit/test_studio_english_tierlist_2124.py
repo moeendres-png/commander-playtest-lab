@@ -85,3 +85,22 @@ console.log(JSON.stringify({
     assert "do not match a card in the store (e.g. Ärger, der Drache)" in out["unmatched"]
     assert "Commander inclusion (EDHREC) (saved 0.5, effective 0)" in out["zeroed"]
     assert "Bracket inclusion (EDHREC) (saved 1.5, effective 0)" in out["zeroed"]
+
+
+def test_saved_universe_names_do_not_collide_with_english_presets() -> None:
+    node = shutil.which("node")
+    assert node
+    source = r"""
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const code = fs.readFileSync(process.argv[1], "utf8");
+const fill = code.slice(code.indexOf("function fillUniverseSelect"), code.indexOf("async function selectUniverse"));
+const names = ["Ausgewogen", "Balanced", "constructor"];
+const target = { options: [], replaceChildren(...opts) { this.options = opts; } };
+const state = { universe: { profiles: names.map(name => ({name})) } };
+const h = (tag, attrs, text) => [attrs.value, text];
+new Function("$", "state", "h", fill + "; fillUniverseSelect('constructor')")(() => target, state, h);
+assert.deepEqual(target.options.slice(1), names.map(name => [name, name]));
+assert.equal(target.value, "constructor");
+"""
+    subprocess.run([node, "-e", source, str(STATIC / "tierliste.js")], check=True)
