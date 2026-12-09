@@ -46,3 +46,30 @@ globalThis.document.documentElement.lang = "de";
 assert.equal(StudioUI.num(null), "unbekannt");
 """
     subprocess.run([node, "-e", source, str(STATIC)], check=True)
+
+
+def test_build_localizes_series_evidence_without_changing_shared_simulate_renderer() -> None:
+    node = shutil.which("node")
+    assert node
+    source = r"""
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const dir = process.argv[1];
+const app = fs.readFileSync(path.join(dir, "app.js"), "utf8");
+const shared = fs.readFileSync(path.join(dir, "deckseries.js"), "utf8");
+const adapter = app.slice(app.indexOf("const BUILD_SERIES_COPY"), app.indexOf("function renderCut"));
+const h = (tag, attrs, ...items) => ({tag, attrs, items});
+const built = new Function("h", shared + adapter +
+  ";return {legacy: deckSeriesCardEvidence(h), build: deckSeriesCardEvidence(buildSeriesH), diff: deckSeriesDiffEvidence(buildSeriesH, {series: []}, 'base', 'target')}"
+)(h);
+assert.equal(built.legacy.attrs.class, built.build.attrs.class);
+assert.match(built.legacy.items[0], /^kein Befund/);
+assert.match(built.build.items[0], /^No finding .*unknown, not zero/);
+assert.equal(built.diff.attrs.id, "diff-evidence");
+const text = JSON.stringify(built.diff);
+assert.match(text, /SIMULATED_RESULT/);
+assert.match(text, /exact revisions/);
+assert.match(text, /No finding: no saved series/);
+"""
+    subprocess.run([node, "-e", source, str(STATIC)], check=True)
