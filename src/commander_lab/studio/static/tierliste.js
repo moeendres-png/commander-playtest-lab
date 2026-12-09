@@ -3,129 +3,134 @@
 // the "Stärke-Index (Schätzung aus Nutzungsdaten)" and the "Ergebnis aus Partien (noch nicht bewertet)".
 // All text from data is set as text, never as HTML.
 
+// The locale is chosen before this script loads. Only display copy is language-dependent.
+const tierIsGerman = typeof StudioLocale !== "undefined" && StudioLocale.language === "de";
+const tierCopy = (en, de) => tierIsGerman ? de : en;
 const COMMANDER = StudioCommander.current;
-const VIEW_NAMES = { commander: StudioCommander.shortName(COMMANDER), global: "Global (all commanders)", deck: "Current deck revision" };
+const VIEW_NAMES = { commander: StudioCommander.shortName(COMMANDER), global: tierCopy("Global (all commanders)", "Global (ohne Commander)"), deck: tierCopy("Current deck revision", "Aktuelle Deckrevision") };
 const ROLE_NAMES = {
-  ramp: "Ramp", mana_rock: "Mana rock", mana_dork: "Mana creature", land_ramp: "Land ramp",
-  card_draw: "Card draw", card_advantage: "Card advantage", cantrip: "Cantrip",
-  card_selection: "Card selection", tutor: "Tutor", removal: "Removal",
-  board_wipe: "Board wipe", counterspell: "Counterspell", bounce: "Bounce", flicker: "Blink",
-  recursion: "Recursion", protection: "Protection", graveyard_hate: "Graveyard hate",
-  lifegain: "Life gain", evasion: "Evasion", hate: "Disruption",
-  tax: "Tax", combat_trick: "Combat trick", counters: "+1/+1 counters",
-  token_production: "Token production", utility_land: "Utility land", mana_sink: "Mana sink",
-  mill: "Mill", tapper: "Tap", untapper: "Untap", sacrifice_outlet: "Sacrifice outlet",
-  anthem: "Anthem", landfall: "Landfall", copy: "Copy",
-  cost_reduction: "Cost reduction",
+  ramp: "Ramp", mana_rock: tierCopy("Mana rock", "Manastein"), mana_dork: tierCopy("Mana creature", "Mana-Kreatur"), land_ramp: tierCopy("Land ramp", "Land-Ramp"),
+  card_draw: tierCopy("Card draw", "Karten ziehen"), card_advantage: tierCopy("Card advantage", "Kartenvorteil"), cantrip: "Cantrip",
+  card_selection: tierCopy("Card selection", "Kartenauswahl"), tutor: "Tutor", removal: tierCopy("Removal", "Entfernung"),
+  board_wipe: tierCopy("Board wipe", "Massenentfernung"), counterspell: tierCopy("Counterspell", "Konter"), bounce: "Bounce", flicker: "Blink",
+  recursion: tierCopy("Recursion", "Rückholen"), protection: tierCopy("Protection", "Schutz"), graveyard_hate: tierCopy("Graveyard hate", "Friedhofshass"),
+  lifegain: tierCopy("Life gain", "Lebensgewinn"), evasion: tierCopy("Evasion", "Umgehung (Evasion)"), hate: tierCopy("Disruption", "Störung (Hate)"),
+  tax: tierCopy("Tax", "Steuer / Bremse (Tax)"), combat_trick: tierCopy("Combat trick", "Kampftrick"), counters: tierCopy("+1/+1 counters", "+1/+1-Marken"),
+  token_production: tierCopy("Token production", "Spielsteine"), utility_land: tierCopy("Utility land", "Funktionsland"), mana_sink: tierCopy("Mana sink", "Mana-Senke"),
+  mill: tierCopy("Mill", "Millen"), tapper: tierCopy("Tap", "Tappen"), untapper: tierCopy("Untap", "Enttappen"), sacrifice_outlet: tierCopy("Sacrifice outlet", "Opferquelle"),
+  anthem: tierCopy("Anthem", "Gruppenstärkung (Anthem)"), landfall: "Landfall", copy: tierCopy("Copy", "Kopie"),
+  cost_reduction: tierCopy("Cost reduction", "Kostenreduktion"),
 };
-const ORIGIN_NAMES = { SCRYFALL_TAGGER_ORIGINAL: "Tagger", CROSSWALK_NORMALIZED: "Mapped", ORACLE_TEXT_REVIEW: "Oracle text", LEGACY_UNSPECIFIED: "Legacy data" };
-const FEATURE_NAMES = { creature_spell: "Creature spell", land: "Land", enters_trigger_text: "ETB text", produces_mana: "Produces mana" };
-const LAYER_NAMES = { fact: "Facts and mechanics", observed_deck: "Observed in decks", observed_game: "Observed in live games", combo_verified: "Verified combos", simulated_result: "Simulation (XMage)" };
+const ORIGIN_NAMES = { SCRYFALL_TAGGER_ORIGINAL: "Tagger", CROSSWALK_NORMALIZED: tierCopy("Mapped", "Zuordnung"), ORACLE_TEXT_REVIEW: tierCopy("Oracle text", "Oracle-Text"), LEGACY_UNSPECIFIED: tierCopy("Legacy data", "Altbestand") };
+const FEATURE_NAMES = { creature_spell: tierCopy("Creature spell", "Kreaturenzauber"), land: "Land", enters_trigger_text: tierCopy("ETB text", "ETB-Text"), produces_mana: tierCopy("Produces mana", "erzeugt Mana") };
+const LAYER_NAMES = { fact: tierCopy("Facts and mechanics", "Fakten und Mechanik"), observed_deck: tierCopy("Observed in decks", "In Decks beobachtet"), observed_game: tierCopy("Observed in live games", "In echten Spielen beobachtet"), combo_verified: tierCopy("Verified combos", "Geprüfte Kombos"), simulated_result: "Simulation (XMage)" };
 const STATUS_NAMES = {
-  PRESENT: ["Present", "good"],
-  ABSENT_IN_KNOWN_CORPUS: ["0 in the known corpus (no observation, not a weakness)", "warn"],
-  NONE_RECORDED: ["Nothing recorded", "dim"],
-  NOT_COLLECTED: ["Source not imported yet", "warn"],
-  NOT_APPLICABLE: ["Not applicable to this view", "dim"],
+  PRESENT: [tierCopy("Present", "vorhanden"), "good"],
+  ABSENT_IN_KNOWN_CORPUS: [tierCopy("0 in the known corpus (no observation, not a weakness)", "0 im bekannten Korpus (fehlende Beobachtung, keine Schwäche)"), "warn"],
+  NONE_RECORDED: [tierCopy("Nothing recorded", "nichts erfasst"), "dim"],
+  NOT_COLLECTED: [tierCopy("Source not imported yet", "Quelle noch nicht importiert"), "warn"],
+  NOT_APPLICABLE: [tierCopy("Not applicable to this view", "in dieser Ansicht nicht anwendbar"), "dim"],
 };
 const NEED_NAMES = {
-  NO_GAME_EVIDENCE: "No game evidence",
-  NOT_OBSERVED_IN_CORPUS: "Not observed in the corpus",
-  SMALL_DENOMINATOR: "Small denominator",
-  EDHREC_TIME_UNKNOWN: "EDHREC snapshot date unknown",
-  NO_ROLE_CLAIM: "No recorded role",
-  SMALL_GAME_SAMPLE: "Small game sample",
+  NO_GAME_EVIDENCE: tierCopy("No game evidence", "keine Spielbelege"),
+  NOT_OBSERVED_IN_CORPUS: tierCopy("Not observed in the corpus", "nicht im Korpus beobachtet"),
+  SMALL_DENOMINATOR: tierCopy("Small denominator", "kleiner Nenner"),
+  EDHREC_TIME_UNKNOWN: tierCopy("EDHREC snapshot date unknown", "EDHREC-Zeit unbekannt"),
+  NO_ROLE_CLAIM: tierCopy("No recorded role", "keine Rolle erfasst"),
+  SMALL_GAME_SAMPLE: tierCopy("Small game sample", "kleine Spielstichprobe"),
 };
 // Plain English for every raw code the server sends (data classes, coverage grades, reasons). The raw code
 // stays readable in the title of the node (codeNode), never as the label.
 const CODE_NAMES = {
-  ORIGINAL_SOURCE: "Original source", NORMALIZED_SOURCE: "Normalized source", DERIVED_DESCRIPTIVE: "Derived, descriptive",
-  SIMULATED_RESULT: "Simulation", OBSERVED_GAME: "Observed games",
-  COMPLETE: "Complete", PARTIAL: "Partial", SPARSE: "Sparse evidence", UNOBSERVED_IN_CORPUS: "Not observed in the corpus",
-  BELOW_MIN_DENOMINATOR: "Denominator below the minimum", NEGATIVE_NEUTRAL: "Negative value treated as neutral", NOT_LISTED: "Not listed by the source",
-  GROUP_TOO_SMALL: "Comparison group too small", ZERO_COUNT: "Counted: 0", VALUE_UNKNOWN: "Source provides no value", MISSING_AS_LOWEST: "Counted at the lowest rank",
-  NOT_RANKED_BASIC_LAND: "Basic land, not ranked", NOT_RANKED_COMMANDER: "Commander, not ranked", NOT_RANKED_OTHER_COMMANDER: "Other commander card, not ranked",
-  ENOUGH_DATA: "Sufficient data", NOT_COLLECTED: "Not collected", NO_VALUE: "No value", PRESENT: "Present", NOT_RANKED: "Not rated",
+  ORIGINAL_SOURCE: tierCopy("Original source", "Originalquelle"), NORMALIZED_SOURCE: tierCopy("Normalized source", "Quelle, vereinheitlicht"), DERIVED_DESCRIPTIVE: tierCopy("Derived, descriptive", "abgeleitet, beschreibend"),
+  SIMULATED_RESULT: "Simulation", OBSERVED_GAME: tierCopy("Observed games", "beobachtete Spiele"),
+  COMPLETE: tierCopy("Complete", "vollständig"), PARTIAL: tierCopy("Partial", "teilweise"), SPARSE: tierCopy("Sparse evidence", "dünn belegt"), UNOBSERVED_IN_CORPUS: tierCopy("Not observed in the corpus", "im Korpus nicht beobachtet"),
+  BELOW_MIN_DENOMINATOR: tierCopy("Denominator below the minimum", "Nenner unter dem Mindestwert"), NEGATIVE_NEUTRAL: tierCopy("Negative value treated as neutral", "negativer Wert, neutral gewertet"), NOT_LISTED: tierCopy("Not listed by the source", "von der Quelle nicht gelistet"),
+  GROUP_TOO_SMALL: tierCopy("Comparison group too small", "Vergleichsgruppe zu klein"), ZERO_COUNT: tierCopy("Counted: 0", "gezählt: 0"), VALUE_UNKNOWN: tierCopy("Source provides no value", "Quelle nennt keinen Wert"), MISSING_AS_LOWEST: tierCopy("Counted at the lowest rank", "als niedrigster Rang gezählt"),
+  NOT_RANKED_BASIC_LAND: tierCopy("Basic land, not ranked", "Standardland, nicht bewertet"), NOT_RANKED_COMMANDER: tierCopy("Commander, not ranked", "Commander, nicht bewertet"), NOT_RANKED_OTHER_COMMANDER: tierCopy("Other commander card, not ranked", "andere Commander-Karte, nicht bewertet"),
+  ENOUGH_DATA: tierCopy("Sufficient data", "genug Daten"), NOT_COLLECTED: tierCopy("Not collected", "nicht erhoben"), NO_VALUE: tierCopy("No value", "kein Wert"), PRESENT: tierCopy("Present", "vorhanden"), NOT_RANKED: tierCopy("Not rated", "nicht bewertet"),
 };
 const codeLabel = (code) => CODE_NAMES[code] || code;
 const codeNode = (code) => h("span", { title: code }, codeLabel(code));
-const TYPE_NAMES = { Land: "Land", Creature: "Creature", Planeswalker: "Planeswalker", Battle: "Battle", Artifact: "Artifact", Enchantment: "Enchantment", Instant: "Instant", Sorcery: "Sorcery" };
+const TYPE_NAMES = { Land: "Land", Creature: tierCopy("Creature", "Kreatur"), Planeswalker: "Planeswalker", Battle: tierCopy("Battle", "Schlacht"), Artifact: tierCopy("Artifact", "Artefakt"), Enchantment: tierCopy("Enchantment", "Verzauberung"), Instant: tierCopy("Instant", "Spontanzauber"), Sorcery: tierCopy("Sorcery", "Hexerei") };
 const typeLabel = (group) => TYPE_NAMES[group] || group;
 // Component names in plain words for the "Warum hier" sentences (the long labels stay in the detail table).
 const SIGNAL_SHORT = {
-  deck_universe: "Source decks", corpus_tuned: "Tuned decks (Brackets 4 and 5)", corpus_log_lift: "Corpus lift", corpus_bracket_slope: "Bracket trend",
-  tournament: "Tournament", edhrec_theme_reach: "EDHREC themes", global_inclusion: "Overall EDHREC", combos: "Combos",
-  commander_inclusion: "EDHREC for this commander", bracket_inclusion: "EDHREC in this bracket", synergy: "Synergy", playgroup_observed: "Playgroup", tournament_lists: "Tournament lists",
+  deck_universe: tierCopy("Source decks", "Quelldecks"), corpus_tuned: tierCopy("Tuned decks (Brackets 4 and 5)", "getunte Decks (Bracket 4 und 5)"), corpus_log_lift: tierCopy("Corpus lift", "Korpus-Lift"), corpus_bracket_slope: tierCopy("Bracket trend", "Bracket-Neigung"),
+  tournament: tierCopy("Tournament", "Turnier"), edhrec_theme_reach: tierCopy("EDHREC themes", "EDHREC-Themen"), global_inclusion: tierCopy("Overall EDHREC", "EDHREC insgesamt"), combos: tierCopy("Combos", "Kombos"),
+  commander_inclusion: tierCopy("EDHREC for this commander", "EDHREC beim Commander"), bracket_inclusion: tierCopy("EDHREC in this bracket", "EDHREC im Bracket"), synergy: tierCopy("Synergy", "Synergie"), playgroup_observed: "Playgroup", tournament_lists: tierCopy("Tournament lists", "Turnierlisten"),
 };
 const SIGNAL_LABELS = {
-  commander_inclusion: "Commander inclusion (EDHREC)", bracket_inclusion: "Bracket inclusion (EDHREC)",
-  deck_universe: "Decklist universe (counted)", corpus_tuned: "Tuned corpus (Brackets 4 and 5, counted)",
-  corpus_log_lift: "Corpus lift over all decks (damped)", corpus_bracket_slope: "Corpus bracket trend (4–5 vs. 2, damped)",
-  synergy: "Synergy (EDHREC)", tournament: "Tournament (EDHTop16 and corpus Bracket 5)",
-  tournament_lists: "Commander tournament lists (TopDeck)", edhrec_theme_reach: "EDHREC theme reach (maximum)",
-  global_inclusion: "Overall inclusion (EDHREC)", combos: "Combos", playgroup_observed: "Observed win-rate association (Playgroup)",
+  commander_inclusion: tierCopy("Commander inclusion (EDHREC)", "Aufnahme beim Commander (EDHREC)"), bracket_inclusion: tierCopy("Bracket inclusion (EDHREC)", "Aufnahme im Bracket (EDHREC)"),
+  deck_universe: tierCopy("Decklist universe (counted)", "Decklisten-Universum (gezählt)"), corpus_tuned: tierCopy("Tuned corpus (Brackets 4 and 5, counted)", "Getunter Korpus (Brackets 4 und 5, gezählt)"),
+  corpus_log_lift: tierCopy("Corpus lift over all decks (damped)", "Korpus-Lift gegenüber allen Decks (gedämpft)"), corpus_bracket_slope: tierCopy("Corpus bracket trend (4–5 vs. 2, damped)", "Korpus-Bracket-Trend (4–5 vs. 2, gedämpft)"),
+  synergy: tierCopy("Synergy (EDHREC)", "Synergie (EDHREC)"), tournament: tierCopy("Tournament (EDHTop16 and corpus Bracket 5)", "Turnier (EDHTop16 und Korpus Bracket 5)"),
+  tournament_lists: tierCopy("Commander tournament lists (TopDeck)", "Commander-Turnierlisten (TopDeck)"), edhrec_theme_reach: tierCopy("EDHREC theme reach (maximum)", "EDHREC-Themenreichweite (Maximum)"),
+  global_inclusion: tierCopy("Overall inclusion (EDHREC)", "Aufnahme insgesamt (EDHREC)"), combos: tierCopy("Combos", "Kombos"), playgroup_observed: tierCopy("Observed win-rate association (Playgroup)", "Beobachteter Zusammenhang mit der Siegrate (Playgroup)"),
 };
 const PRESET_NAMES = { Ausgewogen: "Balanced", "Commander-nah": "Commander-focused", Turniernah: "Tournament-focused" };
-const presetLabel = (name) => Object.hasOwn(PRESET_NAMES, name) ? PRESET_NAMES[name] : name;
+const presetLabel = (name) => !tierIsGerman && Object.hasOwn(PRESET_NAMES, name) ? PRESET_NAMES[name] : name;
 const signalLabel = (key, fallback = key) => SIGNAL_LABELS[key] || fallback;
-const notRankedLabel = (item) => CODE_NAMES[item.reason] || "Not ranked";
+const notRankedLabel = (item) => CODE_NAMES[item.reason] || tierCopy("Not ranked", "Nicht eingestuft");
 const TEXT_FIT_LABELS = { creature_spell: "Creature spell", self_bounce_or_blink: "Self-bounce / blink", landfall_or_extra_land: "Landfall / extra land", cheap_mana_dork: "Low-cost mana creature (MV ≤ 2)", own_etb_trigger: "Own ETB trigger" };
-const textFitLabel = (match) => TEXT_FIT_LABELS[match.rule_id] || match.label;
+const textFitLabel = (match) => tierIsGerman ? match.label : TEXT_FIT_LABELS[match.rule_id] || match.label;
 // Translate only the fixed server envelope; never translate card names or saved universe names.
 function subsetText(text) {
+  if (tierIsGerman) return String(text);
   return String(text).replace(/^Teilmenge: nur Decks mit (.+) \((\d+) Decks durch den Kartenfilter ausgeschlossen\)$/, (_, names, excluded) => `Subset: only decks with ${names} (${nf(Number(excluded))} decks excluded by the card filter)`);
 }
 function cohortLabel(label) {
+  if (tierIsGerman) return String(label);
   return String(label).replace(/^Alle Decks$/i, "All decks").replace(/^Getunte Decks/i, "Tuned decks").replace(/^(Bracket [2-5]) und (?:Bracket )?([2-5])$/i, "$1 and $2");
 }
-const CONF_WORDS = { high: "Solid", medium: "Sparse", low: "Very sparse" };
+const CONF_WORDS = { high: tierCopy("Solid", "solide"), medium: tierCopy("Sparse", "dünn"), low: tierCopy("Very sparse", "sehr dünn") };
 // The rubric v2 column "Kartenverständnis (Modellurteil)" (Q1-b3, #1678, decision E5): the server sends the field
 // `kartenverstaendnis` of POST /api/strength only for Chulane; each figure is a number contract of class URTEIL
 // (zahl.js). The column shows the score H of the model raters; it is no tier, no rank and not part of the index.
-const UNDERSTANDING_NAME = "Card Understanding (Model Judgment)";
+const UNDERSTANDING_NAME = tierCopy("Card Understanding (Model Judgment)", "Kartenverständnis (Modellurteil)");
 const UNDERSTANDING_ID = "kartenverstaendnis:";
-const UNDERSTANDING_H = "Overall H score (0 to 100): How much would this card improve a tuned Chulane deck (Bracket 3, four players)? Models judged the rules text. This is not a measurement, has not been validated against game outcomes, and is not a tier, rank, or input to the Strength Index. This is the unadjusted mean of the two ratings (run 1 F1 and run 2 R2; owner decision E19).";
+const UNDERSTANDING_H = tierCopy("Overall H score (0 to 100): How much would this card improve a tuned Chulane deck (Bracket 3, four players)? Models judged the rules text. This is not a measurement, has not been validated against game outcomes, and is not a tier, rank, or input to the Strength Index. This is the unadjusted mean of the two ratings (run 1 F1 and run 2 R2; owner decision E19).", "H Gesamtwert (0 bis 100): Wie viel besser wird ein abgestimmtes Chulane-Deck (Bracket 3, vier Spieler) mit dieser Karte? Einschätzung von Modell-Ratern aus dem Regeltext, keine Messung, nicht gegen Spielergebnisse validiert; keine Stufe, kein Rang, nicht Teil des Stärke-Index. Angezeigt wird das Mittel der zwei Bewertungen (Lauf 1 F1, Lauf 2 R2; Owner-Entscheid E19), ohne Zusatzkorrektur.");
 // How the shown H of a card comes about (field `bewertungen`, Owner decision E19): the mean of two ratings, the first
 // rating only, or H_F1 because no pooled value fits ("nur Lauf 1"). The number of ratings is always visible.
-const RATING_SHORT = { mittel: "2 ratings", nur_erstbewertung: "1 rating, first only", nur_lauf_1: "Run 1 only" };
-const DEVIATION_LABEL = "Ratings differ substantially";
+const RATING_SHORT = { mittel: tierCopy("2 ratings", "2 Bewertungen"), nur_erstbewertung: tierCopy("1 rating, first only", "1 Bewertung, nur erste"), nur_lauf_1: tierCopy("Run 1 only", "nur Lauf 1") };
+const DEVIATION_LABEL = tierCopy("Ratings differ substantially", "Bewertungen weichen stark ab");
 const SORTS = [
   ["name", "Name"],
-  ["mv", "Mana value"],
-  ["strength", "Strength Index (estimate, insufficient data last)"],
-  ["confidence", "Usage index confidence (numerator)"],
-  ["spread", "Inclusion (counted): share of universe"],
-  ["layers", "Number of available evidence layers"],
-  ["corpus", "Share of source decks (reference only)"],
-  ["edhrec", "EDHREC inclusion (reference only)"],
-  ["games", "Games with the card (reference only)"],
-  ["research", "Research need (heuristic)"],
-  ["rolerank", "Role rank (selected role, or best rank without a role filter)"],
-  ["textfit", "Rules-text fit (Chulane, weight 0)"],
+  ["mv", tierCopy("Mana value", "Manawert")],
+  ["strength", tierCopy("Strength Index (estimate, insufficient data last)", "Stärke-Index (Schätzung, zu wenig Daten zuletzt)")],
+  ["confidence", tierCopy("Usage index confidence (numerator)", "Datenlage-Konfidenz des Nutzungsindex (Zähler)")],
+  ["spread", tierCopy("Inclusion (counted): share of universe", "Verbreitung (gezählt): Anteil im Universum")],
+  ["layers", tierCopy("Number of available evidence layers", "Anzahl vorhandener Schichten")],
+  ["corpus", tierCopy("Share of source decks (reference only)", "Anteil in Quelldecks (nur Lesehilfe)")],
+  ["edhrec", tierCopy("EDHREC inclusion (reference only)", "Aufnahme in EDHREC (nur Lesehilfe)")],
+  ["games", tierCopy("Games with the card (reference only)", "Partien mit der Karte (nur Lesehilfe)")],
+  ["research", tierCopy("Research need (heuristic)", "Forschungsbedarf (Heuristik)")],
+  ["rolerank", tierCopy("Role rank (selected role, or best rank without a role filter)", "Rang in der Funktion (mit Rollenfilter diese Rolle, sonst der beste Rang)")],
+  ["textfit", tierCopy("Rules-text fit (Chulane, weight 0)", "Textfit (Chulane-Regeln, Gewicht 0)")],
 ];
-const INDEX_HEADING = "Strength Index (estimated from usage)";
-const OUTCOME_HEADING = "Game outcomes (not yet rated)";
-const INDEX_TEXT = "Tiers S to D and “Insufficient data” come from the Strength Index, an estimate based on usage (EDHREC, counted decklists, tournament lists, and combos). It is not a measured win rate.";
-const OUTCOME_TEXT = "A tier based on game outcomes requires a predefined target, a calibrated model, and evidence outside the training data. No such model exists, so cards do not yet have outcome tiers. Deck frequency, EDHREC values, your marks, and raw counts cannot establish an outcome tier on their own. Missing evidence does not mean a low tier.";
+const INDEX_HEADING = tierCopy("Strength Index (estimated from usage)", "Stärke-Index (Schätzung aus Nutzungsdaten)");
+const OUTCOME_HEADING = tierCopy("Game outcomes (not yet rated)", "Ergebnis aus Partien (noch nicht bewertet)");
+const INDEX_TEXT = tierCopy("Tiers S to D and “Insufficient data” come from the Strength Index, an estimate based on usage (EDHREC, counted decklists, tournament lists, and combos). It is not a measured win rate.", "Die Stufen S bis D und „zu wenig Daten“ kommen aus dem Stärke-Index: eine Schätzung aus Nutzungsdaten (EDHREC, gezählte Decklisten, Turnierlisten, Kombos). Sie ist keine gemessene Siegrate.");
+const OUTCOME_TEXT = tierCopy("A tier based on game outcomes requires a predefined target, a calibrated model, and evidence outside the training data. No such model exists, so cards do not yet have outcome tiers. Deck frequency, EDHREC values, your marks, and raw counts cannot establish an outcome tier on their own. Missing evidence does not mean a low tier.", "Ein Ergebnis-Tier aus Partien braucht eine vorab festgelegte Zielgröße, ein kalibriertes Modell und Belege außerhalb der Trainingsdaten. Ein solches Modell gibt es noch nicht, deshalb hat keine Karte ein Ergebnis aus Partien. Häufigkeit in Decks, EDHREC-Werte, deine Markierungen und reine Zählungen setzen nie allein ein Ergebnis-Tier. Fehlende Belege sind nie ein niedriger Tier.");
 const GAME_NOTES = {
-  PRESENT: "Observed association, affected by player, turn, and game progression. It does not show a causal effect.",
-  NONE_RECORDED: "The game source has no usable record for this card.",
-  NOT_COLLECTED: "No live game source imported yet (Playgroup Card Atlas).",
+  PRESENT: tierCopy("Observed association, affected by player, turn, and game progression. It does not show a causal effect.", "Beobachteter Zusammenhang mit Verzerrung durch Pilot, Runde und Spielverlauf. Kein kausaler Effekt."),
+  NONE_RECORDED: tierCopy("The game source has no usable record for this card.", "Die Spielquelle hat für diese Karte keine verwertbare Zeile."),
+  NOT_COLLECTED: tierCopy("No live game source imported yet (Playgroup Card Atlas).", "Noch keine Spielquelle importiert (Playgroup Card Atlas)."),
 };
-const SPREAD_LABEL = "Inclusion (counted)";
-const METRIC_NAMES = { inclusion: "Inclusion", lift: "Lift", synergy: "Synergy" };
+const SPREAD_LABEL = tierCopy("Inclusion (counted)", "Verbreitung (gezählt)");
+const METRIC_NAMES = { inclusion: tierCopy("Inclusion", "Aufnahme"), lift: "Lift", synergy: tierCopy("Synergy", "Synergie") };
 // Cohort keys of the source rows in plain words ("all" -> all decks, "bracket:4" -> Bracket 4).
 function cohortName(cohort) {
-  if (cohort === "all") return "All decks";
+  if (cohort === "all") return tierCopy("All decks", "alle Decks");
   const bracket = /^bracket:(\d)$/.exec(String(cohort));
   return bracket ? `Bracket ${bracket[1]}` : String(cohort);
 }
 // Server sentences carry bare digit runs (10128): format them for display, dates stay as they are.
 const groupDigits = (text) => String(text).replace(/(?<![\d.,-])\d{4,}(?![\d-])/g, (digits) => nf(Number(digits)));
-const NO_UNIVERSE = "No universe selected";
-const FILTER_LABEL = "Filter card";
-const SPREAD_NOTE = "Count of decks in the selected universe that contain this card. This is neither card strength nor a tier. Favorites, exclusions, and notes do not change the count.";
-const REASON_NAMES = { FILTER_CARD: "Universe filter card", SHARE_CUT: "Counted", BELOW_LOWEST_CUT: "Counted", UNIVERSE_TOO_SMALL: "Universe below the minimum size", DENOMINATOR_MISSING: "Denominator missing", NAME_NOT_FOUND_IN_UNIVERSE: "Name not found in the universe (unknown, not zero)", UNIVERSE_EMPTY: "Universe is empty (0 decks)", NO_SOURCE_DECKS_FOR_COMMANDER: "No source decks imported for this commander", FILTERS_EXCLUDE_ALL_DECKS: "No decks match the universe filters" };
+const NO_UNIVERSE = tierCopy("No universe selected", "kein Universum gewählt");
+const FILTER_LABEL = tierCopy("Filter card", "Filterkarte");
+const SPREAD_NOTE = tierCopy("Count of decks in the selected universe that contain this card. This is neither card strength nor a tier. Favorites, exclusions, and notes do not change the count.", "Gezählt: in wie vielen Decks des gewählten Universums die Karte steht. Das ist keine Kartenstärke und kein Tier. Favoriten, Ausschlüsse und Notizen ändern keine Zählung.");
+const REASON_NAMES = { FILTER_CARD: tierCopy("Universe filter card", "Filterkarte des Universums"), SHARE_CUT: tierCopy("Counted", "gezählt"), BELOW_LOWEST_CUT: tierCopy("Counted", "gezählt"), UNIVERSE_TOO_SMALL: tierCopy("Universe below the minimum size", "Universum kleiner als das Minimum"), DENOMINATOR_MISSING: tierCopy("Denominator missing", "Nenner fehlt"), NAME_NOT_FOUND_IN_UNIVERSE: tierCopy("Name not found in the universe (unknown, not zero)", "Name kommt im Universum nicht vor (unbekannt, nicht null)"), UNIVERSE_EMPTY: tierCopy("Universe is empty (0 decks)", "Universum ist leer (0 Decks)"), NO_SOURCE_DECKS_FOR_COMMANDER: tierCopy("No source decks imported for this commander", "Für diesen Commander sind keine Quelldecks importiert"), FILTERS_EXCLUDE_ALL_DECKS: tierCopy("No decks match the universe filters", "Die Filter des Universums lassen kein Deck übrig") };
 const UNIVERSE_KEY = "studio.universe.profile";
 const STRENGTH_KEY = "studio.strength.settings";
 const SORT_KEY = "studio.tier.sort";
@@ -134,32 +139,32 @@ const COMPARE_KEY = "studio.tier.compare";
 const METHOD_KEY = "studio.tier.method-open";
 const UNDERSTANDING_MODE_KEY = "studio.tier.understandingMode";
 const COMPACT_BELOW = 1500; // px: narrower windows start with the compact column set
-const STRENGTH_NOTE = "The Strength Index estimates usage: how often the card is played with this commander, in this bracket, in selected decklists, and in tournament lists. It is not a measured win rate. If a source does not list a card, that reduces the evidence available, not the card’s score. Favorites, exclusions, and notes are not used.";
-const UNKNOWN_TIER = "Insufficient data";
+const STRENGTH_NOTE = tierCopy("The Strength Index estimates usage: how often the card is played with this commander, in this bracket, in selected decklists, and in tournament lists. It is not a measured win rate. If a source does not list a card, that reduces the evidence available, not the card’s score. Favorites, exclusions, and notes are not used.", "Der Stärke-Index ist eine Schätzung aus Nutzungssignalen (wie oft die Karte bei diesem Commander, im Bracket, in den gewählten Decklisten und in Turnierlisten gespielt wird). Er ist keine gemessene Siegrate. Eine Karte, die eine Quelle nicht nennt, senkt die Datenlage, nie die Karte. Favoriten, Ausschlüsse und Notizen fließen nicht ein.");
+const UNKNOWN_TIER = tierCopy("Insufficient data", "zu wenig Daten");
 const COMPONENT_STATUS = {
-  PRESENT: ["Present", "good"],
-  NO_VALUE: ["No value (missing observation)", "warn"],
-  NOT_COLLECTED: ["Source not imported", "dim"],
-  FILTER_CARD: ["Filter card (not ranked)", "dim"],
-  NOT_RANKED: ["Not rated", "dim"],
-  MISSING_AS_LOWEST: ["Not listed, counted at the lowest rank", "warn"],
-  ZERO_COUNT: ["Counted 0 of N (an observation, not missing data)", "warn"],
+  PRESENT: [tierCopy("Present", "vorhanden"), "good"],
+  NO_VALUE: [tierCopy("No value (missing observation)", "kein Wert (fehlende Beobachtung)"), "warn"],
+  NOT_COLLECTED: [tierCopy("Source not imported", "Quelle nicht importiert"), "dim"],
+  FILTER_CARD: [tierCopy("Filter card (not ranked)", "Filterkarte (nicht gerankt)"), "dim"],
+  NOT_RANKED: [tierCopy("Not rated", "nicht bewertet"), "dim"],
+  MISSING_AS_LOWEST: [tierCopy("Not listed, counted at the lowest rank", "nicht gelistet, als niedrigster Rang gezählt"), "warn"],
+  ZERO_COUNT: [tierCopy("Counted 0 of N (an observation, not missing data)", "gezählt 0 von N (Befund, keine fehlende Beobachtung)"), "warn"],
 };
 // A row without a value: NOT_LISTED (the source does not list the card) is told apart from a counted zero.
 // Returns [plain English text, badge kind, raw code for the title].
 function componentStatus(c) {
-  if (c.status === "NO_VALUE" && c.reason === "NOT_LISTED") return ["Not listed: missing observation", "warn", "NOT_LISTED"];
-  if (c.status === "NO_VALUE" && c.reason) return [`No value: ${codeLabel(c.reason)}`, "warn", c.reason];
-  if (c.status === "NOT_COLLECTED") return ["Not collected", "dim", "NOT_COLLECTED"];
+  if (c.status === "NO_VALUE" && c.reason === "NOT_LISTED") return [tierCopy("Not listed: missing observation", "nicht gelistet: fehlende Beobachtung"), "warn", "NOT_LISTED"];
+  if (c.status === "NO_VALUE" && c.reason) return [tierCopy(`No value: ${codeLabel(c.reason)}`, `kein Wert: ${codeLabel(c.reason)}`), "warn", c.reason];
+  if (c.status === "NOT_COLLECTED") return [tierCopy("Not collected", "nicht erhoben"), "dim", "NOT_COLLECTED"];
   const known = COMPONENT_STATUS[c.status];
   return known ? [known[0], known[1], c.status] : [codeLabel(c.status), "dim", c.status];
 }
 const STRENGTH_TIERS = ["S", "A", "B", "C", "D", "U", "N"];
 const nf = (value) => StudioUI.num(value, 0);
-const CONFIDENCE_NAMES = { high: "High", medium: "Medium", low: "Low" };
-const CONFIDENCE_TEXT = "Confidence combines data coverage with the reliability of the numerator k (weighted k / (k + 30)). For a counted zero, the denominator N matters. It describes the evidence, not the card, and does not change the index or tier.";
-const REASON_SHORT = { ZERO_COUNT_ONLY: "Only counted zeros", TOO_LITTLE_DATA: "Insufficient data", NO_COMMANDER_SIGNAL: "No commander-specific signal", NO_SOURCE_FOR_COMMANDER: "No source for this commander", NO_POSITIVE_WEIGHT: "All weights are 0" };
-const TIER_FILTER_NAMES = { U: "Insufficient data", N: "Not rated" };
+const CONFIDENCE_NAMES = { high: tierCopy("High", "hoch"), medium: tierCopy("Medium", "mittel"), low: tierCopy("Low", "niedrig") };
+const CONFIDENCE_TEXT = tierCopy("Confidence combines data coverage with the reliability of the numerator k (weighted k / (k + 30)). For a counted zero, the denominator N matters. It describes the evidence, not the card, and does not change the index or tier.", "Konfidenz = Datenlage mal Verlässlichkeit des Zählers k (k / (k + 30), gewichtet); bei gezählter Null zählt der Nenner N. Ein Hinweis auf die Belege, nicht auf die Karte; sie ändert weder Index noch Stufe.");
+const REASON_SHORT = { ZERO_COUNT_ONLY: tierCopy("Only counted zeros", "nur gezählte Nullen"), TOO_LITTLE_DATA: tierCopy("Insufficient data", "zu wenig Daten"), NO_COMMANDER_SIGNAL: tierCopy("No commander-specific signal", "kein Commander-Signal"), NO_SOURCE_FOR_COMMANDER: tierCopy("No source for this commander", "keine Quelle für den Commander"), NO_POSITIVE_WEIGHT: tierCopy("All weights are 0", "alle Gewichte 0") };
+const TIER_FILTER_NAMES = { U: tierCopy("Insufficient data", "zu wenig Daten"), N: tierCopy("Not rated", "nicht bewertet") };
 const PERCENTILE_SORT = "pct:";
 const SMALL_FIRST = new Set(["name", "mv", "rolerank"]);
 
@@ -181,9 +186,10 @@ const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) { return StudioUI.h(tag, props, ...children); }
 const api = (path, body, method) => StudioUI.request(path, method || (body === undefined ? "GET" : "POST"), body);
 const toast = (text, kind = "") => StudioUI.toast(text, kind);
-const fail = (error) => StudioUI.fail(StudioUI.englishError(error));
+const tierError = (error) => tierIsGerman ? StudioUI.germanError(error) : StudioUI.englishError(error);
+const fail = (error) => StudioUI.fail(tierError(error));
 const roleName = (key) => ROLE_NAMES[key] || key;
-const unknown = (text = "Unknown") => h("span", { class: "unknown" }, text);
+const unknown = (text = tierCopy("Unknown", "unbekannt")) => h("span", { class: "unknown" }, text);
 const pct = (part, of) => (of ? `${StudioUI.num(100 * part / of, 0)} %` : "");
 
 // ---------- evidence accessors ----------
@@ -257,16 +263,16 @@ function renderColumnControls() {
   const host = $("col-controls");
   if (!host) return;
   const compact = state.preset === "compact";
-  const presetButtons = [["compact", "Compact"], ["detail", "Detail"]].map(([key, label]) => h("button", { type: "button", class: "chip" + (state.preset === key ? " on" : ""), "aria-pressed": String(state.preset === key), onclick: () => setPreset(key), title: key === "compact" ? "Tier, card, role, mana value, and source decks" : "All columns" }, label));
+  const presetButtons = [["compact", tierCopy("Compact", "Kompakt")], ["detail", "Detail"]].map(([key, label]) => h("button", { type: "button", class: "chip" + (state.preset === key ? " on" : ""), "aria-pressed": String(state.preset === key), onclick: () => setPreset(key), title: key === "compact" ? tierCopy("Tier, card, role, mana value, and source decks", "Stufe, Karte, Rolle, Manawert und Quelldecks") : tierCopy("All columns", "Alle Spalten") }, label));
   const modeSection = typeof understandingV4Available === "function" && understandingV4Available()
-    ? h("div", { class: "chips", role: "group", "aria-label": "Model judgment rubric" },
+    ? h("div", { class: "chips", role: "group", "aria-label": tierCopy("Model judgment rubric", "Modellurteil-Rubrik") },
         h("span", { class: "rule" }, "Rubrik:"),
-        ...[["v4", "v4.1"], ["v2", "v2.1 (archive)"]].map(([key, label]) =>
+        ...[["v4", "v4.1"], ["v2", tierCopy("v2.1 (archive)", "v2.1 (Archiv)")]].map(([key, label]) =>
           h("button", { type: "button", class: "chip" + (state.understandingMode === key ? " on" : ""), "aria-pressed": String(state.understandingMode === key), onclick: () => setUnderstandingMode(key) }, label)))
     : null;
   const menu = h("details", { class: "col-menu", id: "col-menu" },
-    h("summary", {}, `Columns: ${compact ? "Compact" : "Detail"}`),
-    h("div", { class: "col-menu-body" }, h("div", { class: "chips", role: "group", "aria-label": "Choose columns" }, ...presetButtons), modeSection));
+    h("summary", {}, `Columns: ${compact ? tierCopy("Compact", "Kompakt") : "Detail"}`),
+    h("div", { class: "col-menu-body" }, h("div", { class: "chips", role: "group", "aria-label": tierCopy("Choose columns", "Spaltenauswahl") }, ...presetButtons), modeSection));
   const wasOpen = $("col-menu") ? $("col-menu").open : false;
   host.replaceChildren(menu);
   if (wasOpen) $("col-menu").open = true;
@@ -355,25 +361,25 @@ function activeFilterNames() {
   const out = [];
   const q = $("q").value.trim(), type = $("type-filter").value, role = $("role-filter").value;
   const landKind = $("land-filter") ? $("land-filter").value : "", spreadKind = $("spread-filter") ? $("spread-filter").value : "";
-  if (q) out.push(`Search “${q}“`);
-  if (type) out.push(`Type ${typeLabel(type)}`);
-  if (landKind) out.push(landKind === "lands" ? "Lands only" : "Spells only");
-  if (role) out.push(`Role ${roleName(role)}`);
-  if (state.roleGapOnly) out.push("Fills a deck role gap");
-  if (state.strength.tiers.size) out.push(`Tier ${[...state.strength.tiers].join(", ")}`);
-  if (spreadKind) out.push(`Inclusion ${SPREAD_KINDS[spreadKind] || spreadKind}`);
+  if (q) out.push(tierCopy(`Search “${q}“`, `Suche „${q}“`));
+  if (type) out.push(tierCopy(`Type ${typeLabel(type)}`, `Typ ${typeLabel(type)}`));
+  if (landKind) out.push(landKind === "lands" ? tierCopy("Lands only", "nur Länder") : tierCopy("Spells only", "nur Zauber"));
+  if (role) out.push(tierCopy(`Role ${roleName(role)}`, `Rolle ${roleName(role)}`));
+  if (state.roleGapOnly) out.push(tierCopy("Fills a deck role gap", "Schließt offenen Deck-Bedarf"));
+  if (state.strength.tiers.size) out.push(tierCopy(`Tier ${[...state.strength.tiers].join(", ")}`, `Stufe ${[...state.strength.tiers].join(", ")}`));
+  if (spreadKind) out.push(tierCopy(`Inclusion ${SPREAD_KINDS[spreadKind] || spreadKind}`, `Verbreitung ${SPREAD_KINDS[spreadKind] || spreadKind}`));
   const base = baseCards();
-  if ($("f-free").checked && state.view !== "deck" && base.some((card) => !(card.available > 0))) out.push("Available only");
-  if ($("f-fav").checked) out.push("Favorites");
-  if (!$("f-excl").checked && base.some((card) => (state.marks.get(card.card_id) || {}).excluded)) out.push("Excluded cards hidden");
+  if ($("f-free").checked && state.view !== "deck" && base.some((card) => !(card.available > 0))) out.push(tierCopy("Available only", "nur freie"));
+  if ($("f-fav").checked) out.push(tierCopy("Favorites", "Favoriten"));
+  if (!$("f-excl").checked && base.some((card) => (state.marks.get(card.card_id) || {}).excluded)) out.push(tierCopy("Excluded cards hidden", "ohne Ausgeschlossene"));
   return out;
 }
 function countLine(shown) {
   const total = baseCards().length;
   const names = activeFilterNames();
-  const what = state.view === "deck" ? "Deck cards" : "Cards";
+  const what = state.view === "deck" ? tierCopy("Deck cards", "Deckkarten") : tierCopy("Cards", "Karten");
   if (shown === total) return `${nf(total)} ${what}`;
-  return `${nf(shown)} of ${nf(total)} ${what}${names.length ? ` · Filters: ${names.join(", ")}` : ""}`;
+  return `${nf(shown)} of ${nf(total)} ${what}${names.length ? tierCopy(` · Filters: ${names.join(", ")}`, ` · Filter: ${names.join(", ")}`) : ""}`;
 }
 
 // ---------- cells ----------
@@ -384,7 +390,7 @@ function cardImageUrl(card, face = "front") {
 function thumb(card) {
   if (!card.has_image) return h("span", { class: "thumb" });
   const img = h("img", { class: "thumb", loading: "lazy", referrerpolicy: "no-referrer", alt: "", src: cardImageUrl(card, "front") });
-  img.addEventListener("error", () => img.replaceWith(h("span", { class: "thumb", title: "No image loaded (offline)" })), { once: true });
+  img.addEventListener("error", () => img.replaceWith(h("span", { class: "thumb", title: tierCopy("No image loaded (offline)", "Kein Bild geladen (offline)") })), { once: true });
   return img;
 }
 function featureBadges(card) {
@@ -399,16 +405,16 @@ function textfitCell(card) {
   if (!tf) return unknown("–");
   const badges = (tf.matches || []).map((m) => h("span", { class: "badge", title: `${m.rule_id}: ${m.matched_phrase}` }, textFitLabel(m)));
   if (tf.foreign_trigger) {
-    badges.push(h("span", { class: "badge dim", title: `Triggers when another permanent enters (not its own ETB): ${tf.foreign_phrase || ""}` }, "Other ETB"));
+    badges.push(h("span", { class: "badge dim", title: tierCopy(`Triggers when another permanent enters (not its own ETB): ${tf.foreign_phrase || ""}`, `Fremd-ETB-Trigger (nicht eigener ETB): ${tf.foreign_phrase || ""}`) }, tierCopy("Other ETB", "Fremd-ETB")));
   }
-  return h("span", { class: "tcell", title: `Rules as of ${tf.version} · Strength Index weight: ${nf(tf.weight_in_index)}` },
+  return h("span", { class: "tcell", title: tierCopy(`Rules as of ${tf.version} · Strength Index weight: ${nf(tf.weight_in_index)}`, `Regelstand ${tf.version} · Gewicht im Stärke-Index: ${nf(tf.weight_in_index)}`) },
     h("span", { class: tf.matched_count ? "nowrap" : "unknown nowrap" }, `${nf(tf.matched_count)}/${nf(tf.total_rules)}`),
     ...badges);
 }
 // One badge per role (several sources can claim the same role); the rank k of n only as tooltip.
 function roleBadges(card) {
   const claims = layer(card, "fact").roles;
-  if (!claims.length) return unknown("No recorded role");
+  if (!claims.length) return unknown(tierCopy("No recorded role", "keine Rolle erfasst"));
   const item = strengthItem(card);
   const ranks = item && item.role_ranks ? item.role_ranks : {};
   const origins = new Map();
@@ -419,7 +425,7 @@ function roleBadges(card) {
   }
   return [...origins].map(([role, from]) => {
     const rInfo = ranks[role];
-    const title = `Source: ${from.join(", ")}` + (rInfo ? ` · ${roleRankText(item, role, rInfo)} in the role ${roleName(role)} (ranked by the full-pool index)` : "");
+    const title = tierCopy(`Source: ${from.join(", ")}`, `Herkunft: ${from.join(", ")}`) + (rInfo ? tierCopy(` · ${roleRankText(item, role, rInfo)} in the role ${roleName(role)} (ranked by the full-pool index)`, ` · ${roleRankText(item, role, rInfo)} in der Funktion ${roleName(role)} (nach dem Index im Gesamtpool)`) : "");
     return h("span", { class: "badge", title }, roleName(role));
   });
 }
@@ -428,34 +434,35 @@ function functionRankCell(card) {
   const item = strengthItem(card);
   if (!item) return unknown("–");
   const ranks = Object.entries(item.role_ranks || {});
-  if (!ranks.length) return unknown(cardRoles(card).length ? "No rank (no tier)" : "No recorded role: no rank");
+  if (!ranks.length) return unknown(cardRoles(card).length ? tierCopy("No rank (no tier)", "kein Rang (ohne Stufe)") : tierCopy("No recorded role: no rank", "keine Rolle: kein Rang"));
   const chosen = $("role-filter") ? $("role-filter").value : "";
   ranks.sort((a, b) => (a[0] === chosen ? -1 : b[0] === chosen ? 1 : a[1].rank - b[1].rank));
-  return h("div", { class: "rankcell" }, ranks.map(([role, rInfo]) => h("div", { class: "rank-line" + (role === chosen ? " sel" : ""), title: `${roleRankText(item, role, rInfo)} ranked cards in the role ${roleName(role)}, by the full-pool index` }, `${roleName(role)}: ${roleRankText(item, role, rInfo)}`)));
+  return h("div", { class: "rankcell" }, ranks.map(([role, rInfo]) => h("div", { class: "rank-line" + (role === chosen ? " sel" : ""), title: tierCopy(`${roleRankText(item, role, rInfo)} ranked cards in the role ${roleName(role)}, by the full-pool index`, `${roleRankText(item, role, rInfo)} Karten mit Stufe in der Funktion ${roleName(role)}, nach dem Index im Gesamtpool`) }, `${roleName(role)}: ${roleRankText(item, role, rInfo)}`)));
 }
 function corpusCell(card) {
   const item = corpusAll(card);
-  if (!item) return unknown(layer(card, "observed_deck").status === "NOT_COLLECTED" ? "No source" : "Unknown");
-  if (item.decks_known === false || item.decks === null) return unknown("Unknown (no source deck lists this card)");
+  if (!item) return unknown(layer(card, "observed_deck").status === "NOT_COLLECTED" ? tierCopy("No source", "keine Quelle") : tierCopy("Unknown", "unbekannt"));
+  if (item.decks_known === false || item.decks === null) return unknown(tierCopy("Unknown (no source deck lists this card)", "unbekannt (kein Quelldeck nennt diese Karte)"));
   const text = `${nf(item.decks)}/${nf(item.of)} · ${pct(item.decks, item.of)}`;
-  return h("span", { class: item.decks ? "nowrap" : "unknown nowrap", title: item.decks ? "Source decks with this card, excluding duplicates" : "0 in a known corpus: no observation, not a weakness" }, text);
+  return h("span", { class: item.decks ? "nowrap" : "unknown nowrap", title: item.decks ? tierCopy("Source decks with this card, excluding duplicates", "Quelldecks mit der Karte, ohne Duplikate") : tierCopy("0 in a known corpus: no observation, not a weakness", "0 in einem bekannten Korpus: fehlende Beobachtung, keine Schwäche") }, text);
 }
 function edhrecCell(card) {
   const w = widest(card);
-  if (!w) return unknown(layer(card, "observed_deck").edhrec ? "No observation" : "No source");
-  const den = w.denominator === null ? "Denominator unknown" : `${nf(w.numerator)}/${nf(w.denominator)}`;
-  return h("span", { title: `View ${cohortName(w.cohort)}; data class ${codeLabel(w.data_class)}` }, `${den}`, w.small_denominator ? h("span", { class: "badge warn" }, "n < 30") : null, w.snapshot_known ? null : h("span", { class: "badge dim" }, "Date unknown"));
+  if (!w) return unknown(layer(card, "observed_deck").edhrec ? tierCopy("No observation", "keine Beobachtung") : tierCopy("No source", "keine Quelle"));
+  const den = w.denominator === null ? tierCopy("Denominator unknown", "Nenner unbekannt") : `${nf(w.numerator)}/${nf(w.denominator)}`;
+  return h("span", { title: tierCopy(`View ${cohortName(w.cohort)}; data class ${codeLabel(w.data_class)}`, `Ansicht ${cohortName(w.cohort)}; Datenklasse ${codeLabel(w.data_class)}`) }, `${den}`, w.small_denominator ? h("span", { class: "badge warn" }, "n < 30") : null, w.snapshot_known ? null : h("span", { class: "badge dim" }, tierCopy("Date unknown", "Zeit unbekannt")));
 }
 function gameCell(card) {
   const game = layer(card, "observed_game"), atlas = game.atlas;
-  if (game.status !== "PRESENT" || !atlas) return unknown(game.status === "NOT_COLLECTED" ? "No source" : "No observation");
-  const brought = atlas.times_brought === null ? "n unknown" : `n = ${nf(atlas.times_brought)}`;
-  const gap = atlas.observed_winrate_gap_pp === null ? null : `Difference ${atlas.observed_winrate_gap_pp > 0 ? "+" : ""}${StudioUI.numFlex(atlas.observed_winrate_gap_pp, 2)} pp`;
-  const ci = atlas.ci_95_lower_pp === null || atlas.ci_95_upper_pp === null ? null : ` (95 %: ${StudioUI.numFlex(atlas.ci_95_lower_pp, 2)} to ${StudioUI.numFlex(atlas.ci_95_upper_pp, 2)})`;
-  const turn = atlas.median_cast_turn === null || atlas.median_cast_turn === undefined ? null : `Turn ~${StudioUI.numFlex(atlas.median_cast_turn, 1)}`;
-  return h("span", { title: "Playgroup.gg (CC BY 4.0), all commanders, live games only. Observed association (uses turn timing to address survival bias), not a causal measure of card strength." }, brought, gap ? ` · ${gap}` : "", ci || "", turn ? ` · ${turn}` : "", atlas.insufficient_sample ? h("span", { class: "badge warn" }, "Small sample") : null);
+  if (game.status !== "PRESENT" || !atlas) return unknown(game.status === "NOT_COLLECTED" ? tierCopy("No source", "keine Quelle") : tierCopy("No observation", "keine Beobachtung"));
+  const brought = atlas.times_brought === null ? tierCopy("n unknown", "n unbekannt") : `n = ${nf(atlas.times_brought)}`;
+  const gap = atlas.observed_winrate_gap_pp === null ? null : tierCopy(`Difference ${atlas.observed_winrate_gap_pp > 0 ? "+" : ""}${StudioUI.numFlex(atlas.observed_winrate_gap_pp, 2)} pp`, `Differenz ${atlas.observed_winrate_gap_pp > 0 ? "+" : ""}${StudioUI.numFlex(atlas.observed_winrate_gap_pp, 2)} Pp`);
+  const ci = atlas.ci_95_lower_pp === null || atlas.ci_95_upper_pp === null ? null : tierCopy(` (95 %: ${StudioUI.numFlex(atlas.ci_95_lower_pp, 2)} to ${StudioUI.numFlex(atlas.ci_95_upper_pp, 2)})`, ` (95 %: ${StudioUI.numFlex(atlas.ci_95_lower_pp, 2)} bis ${StudioUI.numFlex(atlas.ci_95_upper_pp, 2)})`);
+  const turn = atlas.median_cast_turn === null || atlas.median_cast_turn === undefined ? null : tierCopy(`Turn ~${StudioUI.numFlex(atlas.median_cast_turn, 1)}`, `Zug ~${StudioUI.numFlex(atlas.median_cast_turn, 1)}`);
+  return h("span", { title: tierCopy("Playgroup.gg (CC BY 4.0), all commanders, live games only. Observed association (uses turn timing to address survival bias), not a causal measure of card strength.", "Playgroup.gg (CC BY 4.0), alle Commander, nur Live-Partien. Beobachteter Zusammenhang (mit Zug-Timing gegen Survival-Verzerrung), keine kausale Kartenstärke.") }, brought, gap ? ` · ${gap}` : "", ci || "", turn ? ` · ${turn}` : "", atlas.insufficient_sample ? h("span", { class: "badge warn" }, tierCopy("Small sample", "kleine Stichprobe")) : null);
 }
 function opponentLineupText(text) {
+  if (tierIsGerman) return String(text);
   return String(text)
     .replace(/^Gegnersatz unbekannt: ein Lauf, Gegner nicht gespeichert$/, "Opponent lineup unknown: one run, opponents not recorded")
     .replace(/^Gegnersatz unbekannt: mehrere Läufe, möglicherweise verschiedene Gegner$/, "Opponent lineup unknown: multiple runs, possibly with different opponents")
@@ -465,11 +472,11 @@ function simCell(card) {
   const sim = layer(card, "simulated_result");
   if (sim.status === "NOT_APPLICABLE") return unknown("–");
   const groups = sim.groups || [];
-  if (!groups.length) return unknown("Not simulated");
+  if (!groups.length) return unknown(tierCopy("Not simulated", "nicht simuliert"));
   // one line per opponent set and table size (#1688): every group on its own, never a total;
   // a group of unknown opponents carries its reservation visibly, also without a figure
-  return h("span", {}, groups.length > 1 ? h("div", {}, `${nf(groups.length)} opponent lineups (kept separate)`) : null,
-    ...groups.map((g) => h("div", { title: opponentLineupText(g.label) }, `${nf(g.games_cast_after_offer)}/${nf(g.games_offered)} games`, g.vorbehalt ? ` (${opponentLineupText(g.vorbehalt)})` : "")));
+  return h("span", {}, groups.length > 1 ? h("div", {}, tierCopy(`${nf(groups.length)} opponent lineups (kept separate)`, `${nf(groups.length)} Gegnersätze (getrennt)`)) : null,
+    ...groups.map((g) => h("div", { title: opponentLineupText(g.label) }, tierCopy(`${nf(g.games_cast_after_offer)}/${nf(g.games_offered)} games`, `${nf(g.games_cast_after_offer)}/${nf(g.games_offered)} Partien`), g.vorbehalt ? ` (${opponentLineupText(g.vorbehalt)})` : "")));
 }
 function strengthItem(card) { const map = state.strength.map; return map ? map.get(card.card_id) || null : null; }
 const neutral = (text, title) => h("span", { class: "badge-neutral", title }, text);
@@ -481,9 +488,9 @@ function tierBadge(tier, text, title) {
 function unknownCell(card, item) {
   const zero = item.components.find((c) => c.status === "ZERO_COUNT" && c.denominator);
   const code = item.reason || "TOO_LITTLE_DATA";
-  const text = item.reason === "ZERO_COUNT_ONLY" && zero ? `Unknown (0/${nf(zero.denominator)})` : "Unknown (insufficient data)";
+  const text = item.reason === "ZERO_COUNT_ONLY" && zero ? tierCopy(`Unknown (0/${nf(zero.denominator)})`, `unbekannt (0/${nf(zero.denominator)})`) : tierCopy("Unknown (insufficient data)", "unbekannt (zu wenig Daten)");
   const why = `${REASON_SHORT[code] || code} (${code})`;
-  return h("span", { class: "ucell" }, neutral(text, `Insufficient data for a tier: ${why}. This says nothing about the card’s strength.`), h("span", { class: "rule reason-code" }, REASON_SHORT[code] || code));
+  return h("span", { class: "ucell" }, neutral(text, tierCopy(`Insufficient data for a tier: ${why}. This says nothing about the card’s strength.`, `Zu wenig Daten für eine Stufe: ${why}. Das sagt nichts über die Stärke der Karte.`)), h("span", { class: "rule reason-code" }, REASON_SHORT[code] || code));
 }
 // The deck-list count behind the index: n of N source decks (the "Decklisten-Universum" signal).
 function deckCounts(item) {
@@ -493,49 +500,49 @@ function deckCounts(item) {
 function confidenceText(item) {
   if (item.confidence_basis === "gezaehlte_null") { // field of the counted-numerator confidence (when the server sends it)
     const zero = deckCounts(item);
-    return `High (counted absence: 0 of ${zero ? nf(zero.N) : "N"} decks)`;
+    return tierCopy(`High (counted absence: 0 of ${zero ? nf(zero.N) : "N"} decks)`, `hoch (gezählte Abwesenheit: 0 von ${zero ? nf(zero.N) : "N"} Decks)`);
   }
   const word = CONF_WORDS[item.confidence_level] || codeLabel(item.confidence_level);
   const counts = deckCounts(item);
-  return counts ? `${nf(counts.n)} of ${nf(counts.N)} source decks, ${word}` : word;
+  return counts ? tierCopy(`${nf(counts.n)} of ${nf(counts.N)} source decks, ${word}`, `${nf(counts.n)} von ${nf(counts.N)} Quelldecks, ${word}`) : word;
 }
 function confidenceMark(item) {
   if (item.confidence === null || item.confidence === undefined) return null;
   const level = CONFIDENCE_NAMES[item.confidence_level] || item.confidence_level;
   const dots = item.confidence_level === "high" ? "●●●" : item.confidence_level === "medium" ? "●●○" : "●○○";
-  return h("span", { class: `conf conf-${item.confidence_level}`, title: `Data coverage: ${confidenceText(item)}. Confidence ${level} (${StudioUI.num(item.confidence, 2)}). ${CONFIDENCE_TEXT}`, "aria-label": `Data coverage: ${confidenceText(item)}` }, dots);
+  return h("span", { class: `conf conf-${item.confidence_level}`, title: tierCopy(`Data coverage: ${confidenceText(item)}. Confidence ${level} (${StudioUI.num(item.confidence, 2)}). ${CONFIDENCE_TEXT}`, `Datenlage: ${confidenceText(item)}. Konfidenz ${level} (${StudioUI.num(item.confidence, 2)}). ${CONFIDENCE_TEXT}`), "aria-label": tierCopy(`Data coverage: ${confidenceText(item)}`, `Datenlage: ${confidenceText(item)}`) }, dots);
 }
 function borderlineMark(item) {
   if (!item.borderline) return null;
-  return h("span", { class: "borderline", title: `Near cutoff: ${StudioUI.num(item.cut_distance, 1)} points from the ${StudioUI.numFlex(item.borderline_cut, 1)}cutoff. A small change in weights could change the tier.` }, "Near cutoff");
+  return h("span", { class: "borderline", title: tierCopy(`Near cutoff: ${StudioUI.num(item.cut_distance, 1)} points from the ${StudioUI.numFlex(item.borderline_cut, 1)}cutoff. A small change in weights could change the tier.`, `grenzwertig: ${StudioUI.num(item.cut_distance, 1)} Punkte von der Grenze ${StudioUI.numFlex(item.borderline_cut, 1)}. Eine kleine Änderung der Gewichte kann die Stufe ändern.`) }, tierCopy("Near cutoff", "grenzwertig"));
 }
 function unsharpMark(item) {
   if (!item.unscharf) return null;
   const alts = (item.tier_alternatives || []).map((a) => `${a.tier}: ${nf(a.count)}/${nf(item.tier_stability_variants)}`).join(", ");
   const stab = item.tier_stability !== null && item.tier_stability !== undefined ? `${StudioUI.pct(item.tier_stability, 0)} (${nf(item.tier_stability_kept)}/${nf(item.tier_stability_variants)})` : "";
-  return h("span", { class: "unsharp", title: `Unstable: same tier in only ${stab} of the weight variants${alts ? ` (${alts})` : ""}.` }, "unscharf");
+  return h("span", { class: "unsharp", title: tierCopy(`Unstable: same tier in only ${stab} of the weight variants${alts ? ` (${alts})` : ""}.`, `unscharf: Stufe bleibt nur in ${stab} der Gewichtsvarianten${alts ? ` (${alts})` : ""}.`) }, "unscharf");
 }
 // One plain sentence per row (tooltip of the tier badge): tier, source-deck share, best function rank, data situation.
 function rowSummary(item) {
-  const parts = [`Tier ${item.tier}, index ${StudioUI.num(item.index, 1)}`];
+  const parts = [tierCopy(`Tier ${item.tier}, index ${StudioUI.num(item.index, 1)}`, `Stufe ${item.tier}, Index ${StudioUI.num(item.index, 1)}`)];
   const counts = deckCounts(item);
-  if (counts) parts.push(`in ${nf(counts.n)} of ${nf(counts.N)} source decks (${StudioUI.pct(counts.n / counts.N, 1)})`);
+  if (counts) parts.push(tierCopy(`in ${nf(counts.n)} of ${nf(counts.N)} source decks (${StudioUI.pct(counts.n / counts.N, 1)})`, `in ${nf(counts.n)} von ${nf(counts.N)} Quelldecks (${StudioUI.pct(counts.n / counts.N, 1)})`));
   const best = Object.entries(item.role_ranks || {}).sort((a, b) => a[1].rank - b[1].rank)[0];
-  if (best) parts.push(`${roleRankText(item, best[0], best[1])} in the role ${roleName(best[0])}`);
+  if (best) parts.push(tierCopy(`${roleRankText(item, best[0], best[1])} in the role ${roleName(best[0])}`, `${roleRankText(item, best[0], best[1])} in der Funktion ${roleName(best[0])}`));
   const band = rankBand(item);
-  if (band && band.k > 1) parts.push(`Tied with ${nf(band.k - 1)} other cards (places ${placeText(band.from, band.to)} of ${nf(band.total)})`);
-  if (item.confidence !== null && item.confidence !== undefined) parts.push(`Data coverage ${CONF_WORDS[item.confidence_level] || item.confidence_level}`);
-  if (item.unscharf && item.tier_stability !== null && item.tier_stability !== undefined) parts.push(`Unstable (${StudioUI.pct(item.tier_stability, 0)})`);
+  if (band && band.k > 1) parts.push(tierCopy(`Tied with ${nf(band.k - 1)} other cards (places ${placeText(band.from, band.to)} of ${nf(band.total)})`, `Gleichstand mit ${nf(band.k - 1)} weiteren Karten (Plätze ${placeText(band.from, band.to)} von ${nf(band.total)})`));
+  if (item.confidence !== null && item.confidence !== undefined) parts.push(tierCopy(`Data coverage ${CONF_WORDS[item.confidence_level] || item.confidence_level}`, `Datenlage ${CONF_WORDS[item.confidence_level] || item.confidence_level}`));
+  if (item.unscharf && item.tier_stability !== null && item.tier_stability !== undefined) parts.push(tierCopy(`Unstable (${StudioUI.pct(item.tier_stability, 0)})`, `unscharf (${StudioUI.pct(item.tier_stability, 0)})`));
   return `${parts.join("; ")}.`;
 }
 function strengthCell(card) {
-  if (state.view === "global") return neutral("Commander-specific only", "The Strength Index is calculated separately for each commander.");
+  if (state.view === "global") return neutral(tierCopy("Commander-specific only", "nur je Commander"), tierCopy("The Strength Index is calculated separately for each commander.", "Der Stärke-Index wird je Commander berechnet."));
   const item = strengthItem(card);
   if (!item) return state.strength.status === "loading" && !state.strength.map
-    ? neutral("Calculating …", "Calculating the Strength Index.")
-    : neutral("Not calculated", "No calculation is available for this card.");
-  const title = `${rowSummary(item)} Estimated from usage, not win rate. Coverage ${StudioUI.num(100 * item.coverage, 0)} %, ${nf(item.present)} signals available.`;
-  if (item.tier === "N") return neutral(notRankedLabel(item), `${notRankedLabel(item)}: commanders and basic lands do not get a tier.`);
+    ? neutral(tierCopy("Calculating …", "wird berechnet …"), tierCopy("Calculating the Strength Index.", "Der Stärke-Index wird gerade berechnet."))
+    : neutral(tierCopy("Not calculated", "nicht berechnet"), tierCopy("No calculation is available for this card.", "Für diese Karte liegt keine Berechnung vor."));
+  const title = tierCopy(`${rowSummary(item)} Estimated from usage, not win rate. Coverage ${StudioUI.num(100 * item.coverage, 0)} %, ${nf(item.present)} signals available.`, `${rowSummary(item)} Schätzung aus Nutzungssignalen, keine Siegrate. Abdeckung ${StudioUI.num(100 * item.coverage, 0)} %, ${nf(item.present)} Signale vorhanden.`);
+  if (item.tier === "N") return neutral(notRankedLabel(item), tierCopy(`${notRankedLabel(item)}: commanders and basic lands do not get a tier.`, `${notRankedLabel(item)}: Commander und Standardländer erhalten keine Stufe.`));
   if (item.tier === "U") return unknownCell(card, item);
   // T4: in tier D the band of places replaces the decimal, a tied S to C card gets the band added (rankBandNode)
   const band = rankBandNode(item);
@@ -547,8 +554,8 @@ function datenlageCell(card) {
   if (!item || item.tier === "U" || item.tier === "N" || item.confidence === null || item.confidence === undefined) return unknown("–");
   // short form in the cell (one line); the full sentence is in the tooltip and the aria-label
   const counts = deckCounts(item);
-  const short = item.confidence_basis === "gezaehlte_null" ? "High · counted 0" : counts ? `${nf(counts.n)}/${nf(counts.N)} · ${CONF_WORDS[item.confidence_level] || item.confidence_level}` : confidenceText(item);
-  return h("span", { class: "nowrap", title: `${confidenceText(item)}. ${CONFIDENCE_TEXT}`, "aria-label": `Data coverage: ${confidenceText(item)}` }, short);
+  const short = item.confidence_basis === "gezaehlte_null" ? tierCopy("High · counted 0", "hoch · gezählte 0") : counts ? `${nf(counts.n)}/${nf(counts.N)} · ${CONF_WORDS[item.confidence_level] || item.confidence_level}` : confidenceText(item);
+  return h("span", { class: "nowrap", title: `${confidenceText(item)}. ${CONFIDENCE_TEXT}`, "aria-label": tierCopy(`Data coverage: ${confidenceText(item)}`, `Datenlage: ${confidenceText(item)}`) }, short);
 }
 // ---------- rank bands (WP-6, T4): a tie shares a band of places, never one place ----------
 // The index is rounded to one decimal, so many cards share a value. Sorting puts them in some order, but that order
@@ -582,21 +589,21 @@ function rankBand(item) { const all = rankBands(); return all && item ? all.band
 const placeText = (from, to) => (from === to ? nf(from) : `${nf(from)}–${nf(to)}`);
 function rankBandTitle(band, tier) {
   const tie = band.k > 1
-    ? `Tie: ${nf(band.k)} cards have index ${StudioUI.num(band.index, 1)} and share places ${placeText(band.from, band.to)} of ${nf(band.total)} ranked cards; their order in the list does not imply a rank.`
-    : `Place ${nf(band.from)} of ${nf(band.total)} ranked cards (index ${StudioUI.num(band.index, 1)}, no tie).`;
-  return tier === "D" ? `${tie} Tier D shows the place range instead of a decimal because many cards share a few index values.` : tie;
+    ? tierCopy(`Tie: ${nf(band.k)} cards have index ${StudioUI.num(band.index, 1)} and share places ${placeText(band.from, band.to)} of ${nf(band.total)} ranked cards; their order in the list does not imply a rank.`, `Gleichstand: ${nf(band.k)} Karten haben den Index ${StudioUI.num(band.index, 1)} und teilen sich die Plätze ${placeText(band.from, band.to)} von ${nf(band.total)} Karten mit Stufe; ihre Reihenfolge in der Liste ist keine Rangfolge.`)
+    : tierCopy(`Place ${nf(band.from)} of ${nf(band.total)} ranked cards (index ${StudioUI.num(band.index, 1)}, no tie).`, `Platz ${nf(band.from)} von ${nf(band.total)} Karten mit Stufe (Index ${StudioUI.num(band.index, 1)}, kein Gleichstand).`);
+  return tier === "D" ? tierCopy(`${tie} Tier D shows the place range instead of a decimal because many cards share a few index values.`, `${tie} In Stufe D steht der Platz-Bereich statt der Dezimalstelle: dort teilen sich viele Karten wenige Indexwerte.`) : tie;
 }
 // The visible band of one tier cell: "Rang 12–30" (tier D always, S to C only in a tie); null when nothing to add.
 function rankBandNode(item) {
   const band = rankBand(item);
   if (!band || (item.tier !== "D" && band.k < 2)) return null;
-  return h("span", { class: band.k > 1 ? "rank-band tie" : "rank-band", title: rankBandTitle(band, item.tier) }, `Rank ${placeText(band.from, band.to)}`);
+  return h("span", { class: band.k > 1 ? "rank-band tie" : "rank-band", title: rankBandTitle(band, item.tier) }, tierCopy(`Rank ${placeText(band.from, band.to)}`, `Rang ${placeText(band.from, band.to)}`));
 }
 // "Rang k von n" inside a function, as a band when cards of that function share the index.
 function roleRankText(item, role, rInfo) {
   const all = rankBands();
   const k = all && item ? all.roleTies.get(`${role}|${item.index}`) || 1 : 1;
-  return k > 1 ? `Rank ${placeText(rInfo.rank, rInfo.rank + k - 1)} of ${nf(rInfo.total)} (${nf(k)} tied)` : `Rank ${nf(rInfo.rank)} of ${nf(rInfo.total)}`;
+  return k > 1 ? tierCopy(`Rank ${placeText(rInfo.rank, rInfo.rank + k - 1)} of ${nf(rInfo.total)} (${nf(k)} tied)`, `Rang ${placeText(rInfo.rank, rInfo.rank + k - 1)} von ${nf(rInfo.total)} (${nf(k)} gleichauf)`) : tierCopy(`Rank ${nf(rInfo.rank)} of ${nf(rInfo.total)}`, `Rang ${nf(rInfo.rank)} von ${nf(rInfo.total)}`);
 }
 // ---------- rubric v2 judgement: "Kartenverständnis (Modellurteil)" ----------
 // The field of the strength answer; absent for every commander but Chulane (nothing was rated there) and in the global view.
@@ -617,12 +624,13 @@ function understandingFigure(card) {
   }
   return understandingCache.figures.get(UNDERSTANDING_ID + card.card_id) || null;
 }
-const CONFIDENCE_SHORT = { high: "High", medium: "Medium", low: "Low" };
+const CONFIDENCE_SHORT = { high: tierCopy("High", "hoch"), medium: tierCopy("Medium", "mittel"), low: tierCopy("Low", "niedrig") };
 // The spread of one rating (T1): the band of the H range the value lies in, else the floor (Owner decision option B,
 // E17: never below ±8). A band marked geschaetzt is the audit's estimate per range ("≈"); a band at the floor is not.
 // Band, estimate and the measured sources with n/N in the tooltip.
 // Translate fixed labels within the archived audit description; quoted findings and evidence sources retain their wording.
 function archiveEvidenceText(text) {
+  if (tierIsGerman) return String(text);
   return String(text).replace(/Prüfer-Modell bezweifelt H: zu hoch/g, "Reviewer model questions H: too high")
     .replace(/Prüfer-Modell bezweifelt H: zu niedrig/g, "Reviewer model questions H: too low")
     .replace(/Prüfer-Modell: Begründung faktisch falsch/g, "Reviewer model: rationale factually incorrect")
@@ -637,9 +645,9 @@ function archiveEvidenceText(text) {
     .replace(/Lauf 1/g, "Run 1")
     .replace(/anderer Rater/g, "Different rater");
 }
-const noiseGateText = (gate) => `H differences under ${nf(gate.punkte)} points do not establish a reliable rank difference`;
+const noiseGateText = (gate) => tierCopy(`H differences under ${nf(gate.punkte)} points do not establish a reliable rank difference`, `H-Unterschiede unter ${nf(gate.punkte)} Punkten belegen keinen belastbaren Rangunterschied`);
 function spreadTitle(spread) {
-  const sources = (spread.quellen || []).map((q) => `${q.name}: ${q.kennzahl} (${q.gemessen === false ? "Estimated" : "Measured"}, n/N = ${nf(q.n)}/${nf(q.N)} ${q.bezug}; ${q.datei})`);
+  const sources = (spread.quellen || []).map((q) => `${q.name}: ${q.kennzahl} (${q.gemessen === false ? tierCopy("Estimated", "Schätzung") : tierCopy("Measured", "gemessen")}, n/N = ${nf(q.n)}/${nf(q.N)} ${q.bezug}; ${q.datei})`);
   return [`H spread: ${archiveEvidenceText(spread.text)} (${spread.art})`, ...sources].join(" · ");
 }
 function spreadBandOf(spread, wert) {
@@ -654,19 +662,19 @@ function noiseGate(field) {
 }
 function spreadNode(field, wert) {
   const spread = field && field.streuung;
-  if (!spread || !spread.kurz) return h("span", { class: "zahl-band unknown", title: "Spread not supplied" }, " ± unknown");
+  if (!spread || !spread.kurz) return h("span", { class: "zahl-band unknown", title: tierCopy("Spread not supplied", "Streuung nicht geliefert") }, tierCopy(" ± unknown", " ± unbekannt"));
   const band = spreadBandOf(spread, wert);
-  const title = band ? `${archiveEvidenceText(band.text)}: ${band.quelle} · ${spreadTitle(spread)}` : `Minimum spread · ${spreadTitle(spread)}`;
+  const title = band ? `${archiveEvidenceText(band.text)}: ${band.quelle} · ${spreadTitle(spread)}` : tierCopy(`Minimum spread · ${spreadTitle(spread)}`, `Mindeststreuung · ${spreadTitle(spread)}`);
   // "≈" marks the audit's estimate per H range: no measured interval of this card (intervall stays null)
-  return h("span", { class: band ? "zahl-band" : "zahl-band typisch", title: band ? `No interval: ${title}` : title }, ` ${band ? bandShort(band) : `min. ${spread.kurz}`}`);
+  return h("span", { class: band ? "zahl-band" : "zahl-band typisch", title: band ? tierCopy(`No interval: ${title}`, `Kein Intervall: ${title}`) : title }, ` ${band ? bandShort(band) : tierCopy(`min. ${spread.kurz}`, `mind. ${spread.kurz}`)}`);
 }
 const scoreText = (value) => StudioUI.numFlex(value, 1); // a score unrounded: 42,5 and 40, never "40,0"
 // The number of ratings of one card (always shown) and, at |ΔH| >= 15, the mark with both raw values.
 function ratingNodes(field, card) {
   const ratings = field && field.bewertungen && field.bewertungen.karten ? field.bewertungen.karten : {};
   const rating = ratings[card.card_id];
-  if (!rating) return [h("span", { class: "zahl-bewertungen unknown", title: "Rating count not supplied" }, " · Rating count unknown")];
-  const short = RATING_SHORT[rating.art] || rating.kurz || "Rating count unknown";
+  if (!rating) return [h("span", { class: "zahl-bewertungen unknown", title: tierCopy("Rating count not supplied", "Zahl der Bewertungen nicht geliefert") }, tierCopy(" · Rating count unknown", " · Bewertungen unbekannt"))];
+  const short = RATING_SHORT[rating.art] || rating.kurz || tierCopy("Rating count unknown", "Bewertungen unbekannt");
   return [
     h("span", { class: `zahl-bewertungen ${rating.art === "mittel" ? "" : "einzeln"}`.trim(), title: rating.text || short }, ` · ${short}`),
     rating.abweichung === true && typeof rating.h_f1 === "number" && typeof rating.h_r2 === "number"
@@ -687,10 +695,10 @@ function understandingExtras(card, figure) {
   return [
     spreadNode(field, figure.wert),
     ...ratingNodes(field, card),
-    said ? h("span", { class: "zahl-vertrauen", title: "Rater’s self-reported confidence" }, ` · ${CONFIDENCE_SHORT[said[1]] || said[1]}`) : null,
-    doubt ? h("span", { class: doubt.unter_rauschgate === true ? "badge pruefer-zweifel unter-rauschgate" : "badge warn pruefer-zweifel", title: `${archiveEvidenceText(doubt.text)}. ${doubt.grund}${basis}` }, archiveEvidenceText(doubt.kurz || "Reviewer model flagged uncertainty")) : null,
-    ...claimFindings.map((f) => h("span", { class: "badge warn regelclaim-befund", title: `Claim ${nf(f.index + 1)}: ${f.korrektur} (${f.quelle})` }, archiveEvidenceText(f.kurz))),
-    understandingCache.lands.has(card.card_id) ? h("span", { class: "badge laender-skala", title: field.laender_skala.text }, "Land scale") : null,
+    said ? h("span", { class: "zahl-vertrauen", title: tierCopy("Rater’s self-reported confidence", "Rater-Vertrauen (Selbstauskunft des Raters)") }, ` · ${CONFIDENCE_SHORT[said[1]] || said[1]}`) : null,
+    doubt ? h("span", { class: doubt.unter_rauschgate === true ? "badge pruefer-zweifel unter-rauschgate" : "badge warn pruefer-zweifel", title: `${archiveEvidenceText(doubt.text)}. ${doubt.grund}${basis}` }, archiveEvidenceText(doubt.kurz || tierCopy("Reviewer model flagged uncertainty", "Prüfer-Modell meldet Zweifel"))) : null,
+    ...claimFindings.map((f) => h("span", { class: "badge warn regelclaim-befund", title: tierCopy(`Claim ${nf(f.index + 1)}: ${f.korrektur} (${f.quelle})`, `Regelaussage ${nf(f.index + 1)}: ${f.korrektur} (${f.quelle})`) }, archiveEvidenceText(f.kurz))),
+    understandingCache.lands.has(card.card_id) ? h("span", { class: "badge laender-skala", title: field.laender_skala.text }, tierCopy("Land scale", "Länder-Skala")) : null,
   ];
 }
 // One compact table cell of class URTEIL through the number contract: a card without a figure is "unbekannt", never 0.
@@ -708,7 +716,7 @@ function understandingColumns() {
 function understandingHint() {
   const field = understandingField();
   if (!field) return [];
-  if (field.verfuegbar !== true) return [h("div", { id: "understanding-hint", class: "hint" }, `${UNDERSTANDING_NAME} unavailable: ${archiveEvidenceText(field.grund || "No reason supplied")}.`)];
+  if (field.verfuegbar !== true) return [h("div", { id: "understanding-hint", class: "hint" }, `${UNDERSTANDING_NAME} unavailable: ${archiveEvidenceText(field.grund || tierCopy("No reason supplied", "Keine Begründung angegeben"))}.`)];
   const origin = field.herkunft || {};
   const figures = [...StudioZahl.index(field.zahlen).values()];
   const sources = [...new Set(figures.map((f) => f.quelle))];
@@ -718,38 +726,38 @@ function understandingHint() {
   const gate = noiseGate(field);
   const spreadText = spread
     ? `Spread ${archiveEvidenceText(spread.text)}; bands by H range ${(spread.baender || []).map(bandShort).join(" / ")} (≈ = Audit A estimate, never below the floor); measured: ${measured.map((q) => `${archiveEvidenceText(q.kurzname || q.name)} n/N = ${nf(q.n)}/${nf(q.N)}`).join(", ")}${gate ? ` · ${noiseGateText(gate)}` : ""}`
-    : "Spread unknown";
+    : tierCopy("Spread unknown", "Streuung unbekannt");
   const doubt = field.pruefer_zweifel;
   const doubtText = !doubt ? "" : doubt.verfuegbar === true
-    ? ` · Reviewer model uncertainty: ${nf(doubt.n_zugeordnet)} of ${nf(doubt.n_markiert)} matched, ${nf(doubt.n_im_pool)} in the pool${typeof doubt.n_unter_rauschgate === "number" ? `, including ${nf(doubt.n_unter_rauschgate)} within the spread and unflagged` : ""}${doubt.pruefbasis ? ` (review basis ${nf(doubt.pruefbasis.n)} of ${nf(doubt.pruefbasis.N)}; no badge could mean not reviewed or no finding)` : ""}`
-    : ` · Reviewer audit unavailable: ${archiveEvidenceText(doubt.grund || "No reason supplied")}`;
+    ? ` · Reviewer model uncertainty: ${nf(doubt.n_zugeordnet)} of ${nf(doubt.n_markiert)} matched, ${nf(doubt.n_im_pool)} in the pool${typeof doubt.n_unter_rauschgate === "number" ? tierCopy(`, including ${nf(doubt.n_unter_rauschgate)} within the spread and unflagged`, `, davon ${nf(doubt.n_unter_rauschgate)} innerhalb der Streuung ohne Warnmarke`) : ""}${doubt.pruefbasis ? tierCopy(` (review basis ${nf(doubt.pruefbasis.n)} of ${nf(doubt.pruefbasis.N)}; no badge could mean not reviewed or no finding)`, ` (Prüfbasis ${nf(doubt.pruefbasis.n)} von ${nf(doubt.pruefbasis.N)}; ohne Kennzeichen heißt nicht geprüft oder ohne Befund)`) : ""}`
+    : ` · Reviewer audit unavailable: ${archiveEvidenceText(doubt.grund || tierCopy("No reason supplied", "Keine Begründung angegeben"))}`;
   const basisTitle = doubt && doubt.pruefbasis ? doubt.pruefbasis.text : "";
   const lands = field.laender_skala;
-  const landText = lands ? ` · Land scale: ${nf(lands.n_laender)} lands, T = 0 for ${nf(lands.n_t_null)}` : "";
+  const landText = lands ? tierCopy(` · Land scale: ${nf(lands.n_laender)} lands, T = 0 for ${nf(lands.n_t_null)}`, ` · Länder-Skala: ${nf(lands.n_laender)} Länder, T = 0 bei ${nf(lands.n_t_null)}`) : "";
   const ratings = field.bewertungen;
-  const runText = (run) => `${archiveEvidenceText(run.lauf)} n/N = ${run.n === null || run.n === undefined ? "Unknown" : nf(run.n)}/${nf(run.N)}`;
-  const ratingText = !ratings ? " · Rating count unknown"
+  const runText = (run) => `${archiveEvidenceText(run.lauf)} n/N = ${run.n === null || run.n === undefined ? tierCopy("Unknown", "unbekannt") : nf(run.n)}/${nf(run.N)}`;
+  const ratingText = !ratings ? tierCopy(" · Rating count unknown", " · Zahl der Bewertungen unbekannt")
     : ratings.verfuegbar === true
-      ? ` · H is the mean of 2 ratings for ${nf(ratings.n_mittel)} of ${nf(ratings.N)} cards${ratings.n_nur_erstbewertung ? `, the first rating only for ${nf(ratings.n_nur_erstbewertung)}` : ""}${ratings.n_nur_lauf_1 ? `, run 1 only for ${nf(ratings.n_nur_lauf_1)}` : ""} (${(ratings.laeufe || []).map(runText).join(", ")}; no additional adjustment); ${DEVIATION_LABEL} (|ΔH| ≥ ${nf(ratings.schwelle_abweichung)}): ${nf(ratings.n_abweichung)} of ${nf(ratings.N)}${ratings.abweichung_datensatz && typeof ratings.abweichung_datensatz.n === "number" ? ` (dataset ${nf(ratings.abweichung_datensatz.n)} of ${nf(ratings.abweichung_datensatz.N)})` : ""}`
-      : ` · H from run 1 (F1) only, mean unavailable: ${archiveEvidenceText(ratings.grund || "No reason supplied")}`;
+      ? ` · H is the mean of 2 ratings for ${nf(ratings.n_mittel)} of ${nf(ratings.N)} cards${ratings.n_nur_erstbewertung ? tierCopy(`, the first rating only for ${nf(ratings.n_nur_erstbewertung)}`, `, 1 Bewertung (nur erste) bei ${nf(ratings.n_nur_erstbewertung)}`) : ""}${ratings.n_nur_lauf_1 ? tierCopy(`, run 1 only for ${nf(ratings.n_nur_lauf_1)}`, `, nur Lauf 1 bei ${nf(ratings.n_nur_lauf_1)}`) : ""} (${(ratings.laeufe || []).map(runText).join(", ")}; no additional adjustment); ${DEVIATION_LABEL} (|ΔH| ≥ ${nf(ratings.schwelle_abweichung)}): ${nf(ratings.n_abweichung)} of ${nf(ratings.N)}${ratings.abweichung_datensatz && typeof ratings.abweichung_datensatz.n === "number" ? tierCopy(` (dataset ${nf(ratings.abweichung_datensatz.n)} of ${nf(ratings.abweichung_datensatz.N)})`, ` (Datensatz ${nf(ratings.abweichung_datensatz.n)} von ${nf(ratings.abweichung_datensatz.N)})`) : ""}`
+      : ` · H from run 1 (F1) only, mean unavailable: ${archiveEvidenceText(ratings.grund || tierCopy("No reason supplied", "Keine Begründung angegeben"))}`;
   const ratingTitle = ratings ? [ratings.text, ratings.standardfehler_hinweis, ratings.quelle].filter(Boolean).map(archiveEvidenceText).join(" · ") : "";
   const title = [UNDERSTANDING_H, ratingTitle, spread ? spreadTitle(spread) : "", doubt ? doubt.quelle : "", basisTitle, lands ? `${lands.text}; ${lands.quelle}` : ""].filter(Boolean).join(" · ");
   return [h("details", { id: "understanding-hint", class: "hint", title },
     h("summary", {},
       h("b", {}, `${UNDERSTANDING_NAME}: `),
-      `Criterion H, ${nf(field.n_bewertet)} of ${nf(field.n_gesamt)} cards rated · not strength, a tier, or a rank · Method and spread`),
+      tierCopy(`Criterion H, ${nf(field.n_bewertet)} of ${nf(field.n_gesamt)} cards rated · not strength, a tier, or a rank · Method and spread`, `Kriterium H, ${nf(field.n_bewertet)} von ${nf(field.n_gesamt)} Karten bewertet · keine Spielstärke, keine Stufe, kein Rang · Methodik & Streuung`)),
     h("div", { class: "understanding-hint-body" },
-      h("span", { class: "understanding-origin" }, `Source: ${sources.join(" | ") || "Unknown"} · Cohort: ${cohorts.join(" | ") || "Unknown"}`),
+      h("span", { class: "understanding-origin" }, `Source: ${sources.join(" | ") || tierCopy("Unknown", "unbekannt")} · Cohort: ${cohorts.join(" | ") || tierCopy("Unknown", "unbekannt")}`),
       h("span", { class: "understanding-ratings-head", title: ratingTitle }, ratingText),
       h("span", { class: "understanding-spread-head", title: spread ? spreadTitle(spread) : "" }, ` · ${spreadText}`),
-      `${doubtText}${landText} · Not validated against game outcomes; not strength, a tier, or a rank.`))];
+      tierCopy(`${doubtText}${landText} · Not validated against game outcomes; not strength, a tier, or a rank.`, `${doubtText}${landText} · nicht gegen Spielergebnisse validiert; keine Spielstärke, keine Stufe, kein Rang.`)))];
 }
 // ---------- pool view "Nutzung n/N" (Q1-b5, #1680) ----------
 // The counted spread of one card in the chosen universe as one number contract of class GEZÄHLT (zahl.js):
 // n of N decks with the universe as cohort and origin. It has no level letter: the only lettered scale of the page
 // is the strength index S to D. Below the universe minimum (min_universe) or without a counted name the share is
 // "unbekannt", never 0; a filter card of the universe gets no figure at all (the filter speaks, not the decks).
-const SPREAD_KINDS = { counted: "Counted", unknown: "Unknown", filter: "Filter card" };
+const SPREAD_KINDS = { counted: tierCopy("Counted", "gezählt"), unknown: tierCopy("Unknown", "unbekannt"), filter: tierCopy("Filter card", "Filterkarte") };
 function spreadKnown(item, universe) {
   return Boolean(item && item.matched && !item.filter_card && item.reason !== "UNIVERSE_TOO_SMALL" && !(universe && universe.below_min_universe)
     && typeof item.share === "number");
@@ -765,29 +773,29 @@ function spreadFigure(item, universe) {
   const known = spreadKnown(item, universe);
   return {
     id: `nutzung:${item.card_id}`,
-    bezeichnung: "Usage in the universe",
+    bezeichnung: tierCopy("Usage in the universe", "Nutzung im Universum"),
     wert: known ? item.share : null,
     einheit: "Anteil", // Stable StudioZahl unit; the renderer supplies the display language.
     n: item.matched && Number.isInteger(item.hits) ? item.hits : null,
     N: item.denominator,
-    bezug: "Decks (with the card / in the universe)",
+    bezug: tierCopy("Decks (with the card / in the universe)", "Decks (mit der Karte / im Universum)"),
     klasse: "GEZÄHLT",
-    kohorte: `Universe ${universe.profile}`,
-    quelle: `Universe ${universe.profile}, as of ${universe.snapshot_id}`,
+    kohorte: tierCopy(`Universe ${universe.profile}`, `Universum ${universe.profile}`),
+    quelle: tierCopy(`Universe ${universe.profile}, as of ${universe.snapshot_id}`, `Universum ${universe.profile}, Stand ${universe.snapshot_id}`),
     hinweise: [REASON_NAMES[item.reason] || item.reason, ...(universe.subset_note ? [subsetText(universe.subset_note)] : [])],
   };
 }
 function spreadCell(card) {
   const uni = state.universe;
-  if (!uni.name || !uni.spread) return neutral(NO_UNIVERSE, "Select a universe above to see counted inclusion.");
+  if (!uni.name || !uni.spread) return neutral(NO_UNIVERSE, tierCopy("Select a universe above to see counted inclusion.", "Wähle oben ein Universum, um die gezählte Verbreitung zu sehen."));
   const item = uni.spread.get(card.card_id);
-  if (!item) return neutral("Unknown", "No count is available for this card.");
+  if (!item) return neutral(tierCopy("Unknown", "unbekannt"), tierCopy("No count is available for this card.", "Keine Zählung für diese Karte."));
   return spreadBadge(item, uni.spread.universe);
 }
 function spreadBadge(item, universe) {
   const subset = universe.subset_note ? ` ${subsetText(universe.subset_note)}.` : "";
   if (item.filter_card) {
-    return neutral(FILTER_LABEL, `${FILTER_LABEL}: this universe requires the card, so every deck in the subset contains it by definition (no count or share). Universe ${universe.profile}.${subset}`);
+    return neutral(FILTER_LABEL, tierCopy(`${FILTER_LABEL}: this universe requires the card, so every deck in the subset contains it by definition (no count or share). Universe ${universe.profile}.${subset}`, `${FILTER_LABEL}: das Universum verlangt diese Karte, sie steht per Definition in jedem Deck der Teilmenge (ohne Zählung, ohne Anteil). Universum ${universe.profile}.${subset}`));
   }
   return StudioZahl.knoten(h, spreadFigure(item, universe));
 }
@@ -842,8 +850,8 @@ function activeUnderstandingHint() {
   const nodes = understandingHint();
   if (understandingV4Available() && nodes.length && state.understandingMode === "v2") {
     nodes.push(h("div", { class: "hint v4-archive-notice" },
-      "Archive view (rubric v2.1). ",
-      h("button", { type: "button", class: "chip small", onclick: () => setUnderstandingMode("v4") }, "Switch to v4.1")));
+      tierCopy("Archive view (rubric v2.1). ", "Archiv-Ansicht aktiv (Rubrik v2.1). "),
+      h("button", { type: "button", class: "chip small", onclick: () => setUnderstandingMode("v4") }, tierCopy("Switch to v4.1", "Zu v4.1 wechseln"))));
   }
   return nodes;
 }
@@ -885,7 +893,7 @@ async function ensureStage2V4(force = false) {
     u.stage2 = res;
     u.stage2Status = "ready";
   } catch (error) {
-    u.stage2 = { verfuegbar: false, anzeigen: true, grund: StudioUI.englishError(error) };
+    u.stage2 = { verfuegbar: false, anzeigen: true, grund: tierError(error) };
     u.stage2Status = "error";
   }
   if (state.tab === "bws" && state.data) render(false);
@@ -902,66 +910,66 @@ function tableColumns() {
   const spread = !compact && Boolean(state.universe.name && state.universe.spread);
   const cell = (cls, build) => (card) => h("td", { class: cls }, build(card));
   return [
-    { head: () => sortHead("Tier", "strength", "stick-1", "Tier from the Strength Index: based on usage in Commander decks, not gameplay strength. Select to sort."), cell: cell("stick-1", strengthCell) },
-    { head: () => sortHead("Card", "name", "stick-2"), cell: (card) => {
+    { head: () => sortHead(tierCopy("Tier", "Stufe"), "strength", "stick-1", tierCopy("Tier from the Strength Index: based on usage in Commander decks, not gameplay strength. Select to sort.", "Stufe aus dem Stärke-Index: Schätzung aus Nutzungsdaten in Commander-Decks, keine Spielstärke. Klick sortiert.")), cell: cell("stick-1", strengthCell) },
+    { head: () => sortHead(tierCopy("Card", "Karte"), "name", "stick-2"), cell: (card) => {
       const mark = state.marks.get(card.card_id) || {};
       return h("td", { class: "cardcell name stick-2", tabindex: "-1", "data-card-id": card.card_id, title: card.name, onclick: () => openCard(card) }, thumb(card), mark.favorite ? h("span", { class: "star" }, "★ ") : null, card.name);
     } },
     ...(commander ? activeUnderstandingColumns() : []),
-    { head: () => plainHead("Favorite / Deck"), cell: cell("acts", markButtons) },
-    ...(state.funcMode && commander ? [{ head: () => sortHead("Role rank", "rolerank", "", "Rank k of n ranked cards with the same role, using the full-pool index. Tiers remain based on the full pool."), cell: cell("", functionRankCell) }] : []),
-    ...(compact || !commander ? [] : [{ head: () => sortHead("Data coverage", "confidence", "", CONFIDENCE_TEXT), cell: cell("", datenlageCell) }]),
+    { head: () => plainHead(tierCopy("Favorite / Deck", "Favorit / Deck")), cell: cell("acts", markButtons) },
+    ...(state.funcMode && commander ? [{ head: () => sortHead(tierCopy("Role rank", "Rang in Funktion"), "rolerank", "", tierCopy("Rank k of n ranked cards with the same role, using the full-pool index. Tiers remain based on the full pool.", "Rang k von n Karten mit Stufe in der gleichen Funktion (Rolle), nach dem Index im Gesamtpool. Die Stufe bleibt die Stufe im Gesamtpool.")), cell: cell("", functionRankCell) }] : []),
+    ...(compact || !commander ? [] : [{ head: () => sortHead(tierCopy("Data coverage", "Datenlage"), "confidence", "", CONFIDENCE_TEXT), cell: cell("", datenlageCell) }]),
     ...(spread ? [{ head: () => sortHead(SPREAD_LABEL, "spread"), cell: cell("spread", spreadCell) }] : []),
-    { head: () => sortHead("MW", "mv", "num", "Mana value"), cell: (card) => h("td", { class: "num" }, StudioUI.numFlex(card.mana_value, 2)) },
-    ...(compact ? [] : [{ head: () => plainHead("Mechanics"), cell: cell("", featureBadges) }]),
+    { head: () => sortHead("MW", "mv", "num", tierCopy("Mana value", "Manawert")), cell: (card) => h("td", { class: "num" }, StudioUI.numFlex(card.mana_value, 2)) },
+    ...(compact ? [] : [{ head: () => plainHead(tierCopy("Mechanics", "Mechanik")), cell: cell("", featureBadges) }]),
     ...(compact || !(state.strength.result && state.strength.result.chulane_textfit_version)
       ? []
-      : [{ head: () => sortHead("Rules-text fit (Chulane)", "textfit", "", "Deterministic check of the card’s rules text for Chulane (Strength Index weight: 0)."), cell: cell("", textfitCell) }]),
-    { head: () => plainHead("Roles"), cell: cell("", roleBadges) },
+      : [{ head: () => sortHead(tierCopy("Rules-text fit (Chulane)", "Textfit (Chulane)"), "textfit", "", tierCopy("Deterministic check of the card’s rules text for Chulane (Strength Index weight: 0).", "Deterministische Chulane-Regeltext-Prüfung (Gewicht im Stärke-Index: 0).")), cell: cell("", textfitCell) }]),
+    { head: () => plainHead(tierCopy("Roles", "Rollen")), cell: cell("", roleBadges) },
     ...(commander
-      ? [{ head: () => sortHead("Source decks", "corpus"), cell: cell("", corpusCell) }, ...(compact ? [] : [{ head: () => sortHead("Inclusion (EDHREC)", "edhrec"), cell: cell("", edhrecCell) }])]
-      : [{ head: () => plainHead("Global popularity"), cell: (card) => {
+      ? [{ head: () => sortHead(tierCopy("Source decks", "Quelldecks"), "corpus"), cell: cell("", corpusCell) }, ...(compact ? [] : [{ head: () => sortHead(tierCopy("Inclusion (EDHREC)", "Aufnahme (EDHREC)"), "edhrec"), cell: cell("", edhrecCell) }])]
+      : [{ head: () => plainHead(tierCopy("Global popularity", "Beliebtheit (global)")), cell: (card) => {
         const rank = (layer(card, "observed_deck").items || []).find((item) => item.kind === "edhrec_rank_global");
-        return h("td", { class: "num" }, rank ? `Rank ${nf(rank.rank)}` : unknown("Unknown"));
+        return h("td", { class: "num" }, rank ? tierCopy(`Rank ${nf(rank.rank)}`, `Rang ${nf(rank.rank)}`) : unknown(tierCopy("Unknown", "unbekannt")));
       } }]),
-    ...(compact ? [] : [{ head: () => sortHead("Live games", "games"), cell: cell("", gameCell) }]),
-    ...(compact ? [] : [{ head: () => sortHead("Evidence layers", "layers"), cell: (card) => h("td", { title: card.coverage.present.map((name) => LAYER_NAMES[name]).join(", ") }, `${nf(presentCount(card))}/4`) }]),
-    ...(state.view === "deck" ? [{ head: () => plainHead("In deck"), cell: (card) => h("td", { class: "num" }, nf(state.deckCards.get(card.card_id))) }] : []),
+    ...(compact ? [] : [{ head: () => sortHead(tierCopy("Live games", "Echte Spiele"), "games"), cell: cell("", gameCell) }]),
+    ...(compact ? [] : [{ head: () => sortHead(tierCopy("Evidence layers", "Schichten"), "layers"), cell: (card) => h("td", { title: card.coverage.present.map((name) => LAYER_NAMES[name]).join(", ") }, `${nf(presentCount(card))}/4`) }]),
+    ...(state.view === "deck" ? [{ head: () => plainHead(tierCopy("In deck", "im Deck")), cell: (card) => h("td", { class: "num" }, nf(state.deckCards.get(card.card_id))) }] : []),
   ];
 }
 // A sort key whose column is not on screen (compact column set, or the function rank outside its mode) says so.
 function hiddenSortNote() {
   const key = state.sortKey, option = $("sort").selectedOptions && $("sort").selectedOptions[0];
   const label = option ? option.textContent : key;
-  if (key === "rolerank" && !state.funcMode) return `Sorted by “${label}”: only visible in the “Same role” comparison`;
+  if (key === "rolerank" && !state.funcMode) return tierCopy(`Sorted by “${label}”: only visible in the “Same role” comparison`, `Sortiert nach „${label}“: Spalte nur im Vergleich „Gleiche Funktion“ sichtbar`);
   const detailOnly = key === "confidence" || key === "spread" || key === "edhrec" || key === "games" || key === "layers" || key === "textfit";
-  if (detailOnly && state.preset === "compact") return `Sorted by “${label}” (column hidden in Compact view)`;
+  if (detailOnly && state.preset === "compact") return tierCopy(`Sorted by “${label}” (column hidden in Compact view)`, `Sortiert nach „${label}“ (Spalte im Kompakt ausgeblendet)`);
   return "";
 }
 function sortCaption() {
   const option = $("sort").selectedOptions && $("sort").selectedOptions[0];
-  return `${option ? option.textContent : state.sortKey}, ${state.sortDir > 0 ? "ascending" : "descending"}`;
+  return `${option ? option.textContent : state.sortKey}, ${state.sortDir > 0 ? tierCopy("ascending", "aufsteigend") : tierCopy("descending", "absteigend")}`;
 }
 function previewTierSummary(card) {
   if (state.view === "global") {
     const rank = (layer(card, "observed_deck").items || []).find((item) => item.kind === "edhrec_rank_global");
-    return rank ? `Global EDHREC rank ${nf(rank.rank)} (no commander-specific tier)` : "Global view (no commander-specific tier)";
+    return rank ? tierCopy(`Global EDHREC rank ${nf(rank.rank)} (no commander-specific tier)`, `Globaler EDHREC-Rang ${nf(rank.rank)} (ohne Commander-Stufe)`) : tierCopy("Global view (no commander-specific tier)", "Globale Ansicht (ohne Commander-Stufe)");
   }
   const item = strengthItem(card);
   if (!item) {
     return state.strength.status === "loading" && !state.strength.map
-      ? "Calculating Strength Index …"
-      : "No usage tier calculated.";
+      ? tierCopy("Calculating Strength Index …", "Stärke-Index wird berechnet …")
+      : tierCopy("No usage tier calculated.", "Keine Nutzungsstufe berechnet.");
   }
   if (item.tier === "N") return notRankedLabel(item);
   const counts = deckCounts(item);
-  const countSuffix = counts ? ` · ${nf(counts.n)}/${nf(counts.N)} source decks (${StudioUI.pct(counts.n / counts.N, 1)})` : "";
+  const countSuffix = counts ? tierCopy(` · ${nf(counts.n)}/${nf(counts.N)} source decks (${StudioUI.pct(counts.n / counts.N, 1)})`, ` · ${nf(counts.n)}/${nf(counts.N)} Quelldecks (${StudioUI.pct(counts.n / counts.N, 1)})`) : "";
   if (item.tier === "U") {
-    const reason = REASON_SHORT[item.reason] || "Insufficient data";
+    const reason = REASON_SHORT[item.reason] || tierCopy("Insufficient data", "Zu wenig Daten");
     const same = !reason || /^(insufficient data|zu wenig daten)$/i.test(reason);
-    return same ? `Insufficient data${countSuffix}` : `Insufficient data (${reason})${countSuffix}`;
+    return same ? tierCopy(`Insufficient data${countSuffix}`, `Zu wenig Daten${countSuffix}`) : tierCopy(`Insufficient data (${reason})${countSuffix}`, `Zu wenig Daten (${reason})${countSuffix}`);
   }
-  return `Tier ${item.tier} (Index ${StudioUI.num(item.index, 1)})${countSuffix}`;
+  return tierCopy(`Tier ${item.tier} (Index ${StudioUI.num(item.index, 1)})${countSuffix}`, `Stufe ${item.tier} (Index ${StudioUI.num(item.index, 1)})${countSuffix}`);
 }
 function hideRowPreview() {
   const box = $("preview");
@@ -1007,8 +1015,8 @@ function showRowPreview(card, event) {
     img,
     h("div", { class: "preview-meta" },
       h("div", { class: "preview-name" }, card.name),
-      h("div", { class: "preview-type" }, card.type_line || "Type unknown")));
-  const oracle = h("div", { class: "preview-oracle" }, card.text ? card.text : "No rules text.");
+      h("div", { class: "preview-type" }, card.type_line || tierCopy("Type unknown", "Unbekannter Typ"))));
+  const oracle = h("div", { class: "preview-oracle" }, card.text ? card.text : tierCopy("No rules text.", "Kein Regeltext."));
   const tier = h("div", { class: "preview-tier" }, previewTierSummary(card));
   const v4Line = typeof StudioTierlisteV4 !== "undefined" && state.view !== "global" && state.understandingV4
     ? StudioTierlisteV4.previewLine(h, card, state.understandingV4.result)
@@ -1046,7 +1054,7 @@ function cardsTable(cards) {
   const columns = tableColumns();
   const rows = cards.slice(0, state.shown).map((card) => h("tr", cardRowProps(card), columns.map((column) => column.cell(card))));
   return h("div", { class: "table-wrap" }, h("table", { id: "tier-table" },
-    h("caption", { class: "visually-hidden" }, `Tier list for ${VIEW_NAMES.commander}: ${countLine(cards.length)}, sorted by ${sortCaption()}`),
+    h("caption", { class: "visually-hidden" }, tierCopy(`Tier list for ${VIEW_NAMES.commander}: ${countLine(cards.length)}, sorted by ${sortCaption()}`, `Tierliste für ${VIEW_NAMES.commander}: ${countLine(cards.length)}, sortiert nach ${sortCaption()}`)),
     h("thead", {}, h("tr", {}, columns.map((column) => column.head()))),
     h("tbody", {}, rows)));
 }
@@ -1056,24 +1064,24 @@ function researchTable(cards) {
     const priority = card.coverage.research_priority;
     return h("tr", cardRowProps(card),
       h("td", { class: "cardcell name", tabindex: "-1", "data-card-id": card.card_id, onclick: () => openCard(card) }, thumb(card), card.name),
-      h("td", { class: "num", title: "Heuristic research order, not card strength" }, priority ? StudioUI.num(priority.score, 2) : unknown("–")),
+      h("td", { class: "num", title: tierCopy("Heuristic research order, not card strength", "Heuristik für die Reihenfolge der Recherche, keine Kartenstärke") }, priority ? StudioUI.num(priority.score, 2) : unknown("–")),
       h("td", {}, card.coverage.gap_grade ? codeNode(card.coverage.gap_grade) : unknown("–")),
       h("td", {}, needBadges(card)),
       h("td", {}, roleBadges(card)));
   });
   return h("div", { class: "table-wrap" }, h("table", {},
-    h("caption", { class: "visually-hidden" }, `Research list for ${VIEW_NAMES.commander}: cards with evidence gaps, in research priority order`),
-    h("thead", {}, h("tr", {}, ["Card", "Priority (heuristic)", "Coverage", "Missing evidence", "Roles"].map((label) => h("th", { scope: "col" }, label)))),
+    h("caption", { class: "visually-hidden" }, tierCopy(`Research list for ${VIEW_NAMES.commander}: cards with evidence gaps, in research priority order`, `Forschungsliste für ${VIEW_NAMES.commander}: Karten mit offenen Lücken, nach Forschungspriorität`)),
+    h("thead", {}, h("tr", {}, [tierCopy("Card", "Karte"), tierCopy("Priority (heuristic)", "Priorität (Heuristik)"), tierCopy("Coverage", "Abdeckung"), tierCopy("Missing evidence", "Was fehlt"), tierCopy("Roles", "Rollen")].map((label) => h("th", { scope: "col" }, label)))),
     h("tbody", {}, rows)));
 }
 // An empty table always says why (and, where it helps, what to do).
 function emptyState(cards) {
   const marked = [...state.marks.values()].some((mark) => mark.favorite);
-  if ($("f-fav").checked && !marked) return h("p", { class: "empty-note", id: "empty-note" }, "No favorites marked. Use ☆ on a card in the table to add it here.");
+  if ($("f-fav").checked && !marked) return h("p", { class: "empty-note", id: "empty-note" }, tierCopy("No favorites marked. Use ☆ on a card in the table to add it here.", "Keine Favoriten markiert. Markiere Karten in der Tabelle mit ☆, dann erscheinen sie hier."));
   const names = activeFilterNames();
   return h("div", { class: "empty-note", id: "empty-note" },
-    h("p", {}, names.length ? `No cards match the filters (${names.join(", ")}).` : "No cards in this view."),
-    names.length ? h("button", { type: "button", onclick: resetFilters }, "Reset filters") : null);
+    h("p", {}, names.length ? tierCopy(`No cards match the filters (${names.join(", ")}).`, `Keine Karte passt zu den Filtern (${names.join(", ")}).`) : tierCopy("No cards in this view.", "Keine Karte in dieser Ansicht.")),
+    names.length ? h("button", { type: "button", onclick: resetFilters }, tierCopy("Reset filters", "Filter zurücksetzen")) : null);
 }
 function resetFilters() {
   $("q").value = ""; $("type-filter").value = ""; $("role-filter").value = "";
@@ -1093,14 +1101,14 @@ function render(keepScroll = true) {
   const top = body.scrollTop, left = body.scrollLeft;
   body.replaceChildren();
   const cards = visibleCards();
-  $("count").textContent = `${countLine(cards.length)}${state.nameSorted ? " · Name matches first" : ""}`;
-  body.setAttribute("aria-label", state.tab === "research" ? "Research list" : state.tab === "bws" ? "Slot comparison (BWS)" : "Tier list: card table");
+  $("count").textContent = `${countLine(cards.length)}${state.nameSorted ? tierCopy(" · Name matches first", " · Treffer nach Name zuerst") : ""}`;
+  body.setAttribute("aria-label", state.tab === "research" ? tierCopy("Research list", "Forschungsliste") : state.tab === "bws" ? tierCopy("Slot comparison (BWS)", "Slot-Vergleich (BWS)") : tierCopy("Tier list: card table", "Tierliste: Kartentabelle"));
   const sortNote = hiddenSortNote();
   $("sort-note").textContent = sortNote;
   $("sort-note").hidden = !sortNote;
   if (state.tab === "bws" && typeof StudioTierlisteV4 !== "undefined") {
     if (state.view === "global") {
-      body.append(h("p", { class: "note" }, `Slot comparison (BWS) is only available for Chulane. Select ${VIEW_NAMES.commander}.`));
+      body.append(h("p", { class: "note" }, tierCopy(`Slot comparison (BWS) is only available for Chulane. Select ${VIEW_NAMES.commander}.`, `Der Slot-Vergleich (BWS) gilt nur für Chulane. Wähle die Ansicht ${VIEW_NAMES.commander}.`)));
       return;
     }
     ensureStage2V4();
@@ -1123,25 +1131,25 @@ function render(keepScroll = true) {
   }
   if (state.searchErrors && state.searchErrors.length) {
     body.append(h("div", { id: "search-syntax-error", class: "empty" },
-      h("b", {}, "Search syntax:"),
+      h("b", {}, tierCopy("Search syntax:", "Hinweis zur Such-Syntax:")),
       ...state.searchErrors.map((msg) => h("p", {}, msg)),
-      h("p", { class: "muted" }, "Examples: t:creature · subtype:elf · super:legendary · kw:flying · otag:ramp · mv<=2 · sol ring or mana crypt · -(t:land or mv>=4) · \"draw a card\"")));
+      h("p", { class: "muted" }, tierCopy("Examples: t:creature · subtype:elf · super:legendary · kw:flying · otag:ramp · mv<=2 · sol ring or mana crypt · -(t:land or mv>=4) · \"draw a card\"", "Beispiele: t:creature · subtype:elf · super:legendary · kw:flying · otag:ramp · mv<=2 · sol ring or mana crypt · -(t:land or mv>=4) · \"draw a card\""))));
     return;
   }
   if (state.tab === "research") {
-    if (state.view === "global") { body.append(h("p", { class: "note" }, `Research needs are calculated per commander. Select ${VIEW_NAMES.commander}.`)); return; }
+    if (state.view === "global") { body.append(h("p", { class: "note" }, tierCopy(`Research needs are calculated per commander. Select ${VIEW_NAMES.commander}.`, `Der Forschungsbedarf wird je Commander berechnet. Wähle die Ansicht ${VIEW_NAMES.commander}.`))); return; }
     const needs = [...new Set(state.data.cards.flatMap((card) => card.coverage.needs))].sort();
-    const select = h("select", { id: "need-filter", onchange: () => { state.need = select.value; render(false); } }, h("option", { value: "" }, "All gaps"), needs.map((need) => h("option", { value: need }, NEED_NAMES[need] || need)));
+    const select = h("select", { id: "need-filter", onchange: () => { state.need = select.value; render(false); } }, h("option", { value: "" }, tierCopy("All gaps", "alle Lücken")), needs.map((need) => h("option", { value: need }, NEED_NAMES[need] || need)));
     const previous = needs.includes(state.need) ? state.need : "";
     state.need = previous;
-    body.append(h("p", { class: "note" }, "Ordered by missing evidence multiplied by deck relevance. A gap does not mean a card is weak."), h("label", {}, "Gap ", select));
+    body.append(h("p", { class: "note" }, tierCopy("Ordered by missing evidence multiplied by deck relevance. A gap does not mean a card is weak.", "Reihenfolge aus fehlender Evidenz mal Deck-Relevanz. Eine Lücke ist kein schlechtes Urteil über die Karte.")), h("label", {}, tierCopy("Gap ", "Lücke "), select));
     select.value = previous;
     body.append(researchTable(cards));
     return;
   }
   if (!cards.length) { body.append(emptyState(cards)); return; }
   body.append(...activeUnderstandingHint(), cardsTable(cards));
-  if (cards.length > state.shown) body.append(h("p", {}, h("button", { type: "button", onclick: () => { state.shown += 200; render(); } }, `Show ${nf(Math.min(200, cards.length - state.shown))} more`)));
+  if (cards.length > state.shown) body.append(h("p", {}, h("button", { type: "button", onclick: () => { state.shown += 200; render(); } }, tierCopy(`Show ${nf(Math.min(200, cards.length - state.shown))} more`, `weitere ${nf(Math.min(200, cards.length - state.shown))} zeigen`))));
   if (keepScroll) { body.scrollTop = top; body.scrollLeft = left; }
 }
 
@@ -1150,48 +1158,48 @@ function render(keepScroll = true) {
 function bindingLine() {
   const binding = state.data.corpus_binding;
   if (state.view === "global" || !binding) return null;
-  const parts = [`Source decks for ${VIEW_NAMES.commander}: ${nf(binding.bound_decks)}`];
-  if (binding.other_commander_decks) parts.push(`${nf(binding.other_commander_decks)} belong to other commanders and do not count here`);
-  if (binding.unbound_decks) parts.push(`${nf(binding.unbound_decks)} have no commander assignment and are never counted`);
-  return h("div", { class: "summary" }, parts.join(" · "), binding.bound_decks ? "" : " · No source decks imported for this commander yet: no observation, not a weakness.");
+  const parts = [tierCopy(`Source decks for ${VIEW_NAMES.commander}: ${nf(binding.bound_decks)}`, `Quelldecks für ${VIEW_NAMES.commander}: ${nf(binding.bound_decks)}`)];
+  if (binding.other_commander_decks) parts.push(tierCopy(`${nf(binding.other_commander_decks)} belong to other commanders and do not count here`, `${nf(binding.other_commander_decks)} gehören zu anderen Commandern und zählen hier nicht`));
+  if (binding.unbound_decks) parts.push(tierCopy(`${nf(binding.unbound_decks)} have no commander assignment and are never counted`, `${nf(binding.unbound_decks)} ohne Commander-Zuordnung zählen nirgends`));
+  return h("div", { class: "summary" }, parts.join(" · "), binding.bound_decks ? "" : tierCopy(" · No source decks imported for this commander yet: no observation, not a weakness.", " · Für diesen Commander sind noch keine Quelldecks importiert: fehlende Beobachtung, keine Schwäche."));
 }
 // Per source: how many cards sit in which state. Every card is in exactly one column, so the row adds up to the pool.
 const STATUS_COLUMNS = {
-  PRESENT: "With evidence", ABSENT_IN_KNOWN_CORPUS: "Counted 0 (missing observation, not a weakness)", NONE_RECORDED: "Nothing recorded",
-  NOT_COLLECTED: "Source not imported yet", NOT_APPLICABLE: "Not applicable to this view",
+  PRESENT: tierCopy("With evidence", "mit Beleg"), ABSENT_IN_KNOWN_CORPUS: tierCopy("Counted 0 (missing observation, not a weakness)", "gezählt 0 (fehlende Beobachtung, keine Schwäche)"), NONE_RECORDED: tierCopy("Nothing recorded", "nichts erfasst"),
+  NOT_COLLECTED: tierCopy("Source not imported yet", "Quelle noch nicht importiert"), NOT_APPLICABLE: tierCopy("Not applicable to this view", "in dieser Ansicht nicht anwendbar"),
 };
 function layerStatusTable(status) {
   const names = ["observed_deck", "observed_game"];
   const keys = [...new Set(names.flatMap((name) => Object.keys(status[name] || {})))];
   const sum = (counts) => Object.values(counts || {}).reduce((total, n) => total + n, 0);
   return h("div", { class: "table-wrap" }, h("table", { class: "dist", id: "layer-status" },
-    h("caption", { class: "visually-hidden" }, "Cards by source and evidence coverage"),
-    h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Source"), keys.map((key) => h("th", { scope: "col", class: "num", title: key }, STATUS_COLUMNS[key] || key)), h("th", { scope: "col", class: "num" }, "Total"))),
+    h("caption", { class: "visually-hidden" }, tierCopy("Cards by source and evidence coverage", "Karten je Quelle und Beleglage")),
+    h("thead", {}, h("tr", {}, h("th", { scope: "col" }, tierCopy("Source", "Quelle")), keys.map((key) => h("th", { scope: "col", class: "num", title: key }, STATUS_COLUMNS[key] || key)), h("th", { scope: "col", class: "num" }, tierCopy("Total", "Summe")))),
     h("tbody", {}, names.map((name) => h("tr", {}, h("th", { scope: "row" }, LAYER_NAMES[name]), keys.map((key) => h("td", { class: "num" }, nf((status[name] || {})[key] || 0))), h("td", { class: "num" }, nf(sum(status[name]))))))));
 }
 function roleGapLine() {
   const { decksCounted, gaps } = openRoleGaps();
   if (!gaps.length) return null;
-  const shown = gaps.slice(0, 6).map((g) => `${roleName(g.role)} (deck ${nf(g.deckCount)} vs. Korpus p25–p75: ${StudioUI.numFlex(g.p25, 1)}–${StudioUI.numFlex(g.p75, 1)})`);
-  const more = gaps.length > 6 ? ` · +${nf(gaps.length - 6)} more` : "";
-  return h("p", { id: "role-gap-line", class: "rule" }, `Role gaps (deck vs. corpus, N = ${nf(decksCounted)} decks): ${shown.join(", ")}${more}`);
+  const shown = gaps.slice(0, 6).map((g) => tierCopy(`${roleName(g.role)} (deck ${nf(g.deckCount)} vs. Korpus p25–p75: ${StudioUI.numFlex(g.p25, 1)}–${StudioUI.numFlex(g.p75, 1)})`, `${roleName(g.role)} (Deck ${nf(g.deckCount)} vs. Korpus p25–p75: ${StudioUI.numFlex(g.p25, 1)}–${StudioUI.numFlex(g.p75, 1)})`));
+  const more = gaps.length > 6 ? tierCopy(` · +${nf(gaps.length - 6)} more`, ` · +${nf(gaps.length - 6)} weitere`) : "";
+  return h("p", { id: "role-gap-line", class: "rule" }, tierCopy(`Role gaps (deck vs. corpus, N = ${nf(decksCounted)} decks): ${shown.join(", ")}${more}`, `Offener Bedarf (Deck vs. Korpus, N = ${nf(decksCounted)} Decks): ${shown.join(", ")}${more}`));
 }
 function renderNotice() {
   const summary = state.data.summary, policy = state.data.tier_policy;
   const status = summary.layer_status;
   const inDeckCount = state.data.cards.filter((card) => state.deckCards.has(card.card_id)).length;
   const viewSummary = state.view === "deck"
-    ? `${nf(inDeckCount)} in the deck out of ${nf(summary.cards)} legal cards. `
-    : `Card pool for this view: ${nf(summary.cards)} cards. `;
+    ? tierCopy(`${nf(inDeckCount)} in the deck out of ${nf(summary.cards)} legal cards. `, `${nf(inDeckCount)} im Deck von ${nf(summary.cards)} legalen Karten. `)
+    : tierCopy(`Card pool for this view: ${nf(summary.cards)} cards. `, `Kartenpool dieser Ansicht: ${nf(summary.cards)} Karten. `);
   $("notice").replaceChildren(
     h("details", { id: "tier-explain", class: "explain", title: `${policy.version}: ${policy.rule}` },
-      h("summary", {}, "What do the tiers mean?"),
+      h("summary", {}, tierCopy("What do the tiers mean?", "Was bedeuten die Stufen?")),
       h("p", {}, h("b", {}, `${INDEX_HEADING}: `), INDEX_TEXT),
       h("p", {}, h("b", {}, `${OUTCOME_HEADING}: `), OUTCOME_TEXT)),
-    h("div", { class: "summary" }, viewSummary, "Each card is in exactly one column per source. The total is the size of the card pool."),
+    h("div", { class: "summary" }, viewSummary, tierCopy("Each card is in exactly one column per source. The total is the size of the card pool.", "Jede Karte steht je Quelle in genau einer Spalte; die Summe ist die Zahl der Karten im Pool.")),
     layerStatusTable(status),
     ...[bindingLine(), roleGapLine()].filter(Boolean));
-  $("tier-pill").textContent = "Tiers: estimated from usage · Game outcomes: not rated";
+  $("tier-pill").textContent = tierCopy("Tiers: estimated from usage · Game outcomes: not rated", "Stufen: Schätzung aus Nutzungsdaten · Ergebnis aus Partien: Unbewertet");
   updateMethodHint();
 }
 
@@ -1205,38 +1213,38 @@ function drawer(card) {
   const fact = layer(card, "fact");
   const tf = textfitOf(card);
   const tfNodes = tf ? [
-    h("p", {}, `Chulane rules-text fit (${tf.version}, Strength Index weight: ${nf(tf.weight_in_index)}): ${nf(tf.matched_count)}/${nf(tf.total_rules)} rules matched`),
+    h("p", {}, tierCopy(`Chulane rules-text fit (${tf.version}, Strength Index weight: ${nf(tf.weight_in_index)}): ${nf(tf.matched_count)}/${nf(tf.total_rules)} rules matched`, `Chulane-Textfit (${tf.version}, Gewicht im Stärke-Index: ${nf(tf.weight_in_index)}): ${nf(tf.matched_count)}/${nf(tf.total_rules)} Regeln erfüllt`)),
     tf.matches && tf.matches.length
-      ? table(["Rule", "Evidence / phrase"], tf.matches.map((m) => [textFitLabel(m), h("span", { class: "rule" }, m.matched_phrase)]))
-      : h("p", { class: "rule" }, "No Chulane rules-text fit rules matched."),
-    ...(tf.foreign_trigger ? [h("p", { class: "rule" }, `Triggers when another permanent enters (not counted as its own ETB): ${tf.foreign_phrase || "–"}`)] : []),
+      ? table([tierCopy("Rule", "Regel"), tierCopy("Evidence / phrase", "Beleg / Textstelle")], tf.matches.map((m) => [textFitLabel(m), h("span", { class: "rule" }, m.matched_phrase)]))
+      : h("p", { class: "rule" }, tierCopy("No Chulane rules-text fit rules matched.", "Keine Regel zum Chulane-Text-Fit hat gepasst.")),
+    ...(tf.foreign_trigger ? [h("p", { class: "rule" }, tierCopy(`Triggers when another permanent enters (not counted as its own ETB): ${tf.foreign_phrase || "–"}`, `Fremd-ETB-Trigger (nicht als eigener ETB gezählt): ${tf.foreign_phrase || "–"}`))] : []),
   ] : [];
   const { decksCounted: gapDecks, gaps } = openRoleGaps();
   const cardRoleSet = new Set(cardRoles(card));
   const matchedGaps = !state.deckCards.has(card.card_id) ? gaps.filter((g) => cardRoleSet.has(g.role)) : [];
   const gapNodes = matchedGaps.length
-    ? [h("p", { class: "rule" }, `Fills a deck role gap (N = ${nf(gapDecks)} decks): ${matchedGaps.map((g) => `${roleName(g.role)} (deck ${nf(g.deckCount)} vs. p25–p75: ${StudioUI.numFlex(g.p25, 1)}–${StudioUI.numFlex(g.p75, 1)})`).join(", ")}`)]
+    ? [h("p", { class: "rule" }, `Fills a deck role gap (N = ${nf(gapDecks)} decks): ${matchedGaps.map((g) => tierCopy(`${roleName(g.role)} (deck ${nf(g.deckCount)} vs. p25–p75: ${StudioUI.numFlex(g.p25, 1)}–${StudioUI.numFlex(g.p75, 1)})`, `${roleName(g.role)} (Deck ${nf(g.deckCount)} vs. p25–p75: ${StudioUI.numFlex(g.p25, 1)}–${StudioUI.numFlex(g.p75, 1)})`)).join(", ")}`)]
     : [];
   box.push(h("div", { class: "layer" }, heading("fact", fact.status),
-    h("p", {}, `Mana value ${StudioUI.numFlex(fact.mana_value, 2)} · ${fact.type_line} · Facts from: ${fact.fact_source} · Rules as of ${fact.rules_version}`),
-    table(["Feature", "Present", "Rule"], fact.features.map((f) => [FEATURE_NAMES[f.feature] || f.feature, f.holds ? "Yes" : "No", h("span", { class: "rule" }, f.rule)])),
+    h("p", {}, tierCopy(`Mana value ${StudioUI.numFlex(fact.mana_value, 2)} · ${fact.type_line} · Facts from: ${fact.fact_source} · Rules as of ${fact.rules_version}`, `Manawert ${StudioUI.numFlex(fact.mana_value, 2)} · ${fact.type_line} · Quelle der Fakten: ${fact.fact_source} · Regelstand ${fact.rules_version}`)),
+    table([tierCopy("Feature", "Merkmal"), tierCopy("Present", "trifft zu"), tierCopy("Rule", "Regel")], fact.features.map((f) => [FEATURE_NAMES[f.feature] || f.feature, f.holds ? tierCopy("Yes", "ja") : tierCopy("No", "nein"), h("span", { class: "rule" }, f.rule)])),
     ...tfNodes,
     ...gapNodes,
-    h("p", {}, "Roles and their sources (Tagger roles are community classifications):"),
-    fact.roles.length ? fact.roles.map((c) => h("span", { class: "badge", title: [c.original_tag, c.mapping_rule].filter(Boolean).join(" · ") }, `${roleName(c.role)} · ${ORIGIN_NAMES[c.origin] || c.origin}`)) : unknown("No recorded role")));
+    h("p", {}, tierCopy("Roles and their sources (Tagger roles are community classifications):", "Rollen mit Herkunft (Tagger-Rollen sind Community-Einordnungen):")),
+    fact.roles.length ? fact.roles.map((c) => h("span", { class: "badge", title: [c.original_tag, c.mapping_rule].filter(Boolean).join(" · ") }, `${roleName(c.role)} · ${ORIGIN_NAMES[c.origin] || c.origin}`)) : unknown(tierCopy("No recorded role", "keine Rolle erfasst"))));
 
   const deck = layer(card, "observed_deck");
   const corpus = (deck.items || []).filter((item) => item.kind === "corpus");
   const rank = (deck.items || []).find((item) => item.kind === "edhrec_rank_global");
   const deckBox = h("div", { class: "layer" }, heading("observed_deck", deck.status));
-  if (rank) deckBox.append(h("p", {}, `Global popularity (Scryfall, EDHREC rank): ${nf(rank.rank)}. Lower ranks mean higher popularity, not greater strength.`));
-  if (corpus.length) deckBox.append(h("p", {}, "Source decks by group, each with its own denominator. Groups overlap and must not be added together."), table(["Group", "Decks with card", "of", "Share", ""], corpus.map((item) => { const known = item.decks_known !== false && item.decks !== null; return [cohortName(item.cohort), known ? nf(item.decks) : unknown(), nf(item.of), known ? pct(item.decks, item.of) : unknown("–"), item.small_denominator ? h("span", { class: "badge warn" }, "n < 30") : ""]; })));
+  if (rank) deckBox.append(h("p", {}, tierCopy(`Global popularity (Scryfall, EDHREC rank): ${nf(rank.rank)}. Lower ranks mean higher popularity, not greater strength.`, `Globale Beliebtheit (Scryfall, EDHREC-Rang): ${nf(rank.rank)}. Niedriger ist beliebter. Das ist kein Stärkemaß.`)));
+  if (corpus.length) deckBox.append(h("p", {}, tierCopy("Source decks by group, each with its own denominator. Groups overlap and must not be added together.", "Quelldecks nach Gruppe, jeweils mit eigenem Nenner. Die Gruppen überlappen: nie addieren.")), table([tierCopy("Group", "Gruppe"), tierCopy("Decks with card", "Decks mit Karte"), tierCopy("of", "von"), tierCopy("Share", "Anteil"), ""], corpus.map((item) => { const known = item.decks_known !== false && item.decks !== null; return [cohortName(item.cohort), known ? nf(item.decks) : unknown(), nf(item.of), known ? pct(item.decks, item.of) : unknown("–"), item.small_denominator ? h("span", { class: "badge warn" }, "n < 30") : ""]; })));
   if (deck.edhrec_rows && deck.edhrec_rows.length) {
-    deckBox.append(h("p", {}, "EDHREC observations. Inclusion, lift, and synergy are different measures and must not be combined."), table(["View", "Metric", "Value", "Decks / denominator", "As of", "Data class"], deck.edhrec_rows.map((row) => [cohortName(row.cohort), METRIC_NAMES[row.metric] || row.metric, row.value === null ? unknown() : StudioUI.numFlex(row.value, 4), row.denominator_known ? `${row.numerator !== null && row.numerator !== undefined ? nf(row.numerator) : "?"}/${nf(row.denominator)}${row.small_denominator ? " (n < 30)" : ""}` : unknown("Denominator unknown"), row.snapshot_known ? row.snapshot : unknown("Date unknown"), codeNode(row.data_class)])));
+    deckBox.append(h("p", {}, tierCopy("EDHREC observations. Inclusion, lift, and synergy are different measures and must not be combined.", "EDHREC-Beobachtungen. Inclusion, Lift und Synergy sind verschiedene Maße und nie ein gemeinsamer Wert.")), table([tierCopy("View", "Ansicht"), tierCopy("Metric", "Maß"), tierCopy("Value", "Wert"), tierCopy("Decks / denominator", "Decks/Nenner"), tierCopy("As of", "Stand"), tierCopy("Data class", "Datenklasse")], deck.edhrec_rows.map((row) => [cohortName(row.cohort), METRIC_NAMES[row.metric] || row.metric, row.value === null ? unknown() : StudioUI.numFlex(row.value, 4), row.denominator_known ? `${row.numerator !== null && row.numerator !== undefined ? nf(row.numerator) : "?"}/${nf(row.denominator)}${row.small_denominator ? " (n < 30)" : ""}` : unknown(tierCopy("Denominator unknown", "Nenner unbekannt")), row.snapshot_known ? row.snapshot : unknown(tierCopy("Date unknown", "Zeit unbekannt")), codeNode(row.data_class)])));
   } else if (state.view !== "global") {
-    deckBox.append(h("p", {}, "No EDHREC observations for this card."));
+    deckBox.append(h("p", {}, tierCopy("No EDHREC observations for this card.", "Keine EDHREC-Beobachtung für diese Karte.")));
   }
-  if (state.view === "global" && !rank) deckBox.append(h("p", {}, "No commander-independent deck source has been imported for the global view."));
+  if (state.view === "global" && !rank) deckBox.append(h("p", {}, tierCopy("No commander-independent deck source has been imported for the global view.", "Für die globale Ansicht ist noch keine commanderunabhängige Deck-Quelle importiert.")));
   box.push(deckBox);
 
   const game = layer(card, "observed_game");
@@ -1244,46 +1252,46 @@ function drawer(card) {
   const val = (x, suffix = "", digits = 2) => (x === null || x === undefined ? unknown() : `${typeof x === "number" ? StudioUI.numFlex(x, digits) : x}${suffix}`);
   box.push(h("div", { class: "layer" }, heading("observed_game", game.status), h("p", {}, GAME_NOTES[game.status] || game.note),
     atlas && game.status === "PRESENT" ? [
-      h("p", {}, `Source: Playgroup.gg Card Atlas (CC BY 4.0). Population: all commanders, Playgroup live games only.`),
-      table(["Measurement", "Value"], [
-        ["Brought (games)", val(atlas.times_brought, "", 0)],
-        ["Live inclusion", val(atlas.live_inclusion_pct, " %")],
-        ["Median turn of first cast", val(atlas.median_cast_turn)],
-        ["Win rate when cast", val(atlas.winrate_when_cast_pct, " %")],
-        ["Difference: cast vs. left in library", val(atlas.observed_winrate_gap_pp, " pp")],
-        ["95% interval for the difference", atlas.ci_95_lower_pp === null || atlas.ci_95_upper_pp === null ? unknown() : `${StudioUI.numFlex(atlas.ci_95_lower_pp, 2)} to ${StudioUI.numFlex(atlas.ci_95_upper_pp, 2)} pp`],
-        ["Sample", atlas.insufficient_sample ? h("span", { class: "badge warn" }, "Too small") : "Sufficient according to the import"],
+      h("p", {}, tierCopy(`Source: Playgroup.gg Card Atlas (CC BY 4.0). Population: all commanders, Playgroup live games only.`, `Quelle: Playgroup.gg Card Atlas (CC BY 4.0). Grundgesamtheit: alle Commander, nur Playgroup-Live-Partien.`)),
+      table([tierCopy("Measurement", "Messwert"), tierCopy("Value", "Wert")], [
+        [tierCopy("Brought (games)", "Mitgebracht (Partien)"), val(atlas.times_brought, "", 0)],
+        [tierCopy("Live inclusion", "Live-Inclusion"), val(atlas.live_inclusion_pct, " %")],
+        [tierCopy("Median turn of first cast", "Median Zug des ersten Wirkens"), val(atlas.median_cast_turn)],
+        [tierCopy("Win rate when cast", "Siegrate, wenn gewirkt"), val(atlas.winrate_when_cast_pct, " %")],
+        [tierCopy("Difference: cast vs. left in library", "Differenz gewirkt gegen Bibliothek"), val(atlas.observed_winrate_gap_pp, tierCopy(" pp", " Pp"))],
+        [tierCopy("95% interval for the difference", "95-%-Intervall der Differenz"), atlas.ci_95_lower_pp === null || atlas.ci_95_upper_pp === null ? unknown() : tierCopy(`${StudioUI.numFlex(atlas.ci_95_lower_pp, 2)} to ${StudioUI.numFlex(atlas.ci_95_upper_pp, 2)} pp`, `${StudioUI.numFlex(atlas.ci_95_lower_pp, 2)} bis ${StudioUI.numFlex(atlas.ci_95_upper_pp, 2)} Pp`)],
+        [tierCopy("Sample", "Stichprobe"), atlas.insufficient_sample ? h("span", { class: "badge warn" }, tierCopy("Too small", "zu klein")) : tierCopy("Sufficient according to the import", "ausreichend laut Import")],
       ]),
-      h("p", {}, "The difference compares games where the card was cast with games where it stayed in the library. Players who can cast it are often already doing better. This is not proof of card strength."),
+      h("p", {}, tierCopy("The difference compares games where the card was cast with games where it stayed in the library. Players who can cast it are often already doing better. This is not proof of card strength.", "Die Differenz vergleicht Partien, in denen die Karte gewirkt wurde, mit Partien, in denen sie in der Bibliothek blieb. Wer eine Karte wirken kann, steht oft schon besser da. Das ist kein Beweis für Kartenstärke.")),
     ] : null));
   const combo = layer(card, "combo_verified");
-  box.push(h("div", { class: "layer" }, heading("combo_verified", combo.status), combo.note ? h("p", {}, "A listed combo is neither evidence of strength nor a passing engine test.") : null));
+  box.push(h("div", { class: "layer" }, heading("combo_verified", combo.status), combo.note ? h("p", {}, tierCopy("A listed combo is neither evidence of strength nor a passing engine test.", "Eine gelistete Kombo ist kein Beleg für Stärke und kein bestandener Engine-Test.")) : null));
   const sim = layer(card, "simulated_result");
   const simGroups = sim.groups || [];
   box.push(h("div", { class: "layer" }, heading("simulated_result", sim.status),
-    simGroups.length ? h("p", {}, `${nf(simGroups.length)} ${simGroups.length === 1 ? "Group" : "Groups"} by opponent lineup and table size, counted separately. Runs against different tables are never combined. Runs without a recorded lineup appear under “Opponent lineup unknown”. Simulated results are never combined with live games.`) : null,
-    ...simGroups.map((g) => h("p", {}, h("b", {}, opponentLineupText(g.label)), `: ${nf(g.runs)} runs, cast after being offered in ${nf(g.games_cast_after_offer)} of ${nf(g.games_offered)} games (${nf(g.cast_count)} casts). `, g.zahl ? StudioZahl.knoten(h, g.zahl) : null))));
+    simGroups.length ? h("p", {}, `${nf(simGroups.length)} ${simGroups.length === 1 ? tierCopy("Group", "Gruppe") : tierCopy("Groups", "Gruppen")} by opponent lineup and table size, counted separately. Runs against different tables are never combined. Runs without a recorded lineup appear under “Opponent lineup unknown”. Simulated results are never combined with live games.`) : null,
+    ...simGroups.map((g) => h("p", {}, h("b", {}, opponentLineupText(g.label)), tierCopy(`: ${nf(g.runs)} runs, cast after being offered in ${nf(g.games_cast_after_offer)} of ${nf(g.games_offered)} games (${nf(g.cast_count)} casts). `, `: ${nf(g.runs)} Läufe, nach einem Angebot in ${nf(g.games_cast_after_offer)} von ${nf(g.games_offered)} Partien gewirkt (${nf(g.cast_count)} gewirkte Zauber). `), g.zahl ? StudioZahl.knoten(h, g.zahl) : null))));
 
   const cov = card.coverage;
-  box.push(h("div", { class: "layer" }, h("h3", {}, "Coverage and research needs"),
-    h("p", {}, `Available: ${cov.present.map((name) => LAYER_NAMES[name]).join(", ") || "None"}.`),
-    cov.needs.length ? h("div", {}, needBadges(card)) : h("p", {}, "No open gaps."),
-    cov.gap_grade ? h("p", {}, `Gap class: ${codeLabel(cov.gap_grade)}. Research priority (heuristic, not card strength): ${StudioUI.num(cov.research_priority.score, 2)}${cov.research_priority.long_tail ? ", long-tail candidate" : ""}.`) : null));
+  box.push(h("div", { class: "layer" }, h("h3", {}, tierCopy("Coverage and research needs", "Abdeckung und Forschungsbedarf")),
+    h("p", {}, `Available: ${cov.present.map((name) => LAYER_NAMES[name]).join(", ") || tierCopy("None", "nichts")}.`),
+    cov.needs.length ? h("div", {}, needBadges(card)) : h("p", {}, tierCopy("No open gaps.", "Keine offene Lücke.")),
+    cov.gap_grade ? h("p", {}, `Gap class: ${codeLabel(cov.gap_grade)}. Research priority (heuristic, not card strength): ${StudioUI.num(cov.research_priority.score, 2)}${cov.research_priority.long_tail ? tierCopy(", long-tail candidate", ", Long-Tail-Kandidat") : ""}.`) : null));
   return box;
 }
 function strengthBox(card) {
   const item = strengthItem(card);
   const label = item && item.tier === "N" ? notRankedLabel(item) : item && item.tier === "U" ? UNKNOWN_TIER : null;
   const box = h("div", { class: "layer" }, h("h3", {}, INDEX_HEADING,
-    item ? (label !== null ? neutral(label, STRENGTH_NOTE) : tierBadge(item.tier, StudioUI.num(item.index, 1), "Estimated from usage")) : null),
+    item ? (label !== null ? neutral(label, STRENGTH_NOTE) : tierBadge(item.tier, StudioUI.num(item.index, 1), tierCopy("Estimated from usage", "Schätzung aus Nutzungsdaten"))) : null),
     h("p", {}, STRENGTH_NOTE));
-  if (!item) { box.append(h("p", {}, state.view === "global" ? "The index is calculated separately for each commander." : "No calculation is available for this card.")); return box; }
+  if (!item) { box.append(h("p", {}, state.view === "global" ? tierCopy("The index is calculated separately for each commander.", "Der Index wird je Commander berechnet.") : tierCopy("No calculation is available for this card.", "Für diese Karte liegt keine Berechnung vor."))); return box; }
   if (item.tier === "N") {
     const reasonText = item.reason === "NOT_RANKED_COMMANDER"
-      ? "The commander is not assigned a tier or a rank. The “Rank commanders and basic lands” setting changes that."
+      ? tierCopy("The commander is not assigned a tier or a rank. The “Rank commanders and basic lands” setting changes that.", "der Commander bekommt keine Stufe und nimmt keinem Rang einen Platz weg. Die Einstellung „Commander und Standardländer bewerten“ ändert das.")
       : item.reason === "NOT_RANKED_OTHER_COMMANDER"
-      ? "A card that is itself a Studio commander is not assigned a tier or a rank. The “Rank other commander cards in the pool” setting changes that."
-      : "A basic land is not assigned a tier or a rank. The “Rank commanders and basic lands” setting changes that.";
+      ? tierCopy("A card that is itself a Studio commander is not assigned a tier or a rank. The “Rank other commander cards in the pool” setting changes that.", "eine Karte, die im Studio selbst ein Commander ist, bekommt keine Stufe und nimmt keinem Rang einen Platz weg. Die Einstellung „Andere Commander-Karten im Pool ranken“ ändert das.")
+      : tierCopy("A basic land is not assigned a tier or a rank. The “Rank commanders and basic lands” setting changes that.", "ein Standardland bekommt keine Stufe und nimmt keinem Rang einen Platz weg. Die Einstellung „Commander und Standardländer bewerten“ ändert das.");
     box.append(h("p", {}, `${notRankedLabel(item)}: ${reasonText}`));
   } else {
     const reasonText = item.reason === "NO_COMMANDER_SIGNAL"
@@ -1291,16 +1299,16 @@ function strengthBox(card) {
       : item.reason === "ZERO_COUNT_ONLY"
       ? `Insufficient data for a tier: the only evidence for this commander is counted zeros (${REASON_SHORT[item.reason]}). See “Tier when all counts are zero”.`
       : item.reason === "NO_POSITIVE_WEIGHT"
-      ? "All signal weights are 0. The index is not calculated without a positive weight."
+      ? tierCopy("All signal weights are 0. The index is not calculated without a positive weight.", "Alle Signalgewichte stehen auf 0: ohne positives Gewicht wird kein Index berechnet.")
       : item.reason === "NO_SOURCE_FOR_COMMANDER"
-      ? "No weighted signal has a value in this commander’s pool."
-      : "Insufficient data for a tier. This says nothing about the card’s strength.";
-    box.append(h("p", {}, `Data coverage ${StudioUI.num(100 * item.coverage, 0)} % (weight of signals with a value, out of all weighted signals). ${item.tier === "U" ? reasonText : ""}`));
+      ? tierCopy("No weighted signal has a value in this commander’s pool.", "Für diesen Commander liegt bei keinem gewichteten Signal ein Wert im Pool vor.")
+      : tierCopy("Insufficient data for a tier. This says nothing about the card’s strength.", "Zu wenig Daten für eine Stufe: das sagt nichts über die Stärke der Karte.");
+    box.append(h("p", {}, tierCopy(`Data coverage ${StudioUI.num(100 * item.coverage, 0)} % (weight of signals with a value, out of all weighted signals). ${item.tier === "U" ? reasonText : ""}`, `Datenlage ${StudioUI.num(100 * item.coverage, 0)} % (Gewicht der Signale mit Wert an allen gewichteten). ${item.tier === "U" ? reasonText : ""}`)));
   }
   const used = state.strength.result && state.strength.result.universe_choice;
-  if (used && used.kind !== "none") box.append(h("p", { class: "rule" }, `Decklist universe: ${universeLine(used)}`));
+  if (used && used.kind !== "none") box.append(h("p", { class: "rule" }, tierCopy(`Decklist universe: ${universeLine(used)}`, `Decklisten-Universum: ${universeLine(used)}`)));
   const universe = state.strength.result && state.strength.result.universe;
-  if (universe && universe.subset_note) box.append(h("p", { class: "rule" }, `Decklist universe ${universe.profile}: ${nf(universe.denominator)} decks. ${subsetText(universe.subset_note)}.`));
+  if (universe && universe.subset_note) box.append(h("p", { class: "rule" }, tierCopy(`Decklist universe ${universe.profile}: ${nf(universe.denominator)} decks. ${subsetText(universe.subset_note)}.`, `Decklisten-Universum ${universe.profile}: ${nf(universe.denominator)} Decks. ${subsetText(universe.subset_note)}.`)));
   box.append(...strengthDetail(item));
   return box;
 }
@@ -1308,32 +1316,32 @@ function strengthBox(card) {
 // weight, status and data class.
 function signalRow(c) {
   const [text, kind, raw] = componentStatus(c);
-  const score = c.percentile === null ? unknown("–") : `${StudioUI.num(100 * c.percentile, 1)}${c.group_fallback ? " (ranked in entire pool: group too small)" : c.group ? ` (group ${groupLabel(c.group)}${c.group_size ? `, ${nf(c.group_size)}` : ""})` : ""}`;
+  const score = c.percentile === null ? unknown("–") : `${StudioUI.num(100 * c.percentile, 1)}${c.group_fallback ? tierCopy(" (ranked in entire pool: group too small)", " (Rang im ganzen Pool (Gruppe zu klein))") : c.group ? tierCopy(` (group ${groupLabel(c.group)}${c.group_size ? `, ${nf(c.group_size)}` : ""})`, ` (Gruppe ${groupLabel(c.group)}${c.group_size ? `, ${nf(c.group_size)}` : ""})`) : ""}`;
   const requested = state.strength.result && state.strength.result.settings.weights[c.component];
-  const weightText = requested !== undefined && Math.abs(requested - c.weight) > 1e-9 ? `${StudioUI.numFlex(c.weight, 2)} (requested ${StudioUI.numFlex(requested, 2)})` : `${StudioUI.numFlex(c.weight, 2)}`;
+  const weightText = requested !== undefined && Math.abs(requested - c.weight) > 1e-9 ? tierCopy(`${StudioUI.numFlex(c.weight, 2)} (requested ${StudioUI.numFlex(requested, 2)})`, `${StudioUI.numFlex(c.weight, 2)} (angefragt ${StudioUI.numFlex(requested, 2)})`) : `${StudioUI.numFlex(c.weight, 2)}`;
   const counted = c.denominator ? (c.numerator === null || c.numerator === undefined ? `n = ${nf(c.denominator)}` : `${nf(c.numerator)}/${nf(c.denominator)}`) : unknown("–");
   return [h("span", { title: c.signal }, signalLabel(c.component, c.label)), c.value === null ? unknown() : StudioUI.numSig(c.value, 4), counted, score, weightText, h("span", { class: `badge ${kind}`, title: raw }, text), codeNode(c.data_class), c.note ? h("span", { class: "rule" }, componentNote(c)) : ""];
 }
 function componentNote(component) {
   const { reason, note } = component;
   const byReason = {
-    NOT_LISTED: "Not listed by source (missing observation, not a weakness)",
-    VALUE_UNKNOWN: "The source provides no value (unknown, not zero)",
-    NEGATIVE_NEUTRAL: "Negative synergy (< 0) is neutral, not a penalty",
-    MISSING_AS_LOWEST: "Not listed, counted at the lowest rank (setting)",
-    ZERO_COUNT: "The fully counted corpus includes no deck with this card. This is a counted observation, not missing data.",
-    FILTER_CARD: "Every deck in the subset contains this filter card by definition. It has no value and is not ranked.",
+    NOT_LISTED: tierCopy("Not listed by source (missing observation, not a weakness)", "Von der Quelle nicht aufgeführt (fehlende Beobachtung, keine Schwäche)"),
+    VALUE_UNKNOWN: tierCopy("The source provides no value (unknown, not zero)", "Die Quelle liefert keinen Wert (unbekannt, nicht null)"),
+    NEGATIVE_NEUTRAL: tierCopy("Negative synergy (< 0) is neutral, not a penalty", "Negative Synergie (< 0) ist neutral und kein Abzug"),
+    MISSING_AS_LOWEST: tierCopy("Not listed, counted at the lowest rank (setting)", "Nicht aufgeführt, als niedrigster Rang gezählt (Einstellung)"),
+    ZERO_COUNT: tierCopy("The fully counted corpus includes no deck with this card. This is a counted observation, not missing data.", "Der vollständig gezählte Korpus enthält kein Deck mit dieser Karte. Das ist eine gezählte Beobachtung, kein fehlender Wert."),
+    FILTER_CARD: tierCopy("Every deck in the subset contains this filter card by definition. It has no value and is not ranked.", "Jedes Deck der Teilmenge enthält diese Filterkarte per Definition. Sie hat keinen Wert und keinen Rang."),
   };
   if (reason === "BELOW_MIN_DENOMINATOR") {
     const limits = /^Nenner (\d+) liegt unter dem Mindest-Nenner (\d+)/.exec(note);
-    if (limits) return `Denominator ${nf(Number(limits[1]))} is below the minimum ${nf(Number(limits[2]))}; the signal is not used.`;
+    if (limits) return tierCopy(`Denominator ${nf(Number(limits[1]))} is below the minimum ${nf(Number(limits[2]))}; the signal is not used.`, `Nenner ${nf(Number(limits[1]))} liegt unter dem Mindest-Nenner ${nf(Number(limits[2]))}; das Signal wird nicht verwendet.`);
   }
   if (component.group_fallback) return note.includes("Keine Funktion bekannt")
-    ? "No recorded role; ranked in the entire pool."
-    : "Comparison group too small; ranked in the entire pool.";
+    ? tierCopy("No recorded role; ranked in the entire pool.", "Keine Funktion bekannt; im Gesamtpool eingestuft.")
+    : tierCopy("Comparison group too small; ranked in the entire pool.", "Vergleichsgruppe zu klein; im Gesamtpool eingestuft.");
   return byReason[reason] || CODE_NAMES[reason] || note;
 }
-const SIGNAL_HEADS = ["Signal", "Raw value", "Numerator / denominator", "Score (0 to 100)", "Effective weight", "Status", "Data class", "Note"];
+const SIGNAL_HEADS = ["Signal", tierCopy("Raw value", "Rohwert"), tierCopy("Numerator / denominator", "Zähler/Nenner"), tierCopy("Score (0 to 100)", "Score 0 bis 100"), tierCopy("Effective weight", "Gewicht (wirksam)"), "Status", tierCopy("Data class", "Datenklasse"), tierCopy("Note", "Hinweis")];
 function strengthDetail(item) {
   // Q1-b4 (#1679, E15 Q1): the index has no rubric v1 and no simulation component any more; every row is a
   // usage signal (rubric v2 is the separate column "Kartenverständnis (Modellurteil)", never a component).
@@ -1341,78 +1349,78 @@ function strengthDetail(item) {
   const out = [];
   if (item.confidence !== null && item.confidence !== undefined) {
     const level = CONFIDENCE_NAMES[item.confidence_level] || item.confidence_level;
-    out.push(h("p", { id: "confidence-line" }, `Confidence ${level} (${StudioUI.num(item.confidence, 2)}). ${CONFIDENCE_TEXT}`));
+    out.push(h("p", { id: "confidence-line" }, tierCopy(`Confidence ${level} (${StudioUI.num(item.confidence, 2)}). ${CONFIDENCE_TEXT}`, `Konfidenz ${level} (${StudioUI.num(item.confidence, 2)}). ${CONFIDENCE_TEXT}`)));
   }
-  if (item.borderline) out.push(h("p", { id: "borderline-detail" }, h("span", { class: "borderline" }, "Near cutoff"), ` The index ${StudioUI.num(item.index, 1)} is ${StudioUI.num(item.cut_distance, 1)} points from the ${StudioUI.numFlex(item.borderline_cut, 1)}.`));
+  if (item.borderline) out.push(h("p", { id: "borderline-detail" }, h("span", { class: "borderline" }, tierCopy("Near cutoff", "grenzwertig")), tierCopy(` The index ${StudioUI.num(item.index, 1)} is ${StudioUI.num(item.cut_distance, 1)} points from the ${StudioUI.numFlex(item.borderline_cut, 1)}.`, ` Der Index ${StudioUI.num(item.index, 1)} liegt ${StudioUI.num(item.cut_distance, 1)} Punkte von der Grenze ${StudioUI.numFlex(item.borderline_cut, 1)}.`)));
   const roleRanks = item.role_ranks ? Object.entries(item.role_ranks) : [];
   if (roleRanks.length) {
-    out.push(h("p", { id: "role-ranks-line" }, "Role rank (by current index): ",
-      ...roleRanks.map(([role, rInfo]) => h("span", { class: "badge mr-1", title: `${roleRankText(item, role, rInfo)} ranked cards in the role ${roleName(role)}` }, `${roleName(role)}: ${roleRankText(item, role, rInfo)}`))));
+    out.push(h("p", { id: "role-ranks-line" }, tierCopy("Role rank (by current index): ", "Rang in der Funktion (nach dem aktuellen Index): "),
+      ...roleRanks.map(([role, rInfo]) => h("span", { class: "badge mr-1", title: tierCopy(`${roleRankText(item, role, rInfo)} ranked cards in the role ${roleName(role)}`, `${roleRankText(item, role, rInfo)} Karten mit Stufe in der Funktion ${roleName(role)}`) }, `${roleName(role)}: ${roleRankText(item, role, rInfo)}`))));
   }
-  out.push(h("h4", {}, "Objective signals (weighted)"), table(SIGNAL_HEADS, objective.map(signalRow)));
+  out.push(h("h4", {}, tierCopy("Objective signals (weighted)", "Objektive Signale (zählen mit Gewicht)")), table(SIGNAL_HEADS, objective.map(signalRow)));
   return out;
 }
 // Comparison group of a signal row; under "gleiche Funktion" the role keys get display names.
 function groupLabel(group) {
   const settings = state.strength.result && state.strength.result.settings;
-  if (!settings || settings.rank_group !== "function") return ({ "Länder": "Lands", "Zauber": "Spells", "unbekannt": "Unknown" })[group] || typeLabel(group);
+  if (!settings || settings.rank_group !== "function") return ({ "Länder": tierCopy("Lands", "Länder"), "Zauber": tierCopy("Spells", "Zauber"), "unbekannt": "Unknown" })[group] || typeLabel(group);
   return group.split(" + ").map((part) => roleName(part)).join(" + ");
 }
 async function alternativesBox(card) {
   const inDeck = state.view === "deck" && state.deckCards ? [...state.deckCards.keys()] : [];
   const data = await api(`/api/cards/${encodeURIComponent(card.card_id)}/alternatives`, { commander: [COMMANDER], in_deck: inDeck, skip: [...state.marks].filter(([, mark]) => mark.excluded).map(([id]) => id) });
-  const box = h("div", { class: "layer" }, h("h3", {}, "Same-role alternatives (swap comparison)"));
-  if (data.status === "NO_ROLE_CLAIM") { box.append(h("p", {}, "No recorded role for this card, so there is no role comparison.")); return box; }
+  const box = h("div", { class: "layer" }, h("h3", {}, tierCopy("Same-role alternatives (swap comparison)", "Funktionsalternativen (Tauschvergleich)")));
+  if (data.status === "NO_ROLE_CLAIM") { box.append(h("p", {}, tierCopy("No recorded role for this card, so there is no role comparison.", "Für diese Karte ist keine Rolle erfasst. Ohne Rolle gibt es keinen Funktionsvergleich."))); return box; }
   const shown = data.alternatives.filter((item) => !(state.marks.get(item.card.card_id) || {}).excluded);
-  box.append(h("p", {}, `Available cards with at least one role in common${inDeck.length ? "that are not in the selected deck" : ""}. Sorted by more roles in common, smaller mana-value difference, then name. This compares only roles. Without outcome data, no swap is described as an improvement.`));
-  if (!shown.length) { box.append(h("p", {}, "No available card with the same role was found.")); return box; }
-  box.append(table(["Card", "Mana value", "Difference", "Roles in common", "Missing roles", "Additional roles", "Source decks", "Live games"], shown.map((item) => [
+  box.append(h("p", {}, `Available cards with at least one role in common${inDeck.length ? tierCopy("that are not in the selected deck", ", die nicht im gewählten Deck sind") : ""}. Sorted by more roles in common, smaller mana-value difference, then name. This compares only roles. Without outcome data, no swap is described as an improvement.`));
+  if (!shown.length) { box.append(h("p", {}, tierCopy("No available card with the same role was found.", "Keine freie Karte mit gleicher Rolle gefunden."))); return box; }
+  box.append(table([tierCopy("Card", "Karte"), tierCopy("Mana value", "Manawert"), tierCopy("Difference", "Unterschied"), tierCopy("Roles in common", "Gemeinsame Rollen"), tierCopy("Missing roles", "Fehlt gegenüber dieser Karte"), tierCopy("Additional roles", "Zusätzlich"), tierCopy("Source decks", "Quelldecks"), tierCopy("Live games", "Echte Spiele")], shown.map((item) => [
     h("span", { class: "name", onclick: () => openCard(item.card) }, (state.marks.get(item.card.card_id) || {}).favorite ? h("span", { class: "star" }, "★ ") : null, item.card.name),
     StudioUI.numFlex(item.card.mana_value, 2),
-    item.mana_value_delta === 0 ? "Same" : `${item.mana_value_delta > 0 ? "+" : ""}${StudioUI.numFlex(item.mana_value_delta, 2)}`,
+    item.mana_value_delta === 0 ? tierCopy("Same", "gleich") : `${item.mana_value_delta > 0 ? "+" : ""}${StudioUI.numFlex(item.mana_value_delta, 2)}`,
     item.shared_roles.map(roleName).join(", "),
-    item.missing_roles.map(roleName).join(", ") || "None",
-    item.only_candidate_roles.map(roleName).join(", ") || "None",
+    item.missing_roles.map(roleName).join(", ") || tierCopy("None", "nichts"),
+    item.only_candidate_roles.map(roleName).join(", ") || tierCopy("None", "nichts"),
     corpusCell(item.card),
     gameCell(item.card),
   ])));
-  if (data.total > data.alternatives.length) box.append(h("p", {}, `${nf(data.total - data.alternatives.length)} more not shown.`));
+  if (data.total > data.alternatives.length) box.append(h("p", {}, tierCopy(`${nf(data.total - data.alternatives.length)} more not shown.`, `${nf(data.total - data.alternatives.length)} weitere nicht gezeigt.`)));
   return box;
 }
 function pairsTable(data) {
-  return table(["Card", "Decks together", "Share of decks with this card", "Lift", "Combo partner"], data.pairs.map((pair) => [
+  return table([tierCopy("Card", "Karte"), tierCopy("Decks together", "Decks zusammen"), tierCopy("Share of decks with this card", "Anteil der Decks mit dieser Karte"), "Lift", tierCopy("Combo partner", "Kombo-Partner")], data.pairs.map((pair) => [
     pair.card_name,
     `${nf(pair.decks_together)}/${nf(data.decks_with_card)}`,
     pct(pair.decks_together, data.decks_with_card),
     pair.lift === null || pair.lift === undefined ? unknown("–") : StudioUI.num(pair.lift, 2),
-    pair.combo_partner ? "Yes (Spellbook combo)" : "–",
+    pair.combo_partner ? tierCopy("Yes (Spellbook combo)", "ja (Spellbook-Kombo)") : "–",
   ]));
 }
 async function universeBox(card) {
   const uni = state.universe;
   const box = h("div", { class: "layer universe-box" }, h("h3", {}, SPREAD_LABEL));
-  if (!uni.name) { box.append(h("p", {}, NO_UNIVERSE + ". Select a universe above to see counted inclusion.")); return box; }
+  if (!uni.name) { box.append(h("p", {}, NO_UNIVERSE + tierCopy(". Select a universe above to see counted inclusion.", ". Wähle oben ein Universum, um die gezählte Verbreitung zu sehen."))); return box; }
   const data = await api(`/api/cards/${encodeURIComponent(card.card_id)}/universe?profile=${encodeURIComponent(uni.name)}&commander=${encodeURIComponent(COMMANDER)}`);
   const item = data.cards[0], universe = data.universe;
-  if (universe.subset_note) box.append(h("p", { class: "policy" }, `${subsetText(universe.subset_note)}. The denominator ${nf(universe.denominator)} is the size of this subset, not all decks for the commander.`));
-  if (item.filter_card) box.append(h("p", {}, h("b", {}, `${FILTER_LABEL}: `), "the universe requires this card. It is in every deck in the subset, so no share is calculated."));
-  box.append(h("p", {}, spreadBadge(item, universe), " ", item.filter_card || item.matched ? "" : "Unknown: no deck in the universe lists this card under a known name"));
-  box.append(h("p", {}, `Reason: ${REASON_NAMES[item.reason] || item.reason}. Universe ${universe.profile} (${universe.data_class}), as of ${universe.snapshot_id}.`));
-  box.append(h("p", {}, `Threshold (model ${data.model_version || "Unknown"}): a share requires at least ${nf(data.params.min_universe)} decks in the universe. Below that it is unknown. This describes frequency, not strength.`));
-  if (universe.excluded_by_card_filter) box.append(h("p", { class: "rule" }, `${nf(universe.excluded_by_card_filter)} decks are excluded by the card filter and do not count toward the denominator.`));
-  if (universe.excluded_no_date) box.append(h("p", { class: "rule" }, `${nf(universe.excluded_no_date)} decks lack dates and are excluded by the universe date filter, so they do not count toward the denominator.`));
-  if (item.spellings.length > 1) box.append(h("p", { class: "spellings" }, "Several spellings occur; they are never added together. The largest count is shown: ", item.spellings.map((s) => `${s.name}: ${nf(s.hits)}`).join(" · ")));
+  if (universe.subset_note) box.append(h("p", { class: "policy" }, tierCopy(`${subsetText(universe.subset_note)}. The denominator ${nf(universe.denominator)} is the size of this subset, not all decks for the commander.`, `${subsetText(universe.subset_note)}. Der Nenner ${nf(universe.denominator)} ist die Größe dieser Teilmenge, nicht aller Decks des Commanders.`)));
+  if (item.filter_card) box.append(h("p", {}, h("b", {}, `${FILTER_LABEL}: `), tierCopy("the universe requires this card. It is in every deck in the subset, so no share is calculated.", "das Universum verlangt diese Karte; sie steht in jedem Deck der Teilmenge und bekommt deshalb keinen Anteil.")));
+  box.append(h("p", {}, spreadBadge(item, universe), " ", item.filter_card || item.matched ? "" : tierCopy("Unknown: no deck in the universe lists this card under a known name", "unbekannt: kein Deck des Universums nennt diese Karte unter einem bekannten Namen")));
+  box.append(h("p", {}, tierCopy(`Reason: ${REASON_NAMES[item.reason] || item.reason}. Universe ${universe.profile} (${universe.data_class}), as of ${universe.snapshot_id}.`, `Grund: ${REASON_NAMES[item.reason] || item.reason}. Universum ${universe.profile} (${universe.data_class}), Stand ${universe.snapshot_id}.`)));
+  box.append(h("p", {}, `Threshold (model ${data.model_version || tierCopy("Unknown", "unbekannt")}): a share requires at least ${nf(data.params.min_universe)} decks in the universe. Below that it is unknown. This describes frequency, not strength.`));
+  if (universe.excluded_by_card_filter) box.append(h("p", { class: "rule" }, tierCopy(`${nf(universe.excluded_by_card_filter)} decks are excluded by the card filter and do not count toward the denominator.`, `${nf(universe.excluded_by_card_filter)} Decks fallen durch den Kartenfilter heraus und zählen nicht im Nenner.`)));
+  if (universe.excluded_no_date) box.append(h("p", { class: "rule" }, tierCopy(`${nf(universe.excluded_no_date)} decks lack dates and are excluded by the universe date filter, so they do not count toward the denominator.`, `${nf(universe.excluded_no_date)} Decks ohne Zeitstempel fallen durch den Datumsfilter des Universums heraus und zählen nicht im Nenner.`)));
+  if (item.spellings.length > 1) box.append(h("p", { class: "spellings" }, tierCopy("Several spellings occur; they are never added together. The largest count is shown: ", "Mehrere Schreibweisen kommen vor und werden nie addiert; gezeigt wird die größte: "), item.spellings.map((s) => `${s.name}: ${nf(s.hits)}`).join(" · ")));
   const parts = (label, map) => `${label}: ${Object.entries(map).map(([key, n]) => `${key} ${nf(n)}`).join(", ") || "–"}`;
-  box.append(h("p", { class: "rule" }, parts("Denominator by platform", universe.denominator_by_platform), " · ", parts("By bracket", universe.denominator_by_bracket)));
-  box.append(h("p", { class: "rule" }, "Counted inclusion shows how many decks in the selected universe contain the card. It is not a measure of card strength or a tier."));
+  box.append(h("p", { class: "rule" }, parts(tierCopy("Denominator by platform", "Nenner nach Plattform"), universe.denominator_by_platform), " · ", parts(tierCopy("By bracket", "nach Bracket"), universe.denominator_by_bracket)));
+  box.append(h("p", { class: "rule" }, tierCopy("Counted inclusion shows how many decks in the selected universe contain the card. It is not a measure of card strength or a tier.", "Die gezählte Aufnahme zeigt, wie viele Decks des gewählten Universums die Karte enthalten. Sie ist kein Maß für die Kartenstärke und keine Stufe.")));
   const result = h("div", {});
   const button = h("button", { type: "button", onclick: async () => {
     button.disabled = true;
     try {
       const co = await api(`/api/cards/${encodeURIComponent(card.card_id)}/cooccurrence?profile=${encodeURIComponent(uni.name)}&limit=25&commander=${encodeURIComponent(COMMANDER)}`);
-      result.replaceChildren(...(co.decks_with_card === null ? [h("p", {}, "Unknown: the card does not appear in the universe")] : [h("p", {}, `Decks with the card: ${nf(co.decks_with_card)}; Decks in the universe: ${nf(co.denominator)}.`), co.subset_note ? h("p", { class: "rule" }, `${subsetText(co.subset_note)}. The denominator ${nf(co.denominator)} is the size of this subset, not all decks for the commander.${co.filter_card ? " This is a filter card: every deck in the subset contains it." : ""}`) : null, pairsTable(co)].filter(Boolean)));
-    } catch (error) { result.replaceChildren(h("p", {}, `Error: ${StudioUI.englishError(error)}`)); button.disabled = false; }
-  } }, "Played alongside");
+      result.replaceChildren(...(co.decks_with_card === null ? [h("p", {}, tierCopy("Unknown: the card does not appear in the universe", "Unbekannt: Die Karte kommt im Universum nicht vor"))] : [h("p", {}, `Decks with the card: ${nf(co.decks_with_card)}; Decks in the universe: ${nf(co.denominator)}.`), co.subset_note ? h("p", { class: "rule" }, `${subsetText(co.subset_note)}. The denominator ${nf(co.denominator)} is the size of this subset, not all decks for the commander.${co.filter_card ? " This is a filter card: every deck in the subset contains it." : ""}`) : null, pairsTable(co)].filter(Boolean)));
+    } catch (error) { result.replaceChildren(h("p", {}, tierCopy(`Error: ${tierError(error)}`, `Fehler: ${tierError(error)}`))); button.disabled = false; }
+  } }, tierCopy("Played alongside", "Zusammen gespielt mit"));
   box.append(button, result);
   return box;
 }
@@ -1422,7 +1430,7 @@ async function universeBox(card) {
 // index is at least 5, every shown row is above 0,0 points when rounded to one decimal, and the rounded
 // percentages (three rows plus the rest) add up to 100 +- 1; otherwise only the order of the signals is shown.
 // "unter 1 %" instead of "0 %" for a positive share that rounds to nothing.
-function percentOrUnder(percent) { return Math.round(percent) >= 1 ? `${StudioUI.num(percent, 0)} %` : "Under 1%"; }
+function percentOrUnder(percent) { return Math.round(percent) >= 1 ? `${StudioUI.num(percent, 0)} %` : tierCopy("Under 1%", "unter 1 %"); }
 function indexShares(item) {
   const used = item.components.filter((c) => c.weight > 0 && c.percentile !== null && c.percentile !== undefined);
   const total = used.reduce((sum, c) => sum + c.weight, 0);
@@ -1439,38 +1447,38 @@ function indexShares(item) {
   return { rows, shown, restPercent, restCount: rest.length, detail };
 }
 // "Warum hier?": two to four plain sentences from numbers the payload already holds (n of N everywhere).
-function whyBox(card, heading = "Why here?") {
+function whyBox(card, heading = tierCopy("Why here?", "Warum hier?")) {
   const item = strengthItem(card);
   const box = h("div", { class: "layer why", id: "why-box" }, h("h3", {}, heading));
-  if (state.view === "global") { box.append(h("p", {}, "The index is calculated separately for each commander. Select " + VIEW_NAMES.commander + ".")); return box; }
-  if (!item) { box.append(h("p", {}, state.strength.status === "loading" ? "Calculating the tier …" : "No calculation is available for this card.")); return box; }
-  if (item.tier === "N") { box.append(h("p", {}, `${notRankedLabel(item)}: this card does not get a tier.`)); return box; }
-  if (item.tier === "U") { box.append(h("p", {}, `Insufficient data for a tier (${REASON_SHORT[item.reason] || codeLabel(item.reason)}). This says nothing about the card’s strength.`)); return box; }
+  if (state.view === "global") { box.append(h("p", {}, tierCopy("The index is calculated separately for each commander. Select ", "Der Index wird je Commander berechnet. Wähle die Ansicht ") + VIEW_NAMES.commander + ".")); return box; }
+  if (!item) { box.append(h("p", {}, state.strength.status === "loading" ? tierCopy("Calculating the tier …", "Die Stufe wird noch berechnet …") : tierCopy("No calculation is available for this card.", "Für diese Karte liegt keine Berechnung vor."))); return box; }
+  if (item.tier === "N") { box.append(h("p", {}, tierCopy(`${notRankedLabel(item)}: this card does not get a tier.`, `${notRankedLabel(item)}: Diese Karte erhält keine Stufe.`))); return box; }
+  if (item.tier === "U") { box.append(h("p", {}, tierCopy(`Insufficient data for a tier (${REASON_SHORT[item.reason] || codeLabel(item.reason)}). This says nothing about the card’s strength.`, `Zu wenig Daten für eine Stufe (${REASON_SHORT[item.reason] || codeLabel(item.reason)}). Das sagt nichts über die Stärke der Karte.`))); return box; }
   const lines = [];
   const counts = deckCounts(item);
   lines.push(counts
-    ? `Tier ${item.tier} (Index ${StudioUI.num(item.index, 1)}): ${nf(counts.n)} of ${nf(counts.N)} source decks for ${VIEW_NAMES.commander} contain the card (${StudioUI.pct(counts.n / counts.N, 1)}).`
-    : `Tier ${item.tier} (Index ${StudioUI.num(item.index, 1)}). No numerator is available for the decklist universe.`);
+    ? tierCopy(`Tier ${item.tier} (Index ${StudioUI.num(item.index, 1)}): ${nf(counts.n)} of ${nf(counts.N)} source decks for ${VIEW_NAMES.commander} contain the card (${StudioUI.pct(counts.n / counts.N, 1)}).`, `Stufe ${item.tier} (Index ${StudioUI.num(item.index, 1)}): ${nf(counts.n)} von ${nf(counts.N)} Quelldecks für ${VIEW_NAMES.commander} enthalten die Karte (${StudioUI.pct(counts.n / counts.N, 1)}).`)
+    : tierCopy(`Tier ${item.tier} (Index ${StudioUI.num(item.index, 1)}). No numerator is available for the decklist universe.`, `Stufe ${item.tier} (Index ${StudioUI.num(item.index, 1)}). Für das Decklisten-Universum liegt kein Zähler vor.`));
   const ranks = Object.entries(item.role_ranks || {}).sort((a, b) => a[1].rank - b[1].rank).slice(0, 3);
   const band = rankBand(item);
-  if (band && band.k > 1) lines.push(`Tie: ${nf(band.k)} cards have index ${StudioUI.num(item.index, 1)} and share places ${placeText(band.from, band.to)} of ${nf(band.total)} ranked cards; the list order does not imply a rank.`);
-  if (ranks.length) lines.push(`Role rank: ${ranks.map(([role, rInfo]) => `${roleName(role)} ${roleRankText(item, role, rInfo)}`).join("; ")} (by the full-pool index).`);
+  if (band && band.k > 1) lines.push(tierCopy(`Tie: ${nf(band.k)} cards have index ${StudioUI.num(item.index, 1)} and share places ${placeText(band.from, band.to)} of ${nf(band.total)} ranked cards; the list order does not imply a rank.`, `Gleichstand: ${nf(band.k)} Karten haben den Index ${StudioUI.num(item.index, 1)} und teilen sich die Plätze ${placeText(band.from, band.to)} von ${nf(band.total)} Karten mit Stufe; ihre Reihenfolge ist keine Rangfolge.`));
+  if (ranks.length) lines.push(tierCopy(`Role rank: ${ranks.map(([role, rInfo]) => `${roleName(role)} ${roleRankText(item, role, rInfo)}`).join("; ")} (by the full-pool index).`, `In der Funktion: ${ranks.map(([role, rInfo]) => `${roleName(role)} ${roleRankText(item, role, rInfo)}`).join("; ")} (nach dem Index im Gesamtpool).`));
   const shares = indexShares(item);
   if (shares && shares.detail) {
     const top = shares.shown.map((row) => `${SIGNAL_SHORT[row.key] || signalLabel(row.key, row.label)} ${StudioUI.num(row.points, 1)} points (${StudioUI.num(row.percent, 0)} %)`).join(", ");
-    lines.push(`Contribution to the index (the points add up to ${StudioUI.num(item.index, 1)}): ${top}${shares.restCount ? `, ${nf(shares.restCount)} ${shares.restCount === 1 ? "Signal" : "signals"} ${percentOrUnder(shares.restPercent)}` : ""}.`);
+    lines.push(`Contribution to the index (the points add up to ${StudioUI.num(item.index, 1)}): ${top}${shares.restCount ? `, ${nf(shares.restCount)} ${shares.restCount === 1 ? "Signal" : tierCopy("signals", "Signale")} ${percentOrUnder(shares.restPercent)}` : ""}.`);
   } else if (shares) {
     const order = shares.shown.map((row) => SIGNAL_SHORT[row.key] || signalLabel(row.key, row.label)).join(", ");
-    lines.push(item.index < 5 ? `Index below 5: splitting it into points would be too imprecise. Largest contributors, without numbers: ${order}.` : `Largest contributors, without numbers: ${order}.`);
+    lines.push(item.index < 5 ? tierCopy(`Index below 5: splitting it into points would be too imprecise. Largest contributors, without numbers: ${order}.`, `Index unter 5: die Aufteilung in Punkte wäre zu ungenau. Größte Beiträge, ohne Zahlen: ${order}.`) : tierCopy(`Largest contributors, without numbers: ${order}.`, `Größte Beiträge, ohne Zahlen: ${order}.`));
   }
-  lines.push(`Data coverage: ${confidenceText(item)}.${item.borderline ? ` Near cutoff: ${StudioUI.num(item.cut_distance, 1)} points from the ${StudioUI.numFlex(item.borderline_cut, 1)}.` : ""}`);
+  lines.push(`Data coverage: ${confidenceText(item)}.${item.borderline ? tierCopy(` Near cutoff: ${StudioUI.num(item.cut_distance, 1)} points from the ${StudioUI.numFlex(item.borderline_cut, 1)}.`, ` Grenzwertig: ${StudioUI.num(item.cut_distance, 1)} Punkte von der Grenze ${StudioUI.numFlex(item.borderline_cut, 1)}.`) : ""}`);
   if (item.tier_stability !== null && item.tier_stability !== undefined) {
     const alts = (item.tier_alternatives || []).length > 1
-      ? ` Alternatives: ${item.tier_alternatives.map((a) => `${a.tier} (${nf(a.count)}/${nf(item.tier_stability_variants)})`).join(", ")}.`
+      ? tierCopy(` Alternatives: ${item.tier_alternatives.map((a) => `${a.tier} (${nf(a.count)}/${nf(item.tier_stability_variants)})`).join(", ")}.`, ` Alternativen: ${item.tier_alternatives.map((a) => `${a.tier} (${nf(a.count)}/${nf(item.tier_stability_variants)})`).join(", ")}.`)
       : "";
-    lines.push(`Stability across weight variations: ${StudioUI.pct(item.tier_stability, 0)} (${nf(item.tier_stability_kept)}/${nf(item.tier_stability_variants)} variants)${item.unscharf ? " — unstable (< 80%)" : ""}.${alts}`);
+    lines.push(`Stability across weight variations: ${StudioUI.pct(item.tier_stability, 0)} (${nf(item.tier_stability_kept)}/${nf(item.tier_stability_variants)} variants)${item.unscharf ? tierCopy(" — unstable (< 80%)", " — unscharf (< 80 %)") : ""}.${alts}`);
   }
-  box.append(h("ul", { class: "why-list" }, lines.map((line) => h("li", {}, line))), h("p", { class: "rule" }, "The tier reflects deck usage, not gameplay strength."));
+  box.append(h("ul", { class: "why-list" }, lines.map((line) => h("li", {}, line))), h("p", { class: "rule" }, tierCopy("The tier reflects deck usage, not gameplay strength.", "Die Stufe zeigt Nutzung in Decks, keine Spielstärke.")));
   return box;
 }
 // Evidence window as a dialog: focus moves in and returns to the card that opened it, Tab stays inside,
@@ -1526,7 +1534,7 @@ async function openCard(card) {
     state.lastFocus = null;
   }
   state.lastFocusCard = card.card_id;
-  content.replaceChildren(h("h2", { id: "modal-title" }, card.name), h("p", { class: "muted", role: "status" }, "Loading …"));
+  content.replaceChildren(h("h2", { id: "modal-title" }, card.name), h("p", { class: "muted", role: "status" }, tierCopy("Loading …", "lädt …")));
   modal.hidden = false;
   document.body.classList.add("modal-open");
   if (!content.contains(document.activeElement)) content.focus();
@@ -1544,22 +1552,22 @@ async function openCard(card) {
     if (understandingShown()) StudioKartenverstaendnis.fill(understandingSection, h, api, card.card_id, COMMANDER);
     const understandingV2Wrap = showU
       ? h("details", { class: "v2-archive-wrap", id: "understanding-v2-archive" },
-          h("summary", {}, "Archive: rubric v2.1 (unadjusted mean of 2 runs)"),
+          h("summary", {}, tierCopy("Archive: rubric v2.1 (unadjusted mean of 2 runs)", "Archiv: Rubrik v2.1 (unbereinigtes Mittel aus zwei Läufen)")),
           understandingSection)
       : understandingSection;
     let face = "front";
-    const picture = full.has_image ? h("img", { class: "big", loading: "lazy", referrerpolicy: "no-referrer", alt: full.name, src: cardImageUrl(full, "front") }) : h("div", { class: "muted" }, "No image in the card data.");
-    if (full.has_image) picture.addEventListener("error", () => picture.replaceWith(h("div", { class: "muted" }, "No image loaded (offline).")), { once: true });
-    const picBox = h("div", {}, picture, full.has_back ? h("div", { class: "actions" }, h("button", { type: "button", onclick: () => { face = face === "front" ? "back" : "front"; picture.src = cardImageUrl(full, face); } }, "Flip to other side")) : null);
+    const picture = full.has_image ? h("img", { class: "big", loading: "lazy", referrerpolicy: "no-referrer", alt: full.name, src: cardImageUrl(full, "front") }) : h("div", { class: "muted" }, tierCopy("No image in the card data.", "Die Kartendaten enthalten kein Bild."));
+    if (full.has_image) picture.addEventListener("error", () => picture.replaceWith(h("div", { class: "muted" }, tierCopy("No image loaded (offline).", "Kein Bild geladen (offline)."))), { once: true });
+    const picBox = h("div", {}, picture, full.has_back ? h("div", { class: "actions" }, h("button", { type: "button", onclick: () => { face = face === "front" ? "back" : "front"; picture.src = cardImageUrl(full, face); } }, tierCopy("Flip to other side", "Andere Kartenseite anzeigen"))) : null);
     const hadFocus = content.contains(document.activeElement) && document.activeElement !== content;
     content.replaceChildren(
-      h("div", { class: "actions" }, ...markButtons(card, () => openCard(card)), h("button", { type: "button", id: "modal-close", onclick: closeModal }, "Close")),
+      h("div", { class: "actions" }, ...markButtons(card, () => openCard(card)), h("button", { type: "button", id: "modal-close", onclick: closeModal }, tierCopy("Close", "Schließen"))),
       h("h2", { id: "modal-title" }, full.name),
       h("p", { class: "muted" }, full.type_line),
-      h("div", { class: "modal-oracle", id: "modal-oracle" }, full.text ? full.text : "No rules text."),
+      h("div", { class: "modal-oracle", id: "modal-oracle" }, full.text ? full.text : tierCopy("No rules text.", "Kein Regeltext.")),
       whyBox(card),
       picBox,
-      h("div", { class: "policy" }, h("b", {}, `${OUTCOME_HEADING}. `), "There is no validated model based on game outcomes. A missing observation never means a low tier. Favorites, exclusions, and notes are not used."),
+      h("div", { class: "policy" }, h("b", {}, `${OUTCOME_HEADING}. `), tierCopy("There is no validated model based on game outcomes. A missing observation never means a low tier. Favorites, exclusions, and notes are not used.", "Es gibt kein validiertes Modell auf Basis von Spielergebnissen. Eine fehlende Beobachtung bedeutet nie eine niedrige Stufe. Favoriten, Ausschlüsse und Notizen werden nicht verwendet.")),
       strengthSection,
       understandingV4Section,
       understandingV2Wrap,
@@ -1571,7 +1579,7 @@ async function openCard(card) {
       content.append(ubox);
     } catch (error) {
       if (ticket !== state.modalTicket || modal.hidden) return;
-      content.append(h("p", {}, `Could not load inclusion: ${StudioUI.englishError(error)}`));
+      content.append(h("p", {}, tierCopy(`Could not load inclusion: ${tierError(error)}`, `Aufnahme konnte nicht geladen werden: ${tierError(error)}`)));
     }
     if (state.view !== "global") {
       const abox = await alternativesBox(full);
@@ -1580,7 +1588,7 @@ async function openCard(card) {
     }
   } catch (error) {
     if (ticket !== state.modalTicket || modal.hidden) return;
-    content.append(h("p", {}, `Error: ${StudioUI.englishError(error)}`));
+    content.append(h("p", {}, tierCopy(`Error: ${tierError(error)}`, `Fehler: ${tierError(error)}`)));
   }
 }
 
@@ -1594,10 +1602,10 @@ function breakdown(label, map) {
 }
 function optionChecks(id, options, selected) {
   const box = h("div", { class: "checks", id });
-  if (!options) { box.append(h("span", { class: "muted" }, "Values unavailable")); return box; }
-  if (!options.length) { box.append(h("span", { class: "muted" }, "No values in the source")); return box; }
+  if (!options) { box.append(h("span", { class: "muted" }, tierCopy("Values unavailable", "Werte nicht verfügbar"))); return box; }
+  if (!options.length) { box.append(h("span", { class: "muted" }, tierCopy("No values in the source", "keine Werte im Bestand"))); return box; }
   for (const option of options) {
-    box.append(h("label", {}, h("input", { type: "checkbox", value: option.value, checked: selected.includes(option.value) }), ` ${option.value} (${nf(option.decks)} decks)`));
+    box.append(h("label", {}, h("input", { type: "checkbox", value: option.value, checked: selected.includes(option.value) }), tierCopy(` ${option.value} (${nf(option.decks)} decks)`, ` ${option.value} (${nf(option.decks)} Decks)`)));
   }
   return box;
 }
@@ -1605,6 +1613,8 @@ const checkedValues = (id) => [...document.querySelectorAll(`#${id} input:checke
 function renderUniversePanel() {
   const uni = state.universe, panel = $("universe-panel"), summary = uni.summary;
   const spec = summary ? summary.spec : {};
+  uni.formEdited = false;
+  const markFormEdited = () => { uni.formEdited = true; };
   const field = (label, id, value, type = "text", limits = null) => {
     const input = h("input", { id, type, value: value ?? "" });
     if (limits) StudioUI.limitNumber(input, limits[0], limits[1], limits[2]);
@@ -1615,14 +1625,14 @@ function renderUniversePanel() {
     const known = new Map(options.map((option) => [option.value.toLowerCase(), option.value]));
     const chosen = [...(spec.must_contain || [])];
     const chips = h("span", { class: "chips" });
-    const draw = () => chips.replaceChildren(...chosen.map((name) => h("button", { type: "button", class: "chip", title: `${name} Remove`, onclick: () => { chosen.splice(chosen.indexOf(name), 1); draw(); } }, `${name} ✕`)));
-    const input = h("input", { id: "u-card", "aria-label": "Card from collection", list: "u-card-list", placeholder: "Card from collection …", autocomplete: "off" });
+    const draw = () => chips.replaceChildren(...chosen.map((name) => h("button", { type: "button", class: "chip", title: tierCopy(`${name} Remove`, `${name} entfernen`), onclick: () => { chosen.splice(chosen.indexOf(name), 1); markFormEdited(); draw(); } }, `${name} ✕`)));
+    const input = h("input", { id: "u-card", "aria-label": tierCopy("Card from collection", "Karte aus dem Bestand"), list: "u-card-list", placeholder: tierCopy("Card from collection …", "Karte aus dem Bestand …"), autocomplete: "off" });
     const add = () => {
       const value = input.value.trim();
       if (!value) return;
       const name = known.get(value.toLowerCase());
-      if (!name) { fail(new Error(options.length ? `„${value}” is not in this commander’s card pool. Choose a card from the suggestions.` : "No suggestions: the card pool could not be loaded. Reload the page.")); return; }
-      if (!chosen.includes(name)) { chosen.push(name); draw(); }
+      if (!name) { fail(new Error(options.length ? tierCopy(`„${value}” is not in this commander’s card pool. Choose a card from the suggestions.`, `„${value}“ steht nicht im Kartenpool dieses Commanders. Wähle eine Karte aus der Vorschlagsliste.`) : tierCopy("No suggestions: the card pool could not be loaded. Reload the page.", "Es gibt keine Vorschläge: der Kartenpool konnte nicht geladen werden. Lade die Seite neu."))); return; }
+      if (!chosen.includes(name)) { chosen.push(name); markFormEdited(); draw(); }
       input.value = "";
     };
     // Enter only adds the card as a chip (it must not save the whole universe); a typed value
@@ -1633,15 +1643,15 @@ function renderUniversePanel() {
     return {
       chosen: () => [...chosen],
       node: h("span", {}, input,
-        h("datalist", { id: "u-card-list" }, ...options.map((option) => h("option", { value: option.value }, `${nf(option.decks)} decks`))),
-        h("button", { type: "button", onclick: add }, "Add"), chips),
+        h("datalist", { id: "u-card-list" }, ...options.map((option) => h("option", { value: option.value }, tierCopy(`${nf(option.decks)} decks`, `${nf(option.decks)} Decks`)))),
+        h("button", { type: "button", onclick: add }, tierCopy("Add", "hinzufügen")), chips),
     };
   };
   const picker = cardPicker();
   const form = h("form", { id: "universe-form", onsubmit: async (event) => {
     event.preventDefault();
     const name = $("u-name").value.trim();
-    if (!name) { fail(new Error("Enter a universe name in the “Name” field.")); return; }
+    if (!name) { fail(new Error(tierCopy("Enter a universe name in the “Name” field.", "Gib im Namensfeld einen Namen für das Universum ein."))); return; }
     // Fields the form does not edit (the commanders of the stored spec) are kept when the same
     // profile is saved again, so a re-save never drops them silently.
     const body = name === uni.name && spec.commanders && spec.commanders.length ? { commanders: [...spec.commanders] } : {};
@@ -1658,19 +1668,19 @@ function renderUniversePanel() {
       uni.profiles = await api("/api/universe/profiles");
       fillUniverseSelect(name);
       await selectUniverse(name);
-      toast(`Universe “${name}” saved`);
-    } catch (error) { toast(`Could not save universe: ${StudioUI.englishError(error)}`); }
+      toast(tierCopy(`Universe “${name}” saved`, `Universum „${name}“ gespeichert`));
+    } catch (error) { toast(tierCopy(`Could not save universe: ${tierError(error)}`, `Universum konnte nicht gespeichert werden: ${tierError(error)}`)); }
   } },
     field("Name", "u-name", uni.name),
-    h("span", {}, "Platforms", optionChecks("u-platforms", uni.options && uni.options.platforms, spec.platforms || [])),
-    h("span", {}, "Cohorts", optionChecks("u-cohorts", uni.options && uni.options.cohorts, spec.cohorts || [])),
-    h("span", { title: (uni.options && uni.options.gc_band_meta && uni.options.gc_band_meta.provenance) || "Derived from the decklist and Game Changer list" }, "Game Changer band (rule-derived, not a bracket)", optionChecks("u-gc-bands", uni.options && uni.options.gc_bands, spec.gc_band || [])),
-    h("span", {}, "Must contain (all, in the main deck)", picker.node),
-    field("From date", "u-from", spec.date_from, "date"),
-    field("To date", "u-to", spec.date_to, "date"),
-    field("Minimum main deck size", "u-min", spec.min_main_cards, "number", [0, 100, 1]),
-    field("Minimum universe size (tier denominator)", "u-minuni", spec.min_universe, "number", [1, 100000, 1]),
-    h("button", { type: "submit", class: "primary" }, "Save universe"),
+    h("span", {}, tierCopy("Platforms", "Plattformen"), optionChecks("u-platforms", uni.options && uni.options.platforms, spec.platforms || [])),
+    h("span", {}, tierCopy("Cohorts", "Kohorten"), optionChecks("u-cohorts", uni.options && uni.options.cohorts, spec.cohorts || [])),
+    h("span", { title: (uni.options && uni.options.gc_band_meta && uni.options.gc_band_meta.provenance) || tierCopy("Derived from the decklist and Game Changer list", "regelabgeleitet aus Deckliste und Game-Changer-Liste") }, tierCopy("Game Changer band (rule-derived, not a bracket)", "Game-Changer-Band (regelabgeleitet, kein Bracket)"), optionChecks("u-gc-bands", uni.options && uni.options.gc_bands, spec.gc_band || [])),
+    h("span", {}, tierCopy("Must contain (all, in the main deck)", "Muss enthalten (alle, im Hauptdeck)"), picker.node),
+    field(tierCopy("From date", "Datum ab"), "u-from", spec.date_from, "date"),
+    field(tierCopy("To date", "Datum bis"), "u-to", spec.date_to, "date"),
+    field(tierCopy("Minimum main deck size", "Mindestgröße Hauptdeck"), "u-min", spec.min_main_cards, "number", [0, 100, 1]),
+    field(tierCopy("Minimum universe size (tier denominator)", "Mindest-Universum (Nenner für Stufen)"), "u-minuni", spec.min_universe, "number", [1, 100000, 1]),
+    h("button", { type: "submit", class: "primary" }, tierCopy("Save universe", "Universum speichern")),
     uni.name ? h("button", { type: "button", class: "danger", onclick: async () => {
       const name = uni.name;
       try {
@@ -1678,27 +1688,29 @@ function renderUniversePanel() {
         state.universe.profiles = await api("/api/universe/profiles");
         fillUniverseSelect("");
         await selectUniverse("");
-        toast(`Universe “${name}” deleted`);
-      } catch (error) { toast(`Could not delete universe: ${StudioUI.englishError(error)}`); }
-    } }, "Delete universe") : null);
+        toast(tierCopy(`Universe “${name}” deleted`, `Universum „${name}“ gelöscht`));
+      } catch (error) { toast(tierCopy(`Could not delete universe: ${tierError(error)}`, `Universum konnte nicht gelöscht werden: ${tierError(error)}`)); }
+    } }, tierCopy("Delete universe", "Universum löschen")) : null);
+  form.addEventListener("input", markFormEdited);
+  form.addEventListener("change", markFormEdited);
   const facts = !uni.name || !summary
-    ? h("div", { class: "facts" }, h("b", {}, NO_UNIVERSE), h("span", { class: "muted" }, uni.profiles.length ? "Select a saved universe above." : "No saved universes. Create one below. Without filters it counts all imported source decks."))
+    ? h("div", { class: "facts" }, h("b", {}, NO_UNIVERSE), h("span", { class: "muted" }, uni.profiles.length ? tierCopy("Select a saved universe above.", "Wähle oben ein gespeichertes Universum.") : tierCopy("No saved universes. Create one below. Without filters it counts all imported source decks.", "Noch keines gespeichert. Lege unten eines an. Ohne Filter zählt es alle importierten Quelldecks.")))
     : h("div", { class: "facts" },
       h("b", {}, uni.name),
       h("span", { class: "muted" }, `Version ${summary.version}`),
-      h("span", {}, `${nf(summary.denominator)} decks (denominator)`),
-      breakdown("Platform", summary.denominator_by_platform),
+      h("span", {}, tierCopy(`${nf(summary.denominator)} decks (denominator)`, `${nf(summary.denominator)} Decks (Nenner)`)),
+      breakdown(tierCopy("Platform", "Plattform"), summary.denominator_by_platform),
       breakdown("Bracket", summary.denominator_by_bracket),
-      summary.empty ? h("span", { id: "universe-empty", class: "badge warn badge-text" }, REASON_NAMES[summary.empty_reason] || summary.empty_reason || "Universe is empty (0 decks)") : null,
+      summary.empty ? h("span", { id: "universe-empty", class: "badge warn badge-text" }, REASON_NAMES[summary.empty_reason] || summary.empty_reason || tierCopy("Universe is empty (0 decks)", "Universum ist leer (0 Decks)")) : null,
       summary.subset_note ? h("span", { class: "badge warn badge-text" }, subsetText(summary.subset_note)) : null,
-      summary.excluded_no_date ? h("span", { class: "muted" }, `${nf(summary.excluded_no_date)} decks lacked dates and were excluded by the date filter`) : null,
-      summary.below_min_universe ? h("span", { class: "badge warn badge-text" }, `below the minimum universe size (${nf(summary.min_universe)} decks): all cards U`) : null,
-      h("span", { class: "muted", title: summary.snapshot_id }, `As of ${summary.snapshot_id.slice(0, 28)}`),
-      h("span", { class: "muted", title: summary.data_class }, "Counted subsets add up to the denominator"));
-  panel.replaceChildren(facts, h("div", { class: "muted" }, SPREAD_NOTE), h("details", {}, h("summary", {}, uni.name ? "Edit or create a universe" : "Create a universe"), form));
+      summary.excluded_no_date ? h("span", { class: "muted" }, tierCopy(`${nf(summary.excluded_no_date)} decks lacked dates and were excluded by the date filter`, `${nf(summary.excluded_no_date)} Decks ohne Zeitstempel durch den Datumsfilter ausgeschlossen`)) : null,
+      summary.below_min_universe ? h("span", { class: "badge warn badge-text" }, tierCopy(`below the minimum universe size (${nf(summary.min_universe)} decks): all cards U`, `unter dem Mindest-Universum (${nf(summary.min_universe)} Decks): alle Karten U`)) : null,
+      h("span", { class: "muted", title: summary.snapshot_id }, tierCopy(`As of ${summary.snapshot_id.slice(0, 28)}`, `Stand ${summary.snapshot_id.slice(0, 28)}`)),
+      h("span", { class: "muted", title: summary.data_class }, tierCopy("Counted subsets add up to the denominator", "gezählt, Teilmengen addieren sich zum Nenner")));
+  panel.replaceChildren(facts, h("div", { class: "muted" }, SPREAD_NOTE), h("details", {}, h("summary", {}, uni.name ? tierCopy("Edit or create a universe", "Universum ändern oder neu anlegen") : tierCopy("Create a universe", "Universum anlegen")), form));
 }
 function fillUniverseSelect(selected) {
-  $("universe-select").replaceChildren(h("option", { value: "" }, "No universe"), ...state.universe.profiles.map((p) => h("option", { value: p.name }, p.name)));
+  $("universe-select").replaceChildren(h("option", { value: "" }, tierCopy("No universe", "kein Universum")), ...state.universe.profiles.map((p) => h("option", { value: p.name }, p.name)));
   $("universe-select").value = selected || "";
 }
 async function selectUniverse(name) {
@@ -1771,7 +1783,7 @@ function fieldKind(key) {
   if (key === "min_components") return { type: "number", min: 0, max: meta.components.length, step: 1, scale: 1 };
   if (key === "borderline_distance") return { type: "number", min: 0, max: 50, step: 0.5, scale: 1 };
   if (key.startsWith("tier_cuts.")) return { type: "number", min: 0, max: 100, step: 1, scale: 1 };
-  if (key === "universe_source") return { type: "choice", choices: [...meta.panel.choices.universe_source, ...state.strength.counted.map((item) => ({ value: item.value, label: `Counted decklists (repository): ${countedUniverseLabel(item)}`, recommended: false }))] };
+  if (key === "universe_source") return { type: "choice", choices: [...meta.panel.choices.universe_source, ...state.strength.counted.map((item) => ({ value: item.value, label: tierCopy(`Counted decklists (repository): ${countedUniverseLabel(item)}`, `Gezählte Decklisten (Repository): ${countedUniverseLabel(item)}`), recommended: false }))] };
   const choices = meta.panel.choices[key];
   return { type: "choice", choices };
 }
@@ -1819,10 +1831,10 @@ async function refreshStrength() {
   StudioUI.setControlsBusy(busyCtrls, true);
   const busy = summaryBox && typeof StudioUI.createBusyView === "function"
     ? StudioUI.createBusyView({
-        title: "Recalculating the Strength Index …",
+        title: tierCopy("Recalculating the Strength Index …", "Stärke-Index wird neu berechnet …"),
         stages: [
-          { afterSec: 0, text: "Applying weights and cohorts to the pool …" },
-          { afterSec: 3, text: "Assigning tiers and identifying borderline cards …" },
+          { afterSec: 0, text: tierCopy("Applying weights and cohorts to the pool …", "Gewichte und Kohorten werden auf den Pool angewendet …") },
+          { afterSec: 3, text: tierCopy("Assigning tiers and identifying borderline cards …", "Stufen und Grenzfälle werden eingeteilt …") },
         ],
         lines: 2,
         compact: true,
@@ -1858,6 +1870,7 @@ async function refreshStrength() {
 // Translate the current server's fixed explanation templates without changing stored names or the API.
 function universeChoiceReason(reason) {
   const text = String(reason || "").replace(/^automatisch gewählt: /, "");
+  if (tierIsGerman) return text;
   const known = {
     abgeschaltet: "disabled",
     "kein gespeichertes Universum gewählt": "no saved universe was selected",
@@ -1874,19 +1887,20 @@ function universeChoiceReason(reason) {
 }
 function countedUniverseLabel(item) {
   const source = ({ edhrec: "EDHREC", archidekt: "Archidekt", moxfield: "Moxfield" })[item.source] || item.source;
-  return `${source}, Bracket ${item.bracket}, ${nf(item.denominator)} decks`;
+  return tierCopy(`${source}, Bracket ${item.bracket}, ${nf(item.denominator)} decks`, `${source}, Bracket ${item.bracket}, ${nf(item.denominator)} Decks`);
 }
 // Which decklists and denominator the index used, and whether the choice was automatic.
 function universeLine(choice) {
-  const verb = choice.automatic ? "Automatically selected" : "Selected";
+  const verb = choice.automatic ? tierCopy("Automatically selected", "automatisch gewählt") : tierCopy("Selected", "gewählt");
   const reason = groupDigits(universeChoiceReason(choice.reason));
-  if (choice.kind === "none") return `No decklist universe${reason ? ` (${reason})` : ""}`;
-  const what = choice.kind === "counted" ? `Inclusion (counted): ${countedUniverseLabel(choice)}`
-    : choice.kind === "local" ? `All local decklists for this commander`
-    : choice.kind === "profile" ? `Universe ${choice.profile}` : choice.label;
-  return `${what} · Denominator: ${nf(choice.denominator)} decks · ${verb}${reason ? ` (${reason})` : ""}`;
+  if (choice.kind === "none") return tierCopy(`No decklist universe${reason ? ` (${reason})` : ""}`, `Kein Decklisten-Universum${reason ? ` (${reason})` : ""}`);
+  const what = choice.kind === "counted" ? tierCopy(`Inclusion (counted): ${countedUniverseLabel(choice)}`, `Aufnahme (gezählt): ${countedUniverseLabel(choice)}`)
+    : choice.kind === "local" ? tierCopy(`All local decklists for this commander`, `Alle lokalen Decklisten für diesen Commander`)
+    : choice.kind === "profile" ? tierCopy(`Universe ${choice.profile}`, `Universum ${choice.profile}`) : choice.label;
+  return tierCopy(`${what} · Denominator: ${nf(choice.denominator)} decks · ${verb}${reason ? ` (${reason})` : ""}`, `${what} · Nenner: ${nf(choice.denominator)} Decks · ${verb}${reason ? ` (${reason})` : ""}`);
 }
 function strengthNotice(text) {
+  if (tierIsGerman) return text;
   const noUniverse = /^Kein Decklisten-Universum: (.*)\.$/.exec(text);
   if (noUniverse) return `No decklist universe: ${groupDigits(universeChoiceReason(noUniverse[1]))}.`;
   const gone = /^Das Universum „(.+)“ dieser Einstellung gibt es nicht mehr: die Rechnung läuft ohne dieses Universum \(kein Universum, oder bei „automatisch“ die automatische Wahl\)\.$/.exec(text);
@@ -1912,46 +1926,46 @@ function strengthNotice(text) {
 // apart; the counted corpus (universe and denominator) always in view.
 function corpusLine(result) {
   const corpus = result.corpus;
-  if (!corpus) return "Corpus information unavailable";
-  if (!corpus.available) return `No counted corpus: ${nf(corpus.decks)} local decklists, minimum ${nf(corpus.min_universe)}. Falling back to EDHREC weights.`;
+  if (!corpus) return tierCopy("Corpus information unavailable", "Korpus: keine Angabe");
+  if (!corpus.available) return tierCopy(`No counted corpus: ${nf(corpus.decks)} local decklists, minimum ${nf(corpus.min_universe)}. Falling back to EDHREC weights.`, `Kein gezählter Korpus: ${nf(corpus.decks)} lokale Decklisten, Minimum ${nf(corpus.min_universe)}. Die EDHREC-Gewichte gelten als Rückfall.`);
   const cohorts = corpus.cohorts.map((item) => `${cohortLabel(item.label)} ${nf(item.denominator)}`).join(" · ");
-  return `Corpus universe: ${nf(corpus.decks)} counted decklists (denominator)${cohorts ? ` · ${cohorts}` : ""}`;
+  return tierCopy(`Corpus universe: ${nf(corpus.decks)} counted decklists (denominator)${cohorts ? ` · ${cohorts}` : ""}`, `Korpus-Universum: ${nf(corpus.decks)} gezählte Decklisten (Nenner)${cohorts ? ` · ${cohorts}` : ""}`);
 }
 function distributionTable(result) {
   const kinds = result.tier_counts_by_kind;
   const cols = STRENGTH_TIERS;
   const row = (label, counts) => h("tr", {}, h("th", { scope: "row" }, label), cols.map((tier) => h("td", { class: "num" }, nf(counts[tier] || 0))), h("td", { class: "num" }, nf(cols.reduce((sum, tier) => sum + (counts[tier] || 0), 0))));
-  const note = result.settings.separate_lands ? "Lands and spells are ranked separately." : "Lands and spells are ranked together due to the setting. Counts remain separate.";
+  const note = result.settings.separate_lands ? tierCopy("Lands and spells are ranked separately.", "Länder und Zauber werden getrennt gerankt.") : tierCopy("Lands and spells are ranked together due to the setting. Counts remain separate.", "Länder und Zauber werden gemeinsam gerankt (Einstellung); die Zählung ist trotzdem getrennt.");
   return h("div", { class: "dist-wrap" },
     h("table", { class: "dist", id: "tier-distribution", title: note },
-      h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Cards"), cols.map((tier) => h("th", { scope: "col", class: "num", title: TIER_FILTER_NAMES[tier] || `Tier ${tier}` }, tier)), h("th", { scope: "col", class: "num" }, "Σ"))),
-      h("tbody", {}, row("Spells", kinds.spells), row("Lands", kinds.lands), row("All", result.tier_counts))),
+      h("thead", {}, h("tr", {}, h("th", { scope: "col" }, tierCopy("Cards", "Karten")), cols.map((tier) => h("th", { scope: "col", class: "num", title: TIER_FILTER_NAMES[tier] || tierCopy(`Tier ${tier}`, `Stufe ${tier}`) }, tier)), h("th", { scope: "col", class: "num" }, "Σ"))),
+      h("tbody", {}, row(tierCopy("Spells", "Zauber"), kinds.spells), row(tierCopy("Lands", "Länder"), kinds.lands), row(tierCopy("All", "Alle"), result.tier_counts))),
     h("div", { class: "rule" }, note));
 }
 function tierHeader(result) {
   const counts = result.tier_counts, u = result.unknown_breakdown;
-  const unknownText = `Unknown (U) ${nf(counts.U)}`;
-  const zeroText = u.denominator === null ? "Only counted zeros" : `counted 0 of ${nf(u.denominator)} decks`;
-  const breakdown = `${zeroText}: ${nf(u.zero_count)} cards · missing data: ${nf(u.missing_data)} cards`;
+  const unknownText = tierCopy(`Unknown (U) ${nf(counts.U)}`, `unbekannt (U) ${nf(counts.U)}`);
+  const zeroText = u.denominator === null ? tierCopy("Only counted zeros", "nur gezählte Nullen") : tierCopy(`counted 0 of ${nf(u.denominator)} decks`, `gezählt 0 von ${nf(u.denominator)} Decks`);
+  const breakdown = tierCopy(`${zeroText}: ${nf(u.zero_count)} cards · missing data: ${nf(u.missing_data)} cards`, `${zeroText}: ${nf(u.zero_count)} Karten · fehlende Daten: ${nf(u.missing_data)} Karten`);
   const codes = Object.entries(u.by_reason).map(([code, n]) => `${REASON_SHORT[code] || codeLabel(code)} ${nf(n)}`).join(", ");
   return [h("div", { class: "tier-block" },
     h("div", { class: "tier-head", id: "tier-head" },
-      ...["S", "A", "B", "C", "D"].map((tier) => tierBadge(tier, nf(counts[tier]), `Tier ${tier}: ${nf(counts[tier])} cards`)),
-      h("span", { class: "u-split", id: "u-split" }, neutral(unknownText, `No tier because evidence is missing. This says nothing about card strength. ${codes}`), h("span", { class: "rule" }, breakdown)),
-      neutral(`N ${nf(counts.N || 0)}`, "Not ranked: commanders and basic lands if disabled")),
+      ...["S", "A", "B", "C", "D"].map((tier) => tierBadge(tier, nf(counts[tier]), tierCopy(`Tier ${tier}: ${nf(counts[tier])} cards`, `Stufe ${tier}: ${nf(counts[tier])} Karten`))),
+      h("span", { class: "u-split", id: "u-split" }, neutral(unknownText, tierCopy(`No tier because evidence is missing. This says nothing about card strength. ${codes}`, `Keine Stufe, weil Belege fehlen: das sagt nichts über die Stärke. ${codes}`)), h("span", { class: "rule" }, breakdown)),
+      neutral(`N ${nf(counts.N || 0)}`, tierCopy("Not ranked: commanders and basic lands if disabled", "nicht bewertet: Commander und Standardländer, wenn sie nicht bewertet werden"))),
     distributionTable(result),
     h("div", { class: "rule", id: "corpus-line" }, corpusLine(result)),
-    h("div", { class: "rule", id: "borderline-line" }, `Near cutoff (within ${StudioUI.numFlex(result.settings.borderline_distance, 3)} points of a tier cutoff): ${nf(result.borderline_count)} cards${result.stability ? ` · Unstable (< 80% of variants): ${nf(result.stability.unscharf_count)}/${nf(result.stability.evaluated_cards)}` : ""}. ${CONFIDENCE_TEXT}`))];
+    h("div", { class: "rule", id: "borderline-line" }, `Near cutoff (within ${StudioUI.numFlex(result.settings.borderline_distance, 3)} points of a tier cutoff): ${nf(result.borderline_count)} cards${result.stability ? tierCopy(` · Unstable (< 80% of variants): ${nf(result.stability.unscharf_count)}/${nf(result.stability.evaluated_cards)}`, ` · unscharf (< 80 % der Varianten): ${nf(result.stability.unscharf_count)}/${nf(result.stability.evaluated_cards)}`) : ""}. ${CONFIDENCE_TEXT}`))];
 }
 function renderStrengthSummary() {
   const s = state.strength, box = $("strength-summary");
   renderTierBar();
   if (!box) return;
-  if (!s.result) { box.replaceChildren(unknown(s.status === "loading" ? "Calculating …" : "Not calculated yet")); updateMethodHint(); return; }
+  if (!s.result) { box.replaceChildren(unknown(s.status === "loading" ? tierCopy("Calculating …", "wird berechnet …") : tierCopy("Not calculated yet", "noch nicht berechnet"))); updateMethodHint(); return; }
   const result = s.result, counts = result.tier_counts, universe = result.universe;
   const choice = result.universe_choice;
   const universeWeight = result.settings.weights.deck_universe;
-  const universeText = `Index calculated with: ${choice ? universeLine(choice) : "no decklist universe"}${universe && universe.subset_note ? `; ${subsetText(universe.subset_note)}` : ""}${choice && choice.kind !== "none" ? (universeWeight > 0 ? `; included in the tier with weight ${StudioUI.numFlex(universeWeight, 3)}` : "; weight 0: does not affect the tier") : ""}`;
+  const universeText = `Index calculated with: ${choice ? universeLine(choice) : tierCopy("no decklist universe", "kein Decklisten-Universum")}${universe && universe.subset_note ? `; ${subsetText(universe.subset_note)}` : ""}${choice && choice.kind !== "none" ? (universeWeight > 0 ? tierCopy(`; included in the tier with weight ${StudioUI.numFlex(universeWeight, 3)}`, `; zählt in die Stufe mit Gewicht ${StudioUI.numFlex(universeWeight, 3)}`) : tierCopy("; weight 0: does not affect the tier", "; Gewicht 0: zählt nicht in die Stufe")) : ""}`;
   // Sources that can exist for these settings: no bracket source without a bracket, no deck universe without one.
   const possible = s.meta.components.filter((c) => !(c.key === "bracket_inclusion" && result.settings.bracket === "none") && !(c.key === "deck_universe" && !(result.universe_choice && result.universe_choice.kind !== "none"))).length;
   const notices = (result.notices || [])
@@ -1961,10 +1975,10 @@ function renderStrengthSummary() {
   const families = Array.isArray(result.weight_families) ? result.weight_families.filter((f) => f.share > 0) : [];
   box.replaceChildren(
     ...tierHeader(result),
-    h("span", { class: "muted" }, `of ${nf(result.cards.length)} cards · ${universeText} · Sources available: ${nf(result.collected.length)}/${nf(possible)}`),
-    ...(families.length ? [h("div", { class: "rule", id: "weight-families-line" }, `Weight families: ${families.map((f) => `${({ source_decks: "Source deck corpus (all local decks)", edhrec: "EDHREC pages / themes", tournament: "Tournament", combos: "Combos", other: "Other" })[f.family] || f.label} ${StudioUI.pct(f.share, 0)}`).join(" · ")}`)] : []),
+    h("span", { class: "muted" }, tierCopy(`of ${nf(result.cards.length)} cards · ${universeText} · Sources available: ${nf(result.collected.length)}/${nf(possible)}`, `von ${nf(result.cards.length)} Karten · ${universeText} · Quellen vorhanden: ${nf(result.collected.length)}/${nf(possible)}`)),
+    ...(families.length ? [h("div", { class: "rule", id: "weight-families-line" }, `${tierCopy("Weight families", "Gewichtsfamilien")}: ${families.map((f) => `${({ source_decks: tierCopy("Source deck corpus (all local decks)", "Quelldeck-Korpus (alle lokalen Decks)"), edhrec: tierCopy("EDHREC pages / themes", "EDHREC-Seiten / Themen"), tournament: tierCopy("Tournament", "Turnier"), combos: tierCopy("Combos", "Kombos"), other: tierCopy("Other", "Sonstige") })[f.family] || f.label} ${StudioUI.pct(f.share, 0)}`).join(" · ")}`)] : []),
     ...notices,
-    ...(ambiguous.length ? [h("div", { class: "rule" }, `Ambiguous names in source data, not assigned to a card: ${shown}${ambiguous.length > 10 ? ` and ${nf(ambiguous.length - 10)} more` : ""}`)] : []));
+    ...(ambiguous.length ? [h("div", { class: "rule" }, `Ambiguous names in source data, not assigned to a card: ${shown}${ambiguous.length > 10 ? tierCopy(` and ${nf(ambiguous.length - 10)} more`, ` und ${nf(ambiguous.length - 10)} weitere`) : ""}`)] : []));
   updateMethodHint();
 }
 async function applyStrength(settings, remember = true) {
@@ -1990,7 +2004,7 @@ async function loadSavedProfile(profile) {
   StudioUI.setControlsBusy(lockCtrls, true);
   const busy = summaryBox && typeof StudioUI.createBusyView === "function"
     ? StudioUI.createBusyView({
-        title: `Profile “${profile.name}” is loading and recalculating …`,
+        title: tierCopy(`Profile “${profile.name}” is loading and recalculating …`, `Profil „${profile.name}“ wird geladen und berechnet …`),
         lines: 2,
         compact: true,
       })
@@ -2010,7 +2024,7 @@ async function loadSavedProfile(profile) {
     if (wanted !== (state.universe.name || "")) {
       state.universe.profiles = await api("/api/universe/profiles");
       fillUniverseSelect(wanted);
-      await selectUniverse(wanted).catch((error) => toast(`Universe “${wanted}” could not be selected: ${StudioUI.englishError(error)}`));
+      await selectUniverse(wanted).catch((error) => toast(tierCopy(`Universe “${wanted}” could not be selected: ${tierError(error)}`, `Universum „${wanted}“ konnte nicht ausgewählt werden: ${tierError(error)}`)));
     }
     renderStrengthPanel();
     syncRanking();
@@ -2077,6 +2091,7 @@ const STRENGTH_CHOICES_EN = {
   missing_value: { skip: "Omit", lowest: "Count at the lowest rank" },
 };
 function strengthChoiceLabel(key, item) {
+  if (tierIsGerman) return item.label || (typeof item.value === "boolean" ? (item.value ? "An" : "Aus") : String(item.value));
   const choices = STRENGTH_CHOICES_EN[key.split(".")[0]] || {};
   const name = choices[item.value] || (typeof item.value === "boolean" ? (item.value ? "On" : "Off") : cohortLabel(item.label));
   return name + (item.recommended ? " (recommended)" : "");
@@ -2094,18 +2109,23 @@ function strengthFieldText(key, kind, recommended) {
     label = `Missing value: ${signalLabel(subkey)}`;
     help = "Omit removes the weight of an unlisted card; a counted zero is still evidence. Lowest rank assigns an unlisted card a value of zero without moving it above listed cards.";
   }
+  if (tierIsGerman) {
+    const panel = state.strength.meta?.panel;
+    label = panel?.labels?.[key] || label;
+    help = panel?.help?.[key] ? panel.help[key] : help;
+  }
   if (kind.type === "readonly") return [label, help];
   const value = pathGet(recommended, key);
   const choice = kind.type === "choice" && kind.choices.find((item) => item.value === value);
-  const choiceValue = choice ? strengthChoiceLabel(key, { ...choice, recommended: false }) : typeof value === "number" ? StudioUI.numFlex(value * kind.scale, 3) : null;
-  return [choiceValue === null ? label : `${label} (recommended: ${choiceValue})`, help];
+  const choiceValue = choice ? strengthChoiceLabel(key, { ...choice, recommended: false }).replace(/ \(empfohlen\)$/, "") : typeof value === "number" ? StudioUI.numFlex(value * kind.scale, 3) : null;
+  return [choiceValue === null ? label : tierCopy(`${label} (recommended: ${choiceValue})`, `${label} (empfohlen: ${choiceValue})`), help];
 }
 function strengthField(key) {
   const s = state.strength, kind = fieldKind(key), id = fieldId(key);
   const [label, help] = strengthFieldText(key, kind, s.meta.recommended);
   const current = pathGet(s.settings, key), drafted = s.draft.fields[key];
   let input;
-  if (kind.type === "readonly") input = h("input", { id, type: "text", readOnly: true, value: `${nf(universeMinimum())} decks` });
+  if (kind.type === "readonly") input = h("input", { id, type: "text", readOnly: true, value: tierCopy(`${nf(universeMinimum())} decks`, `${nf(universeMinimum())} Decks`) });
   else if (kind.type === "choice") {
     input = h("select", { id }, kind.choices.map((item) => h("option", { value: String(item.value) }, groupDigits(strengthChoiceLabel(key, item)))));
     input.value = drafted !== undefined ? drafted : String(current);
@@ -2136,15 +2156,15 @@ function updateDeviations() {
   const box = $("deviations");
   if (!box) return;
   const n = deviationCount();
-  box.textContent = n === 0 ? "All settings match the recommendations." : n === 1 ? "1 setting differs from the recommendations." : `${nf(n)} settings differ from the recommendations.`;
+  box.textContent = n === 0 ? tierCopy("All settings match the recommendations.", "Alle Einstellungen entsprechen der Empfehlung.") : n === 1 ? tierCopy("1 setting differs from the recommendations.", "1 Einstellung weicht von der Empfehlung ab.") : tierCopy(`${nf(n)} settings differ from the recommendations.`, `${nf(n)} Einstellungen weichen von der Empfehlung ab.`);
   box.classList.toggle("changed", n > 0);
 }
 const SETTING_GROUPS = [
-  ["Gewichte", "Weights", (key) => key.startsWith("weights.")],
-  ["Decklisten-Universum", "Decklist universe", (key) => key === "universe_source" || key === "edhrec_with_corpus"],
-  ["Vergleich", "Comparison", (key) => key === "bracket" || key === "combo_source" || key === "rank_group" || key === "separate_lands" || key === "share_measure" || key === "share_scale" || key === "rank_commander_and_basics" || key === "rank_other_commanders" || key.startsWith("missing_value.")],
-  ["Mindestdaten", "Minimum data", (key) => key.startsWith("min_denominators.") || key === "min_coverage" || key === "min_components" || key === "require_commander_signal" || key === "zero_count_tier"],
-  ["Tier-Grenzen", "Tier cutoffs", (key) => key.startsWith("tier_cuts.") || key === "borderline_distance"],
+  ["Gewichte", tierCopy("Weights", "Gewichte"), (key) => key.startsWith("weights.")],
+  ["Decklisten-Universum", tierCopy("Decklist universe", "Decklisten-Universum"), (key) => key === "universe_source" || key === "edhrec_with_corpus"],
+  ["Vergleich", tierCopy("Comparison", "Vergleich"), (key) => key === "bracket" || key === "combo_source" || key === "rank_group" || key === "separate_lands" || key === "share_measure" || key === "share_scale" || key === "rank_commander_and_basics" || key === "rank_other_commanders" || key.startsWith("missing_value.")],
+  ["Mindestdaten", tierCopy("Minimum data", "Mindestdaten"), (key) => key.startsWith("min_denominators.") || key === "min_coverage" || key === "min_components" || key === "require_commander_signal" || key === "zero_count_tier"],
+  ["Tier-Grenzen", tierCopy("Tier cutoffs", "Tier-Grenzen"), (key) => key.startsWith("tier_cuts.") || key === "borderline_distance"],
 ];
 const OPEN_GROUPS_KEY = "studio.strength.open-groups";
 const SETTINGS_OPEN_KEY = "studio.strength.settings-open";
@@ -2160,29 +2180,29 @@ function compareHint() {
   if (state.funcMode && state.view !== "global") {
     const role = $("role-filter") ? $("role-filter").value : "";
     const total = role ? functionTotal(role) : null;
-    const group = role ? `Group: role ${roleName(role)}${total ? ` (${nf(total)} ranked cards)` : ""}.` : "Group: each card is ranked within its own roles in the “Role rank” column. Cards without a role or a tier are not ranked.";
-    out.push(h("span", { id: "compare-hint", class: "hint", role: "status" }, `Same-role comparison: rank k of n, not a new tier. The tier remains based on the full pool. ${group}`));
+    const group = role ? `${tierCopy("Group: role", "Gruppe: Funktion")} ${roleName(role)}${total ? tierCopy(` (${nf(total)} ranked cards)`, ` (${nf(total)} Karten mit Stufe)`) : ""}.` : tierCopy("Group: each card is ranked within its own roles in the “Role rank” column. Cards without a role or a tier are not ranked.", "Gruppe: jede Karte in ihren Rollen (Spalte „Rang in Funktion“); Karten ohne Rolle oder ohne Stufe haben keinen Rang.");
+    out.push(h("span", { id: "compare-hint", class: "hint", role: "status" }, tierCopy(`Same-role comparison: rank k of n, not a new tier. The tier remains based on the full pool. ${group}`, `Vergleich in der gleichen Funktion: Rang k von n, keine neue Stufe; die Stufe bleibt die Stufe im Gesamtpool. ${group}`)));
   }
   if (s.settings && s.settings.rank_group === "function") {
-    out.push(h("span", { id: "compare-warning", class: "hint warn-hint" }, "Your settings use the “Same role” comparison group. The index and tiers were recalculated by role and are higher, so they cannot be compared to full-pool tiers. ",
-      h("button", { type: "button", class: "small", onclick: () => setQuickRankGroup("pool").catch((error) => fail(error)) }, "Restore full-pool ranking")));
+    out.push(h("span", { id: "compare-warning", class: "hint warn-hint" }, tierCopy("Your settings use the “Same role” comparison group. The index and tiers were recalculated by role and are higher, so they cannot be compared to full-pool tiers. ", "In den Einstellungen ist „Vergleichsgruppe: gleiche Funktion“ gewählt: Index und Stufen sind je Funktion neu berechnet und fallen höher aus; sie sind nicht mit der Stufe im Gesamtpool vergleichbar. "),
+      h("button", { type: "button", class: "small", onclick: () => setQuickRankGroup("pool").catch((error) => fail(error)) }, tierCopy("Restore full-pool ranking", "Auf Gesamtpool zurück"))));
   }
   return out;
 }
 function renderTierBar() {
   const s = state.strength, bar = $("tier-bar");
   if (!bar) return;
-  const label = h("span", { class: "toggle-label" }, "Tier:");
+  const label = h("span", { class: "toggle-label" }, tierCopy("Tier:", "Stufe:"));
   if (!s.result) {
-    bar.replaceChildren(label, h("span", { class: "muted", role: "status" }, s.status === "error" ? "Tiers unavailable" : "Calculating tiers …"));
+    bar.replaceChildren(label, h("span", { class: "muted", role: "status" }, s.status === "error" ? tierCopy("Tiers unavailable", "Stufen nicht verfügbar") : tierCopy("Calculating tiers …", "Stufen werden berechnet …")));
     return;
   }
   const counts = s.result.tier_counts;
   const apply = () => { state.shown = 150; renderTierBar(); render(false); };
-  const chips = STRENGTH_TIERS.map((tier) => h("button", { type: "button", class: "chip tier-chip" + (s.tiers.has(tier) ? " on" : ""), "aria-pressed": String(s.tiers.has(tier)), title: `${TIER_FILTER_NAMES[tier] || `Tier ${tier}`}: ${nf(counts[tier] || 0)} cards in the pool. Select to filter (multiple selections).`, "data-tier": tier,
+  const chips = STRENGTH_TIERS.map((tier) => h("button", { type: "button", class: "chip tier-chip" + (s.tiers.has(tier) ? " on" : ""), "aria-pressed": String(s.tiers.has(tier)), title: tierCopy(`${TIER_FILTER_NAMES[tier] || tierCopy(`Tier ${tier}`, `Stufe ${tier}`)}: ${nf(counts[tier] || 0)} cards in the pool. Select to filter (multiple selections).`, `${TIER_FILTER_NAMES[tier] || `Stufe ${tier}`}: ${nf(counts[tier] || 0)} Karten im Pool. Zum Filtern auswählen (Mehrfachauswahl möglich).`), "data-tier": tier,
     onclick: () => { if (s.tiers.has(tier)) s.tiers.delete(tier); else s.tiers.add(tier); apply(); } },
   h("span", { class: `tier-badge t-${tier}` }, h("span", { class: "level letter" }, tier), nf(counts[tier] || 0))));
-  const reset = s.tiers.size ? h("button", { type: "button", class: "small", onclick: () => { s.tiers.clear(); apply(); } }, "Clear tier filters") : null;
+  const reset = s.tiers.size ? h("button", { type: "button", class: "small", onclick: () => { s.tiers.clear(); apply(); } }, tierCopy("Clear tier filters", "Filter aufheben")) : null;
   bar.replaceChildren(label, ...chips, ...(reset ? [reset] : []), ...compareHint());
 }
 // The number of notes in the closed method panel, shown in its summary line.
@@ -2190,12 +2210,12 @@ function updateMethodHint() {
   const hint = $("method-hint");
   if (!hint) return;
   const n = document.querySelectorAll("#oracle-banner, #strength-summary .badge-text.warn, #universe-panel .facts .badge-text.warn, #data-state details.datastate[open]").length;
-  hint.textContent = n ? `· ${nf(n)} ${n === 1 ? "Note" : "Notes"}` : "";
+  hint.textContent = n ? `· ${nf(n)} ${n === 1 ? tierCopy("Note", "Hinweis") : tierCopy("Notes", "Hinweise")}` : "";
 }
 function fillSortOptions() {
   const meta = state.strength.meta;
   const previous = $("sort").value;
-  const percentile = meta ? meta.components.map((c) => [PERCENTILE_SORT + c.key, `Component score (0 to 100): ${signalLabel(c.key, c.label)}`]) : [];
+  const percentile = meta ? meta.components.map((c) => [PERCENTILE_SORT + c.key, tierCopy(`Component score (0 to 100): ${signalLabel(c.key, c.label)}`, `Komponentenwert (0 bis 100): ${signalLabel(c.key, c.label)}`)]) : [];
   $("sort").replaceChildren(...[...SORTS, ...percentile].map(([key, label]) => h("option", { value: key }, label)));
   $("sort").value = [...$("sort").options].some((option) => option.value === previous) ? previous : state.sortKey;
 }
@@ -2203,55 +2223,55 @@ function renderStrengthPanel() {
   const s = state.strength, panel = $("strength-panel");
   if (!s.meta || !s.settings) return;
   const run = (work) => work().catch((error) => fail(error));
-  const presetSelect = h("select", { id: "s-preset", title: "Load preset" }, h("option", { value: "" }, "Select a preset …"), s.meta.presets.map((p) => h("option", { value: p.name }, presetLabel(p.name))));
+  const presetSelect = h("select", { id: "s-preset", title: tierCopy("Load preset", "Voreinstellung laden") }, h("option", { value: "" }, tierCopy("Select a preset …", "Voreinstellung …")), s.meta.presets.map((p) => h("option", { value: p.name }, presetLabel(p.name))));
   presetSelect.addEventListener("change", () => {
     const p = s.meta.presets.find((x) => x.name === presetSelect.value);
     if (!p) return;
     // A preset replaces every setting and recalculates at once: say so.
     s.selectedProfile = "";
     s.draft.name = "";
-    s.note = `Preset “${presetLabel(p.name)}” loaded and calculated`;
-    toast("Preset loaded and calculated", "ok");
+    s.note = tierCopy(`Preset “${presetLabel(p.name)}” loaded and calculated`, `Voreinstellung „${presetLabel(p.name)}“ geladen und berechnet`);
+    toast(tierCopy("Preset loaded and calculated", "Voreinstellung geladen und berechnet"), "ok");
     run(() => applyStrength(p.settings));
   });
-  const profileLabel = (p) => `${p.name}${p.valid ? (p.universe_missing ? " (universe missing)" : "") : " (invalid)"}`;
+  const profileLabel = (p) => `${p.name}${p.valid ? (p.universe_missing ? tierCopy(" (universe missing)", " (Universum fehlt)") : "") : tierCopy(" (invalid)", " (ungültig)")}`;
   // The chosen saved setting stays chosen (and its name stays in the name field) when the panel is redrawn.
-  const saved = h("select", { id: "s-saved" }, h("option", { value: "" }, "Select a saved profile …"), s.profiles.map((p) => h("option", { value: p.name, selected: p.name === s.selectedProfile }, profileLabel(p))));
+  const saved = h("select", { id: "s-saved" }, h("option", { value: "" }, tierCopy("Select a saved profile …", "gespeicherte Einstellung …")), s.profiles.map((p) => h("option", { value: p.name, selected: p.name === s.selectedProfile }, profileLabel(p))));
   saved.value = s.profiles.some((p) => p.name === s.selectedProfile) ? s.selectedProfile : "";
   if (!saved.value) s.selectedProfile = "";
   saved.addEventListener("change", () => {
     const p = s.profiles.find((x) => x.name === saved.value);
     s.selectedProfile = p ? p.name : "";
     if (!p) return;
-    if (!p.valid) { fail(new Error(`Profile “${p.name}” is no longer valid: ${p.reason}`)); return; }
-    if (p.universe_missing) toast(`Universe “${p.universe_missing}” no longer exists. This profile will run without a universe.`);
+    if (!p.valid) { fail(new Error(tierCopy(`Profile “${p.name}” is no longer valid: ${p.reason}`, `Einstellung „${p.name}“ ist nicht mehr gültig: ${p.reason}`))); return; }
+    if (p.universe_missing) toast(tierCopy(`Universe “${p.universe_missing}” no longer exists. This profile will run without a universe.`, `Universum „${p.universe_missing}“ existiert nicht mehr. Die Einstellung wird ohne Universum berechnet.`));
     s.draft.name = p.name;
-    s.note = `Saved profile “${p.name}” loaded and calculated`;
-    loadSavedProfile(p).catch((error) => toast(StudioUI.englishError(error)));
+    s.note = tierCopy(`Saved profile “${p.name}” loaded and calculated`, `Gespeicherte Einstellung „${p.name}“ geladen und berechnet`);
+    loadSavedProfile(p).catch((error) => toast(tierError(error)));
   });
-  const nameInput = h("input", { id: "s-name", type: "text", maxLength: 80, placeholder: "e.g. My Index", value: s.draft.name });
+  const nameInput = h("input", { id: "s-name", type: "text", maxLength: 80, placeholder: tierCopy("e.g. My Index", "z. B. Mein Index"), value: s.draft.name });
   nameInput.addEventListener("input", (event) => { s.draft.name = event.target.value; });
-  const apply = h("button", { type: "button", class: "primary", id: "s-apply", onclick: () => run(() => { s.note = ""; return applyStrength(readStrengthSettings()); }) }, "Calculate");
-  const reset = h("button", { type: "button", id: "s-reset", title: "Reset every setting to the recommended value", onclick: () => run(() => { s.selectedProfile = ""; s.draft.name = ""; s.note = ""; return applyStrength(s.meta.recommended); }) }, "Recommended values");
+  const apply = h("button", { type: "button", class: "primary", id: "s-apply", onclick: () => run(() => { s.note = ""; return applyStrength(readStrengthSettings()); }) }, tierCopy("Calculate", "Berechnen"));
+  const reset = h("button", { type: "button", id: "s-reset", title: tierCopy("Reset every setting to the recommended value", "Alle Einstellungen auf die empfohlenen Werte setzen"), onclick: () => run(() => { s.selectedProfile = ""; s.draft.name = ""; s.note = ""; return applyStrength(s.meta.recommended); }) }, tierCopy("Recommended values", "Empfohlene Werte"));
   const save = h("button", { type: "button", id: "s-save", onclick: () => run(async () => {
     const name = nameInput.value.trim();
-    if (!name) { fail(new Error("Enter a profile name in the “Name” field.")); return; }
+    if (!name) { fail(new Error(tierCopy("Enter a profile name in the “Name” field.", "Der Name der Einstellung fehlt. Schreibe ihn in das Feld „Name“."))); return; }
     const settings = readStrengthSettings();
     await api(`/api/strength/profiles/${encodeURIComponent(name)}`, { settings }, "PUT");
     s.profiles = await api("/api/strength/profiles");
     s.selectedProfile = name; s.draft.name = name;
     await applyStrength(settings);
-    toast(`Profile “${name}” saved`, "ok");
-  }) }, "Save");
+    toast(tierCopy(`Profile “${name}” saved`, `Einstellung „${name}“ gespeichert`), "ok");
+  }) }, tierCopy("Save", "Speichern"));
   const remove = h("button", { type: "button", class: "danger", id: "s-delete", onclick: () => run(async () => {
     const name = s.selectedProfile || $("s-saved").value;
-    if (!name) { fail(new Error("Select a saved profile in the “Load” list first.")); return; }
+    if (!name) { fail(new Error(tierCopy("Select a saved profile in the “Load” list first.", "Wähle zuerst eine gespeicherte Einstellung aus der Liste „Laden“."))); return; }
     await api(`/api/strength/profiles/${encodeURIComponent(name)}`, undefined, "DELETE");
     s.profiles = await api("/api/strength/profiles");
     s.selectedProfile = ""; s.draft.name = ""; s.note = "";
     renderStrengthPanel();
-    toast(`Profile “${name}” deleted`, "ok");
-  }) }, "Delete");
+    toast(tierCopy(`Profile “${name}” deleted`, `Einstellung „${name}“ gelöscht`), "ok");
+  }) }, tierCopy("Delete", "Löschen"));
   let openGroups = [];
   try { openGroups = JSON.parse(StudioUI.recall(OPEN_GROUPS_KEY, "[]")) || []; } catch (error) { openGroups = []; }
   const keys = settingKeys();
@@ -2270,18 +2290,18 @@ function renderStrengthPanel() {
   panel.replaceChildren(
     h("div", { class: "strength-head" }, h("b", {}, INDEX_HEADING), h("div", { id: "strength-summary", class: "facts" })),
     h("details", { id: "strength-settings", open: StudioUI.recall(SETTINGS_OPEN_KEY, "") === "1", ontoggle: (event) => StudioUI.remember(SETTINGS_OPEN_KEY, event.currentTarget.open ? "1" : "") },
-      h("summary", {}, "Settings: how signals are counted and weighted, with recommended values"),
+      h("summary", {}, tierCopy("Settings: how signals are counted and weighted, with recommended values", "Einstellungen: was wie stark gezählt werden soll (mit empfohlenen Werten)")),
       h("div", { class: "muted" }, STRENGTH_NOTE),
       h("div", { class: "strength-form" },
-        h("label", {}, "Preset", presetSelect),
-        h("label", {}, "Universe (selected above)", h("input", { type: "text", readOnly: true, value: state.universe.name || "None" })),
+        h("label", {}, tierCopy("Preset", "Voreinstellung"), presetSelect),
+        h("label", {}, tierCopy("Universe (selected above)", "Universum (oben gewählt)"), h("input", { type: "text", readOnly: true, value: state.universe.name || tierCopy("None", "keines") })),
         apply, reset),
       h("div", { id: "preset-note", class: "note", role: "status" }, s.note),
-      h("div", { class: "deviation-line" }, h("span", { id: "deviations" }), h("button", { type: "button", class: "small", id: "s-reset2", onclick: () => run(() => { s.selectedProfile = ""; s.draft.name = ""; s.note = ""; return applyStrength(s.meta.recommended); }) }, "Reset to recommended")),
+      h("div", { class: "deviation-line" }, h("span", { id: "deviations" }), h("button", { type: "button", class: "small", id: "s-reset2", onclick: () => run(() => { s.selectedProfile = ""; s.draft.name = ""; s.note = ""; return applyStrength(s.meta.recommended); }) }, tierCopy("Reset to recommended", "Auf Empfehlung zurücksetzen"))),
       groups,
       h("div", { class: "strength-form" },
         h("label", {}, "Name", nameInput), save,
-        h("label", {}, "Load", saved), remove)));
+        h("label", {}, tierCopy("Load", "Laden"), saved), remove)));
   updateDeviations();
   renderStrengthSummary();
   syncRankGroupToggle();
@@ -2295,7 +2315,7 @@ async function initStrength() {
       api("/api/strength/profiles"),
       api(`/api/universe/counted?commander=${encodeURIComponent(COMMANDER)}`).catch(() => []),
     ]);
-  } catch (error) { toast(`Strength Index unavailable: ${StudioUI.englishError(error)}`); s.status = "error"; renderTierBar(); syncRankGroupToggle(); syncRanking(); render(); return; }
+  } catch (error) { toast(tierCopy(`Strength Index unavailable: ${tierError(error)}`, `Stärke-Index nicht verfügbar: ${tierError(error)}`)); s.status = "error"; renderTierBar(); syncRankGroupToggle(); syncRanking(); render(); return; }
   fillSortOptions();
   if (state.universe.ready) await state.universe.ready.catch(() => {});
   const wanted = rememberedStrength();
@@ -2306,7 +2326,7 @@ async function initStrength() {
     state.funcMode = true;
     StudioUI.remember(COMPARE_KEY, "function");
     try { localStorage.setItem(STRENGTH_KEY, JSON.stringify(wanted)); } catch (error) { /* private mode: no memory */ }
-    toast("The saved “Same role” comparison setting has been converted to a view that shows role ranks. The setting is now “Entire pool”, and tiers use the entire pool.");
+    toast(tierCopy("The saved “Same role” comparison setting has been converted to a view that shows role ranks. The setting is now “Entire pool”, and tiers use the entire pool.", "Die gespeicherte Einstellung „Vergleichsgruppe: gleiche Funktion“ (auch eine bewusste Wahl im Einstellungs-Panel) wurde in die Anzeige „Gleiche Funktion“ umgewandelt: Rang je Funktion. Die Einstellung steht jetzt auf Gesamtpool, die Stufe ist die Stufe im Gesamtpool."));
   }
   const base = wanted && typeof wanted === "object" ? wanted : s.meta.recommended;
   s.settings = { ...withDefaults(base), universe_profile: state.universe.name || null };
@@ -2330,7 +2350,7 @@ async function dataBanner() {
   ]);
   const rows = report && report.corpus ? report.corpus.card_rows_without_oracle_id : null;
   if (rows && rows.count > 0) {
-    host.append(h("div", { class: "badge warn badge-text", id: "oracle-banner", role: "status" }, `Data notice: ${nf(rows.count)} of ${nf(rows.of)} deck card rows lack Oracle IDs and are not matched to a card (no observation, not a weakness).`));
+    host.append(h("div", { class: "badge warn badge-text", id: "oracle-banner", role: "status" }, tierCopy(`Data notice: ${nf(rows.count)} of ${nf(rows.of)} deck card rows lack Oracle IDs and are not matched to a card (no observation, not a weakness).`, `Datenbefund: ${nf(rows.count)} von ${nf(rows.of)} Deckkarten-Zeilen haben keine echte Oracle-Kennung und werden keiner Karte zugeordnet (fehlende Beobachtung, keine Schwäche).`)));
   }
   updateMethodHint();
 }
@@ -2347,10 +2367,10 @@ async function loadEvidence() {
     state.pool.clear();
     for (const card of data.cards) state.pool.set(card.card_id, card);
   }
-  const groups = [...new Set(state.data.cards.map((card) => card.group))].sort((a, b) => typeLabel(a).localeCompare(typeLabel(b), "en"));
+  const groups = [...new Set(state.data.cards.map((card) => card.group))].sort((a, b) => typeLabel(a).localeCompare(typeLabel(b), tierCopy("en", "de")));
   const roles = [...new Set(state.data.cards.flatMap(cardRoles))].sort((a, b) => roleName(a).localeCompare(roleName(b)));
-  $("type-filter").replaceChildren(h("option", { value: "" }, "All types"), ...groups.map((group) => h("option", { value: group }, typeLabel(group))));
-  $("role-filter").replaceChildren(h("option", { value: "" }, "All roles"), ...roles.map((role) => h("option", { value: role }, roleName(role))));
+  $("type-filter").replaceChildren(h("option", { value: "" }, tierCopy("All types", "alle Typen")), ...groups.map((group) => h("option", { value: group }, typeLabel(group))));
+  $("role-filter").replaceChildren(h("option", { value: "" }, tierCopy("All roles", "alle Rollen")), ...roles.map((role) => h("option", { value: role }, roleName(role))));
   renderNotice();
   render();
 }
@@ -2394,7 +2414,7 @@ async function toggleFavorite(card) {
   try {
     const next = await api(`/api/cards/${encodeURIComponent(card.card_id)}/favorite`, { favorite: !mark.favorite }, "PUT");
     state.marks.set(card.card_id, { favorite: next.favorite, excluded: next.excluded, note: next.note });
-    toast(next.favorite ? `${card.name} is now a favorite. This does not change its rating.` : `${card.name} is no longer a favorite.`);
+    toast(next.favorite ? tierCopy(`${card.name} is now a favorite. This does not change its rating.`, `${card.name} ist jetzt Favorit. Die Bewertung ändert sich dadurch nicht.`) : tierCopy(`${card.name} is no longer a favorite.`, `${card.name} ist kein Favorit mehr.`));
     render();
   } catch (error) { fail(error); }
 }
@@ -2407,11 +2427,11 @@ function changeDeck(card, delta) {
 const inPool = (card) => state.pool.has(card.card_id);
 async function changeDeckNow(card, delta) {
   const deckId = $("deck-select").value, branch = $("branch-select").value;
-  if (!deckId || !branch) { toast("This commander does not have a deck yet. Open BUILD to create it."); return; }
+  if (!deckId || !branch) { toast(tierCopy("This commander does not have a deck yet. Open BUILD to create it.", "Für diesen Commander gibt es noch kein Deck. Öffne einmal den Deckbau, dort wird es angelegt.")); return; }
   try {
     const result = await api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft/card`, { card_id: card.card_id, delta });
     if (result.quantity) state.deckCards.set(card.card_id, result.quantity); else state.deckCards.delete(card.card_id);
-    toast(delta > 0 ? `${card.name} is in the deck (${nf(result.deck_cards)} of 100 cards). Saved as a draft. Save the revision in BUILD.` : `${card.name} was removed from the deck (${nf(result.deck_cards)} of 100 cards).`);
+    toast(delta > 0 ? tierCopy(`${card.name} is in the deck (${nf(result.deck_cards)} of 100 cards). Saved as a draft. Save the revision in BUILD.`, `${card.name} liegt im Deck (${nf(result.deck_cards)} von 100 Karten). Gesichert als Entwurf, im Deckbau speicherst du den Stand.`) : tierCopy(`${card.name} was removed from the deck (${nf(result.deck_cards)} of 100 cards).`, `${card.name} ist aus dem Deck genommen (${nf(result.deck_cards)} von 100 Karten).`));
     if (state.data) renderNotice();
     render();
   } catch (error) { fail(error); }
@@ -2421,10 +2441,10 @@ function markButtons(card, after) {
   const count = state.deckCards.get(card.card_id) || 0;
   const then = (work) => async () => { await work(); if (after) after(); };
   return [
-    h("button", { type: "button", class: "small fav" + (mark.favorite ? " on" : ""), title: mark.favorite ? "Remove favorite" : "Mark as favorite (does not affect the rating)", "aria-label": `${mark.favorite ? "Remove favorite:" : "Mark as favorite:"} ${card.name}`, "aria-pressed": mark.favorite ? "true" : "false", onclick: then(() => toggleFavorite(card)) }, mark.favorite ? "★" : "☆"),
+    h("button", { type: "button", class: "small fav" + (mark.favorite ? " on" : ""), title: mark.favorite ? tierCopy("Remove favorite", "Favorit entfernen") : tierCopy("Mark as favorite (does not affect the rating)", "Als Favorit markieren (ändert die Bewertung nicht)"), "aria-label": `${mark.favorite ? tierCopy("Remove favorite:", "Favorit entfernen:") : tierCopy("Mark as favorite:", "Als Favorit markieren:")} ${card.name}`, "aria-pressed": mark.favorite ? "true" : "false", onclick: then(() => toggleFavorite(card)) }, mark.favorite ? "★" : "☆"),
     count
-      ? h("button", { type: "button", class: "small indeck", title: "In the target deck. Select again to remove.", "aria-label": `Remove ${card.name} from deck`, onclick: then(() => changeDeck(card, -1)) }, count > 1 ? `✓ ${nf(count)}× In deck` : "✓ In deck")
-      : h("button", { type: "button", class: "small", title: !state.decks.length ? "No deck for this commander yet" : !inPool(card) ? "This card is not in the commander’s pool (color identity, legality, or not in collection)" : "Add to the target deck (select above)", "aria-label": `Add ${card.name} to deck`, disabled: !(card.available > 0) || !state.decks.length || !inPool(card), onclick: then(() => changeDeck(card, 1)) }, "+ Deck"),
+      ? h("button", { type: "button", class: "small indeck", title: tierCopy("In the target deck. Select again to remove.", "Im Ziel-Deck. Klick nimmt die Karte wieder heraus."), "aria-label": tierCopy(`Remove ${card.name} from deck`, `${card.name} aus dem Deck`), onclick: then(() => changeDeck(card, -1)) }, count > 1 ? tierCopy(`✓ ${nf(count)}× In deck`, `✓ ${nf(count)}× im Deck`) : tierCopy("✓ In deck", "✓ im Deck"))
+      : h("button", { type: "button", class: "small", title: !state.decks.length ? tierCopy("No deck for this commander yet", "Noch kein Deck für diesen Commander") : !inPool(card) ? tierCopy("This card is not in the commander’s pool (color identity, legality, or not in collection)", "Diese Karte gehört nicht zum Pool dieses Commanders (Farbidentität, Legalität oder nicht in der Sammlung)") : tierCopy("Add to the target deck (select above)", "In das Ziel-Deck legen (oben wählbar)"), "aria-label": tierCopy(`Add ${card.name} to deck`, `${card.name} ins Deck`), disabled: !(card.available > 0) || !state.decks.length || !inPool(card), onclick: then(() => changeDeck(card, 1)) }, "+ Deck"),
   ];
 }
 function fillBranches() {
@@ -2480,27 +2500,27 @@ function renderRoleAuditPanel() {
   const summaryParts = [];
   if (scoped) {
     const share = data.pool_total ? ` (${pct(data.pool_tagged, data.pool_total)})` : "";
-    summaryParts.push(h("b", {}, "Role coverage in the pool:"));
-    summaryParts.push(h("span", {}, `${nf(data.pool_tagged)}/${nf(data.pool_total)} cards${share} with a role`));
-    summaryParts.push(h("span", { class: "muted" }, `${nf(data.pool_untagged)} without a role`));
+    summaryParts.push(h("b", {}, tierCopy("Role coverage in the pool:", "Rollen-Abdeckung im Pool:")));
+    summaryParts.push(h("span", {}, tierCopy(`${nf(data.pool_tagged)}/${nf(data.pool_total)} cards${share} with a role`, `${nf(data.pool_tagged)}/${nf(data.pool_total)} Karten${share} mit Rolle`)));
+    summaryParts.push(h("span", { class: "muted" }, tierCopy(`${nf(data.pool_untagged)} without a role`, `${nf(data.pool_untagged)} ohne Rolle`)));
   } else {
-    summaryParts.push(h("b", {}, "Role sources (global):"));
+    summaryParts.push(h("b", {}, tierCopy("Role sources (global):", "Rollen-Herkunft (global):")));
   }
-  summaryParts.push(h("span", { class: "muted" }, `Tagger ${nf(taggerTotal)} · Oracle text ${nf(oracleTotal)} · Agreement ${nf(bothTotal)} · Tagger only ${nf(taggerOnlyTotal)} · Oracle only ${nf(oracleOnlyTotal)}`));
+  summaryParts.push(h("span", { class: "muted" }, tierCopy(`Tagger ${nf(taggerTotal)} · Oracle text ${nf(oracleTotal)} · Agreement ${nf(bothTotal)} · Tagger only ${nf(taggerOnlyTotal)} · Oracle only ${nf(oracleOnlyTotal)}`, `Tagger ${nf(taggerTotal)} · Oracle-Text ${nf(oracleTotal)} · Übereinstimmung ${nf(bothTotal)} · nur Tagger ${nf(taggerOnlyTotal)} · nur Oracle ${nf(oracleOnlyTotal)}`)));
   const shownRows = rows.filter((r) => (scoped ? (r.pool_count || r.pool_tagger_total || r.pool_oracle_total) : (r.tagger_total || r.oracle_total)));
   const detailTable = shownRows.length
     ? h("div", { class: "audit-table-wrap" }, table(
       scoped
-        ? ["Role", "Pool (n/N)", "Tagger", "Oracle text", "Both", "Tagger only", "Oracle only"]
-        : ["Role", "Tagger", "Oracle text", "Both", "Tagger only", "Oracle only"],
+        ? [tierCopy("Role", "Rolle"), "Pool (n/N)", "Tagger", tierCopy("Oracle text", "Oracle-Text"), tierCopy("Both", "Beide"), tierCopy("Tagger only", "Nur Tagger"), tierCopy("Oracle only", "Nur Oracle")]
+        : [tierCopy("Role", "Rolle"), "Tagger", tierCopy("Oracle text", "Oracle-Text"), tierCopy("Both", "Beide"), tierCopy("Tagger only", "Nur Tagger"), tierCopy("Oracle only", "Nur Oracle")],
       shownRows.map((r) => scoped
         ? [roleName(r.role), `${nf(r.pool_count || 0)}/${nf(data.pool_total)}`, nf(r.pool_tagger_total || 0), nf(r.pool_oracle_total || 0), nf(r.pool_both || 0), nf(r.pool_tagger_only || 0), nf(r.pool_oracle_only || 0)]
         : [roleName(r.role), nf(r.tagger_total || 0), nf(r.oracle_total || 0), nf(r.both || 0), nf(r.tagger_only || 0), nf(r.oracle_only || 0)]),
     ))
-    : h("p", { class: "muted" }, "No role evidence in this view.");
+    : h("p", { class: "muted" }, tierCopy("No role evidence in this view.", "Keine Rollen-Belege im aktuellen Ausschnitt."));
   panel.replaceChildren(
     h("div", { class: "facts" }, ...summaryParts),
-    h("details", {}, h("summary", {}, `Role audit by source (${nf(shownRows.length)} active roles)`), detailTable),
+    h("details", {}, h("summary", {}, tierCopy(`Role audit by source (${nf(shownRows.length)} active roles)`, `Rollen-Audit nach Herkunft (${nf(shownRows.length)} aktive Rollen)`)), detailTable),
   );
 }
 async function loadRoleAudit() {
@@ -2527,9 +2547,9 @@ async function setView(view) {
 }
 
 function renderTabs() {
-  const tabs = [["cards", "Cards"], ["research", "Research list"]];
+  const tabs = [["cards", tierCopy("Cards", "Karten")], ["research", tierCopy("Research list", "Forschungsliste")]];
   if (typeof understandingV4Available === "function" && understandingV4Available() && state.view !== "global") {
-    tabs.push(["bws", "Slot comparison (BWS)"]);
+    tabs.push(["bws", tierCopy("Slot comparison (BWS)", "Slot-Vergleich (BWS)")]);
   } else if (state.tab === "bws") {
     state.tab = "cards";
   }
@@ -2542,8 +2562,8 @@ function renderTabs() {
 }
 function renderCoreLine() {
   $("core-line").textContent = state.view === "global"
-    ? "Without a commander there are no tiers. Global popularity is not gameplay strength."
-    : `Tiers reflect usage in ${VIEW_NAMES.commander} decks, not gameplay strength.`;
+    ? tierCopy("Without a commander there are no tiers. Global popularity is not gameplay strength.", "Ohne Commander gibt es keine Stufe: gezeigt wird die globale Beliebtheit, keine Spielstärke.")
+    : tierCopy(`Tiers reflect usage in ${VIEW_NAMES.commander} decks, not gameplay strength.`, `Stufe = Nutzung in ${VIEW_NAMES.commander}-Decks, keine Spielstärke.`);
 }
 // ---------- ranking bar ----------
 // The bar holds the one ranking of the table, the usage index (the overall rating v1 fell with Q1-b3, #1678). The
@@ -2565,10 +2585,10 @@ function beginTierInitBusy() {
   if (tierInitBusy) tierInitBusy.stop();
   if (tierInitStrengthBusy) tierInitStrengthBusy.stop();
   tierInitBusy = StudioUI.createBusyView({
-    title: "Calculating the tier list …",
+    title: tierCopy("Calculating the tier list …", "Tierliste wird berechnet …"),
     stages: [
-      { afterSec: 0, text: "Loading the commander pool, card marks, and universes …" },
-      { afterSec: 3, text: "Calculating the Strength Index and matching decklists …" },
+      { afterSec: 0, text: tierCopy("Loading the commander pool, card marks, and universes …", "Commander-Pool, Markierungen und Universen werden geladen …") },
+      { afterSec: 3, text: tierCopy("Calculating the Strength Index and matching decklists …", "Stärke-Index und Decklisten-Zuordnung werden berechnet …") },
     ],
     lines: 4,
   });
@@ -2576,7 +2596,7 @@ function beginTierInitBusy() {
   const sumBox = $("strength-summary");
   if (sumBox && state.strength && state.strength.status !== "ready") {
     tierInitStrengthBusy = StudioUI.createBusyView({
-      title: "Calculating Strength Index …",
+      title: tierCopy("Calculating Strength Index …", "Stärke-Index wird berechnet …"),
       lines: 2,
       compact: true,
     });
@@ -2595,7 +2615,15 @@ function endTierInitBusy() {
     false
   );
 }
+function canChangeTierLanguage() {
+  const { draft, selectedProfile } = state.strength;
+  return !state.universe.formEdited && !Object.keys(draft.fields).length &&
+    draft.name === selectedProfile && !$("strength-panel")?.classList.contains("working");
+}
 async function init() {
+  document.addEventListener("studio-workspace-language-change", (event) => {
+    if (!canChangeTierLanguage()) event.preventDefault();
+  });
   $("view").replaceChildren(...Object.entries(VIEW_NAMES).map(([key, label]) => h("option", { value: key }, label)));
   $("sort").replaceChildren(...SORTS.map(([key, label]) => h("option", { value: key }, label)));
   $("view").addEventListener("change", () => setView($("view").value).catch((error) => fail(error)));
@@ -2642,28 +2670,28 @@ async function init() {
   };
   if ($("tier-quick-presets")) {
     $("tier-quick-presets").replaceChildren(
-      h("button", { type: "button", class: "chip", onclick: () => applyTierFilterPreset({ free: true }) }, "Default filters"),
-      h("button", { type: "button", class: "chip", onclick: () => applyTierFilterPreset({ free: true, land: "spells" }) }, "Spells only (available)"),
-      h("button", { type: "button", class: "chip", onclick: () => applyTierFilterPreset({ free: false, spread: "unknown" }) }, "Inclusion unknown"),
-      h("button", { type: "button", id: "chip-role-gap", class: "chip" + (state.roleGapOnly ? " on" : ""), "aria-pressed": String(state.roleGapOnly), title: "Shows cards outside the active deck whose role is below the 25th percentile in that deck.", onclick: (event) => {
+      h("button", { type: "button", class: "chip", onclick: () => applyTierFilterPreset({ free: true }) }, tierCopy("Default filters", "Standardfilter")),
+      h("button", { type: "button", class: "chip", onclick: () => applyTierFilterPreset({ free: true, land: "spells" }) }, tierCopy("Spells only (available)", "Nur Zauber (frei)")),
+      h("button", { type: "button", class: "chip", onclick: () => applyTierFilterPreset({ free: false, spread: "unknown" }) }, tierCopy("Inclusion unknown", "Verbreitung unbekannt")),
+      h("button", { type: "button", id: "chip-role-gap", class: "chip" + (state.roleGapOnly ? " on" : ""), "aria-pressed": String(state.roleGapOnly), title: tierCopy("Shows cards outside the active deck whose role is below the 25th percentile in that deck.", "Filtert auf Poolkarten außerhalb des aktiven Decks, die eine im Deck unter p25 besetzte Rolle abdecken"), onclick: (event) => {
         state.roleGapOnly = !state.roleGapOnly;
         event.currentTarget.classList.toggle("on", state.roleGapOnly);
         event.currentTarget.setAttribute("aria-pressed", String(state.roleGapOnly));
         state.shown = 150;
         render(false);
-      } }, "Fills a deck role gap"),
+      } }, tierCopy("Fills a deck role gap", "Schließt offenen Deck-Bedarf")),
       h("button", { type: "button", class: "chip", onclick: () => {
         const snap = { q: $("q").value, type: $("type-filter").value, land: $("land-filter").value, role: $("role-filter").value, spread: $("spread-filter").value, free: $("f-free").checked, fav: $("f-fav").checked, excl: $("f-excl").checked, roleGapOnly: state.roleGapOnly, tiers: [...state.strength.tiers], columns: state.preset };
         StudioUI.remember("studio.tierlist.savedPreset", JSON.stringify(snap));
-        toast("Tier list filter preset saved.");
-      } }, "Save view"),
+        toast(tierCopy("Tier list filter preset saved.", "Tierlisten-Filteransicht gespeichert."));
+      } }, tierCopy("Save view", "Ansicht merken")),
       h("button", { type: "button", class: "chip", onclick: () => {
         try {
           const raw = StudioUI.recall("studio.tierlist.savedPreset", "");
-          if (!raw) { toast("No saved filter preset yet."); return; }
+          if (!raw) { toast(tierCopy("No saved filter preset yet.", "Noch keine Filteransicht gespeichert.")); return; }
           applyTierFilterPreset(JSON.parse(raw));
-        } catch (_) { toast("Could not load saved filter preset."); }
-      } }, "Saved view")
+        } catch (_) { toast(tierCopy("Could not load saved filter preset.", "Gespeicherte Filteransicht konnte nicht geladen werden.")); }
+      } }, tierCopy("Saved view", "Gemerkte Ansicht"))
     );
   }
   for (const btn of document.querySelectorAll("#rank-group-toggle button[data-rank-group]")) {
