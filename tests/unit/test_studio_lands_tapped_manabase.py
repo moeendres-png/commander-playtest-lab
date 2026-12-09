@@ -537,21 +537,21 @@ def test_castability_page_shows_classes_quotes_access_and_the_assumption() -> No
         ["tapped-classes", "tapped-lands", "colour-access", "access-assumption", "access-note"],
     )
     classes = shown["tapped-classes"] or ""
-    assert "immer getappt 8 von 36" in classes and "bedingt getappt 2 von 36" in classes
-    assert "unbekannt 0 von 36" in classes and "Klasse bestimmt für 36 von 36" in classes
+    assert "always tapped 8 of 36" in classes and "conditionally tapped 2 of 36" in classes
+    assert "unknown 0 of 36" in classes and "Class identified for 36 of 36" in classes
     lands = shown["tapped-lands"] or ""
     assert f"„{TWO_BASICS}“" in lands and f"„{ALWAYS}“" in lands
-    assert "Geholtes Land: „{T}, Sacrifice this land" in lands
+    assert "Fetched land: “{T}, Sacrifice this land" in lands
     access = shown["colour-access"] or ""
     assert "45,6 % \u2013 54,7 %" in access  # W turn 1, lower and upper bound
     assert "74,5 %" in access  # U opening hand, one value
     assert "15 (7 \u2013 9)" in access
-    assert (shown["access-assumption"] or "").startswith("Annahme (ein Satz):")
+    assert (shown["access-assumption"] or "").startswith("Assumption:")
     note = shown["access-note"] or ""
-    assert note.startswith("Keine Grenze des Farbzugriffs:")
-    assert "getappte Länder aus Zug 1, die in Zug 2 schon Mana geben, sind nicht gezählt" in note
+    assert note.startswith("These figures are not bounds on overall color access:")
+    assert "lands that enter tapped on turn 1 and produce mana on turn 2 are not counted" in note
     source = (STATIC / "castability.js").read_text(encoding="utf-8")
-    assert '"Ungetappte Quelle früh"' in source and "Farbzugriff früh (exakt)" not in source
+    assert '"Early untapped sources"' in source and "Early color access (exact)" not in source
 
 
 def test_diff_page_shows_pp_deltas_only_in_and_unknown() -> None:
@@ -574,13 +574,15 @@ def test_diff_page_shows_pp_deltas_only_in_and_unknown() -> None:
     b = _render("diffimpact.js", "diffManabaseNodes(h, data.b)", data, ids)
     table = a["diff-manabase"] or ""
     assert "90,3 %" in table and "96,6 %" in table and "+6,3 pp" in table
-    assert "G Zug 1 · nur in Basis" in table and "W Zug 1 · nur aktuell" in table
+    assert "G turn 1 · baseline only" in table and "W turn 1 · current only" in table
     assert "0,0 pp" in (a["diff-opening-hand"] or "")
     tapped = a["diff-tapped"] or ""
-    assert "2 von 8" in tapped and "0 von 8" in tapped and "\u22122" in tapped
-    assert "nur aktuell gebraucht" in (a["diff-colour-access"] or "")
-    assert "ungetappte Quelle direkt Zug 1" in (a["diff-colour-access"] or "")
-    assert (a["diff-access-note"] or "").startswith("Keine Grenze des Farbzugriffs:")
+    assert "2 of 8" in tapped and "0 of 8" in tapped and "\u22122" in tapped
+    assert "required only in current deck" in (a["diff-colour-access"] or "")
+    assert "Direct untapped source by turn 1" in (a["diff-colour-access"] or "")
+    assert (a["diff-access-note"] or "").startswith(
+        "These figures are not bounds on overall color access:"
+    )
     assert "Cmd" in (a["diff-commander"] or "") and "pp" in (a["diff-commander"] or "")
-    assert "unbekannt" in (b["diff-manabase"] or "")
-    assert "kein Delta: anderer Commander" in (b["diff-commander"] or "")
+    assert "unknown" in (b["diff-manabase"] or "")
+    assert "no comparison: different commanders" in (b["diff-commander"] or "")
