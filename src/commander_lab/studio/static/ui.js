@@ -232,11 +232,24 @@ const StudioUI = (() => {
   };
   // ---- end English texts ----
   const pageIsEnglish = () => typeof document !== "undefined" && Boolean(document.documentElement) && document.documentElement.lang === "en";
-  const texts = () => (pageIsEnglish() ? ENGLISH_TEXTS : GERMAN_TEXTS);
-  // The workspace copy and number format are scoped to these four views. PLAY and
-  // other pages keep their established formatting and any legacy German copy.
-  const workspaceEnglish = () => pageIsEnglish() && typeof location !== "undefined" &&
+  let workspaceRenderDepth = 0;
+  // The BUILD card pool and header stay visible beside SIMULATE. A synchronous
+  // workspace render uses its own copy even while that separate pane is open.
+  function withWorkspacePresentation(render) {
+    workspaceRenderDepth += 1;
+    try {
+      return render();
+    } finally {
+      workspaceRenderDepth -= 1;
+    }
+  }
+  const legacySimulatePane = () => workspaceRenderDepth === 0 && typeof document !== "undefined" &&
+    document.documentElement?.dataset?.studioPane === "simulate";
+  const texts = () => (pageIsEnglish() && !legacySimulatePane() ? ENGLISH_TEXTS : GERMAN_TEXTS);
+
+  const workspacePageEnglish = () => pageIsEnglish() && typeof location !== "undefined" &&
     /^(?:|index\.html|tierliste\.html|decks\.html|daten\.html)$/.test(String(location.pathname || "").split("/").pop());
+  const workspaceEnglish = () => workspacePageEnglish() && !legacySimulatePane();
   const workspaceText = (english, german) => workspaceEnglish() ? english : german;
   const unknownValue = () => workspaceText("unknown", "unbekannt");
 
@@ -352,6 +365,15 @@ const StudioUI = (() => {
     [/^Failed to fetch|NetworkError|Load failed/i, "The Studio is not reachable. Is the server still running?"],
   ];
   const WORKSPACE_ERRORS_EN = [
+    [/^Diese Karte kennt das Studio nicht: (.+)\. Wähle eine Karte aus der Vorschlagsliste\.$/, "The Studio does not know these card names: $1. Choose a card from the suggestions."],
+    [/^Zweig hat sich geändert; Entwurf ist veraltet\. Lade den aktuellen Stand, um nichts zu überschreiben\.$/, "The variant changed and the draft is out of date. Load the latest revision to avoid overwriting it."],
+    [/^Zweig hat sich geändert; Entwurf ist veraltet: der Zweig existiert bereits\. Wähle einen anderen Namen oder lade den aktuellen Stand\.$/, "This variant already exists. Choose another name or load the latest revision."],
+    [/^In einem anderen Tab wurde ein neuer Stand gespeichert\. Lade den aktuellen Stand, um nichts zu überschreiben\.$/, "A new revision was saved in another tab. Load the latest revision to avoid overwriting it."],
+    [/^(.+) ist nicht in deiner Sammlung\.$/, "$1 is not in your collection."],
+    [/^(.+) ist im Commander-Format nicht erlaubt\.$/, "$1 is not legal in Commander."],
+    [/^Für (.+) ist keine freie Kopie in der Sammlung\.$/, "There is no available copy of $1 in your collection."],
+    [/^Diese Karte gehört nicht zum Kartenpool von (.+?): (.+)\. Wähle eine Karte aus der Vorschlagsliste\.$/, "Outside the card pool for $1: $2. Choose a card from the suggestions."],
+    [/^(.+) ist der Commander und steckt in jedem Deck\. Wähle eine andere Karte als Filter\.$/, "$1 is the commander and is in every deck. Choose a different card as a filter."],
     [/^Speicher belegt, bitte erneut versuchen\.$/, "The Studio store is busy. Try again."],
     [/^Der Entwurf wurde in einem anderen Tab oder auf einer anderen Seite geändert\. Lade den aktuellen Stand, um nichts zu überschreiben\.$/, "The draft changed in another tab or page. Load the latest draft to avoid overwriting it."],
     [/^Der Entwurf wurde in einem anderen Tab oder auf einer anderen Seite geändert und wird nicht verworfen\. Lade den aktuellen Stand\.$/, "The draft changed in another tab or page and was not discarded. Load the latest draft."],
@@ -371,7 +393,7 @@ const StudioUI = (() => {
     if (Array.isArray(detail)) return detail.map(pydanticSentenceEnglish).join(" ");
     const text = String(detail);
     for (const [pattern, sentence] of KNOWN_EN) if (pattern.test(text)) return sentence;
-    if (workspaceEnglish()) {
+    if (workspacePageEnglish()) {
       for (const [pattern, sentence] of WORKSPACE_ERRORS_EN) if (pattern.test(text)) return text.replace(pattern, sentence);
     }
     return text; // Preserve original source text and as-yet unmapped server details.
@@ -1053,6 +1075,6 @@ const StudioUI = (() => {
     };
   }
 
-  return { recall, remember, el, h: el, kids, toast, fail, germanError, englishError, classifyError, renderErrorCard, mapFailureReason, sanitizeTechnicalText, request, api: request, clearSharedCache, busy, loading, skeleton, createBusyView, setControlsBusy, num, pct, numFlex, numSig, simStatusLabel, limitNumber, workspaceEnglish, workspaceText, sourceLayerLabel, dataLayerLabel, importCommandLabel, dataState, effectiveTheme, applyTheme };
+  return { recall, remember, el, h: el, kids, toast, fail, germanError, englishError, classifyError, renderErrorCard, mapFailureReason, sanitizeTechnicalText, request, api: request, clearSharedCache, busy, loading, skeleton, createBusyView, setControlsBusy, num, pct, numFlex, numSig, simStatusLabel, limitNumber, workspacePageEnglish, workspaceEnglish, workspaceText, withWorkspacePresentation, sourceLayerLabel, dataLayerLabel, importCommandLabel, dataState, effectiveTheme, applyTheme };
 })();
 
