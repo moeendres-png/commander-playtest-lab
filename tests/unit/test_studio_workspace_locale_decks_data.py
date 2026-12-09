@@ -90,10 +90,7 @@ def test_deck_browser_and_data_render_selected_language(
     )
     result = json.loads(out.stdout)
     assert all(
-        text in result["deck"]
-        for text in (*modal, "Deck: Sammlungsnotiz", "Karte aus Bestand")
+        text in result["deck"] for text in (*modal, "Deck: Sammlungsnotiz", "Karte aus Bestand")
     )
     assert all(text in result["collection"] for text in data)
-    assert all(
-        text in result["inputs"] for text in (*source, "Quellentitel (aus Bestand)")
-    )
+    assert all(text in result["inputs"] for text in (*source, "Quellentitel (aus Bestand)"))
