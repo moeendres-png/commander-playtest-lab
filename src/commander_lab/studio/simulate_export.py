@@ -41,6 +41,14 @@ FRAMING_SENTENCE: Final = (
 _MAX_MANIFEST_BYTES: Final = 2_000_000
 
 
+def _shows_decision(method: object) -> bool:
+    return (
+        isinstance(method, Mapping)
+        and method.get("mode") == "decide"
+        and method.get("shows_significance") is True
+    )
+
+
 def build_run_report(
     store: StudioStore, data_folder: str | Path, experiment_id: str
 ) -> dict[str, object]:
@@ -67,17 +75,22 @@ def build_run_report(
     manifest = _manifest_summary(data_folder, series_id)
     controls = _controls(detail, entry, data_folder, series_id)
     method = detail.get("method_declaration")
-    descriptive = isinstance(method, Mapping) and method.get("shows_significance") is False
+    shows_decision = _shows_decision(method)
     stop_reason = entry["stop_reason"]
-    if descriptive:
+    if not shows_decision:
         if stop_reason == "BUDGET_EXHAUSTED":
             stop_reason = "Pair budget reached"
-        elif isinstance(stop_reason, str) and stop_reason.startswith("DECIDED_"):
-            stop_reason = (
-                "Pair budget reached"
-                if entry["pairs_attempted"] == entry["pairs_planned"]
-                else "Planned stopping rule reached"
-            )
+        elif isinstance(stop_reason, str) and (
+            stop_reason == "DECIDED" or stop_reason.startswith("DECIDED_")
+        ):
+            if not isinstance(method, Mapping) or method.get("mode") not in ("estimate", "explore"):
+                stop_reason = "Recorded stopping rule reached (method unknown)"
+            else:
+                stop_reason = (
+                    "Pair budget reached"
+                    if entry["pairs_attempted"] == entry["pairs_planned"]
+                    else "Planned stopping rule reached"
+                )
     report: dict[str, object] = {
         "schema": SCHEMA_EXPORT,
         "data_class": DATA_CLASS,
@@ -123,8 +136,8 @@ def build_run_report(
             "pairs_censored": entry["pairs_censored"],
             "difference_pp": entry["difference_pp"],
             "difference_ci95_pp": entry["difference_ci95_pp"],
-            "decision_ci_pp": None if descriptive else entry["decision_ci_pp"],
-            "decision_level_pct": None if descriptive else entry["decision_level_pct"],
+            "decision_ci_pp": entry["decision_ci_pp"] if shows_decision else None,
+            "decision_level_pct": entry["decision_level_pct"] if shows_decision else None,
             "stop_reason": stop_reason,
             "seeds_completed": entry["seeds"],
             "table_size": entry["table_size"],
@@ -623,13 +636,11 @@ def render_report_html(report: Mapping[str, object]) -> str:
         else ""
     )
     method_decl = question.get("method_declaration")
-    mode_badge = (
-        method_decl.get("badge") if isinstance(method_decl, Mapping) else question.get("run_mode")
-    )
+    mode_badge = method_decl.get("badge") if isinstance(method_decl, Mapping) else "Unknown"
     mode_summary = method_decl.get("summary") if isinstance(method_decl, Mapping) else None
     decision_rows = (
         ""
-        if isinstance(method_decl, Mapping) and method_decl.get("shows_significance") is False
+        if not _shows_decision(method_decl)
         else (
             _row("Entscheidungs-CI (pp)", _interval(results.get("decision_ci_pp")), raw_html=True)
             + _row("Entscheidungs-Niveau (%)", results.get("decision_level_pct"))
