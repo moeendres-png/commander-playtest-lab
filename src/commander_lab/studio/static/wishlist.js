@@ -362,7 +362,7 @@ const StudioWishlist = (() => {
     return parts.join(" · ");
   }
 
-  // Localize only the known presentation notices sent by tam_prices.py.
+  // Localize only the known presentation notices from the price endpoint.
   // Any new source wording is shown verbatim rather than interpreted as provenance.
   const SOURCE_COPY = new Map([
     ["angegeben", "specified"],
