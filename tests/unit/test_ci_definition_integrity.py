@@ -463,16 +463,10 @@ def test_shadow_workflow_executes_trusted_base_only() -> None:
     assert isinstance(document, dict)
     trigger = document.get("on", document.get(True))
     assert isinstance(trigger, dict)
-    assert set(trigger) == {"pull_request_target"}
-    pr_target = trigger["pull_request_target"]
-    assert pr_target["branches"] == ["main"]
-    assert set(pr_target["types"]) == {
-        "opened",
-        "synchronize",
-        "reopened",
-        "ready_for_review",
-        "edited",
-    }
+    assert set(trigger) == {"workflow_run"}
+    workflow_run = trigger["workflow_run"]
+    assert workflow_run["workflows"] == ["PR Integrity Signal"]
+    assert set(workflow_run["types"]) == {"completed"}
     assert document["permissions"] == {"contents": "read"}
 
     steps = document["jobs"]["ci-definition-integrity-shadow"]["steps"]
@@ -487,21 +481,32 @@ def test_shadow_workflow_executes_trusted_base_only() -> None:
     inspect = next(step for step in steps if step.get("id") == "inspect")
     assert inspect["env"]["TRUSTED_SHA"] == "${{ github.sha }}"
     assert "BASE_SHA" not in inspect["env"]
-    assert inspect["env"]["BASE_REF"] == "${{ github.event.pull_request.base.ref }}"
-    assert inspect["env"]["CANDIDATE_SHA"] == "${{ github.event.pull_request.head.sha }}"
-    assert inspect["env"]["PR_NUMBER"] == "${{ github.event.pull_request.number }}"
-    assert 'git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"' in inspect["run"]
+    # The signal only fires for pull requests against main, so the base ref
+    # is a constant here; the guard below still asserts it.
+    assert inspect["env"]["BASE_REF"] == "main"
+    assert inspect["env"]["CANDIDATE_SHA"] == "${{ github.event.workflow_run.head_sha }}"
+    assert inspect["env"]["PR_NUMBER"] == "${{ github.event.workflow_run.pull_requests[0].number }}"
+    # Candidate objects are fetched only through the shared binding helper,
+    # before and after validation; no inline fetch remains in the workflow.
+    assert (
+        'scripts/fetch_candidate_head.py --pr-number "$PR_NUMBER" --expected-sha "$CANDIDATE_SHA" --mode fetch'
+        in inspect["run"]
+    )
+    assert (
+        'scripts/fetch_candidate_head.py --pr-number "$PR_NUMBER" --expected-sha "$CANDIDATE_SHA" --mode recheck'
+        in inspect["run"]
+    )
+    assert "git fetch" not in inspect["run"]
     assert '--trusted "$TRUSTED_SHA"' in inspect["run"]
     assert "--base" not in inspect["run"]
     assert 'test "$BASE_REF" = "main"' in inspect["run"]
-    assert 'test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE_SHA"' in inspect["run"]
-    assert "github.event.pull_request.base.sha" not in WORKFLOW.read_text(encoding="utf-8")
+    assert "github.event.pull_request" not in WORKFLOW.read_text(encoding="utf-8")
     assert "git checkout" not in inspect["run"]
     assert "git switch" not in inspect["run"]
 
     for step in steps:
         run = step.get("run", "")
-        assert "${{ github.event.pull_request.head" not in run
+        assert "${{ github.event.pull_request" not in run
 
 
 @pytest.mark.parametrize(
