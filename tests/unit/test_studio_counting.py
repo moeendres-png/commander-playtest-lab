@@ -478,7 +478,7 @@ def test_pages_distinguish_unknown_decks_and_other_commander_reasons() -> None:
     box_end = tier_js.index("function groupLabel(group)", box_start)
     strength_box = tier_js[box_start:box_end]
     assert "NOT_RANKED_OTHER_COMMANDER" in strength_box
-    assert "Andere Commander-Karten im Pool ranken" in strength_box
+    assert "Rank other commander cards in the pool" in strength_box
     assert "NO_POSITIVE_WEIGHT" in strength_box
     assert "NO_SOURCE_FOR_COMMANDER" in strength_box
 
@@ -494,4 +494,4 @@ def test_pages_distinguish_unknown_decks_and_other_commander_reasons() -> None:
     freq_end = app_js.index("function displayFreq(card)", freq_start)
     assert "card.decks_known === false" in app_js[freq_start:freq_end]
     modal_start = app_js.index("async function openCard(card)")
-    assert 'f.hits === null ? "unbekannt"' in app_js[modal_start:]
+    assert 'f.hits === null ? "unknown"' in app_js[modal_start:]
