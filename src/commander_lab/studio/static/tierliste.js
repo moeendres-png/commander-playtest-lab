@@ -760,7 +760,7 @@ function spreadFigure(item, universe) {
     id: `nutzung:${item.card_id}`,
     bezeichnung: "Usage in the universe",
     wert: known ? item.share : null,
-    einheit: "Share",
+    einheit: "Anteil", // Stable StudioZahl unit; the renderer supplies the display language.
     n: item.matched && Number.isInteger(item.hits) ? item.hits : null,
     N: item.denominator,
     bezug: "Decks (with the card / in the universe)",
@@ -1397,7 +1397,7 @@ async function universeBox(card) {
   if (item.spellings.length > 1) box.append(h("p", { class: "spellings" }, "Several spellings occur; they are never added together. The largest count is shown: ", item.spellings.map((s) => `${s.name}: ${nf(s.hits)}`).join(" · ")));
   const parts = (label, map) => `${label}: ${Object.entries(map).map(([key, n]) => `${key} ${nf(n)}`).join(", ") || "–"}`;
   box.append(h("p", { class: "rule" }, parts("Denominator by platform", universe.denominator_by_platform), " · ", parts("By bracket", universe.denominator_by_bracket)));
-  box.append(h("p", { class: "rule" }, data.meaning));
+  box.append(h("p", { class: "rule" }, "Counted inclusion shows how many decks in the selected universe contain the card. It is not a measure of card strength or a tier."));
   const result = h("div", {});
   const button = h("button", { type: "button", onclick: async () => {
     button.disabled = true;
@@ -1420,7 +1420,7 @@ function indexShares(item) {
   const used = item.components.filter((c) => c.weight > 0 && c.percentile !== null && c.percentile !== undefined);
   const total = used.reduce((sum, c) => sum + c.weight, 0);
   if (!used.length || !(total > 0) || !(item.index > 0)) return null;
-  const rows = used.map((c) => ({ key: c.component, label: signalLabel(c.component, c.label), points: 100 * c.weight * c.percentile / total })).filter((row) => row.points > 0);
+  const rows = used.map((c) => ({ key: c.component, label: c.label, points: 100 * c.weight * c.percentile / total })).filter((row) => row.points > 0);
   const sum = rows.reduce((acc, row) => acc + row.points, 0);
   if (!rows.length || Math.abs(sum - item.index) > 0.06) return null;
   rows.sort((a, b) => b.points - a.points);
@@ -1450,10 +1450,10 @@ function whyBox(card, heading = "Why here?") {
   if (ranks.length) lines.push(`Role rank: ${ranks.map(([role, rInfo]) => `${roleName(role)} ${roleRankText(item, role, rInfo)}`).join("; ")} (by the full-pool index).`);
   const shares = indexShares(item);
   if (shares && shares.detail) {
-    const top = shares.shown.map((row) => `${SIGNAL_SHORT[row.key] || row.label} ${StudioUI.num(row.points, 1)} points (${StudioUI.num(row.percent, 0)} %)`).join(", ");
+    const top = shares.shown.map((row) => `${SIGNAL_SHORT[row.key] || signalLabel(row.key, row.label)} ${StudioUI.num(row.points, 1)} points (${StudioUI.num(row.percent, 0)} %)`).join(", ");
     lines.push(`Contribution to the index (the points add up to ${StudioUI.num(item.index, 1)}): ${top}${shares.restCount ? `, ${nf(shares.restCount)} ${shares.restCount === 1 ? "Signal" : "signals"} ${percentOrUnder(shares.restPercent)}` : ""}.`);
   } else if (shares) {
-    const order = shares.shown.map((row) => SIGNAL_SHORT[row.key] || row.label).join(", ");
+    const order = shares.shown.map((row) => SIGNAL_SHORT[row.key] || signalLabel(row.key, row.label)).join(", ");
     lines.push(item.index < 5 ? `Index below 5: splitting it into points would be too imprecise. Largest contributors, without numbers: ${order}.` : `Largest contributors, without numbers: ${order}.`);
   }
   lines.push(`Data coverage: ${confidenceText(item)}.${item.borderline ? ` Near cutoff: ${StudioUI.num(item.cut_distance, 1)} points from the ${StudioUI.numFlex(item.borderline_cut, 1)}.` : ""}`);
@@ -1764,7 +1764,7 @@ function fieldKind(key) {
   if (key === "min_components") return { type: "number", min: 0, max: meta.components.length, step: 1, scale: 1 };
   if (key === "borderline_distance") return { type: "number", min: 0, max: 50, step: 0.5, scale: 1 };
   if (key.startsWith("tier_cuts.")) return { type: "number", min: 0, max: 100, step: 1, scale: 1 };
-  if (key === "universe_source") return { type: "choice", choices: [...meta.panel.choices.universe_source, ...state.strength.counted.map((item) => ({ value: item.value, label: item.label, recommended: false }))] };
+  if (key === "universe_source") return { type: "choice", choices: [...meta.panel.choices.universe_source, ...state.strength.counted.map((item) => ({ value: item.value, label: `Counted decklists (repository): ${countedUniverseLabel(item)}`, recommended: false }))] };
   const choices = meta.panel.choices[key];
   return { type: "choice", choices };
 }
@@ -1848,12 +1848,58 @@ async function refreshStrength() {
   render();
   refreshUnderstandingV4(s.settings && s.settings.bracket);
 }
-// Which deck lists and which denominator the index used, and whether the choice was automatic.
+// Translate the current server's fixed explanation templates without changing stored names or the API.
+function universeChoiceReason(reason) {
+  const text = String(reason || "").replace(/^automatisch gewählt: /, "");
+  const known = {
+    abgeschaltet: "disabled",
+    "kein gespeichertes Universum gewählt": "no saved universe was selected",
+    "von dir gewählt": "chosen by you",
+    "gespeichertes Universum": "saved universe",
+    "gezählte Decklisten mit dem größten Nenner (kein Universum zum Bracket-Signal)": "largest denominator among counted decklists (no universe for the bracket signal)",
+  };
+  if (Object.hasOwn(known, text)) return known[text];
+  return text
+    .replace(/^gezählte Decklisten (.+), Bracket (\d+) sind nicht gespeichert$/, "no saved counted decklists for $1, Bracket $2")
+    .replace(/^nur (\d+) lokale Decklisten \(mindestens (\d+) nötig\) und keine gezählten Decklisten importiert$/, "only $1 local decklists (at least $2 required), and no counted decklists imported")
+    .replace(/^(\d+) lokale Decklisten \(mindestens (\d+) nötig\)$/, "$1 local decklists (at least $2 required)")
+    .replace(/^gezählte Decklisten passend zum Bracket-Signal \((.+)\), größter Nenner$/, "largest denominator among counted decklists matching the bracket signal ($1)");
+}
+function countedUniverseLabel(item) {
+  const source = ({ edhrec: "EDHREC", archidekt: "Archidekt", moxfield: "Moxfield" })[item.source] || item.source;
+  return `${source}, Bracket ${item.bracket}, ${nf(item.denominator)} decks`;
+}
+// Which decklists and denominator the index used, and whether the choice was automatic.
 function universeLine(choice) {
   const verb = choice.automatic ? "Automatically selected" : "Selected";
-  if (choice.kind === "none") return `No decklist universe (${choice.reason})`;
-  const what = choice.kind === "counted" ? `Inclusion (counted): ${choice.short_label}` : choice.label;
-  return groupDigits(`${what} · Denominator: ${nf(choice.denominator)} decks · ${verb}${choice.reason ? ` (${choice.reason.replace(/^automatisch gewählt: /, "")})` : ""}`);
+  const reason = groupDigits(universeChoiceReason(choice.reason));
+  if (choice.kind === "none") return `No decklist universe${reason ? ` (${reason})` : ""}`;
+  const what = choice.kind === "counted" ? `Inclusion (counted): ${countedUniverseLabel(choice)}`
+    : choice.kind === "local" ? `All local decklists for this commander`
+    : choice.kind === "profile" ? `Universe ${choice.profile}` : choice.label;
+  return `${what} · Denominator: ${nf(choice.denominator)} decks · ${verb}${reason ? ` (${reason})` : ""}`;
+}
+function strengthNotice(text) {
+  const noUniverse = /^Kein Decklisten-Universum: (.*)\.$/.exec(text);
+  if (noUniverse) return `No decklist universe: ${groupDigits(universeChoiceReason(noUniverse[1]))}.`;
+  const gone = /^Das Universum „(.+)“ dieser Einstellung gibt es nicht mehr: die Rechnung läuft ohne dieses Universum \(kein Universum, oder bei „automatisch“ die automatische Wahl\)\.$/.exec(text);
+  if (gone) return `This profile’s universe “${gone[1]}” no longer exists. The index is calculated without it; automatic selection still applies when enabled.`;
+  const unmatched = /^Im Decklisten-Universum „(.+)“ passen (\d+) Zeilen zu keiner Karte im Store \(z\. B\. (.*)\): diese Karten fehlen in der Rechnung, das Universum ist unvollständig abgeglichen\.$/.exec(text);
+  if (unmatched) return `In decklist universe “${unmatched[1].replace(/ Decks$/, " decks")}”, ${nf(Number(unmatched[2]))} rows do not match a card in the store (e.g. ${unmatched[3]}). These cards are omitted from the calculation; the universe is not fully matched.`;
+  const ignored = /^Die Einstellung „(.+)“ enthält unbekannte Schlüssel, sie werden ignoriert: (.*)$/.exec(text);
+  if (ignored) return `Profile “${ignored[1]}” contains unrecognized keys. They are ignored: ${ignored[2]}`;
+  const retired = /^Hinweis: Die Einstellung „(.+)“ enthält einen Wert für (.*)\. Diese Einstellung gibt es nicht mehr; der Wert wird nicht verwendet, alles andere gilt wie gespeichert\.$/.exec(text);
+  if (retired) {
+    const fields = { "Gewichte der Bewertungsebenen": "evidence layer weights", "Pod-Größe": "pod size", "Gewicht Raster-Bewertung (Rubrik v1)": "rubric v1 weight", "Gewicht Simulation": "simulation weight", "Gewicht Turnier-Conversion (TopDeck)": "tournament conversion weight (TopDeck)", "Mindest-Nenner Turnier-Conversion": "minimum denominator for tournament conversion" };
+    return `Profile “${retired[1]}” has retired settings: ${retired[2].split(" und ").map((field) => fields[field] || field).join(", ")}. Their values are ignored; all other settings apply as saved.`;
+  }
+  const zeroed = /^Gespeicherte EDHREC-Gewichte werden vom gezählten Korpus auf 0 gesetzt \(Regel (.+?)\): (.+)\. Einstellung „EDHREC-Gewichte mit Korpus behalten“ \(an\) hebt das auf\.$/.exec(text);
+  if (zeroed) {
+    const labels = { "Aufnahme beim Commander (EDHREC)": signalLabel("commander_inclusion"), "Aufnahme im Bracket (EDHREC)": signalLabel("bracket_inclusion") };
+    const details = zeroed[2].replace(/([^;]+?) \(gespeichert (.+?), wirksam 0\)/g, (_, label, value) => `${labels[label.trim()] || label.trim()} (saved ${value}, effective 0)`).replace(/;/g, "; ").replace(/; +/g, "; ");
+    return `The counted corpus sets saved EDHREC weights to zero (rule ${zeroed[1]}): ${details}. Turn on “Keep EDHREC weights with a counted corpus” to override this.`;
+  }
+  return text;
 }
 // Tier header (#1365): S to D, U split into counted zeros and missing data, N; spells and lands counted
 // apart; the counted corpus (universe and denominator) always in view.
@@ -1902,7 +1948,7 @@ function renderStrengthSummary() {
   // Sources that can exist for these settings: no bracket source without a bracket, no deck universe without one.
   const possible = s.meta.components.filter((c) => !(c.key === "bracket_inclusion" && result.settings.bracket === "none") && !(c.key === "deck_universe" && !(result.universe_choice && result.universe_choice.kind !== "none"))).length;
   const notices = (result.notices || [])
-    .map((text) => h("div", { class: "badge warn badge-text" }, text));
+    .map((text) => h("div", { class: "badge warn badge-text" }, strengthNotice(text)));
   const ambiguous = result.ambiguous_names || [];
   const shown = ambiguous.slice(0, 10).map((item) => `${item.name} (${item.candidates.join(" / ")})`).join("; ");
   const families = Array.isArray(result.weight_families) ? result.weight_families.filter((f) => f.share > 0) : [];
@@ -2119,7 +2165,7 @@ function compareHint() {
 function renderTierBar() {
   const s = state.strength, bar = $("tier-bar");
   if (!bar) return;
-  const label = h("span", { class: "toggle-label" }, "Stufe:");
+  const label = h("span", { class: "toggle-label" }, "Tier:");
   if (!s.result) {
     bar.replaceChildren(label, h("span", { class: "muted", role: "status" }, s.status === "error" ? "Tiers unavailable" : "Calculating tiers …"));
     return;
