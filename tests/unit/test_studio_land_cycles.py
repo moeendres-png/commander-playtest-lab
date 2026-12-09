@@ -337,4 +337,4 @@ def test_land_advisor_route_and_ui_expose_land_cycles(tmp_path: Path) -> None:
     app_js = (STATIC / "app.js").read_text(encoding="utf-8")
     assert "land-advisor-cycles" in app_js
     assert "land-advisor-cycles-summary" in app_js
-    assert "Länder-Zyklen in Farbidentität (Deck & Pool)" in app_js
+    assert "Land cycles in color identity (deck and pool)" in app_js
