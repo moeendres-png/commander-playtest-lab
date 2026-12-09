@@ -4,11 +4,11 @@ Source lock: main `0ee34707c8fa5324f25eda5afccf0230fadd4e50`. This is a presenta
 
 ## Browser verification
 
-Chromium 143.0.7499.0, fresh en-US browser context, 1440 × 900. The actual Studio FastAPI application served the candidate assets and a disposable SQLite store seeded with the deterministic Deck Browser and BUILD test fixtures (Test Commander, a complete 100-card revision, source decks, collection and source dates). Non-local browser requests were blocked. No live engine games or price queries were run. Four screenshots accompanied this verification.
+Chromium 143.0.7499.0, fresh en-US and de-DE browser contexts, 1440 × 900. The actual Studio FastAPI application served the candidate assets and a disposable SQLite store seeded with the deterministic Deck Browser and BUILD test fixtures (Test Commander, a complete 100-card revision, source decks, collection and source dates). Non-local browser requests were blocked. No live engine games or price queries were run. Four screenshots accompanied this verification.
 
 | View | Route | Verified render |
 | --- | --- | --- |
-| BUILD | `/index.html` | English workspace title and shell, 100/100 saved fixture; opened and closed the English search-operator help; shell still reports missing layers from structured counts. |
+| BUILD | `/index.html` | English workspace title and shell, 100/100 saved fixture; opened and closed the English search-operator help; shell still reports missing layers from structured counts. Switching into SIMULATE kept the legacy error copy and number format; switching back restored the English BUILD formatting. |
 | Tier List | `/tierliste.html` | English workspace title, search control, Tier/Strength Index copy, and loaded collection. |
 | Deck Browser | `/decks.html` | English workspace title, search control and filtered deck listing from the seeded source. |
 | Data Health | `/daten.html` | English workspace title, Source registry & freshness heading, rendered collection count; used Refresh without a JavaScript error. |
