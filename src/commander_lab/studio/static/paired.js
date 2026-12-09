@@ -1180,9 +1180,10 @@ function renderPairedComparisonSection(body, deps) {
   const updateEstimate = () => {
     estLine.textContent = estimatePairedText(budgetSelect.value, workersInput.value, tableSeats());
   };
+  let startingSeries = false;
   const updateTable = () => {
     rotateText.textContent = `Sitze 1–${tableSeats()} rotieren`;
-    startBtn.disabled = tableLocked();
+    startBtn.disabled = startingSeries || tableLocked();
   };
   let planRequest = 0;
   const refreshPlan = async () => {
@@ -1231,6 +1232,7 @@ function renderPairedComparisonSection(body, deps) {
     class: "sim-form",
     onsubmit: async (e) => {
       e.preventDefault();
+      if (startingSeries) return;
       if (!baseSelect.value || !varSelect.value) {
         deps.toast("Bitte Basis (A) und Variante (B) wählen.");
         return;
@@ -1243,6 +1245,7 @@ function renderPairedComparisonSection(body, deps) {
         deps.toast(pairedLockNote());
         return;
       }
+      startingSeries = true;
       startBtn.disabled = true;
       try {
         const res = await deps.api("/api/simulations/paired", "POST", {
@@ -1267,6 +1270,7 @@ function renderPairedComparisonSection(body, deps) {
       } catch (err) {
         deps.fail(err);
       } finally {
+        startingSeries = false;
         startBtn.disabled = tableLocked();
       }
     },
