@@ -5,9 +5,14 @@ These checks keep the workflows safe against that audience:
 
 - a comment-triggered job that can read a secret only runs for principals
   with write-level association (a comment's text is also its prompt);
-- a ``pull_request_target`` workflow never checks out or builds candidate code:
-  it checks out the PR's historical base commit, or, only under a narrower
-  proven contract, the current base-branch commit (``github.sha``);
+- a workflow that validates a pull request never checks out or builds
+  candidate code: the trusted validators start from a completed
+  ``workflow_run`` of the pure signal workflow, check out only the current
+  default-branch commit (``github.sha``) and fetch the candidate head as
+  data, bound to the exact SHA of the triggering run, before and after the
+  validation;
+- the signal workflow itself runs nothing but a constant echo: no
+  checkout, no secrets, no token permissions;
 - untrusted event text is never interpolated into a shell script;
 - every third-party action is pinned to a full commit SHA;
 - every workflow declares its token permissions explicitly.
@@ -77,55 +82,79 @@ def test_comment_triggered_jobs_with_secrets_require_a_trusted_author(path: Path
         )
 
 
-HISTORICAL_BASE_REF = "${{ github.event.pull_request.base.sha }}"
+SIGNAL_WORKFLOW = "pr-integrity-signal.yml"
+SIGNAL_NAME = "PR Integrity Signal"
+VALIDATOR_WORKFLOWS = ["ci-definition-integrity.yml", "repository-tree-integrity.yml"]
 CURRENT_BASE_REF = "${{ github.sha }}"
-CANDIDATE_FETCH = 'git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"'
-CANDIDATE_BOUND = 'test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE_SHA"'
+EVENT_HEAD_SHA = "${{ github.event.workflow_run.head_sha }}"
+EVENT_PR_NUMBER = "${{ github.event.workflow_run.pull_requests[0].number }}"
 CANDIDATE_CHECKOUT = re.compile(
     r"git\s+(checkout|switch|worktree\s+add|reset|restore|read-tree|stash\s+apply)\b"
     r"|FETCH_HEAD\s*:|\$CANDIDATE_SHA\s*:|git\s+archive"
 )
 
 
-def _current_base_contract_violations(workflow: dict) -> list[str]:
-    """Why ``github.sha`` would not be trusted base-branch code in this workflow.
+def _trusted_validator_contract_violations(workflow: dict) -> list[str]:
+    """Why ``github.sha`` would not be trusted default-branch code here.
 
-    Under ``pull_request_target`` alone, ``github.sha`` is the last commit of
-    the PR's base branch, so checking it out runs trusted code even when the
-    PR's historical base predates that code. The same expression under any other
-    trigger (``pull_request`` makes it the synthetic merge with candidate code)
-    is not trusted, so the contract demands, all at once:
+    The validators start from a completed ``workflow_run`` of the signal
+    workflow. ``workflow_run`` definitions always come from the default
+    branch, and in that context ``github.sha`` is the default branch head,
+    so checking it out runs trusted code even when the PR changes the
+    validator files themselves. The contract demands, all at once:
 
-    - ``pull_request_target`` is the only trigger, restricted to ``main``;
-    - every checkout keeps no credentials;
-    - the candidate is reached only by fetching ``refs/pull/$PR_NUMBER/head``
-      with ``FETCH_HEAD`` bound to the event's exact head SHA;
-    - no step checks the candidate out, materializes it into the work tree or
-      archives it.
+    - ``workflow_run`` on the signal workflow's completion is the only
+      trigger (never ``pull_request_target`` or ``pull_request``, under
+      which ``github.sha`` would be candidate-influenced);
+    - every checkout pins ``github.sha`` and keeps no credentials;
+    - the candidate head SHA and PR number come only from the triggering
+      run's GitHub-generated metadata;
+    - the candidate is reached only through the binding helper
+      (``scripts/fetch_candidate_head.py``), which fetches
+      ``refs/pull/<n>/head`` bound to that exact SHA before the validation
+      and rechecks it afterwards;
+    - no step checks the candidate out, materializes it into the work
+      tree or archives it.
     """
     violations: list[str] = []
     on = workflow.get(True, workflow.get("on"))
-    if _events(workflow) != {"pull_request_target"}:
-        violations.append(f"triggers {sorted(_events(workflow))} are not pull_request_target alone")
-    target = (on or {}).get("pull_request_target") if isinstance(on, dict) else None
-    if not isinstance(target, dict) or target.get("branches") != ["main"]:
-        violations.append("pull_request_target is not restricted to branches: [main]")
+    if _events(workflow) != {"workflow_run"}:
+        violations.append(f"triggers {sorted(_events(workflow))} are not workflow_run alone")
+    trigger = (on or {}).get("workflow_run") if isinstance(on, dict) else None
+    if (
+        not isinstance(trigger, dict)
+        or trigger.get("workflows") != [SIGNAL_NAME]
+        or trigger.get("types") != ["completed"]
+    ):
+        violations.append("workflow_run does not follow the PR Integrity Signal completion")
     steps = _steps(workflow)
     for step in steps:
-        if (
-            str(step.get("uses", "")).startswith("actions/checkout@")
-            and (step.get("with") or {}).get("persist-credentials") is not False
-        ):
-            violations.append("a checkout persists credentials")
-    runs = [str(step.get("run", "")) for step in steps]
-    fetching = [run for run in runs if "refs/pull/" in run]
-    if not fetching or not all(
-        CANDIDATE_FETCH in run and CANDIDATE_BOUND in run for run in fetching
-    ):
-        violations.append(
-            "the candidate is not fetched only as refs/pull/<n>/head bound to its SHA"
+        if str(step.get("uses", "")).startswith("actions/checkout@"):
+            if (step.get("with") or {}).get("persist-credentials") is not False:
+                violations.append("a checkout persists credentials")
+            if str((step.get("with") or {}).get("ref", "")) != CURRENT_BASE_REF:
+                violations.append("a checkout does not pin the trusted default-branch head")
+
+    def _bound_step(step: dict) -> bool:
+        env = step.get("env") or {}
+        run = str(step.get("run", ""))
+        return (
+            env.get("CANDIDATE_SHA") == EVENT_HEAD_SHA
+            and env.get("PR_NUMBER") == EVENT_PR_NUMBER
+            and "scripts/fetch_candidate_head.py" in run
+            and "--mode fetch" in run
+            and "--mode recheck" in run
         )
+
+    if not any(_bound_step(step) for step in steps):
+        violations.append(
+            "the candidate head is not bound to the signal run's metadata and "
+            "fetched and rechecked through the binding helper in a single step"
+        )
+    runs = [str(step.get("run", "")) for step in steps]
     for run in runs:
+        if "git fetch" in run:
+            violations.append("a step fetches Git objects outside the binding helper")
         match = CANDIDATE_CHECKOUT.search(run)
         if match is not None:
             violations.append(f"a step materializes Git content: {match.group(0)!r}")
@@ -134,6 +163,10 @@ def _current_base_contract_violations(workflow: dict) -> list[str]:
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda p: p.name)
 def test_pull_request_target_never_checks_out_candidate_code(path: Path) -> None:
+    """Standing guard: should a pull_request_target workflow ever return, it
+    may check out only the PR's historical base commit — never the current
+    base-branch commit, whose trusted contract now lives with the
+    workflow_run validators below."""
     workflow = _load(path)
     if "pull_request_target" not in _events(workflow):
         return
@@ -142,68 +175,164 @@ def test_pull_request_target_never_checks_out_candidate_code(path: Path) -> None
     for step in checked:
         if str(step.get("uses", "")).startswith("actions/checkout@"):
             ref = str((step.get("with") or {}).get("ref", ""))
-            if ref == HISTORICAL_BASE_REF:
-                continue
-            assert ref == CURRENT_BASE_REF, (
+            assert ref == "${{ github.event.pull_request.base.sha }}", (
                 f"{path.name}: pull_request_target checkout must pin the base commit, got {ref!r}"
             )
-            violations = _current_base_contract_violations(workflow)
-            assert not violations, (
-                f"{path.name}: checking out {CURRENT_BASE_REF} needs the trusted current-base "
-                f"contract: {violations}"
-            )
 
 
-def test_only_the_ci_definition_gate_uses_the_current_base_branch_commit() -> None:
-    """The current-base checkout is an exception, held to one reviewed workflow;
-    every other pull_request_target workflow keeps its historical base pin."""
+@pytest.mark.parametrize("name", VALIDATOR_WORKFLOWS)
+def test_validators_run_the_trusted_workflow_run_contract(name: str) -> None:
+    workflow = _load(ROOT / ".github/workflows" / name)
+    assert workflow["name"] in {"Repository Tree Integrity", "CI Definition Integrity Shadow"}
+    assert workflow["permissions"] == {"contents": "read"}
+    for job in workflow["jobs"].values():
+        assert job["timeout-minutes"] == 5
+    violations = _trusted_validator_contract_violations(workflow)
+    assert not violations, f"{name}: {violations}"
+
+
+def test_only_the_integrity_validators_use_the_current_base_branch_commit() -> None:
+    """The current-base checkout is an exception, held to the two reviewed
+    validator workflows under the workflow_run contract; no other workflow
+    checks out ``github.sha``."""
     users = sorted(
         path.name
         for path in WORKFLOWS
-        if "pull_request_target" in _events(_load(path))
-        and any(
+        if any(
             str((step.get("with") or {}).get("ref", "")) == CURRENT_BASE_REF
             for step in _steps(_load(path))
             if str(step.get("uses", "")).startswith("actions/checkout@")
         )
     )
-    assert users == ["ci-definition-integrity.yml"]
+    assert users == VALIDATOR_WORKFLOWS
+
+
+def _signal_workflow_violations(workflow: dict) -> list[str]:
+    """Why this workflow would be more than a pure signal.
+
+    The signal workflow's only job is to complete a run whose metadata the
+    validators trust. It must run nothing, read nothing and hold no token
+    permissions: a constant echo and nothing else.
+    """
+    violations: list[str] = []
+    if workflow.get("name") != SIGNAL_NAME:
+        violations.append("the signal workflow is not named PR Integrity Signal")
+    on = workflow.get(True, workflow.get("on"))
+    if _events(workflow) != {"pull_request"}:
+        violations.append(f"triggers {sorted(_events(workflow))} are not pull_request alone")
+    trigger = (on or {}).get("pull_request") if isinstance(on, dict) else None
+    if not isinstance(trigger, dict) or trigger.get("branches") != ["main"]:
+        violations.append("the signal is not restricted to pull requests against main")
+    if workflow.get("permissions") != {}:
+        violations.append("the signal workflow's token has permissions")
+    if "secrets." in yaml.safe_dump(workflow):
+        violations.append("the signal workflow reads secrets")
+    jobs = list((workflow.get("jobs") or {}).values())
+    if len(jobs) != 1:
+        violations.append("the signal workflow does not have exactly one job")
+    steps = _steps(workflow)
+    if len(steps) != 1:
+        violations.append("the signal workflow does not have exactly one step")
+    for step in steps:
+        if "uses" in step:
+            violations.append("the signal workflow uses an action")
+        run = str(step.get("run", ""))
+        if "${{" in run:
+            violations.append("the signal step interpolates event data into its run")
+        if run.strip() != 'echo "pr-integrity-signal"':
+            violations.append("the signal step does not run the constant echo")
+    return violations
+
+
+def test_the_signal_workflow_is_a_pure_signal() -> None:
+    workflow = _load(ROOT / ".github/workflows" / SIGNAL_WORKFLOW)
+    assert _signal_workflow_violations(workflow) == []
 
 
 @pytest.mark.parametrize(
     "mutation, expected",
     [
-        ("also_pull_request", "not pull_request_target alone"),
-        ("any_branch", "restricted to branches"),
+        ("add_checkout", "uses an action"),
+        ("add_secret", "reads secrets"),
+        ("grant_permissions", "token has permissions"),
+        ("also_push", "not pull_request alone"),
+        ("interpolate_head_ref", "interpolates event data"),
+    ],
+)
+def test_the_signal_contract_rejects_every_strengthening(mutation: str, expected: str) -> None:
+    import copy
+
+    workflow = copy.deepcopy(_load(ROOT / ".github/workflows" / SIGNAL_WORKFLOW))
+    assert _signal_workflow_violations(workflow) == []
+    job = next(iter(workflow["jobs"].values()))
+    step = job["steps"][0]
+    if mutation == "add_checkout":
+        job["steps"].insert(
+            0, {"uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"}
+        )
+    elif mutation == "add_secret":
+        step["env"] = {"TOKEN": "${{ secrets.EXAMPLE }}"}
+    elif mutation == "grant_permissions":
+        workflow["permissions"] = {"contents": "read"}
+    elif mutation == "also_push":
+        workflow[True]["push"] = {"branches": ["main"]}
+    elif mutation == "interpolate_head_ref":
+        step["run"] = 'echo "${{ github.head_ref }}"'
+    violations = _signal_workflow_violations(workflow)
+    assert any(expected in item for item in violations), violations
+
+
+@pytest.mark.parametrize(
+    "mutation, expected",
+    [
+        ("also_pull_request", "not workflow_run alone"),
+        ("back_to_pull_request_target", "not workflow_run alone"),
+        ("wrong_signal", "PR Integrity Signal"),
         ("persist_credentials", "persists credentials"),
+        ("checkout_candidate_head", "trusted default-branch head"),
+        ("unbound_source", "not bound to the signal run"),
+        ("missing_recheck", "fetched and rechecked"),
+        ("inline_fetch", "outside the binding helper"),
         ("checkout_candidate", "materializes Git content"),
-        ("unbound_fetch", "bound to its SHA"),
         ("worktree_candidate", "materializes Git content"),
     ],
 )
-def test_the_current_base_contract_rejects_every_weakening(mutation: str, expected: str) -> None:
+def test_the_trusted_validator_contract_rejects_every_weakening(
+    mutation: str, expected: str
+) -> None:
     import copy
 
     workflow = copy.deepcopy(_load(ROOT / ".github/workflows/ci-definition-integrity.yml"))
-    assert _current_base_contract_violations(workflow) == []
+    assert _trusted_validator_contract_violations(workflow) == []
     on = workflow.get(True, workflow.get("on"))
     steps = _steps(workflow)
-    inspect = next(step for step in steps if "refs/pull/" in str(step.get("run", "")))
+    inspect = next(step for step in steps if "fetch_candidate_head.py" in str(step.get("run", "")))
     if mutation == "also_pull_request":
         on["pull_request"] = {"branches": ["main"]}
-    elif mutation == "any_branch":
-        on["pull_request_target"].pop("branches")
+    elif mutation == "back_to_pull_request_target":
+        on.clear()
+        on["pull_request_target"] = {"branches": ["main"]}
+    elif mutation == "wrong_signal":
+        on["workflow_run"]["workflows"] = ["CI"]
     elif mutation == "persist_credentials":
         next(s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@"))["with"][
             "persist-credentials"
         ] = True
+    elif mutation == "checkout_candidate_head":
+        next(s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@"))["with"][
+            "ref"
+        ] = EVENT_HEAD_SHA
+    elif mutation == "unbound_source":
+        inspect["env"]["CANDIDATE_SHA"] = "${{ github.sha }}"
+    elif mutation == "missing_recheck":
+        inspect["run"] = inspect["run"].replace("--mode recheck", "--mode fetch")
+    elif mutation == "inline_fetch":
+        inspect["run"] += '\ngit fetch --no-tags origin "refs/pull/$PR_NUMBER/head"\n'
     elif mutation == "checkout_candidate":
         inspect["run"] += "\ngit checkout FETCH_HEAD\n"
-    elif mutation == "unbound_fetch":
-        inspect["run"] = inspect["run"].replace(CANDIDATE_BOUND, "true")
     elif mutation == "worktree_candidate":
         inspect["run"] += '\ngit worktree add ../candidate "$CANDIDATE_SHA"\n'
-    violations = _current_base_contract_violations(workflow)
+    violations = _trusted_validator_contract_violations(workflow)
     assert any(expected in item for item in violations), violations
 
 
@@ -505,23 +634,26 @@ def test_expression_evaluator_matches_the_literal_newline_semantics() -> None:
     )
 
 
-def test_pull_request_target_checkouts_never_persist_credentials() -> None:
+def test_validator_checkouts_never_persist_credentials() -> None:
     checked = 0
-    for path in WORKFLOWS:
-        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
-        triggers = doc.get(True) or doc.get("on") or {}
-        if "pull_request_target" not in (triggers if isinstance(triggers, dict) else [triggers]):
-            continue
+    for name in VALIDATOR_WORKFLOWS:
+        doc = yaml.safe_load((ROOT / ".github/workflows" / name).read_text(encoding="utf-8"))
         for job in doc["jobs"].values():
             for step in job.get("steps", []):
                 if str(step.get("uses", "")).startswith("actions/checkout@"):
-                    assert (step.get("with") or {}).get("persist-credentials") is False, path.name
+                    assert (step.get("with") or {}).get("persist-credentials") is False, name
                     checked += 1
-    assert checked >= 1, "no pull_request_target checkout found: the check is vacuous"
+    assert checked >= 2, "no validator checkout found: the check is vacuous"
 
 
-def test_persist_credentials_false_git_fetch_uses_ephemeral_token_header() -> None:
-    """Private repos need auth on `git fetch` when checkout sets `persist-credentials: false`."""
+def test_persist_credentials_false_fetch_uses_ephemeral_token_header() -> None:
+    """Private repos need auth on `git fetch` when checkout sets `persist-credentials: false`.
+
+    Inline fetches carry the ephemeral extraheader in their own run block.
+    The two validators fetch only through scripts/fetch_candidate_head.py,
+    so the same pattern is asserted on the helper's source and on the
+    GH_TOKEN hand-off in the steps that call it.
+    """
     checked: list[str] = []
     for path in WORKFLOWS:
         doc = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -546,8 +678,23 @@ def test_persist_credentials_false_git_fetch_uses_ephemeral_token_header() -> No
                 )
                 assert "unset GH_TOKEN" in run, f"{path.name}:{job_name}"
                 checked.append(f"{path.name}:{job_name}")
-    assert set(checked) >= {
-        "ci.yml:changes",
-        "repository-tree-integrity.yml:repository-tree-integrity",
-        "ci-definition-integrity.yml:ci-definition-integrity-shadow",
-    }
+    assert "ci.yml:changes" in checked
+
+    helper = (ROOT / "scripts/fetch_candidate_head.py").read_text(encoding="utf-8")
+    assert 'os.environ.get("GH_TOKEN"' in helper
+    assert 'env["GIT_CONFIG_COUNT"] = "1"' in helper
+    assert 'env["GIT_CONFIG_KEY_0"] = "http.https://github.com/.extraheader"' in helper
+    assert 'f"refs/pull/{pr_number}/head"' in helper
+    hand_offs: list[str] = []
+    for name in VALIDATOR_WORKFLOWS:
+        doc = yaml.safe_load((ROOT / ".github/workflows" / name).read_text(encoding="utf-8"))
+        for job_name, job in (doc.get("jobs") or {}).items():
+            for step in job.get("steps") or []:
+                run = str(step.get("run", ""))
+                if "scripts/fetch_candidate_head.py" not in run:
+                    continue
+                assert "git fetch" not in run, f"{name}:{job_name} fetches outside the helper"
+                env = step.get("env") or {}
+                if env.get("GH_TOKEN") == "${{ github.token }}":
+                    hand_offs.append(f"{name}:{job_name}")
+    assert hand_offs, "no validator step hands the ephemeral token to the binding helper"
