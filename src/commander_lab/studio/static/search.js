@@ -6,7 +6,11 @@
 // instead of returning a silent empty list.
 
 const StudioSearch = (() => {
-  const copy = (en, de) => typeof StudioUI !== "undefined" ? (StudioUI.workspaceText?.(en, de) ?? de) : de;
+  const copy = (en, de) => {
+    if (typeof StudioUI === "undefined") return de;
+    if (StudioUI.workspacePageEnglish) return StudioUI.workspacePageEnglish() ? en : de;
+    return StudioUI.workspaceText?.(en, de) ?? de;
+  };
   // Case-insensitive and sharp-s tolerant ("strasse" finds "Straße"), composed form.
   const fold = (text) => String(text || "").normalize("NFC").toLowerCase().replace(/ß/g, "ss");
 
