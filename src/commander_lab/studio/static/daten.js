@@ -3,34 +3,34 @@
 // Strictly counts-only (n / N, UNKNOWN never 0, no private card-name or deck-URL leakage).
 
 const $ = (id) => document.getElementById(id);
-const UNKNOWN = "unknown";
+const UNKNOWN = copy("unknown", "unbekannt");
 const isUnknown = (value) => value === null || value === undefined || value === "" || value === "unbekannt" || value === "UNKNOWN";
 const knownText = (value) => (isUnknown(value) ? UNKNOWN : value);
 const unknown = (text = UNKNOWN) => h("span", { class: "unknown" }, text);
 
 const NOT_MEASURED_LABELS = {
-  pilot_knowledge_for_collection: "Pilot knowledge of collection cards",
-  engine_card_support_for_collection: "Engine support for collection cards",
-  collection_changes_since_last_export: "Collection changes since the last export",
+  pilot_knowledge_for_collection: copy("Pilot knowledge of collection cards", "Pilotenwissen zu Karten der Sammlung"),
+  engine_card_support_for_collection: copy("Engine support for collection cards", "Engine-Unterstützung für Karten der Sammlung"),
+  collection_changes_since_last_export: copy("Collection changes since the last export", "Änderungen an der Sammlung seit dem letzten Export"),
 };
 const SOURCE_BRACKET_ORIGIN = {
-  archidekt: "Archidekt (reported by the deck owner)",
-  edhrec: "EDHREC (platform classification or self-reported)",
-  moxfield: "Moxfield (reported by the deck owner)",
-  topdeck: "TopDeck (tournament classification)",
+  archidekt: copy("Archidekt (reported by the deck owner)", "Archidekt (Angabe des Deck-Autors)"),
+  edhrec: copy("EDHREC (platform classification or self-reported)", "EDHREC (Plattform-Einstufung oder Selbstangabe)"),
+  moxfield: copy("Moxfield (reported by the deck owner)", "Moxfield (Angabe des Deck-Autors)"),
+  topdeck: copy("TopDeck (tournament classification)", "TopDeck (Turnier-Einstufung)"),
 };
 const GC_BAND_LABELS = {
   "gc_band:0": "0 Game Changers",
   "gc_band:1-3": "1–3 Game Changers",
   "gc_band:4+": "4+ Game Changers",
-  "gc_band:unknown": "Unknown (missing or unknown markings, or unresolved cards)",
+  "gc_band:unknown": copy("Unknown (missing or unknown markings, or unresolved cards)", "Unbekannt (fehlende oder unbekannte Markierungen oder nicht zugeordnete Karten)"),
 };
 const LAYER_STATUS_LABELS = {
-  COMPLETE: "Complete",
-  PARTIAL: "Partial",
-  MISSING: "Missing",
-  PRESENT: "Present",
-  NOT_PROVIDED: "Not provided",
+  COMPLETE: copy("Complete", "Vollständig"),
+  PARTIAL: copy("Partial", "Teilweise"),
+  MISSING: copy("Missing", "Fehlt"),
+  PRESENT: copy("Present", "Vorhanden"),
+  NOT_PROVIDED: copy("Not provided", "Nicht angegeben"),
 };
 
 function bracketOrigin(platform) {
@@ -38,27 +38,27 @@ function bracketOrigin(platform) {
   const key = String(platform).trim().toLowerCase();
   return Object.hasOwn(SOURCE_BRACKET_ORIGIN, key)
     ? SOURCE_BRACKET_ORIGIN[key]
-    : `${platform} (declared by the platform)`;
+    : copy(`${platform} (declared by the platform)`, `${platform} (Angabe der Plattform)`);
 }
 
 function gcBandProvenance(meta) {
-  const basis = "Derived from deck lists and the Game Changer list";
-  if (meta.marking_status === "missing") return `${basis}: no markings stored, so bands are unknown.`;
-  if (meta.list_date) return `${basis} (markings dated ${meta.list_date}).`;
-  const imported = meta.list_imported_at ? ` (imported ${meta.list_imported_at})` : "";
-  return `${basis}. Marking date unknown${imported}.`;
+  const basis = copy("Derived from deck lists and the Game Changer list", "Aus Decklisten und Game-Changer-Liste abgeleitet");
+  if (meta.marking_status === "missing") return copy(`${basis}: no markings stored, so bands are unknown.`, `${basis}: Keine Markierungen gespeichert, Bänder bleiben unbekannt.`);
+  if (meta.list_date) return copy(`${basis} (markings dated ${meta.list_date}).`, `${basis} (Markierungen vom ${meta.list_date}).`);
+  const imported = meta.list_imported_at ? copy(` (imported ${meta.list_imported_at})`, ` (importiert ${meta.list_imported_at})`) : "";
+  return copy(`${basis}. Marking date unknown${imported}.`, `${basis}. Datum der Markierungen unbekannt${imported}.`);
 }
 
 function signalRateAlert(alarm) {
   const labels = {
-    null_reason_rate: "Unknown values",
-    zero_numerator_rate: "Zero numerators with a positive denominator",
+    null_reason_rate: copy("Unknown values", "Unbekannte Werte"),
+    zero_numerator_rate: copy("Zero numerators with a positive denominator", "Null-Zähler bei positivem Nenner"),
   };
   const kind = Object.hasOwn(labels, alarm.alarm_type) ? labels[alarm.alarm_type] : alarm.alarm_type || UNKNOWN;
   const commander = alarm.commander ? ` [${alarm.commander}]` : "";
   const rate = alarm.rate === null || alarm.rate === undefined ? UNKNOWN : StudioUI.pct(alarm.rate, 1);
   const threshold = alarm.threshold === null || alarm.threshold === undefined ? UNKNOWN : StudioUI.pct(alarm.threshold, 0);
-  return `${alarm.signal_name || UNKNOWN}${commander}: ${kind}, ${nf(alarm.count)}/${nf(alarm.denominator)} (${rate}), threshold > ${threshold}.`;
+  return copy(`${alarm.signal_name || UNKNOWN}${commander}: ${kind}, ${nf(alarm.count)}/${nf(alarm.denominator)} (${rate}), threshold > ${threshold}.`, `${alarm.signal_name || UNKNOWN}${commander}: ${kind}, ${nf(alarm.count)}/${nf(alarm.denominator)} (${rate}), Schwelle > ${threshold}.`);
 }
 
 function isRenderNode(value) {
@@ -110,7 +110,7 @@ function simpleTable(heads, rows) {
 }
 
 function kvTable(pairs) {
-  return simpleTable(["Metric", "Value"], pairs);
+  return simpleTable([copy("Metric", "Kennzahl"), copy("Value", "Wert")], pairs);
 }
 
 function renderBridge(report) {
@@ -120,16 +120,20 @@ function renderBridge(report) {
   const badgeCls = stateCode === "ALIGNED_WITH_SEALED_EPOCH" || stateCode === "SEALED" ? "good" : "warn";
   const notMeasured = Array.isArray(report.not_measured_here) ? report.not_measured_here : [];
   host.replaceChildren(...[
-    h("h2", {}, "System & bridge status"),
-    h("p", { class: "muted" }, report.privacy || "Counts only: no card names, deck URLs, or notes."),
+    h("h2", {}, copy("System & bridge status", "System- & Bridge-Status")),
+    h("p", { class: "muted" }, copy(
+      report.privacy || "Counts only: no card names, deck URLs, or notes.",
+      "Nur Zählungen: keine Kartennamen (außer den zugehörigen Commander-Namen), keine Deck-Adressen und keine Notizen."
+    )),
     kvTable([
-      ["Report schema", report.schema || "–"],
-      ["Generated on", report.generated_on || "–"],
-      ["Bridge qualification", h("span", { class: `badge ${badgeCls}` }, String(stateCode))],
-      ["Bridge note", bq.reason || bq.note || "–"],
+      [copy("Report schema", "Berichts-Schema"), report.schema || "–"],
+      [copy("Generated on", "Erstellt am"), report.generated_on || "–"],
+      [copy("Bridge qualification", "Bridge-Qualifikation"), h("span", { class: `badge ${badgeCls}` }, String(stateCode))],
+      [copy("Bridge note", "Bridge-Hinweis"), bq.reason || bq.note || "–"],
     ]),
     notMeasured.length
-      ? h("p", { class: "rule" }, `Not measured here: ${notMeasured.map((key) => Object.hasOwn(NOT_MEASURED_LABELS, key) ? NOT_MEASURED_LABELS[key] : key).join(" · ")}`)
+      ? h("p", { class: "rule" }, copy("Not measured here: ", "Hier bewusst nicht gemessen: ") +
+          notMeasured.map((key) => Object.hasOwn(NOT_MEASURED_LABELS, key) ? NOT_MEASURED_LABELS[key] : key).join(" · "))
       : null,
   ].filter(Boolean));
 }
@@ -145,27 +149,30 @@ function sourceStatusNodes(report) {
     src.data_class || "–",
     nf(src.rows_in_store),
     isUnknown(src.snapshot_date) ? unknown() : src.snapshot_date,
-    isUnknown(src.age_days) ? unknown() : `${nf(src.age_days)} days`,
-    src.address_stored ? "yes" : "no",
+    isUnknown(src.age_days) ? unknown() : copy(`${nf(src.age_days)} days`, `${nf(src.age_days)} Tage`),
+    src.address_stored ? copy("yes", "ja") : copy("no", "nein"),
   ]);
   return [
-    h("h3", {}, "Data freshness by source"),
+    h("h3", {}, copy("Data freshness by source", "Datenstand je Quelle")),
     kvTable([
-      ["Sources with a retrieval date (excluding individual deck files)", shareText(ss.date_known)],
-      ["Stored values that are not valid dates", nf(ss.date_unknown_of_which_value_not_a_date)],
-      ["Sources with a stored address", shareText(ss.address_stored)],
-      ["Deck files: retrieval date (counted as one group)", `${knownText(decks.retrieval_date)} (${nf(decks.total)} files)`],
-      ["Deck files: author's save date (not a retrieval date)", `${nf(decks.author_save_date_known)} / ${nf(decks.total)}`],
-      ["License and access", ss.licence_and_access === "nicht im Store erfasst (keine Spalte); weder frei noch offen belegt"
-        ? "Not recorded in the store (no field). Free or open access has not been established."
+      [copy("Sources with a retrieval date (excluding individual deck files)", "Quellen mit Abrufdatum (ohne einzelne Deck-Dateien)"), shareText(ss.date_known)],
+      [copy("Stored values that are not valid dates", "Gespeicherte Werte ohne gültiges Datum"), nf(ss.date_unknown_of_which_value_not_a_date)],
+      [copy("Sources with a stored address", "Quellen mit gespeicherter Adresse"), shareText(ss.address_stored)],
+      [copy("Deck files: retrieval date (counted as one group)", "Deck-Dateien: Abrufdatum (als eine Gruppe gezählt)"), copy(`${knownText(decks.retrieval_date)} (${nf(decks.total)} files)`, `${knownText(decks.retrieval_date)} (${nf(decks.total)} Dateien)`)],
+      [copy("Deck files: author's save date (not a retrieval date)", "Deck-Dateien: Speicherdatum des Autors (kein Abrufdatum)"), `${nf(decks.author_save_date_known)} / ${nf(decks.total)}`],
+      [copy("License and access", "Lizenz und Zugang"), ss.licence_and_access === "nicht im Store erfasst (keine Spalte); weder frei noch offen belegt"
+        ? copy("Not recorded in the store (no field). Free or open access has not been established.", "Nicht im Store erfasst (keine Spalte); weder frei noch offen belegt.")
         : knownText(ss.licence_and_access)],
     ]),
-    h("p", { class: "rule" }, `Date provenance: ${String(knownText(ss.snapshot_date_origin)).replace(/\bunbekannt\b/g, UNKNOWN)}. Rows: ${knownText(ss.rows_in_store_origin)}.`),
+    h("p", { class: "rule" }, copy(
+      `Date provenance: ${String(knownText(ss.snapshot_date_origin)).replace(/\bunbekannt\b/g, "unknown")}. Rows: ${knownText(ss.rows_in_store_origin)}.`,
+      `Herkunft des Datums: ${knownText(ss.snapshot_date_origin)}. Zeilen: ${knownText(ss.rows_in_store_origin)}.`
+    )),
     unknownTitles.length
-      ? h("details", {}, h("summary", {}, `Unknown date (${nf(unknownTitles.length)})`), h("ul", {}, ...unknownTitles.map((title) => h("li", {}, title))))
+      ? h("details", {}, h("summary", {}, copy(`Unknown date (${nf(unknownTitles.length)})`, `Datum unbekannt (${nf(unknownTitles.length)})`)), h("ul", {}, ...unknownTitles.map((title) => h("li", {}, title))))
       : null,
     rows.length
-      ? h("details", {}, h("summary", {}, `All sources (${nf(rows.length)})`), simpleTable(["Source", "Data class", "Rows in store", "Retrieval date", "Age", "Address stored"], rows))
+      ? h("details", {}, h("summary", {}, copy(`All sources (${nf(rows.length)})`, `Alle Quellen (${nf(rows.length)})`)), simpleTable([copy("Source", "Quelle"), copy("Data class", "Datenklasse"), copy("Rows in store", "Zeilen im Store"), copy("Retrieval date", "Abrufdatum"), copy("Age", "Alter"), copy("Address stored", "Adresse gespeichert")], rows))
       : null,
   ].filter(Boolean);
 }
@@ -182,17 +189,17 @@ function renderSources(status, report) {
   const cacheText = !ic
     ? UNKNOWN
     : ic.cache_enabled
-      ? `${nf(ic.files)} files (${StudioUI.num(ic.megabytes, 1)} MB)`
-      : "disabled";
+      ? copy(`${nf(ic.files)} files (${StudioUI.num(ic.megabytes, 1)} MB)`, `${nf(ic.files)} Dateien (${StudioUI.num(ic.megabytes, 1)} MB)`)
+      : copy("disabled", "deaktiviert");
 
   const ac = inv.access_status_counts || {};
   const stockOnly = Number(inv.verified_access_prohibited) || 0;
   const verifiedOpen = Number(sc.VERIFIED) - stockOnly;
   const verifiedText = Number.isFinite(verifiedOpen) ? nf(verifiedOpen) : nf(sc.VERIFIED);
   const summary = h("p", { class: "muted" },
-    `Registered sources: ${nf(inv.total_sources)} (Verified: ${verifiedText}, Existing data from sources that prohibit retrieval (owner decision #1557: existing data only, no new retrievals): ${nf(stockOnly)}, Under review: ${nf(sc.REVIEW)}, Unavailable: ${nf(sc.UNAVAILABLE)}) · Image cache: ${cacheText}`);
+    copy(`Registered sources: ${nf(inv.total_sources)} (Verified: ${verifiedText}, Existing data from sources that prohibit retrieval (owner decision #1557: existing data only, no new retrievals): ${nf(stockOnly)}, Under review: ${nf(sc.REVIEW)}, Unavailable: ${nf(sc.UNAVAILABLE)}) · Image cache: ${cacheText}`, `Registrierte Quellen: ${nf(inv.total_sources)} (Verifiziert: ${verifiedText}, Bestand aus Quelle mit Abrufverbot (Owner-Entscheid #1557, nur Bestand, keine neuen Abrufe): ${nf(stockOnly)}, In Prüfung: ${nf(sc.REVIEW)}, Nicht verfügbar: ${nf(sc.UNAVAILABLE)}) · Bild-Cache: ${cacheText}`));
   const accessLine = h("p", { class: "rule" },
-    `Automated retrieval per registry: allowed ${nf(ac.ok)}, allowed with conditions ${nf(ac.ok_with_conditions)}, unclear ${nf(ac.unclear)}, prohibited ${nf(ac.prohibited)}.`);
+    copy(`Automated retrieval per registry: allowed ${nf(ac.ok)}, allowed with conditions ${nf(ac.ok_with_conditions)}, unclear ${nf(ac.unclear)}, prohibited ${nf(ac.prohibited)}.`, `Automatisierter Abruf laut Register: erlaubt ${nf(ac.ok)}, mit Bedingungen ${nf(ac.ok_with_conditions)}, ungeklärt ${nf(ac.unclear)}, verboten ${nf(ac.prohibited)}.`));
 
   const layerRows = layers.map((item) => [
     StudioUI.sourceLayerLabel(item.layer) || "–",
@@ -200,7 +207,7 @@ function renderSources(status, report) {
     item.sources ? `${nf(item.dated)}/${nf(item.sources)}` : nf(item.dated),
     item.oldest || unknown("–"),
     item.newest || unknown("–"),
-    item.undated_note === "Datum nicht im Store" ? "Date not recorded in the store" : item.undated_note || "–",
+    item.undated_note === "Datum nicht im Store" ? copy("Date not recorded in the store", "Datum nicht im Store") : item.undated_note || "–",
   ]);
 
   const recentRows = recent.slice(0, 12).map((src) => [
@@ -212,18 +219,18 @@ function renderSources(status, report) {
 
   const freshLine = fresh.total_sources !== undefined
     ? h("p", { class: "rule" },
-        `Freshness: ${nf(fresh.with_snapshot_date)}/${nf(fresh.total_sources)} sources with a snapshot date (oldest: ${fresh.oldest_snapshot || "–"}, newest: ${fresh.newest_snapshot || "–"}).`)
+        copy(`Freshness: ${nf(fresh.with_snapshot_date)}/${nf(fresh.total_sources)} sources with a snapshot date (oldest: ${fresh.oldest_snapshot || "–"}, newest: ${fresh.newest_snapshot || "–"}).`, `Frische: ${nf(fresh.with_snapshot_date)}/${nf(fresh.total_sources)} Quellen mit Snapshot-Datum (ältester: ${fresh.oldest_snapshot || "–"}, neuester: ${fresh.newest_snapshot || "–"}).`))
     : null;
 
   host.replaceChildren(...[
-    h("h2", {}, "Source registry & freshness"),
+    h("h2", {}, copy("Source registry & freshness", "Quellen-Register & Frische")),
     summary,
     accessLine,
     layerRows.length
-      ? simpleTable(["Layer / source", "Sources", "Dated", "Oldest", "Newest", "Note"], layerRows)
-      : h("p", { class: "muted" }, "No layer metadata available."),
+      ? simpleTable([copy("Layer / source", "Schicht / Quelle"), copy("Sources", "Quellen"), copy("Dated", "Mit Stand"), copy("Oldest", "Ältester"), copy("Newest", "Neuester"), copy("Note", "Hinweis")], layerRows)
+      : h("p", { class: "muted" }, copy("No layer metadata available.", "Keine Schicht-Metadaten vorhanden.")),
     recentRows.length
-      ? h("details", {}, h("summary", {}, `Recent imports (${nf(recent.length)})`), simpleTable(["Source", "Data class", "Snapshot", "Imported (UTC)"], recentRows))
+      ? h("details", {}, h("summary", {}, copy(`Recent imports (${nf(recent.length)})`, `Letzte Importe (${nf(recent.length)})`)), simpleTable([copy("Source", "Quelle"), copy("Data class", "Datenklasse"), "Snapshot", copy("Imported (UTC)", "Importiert (UTC)")], recentRows))
       : null,
     freshLine,
     ...sourceStatusNodes(report || {}),
@@ -239,30 +246,30 @@ function renderCollection(report) {
   const fbEntries = Object.entries(fallbacks);
 
   const staleNode = scry.stale === true
-    ? h("span", { class: "badge warn" }, `stale (> ${nf(scry.stale_after_days)} days)`)
+    ? h("span", { class: "badge warn" }, copy(`stale (> ${nf(scry.stale_after_days)} days)`, `veraltet (> ${nf(scry.stale_after_days)} Tage)`))
     : scry.stale === false
-      ? h("span", { class: "badge good" }, "current")
+      ? h("span", { class: "badge good" }, copy("current", "aktuell"))
       : unknown();
 
   host.replaceChildren(
-    h("h2", {}, "Collection, Scryfall & import checks"),
+    h("h2", {}, copy("Collection, Scryfall & import checks", "Sammlung, Scryfall & Import-Hygiene")),
     kvTable([
-      ["Collection cards (identities)", nf(col.identities)],
-      ["Inventory rows", nf(col.inventory_rows)],
-      ["Cards with an Oracle ID", shareText(col.with_oracle_id)],
-      ["Exact quantity known", shareText(col.quantity_exact)],
-      ["Quantity never verified", shareText(col.never_verified)],
-      ["Scryfall Oracle IDs in store", nf(scry.oracle_ids)],
-      ["Scryfall snapshot date", h("span", {}, knownText(scry.snapshot_date), " ", staleNode)],
-      ["Scryfall cards without an image", shareText(scry.without_image)],
-      ["Official rulings (rows / cards)", `${nf(rul.rows)} / ${nf(rul.cards_with_rulings)}`],
-      ["Collection cards with a ruling", shareText(rul.collection_cards_with_rulings)],
+      [copy("Collection cards (identities)", "Sammlungskarten (Identitäten)"), nf(col.identities)],
+      [copy("Inventory rows", "Inventarzeilen"), nf(col.inventory_rows)],
+      [copy("Cards with an Oracle ID", "Karten mit Oracle-ID"), shareText(col.with_oracle_id)],
+      [copy("Exact quantity known", "Exakte Stückzahl bekannt"), shareText(col.quantity_exact)],
+      [copy("Quantity never verified", "Nie verifizierte Stückzahl"), shareText(col.never_verified)],
+      [copy("Scryfall Oracle IDs in store", "Scryfall Oracle-IDs im Store"), nf(scry.oracle_ids)],
+      [copy("Scryfall snapshot date", "Scryfall Snapshot-Datum"), h("span", {}, knownText(scry.snapshot_date), " ", staleNode)],
+      [copy("Scryfall cards without an image", "Scryfall-Karten ohne Bild"), shareText(scry.without_image)],
+      [copy("Official rulings (rows / cards)", "Offizielle Rulings (Zeilen / Karten)"), `${nf(rul.rows)} / ${nf(rul.cards_with_rulings)}`],
+      [copy("Collection cards with a ruling", "Sammlungskarten mit Ruling"), shareText(rul.collection_cards_with_rulings)],
     ]),
     fbEntries.length
       ? h("div", { class: "section" },
-          h("h3", {}, "Defensive field fallbacks (#1453)"),
-          simpleTable(["Fallback key", "Count"], fbEntries.map(([k, v]) => [k, nf(v)])))
-      : h("p", { class: "rule" }, "Defensive field fallbacks (#1453): 0 triggered.")
+          h("h3", {}, copy("Defensive field fallbacks (#1453)", "Defensive Feld-Fallbacks (#1453)")),
+          simpleTable([copy("Fallback key", "Fallback-Schlüssel"), copy("Count", "Anzahl")], fbEntries.map(([k, v]) => [k, nf(v)])))
+      : h("p", { class: "rule" }, copy("Defensive field fallbacks (#1453): 0 triggered.", "Defensive Feld-Fallbacks (#1453): 0 ausgelöst."))
   );
 }
 
@@ -280,9 +287,9 @@ function renderRoles(report, roleAudit) {
   if (roleAudit && (roleAudit.pool_total !== undefined || roleAudit.claims_by_origin)) {
     const pairs = [];
     if (roleAudit.pool_total !== undefined) {
-      pairs.push(["Pool cards checked", nf(roleAudit.pool_total)]);
-      pairs.push(["With at least one role", `${nf(roleAudit.pool_tagged)}/${nf(roleAudit.pool_total)}`]);
-      pairs.push(["Without a role", `${nf(roleAudit.pool_untagged)}/${nf(roleAudit.pool_total)}`]);
+      pairs.push([copy("Pool cards checked", "Poolkarten geprüft"), nf(roleAudit.pool_total)]);
+      pairs.push([copy("With at least one role", "Mit mindestens einer Rolle"), `${nf(roleAudit.pool_tagged)}/${nf(roleAudit.pool_total)}`]);
+      pairs.push([copy("Without a role", "Ohne jede Rolle"), `${nf(roleAudit.pool_untagged)}/${nf(roleAudit.pool_total)}`]);
     }
     const cbo = roleAudit.pool_claims_by_origin || roleAudit.claims_by_origin || {};
     for (const [originKey, count] of Object.entries(cbo)) {
@@ -290,23 +297,23 @@ function renderRoles(report, roleAudit) {
     }
     if (pairs.length) {
       auditNodes.push(
-        h("h3", {}, "Role audit (Tagger vs. heuristic)"),
+        h("h3", {}, copy("Role audit (Tagger vs. heuristic)", "Rollen-Abgleich (Tagger vs. Heuristik)")),
         kvTable(pairs)
       );
     }
   }
 
   host.replaceChildren(...[
-    h("h2", {}, "Role & taxonomy health"),
+    h("h2", {}, copy("Role & taxonomy health", "Rollen- & Taxonomie-Gesundheit")),
     kvTable([
-      ["Vocabulary size", nf(roles.vocabulary)],
-      ["Collection cards with at least one role", shareText(roles.collection_with_any_role)],
-      ["Collection cards without a role", shareText(roles.collection_without_any_role)],
-      ["Collection cards with a Tagger-based role", shareText(roles.collection_with_tagger_based_role)],
-      ["Corpus decks with role counts", shareText(roles.corpus_decks_with_role_counts)],
-      ["Role fingerprint", formatFingerprint(roles.fingerprint)],
+      [copy("Vocabulary size", "Vokabular-Größe"), nf(roles.vocabulary)],
+      [copy("Collection cards with at least one role", "Sammlungskarten mit mindestens einer Rolle"), shareText(roles.collection_with_any_role)],
+      [copy("Collection cards without a role", "Sammlungskarten ohne Rolle"), shareText(roles.collection_without_any_role)],
+      [copy("Collection cards with a Tagger-based role", "Sammlungskarten mit Tagger-basierter Rolle"), shareText(roles.collection_with_tagger_based_role)],
+      [copy("Corpus decks with role counts", "Korpus-Decks mit Rollen-Zählung"), shareText(roles.corpus_decks_with_role_counts)],
+      [copy("Role fingerprint", "Rollen-Fingerprint"), formatFingerprint(roles.fingerprint)],
     ]),
-    originRows.length ? simpleTable(["Origin (role_origin)", "Claims", "Cards"], originRows) : null,
+    originRows.length ? simpleTable([copy("Origin (role_origin)", "Herkunft (role_origin)"), "Claims", copy("Cards", "Karten")], originRows) : null,
     ...auditNodes,
   ].filter(Boolean));
 }
@@ -323,18 +330,18 @@ function renderCorpus(report) {
   const cmdDetails = Array.isArray(cmds.details) ? cmds.details : [];
   const cmdRows = cmdDetails.map((d) => [
     d.commander || "–",
-    d.in_collection ? "yes" : "no",
-    d.pool ? `${nf(d.pool.legal_cards)} (unknown legality: ${nf(d.pool.excluded_legality_unknown)})` : "–",
+    d.in_collection ? copy("yes", "ja") : copy("no", "nein"),
+    d.pool ? copy(`${nf(d.pool.legal_cards)} (unknown legality: ${nf(d.pool.excluded_legality_unknown)})`, `${nf(d.pool.legal_cards)} (Legalität unbekannt: ${nf(d.pool.excluded_legality_unknown)})`) : "–",
     Array.isArray(d.signal_rate_alarms) && d.signal_rate_alarms.length
-      ? h("span", { class: "badge warn" }, `${nf(d.signal_rate_alarms.length)} alerts`)
-      : h("span", { class: "badge good" }, "0 alerts"),
+      ? h("span", { class: "badge warn" }, copy(`${nf(d.signal_rate_alarms.length)} alerts`, `${nf(d.signal_rate_alarms.length)} Alarme`))
+      : h("span", { class: "badge good" }, copy("0 alerts", "0 Alarme")),
   ]);
 
   const gcTab = report.gc_band_crosstab || null;
   const gcNodes = [];
   if (gcTab && gcTab.rows && Array.isArray(gcTab.bracket_columns)) {
     const cols = gcTab.bracket_columns;
-    const heads = ["Game Changer band", ...cols.map((c) => (c === "ohne_bracket" ? "No bracket" : c === "multiple" ? "Multiple brackets" : c)), "Total (n/N)", "Decks with unresolved cards (card count)"];
+    const heads = [copy("Game Changer band", "Game-Changer-Band"), ...cols.map((c) => (c === "ohne_bracket" ? copy("No bracket", "Ohne Bracket") : c === "multiple" ? copy("Multiple brackets", "Mehrere Brackets") : c)), copy("Total (n/N)", "Gesamt (n/N)"), copy("Decks with unresolved cards (card count)", "Decks mit nicht zugeordneten Karten (Kartenanzahl)")];
     // "unbekannt": no marking, unknown marking or unresolved cards; never counted as 0.
     const bandKeys = Object.keys(GC_BAND_LABELS);
     const gcRows = bandKeys
@@ -356,42 +363,42 @@ function renderCorpus(report) {
       `${nf(item.decks_without_bracket)} / ${nf(item.decks_total)}`,
     ]);
     gcNodes.push(
-      h("h3", {}, "Game Changer band (rule-derived, not a bracket) vs. declared bracket"),
-      h("p", { class: "muted" }, `${gcBandProvenance(gcTab)} A band is not a bracket: the official bracket rules include other criteria that are not checked here.`),
+      h("h3", {}, copy("Game Changer band (rule-derived, not a bracket) vs. declared bracket", "Game-Changer-Band (regelbasiert, kein Bracket) vs. deklarierter Bracket")),
+      h("p", { class: "muted" }, copy(`${gcBandProvenance(gcTab)} A band is not a bracket: the official bracket rules include other criteria that are not checked here.`, `${gcBandProvenance(gcTab)} Ein Band ist kein Bracket: Die offiziellen Bracket-Regeln haben weitere Kriterien, die hier nicht geprüft werden.`)),
       gcTab.marking_status === "missing"
-        ? h("p", { class: "badge warn" }, "No Game Changer markings are stored. Every deck is unknown, not zero Game Changers.")
+        ? h("p", { class: "badge warn" }, copy("No Game Changer markings are stored. Every deck is unknown, not zero Game Changers.", "Keine Game-Changer-Markierungen gespeichert. Das Band jedes Decks bleibt unbekannt und wird nicht als null Game Changer gezählt."))
         : gcTab.marking_status === "partial"
-          ? h("p", { class: "muted" }, `Markings are incomplete: ${nf(gcTab.game_changer_cards_unknown)} cards are unmarked. Decks with those cards have an unknown band.`)
+          ? h("p", { class: "muted" }, copy(`Markings are incomplete: ${nf(gcTab.game_changer_cards_unknown)} cards are unmarked. Decks with those cards have an unknown band.`, `Markierungen sind unvollständig: ${nf(gcTab.game_changer_cards_unknown)} Karten sind nicht markiert. Decks mit diesen Karten haben ein unbekanntes Band.`))
           : null,
       gcRows.length ? simpleTable(heads, gcRows) : null,
       originRows.length
-        ? simpleTable(["Platform", "Source of declared brackets", "With bracket", "No bracket"], originRows)
+        ? simpleTable([copy("Platform", "Plattform"), copy("Source of declared brackets", "Herkunft deklarierter Brackets"), copy("With bracket", "Mit Bracket"), copy("No bracket", "Ohne Bracket")], originRows)
         : null
     );
   }
 
   host.replaceChildren(...[
-    h("h2", {}, "Corpus, universes & signal alerts"),
+    h("h2", {}, copy("Corpus, universes & signal alerts", "Korpus, Universen & Signal-Alarme")),
     alarms.length
       ? h("div", { class: "section" },
-          h("h3", {}, `Active signal rate alerts (${nf(alarms.length)})`),
+          h("h3", {}, copy(`Active signal rate alerts (${nf(alarms.length)})`, `Aktive Signal-Alarme (${nf(alarms.length)})`)),
           h("ul", {}, ...alarms.map((a) => h("li", { class: "bad" }, signalRateAlert(a)))))
-      : h("p", { class: "rule" }, "No active signal rate alerts (> 50% zero or missing)."),
+      : h("p", { class: "rule" }, copy("No active signal rate alerts (> 50% zero or missing).", "Keine aktiven Signal-Alarme (> 50 % null oder unbekannt).")),
     kvTable([
-      ["Total corpus decks", nf(corpus.decks)],
-      ["Decks without card rows", shareText(corpus.decks_without_card_rows)],
-      ["Main deck size is not 99 cards", shareText(corpus.mainboard_not_99_cards)],
-      ["Unknown date", shareText(corpus.date_unknown)],
-      ["Card rows without an Oracle ID", shareText(corpus.card_rows_without_oracle_id)],
-      ["Observation rows (observation)", nf(obs.rows)],
-      ["Observations without a timestamp", shareText(obs.time_unknown)],
-      ["Observations without a denominator", shareText(obs.denominator_missing)],
-      ["Saved universe profiles", `${nf(uni.profiles)} (below minimum: ${nf(uni.below_min_universe)}/${nf(uni.entries)})`],
-      ["Collection cards with unknown legality", nf(cmds.legality_unknown_in_collection)],
+      [copy("Total corpus decks", "Korpus-Decks gesamt"), nf(corpus.decks)],
+      [copy("Decks without card rows", "Decks ohne Kartenzeilen"), shareText(corpus.decks_without_card_rows)],
+      [copy("Main deck size is not 99 cards", "Hauptdeck-Größe weicht von 99 Karten ab"), shareText(corpus.mainboard_not_99_cards)],
+      [copy("Unknown date", "Datum unbekannt"), shareText(corpus.date_unknown)],
+      [copy("Card rows without an Oracle ID", "Kartenzeilen ohne Oracle-ID"), shareText(corpus.card_rows_without_oracle_id)],
+      [copy("Observation rows (observation)", "Beobachtungszeilen (observation)"), nf(obs.rows)],
+      [copy("Observations without a timestamp", "Beobachtungen ohne Zeitstempel"), shareText(obs.time_unknown)],
+      [copy("Observations without a denominator", "Beobachtungen ohne Nenner"), shareText(obs.denominator_missing)],
+      [copy("Saved universe profiles", "Gespeicherte Universum-Profile"), copy(`${nf(uni.profiles)} (below minimum: ${nf(uni.below_min_universe)}/${nf(uni.entries)})`, `${nf(uni.profiles)} (unter Mindestgrenze: ${nf(uni.below_min_universe)}/${nf(uni.entries)})`)],
+      [copy("Collection cards with unknown legality", "Sammlungskarten mit unbekannter Legalität"), nf(cmds.legality_unknown_in_collection)],
     ]),
-    cohortRows.length ? simpleTable(["Corpus cohort", "Decks"], cohortRows) : null,
+    cohortRows.length ? simpleTable([copy("Corpus cohort", "Korpus-Kohorte"), "Decks"], cohortRows) : null,
     ...gcNodes,
-    cmdRows.length ? simpleTable(["Commander", "In collection", "Legal pool", "Alerts"], cmdRows) : null,
+    cmdRows.length ? simpleTable(["Commander", copy("In collection", "In Sammlung"), copy("Legal pool", "Legaler Pool"), copy("Alerts", "Alarme")], cmdRows) : null,
   ].filter(Boolean));
 }
 
@@ -407,37 +414,40 @@ function renderLayersAndRecipes(commander, layersPayload) {
   ]);
 
   const recipes = [
-    ["Data report (CLI)", "commander-lab studio data-report"],
-    ["Refresh Scryfall bulk data", "commander-lab studio import-scryfall --file <oracle-cards.jsonl>"],
-    ["Check role audit", "commander-lab studio roles-audit"],
+    [copy("Data report (CLI)", "Datenbericht (CLI)"), "commander-lab studio data-report"],
+    [copy("Refresh Scryfall bulk data", "Scryfall-Bulkdaten aktualisieren"), "commander-lab studio import-scryfall --file <oracle-cards.jsonl>"],
+    [copy("Check role audit", "Rollen-Abgleich prüfen"), "commander-lab studio roles-audit"],
   ];
 
   host.replaceChildren(...[
-    h("h2", {}, `Data layers for ${StudioCommander.shortName(commander)} & offline commands`),
+    h("h2", {}, copy(`Data layers for ${StudioCommander.shortName(commander)} & offline commands`, `Datenschichten für ${StudioCommander.shortName(commander)} & Offline-Befehle`)),
     layerRows.length
-      ? simpleTable(["Layer", "Rows", "Pool covered", "Status", "Import command"], layerRows)
-      : h("p", { class: "muted" }, "No layer overview is available for this commander."),
-    h("h3", {}, "Offline update commands (run on the owner's PC)"),
-    simpleTable(["Task", "CLI command"], recipes.map(([label, cmd]) => [label, h("code", {}, cmd)])),
+      ? simpleTable([copy("Layer", "Schicht"), copy("Rows", "Zeilen"), copy("Pool covered", "Pool abgedeckt"), "Status", copy("Import command", "Import-Befehl")], layerRows)
+      : h("p", { class: "muted" }, copy("No layer overview is available for this commander.", "Keine Schichtübersicht für diesen Commander verfügbar.")),
+    h("h3", {}, copy("Offline update commands (run on the owner's PC)", "Offline-Aktualisierung (auf dem Rechner des Owners ausführen)")),
+    simpleTable([copy("Task", "Aufgabe"), copy("CLI command", "CLI-Befehl")], recipes.map(([label, cmd]) => [label, h("code", {}, cmd)])),
   ].filter(Boolean));
 }
 
 let loadTicket = 0;
+function copy(en, de) {
+  return typeof StudioLocale !== "undefined" && StudioLocale.language === "de" ? de : en;
+}
 async function loadAll() {
   const mine = ++loadTicket;
   const commander = $("commander-select").value || StudioCommander.current;
   const ctrls = [$("commander-select"), $("data-refresh")];
   StudioUI.setControlsBusy(ctrls, true);
   $("data-summary").replaceChildren(
-    h("span", { class: "busy-inline" }, h("span", { class: "spinner", "aria-hidden": "true" }), ` Refreshing data health (${StudioCommander.shortName(commander)}) …`)
+    h("span", { class: "busy-inline" }, h("span", { class: "spinner", "aria-hidden": "true" }), copy(` Refreshing data health (${StudioCommander.shortName(commander)}) …`, ` Datenlage wird aktualisiert (${StudioCommander.shortName(commander)}) …`))
   );
   const sectionSpecs = [
-    ["data-bridge", "Checking bridge qualification …"],
-    ["data-sources", "Loading source layers & import status …"],
-    ["data-collection", "Counting collection inventory …"],
-    ["data-roles", "Loading role coverage & audit …"],
-    ["data-corpus", "Loading corpus, universes & signal alerts …"],
-    ["data-layers", "Loading data layers & offline commands …"],
+    ["data-bridge", copy("Checking bridge qualification …", "Bridge-Qualifikation wird geprüft …")],
+    ["data-sources", copy("Loading source layers & import status …", "Quellschichten & Importstand werden geladen …")],
+    ["data-collection", copy("Counting collection inventory …", "Sammlungsbestand wird gezählt …")],
+    ["data-roles", copy("Loading role coverage & audit …", "Rollenabdeckung & Rollen-Abgleich werden geladen …")],
+    ["data-corpus", copy("Loading corpus, universes & signal alerts …", "Korpus, Universen & Signal-Alarme werden geladen …")],
+    ["data-layers", copy("Loading data layers & offline commands …", "Datenschichten & Offline-Befehle werden geladen …")],
   ];
   const sectionBusies = new Map();
   for (const [id, title] of sectionSpecs) {
@@ -461,12 +471,12 @@ async function loadAll() {
       const diagnostic = StudioUI.classifyError(err, { context: "data" });
       host.replaceChildren(StudioUI.renderErrorCard({
         ...diagnostic,
-        title: "Could not load this section",
-        sentence: "The Studio could not load the data for this section.",
+        title: copy("Could not load this section", "Abschnitt konnte nicht geladen werden"),
+        sentence: copy("The Studio could not load the data for this section.", "Das Studio konnte die Daten für diesen Abschnitt nicht laden."),
         consequence: null,
       }, { retry: () => { void loadAll(); } }));
     } else {
-      host.replaceChildren(h("p", { class: "warn" }, "Could not load this section."));
+      host.replaceChildren(h("p", { class: "warn" }, copy("Could not load this section.", "Abschnitt konnte nicht geladen werden.")));
     }
   };
   try {
@@ -507,12 +517,15 @@ async function loadAll() {
     renderLayersAndRecipes(commander, layersPayload);
     const alarmCount = Array.isArray(report.signal_rate_alarms) ? report.signal_rate_alarms.length : 0;
     const deckCount = (report.corpus || {}).decks;
-    $("data-summary").textContent = `As of ${report.generated_on || "–"} · Collection: ${nf((report.collection || {}).identities)} cards · Corpus: ${nf(deckCount)} ${deckCount === 1 ? "deck" : "decks"} · Alerts: ${nf(alarmCount)}`;
+    $("data-summary").textContent = copy(
+      `As of ${report.generated_on || "–"} · Collection: ${nf((report.collection || {}).identities)} cards · Corpus: ${nf(deckCount)} ${deckCount === 1 ? "deck" : "decks"} · Alerts: ${nf(alarmCount)}`,
+      `Stand ${report.generated_on || "–"} · Sammlung: ${nf((report.collection || {}).identities)} Karten · Korpus: ${nf(deckCount)} Decks · Alarme: ${nf(alarmCount)}`
+    );
   } catch (err) {
     if (mine !== loadTicket) return;
     for (const id of [...sectionBusies.keys()]) showSectionError(id, err);
-    $("data-summary").textContent = "Could not load data health.";
-    StudioUI.fail("Could not load data health.");
+    $("data-summary").textContent = copy("Could not load data health.", "Datenlage konnte nicht geladen werden.");
+    StudioUI.fail(copy("Could not load data health.", "Datenlage konnte nicht geladen werden."));
   } finally {
     for (const id of [...sectionBusies.keys()]) stopSection(id);
     StudioUI.setControlsBusy(ctrls, false);
@@ -526,4 +539,4 @@ async function init() {
   await loadAll();
 }
 
-init().catch(() => StudioUI.fail("Could not load data health."));
+init().catch(() => StudioUI.fail(copy("Could not load data health.", "Datenlage konnte nicht geladen werden.")));
