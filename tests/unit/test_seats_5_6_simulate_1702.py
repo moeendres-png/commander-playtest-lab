@@ -782,10 +782,11 @@ const flush = () => new Promise((r) => setImmediate(r));
 function mount(lockAtFour, plans, failing, history, startSeries) {
   const paired = loadPaired(lockAtFour);
   const body = new El('div');
-  const calls = [], toasts = [];
+  const calls = [], toasts = [], startErrors = [], accepted = [], polled = [];
+  let renderToken = 0;
   const deps = {
-    h, token: () => 1, isCurrent: () => true, toast: (t) => toasts.push(t),
-    fail: (e, asText) => (asText ? e.message : e.message),
+    h, token: () => renderToken, isCurrent: (t) => t === renderToken, toast: (t) => toasts.push(t),
+    fail: (e, asText) => { if (!asText) startErrors.push(e.message); return e.message; },
     api: async (path, method, payload) => {
       calls.push({ path, method: method || 'GET', payload });
       if (method === 'POST') return startSeries ? startSeries() : { series_id: 'paired-x' };
@@ -799,12 +800,17 @@ function mount(lockAtFour, plans, failing, history, startSeries) {
       return {};
     },
     currentRevision: () => 'rev@one', commanderQuery: '', decks: () => [], currentDeckId: () => null,
-    activePaired: () => null, setActivePaired() {}, pairedHistory: () => history || [], readinessAudit: () => null,
-    setReadinessAudit() {}, pollPaired() {}, entries: () => [], commander: ['x'], poolCardById: () => null, openCard() {},
+    activePaired: () => null, setActivePaired: (job) => accepted.push(job.series_id), pairedHistory: () => history || [], readinessAudit: () => null,
+    setReadinessAudit() {}, pollPaired: (id) => polled.push(id), entries: () => [], commander: ['x'], poolCardById: () => null, openCard() {},
   };
-  paired.renderPairedComparisonSection(body, deps);
+  const remount = () => {
+    renderToken += 1;
+    body.replaceChildren();
+    paired.renderPairedComparisonSection(body, { ...deps });
+  };
+  remount();
   const byId = (id) => body.all().find((n) => n.id === id);
-  return { paired, body, byId, calls, toasts };
+  return { paired, body, byId, calls, toasts, remount, startErrors, accepted, polled };
 }
 function opts(select) { return select.children.filter((c) => c.tagName === 'OPTION').map((o) => ({ value: o.value || o.attrs.value, text: o.textContent })); }
 async function pick(page, id, value) { const el = page.byId(id); el.value = String(value); el.fire('change'); await flush(); }
@@ -1153,3 +1159,62 @@ console.log(JSON.stringify({ locked, pending, retryEnabled, retried: postedSeats
         {},
     )
     assert out == {"locked": True, "pending": [8], "retryEnabled": True, "retried": [8, 6]}
+
+
+@pytest.mark.parametrize("first_outcome", ["resolve", "reject"])
+def test_pending_series_start_survives_remount_and_reenables_the_new_form(
+    first_outcome: str,
+) -> None:
+    """The tab can remount while the start POST is unresolved (e.g. background batch polling)."""
+    out = _paired_node(
+        f"const firstOutcome = {json.dumps(first_outcome)};"
+        + """
+const requests = [];
+const page = mount(false, PLANS, null, null, () => new Promise((resolve, reject) => {
+  requests.push({ resolve, reject });
+}));
+const setup = async (seats) => {
+  await pick(page, 'paired-table-size-select', seats);
+  page.byId('paired-base-select').value = 'rev@base';
+  page.byId('paired-variant-select').value = 'rev@variant';
+  return page.byId('paired-start-btn');
+};
+const posted = () => page.calls.filter(c => c.method === 'POST').map(c => c.payload.table_size);
+await flush();
+const before = await setup(8);
+before.parent.fire('submit');
+page.remount();
+const lockedOnMount = page.byId('paired-start-btn').disabled;
+const current = await setup(6);
+const lockedAfterEdit = current.disabled;
+current.parent.fire('submit');  // guard a forced submit as well as a disabled button
+const pending = posted();
+if (firstOutcome === 'resolve') requests[0].resolve({ series_id: 'first' });
+else requests[0].reject(new Error('start failed'));
+await flush();
+const enabledAfterSettlement = !current.disabled;
+current.parent.fire('submit');
+const retried = posted();
+const lockedAgain = current.disabled;
+requests.at(-1).resolve({ series_id: 'second' });
+await flush();
+console.log(JSON.stringify({ remounted: before !== current, lockedOnMount, lockedAfterEdit, pending,
+  enabledAfterSettlement, retried, lockedAgain, enabledAgain: !current.disabled,
+  accepted: page.accepted, polled: page.polled, errors: page.startErrors }));
+""",
+        {},
+    )
+    accepted = ["first", "second"] if first_outcome == "resolve" else ["second"]
+    assert out == {
+        "remounted": True,
+        "lockedOnMount": True,
+        "lockedAfterEdit": True,
+        "pending": [8],
+        "enabledAfterSettlement": True,
+        "retried": [8, 6],
+        "lockedAgain": True,
+        "enabledAgain": True,
+        "accepted": accepted,
+        "polled": accepted,
+        "errors": [] if first_outcome == "resolve" else ["start failed"],
+    }
