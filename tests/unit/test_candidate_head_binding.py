@@ -124,6 +124,9 @@ def test_the_verified_sha_is_the_only_stdout(
         "wrong_repo",
         "wrong_event",
         "wrong_path",
+        "wrong_workflow_id",
+        "missing_workflow",
+        "qualified_run_path",
         "not_completed",
         "invalid_json",
     ],
@@ -139,9 +142,11 @@ def test_only_canonical_associated_signal_can_fetch(
         "head_repository": repo,
         "path": ".github/workflows/pr-integrity-signal.yml",
         "head_sha": SHA,
+        "workflow_id": 88,
         "pull_requests": [pr],
     }
-    event = {"action": "completed", "repository": repo, "workflow_run": run}
+    workflow = {"id": 88, "path": ".github/workflows/pr-integrity-signal.yml"}
+    event = {"action": "completed", "repository": repo, "workflow_run": run, "workflow": workflow}
     if change == "fork":
         run["head_repository"] = {"id": 99}
     elif change == "empty":
@@ -157,7 +162,13 @@ def test_only_canonical_associated_signal_can_fetch(
     elif change == "wrong_event":
         run["event"] = "push"
     elif change == "wrong_path":
-        run["path"] = ".github/workflows/other.yml"
+        workflow["path"] = ".github/workflows/other.yml"
+    elif change == "wrong_workflow_id":
+        run["workflow_id"] = 99
+    elif change == "missing_workflow":
+        del event["workflow"]
+    elif change == "qualified_run_path":
+        run["path"] += "@refs/heads/topic"
     elif change == "not_completed":
         event["action"] = "requested"
     path = tmp_path / "event.json"
@@ -175,5 +186,5 @@ def test_only_canonical_associated_signal_can_fetch(
                 str(path),
             ]
         )
-        assert result == (0 if change == "valid" else 1)
-    assert len(git.calls) == (4 if change == "valid" else 0)
+        assert result == (0 if change in {"valid", "qualified_run_path"} else 1)
+    assert len(git.calls) == (4 if change in {"valid", "qualified_run_path"} else 0)

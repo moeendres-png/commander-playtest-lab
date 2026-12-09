@@ -16,6 +16,8 @@ spec.loader.exec_module(guard)
 
 def test_guard_cannot_silently_drop_its_own_entrypoints() -> None:
     assert {
+        ".github/workflows/pr-integrity-signal.yml",
+        "scripts/fetch_candidate_head.py",
         "scripts/verify_repository_tree.py",
         ".github/workflows/repository-tree-integrity.yml",
     } <= set(guard.REQUIRED_FILES)

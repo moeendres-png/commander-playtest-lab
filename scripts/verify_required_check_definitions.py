@@ -47,6 +47,8 @@ REQUIRED_CONTEXTS: dict[str, dict[str, Any]] = {
 TRUSTED_POLICY_SURFACES = {
     ".github/workflows/repository-tree-integrity.yml",
     ".github/workflows/ci-definition-integrity.yml",
+    ".github/workflows/pr-integrity-signal.yml",
+    "scripts/fetch_candidate_head.py",
     "scripts/verify_repository_tree.py",
     "scripts/verify_required_check_definitions.py",
 }

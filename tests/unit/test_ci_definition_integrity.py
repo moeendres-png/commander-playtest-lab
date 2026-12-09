@@ -155,6 +155,8 @@ def repository(tmp_path: Path) -> tuple[Path, str]:
         ".github/workflows/ci-definition-integrity.yml",
         "name: trusted definition guard\n",
     )
+    write(tmp_path, ".github/workflows/pr-integrity-signal.yml", "name: trusted signal\n")
+    write(tmp_path, "scripts/fetch_candidate_head.py", "# trusted binding\n")
     write(tmp_path, "scripts/verify_repository_tree.py", "# trusted\n")
     write(tmp_path, "scripts/verify_required_check_definitions.py", "# trusted\n")
     write(tmp_path, ".github/actions/quality-bootstrap/action.yml", LOCAL_ACTION_YAML)
@@ -1006,6 +1008,22 @@ def test_stale_candidate_replacing_the_validator_is_never_pass_nor_executed(
     assert report["candidate_code_executed"] is False
     assert git(repo, "rev-parse", "HEAD") == stale_history["trusted"]
     assert git(repo, "status", "--porcelain") == before
+
+
+@pytest.mark.parametrize(
+    "dependency", [".github/workflows/pr-integrity-signal.yml", "scripts/fetch_candidate_head.py"]
+)
+def test_integrity_dependency_change_is_review_required(
+    repository: tuple[Path, str], dependency: str
+) -> None:
+    repo, base = repository
+    head = candidate(
+        repo, base, lambda root: write(root, dependency, "# changed\n"), "update dependency"
+    )
+    report = guard.inspect_candidate(repo, base, head)
+    assert report["overall_classification"] == "GATE_DEFINITION_CHANGED_REVIEW_REQUIRED"
+    assert report["reasons"] == [f"trusted_policy_changed:{dependency}"]
+    assert report["candidate_code_executed"] is False
 
 
 def test_candidate_that_merged_main_is_measured_from_the_merged_main(

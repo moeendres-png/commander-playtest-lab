@@ -48,12 +48,17 @@ def validate_signal(payload: dict, pr_number: str, expected_sha: str) -> None:
     """Bind the untrusted signal to GitHub's canonical same-repo PR metadata."""
     try:
         run = payload["workflow_run"]
+        workflow = payload["workflow"]
+        workflow_id = workflow["id"]
         repo_id = payload["repository"]["id"]
         (pr,) = run["pull_requests"]
         valid = (
             payload["action"] == "completed"
             and run["event"] == "pull_request"
-            and run["path"] == ".github/workflows/pr-integrity-signal.yml"
+            and workflow["path"] == ".github/workflows/pr-integrity-signal.yml"
+            and type(workflow_id) is int
+            and workflow_id > 0
+            and run["workflow_id"] == workflow_id
             and type(repo_id) is int
             and repo_id > 0
             and run["repository"]["id"] == repo_id
