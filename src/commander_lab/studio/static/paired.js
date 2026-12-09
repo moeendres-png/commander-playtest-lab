@@ -1121,8 +1121,12 @@ function refreshPairedSlots(deps) {
   }
 }
 
+// The SIMULATE panel can remount while a start POST is pending. The API function is
+// stable across its renders; the request retains only the latest mount's button updater.
+const pairedStartRequests = new WeakMap();
+
 function renderPairedComparisonSection(body, deps) {
-  const { h } = deps;
+  const { h, api } = deps;
   const pBox = h("div", { class: "sim-box", id: "paired-series-box" },
     h("h3", { class: "mt-0" }, "Nachtlauf-Vergleichsserie (A vs. B · gleiche Seeds & Sitze)"),
     h("p", { class: "note" }, "Vergleicht Basis (A) gegen Variante (B) auf identischen Seeds, Sitzen und Gegner-Tischen. Sequentielle Looks nach O'Brien-Fleming beenden den Lauf automatisch bei eindeutigem Abstand; abgebrochene Spiele zensieren das Paar ohne Verlustwertung.")
@@ -1180,10 +1184,14 @@ function renderPairedComparisonSection(body, deps) {
   const updateEstimate = () => {
     estLine.textContent = estimatePairedText(budgetSelect.value, workersInput.value, tableSeats());
   };
-  let startingSeries = false;
+  const updateStartButton = () => {
+    startBtn.disabled = pairedStartRequests.has(api) || tableLocked();
+  };
+  const pendingStart = pairedStartRequests.get(api);
+  if (pendingStart) pendingStart.updateButton = updateStartButton;
   const updateTable = () => {
     rotateText.textContent = `Sitze 1–${tableSeats()} rotieren`;
-    startBtn.disabled = startingSeries || tableLocked();
+    updateStartButton();
   };
   let planRequest = 0;
   const refreshPlan = async () => {
@@ -1232,7 +1240,7 @@ function renderPairedComparisonSection(body, deps) {
     class: "sim-form",
     onsubmit: async (e) => {
       e.preventDefault();
-      if (startingSeries) return;
+      if (pairedStartRequests.has(api)) return;
       if (!baseSelect.value || !varSelect.value) {
         deps.toast("Bitte Basis (A) und Variante (B) wählen.");
         return;
@@ -1245,8 +1253,9 @@ function renderPairedComparisonSection(body, deps) {
         deps.toast(pairedLockNote());
         return;
       }
-      startingSeries = true;
-      startBtn.disabled = true;
+      const request = { updateButton: updateStartButton };
+      pairedStartRequests.set(api, request);
+      updateStartButton();
       try {
         const res = await deps.api("/api/simulations/paired", "POST", {
           base_revision_id: baseSelect.value,
@@ -1270,8 +1279,10 @@ function renderPairedComparisonSection(body, deps) {
       } catch (err) {
         deps.fail(err);
       } finally {
-        startingSeries = false;
-        startBtn.disabled = tableLocked();
+        if (pairedStartRequests.get(api) === request) {
+          pairedStartRequests.delete(api);
+          request.updateButton();
+        }
       }
     },
   },
