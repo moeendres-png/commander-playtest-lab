@@ -269,7 +269,7 @@ function identityLetters(card) {
   return [...new Set([...(card.colors || "")])].filter((letter) => "WUBRG".includes(letter));
 }
 function identityLabel(card) {
-  return "Color identity " + (identityLetters(card).join("") || buildCopy("colorless", "farblos"));
+  return buildCopy("Color identity ", "Farbidentität ") + (identityLetters(card).join("") || buildCopy("colorless", "farblos"));
 }
 // The tint of a card without a picture: its colour identity as two classes (CSS: .tile .fallback.ci-*);
 // one colour, two colours (from first to last) or the neutral multicolour tint for three or more.
@@ -3009,7 +3009,7 @@ function renderPrimer(body) {
   const tok = state.renderToken;
   const wrap = h("div", { class: "section" });
   body.append(wrap);
-  wrap.replaceChildren(h("h3", {}, buildCopy("Deck primer (game plan and notes)", "Deck-Primer (Spielplan & Notizen)")), StudioUI.loading(buildCopy("Loading primer …", "Primer lädt …")));
+  wrap.replaceChildren(h("h3", {}, buildCopy("Deck primer (game plan and notes)", "Deck-Primer (Spielplan und Notizen)")), StudioUI.loading(buildCopy("Loading primer …", "Primer lädt …")));
   api(`/api/decks/${encodeURIComponent(state.deckId)}/primer`).then((res) => {
     if (tok !== state.renderToken || state.tab !== "primer") return;
     state.primerText = res.content || "";
@@ -3018,26 +3018,26 @@ function renderPrimer(body) {
       id: "primer-editor",
       rows: 10,
       placeholder: `# Game plan\n- Develop mana early\n- ${StudioCommander.shortName(COMMANDER)}: protect and keep cards flowing`,
-      "aria-label": "Deck primer (Markdown)",
+      "aria-label": buildCopy("Deck primer (Markdown)", "Deck-Primer (Markdown)"),
       oninput: () => {
         previewBox.replaceChildren(...renderMarkdownSafe(area.value));
       },
     }, state.primerText);
-    const metaSpan = h("span", { class: "muted" }, res.updated_at ? `Last saved: ${res.updated_at}` : "Not saved yet");
+    const metaSpan = h("span", { class: "muted" }, res.updated_at ? `${buildCopy("Last saved: ", "Zuletzt gespeichert: ")}${res.updated_at}` : buildCopy("Not saved yet", "Noch nicht gespeichert"));
     const saveBtn = h("button", { type: "button", class: "primary", onclick: async () => {
       try {
         const saved = await api(`/api/decks/${encodeURIComponent(state.deckId)}/primer`, "PUT", { content: area.value });
         state.primerText = saved.content || "";
-        metaSpan.textContent = `Last saved: ${saved.updated_at} (${StudioUI.num(state.primerText.length, 0)} characters)`;
-        toast("Primer saved.");
+        metaSpan.textContent = `${buildCopy("Last saved: ", "Zuletzt gespeichert: ")}${saved.updated_at} (${buildNum(state.primerText.length, 0)} ${buildCopy("characters", "Zeichen")})`;
+        toast(buildCopy("Primer saved.", "Primer gespeichert."));
       } catch (err) { fail(err); }
-    } }, "Save primer");
+    } }, buildCopy("Save primer", "Primer speichern"));
     wrap.replaceChildren(
-      h("h3", {}, "Deck primer (game plan and notes)"),
-      h("p", { class: "muted" }, "The primer belongs to the deck and is shared by all revisions and variants. It does not affect the Tier list or strength index. You can include it at the top of an export as a // comment block."),
+      h("h3", {}, buildCopy("Deck primer (game plan and notes)", "Deck-Primer (Spielplan und Notizen)")),
+      h("p", { class: "muted" }, buildCopy("The primer belongs to the deck and is shared by all revisions and variants. It does not affect the Tier list or strength index. You can include it at the top of an export as a // comment block.", "Der Primer gehört zum Deck und gilt für alle Stände und Varianten. Er beeinflusst weder die Tierliste noch den Stärke-Index. Beim Export kannst du ihn als //-Kommentar voranstellen.")),
       area,
       h("div", { class: "actions" }, saveBtn, metaSpan),
-      h("h4", {}, "Preview (Markdown)"),
+      h("h4", {}, buildCopy("Preview (Markdown)", "Vorschau (Markdown)")),
       previewBox
     );
   }).catch((err) => {
@@ -3479,8 +3479,8 @@ async function openCard(card) {
     } catch (error) { StudioUI.fail(buildError(error)); }
   };
   const count = qty(card.card_id);
-  const frequencies = h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Source decks"), h("th", { class: "num" }, "with card"), h("th", { class: "num" }, "Decks"), h("th", { class: "num" }, "Share"))),
-    h("tbody", {}, visibleCohortEntries(state.cohorts).map(([key]) => { const f = freq(card, key); return h("tr", { class: f.total < state.small ? "low" : "" }, h("td", {}, cohortName(key)), h("td", { class: "num" }, f.hits === null ? "unknown" : buildNum(f.hits, 0)), h("td", { class: "num" }, buildNum(f.total, 0)), h("td", { class: "num" }, f.hits !== null && f.total ? buildPct(f.share, 1) : "unknown")); }))));
+  const frequencies = h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Source decks", "Quelldecks")), h("th", { class: "num" }, buildCopy("with card", "mit Karte")), h("th", { class: "num" }, "Decks"), h("th", { class: "num" }, buildCopy("Share", "Anteil")))),
+    h("tbody", {}, visibleCohortEntries(state.cohorts).map(([key]) => { const f = freq(card, key); return h("tr", { class: f.total < state.small ? "low" : "" }, h("td", {}, cohortName(key)), h("td", { class: "num" }, f.hits === null ? buildCopy("unknown", "unbekannt") : buildNum(f.hits, 0)), h("td", { class: "num" }, buildNum(f.total, 0)), h("td", { class: "num" }, f.hits !== null && f.total ? buildPct(f.share, 1) : buildCopy("unknown", "unbekannt"))); }))));
   const swapBox = h("div", { id: "swap-helper-box" });
   const duelBox = h("div", { id: "card-duel-box" });
   const trendBox = h("div", { id: "card-trend-box" });
@@ -3493,23 +3493,23 @@ async function openCard(card) {
     h("h2", {}, card.name, " ", tierMark(card)), h("div", {}, mana(card.mana_cost), " ", h("span", { class: "muted" }, card.type_line), card.power !== null ? ` · ${card.power}/${card.toughness}` : ""),
     h("p", { class: "pre-line" }, card.text),
     card.roles.length ? h("p", {}, card.roles.map((role) => h("span", { class: "chip chip-static mr-1" }, roleName(role)))) : null,
-    h("p", { class: "note" }, `Collection: ${buildNum(card.owned, 0)} owned, ${buildNum(card.available, 0)} available` + (card.reserved ? `, ${buildNum(card.reserved, 0)} reserved` : "") + ` · Card data: ${card.fact_source === "scryfall" ? "Scryfall" : "your spreadsheet"}` + (card.edhrec_rank ? ` · EDHREC rank ${buildNum(card.edhrec_rank, 0)}` : "") + (card.game_changer ? " · Game Changer" : "") + ` · Simulator: ${buildSimStatus(card.sim_status)}`),
-    unownedReasonsText(card) ? h("p", { class: "note" }, "Purchase selection: ", card.selected_by.map((key) => h("span", { class: "chip chip-static mr-1" }, UNOWNED_REASON_LABELS[key] || key))) : null,
+    h("p", { class: "note" }, buildCopy(`Collection: ${buildNum(card.owned, 0)} owned, ${buildNum(card.available, 0)} available`, `Sammlung: ${buildNum(card.owned, 0)} im Besitz, ${buildNum(card.available, 0)} frei`) + (card.reserved ? buildCopy(`, ${buildNum(card.reserved, 0)} reserved`, `, ${buildNum(card.reserved, 0)} reserviert`) : "") + `${buildCopy(" · Card data: ", " · Kartendaten: ")}${card.fact_source === "scryfall" ? "Scryfall" : buildCopy("your spreadsheet", "deine Tabelle")}` + (card.edhrec_rank ? `${buildCopy(" · EDHREC rank ", " · EDHREC-Rang ")}${buildNum(card.edhrec_rank, 0)}` : "") + (card.game_changer ? " · Game Changer" : "") + ` · Simulator: ${buildSimStatus(card.sim_status)}`),
+    unownedReasonsText(card) ? h("p", { class: "note" }, buildCopy("Purchase selection: ", "Zukauf-Auswahl: "), card.selected_by.map((key) => h("span", { class: "chip chip-static mr-1" }, UNOWNED_REASON_LABELS[key] || key))) : null,
     allocationDetail(h, card),
     h("div", { class: "actions" },
-      h("button", { type: "button", class: "primary", disabled: count >= maxCopies(card), onclick: () => { add(card); openCard(card); } }, "Add to deck"),
-      count ? h("button", { type: "button", onclick: () => { remove(card); openCard(card); } }, `Remove from deck (${buildNum(count, 0)})`) : null,
-      h("button", { type: "button", onclick: () => saveMark({ favorite: !card.favorite }) }, card.favorite ? "★ Favorite" : "☆ Favorite"),
-      h("button", { type: "button", onclick: () => saveMark({ excluded: !card.excluded }) }, card.excluded ? "Remove exclusion" : "Exclude"),
-      h("button", { type: "button", onclick: closeModal }, "Close")),
-    note, h("div", { class: "actions" }, h("button", { type: "button", onclick: () => saveMark({ note: note.value }) }, "Save note")),
+      h("button", { type: "button", class: "primary", disabled: count >= maxCopies(card), onclick: () => { add(card); openCard(card); } }, buildCopy("Add to deck", "Ins Deck aufnehmen")),
+      count ? h("button", { type: "button", onclick: () => { remove(card); openCard(card); } }, buildCopy(`Remove from deck (${buildNum(count, 0)})`, `Aus dem Deck entfernen (${buildNum(count, 0)})`)) : null,
+      h("button", { type: "button", onclick: () => saveMark({ favorite: !card.favorite }) }, card.favorite ? buildCopy("★ Favorite", "★ Favorit") : buildCopy("☆ Favorite", "☆ Favorit")),
+      h("button", { type: "button", onclick: () => saveMark({ excluded: !card.excluded }) }, card.excluded ? buildCopy("Remove exclusion", "Ausschluss aufheben") : buildCopy("Exclude", "Ausschließen")),
+      h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen"))),
+    note, h("div", { class: "actions" }, h("button", { type: "button", onclick: () => saveMark({ note: note.value }) }, buildCopy("Save note", "Notiz speichern"))),
     swapBox,
     duelBox,
-    h("h3", {}, "Archetype labels"),
-    card.labels.length ? h("p", { id: "card-label-chips" }, card.labels.map((name) => h("span", { class: "chip chip-static mr-1" }, name))) : h("p", { class: "muted" }, "No labels. Labels organize your cards and never count as a rating."),
-    h("div", { class: "actions" }, labelInput, h("button", { type: "button", id: "card-labels-save", onclick: saveLabels }, "Save labels")),
-    h("h3", {}, "Usage in source decks"), frequencies, h("p", { class: "note" }, "Yellow: cohort with fewer than 30 decks."),
-    h("p", {}, h("a", { href: `decks.html?commander=${encodeURIComponent(COMMANDER)}&must=${encodeURIComponent(card.name)}`, class: "chip" }, "Open source decks with this card in the Deck browser →")),
+    h("h3", {}, buildCopy("Archetype labels", "Archetyp-Marken")),
+    card.labels.length ? h("p", { id: "card-label-chips" }, card.labels.map((name) => h("span", { class: "chip chip-static mr-1" }, name))) : h("p", { class: "muted" }, buildCopy("No labels. Labels organize your cards and never count as a rating.", "Keine Marken. Sie ordnen deine Karten und zählen nicht als Wertung.")),
+    h("div", { class: "actions" }, labelInput, h("button", { type: "button", id: "card-labels-save", onclick: saveLabels }, buildCopy("Save labels", "Marken speichern"))),
+    h("h3", {}, buildCopy("Usage in source decks", "Verwendung in Quelldecks")), frequencies, h("p", { class: "note" }, buildCopy("Yellow: cohort with fewer than 30 decks.", "Gelb: Kohorte mit weniger als 30 Decks.")),
+    h("p", {}, h("a", { href: `decks.html?commander=${encodeURIComponent(COMMANDER)}&must=${encodeURIComponent(card.name)}`, class: "chip" }, buildCopy("Open source decks with this card in the Deck browser →", "Quelldecks mit dieser Karte im Deck-Browser öffnen →"))),
     trendBox,
     card.universe && activeScope() ? h("p", { class: "note" }, `In ${activeScope().label}: ${card.universe.filter_card ? "Universe filter card (included by definition in every deck of the subset, without a count)" : card.universe.matched ? `${buildNum(card.universe.hits, 0)}/${buildNum(card.universe.denominator, 0)} decks (usage count, not strength)` : card.universe.reason === "UNIVERSE_EMPTY" ? "unknown (the deck universe is empty)" : "unknown (no deck in the universe names this card under a known name)"}`) : null,
     card.universe && state.universeInfo && state.universeInfo.subset_note ? h("p", { class: "note" }, buildServerText(state.universeInfo.subset_note)) : null, strengthBox, understandingV4Box, understandingBox, extra);
@@ -3542,29 +3542,29 @@ async function openCard(card) {
     const detail = await api(`/api/cards/${encodeURIComponent(card.card_id)}?${StudioCommander.query}&cohort=${encodeURIComponent(state.cohort)}`);
     const parts = [];
     if (detail.used_in && detail.used_in.length) {
-      parts.push(h("h3", {}, "Used in saved variants"),
+      parts.push(h("h3", {}, buildCopy("Used in saved variants", "In gespeicherten Varianten verwendet")),
         h("p", {}, detail.used_in.map((u) => `${u.name} (${u.branch})`).join(" · ")));
     }
     if (state.universe || state.subset) {
       try {
         const co = await api(`/api/cards/${encodeURIComponent(card.card_id)}/cooccurrence?limit=25&commander=${encodeURIComponent(COMMANDER)}` + (state.universe ? `&profile=${encodeURIComponent(state.universe)}` : "") + state.subsetNames.map((name) => `&must_contain=${encodeURIComponent(name)}`).join(""));
         if (co.decks_with_card === null) {
-          parts.push(h("h3", {}, `Played together in deck universe ${co.profile || "all decks"}`), h("p", { class: "muted" }, "unknown: the card does not appear in the deck universe"));
+          parts.push(h("h3", {}, `Played together in deck universe ${co.profile || buildCopy("all decks", "alle Decks")}`), h("p", { class: "muted" }, "unknown: the card does not appear in the deck universe"));
         } else {
           const smallCo = co.decks_with_card < state.small;
-          parts.push(h("h3", {}, `Played together in deck universe ${co.profile || "all decks"} (denominator: ${buildNum(co.decks_with_card, 0)} decks with this card, ${co.subset_note ? "Subset" : "Deck universe"}: ${buildNum(co.denominator, 0)} decks) `, smallCo ? h("span", { class: "pill low" }, `Small sample (< ${buildNum(state.small, 0)} decks)`) : null),
+          parts.push(h("h3", {}, `Played together in deck universe ${co.profile || buildCopy("all decks", "alle Decks")} (denominator: ${buildNum(co.decks_with_card, 0)} decks with this card, ${co.subset_note ? "Subset" : "Deck universe"}: ${buildNum(co.denominator, 0)} decks) `, smallCo ? h("span", { class: "pill low" }, `Small sample (< ${buildNum(state.small, 0)} decks)`) : null),
             h("div", { class: "table-wrap" }, h("table", {},
-              h("thead", {}, h("tr", {}, h("th", {}, "Card"), h("th", { class: "num" }, "together / with card"), h("th", { class: "num" }, "Share"), h("th", { class: "num" }, "Lift"), h("th", {}, "Combo partner"))),
+              h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Card", "Karte")), h("th", { class: "num" }, buildCopy("together / with card", "gemeinsam / mit Karte")), h("th", { class: "num" }, buildCopy("Share", "Anteil")), h("th", { class: "num" }, "Lift"), h("th", {}, buildCopy("Combo partner", "Kombopartner")))),
               h("tbody", {}, co.pairs.map((pair) => h("tr", { class: smallCo ? "low" : "" },
                 h("td", {}, pair.card_name),
                 h("td", { class: "num" }, `${buildNum(pair.decks_together, 0)}/${buildNum(co.decks_with_card, 0)}`),
                 h("td", { class: "num" }, `${buildNum(100 * pair.decks_together / co.decks_with_card, 1)} %`),
-                h("td", { class: "num" }, pair.lift === null ? "unknown" : buildNum(pair.lift, 2)),
-                h("td", {}, pair.combo_partner ? "yes (Spellbook combo)" : "–")))))),
+                h("td", { class: "num" }, pair.lift === null ? buildCopy("unknown", "unbekannt") : buildNum(pair.lift, 2)),
+                h("td", {}, pair.combo_partner ? buildCopy("yes (Spellbook combo)", "ja (Spellbook-Kombo)") : "–")))))),
             h("p", { class: "note" }, "Counts only, within the selected deck universe. Lift is the share among decks with this card divided by the share across the entire universe. Above 1 means they are played together disproportionately often. Combo partners are both listed in a verified Spellbook combo for this commander." + (co.excluded_no_date ? ` ${buildNum(co.excluded_no_date, 0)} Decks without timestamps are excluded by the date filter.` : "")),
             ...(co.subset_note ? [h("p", { class: "note" }, `${buildServerText(co.subset_note)}. The denominator ${buildNum(co.denominator, 0)} is this subset, not all decks for the commander.${co.filter_card ? " This is a filter card: it appears in every deck of the subset." : ""}`)] : []));
         }
-      } catch (error) { parts.push(h("p", { class: "muted" }, "Could not read deck-universe co-occurrence: " + buildError(error))); }
+      } catch (error) { parts.push(h("p", { class: "muted" }, buildCopy("Could not read deck-universe co-occurrence: ", "Gemeinsames Vorkommen im Deck-Universum konnte nicht gelesen werden: ") + buildError(error))); }
     }
     if (!state.universe && !state.subset && detail.cooccurrence && detail.cooccurrence.cards && detail.cooccurrence.cards.length) {
       const co = detail.cooccurrence;
@@ -3575,25 +3575,25 @@ async function openCard(card) {
       });
       parts.push(h("h3", {}, `Played together in source decks (${cohortName(co.cohort)}, denominator: ${buildNum(co.card_decks, 0)} decks with this card) `, smallCo ? h("span", { class: "pill low" }, `Small sample (< ${buildNum(state.small, 0)} decks)`) : null),
         h("div", { class: "table-wrap" }, h("table", {},
-          h("thead", {}, h("tr", {}, h("th", {}, "Card in your collection (excluding basic lands)"), h("th", { class: "num" }, "together / denominator"), h("th", { class: "num" }, "Share"), h("th", { class: "num" }, "Lift"), h("th", {}, "Combo partner"), h("th", {}, ""))),
+          h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Card in your collection (excluding basic lands)", "Karte aus deiner Sammlung (ohne Standardländer)")), h("th", { class: "num" }, buildCopy("together / denominator", "gemeinsam / Nenner")), h("th", { class: "num" }, buildCopy("Share", "Anteil")), h("th", { class: "num" }, "Lift"), h("th", {}, buildCopy("Combo partner", "Kombopartner")), h("th", {}, ""))),
           h("tbody", {}, coRows.map((item) => {
             const other = state.byId.get(item.card_id);
-            const liftVal = item.lift === null || item.lift === undefined ? "unknown" : buildNum(item.lift, 2);
+            const liftVal = item.lift === null || item.lift === undefined ? buildCopy("unknown", "unbekannt") : buildNum(item.lift, 2);
             return h("tr", { class: smallCo ? "low" : "" },
               h("td", { class: "name", onclick: () => { if (other) openCard(other); } }, item.name),
               h("td", { class: "num" }, `${buildNum(item.both_hits, 0)}/${buildNum(item.card_decks, 0)}`),
               h("td", { class: "num" }, `${buildNum(100 * item.share, 1)} %`),
               h("td", { class: "num" }, liftVal),
-              h("td", {}, item.combo_partner ? "yes (Spellbook)" : "–"),
+              h("td", {}, item.combo_partner ? buildCopy("yes (Spellbook)", "ja (Spellbook)") : "–"),
               h("td", {}, other && !qty(other.card_id) && maxCopies(other) > 0 ? h("button", { class: "small", type: "button", onclick: () => { add(other); openCard(card); } }, "+") : null));
           })))),
         h("p", { class: "note" }, "Counts only, within the source decks in this cohort. Lift is the share with this card divided by the cohort share. Combo partners are from the verified Spellbook list."));
     }
     if (detail.neutral_boards && detail.neutral_boards.sections && detail.neutral_boards.sections.length) {
       const nb = detail.neutral_boards;
-      parts.push(h("h3", {}, "Neutral non-mainboard sections (batch sources)"),
+      parts.push(h("h3", {}, buildCopy("Neutral non-mainboard sections (batch sources)", "Neutrale Bereiche außerhalb des Hauptdecks (Batch-Quellen)")),
         h("div", { class: "table-wrap" }, h("table", {},
-          h("thead", {}, h("tr", {}, h("th", {}, "Section"), h("th", { class: "num" }, "Sources with card / sources with section"), h("th", { class: "num" }, "Batch total"), h("th", { class: "num" }, "Share within section"))),
+          h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Section", "Bereich")), h("th", { class: "num" }, buildCopy("Sources with card / sources with section", "Quellen mit Karte / Quellen mit Bereich")), h("th", { class: "num" }, buildCopy("Batch total", "Gesamt im Batch")), h("th", { class: "num" }, buildCopy("Share within section", "Anteil im Bereich")))),
           h("tbody", {}, nb.sections.map((sec) => h("tr", {},
             h("td", {}, sec.section),
             h("td", { class: "num" }, `${buildNum(sec.hits, 0)}/${buildNum(sec.section_sources, 0)}`),
@@ -3602,45 +3602,45 @@ async function openCard(card) {
         h("p", { class: "note" }, "Neutral categories supplied by deck authors (maybeboard = under consideration, cuts = set aside by the author). They are not a negative rating and never mix with mainboard frequencies."));
     }
     if (detail.simulations && detail.simulations.length) {
-      parts.push(h("h3", {}, "Simulation results"),
+      parts.push(h("h3", {}, buildCopy("Simulation results", "Simulationsergebnisse")),
         h("div", { class: "table-wrap" }, h("table", {},
-          h("thead", {}, h("tr", {}, h("th", {}, "Pod (Pin)"), h("th", { class: "num" }, "Games offered"), h("th", { class: "num" }, "Games cast"), h("th", { class: "num" }, "uncast"), h("th", { class: "num" }, "First cast round (censored, n/N)"), h("th", {}, "Time in hand"))),
+          h("thead", {}, h("tr", {}, h("th", {}, "Pod (Pin)"), h("th", { class: "num" }, buildCopy("Games offered", "Partien mit der Karte")), h("th", { class: "num" }, buildCopy("Games cast", "Partien mit Cast")), h("th", { class: "num" }, buildCopy("uncast", "nicht gecastet")), h("th", { class: "num" }, buildCopy("First cast round (censored, n/N)", "Erste Cast-Runde (zensiert, n/N)")), h("th", {}, buildCopy("Time in hand", "Zeit auf der Hand")))),
           h("tbody", {}, detail.simulations.map((s) => h("tr", {},
             h("td", {}, `${s.pod} (${s.engine_pin})`),
             h("td", { class: "num" }, `${buildNum(s.games_offered, 0)}/${buildNum(s.games_completed, 0)}`),
             h("td", { class: "num" }, `${buildNum(s.games_cast_after_offer, 0)}/${buildNum(s.games_offered, 0)}`),
             h("td", { class: "num" }, buildNum(s.games_rotted, 0)),
             h("td", { class: "num" }, StudioUI.withWorkspacePresentation(() => formatCensoredFirstCastRound(s, buildCopy(true, false)))),
-            h("td", { class: "muted" }, s.hand_dwell_status === "UNKNOWN" ? "unknown (not measured)" : s.hand_dwell_status)))))));
+            h("td", { class: "muted" }, s.hand_dwell_status === "UNKNOWN" ? buildCopy("unknown (not measured)", "unbekannt (nicht gemessen)") : s.hand_dwell_status)))))));
     }
     const rows = detail.observations.filter((row) => row.metric === "inclusion_pct");
     const lift = new Map(detail.observations.filter((row) => row.metric === "lift").map((row) => [row.cohort, row.value]));
     const synergy = new Map(detail.observations.filter((row) => row.metric === "synergy_pct").map((row) => [row.cohort, row.value]));
-    parts.push(h("h3", {}, "EDHREC pages (separate cohorts, not additive)"),
-      rows.length ? h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Cohort / page"), h("th", { class: "num" }, "Numerator / denominator"), h("th", { class: "num" }, "Share"), h("th", { class: "num" }, "Lift"), h("th", { class: "num" }, "Synergy %"))),
+    parts.push(h("h3", {}, buildCopy("EDHREC pages (separate cohorts, not additive)", "EDHREC-Seiten (getrennte Kohorten, nicht addierbar)")),
+      rows.length ? h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Cohort / page", "Kohorte / Seite")), h("th", { class: "num" }, buildCopy("Numerator / denominator", "Zähler / Nenner")), h("th", { class: "num" }, buildCopy("Share", "Anteil")), h("th", { class: "num" }, "Lift"), h("th", { class: "num" }, "Synergy %"))),
         h("tbody", {}, rows.map((row) => h("tr", { class: row.denominator !== null && row.denominator < state.small ? "low" : "" },
           h("td", { title: row.snapshot || "" }, row.cohort.replace(/^edhrec:/, "")),
           h("td", { class: "num" }, row.denominator !== null ? `${buildNum(row.numerator, 0)}/${buildNum(row.denominator, 0)}` : `${row.numerator != null ? buildNum(row.numerator, 0) : "?"}/unknown`),
-          h("td", { class: "num" }, row.value === null ? "unknown" : buildNum(row.value, 1) + " %"),
-          h("td", { class: "num" }, lift.get(row.cohort) === null || lift.get(row.cohort) === undefined ? "unknown" : buildNum(lift.get(row.cohort), 2)),
-          h("td", { class: "num" }, synergy.get(row.cohort) === null || synergy.get(row.cohort) === undefined ? "unknown" : buildNum(synergy.get(row.cohort), 1) + " %"))))))
-        : h("p", { class: "muted" }, "No stored EDHREC row: unknown, not zero."));
+          h("td", { class: "num" }, row.value === null ? buildCopy("unknown", "unbekannt") : buildNum(row.value, 1) + " %"),
+          h("td", { class: "num" }, lift.get(row.cohort) === null || lift.get(row.cohort) === undefined ? buildCopy("unknown", "unbekannt") : buildNum(lift.get(row.cohort), 2)),
+          h("td", { class: "num" }, synergy.get(row.cohort) === null || synergy.get(row.cohort) === undefined ? buildCopy("unknown", "unbekannt") : buildNum(synergy.get(row.cohort), 1) + " %"))))))
+        : h("p", { class: "muted" }, buildCopy("No stored EDHREC row: unknown, not zero.", "Keine gespeicherte EDHREC-Zeile: unbekannt, nicht null.")));
     if (detail.playgroup) {
       const pg = detail.playgroup;
       const pgRows = [];
       pgRows.push(
-        h("tr", {}, h("td", {}, "Live inclusion"), h("td", { class: "num" }, pg.live_inclusion_pct !== null ? `${buildNum(pg.live_inclusion_pct, 1)} %` : "unknown")),
-        h("tr", {}, h("td", {}, "Times brought / decks running"), h("td", { class: "num" }, `${pg.times_brought != null ? buildNum(pg.times_brought, 0) : "?"} / ${pg.decks_running != null ? buildNum(pg.decks_running, 0) : "?"}`)),
-        h("tr", {}, h("td", {}, "Median cast turn"), h("td", { class: "num" }, pg.median_cast_turn !== null ? `T${buildNum(pg.median_cast_turn, 1)}` : "unknown")),
-        h("tr", {}, h("td", {}, "Drawn to played"), h("td", { class: "num" }, pg.drawn_to_played_pct !== null ? `${buildNum(pg.drawn_to_played_pct, 1)} %` : "unknown")),
-        h("tr", {}, h("td", {}, "Win rate when cast"), h("td", { class: "num" }, pg.winrate_when_cast_pct !== null ? `${buildNum(pg.winrate_when_cast_pct, 1)} % (n=${pg.winrate_when_cast_n != null ? buildNum(pg.winrate_when_cast_n, 0) : "?"})` : "unknown")),
-        h("tr", {}, h("td", {}, "Win rate when in library"), h("td", { class: "num" }, pg.winrate_when_in_library_pct !== null ? `${buildNum(pg.winrate_when_in_library_pct, 1)} % (n=${pg.winrate_when_in_library_n != null ? buildNum(pg.winrate_when_in_library_n, 0) : "?"})` : "unknown")),
-        h("tr", {}, h("td", {}, "Observed win rate difference"), h("td", { class: "num" }, pg.observed_winrate_gap_pp !== null ? `${pg.observed_winrate_gap_pp > 0 ? "+" : ""}${buildNum(pg.observed_winrate_gap_pp, 1)} pp` : "unknown")),
-        h("tr", {}, h("td", {}, "95% confidence interval"), h("td", { class: "num" }, pg.ci_95_lower_pp !== null && pg.ci_95_upper_pp !== null ? `[${pg.ci_95_lower_pp > 0 ? "+" : ""}${buildNum(pg.ci_95_lower_pp, 1)} pp; ${pg.ci_95_upper_pp > 0 ? "+" : ""}${buildNum(pg.ci_95_upper_pp, 1)} pp]` : "unknown")),
-        h("tr", {}, h("td", {}, "Conservative estimate"), h("td", { class: "num" }, pg.conservative_ranking_indicator || "unknown")),
+        h("tr", {}, h("td", {}, buildCopy("Live inclusion", "Aufnahme in realen Partien")), h("td", { class: "num" }, pg.live_inclusion_pct !== null ? `${buildNum(pg.live_inclusion_pct, 1)} %` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Times brought / decks running", "Mitgebracht / Decks mit Karte")), h("td", { class: "num" }, `${pg.times_brought != null ? buildNum(pg.times_brought, 0) : "?"} / ${pg.decks_running != null ? buildNum(pg.decks_running, 0) : "?"}`)),
+        h("tr", {}, h("td", {}, buildCopy("Median cast turn", "Median der Cast-Runde")), h("td", { class: "num" }, pg.median_cast_turn !== null ? `T${buildNum(pg.median_cast_turn, 1)}` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Drawn to played", "Gezogen bis gespielt")), h("td", { class: "num" }, pg.drawn_to_played_pct !== null ? `${buildNum(pg.drawn_to_played_pct, 1)} %` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Win rate when cast", "Siegrate beim Cast")), h("td", { class: "num" }, pg.winrate_when_cast_pct !== null ? `${buildNum(pg.winrate_when_cast_pct, 1)} % (n=${pg.winrate_when_cast_n != null ? buildNum(pg.winrate_when_cast_n, 0) : "?"})` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Win rate when in library", "Siegrate in der Bibliothek")), h("td", { class: "num" }, pg.winrate_when_in_library_pct !== null ? `${buildNum(pg.winrate_when_in_library_pct, 1)} % (n=${pg.winrate_when_in_library_n != null ? buildNum(pg.winrate_when_in_library_n, 0) : "?"})` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Observed win rate difference", "Beobachteter Unterschied der Siegrate")), h("td", { class: "num" }, pg.observed_winrate_gap_pp !== null ? `${pg.observed_winrate_gap_pp > 0 ? "+" : ""}${buildNum(pg.observed_winrate_gap_pp, 1)} pp` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("95% confidence interval", "95-%-Konfidenzintervall")), h("td", { class: "num" }, pg.ci_95_lower_pp !== null && pg.ci_95_upper_pp !== null ? `[${pg.ci_95_lower_pp > 0 ? "+" : ""}${buildNum(pg.ci_95_lower_pp, 1)} pp; ${pg.ci_95_upper_pp > 0 ? "+" : ""}${buildNum(pg.ci_95_upper_pp, 1)} pp]` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Conservative estimate", "Konservative Schätzung")), h("td", { class: "num" }, pg.conservative_ranking_indicator || buildCopy("unknown", "unbekannt"))),
       );
       if (pg.quality_warnings && pg.quality_warnings.length) {
-        pgRows.push(h("tr", { class: "low" }, h("td", {}, "Quality notes"), h("td", { class: "num" }, pg.quality_warnings.map(playgroupWarningText).join(" · "))));
+        pgRows.push(h("tr", { class: "low" }, h("td", {}, buildCopy("Quality notes", "Qualitätshinweise")), h("td", { class: "num" }, pg.quality_warnings.map(playgroupWarningText).join(" · "))));
       }
       parts.push(
         h("h3", {}, `Playgroup Card Atlas (${pg.attribution || "Playgroup.gg, CC BY 4.0"})`),
@@ -3649,7 +3649,7 @@ async function openCard(card) {
       );
     }
     extra.replaceChildren(...parts);
-  } catch (error) { extra.replaceChildren(h("p", { class: "muted" }, "Could not read additional data: " + buildError(error))); }
+  } catch (error) { extra.replaceChildren(h("p", { class: "muted" }, buildCopy("Could not read additional data: ", "Zusätzliche Daten konnten nicht gelesen werden: ") + buildError(error))); }
 }
 function _strengthStatusText(c) {
   if (c.status === "PRESENT") return buildCopy("available", "vorhanden");
@@ -4979,11 +4979,18 @@ async function start() {
     StudioUI.setControlsBusy(startCtrls, false);
   }
 }
-if (typeof StudioLocale !== "undefined") {
-  document.addEventListener("studio-workspace-language-change", event => {
-    if (state.dirty || state.draftConflict || state.needsDraftPut || branchLoading > 0 || committing ||
-        (state.modalCardId && !$("modal").hidden)) event.preventDefault();
-  });
+function hasUncommittedWorkspaceEdit(current, modal, primer, branchIsLoading, saving) {
+  const savedPrimer = (current.primerText || "").replace(/\r\n?/g, "\n");
+  return Boolean(current.dirty || current.draftConflict || current.needsDraftPut ||
+    branchIsLoading || saving || (modal && !modal.hidden) ||
+    (primer && primer.value !== savedPrimer));
 }
 
+if (typeof StudioLocale !== "undefined") {
+  document.addEventListener("studio-workspace-language-change", event => {
+    if (hasUncommittedWorkspaceEdit(state, $("modal"), $("primer-editor"), branchLoading > 0, committing)) {
+      event.preventDefault();
+    }
+  });
+}
 start();
