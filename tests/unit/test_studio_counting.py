@@ -494,4 +494,4 @@ def test_pages_distinguish_unknown_decks_and_other_commander_reasons() -> None:
     freq_end = app_js.index("function displayFreq(card)", freq_start)
     assert "card.decks_known === false" in app_js[freq_start:freq_end]
     modal_start = app_js.index("async function openCard(card)")
-    assert 'f.hits === null ? "unknown"' in app_js[modal_start:]
+    assert 'f.hits === null ? buildCopy("unknown", "unbekannt")' in app_js[modal_start:]
