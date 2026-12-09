@@ -6,8 +6,7 @@
 
 (() => {
   const SVG = "http://www.w3.org/2000/svg";
-  // One string table per language; the page language is the <html lang> the page declares: the PLAY
-  // page says "en" and gets English, every other page keeps German. Hrefs and ids never change.
+  // One string table per language, selected by the page’s <html lang>. Hrefs and ids never change.
   const GERMAN_TEXTS = {
     areas: ["Deckbau", "Tierliste", "Deck-Browser", "Partien", "Daten"],
     areasLabel: "Bereiche",
