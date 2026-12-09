@@ -247,13 +247,14 @@ function pairedMethodLabel(mode) {
 }
 
 function pairedMethodIsDescriptive(mode) {
-  return mode === "estimate" || mode === "explore";
+  return mode !== "decide";
 }
 
-function pairedStopText(reason, job, descriptive) {
-  if (!descriptive) return reason || "";
+function pairedStopText(reason, job, mode) {
+  if (!pairedMethodIsDescriptive(mode)) return reason || "";
   if (reason === "BUDGET_EXHAUSTED") return "Pair budget reached";
-  if (typeof reason === "string" && reason.startsWith("DECIDED_")) {
+  if (typeof reason === "string" && /^DECIDED(?:_|$)/.test(reason)) {
+    if (mode !== "estimate" && mode !== "explore") return "Recorded stopping rule reached (method unknown)";
     return job.pairs_attempted >= job.budget_pairs ? "Pair budget reached" : "Planned stopping rule reached";
   }
   return reason || "";
@@ -263,6 +264,7 @@ function pairedVerdictInfo(res, mode) {
   if (!res) return null;
   if (mode === "estimate") return ["", "Fixed-budget estimate"];
   if (mode === "explore") return ["warn", "Exploratory result"];
+  if (mode !== "decide") return ["warn", "Method unknown (descriptive result)"];
   const threshold = pairedThresholdPp(res);
   const question = `„größer als ${StudioUI.num(threshold, 1)} pp?“`;
   if (res.status === "DECIDED" && res.answer === "ABOVE") {
@@ -528,7 +530,7 @@ function pairedChanceLine(res, kind) {
   if (res.status === "DECIDED" && res.answer === "NOT_ABOVE") {
     return `${label}B liegt nicht über A (Look-Intervall bei oder unter 0 pp, ${level}); das heißt nicht, dass B schlechter ist.`;
   }
-  return `${label}nicht unterscheidbar von Zufall bei dieser Stichprobe (heißt nicht, dass die Karte egal ist). ${pairedVerdictInfo(res)[1]}; die nachweisbare Differenz steht darunter.`;
+  return `${label}nicht unterscheidbar von Zufall bei dieser Stichprobe (heißt nicht, dass die Karte egal ist). ${pairedVerdictInfo(res, "decide")[1]}; die nachweisbare Differenz steht darunter.`;
 }
 
 // PairRecord (0-based seat) of a stored result as a table row (1-based seat).
@@ -737,7 +739,9 @@ function renderPairedLookCard(h, view, kind, extraLines, seedRows, descriptive =
     descriptive ? null : h("p", { class: "note note-compact", id: "paired-chance-line" }, pairedChanceLine(null, kind)),
     ...(extraLines || []).map((line) => h("p", { class: "note note-compact" }, line)),
     renderPairedSeedPairs(h, seedRows, view),
-    h("p", { class: "note note-compact" }, "SIMULATED_RESULT (Zwischenstand, nicht zusammengezählt mit anderen Serien oder Deck-Ständen): der Stopp ist vorab durch Looks mit geplantem α-Verbrauch festgelegt; ein früherer Stopp ist nur beschreibend. Simulationsergebnisse fließen nie in die Tierliste ein (Gewicht 0)."));
+    h("p", { class: "note note-compact" }, descriptive
+      ? "SIMULATED_RESULT: descriptive interim result only. Do not combine with other series or deck revisions. Never contributes to the tier list."
+      : "SIMULATED_RESULT (Zwischenstand, nicht zusammengezählt mit anderen Serien oder Deck-Ständen): der Stopp ist vorab durch Looks mit geplantem α-Verbrauch festgelegt; ein früherer Stopp ist nur beschreibend. Simulationsergebnisse fließen nie in die Tierliste ein (Gewicht 0)."));
 }
 
 function renderPairedWorkerHealth(h, health) {
@@ -936,7 +940,7 @@ function renderPairedMonitor(h, job, deps) {
         h("h4", { class: "mt-0" }, descriptiveMethod ? "Paired result (A vs. B)" : "Sequentielles Paar-Ergebnis (A vs. B)"),
         vInfo ? h("span", { class: `pill ${vInfo[0]}` }, vInfo[1]) : null,
         descriptiveMethod ? null : h("span", { class: `pill ${truthFlag[0]}`, id: "paired-truth-flag" }, truthFlag[1])),
-      h("p", { class: "note" }, pairedStopText(res.stop_reason, job, descriptiveMethod)),
+      h("p", { class: "note" }, pairedStopText(res.stop_reason, job, mode)),
       descriptiveMethod ? null : h("p", { class: "note", id: "paired-chance-line" }, pairedChanceLine(res, "final")),
       !descriptiveMethod && res.stop_reason === "BUDGET_EXHAUSTED" ? h("p", { class: "note", id: "paired-not-decided" }, notDecidedText(res)) : null,
       h("p", { class: "note note-compact conditions-line", id: "paired-result-conditions" }, formatConditionsLine(res.conditions || job.conditions || {
