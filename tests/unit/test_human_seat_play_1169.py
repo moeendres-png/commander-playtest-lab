@@ -1623,6 +1623,87 @@ def _engine_or_skip(tmp_path: Path) -> None:
 
 
 @pytest.mark.external
+def test_real_engine_seed_2123004_survives_nested_mana_cancellation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Refs #2125: the same four-seat PLAY fixture must reach native game end."""
+    from commander_lab.studio import launch
+
+    _engine_or_skip(tmp_path)
+    root = Path(__file__).resolve().parents[2]
+    snapshot = json.loads(
+        (root / "data/decks/deckbau/chulane_current.json").read_text(encoding="utf-8")
+    )
+    snapshot["deck_id"] = "chulane-current"
+    # Match the saved Studio revision's engine-input ordering without requiring
+    # a copy of the owner's Studio database in the test environment.
+    snapshot["cards"].sort(key=lambda row: (row["zone"], row["oracle_name"]))
+    own = tmp_path / "chulane-current.json"
+    own.write_text(json.dumps(snapshot), encoding="utf-8")
+    precons = {deck_id: path for deck_id, _n, _c, _y, path in launch._precons()}
+    decks = [own, *(precons[opponent] for opponent in _OPPONENTS)]
+    monkeypatch.setattr(
+        launch, "prepare_table_deck_paths", lambda *_a, **_k: ("play-seed-2123004", decks)
+    )
+    script = _ActiveScript(mulligans=2)
+    sent = 0
+    last_turn = 0
+    last_id = None
+    cancelled_on_turn_33 = False
+    state: dict[str, object] = {}
+    deadline = time.monotonic() + 900
+    with TestClient(create_app(tmp_path), headers={"X-Studio": "1"}) as client:
+        started = client.post(
+            "/api/games",
+            json={
+                "revision_id": "r",
+                "opponent_ids": list(_OPPONENTS),
+                "seed": 2123004,
+                "human_seats": [0],
+                "seat_styles": [0.5] * 4,
+                "free_mulligans": 1,
+                "range_of_influence": "ALL",
+                "ai_delay_ms": 0,
+            },
+        )
+        assert started.status_code == 200
+        path = f"/api/play/{started.json()['game_id']}"
+        while time.monotonic() < deadline:
+            response = client.get(f"{path}?count=0")
+            assert response.status_code == 200
+            state = response.json()
+            pending = state.get("pending_decision")
+            if not isinstance(pending, dict) or pending["decision_id"] == last_id:
+                if not state.get("running"):
+                    break
+                time.sleep(0.025)
+                continue
+            last_id = pending["decision_id"]
+            last_turn = int(pending["pilot_state"]["turn_number"])
+            answer = script.answer(pending)
+            if last_turn == 33 and pending["decision_class"] == "mana_payment":
+                cancelled_on_turn_33 |= any(
+                    option["option_type"] == "cancel_mana_payment"
+                    and option["option_id"] in answer["selected_option_ids"]
+                    for option in pending["legal_options"]
+                )
+            reply = client.post(f"{path}/decision", json=answer)
+            assert reply.status_code == 200
+            sent += 1
+        else:
+            pytest.fail(f"seed 2123004 did not finish after {sent} responses (turn {last_turn})")
+
+    result = state.get("result")
+    assert cancelled_on_turn_33, "the baseline's mana-cancel path was not exercised"
+    assert isinstance(result, dict)
+    status = result.get("status")
+    assert status == "finished", f"seed 2123004: {status}, {sent} responses, turn {last_turn}"
+    assert last_turn > 33
+    assert result.get("winner_seats")
+    assert state.get("hands_revealed") is True
+
+
+@pytest.mark.external
 @pytest.mark.parametrize(
     ("count", "human"), [(5, 0), (5, 4), (6, 0), (6, 5)], ids=lambda v: f"n{v}"
 )
