@@ -271,11 +271,11 @@ def test_bauplan_names_its_pool_as_the_collection_only() -> None:
     assert isinstance(result, dict)
     text = str(result["plan"])
     assert (
-        "Pool (nur Sammlung, ohne die fehlenden Karten des Schalters) mit bekannter Tagger-Rolle: 1.408/1.654"
+        "Pool cards with a known Tagger role (collection only, excluding unowned cards): 1.408/1.654"
         in text
     )
     assert (
-        "Rollen-Belegung im Pool (nur Sammlung, ohne die fehlenden Karten des Schalters: 1.408/1.654 Karten belegt)"
+        "Pool role coverage (collection only, excluding unowned cards: 1.408/1.654 cards with known roles)"
         in text
     )
 
@@ -302,9 +302,9 @@ def test_state_page_names_the_pool_it_counts_with_the_buy_switch() -> None:
     result = _run_node(_STATE)
     assert isinstance(result, dict)
     on, off = str(result["on"]), str(result["off"])
-    assert "Pool (Sammlung + fehlende Karten, Schalter an): 3 / 4 Karten mit Rolle belegt." in on
-    assert "Pool (Sammlung): 3 / 4 Karten mit Rolle belegt." in off
-    assert "Schalter" not in off  # no word about the switch when it is off
+    assert "Pool (collection and unowned cards, toggle on): 3 / 4 cards with known roles." in on
+    assert "Pool (collection): 3 / 4 cards with known roles." in off
+    assert "toggle" not in off  # no word about the switch when it is off
 
 
 def test_bauplan_and_state_page_get_their_pool_flag_from_the_page() -> None:
@@ -374,10 +374,10 @@ def test_a_deck_created_by_choosing_the_commander_is_announced() -> None:
     created, existing = result["created"], result["existing"]
     assert created["posts"] == 1 and created["shown"] is True
     assert (
-        "Automatisch angelegt, nicht von dir: Für Tam gab es noch kein Deck, darum ist „Tam“ jetzt "
-        "gespeichert (nur der Commander, 1 / 100)."
+        "Studio created this deck automatically. No deck existed for Tam, so “Tam” was saved "
+        "with only the commander (1 / 100)."
     ) in created["text"]
-    assert "Verstanden" in created["text"]
+    assert "Dismiss" in created["text"]
     assert created["hiddenAfterCard"] is True  # gone with the first card
     # a commander that already has a deck gets no note and no new deck
     assert existing["posts"] == 0 and existing["shown"] is False
