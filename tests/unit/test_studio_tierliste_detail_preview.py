@@ -48,11 +48,15 @@ def test_tierliste_row_click_preview_and_scroll_preservation_in_node() -> None:
     if not node:
         pytest.skip("node not installed")
 
+    locale_src = _tierliste_slice("const tierIsGerman", "const COMMANDER")
+    error_src = _tierliste_slice("const tierError", "const fail")
     helpers_src = _tierliste_slice("function previewTierSummary(", "function cardsTable(")
     modal_src = _tierliste_slice("function closeModal(", "// ---------- deck universe ----------")
 
     script = f"""
 const assert = require("assert");
+{locale_src}
+{error_src}
 
 const elements = new Map();
 function makeEl(tag, props, kids) {{
