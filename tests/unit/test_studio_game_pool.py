@@ -200,8 +200,10 @@ def _expected_hash(task: GameTask) -> str:
 def test_workers_and_their_jvms_live_across_runs_and_a_game_does_not_depend_on_its_worker(
     tmp_path: Path,
 ) -> None:
-    window1 = _tasks(range(1, 9), "base") + _tasks(range(1, 9), "variant")
-    window2 = _tasks(range(9, 17), "base") + _tasks(range(9, 17), "variant")
+    # With a four-game JVM budget, 15 games guarantee that at least one JVM is
+    # still part-full when the second window fills all three worker slots.
+    window1 = _tasks(range(1, 9), "base") + _tasks(range(1, 8), "variant")
+    window2 = _tasks(range(9, 17), "base") + _tasks(range(8, 17), "variant")
     done_order: list[str] = []
     pool, _ = _pool(tmp_path, workers=3, budget=4)
     with pool:
@@ -227,7 +229,7 @@ def test_workers_and_their_jvms_live_across_runs_and_a_game_does_not_depend_on_i
     assert 8 <= len(lives) <= 8 + 3
     # and a JVM life spans the look-window boundary: it played games of both windows
     assert {s["jvm_life_id"] for s in first.values()} & {s["jvm_life_id"] for s in second.values()}
-    assert len(done_order) == 16
+    assert len(done_order) == len(window1)
 
 
 def test_the_result_of_a_game_is_the_same_for_one_worker_and_for_several(tmp_path: Path) -> None:
