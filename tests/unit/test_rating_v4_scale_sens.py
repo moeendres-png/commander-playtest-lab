@@ -38,12 +38,27 @@ ss = _load("rating_v4_scale_sens_under_test", ROOT / "scripts/analysis/rating_v4
 
 
 @pytest.mark.parametrize("rnd", sorted(CASES))
-def test_committed_sensitivity_is_recomputed_byte_identical(rnd: str, tmp_path: Path) -> None:
+@pytest.mark.parametrize("split_evaluator", [False, True])
+def test_committed_sensitivity_is_recomputed_byte_identical(
+    rnd: str, split_evaluator: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    report = ss
+    if split_evaluator:
+        # A previous test can replace the canonical import while the already-loaded
+        # round wrapper still holds the original evaluator object (Refs #2159).
+        duplicate = ModuleType("rating_v4_eval")
+        duplicate.__dict__.update(vars(ss.rw.ev))
+        monkeypatch.setitem(sys.modules, "rating_v4_eval", duplicate)
+        monkeypatch.setattr(sys, "path", list(sys.path))
+        report_name = "rating_v4_scale_sens_split_evaluator_test"
+        monkeypatch.setitem(sys.modules, report_name, ss)
+        report = _load(report_name, ROOT / "scripts/analysis/rating_v4_scale_sens.py")
+        assert report.rw.ev is not duplicate
     base, name, cls_sha = CASES[rnd]
     inputs = V4 / base / "pilot_a_inputs"
     run = V4 / base / "pilot_a_run"
     out = tmp_path / name
-    code = ss.main(
+    code = report.main(
         [
             "--sens-out", str(out), "--round", rnd, "pilot",
             "--manifest", str(inputs / "v4_manifest_pilot_a.json"),
