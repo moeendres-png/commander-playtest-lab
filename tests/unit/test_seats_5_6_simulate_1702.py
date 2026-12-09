@@ -725,18 +725,40 @@ def test_an_experiment_plan_at_five_and_six_seats_plans_the_rotation_and_starts_
     path = folder / "games" / f"{started['series_id']}.paired.json"
     seed_plan.pop("run_mode")
     seed_plan.pop("stop_rule")
+    result = job["result"]
+    assert isinstance(result, dict)
+    result["decision_ci_pp"] = [10.0, 90.0]
+    result["decision_level_pct"] = 96.0
     path.write_text(json.dumps(job), encoding="utf-8")
     fresh = paired_series.PairedSeriesManager()
     prior = fresh.list_series(folder)[0]["seed_plan"]
     assert isinstance(prior, dict)
     assert prior["run_mode"] == mode
     assert prior["stop_rule"] == "obf_looks"
+    indexed = client.get("/api/decks/chulane-b2/series", headers=HEADERS)
+    assert indexed.status_code == 200
+    entries = indexed.json()["series"]
+    recovered = next(item for item in entries if item["series_id"] == started["series_id"])
+    assert recovered["run_mode"] == mode
+    assert recovered["counts_as_result"] is True
+    assert recovered["decision_ci_pp"] == ([10.0, 90.0] if mode == "decide" else None)
+    assert recovered["decision_level_pct"] == (96.0 if mode == "decide" else None)
     # A linked plan with a mismatched fingerprint cannot explain this older series.
     assert isinstance(job["experiment"], dict)
     job["experiment"]["plan_sha"] = "0" * 64
     path.write_text(json.dumps(job), encoding="utf-8")
     invalid = fresh.list_series(folder)[0]["seed_plan"]
     assert isinstance(invalid, dict) and "run_mode" not in invalid
+    invalid_indexed = client.get("/api/decks/chulane-b2/series", headers=HEADERS)
+    assert invalid_indexed.status_code == 200
+    invalid_entry = next(
+        item
+        for item in invalid_indexed.json()["series"]
+        if item["series_id"] == started["series_id"]
+    )
+    assert invalid_entry["run_mode"] is None
+    assert invalid_entry["counts_as_result"] is False
+    assert invalid_entry["decision_ci_pp"] is None
 
 
 # -- results: the table size is its own stratum -----------------------------------------------
