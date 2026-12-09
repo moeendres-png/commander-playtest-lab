@@ -94,16 +94,9 @@ def test_daten_js_renders_counts_only_without_unsafe_html_or_pricing(tmp_path: P
         assert required in js
 
     lowered = js.casefold()
-    for forbidden in (
-        "preis",
-        "euro",
-        "dollar",
-        "kaufen",
-        "empfehl",
-        "price",
-        "purchase",
-        "recommend",
-    ):
+    for forbidden in ("preis", "euro", "dollar", "kaufen", "empfehl"):
+        assert forbidden not in lowered
+    for forbidden in ("price", "purchase", "recommend"):
         assert forbidden not in lowered
 
     # Verify that daten.js references real keys returned by the backend endpoints.
