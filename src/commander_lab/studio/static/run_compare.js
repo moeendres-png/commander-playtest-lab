@@ -45,8 +45,11 @@ function extractRunSummary(item) {
   const deltaPp = r && typeof r.difference_pp === "number" && Number.isFinite(r.difference_pp) ? r.difference_pp : null;
   const ci = (r && (descriptive ? r.difference_ci95_pp : r.decision_ci_pp || r.difference_ci95_pp)) || null;
   const stopReason = r && r.stop_reason ? String(r.stop_reason) : "";
+  // Paired results use a typed status and answer, not the legacy answered flag.
+  const pairedDecision = mode === "decide" && r?.status === "DECIDED"
+    && (r.answer === "ABOVE" || r.answer === "NOT_ABOVE");
   const answered = !descriptive && Boolean(
-    src.answered === true ||
+    pairedDecision || src.answered === true ||
     (r && (r.answered === true || stopReason === "threshold" || stopReason === "answered"))
   );
   const lands = src.lands ?? plan.lands ?? null;
