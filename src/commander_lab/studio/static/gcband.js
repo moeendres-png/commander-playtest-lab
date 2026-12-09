@@ -21,16 +21,40 @@ const StudioGcBand = (() => {
   };
   const BAND_ORDER = ["gc_band:0", "gc_band:1-3", "gc_band:4+"];
   const UNKNOWN = "gc_band:unknown";
-  const DISCLAIMER = "Das Band ist kein Bracket: die offizielle Bracket-Regel kennt weitere Kriterien, die hier nicht geprüft werden.";
-  const PROVENANCE_FALLBACK = "regelabgeleitet aus Deckliste und Game-Changer-Liste; Datum der Markierung unbekannt";
+  const DISCLAIMER = "A band is not a bracket: the official bracket rules include other criteria not checked here.";
+  const PROVENANCE = "Derived from the deck list and the Game Changer list";
+  const EMPTY_REASON = {
+    NO_SOURCE_DECKS_FOR_COMMANDER: "No source decks have been imported for this commander.",
+    FILTERS_EXCLUDE_ALL_DECKS: "No decks match the universe filters.",
+  };
+  const BRACKET_ORIGIN = {
+    archidekt: "Archidekt (reported by the deck owner)",
+    edhrec: "EDHREC (platform classification or self-reported)",
+    moxfield: "Moxfield (reported by the deck owner)",
+    topdeck: "TopDeck (tournament classification)",
+  };
+
+  function provenance(data) {
+    if (data.marking_status === "missing") return `${PROVENANCE}: no Game Changer markings stored, band unknown`;
+    if (data.list_date) return `${PROVENANCE} (marked on ${data.list_date})`;
+    if (data.list_imported_at) return `${PROVENANCE}; marking date unknown (imported ${data.list_imported_at})`;
+    return `${PROVENANCE}; marking date unknown`;
+  }
+
+  function bracketOrigin(platform) {
+    const name = String(platform || "").trim();
+    const key = name.toLowerCase();
+    if (!key) return "unknown";
+    return Object.hasOwn(BRACKET_ORIGIN, key) ? BRACKET_ORIGIN[key] : `${name} (bracket declared by the platform)`;
+  }
 
   const fmt = (value) => (typeof StudioUI !== "undefined" ? StudioUI.num(value ?? 0, 0) : String(value ?? 0));
-  const bandLabel = (key) => `Game-Changer-Band ${BAND_SHORT[key] || key} (regelabgeleitet, kein Bracket)`;
+  const bandLabel = (key) => `Game Changer band ${BAND_SHORT[key] || key} (rule-derived, not a bracket)`;
 
   // The scope whose counted spread the pool shows, or null for the legacy cohort figures.
   function activeScope(view) {
     const v = view || {};
-    if (v.universe) return { kind: "universe", key: v.universe, param: "profile", label: `Universum ${v.universe}` };
+    if (v.universe) return { kind: "universe", key: v.universe, param: "profile", label: `Universe ${v.universe}` };
     if (v.gcBand) return { kind: "gc_band", key: v.gcBand, param: "gc_band", label: bandLabel(v.gcBand) };
     return null;
   }
@@ -80,7 +104,7 @@ const StudioGcBand = (() => {
       return { key, short: BAND_SHORT[key], count: row.total ?? 0, selectable: true, unresolved: row.unresolved_cards ?? 0 };
     });
     const unknown = data.rows[UNKNOWN];
-    if (unknown) rows.push({ key: UNKNOWN, short: "unbekannt", count: unknown.total ?? 0, selectable: false, unresolved: unknown.unresolved_cards ?? 0, decksWithUnresolved: unknown.decks_with_unresolved ?? 0 });
+    if (unknown) rows.push({ key: UNKNOWN, short: "unknown", count: unknown.total ?? 0, selectable: false, unresolved: unknown.unresolved_cards ?? 0, decksWithUnresolved: unknown.decks_with_unresolved ?? 0 });
     return rows;
   }
 
@@ -88,16 +112,16 @@ const StudioGcBand = (() => {
     if (!data || !data.declared_bracket_origins) return "";
     const entries = Object.values(data.declared_bracket_origins);
     if (!entries.length) return "";
-    const parts = entries.map((item) => `${item.origin}: ${fmt(item.decks_with_bracket)}/${fmt(item.decks_total)} mit Bracket`);
-    return `Herkunft erklärter Brackets: ${parts.join(" · ")}`;
+    const parts = entries.map((item) => `${bracketOrigin(item.platform)}: ${fmt(item.decks_with_bracket)}/${fmt(item.decks_total)} with a bracket`);
+    return `Sources of declared brackets: ${parts.join(" · ")}`;
   }
 
   function infoText(universeInfo) {
     if (!universeInfo || !universeInfo.gc_band) return "";
     const meta = universeInfo.gc_band_meta || {};
-    const parts = [`${bandLabel(universeInfo.gc_band)}: ${fmt(universeInfo.denominator)} Decks (Nenner)`];
-    if (universeInfo.empty_reason) parts.push(universeInfo.empty_reason);
-    parts.push(meta.provenance || PROVENANCE_FALLBACK, meta.disclaimer || DISCLAIMER);
+    const parts = [`${bandLabel(universeInfo.gc_band)}: ${fmt(universeInfo.denominator)} decks (denominator)`];
+    if (universeInfo.empty_reason) parts.push(EMPTY_REASON[universeInfo.empty_reason] || universeInfo.empty_reason);
+    parts.push(provenance(meta), DISCLAIMER);
     return parts.join(" · ");
   }
 
@@ -105,16 +129,16 @@ const StudioGcBand = (() => {
     if (!host) return;
     if (!data || !data.rows) { host.replaceChildren(); return; }
     const h = StudioUI.h;
-    const prov = data.provenance || PROVENANCE_FALLBACK;
-    const disc = data.disclaimer || DISCLAIMER;
+    const prov = provenance(data);
+    const disc = DISCLAIMER;
     const total = data.total_decks ?? 0;
-    const nodes = [h("span", { class: "muted", title: `${prov}. ${disc}` }, "Game-Changer-Band (regelabgeleitet, kein Bracket):")];
+    const nodes = [h("span", { class: "muted", title: `${prov}. ${disc}` }, "Game Changer band (rule-derived, not a bracket):")];
     for (const row of bandRows(data)) {
       if (!row.selectable) {
         nodes.push(h("span", {
           class: "chip chip-static",
-          title: `Band unbekannt: ${fmt(row.count)}/${fmt(total)} Decks (Markierung fehlt oder ist unbekannt, oder Karten sind unaufgelöst: ${fmt(row.decksWithUnresolved)} Decks mit ${fmt(row.unresolved)} unaufgelösten Karten). Nie als 0 gezählt.`,
-        }, `unbekannt (${fmt(row.count)})`));
+          title: `Unknown band: ${fmt(row.count)}/${fmt(total)} decks (marking missing or unknown, or cards unresolved: ${fmt(row.decksWithUnresolved)} decks with ${fmt(row.unresolved)} unresolved cards). Never counted as zero.`,
+        }, `unknown (${fmt(row.count)})`));
         continue;
       }
       const active = !disabled && activeBand === row.key;
@@ -123,11 +147,11 @@ const StudioGcBand = (() => {
         class: "chip" + (active ? " on" : ""),
         "aria-pressed": active,
         disabled: disabled || row.count === 0,
-        title: `${bandLabel(row.key)}: ${fmt(row.count)}/${fmt(total)} Decks (${prov}). ${disc}`,
+        title: `${bandLabel(row.key)}: ${fmt(row.count)}/${fmt(total)} decks (${prov}). ${disc}`,
         onclick: () => onSelect(active ? "" : row.key),
       }, `${row.short} (${fmt(row.count)})`));
     }
-    nodes.push(h("span", { class: "muted", title: `${prov}. ${disc}` }, data.list_date ? `Markierung vom ${data.list_date}` : (data.list_imported_at ? `Datum der Markierung unbekannt (Import ${data.list_imported_at})` : "Datum der Markierung unbekannt")));
+    nodes.push(h("span", { class: "muted", title: `${prov}. ${disc}` }, data.list_date ? `Marked on ${data.list_date}` : (data.list_imported_at ? `Marking date unknown (imported ${data.list_imported_at})` : "Marking date unknown")));
     host.replaceChildren(...nodes);
   }
 
