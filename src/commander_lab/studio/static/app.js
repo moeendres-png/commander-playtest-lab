@@ -518,7 +518,7 @@ function setupOverflowMenu(trigger, panel) {
 }
 // Hooks the "Ansichten" menu and the reset link share with setupControls (which owns the filter presets).
 const filterHooks = { presets: null, reset: null };
-const SUPERFRIENDS_LABELS = { planeswalker: "Planeswalker", proliferate: "Proliferate", counters: "Counter/Loyalty", boardwipe: "Boardwipes", fixing5c: "5C-Fixierung", missing: "Purchase candidates only (missing)" };
+const SUPERFRIENDS_LABELS = { planeswalker: "Planeswalker", proliferate: "Proliferate", counters: "Counter/Loyalty", boardwipe: "Boardwipes", fixing5c: "Five-color fixing", missing: "Purchase candidates only (missing)" };
 // Every active filter as a removable chip above the pool, with the way to take that one filter off again.
 function activeFilterSpecs() {
   const specs = [];
@@ -536,7 +536,7 @@ function activeFilterSpecs() {
       state.shown = 120; renderPool();
     } });
   }
-  if (text("q").trim() !== "") specs.push({ label: `Search: “${text("q").trim().slice(0, 24)}“`, clear: fire("q", "") });
+  if (text("q").trim() !== "") specs.push({ label: `Search: “${text("q").trim().slice(0, 24)}”`, clear: fire("q", "") });
   if (text("type-filter") !== "") specs.push({ label: `Type: ${option("type-filter")}`, clear: fire("type-filter", "") });
   if (text("role-filter") !== "") specs.push({ label: `Role: ${option("role-filter")}`, clear: fire("role-filter", "") });
   if (text("label-filter") !== "") specs.push({ label: `Label: ${option("label-filter")}`, clear: fire("label-filter", "") });
@@ -1107,9 +1107,9 @@ function renderDeckStatusBox(body) {
   const comboSummary = combos && combos.listed
     ? `${StudioUI.num(combos.complete.length, 0)} complete in deck · ${StudioUI.num(combos.one_missing.length, 0)} one card short (out of ${StudioUI.num(combos.listed, 0)} listed combos)`
     : "no stored combo list";
-  const landMed = reference.lands ? `Median ${span(reference.lands)} in “${cohortName(state.cohort)}“ (${StudioUI.num(reference.decks_counted || 0, 0)} decks)` : "no comparison data";
+  const landMed = reference.lands ? `Median ${span(reference.lands)} in “${cohortName(state.cohort)}” (${StudioUI.num(reference.decks_counted || 0, 0)} decks)` : "no comparison data";
   const roleMed = reference.role_coverage_median !== undefined && reference.role_coverage_median !== null
-    ? `Median ${StudioUI.numFlex(reference.role_coverage_median, 1)} in “${cohortName(state.cohort)}“`
+    ? `Median ${StudioUI.numFlex(reference.role_coverage_median, 1)} in “${cohortName(state.cohort)}”`
     : "no comparison data";
   body.append(h("div", { class: "sim-box", id: "deck-status-box" },
     h("div", { class: "sim-monitor-head" },
@@ -1292,7 +1292,7 @@ function renderNumbers(body) {
     }
     const poolTotalN = state.pool.length;
     body.append(h("h3", {}, "Roles"),
-      h("p", { class: "note", id: "roles-coverage-note" }, `Role coverage: ${StudioUI.num(ownWithRole, 0)} of ${StudioUI.num(ownNonlandTotal, 0)} nonland cards in your deck have at least one role · Cohort “${cohortName(state.cohort)}“: ${refMed} · Total card pool: ${StudioUI.num(poolWithRole, 0)} of ${StudioUI.num(poolTotalN, 0)} cards (${poolPct} %).`),
+      h("p", { class: "note", id: "roles-coverage-note" }, `Role coverage: ${StudioUI.num(ownWithRole, 0)} of ${StudioUI.num(ownNonlandTotal, 0)} nonland cards in your deck have at least one role · Cohort “${cohortName(state.cohort)}”: ${refMed} · Total card pool: ${StudioUI.num(poolWithRole, 0)} of ${StudioUI.num(poolTotalN, 0)} cards (${poolPct} %).`),
       h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Role"), h("th", { class: "num" }, "Your deck"), h("th", { class: "num" }, cohortName(state.cohort)), h("th", { class: "num" }, "Tagged in the pool (n/N)"))),
         h("tbody", {}, state.roles.map((role) => h("tr", {}, h("td", {}, roleName(role)), h("td", { class: "num" }, StudioUI.num(state.deckRoles[role] || 0, 0)), h("td", { class: "num" }, span(spans[role])), h("td", { class: "num" }, `${StudioUI.num(poolRoleCounts[role] || 0, 0)}/${StudioUI.num(poolTotalN, 0)}`)))))),
       h("p", { class: "note" }, "Roles are public Scryfall community tags (Tagger). A card can have multiple roles, and not every card has a tag. Comparison: median and middle half of the selected cohort."));
@@ -1375,7 +1375,7 @@ function renderLandAdvisor(body) {
   const commanderPips = Object.entries(deck.commander_pips || {});
   body.append(h("p", { id: "land-advisor-commander" }, commanderPips.length ? `Color symbols in the commander’s mana cost: ${commanderPips.map(([colour, count]) => `${colour} ${StudioUI.num(count, 0)}`).join(", ")} (excluded from the deck figures).` : "The commander has no color symbols in its mana cost (excluded from the deck figures)."));
   if (deck.lands_no_mana) body.append(h("p", { class: "note", id: "land-advisor-nomana" }, `Lands that do not produce mana themselves: ${StudioUI.num(deck.lands_no_mana, 0)} (according to card data, e.g. fetch lands). These do not count as direct land sources for any color.`));
-  if (deck.lands_search) body.append(h("p", { class: "note", id: "land-advisor-search" }, `Fetch lands: ${StudioUI.num(deck.lands_search, 0)} (identified from rules text), counted once per reachable color under “Via fetch lands.” Assumption: ${deck.search_assumption} The cohort comparison counts only direct sources.`));
+  if (deck.lands_search) body.append(h("p", { class: "note", id: "land-advisor-search" }, `Fetch lands: ${StudioUI.num(deck.lands_search, 0)} (identified from rules text), counted once per reachable color under “Via fetch lands.” ${buildServerText(deck.search_assumption)} The cohort comparison counts only direct sources.`));
   if (deck.lands_search_unknown) body.append(h("p", { class: "note warn", id: "land-advisor-search-unknown" }, `Lands with search text whose fetchability cannot be determined: ${StudioUI.num(deck.lands_search_unknown, 0)} (unknown, not counted as zero or as a source).`));
   if (deck.lands_unknown_colours) body.append(h("p", { class: "note", id: "land-advisor-unknown" }, `Lands without data: ${StudioUI.num(deck.lands_unknown_colours, 0)} (no card data about mana produced). Unknown, not counted as zero.`));
   const landCands = found.data.land_candidates || [];
@@ -1417,10 +1417,10 @@ function renderLandAdvisor(body) {
         const addBtn = c.in_pool_extra && poolCard && !qty(poolCard.card_id)
           ? h("button", { class: "small", type: "button", onclick: () => add(poolCard) }, "+")
           : null;
-        return h("span", { class: "cycle-card-item" }, ...colSpans, " ", nameEl, " ", h("span", { class: pillClass }, c.status), addBtn ? " " : null, addBtn);
+        return h("span", { class: "cycle-card-item" }, ...colSpans, " ", nameEl, " ", h("span", { class: pillClass }, buildServerText(c.status)), addBtn ? " " : null, addBtn);
       });
       return h("tr", {},
-        h("td", {}, h("b", {}, cycle.label), h("div", { class: "muted" }, cycle.description)),
+        h("td", {}, h("b", {}, buildServerText(cycle.label)), h("div", { class: "muted" }, buildServerText(cycle.description))),
         h("td", { class: "num" }, `${StudioUI.num(cycle.in_deck, 0)} / ${StudioUI.num(cycle.total, 0)}`),
         h("td", { class: "num" }, `${StudioUI.num(cycle.in_pool_extra, 0)} / ${StudioUI.num(cycle.total, 0)}`),
         h("td", { class: "num" }, `${StudioUI.num(cycle.in_pool_total, 0)} / ${StudioUI.num(cycle.total, 0)}`),
@@ -1519,7 +1519,7 @@ function renderCombos(body) {
     }
     const sources = combos.sources || [];
     body.append(h("p", { class: "note", id: "combos-source" }, sources.length ? `Combo list source: ${sources.map((item) => item.title + (item.snapshot_date ? ` (as of ${item.snapshot_date})` : ` (imported ${item.imported_at.slice(0, 10)})`)).join("; ")}.` : "Combo list source: unknown."));
-    body.append(h("p", { class: "note" }, combos.meaning));
+    body.append(h("p", { class: "note" }, buildServerText(combos.meaning)));
   }
   if (poolShells.length) {
     body.append(h("h4", {}, `Spellbook pool shells (${StudioUI.num(poolShells.length, 0)} complete in the legal pool)`),
@@ -1596,6 +1596,45 @@ const BUILD_SERVER_COPY = {
   "1 oder 2 Commander sind erforderlich": "One or two commanders are required",
   "Mindestens 1 Strategie-Paket ist erforderlich": "At least one strategy package is required",
   "gespeichertes Universum": "saved deck universe",
+  "im Deck": "In deck",
+  "im Pool (frei)": "In pool (available)",
+  "im Pool (0 frei)": "In pool (0 available)",
+  "nicht in Sammlung": "Not in collection",
+  "Fetchländer": "Fetch lands",
+  "Zweifarbige Suchländer für Standardland-Typen": "Two-color fetch lands that search for basic land types",
+  "Shockländer": "Shock lands",
+  "Zweifarbige Länder mit zwei Standardland-Typen (2 Lebenspunkte für ungetappt)": "Two-color lands with two basic land types (pay 2 life to enter untapped)",
+  "ABUR-Dualländer": "ABUR dual lands",
+  "Klassische zweifarbige Länder mit zwei Standardland-Typen ohne Nachteil": "Classic two-color lands with two basic land types and no drawback",
+  "Battlebond-/Zuschauerländer": "Battlebond lands",
+  "Zweifarbige Länder, die ab zwei oder mehr Gegnern ungetappt ins Spiel kommen": "Two-color lands that enter untapped with two or more opponents",
+  "Slowländer": "Slow lands",
+  "Zweifarbige Länder, die ab zwei anderen Ländern ungetappt ins Spiel kommen": "Two-color lands that enter untapped with two or more other lands",
+  "Fastländer": "Fast lands",
+  "Zweifarbige Länder, die bei höchstens zwei anderen Ländern ungetappt ins Spiel kommen": "Two-color lands that enter untapped with no more than two other lands",
+  "Painländer": "Pain lands",
+  "Zweifarbige Länder für farbloses Mana oder farbiges Mana gegen 1 Lebenspunkt": "Two-color lands that produce colorless mana or colored mana for 1 life",
+  "Checkländer": "Check lands",
+  "Zweifarbige Länder, die bei passendem Standardland-Typ ungetappt ins Spiel kommen": "Two-color lands that enter untapped with a matching basic land type",
+  "Filterländer (Shadowmoor/Eventide)": "Filter lands (Shadowmoor/Eventide)",
+  "Zweifarbige Hybrid-Filterländer": "Two-color hybrid filter lands",
+  "Pathway-Länder (MDFC)": "Pathways (MDFCs)",
+  "Modale doppelseitige Einzelfarbländer": "Modal double-faced lands with one color per face",
+  "Horizon-Länder": "Horizon lands",
+  "Zweifarbige Länder mit Lebenspunkt-Bezahlung und Kartenzieh-Opferfähigkeit": "Two-color lands with a life payment and an ability to sacrifice the land to draw a card",
+  "Surveil-Länder": "Surveil lands",
+  "Zweifarbige Länder mit zwei Standardland-Typen und Überwachen 1 beim Eintritt": "Two-color lands with two basic land types and surveil 1 on entry",
+  "Triome / Dreifarbländer": "Triomes / three-color lands",
+  "Dreifarbige Länder mit drei Standardland-Typen und Umwandlung (Ikoria & New Capenna)": "Three-color lands with three basic land types and cycling (Ikoria and New Capenna)",
+  "Verge-Länder": "Verge lands",
+  "Zweifarbige Länder mit einer Grundfarbe und bedingter Zweitfarbe über Standardland-Typen": "Two-color lands with one unconditional color and a second color conditional on a basic land type",
+  "Rechenannahme, kein Regelurteil: ein Suchland zählt in „mit Suchland“ als Quelle jeder Farbe, die ein zu seiner Suche passendes Land im Deck direkt erzeugt (passend nach Typzeile: Standard-Obertyp und Standardland-Typen, nie nach Namen), und im gemeinsamen Ereignis wie ein mehrfarbiges Land als ein Land. Angenommen wird, dass ein passendes Land noch in der Bibliothek liegt. Nicht abgebildet: getappter Eintritt, Lebenspunkte (Fetchländer), Aktivierungskosten (etwa {1} der Panoramen) und dass manche Suchländer zwei Länder holen. Ländersuche durch Zauber (Rampe) ist nicht Teil der Zählung.": "Calculation assumption, not a rules ruling: under “Via fetch lands,” a fetch land counts as a source for each color a matching land can directly produce and counts as one land in the combined calculation. Matches use the type line (basic supertype and basic land types), not names. A matching land is assumed to remain in the library. Entering tapped, life payments, activation costs (such as {1} for Panoramas), and searches for two lands are not modeled. Land-search spells (ramp) are not counted.",
+  "Vergleich mit der Kombo-Liste der Quelle für diesen Commander. Gezählt wird nur, was die Quelle listet; eine nicht gelistete Kombo ist hier unbekannt. Die Deckzahl ist die Zahl der Decks, in denen die Quelle die Kombo gezählt hat. Keine Bewertung.": "Comparison with the source’s combo list for this commander. Only listed combos are counted; an unlisted combo is unknown here. The deck count is the number of decks in which the source counted the combo. This is not a rating.",
+  "Karte nicht im lokalen Store gefunden": "Card not found in the local store",
+  "Kein Oracle-Text im lokalen Scryfall-Snapshot hinterlegt": "No Oracle text stored in the local Scryfall snapshot",
+  "Oracle-Text erwähnt Token-Erzeugung, aber keine Token-Verknüpfung (all_parts) im lokalen Scryfall-Snapshot": "Oracle text mentions token creation, but the local Scryfall snapshot has no token link (all_parts)",
+  "Häufigkeit unbekannt": "Usage unknown",
+  "globaler Anteil unbekannt": "Global share unknown",
 };
 const BUILD_SERVER_PATTERNS = [
   [/^Das Deck hat (\d+) statt 100 Karten\.$/, "The deck has $1 cards instead of 100."],
@@ -1606,6 +1645,9 @@ const BUILD_SERVER_PATTERNS = [
   [/^(\d+) lokale Decklisten \(mindestens (\d+) nötig\)$/, "$1 local deck lists (at least $2 required)"],
   [/^gezählte Decklisten passend zum Bracket-Signal \((.+)\), größter Nenner$/, "counted deck lists matching the bracket signal ($1), with the largest denominator"],
   [/^gezählte Decklisten mit dem größten Nenner \(kein Universum zum Bracket-Signal\)$/, "counted deck lists with the largest denominator (no universe matches the bracket signal)"],
+  [/^zu dünn: (\d+) von (\d+) Decks \(Minimum (\d+)\)$/, "Small sample: $1 of $2 decks (minimum $3)"],
+  [/^Deterministisch, in dieser Reihenfolge: \(1\) bekannter Wert vor unbekanntem; \(2\) (Lift|Anzahl Quelldecks) in der gewählten Gruppe, (absteigend|aufsteigend); \(3\) mehr gemeinsame Rollen; \(4\) kleinerer Mana-Wert-Abstand zur Zielkarte; \(5\) Name; \(6\) Karten-ID\. Markierungen, die Spalten all\/tuned und frühere Revisionen ändern die Reihenfolge nicht\.$/,
+    (match, metric, direction) => `Sort order: (1) known values before unknown; (2) ${metric === "Lift" ? "lift" : "source deck count"} in the selected cohort, ${direction === "absteigend" ? "descending" : "ascending"}; (3) more shared roles; (4) mana value closer to the target card; (5) name; (6) card ID. Marks, the all/tuned columns, and prior revisions do not affect the order.`],
 ];
 function buildServerText(text) {
   if (!text) return "";
@@ -1837,7 +1879,7 @@ async function renderDiff(body) {
     }));
     const seriesData = await deckSeriesLoad(api, state.deckId);
     if (token !== state.renderToken) return;
-    box.append(deckSeriesDiffEvidence(h, seriesData, state.diffBaseRev, state.dirty ? null : state.baseRevision));
+    box.append(deckSeriesDiffEvidence(buildSeriesH, seriesData, state.diffBaseRev, state.dirty ? null : state.baseRevision));
   } catch (error) {
     box.replaceChildren(h("p", { class: "muted" }, "Could not read differences: " + StudioUI.englishError(error)));
   }
@@ -2858,7 +2900,7 @@ function renderTokens(body) {
                   h("td", { class: "name", onclick: () => { if (cardObj) openCard(cardObj); } }, u.name),
                   h("td", { class: "num" }, StudioUI.num(u.quantity, 0)),
                   h("td", {}, "unknown"),
-                  h("td", { class: "muted" }, u.reason)
+                  h("td", { class: "muted" }, buildServerText(u.reason))
                 );
               }))
             ))
@@ -3213,9 +3255,49 @@ function renderOverview(body) {
     isCurrent: (tok) => tok === state.renderToken && state.tab === "state",
   });
 }
+// BUILD-only presentation adapter; the active SIMULATE workstream owns
+// deckseries.js. Preserve its evidence, renderer structure and source notes.
+const BUILD_SERIES_COPY = new Map([
+  ["Simulation zu diesem Vergleich (SIMULIERT)", "Simulation for this comparison (SIMULATED)"],
+  ["SIMULATED_RESULT: gespeicherte Serie genau dieser beiden Stände, nicht Teil der Tierliste und nie mit anderen Zahlen summiert.", "SIMULATED_RESULT: the saved series for these exact revisions. Not part of the Tier list and never added to other figures."],
+  ["kein Befund: Serien konnten nicht gelesen werden (unbekannt, nicht 0).", "No finding: series could not be read (unknown, not zero)."],
+  ["kein Befund: der geöffnete Stand ist nicht gespeichert (unbekannt, nicht 0).", "No finding: the open revision is not saved (unknown, not zero)."],
+  ["kein Befund: die Antwort enthält keine Serienliste (unbekannt, nicht 0).", "No finding: no series list was returned (unknown, not zero)."],
+  ["kein Befund (keine Serie je Karte gespeichert; unbekannt, nicht 0)", "No finding (no per-card series is stored; unknown, not zero)"],
+  ["Stand-Bezug des Befunds darunter: gemessen an main bzw. dessen direktem Vorgänger, unabhängig davon, welcher Stand geöffnet ist.", "The finding below is tied to main or its direct predecessor, regardless of which revision is open."],
+  ["Reifegrad: kein Reifegrad (kein Befund)", "Evidence maturity: unavailable (no finding)"],
+  ["kein Reifegrad (Beleg fehlt)", "Evidence maturity unavailable (evidence missing)"],
+  ["R0 (Kontrolle, keine Bestätigung)", "R0 (control, not confirmation)"],
+  ["empfehlungsfähig", "eligible for recommendation"],
+  ["Befund zum aktuellen Stand", "Finding for the current revision"],
+  ["Befund zum direkten Vorgänger", "Finding for the direct predecessor"],
+  ["Befund zu einem anderen Stand (nicht der aktuelle)", "Finding for another revision (not the current one)"],
+]);
+function buildSeriesText(text) {
+  if (typeof text !== "string") return text;
+  if (BUILD_SERIES_COPY.has(text)) return BUILD_SERIES_COPY.get(text);
+  if (text.startsWith("kein Befund: keine gespeicherte Serie für genau diese beiden Stände")) {
+    const caveat = text.includes("ältere Serien nicht geprüft") ? " (older series were not checked)" : "";
+    return `No finding: no saved series for these exact revisions${caveat} (unknown, not zero).`;
+  }
+  if (text.startsWith("Serie vom ") || text.startsWith("Ergebnis (simuliert): ")) {
+    return text.replace(/^Serie vom /, "Series dated ").replace(/^Ergebnis \(simuliert\): /, "Result (simulated): ")
+      .replace(/ · Tisch /, " · Table ").replace(/Tisch mit (\d+) Sitzen/g, "$1-seat table")
+      .replace("Tischgröße unbekannt", "Table size unknown")
+      .replace("Paare unbekannt", "Pair count unknown")
+      .replace("Vergleichsbasis", "base revision").replace("geöffneter Stand", "open revision")
+      .replace("belegt besser (B gegenüber A)", "evidence favors B over A")
+      .replace("belegt schlechter (B gegenüber A)", "evidence favors A over B")
+      .replace("Hinweis besser (nicht belegt, unbestätigt; B gegenüber A)", "unconfirmed hint in favor of B over A")
+      .replace("Hinweis schlechter (nicht belegt, unbestätigt; B gegenüber A)", "unconfirmed hint in favor of A over B")
+      .replace("Zufallsbasis", "chance baseline");
+  }
+  return text.replace(/^nicht empfehlungsfähig: /, "not eligible for recommendation: ");
+}
+const buildSeriesH = (tag, attrs, ...items) => h(tag, attrs, ...items.map(buildSeriesText));
 function renderCut(body) {
   renderCutLab(body, {
-    h, api, entries, fail, roleName, openCard, add, remove, qty, deckCards,
+    h, evidenceH: buildSeriesH, api, entries, fail, roleName, openCard, add, remove, qty, deckCards,
     token: () => state.renderToken,
     isCurrent: (token) => token === state.renderToken && state.tab === "cut",
     deckId: () => `${state.deckId}::${state.branch}`, // the cut state belongs to one variant
@@ -3282,7 +3364,7 @@ async function renderSwapBox(into, card, initialMode = null) {
         res.unknown_count ? ` · ${fmtInt(res.unknown_count)} cards with an unknown value appear at the end (unknown never means rarely played).` : "",
         ` Lift is shown only when at least ${fmtInt(res.lift_min_n)} source decks in the cohort include this card and its global share is known.`,
         res.history && res.history.truncated ? ` Prior revisions: only the last ${fmtInt(res.history.revisions_checked)} were checked.` : "");
-      const orderNote = res.order_rule ? h("p", { class: "muted" }, res.order_rule) : null;
+      const orderNote = res.order_rule ? h("p", { class: "muted" }, buildServerText(res.order_rule)) : null;
       const compare = res.compare_groups || [];
       const compareKeys = compare.map((g) => g.key);
       const showOwnGroup = compare.length > 0 && !compareKeys.includes(res.source_label);
@@ -3333,10 +3415,10 @@ async function renderSwapBox(into, card, initialMode = null) {
             ...(compare.length ? compare.map((g) => h("td", { class: "num" }, fmtGroup(cand.groups && cand.groups[g.key]))) : []),
             ...(!compare.length || showOwnGroup ? [h("td", { class: "num" }, freqText)] : []),
             h("td", { class: "num" }, pctText),
-            h("td", { class: "num", title: cand.lift_unknown_reason || "" }, liftText,
+            h("td", { class: "num", title: buildServerText(cand.lift_unknown_reason) }, liftText,
               !liftThin && cand.lift_unknown_reason && (cand.lift === null || cand.lift === undefined)
-                ? h("div", { class: "note note-compact" }, cand.lift_unknown_reason) : null),
-            h("td", {}, deckSeriesCardEvidence(h)),
+                ? h("div", { class: "note note-compact" }, buildServerText(cand.lift_unknown_reason)) : null),
+            h("td", {}, deckSeriesCardEvidence(buildSeriesH)),
             h("td", {}, actionBtn));
         }))));
       into.replaceChildren(h("h3", {}, "Swap helper (same role)"), modeSwitch, ...[headerNote, orderNote, tbl].filter(Boolean));
@@ -4363,7 +4445,7 @@ async function commitRevision(branch = state.branch, note = "") {
         }
       }
     }
-    const where = ` in variant “${branch}“`;
+    const where = ` in variant “${branch}”`;
     const done = already ? `This revision was already saved${where}.` : "Revision saved.";
     if (!stillHere()) { await left([already ? done : `Revision saved${where}.`, ...hints].join(" ")); return; }
     state.branch = branch; state.baseRevision = result.revision_id; state.baseStale = false; state.savedSeq = Math.max(state.savedSeq, seq);
@@ -4379,7 +4461,7 @@ async function commitRevision(branch = state.branch, note = "") {
 function saveRevision(branch = state.branch) {
   openInputModal({
     title: "Save revision",
-    description: `Saves the current draft to variant “${branch}“.`,
+    description: `Saves the current draft to variant “${branch}”.`,
     placeholder: "Short note for this revision (optional)",
     initialValue: "",
     submitText: "Save revision",
@@ -4702,7 +4784,7 @@ function setupControls() {
       sfChip("proliferate", "Proliferate", "Filters by the word “Proliferate” in Oracle text."),
       sfChip("counters", "Counter/Loyalty", "Filters by “counter(s)” as a tag (not the phrase “counter target spell”) or “loyalty” in Oracle text."),
       sfChip("boardwipe", "Boardwipes", "Filters by the public Scryfall Tagger role “board_wipe,” which has incomplete coverage. Cards without role data are unknown and do not appear here."),
-      sfChip("fixing5c", "5C-Fixierung", "Filters to cards whose produced mana (Scryfall “produced_mana”) includes all five colors: W, U, B, R, and G."),
+      sfChip("fixing5c", "Five-color fixing", "Filters to cards whose produced mana (Scryfall “produced_mana”) includes all five colors: W, U, B, R, and G."),
       sfChip("missing", "Purchase candidates only (missing)", "Shows only cards missing from your collection (enables the purchase pool)."),
       h("hr", { class: "menu-sep", role: "separator" }),
       h("button", { type: "button", role: "menuitem", class: "menu-item", onclick: saveView }, "Save view"),
