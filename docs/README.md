@@ -39,6 +39,7 @@ and bridge are fit for this; it is never edited.
 | `DECK_VARIANT_WORKFLOW.md`, `CUSTOM_DECKS.md`, `PRECON_VALIDATION.md`, `CARD_COVERAGE.md`, `coverage/` | Deck variants, own decks, precon and card coverage measurements |
 | `performance/` | Dated measurements of speed and determinism; each header names pin and commit |
 | `research/`, `studio/`, `analysis-reports/` | Data-derived reports, source catalogs, and code/analysis reports (e.g. `analysis-reports/schema22_k2b_inventory.md`) behind the Studio's data pipeline |
+| `analysis-reports/studio_large_table_compare_2149_20261209.md` | Dated Studio comparison regression evidence and handoff (Refs #2149) |
 | `EVIDENCE_INDEX_REQUIREMENTS.md`, `RETENTION_AND_LIFECYCLE_POLICY.md` | Evidence index schema and retention policy |
 | `architecture/`, `architecture_freeze_20261010/`, `owner_decision_*/`, `engine_strategy_*/` | Architecture direction and the decisions that fixed it (XMage only) |
 
