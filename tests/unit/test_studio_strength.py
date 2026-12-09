@@ -732,7 +732,7 @@ def test_tier_list_page_has_the_strength_panel_without_inline_code() -> None:
     script = (STATIC / "tierliste.js").read_text(encoding="utf-8")
     assert 'id="strength-panel"' in html and "<script>" not in html and "style=" not in html
     assert "innerHTML" not in script and "/api/strength" in script
-    assert "zu wenig Daten" in script and "keine gemessene Siegrate" in script
+    assert "Insufficient data" in script and "not a measured win rate" in script
 
 
 # ---------- review of the merged tier list (Refs #1205) ----------
@@ -1501,19 +1501,19 @@ def test_tier_page_text_filters_and_recommendations_are_wired() -> None:
         assert 'setAttribute("style"' not in source and "style=" not in source
     assert "style=" not in html and not re.search(r"\son[a-z]+=", html)
     # recommended values come from the server, never from a copy in the page
-    assert "/api/strength/presets" in script and "Empfohlene Werte" in script
+    assert "/api/strength/presets" in script and "Recommended values" in script
     # two named things, never one mixed "strength"
-    assert "Stärke-Index (Schätzung aus Nutzungsdaten)" in script
-    assert "Ergebnis aus Partien (noch nicht bewertet)" in script
+    assert "Strength Index (estimated from usage)" in script
+    assert "Game outcomes (not yet rated)" in script
     # filter cards and subset denominators are labelled
-    assert "Filterkarte" in script and "Teilmenge" in script and "Filterkarte" in builder
+    assert "Filter card" in script and "Subset:" in script and "Filterkarte" in builder
     assert "Teilmenge" in builder
     # tier filter and a percentile sort per component
     for tier in ("S", "A", "B", "C", "D", "U"):
         assert f'"{tier}"' in script
     assert "PERCENTILE_SORT" in script and "visibleCards" in script
     # an empty weight field means "recommended value"; it is never read as 0
-    assert "empfohlen" in script
+    assert "recommended" in script
     assert "Number(" in script and '=== ""' in script
     # "rarely played in the deck" sorts unknown values last
     assert "if (x === null) return 1;" in builder
@@ -1714,7 +1714,7 @@ def test_the_page_loads_a_saved_profile_through_the_server_and_keeps_drafts() ->
     assert "loadSavedProfile(p).catch" in script
     assert "fillUniverseSelect(wanted)" in script
     # the page says which universe the index was computed with
-    assert "Index berechnet mit:" in script and "kein Decklisten-Universum" in script
+    assert "Index calculated with:" in script and "no decklist universe" in script
     # form edits and the profile name survive a re-render
     assert (
         "s.draft.fields[key] = input.value" in script
@@ -2159,7 +2159,7 @@ def test_the_page_names_a_pool_fallback_instead_of_a_null_group_size() -> None:
 
     script = (STATIC / "tierliste.js").read_text(encoding="utf-8")
     assert "c.group_fallback ?" in script
-    assert "Rang im ganzen Pool (Gruppe zu klein)" in script
+    assert "ranked in entire pool: group too small" in script
 
 
 # ---------- behaviours pinned after surviving mutants (Refs #1205) ----------
