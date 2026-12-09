@@ -28,7 +28,14 @@ function extractRunSummary(item) {
   const decl = src.method_declaration || {};
   const id = src.series_id || src.experiment_id || "unbekannt";
   const mode = src.run_mode || decl.badge || decl.mode || src.purpose || "–";
-  const seats = src.seats_per_seed ?? (src.table && src.table.seats) ?? src.table_size ?? null;
+  // Paired history records store table size separately from the rotation length.
+  const seats = [
+    src.seed_plan?.player_count,
+    src.table?.table_size,
+    src.estimate?.table_size,
+    src.table_size,
+    src.table?.seats,
+  ].find((count) => Number.isInteger(count) && count >= 2 && count <= 8) ?? null;
   const policy = src.policy_version || prov.policy_version || null;
   const pilot = src.pilot_fingerprint || prov.pilot_fingerprint || src.pilot_strategy || null;
   const bridge = src.bridge_jar_sha256 || prov.bridge_jar_sha256 || null;
@@ -207,17 +214,18 @@ function buildParallelCoords(items, axes, options) {
     };
   });
 
+  // SVG coordinates use the grammar’s decimal point, not the localized display formatter.
   // Draw vertical axes and labels
   for (const sc of axisScales) {
     appendChild(svg, _svgNode("line", {
-      x1: cmpNum(sc.x, 1),
+      x1: sc.x.toFixed(1),
       y1: padY,
-      x2: cmpNum(sc.x, 1),
+      x2: sc.x.toFixed(1),
       y2: padY + plotH,
       class: "compare-axis-line",
     }, null, hFallback));
     appendChild(svg, _svgNode("text", {
-      x: cmpNum(sc.x, 1),
+      x: sc.x.toFixed(1),
       y: padY - 8,
       "text-anchor": "middle",
       class: "compare-axis-label",
@@ -227,7 +235,7 @@ function buildParallelCoords(items, axes, options) {
   // Draw one polyline per run, colored by CI-adjusted answered/open state
   for (const run of plotRuns) {
     const pts = axisScales
-      .map((sc) => `${cmpNum(sc.x, 1)},${cmpNum(sc.yFor(run[sc.axis.key]), 1)}`)
+      .map((sc) => `${sc.x.toFixed(1)},${sc.yFor(run[sc.axis.key]).toFixed(1)}`)
       .join(" ");
     const cls = run.answered ? "compare-line-answered" : "compare-line-open";
     appendChild(svg, _svgNode("polyline", {
