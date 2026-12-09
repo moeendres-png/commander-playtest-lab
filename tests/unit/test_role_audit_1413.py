@@ -177,4 +177,4 @@ def test_tierliste_csp_quick_toggle_and_audit_ui_markers() -> None:
     assert "/api/tournament-conversion" not in tier_js
     assert "pool_tagged" in tier_js
     assert "pool_total" in tier_js
-    assert 'const UNKNOWN_TIER = "Insufficient data";' in tier_js
+    assert 'const UNKNOWN_TIER = tierCopy("Insufficient data", "zu wenig Daten");' in tier_js
