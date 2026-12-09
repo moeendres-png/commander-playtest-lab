@@ -1,40 +1,40 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Commander Studio — Deck-Browser</title>
+<title>Commander Studio — Deck Browser</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="app.css">
 <script src="ui.js"></script>
 </head>
 <body>
-<header id="brand" class="app-shell" data-title="Deck-Browser"></header>
+<header id="brand" class="app-shell" data-title="Deck Browser"></header>
 <script src="shell.js"></script>
 <header id="top">
-  <input id="db-q" aria-label="Decks suchen" type="search" placeholder="Suche in Deckname, Kennung, Plattform, Marken …" autocomplete="off">
-  <label>Herkunft <select id="db-origin">
-    <option value="source">Nur Quelldecks (Korpus)</option>
-    <option value="saved">Nur gespeicherte Studio-Decks</option>
-    <option value="all">Gespeicherte &amp; Quelldecks (gemischt)</option>
+  <input id="db-q" aria-label="Search decks" type="search" placeholder="Search deck names, IDs, platforms, and labels …" autocomplete="off">
+  <label>Origin <select id="db-origin">
+    <option value="source">Source decks only (corpus)</option>
+    <option value="saved">Saved Studio decks only</option>
+    <option value="all">Saved and source decks (mixed)</option>
   </select></label>
-  <label>Gruppe / Bracket <select id="db-cohort">
-    <option value="all">alle</option>
+  <label>Cohort / bracket <select id="db-cohort">
+    <option value="all">All</option>
     <option value="bracket:1">Bracket 1</option>
     <option value="bracket:2">Bracket 2</option>
     <option value="bracket:3">Bracket 3</option>
     <option value="bracket:4">Bracket 4</option>
     <option value="bracket:5">Bracket 5 (cEDH)</option>
     <option value="tuned">Brackets 4 + 5 (Tuned)</option>
-    <option value="turnier_cedh">Turnier / cEDH</option>
+    <option value="turnier_cedh">Tournament / cEDH</option>
   </select></label>
-  <input id="db-label" aria-label="Archetyp-Marke oder Tag" type="search" placeholder="Archetyp-Marke / Tag" autocomplete="off">
-  <input id="db-must-in" aria-label="Karten, die das Deck enthalten muss" type="search" placeholder="Enthält Karten (Komma-getrennt, z. B. Koma)" autocomplete="off">
-  <input id="db-must-out" aria-label="Karten, die das Deck nicht enthalten darf" type="search" placeholder="Ohne Karten (Komma-getrennt)" autocomplete="off">
-  <label title="Blendet in der Kookkurrenz-Auswertung auch Karten ein, die nicht in deiner Sammlung sind."><input id="db-unowned" type="checkbox"> Karten außerhalb der Sammlung zeigen</label>
-  <button id="db-apply" type="button" class="primary">Filtern</button>
-  <button id="db-reset" type="button">Zurücksetzen</button>
+  <input id="db-label" aria-label="Archetype label or tag" type="search" placeholder="Archetype label / tag" autocomplete="off">
+  <input id="db-must-in" aria-label="Cards the deck must contain" type="search" placeholder="Contains cards (comma-separated, e.g. Koma)" autocomplete="off">
+  <input id="db-must-out" aria-label="Cards the deck must not contain" type="search" placeholder="Excludes cards (comma-separated)" autocomplete="off">
+  <label title="Include cards not in your collection in the co-occurrence analysis."><input id="db-unowned" type="checkbox"> Show cards outside the collection</label>
+  <button id="db-apply" type="button" class="primary">Apply filters</button>
+  <button id="db-reset" type="button">Reset</button>
 </header>
 <div id="data-state"></div>
 <main class="browser">
