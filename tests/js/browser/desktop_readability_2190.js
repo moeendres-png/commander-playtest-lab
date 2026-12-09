@@ -81,7 +81,20 @@ async function inspect(page, url, width, desktop) {
   const selectedStack = await stackTab.getAttribute("aria-selected") === "true" &&
     await page.locator("#side-pane-stack").isVisible() &&
     await stackTab.evaluate(e => document.activeElement === e);
-  return { ...layout, offscreen, passHits, selectedLog, selectedStack };
+  let fixedWidthResize = null;
+  if (width === 1920 || width === 2560) {
+    const rowMetrics = () => page.evaluate(() => {
+      const row = document.querySelector(".seat:not(.own) .perm-row");
+      const card = row.querySelector(".card.perm:not(.tapped)");
+      return [parseFloat(getComputedStyle(card).width), row.querySelectorAll(".card.perm:not(.paged-out)").length, row.clientWidth];
+    });
+    const first = await rowMetrics();
+    await page.setViewportSize({ width, height: 850 });
+    const shorter = await rowMetrics();
+    await page.setViewportSize(viewport);
+    fixedWidthResize = [first, shorter, await rowMetrics()];
+  }
+  return { ...layout, offscreen, passHits, selectedLog, selectedStack, fixedWidthResize };
 }
 
 (async () => {
