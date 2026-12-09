@@ -246,6 +246,19 @@ function pairedMethodLabel(mode) {
   return "Unknown";
 }
 
+function pairedMethodIsDescriptive(mode) {
+  return mode === "estimate" || mode === "explore";
+}
+
+function pairedStopText(reason, job, descriptive) {
+  if (!descriptive) return reason || "";
+  if (reason === "BUDGET_EXHAUSTED") return "Pair budget reached";
+  if (typeof reason === "string" && reason.startsWith("DECIDED_")) {
+    return job.pairs_attempted >= job.budget_pairs ? "Pair budget reached" : "Planned stopping rule reached";
+  }
+  return reason || "";
+}
+
 function pairedVerdictInfo(res, mode) {
   if (!res) return null;
   if (mode === "estimate") return ["", "Fixed-budget estimate"];
@@ -705,7 +718,7 @@ function renderPairedSeedPairs(h, rows, ctx) {
 
 // The interim card of one look (a running series) or the partial result of a stopped one: the same
 // look figures, a different title and chance line. view: paired_series.look_interim_view or a partial.
-function renderPairedLookCard(h, view, kind, extraLines, seedRows) {
+function renderPairedLookCard(h, view, kind, extraLines, seedRows, descriptive = false) {
   const stopped = kind === "partial";
   const badge = stopped
     ? ["warn", "ungeplanter Stopp · nur beschreibend · kein Ergebnis der Serie"]
@@ -715,11 +728,13 @@ function renderPairedLookCard(h, view, kind, extraLines, seedRows) {
       h("h4", { class: "mt-0", id: stopped ? "paired-partial-title" : "paired-look-title" }, stopped ? pairedPartialTitle(view) : pairedLookTitle(view)),
       h("span", { class: `pill ${badge[0]}` }, badge[1])),
     stopped ? h("p", { class: "note note-compact" }, pairedLookTitle(view) + ": letzter geplanter Look dieser Serie.") : null,
-    h("p", { id: "paired-look-delta" }, pairedLookDeltaText(view)),
+    h("p", { id: "paired-look-delta" }, descriptive
+      ? `Delta (B − A): ${pairedPpText(view.difference_pp)} · 95% CI ${fmtCiPp(view.difference_ci95_pp)}`
+      : pairedLookDeltaText(view)),
     h("p", { class: "note note-compact", id: "paired-look-counts" }, pairedLookCountsText(view)),
-    h("p", { class: "note note-compact", id: "paired-look-sign" }, pairedLookSignText(view)),
-    h("p", { class: "note note-compact", id: "paired-look-rule" }, pairedLookRuleText(view, stopped)),
-    h("p", { class: "note note-compact", id: "paired-chance-line" }, pairedChanceLine(null, kind)),
+    descriptive ? null : h("p", { class: "note note-compact", id: "paired-look-sign" }, pairedLookSignText(view)),
+    descriptive ? null : h("p", { class: "note note-compact", id: "paired-look-rule" }, pairedLookRuleText(view, stopped)),
+    descriptive ? null : h("p", { class: "note note-compact", id: "paired-chance-line" }, pairedChanceLine(null, kind)),
     ...(extraLines || []).map((line) => h("p", { class: "note note-compact" }, line)),
     renderPairedSeedPairs(h, seedRows, view),
     h("p", { class: "note note-compact" }, "SIMULATED_RESULT (Zwischenstand, nicht zusammengezählt mit anderen Serien oder Deck-Ständen): der Stopp ist vorab durch Looks mit geplantem α-Verbrauch festgelegt; ein früherer Stopp ist nur beschreibend. Simulationsergebnisse fließen nie in die Tierliste ein (Gewicht 0)."));
@@ -743,7 +758,7 @@ function renderPairedWorkerHealth(h, health) {
 
 function renderPairedMonitor(h, job, deps) {
   const mode = job.seed_plan?.run_mode;
-  const descriptiveMethod = mode === "estimate" || mode === "explore";
+  const descriptiveMethod = pairedMethodIsDescriptive(mode);
   const isRunning = job.status === "running" || job.status === "pending";
   const isInterrupted = job.status === "interrupted";
   const statusText = isRunning
@@ -842,9 +857,9 @@ function renderPairedMonitor(h, job, deps) {
       : later > 0
         ? `Nach diesem Look wurden noch ${StudioUI.num(later, 0)} Paare gespielt; sie sind in diesem Teilergebnis nicht eingerechnet.`
         : "Nach diesem Look wurde kein weiteres Paar abgeschlossen.";
-    monitor.append(renderPairedLookCard(h, partial, "partial", [laterText], pairedPairRows(partial.pairs)));
+    monitor.append(renderPairedLookCard(h, partial, "partial", [laterText], pairedPairRows(partial.pairs), descriptiveMethod));
   } else if (look) {
-    monitor.append(renderPairedLookCard(h, look, "interim", [], null));
+    monitor.append(renderPairedLookCard(h, look, "interim", [], null, descriptiveMethod));
   } else if (stopped && !job.result) {
     monitor.append(h("p", { class: "note", id: "paired-partial-none" },
       `Kein Teilergebnis (vor dem ersten Look gestoppt, ungeplanter Stopp): unbekannt, nicht 0. Ein Teilergebnis ist der letzte geplante Look; er liegt nur im Speicher und wird nicht in die Serien-Datei geschrieben (nach einem Neustart des Servers fehlt er ebenfalls).${hasDescriptive ? " Was bis zum Stopp gespielt wurde, steht darunter (beschreibend, ungeplant)." : ""} Das ist keine Aussage über die Karten.`));
@@ -885,6 +900,7 @@ function renderPairedMonitor(h, job, deps) {
           pairsBudget,
           thresholdPp: Number(job.threshold_pp) || 0,
           result: job.result || interim,
+          descriptive: descriptiveMethod,
         })
         : null,
       formatConditionsLine(job.conditions || {
@@ -920,7 +936,7 @@ function renderPairedMonitor(h, job, deps) {
         h("h4", { class: "mt-0" }, descriptiveMethod ? "Paired result (A vs. B)" : "Sequentielles Paar-Ergebnis (A vs. B)"),
         vInfo ? h("span", { class: `pill ${vInfo[0]}` }, vInfo[1]) : null,
         descriptiveMethod ? null : h("span", { class: `pill ${truthFlag[0]}`, id: "paired-truth-flag" }, truthFlag[1])),
-      h("p", { class: "note" }, res.stop_reason || ""),
+      h("p", { class: "note" }, pairedStopText(res.stop_reason, job, descriptiveMethod)),
       descriptiveMethod ? null : h("p", { class: "note", id: "paired-chance-line" }, pairedChanceLine(res, "final")),
       !descriptiveMethod && res.stop_reason === "BUDGET_EXHAUSTED" ? h("p", { class: "note", id: "paired-not-decided" }, notDecidedText(res)) : null,
       h("p", { class: "note note-compact conditions-line", id: "paired-result-conditions" }, formatConditionsLine(res.conditions || job.conditions || {
@@ -935,8 +951,8 @@ function renderPairedMonitor(h, job, deps) {
         h("div", {}, h("span", { class: "muted" }, "Varianten-Siegrate (B): "), h("b", {}, fmtRatePct(res.variant_rate))),
         h("div", {}, h("span", { class: "muted" }, "Differenz (B − A): "), h("b", {}, fmtPp(res.difference_pp))),
         h("div", {}, h("span", { class: "muted" }, "95 %-CI (Cluster): "), h("b", {}, fmtCiPp(res.difference_ci95_pp))),
-        h("div", {}, h("span", { class: "muted" }, `Look-CI (${res.decision_level_pct !== null && res.decision_level_pct !== undefined ? StudioUI.numFlex(res.decision_level_pct, 4) : "–"} %): `), h("b", {}, fmtCiPp(res.decision_ci_pp))),
-        h("div", {}, h("span", { class: "muted" }, "Sign-Test p / Diskordant: "), h("b", {}, `${pVal} (${StudioUI.num(res.variant_only_wins, 0)}B : ${StudioUI.num(res.baseline_only_wins, 0)}A · ${StudioUI.num(res.tied_pairs, 0)} gleich)`)),
+        descriptiveMethod ? null : h("div", {}, h("span", { class: "muted" }, `Look-CI (${res.decision_level_pct !== null && res.decision_level_pct !== undefined ? StudioUI.numFlex(res.decision_level_pct, 4) : "–"} %): `), h("b", {}, fmtCiPp(res.decision_ci_pp))),
+        descriptiveMethod ? null : h("div", {}, h("span", { class: "muted" }, "Sign-Test p / Diskordant: "), h("b", {}, `${pVal} (${StudioUI.num(res.variant_only_wins, 0)}B : ${StudioUI.num(res.baseline_only_wins, 0)}A · ${StudioUI.num(res.tied_pairs, 0)} gleich)`)),
         h("div", {}, h("span", { class: "muted" }, "Paare fertig / zensiert: "), h("b", {}, `${StudioUI.num(res.pairs_completed, 0)} / ${StudioUI.num(res.pairs_censored, 0)}`)),
         res.baseline_reuse && res.baseline_reuse.reused_count > 0
           ? h("div", {}, h("span", { class: "muted" }, "Basis-Wiederverwendung (#1589): "), h("b", {}, `${StudioUI.num(res.baseline_reuse.reused_count, 0)} / ${StudioUI.num(res.baseline_reuse.total_base_games, 0)} übernommen · Gegenprobe ${StudioUI.num(res.baseline_reuse.spot_checks_verified, 0)} / ${StudioUI.num(res.baseline_reuse.spot_checks_planned ?? res.baseline_reuse.spot_checks_verified, 0)} identisch`))
@@ -1403,7 +1419,7 @@ function renderPairedProgressCurve(h, points, opts) {
   const pts = Array.isArray(points) ? points.filter((p) => p && typeof p.pair === "number" && typeof p.difference_pp === "number") : [];
   const budget = Math.max(1, Number(cfg.pairsBudget) || (pts.length ? pts[pts.length - 1].pair : 1));
   const done = Number.isFinite(Number(cfg.pairsDone)) ? Number(cfg.pairsDone) : (pts.length ? pts[pts.length - 1].pair : 0);
-  const stateLabel = progressStateLabel(cfg.result, done, budget);
+  const stateLabel = cfg.descriptive ? "Descriptive" : progressStateLabel(cfg.result, done, budget);
   const threshold = Number(cfg.thresholdPp) || 0;
   const w = 360;
   const height = 110;

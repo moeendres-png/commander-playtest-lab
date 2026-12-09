@@ -1155,6 +1155,7 @@ class PairedSeriesJob:
         slot_alignment: SlotAlignment | None = None,
         purpose: str = "unspecified",
         run_mode: run_modes.RunMode | None = None,
+        stop_rule: run_modes.StopRule | None = None,
         player_count: int | None = None,
         opponent_ids: Sequence[str] | None = None,
         raw_slot_alignment: dict[str, object] | None = None,
@@ -1216,7 +1217,7 @@ class PairedSeriesJob:
             **(
                 {
                     "run_mode": run_mode,
-                    "stop_rule": run_modes.RUN_MODE_PRESETS[run_mode]["stop_rule"],
+                    "stop_rule": stop_rule or run_modes.RUN_MODE_PRESETS[run_mode]["stop_rule"],
                 }
                 if run_mode
                 else {}
@@ -1800,6 +1801,33 @@ def _paired_id_in_use(claims: Path, series_id: str) -> bool:
     ).exists()
 
 
+def _seed_plan_with_linked_method(
+    seed_plan: dict[str, object], data_folder: Path | None, raw: Mapping[str, object]
+) -> dict[str, object]:
+    """Recover a missing method from the immutable, verified experiment plan."""
+    link = raw.get("experiment")
+    if seed_plan.get("run_mode") is not None or data_folder is None or not isinstance(link, dict):
+        return seed_plan
+
+    from .deck_series import EXPERIMENT_ID_PATTERN, plan_intact, plan_record
+
+    experiment_id = link.get("experiment_id")
+    if not isinstance(experiment_id, str) or not EXPERIMENT_ID_PATTERN.fullmatch(experiment_id):
+        return seed_plan
+    record = plan_record(data_folder, experiment_id)
+    if record is None or not plan_intact(record, raw):
+        return seed_plan
+    plan = record.get("plan")
+    if not isinstance(plan, dict):
+        return seed_plan
+    mode = run_modes.infer_run_mode(
+        run_mode=plan.get("run_mode"), purpose=plan.get("purpose"), stop_rule=plan.get("stop_rule")
+    )
+    if mode is None:
+        return seed_plan
+    return {**seed_plan, "run_mode": mode, "stop_rule": plan.get("stop_rule")}
+
+
 class PairedSeriesManager:
     """Thread-safe registry for background paired overnight comparison jobs."""
 
@@ -1828,6 +1856,7 @@ class PairedSeriesManager:
         play_override: paired_comparison.PairPlayer | None = None,
         purpose: str = "unspecified",
         run_mode: run_modes.RunMode | None = None,
+        stop_rule: run_modes.StopRule | None = None,
         allow_unreleased_seats: bool = False,
         experiment: Mapping[str, object] | None = None,
         table_size: int | None = None,
@@ -1841,7 +1870,8 @@ class PairedSeriesManager:
         by id. Without it a preset seats its four-seat table as before. With explicit
         ``opponent_ids`` it must match their count. The seat lock applies in every case."""
         data_path = Path(data_folder).resolve()
-        if run_mode is not None:
+        # For an indexed experiment, the validated plan owns its purpose and schedule.
+        if run_mode is not None and experiment is None:
             preset = run_modes.RUN_MODE_PRESETS[run_mode]
             purpose = str(preset["purpose"])
             if preset["stop_rule"] == "fixed_n":
@@ -2016,6 +2046,7 @@ class PairedSeriesManager:
                 slot_alignment=alignment,
                 purpose=purpose,
                 run_mode=run_mode,
+                stop_rule=stop_rule,
                 player_count=table_size,
                 opponent_ids=opponent_ids,
                 experiment=experiment,
@@ -2158,6 +2189,9 @@ class PairedSeriesManager:
         cls, raw: dict[str, object], target_folder: Path | None = None
     ) -> dict[str, object]:
         out = dict(raw)
+        seed_plan = raw.get("seed_plan")
+        if isinstance(seed_plan, dict):
+            out["seed_plan"] = _seed_plan_with_linked_method(seed_plan, target_folder, raw)
         status = out.get("status")
         if status in {"running", "pending"}:
             sid = out.get("series_id")
@@ -2361,12 +2395,16 @@ class PairedSeriesManager:
             seed_plan = raw.get("seed_plan")
             if not isinstance(seed_plan, dict):
                 raise ValueError(f"seed_plan fehlt in Serie {safe_id} (nicht fortsetzbar)")
+            seed_plan = _seed_plan_with_linked_method(seed_plan, target_folder, raw)
             recorded_mode = seed_plan.get("run_mode")
             if recorded_mode is not None and (
                 not isinstance(recorded_mode, str)
                 or recorded_mode not in run_modes.RUN_MODE_PRESETS
             ):
                 raise ValueError(f"Unknown recorded method for series {safe_id}")
+            recorded_stop_rule = seed_plan.get("stop_rule")
+            if recorded_stop_rule not in (None, "fixed_n", "obf_looks"):
+                raise ValueError(f"Unknown recorded stop rule for series {safe_id}")
             first_seed = seed_plan.get("first_seed")
             seeds_planned = seed_plan.get("seeds_planned")
             if type(first_seed) is not int or type(seeds_planned) is not int or seeds_planned < 1:
@@ -2488,6 +2526,7 @@ class PairedSeriesManager:
                 raw_slot_alignment=raw_alignment,
                 purpose=str(seed_plan.get("purpose") or "unspecified"),
                 run_mode=cast(run_modes.RunMode | None, recorded_mode),
+                stop_rule=recorded_stop_rule,
                 player_count=1 + len(opponents),
                 opponent_ids=opp_ids,
                 created_at=str(raw.get("created_at")) if raw.get("created_at") else None,

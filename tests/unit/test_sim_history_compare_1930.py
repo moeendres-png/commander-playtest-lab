@@ -121,3 +121,32 @@ def test_index_html_loads_run_compare_before_paired() -> None:
     assert html.index('src="run_compare.js"') < html.index('src="paired.js"')
     data = json.loads((REPO_ROOT / "tests/pytest_shard_weights.json").read_text(encoding="utf-8"))
     assert "tests/unit/test_sim_history_compare_1930.py" in data["files"]
+
+
+def test_descriptive_runs_use_descriptive_intervals_without_a_verdict() -> None:
+    script = """
+    const cmp = require('./src/commander_lab/studio/static/run_compare.js');
+    const mission = require('./src/commander_lab/studio/static/missioncontrol.js');
+    const result = {
+      answer: 'ABOVE', difference_pp: 20, decision_ci_pp: [15, 30],
+      difference_ci95_pp: [7, 42], answered: true,
+    };
+    const out = {};
+    for (const mode of ['decide', 'estimate', 'explore']) {
+      const job = {
+        status: 'completed', series_id: 'p-' + mode, seed_plan: {run_mode: mode}, result,
+        interim: result, interim_comparison: result,
+      };
+      const compared = cmp.extractRunSummary(job);
+      out[mode] = [
+        compared.answered, compared.ci_pp, mission.missionRecentPairedModel(job).answer,
+        mission.missionPairedDelta(job).kind,
+      ];
+    }
+    console.log(JSON.stringify(out));
+    """
+    assert json.loads(_run_node(script)) == {
+        "decide": [True, [15, 30], "ABOVE", "look"],
+        "estimate": [False, [7, 42], None, "descriptive"],
+        "explore": [False, [7, 42], None, "descriptive"],
+    }

@@ -27,7 +27,8 @@ function extractRunSummary(item) {
   const plan = src.plan || {};
   const decl = src.method_declaration || {};
   const id = src.series_id || src.experiment_id || "unbekannt";
-  const mode = src.run_mode || src.seed_plan?.run_mode || decl.badge || decl.mode || "Unknown";
+  const mode = src.run_mode || src.seed_plan?.run_mode || decl.mode || "Unknown";
+  const descriptive = decl.shows_significance === false || mode === "estimate" || mode === "explore";
   // Paired history records store table size separately from the rotation length.
   const seats = [
     src.seed_plan?.player_count,
@@ -42,9 +43,9 @@ function extractRunSummary(item) {
   const budget = src.budget_pairs ?? (r && r.pairs_planned) ?? null;
   const n = (r && r.pairs_completed) ?? src.pairs_attempted ?? null;
   const deltaPp = r && typeof r.difference_pp === "number" && Number.isFinite(r.difference_pp) ? r.difference_pp : null;
-  const ci = (r && (r.decision_ci_pp || r.difference_ci95_pp)) || null;
+  const ci = (r && (descriptive ? r.difference_ci95_pp : r.decision_ci_pp || r.difference_ci95_pp)) || null;
   const stopReason = r && r.stop_reason ? String(r.stop_reason) : "";
-  const answered = Boolean(
+  const answered = !descriptive && Boolean(
     src.answered === true ||
     (r && (r.answered === true || stopReason === "threshold" || stopReason === "answered"))
   );
@@ -61,6 +62,7 @@ function extractRunSummary(item) {
     delta_pp: deltaPp,
     ci_pp: ci,
     answered,
+    descriptive,
     lands,
   };
 }
@@ -244,7 +246,7 @@ function buildParallelCoords(items, axes, options) {
       points: pts,
       class: cls,
       "data-run-id": run.id,
-      "data-answered": run.answered ? "beantwortet" : "offen",
+      "data-answered": run.descriptive ? "Descriptive" : run.answered ? "beantwortet" : "offen",
     }, null, hFallback));
   }
   return svg;
@@ -276,7 +278,7 @@ function renderComparePanel(h, items, state, onChange) {
     }));
   const resultRowState = h("tr", {},
     h("td", {}, "CI-bereinigt"),
-    ...cmp.runs.map((r) => h("td", {}, r.answered ? "beantwortet" : "offen")));
+    ...cmp.runs.map((r) => h("td", {}, r.descriptive ? "Descriptive" : r.answered ? "beantwortet" : "offen")));
 
   const activeAxes = (state && state.axes && state.axes.length >= 2)
     ? state.axes
@@ -321,7 +323,7 @@ function renderComparePanel(h, items, state, onChange) {
     h("div", { class: "table-wrap" }, h("table", {},
       h("thead", {}, h("tr", {}, ...headerCells)),
       h("tbody", {}, ...paramRows, resultRowN, resultRowDelta, resultRowState))),
-    ...(svg ? [axisControls, ...(plotCoverage ? [plotCoverage] : []), svg, h("p", { class: "muted" }, "Parallel-Koordinaten: grün = CI-bereinigt beantwortet, offen = noch unentschieden.")] : []));
+    ...(svg ? [axisControls, ...(plotCoverage ? [plotCoverage] : []), svg, h("p", { class: "muted" }, "Green lines show answered comparisons. Estimate and Explore show descriptive intervals.")] : []));
 }
 
 const StudioRunCompare = {
