@@ -42,6 +42,9 @@ def test_wide_table_exposes_live_stack_and_readable_seats(
     assert result["offscreen"] == []
     assert result["passHits"] == ["pass-once", "pass-continue", "pass-to-my-turn"]
     assert result["selectedLog"] and result["selectedStack"]
+    first, shorter, restored = cast(list[list[int]], result["fixedWidthResize"])
+    assert first[0] == (76 if width == 2560 else 60) and first[1] > 0
+    assert first == shorter == restored
 
 
 @pytest.mark.parametrize("seats", [5, 6])
