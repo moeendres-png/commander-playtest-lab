@@ -1,16 +1,28 @@
 "use strict";
 
 const cardduelGerman = typeof StudioLocale !== "undefined" && StudioLocale.language === "de";
+const duelPercent = (...args) => {
+  const render = () => StudioUI.pct(...args);
+  return StudioUI.withWorkspacePresentation ? StudioUI.withWorkspacePresentation(render) : render();
+};
+const duelNumFlex = (...args) => {
+  const render = () => StudioUI.numFlex(...args);
+  return StudioUI.withWorkspacePresentation ? StudioUI.withWorkspacePresentation(render) : render();
+};
+const duelNum = (...args) => {
+  const render = () => StudioUI.num(...args);
+  return StudioUI.withWorkspacePresentation ? StudioUI.withWorkspacePresentation(render) : render();
+};
 // Card duel in the card window (#1404 option 3, "A oder B?"): two cards side by side with roles,
 // mana value, source-deck frequency n/N and the observed fit with the rest of the deck against
 // the group's baseline. An observation, never "better". Rendered from app.js (openCard).
 
-function duelPct(value) { return value === null || value === undefined ? (cardduelGerman ? "unbekannt" : "unknown") : StudioUI.pct(value, 1); }
+function duelPct(value) { return value === null || value === undefined ? (cardduelGerman ? "unbekannt" : "unknown") : duelPercent(value, 1); }
 
 function duelTable(h, data, deps) {
   const a = data.a, b = data.b;
-  const freq = (side) => side.decks === null ? (cardduelGerman ? `unbekannt / ${StudioUI.num(side.of, 0)}` : `unknown / ${StudioUI.num(side.of, 0)}`) : `${StudioUI.num(side.decks, 0)} / ${StudioUI.num(side.of, 0)} (${duelPct(side.share)})`;
-  const fit = (side) => side.fit === null ? (cardduelGerman ? "unbekannt (kein Quelldeck spielt die Karte)" : "unknown (no source deck plays this card)") : (cardduelGerman ? `${duelPct(side.fit)} in ${StudioUI.num(side.fit_decks, 0)} Decks` : `${duelPct(side.fit)} in ${StudioUI.num(side.fit_decks, 0)} decks`) + (side.small ? (cardduelGerman ? " · kleine Gruppe" : " · small group") : "");
+  const freq = (side) => side.decks === null ? (cardduelGerman ? `unbekannt / ${duelNum(side.of, 0)}` : `unknown / ${duelNum(side.of, 0)}`) : `${duelNum(side.decks, 0)} / ${duelNum(side.of, 0)} (${duelPct(side.share)})`;
+  const fit = (side) => side.fit === null ? (cardduelGerman ? "unbekannt (kein Quelldeck spielt die Karte)" : "unknown (no source deck plays this card)") : (cardduelGerman ? `${duelPct(side.fit)} in ${duelNum(side.fit_decks, 0)} Decks` : `${duelPct(side.fit)} in ${duelNum(side.fit_decks, 0)} decks`) + (side.small ? (cardduelGerman ? " · kleine Gruppe" : " · small group") : "");
   const roles = (side) => side.roles.length ? side.roles.map(deps.roleName).join(", ") : (cardduelGerman ? "keine Rolle bekannt" : "no known role");
   const row = (label, left, right) => h("tr", {}, h("th", { scope: "row" }, label), h("td", {}, left), h("td", {}, right));
   return h("div", { class: "table-wrap" }, h("table", { id: "duel-table" },
@@ -18,7 +30,7 @@ function duelTable(h, data, deps) {
     h("tbody", {},
       row((cardduelGerman ? "Im Deck" : "In the deck"), a.in_deck ? (cardduelGerman ? "ja" : "yes") : (cardduelGerman ? "nein" : "no"), b.in_deck ? (cardduelGerman ? "ja" : "yes") : (cardduelGerman ? "nein" : "no")),
       row((cardduelGerman ? "Typ" : "Type"), deps.groupName(a.group), deps.groupName(b.group)),
-      row((cardduelGerman ? "Manawert" : "Mana value"), a.mana_value === null ? (cardduelGerman ? "unbekannt" : "unknown") : StudioUI.numFlex(a.mana_value, 2), b.mana_value === null ? (cardduelGerman ? "unbekannt" : "unknown") : StudioUI.numFlex(b.mana_value, 2)),
+      row((cardduelGerman ? "Manawert" : "Mana value"), a.mana_value === null ? (cardduelGerman ? "unbekannt" : "unknown") : duelNumFlex(a.mana_value, 2), b.mana_value === null ? (cardduelGerman ? "unbekannt" : "unknown") : duelNumFlex(b.mana_value, 2)),
       row((cardduelGerman ? "Rollen" : "Roles"), roles(a), roles(b)),
       row((cardduelGerman ? "Spielen sie (Quelldecks)" : "Usage in source decks"), freq(a), freq(b)),
       row((cardduelGerman ? "Passung zu deinen übrigen Karten" : "Fit with your other cards"), fit(a), fit(b)))));
@@ -56,7 +68,7 @@ function renderDuelBox(into, card, deps) {
       if (mine !== request) return;
       out.replaceChildren(
         duelTable(h, data, deps),
-        h("p", { class: "note" }, (cardduelGerman ? `Grundwert: Ø ${duelPct(data.baseline)} deiner ${StudioUI.num(data.other_cards, 0)} übrigen Karten je Quelldeck in „${deps.cohortLabel()}“ (${StudioUI.num(data.cohort.decks, 0)} Decks${data.cohort.small ? ", kleine Gruppe" : ""}).` : `Baseline: an average of ${duelPct(data.baseline)} deiner ${StudioUI.num(data.other_cards, 0)} of your other cards per source deck in “${deps.cohortLabel()}” (${StudioUI.num(data.cohort.decks, 0)} decks${data.cohort.small ? ", small group" : ""}).`) + (data.shared_roles.length ? (cardduelGerman ? ` Gemeinsame Rollen: ${data.shared_roles.map(deps.roleName).join(", ")}.` : ` Shared roles: ${data.shared_roles.map(deps.roleName).join(", ")}.`) : (cardduelGerman ? " Keine gemeinsame Rolle." : " No shared roles."))),
+        h("p", { class: "note" }, (cardduelGerman ? `Grundwert: Ø ${duelPct(data.baseline)} deiner ${duelNum(data.other_cards, 0)} übrigen Karten je Quelldeck in „${deps.cohortLabel()}“ (${duelNum(data.cohort.decks, 0)} Decks${data.cohort.small ? ", kleine Gruppe" : ""}).` : `Baseline: an average of ${duelPct(data.baseline)} of ${duelNum(data.other_cards, 0)} other cards per source deck in “${deps.cohortLabel()}” (${duelNum(data.cohort.decks, 0)} decks${data.cohort.small ? ", small group" : ""}).`) + (data.shared_roles.length ? (cardduelGerman ? ` Gemeinsame Rollen: ${data.shared_roles.map(deps.roleName).join(", ")}.` : ` Shared roles: ${data.shared_roles.map(deps.roleName).join(", ")}.`) : (cardduelGerman ? " Keine gemeinsame Rolle." : " No shared roles."))),
         h("p", { class: "note" }, "These are observations, not a judgment of which card is better. Fit is the average share of your other cards (excluding the two compared cards, commanders, and basic lands) played in source decks containing the card. The baseline uses all source decks in the group."));
     } catch (error) {
       if (mine !== request) return;
