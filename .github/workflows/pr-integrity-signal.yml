@@ -1,0 +1,25 @@
+name: PR Integrity Signal
+
+# Signal only. This workflow exists so that a completed run with
+# GitHub-generated metadata (the PR association and the exact head SHA) is
+# available for the trusted integrity validators, which start from this
+# run via workflow_run. Their definitions live on the default branch, so a
+# pull request can never change the code that validates it.
+#
+# The job runs nothing but a constant echo: no checkout, no secrets, no
+# step input taken from the pull request. The token gets no permissions
+# at all.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions: {}
+
+jobs:
+  pr-integrity-signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Emit the integrity signal
+        run: echo "pr-integrity-signal"
