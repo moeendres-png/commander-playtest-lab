@@ -9,6 +9,8 @@
 const StudioKartenverstaendnis = (() => {
   const english = () => typeof StudioUI !== "undefined" && (StudioUI.workspacePageEnglish?.() ?? StudioUI.workspaceEnglish?.()) === true;
   const t = (en, de) => (english() ? en : de);
+  const workspace = render => typeof StudioUI !== "undefined" && StudioUI.withWorkspacePresentation
+    ? StudioUI.withWorkspacePresentation(render) : render();
   const title = () => t("Card understanding (model judgment)", NAME);
   const titleV4 = () => t("Card understanding v4.1 (model judgment)", "Kartenverständnis v4.1 (Modellurteil)");
   const unknown = () => t("unknown", UNKNOWN);
