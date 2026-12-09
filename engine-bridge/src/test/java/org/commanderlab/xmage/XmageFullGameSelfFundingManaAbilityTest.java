@@ -89,6 +89,59 @@ class XmageFullGameSelfFundingManaAbilityTest {
                         + "other: " + s.labels());
     }
 
+    /**
+     * #2125: cancelling the inner activation is not a cancellation of the
+     * surrounding payment. XMage rolls back the inner activation and asks the
+     * same player for another way to pay.
+     */
+    @Test
+    void cancellingNestedManaPaymentReturnsToTheOuterPayment() {
+        XmageMultiplayerScenario s = scenario("issue2125-nested-cancel", 2);
+
+        s.submit(labelled(s, MASCOT));
+        assertEquals("mana_payment", s.decisionClass());
+        s.submit(labelled(s, MASCOT));
+        assertEquals("mana_payment", s.decisionClass());
+        s.submit(labelled(s, "Cancel mana payment"));
+
+        assertTrue(s.session.pendingDecisionPayload().get("failure").isJsonNull(),
+                "cancelling the inner payment must not fail the game");
+        assertEquals("mana_payment", s.decisionClass());
+        assertEquals("P1", s.actor());
+        assertEquals(1, s.labels().stream().filter(label -> label.startsWith(MASCOT)).count(),
+                "only the inner activation was rolled back");
+        assertEquals(0, s.seats.get("P1").getManaPool().get(ManaType.GREEN));
+        assertEquals(0, s.seats.get("P1").getManaPool().get(ManaType.BLUE));
+
+        s.submit(labelled(s, FOREST));
+        if ("mana_payment".equals(s.decisionClass())) {
+            s.submit(labelled(s, "Spend green"));
+        }
+        assertEquals("choice", s.decisionClass());
+        s.submit(labelled(s, "Blue"));
+        assertTrue(s.session.pendingDecisionPayload().get("failure").isJsonNull());
+        assertEquals("priority", s.decisionClass());
+        assertEquals(1, s.seats.get("P1").getManaPool().get(ManaType.BLUE));
+    }
+
+    /** Cancelling the restored outer prompt still cancels that activation. */
+    @Test
+    void cancellingOuterPaymentAfterNestedCancellationReturnsPriority() {
+        XmageMultiplayerScenario s = scenario("issue2125-outer-cancel", 2);
+
+        s.submit(labelled(s, MASCOT));
+        s.submit(labelled(s, MASCOT));
+        s.submit(labelled(s, "Cancel mana payment"));
+        assertEquals("mana_payment", s.decisionClass());
+        s.submit(labelled(s, "Cancel mana payment"));
+
+        assertTrue(s.session.pendingDecisionPayload().get("failure").isJsonNull());
+        assertEquals("priority", s.decisionClass());
+        assertEquals("P1", s.actor());
+        assertEquals(2, s.labels().stream().filter(label -> label.startsWith(MASCOT)).count());
+        assertEquals(0, s.seats.get("P1").getManaPool().get(ManaType.BLUE));
+    }
+
     /** The guard is narrow: only keys recorded as in flight are excluded. */
     @Test
     void onlyAbilitiesBeingPaidAreExcluded() {
