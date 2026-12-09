@@ -464,6 +464,7 @@ def _tierliste_prelude() -> str:
     lines = js.splitlines()
     nf_line = next(line for line in lines if line.startswith("const nf = "))
     head_line = next(line for line in lines if line.startswith("const plainHead = "))
+    locale = js[js.index("const tierIsGerman") : js.index("const COMMANDER")]
     constants = js[js.index("const UNDERSTANDING_NAME") : js.index("const SORTS = [")]
     cells = js[js.index("function strengthItem(card)") : js.index("function datenlageCell(card)")]
     block = js[js.index("// ---------- rank bands (WP-6") : js.index("// ---------- pool view")]
@@ -502,6 +503,7 @@ const setup = (cards, field) => {
         + "\n"
         + head_line
         + "\n"
+        + locale
         + constants
         + "\n"
         + cells
