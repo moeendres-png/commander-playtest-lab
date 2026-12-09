@@ -160,7 +160,7 @@ console.log(JSON.stringify({{
     assert result["notArray"] == {"country": "DE", "languages": ["EN", "DE"], "condition": "EX"}
 
 
-_VIEW_SCRIPT = r"""
+_VIEW_DOM = r"""
 const W = require('./wishlist.js');
 function h(tag, props, ...children) {
   const el = { tag, props: props || {}, children: [] };
@@ -170,6 +170,11 @@ function h(tag, props, ...children) {
 }
 const text = (el) => (el === null || el === undefined || el === false) ? '' : typeof el !== 'object' ? String(el) : el.children.map(text).join(' ');
 const all = (el, out = []) => { if (el && typeof el === 'object') { out.push(el); el.children.forEach((c) => all(c, out)); } return out; };
+"""
+
+_VIEW_SCRIPT = (
+    _VIEW_DOM
+    + r"""
 const missing = [
   { card_id: 'e', name: 'Entered Walker', missing: 1 },
   { card_id: 's', name: 'Stale Key', missing: 1 },
@@ -230,6 +235,7 @@ console.log(JSON.stringify({
   saved,
 }));
 """
+)
 
 
 def test_the_view_uses_entered_then_guide_then_approximation_and_never_a_stale_entry() -> None:
@@ -688,3 +694,35 @@ def test_budgeted_purchase_subtotal_counts_visible_rows_out_of_all_rows() -> Non
     assert "Showing 2 of 7 card rows" in matched and "3,50 €" in matched
     assert "Showing 0 of 7 card rows" in empty and "unbekannt" in empty
     assert "Showing" not in unfiltered and "30,00 €" in unfiltered
+
+
+def test_budget_edits_update_one_persistent_polite_status() -> None:
+    result = _node(
+        _VIEW_DOM
+        + r"""
+const missing = ['A', 'B', 'C'].map((name) => ({card_id: name, name, missing: 1}));
+const cards = [
+  {card_id: 'A', status: 'value', eur_cents: 200},
+  {card_id: 'B', status: 'value', eur_cents: 1200},
+  {card_id: 'C', status: 'unknown'},
+];
+const view = W.tamPurchaseView(h, {cards}, missing, {});
+const status = () => all(view).find((node) => node.props.role === 'status');
+const input = () => all(view).find((node) => node.props.id === 'tam-zukauf-budget');
+const live = status();
+const budget = input();
+const edits = ['5', '1', 'invalid', ''].map((value) => {
+  budget.props.oninput({target: {value}});
+  return {message: text(status()), stable: live === status() && budget === input()};
+});
+console.log(JSON.stringify({kind: live?.props.role, edits}));
+"""
+    )
+    assert result.get("kind") == "status"
+    assert all(edit["stable"] for edit in result["edits"])
+    assert [edit["message"] for edit in result["edits"]] == [
+        "Showing 1 of 3 card rows. Known subtotal: 2,00 €.",
+        "Showing 0 of 3 card rows. Known subtotal: unknown.",
+        "Invalid budget. Filter off. Showing 3 of 3 card rows. Known subtotal: 14,00 €.",
+        "Filter off. Showing 3 of 3 card rows. Known subtotal: 14,00 €.",
+    ]
