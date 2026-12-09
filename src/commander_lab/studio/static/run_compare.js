@@ -20,6 +20,14 @@ function cmpNum(v, digits) {
   return String(Math.round(v * factor) / factor);
 }
 
+function cmpProvenance(value) {
+  const values = (Array.isArray(value) ? value : [value]).map(
+    v => typeof v === "string" ? v.trim() : ""
+  );
+  if (!values.length || values.some(v => ["", "–", "—", "?", "unknown", "unbekannt"].includes(v.toLowerCase()))) return null;
+  return Array.from(new Set(values)).sort();
+}
+
 function extractRunSummary(item) {
   const src = item || {};
   const r = src.result || null;
@@ -38,9 +46,16 @@ function extractRunSummary(item) {
     src.table_size,
     src.table?.seats,
   ].find((count) => Number.isInteger(count) && count >= 2 && count <= 8) ?? null;
-  const policy = src.policy_version || prov.policy_version || null;
-  const pilot = src.pilot_fingerprint || prov.pilot_fingerprint || src.pilot_strategy || null;
-  const bridge = src.bridge_jar_sha256 || prov.bridge_jar_sha256 || null;
+  // Prefer provenance measured in the paired result. Explicit empty sets are unknown,
+  // not evidence that the planned or legacy scalar matches the played games.
+  const fp = r?.validity_block?.pilot_fingerprint ?? src.validity_block?.pilot_fingerprint
+    ?? src.pilot_fingerprint ?? prov.pilot_fingerprint;
+  const identities = {
+    policy: cmpProvenance(r?.decision_policies ?? src.policy_version ?? prov.policy_version),
+    pilot: cmpProvenance(typeof fp === "string" ? fp.split(",") : null),
+    bridge: cmpProvenance(r?.bridge_jar_sha256s ?? src.bridge_jar_sha256s
+      ?? src.bridge_jar_sha256 ?? prov.bridge_jar_sha256),
+  };
   const budget = src.budget_pairs ?? (r && r.pairs_planned) ?? null;
   const n = (r && r.pairs_completed) ?? src.pairs_attempted ?? null;
   const deltaPp = r && typeof r.difference_pp === "number" && Number.isFinite(r.difference_pp) ? r.difference_pp : null;
@@ -58,9 +73,10 @@ function extractRunSummary(item) {
     id: String(id),
     mode: String(mode),
     seats,
-    policy,
-    pilot,
-    bridge,
+    policy: identities.policy?.join(", ") ?? null,
+    pilot: identities.pilot?.join(", ") ?? null,
+    bridge: identities.bridge?.join(", ") ?? null,
+    mixed_provenance: Object.keys(identities).filter(key => identities[key]?.length > 1),
     budget,
     n,
     delta_pp: deltaPp,
@@ -73,7 +89,7 @@ function extractRunSummary(item) {
 
 const COMPARE_PARAM_SPECS = [
   { key: "mode", label: "Modus", incompatLabel: null },
-  { key: "seats", label: "Sitze", incompatLabel: null },
+  { key: "seats", label: "Sitze", incompatLabel: "Sitze" },
   { key: "policy", label: "Policy", incompatLabel: "Policy" },
   { key: "pilot", label: "Pilot", incompatLabel: "Pilot" },
   { key: "bridge", label: "Bridge", incompatLabel: "Bridge" },
@@ -88,35 +104,49 @@ function compareRuns(items) {
       rows: [],
       differing_params: [],
       incompatible_fields: [],
+      unknown_fields: [],
+      mixed_fields: [],
       warning: null,
     };
   }
   const differingParams = [];
   const incompatibleFields = [];
+  const unknownFields = [];
+  const mixedFields = [];
   const rows = COMPARE_PARAM_SPECS.map((spec) => {
     const values = runs.map((run) => run[spec.key]);
-    const normalized = values.map((v) => (v === null || v === undefined || v === "" ? "" : String(v)));
-    const distinct = new Set(normalized);
+    const required = spec.incompatLabel !== null;
+    // Missing required evidence gets its own warning, not a match or a measured difference.
+    const distinct = new Set((required ? values.filter(v => v !== null) : values).map(cmpText));
     const differs = distinct.size > 1;
     if (differs) {
       differingParams.push(spec.key);
-      if (spec.incompatLabel) incompatibleFields.push(spec.incompatLabel);
+      if (required) incompatibleFields.push(spec.incompatLabel);
+    }
+    if (required && values.includes(null)) unknownFields.push(spec.incompatLabel);
+    if (required && runs.some(run => run.mixed_provenance.includes(spec.key))) {
+      mixedFields.push(spec.incompatLabel);
     }
     return {
       key: spec.key,
       label: spec.label,
-      values: values.map(cmpText),
+      values: values.map(v => required && v === null ? "Unbekannt" : cmpText(v)),
       differs,
     };
   });
-  const warning = incompatibleFields.length
-    ? `nicht ohne Weiteres vergleichbar: ${incompatibleFields.join(", ")}`
-    : null;
+  const reasons = [
+    incompatibleFields.join(", "),
+    unknownFields.length ? `Unbekannt: ${unknownFields.join(", ")}` : "",
+    mixedFields.length ? `Gemischt: ${mixedFields.join(", ")}` : "",
+  ].filter(Boolean);
+  const warning = reasons.length ? `nicht ohne Weiteres vergleichbar: ${reasons.join(" · ")}` : null;
   return {
     runs,
     rows,
     differing_params: differingParams,
     incompatible_fields: incompatibleFields,
+    unknown_fields: unknownFields,
+    mixed_fields: mixedFields,
     warning,
   };
 }
