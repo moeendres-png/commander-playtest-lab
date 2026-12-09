@@ -17,8 +17,10 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import rating_v4_eval as ev
 import rating_v4_round_eval as rw
+
+# Use the exact evaluator instance that the round wrapper invokes.
+ev = rw.ev
 
 JUMP = 15.0
 
