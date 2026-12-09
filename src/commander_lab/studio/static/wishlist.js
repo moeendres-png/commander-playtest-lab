@@ -418,6 +418,7 @@ const StudioWishlist = (() => {
     state.filters = cmFilters(state.filters);
     let current = answer;
     let rows = tamPurchaseRows(missingCards, current);
+    const budgetStatus = h("p", { class: "visually-hidden", role: "status", lang: "en" });
     const results = h("div", { id: "tam-zukauf-results" });
     const source = h("div", { id: "tam-zukauf-source" });
     const filterLabel = h("p", { class: "note", id: "tam-zukauf-filter-text" });
@@ -453,9 +454,14 @@ const StudioWishlist = (() => {
       const unreadable = budgetText !== "" && !(limit > 0);
       const shown = sortTamRows(filtered.rows, state.sort);
       const summary = summarizeTamRows(shown);
+      const filterNote = unreadable ? "Invalid budget. Filter off. " : filtered.active ? "" : "Filter off. ";
+      const coverage = `Showing ${shown.length} of ${rows.length} card rows.`;
+      const subtotal = summary.sumCents === null ? "unknown" : formatEur(summary.sumCents);
+      const message = `${filterNote}${coverage} Known subtotal: ${subtotal}.`;
+      if (budgetStatus.textContent !== message) budgetStatus.replaceChildren(message);
       results.replaceChildren(
         h("p", { id: "tam-zukauf-sum" },
-          filtered.active ? `Showing ${shown.length} of ${rows.length} card rows. ` : "",
+          filtered.active ? `${coverage} ` : "",
           h("b", {}, tamSumText(summary))),
         unreadable
           ? h("p", { class: "note", id: "tam-zukauf-budget-invalid" }, `Budget „${budgetText}“ nicht lesbar (Beispiele: 10, 12,50, 1.000): Filter aus.`)
@@ -510,7 +516,7 @@ const StudioWishlist = (() => {
       h("div", { class: "actions" },
         h("label", {}, "Sortierung ", sortSelect),
         h("label", {}, "Budget je Karte (€, Höchstwert) ", budgetInput)),
-      results);
+      budgetStatus, results);
   }
   // TAM-RICHTWERT-END
 
