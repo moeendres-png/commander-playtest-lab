@@ -78,3 +78,7 @@
    - **Gezielt als Hypothese testen (Modell hoch, Owner skeptisch `D`/`F`):** `Slip Out the Back`, `Walking Atlas`, `Teyo, Lightshield Expert` — erst in einer separaten gepaarten XMage-Serie prüfen, statt sie blind gegen dein Deckgefühl einzubauen.
    - **Clue-Paket (`E2`/`E3`):** Da du `Adrix and Nev` (`A`), `Academy Manufactor` (`B`), `Bennie Bracks` (`B`), `Tangletrove Kelp` (`C`) als spielbar ansiehst, aber `Tezzeret` (`D`) und `Mechanized Production` („Wincon langweilig“) kritisch bewertest, ist **E2 (Clue-Paket schärfen, `Tezzeret` / schwache Clue-Slots tauschen)** für deinen Geschmack besonders attraktiv, bevor **E3 (Clue komplett raus)** als Makro-Vergleich läuft.
 4. **Optionaler 3-Minuten-Nachcheck (falls gewünscht):** `12` gemischte `cold_start`/`cut_zone`-Karten komplett **ohne** Nutzungs-Spalten bewerten, als erste verdeckte Vergleichsstichprobe; ein kausaler Nachweis braucht ein dafür geeignetes Vergleichsdesign.
+
+## Integration checkpoint (2026-12-09)
+
+Refs #2133, #2151, #2159 and #2160. The independent sensitivity-report test-order repair is in main at `a34a3fef4c3b488884240c43dcbda4803d6844c5`. It changes neither the calibration inputs/results nor the A8 refusal. This integration carries the completed calibration and its reviewed wording; the worksheet responses and scorer output are unchanged from the original calibration PR. The current pull request records exact-head checks separately.
