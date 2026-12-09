@@ -697,3 +697,5 @@ def test_large_play_table_fits_viewport_and_keeps_combat_info_reachable(
     assert all(source in title for source, title in zip(sources, result["chips"], strict=True))
     assert result["top"] == "Burnout Bolt"
     assert result["nextControl"] == "pass-to-my-turn"
+    if width == 1100:
+        assert result["passHitTargets"] == ["pass-once", "pass-continue", "pass-to-my-turn"]

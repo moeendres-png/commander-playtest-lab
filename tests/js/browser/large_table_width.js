@@ -24,10 +24,21 @@ async function measure(page, server, viewport) {
       }
     }
   }
+  const passHitTargets = [];
+  if (viewport.width === 1100) {
+    for (const button of await passControls.all()) {
+      await button.scrollIntoViewIfNeeded();
+      passHitTargets.push(await button.evaluate(element => {
+        const bounds = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+        return element.contains(hit) ? element.id : null;
+      }));
+    }
+  }
   await page.locator("#pass-continue").focus();
   await page.keyboard.press("Tab");
   return {
-    documentWidth, unreachable, names: await names.allTextContents(), lives: await lives.allTextContents(),
+    documentWidth, unreachable, passHitTargets, names: await names.allTextContents(), lives: await lives.allTextContents(),
     chips: await chips.evaluateAll(nodes => nodes.map(n => n.title)), top: await top.textContent(),
     nextControl: await page.evaluate(() => document.activeElement.id),
   };
