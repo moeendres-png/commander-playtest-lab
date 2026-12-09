@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
+
+from commander_lab.studio.decks import NEW_BRANCH_EXISTS_MESSAGE, STALE_PARENT_MESSAGE
 
 STATIC = Path(__file__).resolve().parents[2] / "src/commander_lab/studio/static"
 
@@ -42,6 +45,17 @@ assert.equal(StudioUI.num(1234.5, 1), "1.234,5");
 assert.equal(StudioUI.importCommandLabel("import-scryfall <Datei>"), "import-scryfall <Datei>");
 assert.match(Search.parseQuery("mv:").errors[0], /^Fehlender Wert/);
 globalThis.location.pathname = "/index.html";
+globalThis.document.documentElement.dataset.studioPane = "simulate";
+assert.equal(StudioUI.num(1234.5, 1), "1.234,5");
+assert.equal(StudioUI.num(null), "unbekannt");
+assert.equal(StudioUI.mapFailureReason("BRIDGE_TIMEOUT"), "Engine-Zeitlimit");
+assert.match(Search.parseQuery("mv:").errors[0], /^Missing value/);
+assert.equal(StudioUI.withWorkspacePresentation(()=>StudioUI.num(1234.5, 1)), "1,234.5");
+assert.throws(()=>StudioUI.withWorkspacePresentation(()=>{throw Error("test");}), /test/);
+assert.equal(StudioUI.num(1234.5, 1), "1.234,5");
+globalThis.document.documentElement.dataset.studioPane = "build";
+assert.equal(StudioUI.num(1234.5, 1), "1,234.5");
+assert.equal(StudioUI.mapFailureReason("BRIDGE_TIMEOUT"), "engine time limit");
 globalThis.document.documentElement.lang = "de";
 assert.equal(StudioUI.num(null), "unbekannt");
 """
@@ -73,3 +87,58 @@ assert.match(text, /exact revisions/);
 assert.match(text, /No finding: no saved series/);
 """
     subprocess.run([node, "-e", source, str(STATIC)], check=True)
+
+
+def test_workspace_save_conflicts_and_card_refusals_use_english_copy() -> None:
+    node = shutil.which("node")
+    assert node
+    cases = [
+        (
+            NEW_BRANCH_EXISTS_MESSAGE,
+            "This variant already exists. Choose another name or load the latest revision.",
+        ),
+        (
+            STALE_PARENT_MESSAGE,
+            "The variant changed and the draft is out of date. Load the latest revision to avoid overwriting it.",
+        ),
+        (
+            "In einem anderen Tab wurde ein neuer Stand gespeichert. Lade den aktuellen Stand, um nichts zu überschreiben.",
+            "A new revision was saved in another tab. Load the latest revision to avoid overwriting it.",
+        ),
+        (
+            "Ärger, der Drache ist nicht in deiner Sammlung.",
+            "Ärger, der Drache is not in your collection.",
+        ),
+        (
+            "Ärger, der Drache ist im Commander-Format nicht erlaubt.",
+            "Ärger, der Drache is not legal in Commander.",
+        ),
+        (
+            "Für Ärger, der Drache ist keine freie Kopie in der Sammlung.",
+            "There is no available copy of Ärger, der Drache in your collection.",
+        ),
+        (
+            "Diese Karte gehört nicht zum Kartenpool von Tam: Ärger, der Drache. Wähle eine Karte aus der Vorschlagsliste.",
+            "Outside the card pool for Tam: Ärger, der Drache. Choose a card from the suggestions.",
+        ),
+        (
+            "Diese Karte kennt das Studio nicht: Ärger, der Drache. Wähle eine Karte aus der Vorschlagsliste.",
+            "The Studio does not know these card names: Ärger, der Drache. Choose a card from the suggestions.",
+        ),
+    ]
+    source = r"""
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+globalThis.document = { documentElement: { lang: "en", dataset: {} }, addEventListener() {} };
+globalThis.location = { pathname: "/index.html" };
+const UI = new Function(fs.readFileSync(process.argv[1], "utf8") + ";return StudioUI")();
+const cases = JSON.parse(process.argv[2]);
+for (const [detail, expected] of cases) assert.equal(UI.englishError({detail}), expected);
+document.documentElement.dataset.studioPane = "simulate";
+assert.equal(UI.englishError({detail:cases[0][0]}), cases[0][1]); // explicitly English BUILD error
+assert.equal(UI.mapFailureReason("BRIDGE_TIMEOUT"), "Engine-Zeitlimit"); // SIMULATE's own error copy
+"""
+    subprocess.run(
+        [node, "-e", source, str(STATIC / "ui.js"), json.dumps(cases, ensure_ascii=False)],
+        check=True,
+    )
