@@ -470,3 +470,36 @@ def test_postgame_handles_running_and_draw_and_empty_note_error(tmp_path: Path) 
         assert draw_summary["duration_seconds"] is None
     finally:
         store.close()
+
+
+@pytest.mark.parametrize("tape_present", [True, False])
+def test_postgame_projects_recorded_damage_sources(tmp_path: Path, tape_present: bool) -> None:
+    result: dict[str, object] = {"status": "finished", "winner_seats": [0]}
+    if tape_present:
+        hit = {
+            "type": "DAMAGED_PLAYER",
+            "source_name": "Grizzly Bears",
+            "target_player": "P2",
+            "player_player": "P2",
+            "combat": True,
+            "amount": 2,
+        }
+        result["event_log"] = [
+            hit,
+            {**hit, "amount": 3},
+            {**hit, "target_player": "P1", "source_name": None, "combat": False},
+            {**hit, "type": "LIFE_LOST", "amount": 20},
+            {**hit, "type": "DAMAGED_PERMANENT", "amount": 20},
+        ]
+    _write_log(
+        tmp_path, "damage", header=_played_header(), frames=_sample_played_frames(), result=result
+    )
+    summary = postgame.summarize_game_for_postgame(tmp_path, "damage")
+    assert summary["recorded_damage"] == (
+        [
+            {"seat": 0, "source": None, "combat": False, "amount": 2, "events": 1},
+            {"seat": 1, "source": "Grizzly Bears", "combat": True, "amount": 5, "events": 2},
+        ]
+        if tape_present
+        else None
+    )

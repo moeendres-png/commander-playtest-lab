@@ -30,6 +30,7 @@ and bridge are fit for this; it is never edited.
 | `STUDIO_TAM_PREISE.md` | Owner guide to the TAM purchase prices (#1637): entered Cardmarket prices, the Cardmarket price guide download, the Scryfall approximation, spot check |
 | `STUDIO_STATE_EXPORT_FORMAT.md` | Export format `studio-user-state-1` of the Studio user state: backup, migration path, round-trip check (#1668) |
 | [Studio comparison regression evidence](analysis-reports/studio_large_table_compare_2149_20261209.md) | Dated large-table comparison audit and handoff (Refs #2149) |
+| [PLAY recorded damage evidence](analysis-reports/studio_recorded_damage_2167_20261209.md) | Archived damage-tape coverage and postgame projection (Refs #2167) |
 | `STUDIO_BRIDGE_GATE_TOOLING.md` | Bridge and gate tooling used by the Studio, with the fixed reference set of the Studio bridge gate |
 | `CURRENT_EXECUTION_AUTHORITY.md` | Who runs what, at which effort (with `AGENTS.md` §6–§8) |
 | `CI_WHICH_CHECK_RUNS_WHEN.md`, `CI_GATES_IMPROVEMENT_PLAN_20261112.md` | Which check starts when; open CI points |

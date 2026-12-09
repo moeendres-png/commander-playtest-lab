@@ -231,6 +231,7 @@ const playedSummary = () => ({
   human_clicks: 3,
   duration_seconds: 125.0,
   total_turns: 4,
+  recorded_damage: [{ seat: 1, source: "Grizzly Bears", combat: true, amount: 5, events: 2 }],
   notes: [...notesStore],
 });
 
@@ -336,6 +337,8 @@ const page = make(document, window, window.location, { replaceState() {} }, fetc
   assert.ok(text.includes('Drawn'));
   assert.ok(text.includes('Cast'));
   assert.ok(text.includes('Left in hand'));
+  assert.ok(text.includes('Recorded damage to players'));
+  assert.ok(text.includes('Seat 2Grizzly BearsCombat52'));
   assert.ok(text.includes('Kam zu spaet'));
 
   const links = sheet.querySelectorAll('a');
