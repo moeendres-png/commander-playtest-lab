@@ -55,7 +55,7 @@ from . import (
 )
 from .card_outcomes import pilot_identity, wilson_unrounded
 from .decks import RevisionCard, lab_snapshot, list_rows, resolve_repo_baseline_cards
-from .experiment_plan import EXPERIMENT_ID_PATTERN, plan_intact, plan_record
+from .experiment_plan import seed_plan_with_linked_method
 from .games import games_folder
 from .launch import (
     MAX_SEATS,
@@ -1802,31 +1802,6 @@ def _paired_id_in_use(claims: Path, series_id: str) -> bool:
     ).exists()
 
 
-def _seed_plan_with_linked_method(
-    seed_plan: dict[str, object], data_folder: Path | None, raw: Mapping[str, object]
-) -> dict[str, object]:
-    """Recover a missing method from the immutable, verified experiment plan."""
-    link = raw.get("experiment")
-    if seed_plan.get("run_mode") is not None or data_folder is None or not isinstance(link, dict):
-        return seed_plan
-
-    experiment_id = link.get("experiment_id")
-    if not isinstance(experiment_id, str) or not EXPERIMENT_ID_PATTERN.fullmatch(experiment_id):
-        return seed_plan
-    record = plan_record(data_folder, experiment_id)
-    if record is None or not plan_intact(record, raw):
-        return seed_plan
-    plan = record.get("plan")
-    if not isinstance(plan, dict):
-        return seed_plan
-    mode = run_modes.infer_run_mode(
-        run_mode=plan.get("run_mode"), purpose=plan.get("purpose"), stop_rule=plan.get("stop_rule")
-    )
-    if mode is None:
-        return seed_plan
-    return {**seed_plan, "run_mode": mode, "stop_rule": plan.get("stop_rule")}
-
-
 class PairedSeriesManager:
     """Thread-safe registry for background paired overnight comparison jobs."""
 
@@ -2190,7 +2165,7 @@ class PairedSeriesManager:
         out = dict(raw)
         seed_plan = raw.get("seed_plan")
         if isinstance(seed_plan, dict):
-            out["seed_plan"] = _seed_plan_with_linked_method(seed_plan, target_folder, raw)
+            out["seed_plan"] = seed_plan_with_linked_method(seed_plan, target_folder, raw)
         status = out.get("status")
         if status in {"running", "pending"}:
             sid = out.get("series_id")
@@ -2394,7 +2369,7 @@ class PairedSeriesManager:
             seed_plan = raw.get("seed_plan")
             if not isinstance(seed_plan, dict):
                 raise ValueError(f"seed_plan fehlt in Serie {safe_id} (nicht fortsetzbar)")
-            seed_plan = _seed_plan_with_linked_method(seed_plan, target_folder, raw)
+            seed_plan = seed_plan_with_linked_method(seed_plan, target_folder, raw)
             recorded_mode = seed_plan.get("run_mode")
             if recorded_mode is not None and (
                 not isinstance(recorded_mode, str)
