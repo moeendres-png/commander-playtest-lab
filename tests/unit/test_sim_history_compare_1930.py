@@ -99,8 +99,8 @@ def test_parallel_coordinates_svg_with_three_runs_and_selectable_axes() -> None:
       return el;
     }
     const runs = [
-      { series_id: 'a', lands: 36, table_size: 4, policy_version: 'v1', budget_pairs: 40, result: { difference_pp: 3.1, stop_reason: 'threshold' } },
-      { series_id: 'b', lands: 38, table_size: 4, policy_version: 'v1', budget_pairs: 40, result: { difference_pp: 5.4, stop_reason: 'threshold' } },
+      { series_id: 'a', run_mode: 'decide', lands: 36, table_size: 4, policy_version: 'v1', budget_pairs: 40, result: { difference_pp: 3.1, stop_reason: 'threshold' } },
+      { series_id: 'b', run_mode: 'decide', lands: 38, table_size: 4, policy_version: 'v1', budget_pairs: 40, result: { difference_pp: 5.4, stop_reason: 'threshold' } },
       { series_id: 'c', lands: 40, table_size: 6, policy_version: 'v2', budget_pairs: 40, result: { difference_pp: -1.0, stop_reason: 'budget' } }
     ];
     const svg = cmp.buildParallelCoords(runs, ['lands', 'seats', 'policy', 'delta_pp'], { h });
@@ -132,23 +132,25 @@ def test_descriptive_runs_use_descriptive_intervals_without_a_verdict() -> None:
       difference_ci95_pp: [7, 42], answered: true,
     };
     const out = {};
-    for (const mode of ['decide', 'estimate', 'explore']) {
+    for (const mode of ['decide', 'estimate', 'explore', 'unknown']) {
       const job = {
-        status: 'completed', series_id: 'p-' + mode, seed_plan: {run_mode: mode}, result,
-        interim: result, interim_comparison: result,
+        status: 'completed', series_id: 'p-' + mode, seed_plan: mode === 'unknown' ? {purpose: 'confirmation'} : {run_mode: mode}, result,
+        interim: result, interim_comparison: mode === 'unknown' ? null : result,
       };
       const compared = cmp.extractRunSummary(job);
+      const live = mission.missionPairedDelta(job);
       out[mode] = [
         compared.answered, compared.ci_pp, mission.missionRecentPairedModel(job).answer,
-        mission.missionPairedDelta(job).kind,
+        live.kind, live.intervalPp,
       ];
     }
     console.log(JSON.stringify(out));
     """
     assert json.loads(_run_node(script)) == {
-        "decide": [True, [15, 30], "ABOVE", "look"],
-        "estimate": [False, [7, 42], None, "descriptive"],
-        "explore": [False, [7, 42], None, "descriptive"],
+        "decide": [True, [15, 30], "ABOVE", "look", [15, 30]],
+        "estimate": [False, [7, 42], None, "descriptive", [7, 42]],
+        "explore": [False, [7, 42], None, "descriptive", [7, 42]],
+        "unknown": [False, [7, 42], None, "descriptive", [7, 42]],
     }
 
 
@@ -195,7 +197,7 @@ def test_compare_draws_answered_lines_for_canonical_decide_results_only() -> Non
         ["below", "decide", True, [-30, -15], "compare-line-answered"],
         ["exhausted", "decide", False, [15, 30], "compare-line-open"],
         ["incomplete", "decide", False, [15, 30], "compare-line-open"],
-        ["unknown", "Unknown", False, [15, 30], "compare-line-open"],
+        ["unknown", "Unknown", False, [7, 42], "compare-line-open"],
         ["estimate", "estimate", False, [7, 42], "compare-line-open"],
         ["explore", "explore", False, [7, 42], "compare-line-open"],
     ]
