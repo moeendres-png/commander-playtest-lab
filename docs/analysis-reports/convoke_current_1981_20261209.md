@@ -18,7 +18,7 @@ Refs #1981, #1979 and #1528. Owner directed a new run on current main, and closu
 | V40 arm | 4 | 8 | 30 |
 | Total (4 completed pairs, 22,480 decisions overall) | 8 | 29 | 215 |
 
-**0/215** options absent from the deciding actor's battlefield; **0/215** already tapped, ID-encoding mismatches or name mismatches; **0/29** unverifiable decisions. No current symptom reproduced within this seed/rotation under the tested pin, bridge and deck composition. This covers the bridge's observed options and same-frame public projection; not an independent native eligibility-set completeness proof, universal no-defect proof, land-count result or qualification.
+**0/215** options absent from the deciding actor's battlefield, already tapped or with inconsistent option/metadata IDs. No name mismatch for face-up options; face-down names were not tested. **0/29** unverifiable decisions for the battlefield comparison. No current symptom reproduced within this seed/rotation under the tested pin, bridge and deck composition. This covers the bridge's observed options and same-frame public projection; not an independent native eligibility-set completeness proof, universal no-defect proof, land-count result or qualification.
 
 Historical I168: **UNKNOWN / NOT_RUN**. Original plan and artifacts were not found in accessible locations. Section 5 establishes that the original sample did not create its key; an ordinal from the new diagnostic cannot identify that case. #1524's distinct prior 104-decision corpus is not this run.
 
