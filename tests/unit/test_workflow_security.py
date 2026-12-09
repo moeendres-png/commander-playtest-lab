@@ -144,6 +144,7 @@ def _trusted_validator_contract_violations(workflow: dict) -> list[str]:
             and "scripts/fetch_candidate_head.py" in run
             and "--mode fetch" in run
             and "--mode recheck" in run
+            and run.count('--event-file "$GITHUB_EVENT_PATH"') == 2
         )
 
     if not any(_bound_step(step) for step in steps):

@@ -11,6 +11,7 @@ repository.
 from __future__ import annotations
 
 import importlib.util
+import json
 import subprocess
 from pathlib import Path
 
@@ -109,3 +110,70 @@ def test_the_verified_sha_is_the_only_stdout(
     assert captured.out == SHA + "\n"
     assert TOKEN not in captured.out
     assert TOKEN not in captured.err
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "valid",
+        "fork",
+        "empty",
+        "ambiguous",
+        "wrong_base",
+        "wrong_head",
+        "wrong_repo",
+        "wrong_event",
+        "wrong_path",
+        "not_completed",
+        "invalid_json",
+    ],
+)
+def test_only_canonical_associated_signal_can_fetch(
+    change: str, git: FakeGit, tmp_path: Path
+) -> None:
+    repo = {"id": 42}
+    pr = {"number": 2185, "head": {"sha": SHA, "repo": repo}, "base": {"ref": "main", "repo": repo}}
+    run = {
+        "event": "pull_request",
+        "repository": repo,
+        "head_repository": repo,
+        "path": ".github/workflows/pr-integrity-signal.yml",
+        "head_sha": SHA,
+        "pull_requests": [pr],
+    }
+    event = {"action": "completed", "repository": repo, "workflow_run": run}
+    if change == "fork":
+        run["head_repository"] = {"id": 99}
+    elif change == "empty":
+        run["pull_requests"] = []
+    elif change == "ambiguous":
+        run["pull_requests"].append(pr)
+    elif change == "wrong_base":
+        pr["base"]["ref"] = "topic"
+    elif change == "wrong_head":
+        pr["head"]["sha"] = MOVED_SHA
+    elif change == "wrong_repo":
+        pr["base"]["repo"] = {"id": 99}
+    elif change == "wrong_event":
+        run["event"] = "push"
+    elif change == "wrong_path":
+        run["path"] = ".github/workflows/other.yml"
+    elif change == "not_completed":
+        event["action"] = "requested"
+    path = tmp_path / "event.json"
+    path.write_text("not json" if change == "invalid_json" else json.dumps(event), encoding="utf-8")
+    for mode in ("fetch", "recheck"):
+        result = helper.main(
+            [
+                "--mode",
+                mode,
+                "--pr-number",
+                "2185",
+                "--expected-sha",
+                SHA,
+                "--event-file",
+                str(path),
+            ]
+        )
+        assert result == (0 if change == "valid" else 1)
+    assert len(git.calls) == (4 if change == "valid" else 0)

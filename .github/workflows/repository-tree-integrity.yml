@@ -12,11 +12,10 @@ on:
 permissions:
   contents: read
 
-# Every push and every PR edit (title, body, base) completes a new signal
-# run; only the newest validation per pull request can describe the tree
-# that will merge.
+# Deduplicate for a single PR revision; delayed completion for an older
+# signal must not cancel validation of a different (current) head.
 concurrency:
-  group: repository-tree-integrity-${{ github.event.workflow_run.pull_requests[0].number }}
+  group: repository-tree-integrity-${{ github.event.workflow_run.pull_requests[0].number || github.run_id }}-${{ github.event.workflow_run.head_sha || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -52,10 +51,14 @@ jobs:
           set -euo pipefail
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "no pull request is associated with the triggering run" >&2; exit 1; }
           [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "the triggering run carries no exact head SHA" >&2; exit 1; }
-          python scripts/fetch_candidate_head.py --pr-number "$PR_NUMBER" --expected-sha "$CANDIDATE_SHA" --mode fetch
+          python scripts/fetch_candidate_head.py --pr-number "$PR_NUMBER" --expected-sha "$CANDIDATE_SHA" --mode fetch --event-file "$GITHUB_EVENT_PATH"
           unset GH_TOKEN
-          python scripts/verify_repository_tree.py --head "$CANDIDATE_SHA"
-          GH_TOKEN="${{ github.token }}" python scripts/fetch_candidate_head.py --pr-number "$PR_NUMBER" --expected-sha "$CANDIDATE_SHA" --mode recheck
+          report=$(python scripts/verify_repository_tree.py --head "$CANDIDATE_SHA") || { printf '%s\n' "$report"; exit 1; }
+          if ! GH_TOKEN="${{ github.token }}" python scripts/fetch_candidate_head.py --pr-number "$PR_NUMBER" --expected-sha "$CANDIDATE_SHA" --mode recheck --event-file "$GITHUB_EVENT_PATH"; then
+            echo "Repository Tree Integrity: PR #$PR_NUMBER, head $CANDIDATE_SHA: result not verified (head binding failed)." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          printf '%s\n' "$report"
           {
             echo "Repository Tree Integrity: PR #$PR_NUMBER"
             echo "Checked head SHA: $CANDIDATE_SHA"

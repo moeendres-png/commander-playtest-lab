@@ -96,6 +96,7 @@ def test_every_tree_integrity_run_is_superseded_by_the_same_pull_requests_next_r
     concurrency = workflow.get("concurrency") or {}
     assert concurrency.get("cancel-in-progress") is True
     assert "github.event.workflow_run.pull_requests[0].number" in concurrency.get("group", "")
+    assert "github.event.workflow_run.head_sha" in concurrency["group"]
 
 
 def test_every_ci_definition_shadow_run_is_superseded_by_the_same_pull_requests_next_run() -> None:
@@ -105,6 +106,7 @@ def test_every_ci_definition_shadow_run_is_superseded_by_the_same_pull_requests_
     concurrency = workflow.get("concurrency") or {}
     assert concurrency.get("cancel-in-progress") is True
     assert "github.event.workflow_run.pull_requests[0].number" in concurrency.get("group", "")
+    assert "github.event.workflow_run.head_sha" in concurrency["group"]
 
 
 def test_h4_obsolete_pull_request_runs_cancel_but_manual_runs_remain_commit_scoped() -> None:

@@ -481,9 +481,7 @@ def test_shadow_workflow_executes_trusted_base_only() -> None:
     inspect = next(step for step in steps if step.get("id") == "inspect")
     assert inspect["env"]["TRUSTED_SHA"] == "${{ github.sha }}"
     assert "BASE_SHA" not in inspect["env"]
-    # The signal only fires for pull requests against main, so the base ref
-    # is a constant here; the guard below still asserts it.
-    assert inspect["env"]["BASE_REF"] == "main"
+    assert "BASE_REF" not in inspect["env"], "the trusted helper validates the event base"
     assert inspect["env"]["CANDIDATE_SHA"] == "${{ github.event.workflow_run.head_sha }}"
     assert inspect["env"]["PR_NUMBER"] == "${{ github.event.workflow_run.pull_requests[0].number }}"
     # Candidate objects are fetched only through the shared binding helper,
@@ -499,7 +497,10 @@ def test_shadow_workflow_executes_trusted_base_only() -> None:
     assert "git fetch" not in inspect["run"]
     assert '--trusted "$TRUSTED_SHA"' in inspect["run"]
     assert "--base" not in inspect["run"]
-    assert 'test "$BASE_REF" = "main"' in inspect["run"]
+    assert inspect["run"].count('--event-file "$GITHUB_EVENT_PATH"') == 2
+    assert inspect["run"].index("--mode recheck") < inspect["run"].index("head_bound=true")
+    report = next(step for step in steps if "actions/upload-artifact@" in step.get("uses", ""))
+    assert report["if"] == "always() && steps.inspect.outputs.head_bound == 'true'"
     assert "github.event.pull_request" not in WORKFLOW.read_text(encoding="utf-8")
     assert "git checkout" not in inspect["run"]
     assert "git switch" not in inspect["run"]

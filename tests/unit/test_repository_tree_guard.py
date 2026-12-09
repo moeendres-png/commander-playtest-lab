@@ -112,6 +112,7 @@ def test_target_workflow_only_executes_trusted_base() -> None:
     assert not any("cache" in step.get("with", {}) for step in steps)
     for step in steps:
         assert "${{ github.event.pull_request" not in step.get("run", "")
+    assert steps[-1]["run"].count('--event-file "$GITHUB_EVENT_PATH"') == 2
     assert steps[-1]["env"]["CANDIDATE_SHA"] == "${{ github.event.workflow_run.head_sha }}"
     assert (
         steps[-1]["env"]["PR_NUMBER"] == "${{ github.event.workflow_run.pull_requests[0].number }}"

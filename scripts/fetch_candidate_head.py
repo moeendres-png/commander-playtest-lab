@@ -29,10 +29,12 @@ from __future__ import annotations
 
 import argparse
 import base64
+import json
 import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 PR_NUMBER_PATTERN = re.compile(r"^[1-9][0-9]*$")
@@ -40,6 +42,35 @@ PR_NUMBER_PATTERN = re.compile(r"^[1-9][0-9]*$")
 
 class CandidateHeadError(Exception):
     """The candidate head cannot be fetched or is not the expected commit."""
+
+
+def validate_signal(payload: dict, pr_number: str, expected_sha: str) -> None:
+    """Bind the untrusted signal to GitHub's canonical same-repo PR metadata."""
+    try:
+        run = payload["workflow_run"]
+        repo_id = payload["repository"]["id"]
+        (pr,) = run["pull_requests"]
+        valid = (
+            payload["action"] == "completed"
+            and run["event"] == "pull_request"
+            and run["path"] == ".github/workflows/pr-integrity-signal.yml"
+            and type(repo_id) is int
+            and repo_id > 0
+            and run["repository"]["id"] == repo_id
+            and run["head_repository"]["id"] == repo_id
+            and pr["base"]["repo"]["id"] == repo_id
+            and pr["head"]["repo"]["id"] == repo_id
+            and pr["base"]["ref"] == "main"
+            and type(pr["number"]) is int
+            and str(pr["number"]) == pr_number
+            and run["head_sha"] == pr["head"]["sha"] == expected_sha
+        )
+    except (KeyError, TypeError, ValueError, IndexError):
+        valid = False
+    if not valid:
+        raise CandidateHeadError(
+            "trigger is not the canonical signal for one same-repository main PR"
+        )
 
 
 def fetch_candidate_head(pr_number: str, expected_sha: str) -> str:
@@ -96,8 +127,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pr-number", required=True)
     parser.add_argument("--expected-sha", required=True)
     parser.add_argument("--mode", required=True, choices=("fetch", "recheck"))
+    parser.add_argument("--event-file", type=Path)
     args = parser.parse_args(argv)
     try:
+        if args.event_file is not None:
+            try:
+                payload = json.loads(args.event_file.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                raise CandidateHeadError("cannot read the GitHub workflow event") from exc
+            validate_signal(payload, args.pr_number, args.expected_sha)
         verified_sha = fetch_candidate_head(args.pr_number, args.expected_sha)
     except CandidateHeadError as exc:
         print(f"fetch_candidate_head ({args.mode}): {exc}", file=sys.stderr)
