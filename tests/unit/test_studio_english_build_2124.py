@@ -76,6 +76,10 @@ eval(app.slice(first, last) + `
     buildServerText("Teilmenge: nur Decks mit Ärger, Sorin (14 Decks durch den Kartenfilter ausgeschlossen)"),
     buildIssueText({code: "not_available", message: "Aufstieg: 3 benötigt, 1 frei (2 reserviert) [Modul: Kern]"}),
     buildIssueText({code: "singleton", message: "Uralter Été: 2 Kopien im Deck"}),
+    buildServerText("Fetchländer"),
+    buildServerText("im Pool (0 frei)"),
+    buildServerText("zu dünn: 2 von 90 Decks (Minimum 10)"),
+    buildServerText("Kein Oracle-Text im lokalen Scryfall-Snapshot hinterlegt"),
     buildServerText("Already localized"),
   ]));
 `);
@@ -87,6 +91,10 @@ eval(app.slice(first, last) + `
         "Subset: only decks with Ärger, Sorin (14 decks excluded by the card filter)",
         "Aufstieg: 3 needed, 1 available (2 reserved) [Module: Kern]",
         "Uralter Été: 2 copies in the deck",
+        "Fetch lands",
+        "In pool (0 available)",
+        "Small sample: 2 of 90 decks (minimum 10)",
+        "No Oracle text stored in the local Scryfall snapshot",
         "Already localized",
     ]
 
