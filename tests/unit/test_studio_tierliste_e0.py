@@ -29,4 +29,4 @@ def test_tierliste_e0_stability_and_cast_turn_ui_wiring() -> None:
 
     # 17Lands survival-bias cast-turn context in gameCell
     assert "atlas.median_cast_turn" in js
-    assert "Survival-Verzerrung" in js
+    assert "survival bias" in js
