@@ -623,13 +623,13 @@ body.director-mode #game{flex:1 1 auto;min-height:0}
 /* ======== table v2 (#1933): geometry at 1440x900, card floors, paged rows, side rail ======== */
 :root{--card-w-own:72px;--card-h-own:88px;--card-w-opp:60px;--card-h-opp:74px}
 
-/* chrome: one line each, so the table keeps the height (plan PR-B) */
+/* Compact toolbar spacing keeps more of the table visible. */
 #top{flex-wrap:nowrap;min-height:0;padding:var(--sp-1) var(--s4);gap:var(--sp-2) var(--sp-3)}
 #top #game-info{white-space:nowrap;flex:1 1 0;min-width:0;max-width:none}
 #top #sim-pill{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #game-select{max-width:min(340px,26vw)}
 #top button{min-height:28px;padding-top:0;padding-bottom:0}
-#controls{flex-wrap:nowrap;padding:var(--sp-1) var(--s4);gap:var(--sp-2) var(--s3);min-height:0}
+#controls{padding:var(--sp-1) var(--s4);gap:var(--sp-2) var(--s3);min-height:0}
 #controls label,#controls button{white-space:nowrap}
 #controls button{min-height:28px;padding-top:0;padding-bottom:0}
 #controls .replay-controls{flex-wrap:nowrap;min-width:0;flex:1 1 0}
