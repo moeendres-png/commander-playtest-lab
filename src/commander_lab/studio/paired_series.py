@@ -49,6 +49,7 @@ from . import (
     launch,
     paired_comparison,
     plan_cost,
+    run_modes,
     series_reservation,
     strength_view,
 )
@@ -1153,6 +1154,7 @@ class PairedSeriesJob:
         qualification: Mapping[str, object] | None = None,
         slot_alignment: SlotAlignment | None = None,
         purpose: str = "unspecified",
+        run_mode: run_modes.RunMode | None = None,
         player_count: int | None = None,
         opponent_ids: Sequence[str] | None = None,
         raw_slot_alignment: dict[str, object] | None = None,
@@ -1211,6 +1213,14 @@ class PairedSeriesJob:
         #: (``full_game``), so a run of consecutive seeds balances the turn order.
         self.seed_plan: dict[str, object] = {
             "purpose": purpose,
+            **(
+                {
+                    "run_mode": run_mode,
+                    "stop_rule": run_modes.RUN_MODE_PRESETS[run_mode]["stop_rule"],
+                }
+                if run_mode
+                else {}
+            ),
             "first_seed": self.seeds[0] if self.seeds else None,
             "last_seed": self.seeds[-1] if self.seeds else None,
             "seeds_planned": len(self.seeds),
@@ -1817,6 +1827,7 @@ class PairedSeriesManager:
         games_per_jvm: int | None = None,
         play_override: paired_comparison.PairPlayer | None = None,
         purpose: str = "unspecified",
+        run_mode: run_modes.RunMode | None = None,
         allow_unreleased_seats: bool = False,
         experiment: Mapping[str, object] | None = None,
         table_size: int | None = None,
@@ -1830,6 +1841,11 @@ class PairedSeriesManager:
         by id. Without it a preset seats its four-seat table as before. With explicit
         ``opponent_ids`` it must match their count. The seat lock applies in every case."""
         data_path = Path(data_folder).resolve()
+        if run_mode is not None:
+            preset = run_modes.RUN_MODE_PRESETS[run_mode]
+            purpose = str(preset["purpose"])
+            if preset["stop_rule"] == "fixed_n":
+                look_every_pairs = budget_pairs
         if purpose not in SERIES_PURPOSES:
             raise ValueError(f"purpose muss eines von {', '.join(SERIES_PURPOSES)} sein")
         if base_revision_id.strip() == variant_revision_id.strip():
@@ -1999,6 +2015,7 @@ class PairedSeriesManager:
                 qualification=bridge_qualification(),
                 slot_alignment=alignment,
                 purpose=purpose,
+                run_mode=run_mode,
                 player_count=table_size,
                 opponent_ids=opponent_ids,
                 experiment=experiment,
@@ -2344,6 +2361,12 @@ class PairedSeriesManager:
             seed_plan = raw.get("seed_plan")
             if not isinstance(seed_plan, dict):
                 raise ValueError(f"seed_plan fehlt in Serie {safe_id} (nicht fortsetzbar)")
+            recorded_mode = seed_plan.get("run_mode")
+            if recorded_mode is not None and (
+                not isinstance(recorded_mode, str)
+                or recorded_mode not in run_modes.RUN_MODE_PRESETS
+            ):
+                raise ValueError(f"Unknown recorded method for series {safe_id}")
             first_seed = seed_plan.get("first_seed")
             seeds_planned = seed_plan.get("seeds_planned")
             if type(first_seed) is not int or type(seeds_planned) is not int or seeds_planned < 1:
@@ -2464,6 +2487,7 @@ class PairedSeriesManager:
                 qualification=bridge_qualification(),
                 raw_slot_alignment=raw_alignment,
                 purpose=str(seed_plan.get("purpose") or "unspecified"),
+                run_mode=cast(run_modes.RunMode | None, recorded_mode),
                 player_count=1 + len(opponents),
                 opponent_ids=opp_ids,
                 created_at=str(raw.get("created_at")) if raw.get("created_at") else None,

@@ -103,7 +103,7 @@ def build_run_report(
             "table_pilot": table.get("pilot") if isinstance(table, dict) else None,
         },
         "arms": detail["arms"],
-        "conditions_line": _build_conditions_line(detail, entry, experiment, validity_block),
+        "conditions_line": _build_conditions_line(detail, entry, validity_block),
         "results": {
             "pairs_planned": entry["pairs_planned"],
             "pairs_completed": entry["pairs_completed"],
@@ -448,14 +448,13 @@ def _write_text(path: Path, text: str) -> None:
 def _build_conditions_line(
     detail: Mapping[str, object],
     entry: Mapping[str, object],
-    experiment: Mapping[str, object] | None,
     validity_block: Mapping[str, object] | None,
 ) -> str:
     """Build a compact single-line conditions label (seats, policy, pilot, mode, seeds)."""
     seats = entry.get("table_size") or "unbekannt"
     policy = detail.get("mulligan_policy") or "standard"
     pilot = (validity_block or {}).get("pilot_fingerprint") or "unbekannt"
-    mode = (experiment or {}).get("purpose") or detail.get("run_mode") or "Erkundung"
+    mode = detail.get("run_mode") or "Unknown"
     reused = entry.get("baseline_reuse")
     reused_count = reused.get("reused_count") if isinstance(reused, Mapping) else None
     seed_origin = (

@@ -260,8 +260,10 @@ def _entry(raw: Mapping[str, object], status: str) -> dict[str, object]:
         else raw.get("consistency_table")
     )
     consistency_table: dict[str, object] | None = dict(raw_ct) if isinstance(raw_ct, dict) else None
+    seed_plan = raw.get("seed_plan")
     return {
         "series_id": str(raw["series_id"]),
+        "run_mode": seed_plan.get("run_mode") if isinstance(seed_plan, dict) else None,
         "created_at": raw.get("created_at") if isinstance(raw.get("created_at"), str) else None,
         "base_ref": str(raw["base_ref"]),
         "variant_ref": str(raw["variant_ref"]),
@@ -742,6 +744,7 @@ def _plan_state(record: Mapping[str, object] | None, row_sha: object) -> str:
 _PLAN_FIELDS = (
     "question",
     "question_kind",
+    "run_mode",
     "purpose",
     "budget_pairs",
     "look_every_pairs",
@@ -801,7 +804,9 @@ def experiment_detail(
     blocked = withdraw_blocked_reasons(store, data_folder, row)
     from . import run_manifest, run_modes
 
-    method_decl = run_modes.method_declaration(plan, purpose=str(row["purpose"]))
+    entry = entry_for_experiment(data_folder, row, store=store)
+    method_source = {"run_mode": entry["run_mode"]} if state == "legacy" else plan
+    method_decl = run_modes.method_declaration(method_source, purpose=str(row["purpose"]))
     detail: dict[str, object] = {
         "schema": "studio-experiment-detail-1",
         "data_class": "SIMULATED_RESULT",
@@ -810,7 +815,7 @@ def experiment_detail(
         "legacy": row["plan_sha"] is None,
         "question": str(row["question"]),
         "purpose": str(row["purpose"]),
-        "run_mode": method_decl["mode"],
+        "run_mode": method_decl["mode"] if method_decl else None,
         "method_declaration": method_decl,
         "status": exp_status,
         "status_text": exp_status_text,
@@ -839,7 +844,7 @@ def experiment_detail(
         "fingerprint_deviation": recorded_deviation(record),
         "campaign": recorded_campaign(record),
         "current_main_revision_id": None if main is None else str(main[0]),
-        "result": entry_for_experiment(data_folder, row, store=store),
+        "result": entry,
         "sources": {
             "plan": f"games/experiments/{own_id}/plan.json" if row["plan_sha"] else None,
             "result": f"games/{row['series_id']}.paired.json" if row["series_id"] else None,

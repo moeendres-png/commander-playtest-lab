@@ -64,7 +64,7 @@ def infer_run_mode(
     run_mode: object = None,
     purpose: object = None,
     stop_rule: object = None,
-) -> RunMode:
+) -> RunMode | None:
     """Resolve the canonical RunMode from explicit run_mode or legacy purpose/stop_rule."""
     if isinstance(run_mode, str) and run_mode in RUN_MODE_PRESETS:
         return cast(RunMode, run_mode)
@@ -72,14 +72,16 @@ def infer_run_mode(
         return "explore"
     if stop_rule == "fixed_n":
         return "estimate"
-    return "decide"
+    if stop_rule == "obf_looks" and purpose in ("confirmation", "control"):
+        return "decide"
+    return None
 
 
 def method_declaration(
     source: _HasModeFields | Mapping[str, object] | None,
     *,
     purpose: object = None,
-) -> dict[str, object]:
+) -> dict[str, object] | None:
     """Return the visible method declaration for a plan, record, or detail dict."""
     eff_purpose: object = purpose
     eff_stop: object = None
@@ -101,7 +103,8 @@ def method_declaration(
         )
     else:
         mode = infer_run_mode(purpose=purpose)
-        eff_stop = RUN_MODE_PRESETS[mode]["stop_rule"]
+    if mode is None:
+        return None
     preset = dict(RUN_MODE_PRESETS[mode])
     preset["purpose"] = eff_purpose if isinstance(eff_purpose, str) else preset["purpose"]
     preset["stop_rule"] = eff_stop if isinstance(eff_stop, str) else preset["stop_rule"]

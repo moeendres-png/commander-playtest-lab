@@ -1223,10 +1223,17 @@ console.log(JSON.stringify({ remounted: before !== current, lockedOnMount, locke
 @pytest.mark.parametrize(
     ("seats", "mode"), [(6, "explore"), (8, "estimate"), (6, "decide"), (8, None)]
 )
-def test_dialog_method_survives_series_resume_and_indexed_export(lab, seats, mode):
-    client, folder = lab["client"], lab["folder"]
+def test_dialog_method_survives_series_resume_and_indexed_export(
+    lab: dict[str, object], seats: int, mode: str | None
+) -> None:
+    client, folder, player_factory = lab["client"], lab["folder"], lab["player"]
+    assert isinstance(client, TestClient) and isinstance(folder, Path) and callable(player_factory)
     args = {"run_mode": mode} if mode else {}
-    response = _post(lab, table_size=seats, budget_pairs=seats, rotate_seats=False, **args)
+    response = client.post(
+        "/api/simulations/paired",
+        headers=HEADERS,
+        json=_body(lab, table_size=seats, budget_pairs=seats, rotate_seats=False, **args),
+    )
     assert response.status_code == 200, response.text
     sid = response.json()["series_id"]
     raw = _finished(lab, sid)
@@ -1239,12 +1246,15 @@ def test_dialog_method_survives_series_resume_and_indexed_export(lab, seats, mod
     (folder / "games" / f"{sid}.paired.json").write_text(json.dumps(raw), encoding="utf-8")
     fresh = paired_series.PairedSeriesManager()
     assert fresh.list_series(folder)[0]["seed_plan"].get("run_mode") == mode
-    player = lab["player"](seats, raw["base_deck_id"], raw["variant_deck_id"])
+    player = player_factory(seats, raw["base_deck_id"], raw["variant_deck_id"])
     resumed = fresh.resume_series(folder, sid, play_override=player)
     assert resumed.seed_plan.get("run_mode") == mode
-    _finished(lab, sid)
+    completed = _finished(lab, sid)
+    assert completed["seed_plan"].get("run_mode") == mode
     assert client.post("/api/experiments/rebuild-index", headers=HEADERS).status_code == 200
-    report = client.get(f"/api/experiments/{sid}/export?format=json", headers=HEADERS).json()
+    response = client.get(f"/api/experiments/{sid}/export?format=json", headers=HEADERS)
+    assert response.status_code == 200, response.text
+    report = response.json()
     assert report["question"]["run_mode"] == report["run_manifest"]["run_mode"] == mode
     decl = report["question"]["method_declaration"]
     if mode:
@@ -1256,7 +1266,7 @@ def test_dialog_method_survives_series_resume_and_indexed_export(lab, seats, mod
     assert f"Modus: {mode or 'Unknown'}" in report["conditions_line"]
 
 
-def test_paired_form_passes_selected_method_to_start():
+def test_paired_form_passes_selected_method_to_start() -> None:
     out = _paired_node(
         """
 const page = mount(false, PLANS);
@@ -1278,3 +1288,25 @@ console.log(JSON.stringify(page.calls.filter(c => c.method === 'POST').map(c => 
         {},
     )
     assert out == ["decide", "explore", "estimate"]
+
+
+def test_paired_history_shows_the_method_used_to_generate_the_result() -> None:
+    out = _paired_node(
+        """
+const history = ['decide', 'estimate', 'explore', undefined].map((mode, index) => ({
+  series_id: 'p' + index, status: 'completed', seed_plan: {run_mode: mode},
+  result: { status: 'DECIDED', answer: 'ABOVE', difference_pp: 20 },
+}));
+mount(false, {}, null, history);
+const slot = document.getElementById('paired-history-slot');
+console.log(JSON.stringify(slot.all().filter(n => n.tagName === 'TR').slice(1).map(n => n.textContent)));
+""",
+        {},
+    )
+    assert isinstance(out, list)
+    decide, estimate, explore, legacy = out
+    assert "Decide" in decide and "Entschieden" in decide
+    assert "Estimate" in estimate and "Fixed-budget estimate" in estimate
+    assert "Explore" in explore and "Exploratory result" in explore
+    assert "Entschieden" not in estimate and "Entschieden" not in explore
+    assert "Unknown" in legacy

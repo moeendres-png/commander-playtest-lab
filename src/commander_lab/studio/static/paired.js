@@ -239,8 +239,17 @@ function pairedThresholdPp(res) {
   return raw !== null && raw !== undefined && raw !== "" && Number.isFinite(Number(raw)) ? Number(raw) : 0;
 }
 
-function pairedVerdictInfo(res) {
+function pairedMethodLabel(mode) {
+  if (mode === "decide") return "Decide";
+  if (mode === "estimate") return "Estimate";
+  if (mode === "explore") return "Explore";
+  return "Unknown";
+}
+
+function pairedVerdictInfo(res, mode) {
   if (!res) return null;
+  if (mode === "estimate") return ["", "Fixed-budget estimate"];
+  if (mode === "explore") return ["warn", "Exploratory result"];
   const threshold = pairedThresholdPp(res);
   const question = `„größer als ${StudioUI.num(threshold, 1)} pp?“`;
   if (res.status === "DECIDED" && res.answer === "ABOVE") {
@@ -733,6 +742,8 @@ function renderPairedWorkerHealth(h, health) {
 }
 
 function renderPairedMonitor(h, job, deps) {
+  const mode = job.seed_plan?.run_mode;
+  const descriptiveMethod = mode === "estimate" || mode === "explore";
   const isRunning = job.status === "running" || job.status === "pending";
   const isInterrupted = job.status === "interrupted";
   const statusText = isRunning
@@ -756,6 +767,7 @@ function renderPairedMonitor(h, job, deps) {
     h("p", { class: "note note-compact" }, seriesPlayedText(job.games_played, job.games_planned_max, null, true, isRunning)),
     h("p", { class: "note note-compact" }, `Basis (A): ${job.base_ref} · Variante (B): ${job.variant_ref}`),
     h("p", { class: "note note-compact", id: "paired-monitor-table" }, pairedMonitorTableText(job)),
+    h("p", { class: "note note-compact", id: "paired-monitor-method" }, `Method: ${pairedMethodLabel(mode)}`),
     h("p", { class: "note note-compact", id: "paired-monitor-guard" }, pairedGuardParts(job.determinism_guard).text));
 
   const qualStates = job.bridge_qualification_states || (job.bridge_qualification && job.bridge_qualification.status ? [job.bridge_qualification.status] : []);
@@ -879,13 +891,13 @@ function renderPairedMonitor(h, job, deps) {
         seats: job.table_size,
         policy: job.mulligan_policy,
         pilot: job.pilot,
-        mode: job.purpose,
+        mode: pairedMethodLabel(mode),
         seedOrigin: job.seed_origin,
       }) ? h("p", { class: "note note-compact conditions-line", id: "paired-interim-conditions" }, formatConditionsLine(job.conditions || {
         seats: job.table_size,
         policy: job.mulligan_policy,
         pilot: job.pilot,
-        mode: job.purpose,
+        mode: pairedMethodLabel(mode),
         seedOrigin: job.seed_origin,
       })) : null,
       partial ? null : renderPairedSeedPairs(h, job.seed_pairs, { pairs_censored: interim.pairs_censored }),
@@ -896,7 +908,7 @@ function renderPairedMonitor(h, job, deps) {
 
   const res = job.result;
   if (res) {
-    const vInfo = pairedVerdictInfo(res);
+    const vInfo = pairedVerdictInfo(res, mode);
     const truthFlag = pairedTruthBadge(res, Boolean(job.summary_partial));
     const bridgeSha = (res.bridge_jar_sha256s && res.bridge_jar_sha256s[0]) || job.bridge_jar_sha256 || null;
     const epochLabel = res.covered_by_sealed_epoch ? "versiegelt" : ((res.bridge_qualification_states || qualStates).join(", ") || "nicht versiegelt");
@@ -905,17 +917,17 @@ function renderPairedMonitor(h, job, deps) {
       : "–";
     const sumBox = h("div", { class: "sim-summary paired-ab-card", id: "paired-ab-card" },
       h("div", { class: "sim-monitor-head" },
-        h("h4", { class: "mt-0" }, "Sequentielles Paar-Ergebnis (A vs. B)"),
+        h("h4", { class: "mt-0" }, descriptiveMethod ? "Paired result (A vs. B)" : "Sequentielles Paar-Ergebnis (A vs. B)"),
         vInfo ? h("span", { class: `pill ${vInfo[0]}` }, vInfo[1]) : null,
-        h("span", { class: `pill ${truthFlag[0]}`, id: "paired-truth-flag" }, truthFlag[1])),
+        descriptiveMethod ? null : h("span", { class: `pill ${truthFlag[0]}`, id: "paired-truth-flag" }, truthFlag[1])),
       h("p", { class: "note" }, res.stop_reason || ""),
-      h("p", { class: "note", id: "paired-chance-line" }, pairedChanceLine(res, "final")),
-      res.stop_reason === "BUDGET_EXHAUSTED" ? h("p", { class: "note", id: "paired-not-decided" }, notDecidedText(res)) : null,
+      descriptiveMethod ? null : h("p", { class: "note", id: "paired-chance-line" }, pairedChanceLine(res, "final")),
+      !descriptiveMethod && res.stop_reason === "BUDGET_EXHAUSTED" ? h("p", { class: "note", id: "paired-not-decided" }, notDecidedText(res)) : null,
       h("p", { class: "note note-compact conditions-line", id: "paired-result-conditions" }, formatConditionsLine(res.conditions || job.conditions || {
         seats: job.table_size,
         policy: job.mulligan_policy,
         pilot: job.pilot,
-        mode: job.purpose,
+        mode: pairedMethodLabel(mode),
         seedOrigin: job.seed_origin,
       })),
       h("div", { class: "sim-grid" },
@@ -1060,10 +1072,11 @@ function refreshPairedSlots(deps) {
       histSlot.replaceChildren(
         h("h4", { class: "mt-2" }, "Gespeicherte Nachtlauf-Serien"),
         h("div", { class: "table-wrap" }, h("table", {},
-          h("thead", {}, h("tr", {}, h("th", {}, "Vergleich"), h("th", {}, "Serie"), h("th", {}, "Status"), h("th", {}, "Ergebnis"), h("th", { class: "num" }, "Differenz"), h("th", {}, "Plätze"), h("th", {}, "Wächter"), h("th", {}, ""))),
+          h("thead", {}, h("tr", {}, h("th", {}, "Vergleich"), h("th", {}, "Serie"), h("th", {}, "Method"), h("th", {}, "Status"), h("th", {}, "Ergebnis"), h("th", { class: "num" }, "Differenz"), h("th", {}, "Plätze"), h("th", {}, "Wächter"), h("th", {}, ""))),
           h("tbody", {}, historyList.slice(0, 10).map((item) => {
             const r = item.result || null;
-            const v = pairedVerdictInfo(r);
+            const mode = item.seed_plan?.run_mode;
+            const v = pairedVerdictInfo(r, mode);
             const canResume = item.resumable !== undefined
               ? Boolean(item.resumable)
               : (item.status === "interrupted" || item.status === "cancelled" || item.status === "failed");
@@ -1098,6 +1111,7 @@ function refreshPairedSlots(deps) {
             return h("tr", {},
               h("td", {}, cmpCheckbox),
               h("td", {}, h("code", {}, item.series_id)),
+              h("td", {}, pairedMethodLabel(mode)),
               h("td", {}, item.status === "interrupted" ? "unterbrochen" : item.status),
               h("td", {}, v ? v[1] : `${StudioUI.num(item.pairs_attempted ?? 0, 0)}/${item.budget_pairs !== null && item.budget_pairs !== undefined ? StudioUI.num(item.budget_pairs, 0) : "?"} Paare`),
               h("td", { class: "num" }, r ? fmtPp(r.difference_pp) : "–"),
@@ -1160,14 +1174,14 @@ function renderPairedComparisonSection(body, deps) {
   const thresholdInput = h("input", { type: "number", value: "0", step: "0.5", class: "seed-input", id: "paired-threshold-input" });
   const workersInput = h("input", { type: "number", value: "4", min: "1", max: "16", class: "seed-input", id: "paired-workers-input" });
   const modePresets = {
-    decide: { label: "Entscheiden (sequentiell, Schwelle + Looks, Selbst-Stopp)", look: "4" },
-    estimate: { label: "Schätzen (festes n, Schätzwert ± CI, kein Signifikanz-Label)", look: null },
-    explore: { label: "Erkunden (kleines Budget, dauerhaft als ERKUNDUNG markiert)", look: "4" },
+    decide: { label: "Decide: use planned interim checks to stop when the threshold is resolved.", look: "4" },
+    estimate: { label: "Estimate: run the full budget and report the difference with its confidence interval.", look: null },
+    explore: { label: "Explore: use a small starting budget and label the result as exploratory.", look: "4" },
   };
   const modeSelect = h("select", { id: "paired-mode-select" },
-    h("option", { value: "decide" }, "Entscheiden"),
-    h("option", { value: "estimate" }, "Schätzen"),
-    h("option", { value: "explore" }, "Erkunden"));
+    h("option", { value: "decide" }, "Decide"),
+    h("option", { value: "estimate" }, "Estimate"),
+    h("option", { value: "explore" }, "Explore"));
   const modeNote = h("p", { class: "note note-compact", id: "paired-mode-note" }, modePresets.decide.label);
   const gamesPerJvmInput = h("input", { type: "number", value: "16", min: "1", max: "24", class: "seed-input", id: "paired-games-per-jvm-input" });
   const targetInput = h("input", { type: "number", value: "5", min: "1", max: "100", step: "0.5", class: "seed-input", id: "paired-target-input" });
@@ -1216,7 +1230,7 @@ function renderPairedComparisonSection(body, deps) {
     modeNote.textContent = preset.label;
     if (modeSelect.value === "estimate") {
       lookSelect.disabled = true;
-      lookSelect.title = "Festes n (kein Zwischen-Stopp im Schätz-Modus)";
+      lookSelect.title = "Fixed budget";
     } else {
       lookSelect.disabled = false;
       lookSelect.title = "";
@@ -1259,6 +1273,7 @@ function renderPairedComparisonSection(body, deps) {
       try {
         const res = await deps.api("/api/simulations/paired", "POST", {
           base_revision_id: baseSelect.value,
+          run_mode: modeSelect.value,
           variant_revision_id: varSelect.value,
           pod: podSelect.value,
           // the usual four-seat table is named by its pod as before; another size is sent explicitly
@@ -1290,7 +1305,7 @@ function renderPairedComparisonSection(body, deps) {
     h("label", {}, "Variante (B)", varSelect),
     h("label", {}, "Gegnertisch", podSelect),
     h("label", {}, "Tischgröße", tableSelect),
-    h("label", {}, "Lauf-Modus", modeSelect),
+    h("label", {}, "Method", modeSelect),
     h("label", {}, "Budget", budgetSelect),
     h("label", {}, "Sequential-Look", lookSelect),
     h("label", {}, "Schwelle (pp)", thresholdInput),
