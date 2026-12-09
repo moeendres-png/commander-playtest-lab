@@ -214,18 +214,19 @@ function buildParallelCoords(items, axes, options) {
     };
   });
 
-  // SVG coordinates use the grammar’s decimal point, not the localized display formatter.
+  // SVG geometry uses machine-readable decimal points; visible numbers use cmpNum.
+  const svgCoord = (value) => String(Math.round(value * 10) / 10);
   // Draw vertical axes and labels
   for (const sc of axisScales) {
     appendChild(svg, _svgNode("line", {
-      x1: sc.x.toFixed(1),
+      x1: svgCoord(sc.x),
       y1: padY,
-      x2: sc.x.toFixed(1),
+      x2: svgCoord(sc.x),
       y2: padY + plotH,
       class: "compare-axis-line",
     }, null, hFallback));
     appendChild(svg, _svgNode("text", {
-      x: sc.x.toFixed(1),
+      x: svgCoord(sc.x),
       y: padY - 8,
       "text-anchor": "middle",
       class: "compare-axis-label",
@@ -235,7 +236,7 @@ function buildParallelCoords(items, axes, options) {
   // Draw one polyline per run, colored by CI-adjusted answered/open state
   for (const run of plotRuns) {
     const pts = axisScales
-      .map((sc) => `${sc.x.toFixed(1)},${sc.yFor(run[sc.axis.key]).toFixed(1)}`)
+      .map((sc) => `${svgCoord(sc.x)},${svgCoord(sc.yFor(run[sc.axis.key]))}`)
       .join(" ");
     const cls = run.answered ? "compare-line-answered" : "compare-line-open";
     appendChild(svg, _svgNode("polyline", {
