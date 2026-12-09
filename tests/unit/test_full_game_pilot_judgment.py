@@ -22,12 +22,12 @@ from commander_lab.engine.rules.full_game import (
     FullGameProtocolError,
     _RuntimePilot,
 )
-from commander_lab.models import CardRole, PilotConfig, PilotStrength
+from commander_lab.models import CardRole, PilotActionView, PilotConfig, PilotStrength
 
 
-def _policy() -> ExternalPilotDecisionPolicy:
+def _policy(player_count: int = 4) -> ExternalPilotDecisionPolicy:
     runtimes: list[_RuntimePilot] = []
-    for seat in range(1, 5):
+    for seat in range(1, player_count + 1):
         config = PilotConfig(pilot_name="auto", strength=PilotStrength.NEAR_OPTIMAL_HEURISTIC)
         binding = FullGamePilotBinding(
             seat=seat,
@@ -1200,3 +1200,104 @@ def test_x_spell_curve_and_impact_scaling_with_available_mana() -> None:
     assert fields_bsz_4["metadata"].get("x_value_estimate") == 2
     assert fields_bsz_4["metadata"].get("curve_bonus") == pytest.approx(1.0)
     assert fields_bsz_8["immediate_impact"] > fields_bsz_4["immediate_impact"]
+
+
+def _large_pod_state(player_count: int) -> dict[str, Any]:
+    state = _state()
+    template = state["players"][1]
+    actor = {**state["players"][0], "seat": player_count - 1, "has_lost": False}
+    state["seat"] = actor["seat"]
+    state["players"] = [
+        {
+            **template,
+            "player_id": f"opponent-{seat + 1}",
+            "seat": seat,
+            "has_lost": False,
+        }
+        for seat in range(player_count - 1)
+    ] + [actor]
+    return state
+
+
+@pytest.mark.parametrize("player_count", [5, 6, 8])
+def test_pilot_risk_tracks_eliminations_without_renumbering_seats(player_count: int) -> None:
+    policy = _policy(player_count)
+    runtime = policy._pilots[player_count]
+    state = _large_pod_state(player_count)
+    full_pod = policy._pilot_state(runtime, state)
+    assert full_pod.exposure_before_next_turn == player_count - 1
+    assert len(full_pod.opponents) == player_count - 1
+    assert all(row.player_id != full_pod.player_id for row in full_pod.opponents)
+
+    survivor = state["players"][0]
+    survivor["life"] = 0  # Engine explicitly says this seat has not lost.
+    for row in state["players"][1:-1]:
+        row["has_lost"] = True  # A concession can have positive life.
+        row["battlefield"] = [_card("leftover", "Grave Titan", 6, 6)]
+        row["graveyard_count"] = 40
+    view = policy._pilot_state(runtime, state)
+    assert [(row.player_id, row.life) for row in view.opponents] == [("opponent-1", 0)]
+    assert view.pod_size == view.seat_position == player_count
+    assert view.exposure_before_next_turn == 1
+    assert view.enemy_board_total == view.max_graveyard_pressure == 0
+
+    wipe = PilotActionView(
+        action_id="offered-wipe",
+        action_kind="card",
+        card_name="Wrath of God",
+        roles=frozenset({CardRole.WIPE}),
+    )
+    # Connect the projection to an actual public-state utility input, not a win-rate claim.
+    clean = _large_pod_state(player_count)
+    clean["players"] = [survivor, clean["players"][-1]]
+    assert runtime.pilot.evaluate_action(view, wipe).threat_reduction == pytest.approx(
+        runtime.pilot.evaluate_action(policy._pilot_state(runtime, clean), wipe).threat_reduction
+    )
+
+
+def test_pilot_risk_retains_unconfirmed_opponents_without_using_hidden_cards() -> None:
+    policy = _policy(6)
+    runtime = policy._pilots[6]
+    state = _large_pod_state(6)
+    missing_flag, malformed_flag, lost, absent, last, actor = state["players"]
+    missing_flag.pop("has_lost")
+    malformed_flag["has_lost"] = "true"
+    lost["has_lost"] = True
+    state["players"].remove(absent)
+    unknowns = policy._pilot_state(runtime, state)
+    for row in (missing_flag, malformed_flag, lost, last):
+        row["hand"] = [{"name": "opponent-private-hand-canary"}]
+        row["library"] = [{"name": "opponent-private-library-canary"}]
+    view = policy._pilot_state(runtime, state)
+    assert view == unknowns
+    assert view.player_id == actor["player_id"]
+    assert {row.player_id for row in view.opponents} == {"opponent-1", "opponent-2", "opponent-5"}
+    assert view.exposure_before_next_turn == 4  # One confirmed loss, one entirely absent.
+
+    # A duplicate loss cannot remove a second seat. A conflicting row prevents a
+    # loss from being counted rather than resolving the conflict from life totals.
+    state["players"].insert(0, dict(lost))
+    assert policy._pilot_state(runtime, state).exposure_before_next_turn == 4
+    state["players"].insert(0, {**lost, "has_lost": False})
+    conflict = policy._pilot_state(runtime, state)
+    assert conflict.exposure_before_next_turn == 5
+    assert any(row.player_id == lost["player_id"] for row in conflict.opponents)
+
+
+def test_pilot_risk_can_report_no_remaining_opponents() -> None:
+    policy = _policy(5)
+    state = _large_pod_state(5)
+    for row in state["players"][:-1]:
+        row["has_lost"] = True
+    view = policy._pilot_state(policy._pilots[5], state)
+    assert view.exposure_before_next_turn == 0
+    assert view.opponents == ()
+
+
+def test_pilot_risk_does_not_discount_exposure_on_overfull_projection() -> None:
+    policy = _policy(5)
+    state = _large_pod_state(5)
+    state["players"].append({**state["players"][0], "player_id": "unbound", "has_lost": True})
+    view = policy._pilot_state(policy._pilots[5], state)
+    assert view.exposure_before_next_turn == 4
+    assert {row.player_id for row in view.opponents} == {f"opponent-{i}" for i in range(1, 5)}
