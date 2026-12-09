@@ -188,18 +188,18 @@ console.log(JSON.stringify({{
     assert res["anySortBtn"] is False  # NEVER sortable!
     assert res["anySecondTierBadge"] is False  # E15 Q1: NO second lettered tier scale!
     assert "80" in res["offerDetail"][0] and "±8" in res["offerDetail"][0]  # type: ignore[index]
-    assert "Gegenzauber #1/11" in res["offerDetail"][2]  # type: ignore[index]
+    assert "Counterspells #1/11" in res["offerDetail"][2]  # type: ignore[index]
     assert "Slot #1/11" in res["offerCompact"][0]  # type: ignore[index]
     assert "Clue 75 (+60)" in res["shimmerDetail"][2]  # type: ignore[index]
-    assert "Schiedslauf 2/3" in res["mantleDetail"][0]  # type: ignore[index]
-    assert "Massenremoval" in res["farewellDetail"][0]  # type: ignore[index]
-    assert "65 · hoch" in res["farewellDetail"][1]  # type: ignore[index]
+    assert "Arbitration: 2/3" in res["mantleDetail"][0]  # type: ignore[index]
+    assert "Board wipes" in res["farewellDetail"][0]  # type: ignore[index]
+    assert "65 · High" in res["farewellDetail"][1]  # type: ignore[index]
     assert res["hintTag"] == "details" and res["hintId"] == "understanding-v4-hint"
-    assert "Rauschgate 10 Pkt." in str(res["hintText"])
+    assert "Noise threshold 10 pts." in str(res["hintText"])
     assert "UNKNOWN" in str(res["hintText"])
-    assert "922 von 922" in str(res["hintText"])
+    assert "922 of 922" in str(res["hintText"])
     assert "unbekannt" in str(res["unrated"]) and "0" not in str(res["unrated"])
-    assert "Clue-Paket 75 (+60)" in str(res["prev"])
+    assert "Clue package 75 (+60)" in str(res["prev"])
     assert res["filterCtx"] is True
     assert res["filterBenchOffer"] is True and res["filterBenchInDeck"] is False
     assert (
@@ -278,7 +278,7 @@ let retried = 0;
 const errPanel = V4.stage2Panel(h, { verfuegbar: false, anzeigen: true, grund: "Netzwerkfehler" }, {
   onRetry: () => { retried += 1; },
 });
-const retryBtns = findAll(errPanel, (n) => n.tag === "button" && text(n).includes("Erneut laden"));
+const retryBtns = findAll(errPanel, (n) => n.tag === "button" && text(n).includes("Retry"));
 if (retryBtns.length) retryBtns[0].props.onclick();
 
 let opened = null;
