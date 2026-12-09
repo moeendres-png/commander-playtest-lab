@@ -1487,3 +1487,21 @@ def test_identity_row_ignores_run_fields_and_catches_one_changed_frame(tmp_path:
     assert one["seats"] == 6 and one["winner_seats"] == [3] and one["frames"] == 1
     assert one["semantic_transcript_sha256"] == "c" * 64
     assert other["frame_digest"] != one["frame_digest"]
+
+
+@pytest.mark.parametrize(
+    ("targets", "expected"),
+    [
+        (["Seat 2"], [1]),
+        (["Seat 2", "Full Game Seat 4", "p5", "Teferi, Hero of Dominaria"], [1, 3, 5]),
+        (["Seat 0"], [0]),  # unambiguous legacy spelling
+        (["Teferi, Hero of Dominaria"], []),
+    ],
+)
+def test_six_seat_table_marks_only_named_player_defenders(
+    targets: list[str], expected: list[int]
+) -> None:
+    combat = {"attacks": [{"attacker": f"Bear {i}", "target": t} for i, t in enumerate(targets)]}
+    panels = _render_board(6, _board_frame(6, combat=combat))["panels"]
+    assert isinstance(panels, list)
+    assert [i for i, panel in enumerate(panels) if "attacked" in panel["classes"]] == expected
