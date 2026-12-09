@@ -268,11 +268,63 @@ def test_hook_in_paired_js_is_display_only() -> None:
     assert (STATIC / "index.html").read_text(encoding="utf-8").index("plancost.js") < (
         STATIC / "index.html"
     ).read_text(encoding="utf-8").index("paired.js")
-    # no new blocker on the start path: it still only depends on the seat lock
-    assert "startBtn.disabled = tableLocked();" in paired
-    assert "below_detection_limit" not in paired
-    # the hook degrades to no table when plancost.js is not loaded (older pages, other tests)
+    # The hook degrades to no table when plancost.js is not loaded.
     assert 'typeof renderPlanCost === "function"' in paired
+
+
+def test_cost_warning_never_controls_paired_start() -> None:
+    from tests.unit.test_seats_5_6_simulate_1702 import _paired_node
+
+    plan = {"cost_table": _cost(80, 4, 5.0)}
+    out = _paired_node(
+        """
+const source = fs.readFileSync('plancost.js', 'utf8');
+globalThis.renderPlanCost = new Function(
+  'StudioUI', source + '; return renderPlanCost;'
+)(StudioUI);
+let settle;
+const page = mount(LOCK_AT_FOUR, PLANS, null, null, () =>
+  new Promise(resolve => { settle = resolve; })
+);
+await flush();
+const button = () => page.byId('paired-start-btn');
+const costsVisible = () => page.byId('paired-plan').textContent.includes('Budget unter');
+const selectDecks = () => {
+  page.byId('paired-base-select').value = 'rev@base';
+  page.byId('paired-variant-select').value = 'rev@variant';
+};
+const warningBefore = costsVisible();
+const enabledDespiteWarning = !button().disabled;
+await pick(page, 'paired-table-size-select', 6);
+const seatLocked = button().disabled;
+await pick(page, 'paired-table-size-select', 4);
+selectDecks();
+button().parent.fire('submit');
+const pending = button().disabled;
+page.remount();
+await flush();
+const lockedAfterRemount = button().disabled;
+selectDecks();
+button().parent.fire('submit');
+settle({series_id: 'started'});
+await flush();
+console.log(JSON.stringify({warningBefore, enabledDespiteWarning, seatLocked, pending,
+  lockedAfterRemount, warningAfter: costsVisible(), enabledAfter: !button().disabled,
+  posts: page.calls.filter(c => c.method === 'POST').length}));
+""",
+        {"4|40|true|precon": plan, "6|40|true|precon": plan},
+        lock_at_four=True,
+    )
+    assert out == {
+        "warningBefore": True,
+        "enabledDespiteWarning": True,
+        "seatLocked": True,
+        "pending": True,
+        "lockedAfterRemount": True,
+        "warningAfter": True,
+        "enabledAfter": True,
+        "posts": 1,
+    }
 
 
 def test_target_input_is_in_the_form_and_sent_as_target_pp() -> None:
