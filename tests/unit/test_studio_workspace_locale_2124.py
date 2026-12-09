@@ -121,3 +121,66 @@ console.log(JSON.stringify([render(true), render(false)]));
         "ungültige Anzahl (erlaubt: 1 bis 999)",
         "Neue Rückmeldung",
     ]
+
+
+def test_language_switch_preserves_unsaved_primer_and_plain_modal() -> None:
+    node = shutil.which("node")
+    assert node
+    source = r"""
+const path = process.argv[1];
+const code = require("node:fs").readFileSync(path, "utf8");
+const first = code.indexOf("function hasUncommittedWorkspaceEdit");
+const last = code.indexOf(String.fromCharCode(10) + "start();", first);
+function canSwitch(state, modal, primer, branchLoading = 0, committing = false) {
+  let veto = false;
+  const nodes = {modal, "primer-editor": primer};
+  const document = {addEventListener(type, cb) {
+    if (type !== "studio-workspace-language-change") throw Error(type);
+    cb({preventDefault() {veto = true;}});
+  }};
+  new Function("StudioLocale", "document", "$", "state", "branchLoading", "committing",
+    code.slice(first, last))({}, document, key => nodes[key], state, branchLoading, committing);
+  return !veto;
+}
+const current = {primerText: "One" + String.fromCharCode(13, 10) + "Two"};
+console.log(JSON.stringify([
+  canSwitch(current, {hidden: true}, {value: "working text"}),
+  canSwitch(current, {hidden: false}, null),
+  canSwitch(current, {hidden: true}, {value: "One" + String.fromCharCode(10) + "Two"}),
+  canSwitch({dirty:true}, {hidden:true}, null),
+  canSwitch(current, {hidden:true}, null, 2),
+  canSwitch(current, {hidden:true}, null, 0, true),
+  canSwitch(current, null, null),
+]));
+"""
+    done = subprocess.run(
+        [node, "-e", source, str(STATIC / "app.js")],
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+    assert json.loads(done.stdout) == [False, False, True, False, False, False, True]
+
+
+def test_card_trend_uses_workspace_numbers_even_beside_simulate() -> None:
+    node = shutil.which("node")
+    assert node
+    source = r"""
+const fs = require("node:fs");
+const path = require("node:path");
+globalThis.document = {documentElement: {lang: "en", dataset: {studioPane: "simulate"}}, addEventListener() {}};
+globalThis.location = {pathname: "/index.html"};
+globalThis.StudioUI = new Function(fs.readFileSync(path.join(process.argv[1], "ui.js"), "utf8") + ";return StudioUI")();
+const trend = new Function(fs.readFileSync(path.join(process.argv[1], "cardtrend.js"), "utf8") + ";return cardTrendPp")();
+const before = StudioUI.num(12.5, 1);
+const result = trend(0.125);
+const after = StudioUI.num(12.5, 1);
+console.log(JSON.stringify([before, result, after]));
+"""
+    done = subprocess.run(
+        [node, "-e", source, str(STATIC)],
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+    assert json.loads(done.stdout) == ["12,5", "+12.5 pp", "12,5"]
