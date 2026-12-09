@@ -10,7 +10,7 @@ const StudioCommander = (() => {
   }
   const current = new URLSearchParams(location.search).get("commander") || stored() || FALLBACK;
   const shortName = (name) => name.split(",")[0];
-  const copy = (en, de) => typeof StudioUI !== "undefined" && StudioUI.workspaceEnglish?.() ? en : de;
+  const copy = (en, de) => typeof StudioUI !== "undefined" && (StudioUI.workspacePageEnglish?.() ?? StudioUI.workspaceEnglish?.()) ? en : de;
 
   function choose(name) {
     try { localStorage.setItem(KEY, name); } catch (error) { /* view setting only */ }
