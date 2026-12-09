@@ -351,12 +351,30 @@ const StudioUI = (() => {
     [/^(Not Found|Unprocessable)/i, "The input is not valid."],
     [/^Failed to fetch|NetworkError|Load failed/i, "The Studio is not reachable. Is the server still running?"],
   ];
+  const WORKSPACE_ERRORS_EN = [
+    [/^Speicher belegt, bitte erneut versuchen\.$/, "The Studio store is busy. Try again."],
+    [/^Der Entwurf wurde in einem anderen Tab oder auf einer anderen Seite geändert\. Lade den aktuellen Stand, um nichts zu überschreiben\.$/, "The draft changed in another tab or page. Load the latest draft to avoid overwriting it."],
+    [/^Der Entwurf wurde in einem anderen Tab oder auf einer anderen Seite geändert und wird nicht verworfen\. Lade den aktuellen Stand\.$/, "The draft changed in another tab or page and was not discarded. Load the latest draft."],
+    [/^Der Entwurf wurde in einem anderen Tab gespeichert oder verworfen\./, "The draft was saved or discarded in another tab. Load the latest revision."],
+    [/^Das Deck wurde gleichzeitig angelegt; bitte erneut anlegen\.$/, "The deck was created in another request. Try creating it again."],
+    [/^Das Deck wurde gleichzeitig angelegt; bitte erneut kopieren\.$/, "The deck was created in another request. Try copying it again."],
+    [/^(.+) ist der Commander dieses Decks und zählt schon mit\.$/, "$1 is the commander and already counts toward this deck."],
+    [/^(.+) passt nicht in die Farbidentität des Commanders dieses Decks\.$/, "$1 does not fit the commander’s color identity."],
+    [/^Alle freien Kopien von (.+) sind schon im Deck\.$/, "All available copies of $1 are already in the deck."],
+    [/^(.+) ist schon im Deck \(nur eine Kopie erlaubt\)\.$/, "$1 is already in the deck; only one copy is allowed."],
+    [/^(.+) ist nicht im Deck, es gibt nichts zu entfernen\.$/, "$1 is not in the deck. There is nothing to remove."],
+    [/^die neue Karte steht schon im Deck$/, "The card to add is already in the deck."],
+    [/^die zu kürzende Karte steht nicht im Deck$/, "The card to cut is not in the deck."],
+  ];
   function englishError(error) {
     const detail = error && error.detail !== undefined ? error.detail : error && error.message !== undefined ? error.message : String(error);
     if (Array.isArray(detail)) return detail.map(pydanticSentenceEnglish).join(" ");
     const text = String(detail);
     for (const [pattern, sentence] of KNOWN_EN) if (pattern.test(text)) return sentence;
-    return text; // the PLAY server texts are already English
+    if (workspaceEnglish()) {
+      for (const [pattern, sentence] of WORKSPACE_ERRORS_EN) if (pattern.test(text)) return text.replace(pattern, sentence);
+    }
+    return text; // Preserve original source text and as-yet unmapped server details.
   }
   // Shared per-page GET cache for /api/status and /api/layers: mountBar, dataState and page
   // modules ask for the same snapshot concurrently; failures evict so retries work cleanly.
