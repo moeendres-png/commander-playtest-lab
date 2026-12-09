@@ -186,8 +186,8 @@ def test_overview_wiring_css_classes_and_http_serving(tmp_path: Path) -> None:
     assert "/api/layers" in overview_js
     assert 'l.status === "MISSING"' in overview_js
     assert "l.present" not in overview_js
-    assert "keine Gesamtnote" in overview_js
-    assert '["state", "Zustand"]' in app_js
+    assert "No overall score or rating." in overview_js
+    assert '["state", "Overview"]' in app_js
     assert "state: renderOverview" in app_js
     assert "bh-${pct}" in app_js
 
