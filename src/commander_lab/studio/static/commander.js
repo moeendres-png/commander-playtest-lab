@@ -45,7 +45,7 @@ const StudioCommander = (() => {
       const option = document.createElement("option");
       option.value = item.name;
       option.selected = item.name === current;
-      const decks = item.has_data && item.source_decks !== null ? ` · ${StudioUI.num(item.source_decks, 0)} ${copy("source decks", "Quelldecks")}` : "";
+      const decks = item.has_data && item.source_decks !== null ? ` · ${StudioUI.num(item.source_decks, 0)} ${copy(item.source_decks === 1 ? "source deck" : "source decks", item.source_decks === 1 ? "Quelldeck" : "Quelldecks")}` : "";
       option.textContent = (item.has_data ? shortName(item.name) : item.name) + decks + (item.unknown ? copy(" · unknown to the Studio", " · dem Studio unbekannt") : item.in_collection ? "" : copy(" · not in the collection", " · nicht in der Sammlung"));
       option.title = item.name;
       return option;
