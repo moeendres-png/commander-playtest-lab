@@ -1302,8 +1302,9 @@ Card facts shown in the builder (color identity, legality, type, text, mana valu
 the public card data once a card is linked; the workbook stays the source of what is owned.
 Use `import-scryfall PATH --append-missing` for a verified card subset, not the default
 full-snapshot importer. The subset must contain one normalized Scryfall card per Oracle ID,
-without tokens, prices, purchase links or popularity data. This mode reports input, inserted
-and already-present Oracle IDs. Existing facts, printings, token links, collection, inventory,
+without tokens, prices, purchase links or popularity data. Ambiguous JSON, invalid mana
+values and conflicting printing IDs are rejected before any rows are written. This mode
+reports input, inserted and already-present Oracle IDs. Existing facts, printings, token links, collection, inventory,
 corpus, deck revisions, rulings and prices are not changed. It does not relink anything, accept
 `--disambiguation` or change the full-catalog snapshot date. The subset filename and SHA-256
 are preserved in its source record; verify its capture date and coverage separately. Missing
