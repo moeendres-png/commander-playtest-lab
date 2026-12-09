@@ -486,9 +486,9 @@ def test_diff_contracts_carry_the_manabase_as_exact_and_pp() -> None:
 
 
 def _ui_prelude() -> str:
-    ui = (STATIC / "ui.js").read_text(encoding="utf-8")
-    part = ui[ui.index("function _formatDe(n, opts) {") : ui.index("// Simulator readiness codes")]
-    return "globalThis.StudioUI = (() => {" + part + "return {num, pct, numFlex, numSig}; })();\n"
+    from tests.unit.test_studio_number_contract import _ui_prelude as locale_prelude
+
+    return locale_prelude()
 
 
 JS_RENDER = r"""
