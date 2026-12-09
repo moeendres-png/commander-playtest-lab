@@ -968,7 +968,8 @@ def test_the_card_and_swap_cells_are_exactly_the_no_finding_text() -> None:
     assert app.count('h("th", {}, "Simulation (simulated, evidence maturity)"),') == 1
     cut_lines = [line.strip() for line in cut.splitlines() if "deckSeriesCardEvidence(" in line]
     assert cut_lines == [
-        'h("p", { id: "cut-evidence", class: "muted" }, "Simulation (SIMULATED, maturity): ", '
+        'h("p", { id: "cut-evidence", class: "muted" }, '
+        '(cutlabGerman ? "Simulation (SIMULIERT, Reifegrad): " : "Simulation (SIMULATED, maturity): "), '
         "deckSeriesCardEvidence(deps.evidenceH || h)),"
     ]
     for line in swap_lines + cut_lines:
