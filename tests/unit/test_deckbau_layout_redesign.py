@@ -1,5 +1,5 @@
 """Static guards for the Deckbau page redesign (#1963): one compact top bar with an overflow
-menu, a collapsible filter sidebar with removable active-filter chips, one "Ansichten" dropdown
+menu, a collapsible filter sidebar with removable active-filter chips, one "Views" dropdown
 instead of the preset button wall, image-first card tiles with a tinted fallback and a calm deck
 panel with grouped tab selects. Pure text checks on the shipped static files."""
 
@@ -74,8 +74,8 @@ def test_filters_are_a_collapsible_sidebar_with_sections() -> None:
         r'<details class="fs-section"[^>]*>\s*<summary>([^<]+)</summary>', sidebar
     )
     assert sections == [
-        "Manawert", "Besitz und Zukauf", "Bracket und Vergleich", "Game-Changer",
-        "Universum", "Sortierung und Anzeige",
+        "Mana value", "Ownership and purchases", "Bracket and comparison", "Game-Changer",
+        "Deck universe", "Sorting and display",
     ]  # fmt: skip
     for ident in (
         "mv-min",
@@ -97,27 +97,25 @@ def test_filters_are_a_collapsible_sidebar_with_sections() -> None:
 def test_active_filters_are_removable_chips_with_reset_link() -> None:
     html = _read("index.html")
     assert 'id="active-filters"' in html and 'id="filters-reset"' in html
-    assert ">Alle zurücksetzen<" in html
+    assert ">Reset all<" in html
     app = _read("app.js")
     assert "function renderActiveChips(" in app and "filter-chip" in app
-    assert "Filter entfernen" in app
+    assert "Remove filter" in app
 
 
-def test_preset_buttons_became_one_ansichten_dropdown() -> None:
+def test_preset_buttons_became_one_views_dropdown() -> None:
     html = _read("index.html")
     assert 'id="quick-filter-presets"' in html and 'class="views-menu"' in html
     app = _read("app.js")
     body = app[app.index("const renderQuickFilterPresets = () => {") :][:6500]
-    assert (
-        '"Ansichten"' in body and 'id: "views-open"' in body and '"aria-haspopup": "menu"' in body
-    )
+    assert '"Views"' in body and 'id: "views-open"' in body and '"aria-haspopup": "menu"' in body
     # every old preset is still reachable, now as a menu item, and none is a stand-alone chip
     for label in (
-        "Standardfilter",
+        "Default filters",
         "Planeswalker",
         "Boardwipes",
-        "Ansicht merken",
-        "Gemerkte Ansicht",
+        "Save view",
+        "Saved view",
     ):
         assert label in body, label
     assert 'class: "chip"' not in body
