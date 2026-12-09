@@ -27,8 +27,9 @@ function extractRunSummary(item) {
   const plan = src.plan || {};
   const decl = src.method_declaration || {};
   const id = src.series_id || src.experiment_id || "unbekannt";
-  const mode = src.run_mode || src.seed_plan?.run_mode || decl.mode || "Unknown";
-  const descriptive = decl.shows_significance === false || mode === "estimate" || mode === "explore";
+  const suppliedMode = src.run_mode || src.seed_plan?.run_mode || decl.mode;
+  const mode = ["decide", "estimate", "explore"].includes(suppliedMode) ? suppliedMode : "Unknown";
+  const descriptive = decl.shows_significance === false || mode !== "decide";
   // Paired history records store table size separately from the rotation length.
   const seats = [
     src.seed_plan?.player_count,
