@@ -1,8 +1,9 @@
 /* Deck-Cockpit HUD, visual stack/curve view, drag-and-drop, and quick-add palette for BUILD. */
 const StudioDeckHud = (() => {
+  const deckhudGerman = typeof StudioLocale !== "undefined" && StudioLocale.language === "de";
   const MIME = "text/x-studio-card";
   const PIP_KEYS = ["W", "U", "B", "R", "G", "C"];
-  const PIP_LABELS = { W: "White", U: "Blue", B: "Black", R: "Red", G: "Green", C: "Colorless" };
+  const PIP_LABELS = { W: (deckhudGerman ? "Weiß" : "White"), U: (deckhudGerman ? "Blau" : "Blue"), B: (deckhudGerman ? "Schwarz" : "Black"), R: (deckhudGerman ? "Rot" : "Red"), G: (deckhudGerman ? "Grün" : "Green"), C: (deckhudGerman ? "Farblos" : "Colorless") };
 
   let lastTotal = null;
   let didSetup = false;
@@ -515,7 +516,7 @@ const StudioDeckHud = (() => {
         "div",
         { class: "hud-banner-meta" },
         h("span", { class: "hud-banner-role" }, "Commander"),
-        h("strong", { class: "hud-banner-name" }, cmdCard ? cmdCard.name : "No commander")
+        h("strong", { class: "hud-banner-name" }, cmdCard ? cmdCard.name : (deckhudGerman ? "Kein Commander" : "No commander"))
       )
     );
     const banner = h("div", { class: "hud-banner" }, ...bannerChildren);
@@ -525,7 +526,7 @@ const StudioDeckHud = (() => {
       {
         class: `hud-ring ${ringClass}`,
         role: "status",
-        title: `Deck size: ${formatNum(total, 0)} of 100 cards`,
+        title: (deckhudGerman ? `Deckgröße: ${formatNum(total, 0)} von 100 Karten` : `Deck size: ${formatNum(total, 0)} of 100 cards`),
       },
       h(
         "div",
@@ -549,7 +550,7 @@ const StudioDeckHud = (() => {
       h(
         "div",
         { class: "hud-curve-head" },
-        h("span", {}, `Mana curve · ${formatNum(summary.nonLands, 0)} nonland cards`)
+        h("span", {}, (deckhudGerman ? `Manakurve · ${formatNum(summary.nonLands, 0)} Nicht-Länder` : `Mana curve · ${formatNum(summary.nonLands, 0)} nonland cards`))
       ),
       h(
         "div",
@@ -560,7 +561,7 @@ const StudioDeckHud = (() => {
             "div",
             {
               class: `bh-${pct}`,
-              title: `Mana value ${curveLabels[idx]}: ${formatNum(val, 0)} of ${formatNum(summary.nonLands, 0)} nonland cards`,
+              title: (deckhudGerman ? `Manawert ${curveLabels[idx]}: ${formatNum(val, 0)} von ${formatNum(summary.nonLands, 0)} Nicht-Ländern` : `Mana value ${curveLabels[idx]}: ${formatNum(val, 0)} of ${formatNum(summary.nonLands, 0)} nonland cards`),
             },
             h("span", {}, val ? formatNum(val, 0) : "")
           );
@@ -575,14 +576,14 @@ const StudioDeckHud = (() => {
       const pct = Math.max(2, Math.round((1000 * c) / typeDenom) / 10);
       const seg = h("span", {
         class: `hud-type-seg grp-${g}`,
-        title: `${GROUP_NAMES[g] || g}: ${formatNum(c, 0)} of ${formatNum(summary.total, 0)}`,
+        title: (deckhudGerman ? `${GROUP_NAMES[g] || g}: ${formatNum(c, 0)} von ${formatNum(summary.total, 0)}` : `${GROUP_NAMES[g] || g}: ${formatNum(c, 0)} of ${formatNum(summary.total, 0)}`),
       });
       seg.style.setProperty("--w", `${pct}%`);
       return seg;
     });
     const typeStrip = h(
       "div",
-      { class: "hud-types", title: "Type distribution (counted from the deck list)" },
+      { class: "hud-types", title: (deckhudGerman ? "Typ-Verteilung (gezählt aus der Deckliste)" : "Type distribution (counted from the deck list)") },
       typeSegments.length ? typeSegments : h("span", { class: "hud-type-empty" })
     );
 
@@ -591,7 +592,7 @@ const StudioDeckHud = (() => {
         "span",
         {
           class: `hud-pip${summary.pips[k] ? "" : " dim"}`,
-          title: `${PIP_LABELS[k]} mana symbols in nonland costs: ${formatNum(summary.pips[k], 0)}`,
+          title: (deckhudGerman ? `${PIP_LABELS[k]}-Manasymbole in Nicht-Land-Kosten: ${formatNum(summary.pips[k], 0)}` : `${PIP_LABELS[k]} mana symbols in nonland costs: ${formatNum(summary.pips[k], 0)}`),
         },
         h("span", { class: `ms ms-${k}` }, k),
         h("span", { class: "num" }, formatNum(summary.pips[k], 0))
@@ -603,13 +604,13 @@ const StudioDeckHud = (() => {
       { class: "hud-chips" },
       h(
         "span",
-        { class: "pill", title: "Lands counted in the 99-card main deck" },
-        `Lands ${formatNum(summary.lands, 0)} of 99`
+        { class: "pill", title: (deckhudGerman ? "Gezählte Länder in der 99-Karten-Liste" : "Lands counted in the 99-card main deck") },
+        (deckhudGerman ? `Länder ${formatNum(summary.lands, 0)} von 99` : `Lands ${formatNum(summary.lands, 0)} of 99`)
       ),
       h(
         "span",
-        { class: "pill", title: "Average mana value of nonland cards" },
-        `Avg. mana value ${summary.avgMv === null ? "–" : formatNum(summary.avgMv, 1)}`
+        { class: "pill", title: (deckhudGerman ? "Durchschnittlicher Manawert der Nicht-Länder" : "Average mana value of nonland cards") },
+        (deckhudGerman ? `Ø Manawert ${summary.avgMv === null ? "–" : formatNum(summary.avgMv, 1)}` : `Avg. mana value ${summary.avgMv === null ? "–" : formatNum(summary.avgMv, 1)}`)
       )
     );
 
@@ -620,7 +621,7 @@ const StudioDeckHud = (() => {
       typeStrip,
       h("div", { class: "hud-pips" }, ...pipChips),
       chips,
-      h("div", { class: "hud-footnote muted" }, "counted from the deck list")
+      h("div", { class: "hud-footnote muted" }, (deckhudGerman ? "gezählt aus der Deckliste" : "counted from the deck list"))
     );
 
     host.replaceChildren(...kidsList([banner, topRow, metaRow, renderHealth(deps)]));
@@ -655,8 +656,8 @@ const StudioDeckHud = (() => {
       h("button", {
         type: "button",
         class: "small",
-        title: "Add copy",
-        "aria-label": `Add ${card.name}`,
+        title: (deckhudGerman ? "Kopie hinzufügen" : "Add copy"),
+        "aria-label": (deckhudGerman ? `${card.name} hinzufügen` : `Add ${card.name}`),
         disabled: count >= maxCopies(card),
         onclick: (e) => {
           e.stopPropagation();
@@ -666,8 +667,8 @@ const StudioDeckHud = (() => {
       h("button", {
         type: "button",
         class: "small",
-        title: "Remove copy",
-        "aria-label": `Remove ${card.name}`,
+        title: (deckhudGerman ? "Kopie entfernen" : "Remove copy"),
+        "aria-label": (deckhudGerman ? `${card.name} entfernen` : `Remove ${card.name}`),
         disabled: count <= 0,
         onclick: (e) => {
           e.stopPropagation();
@@ -715,7 +716,7 @@ const StudioDeckHud = (() => {
     const { h, deckCards, qty, GROUPS, GROUP_NAMES } = deps;
     const cards = deckCards();
     if (!cards.length) {
-      body.append(h("p", { class: "muted" }, "No cards yet. Choose cards from your collection on the left or press Ctrl+K."));
+      body.append(h("p", { class: "muted" }, (deckhudGerman ? "Noch keine Karten. Wähle links Karten aus deiner Sammlung aus oder drücke Strg+K." : "No cards yet. Choose cards from your collection on the left or press Ctrl+K.")));
       return;
     }
 
@@ -730,7 +731,7 @@ const StudioDeckHud = (() => {
         ["5", "MV 5", []],
         ["6", "MV 6", []],
         ["7+", "MV 7+", []],
-        ["land", "Lands", []],
+        ["land", (deckhudGerman ? "Länder" : "Lands"), []],
       ];
       for (const card of cards) {
         if (card.group === "Land") {
@@ -802,8 +803,8 @@ const StudioDeckHud = (() => {
     paletteInput = h("input", {
       type: "search",
       id: "quick-add-input",
-      "aria-label": "Quick card search",
-      placeholder: "Search for a card… (↑↓ select, Enter add, Shift+Enter remove, Esc close)",
+      "aria-label": (deckhudGerman ? "Karte schnell suchen" : "Quick card search"),
+      placeholder: (deckhudGerman ? "Kartenname suchen… (↑↓ wählen, Enter hinzufügen, Umschalt+Enter entfernen, Esc schließen)" : "Search for a card… (↑↓ select, Enter add, Shift+Enter remove, Esc close)"),
       autocomplete: "off",
       oninput: () => {
         paletteIndex = 0;
@@ -834,16 +835,16 @@ const StudioDeckHud = (() => {
           if (e.shiftKey) {
             if (cur > 0) {
               d.remove(card);
-              d.toast(`Removed ${card.name} (${formatNum(d.deckTotal(), 0)} / 100)`);
+              d.toast((deckhudGerman ? `${card.name} entfernt (${formatNum(d.deckTotal(), 0)} / 100)` : `Removed ${card.name} (${formatNum(d.deckTotal(), 0)} / 100)`));
               renderPaletteList();
             }
           } else if (cur < d.maxCopies(card)) {
             d.add(card);
-            d.toast(`Added ${card.name} (${formatNum(d.deckTotal(), 0)} / 100)`);
+            d.toast((deckhudGerman ? `${card.name} hinzugefügt (${formatNum(d.deckTotal(), 0)} / 100)` : `Added ${card.name} (${formatNum(d.deckTotal(), 0)} / 100)`));
             flashPoolTile(card.card_id);
             renderPaletteList();
           } else {
-            d.toast("Maximum copies reached");
+            d.toast((deckhudGerman ? "Maximale Kopienzahl erreicht" : "Maximum copies reached"));
           }
         } else if (e.key === "Escape") {
           e.preventDefault();
@@ -863,7 +864,7 @@ const StudioDeckHud = (() => {
         class: "quick-add-panel",
         role: "dialog",
         "aria-modal": "true",
-        "aria-label": "Quick add card",
+        "aria-label": (deckhudGerman ? "Karte schnell hinzufügen" : "Quick add card"),
         onclick: (e) => e.stopPropagation(),
       },
       h(
@@ -876,7 +877,7 @@ const StudioDeckHud = (() => {
       h(
         "div",
         { class: "quick-add-foot muted" },
-        "Enter: add · Shift+Enter: remove · ↑↓: select · Esc: close · Begin with > for commands"
+        (deckhudGerman ? "Enter: hinzufügen · Umschalt+Enter: entfernen · ↑↓: wählen · Esc: schließen · > am Anfang: Befehle" : "Enter: add · Shift+Enter: remove · ↑↓: select · Esc: close · Begin with > for commands")
       )
     );
     paletteEl = h("div", {
@@ -902,7 +903,7 @@ const StudioDeckHud = (() => {
     paletteMatches = ranked.slice(0, 40);
     if (paletteIndex >= paletteMatches.length) paletteIndex = Math.max(0, paletteMatches.length - 1);
     if (!paletteMatches.length) {
-      paletteList.replaceChildren(h("div", { class: "quick-add-empty muted" }, "No matching commands."));
+      paletteList.replaceChildren(h("div", { class: "quick-add-empty muted" }, (deckhudGerman ? "Kein passender Befehl." : "No matching commands.")));
       return;
     }
     const rows = paletteMatches.map((action, idx) => {
@@ -940,8 +941,8 @@ const StudioDeckHud = (() => {
     const foot = paletteEl ? paletteEl.querySelector(".quick-add-foot") : null;
     if (foot) {
       foot.textContent = paletteMode === "actions"
-        ? "Enter: run command · ↑↓: select · Esc: close · Remove > to search for cards"
-        : "Enter: add · Shift+Enter: remove · ↑↓: select · Esc: close · Begin with > for commands";
+        ? (deckhudGerman ? "Enter: Befehl ausführen · ↑↓: wählen · Esc: schließen · ohne > am Anfang: Karten suchen" : "Enter: run command · ↑↓: select · Esc: close · Remove > to search for cards")
+        : (deckhudGerman ? "Enter: hinzufügen · Umschalt+Enter: entfernen · ↑↓: wählen · Esc: schließen · > am Anfang: Befehle" : "Enter: add · Shift+Enter: remove · ↑↓: select · Esc: close · Begin with > for commands");
     }
     if (paletteMode === "actions") {
       renderActionList();
@@ -952,7 +953,7 @@ const StudioDeckHud = (() => {
     if (paletteIndex >= paletteMatches.length) paletteIndex = Math.max(0, paletteMatches.length - 1);
 
     if (!paletteMatches.length) {
-      paletteList.replaceChildren(h("div", { class: "quick-add-empty muted" }, "No matching cards in the pool."));
+      paletteList.replaceChildren(h("div", { class: "quick-add-empty muted" }, (deckhudGerman ? "Keine passende Karte im Pool." : "No matching cards in the pool.")));
       return;
     }
 
@@ -984,11 +985,11 @@ const StudioDeckHud = (() => {
             paletteIndex = idx;
             if (!atMax) {
               add(card);
-              toast(`Added ${card.name} (${formatNum(deckTotal(), 0)} / 100)`);
+              toast((deckhudGerman ? `${card.name} hinzugefügt (${formatNum(deckTotal(), 0)} / 100)` : `Added ${card.name} (${formatNum(deckTotal(), 0)} / 100)`));
               flashPoolTile(card.card_id);
               renderPaletteList();
             } else {
-              toast("Maximum copies reached");
+              toast((deckhudGerman ? "Maximale Kopienzahl erreicht" : "Maximum copies reached"));
             }
             if (paletteInput) paletteInput.focus();
           },
@@ -1001,8 +1002,8 @@ const StudioDeckHud = (() => {
           h("div", { class: "quick-add-sub muted" }, card.type_line)
         ),
         mana(card.mana_cost),
-        h("span", { class: "pill" }, `In deck ${formatNum(cur, 0)}`),
-        h("span", { class: "pill" }, `Available ${formatNum(card.available, 0)}`),
+        h("span", { class: "pill" }, (deckhudGerman ? `im Deck ${formatNum(cur, 0)}` : `In deck ${formatNum(cur, 0)}`)),
+        h("span", { class: "pill" }, (deckhudGerman ? `frei ${formatNum(card.available, 0)}` : `Available ${formatNum(card.available, 0)}`)),
         atMax ? h("span", { class: "pill warn" }, "max.") : null
       );
       return row;
@@ -1085,9 +1086,9 @@ const StudioDeckHud = (() => {
         if (latestDeps.qty(cardId) < latestDeps.maxCopies(card)) {
           latestDeps.add(card);
           flashPoolTile(cardId);
-          latestDeps.toast(`Added ${card.name}`);
+          latestDeps.toast((deckhudGerman ? `${card.name} hinzugefügt` : `Added ${card.name}`));
         } else {
-          latestDeps.toast("Maximum copies reached");
+          latestDeps.toast((deckhudGerman ? "Maximale Kopienzahl erreicht" : "Maximum copies reached"));
         }
       });
     }
@@ -1111,7 +1112,7 @@ const StudioDeckHud = (() => {
         if (!card) return;
         if (latestDeps.qty(cardId) > 0) {
           latestDeps.remove(card);
-          latestDeps.toast(`Removed ${card.name}`);
+          latestDeps.toast((deckhudGerman ? `${card.name} entfernt` : `Removed ${card.name}`));
         }
       });
     }
