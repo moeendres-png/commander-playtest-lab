@@ -16,13 +16,14 @@ const text = (node) => Array.isArray(node) ? node.map(text).join(" ") :
   node && typeof node === "object" ? text(node.children) : (node ?? "");
 const StudioUI = { num: (v) => String(v), pct: (v) => String(v), h };
 const context = vm.createContext({h, text, StudioUI});
+if (LANGUAGE !== null) context.StudioLocale = { language: LANGUAGE };
 for (const file of FILES) vm.runInContext(fs.readFileSync(file, "utf8"), context);
 const result = vm.runInContext(SOURCE, context);
 process.stdout.write(JSON.stringify(result));
 """
 
 
-def _render(files: list[str], source: str) -> object:
+def _render(files: list[str], source: str, *, language: str | None = None) -> object:
     node = shutil.which("node")
     if not node:
         pytest.skip("node is not installed")
@@ -30,7 +31,7 @@ def _render(files: list[str], source: str) -> object:
         [
             node,
             "-e",
-            f"const FILES = {json.dumps(files)}, SOURCE = {json.dumps(source)};{HARNESS}",
+            f"const FILES = {json.dumps(files)}, SOURCE = {json.dumps(source)}, LANGUAGE = {json.dumps(language)};{HARNESS}",
         ],
         cwd=STATIC,
         capture_output=True,
@@ -167,3 +168,35 @@ def test_evidence_keeps_partner_signal_absence_distinct_from_no_row() -> None:
     assert column["key"] == "edhrec" and column["of"] == [100]
     assert column["missing"] == "no row; signal import not read for partner decks"
     assert "Partner A + Partner B" in column["basis"]
+
+
+def test_de_build_component_copy_preserves_saved_language_and_export_format() -> None:
+    rendered = _render(
+        [
+            "allocation.js",
+            "buildlist.js",
+            "castability.js",
+            "deckfacts.js",
+            "exportformats.js",
+            "gcband.js",
+        ],
+        """
+        StudioAllocation.data = {cards: {}};
+        [
+          text(allocationDetail(h, {card_id: "fixture", available: 2})),
+          buildListGroupTitle({}, {location_id: "sleeved", name: "Blue sleeves", count: 1}),
+          castReasonText("kein Regeltext in den Kartendaten"),
+          deckFactsGapLabel("mana_value_unknown", {mana_value_unknown: "Manawert unbekannt"}),
+          StudioGcBand.infoText({gc_band: "gc_band:0", denominator: 2, gc_band_meta: {marking_status: "missing"}}),
+          exportFormatText("moxfield", [{name: "My Commander", quantity: 1}], [{name: "Meine Karte", quantity: 3}]),
+        ]
+        """,
+        language="de",
+    )
+    assert isinstance(rendered, list)
+    assert "In keinem gespeicherten Deck gebunden (2 frei)." in rendered[0]
+    assert rendered[1] == "Blue sleeves (1 Karte)"
+    assert rendered[2:4] == ["kein Regeltext in den Kartendaten", "Manawert unbekannt"]
+    assert "2 Decks (Nenner)" in rendered[4]
+    assert "keine Game-Changer-Markierung gespeichert, Band unbekannt" in rendered[4]
+    assert rendered[5] == "Commander\n1 My Commander\n\nDeck\n3 Meine Karte\n"
