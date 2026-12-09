@@ -506,7 +506,8 @@ async function loadAll() {
     renderCorpus(report);
     renderLayersAndRecipes(commander, layersPayload);
     const alarmCount = Array.isArray(report.signal_rate_alarms) ? report.signal_rate_alarms.length : 0;
-    $("data-summary").textContent = `As of ${report.generated_on || "–"} · Collection: ${nf((report.collection || {}).identities)} cards · Corpus: ${nf((report.corpus || {}).decks)} decks · Alerts: ${nf(alarmCount)}`;
+    const deckCount = (report.corpus || {}).decks;
+    $("data-summary").textContent = `As of ${report.generated_on || "–"} · Collection: ${nf((report.collection || {}).identities)} cards · Corpus: ${nf(deckCount)} ${deckCount === 1 ? "deck" : "decks"} · Alerts: ${nf(alarmCount)}`;
   } catch (err) {
     if (mine !== loadTicket) return;
     for (const id of [...sectionBusies.keys()]) showSectionError(id, err);
