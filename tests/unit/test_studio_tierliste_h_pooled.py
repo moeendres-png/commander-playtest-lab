@@ -567,8 +567,7 @@ console.log(JSON.stringify(out));
     assert "at least ±8" in hint and min(_shown_spreads(hint)) >= 8
     assert "only if the errors of the two ratings are independent" in result["title"]
     assert (
-        "H from run 1 (F1) only, mean unavailable: Pooled ratings file"
-        in (result["fallbackHint"])
+        "H from run 1 (F1) only, mean unavailable: Pooled ratings file" in (result["fallbackHint"])
     )
     assert "Rating count unknown" in result["noRating"]
 
