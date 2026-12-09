@@ -28,13 +28,20 @@ function extractRunSummary(item) {
   const decl = src.method_declaration || {};
   const id = src.series_id || src.experiment_id || "unbekannt";
   const mode = src.run_mode || decl.badge || decl.mode || src.purpose || "–";
-  const seats = src.seats_per_seed ?? (src.table && src.table.seats) ?? src.table_size ?? null;
+  // Paired history records store table size separately from the rotation length.
+  const seats = [
+    src.seed_plan?.player_count,
+    src.table?.table_size,
+    src.estimate?.table_size,
+    src.table_size,
+    src.table?.seats,
+  ].find((count) => Number.isInteger(count) && count >= 2 && count <= 8) ?? null;
   const policy = src.policy_version || prov.policy_version || null;
   const pilot = src.pilot_fingerprint || prov.pilot_fingerprint || src.pilot_strategy || null;
   const bridge = src.bridge_jar_sha256 || prov.bridge_jar_sha256 || null;
   const budget = src.budget_pairs ?? (r && r.pairs_planned) ?? null;
   const n = (r && r.pairs_completed) ?? src.pairs_attempted ?? null;
-  const deltaPp = r && typeof r.difference_pp === "number" ? r.difference_pp : null;
+  const deltaPp = r && typeof r.difference_pp === "number" && Number.isFinite(r.difference_pp) ? r.difference_pp : null;
   const ci = (r && (r.decision_ci_pp || r.difference_ci95_pp)) || null;
   const stopReason = r && r.stop_reason ? String(r.stop_reason) : "";
   const answered = Boolean(
@@ -109,13 +116,25 @@ function compareRuns(items) {
 }
 
 const PARALLEL_AXES = [
-  { key: "lands", label: "Länder" },
-  { key: "seats", label: "Sitze" },
+  { key: "lands", label: "Lands" },
+  { key: "seats", label: "Seats" },
   { key: "policy", label: "Policy" },
-  { key: "mode", label: "Modus" },
+  { key: "mode", label: "Mode" },
   { key: "budget", label: "Budget" },
   { key: "delta_pp", label: "Delta (pp)" },
 ];
+
+const NUMERIC_PLOT_AXES = new Set(["lands", "seats", "budget", "delta_pp"]);
+
+function missingPlotAxes(run, axes) {
+  return axes.filter((key) => {
+    const value = run[key];
+    if (NUMERIC_PLOT_AXES.has(key)) return typeof value !== "number" || !Number.isFinite(value);
+    if (typeof value === "number") return !Number.isFinite(value);
+    if (typeof value !== "string") return true;
+    return ["", "–", "—", "unknown", "unbekannt"].includes(value.trim().toLowerCase());
+  });
+}
 
 function _svgNode(tag, attrs, text, hFallback) {
   if (typeof document !== "undefined" && typeof document.createElementNS === "function") {
@@ -140,6 +159,9 @@ function buildParallelCoords(items, axes, options) {
     const found = PARALLEL_AXES.find((a) => a.key === k);
     return found || { key: k, label: k };
   });
+  // A missing value is not a midpoint or an ordinary category.
+  // Keep the run in the table; omit its whole line on the selected axes.
+  const plotRuns = runs.filter((run) => missingPlotAxes(run, selectedAxes.map((axis) => axis.key)).length === 0);
   const hFallback = options && options.h;
   const width = 560;
   const height = 180;
@@ -164,7 +186,7 @@ function buildParallelCoords(items, axes, options) {
   // Compute per-axis scale (numeric or categorical)
   const axisScales = selectedAxes.map((axis, idx) => {
     const x = selectedAxes.length === 1 ? padX : padX + (plotW * idx) / (selectedAxes.length - 1);
-    const rawVals = runs.map((r) => r[axis.key]);
+    const rawVals = plotRuns.map((r) => r[axis.key]);
     const nums = rawVals.filter((v) => typeof v === "number" && Number.isFinite(v));
     const isNumeric = nums.length > 0 && nums.length === rawVals.filter((v) => v !== null && v !== undefined && v !== "").length;
     if (isNumeric) {
@@ -175,7 +197,6 @@ function buildParallelCoords(items, axes, options) {
         axis,
         x,
         yFor: (v) => {
-          if (typeof v !== "number" || !Number.isFinite(v)) return padY + plotH / 2;
           const t = span === 0 ? 0.5 : (v - minV) / span;
           return padY + plotH - t * plotH;
         },
@@ -193,17 +214,19 @@ function buildParallelCoords(items, axes, options) {
     };
   });
 
+  // SVG geometry uses machine-readable decimal points; visible numbers use cmpNum.
+  const svgCoord = (value) => String(Math.round(value * 10) / 10);
   // Draw vertical axes and labels
   for (const sc of axisScales) {
     appendChild(svg, _svgNode("line", {
-      x1: cmpNum(sc.x, 1),
+      x1: svgCoord(sc.x),
       y1: padY,
-      x2: cmpNum(sc.x, 1),
+      x2: svgCoord(sc.x),
       y2: padY + plotH,
       class: "compare-axis-line",
     }, null, hFallback));
     appendChild(svg, _svgNode("text", {
-      x: cmpNum(sc.x, 1),
+      x: svgCoord(sc.x),
       y: padY - 8,
       "text-anchor": "middle",
       class: "compare-axis-label",
@@ -211,9 +234,9 @@ function buildParallelCoords(items, axes, options) {
   }
 
   // Draw one polyline per run, colored by CI-adjusted answered/open state
-  for (const run of runs) {
+  for (const run of plotRuns) {
     const pts = axisScales
-      .map((sc) => `${cmpNum(sc.x, 1)},${cmpNum(sc.yFor(run[sc.axis.key]), 1)}`)
+      .map((sc) => `${svgCoord(sc.x)},${svgCoord(sc.yFor(run[sc.axis.key]))}`)
       .join(" ");
     const cls = run.answered ? "compare-line-answered" : "compare-line-open";
     appendChild(svg, _svgNode("polyline", {
@@ -281,13 +304,24 @@ function renderComparePanel(h, items, state, onChange) {
     ? buildParallelCoords(items, activeAxes, { h })
     : null;
 
+  const omitted = cmp.runs.map((run) => ({
+    id: run.id,
+    axes: missingPlotAxes(run, activeAxes),
+  })).filter((run) => run.axes.length);
+  const plotCoverage = omitted.length
+    ? h("p", { class: "note compare-warning" },
+      `${cmp.runs.length - omitted.length} of ${cmp.runs.length} runs plotted. Omitted because selected axis values are unknown: `,
+      omitted.map((run) => `${run.id} (${run.axes.map((key) => PARALLEL_AXES.find((axis) => axis.key === key)?.label || key).join(", ")})`).join("; "),
+      ". The comparison table still includes these runs.")
+    : null;
+
   return h("div", { class: "compare-panel" },
     h("h4", { class: "mt-2" }, `Lauf-Vergleich (${cmp.runs.length} Läufe, SIMULATED_RESULT)`),
     ...(warningEl ? [warningEl] : []),
     h("div", { class: "table-wrap" }, h("table", {},
       h("thead", {}, h("tr", {}, ...headerCells)),
       h("tbody", {}, ...paramRows, resultRowN, resultRowDelta, resultRowState))),
-    ...(svg ? [axisControls, svg, h("p", { class: "muted" }, "Parallel-Koordinaten: grün = CI-bereinigt beantwortet, offen = noch unentschieden.")] : []));
+    ...(svg ? [axisControls, ...(plotCoverage ? [plotCoverage] : []), svg, h("p", { class: "muted" }, "Parallel-Koordinaten: grün = CI-bereinigt beantwortet, offen = noch unentschieden.")] : []));
 }
 
 const StudioRunCompare = {
