@@ -243,28 +243,28 @@ const loadAllFn = new Function('StudioUI', 'StudioCommander', '$', 'h', 'nf', 'r
     # Five sections carry the shared error card; data-layers is rendered by this harness's own
     # fake renderer (its request is caught to null), so it never passes showSectionError.
     assert out["stuckBusyAttrs"] == ["error-card"] * 5 + ["warn"]
-    assert out["failedMsg"] == "Offline"
+    assert out["failedMsg"] == "Could not load data health."
     assert out["datenCmdDisabledAfter"] is False and out["datenRefreshDisabledAfter"] is False
 
 
 def test_all_seven_surfaces_wire_create_busy_view() -> None:
     expected = {
         "ui.js": ("createBusyView", "setControlsBusy"),
-        "app.js": ("Deck-Kennzahlen werden berechnet", "Kartenpool und Deckdaten werden geladen"),
-        "castability.js": ("Farben auf Kurve werden berechnet",),
+        "app.js": ("Calculating deck metrics", "Loading the card pool and deck data"),
+        "castability.js": ("Calculating on-curve colors",),
         "cardduel.js": ("createBusyView", "setControlsBusy"),
-        "packages.js": ("6-Schritte-Bauplan", "Pakete & Upgrade-Pfad"),
+        "packages.js": ("Preparing six-step build plan", "Packages and upgrades"),
         "commander.js": ("setControlsBusy", "data-main"),
         "partie.js": ("syncEngineStartBusy", "XMage engine starting", "pass-continue"),
         "tierliste.js": (
-            "Tierliste wird berechnet",
-            "Stärke-Index wird neu berechnet",
+            "Calculating the tier list",
+            "Recalculating the Strength Index",
             "loadSavedProfile",
         ),
         "daten.js": (
-            "Datenlage wird aktualisiert",
+            "Refreshing data health",
             "setControlsBusy",
-            "Abschnitt konnte nicht geladen werden.",
+            "Could not load this section.",
         ),
     }
     assert len(expected) == 9
