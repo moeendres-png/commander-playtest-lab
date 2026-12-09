@@ -1,6 +1,14 @@
 "use strict";
 
 const cardtrendGerman = typeof StudioLocale !== "undefined" && StudioLocale.language === "de";
+const cardTrendPct = (...args) => {
+  const render = () => StudioUI.pct(...args);
+  return StudioUI.withWorkspacePresentation ? StudioUI.withWorkspacePresentation(render) : render();
+};
+const cardTrendNum = (...args) => {
+  const render = () => StudioUI.num(...args);
+  return StudioUI.withWorkspacePresentation ? StudioUI.withWorkspacePresentation(render) : render();
+};
 // Per-card corpus trend from stored deck dates (#1550): recent vs. older deduplicated decks.
 // Separate from EDHREC, playgroup, tournament and strength-index figures (weight 0).
 // DOM only through h() and text nodes; numbers only through StudioUI.num / StudioUI.pct.
@@ -46,21 +54,21 @@ function cardTrendHeaderLabel(trendState, source, bracket) {
 function cardTrendPp(diff) {
   if (diff === null || diff === undefined) return (cardtrendGerman ? "unbekannt" : "unknown");
   const pp = diff * 100;
-  return `${pp > 0 ? "+" : ""}${StudioUI.num(pp, 1)} pp`;
+  return `${pp > 0 ? "+" : ""}${cardTrendNum(pp, 1)} pp`;
 }
 
 function cardTrendInterval(low, high) {
   if (low === null || low === undefined || high === null || high === undefined) return (cardtrendGerman ? "unbekannt" : "unknown");
   const a = low * 100;
   const b = high * 100;
-  const left = `${a > 0 ? "+" : ""}${StudioUI.num(a, 1)}`;
-  const right = `${b > 0 ? "+" : ""}${StudioUI.num(b, 1)}`;
+  const left = `${a > 0 ? "+" : ""}${cardTrendNum(a, 1)}`;
+  const right = `${b > 0 ? "+" : ""}${cardTrendNum(b, 1)}`;
   return `[${left}; ${right}] pp`;
 }
 
 function cardTrendRatio(hits, total) {
   if (total === null || total === undefined || total <= 0) return (cardtrendGerman ? "unbekannt" : "unknown");
-  return `${StudioUI.num(hits, 0)} / ${StudioUI.num(total, 0)}`;
+  return `${cardTrendNum(hits, 0)} / ${cardTrendNum(total, 0)}`;
 }
 
 function cardTrendSortValue(trendState, cardId) {
@@ -79,13 +87,13 @@ function cardTrendCell(h, trendState, cardId) {
     return h("td", { class: "num muted", title: (cardtrendGerman ? "Mindestens ein Zeitfenster enthält 0 Decks (unbekannt)." : "At least one window has no decks (unknown).") }, (cardtrendGerman ? "unbekannt" : "unknown"));
   }
   if (item.status === "too_few_data") {
-    const tip = (cardtrendGerman ? `Zu wenig Daten (jung: ${cardTrendRatio(item.recent_hits, item.recent_total)}, alt: ${cardTrendRatio(item.older_hits, item.older_total)}; Mindestzahl je Fenster: ${StudioUI.num(trendState.min_decks_per_window, 0)}).` : `Too little data (recent: ${cardTrendRatio(item.recent_hits, item.recent_total)}, older: ${cardTrendRatio(item.older_hits, item.older_total)}; minimum per window: ${StudioUI.num(trendState.min_decks_per_window, 0)}).`);
+    const tip = (cardtrendGerman ? `Zu wenig Daten (jung: ${cardTrendRatio(item.recent_hits, item.recent_total)}, alt: ${cardTrendRatio(item.older_hits, item.older_total)}; Mindestzahl je Fenster: ${cardTrendNum(trendState.min_decks_per_window, 0)}).` : `Too little data (recent: ${cardTrendRatio(item.recent_hits, item.recent_total)}, older: ${cardTrendRatio(item.older_hits, item.older_total)}; minimum per window: ${cardTrendNum(trendState.min_decks_per_window, 0)}).`);
     return h("td", { class: "num muted", title: tip }, (cardtrendGerman ? "zu wenig Daten" : "too little data"));
   }
   const bracketWarning = cardTrendBracketWarning(trendState);
   const context = (cardtrendGerman ? `Quelle ${cardTrendSourceLabel(trendState.source)}, ${cardTrendBracketLabel(trendState.bracket)}` : `Source: ${cardTrendSourceLabel(trendState.source)}, ${cardTrendBracketLabel(trendState.bracket)}`);
-  const counts = (cardtrendGerman ? `Jung: ${cardTrendRatio(item.recent_hits, item.recent_total)} (${StudioUI.pct(item.recent_share, 1)}) · ` : `Recent: ${cardTrendRatio(item.recent_hits, item.recent_total)} (${StudioUI.pct(item.recent_share, 1)}) · `)
-    + (cardtrendGerman ? `Alt: ${cardTrendRatio(item.older_hits, item.older_total)} (${StudioUI.pct(item.older_share, 1)})` : `Older: ${cardTrendRatio(item.older_hits, item.older_total)} (${StudioUI.pct(item.older_share, 1)})`);
+  const counts = (cardtrendGerman ? `Jung: ${cardTrendRatio(item.recent_hits, item.recent_total)} (${cardTrendPct(item.recent_share, 1)}) · ` : `Recent: ${cardTrendRatio(item.recent_hits, item.recent_total)} (${cardTrendPct(item.recent_share, 1)}) · `)
+    + (cardtrendGerman ? `Alt: ${cardTrendRatio(item.older_hits, item.older_total)} (${cardTrendPct(item.older_share, 1)})` : `Older: ${cardTrendRatio(item.older_hits, item.older_total)} (${cardTrendPct(item.older_share, 1)})`);
   if (item.status === "new_in_recent_window") {
     const tip = (cardtrendGerman ? `${counts} · im alten Fenster nicht erschienen / neue Karte: ein Erscheinungstermin, kein Trend, kein Pfeil · ${context}` : `${counts} · no appearances in the older window: a single observation period, not a trend · ${context}`)
       + (bracketWarning ? ` · ${bracketWarning}` : "");
@@ -110,7 +118,7 @@ function cardTrendCell(h, trendState, cardId) {
 
 function cardTrendMinPp(trendState) {
   const value = trendState && typeof trendState.min_arrow_diff === "number" ? trendState.min_arrow_diff * 100 : 2;
-  return StudioUI.num(value, 0);
+  return cardTrendNum(value, 0);
 }
 
 function cardTrendBracketWarning(data) {
@@ -123,12 +131,12 @@ function cardTrendWarnings(data) {
   const out = [];
   if (data.bracket) out.push(cardTrendBracketWarning(data));
   if (data.status === "unknown" || data.status === "too_few_data") {
-    const recent = StudioUI.num(data.recent_total, 0), older = StudioUI.num(data.older_total, 0);
+    const recent = cardTrendNum(data.recent_total, 0), older = cardTrendNum(data.older_total, 0);
     out.push(data.status === "unknown"
       ? (cardtrendGerman ? `Mindestens ein Zeitfenster enthält keine Decks (jung: ${recent}, alt: ${older}); Trend unbekannt.` : `At least one window has no decks (recent: ${recent}, older: ${older}); trend unknown.`)
-      : (cardtrendGerman ? `Zu wenig Daten für einen Trend (Mindestzahl je Fenster: ${StudioUI.num(data.min_decks_per_window, 0)}, jung: ${recent}, alt: ${older}).` : `Too little data for a trend (minimum per window: ${StudioUI.num(data.min_decks_per_window, 0)}, recent: ${recent}, older: ${older}).`));
+      : (cardtrendGerman ? `Zu wenig Daten für einen Trend (Mindestzahl je Fenster: ${cardTrendNum(data.min_decks_per_window, 0)}, jung: ${recent}, alt: ${older}).` : `Too little data for a trend (minimum per window: ${cardTrendNum(data.min_decks_per_window, 0)}, recent: ${recent}, older: ${older}).`));
   }
-  if (data.excluded_no_date > 0) out.push(`${StudioUI.num(data.excluded_no_date, 0)} deduplicated decks have no valid deck date and are excluded from both windows.`);
+  if (data.excluded_no_date > 0) out.push(`${cardTrendNum(data.excluded_no_date, 0)} deduplicated decks have no valid deck date and are excluded from both windows.`);
   return out;
 }
 
@@ -208,7 +216,7 @@ async function renderCardTrendBox(slot, card, deps) {
   } else if (item.status === "too_few_data") {
     diffText = (cardtrendGerman ? "zu wenig Daten" : "too little data");
     intervalText = (cardtrendGerman ? "zu wenig Daten" : "too little data");
-    statusNote = (cardtrendGerman ? `Unter der Mindestzahl von ${StudioUI.num(data.min_decks_per_window, 0)} Decks je Fenster.` : `Fewer than the minimum of ${StudioUI.num(data.min_decks_per_window, 0)} decks per window.`);
+    statusNote = (cardtrendGerman ? `Unter der Mindestzahl von ${cardTrendNum(data.min_decks_per_window, 0)} Decks je Fenster.` : `Fewer than the minimum of ${cardTrendNum(data.min_decks_per_window, 0)} decks per window.`);
   } else if (item.status === "new_in_recent_window") {
     diffText = (cardtrendGerman ? "neu (im alten Fenster nicht erschienen)" : "new (no appearances in the older window)");
     intervalText = (cardtrendGerman ? "kein Pfeil" : "no arrow");
@@ -258,14 +266,14 @@ async function renderCardTrendBox(slot, card, deps) {
           { class: recentTotal > 0 && recentTotal < data.min_decks_per_window ? "low" : "" },
           h("td", {}, data.cutoff_date ? (cardtrendGerman ? `Jung (ab ${data.cutoff_date})` : `Recent (since ${data.cutoff_date})`) : (cardtrendGerman ? "Jung" : "Recent")),
           h("td", { class: "num" }, cardTrendRatio(recentHits, recentTotal)),
-          h("td", { class: "num" }, recentShare === null ? (cardtrendGerman ? "unbekannt" : "unknown") : StudioUI.pct(recentShare, 1)),
+          h("td", { class: "num" }, recentShare === null ? (cardtrendGerman ? "unbekannt" : "unknown") : cardTrendPct(recentShare, 1)),
         ),
         h(
           "tr",
           { class: olderTotal > 0 && olderTotal < data.min_decks_per_window ? "low" : "" },
           h("td", {}, data.cutoff_date ? (cardtrendGerman ? `Alt (vor ${data.cutoff_date})` : `Older (before ${data.cutoff_date})`) : (cardtrendGerman ? "Alt" : "Older")),
           h("td", { class: "num" }, cardTrendRatio(olderHits, olderTotal)),
-          h("td", { class: "num" }, olderShare === null ? (cardtrendGerman ? "unbekannt" : "unknown") : StudioUI.pct(olderShare, 1)),
+          h("td", { class: "num" }, olderShare === null ? (cardtrendGerman ? "unbekannt" : "unknown") : cardTrendPct(olderShare, 1)),
         ),
         h(
           "tr",
@@ -282,8 +290,8 @@ async function renderCardTrendBox(slot, card, deps) {
     "p",
     { class: "note" },
     `Derived from deduplicated source decks in the local corpus (corpus_deck.deck_date), with no new network fetch. Source: ${cardTrendSourceLabel(data.source)} (never combined with the other source), ${cardTrendBracketLabel(data.bracket)}. Data as of: ${data.data_as_of || (cardtrendGerman ? "unbekannt" : "unknown")}`
-    + (data.cutoff_date ? (cardtrendGerman ? ` · Fenstergrenze: ${data.cutoff_date} (${StudioUI.num(data.recent_days, 0)} Tage)` : ` · cutoff date: ${data.cutoff_date} (${StudioUI.num(data.recent_days, 0)} days)`) : "")
-    + (cardtrendGerman ? ` · Mindestzahl je Fenster: ${StudioUI.num(data.min_decks_per_window, 0)}. ${statusNote}` : ` · minimum decks per window: ${StudioUI.num(data.min_decks_per_window, 0)}. ${statusNote}`),
+    + (data.cutoff_date ? (cardtrendGerman ? ` · Fenstergrenze: ${data.cutoff_date} (${cardTrendNum(data.recent_days, 0)} Tage)` : ` · cutoff date: ${data.cutoff_date} (${cardTrendNum(data.recent_days, 0)} days)`) : "")
+    + (cardtrendGerman ? ` · Mindestzahl je Fenster: ${cardTrendNum(data.min_decks_per_window, 0)}. ${statusNote}` : ` · minimum decks per window: ${cardTrendNum(data.min_decks_per_window, 0)}. ${statusNote}`),
   );
 
   const warnings = cardTrendWarnings(data);
