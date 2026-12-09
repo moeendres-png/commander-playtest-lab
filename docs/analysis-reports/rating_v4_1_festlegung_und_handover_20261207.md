@@ -70,7 +70,7 @@ Kein weiterer 922-Karten-Vollauf („v5“). Der eingefrorene 922-Karten-Datensa
 
 ### 2.1 Offene nächste Schritte (Schicht 3 `SIMULATE` & optionale Verfeinerung)
 1. **XMage-Simulationen (`SIMULATE`, R0–R3):** Gepaarte A/B-Serien gemäß [`chulane_rating_v4_1_simulate_plan_20261207.md`](chulane_rating_v4_1_simulate_plan_20261207.md) und den Owner-Geschmacksregeln aus [`chulane_owner_kalibration_auswertung_20261207.md`](chulane_owner_kalibration_auswertung_20261207.md) lokal im Studio mit C-3-Readiness-Audit fahren (`E1`/`E1-Owner`, `E2`, `E3`; `SIMULATED_RESULT`, max. R1 ohne Kontrollen/Pilot-Audit).
-2. **Optionaler 3-Minuten-Blind-Nachcheck (`12` Karten ohne Nutzungs-Spalten):** Falls gewünscht, saubere Trennung von Nutzungs-Anker vs. echter Ablehnung im `cold_start`/`cut_zone`-Bereich.
+2. **Optionaler 3-Minuten-Blind-Nachcheck (`12` Karten ohne Nutzungs-Spalten):** Explorative Vergleichsstichprobe für `cold_start` und `cut_zone`; ein Wiederholungstest allein identifiziert keinen kausalen Ankereffekt.
 3. **Optionaler Zweitfamilien-Dissens-Check (Stichprobe):** Gezielter Abgleich der knappen Cutline-Karten mit einer nachweislich anderen Modellfamilie als Dissens-Detektor (`|Δ| ≥ 15`), da die Familien-Unabhängigkeit von `R3:24–58` / Retest weiterhin `UNKNOWN` ist.
 
 ---
