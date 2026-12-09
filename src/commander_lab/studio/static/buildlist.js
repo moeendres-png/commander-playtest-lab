@@ -1,7 +1,7 @@
 "use strict";
 // Build list by storage location (#1404): the deck's cards grouped by where they lie, to put
-// a deck together physically. Facts only: counts with their origin, unknown stays "Standort
-// unbekannt", never 0; no rating; marks are not read. The tick boxes live only in
+// a deck together physically. Facts only: counts with their origin, unknown stays "Location
+// unknown", never 0; no rating; marks are not read. The tick boxes live only in
 // this browser (localStorage, per deck state). Opened from the export dialog by app.js.
 
 const BUILD_LIST_NF = { format: (value) => StudioUI.num(value, 0) };
@@ -28,43 +28,55 @@ function buildListSaveTicks(key, ticks) {
 }
 
 function buildListAmount(item) {
-  const part = item.needed !== item.quantity ? `${BUILD_LIST_NF.format(item.quantity)} von ${BUILD_LIST_NF.format(item.needed)}×` : `${BUILD_LIST_NF.format(item.quantity)}×`;
-  if (item.exact === false) return `${part} (Bestand mindestens${item.unknown_lots ? `, + ${BUILD_LIST_NF.format(item.unknown_lots)} Posten ohne Anzahl` : ""})`;
+  const part = item.needed !== item.quantity ? `${BUILD_LIST_NF.format(item.quantity)} of ${BUILD_LIST_NF.format(item.needed)}×` : `${BUILD_LIST_NF.format(item.quantity)}×`;
+  if (item.exact === false) return `${part} (minimum quantity${item.unknown_lots ? `, + ${BUILD_LIST_NF.format(item.unknown_lots)} lots without counts` : ""})`;
   return part;
 }
 
+const BUILD_LIST_ORIGIN = "Locations from the collection file (02_PHYSICAL_LOTS and 03_LOCATIONS), summed per card and location. Counts with a lower-bound lot are marked as minimums.";
+
+function buildListNote(note) {
+  // Translate the generated allocation wrapper, never the saved deck names it contains.
+  return note ? note.replace(/^in (.*) gebunden \((\d+)\)$/, "Allocated to $1 ($2)") : "";
+}
+
+function buildListError(data) {
+  return `Count check failed: ${BUILD_LIST_NF.format(data.totals.counted)} cards in the build list, ${BUILD_LIST_NF.format(data.totals.list_size)} in the deck list.`;
+}
+
 function buildListGroupTitle(data, group) {
-  return `${group.name} (${BUILD_LIST_NF.format(group.count)} ${group.count === 1 ? "Karte" : "Karten"})`;
+  const name = group.location_id === null ? "Location unknown" : group.name;
+  return `${name} (${BUILD_LIST_NF.format(group.count)} ${group.count === 1 ? "card" : "cards"})`;
 }
 
 function buildListText(data, deckName) {
-  const lines = [`Bauliste ${deckName} (${BUILD_LIST_NF.format(data.totals.list_size)} Karten)`, ""];
+  const lines = [`Build list: ${deckName} (${BUILD_LIST_NF.format(data.totals.list_size)} cards)`, ""];
   if (data.commander.length) {
     lines.push(`Commander (${BUILD_LIST_NF.format(data.commander.length)})`);
-    for (const item of data.commander) lines.push(`1 ${item.name}` + (item.placements.length ? ` – ${item.placements.map((p) => p.name).join(", ")}` : " – Standort unbekannt") + (item.note ? ` – ${item.note}` : ""));
+    for (const item of data.commander) lines.push(`1 ${item.name}` + (item.placements.length ? ` – ${item.placements.map((p) => p.name).join(", ")}` : " – Location unknown") + (item.note ? ` – ${buildListNote(item.note)}` : ""));
     lines.push("");
   }
   for (const group of data.groups) {
     lines.push(`${buildListGroupTitle(data, group)}`);
-    for (const item of group.cards) lines.push(`${BUILD_LIST_NF.format(item.quantity)} ${item.name}` + (item.exact === false ? " (Bestand mindestens)" : "") + (item.note ? ` – ${item.note}` : ""));
+    for (const item of group.cards) lines.push(`${BUILD_LIST_NF.format(item.quantity)} ${item.name}` + (item.exact === false ? " (minimum quantity)" : "") + (item.note ? ` – ${buildListNote(item.note)}` : ""));
     lines.push("");
   }
   if (data.basic_lands.cards.length) {
-    lines.push(`Standardländer (${BUILD_LIST_NF.format(data.basic_lands.count)} Karten)`);
+    lines.push(`Basic lands (${BUILD_LIST_NF.format(data.basic_lands.count)} cards)`);
     for (const item of data.basic_lands.cards) lines.push(`${BUILD_LIST_NF.format(item.quantity)} ${item.name}`);
     lines.push("");
   }
-  lines.push(`Summe ${BUILD_LIST_NF.format(data.totals.counted)} von ${BUILD_LIST_NF.format(data.totals.list_size)} Karten`);
-  if (data.error) lines.push(data.error);
+  lines.push(`Total: ${BUILD_LIST_NF.format(data.totals.counted)} of ${BUILD_LIST_NF.format(data.totals.list_size)} cards`);
+  if (data.error) lines.push(buildListError(data));
   return lines.join("\n") + "\n";
 }
 
 function buildListTable(h, data, group, ticks, onTick) {
   const rows = group.cards.map((item) => {
     const id = `bl-${group.location_id || "unknown"}-${item.card_id}`;
-    const box = h("input", { type: "checkbox", id, checked: ticks.has(buildListTickId(group, item)), "aria-label": `${item.name} eingesteckt`, onchange: (event) => onTick(buildListTickId(group, item), event.target.checked) });
+    const box = h("input", { type: "checkbox", id, checked: ticks.has(buildListTickId(group, item)), "aria-label": `${item.name} packed`, onchange: (event) => onTick(buildListTickId(group, item), event.target.checked) });
     return h("tr", {}, h("td", { class: "tick" }, box), h("td", { class: "num" }, buildListAmount(item)), h("td", {}, h("label", { for: id }, item.name)),
-      h("td", { class: "note" }, item.note || ""));
+      h("td", { class: "note" }, buildListNote(item.note)));
   });
   return h("div", { class: "table-wrap" }, h("table", { class: "bl-table" }, h("tbody", {}, rows)));
 }
@@ -82,52 +94,52 @@ async function showBuildList(deps) {
   const { h, $ } = { h: deps.h, $: (id) => document.getElementById(id) };
   const box = $("modal-box");
   box.className = "plain wide buildlist";
-  box.replaceChildren(h("h2", {}, "Bauliste nach Standort"), h("p", { class: "muted" }, "Wird berechnet …"));
+  box.replaceChildren(h("h2", {}, "Build list by location"), h("p", { class: "muted" }, "Preparing build list …"));
   $("modal").hidden = false;
   let data;
   try {
     data = await deps.api("/api/build-list", "POST", { cards: deps.entries(), owned_only: true, deck_id: deps.state.deckId || null });
   } catch (error) {
-    box.replaceChildren(h("h2", {}, "Bauliste nach Standort"), h("p", { class: "warn" }, "Die Bauliste konnte nicht berechnet werden."), h("div", { class: "actions" }, h("button", { type: "button", onclick: deps.closeModal }, "Schließen")));
+    box.replaceChildren(h("h2", {}, "Build list by location"), h("p", { class: "warn" }, "Could not prepare the build list."), h("div", { class: "actions" }, h("button", { type: "button", onclick: deps.closeModal }, "Close")));
     deps.fail(error);
     return;
   }
   const key = buildListKey(deps);
   const ticks = buildListLoadTicks(key);
   const deck = deps.state.decks.find((item) => item.deck_id === deps.state.deckId);
-  const deckName = (deck && deck.name) || deps.state.deckId || "Entwurf";
+  const deckName = (deck && deck.name) || deps.state.deckId || "Draft";
   const onTick = (cardId, on) => { if (on) ticks.add(cardId); else ticks.delete(cardId); buildListSaveTicks(key, ticks); };
   const status = data.card_status;
-  const copyText = h("textarea", { id: "buildlist-copy-text", readonly: true, hidden: true, "aria-label": "Bauliste als Text" });
+  const copyText = h("textarea", { id: "buildlist-copy-text", readonly: true, hidden: true, "aria-label": "Build list as text" });
   const copy = h("button", { type: "button", id: "buildlist-copy", onclick: async () => {
     const text = buildListText(data, deckName);
     copyText.value = text;
-    try { await navigator.clipboard.writeText(text); copyText.hidden = true; deps.toast("Bauliste als Text kopiert."); } catch (error) {
-      copyText.hidden = false; copyText.select(); deps.toast("Kopieren nicht erlaubt: der Text steht unten zum Markieren.", "error");
+    try { await navigator.clipboard.writeText(text); copyText.hidden = true; deps.toast("Build list copied as text."); } catch (error) {
+      copyText.hidden = false; copyText.select(); deps.toast("Could not copy. Select the text below to copy it manually.", "error");
     }
-  } }, "Als Text kopieren");
+  } }, "Copy as text");
   const nodes = [
-    h("h2", {}, `Bauliste nach Standort – ${deckName}`),
+    h("h2", {}, `Build list by location – ${deckName}`),
     h("p", { id: "buildlist-summary", class: "note" },
-      `${BUILD_LIST_NF.format(status.of)} Nichtland-Karten (ohne Commander und Standardländer): ${BUILD_LIST_NF.format(status.exact)} mit vollständig exaktem Standort, ${BUILD_LIST_NF.format(status.lower_bound)} nur mit „mindestens“-Bestand, ${BUILD_LIST_NF.format(status.partly_unknown)} teils und ${BUILD_LIST_NF.format(status.unknown)} ganz ohne bekannten Standort. `, data.origin),
-    data.error ? h("p", { id: "buildlist-error", class: "warn" }, data.error) : "",
-    h("div", { class: "actions no-print" }, copy, h("button", { type: "button", id: "buildlist-print", onclick: buildListPrint }, "Drucken"), h("button", { type: "button", onclick: deps.closeModal }, "Schließen")),
+      `${BUILD_LIST_NF.format(status.of)} cards (excluding the commander and basic lands): ${BUILD_LIST_NF.format(status.exact)} fully located with exact counts, ${BUILD_LIST_NF.format(status.lower_bound)} located only with minimum counts, ${BUILD_LIST_NF.format(status.partly_unknown)} partly located, and ${BUILD_LIST_NF.format(status.unknown)} with no known location. `, BUILD_LIST_ORIGIN),
+    data.error ? h("p", { id: "buildlist-error", class: "warn" }, buildListError(data)) : "",
+    h("div", { class: "actions no-print" }, copy, h("button", { type: "button", id: "buildlist-print", onclick: buildListPrint }, "Print"), h("button", { type: "button", onclick: deps.closeModal }, "Close")),
     copyText,
   ];
   if (data.commander.length) {
     nodes.push(h("h3", {}, `Commander (${BUILD_LIST_NF.format(data.commander.length)})`), h("ul", { class: "bl-commander" }, data.commander.map((item) =>
-      h("li", {}, item.name, " – ", item.placements.length ? item.placements.map((p) => `${p.name}${p.exact ? "" : " (mindestens)"}`).join(", ") : "Standort unbekannt", item.unknown && item.placements.length ? `, ${BUILD_LIST_NF.format(item.unknown)} von ${BUILD_LIST_NF.format(item.needed)} Standort unbekannt` : "", item.note ? ` – ${item.note}` : ""))));
+      h("li", {}, item.name, " – ", item.placements.length ? item.placements.map((p) => `${p.name}${p.exact ? "" : " (at least)"}`).join(", ") : "Location unknown", item.unknown && item.placements.length ? `, ${BUILD_LIST_NF.format(item.unknown)} of ${BUILD_LIST_NF.format(item.needed)} locations unknown` : "", item.note ? ` – ${buildListNote(item.note)}` : ""))));
   }
   for (const group of data.groups) {
     const unknown = group.location_id === null;
     nodes.push(h("h3", { class: unknown ? "bl-unknown" : "" }, buildListGroupTitle(data, group)), buildListTable(h, data, group, ticks, onTick));
-    if (unknown) nodes.push(h("p", { class: "note" }, "Für diese Exemplare nennt die Sammlungsdatei keinen Standort (oder nur „Unbekannt / nicht direkt belegt“)."));
+    if (unknown) nodes.push(h("p", { class: "note" }, "The collection file lists no verified location for these copies."));
   }
   if (data.basic_lands.cards.length) {
-    nodes.push(h("h3", {}, `Standardländer (${BUILD_LIST_NF.format(data.basic_lands.count)} Karten)`), h("p", { class: "note" }, "Ohne Standortzwang."),
+    nodes.push(h("h3", {}, `Basic lands (${BUILD_LIST_NF.format(data.basic_lands.count)} cards)`), h("p", { class: "note" }, "No location required."),
       h("div", { class: "table-wrap" }, h("table", { class: "bl-table" }, h("tbody", {}, data.basic_lands.cards.map((item) => h("tr", {}, h("td", { class: "num" }, `${BUILD_LIST_NF.format(item.quantity)}×`), h("td", {}, item.name)))))));
   }
-  nodes.push(h("p", { id: "buildlist-total", class: data.error ? "warn" : "note" }, `Summe: ${BUILD_LIST_NF.format(data.totals.counted)} von ${BUILD_LIST_NF.format(data.totals.list_size)} Karten (Commander ${BUILD_LIST_NF.format(data.totals.commander)}, Standorte ${BUILD_LIST_NF.format(data.totals.in_groups)}, Standardländer ${BUILD_LIST_NF.format(data.totals.basic_lands)}).`));
+  nodes.push(h("p", { id: "buildlist-total", class: data.error ? "warn" : "note" }, `Total: ${BUILD_LIST_NF.format(data.totals.counted)} of ${BUILD_LIST_NF.format(data.totals.list_size)} cards (commander: ${BUILD_LIST_NF.format(data.totals.commander)}, locations: ${BUILD_LIST_NF.format(data.totals.in_groups)}, basic lands: ${BUILD_LIST_NF.format(data.totals.basic_lands)}).`));
   box.replaceChildren(...nodes);
 }
 if (typeof module !== "undefined") module.exports = { buildListDigest, buildListKey, buildListTickId };
