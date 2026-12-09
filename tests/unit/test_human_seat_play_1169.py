@@ -1623,6 +1623,117 @@ def _engine_or_skip(tmp_path: Path) -> None:
 
 
 @pytest.mark.external
+def test_real_engine_seed_2123004_survives_nested_mana_cancellation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Refs #2125: the same four-seat PLAY fixture must reach native game end."""
+    from commander_lab.studio import launch
+
+    _engine_or_skip(tmp_path)
+    monkeypatch.setenv("ENGINE_RUNTIME_DIRECTORY", str(tmp_path / "engine-runtime"))
+    root = Path(__file__).resolve().parents[2]
+    snapshot = json.loads(
+        (root / "data/decks/deckbau/chulane_current.json").read_text(encoding="utf-8")
+    )
+    snapshot["deck_id"] = "chulane-current"
+    # Match the saved Studio revision's engine-input ordering without requiring
+    # a copy of the owner's Studio database in the test environment.
+    snapshot["cards"].sort(key=lambda row: (row["zone"], row["oracle_name"]))
+    own = tmp_path / "chulane-current.json"
+    own.write_text(json.dumps(snapshot), encoding="utf-8")
+    precons = {deck_id: path for deck_id, _n, _c, _y, path in launch._precons()}
+    decks = [own, *(precons[opponent] for opponent in _OPPONENTS)]
+    monkeypatch.setattr(
+        launch, "prepare_table_deck_paths", lambda *_a, **_k: ("play-seed-2123004", decks)
+    )
+    script = _ActiveScript(mulligans=2)
+    sent = 0
+    last_turn = 0
+    last_id = None
+    parent_by_source: dict[tuple[str, str], tuple[str, str]] = {}
+    pending_activation: tuple[tuple[str, str], tuple[str, str]] | None = None
+    expected_return: tuple[str, str] | None = None
+    returned_to_parent = False
+    state: dict[str, object] = {}
+
+    def source_key(source: object) -> tuple[str, str] | None:
+        if isinstance(source, dict):
+            obj, ability = source.get("source_object_id"), source.get("ability_original_id")
+            if isinstance(obj, str) and isinstance(ability, str):
+                return obj, ability
+        return None
+
+    deadline = time.monotonic() + 900
+    with TestClient(create_app(tmp_path), headers={"X-Studio": "1"}) as client:
+        started = client.post(
+            "/api/games",
+            json={
+                "revision_id": "r",
+                "opponent_ids": list(_OPPONENTS),
+                "seed": 2123004,
+                "human_seats": [0],
+                "seat_styles": [0.5] * 4,
+                "free_mulligans": 1,
+                "range_of_influence": "ALL",
+                "ai_delay_ms": 0,
+            },
+        )
+        assert started.status_code == 200
+        path = f"/api/play/{started.json()['game_id']}"
+        while time.monotonic() < deadline:
+            response = client.get(f"{path}?count=0")
+            assert response.status_code == 200
+            state = response.json()
+            pending = state.get("pending_decision")
+            if not isinstance(pending, dict) or pending["decision_id"] == last_id:
+                if not state.get("running"):
+                    break
+                time.sleep(0.025)
+                continue
+            last_id = pending["decision_id"]
+            last_turn = int(pending["pilot_state"]["turn_number"])
+            answer = script.answer(pending)
+            source = source_key(pending["source_object"])
+            if last_turn == 33 and pending["decision_class"] == "mana_payment" and source:
+                if pending_activation and pending_activation[0] == source:
+                    parent_by_source[source] = pending_activation[1]
+                pending_activation = None
+                if sent == 469:
+                    returned_to_parent = expected_return is not None and source == expected_return
+                for option in pending["legal_options"]:
+                    if option["option_id"] not in answer["selected_option_ids"]:
+                        continue
+                    if option["option_type"] == "mana_ability":
+                        child = source_key(option.get("metadata"))
+                        if child and child != source:
+                            pending_activation = child, source
+                    elif sent == 468 and option["option_type"] == "cancel_mana_payment":
+                        expected_return = parent_by_source.get(source)
+            else:
+                pending_activation = None
+                parent_by_source.clear()
+            reply = client.post(f"{path}/decision", json=answer)
+            assert reply.status_code == 200
+            sent += 1
+        else:
+            pytest.fail(f"seed 2123004 did not finish after {sent} responses (turn {last_turn})")
+
+    result = state.get("result")
+    finished = isinstance(result, dict) and result.get("status") == "finished"
+    recorded_winner = isinstance(result, dict) and bool(result.get("winner_seats"))
+    revealed = state.get("hands_revealed") is True
+    reached_nested_cancel = expected_return is not None
+    assert reached_nested_cancel, (
+        f"nested cancel not reached after {sent} responses, turn {last_turn}"
+    )
+    assert finished, f"seed 2123004 did not finish after {sent} responses, turn {last_turn}"
+    assert returned_to_parent, "the next payment prompt was not the enclosing payment"
+    assert last_turn > 33
+    assert recorded_winner
+    assert revealed
+
+
+@pytest.mark.external
 @pytest.mark.parametrize(
     ("count", "human"), [(5, 0), (5, 4), (6, 0), (6, 5)], ids=lambda v: f"n{v}"
 )
