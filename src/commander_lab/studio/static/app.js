@@ -591,6 +591,10 @@ function setupDeckbauChrome() {
   if (typeof StudioDeckbauUx !== "undefined") StudioDeckbauUx.rememberSections(document.querySelectorAll("#filters details.fs-section"), StudioUI);
 }
 function renderPool() {
+  if (typeof StudioUI.withWorkspacePresentation === "function") return StudioUI.withWorkspacePresentation(renderPoolContent);
+  return renderPoolContent();
+}
+function renderPoolContent() {
   updateFilterChip();
   renderActiveChips();
   const rows = filtered();
@@ -773,6 +777,10 @@ async function adoptForeignDraft() {
 document.addEventListener("visibilitychange", adoptForeignDraft);
 window.addEventListener("focus", adoptForeignDraft);
 function renderHeader() {
+  if (typeof StudioUI.withWorkspacePresentation === "function") return StudioUI.withWorkspacePresentation(renderHeaderContent);
+  return renderHeaderContent();
+}
+function renderHeaderContent() {
   const total = deckTotal();
   const counter = $("counter"); counter.textContent = `${total} / 100`;
   counter.className = "pill " + (total === 100 ? "good" : total > 100 ? "bad" : "warn");
@@ -904,7 +912,7 @@ function renderPlayNotesBox() {
   return h("div", { class: "card-box play-notes-box", id: "play-notes-box" },
     h("h4", {},
       h("span", {}, "Notes from played games (PLAYED_GAME)"),
-      h("span", { class: "pill good" }, `${StudioUI.num(state.playNotes.length, 0)} note${state.playNotes.length === 1 ? "" : "en"}`)),
+      h("span", { class: "pill good" }, `${StudioUI.num(state.playNotes.length, 0)} note${state.playNotes.length === 1 ? "" : "s"}`)),
     h("p", { class: "note" }, "Your observations from played games (PLAYED_GAME), kept separate from tier lists, ratings, and simulation figures."),
     h("ul", { class: "play-notes-list" }, state.playNotes.map((note) => {
       const cardName = note.card_name || "General";
@@ -2713,6 +2721,11 @@ function unknownOpponentsCaveat(runs) {
   return runs === 1 ? "Gegnersatz unbekannt: ein Lauf, Gegner nicht gespeichert" : "Gegnersatz unbekannt: mehrere Läufe, möglicherweise verschiedene Gegner";
 }
 function renderDeck() {
+  // SIMULATE shares the BUILD HTML entry point, but is outside the workspace
+  // localization scope. Mark its pane before rendering any shared UI copy.
+  if (document.documentElement?.dataset) {
+    document.documentElement.dataset.studioPane = state.tab === "sim" ? "simulate" : "build";
+  }
   state.renderToken = (state.renderToken || 0) + 1;
   const tabs = [
     ["list", "List"],
