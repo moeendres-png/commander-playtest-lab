@@ -1630,6 +1630,7 @@ def test_real_engine_seed_2123004_survives_nested_mana_cancellation(
     from commander_lab.studio import launch
 
     _engine_or_skip(tmp_path)
+    monkeypatch.setenv("ENGINE_RUNTIME_DIRECTORY", str(tmp_path / "engine-runtime"))
     root = Path(__file__).resolve().parents[2]
     snapshot = json.loads(
         (root / "data/decks/deckbau/chulane_current.json").read_text(encoding="utf-8")
@@ -1649,8 +1650,19 @@ def test_real_engine_seed_2123004_survives_nested_mana_cancellation(
     sent = 0
     last_turn = 0
     last_id = None
-    cancelled_on_turn_33 = False
+    parent_by_source: dict[tuple[str, str], tuple[str, str]] = {}
+    pending_activation: tuple[tuple[str, str], tuple[str, str]] | None = None
+    expected_return: tuple[str, str] | None = None
+    returned_to_parent = False
     state: dict[str, object] = {}
+
+    def source_key(source: object) -> tuple[str, str] | None:
+        if isinstance(source, dict):
+            obj, ability = source.get("source_object_id"), source.get("ability_original_id")
+            if isinstance(obj, str) and isinstance(ability, str):
+                return obj, ability
+        return None
+
     deadline = time.monotonic() + 900
     with TestClient(create_app(tmp_path), headers={"X-Studio": "1"}) as client:
         started = client.post(
@@ -1681,12 +1693,25 @@ def test_real_engine_seed_2123004_survives_nested_mana_cancellation(
             last_id = pending["decision_id"]
             last_turn = int(pending["pilot_state"]["turn_number"])
             answer = script.answer(pending)
-            if last_turn == 33 and pending["decision_class"] == "mana_payment":
-                cancelled_on_turn_33 |= any(
-                    option["option_type"] == "cancel_mana_payment"
-                    and option["option_id"] in answer["selected_option_ids"]
-                    for option in pending["legal_options"]
-                )
+            source = source_key(pending["source_object"])
+            if last_turn == 33 and pending["decision_class"] == "mana_payment" and source:
+                if pending_activation and pending_activation[0] == source:
+                    parent_by_source[source] = pending_activation[1]
+                pending_activation = None
+                if sent == 469:
+                    returned_to_parent = expected_return is not None and source == expected_return
+                for option in pending["legal_options"]:
+                    if option["option_id"] not in answer["selected_option_ids"]:
+                        continue
+                    if option["option_type"] == "mana_ability":
+                        child = source_key(option.get("metadata"))
+                        if child and child != source:
+                            pending_activation = child, source
+                    elif sent == 468 and option["option_type"] == "cancel_mana_payment":
+                        expected_return = parent_by_source.get(source)
+            else:
+                pending_activation = None
+                parent_by_source.clear()
             reply = client.post(f"{path}/decision", json=answer)
             assert reply.status_code == 200
             sent += 1
@@ -1694,13 +1719,18 @@ def test_real_engine_seed_2123004_survives_nested_mana_cancellation(
             pytest.fail(f"seed 2123004 did not finish after {sent} responses (turn {last_turn})")
 
     result = state.get("result")
-    assert cancelled_on_turn_33, "the baseline's mana-cancel path was not exercised"
-    assert isinstance(result, dict)
-    status = result.get("status")
-    assert status == "finished", f"seed 2123004: {status}, {sent} responses, turn {last_turn}"
+    finished = isinstance(result, dict) and result.get("status") == "finished"
+    recorded_winner = isinstance(result, dict) and bool(result.get("winner_seats"))
+    revealed = state.get("hands_revealed") is True
+    reached_nested_cancel = expected_return is not None
+    assert reached_nested_cancel, (
+        f"nested cancel not reached after {sent} responses, turn {last_turn}"
+    )
+    assert finished, f"seed 2123004 did not finish after {sent} responses, turn {last_turn}"
+    assert returned_to_parent, "the next payment prompt was not the enclosing payment"
     assert last_turn > 33
-    assert result.get("winner_seats")
-    assert state.get("hands_revealed") is True
+    assert recorded_winner
+    assert revealed
 
 
 @pytest.mark.external
