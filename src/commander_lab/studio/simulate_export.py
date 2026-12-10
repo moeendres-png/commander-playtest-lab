@@ -560,6 +560,8 @@ def render_report_html(report: Mapping[str, object]) -> str:
     validity = section("validity_block")
     manifest = section("manifest")
     provenance = section("provenance")
+    code = section("run_manifest").get("code_version")
+    code_version: Mapping[str, object] = code if isinstance(code, Mapping) else {}
     decision = section("decision")
     arms_raw = report.get("arms")
     arms: list[object] = arms_raw if isinstance(arms_raw, list) else []
@@ -695,7 +697,7 @@ footer {{ color: #555; font-size: 0.85rem; }}
 {_section("Lauf", _row("Experiment-ID", run.get("experiment_id")) + _row("Serien-ID", run.get("series_id")) + _row("Status", run.get("status_text")) + _row("Zählt als Ergebnis", run.get("counts_as_result")) + _row("Erstellt", run.get("created_at")) + _row("Plan-Stand", run.get("plan_state")))}
 {_section("Frage und Plan", _row("Frage", question.get("question")) + _row("Frage-Art", question.get("question_kind")) + _row("Modus (purpose)", question.get("purpose")) + _row("Lauf-Modus", mode_badge) + _row("Methoden-Deklaration", mode_summary) + _row("Deck", question.get("deck_id")) + _row("plan_sha", plan.get("plan_sha")) + _row("table_hash", plan.get("table_hash")) + _row("Budget (Paare)", plan_fields.get("budget_pairs")) + _row("Look alle (Paare)", plan_fields.get("look_every_pairs")) + _row("Schwelle (pp)", plan_fields.get("threshold_pp")) + _row("Signifikanz-Niveau", plan_fields.get("significance_level")) + _row("Stopp-Regel", plan_fields.get("stop_rule")) + _row("Seeds (erster/letzter/Anzahl)", f"{_val(seeds.get('first'))} / {_val(seeds.get('last'))} / {_val(seeds.get('count'))}", raw_html=True) + _row("Getestete Sitze", plan.get("tested_seats")) + _row("Tischgröße (geprüft)", results.get("table_size")) + _row("Entscheidung", decision.get("decision_text")) + _row("Entscheidung am", decision.get("decision_at")))}
 {arms_section}
-{_section("Policies", _row("Piloten-Fingerabdruck", policies.get("pilot_fingerprint")) + _row("Piloten", policies.get("pilots")) + _row("Tabellen-Pilot (Plan)", policies.get("table_pilot")))}
+{_section("Policies", _row("Piloten-Fingerabdruck", policies.get("pilot_fingerprint")) + _row("Piloten", policies.get("pilots")) + _row("Tabellen-Pilot (Plan)", policies.get("table_pilot")) + _row("Aufgezeichnete Entscheidungspolicies", provenance.get("recorded_decision_policies")))}
 {_section("Ergebnisse", _row("Paare abgeschlossen (n/N)", pairs_text, raw_html=True) + _row("Paare versucht", results.get("pairs_attempted")) + _row("Differenz (pp)", results.get("difference_pp")) + _row("Differenz CI95 (pp)", _interval(results.get("difference_ci95_pp")), raw_html=True) + decision_rows + _row("Stopp-Grund", results.get("stop_reason")) + _row("Fehler", results.get("error")))}
 {_section("Zensuren", _row("Zensierte Paare (n/N)", censored_text, raw_html=True))}
 {controls_section}
@@ -704,7 +706,7 @@ footer {{ color: #555; font-size: 0.85rem; }}
 {seat_curve_html}
 {consistency_html}
 {_section("Manifest (B12)", _row("Manifest gespeichert", manifest.get("present")) + _row("Manifest lesbar", manifest.get("readable")) + _row("Manifest-Schema", manifest.get("schema")) + _row("Spielschlüssel-Schema", manifest.get("game_key_schema")) + _row("Im Manifest benannte Spiele (N)", manifest.get("games_named")) + _row("Manifest erstellt", manifest.get("created_at")) + _row("Manifest SHA-256", manifest.get("sha256")))}
-{_section("Herkunft", _row("Engine-Pin", provenance.get("engine_pin")) + _row("Bridge-JAR SHA-256", provenance.get("bridge_jar_sha256")) + _row("Bridge-JAR SHA-256 (Serie)", provenance.get("bridge_jar_sha256s")) + _row("Bridge-Stand", provenance.get("bridge_state")) + _row("Bridge-Qualifikations-Stände", provenance.get("bridge_qualification_states")) + _row("Durch versiegelte Epoche gedeckt", provenance.get("covered_by_sealed_epoch")))}
+{_section("Herkunft", _row("Engine-Pin", provenance.get("engine_pin")) + _row("Bridge-JAR SHA-256", provenance.get("bridge_jar_sha256")) + _row("Bridge-JAR SHA-256 (Serie)", provenance.get("bridge_jar_sha256s")) + _row("Bridge-Stand", provenance.get("bridge_state")) + _row("Bridge-Qualifikations-Stände", provenance.get("bridge_qualification_states")) + _row("Durch versiegelte Epoche gedeckt", provenance.get("covered_by_sealed_epoch")) + _row("Studio-Code-Commit", code_version.get("git_commit")) + _row("Studio-Paketversion", code_version.get("package_version")))}
 {_section("Vollständigkeit (Pflichtfelder des Exports)", completeness_rows + _row("Export vollständig", report.get("complete")))}
 <footer>Erzeugt aus dem gespeicherten Lauf, Export-Schema {_esc(SCHEMA_EXPORT)}. Alle Angaben sind {_esc(DATA_CLASS)}; fehlende Angaben sind als fehlend ausgewiesen, nichts ist ergänzt oder abgeleitet.</footer>
 </body>

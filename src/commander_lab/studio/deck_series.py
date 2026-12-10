@@ -16,6 +16,7 @@ found by the bounded folder scan, so nothing the Owner played disappears.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections.abc import Mapping
 from pathlib import Path
@@ -571,6 +572,14 @@ def entry_for_experiment(
     store: StudioStore | None = None,
 ) -> dict[str, object]:
     """The history entry of one indexed experiment (or legacy series) from its result file."""
+    entry, _, _ = _stored_experiment_entry(data_folder, row, store=store)
+    return entry
+
+
+def _stored_experiment_entry(
+    data_folder: str | Path, row: sqlite3.Row, *, store: StudioStore | None
+) -> tuple[dict[str, object], Mapping[str, object], Mapping[str, object] | None]:
+    """Return the history entry and exactly the stored inputs used to build it."""
     folder = games_folder(Path(data_folder).resolve())
     series_id = row["series_id"]
     raw = read_series_file(folder / f"{series_id}.paired.json") if series_id else None
@@ -584,13 +593,50 @@ def entry_for_experiment(
     else:
         status = series_status(raw)
     experiment = experiment_view(row, store=store, data_folder=data_folder)
-    if experiment is not None and not plan_intact(
-        plan_record(data_folder, str(row["experiment_id"])), raw
-    ):
+    own_id = str(row["experiment_id"])
+    record = plan_record(data_folder, own_id) if experiment is not None else None
+    if experiment is not None and not plan_intact(record, raw):
         status = STATUS_PLAN_MISMATCH
     entry = _entry(raw, status, data_folder)
     entry["experiment"] = experiment
-    return entry
+    return entry, raw, record
+
+
+def _recorded_decision_policies(
+    row: sqlite3.Row,
+    series: Mapping[str, object],
+    record: Mapping[str, object] | None,
+    *,
+    counted: bool,
+) -> list[str] | None:
+    """The version IDs recorded by counted pairs of the row's own bound result, if known."""
+    if (
+        not counted
+        or series.get("series_id") != row["series_id"]
+        or series.get("base_ref") != row["base_revision_id"]
+        or series.get("variant_ref") != row["variant_revision_id"]
+    ):
+        return None
+    link = series.get("experiment")
+    if row["plan_sha"] is None:
+        if link is not None or row["experiment_id"] != row["series_id"]:
+            return None
+    elif (
+        record is None
+        or record.get("experiment_id") != row["experiment_id"]
+        or record.get("plan_sha") != row["plan_sha"]
+        or not isinstance(link, Mapping)
+        or link.get("experiment_id") != row["experiment_id"]
+    ):
+        return None
+    result = series.get("result")
+    values = result.get("decision_policies") if isinstance(result, Mapping) else None
+    return (
+        sorted(
+            {value for value in _str_list(values) if re.fullmatch(r"[A-Za-z0-9._-]{1,120}", value)}
+        )
+        or None
+    )
 
 
 def _indexed(
@@ -789,7 +835,10 @@ def experiment_detail(
     blocked = withdraw_blocked_reasons(store, data_folder, row)
     from . import run_manifest, run_modes
 
-    entry = entry_for_experiment(data_folder, row, store=store)
+    entry, stored_series, series_plan = _stored_experiment_entry(data_folder, row, store=store)
+    recorded_policies = _recorded_decision_policies(
+        row, stored_series, series_plan, counted=entry["counts_as_result"] is True
+    )
     method_source = {"run_mode": entry["run_mode"]} if state == "legacy" else plan
     method_decl = run_modes.method_declaration(method_source, purpose=str(row["purpose"]))
     detail: dict[str, object] = {
@@ -824,6 +873,7 @@ def experiment_detail(
             "bridge_jar_sha256": row["bridge_jar_sha256"],
             "bridge_state": row["bridge_state"],
             "pilot_fingerprint": row["pilot_fingerprint"],
+            "recorded_decision_policies": recorded_policies,
         },
         "experiment": experiment_view(row, store=store, data_folder=data_folder),
         "fingerprint_deviation": recorded_deviation(record),
@@ -836,11 +886,9 @@ def experiment_detail(
             "index": "Studio-Store, Tabellen experiment/experiment_arm",
         },
     }
-    saved_manifest = run_manifest.load_run_manifest(data_folder, own_id)
-    detail["run_manifest"] = (
-        saved_manifest
-        if saved_manifest is not None
-        else run_manifest.build_run_manifest(detail, data_folder)
+    manifest = run_manifest.project_historical_manifest(detail, data_folder)
+    detail["run_manifest"] = manifest
+    detail["verification"] = run_manifest.load_historical_verification(
+        data_folder, own_id, manifest
     )
-    detail["verification"] = run_manifest.load_verification(data_folder, own_id)
     return detail
