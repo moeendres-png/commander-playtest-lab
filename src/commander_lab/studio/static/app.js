@@ -4973,7 +4973,13 @@ async function start() {
       }
     } catch (error) { /* private mode: no session storage */ }
   } catch (error) {
-    $("pool-body").replaceChildren(h("p", {}, "Studio could not load the data: " + StudioUI.englishError(error)), h("p", { class: "muted" }, `Selected commander: ${COMMANDER}. The commander must be in your collection. If not, choose another commander above. Have you imported your collection and card data?`));
+    $("pool-body").replaceChildren(
+      h("p", {}, buildCopy("Studio could not load the data: ", "Studio konnte die Daten nicht laden: ") + buildError(error)),
+      h("p", { class: "muted" }, buildCopy(
+        `Selected commander: ${COMMANDER}. The commander must be in your collection. If not, choose another commander above. Have you imported your collection and card data?`,
+        `Ausgewählter Commander: ${COMMANDER}. Der Commander muss in deiner Sammlung sein. Wähle andernfalls oben einen anderen Commander. Hast du deine Sammlung und die Kartendaten importiert?`
+      ))
+    );
   } finally {
     startBusy.stop();
     StudioUI.setControlsBusy(startCtrls, false);
