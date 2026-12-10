@@ -60,7 +60,9 @@ def test_compare_runs_highlights_single_diff_and_warns_on_incompatible() -> None
       result: { pairs_completed: 40, difference_pp: 1.2, stop_reason: 'budget' }
     };
     const sameEnv = cmp.compareRuns([r1, r2]);
-    if (sameEnv.warning !== null) throw new Error('unexpected warning: ' + sameEnv.warning);
+    if (sameEnv.warning !== 'nicht ohne Weiteres vergleichbar: Sitze') {
+      throw new Error('expected table-size warning: ' + sameEnv.warning);
+    }
     if (sameEnv.differing_params.length !== 1 || sameEnv.differing_params[0] !== 'seats') {
       throw new Error('expected only seats diff, got ' + JSON.stringify(sameEnv.differing_params));
     }
@@ -201,3 +203,119 @@ def test_compare_draws_answered_lines_for_canonical_decide_results_only() -> Non
         ["estimate", "estimate", False, [7, 42], "compare-line-open"],
         ["explore", "explore", False, [7, 42], "compare-line-open"],
     ]
+
+
+def test_paired_api_comparison_checks_recorded_provenance_and_table_size(tmp_path: Path) -> None:
+    from fastapi.testclient import TestClient
+
+    from commander_lab.studio.paired_series import SCHEMA_PAIRED_JOB
+    from commander_lab.studio.web import create_app
+
+    def paired(
+        label: str, seats: int | None, policies: list[str], pilot: str | None, jars: list[str]
+    ) -> dict[str, object]:
+        result = {
+            "schema": "studio-paired-comparison-1",
+            "data_class": "SIMULATED_RESULT",
+            "status": "NOT_DECIDED",
+            "pairs_completed": 24,
+            "difference_pp": 2.5,
+            "decision_policies": policies,
+            "bridge_jar_sha256s": jars,
+        }
+        validity = {"pilot_fingerprint": pilot or "unbekannt"}
+        return {
+            "schema": SCHEMA_PAIRED_JOB,
+            "series_id": f"paired-{label}",
+            "status": "completed",
+            "budget_pairs": 24,
+            "seed_plan": {"player_count": seats, "seats_per_seed": 1, "run_mode": "estimate"},
+            # Older launch data can also appear alongside measured provenance; it must not
+            # replace an explicit empty/mixed set of observed bridge hashes.
+            "bridge_jar_sha256": "a" * 64,
+            "validity_block": validity,
+            "result": {**result, "validity_block": validity},
+        }
+
+    jar, other_jar = "a" * 64, "b" * 64
+    games = tmp_path / "games"
+    games.mkdir()
+    for payload in (
+        paired("8-a", 8, ["policy-v1"], "fp-a", [jar]),
+        paired("8-b", 8, ["policy-v2"], "fp-b", [jar]),
+        paired("8-equal", 8, ["policy-v1"], "fp-a", [jar]),
+        paired("8-bridge", 8, ["policy-v1"], "fp-a", [other_jar]),
+        paired("6-a", 6, ["policy-v1"], "fp-a", [jar]),
+        paired("7-a", 7, ["policy-v1"], "fp-a", [jar]),
+        paired("legacy-a", None, [], None, []),
+        paired("legacy-b", None, [], None, []),
+        paired("mixed-a", 8, ["policy-v2", "policy-v1"], "fp-b, fp-a", [other_jar, jar]),
+        paired("mixed-b", 8, ["policy-v1", "policy-v2"], "fp-a, fp-b", [jar, other_jar]),
+    ):
+        (games / f"{payload['series_id']}.paired.json").write_text(
+            json.dumps(payload), encoding="utf-8"
+        )
+    with TestClient(create_app(tmp_path), headers={"X-Studio": "1"}) as client:
+        response = client.get("/api/simulations/paired")
+    assert response.status_code == 200
+    assert len(response.json()) == 10
+    script = """
+    const items = Object.fromEntries(PAYLOAD.map(i => [i.series_id.slice(7), i]));
+    const cmp = require('./src/commander_lab/studio/static/run_compare.js');
+    function h(tag, attrs, ...children) {
+      return { tag, attrs, children: children.flat(Infinity) };
+    }
+    const compare = (...labels) => cmp.compareRuns(labels.map(label => items[label]));
+    const different = compare('8-a', '8-b');
+    const equal = compare('8-a', '8-equal');
+    const bridge = compare('8-a', '8-bridge');
+    const sizes = compare('6-a', '7-a', '8-a');
+    const unknown = compare('legacy-a', 'legacy-b');
+    const partial = compare('legacy-a', '8-a');
+    const mixed = compare('mixed-a', 'mixed-b');
+    const chart = cmp.buildParallelCoords([items['8-a'], items['legacy-a']], ['budget', 'delta_pp'], {h});
+    console.log(JSON.stringify({
+      different: [different.differing_params, different.incompatible_fields, different.warning],
+      recorded: different.runs.map(r => [r.policy, r.pilot, r.bridge]),
+      equal: [equal.differing_params, equal.warning],
+      bridge: [bridge.incompatible_fields, bridge.runs.map(r => r.bridge)],
+      sizes: [sizes.runs.map(r => r.seats), sizes.incompatible_fields, sizes.warning],
+      unknown: [unknown.differing_params, unknown.unknown_fields, unknown.warning],
+      unknownRow: unknown.rows.find(r => r.key === 'pilot').values,
+      partial: [partial.incompatible_fields, partial.unknown_fields, partial.warning],
+      mixed: [mixed.differing_params, mixed.mixed_fields, mixed.warning],
+      mixedNormalized: mixed.runs.map(r => [r.policy, r.pilot, r.bridge]),
+      plotted: chart.children.filter(n => n.tag === 'polyline').map(n => n.attrs['data-run-id']),
+      strategyOnly: cmp.extractRunSummary({pilot_strategy: 'balanced'}).pilot,
+    }));
+    """.replace("PAYLOAD", json.dumps(response.json()))
+    data = json.loads(_run_node(script))
+    assert data["different"] == [
+        ["policy", "pilot"],
+        ["Policy", "Pilot"],
+        "nicht ohne Weiteres vergleichbar: Policy, Pilot",
+    ]
+    assert data["recorded"] == [["policy-v1", "fp-a", jar], ["policy-v2", "fp-b", jar]]
+    assert data["equal"] == [[], None]
+    assert data["bridge"] == [["Bridge"], [jar, other_jar]]
+    assert data["sizes"] == [
+        [6, 7, 8],
+        ["Sitze"],
+        "nicht ohne Weiteres vergleichbar: Sitze",
+    ]
+    missing = ["Sitze", "Policy", "Pilot", "Bridge"]
+    missing_warning = "nicht ohne Weiteres vergleichbar: Unbekannt: Sitze, Policy, Pilot, Bridge"
+    assert data["unknown"] == [[], missing, missing_warning]
+    assert data["partial"] == [[], missing, missing_warning]
+    assert data["unknownRow"] == ["Unbekannt", "Unbekannt"]
+    assert data["mixed"] == [
+        [],
+        ["Policy", "Pilot", "Bridge"],
+        "nicht ohne Weiteres vergleichbar: Gemischt: Policy, Pilot, Bridge",
+    ]
+    assert (
+        data["mixedNormalized"]
+        == [["policy-v1, policy-v2", "fp-a, fp-b", f"{jar}, {other_jar}"]] * 2
+    )
+    assert data["plotted"] == ["paired-8-a", "paired-legacy-a"]
+    assert data["strategyOnly"] is None
