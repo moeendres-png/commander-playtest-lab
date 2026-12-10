@@ -849,21 +849,23 @@ function copyWishlist(ownership) {
 // the stored commander of the deck itself.
 async function openTamPurchase(ownership) {
   if (typeof StudioWishlist === "undefined" || !StudioWishlist.tamPricesAllowed(COMMANDER, state.includeUnowned)) return;
-  if (!state.deckId) return;
-  const ask = () => api("/api/tam/zukauf-richtwerte", "POST", { deck_id: state.deckId, branch: state.branch, commander: COMMANDER, card_ids: ownership.missingCards.map((card) => card.card_id) });
+  const { deckId, branch } = state;
+  if (!deckId) return;
+  const ask = () => api("/api/tam/zukauf-richtwerte", "POST", { deck_id: deckId, branch, commander: COMMANDER, card_ids: ownership.missingCards.map((card) => card.card_id) });
   let answer;
   try {
     // the server reads the deck's own commander and list: the working list is stored first
     if (state.dirty && state.needsDraftPut) await syncDraft();
     answer = await ask();
   } catch (error) { fail(error); return; }
+  if (state.deckId !== deckId || state.branch !== branch) return;
   let filters = null;
   try { filters = JSON.parse(localStorage.getItem("studio.tam.cardmarket.filters") || "null"); } catch (error) { /* view setting only */ }
   const view = {
     sort: "name", budget: "", filters,
     onFilters: (chosen) => { try { localStorage.setItem("studio.tam.cardmarket.filters", JSON.stringify(chosen)); } catch (error) { /* view setting only */ } },
     onSave: async (cardId, eurText, enteredOn, filterCode) => {
-      await api("/api/tam/cardmarket-eintrag", "POST", { deck_id: state.deckId, branch: state.branch, commander: COMMANDER, card_id: cardId, eur_text: eurText, entered_on: enteredOn || null, filter_code: filterCode });
+      await api("/api/tam/cardmarket-eintrag", "POST", { deck_id: deckId, branch, commander: COMMANDER, card_id: cardId, eur_text: eurText, entered_on: enteredOn || null, filter_code: filterCode });
       return ask();
     },
   };
