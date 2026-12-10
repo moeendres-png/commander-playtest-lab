@@ -5,34 +5,59 @@ description: Token- and time-efficient operations for Commander Playtest Lab ses
 
 # Lab ops
 
-Scripts in `scripts/`. They print compact lines, never raw API JSON, and they do not
-change GitHub state. Run them from the Lab worktree root.
+Run the bundled helpers from the Lab worktree root. Compact status and log commands
+are read-only. Requests to rerun CI change GitHub state; packet and engine commands
+can write locally. Use only the command authorized by the active workstream.
 
 | Need | Command |
 |---|---|
-| One screen (≤25 lines): open PRs in Lab/mage, PB-03 runs, newest sealed epoch | `scripts/gh_ops.py brief` |
-| PR head, merge state, red/pending checks, open threads | `scripts/gh_ops.py status 544 537` |
-| Every open PR in Lab and mage, one line each | `scripts/gh_ops.py queue` |
-| Unresolved review threads (comment id to reply to) | `scripts/gh_ops.py threads 544` |
-| Why a job is red (failure lines with context) | `scripts/gh_ops.py errors JOB_ID` |
-| Re-run only jobs that died on infrastructure (runner never acquired, operation canceled; no failed step) | `scripts/gh_ops.py rerun-cancelled [--dry-run] 559 552` |
-| Wait for CI on PRs / for one workflow run | `scripts/gh_ops.py wait 544` · `scripts/gh_ops.py run RUN_ID` (background) |
+| One screen (≤25 lines): open PRs in Lab/mage, PB-03 runs, newest sealed epoch | `python3 .claude/skills/lab-ops/scripts/gh_ops.py brief` |
+| PR head, merge state, red/pending checks, open threads | `python3 .claude/skills/lab-ops/scripts/gh_ops.py status 544 537` |
+| Every open PR in Lab and mage, one line each | `python3 .claude/skills/lab-ops/scripts/gh_ops.py queue` |
+| Unresolved review threads (comment id to reply to) | `python3 .claude/skills/lab-ops/scripts/gh_ops.py threads 544` |
+| Why a job is red (failure lines with context) | `python3 .claude/skills/lab-ops/scripts/gh_ops.py errors JOB_ID` |
+| List retry candidates without changing CI; verify actual job reason and scope | `python3 .claude/skills/lab-ops/scripts/gh_ops.py rerun-cancelled --dry-run 559 552` |
+| Wait for CI on PRs / for one workflow run | `python3 .claude/skills/lab-ops/scripts/gh_ops.py wait 544` · `python3 .claude/skills/lab-ops/scripts/gh_ops.py run RUN_ID` (background) |
 | Cold-start index for a fresh session (open-issue lanes with baton owners, heads per repo, dirty/unpushed worktrees, engine pin) | `python3 scripts/claude_handoff.py` → `docs/claude/state/HANDOFF.md` |
-| PB-03 packet: identity, sha256 check, AF00-AF11 per candidate | `scripts/pb03_packet.py RUN_ID OUT [--into .]` |
-| Seal an epoch (packet + manifests + the required secret scan, before any push) | `scripts/seal.py RUN_ID [--replace OLD_EPOCH]` on a fresh branch from main |
-| Real-engine rows | `scripts/real_rows.py build` then `midgame FIX…`, `cardinality CAND`, `pregame CAND`, `af04 CAND PKG` |
+| PB-03 packet: identity, sha256 check, AF00-AF11 per candidate | `python3 .claude/skills/lab-ops/scripts/pb03_packet.py RUN_ID OUT [--into .]` |
+| Seal an epoch only with the required Owner authorization and seal contract | `python3 .claude/skills/lab-ops/scripts/seal.py RUN_ID [--replace OLD_EPOCH]` on a fresh branch from main |
+| Real-engine rows | `python3 .claude/skills/lab-ops/scripts/real_rows.py build` then `midgame FIX…`, `cardinality CAND`, `pregame CAND`, `af04 CAND PKG` |
 
 `gh_ops.py` uses `gh api`: REST plus the CCR thread route
-`repos/{o}/{r}/pulls/{n}/ccr/review_threads`. GraphQL is not available in Claude
-Code sessions. The same CCR prefix also serves `…/ccr/comments/{id}/resolve` and
-`…/ccr/auto_merge`. `ci-definition-integrity-shadow` is reported as red by design (CI-02). Hosted runners are often
-never acquired for this account's jobs. Such a job shows `cancelled` with no steps and the annotation
-"not acquired by Runner". Use `rerun-cancelled` instead of diagnosing each job by hand. The repo-admin
-API (rulesets, branch protection) is not writable from a cloud session (proxy 403): hand the Owner the
-exact `gh api` command instead of retrying.
-`status`/`wait` report one verdict per check name. A cancelled duplicate run never hides
-a run of the same check that reached a result. A re-triggered workflow leaves such
-duplicates, and the raw check list then shows false red.
+`repos/{o}/{r}/pulls/{n}/ccr/review_threads` where available. If this route or `gh`
+is unavailable, use your session's supported GitHub connector for readback. Missing
+review-thread evidence is not evidence that there are no unresolved threads.
+A cancelled duplicate with no steps, annotated `not acquired by Runner`, differs
+from a failing job. Treat the helper's dry-run list only as a shortlist; it matches
+broader cancellation text as well. Without `--dry-run` the helper requests a
+run-level failed-jobs rerun, not a retry of just the listed job. Before any authorized
+retry, verify cause and scope separately; prefer a verified job-specific retry when
+only one job is in scope. Never retry a reproducible failure to obtain green CI or
+change branch protection, rulesets or a required check.
+
+## Exact-head PR checks
+
+Use `status`/`wait` for a compact first pass, not as sole merge evidence. Read the
+current PR head and current target, then inspect the applicable exact-head jobs.
+Keep a configured skip distinct from a workflow that did not start or had no jobs.
+When there are duplicates, verify which attempt applies; do not promote a cancelled
+or pending attempt to PASS, or use a green job from another head.
+
+For PRs to `main`, the PR Integrity Signal starts the Tree Integrity and CI Definition
+Integrity Shadow validators via `workflow_run`. Look for the downstream jobs from
+the latest applicable signal, not only check runs attached to the candidate commit:
+the workflow run can be attached to a default-branch SHA. In each relevant job's
+evidence verify the bound `PR_NUMBER` and `CANDIDATE_SHA` against the live PR; an
+unbound, missing or jobless result is not a pass. Use the job links in the handoff.
+
+Tree Integrity must pass. Shadow is an advisory reviewer aid: it can pass, report
+`GATE_DEFINITION_CHANGED_REVIEW_REQUIRED`, or report a real failure/unknown.
+Review-required remains visibly non-green (not a skip). Inspect the exact reasons
+and invariant results; do not carry a previous disposition to a different head or
+PR, and never treat a genuine failure or unknown as a routine test-change notice.
+Apply the active review and authorization rules; do not edit the tests or the gate
+to hide a result. See [CI trigger and gate definitions](../../../docs/CI_WHICH_CHECK_RUNS_WHEN.md)
+and [repo rules](../../../AGENTS.md).
 
 ## Local test environment
 
@@ -41,13 +66,14 @@ it at the worktree under test:
 
 ```
 uv venv -q -p 3.12 "$SCRATCH/venv" && VIRTUAL_ENV="$SCRATCH/venv" uv pip install -q -e ".[dev]"
-rm -rf src/*.egg-info   # the editable install writes it into src/; PB-03 trigger tests then fail
 PYTHONPATH="$PWD/src" "$SCRATCH/venv/bin/python" -m pytest -q -p no:cacheprovider tests/qualification
 ```
 
 `PYTHONPATH` keeps another worktree's editable install from shadowing this one. The
-broad secret scan writes `artifacts/security/`; delete it before committing
-(`seal.py` keeps its report in scratch).
+editable install can leave generated `src/*.egg-info` in the worktree; use an isolated
+owned worktree or the prepared test environment for source-clean checks. Keep generated
+security reports out of commits; `seal.py` can keep its own report in scratch. Do not
+clean files you did not create.
 
 ## Working efficiently without losing evidence quality
 
@@ -67,7 +93,7 @@ The output of each command decides the next step, so read it all; just don't pul
 - **Batch independent calls in one message.** This covers status checks across PRs, replies plus resolves, and reads of unrelated files.
 - **Delegate mechanical sweeps.** A broad search over many files or logs goes to a subagent that returns the conclusion, not the file dumps: `scout` for logs, evidence JSON and lookups, `ci-triage` for a red check, `Explore` for code location. Helper model and effort are pinned per agent frontmatter (`scout` Haiku `low`, `ci-triage` Sonnet `medium`, `builder` Sonnet `high`, `reviewer` Opus `high`; table in `CLAUDE.md`). Judgement, evidence adjudication and CR reasoning stay in the main session.
 - **Keep the stack moving.**
-  - After a base PR merges, retarget stacked PRs to `main` and merge `origin/main` into every open head in one loop.
+  - After a base PR merges, inspect dependency drift per owned head. Retarget or merge the current base into that branch only when its workstream authorizes it; do not update another writer's branch. Reverify exact head, target and applicable gates.
   - Regenerate hash manifests with `scripts/regenerate_hash_manifests.py`; never resolve `WS17_SHA256SUMS` by hand.
   - Unit tests run on a dirty tree; `tests/unit/test_packaging_smoke.py` compares the wheel with the committed source, so commit `src` edits before it.
 - **Never trade evidence for speed.** UNKNOWN ≠ PASS, LOCAL_OBSERVED is not credit, and no option or default is fabricated. A shortcut that skips a gate the policy requires is not an efficiency.
