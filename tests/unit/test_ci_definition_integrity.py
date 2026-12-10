@@ -155,6 +155,8 @@ def repository(tmp_path: Path) -> tuple[Path, str]:
         ".github/workflows/ci-definition-integrity.yml",
         "name: trusted definition guard\n",
     )
+    write(tmp_path, ".github/workflows/pr-integrity-signal.yml", "name: trusted signal\n")
+    write(tmp_path, "scripts/fetch_candidate_head.py", "# trusted binding\n")
     write(tmp_path, "scripts/verify_repository_tree.py", "# trusted\n")
     write(tmp_path, "scripts/verify_required_check_definitions.py", "# trusted\n")
     write(tmp_path, ".github/actions/quality-bootstrap/action.yml", LOCAL_ACTION_YAML)
@@ -463,16 +465,10 @@ def test_shadow_workflow_executes_trusted_base_only() -> None:
     assert isinstance(document, dict)
     trigger = document.get("on", document.get(True))
     assert isinstance(trigger, dict)
-    assert set(trigger) == {"pull_request_target"}
-    pr_target = trigger["pull_request_target"]
-    assert pr_target["branches"] == ["main"]
-    assert set(pr_target["types"]) == {
-        "opened",
-        "synchronize",
-        "reopened",
-        "ready_for_review",
-        "edited",
-    }
+    assert set(trigger) == {"workflow_run"}
+    workflow_run = trigger["workflow_run"]
+    assert workflow_run["workflows"] == ["PR Integrity Signal"]
+    assert set(workflow_run["types"]) == {"completed"}
     assert document["permissions"] == {"contents": "read"}
 
     steps = document["jobs"]["ci-definition-integrity-shadow"]["steps"]
@@ -487,21 +483,33 @@ def test_shadow_workflow_executes_trusted_base_only() -> None:
     inspect = next(step for step in steps if step.get("id") == "inspect")
     assert inspect["env"]["TRUSTED_SHA"] == "${{ github.sha }}"
     assert "BASE_SHA" not in inspect["env"]
-    assert inspect["env"]["BASE_REF"] == "${{ github.event.pull_request.base.ref }}"
-    assert inspect["env"]["CANDIDATE_SHA"] == "${{ github.event.pull_request.head.sha }}"
-    assert inspect["env"]["PR_NUMBER"] == "${{ github.event.pull_request.number }}"
-    assert 'git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"' in inspect["run"]
+    assert "BASE_REF" not in inspect["env"], "the trusted helper validates the event base"
+    assert inspect["env"]["CANDIDATE_SHA"] == "${{ github.event.workflow_run.head_sha }}"
+    assert inspect["env"]["PR_NUMBER"] == "${{ github.event.workflow_run.pull_requests[0].number }}"
+    # Candidate objects are fetched only through the shared binding helper,
+    # before and after validation; no inline fetch remains in the workflow.
+    assert (
+        'scripts/fetch_candidate_head.py --pr-number "$PR_NUMBER" --expected-sha "$CANDIDATE_SHA" --mode fetch'
+        in inspect["run"]
+    )
+    assert (
+        'scripts/fetch_candidate_head.py --pr-number "$PR_NUMBER" --expected-sha "$CANDIDATE_SHA" --mode recheck'
+        in inspect["run"]
+    )
+    assert "git fetch" not in inspect["run"]
     assert '--trusted "$TRUSTED_SHA"' in inspect["run"]
     assert "--base" not in inspect["run"]
-    assert 'test "$BASE_REF" = "main"' in inspect["run"]
-    assert 'test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE_SHA"' in inspect["run"]
-    assert "github.event.pull_request.base.sha" not in WORKFLOW.read_text(encoding="utf-8")
+    assert inspect["run"].count('--event-file "$GITHUB_EVENT_PATH"') == 2
+    assert inspect["run"].index("--mode recheck") < inspect["run"].index("head_bound=true")
+    report = next(step for step in steps if "actions/upload-artifact@" in step.get("uses", ""))
+    assert report["if"] == "always() && steps.inspect.outputs.head_bound == 'true'"
+    assert "github.event.pull_request" not in WORKFLOW.read_text(encoding="utf-8")
     assert "git checkout" not in inspect["run"]
     assert "git switch" not in inspect["run"]
 
     for step in steps:
         run = step.get("run", "")
-        assert "${{ github.event.pull_request.head" not in run
+        assert "${{ github.event.pull_request" not in run
 
 
 @pytest.mark.parametrize(
@@ -1000,6 +1008,22 @@ def test_stale_candidate_replacing_the_validator_is_never_pass_nor_executed(
     assert report["candidate_code_executed"] is False
     assert git(repo, "rev-parse", "HEAD") == stale_history["trusted"]
     assert git(repo, "status", "--porcelain") == before
+
+
+@pytest.mark.parametrize(
+    "dependency", [".github/workflows/pr-integrity-signal.yml", "scripts/fetch_candidate_head.py"]
+)
+def test_integrity_dependency_change_is_review_required(
+    repository: tuple[Path, str], dependency: str
+) -> None:
+    repo, base = repository
+    head = candidate(
+        repo, base, lambda root: write(root, dependency, "# changed\n"), "update dependency"
+    )
+    report = guard.inspect_candidate(repo, base, head)
+    assert report["overall_classification"] == "GATE_DEFINITION_CHANGED_REVIEW_REQUIRED"
+    assert report["reasons"] == [f"trusted_policy_changed:{dependency}"]
+    assert report["candidate_code_executed"] is False
 
 
 def test_candidate_that_merged_main_is_measured_from_the_merged_main(

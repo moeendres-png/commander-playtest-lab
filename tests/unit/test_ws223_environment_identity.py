@@ -25,7 +25,8 @@ import pytest
 import yaml
 
 WORKFLOWS_DIR = ".github/workflows"
-HASHSEED_EXEMPT: set[str] = set()
+# The PR integrity signal is a single static echo, not a Python lane.
+HASHSEED_EXEMPT = {"pr-integrity-signal.yml"}
 RANGE_INSTALL_EXEMPT = {"windows-runtime.yml"}
 CONTAINER_DIGEST = "sha256:1f79c73404fb0cccf9a3459eda22892f368d994b1028d6fb1ae871c1f49749a6"
 
@@ -47,6 +48,11 @@ def test_hashseed_pinned_everywhere_except_documented_exemption(repo_root: Path)
         runs_python = "setup-python" in text
         if path.name in HASHSEED_EXEMPT:
             assert not runs_python, f"{path.name} is exempt but runs Python"
+            jobs = yaml.safe_load(text)["jobs"]
+            assert set(jobs) == {"pr-integrity-signal"}
+            assert jobs["pr-integrity-signal"]["steps"] == [
+                {"name": "Emit the integrity signal", "run": 'echo "pr-integrity-signal"'}
+            ], f"{path.name} may only run the static signal"
             continue
         assert runs_python, f"{path.name} has no setup-python; classify it"
         assert 'PYTHONHASHSEED: "0"' in text, f"{path.name} lacks the hashseed pin"

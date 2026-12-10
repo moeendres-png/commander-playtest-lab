@@ -1,16 +1,21 @@
 name: Repository Tree Integrity
 
+# Starts from the completed "PR Integrity Signal" run of the pull request.
+# workflow_run definitions always come from the default branch, so the code
+# below is trusted even when the PR changes this file; the signal run only
+# supplies GitHub-generated metadata (PR number and exact head SHA).
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+  workflow_run:
+    workflows: ["PR Integrity Signal"]
+    types: [completed]
 
 permissions:
   contents: read
 
-# Every push and every PR edit (title, body, base) starts a run; only the
-# newest one per pull request can describe the tree that will merge.
+# Deduplicate for a single PR revision; delayed completion for an older
+# signal must not cancel validation of a different (current) head.
 concurrency:
-  group: repository-tree-integrity-${{ github.event.pull_request.number }}
+  group: repository-tree-integrity-${{ github.event.workflow_run.pull_requests[0].number || github.run_id }}-${{ github.event.workflow_run.head_sha || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -21,11 +26,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # Only trusted base code is checked out/installed/executed. Candidate Git
-      # objects are fetched as data and never checked out, imported or built.
+      # Only trusted code is checked out/installed/executed: in the
+      # workflow_run context github.sha is the default branch head, never
+      # candidate code. Candidate Git objects are fetched as data by
+      # scripts/fetch_candidate_head.py and never checked out, imported
+      # or built.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -36,15 +44,22 @@ jobs:
           python -m pip install --no-deps --no-build-isolation -e .
       - name: Inspect candidate objects without executing candidate code
         env:
-          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+          CANDIDATE_SHA: ${{ github.event.workflow_run.head_sha }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
-          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
-          GIT_CONFIG_COUNT=1 \
-            GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
-            GIT_CONFIG_VALUE_0="$AUTH_HEADER" \
-            git fetch --no-tags --depth=1 origin "$CANDIDATE_SHA"
-          unset GH_TOKEN AUTH_HEADER
-          python scripts/verify_repository_tree.py --head "$CANDIDATE_SHA"
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "no pull request is associated with the triggering run" >&2; exit 1; }
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "the triggering run carries no exact head SHA" >&2; exit 1; }
+          python scripts/fetch_candidate_head.py --pr-number "$PR_NUMBER" --expected-sha "$CANDIDATE_SHA" --mode fetch --event-file "$GITHUB_EVENT_PATH"
+          unset GH_TOKEN
+          report=$(python scripts/verify_repository_tree.py --head "$CANDIDATE_SHA") || { printf '%s\n' "$report"; exit 1; }
+          if ! GH_TOKEN="${{ github.token }}" python scripts/fetch_candidate_head.py --pr-number "$PR_NUMBER" --expected-sha "$CANDIDATE_SHA" --mode recheck --event-file "$GITHUB_EVENT_PATH"; then
+            echo "Repository Tree Integrity: PR #$PR_NUMBER, head ${CANDIDATE_SHA}: result not verified (head binding failed)." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          printf '%s\n' "$report"
+          {
+            echo "Repository Tree Integrity: PR #$PR_NUMBER"
+            echo "Checked head SHA: $CANDIDATE_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"

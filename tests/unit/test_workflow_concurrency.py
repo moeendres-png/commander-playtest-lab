@@ -40,7 +40,17 @@ def test_non_pull_request_runs_never_share_a_concurrency_group(path: Path) -> No
     if concurrency is None or not (_events(workflow) & NON_PR_EVENTS):
         return
     group = concurrency["group"] if isinstance(concurrency, dict) else concurrency
-    assert "github.sha" in group, (
+    # A group keyed on the commit is always safe. A workflow that runs ONLY
+    # on workflow_run and keys its group on the triggering run's pull
+    # request number is the same exception as a pull-request group: only
+    # runs of that one pull request can supersede each other. A workflow
+    # that also starts from push, dispatch or schedule must key on the
+    # commit instead: its non-PR runs would all share the empty pull
+    # request number and displace each other.
+    pr_keyed = _events(workflow) == {"workflow_run"} and (
+        "github.event.workflow_run.pull_requests[0].number" in group
+    )
+    assert "github.sha" in group or pr_keyed, (
         f"{path.name}: concurrency group {group!r} is shared by pushes/dispatches, so one merged "
         "head's run can cancel or displace another's; key non-PR runs on github.sha"
     )
@@ -77,14 +87,26 @@ def test_expensive_pull_request_runs_are_superseded_by_newer_pushes(name: str) -
 
 
 def test_every_tree_integrity_run_is_superseded_by_the_same_pull_requests_next_run() -> None:
-    """It runs on every push and every PR edit; 20 runs of one branch sat in the
-    queue at once for superseded heads (2026-09-30), ahead of other PRs' runs."""
+    """It starts from every completed signal run of the pull request; 20 runs
+    of one branch sat in the queue at once for superseded heads (2026-09-30),
+    ahead of other PRs' runs."""
     path = ROOT / ".github/workflows/repository-tree-integrity.yml"
     workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert _events(workflow) == {"pull_request_target"}
+    assert _events(workflow) == {"workflow_run"}
     concurrency = workflow.get("concurrency") or {}
     assert concurrency.get("cancel-in-progress") is True
-    assert "github.event.pull_request.number" in concurrency.get("group", "")
+    assert "github.event.workflow_run.pull_requests[0].number" in concurrency.get("group", "")
+    assert "github.event.workflow_run.head_sha" in concurrency["group"]
+
+
+def test_every_ci_definition_shadow_run_is_superseded_by_the_same_pull_requests_next_run() -> None:
+    path = ROOT / ".github/workflows/ci-definition-integrity.yml"
+    workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert _events(workflow) == {"workflow_run"}
+    concurrency = workflow.get("concurrency") or {}
+    assert concurrency.get("cancel-in-progress") is True
+    assert "github.event.workflow_run.pull_requests[0].number" in concurrency.get("group", "")
+    assert "github.event.workflow_run.head_sha" in concurrency["group"]
 
 
 def test_h4_obsolete_pull_request_runs_cancel_but_manual_runs_remain_commit_scoped() -> None:

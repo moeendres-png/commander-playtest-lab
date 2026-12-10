@@ -1,15 +1,19 @@
 name: CI Definition Integrity Shadow
 
+# Starts from the completed "PR Integrity Signal" run of the pull request.
+# workflow_run definitions always come from the default branch, so the code
+# below is trusted even when the PR changes this file; the signal run only
+# supplies GitHub-generated metadata (PR number and exact head SHA).
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+  workflow_run:
+    workflows: ["PR Integrity Signal"]
+    types: [completed]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-definition-integrity-shadow-${{ github.event.pull_request.number }}
+  group: ci-definition-integrity-shadow-${{ github.event.workflow_run.pull_requests[0].number || github.run_id }}-${{ github.event.workflow_run.head_sha || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -20,12 +24,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # Trust boundary: only trusted base-branch code is checked out or executed.
-      # Under pull_request_target, github.sha is the last commit of the PR's
-      # base branch (main), never candidate code; the PR's historical base can
-      # predate this validator, so it is not used as the executing source.
-      # Candidate Git objects are fetched and parsed strictly as untrusted data.
-      # Full history: the comparison base is the trusted/candidate merge base.
+      # Trust boundary: only trusted code is checked out or executed. In the
+      # workflow_run context, github.sha is the head of the default branch
+      # (main), never candidate code. The signal run's PR association
+      # is checked by the trusted helper. Candidate Git objects are fetched by
+      # scripts/fetch_candidate_head.py and parsed strictly as untrusted
+      # data. Full history: the comparison base is the trusted/candidate
+      # merge base.
       - name: Checkout trusted validator source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,24 +50,17 @@ jobs:
         shell: bash
         env:
           TRUSTED_SHA: ${{ github.sha }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
-          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CANDIDATE_SHA: ${{ github.event.workflow_run.head_sha }}
+          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [[ "$TRUSTED_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
           [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || exit 1
-          test "$BASE_REF" = "main"
           test "$(git rev-parse HEAD)" = "$TRUSTED_SHA"
-          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
-          GIT_CONFIG_COUNT=1 \
-            GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
-            GIT_CONFIG_VALUE_0="$AUTH_HEADER" \
-            git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
-          unset GH_TOKEN AUTH_HEADER
-          test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE_SHA"
+          python scripts/fetch_candidate_head.py --pr-number "$PR_NUMBER" --expected-sha "$CANDIDATE_SHA" --mode fetch --event-file "$GITHUB_EVENT_PATH"
+          unset GH_TOKEN
           set +e
           python scripts/verify_required_check_definitions.py \
             --trusted "$TRUSTED_SHA" \
@@ -70,12 +68,22 @@ jobs:
             --output artifacts/ci-definition-integrity/CI_DEFINITION_INTEGRITY.json
           rc=$?
           set -e
+          if ! GH_TOKEN="${{ github.token }}" python scripts/fetch_candidate_head.py --pr-number "$PR_NUMBER" --expected-sha "$CANDIDATE_SHA" --mode recheck --event-file "$GITHUB_EVENT_PATH"; then
+            echo "CI Definition Integrity Shadow: PR #$PR_NUMBER, head ${CANDIDATE_SHA}: result not verified (head binding failed)." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+          echo "head_bound=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "CI Definition Integrity Shadow: PR #$PR_NUMBER"
+            echo "Checked head SHA: $CANDIDATE_SHA"
+            echo "Validator exit code: $rc"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload informational shadow report
-        if: always()
+        if: always() && steps.inspect.outputs.head_bound == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ci-definition-integrity-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+          name: ci-definition-integrity-${{ github.event.workflow_run.pull_requests[0].number }}-${{ github.event.workflow_run.head_sha }}
           path: artifacts/ci-definition-integrity/CI_DEFINITION_INTEGRITY.json
           if-no-files-found: error
           retention-days: 30
