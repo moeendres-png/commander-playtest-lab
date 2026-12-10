@@ -468,6 +468,55 @@ def test_cli_requires_explicit_opt_in_and_verified_timestamps_and_never_retries_
     assert requests == [audit.INDEX]
 
 
+@pytest.mark.parametrize("mode", ["missing", "blank", "wrong-type"])
+@pytest.mark.parametrize(
+    ("position", "row_index", "face_index", "field", "label"),
+    [
+        (0, 0, None, "name", "oracle_cards: name"),
+        (0, 0, None, "layout", "oracle_cards: layout"),
+        (0, 1, None, "type_line", "oracle_cards: type_line"),
+        (0, 3, 1, "type_line", "oracle_cards: card_faces.type_line"),
+        (0, 8, 0, "type_line", "oracle_cards (reversible_card): card_faces.type_line"),
+        (1, 5, None, "source", "rulings: source"),
+        (1, 5, None, "published_at", "rulings: published_at"),
+        (1, 5, None, "comment", "rulings: comment"),
+    ],
+)
+def test_required_source_string_diagnostic_is_field_only(
+    scenario, monkeypatch, capsys, mode, position, row_index, face_index, field, label
+):
+    url, source_rows = ((ORACLE_URL, _oracle_rows), (RULINGS_URL, _ruling_rows))[position]
+    rows = source_rows()
+    record = rows[row_index]
+    target = record if face_index is None else record["card_faces"][face_index]
+    if mode == "missing":
+        del target[field]
+    else:
+        target[field] = " \t\n" if mode == "blank" else {"synthetic": [NOTE, OUT, url]}
+    bad = _gzip(rows)
+    scenario["wire"][url] = bad
+    scenario["manifest"]["data"][position]["compressed_size"] = len(bad)
+    monkeypatch.setattr(audit.common, "_default_opener", scenario["opener"])
+    monkeypatch.setattr(audit.time, "sleep", scenario["pauses"].append)
+
+    result = audit.main(
+        [
+            "--allow-network",
+            "--oracle-updated-at",
+            ORACLE_STAMP,
+            "--rulings-updated-at",
+            RULINGS_STAMP,
+        ]
+    )
+
+    captured = capsys.readouterr()
+    assert result == 2
+    assert captured.out == ""
+    assert captured.err == f"UNKNOWN: required source string missing or invalid ({label})\n"
+    assert scenario["requests"] == [audit.INDEX, ORACLE_URL, RULINGS_URL][: position + 2]
+    assert scenario["pauses"] == [2] * (position + 1)
+
+
 def test_a_valid_official_manifest_for_a_different_expected_snapshot_stops_before_download(
     scenario, monkeypatch, capsys
 ):

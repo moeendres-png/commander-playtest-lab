@@ -204,9 +204,10 @@ def _rows(body: _Body) -> Iterator[dict[str, Any]]:
         raise SourceNotVerified("empty bulk source")
 
 
-def _nonempty(value: object) -> str:
+def _nonempty(value: object, *, field_label: str) -> str:
+    # Callers supply a fixed schema label, never a value or key from the wire.
     if not isinstance(value, str) or not value.strip():
-        raise SourceNotVerified("required source string missing or invalid")
+        raise SourceNotVerified(f"required source string missing or invalid ({field_label})")
     return value
 
 
@@ -242,8 +243,8 @@ def _membership(rows: Iterator[dict[str, Any]]) -> tuple[set[str], str, int]:
         count += 1
         if row.get("object") != "card":
             raise SourceNotVerified("Oracle snapshot record is not a card")
-        name = _nonempty(row.get("name"))
-        layout = _nonempty(row.get("layout"))
+        name = _nonempty(row.get("name"), field_label="oracle_cards: name")
+        layout = _nonempty(row.get("layout"), field_label="oracle_cards: layout")
         games = row.get("games")
         if (
             not isinstance(games, list)
@@ -259,7 +260,10 @@ def _membership(rows: Iterator[dict[str, Any]]) -> tuple[set[str], str, int]:
                 raise SourceNotVerified("invalid reversible Oracle card shape")
             for face in faces:
                 face_id = _oracle_id(face.get("oracle_id"))
-                face_type = _nonempty(face.get("type_line"))
+                face_type = _nonempty(
+                    face.get("type_line"),
+                    field_label="oracle_cards (reversible_card): card_faces.type_line",
+                )
                 if "paper" in games and _planeswalker(face_type):
                     reversible_only.add(face_id)
             continue
@@ -277,9 +281,14 @@ def _membership(rows: Iterator[dict[str, Any]]) -> tuple[set[str], str, int]:
             tam = oracle
         if "paper" in games and commander == "legal":
             if faces:
-                types = [_nonempty(face.get("type_line")) for face in faces]
+                types = [
+                    _nonempty(
+                        face.get("type_line"), field_label="oracle_cards: card_faces.type_line"
+                    )
+                    for face in faces
+                ]
             else:
-                types = [_nonempty(row.get("type_line"))]
+                types = [_nonempty(row.get("type_line"), field_label="oracle_cards: type_line")]
                 if layout in MULTIFACE or " // " in types[0]:
                     raise SourceNotVerified("multiface Oracle card omitted faces")
             if any(map(_planeswalker, types)):
@@ -302,9 +311,9 @@ def _tally(
         if row.get("object") != "ruling":
             raise SourceNotVerified("Rulings snapshot record is not a ruling")
         oracle = _oracle_id(row.get("oracle_id"))
-        source = _nonempty(row.get("source"))
-        published = _nonempty(row.get("published_at"))
-        comment = _nonempty(row.get("comment"))
+        source = _nonempty(row.get("source"), field_label="rulings: source")
+        published = _nonempty(row.get("published_at"), field_label="rulings: published_at")
+        comment = _nonempty(row.get("comment"), field_label="rulings: comment")
         if source not in PUBLISHERS or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", published):
             raise SourceNotVerified("unsupported ruling publisher or invalid publication date")
         date.fromisoformat(published)
