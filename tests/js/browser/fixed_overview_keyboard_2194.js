@@ -91,11 +91,121 @@ async function stats(page, server) {
   assert.deepEqual(server.posts, [], "opening a public zone or plan is not a game answer");
 }
 
+function overviewFrames(scen) {
+  const base = denseFixture(scen);
+  const ps = base.pilot_state;
+  const players = ps.players.map(p => p.seat === 2 ? { ...p, battlefield: [], command: [] } : p);
+  return [
+    { ...base, pilot_state: { ...ps, players } },
+    { ...base, decision_id: "duel-priority", pilot_state: { ...ps,
+      players: players.map(p => ({ ...p, has_lost: p.seat > 1 })),
+    } },
+  ];
+}
+
+async function scope(page, server) {
+  const dense = well(page);
+  const sparseSeat = page.locator("#table .seat[data-seat='2']");
+  const sparse = sparseSeat.locator(".seat-well");
+  const focusButton = seat(page).locator(".seat-focus-btn");
+  const setViewport = viewport => page.setViewportSize(viewport);
+  const desktop = { width: 1920, height: 1080 };
+
+  assert.equal(await dense.getAttribute("tabindex"), "0");
+  assert.equal(await dense.getAttribute("aria-label"), "Battlefield of Seat 2");
+  assert.equal(await sparse.getAttribute("tabindex"), null);
+  await focusButton.focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await focused(dense), true, "the native forward tab reaches the overflowing battlefield");
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await focused(focusButton), true, "the well must not trap reverse navigation");
+  await sparseSeat.locator(".seat-focus-btn").focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await focused(sparseSeat.getByRole("button", { name: /^Graveyard/ })), true,
+    "Tab skips the well when all its contents fit");
+
+  const measured = await page.evaluate(() => {
+    const dense = document.querySelector(".seat[data-seat='1'] .seat-well");
+    const sparse = document.querySelector(".seat[data-seat='2'] .seat-well");
+    dense.removeAttribute("tabindex");
+    sparse.tabIndex = 0;
+    try {
+      return [
+        StudioTableLayout.overflowingWellFor(dense.querySelector(".card")) === dense,
+        StudioTableLayout.overflowingWellFor(sparse.querySelector("button")) === null,
+      ];
+    } finally {
+      dense.tabIndex = 0;
+      sparse.removeAttribute("tabindex");
+    }
+  });
+  assert.deepEqual(measured, [true, true], "arrow clipping follows measured overflow, not explicit focusability");
+
+  // Start at the last board control in source order: the passive readout lies
+  // between that control and the established side-rail controls.
+  const tableExit = page.locator("#table :is(button:not([disabled]), [tabindex='0']):visible").last();
+  await tableExit.focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest("#side-body"))), true,
+    "the passive pinned Stack readout must not add a tab stop");
+  assert.equal(await page.locator("#phase-bar [tabindex], #decision-bar [tabindex], #stack-top [tabindex]").count(), 0);
+  assert.equal(await page.locator("#stack-top").getAttribute("tabindex"), null);
+
+  const recordedFrame = await page.evaluate(() => pilotStateToFrame(state.pendingDecision));
+  const noWellTabStop = async () => {
+    await page.locator("#table .seat-well[tabindex]").first().waitFor({ state: "detached" });
+    assert.equal(await page.locator('#table .seat-well[role="region"]').count(), 0);
+    await focusButton.focus();
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement.classList.contains("seat-well")), false);
+  };
+
+  await setViewport({ width: 1100, height: 800 });
+  await noWellTabStop();
+  await setViewport(desktop);
+  await dense.locator(".card").first().waitFor({ state: "attached" });
+  await page.waitForFunction(() => document.querySelector(".seat[data-seat='1'] .seat-well").tabIndex === 0);
+  await focusButton.click();
+  await page.locator("#table.focus-mode").waitFor();
+  await noWellTabStop();
+  await page.keyboard.press("Escape");
+  await page.locator("#table.focus-mode").waitFor({ state: "detached" });
+  server.advance();
+  await page.locator("#table.duel").waitFor();
+  await noWellTabStop();
+
+  // Serve the same captured public frame as a recorded-state response; let the
+  // page use its own openGame/follow code instead of mutating the renderer state.
+  let running = true;
+  const gamePath = /^\/api\/(?:games|play)(?:\/synthetic-5)?$/;
+  await page.route(url => gamePath.test(url.pathname), async route => {
+    const response = await route.fetch();
+    const start = Number(new URL(route.request().url()).searchParams.get("start")) || 0;
+    const body = await response.json();
+    const result = running ? null : { status: "finished", winner_seats: [0] };
+    const mode = entry => ({ ...entry, running, result, interactive: false,
+      header: { ...entry.header, human_seats: [] } });
+    const data = Array.isArray(body) ? body.map(entry => ({ ...mode(entry), frames: 1 }))
+      : { ...mode(body), frames: start ? [] : [recordedFrame], start, total: 1,
+          human_seats: [], pending_decision: null };
+    await route.fulfill({ response, json: data });
+  });
+  for (const live of [true, false]) {
+    running = live;
+    await page.reload();
+    await page.locator("#replay-controls").waitFor();
+    await focusButton.waitFor();
+    assert.equal(await page.locator("#game.fixed-overview").count(), 0);
+    await noWellTabStop();
+  }
+  assert.deepEqual(server.posts, []);
+}
+
 (async () => {
   const browser = await chromium.launch();
   const cases = [];
   try {
-    for (const [name, seats, decisions, test] of [["keys", 5, payments, keys], ["stats", 6, zoneFrames, stats]]) {
+    for (const [name, seats, decisions, test] of [["keys", 5, payments, keys], ["stats", 6, zoneFrames, stats], ["scope", 5, overviewFrames, scope]]) {
       if (only && only !== name) continue;
       const server = await start(staticDir, 0, seats, { decisions, pollMs: 180 });
       const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, reducedMotion: "reduce" });
