@@ -2595,6 +2595,8 @@ const code = [
   cut("const BUILD_SERVER_COPY = {", "const BUILD_ISSUE_PATTERNS = {"),
   cut("let discardingStaleDraft = false;", "// Loads `target`"),
   cut("function openNewDeckModal() {", "function openImportDecklistModal() {"),
+  // Save/load also update the finder scope, even when no finder is present in this fixture.
+  cut("function recheckTamAbilityScope() {", "function renderList(body) {"),
   cut("function renderSaveState() {", "function changed() {").replace("function renderSaveState()", "function realRenderSaveState()"),
   cut("// The saved state of `branch` now", "function saveRevision("),
   cut("async function afterExperimentDecision(", "async function openSeriesFromHistory("),
