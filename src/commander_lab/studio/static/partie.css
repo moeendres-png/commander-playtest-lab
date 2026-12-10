@@ -775,6 +775,9 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
 @media (min-width:1001px) and (max-width:1360px){#controls{flex-wrap:wrap}}
 @media (max-width:1180px) and (min-width:1001px){#table.seats-5,#table.seats-6{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1000px){
+/* Mobile PLAY flows down the page. A live, wrapped passing row must keep its
+   height instead of overflowing the flex item into the following board bar. */
+#controls:has(#pass-element:not([hidden])){flex-shrink:0}
 #top,#controls,.phase-bar,.board-bar,.decision-bar,#controls .replay-controls,#controls .pass-element,.phase-track{flex-wrap:wrap}
 #top #game-info,#top #sim-pill,#where,.board-bar-hint,.decision-bar-hint,#controls label,#controls button{white-space:normal}
 #top #game-info{flex:1 1 220px}
