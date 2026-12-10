@@ -75,6 +75,14 @@ function missionPairedDelta(job) {
   }
   return null;
 }
+function missionPairedIdentity(job) {
+  // A rotation length can be one even at a large table. Use only the recorded seed plan.
+  const { player_count: seats, run_mode: mode } = job.seed_plan || {};
+  return {
+    tableSize: Number.isInteger(seats) && seats >= 2 && seats <= 8 ? seats : null,
+    method: ["decide", "estimate", "explore"].includes(mode) ? mode : null,
+  };
+}
 function missionPairedCardModel(job) {
   const pace = typeof pairedPaceEta === "function" ? missionPaceModel(pairedPaceEta(job)) : null;
   const attempted = missionKnown(job.pairs_attempted) ? Number(job.pairs_attempted) : null;
@@ -83,6 +91,7 @@ function missionPairedCardModel(job) {
     kind: "paired",
     id: String(job.series_id || ""),
     pod: job.pod ? String(job.pod) : null,
+    ...missionPairedIdentity(job),
     status: String(job.status || ""),
     refsLine:
       job.base_ref || job.variant_ref
@@ -261,7 +270,7 @@ function missionRecentPairedModel(job) {
     kind: "paired",
     id: String(job.series_id || ""),
     pod: job.pod ? String(job.pod) : null,
-    tableSize: null,
+    ...missionPairedIdentity(job),
     status: String(job.status || ""),
     refsLine:
       job.base_ref || job.variant_ref
@@ -391,11 +400,16 @@ function missionRecentCountText(model) {
   if (model.cancelled !== null && model.cancelled > 0) parts.push(`${StudioUI.num(model.cancelled, 0)} cancelled`);
   return parts.join(" · ");
 }
+function missionPairedTitle(model) {
+  const size = Number.isInteger(model.tableSize) ? `${StudioUI.num(model.tableSize, 0)} seats` : "table size unknown";
+  const method = model.method ? model.method[0].toUpperCase() + model.method.slice(1) : "method unknown";
+  return ["Paired series", model.pod, size, method].filter(Boolean).join(" · ");
+}
 function missionRecentCardNode(h, model) {
-  const seatSuffix = model.tableSize !== null ? ` (${StudioUI.num(model.tableSize, 0)} seats)` : "";
+  const seatSuffix = model.kind === "batch" && model.tableSize !== null ? ` (${StudioUI.num(model.tableSize, 0)} seats)` : "";
   const title =
     model.kind === "paired"
-      ? `Paired series${model.pod ? ` · ${model.pod}` : ""}`
+      ? missionPairedTitle(model)
       : `Batch series${model.pod ? ` · ${model.pod}` : ""}${seatSuffix}`;
   const [statusLabel, statusTone] = missionRecentStatusBadge(model.status);
   const badges = [h("span", { class: `pill ${statusTone}` }, statusLabel)];
@@ -421,7 +435,7 @@ function missionRecentCardNode(h, model) {
 function missionCardNode(h, model, deps, refresh) {
   const title =
     model.kind === "paired"
-      ? `Paired series${model.pod ? ` · ${model.pod}` : ""}`
+      ? missionPairedTitle(model)
       : `Batch series${model.pod ? ` · ${model.pod}` : ""}`;
   const kids = [
     h(
