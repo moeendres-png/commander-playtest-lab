@@ -438,28 +438,43 @@ def test_launcher_uses_loaded_variant_and_working_draft(tmp_path: Path) -> None:
         const finder = fs.readFileSync(dir + "/tam_abilities.js", "utf8");
         const results = [];
         async function run(s, workspace = tam) {
-          let requests = 0, draft = s.draft;
+          let requests = 0, draft = s.draft, held = null;
           const modal = {hidden:true};
-          const box = {replaceChildren(){}};
-          const element = () => ({nodeType:1,children:[], append(...children){this.children.push(...children)},
+          const box = {children:[], replaceChildren(...children){this.children=children}};
+          const element = tag => ({nodeType:1,tag,children:[],
+            append(...children){this.children.push(...children)},
             setAttribute(key, value){this[key]=value}, replaceChildren(...children){this.children=children},
-            addEventListener(key, fn){this[key]=fn}, focus(){}, isConnected:true});
-          const document = { body:element(), createElement:element,
+            addEventListener(key, fn){this[key]=fn}, focus(){document.activeElement=this},
+            contains(other){return this===other || this.children.some(n=>n.contains?.(other))},
+            isConnected:true});
+          const branchControl = element("select");
+          const external = element("input");
+          const document = { body:element("body"), createElement:element,
             createTextNode(value){return {nodeType:3, value}}, addEventListener(){},
-            getElementById(id){return id === "modal" ? modal : box} };
+            getElementById(id){return id === "modal" ? modal : id === "branch-select" ? branchControl : box} };
           const api = async path => {
             if (path === "/api/revisions/" + encodeURIComponent(s.revision.revision_id)) return s.revision;
             if (path === "/api/decks/" + s.deck.deck_id + "/branches/" + s.branch + "/draft") return draft;
             if (path.includes("/play-notes?")) return [];
             if (path.startsWith("/api/tam/planeswalker-abilities?")) {
               requests++;
-              return {status:"unavailable",rows:[]};
+              if (requests===1 && s.label.includes("held")) return new Promise(resolve=>{held=resolve});
+              const offset = Number(new URLSearchParams(path.split("?")[1]).get("offset"));
+              return answer(offset);
             }
             throw Error("unexpected request: " + path);
           };
-          const fetchForeignDraft = () => { draft = scenarios.find(x=>x.label==="mixed draft").draft; };
+          const answer = (offset, face="Public ability face") => ({
+            status:"available", match_count:41, offset, previous_offset:offset ? 0 : null,
+            next_offset:offset ? null : 40, coverage:{indexed_lines:41},
+            rows:[{face, text:"0: Synthetic text."}],
+          });
+          const releaseHeld = () => held?.(answer(0,"Held response sentinel"));
+          const fetchForeignDraft = label => { draft = scenarios.find(x=>x.label===label).draft; };
+          const flush = () => new Promise(resolve=>setImmediate(resolve));
           const ctx = {StudioCommander:{current:workspace}, StudioUI:{request:api, recall:()=>""},
-            document, window:{addEventListener(){}}, URLSearchParams, s, names, workspace, fetchForeignDraft};
+            document, window:{addEventListener(){}}, URLSearchParams, s, names, workspace,
+            fetchForeignDraft, flush, releaseHeld, branchControl, external, box, modal};
           const view = vm.runInNewContext(finder + "\n" + app + `
             async () => {
               renderSaveState = rememberVariant = renderDeckSelects = renderAll = renderDeck = () => {};
@@ -485,8 +500,42 @@ def test_launcher_uses_loaded_variant_and_working_draft(tmp_path: Path) -> None:
               if (s.label === "stale after render") state.baseStale = true;
               if (s.label === "loading after render") branchLoading++;
               if (s.label === "foreign mixed draft") {
-                fetchForeignDraft();
+                fetchForeignDraft("mixed draft");
                 await adoptForeignDraft();
+              }
+              if (s.label.startsWith("open then")) {
+                button.click({currentTarget:button});
+                await flush();
+                const [panel] = box.children;
+                const nodes = n => [n, ...(n.children || []).flatMap(nodes)];
+                const all = nodes(panel);
+                const form = all.find(n=>n.tag==="form");
+                const status = all.find(n=>n.role==="status");
+                const query = all.find(n=>n.id==="tam-ability-query");
+                const next = all.find(n=>n.tag==="button" && n.children[0]?.value==="Next");
+                const close = all.find(n=>n.tag==="button" && n.children[0]?.value==="Close");
+                const stillTam = s.label.includes("still Tam");
+                if (s.label.includes("outside")) external.focus();
+                fetchForeignDraft(stillTam ? "Tam working draft" : "mixed draft");
+                await adoptForeignDraft();
+                if (s.label.includes("held")) releaseHeld();
+                await flush();
+                const lateRendered = nodes(panel).some(n=>n.value==="Held response sentinel");
+                const postRevocationStatus = status.textContent;
+                const focus = document.activeElement===branchControl ? "branch" :
+                  document.activeElement===external ? "outside" :
+                  document.activeElement===query ? "query" : "unexpected";
+                const hiddenBeforeActions = modal.hidden;
+                if (next.click && !next.disabled) next.click();
+                form.submit({preventDefault(){}});
+                await flush();
+                let focusRestored = null;
+                if (stillTam) {
+                  close.click();
+                  focusRestored = modal.hidden && document.activeElement===button;
+                }
+                return {launcher:Boolean(launcher()),hiddenBeforeActions,focus,lateRendered,
+                  statusUnchanged:status.textContent===postRevocationStatus,focusRestored};
               }
               if (button) button.click({currentTarget:button});
               return s.label === "foreign mixed draft" ? Boolean(launcher()) : Boolean(button);
@@ -502,6 +551,8 @@ def test_launcher_uses_loaded_variant_and_working_draft(tmp_path: Path) -> None:
           }
           await run({...scenarios[1],label:"foreign mixed draft"});
           await run({...scenarios[0],label:"other workspace"}, "Chulane, Teller of Tales");
+          for (const label of ["open then mixed", "open then mixed outside", "open then mixed held",
+              "open then still Tam held"]) await run({...scenarios[1],label});
           console.log(JSON.stringify(results));
         })().catch(error => {console.error(error);process.exitCode=1;});
     """
@@ -534,4 +585,52 @@ def test_launcher_uses_loaded_variant_and_working_draft(tmp_path: Path) -> None:
         ["loading after render", True, 0],
         ["foreign mixed draft", False, 0],
         ["other workspace", False, 0],
+        [
+            "open then mixed",
+            dict(
+                launcher=False,
+                hiddenBeforeActions=True,
+                focus="branch",
+                lateRendered=False,
+                statusUnchanged=True,
+                focusRestored=None,
+            ),
+            1,
+        ],
+        [
+            "open then mixed outside",
+            dict(
+                launcher=False,
+                hiddenBeforeActions=True,
+                focus="outside",
+                lateRendered=False,
+                statusUnchanged=True,
+                focusRestored=None,
+            ),
+            1,
+        ],
+        [
+            "open then mixed held",
+            dict(
+                launcher=False,
+                hiddenBeforeActions=True,
+                focus="branch",
+                lateRendered=False,
+                statusUnchanged=True,
+                focusRestored=None,
+            ),
+            1,
+        ],
+        [
+            "open then still Tam held",
+            dict(
+                launcher=True,
+                hiddenBeforeActions=False,
+                focus="query",
+                lateRendered=True,
+                statusUnchanged=True,
+                focusRestored=True,
+            ),
+            3,
+        ],
     ]
