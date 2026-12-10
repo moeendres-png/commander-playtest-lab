@@ -670,3 +670,32 @@ def test_torch_is_geometry_free_and_never_switches_the_view(
     assert run["duel"]["cls"].endswith("contracted duel") and run["duel"]["banner"] == 1
     assert run["duel"]["plaques"] == seats - 2 and run["duel"]["focus"] is False
     assert run["activeChangeInDuelIdentical"] is True
+
+
+@pytest.fixture(scope="module")
+def large_table_widths() -> dict[str, object]:
+    return _drive(STATIC_DIR, "large_table_width.js")
+
+
+@pytest.mark.parametrize("seats", [5, 6])
+@pytest.mark.parametrize("width", [390, 1100, 1440])
+def test_large_play_table_fits_viewport_and_keeps_combat_info_reachable(
+    large_table_widths: dict[str, object], seats: int, width: int
+) -> None:
+    result = large_table_widths[f"{seats}x{width}"]
+    assert abs(result["documentWidth"] - width) <= 1
+    assert result["unreachable"] == []
+    assert result["names"] == [f"Seat {i + 1}" for i in range(seats)]
+    assert result["lives"] == (
+        ["31", "19", "8", "0", "33"] if seats == 5 else ["31", "19", "8", "25", "0", "12"]
+    )
+    damage = ["16/21", "3/21", "7/21"] + (["21/21"] if seats == 6 else [])
+    assert [title.split()[0] for title in result["chips"]] == damage
+    sources = ["Krag, Mob Boss", "Veyra, Dawn's Herald", "Krag, Mob Boss"]
+    if seats == 6:
+        sources.append("Ketu, Iron Archon")
+    assert all(source in title for source, title in zip(sources, result["chips"], strict=True))
+    assert result["top"] == "Burnout Bolt"
+    assert result["nextControl"] == "pass-to-my-turn"
+    if width == 1100:
+        assert result["passHitTargets"] == ["pass-once", "pass-continue", "pass-to-my-turn"]
