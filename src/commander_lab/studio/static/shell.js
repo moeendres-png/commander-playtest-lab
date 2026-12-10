@@ -6,8 +6,7 @@
 
 (() => {
   const SVG = "http://www.w3.org/2000/svg";
-  // One string table per language; the page language is the <html lang> the page declares: the PLAY
-  // page says "en" and gets English, every other page keeps German. Hrefs and ids never change.
+  // One string table per language, selected by the page’s <html lang>. Hrefs and ids never change.
   const GERMAN_TEXTS = {
     areas: ["Deckbau", "Tierliste", "Deck-Browser", "Partien", "Daten"],
     areasLabel: "Bereiche",
@@ -61,7 +60,9 @@
     svg("circle", { cx: "16", cy: "16", r: "13.5", fill: "none", stroke: "currentColor", "stroke-width": "2" }),
     svg("path", { d: "M16 7.5l2.6 5.9 5.9 2.6-5.9 2.6L16 24.5l-2.6-5.9L7.5 16l5.9-2.6z", fill: "currentColor" }),
   );
-  const title = shell.dataset.title || "";
+  const title = document.documentElement.lang === "de"
+    ? shell.getAttribute("data-de-data-title") || shell.dataset.title || ""
+    : shell.dataset.title || "";
   const logo = make("a", { class: "logo", href: "index.html" }, mark, make("span", { class: "brand-word" }, "Commander Studio"));
   const heading = make("h1", { class: "brand-h1" }, logo);
   if (title) heading.append(make("span", { class: "visually-hidden" }, ` – ${title}`));
@@ -84,6 +85,21 @@
   shell.append(statusWrap);
   if (shell.dataset.select !== "none") {
     shell.append(make("label", {}, "Commander ", make("select", { id: "commander-select", "aria-label": T.commanderChoose })));
+  }
+  if (typeof StudioLocale !== "undefined") {
+    const languageLabel = StudioLocale.text("Language", "Sprache");
+    const language = make("select", { id: "studio-language", "aria-label": languageLabel, title: languageLabel },
+      make("option", { value: "en", lang: "en" }, "English"),
+      make("option", { value: "de", lang: "de" }, "Deutsch"));
+    language.value = StudioLocale.language;
+    language.addEventListener("change", () => {
+      const problem = StudioLocale.selectLanguage(language.value);
+      if (problem) {
+        language.value = StudioLocale.language;
+        StudioUI.fail(problem);
+      }
+    });
+    shell.append(language);
   }
   shell.append(make("button", { id: "theme-toggle", type: "button", class: "ghost" }));
 })();

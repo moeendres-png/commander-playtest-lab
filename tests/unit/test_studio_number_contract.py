@@ -623,8 +623,16 @@ def test_castability_route_sends_exact_contracts_for_every_probability(tmp_path:
 
 def _ui_prelude() -> str:
     ui = (STATIC / "ui.js").read_text(encoding="utf-8")
-    part = ui[ui.index("function _formatDe(n, opts) {") : ui.index("// Simulator readiness codes")]
-    return "globalThis.StudioUI = (() => {" + part + "return {num, pct, numFlex, numSig}; })();\n"
+    language = ui[ui.index("const pageIsEnglish") : ui.index("// ---------- toasts")]
+    part = ui[
+        ui.index("function _formatNumber(n, opts) {") : ui.index("// Simulator readiness codes")
+    ]
+    return (
+        "globalThis.StudioUI = (() => {"
+        + language
+        + part
+        + "return {num, pct, numFlex, numSig, workspaceText}; })();\n"
+    )
 
 
 JS_TESTS = r"""

@@ -964,12 +964,13 @@ def test_the_card_and_swap_cells_are_exactly_the_no_finding_text() -> None:
     app = (STATIC / "app.js").read_text(encoding="utf-8")
     cut = (STATIC / "cutlab.js").read_text(encoding="utf-8")
     swap_lines = [line.strip() for line in app.splitlines() if "deckSeriesCardEvidence(" in line]
-    assert swap_lines == ['h("td", {}, deckSeriesCardEvidence(h)),']
-    assert app.count('h("th", {}, "Simulation (SIMULIERT, Reifegrad)"),') == 1
+    assert swap_lines == ['h("td", {}, deckSeriesCardEvidence(buildSeriesH)),']
+    assert app.count('h("th", {}, "Simulation (simulated, evidence maturity)"),') == 1
     cut_lines = [line.strip() for line in cut.splitlines() if "deckSeriesCardEvidence(" in line]
     assert cut_lines == [
-        'h("p", { id: "cut-evidence", class: "muted" }, "Simulation (SIMULIERT, Reifegrad): ", '
-        "deckSeriesCardEvidence(h)),"
+        'h("p", { id: "cut-evidence", class: "muted" }, '
+        '(cutlabGerman ? "Simulation (SIMULIERT, Reifegrad): " : "Simulation (SIMULATED, maturity): "), '
+        "deckSeriesCardEvidence(deps.evidenceH || h)),"
     ]
     for line in swap_lines + cut_lines:
         for word in ("belegt", "R1", "R2", "R3", "empfehlungsfähig", "pill"):
@@ -979,12 +980,15 @@ def test_the_card_and_swap_cells_are_exactly_the_no_finding_text() -> None:
 def test_the_diff_and_the_cut_swap_surfaces_are_wired_without_forbidden_patterns() -> None:
     app = (STATIC / "app.js").read_text(encoding="utf-8")
     diff = app[app.index("async function renderDiff") : app.index("function pollBatch")]
-    assert "deckSeriesDiffEvidence(h, seriesData, state.diffBaseRev" in diff
+    assert "deckSeriesDiffEvidence(buildSeriesH, seriesData, state.diffBaseRev" in diff
     assert "state.dirty ? null : state.baseRevision" in diff  # an unsaved state has no finding
     swap = app[app.index("async function renderSwapBox") :]
-    assert "Simulation (SIMULIERT, Reifegrad)" in swap and "deckSeriesCardEvidence(h)" in swap
+    assert (
+        "Simulation (simulated, evidence maturity)" in swap
+        and "deckSeriesCardEvidence(buildSeriesH)" in swap
+    )
     cut = (STATIC / "cutlab.js").read_text(encoding="utf-8")
-    assert 'id: "cut-evidence"' in cut and "deckSeriesCardEvidence(h)" in cut
+    assert 'id: "cut-evidence"' in cut and "deckSeriesCardEvidence(deps.evidenceH || h)" in cut
     series = (STATIC / "deckseries.js").read_text(encoding="utf-8")
     tail = series[series.index("function deckSeriesDiffEvidence") :]
     for source in (diff, tail):

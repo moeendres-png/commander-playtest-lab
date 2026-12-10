@@ -320,6 +320,9 @@ def test_pages_load_the_shared_files_and_keep_inline_code_out() -> None:
         assert 'src="ui.js"' in html and 'src="shell.js"' in html and 'id="brand"' in html
         assert 'id: "areas"' in shell and 'id: "theme-toggle"' in shell
         assert "Deckbau" in shell and "Tierliste" in shell and "Partien" in shell
+        assert 'areas: ["Build", "Tier list", "Deck browser", "Games", "Data"]' in shell
+        if page != "partie.html":
+            assert '<html lang="en">' in html
     assert 'src="search.js"' in (STATIC / "index.html").read_text(encoding="utf-8")
     assert 'id="data-state"' in (STATIC / "tierliste.html").read_text(encoding="utf-8")
     for script in ("ui.js", "search.js"):

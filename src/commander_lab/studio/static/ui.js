@@ -60,8 +60,7 @@ const StudioUI = (() => {
   const kids = (...items) => items.filter((item) => item !== null && item !== undefined && item !== false);
 
   // ---------- page language: one string table per language ----------
-  // The PLAY page declares <html lang="en"> and shows English; every other page is German. The page
-  // language is read when a text is needed, never cached. The matchers on server texts (regular
+  // Each page declares its language. The language is read when copy is needed, never cached. The matchers on server texts (regular
   // expressions in classifyError and mapFailureReason) are shared by both languages: the server
   // writes some of its texts in German (games.py), and the English card must still recognise them.
   const GERMAN_TEXTS = {
@@ -233,7 +232,27 @@ const StudioUI = (() => {
   };
   // ---- end English texts ----
   const pageIsEnglish = () => typeof document !== "undefined" && Boolean(document.documentElement) && document.documentElement.lang === "en";
-  const texts = () => (pageIsEnglish() ? ENGLISH_TEXTS : GERMAN_TEXTS);
+  let workspaceRenderDepth = 0;
+  // The BUILD card pool and header stay visible beside SIMULATE. A synchronous
+  // workspace render uses its own copy even while that separate pane is open.
+  function withWorkspacePresentation(render) {
+    workspaceRenderDepth += 1;
+    try {
+      return render();
+    } finally {
+      workspaceRenderDepth -= 1;
+    }
+  }
+  const legacySimulatePane = () => workspaceRenderDepth === 0 && typeof document !== "undefined" &&
+    document.documentElement?.dataset?.studioPane === "simulate";
+  const texts = () => (pageIsEnglish() && !legacySimulatePane() ? ENGLISH_TEXTS : GERMAN_TEXTS);
+
+  const workspacePageEnglish = () => pageIsEnglish() && typeof location !== "undefined" &&
+    /^(?:|index\.html|tierliste\.html|decks\.html|daten\.html)$/.test(String(location.pathname || "").split("/").pop());
+  const workspaceEnglish = () => workspacePageEnglish() && !legacySimulatePane();
+  const workspaceText = (english, german) => workspaceEnglish() ? english : german;
+  const unknownValue = () => workspaceText("unknown", "unbekannt");
+
 
   // ---------- toasts ----------
   let toastTimer = 0;
@@ -345,12 +364,39 @@ const StudioUI = (() => {
     [/^(Not Found|Unprocessable)/i, "The input is not valid."],
     [/^Failed to fetch|NetworkError|Load failed/i, "The Studio is not reachable. Is the server still running?"],
   ];
+  const WORKSPACE_ERRORS_EN = [
+    [/^Diese Karte kennt das Studio nicht: (.+)\. Wähle eine Karte aus der Vorschlagsliste\.$/, "The Studio does not know these card names: $1. Choose a card from the suggestions."],
+    [/^Zweig hat sich geändert; Entwurf ist veraltet\. Lade den aktuellen Stand, um nichts zu überschreiben\.$/, "The variant changed and the draft is out of date. Load the latest revision to avoid overwriting it."],
+    [/^Zweig hat sich geändert; Entwurf ist veraltet: der Zweig existiert bereits\. Wähle einen anderen Namen oder lade den aktuellen Stand\.$/, "This variant already exists. Choose another name or load the latest revision."],
+    [/^In einem anderen Tab wurde ein neuer Stand gespeichert\. Lade den aktuellen Stand, um nichts zu überschreiben\.$/, "A new revision was saved in another tab. Load the latest revision to avoid overwriting it."],
+    [/^(.+) ist nicht in deiner Sammlung\.$/, "$1 is not in your collection."],
+    [/^(.+) ist im Commander-Format nicht erlaubt\.$/, "$1 is not legal in Commander."],
+    [/^Für (.+) ist keine freie Kopie in der Sammlung\.$/, "There is no available copy of $1 in your collection."],
+    [/^Diese Karte gehört nicht zum Kartenpool von (.+?): (.+)\. Wähle eine Karte aus der Vorschlagsliste\.$/, "Outside the card pool for $1: $2. Choose a card from the suggestions."],
+    [/^(.+) ist der Commander und steckt in jedem Deck\. Wähle eine andere Karte als Filter\.$/, "$1 is the commander and is in every deck. Choose a different card as a filter."],
+    [/^Speicher belegt, bitte erneut versuchen\.$/, "The Studio store is busy. Try again."],
+    [/^Der Entwurf wurde in einem anderen Tab oder auf einer anderen Seite geändert\. Lade den aktuellen Stand, um nichts zu überschreiben\.$/, "The draft changed in another tab or page. Load the latest draft to avoid overwriting it."],
+    [/^Der Entwurf wurde in einem anderen Tab oder auf einer anderen Seite geändert und wird nicht verworfen\. Lade den aktuellen Stand\.$/, "The draft changed in another tab or page and was not discarded. Load the latest draft."],
+    [/^Der Entwurf wurde in einem anderen Tab gespeichert oder verworfen\./, "The draft was saved or discarded in another tab. Load the latest revision."],
+    [/^Das Deck wurde gleichzeitig angelegt; bitte erneut anlegen\.$/, "The deck was created in another request. Try creating it again."],
+    [/^Das Deck wurde gleichzeitig angelegt; bitte erneut kopieren\.$/, "The deck was created in another request. Try copying it again."],
+    [/^(.+) ist der Commander dieses Decks und zählt schon mit\.$/, "$1 is the commander and already counts toward this deck."],
+    [/^(.+) passt nicht in die Farbidentität des Commanders dieses Decks\.$/, "$1 does not fit the commander’s color identity."],
+    [/^Alle freien Kopien von (.+) sind schon im Deck\.$/, "All available copies of $1 are already in the deck."],
+    [/^(.+) ist schon im Deck \(nur eine Kopie erlaubt\)\.$/, "$1 is already in the deck; only one copy is allowed."],
+    [/^(.+) ist nicht im Deck, es gibt nichts zu entfernen\.$/, "$1 is not in the deck. There is nothing to remove."],
+    [/^die neue Karte steht schon im Deck$/, "The card to add is already in the deck."],
+    [/^die zu kürzende Karte steht nicht im Deck$/, "The card to cut is not in the deck."],
+  ];
   function englishError(error) {
     const detail = error && error.detail !== undefined ? error.detail : error && error.message !== undefined ? error.message : String(error);
     if (Array.isArray(detail)) return detail.map(pydanticSentenceEnglish).join(" ");
     const text = String(detail);
     for (const [pattern, sentence] of KNOWN_EN) if (pattern.test(text)) return sentence;
-    return text; // the PLAY server texts are already English
+    if (workspacePageEnglish()) {
+      for (const [pattern, sentence] of WORKSPACE_ERRORS_EN) if (pattern.test(text)) return text.replace(pattern, sentence);
+    }
+    return text; // Preserve original source text and as-yet unmapped server details.
   }
   // Shared per-page GET cache for /api/status and /api/layers: mountBar, dataState and page
   // modules ask for the same snapshot concurrently; failures evict so retries work cleanly.
@@ -392,43 +438,43 @@ const StudioUI = (() => {
       if (button) { button.disabled = false; button.classList.remove("busy"); button.removeAttribute("aria-busy"); }
     }
   }
-  const loading = (text = "lädt …") => el("div", { class: "loading", role: "status" }, el("span", { class: "spinner", "aria-hidden": "true" }), text);
+  const loading = (text = workspaceText("Loading …", "lädt …")) => el("div", { class: "loading", role: "status" }, el("span", { class: "spinner", "aria-hidden": "true" }), text);
   const skeleton = (lines = 6) => el("div", { class: "skeleton-box", "aria-hidden": "true" }, Array.from({ length: lines }, () => el("div", { class: "skeleton" })));
 
   // ---------- number display ----------
-  // One place for number display: de-DE decimal comma, thousands dot, and typographic minus (\u2212).
+  // Localized decimal separator and grouping; keep the typographic minus (\u2212).
   // null, undefined and "" are unknown, never 0.
-  function _formatDe(n, opts) {
+  function _formatNumber(n, opts) {
     const abs = Math.abs(n);
-    const formatted = abs.toLocaleString("de-DE", opts);
+    const formatted = abs.toLocaleString(workspaceText("en-US", "de-DE"), opts);
     if (n < 0 && /[1-9]/.test(formatted)) return `\u2212${formatted}`;
     return formatted;
   }
   function num(value, digits = 0) {
-    if (value === null || value === undefined || value === "") return "unbekannt";
+    if (value === null || value === undefined || value === "") return unknownValue();
     const n = Number(value);
-    if (!Number.isFinite(n)) return "unbekannt";
-    return _formatDe(n, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    if (!Number.isFinite(n)) return unknownValue();
+    return _formatNumber(n, { minimumFractionDigits: digits, maximumFractionDigits: digits });
   }
   // value is a fraction (0.253 -> "25,3 %").
   function pct(value, digits = 1) {
-    if (value === null || value === undefined || value === "") return "unbekannt";
+    if (value === null || value === undefined || value === "") return unknownValue();
     const n = Number(value);
-    return Number.isFinite(n) ? `${num(100 * n, digits)} %` : "unbekannt";
+    return Number.isFinite(n) ? `${num(100 * n, digits)}${workspaceText("%", " %")}` : unknownValue();
   }
   // Like num(), but trailing zeros are dropped: 33 -> "33", 31.5 -> "31,5", 0.25 -> "0,25".
   // For measured spans and weights whose natural precision varies per value.
   function numFlex(value, digits = 2) {
-    if (value === null || value === undefined || value === "") return "unbekannt";
+    if (value === null || value === undefined || value === "") return unknownValue();
     const n = Number(value);
-    if (!Number.isFinite(n)) return "unbekannt";
-    return _formatDe(n, { maximumFractionDigits: digits });
+    if (!Number.isFinite(n)) return unknownValue();
+    return _formatNumber(n, { maximumFractionDigits: digits });
   }
   function numSig(value, sigDigits = 4) {
-    if (value === null || value === undefined || value === "") return "unbekannt";
+    if (value === null || value === undefined || value === "") return unknownValue();
     const n = Number(value);
-    if (!Number.isFinite(n)) return "unbekannt";
-    return _formatDe(n, { maximumSignificantDigits: sigDigits });
+    if (!Number.isFinite(n)) return unknownValue();
+    return _formatNumber(n, { maximumSignificantDigits: sigDigits });
   }
   // Simulator readiness codes (deck_readiness.CardReadinessStatus) in plain German.
   // The raw code is data, not UI text; unknown codes stay "unbekannt", never a guess.
@@ -439,8 +485,15 @@ const StudioUI = (() => {
     NO_PILOT_KNOWLEDGE: "Piloten kennen die Karte nicht",
     UNKNOWN: "unbekannt",
   };
+  const SIM_STATUS_LABELS_EN = {
+    OK: "ready",
+    NO_CARD_FACTS: "no simulator card data",
+    KNOWN_MISSING_IN_XMAGE: "the engine does not know this card",
+    NO_PILOT_KNOWLEDGE: "the pilots do not know this card",
+    UNKNOWN: "unknown",
+  };
   function simStatusLabel(status) {
-    return SIM_STATUS_LABELS[status] || "unbekannt";
+    return workspaceText(SIM_STATUS_LABELS_EN, SIM_STATUS_LABELS)[status] || unknownValue();
   }
 
   // ---------- number inputs with limits ----------
@@ -452,7 +505,10 @@ const StudioUI = (() => {
       const number = Number(input.value);
       if (!Number.isFinite(number)) { input.value = ""; return; }
       const clamped = Math.min(max, Math.max(min, number));
-      if (clamped !== number) { input.value = String(clamped); toast(`Der Wert wurde auf ${numFlex(clamped, 4)} gesetzt (erlaubt: ${numFlex(min, 4)} bis ${numFlex(max, 4)}).`); }
+      if (clamped !== number) { input.value = String(clamped); toast(workspaceText(
+        `Value adjusted to ${numFlex(clamped, 4)} (allowed: ${numFlex(min, 4)} to ${numFlex(max, 4)}).`,
+        `Der Wert wurde auf ${numFlex(clamped, 4)} gesetzt (erlaubt: ${numFlex(min, 4)} bis ${numFlex(max, 4)}).`
+      )); }
     });
     return input;
   }
@@ -510,11 +566,15 @@ const StudioUI = (() => {
       dataSection.append(host);
       const sync = () => {
         const summary = host.querySelector("details.datastate > summary");
-        const text = summary ? summary.textContent : "";
-        const counted = /(\d+) von (\d+)/.exec(text);
-        const missing = /^Es fehlen Daten/.test(text);
+        const missingCount = summary?.getAttribute("data-missing-layers");
+        const totalCount = summary?.getAttribute("data-total-layers");
+        const hasCounts = missingCount != null && totalCount != null;
+        const missing = hasCounts && Number(missingCount) > 0;
         gap.hidden = !missing;
-        gap.textContent = missing && counted ? `Daten: ${counted[1]} von ${counted[2]} leer` : (missing ? "Daten fehlen" : "");
+        gap.textContent = missing ? workspaceText(
+          `Data: ${num(Number(missingCount))} of ${num(Number(totalCount))} layers empty`,
+          `Daten: ${num(Number(missingCount))} von ${num(Number(totalCount))} leer`
+        ) : "";
         parts.data = missing ? "warn" : "idle";
         paintTone();
       };
@@ -565,7 +625,32 @@ const StudioUI = (() => {
 
   // ---------- data state: which layers are there, which are missing ----------
   const STATUS_TEXT = { COMPLETE: "vollständig", PARTIAL: "teilweise", MISSING: "fehlt", PRESENT: "vorhanden", NOT_PROVIDED: "nicht angegeben" };
+  const STATUS_TEXT_EN = { COMPLETE: "complete", PARTIAL: "partial", MISSING: "missing", PRESENT: "present", NOT_PROVIDED: "not provided" };
+  const SOURCE_LAYER_EN = new Map([
+    ["Quelldecks", "Source decks"], ["EDHREC Themen", "EDHREC themes"], ["Universum-Kohorten", "Universe cohorts"],
+    ["Scryfall-Fakten", "Scryfall facts"], ["Rollen", "Roles"], ["Sammlung", "Collection"], ["Weitere Quellen", "Other sources"],
+  ]);
+  const DATA_LAYER_EN = new Map([
+    ["inventory", "Collection inventory"], ["scryfall", "Card facts (Scryfall)"], ["roles", "Roles"], ["rulings", "Rulings"],
+    ["corpus", "Corpus (all decks)"], ["observations", "EDHREC observations (themes)"], ["playgroup", "Playgroup atlas"],
+    ["decklists", "Source decks (deck lists)"], ["marks", "Marks"],
+  ]);
+  const sourceLayerLabel = (label) => workspaceEnglish() ? (SOURCE_LAYER_EN.get(label) ?? label) : label;
+  const dataLayerLabel = (item) => workspaceEnglish() ? (DATA_LAYER_EN.get(item.key) ?? item.layer) : item.layer;
+  function importCommandLabel(command) {
+    if (!workspaceEnglish() || typeof command !== "string") return command;
+    return command.replaceAll("<Datei>", "<file>").replaceAll("<Ordner>", "<folder>")
+      .replaceAll("<Scryfall-Datei>", "<Scryfall file>").replaceAll("<Sammlung.xlsx>", "<collection.xlsx>");
+  }
   async function dataState(host, commander, { onlyWhenMissing = true, only = null } = {}) {
+    const t = workspaceText;
+    const of = t("of", "von");
+    const to = t("to", "bis");
+    const coverageHeading = t("Data coverage", "Datenstand");
+    const dateNote = t(
+      "Dates come from the import (filename or supplied date), not from reading the source. If the store has no date, none is assumed.",
+      "Datum wie beim Import eingetragen (Dateiname oder Vorgabe), nicht aus dem Inhalt geprüft. Wo kein Datum im Store steht, wird keines angenommen."
+    );
     const [overview, status] = await Promise.all([
       request(`/api/layers?commander=${encodeURIComponent(commander)}`).catch(() => null),
       request("/api/status").catch(() => null),
@@ -579,44 +664,50 @@ const StudioUI = (() => {
     // One line per source layer: "n datiert von N", the real oldest/newest date, or the neutral text.
     const layerLine = (layer) => {
       const range = layer.dated
-        ? (layer.oldest === layer.newest ? layer.oldest : `${layer.oldest} bis ${layer.newest}`)
-        : (layer.undated_note || "Datum nicht im Store");
-      const ident = layer.with_identifier ? `, ${num(layer.with_identifier, 0)} nur mit Kennung` : "";
-      return el("tr", {}, el("td", {}, layer.layer), el("td", { class: "num" }, `${num(layer.dated, 0)} von ${num(layer.sources, 0)}`), el("td", {}, `${range}${ident}`));
+        ? (layer.oldest === layer.newest ? layer.oldest : `${layer.oldest} ${to} ${layer.newest}`)
+        : (workspaceEnglish() ? "No date recorded in the store" : (layer.undated_note || "Datum nicht im Store"));
+      const ident = layer.with_identifier ? `, ${num(layer.with_identifier, 0)} ${t("with an identifier only", "nur mit Kennung")}` : "";
+      return el("tr", {}, el("td", {}, sourceLayerLabel(layer.layer)), el("td", { class: "num" }, `${num(layer.dated, 0)} ${of} ${num(layer.sources, 0)}`), el("td", {}, `${range}${ident}`));
     };
     const short = StudioCommander.shortName(commander);
     // The date table counts the sources of the whole store: no source row names a commander.
     const layerTable = () => el("div", { class: "table-wrap" },
-      el("p", { class: "note" }, "Quellenstand: gezählt im ganzen Store, alle Commander zusammen (nicht nur für " + short + ")."),
+      el("p", { class: "note" }, t(
+        `Source dates cover the whole store, across all commanders (not only ${short}).`,
+        "Quellenstand: gezählt im ganzen Store, alle Commander zusammen (nicht nur für " + short + ")."
+      )),
       el("table", {},
-        el("thead", {}, el("tr", {}, ["Quellschicht (ganzer Store)", "datiert", "Stand (Datum)"].map((label, index) => el("th", { class: index === 1 ? "num" : "" }, label)))),
+        el("thead", {}, el("tr", {}, t(["Source layer (whole store)", "Dated", "Source date"], ["Quellschicht (ganzer Store)", "datiert", "Stand (Datum)"]).map((label, index) => el("th", { class: index === 1 ? "num" : "" }, label)))),
         el("tbody", {}, layers.map(layerLine))));
     if (onlyWhenMissing && !missing.length) {
       const span = freshness && freshness.newest_snapshot
-        ? `Quellenstand im ganzen Store: ${freshness.oldest_snapshot && freshness.oldest_snapshot !== freshness.newest_snapshot ? `${freshness.oldest_snapshot} bis ${freshness.newest_snapshot}` : freshness.newest_snapshot} (${num(freshness.with_snapshot_date, 0)} von ${num(freshness.total_sources, 0)} Quellen datiert${freshness.with_identifier ? `, ${num(freshness.with_identifier, 0)} nur mit Kennung` : ""})`
-        : "Datenstand";
+        ? `${t("Source dates for the whole store:", "Quellenstand im ganzen Store:")} ${freshness.oldest_snapshot && freshness.oldest_snapshot !== freshness.newest_snapshot ? `${freshness.oldest_snapshot} ${to} ${freshness.newest_snapshot}` : freshness.newest_snapshot} (${num(freshness.with_snapshot_date, 0)} ${of} ${num(freshness.total_sources, 0)} ${t("sources dated", "Quellen datiert")}${freshness.with_identifier ? `, ${num(freshness.with_identifier, 0)} ${t("with an identifier only", "nur mit Kennung")}` : ""})`
+        : coverageHeading;
       host.replaceChildren(el("details", { class: "datastate" },
         el("summary", {}, span),
         layerTable(),
-        el("p", { class: "note" }, "Datum wie beim Import eingetragen (Dateiname oder Vorgabe), nicht aus dem Inhalt geprüft. Wo kein Datum im Store steht, wird keines angenommen.")));
+        el("p", { class: "note" }, dateNote)));
       return;
     }
     // What a layer counts: this commander's own rows, the rows AND coverage of every commander
     // (corpus, EDHREC views), or facts about cards (rows: the whole store; coverage: this pool).
-    const SCOPE_TEXT = { commander: short, all_commanders: "alle Commander (Zeilen und Abdeckung)", card_facts: "Kartenfakten: Zeilen im Store" };
-    const rowsScope = (layer) => SCOPE_TEXT[layer.rows_scope] || "unbekannt";
+    const SCOPE_TEXT = { commander: short, all_commanders: t("All commanders (rows and coverage)", "alle Commander (Zeilen und Abdeckung)"), card_facts: t("Card facts: rows in the store", "Kartenfakten: Zeilen im Store") };
+    const rowsScope = (layer) => SCOPE_TEXT[layer.rows_scope] || unknownValue();
     const rows = overview.layers.map((layer) => el("tr", {},
-      el("td", {}, layer.layer),
+      el("td", {}, dataLayerLabel(layer)),
       el("td", { class: "num" }, num(layer.rows, 0)),
       el("td", {}, rowsScope(layer)),
-      el("td", { class: "num" }, layer.pool === null ? "unbekannt" : `${num(layer.covered, 0)} von ${num(layer.pool, 0)}`),
-      el("td", {}, el("span", { class: `badge status-${layer.status}` }, STATUS_TEXT[layer.status] || layer.status)),
-      el("td", {}, layer.status === "MISSING" ? el("code", { class: "cmd" }, layer.command) : "")));
+      el("td", { class: "num" }, layer.pool === null ? unknownValue() : `${num(layer.covered, 0)} ${of} ${num(layer.pool, 0)}`),
+      el("td", {}, el("span", { class: `badge status-${layer.status}` }, t(STATUS_TEXT_EN, STATUS_TEXT)[layer.status] || layer.status)),
+      el("td", {}, layer.status === "MISSING" ? el("code", { class: "cmd" }, importCommandLabel(layer.command)) : "")));
     const byKey = (key) => overview.layers.find((layer) => layer.key === key);
     const ownDecks = byKey("decklists");
     const storeDecks = status && Number.isInteger(status.source_decks) ? status.source_decks : (byKey("corpus") ? byKey("corpus").rows : null);
     const decksLine = ownDecks && storeDecks !== null
-      ? ` Quelldecks im Store (alle Commander zusammen, mit Duplikaten): ${num(storeDecks, 0)} · an ${short} gebunden (ohne Duplikate): ${num(ownDecks.rows, 0)}.`
+      ? t(
+        ` Source decks in the store (all commanders, including duplicates): ${num(storeDecks, 0)} · linked to ${short} (duplicates removed): ${num(ownDecks.rows, 0)}.`,
+        ` Quelldecks im Store (alle Commander zusammen, mit Duplikaten): ${num(storeDecks, 0)} · an ${short} gebunden (ohne Duplikate): ${num(ownDecks.rows, 0)}.`
+      )
       : "";
     const tamDrive = missing.some((layer) => String(layer.command || "").includes("import_tam_drive"));
     // Open only when nothing to build with is there (collection, card facts); a missing deck-list or signal layer is a note, not a stop.
@@ -624,15 +715,24 @@ const StudioUI = (() => {
     const stop = only ? ["inventory", "scryfall", "decklists"] : ["inventory", "scryfall"];
     const essential = missing.some((layer) => stop.includes(layer.key));
     host.replaceChildren(el("details", { class: "datastate", open: essential },
-      el("summary", {}, missing.length ? `Es fehlen Daten: ${num(missing.length, 0)} von ${num(overview.layers.length, 0)} Schichten sind leer` : "Datenstand"),
-      el("p", { class: "note" }, `Pool und Abdeckung gezählt für ${short}. Eine leere Schicht ist keine schwache Karte, sondern fehlende Beobachtung. ${overview.pool_size === null ? "Der Commander steht nicht in der Sammlung: zuerst die Sammlung importieren." : `Kartenpool: ${num(overview.pool_size, 0)} Karten.`}${freshness && freshness.newest_snapshot ? ` Neuester Quellenstand im Store: ${freshness.newest_snapshot}.` : ""}${decksLine}`),
+      el("summary", { "data-missing-layers": String(missing.length), "data-total-layers": String(overview.layers.length) }, missing.length ? t(
+        `Data missing: ${num(missing.length, 0)} of ${num(overview.layers.length, 0)} layers are empty`,
+        `Es fehlen Daten: ${num(missing.length, 0)} von ${num(overview.layers.length, 0)} Schichten sind leer`
+      ) : coverageHeading),
+      el("p", { class: "note" }, t(
+        `Pool and coverage are for ${short}. An empty layer means no observations, not a weak card. ${overview.pool_size === null ? "This commander is not in the collection. Import the collection first." : `Card pool: ${num(overview.pool_size, 0)} cards.`}${freshness && freshness.newest_snapshot ? ` Newest source date in the store: ${freshness.newest_snapshot}.` : ""}${decksLine}`,
+        `Pool und Abdeckung gezählt für ${short}. Eine leere Schicht ist keine schwache Karte, sondern fehlende Beobachtung. ${overview.pool_size === null ? "Der Commander steht nicht in der Sammlung: zuerst die Sammlung importieren." : `Kartenpool: ${num(overview.pool_size, 0)} Karten.`}${freshness && freshness.newest_snapshot ? ` Neuester Quellenstand im Store: ${freshness.newest_snapshot}.` : ""}${decksLine}`
+      )),
       layers.length ? layerTable() : null,
       el("div", { class: "table-wrap" }, el("table", {},
-        el("thead", {}, el("tr", {}, ["Schicht", "Zeilen", "Gezählt über", `Pool von ${short} abgedeckt`, "Stand", "Befehl zum Importieren"].map((label, index) => el("th", { class: index === 1 || index === 3 ? "num" : "" }, label)))),
+        el("thead", {}, el("tr", {}, t(["Layer", "Rows", "Counted across", `${short} pool covered`, "Status", "Import command"], ["Schicht", "Zeilen", "Gezählt über", `Pool von ${short} abgedeckt`, "Stand", "Befehl zum Importieren"]).map((label, index) => el("th", { class: index === 1 || index === 3 ? "num" : "" }, label)))),
         el("tbody", {}, rows))),
-      missing.some((layer) => layer.key.startsWith("signal:")) ? el("p", { class: "note" }, "Nutzungsdaten (EDHREC, Turnierlisten, Kombos) laden: ", el("code", { class: "cmd" }, overview.signals_command)) : null,
-      tamDrive ? el("p", { class: "note" }, "Die Decks und EDHREC-Ansichten von Tam kommen aus den lokal geladenen Drive-Dateien (scripts/import_tam_drive.py, aus dem Repo-Ordner mit --tam91-dir, --tam381-dir und/oder --edhrec78-dir), nicht aus import-all. Ohne gesetzte Umgebungsvariable COMMANDER_LAB_STUDIO_DATA (oder COMMANDER_LAB_OWNER_DATA) kommt --db \"<Datenordner>\" hinzu (der Ordner, den das Studio mit --data benutzt).") : null,
-      el("p", { class: "note" }, `Ein Aufruf mit allen Dateien: ${overview.doc}. Unter Windows kommt vor „import-all“ die Option --data "$env:LOCALAPPDATA\\CommanderStudio".`)));
+      missing.some((layer) => layer.key.startsWith("signal:")) ? el("p", { class: "note" }, t("Import usage data (EDHREC, tournament lists, combos): ", "Nutzungsdaten (EDHREC, Turnierlisten, Kombos) laden: "), el("code", { class: "cmd" }, importCommandLabel(overview.signals_command))) : null,
+      tamDrive ? el("p", { class: "note" }, t("Tam’s decks and EDHREC views come from local Drive files, not import-all. Run scripts/import_tam_drive.py from the repository with --tam91-dir, --tam381-dir, or --edhrec78-dir as needed. If COMMANDER_LAB_STUDIO_DATA and COMMANDER_LAB_OWNER_DATA are both unset, add --db with the Studio data folder used by --data.", "Die Decks und EDHREC-Ansichten von Tam kommen aus den lokal geladenen Drive-Dateien (scripts/import_tam_drive.py, aus dem Repo-Ordner mit --tam91-dir, --tam381-dir und/oder --edhrec78-dir), nicht aus import-all. Ohne gesetzte Umgebungsvariable COMMANDER_LAB_STUDIO_DATA (oder COMMANDER_LAB_OWNER_DATA) kommt --db \"<Datenordner>\" hinzu (der Ordner, den das Studio mit --data benutzt).")) : null,
+      el("p", { class: "note" }, t(
+        `Import all files in one command: ${overview.doc}. On Windows, put --data "$env:LOCALAPPDATA\\CommanderStudio" before import-all.`,
+        `Ein Aufruf mit allen Dateien: ${overview.doc}. Unter Windows kommt vor „import-all“ die Option --data "$env:LOCALAPPDATA\\CommanderStudio".`
+      ))));
   }
 
   function sanitizeTechnicalText(raw) {
@@ -975,6 +1075,6 @@ const StudioUI = (() => {
     };
   }
 
-  return { recall, remember, el, h: el, kids, toast, fail, germanError, englishError, classifyError, renderErrorCard, mapFailureReason, sanitizeTechnicalText, request, api: request, clearSharedCache, busy, loading, skeleton, createBusyView, setControlsBusy, num, pct, numFlex, numSig, simStatusLabel, limitNumber, dataState, effectiveTheme, applyTheme };
+  return { recall, remember, el, h: el, kids, toast, fail, germanError, englishError, classifyError, renderErrorCard, mapFailureReason, sanitizeTechnicalText, request, api: request, clearSharedCache, busy, loading, skeleton, createBusyView, setControlsBusy, num, pct, numFlex, numSig, simStatusLabel, limitNumber, workspacePageEnglish, workspaceEnglish, workspaceText, withWorkspacePresentation, sourceLayerLabel, dataLayerLabel, importCommandLabel, dataState, effectiveTheme, applyTheme };
 })();
 

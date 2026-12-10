@@ -3,35 +3,35 @@
 
 const COMMANDER = StudioCommander.current;
 const GROUPS = ["Creature", "Planeswalker", "Battle", "Artifact", "Enchantment", "Instant", "Sorcery", "Land", "Other"];
-const GROUP_NAMES = { Creature: "Kreaturen", Planeswalker: "Planeswalker", Battle: "Schlachten", Artifact: "Artefakte", Enchantment: "Verzauberungen", Instant: "Spontanzauber", Sorcery: "Hexereien", Land: "Länder", Other: "Sonstige" };
+const GROUP_NAMES = { Creature: buildCopy("Creatures", "Kreaturen"), Planeswalker: "Planeswalker", Battle: buildCopy("Battles", "Schlachten"), Artifact: buildCopy("Artifacts", "Artefakte"), Enchantment: buildCopy("Enchantments", "Verzauberungen"), Instant: buildCopy("Instants", "Spontanzauber"), Sorcery: buildCopy("Sorceries", "Hexereien"), Land: buildCopy("Lands", "Länder"), Other: buildCopy("Other", "Sonstige") };
 const COHORT_NAMES = {
-  all: "alle Quelldecks",
+  all: buildCopy("All source decks", "alle Quelldecks"),
   tuned: "B4+5 (Tuned)",
   community: "Community",
-  turnier_cedh: "Turnier cEDH",
+  turnier_cedh: buildCopy("Tournament cEDH", "Turnier cEDH"),
   community_cedh: "Community cEDH",
-  unklassifiziert: "unklassifiziert",
-  c087_945: "C087-Basis (945)",
-  new_2026_11_10: "Neu 10.11.2026",
-  koma_in_99: "mit Koma im 99er",
-  no_koma_in_99: "ohne Koma im 99er",
+  unklassifiziert: buildCopy("Unclassified", "unklassifiziert"),
+  c087_945: buildCopy("C087 baseline (945)", "C087-Basis (945)"),
+  new_2026_11_10: buildCopy("New 2026-11-10", "Neu 10.11.2026"),
+  koma_in_99: buildCopy("With Koma in the 99", "mit Koma im 99er"),
+  no_koma_in_99: buildCopy("Without Koma in the 99", "ohne Koma im 99er"),
   koma_31: "Koma-C084 (31)",
 };
 const ROLE_NAMES = {
-  ramp: "Ramp", mana_rock: "Manastein", mana_dork: "Mana-Kreatur", land_ramp: "Land-Ramp",
-  card_draw: "Karten ziehen", card_advantage: "Kartenvorteil", cantrip: "Cantrip",
-  card_selection: "Kartenauswahl", tutor: "Tutor", removal: "Entfernung",
-  board_wipe: "Massenentfernung", counterspell: "Konter", bounce: "Bounce", flicker: "Blink",
-  recursion: "Rückholen", protection: "Schutz", graveyard_hate: "Friedhofshass",
-  lifegain: "Lebensgewinn", evasion: "Umgehung (Evasion)", hate: "Störung (Hate)",
-  tax: "Steuer / Bremse (Tax)", combat_trick: "Kampftrick", counters: "+1/+1-Marken",
-  token_production: "Spielsteine", utility_land: "Funktionsland", mana_sink: "Mana-Senke",
-  mill: "Millen", tapper: "Tappen", untapper: "Enttappen", sacrifice_outlet: "Opferquelle",
-  anthem: "Gruppenstärkung (Anthem)", landfall: "Landfall", copy: "Kopie",
-  cost_reduction: "Kostenreduktion",
+  ramp: "Ramp", mana_rock: buildCopy("Mana rock", "Manastein"), mana_dork: buildCopy("Mana creature", "Mana-Kreatur"), land_ramp: buildCopy("Land ramp", "Land-Ramp"),
+  card_draw: buildCopy("Card draw", "Karten ziehen"), card_advantage: buildCopy("Card advantage", "Kartenvorteil"), cantrip: "Cantrip",
+  card_selection: buildCopy("Card selection", "Kartenauswahl"), tutor: "Tutor", removal: buildCopy("Removal", "Entfernung"),
+  board_wipe: buildCopy("Mass removal", "Massenentfernung"), counterspell: buildCopy("Counterspell", "Konter"), bounce: "Bounce", flicker: "Blink",
+  recursion: buildCopy("Recursion", "Rückholen"), protection: buildCopy("Protection", "Schutz"), graveyard_hate: buildCopy("Graveyard hate", "Friedhofshass"),
+  lifegain: buildCopy("Life gain", "Lebensgewinn"), evasion: buildCopy("Evasion", "Umgehung (Evasion)"), hate: buildCopy("Disruption", "Störung (Hate)"),
+  tax: buildCopy("Tax / stax", "Steuer / Bremse (Tax)"), combat_trick: buildCopy("Combat trick", "Kampftrick"), counters: "+1/+1-Marken",
+  token_production: buildCopy("Tokens", "Spielsteine"), utility_land: buildCopy("Utility land", "Funktionsland"), mana_sink: buildCopy("Mana sink", "Mana-Senke"),
+  mill: buildCopy("Mill", "Millen"), tapper: buildCopy("Tap", "Tappen"), untapper: buildCopy("Untap", "Enttappen"), sacrifice_outlet: buildCopy("Sacrifice outlet", "Opferquelle"),
+  anthem: buildCopy("Anthem", "Gruppenstärkung (Anthem)"), landfall: "Landfall", copy: buildCopy("Copy", "Kopie"),
+  cost_reduction: buildCopy("Cost reduction", "Kostenreduktion"),
 };
 const roleName = (key) => ROLE_NAMES[key] || key;
-const ISSUE_NAMES = { deck_size: "Deckgröße", commander_count: "Commander", commander_type: "Commander-Typ", color_identity: "Farbidentität", singleton: "Mehrfach", legality_unknown: "Legalität unbekannt", not_legal: "Nicht legal", not_owned: "Nicht in der Sammlung", not_available: "Nicht frei" };
+const ISSUE_NAMES = { deck_size: buildCopy("Deck size", "Deckgröße"), commander_count: "Commander", commander_type: buildCopy("Commander type", "Commander-Typ"), color_identity: buildCopy("Color identity", "Farbidentität"), singleton: buildCopy("Duplicate", "Mehrfach"), legality_unknown: buildCopy("Legality unknown", "Legalität unbekannt"), not_legal: buildCopy("Not legal", "Nicht legal"), not_owned: buildCopy("Not in collection", "Nicht in der Sammlung"), not_available: buildCopy("Unavailable", "Nicht frei") };
 
 const state = {
   pool: [], byId: new Map(), cohorts: {}, small: 30, commanderIds: [],
@@ -95,14 +95,25 @@ function recordedGameRow(g) {
 }
 const api = StudioUI.request;
 const toast = (text) => StudioUI.toast(text);
+function buildCopy(english, german) {
+  return typeof StudioLocale === "undefined" ? english : StudioLocale.text(english, german);
+}
+const buildError = (error) =>
+  buildCopy(StudioUI.englishError, StudioUI.germanError)(error);
+const buildNum = (...args) => StudioUI.withWorkspacePresentation(() => StudioUI.num(...args));
+const buildPct = (...args) => StudioUI.withWorkspacePresentation(() => StudioUI.pct(...args));
+const buildNumFlex = (...args) => StudioUI.withWorkspacePresentation(() => StudioUI.numFlex(...args));
+const buildNumSig = (...args) => StudioUI.withWorkspacePresentation(() => StudioUI.numSig(...args));
+const buildSimStatus = status =>
+  StudioUI.withWorkspacePresentation(() => StudioUI.simStatusLabel(status));
 const fail = (error, asText = false) => {
-  const msg = StudioUI.germanError(error);
+  const msg = state.tab === "sim" ? StudioUI.germanError(error) : buildError(error);
   if (asText) return msg;
   StudioUI.fail(msg);
   return msg;
 };
 // Cohort keys of the corpus ("bracket:3", "source:edhrec", "variant:cedh") in plain words.
-const COHORT_PREFIX = { bracket: "Bracket", source: "Quelle", variant: "Variante", commander: "Commander", theme: "Thema", tag: "Marke" };
+const COHORT_PREFIX = { bracket: "Bracket", source: buildCopy("Source", "Quelle"), variant: buildCopy("Variant", "Variante"), commander: "Commander", theme: buildCopy("Theme", "Thema"), tag: buildCopy("Label", "Marke") };
 const COHORT_VALUES = { cedh: "cEDH", core: "Core", upgraded: "Upgraded", optimized: "Optimized", exhibition: "Exhibition", edhrec: "EDHREC", archidekt: "Archidekt", moxfield: "Moxfield", topdeck: "TopDeck" };
 const cohortName = (key) => {
   if (COHORT_NAMES[key]) return COHORT_NAMES[key];
@@ -129,8 +140,8 @@ function freq(card, cohort = state.cohort) {
 }
 function freqText(card, cohort = state.cohort) {
   const f = freq(card, cohort);
-  if (f.hits === null) return "unbekannt";
-  return f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)} · ${StudioUI.num(100 * f.share, 0)} %` : "unbekannt";
+  if (f.hits === null) return buildCopy("unknown", "unbekannt");
+  return f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)} · ${StudioUI.num(100 * f.share, 0)} %` : buildCopy("unknown", "unbekannt");
 }
 function isRedundantCohort(key) {
   if (key === "all") return false;
@@ -168,12 +179,12 @@ function displayFreq(card) {
   }
   return freq(card);
 }
-const countedName = () => state.countedUniverse ? `Verbreitung (gezählt): ${state.countedUniverse.short_label}` : "";
+const countedName = () => state.countedUniverse ? `${buildCopy("Usage (counted): ", "Verbreitung (gezählt): ")}${state.countedUniverse.short_label}` : "";
 function displayFreqText(card) {
   const f = displayFreq(card);
-  if (f.filter) return "Filterkarte";
-  if (f.hits === null) return "unbekannt";
-  return f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)} · ${StudioUI.num(100 * f.share, 0)} %` : "unbekannt";
+  if (f.filter) return buildCopy("Filter card", "Filterkarte");
+  if (f.hits === null) return buildCopy("unknown", "unbekannt");
+  return f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)} · ${StudioUI.num(100 * f.share, 0)} %` : buildCopy("unknown", "unbekannt");
 }
 
 const qty = (id) => state.list.get(id) || 0;
@@ -250,7 +261,7 @@ function cardImageUrl(card, face = "front") {
 }
 function image(card, cls, face = "front") {
   const img = h("img", { class: cls, loading: "lazy", referrerpolicy: "no-referrer", alt: card.name, src: cardImageUrl(card, face) });
-  img.addEventListener("error", () => img.replaceWith(h("span", { class: "muted", title: "Kein Bild geladen (offline)" }, card.name)), { once: true });
+  img.addEventListener("error", () => img.replaceWith(h("span", { class: "muted", title: buildCopy("Image not loaded (offline)", "Kein Bild geladen (offline)") }, card.name)), { once: true });
   return img;
 }
 // The colour identity of a card as letters (WUBRG order as stored), no letter for colourless.
@@ -258,7 +269,7 @@ function identityLetters(card) {
   return [...new Set([...(card.colors || "")])].filter((letter) => "WUBRG".includes(letter));
 }
 function identityLabel(card) {
-  return "Farbidentität " + (identityLetters(card).join("") || "farblos");
+  return buildCopy("Color identity ", "Farbidentität ") + (identityLetters(card).join("") || buildCopy("colorless", "farblos"));
 }
 // The tint of a card without a picture: its colour identity as two classes (CSS: .tile .fallback.ci-*);
 // one colour, two colours (from first to last) or the neutral multicolour tint for three or more.
@@ -270,7 +281,7 @@ function identityClass(card) {
 }
 // The card picture, or its colour-identity tint with cost, type line and text when there is no image or it cannot be loaded.
 function cardFace(card, onclick) {
-  const fallback = () => h("div", { class: "fallback " + identityClass(card), title: "Kein Bild vorhanden · " + identityLabel(card), onclick }, mana(card.mana_cost), h("span", { class: "fallback-type" }, card.type_line), h("span", { class: "fallback-text" }, card.text));
+  const fallback = () => h("div", { class: "fallback " + identityClass(card), title: "No image available · " + identityLabel(card), onclick }, mana(card.mana_cost), h("span", { class: "fallback-type" }, card.type_line), h("span", { class: "fallback-text" }, card.text));
   if (!card.has_image) return fallback();
   const picture = h("img", { class: "", loading: "lazy", referrerpolicy: "no-referrer", alt: card.name, src: cardImageUrl(card, "front") });
   picture.addEventListener("click", onclick);
@@ -297,11 +308,11 @@ function movePreview(event) {
   box.style.left = left + "px"; box.style.top = Math.min(event.clientY - 40, innerHeight - 380) + "px";
 }
 const UNOWNED_REASON_LABELS = {
-  corpus: "Korpus",
+  corpus: buildCopy("Deck corpus", "Korpus"),
   edhrec: "EDHREC",
   planeswalker: "Planeswalker",
   proliferate: "Proliferate",
-  in_saved_deck: "Im gespeicherten Deck",
+  in_saved_deck: buildCopy("In saved deck", "Im gespeicherten Deck"),
 };
 function unownedReasonsText(card) {
   if (!card || !Array.isArray(card.selected_by) || !card.selected_by.length) return "";
@@ -314,9 +325,9 @@ function wishlistBadge(card) {
     "span",
     {
       class: "pill warn",
-      title: reasons ? `Zukauf-Auswahl: ${reasons}` : "Nicht im Besitz (Zukauf-Kandidat)",
+      title: reasons ? `${buildCopy("Purchase selection: ", "Zukauf-Auswahl: ")}${reasons}` : buildCopy("Not owned (purchase candidate)", "Nicht im Besitz (Zukauf-Kandidat)"),
     },
-    reasons ? `Zukauf (0 im Besitz) · ${reasons}` : "Zukauf (0 im Besitz)"
+    reasons ? `${buildCopy("Purchase candidate (0 owned) · ", "Zukauf (0 im Besitz) · ")}${reasons}` : buildCopy("Purchase candidate (0 owned)", "Zukauf (0 im Besitz)")
   );
 }
 function hudDeps() {
@@ -348,41 +359,41 @@ function tile(card) {
   },
     h("div", { class: "tile-media" },
       face,
-      count ? h("span", { class: "qty-badge", title: `${count}× im Deck` }, `${count}×`) : null,
+      count ? h("span", { class: "qty-badge", title: `${count}${buildCopy("× in deck", "× im Deck")}` }, `${count}×`) : null,
       tierMark(card, " corner"),
       h("div", { class: "tile-overlay" },
-        h("b", { class: "tile-name", title: card.name, onclick: () => openCard(card) }, card.favorite ? h("span", { class: "star", title: "Favorit" }, "★ ") : null, card.name),
+        h("b", { class: "tile-name", title: card.name, onclick: () => openCard(card) }, card.favorite ? h("span", { class: "star", title: buildCopy("Favorite", "Favorit") }, "★ ") : null, card.name),
         h("div", { class: "tile-row" },
-          h("span", { class: "freq" + (lowSample ? " low" : ""), title: (activeScope() ? `${activeScope().label}: Decks mit dieser Karte` : state.countedUniverse ? `${countedName()}: Decks mit dieser Karte` : "Decks der Vergleichsgruppe mit dieser Karte") + subsetTitle + (lowSample ? " · kleine Stichprobe" : "") },
-            f.filter ? "Filterkarte" : f.hits === null ? "unbekannt" : f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)}` : "–",
-            lowSample ? h("span", { class: "visually-hidden" }, " (kleine Stichprobe)") : null),
+          h("span", { class: "freq" + (lowSample ? " low" : ""), title: (activeScope() ? `${activeScope().label}: decks with this card` : state.countedUniverse ? `${countedName()}: decks with this card` : "Decks in this cohort with this card") + subsetTitle + (lowSample ? buildCopy(" · small sample", " · kleine Stichprobe") : "") },
+            f.filter ? buildCopy("Filter card", "Filterkarte") : f.hits === null ? buildCopy("unknown", "unbekannt") : f.total ? `${StudioUI.num(f.hits, 0)}/${StudioUI.num(f.total, 0)}` : "–",
+            lowSample ? h("span", { class: "visually-hidden" }, buildCopy(" (small sample)", " (kleine Stichprobe)")) : null),
           h("span", { class: "tile-actions" },
-            h("button", { class: "small", type: "button", title: "aus dem Deck", "aria-label": `${card.name} aus dem Deck`, disabled: !count, onclick: () => remove(card) }, "−"),
-            h("b", { class: "count", title: "Kopien im Deck" }, count ? count + "×" : "0×"),
-            h("button", { class: "small", type: "button", title: "ins Deck", "aria-label": `${card.name} ins Deck`, disabled: count >= maxCopies(card), onclick: () => add(card) }, "+"))))),
+            h("button", { class: "small", type: "button", title: buildCopy("Remove from deck", "aus dem Deck"), "aria-label": `${buildCopy("Remove ", "")}${card.name}${buildCopy(" from deck", " aus dem Deck")}`, disabled: !count, onclick: () => remove(card) }, "−"),
+            h("b", { class: "count", title: buildCopy("Copies in deck", "Kopien im Deck") }, count ? count + "×" : "0×"),
+            h("button", { class: "small", type: "button", title: buildCopy("Add to deck", "ins Deck"), "aria-label": `${buildCopy("Add ", "")}${card.name}${buildCopy(" to deck", " ins Deck")}`, disabled: count >= maxCopies(card), onclick: () => add(card) }, "+"))))),
     unownedBadge
       ? h("div", { class: "own tile-own" }, unownedBadge)
-      : h("div", { class: "own tile-own" }, "Besitz ", h("b", {}, card.owned), " · frei ", h("b", {}, card.available), card.reserved ? ` · reserviert ${card.reserved}` : "", allocationTileNote(h, card)));
+      : h("div", { class: "own tile-own" }, buildCopy("Owned ", "Besitz "), h("b", {}, card.owned), buildCopy(" · available ", " · frei "), h("b", {}, card.available), card.reserved ? `${buildCopy(" · reserved ", " · reserviert ")}${card.reserved}` : "", allocationTileNote(h, card)));
 }
 const COLUMNS = [
-  ["img", "Bild", null], ["name", "Karte", "name"], ["mana_cost", "Kosten", "mana_value"], ["mana_value", "Manawert", "mana_value"],
-  ["type_line", "Typ", "type_line"], ["text", "Text", null], ["pt", "S/W", null], ["available", "frei", "available"], ["owned", "Besitz", "owned"],
-  ["reserved", "reserviert", "reserved"], ["freq", "Quelldecks", "freq"], ["trend", "Trend (jung vs. alt)", "trend"], ["edhrec", "EDHREC", "edhrec"], ["edhrec_rank", "EDHREC-Rang", "edhrec_rank"], ["synergy", "Synergie", "synergy"], ["strength", "Stärke-Index", "strength"],
+  ["img", buildCopy("Image", "Bild"), null], ["name", buildCopy("Card", "Karte"), "name"], ["mana_cost", buildCopy("Cost", "Kosten"), "mana_value"], ["mana_value", buildCopy("Mana value", "Manawert"), "mana_value"],
+  ["type_line", buildCopy("Type", "Typ"), "type_line"], ["text", "Text", null], ["pt", buildCopy("P/T", "S/W"), null], ["available", buildCopy("Available", "frei"), "available"], ["owned", buildCopy("Owned", "Besitz"), "owned"],
+  ["reserved", buildCopy("Reserved", "reserviert"), "reserved"], ["freq", buildCopy("Source decks", "Quelldecks"), "freq"], ["trend", buildCopy("Trend (recent vs. older)", "Trend (jung vs. alt)"), "trend"], ["edhrec", "EDHREC", "edhrec"], ["edhrec_rank", buildCopy("EDHREC rank", "EDHREC-Rang"), "edhrec_rank"], ["synergy", buildCopy("Synergy", "Synergie"), "synergy"], ["strength", buildCopy("Strength index", "Stärke-Index"), "strength"],
   ["playgroup", "Playgroup", "playgroup"],
-  ["roles", "Rollen", null], ["labels", "Archetyp-Marken", null], ["produced_mana", "erzeugt Mana", null], ["sim_status", "Simulator", "sim_status"], ["note", "Notiz", null],
+  ["roles", buildCopy("Roles", "Rollen"), null], ["labels", buildCopy("Archetype labels", "Archetyp-Marken"), null], ["produced_mana", buildCopy("Produces mana", "erzeugt Mana"), null], ["sim_status", "Simulator", "sim_status"], ["note", buildCopy("Note", "Notiz"), null],
 ];
 // The current tier of a card as a small mark (tiles, deck list, card window). Shown only
 // while "Stufe zeigen" is on and the index is loaded; U and N are named, never hidden as a low tier.
-const TIER_WORDS = { U: "zu wenig Daten für eine Stufe", N: "nicht bewertet (Commander oder Standardland)" };
+const TIER_WORDS = { U: buildCopy("Insufficient data for a tier", "zu wenig Daten für eine Stufe"), N: buildCopy("Not rated (commander or basic land)", "nicht bewertet (Commander oder Standardland)") };
 function tierMark(card, extra = "") {
   if (!state.showTier || !state.strength) return null;
   const item = state.strength.map.get(card.card_id);
   if (!item) return null;
   const known = !TIER_WORDS[item.tier];
-  return h("span", { class: `tier-mark t-${item.tier}${extra}`, title: known ? `Stufe ${item.tier}, Stärke-Index ${StudioUI.num(item.index, 1)} (Schätzung aus Nutzungsdaten, keine Siegrate)` : TIER_WORDS[item.tier] }, known ? item.tier : "–");
+  return h("span", { class: `tier-mark t-${item.tier}${extra}`, title: known ? `${buildCopy("Tier ", "Stufe ")}${item.tier}${buildCopy(", strength index ", ", Stärke-Index ")}${StudioUI.num(item.index, 1)}${buildCopy(" (estimate from usage data, not a win rate)", " (Schätzung aus Nutzungsdaten, keine Siegrate)")}` : TIER_WORDS[item.tier] }, known ? item.tier : "–");
 }
 function tierBadge(tier, text) {
-  return h("span", { class: `tier-badge t-${tier}`, title: `Stufe ${tier}: Schätzung aus Nutzungsdaten` }, h("span", { class: "letter" }, tier), text);
+  return h("span", { class: `tier-badge t-${tier}`, title: `${buildCopy("Tier ", "Stufe ")}${tier}${buildCopy(": estimate from usage data", ": Schätzung aus Nutzungsdaten")}` }, h("span", { class: "letter" }, tier), text);
 }
 function cell(card, key) {
   if (key === "img") return h("td", {}, card.has_image ? image(card, "thumb") : null);
@@ -402,27 +413,27 @@ function cell(card, key) {
   if (key === "trend") return cardTrendCell(h, state.cardTrend, card.card_id);
   if (key === "edhrec") {
     const e = card.edhrec;
-    if (!e || e.pct === null || e.pct === undefined) return h("td", { class: "num muted" }, "unbekannt");
+    if (!e || e.pct === null || e.pct === undefined) return h("td", { class: "num muted" }, buildCopy("unknown", "unbekannt"));
     const count = e.denominator ? `${StudioUI.num(e.numerator, 0)}/${StudioUI.num(e.denominator, 0)} · ` : "";
-    return h("td", { class: "num" + (e.denominator !== null && e.denominator < state.small ? " low" : ""), title: (e.origin === "signal" ? "Gespeichertes Signal (import-signals): " : "EDHREC-Seite: ") + e.page + (e.denominator ? "" : ". Nenner unbekannt") }, `${count}${StudioUI.num(e.pct, 0)} %`);
+    return h("td", { class: "num" + (e.denominator !== null && e.denominator < state.small ? " low" : ""), title: (e.origin === "signal" ? "Stored signal (import-signals): " : "EDHREC page: ") + e.page + (e.denominator ? "" : buildCopy(". Denominator unknown", ". Nenner unbekannt")) }, `${count}${StudioUI.num(e.pct, 0)} %`);
   }
   if (key === "synergy") {
     const v = sortValue(card, "synergy");
-    return h("td", { class: "num" + (v === null ? " muted" : ""), title: "EDHREC-Synergie dieses Commanders (gespeichertes Signal)" }, v === null ? "unbekannt" : `${v > 0 ? "+" : ""}${StudioUI.num(100 * v, 0)} %`);
+    return h("td", { class: "num" + (v === null ? " muted" : ""), title: buildCopy("This commander’s EDHREC synergy (stored signal)", "EDHREC-Synergie dieses Commanders (gespeichertes Signal)") }, v === null ? buildCopy("unknown", "unbekannt") : `${v > 0 ? "+" : ""}${StudioUI.num(100 * v, 0)} %`);
   }
   if (key === "strength") {
-    if (!state.strength) return h("td", { class: "num muted", title: "Wähle die Sortierung „Stärke-Index“ oder lade ihn mit dem Knopf unter dem Pool" }, "–");
+    if (!state.strength) return h("td", { class: "num muted", title: buildCopy("Sort by “Strength index” or load it with the button below the pool", "Wähle die Sortierung „Stärke-Index“ oder lade ihn mit dem Knopf unter dem Pool") }, "–");
     const item = state.strength.map.get(card.card_id);
-    if (!item || item.tier === "N") return h("td", { class: "num muted" }, "nicht bewertet");
-    if (item.tier === "U") return h("td", { class: "num muted" }, "zu wenig Daten");
-    return h("td", { class: "num", title: "Schätzung aus Nutzungsdaten, keine Siegrate" }, tierBadge(item.tier, StudioUI.num(item.index, 1)));
+    if (!item || item.tier === "N") return h("td", { class: "num muted" }, buildCopy("Not rated", "nicht bewertet"));
+    if (item.tier === "U") return h("td", { class: "num muted" }, buildCopy("Insufficient data", "zu wenig Daten"));
+    return h("td", { class: "num", title: buildCopy("Estimate from usage data, not a win rate", "Schätzung aus Nutzungsdaten, keine Siegrate") }, tierBadge(item.tier, StudioUI.num(item.index, 1)));
   }
   if (key === "playgroup") {
-    if (!card.playgroup) return h("td", { class: "num muted" }, "unbekannt");
+    if (!card.playgroup) return h("td", { class: "num muted" }, buildCopy("unknown", "unbekannt"));
     const p = card.playgroup;
     const gap = p.observed_winrate_gap_pp !== null ? `${p.observed_winrate_gap_pp > 0 ? "+" : ""}${StudioUI.num(p.observed_winrate_gap_pp, 1)} pp` : "–";
     const turn = p.median_cast_turn !== null ? `T${StudioUI.num(p.median_cast_turn, 1)}` : "–";
-    return h("td", { class: "num" + (p.insufficient_sample ? " low" : ""), title: `Playgroup Live: Cast-Turn ${turn}, Winrate-Gap ${gap}` }, `${p.live_inclusion_pct !== null ? StudioUI.num(p.live_inclusion_pct, 0) + " %" : "–"} · ${turn} · ${gap}`);
+    return h("td", { class: "num" + (p.insufficient_sample ? " low" : ""), title: `${buildCopy("Playgroup Live: cast turn ", "Playgroup Live: Cast-Turn ")}${turn}, Winrate-Gap ${gap}` }, `${p.live_inclusion_pct !== null ? StudioUI.num(p.live_inclusion_pct, 0) + " %" : "–"} · ${turn} · ${gap}`);
   }
   const value = card[key];
   return h("td", { class: typeof value === "number" ? "num" : "" }, value === null || value === undefined ? "" : typeof value === "number" ? StudioUI.numFlex(value, 2) : value);
@@ -431,30 +442,30 @@ function cell(card, key) {
 const FILTER_OPEN_KEY = "studio.builder.filters-open";
 function activeFilters() {
   const active = [];
-  if (state.colors && state.colors.size) active.push(`Farbe (${[...state.colors].join("")})`);
-  if ($("q") && $("q").value.trim() !== "") active.push("Suche");
-  if ($("type-filter") && $("type-filter").value !== "") active.push("Typ");
-  if ($("role-filter") && $("role-filter").value !== "") active.push("Rolle");
-  if ($("label-filter") && $("label-filter").value !== "") active.push("Marke");
+  if (state.colors && state.colors.size) active.push(`${buildCopy("Color (", "Farbe (")}${[...state.colors].join("")})`);
+  if ($("q") && $("q").value.trim() !== "") active.push(buildCopy("Search", "Suche"));
+  if ($("type-filter") && $("type-filter").value !== "") active.push(buildCopy("Type", "Typ"));
+  if ($("role-filter") && $("role-filter").value !== "") active.push(buildCopy("Role", "Rolle"));
+  if ($("label-filter") && $("label-filter").value !== "") active.push(buildCopy("Label", "Marke"));
   if (($("mv-min") && $("mv-min").value !== "") || ($("mv-max") && $("mv-max").value !== "")) {
-    active.push("Manawert");
+    active.push(buildCopy("Mana value", "Manawert"));
   }
-  if ($("f-free") && !$("f-free").checked) active.push("auch belegte");
+  if ($("f-free") && !$("f-free").checked) active.push(buildCopy("Include reserved copies", "auch belegte"));
   for (const [id, label] of [
-    ["f-notin", "nicht im Deck"],
-    ["f-fav", "Favoriten"],
-    ["f-excl", "Ausgeschlossene"],
-    ["f-sim", "Simulator-bereit"],
-    ["f-unowned", "Zukauf-Pool"],
+    ["f-notin", buildCopy("Not in deck", "nicht im Deck")],
+    ["f-fav", buildCopy("Favorites", "Favoriten")],
+    ["f-excl", buildCopy("Excluded", "Ausgeschlossene")],
+    ["f-sim", buildCopy("Simulation-ready", "Simulator-bereit")],
+    ["f-unowned", buildCopy("Purchase pool", "Zukauf-Pool")],
   ]) {
     if ($(id) && $(id).checked) active.push(label);
   }
-  if (state.superfriendsFilter) active.push(`Schnellfilter (${state.superfriendsFilter})`);
+  if (state.superfriendsFilter) active.push(`${buildCopy("Quick filter (", "Schnellfilter (")}${state.superfriendsFilter})`);
   // Choosing a stored #universe disables #cohort and #bracket-bar in pool filtering via activeScope().
-  if (state.cohort && state.cohort !== "all" && !state.universe) active.push(`Kohorte (${cohortName(state.cohort)})`);
-  if (state.gcBand) active.push("Game-Changer-Band");
-  if (state.universe) active.push(`Universum (${state.universe})`);
-  if (state.subset) active.push("Teilmenge");
+  if (state.cohort && state.cohort !== "all" && !state.universe) active.push(`${buildCopy("Cohort (", "Kohorte (")}${cohortName(state.cohort)})`);
+  if (state.gcBand) active.push(buildCopy("Game Changer band", "Game-Changer-Band"));
+  if (state.universe) active.push(`${buildCopy("Deck universe (", "Universum (")}${state.universe})`);
+  if (state.subset) active.push(buildCopy("Subset", "Teilmenge"));
   return { count: active.length, labels: active };
 }
 function updateFilterChip() {
@@ -462,8 +473,8 @@ function updateFilterChip() {
   if (!chip) return;
   const { count, labels } = activeFilters();
   chip.hidden = count === 0;
-  chip.textContent = `${StudioUI.num(count)} aktiv`;
-  chip.title = count ? `Aktive Filter (${StudioUI.num(count)}): ${labels.join(", ")}` : "Keine Filter aktiv";
+  chip.textContent = `${StudioUI.num(count)}${buildCopy(" active", " aktiv")}`;
+  chip.title = count ? `${buildCopy("Active filters (", "Aktive Filter (")}${StudioUI.num(count)}): ${labels.join(", ")}` : buildCopy("No active filters", "Keine Filter aktiv");
 }
 function setFiltersOpen(open) {
   $("filters-more").hidden = !open;
@@ -518,7 +529,7 @@ function setupOverflowMenu(trigger, panel) {
 }
 // Hooks the "Ansichten" menu and the reset link share with setupControls (which owns the filter presets).
 const filterHooks = { presets: null, reset: null };
-const SUPERFRIENDS_LABELS = { planeswalker: "Planeswalker", proliferate: "Proliferate", counters: "Counter/Loyalty", boardwipe: "Boardwipes", fixing5c: "5C-Fixierung", missing: "Nur Zukauf (fehlt)" };
+const SUPERFRIENDS_LABELS = { planeswalker: "Planeswalker", proliferate: "Proliferate", counters: "Counter/Loyalty", boardwipe: "Boardwipes", fixing5c: buildCopy("Five-color fixing", "5C-Fixierung"), missing: buildCopy("Purchase candidates only (missing)", "Nur Zukauf (fehlt)") };
 // Every active filter as a removable chip above the pool, with the way to take that one filter off again.
 function activeFilterSpecs() {
   const specs = [];
@@ -530,35 +541,35 @@ function activeFilterSpecs() {
   const text = (id) => ($(id) ? $(id).value : "");
   const option = (id) => ($(id) && $(id).selectedOptions[0] ? $(id).selectedOptions[0].textContent : "");
   for (const letter of state.colors || []) {
-    specs.push({ label: `Farbe ${letter === "C" ? "farblos" : letter}`, clear: () => {
+    specs.push({ label: `${buildCopy("Color ", "Farbe ")}${letter === "C" ? buildCopy("colorless", "farblos") : letter}`, clear: () => {
       state.colors.delete(letter);
       for (const btn of $("color-filter").querySelectorAll("button")) btn.classList.toggle("on", state.colors.has(btn.textContent));
       state.shown = 120; renderPool();
     } });
   }
-  if (text("q").trim() !== "") specs.push({ label: `Suche: „${text("q").trim().slice(0, 24)}“`, clear: fire("q", "") });
-  if (text("type-filter") !== "") specs.push({ label: `Typ: ${option("type-filter")}`, clear: fire("type-filter", "") });
-  if (text("role-filter") !== "") specs.push({ label: `Rolle: ${option("role-filter")}`, clear: fire("role-filter", "") });
-  if (text("label-filter") !== "") specs.push({ label: `Marke: ${option("label-filter")}`, clear: fire("label-filter", "") });
+  if (text("q").trim() !== "") specs.push({ label: `${buildCopy("Search: “", "Suche: „")}${text("q").trim().slice(0, 24)}${buildCopy("”", "“")}`, clear: fire("q", "") });
+  if (text("type-filter") !== "") specs.push({ label: `${buildCopy("Type: ", "Typ: ")}${option("type-filter")}`, clear: fire("type-filter", "") });
+  if (text("role-filter") !== "") specs.push({ label: `${buildCopy("Role: ", "Rolle: ")}${option("role-filter")}`, clear: fire("role-filter", "") });
+  if (text("label-filter") !== "") specs.push({ label: `${buildCopy("Label: ", "Marke: ")}${option("label-filter")}`, clear: fire("label-filter", "") });
   if (text("mv-min") !== "" || text("mv-max") !== "") {
-    specs.push({ label: `Manawert ${text("mv-min") || "–"} bis ${text("mv-max") || "–"}`, clear: () => { $("mv-min").value = ""; $("mv-max").value = ""; state.shown = 120; renderPool(); } });
+    specs.push({ label: `${buildCopy("Mana value ", "Manawert ")}${text("mv-min") || "–"}${buildCopy(" to ", " bis ")}${text("mv-max") || "–"}`, clear: () => { $("mv-min").value = ""; $("mv-max").value = ""; state.shown = 120; renderPool(); } });
   }
-  if ($("f-free") && !$("f-free").checked) specs.push({ label: "auch belegte", clear: fire("f-free", true) });
-  for (const [id, label] of [["f-notin", "nicht im Deck"], ["f-fav", "Favoriten"], ["f-excl", "Ausgeschlossene"], ["f-sim", "Simulator-bereit"]]) {
+  if ($("f-free") && !$("f-free").checked) specs.push({ label: buildCopy("Include reserved copies", "auch belegte"), clear: fire("f-free", true) });
+  for (const [id, label] of [["f-notin", buildCopy("Not in deck", "nicht im Deck")], ["f-fav", buildCopy("Favorites", "Favoriten")], ["f-excl", buildCopy("Excluded", "Ausgeschlossene")], ["f-sim", buildCopy("Simulation-ready", "Simulator-bereit")]]) {
     if ($(id) && $(id).checked) specs.push({ label, clear: fire(id, false) });
   }
-  if ($("f-unowned") && $("f-unowned").checked) specs.push({ label: "Zukauf-Pool", clear: fire("f-unowned", false, "change") });
+  if ($("f-unowned") && $("f-unowned").checked) specs.push({ label: buildCopy("Purchase pool", "Zukauf-Pool"), clear: fire("f-unowned", false, "change") });
   if (state.superfriendsFilter) {
-    specs.push({ label: `Schnellfilter: ${SUPERFRIENDS_LABELS[state.superfriendsFilter] || state.superfriendsFilter}`, clear: () => {
+    specs.push({ label: `${buildCopy("Quick filter: ", "Schnellfilter: ")}${SUPERFRIENDS_LABELS[state.superfriendsFilter] || state.superfriendsFilter}`, clear: () => {
       state.superfriendsFilter = ""; state.shown = 120;
       if (filterHooks.presets) filterHooks.presets();
       renderPool();
     } });
   }
-  if (state.cohort && state.cohort !== "all" && !state.universe) specs.push({ label: `Kohorte: ${cohortName(state.cohort)}`, clear: fire("cohort", "all", "change") });
-  if (state.gcBand) specs.push({ label: "Game-Changer-Band", clear: fire("cohort", "all", "change") });
-  if (state.universe) specs.push({ label: `Universum: ${state.universe}`, clear: fire("universe", "", "change") });
-  if (state.subset) specs.push({ label: `Teilmenge: ${state.subset.info.label}`, clear: () => { applySubset([]); } });
+  if (state.cohort && state.cohort !== "all" && !state.universe) specs.push({ label: `${buildCopy("Cohort: ", "Kohorte: ")}${cohortName(state.cohort)}`, clear: fire("cohort", "all", "change") });
+  if (state.gcBand) specs.push({ label: buildCopy("Game Changer band", "Game-Changer-Band"), clear: fire("cohort", "all", "change") });
+  if (state.universe) specs.push({ label: `${buildCopy("Deck universe: ", "Universum: ")}${state.universe}`, clear: fire("universe", "", "change") });
+  if (state.subset) specs.push({ label: `${buildCopy("Subset: ", "Teilmenge: ")}${state.subset.info.label}`, clear: () => { applySubset([]); } });
   return specs;
 }
 let chipFocus = null; // where the focus goes after a chip was taken off: { index, until }
@@ -570,7 +581,7 @@ function renderActiveChips() {
   const holder = $("active-chips");
   holder.replaceChildren(...specs.map((spec, index) => h("span", { class: "filter-chip", role: "listitem" },
     spec.label,
-    h("button", { type: "button", class: "chip-x", title: "Filter entfernen", "aria-label": `Filter entfernen: ${spec.label}`, onclick: () => {
+    h("button", { type: "button", class: "chip-x", title: buildCopy("Remove filter", "Filter entfernen"), "aria-label": `${buildCopy("Remove filter: ", "Filter entfernen: ")}${spec.label}`, onclick: () => {
       chipFocus = { index, until: Date.now() + 5000 };
       spec.clear();
     } }, "×"))));
@@ -591,20 +602,24 @@ function setupDeckbauChrome() {
   if (typeof StudioDeckbauUx !== "undefined") StudioDeckbauUx.rememberSections(document.querySelectorAll("#filters details.fs-section"), StudioUI);
 }
 function renderPool() {
+  if (typeof StudioUI.withWorkspacePresentation === "function") return StudioUI.withWorkspacePresentation(renderPoolContent);
+  return renderPoolContent();
+}
+function renderPoolContent() {
   updateFilterChip();
   renderActiveChips();
   const rows = filtered();
-  $("pool-count").textContent = `${StudioUI.num(rows.length, 0)} von ${StudioUI.num(state.pool.length - state.commanderIds.length, 0)} Karten` + ($("q").value.trim() ? " · nach Treffer sortiert" : "") + ($("q").value.trim() && state.germanNames === false ? " · deutsche Namen nicht verfügbar" : "") + (state.subset ? ` · ${state.subset.info.label}` : "");
+  $("pool-count").textContent = `${StudioUI.num(rows.length, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(state.pool.length - state.commanderIds.length, 0)}${buildCopy(" cards", " Karten")}` + ($("q").value.trim() ? buildCopy(" · sorted by relevance", " · nach Relevanz sortiert") : "") + ($("q").value.trim() && state.germanNames === false ? buildCopy(" · German card names unavailable", " · deutsche Kartennamen nicht verfügbar") : "") + (state.subset ? ` · ${state.subset.info.label}` : "");
   const body = $("pool-body"); body.replaceChildren();
   if (state.searchErrors && state.searchErrors.length) {
     body.append(h("div", { id: "search-syntax-error", class: "empty" },
-      h("b", {}, "Hinweis zur Such-Syntax:"),
+      h("b", {}, "Search syntax note:"),
       ...state.searchErrors.map((msg) => h("p", {}, msg)),
-      h("p", { class: "muted" }, 'Beispiele: t:creature · subtype:elf · super:legendary · kw:flying · otag:ramp · mv<=2 · sol ring or mana crypt · -(t:land or mv>=4) · "draw a card"')));
+      h("p", { class: "muted" }, "Examples: t:creature · subtype:elf · super:legendary · kw:flying · otag:ramp · mv<=2 · sol ring or mana crypt · -(t:land or mv>=4) · \"draw a card\"")));
     return;
   }
   if (!rows.length) {
-    body.append(h("div", { class: "empty" }, h("b", {}, "Keine Karte passt zu diesen Filtern."), "Lockere einen Filter oder lösche die Suche."));
+    body.append(h("div", { class: "empty" }, h("b", {}, "No cards match these filters."), "Relax a filter or clear the search."));
     return;
   }
   const part = rows.slice(0, state.shown);
@@ -615,7 +630,7 @@ function renderPool() {
     const head = h("tr", {}, h("th", {}, ""), columns.map(([key, label, sortKey]) => h("th", {
       class: ["available", "owned", "reserved", "freq", "trend", "edhrec", "edhrec_rank", "mana_value", "synergy", "strength"].includes(key) ? "num" : "",
       onclick: sortKey ? () => { state.sortDir = state.sortKey === sortKey ? -state.sortDir : (["name", "type_line", "edhrec_rank", "mana_value"].includes(sortKey) ? 1 : -1); state.sortKey = sortKey; $("sort").value = ""; if (sortKey === "strength") loadStrength(); if (sortKey === "trend") loadCardTrend(); renderPool(); } : null,
-    }, (key === "trend" ? cardTrendHeaderLabel(state.cardTrend, state.cardTrendSource, state.cardTrendBracket) : key === "freq" && state.subset ? label + " (Teilmenge)" : key === "freq" && state.countedUniverse && !activeScope() ? "Verbreitung (gezählt)" : label) + (state.sortKey === sortKey && sortKey ? (state.sortDir > 0 ? " ▲" : " ▼") : ""))));
+    }, (key === "trend" ? cardTrendHeaderLabel(state.cardTrend, state.cardTrendSource, state.cardTrendBracket) : key === "freq" && state.subset ? label + " (subset)" : key === "freq" && state.countedUniverse && !activeScope() ? "Usage (counted)" : label) + (state.sortKey === sortKey && sortKey ? (state.sortDir > 0 ? " ▲" : " ▼") : ""))));
     const lines = part.map((card) => {
       const count = qty(card.card_id);
       return h("tr", { class: count ? "in" : "" },
@@ -627,14 +642,14 @@ function renderPool() {
     body.append(h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, head), h("tbody", {}, lines))));
   }
   if (rows.length > part.length) {
-    body.append(h("p", {}, h("button", { type: "button", onclick: () => { state.shown += 240; renderPool(); } }, `Weitere anzeigen (${StudioUI.num(rows.length - part.length, 0)})`)));
+    body.append(h("p", {}, h("button", { type: "button", onclick: () => { state.shown += 240; renderPool(); } }, `Show more (${StudioUI.num(rows.length - part.length, 0)})`)));
   }
 }
 
 // ---------- deck ----------
 function add(card) {
   const count = qty(card.card_id);
-  if (count >= maxCopies(card)) { toast(card.available < 1 ? "Keine freie Kopie in der Sammlung." : "Schon im Deck."); return; }
+  if (count >= maxCopies(card)) { toast(card.available < 1 ? buildCopy("No available copy in the collection.", "Keine freie Kopie in der Sammlung.") : buildCopy("Already in the deck.", "Schon im Deck.")); return; }
   state.list.set(card.card_id, count + 1); changed();
 }
 function remove(card) {
@@ -650,14 +665,14 @@ function entries() {
 let saveTimer = 0;
 function renderSaveState() {
   const box = $("save-state");
-  if (branchLoading > 0) { box.textContent = "Variante lädt …"; return; }
+  if (branchLoading > 0) { box.textContent = buildCopy("Loading variant …", "Variante lädt …"); return; }
   // #1727: a failed load blocks saving and discarding until a load succeeds; while a load runs
   // the editor still shows the previous variant, so its notices are hidden
   if (loadFailed) {
     box.replaceChildren(
-      h("span", { class: "pill bad" }, "Laden fehlgeschlagen: nichts gespeichert. Gesperrt sind „Als Stand speichern“ und „Entwurf verwerfen“, bis eine Variante geladen ist; Änderungen werden weiter als Entwurf der offenen Variante gesichert"),
+      h("span", { class: "pill bad" }, buildCopy("Load failed; nothing was saved. Save revision and Discard draft are locked until a variant loads. Changes are still saved as a draft for the open variant", "Laden fehlgeschlagen: nichts gespeichert. Gesperrt sind „Als Stand speichern“ und „Entwurf verwerfen“, bis eine Variante geladen ist; Änderungen werden weiter als Entwurf der offenen Variante gesichert")),
       " ",
-      h("button", { type: "button", class: "small", onclick: () => retryLoad().catch((error) => fail(error)) }, "Erneut laden"),
+      h("button", { type: "button", class: "small", onclick: () => retryLoad().catch((error) => fail(error)) }, buildCopy("Retry loading", "Erneut laden")),
     );
     return;
   }
@@ -665,20 +680,20 @@ function renderSaveState() {
   // actionable even when baseStale is also set; when baseStale is set, rescue to a new variant
   // stays offered alongside "Aktuellen Stand laden".
   if (state.draftConflict) {
-    const items = [h("span", { class: "pill bad" }, "Konflikt: Entwurf in anderem Tab geändert")];
+    const items = [h("span", { class: "pill bad" }, buildCopy("Conflict: the draft changed in another tab", "Konflikt: Entwurf in anderem Tab geändert"))];
     if (state.savedSeq !== state.changeSeq) {
-      items.push(" ", h("span", { class: "muted" }, "Jeder Deck- und Variantenwechsel bleibt bis „Aktuellen Stand laden“ gesperrt."));
+      items.push(" ", h("span", { class: "muted" }, buildCopy("You can’t switch decks or variants until you load the latest revision.", "Jeder Deck- und Variantenwechsel bleibt bis „Aktuellen Stand laden“ gesperrt.")));
     }
     if (state.baseStale) {
-      items.push(" ", h("button", { type: "button", class: "small", onclick: () => openNewBranchModal() }, "Als neue Variante speichern"));
+      items.push(" ", h("button", { type: "button", class: "small", onclick: () => openNewBranchModal() }, buildCopy("Save as new variant", "Als neue Variante speichern")));
     }
     items.push(
       " ",
       h("button", { type: "button", class: "small", onclick: () => {
-        if (committing) { toast("Speichern läuft schon, bitte warten."); return; } // a load now would be dropped by the save
+        if (committing) { toast(buildCopy("A save is already in progress. Please wait.", "Speichern läuft schon, bitte warten.")); return; } // a load now would be dropped by the save
         // the conflict is resolved by taking the stored draft: the local list is given up on purpose
         loadDecks().then(() => loadBranch({ discardLocal: true })).catch((error) => fail(error));
-      } }, "Aktuellen Stand laden"),
+      } }, buildCopy("Load latest revision", "Aktuellen Stand laden")),
     );
     box.replaceChildren(...items);
     return;
@@ -688,15 +703,15 @@ function renderSaveState() {
   // discarded and the current state loaded. The notice stays until one of the two is done.
   if (state.baseStale) {
     box.replaceChildren(
-      h("span", { class: "pill bad" }, "Entwurf ist veraltet: der Stand darunter wurde inzwischen geändert. Als neue Variante speichern behält die Arbeit; Verwerfen und neu laden löscht sie"),
+      h("span", { class: "pill bad" }, buildCopy("Draft is out of date: its underlying revision changed. Save it as a new variant to keep your work, or discard the draft and reload to lose it", "Entwurf ist veraltet: der Stand darunter wurde inzwischen geändert. Als neue Variante speichern behält die Arbeit; Verwerfen und neu laden löscht sie")),
       " ",
-      h("button", { type: "button", class: "small", onclick: () => openNewBranchModal() }, "Als neue Variante speichern"),
+      h("button", { type: "button", class: "small", onclick: () => openNewBranchModal() }, buildCopy("Save as new variant", "Als neue Variante speichern")),
       " ",
-      h("button", { type: "button", class: "small", onclick: () => discardStaleDraft().catch((error) => fail(error)) }, "Entwurf verwerfen und aktuellen Stand laden"),
+      h("button", { type: "button", class: "small", onclick: () => discardStaleDraft().catch((error) => fail(error)) }, buildCopy("Discard draft and load latest revision", "Entwurf verwerfen und aktuellen Stand laden")),
     );
     return;
   }
-  box.textContent = state.dirty ? "Entwurf gesichert, noch nicht als Stand gespeichert" : "gespeichert";
+  box.textContent = state.dirty ? buildCopy("Draft saved, not yet saved as a revision", "Entwurf gesichert, noch nicht als Stand gespeichert") : buildCopy("saved", "gespeichert");
 }
 function changed() {
   state.dirty = true; state.needsDraftPut = true; state.changeSeq += 1; renderAll();
@@ -740,7 +755,7 @@ async function syncDraftNow() {
     if (error && error.status === 409) {
       state.draftConflict = true;
       renderSaveState();
-      toast(`${StudioUI.germanError(error)} — jeder Deck- und Variantenwechsel bleibt bis „Aktuellen Stand laden“ gesperrt.`, "error");
+      toast(`${StudioUI.englishError(error)}. You can’t switch decks or variants until you load the latest revision.`, "error");
       return;
     }
     fail(error);
@@ -767,19 +782,23 @@ async function adoptForeignDraft() {
     state.needsDraftPut = false;
     await ensureUnownedLoadedFor(found.draft.cards);
     useCards(found.draft.cards); state.dirty = true; renderAll(); await syncDraft();
-    toast("Das Deck wurde auf einer anderen Seite geändert (zum Beispiel in der Tierliste). Die Liste hier ist jetzt aktuell.");
+    toast(buildCopy("The deck changed on another page (for example, in the Tier list). The list here is up to date.", "Das Deck wurde auf einer anderen Seite geändert (zum Beispiel in der Tierliste). Die Liste hier ist jetzt aktuell."));
   } catch (error) { /* the next look at the tab tries again */ }
 }
 document.addEventListener("visibilitychange", adoptForeignDraft);
 window.addEventListener("focus", adoptForeignDraft);
 function renderHeader() {
+  if (typeof StudioUI.withWorkspacePresentation === "function") return StudioUI.withWorkspacePresentation(renderHeaderContent);
+  return renderHeaderContent();
+}
+function renderHeaderContent() {
   const total = deckTotal();
   const counter = $("counter"); counter.textContent = `${total} / 100`;
   counter.className = "pill " + (total === 100 ? "good" : total > 100 ? "bad" : "warn");
   const errors = state.issues.filter((issue) => issue.severity === "error").length;
   const warnings = state.issues.length - errors;
   const pill = $("check-pill");
-  pill.textContent = errors ? `${errors} Fehler` : warnings ? `${warnings} Hinweise` : "Datenprüfung ohne Befund";
+  pill.textContent = errors ? `${errors}${buildCopy(" errors", " Fehler")}` : warnings ? `${warnings}${buildCopy(" notices", " Hinweise")}` : buildCopy("No issues found in the data check", "Keine Auffälligkeiten in der Datenprüfung");
   pill.className = "pill " + (errors ? "bad" : warnings ? "warn" : "good");
   $("save").disabled = !state.dirty;
   renderPlayButton();
@@ -801,8 +820,8 @@ function renderAutoDeckNote() {
   }
   box.hidden = false;
   box.replaceChildren(
-    h("span", {}, `Automatisch angelegt, nicht von dir: Für ${StudioCommander.shortName(COMMANDER)} gab es noch kein Deck, darum ist „${deck.name}“ jetzt gespeichert (nur der Commander, ${StudioUI.num(deckTotal(), 0)} / 100).`),
-    h("button", { type: "button", class: "ghost", onclick: () => { state.autoDeck = null; renderAutoDeckNote(); } }, "Verstanden"));
+    h("span", {}, `${buildCopy("Studio created this deck automatically. No deck existed for ", "Automatisch angelegt, nicht von dir: Für ")}${StudioCommander.shortName(COMMANDER)}${buildCopy(", so “", " gab es noch kein Deck, darum ist „")}${deck.name}${buildCopy("” was saved with only the commander (", "“ jetzt gespeichert (nur der Commander, ")}${StudioUI.num(deckTotal(), 0)} / 100).`),
+    h("button", { type: "button", class: "ghost", onclick: () => { state.autoDeck = null; renderAutoDeckNote(); } }, buildCopy("Dismiss", "Verstanden")));
 }
 // The Partien page takes the saved revision, never the draft: an unsaved draft says so on the
 // button instead of silently playing an older state.
@@ -812,7 +831,7 @@ function playAddress(revisionId) {
 function renderPlayButton() {
   const button = $("play-state");
   const unsaved = state.dirty || !state.baseRevision;
-  button.textContent = unsaved ? "Erst als Stand speichern, dann spielen" : "Mit diesem Stand eine Partie spielen";
+  button.textContent = unsaved ? buildCopy("Save a revision before playing", "Erst als Stand speichern, dann spielen") : buildCopy("Play with this revision", "Mit diesem Stand eine Partie spielen");
   button.classList.toggle("warn", unsaved);
   button.disabled = false;
 }
@@ -825,19 +844,19 @@ function copyWishlist(ownership) {
   if (!text) return;
   const openFallbackModal = () => {
     const box = $("modal-box"); box.className = "plain";
-    const area = h("textarea", { rows: 12, readonly: true, "aria-label": "Zukauf-Liste" }, text);
+    const area = h("textarea", { rows: 12, readonly: true, "aria-label": buildCopy("Purchase list", "Zukauf-Liste") }, text);
     box.replaceChildren(
-      h("h2", {}, `Zukauf-Liste (${StudioUI.num(ownership.missing, 0)} fehlende Karten)`),
-      h("p", { class: "note" }, "Reine Kartenliste (nur fehlende Karten aus diesem Deck)."),
+      h("h2", {}, `${buildCopy("Purchase list (", "Zukauf-Liste (")}${StudioUI.num(ownership.missing, 0)}${buildCopy(" missing cards)", " fehlende Karten)")}`),
+      h("p", { class: "note" }, buildCopy("Card list only (missing cards from this deck).", "Reine Kartenliste (nur fehlende Karten aus diesem Deck).")),
       area,
-      h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, "Schließen"))
+      h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen")))
     );
     $("modal").hidden = false;
     area.select();
   };
   if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
     navigator.clipboard.writeText(text).then(
-      () => toast(`Zukauf-Liste (${StudioUI.num(ownership.missing, 0)} Karten) kopiert.`),
+      () => toast(`${buildCopy("Purchase list (", "Zukauf-Liste (")}${StudioUI.num(ownership.missing, 0)}${buildCopy(" cards) copied.", " Karten) kopiert.")}`),
       openFallbackModal
     );
   } else {
@@ -870,7 +889,7 @@ async function openTamPurchase(ownership) {
   const box = $("modal-box"); box.className = "plain";
   box.replaceChildren(
     StudioWishlist.tamPurchaseView(h, answer, ownership.missingCards, view),
-    h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, "Schließen"))
+    h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen")))
   );
   $("modal").hidden = false;
 }
@@ -891,25 +910,25 @@ function renderReplaceCardHint() {
   if (!hint) return null;
   return h("div", { class: "card-box replace-hint-box", id: "replace-card-hint" },
     h("h4", {},
-      h("span", {}, `Karte ersetzen (Nachspiel-Blatt): ${hint.cardName}`),
-      h("button", { type: "button", class: "small", onclick: () => { state.replaceCardHint = null; renderDeck(); } }, "Schließen")),
-    hint.revision ? h("p", { class: "note" }, `Stand aus der Partie: ${hint.revision}`) : null,
+      h("span", {}, `${buildCopy("Replace card (postgame report): ", "Karte ersetzen (Nachspiel-Blatt): ")}${hint.cardName}`),
+      h("button", { type: "button", class: "small", onclick: () => { state.replaceCardHint = null; renderDeck(); } }, buildCopy("Close", "Schließen"))),
+    hint.revision ? h("p", { class: "note" }, `${buildCopy("Revision played: ", "Stand aus der Partie: ")}${hint.revision}`) : null,
     hint.card
       ? h("div", { class: "actions" },
-          h("button", { type: "button", class: "primary small", onclick: () => openCard(hint.card, "replace") }, "Karte & Tausch-Helfer öffnen"))
-      : h("p", { class: "muted" }, "Diese Karte wurde im aktuellen Deck oder Pool nicht gefunden."));
+          h("button", { type: "button", class: "primary small", onclick: () => openCard(hint.card, "replace") }, buildCopy("Open card and swap helper", "Karte & Tausch-Helfer öffnen")))
+      : h("p", { class: "muted" }, buildCopy("This card was not found in the current deck or pool.", "Diese Karte wurde im aktuellen Deck oder Pool nicht gefunden.")));
 }
 function renderPlayNotesBox() {
   if (!state.playNotes || !state.playNotes.length) return null;
   return h("div", { class: "card-box play-notes-box", id: "play-notes-box" },
     h("h4", {},
-      h("span", {}, "Notizen aus gespielten Partien (PLAYED_GAME)"),
-      h("span", { class: "pill good" }, `${StudioUI.num(state.playNotes.length, 0)} Notiz${state.playNotes.length === 1 ? "" : "en"}`)),
-    h("p", { class: "note" }, "Eigene Beobachtungen aus gespielten Partien (PLAYED_GAME) — strikt getrennt von Tierliste, Bewertung und Simulationszahlen."),
+      h("span", {}, buildCopy("Notes from played games (PLAYED_GAME)", "Notizen aus gespielten Partien (PLAYED_GAME)")),
+      h("span", { class: "pill good" }, `${StudioUI.num(state.playNotes.length, 0)}${buildCopy(" note", " Notiz")}${state.playNotes.length === 1 ? "" : buildCopy("s", "en")}`)),
+    h("p", { class: "note" }, buildCopy("Your observations from played games (PLAYED_GAME), kept separate from tier lists, ratings, and simulation figures.", "Eigene Beobachtungen aus gespielten Partien (PLAYED_GAME) — strikt getrennt von Tierliste, Bewertung und Simulationszahlen.")),
     h("ul", { class: "play-notes-list" }, state.playNotes.map((note) => {
-      const cardName = note.card_name || "Allgemein";
+      const cardName = note.card_name || buildCopy("General", "Allgemein");
       const cardObj = note.card_name ? findCardByNameOrId(note.card_name) : null;
-      const hintText = note.action_hint ? `Hinweis: ${note.action_hint}` : "Hinweis: –";
+      const hintText = note.action_hint ? `${buildCopy("Note: ", "Hinweis: ")}${note.action_hint}` : buildCopy("Note: –", "Hinweis: –");
       const ts = note.created_at ? String(note.created_at).slice(0, 16).replace("T", " ") : "–";
       return h("li", { class: "play-note-item" },
         h("div", { class: "play-note-head" },
@@ -930,16 +949,16 @@ function renderList(body) {
     if (!card) continue;
     body.append(h("div", { class: "commander" }, card.has_image ? image(card, "") : null,
       h("div", {}, h("b", {}, card.name), h("div", { class: "muted" }, "Commander"), h("div", {}, mana(card.mana_cost)),
-        h("div", { class: "note" }, `Farbidentität ${card.colors || "farblos"}`))));
+        h("div", { class: "note" }, `${buildCopy("Color identity ", "Farbidentität ")}${card.colors || buildCopy("colorless", "farblos")}`))));
   }
   if (typeof StudioWishlist !== "undefined") {
     const ownership = StudioWishlist.summarizeDeckOwnership(entries(), state.byId);
     if (ownership.missing > 0) {
       body.append(h("div", { class: "actions", id: "wishlist-summary" },
-        h("span", { class: "pill warn", title: "Kopien dieser Deckliste samt Commander (ein Commander-Deck hat 100): im Besitz laut Sammlung (Untergrenze), Zukauf = fehlende Kopien" }, `Im Besitz: ${StudioUI.num(ownership.owned, 0)}/100 · Zukauf: ${StudioUI.num(ownership.missing, 0)}/100`),
-        h("button", { type: "button", class: "small", id: "copy-wishlist", onclick: () => copyWishlist(ownership) }, "Zukauf-Liste kopieren"),
+        h("span", { class: "pill warn", title: buildCopy("Copies in this deck list, including the commander (a Commander deck has 100): owned according to the collection (lower bound), purchase = missing copies", "Kopien dieser Deckliste samt Commander (ein Commander-Deck hat 100): im Besitz laut Sammlung (Untergrenze), Zukauf = fehlende Kopien") }, `${buildCopy("Owned: ", "Im Besitz: ")}${StudioUI.num(ownership.owned, 0)}${buildCopy("/100 · To purchase: ", "/100 · Zukauf: ")}${StudioUI.num(ownership.missing, 0)}/100`),
+        h("button", { type: "button", class: "small", id: "copy-wishlist", onclick: () => copyWishlist(ownership) }, buildCopy("Copy purchase list", "Zukauf-Liste kopieren")),
         StudioWishlist.tamPricesAllowed(COMMANDER, state.includeUnowned)
-          ? h("button", { type: "button", class: "small", id: "tam-zukauf-open", onclick: () => openTamPurchase(ownership) }, "Zukauf-Liste mit Richtwerten (TAM)")
+          ? h("button", { type: "button", class: "small", id: "tam-zukauf-open", onclick: () => openTamPurchase(ownership) }, buildCopy("Purchase list with guide values (TAM)", "Zukauf-Liste mit Richtwerten (TAM)"))
           : null));
     }
   }
@@ -947,10 +966,10 @@ function renderList(body) {
   if (replaceHintBox) body.append(replaceHintBox);
   const playNotesBox = renderPlayNotesBox();
   if (playNotesBox) body.append(playNotesBox);
-  const listModes = [["list", "Liste"], ["stack", "Stapel"], ["curve", "Kurve"]];
+  const listModes = [["list", buildCopy("List", "Liste")], ["stack", buildCopy("Stacks", "Stapel")], ["curve", buildCopy("Curve", "Kurve")]];
   const storedMode = StudioUI.recall("studio.builder.list-view", "stack");
   const activeMode = listModes.some(([k]) => k === storedMode) ? storedMode : "stack";
-  body.append(h("div", { id: "list-view-toggle", class: "chips", role: "group", "aria-label": "Deck-Ansicht" },
+  body.append(h("div", { id: "list-view-toggle", class: "chips", role: "group", "aria-label": buildCopy("Deck view", "Deck-Ansicht") },
     listModes.map(([key, label]) => h("button", {
       type: "button",
       class: "chip" + (activeMode === key ? " on" : ""),
@@ -962,7 +981,7 @@ function renderList(body) {
     return;
   }
   const cards = deckCards();
-  if (!cards.length) body.append(h("p", { class: "muted" }, "Noch keine Karten. Wähle links Karten aus deiner Sammlung aus."));
+  if (!cards.length) body.append(h("p", { class: "muted" }, buildCopy("No cards yet. Choose cards from your collection on the left.", "Noch keine Karten. Wähle links Karten aus deiner Sammlung aus.")));
   for (const group of GROUPS) {
     const members = cards.filter((card) => card.group === group).sort((a, b) => a.mana_value - b.mana_value || a.name.localeCompare(b.name));
     if (!members.length) continue;
@@ -973,7 +992,7 @@ function renderList(body) {
       hoverPreview(name, card);
       box.append(h("div", { class: "row" + (problems.has(card.card_id) ? " problem" : "") },
         h("span", { class: "qty" }, qty(card.card_id)), tierMark(card), name, wishlistBadge(card), mana(card.mana_cost),
-        !card.basic && card.roles && card.roles.length ? h("button", { class: "small", type: "button", title: "Tausch-Helfer: Karten mit gleicher Rolle", onclick: () => openCard(card, "replace") }, "⇄") : null,
+        !card.basic && card.roles && card.roles.length ? h("button", { class: "small", type: "button", title: buildCopy("Swap helper: cards with the same role", "Tausch-Helfer: Karten mit gleicher Rolle"), onclick: () => openCard(card, "replace") }, "⇄") : null,
         card.basic ? h("button", { class: "small", type: "button", disabled: qty(card.card_id) >= maxCopies(card), onclick: () => add(card) }, "+") : null,
         h("button", { class: "small", type: "button", onclick: () => remove(card) }, "−")));
     }
@@ -1019,12 +1038,12 @@ let deckFilterNode = null;
 function deckFilterControl() {
   const names = poolNames();
   if (!deckFilterNode) {
-    const input = h("input", { id: "df-card", list: "df-card-list", placeholder: "Karte aus dem Pool …", autocomplete: "off", "aria-label": "Karte für den Deckfilter" });
+    const input = h("input", { id: "df-card", list: "df-card-list", placeholder: buildCopy("Card from the pool …", "Karte aus dem Pool …"), autocomplete: "off", "aria-label": buildCopy("Card for the deck filter", "Karte für den Deckfilter") });
     const add = () => {
       const value = input.value.trim();
       if (!value) return;
       const name = deckFilterNode.names.get(value.toLowerCase());
-      if (!name) { toast(`„${value}“ steht nicht im Kartenpool dieses Commanders. Wähle eine Karte aus der Vorschlagsliste.`); return; }
+      if (!name) { toast(`„${value}${buildCopy("” is not in this commander’s card pool. Choose a card from the suggestions.", "“ steht nicht im Kartenpool dieses Commanders. Wähle eine Karte aus der Vorschlagsliste.")}`); return; }
       input.value = "";
       const chosen = wantedNames();
       if (!chosen.includes(name)) applySubset([...chosen, name]);
@@ -1033,11 +1052,11 @@ function deckFilterControl() {
     input.addEventListener("change", () => { if (deckFilterNode.names.has(input.value.trim().toLowerCase())) add(); });
     const chips = h("span", { class: "chips", id: "df-chips" });
     const list = h("datalist", { id: "df-card-list" });
-    const clear = h("button", { type: "button", id: "df-clear", onclick: () => applySubset([]) }, "Filter löschen");
+    const clear = h("button", { type: "button", id: "df-clear", onclick: () => applySubset([]) }, buildCopy("Clear filter", "Filter löschen"));
     const label = h("p", { class: "note", id: "df-label" });
     const root = h("div", { class: "sim-box", id: "deck-filter" },
-      h("b", {}, "Nur Decks mit diesen Karten"),
-      h("div", { class: "actions" }, input, list, h("button", { type: "button", id: "df-add", onclick: add }, "hinzufügen"), clear),
+      h("b", {}, buildCopy("Only decks with these cards", "Nur Decks mit diesen Karten")),
+      h("div", { class: "actions" }, input, list, h("button", { type: "button", id: "df-add", onclick: add }, buildCopy("add", "hinzufügen")), clear),
       chips, label);
     deckFilterNode = { root, chips, list, clear, label, names };
   }
@@ -1045,11 +1064,11 @@ function deckFilterControl() {
   node.names = names;
   const chosen = state.subsetNames;
   node.list.replaceChildren(...[...names.values()].map((name) => h("option", { value: name })));
-  node.chips.replaceChildren(...chosen.map((name) => h("button", { type: "button", class: "chip on", title: `${name} aus dem Filter nehmen`, onclick: () => applySubset(wantedNames().filter((item) => item !== name)) }, `${name} ✕`)));
+  node.chips.replaceChildren(...chosen.map((name) => h("button", { type: "button", class: "chip on", title: `${name}${buildCopy(": remove from filter", " aus dem Filter nehmen")}`, onclick: () => applySubset(wantedNames().filter((item) => item !== name)) }, `${name} ✕`)));
   node.clear.disabled = !chosen.length;
   node.label.textContent = state.subset
-    ? `${state.subset.info.label}. Die Zahlen unten zählen nur diese Decks. Die gewählten Karten sind „Filterkarte“ und werden nicht gerankt.`
-    : "Kein Filter: die Zahlen zählen alle Quelldecks dieses Commanders. Nur Karten aus dem Pool sind wählbar.";
+    ? `${state.subset.info.label}${buildCopy(". The figures below count only these decks. The selected cards are marked “Filter card” and are not ranked.", ". Die Zahlen unten zählen nur diese Decks. Die gewählten Karten sind „Filterkarte“ und werden nicht gerankt.")}`
+    : buildCopy("No filter: counts include all source decks for this commander. Only cards from the pool can be selected.", "Kein Filter: die Zahlen zählen alle Quelldecks dieses Commanders. Nur Karten aus dem Pool sind wählbar.");
   return node.root;
 }
 function layerCommand(key) {
@@ -1059,8 +1078,8 @@ function layerCommand(key) {
 // Without source decks there is no frequency, so no list may look like a ranking.
 function emptyDecks(what) {
   const command = layerCommand("decklists");
-  return h("div", { class: "empty", id: "no-decks" }, h("b", {}, `${what}: keine Quelldecks vorhanden`),
-    `Für ${StudioCommander.shortName(COMMANDER)} sind keine Quelldecks gespeichert. Ohne sie gibt es keine Häufigkeit, und eine Liste nach Namen wäre kein Ranking. Es fehlen die Decklisten.`,
+  return h("div", { class: "empty", id: "no-decks" }, h("b", {}, `${what}${buildCopy(": no source decks available", ": keine Quelldecks vorhanden")}`),
+    `${buildCopy("No source decks are saved for ", "Für ")}${StudioCommander.shortName(COMMANDER)}${buildCopy(". Without deck lists there are no usage counts, and sorting names would not be a ranking.", " sind keine Quelldecks gespeichert. Ohne sie gibt es keine Häufigkeit, und eine Liste nach Namen wäre kein Ranking. Es fehlen die Decklisten.")}`,
     command ? h("div", {}, h("code", { class: "cmd" }, command)) : null);
 }
 function sourceDecks() {
@@ -1098,28 +1117,28 @@ function renderDeckStatusBox(body) {
   const ownWithRole = ownNonlandCards.filter((card) => card.roles && card.roles.length).reduce((sum, card) => sum + qty(card.card_id), 0);
   const simKey = similarCacheKey();
   const simData = state.similarDecks && state.similarDecks.key === simKey ? state.similarDecks.data : null;
-  const simSummary = !simData ? "wird berechnet …"
-    : !simData.decks_considered ? "keine Quelldecks in dieser Gruppe"
+  const simSummary = !simData ? buildCopy("calculating …", "wird berechnet …")
+    : !simData.decks_considered ? buildCopy("no source decks in this cohort", "keine Quelldecks in dieser Gruppe")
     : simData.nearest && simData.nearest.length
-      ? `Nächstes Quelldeck: ${StudioUI.num(100 * simData.nearest[0].similarity, 1)} % Übereinstimmung (${StudioUI.num(simData.nearest[0].shared, 0)} gemeinsame Karten) · Median über ${StudioUI.num(simData.decks_considered, 0)} Decks: ${simData.median_similarity_all !== null ? StudioUI.pct(simData.median_similarity_all, 1) : "unbekannt"}`
-      : "keine Übereinstimmung";
+      ? `${buildCopy("Closest source deck: ", "Nächstes Quelldeck: ")}${StudioUI.num(100 * simData.nearest[0].similarity, 1)}${buildCopy("% overlap (", " % Übereinstimmung (")}${StudioUI.num(simData.nearest[0].shared, 0)}${buildCopy(" shared cards) · Median across ", " gemeinsame Karten) · Median über ")}${StudioUI.num(simData.decks_considered, 0)}${buildCopy(" decks: ", " Decks: ")}${simData.median_similarity_all !== null ? StudioUI.pct(simData.median_similarity_all, 1) : buildCopy("unknown", "unbekannt")}`
+      : buildCopy("no overlap", "keine Übereinstimmung");
   const combos = state.combos;
   const comboSummary = combos && combos.listed
-    ? `${StudioUI.num(combos.complete.length, 0)} vollständig im Deck · ${StudioUI.num(combos.one_missing.length, 0)} mit genau einer fehlenden Karte (von ${StudioUI.num(combos.listed, 0)} gelisteten Kombos)`
-    : "keine Kombo-Liste gespeichert";
-  const landMed = reference.lands ? `Median ${span(reference.lands)} in „${cohortName(state.cohort)}“ (${StudioUI.num(reference.decks_counted || 0, 0)} Decks)` : "keine Vergleichsdaten";
+    ? `${StudioUI.num(combos.complete.length, 0)}${buildCopy(" complete in deck · ", " vollständig im Deck · ")}${StudioUI.num(combos.one_missing.length, 0)}${buildCopy(" one card short (out of ", " mit genau einer fehlenden Karte (von ")}${StudioUI.num(combos.listed, 0)}${buildCopy(" listed combos)", " gelisteten Kombos)")}`
+    : buildCopy("no stored combo list", "keine Kombo-Liste gespeichert");
+  const landMed = reference.lands ? `Median ${span(reference.lands)}${buildCopy(" in “", " in „")}${cohortName(state.cohort)}${buildCopy("” (", "“ (")}${StudioUI.num(reference.decks_counted || 0, 0)}${buildCopy(" decks)", " Decks)")}` : buildCopy("no comparison data", "keine Vergleichsdaten");
   const roleMed = reference.role_coverage_median !== undefined && reference.role_coverage_median !== null
-    ? `Median ${StudioUI.numFlex(reference.role_coverage_median, 1)} in „${cohortName(state.cohort)}“`
-    : "keine Vergleichsdaten";
+    ? `Median ${StudioUI.numFlex(reference.role_coverage_median, 1)}${buildCopy(" in “", " in „")}${cohortName(state.cohort)}${buildCopy("”", "“")}`
+    : buildCopy("no comparison data", "keine Vergleichsdaten");
   body.append(h("div", { class: "sim-box", id: "deck-status-box" },
     h("div", { class: "sim-monitor-head" },
-      h("b", {}, "Deck-Zustand (Beobachtung, keine Gesamtnote)"),
-      h("button", { type: "button", class: "small", onclick: () => { state.tab = "state"; renderDeck(); } }, "Zustand auf 1 Seite →")),
+      h("b", {}, buildCopy("Deck status (observation, not an overall rating)", "Deck-Zustand (Beobachtung, keine Gesamtnote)")),
+      h("button", { type: "button", class: "small", onclick: () => { state.tab = "state"; renderDeck(); } }, buildCopy("Deck status on one page →", "Zustand auf 1 Seite →"))),
     h("div", { class: "table-wrap" }, h("table", {}, h("tbody", {},
-      h("tr", {}, h("td", {}, "Karten & Länder"), h("td", {}, `${StudioUI.num(deckTotal(), 0)} / 100 Karten · ${StudioUI.num(shape ? shape.lands : 0, 0)} Länder (${landMed})`)),
-      h("tr", {}, h("td", {}, "Rollen-Abdeckung"), h("td", {}, `${StudioUI.num(ownWithRole, 0)} von ${StudioUI.num(ownNonlandTotal, 0)} Nicht-Land-Karten mit Rolle (${roleMed})`)),
-      h("tr", {}, h("td", {}, "Ähnlichkeit zu Quelldecks"), h("td", {}, simSummary)),
-      h("tr", {}, h("td", {}, "Kombos (Spellbook)"), h("td", {}, comboSummary)))))));
+      h("tr", {}, h("td", {}, buildCopy("Cards and lands", "Karten & Länder")), h("td", {}, `${StudioUI.num(deckTotal(), 0)}${buildCopy(" / 100 cards · ", " / 100 Karten · ")}${StudioUI.num(shape ? shape.lands : 0, 0)}${buildCopy(" lands (", " Länder (")}${landMed})`)),
+      h("tr", {}, h("td", {}, buildCopy("Role coverage", "Rollen-Abdeckung")), h("td", {}, `${StudioUI.num(ownWithRole, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(ownNonlandTotal, 0)}${buildCopy(" nonland cards with a role (", " Nicht-Land-Karten mit Rolle (")}${roleMed})`)),
+      h("tr", {}, h("td", {}, buildCopy("Similarity to source decks", "Ähnlichkeit zu Quelldecks")), h("td", {}, simSummary)),
+      h("tr", {}, h("td", {}, buildCopy("Combos (Spellbook)", "Kombos (Spellbook)")), h("td", {}, comboSummary)))))));
 }
 async function openSourceDeckModal(deckId) {
   try {
@@ -1135,30 +1154,30 @@ async function openSourceDeckModal(deckId) {
         h("td", { class: "num" }, StudioUI.num(c.quantity || 1, 0)),
         h("td", {}, c.name),
         h("td", {}, c.section || "main"),
-        h("td", {}, c.in_collection ? (c.available > 0 ? `im Pool (${StudioUI.num(c.available, 0)} frei)` : "im Pool (0 frei)") : "nicht in Sammlung"),
+        h("td", {}, c.in_collection ? (c.available > 0 ? `${buildCopy("in pool (", "im Pool (")}${StudioUI.num(c.available, 0)}${buildCopy(" available)", " frei)")}` : buildCopy("in pool (0 available)", "im Pool (0 frei)")) : buildCopy("not in collection", "nicht in Sammlung")),
         h("td", {}, poolCard && poolCard.available > 0 && !qty(poolCard.card_id) ? h("button", { class: "small", type: "button", onclick: () => add(poolCard) }, "+") : null));
     };
     box.replaceChildren(...kids(
-      h("h2", {}, detail.name || `Quelldeck ${deckId}`),
-      h("p", { class: "note" }, `Plattform: ${detail.platform || "–"} · Kohorte: ${cohortName(detail.cohort || "all")} · Karten: ${StudioUI.num(cards.length, 0)} (${StudioUI.num(ownedRows.length, 0)} in deiner Sammlung, ${StudioUI.num(unownedRows.length, 0)} außerhalb)`),
-      detail.url ? h("p", {}, h("a", { href: detail.url, target: "_blank", rel: "noopener noreferrer" }, "Quelldeck extern öffnen ↗")) : null,
-      h("h3", {}, `Karten in deiner Sammlung (${StudioUI.num(ownedRows.length, 0)})`),
+      h("h2", {}, detail.name || `${buildCopy("Source deck ", "Quelldeck ")}${deckId}`),
+      h("p", { class: "note" }, `${buildCopy("Platform: ", "Plattform: ")}${detail.platform || "–"}${buildCopy(" · Cohort: ", " · Kohorte: ")}${cohortName(detail.cohort || "all")}${buildCopy(" · Cards: ", " · Karten: ")}${StudioUI.num(cards.length, 0)} (${StudioUI.num(ownedRows.length, 0)}${buildCopy(" in your collection, ", " in deiner Sammlung, ")}${StudioUI.num(unownedRows.length, 0)}${buildCopy(" outside your collection)", " außerhalb)")}`),
+      detail.url ? h("p", {}, h("a", { href: detail.url, target: "_blank", rel: "noopener noreferrer" }, buildCopy("Open source deck externally ↗", "Quelldeck extern öffnen ↗"))) : null,
+      h("h3", {}, `${buildCopy("Cards in your collection (", "Karten in deiner Sammlung (")}${StudioUI.num(ownedRows.length, 0)})`),
       h("div", { class: "table-wrap" }, h("table", {},
-        h("thead", {}, h("tr", {}, h("th", { class: "num" }, "Anz."), h("th", {}, "Karte"), h("th", {}, "Sektion"), h("th", {}, "Sammlung"), h("th", {}, ""))),
+        h("thead", {}, h("tr", {}, h("th", { class: "num" }, buildCopy("Qty", "Anz.")), h("th", {}, buildCopy("Card", "Karte")), h("th", {}, buildCopy("Section", "Sektion")), h("th", {}, buildCopy("Collection", "Sammlung")), h("th", {}, ""))),
         h("tbody", {}, ownedRows.map(makeRow)))),
       incUnowned && unownedRows.length ? h("details", {},
-        h("summary", {}, `Karten außerhalb deiner Sammlung (${StudioUI.num(unownedRows.length, 0)})`),
+        h("summary", {}, `${buildCopy("Cards outside your collection (", "Karten außerhalb deiner Sammlung (")}${StudioUI.num(unownedRows.length, 0)})`),
         h("div", { class: "table-wrap" }, h("table", {},
-          h("thead", {}, h("tr", {}, h("th", { class: "num" }, "Anz."), h("th", {}, "Karte"), h("th", {}, "Sektion"), h("th", {}, "Sammlung"), h("th", {}, ""))),
+          h("thead", {}, h("tr", {}, h("th", { class: "num" }, buildCopy("Qty", "Anz.")), h("th", {}, buildCopy("Card", "Karte")), h("th", {}, buildCopy("Section", "Sektion")), h("th", {}, buildCopy("Collection", "Sammlung")), h("th", {}, ""))),
           h("tbody", {}, unownedRows.map(makeRow))))) : null,
-      h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, "Schließen"))
+      h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen")))
     ));
     $("modal").hidden = false;
   } catch (error) { fail(error); }
 }
 function renderSimilarDecks(body) {
   renderDeckStatusBox(body);
-  body.append(h("h3", {}, `Ähnliche Quelldecks (${cohortName(state.cohort)})`));
+  body.append(h("h3", {}, `${buildCopy("Similar source decks (", "Ähnliche Quelldecks (")}${cohortName(state.cohort)})`));
   loadSimilarDecks();
   const incUnowned = Boolean(state.similarIncludeUnowned);
   const toggleInput = h("input", {
@@ -1171,50 +1190,50 @@ function renderSimilarDecks(body) {
     },
   });
   body.append(
-    h("p", { class: "note", id: "similar-disclosure" }, "Ähnlich heißt gleiche Karten (ohne Standardländer und Commander, Jaccard-Übereinstimmung), nicht erfolgreich. Zeigt, welche Quelldecks deiner aktuellen Liste am nächsten liegen."),
+    h("p", { class: "note", id: "similar-disclosure" }, buildCopy("Similarity means shared cards (Jaccard overlap, excluding basic lands and commanders), not success. It shows which source decks are closest to your current list.", "Ähnlich heißt gleiche Karten (ohne Standardländer und Commander, Jaccard-Übereinstimmung), nicht erfolgreich. Zeigt, welche Quelldecks deiner aktuellen Liste am nächsten liegen.")),
     h("div", { class: "actions" },
-      h("label", {}, toggleInput, " Auch Karten außerhalb deiner Sammlung zeigen (nur Ansicht)"),
-      h("a", { class: "nav", href: "decks.html" }, "Deck-Browser öffnen →")));
+      h("label", {}, toggleInput, buildCopy(" Also show cards outside your collection (view only)", " Auch Karten außerhalb deiner Sammlung zeigen (nur Ansicht)")),
+      h("a", { class: "nav", href: "decks.html" }, buildCopy("Open Deck browser →", "Deck-Browser öffnen →"))));
   const key = similarCacheKey();
   const found = state.similarDecks && state.similarDecks.key === key ? state.similarDecks.data : null;
   if (!found) {
-    body.append(h("p", { class: "muted", id: "similar-wait" }, "Wird berechnet …"));
+    body.append(h("p", { class: "muted", id: "similar-wait" }, buildCopy("Calculating …", "Wird berechnet …")));
     return;
   }
   if (found.empty_reason || !found.decks_considered) {
-    body.append(h("p", { class: "muted", id: "similar-empty" }, found.empty_reason || "Keine Quelldecks in dieser Vergleichsgruppe."));
+    body.append(h("p", { class: "muted", id: "similar-empty" }, found.empty_reason || buildCopy("No source decks in this comparison cohort.", "Keine Quelldecks in dieser Vergleichsgruppe.")));
     return;
   }
   if (found.decks_considered < (state.small || 30)) {
-    body.append(h("p", { class: "pill warn", id: "similar-small" }, `Kleine Stichprobe: nur ${StudioUI.num(found.decks_considered, 0)} Quelldecks in „${cohortName(state.cohort)}“ (unter ${StudioUI.num(state.small || 30, 0)}).`));
+    body.append(h("p", { class: "pill warn", id: "similar-small" }, `${buildCopy("Small sample: only ", "Kleine Stichprobe: nur ")}${StudioUI.num(found.decks_considered, 0)}${buildCopy(" source decks in “", " Quelldecks in „")}${cohortName(state.cohort)}${buildCopy("” (under ", "“ (unter ")}${StudioUI.num(state.small || 30, 0)}).`));
   }
   const simDecks = found.nearest || [];
   if (simDecks.length) {
     body.append(h("div", { class: "table-wrap" }, h("table", { id: "similar-decks-table" },
       h("thead", {}, h("tr", {},
-        h("th", {}, "Quelldeck"),
-        h("th", {}, "Kohorte"),
-        h("th", { class: "num" }, "Übereinstimmung"),
-        h("th", { class: "num" }, "Gemeinsam"),
-        h("th", { class: "num" }, "Karten (ohne Standardländer)"),
+        h("th", {}, buildCopy("Source deck", "Quelldeck")),
+        h("th", {}, buildCopy("Cohort", "Kohorte")),
+        h("th", { class: "num" }, buildCopy("Overlap", "Übereinstimmung")),
+        h("th", { class: "num" }, buildCopy("Shared cards", "Gemeinsam")),
+        h("th", { class: "num" }, buildCopy("Cards (excluding basic lands)", "Karten (ohne Standardländer)")),
         h("th", {}, ""))),
       h("tbody", {}, simDecks.map((d) => h("tr", {},
-        h("td", {}, h("b", {}, d.deck_id), h("span", { class: "muted" }, ` (${d.platform || "Korpus"})`)),
+        h("td", {}, h("b", {}, d.deck_id), h("span", { class: "muted" }, ` (${d.platform || buildCopy("Deck corpus", "Korpus")})`)),
         h("td", {}, cohortName(d.bracket || d.cohort)),
         h("td", { class: "num" }, `${StudioUI.num(100 * d.similarity, 1)} %`),
         h("td", { class: "num" }, StudioUI.num(d.shared, 0)),
         h("td", { class: "num" }, StudioUI.num(d.size, 0)),
-        h("td", {}, h("button", { class: "small", type: "button", onclick: () => openSourceDeckModal(d.deck_id) }, "Ansehen"))))))));
+        h("td", {}, h("button", { class: "small", type: "button", onclick: () => openSourceDeckModal(d.deck_id) }, buildCopy("View", "Ansehen")))))))));
   }
   const theyPlay = found.they_play_you_dont || [];
-  body.append(h("h4", {}, `In diesen ${StudioUI.num(simDecks.length, 0)} ähnlichen Decks oft gespielt, fehlt in deinem Deck`));
+  body.append(h("h4", {}, `${buildCopy("Often played in these ", "In diesen ")}${StudioUI.num(simDecks.length, 0)}${buildCopy(" similar decks, missing from your deck", " ähnlichen Decks oft gespielt, fehlt in deinem Deck")}`));
   if (theyPlay.length) {
     body.append(h("div", { class: "table-wrap" }, h("table", { id: "similar-they-play" },
       h("thead", {}, h("tr", {},
-        h("th", {}, "Karte"),
-        h("th", { class: "num" }, "In ähnlichen Decks (n/N)"),
-        h("th", { class: "num" }, "Anteil"),
-        h("th", {}, "Sammlung"),
+        h("th", {}, buildCopy("Card", "Karte")),
+        h("th", { class: "num" }, buildCopy("In similar decks (n/N)", "In ähnlichen Decks (n/N)")),
+        h("th", { class: "num" }, buildCopy("Share", "Anteil")),
+        h("th", {}, buildCopy("Collection", "Sammlung")),
         h("th", {}, ""))),
       h("tbody", {}, theyPlay.map((item) => {
         const poolCard = item.card_id ? state.byId.get(item.card_id) : null;
@@ -1224,20 +1243,20 @@ function renderSimilarDecks(body) {
           h("td", {}, nameEl),
           h("td", { class: "num" }, `${StudioUI.num(item.hits, 0)}/${StudioUI.num(item.of, 0)}`),
           h("td", { class: "num" }, `${StudioUI.num(100 * item.share, 0)} %`),
-          h("td", {}, item.in_pool ? (item.available > 0 ? `frei (${StudioUI.num(item.available, 0)})` : "0 frei") : "nicht in Sammlung"),
+          h("td", {}, item.in_pool ? (item.available > 0 ? `${buildCopy("available (", "frei (")}${StudioUI.num(item.available, 0)})` : buildCopy("0 available", "0 frei")) : buildCopy("not in collection", "nicht in Sammlung")),
           h("td", {}, poolCard && poolCard.available > 0 && !qty(poolCard.card_id) ? h("button", { class: "small", type: "button", onclick: () => add(poolCard) }, "+") : null));
       })))));
   } else {
-    body.append(h("p", { class: "muted" }, "Keine weiteren Karten in den ähnlichen Decks."));
+    body.append(h("p", { class: "muted" }, buildCopy("No additional cards in the similar decks.", "Keine weiteren Karten in den ähnlichen Decks.")));
   }
   const youPlay = found.you_play_they_dont || [];
-  body.append(h("h4", {}, `In deinem Deck, aber selten in diesen ${StudioUI.num(simDecks.length, 0)} ähnlichen Decks`));
+  body.append(h("h4", {}, `${buildCopy("In your deck but rarely played in these ", "In deinem Deck, aber selten in diesen ")}${StudioUI.num(simDecks.length, 0)}${buildCopy(" similar decks", " ähnlichen Decks")}`));
   if (youPlay.length) {
     body.append(h("div", { class: "table-wrap" }, h("table", { id: "similar-you-play" },
       h("thead", {}, h("tr", {},
-        h("th", {}, "Karte"),
-        h("th", { class: "num" }, "In ähnlichen Decks (n/N)"),
-        h("th", { class: "num" }, "Anteil"),
+        h("th", {}, buildCopy("Card", "Karte")),
+        h("th", { class: "num" }, buildCopy("In similar decks (n/N)", "In ähnlichen Decks (n/N)")),
+        h("th", { class: "num" }, buildCopy("Share", "Anteil")),
         h("th", {}, ""))),
       h("tbody", {}, youPlay.map((item) => {
         const poolCard = item.card_id ? state.byId.get(item.card_id) : null;
@@ -1250,7 +1269,7 @@ function renderSimilarDecks(body) {
           h("td", {}, poolCard ? h("button", { class: "small", type: "button", onclick: () => remove(poolCard) }, "−") : null));
       })))));
   } else {
-    body.append(h("p", { class: "muted" }, "Keine Abweichungen angezeigt."));
+    body.append(h("p", { class: "muted" }, buildCopy("No differences shown.", "Keine Abweichungen angezeigt.")));
   }
 }
 function renderNumbers(body) {
@@ -1259,20 +1278,20 @@ function renderNumbers(body) {
   const shape = state.shape;
   if (!shape) {
     body.append(StudioUI.createBusyView({
-      title: "Deck-Kennzahlen werden berechnet …",
+      title: buildCopy("Calculating deck metrics …", "Deck-Kennzahlen werden berechnet …"),
       stages: [
-        { afterSec: 0, text: "Manakurve, Farbverteilung und Rollen werden ausgewertet …" },
-        { afterSec: 3, text: "Referenzkohorten und Land-Wahrscheinlichkeiten werden geladen …" },
+        { afterSec: 0, text: buildCopy("Analyzing mana curve, color distribution, and roles …", "Manakurve, Farbverteilung und Rollen werden ausgewertet …") },
+        { afterSec: 3, text: buildCopy("Loading reference cohorts and land probabilities …", "Referenzkohorten und Land-Wahrscheinlichkeiten werden geladen …") },
       ],
       lines: 3,
     }).el);
     return;
   }
-  body.append(h("h3", {}, "Manakurve (ohne Länder)"), ...bars([0, 1, 2, 3, 4, 5, 6, 7].map((key) => shape.curve[String(key)] || 0), ["0", "1", "2", "3", "4", "5", "6", "7+"]),
-    h("p", {}, `Durchschnittlicher Manawert der Nichtland-Karten: ${StudioUI.num(shape.mana_value, 2)}`));
+  body.append(h("h3", {}, buildCopy("Mana curve (excluding lands)", "Manakurve (ohne Länder)")), ...bars([0, 1, 2, 3, 4, 5, 6, 7].map((key) => shape.curve[String(key)] || 0), ["0", "1", "2", "3", "4", "5", "6", "7+"]),
+    h("p", {}, `${buildCopy("Average mana value of nonland cards: ", "Durchschnittlicher Manawert der Nichtland-Karten: ")}${StudioUI.num(shape.mana_value, 2)}`));
   const types = h("div", { class: "table-wrap" }, h("table", {}, h("tbody", {}, GROUPS.filter((group) => shape.types[group]).map((group) => h("tr", {}, h("td", {}, GROUP_NAMES[group]), h("td", { class: "num" }, StudioUI.num(shape.types[group], 0)))))));
-  body.append(h("h3", {}, "Kartentypen"), types);
-  const colors = h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Farbe"), h("th", { class: "num" }, "Farbsymbole in Kosten"), h("th", { class: "num" }, "Karten, die die Farbe erzeugen"))),
+  body.append(h("h3", {}, buildCopy("Card types", "Kartentypen")), types);
+  const colors = h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Color", "Farbe")), h("th", { class: "num" }, buildCopy("Color symbols in costs", "Farbsymbole in Kosten")), h("th", { class: "num" }, buildCopy("Cards that produce this color", "Karten, die die Farbe erzeugen")))),
     h("tbody", {}, ["W", "U", "B", "R", "G", "C"].filter((letter) => shape.pips[letter] || shape.mana_sources[letter]).map((letter) =>
       h("tr", {}, h("td", {}, h("span", { class: "ms ms-" + letter }, letter)), h("td", { class: "num" }, StudioUI.num(shape.pips[letter] || 0, 0)), h("td", { class: "num" }, StudioUI.num(shape.mana_sources[letter] || 0, 0)))))));
   if (state.roles.length) {
@@ -1284,31 +1303,31 @@ function renderNumbers(body) {
     const poolWithRole = state.pool.filter((card) => card.roles && card.roles.length).length;
     const poolPct = state.pool.length ? StudioUI.num(100 * poolWithRole / state.pool.length, 1) : "0,0";
     const refMed = reference.role_coverage_median !== undefined && reference.role_coverage_median !== null
-      ? `Median ${StudioUI.numFlex(reference.role_coverage_median, 1)} Nicht-Land-Karten mit bekannter Rolle pro Quelldeck (${StudioUI.num(reference.decks_counted || 0, 0)} gezählte Decks)`
-      : "keine Vergleichsdaten";
+      ? `Median ${StudioUI.numFlex(reference.role_coverage_median, 1)}${buildCopy(" nonland cards with a known role per source deck (", " Nicht-Land-Karten mit bekannter Rolle pro Quelldeck (")}${StudioUI.num(reference.decks_counted || 0, 0)}${buildCopy(" decks counted)", " gezählte Decks)")}`
+      : buildCopy("no comparison data", "keine Vergleichsdaten");
     const poolRoleCounts = {};
     for (const c of state.pool) {
       for (const r of (c.roles || [])) poolRoleCounts[r] = (poolRoleCounts[r] || 0) + 1;
     }
     const poolTotalN = state.pool.length;
-    body.append(h("h3", {}, "Rollen"),
-      h("p", { class: "note", id: "roles-coverage-note" }, `Rollen-Abdeckung: In deinem Deck tragen ${StudioUI.num(ownWithRole, 0)} von ${StudioUI.num(ownNonlandTotal, 0)} Nicht-Land-Karten mindestens eine Rolle · Vergleichsgruppe „${cohortName(state.cohort)}“: ${refMed} · Kartenpool gesamt: ${StudioUI.num(poolWithRole, 0)} von ${StudioUI.num(poolTotalN, 0)} Karten (${poolPct} %).`),
-      h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Rolle"), h("th", { class: "num" }, "Dein Deck"), h("th", { class: "num" }, cohortName(state.cohort)), h("th", { class: "num" }, "Im Pool belegt (n/N)"))),
+    body.append(h("h3", {}, buildCopy("Roles", "Rollen")),
+      h("p", { class: "note", id: "roles-coverage-note" }, `${buildCopy("Role coverage: ", "Rollen-Abdeckung: In deinem Deck tragen ")}${StudioUI.num(ownWithRole, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(ownNonlandTotal, 0)}${buildCopy(" nonland cards in your deck have at least one role · Cohort “", " Nicht-Land-Karten mindestens eine Rolle · Vergleichsgruppe „")}${cohortName(state.cohort)}${buildCopy("”: ", "“: ")}${refMed}${buildCopy(" · Total card pool: ", " · Kartenpool gesamt: ")}${StudioUI.num(poolWithRole, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(poolTotalN, 0)}${buildCopy(" cards (", " Karten (")}${poolPct} %).`),
+      h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Role", "Rolle")), h("th", { class: "num" }, buildCopy("Your deck", "Dein Deck")), h("th", { class: "num" }, cohortName(state.cohort)), h("th", { class: "num" }, buildCopy("Tagged in the pool (n/N)", "Im Pool belegt (n/N)")))),
         h("tbody", {}, state.roles.map((role) => h("tr", {}, h("td", {}, roleName(role)), h("td", { class: "num" }, StudioUI.num(state.deckRoles[role] || 0, 0)), h("td", { class: "num" }, span(spans[role])), h("td", { class: "num" }, `${StudioUI.num(poolRoleCounts[role] || 0, 0)}/${StudioUI.num(poolTotalN, 0)}`)))))),
-      h("p", { class: "note" }, "Rollen sind öffentliche Marken der Scryfall-Gemeinschaft (Tagger). Eine Karte kann mehrere Rollen haben, und nicht jede Karte ist markiert. Vergleich: Median und mittlere Hälfte der gewählten Vergleichsgruppe."));
+      h("p", { class: "note" }, buildCopy("Roles are public Scryfall community tags (Tagger). A card can have multiple roles, and not every card has a tag. Comparison: median and middle half of the selected cohort.", "Rollen sind öffentliche Marken der Scryfall-Gemeinschaft (Tagger). Eine Karte kann mehrere Rollen haben, und nicht jede Karte ist markiert. Vergleich: Median und mittlere Hälfte der gewählten Vergleichsgruppe.")));
   }
-  body.append(h("h3", {}, "Farben"), colors, h("p", { class: "note" }, "Gezählt aus den Kartendaten: Symbole in den Manakosten und Karten, die Mana dieser Farbe erzeugen können. Das ist eine Zählung, keine Bewertung."));
+  body.append(h("h3", {}, buildCopy("Colors", "Farben")), colors, h("p", { class: "note" }, buildCopy("Counted from card data: symbols in mana costs and cards that can produce mana of this color. This is a count, not a rating.", "Gezählt aus den Kartendaten: Symbole in den Manakosten und Karten, die Mana dieser Farbe erzeugen können. Das ist eine Zählung, keine Bewertung.")));
   const dp = shape.draw_probabilities;
   if (dp && dp.opening_7) {
-    const pct = (v) => (v === null || v === undefined ? "unbekannt" : StudioUI.pct(v, 1));
+    const pct = (v) => (v === null || v === undefined ? buildCopy("unknown", "unbekannt") : StudioUI.pct(v, 1));
     const probTable = h("div", { class: "table-wrap" }, h("table", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "Ziehfenster"), h("th", { class: "num" }, "Karten (n)"), h("th", { class: "num" }, "≥ 2 Länder"), h("th", { class: "num" }, "3–4 Länder"), h("th", { class: "num" }, "≥ 3 Länder"), h("th", { class: "num" }, "≥ 4 Länder"))),
+      h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Draw window", "Ziehfenster")), h("th", { class: "num" }, buildCopy("Cards (n)", "Karten (n)")), h("th", { class: "num" }, buildCopy("≥ 2 lands", "≥ 2 Länder")), h("th", { class: "num" }, buildCopy("3–4 lands", "3–4 Länder")), h("th", { class: "num" }, buildCopy("≥ 3 lands", "≥ 3 Länder")), h("th", { class: "num" }, buildCopy("≥ 4 lands", "≥ 4 Länder")))),
       h("tbody", {},
-        h("tr", {}, h("td", {}, "Starthand"), h("td", { class: "num" }, StudioUI.num(dp.opening_7.draws, 0)), h("td", { class: "num" }, pct(dp.opening_7.at_least_2_lands)), h("td", { class: "num" }, pct(dp.opening_7.between_3_and_4_lands)), h("td", { class: "num" }, pct(dp.opening_7.at_least_3_lands)), h("td", { class: "num" }, pct(dp.opening_7.at_least_4_lands))),
-        h("tr", {}, h("td", {}, "Bis Zug 3"), h("td", { class: "num" }, StudioUI.num(dp.turn_3_draw_9.draws, 0)), h("td", { class: "num" }, "–"), h("td", { class: "num" }, "–"), h("td", { class: "num" }, pct(dp.turn_3_draw_9.at_least_3_lands)), h("td", { class: "num" }, pct(dp.turn_3_draw_9.at_least_4_lands))),
-        h("tr", {}, h("td", {}, "Bis Zug 4"), h("td", { class: "num" }, StudioUI.num(dp.turn_4_draw_10.draws, 0)), h("td", { class: "num" }, "–"), h("td", { class: "num" }, "–"), h("td", { class: "num" }, pct(dp.turn_4_draw_10.at_least_3_lands)), h("td", { class: "num" }, pct(dp.turn_4_draw_10.at_least_4_lands))))));
-    body.append(h("h3", {}, `Land-Ziehwahrscheinlichkeiten (${StudioUI.num(dp.lands, 0)} Länder in ${StudioUI.num(dp.main_cards, 0)} Maindeck-Karten)`), probTable,
-      h("p", { class: "note" }, "Exakte hypergeometrische Kombinatorik ohne Mulligan-Heuristik."));
+        h("tr", {}, h("td", {}, buildCopy("Opening hand", "Starthand")), h("td", { class: "num" }, StudioUI.num(dp.opening_7.draws, 0)), h("td", { class: "num" }, pct(dp.opening_7.at_least_2_lands)), h("td", { class: "num" }, pct(dp.opening_7.between_3_and_4_lands)), h("td", { class: "num" }, pct(dp.opening_7.at_least_3_lands)), h("td", { class: "num" }, pct(dp.opening_7.at_least_4_lands))),
+        h("tr", {}, h("td", {}, buildCopy("By turn 3", "Bis Zug 3")), h("td", { class: "num" }, StudioUI.num(dp.turn_3_draw_9.draws, 0)), h("td", { class: "num" }, "–"), h("td", { class: "num" }, "–"), h("td", { class: "num" }, pct(dp.turn_3_draw_9.at_least_3_lands)), h("td", { class: "num" }, pct(dp.turn_3_draw_9.at_least_4_lands))),
+        h("tr", {}, h("td", {}, buildCopy("By turn 4", "Bis Zug 4")), h("td", { class: "num" }, StudioUI.num(dp.turn_4_draw_10.draws, 0)), h("td", { class: "num" }, "–"), h("td", { class: "num" }, "–"), h("td", { class: "num" }, pct(dp.turn_4_draw_10.at_least_3_lands)), h("td", { class: "num" }, pct(dp.turn_4_draw_10.at_least_4_lands))))));
+    body.append(h("h3", {}, `${buildCopy("Land draw probabilities (", "Land-Ziehwahrscheinlichkeiten (")}${StudioUI.num(dp.lands, 0)}${buildCopy(" lands in ", " Länder in ")}${StudioUI.num(dp.main_cards, 0)}${buildCopy(" main-deck cards)", " Maindeck-Karten)")}`), probTable,
+      h("p", { class: "note" }, buildCopy("Exact hypergeometric calculations without a mulligan heuristic.", "Exakte hypergeometrische Kombinatorik ohne Mulligan-Heuristik.")));
   }
   renderCastability(body, deckDeps("numbers"));
   renderLandAdvisor(body);
@@ -1327,22 +1346,22 @@ function loadLandAdvisor() {
   }, (error) => {
     state.landAdvisorBusy = null;
     const waitEl = $("land-advisor-wait");
-    if (waitEl) waitEl.replaceWith(h("p", { class: "warn", id: "land-advisor-wait" }, "Ländervergleich konnte nicht geladen werden."));
+    if (waitEl) waitEl.replaceWith(h("p", { class: "warn", id: "land-advisor-wait" }, buildCopy("Could not load land comparison.", "Ländervergleich konnte nicht geladen werden.")));
     fail(error);
   });
 }
 function renderLandAdvisor(body) {
-  body.append(h("h3", {}, "Länder im Vergleich zu den Farbsymbolen"));
+  body.append(h("h3", {}, buildCopy("Lands compared with color symbols", "Länder im Vergleich zu den Farbsymbolen")));
   loadLandAdvisor();
   const key = `${state.deckId || ""}|${state.branch || ""}|${state.changeSeq}|${state.cohort}`;
   const found = state.landAdvisor && state.landAdvisor.key === key ? state.landAdvisor : null;
   if (!found) {
     body.append(StudioUI.createBusyView({
       id: "land-advisor-wait",
-      title: "Länder & Farbsymbole werden verglichen …",
+      title: buildCopy("Comparing lands and color symbols …", "Länder & Farbsymbole werden verglichen …"),
       stages: [
-        { afterSec: 0, text: "Manaquellen und Farbsymbole im Deck werden gezählt …" },
-        { afterSec: 3, text: "Vergleichswerte der Gruppe werden geladen …" },
+        { afterSec: 0, text: buildCopy("Counting mana sources and color symbols in the deck …", "Manaquellen und Farbsymbole im Deck werden gezählt …") },
+        { afterSec: 3, text: buildCopy("Loading cohort comparison figures …", "Vergleichswerte der Gruppe werden geladen …") },
       ],
       lines: 2,
       compact: true,
@@ -1351,62 +1370,62 @@ function renderLandAdvisor(body) {
   }
   const deck = found.data.deck;
   const group = found.data.groups.find((item) => item.cohort === state.cohort);
-  const spanText = (entry, digits = 1) => entry ? `${StudioUI.num(entry.median, digits)} (${StudioUI.num(entry.p25, digits)}–${StudioUI.num(entry.p75, digits)})` : "unbekannt";
-  const percent = (value) => value === null || value === undefined ? "keine Symbole" : `${StudioUI.num(100 * value, 0)} %`;
-  const shareSpan = (entry) => entry ? `${StudioUI.num(100 * entry.median, 0)} % (${StudioUI.num(100 * entry.p25, 0)}–${StudioUI.num(100 * entry.p75, 0)})` : "unbekannt";
+  const spanText = (entry, digits = 1) => entry ? `${StudioUI.num(entry.median, digits)} (${StudioUI.num(entry.p25, digits)}–${StudioUI.num(entry.p75, digits)})` : buildCopy("unknown", "unbekannt");
+  const percent = (value) => value === null || value === undefined ? buildCopy("no symbols", "keine Symbole") : `${StudioUI.num(100 * value, 0)} %`;
+  const shareSpan = (entry) => entry ? `${StudioUI.num(100 * entry.median, 0)} % (${StudioUI.num(100 * entry.p25, 0)}–${StudioUI.num(100 * entry.p75, 0)})` : buildCopy("unknown", "unbekannt");
   const groupName = cohortName(state.cohort);
-  const swatch = (entry) => h("td", {}, h("span", { class: "ms ms-" + entry.colour }, entry.colour), entry.in_identity ? "" : h("span", { class: "muted", title: "Diese Farbe liegt außerhalb der Farbidentität des Commanders" }, " außerhalb"));
-  const own = h("div", { class: "table-wrap" }, h("table", { id: "land-advisor" }, h("thead", {}, h("tr", {}, h("th", {}, "Farbe"), h("th", { class: "num", title: "Farbsymbole in den Kosten der Nicht-Land-Karten" }, "Symbole"), h("th", { class: "num", title: "Anteil an allen Farbsymbolen" }, "Anteil"),
-    h("th", { class: "num", title: "Länder, die diese Farbe selbst erzeugen können" }, "Länder direkt"), h("th", { class: "num", title: "Suchländer, die ein Land dieser Farbe im Deck finden können (Rechenannahme, siehe unten)" }, "über Suchland"), h("th", { class: "num", title: "Quellen, die keine Länder sind" }, "andere"))),
+  const swatch = (entry) => h("td", {}, h("span", { class: "ms ms-" + entry.colour }, entry.colour), entry.in_identity ? "" : h("span", { class: "muted", title: buildCopy("This color is outside the commander’s color identity", "Diese Farbe liegt außerhalb der Farbidentität des Commanders") }, buildCopy(" outside identity", " außerhalb")));
+  const own = h("div", { class: "table-wrap" }, h("table", { id: "land-advisor" }, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Color", "Farbe")), h("th", { class: "num", title: buildCopy("Color symbols in the costs of nonland cards", "Farbsymbole in den Kosten der Nicht-Land-Karten") }, buildCopy("Symbols", "Symbole")), h("th", { class: "num", title: buildCopy("Share of all color symbols", "Anteil an allen Farbsymbolen") }, buildCopy("Share", "Anteil")),
+    h("th", { class: "num", title: buildCopy("Lands that can produce this color directly", "Länder, die diese Farbe selbst erzeugen können") }, buildCopy("Direct from lands", "Länder direkt")), h("th", { class: "num", title: buildCopy("Fetch lands that can find a land of this color in the deck (calculation assumption, see below)", "Suchländer, die ein Land dieser Farbe im Deck finden können (Rechenannahme, siehe unten)") }, buildCopy("Via fetch lands", "über Suchland")), h("th", { class: "num", title: buildCopy("Nonland sources", "Quellen, die keine Länder sind") }, buildCopy("Other", "andere")))),
     h("tbody", {}, deck.colours.map((entry) => h("tr", {}, swatch(entry), h("td", { class: "num" }, StudioUI.num(entry.pips, 0)), h("td", { class: "num" }, percent(entry.pip_share)),
-      h("td", { class: "num" }, StudioUI.num(entry.land_sources, 0)), h("td", { class: "num" }, entry.search_sources === undefined ? "unbekannt" : `+${StudioUI.num(entry.search_sources, 0)}`), h("td", { class: "num" }, StudioUI.num(entry.other_sources, 0) + (entry.modal_sources ? ` (+${StudioUI.num(entry.modal_sources, 0)} mit Landseite)` : "")))))));
-  const compare = group ? h("div", { class: "table-wrap" }, h("table", { id: "land-advisor-group" }, h("thead", {}, h("tr", {}, h("th", {}, "Farbe"), h("th", { class: "num" }, "Symbole"), h("th", { class: "num" }, "Anteil"), h("th", { class: "num" }, "Länder"))),
+      h("td", { class: "num" }, StudioUI.num(entry.land_sources, 0)), h("td", { class: "num" }, entry.search_sources === undefined ? buildCopy("unknown", "unbekannt") : `+${StudioUI.num(entry.search_sources, 0)}`), h("td", { class: "num" }, StudioUI.num(entry.other_sources, 0) + (entry.modal_sources ? ` (+${StudioUI.num(entry.modal_sources, 0)}${buildCopy(" with a land face)", " mit Landseite)")}` : "")))))));
+  const compare = group ? h("div", { class: "table-wrap" }, h("table", { id: "land-advisor-group" }, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Color", "Farbe")), h("th", { class: "num" }, buildCopy("Symbols", "Symbole")), h("th", { class: "num" }, buildCopy("Share", "Anteil")), h("th", { class: "num" }, buildCopy("Lands", "Länder")))),
     h("tbody", {}, deck.colours.map((entry) => {
       const figures = group.colours[entry.colour];
       return h("tr", {}, swatch(entry), h("td", { class: "num" }, figures ? spanText(figures.pips) : "0"),
-        h("td", { class: "num" }, figures ? shareSpan(figures.pip_share) : (Object.keys(group.colours).length ? "0 %" : "unbekannt")),
+        h("td", { class: "num" }, figures ? shareSpan(figures.pip_share) : (Object.keys(group.colours).length ? "0 %" : buildCopy("unknown", "unbekannt"))),
         h("td", { class: "num" }, figures ? spanText(figures.land_sources) : "0"));
     })))) : null;
-  const landLine = group && group.lands ? `${StudioUI.num(deck.lands, 0)} Länder im Deck. Vergleich „${groupName}“: Median ${spanText(group.lands)} (in Klammern die mittlere Hälfte), gezählt in ${StudioUI.num(group.decks_counted, 0)} Decks.` : `${StudioUI.num(deck.lands, 0)} Länder im Deck. Für „${groupName}“ liegen keine Vergleichszahlen vor.`;
+  const landLine = group && group.lands ? `${StudioUI.num(deck.lands, 0)}${buildCopy(" lands in the deck. Comparison “", " Länder im Deck. Vergleich „")}${groupName}${buildCopy("”: median ", "“: Median ")}${spanText(group.lands)}${buildCopy(" (middle half in parentheses), counted in ", " (in Klammern die mittlere Hälfte), gezählt in ")}${StudioUI.num(group.decks_counted, 0)}${buildCopy(" decks.", " Decks.")}` : `${StudioUI.num(deck.lands, 0)}${buildCopy(" lands in the deck. No comparison figures are available for “", " Länder im Deck. Für „")}${groupName}${buildCopy("”.", "“ liegen keine Vergleichszahlen vor.")}`;
   body.append(h("p", { id: "land-advisor-lands" }, landLine));
-  if (group && group.small) body.append(h("p", { class: "pill warn", id: "land-advisor-small" }, `Nur ${StudioUI.num(group.decks_counted, 0)} Decks in dieser Gruppe (unter ${StudioUI.num(found.data.small_group, 0)}): die Vergleichszahlen sind unsicher.`));
+  if (group && group.small) body.append(h("p", { class: "pill warn", id: "land-advisor-small" }, `${buildCopy("Only ", "Nur ")}${StudioUI.num(group.decks_counted, 0)}${buildCopy(" decks in this cohort (under ", " Decks in dieser Gruppe (unter ")}${StudioUI.num(found.data.small_group, 0)}${buildCopy("): comparison figures are uncertain.", "): die Vergleichszahlen sind unsicher.")}`));
   body.append(own);
-  if (compare) body.append(h("p", { class: "note", id: "land-advisor-group-title" }, `Vergleichsgruppe: ${groupName} (Median, mittlere Hälfte in Klammern)`), compare);
+  if (compare) body.append(h("p", { class: "note", id: "land-advisor-group-title" }, `${buildCopy("Comparison cohort: ", "Vergleichsgruppe: ")}${groupName}${buildCopy(" (median, middle half in parentheses)", " (Median, mittlere Hälfte in Klammern)")}`), compare);
   const commanderPips = Object.entries(deck.commander_pips || {});
-  body.append(h("p", { id: "land-advisor-commander" }, commanderPips.length ? `Farbsymbole der Kosten des Commanders: ${commanderPips.map(([colour, count]) => `${colour} ${StudioUI.num(count, 0)}`).join(", ")} (nicht in den Zahlen des Decks).` : "Der Commander hat keine Farbsymbole in seinen Kosten (nicht in den Zahlen des Decks)."));
-  if (deck.lands_no_mana) body.append(h("p", { class: "note", id: "land-advisor-nomana" }, `Länder, die selbst kein Mana erzeugen: ${StudioUI.num(deck.lands_no_mana, 0)} (laut Kartendaten, zum Beispiel Fetchländer). Sie stehen bei keiner Farbe unter „Länder direkt“.`));
-  if (deck.lands_search) body.append(h("p", { class: "note", id: "land-advisor-search" }, `Suchländer: ${StudioUI.num(deck.lands_search, 0)} (aus dem Regeltext erkannt), in „über Suchland“ je erreichbarer Farbe gezählt. Annahme: ${deck.search_assumption} Der Gruppenvergleich zählt nur direkte Quellen.`));
-  if (deck.lands_search_unknown) body.append(h("p", { class: "note warn", id: "land-advisor-search-unknown" }, `Länder mit Suchtext, dessen Suchbarkeit nicht ableitbar ist: ${StudioUI.num(deck.lands_search_unknown, 0)} – unbekannt, nicht als 0 und nicht als Quelle gezählt.`));
-  if (deck.lands_unknown_colours) body.append(h("p", { class: "note", id: "land-advisor-unknown" }, `Länder ohne Angabe: ${StudioUI.num(deck.lands_unknown_colours, 0)} (keine Kartendaten zum erzeugten Mana). Unbekannt, nicht als null gezählt.`));
+  body.append(h("p", { id: "land-advisor-commander" }, commanderPips.length ? `${buildCopy("Color symbols in the commander’s mana cost: ", "Farbsymbole der Kosten des Commanders: ")}${commanderPips.map(([colour, count]) => `${colour} ${StudioUI.num(count, 0)}`).join(", ")}${buildCopy(" (excluded from the deck figures).", " (nicht in den Zahlen des Decks).")}` : buildCopy("The commander has no color symbols in its mana cost (excluded from the deck figures).", "Der Commander hat keine Farbsymbole in seinen Kosten (nicht in den Zahlen des Decks).")));
+  if (deck.lands_no_mana) body.append(h("p", { class: "note", id: "land-advisor-nomana" }, `${buildCopy("Lands that do not produce mana themselves: ", "Länder, die selbst kein Mana erzeugen: ")}${StudioUI.num(deck.lands_no_mana, 0)}${buildCopy(" (according to card data, e.g. fetch lands). These do not count as direct land sources for any color.", " (laut Kartendaten, zum Beispiel Fetchländer). Sie stehen bei keiner Farbe unter „Länder direkt“.")}`));
+  if (deck.lands_search) body.append(h("p", { class: "note", id: "land-advisor-search" }, `Fetch lands: ${StudioUI.num(deck.lands_search, 0)} (identified from rules text), counted once per reachable color under “Via fetch lands.” ${buildServerText(deck.search_assumption)} The cohort comparison counts only direct sources.`));
+  if (deck.lands_search_unknown) body.append(h("p", { class: "note warn", id: "land-advisor-search-unknown" }, `${buildCopy("Lands with search text whose fetchability cannot be determined: ", "Länder mit Suchtext, dessen Suchbarkeit nicht ableitbar ist: ")}${StudioUI.num(deck.lands_search_unknown, 0)}${buildCopy(" (unknown, not counted as zero or as a source).", " – unbekannt, nicht als 0 und nicht als Quelle gezählt.")}`));
+  if (deck.lands_unknown_colours) body.append(h("p", { class: "note", id: "land-advisor-unknown" }, `${buildCopy("Lands without data: ", "Länder ohne Angabe: ")}${StudioUI.num(deck.lands_unknown_colours, 0)}${buildCopy(" (no card data about mana produced). Unknown, not counted as zero.", " (keine Kartendaten zum erzeugten Mana). Unbekannt, nicht als null gezählt.")}`));
   const landCands = found.data.land_candidates || [];
-  body.append(h("h4", {}, `Freie Nicht-Standardländer in deiner Sammlung (≥ 20 % in „${groupName}“, nicht im Deck)`));
+  body.append(h("h4", {}, `${buildCopy("Available nonbasic lands in your collection (≥ 20% in “", "Freie Nicht-Standardländer in deiner Sammlung (≥ 20 % in „")}${groupName}${buildCopy("”, not in your deck)", "“, nicht im Deck)")}`));
   if (landCands.length) {
     const candTable = h("div", { class: "table-wrap" }, h("table", { id: "land-advisor-candidates" },
-      h("thead", {}, h("tr", {}, h("th", {}, "Land"), h("th", {}, "Erzeugte Farben"), h("th", { class: "num" }, "Quelldecks (n/N)"), h("th", { class: "num" }, "Anteil"), h("th", { class: "num" }, "frei"), h("th", {}, ""))),
+      h("thead", {}, h("tr", {}, h("th", {}, "Land"), h("th", {}, buildCopy("Colors produced", "Erzeugte Farben")), h("th", { class: "num" }, buildCopy("Source decks (n/N)", "Quelldecks (n/N)")), h("th", { class: "num" }, buildCopy("Share", "Anteil")), h("th", { class: "num" }, buildCopy("Available", "frei")), h("th", {}, ""))),
       h("tbody", {}, landCands.map((cand) => {
         const poolCard = state.byId.get(cand.card_id);
         const nameEl = h("span", { class: "nm", onclick: () => { if (poolCard) openCard(poolCard); } }, cand.name);
         if (poolCard) hoverPreview(nameEl, poolCard);
-        const colCell = cand.colours === null ? h("span", { class: "muted" }, "unbekannt")
+        const colCell = cand.colours === null ? h("span", { class: "muted" }, buildCopy("unknown", "unbekannt"))
           : cand.colours.length ? cand.colours.map((c) => h("span", { class: "ms ms-" + c }, c))
-          : h("span", { class: "muted" }, "farblos / keine");
+          : h("span", { class: "muted" }, buildCopy("colorless / none", "farblos / keine"));
         return h("tr", { class: cand.small_group ? "low" : "" },
           h("td", {}, nameEl),
           h("td", {}, colCell),
-          h("td", { class: "num" }, cand.decks === null ? "unbekannt" : `${StudioUI.num(cand.decks, 0)}/${StudioUI.num(cand.of, 0)}`),
-          h("td", { class: "num" }, cand.share === null ? "unbekannt" : `${StudioUI.num(100 * cand.share, 0)} %`),
+          h("td", { class: "num" }, cand.decks === null ? buildCopy("unknown", "unbekannt") : `${StudioUI.num(cand.decks, 0)}/${StudioUI.num(cand.of, 0)}`),
+          h("td", { class: "num" }, cand.share === null ? buildCopy("unknown", "unbekannt") : `${StudioUI.num(100 * cand.share, 0)} %`),
           h("td", { class: "num" }, StudioUI.num(cand.available, 0)),
           h("td", {}, poolCard ? h("button", { class: "small", type: "button", onclick: () => add(poolCard) }, "+") : null));
       }))));
     body.append(candTable);
   } else {
-    body.append(h("p", { class: "muted", id: "land-advisor-candidates-empty" }, "Keine weiteren freien Nicht-Standardländer ab 20 % in dieser Vergleichsgruppe."));
+    body.append(h("p", { class: "muted", id: "land-advisor-candidates-empty" }, buildCopy("No other available nonbasic lands reach 20% in this cohort.", "Keine weiteren freien Nicht-Standardländer ab 20 % in dieser Vergleichsgruppe.")));
   }
   const lc = found.data.land_cycles;
   if (lc && Array.isArray(lc.cycles)) {
     body.append(
-      h("h4", {}, "Länder-Zyklen in Farbidentität (Deck & Pool)"),
-      h("p", { class: "note", id: "land-advisor-cycles-summary" }, `Gezählte Zyklus-Länder in der Farbidentität: ${StudioUI.num(lc.in_deck_total, 0)} / ${StudioUI.num(lc.legal_lands_total, 0)} im Deck · ${StudioUI.num(lc.in_pool_extra_total, 0)} / ${StudioUI.num(lc.legal_lands_total, 0)} weitere frei im Pool (${StudioUI.num(lc.in_pool_total, 0)} / ${StudioUI.num(lc.legal_lands_total, 0)} gesamt in Sammlung). Rein deskriptive Bestandszählung über ${StudioUI.num(lc.cycles_total, 0)} gepinnte Zyklen.`));
+      h("h4", {}, "Land cycles in color identity (deck and pool)"),
+      h("p", { class: "note", id: "land-advisor-cycles-summary" }, `Cycle lands within color identity: ${StudioUI.num(lc.in_deck_total, 0)} / ${StudioUI.num(lc.legal_lands_total, 0)} in deck · ${StudioUI.num(lc.in_pool_extra_total, 0)} / ${StudioUI.num(lc.legal_lands_total, 0)} more available in pool (${StudioUI.num(lc.in_pool_total, 0)} / ${StudioUI.num(lc.legal_lands_total, 0)} in collection). Descriptive inventory counts across ${StudioUI.num(lc.cycles_total, 0)} pinned cycles.`));
     const cycleRows = lc.cycles.map((cycle) => {
       const cardNodes = (cycle.cards || []).map((c) => {
         const poolCard = c.card_id ? state.byId.get(c.card_id) : null;
@@ -1417,42 +1436,42 @@ function renderLandAdvisor(body) {
         const addBtn = c.in_pool_extra && poolCard && !qty(poolCard.card_id)
           ? h("button", { class: "small", type: "button", onclick: () => add(poolCard) }, "+")
           : null;
-        return h("span", { class: "cycle-card-item" }, ...colSpans, " ", nameEl, " ", h("span", { class: pillClass }, c.status), addBtn ? " " : null, addBtn);
+        return h("span", { class: "cycle-card-item" }, ...colSpans, " ", nameEl, " ", h("span", { class: pillClass }, buildServerText(c.status)), addBtn ? " " : null, addBtn);
       });
       return h("tr", {},
-        h("td", {}, h("b", {}, cycle.label), h("div", { class: "muted" }, cycle.description)),
+        h("td", {}, h("b", {}, buildServerText(cycle.label)), h("div", { class: "muted" }, buildServerText(cycle.description))),
         h("td", { class: "num" }, `${StudioUI.num(cycle.in_deck, 0)} / ${StudioUI.num(cycle.total, 0)}`),
         h("td", { class: "num" }, `${StudioUI.num(cycle.in_pool_extra, 0)} / ${StudioUI.num(cycle.total, 0)}`),
         h("td", { class: "num" }, `${StudioUI.num(cycle.in_pool_total, 0)} / ${StudioUI.num(cycle.total, 0)}`),
-        h("td", {}, cardNodes.length ? h("div", { class: "chips" }, ...cardNodes) : h("span", { class: "muted" }, "0 / 0 in Farbidentität")));
+        h("td", {}, cardNodes.length ? h("div", { class: "chips" }, ...cardNodes) : h("span", { class: "muted" }, "0 / 0 in color identity")));
     });
     body.append(h("div", { class: "table-wrap" }, h("table", { id: "land-advisor-cycles" },
       h("thead", {}, h("tr", {},
-        h("th", {}, "Zyklus"),
-        h("th", { class: "num" }, "Im Deck (n/N)"),
-        h("th", { class: "num" }, "Weitere frei im Pool (n/N)"),
-        h("th", { class: "num" }, "Gesamt in Sammlung (n/N)"),
-        h("th", {}, "Karten in Farbidentität"))),
+        h("th", {}, "Cycle"),
+        h("th", { class: "num" }, "In deck (n/N)"),
+        h("th", { class: "num" }, "More available in pool (n/N)"),
+        h("th", { class: "num" }, "In collection (n/N)"),
+        h("th", {}, "Cards in color identity"))),
       h("tbody", {}, cycleRows))));
   }
-  body.append(h("p", { class: "note" }, "Beobachtung, keine Vorschrift. Farbsymbole stehen in den Manakosten der Nicht-Land-Karten; ein Hybrid-Symbol zählt für beide Farben, Generisches und X zählen nicht, eine geteilte Karte zählt beide Hälften. Die Kosten des Commanders zählen nicht mit. Ein Land zählt für jede Farbe, die es erzeugt. Quellen, die keine Länder sind (Manasteine, Kreaturen), stehen getrennt. Vergleich: Median und mittlere Hälfte der Quelldecks der gewählten Vergleichsgruppe."));
+  body.append(h("p", { class: "note" }, buildCopy("Observation, not a recommendation. Symbols are counted in nonland mana costs. Hybrid counts for both colors, generic and X are excluded, and both halves of a split card count. The commander’s cost is excluded. Each land counts for each color it produces. Nonland sources (mana rocks, creatures) are shown separately. Comparison: median and middle half of the selected cohort’s source decks.", "Beobachtung, keine Vorschrift. Farbsymbole stehen in den Manakosten der Nicht-Land-Karten; ein Hybrid-Symbol zählt für beide Farben, Generisches und X zählen nicht, eine geteilte Karte zählt beide Hälften. Die Kosten des Commanders zählen nicht mit. Ein Land zählt für jede Farbe, die es erzeugt. Quellen, die keine Länder sind (Manasteine, Kreaturen), stehen getrennt. Vergleich: Median und mittlere Hälfte der Quelldecks der gewählten Vergleichsgruppe.")));
 }
 // Listed combos of the commander against the deck: complete, or one card short. A count
 // over the source's list, never a rating; without a stored list the section says so.
 function comboLine(combo) {
-  return combo.cards.map((name) => name === combo.missing ? `[fehlt: ${name}]` : name).join(" + ");
+  return combo.cards.map((name) => name === combo.missing ? `[missing: ${name}]` : name).join(" + ");
 }
 function renderCombos(body) {
   const combos = state.combos;
-  body.append(h("h3", {}, "Kombos im Deck"));
+  body.append(h("h3", {}, buildCopy("Combos in deck", "Kombos im Deck")));
   if (combos && !(combos.commanders || []).length) {
-    body.append(h("p", { class: "muted", id: "combos-empty" }, "Kein Commander gewählt. Die Kombo-Liste gehört zu einem Commander."));
+    body.append(h("p", { class: "muted", id: "combos-empty" }, buildCopy("Choose a commander. The combo list belongs to a specific commander.", "Kein Commander gewählt. Die Kombo-Liste gehört zu einem Commander.")));
     return;
   }
   const poolShells = (combos && combos.pool_shells) || [];
   const tplSlots = (combos && combos.template_slots) || [];
   if (!combos || (!combos.listed && !poolShells.length && !tplSlots.length)) {
-    body.append(h("p", { class: "muted", id: "combos-empty" }, "Für diesen Commander ist keine Kombo-Liste gespeichert. Das heißt nicht, dass das Deck keine Kombos hat."));
+    body.append(h("p", { class: "muted", id: "combos-empty" }, buildCopy("No combo list is stored for this commander. This does not mean the deck has no combos.", "Für diesen Commander ist keine Kombo-Liste gespeichert. Das heißt nicht, dass das Deck keine Kombos hat.")));
     return;
   }
   const names = poolNames();
@@ -1460,23 +1479,23 @@ function renderCombos(body) {
     const known = combo.missing ? names.has(combo.missing.toLowerCase()) : null;
     const card = known ? state.pool.find((item) => item.name.toLowerCase() === combo.missing.toLowerCase()) : null;
     const where = combo.missing === undefined ? null
-      : !known ? "nicht in deiner Sammlung"
-      : card && card.available > 0 ? "im Pool, frei" : "im Pool, keine freie Kopie";
+      : !known ? buildCopy("not in your collection", "nicht in deiner Sammlung")
+      : card && card.available > 0 ? buildCopy("in pool, available", "im Pool, frei") : buildCopy("in pool, no available copy", "im Pool, keine freie Kopie");
     return h("tr", {},
-      h("td", {}, comboLine(combo), where === null ? null : h("div", { class: "muted" }, `Fehlende Karte: ${where}`)),
+      h("td", {}, comboLine(combo), where === null ? null : h("div", { class: "muted" }, `${buildCopy("Missing card: ", "Fehlende Karte: ")}${where}`)),
       h("td", { class: "num" }, StudioUI.num(combo.num_decks, 0)),
-      h("td", {}, card && card.available > 0 && !qty(card.card_id) ? h("button", { class: "small", type: "button", title: `${card.name} ins Deck nehmen`, onclick: () => add(card) }, "+") : null));
+      h("td", {}, card && card.available > 0 && !qty(card.card_id) ? h("button", { class: "small", type: "button", title: `${card.name}${buildCopy(": add to deck", " ins Deck nehmen")}`, onclick: () => add(card) }, "+") : null));
   };
   const compCands = (combos && combos.completion_candidates) || [];
   if (compCands.length) {
     body.append(
-      h("h4", {}, `Kombo-Vervollständiger (${StudioUI.num(compCands.length, 0)} freie Pool-Karten ergänzen 1-Karten-Lücken)`),
+      h("h4", {}, `${buildCopy("Combo completion (", "Kombo-Vervollständiger (")}${StudioUI.num(compCands.length, 0)}${buildCopy(" free pool cards fill one-card gaps)", " freie Pool-Karten ergänzen 1-Karten-Lücken)")}`),
       h("div", { class: "table-wrap" }, h("table", { id: "combos-completion-assistant" },
         h("thead", {}, h("tr", {},
-          h("th", {}, "Freie Pool-Karte"),
-          h("th", { class: "num" }, "Ergänzte Kombos"),
-          h("th", { class: "num" }, "Ergänzte Shells"),
-          h("th", { class: "num" }, "Max. Spellbook-Decks"),
+          h("th", {}, buildCopy("Available pool card", "Freie Pool-Karte")),
+          h("th", { class: "num" }, buildCopy("Combos completed", "Ergänzte Kombos")),
+          h("th", { class: "num" }, buildCopy("Shells completed", "Ergänzte Shells")),
+          h("th", { class: "num" }, buildCopy("Max. Spellbook decks", "Max. Spellbook-Decks")),
           h("th", {}, ""))),
         h("tbody", {}, compCands.slice(0, 15).map((cand) => {
           const pCard = state.byId.get(cand.card_id);
@@ -1490,9 +1509,9 @@ function renderCombos(body) {
     );
   }
   if (combos.listed) {
-    body.append(h("p", {}, `${StudioUI.num(combos.complete.length, 0)} von ${StudioUI.num(combos.listed, 0)} gelisteten Kombos sind vollständig im Deck, bei ${StudioUI.num(combos.one_missing.length, 0)} fehlt genau eine Karte.`));
+    body.append(h("p", {}, `${StudioUI.num(combos.complete.length, 0)} of ${StudioUI.num(combos.listed, 0)} listed combos are complete in the deck, and ${StudioUI.num(combos.one_missing.length, 0)} are missing exactly one card.`));
     if (combos.complete.length) {
-      body.append(h("div", { class: "table-wrap" }, h("table", { id: "combos-complete" }, h("thead", {}, h("tr", {}, h("th", {}, "Vollständig im Deck"), h("th", { class: "num" }, "Commander Spellbook global (alle Commander)"), h("th", {}, ""))), h("tbody", {}, combos.complete.map(row)))));
+      body.append(h("div", { class: "table-wrap" }, h("table", { id: "combos-complete" }, h("thead", {}, h("tr", {}, h("th", {}, "Complete in deck"), h("th", { class: "num" }, "Commander Spellbook global (all commanders)"), h("th", {}, ""))), h("tbody", {}, combos.complete.map(row)))));
     }
     if (combos.one_missing.length) {
       const inPool = [];
@@ -1509,45 +1528,45 @@ function renderCombos(body) {
         return fa - fb || b.num_decks - a.num_decks;
       });
       if (inPool.length) {
-        body.append(h("div", { class: "table-wrap" }, h("table", { id: "combos-missing" }, h("thead", {}, h("tr", {}, h("th", {}, "Es fehlt genau eine Karte (in deiner Sammlung)"), h("th", { class: "num" }, "Commander Spellbook global (alle Commander)"), h("th", {}, ""))), h("tbody", {}, inPool.map(row)))));
+        body.append(h("div", { class: "table-wrap" }, h("table", { id: "combos-missing" }, h("thead", {}, h("tr", {}, h("th", {}, "Exactly one card missing (in your collection)"), h("th", { class: "num" }, "Commander Spellbook global (all commanders)"), h("th", {}, ""))), h("tbody", {}, inPool.map(row)))));
       }
       if (outsidePool.length) {
         body.append(h("details", { id: "combos-missing-unowned" },
-          h("summary", {}, `Fehlende Karte nicht in deiner Sammlung (${StudioUI.num(outsidePool.length, 0)} Kombos)`),
-          h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Es fehlt genau eine Karte (nicht in deiner Sammlung)"), h("th", { class: "num" }, "Commander Spellbook global (alle Commander)"), h("th", {}, ""))), h("tbody", {}, outsidePool.map(row))))));
+          h("summary", {}, `Missing card is not in your collection (${StudioUI.num(outsidePool.length, 0)} combos)`),
+          h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Exactly one card missing (not in your collection)"), h("th", { class: "num" }, "Commander Spellbook global (all commanders)"), h("th", {}, ""))), h("tbody", {}, outsidePool.map(row))))));
       }
     }
     const sources = combos.sources || [];
-    body.append(h("p", { class: "note", id: "combos-source" }, sources.length ? `Quelle der Kombo-Liste: ${sources.map((item) => item.title + (item.snapshot_date ? ` (Stand ${item.snapshot_date})` : ` (eingelesen ${item.imported_at.slice(0, 10)})`)).join("; ")}.` : "Quelle der Kombo-Liste: nicht bekannt."));
-    body.append(h("p", { class: "note" }, combos.meaning));
+    body.append(h("p", { class: "note", id: "combos-source" }, sources.length ? `Combo list source: ${sources.map((item) => item.title + (item.snapshot_date ? ` (as of ${item.snapshot_date})` : ` (imported ${item.imported_at.slice(0, 10)})`)).join("; ")}.` : "Combo list source: unknown."));
+    body.append(h("p", { class: "note" }, buildServerText(combos.meaning)));
   }
   if (poolShells.length) {
-    body.append(h("h4", {}, `Spellbook Pool-Shells (${StudioUI.num(poolShells.length, 0)} vollständig im legalen Pool)`),
+    body.append(h("h4", {}, `${buildCopy("Spellbook pool shells (", "Spellbook Pool-Shells (")}${StudioUI.num(poolShells.length, 0)}${buildCopy(" complete in the legal pool)", " vollständig im legalen Pool)")}`),
       h("div", { class: "table-wrap" }, h("table", { id: "combos-pool-shells" },
-        h("thead", {}, h("tr", {}, h("th", {}, "Shell / Karten"), h("th", {}, "Status im Deck"), h("th", {}, "Ergebnis"))),
+        h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Shell / cards", "Shell / Karten")), h("th", {}, buildCopy("Deck status", "Status im Deck")), h("th", {}, buildCopy("Result", "Ergebnis")))),
         h("tbody", {}, poolShells.map((sh) => h("tr", {},
           h("td", {}, `#${sh.shell_id}: ${(sh.uses || []).join(" + ")}`),
-          h("td", {}, sh.complete_in_deck ? h("span", { class: "pill good" }, "vollständig")
+          h("td", {}, sh.complete_in_deck ? h("span", { class: "pill good" }, buildCopy("complete", "vollständig"))
             : (sh.missing_from_deck || []).map((name) => {
               const info = (sh.available_missing || {})[name];
               const card = info && info.card_id ? state.byId.get(info.card_id) : null;
-              return h("span", { class: "inline-item mr-2" }, `fehlt: ${name}`, card && info.available > 0 && !qty(card.card_id) ? h("button", { type: "button", class: "small ml-1", onclick: () => add(card) }, "+") : null);
+              return h("span", { class: "inline-item mr-2" }, `${buildCopy("missing: ", "fehlt: ")}${name}`, card && info.available > 0 && !qty(card.card_id) ? h("button", { type: "button", class: "small ml-1", onclick: () => add(card) }, "+") : null);
             })),
           h("td", {}, (sh.produces || []).slice(0, 3).join("; ") || "–")))))));
   }
   if (tplSlots.length) {
     const shownTpl = tplSlots.slice(0, 30);
-    const formatN = (obj) => obj && obj.hits !== null && obj.hits !== undefined ? `${StudioUI.num(obj.hits, 0)}/${StudioUI.num(obj.total, 0)}` : `unbekannt (N=${obj && obj.total !== undefined ? StudioUI.num(obj.total, 0) : "?"})`;
+    const formatN = (obj) => obj && obj.hits !== null && obj.hits !== undefined ? `${StudioUI.num(obj.hits, 0)}/${StudioUI.num(obj.total, 0)}` : `${buildCopy("unknown (N=", "unbekannt (N=")}${obj && obj.total !== undefined ? StudioUI.num(obj.total, 0) : "?"})`;
     const tplRows = [];
     for (const sh of shownTpl) {
       for (const slot of sh.slots || []) {
-        const concrete = (sh.uses || []).map((u) => (sh.in_deck || []).includes(u) ? u : `[fehlt: ${u}]`).join(" + ");
+        const concrete = (sh.uses || []).map((u) => (sh.in_deck || []).includes(u) ? u : `[missing: ${u}]`).join(" + ");
         const statusEl = slot.status === "UNKNOWN"
-          ? h("span", { class: "pill warn", title: slot.reason || "Query offline nicht auswertbar" }, "Erfüllung unbekannt")
-          : slot.fulfilled_in_deck ? h("span", { class: "pill good", title: slot.partially_checked ? "Commander-/Zonen-Bedingung nicht geprüft" : "" }, slot.partially_checked ? "im Deck erfüllt (nur Kartentext-Abfrage geprüft)" : "im Deck erfüllt")
-          : h("span", { class: "pill" }, `im Deck < ${StudioUI.num(slot.quantity, 0)}`);
+          ? h("span", { class: "pill warn", title: slot.reason || buildCopy("Query cannot be evaluated offline", "Query offline nicht auswertbar") }, buildCopy("Fulfillment unknown", "Erfüllung unbekannt"))
+          : slot.fulfilled_in_deck ? h("span", { class: "pill good", title: slot.partially_checked ? buildCopy("Commander or zone condition not checked", "Commander-/Zonen-Bedingung nicht geprüft") : "" }, slot.partially_checked ? buildCopy("Met in deck (only the text query was checked)", "im Deck erfüllt (nur Kartentext-Abfrage geprüft)") : buildCopy("Met in deck", "im Deck erfüllt"))
+          : h("span", { class: "pill" }, `${buildCopy("In deck < ", "im Deck < ")}${StudioUI.num(slot.quantity, 0)}`);
         const matchesEl = slot.status === "OK" && slot.matches_in_pool && slot.matches_in_pool.length
-          ? h("details", {}, h("summary", {}, `${StudioUI.num(slot.matches_in_pool_total, 0)} Treffer im Pool`),
+          ? h("details", {}, h("summary", {}, `${StudioUI.num(slot.matches_in_pool_total, 0)}${buildCopy(" pool matches", " Treffer im Pool")}`),
             h("div", {}, slot.matches_in_pool.slice(0, 10).map((m) => {
               const card = state.byId.get(m.card_id);
               return h("span", { class: "inline-item mr-2" },
@@ -1564,14 +1583,120 @@ function renderCombos(body) {
           h("td", { class: "num" }, formatN(slot.collection))));
       }
     }
-    body.append(h("h4", {}, `Kombo-Template-Slots (#1417 · ${StudioUI.num(tplSlots.length, 0)} Shells im Pool)`),
+    body.append(h("h4", {}, `${buildCopy("Combo template slots (#1417 · ", "Kombo-Template-Slots (#1417 · ")}${StudioUI.num(tplSlots.length, 0)}${buildCopy(" shells in the pool)", " Shells im Pool)")}`),
       h("div", { class: "table-wrap" }, h("table", { id: "combos-template-slots" },
-        h("thead", {}, h("tr", {}, h("th", {}, "Shell & Template-Slot"), h("th", {}, "Status & Treffer"), h("th", { class: "num" }, "Deck (n/N)"), h("th", { class: "num" }, "Pool (n/N)"), h("th", { class: "num" }, "Sammlung (n/N)"))),
+        h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Shell and template slot", "Shell & Template-Slot")), h("th", {}, buildCopy("Status and matches", "Status & Treffer")), h("th", { class: "num" }, "Deck (n/N)"), h("th", { class: "num" }, "Pool (n/N)"), h("th", { class: "num" }, buildCopy("Collection (n/N)", "Sammlung (n/N)")))),
         h("tbody", {}, tplRows))),
-      h("p", { class: "note" }, "Offline-Auswertung der Template-Queries gegen gespeicherte Kartendaten. Fehlende oder nicht unterstützte Query-Operatoren werden ausdrücklich als „Erfüllung unbekannt“ ausgewiesen (nie als 0)."));
+      h("p", { class: "note" }, buildCopy("Template queries are evaluated offline against stored card data. Missing or unsupported query operators are shown as “Fulfillment unknown,” never as zero.", "Offline-Auswertung der Template-Queries gegen gespeicherte Kartendaten. Fehlende oder nicht unterstützte Query-Operatoren werden ausdrücklich als „Erfüllung unbekannt“ ausgewiesen (nie als 0).")));
   }
 }
-const ENGINE_STATUS = { PASS: ["good", "bestanden"], FAIL: ["bad", "nicht bestanden"], UNKNOWN: ["warn", "nicht geprüft"] };
+// Display-only translations of the BUILD API's legacy copy. Keep the structured
+// statuses, diagnostics, deck names, card names, and stored user text unchanged.
+const BUILD_SERVER_COPY = {
+  "Stand gespeichert; der Entwurf konnte nicht verworfen werden. Verwirf ihn bitte von Hand oder lade neu.": "Revision saved, but the draft could not be discarded. Discard it manually or reload.",
+  "Die Engine würde dieses Deck nicht annehmen": "The engine would not accept this deck",
+  "nicht geprüft: Voraussetzung nicht erfüllt": "Not checked: prerequisite not met",
+  "nicht geprüft: Deck-Aufbau nicht prüfbar": "Not checked: deck construction could not be checked",
+  "nicht geprüft: Engine nicht bereitgestellt": "Not checked: engine not set up",
+  "nicht geprüft: Kartenliste der Engine nicht lesbar": "Not checked: engine card list unavailable",
+  "Die Prüfung der Engine findet nichts": "No issues found in the engine check",
+  "Das Deck hat keinen Commander.": "The deck has no commander.",
+  "Das Deck hat mehr als zwei Commander.": "The deck has more than two commanders.",
+  "Der Startbefehl der Engine ist nicht lesbar.": "The engine launch command cannot be read.",
+  "Java ist nicht installiert (Java 17 oder neuer).": "Java is not installed (Java 17 or newer).",
+  "Die Java-Version ist nicht lesbar.": "The Java version cannot be read.",
+  "Die Prüfsumme passt nicht zum Inhalt.": "The checksum does not match the deck contents.",
+  "Eine Karte außer Standardländern ist mehrfach im Deck.": "A card other than a basic land appears more than once in the deck.",
+  "Mindestens eine Karte liegt außerhalb der Farbidentität des Commanders.": "At least one card is outside the commander’s color identity.",
+  "Für mindestens eine Karte kennt der Spielstarter keine Farbidentität.": "The game launcher has no color identity for at least one card.",
+  "Das Deck hat nicht genau 100 Karten; die Prüfung des Starters ist nicht möglich.": "The deck does not have exactly 100 cards, so the launcher cannot check it.",
+  "Der Spielstarter lehnt das Deck ab.": "The game launcher rejects the deck.",
+  "Geprüft wird, was der Spielstarter vor einer Partie prüft: Prüfsumme, Einzelkarten-Regel und Farbidentität sowie die Karten, die die Engine nicht laden kann. Es wird keine Partie gestartet. Den Deck-Import selbst macht XMage erst beim Spielstart. „Bestanden“ gilt nur, wenn alle drei Teile wirklich gelaufen sind und nichts fanden: der Deck-Aufbau, die Kartenliste und eine vorhandene Engine.": "This checks what the game launcher checks before a game: the checksum, singleton rule, color identity, and cards the engine cannot load. No game starts. XMage imports the deck only when a game starts. A pass requires all three checks to run without issues: deck construction, the card list, and whether an engine is set up.",
+  "1 oder 2 Commander sind erforderlich": "One or two commanders are required",
+  "Mindestens 1 Strategie-Paket ist erforderlich": "At least one strategy package is required",
+  "gespeichertes Universum": "saved deck universe",
+  "im Deck": "In deck",
+  "im Pool (frei)": "In pool (available)",
+  "im Pool (0 frei)": "In pool (0 available)",
+  "nicht in Sammlung": "Not in collection",
+  "Fetchländer": "Fetch lands",
+  "Zweifarbige Suchländer für Standardland-Typen": "Two-color fetch lands that search for basic land types",
+  "Shockländer": "Shock lands",
+  "Zweifarbige Länder mit zwei Standardland-Typen (2 Lebenspunkte für ungetappt)": "Two-color lands with two basic land types (pay 2 life to enter untapped)",
+  "ABUR-Dualländer": "ABUR dual lands",
+  "Klassische zweifarbige Länder mit zwei Standardland-Typen ohne Nachteil": "Classic two-color lands with two basic land types and no drawback",
+  "Battlebond-/Zuschauerländer": "Battlebond lands",
+  "Zweifarbige Länder, die ab zwei oder mehr Gegnern ungetappt ins Spiel kommen": "Two-color lands that enter untapped with two or more opponents",
+  "Slowländer": "Slow lands",
+  "Zweifarbige Länder, die ab zwei anderen Ländern ungetappt ins Spiel kommen": "Two-color lands that enter untapped with two or more other lands",
+  "Fastländer": "Fast lands",
+  "Zweifarbige Länder, die bei höchstens zwei anderen Ländern ungetappt ins Spiel kommen": "Two-color lands that enter untapped with no more than two other lands",
+  "Painländer": "Pain lands",
+  "Zweifarbige Länder für farbloses Mana oder farbiges Mana gegen 1 Lebenspunkt": "Two-color lands that produce colorless mana or colored mana for 1 life",
+  "Checkländer": "Check lands",
+  "Zweifarbige Länder, die bei passendem Standardland-Typ ungetappt ins Spiel kommen": "Two-color lands that enter untapped with a matching basic land type",
+  "Filterländer (Shadowmoor/Eventide)": "Filter lands (Shadowmoor/Eventide)",
+  "Zweifarbige Hybrid-Filterländer": "Two-color hybrid filter lands",
+  "Pathway-Länder (MDFC)": "Pathways (MDFCs)",
+  "Modale doppelseitige Einzelfarbländer": "Modal double-faced lands with one color per face",
+  "Horizon-Länder": "Horizon lands",
+  "Zweifarbige Länder mit Lebenspunkt-Bezahlung und Kartenzieh-Opferfähigkeit": "Two-color lands with a life payment and an ability to sacrifice the land to draw a card",
+  "Surveil-Länder": "Surveil lands",
+  "Zweifarbige Länder mit zwei Standardland-Typen und Überwachen 1 beim Eintritt": "Two-color lands with two basic land types and surveil 1 on entry",
+  "Triome / Dreifarbländer": "Triomes / three-color lands",
+  "Dreifarbige Länder mit drei Standardland-Typen und Umwandlung (Ikoria & New Capenna)": "Three-color lands with three basic land types and cycling (Ikoria and New Capenna)",
+  "Verge-Länder": "Verge lands",
+  "Zweifarbige Länder mit einer Grundfarbe und bedingter Zweitfarbe über Standardland-Typen": "Two-color lands with one unconditional color and a second color conditional on a basic land type",
+  "Rechenannahme, kein Regelurteil: ein Suchland zählt in „mit Suchland“ als Quelle jeder Farbe, die ein zu seiner Suche passendes Land im Deck direkt erzeugt (passend nach Typzeile: Standard-Obertyp und Standardland-Typen, nie nach Namen), und im gemeinsamen Ereignis wie ein mehrfarbiges Land als ein Land. Angenommen wird, dass ein passendes Land noch in der Bibliothek liegt. Nicht abgebildet: getappter Eintritt, Lebenspunkte (Fetchländer), Aktivierungskosten (etwa {1} der Panoramen) und dass manche Suchländer zwei Länder holen. Ländersuche durch Zauber (Rampe) ist nicht Teil der Zählung.": "Calculation assumption, not a rules ruling: under “Via fetch lands,” a fetch land counts as a source for each color a matching land can directly produce and counts as one land in the combined calculation. Matches use the type line (basic supertype and basic land types), not names. A matching land is assumed to remain in the library. Entering tapped, life payments, activation costs (such as {1} for Panoramas), and searches for two lands are not modeled. Land-search spells (ramp) are not counted.",
+  "Vergleich mit der Kombo-Liste der Quelle für diesen Commander. Gezählt wird nur, was die Quelle listet; eine nicht gelistete Kombo ist hier unbekannt. Die Deckzahl ist die Zahl der Decks, in denen die Quelle die Kombo gezählt hat. Keine Bewertung.": "Comparison with the source’s combo list for this commander. Only listed combos are counted; an unlisted combo is unknown here. The deck count is the number of decks in which the source counted the combo. This is not a rating.",
+  "Karte nicht im lokalen Store gefunden": "Card not found in the local store",
+  "Kein Oracle-Text im lokalen Scryfall-Snapshot hinterlegt": "No Oracle text stored in the local Scryfall snapshot",
+  "Oracle-Text erwähnt Token-Erzeugung, aber keine Token-Verknüpfung (all_parts) im lokalen Scryfall-Snapshot": "Oracle text mentions token creation, but the local Scryfall snapshot has no token link (all_parts)",
+  "Häufigkeit unbekannt": "Usage unknown",
+  "globaler Anteil unbekannt": "Global share unknown",
+};
+const BUILD_SERVER_PATTERNS = [
+  [/^Das Deck hat (\d+) statt 100 Karten\.$/, "The deck has $1 cards instead of 100."],
+  [/^Das Startprogramm der Engine ist nicht vorhanden: (.+)$/, "Engine launcher not found: $1"],
+  [/^Die Engine-Datei (?:fehlt|ist nicht vorhanden): (.+)$/, "Engine file not found: $1"],
+  [/^Java ist zu alt: Version (\d+), nötig ist (\d+)\.$/, "Java $1 is installed; Java $2 or newer is required."],
+  [/^Teilmenge: nur Decks mit (.+) \((\d+) Decks durch den Kartenfilter ausgeschlossen\)$/, "Subset: only decks with $1 ($2 decks excluded by the card filter)"],
+  [/^(\d+) lokale Decklisten \(mindestens (\d+) nötig\)$/, "$1 local deck lists (at least $2 required)"],
+  [/^gezählte Decklisten passend zum Bracket-Signal \((.+)\), größter Nenner$/, "counted deck lists matching the bracket signal ($1), with the largest denominator"],
+  [/^gezählte Decklisten mit dem größten Nenner \(kein Universum zum Bracket-Signal\)$/, "counted deck lists with the largest denominator (no universe matches the bracket signal)"],
+  [/^zu dünn: (\d+) von (\d+) Decks \(Minimum (\d+)\)$/, "Small sample: $1 of $2 decks (minimum $3)"],
+  [/^Deterministisch, in dieser Reihenfolge: \(1\) bekannter Wert vor unbekanntem; \(2\) (Lift|Anzahl Quelldecks) in der gewählten Gruppe, (absteigend|aufsteigend); \(3\) mehr gemeinsame Rollen; \(4\) kleinerer Mana-Wert-Abstand zur Zielkarte; \(5\) Name; \(6\) Karten-ID\. Markierungen, die Spalten all\/tuned und frühere Revisionen ändern die Reihenfolge nicht\.$/,
+    (match, metric, direction) => `Sort order: (1) known values before unknown; (2) ${metric === "Lift" ? "lift" : "source deck count"} in the selected cohort, ${direction === "absteigend" ? "descending" : "ascending"}; (3) more shared roles; (4) mana value closer to the target card; (5) name; (6) card ID. Marks, the all/tuned columns, and prior revisions do not affect the order.`],
+];
+function buildServerText(text) {
+  if (!text) return "";
+  if (Object.hasOwn(BUILD_SERVER_COPY, text)) return BUILD_SERVER_COPY[text];
+  for (const [pattern, english] of BUILD_SERVER_PATTERNS) {
+    if (pattern.test(text)) return text.replace(pattern, english);
+  }
+  return text;
+}
+const BUILD_ISSUE_PATTERNS = {
+  deck_size: [/^(\d+) Karten \(ein Commander-Deck hat (\d+)\)$/, "$1 cards (a Commander deck has $2)"],
+  commander_type: [/^(.+): Typzeile ist nicht legendär; die Commander-Eignung entscheidet der Regelkern$/, "$1: type line is not legendary; the rules engine decides commander eligibility"],
+  color_identity: [/^(.+): außerhalb der Farbidentität des Commanders$/, "$1: outside the commander’s color identity"],
+  singleton: [/^(.+): (\d+) Kopien im Deck$/, "$1: $2 copies in the deck"],
+  legality_unknown: [/^(.+): Commander-Legalität unbekannt$/, "$1: Commander legality unknown"],
+  not_legal: [/^(.+): in Commander nicht legal$/, "$1: not legal in Commander"],
+  not_owned: [/^(.+): nicht in deiner Sammlung$/, "$1: not in your collection"],
+  not_available: [/^(.+): (\d+) benötigt, (\d+) frei(?: \((\d+) reserviert\))?$/, (match, name, needed, available, reserved) => `${name}: ${needed} needed, ${available} available${reserved ? ` (${reserved} reserved)` : ""}`],
+  core_module_count: [/^(\d+) Kern-Module gewählt \(genau 1 Kern-Modul ist erforderlich\)$/, "$1 core modules selected (exactly one is required)"],
+  duplicate_across_modules: [/^(.+): mehrfach in Modulen \((.+)\) — Kollision wird nicht still zusammengeführt$/, "$1: appears in multiple modules ($2) — overlapping cards are not merged silently"],
+};
+function buildIssueText(issue) {
+  const match = /^(.*) \[Modul: (.*)\]$/s.exec(issue.message);
+  const main = match ? match[1] : issue.message;
+  const entry = Object.hasOwn(BUILD_ISSUE_PATTERNS, issue.code) ? BUILD_ISSUE_PATTERNS[issue.code] : null;
+  const sentence = entry && entry[0].test(main) ? main.replace(...entry) : buildServerText(main);
+  return match ? `${sentence} [Module: ${match[2]}]` : sentence;
+}
+
+const ENGINE_STATUS = { PASS: ["good", buildCopy("passed", "bestanden")], FAIL: ["bad", buildCopy("failed", "nicht bestanden")], UNKNOWN: ["warn", buildCopy("not checked", "nicht geprüft")] };
 async function runEngineCheck() {
   const seq = state.changeSeq;
   state.engineCheck = { busy: true };
@@ -1584,65 +1709,65 @@ async function runEngineCheck() {
 }
 function renderEngineCheck(body) {
   const check = state.engineCheck;
-  const box = h("section", { id: "engine-check" }, h("h3", {}, "Prüfung durch die Engine"));
+  const box = h("section", { id: "engine-check" }, h("h3", {}, buildCopy("Engine check", "Prüfung durch die Engine")));
   body.append(box);
-  box.append(h("button", { type: "button", id: "engine-check-run", disabled: !!(check && check.busy), onclick: runEngineCheck }, check && check.busy ? "Wird geprüft ..." : "Gegen die Engine-Kartenliste prüfen"));
+  box.append(h("button", { type: "button", id: "engine-check-run", disabled: !!(check && check.busy), onclick: runEngineCheck }, check && check.busy ? buildCopy("Checking …", "Wird geprüft ...") : buildCopy("Check against engine card list", "Gegen die Engine-Kartenliste prüfen")));
   if (!check || check.busy) {
-    box.append(h("p", { class: "note" }, "Prüft vor einer Partie, was der Spielstarter prüft, und gleicht das Deck mit der gespeicherten Kartenliste der Engine ab (keine Live-Abfrage der Engine; Java und Bridge-Datei werden auf Vorhandensein geprüft). Den Deck-Import selbst macht die Engine erst beim Spielstart. Es wird keine Partie gestartet."));
+    box.append(h("p", { class: "note" }, buildCopy("Checks the same deck requirements as the game launcher, compares the deck with the stored engine card list, and checks for Java and the bridge file. It does not query the live engine or start a game. The engine imports the deck only when a game starts.", "Prüft vor einer Partie, was der Spielstarter prüft, und gleicht das Deck mit der gespeicherten Kartenliste der Engine ab (keine Live-Abfrage der Engine; Java und Bridge-Datei werden auf Vorhandensein geprüft). Den Deck-Import selbst macht die Engine erst beim Spielstart. Es wird keine Partie gestartet.")));
     return;
   }
   const result = check.result;
-  const [tone, word] = ENGINE_STATUS[result.status] || ["warn", "nicht geprüft"];
-  box.append(h("p", { class: "pill " + tone, id: "engine-check-status" }, result.status === "UNKNOWN" ? result.headline : `${word}: ${result.headline}`));
-  if (check.seq !== state.changeSeq) box.append(h("p", { class: "note", id: "engine-check-stale" }, "Das Deck wurde seit dieser Prüfung geändert. Bitte noch einmal prüfen."));
-  if (!result.engine_ready) box.append(h("p", { class: "note" }, `Die Engine ist auf diesem Rechner nicht bereitgestellt. Ein Deck ohne Befund gilt dann nicht als geprüft. ${result.engine_reason || ""}`));
+  const [tone, word] = ENGINE_STATUS[result.status] || ["warn", buildCopy("not checked", "nicht geprüft")];
+  box.append(h("p", { class: "pill " + tone, id: "engine-check-status" }, result.status === "UNKNOWN" ? buildServerText(result.headline) : `${word}: ${buildServerText(result.headline)}`));
+  if (check.seq !== state.changeSeq) box.append(h("p", { class: "note", id: "engine-check-stale" }, buildCopy("The deck changed after this check. Run it again.", "Das Deck wurde seit dieser Prüfung geändert. Bitte noch einmal prüfen.")));
+  if (!result.engine_ready) box.append(h("p", { class: "note" }, `The engine is not set up on this computer. A deck without reported issues has not been verified. ${buildServerText(result.engine_reason)}`));
   const construction = result.construction;
-  if (result.precondition_failures.length) box.append(h("div", { class: "issue error", id: "engine-check-preconditions" }, h("b", {}, "Voraussetzung nicht erfüllt"), h("div", {}, result.precondition_failures.join(" ")), h("div", {}, "Der Spielstarter kann dieses Deck nicht prüfen, solange das so ist.")));
-  if (construction.status === "FAIL") box.append(h("div", { class: "issue error" }, h("b", {}, "Deck-Aufbau"), h("div", {}, construction.text)));
-  else if (construction.status === "NOT_CHECKED") { if (!result.precondition_failures.length) box.append(h("div", { class: "issue warning" }, h("b", {}, "Deck-Aufbau nicht geprüft"), h("div", {}, construction.text))); }
-  else box.append(h("p", {}, "Deck-Aufbau (Prüfsumme, Einzelkarten, Farbidentität): ohne Befund."));
-  if (!result.cards_consulted) box.append(h("div", { class: "issue warning" }, h("b", {}, "Kartenliste der Engine nicht lesbar"), h("div", {}, "Welche Karten die Engine nicht laden kann, ist unbekannt.")));
-  if (result.unsupported_by_engine.length) box.append(h("div", { class: "issue error" }, h("b", {}, "Die Engine kann diese Karten nicht laden"), h("div", {}, result.unsupported_by_engine.join(", "))));
-  if (result.unknown_to_pilots.length) box.append(h("div", { class: "issue error" }, h("b", {}, "Dem Kartenwissen der Spieler-KI fehlen diese Karten"), h("div", {}, result.unknown_to_pilots.join(", "))));
-  box.append(h("p", { class: "note" }, result.meaning));
+  if (result.precondition_failures.length) box.append(h("div", { class: "issue error", id: "engine-check-preconditions" }, h("b", {}, "Prerequisite not met"), h("div", {}, result.precondition_failures.map(buildServerText).join(" ")), h("div", {}, "The game launcher cannot check this deck until this is resolved.")));
+  if (construction.status === "FAIL") box.append(h("div", { class: "issue error" }, h("b", {}, "Deck construction"), h("div", {}, buildServerText(construction.text))));
+  else if (construction.status === "NOT_CHECKED") { if (!result.precondition_failures.length) box.append(h("div", { class: "issue warning" }, h("b", {}, "Deck construction not checked"), h("div", {}, buildServerText(construction.text)))); }
+  else box.append(h("p", {}, "Deck construction (checksum, singleton, color identity): no issues found."));
+  if (!result.cards_consulted) box.append(h("div", { class: "issue warning" }, h("b", {}, buildCopy("Engine card list unavailable", "Kartenliste der Engine nicht lesbar")), h("div", {}, buildCopy("It is unknown which cards the engine cannot load.", "Welche Karten die Engine nicht laden kann, ist unbekannt."))));
+  if (result.unsupported_by_engine.length) box.append(h("div", { class: "issue error" }, h("b", {}, buildCopy("The engine cannot load these cards", "Die Engine kann diese Karten nicht laden")), h("div", {}, result.unsupported_by_engine.join(", "))));
+  if (result.unknown_to_pilots.length) box.append(h("div", { class: "issue error" }, h("b", {}, buildCopy("The AI pilot’s card knowledge is missing these cards", "Dem Kartenwissen der Spieler-KI fehlen diese Karten")), h("div", {}, result.unknown_to_pilots.join(", "))));
+  box.append(h("p", { class: "note" }, buildServerText(result.meaning)));
 }
 function renderCheck(body) {
-  body.append(h("h3", {}, "Datenprüfung (gespeicherte Fakten)"));
-  if (!state.issues.length) { body.append(h("p", {}, "Die Datenprüfung findet nichts.")); }
+  body.append(h("h3", {}, buildCopy("Data check (stored facts)", "Datenprüfung (gespeicherte Fakten)")));
+  if (!state.issues.length) { body.append(h("p", {}, buildCopy("No issues found in the data check.", "Die Datenprüfung findet nichts."))); }
   for (const issue of state.issues) {
-    body.append(h("div", { class: "issue " + issue.severity }, h("b", {}, ISSUE_NAMES[issue.code] || issue.code), h("div", {}, issue.message)));
+    body.append(h("div", { class: "issue " + issue.severity }, h("b", {}, ISSUE_NAMES[issue.code] || issue.code), h("div", {}, buildIssueText(issue))));
   }
-  body.append(h("p", { class: "note" }, "Diese Prüfung liest gespeicherte Kartendaten: 100 Karten, Commander, Farbidentität, Einzelkarten-Regel, Legalität, Besitz und freie Kopien. Verbindlich für das Spiel ist erst die Prüfung durch die Regel-Engine."));
+  body.append(h("p", { class: "note" }, buildCopy("This check uses stored card data: 100 cards, commander, color identity, singleton rule, legality, ownership, and available copies. Only the rules engine’s check is authoritative for play.", "Diese Prüfung liest gespeicherte Kartendaten: 100 Karten, Commander, Farbidentität, Einzelkarten-Regel, Legalität, Besitz und freie Kopien. Verbindlich für das Spiel ist erst die Prüfung durch die Regel-Engine.")));
   renderEngineCheck(body);
   const currentCards = [...state.commanderIds.map((id) => state.byId.get(id)), ...deckCards()].filter(Boolean);
   const notReady = currentCards.filter((card) => card.sim_status && card.sim_status !== "OK");
-  body.append(h("h3", {}, "Simulator-Bereitschaft"));
+  body.append(h("h3", {}, buildCopy("Simulation readiness", "Simulator-Bereitschaft")));
   if (!notReady.length) {
-    body.append(h("p", {}, `Alle ${StudioUI.num(currentCards.length, 0)} eindeutigen Karten im aktuellen Deck haben XMage-Card-Facts und Pilot-Wissen (OK).`));
+    body.append(h("p", {}, `${buildCopy("All ", "Alle ")}${StudioUI.num(currentCards.length, 0)}${buildCopy(" unique cards in the current deck have XMage card facts and pilot knowledge (OK).", " eindeutigen Karten im aktuellen Deck haben XMage-Card-Facts und Pilot-Wissen (OK).")}`));
   } else {
-    body.append(h("p", {}, `${StudioUI.num(notReady.length, 0)} Karte(n) im aktuellen Deck sind im Simulator-Vorfilter noch nicht vollständig hinterlegt:`),
+    body.append(h("p", {}, `${StudioUI.num(notReady.length, 0)}${buildCopy(" cards in the current deck are not fully covered by the simulator prefilter:", " Karte(n) im aktuellen Deck sind im Simulator-Vorfilter noch nicht vollständig hinterlegt:")}`),
       h("div", {}, notReady.map((card) => h("div", { class: "issue warning" },
         h("b", { title: card.sim_status }, StudioUI.simStatusLabel(card.sim_status)),
         h("div", {}, `${card.name}: ${StudioUI.simStatusLabel(card.sim_status)}.`)))));
   }
 }
-function span(entry) { return entry ? `${StudioUI.numFlex(entry.median)} (${StudioUI.numFlex(entry.p25)} bis ${StudioUI.numFlex(entry.p75)})` : "unbekannt"; }
+function span(entry) { return entry ? `${StudioUI.numFlex(entry.median)} (${StudioUI.numFlex(entry.p25)}${buildCopy(" to ", " bis ")}${StudioUI.numFlex(entry.p75)})` : buildCopy("unknown", "unbekannt"); }
 function renderCompare(body) {
   body.append(deckFilterControl());
   const shape = state.shape || {};
   const visibleShapes = state.shapes.filter((row) => !isRedundantCohort(row.cohort));
-  const table = h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Gruppe"), h("th", { class: "num" }, "Decks"), h("th", { class: "num" }, "Länder"), h("th", { class: "num" }, "Kreaturen"), h("th", { class: "num" }, "Ø Manawert"))),
-    h("tbody", {}, h("tr", {}, h("td", {}, h("b", {}, "Dein Deck")), h("td", {}), h("td", { class: "num" }, shape.lands == null ? "" : StudioUI.num(shape.lands, 0)), h("td", { class: "num" }, shape.creatures == null ? "" : StudioUI.num(shape.creatures, 0)), h("td", { class: "num" }, shape.mana_value == null ? "" : StudioUI.num(shape.mana_value, 2))),
-      visibleShapes.map((row) => h("tr", { class: row.decks < state.small ? "low" : "" }, h("td", {}, cohortName(row.cohort)), h("td", { class: "num" }, row.decks_counted === row.decks ? StudioUI.num(row.decks, 0) : `${StudioUI.num(row.decks_counted, 0)} von ${StudioUI.num(row.decks, 0)}`),
+  const table = h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Cohort", "Gruppe")), h("th", { class: "num" }, "Decks"), h("th", { class: "num" }, buildCopy("Lands", "Länder")), h("th", { class: "num" }, buildCopy("Creatures", "Kreaturen")), h("th", { class: "num" }, buildCopy("Avg. mana value", "Ø Manawert")))),
+    h("tbody", {}, h("tr", {}, h("td", {}, h("b", {}, buildCopy("Your deck", "Dein Deck"))), h("td", {}), h("td", { class: "num" }, shape.lands == null ? "" : StudioUI.num(shape.lands, 0)), h("td", { class: "num" }, shape.creatures == null ? "" : StudioUI.num(shape.creatures, 0)), h("td", { class: "num" }, shape.mana_value == null ? "" : StudioUI.num(shape.mana_value, 2))),
+      visibleShapes.map((row) => h("tr", { class: row.decks < state.small ? "low" : "" }, h("td", {}, cohortName(row.cohort)), h("td", { class: "num" }, row.decks_counted === row.decks ? StudioUI.num(row.decks, 0) : `${StudioUI.num(row.decks_counted, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(row.decks, 0)}`),
         h("td", { class: "num" }, span(row.lands)), h("td", { class: "num" }, span(row.creatures)), h("td", { class: "num" }, span(row.mana_value)))))));
-  body.append(h("h3", {}, "Aufbau im Vergleich"), table, h("p", { class: "note" }, "Median und mittlere Hälfte der Quelldecks. Gelb: Gruppe mit weniger als 30 Decks, sehr unsicher. Länder nach Vorderseite gezählt."));
+  body.append(h("h3", {}, buildCopy("Deck composition compared", "Aufbau im Vergleich")), table, h("p", { class: "note" }, buildCopy("Median and middle half of the source decks. Yellow: fewer than 30 decks, high uncertainty. Lands are counted by front face.", "Median und mittlere Hälfte der Quelldecks. Gelb: Gruppe mit weniger als 30 Decks, sehr unsicher. Länder nach Vorderseite gezählt.")));
   const auditSlot = h("div", { id: "corpus-audit-slot" });
   body.append(auditSlot);
   if (typeof mountCorpusAudit === "function") mountCorpusAudit(auditSlot, { h, api, cohortName, commander: StudioCommander.current });
   const scope = activeScope();
   const counted = !scope && !state.subset && state.countedUniverse && !(state.cohorts[state.cohort] || 0);
   const name = (scope ? scope.label : counted ? countedName() : cohortName(state.cohort)) + (state.subset ? `, ${state.subset.info.label}` : "");
-  if (!sourceDecks()) { body.append(emptyDecks("Oft gespielt und selten gespielt")); return; }
+  if (!sourceDecks()) { body.append(emptyDecks(buildCopy("Often and rarely played", "Oft gespielt und selten gespielt"))); return; }
   // Only cards with a known count are ranked; a card without a count is not "rarely played".
   const candidates = state.pool.filter((card) => !qty(card.card_id) && !state.commanderIds.includes(card.card_id) && card.available > 0 && !card.excluded && !card.basic && displayFreq(card).hits !== null && displayFreq(card).hits > 0)
     .sort((a, b) => displayFreq(b).hits - displayFreq(a).hits || a.name.localeCompare(b.name)).slice(0, 20);
@@ -1661,10 +1786,10 @@ function renderCompare(body) {
     return h("div", { class: "row" }, label, h("span", { class: "muted" }, displayFreqText(card)),
       withAdd ? h("button", { class: "small", type: "button", onclick: () => add(card) }, "+") : h("button", { class: "small", type: "button", onclick: () => remove(card) }, "−"));
   }));
-  body.append(h("h3", {}, `Oft gespielt (${name}), frei in deiner Sammlung, nicht im Deck`), candidates.length ? listing(candidates, true) : h("p", { class: "muted" }, "Keine freie Karte mit bekannter Häufigkeit."),
-    h("h3", {}, `Im Deck, selten gespielt (${name})`), listing(rare, false),
-    h("p", { class: "note" }, "Häufigkeit sagt, was andere spielen, nicht, was stärker ist. Unbekannte Werte stehen am Ende der Liste „selten gespielt“: unbekannt ist nicht selten."),
-    ...(state.universeInfo && state.universeInfo.subset_note ? [h("p", { class: "note" }, state.universeInfo.subset_note)] : []));
+  body.append(h("h3", {}, `Often played (${name}), available in your collection, not in the deck`), candidates.length ? listing(candidates, true) : h("p", { class: "muted" }, "No available cards with known usage."),
+    h("h3", {}, `In deck, rarely played (${name})`), listing(rare, false),
+    h("p", { class: "note" }, "Usage shows what others play, not what is stronger. Unknown values appear at the end of “Rarely played”; unknown does not mean rare."),
+    ...(state.universeInfo && state.universeInfo.subset_note ? [h("p", { class: "note" }, buildServerText(state.universeInfo.subset_note))] : []));
 }
 // The base of the variant diff: the previous revision of this variant, else the latest
 // revision of the main variant. Never the revision that is open itself.
@@ -1677,7 +1802,7 @@ async function diffCandidates() {
     const rows = await api(`/api/decks/${encodeURIComponent(state.deckId)}/history`);
     historyRows = rows;
     const current = rows.find((row) => row.revision_id === state.baseRevision);
-    if (current && current.parent_revision_id) options.push({ rev: current.parent_revision_id, label: `Vorheriger Stand der Variante ${state.branch}` });
+    if (current && current.parent_revision_id) options.push({ rev: current.parent_revision_id, label: `${buildCopy("Previous revision of variant ", "Vorheriger Stand der Variante ")}${state.branch}` });
   } catch (error) { /* without history only the variants are offered */ }
   try {
     const baseResp = await api(`/api/diff-baselines?${StudioCommander.query}`);
@@ -1686,14 +1811,14 @@ async function diffCandidates() {
     }
   } catch (error) { /* optional repo baselines */ }
   const main = branches.find((item) => item.branch === "main");
-  if (state.branch !== "main" && main) options.push({ rev: main.revision_id, label: "Neuester Stand der Variante main" });
-  for (const item of branches) if (item.revision_id !== state.baseRevision || state.dirty) options.push({ rev: item.revision_id, label: `Variante ${item.branch} (aktuell gespeichert)` });
+  if (state.branch !== "main" && main) options.push({ rev: main.revision_id, label: buildCopy("Latest revision of the main variant", "Neuester Stand der Variante main") });
+  for (const item of branches) if (item.revision_id !== state.baseRevision || state.dirty) options.push({ rev: item.revision_id, label: `${buildCopy("Variant ", "Variante ")}${item.branch}${buildCopy(" (current saved revision)", " (aktuell gespeichert)")}` });
   if (historyRows) {
-    for (const row of historyRows) options.push({ rev: row.revision_id, label: `Gespeicherter Stand ${row.created_at ? row.created_at.slice(0, 16).replace("T", " ") : ""}${row.note ? " – " + row.note : ""}` });
+    for (const row of historyRows) options.push({ rev: row.revision_id, label: `${buildCopy("Saved revision ", "Gespeicherter Stand ")}${row.created_at ? row.created_at.slice(0, 16).replace("T", " ") : ""}${row.note ? " – " + row.note : ""}` });
   }
   for (const other of state.decks) {
     if (other.deck_id === state.deckId) continue;
-    for (const item of other.branches || []) options.push({ rev: item.revision_id, label: `Anderes Deck: ${other.name || other.deck_id} (${item.branch})` });
+    for (const item of other.branches || []) options.push({ rev: item.revision_id, label: `${buildCopy("Other deck: ", "Anderes Deck: ")}${other.name || other.deck_id} (${item.branch})` });
   }
   const seen = new Set();
   return options.filter((item) => !seen.has(item.rev) && seen.add(item.rev) && (item.rev !== state.baseRevision || state.dirty));
@@ -1703,8 +1828,8 @@ async function renderDiff(body) {
   const options = await diffCandidates();
   if (token !== state.renderToken) return;
   if (!options.length) {
-    body.append(h("div", { class: "empty", id: "no-diff" }, h("b", {}, "Es gibt nichts zu vergleichen"),
-      "Diese Variante hat noch keinen früheren Stand, und es gibt keine andere Variante. Speichere einen Stand oder lege mit „Neue Variante“ eine zweite an."));
+    body.append(h("div", { class: "empty", id: "no-diff" }, h("b", {}, buildCopy("Nothing to compare", "Es gibt nichts zu vergleichen")),
+      buildCopy("This variant has no earlier revision and no other variants exist. Save a revision or choose “New variant” to create a second one.", "Diese Variante hat noch keinen früheren Stand, und es gibt keine andere Variante. Speichere einen Stand oder lege mit „Neue Variante“ eine zweite an.")));
     return;
   }
   if (!options.some((item) => item.rev === state.diffBaseRev)) state.diffBaseRev = options[0].rev;
@@ -1722,50 +1847,50 @@ async function renderDiff(body) {
     class: "small",
     disabled: testVariantDisabled,
     title: state.dirty
-      ? "Entwurf erst als Stand speichern"
-      : (state.diffBaseRev === state.baseRevision ? "Basis und Variante müssen zwei verschiedene Stände sein" : "Diesen Vergleich im gepaarten Vergleichsdialog vorfüllen"),
+      ? buildCopy("Save the draft as a revision first", "Entwurf erst als Stand speichern")
+      : (state.diffBaseRev === state.baseRevision ? buildCopy("Base and variant must be different revisions", "Basis und Variante müssen zwei verschiedene Stände sein") : buildCopy("Use this comparison to prefill the paired comparison dialog", "Diesen Vergleich im gepaarten Vergleichsdialog vorfüllen")),
     onclick: () => openPairedWithPreset(state.diffBaseRev, state.baseRevision),
-  }, "Als Variante testen");
-  body.append(h("div", { class: "actions" }, h("label", {}, "Vergleichsbasis: ", select), testVariantBtn));
-  const box = h("div", {}, h("p", { class: "muted" }, "Berechnet Differenz..."));
+  }, buildCopy("Test as variant", "Als Variante testen"));
+  body.append(h("div", { class: "actions" }, h("label", {}, buildCopy("Baseline: ", "Vergleichsbasis: "), select), testVariantBtn));
+  const box = h("div", {}, h("p", { class: "muted" }, buildCopy("Calculating differences …", "Berechnet Differenz...")));
   body.append(box);
   try {
     const diff = await api("/api/diff", "POST", { base_revision_id: state.diffBaseRev, cards: entries(), cohort: state.cohort });
     box.replaceChildren();
-    box.append(h("p", {}, `Neu: +${StudioUI.num(diff.added_slots, 0)} Slots (${StudioUI.num(diff.added.length, 0)} Karten) · Entfernt: −${StudioUI.num(diff.removed_slots, 0)} Slots (${StudioUI.num(diff.removed.length, 0)} Karten)`));
+    box.append(h("p", {}, `Added: +${StudioUI.num(diff.added_slots, 0)} Slots (${StudioUI.num(diff.added.length, 0)} cards) · Removed: −${StudioUI.num(diff.removed_slots, 0)} Slots (${StudioUI.num(diff.removed.length, 0)} cards)`));
     const bs = diff.base_shape || {}, ts = diff.target_shape || {};
     const shapeTable = h("div", { class: "table-wrap" }, h("table", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "Kennzahl"), h("th", { class: "num" }, "Basis"), h("th", { class: "num" }, "Aktuell"), h("th", { class: "num" }, "Delta"))),
+      h("thead", {}, h("tr", {}, h("th", {}, "Metric"), h("th", { class: "num" }, "Baseline"), h("th", { class: "num" }, "Current"), h("th", { class: "num" }, "Delta"))),
       h("tbody", {},
-        [["Länder", bs.lands ?? 0, ts.lands ?? 0], ["Kreaturen", bs.creatures ?? 0, ts.creatures ?? 0], ["Nichtländer", bs.nonland ?? 0, ts.nonland ?? 0]].map(([label, bVal, tVal]) =>
+        [["Lands", bs.lands ?? 0, ts.lands ?? 0], ["Creatures", bs.creatures ?? 0, ts.creatures ?? 0], ["Nonlands", bs.nonland ?? 0, ts.nonland ?? 0]].map(([label, bVal, tVal]) =>
           h("tr", {}, h("td", {}, label), h("td", { class: "num" }, StudioUI.num(bVal, 0)), h("td", { class: "num" }, StudioUI.num(tVal, 0)), h("td", { class: "num" }, (tVal - bVal > 0 ? "+" : "") + StudioUI.num(tVal - bVal, 0)))),
-        h("tr", {}, h("td", {}, "Ø Manawert"), h("td", { class: "num" }, bs.mana_value == null ? "–" : StudioUI.num(bs.mana_value, 2)), h("td", { class: "num" }, ts.mana_value == null ? "–" : StudioUI.num(ts.mana_value, 2)),
+        h("tr", {}, h("td", {}, "Avg. mana value"), h("td", { class: "num" }, bs.mana_value == null ? "–" : StudioUI.num(bs.mana_value, 2)), h("td", { class: "num" }, ts.mana_value == null ? "–" : StudioUI.num(ts.mana_value, 2)),
           h("td", { class: "num" }, bs.mana_value !== null && ts.mana_value !== null ? ((ts.mana_value - bs.mana_value >= 0 ? "+" : "") + StudioUI.num(ts.mana_value - bs.mana_value, 2)) : "–")))));
-    box.append(h("h3", {}, "Struktur-Delta"), shapeTable);
+    box.append(h("h3", {}, "Composition change"), shapeTable);
     const bdp = bs.draw_probabilities && bs.draw_probabilities.opening_7 ? bs.draw_probabilities : null;
     const tdp = ts.draw_probabilities && ts.draw_probabilities.opening_7 ? ts.draw_probabilities : null;
     if (bdp && tdp) {
       const pct = (v) => (v === null || v === undefined ? "–" : StudioUI.pct(v, 1));
       const dpDelta = (bVal, tVal) => (bVal === null || tVal === null || bVal === undefined || tVal === undefined ? "–" : ((tVal - bVal >= 0 ? "+" : "") + StudioUI.pct(tVal - bVal, 1)));
       const probDiffTable = h("div", { class: "table-wrap" }, h("table", {},
-        h("thead", {}, h("tr", {}, h("th", {}, "Land-Ziehfenster"), h("th", { class: "num" }, "Basis"), h("th", { class: "num" }, "Aktuell"), h("th", { class: "num" }, "Delta"))),
+        h("thead", {}, h("tr", {}, h("th", {}, "Land draw window"), h("th", { class: "num" }, "Baseline"), h("th", { class: "num" }, "Current"), h("th", { class: "num" }, "Delta"))),
         h("tbody", {},
-          [["Starthand ≥ 3 Länder (7)", bdp.opening_7.at_least_3_lands, tdp.opening_7.at_least_3_lands],
-           ["Starthand 3–4 Länder (7)", bdp.opening_7.between_3_and_4_lands, tdp.opening_7.between_3_and_4_lands],
-           ["Bis Zug 4 ≥ 4 Länder (10)", bdp.turn_4_draw_10.at_least_4_lands, tdp.turn_4_draw_10.at_least_4_lands]].map(([label, bV, tV]) =>
+          [["Opening hand: ≥ 3 lands (7)", bdp.opening_7.at_least_3_lands, tdp.opening_7.at_least_3_lands],
+           ["Opening hand: 3–4 lands (7)", bdp.opening_7.between_3_and_4_lands, tdp.opening_7.between_3_and_4_lands],
+           ["By turn 4: ≥ 4 lands (10)", bdp.turn_4_draw_10.at_least_4_lands, tdp.turn_4_draw_10.at_least_4_lands]].map(([label, bV, tV]) =>
             h("tr", {}, h("td", {}, label), h("td", { class: "num" }, pct(bV)), h("td", { class: "num" }, pct(tV)), h("td", { class: "num" }, dpDelta(bV, tV)))))));
-      box.append(h("h3", {}, "Land-Ziehwahrscheinlichkeiten-Delta"), probDiffTable);
+      box.append(h("h3", {}, "Change in land draw probabilities"), probDiffTable);
     }
     if (diff.role_deltas && Object.keys(diff.role_deltas).length) {
       const roleRows = Object.entries(diff.role_deltas).sort((a, b) => roleName(a[0]).localeCompare(roleName(b[0])));
       const roleDiffTable = h("div", { class: "table-wrap" }, h("table", {},
-        h("thead", {}, h("tr", {}, h("th", {}, "Rolle (Tagger)"), h("th", { class: "num" }, "Basis"), h("th", { class: "num" }, "Aktuell"), h("th", { class: "num" }, "Delta"))),
+        h("thead", {}, h("tr", {}, h("th", {}, "Role (Tagger)"), h("th", { class: "num" }, "Baseline"), h("th", { class: "num" }, "Current"), h("th", { class: "num" }, "Delta"))),
         h("tbody", {}, roleRows.map(([rKey, vals]) => h("tr", {},
           h("td", {}, roleName(rKey)),
           h("td", { class: "num" }, StudioUI.num(vals.base, 0)),
           h("td", { class: "num" }, StudioUI.num(vals.target, 0)),
           h("td", { class: "num" }, (vals.delta > 0 ? "+" : "") + StudioUI.num(vals.delta, 0)))))));
-      box.append(h("h3", {}, "Rollen-Delta"), roleDiffTable);
+      box.append(h("h3", {}, "Role changes"), roleDiffTable);
     }
     box.append(...diffImpactNodes(h, diff, {
       cohortLabel: cohortName(state.cohort), roleName,
@@ -1773,9 +1898,9 @@ async function renderDiff(body) {
     }));
     const seriesData = await deckSeriesLoad(api, state.deckId);
     if (token !== state.renderToken) return;
-    box.append(deckSeriesDiffEvidence(h, seriesData, state.diffBaseRev, state.dirty ? null : state.baseRevision));
+    box.append(deckSeriesDiffEvidence(buildSeriesH, seriesData, state.diffBaseRev, state.dirty ? null : state.baseRevision));
   } catch (error) {
-    box.replaceChildren(h("p", { class: "muted" }, "Differenz nicht lesbar: " + StudioUI.germanError(error)));
+    box.replaceChildren(h("p", { class: "muted" }, "Could not read differences: " + StudioUI.englishError(error)));
   }
 }
 // BEGIN batch-interim (#1828): pure text and rate helpers, no DOM; the tests slice this block.
@@ -2577,8 +2702,9 @@ function renderSimulations(body) {
     body.append(h("h3", {}, `Karten-Angebote im Pod „${run.pod}“ (${StudioUI.num(run.games_completed, 0)} Spiele)`), cTable);
   }
 }
-function formatCensoredFirstCastRound(c) {
-  if (!c) return "unbekannt";
+function formatCensoredFirstCastRound(c, english = false) {
+  const unknown = english ? "unknown" : "unbekannt";
+  if (!c) return unknown;
   const reached = c.first_cast_round_games_reached;
   const total = c.games_completed;
   if (reached !== null && reached !== undefined && total !== null && total !== undefined && total > 0) {
@@ -2590,36 +2716,44 @@ function formatCensoredFirstCastRound(c) {
       median: c.first_cast_round_median,
       q3: c.first_cast_round_q3,
     };
-    const fmtQ = (val) => (val !== null && val !== undefined ? `Runde ${StudioUI.num(val, 0)}` : "nicht erreicht");
-    return `Med: ${fmtQ(q.median)} (Q1: ${fmtQ(q.q1)}, Q3: ${fmtQ(q.q3)}; ${StudioUI.num(reached, 0)}/${StudioUI.num(total, 0)} erreicht, ${StudioUI.num(notReached, 0)} nicht erreicht)`;
+    const fmtQ = (val) => (val !== null && val !== undefined
+      ? `${english ? "Round" : "Runde"} ${StudioUI.num(val, 0)}` : english ? "not reached" : "nicht erreicht");
+    return `Med: ${fmtQ(q.median)} (Q1: ${fmtQ(q.q1)}, Q3: ${fmtQ(q.q3)}; ${StudioUI.num(reached, 0)}/${StudioUI.num(total, 0)} ${english ? "reached" : "erreicht"}, ${StudioUI.num(notReached, 0)} ${english ? "not reached" : "nicht erreicht"})`;
   }
   if (c.mean_first_cast_round !== null && c.mean_first_cast_round !== undefined) {
-    return `Altbestand (nur erreichte, n/N unbekannt): Ø Runde ${StudioUI.num(c.mean_first_cast_round, 1)}`;
+    return english
+      ? `Legacy data (reached only, n/N unknown): avg. round ${StudioUI.num(c.mean_first_cast_round, 1)}`
+      : `Altbestand (nur erreichte, n/N unbekannt): Ø Runde ${StudioUI.num(c.mean_first_cast_round, 1)}`;
   }
-  return "unbekannt";
+  return unknown;
 }
 // the reservation of a row of runs without a stored opponent set (#1688; builder.unknown_opponents_caveat)
 function unknownOpponentsCaveat(runs) {
   return runs === 1 ? "Gegnersatz unbekannt: ein Lauf, Gegner nicht gespeichert" : "Gegnersatz unbekannt: mehrere Läufe, möglicherweise verschiedene Gegner";
 }
 function renderDeck() {
+  // SIMULATE shares the BUILD HTML entry point, but is outside the workspace
+  // localization scope. Mark its pane before rendering any shared UI copy.
+  if (document.documentElement?.dataset) {
+    document.documentElement.dataset.studioPane = state.tab === "sim" ? "simulate" : "build";
+  }
   state.renderToken = (state.renderToken || 0) + 1;
   const tabs = [
-    ["list", "Liste"],
-    ["state", "Zustand"],
-    ["numbers", "Zahlen"],
-    ["evidence", "Belege"],
-    ["plan", "Bauplan"],
-    ["packages", "Pakete & Upgrade"],
-    ["check", "Prüfung"],
-    ["facts", "Bracket & Lücken"],
+    ["list", buildCopy("List", "Liste")],
+    ["state", buildCopy("Overview", "Zustand")],
+    ["numbers", buildCopy("Metrics", "Zahlen")],
+    ["evidence", buildCopy("Evidence", "Belege")],
+    ["plan", buildCopy("Build plan", "Bauplan")],
+    ["packages", buildCopy("Packages & upgrades", "Pakete & Upgrade")],
+    ["check", buildCopy("Check", "Prüfung")],
+    ["facts", buildCopy("Bracket & gaps", "Bracket & Lücken")],
     ["tokens", "Tokens"],
-    ["compare", "Vergleich"],
-    ["similar", "Ähnliche Decks"],
-    ["diff", "Varianten-Diff"],
+    ["compare", buildCopy("Compare", "Vergleich")],
+    ["similar", buildCopy("Similar decks", "Ähnliche Decks")],
+    ["diff", buildCopy("Variant comparison", "Varianten-Diff")],
     ["modules", "Module"],
     ["primer", "Primer"],
-    ["cut", "Kürzen"],
+    ["cut", buildCopy("Cuts", "Kürzen")],
     ["sim", "Simulation"],
   ];
   // Two groups keep tabs readable: looking at the deck (Analyse) and working on it (Arbeiten).
@@ -2630,7 +2764,7 @@ function renderDeck() {
   // The buttons above stay for the Analysieren rail, the [ ] keys and the command mode.
   const tabSelect = (name, items) => {
     const here = items.some(([key]) => key === state.tab);
-    return h("select", { class: "tab-select" + (here ? " on" : " tab-secondary"), "aria-label": name, title: `${name}: Ansicht wählen`, onchange: (event) => {
+    return h("select", { class: "tab-select" + (here ? " on" : " tab-secondary"), "aria-label": name, title: `${name}${buildCopy(": choose view", ": Ansicht wählen")}`, onchange: (event) => {
       if (!event.target.value) return;
       state.tab = event.target.value; renderDeck();
       const again = $("deck-tabs").querySelector(`select[aria-label="${name}"]`);
@@ -2642,11 +2776,14 @@ function renderDeck() {
   const analyseTabs = tabs.filter(([key]) => !workTabs.has(key));
   const workTabItems = tabs.filter(([key]) => workTabs.has(key));
   $("deck-tabs").replaceChildren(
-    h("div", { class: "tab-selects" }, tabSelect("Analyse", analyseTabs), tabSelect("Arbeiten", workTabItems)),
-    tabGroup("Analyse", analyseTabs),
-    tabGroup("Arbeiten", workTabItems));
+    h("div", { class: "tab-selects" }, tabSelect(buildCopy("Analyze", "Analyse"), analyseTabs), tabSelect(buildCopy("Build", "Arbeiten"), workTabItems)),
+    tabGroup(buildCopy("Analyze", "Analyse"), analyseTabs),
+    tabGroup(buildCopy("Build", "Arbeiten"), workTabItems));
   if (typeof StudioWorkbench !== "undefined") StudioWorkbench.decorateTabs($("deck-tabs"));
-  const body = $("deck-body"); body.replaceChildren();
+  const body = $("deck-body");
+  if (state.tab === "sim") body.setAttribute("lang", "de");
+  else body.removeAttribute("lang");
+  body.replaceChildren();
   const planPkgDeps = (tabKey) => ({
     h, api, entries, fail, roleName, openCard, add, remove, cohortName,
     poolCardById: (id) => state.byId.get(id),
@@ -2681,14 +2818,14 @@ function renderTokens(body) {
   const currentCards = entries();
   if (!currentCards.length) {
     wrap.replaceChildren(
-      h("h3", {}, "Token-Übersicht (lokaler Scryfall-Snapshot)"),
-      h("p", { class: "muted" }, "Keine Karten im aktuellen Deck.")
+      h("h3", {}, buildCopy("Token overview (local Scryfall snapshot)", "Token-Übersicht (lokaler Scryfall-Snapshot)")),
+      h("p", { class: "muted" }, buildCopy("No cards in the current deck.", "Keine Karten im aktuellen Deck."))
     );
     return;
   }
   wrap.replaceChildren(
-    h("h3", {}, "Token-Übersicht (lokaler Scryfall-Snapshot)"),
-    StudioUI.loading("Token-Verknüpfungen laden …")
+    h("h3", {}, buildCopy("Token overview (local Scryfall snapshot)", "Token-Übersicht (lokaler Scryfall-Snapshot)")),
+    StudioUI.loading(buildCopy("Loading token links …", "Token-Verknüpfungen laden …"))
   );
   api("/api/tokens", "POST", { cards: currentCards, owned_only: state.ownedOnly }).then((res) => {
     if (tok !== state.renderToken || state.tab !== "tokens") return;
@@ -2699,10 +2836,10 @@ function renderTokens(body) {
     const unresolved = res.unresolved_creators || [];
 
     const summaryBar = h("div", { class: "summary-bar" },
-      h("span", {}, `Karten mit Oracle-Daten: ${StudioUI.num(oracleCnt.numerator, 0)} / ${StudioUI.num(oracleCnt.denominator, 0)}`),
-      h("span", {}, `Aufgelöste Erzeuger: ${StudioUI.num(creatorCnt.numerator, 0)} / ${StudioUI.num(creatorCnt.denominator, 0)}`),
-      h("span", {}, `Erzeugte Token-Typen: ${StudioUI.num(c.distinct_tokens || 0, 0)}`),
-      h("span", {}, `Nicht ableitbare Erzeuger (unbekannt): ${StudioUI.num(c.unresolved_creator_cards || 0, 0)}`)
+      h("span", {}, `Cards with Oracle data: ${StudioUI.num(oracleCnt.numerator, 0)} / ${StudioUI.num(oracleCnt.denominator, 0)}`),
+      h("span", {}, `Resolved token producers: ${StudioUI.num(creatorCnt.numerator, 0)} / ${StudioUI.num(creatorCnt.denominator, 0)}`),
+      h("span", {}, `Token types produced: ${StudioUI.num(c.distinct_tokens || 0, 0)}`),
+      h("span", {}, `Unresolved producers (unknown): ${StudioUI.num(c.unresolved_creator_cards || 0, 0)}`)
     );
 
     let onlyCreatureCreators = Boolean(state.tokenCreatureOnly);
@@ -2713,20 +2850,20 @@ function renderTokens(body) {
         ? tokenList.filter((t) => Boolean(t.has_creature_creator))
         : tokenList;
 
-      const filterBar = h("div", { class: "chips", role: "group", "aria-label": "Token-Erzeuger filtern" },
+      const filterBar = h("div", { class: "chips", role: "group", "aria-label": "Filter token producers" },
         h("button", {
           type: "button",
           class: "chip" + (onlyCreatureCreators ? " on" : ""),
           "aria-pressed": String(onlyCreatureCreators),
-          title: "Zeigt nur Token-Typen, die mindestens eine Kreatur im Deck erzeugt (relevant für Kreaturen-Zauber-Auslöser wie Chulane)",
+          title: "Show only token types produced by at least one creature in the deck (relevant to creature spell triggers such as Chulane)",
           onclick: () => {
             onlyCreatureCreators = !onlyCreatureCreators;
             state.tokenCreatureOnly = onlyCreatureCreators;
             drawTokensBody();
           },
-        }, "nur Kreaturen-Erzeuger"),
+        }, "Creature producers only"),
         onlyCreatureCreators
-          ? h("span", { class: "muted" }, `${StudioUI.num(shownTokens.length, 0)} von ${StudioUI.num(tokenList.length, 0)} Token-Typen`)
+          ? h("span", { class: "muted" }, `${StudioUI.num(shownTokens.length, 0)} of ${StudioUI.num(tokenList.length, 0)} token types`)
           : null
       );
 
@@ -2734,35 +2871,35 @@ function renderTokens(body) {
         ? h("div", { class: "table-wrap" }, h("table", {},
             h("thead", {}, h("tr", {},
               h("th", {}, "Token"),
-              h("th", {}, "Typ"),
+              h("th", {}, "Type"),
               h("th", { class: "num" }, "P/T"),
-              h("th", {}, "Farben"),
-              h("th", {}, "Regeltext"),
-              h("th", {}, "Auslöser"),
-              h("th", {}, "Erzeugende Karten im Deck")
+              h("th", {}, "Colors"),
+              h("th", {}, "Rules text"),
+              h("th", {}, "Trigger"),
+              h("th", {}, "Cards in the deck that produce it")
             )),
             h("tbody", {}, ...shownTokens.map((t) => {
               const totalCreators = Number(t.creator_count || (t.creating_cards || []).length || 0);
               const creatureCreators = Number(t.creature_creator_count || 0);
               const triggerText = creatureCreators > 0
-                ? `Kreatur (${StudioUI.num(creatureCreators, 0)}/${StudioUI.num(totalCreators, 0)})`
-                : `Nicht-Kreatur (0/${StudioUI.num(totalCreators, 0)})`;
+                ? `Creature (${StudioUI.num(creatureCreators, 0)}/${StudioUI.num(totalCreators, 0)})`
+                : `Noncreature (0/${StudioUI.num(totalCreators, 0)})`;
               return h("tr", {},
                 h("td", {}, h("b", {}, t.name)),
                 h("td", {}, t.type_line || "–"),
                 h("td", { class: "num" }, t.pt || "–"),
-                h("td", {}, t.colors || "farblos"),
-                h("td", { class: "muted" }, t.oracle_text || (t.detail_status === "PARTIAL_ALL_PARTS" ? "Detaildaten nicht im lokalen Token-Bestand" : "–")),
-                h("td", { title: creatureCreators > 0 ? "Mindestens ein Erzeuger ist ein Kreaturen-Zauberspruch" : "Kein Erzeuger ist ein Kreaturen-Zauberspruch" },
+                h("td", {}, t.colors || "colorless"),
+                h("td", { class: "muted" }, t.oracle_text || (t.detail_status === "PARTIAL_ALL_PARTS" ? "Details unavailable in the local token inventory" : "–")),
+                h("td", { title: creatureCreators > 0 ? "At least one producer is a creature spell" : "No producer is a creature spell" },
                   h("span", { class: "badge" + (creatureCreators > 0 ? "" : " dim") }, triggerText)
                 ),
                 h("td", {}, ...(t.creating_cards || []).map((cr, idx) => {
                   const cardObj = state.byId.get(cr.card_id);
-                  const label = `${cr.name}${cr.quantity > 1 ? ` (${StudioUI.num(cr.quantity, 0)}x)` : ""}${cr.is_creature ? " [Kreatur]" : ""}`;
+                  const label = `${cr.name}${cr.quantity > 1 ? ` (${StudioUI.num(cr.quantity, 0)}x)` : ""}${cr.is_creature ? " [creature]" : ""}`;
                   const link = h("button", {
                     type: "button",
                     class: "link",
-                    title: cr.is_creature ? "Kreaturen-Zauberspruch" : "Kein Kreaturen-Zauberspruch",
+                    title: cr.is_creature ? "Creature spell" : "Not a creature spell",
                     onclick: () => { if (cardObj) openCard(cardObj); },
                   }, label);
                   return idx > 0 ? h("span", {}, ", ", link) : link;
@@ -2771,49 +2908,49 @@ function renderTokens(body) {
             }))
           ))
         : h("p", { class: "muted" }, onlyCreatureCreators
-            ? "Keine Token-Verknüpfung durch eine Kreaturen-Karte im aktuellen Deck."
-            : "Keine aufgelösten Token-Verknüpfungen für die aktuellen Deck-Karten im lokalen Scryfall-Snapshot.");
+            ? "No token links from a creature card in the current deck."
+            : "No resolved token links for the current deck in the local Scryfall snapshot.");
 
       const unresolvedSection = unresolved.length
         ? h("div", { class: "section" },
-            h("h4", {}, `Nicht ableitbare Token-Erzeuger (${StudioUI.num(unresolved.length, 0)} Karten — Status: unbekannt)`),
+            h("h4", {}, `Unresolved token producers (${StudioUI.num(unresolved.length, 0)} cards — status: unknown)`),
             h("div", { class: "table-wrap" }, h("table", {},
               h("thead", {}, h("tr", {},
-                h("th", {}, "Karte"),
-                h("th", { class: "num" }, "Menge"),
+                h("th", {}, "Card"),
+                h("th", { class: "num" }, "Quantity"),
                 h("th", {}, "Status"),
-                h("th", {}, "Grund")
+                h("th", {}, "Reason")
               )),
               h("tbody", {}, ...unresolved.map((u) => {
                 const cardObj = state.byId.get(u.card_id);
                 return h("tr", {},
                   h("td", { class: "name", onclick: () => { if (cardObj) openCard(cardObj); } }, u.name),
                   h("td", { class: "num" }, StudioUI.num(u.quantity, 0)),
-                  h("td", {}, "unbekannt"),
-                  h("td", { class: "muted" }, u.reason)
+                  h("td", {}, "unknown"),
+                  h("td", { class: "muted" }, buildServerText(u.reason))
                 );
               }))
             ))
           )
-        : h("p", { class: "muted" }, "Keine unaufgelösten Token-Erzeuger im aktuellen Deck (0 Karten mit Status unbekannt).");
+        : h("p", { class: "muted" }, "No unresolved token producers in the current deck (0 cards with unknown status).");
 
       bodyHost.replaceChildren(filterBar, tokenSection, unresolvedSection);
     };
 
     drawTokensBody();
     wrap.replaceChildren(
-      h("h3", {}, "Token-Übersicht (lokaler Scryfall-Snapshot)"),
-      h("p", { class: "muted" }, "Abgeleitet aus den all_parts-Token-Verknüpfungen und Token-Datensätzen des lokalen Scryfall-Snapshots (offline, ohne Netz-Abfrage). Karten ohne ableitbare Verknüpfung werden als unbekannt ausgewiesen und nie geraten."),
+      h("h3", {}, "Token overview (local Scryfall snapshot)"),
+      h("p", { class: "muted" }, "Derived from the local Scryfall snapshot’s all_parts token links and token records (offline, no network requests). Cards without a derivable link are shown as unknown and never guessed."),
       summaryBar,
       bodyHost
     );
   }).catch((err) => {
-    wrap.replaceChildren(h("p", { class: "bad" }, StudioUI.germanError(err)));
+    wrap.replaceChildren(h("p", { class: "bad" }, StudioUI.englishError(err)));
   });
 }
 function renderMarkdownSafe(text) {
   const clean = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
-  if (!clean) return [h("p", { class: "muted" }, "Noch kein Primer-Text eingetragen.")];
+  if (!clean) return [h("p", { class: "muted" }, buildCopy("No primer text yet.", "Noch kein Primer-Text eingetragen."))];
   const nodes = [];
   let listItems = [];
   let codeLines = null;
@@ -2866,13 +3003,13 @@ function renderMarkdownSafe(text) {
 }
 function renderPrimer(body) {
   if (!state.deckId) {
-    body.append(h("p", { class: "muted" }, "Wähle oder erstelle zuerst ein Deck, um den Primer zu bearbeiten."));
+    body.append(h("p", { class: "muted" }, buildCopy("Choose or create a deck before editing its primer.", "Wähle oder erstelle zuerst ein Deck, um den Primer zu bearbeiten.")));
     return;
   }
   const tok = state.renderToken;
   const wrap = h("div", { class: "section" });
   body.append(wrap);
-  wrap.replaceChildren(h("h3", {}, "Deck-Primer (Spielplan & Notizen)"), StudioUI.loading("Primer lädt …"));
+  wrap.replaceChildren(h("h3", {}, buildCopy("Deck primer (game plan and notes)", "Deck-Primer (Spielplan und Notizen)")), StudioUI.loading(buildCopy("Loading primer …", "Primer lädt …")));
   api(`/api/decks/${encodeURIComponent(state.deckId)}/primer`).then((res) => {
     if (tok !== state.renderToken || state.tab !== "primer") return;
     state.primerText = res.content || "";
@@ -2880,43 +3017,43 @@ function renderPrimer(body) {
     const area = h("textarea", {
       id: "primer-editor",
       rows: 10,
-      placeholder: `# Spielplan\n- Frühe Mana-Entwicklung\n- ${StudioCommander.shortName(COMMANDER)} schützen & Kartenfluss sichern`,
-      "aria-label": "Deck-Primer (Markdown)",
+      placeholder: `# Game plan\n- Develop mana early\n- ${StudioCommander.shortName(COMMANDER)}: protect and keep cards flowing`,
+      "aria-label": buildCopy("Deck primer (Markdown)", "Deck-Primer (Markdown)"),
       oninput: () => {
         previewBox.replaceChildren(...renderMarkdownSafe(area.value));
       },
     }, state.primerText);
-    const metaSpan = h("span", { class: "muted" }, res.updated_at ? `Zuletzt gespeichert: ${res.updated_at}` : "Noch nicht gespeichert");
+    const metaSpan = h("span", { class: "muted" }, res.updated_at ? `${buildCopy("Last saved: ", "Zuletzt gespeichert: ")}${res.updated_at}` : buildCopy("Not saved yet", "Noch nicht gespeichert"));
     const saveBtn = h("button", { type: "button", class: "primary", onclick: async () => {
       try {
         const saved = await api(`/api/decks/${encodeURIComponent(state.deckId)}/primer`, "PUT", { content: area.value });
         state.primerText = saved.content || "";
-        metaSpan.textContent = `Zuletzt gespeichert: ${saved.updated_at} (${StudioUI.num(state.primerText.length, 0)} Zeichen)`;
-        toast("Primer gespeichert.");
+        metaSpan.textContent = `${buildCopy("Last saved: ", "Zuletzt gespeichert: ")}${saved.updated_at} (${buildNum(state.primerText.length, 0)} ${buildCopy("characters", "Zeichen")})`;
+        toast(buildCopy("Primer saved.", "Primer gespeichert."));
       } catch (err) { fail(err); }
-    } }, "Primer speichern");
+    } }, buildCopy("Save primer", "Primer speichern"));
     wrap.replaceChildren(
-      h("h3", {}, "Deck-Primer (Spielplan & Notizen)"),
-      h("p", { class: "muted" }, "Der Primer ist am Deck verankert (bleibt über alle neuen Stände und Varianten hinweg erhalten) und beeinflusst weder Tierliste noch Stärke-Index. Im Export-Dialog kann er optional als //-Kommentarblock vorangestellt werden."),
+      h("h3", {}, buildCopy("Deck primer (game plan and notes)", "Deck-Primer (Spielplan und Notizen)")),
+      h("p", { class: "muted" }, buildCopy("The primer belongs to the deck and is shared by all revisions and variants. It does not affect the Tier list or strength index. You can include it at the top of an export as a // comment block.", "Der Primer gehört zum Deck und gilt für alle Stände und Varianten. Er beeinflusst weder die Tierliste noch den Stärke-Index. Beim Export kannst du ihn als //-Kommentar voranstellen.")),
       area,
       h("div", { class: "actions" }, saveBtn, metaSpan),
-      h("h4", {}, "Vorschau (Markdown)"),
+      h("h4", {}, buildCopy("Preview (Markdown)", "Vorschau (Markdown)")),
       previewBox
     );
   }).catch((err) => {
-    wrap.replaceChildren(h("p", { class: "bad" }, StudioUI.germanError(err)));
+    wrap.replaceChildren(h("p", { class: "bad" }, StudioUI.englishError(err)));
   });
 }
 function renderModules(body) {
   if (!state.deckId) {
-    body.append(h("p", { class: "muted" }, "Wähle oder erstelle zuerst ein Deck, um Deck-Module zu verwalten."));
+    body.append(h("p", { class: "muted" }, buildCopy("Choose or create a deck before managing its modules.", "Wähle oder erstelle zuerst ein Deck, um Deck-Module zu verwalten.")));
     return;
   }
   const tok = state.renderToken;
   const wrap = h("div", { class: "section" });
   body.append(wrap);
   const reload = async () => {
-    wrap.replaceChildren(h("h3", {}, "Deck-Module (Kern + Strategie-Pakete)"), StudioUI.loading("Module laden …"));
+    wrap.replaceChildren(h("h3", {}, "Deck modules (core and strategy packages)"), StudioUI.loading("Loading modules …"));
     try {
       const res = await api(`/api/decks/${encodeURIComponent(state.deckId)}/modules`);
       if (tok !== state.renderToken || state.tab !== "modules") return;
@@ -2929,13 +3066,13 @@ function renderModules(body) {
         const validIds = new Set(mods.map((m) => m.module_id));
         state.selectedModuleIds = new Set([...state.selectedModuleIds].filter((id) => validIds.has(id)));
       }
-      const nameInput = h("input", { type: "text", placeholder: "Modulname (z. B. Kern oder Paket A)", "aria-label": "Modulname" });
-      const roleSelect = h("select", { "aria-label": "Modul-Rolle" },
-        h("option", { value: "core" }, "Kern-Modul (core)"),
-        h("option", { value: "package" }, "Strategie-Paket (package)"));
+      const nameInput = h("input", { type: "text", placeholder: "Module name (e.g. Core or Package A)", "aria-label": "Module name" });
+      const roleSelect = h("select", { "aria-label": "Module role" },
+        h("option", { value: "core" }, "Core module (core)"),
+        h("option", { value: "package" }, "Strategy package (package)"));
       const saveBtn = h("button", { type: "button", class: "chip", onclick: async () => {
         const name = nameInput.value.trim();
-        if (!name) { toast("Bitte einen Modulnamen eingeben."); return; }
+        if (!name) { toast("Enter a module name."); return; }
         try {
           const saved = await api(`/api/decks/${encodeURIComponent(state.deckId)}/modules`, "POST", {
             name,
@@ -2943,26 +3080,26 @@ function renderModules(body) {
             cards: entries(),
           });
           if (saved.module && saved.module.module_id) state.selectedModuleIds.add(saved.module.module_id);
-          toast(`Modul „${name}“ gespeichert (${StudioUI.num(deckTotal(), 0)} Karten).`);
+          toast(`Module “${name}” saved (${StudioUI.num(deckTotal(), 0)} cards).`);
           reload();
         } catch (err) { fail(err); }
-      } }, "Arbeitsliste als Modul speichern");
+      } }, "Save working list as a module");
       const seedBtn = h("button", { type: "button", class: "chip", onclick: async () => {
         try {
           const seeded = await api(`/api/decks/${encodeURIComponent(state.deckId)}/modules/seed`, "POST", {
             cards: entries(),
-            core_name: "Kern",
-            package_name: "Paket A",
+            core_name: "Core",
+            package_name: "Package A",
           });
           state.selectedModuleIds = new Set((seeded.modules || []).map((m) => m.module_id));
-          toast("Arbeitsliste in „Kern“ (Commander + Länder) und „Paket A“ (Nicht-Länder) aufgeteilt.");
+          toast("Split the working list into “Core” (commander and lands) and “Package A” (nonlands).");
           reload();
         } catch (err) { fail(err); }
-      } }, "Arbeitsliste in Kern + Paket A aufteilen");
+      } }, "Split working list into Core and Package A");
 
       const loadCompiledIntoDiff = (comp) => {
         if (!comp || !Array.isArray(comp.cards) || !comp.cards.length) {
-          toast("Kompilierte Liste ist leer.");
+          toast("The compiled list is empty.");
           return;
         }
         state.list.clear();
@@ -2975,14 +3112,14 @@ function renderModules(body) {
         markDirty();
         state.tab = "diff";
         renderAll();
-        toast(`Kompilierte Liste (${StudioUI.num(comp.total_cards, 0)} Karten) in Varianten-Diff geladen.`);
+        toast(`Compiled list (${StudioUI.num(comp.total_cards, 0)} cards) loaded into the variant comparison.`);
       };
 
       const compileOut = h("div", { class: "section" });
       const runCompile = async (saveRev, openInDiff = false) => {
         const chosen = [...state.selectedModuleIds];
-        if (!chosen.length) { toast("Bitte mindestens ein Kern-Modul und ein Paket auswählen."); return; }
-        compileOut.replaceChildren(StudioUI.loading("Kompiliere Module …"));
+        if (!chosen.length) { toast("Select at least one core module and one package."); return; }
+        compileOut.replaceChildren(StudioUI.loading("Compiling modules …"));
         try {
           const comp = await api(`/api/decks/${encodeURIComponent(state.deckId)}/modules/compile`, "POST", {
             module_ids: chosen,
@@ -2995,26 +3132,26 @@ function renderModules(body) {
           }
           const statusCls = comp.valid ? "ok" : "bad";
           const statusTxt = comp.valid
-            ? `Gültiges 100-Karten-Deck (${StudioUI.num(comp.total_cards, 0)} / ${StudioUI.num(comp.target_cards, 0)} Karten)`
-            : `Prüfung fehlgeschlagen (${StudioUI.num(comp.total_cards, 0)} / ${StudioUI.num(comp.target_cards, 0)} Karten)`;
+            ? `Valid 100-card deck (${StudioUI.num(comp.total_cards, 0)} / ${StudioUI.num(comp.target_cards, 0)} cards)`
+            : `Check failed (${StudioUI.num(comp.total_cards, 0)} / ${StudioUI.num(comp.target_cards, 0)} cards)`;
           const issueNodes = (comp.issues || []).map((iss) =>
-            h("li", { class: iss.severity === "error" ? "bad" : "warn" }, `${iss.message}`));
-          const exportArea = h("textarea", { rows: 6, readonly: true, "aria-label": "Kompilierte Deckliste" }, comp.export ? comp.export.moxfield : "");
+            h("li", { class: iss.severity === "error" ? "bad" : "warn" }, buildIssueText(iss)));
+          const exportArea = h("textarea", { rows: 6, readonly: true, "aria-label": "Compiled deck list" }, comp.export ? comp.export.moxfield : "");
           compileOut.replaceChildren(
-            h("h4", {}, "Kompilierungs-Ergebnis"),
+            h("h4", {}, "Compilation result"),
             h("p", {},
               h("span", { class: "pill " + statusCls }, statusTxt),
               " ",
-              h("span", { class: "muted" }, `Ziel-Variante: ${comp.branch}`),
-              comp.saved && comp.revision_id ? h("span", { class: "pill ok ml-1" }, `Gespeichert: ${comp.revision_id}`) : ""),
-            issueNodes.length ? h("ul", {}, ...issueNodes) : h("p", { class: "muted" }, "Keine Konstruktions- oder Kollisionsfehler gefunden."),
+              h("span", { class: "muted" }, `Target variant: ${comp.branch}`),
+              comp.saved && comp.revision_id ? h("span", { class: "pill ok ml-1" }, `Saved: ${comp.revision_id}`) : ""),
+            issueNodes.length ? h("ul", {}, ...issueNodes) : h("p", { class: "muted" }, "No construction errors or card conflicts found."),
             h("div", { class: "actions" },
-              h("button", { type: "button", class: "chip", onclick: () => loadCompiledIntoDiff(comp) }, "Mit aktuellem Stand vergleichen")
+              h("button", { type: "button", class: "chip", onclick: () => loadCompiledIntoDiff(comp) }, "Compare with current revision")
             ),
-            h("label", {}, "Text-Export (Moxfield / Studio-Import):", exportArea)
+            h("label", {}, "Text export (Moxfield / Studio import):", exportArea)
           );
           if (comp.saved) {
-            toast(`Kompiliertes Deck als Variante „${comp.branch}“ gespeichert.`);
+            toast(`Compiled deck saved as variant “${comp.branch}”.`);
             await loadDecks();
           }
         } catch (err) {
@@ -3026,23 +3163,23 @@ function renderModules(body) {
       const modTable = mods.length
         ? h("div", { class: "table-wrap" }, h("table", {},
             h("thead", {}, h("tr", {},
-              h("th", {}, "Wahl"),
-              h("th", {}, "Modul"),
-              h("th", {}, "Rolle"),
-              h("th", { class: "num" }, "Karten"),
-              h("th", {}, "Aktionen"))),
+              h("th", {}, "Select"),
+              h("th", {}, "Module"),
+              h("th", {}, "Role"),
+              h("th", { class: "num" }, "Cards"),
+              h("th", {}, "Actions"))),
             h("tbody", {}, ...mods.map((m) => h("tr", {},
               h("td", {}, h("input", {
                 type: "checkbox",
                 checked: state.selectedModuleIds.has(m.module_id),
-                "aria-label": `Modul ${m.name} wählen`,
+                "aria-label": `Module ${m.name}: select`,
                 onchange: (ev) => {
                   if (ev.target.checked) state.selectedModuleIds.add(m.module_id);
                   else state.selectedModuleIds.delete(m.module_id);
                 },
               })),
               h("td", { class: "name" }, m.name),
-              h("td", {}, h("span", { class: "pill " + (m.role === "core" ? "ok" : "") }, m.role === "core" ? "Kern" : "Paket")),
+              h("td", {}, h("span", { class: "pill " + (m.role === "core" ? "ok" : "") }, m.role === "core" ? "Core" : "Package")),
               h("td", { class: "num" }, `${StudioUI.num(m.total_cards, 0)} (${StudioUI.num(m.commander_cards, 0)} Cmd)`),
               h("td", { class: "actions" },
                 h("button", { type: "button", class: "chip", onclick: () => {
@@ -3063,8 +3200,8 @@ function renderModules(body) {
                   }
                   markDirty();
                   renderAll();
-                  toast(`Modul „${m.name}“ in die Arbeitsliste geladen.`);
-                } }, "In Liste laden"),
+                  toast(`Module “${m.name}” loaded into the working list.`);
+                } }, "Load into list"),
                 h("button", { type: "button", class: "chip", onclick: async () => {
                   try {
                     await api(`/api/decks/${encodeURIComponent(state.deckId)}/modules`, "POST", {
@@ -3074,40 +3211,40 @@ function renderModules(body) {
                       sort_order: m.sort_order,
                       cards: entries(),
                     });
-                    toast(`Modul „${m.name}“ aktualisiert.`);
+                    toast(`Module “${m.name}” updated.`);
                     reload();
                   } catch (err) { fail(err); }
-                } }, "Überschreiben"),
+                } }, "Overwrite"),
                 h("button", { type: "button", class: "chip", onclick: async () => {
                   try {
                     await api(`/api/decks/${encodeURIComponent(state.deckId)}/modules/${encodeURIComponent(m.module_id)}`, "DELETE");
                     state.selectedModuleIds.delete(m.module_id);
-                    toast(`Modul „${m.name}“ gelöscht.`);
+                    toast(`Module “${m.name}” deleted.`);
                     reload();
                   } catch (err) { fail(err); }
-                } }, "Löschen")))))))
-        : h("p", { class: "muted" }, "Noch keine Module für dieses Deck hinterlegt. Teile die aktuelle Arbeitsliste auf oder speichere sie als Modul.");
+                } }, "Delete")))))))
+        : h("p", { class: "muted" }, "No modules saved for this deck. Split the current working list or save it as a module.");
 
       wrap.replaceChildren(
-        h("h3", {}, "Deck-Module (Kern + Strategie-Pakete)"),
-        h("p", { class: "muted" }, "Ein Deck besteht aus genau 1 geteilten Kern-Modul (z. B. Commander + Länder + Basis) und mindestens 1 austauschbaren Strategie-Paket. Mehrfach vorkommende Nicht-Standardländer werden als Kollision gemeldet und nie still zusammengeführt."),
+        h("h3", {}, "Deck modules (core and strategy packages)"),
+        h("p", { class: "muted" }, "A deck has exactly one shared core module (e.g. commander, lands, and staples) and at least one interchangeable strategy package. Duplicate nonbasic cards are reported as conflicts, never silently merged."),
         h("div", { class: "actions" }, nameInput, roleSelect, saveBtn, seedBtn),
         modTable,
         mods.length ? h("div", { class: "actions" },
-          h("button", { type: "button", class: "chip", onclick: () => runCompile(false) }, "Gewählte Module prüfen & kompilieren"),
-          h("button", { type: "button", class: "chip", onclick: () => runCompile(false, true) }, "Mit aktuellem Stand vergleichen"),
-          h("button", { type: "button", class: "primary", onclick: () => runCompile(true) }, "Auf 100 Karten kompilieren & als Variante speichern")) : "",
+          h("button", { type: "button", class: "chip", onclick: () => runCompile(false) }, "Check and compile selected modules"),
+          h("button", { type: "button", class: "chip", onclick: () => runCompile(false, true) }, "Compare with current revision"),
+          h("button", { type: "button", class: "primary", onclick: () => runCompile(true) }, "Compile to 100 cards and save as variant")) : "",
         compileOut
       );
     } catch (err) {
-      wrap.replaceChildren(h("p", { class: "bad" }, StudioUI.germanError(err)));
+      wrap.replaceChildren(h("p", { class: "bad" }, StudioUI.englishError(err)));
     }
   };
   reload();
 }
 function renderOverview(body) {
   if (typeof renderDeckOverview !== "function") {
-    body.append(h("p", { class: "muted" }, "Übersicht nicht geladen."));
+    body.append(h("p", { class: "muted" }, buildCopy("Could not load overview.", "Übersicht nicht geladen.")));
     return;
   }
   const reference = (state.shapes || []).find((row) => row.cohort === state.cohort) || {};
@@ -3145,9 +3282,49 @@ function renderOverview(body) {
     isCurrent: (tok) => tok === state.renderToken && state.tab === "state",
   });
 }
+// BUILD-only presentation adapter; the active SIMULATE workstream owns
+// deckseries.js. Preserve its evidence, renderer structure and source notes.
+const BUILD_SERIES_COPY = new Map([
+  ["Simulation zu diesem Vergleich (SIMULIERT)", "Simulation for this comparison (SIMULATED)"],
+  ["SIMULATED_RESULT: gespeicherte Serie genau dieser beiden Stände, nicht Teil der Tierliste und nie mit anderen Zahlen summiert.", "SIMULATED_RESULT: the saved series for these exact revisions. Not part of the Tier list and never added to other figures."],
+  ["kein Befund: Serien konnten nicht gelesen werden (unbekannt, nicht 0).", "No finding: series could not be read (unknown, not zero)."],
+  ["kein Befund: der geöffnete Stand ist nicht gespeichert (unbekannt, nicht 0).", "No finding: the open revision is not saved (unknown, not zero)."],
+  ["kein Befund: die Antwort enthält keine Serienliste (unbekannt, nicht 0).", "No finding: no series list was returned (unknown, not zero)."],
+  ["kein Befund (keine Serie je Karte gespeichert; unbekannt, nicht 0)", "No finding (no per-card series is stored; unknown, not zero)"],
+  ["Stand-Bezug des Befunds darunter: gemessen an main bzw. dessen direktem Vorgänger, unabhängig davon, welcher Stand geöffnet ist.", "The finding below is tied to main or its direct predecessor, regardless of which revision is open."],
+  ["Reifegrad: kein Reifegrad (kein Befund)", "Evidence maturity: unavailable (no finding)"],
+  ["kein Reifegrad (Beleg fehlt)", "Evidence maturity unavailable (evidence missing)"],
+  ["R0 (Kontrolle, keine Bestätigung)", "R0 (control, not confirmation)"],
+  ["empfehlungsfähig", "eligible for recommendation"],
+  ["Befund zum aktuellen Stand", "Finding for the current revision"],
+  ["Befund zum direkten Vorgänger", "Finding for the direct predecessor"],
+  ["Befund zu einem anderen Stand (nicht der aktuelle)", "Finding for another revision (not the current one)"],
+]);
+function buildSeriesText(text) {
+  if (typeof text !== "string" || (typeof StudioLocale !== "undefined" && StudioLocale.language === "de")) return text;
+  if (BUILD_SERIES_COPY.has(text)) return BUILD_SERIES_COPY.get(text);
+  if (text.startsWith("kein Befund: keine gespeicherte Serie für genau diese beiden Stände")) {
+    const caveat = text.includes("ältere Serien nicht geprüft") ? " (older series were not checked)" : "";
+    return `No finding: no saved series for these exact revisions${caveat} (unknown, not zero).`;
+  }
+  if (text.startsWith("Serie vom ") || text.startsWith("Ergebnis (simuliert): ")) {
+    return text.replace(/^Serie vom /, "Series dated ").replace(/^Ergebnis \(simuliert\): /, "Result (simulated): ")
+      .replace(/ · Tisch /, " · Table ").replace(/Tisch mit (\d+) Sitzen/g, "$1-seat table")
+      .replace("Tischgröße unbekannt", "Table size unknown")
+      .replace("Paare unbekannt", "Pair count unknown")
+      .replace("Vergleichsbasis", "base revision").replace("geöffneter Stand", "open revision")
+      .replace("belegt besser (B gegenüber A)", "evidence favors B over A")
+      .replace("belegt schlechter (B gegenüber A)", "evidence favors A over B")
+      .replace("Hinweis besser (nicht belegt, unbestätigt; B gegenüber A)", "unconfirmed hint in favor of B over A")
+      .replace("Hinweis schlechter (nicht belegt, unbestätigt; B gegenüber A)", "unconfirmed hint in favor of A over B")
+      .replace("Zufallsbasis", "chance baseline");
+  }
+  return text.replace(/^nicht empfehlungsfähig: /, "not eligible for recommendation: ");
+}
+const buildSeriesH = (tag, attrs, ...items) => h(tag, attrs, ...items.map(buildSeriesText));
 function renderCut(body) {
   renderCutLab(body, {
-    h, api, entries, fail, roleName, openCard, add, remove, qty, deckCards,
+    h, evidenceH: buildSeriesH, api, entries, fail, roleName, openCard, add, remove, qty, deckCards,
     token: () => state.renderToken,
     isCurrent: (token) => token === state.renderToken && state.tab === "cut",
     deckId: () => `${state.deckId}::${state.branch}`, // the cut state belongs to one variant
@@ -3183,7 +3360,7 @@ async function renderSwapBox(into, card, initialMode = null) {
   let mode = initialMode || (inDeck ? "replace" : "cut");
   let sortBy = "hits";
   const load = async () => {
-    into.replaceChildren(h("h3", {}, "Tausch-Helfer (gleiche Rolle)"), h("p", { class: "muted" }, "Lädt Kandidaten …"));
+    into.replaceChildren(h("h3", {}, "Swap helper (same role)"), h("p", { class: "muted" }, "Loading candidates …"));
     try {
       const res = await api("/api/swap", "POST", {
         commander: COMMANDER,
@@ -3197,83 +3374,83 @@ async function renderSwapBox(into, card, initialMode = null) {
         ...(state.deckId ? { deck_id: state.deckId, branch: state.branch || "main" } : {}),
       });
       const modeSwitch = h("div", { class: "actions" },
-        h("button", { type: "button", class: "chip" + (mode === "replace" ? " on" : ""), onclick: () => { mode = "replace"; load(); } }, inDeck ? "Ersatz im Pool suchen" : "Andere Pool-Karten dieser Rolle"),
-        h("button", { type: "button", class: "chip" + (mode === "cut" ? " on" : ""), onclick: () => { mode = "cut"; load(); } }, inDeck ? "Streichkandidaten im Deck" : "Was im Deck streichen?"),
-        h("button", { type: "button", class: "chip" + (sortBy === "hits" ? " on" : ""), onclick: () => { sortBy = "hits"; load(); } }, "Sort: Häufigkeit"),
-        h("button", { type: "button", class: "chip" + (sortBy === "lift" ? " on" : ""), onclick: () => { sortBy = "lift"; load(); } }, "Sort: Lift"));
+        h("button", { type: "button", class: "chip" + (mode === "replace" ? " on" : ""), onclick: () => { mode = "replace"; load(); } }, inDeck ? "Find a replacement in the pool" : "Other pool cards in this role"),
+        h("button", { type: "button", class: "chip" + (mode === "cut" ? " on" : ""), onclick: () => { mode = "cut"; load(); } }, inDeck ? "Cut candidates in the deck" : "Which card could you cut?"),
+        h("button", { type: "button", class: "chip" + (sortBy === "hits" ? " on" : ""), onclick: () => { sortBy = "hits"; load(); } }, "Sort: usage"),
+        h("button", { type: "button", class: "chip" + (sortBy === "lift" ? " on" : ""), onclick: () => { sortBy = "lift"; load(); } }, "Sort: lift"));
       if (!res.roles || !res.roles.length) {
-        into.replaceChildren(h("h3", {}, "Tausch-Helfer (gleiche Rolle)"), modeSwitch, h("p", { class: "muted" }, res.note || "Keine Rolle für diese Karte hinterlegt."));
+        into.replaceChildren(h("h3", {}, "Swap helper (same role)"), modeSwitch, h("p", { class: "muted" }, res.note || "No role is stored for this card."));
         return;
       }
       const roleBadges = res.roles.map((r) => roleName(r)).join(", ");
-      const fmtDe = StudioUI.num;
+      const fmtDe = buildNum;
       const fmtInt = (v) => StudioUI.num(Number(v), 0);
       const headerNote = h("p", { class: "note" },
-        `Rollen: ${roleBadges} · Sortiert nach ${sortBy === "lift" ? "Lift (gegen globale EDHREC-Verbreitung)" : "Häufigkeit"} in „${cohortName(res.source_label)}“ (Nenner: ${fmtInt(res.of)} Decks). `,
-        res.small_sample ? h("span", { class: "pill low" }, `Kleine Stichprobe (< ${fmtInt(state.small)} Decks)`) : null,
-        res.unknown_count ? ` · ${fmtInt(res.unknown_count)} Karte(n) mit unbekanntem Wert stehen am Ende (unbekannt ist nie „selten gespielt“).` : "",
-        ` Lift wird erst ab ${fmtInt(res.lift_min_n)} Quelldecks mit der Karte in der Gruppe und bekanntem globalem Anteil ausgewiesen.`,
-        res.history && res.history.truncated ? ` Frühere Revisionen: nur die letzten ${fmtInt(res.history.revisions_checked)} geprüft.` : "");
-      const orderNote = res.order_rule ? h("p", { class: "muted" }, res.order_rule) : null;
+        `Roles: ${roleBadges} · Sorted by ${sortBy === "lift" ? "Lift (against global EDHREC usage)" : "Usage"} in “${cohortName(res.source_label)}” (denominator: ${fmtInt(res.of)} decks). `,
+        res.small_sample ? h("span", { class: "pill low" }, `Small sample (< ${fmtInt(state.small)} decks)`) : null,
+        res.unknown_count ? ` · ${fmtInt(res.unknown_count)} cards with an unknown value appear at the end (unknown never means rarely played).` : "",
+        ` Lift is shown only when at least ${fmtInt(res.lift_min_n)} source decks in the cohort include this card and its global share is known.`,
+        res.history && res.history.truncated ? ` Prior revisions: only the last ${fmtInt(res.history.revisions_checked)} were checked.` : "");
+      const orderNote = res.order_rule ? h("p", { class: "muted" }, buildServerText(res.order_rule)) : null;
       const compare = res.compare_groups || [];
       const compareKeys = compare.map((g) => g.key);
       const showOwnGroup = compare.length > 0 && !compareKeys.includes(res.source_label);
-      const fmtGroup = (fig) => (fig && fig.decks !== null && fig.decks !== undefined && fig.of ? `${fmtInt(fig.decks)}/${fmtInt(fig.of)}` : "unbekannt");
+      const fmtGroup = (fig) => (fig && fig.decks !== null && fig.decks !== undefined && fig.of ? `${fmtInt(fig.decks)}/${fmtInt(fig.of)}` : "unknown");
       if (!res.candidates || !res.candidates.length) {
-        into.replaceChildren(h("h3", {}, "Tausch-Helfer (gleiche Rolle)"), modeSwitch, ...[headerNote, orderNote].filter(Boolean), h("p", { class: "muted" }, "Keine passenden Karten mit gleicher Rolle gefunden."));
+        into.replaceChildren(h("h3", {}, "Swap helper (same role)"), modeSwitch, ...[headerNote, orderNote].filter(Boolean), h("p", { class: "muted" }, "No eligible cards with the same role found."));
         return;
       }
       const shown = res.candidates.slice(0, 10);
       const tbl = h("div", { class: "table-wrap" }, h("table", {},
         h("thead", {}, h("tr", {},
-          h("th", {}, mode === "replace" ? "Ersatz-Kandidat (frei im Pool)" : "Kandidat im Deck (zum Streichen)"),
-          h("th", {}, `Gemeinsame Rollen (k von ${fmtInt(res.target_role_count || (res.roles || []).length)})`),
-          ...(compare.length ? compare.map((g) => h("th", { class: "num" }, `Decks ${g.key} n/N (N=${g.decks ? fmtInt(g.decks) : "unbekannt"})`)) : []),
+          h("th", {}, mode === "replace" ? "Replacement candidate (available in pool)" : "Candidate in the deck (to cut)"),
+          h("th", {}, `Shared roles (k of ${fmtInt(res.target_role_count || (res.roles || []).length)})`),
+          ...(compare.length ? compare.map((g) => h("th", { class: "num" }, `Decks ${g.key} n/N (N=${g.decks ? fmtInt(g.decks) : "unknown"})`)) : []),
           ...(!compare.length || showOwnGroup ? [h("th", { class: "num" }, `Decks ${cohortName(res.source_label)} n/N`)] : []),
-          h("th", { class: "num" }, `Anteil (${cohortName(res.source_label)})`),
+          h("th", { class: "num" }, `Share (${cohortName(res.source_label)})`),
           h("th", { class: "num" }, `Lift (${cohortName(res.source_label)}, n ≥ ${fmtInt(res.lift_min_n)})`),
-          h("th", {}, "Simulation (SIMULIERT, Reifegrad)"),
+          h("th", {}, "Simulation (simulated, evidence maturity)"),
           h("th", {}, ""))),
         h("tbody", {}, shown.map((cand) => {
           const other = state.byId.get(cand.card_id);
-          const freqText = cand.decks_known && cand.decks !== null && cand.of ? `${fmtInt(cand.decks)}/${fmtInt(cand.of)}` : "unbekannt";
-          const pctText = cand.decks_known && cand.share !== null ? `${fmtDe(100 * cand.share, 1)} %` : "unbekannt";
+          const freqText = cand.decks_known && cand.decks !== null && cand.of ? `${fmtInt(cand.decks)}/${fmtInt(cand.of)}` : "unknown";
+          const pctText = cand.decks_known && cand.share !== null ? `${fmtDe(100 * cand.share, 1)} %` : "unknown";
           const liftThin = cand.decks_known && cand.decks !== null && cand.decks < res.lift_min_n;
           const liftText = cand.lift === null || cand.lift === undefined
-            ? (liftThin ? `unbekannt (${fmtInt(cand.decks)} von ${fmtInt(cand.of)} < ${fmtInt(res.lift_min_n)})` : "unbekannt")
+            ? (liftThin ? `unknown (${fmtInt(cand.decks)} of ${fmtInt(cand.of)} < ${fmtInt(res.lift_min_n)})` : "unknown")
             : fmtDe(cand.lift, 2);
           const removed = cand.removed_before
-            ? h("div", { class: "muted" }, `zuletzt in Revision ${cand.removed_before.revision_id} enthalten${cand.removed_before.created_at ? " (" + cand.removed_before.created_at.slice(0, 16).replace("T", " ") + ")" : ""}`)
+            ? h("div", { class: "muted" }, `last included in revision ${cand.removed_before.revision_id}${cand.removed_before.created_at ? " (" + cand.removed_before.created_at.slice(0, 16).replace("T", " ") + ")" : ""}`)
             : null;
           let actionBtn = null;
           if (mode === "replace" && other) {
             if (inDeck && maxCopies(other) > 0) {
-              actionBtn = h("button", { type: "button", class: "small", onclick: () => { remove(card); add(other); openCard(other, "replace"); } }, "Tauschen");
+              actionBtn = h("button", { type: "button", class: "small", onclick: () => { remove(card); add(other); openCard(other, "replace"); } }, "Swap");
             } else if (!inDeck && maxCopies(other) > 0) {
               actionBtn = h("button", { type: "button", class: "small", onclick: () => { add(other); openCard(card, mode); } }, "+");
             }
           } else if (mode === "cut" && other) {
             if (!inDeck && maxCopies(card) > 0) {
-              actionBtn = h("button", { type: "button", class: "small", onclick: () => { remove(other); add(card); openCard(card, "replace"); } }, "Gegen diese tauschen");
+              actionBtn = h("button", { type: "button", class: "small", onclick: () => { remove(other); add(card); openCard(card, "replace"); } }, "Swap for this card");
             } else if (inDeck) {
-              actionBtn = h("button", { type: "button", class: "small", onclick: () => { remove(other); openCard(card, "cut"); } }, "Streichen");
+              actionBtn = h("button", { type: "button", class: "small", onclick: () => { remove(other); openCard(card, "cut"); } }, "Cut");
             }
           }
           return h("tr", { class: res.small_sample ? "low" : "" },
             h("td", { class: "name", onclick: () => { if (other) openCard(other); } }, cand.name, removed),
-            h("td", {}, `${fmtInt(cand.shared_role_count)} von ${fmtInt(cand.target_role_count)}: ` + (cand.shared_roles || []).map((r) => roleName(r)).join(", ")),
+            h("td", {}, `${fmtInt(cand.shared_role_count)} of ${fmtInt(cand.target_role_count)}: ` + (cand.shared_roles || []).map((r) => roleName(r)).join(", ")),
             ...(compare.length ? compare.map((g) => h("td", { class: "num" }, fmtGroup(cand.groups && cand.groups[g.key]))) : []),
             ...(!compare.length || showOwnGroup ? [h("td", { class: "num" }, freqText)] : []),
             h("td", { class: "num" }, pctText),
-            h("td", { class: "num", title: cand.lift_unknown_reason || "" }, liftText,
+            h("td", { class: "num", title: buildServerText(cand.lift_unknown_reason) }, liftText,
               !liftThin && cand.lift_unknown_reason && (cand.lift === null || cand.lift === undefined)
-                ? h("div", { class: "note note-compact" }, cand.lift_unknown_reason) : null),
-            h("td", {}, deckSeriesCardEvidence(h)),
+                ? h("div", { class: "note note-compact" }, buildServerText(cand.lift_unknown_reason)) : null),
+            h("td", {}, deckSeriesCardEvidence(buildSeriesH)),
             h("td", {}, actionBtn));
         }))));
-      into.replaceChildren(h("h3", {}, "Tausch-Helfer (gleiche Rolle)"), modeSwitch, ...[headerNote, orderNote, tbl].filter(Boolean));
+      into.replaceChildren(h("h3", {}, "Swap helper (same role)"), modeSwitch, ...[headerNote, orderNote, tbl].filter(Boolean));
     } catch (error) {
-      into.replaceChildren(h("h3", {}, "Tausch-Helfer (gleiche Rolle)"), h("p", { class: "muted" }, "Tausch-Kandidaten nicht lesbar: " + StudioUI.germanError(error)));
+      into.replaceChildren(h("h3", {}, "Swap helper (same role)"), h("p", { class: "muted" }, "Could not read swap candidates: " + StudioUI.englishError(error)));
     }
   };
   await load();
@@ -3286,24 +3463,24 @@ async function openCard(card) {
   const initialSwapMode = arguments.length > 1 ? arguments[1] : null;
   const box = $("modal-box"); box.className = ""; box.replaceChildren();
   let face = "front";
-  const picture = card.has_image ? image(card, "big") : h("div", { class: "muted" }, "Kein Bild in den Kartendaten.");
-  const left = h("div", {}, picture, card.has_back ? h("div", { class: "actions" }, h("button", { type: "button", onclick: () => { face = face === "front" ? "back" : "front"; picture.src = cardImageUrl(card, face); } }, "Rückseite / Vorderseite")) : null);
-  const note = h("textarea", { placeholder: "Deine Notiz zur Karte" }); note.value = card.note;
+  const picture = card.has_image ? image(card, "big") : h("div", { class: "muted" }, buildCopy("No image in the card data.", "Kein Bild in den Kartendaten."));
+  const left = h("div", {}, picture, card.has_back ? h("div", { class: "actions" }, h("button", { type: "button", onclick: () => { face = face === "front" ? "back" : "front"; picture.src = cardImageUrl(card, face); } }, buildCopy("Back / front", "Rückseite / Vorderseite"))) : null);
+  const note = h("textarea", { placeholder: buildCopy("Your note for this card", "Deine Notiz zur Karte") }); note.value = card.note;
   const saveMark = async (change) => {
     Object.assign(card, change);
     try { await api(`/api/cards/${encodeURIComponent(card.card_id)}/mark`, "PUT", { favorite: card.favorite, excluded: card.excluded, note: card.note }); renderPool(); openCard(card, initialSwapMode); }
-    catch (error) { fail(error); }
+    catch (error) { StudioUI.fail(buildError(error)); }
   };
-  const labelInput = h("input", { type: "text", id: "card-labels", placeholder: "Archetyp-Marken, mit Komma getrennt", maxlength: "400" }); labelInput.value = card.labels.join(", ");
+  const labelInput = h("input", { type: "text", id: "card-labels", placeholder: buildCopy("Archetype labels, separated by commas", "Archetyp-Marken, mit Komma getrennt"), maxlength: "400" }); labelInput.value = card.labels.join(", ");
   const saveLabels = async () => {
     try {
       const done = await api(`/api/cards/${encodeURIComponent(card.card_id)}/labels`, "PUT", { labels: labelList(labelInput.value) });
       card.labels = done.labels; renderLabelFilter(); renderPool(); openCard(card, initialSwapMode);
-    } catch (error) { fail(error); }
+    } catch (error) { StudioUI.fail(buildError(error)); }
   };
   const count = qty(card.card_id);
-  const frequencies = h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Quelldecks"), h("th", { class: "num" }, "mit Karte"), h("th", { class: "num" }, "Decks"), h("th", { class: "num" }, "Anteil"))),
-    h("tbody", {}, visibleCohortEntries(state.cohorts).map(([key]) => { const f = freq(card, key); return h("tr", { class: f.total < state.small ? "low" : "" }, h("td", {}, cohortName(key)), h("td", { class: "num" }, f.hits === null ? "unbekannt" : StudioUI.num(f.hits, 0)), h("td", { class: "num" }, StudioUI.num(f.total, 0)), h("td", { class: "num" }, f.hits !== null && f.total ? StudioUI.pct(f.share, 1) : "unbekannt")); }))));
+  const frequencies = h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Source decks", "Quelldecks")), h("th", { class: "num" }, buildCopy("with card", "mit Karte")), h("th", { class: "num" }, "Decks"), h("th", { class: "num" }, buildCopy("Share", "Anteil")))),
+    h("tbody", {}, visibleCohortEntries(state.cohorts).map(([key]) => { const f = freq(card, key); return h("tr", { class: f.total < state.small ? "low" : "" }, h("td", {}, cohortName(key)), h("td", { class: "num" }, f.hits === null ? buildCopy("unknown", "unbekannt") : buildNum(f.hits, 0)), h("td", { class: "num" }, buildNum(f.total, 0)), h("td", { class: "num" }, f.hits !== null && f.total ? buildPct(f.share, 1) : buildCopy("unknown", "unbekannt"))); }))));
   const swapBox = h("div", { id: "swap-helper-box" });
   const duelBox = h("div", { id: "card-duel-box" });
   const trendBox = h("div", { id: "card-trend-box" });
@@ -3311,35 +3488,35 @@ async function openCard(card) {
   // WP-6 (T2): "Kartenverständnis (Modellurteil)" with the single ratings; the server shows it only for Chulane
   const understandingBox = h("div", { id: "card-understanding-box" });
   const understandingV4Box = h("div", { id: "card-understanding-v4-box" });
-  const extra = h("div", {}, h("p", { class: "muted" }, "Lädt EDHREC-Zeilen."));
+  const extra = h("div", {}, h("p", { class: "muted" }, buildCopy("Loading EDHREC rows.", "Lädt EDHREC-Zeilen.")));
   const right = h("div", {},
     h("h2", {}, card.name, " ", tierMark(card)), h("div", {}, mana(card.mana_cost), " ", h("span", { class: "muted" }, card.type_line), card.power !== null ? ` · ${card.power}/${card.toughness}` : ""),
     h("p", { class: "pre-line" }, card.text),
     card.roles.length ? h("p", {}, card.roles.map((role) => h("span", { class: "chip chip-static mr-1" }, roleName(role)))) : null,
-    h("p", { class: "note" }, `Sammlung: ${StudioUI.num(card.owned, 0)} im Besitz, ${StudioUI.num(card.available, 0)} frei` + (card.reserved ? `, ${StudioUI.num(card.reserved, 0)} reserviert` : "") + ` · Kartendaten: ${card.fact_source === "scryfall" ? "Scryfall" : "deine Tabelle"}` + (card.edhrec_rank ? ` · EDHREC-Rang ${StudioUI.num(card.edhrec_rank, 0)}` : "") + (card.game_changer ? " · Game Changer" : "") + ` · Simulator: ${StudioUI.simStatusLabel(card.sim_status)}`),
-    unownedReasonsText(card) ? h("p", { class: "note" }, "Zukauf-Auswahl: ", card.selected_by.map((key) => h("span", { class: "chip chip-static mr-1" }, UNOWNED_REASON_LABELS[key] || key))) : null,
+    h("p", { class: "note" }, buildCopy(`Collection: ${buildNum(card.owned, 0)} owned, ${buildNum(card.available, 0)} available`, `Sammlung: ${buildNum(card.owned, 0)} im Besitz, ${buildNum(card.available, 0)} frei`) + (card.reserved ? buildCopy(`, ${buildNum(card.reserved, 0)} reserved`, `, ${buildNum(card.reserved, 0)} reserviert`) : "") + `${buildCopy(" · Card data: ", " · Kartendaten: ")}${card.fact_source === "scryfall" ? "Scryfall" : buildCopy("your spreadsheet", "deine Tabelle")}` + (card.edhrec_rank ? `${buildCopy(" · EDHREC rank ", " · EDHREC-Rang ")}${buildNum(card.edhrec_rank, 0)}` : "") + (card.game_changer ? " · Game Changer" : "") + ` · Simulator: ${buildSimStatus(card.sim_status)}`),
+    unownedReasonsText(card) ? h("p", { class: "note" }, buildCopy("Purchase selection: ", "Zukauf-Auswahl: "), card.selected_by.map((key) => h("span", { class: "chip chip-static mr-1" }, UNOWNED_REASON_LABELS[key] || key))) : null,
     allocationDetail(h, card),
     h("div", { class: "actions" },
-      h("button", { type: "button", class: "primary", disabled: count >= maxCopies(card), onclick: () => { add(card); openCard(card); } }, "Ins Deck"),
-      count ? h("button", { type: "button", onclick: () => { remove(card); openCard(card); } }, `Aus dem Deck (${StudioUI.num(count, 0)})`) : null,
-      h("button", { type: "button", onclick: () => saveMark({ favorite: !card.favorite }) }, card.favorite ? "★ Favorit" : "☆ Favorit"),
-      h("button", { type: "button", onclick: () => saveMark({ excluded: !card.excluded }) }, card.excluded ? "Ausschluss aufheben" : "Ausschließen"),
-      h("button", { type: "button", onclick: closeModal }, "Schließen")),
-    note, h("div", { class: "actions" }, h("button", { type: "button", onclick: () => saveMark({ note: note.value }) }, "Notiz speichern")),
+      h("button", { type: "button", class: "primary", disabled: count >= maxCopies(card), onclick: () => { add(card); openCard(card); } }, buildCopy("Add to deck", "Ins Deck aufnehmen")),
+      count ? h("button", { type: "button", onclick: () => { remove(card); openCard(card); } }, buildCopy(`Remove from deck (${buildNum(count, 0)})`, `Aus dem Deck entfernen (${buildNum(count, 0)})`)) : null,
+      h("button", { type: "button", onclick: () => saveMark({ favorite: !card.favorite }) }, card.favorite ? buildCopy("★ Favorite", "★ Favorit") : buildCopy("☆ Favorite", "☆ Favorit")),
+      h("button", { type: "button", onclick: () => saveMark({ excluded: !card.excluded }) }, card.excluded ? buildCopy("Remove exclusion", "Ausschluss aufheben") : buildCopy("Exclude", "Ausschließen")),
+      h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen"))),
+    note, h("div", { class: "actions" }, h("button", { type: "button", onclick: () => saveMark({ note: note.value }) }, buildCopy("Save note", "Notiz speichern"))),
     swapBox,
     duelBox,
-    h("h3", {}, "Archetyp-Marken"),
-    card.labels.length ? h("p", { id: "card-label-chips" }, card.labels.map((name) => h("span", { class: "chip chip-static mr-1" }, name))) : h("p", { class: "muted" }, "Keine Marken. Sie ordnen deine Karten und zählen nirgends als Wertung."),
-    h("div", { class: "actions" }, labelInput, h("button", { type: "button", id: "card-labels-save", onclick: saveLabels }, "Marken speichern")),
-    h("h3", {}, "Häufigkeit in den Quelldecks"), frequencies, h("p", { class: "note" }, "Gelb: Gruppe mit weniger als 30 Decks."),
-    h("p", {}, h("a", { href: `decks.html?commander=${encodeURIComponent(COMMANDER)}&must=${encodeURIComponent(card.name)}`, class: "chip" }, "Quelldecks mit dieser Karte im Deck-Browser öffnen →")),
+    h("h3", {}, buildCopy("Archetype labels", "Archetyp-Marken")),
+    card.labels.length ? h("p", { id: "card-label-chips" }, card.labels.map((name) => h("span", { class: "chip chip-static mr-1" }, name))) : h("p", { class: "muted" }, buildCopy("No labels. Labels organize your cards and never count as a rating.", "Keine Marken. Sie ordnen deine Karten und zählen nicht als Wertung.")),
+    h("div", { class: "actions" }, labelInput, h("button", { type: "button", id: "card-labels-save", onclick: saveLabels }, buildCopy("Save labels", "Marken speichern"))),
+    h("h3", {}, buildCopy("Usage in source decks", "Verwendung in Quelldecks")), frequencies, h("p", { class: "note" }, buildCopy("Yellow: cohort with fewer than 30 decks.", "Gelb: Kohorte mit weniger als 30 Decks.")),
+    h("p", {}, h("a", { href: `decks.html?commander=${encodeURIComponent(COMMANDER)}&must=${encodeURIComponent(card.name)}`, class: "chip" }, buildCopy("Open source decks with this card in the Deck browser →", "Quelldecks mit dieser Karte im Deck-Browser öffnen →"))),
     trendBox,
-    card.universe && activeScope() ? h("p", { class: "note" }, `Im ${activeScope().label}: ${card.universe.filter_card ? "Filterkarte des Universums (steht per Definition in jedem Deck der Teilmenge, ohne Zählung)" : card.universe.matched ? `${StudioUI.num(card.universe.hits, 0)}/${StudioUI.num(card.universe.denominator, 0)} Decks (Verbreitung gezählt, keine Stärke)` : card.universe.reason === "UNIVERSE_EMPTY" ? "unbekannt (das Universum enthält keine Decks)" : "unbekannt (kein Deck des Universums nennt diese Karte unter einem bekannten Namen)"}`) : null,
-    card.universe && state.universeInfo && state.universeInfo.subset_note ? h("p", { class: "note" }, state.universeInfo.subset_note) : null, strengthBox, understandingV4Box, understandingBox, extra);
+    card.universe && activeScope() ? h("p", { class: "note" }, `In ${activeScope().label}: ${card.universe.filter_card ? "Universe filter card (included by definition in every deck of the subset, without a count)" : card.universe.matched ? `${buildNum(card.universe.hits, 0)}/${buildNum(card.universe.denominator, 0)} decks (usage count, not strength)` : card.universe.reason === "UNIVERSE_EMPTY" ? "unknown (the deck universe is empty)" : "unknown (no deck in the universe names this card under a known name)"}`) : null,
+    card.universe && state.universeInfo && state.universeInfo.subset_note ? h("p", { class: "note" }, buildServerText(state.universeInfo.subset_note)) : null, strengthBox, understandingV4Box, understandingBox, extra);
   box.append(left, right); $("modal").hidden = false;
   if (!state.commanderIds.includes(card.card_id) && !card.basic) renderSwapBox(swapBox, card, initialSwapMode);
   if (!state.commanderIds.includes(card.card_id) && !card.basic) renderDuelBox(duelBox, card, {
-    h, api, fail, roleName, commander: COMMANDER,
+    h, api, fail: error => StudioUI.fail(buildError(error)), roleName, commander: COMMANDER,
     groupName: (group) => GROUP_NAMES[group] || group,
     pool: () => state.pool,
     deckCardIds: () => [...state.commanderIds, ...state.list.keys()],
@@ -3365,29 +3542,29 @@ async function openCard(card) {
     const detail = await api(`/api/cards/${encodeURIComponent(card.card_id)}?${StudioCommander.query}&cohort=${encodeURIComponent(state.cohort)}`);
     const parts = [];
     if (detail.used_in && detail.used_in.length) {
-      parts.push(h("h3", {}, "Verwendet in gespeicherten Varianten"),
+      parts.push(h("h3", {}, buildCopy("Used in saved variants", "In gespeicherten Varianten verwendet")),
         h("p", {}, detail.used_in.map((u) => `${u.name} (${u.branch})`).join(" · ")));
     }
     if (state.universe || state.subset) {
       try {
         const co = await api(`/api/cards/${encodeURIComponent(card.card_id)}/cooccurrence?limit=25&commander=${encodeURIComponent(COMMANDER)}` + (state.universe ? `&profile=${encodeURIComponent(state.universe)}` : "") + state.subsetNames.map((name) => `&must_contain=${encodeURIComponent(name)}`).join(""));
         if (co.decks_with_card === null) {
-          parts.push(h("h3", {}, `Zusammen gespielt im Universum ${co.profile || "alle Decks"}`), h("p", { class: "muted" }, "unbekannt: die Karte kommt im Universum nicht vor"));
+          parts.push(h("h3", {}, `Played together in deck universe ${co.profile || buildCopy("all decks", "alle Decks")}`), h("p", { class: "muted" }, "unknown: the card does not appear in the deck universe"));
         } else {
           const smallCo = co.decks_with_card < state.small;
-          parts.push(h("h3", {}, `Zusammen gespielt im Universum ${co.profile || "alle Decks"} (Nenner: ${StudioUI.num(co.decks_with_card, 0)} Decks mit dieser Karte, ${co.subset_note ? "Teilmenge" : "Universum"}: ${StudioUI.num(co.denominator, 0)} Decks) `, smallCo ? h("span", { class: "pill low" }, `Kleine Stichprobe (< ${StudioUI.num(state.small, 0)} Decks)`) : null),
+          parts.push(h("h3", {}, `Played together in deck universe ${co.profile || buildCopy("all decks", "alle Decks")} (denominator: ${buildNum(co.decks_with_card, 0)} decks with this card, ${co.subset_note ? "Subset" : "Deck universe"}: ${buildNum(co.denominator, 0)} decks) `, smallCo ? h("span", { class: "pill low" }, `Small sample (< ${buildNum(state.small, 0)} decks)`) : null),
             h("div", { class: "table-wrap" }, h("table", {},
-              h("thead", {}, h("tr", {}, h("th", {}, "Karte"), h("th", { class: "num" }, "gemeinsam / mit Karte"), h("th", { class: "num" }, "Anteil"), h("th", { class: "num" }, "Lift"), h("th", {}, "Kombo-Partner"))),
+              h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Card", "Karte")), h("th", { class: "num" }, buildCopy("together / with card", "gemeinsam / mit Karte")), h("th", { class: "num" }, buildCopy("Share", "Anteil")), h("th", { class: "num" }, "Lift"), h("th", {}, buildCopy("Combo partner", "Kombopartner")))),
               h("tbody", {}, co.pairs.map((pair) => h("tr", { class: smallCo ? "low" : "" },
                 h("td", {}, pair.card_name),
-                h("td", { class: "num" }, `${StudioUI.num(pair.decks_together, 0)}/${StudioUI.num(co.decks_with_card, 0)}`),
-                h("td", { class: "num" }, `${StudioUI.num(100 * pair.decks_together / co.decks_with_card, 1)} %`),
-                h("td", { class: "num" }, pair.lift === null ? "unbekannt" : StudioUI.num(pair.lift, 2)),
-                h("td", {}, pair.combo_partner ? "ja (Spellbook-Kombo)" : "–")))))),
-            h("p", { class: "note" }, "Reine Zählung im gewählten Universum. Lift: Anteil unter den Decks mit dieser Karte geteilt durch den Anteil im ganzen Universum; über 1 heißt überproportional oft zusammen gespielt. Kombo-Partner: beide Karten stehen in einer geprüften Spellbook-Kombo dieses Commanders." + (co.excluded_no_date ? ` ${StudioUI.num(co.excluded_no_date, 0)} Decks ohne Zeitstempel fallen durch den Datumsfilter heraus.` : "")),
-            ...(co.subset_note ? [h("p", { class: "note" }, `${co.subset_note}. Der Nenner ${StudioUI.num(co.denominator, 0)} ist diese Teilmenge, nicht alle Decks des Commanders.${co.filter_card ? " Diese Karte ist eine Filterkarte: sie steht in allen Decks der Teilmenge." : ""}`)] : []));
+                h("td", { class: "num" }, `${buildNum(pair.decks_together, 0)}/${buildNum(co.decks_with_card, 0)}`),
+                h("td", { class: "num" }, `${buildNum(100 * pair.decks_together / co.decks_with_card, 1)} %`),
+                h("td", { class: "num" }, pair.lift === null ? buildCopy("unknown", "unbekannt") : buildNum(pair.lift, 2)),
+                h("td", {}, pair.combo_partner ? buildCopy("yes (Spellbook combo)", "ja (Spellbook-Kombo)") : "–")))))),
+            h("p", { class: "note" }, "Counts only, within the selected deck universe. Lift is the share among decks with this card divided by the share across the entire universe. Above 1 means they are played together disproportionately often. Combo partners are both listed in a verified Spellbook combo for this commander." + (co.excluded_no_date ? ` ${buildNum(co.excluded_no_date, 0)} Decks without timestamps are excluded by the date filter.` : "")),
+            ...(co.subset_note ? [h("p", { class: "note" }, `${buildServerText(co.subset_note)}. The denominator ${buildNum(co.denominator, 0)} is this subset, not all decks for the commander.${co.filter_card ? " This is a filter card: it appears in every deck of the subset." : ""}`)] : []));
         }
-      } catch (error) { parts.push(h("p", { class: "muted" }, "Universum-Kookkurrenz nicht lesbar: " + StudioUI.germanError(error))); }
+      } catch (error) { parts.push(h("p", { class: "muted" }, buildCopy("Could not read deck-universe co-occurrence: ", "Gemeinsames Vorkommen im Deck-Universum konnte nicht gelesen werden: ") + buildError(error))); }
     }
     if (!state.universe && !state.subset && detail.cooccurrence && detail.cooccurrence.cards && detail.cooccurrence.cards.length) {
       const co = detail.cooccurrence;
@@ -3396,93 +3573,109 @@ async function openCard(card) {
         const other = state.byId.get(item.card_id);
         return !state.commanderIds.includes(item.card_id) && (!other || !other.basic);
       });
-      parts.push(h("h3", {}, `Zusammen gespielt in Quelldecks (${cohortName(co.cohort)}, Nenner: ${StudioUI.num(co.card_decks, 0)} Decks mit dieser Karte) `, smallCo ? h("span", { class: "pill low" }, `Kleine Stichprobe (< ${StudioUI.num(state.small, 0)} Decks)`) : null),
+      parts.push(h("h3", {}, `Played together in source decks (${cohortName(co.cohort)}, denominator: ${buildNum(co.card_decks, 0)} decks with this card) `, smallCo ? h("span", { class: "pill low" }, `Small sample (< ${buildNum(state.small, 0)} decks)`) : null),
         h("div", { class: "table-wrap" }, h("table", {},
-          h("thead", {}, h("tr", {}, h("th", {}, "Karte in deiner Sammlung (ohne Standardländer)"), h("th", { class: "num" }, "gemeinsam / Nenner"), h("th", { class: "num" }, "Anteil"), h("th", { class: "num" }, "Lift"), h("th", {}, "Kombo-Partner"), h("th", {}, ""))),
+          h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Card in your collection (excluding basic lands)", "Karte aus deiner Sammlung (ohne Standardländer)")), h("th", { class: "num" }, buildCopy("together / denominator", "gemeinsam / Nenner")), h("th", { class: "num" }, buildCopy("Share", "Anteil")), h("th", { class: "num" }, "Lift"), h("th", {}, buildCopy("Combo partner", "Kombopartner")), h("th", {}, ""))),
           h("tbody", {}, coRows.map((item) => {
             const other = state.byId.get(item.card_id);
-            const liftVal = item.lift === null || item.lift === undefined ? "unbekannt" : StudioUI.num(item.lift, 2);
+            const liftVal = item.lift === null || item.lift === undefined ? buildCopy("unknown", "unbekannt") : buildNum(item.lift, 2);
             return h("tr", { class: smallCo ? "low" : "" },
               h("td", { class: "name", onclick: () => { if (other) openCard(other); } }, item.name),
-              h("td", { class: "num" }, `${StudioUI.num(item.both_hits, 0)}/${StudioUI.num(item.card_decks, 0)}`),
-              h("td", { class: "num" }, `${StudioUI.num(100 * item.share, 1)} %`),
+              h("td", { class: "num" }, `${buildNum(item.both_hits, 0)}/${buildNum(item.card_decks, 0)}`),
+              h("td", { class: "num" }, `${buildNum(100 * item.share, 1)} %`),
               h("td", { class: "num" }, liftVal),
-              h("td", {}, item.combo_partner ? "ja (Spellbook)" : "–"),
+              h("td", {}, item.combo_partner ? buildCopy("yes (Spellbook)", "ja (Spellbook)") : "–"),
               h("td", {}, other && !qty(other.card_id) && maxCopies(other) > 0 ? h("button", { class: "small", type: "button", onclick: () => { add(other); openCard(card); } }, "+") : null));
           })))),
-        h("p", { class: "note" }, "Reine Zählung in den Quelldecks dieser Gruppe. Lift: Anteil mit dieser Karte geteilt durch den Gruppen-Anteil; Kombo-Partner laut geprüfter Spellbook-Liste."));
+        h("p", { class: "note" }, "Counts only, within the source decks in this cohort. Lift is the share with this card divided by the cohort share. Combo partners are from the verified Spellbook list."));
     }
     if (detail.neutral_boards && detail.neutral_boards.sections && detail.neutral_boards.sections.length) {
       const nb = detail.neutral_boards;
-      parts.push(h("h3", {}, "Neutrale Nicht-Mainboard-Sektionen (Batch-Quellen)"),
+      parts.push(h("h3", {}, buildCopy("Neutral non-mainboard sections (batch sources)", "Neutrale Bereiche außerhalb des Hauptdecks (Batch-Quellen)")),
         h("div", { class: "table-wrap" }, h("table", {},
-          h("thead", {}, h("tr", {}, h("th", {}, "Sektion"), h("th", { class: "num" }, "Quellen mit Karte / Sektions-Quellen"), h("th", { class: "num" }, "Batch-Gesamt"), h("th", { class: "num" }, "Anteil in Sektion"))),
+          h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Section", "Bereich")), h("th", { class: "num" }, buildCopy("Sources with card / sources with section", "Quellen mit Karte / Quellen mit Bereich")), h("th", { class: "num" }, buildCopy("Batch total", "Gesamt im Batch")), h("th", { class: "num" }, buildCopy("Share within section", "Anteil im Bereich")))),
           h("tbody", {}, nb.sections.map((sec) => h("tr", {},
             h("td", {}, sec.section),
-            h("td", { class: "num" }, `${StudioUI.num(sec.hits, 0)}/${StudioUI.num(sec.section_sources, 0)}`),
-            h("td", { class: "num" }, StudioUI.num(sec.batch_sources, 0)),
-            h("td", { class: "num" }, `${StudioUI.num(100 * sec.share_of_section, 1)} %`)))))),
-        h("p", { class: "note" }, "Neutrale Quellkategorie der Deckautoren (Maybeboard = Überlegung, Cuts = vom Autor separiert). Keine negative Bewertung und niemals mit Mainboard-Frequenzen vermischt."));
+            h("td", { class: "num" }, `${buildNum(sec.hits, 0)}/${buildNum(sec.section_sources, 0)}`),
+            h("td", { class: "num" }, buildNum(sec.batch_sources, 0)),
+            h("td", { class: "num" }, `${buildNum(100 * sec.share_of_section, 1)} %`)))))),
+        h("p", { class: "note" }, "Neutral categories supplied by deck authors (maybeboard = under consideration, cuts = set aside by the author). They are not a negative rating and never mix with mainboard frequencies."));
     }
     if (detail.simulations && detail.simulations.length) {
-      parts.push(h("h3", {}, "Simulationsergebnisse"),
+      parts.push(h("h3", {}, buildCopy("Simulation results", "Simulationsergebnisse")),
         h("div", { class: "table-wrap" }, h("table", {},
-          h("thead", {}, h("tr", {}, h("th", {}, "Pod (Pin)"), h("th", { class: "num" }, "Spiele angeboten"), h("th", { class: "num" }, "Spiele gewirkt"), h("th", { class: "num" }, "ungespielt"), h("th", { class: "num" }, "1. Wirk-Runde (zensiert, n/N)"), h("th", {}, "Handverweildauer"))),
+          h("thead", {}, h("tr", {}, h("th", {}, "Pod (Pin)"), h("th", { class: "num" }, buildCopy("Games offered", "Partien mit der Karte")), h("th", { class: "num" }, buildCopy("Games cast", "Partien mit Cast")), h("th", { class: "num" }, buildCopy("uncast", "nicht gecastet")), h("th", { class: "num" }, buildCopy("First cast round (censored, n/N)", "Erste Cast-Runde (zensiert, n/N)")), h("th", {}, buildCopy("Time in hand", "Zeit auf der Hand")))),
           h("tbody", {}, detail.simulations.map((s) => h("tr", {},
             h("td", {}, `${s.pod} (${s.engine_pin})`),
-            h("td", { class: "num" }, `${StudioUI.num(s.games_offered, 0)}/${StudioUI.num(s.games_completed, 0)}`),
-            h("td", { class: "num" }, `${StudioUI.num(s.games_cast_after_offer, 0)}/${StudioUI.num(s.games_offered, 0)}`),
-            h("td", { class: "num" }, StudioUI.num(s.games_rotted, 0)),
-            h("td", { class: "num" }, formatCensoredFirstCastRound(s)),
-            h("td", { class: "muted" }, s.hand_dwell_status === "UNKNOWN" ? "unbekannt (nicht gemessen)" : s.hand_dwell_status)))))));
+            h("td", { class: "num" }, `${buildNum(s.games_offered, 0)}/${buildNum(s.games_completed, 0)}`),
+            h("td", { class: "num" }, `${buildNum(s.games_cast_after_offer, 0)}/${buildNum(s.games_offered, 0)}`),
+            h("td", { class: "num" }, buildNum(s.games_rotted, 0)),
+            h("td", { class: "num" }, StudioUI.withWorkspacePresentation(() => formatCensoredFirstCastRound(s, buildCopy(true, false)))),
+            h("td", { class: "muted" }, s.hand_dwell_status === "UNKNOWN" ? buildCopy("unknown (not measured)", "unbekannt (nicht gemessen)") : s.hand_dwell_status)))))));
     }
     const rows = detail.observations.filter((row) => row.metric === "inclusion_pct");
     const lift = new Map(detail.observations.filter((row) => row.metric === "lift").map((row) => [row.cohort, row.value]));
     const synergy = new Map(detail.observations.filter((row) => row.metric === "synergy_pct").map((row) => [row.cohort, row.value]));
-    parts.push(h("h3", {}, "EDHREC-Seiten (getrennte Kohorten, nicht addierbar)"),
-      rows.length ? h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Kohorte / Seite"), h("th", { class: "num" }, "Zähler/Nenner"), h("th", { class: "num" }, "Anteil"), h("th", { class: "num" }, "Lift"), h("th", { class: "num" }, "Synergy %"))),
+    parts.push(h("h3", {}, buildCopy("EDHREC pages (separate cohorts, not additive)", "EDHREC-Seiten (getrennte Kohorten, nicht addierbar)")),
+      rows.length ? h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Cohort / page", "Kohorte / Seite")), h("th", { class: "num" }, buildCopy("Numerator / denominator", "Zähler / Nenner")), h("th", { class: "num" }, buildCopy("Share", "Anteil")), h("th", { class: "num" }, "Lift"), h("th", { class: "num" }, "Synergy %"))),
         h("tbody", {}, rows.map((row) => h("tr", { class: row.denominator !== null && row.denominator < state.small ? "low" : "" },
           h("td", { title: row.snapshot || "" }, row.cohort.replace(/^edhrec:/, "")),
-          h("td", { class: "num" }, row.denominator !== null ? `${StudioUI.num(row.numerator, 0)}/${StudioUI.num(row.denominator, 0)}` : `${row.numerator != null ? StudioUI.num(row.numerator, 0) : "?"}/unbekannt`),
-          h("td", { class: "num" }, row.value === null ? "unbekannt" : StudioUI.num(row.value, 1) + " %"),
-          h("td", { class: "num" }, lift.get(row.cohort) === null || lift.get(row.cohort) === undefined ? "unbekannt" : StudioUI.num(lift.get(row.cohort), 2)),
-          h("td", { class: "num" }, synergy.get(row.cohort) === null || synergy.get(row.cohort) === undefined ? "unbekannt" : StudioUI.num(synergy.get(row.cohort), 1) + " %"))))))
-        : h("p", { class: "muted" }, "Keine EDHREC-Zeile gespeichert: unbekannt, nicht null."));
+          h("td", { class: "num" }, row.denominator !== null ? `${buildNum(row.numerator, 0)}/${buildNum(row.denominator, 0)}` : `${row.numerator != null ? buildNum(row.numerator, 0) : "?"}/unknown`),
+          h("td", { class: "num" }, row.value === null ? buildCopy("unknown", "unbekannt") : buildNum(row.value, 1) + " %"),
+          h("td", { class: "num" }, lift.get(row.cohort) === null || lift.get(row.cohort) === undefined ? buildCopy("unknown", "unbekannt") : buildNum(lift.get(row.cohort), 2)),
+          h("td", { class: "num" }, synergy.get(row.cohort) === null || synergy.get(row.cohort) === undefined ? buildCopy("unknown", "unbekannt") : buildNum(synergy.get(row.cohort), 1) + " %"))))))
+        : h("p", { class: "muted" }, buildCopy("No stored EDHREC row: unknown, not zero.", "Keine gespeicherte EDHREC-Zeile: unbekannt, nicht null.")));
     if (detail.playgroup) {
       const pg = detail.playgroup;
       const pgRows = [];
       pgRows.push(
-        h("tr", {}, h("td", {}, "Live-Aufnahmequote (Live Inclusion)"), h("td", { class: "num" }, pg.live_inclusion_pct !== null ? `${StudioUI.num(pg.live_inclusion_pct, 1)} %` : "unbekannt")),
-        h("tr", {}, h("td", {}, "Eingesetzt / Decks im Einsatz (Times Brought / Decks Running)"), h("td", { class: "num" }, `${pg.times_brought != null ? StudioUI.num(pg.times_brought, 0) : "?"} / ${pg.decks_running != null ? StudioUI.num(pg.decks_running, 0) : "?"}`)),
-        h("tr", {}, h("td", {}, "Medianer Cast-Turn"), h("td", { class: "num" }, pg.median_cast_turn !== null ? `T${StudioUI.num(pg.median_cast_turn, 1)}` : "unbekannt")),
-        h("tr", {}, h("td", {}, "Gezogen und gespielt (Drawn-to-Played)"), h("td", { class: "num" }, pg.drawn_to_played_pct !== null ? `${StudioUI.num(pg.drawn_to_played_pct, 1)} %` : "unbekannt")),
-        h("tr", {}, h("td", {}, "Siegrate, wenn gewirkt"), h("td", { class: "num" }, pg.winrate_when_cast_pct !== null ? `${StudioUI.num(pg.winrate_when_cast_pct, 1)} % (n=${pg.winrate_when_cast_n != null ? StudioUI.num(pg.winrate_when_cast_n, 0) : "?"})` : "unbekannt")),
-        h("tr", {}, h("td", {}, "Siegrate, wenn in der Bibliothek"), h("td", { class: "num" }, pg.winrate_when_in_library_pct !== null ? `${StudioUI.num(pg.winrate_when_in_library_pct, 1)} % (n=${pg.winrate_when_in_library_n != null ? StudioUI.num(pg.winrate_when_in_library_n, 0) : "?"})` : "unbekannt")),
-        h("tr", {}, h("td", {}, "Beobachtete Siegraten-Differenz"), h("td", { class: "num" }, pg.observed_winrate_gap_pp !== null ? `${pg.observed_winrate_gap_pp > 0 ? "+" : ""}${StudioUI.num(pg.observed_winrate_gap_pp, 1)} pp` : "unbekannt")),
-        h("tr", {}, h("td", {}, "95% Konfidenzintervall"), h("td", { class: "num" }, pg.ci_95_lower_pp !== null && pg.ci_95_upper_pp !== null ? `[${pg.ci_95_lower_pp > 0 ? "+" : ""}${StudioUI.num(pg.ci_95_lower_pp, 1)} pp; ${pg.ci_95_upper_pp > 0 ? "+" : ""}${StudioUI.num(pg.ci_95_upper_pp, 1)} pp]` : "unbekannt")),
-        h("tr", {}, h("td", {}, "Konservativer Schätzer"), h("td", { class: "num" }, pg.conservative_ranking_indicator || "unbekannt")),
+        h("tr", {}, h("td", {}, buildCopy("Live inclusion", "Aufnahme in realen Partien")), h("td", { class: "num" }, pg.live_inclusion_pct !== null ? `${buildNum(pg.live_inclusion_pct, 1)} %` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Times brought / decks running", "Mitgebracht / Decks mit Karte")), h("td", { class: "num" }, `${pg.times_brought != null ? buildNum(pg.times_brought, 0) : "?"} / ${pg.decks_running != null ? buildNum(pg.decks_running, 0) : "?"}`)),
+        h("tr", {}, h("td", {}, buildCopy("Median cast turn", "Median der Cast-Runde")), h("td", { class: "num" }, pg.median_cast_turn !== null ? `T${buildNum(pg.median_cast_turn, 1)}` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Drawn to played", "Gezogen bis gespielt")), h("td", { class: "num" }, pg.drawn_to_played_pct !== null ? `${buildNum(pg.drawn_to_played_pct, 1)} %` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Win rate when cast", "Siegrate beim Cast")), h("td", { class: "num" }, pg.winrate_when_cast_pct !== null ? `${buildNum(pg.winrate_when_cast_pct, 1)} % (n=${pg.winrate_when_cast_n != null ? buildNum(pg.winrate_when_cast_n, 0) : "?"})` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Win rate when in library", "Siegrate in der Bibliothek")), h("td", { class: "num" }, pg.winrate_when_in_library_pct !== null ? `${buildNum(pg.winrate_when_in_library_pct, 1)} % (n=${pg.winrate_when_in_library_n != null ? buildNum(pg.winrate_when_in_library_n, 0) : "?"})` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Observed win rate difference", "Beobachteter Unterschied der Siegrate")), h("td", { class: "num" }, pg.observed_winrate_gap_pp !== null ? `${pg.observed_winrate_gap_pp > 0 ? "+" : ""}${buildNum(pg.observed_winrate_gap_pp, 1)} pp` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("95% confidence interval", "95-%-Konfidenzintervall")), h("td", { class: "num" }, pg.ci_95_lower_pp !== null && pg.ci_95_upper_pp !== null ? `[${pg.ci_95_lower_pp > 0 ? "+" : ""}${buildNum(pg.ci_95_lower_pp, 1)} pp; ${pg.ci_95_upper_pp > 0 ? "+" : ""}${buildNum(pg.ci_95_upper_pp, 1)} pp]` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Conservative estimate", "Konservative Schätzung")), h("td", { class: "num" }, pg.conservative_ranking_indicator || buildCopy("unknown", "unbekannt"))),
       );
       if (pg.quality_warnings && pg.quality_warnings.length) {
-        pgRows.push(h("tr", { class: "low" }, h("td", {}, "Qualitätshinweise"), h("td", { class: "num" }, pg.quality_warnings.map(playgroupWarningText).join(" · "))));
+        pgRows.push(h("tr", { class: "low" }, h("td", {}, buildCopy("Quality notes", "Qualitätshinweise")), h("td", { class: "num" }, pg.quality_warnings.map(playgroupWarningText).join(" · "))));
       }
       parts.push(
         h("h3", {}, `Playgroup Card Atlas (${pg.attribution || "Playgroup.gg, CC BY 4.0"})`),
         h("div", { class: "table-wrap" }, h("table", {}, h("tbody", {}, pgRows))),
-        h("p", { class: "note" }, pg.disclosure || "Live-Korrelation (Playgroup.gg), keine kausale Kartenstärke.")
+        h("p", { class: "note" }, pg.disclosure || "Live correlation (Playgroup.gg), not causal card strength.")
       );
     }
     extra.replaceChildren(...parts);
-  } catch (error) { extra.replaceChildren(h("p", { class: "muted" }, "Zusatzdaten nicht lesbar: " + StudioUI.germanError(error))); }
+  } catch (error) { extra.replaceChildren(h("p", { class: "muted" }, buildCopy("Could not read additional data: ", "Zusätzliche Daten konnten nicht gelesen werden: ") + buildError(error))); }
 }
 function _strengthStatusText(c) {
-  if (c.status === "PRESENT") return "vorhanden";
-  if (c.status === "ZERO_COUNT") return "gezählt 0 von N (ZERO_COUNT)";
-  if (c.status === "NOT_COLLECTED") return "nicht erhoben";
-  if (c.status === "NOT_RANKED") return "nicht bewertet";
-  if (c.status === "FILTER_CARD") return "Filterkarte";
-  if (c.status === "NO_VALUE") return c.reason ? `kein Wert (${c.reason})` : "kein Wert";
-  return c.status || "unbekannt";
+  if (c.status === "PRESENT") return buildCopy("available", "vorhanden");
+  if (c.status === "ZERO_COUNT") return buildCopy("counted 0 of N (ZERO_COUNT)", "gezählt 0 von N (ZERO_COUNT)");
+  if (c.status === "NOT_COLLECTED") return buildCopy("not collected", "nicht erhoben");
+  if (c.status === "NOT_RANKED") return buildCopy("Not rated", "nicht bewertet");
+  if (c.status === "FILTER_CARD") return buildCopy("Filter card", "Filterkarte");
+  if (c.status === "NO_VALUE") return c.reason ? `${buildCopy("no value (", "kein Wert (")}${c.reason})` : buildCopy("no value", "kein Wert");
+  return c.status || buildCopy("unknown", "unbekannt");
 }
+// Only built-in component labels are localized. Unknown source wording remains evidence, not UI copy.
+const BUILD_STRENGTH_LABELS = {
+  commander_inclusion: "Commander inclusion (EDHREC)",
+  bracket_inclusion: "Bracket inclusion (EDHREC)",
+  deck_universe: "Decklist universe (counted)",
+  corpus_tuned: "Tuned corpus (Brackets 4 and 5, counted)",
+  corpus_log_lift: "Corpus lift over all decks (damped)",
+  corpus_bracket_slope: "Corpus bracket trend (4–5 vs. 2, damped)",
+  synergy: "Synergy (EDHREC)",
+  tournament: "Tournament (EDHTop16 and corpus Bracket 5)",
+  tournament_lists: "Commander tournament lists (TopDeck)",
+  edhrec_theme_reach: "EDHREC theme reach (maximum)",
+  global_inclusion: "Overall inclusion (EDHREC)",
+  combos: "Combos (EDHREC, for this commander)",
+  playgroup_observed: "Observed win-rate association (Playgroup)",
+};
 async function showStrengthBreakdown(into, card) {
   const isStale = (strengthRef) =>
     !into.isConnected
@@ -3490,14 +3683,14 @@ async function showStrengthBreakdown(into, card) {
     || state.modalCardId !== card.card_id
     || (strengthRef && state.strength !== strengthRef);
   if (!state.strength) {
-    into.replaceChildren(h("h3", {}, "Stärke-Index-Aufschlüsselung (v3)"), h("p", { class: "muted" }, "Lädt Signale …"));
+    into.replaceChildren(h("h3", {}, buildCopy("Strength index breakdown (v3)", "Stärke-Index-Aufschlüsselung (v3)")), h("p", { class: "muted" }, buildCopy("Loading signals …", "Lädt Signale …")));
     await loadStrength();
     if (isStale(null)) return;
   }
   const strengthRef = state.strength;
   let st = strengthRef && strengthRef.map ? strengthRef.map.get(card.card_id) : null;
   if (st && !Array.isArray(st.components)) {
-    into.replaceChildren(h("h3", {}, "Stärke-Index-Aufschlüsselung (v3)"), h("p", { class: "muted" }, "Lädt Signale …"));
+    into.replaceChildren(h("h3", {}, buildCopy("Strength index breakdown (v3)", "Stärke-Index-Aufschlüsselung (v3)")), h("p", { class: "muted" }, buildCopy("Loading signals …", "Lädt Signale …")));
     try {
       const base = strengthRef.payload || strengthBasePayload();
       const detail = await api("/api/strength", "POST", { ...base, detail: "full", card_id: card.card_id });
@@ -3508,45 +3701,45 @@ async function showStrengthBreakdown(into, card) {
       st = fullCard;
     } catch (error) {
       if (isStale(strengthRef)) return;
-      into.replaceChildren(h("h3", {}, "Stärke-Index-Aufschlüsselung (v3)"), h("p", { class: "muted" }, "Signale nicht lesbar: " + StudioUI.germanError(error)));
+      into.replaceChildren(h("h3", {}, buildCopy("Strength index breakdown (v3)", "Stärke-Index-Aufschlüsselung (v3)")), h("p", { class: "muted" }, buildCopy("Could not read signals: ", "Signale konnten nicht geladen werden: ") + buildError(error)));
       return;
     }
     if (isStale(strengthRef)) return;
   }
   if (!st) {
-    into.replaceChildren(h("h3", {}, "Stärke-Index-Aufschlüsselung (v3)"), h("p", { class: "muted" }, "Kein Stärke-Index für diese Karte geladen."));
+    into.replaceChildren(h("h3", {}, buildCopy("Strength index breakdown (v3)", "Stärke-Index-Aufschlüsselung (v3)")), h("p", { class: "muted" }, buildCopy("No strength index loaded for this card.", "Kein Stärke-Index für diese Karte geladen.")));
     return;
   }
-  const nodes = [h("h3", {}, "Stärke-Index-Aufschlüsselung (v3 · Schätzung aus Nutzungsdaten)")];
-  const idxText = st.index !== null && st.index !== undefined ? StudioUI.num(st.index, 1) : "unbekannt";
-  const covText = st.coverage !== null && st.coverage !== undefined ? `${StudioUI.num(100 * st.coverage, 0)} %` : "–";
-  const confText = st.confidence !== null && st.confidence !== undefined ? `${st.confidence_level || ""} (${StudioUI.num(st.confidence, 2)})` : "–";
+  const nodes = [h("h3", {}, buildCopy("Strength index breakdown (v3 · usage-based estimate)", "Stärke-Index-Aufschlüsselung (v3 · Schätzung aus Nutzungsdaten)"))];
+  const idxText = st.index !== null && st.index !== undefined ? buildNum(st.index, 1) : buildCopy("unknown", "unbekannt");
+  const covText = st.coverage !== null && st.coverage !== undefined ? `${buildNum(100 * st.coverage, 0)} %` : "–";
+  const confText = st.confidence !== null && st.confidence !== undefined ? `${st.confidence_level || ""} (${buildNum(st.confidence, 2)})` : "–";
   nodes.push(h("p", {},
-    `Stufe ${st.tier} · Index ${idxText} · Datenlage ${covText} · Konfidenz ${confText}`,
-    st.borderline ? h("span", { class: "pill warn ml-1" }, `grenzwertig (${StudioUI.num(st.cut_distance, 1)} Pkt zu ${StudioUI.numFlex(st.borderline_cut, 1)})`) : null));
+    `${buildCopy("Tier ", "Stufe ")}${st.tier} · Index ${idxText}${buildCopy(" · Coverage ", " · Datenlage ")}${covText}${buildCopy(" · Confidence ", " · Konfidenz ")}${confText}`,
+    st.borderline ? h("span", { class: "pill warn ml-1" }, `${buildCopy("borderline (", "grenzwertig (")}${buildNum(st.cut_distance, 1)}${buildCopy(" points from ", " Pkt zu ")}${buildNumFlex(st.borderline_cut, 1)})`) : null));
   const rankEntries = st.role_ranks ? Object.entries(st.role_ranks) : [];
   if (rankEntries.length) {
-    nodes.push(h("p", {}, "Rang in der Funktion: ",
-      ...rankEntries.map(([r, info]) => h("span", { class: "chip chip-static mr-1" }, `${roleName(r)}: #${StudioUI.num(info.rank, 0)}/${StudioUI.num(info.total, 0)}`))));
+    nodes.push(h("p", {}, buildCopy("Rank within role: ", "Rang in der Funktion: "),
+      ...rankEntries.map(([r, info]) => h("span", { class: "chip chip-static mr-1" }, `${roleName(r)}: #${buildNum(info.rank, 0)}/${buildNum(info.total, 0)}`))));
   }
   const comps = st.components || [];
   if (comps.length) {
     nodes.push(h("div", { class: "table-wrap" }, h("table", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "Signal"), h("th", { class: "num" }, "Zähler/Nenner"), h("th", { class: "num" }, "Rohwert"), h("th", { class: "num" }, "Score 0–100"), h("th", { class: "num" }, "Gewicht (wirksam)"), h("th", {}, "Status"))),
+      h("thead", {}, h("tr", {}, h("th", {}, "Signal"), h("th", { class: "num" }, buildCopy("Numerator / denominator", "Zähler/Nenner")), h("th", { class: "num" }, buildCopy("Raw value", "Rohwert")), h("th", { class: "num" }, buildCopy("Score 0–100", "Wertung 0–100")), h("th", { class: "num" }, buildCopy("Weight (effective)", "Gewicht (wirksam)")), h("th", {}, "Status"))),
       h("tbody", {}, comps.map((c) => {
-        const countStr = c.denominator ? (c.numerator === null || c.numerator === undefined ? `n = ${StudioUI.num(c.denominator, 0)}` : `${StudioUI.num(c.numerator, 0)}/${StudioUI.num(c.denominator, 0)}`) : "–";
-        const rawStr = c.value === null || c.value === undefined ? "unbekannt" : StudioUI.numSig(c.value, 4);
-        const scoreStr = c.percentile === null || c.percentile === undefined ? "–" : `${StudioUI.num(100 * c.percentile, 1)}`;
+        const countStr = c.denominator ? (c.numerator === null || c.numerator === undefined ? `n = ${buildNum(c.denominator, 0)}` : `${buildNum(c.numerator, 0)}/${buildNum(c.denominator, 0)}`) : "–";
+        const rawStr = c.value === null || c.value === undefined ? buildCopy("unknown", "unbekannt") : buildNumSig(c.value, 4);
+        const scoreStr = c.percentile === null || c.percentile === undefined ? "–" : `${buildNum(100 * c.percentile, 1)}`;
         return h("tr", {},
-          h("td", { title: c.signal || "" }, c.label || c.component),
+          h("td", { title: c.signal || "" }, buildCopy(Object.hasOwn(BUILD_STRENGTH_LABELS, c.component) ? BUILD_STRENGTH_LABELS[c.component] : c.label || c.component, c.label || c.component)),
           h("td", { class: "num" }, countStr),
           h("td", { class: "num" }, rawStr),
           h("td", { class: "num" }, scoreStr),
-          h("td", { class: "num" }, c.weight == null ? "–" : StudioUI.numFlex(c.weight)),
+          h("td", { class: "num" }, c.weight == null ? "–" : buildNumFlex(c.weight)),
           h("td", {}, _strengthStatusText(c)));
       })))));
   }
-  nodes.push(h("p", { class: "note" }, "Schätzung aus Nutzungssignalen (keine Siegrate). Eigene Markierungen (Favorit/Ausschluss/Notiz) und Simulationen zählen mit Gewicht 0 / gar nicht."));
+  nodes.push(h("p", { class: "note" }, buildCopy("Estimate from usage signals, not a win rate. Your marks (favorites, exclusions, notes) and simulations have zero weight.", "Schätzung aus Nutzungssignalen (keine Siegrate). Eigene Markierungen (Favorit/Ausschluss/Notiz) und Simulationen zählen mit Gewicht 0 / gar nicht.")));
   into.replaceChildren(...nodes);
 }
 
@@ -3576,7 +3769,7 @@ async function loadStrength() {
         result = await api("/api/strength", "POST", { ...activePayload, detail: "summary" });
       } // remembered settings may be outdated
       state.strength = { result, payload: activePayload, map: new Map(result.cards.map((item) => [item.card_id, item])) };
-      if (state.sortKey === "strength") toast("Stärke-Index geladen (Schätzung aus Nutzungsdaten, Einstellungen der Tierliste).");
+      if (state.sortKey === "strength") toast("Strength index loaded (usage-based estimate, configured in the Tier list).");
       renderPool(); if (state.deckId) renderDeck();
       return state.strength;
     } catch (error) { fail(error); return null; }
@@ -3613,19 +3806,19 @@ function renderSimReadiness() {
   if (!info || !box) return;
   if (!info.available) {
     box.disabled = true; box.checked = false;
-    text.textContent = "Simulator-bereit (nicht verfügbar)";
-    $("f-sim-label").title = "Die Kartendaten des Simulators (xmage_card_facts.json, pilot_card_knowledge.json) sind hier nicht lesbar, deshalb gibt es keine Bereitschaft.";
+    text.textContent = buildCopy("Simulation-ready (unavailable)", "Simulator-bereit (nicht verfügbar)");
+    $("f-sim-label").title = buildCopy("The simulator’s card data (xmage_card_facts.json, pilot_card_knowledge.json) cannot be read here, so readiness is unknown.", "Die Kartendaten des Simulators (xmage_card_facts.json, pilot_card_knowledge.json) sind hier nicht lesbar, deshalb gibt es keine Bereitschaft.");
     return;
   }
   // Collection and Zukauf cards are counted separately (never one mixed figure, #1648).
   const extra = state.simReadinessUnowned;
   text.textContent = extra
-    ? `Simulator-bereit (Sammlung ${StudioUI.num(info.ready, 0)} von ${StudioUI.num(info.total, 0)} · außerhalb ${StudioUI.num(extra.ready, 0)} von ${StudioUI.num(extra.total, 0)})`
-    : `Simulator-bereit (${StudioUI.num(info.ready, 0)} von ${StudioUI.num(info.total, 0)})`;
+    ? `${buildCopy("Simulation-ready (collection ", "Simulator-bereit (Sammlung ")}${StudioUI.num(info.ready, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(info.total, 0)}${buildCopy(" · outside collection ", " · außerhalb ")}${StudioUI.num(extra.ready, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(extra.total, 0)})`
+    : `${buildCopy("Simulation-ready (", "Simulator-bereit (")}${StudioUI.num(info.ready, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(info.total, 0)})`;
   const missing = info.total - info.ready + (extra ? extra.total - extra.ready : 0);
   $("f-sim-label").title = !missing
-    ? "Alle Karten des Pools sind für den Simulator bereit: der Filter ändert nichts."
-    : `${StudioUI.num(missing, 0)} Karten haben keine vollständigen Simulator-Kartendaten (Status laut deck_readiness).`;
+    ? buildCopy("All cards in the pool are simulation-ready. This filter changes nothing.", "Alle Karten des Pools sind für den Simulator bereit: der Filter ändert nichts.")
+    : `${StudioUI.num(missing, 0)}${buildCopy(" cards do not have complete simulator card data (status from deck_readiness).", " Karten haben keine vollständigen Simulator-Kartendaten (Status laut deck_readiness).")}`;
 }
 function formatUnownedSelection(sel) {
   if (!sel || typeof sel !== "object") return "";
@@ -3643,7 +3836,7 @@ function formatUnownedSelection(sel) {
       parts.push(`${label} ${StudioUI.num(n, 0)}`);
     }
   }
-  const head = `Zukauf-Auswahl: ${StudioUI.num(sel.total || 0, 0)} Karten`;
+  const head = `${buildCopy("Purchase selection: ", "Zukauf-Auswahl: ")}${StudioUI.num(sel.total || 0, 0)}${buildCopy(" cards", " Karten")}`;
   return parts.length ? `${head} · ${parts.join(" · ")}` : head;
 }
 function renderUnownedSelection() {
@@ -3666,10 +3859,10 @@ function renderUnownedSelection() {
   const text = formatUnownedSelection(sel);
   const tips = [];
   if (sel.min_corpus_decks && sel.corpus_denominator) {
-    tips.push(`Korpus-Schwelle: mindestens ${StudioUI.num(sel.min_corpus_decks, 0)}/${StudioUI.num(sel.corpus_denominator, 0)} Decks (${StudioUI.num(sel.min_corpus_pct, 0)} %)`);
+    tips.push(`${buildCopy("Deck corpus threshold: at least ", "Korpus-Schwelle: mindestens ")}${StudioUI.num(sel.min_corpus_decks, 0)}/${StudioUI.num(sel.corpus_denominator, 0)}${buildCopy(" decks (", " Decks (")}${StudioUI.num(sel.min_corpus_pct, 0)} %)`);
   }
   if (sel.min_edhrec_denominator) {
-    tips.push(`EDHREC: mindestens ${StudioUI.num(sel.min_edhrec_denominator, 0)} Decks`);
+    tips.push(`${buildCopy("EDHREC: at least ", "EDHREC: mindestens ")}${StudioUI.num(sel.min_edhrec_denominator, 0)}${buildCopy(" decks", " Decks")}`);
   }
   info.textContent = text;
   info.title = tips.join(" · ");
@@ -3689,9 +3882,9 @@ function renderUniverseInfo() {
   const c = state.countedUniverse;
   if (!u && c && !state.universe) {
     if ((state.cohorts.all || 0) > 0) {
-      box.textContent = `Aktive Quelldeck-Gruppe: ${cohortName(state.cohort)} (${StudioUI.num(state.cohorts[state.cohort] ?? 0, 0)} Decks) · zusätzlich gezähltes Universum: ${countedName()} (Stand ${c.snapshot_id}).`;
+      box.textContent = `Active source-deck cohort: ${cohortName(state.cohort)} (${StudioUI.num(state.cohorts[state.cohort] ?? 0, 0)} decks) · additional counted universe: ${countedName()} (as of ${c.snapshot_id}).`;
     } else {
-      box.textContent = `${countedName()} · Stand ${c.snapshot_id} · automatisch gewählt, weil keine Quelldecks gespeichert sind (${c.reason.replace(/^automatisch gewählt: /, "")}). Eine Karte ohne Zeile steht in keinem Deck (gezählte Null).`;
+      box.textContent = `${countedName()} · As of ${c.snapshot_id} · Selected automatically because no source decks are stored (${buildServerText(c.reason.replace(/^automatisch gewählt: /, ""))}). A card with no row appears in none of the decks (counted zero).`;
     }
     return;
   }
@@ -3700,10 +3893,10 @@ function renderUniverseInfo() {
     box.textContent = StudioGcBand.infoText(u);
     return;
   }
-  const parts = [`Universum ${u.profile} (Version ${u.version}): ${StudioUI.num(u.denominator, 0)} Decks (Nenner), Stand ${u.snapshot_id}`];
-  if (u.subset_note) parts.push(u.subset_note);
-  if (u.excluded_no_date) parts.push(`${StudioUI.num(u.excluded_no_date, 0)} ohne Zeitstempel ausgeschlossen`);
-  if (u.below_min_universe) parts.push(`unter dem Mindest-Universum ${StudioUI.num(u.min_universe, 0)}: alle Stufen U`);
+  const parts = [`${buildCopy("Deck universe ", "Universum ")}${u.profile}${buildCopy(" (version ", " (Version ")}${u.version}): ${StudioUI.num(u.denominator, 0)}${buildCopy(" decks (denominator), as of ", " Decks (Nenner), Stand ")}${u.snapshot_id}`];
+  if (u.subset_note) parts.push(buildServerText(u.subset_note));
+  if (u.excluded_no_date) parts.push(`${StudioUI.num(u.excluded_no_date, 0)}${buildCopy(" excluded without a timestamp", " ohne Zeitstempel ausgeschlossen")}`);
+  if (u.below_min_universe) parts.push(`${buildCopy("below the minimum universe size of ", "unter dem Mindest-Universum ")}${StudioUI.num(u.min_universe, 0)}${buildCopy(": all tiers U", ": alle Stufen U")}`);
   box.textContent = parts.join(" · ");
 }
 // Only the view fields of a StudioGcBand.select result go into state.
@@ -3725,7 +3918,7 @@ function renderBracketBar() {
   const b5Key = state.cohorts["bracket:5"] !== undefined ? "bracket:5" : (state.cohorts.cedh !== undefined ? "cedh" : "bracket:5");
   const originTip = StudioGcBand.bracketOriginText(state.gcBandData);
   const items = [
-    ["all", "Alle"],
+    ["all", buildCopy("All", "Alle")],
     ["bracket:1", "B1"],
     ["bracket:2", "B2"],
     ["bracket:3", "B3"],
@@ -3734,7 +3927,7 @@ function renderBracketBar() {
     ["tuned", "B4+5 (Tuned)"],
   ];
   bar.replaceChildren(
-    h("span", { class: "muted", title: originTip || "Erklärte Brackets (Selbstauskunft der Quelldecks)" }, "Bracket:"),
+    h("span", { class: "muted", title: originTip || buildCopy("Declared brackets (self-reported by source decks)", "Erklärte Brackets (Selbstauskunft der Quelldecks)") }, "Bracket:"),
     ...items.map(([key, label]) => {
       const count = state.cohorts[key] ?? 0;
       const isLow = count > 0 && count < state.small;
@@ -3743,7 +3936,7 @@ function renderBracketBar() {
         type: "button",
         class: "chip" + (active ? " on" : "") + (isLow ? " low" : ""),
         disabled: disabled || (key !== "all" && count === 0),
-        title: (isLow ? `Kleine Stichprobe (${StudioUI.num(count, 0)} Decks < ${StudioUI.num(state.small, 0)})` : `${cohortName(key)}: ${StudioUI.num(count, 0)} Decks`) + (originTip ? ` · ${originTip}` : ""),
+        title: (isLow ? `Small sample (${StudioUI.num(count, 0)} Decks < ${StudioUI.num(state.small, 0)})` : `${cohortName(key)}: ${StudioUI.num(count, 0)} decks`) + (originTip ? ` · ${originTip}` : ""),
         onclick: async () => {
           const hadBand = Boolean(state.gcBand);
           Object.assign(state, pickView(StudioGcBand.select(state, "cohort", key)));
@@ -3783,24 +3976,24 @@ function renderLabelFilter() {
   const seen = new Map();
   for (const card of state.pool) for (const item of card.labels) seen.set(item.toLowerCase(), item);
   const names = [...seen.values()].sort((x, y) => x.localeCompare(y));
-  select.replaceChildren(h("option", { value: "" }, "alle Marken"), ...names.map((name) => h("option", { value: name }, name)), h("option", { value: "-" }, "ohne Marke"));
+  select.replaceChildren(h("option", { value: "" }, buildCopy("All labels", "alle Marken")), ...names.map((name) => h("option", { value: name }, name)), h("option", { value: "-" }, buildCopy("No label", "ohne Marke")));
   select.value = names.some((name) => name === wanted) || wanted === "-" ? wanted : "";
 }
 function renderDeckLabels() {
   const deck = state.decks.find((item) => item.deck_id === state.deckId);
   const names = deck && deck.labels ? deck.labels : [];
-  $("deck-labels").textContent = names.length ? `Marken: ${names.join(", ")}` : "Marken: keine";
+  $("deck-labels").textContent = names.length ? `${buildCopy("Labels: ", "Marken: ")}${names.join(", ")}` : buildCopy("Labels: none", "Marken: keine");
 }
-// Quality notes of the Playgroup source are stored in English in the data files; show them in German
-// with the numbers kept. Unknown notes are shown as they are.
+// Keep Playgroup quality notes and their counts separate from the card metrics.
+// Normalize known sentences for display; unknown notes are shown as recorded.
 function playgroupWarningText(text) {
   const brought = /^Brought count discrepancy: Times Brought = (\d+) vs Funnel Brought = (\d+)$/.exec(text);
-  if (brought) return `Abweichende Zählung der Quelle: „Times Brought“ = ${StudioUI.num(Number(brought[1]), 0)}, „Funnel Brought“ = ${StudioUI.num(Number(brought[2]), 0)}`;
+  if (brought) return `${buildCopy("The source counts differ: “Times Brought” = ", "Abweichende Zählung der Quelle: „Times Brought“ = ")}${StudioUI.num(Number(brought[1]), 0)}${buildCopy(", “Funnel Brought” = ", ", „Funnel Brought“ = ")}${StudioUI.num(Number(brought[2]), 0)}`;
   const curve = /^On-curve calculation discrepancy: reported ([\d.]+)% but (\d+)\/(\d+) = ([\d.]+)%$/.exec(text);
-  if (curve) return `Abweichung bei „On-curve“: Quelle meldet ${StudioUI.numFlex(Number(curve[1]), 2)} %, nachgerechnet ${StudioUI.num(Number(curve[2]), 0)}/${StudioUI.num(Number(curve[3]), 0)} = ${StudioUI.numFlex(Number(curve[4]), 2)} %`;
+  if (curve) return `${buildCopy("“On-curve” differs: source reports ", "Abweichung bei „On-curve“: Quelle meldet ")}${StudioUI.numFlex(Number(curve[1]), 2)}${buildCopy("%, recalculated as ", " %, nachgerechnet ")}${StudioUI.num(Number(curve[2]), 0)}/${StudioUI.num(Number(curve[3]), 0)} = ${StudioUI.numFlex(Number(curve[4]), 2)} %`;
   return text;
 }
-function openInputModal({ title, description, placeholder, initialValue = "", multiline = false, submitText = "Speichern", onSubmit }) {
+function openInputModal({ title, description, placeholder, initialValue = "", multiline = false, submitText = buildCopy("Save", "Speichern"), onSubmit }) {
   const box = $("modal-box"); box.className = "plain";
   const input = multiline
     ? h("textarea", { placeholder, rows: "10", "aria-label": title })
@@ -3817,7 +4010,7 @@ function openInputModal({ title, description, placeholder, initialValue = "", mu
     statusBox,
     h("div", { class: "actions" },
       h("button", { type: "button", class: "primary", onclick: runSubmit }, submitText),
-      h("button", { type: "button", onclick: closeModal }, "Abbrechen"))
+      h("button", { type: "button", onclick: closeModal }, buildCopy("Cancel", "Abbrechen")))
   ));
   $("modal").hidden = false;
   input.focus();
@@ -3826,11 +4019,11 @@ function editDeckLabels() {
   const deck = state.decks.find((item) => item.deck_id === state.deckId);
   if (!deck) return;
   openInputModal({
-    title: "Archetyp-Marken des Decks",
-    description: "Mit Komma getrennt (leer löscht sie). Marken ordnen deine Decks und zählen nirgends als Wertung.",
-    placeholder: "z. B. Combo, Blink, Tokens",
+    title: buildCopy("Deck archetype labels", "Archetyp-Marken des Decks"),
+    description: buildCopy("Separate labels with commas (leave empty to clear them). Labels organize your decks and never count as a rating.", "Mit Komma getrennt (leer löscht sie). Marken ordnen deine Decks und zählen nirgends als Wertung."),
+    placeholder: buildCopy("e.g. Combo, Blink, Tokens", "z. B. Combo, Blink, Tokens"),
     initialValue: (deck.labels || []).join(", "),
-    submitText: "Marken speichern",
+    submitText: buildCopy("Save labels", "Marken speichern"),
     onSubmit: async (text) => {
       const done = await api(`/api/decks/${encodeURIComponent(deck.deck_id)}/labels`, "PUT", { labels: labelList(text) });
       deck.labels = done.labels; renderDeckLabels(); closeModal();
@@ -3839,35 +4032,46 @@ function editDeckLabels() {
 }
 function openNewDeckModal() {
   openInputModal({
-    title: "Neues Deck anlegen",
-    description: `Legt ein neues leeres Deck für ${COMMANDER} an.`,
-    placeholder: "Name des neuen Decks",
-    initialValue: `${StudioCommander.shortName(COMMANDER)} Neu`,
-    submitText: "Deck anlegen",
+    title: buildCopy("Create a new deck", "Neues Deck anlegen"),
+    description: `${buildCopy("Creates an empty deck for ", "Legt ein neues leeres Deck für ")}${COMMANDER}${buildCopy(".", " an.")}`,
+    placeholder: buildCopy("Name of the new deck", "Name des neuen Decks"),
+    initialValue: `${StudioCommander.shortName(COMMANDER)}${buildCopy(" New", " Neu")}`,
+    submitText: buildCopy("Create deck", "Deck anlegen"),
     onSubmit: async (name) => {
       const trimmed = (name || "").trim();
-      if (!trimmed) { toast("Bitte einen Decknamen eingeben."); return; }
+      if (!trimmed) { toast(buildCopy("Enter a deck name.", "Bitte einen Decknamen eingeben.")); return; }
       const created = await api("/api/decks", "POST", { name: trimmed.slice(0, 80), commander_card_ids: state.commanderIds });
       closeModal();
       try {
         await loadDecks();
         const target = { deckId: created.deck_id, branch: "main" };
         const opened = await loadBranch(target);
-        if (opened) toast(`Deck „${trimmed}“ angelegt.`);
-        else if (target.dropReason !== "edited") toast(`Deck „${trimmed}“ angelegt, aber nicht geöffnet — ein anderer Wechsel hatte Vorrang.`);
+        if (opened) toast(`${buildCopy("Deck “", "Deck „")}${trimmed}${buildCopy("” created.", "“ angelegt.")}`);
+        else if (target.dropReason !== "edited") toast(`${buildCopy("Deck “", "Deck „")}${trimmed}${buildCopy("” was created but not opened because another switch took precedence.", "“ angelegt, aber nicht geöffnet — ein anderer Wechsel hatte Vorrang.")}`);
       } catch (error) { fail(error); }
     },
   });
 }
+function importIssueReason(reason) {
+  if (buildCopy(false, true)) return reason;
+  if (reason === "leerer Kartenname") return "empty card name";
+  if (reason === "Format nicht erkannt") return "unrecognized format";
+  const length = /^zu lang \(über (\d+) Zeichen\)$/.exec(reason);
+  if (length) return `too long (over ${length[1]} characters)`;
+  const quantity = /^ungültige Anzahl \(erlaubt: 1 bis (\d+)\)$/.exec(reason);
+  if (quantity) return `invalid quantity (allowed: 1 to ${quantity[1]})`;
+  return reason;
+}
+
 function openImportDecklistModal() {
   openInputModal({
-    title: "Deckliste einfügen",
-    description: "Füge eine Text- oder CSV-Deckliste ein (Plain, Arena, MTGO, Moxfield, Archidekt, Deckstats, CSV). Schritt 1 prüft die Liste gegen Sammlung und Farbidentität; erst nach Bestätigung wird dein Entwurf überschrieben.",
+    title: "Paste deck list",
+    description: "Paste a text or CSV deck list (plain text, Arena, MTGO, Moxfield, Archidekt, Deckstats, or CSV). First we check it against your collection and color identity. Your draft is replaced only after you confirm.",
     placeholder: "1 Sol Ring\n1x Eternal Witness (2X2) 145\n...",
     multiline: true,
-    submitText: "Liste prüfen",
+    submitText: "Check list",
     onSubmit: async (text, statusBox) => {
-      if (!(text || "").trim()) { toast("Bitte eine Deckliste einfügen."); return; }
+      if (!(text || "").trim()) { toast("Paste a deck list."); return; }
       const parsed = await api("/api/decklist-parse", "POST", { commander: COMMANDER, text });
       const cards = (parsed.in_collection || []).map((row) => ({ card_id: row.card_id, quantity: row.quantity, zone: "main" }));
       const missing = parsed.not_in_collection || [];
@@ -3879,26 +4083,26 @@ function openImportDecklistModal() {
         useCards(cards);
         changed();
         closeModal();
-        toast(`${StudioUI.num(parsed.summary.in_collection_cards, 0)} Karten in den Entwurf übernommen.`);
+        toast(`${StudioUI.num(parsed.summary.in_collection_cards, 0)} cards added to the draft.`);
       };
       statusBox.replaceChildren(...kids(
-        h("p", {}, h("b", {}, `Erkanntes Format: ${parsed.detected_format || "plain"}`), ` · ${StudioUI.num(parsed.summary.in_collection_cards, 0)} Karten in Sammlung gefunden`),
+        h("p", {}, h("b", {}, `Detected format: ${parsed.detected_format || "plain"}`), ` · ${StudioUI.num(parsed.summary.in_collection_cards, 0)} cards found in your collection`),
         h("div", { class: "actions" },
-          h("button", { type: "button", class: "primary", onclick: applyImport }, `In Entwurf übernehmen (${StudioUI.num(parsed.summary.in_collection_cards, 0)} Karten)`),
-          h("button", { type: "button", onclick: closeModal }, "Verwerfen")),
+          h("button", { type: "button", class: "primary", onclick: applyImport }, `Add to draft (${StudioUI.num(parsed.summary.in_collection_cards, 0)} cards)`),
+          h("button", { type: "button", onclick: closeModal }, "Discard")),
         illegal.length ? h("div", {},
-          h("h3", {}, `Außerhalb Farbidentität / Legalität (${StudioUI.num(illegal.length, 0)})`),
+          h("h3", {}, `Outside color identity or not legal (${StudioUI.num(illegal.length, 0)})`),
           h("ul", {}, illegal.map((m) => h("li", {}, `${StudioUI.num(m.quantity, 0)}x ${m.name}${m.reason ? ` — ${m.reason}` : ""}`)))) : null,
         missing.length ? h("div", {},
-          h("h3", {}, `Nicht in deiner Sammlung (${StudioUI.num(missing.length, 0)})`),
-          h("ul", {}, missing.map((m) => h("li", {}, `${StudioUI.num(m.quantity, 0)}x ${m.name} — nicht in deiner Sammlung`)))) : null,
-        noGerman ? h("p", { class: "muted" }, "Deutsche Namen nicht verfügbar: nur englische Namen werden erkannt.") : null,
+          h("h3", {}, `Not in your collection (${StudioUI.num(missing.length, 0)})`),
+          h("ul", {}, missing.map((m) => h("li", {}, `${StudioUI.num(m.quantity, 0)}x ${m.name} — not in your collection`)))) : null,
+        noGerman ? h("p", { class: "muted" }, "German names are unavailable; only English names are recognized.") : null,
         unclear.length ? h("div", {},
-          h("h3", {}, `Mehrdeutige Namen, nicht übernommen (${StudioUI.num(unclear.length, 0)})`),
-          h("ul", {}, unclear.map((m) => h("li", {}, `Zeile ${StudioUI.num(m.line, 0)}: ${StudioUI.num(m.quantity, 0)}x ${m.name} — bezeichnet mehrere Karten: ${m.candidates.map((c) => c.name).join(" / ")}`)))) : null,
+          h("h3", {}, `Ambiguous names, not added (${StudioUI.num(unclear.length, 0)})`),
+          h("ul", {}, unclear.map((m) => h("li", {}, `Line ${StudioUI.num(m.line, 0)}: ${StudioUI.num(m.quantity, 0)}x ${m.name} — matches multiple cards: ${m.candidates.map((c) => c.name).join(" / ")}`)))) : null,
         badLines.length ? h("div", {},
-          h("h3", {}, `Nicht erkannte Zeilen (${StudioUI.num(badLines.length, 0)})`),
-          h("ul", {}, badLines.slice(0, 15).map((b) => h("li", {}, `Zeile ${StudioUI.num(b.line, 0)}: ${b.raw} (${b.reason})`)))) : null
+          h("h3", {}, `Unrecognized lines (${StudioUI.num(badLines.length, 0)})`),
+          h("ul", {}, badLines.slice(0, 15).map((b) => h("li", {}, `Line ${StudioUI.num(b.line, 0)}: ${b.raw} (${importIssueReason(b.reason)})`)))) : null
       ));
     },
   });
@@ -4002,7 +4206,7 @@ function useCards(cards) {
   }
   // A card outside the pool (not owned and below the Zukauf selection) is not taken over; say so
   // instead of dropping it silently (#1648).
-  if (dropped) toast(`${StudioUI.num(dropped, 0)} von ${StudioUI.num(mainEntries, 0)} Karten sind nicht im Pool (Sammlung oder Zukauf-Auswahl) und wurden nicht übernommen.`);
+  if (dropped) toast(`${StudioUI.num(dropped, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(mainEntries, 0)}${buildCopy(" cards are outside the pool (collection or purchase selection) and were not added.", " Karten sind nicht im Pool (Sammlung oder Zukauf-Auswahl) und wurden nicht übernommen.")}`);
 }
 let discardingStaleDraft = false;
 function draftDeleteUrl(deckId, branch, expectedUpdatedAt) {
@@ -4011,8 +4215,8 @@ function draftDeleteUrl(deckId, branch, expectedUpdatedAt) {
 }
 async function discardStaleDraft() {
   if (discardingStaleDraft) return; // one DELETE per click series
-  if (committing) { toast("Speichern läuft schon, bitte warten."); return; } // the save decides first
-  if (loadRefused("verworfen")) return;
+  if (committing) { toast(buildCopy("A save is already in progress. Please wait.", "Speichern läuft schon, bitte warten.")); return; } // the save decides first
+  if (loadRefused("discarded")) return;
   discardingStaleDraft = true;
   try {
     if (state.draftUpdatedAt) {
@@ -4022,7 +4226,7 @@ async function discardStaleDraft() {
         if (error && error.status === 409) {
           state.draftConflict = true;
           renderSaveState();
-          toast(StudioUI.germanError(error), "error");
+          toast(StudioUI.englishError(error), "error");
           return;
         }
         throw error;
@@ -4042,13 +4246,13 @@ let branchLoading = 0;
 let loadSeq = 0;
 let loadFailed = false;
 let failedTarget = null; // what the failed load wanted to open; "Erneut laden" tries it again
-const UNSENT_TEXT = "Ungesicherte Änderungen konnten nicht als Entwurf gesichert werden: nichts gewechselt, damit sie nicht verloren gehen.";
-const DEFERRED_TEXT = "Ladevorgang läuft noch — Änderungen werden direkt danach als Entwurf gesichert; nichts gewechselt.";
-const CONFLICT_SWITCH_TEXT = "Entwurfs-Konflikt: Änderungen wurden nicht als Entwurf gesichert. Jeder Deck- und Variantenwechsel bleibt bis „Aktuellen Stand laden“ gesperrt.";
+const UNSENT_TEXT = buildCopy("Unsaved changes could not be saved as a draft. Nothing was switched, so the changes are not lost.", "Ungesicherte Änderungen konnten nicht als Entwurf gesichert werden: nichts gewechselt, damit sie nicht verloren gehen.");
+const DEFERRED_TEXT = buildCopy("Loading is still in progress. Your changes will be saved as a draft immediately afterward. Nothing was switched.", "Ladevorgang läuft noch — Änderungen werden direkt danach als Entwurf gesichert; nichts gewechselt.");
+const CONFLICT_SWITCH_TEXT = buildCopy("Draft conflict: changes were not saved as a draft. Switching decks or variants is locked until you load the latest revision.", "Entwurfs-Konflikt: Änderungen wurden nicht als Entwurf gesichert. Jeder Deck- und Variantenwechsel bleibt bis „Aktuellen Stand laden“ gesperrt.");
 // "Erneut laden": first the open variant's changes are saved as its draft, then the load that
 // failed is tried again; with changes that cannot be saved nothing is reloaded.
 async function retryLoad() {
-  if (committing) { toast("Speichern läuft schon, bitte warten."); return; }
+  if (committing) { toast(buildCopy("A save is already in progress. Please wait.", "Speichern läuft schon, bitte warten.")); return; }
   await loadDecks();
   await loadBranch(failedTarget || {});
 }
@@ -4073,8 +4277,8 @@ function loadEnded() {
   if (branchLoading === 0 && state.savedSeq !== state.changeSeq) syncDraft();
 }
 function loadRefused(what) {
-  if (loadFailed) { toast(`Laden fehlgeschlagen: nichts ${what}. Bitte die Variante erneut laden.`); return true; }
-  if (branchLoading > 0) { toast(`Die Variante lädt noch: nichts ${what}, bitte kurz warten.`); return true; }
+  if (loadFailed) { toast(`${buildCopy("Load failed. Nothing was ", "Laden fehlgeschlagen: nichts ")}${what}${buildCopy(". Retry loading the variant.", ". Bitte die Variante erneut laden.")}`); return true; }
+  if (branchLoading > 0) { toast(`${buildCopy("The variant is still loading. Nothing was ", "Die Variante lädt noch: nichts ")}${what}${buildCopy(". Please wait.", ", bitte kurz warten.")}`); return true; }
   return false;
 }
 async function onDeckSelect() {
@@ -4128,7 +4332,7 @@ async function loadBranch(target = {}) {
   if (!applied && token === loadSeq) {
     target.dropReason = "edited";
     renderDeckSelects(); // the selects show the variant that stays open
-    toast("Während des Ladens wurde die Liste geändert: nicht gewechselt, die Änderungen bleiben in der offenen Variante.");
+    toast(buildCopy("The list changed while loading. Nothing was switched, and your changes remain in the open variant.", "Während des Ladens wurde die Liste geändert: nicht gewechselt, die Änderungen bleiben in der offenen Variante."));
     return false;
   }
   if (applied && token === loadSeq) {
@@ -4142,7 +4346,7 @@ async function loadBranch(target = {}) {
 // load. Returns whether this load was applied.
 async function loadBranchNow(token, deckId, branchName, seqAtStart) {
   const deck = state.decks.find((item) => item.deck_id === deckId);
-  if (!deck || !deck.branches.length) throw Object.assign(new Error("unbekanntes Deck"), { detail: "Deck oder Variante nicht gefunden" });
+  if (!deck || !deck.branches.length) throw Object.assign(new Error(buildCopy("unknown deck", "unbekanntes Deck")), { detail: buildCopy("Deck or variant not found", "Deck oder Variante nicht gefunden") });
   const branch = deck.branches.find((item) => item.branch === branchName) || deck.branches[0];
   const [revision, draft] = await Promise.all([
     api(`/api/revisions/${encodeURIComponent(branch.revision_id)}`),
@@ -4195,7 +4399,7 @@ async function currentBranchRevision(branch, deckId = state.deckId) {
   const row = deck && (deck.branches || []).find((item) => item.branch === branch);
   return row ? row.revision_id : null;
 }
-const STALE_DRAFT_TEXT = "Entwurf ist veraltet: der Stand darunter wurde inzwischen geändert. Nichts gespeichert. „Neue Variante“ behält die Arbeit; Neu laden verwirft sie.";
+const STALE_DRAFT_TEXT = buildCopy("Draft is out of date: its underlying revision changed. Nothing was saved. Save a new variant to keep your work, or reload to discard it.", "Entwurf ist veraltet: der Stand darunter wurde inzwischen geändert. Nichts gespeichert. „Neue Variante“ behält die Arbeit; Neu laden verwirft sie.");
 const cardsKey = (cards) => JSON.stringify(cards.map((card) => [card.card_id, card.zone, card.quantity]).sort());
 let committing = false;
 // While a save is in the air the deck and variant selectors stay locked, so the editor keeps
@@ -4210,8 +4414,8 @@ function setSwitchLocked(locked) {
 // never from `state.decks`. The deck and variant of the click are kept: when another one is
 // open once an answer arrives, that editor state is left as it is and only the list refreshes.
 async function commitRevision(branch = state.branch, note = "") {
-  if (committing) { toast("Speichern läuft schon, bitte warten."); return; } // one POST per click series
-  if (loadRefused("gespeichert")) return;
+  if (committing) { toast(buildCopy("A save is already in progress. Please wait.", "Speichern läuft schon, bitte warten.")); return; } // one POST per click series
+  if (loadRefused("saved")) return;
   committing = true;
   setSwitchLocked(true);
   const seq = state.changeSeq;
@@ -4222,7 +4426,7 @@ async function commitRevision(branch = state.branch, note = "") {
   const isNew = branch !== fromBranch;
   const cards = entries(); // the list of the click, before the first await
   const stillHere = () => state.deckId === deckId && state.branch === fromBranch;
-  const left = async (text) => { await loadDecks(); toast(`${text} Die Ansicht bleibt bei der inzwischen gewählten Variante.`); };
+  const left = async (text) => { await loadDecks(); toast(`${text}${buildCopy(" The view stays on the variant you selected in the meantime.", " Die Ansicht bleibt bei der inzwischen gewählten Variante.")}`); };
   try {
     const current = await currentBranchRevision(branch, deckId);
     let result = null;
@@ -4234,10 +4438,10 @@ async function commitRevision(branch = state.branch, note = "") {
       if (cardsKey(head.cards || []) === cardsKey(cards)) {
         result = { revision_id: current }; already = true;
       } else if (isNew) {
-        toast(`Variante „${branch}“ gibt es schon: nichts gespeichert, bitte einen anderen Namen wählen.`);
+        toast(`Variant “${branch}” already exists. Nothing was saved; choose another name.`);
         return;
       } else {
-        if (!stillHere()) { await left(`Die Variante „${fromBranch}“ hat sich geändert, nichts gespeichert.`); return; }
+        if (!stillHere()) { await left(`Variant “${fromBranch}” changed. Nothing was saved.`); return; }
         state.baseStale = true;
         renderSaveState();
         toast(STALE_DRAFT_TEXT);
@@ -4251,8 +4455,8 @@ async function commitRevision(branch = state.branch, note = "") {
         });
       } catch (error) {
         if (error && error.status === 409) {
-          if (isNew) { toast(StudioUI.germanError(error)); return; }
-          if (!stillHere()) { await left(`Die Variante „${fromBranch}“ hat sich geändert, nichts gespeichert.`); return; }
+          if (isNew) { toast(StudioUI.englishError(error)); return; }
+          if (!stillHere()) { await left(`Variant “${fromBranch}” changed. Nothing was saved.`); return; }
           state.baseStale = true;
           renderSaveState();
           toast(STALE_DRAFT_TEXT);
@@ -4263,7 +4467,7 @@ async function commitRevision(branch = state.branch, note = "") {
     }
     const hints = [];
     let keepConflict = false;
-    if (result.hinweis) hints.push(result.hinweis);
+    if (result.hinweis) hints.push(buildServerText(result.hinweis));
     if (isNew) {
       // the work moved to the new variant; drop the old draft only if this tab held one (#1739)
       if (fromDraftUpdatedAt) {
@@ -4271,9 +4475,9 @@ async function commitRevision(branch = state.branch, note = "") {
           await api(draftDeleteUrl(deckId, fromBranch, fromDraftUpdatedAt), "DELETE");
         } catch (error) {
           if (error && error.status === 409) {
-            hints.push(`Der Entwurf in „${fromBranch}“ wurde inzwischen in einem anderen Tab geändert und behalten.`);
+            hints.push(`The draft in “${fromBranch}” was edited in another tab and kept.`);
           } else {
-            hints.push(`Der alte Entwurf in „${fromBranch}“ konnte nicht verworfen werden (${StudioUI.germanError(error)}); bitte dort verwerfen, nicht erneut speichern.`);
+            hints.push(`The old draft in “${fromBranch}” could not be discarded (${StudioUI.englishError(error)}). Discard it there instead of saving it again.`);
           }
         }
       }
@@ -4289,15 +4493,15 @@ async function commitRevision(branch = state.branch, note = "") {
       } catch (error) {
         if (error && error.status === 409) {
           keepConflict = true;
-          hints.push("Entwurf wurde inzwischen in einem anderen Tab geändert und behalten.");
+          hints.push("The draft was edited in another tab and kept.");
         } else {
-          hints.push(`Der unveränderte Entwurf konnte nicht verworfen werden (${StudioUI.germanError(error)}).`);
+          hints.push(`The unchanged draft could not be discarded (${StudioUI.englishError(error)}).`);
         }
       }
     }
-    const where = ` in Variante „${branch}“`;
-    const done = already ? `Dieser Stand war schon gespeichert${where}.` : "Stand gespeichert.";
-    if (!stillHere()) { await left([already ? done : `Stand gespeichert${where}.`, ...hints].join(" ")); return; }
+    const where = ` in variant “${branch}”`;
+    const done = already ? `This revision was already saved${where}.` : "Revision saved.";
+    if (!stillHere()) { await left([already ? done : `Revision saved${where}.`, ...hints].join(" ")); return; }
     state.branch = branch; state.baseRevision = result.revision_id; state.baseStale = false; state.savedSeq = Math.max(state.savedSeq, seq);
     // the list now in the editor may differ from the one saved (an edit made while the save was
     // on its way, or a list loaded meanwhile): that is an unsaved draft on the NEW base, never saved
@@ -4310,11 +4514,11 @@ async function commitRevision(branch = state.branch, note = "") {
 }
 function saveRevision(branch = state.branch) {
   openInputModal({
-    title: "Als Stand speichern",
-    description: `Speichert den aktuellen Entwurf in Variante „${branch}“.`,
-    placeholder: "Kurze Notiz zu diesem Stand (darf leer sein)",
+    title: buildCopy("Save revision", "Als Stand speichern"),
+    description: `${buildCopy("Saves the current draft to variant “", "Speichert den aktuellen Entwurf in Variante „")}${branch}${buildCopy("”.", "“.")}`,
+    placeholder: buildCopy("Short note for this revision (optional)", "Kurze Notiz zu diesem Stand (darf leer sein)"),
     initialValue: "",
-    submitText: "Stand speichern",
+    submitText: buildCopy("Save revision", "Stand speichern"),
     onSubmit: async (note) => {
       closeModal();
       await commitRevision(branch, note || "");
@@ -4323,14 +4527,14 @@ function saveRevision(branch = state.branch) {
 }
 function openNewBranchModal() {
   openInputModal({
-    title: "Neue Variante anlegen",
-    description: "Speichert die aktuelle Liste als eigenen Varianten-Zweig dieses Decks.",
-    placeholder: "Name der neuen Variante",
+    title: buildCopy("Create a new variant", "Neue Variante anlegen"),
+    description: buildCopy("Saves the current list as a separate variant of this deck.", "Speichert die aktuelle Liste als eigenen Varianten-Zweig dieses Decks."),
+    placeholder: buildCopy("Name of the new variant", "Name der neuen Variante"),
     initialValue: "",
-    submitText: "Variante speichern",
+    submitText: buildCopy("Save variant", "Variante speichern"),
     onSubmit: async (name) => {
       const trimmed = (name || "").trim().slice(0, 60);
-      if (!trimmed) { toast("Bitte einen Namen für die Variante eingeben."); return; }
+      if (!trimmed) { toast(buildCopy("Enter a name for the variant.", "Bitte einen Namen für die Variante eingeben.")); return; }
       closeModal();
       await commitRevision(trimmed, "");
     },
@@ -4340,26 +4544,26 @@ async function showHistory() {
   const rows = await api(`/api/decks/${encodeURIComponent(state.deckId)}/history`);
   const mainRow = rows.find((item) => item.branch === "main");
   const historyBaseRev = (mainRow && mainRow.revision_id) || state.baseRevision;
-  const box = $("modal-box"); box.className = "plain"; box.replaceChildren(h("h2", {}, "Verlauf"),
-    h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Gespeichert"), h("th", {}, "Variante"), h("th", { class: "num" }, "Karten"), h("th", {}, "Notiz"), h("th", {}, ""))),
+  const box = $("modal-box"); box.className = "plain"; box.replaceChildren(h("h2", {}, buildCopy("History", "Verlauf")),
+    h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Saved", "Gespeichert")), h("th", {}, buildCopy("Variant", "Variante")), h("th", { class: "num" }, buildCopy("Cards", "Karten")), h("th", {}, buildCopy("Note", "Notiz")), h("th", {}, ""))),
       h("tbody", {}, rows.map((row) => h("tr", {},
         h("td", {}, row.created_at.replace("T", " ").replace("Z", "")),
         h("td", {}, row.branch || "–"),
         h("td", { class: "num" }, StudioUI.num(row.cards, 0)),
         h("td", {}, row.note),
         h("td", {}, h("div", { class: "actions" },
-          h("button", { type: "button", class: "small", onclick: async () => { const revision = await api(`/api/revisions/${encodeURIComponent(row.revision_id)}`); await ensureUnownedLoadedFor(revision.cards); useCards(revision.cards); closeModal(); changed(); toast("Alter Stand geladen. Er wird erst mit Speichern zum aktuellen Stand."); } }, "Laden"),
-          h("button", { type: "button", class: "small", onclick: () => { state.diffBaseRev = row.revision_id; state.tab = "diff"; closeModal(); renderDeck(); } }, "Vergleichen"),
+          h("button", { type: "button", class: "small", onclick: async () => { const revision = await api(`/api/revisions/${encodeURIComponent(row.revision_id)}`); await ensureUnownedLoadedFor(revision.cards); useCards(revision.cards); closeModal(); changed(); toast(buildCopy("Earlier revision loaded. Save it to make it the current revision.", "Alter Stand geladen. Er wird erst mit Speichern zum aktuellen Stand.")); } }, buildCopy("Load", "Laden")),
+          h("button", { type: "button", class: "small", onclick: () => { state.diffBaseRev = row.revision_id; state.tab = "diff"; closeModal(); renderDeck(); } }, buildCopy("Compare", "Vergleichen")),
           h("button", {
             type: "button",
             class: "small",
             disabled: !historyBaseRev || row.revision_id === historyBaseRev,
-            title: !historyBaseRev || row.revision_id === historyBaseRev ? "Basis und Variante müssen zwei verschiedene Stände sein" : "Diesen Stand im gepaarten Vergleichsdialog als Variante vorfüllen",
+            title: !historyBaseRev || row.revision_id === historyBaseRev ? buildCopy("Base and variant must be different revisions", "Basis und Variante müssen zwei verschiedene Stände sein") : buildCopy("Prefill the paired comparison dialog with this revision as the variant", "Diesen Stand im gepaarten Vergleichsdialog als Variante vorfüllen"),
             onclick: () => { closeModal(); openPairedWithPreset(historyBaseRev, row.revision_id); },
-          }, "Als Variante testen")))))))),
+          }, buildCopy("Test as variant", "Als Variante testen"))))))))),
     h("div", { id: "deck-series-slot" }),
     h("div", { id: "experiment-slot" }),
-    h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, "Schließen")));
+    h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen"))));
   $("modal").hidden = false;
   if (typeof renderDeckSeries === "function") {
     box.className = "plain wide";
@@ -4381,10 +4585,10 @@ async function afterExperimentDecision(decision) {
   if (decision !== "adopted") { await showHistory(); return; }
   await loadDecks(); // while the dialog is open: a failure is shown there
   closeModal();
-  if (state.branch !== "main") { toast("Variante übernommen: main zeigt jetzt den Variantenstand."); return; }
+  if (state.branch !== "main") { toast("Variant adopted: main now shows that revision."); return; }
   if (state.dirty) { state.baseStale = true; renderSaveState(); return; }
   await loadBranch();
-  toast("Variante übernommen: main zeigt jetzt den Variantenstand.");
+  toast("Variant adopted: main now shows that revision.");
 }
 async function openSeriesFromHistory(seriesId) {
   state.activePaired = await api(`/api/simulations/paired/${encodeURIComponent(seriesId)}`);
@@ -4412,7 +4616,7 @@ function _draftExportSnapshot() {
   }
   return JSON.stringify({
     deck_id: state.deckId || "draft",
-    name: `${(deck && deck.name) || state.deckId || "Entwurf"} (Entwurf)`,
+    name: `${(deck && deck.name) || state.deckId || "Draft"} (draft)`,
     studio_revision_id: state.baseRevision || null,
     commander: { commanders, uses_partner: commanders.length > 1, commander_identity_override: null },
     cards,
@@ -4433,47 +4637,47 @@ function showExport() {
   const nodes = [h("h2", {}, "Export")];
   if (state.dirty || !state.baseRevision) {
     nodes.push(
-      h("p", { class: "note" }, "Aktueller Entwurf (noch nicht als Stand gespeichert) — kann direkt als Textdatei oder JSON heruntergeladen werden."),
+      h("p", { class: "note" }, buildCopy("Current draft (not yet saved as a revision). Download it directly as text or JSON.", "Aktueller Entwurf (noch nicht als Stand gespeichert) — kann direkt als Textdatei oder JSON heruntergeladen werden.")),
       h("div", { class: "actions" },
-        h("button", { type: "button", class: "primary", onclick: () => _downloadBlob(`${slug}-entwurf.txt`, _draftExportText(), "text/plain;charset=utf-8") }, "Entwurf als Text (.txt)"),
-        h("button", { type: "button", onclick: () => _downloadBlob(`${slug}-entwurf.json`, _draftExportSnapshot(), "application/json;charset=utf-8") }, "Entwurf als Lab-Datei (.json)"))
+        h("button", { type: "button", class: "primary", onclick: () => _downloadBlob(`${slug}-entwurf.txt`, _draftExportText(), "text/plain;charset=utf-8") }, buildCopy("Draft as text (.txt)", "Entwurf als Text (.txt)")),
+        h("button", { type: "button", onclick: () => _downloadBlob(`${slug}-entwurf.json`, _draftExportSnapshot(), "application/json;charset=utf-8") }, buildCopy("Draft as Lab file (.json)", "Entwurf als Lab-Datei (.json)")))
     );
   }
   if (state.baseRevision) {
     const base = `/api/revisions/${encodeURIComponent(state.baseRevision)}/export`;
     const dossierUrl = `/api/revisions/${encodeURIComponent(state.baseRevision)}/dossier`;
     nodes.push(
-      h("p", {}, state.dirty ? "Zuletzt gespeicherter Stand " : "Gespeicherter Stand ", h("code", {}, state.baseRevision), ":"),
+      h("p", {}, state.dirty ? buildCopy("Latest saved revision ", "Zuletzt gespeicherter Stand ") : buildCopy("Saved revision ", "Gespeicherter Stand "), h("code", {}, state.baseRevision), ":"),
       h("div", { class: "actions" },
-        h("a", { href: base + "?format=txt", target: "_blank", rel: "noopener" }, "Gespeicherter Stand als Text"),
-        h("a", { href: base + "?format=json", target: "_blank", rel: "noopener" }, "Gespeicherter Stand als Lab-Datei (JSON)"),
-        h("a", { id: "export-dossier-link", href: dossierUrl, target: "_blank", rel: "noopener" }, "Deck-Dossier (.md)"),
+        h("a", { href: base + "?format=txt", target: "_blank", rel: "noopener" }, buildCopy("Saved revision as text", "Gespeicherter Stand als Text")),
+        h("a", { href: base + "?format=json", target: "_blank", rel: "noopener" }, buildCopy("Saved revision as Lab file (JSON)", "Gespeicherter Stand als Lab-Datei (JSON)")),
+        h("a", { id: "export-dossier-link", href: dossierUrl, target: "_blank", rel: "noopener" }, buildCopy("Deck dossier (.md)", "Deck-Dossier (.md)")),
         h("button", { type: "button", id: "export-dossier-download", onclick: async () => {
           try {
             const resp = await fetch(dossierUrl);
             if (!resp.ok) throw new Error(String(resp.status));
             const md = await resp.text();
             _downloadBlob(`${slug}-dossier.md`, md, "text/markdown;charset=utf-8");
-          } catch (_) { toast("Dossier konnte nicht geladen werden.", "error"); }
-        } }, "Dossier herunterladen (.md)"))
+          } catch (_) { toast(buildCopy("Could not load dossier.", "Dossier konnte nicht geladen werden."), "error"); }
+        } }, buildCopy("Download dossier (.md)", "Dossier herunterladen (.md)")))
     );
   }
   nodes.push(...exportFormatsSection({ h, state, toast, slug, download: _downloadBlob }));
-  nodes.push(h("div", { class: "actions" }, h("button", { type: "button", id: "buildlist-open", title: "Karten dieser Liste nach Lagerort gruppiert", onclick: () => showBuildList({ h, api, state, entries, closeModal, toast, fail }) }, "Bauliste nach Standort"), h("button", { type: "button", onclick: closeModal }, "Schließen")));
+  nodes.push(h("div", { class: "actions" }, h("button", { type: "button", id: "buildlist-open", title: buildCopy("Cards in this list grouped by storage location", "Karten dieser Liste nach Lagerort gruppiert"), onclick: () => showBuildList({ h, api, state, entries, closeModal, toast, fail }) }, buildCopy("Build list by location", "Bauliste nach Standort")), h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen"))));
   box.replaceChildren(...nodes);
   $("modal").hidden = false;
 }
 
 // ---------- start ----------
 function setupControls() {
-  $("color-filter").replaceChildren(...["W", "U", "B", "R", "G", "C"].map((letter) => h("button", { type: "button", class: "chip", title: letter === "C" ? "farblos" : letter, onclick: (event) => {
+  $("color-filter").replaceChildren(...["W", "U", "B", "R", "G", "C"].map((letter) => h("button", { type: "button", class: "chip", title: letter === "C" ? buildCopy("colorless", "farblos") : letter, onclick: (event) => {
     if (state.colors.has(letter)) state.colors.delete(letter); else state.colors.add(letter);
     event.currentTarget.classList.toggle("on"); state.shown = 120; renderPool();
   } }, letter)));
-  $("type-filter").replaceChildren(h("option", { value: "" }, "alle Typen"), ...GROUPS.map((group) => h("option", { value: group }, GROUP_NAMES[group])));
-  $("role-filter").replaceChildren(h("option", { value: "" }, "alle Rollen"), ...state.roles.map((role) => h("option", { value: role }, roleName(role))), h("option", { value: "-" }, "ohne Rollenmarke"));
+  $("type-filter").replaceChildren(h("option", { value: "" }, buildCopy("All types", "alle Typen")), ...GROUPS.map((group) => h("option", { value: group }, GROUP_NAMES[group])));
+  $("role-filter").replaceChildren(h("option", { value: "" }, buildCopy("All roles", "alle Rollen")), ...state.roles.map((role) => h("option", { value: role }, roleName(role))), h("option", { value: "-" }, buildCopy("No role tag", "ohne Rollenmarke")));
   $("cohort").replaceChildren(...visibleCohortEntries(state.cohorts).map(([key, size]) => h("option", { value: key }, `${cohortName(key)} (${StudioUI.num(size, 0)})`)));
-  $("universe").replaceChildren(h("option", { value: "" }, "kein Universum"), ...(state.universeProfiles || []).map((p) => h("option", { value: p.name, selected: p.name === state.universe }, p.name)));
+  $("universe").replaceChildren(h("option", { value: "" }, buildCopy("No deck universe", "kein Universum")), ...(state.universeProfiles || []).map((p) => h("option", { value: p.name, selected: p.name === state.universe }, p.name)));
   $("universe").addEventListener("change", async () => {
     Object.assign(state, pickView(StudioGcBand.select(state, "universe", $("universe").value)));
     try { await loadPool(); if (state.subsetNames.length) await applySubset(state.subsetNames); else renderAll(); } catch (error) { fail(error); }
@@ -4481,8 +4685,8 @@ function setupControls() {
   $("cohort").disabled = Boolean(state.universe) || Boolean(state.gcBand) || (Boolean(state.countedUniverse) && !(state.cohorts.all || 0));
   renderBracketBar();
   renderGcBandBar();
-  const sorts = [["freq:-1", "Häufigkeit in Quelldecks"], ["name:1", "Name"], ["mana_value:1", "Manawert"], ["edhrec:-1", "EDHREC-Anteil"], ["synergy:-1", "Synergie"], ["strength:-1", "Stärke-Index"], ["edhrec_rank:1", "EDHREC-Rang"], ["available:-1", "freie Kopien"]];
-  $("sort").replaceChildren(...sorts.map(([value, label]) => h("option", { value }, label)), h("option", { value: "" }, "Spaltenkopf"));
+  const sorts = [["freq:-1", buildCopy("Usage in source decks", "Häufigkeit in Quelldecks")], ["name:1", "Name"], ["mana_value:1", buildCopy("Mana value", "Manawert")], ["edhrec:-1", buildCopy("EDHREC inclusion", "EDHREC-Anteil")], ["synergy:-1", buildCopy("Synergy", "Synergie")], ["strength:-1", buildCopy("Strength index", "Stärke-Index")], ["edhrec_rank:1", buildCopy("EDHREC rank", "EDHREC-Rang")], ["available:-1", buildCopy("Available copies", "freie Kopien")]];
+  $("sort").replaceChildren(...sorts.map(([value, label]) => h("option", { value }, label)), h("option", { value: "" }, buildCopy("Column header", "Spaltenkopf")));
   const savedSort = StudioUI.recall("studio.builder.sort", "");
   if (savedSort && sorts.some((item) => item[0] === savedSort)) { const [key, dir] = savedSort.split(":"); state.sortKey = key; state.sortDir = Number(dir); $("sort").value = savedSort; if (key === "strength") loadStrength(); }
   $("sort").addEventListener("change", () => { if (!$("sort").value) return; const [key, dir] = $("sort").value.split(":"); state.sortKey = key; state.sortDir = Number(dir); StudioUI.remember("studio.builder.sort", $("sort").value); if (key === "strength") loadStrength(); renderPool(); });
@@ -4504,7 +4708,7 @@ function setupControls() {
     if (state.showTier) loadStrength();
     renderPool(); renderDeck();
   });
-  const views = [["grid", "Bilder"], ["table", "Tabelle"]];
+  const views = [["grid", buildCopy("Images", "Bilder")], ["table", buildCopy("Table", "Tabelle")]];
   const drawViews = () => $("view-toggle").replaceChildren(...views.map(([key, label]) => h("button", { type: "button", class: "chip" + (state.view === key ? " on" : ""), "aria-pressed": state.view === key, onclick: () => { state.view = key; drawViews(); renderPool(); } }, label)));
   drawViews();
   const applyBuilderFilterPreset = async (cfg) => {
@@ -4607,38 +4811,38 @@ function setupControls() {
         colors: [...state.colors],
       };
       StudioUI.remember("studio.builder.savedPreset", JSON.stringify(snapshot));
-      toast("Filteransicht gespeichert.");
+      toast(buildCopy("Filter view saved.", "Filteransicht gespeichert."));
     };
     const recallView = async () => {
       try {
         const raw = StudioUI.recall("studio.builder.savedPreset", "");
-        if (!raw) { toast("Noch keine Filteransicht gespeichert."); return; }
+        if (!raw) { toast(buildCopy("No filter view saved yet.", "Noch keine Filteransicht gespeichert.")); return; }
         await applyBuilderFilterPreset(JSON.parse(raw));
         renderQuickFilterPresets();
-      } catch (_) { toast("Gespeicherte Filteransicht konnte nicht geladen werden."); }
+      } catch (_) { toast(buildCopy("Could not load the saved filter view.", "Gespeicherte Filteransicht konnte nicht geladen werden.")); }
     };
     const host = $("quick-filter-presets");
     // The "Ansichten" button sits in front of the menu (the host), created once; setupDeckbauChrome wires the menu.
     if (host.parentNode && !$("views-open")) {
-      host.parentNode.insertBefore(h("button", { type: "button", id: "views-open", class: "ghost views-trigger", "aria-haspopup": "menu", "aria-expanded": "false", "aria-controls": "quick-filter-presets", title: "Gespeicherte und vorgefertigte Filteransichten" }, "Ansichten", h("span", { class: "caret", "aria-hidden": "true" }, "▾")), host);
+      host.parentNode.insertBefore(h("button", { type: "button", id: "views-open", class: "ghost views-trigger", "aria-haspopup": "menu", "aria-expanded": "false", "aria-controls": "quick-filter-presets", title: buildCopy("Saved and preset filter views", "Gespeicherte und vorgefertigte Filteransichten") }, buildCopy("Views", "Ansichten"), h("span", { class: "caret", "aria-hidden": "true" }, "▾")), host);
     }
     if ($("views-open")) $("views-open").classList.toggle("on", Boolean(state.superfriendsFilter));
     host.replaceChildren(
-      viewItem("Standardfilter", { free: true, resetAll: true }),
-      viewItem("Frei & nicht im Deck", { free: true, notin: true }),
-      viewItem("Frühe Aktionen (MV ≤ 2)", { free: true, mvMax: "2" }),
-      viewItem("Kreaturen (frei)", { free: true, type: "Creature" }),
-      viewItem("Ohne Rollenmarke", { free: true, role: "-" }),
+      viewItem(buildCopy("Default filters", "Standardfilter"), { free: true, resetAll: true }),
+      viewItem(buildCopy("Available and not in deck", "Frei & nicht im Deck"), { free: true, notin: true }),
+      viewItem(buildCopy("Early plays (MV ≤ 2)", "Frühe Aktionen (MV ≤ 2)"), { free: true, mvMax: "2" }),
+      viewItem(buildCopy("Creatures (available)", "Kreaturen (frei)"), { free: true, type: "Creature" }),
+      viewItem(buildCopy("No role tag", "Ohne Rollenmarke"), { free: true, role: "-" }),
       h("hr", { class: "menu-sep", role: "separator" }),
-      sfChip("planeswalker", "Planeswalker", "Filtert wörtlich nach Typzeile „Planeswalker“."),
-      sfChip("proliferate", "Proliferate", "Filtert wörtlich nach „Proliferate“ im Oracle-Text."),
-      sfChip("counters", "Counter/Loyalty", "Filtert wörtlich nach „counter(s)“ als Marke (nicht das Kartenwort „counter target spell“) oder „loyalty“ im Oracle-Text."),
-      sfChip("boardwipe", "Boardwipes", "Filtert nach der Tagger-Rolle „board_wipe“ (öffentliche Scryfall-Tagger-Marke, nicht vollständig). Karten ohne Rollendaten sind unbekannt und erscheinen hier nicht."),
-      sfChip("fixing5c", "5C-Fixierung", "Filtert nach Karten, deren erzeugtes Mana (Scryfall „produced_mana“) alle fünf Farben W, U, B, R und G enthält."),
-      sfChip("missing", "Nur Zukauf (fehlt)", "Zeigt nur fehlende Karten außerhalb deiner Sammlung (aktiviert den Zukauf-Pool)."),
+      sfChip("planeswalker", "Planeswalker", buildCopy("Filters by “Planeswalker” in the type line.", "Filtert wörtlich nach Typzeile „Planeswalker“.")),
+      sfChip("proliferate", "Proliferate", buildCopy("Filters by the word “Proliferate” in Oracle text.", "Filtert wörtlich nach „Proliferate“ im Oracle-Text.")),
+      sfChip("counters", "Counter/Loyalty", buildCopy("Filters by “counter(s)” as a tag (not the phrase “counter target spell”) or “loyalty” in Oracle text.", "Filtert wörtlich nach „counter(s)“ als Marke (nicht das Kartenwort „counter target spell“) oder „loyalty“ im Oracle-Text.")),
+      sfChip("boardwipe", "Boardwipes", buildCopy("Filters by the public Scryfall Tagger role “board_wipe,” which has incomplete coverage. Cards without role data are unknown and do not appear here.", "Filtert nach der Tagger-Rolle „board_wipe“ (öffentliche Scryfall-Tagger-Marke, nicht vollständig). Karten ohne Rollendaten sind unbekannt und erscheinen hier nicht.")),
+      sfChip("fixing5c", buildCopy("Five-color fixing", "5C-Fixierung"), buildCopy("Filters to cards whose produced mana (Scryfall “produced_mana”) includes all five colors: W, U, B, R, and G.", "Filtert nach Karten, deren erzeugtes Mana (Scryfall „produced_mana“) alle fünf Farben W, U, B, R und G enthält.")),
+      sfChip("missing", buildCopy("Purchase candidates only (missing)", "Nur Zukauf (fehlt)"), buildCopy("Shows only cards missing from your collection (enables the purchase pool).", "Zeigt nur fehlende Karten außerhalb deiner Sammlung (aktiviert den Zukauf-Pool).")),
       h("hr", { class: "menu-sep", role: "separator" }),
-      h("button", { type: "button", role: "menuitem", class: "menu-item", onclick: saveView }, "Ansicht merken"),
-      h("button", { type: "button", role: "menuitem", class: "menu-item", onclick: recallView }, "Gemerkte Ansicht"));
+      h("button", { type: "button", role: "menuitem", class: "menu-item", onclick: saveView }, buildCopy("Save view", "Ansicht merken")),
+      h("button", { type: "button", role: "menuitem", class: "menu-item", onclick: recallView }, buildCopy("Saved view", "Gemerkte Ansicht")));
   };
   renderQuickFilterPresets();
   filterHooks.presets = renderQuickFilterPresets;
@@ -4668,10 +4872,10 @@ function setupControls() {
   } }), " " + label)));
   $("f-sim").addEventListener("change", () => {
     const info = state.simReadiness;
-    if ($("f-sim").checked && simAllReady()) toast(`Alle ${StudioUI.num(info.total + (state.simReadinessUnowned ? state.simReadinessUnowned.total : 0), 0)} Karten des Pools sind für den Simulator bereit: der Filter ändert nichts.`);
+    if ($("f-sim").checked && simAllReady()) toast(`${buildCopy("All ", "Alle ")}${StudioUI.num(info.total + (state.simReadinessUnowned ? state.simReadinessUnowned.total : 0), 0)}${buildCopy(" pool cards are simulation-ready. This filter changes nothing.", " Karten des Pools sind für den Simulator bereit: der Filter ändert nichts.")}`);
   });
   $("play-state").addEventListener("click", () => {
-    if (state.dirty || !state.baseRevision) { toast("Der Entwurf ist noch nicht als Stand gespeichert. Speichere ihn zuerst mit „Als Stand speichern“; gespielt wird immer der gespeicherte Stand."); return; }
+    if (state.dirty || !state.baseRevision) { toast(buildCopy("The draft is not yet a saved revision. Choose “Save revision” first. Games always use the saved revision.", "Der Entwurf ist noch nicht als Stand gespeichert. Speichere ihn zuerst mit „Als Stand speichern“; gespielt wird immer der gespeicherte Stand.")); return; }
     location.href = playAddress(state.baseRevision);
   });
   $("save").addEventListener("click", () => saveRevision());
@@ -4709,10 +4913,10 @@ function applyReplaceUrlParams() {
 }
 async function start() {
   const startBusy = StudioUI.createBusyView({
-    title: "Kartenpool und Deckdaten werden geladen …",
+    title: buildCopy("Loading the card pool and deck data …", "Kartenpool und Deckdaten werden geladen …"),
     stages: [
-      { afterSec: 0, text: "Commander-Auswahl und Sammlung werden geladen …" },
-      { afterSec: 3, text: "Vergleichsdaten, Decklisten und Simulationen werden vorbereitet …" },
+      { afterSec: 0, text: buildCopy("Loading commander choices and collection …", "Commander-Auswahl und Sammlung werden geladen …") },
+      { afterSec: 3, text: buildCopy("Preparing comparison data, deck lists, and simulations …", "Vergleichsdaten, Decklisten und Simulationen werden vorbereitet …") },
     ],
     lines: 4,
   });
@@ -4769,10 +4973,30 @@ async function start() {
       }
     } catch (error) { /* private mode: no session storage */ }
   } catch (error) {
-    $("pool-body").replaceChildren(h("p", {}, "Das Studio konnte die Daten nicht laden: " + StudioUI.germanError(error)), h("p", { class: "muted" }, `Gewählter Commander: ${COMMANDER}. Er muss in der Sammlung stehen; sonst oben einen anderen Commander wählen. Sind Sammlung und Kartendaten importiert?`));
+    $("pool-body").replaceChildren(
+      h("p", {}, buildCopy("Studio could not load the data: ", "Studio konnte die Daten nicht laden: ") + buildError(error)),
+      h("p", { class: "muted" }, buildCopy(
+        `Selected commander: ${COMMANDER}. The commander must be in your collection. If not, choose another commander above. Have you imported your collection and card data?`,
+        `Ausgewählter Commander: ${COMMANDER}. Der Commander muss in deiner Sammlung sein. Wähle andernfalls oben einen anderen Commander. Hast du deine Sammlung und die Kartendaten importiert?`
+      ))
+    );
   } finally {
     startBusy.stop();
     StudioUI.setControlsBusy(startCtrls, false);
   }
+}
+function hasUncommittedWorkspaceEdit(current, modal, primer, branchIsLoading, saving) {
+  const savedPrimer = (current.primerText || "").replace(/\r\n?/g, "\n");
+  return Boolean(current.dirty || current.draftConflict || current.needsDraftPut ||
+    branchIsLoading || saving || (modal && !modal.hidden) ||
+    (primer && primer.value !== savedPrimer));
+}
+
+if (typeof StudioLocale !== "undefined") {
+  document.addEventListener("studio-workspace-language-change", event => {
+    if (hasUncommittedWorkspaceEdit(state, $("modal"), $("primer-editor"), branchLoading > 0, committing)) {
+      event.preventDefault();
+    }
+  });
 }
 start();

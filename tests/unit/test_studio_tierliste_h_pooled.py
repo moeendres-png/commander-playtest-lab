@@ -549,28 +549,27 @@ console.log(JSON.stringify(out));
     result = _node_json(script)
     assert isinstance(result, dict)
     a, b, c, d, e = result["cells"]
-    assert a["text"].startswith("42,5") and "2 Bewertungen" in a["text"] and not a["mark"]
+    assert a["text"].startswith("42,5") and "2 ratings" in a["text"] and not a["mark"]
     # the doubt was made on H_F1: the visible label says so beside the mean
-    assert "Prüfer-Modell bezweifelt H: zu niedrig (zu H aus Lauf 1)" in a["text"]
+    assert "Reviewer model questions H: too low (H from run 1)" in a["text"]
     assert b["text"].startswith("47,5") and b["mark"]
-    assert "Bewertungen weichen stark ab (Δ 15: F1 40, R2 55)" in b["text"]
-    assert c["text"].startswith("40 ") and "1 Bewertung, nur erste" in c["text"]
-    assert "40,0" not in c["text"] and d["text"].startswith("30") and "nur Lauf 1" in d["text"]
+    assert "Ratings differ substantially (Δ 15: F1 40, R2 55)" in b["text"]
+    assert c["text"].startswith("40 ") and "1 rating, first only" in c["text"]
+    assert "40,0" not in c["text"] and d["text"].startswith("30") and "Run 1 only" in d["text"]
     assert e["text"] == "unbekannt"  # no figure: unknown, never 0
     for cell in (a, b, c, d):
         assert min(_shown_spreads(cell["text"])) >= 8
     hint = result["hint"]
-    assert "H = Mittel aus 2 Bewertungen bei 2 von 4 Karten" in hint
-    assert "1 Bewertung (nur erste) bei 1, nur Lauf 1 bei 1" in hint
-    assert "Lauf 1 (F1) n/N = 922/922, Lauf 2 (R2) n/N = 922/922; ohne Zusatzkorrektur" in hint
-    assert "Bewertungen weichen stark ab (|ΔH| ≥ 15): 1 von 4 (Datensatz 266 von 922)" in hint
-    assert "mindestens ±8" in hint and min(_shown_spreads(hint)) >= 8
-    assert "nur, wenn die Fehler beider Bewertungen unabhängig sind" in result["title"]
+    assert "H is the mean of 2 ratings for 2 of 4 cards" in hint
+    assert "the first rating only for 1, run 1 only for 1" in hint
+    assert "Run 1 (F1) n/N = 922/922, Run 2 (R2) n/N = 922/922; no additional adjustment" in hint
+    assert "Ratings differ substantially (|ΔH| ≥ 15): 1 of 4 (dataset 266 of 922)" in hint
+    assert "at least ±8" in hint and min(_shown_spreads(hint)) >= 8
+    assert "only if the errors of the two ratings are independent" in result["title"]
     assert (
-        "H nur Lauf 1 (F1), Mittel nicht verfügbar: Datei der gepoolten Werte"
-        in (result["fallbackHint"])
+        "H from run 1 (F1) only, mean unavailable: Pooled ratings file" in (result["fallbackHint"])
     )
-    assert "Bewertungen unbekannt" in result["noRating"]
+    assert "Rating count unknown" in result["noRating"]
 
 
 def test_h_stays_without_sort_key_tier_or_filter() -> None:

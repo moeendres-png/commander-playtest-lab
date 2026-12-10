@@ -262,7 +262,7 @@ def test_the_commanders_own_cost_is_its_own_line_and_not_in_the_deck_symbols() -
 
     script = (STATIC / "app.js").read_text(encoding="utf-8")
     assert "commander_pips" in script
-    assert "nicht in den Zahlen des Decks" in script
+    assert "excluded from the deck figures" in script
 
 
 def test_a_fetch_land_is_not_a_land_without_data() -> None:
@@ -277,8 +277,8 @@ def test_a_fetch_land_is_not_a_land_without_data() -> None:
     from commander_lab.studio.web import STATIC
 
     script = (STATIC / "app.js").read_text(encoding="utf-8")
-    assert "Länder, die selbst kein Mana erzeugen" in script
-    assert "Länder ohne Angabe" in script
+    assert "Lands that do not produce mana themselves" in script
+    assert "Lands without data" in script
 
 
 def test_source_deck_groups_accept_both_main_and_mainboard_sections(tmp_path: Path) -> None:

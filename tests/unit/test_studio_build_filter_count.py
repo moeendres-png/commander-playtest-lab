@@ -35,7 +35,12 @@ def _run_node_filter_probe() -> dict[str, object]:
     preset_end = app_js.index("  };\n  renderQuickFilterPresets();", preset_start) + 4
     preset_snippet = app_js[preset_start:preset_end]
 
+    copy_start = app_js.index("function buildCopy(")
+    copy_end = app_js.index("\n}", copy_start) + 2
+    build_copy = app_js[copy_start:copy_end]
+
     script = f"""
+{build_copy}
 const elements = new Map();
 const makeEl = (id, init = {{}}) => {{
   const el = {{
@@ -129,24 +134,24 @@ async function run() {{
   const initial = readChip();
 
   const cases = [
-    ['color_G', () => state.colors.add('G'), 'Farbe (G)'],
-    ['search_q', () => {{ $('q').value = 'sol'; }}, 'Suche'],
-    ['type', () => {{ $('type-filter').value = 'Creature'; }}, 'Typ'],
-    ['role', () => {{ $('role-filter').value = 'ramp'; }}, 'Rolle'],
-    ['label', () => {{ $('label-filter').value = 'blink'; }}, 'Marke'],
-    ['mv_min', () => {{ $('mv-min').value = '2'; }}, 'Manawert'],
-    ['mv_max', () => {{ $('mv-max').value = '4'; }}, 'Manawert'],
-    ['not_free', () => {{ $('f-free').checked = false; }}, 'auch belegte'],
-    ['notin', () => {{ $('f-notin').checked = true; }}, 'nicht im Deck'],
-    ['fav', () => {{ $('f-fav').checked = true; }}, 'Favoriten'],
-    ['excl', () => {{ $('f-excl').checked = true; }}, 'Ausgeschlossene'],
-    ['sim', () => {{ $('f-sim').checked = true; }}, 'Simulator-bereit'],
-    ['unowned', () => {{ $('f-unowned').checked = true; }}, 'Zukauf-Pool'],
-    ['superfriends', () => {{ state.superfriendsFilter = 'planeswalker'; }}, 'Schnellfilter (planeswalker)'],
-    ['cohort_bracket4', () => {{ state.cohort = 'bracket:4'; }}, 'Kohorte (Bracket 4)'],
-    ['gc_band', () => {{ state.gcBand = 'gc_band:1-3'; }}, 'Game-Changer-Band'],
-    ['universe', () => {{ state.universe = 'mein-univ'; }}, 'Universum (mein-univ)'],
-    ['subset', () => {{ state.subset = {{ info: {{ label: 'subset' }} }}; }}, 'Teilmenge'],
+    ['color_G', () => state.colors.add('G'), 'Color (G)'],
+    ['search_q', () => {{ $('q').value = 'sol'; }}, 'Search'],
+    ['type', () => {{ $('type-filter').value = 'Creature'; }}, 'Type'],
+    ['role', () => {{ $('role-filter').value = 'ramp'; }}, 'Role'],
+    ['label', () => {{ $('label-filter').value = 'blink'; }}, 'Label'],
+    ['mv_min', () => {{ $('mv-min').value = '2'; }}, 'Mana value'],
+    ['mv_max', () => {{ $('mv-max').value = '4'; }}, 'Mana value'],
+    ['not_free', () => {{ $('f-free').checked = false; }}, 'Include reserved copies'],
+    ['notin', () => {{ $('f-notin').checked = true; }}, 'Not in deck'],
+    ['fav', () => {{ $('f-fav').checked = true; }}, 'Favorites'],
+    ['excl', () => {{ $('f-excl').checked = true; }}, 'Excluded'],
+    ['sim', () => {{ $('f-sim').checked = true; }}, 'Simulation-ready'],
+    ['unowned', () => {{ $('f-unowned').checked = true; }}, 'Purchase pool'],
+    ['superfriends', () => {{ state.superfriendsFilter = 'planeswalker'; }}, 'Quick filter (planeswalker)'],
+    ['cohort_bracket4', () => {{ state.cohort = 'bracket:4'; }}, 'Cohort (Bracket 4)'],
+    ['gc_band', () => {{ state.gcBand = 'gc_band:1-3'; }}, 'Game Changer band'],
+    ['universe', () => {{ state.universe = 'mein-univ'; }}, 'Deck universe (mein-univ)'],
+    ['subset', () => {{ state.subset = {{ info: {{ label: 'subset' }} }}; }}, 'Subset'],
   ];
 
   const singleResults = {{}};
@@ -179,9 +184,9 @@ async function run() {{
   state.cohort = 'bracket:4';
   renderQuickFilterPresets();
   const btns = $('quick-filter-presets').children;
-  const saveBtn = btns.find((b) => b.label === 'Ansicht merken');
-  const loadBtn = btns.find((b) => b.label === 'Gemerkte Ansicht');
-  const resetBtn = btns.find((b) => b.label === 'Standardfilter');
+  const saveBtn = btns.find((b) => b.label === 'Save view');
+  const loadBtn = btns.find((b) => b.label === 'Saved view');
+  const resetBtn = btns.find((b) => b.label === 'Default filters');
   saveBtn.onclick();
   await resetBtn.onclick();
   const afterPresetReset = {{
@@ -238,7 +243,7 @@ def test_build_filter_count_counts_every_filter_group_and_resets_cleanly() -> No
     initial = res["initial"]
     assert isinstance(initial, dict)
     assert initial["count"] == 0
-    assert initial["text"] == "0 aktiv"
+    assert initial["text"] == "0 active"
     assert initial["hidden"] is True
 
     single_results = res["singleResults"]
@@ -248,22 +253,22 @@ def test_build_filter_count_counts_every_filter_group_and_resets_cleanly() -> No
         chip = entry["chip"]
         expected = entry["expectedLabel"]
         assert chip["count"] == 1, f"{name}: {chip}"
-        assert chip["text"] == "1 aktiv", f"{name}: {chip}"
+        assert chip["text"] == "1 active", f"{name}: {chip}"
         assert chip["hidden"] is False, f"{name}: {chip}"
         assert expected in chip["title"], f"{name}: {chip}"
 
     combined = res["combined"]
     assert isinstance(combined, dict)
     assert combined["count"] == 2
-    assert combined["text"] == "2 aktiv"
+    assert combined["text"] == "2 active"
     assert combined["hidden"] is False
-    assert "Farbe (G)" in combined["title"]
-    assert "Kohorte (Bracket 4)" in combined["title"]
+    assert "Color (G)" in combined["title"]
+    assert "Cohort (Bracket 4)" in combined["title"]
 
     universe_override = res["universeOverridesCohort"]
     assert isinstance(universe_override, dict)
     assert universe_override["count"] == 1
-    assert universe_override["labels"] == ["Universum (mein-univ)"]
+    assert universe_override["labels"] == ["Deck universe (mein-univ)"]
 
     after_preset_reset = res["afterPresetReset"]
     assert isinstance(after_preset_reset, dict)

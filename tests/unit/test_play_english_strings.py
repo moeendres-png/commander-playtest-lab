@@ -282,11 +282,11 @@ def test_partie_html_declares_english_language() -> None:
     assert 'lang="de"' not in html
 
 
-def test_non_play_pages_stay_german() -> None:
-    # Scope guard: this change must not translate BUILD/SIMULATE/tier list pages.
+def test_the_four_workspace_pages_also_default_to_english() -> None:
+    # Refs #2124; the SIMULATE pane stays independently scoped inside index.html.
     for name in ("index.html", "tierliste.html", "decks.html", "daten.html"):
         html = (STATIC / name).read_text(encoding="utf-8")
-        assert 'lang="de"' in html, f"{name} must remain German"
+        assert '<html lang="en">' in html, f"{name} must default to English"
 
 
 # ---- cohort.js: the PLAY-only part (header pill) -------------------------------------------------

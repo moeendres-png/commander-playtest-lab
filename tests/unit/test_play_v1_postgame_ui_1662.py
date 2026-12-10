@@ -44,7 +44,7 @@ def test_postgame_ui_static_guards_and_html_wiring() -> None:
     assert "Replace this card →" in partie_js
 
     assert "/play-notes" in app_js
-    assert "Notizen aus gespielten Partien (PLAYED_GAME)" in app_js
+    assert "Notes from played games (PLAYED_GAME)" in app_js
     assert "applyReplaceUrlParams" in app_js
 
     style_attr_re = re.compile(r"setAttribute\(\s*['\"]style['\"]|style\s*=")
@@ -612,14 +612,14 @@ const page = make(document, window, location, { replaceState() {} }, fetchStub, 
   assert.strictEqual(page.state.playNotes[0].card_name, 'Sol Ring');
 
   const deckBodyText = registry['deck-body'].textContent;
-  assert.ok(deckBodyText.includes('Notizen aus gespielten Partien (PLAYED_GAME)'));
+  assert.ok(deckBodyText.includes('Notes from played games (PLAYED_GAME)'));
   assert.ok(deckBodyText.includes('Immer stark auf T1'));
-  assert.ok(deckBodyText.includes('Hinweis: keep'));
+  assert.ok(deckBodyText.includes('Note: keep'));
   assert.ok(deckBodyText.includes('2026-11-27 18:06'));
 
   // ?replace=Sol Ring&revision=chulane@rev1 opens card modal + renders hint
   assert.ok(page.state.replaceCardHint && page.state.replaceCardHint.cardName === 'Sol Ring');
-  assert.ok(deckBodyText.includes('Karte ersetzen (Nachspiel-Blatt): Sol Ring'));
+  assert.ok(deckBodyText.includes('Replace card (postgame report): Sol Ring'));
   assert.strictEqual(page.state.modalCardId, 'c-sol');
   assert.strictEqual(registry['modal'].hidden, false);
 

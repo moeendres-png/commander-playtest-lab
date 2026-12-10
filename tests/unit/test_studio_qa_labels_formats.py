@@ -50,10 +50,16 @@ def test_spans_and_diff_average_use_german_formats() -> None:
     assert "c.weight)," not in app  # strength component weight is formatted, not raw
 
 
-def test_pool_load_failure_uses_german_error() -> None:
+def test_pool_load_failure_uses_workspace_language_and_safe_error() -> None:
     app = _read("app.js")
-    assert '"Das Studio konnte die Daten nicht laden: " + error.message' not in app
-    assert '"Das Studio konnte die Daten nicht laden: " + StudioUI.germanError(error)' in app
+    assert '"Studio could not load the data: " + error.message' not in app
+    assert "buildCopy(StudioUI.englishError, StudioUI.germanError)(error)" in app
+    assert (
+        'buildCopy("Studio could not load the data: ", "Studio konnte die Daten nicht laden: ")'
+        " + buildError(error)"
+    ) in app
+    assert "Selected commander: ${COMMANDER}." in app
+    assert "Ausgewählter Commander: ${COMMANDER}." in app
 
 
 def test_tier_unknown_cell_shows_german_reason() -> None:

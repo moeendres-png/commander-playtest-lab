@@ -153,9 +153,9 @@ def test_tierliste_js_renders_chulane_textfit_column_and_drawer() -> None:
     js = (STATIC / "tierliste.js").read_text(encoding="utf-8")
     for token in (
         "chulane_textfit_version",
-        "Textfit (Chulane)",
+        "Rules-text fit (Chulane)",
         "textfitOf",
         "textfitCell",
-        "Fremd-ETB-Trigger",
+        "Triggers when another permanent enters",
     ):
         assert token in js

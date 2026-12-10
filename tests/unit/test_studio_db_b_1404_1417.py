@@ -1041,14 +1041,14 @@ def test_studio_static_csp_and_db_b_ui_markers() -> None:
     # UI markers for PR DB-B
     assert '<script src="packages.js"></script>' in index_html
     assert 'value="tuned"' in decks_html
-    assert '["plan", "Bauplan"]' in app_js
-    assert '["packages", "Pakete & Upgrade"]' in app_js
+    assert '["plan", buildCopy("Build plan", "Bauplan")]' in app_js
+    assert '["packages", buildCopy("Packages & upgrades", "Pakete & Upgrade")]' in app_js
     assert "showStrengthBreakdown" in app_js
-    assert "Sort: Lift" in app_js
+    assert "Sort: lift" in app_js
     assert '["tuned", "B4+5 (Tuned)"]' in app_js
     assert "decks.html?commander=" in app_js
     assert "combos-template-slots" in app_js
-    assert "Erfüllung unbekannt" in app_js
+    assert "Fulfillment unknown" in app_js
     assert "role_ranks" in tier_js
 
 

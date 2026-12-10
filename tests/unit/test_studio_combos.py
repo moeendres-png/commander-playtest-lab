@@ -167,7 +167,7 @@ def test_a_list_without_a_commander_names_no_commander() -> None:
     found = combos.deck_combos(store, rows)
     assert (found["commanders"], found["listed"]) == ([], 0)
     app = (Path(combos.__file__).parent / "static" / "app.js").read_text(encoding="utf-8")
-    assert "Kein Commander gewählt" in app
+    assert "Choose a commander. The combo list belongs to a specific commander." in app
 
 
 def test_the_result_names_the_source_of_the_combo_list(tmp_path: Path) -> None:

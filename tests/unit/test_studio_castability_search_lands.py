@@ -658,9 +658,9 @@ def test_assumption_names_what_is_left_out() -> None:
 
 
 def _ui_prelude() -> str:
-    ui = (STATIC / "ui.js").read_text(encoding="utf-8")
-    part = ui[ui.index("function _formatDe(n, opts) {") : ui.index("// Simulator readiness codes")]
-    return "globalThis.StudioUI = (() => {" + part + "return {num, pct, numFlex, numSig}; })();\n"
+    from tests.unit.test_studio_number_contract import _ui_prelude as locale_prelude
+
+    return locale_prelude()
 
 
 JS_RENDER = r"""
@@ -704,23 +704,25 @@ def test_castability_display_shows_direct_search_commander_table_and_assumption(
     result["zahlen"] = number_contract.castability_zahlen(result)
     shown = _render(result)
     table = shown["castability"] or ""
-    assert "Quellen direkt" in table and "Quellen über Suchland" in table
+    assert "Direct sources" in table and "Sources with fetch lands" in table
     assert "U 17" in table and "U 20 (+3)" in table
     assert "65,2 %" in table and "76,4 %" in table  # UU on turn 3, direct and with search
     curve = shown["commander-curve"] or ""
     assert "Commander GWU" in curve and "45,6 %" in curve and "92,0 %" in curve
     assert "42,0 %" in curve and "97,1 %" in curve and "44,3 %" in curve
-    assert "Nichtstartspieler (zieht in Zug 1): in Zug 5 12 Karten" in (
+    assert "Calculated for a player who draws on turn 1: on turn 5 12 cards" in (
         shown["commander-start-note"] or ""
     )
-    assert "Startspieler sieht in Zug 5 nur 11 Karten" in (shown["commander-start-note"] or "")
-    assert "Nichtstartspieler (zieht in Zug 1)" in (shown["land-count-player"] or "")
+    assert "on turn 5 the starting player sees only 11 cards" in (
+        shown["commander-start-note"] or ""
+    )
+    assert "Non-starting player (draws on turn 1)" in (shown["land-count-player"] or "")
     land_table = shown["land-count-table"] or ""
-    assert "Zug 3 · 10 Karten" in land_table and "36 (Deck)" in land_table
+    assert "Turn 3 · 10 cards" in land_table and "36 (Deck)" in land_table
     assert "78,1 %" in land_table  # 36 lands, turn 3 = p_land_drops of the turn-3 rows
-    assert "Klasse bestimmt für 36 von 36 Ländern" in (shown["land-classes"] or "")
-    assert "erreichbare Farben WUG" in (shown["search-lands"] or "")
-    assert (shown["search-assumption"] or "").startswith("Annahme: Rechenannahme")
+    assert "Class identified for 36 of 36 lands" in (shown["land-classes"] or "")
+    assert "colors available: WUG" in (shown["search-lands"] or "")
+    assert (shown["search-assumption"] or "").startswith("Assumption: Calculation assumption")
     assert shown["land-classes-unknown"] is None
 
 
@@ -729,10 +731,10 @@ def test_castability_display_names_unknown_lands_apart() -> None:
     result = castability.deck_castability([*_chulane_shaped(), _land("Maze", "C", text=gate)])
     result["zahlen"] = number_contract.castability_zahlen(result)
     shown = _render(result)
-    assert "Klasse bestimmt für 36 von 37 Ländern" in (shown["land-classes"] or "")
-    assert "unbekannt 1" in (shown["land-classes"] or "")
+    assert "Class identified for 36 of 37 lands" in (shown["land-classes"] or "")
+    assert "unknown 1" in (shown["land-classes"] or "")
     unknown = shown["land-classes-unknown"] or ""
-    assert "Maze" in unknown and "nicht 0" in unknown
+    assert "Maze" in unknown and "not counted as zero" in unknown
 
 
 def test_castability_display_shows_unknown_never_zero_for_missing_values() -> None:
@@ -742,7 +744,7 @@ def test_castability_display_shows_unknown_never_zero_for_missing_values() -> No
     result["zahlen"] = []
     shown = _render(result)
     table = shown["castability"] or ""
-    assert table.count("unbekannt") == 26
+    assert table.count("unknown") == 26
 
 
 def _reference_joint(

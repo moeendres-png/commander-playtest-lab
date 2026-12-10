@@ -25,13 +25,15 @@ const StudioZahl = (() => {
     "stand_datum", "stand_hash", "basis_hash", "pilot", "piloten", "data_class", "hinweise"];
   const LABEL = { EXAKT: "exakt", "GEZÄHLT": "gezählt", SIMULIERT: "simuliert", URTEIL: "Modellurteil" };
   const CSS = { EXAKT: "zahl-exakt", "GEZÄHLT": "zahl-gezaehlt", SIMULIERT: "zahl-simuliert", URTEIL: "zahl-urteil" };
-  const UNKNOWN = "unbekannt";
+  const LABEL_EN = { EXAKT: "exact", "GEZÄHLT": "counted", SIMULIERT: "simulated", URTEIL: "Model judgement" };
+  const UNKNOWN = () => copy("unknown", "unbekannt");
 
   const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
   const isCount = (value) => Number.isInteger(value) && value >= 0;
   const isText = (value) => typeof value === "string" && value.trim() !== "";
   const has = (zahl, key) => Object.prototype.hasOwnProperty.call(zahl, key);
   const ui = () => (typeof StudioUI !== "undefined" ? StudioUI : null);
+  const copy = (en, de) => ui()?.workspaceText?.(en, de) ?? de;
 
   // Every rule the object breaks (empty array = a valid contract).
   function pruefe(zahl) {
@@ -86,7 +88,7 @@ const StudioZahl = (() => {
   function wertText(zahl) {
     const helpers = ui();
     const wert = zahl.wert;
-    if (!helpers || wert === null || wert === undefined) return UNKNOWN;
+    if (!helpers || wert === null || wert === undefined) return UNKNOWN();
     if (zahl.einheit === "Anteil") return helpers.pct(wert, 1);
     if (zahl.einheit === "pp") return `${wert > 0 ? "+" : ""}${helpers.num(wert, 1)} pp`;
     // Punkte (a judgement score) unrounded: the mean of two ratings is a multiple of 2,5 (Owner decision E19)
@@ -106,37 +108,37 @@ const StudioZahl = (() => {
   function nNText(zahl) {
     const helpers = ui();
     if (!helpers || zahl.N === null || zahl.N === undefined) return null;
-    const n = zahl.n === null || zahl.n === undefined ? UNKNOWN : helpers.num(zahl.n, 0);
+    const n = zahl.n === null || zahl.n === undefined ? UNKNOWN() : helpers.num(zahl.n, 0);
     return `${n} / ${helpers.num(zahl.N, 0)} ${zahl.bezug}`;
   }
 
   // Deck state and pilot of a simulated figure: always shown, unknown stays "unbekannt".
   function standText(zahl) {
     if (zahl.klasse !== "SIMULIERT") return null;
-    const short = (hash) => (isText(hash) ? hash.slice(0, 12) : UNKNOWN);
-    const stand = `Stand ${short(zahl.stand_hash)}${has(zahl, "basis_hash") ? ` gegen ${short(zahl.basis_hash)}` : ""}`;
+    const short = (hash) => (isText(hash) ? hash.slice(0, 12) : UNKNOWN());
+    const stand = `${copy("Revision", "Stand")} ${short(zahl.stand_hash)}${has(zahl, "basis_hash") ? ` ${copy("versus", "gegen")} ${short(zahl.basis_hash)}` : ""}`;
     const names = Array.isArray(zahl.piloten) && zahl.piloten.length ? ` (${zahl.piloten.join(", ")})` : "";
     return `SIMULATED_RESULT · ${stand} · Pilot: ${zahl.pilot}${names}`;
   }
 
   function herkunftText(zahl) {
-    const parts = [`Quelle: ${zahl.quelle}`];
-    if (isText(zahl.kohorte)) parts.push(`Kohorte: ${zahl.kohorte}`);
-    if (isText(zahl.stand_datum)) parts.push(`Datenstand: ${zahl.stand_datum}`);
+    const parts = [`${copy("Source", "Quelle")}: ${zahl.quelle}`];
+    if (isText(zahl.kohorte)) parts.push(`${copy("Cohort", "Kohorte")}: ${zahl.kohorte}`);
+    if (isText(zahl.stand_datum)) parts.push(`${copy("Data as of", "Datenstand")}: ${zahl.stand_datum}`);
     return parts.join(" · ");
   }
-  const hinweisText = (zahl) => (Array.isArray(zahl.hinweise) && zahl.hinweise.length ? `Hinweise: ${zahl.hinweise.join(" · ")}` : null);
+  const hinweisText = (zahl) => (Array.isArray(zahl.hinweise) && zahl.hinweise.length ? `${copy("Notes", "Hinweise")}: ${zahl.hinweise.join(" · ")}` : null);
 
   // Pure view model: everything a cell shows, as text. An invalid figure shows no number.
   function modell(zahl) {
     const fehler = pruefe(zahl);
-    if (fehler.length) return { ok: false, fehler, wert: "ungültige Zahl", klasse: null, klasseText: null, nN: null, intervall: null, stand: null, herkunft: fehler.join("; "), hinweise: null };
+    if (fehler.length) return { ok: false, fehler, wert: copy("invalid figure", "ungültige Zahl"), klasse: null, klasseText: null, nN: null, intervall: null, stand: null, herkunft: copy("The figure does not meet its data contract.", fehler.join("; ")), hinweise: null };
     return {
       ok: true,
       fehler: [],
       wert: wertText(zahl),
       klasse: zahl.klasse,
-      klasseText: LABEL[zahl.klasse],
+      klasseText: copy(LABEL_EN, LABEL)[zahl.klasse],
       nN: nNText(zahl),
       intervall: intervallText(zahl),
       stand: standText(zahl),
@@ -190,8 +192,8 @@ const StudioZahl = (() => {
   function zelle(h, zahl, klasse, props, optionen) {
     const check = spalte(klasse, [zahl]);
     const attrs = props || {};
-    if (!check.ok) return h("td", attrs, h("span", { class: "zahl zahl-ungueltig", title: check.fehler.join("; ") }, "Klasse passt nicht zur Spalte"));
-    if (zahl === null || zahl === undefined) return h("td", attrs, UNKNOWN);
+    if (!check.ok) return h("td", attrs, h("span", { class: "zahl zahl-ungueltig", title: copy("The data class does not match the column.", check.fehler.join("; ")) }, copy("Class does not match the column", "Klasse passt nicht zur Spalte")));
+    if (zahl === null || zahl === undefined) return h("td", attrs, UNKNOWN());
     const compact = Boolean(optionen && optionen.kompakt);
     return h("td", attrs, compact ? kompakt(h, zahl, optionen.zusatz) : knoten(h, zahl));
   }

@@ -536,13 +536,13 @@ def test_tierliste_and_builder_ui_contracts_for_issue_1307() -> None:
     assert "/api/pool?" not in tier_js
     assert 'apiView === "commander"' in tier_js
 
-    # tierliste.js shows German empty universe badge, deck summary, bodyless DELETE; the spread
+    # tierliste.js shows the English empty universe badge, deck summary, bodyless DELETE; the spread
     # has no level name any more (Q1-b5, #1680): it is n of N decks through zahl.js
     assert 'id: "universe-empty"' in tier_js
     assert "UNIVERSE_EMPTY" in tier_js and "NO_SOURCE_DECKS_FOR_COMMANDER" in tier_js
     assert "level_name" not in tier_js and "StudioZahl.knoten(h, spreadFigure(" in tier_js
-    assert "im Deck von ${nf(summary.cards)} legalen Karten." in tier_js
-    assert "Gespeicherte Einstellung „${p.name}“ geladen und berechnet" in tier_js
+    assert "in the deck out of ${nf(summary.cards)} legal cards." in tier_js
+    assert "Saved profile “${p.name}” loaded and calculated" in tier_js
     assert (
         'api(`/api/strength/profiles/${encodeURIComponent(name)}`, undefined, "DELETE")' in tier_js
     )
@@ -550,20 +550,20 @@ def test_tierliste_and_builder_ui_contracts_for_issue_1307() -> None:
         'api(`/api/universe/profiles/${encodeURIComponent(name)}`, undefined, "DELETE")' in tier_js
     )
 
-    # tierliste.html filters the spread in German words, without level letters (Q1-b5, #1680)
+    # tierliste.html filters inclusion in English, without level letters (Q1-b5, #1680)
     for expected in (
-        "Verbreitung: alle",
-        "Verbreitung: gezählt",
-        "Verbreitung: unbekannt",
-        "Verbreitung: Filterkarten",
+        "Inclusion: all",
+        "Inclusion: counted",
+        "Inclusion: unknown",
+        "Inclusion: filter cards",
     ):
         assert expected in html
-    assert "Verbreitung: sehr häufig (S)" not in html and "(U)</option>" not in html
+    assert "Inclusion: very common (S)" not in html and "(U)</option>" not in html
 
     # app.js sends optimistic concurrency check and surfaces 409 conflict without inline styles
     assert "check_conflict: true" in app_js
     assert "error.status === 409" in app_js
     assert "if (state.changeSeq === seq) state.needsDraftPut = false;" in app_js
-    assert "Aktuellen Stand laden" in app_js
+    assert "Load latest revision" in app_js
     assert "draftConflict" in app_js
     assert "style=" not in app_js and "style=" not in tier_js

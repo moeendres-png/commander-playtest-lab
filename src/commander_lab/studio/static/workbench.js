@@ -1,4 +1,6 @@
 "use strict";
+
+const workbenchGerman = typeof StudioLocale !== "undefined" && StudioLocale.language === "de";
 /* BUILD-Werkbank: work modes (Sammeln, Bauen, Analysieren), the resizable split between pool and
    deck, the colour-identity theme of the chosen commander, the icon tab rail, the command mode of
    the quick search (">") and the shortcut sheet. Pure view layer: it never changes the deck itself,
@@ -8,11 +10,11 @@ const StudioWorkbench = (() => {
   const MODE_KEY = "studio.builder.workbench-mode";
   const WIDTH_KEY = "studio.builder.deck-width";
   const MODES = ["collect", "build", "analyze"];
-  const MODE_NAMES = { collect: "Sammeln", build: "Bauen", analyze: "Analysieren" };
+  const MODE_NAMES = { collect: (workbenchGerman ? "Sammeln" : "Collect"), build: (workbenchGerman ? "Bauen" : "Build"), analyze: (workbenchGerman ? "Analysieren" : "Analyze") };
   const MODE_HINTS = {
-    collect: "Pool groß, Deck als schmales Dock: Karten finden und einsammeln",
-    build: "Pool und Deck nebeneinander, Breite per Teiler verstellbar",
-    analyze: "Deck und Auswertungen über die ganze Breite",
+    collect: (workbenchGerman ? "Pool groß, Deck als schmales Dock: Karten finden und einsammeln" : "Large pool with a narrow deck panel: find and collect cards"),
+    build: (workbenchGerman ? "Pool und Deck nebeneinander, Breite per Teiler verstellbar" : "Pool and deck side by side, with an adjustable divider"),
+    analyze: (workbenchGerman ? "Deck und Auswertungen über die ganze Breite" : "Full-width deck and analysis"),
   };
   const MIN_DECK = 320;
   const MIN_POOL = 360;
@@ -21,27 +23,27 @@ const StudioWorkbench = (() => {
 
   // Colour of each identity letter, tuned to read on the dark and the light scheme.
   const IDENTITY_HEX = { W: "#e9d9a6", U: "#3f8fe0", B: "#8d6cc0", R: "#e2553f", G: "#3aa568", C: "#a3acb9" };
-  const IDENTITY_NAMES = { W: "Weiß", U: "Blau", B: "Schwarz", R: "Rot", G: "Grün", C: "farblos" };
+  const IDENTITY_NAMES = { W: (workbenchGerman ? "Weiß" : "White"), U: (workbenchGerman ? "Blau" : "Blue"), B: (workbenchGerman ? "Schwarz" : "Black"), R: (workbenchGerman ? "Rot" : "Red"), G: (workbenchGerman ? "Grün" : "Green"), C: "colorless" };
   const WUBRG = ["W", "U", "B", "R", "G"];
 
   // Icon and one-line purpose of each deck tab; the label itself stays with the page.
   const TAB_INFO = {
-    list: ["▤", "Deckliste, Stapel und Kurve"],
-    state: ["◎", "Zustand des Decks auf einen Blick"],
-    numbers: ["∑", "Manakurve, Typen und Länder"],
-    evidence: ["◆", "Belege aus Quelldecks"],
-    plan: ["✎", "Bauplan nach Rollen"],
-    packages: ["▣", "Pakete und Upgrade-Kandidaten"],
-    check: ["✓", "Regel- und Datenprüfung"],
-    facts: ["⚖", "Bracket-Signale und Lücken"],
-    tokens: ["◌", "Spielsteine des Decks"],
-    compare: ["⇆", "Aufbau im Vergleich zu Quelldecks"],
-    similar: ["≈", "Ähnliche Decks im Korpus"],
-    diff: ["±", "Unterschied zwischen Varianten"],
-    modules: ["⬡", "Module und Synergie-Gruppen"],
-    primer: ["❡", "Primer und Notizen"],
-    cut: ["✂", "Kürzen auf 100 Karten"],
-    sim: ["▶", "Simulationsserien"],
+    list: ["▤", (workbenchGerman ? "Deckliste, Stapel und Kurve" : "Deck list, stacks, and curve")],
+    state: ["◎", (workbenchGerman ? "Zustand des Decks auf einen Blick" : "Deck status at a glance")],
+    numbers: ["∑", (workbenchGerman ? "Manakurve, Typen und Länder" : "Mana curve, types, and lands")],
+    evidence: ["◆", (workbenchGerman ? "Belege aus Quelldecks" : "Evidence from source decks")],
+    plan: ["✎", (workbenchGerman ? "Bauplan nach Rollen" : "Build plan by role")],
+    packages: ["▣", (workbenchGerman ? "Pakete und Upgrade-Kandidaten" : "Packages and upgrade candidates")],
+    check: ["✓", (workbenchGerman ? "Regel- und Datenprüfung" : "Rules and data check")],
+    facts: ["⚖", (workbenchGerman ? "Bracket-Signale und Lücken" : "Bracket signals and gaps")],
+    tokens: ["◌", (workbenchGerman ? "Spielsteine des Decks" : "Deck tokens")],
+    compare: ["⇆", (workbenchGerman ? "Aufbau im Vergleich zu Quelldecks" : "Composition compared with source decks")],
+    similar: ["≈", (workbenchGerman ? "Ähnliche Decks im Korpus" : "Similar decks in the corpus")],
+    diff: ["±", (workbenchGerman ? "Unterschied zwischen Varianten" : "Differences between variants")],
+    modules: ["⬡", (workbenchGerman ? "Module und Synergie-Gruppen" : "Modules and synergy groups")],
+    primer: ["❡", (workbenchGerman ? "Primer und Notizen" : "Primer and notes")],
+    cut: ["✂", (workbenchGerman ? "Kürzen auf 100 Karten" : "Cut to 100 cards")],
+    sim: ["▶", (workbenchGerman ? "Simulationsserien" : "Simulation series")],
   };
 
   // ---------- pure helpers (tested with node) ----------
@@ -116,7 +118,7 @@ const StudioWorkbench = (() => {
     const button = byId(id);
     if (!button) return false;
     if (button.disabled) {
-      if (deps && deps.toast) deps.toast(id === "save" ? "Nichts zu speichern: der Entwurf entspricht dem gespeicherten Stand." : "Gerade nicht verfügbar.");
+      if (deps && deps.toast) deps.toast(id === "save" ? (workbenchGerman ? "Nichts zu speichern: der Entwurf entspricht dem gespeicherten Stand." : "Nothing to save: the draft matches the saved revision.") : (workbenchGerman ? "Gerade nicht verfügbar." : "Not available right now."));
       return false;
     }
     button.click();
@@ -133,10 +135,10 @@ const StudioWorkbench = (() => {
       button.setAttribute("aria-pressed", on ? "true" : "false");
     }
     remember(MODE_KEY, mode);
-    // The dock of "Sammeln" has no tab rail: it always shows the deck list.
+    // The dock of "Collect" has no tab rail: it always shows the deck list.
     if (mode === "collect" && deps && deps.currentTab && deps.currentTab() !== "list" && deps.setTab) deps.setTab("list");
     applyDeckWidth();
-    if (!quiet && deps && deps.toast) deps.toast(`Arbeitsmodus: ${MODE_NAMES[mode]}`);
+    if (!quiet && deps && deps.toast) deps.toast((workbenchGerman ? `Arbeitsmodus: ${MODE_NAMES[mode]}` : `Work mode: ${MODE_NAMES[mode]}`));
   }
 
   function getMode() { return mode; }
@@ -183,8 +185,8 @@ const StudioWorkbench = (() => {
       role: "separator",
       tabindex: "0",
       "aria-orientation": "vertical",
-      "aria-label": "Breite von Pool und Deck verstellen (Pfeiltasten, Doppelklick setzt zurück)",
-      title: "Ziehen: Breite verstellen · Doppelklick: zurücksetzen",
+      "aria-label": (workbenchGerman ? "Breite von Pool und Deck verstellen (Pfeiltasten, Doppelklick setzt zurück)" : "Resize pool and deck (arrow keys; double-click to reset)"),
+      title: (workbenchGerman ? "Ziehen: Breite verstellen · Doppelklick: zurücksetzen" : "Drag to resize · Double-click to reset"),
     }, deps.h("span", { class: "wb-grip" }));
     main.insertBefore(splitter, deck);
     let dragging = false;
@@ -246,7 +248,7 @@ const StudioWorkbench = (() => {
       } else {
         const letters = identityLetters(colors);
         pips.hidden = false;
-        pips.title = `Farbidentität des Commanders: ${identityLabel(colors)}`;
+        pips.title = (workbenchGerman ? `Farbidentität des Commanders: ${identityLabel(colors)}` : `Commander’s color identity: ${identityLabel(colors)}`);
         pips.setAttribute("aria-label", pips.title);
         pips.replaceChildren(...letters.map((letter) => deps.h("span", { class: `wb-pip wb-pip-${letter}` }, letter)));
       }
@@ -279,8 +281,8 @@ const StudioWorkbench = (() => {
       const info = TAB_INFO[key];
       actions.push({
         id: `tab:${key}`,
-        group: "Ansicht",
-        label: `Ansicht: ${label}`,
+        group: (workbenchGerman ? "Ansicht" : "View"),
+        label: (workbenchGerman ? `Ansicht: ${label}` : `View: ${label}`),
         hint: info ? info[1] : "",
         icon: info ? info[0] : "›",
         run: () => {
@@ -295,22 +297,22 @@ const StudioWorkbench = (() => {
   function actions() {
     if (!deps) return [];
     const list = MODES.map((m, idx) => ({
-      id: `mode:${m}`, group: "Arbeitsmodus", label: `Arbeitsmodus: ${MODE_NAMES[m]}`, hint: MODE_HINTS[m], keys: `Alt ${idx + 1}`, icon: ["◧", "◫", "◨"][idx],
+      id: `mode:${m}`, group: (workbenchGerman ? "Arbeitsmodus" : "Work mode"), label: (workbenchGerman ? `Arbeitsmodus: ${MODE_NAMES[m]}` : `Work mode: ${MODE_NAMES[m]}`), hint: MODE_HINTS[m], keys: `Alt ${idx + 1}`, icon: ["◧", "◫", "◨"][idx],
       run: () => setMode(m),
     }));
     list.push(
-      { id: "save", group: "Deck", label: "Als Stand speichern", hint: "Entwurf als neuen Stand sichern", keys: "Strg S", icon: "⤓", run: () => clickButton("save") },
-      { id: "play", group: "Deck", label: "Mit diesem Stand eine Partie spielen", hint: "Partien öffnen", icon: "▶", run: () => clickButton("play-state") },
-      { id: "history", group: "Deck", label: "Verlauf öffnen", hint: "Gespeicherte Stände", icon: "↺", run: () => clickButton("history") },
-      { id: "export", group: "Deck", label: "Export", hint: "Deckliste ausgeben", icon: "⇪", run: () => clickButton("export") },
-      { id: "labels", group: "Deck", label: "Archetyp-Marken bearbeiten", hint: "Marken", icon: "#", run: () => clickButton("deck-labels") },
-      { id: "new-branch", group: "Deck", label: "Neue Variante", hint: "Variante abzweigen", icon: "⑂", run: () => clickButton("new-branch") },
-      { id: "new-deck", group: "Deck", label: "Neues Deck", hint: "leeres Deck anlegen", icon: "+", run: () => clickButton("new-deck") },
-      { id: "import", group: "Deck", label: "Deckliste einfügen", hint: "Text importieren", icon: "⎘", run: () => clickButton("import-text") },
-      { id: "search", group: "Pool", label: "Pool durchsuchen", hint: "Suchfeld der Sammlung", keys: "F", icon: "⌕", run: () => focusPoolSearch() },
-      { id: "theme", group: "Ansicht", label: "Hell / dunkel umschalten", hint: "Farbschema", icon: "◐", run: () => clickButton("theme-toggle") },
-      { id: "width", group: "Ansicht", label: "Breite von Pool und Deck zurücksetzen", hint: "Teiler", icon: "↔", run: () => resetDeckWidth() },
-      { id: "help", group: "Hilfe", label: "Tastenkürzel zeigen", hint: "Übersicht", keys: "?", icon: "?", run: () => openHelp() },
+      { id: "save", group: "Deck", label: (workbenchGerman ? "Als Stand speichern" : "Save revision"), hint: (workbenchGerman ? "Entwurf als neuen Stand sichern" : "Save draft as a new revision"), keys: (workbenchGerman ? "Strg S" : "Ctrl S"), icon: "⤓", run: () => clickButton("save") },
+      { id: "play", group: "Deck", label: (workbenchGerman ? "Mit diesem Stand eine Partie spielen" : "Play with this revision"), hint: (workbenchGerman ? "Partien öffnen" : "Open Games"), icon: "▶", run: () => clickButton("play-state") },
+      { id: "history", group: "Deck", label: (workbenchGerman ? "Verlauf öffnen" : "Open history"), hint: (workbenchGerman ? "Gespeicherte Stände" : "Saved revisions"), icon: "↺", run: () => clickButton("history") },
+      { id: "export", group: "Deck", label: "Export", hint: (workbenchGerman ? "Deckliste ausgeben" : "Export deck list"), icon: "⇪", run: () => clickButton("export") },
+      { id: "labels", group: "Deck", label: (workbenchGerman ? "Archetyp-Marken bearbeiten" : "Edit archetype labels"), hint: (workbenchGerman ? "Marken" : "Labels"), icon: "#", run: () => clickButton("deck-labels") },
+      { id: "new-branch", group: "Deck", label: (workbenchGerman ? "Neue Variante" : "New variant"), hint: (workbenchGerman ? "Variante abzweigen" : "Create a separate variant"), icon: "⑂", run: () => clickButton("new-branch") },
+      { id: "new-deck", group: "Deck", label: (workbenchGerman ? "Neues Deck" : "New deck"), hint: (workbenchGerman ? "leeres Deck anlegen" : "Create an empty deck"), icon: "+", run: () => clickButton("new-deck") },
+      { id: "import", group: "Deck", label: (workbenchGerman ? "Deckliste einfügen" : "Paste deck list"), hint: (workbenchGerman ? "Text importieren" : "Import text"), icon: "⎘", run: () => clickButton("import-text") },
+      { id: "search", group: "Pool", label: (workbenchGerman ? "Pool durchsuchen" : "Search pool"), hint: (workbenchGerman ? "Suchfeld der Sammlung" : "Collection search"), keys: "F", icon: "⌕", run: () => focusPoolSearch() },
+      { id: "theme", group: (workbenchGerman ? "Ansicht" : "View"), label: (workbenchGerman ? "Hell / dunkel umschalten" : "Toggle light / dark theme"), hint: (workbenchGerman ? "Farbschema" : "Theme"), icon: "◐", run: () => clickButton("theme-toggle") },
+      { id: "width", group: (workbenchGerman ? "Ansicht" : "View"), label: (workbenchGerman ? "Breite von Pool und Deck zurücksetzen" : "Reset pool and deck width"), hint: (workbenchGerman ? "Teiler" : "Divider"), icon: "↔", run: () => resetDeckWidth() },
+      { id: "help", group: (workbenchGerman ? "Hilfe" : "Help"), label: (workbenchGerman ? "Tastenkürzel zeigen" : "Show keyboard shortcuts"), hint: (workbenchGerman ? "Übersicht" : "Overview"), keys: "?", icon: "?", run: () => openHelp() },
     );
     return list.concat(tabActions());
   }
@@ -322,26 +324,26 @@ const StudioWorkbench = (() => {
   }
 
   const SHORTCUTS = [
-    ["Strg K oder /", "Karte schnell suchen und hinzufügen"],
-    ["Strg Umschalt K oder >", "Befehle: Ansichten, Speichern, Export …"],
-    ["Alt 1 · Alt 2 · Alt 3", "Arbeitsmodus Sammeln · Bauen · Analysieren"],
-    ["Strg S", "Als Stand speichern"],
-    ["F", "Pool durchsuchen"],
-    ["[ und ]", "vorige / nächste Deck-Ansicht"],
-    ["Pfeiltasten am Teiler", "Breite von Pool und Deck"],
-    ["?", "diese Übersicht"],
-    ["> oder Knopf ⌘", "Befehle (in Firefox öffnet Strg Umschalt K die Konsole)"],
-    ["Esc", "schließen"],
+    [(workbenchGerman ? "Strg K oder /" : "Ctrl K or /"), (workbenchGerman ? "Karte schnell suchen und hinzufügen" : "Find and add a card")],
+    [(workbenchGerman ? "Strg Umschalt K oder >" : "Ctrl Shift K or >"), (workbenchGerman ? "Befehle: Ansichten, Speichern, Export …" : "Commands: views, save, export …")],
+    ["Alt 1 · Alt 2 · Alt 3", (workbenchGerman ? "Arbeitsmodus Sammeln · Bauen · Analysieren" : "Work mode: Collect · Build · Analyze")],
+    [(workbenchGerman ? "Strg S" : "Ctrl S"), (workbenchGerman ? "Als Stand speichern" : "Save revision")],
+    ["F", (workbenchGerman ? "Pool durchsuchen" : "Search pool")],
+    [(workbenchGerman ? "[ und ]" : "[ and ]"), (workbenchGerman ? "vorige / nächste Deck-Ansicht" : "Previous / next deck view")],
+    [(workbenchGerman ? "Pfeiltasten am Teiler" : "Arrow keys on divider"), (workbenchGerman ? "Breite von Pool und Deck" : "Pool and deck width")],
+    ["?", (workbenchGerman ? "diese Übersicht" : "This overview")],
+    [(workbenchGerman ? "> oder Knopf ⌘" : "> or the ⌘ button"), (workbenchGerman ? "Befehle (in Firefox öffnet Strg Umschalt K die Konsole)" : "Commands (Ctrl Shift K opens the console in Firefox)")],
+    ["Esc", (workbenchGerman ? "schließen" : "Close")],
   ];
 
   function openHelp() {
     const h = deps.h;
     if (!helpEl) {
       helpEl = h("div", { id: "wb-help", hidden: true, onclick: closeHelp },
-        h("div", { class: "wb-help-panel", role: "dialog", "aria-modal": "true", "aria-label": "Tastenkürzel", onclick: (event) => event.stopPropagation() },
-          h("div", { class: "wb-help-head" }, h("strong", {}, "Tastenkürzel der Werkbank"), h("button", { type: "button", class: "ghost", onclick: closeHelp }, "Esc")),
+        h("div", { class: "wb-help-panel", role: "dialog", "aria-modal": "true", "aria-label": (workbenchGerman ? "Tastenkürzel" : "Keyboard shortcuts"), onclick: (event) => event.stopPropagation() },
+          h("div", { class: "wb-help-head" }, h("strong", {}, (workbenchGerman ? "Tastenkürzel der Werkbank" : "Workbench shortcuts")), h("button", { type: "button", class: "ghost", onclick: closeHelp }, "Esc")),
           h("dl", { class: "wb-help-list" }, ...SHORTCUTS.flatMap(([keys, text]) => [h("dt", {}, h("kbd", {}, keys)), h("dd", {}, text)])),
-          h("p", { class: "muted wb-help-foot" }, "Arbeitsmodus und Teilerbreite merkt sich nur dieser Browser; am Deck ändert sich dadurch nichts.")));
+          h("p", { class: "muted wb-help-foot" }, (workbenchGerman ? "Arbeitsmodus und Teilerbreite merkt sich nur dieser Browser; am Deck ändert sich dadurch nichts." : "Only this browser remembers the work mode and divider width. These settings do not change the deck."))));
       document.body.append(helpEl);
     }
     if (helpEl.hidden) helpReturnFocus = document.activeElement;

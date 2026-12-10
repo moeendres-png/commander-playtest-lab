@@ -1,31 +1,32 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Commander Studio · Datenlage &amp; Quellen</title>
+<title data-de-text="Commander Studio · Datenlage &amp; Quellen">Commander Studio · Data Health &amp; Sources</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="tierliste.css">
+<script src="workspace_locale.js"></script>
 <script src="ui.js"></script>
 </head>
 <body>
-<header id="brand" class="app-shell" data-title="Datenlage &amp; Quellen"></header>
+<header id="brand" class="app-shell" data-title="Data Health &amp; Sources" data-de-data-title="Datenlage &amp; Quellen"></header>
 <script src="shell.js"></script>
 <header id="top">
-  <span id="data-summary" class="muted" role="status">Datenlage lädt …</span>
+  <span id="data-summary" class="muted" role="status" data-de-text="Datenlage lädt …">Loading data health …</span>
   <span class="spacer"></span>
-  <button id="data-refresh" type="button" class="chip">Aktualisieren</button>
+  <button id="data-refresh" type="button" class="chip" data-de-text="Aktualisieren">Refresh</button>
 </header>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <main id="data-main" class="data-page">
-  <section id="data-bridge" class="layer"><h2>System- &amp; Bridge-Status</h2></section>
-  <section id="data-sources" class="layer"><h2>Quellen-Register &amp; Frische</h2></section>
-  <section id="data-collection" class="layer"><h2>Sammlung, Scryfall &amp; Import-Hygiene</h2></section>
-  <section id="data-roles" class="layer"><h2>Rollen- &amp; Taxonomie-Gesundheit</h2></section>
-  <section id="data-corpus" class="layer"><h2>Korpus, Universen &amp; Signal-Alarme</h2></section>
-  <section id="data-layers" class="layer"><h2>Schichten je Commander &amp; Offline-Befehle</h2></section>
+  <section id="data-bridge" class="layer"><h2 data-de-text="System- &amp; Bridge-Status">System &amp; bridge status</h2></section>
+  <section id="data-sources" class="layer"><h2 data-de-text="Quellen-Register &amp; Frische">Source registry &amp; freshness</h2></section>
+  <section id="data-collection" class="layer"><h2 data-de-text="Sammlung, Scryfall &amp; Import-Hygiene">Collection, Scryfall &amp; import checks</h2></section>
+  <section id="data-roles" class="layer"><h2 data-de-text="Rollen- &amp; Taxonomie-Gesundheit">Role &amp; taxonomy health</h2></section>
+  <section id="data-corpus" class="layer"><h2 data-de-text="Korpus, Universen &amp; Signal-Alarme">Corpus, universes &amp; signal alerts</h2></section>
+  <section id="data-layers" class="layer"><h2 data-de-text="Schichten je Commander &amp; Offline-Befehle">Data layers by commander &amp; offline commands</h2></section>
 </main>
 <script src="commander.js"></script>
 <script src="daten.js"></script>
