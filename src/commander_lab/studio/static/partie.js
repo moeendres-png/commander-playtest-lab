@@ -4168,7 +4168,28 @@ function renderMatchReport(postgame, gameId) {
       },
     }, "Close report"));
 
-  return h("div", { class: "match-report-body" }, stage, balance, archEnemy, moments, actions);
+  return h("div", { class: "match-report-body" }, stage, balance, archEnemy, moments, renderRecordedDamage(postgame.recorded_damage), actions);
+}
+function renderRecordedDamage(rows) {
+  const panel = h("details", { class: "postgame-notes" }, h("summary", {}, "Recorded damage to players"));
+  if (!Array.isArray(rows) || !rows.length) {
+    panel.append(h("p", { class: "muted" }, Array.isArray(rows)
+      ? "No player damage recorded."
+      : "Damage log unavailable for this game."));
+    return panel;
+  }
+  const headings = ["Recipient", "Source", "Type", "Damage", "Hits"];
+  const head = h("thead", {}, h("tr", {}, headings.map((label) => h("th", { scope: "col" }, label))));
+  const body = h("tbody", {}, rows.map((row) => h("tr", {},
+    h("td", {}, Number.isInteger(row.seat) ? seatName(row.seat) : "Unknown seat"),
+    h("td", {}, row.source || "Unknown source"),
+    h("td", {}, row.combat === true ? "Combat" : row.combat === false ? "Noncombat" : "Unknown"),
+    h("td", {}, String(row.amount)),
+    h("td", {}, String(row.events)))));
+  panel.append(
+    h("p", { class: "muted" }, "XMage events grouped by recipient, public source name and damage type."),
+    h("div", { class: "table-wrap" }, h("table", {}, head, body)));
+  return panel;
 }
 function renderPostgameSheet(postgame, container) {
   const box = container || $("postgame-sheet");
@@ -4264,7 +4285,7 @@ function renderPostgameSheet(postgame, container) {
       h("span", { class: "postgame-stat" }, `Turns: ${turnsText}`),
       h("span", { class: "postgame-stat" }, `Duration: ${durationText}`),
       h("span", { class: "postgame-stat" }, `Own clicks: ${clicksText}`)),
-    matchReport,
+    matchReport || renderRecordedDamage(postgame.recorded_damage),
     renderPostgameCardList("Drawn", drawn, postgame.revision_id),
     renderPostgameCardList("Cast", cast, postgame.revision_id),
     renderPostgameCardList("Left in hand", leftInHand, postgame.revision_id),
