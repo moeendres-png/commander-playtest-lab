@@ -530,3 +530,72 @@ console.log(JSON.stringify({wasDisabled, isEnabled, text, focusFallback, obsolet
         "focusFallback": True,
         "obsoleteIgnored": True,
     }
+
+
+def test_tierlist_draft_reload_keeps_scroll_and_does_not_report_unknown_as_empty() -> None:
+    source = (STATIC / "tierliste.js").read_text(encoding="utf-8")
+    lifecycle = (
+        source[
+            source.index("const DRAFT_LOADING") : source.index("// ---------- notice ----------")
+        ]
+        + source[source.index("async function loadDeck()") : source.index("// The target deck")]
+    )
+    result = _node(
+        "(() => {\n"
+        + lifecycle
+        + """
+const state = {
+  data: {}, view: 'deck', deckLoaded: true, deckLoadTicket: 0,
+  deckCards: new Map([['old', 1]]),
+  decks: [{deck_id:'chulane', branches:['E1','E2'].map(branch => ({branch, revision_id:branch}))}],
+};
+let branch = 'E1';
+const attributes = new Map(), children = [];
+const body = {
+  style:{}, scrollTop:500, scrollLeft:45,
+  replaceChildren() { children.length = 0; this.scrollTop = 0; this.scrollLeft = 0; },
+  append(...els) { children.push(...els); },
+  setAttribute(k,v) { attributes.set(k,v); }, removeAttribute(k) { attributes.delete(k); },
+};
+const count = {textContent:'2 Deckkarten'};
+const defaultEl = {classList:{toggle(){}}};
+const $ = id => ({'pool-body':body,count,'deck-select':{value:'chulane'},'branch-select':{value:branch}}[id] || defaultEl);
+const renderNotice = () => {}, hideRowPreview = () => {}, hiddenSortNote = () => '';
+const visibleCards = () => [...state.deckCards.keys()];
+const countLine = n => String(n);
+const emptyState = () => 'empty', activeUnderstandingHint = () => [], cardsTable = cards => cards;
+const h = (tag, props, ...kids) => ({tag,props,kids});
+const COMMANDER = 'Chulane, Teller of Tales', StudioUI = {remember(){}};
+const pending = [];
+const api = path => path.includes('/revisions/') ? Promise.resolve({cards:[], roles:{}}) :
+  new Promise((resolve,reject) => pending.push({resolve,reject}));
+const read = id => ({draft:{cards:[{card_id:id,quantity:1}]}});
+const view = () => [body.scrollTop, body.scrollLeft, body.style.visibility, count.textContent, attributes.get('aria-busy') || null];
+(async () => {
+  const obsolete = loadDeck();
+  branch = 'E2';
+  const next = loadDeck();
+  const during = view();
+  pending[0].reject(new Error('obsolete draft error'));
+  await obsolete;
+  const afterObsolete = view();
+  pending[1].resolve(read('second'));
+  await next;
+  const after = view();
+  const fails = loadDeck().then(() => false, () => true);
+  pending[2].reject(new Error('current draft error'));
+  const caught = await fails;
+  const failure = [view(), caught, children[0].kids[0].kids[0], state.deckLoaded];
+  console.log(JSON.stringify({during, afterObsolete, after, failure}));
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"""
+        + "\n})();"
+    )
+
+    pending_view = [500, 45, "hidden", "Loading draft…", "true"]
+    assert result == {
+        "during": pending_view,
+        "afterObsolete": pending_view,
+        "after": [500, 45, "", "1", None],
+        "failure": [[0, 0, "", "Draft could not be loaded.", None], True, "Retry draft", False],
+    }
