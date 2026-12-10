@@ -964,6 +964,10 @@ function renderList(body) {
   }
   const replaceHintBox = renderReplaceCardHint();
   if (replaceHintBox) body.append(replaceHintBox);
+  const openDeck = state.decks.find(item => item.deck_id === state.deckId);
+  if (typeof StudioTamAbilities !== "undefined" && StudioTamAbilities.eligible(COMMANDER, openDeck?.commanders)) {
+    body.append(StudioTamAbilities.control({ h, api, modal: $("modal"), box: $("modal-box"), closeModal }));
+  }
   const playNotesBox = renderPlayNotesBox();
   if (playNotesBox) body.append(playNotesBox);
   const listModes = [["list", buildCopy("List", "Liste")], ["stack", buildCopy("Stacks", "Stapel")], ["curve", buildCopy("Curve", "Kurve")]];
@@ -3500,7 +3504,10 @@ async function renderSwapBox(into, card, initialMode = null) {
 }
 
 // ---------- card window ----------
-function closeModal() { state.modalCardId = null; $("modal").hidden = true; }
+function closeModal() {
+  state.modalCardId = null; $("modal").hidden = true;
+  if (typeof StudioTamAbilities !== "undefined") StudioTamAbilities.closed();
+}
 async function openCard(card) {
   state.modalCardId = card.card_id;
   const initialSwapMode = arguments.length > 1 ? arguments[1] : null;
