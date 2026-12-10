@@ -902,7 +902,7 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
    At short heights keep the pager instead of compressing card wells to slits. */
 .seat-well,.side-body{display:contents}
 .side-body>*{flex-shrink:0}
-.seat-well-hint,.stack-top{display:none}
+.seat-well-hint,.stack-top,.play-live-command{display:none}
 @media (min-width:1200px) and (min-height:800px){
   #game.fixed-overview #table:not(.focus-mode,.duel){
     --local-seat-scroll:1;
@@ -956,18 +956,43 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
     scrollbar-width:thin;
   }
   #game.fixed-overview .stack-top{
-    display:grid;flex:0 0 auto;gap:2px;min-width:0;
-    padding:var(--sp-2) var(--sp-3);border:1px solid var(--line-strong);
+    display:grid;flex:0 0 auto;grid-template-columns:max-content minmax(0,1fr);
+    gap:2px var(--sp-2);min-width:0;
+    padding:var(--sp-1) var(--sp-3);border:1px solid var(--line-strong);
     border-radius:var(--radius-2);background:var(--panel2);
   }
   #game.fixed-overview .stack-top-heading,.stack-top-controller{
     color:var(--muted);font-size:var(--fs-xs);
   }
+  #game.fixed-overview .stack-top-heading{grid-column:1;grid-row:1}
   #game.fixed-overview .stack-top-name{
+    grid-column:1 / -1;grid-row:2;
     display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;
     overflow-wrap:anywhere;line-height:1.28;
   }
   #game.fixed-overview .stack-top-controller{
+    grid-column:2;grid-row:1;text-align:end;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
+  #game.fixed-overview .play-live-command:not([hidden]){
+    display:grid;flex:0 0 auto;grid-template-columns:minmax(0,1fr) max-content;
+    align-items:center;gap:var(--sp-1) var(--sp-2);min-width:0;
+    padding:var(--sp-1) var(--sp-3);border:1px solid var(--line);
+    border-inline-start:3px solid var(--line-strong);border-radius:var(--radius-2);
+    background:var(--panel2);
+  }
+  #game.fixed-overview .play-live-command.is-awaiting{
+    border-inline-start-color:var(--accent);
+  }
+  .play-live-readout{display:contents}
+  .play-live-context{grid-column:1;grid-row:1;font-size:var(--fs-xs);color:var(--muted)}
+  .play-live-prompt{
+    grid-column:1 / -1;grid-row:2;
+    display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+    overflow-wrap:anywhere;line-height:1.26;
+  }
+  .play-live-prompt[hidden]{display:none}
+  .play-live-nav{grid-column:2;grid-row:1;display:flex;gap:var(--sp-1)}
+  .play-live-nav button{min-height:26px;padding:1px var(--sp-2);font-size:var(--fs-xs);white-space:nowrap}
+  #human-decision:focus-visible{outline-offset:-2px}
 }

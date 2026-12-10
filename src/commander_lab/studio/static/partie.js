@@ -2367,6 +2367,7 @@ async function submitHumanChoice(payload, opts) {
   state.submitting = true;
   clearTimeout(state.poll); state.followGen += 1; abortHeldRequest();
   renderHumanDecision();
+  if (typeof renderPlayLiveCommand === "function") renderPlayLiveCommand();
   let reply = null;
   const sent = Object.assign({}, payload, { start: state.frames.length });
   try {
@@ -2458,6 +2459,7 @@ function startFastForward(action) {
   state.ff = { on: true, label: action.label, startTurn: currentTurn(), stopOnOpponentStack: Boolean(action.stopOnOpponentStack) };
   ffStatus(`${action.label} running: only the engine's pass option is sent on priority. It stops at any other question${action.stopOnOpponentStack ? ", at an opponent object on the stack" : ""} and at my turn.`, "run");
   renderPassElement();
+  if (typeof renderPlayLiveCommand === "function") renderPlayLiveCommand();
   if (state.pendingDecision) maybeAutoPassHuman(state.pendingDecision);
   follow();
 }
@@ -2467,6 +2469,7 @@ function endFastForward(reason) {
   state.autoPassAttempt = null; // a pass that was never sent must not block the next try
   ffStatus(`Stopped: ${reason}.`, "stop");
   renderPassElement();
+  if (typeof renderPlayLiveCommand === "function") renderPlayLiveCommand();
   clearTimeout(state.poll);
   follow();
 }
@@ -3608,6 +3611,53 @@ function renderPhaseBar(frame, atLiveTail) {
   bar.hidden = false;
 }
 
+// These jumps only scroll the sidebar and move focus. They never answer a decision.
+function focusPlayRail(target) {
+  const rail = $("side-body");
+  if (!rail || !target || target.hidden || rail.clientHeight <= 0) return;
+  rail.scrollTop += target.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+  target.focus({ preventScroll: true });
+}
+
+function renderPlayLiveCommand() {
+  const bar = $("play-live-command");
+  if (!bar) return;
+  const panel = $("human-decision");
+  const context = $("play-live-context");
+  const prompt = $("play-live-prompt");
+  const decisionBtn = $("play-jump-decision");
+  const stackBtn = $("play-jump-stack");
+  const visible = Boolean($("game")?.classList.contains("fixed-overview")) && state.running;
+  const lostConnection = state.pollFailures >= POLL_FAILURES_BEFORE_BANNER;
+  const pending = visible && !lostConnection && isAtLiveTail() && !isHumanSpectator()
+    && !state.ff.on && !state.submitting && panel && !panel.hidden
+    && state.pendingDecision?.decision_id === state.pendingDecisionId
+    ? state.pendingDecision : null;
+  const stackReady = visible && Boolean($("stack")?.querySelector('[data-stack-order="1"]'));
+  const focus = document.activeElement;
+  bar.hidden = !visible;
+  decisionBtn.hidden = !pending;
+  stackBtn.hidden = !stackReady;
+  bar.classList.toggle("is-awaiting", Boolean(pending));
+  const label = lostConnection ? "Connection lost · last received frame"
+    : state.submitting ? "Sending your answer…"
+    : state.ff.on ? "Fast-forward in progress"
+    : isHumanSpectator() ? "Spectating"
+    : pending ? `Your decision · ${seatName(pending.seat)} · ${CLASSES[pending.decision_class] || pending.decision_class}`
+    : state.pendingDecision ? "Viewing a recorded frame"
+    : "No decision for you · last received frame";
+  if (context.textContent !== label) context.textContent = label;
+  const text = pending && (typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
+    ? StudioPrompts.localizePrompt(pending, pending.decision_class)
+    : pending.prompt) || "";
+  if (prompt.textContent !== text) prompt.textContent = text;
+  if (prompt.title !== text) prompt.title = text;
+  prompt.hidden = !text;
+  if (visible && ((focus === decisionBtn && !pending) || (focus === stackBtn && !stackReady))) {
+    context.focus({ preventScroll: true });
+  }
+}
+
 function renderDecisionBar(frame, atLiveTail) {
   const bar = $("decision-bar");
   if (!bar) return;
@@ -4484,6 +4534,7 @@ function renderView() {
     if ($("replay-timeline")) $("replay-timeline").hidden = true;
     if (typeof renderPhaseBar === "function") renderPhaseBar(null, false);
     if (typeof renderDecisionBar === "function") renderDecisionBar(null, false);
+    renderPlayLiveCommand();
     if (state.running) {
       const busy = typeof syncEngineStartBusy === "function" ? syncEngineStartBusy(true) : null;
       if (busy) {
@@ -4656,6 +4707,7 @@ function renderView() {
   renderOwnCombat(frame, atLiveTail);
   if (typeof renderCombatPreview === "function") renderCombatPreview(state.combatPreview);
   renderStackRail(frame, atLiveTail);
+  renderPlayLiveCommand();
   if (typeof renderThreatPanel === "function") renderThreatPanel(frame);
   if (typeof noteScaleFrame === "function") noteScaleFrame(frame);
   const actor = frame.players.find((player) => player.seat === frame.seat);
@@ -5589,6 +5641,7 @@ function showConnectionLost(failures, detail) {
   const banner = $("conn-status");
   if (!banner) return;
   banner.hidden = failures < POLL_FAILURES_BEFORE_BANNER;
+  if (typeof renderPlayLiveCommand === "function") renderPlayLiveCommand();
   if (banner.hidden) {
     banner.replaceChildren();
     return;
@@ -5883,6 +5936,7 @@ async function followTick(generation) {
     if (error.status === 404) {
       // The game is gone (deleted): that is not a lost connection; stop following it.
       state.running = false;
+      if (typeof renderPlayLiveCommand === "function") renderPlayLiveCommand();
       toast("The game no longer exists (deleted).");
       refreshTitles();
       return;
@@ -6395,6 +6449,20 @@ async function listGames(wanted) {
 async function start() {
   syncRematchButton();
   if (typeof StudioStackRail !== "undefined") StudioStackRail.mountTabs((tab) => { state.sideTab = tab; if (tab === "log") render(); });
+  $("play-jump-decision")?.addEventListener("click", () => {
+    renderPlayLiveCommand();
+    if ($("play-live-command").hidden || $("play-jump-decision").hidden) return;
+    const panel = $("human-decision");
+    panel.tabIndex = -1;
+    focusPlayRail(panel);
+  });
+  $("play-jump-stack")?.addEventListener("click", () => {
+    renderPlayLiveCommand();
+    if ($("play-live-command").hidden || $("play-jump-stack").hidden || typeof StudioStackRail === "undefined") return;
+    state.sideTab = "stack";
+    StudioStackRail.applyTab("stack");
+    focusPlayRail($("side-tab-stack"));
+  });
   for (const [delay, label] of SPEEDS) $("speed").append(h("option", { value: String(delay) }, label));
   $("speed").value = String(DEFAULT_AI_DELAY_MS);
   $("speed").title = "Pause before visible AI steps (forced steps and priority passes run without a pause)";
@@ -6552,9 +6620,10 @@ async function start() {
         return;
       }
     }
-    // A battlefield scroller keeps its native navigation, but must not suppress the
-    // global payment cancellation above. Its Space/Enter are not game shortcuts.
-    if (target && target.classList && target.classList.contains("seat-well")) return;
+    // A keyboard scroll/focus destination keeps native navigation. Space/Enter there
+    // are not game shortcuts; the payment cancellation above still applies.
+    if (target && (target.id === "human-decision" || target.id === "play-live-context"
+      || target.classList?.contains("seat-well"))) return;
     if (!StudioReplay.isReplayAvailable(state)) {
       const modalOpen = Boolean($("modal") && !$("modal").hidden);
       if (!modalOpen && !isInteractive(target) && state.interactive && state.running) {
