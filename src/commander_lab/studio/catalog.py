@@ -363,6 +363,27 @@ def _valid_append_mana_value(card: dict[str, object]) -> bool:
         return False
 
 
+def _valid_append_oracle_details(card: dict[str, object]) -> bool:
+    # _row tolerates unnormalized data in the legacy snapshot importer.
+    # An append may never replace a bad fact, so don't coerce it on this path.
+    faces = card.get("card_faces")
+    if faces is None:
+        faces = []
+    if not isinstance(faces, list):
+        return False
+    for part in (card, *faces):
+        if not isinstance(part, dict):
+            return False
+        for field in ("oracle_text", "mana_cost"):
+            value = part.get(field)
+            if value is not None and not isinstance(value, str):
+                return False
+    keywords = card.get("keywords")
+    return keywords is None or (
+        isinstance(keywords, list) and all(isinstance(keyword, str) for keyword in keywords)
+    )
+
+
 def _append_oracle_rows(target: Path) -> tuple[str, dict[str, tuple[object, ...]]]:
     """Validate a normalized card-only file before writing anything to the store."""
     if not target.is_file() or not target.name.endswith((".jsonl", ".jsonl.gz")):
@@ -397,6 +418,7 @@ def _append_oracle_rows(target: Path) -> tuple[str, dict[str, tuple[object, ...]
                 or not _text(card.get("type_line"))
                 or not _valid_append_identity(card)
                 or not _valid_append_mana_value(card)
+                or not _valid_append_oracle_details(card)
                 or card.get("layout") in _SKIPPED_LAYOUTS
                 or {"prices", "purchase_uris", "edhrec_rank"} & card.keys()
             ):
