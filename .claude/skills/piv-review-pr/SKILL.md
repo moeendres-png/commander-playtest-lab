@@ -62,7 +62,7 @@ Acknowledge what's done well, too — review is constructive, not just a defect 
 - **Approve** — no critical/high issues, validation passes, matches intent.
 - **Request changes** — high issues, or fixable validation failures, or undocumented pattern violations.
 - **Block** (request-changes, strongly) — critical security/data issues, or wrong fundamental approach.
-- Honor an explicit `--approve` / `--request-changes` flag, but never approve over an unresolved critical issue.
+- A requested review flag does not override a blocking finding, an unverified applicable gate, or stale evidence. Record the verdict and the exact reviewed head SHA on the PR.
 
 ## Phase 6 — Post to GitHub + save the report
 
@@ -81,13 +81,10 @@ gh pr comment {N} --body-file .claude/code-reviews/pr-{N}-review.md
 ## Output + hand off
 
 Print: PR number/URL · issue counts by severity · validation results · the recommendation. Then hand off:
-**"Posted on the PR. A human now reviews the code + this review and merges."** If there are issues, the natural
-next step is **`piv-fix-review-findings`** on the report, then re-run validation.
+**Return the exact-head review to the owning session.** It rechecks current head, target, applicable CI and open threads, and follows [AGENTS.md](../../../AGENTS.md) and the active workstream for normal integration. If review finds a blocker, use **`piv-fix-review-findings`** and verify the resulting head before merge.
 
 ## Notes
 
 - **Fresh eyes is the whole point** — run this in a clean context (or let the `code-reviewer` agent be the clean
   context). Don't review with the session that wrote the code; it rationalizes instead of scrutinizing.
-- This is the *agentic* gate; it does not replace the human — it gives the human a validated, triaged PR to
-  approve. Going deeper means multiple review agents, tuning the reviewer to your stack, and a validation
-  pyramid behind it.
+- Fresh-Eye is independent evidence, not permission to merge. Required Owner decisions, applicable gates and protected integration remain separate. Use [Lab Ops](../lab-ops/SKILL.md) to verify exact-head CI and downstream integrity evidence.
