@@ -407,7 +407,8 @@ def test_tierlist_stale_buttons_and_refresh_do_not_redirect_or_block_writes() ->
         + source[source.index("let deckQueue") : source.index("function fillBranches")]
     )
     result = _node(
-        handlers
+        "(() => {\n"
+        + handlers
         + """
 let branch = 'E1';
 const picks = b => [{branch: b, revision_id: b}];
@@ -465,6 +466,7 @@ const latest = () => pending.pop();
   console.log(JSON.stringify({beforeObsoleteRefresh, calls, cards:[...state.deckCards.keys()]}));
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """
+        + "\n})();"
     )
     expected = [["E1", "new", 1], ["E2", "side", 1]]
     assert result == {
@@ -477,7 +479,8 @@ const latest = () => pending.pop();
 def test_tierlist_open_card_deck_action_refreshes_after_draft_load() -> None:
     source = (STATIC / "tierliste.js").read_text(encoding="utf-8")
     result = _node(
-        source[source.index("let deckQueue") : source.index("function fillBranches")]
+        "(() => {\n"
+        + source[source.index("let deckQueue") : source.index("function fillBranches")]
         + """
 const state = {
   deckLoaded: false, deckLoadTicket: 1, modalTicket: 7, decks: [{}],
@@ -513,6 +516,7 @@ state.modalTicket++;
 state.refreshModalDeckAction();
 console.log(JSON.stringify({wasDisabled, isEnabled, text, focusFallback, obsoleteIgnored: beforeObsolete === current}));
 """
+        + "\n})();"
     )
     assert result == {
         "wasDisabled": True,
