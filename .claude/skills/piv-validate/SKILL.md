@@ -8,7 +8,7 @@ description: Runs the Commander Playtest Lab validation suite (ruff, ruff format
 Run every check below from the repository root (or the worktree root). Keep going after a failure so the
 report covers everything; capture the output of any command that fails. Do not fix anything here.
 
-Use a Python >= 3.12 virtualenv; delete `src/*.egg-info` after an editable install. Engine builds are
+Use a Python >= 3.12 virtualenv and the isolated worktree guidance in [Lab Ops](../lab-ops/SKILL.md). Keep generated install files out of commits; do not clean another worktree. Engine builds are
 offline against a local Maven repository (`-Dmaven.repo.local=…`, `LAB_M2_REPO` in `lab-ops`).
 
 ## 1. Lint and format
@@ -23,8 +23,7 @@ ruff format --check src tests
 ```bash
 mypy <every changed module under src/>
 ```
-`mypy src/` also reports long-standing errors in `agents/openai_workflow.py`, `api/tool_server.py` and
-`cli/app.py` (optional dependencies); judge only the modules the change touches.
+When broad type-checking fails outside your change, verify the exact base and report the difference; do not silently treat an unverified failure as baseline.
 
 ## 3. Python tests
 
@@ -37,11 +36,12 @@ smoke test (`tests/unit/test_packaging_smoke.py`) compares the wheel with the co
 Modules needing optional deps (e.g. fastapi) fail to collect locally;
 compare the failure set with main's instead of reading it as a regression.
 
-## 4. Hash manifests (when anything under `qualification/` changed)
+## 4. Hash manifests (when the applicable contract requires it)
 
-```bash
-python scripts/regenerate_hash_manifests.py   # then re-run tests/qualification/test_ws17_qualification.py
-```
+Verify without regenerating by default: `python -m pytest -q tests/qualification/test_ws17_qualification.py`.
+The regeneration helper writes `qualification/SHA256SUMS` and protected root `WS17_SHA256SUMS`.
+Do not run it solely because a diff touches qualification; require explicit Owner authorization for the
+applicable reseal or narrow exception in [AGENTS.md](../../../AGENTS.md).
 
 ## 5. XMage engine bridge (when `engine-bridge/` changed)
 
