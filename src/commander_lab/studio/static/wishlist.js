@@ -496,6 +496,19 @@ const StudioWishlist = (() => {
     return value === null ? "" : `${Math.floor(value / 100)},${String(value % 100).padStart(2, "0")}`;
   }
 
+  // Manual entries are shared across decks. Serialize each write and its fresh read across
+  // purchase views on this page, including a dialog reopened while writes are pending.
+  let tamSaveTail = null;
+  function enqueueTamSave(run) {
+    const job = tamSaveTail ? tamSaveTail.then(run, run) : run();
+    tamSaveTail = job;
+    const release = () => { if (tamSaveTail === job) tamSaveTail = null; };
+    job.then(release, release);
+  }
+  async function settleTamSaves() {
+    while (tamSaveTail) await tamSaveTail.catch(() => {});
+  }
+
   // The TAM purchase list view; h is the page's element helper. view.onSave(cardId, price,
   // date, filterCode) stores an entered price and resolves to the new answer; view.onFilters
   // keeps the chosen Cardmarket filters. Re-renders only its result part.
@@ -511,21 +524,79 @@ const StudioWishlist = (() => {
     const source = h("div", { id: "tam-zukauf-source" });
     const filterLabel = h("p", { class: "note", id: "tam-zukauf-filter-text" });
     const drawSource = () => source.replaceChildren(...sourceText(current).map((line) => h("p", { class: "note" }, line)));
+    const editCells = new Map();
+    const pending = new Map();
+    const saveErrors = new Map();
+    const errorSummary = h("div", { class: "note tam-save-errors" });
+    const drawSaveErrors = () => {
+      errorSummary.replaceChildren(...[...saveErrors.values()].map(({ name, detail }) =>
+        h("p", {}, `${name}: ${detail} ${copy("If the row is hidden, clear the budget filter to reach it.", "Falls die Zeile ausgeblendet ist, lösche den Budgetfilter.")}`)));
+    };
+    const saveStatus = h("p", { class: "visually-hidden", role: "status" });
+    const saved = () => copy("Saved.", "Gespeichert.");
+    const confirmRefreshedRows = (answer) => {
+      if (!saveErrors.size || !Array.isArray(answer?.cards)) return;
+      const refreshed = new Set(answer.cards.map((card) => card.card_id));
+      let changed = false;
+      for (const [cardId, failed] of saveErrors) {
+        if (!failed.refreshOnly || !refreshed.has(cardId)) continue;
+        failed.message.replaceChildren(saved());
+        saveErrors.delete(cardId);
+        changed = true;
+      }
+      if (changed) drawSaveErrors();
+    };
     const save = (row, priceInput, dateInput, message) => {
       if (typeof state.onSave !== "function") return;
-      message.replaceChildren(copy("Saving …", "speichert …"));
-      Promise.resolve(state.onSave(row.card_id, priceInput.value, dateInput.value, cmFilterCode(state.filters)))
-        .then((next) => { current = next; rows = tamPurchaseRows(missingCards, current); drawSource(); draw(); })
-        .catch((error) => { message.replaceChildren(saveErrorText(error)); });
+      const ticket = {};
+      const args = [row.card_id, priceInput.value, dateInput.value, cmFilterCode(state.filters)];
+      pending.set(row.card_id, ticket);
+      if (saveErrors.delete(row.card_id)) drawSaveErrors();
+      const feedback = (text) => {
+        if (pending.get(row.card_id) !== ticket) return;
+        message.replaceChildren(text);
+        saveStatus.replaceChildren(`${row.name}: ${text}`);
+      };
+      const saving = copy("Saving …", "speichert …");
+      feedback(tamSaveTail ? copy("Save queued.", "Speichern wartet.") : saving);
+      const run = async () => {
+        feedback(saving);
+        try {
+          const next = await state.onSave(...args);
+          current = next;
+          rows = tamPurchaseRows(missingCards, current);
+          drawSource();
+          draw();
+          confirmRefreshedRows(next);
+          feedback(saved());
+        } catch (error) {
+          const refreshOnly = error?.tamRefreshFailed === true;
+          const detail = refreshOnly ? copy(
+            "The price was saved, but the list could not be refreshed. Reopen this list to update it.",
+            "Der Preis wurde gespeichert, aber die Liste konnte nicht aktualisiert werden. Öffne sie erneut."
+          ) : saveErrorText(error);
+          if (pending.get(row.card_id) === ticket) {
+            saveErrors.set(row.card_id, { name: row.name, detail, refreshOnly, message });
+            drawSaveErrors();
+          }
+          feedback(detail);
+        } finally {
+          if (pending.get(row.card_id) === ticket) pending.delete(row.card_id);
+        }
+      };
+      enqueueTamSave(run);
     };
     const editCell = (row) => {
       if (row.status === "owned" || row.status === "absent") return h("td", {}, "–");
+      if (editCells.has(row.card_id)) return editCells.get(row.card_id);
       const known = row.entered || row.stale;
       const priceInput = h("input", { type: "text", inputmode: "decimal", class: "tam-cm-price", value: known ? centsInput(known.cents) : "", placeholder: copy("e.g. 12.50", "z. B. 12,50"), "aria-label": copy(`Cardmarket price in euros for ${row.name} (blank or 0: unknown)`, `Cardmarket-Preis in Euro für ${row.name} (leer oder 0: unbekannt)`) });
       const dateInput = h("input", { type: "date", class: "tam-cm-date", value: todayIso(), "aria-label": copy(`Date the price for ${row.name} was observed`, `Datum des abgelesenen Preises für ${row.name}`) });
       const message = h("span", { class: "note tam-cm-message" });
-      return h("td", {}, priceInput, " ", dateInput, " ",
+      const cell = h("td", {}, priceInput, " ", dateInput, " ",
         h("button", { type: "button", class: "small tam-cm-save", onclick: () => save(row, priceInput, dateInput, message) }, copy("Save", "Speichern")), " ", message);
+      editCells.set(row.card_id, cell);
+      return cell;
     };
     const linkCell = (row) => {
       if (row.status === "owned" || row.status === "absent") return h("td", {}, "–");
@@ -535,6 +606,13 @@ const StudioWishlist = (() => {
     };
     const draw = () => {
       filterLabel.replaceChildren(cmFilterText(state.filters));
+      const oldWrap = results.querySelector?.(".table-wrap");
+      const scrollLeft = oldWrap?.scrollLeft ?? 0;
+      const scrollTop = oldWrap?.scrollTop ?? 0;
+      const active = state.activeElement?.();
+      const focused = active && results.contains(active) ? active : null;
+      const focusedLinkCard = focused?.matches(".tam-cm-link")
+        ? focused.closest("tr")?.dataset.cardId : null;
       const budgetText = String(state.budget || "").trim();
       const limit = parseBudget(budgetText);
       const filtered = filterTamBudget(rows, limit);
@@ -576,6 +654,18 @@ const StudioWishlist = (() => {
                 editCell(row),
                 linkCell(row));
             })))));
+      const wrap = results.querySelector?.(".table-wrap");
+      if (wrap) {
+        wrap.scrollLeft = scrollLeft;
+        wrap.scrollTop = scrollTop;
+      }
+      if (focused && state.activeElement?.() !== focused) {
+        const replacement = focusedLinkCard
+          ? Array.from(results.querySelectorAll("tr[data-card-id]"))
+            .find((row) => row.dataset.cardId === focusedLinkCard)?.querySelector(".tam-cm-link")
+          : null;
+        (results.contains(focused) ? focused : replacement || budgetInput).focus({ preventScroll: true });
+      }
     };
     const keep = () => { if (typeof state.onFilters === "function") state.onFilters(state.filters); draw(); };
     const countrySelect = h("select", { id: "tam-cm-country", "aria-label": copy("Cardmarket country filter", "Cardmarket-Filter Land"), onchange: (event) => { state.filters = cmFilters({ ...state.filters, country: event.target.value }); keep(); } },
@@ -607,7 +697,7 @@ const StudioWishlist = (() => {
       h("div", { class: "actions" },
         h("label", {}, copy("Sort by ", "Sortierung "), sortSelect),
         h("label", {}, copy("Maximum budget per card (€) ", "Budget je Karte (€, Höchstwert) "), budgetInput)),
-      budgetStatus, results);
+      budgetStatus, saveStatus, errorSummary, results);
   }
   // TAM-RICHTWERT-END
 
@@ -625,6 +715,7 @@ const StudioWishlist = (() => {
     summarizeTamRows,
     tamSumText,
     tamPurchaseView,
+    settleTamSaves,
     cmFilters,
     cmFilterCode,
     cmFilterText,
