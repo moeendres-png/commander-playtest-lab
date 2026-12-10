@@ -851,15 +851,22 @@ async function openTamPurchase(ownership) {
   if (typeof StudioWishlist === "undefined" || !StudioWishlist.tamPricesAllowed(COMMANDER, state.includeUnowned)) return;
   const { deckId, branch } = state;
   if (!deckId) return;
+  const intent = (state.tamPurchaseIntent || 0) + 1;
+  state.tamPurchaseIntent = intent;
+  const box = $("modal-box");
+  const previous = box.firstElementChild;
+  const stillCurrent = () => state.tamPurchaseIntent === intent
+    && state.deckId === deckId && state.branch === branch && box.firstElementChild === previous;
   const ask = () => api("/api/tam/zukauf-richtwerte", "POST", { deck_id: deckId, branch, commander: COMMANDER, card_ids: ownership.missingCards.map((card) => card.card_id) });
   let answer;
   try {
     // the server reads the deck's own commander and list: the working list is stored first
     if (state.dirty && state.needsDraftPut) await syncDraft();
     await StudioWishlist.settleTamSaves();
+    if (!stillCurrent()) return;
     answer = await ask();
-  } catch (error) { fail(error); return; }
-  if (state.deckId !== deckId || state.branch !== branch) return;
+  } catch (error) { if (stillCurrent()) fail(error); return; }
+  if (!stillCurrent()) return;
   let filters = null;
   try { filters = JSON.parse(localStorage.getItem("studio.tam.cardmarket.filters") || "null"); } catch (error) { /* view setting only */ }
   const view = {
@@ -870,7 +877,7 @@ async function openTamPurchase(ownership) {
       return ask();
     },
   };
-  const box = $("modal-box"); box.className = "plain";
+  box.className = "plain";
   box.replaceChildren(
     StudioWishlist.tamPurchaseView(h, answer, ownership.missingCards, view),
     h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, "Schließen"))
@@ -3283,7 +3290,7 @@ async function renderSwapBox(into, card, initialMode = null) {
 }
 
 // ---------- card window ----------
-function closeModal() { state.modalCardId = null; $("modal").hidden = true; }
+function closeModal() { state.modalCardId = null; state.tamPurchaseIntent = (state.tamPurchaseIntent || 0) + 1; $("modal").hidden = true; }
 async function openCard(card) {
   state.modalCardId = card.card_id;
   const initialSwapMode = arguments.length > 1 ? arguments[1] : null;
