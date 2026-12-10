@@ -324,7 +324,7 @@ def _legacy_front_link(db: sqlite3.Connection, name: str) -> str | None:
     if len(candidates) != 1:
         return None
     ((card_id,),) = candidates
-    return card_id
+    return card_id if isinstance(card_id, str) else None
 
 
 def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusion], bool]:
