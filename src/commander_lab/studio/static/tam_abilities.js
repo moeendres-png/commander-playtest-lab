@@ -18,10 +18,12 @@ const StudioTamAbilities = (() => {
     (previous.trigger.isConnected ? previous.trigger : document.getElementById(OPEN_ID))?.focus();
   }
 
-  function control({h, api, modal, box, closeModal}) {
+  function control({h, api, modal, box, closeModal, canOpen = () => true}) {
     return h("div", {class: "actions"}, h("button", {
       type: "button", class: "small", id: OPEN_ID, "aria-haspopup": "dialog",
-      onclick: event => open({h, api, modal, box, closeModal}, event.currentTarget),
+      onclick: event => {
+        if (canOpen()) open({h, api, modal, box, closeModal}, event.currentTarget);
+      },
     }, copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden")));
   }
 
