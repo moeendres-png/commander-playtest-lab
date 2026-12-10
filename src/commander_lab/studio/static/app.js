@@ -664,6 +664,7 @@ function entries() {
 }
 let saveTimer = 0;
 function renderSaveState() {
+  recheckTamAbilityScope();
   const box = $("save-state");
   if (branchLoading > 0) { box.textContent = buildCopy("Loading variant …", "Variante lädt …"); return; }
   // #1727: a failed load blocks saving and discarding until a load succeeds; while a load runs
@@ -953,6 +954,10 @@ function renderPlayNotesBox() {
         h("div", { class: "play-note-text" }, note.note_text || ""));
     })));
 }
+function recheckTamAbilityScope() {
+  if (typeof StudioTamAbilities !== "undefined") StudioTamAbilities.recheckScope();
+}
+
 // Pool commander IDs are initialized from the workspace. The deck index also
 // lists the union across branches. Neither establishes the active list's commander.
 function bindTamAbilityDeck(cards) {
@@ -960,6 +965,7 @@ function bindTamAbilityDeck(cards) {
   const sole = commanderRows.length === 1 && commanderRows[0].quantity === 1 ? commanderRows[0] : null;
   const {deckId, branch, baseRevision} = state;
   state.tamAbilityDeck = sole ? {deckId, branch, baseRevision, cardId: sole.card_id} : null;
+  recheckTamAbilityScope();
 }
 function activeTamAbilityDeck() {
   const source = state.tamAbilityDeck;
@@ -996,6 +1002,7 @@ function renderList(body) {
     body.append(StudioTamAbilities.control({
       h, api, modal: $("modal"), box: $("modal-box"), closeModal,
       canOpen: () => branchLoading === 0 && state.tab === "list" && activeTamAbilityDeck(),
+      focusAfterRevocation: () => $("branch-select")?.focus(),
     }));
   }
   const playNotesBox = renderPlayNotesBox();
@@ -2809,6 +2816,7 @@ function unknownOpponentsCaveat(runs) {
   return runs === 1 ? "Gegnersatz unbekannt: ein Lauf, Gegner nicht gespeichert" : "Gegnersatz unbekannt: mehrere Läufe, möglicherweise verschiedene Gegner";
 }
 function renderDeck() {
+  recheckTamAbilityScope();
   // SIMULATE shares the BUILD HTML entry point, but is outside the workspace
   // localization scope. Mark its pane before rendering any shared UI copy.
   if (document.documentElement?.dataset) {
