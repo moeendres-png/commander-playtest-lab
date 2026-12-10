@@ -51,15 +51,14 @@ cd engine-bridge && mvn -o -B test -Dmaven.repo.local=$LAB_M2_REPO
 
 ## 6. Real engines (when a row's behaviour can change)
 
-`lab-ops` `scripts/real_rows.py` re-runs only the affected rows against the real producers (LOCAL_OBSERVED,
+`lab-ops` documents `python3 .claude/skills/lab-ops/scripts/real_rows.py` to rerun only the affected rows against the real producers (LOCAL_OBSERVED,
 never credit). Run the Java suites and long engine runs in the background.
 
 ## Summary
 
-One line per check with a ✅ or ❌, then **Overall: PASS or FAIL**. For every ❌, include the failing
-command and the relevant output.
+One line per check with PASS, FAIL, NOT_RUN or UNKNOWN. For every failure, include the command and relevant output. Report local PASS only when all required local checks passed; distinguish a deliberately out-of-scope check from a required check not verified.
 
-- `ci-definition-integrity-shadow` is red by design (CI-02); it is a CI check, not part of this local suite.
+- CI is separate from this local suite. For GitHub job details and PR/SHA-bound Tree and Shadow evidence, use [Lab Ops](../lab-ops/SKILL.md) and the [CI trigger guide](../../../docs/CI_WHICH_CHECK_RUNS_WHEN.md). A Shadow review-required result is not a pass, and a real failure or unverified result is not an ordinary advisory.
 - A green suite is not Qualification PASS: credit comes only from PB-03 on an exact head plus a sealed epoch.
 - A checker that cannot fail is worthless: when changing this list, break something on purpose once and
   confirm it reports ❌.
