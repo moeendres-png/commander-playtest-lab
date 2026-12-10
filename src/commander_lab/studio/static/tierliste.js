@@ -1533,6 +1533,19 @@ async function openCard(card) {
   }
 }
 
+// Keep only the modal's deck action in sync; never remount card details or steal focus.
+function trackModalDeckAction(card, action, ticket) {
+  let current = action;
+  state.refreshModalDeckAction = () => {
+    if (ticket !== state.modalTicket || $("modal").hidden || !current.isConnected) return;
+    const next = markButtons(card, () => openCard(card))[1];
+    const focused = document.activeElement === current;
+    current.replaceWith(next);
+    current = next;
+    if (focused) (next.disabled ? $("modal-close") : next).focus({ preventScroll: true });
+  };
+}
+
 // ---------- deck universe ----------
 function rememberUniverse(name) { try { localStorage.setItem(UNIVERSE_KEY, name); } catch (error) { /* private mode: no memory */ } }
 function rememberedUniverse() { try { return localStorage.getItem(UNIVERSE_KEY) || ""; } catch (error) { return ""; } }
@@ -2278,18 +2291,6 @@ function markButtons(card, after) {
       ? h("button", { type: "button", class: "small indeck", title: "Im Ziel-Deck. Klick nimmt die Karte wieder heraus.", "aria-label": `${card.name} aus dem Deck`, disabled: !state.deckLoaded, onclick: then(() => changeDeck(card, -1, renderedTicket)) }, count > 1 ? `✓ ${nf(count)}× im Deck` : "✓ im Deck")
       : h("button", { type: "button", class: "small", title: !state.decks.length ? "Noch kein Deck für diesen Commander" : !inPool(card) ? "Diese Karte gehört nicht zum Pool dieses Commanders (Farbidentität, Legalität oder nicht in der Sammlung)" : "In das Ziel-Deck legen (oben wählbar)", "aria-label": `${card.name} ins Deck`, disabled: !state.deckLoaded || !(card.available > 0) || !state.decks.length || !inPool(card), onclick: then(() => changeDeck(card, 1, renderedTicket)) }, "+ Deck"),
   ];
-}
-// Keep only the modal's deck action in sync; never remount card details or steal focus.
-function trackModalDeckAction(card, action, ticket) {
-  let current = action;
-  state.refreshModalDeckAction = () => {
-    if (ticket !== state.modalTicket || $("modal").hidden || !current.isConnected) return;
-    const next = markButtons(card, () => openCard(card))[1];
-    const focused = document.activeElement === current;
-    current.replaceWith(next);
-    current = next;
-    if (focused) (next.disabled ? $("modal-close") : next).focus({ preventScroll: true });
-  };
 }
 function fillBranches() {
   const deck = state.decks.find((entry) => entry.deck_id === $("deck-select").value);
