@@ -260,7 +260,7 @@ def test_the_page_names_each_state() -> None:
 
     script = (STATIC / "app.js").read_text(encoding="utf-8")
     assert "precondition_failures" in script
-    assert "Voraussetzung nicht erfüllt" in script
+    assert "Prerequisite not met" in script
     assert "engine_reason" in script
 
 
