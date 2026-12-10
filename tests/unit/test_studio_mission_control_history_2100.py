@@ -282,3 +282,61 @@ def test_mission_control_renders_recent_finished_series_honestly() -> None:
     assert "Win rate seat 1: unknown (no decided game)." in out["cancelBatchText"]
     assert "unsealed" in out["cancelBatchText"]
     assert out["buttons"] == []
+
+
+def test_mission_paired_card_titles_distinguish_table_sizes_and_recorded_methods() -> None:
+    out = _run_node(
+        _PREAMBLE
+        + _sources()
+        + r"""
+(async () => {
+  const slot = makeNode("div", {});
+  // The actual paired-job payload stores the method and table size in seed_plan
+  // (PairedSeriesJob.to_dict). seats_per_seed is rotation, not table size.
+  const paired = (stamp, status, plan) => ({
+    schema: "studio-paired-series-job-1", series_id: `paired-${status}-${stamp}`,
+    status, pod: "precon", base_ref: "repo:main", variant_ref: "rev@2",
+    seed_plan: plan, pairs_attempted: 4, budget_pairs: 8,
+    created_at: `2026-12-04T18:0${stamp}:00Z`,
+    ...(status === "completed" ? {result: {
+      status: "DECIDED", answer: "ABOVE", pairs_completed: 4,
+      difference_pp: 20, difference_ci95_pp: [7, 42], decision_ci_pp: [15, 30],
+    }} : {interim_comparison: {
+      pairs_completed: 4, pairs_budget: 8, difference_pp: 20,
+      difference_ci95_pp: [7, 42], decision_ci_pp: [15, 30],
+    }}),
+  });
+  const sizesAndMethods = [
+    {player_count: 6, run_mode: "decide", seats_per_seed: 1},
+    {player_count: 7, run_mode: "estimate", seats_per_seed: 1},
+    {player_count: 8, run_mode: "explore", seats_per_seed: 1},
+    {purpose: "confirmation", seats_per_seed: 8},
+  ];
+  const entries = ["running", "completed"].flatMap(status =>
+    sizesAndMethods.map((plan, i) => paired(i, status, plan)));
+  const batches = ["running", "completed"].map(status => ({
+    batch_id: `batch-${status}`, status, pod: "mixed", table_size: 4,
+    created_at: "2026-12-04T17:59:00Z",
+  }));
+  await missionControlPoll(slot, {
+    h: makeNode, api: async path => path === "/api/simulations/paired" ? entries : batches,
+  });
+  const active = slot.children[0].children.find(n => n.props.class === "mission-grid").children;
+  const recent = slot.children[0].children.find(n => n.props.class === "mission-recent").children
+    .find(n => n.props.class === "mission-grid mission-recent-grid").children;
+  const titles = nodes => nodes.map(n => n.children[0].children[0].textContent).sort();
+  const recentText = recent.map(n => n.textContent).join(" ");
+  console.log(JSON.stringify({active: titles(active), recent: titles(recent), recentText}));
+})();
+"""
+    )
+    paired_titles = [
+        "Paired series · precon · 6 seats · Decide",
+        "Paired series · precon · 7 seats · Estimate",
+        "Paired series · precon · 8 seats · Explore",
+        "Paired series · precon · table size unknown · method unknown",
+    ]
+    assert out["active"] == ["Batch series · mixed", *paired_titles]
+    assert out["recent"] == ["Batch series · mixed (4 seats)", *paired_titles]
+    assert out["recentText"].count("verdict: ABOVE.") == 1
+    assert "repo:main → rev@2" in out["recentText"]
