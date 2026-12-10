@@ -73,6 +73,7 @@ from . import (
     strength_view,
     swap,
     tam_abilities,
+    tam_finder_evidence,
     tam_prices,
     tokens,
     understanding_field,
@@ -3052,6 +3053,27 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         if commander != [TAM_COMMANDER_NAME]:
             raise HTTPException(403, "this finder is for Tam, the Possibility only")
         return tam_abilities.search(data_folder, q, prefix, offset)
+
+    @app.get("/api/tam/planeswalker-evidence")
+    def tam_ability_evidence_route(
+        request: Request,
+        deck_id: str = Query(min_length=1, max_length=200),
+        branch: str = Query(min_length=1, max_length=120),
+        revision_id: str = Query(min_length=1, max_length=200),
+        oracle_id: str = Query(min_length=1, max_length=128),
+        draft_stamp: str = Query(default="", max_length=100),
+    ) -> tam_finder_evidence.Evidence:
+        """Local evidence for a Finder card and the same confirmed saved TAM variant."""
+        if request.headers.get("x-studio") != "1":
+            raise HTTPException(403, "missing request marker")
+        try:
+            return tam_finder_evidence.read(
+                data_folder, deck_id, branch, revision_id, draft_stamp, oracle_id
+            )
+        except tam_finder_evidence.ScopeError as error:
+            raise HTTPException(
+                403, "TAM Finder evidence is not available for this variant"
+            ) from error
 
     @app.post("/api/tam/zukauf-richtwerte")
     def tam_purchase_route(body: TamPurchaseBody) -> dict[str, object]:

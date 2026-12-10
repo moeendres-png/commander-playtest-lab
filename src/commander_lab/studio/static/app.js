@@ -1060,6 +1060,11 @@ function renderList(body) {
     body.append(StudioTamAbilities.control({
       h, api, modal: $("modal"), box: $("modal-box"), closeModal,
       canOpen: () => branchLoading === 0 && state.tab === "list" && activeTamAbilityDeck(),
+      evidenceScope: () => branchLoading === 0 && state.tab === "list" && activeTamAbilityDeck()
+        && !committing && state.tamDraftApply?.load !== loadSeq ? {
+          deck_id: state.deckId, branch: state.branch, revision_id: state.baseRevision,
+          draft_stamp: state.draftUpdatedAt || "", epoch: loadSeq,
+        } : null,
       focusAfterRevocation: () => $("branch-select")?.focus(),
     }));
   }

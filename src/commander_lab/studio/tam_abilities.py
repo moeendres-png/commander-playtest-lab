@@ -23,6 +23,7 @@ _FACE_LAYOUTS = frozenset(
 
 
 class Ability(TypedDict):
+    oracle_id: str
     face: str
     prefix: str
     text: str
@@ -93,7 +94,7 @@ def _face_texts(
 def _find(db: sqlite3.Connection, query: str, prefix: Prefix, offset: int) -> Answer:
     records = db.execute(
         """
-        SELECT CASE WHEN length(name) <= 256 THEN name END, type_line, layout, commander_legality,
+        SELECT oracle_id, CASE WHEN length(name) <= 256 THEN name END, type_line, layout, commander_legality,
             CASE WHEN length(oracle_text) <= ? THEN oracle_text END
         FROM scryfall_card
         WHERE type_line GLOB '*Planeswalker*'
@@ -113,7 +114,7 @@ def _find(db: sqlite3.Connection, query: str, prefix: Prefix, offset: int) -> An
     phrase = query.strip().casefold()
     rows: list[Ability] = []
     count = 0
-    for index, (name, type_line, layout, legality, oracle) in enumerate(records):
+    for index, (oracle_id, name, type_line, layout, legality, oracle) in enumerate(records):
         if index == _SCAN_LIMIT:
             coverage["scan_limited"] = True
             break
@@ -125,7 +126,7 @@ def _find(db: sqlite3.Connection, query: str, prefix: Prefix, offset: int) -> An
             coverage["excluded_legality"] += 1
             continue
         faces = _face_texts(name, kinds, oracle, layout)
-        if faces is None:
+        if faces is None or not isinstance(oracle_id, str) or not 1 <= len(oracle_id) <= 128:
             coverage["omitted_facts"] += 1
             continue
         coverage["indexed_faces"] += len(faces)
@@ -141,7 +142,9 @@ def _find(db: sqlite3.Connection, query: str, prefix: Prefix, offset: int) -> An
                 if phrase not in face.casefold() and phrase not in line.casefold():
                     continue
                 if count >= offset and len(rows) < _PAGE_SIZE:
-                    rows.append({"face": face, "prefix": category, "text": line})
+                    rows.append(
+                        {"oracle_id": oracle_id, "face": face, "prefix": category, "text": line}
+                    )
                 count += 1
     return {
         "status": "available" if coverage["indexed_faces"] else "unavailable",
