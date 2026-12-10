@@ -16,10 +16,40 @@ from .tam_import import OBSERVED_THEME_DATA_CLASS
 from .tam_shortlist import VariantView as Scope
 
 Group = Literal["planeswalkers", "lands", "support"]
-Facet = Literal["all", "fixing", "guide", "multiplayer", "studied"]
+Role = Literal[
+    "fixing",
+    "conditional_fixing",
+    "restricted_fixing",
+    "red_mana",
+    "colorless_mana",
+    "protection",
+    "recovery",
+    "card_advantage",
+    "card_selection",
+    "board_control",
+    "interaction",
+    "counters",
+    "finisher",
+]
+Facet = Role | Literal["all", "guide", "multiplayer", "studied"]
+_ROLES: tuple[Role, ...] = (
+    "fixing",
+    "conditional_fixing",
+    "restricted_fixing",
+    "red_mana",
+    "colorless_mana",
+    "protection",
+    "recovery",
+    "card_advantage",
+    "card_selection",
+    "board_control",
+    "interaction",
+    "counters",
+    "finisher",
+)
 Sort = Literal["name_asc", "name_desc"]
 Ownership = Literal["owned", "not_owned", "unknown"]
-Relationship = Literal["discussed", "listed_in_example"]
+Relationship = Literal["recommended_for_role", "discussed", "listed_in_example"]
 PAGE_SIZE = 20
 SCAN_LIMIT = 2048
 MAX_QUERY = 120
@@ -33,6 +63,17 @@ _OPPONENTS = re.compile(
     r"\b(?:each opponent|number of opponents|any player['\u2019]s turn)\b", re.I
 )
 _ANY_COLOR = re.compile(r"add\b[^\n.]{0,55}\bany (?:one )?color\b", re.I)
+_MANA_RESTRICTION = re.compile(r"\bspend (?:this|that) mana only\b", re.I)
+_MANA_TAP_PREFIX = re.compile(r"^(?:(\{[1-9][0-9]?\}), )?\{T\}: Add ")
+_TAP_ANY_COLOR = re.compile(r"\{T\}: Add (?:one|two|three) mana of any (?:one )?color\.", re.I)
+_TAP_CHOSEN_COLOR = re.compile(r"\{T\}: Add (?:one|two|three) mana of the chosen color\.", re.I)
+_TAP_PRINTED_COLORS = re.compile(r"\{T\}: Add \{[WUBRG]\}(?:(?:, |,? or )\{[WUBRG]\})*\.")
+_COLOR_TOKEN = re.compile(r"\{([WUBRG])\}")
+_RESTRICTED_ORACLE_FACETS: tuple[Role, ...] = (
+    "conditional_fixing",
+    "restricted_fixing",
+    "colorless_mana",
+)
 _TAPPED = re.compile(r"\benters(?: the battlefield)? tapped\b", re.I)
 _COLORS = "WUBRG"
 
@@ -73,10 +114,22 @@ class GuideNote:
     mechanics_url: str = ""
     transfer_en: str = ""
     transfer_de: str = ""
+    roles: tuple[Role, ...] = ()
+    pick_roles: tuple[Role, ...] = ()
+    why_en: str = ""
+    why_de: str = ""
+
+
+class GuideRecommendation(TypedDict):
+    roles: list[Role]
+    why_en: str
+    why_de: str
 
 
 class GuideRecord(TypedDict):
     role: str
+    roles: list[Role]
+    recommendation: GuideRecommendation | None
     note_en: str
     note_de: str
     source_title: str
@@ -104,6 +157,8 @@ class CardSummary(TypedDict):
     facts: list[str]
     produced_colors: list[str]
     guide_notes: list[GuideRecord]
+    guide_roles: list[Role]
+    oracle_roles: list[Role]
 
 
 class ListingRow(CardSummary):
@@ -167,8 +222,25 @@ def _public_guides(records: Sequence[GuideNote]) -> GuideIndex:
             continue
         if not item.note_en or not item.note_de or not item.scope_en or not item.scope_de:
             continue
+        roles = list(dict.fromkeys(role for role in item.roles if role in _ROLES))
+        recommendation: GuideRecommendation | None = None
+        if item.relationship == "recommended_for_role":
+            if not (
+                item.pick_roles
+                and all(role in roles for role in item.pick_roles)
+                and item.why_en.strip()
+                and item.why_de.strip()
+            ):
+                continue
+            recommendation = {
+                "roles": list(dict.fromkeys(item.pick_roles)),
+                "why_en": item.why_en,
+                "why_de": item.why_de,
+            }
         value: GuideRecord = {
             "role": item.role,
+            "roles": roles,
+            "recommendation": recommendation,
             "note_en": item.note_en,
             "note_de": item.note_de,
             "source_title": item.source_title,
@@ -184,6 +256,64 @@ def _public_guides(records: Sequence[GuideNote]) -> GuideIndex:
         }
         by_card.setdefault((item.oracle_id, item.name), []).append(value)
     return by_card
+
+
+def _mixed_mana_roles(
+    land_faces: Sequence[tuple[str, str]],
+) -> tuple[set[Role], set[str], list[str]]:
+    """Recognize independent simple tap and literal payment paragraphs."""
+    roles: set[Role] = set()
+    free_colours: set[str] = set()
+    facts: set[str] = set()
+    for name, printed in land_faces:
+        lines = [line.strip() for line in printed.splitlines()]
+        restricted_lines = [line for line in lines if _MANA_RESTRICTION.search(line)]
+        if not restricted_lines:
+            continue
+        # A detached spending sentence may belong to a prior mana paragraph.
+        # Do not speculate about any independent mode for that face.
+        if any(not _MANA_TAP_PREFIX.match(line) for line in restricted_lines):
+            continue
+        chosen_on_entry = re.search(
+            rf"\bas (?:it|this land|{re.escape(name)}) enters(?: the battlefield)?, choose a color\.",
+            printed,
+            re.I,
+        )
+        face_colours: set[str] = set()
+        for line in lines:
+            restriction = _MANA_RESTRICTION.search(line)
+            gain = line[: restriction.start()].strip() if restriction else line
+            prefix = _MANA_TAP_PREFIX.match(gain)
+            if not prefix:
+                continue
+            paid = prefix.group(1) is not None
+            # Normalize only the explicitly recognized literal generic payment;
+            # a variable, other cost, or additional clause is unclassified.
+            action = "{T}: Add " + gain[prefix.end() :]
+            any_colour = bool(_TAP_ANY_COLOR.fullmatch(action))
+            chosen = bool(chosen_on_entry and _TAP_CHOSEN_COLOR.fullmatch(action))
+            fixed = _COLOR_TOKEN.findall(action) if _TAP_PRINTED_COLORS.fullmatch(action) else []
+            if restriction:
+                if any_colour or chosen or len(set(fixed)) > 1:
+                    roles.add("restricted_fixing")
+                    facts.add("restricted_colored_mana")
+            elif chosen or (paid and (any_colour or len(set(fixed)) > 1)):
+                roles.update(("fixing", "conditional_fixing"))
+                if chosen:
+                    facts.add("chosen_color_on_entry")
+                if paid:
+                    facts.add("paid_color_fixing")
+            elif not paid:
+                if any_colour:
+                    face_colours.update(_COLORS)
+                elif fixed:
+                    face_colours.update(fixed)
+                elif action == "{T}: Add {C}.":
+                    roles.add("colorless_mana")
+        if len(face_colours) > 1:
+            roles.add("fixing")
+        free_colours.update(face_colours)
+    return roles, free_colours, sorted(facts)
 
 
 def _basis(row: tuple[object, ...], guides: GuideIndex) -> tuple[CardSummary, str] | None:
@@ -228,7 +358,17 @@ def _basis(row: tuple[object, ...], guides: GuideIndex) -> tuple[CardSummary, st
         colour for colour in _COLORS if len(kinds) == 1 and isinstance(mana, str) and colour in mana
     ]
     facts: list[str] = []
-    if land_faces and (len(colours) > 1 or any(_ANY_COLOR.search(t) for _, t in land_faces)):
+    mana_restricted = land_faces and _MANA_RESTRICTION.search(printed)
+    oracle_roles: set[Role] = set()
+    if mana_restricted:
+        oracle_roles, free_colours, proved_facts = _mixed_mana_roles(land_faces)
+        # Possible colours in the catalogue can include a restricted or paid
+        # mode or every entry choice. Those are not free colour options now.
+        colours = [c for c in _COLORS if len(kinds) == 1 and c in free_colours]
+        facts.extend(proved_facts)
+        if len(colours) > 1:
+            facts.append("fixing")
+    elif land_faces and (len(colours) > 1 or any(_ANY_COLOR.search(t) for _, t in land_faces)):
         facts.append("fixing")
     if any(
         _TAPPED.search(line) and line.casefold().startswith((face.casefold() + " ", "this land "))
@@ -248,6 +388,8 @@ def _basis(row: tuple[object, ...], guides: GuideIndex) -> tuple[CardSummary, st
         "facts": facts,
         "produced_colors": colours if land_faces else [],
         "guide_notes": notes,
+        "guide_roles": list(dict.fromkeys(role for note in notes for role in note["roles"])),
+        "oracle_roles": [role for role in _ROLES if role in oracle_roles],
     }
     return summary, printed
 
@@ -278,7 +420,14 @@ def _listing(
             "WHERE c.oracle_id = sc.oracle_id AND typeof(i.owned_lower_bound) = 'integer' "
             "AND i.owned_lower_bound > 0)"
         )
-    if facet == "guide":
+    if facet in _RESTRICTED_ORACLE_FACETS and group == "lands":
+        # Cheap candidate seed; it cannot grant a role without the exact proof.
+        where.append(
+            f"(sc.oracle_id IN ({marks}) OR lower(sc.oracle_text) LIKE '%spend this mana only%' "
+            "OR lower(sc.oracle_text) LIKE '%spend that mana only%')"
+        )
+        params.extend(ids)
+    elif facet == "guide" or (facet in _ROLES and facet != "fixing"):
         where.append(f"sc.oracle_id IN ({marks})")
         params.extend(ids)
     if facet == "studied":
@@ -315,12 +464,23 @@ def _listing(
         card, _ = basis
         if group not in card["groups"]:
             continue
-        if facet == "fixing" and "fixing" not in card["facts"]:
+        if facet == "fixing":
+            if card["guide_notes"]:
+                # Curated spending limits override possible colours from the catalog.
+                if "fixing" not in card["guide_roles"]:
+                    continue
+            elif "fixing" not in card["facts"] and "fixing" not in card["oracle_roles"]:
+                continue
+        elif (
+            facet in _ROLES
+            and facet not in card["guide_roles"]
+            and facet not in card["oracle_roles"]
+        ):
             continue
         if facet == "multiplayer" and "opponents_text" not in card["facts"]:
             continue
         if facet == "guide" and not any(
-            note["relationship"] == "discussed" for note in card["guide_notes"]
+            note["recommendation"] is not None for note in card["guide_notes"]
         ):
             continue
         sample = None
@@ -387,7 +547,7 @@ def query_local(
     tam_id = authorize(db, scope)
     if (
         group not in _GROUP_SQL
-        or facet not in ("all", "fixing", "guide", "multiplayer", "studied")
+        or facet not in ("all", "guide", "multiplayer", "studied", *_ROLES)
         or sort not in ("name_asc", "name_desc")
         or type(offset) is not int
         or not 0 <= offset <= SCAN_LIMIT
