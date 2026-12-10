@@ -1818,13 +1818,14 @@ function seatPanel(player, frame) {
   const otherCards = player.battlefield.filter((card) => !isLand(card.name) || isLandCreature(card.name));
   const lands = grouped(landCards);
   const others = grouped(otherCards);
-  const yard = h("button", { type: "button", class: `stat link${inZone("graveyard") ? " zone-legal" : ""}`, title: "View graveyard", onclick: () => showZone(player, "graveyard") }, `Graveyard ${player.graveyard.length}`);
+  const yard = h("button", { type: "button", class: `stat link${inZone("graveyard") ? " zone-legal" : ""}`, "data-seat-control": "graveyard", title: "View graveyard", onclick: () => showZone(player, "graveyard") }, `Graveyard ${player.graveyard.length}`);
   const exileList = player.exile || [];
   const exileCount = player.exile_count || exileList.length;
   const exileStat = exileCount
     ? h("button", {
         type: "button",
         class: `stat link${inZone("exile") ? " zone-legal" : ""}`,
+        "data-seat-control": "exile",
         title: "View exile",
         onclick: () => showZone(player, "exile")
       }, `Exile ${exileCount}`)
@@ -1959,7 +1960,7 @@ function seatPanel(player, frame) {
         ...plateArgs.extraNodes,
         plateArgs.pickNode,
         plateArgs.focusNode);
-  const planButton = info.deck_plan ? h("button", { type: "button", class: "stat link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan") : null;
+  const planButton = info.deck_plan ? h("button", { type: "button", class: "stat link", "data-seat-control": "plan", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan") : null;
   // the seat emblem and the public style tags sit in the stats column beside the plan link: the
   // plate line is full (inline, they clipped the plate and truncated the seat name at 5-6 seats)
   const emblemNode = emblem ? h("span", { class: `seat-emblem shape-${emblem.shape}`, "data-shape": emblem.shape, role: "img", "aria-label": emblem.label, title: emblem.label }) : null;
@@ -6432,7 +6433,6 @@ async function start() {
       return;
     }
     const target = event.target;
-    if (target && target.classList && target.classList.contains("seat-well")) return;
     const field = target && target.closest ? target.closest("input, select, textarea") : null;
     if (field && field.type !== "range") return;
     if (event.key === "z" || event.key === "Z") {
@@ -6457,6 +6457,9 @@ async function start() {
         return;
       }
     }
+    // A battlefield scroller keeps its native navigation, but must not suppress the
+    // global payment cancellation above. Its Space/Enter are not game shortcuts.
+    if (target && target.classList && target.classList.contains("seat-well")) return;
     if (!StudioReplay.isReplayAvailable(state)) {
       const modalOpen = Boolean($("modal") && !$("modal").hidden);
       if (!modalOpen && !isInteractive(target) && state.interactive && state.running) {
