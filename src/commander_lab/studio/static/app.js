@@ -36,7 +36,7 @@ const ISSUE_NAMES = { deck_size: buildCopy("Deck size", "Deckgröße"), commande
 const state = {
   pool: [], byId: new Map(), cohorts: {}, small: 30, commanderIds: [],
   universe: "", universeInfo: null, countedUniverse: null, gcBand: "", gcBandData: null,
-  decks: [], deckId: null, branch: "main", baseRevision: null,
+  decks: [], deckId: null, branch: "main", baseRevision: null, tamAbilityDeck: null,
   list: new Map(), dirty: false, draftUpdatedAt: "", draftConflict: false, baseStale: false, needsDraftPut: false, issues: [], shape: null, deckRoles: {}, combos: null, roles: [], shapes: [],
   simulations: [], diffBaseRev: null, diffData: null, deckFacts: null, castability: null, activeBatch: null, batchPollTimer: null, batchTableSize: 4,
   activePaired: null, pairedPollTimer: null, pairedHistory: [], pairedPreset: null, readinessAudit: null,
@@ -664,6 +664,7 @@ function entries() {
 }
 let saveTimer = 0;
 function renderSaveState() {
+  recheckTamAbilityScope();
   const box = $("save-state");
   if (branchLoading > 0) { box.textContent = buildCopy("Loading variant …", "Variante lädt …"); return; }
   // #1727: a failed load blocks saving and discarding until a load succeeds; while a load runs
@@ -767,21 +768,32 @@ async function syncDraftNow() {
 // sent, or failed): changes are counted, and only a tab whose every change is saved adopts.
 async function adoptForeignDraft() {
   const seq = state.changeSeq;
+  const {deckId, branch, baseRevision} = state;
+  const token = loadSeq;
+  const current = () => token === loadSeq && state.changeSeq === seq &&
+    state.deckId === deckId && state.branch === branch && state.baseRevision === baseRevision;
   if (committing) return; // a save is in the air; it drops the server draft, so nothing is adopted now
   if (document.hidden || !state.deckId || state.savedSeq !== seq) return; // an edit of this tab is unsent (or its save failed)
   try {
-    const found = await api(`/api/decks/${encodeURIComponent(state.deckId)}/branches/${encodeURIComponent(state.branch)}/draft`);
-    if (!found.draft || state.changeSeq !== seq) return; // edited while the question was on its way
+    const found = await api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft`);
+    if (!found.draft || !current()) return; // edited or switched while the question was on its way
+    const cards = found.draft.cards;
+    const finderCards = found.draft.base_revision_id === baseRevision ? cards : [];
     const key = (cards) => JSON.stringify(cards.filter((card) => card.zone === "main").map((card) => [card.card_id, card.quantity]).sort());
-    if (key(found.draft.cards) === key(entries())) {
+    if (key(cards) === key(entries())) {
+      const wasVisible = activeTamAbilityDeck();
+      bindTamAbilityDeck(finderCards);
+      if (state.tab === "list" && wasVisible !== activeTamAbilityDeck()) renderDeck();
       state.draftUpdatedAt = found.draft.updated_at || "";
       return;
     }
     state.draftUpdatedAt = found.draft.updated_at || "";
     state.draftConflict = false;
     state.needsDraftPut = false;
-    await ensureUnownedLoadedFor(found.draft.cards);
-    useCards(found.draft.cards); state.dirty = true; renderAll(); await syncDraft();
+    await ensureUnownedLoadedFor(cards);
+    if (!current()) return;
+    bindTamAbilityDeck(finderCards);
+    useCards(cards); state.dirty = true; renderAll(); await syncDraft();
     toast(buildCopy("The deck changed on another page (for example, in the Tier list). The list here is up to date.", "Das Deck wurde auf einer anderen Seite geändert (zum Beispiel in der Tierliste). Die Liste hier ist jetzt aktuell."));
   } catch (error) { /* the next look at the tab tries again */ }
 }
@@ -942,6 +954,28 @@ function renderPlayNotesBox() {
         h("div", { class: "play-note-text" }, note.note_text || ""));
     })));
 }
+function recheckTamAbilityScope() {
+  if (typeof StudioTamAbilities !== "undefined") StudioTamAbilities.recheckScope();
+}
+
+// Pool commander IDs are initialized from the workspace. The deck index also
+// lists the union across branches. Neither establishes the active list's commander.
+function bindTamAbilityDeck(cards) {
+  const commanderRows = cards.filter(entry => entry.zone === "commander");
+  const sole = commanderRows.length === 1 && commanderRows[0].quantity === 1 ? commanderRows[0] : null;
+  const {deckId, branch, baseRevision} = state;
+  state.tamAbilityDeck = sole ? {deckId, branch, baseRevision, cardId: sole.card_id} : null;
+  recheckTamAbilityScope();
+}
+function activeTamAbilityDeck() {
+  const source = state.tamAbilityDeck;
+  return typeof StudioTamAbilities !== "undefined" && !loadFailed && !state.baseStale && !state.draftConflict &&
+    Boolean(state.deckId && state.baseRevision) && source?.deckId === state.deckId &&
+    source.branch === state.branch && source.baseRevision === state.baseRevision &&
+    state.commanderIds.length === 1 && state.commanderIds[0] === source.cardId &&
+    StudioTamAbilities.eligible(COMMANDER, [state.byId.get(source.cardId)?.name]);
+}
+
 function renderList(body) {
   const problems = new Set(state.issues.map((issue) => issue.card_id).filter(Boolean));
   for (const id of state.commanderIds) {
@@ -964,6 +998,13 @@ function renderList(body) {
   }
   const replaceHintBox = renderReplaceCardHint();
   if (replaceHintBox) body.append(replaceHintBox);
+  if (activeTamAbilityDeck()) {
+    body.append(StudioTamAbilities.control({
+      h, api, modal: $("modal"), box: $("modal-box"), closeModal,
+      canOpen: () => branchLoading === 0 && state.tab === "list" && activeTamAbilityDeck(),
+      focusAfterRevocation: () => $("branch-select")?.focus(),
+    }));
+  }
   const playNotesBox = renderPlayNotesBox();
   if (playNotesBox) body.append(playNotesBox);
   const listModes = [["list", buildCopy("List", "Liste")], ["stack", buildCopy("Stacks", "Stapel")], ["curve", buildCopy("Curve", "Kurve")]];
@@ -2775,6 +2816,7 @@ function unknownOpponentsCaveat(runs) {
   return runs === 1 ? "Gegnersatz unbekannt: ein Lauf, Gegner nicht gespeichert" : "Gegnersatz unbekannt: mehrere Läufe, möglicherweise verschiedene Gegner";
 }
 function renderDeck() {
+  recheckTamAbilityScope();
   // SIMULATE shares the BUILD HTML entry point, but is outside the workspace
   // localization scope. Mark its pane before rendering any shared UI copy.
   if (document.documentElement?.dataset) {
@@ -3500,7 +3542,10 @@ async function renderSwapBox(into, card, initialMode = null) {
 }
 
 // ---------- card window ----------
-function closeModal() { state.modalCardId = null; $("modal").hidden = true; }
+function closeModal() {
+  state.modalCardId = null; $("modal").hidden = true;
+  if (typeof StudioTamAbilities !== "undefined") StudioTamAbilities.closed();
+}
 async function openCard(card) {
   state.modalCardId = card.card_id;
   const initialSwapMode = arguments.length > 1 ? arguments[1] : null;
@@ -4423,6 +4468,7 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
     state.draftUpdatedAt = "";
     useCards(revision.cards); state.dirty = false; state.issues = revision.issues; state.shape = revision.shape; state.deckRoles = revision.roles || {}; state.combos = revision.combos || null;
   }
+  bindTamAbilityDeck(draft.draft && draft.draft.base_revision_id !== branch.revision_id ? [] : cards);
   loadFailed = false; failedTarget = null;
   const playNotesRaw = await api("/api/decks/" + encodeURIComponent(state.deckId) + "/play-notes?revision_id=" + encodeURIComponent(state.baseRevision || "")).catch(() => []);
   if (token !== loadSeq) return false;
@@ -4550,6 +4596,7 @@ async function commitRevision(branch = state.branch, note = "") {
     // on its way, or a list loaded meanwhile): that is an unsaved draft on the NEW base, never saved
     state.dirty = state.changeSeq !== seq || cardsKey(entries()) !== cardsKey(cards);
     state.draftUpdatedAt = ""; state.draftConflict = keepConflict; state.needsDraftPut = state.dirty;
+    bindTamAbilityDeck(cards);
     rememberVariant();
     await loadDecks(); renderHeader(); renderSaveState(); toast([done, ...hints].join(" "));
     if (state.dirty) syncDraft();
@@ -4595,7 +4642,7 @@ async function showHistory() {
         h("td", { class: "num" }, StudioUI.num(row.cards, 0)),
         h("td", {}, row.note),
         h("td", {}, h("div", { class: "actions" },
-          h("button", { type: "button", class: "small", onclick: async () => { const revision = await api(`/api/revisions/${encodeURIComponent(row.revision_id)}`); await ensureUnownedLoadedFor(revision.cards); useCards(revision.cards); closeModal(); changed(); toast(buildCopy("Earlier revision loaded. Save it to make it the current revision.", "Alter Stand geladen. Er wird erst mit Speichern zum aktuellen Stand.")); } }, buildCopy("Load", "Laden")),
+          h("button", { type: "button", class: "small", onclick: async () => { const revision = await api(`/api/revisions/${encodeURIComponent(row.revision_id)}`); await ensureUnownedLoadedFor(revision.cards); bindTamAbilityDeck(revision.cards); useCards(revision.cards); closeModal(); changed(); toast(buildCopy("Earlier revision loaded. Save it to make it the current revision.", "Alter Stand geladen. Er wird erst mit Speichern zum aktuellen Stand.")); } }, buildCopy("Load", "Laden")),
           h("button", { type: "button", class: "small", onclick: () => { state.diffBaseRev = row.revision_id; state.tab = "diff"; closeModal(); renderDeck(); } }, buildCopy("Compare", "Vergleichen")),
           h("button", {
             type: "button",
