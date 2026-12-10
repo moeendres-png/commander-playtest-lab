@@ -6,7 +6,7 @@
     gh_ops.py status  [--repo O/R] PR...    head, merge state, red/pending checks, open threads
     gh_ops.py queue                         one status line per open PR in Lab and mage
     gh_ops.py threads [--repo O/R] PR       every unresolved thread: comment id, path:line, excerpt
-    gh_ops.py wait    [--repo O/R] PR...    block until no check on any head is pending, then status
+    gh_ops.py wait    [--repo O/R] PR...    wait for attached pending checks only, then status
     gh_ops.py run     [--repo O/R] RUN_ID   block until a workflow run completes; print its jobs
     gh_ops.py errors  [--repo O/R] JOB_ID   the failing lines of one job log (pytest/maven/actions)
     gh_ops.py rerun-cancelled [--repo O/R] [--dry-run] PR...
@@ -14,8 +14,10 @@
                                             never acquired / operation canceled, no failed step)
 
 Uses `gh api` (REST, plus the CCR review-thread route; GraphQL is unavailable in
-Claude Code sessions). ``ci-definition-integrity-shadow`` is red by design (CI-02)
-and is reported apart, never as this PR's failure.
+Claude Code sessions). The check list is only an attached-head summary, not a
+merge verdict. For Lab PRs to main, verify Repository Tree Integrity and CI
+Definition Integrity Shadow independently in the workflow_run job summaries,
+bound to the PR number and full head SHA; their runs can be on another SHA.
 """
 
 from __future__ import annotations
@@ -30,7 +32,8 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_REPO = "moeendres-png/commander-playtest-lab"
-BY_DESIGN_RED = {"ci-definition-integrity-shadow"}
+# The infrastructure retry command never retries the advisory validator.
+NO_INFRA_RETRY = {"ci-definition-integrity-shadow"}
 PB03_WORKFLOW = "pb03-runtime-qualification.yml"
 EPOCH_ROOT = Path("qualification/current-boundary-epochs")
 FAILURE = re.compile(
@@ -46,29 +49,44 @@ def api(path: str, *, raw: bool = False) -> Any:
     return out.stdout if raw else json.loads(out.stdout or "null")
 
 
-def checks(repo: str, sha: str) -> tuple[list[str], list[str], list[str]]:
+def attached_check_parts(
+    repo: str, sha: str, *, show_pending_names: bool = False
+) -> tuple[list[str], bool]:
+    """Describe checks returned for the head; done means only 'none attached is pending'."""
     every = api(f"repos/{repo}/commits/{sha}/check-runs?per_page=100")["check_runs"]
-    # One verdict per check name: the newest run, except that a cancelled run (a
-    # superseded duplicate) never hides a newer-or-older run that reached a result.
     by_name: dict[str, list[dict[str, Any]]] = {}
-    for r in every:
-        by_name.setdefault(r["name"], []).append(r)
+    for run in every:
+        by_name.setdefault(run["name"], []).append(run)
+
+    # Keep one decisive status per name; a cancelled duplicate never hides a
+    # non-cancelled run or disappears from the separate cancellation notice.
     runs = []
     for group in by_name.values():
-        group.sort(key=lambda r: r["id"], reverse=True)
-        decided = [r for r in group if r["conclusion"] != "cancelled"]
-        runs.append(decided[0] if decided else group[0])
-    pending = sorted(r["name"] for r in runs if r["status"] != "completed")
+        group.sort(key=lambda run: run["id"], reverse=True)
+        runs.append(next((run for run in group if run["conclusion"] != "cancelled"), group[0]))
+    pending = sorted(run["name"] for run in runs if run["status"] != "completed")
     red = sorted(
-        r["name"]
-        for r in runs
-        if r["status"] == "completed" and r["conclusion"] not in ("success", "skipped", "neutral")
+        run["name"]
+        for run in runs
+        if run["status"] == "completed"
+        and run["conclusion"] not in ("success", "skipped", "neutral", "cancelled")
     )
-    return (
-        pending,
-        [n for n in red if n not in BY_DESIGN_RED],
-        [n for n in red if n in BY_DESIGN_RED],
-    )
+    cancelled = sorted({run["name"] for run in every if run["conclusion"] == "cancelled"})
+    parts = [
+        f"attached={len(runs)}",
+        f"red={','.join(red) or '-'}",
+        f"pending={len(pending)}"
+        + (f"({','.join(pending[:4])})" if pending and show_pending_names else ""),
+    ]
+    if cancelled:
+        parts.append(f"cancelled={','.join(cancelled)}")
+    return parts, not pending
+
+
+def integrity_hint(repo: str, p: dict[str, Any]) -> list[str]:
+    if repo.casefold() == DEFAULT_REPO and (p.get("base") or {}).get("ref") == "main":
+        return ["integrity=unverified(tree+shadow:PR/head)"]
+    return []
 
 
 def open_threads(repo: str, pr: int) -> list[dict[str, Any]]:
@@ -83,23 +101,17 @@ def status_line(repo: str, pr: int) -> tuple[str, bool]:
         return f"#{pr} MERGED {p.get('merge_commit_sha', '')[:8]}", True
     if p["state"] != "open":
         return f"#{pr} {p['state'].upper()}", True
-    pending, red, by_design = checks(repo, sha)
+    attached, done = attached_check_parts(repo, sha, show_pending_names=True)
     threads = open_threads(repo, pr)
     auto = "auto-merge" if p.get("auto_merge") else ""
+    mergeable = p.get("mergeable_state") or "unknown"
     parts = [
-        f"#{pr} {sha[:8]} {p['mergeable_state']} {auto}".rstrip(),
-        f"red={','.join(red) or '-'}",
-        f"pending={len(pending)}" + (f"({','.join(pending[:4])})" if pending else ""),
+        f"#{pr} {sha[:8]} {mergeable} {auto}".rstrip(),
+        *attached,
         f"open_threads={len(threads)}",
+        *integrity_hint(repo, p),
     ]
-    if by_design:
-        parts.append("shadow=red-by-design")
-    ready = (
-        not pending and not red and not threads and p["mergeable_state"] in ("clean", "unstable")
-    )
-    if ready:
-        parts.append("READY")
-    return " ".join(parts), not pending
+    return " ".join(parts), done
 
 
 def cmd_status(a: argparse.Namespace) -> None:
@@ -201,7 +213,7 @@ def cmd_rerun_cancelled(a: argparse.Namespace) -> None:
         for name, group in sorted(by_name.items()):
             group.sort(key=lambda r: r["id"], reverse=True)
             newest = group[0]
-            if name in BY_DESIGN_RED or newest["status"] != "completed":
+            if name in NO_INFRA_RETRY or newest["status"] != "completed":
                 continue
             if any(r["conclusion"] in ("success", "skipped", "neutral") for r in group):
                 continue
@@ -247,21 +259,19 @@ def _thread_count(repo: str, pr: int) -> int | None:
 
 
 def pr_brief_line(repo: str, p: dict[str, Any]) -> str:
-    """One line for one open PR: head, CI verdict, open threads, title."""
+    """One line for one open PR: head, attached CI, open threads, title."""
     sha = p["head"]["sha"]
-    pending, red, by_design = checks(repo, sha)
+    attached, _ = attached_check_parts(repo, sha)
     threads = _thread_count(repo, p["number"])
     parts = [
         f"{repo.split('/')[1]} #{p['number']}{' draft' if p.get('draft') else ''}",
         p["head"]["ref"],
         sha[:8],
         p.get("mergeable_state") or "unknown",
-        f"red={','.join(red) or '-'}",
-        f"pending={len(pending)}",
+        *attached,
         f"threads={'?' if threads is None else threads}",
+        *integrity_hint(repo, p),
     ]
-    if by_design:
-        parts.append("shadow=red-by-design")
     return " ".join(parts) + f" :: {p['title'][:44]}"
 
 
