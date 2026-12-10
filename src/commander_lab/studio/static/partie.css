@@ -772,6 +772,7 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
 
 /* ======== table v2: smaller windows keep the old flowing layout (the page scrolls, nothing overlaps) ======== */
 .badge.counter-pill{font-size:10px}
+@media (min-width:1001px) and (max-width:1360px){#controls{flex-wrap:wrap}}
 @media (max-width:1180px) and (min-width:1001px){#table.seats-5,#table.seats-6{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1000px){
 #top,#controls,.phase-bar,.board-bar,.decision-bar,#controls .replay-controls,#controls .pass-element,.phase-track{flex-wrap:wrap}
