@@ -726,3 +726,72 @@ console.log(JSON.stringify({kind: live?.props.role, edits}));
         "Invalid budget. Filter off. Showing 3 of 3 card rows. Known subtotal: 14,00 €.",
         "Filter off. Showing 3 of 3 card rows. Known subtotal: 14,00 €.",
     ]
+
+
+def test_manual_purchase_saves_keep_submission_order_and_survive_redraw() -> None:
+    result = _node(
+        _VIEW_DOM
+        + r"""
+const missing = ['A', 'B'].map((name) => ({card_id: name, name, missing: 1}));
+const snapshot = (a, b) => ({cards: [a, b].map((cents, i) => ({
+  card_id: ['A', 'B'][i], status: cents ? 'value' : 'unknown', eur_cents: cents,
+}))});
+const requests = [];
+const view = W.tamPurchaseView(h, snapshot(null, null), missing, {
+  onSave: (id, price, date, filters) => new Promise((resolve, reject) =>
+    requests.push({id, price, date, filters, resolve, reject})),
+});
+const byId = (id) => all(view).find((node) => node.props.id === id);
+const subtotal = () => text(byId('tam-zukauf-sum'));
+const edit = (name, value) => {
+  const row = all(view).find((node) => node.props.dataset?.cardId === name);
+  const items = all(row);
+  const input = items.find((node) => node.props.class === 'tam-cm-price');
+  input.value = value;
+  items.find((node) => node.props.class === 'small tam-cm-save').props.onclick();
+  return input;
+};
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+(async () => {
+  const first = edit('A', '2');
+  edit('A', '3');
+  edit('B', '4');
+  await tick();
+  const ordered = requests.length === 1;
+  if (!ordered) {
+    requests[2].resolve(snapshot(3_00, 4_00));
+    await tick();
+    requests[0].resolve(snapshot(2_00, null));
+    await tick();
+    console.log(JSON.stringify({ordered, staleSubtotal: subtotal()}));
+    return;
+  }
+  requests[0].resolve(snapshot(2_00, null));
+  await tick();
+  const stableInput = all(view).includes(first) && first.value === '3';
+  const budget = byId('tam-zukauf-budget');
+  budget.props.oninput({target: {value: '1'}});
+  const duringSave = subtotal();
+  requests[1].resolve(snapshot(3_00, null));
+  await tick();
+  requests[2].reject(new Error('offline'));
+  await tick();
+  const failureShown = text(view).includes('offline');
+  budget.props.oninput({target: {value: ''}});
+  edit('B', '4');
+  await tick();
+  requests[3].resolve(snapshot(3_00, 4_00));
+  await tick();
+  console.log(JSON.stringify({
+    ordered, stableInput, duringSave, failureShown, subtotal: subtotal(),
+    calls: requests.map(({id, price}) => [id, price]),
+  }));
+})().catch((error) => { console.error(error); process.exitCode = 1; });
+"""
+    )
+    assert result["ordered"] is True, result
+    assert result["stableInput"] is True
+    assert "Showing 0 of 2 card rows" in result["duringSave"]
+    assert result["failureShown"] is True
+    assert "7,00 €" in result["subtotal"]
+    assert result["calls"] == [["A", "2"], ["A", "3"], ["B", "4"], ["B", "4"]]
