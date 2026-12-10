@@ -142,12 +142,12 @@ console.log(JSON.stringify(out));
     found = [value for text in shown for value in _shown_spreads(text)]
     assert len(found) >= 21 and min(found) >= floor
     assert all("±8" in cell or "±10" in cell or "/+8" in cell for cell in result["cells"])
-    assert "mindestens ±8 Punkte" in result["hint"] and "n/N = 265/300" in result["hint"]
+    assert "at least ±8 points" in result["hint"] and "n/N = 265/300" in result["hint"]
     # the doubt inside the spread has no warning mark; the one outside keeps it
     assert result["warn50"] is False and result["warn70"] is True
-    # the gate text comes from the answer, not from the page script
-    assert "unter 12 Punkten sind kein Rangunterschied" in result["otherGate"]
-    assert "kein Rangunterschied" not in result["noGate"]
+    # The limit comes from the answer; only its English wording is page-owned.
+    assert "under 12 points do not establish a reliable rank difference" in result["otherGate"]
+    assert "do not establish a reliable rank difference" not in result["noGate"]
 
 
 def test_the_card_window_never_names_less_than_the_floor() -> None:
