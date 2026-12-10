@@ -11,25 +11,29 @@ can write locally. Use only the command authorized by the active workstream.
 
 | Need | Command |
 |---|---|
-| One screen (≤25 lines): open PRs in Lab/mage, PB-03 runs, newest sealed epoch | `.claude/skills/lab-ops/scripts/gh_ops.py brief` |
-| PR head, merge state, red/pending checks, open threads | `.claude/skills/lab-ops/scripts/gh_ops.py status 544 537` |
-| Every open PR in Lab and mage, one line each | `.claude/skills/lab-ops/scripts/gh_ops.py queue` |
-| Unresolved review threads (comment id to reply to) | `.claude/skills/lab-ops/scripts/gh_ops.py threads 544` |
-| Why a job is red (failure lines with context) | `.claude/skills/lab-ops/scripts/gh_ops.py errors JOB_ID` |
-| Inspect or rerun only verified runner-not-acquired jobs with no failed step (use `--dry-run` first) | `.claude/skills/lab-ops/scripts/gh_ops.py rerun-cancelled [--dry-run] 559 552` |
-| Wait for CI on PRs / for one workflow run | `.claude/skills/lab-ops/scripts/gh_ops.py wait 544` · `.claude/skills/lab-ops/scripts/gh_ops.py run RUN_ID` (background) |
+| One screen (≤25 lines): open PRs in Lab/mage, PB-03 runs, newest sealed epoch | `python3 .claude/skills/lab-ops/scripts/gh_ops.py brief` |
+| PR head, merge state, red/pending checks, open threads | `python3 .claude/skills/lab-ops/scripts/gh_ops.py status 544 537` |
+| Every open PR in Lab and mage, one line each | `python3 .claude/skills/lab-ops/scripts/gh_ops.py queue` |
+| Unresolved review threads (comment id to reply to) | `python3 .claude/skills/lab-ops/scripts/gh_ops.py threads 544` |
+| Why a job is red (failure lines with context) | `python3 .claude/skills/lab-ops/scripts/gh_ops.py errors JOB_ID` |
+| List retry candidates without changing CI; verify actual job reason and scope | `python3 .claude/skills/lab-ops/scripts/gh_ops.py rerun-cancelled --dry-run 559 552` |
+| Wait for CI on PRs / for one workflow run | `python3 .claude/skills/lab-ops/scripts/gh_ops.py wait 544` · `python3 .claude/skills/lab-ops/scripts/gh_ops.py run RUN_ID` (background) |
 | Cold-start index for a fresh session (open-issue lanes with baton owners, heads per repo, dirty/unpushed worktrees, engine pin) | `python3 scripts/claude_handoff.py` → `docs/claude/state/HANDOFF.md` |
-| PB-03 packet: identity, sha256 check, AF00-AF11 per candidate | `.claude/skills/lab-ops/scripts/pb03_packet.py RUN_ID OUT [--into .]` |
-| Seal an epoch only with the required Owner authorization and seal contract | `.claude/skills/lab-ops/scripts/seal.py RUN_ID [--replace OLD_EPOCH]` on a fresh branch from main |
-| Real-engine rows | `.claude/skills/lab-ops/scripts/real_rows.py build` then `midgame FIX…`, `cardinality CAND`, `pregame CAND`, `af04 CAND PKG` |
+| PB-03 packet: identity, sha256 check, AF00-AF11 per candidate | `python3 .claude/skills/lab-ops/scripts/pb03_packet.py RUN_ID OUT [--into .]` |
+| Seal an epoch only with the required Owner authorization and seal contract | `python3 .claude/skills/lab-ops/scripts/seal.py RUN_ID [--replace OLD_EPOCH]` on a fresh branch from main |
+| Real-engine rows | `python3 .claude/skills/lab-ops/scripts/real_rows.py build` then `midgame FIX…`, `cardinality CAND`, `pregame CAND`, `af04 CAND PKG` |
 
 `gh_ops.py` uses `gh api`: REST plus the CCR thread route
 `repos/{o}/{r}/pulls/{n}/ccr/review_threads` where available. If this route or `gh`
 is unavailable, use your session's supported GitHub connector for readback. Missing
 review-thread evidence is not evidence that there are no unresolved threads.
 A cancelled duplicate with no steps, annotated `not acquired by Runner`, differs
-from a failing job. Inspect the reason and start with `rerun-cancelled --dry-run`.
-Do not change branch protection, rulesets or a required check to obtain green CI.
+from a failing job. Treat the helper's dry-run list only as a shortlist; it matches
+broader cancellation text as well. Without `--dry-run` the helper requests a
+run-level failed-jobs rerun, not a retry of just the listed job. Before any authorized
+retry, verify cause and scope separately; prefer a verified job-specific retry when
+only one job is in scope. Never retry a reproducible failure to obtain green CI or
+change branch protection, rulesets or a required check.
 
 ## Exact-head PR checks
 
