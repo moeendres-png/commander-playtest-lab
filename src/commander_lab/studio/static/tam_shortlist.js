@@ -155,7 +155,7 @@ const StudioTamShortlist = (() => {
       let values = null;
       let addBlocked = false;
       const add = addToDraft ? h("button", {
-        type: "button", class: "small", hidden: true, onclick: addSelected,
+        type: "button", class: "small", "data-action": "tam-draft", hidden: true, onclick: addSelected,
       }, copy("Add to current draft", "Zum aktuellen Entwurf hinzufügen")) : null;
       const marked = () => values && [...values.values()].some(state => state.enabled);
       const cardLabel = h("p", {}, card.name);
