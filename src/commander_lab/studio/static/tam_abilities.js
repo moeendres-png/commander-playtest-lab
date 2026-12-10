@@ -18,16 +18,32 @@ const StudioTamAbilities = (() => {
     (previous.trigger.isConnected ? previous.trigger : document.getElementById(OPEN_ID))?.focus();
   }
 
-  function control({h, api, modal, box, closeModal, canOpen = () => true}) {
+  // The shared modal may have closed or been replaced, or the open deck may
+  // have lost its sole Tam commander. A revoked finder never regains authority.
+  function recheckScope(session = active) {
+    if (!session || active !== session) return false;
+    if (!session.panel.isConnected || session.modal.hidden) {
+      active = null;
+      return false;
+    }
+    if (session.canOpen()) return true;
+    const hadFocus = session.panel.contains(document.activeElement);
+    active = null; // skip normal close's restoration to the now-ineligible launcher
+    session.closeModal();
+    if (hadFocus) session.focusAfterRevocation();
+    return false;
+  }
+
+  function control({h, api, modal, box, closeModal, canOpen = () => true, focusAfterRevocation = () => {}}) {
     return h("div", {class: "actions"}, h("button", {
       type: "button", class: "small", id: OPEN_ID, "aria-haspopup": "dialog",
       onclick: event => {
-        if (canOpen()) open({h, api, modal, box, closeModal}, event.currentTarget);
+        if (canOpen()) open({h, api, modal, box, closeModal, canOpen, focusAfterRevocation}, event.currentTarget);
       },
     }, copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden")));
   }
 
-  function open({h, api, modal, box, closeModal}, trigger) {
+  function open({h, api, modal, box, closeModal, canOpen, focusAfterRevocation}, trigger) {
     const title = h("h2", {id: "tam-ability-title"},
       copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden"));
     const close = h("button", {type: "button", onclick: closeModal}, copy("Close", "Schließen"));
@@ -60,7 +76,8 @@ const StudioTamAbilities = (() => {
     box.className = "plain";
     box.replaceChildren(panel);
     modal.hidden = false;
-    active = {panel, trigger};
+    const session = {panel, trigger, modal, closeModal, canOpen, focusAfterRevocation};
+    active = session;
     phrase.focus();
 
     // Focus stays in this dialog; the shared BUILD modal still closes on Escape or backdrop.
@@ -90,8 +107,9 @@ const StudioTamAbilities = (() => {
       }
     }
     async function load(page) {
+      if (!recheckScope(session)) return;
       const current = ++sequence;
-      const live = () => current === sequence && active?.panel === panel && panel.isConnected && !modal.hidden;
+      const live = () => current === sequence && recheckScope(session);
       const params = new URLSearchParams({commander: TAM, ...filters, offset: String(page)});
       status.textContent = copy("Loading local ability lines…", "Lokale Fähigkeitszeilen werden geladen…");
       coverage.textContent = "";
@@ -139,6 +157,7 @@ const StudioTamAbilities = (() => {
     }
     form.addEventListener("submit", event => {
       event.preventDefault();
+      if (!recheckScope(session)) return;
       filters = {q: phrase.value, prefix: prefix.value};
       // Reset page navigation before loading a different search.
       previousOffset = nextOffset = null;
@@ -150,5 +169,5 @@ const StudioTamAbilities = (() => {
     load(0);
   }
 
-  return {eligible, control, closed};
+  return {eligible, control, closed, recheckScope};
 })();
