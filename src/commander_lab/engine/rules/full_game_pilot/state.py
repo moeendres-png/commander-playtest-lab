@@ -390,11 +390,18 @@ class _PolicyState:
         actor = self._actor(state)
         actor_id = self._required_text(state, "actor_id")
         opponents: list[PilotOpponentView] = []
+        lost_opponent_ids: set[str] = set()
         players = state.get("players")
         if not isinstance(players, list):
             raise FullGameProtocolError("pilot_state.players must be an array")
         for raw in players:
-            if not isinstance(raw, dict) or raw.get("player_id") == actor_id:
+            if not isinstance(raw, dict):
+                continue
+            player_id = self._required_text(raw, "player_id")
+            if player_id == actor_id:
+                continue
+            if raw.get("has_lost") is True:
+                lost_opponent_ids.add(player_id)
                 continue
             # Threat assessment the way a Commander player does it: board
             # value (commanders, engines, big creatures), attacking power,
@@ -405,18 +412,24 @@ class _PolicyState:
             threat = player_threat(raw, state)
             opponents.append(
                 PilotOpponentView(
-                    player_id=self._required_text(raw, "player_id"),
+                    player_id=player_id,
                     life=life,
                     threat=max(0.0, threat),
                     board_power=summary["creature_power"],
                     engine_value=summary["nonland_permanents"] * 0.35,
                     graveyard_size=graveyard_count,
                     hand_size=int(raw.get("hand_count", 0)),
-                    commander_damage_from_actor=commander_damage_dealt(
-                        state, actor_id, self._required_text(raw, "player_id")
-                    ),
+                    commander_damage_from_actor=commander_damage_dealt(state, actor_id, player_id),
                 )
             )
+        # Starting seats still define rotation and the scoring denominator. Subtract
+        # only unique, uncontradicted public losses; a missing row or unknown status
+        # is not an elimination. This is exposure, not a prediction of turn order.
+        standing_ids = {opponent.player_id for opponent in opponents}
+        expected_opponents = self._player_count - 1
+        exposure = expected_opponents
+        if len(lost_opponent_ids | standing_ids) <= expected_opponents:
+            exposure -= len(lost_opponent_ids - standing_ids)
         battlefield = actor.get("battlefield")
         battlefield_items = battlefield if isinstance(battlefield, list) else []
         hand = actor.get("hand")
@@ -497,7 +510,7 @@ class _PolicyState:
             hidden_information_uncertainty=1.0,
             opponent_intent_uncertainty=1.0,
             unknown_opponent_fraction=1.0,
-            opponents_to_act_before_next_turn=self._player_count - 1,
+            opponents_to_act_before_next_turn=exposure,
             archenemy_player_id=archenemy(state),
             boardwipe_risk=boardwipe_risk(state),
             stack_pressure=stack_pressure(state, self._own_stack_names(runtime.binding.seat)),
