@@ -360,7 +360,7 @@ def test_static_deck_browser_and_app_js_hygiene() -> None:
     for page in ("index.html", "tierliste.html", "partie.html", "decks.html"):
         html = (STATIC_DIR / page).read_text(encoding="utf-8")
         assert 'src="shell.js"' in html
-        assert '"decks.html"' in shell_js and "Deck-Browser" in shell_js
+        assert '"decks.html"' in shell_js and '"Deck browser"' in shell_js
 
     assert "renderSimilarDecks" in app_js
     assert "renderDeckStatusBox" in app_js
