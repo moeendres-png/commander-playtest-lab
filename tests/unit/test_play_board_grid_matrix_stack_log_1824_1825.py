@@ -10,6 +10,10 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
+from tests.unit.test_play_animation_pipeline_1937 import _drive
+
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = ROOT / "src" / "commander_lab" / "studio" / "static"
 
@@ -776,3 +780,25 @@ def test_mp17_partie_contraction_static_wiring_and_a22_honesty() -> None:
     for forbidden in ("animation", "transition", "@keyframes", "will-change"):
         assert forbidden not in block, forbidden
     assert ".seat.plaque{" in css and ".finale-banner{" in css
+
+
+@pytest.mark.parametrize("seats", [5, 6])
+def test_native_commander_matrix_modal_keyboard_and_live_restore_2178(
+    monkeypatch: pytest.MonkeyPatch, seats: int
+) -> None:
+    monkeypatch.setenv("PLAY_2178_SEATS", str(seats))
+    result = _drive(STATIC, "commander_matrix_keyboard_2178.js")
+    assert result["cases"] == [
+        {
+            "seats": seats,
+            "named": True,
+            "tabContained": True,
+            "backgroundInert": True,
+            "untouchedAmounts": True,
+            "restoredExact": True,
+            "restoredReplacement": True,
+            "restoredOverflow": True,
+            "restoredSeatFallback": True,
+            "posts": 0,
+        }
+    ]

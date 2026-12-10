@@ -648,6 +648,10 @@ def test_board_renders_degraded_without_seat_plate_and_permanent_state() -> None
     )
     joined = "\n".join(_text(name) for name in modules)
     partie_js = _text("partie.js")
+    matrix_mount = re.search(
+        r'<dialog\b[^>]*\bid="(commander-matrix-modal)"[^>]*>', _text("partie.html")
+    )
+    assert matrix_mount is not None
     script = (
         """
 const elements = new Map();
@@ -712,6 +716,7 @@ function makeEl(tag, id) {
       const out = [];
       const walk = (node) => {
         for (const c of node.children || []) {
+          if (c.tagName === sel.toUpperCase()) out.push(c);
           if (sel === "button:not([disabled])" && c.tagName === "BUTTON" && !c.disabled) out.push(c);
           if (sel === "input:not([disabled]), button:not([disabled])" && (c.tagName === "INPUT" || c.tagName === "BUTTON") && !c.disabled) out.push(c);
           walk(c);
@@ -737,6 +742,13 @@ for (const id of [
 ]) elements.set(id, makeEl(id === "log-search" ? "input" : "div", id));
 elements.get("hold-confirm-toggle").checked = true;
 elements.get("skip").checked = false;
+"""
+        + f"\nconst matrix = makeEl('dialog', {json.dumps(matrix_mount[1])});\n"
+        + """
+matrix.open = false;
+matrix.showModal = () => { matrix.open = true; };
+matrix.close = () => { matrix.open = false; matrix.onclose?.(); };
+elements.set(matrix.id, matrix);
 
 const document = {
   getElementById: (id) => elements.get(id) || null,
@@ -819,8 +831,11 @@ const fetch = async (path) => {
     }
   };
   walk(tableEl);
-  showCommanderMatrix(frame0);
-  const matrixText = elements.get("modal-box").textContent;
+  // There is no seat-plate launcher when its module is missing; call the defensive path.
+  showCommanderMatrix(frame0, elements.get("new-game"), 0);
+  const matrixText = matrix.textContent;
+  const matrixOpened = matrix.open;
+  matrix.querySelector("button").click();
   console.log(JSON.stringify({
     seatCount: seatPanels.length,
     seat0HasLife: seat0Text.includes("40"),
@@ -828,6 +843,8 @@ const fetch = async (path) => {
     seat0HasLibrary: seat0Text.includes("Library 70"),
     permTiles,
     matrixUnavailable: matrixText.includes("unavailable"),
+    matrixOpened,
+    matrixClosed: !matrix.open,
     toastText: elements.get("toast").textContent
   }));
   process.exit(0); // the notice toast keeps a long timer alive
@@ -844,6 +861,8 @@ const fetch = async (path) => {
     assert out["seat0HasLibrary"] is True
     assert out["permTiles"] >= 4
     assert out["matrixUnavailable"] is True
+    assert out["matrixOpened"] is True
+    assert out["matrixClosed"] is True
     # a missing script is a fault, not a silent degrade: the page says so
     assert "did not load" in out["toastText"] and "seat_plate.js" in out["toastText"]
 

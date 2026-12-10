@@ -1931,7 +1931,7 @@ function seatPanel(player, frame) {
     poison: player.poison,
     chips: typeof StudioSeatPlate !== "undefined" ? StudioSeatPlate.markRises(StudioSeatPlate.damageChips(commanderInfo ? commanderInfo.received : []), player.seat) : [],
     hasMatrix: Boolean(frame.commanders),
-    onMatrix: () => showCommanderMatrix(frame),
+    onMatrix: (event) => showCommanderMatrix(frame, event.currentTarget, player.seat),
     statusNodes: [tickerHit ? h("span", { class: "pill bad ticker-lethal-chip", "data-ticker-lethal": String(player.seat), title: tickerHit.lethalText }, `💀 ${tickerHit.sumText}`) : null, typeof StudioSeatPlate !== "undefined" && StudioSeatPlate.renderOutOfRangeBadge ? StudioSeatPlate.renderOutOfRangeBadge(h, player) : null, ...shownStatus.map((entry) => entry[1])].filter(Boolean),
     maxChips: narrowPlate ? 1 : 2,
     extraNodes: [poolNode, grudgeNode].filter(Boolean),
@@ -2116,22 +2116,49 @@ function commanderRows(ps) {
   return Object.keys(bySeat).length ? bySeat : null;
 }
 // The matrix of all seats in one dialog: the engine's own totals per commander, a dash where it reported none.
-function showCommanderMatrix(frame) {
-  finishConfirmModal(false);
-  const box = $("modal-box"); box.textContent = ""; box.className = "plain"; box.dataset.zone = "";
+function showCommanderMatrix(frame, opener, seat) {
+  const dialog = $("commander-matrix-modal");
+  if (dialog.open) return;
+  closeActiveModal(false);
+  const close = () => dialog.close();
   if (typeof StudioSeatPlate === "undefined") {
-    box.append(
+    dialog.replaceChildren(
+      h("h2", null, "Commander damage matrix"),
       h("p", { class: "muted" }, "Commander damage matrix unavailable (seat plate module not loaded)."),
-      h("p", null, h("button", { type: "button", onclick: () => { $("modal").hidden = true; } }, "Close")));
-    $("modal").hidden = false;
-    return;
+      h("p", null, h("button", { type: "button", onclick: close }, "Close")));
+  } else {
+    const model = StudioSeatPlate.matrix(frame.commanders, frame.players.map((p) => p.seat));
+    const outgoing = typeof StudioBoardUX !== "undefined" && StudioBoardUX.buildCommanderOutgoing
+      ? StudioBoardUX.buildCommanderOutgoing(frame)
+      : null;
+    dialog.replaceChildren(...StudioSeatPlate.buildMatrixDialog(h, model, seatName, close, outgoing));
   }
-  const model = StudioSeatPlate.matrix(frame.commanders, frame.players.map((p) => p.seat));
-  const outgoing = typeof StudioBoardUX !== "undefined" && StudioBoardUX.buildCommanderOutgoing
-    ? StudioBoardUX.buildCommanderOutgoing(frame)
-    : null;
-  box.append(...StudioSeatPlate.buildMatrixDialog(h, model, seatName, () => { $("modal").hidden = true; }, outgoing));
-  $("modal").hidden = false;
+  const title = dialog.querySelector("h2");
+  title.id = "commander-matrix-title";
+  title.tabIndex = -1;
+  title.autofocus = true;
+  const gameId = state.gameId;
+  const launcher = opener.classList.contains("cmd-chip-more") ? ".cmd-chip-more" : ".cmd-matrix-btn";
+  dialog.onclick = (event) => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close();
+  };
+  dialog.onclose = () => {
+    if (dialog.open) return;
+    // A live update can replace the whole seat plate or remove the overflow chip.
+    const sameGame = state.gameId === gameId;
+    const plate = sameGame ? $("table").querySelector(`[data-seat="${seat}"] .seat-plate`) : null;
+    const candidates = [sameGame ? opener : null, plate?.querySelector(launcher), plate?.querySelector(".cmd-matrix-btn"), $("game-select")];
+    for (const candidate of candidates) {
+      if (!candidate?.isConnected) continue;
+      candidate.focus();
+      if (document.activeElement === candidate) break;
+    }
+  };
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  title.focus({ preventScroll: true });
 }
 
 function renderCommanderRadar(frame) {
@@ -6425,6 +6452,16 @@ async function start() {
   });
   document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const matrix = $("commander-matrix-modal");
+    if (matrix?.open) {
+      // Close is the only dialog action. Prevent native Tab from falling out to browser chrome,
+      // but leave Escape and button activation to the native dialog.
+      if (event.key === "Tab") {
+        event.preventDefault();
+        matrix.querySelector("button").focus();
+      }
+      return; // PLAY and replay shortcuts never run behind the matrix.
+    }
     if (event.key === "Enter" || event.key === " ") lastKeyActivateAt = Date.now();
     if (event.key === "Escape") { if (state.ff && state.ff.on) { endFastForward("stopped by you"); return; } if (cancelActiveDrag(true)) return; if (dismissTargetMode()) return; if (closeBoardMenu(true)) return; if (!$("modal").hidden) { $("modal").hidden = true; finishConfirmModal(false); return; } if (state.focusSeat !== null) { toggleFocusSeat(null); return; } return; }
     if (event.key === "Tab" && $("modal") && !$("modal").hidden && $("modal-box") && $("modal-box").dataset.confirmOpen === "1") {

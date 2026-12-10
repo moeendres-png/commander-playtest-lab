@@ -717,6 +717,9 @@ body.director-mode #game{flex:1 1 auto;min-height:0}
 @keyframes cmd-pulse{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){.cmd-chip.hot.rising{animation:none}}
 .cmd-chip-more,.cmd-matrix-btn{flex:0 0 auto;min-height:22px;padding:0 var(--sp-2);font-size:var(--fs-xs);border-radius:var(--radius-pill);white-space:nowrap}
+#commander-matrix-modal{width:94vw;max-width:740px;max-height:92vh;overflow:auto;background:var(--panel);color:inherit;border:1px solid var(--line-strong);border-radius:var(--radius-3);padding:var(--sp-4);box-shadow:var(--shadow-3)}
+#commander-matrix-modal::backdrop{background:var(--scrim);backdrop-filter:blur(3px)}
+#commander-matrix-modal h2{margin:0 0 var(--sp-1)}
 table.cmd-matrix{border-collapse:collapse;margin:var(--sp-2) 0}
 table.cmd-matrix th,table.cmd-matrix td{border:1px solid var(--line);padding:var(--sp-1) var(--sp-3);text-align:center;font-variant-numeric:tabular-nums}
 table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}

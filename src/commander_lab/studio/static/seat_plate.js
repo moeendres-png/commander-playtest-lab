@@ -134,8 +134,8 @@ const StudioSeatPlate = (() => {
         : null,
       h("span", { class: "plate-spacer" }),
       ...shown.map((chip) => chipNode(h, chip)),
-      more > 0 ? h("button", { type: "button", class: "cmd-chip-more", title: "More commander damage: open the matrix", onclick: open }, `+${more}`) : null,
-      p.hasMatrix ? h("button", { type: "button", class: "cmd-matrix-btn", title: "Commander damage matrix (all seats)", "aria-label": "Open the commander damage matrix", onclick: open }, "⚔", h("span", { class: "btn-text" }, " Matrix")) : null,
+      more > 0 ? h("button", { type: "button", class: "cmd-chip-more", title: "More commander damage: open the matrix", "aria-haspopup": "dialog", onclick: open }, `+${more}`) : null,
+      p.hasMatrix ? h("button", { type: "button", class: "cmd-matrix-btn", title: "Commander damage matrix (all seats)", "aria-label": "Open the commander damage matrix", "aria-haspopup": "dialog", onclick: open }, "⚔", h("span", { class: "btn-text" }, " Matrix")) : null,
       ...(Array.isArray(p.extraNodes) ? p.extraNodes : []),
       p.pickNode || null,
       p.focusNode || null);
