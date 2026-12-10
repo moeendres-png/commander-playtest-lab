@@ -2034,12 +2034,13 @@ function batchCompletedStatus(b, classes) {
 // END batch-interim
 // Only ordinary-batch output changes on its poll. The sibling paired replay section
 // stays mounted, including an open native seat or result picker.
-function refreshBatchSimulations() {
+function refreshBatchSimulations({ refreshOutcomes = false } = {}) {
   const slot = $("batch-simulations-slot");
   if (!slot) { renderDeck(); return; }
   const updated = document.createDocumentFragment();
   renderBatchSimulations(updated);
   slot.replaceChildren(updated);
+  if (refreshOutcomes) refreshCardOutcomes();
 }
 function pollBatch(batchId) {
   if (state.batchPollTimer) clearTimeout(state.batchPollTimer);
@@ -2055,7 +2056,7 @@ function pollBatch(batchId) {
         ]);
         state.simulations = sims || [];
         state.recordedGames = recordedGames || [];
-        if (state.tab === "sim") refreshBatchSimulations();
+        if (state.tab === "sim") refreshBatchSimulations({ refreshOutcomes: true });
       } else {
         pollBatch(batchId);
         if (state.tab === "sim") refreshBatchSimulations();
@@ -2181,6 +2182,47 @@ function batchDurationNote(gamesCount, tableSize) {
 }
 // END batch-table
 
+function cardOutcomesDeps() {
+  return {
+    h,
+    api,
+    deckId: state.deckId,
+    baseRevision: state.baseRevision,
+    dirty: state.dirty,
+    openCard: (name) => {
+      const card = Array.from(state.byId.values()).find((c) => c.name === name);
+      if (card) {
+        openCard(card);
+      } else {
+        toast(`„${name}“ ist im aktuellen Deck-Katalog nicht geladen.`);
+      }
+    },
+  };
+}
+
+const pendingCardOutcomes = new WeakMap();
+async function refreshCardOutcomes() {
+  const slot = $("card-outcomes-slot");
+  if (!slot || !state.deckId || typeof renderCardOutcomes !== "function") return;
+  // Stage independently: the old results stay visible on a failed read, and a
+  // superseded request can't write into either the old or the newly mounted view.
+  const next = h("div", { id: slot.id });
+  const deps = cardOutcomesDeps();
+  pendingCardOutcomes.set(slot, next);
+  let loaded = false;
+  try {
+    loaded = await renderCardOutcomes(next, deps);
+  } finally {
+    if (pendingCardOutcomes.get(slot) === next) {
+      pendingCardOutcomes.delete(slot);
+      if (loaded && slot === $("card-outcomes-slot") && state.tab === "sim" &&
+          deps.deckId === state.deckId && deps.baseRevision === state.baseRevision && deps.dirty === state.dirty) {
+        slot.replaceWith(next);
+      }
+    }
+  }
+}
+
 function renderSimulations(body) {
   body.append(h("div", { class: "actions" }, h("a", { class: "nav", href: "partie.html" }, "Partien-Ansicht & Neue Einzelpartie →")));
 
@@ -2199,21 +2241,7 @@ function renderSimulations(body) {
   const outcomesSlot = h("div", { id: "card-outcomes-slot" });
   body.append(outcomesSlot);
   if (typeof renderCardOutcomes === "function") {
-    renderCardOutcomes(outcomesSlot, {
-      h,
-      api,
-      deckId: state.deckId,
-      baseRevision: state.baseRevision,
-      dirty: state.dirty,
-      openCard: (name) => {
-        const card = Array.from(state.byId.values()).find((c) => c.name === name);
-        if (card) {
-          openCard(card);
-        } else {
-          toast(`„${name}“ ist im aktuellen Deck-Katalog nicht geladen.`);
-        }
-      },
-    });
+    renderCardOutcomes(outcomesSlot, cardOutcomesDeps());
   }
 
   const batchSlot = h("div", { id: "batch-simulations-slot" });
