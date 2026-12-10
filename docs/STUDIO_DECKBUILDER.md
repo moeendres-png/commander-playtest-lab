@@ -14,7 +14,8 @@ a location inside this repository. Card images are cached next to it in `images/
 |---|---|---|
 | `import-inventory FILE.xlsx` | card identities and inventory of the collection | original |
 | `import-printings FILE.xlsx --bulk PATH` | collection printings (`card_printing`) matched locally against a Scryfall default-cards bulk file or folder | original |
-| `import-scryfall PATH [--disambiguation FILE.csv]` | public card data (single `.jsonl`/`.jsonl.gz` or folder of split parts); links the collection | original (public) |
+| `import-scryfall PATH [--disambiguation FILE.csv]` | replace the full public card snapshot (single `.jsonl`/`.jsonl.gz` or folder of split parts); links the collection | original (public) |
+| `import-scryfall PATH --append-missing` | add missing public Oracle facts from a normalized card-only `.jsonl`/`.jsonl.gz` subset; no relinking | original (public subset, not a catalog snapshot) |
 | `import-corpus-register FILE.csv` | source decks | normalized |
 | `import-corpus-cards FILE.csv [FILE.csv ...] [--allow-deck-move]` | the cards of the source decks, one or several part files in one transaction (see below) | normalized |
 | `import-hub FOLDER` | 2026-11-10 objective hub (`01_DECK_CATALOG_994_SOURCES.csv`, `02_CARD_DICTIONARY_*.csv`, `03_MAINBOARD_99_COMPACT_*.jsonl`, `06_OTHER_BOARDS_NEUTRAL_*.csv`) | normalized |
@@ -1299,6 +1300,17 @@ are stored with `DataClass.UNKNOWN` and snapshot `NOT_LISTED_IN_NEW_CARDLIST_UNK
 
 Card facts shown in the builder (color identity, legality, type, text, mana value) come from
 the public card data once a card is linked; the workbook stays the source of what is owned.
+Use `import-scryfall PATH --append-missing` for a verified card subset, not the default
+full-snapshot importer. The subset must contain one normalized Scryfall card per Oracle ID,
+without tokens, prices, purchase links or popularity data. Ambiguous JSON, invalid mana
+values and conflicting printing IDs are rejected before any rows are written. This mode
+reports input, inserted and already-present Oracle IDs. Existing facts, printings, token links, collection, inventory,
+corpus, deck revisions, rulings and prices are not changed. It does not relink anything, accept
+`--disambiguation` or change the full-catalog snapshot date. The subset filename and SHA-256
+are preserved in its source record; verify its capture date and coverage separately. Missing
+facts remain unknown. In particular, a rulings subset cannot show that no ruling exists; this
+command neither imports rulings nor asserts rulings coverage.
+
 `import-scryfall` reports every card whose workbook facts differ.
 
 Public card images and public MTG metadata requests follow `AGENTS.md` §12 (image loads omit

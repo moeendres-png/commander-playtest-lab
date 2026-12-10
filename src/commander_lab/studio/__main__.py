@@ -130,7 +130,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     scryfall = commands.add_parser("import-scryfall")
     scryfall.add_argument("path")
-    scryfall.add_argument("--disambiguation")
+    scryfall_mode = scryfall.add_mutually_exclusive_group()
+    scryfall_mode.add_argument("--disambiguation")
+    scryfall_mode.add_argument(
+        "--append-missing",
+        action="store_true",
+        help="add missing Oracle facts from a normalized card subset without relinking",
+    )
     sim = commands.add_parser("import-simulation")
     sim.add_argument("path")
     sim.add_argument("--engine-pin", default="a321e213c9")
@@ -1165,9 +1171,15 @@ def _run(args: argparse.Namespace, store: StudioStore) -> object:
         except (KeyError, ValueError) as error:
             raise SystemExit(f"import-tam-cardmarket-csv: {error}") from None
     elif args.command == "import-scryfall":
-        result = catalog.import_scryfall_oracle(
-            store, args.path, disambiguation_path=args.disambiguation
-        )
+        if args.append_missing:
+            try:
+                result = catalog.import_scryfall_oracle(store, args.path, append_missing=True)
+            except (OSError, EOFError, ValueError) as error:
+                raise SystemExit(f"import-scryfall: {error}") from None
+        else:
+            result = catalog.import_scryfall_oracle(
+                store, args.path, disambiguation_path=args.disambiguation
+            )
     elif args.command == "import-simulation":
         result = importers.import_simulation_report(
             store,
