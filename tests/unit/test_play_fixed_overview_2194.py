@@ -23,4 +23,4 @@ def test_native_fixed_overview_preserves_live_play_and_the_narrow_fallback() -> 
 
 def test_native_keyboard_preserves_payment_cancel_and_focused_seat_controls() -> None:
     result = _drive(STATIC_DIR, "fixed_overview_keyboard_2194.js")
-    assert result["cases"] == ["keys", "stats"]
+    assert result["cases"] == ["keys", "stats", "scope"]
