@@ -1,5 +1,6 @@
 """Completed paired replay rows page and filter without altering series evidence."""
 
+from tests.unit.test_play_animation_pipeline_1937 import STATIC_DIR, _drive
 from tests.unit.test_seats_5_6_simulate_1702 import _paired_node
 
 _FIXTURE = """
@@ -135,20 +136,15 @@ console.log(JSON.stringify([stopped, running].map((view) =>
     assert result == [[True, False], [True, False]]
 
 
-def test_completed_replay_window_survives_normal_batch_poll_remount() -> None:
+def test_completed_replay_window_survives_explicit_view_remount() -> None:
     result = _paired_node(
         _FIXTURE
         + r"""
 const pairedSrc = fs.readFileSync('paired.js', 'utf8');
 const {refreshPairedSlots} = new Function('document', 'StudioUI',
   pairedSrc + '\n;return {refreshPairedSlots};')(document, StudioUI);
-const state = {tab: 'sim', batchPollTimer: null};
-let token = 0, active = job, requests = 0;
-const times = [];
-const api = async (path) => {
-  if (path === '/api/simulations/batch/ordinary-batch') requests += 1;
-  return {batch_id: 'ordinary-batch', status: 'running'};
-};
+let token = 0, active = job;
+const api = async () => ({});
 const deps = {h, api, token: () => token, activePaired: () => active, pairedHistory: () => []};
 const monSlot = document.getElementById('paired-monitor-slot');
 // Model the real renderDeck replacement of #deck-body, then let the production paired
@@ -162,11 +158,6 @@ const inspect = () => ({
   open: !!afterMount('paired-seed-pairs').attrs.open ||
     afterMount('paired-seed-pairs').open === true,
 });
-const appSrc = fs.readFileSync('app.js', 'utf8');
-const pollCode = appSrc.slice(appSrc.indexOf('function pollBatch('),
-  appSrc.indexOf('function openPairedWithPreset('));
-const poll = new Function('state', 'api', 'renderDeck', 'setTimeout', 'clearTimeout',
-  pollCode + '\n;return pollBatch;')(state, api, renderDeck, (next) => times.push(next), () => {});
 renderDeck();
 const filter = afterMount('paired-replay-seat');
 const opening = afterMount('paired-seed-pairs');
@@ -175,20 +166,19 @@ pick(filter, '1');
 pick(afterMount('paired-replay-result'), 'baseline');
 afterMount('paired-replay-next').fire('click');
 const before = inspect();
-poll('ordinary-batch');
-await times.shift()();
+renderDeck();
 const remounted = { ...inspect(), replaced: filter !== afterMount('paired-replay-seat') };
 const intentionallyClosed = afterMount('paired-seed-pairs');
 intentionallyClosed.open = false;
 delete intentionallyClosed.attrs.open;
-await times.shift()();
+renderDeck();
 const closed = inspect();
 active = { ...job, seed_pairs: rows.slice(0, 10) };
 renderDeck();
 const shrunk = inspect();
 active = { ...job, series_id: 'unrelated-series' };
 renderDeck();
-console.log(JSON.stringify({before, remounted, closed, shrunk, other: inspect(), requests}));
+console.log(JSON.stringify({before, remounted, closed, shrunk, other: inspect()}));
 """,
         {},
     )
@@ -213,4 +203,99 @@ console.log(JSON.stringify({before, remounted, closed, shrunk, other: inspect(),
         "range": "Showing 1\u201360 of 80 matching pairs (80 listed).",
         "open": False,
     }
-    assert result["requests"] == 2
+
+
+def test_batch_poll_updates_its_slot_and_histories_without_remounting_other_sections() -> None:
+    result = _paired_node(
+        r"""
+const source = fs.readFileSync('app.js', 'utf8');
+const boundary = source.indexOf('function refreshBatchSimulations(');
+const code = source.slice(boundary >= 0 ? boundary : source.indexOf('function pollBatch('),
+  source.indexOf('function openPairedWithPreset('));
+const state = {tab: 'sim', batchPollTimer: null};
+let remounts = 0, mode = 'running', missing = false;
+const slot = h('div');
+const apiCalls = [], delays = [], timers = [], updates = [];
+const api = async (path) => {
+  apiCalls.push(path);
+  if (path === '/api/games') return ['recorded'];
+  if (path === '/api/simulations?fixture') return ['stored'];
+  if (mode === 'error') throw Error('fixture error');
+  return {batch_id:'batch-a', status:mode, games_completed: mode === 'completed' ? 5 : 2};
+};
+const poll = new Function('$', 'api', 'state', 'StudioCommander', 'setTimeout',
+  'clearTimeout', 'document', 'renderDeck', 'renderBatchSimulations', 'fail',
+  code + '\n;return pollBatch;')(
+  () => missing ? null : slot,
+  api, state, {query:'fixture'},
+  (callback, delay) => { timers.push(callback); delays.push(delay); return timers.length; },
+  () => {}, {createDocumentFragment: () => h('fragment')},
+  () => { remounts += 1; },
+  (fragment) => {
+    const {status, games_completed, pollError} = state.activeBatch;
+    const update = [status, games_completed, pollError || null,
+      state.simulations || [], state.recordedGames || []];
+    fragment.append(h('p', {}, JSON.stringify(update)));
+    updates.push(update);
+  },
+  (error) => error.message,
+);
+poll('batch-a');
+await timers.shift()();
+mode = 'completed';
+await timers.shift()();
+mode = 'error';
+poll('batch-a');
+await timers.shift()();
+const mounted = {remounts, updates:[...updates], shown:JSON.parse(slot.textContent||'null')};
+state.tab = 'list';
+mode = 'completed';
+poll('batch-a');
+await timers.shift()();
+const left = {remounts, updates:updates.length};
+state.tab = 'sim';
+missing = true;
+poll('batch-a');
+await timers.shift()();
+console.log(JSON.stringify({mounted,left,remounts,apiCalls,delays,timers:timers.length}));
+""",
+        {},
+    )
+    assert isinstance(result, dict)
+    expected_error = ["completed", 5, "fixture error", ["stored"], ["recorded"]]
+    assert result["mounted"] == {
+        "remounts": 0,
+        "updates": [
+            ["running", 2, None, [], []],
+            ["completed", 5, None, ["stored"], ["recorded"]],
+            expected_error,
+        ],
+        "shown": expected_error,
+    }
+    assert result["left"] == {"remounts": 0, "updates": 3}
+    assert result["remounts"] == 1
+    assert result["apiCalls"] == [
+        "/api/simulations/batch/batch-a",
+        "/api/simulations/batch/batch-a",
+        "/api/simulations?fixture",
+        "/api/games",
+        "/api/simulations/batch/batch-a",
+        "/api/simulations/batch/batch-a",
+        "/api/simulations?fixture",
+        "/api/games",
+        "/api/simulations/batch/batch-a",
+        "/api/simulations?fixture",
+        "/api/games",
+    ]
+    assert result["delays"] == [1200] * 5 and result["timers"] == 0
+
+
+def test_native_replay_pickers_stay_open_during_batch_updates() -> None:
+    result = _drive(STATIC_DIR, "paired_replay_popup.js")
+    assert result == {
+        "calls": 6,
+        "nativePickerPolls": 4,
+        "completedHistory": True,
+        "failedPoll": True,
+        "newSeries": True,
+    }
