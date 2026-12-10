@@ -9,11 +9,12 @@ const StudioDeckbauUx = (() => {
     try { return JSON.parse(ui.recall(KEY, "null")); } catch (error) { return null; }
   }
 
-  // Restores which <details> sections were open and keeps the choice. A section is named by its summary text.
+  // Restore each section by its stable key, independent of the visible summary. Existing
+  // BUILD keys are the old German summary strings so saved preferences survive localization.
   function rememberSections(sections, ui) {
     const list = [...sections];
     const saved = readOpen(ui);
-    const name = (el) => (el.querySelector("summary") ? el.querySelector("summary").textContent.trim() : "");
+    const name = (el) => el.dataset?.filterSection || el.querySelector("summary")?.textContent.trim() || "";
     if (saved && typeof saved === "object") {
       for (const el of list) if (name(el) in saved) el.open = Boolean(saved[name(el)]);
     }
