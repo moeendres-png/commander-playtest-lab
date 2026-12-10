@@ -319,3 +319,127 @@ def test_paired_api_comparison_checks_recorded_provenance_and_table_size(tmp_pat
     )
     assert data["plotted"] == ["paired-8-a", "paired-legacy-a"]
     assert data["strategyOnly"] is None
+
+
+def _recorded_provenance_runs() -> dict:
+    from commander_lab.studio.card_outcomes import GameExposure
+    from commander_lab.studio.paired_comparison import _summarize, pair_exposures
+
+    def paired(label: str) -> dict:
+        exposures: list[GameExposure] = []
+        for arm in ("base", "variant"):
+            differing = arm == "variant"
+            winner = 1 if differing else 2
+            exposures.append(
+                {
+                    "game_id": f"{label}-{arm}",
+                    "seed": 2213,
+                    "engine_commit": "f" * 40,
+                    "bridge_jar_sha256": None
+                    if differing and label == "partial-bridge"
+                    else "a" * 64,
+                    "pilot": "legacy-version"
+                    if differing and label == "mixed-pilot"
+                    else "current",
+                    "pilot_fingerprint": None if differing and label == "mixed-pilot" else "b" * 64,
+                    "decision_policy": None if differing and label == "unreported-policy" else "p1",
+                    "table_size": 8,
+                    "winner_seats": [winner],
+                    "seats": [
+                        {
+                            "seat": seat,
+                            "deck_id": arm if seat == 1 else f"opponent-{seat}",
+                            "commanders": [],
+                            "first_dealt_hand": None,
+                            "mulligans_taken": 0,
+                            "seen_by_own_turn_3": [],
+                            "result": "win" if seat == winner else "loss",
+                            "win_credit": float(seat == winner),
+                        }
+                        for seat in range(1, 9)
+                    ],
+                }
+            )
+        pairs, *unpaired = pair_exposures(exposures, base_deck_id="base", variant_deck_id="variant")
+        assert len(pairs) == 1
+        assert unpaired == [0, 0, 0]
+        result, _ = _summarize(
+            pairs,
+            exposures=exposures,
+            base_deck_id="base",
+            variant_deck_id="variant",
+            threshold_pp=0.0,
+            significance_level=0.05,
+            alpha=0.05,
+            allow_mixed=True,
+            series=True,
+        )
+        return {
+            "series_id": label,
+            "status": "completed",
+            "seed_plan": {"player_count": 8, "run_mode": "estimate"},
+            "budget_pairs": 8,
+            "result": result,
+        }
+
+    return {
+        label: paired(label)
+        for label in ("complete", "partial-bridge", "mixed-pilot", "unreported-policy")
+    }
+
+
+@pytest.mark.parametrize(
+    ("label", "incomplete", "mixed", "warning"),
+    [
+        ("partial-bridge", ["Bridge"], [], "Unvollständig: Bridge"),
+        ("mixed-pilot", [], ["Pilot"], "Gemischt: Pilot"),
+        ("unreported-policy", [], [], None),
+    ],
+)
+def test_comparison_respects_aggregate_provenance_markers(
+    label: str, incomplete: list[str], mixed: list[str], warning: str | None
+) -> None:
+    runs = _recorded_provenance_runs()
+    complete, comparison = runs["complete"], runs[label]
+    actual = comparison["result"]
+    full = complete["result"]
+    assert actual["bridge_jar_sha256s"] == full["bridge_jar_sha256s"] == ["a" * 64]
+    assert (
+        actual["validity_block"]["pilot_fingerprint"]
+        == full["validity_block"]["pilot_fingerprint"]
+        == "b" * 64
+    )
+    assert actual["decision_policies"] == full["decision_policies"] == ["p1"]
+    if label == "partial-bridge":
+        assert "some paired games carry no bridge jar sha256" in actual["warnings"]
+    elif label == "mixed-pilot":
+        assert actual["pilots"] == [f"fp:{'b' * 64}", "legacy-version"]
+        assert any(w.startswith("mixed pilot versions pooled: ") for w in actual["warnings"])
+    else:
+        assert actual["warnings"] == []  # no completeness marker for a partially recorded policy
+    script = """
+    const items = PAYLOAD;
+    const cmp = require('./src/commander_lab/studio/static/run_compare.js');
+    function h(tag, attrs, ...children) {return {tag, attrs, children: children.flat(Infinity)};}
+    const axes = ['seats', 'budget', 'delta_pp'];
+    const panel = cmp.renderComparePanel(h, items, {axes, showPlot:true});
+    const result = cmp.compareRuns(items);
+    const warning = panel.children.find(x => x.attrs?.class === 'note compare-warning');
+    console.log(JSON.stringify({
+      incomplete: result.incomplete_fields || [], mixed: result.mixed_fields,
+      warning: warning?.children[0] ?? null, incompatible: result.incompatible_fields,
+      unknown: result.unknown_fields, proven: result.runs.map(r => [r.policy, r.pilot, r.bridge]),
+      plotted: cmp.buildParallelCoords(items, axes, {h}).children
+        .filter(node => node.tag === 'polyline').map(node => node.attrs['data-run-id']),
+    }));
+    """.replace("PAYLOAD", json.dumps([complete, comparison]))
+    out = json.loads(_run_node(script))
+    assert out == {
+        "incomplete": incomplete,
+        "mixed": mixed,
+        "warning": f"nicht ohne Weiteres vergleichbar: {warning}" if warning else None,
+        "incompatible": [],
+        "unknown": [],
+        "proven": [["p1", "b" * 64, "a" * 64]] * 2,
+        "plotted": ["complete", label],
+    }
