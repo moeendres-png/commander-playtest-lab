@@ -213,7 +213,7 @@ const boundary = source.indexOf('function refreshBatchSimulations(');
 const code = source.slice(boundary >= 0 ? boundary : source.indexOf('function pollBatch('),
   source.indexOf('function openPairedWithPreset('));
 const state = {tab: 'sim', batchPollTimer: null};
-let remounts = 0, mode = 'running', missing = false;
+let remounts = 0, outcomeRefreshes = 0, mode = 'running', missing = false;
 const slot = h('div');
 const apiCalls = [], delays = [], timers = [], updates = [];
 const api = async (path) => {
@@ -224,7 +224,7 @@ const api = async (path) => {
   return {batch_id:'batch-a', status:mode, games_completed: mode === 'completed' ? 5 : 2};
 };
 const poll = new Function('$', 'api', 'state', 'StudioCommander', 'setTimeout',
-  'clearTimeout', 'document', 'renderDeck', 'renderBatchSimulations', 'fail',
+  'clearTimeout', 'document', 'renderDeck', 'renderBatchSimulations', 'fail', 'refreshCardOutcomes',
   code + '\n;return pollBatch;')(
   () => missing ? null : slot,
   api, state, {query:'fixture'},
@@ -239,6 +239,7 @@ const poll = new Function('$', 'api', 'state', 'StudioCommander', 'setTimeout',
     updates.push(update);
   },
   (error) => error.message,
+  () => { outcomeRefreshes += 1; },
 );
 poll('batch-a');
 await timers.shift()();
@@ -247,17 +248,17 @@ await timers.shift()();
 mode = 'error';
 poll('batch-a');
 await timers.shift()();
-const mounted = {remounts, updates:[...updates], shown:JSON.parse(slot.textContent||'null')};
+const mounted = {remounts, outcomeRefreshes, updates:[...updates], shown:JSON.parse(slot.textContent||'null')};
 state.tab = 'list';
 mode = 'completed';
 poll('batch-a');
 await timers.shift()();
-const left = {remounts, updates:updates.length};
+const left = {remounts, outcomeRefreshes, updates:updates.length};
 state.tab = 'sim';
 missing = true;
 poll('batch-a');
 await timers.shift()();
-console.log(JSON.stringify({mounted,left,remounts,apiCalls,delays,timers:timers.length}));
+console.log(JSON.stringify({mounted,left,remounts,outcomeRefreshes,apiCalls,delays,timers:timers.length}));
 """,
         {},
     )
@@ -265,6 +266,7 @@ console.log(JSON.stringify({mounted,left,remounts,apiCalls,delays,timers:timers.
     expected_error = ["completed", 5, "fixture error", ["stored"], ["recorded"]]
     assert result["mounted"] == {
         "remounts": 0,
+        "outcomeRefreshes": 1,
         "updates": [
             ["running", 2, None, [], []],
             ["completed", 5, None, ["stored"], ["recorded"]],
@@ -272,8 +274,9 @@ console.log(JSON.stringify({mounted,left,remounts,apiCalls,delays,timers:timers.
         ],
         "shown": expected_error,
     }
-    assert result["left"] == {"remounts": 0, "updates": 3}
+    assert result["left"] == {"remounts": 0, "outcomeRefreshes": 1, "updates": 3}
     assert result["remounts"] == 1
+    assert result["outcomeRefreshes"] == 1  # Full redraw handles its own Outcomes mount.
     assert result["apiCalls"] == [
         "/api/simulations/batch/batch-a",
         "/api/simulations/batch/batch-a",
@@ -293,9 +296,13 @@ console.log(JSON.stringify({mounted,left,remounts,apiCalls,delays,timers:timers.
 def test_native_replay_pickers_stay_open_during_batch_updates() -> None:
     result = _drive(STATIC_DIR, "paired_replay_popup.js")
     assert result == {
-        "calls": 6,
-        "nativePickerPolls": 4,
+        "calls": 10,
+        "nativePickerPolls": 5,
         "completedHistory": True,
         "failedPoll": True,
         "newSeries": True,
+        "outcomeQueries": ["rev@fixture/first/main/current"] * 5 + ["fixture/second"] * 2,
+        "latestRefreshWins": True,
+        "deckChangeIsolated": True,
+        "outcomesErrorPreservesResults": True,
     }
