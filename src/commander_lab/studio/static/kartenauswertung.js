@@ -531,7 +531,7 @@ async function renderCardOutcomes(slot, deps) {
 
   if (!deps.deckId) {
     slot.replaceChildren(h("h3", {}, title), fixedNote, h("p", { class: "muted" }, "Kein Deck gewählt (unbekannt)."));
-    return;
+    return false;
   }
 
   let queryId = deps.deckId;
@@ -557,7 +557,7 @@ async function renderCardOutcomes(slot, deps) {
     const detail = detailText ? `: ${detailText}` : "";
     slot.replaceChildren(h("h3", {}, title), fixedNote,
       h("p", { class: "muted" }, `${queryLabel} · Auswertung konnte nicht geladen werden (unbekannt, nicht 0)${detail}.`));
-    return;
+    return false;
   }
 
   const dirtyNote = deps.dirty
@@ -586,7 +586,7 @@ async function renderCardOutcomes(slot, deps) {
         ? `Verschiedene Werte von ${outcomesAxisNames(OUTCOMES_CELL_AXES)} werden nie zusammengeführt: Unten steht je Kombination ein eigener Abschnitt (${StudioUI.num(cohorts.length, 0)} Abschnitte) mit eigener Tabelle, eigener Zahl und Herkunft.`
         : `Die Schichten (${outcomesAxisNames()}) werden nicht zusammengeführt (siehe Grund); jede Schicht steht unten mit eigener Zahl.`),
       ...sections));
-    return;
+    return true;
   }
 
   if (data.status === "NO_GAMES" || !Array.isArray(data.cards) || !data.cards.length) {
@@ -596,13 +596,14 @@ async function renderCardOutcomes(slot, deps) {
         ? `Für ${label} liegen keine Partien vor, in denen ${outcomesAxisNames()} bekannt sind; die übrigen Partien stehen unten unter ${OUTCOMES_AXES.map((axis) => `„${axis.unknown}“`).join(" bzw. ")} (getrennt gezählt, mit eigener Herkunft).`
         : `Für ${label} liegen noch keine abgeschlossenen Partien mit Starthand-Daten vor (zu wenig Daten, nicht 0).`),
       ...sections));
-    return;
+    return true;
   }
 
   const biasWarn = h("p", { class: "note note-compact outcomes-bias-warn" }, data.exposure_bias_warning || OUTCOMES_BIAS_WARNING);
   const forest = outcomesForestPlot(h, data.cards);
   const table = outcomesCardTable(h, data.cards, deps, "Karten-Auswertung aus simulierten Partien (Starthand gegen nicht in Starthand)");
   slot.replaceChildren(...StudioUI.kids(h("h3", {}, title), fixedNote, biasWarn, dirtyNote, ...meta, standNote, playedNote, forest, table, ...sections));
+  return true;
 }
 
 if (typeof module !== "undefined" && module.exports) {
