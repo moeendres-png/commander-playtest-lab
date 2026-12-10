@@ -726,3 +726,481 @@ console.log(JSON.stringify({kind: live?.props.role, edits}));
         "Invalid budget. Filter off. Showing 3 of 3 card rows. Known subtotal: 14,00 €.",
         "Filter off. Showing 3 of 3 card rows. Known subtotal: 14,00 €.",
     ]
+
+
+def test_manual_purchase_saves_keep_submission_order_and_survive_redraw() -> None:
+    result = _node(
+        _VIEW_DOM
+        + r"""
+const missing = ['A', 'B'].map((name) => ({card_id: name, name, missing: 1}));
+const snapshot = (a, b) => ({cards: [a, b].map((cents, i) => ({
+  card_id: ['A', 'B'][i], status: cents ? 'value' : 'unknown', eur_cents: cents,
+}))});
+const requests = [];
+const view = W.tamPurchaseView(h, snapshot(null, null), missing, {
+  onSave: (id, price, date, filters) => new Promise((resolve, reject) =>
+    requests.push({id, price, date, filters, resolve, reject})),
+});
+const byId = (id) => all(view).find((node) => node.props.id === id);
+const subtotal = () => text(byId('tam-zukauf-sum'));
+const edit = (name, value) => {
+  const row = all(view).find((node) => node.props.dataset?.cardId === name);
+  const items = all(row);
+  const input = items.find((node) => node.props.class === 'tam-cm-price');
+  input.value = value;
+  items.find((node) => node.props.class === 'small tam-cm-save').props.onclick();
+  return input;
+};
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+(async () => {
+  const first = edit('A', '2');
+  edit('A', '3');
+  edit('B', '4');
+  await tick();
+  const ordered = requests.length === 1;
+  if (!ordered) {
+    requests[2].resolve(snapshot(3_00, 4_00));
+    await tick();
+    requests[0].resolve(snapshot(2_00, null));
+    await tick();
+    console.log(JSON.stringify({ordered, staleSubtotal: subtotal()}));
+    return;
+  }
+  requests[0].resolve(snapshot(2_00, null));
+  await tick();
+  const stableInput = all(view).includes(first) && first.value === '3';
+  const budget = byId('tam-zukauf-budget');
+  budget.props.oninput({target: {value: '1'}});
+  const duringSave = subtotal();
+  requests[1].resolve(snapshot(3_00, null));
+  await tick();
+  requests[2].reject(new Error('offline'));
+  await tick();
+  const failureShown = text(all(view).find((node) => node.props.class === 'note tam-save-errors')).includes('offline');
+  budget.props.oninput({target: {value: ''}});
+  edit('B', '4');
+  await tick();
+  requests[3].resolve(snapshot(3_00, 4_00));
+  await tick();
+  console.log(JSON.stringify({
+    ordered, stableInput, duringSave, failureShown, subtotal: subtotal(),
+    calls: requests.map(({id, price}) => [id, price]),
+  }));
+})().catch((error) => { console.error(error); process.exitCode = 1; });
+"""
+    )
+    assert result["ordered"] is True, result
+    assert result["stableInput"] is True
+    assert "Showing 0 of 2 card rows" in result["duringSave"]
+    assert result["failureShown"] is True
+    assert "7,00 €" in result["subtotal"]
+    assert result["calls"] == [["A", "2"], ["A", "3"], ["B", "4"], ["B", "4"]]
+
+
+def test_modal_reopen_observes_every_queued_save_before_reading_prices() -> None:
+    result = _node(
+        _VIEW_DOM
+        + r"""
+const missing = [{card_id: 'A', name: 'A', missing: 1}];
+let persisted = 0;
+const snapshot = () => ({cards: [{
+  card_id: 'A', status: persisted ? 'value' : 'unknown', eur_cents: persisted,
+}]});
+const requests = [];
+const onSave = (_id, price) => new Promise((resolve) => requests.push(() => {
+  persisted = Number(price) * 100;
+  resolve(snapshot());
+}));
+const save = (view, value) => {
+  all(view).find((node) => node.props.class === 'tam-cm-price').value = value;
+  all(view).find((node) => node.props.class === 'small tam-cm-save').props.onclick();
+};
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+(async () => {
+  const firstView = W.tamPurchaseView(h, snapshot(), missing, {onSave});
+  save(firstView, '1');
+  save(firstView, '2');
+  let reopened = null;
+  void W.settleTamSaves().then(() => { reopened = W.tamPurchaseView(h, snapshot(), missing, {onSave}); });
+  await tick();
+  const before = !reopened && requests.length === 1;
+  requests[0]();
+  await tick();
+  const during = !reopened && requests.length === 2;
+  requests[1]();
+  await tick();
+  const openingSubtotal = text(all(reopened).find((node) => node.props.id === 'tam-zukauf-sum'));
+  save(reopened, '3');
+  await tick();
+  requests[2]();
+  await W.settleTamSaves();
+  console.log(JSON.stringify({before, during, openingSubtotal, persisted}));
+})().catch((error) => { console.error(error); process.exitCode = 1; });
+"""
+    )
+    assert result["before"] is True
+    assert result["during"] is True
+    assert "2,00 €" in result["openingSubtotal"]
+    assert result["persisted"] == 300
+
+
+def test_stale_purchase_open_and_queued_write_keep_their_deck_scope() -> None:
+    result = _node(
+        _VIEW_DOM
+        + r"""
+const source = require('node:fs').readFileSync('./app.js', 'utf8');
+const open = source.slice(source.indexOf('async function openTamPurchase('),
+  source.indexOf('function findCardByNameOrId'));
+const close = source.slice(source.indexOf('function closeModal() {'), source.indexOf('async function openCard('));
+const box = {firstElementChild: null, replaceChildren(first) {this.firstElementChild = first;}};
+const shell = {hidden: true};
+const $ = (id) => id === 'modal-box' ? box : shell;
+const COMMANDER = 'Tam, the Possibility';
+const state = {deckId: 'tam', branch: 'main', baseRevision: 'one', changeSeq: 0, tab: 'list', includeUnowned: true};
+let branchLoading = 0, loadSeq = 0;
+const entries = () => [{card_id: 'A', quantity: 1, zone: 'main'}];
+const reads = [], writes = [];
+const api = (path, method, body) => new Promise((resolve, reject) =>
+  (path.endsWith('cardmarket-eintrag') ? writes : reads).push({body, resolve, reject}));
+const fail = (error) => { throw error; };
+const localStorage = {getItem: () => null};
+const buildCopy = (en) => en;
+let finderCloses = 0;
+const StudioTamAbilities = {closed: () => {finderCloses += 1;}};
+const StudioWishlist = {...W, tamPurchaseView: (_h, answer, _rows, view) => ({answer, view})};
+const [show, hide] = eval(open + '\n' + close + '\n[openTamPurchase, closeModal]');
+const ownership = {missingCards: [{card_id: 'A'}]};
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+(async () => {
+  const oldest = show(ownership);
+  await tick();
+  const newer = show(ownership);
+  await tick();
+  reads[1].resolve('newest');
+  await newer;
+  reads[0].resolve('stale');
+  await oldest;
+  const kept = box.firstElementChild.answer;
+  const {view} = box.firstElementChild;
+
+  hide();
+  const dismissed = show(ownership);
+  await tick();
+  hide();
+  reads[2].resolve('dismissed');
+  await dismissed;
+  const afterDismiss = box.firstElementChild.answer;
+  const hidden = shell.hidden;
+
+  const oldRevision = show(ownership);
+  await tick();
+  state.baseRevision = 'two';
+  reads[3].resolve('old revision');
+  await oldRevision;
+  const afterRevision = box.firstElementChild.answer;
+
+  state.deckId = 'different-tam';
+  state.branch = 'other';
+  const submitted = view.onSave('A', '3', '2026-11-25', 'DE/EX/alle');
+  writes[0].resolve({});
+  await tick();
+  reads[4].reject(new Error('offline'));
+  const missedRead = await submitted.catch((error) => error.tamRefreshFailed === true);
+  console.log(JSON.stringify({kept, hidden, afterDismiss, afterRevision, finderCloses,
+    write: writes[0].body, refreshed: reads[4].body, missedRead}));
+})().catch((error) => { console.error(error); process.exitCode = 1; });
+"""
+    )
+    assert result == {
+        "kept": "newest",
+        "hidden": True,
+        "afterDismiss": "newest",
+        "afterRevision": "newest",
+        "finderCloses": 2,
+        "write": {
+            "deck_id": "tam",
+            "branch": "main",
+            "commander": "Tam, the Possibility",
+            "card_id": "A",
+            "eur_text": "3",
+            "entered_on": "2026-11-25",
+            "filter_code": "DE/EX/alle",
+        },
+        "refreshed": {
+            "deck_id": "tam",
+            "branch": "main",
+            "commander": "Tam, the Possibility",
+            "card_ids": ["A"],
+        },
+        "missedRead": True,
+    }
+
+
+def test_purchase_open_rejects_reloaded_or_adopted_draft_but_accepts_its_own_sync() -> None:
+    result = _node(
+        _VIEW_DOM
+        + r"""
+const source = require('node:fs').readFileSync('./app.js', 'utf8');
+const read = (a, b) => source.slice(source.indexOf(a), source.indexOf(b, source.indexOf(a)));
+const code = [
+  read('async function openTamPurchase(', 'function findCardByNameOrId('),
+  read('let syncQueue = Promise.resolve();', 'document.addEventListener("visibilitychange"'),
+  read('function loadEnded() {', 'function loadRefused('),
+  read('async function loadBranch(target', '// The saved state of `branch` now'),
+].join('\n');
+const COMMANDER = 'Tam, the Possibility';
+const testCards = id => [{zone: 'commander', card_id: 'tam', quantity: 1}, {zone: 'main', card_id: id, quantity: 1}];
+function session(options = {}) {
+  let deckCards = testCards('card-A'), draft = null;
+  let loadSeq = 0, branchLoading = 0, loadFailed = false, failedTarget = null, committing = false;
+  const state = {
+    deckId: 'tam', baseRevision: 'same-main', branch: 'main', changeSeq: 11,
+    byId: new Map([['tam', {card_id: 'tam', owned: 1}]]),
+    savedSeq: options.write ? 10 : 11, tab: 'list', includeUnowned: true,
+    draftUpdatedAt: '', dirty: Boolean(options.write), needsDraftPut: Boolean(options.write),
+    decks: [{deck_id: 'tam', branches: [{branch: 'main', revision_id: 'same-main'}, {branch: 'other', revision_id: 'different'}]}],
+  };
+  const box = {firstElementChild: null, replaceChildren(first) {this.firstElementChild = first;}};
+  const shell = {hidden: true};
+  const $ = id => id === 'modal-box' ? box : shell;
+  const document = {hidden: false};
+  const StudioUI = {englishError: () => 'draft conflict'};
+  const StudioWishlist = {...W, tamPurchaseView: (_h, answer, rows) => ({answer, ids: rows.map(r => r.card_id)})};
+  const localStorage = {getItem: () => null};
+  const notice = [], reads = [];
+  const fail = error => {throw error;};
+  const toast = line => {notice.push(line);};
+  const buildCopy = en => en;
+  const noop = () => {};
+  const closeModal = noop;
+  const ensureUnownedLoadedFor = async () => {};
+  const renderSaveState = noop, renderHeader = noop, renderDeck = noop, renderDeckSelects = noop;
+  const renderAll = noop, rememberVariant = noop, bindTamAbilityDeck = noop;
+  const activeTamAbilityDeck = () => true;
+  const entries = () => deckCards;
+  const useCards = cards => {deckCards = cards;};
+  const api = async (path, method, data) => {
+    if (path === '/api/tam/zukauf-richtwerte') return new Promise(resolve => reads.push({resolve, ids: data.card_ids}));
+    if (path === '/api/check') return {issues: []};
+    if (path.endsWith('/branches/main/draft') && method === 'PUT') {
+      if (options.write === 'conflict') throw Object.assign(new Error('conflict'), {status: 409});
+      draft = {updated_at: 'own-stamp', base_revision_id: data.base_revision_id, cards: data.cards};
+      return {updated_at: draft.updated_at};
+    }
+    if (path.endsWith('/branches/main/draft')) return {draft};
+    if (path.endsWith('/branches/other/draft')) return {draft: null};
+    if (path.startsWith('/api/revisions/')) return {cards: testCards(path.endsWith('same-main') ? 'card-A' : 'card-X')};
+    if (path.includes('/play-notes?')) return [];
+    throw Error(`unhandled ${method} ${path}`);
+  };
+  const [open, load, adopt] = eval(code + '\n[openTamPurchase, loadBranch, adoptForeignDraft]');
+  return {
+    state, box, shell, notice, reads, load, adopt,
+    open: () => open({missingCards: deckCards.slice(1).map(row => ({...row, missing: row.quantity}))}),
+    currentCard: () => deckCards[1].card_id,
+    foreignDraft: () => {draft = {updated_at: 'foreign-stamp', base_revision_id: 'same-main', cards: testCards('card-B')};},
+  };
+}
+const tick = () => new Promise(resolve => setImmediate(resolve));
+(async () => {
+  const away = session();
+  const old = away.open(); await tick();
+  await away.load({branch: 'other'});
+  await away.load({branch: 'main'});
+  away.reads[0].resolve('old'); await old;
+  const epoch = [away.shell.hidden, away.state.baseRevision, away.state.changeSeq, away.state.draftUpdatedAt];
+
+  const adoption = session();
+  const stale = adoption.open(); await tick();
+  adoption.foreignDraft(); await adoption.adopt();
+  adoption.reads[0].resolve('stale'); await stale;
+  const staleHidden = adoption.shell.hidden;
+  const next = adoption.open(); await tick();
+  adoption.reads[1].resolve('new'); await next;
+  const adopted = [adoption.reads[0].ids, adoption.reads[1].ids, adoption.currentCard(),
+    adoption.box.firstElementChild.ids, adoption.state.changeSeq];
+  const own = session({write: 'success'});
+  const synced = own.open(); await tick();
+  own.reads[0]?.resolve('fresh'); await synced;
+
+  const conflicted = session({write: 'conflict'});
+  const unsaved = conflicted.open(); await tick();
+  conflicted.reads[0]?.resolve('not persisted'); await unsaved;
+  console.log(JSON.stringify({epoch, adopted, staleHidden,
+    own: [own.reads.length, own.box.firstElementChild?.answer, own.state.draftUpdatedAt, own.state.needsDraftPut],
+    blocked: [conflicted.reads.length, conflicted.shell.hidden, conflicted.state.draftConflict, conflicted.notice.length],
+  }));
+})().catch(error => {console.error(error); process.exitCode = 1;});
+"""
+    )
+    assert result == {
+        "epoch": [True, "same-main", 11, ""],
+        "adopted": [["card-A"], ["card-B"], "card-B", ["card-B"], 11],
+        "staleHidden": True,
+        "own": [1, "fresh", "own-stamp", False],
+        "blocked": [0, True, True, 1],
+    }
+
+
+def test_later_full_purchase_read_resolves_only_refreshed_save_warnings() -> None:
+    result = _node(
+        _VIEW_DOM
+        + r"""
+globalThis.StudioUI = {workspaceText: en => en, englishError: error => error.detail};
+const missing = ['A', 'B', 'C'].map(name => ({card_id: name, name, missing: 1}));
+const snapshot = values => ({cards: Object.entries(values).map(([card_id, eur_cents]) => ({card_id, status: 'value', eur_cents}))});
+const requests = [];
+const view = W.tamPurchaseView(h, snapshot({A: 100, B: 100, C: 100}), missing, {
+  onSave: id => new Promise((resolve, reject) => requests.push({id, resolve, reject})),
+});
+const message = id => text(all(all(view).find(node => node.props.dataset?.cardId === id))
+  .find(node => node.props.class === 'note tam-cm-message'));
+const summary = () => text(all(view).find(node => node.props.class === 'note tam-save-errors'));
+const save = id => all(all(view).find(node => node.props.dataset?.cardId === id))
+  .find(node => node.props.class === 'small tam-cm-save').props.onclick();
+const tick = () => new Promise(resolve => setImmediate(resolve));
+(async () => {
+  save('A'); requests[0].reject({tamRefreshFailed: true}); await tick();
+  save('C'); requests[1].reject({detail: 'Write refused'}); await tick();
+  const first = [message('A').includes('Reopen'), summary().includes('C: Not saved: Write refused')];
+  save('B'); requests[2].resolve(snapshot({B: 200, C: 100})); await tick();
+  const incomplete = summary().includes('A: The price was saved');
+  save('B'); requests[3].resolve(snapshot({A: 300, B: 300, C: 100})); await tick();
+  console.log(JSON.stringify({first, incomplete, final: [message('A'), message('C'),
+    summary().includes('A:'), summary().includes('C: Not saved: Write refused'),
+    text(all(view).find(node => node.props.id === 'tam-zukauf-sum')).includes('7,00 €')]}));
+})().catch(error => {console.error(error); process.exitCode = 1;});
+"""
+    )
+    assert result == {
+        "first": [True, True],
+        "incomplete": True,
+        "final": ["Saved.", "Not saved: Write refused", False, True, True],
+    }
+
+
+@pytest.mark.parametrize("scenario", ["late", "early", "failed", "overlap", "different-load"])
+def test_purchase_launcher_waits_for_the_applied_foreign_draft(scenario: str) -> None:
+    result = _node(
+        f"const scenario = {json.dumps(scenario)};\n"
+        + r"""
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const source = fs.readFileSync('./app.js', 'utf8');
+const read = (a, b) => source.slice(source.indexOf(a), source.indexOf(b, source.indexOf(a)));
+const COMMANDER = 'Tam, the Possibility';
+const StudioWishlist = require('./wishlist.js');
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const entry = (id, zone = 'main') => ({card_id: id, quantity: 1, zone});
+const deck = id => [entry('tam', 'commander'), entry(id)];
+const unowned = id => [id, {card_id: id, name: id, owned: 0, in_collection: false}];
+let deckCards = deck('card-A'), draftEntries = deck('card-B'), stamp = 'stamp-1';
+const state = {
+  deckId: 'tam', branch: 'main', baseRevision: 'same-rev', savedSeq: 11, changeSeq: 11,
+  tab: 'list', includeUnowned: false, needsDraftPut: false, draftUpdatedAt: 'stamp-0',
+  tamPurchaseIntent: 3, byId: new Map([unowned('card-A'), ['tam', {card_id:'tam', owned:1}]]),
+  issues: [], commanderIds: [],
+};
+let loadSeq = 0, branchLoading = 0, committing = false;
+const requests = [], poolLoads = [];
+const document = {hidden: false, activeElement: null}, localStorage = {getItem: () => null};
+const StudioUI = {num: String};
+const modal = {hidden: true};
+const h = (tag, attrs, ...kids) => ({tag, attrs: attrs || {}, children: kids.flat(Infinity),
+  replaceChildren(...nodes) {this.children = nodes.flat(Infinity);}});
+const box = {firstElementChild: null, replaceChildren(first) {this.firstElementChild = first;}};
+const $ = id => id === 'modal-box' ? box : id === 'modal' ? modal : null;
+const loadPool = () => new Promise((resolve, reject) => {
+  const id = draftEntries[1].card_id;
+  poolLoads.push({resolve: () => {state.byId.set(...unowned(id)); resolve();}, reject});
+});
+const api = async (path, method, data) => {
+  if (path.endsWith('/branches/main/draft')) return {
+    draft: {cards: draftEntries, base_revision_id: 'same-rev', updated_at: stamp},
+  };
+  if (path.endsWith('zukauf-richtwerte')) return new Promise(resolve => requests.push({resolve, data}));
+  throw Error(path);
+};
+const fail = error => {throw error;};
+const closeModal = () => {}, toast = () => {}, buildCopy = en => en;
+const entries = () => deckCards, useCards = cards => {deckCards = cards;};
+const syncDraft = async () => {}, bindTamAbilityDeck = () => {}, activeTamAbilityDeck = () => true;
+const renderAll = () => {}, image = () => {}, mana = () => {};
+const renderCode = read('function renderList(body) {', '  const replaceHintBox = renderReplaceCardHint();') + '\n}';
+const code = [
+  read('async function openTamPurchase(', 'function findCardByNameOrId('),
+  read('async function adoptForeignDraft() {', 'document.addEventListener("visibilitychange"'),
+  read('async function ensureUnownedLoadedFor(cards)', 'function useCards(cards) {'),
+  renderCode,
+].join('\n');
+const [adopt, render] = eval(code + '\n[adoptForeignDraft, renderList]');
+function launcher() {
+  const cell = {nodes: [], append(value) {this.nodes.push(value);}};
+  render(cell);
+  return cell.nodes.flatMap(v => v.children).find(v => v?.attrs?.id === 'tam-zukauf-open');
+}
+async function resolveOpening(button) {
+  const first = requests.length;
+  const opening = button.attrs.onclick();
+  await tick();
+  const ids = requests[first]?.data.card_ids ?? [];
+  if (ids.length) requests[first].resolve({cards: ids.map(card_id => ({card_id, status:'unknown'}))});
+  await opening;
+  return ids;
+}
+(async () => {
+  const first = adopt(); await tick();
+  assert.equal(poolLoads.length, 1);
+  assert.equal(entries()[1].card_id, 'card-A');
+  const staleButton = launcher();
+  assert.ok(staleButton);
+  let during = [], after = [], current, staleVisible = false;
+  if (scenario === 'different-load') {
+    state.branch = 'other'; loadSeq += 1; state.draftUpdatedAt = 'other-draft';
+    deckCards = deck('card-C'); state.byId.set(...unowned('card-C'));
+    after = await resolveOpening(launcher());
+    poolLoads[0].resolve(); await first;
+  } else if (scenario === 'overlap') {
+    // A second pool load can be started if the purchase pool was toggled off before the first finished.
+    state.includeUnowned = false; draftEntries = deck('card-C'); stamp = 'stamp-2';
+    const second = adopt(); await tick(); assert.equal(poolLoads.length, 2);
+    poolLoads[1].resolve(); await second;
+    during = await resolveOpening(launcher());
+    staleVisible = !modal.hidden;
+    poolLoads[0].resolve(); await first;
+    after = await resolveOpening(launcher());
+  } else if (scenario === 'failed') {
+    poolLoads[0].reject(new Error('pool not loaded')); await first;
+    during = await resolveOpening(staleButton);
+    staleVisible = !modal.hidden;
+    // A new load epoch must not inherit the unresolved marker from the old working list.
+    state.branch = 'other'; loadSeq += 1; state.draftUpdatedAt = 'other-draft';
+    deckCards = deck('card-C'); state.byId.set(...unowned('card-C'));
+    after = await resolveOpening(launcher());
+  } else {
+    const opening = staleButton.attrs.onclick();
+    await tick();
+    during = requests[0]?.data.card_ids ?? [];
+    if (scenario === 'early' && during.length) {
+      requests[0].resolve({cards: []}); await opening;
+    }
+    poolLoads[0].resolve(); await first;
+    if (scenario === 'late' && during.length) requests[0].resolve({cards: []});
+    await opening;
+    staleVisible = !modal.hidden;
+    // Even the old launcher reference must derive the now-current row set.
+    after = await resolveOpening(staleButton);
+  }
+  current = entries()[1].card_id;
+  console.log(JSON.stringify({during, after, current, staleVisible, opened: !modal.hidden}));
+})().catch(error => {console.error(error); process.exitCode = 1;});
+"""
+    )
+    final_card = "card-B" if scenario in {"late", "early"} else "card-C"
+    assert result == {
+        "during": [],
+        "after": [final_card],
+        "current": final_card,
+        "staleVisible": False,
+        "opened": True,
+    }
