@@ -290,6 +290,50 @@ def _extract_card_activity(
     return drawn, cast, left_in_hand
 
 
+def _recorded_damage(
+    result: Mapping[str, object] | None, table_seats: Sequence[Mapping[str, object]]
+) -> list[dict[str, object]] | None:
+    raw_events = result.get("event_log") if result is not None else None
+    if not isinstance(raw_events, list):
+        return None
+
+    labels = {
+        f"P{seat + 1}": seat for row in table_seats if (seat := _whole(row.get("seat"))) is not None
+    }
+    damage: Counter[tuple[int | None, str | None, bool | None]] = Counter()
+    hits: Counter[tuple[int | None, str | None, bool | None]] = Counter()
+    for event in raw_events:
+        if not isinstance(event, Mapping) or event.get("type") != "DAMAGED_PLAYER":
+            continue
+        amount = _whole(event.get("amount"))
+        if amount is None or amount <= 0:
+            continue
+        target = _opt_str(event.get("target_player"))
+        source = None
+        if event.get("public_identity") is not False and event.get("source_hidden") is not True:
+            source = _clean_card_name(event.get("source_name"))
+        raw_combat = event.get("combat")
+        combat = raw_combat if isinstance(raw_combat, bool) else None
+        key = (labels.get(target) if target else None, source, combat)
+        damage[key] += amount
+        hits[key] += 1
+
+    keys = sorted(damage, key=lambda key: (key[0] is None, key[0], -damage[key]))
+    rows: list[dict[str, object]] = []
+    for key in keys:
+        seat, source, combat = key
+        rows.append(
+            {
+                "seat": seat,
+                "source": source,
+                "combat": combat,
+                "amount": damage[key],
+                "events": hits[key],
+            }
+        )
+    return rows
+
+
 def _max_turn(
     frames: Sequence[Mapping[str, object]], result: Mapping[str, object] | None
 ) -> int | None:
@@ -412,6 +456,7 @@ def summarize_game_for_postgame(
         "human_clicks": human_clicks,
         "duration_seconds": _duration_seconds(header, result),
         "total_turns": _max_turn(frames, result),
+        "recorded_damage": _recorded_damage(result, table_seats),
     }
 
 
