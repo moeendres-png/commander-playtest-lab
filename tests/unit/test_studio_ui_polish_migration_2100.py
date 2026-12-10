@@ -28,7 +28,7 @@ import pytest
 
 import commander_lab.studio  # noqa: F401 - registers mandatory migration backup hook
 from commander_lab.studio.store import DATABASE_NAME, SCHEMA_VERSION, StudioStore
-from tests.unit.test_studio_static_guards import STATIC, _node_json
+from tests.unit.test_studio_static_guards import STATIC, _node_json, _tier_locale_prelude
 
 
 def _extract_media_block(css: str, query: str) -> str:
@@ -265,6 +265,7 @@ function textOf(node) {{
   if (!node || !node.children) return "";
   return node.children.map(textOf).join("");
 }}
+{_tier_locale_prelude(tierliste_js)}
 {understanding_block}
 
 // Positive case: available field with full provenance
@@ -346,21 +347,25 @@ console.log(JSON.stringify({{
     assert result["id"] == "understanding-hint"
     assert result["openAttr"] is False  # collapsed by default
     assert result["summaryTag"] == "summary"
-    assert "Kartenverständnis (Modellurteil):" in result["summaryText"]
-    assert "922 von 927 Karten bewertet" in result["summaryText"]
-    assert "keine Spielstärke, keine Stufe, kein Rang" in result["summaryText"]
+    assert "Card Understanding (Model Judgment):" in result["summaryText"]
+    assert "922 of 927 cards rated" in result["summaryText"]
+    assert "not strength, a tier, or a rank" in result["summaryText"]
     assert result["bodyTag"] == "div"
     assert result["bodyClass"] == "understanding-hint-body"
-    assert "Quelle: rubric_v2_test_source" in result["bodyText"]
-    assert "Kohorte: Chulane-Pool" in result["bodyText"]
-    assert "Streuung mindestens ±8 Punkte" in result["bodyText"]
-    assert "Prüfer-Modell-Zweifel: 20 von 22 zugeordnet" in result["bodyText"]
-    assert "Länder-Skala: 55 Länder" in result["bodyText"]
-    assert "nicht gegen Spielergebnisse validiert" in result["bodyText"]
+    assert "Source: rubric_v2_test_source" in result["bodyText"]
+    assert "Cohort: Chulane-Pool" in result["bodyText"]
+    assert "Spread at least ±8 points" in result["bodyText"]
+    assert "Reviewer model uncertainty: 20 of 22 matched" in result["bodyText"]
+    assert "Land scale: 55 lands" in result["bodyText"]
+    assert "Not validated against game outcomes" in result["bodyText"]
     # Negative controls
     assert result["absentCount"] == 0
     assert result["unavailableTag"] == "div"
-    assert "Datensatz fehlt" in result["unavailableText"]
+    # The UI label is English; the unrecognized archived reason is not rewritten.
+    assert (
+        result["unavailableText"]
+        == "Card Understanding (Model Judgment) unavailable: Datensatz fehlt."
+    )
 
     tierliste_css = (STATIC / "tierliste.css").read_text(encoding="utf-8")
     assert "#understanding-hint>summary{" in tierliste_css
