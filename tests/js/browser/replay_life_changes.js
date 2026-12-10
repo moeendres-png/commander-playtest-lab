@@ -97,6 +97,21 @@ async function main() {
     await page.keyboard.press("ArrowDown");
     assert.equal(await position(), "151");
     assert.equal(await focus(), "151");
+    await page.setViewportSize({ width: 390, height: 844 });
+    replayFrames = [
+      frame(1, order),
+      frame(2, order, { 0: 43, 1: 20, 2: 16, 3: 3, 4: 31, 5: 0 }, true),
+    ];
+    await page.reload();
+    await timeline.getByRole("button", { name: "Events (1)", exact: true }).click({ timeout: 5000 });
+    await unselected.press("Enter");
+    assert.equal(await rows.count(), 1);
+    assert.match(await rows.locator(".event-label").textContent(), /Seat 6: 12 → 0/);
+    const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert.equal(pageWidth, 390, "simultaneous life changes may wrap but must not spill out");
+    await rows.first().press("Enter");
+    assert.equal(await position(), "1");
+    assert.equal(await focus(), "1");
     assert.deepEqual(errors, []);
     console.log("PASS: synthetic 6-seat paged replay, opt-in, exact keyboard jumps and capped-list focus");
   } finally {
