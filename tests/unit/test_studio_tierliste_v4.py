@@ -472,3 +472,52 @@ const latest = () => pending.pop();
         "calls": expected,
         "cards": ["old", "side"],
     }
+
+
+def test_tierlist_open_card_deck_action_refreshes_after_draft_load() -> None:
+    source = (STATIC / "tierliste.js").read_text(encoding="utf-8")
+    result = _node(
+        source[source.index("let deckQueue") : source.index("function fillBranches")]
+        + """
+const state = {
+  deckLoaded: false, deckLoadTicket: 1, modalTicket: 7, decks: [{}],
+  deckCards: new Map(), marks: new Map(), pool: new Map([['a',{}]]),
+};
+const doc = {activeElement: null};
+const document = doc;
+const h = (tag, props, text) => ({
+  ...props, text, isConnected: true,
+  replaceWith(next) { this.isConnected = false; current = next; },
+  focus() { doc.activeElement = this; },
+});
+const close = {focus() { doc.activeElement = close; }};
+const modal = {hidden:false};
+const $ = id => id === 'modal' ? modal : close;
+const nf = String;
+const card = {name:'Card A',card_id:'a',available:1};
+let current = markButtons(card)[1];
+trackModalDeckAction(card, current, 7);
+const wasDisabled = current.disabled;
+state.deckLoaded = true;
+state.deckCards.set('a', 1);
+state.refreshModalDeckAction();
+const isEnabled = !current.disabled;
+const text = current.text;
+current.focus();
+state.deckLoaded = false;
+state.deckCards.clear();
+state.refreshModalDeckAction();
+const focusFallback = doc.activeElement === close;
+const beforeObsolete = current;
+state.modalTicket++;
+state.refreshModalDeckAction();
+console.log(JSON.stringify({wasDisabled, isEnabled, text, focusFallback, obsoleteIgnored: beforeObsolete === current}));
+"""
+    )
+    assert result == {
+        "wasDisabled": True,
+        "isEnabled": True,
+        "text": "✓ im Deck",
+        "focusFallback": True,
+        "obsoleteIgnored": True,
+    }
