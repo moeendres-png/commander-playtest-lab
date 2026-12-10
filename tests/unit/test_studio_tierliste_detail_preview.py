@@ -48,11 +48,15 @@ def test_tierliste_row_click_preview_and_scroll_preservation_in_node() -> None:
     if not node:
         pytest.skip("node not installed")
 
+    locale_src = _tierliste_slice("const tierIsGerman", "const COMMANDER")
+    error_src = _tierliste_slice("const tierError", "const fail")
     helpers_src = _tierliste_slice("function previewTierSummary(", "function cardsTable(")
     modal_src = _tierliste_slice("function closeModal(", "// ---------- deck universe ----------")
 
     script = f"""
 const assert = require("assert");
+{locale_src}
+{error_src}
 
 const elements = new Map();
 function makeEl(tag, props, kids) {{
@@ -143,13 +147,14 @@ global.document = {{
 const $ = (id) => elements.get(id) || null;
 const COMMANDER = "Chulane, Teller of Tales";
 const OUTCOME_HEADING = "Ergebnis";
-const REASON_SHORT = {{ TOO_LITTLE_DATA: "zu wenig Daten", NO_COMMANDER_SIGNAL: "kein Commander-Signal" }};
+const REASON_SHORT = {{ TOO_LITTLE_DATA: "Insufficient data", NO_COMMANDER_SIGNAL: "No commander-specific signal" }};
 const codeLabel = (x) => x;
+const notRankedLabel = (item) => item.reason === "NOT_RANKED_BASIC_LAND" ? "Basic land, not ranked" : "Not ranked";
 const nf = (v) => String(v);
 const StudioUI = {{
   num: (v, d) => Number(v).toFixed(d).replace(".", ","),
   pct: (r, d) => `${{(Number(r) * 100).toFixed(d).replace(".", ",")}} %`,
-  germanError: (e) => String(e),
+  englishError: (e) => String(e),
 }};
 const StudioKartenverstaendnis = {{ fill() {{}} }};
 const understandingShown = () => false;
@@ -187,7 +192,7 @@ const state = {{
     map: new Map([
       ["c-sol", {{ tier: "S", index: 92.4, counts: {{ n: 60, N: 100 }} }}],
       ["c-u", {{ tier: "U", reason: "TOO_LITTLE_DATA", counts: {{ n: 1, N: 100 }} }}],
-      ["c-n", {{ tier: "N", note: "Standardland" }}],
+      ["c-n", {{ tier: "N", reason: "NOT_RANKED_BASIC_LAND", note: "Standardland" }}],
     ]),
   }},
   lastFocus: null,
@@ -212,11 +217,11 @@ async function run() {{
   tr.focus();
 
   // previewTierSummary checks (S, U without duplicate wording, N, global, missing Oracle text)
-  assert.ok(!previewTierSummary({{ card_id: "c-u" }}).includes("(zu wenig Daten)"));
-  assert.strictEqual(previewTierSummary({{ card_id: "c-u" }}), "Zu wenig Daten · 1/100 Quelldecks (1,0 %)");
-  assert.strictEqual(previewTierSummary({{ card_id: "c-n" }}), "Standardland (nicht bewertet)");
+  assert.ok(!previewTierSummary({{ card_id: "c-u" }}).includes("(Insufficient data)"));
+  assert.strictEqual(previewTierSummary({{ card_id: "c-u" }}), "Insufficient data · 1/100 source decks (1,0 %)");
+  assert.strictEqual(previewTierSummary({{ card_id: "c-n" }}), "Basic land, not ranked");
   state.view = "global";
-  assert.strictEqual(previewTierSummary({{ card_id: "g", _globalRank: 42 }}), "Globaler EDHREC-Rang 42 (ohne Commander-Stufe)");
+  assert.strictEqual(previewTierSummary({{ card_id: "g", _globalRank: 42 }}), "Global EDHREC rank 42 (no commander-specific tier)");
   state.view = "commander";
 
   // Hover shows fixed preview; mouseleave & blur hide it
@@ -224,8 +229,8 @@ async function run() {{
   assert.strictEqual(preview.hidden, false);
   assert.ok(preview.textContent.includes("Sol Ring"));
   assert.ok(preview.textContent.includes("Tap: Add two colorless mana."));
-  assert.ok(preview.textContent.includes("Stufe S"));
-  assert.ok(preview.textContent.includes("60/100 Quelldecks"));
+  assert.ok(preview.textContent.includes("Tier S"));
+  assert.ok(preview.textContent.includes("60/100 source decks"));
 
   // Viewport clamping when clientX exceeds viewport width
   rowProps.onmousemove({{ clientX: 5000, clientY: 5000, currentTarget: tr }});
@@ -241,7 +246,7 @@ async function run() {{
   const emptyProps = cardRowProps(cardEmpty);
   emptyProps.onfocus({{ target: tr, currentTarget: tr }});
   assert.strictEqual(preview.hidden, false);
-  assert.ok(preview.textContent.includes("Kein Regeltext."));
+  assert.ok(preview.textContent.includes("No rules text."));
   emptyProps.onblur();
   assert.strictEqual(preview.hidden, true);
 
