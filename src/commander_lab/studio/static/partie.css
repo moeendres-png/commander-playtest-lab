@@ -861,3 +861,29 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
 .match-moment-turn{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .match-moment-jump{flex:0 0 auto}
 .match-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-3)}
+
+/* Desktop readability: use spare room in large windows without scaling narrow panes. */
+@media (min-width:1700px){
+  #table:is(.seats-5,.seats-6){gap:var(--sp-2);padding:var(--sp-2)}
+}
+
+@media (min-width:1700px) and (min-height:900px){
+  #table:is(.seats-5,.seats-6) .seat-plate{gap:var(--sp-1);min-height:40px}
+  #table:is(.seats-5,.seats-6) .seat.own .seat-plate{min-height:48px}
+  #table:is(.seats-5,.seats-6) .seat-plate .seat-name{font-size:14px}
+  #table:is(.seats-5,.seats-6) .seat-plate .life{font-size:32px;min-width:48px}
+  #table:is(.seats-5,.seats-6) .seat.own .seat-plate .life{font-size:42px;min-width:56px}
+  #table:is(.seats-5,.seats-6) .seat-plate .cmd-chip{font-size:12px}
+}
+
+/* The row capacity observer responds to width; a height-only resize must not change card widths. */
+@media (min-width:2250px){
+  #table:is(.seats-5,.seats-6){--card-w-own:88px;--card-h-own:108px;--card-w-opp:76px;--card-h-opp:94px}
+}
+
+@media (min-width:2250px) and (min-height:1150px){
+  #table:is(.seats-5,.seats-6) .seat-plate .seat-name{font-size:16px}
+  #table:is(.seats-5,.seats-6) .seat-plate .life{font-size:36px}
+  #table:is(.seats-5,.seats-6) .seat.own .seat-plate .life{font-size:46px}
+  #table:is(.seats-5,.seats-6) .seat-plate .cmd-chip{font-size:13px}
+}
