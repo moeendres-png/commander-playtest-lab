@@ -1057,14 +1057,16 @@ function renderList(body) {
   const replaceHintBox = renderReplaceCardHint();
   if (replaceHintBox) body.append(replaceHintBox);
   if (activeTamAbilityDeck()) {
+    const evidenceScope = () => branchLoading === 0 && state.tab === "list" && activeTamAbilityDeck()
+      && !committing && state.tamDraftApply?.load !== loadSeq ? {
+        deck_id: state.deckId, branch: state.branch, revision_id: state.baseRevision,
+        draft_stamp: state.draftUpdatedAt || "", epoch: loadSeq,
+      } : null;
     body.append(StudioTamAbilities.control({
       h, api, modal: $("modal"), box: $("modal-box"), closeModal,
       canOpen: () => branchLoading === 0 && state.tab === "list" && activeTamAbilityDeck(),
-      evidenceScope: () => branchLoading === 0 && state.tab === "list" && activeTamAbilityDeck()
-        && !committing && state.tamDraftApply?.load !== loadSeq ? {
-          deck_id: state.deckId, branch: state.branch, revision_id: state.baseRevision,
-          draft_stamp: state.draftUpdatedAt || "", epoch: loadSeq,
-        } : null,
+      evidenceScope,
+      shortlistScope: () => state.needsDraftPut ? null : evidenceScope(),
       focusAfterRevocation: () => $("branch-select")?.focus(),
     }));
   }

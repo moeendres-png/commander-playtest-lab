@@ -25,7 +25,9 @@ filter.
 All values live only in the local store tables ``tam_price_snapshot``, ``tam_price_eur``,
 ``tam_price_print``, ``tam_cardmarket_guide``, ``tam_cardmarket_guide_snapshot`` and
 ``tam_cardmarket_price`` (never committed, never in ``scryfall_card``); a card without a value is
-"unbekannt", never 0. The only reader is :func:`purchase_guide_values`.
+"unbekannt", never 0. The purchase-list route still reads :func:`purchase_guide_values`;
+:func:`selected_guide_value` is a connection-bound projection for an authorized selected card,
+not a source of authorization.
 """
 
 from __future__ import annotations
@@ -33,11 +35,13 @@ from __future__ import annotations
 import csv
 import json
 import re
+import sqlite3
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from datetime import date as calendar_date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import Literal, NamedTuple, TypedDict
 
 from . import catalog, tam_cardmarket
 from .decks import branch_head
@@ -218,6 +222,8 @@ def import_scryfall_prices(
 
 
 _GUIDE_DATE = re.compile(r"(20\d{2}-\d{2}-\d{2})T", re.ASCII)
+_GUIDE_SHA256 = re.compile(r"[0-9a-f]{64}", re.ASCII)
+_MAX_GUIDE_CENTS = 100_000_000  # The existing guide import admits up to a million euro.
 
 
 def _guide_cents(value: object) -> int | None:
@@ -644,28 +650,142 @@ def _entered(store: StudioStore, oracle_id: str, today: calendar_date) -> dict[s
     }
 
 
-def _guide(store: StudioStore, oracle_id: str) -> dict[str, object] | None:
-    row = store.connection.execute(
+class _GuideRow(NamedTuple):
+    low: int | None
+    finish: Literal["nonfoil", "foil"] | None
+    set_code: str | None
+    collector_number: str | None
+    trend: int | None
+
+
+class _GuideSnapshotRow(NamedTuple):
+    guide_date: str
+    date_basis: str
+    imported_at: str
+    printings_known: int
+    printings_matched: int
+    name_mismatches: int
+    name_check: int
+    file_sha256: str
+
+
+class SelectedGuideValue(TypedDict):
+    eur_cents: int
+    currency: Literal["EUR"]
+    source: Literal["cardmarket_guide"]
+    as_of: str
+    basis: Literal["low", "trend"]
+    finish: Literal["nonfoil", "foil"] | None
+
+
+def _guide_row(db: sqlite3.Connection, oracle_id: str) -> _GuideRow | None:
+    row = db.execute(
         "SELECT low_cents, low_finish, low_set_code, low_collector_number, trend_cents "
         "FROM tam_cardmarket_guide WHERE oracle_id = ?",
         (oracle_id,),
     ).fetchone()
+    return _GuideRow(*row) if row is not None else None
+
+
+def _guide_snapshot_row(db: sqlite3.Connection) -> _GuideSnapshotRow | None:
+    row = db.execute(
+        "SELECT guide_date, date_basis, imported_at, printings_known, printings_matched, "
+        "name_mismatches, name_check, file_sha256 FROM tam_cardmarket_guide_snapshot "
+        "WHERE snapshot_id = 1"
+    ).fetchone()
+    return _GuideSnapshotRow(*row) if row is not None else None
+
+
+def _guide(store: StudioStore, oracle_id: str) -> dict[str, object] | None:
+    row = _guide_row(store.connection, oracle_id)
     if row is None:
         return None
-    low = int(row["low_cents"]) if row["low_cents"] and int(row["low_cents"]) > 0 else None
-    trend = int(row["trend_cents"]) if row["trend_cents"] and int(row["trend_cents"]) > 0 else None
+    low = int(row.low) if row.low and int(row.low) > 0 else None
+    trend = int(row.trend) if row.trend and int(row.trend) > 0 else None
     if low is None and trend is None:
         return None
     printing = " ".join(
-        part
-        for part in (str(row["low_set_code"] or "").upper(), str(row["low_collector_number"] or ""))
-        if part
+        part for part in (str(row.set_code or "").upper(), str(row.collector_number or "")) if part
     )
     return {
         "low_cents": low,
-        "low_finish": str(row["low_finish"] or "") if low is not None else "",
+        "low_finish": str(row.finish or "") if low is not None else "",
         "low_printing": printing if low is not None else "",
         "trend_cents": trend,
+    }
+
+
+def _verified_guide_day(snapshot: _GuideSnapshotRow, today: calendar_date) -> str | None:
+    raw_day: object = snapshot.guide_date
+    digest: object = snapshot.file_sha256
+    name_check: object = snapshot.name_check
+    if (
+        type(name_check) is not int
+        or name_check != 1
+        or not isinstance(digest, str)
+        or _GUIDE_SHA256.fullmatch(digest) is None
+        or snapshot.date_basis not in ("createdAt", "angegeben")
+        or not isinstance(raw_day, str)
+        or _ISO_DATE.fullmatch(raw_day) is None
+    ):
+        return None
+    try:
+        age = (today - calendar_date.fromisoformat(raw_day)).days
+    except ValueError:
+        return None
+    return raw_day if 0 <= age <= STALE_DAYS else None
+
+
+def selected_guide_value(
+    db: sqlite3.Connection,
+    oracle_id: str,
+    *,
+    authorized_oracle_id: str | None,
+    ownership: Literal["owned", "not_owned", "unknown"],
+    today: calendar_date | None = None,
+) -> SelectedGuideValue | None:
+    """One local guide value, or unknown; never a purchase-list or deck mutation.
+
+    The caller must independently verify a selected, eligible card and current
+    TAM variant, and compute ownership in this same read transaction. No value
+    is read without positive non-ownership and the matching canonical identity.
+    """
+    if (
+        ownership != "not_owned"
+        or not catalog._canonical_uuid(oracle_id)
+        or authorized_oracle_id != oracle_id
+        or not db.in_transaction
+    ):
+        return None
+    try:
+        snapshot = _guide_snapshot_row(db)
+        if snapshot is None or (as_of := _verified_guide_day(snapshot, _today(today))) is None:
+            return None
+        guide = _guide_row(db, oracle_id)
+    except sqlite3.Error:
+        # The optional guide may be absent in an older read-only store.
+        return None
+    if guide is None:
+        return None
+    if guide.low is None:
+        cents: object = guide.trend
+        basis: Literal["low", "trend"] = "trend"
+        finish: Literal["nonfoil", "foil"] | None = None
+    else:
+        cents = guide.low
+        basis = "low"
+        finish = guide.finish
+        if finish not in ("nonfoil", "foil"):
+            return None
+    if type(cents) is not int or not 1 <= cents <= _MAX_GUIDE_CENTS:
+        return None
+    return {
+        "eur_cents": cents,
+        "currency": "EUR",
+        "source": "cardmarket_guide",
+        "as_of": as_of,
+        "basis": basis,
+        "finish": finish,
     }
 
 
@@ -698,10 +818,7 @@ def purchase_guide_values(
         "SELECT bulk_date, date_basis, imported_at, file_sha256 FROM tam_price_snapshot "
         "WHERE snapshot_id = 1"
     ).fetchone()
-    guide_snap = store.connection.execute(
-        "SELECT guide_date, date_basis, imported_at, printings_known, printings_matched, "
-        "name_mismatches, name_check FROM tam_cardmarket_guide_snapshot WHERE snapshot_id = 1"
-    ).fetchone()
+    guide_snap = _guide_snapshot_row(store.connection)
     cards: list[dict[str, object]] = []
     for card_id in ids:
         oracle_id = _oracle_of(store, card_id)
@@ -764,15 +881,15 @@ def purchase_guide_values(
         ),
         "guide_snapshot": (
             {
-                "guide_date": str(guide_snap["guide_date"]),
-                "date_basis": str(guide_snap["date_basis"]),
-                "imported_at": str(guide_snap["imported_at"]),
-                "printings_known": int(guide_snap["printings_known"]),
-                "printings_matched": int(guide_snap["printings_matched"]),
-                "name_mismatches": int(guide_snap["name_mismatches"]),
-                "name_check": bool(guide_snap["name_check"]),
-                "age_days": (day - calendar_date.fromisoformat(str(guide_snap["guide_date"]))).days,
-                "stale": (day - calendar_date.fromisoformat(str(guide_snap["guide_date"]))).days
+                "guide_date": str(guide_snap.guide_date),
+                "date_basis": str(guide_snap.date_basis),
+                "imported_at": str(guide_snap.imported_at),
+                "printings_known": int(guide_snap.printings_known),
+                "printings_matched": int(guide_snap.printings_matched),
+                "name_mismatches": int(guide_snap.name_mismatches),
+                "name_check": bool(guide_snap.name_check),
+                "age_days": (day - calendar_date.fromisoformat(str(guide_snap.guide_date))).days,
+                "stale": (day - calendar_date.fromisoformat(str(guide_snap.guide_date))).days
                 > STALE_DAYS,
             }
             if guide_snap is not None

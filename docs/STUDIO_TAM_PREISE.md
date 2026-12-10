@@ -1,9 +1,23 @@
 # TAM-Zukauf: Preise im Studio (Anleitung für den Owner)
 
-Stand 2026-11-22, #1637 (WP-10b). Regeln: Register `OWNER_DECISIONS_STUDIO_20261118.md`, Eintrag
-„Preise für TAM“ mit der Owner-Ausnahme vom 2026-11-22. Preise gibt es nur für den Commander TAM,
-nur in der Zukauf-Liste und nur für Karten, die nicht in der Sammlung sind. Alle Preisdaten liegen
-nur im lokalen Studio-Datenordner auf deinem PC und kommen nie ins Repository.
+Historische Zukauf-Regeln: Register `OWNER_DECISIONS_STUDIO_20261118.md`, „Preise für TAM“
+(#1637, Ausnahme vom 2026-11-22). Alle Preisdaten liegen nur im lokalen Studio-Datenordner
+auf deinem PC und kommen nie ins Repository.
+
+## Einzelkarte vor der Zukauf-Liste (Owner-Präzisierung 2026-12-10, #2241)
+
+Im Finder oder in der Merkliste kannst du eine einzelne Karte öffnen. Dort steht der Richtwert
+bei den Bildkontrollen, noch bevor die Karte im gespeicherten Deck oder in der Zukauf-Liste ist.
+Das gilt nur für eine bestätigte aktuelle TAM-Variante und eine nachweislich nicht besessene Karte.
+Besitz, Preis oder Datum unklar, Wert nicht geprüft, älter als 14 Tage oder in der Zukunft:
+„Richtpreis unbekannt“, nie 0 EUR.
+
+Die Einzelansicht verwendet ausschließlich den schon lokal vorliegenden, namentlich abgeglichenen
+Cardmarket-Preisführer: einen Ab-Wert mit Foil/Nicht-Foil oder, wenn dieser fehlt, den Trend;
+dazu EUR, Quelle und Datum. Es gelten keine Verkäuferland-, Sprach- oder Zustandsfilter.
+Die Ansicht löst keinen Download aus und speichert nichts. Sie zeigt weder Handeinträge noch
+Scryfall-Näherungen. Treffer- und Merkliste bleiben ohne Preise, Summen oder Preissortierung;
+das Öffnen der Karte und ihres Bildes ändert keine Markierung und baut kein Deck.
 
 ## Was das Studio zeigt (Vorrang von oben nach unten)
 

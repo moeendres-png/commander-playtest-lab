@@ -6,7 +6,8 @@ import json
 import re
 import sqlite3
 from collections import defaultdict
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
@@ -380,6 +381,17 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
     return result, len(rows) > _MAX_EVIDENCE_ROWS
 
 
+@contextmanager
+def read_snapshot(directory: str | Path | None) -> Iterator[sqlite3.Connection]:
+    """Open an existing local store without preparing it; each read shares one snapshot."""
+    folder = Path(directory).resolve() if directory is not None else studio_data_dir()
+    path = folder / DATABASE_NAME
+    with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, timeout=1)) as db:
+        db.execute("PRAGMA query_only=ON")
+        db.execute("BEGIN")
+        yield db
+
+
 def read(
     directory: str | Path | None,
     deck_id: str,
@@ -389,11 +401,7 @@ def read(
     oracle_id: str,
 ) -> Evidence:
     try:
-        folder = Path(directory).resolve() if directory is not None else studio_data_dir()
-        path = folder / DATABASE_NAME
-        with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, timeout=1)) as db:
-            db.execute("PRAGMA query_only=ON")
-            db.execute("BEGIN")  # Authorization and evidence share one read snapshot.
+        with read_snapshot(directory) as db:
             tam_id = _authorize(db, deck_id, branch, revision_id, draft_stamp)
             if not _finder_card(db, oracle_id):
                 raise ScopeError

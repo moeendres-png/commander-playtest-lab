@@ -1124,6 +1124,22 @@ def _backup_before_migration(directory: Path, path: Path) -> None:
     )
 
 
+# Local user markers, additive at schema v22 like other new independent tables.
+# Run only after the normal version gate; do not extend the user-state export.
+_TAM_SHORTLIST_DDL = """
+CREATE TABLE IF NOT EXISTS tam_shortlist_marker_event (
+        deck_id TEXT NOT NULL,
+        branch TEXT NOT NULL,
+        oracle_id TEXT NOT NULL,
+        marker TEXT NOT NULL CHECK(marker IN ('interesting', 'test', 'consider_buying')),
+        generation INTEGER NOT NULL CHECK(typeof(generation) = 'integer' AND generation > 0),
+        enabled INTEGER NOT NULL CHECK(typeof(enabled) = 'integer' AND enabled IN (0, 1)),
+        PRIMARY KEY(deck_id, branch, oracle_id, marker, generation),
+        FOREIGN KEY(deck_id, branch) REFERENCES deck_branch(deck_id, branch) ON DELETE CASCADE
+    ) WITHOUT ROWID
+"""
+
+
 class StudioStore:
     """One open Studio database."""
 
@@ -1197,6 +1213,7 @@ class StudioStore:
         _ensure_simulation_card_censored_columns(connection)
         _ensure_tam_price_columns(connection)
         _ensure_experiment_status_column(connection)
+        connection.execute(_TAM_SHORTLIST_DDL)
         connection.commit()
         if migrated_from is not None:
             print(
