@@ -18,6 +18,7 @@ function svgCard(name, colour, type) {
 // answer in server.posts, so a test can assert exactly what the page sent and in which order.
 // The mock decides nothing: it only replays the engine-shaped decisions the test wrote (a decision
 // may carry __reject or __stall to play a refused or an ignored answer).
+// Tests can also inject the next published state without simulating a human answer via advance().
 function start(staticDir, port, seatCount, script) {
   const scen = build(seatCount, 20261129);
   const gid = `synthetic-${seatCount}`;
@@ -52,7 +53,7 @@ function start(staticDir, port, seatCount, script) {
       return;
     }
     if (url.pathname.startsWith("/api/play/") || url.pathname.startsWith("/api/games/")) {
-      if (url.searchParams.has("since")) { setTimeout(() => { try { send(200, JSON.stringify(page())); } catch (e) { /* closed */ } }, 25000); return; }
+      if (url.searchParams.has("since")) { setTimeout(() => { try { send(200, JSON.stringify(page())); } catch (e) { /* closed */ } }, script?.pollMs ?? 25000); return; }
       return send(200, JSON.stringify(page()));
     }
     if (url.pathname === "/api/public-cards" && req.method === "POST") {
@@ -78,6 +79,7 @@ function start(staticDir, port, seatCount, script) {
     send(200, fs.readFileSync(file), MIME[path.extname(file)] || "application/octet-stream");
   });
   server.posts = posts;
+  server.advance = () => { if (queue && at < queue.length - 1) at += 1; };
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve(server)));
 }
 module.exports = { start };
