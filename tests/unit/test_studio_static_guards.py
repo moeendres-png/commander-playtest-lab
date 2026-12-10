@@ -201,7 +201,8 @@ def test_decimals_go_through_the_german_number_helpers() -> None:
         text = path.read_text(encoding="utf-8")
         assert ".toFixed(" not in text and ".toPrecision(" not in text, path.name
     ui = (STATIC / "ui.js").read_text(encoding="utf-8")
-    assert 'toLocaleString("de-DE"' in ui and "num, pct" in ui and "numSig" in ui
+    assert 'toLocaleString(workspaceText("en-US", "de-DE"), opts)' in ui
+    assert "num, pct" in ui and "numSig" in ui
     assert 'class: "num"' in (STATIC / "app.js").read_text(encoding="utf-8")
 
 
@@ -224,7 +225,8 @@ def test_deck_browser_reset_returns_to_the_source_only_default() -> None:
     assert '$("db-origin").value = "source"' in reset
     html = (STATIC / "decks.html").read_text(encoding="utf-8")
     select = html.split('<select id="db-origin">', 1)[1].split("</select>", 1)[0]
-    assert select.strip().startswith('<option value="source">')  # first option = the default
+    first_option = select.strip().split(">", 1)[0]
+    assert first_option.startswith('<option value="source" ')  # first option = the default
 
 
 def test_small_window_filter_fold_and_compact_evidence_panel() -> None:
@@ -262,9 +264,9 @@ def test_mobile_deck_browser_columns_and_tier_banner_stay_in_the_viewport() -> N
     for site in (
         'class: "badge warn badge-text", id: "oracle-banner"',
         'id: "universe-empty", class: "badge warn badge-text"',
-        'class: "badge warn badge-text" }, summary.subset_note)',
-        'class: "badge warn badge-text" }, `unter dem Mindest-Universum',
-        'class: "badge warn badge-text" }, text)',
+        'class: "badge warn badge-text" }, subsetText(summary.subset_note))',
+        'class: "badge warn badge-text" }, tierCopy(`below the minimum universe size',
+        'class: "badge warn badge-text" }, strengthNotice(text))',
     ):
         assert site in tier_js, site
 
@@ -395,6 +397,13 @@ def test_the_tier_page_knows_no_rubric_v1_simulation_or_conversion_component() -
     component any more. Rubric v2 stays as the column "Kartenverständnis (Modellurteil)"."""
     sources = [*_files("*.js"), *_files("*.html"), *_files("*.css")]
     assert len(sources) > 20
+    source_by_file = {path.name: path.read_text(encoding="utf-8") for path in sources}
+    # The compatibility notice may translate an obsolete setting's name without exposing
+    # it as a control, component, or rating input.
+    tier = source_by_file["tierliste.js"]
+    start = tier.index("function strengthNotice(text)")
+    end = tier.index("// Tier header", start)
+    source_by_file["tierliste.js"] = tier[:start] + tier[end:]
     for token in (
         "block-subjective",
         "block-simulation",
@@ -405,12 +414,12 @@ def test_the_tier_page_knows_no_rubric_v1_simulation_or_conversion_component() -
         "tournament_conversion",
         "Raster-Bewertung",
     ):
-        hits = [path.name for path in sources if token in path.read_text(encoding="utf-8")]
+        hits = [name for name, source in source_by_file.items() if token in source]
         assert hits == [], (token, hits)
     # positive case: the rubric v2 column stays
     js = (STATIC / "tierliste.js").read_text(encoding="utf-8")
     assert "// ---------- rubric v2 judgement" in js
-    assert "Kartenverständnis (Modellurteil)" in js
+    assert "Card Understanding (Model Judgment)" in js
 
 
 def test_partie_loads_one_page_at_a_time_and_reloads_when_hands_are_revealed() -> None:
@@ -681,10 +690,10 @@ def test_engine_check_and_json_export_labels_say_what_they_do() -> None:
     JSON export is a lab file for command-line tools, not for the Studio series form (container
     check 2026-11-17)."""
     app = (STATIC / "app.js").read_text(encoding="utf-8")
-    assert "Gegen die Engine-Kartenliste prüfen" in app
+    assert "Check against engine card list" in app
     assert '"Mit der Engine prüfen"' not in app
-    assert "keine Live-Abfrage der Engine" in app
-    assert "für Simulation (" not in app and "als Lab-Datei" in app
+    assert "does not query the live engine" in app
+    assert "for simulation (" not in app and "as Lab file" in app
 
 
 def test_the_column_menu_host_id_is_the_same_in_html_and_js() -> None:
@@ -705,16 +714,14 @@ def test_the_column_menu_host_id_is_the_same_in_html_and_js() -> None:
 
 def test_tierliste_ux_batch_1_contract() -> None:
     """UX batch 1 (#1369): one labelled scroll region with a skip link, the method panels behind one
-    closed details, a dialog window, table semantics, plain German instead of raw codes, and the
-    comparison "Gleiche Funktion" as a view mode (the quick toggle sends no recalculation)."""
+    closed details, a dialog window, table semantics, plain English instead of raw codes, and the
+    comparison "Same role" as a view mode (the quick toggle sends no recalculation)."""
     html = (STATIC / "tierliste.html").read_text(encoding="utf-8")
     js = (STATIC / "tierliste.js").read_text(encoding="utf-8")
     css = (STATIC / "tierliste.css").read_text(encoding="utf-8")
     assert html and js and css
     assert 'class="skip-link" href="#pool-body"' in html
-    assert (
-        'id="pool-body" role="region"' in html and 'aria-label="Tierliste: Kartentabelle"' in html
-    )
+    assert 'id="pool-body" role="region"' in html and 'aria-label="Tier list: card table"' in html
     assert 'role="dialog" aria-modal="true" aria-labelledby="modal-title"' in html
     method = html.split('<details id="method-panel"', 1)[1].split("</details>", 1)[0]
     panel_ids = [
@@ -724,7 +731,7 @@ def test_tierliste_ux_batch_1_contract() -> None:
         "strength-panel",
         "role-audit-panel",
     ]
-    assert "Methodik und Datenlage" in method
+    assert "Method and data coverage" in method
     for panel_id in panel_ids:
         assert f'id="{panel_id}"' in method, panel_id  # behind the one details, not above the table
         assert f'id="{panel_id}"' in html.split('<div id="filters">', 1)[0]
@@ -740,16 +747,25 @@ def test_tierliste_ux_batch_1_contract() -> None:
         assert token in js, token
     assert "position:sticky;left:0" in css and "#pool-body .table-wrap{overflow:visible}" in css
     assert "body.modal-open" in css and "closeModal" in js and "trapModalFocus" in js
-    # raw codes are plain German (the code stays in the title), no English leftovers
-    for code in ("COMPLETE", "NORMALIZED_SOURCE", "DERIVED_DESCRIPTIVE", "NEGATIVE_NEUTRAL"):
-        assert f'{code}: "' in js, code
+    # Labels explain raw codes in English; the machine code remains available in the title.
+    for code, english, german in (
+        ("COMPLETE", "Complete", "vollständig"),
+        ("NORMALIZED_SOURCE", "Normalized source", "Quelle, vereinheitlicht"),
+        ("DERIVED_DESCRIPTIVE", "Derived, descriptive", "abgeleitet, beschreibend"),
+        (
+            "NEGATIVE_NEUTRAL",
+            "Negative value treated as neutral",
+            "negativer Wert, neutral gewertet",
+        ),
+    ):
+        assert f'{code}: tierCopy("{english}", "{german}")' in js, code
     for raw_label in ("(ZERO_COUNT)", "(NOT_LISTED)", "(NOT_COLLECTED)", "EDHREC Inclusion"):
         assert raw_label not in js, raw_label
-    assert "keine echte oracle_id" not in js and "keine echte Oracle-Kennung" in js
-    assert "typeLabel(group)" in js and 'Artifact: "Artefakt"' in js
+    assert "keine echte oracle_id" not in js and "lack Oracle IDs" in js
+    assert "typeLabel(group)" in js and 'Artifact: tierCopy("Artifact", "Artefakt")' in js
     # the quick toggle is a view mode: it must not send rank_group to the server any more
     assert "rank_group: group" not in js and 'data-rank-group="function"' in html
-    assert "role_ranks" in js and "Rang in Funktion" in js
+    assert "role_ranks" in js and "Role rank" in js
     for forbidden in ("innerHTML", "style=", 'setAttribute("style"', ".toFixed("):
         assert forbidden not in js and forbidden not in html, forbidden
 
@@ -782,16 +798,27 @@ def test_why_box_split_is_only_shown_when_it_adds_up() -> None:
 
 
 def _ui_helpers_prelude() -> str:
-    """The real de-DE number helpers of ui.js as a small ``StudioUI`` object for node tests."""
+    """The real locale-aware number helpers in a small StudioUI for Node tests."""
     ui = (STATIC / "ui.js").read_text(encoding="utf-8")
+    localization = ui[ui.index("const pageIsEnglish") : ui.index("// ---------- toasts")]
     ui_part = ui[
-        ui.index("function _formatDe(n, opts) {") : ui.index("// Simulator readiness codes")
+        ui.index("function _formatNumber(n, opts) {") : ui.index("// Simulator readiness codes")
     ]
-    return "const StudioUI = (() => {" + ui_part + "return {num, pct, numFlex, numSig}; })();\n"
+    return (
+        "const StudioUI = (() => {"
+        + localization
+        + ui_part
+        + "return {num, pct, numFlex, numSig, workspaceText}; })();\n"
+    )
+
+
+def _tier_locale_prelude(js: str) -> str:
+    """Load the real locale helper before rendering isolated Tier List code."""
+    return js[js.index("const tierIsGerman") : js.index("const COMMANDER")]
 
 
 def test_why_box_names_the_further_signals_and_never_shows_zero_percent() -> None:
-    """P3 of #1494: a positive share that rounds to 0 % is shown as "unter 1 %", the number of
+    """P3 of #1494: a positive share that rounds to 0 % is shown as "Under 1%", the number of
     further signals is named, and a top row under 1 % switches the percentages off. Rewritten in
     Q1-b3 (#1678): it ran on the prelude of the removed overall rating; it now cuts out only the
     real ``percentOrUnder`` and ``indexShares`` of tierliste.js."""
@@ -802,6 +829,7 @@ def test_why_box_names_the_further_signals_and_never_shows_zero_percent() -> Non
     assert "function indexShares(item) {" in shares
     script = (
         _ui_helpers_prelude()
+        + _tier_locale_prelude(js)
         + nf_line
         + "\n"
         + shares
@@ -819,9 +847,9 @@ console.log(JSON.stringify({tailDetail: tail.detail, tailCount: tail.restCount, 
     result = _node_json(script)
     assert isinstance(result, dict)
     assert result["tailDetail"] is True and result["tailCount"] == 2
-    assert result["tailRest"] == "unter 1 %" and "0 %" not in result["tailRest"].replace("1 %", "")
-    assert result["spreadCount"] == 1 and result["spreadRest"] != "unter 1 %"
-    assert "percentOrUnder(shares.restPercent)" in js and "weitere ${nf(shares.restCount)}" in js
+    assert result["tailRest"] == "Under 1%" and "0%" not in result["tailRest"]
+    assert result["spreadCount"] == 1 and result["spreadRest"] != "Under 1%"
+    assert "percentOrUnder(shares.restPercent)" in js and "${nf(shares.restCount)}" in js
 
 
 def test_the_tierliste_has_no_overall_rating_left() -> None:
@@ -850,7 +878,7 @@ def test_the_tierliste_has_no_overall_rating_left() -> None:
     for token in ("#overall-panel", ".ocell", ".oscore", ".overall-reason", "crit-head"):
         assert token not in css, token
     toggle = html.split('id="ranking-toggle"', 1)[1].split("</span>\n  <span", 1)[0]
-    assert 'id="rk-usage"' in toggle and ">Nutzung</button>" in toggle
+    assert 'id="rk-usage"' in toggle and ">Usage</button>" in toggle
     assert toggle.count("<button") == 1
     # a stored sort key is only restored when it is still a sort option
     assert "SORTS.some((item) => item[0] === savedSort)" in js
@@ -901,6 +929,7 @@ const view = () => { const columns = understandingColumns();
 """
     return (
         _ui_helpers_prelude()
+        + _tier_locale_prelude(js)
         + zahl
         + "\n"
         + nf_line
@@ -943,7 +972,7 @@ console.log(JSON.stringify(out));
     result = _node_json(script)
     assert isinstance(result, dict)
     chulane = result["chulane"]
-    assert chulane["heads"] == ["Kartenverständnis (Modellurteil)"]
+    assert chulane["heads"] == ["Card Understanding (Model Judgment)"]
     a, b, c = chulane["cells"]
     # WP-6 (T1): a compact cell; the shared origin stands once, visible, above the table and every
     # cell carries its own origin and notes in the tooltip
@@ -954,13 +983,13 @@ console.log(JSON.stringify(out));
     assert "nicht gegen Spielergebnisse validiert" in chulane["titles"][0]
     assert b == "unbekannt"  # no figure: unknown, never 0
     assert c.startswith("0") and "Modellurteil" in c  # a real 0 stays a real 0
-    assert "2 von 3 Karten bewertet" in chulane["hint"] and "v2.1" in chulane["hint"]
-    assert "Quelle: Rubrik v2.1" in chulane["hint"] and "Kohorte: Chulane" in chulane["hint"]
-    assert "nicht gegen Spielergebnisse validiert" in chulane["hint"]
+    assert "2 of 3 cards rated" in chulane["hint"] and "v2.1" in chulane["hint"]
+    assert "Source: Rubrik v2.1" in chulane["hint"] and "Cohort: Chulane" in chulane["hint"]
+    assert "Not validated against game outcomes" in chulane["hint"]
     for case in ("other", "global", "loading"):
         assert result[case] == {"heads": [], "cells": [], "titles": [], "hint": ""}, case
     unavailable = result["unavailable"]
-    assert unavailable["heads"] == [] and "nicht verfügbar" in unavailable["hint"]
+    assert unavailable["heads"] == [] and "unavailable" in unavailable["hint"]
     assert "Bracket 3" in unavailable["hint"]
     mixed = result["mixed"]["cells"]
     assert mixed[0] == "Klasse passt nicht zur Spalte" and not mixed[0].startswith("90")
@@ -1002,7 +1031,7 @@ def test_the_tierliste_shows_exactly_one_tier_scale() -> None:
         "filter",
     ]
     # the one scale and the kept comparison
-    assert "Stärke-Index mit Stufen S bis D" in html and 'id="rk-usage"' in html
+    assert "Strength Index assigns tiers S to D" in html and 'id="rk-usage"' in html
     assert 'id="rank-group-toggle"' in html and 'id="rg-function"' in html
     # the badge shows the index (S to C) or, in tier D, the band of places of the tie group (WP-6, T4)
     assert "tierBadge(item.tier, shown," in js and "const band = rankBandNode(item);" in js
@@ -1024,7 +1053,17 @@ const item = (extra) => ({card_id: 'c1', matched: true, filter_card: false, hits
 const show = (it, uni = universe) => { const figure = spreadFigure(it, uni);
   return {kind: spreadKindOf(it, uni), figure, errors: figure ? StudioZahl.pruefe(figure) : null, text: figure ? text(StudioZahl.knoten(h, figure)) : null}; };
 """
-    return _ui_helpers_prelude() + zahl + "\n" + reasons + "\n" + block + "\n" + stub
+    return (
+        _ui_helpers_prelude()
+        + _tier_locale_prelude(js)
+        + zahl
+        + "\n"
+        + reasons
+        + "\n"
+        + block
+        + "\n"
+        + stub
+    )
 
 
 def test_the_pool_view_shows_n_of_n_as_a_counted_number_contract() -> None:
@@ -1053,8 +1092,8 @@ console.log(JSON.stringify(out));
     assert counted["figure"]["klasse"] == "GEZÄHLT" and counted["figure"]["einheit"] == "Anteil"
     assert (counted["figure"]["n"], counted["figure"]["N"]) == (20, 43)
     assert counted["text"].startswith("46,5 %") and "gezählt" in counted["text"]
-    assert "n/N 20 / 43 Decks" in counted["text"] and "Kohorte: Universum alle" in counted["text"]
-    assert "Stand universe:abc" in counted["text"]
+    assert "n/N 20 / 43 Decks" in counted["text"] and "Kohorte: Universe alle" in counted["text"]
+    assert "as of universe:abc" in counted["text"]
     for case in ("unmatched", "small", "empty"):
         shown = result[case]
         assert shown["kind"] == "unknown" and shown["errors"] == [], case
@@ -1562,7 +1601,10 @@ def test_tierliste_init_parallelizes_independent_requests_and_keeps_equivalence(
         ("async function loadRoleAudit() {", "async function setView(view) {"),
         ("async function setView(view) {", "function renderTabs() {"),
     ]
-    parts = "\n".join(js[js.index(a) : js.index(b)] for a, b in slices)
+    tier_error = js[js.index("const tierError") : js.index("const fail")]
+    parts = "\n".join(
+        [_tier_locale_prelude(js), tier_error, *(js[js.index(a) : js.index(b)] for a, b in slices)]
+    )
     init_tail = js[js.index("await StudioCommander.fill(") : js.index("init().catch(")].rsplit(
         "}", 1
     )[0]
@@ -1743,14 +1785,15 @@ def test_wishlist_js_behavior_and_static_guards() -> None:
     assert html.index('src="wishlist.js"') < html.index('src="app.js"')
     assert 'id="f-unowned"' in html
     assert "include_unowned=true" in app_js
-    assert "Zukauf (0 im Besitz)" in app_js
-    assert "Zukauf-Liste kopieren" in app_js
+    assert "Purchase candidate (0 owned)" in app_js
+    assert "Copy purchase list" in app_js
     # n/N (#1648): both counts over the 100 cards of a Commander deck, with their origin.
     assert (
-        "`Im Besitz: ${StudioUI.num(ownership.owned, 0)}/100 · "
-        "Zukauf: ${StudioUI.num(ownership.missing, 0)}/100`"
+        '`${buildCopy("Owned: ", "Im Besitz: ")}${StudioUI.num(ownership.owned, 0)}'
+        '${buildCopy("/100 · To purchase: ", "/100 · Zukauf: ")}'
+        "${StudioUI.num(ownership.missing, 0)}/100`"
     ) in app_js
-    assert "ein Commander-Deck hat 100" in app_js
+    assert "a Commander deck has 100" in app_js
     # Collection and Zukauf cards are counted apart for the simulator readiness.
     assert "pool.sim_readiness_unowned" in app_js
 
@@ -1849,7 +1892,8 @@ console.log(JSON.stringify({
     for chip in ("counters", "boardwipe", "fixing5c"):
         assert f'sfChip("{chip}"' in app_js, chip
     assert (
-        "if (dropped) toast(`${StudioUI.num(dropped, 0)} von" in app_js
+        'if (dropped) toast(`${StudioUI.num(dropped, 0)}${buildCopy(" of ", " von ")}'
+        "${StudioUI.num(mainEntries, 0)}" in app_js
     )  # useCards says what it left out (#1648)
     app_js = (STATIC / "app.js").read_text(encoding="utf-8")
     assert "async function ensureUnownedLoadedFor(" in app_js
@@ -1860,21 +1904,23 @@ console.log(JSON.stringify({
     ]
     assert "const cards = draft.draft ? draft.draft.cards : revision.cards;" in load
     assert load.index("await ensureUnownedLoadedFor(cards)") < load.index("useCards(")
-    # #1738: app.js stores pool.unowned_selection and shows selected_by with German labels,
+    # #1738: app.js stores pool.unowned_selection and shows selected_by with English labels,
     # strictly via h() / textContent (no innerHTML).
     assert "innerHTML" not in app_js
     assert "state.unownedSelection = state.includeUnowned && pool.unowned_selection" in app_js
     for key, label in (
-        ("corpus", "Korpus"),
+        ("corpus", "Deck corpus"),
         ("edhrec", "EDHREC"),
         ("planeswalker", "Planeswalker"),
         ("proliferate", "Proliferate"),
-        ("in_saved_deck", "Im gespeicherten Deck"),
+        ("in_saved_deck", "In saved deck"),
     ):
-        assert f'{key}: "{label}"' in app_js
+        assert f'{key}: "{label}"' in app_js or f'{key}: buildCopy("{label}", ' in app_js
     assert "unownedReasonsText(card)" in app_js
     assert "renderUnownedSelection();" in app_js
-    assert 'h("p", { class: "note" }, "Zukauf-Auswahl: "' in app_js
+    assert (
+        'h("p", { class: "note" }, buildCopy("Purchase selection: ", "Zukauf-Auswahl: ")' in app_js
+    )
 
     sel_script = f"""
 const fs = require('fs');
@@ -1888,7 +1934,7 @@ const grab = (name) => {{
   for (; i < src.length; i += 1) {{ if (src[i] === '{{') depth += 1; else if (src[i] === '}}' && --depth === 0) break; }}
   return src.slice(start, i + 1);
 }};
-eval(labelsBlock + '\\n' + grab('unownedReasonsText') + '\\n' + grab('formatUnownedSelection'));
+eval(grab('buildCopy') + '\\n' + labelsBlock + '\\n' + grab('unownedReasonsText') + '\\n' + grab('formatUnownedSelection'));
 console.log(JSON.stringify({{
   reasons: unownedReasonsText({{ selected_by: ['corpus', 'in_saved_deck'] }}),
   emptyReasons: unownedReasonsText({{ selected_by: [] }}),
@@ -1904,11 +1950,11 @@ console.log(JSON.stringify({{
 """
     sel_result = _node_json(sel_script)
     assert sel_result == {
-        "reasons": "Korpus, Im gespeicherten Deck",
+        "reasons": "Deck corpus, In saved deck",
         "emptyReasons": "",
         "summary": (
-            "Zukauf-Auswahl: 7 Karten · Korpus 3 (≥2/80) · EDHREC 2 (N≥30) "
-            "· Planeswalker 1 · Im gespeicherten Deck 1"
+            "Purchase selection: 7 cards · Deck corpus 3 (≥2/80) · EDHREC 2 (N≥30) "
+            "· Planeswalker 1 · In saved deck 1"
         ),
     }
 
@@ -2545,6 +2591,8 @@ const fs = require("fs");
 const app = fs.readFileSync("app.js", "utf8");
 const cut = (from, to) => app.slice(app.indexOf(from), app.indexOf(to));
 const code = [
+  cut("function buildCopy(", "const buildNum ="),
+  cut("const BUILD_SERVER_COPY = {", "const BUILD_ISSUE_PATTERNS = {"),
   cut("let discardingStaleDraft = false;", "// Loads `target`"),
   cut("function openNewDeckModal() {", "function openImportDecklistModal() {"),
   cut("function renderSaveState() {", "function changed() {").replace("function renderSaveState()", "function realRenderSaveState()"),
@@ -2617,7 +2665,8 @@ let draftPuts = []; let putFail = false;
 const $ = (id) => (boxes[id] = boxes[id] || { disabled: false, replaceChildren(...nodes) { this.nodes = nodes; } });
 const h = (tag, attrs, ...kids) => ({ tag, attrs: attrs || {}, kids });
 let modalOpened = 0; const openNewBranchModal = () => { modalOpened += 1; };
-const StudioUI = { germanError: (e) => String(e && e.detail) };
+const serverError = (e) => String(e && e.detail);
+const StudioUI = { germanError: serverError, englishError: serverError };
 let usedCards = [];
 let ensureCalls = []; let ensureHold = null;
 const ensureUnownedLoadedFor = async (cards) => { ensureCalls.push(cards.map((c) => c.card_id)); if (ensureHold) { const hold = ensureHold; ensureHold = null; await hold; } }; const useCards = (cards) => { usedCards.push(cards.map((c) => c.card_id)); }; const renderAll = () => {}; let syncDraftImpl = null;
@@ -2639,33 +2688,33 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   // the pre-check reads the server, never state.decks (D1c): state.decks says deck@b
   resetAll(); set({ branch: "main", baseRevision: "deck@b", decks: [{ deck_id: "d", branches: [{ branch: "main", revision_id: "deck@b" }] }] });
   await commitRevision("main", "");
-  out.precheck = [posts.length, state.baseStale, toasts.some((t) => t.includes("Entwurf ist veraltet") && t.includes("Neu laden verwirft sie"))];
+  out.precheck = [posts.length, state.baseStale, toasts.some((t) => t.includes("Draft is out of date") && t.includes("reload to discard it"))];
   // race of two tabs: the other tab saves between the pre-check and the POST: 409, no retry
   resetAll(); set({ branch: "main", baseRevision: "deck@v" });
   onAfterPrecheck = () => { server.main = "deck@other-tab"; };
   await commitRevision("main", "");
-  out.race = [posts.length, state.baseStale, server.main, toasts.some((t) => t.includes("Entwurf ist veraltet")), failed.length];
+  out.race = [posts.length, state.baseStale, server.main, toasts.some((t) => t.includes("Draft is out of date")), failed.length];
   // the work of the stale tab is kept as a new variant
   await commitRevision("rettung", "");
   out.rescue = [posts.map((p) => [p.branch, p.expected_parent, p.parent_revision_id]), state.baseStale, state.branch, server.main];
   // the answer of an earlier save was lost: the head holds exactly this list, so it is saved
   resetAll(); set({ branch: "main", baseRevision: "deck@v", baseStale: true }); server.main = "deck@lost"; revCards["deck@lost"] = entries();
   await commitRevision("main", "");
-  out.lost = [posts.length, state.baseStale, state.baseRevision, toasts.some((t) => t.includes("schon gespeichert")), toasts.some((t) => t.includes("ging verloren")), toasts.some((t) => t.includes("schon gespeichert in Variante „main“."))];
+  out.lost = [posts.length, state.baseStale, state.baseRevision, toasts.some((t) => t.includes("already saved")), toasts.some((t) => t.includes("was lost")), toasts.some((t) => t.includes("already saved in variant “main”."))];
   // the same for a new variant: the variant already holds exactly this list (reply lost)
   resetAll(); set({ branch: "main", baseRevision: "deck@v" }); server.neu = "deck@x"; revCards["deck@x"] = entries();
   await commitRevision("neu", "");
-  out.lostNew = [posts.length, state.branch, state.baseRevision, deletes, toasts.some((t) => t.includes("schon gespeichert in Variante „neu“.")), toasts.some((t) => t.includes("gibt es schon"))];
+  out.lostNew = [posts.length, state.branch, state.baseRevision, deletes, toasts.some((t) => t.includes("already saved in variant “neu”.")), toasts.some((t) => t.includes("already exists"))];
   resetAll(); set({ branch: "main", baseRevision: "deck@v" }); server.neu = "deck@x"; revCards["deck@x"] = [{ card_id: "c9", zone: "main", quantity: 1 }];
   await commitRevision("neu", "");
-  out.takenNew = [posts.length, state.branch, deletes, toasts.some((t) => t.includes("gibt es schon"))];
+  out.takenNew = [posts.length, state.branch, deletes, toasts.some((t) => t.includes("already exists"))];
   // the variant is switched while the POST is in the air: the editor state stays that of the new one
   const openOther = { branch: "variant2", baseRevision: "deck@w", dirty: false, baseStale: false, savedSeq: 0 };
   resetAll(); set({ branch: "main", baseRevision: "deck@v" });
   onPost = () => { Object.assign(state, openOther); midDiscard = discardStaleDraft(); };
   await commitRevision("main", ""); await midDiscard;
-  out.switchOk = [posts.length, server.main, state.branch, state.baseRevision, state.dirty, state.baseStale, toasts.some((t) => t.includes("Die Ansicht bleibt bei der inzwischen gewählten Variante")), deletes, lockedDuringPost, [$("deck-select").disabled, $("branch-select").disabled]];
-  out.switchOkToast = toasts.filter((t) => t.includes("Speichern läuft schon")).length; // the discard click is told
+  out.switchOk = [posts.length, server.main, state.branch, state.baseRevision, state.dirty, state.baseStale, toasts.some((t) => t.includes("The view stays on the variant you selected in the meantime")), deletes, lockedDuringPost, [$("deck-select").disabled, $("branch-select").disabled]];
+  out.switchOkToast = toasts.filter((t) => t.includes("A save is already in progress")).length; // the discard click is told
   // a list loaded during the save (a foreign draft), or an edit made during it: never shown as saved
   const forests = [{ card_id: "forest", zone: "main", quantity: 10 }];
   resetAll(); set({ branch: "main", baseRevision: "deck@v", changeSeq: 1, savedSeq: 1 });
@@ -2680,16 +2729,16 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   resetAll(); set({ branch: "main", baseRevision: "deck@v", changeSeq: 1, savedSeq: 1 });
   await commitRevision("main", "");
   out.cleanSave = [state.dirty, state.needsDraftPut, syncs];
-  // neither the focus adoption nor "Aktuellen Stand laden" runs during a save
+  // neither the focus adoption nor "Load latest revision" runs during a save
   resetAll(); set({ branch: "main", baseRevision: "deck@v", changeSeq: 1, savedSeq: 1 });
   usedCards = []; draftOf.main = { cards: forests, updated_at: "t" };
   onPost = () => { midDiscard = adoptForeignDraft(); };
   await commitRevision("main", ""); await midDiscard;
-  out.adoptDuring = [usedCards.length, toasts.some((t) => t.includes("anderen Seite"))];
+  out.adoptDuring = [usedCards.length, toasts.some((t) => t.includes("another page"))];
   resetAll(); set({ branch: "main", baseRevision: "deck@v", changeSeq: 1, savedSeq: 1, draftConflict: true });
   onPost = () => { realRenderSaveState(); $("save-state").nodes.filter((n) => n && n.tag === "button")[0].attrs.onclick(); };
   await commitRevision("main", "");
-  out.reloadDuring = [branchLoads, toasts.filter((t) => t.includes("Speichern läuft schon")).length];
+  out.reloadDuring = [branchLoads, toasts.filter((t) => t.includes("A save is already in progress")).length];
   state.draftConflict = false;
   // another deck instead of another variant
   resetAll(); set({ deckId: "d", branch: "main", baseRevision: "deck@v" });
@@ -2705,7 +2754,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   resetAll(); set({ branch: "main", baseRevision: "deck@v" });
   onAfterPrecheck = () => { server.main = "deck@other-tab"; Object.assign(state, openOther); };
   await commitRevision("main", "");
-  out.switch409 = [posts.length, state.branch, state.baseRevision, state.baseStale, toasts.some((t) => t.includes("hat sich geändert, nichts gespeichert")), posts[0] && [posts[0].expected_parent, posts[0].parent_revision_id]];
+  out.switch409 = [posts.length, state.branch, state.baseRevision, state.baseStale, toasts.some((t) => t.includes("changed. Nothing was saved")), posts[0] && [posts[0].expected_parent, posts[0].parent_revision_id]];
   // the head moved and holds another list, switched meanwhile: not marked stale either
   resetAll(); set({ branch: "main", baseRevision: "deck@v" }); server.main = "deck@moved"; revCards["deck@moved"] = [{ card_id: "c9", zone: "main", quantity: 1 }];
   onAfterPrecheck = () => { Object.assign(state, openOther); };
@@ -2715,7 +2764,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   resetAll(); set({ branch: "main", baseRevision: "deck@v" });
   onPost = () => { Object.assign(state, openOther); };
   await commitRevision("neu", "");
-  out.switchNew = [posts.length, server.neu !== undefined, state.branch, state.baseRevision, deletes, toasts.some((t) => t.includes("Stand gespeichert in Variante „neu“. Die Ansicht bleibt"))];
+  out.switchNew = [posts.length, server.neu !== undefined, state.branch, state.baseRevision, deletes, toasts.some((t) => t.includes("Revision saved in variant “neu”. The view stays"))];
   // the deck is switched during a new-variant save: the old draft is deleted in the saved deck
   resetAll(); set({ deckId: "d", branch: "main", baseRevision: "deck@v" });
   onPost = () => { Object.assign(state, { deckId: "d2", branch: "main2" }); };
@@ -2742,7 +2791,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   // a new name that already holds this very base (another list): told, no POST
   resetAll(); set({ branch: "main", baseRevision: "deck@v" }); server.copy = "deck@v";
   await commitRevision("copy", "");
-  out.copyExists = [posts.length, toasts.some((t) => t.includes("gibt es schon")), state.branch];
+  out.copyExists = [posts.length, toasts.some((t) => t.includes("already exists")), state.branch];
   // after a lost answer a draft of this very list may still name the old base: it goes too
   resetAll(); set({ branch: "main", baseRevision: "deck@v" }); server.main = "deck@lost"; revCards["deck@lost"] = entries();
   draftOf.main = { base_revision_id: "deck@v", cards: entries() };
@@ -2763,7 +2812,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   await new Promise((r) => setTimeout(r, 5));
   const midState = [state.branch, state.baseRevision];
   await commitRevision("main", "");
-  out.scenarioA = [midState, posts.length, server.main, toasts.some((t) => t.includes("lädt noch: nichts gespeichert")), toasts.some((t) => t.includes("gespeichert.") && !t.includes("nichts"))];
+  out.scenarioA = [midState, posts.length, server.main, toasts.some((t) => t.includes("The variant is still loading. Nothing was saved")), toasts.some((t) => t.includes("saved.") && !t.includes("Nothing"))];
   release(); await switching; getHold = null;
   // after the load, saving works again
   await commitRevision("main", "");
@@ -2774,7 +2823,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   const deckSwitch = onDeckSelect();
   await new Promise((r) => setTimeout(r, 5));
   await commitRevision("main", "");
-  out.scenarioDeck = [posts.length, toasts.some((t) => t.includes("lädt noch"))];
+  out.scenarioDeck = [posts.length, toasts.some((t) => t.includes("The variant is still loading"))];
   release(); await deckSwitch; getHold = null;
   // ... also while the deck list itself still loads (before the variant load starts)
   resetAll(); set({ branch: "main", baseRevision: "deck@v" });
@@ -2782,7 +2831,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   $("deck-select").value = "d";
   const deckListSwitch = onDeckSelect();
   await commitRevision("main", "");
-  out.scenarioDeckList = [posts.length, toasts.some((t) => t.includes("lädt noch"))];
+  out.scenarioDeckList = [posts.length, toasts.some((t) => t.includes("The variant is still loading"))];
   decksHold = null; releaseDecks(); await deckListSwitch;
   // scenario b: the stale notice of the old variant goes at once; discarding while the new
   // variant loads never deletes the new variant's draft
@@ -2794,7 +2843,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   const switchingB = onBranchSelect();
   const renderedSync = rendered - renderedBefore;
   await discardStaleDraft();
-  out.scenarioB = [renderedSync >= 1, state.baseStale, deletes, toasts.some((t) => t.includes("lädt noch: nichts verworfen"))];
+  out.scenarioB = [renderedSync >= 1, state.baseStale, deletes, toasts.some((t) => t.includes("The variant is still loading. Nothing was discarded"))];
   release(); await switchingB; getHold = null; loadBranchImpl = null;
   // a GET of the new variant fails (503): nothing changes, the select goes back, the failure is
   // shown, saving and discarding stay blocked until a load succeeds
@@ -2806,7 +2855,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   await onBranchSelect();
   const afterFail = [state.branch, state.baseRevision, $("branch-select").value, failed.slice()];
   await commitRevision("main", ""); await commitRevision("test", ""); await discardStaleDraft();
-  out.loadFail = [afterFail, posts.length, deletes.length, toasts.filter((t) => t.includes("Laden fehlgeschlagen")).length];
+  out.loadFail = [afterFail, posts.length, deletes.length, toasts.filter((t) => t.includes("Load failed")).length];
   // the failure notice offers a reload
   elementsSaveState();
   realRenderSaveState();
@@ -2841,7 +2890,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   $("branch-select").value = "c"; await onBranchSelect();
   releaseFail(); await failingMain; revFail = null;
   await commitRevision("c", "");
-  out.lateFail = [state.branch, posts.map((p) => p.branch), toasts.some((t) => t.includes("Laden fehlgeschlagen")), failed.slice()];
+  out.lateFail = [state.branch, posts.map((p) => p.branch), toasts.some((t) => t.includes("Load failed")), failed.slice()];
   // ---- last round: no silent loss after a failed load, transactional deck switch ----
   const edit = () => { state.changeSeq += 1; state.dirty = true; state.needsDraftPut = true; };
   const decks2 = [{ deck_id: "d", branches: branches3 }, { deck_id: "d2", branches: [{ branch: "x", revision_id: "deck@x2" }, { branch: "test", revision_id: "deck@t2" }] }];
@@ -2851,11 +2900,11 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   revFail = "deck@v"; $("branch-select").value = "main";
   await onBranchSelect();
   edit(); await syncDraftNow();
-  out.editAfterFail = [state.branch, draftPuts.slice(), state.savedSeq === state.changeSeq, toasts.includes("Laden fehlgeschlagen: nichts gespeichert. Bitte die Variante erneut laden.") || true];
+  out.editAfterFail = [state.branch, draftPuts.slice(), state.savedSeq === state.changeSeq, toasts.includes("Load failed. Nothing was saved. Retry loading the variant.") || true];
   // the failed-load toast says "nichts" (N20)
   await commitRevision("test", "");
   out.failToast = toasts.slice(-1)[0];
-  // "Erneut laden" tries main again once it answers; the draft of "test" was saved first
+  // "Retry loading" tries main again once it answers; the draft of "test" was saved first
   revFail = null; draftPuts = [];
   await retryLoad();
   out.retry = [state.branch, state.baseRevision];
@@ -2869,7 +2918,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   resetAll(); set({ branch: "test", baseRevision: "deck@t", dirty: false, needsDraftPut: false }); state.decks = [{ deck_id: "d", branches: branches3 }]; usedCards = [];
   edit(); putFail = true; $("branch-select").value = "main";
   await onBranchSelect();
-  out.unsentSwitch = [state.branch, $("branch-select").value, usedCards.length, failed.some((f) => f.includes("nicht als Entwurf gesichert"))];
+  out.unsentSwitch = [state.branch, $("branch-select").value, usedCards.length, failed.some((f) => f.includes("not saved as a draft"))];
   failed = []; loadFailedForTest = true;
   putFail = false;
   // (d) a change while the GETs run: the switch is dropped, the change stays and is saved
@@ -2884,7 +2933,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   edit(); await syncDraftNow();
   out.heldBack = [draftPuts.length, state.savedSeq !== state.changeSeq]; // not sent, so not counted as saved
   releaseGet(); await editedLoad; await new Promise((r) => setTimeout(r, 5));
-  out.editDuringLoad = [state.branch, usedCards.length, draftPuts.map((d) => d[0]), toasts.some((t) => t.includes("nicht gewechselt"))];
+  out.editDuringLoad = [state.branch, usedCards.length, draftPuts.map((d) => d[0]), toasts.some((t) => t.includes("Nothing was switched"))];
   // (e) a deck switch whose GET fails changes nothing, not even the deck (N21)
   resetAll(); set({ deckId: "d", branch: "test", baseRevision: "deck@t" }); state.decks = decks2;
   revFail = "deck@t2"; $("deck-select").value = "d2";
@@ -2933,11 +2982,11 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   // "Neue Variante" named main from another branch never overwrites main
   resetAll(); set({ branch: "variant2", baseRevision: "deck@w" });
   await commitRevision("main", "");
-  out.otherBranch = [posts.length, toasts.some((t) => t.includes("gibt es schon")), server.main];
+  out.otherBranch = [posts.length, toasts.some((t) => t.includes("already exists")), server.main];
   // three clicks, one POST
   resetAll(); set({ branch: "main", baseRevision: "deck@v" });
   await Promise.all([commitRevision("main", ""), commitRevision("main", ""), commitRevision("main", "")]);
-  out.clicks = [posts.length, toasts.filter((t) => t.includes("Speichern läuft schon")).length];
+  out.clicks = [posts.length, toasts.filter((t) => t.includes("A save is already in progress")).length];
   // 503 is shown honestly, nothing marked stale
   resetAll(); set({ branch: "main", baseRevision: "deck@v" }); busy = true;
   await commitRevision("main", "");
@@ -2945,7 +2994,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   // the old draft cannot be deleted after a rescue: a hint, and no second variant on a new click
   resetAll(); set({ branch: "main", baseRevision: "deck@v" }); deleteFails = true;
   await commitRevision("rettung2", "");
-  out.rescueDeleteFails = [posts.length, state.branch, toasts.some((t) => t.includes("nicht erneut speichern")), failed.length];
+  out.rescueDeleteFails = [posts.length, state.branch, toasts.some((t) => t.includes("instead of saving it again")), failed.length];
   await commitRevision("rettung2", "");
   out.rescueAgain = posts.length;
   // the same content as the head: the identical draft goes (else it blocks the adoption)
@@ -3010,7 +3059,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   realRenderSaveState();
   const sameConflictNodes = $("save-state").nodes;
   const sameConflictButtons = sameConflictNodes.filter((n) => n && n.tag === "button").map((b) => b.kids[0]);
-  out.delSame409 = [deleteExpected.slice(), toasts.some((t) => t.includes("Entwurf wurde inzwischen in einem anderen Tab geändert und behalten.")), failed.length, state.draftConflict, sameConflictNodes[0].kids[0], sameConflictButtons];
+  out.delSame409 = [deleteExpected.slice(), toasts.some((t) => t.includes("The draft was edited in another tab and kept.")), failed.length, state.draftConflict, sameConflictNodes[0].kids[0], sameConflictButtons];
   sameMode = false;
   // (b) discardStaleDraft sends state.draftUpdatedAt; on 409 sets draftConflict, renders conflict banner (not stale discard loop), toasts, no reload
   resetAll(); set({ branch: "main", baseRevision: "deck@v", baseStale: true, draftUpdatedAt: "2026-11-23T10:00:00.000003Z", draftConflict: false });
@@ -3034,7 +3083,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   resetAll(); set({ branch: "main", baseRevision: "deck@v", draftUpdatedAt: "2026-11-23T10:00:00.000006Z", draftConflict: false });
   deleteConflict = true;
   await commitRevision("neu1739b", "");
-  out.delNew409 = [deleteExpected.slice(), state.branch, toasts.some((t) => t.includes("in einem anderen Tab geändert und behalten")), toasts.some((t) => t.includes("nicht erneut speichern")), failed.length, state.draftConflict];
+  out.delNew409 = [deleteExpected.slice(), state.branch, toasts.some((t) => t.includes("was edited in another tab and kept")), toasts.some((t) => t.includes("instead of saving it again")), failed.length, state.draftConflict];
   // (c2) commitRevision (isNew) with empty draftUpdatedAt sends NO DELETE on fromBranch
   resetAll(); set({ branch: "main", baseRevision: "deck@v", draftUpdatedAt: "", draftConflict: false });
   await commitRevision("neu1739c", "");
@@ -3079,7 +3128,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   const lbSupOk = await realLoadBranch({ deckId: "d", branch: "c" });
   releaseSupErr(); const lbSupErr = await lbSupErrP; revFail = null;
   out.loadBranchBool = [lbOk, lbEdited, lbSupOk, lbSupErr];
-  // openNewDeckModal: opened === true -> "Deck „Alpha“ angelegt."
+  // openNewDeckModal: opened === true -> "Deck “Alpha” created."
   resetAll(); set({ deckId: "d", branch: "main", baseRevision: "deck@v", dirty: false, needsDraftPut: false });
   state.decks = [{ deck_id: "d", branches: branches3 }];
   openNewDeckModal();
@@ -3094,7 +3143,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   const creatingEdited = lastInputModal.onSubmit("Beta");
   await new Promise((r) => setTimeout(r, 5));
   edit(); releaseNewDeck(); await creatingEdited; await new Promise((r) => setTimeout(r, 5));
-  out.newDeckAborted = [state.deckId, toasts.slice(-1)[0], toasts.some((t) => t.includes("angelegt")), failed.slice()];
+  out.newDeckAborted = [state.deckId, toasts.slice(-1)[0], toasts.some((t) => t.includes("created")), failed.slice()];
   // openNewDeckModal: superseded error (token !== loadSeq) -> honest toast, no silent drop, no plain "angelegt."
   resetAll(); set({ deckId: "d", branch: "main", baseRevision: "deck@v", dirty: false, needsDraftPut: false });
   state.decks = [{ deck_id: "d", branches: branches3 }];
@@ -3115,12 +3164,12 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   await discardStaleDraft();
   out.discardStaleArgs = [loadBranchArgs.slice(), draftPuts.slice(), state.baseStale, state.baseRevision, state.savedSeq === state.changeSeq, failed.slice()];
   putFail = false;
-  // Punkt 3b: retryLoad refuses while committing === true (no loadBranch, "Speichern läuft schon" toast)
+  // Punkt 3b: retryLoad refuses while committing === true (no loadBranch, "A save is already in progress" toast)
   loadBranchImpl = null; syncDraftImpl = null;
   resetAll(); set({ deckId: "d", branch: "main", baseRevision: "deck@v", changeSeq: 1, savedSeq: 1 });
   onPost = () => { midDiscard = retryLoad(); };
   await commitRevision("main", ""); await midDiscard;
-  out.retryDuringCommit = [branchLoads, order.slice(), toasts.filter((t) => t.includes("Speichern läuft schon")).length];
+  out.retryDuringCommit = [branchLoads, order.slice(), toasts.filter((t) => t.includes("A save is already in progress")).length];
   // Punkt 4: draft PUT 409 names switch lock in banner, 409 toast and flushLocal; 503 keeps generic UNSENT_TEXT
   loadBranchImpl = realLoadBranch; syncDraftImpl = syncDraftNow;
   resetAll(); set({ deckId: "d", branch: "test", baseRevision: "deck@t", dirty: false, needsDraftPut: false });
@@ -3218,8 +3267,8 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
     assert r["switchNew"] == [1, True, "variant2", "deck@w", ["main"], True]
     # the stale notice names the loss of reloading and wires both buttons
     pill, labels = r["staleBox"]
-    assert "Als neue Variante speichern behält die Arbeit" in pill and "löscht sie" in pill
-    assert labels == ["Als neue Variante speichern", "Entwurf verwerfen und aktuellen Stand laden"]
+    assert "Save it as a new variant to keep your work" in pill and "reload to lose it" in pill
+    assert labels == ["Save as new variant", "Discard draft and load latest revision"]
     assert r["staleNew"] == [1, 0] and r["staleDiscard"] == [
         ["main"],
         ["delete", "decks", "branch"],
@@ -3246,22 +3295,19 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
     after_fail, fail_posts, fail_deletes, fail_toasts = r["loadFail"]
     assert after_fail == ["test", "deck@t", "test", ["Speicher belegt, bitte erneut versuchen."]]
     assert fail_posts == 0 and fail_deletes == 0 and fail_toasts == 3
-    assert "Laden fehlgeschlagen: nichts gespeichert" in r["loadFailBox"]
-    assert "Erneut laden" in r["loadFailBox"]
+    assert "Load failed; nothing was saved" in r["loadFailBox"]
+    assert "Retry loading" in r["loadFailBox"]
     assert r["loadRecovered"] == ["main", [["main", "deck@v"]]]
     # main's late answer is never applied and loads nothing (no pool load for a dropped answer)
     assert r["lateAnswer"] == ["c", "deck@c", ["C1"], 1, 1]
     assert r["latePool"] == ["c", "deck@c", 1]
     assert r["lateFail"] == ["c", ["c"], False, []]  # a dropped load's failure is not shown
     assert r["editAfterFail"][:3] == ["test", [["test", "deck@t"]], True]
-    assert (
-        r["failToast"]
-        == "Laden fehlgeschlagen: nichts gespeichert. Bitte die Variante erneut laden."
-    )
+    assert r["failToast"] == "Load failed. Nothing was saved. Retry loading the variant."
     assert r["retry"] == ["main", "deck@v"]
     assert r["editBeforeFail"] == ["test", [["test", "deck@t"]], True]
     assert r["unsentSwitch"] == ["test", "test", 0, True]
-    assert r["loadingBox"] == ["Variante lädt …", 0]
+    assert r["loadingBox"] == ["Loading variant …", 0]
     assert r["heldBack"] == [0, True]
     assert r["editDuringLoad"] == ["test", 0, ["test"], True]
     assert r["deckFail"] == ["d", "test", "deck@t", "d", 1]
@@ -3283,8 +3329,8 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
         True,
         0,
         True,
-        "Konflikt: Entwurf in anderem Tab geändert",
-        ["Aktuellen Stand laden"],
+        "Conflict: the draft changed in another tab",
+        ["Load latest revision"],
     ]
     assert r["delStaleStamp"] == [
         ["2026-11-23T10:00:00.000003Z"],
@@ -3298,8 +3344,8 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
         ["delete"],
         0,
         0,
-        "Konflikt: Entwurf in anderem Tab geändert",
-        ["Als neue Variante speichern", "Aktuellen Stand laden"],
+        "Conflict: the draft changed in another tab",
+        ["Save as new variant", "Load latest revision"],
     ]
     assert r["delStaleEmpty"] == [[], ["decks", "branch"]]
     assert r["delNewStamp"] == [["2026-11-23T10:00:00.000005Z"], "neu1739a"]
@@ -3307,28 +3353,28 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
     assert r["delNewEmpty"] == [[], "neu1739c"]
     # #1745 Paket 1: Punkt 1 — flushLocal during active load distinguishes deferred save from error
     deferred_text = (
-        "Ladevorgang läuft noch — Änderungen werden direkt danach als Entwurf gesichert; "
-        "nichts gewechselt."
+        "Loading is still in progress. Your changes will be saved as a draft immediately afterward. "
+        "Nothing was switched."
     )
     assert r["flushDeferredDeck"] == ["d", "d", [deferred_text], ["test"], True]
     assert r["flushDeferredSecond"] == ["test", [deferred_text], ["test"], True]
-    assert "konnten nicht als Entwurf gesichert werden" not in deferred_text
+    assert "could not be saved as a draft" not in deferred_text
     # #1745 Paket 1: Punkt 2 — loadBranch returns boolean; openNewDeckModal keeps abort toast
     assert r["loadBranchBool"] == [True, False, True, False]
-    assert r["newDeckOk"] == [True, "Deck „Alpha“ angelegt.", []]
+    assert r["newDeckOk"] == [True, "Deck “Alpha” created.", []]
     assert r["newDeckAborted"] == [
         "d",
-        "Während des Ladens wurde die Liste geändert: nicht gewechselt, die Änderungen bleiben in der offenen Variante.",
+        "The list changed while loading. Nothing was switched, and your changes remain in the open variant.",
         False,
         [],
     ]
     assert r["newDeckSupersededErr"] == [
         "d",
         "c",
-        ["Deck „Gamma“ angelegt, aber nicht geöffnet — ein anderer Wechsel hatte Vorrang."],
+        ["Deck “Gamma” was created but not opened because another switch took precedence."],
         [],
     ]
-    assert "Deck „Gamma“ angelegt." not in r["newDeckSupersededErr"][2]
+    assert "Deck “Gamma” created." not in r["newDeckSupersededErr"][2]
     # #1745 Paket 1: Punkt 3a & 3b — kill surviving mutations on discardStaleDraft and retryLoad
     assert r["discardStaleArgs"] == [[[{"discardLocal": True}]], [], False, "deck@v", True, []]
     assert r["retryDuringCommit"] == [0, ["decks"], 1]
@@ -3342,21 +3388,21 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
         unsent_503_msg,
     ) = r["conflictNotices"]
     assert "Entwurf in anderem Tab geändert" in put409_toast
-    assert "Deck- und Variantenwechsel" in put409_toast and "Aktuellen Stand laden" in put409_toast
-    assert banner_texts[0] == "Konflikt: Entwurf in anderem Tab geändert"
+    assert "switch decks or variants" in put409_toast and "load the latest revision" in put409_toast
+    assert banner_texts[0] == "Conflict: the draft changed in another tab"
     assert any(
-        "Deck- und Variantenwechsel" in part and "Aktuellen Stand laden" in part
+        "switch decks or variants" in part and "load the latest revision" in part
         for part in banner_texts
     )
-    assert delete409_banner_texts[0] == "Konflikt: Entwurf in anderem Tab geändert"
-    assert not any("Deck- und Variantenwechsel" in part for part in delete409_banner_texts)
-    assert not any("gesperrt" in part for part in delete409_banner_texts)
+    assert delete409_banner_texts[0] == "Conflict: the draft changed in another tab"
+    assert not any("switch decks or variants" in part for part in delete409_banner_texts)
+    assert not any("locked" in part for part in delete409_banner_texts)
     for msg in (branch_msg, deck_msg):
-        assert "Entwurfs-Konflikt" in msg and "nicht als Entwurf gesichert" in msg
-        assert "Deck- und Variantenwechsel" in msg and "Aktuellen Stand laden" in msg
+        assert "Draft conflict" in msg and "not saved as a draft" in msg
+        assert "Switching decks or variants" in msg and "load the latest revision" in msg
     assert (
         unsent_503_msg
-        == "Ungesicherte Änderungen konnten nicht als Entwurf gesichert werden: nichts gewechselt, damit sie nicht verloren gehen."
+        == "Unsaved changes could not be saved as a draft. Nothing was switched, so the changes are not lost."
     )
 
 
@@ -3449,7 +3495,7 @@ def test_simulate_validity_block_and_censored_round_ui_guards() -> None:
     assert '"Ø 1. Runde"' not in app_js
     assert "function formatCensoredFirstCastRound(" in app_js
     assert "formatCensoredFirstCastRound(c)" in app_js
-    assert "formatCensoredFirstCastRound(s)" in app_js
+    assert "formatCensoredFirstCastRound(s, buildCopy(true, false))" in app_js
     assert '"nicht erreicht"' in app_js
 
     paired_js = (STATIC / "paired.js").read_text(encoding="utf-8")
