@@ -372,25 +372,27 @@ def test_corpus_audit_js_shows_n_of_n_and_unknown_never_zero() -> None:
         "})()"
     )
     ok = out["ok"]  # type: ignore[index]
-    assert "Von 6 gezählten, an Chulane gebundenen Quelldecks haben 4 einen Befund, 1 sind" in ok
     assert (
-        "Nicht mitgezählt: 2 Quelldecks mit anderer Bindung (anderer Commander oder "
-        "Commander-Paar, auch mit Chulane), 1 nicht gebunden "
-        "(von 9 gezählten Quelldecks des Stores)." in ok
+        "Of 6 counted source decks bound to Chulane: 4 with a finding, 1 not fully measurable" in ok
     )
-    assert "im ganzen Korpus" not in ok
-    assert "nicht 100 Karten: 1 von 6" in ok
-    assert "Karte nicht legal (auch Spielstein-Zeilen): 1 von 6, 1 nicht messbar" in ok
-    assert "NAME source:edhrec|3|davon 2 von 3 mit Befund|0" in ok
-    assert "ohne Angabe (unbekannt)|2|davon mindestens 0 von 2 mit Befund|1" in ok
-    assert "NAME bracket:3" in ok and "davon 1 von 2 mit Befund" in ok
-    assert "ohne Angabe (unbekannt)" in ok  # a deck without a value is its own row
-    assert "Stand der Kartenfakten (jüngster Abruf): 2026-11-10 (9 Tage alt)." in ok
+    assert (
+        "Not included: 2 source decks bound to another commander or commander pair "
+        "(including pairs with Chulane), and 1 unbound (of 9 counted source decks in the store)."
+        in ok
+    )
+    assert "in the entire corpus" not in ok
+    assert "deck does not have 100 cards: 1 of 6" in ok
+    assert "card not legal (including token entries): 1 of 6, 1 not measurable" in ok
+    assert "NAME source:edhrec|3|of which 2 of 3 with a finding|0" in ok
+    assert "not specified (unknown)|2|of which at least 0 of 2 with a finding|1" in ok
+    assert "NAME bracket:3" in ok and "of which 1 of 2 with a finding" in ok
+    assert "not specified (unknown)" in ok  # a deck without a value is its own row
+    assert "Card facts as of latest fetch: 2026-11-10 (9 days old)." in ok
     assert "low" not in json.dumps(out) and "subhead" not in json.dumps(out)
-    assert "Decks mit Befund bleiben in jeder Zahl oben mitgezählt" in ok
+    assert "decks with findings remain included in all counts above" in ok
     assert out["other"] is None  # type: ignore[index]  # another commander: slot untouched
-    assert "Stand der Kartenfakten: unbekannt." in out["undated"]  # type: ignore[index]
-    assert "unbekannt (Antwort nicht lesbar)" in out["bad"]  # type: ignore[index]
+    assert "Card facts as of: unknown." in out["undated"]  # type: ignore[index]
+    assert "unknown (unreadable response)" in out["bad"]  # type: ignore[index]
 
 
 def test_corpus_audit_js_names_a_failed_load_as_unknown_and_retries() -> None:
@@ -405,14 +407,14 @@ def test_corpus_audit_js_names_a_failed_load_as_unknown_and_retries() -> None:
         " return {first: first.text(), second: second.text(), calls};"
         "})()"
     )
-    assert "unbekannt (nicht geladen)" in out["first"]  # type: ignore[index]
-    assert "Von 6 gezählten, an Chulane gebundenen Quelldecks" in out["second"]  # type: ignore[index]
+    assert "unknown (could not load)" in out["first"]  # type: ignore[index]
+    assert "Of 6 counted source decks bound to Chulane" in out["second"]  # type: ignore[index]
     assert out["calls"] == 2  # type: ignore[index]
 
 
 def test_corpus_audit_js_keeps_unknown_apart_from_without_finding_and_never_zero() -> None:
     """Mutation-proof core (#1642 review P2): distinct values for unbekannt and ohne_befund, a
-    group row with unbekannt 3, missing/null counters shown as "unbekannt", N=0 not "0 von 0"."""
+    group row with unbekannt 3, missing/null counters shown as "unbekannt", N=0 not "0 of 0"."""
     out = _audit_js(
         "(async () => {"
         " const base = {schema: 'studio-corpus-audit-1', by_reason: {}, variant: {},"
@@ -433,23 +435,24 @@ def test_corpus_audit_js_keeps_unknown_apart_from_without_finding_and_never_zero
         "})()"
     )
     split = out["split"]  # type: ignore[index]
-    assert (
-        "haben 3 einen Befund, 2 sind nicht vollständig messbar (unbekannt), 1 ohne Befund."
-        in split
-    )
-    assert "NAME source:edhrec|4|davon mindestens 1 von 4 mit Befund|3" in split
+    assert "3 with a finding, 2 not fully measurable (unknown), and 1 without a finding." in split
+    assert "NAME source:edhrec|4|of which at least 1 of 4 with a finding|3" in split
     missing = out["missing"]  # type: ignore[index]
-    assert "haben 3 einen Befund, unbekannt sind nicht vollständig messbar" in missing
-    assert "NAME bracket:2|5|davon mindestens 2 von 5 mit Befund|unbekannt" in missing
+    assert "3 with a finding, unknown not fully measurable" in missing
+    assert "NAME bracket:2|5|of which at least 2 of 5 with a finding|unknown" in missing
     empty = out["empty"]  # type: ignore[index]
-    assert "nicht 100 Karten: unbekannt" in empty
+    assert "deck does not have 100 cards: unknown" in empty
     assert (
-        "Formale Befunde der gezählten, an Chulane gebundenen Quelldecks: unbekannt "
-        "(keine gezählten Quelldecks)." in empty
+        "Formal findings for counted Chulane source decks: unknown (no counted source decks)."
+        in empty
     )
-    assert "Von 0" not in empty and "0 einen Befund" not in empty and "0 ohne Befund" not in empty
-    assert "0 von 0" not in empty
-    assert "Keine Gruppen: unbekannt." in empty
+    assert (
+        "Of 0" not in empty
+        and "0 with a finding" not in empty
+        and "0 without a finding" not in empty
+    )
+    assert "0 of 0" not in empty
+    assert "No groups: unknown." in empty
 
 
 def test_corpus_audit_js_catches_a_broken_answer_and_loads_again() -> None:
@@ -465,7 +468,7 @@ def test_corpus_audit_js_catches_a_broken_answer_and_loads_again() -> None:
         " return {first: first.text(), second: second.text(), calls};"
         "})()"
     )
-    assert "unbekannt (nicht geladen). Beim nächsten Öffnen wird neu geladen." in out["first"]  # type: ignore[index]
-    assert "wird geladen" not in out["first"]  # type: ignore[index]
-    assert "Von 6 gezählten, an Chulane gebundenen Quelldecks" in out["second"]  # type: ignore[index]
+    assert "unknown (could not load). Reopen to retry." in out["first"]  # type: ignore[index]
+    assert "Loading" not in out["first"]  # type: ignore[index]
+    assert "Of 6 counted source decks bound to Chulane" in out["second"]  # type: ignore[index]
     assert out["calls"] == 2  # type: ignore[index]  # loaded again once, then kept
