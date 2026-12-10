@@ -1,37 +1,39 @@
 ---
 name: piv-review-pr
-description: Full pull-request review — fetch the PR, run the project's validation, review the diff with fresh eyes (dispatching the code-reviewer agent), categorize issues by severity, post the review to GitHub (approve / request-changes / comment), and save a report. The agentic gate that runs on an open PR before a human approves. Use after piv-create-pr.
+description: Full pull-request review — fetch the PR, run the project's validation, review the diff with fresh eyes (dispatching the code-reviewer agent), categorize issues by severity, post the review to GitHub (approve / request-changes / comment), and save a report. Use after piv-create-pr for independent, exact-head review evidence before protected integration.
 argument-hint: "<pr-number | pr-url | branch> [--approve | --request-changes]"
 ---
 
-# Review PR: The Agentic Gate Before the Human
+# Review PR: Independent Exact-Head Evidence
 
 **Input**: $ARGUMENTS
 
 The point of this skill is **fresh eyes**: it reviews the PR in a clean context — *not* the context that wrote
 the code — and can hand the deep analysis to the **`code-reviewer` agent**, which is the whole reason the review
-catches what the author's own context rationalizes away. It posts its verdict on the PR, then a **human** makes
-the final call.
+catches what the author's own context rationalizes away. Record the verdict on the reviewed head, then return
+it to the owning session. An Owner decision is required only where repo policy or the active contract requires it.
 
 ## Phase 1 — Fetch the PR
 
 Resolve the input to a PR number (a number, a URL, or a branch via
-`gh pr list --head <branch> --json number -q '.[0].number'`). Then:
+`gh pr list --head <branch> --json number -q '.[0].number'`). Capture the full source lock first:
 
 ```bash
-gh pr view {N} --json number,title,body,author,headRefName,baseRefName,state,additions,deletions,changedFiles,files
-gh pr diff {N}
-gh pr checkout {N}
+gh pr view {N} --json number,title,body,author,headRefName,headRefOid,baseRefName,baseRefOid,state,isDraft,additions,deletions,changedFiles,files
 ```
 
-State guard: `MERGED`/`CLOSED` → stop ("nothing to review"); `DRAFT` → review direction, don't approve/block.
+Before checkout, stop on `MERGED` or `CLOSED`. An open draft (`isDraft: true`) may receive scoped findings,
+not a formal GitHub approval. Use an isolated review checkout, never another writer's worktree. Read the diff and
+check out the captured candidate under that workstream's Git rules; compare `git rev-parse HEAD` to the captured
+`headRefOid` and verify the captured target before attributing any tests or review verdict. If either moved,
+re-establish the source lock, do not use evidence from the wrong revision.
 
 ## Phase 2 — Load the context (so you review against the right bar)
 
-- **`CLAUDE.md`** + any `.claude/references/` — the project's standards are the review rubric.
+- **`AGENTS.md`**, the active workstream contract, and relevant `CLAUDE.md` / `.claude/references/` guidance are the review rubric.
 - **The implementation report** (if `piv-implement` wrote one — `.claude/reports/*{branch}*`) + its plan: read the
-  **documented deviations**. A documented deviation is an *intentional decision*, **not** an issue — only flag
-  *undocumented* divergences. (No report? Review normally and note its absence.)
+  **documented deviations**. Judge each deviation against the acceptance criteria and applicable authority; recording it
+  is not permission for a broken invariant. (No report? Review normally and note its absence.)
 - The PR's own intent (title/body): what problem it claims to solve.
 
 ## Phase 3 — Run validation
@@ -67,7 +69,8 @@ Acknowledge what's done well, too — review is constructive, not just a defect 
 ## Phase 6 — Post to GitHub + save the report
 
 Write the report to `.claude/code-reviews/pr-{N}-review.md` (summary · issues by severity with `file:line` + fix ·
-validation table · what's good · recommendation). Then post it:
+validation table · what's good · recommendation). Before posting a verdict, re-read `headRefOid`, `baseRefOid`, `state` and `isDraft`.
+Do not publish an approval for a moved head, newly unverified target or closed/draft PR. Post only through the authorized review/comment path:
 
 ```bash
 # approve
