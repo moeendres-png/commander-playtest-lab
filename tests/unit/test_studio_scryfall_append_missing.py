@@ -356,3 +356,94 @@ def test_second_insert_failure_rolls_back_first_card_and_source(tmp_path: Path) 
         catalog.import_scryfall_oracle(store, path, append_missing=True)
     assert _stored_tables(store) == before
     assert not store.connection.in_transaction
+
+
+@pytest.mark.parametrize(
+    "bad_fields",
+    [
+        {"oracle_text": 123},
+        {"mana_cost": ["{1}"]},
+        {"card_faces": {"oracle_text": "Not a face list."}},
+        {"card_faces": [{"oracle_text": "First face."}, None]},
+        {"oracle_text": None, "card_faces": [{"oracle_text": 123}]},
+        {"card_faces": [{"oracle_text": False}]},
+        {"card_faces": [{"mana_cost": {"colored": "G"}}]},
+        {"keywords": ["Flying", 123]},
+        {"keywords": "Flying"},
+    ],
+)
+def test_invalid_optional_oracle_fields_reject_entire_subset(
+    tmp_path: Path, bad_fields: dict[str, object]
+) -> None:
+    store = StudioStore.in_memory()
+    _seed(store, tmp_path)
+    before = _stored_tables(store)
+    subset = _write(
+        tmp_path / "mixed.jsonl.gz",
+        _card(NEW, 503, "Valid new Oracle row"),
+        _card(str(UUID(int=105)), 505, "Malformed Oracle row", **bad_fields),
+    )
+    with pytest.raises(ValueError, match="expected a normalized Oracle card at line 2"):
+        catalog.import_scryfall_oracle(store, subset, append_missing=True)
+    assert _stored_tables(store) == before
+    assert not store.connection.in_transaction
+
+
+def test_cli_rejects_malformed_face_and_accepts_corrected_retry_idempotently(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data = tmp_path / "store"
+    store = StudioStore.open(data)
+    _seed(store, tmp_path)
+    before = _stored_tables(store)
+    store.close()
+
+    subset = tmp_path / "face.jsonl"
+    face = _card(
+        NEW,
+        503,
+        "Fixture Front // Fixture Back",
+        layout="transform",
+        type_line="Creature — Bear // Creature — Bear",
+        oracle_text=None,
+        mana_cost="",
+        keywords=["Flying"],
+        card_faces=[{"oracle_text": 123, "mana_cost": "{1}{G}"}, {"mana_cost": ""}],
+    )
+    _write(subset, face)
+    args = ["--data", str(data), "import-scryfall", str(subset), "--append-missing"]
+    with pytest.raises(SystemExit, match="expected a normalized Oracle card at line 1"):
+        main(args)
+    store = StudioStore.open(data)
+    assert _stored_tables(store) == before
+    store.close()
+
+    _write(
+        subset,
+        {
+            **face,
+            "card_faces": [
+                {"oracle_text": "Flying", "mana_cost": "{1}{G}"},
+                {"oracle_text": "", "mana_cost": None},
+            ],
+        },
+    )
+    assert main(args) == 0
+    assert json.loads(capsys.readouterr().out)["inserted"] == 1
+    store = StudioStore.open(data)
+    after = _stored_tables(store)
+    row = store.connection.execute(
+        "SELECT oracle_text, mana_cost, keywords FROM scryfall_card WHERE oracle_id = ?", (NEW,)
+    ).fetchone()
+    assert tuple(row) == ("Flying\n//\n", "{1}{G}", '["Flying"]')
+    assert set(before["source"]) < set(after["source"])
+    assert len(after["source"]) == len(before["source"]) + 1
+    assert len(after["scryfall_card"]) == len(before["scryfall_card"]) + 1
+    store.close()
+
+    assert main(args) == 0
+    rerun = json.loads(capsys.readouterr().out)
+    assert (rerun["inserted"], rerun["skipped_existing"]) == (0, 1)
+    store = StudioStore.open(data)
+    assert _stored_tables(store) == after
+    store.close()
