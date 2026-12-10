@@ -150,7 +150,7 @@ const state = {
   strength: { meta: null, settings: null, profiles: [], counted: [], result: null, map: null, ticket: 0, tiers: new Set(), selectedProfile: "", good: null, note: "", draft: { fields: {}, name: "" }, status: "loading" },
   understandingV4: { status: "idle", bracket: null, ticket: 0, result: null, figures: new Map(), stage2: null, stage2Status: "idle" },
   understandingMode: "v4", bwsSubtab: "bws", bwsBucket: "all", bwsScope: "all",
-  deckCards: new Map(), deckLoaded: false, deckLoadTicket: 0, deckRoles: {}, pool: new Map(), ticket: 0, need: "", sortKey: "strength", sortDir: -1, shown: 150,
+  deckCards: new Map(), deckLoaded: false, deckLoadStatus: null, deckLoadTicket: 0, deckRoles: {}, pool: new Map(), ticket: 0, need: "", sortKey: "strength", sortDir: -1, shown: 150,
   roleAudit: null,
   cohortShapes: [], roleGapOnly: false,
   preset: "detail", funcMode: false, lastFocus: null, lastFocusCard: "",
@@ -1044,12 +1044,30 @@ function resetFilters() {
   render(false);
 }
 
+const DRAFT_LOADING = "Loading draft…";
+const DRAFT_LOAD_FAILED = "Draft could not be loaded.";
 function render(keepScroll = true) {
   if (!state.data) return;
   hideRowPreview();
   const body = $("pool-body");
+  const needsDraft = state.view === "deck" || state.tab === "bws" || state.roleGapOnly;
+  if (needsDraft && state.deckLoadStatus === "loading") {
+    // Retain the old layout and scroll range without presenting its draft as the new selection.
+    body.setAttribute("aria-busy", "true");
+    body.style.visibility = "hidden";
+    $("count").textContent = DRAFT_LOADING;
+    return;
+  }
+  body.removeAttribute("aria-busy");
+  body.style.visibility = "";
   const top = body.scrollTop, left = body.scrollLeft;
   body.replaceChildren();
+  if (needsDraft && state.deckLoadStatus === "error") {
+    $("count").textContent = DRAFT_LOAD_FAILED;
+    body.append(h("div", { class: "empty-note" },
+      h("button", { type: "button", onclick: () => loadDeck().catch(fail) }, "Retry draft")));
+    return;
+  }
   const slotComparison = state.tab === "bws" && typeof StudioTierlisteV4 !== "undefined";
   $("filters").classList.toggle("slot-comparison", slotComparison);
   $("tier-bar").classList.toggle("slot-comparison", slotComparison);
@@ -1147,7 +1165,7 @@ function renderNotice() {
   const status = summary.layer_status;
   const inDeckCount = state.data.cards.filter((card) => state.deckCards.has(card.card_id)).length;
   const viewSummary = state.view === "deck"
-    ? `${nf(inDeckCount)} im Deck von ${nf(summary.cards)} legalen Karten. `
+    ? `${state.deckLoadStatus === "loading" ? DRAFT_LOADING : state.deckLoadStatus === "error" ? DRAFT_LOAD_FAILED : `${nf(inDeckCount)} im Deck von ${nf(summary.cards)} legalen Karten.`} `
     : `Kartenpool dieser Ansicht: ${nf(summary.cards)} Karten. `;
   $("notice").replaceChildren(
     h("details", { id: "tier-explain", class: "explain", title: `${policy.version}: ${policy.rule}` },
@@ -2202,22 +2220,36 @@ async function loadDeck() {
   const branch = deck && deck.branches.find((entry) => entry.branch === $("branch-select").value);
   state.deckCards = new Map();
   state.deckLoaded = false;
+  state.deckLoadStatus = branch ? "loading" : null;
   state.deckRoles = {};
-  // Do not leave mutation controls from the previous draft active while this one loads.
+  // Block stale deck actions without collapsing draft-dependent content during a pending read.
+  if (state.data) renderNotice();
   render();
   state.refreshModalDeckAction?.();
   if (branch) {
-    // The working list (draft) wins over the saved state: it is what the builder shows.
-    const [revision, draft] = await Promise.all([
-      api(`/api/revisions/${encodeURIComponent(branch.revision_id)}`),
-      api(`/api/decks/${encodeURIComponent(deck.deck_id)}/branches/${encodeURIComponent(branch.branch)}/draft`),
-    ]);
-    if (ticket !== state.deckLoadTicket) return;
-    for (const entry of (draft.draft ? draft.draft.cards : revision.cards)) if (entry.zone !== "commander") state.deckCards.set(entry.card_id, entry.quantity);
-    state.deckRoles = revision.roles || {};
-    state.deckLoaded = true;
-    StudioUI.remember(`studio.builder.${COMMANDER}.deck`, deck.deck_id);
-    StudioUI.remember(`studio.builder.${COMMANDER}.branch`, branch.branch);
+    try {
+      // The working list (draft) wins over the saved state: it is what the builder shows.
+      const [revision, draft] = await Promise.all([
+        api(`/api/revisions/${encodeURIComponent(branch.revision_id)}`),
+        api(`/api/decks/${encodeURIComponent(deck.deck_id)}/branches/${encodeURIComponent(branch.branch)}/draft`),
+      ]);
+      if (ticket !== state.deckLoadTicket) return;
+      const cards = new Map();
+      for (const entry of (draft.draft ? draft.draft.cards : revision.cards)) if (entry.zone !== "commander") cards.set(entry.card_id, entry.quantity);
+      state.deckCards = cards;
+      state.deckRoles = revision.roles || {};
+      state.deckLoaded = true;
+      state.deckLoadStatus = null;
+      StudioUI.remember(`studio.builder.${COMMANDER}.deck`, deck.deck_id);
+      StudioUI.remember(`studio.builder.${COMMANDER}.branch`, branch.branch);
+    } catch (error) {
+      if (ticket !== state.deckLoadTicket) return;
+      state.deckLoadStatus = "error";
+      if (state.data) renderNotice();
+      render();
+      state.refreshModalDeckAction?.();
+      throw error;
+    }
   }
   if (state.data) renderNotice();
   render();
