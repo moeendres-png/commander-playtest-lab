@@ -11,6 +11,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+
 from tests.unit.test_play_animation_pipeline_1937 import _drive
 
 ROOT = Path(__file__).resolve().parents[2]
