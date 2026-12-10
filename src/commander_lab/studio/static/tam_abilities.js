@@ -31,6 +31,7 @@ const StudioTamAbilities = (() => {
     if (session.canOpen()) {
       session.discovery?.recheck();
       session.shortlist?.recheck();
+      session.updateVariantLabel();
       return true;
     }
     const hadFocus = session.panel.contains(document.activeElement);
@@ -150,6 +151,7 @@ const StudioTamAbilities = (() => {
         if (!finderLive()) return;
         draftStatus.textContent = copy(`${name} added to this draft. No revision saved.`,
           `${name} zum Entwurf hinzugefügt. Kein Stand gespeichert.`);
+        updateVariantLabel();
         if (activeView === "discovery") discovery?.refresh();
       },
     }) : null;
@@ -193,22 +195,35 @@ const StudioTamAbilities = (() => {
         tabButtons[index].focus();
       });
     }
-    const panel = h("section", {role: "dialog", "aria-modal": "true", "aria-labelledby": title.id},
-      title, h("div", {class: "actions"}, close, shortlist?.opener), tabs, draftStatus, shortlist?.section,
-      abilities, discovery?.panel);
-    box.className = "plain";
+    const variantLabel = h("p", {class: "tam-variant muted", hidden: true});
+    const abilityShortlistSlot = h("div", {class: "tam-shortlist-slot"}, shortlist?.section);
+    const panel = h("section", {class: "tam-finder-shell", role: "dialog", "aria-modal": "true", "aria-labelledby": title.id},
+      h("header", {class: "tam-finder-head"},
+        h("div", {}, title, variantLabel), h("div", {class: "tam-finder-actions"}, shortlist?.opener, close)),
+      tabs, draftStatus, abilityShortlistSlot, abilities, discovery?.panel);
+    box.className = discovery ? "plain tam-finder-box" : "plain";
     box.replaceChildren(panel);
     modal.hidden = false;
-    const session = {panel, trigger, modal, closeModal, canOpen, focusAfterRevocation, shortlist, discovery};
+    function updateVariantLabel() {
+      const current = shortlistScope?.();
+      variantLabel.hidden = !current;
+      variantLabel.textContent = current ? copy(
+        `Variant: ${current.branch}${current.draft_stamp ? " · Editing a draft" : ""}`,
+        `Variante: ${current.branch}${current.draft_stamp ? " · Entwurf in Bearbeitung" : ""}`) : "";
+    }
+    const session = {panel, trigger, modal, closeModal, canOpen, focusAfterRevocation,
+      shortlist, discovery, updateVariantLabel};
     active = session;
 
     function selectView(view, focusContent = false) {
       if (!recheckScope(session)) return;
       if (activeView !== view) shortlist?.close();
       activeView = view;
-      title.textContent = view === "discovery" ? copy("Discover cards for Tam", "Karten für Tam entdecken")
+      title.textContent = view === "discovery" ? copy("Tam card picker", "Tams Kartenauswahl")
         : copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden");
       if (discovery) {
+        const slot = view === "discovery" ? discovery.shortlistSlot : abilityShortlistSlot;
+        if (shortlist.section.parentElement !== slot) slot.append(shortlist.section);
         abilities.hidden = view !== "abilities";
         discovery.panel.hidden = view !== "discovery";
         tabButtons.forEach((tab, index) => {
