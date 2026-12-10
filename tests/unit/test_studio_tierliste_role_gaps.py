@@ -18,8 +18,8 @@ def test_tierliste_js_renders_role_gaps_and_filter_chip() -> None:
         "roleGapLine",
         "role-gap-line",
         "chip-role-gap",
-        "Schließt offenen Deck-Bedarf",
-        "Offener Bedarf (Deck vs. Korpus",
+        "Fills a deck role gap",
+        "Role gaps (deck vs. corpus",
         "/api/cohorts?commander=",
     ):
         assert token in js, f"tierliste.js missing {token}"
