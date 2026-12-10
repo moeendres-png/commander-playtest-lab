@@ -333,3 +333,205 @@ def test_terminal_paging_keeps_focus_when_disabled_buttons_blur() -> None:
         "in-dialog focus moved",
         "outside focus moved",
     ]
+
+
+def test_launcher_uses_loaded_variant_and_working_draft(tmp_path: Path) -> None:
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is not available")
+
+    folder = tmp_path / "store"
+    other = "Chulane, Teller of Tales"
+    names = {TAM_COMMANDER_NAME: "tam-fixture", other: "other-fixture"}
+    store = StudioStore.open(folder)
+    try:
+        db = store.connection
+        db.execute(
+            "INSERT INTO source(source_id, data_class, title, sha256, imported_at) "
+            "VALUES ('synthetic', 'NORMALIZED_SOURCE', 'synthetic', 'x', '2026-01-01')"
+        )
+        for name, card_id in names.items():
+            db.execute(
+                "INSERT INTO card(card_id, oracle_name, color_identity, type_line, "
+                "commander_legal, source_id) VALUES (?, ?, 'WUBRG', ?, 1, 'synthetic')",
+                (card_id, name, CREATURE),
+            )
+            db.execute(
+                "INSERT INTO inventory(card_id, observed, owned_lower_bound, reserved, "
+                "available_lower_bound, quantity_exact, source_id) "
+                "VALUES (?, 1, 1, 0, 1, 1, 'synthetic')",
+                (card_id,),
+            )
+        db.commit()
+    finally:
+        store.close()
+
+    tam = {"card_id": names[TAM_COMMANDER_NAME], "quantity": 1, "zone": "commander"}
+    non_tam = {"card_id": names[other], "quantity": 1, "zone": "commander"}
+    scenarios = []
+    with _client(folder) as client:
+        client.headers.update({"X-Studio": "1"})
+        created = client.post(
+            "/api/decks",
+            json={"name": "Synthetic branches", "commander_card_ids": [tam["card_id"]]},
+        )
+        assert created.status_code == 200
+        deck_id, main = (created.json()[field] for field in ("deck_id", "revision_id"))
+        deck_path = f"/api/decks/{deck_id}"
+        main_draft = f"{deck_path}/branches/main/draft"
+        revisions = {}
+
+        def capture(label, branch, revision_id):
+            decks = client.get("/api/decks").json()
+            deck = next(row for row in decks if row["deck_id"] == deck_id)
+            if revision_id not in revisions:
+                revisions[revision_id] = client.get(f"/api/revisions/{revision_id}").json()
+            draft = client.get(f"{deck_path}/branches/{branch}/draft").json()
+            scenarios.append(
+                dict(
+                    label=label,
+                    deck=deck,
+                    branch=branch,
+                    revision=revisions[revision_id],
+                    draft=draft,
+                )
+            )
+
+        capture("main only", "main", main)
+        created_variant = client.post(
+            f"{deck_path}/revisions",
+            json={
+                "cards": [non_tam],
+                "branch": "other-commander",
+                "parent_revision_id": main,
+                "expected_parent": None,
+            },
+        )
+        assert created_variant.status_code == 200
+        variant = created_variant.json()["revision_id"]
+        capture("main with other branch", "main", main)
+        capture("non-Tam branch", "other-commander", variant)
+        assert scenarios[1]["deck"]["commanders"] == [other, TAM_COMMANDER_NAME]
+        assert scenarios[1]["revision"]["cards"] == [tam]
+        assert scenarios[1]["draft"] == {"draft": None}
+
+        for label, cards, base in (
+            ("Tam working draft", [tam], main),
+            ("non-Tam draft", [non_tam], main),
+            ("mixed draft", [tam, non_tam], main),
+            ("no commander in draft", [], main),
+            ("two copies of Tam", [tam | {"quantity": 2}], main),
+            ("stale Tam draft", [tam], variant),
+        ):
+            response = client.put(main_draft, json={"cards": cards, "base_revision_id": base})
+            assert response.status_code == 200
+            capture(label, "main", main)
+            assert scenarios[-1]["draft"]["draft"]["cards"] == cards
+
+    # Load real API payloads through BUILD's production loader and list renderer.
+    # Only unrelated view callbacks and the DOM are stubbed; click the actual launcher.
+    script = r"""
+        const fs = require("node:fs"), vm = require("node:vm");
+        const [dir, data] = process.argv.slice(1);
+        const {scenarios, names, tam} = JSON.parse(data);
+        const app = fs.readFileSync(dir + "/app.js", "utf8").replace(/\nstart\(\);\s*$/, "");
+        const finder = fs.readFileSync(dir + "/tam_abilities.js", "utf8");
+        const results = [];
+        async function run(s, workspace = tam) {
+          let requests = 0, draft = s.draft;
+          const modal = {hidden:true};
+          const box = {replaceChildren(){}};
+          const element = () => ({nodeType:1,children:[], append(...children){this.children.push(...children)},
+            setAttribute(key, value){this[key]=value}, replaceChildren(...children){this.children=children},
+            addEventListener(key, fn){this[key]=fn}, focus(){}, isConnected:true});
+          const document = { body:element(), createElement:element,
+            createTextNode(value){return {nodeType:3, value}}, addEventListener(){},
+            getElementById(id){return id === "modal" ? modal : box} };
+          const api = async path => {
+            if (path === "/api/revisions/" + encodeURIComponent(s.revision.revision_id)) return s.revision;
+            if (path === "/api/decks/" + s.deck.deck_id + "/branches/" + s.branch + "/draft") return draft;
+            if (path.includes("/play-notes?")) return [];
+            if (path.startsWith("/api/tam/planeswalker-abilities?")) {
+              requests++;
+              return {status:"unavailable",rows:[]};
+            }
+            throw Error("unexpected request: " + path);
+          };
+          const fetchForeignDraft = () => { draft = scenarios.find(x=>x.label==="mixed draft").draft; };
+          const ctx = {StudioCommander:{current:workspace}, StudioUI:{request:api, recall:()=>""},
+            document, window:{addEventListener(){}}, URLSearchParams, s, names, workspace, fetchForeignDraft};
+          const view = vm.runInNewContext(finder + "\n" + app + `
+            async () => {
+              renderSaveState = rememberVariant = renderDeckSelects = renderAll = renderDeck = () => {};
+              renderReplaceCardHint = renderPlayNotesBox = () => null;
+              ensureUnownedLoadedFor = async () => {};
+              syncDraft = async () => {};
+              state.decks = [s.deck];
+              // Exactly how applyPool derives the commander IDs from the workspace.
+              state.commanderIds = [names[workspace]];
+              state.byId = new Map(Object.entries(names).map(([name,id])=>[id,{name}]));
+              function launcher() {
+                const list = document.createElement("section");
+                renderList(list);
+                return list.children.flatMap(n=>n.children)
+                  .find(n=>n?.id === "tam-ability-finder-open");
+              }
+              if (s.label === "unloaded") {
+                state.deckId = s.deck.deck_id;
+                return Boolean(launcher());
+              }
+              await loadBranch({deckId:s.deck.deck_id, branch:s.branch});
+              const button = launcher();
+              if (s.label === "stale after render") state.baseStale = true;
+              if (s.label === "loading after render") branchLoading++;
+              if (s.label === "foreign mixed draft") {
+                fetchForeignDraft();
+                await adoptForeignDraft();
+              }
+              if (button) button.click({currentTarget:button});
+              return s.label === "foreign mixed draft" ? Boolean(launcher()) : Boolean(button);
+            }
+          `, ctx);
+          const visible = await view();
+          results.push([s.label, visible, requests]);
+        }
+        (async () => {
+          for (const s of scenarios) await run(s);
+          for (const label of ["unloaded","stale after render","loading after render"]) {
+            await run({...scenarios[0],label});
+          }
+          await run({...scenarios[1],label:"foreign mixed draft"});
+          await run({...scenarios[0],label:"other workspace"}, "Chulane, Teller of Tales");
+          console.log(JSON.stringify(results));
+        })().catch(error => {console.error(error);process.exitCode=1;});
+    """
+    result = subprocess.run(
+        [
+            node,
+            "-e",
+            script,
+            str(STATIC),
+            json.dumps({"scenarios": scenarios, "names": names, "tam": TAM_COMMANDER_NAME}),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == [
+        ["main only", True, 1],
+        ["main with other branch", True, 1],
+        ["non-Tam branch", False, 0],
+        ["Tam working draft", True, 1],
+        ["non-Tam draft", False, 0],
+        ["mixed draft", False, 0],
+        ["no commander in draft", False, 0],
+        ["two copies of Tam", False, 0],
+        ["stale Tam draft", False, 0],
+        ["unloaded", False, 0],
+        ["stale after render", True, 0],
+        ["loading after render", True, 0],
+        ["foreign mixed draft", False, 0],
+        ["other workspace", False, 0],
+    ]
