@@ -408,6 +408,19 @@ const StudioWishlist = (() => {
     return value === null ? "" : `${Math.floor(value / 100)},${String(value % 100).padStart(2, "0")}`;
   }
 
+  // Multiple instances can exist briefly when a modal closes during a save. Use one
+  // queue for this Studio page; the server's manual entries are shared across decks.
+  let tamSaveTail = null;
+  function enqueueTamSave(run) {
+    const job = tamSaveTail ? tamSaveTail.then(run, run) : run();
+    tamSaveTail = job;
+    const release = () => { if (tamSaveTail === job) tamSaveTail = null; };
+    job.then(release, release);
+  }
+  async function settleTamSaves() {
+    while (tamSaveTail) await tamSaveTail.catch(() => {});
+  }
+
   // The TAM purchase list view; h is the page's element helper. view.onSave(cardId, price,
   // date, filterCode) stores an entered price and resolves to the new answer; view.onFilters
   // keeps the chosen Cardmarket filters. Re-renders only its result part.
@@ -425,19 +438,25 @@ const StudioWishlist = (() => {
     const drawSource = () => source.replaceChildren(...sourceText(current).map((line) => h("p", { class: "note" }, line)));
     const editCells = new Map();
     const pending = new Map();
+    const saveErrors = new Map();
+    const errorSummary = h("div", { class: "note tam-save-errors", lang: "en" });
+    const drawSaveErrors = () => {
+      errorSummary.replaceChildren(...[...saveErrors.values()].map(({ name, detail }) =>
+        h("p", {}, `${name}: ${detail} If the row is hidden, clear the budget filter to reach it.`)));
+    };
     const saveStatus = h("p", { class: "visually-hidden", role: "status", lang: "en" });
-    let saveTail = null;
     const save = (row, priceInput, dateInput, message) => {
       if (typeof state.onSave !== "function") return;
       const ticket = {};
       const args = [row.card_id, priceInput.value, dateInput.value, cmFilterCode(state.filters)];
       pending.set(row.card_id, ticket);
+      if (saveErrors.delete(row.card_id)) drawSaveErrors();
       const feedback = (text) => {
         if (pending.get(row.card_id) !== ticket) return;
         message.replaceChildren(text);
         saveStatus.replaceChildren(`${row.name}: ${text}`);
       };
-      feedback(saveTail ? "Save queued." : "Saving…");
+      feedback(tamSaveTail ? "Save queued." : "Saving…");
       const run = async () => {
         feedback("Saving…");
         try {
@@ -450,15 +469,17 @@ const StudioWishlist = (() => {
           draw();
           feedback("Saved.");
         } catch (error) {
-          feedback(`Save could not be confirmed. Retry: ${error?.message || String(error)}`);
+          const detail = `Save could not be confirmed. Retry: ${error?.message || String(error)}`;
+          if (pending.get(row.card_id) === ticket) {
+            saveErrors.set(row.card_id, { name: row.name, detail });
+            drawSaveErrors();
+          }
+          feedback(detail);
         } finally {
           if (pending.get(row.card_id) === ticket) pending.delete(row.card_id);
         }
       };
-      const job = saveTail ? saveTail.then(run, run) : run();
-      saveTail = job;
-      const release = () => { if (saveTail === job) saveTail = null; };
-      job.then(release, release);
+      enqueueTamSave(run);
     };
     const editCell = (row) => {
       if (row.status === "owned" || row.status === "absent") return h("td", {}, "–");
@@ -480,8 +501,13 @@ const StudioWishlist = (() => {
     };
     const draw = () => {
       filterLabel.replaceChildren(cmFilterText(state.filters));
+      const oldWrap = results.querySelector?.(".table-wrap");
+      const scrollLeft = oldWrap?.scrollLeft ?? 0;
+      const scrollTop = oldWrap?.scrollTop ?? 0;
       const active = typeof document !== "undefined" ? document.activeElement : null;
       const focused = active && results.contains(active) ? active : null;
+      const focusedLinkCard = focused?.matches(".tam-cm-link")
+        ? focused.closest("tr")?.dataset.cardId : null;
       const budgetText = String(state.budget || "").trim();
       const limit = parseBudget(budgetText);
       const filtered = filterTamBudget(rows, limit);
@@ -520,8 +546,17 @@ const StudioWishlist = (() => {
                 editCell(row),
                 linkCell(row));
             })))));
+      const wrap = results.querySelector?.(".table-wrap");
+      if (wrap) {
+        wrap.scrollLeft = scrollLeft;
+        wrap.scrollTop = scrollTop;
+      }
       if (focused && document.activeElement !== focused) {
-        (results.contains(focused) ? focused : budgetInput).focus({ preventScroll: true });
+        const replacement = focusedLinkCard
+          ? Array.from(results.querySelectorAll("tr[data-card-id]"))
+            .find((row) => row.dataset.cardId === focusedLinkCard)?.querySelector(".tam-cm-link")
+          : null;
+        (results.contains(focused) ? focused : replacement || budgetInput).focus({ preventScroll: true });
       }
     };
     const keep = () => { if (typeof state.onFilters === "function") state.onFilters(state.filters); draw(); };
@@ -554,7 +589,7 @@ const StudioWishlist = (() => {
       h("div", { class: "actions" },
         h("label", {}, "Sortierung ", sortSelect),
         h("label", {}, "Budget je Karte (€, Höchstwert) ", budgetInput)),
-      budgetStatus, saveStatus, results);
+      budgetStatus, saveStatus, errorSummary, results);
   }
   // TAM-RICHTWERT-END
 
@@ -572,6 +607,7 @@ const StudioWishlist = (() => {
     summarizeTamRows,
     tamSumText,
     tamPurchaseView,
+    settleTamSaves,
     cmFilters,
     cmFilterCode,
     cmFilterText,
