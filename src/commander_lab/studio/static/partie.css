@@ -888,3 +888,79 @@ table.cmd-matrix td.hot{border:2px solid var(--lethal);font-weight:800}
   #table:is(.seats-5,.seats-6) .seat.own .seat-plate .life{font-size:46px}
   #table:is(.seats-5,.seats-6) .seat-plate .cmd-chip{font-size:13px}
 }
+
+/* Live 5/6-seat desktop overview (#2194). Focus, final duel, replay and narrow
+   windows retain their original rows/pager. These thresholds describe the client
+   viewport, not the physical monitor (including Windows display scaling).
+   At short heights keep the pager instead of compressing card wells to slits. */
+.seat-well,.side-body{display:contents}
+.side-body>*{flex-shrink:0}
+.seat-well-hint,.stack-top{display:none}
+@media (min-width:1200px) and (min-height:800px){
+  #game.fixed-overview #table:not(.focus-mode,.duel){
+    --local-seat-scroll:1;
+    grid-auto-rows:minmax(0,1fr);
+    align-content:stretch;overflow:clip;
+  }
+  #game.fixed-overview #table:not(.focus-mode,.duel) .seat{min-height:0;overflow:clip}
+  #game.fixed-overview #table:not(.focus-mode,.duel) .seat.plaque{align-self:start}
+  #game.fixed-overview .seat-plate{flex-shrink:0}
+  /* A changing turn badge may truncate; it must not shift the right-aligned
+     damage chips or squeeze decision controls off a scaled desktop plate. */
+  #game.fixed-overview #table:not(.focus-mode,.duel) .seat-plate > .pill{
+    flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
+  }
+  #game.fixed-overview #table:not(.focus-mode,.duel) .seat.has-playmat{background:var(--panel)}
+  #game.fixed-overview #table:not(.focus-mode,.duel) .seat-playmat{display:none}
+  #game.fixed-overview.stack-war-dim #table .seat:not(.out){opacity:1}
+  #game.fixed-overview #table:not(.focus-mode,.duel) .seat-well{
+    display:flex;flex:1 1 0;flex-direction:column;gap:var(--sp-1);
+    min-height:0;min-width:0;padding:var(--sp-1);
+    overflow:hidden auto;overflow-anchor:none;overscroll-behavior-y:contain;
+    scrollbar-width:thin;scrollbar-gutter:stable;scroll-padding:var(--sp-1);
+    border:1px solid var(--line);border-radius:var(--radius-2);
+    background:color-mix(in srgb,var(--panel) 76%,var(--bg));
+  }
+  #game.fixed-overview #table:not(.focus-mode,.duel) .seat-well:focus-visible{
+    outline-offset:-2px;
+  }
+  #game.fixed-overview #table:not(.focus-mode,.duel) .seat-well .perm-line{
+    flex:0 0 auto;align-items:flex-start;min-height:0;
+  }
+  #game.fixed-overview #table:not(.focus-mode,.duel) .seat-well .perm-row{
+    flex-wrap:wrap;align-content:flex-start;height:auto;overflow:visible;
+  }
+  #game.fixed-overview #table:not(.focus-mode,.duel) .seat-well .perm-line:has(.perm-row:empty):not(:has(.zone-stats)){
+    display:none;
+  }
+  #game.fixed-overview #table:not(.focus-mode,.duel) .seat-well-hint{
+    display:block;flex:0 0 auto;min-height:12px;
+    color:var(--muted);font-size:var(--fs-xs);line-height:12px;text-align:right;
+  }
+  #game.fixed-overview #table:not(.focus-mode,.duel) .seat-well[data-overflow] + .seat-well-hint::after{
+    content:"Scroll battlefield ↕";
+  }
+}
+@media (min-width:1200px) and (min-height:720px){
+  #game.fixed-overview #side{overflow:hidden}
+  #game.fixed-overview .side-body{
+    display:flex;flex:1 1 0;min-height:0;min-width:0;flex-direction:column;
+    gap:var(--sp-1);overflow:hidden auto;overscroll-behavior-y:contain;
+    scrollbar-width:thin;
+  }
+  #game.fixed-overview .stack-top{
+    display:grid;flex:0 0 auto;gap:2px;min-width:0;
+    padding:var(--sp-2) var(--sp-3);border:1px solid var(--line-strong);
+    border-radius:var(--radius-2);background:var(--panel2);
+  }
+  #game.fixed-overview .stack-top-heading,.stack-top-controller{
+    color:var(--muted);font-size:var(--fs-xs);
+  }
+  #game.fixed-overview .stack-top-name{
+    display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+    overflow-wrap:anywhere;line-height:1.28;
+  }
+  #game.fixed-overview .stack-top-controller{
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+}
