@@ -375,11 +375,16 @@ def _slice_function(source: str, name: str) -> str:
 def _dom_script(body: str) -> dict:
     partie_js = (STATIC / "partie.js").read_text(encoding="utf-8")
     drag_js = (STATIC / "drag_target_ux.js").read_text(encoding="utf-8")
+    # Match the page's actual script scope: the link geometry finds measured
+    # clipping boundaries through the real table-layout module.
+    layout_js = (STATIC / "table_layout.js").read_text(encoding="utf-8")
     sliced = "\n".join(
         _slice_function(partie_js, name)
         for name in (
             "centerOfEl",
+            "overflowingSeatWellOf",
             "visibleCenterOfEl",
+            "cardLinkCenter",
             "elementForBoardTarget",
             "ensureArrowMarkers",
             "appendCurvedArrow",
@@ -391,6 +396,8 @@ def _dom_script(body: str) -> dict:
         _board_js()
         + "\n"
         + drag_js
+        + "\n"
+        + layout_js
         + """
 const SVG_NS = "http://www.w3.org/2000/svg";
 function makeSvgEl(tag) {
@@ -469,6 +476,36 @@ players: [
   { seat: 3, battlefield: [], graveyard: ["Shock"], exile: ["D1"] }
 ] };
 """
+
+
+def test_link_geometry_clips_only_to_a_measured_overflowing_well() -> None:
+    out = _dom_script(
+        """
+const table = { getBoundingClientRect: () => ({ top: 80, bottom: 650 }) };
+const well = { getBoundingClientRect: () => ({ top: 100, bottom: 250 }) };
+const card = (top, overflow, focusable) => ({
+  getBoundingClientRect: () => ({ left: 150, right: 200, top, bottom: top + 40, width: 50, height: 40 }),
+  closest(selector) {
+    if (selector === "#table") return table;
+    if (selector === '.seat-well[data-overflow="true"]' && overflow) return well;
+    if (selector === ".seat-well[tabindex]" && focusable) return well;
+    return null;
+  },
+});
+const point = (center) => center && [center.x, center.y];
+const anchors = (node) => [point(visibleCenterOfEl(node)), point(cardLinkCenter(node))];
+console.log(JSON.stringify({
+  withinWell: anchors(card(120, true, false)),
+  belowWellButInTable: anchors(card(320, true, false)),
+  focusableWithoutOverflow: anchors(card(320, false, true)),
+}));
+"""
+    )
+    assert out == {
+        "withinWell": [[175, 140], [175, 140]],
+        "belowWellButInTable": [None, None],
+        "focusableWithoutOverflow": [[175, 340], [175, 340]],
+    }
 
 
 def test_draw_grudge_links_renders_top3_arcs_with_fact_labels() -> None:
