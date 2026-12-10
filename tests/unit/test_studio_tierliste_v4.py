@@ -358,3 +358,43 @@ def test_stage2_overview_v4_fails_closed_on_malformed_json() -> None:
         assert isinstance(ctx_out, dict) and ctx_out["verfuegbar"] is False and ctx_out["fehler"]
     finally:
         store.connection.close()
+
+
+def test_queued_tierlist_card_edits_keep_their_original_draft() -> None:
+    source = (STATIC / "tierliste.js").read_text(encoding="utf-8")
+    handlers = source[source.index("let deckQueue") : source.index("function markButtons")]
+    result = _node(
+        handlers
+        + """
+let branch = 'E1';
+const state = { deckCards: new Map(), deckLoaded: true, deckLoadTicket: 1 };
+const $ = id => ({ value: id === 'deck-select' ? 'chulane' : branch });
+const paths = [];
+let unblock;
+const wait = new Promise(resolve => { unblock = resolve; });
+const api = async path => {
+  paths.push(path);
+  if (paths.length === 1) await wait;
+  return { quantity: 1, deck_cards: 100 };
+};
+const fail = error => { throw error; };
+const toast = () => {};
+const render = () => {};
+const nf = String;
+(async () => {
+  const first = changeDeck({ card_id: 'a' }, 1);
+  const second = changeDeck({ card_id: 'b' }, 1);
+  await Promise.resolve();
+  branch = 'E2';
+  state.deckLoadTicket++;
+  state.deckCards = new Map([['existing', 1]]);
+  unblock();
+  await Promise.all([first, second]);
+  console.log(JSON.stringify({ paths, cards: [...state.deckCards.keys()] }));
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"""
+    )
+    assert result == {
+        "paths": ["/api/decks/chulane/branches/E1/draft/card"] * 2,
+        "cards": ["existing"],
+    }

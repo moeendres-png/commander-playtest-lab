@@ -2232,16 +2232,22 @@ async function toggleFavorite(card) {
 }
 let deckQueue = Promise.resolve(); // one deck change after the other, in click order
 function changeDeck(card, delta) {
-  deckQueue = deckQueue.then(() => changeDeckNow(card, delta));
+  const deckId = $("deck-select").value, branch = $("branch-select").value;
+  deckQueue = deckQueue.then(() => changeDeckNow(card, delta, deckId, branch));
   return deckQueue;
 }
 // "+ Deck" only for a card of this commander's pool: the target decks belong to this commander.
 const inPool = (card) => state.pool.has(card.card_id);
-async function changeDeckNow(card, delta) {
-  const deckId = $("deck-select").value, branch = $("branch-select").value;
+async function changeDeckNow(card, delta, deckId, branch) {
   if (!deckId || !branch) { toast("Für diesen Commander gibt es noch kein Deck. Öffne einmal den Deckbau, dort wird es angelegt."); return; }
   try {
+    const ticket = state.deckLoadTicket;
     const result = await api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft/card`, { card_id: card.card_id, delta });
+    if (deckId !== $("deck-select").value || branch !== $("branch-select").value) return;
+    if (!state.deckLoaded || ticket !== state.deckLoadTicket) {
+      await loadDeck();
+      return;
+    }
     if (result.quantity) state.deckCards.set(card.card_id, result.quantity); else state.deckCards.delete(card.card_id);
     toast(delta > 0 ? `${card.name} liegt im Deck (${nf(result.deck_cards)} von 100 Karten). Gesichert als Entwurf, im Deckbau speicherst du den Stand.` : `${card.name} ist aus dem Deck genommen (${nf(result.deck_cards)} von 100 Karten).`);
     if (state.data) renderNotice();
