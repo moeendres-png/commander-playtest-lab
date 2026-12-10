@@ -1,6 +1,6 @@
 ---
 name: piv-review-pr
-description: Full pull-request review — fetch the PR, run the project's validation, review the diff with fresh eyes (dispatching the code-reviewer agent), categorize issues by severity, post the review to GitHub (approve / request-changes / comment), and save a report. Use after piv-create-pr for independent, exact-head review evidence before protected integration.
+description: Full pull-request review — fetch the PR, run the project's validation, review the diff with fresh eyes (using an independent reviewer when appropriate), categorize issues by severity, post the review to GitHub (approve / request-changes / comment), and save a report. Use after piv-create-pr for independent, exact-head review evidence before protected integration.
 argument-hint: "<pr-number | pr-url | branch> [--approve | --request-changes]"
 ---
 
@@ -9,7 +9,7 @@ argument-hint: "<pr-number | pr-url | branch> [--approve | --request-changes]"
 **Input**: $ARGUMENTS
 
 The point of this skill is **fresh eyes**: it reviews the PR in a clean context — *not* the context that wrote
-the code — and can hand the deep analysis to the **`code-reviewer` agent**, which is the whole reason the review
+the code — and can hand the deep analysis to the configured independent reviewer, which is the whole reason the review
 catches what the author's own context rationalizes away. Record the verdict on the reviewed head, then return
 it to the owning session. An Owner decision is required only where repo policy or the active contract requires it.
 
@@ -41,9 +41,9 @@ re-establish the source lock, do not use evidence from the wrong revision.
 Run the project's real suite (the **`piv-validate`** skill, or the plan's validation commands) — tests, type-check,
 lint, build. Capture pass/fail + counts. A red suite is a finding in itself.
 
-## Phase 4 — Review the diff (dispatch the code-reviewer agent)
+## Phase 4 — Review the diff in a fresh context
 
-Hand the deep pass to a **`code-reviewer` subagent** if the project has one (`.claude/agents/code-reviewer.md`); otherwise review in this session, in a clean context — it reviews against the
+Use the configured independent reviewer (see `CLAUDE.md` and the active workstream), or an equivalent clean context allowed by project policy. Review against the
 project's standards and reports **high-confidence issues only**. Read every changed file *in full* (not just the
 diff) for context. Cover: correctness · type safety · pattern/standards compliance · security · performance ·
 tests present · maintainability.
@@ -72,12 +72,9 @@ Write the report to `.claude/code-reviews/pr-{N}-review.md` (summary · issues b
 validation table · what's good · recommendation). Before posting a verdict, re-read `headRefOid`, `baseRefOid`, `state` and `isDraft`.
 Do not publish an approval for a moved head, newly unverified target or closed/draft PR. Post only through the authorized review/comment path:
 
+Bind a formal GitHub review to `commit_id` equal to the full reviewed head SHA, through the supported review API or connector. Do not rely on an unbound approval after a pre-post check: a new push can arrive between calls. If the interface cannot bind the reviewed commit, use an advisory comment with the exact SHA and no formal approval:
+
 ```bash
-# approve
-gh pr review {N} --approve --body-file .claude/code-reviews/pr-{N}-review.md
-# request changes
-gh pr review {N} --request-changes --body-file .claude/code-reviews/pr-{N}-review.md
-# or just comment (draft PRs / advisory)
 gh pr comment {N} --body-file .claude/code-reviews/pr-{N}-review.md
 ```
 
