@@ -10,12 +10,22 @@ from __future__ import annotations
 import csv
 import gzip
 import hashlib
+import io
 import json
+import math
 import sqlite3
 from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
+from uuid import UUID
 
-from .store import COUNTED_SECTIONS, DataClass, StudioStore, rebuild_corpus_deck_role, sha256_file
+from .store import (
+    COUNTED_SECTIONS,
+    DataClass,
+    StudioStore,
+    now_utc,
+    rebuild_corpus_deck_role,
+    sha256_file,
+)
 
 _SKIPPED_LAYOUTS = frozenset(
     {"token", "double_faced_token", "emblem", "art_series", "planar", "scheme", "vanguard"}
@@ -297,15 +307,198 @@ def _date_from_name(name: str) -> str | None:
     return f"{m.group(1)}-{m.group(2)}-{m.group(3)}" if m else None
 
 
+def _canonical_uuid(value: object) -> bool:
+    if not isinstance(value, str):
+        return False
+    try:
+        return str(UUID(value)) == value
+    except ValueError:
+        return False
+
+
+def _valid_append_identity(card: dict[str, object]) -> bool:
+    # _row defaults missing color data to the empty (colorless) identity. An
+    # incomplete subset is not evidence that a card is colorless or legal.
+    colors = card.get("color_identity")
+    legalities = card.get("legalities")
+    return (
+        isinstance(colors, list)
+        and all(
+            isinstance(color, str) and len(color) == 1 and color in _COLOR_ORDER for color in colors
+        )
+        and isinstance(legalities, dict)
+        and legalities.get("commander") in ("legal", "not_legal", "banned", "restricted")
+    )
+
+
+def _reject_json_constant(_: str) -> object:
+    raise ValueError("nonstandard JSON constant")
+
+
+def _finite_json_float(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("nonfinite JSON number")
+    return number
+
+
+def _unique_json_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON field")
+        result[key] = value
+    return result
+
+
+def _valid_append_mana_value(card: dict[str, object]) -> bool:
+    if "cmc" not in card:
+        return True
+    value = card["cmc"]
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return False
+    try:
+        return value >= 0 and math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def _append_oracle_rows(target: Path) -> tuple[str, dict[str, tuple[object, ...]]]:
+    """Validate a normalized card-only file before writing anything to the store."""
+    if not target.is_file() or not target.name.endswith((".jsonl", ".jsonl.gz")):
+        raise ValueError("--append-missing requires a single .jsonl or .jsonl.gz file")
+    raw = target.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    source_id = f"src:scryfall-oracle-subset:{digest}"
+    buffer = io.BytesIO(raw)
+    stream = gzip.GzipFile(fileobj=buffer) if target.suffix == ".gz" else buffer
+    rows: dict[str, tuple[object, ...]] = {}
+    printing_ids: set[str] = set()
+    with io.TextIOWrapper(stream, encoding="utf-8") as lines:
+        for index, line in enumerate(lines, start=1):
+            if not line.strip():
+                continue
+            try:
+                card = json.loads(
+                    line,
+                    parse_constant=_reject_json_constant,
+                    parse_float=_finite_json_float,
+                    object_pairs_hook=_unique_json_fields,
+                )
+            except ValueError:
+                raise ValueError(f"--append-missing: invalid JSON at line {index}") from None
+            if (
+                not isinstance(card, dict)
+                or card.get("object") != "card"
+                or not _canonical_uuid(card.get("oracle_id"))
+                or not _canonical_uuid(card.get("id"))
+                or not _text(card.get("name"))
+                or not _text(card.get("layout"))
+                or not _text(card.get("type_line"))
+                or not _valid_append_identity(card)
+                or not _valid_append_mana_value(card)
+                or card.get("layout") in _SKIPPED_LAYOUTS
+                or {"prices", "purchase_uris", "edhrec_rank"} & card.keys()
+            ):
+                raise ValueError(
+                    f"--append-missing: expected a normalized Oracle card at line {index}"
+                )
+            row = _row(card, source_id)
+            if row is None:
+                raise ValueError(f"--append-missing: invalid Oracle card at line {index}")
+            oracle_id = str(row[0])
+            if oracle_id in rows:
+                raise ValueError(f"--append-missing: repeated Oracle ID at line {index}")
+            printing_id = str(row[1])
+            if printing_id in printing_ids:
+                raise ValueError(f"--append-missing: repeated Scryfall printing ID at line {index}")
+            printing_ids.add(printing_id)
+            rows[oracle_id] = row
+    if not rows:
+        raise ValueError("--append-missing: no Oracle cards in the input")
+    return digest, rows
+
+
+def _append_missing_scryfall_oracle(store: StudioStore, target: Path) -> dict[str, object]:
+    digest, rows = _append_oracle_rows(target)
+    with store.connection as db:
+        # Keep the identity reads and writes in the same writer transaction so
+        # two appenders cannot both accept conflicting printings.
+        if not db.in_transaction:
+            db.execute("BEGIN IMMEDIATE")
+        stored = list(db.execute("SELECT oracle_id, scryfall_id FROM scryfall_card"))
+        existing = {str(row[0]) for row in stored}
+        requested = {str(row[1]): oracle_id for oracle_id, row in rows.items()}
+        for oracle_id, printing_id in stored:
+            if printing_id in requested and requested[printing_id] != oracle_id:
+                raise ValueError(
+                    "--append-missing: Scryfall printing ID conflicts with the catalog"
+                )
+        missing = [row for oracle_id, row in rows.items() if oracle_id not in existing]
+        new_printings = {str(row[1]): str(row[0]) for row in missing}
+        if new_printings:
+            for (printing_id,) in db.execute("SELECT scryfall_id FROM scryfall_token"):
+                if printing_id in new_printings:
+                    raise ValueError(
+                        "--append-missing: Scryfall printing ID conflicts with a token"
+                    )
+            # Image resolution can join a collection printing to our new row by
+            # this ID, even when it is not the catalog's preferred printing.
+            for printing_id, oracle_id in db.execute(
+                "SELECT p.scryfall_id, COALESCE(f.oracle_id, c.oracle_id) FROM card_printing p "
+                "JOIN card c USING (card_id) LEFT JOIN card_fact f USING (card_id) "
+                "WHERE p.scryfall_id IS NOT NULL"
+            ):
+                if printing_id in new_printings and new_printings[printing_id] != oracle_id:
+                    raise ValueError(
+                        "--append-missing: Scryfall printing ID conflicts with the collection"
+                    )
+        inserted = 0
+        if missing:
+            # Namespace subset sources separately from full-snapshot sources, even for
+            # identical file bytes. A partial import must not advance catalog freshness.
+            db.execute(
+                "INSERT INTO source(source_id, data_class, title, sha256, snapshot_date, "
+                "url, imported_at) VALUES (?, ?, ?, ?, NULL, ?, ?) "
+                "ON CONFLICT(source_id) DO NOTHING",
+                (
+                    f"src:scryfall-oracle-subset:{digest}",
+                    DataClass.ORIGINAL_SOURCE.value,
+                    f"Scryfall Oracle subset: {target.name}",
+                    digest,
+                    "https://scryfall.com/docs/api/bulk-data",
+                    now_utc(),
+                ),
+            )
+            inserted = db.executemany(
+                "INSERT INTO scryfall_card VALUES "
+                "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(oracle_id) DO NOTHING",
+                missing,
+            ).rowcount
+    return {
+        "mode": "append_missing",
+        "complete_snapshot": False,
+        "input_oracle_cards": len(rows),
+        "inserted": inserted,
+        "skipped_existing": len(rows) - inserted,
+        "source_sha256": digest,
+    }
+
+
 def import_scryfall_oracle(
     store: StudioStore,
     path: str | Path,
     *,
     disambiguation_path: str | Path | None = None,
+    append_missing: bool = False,
 ) -> dict[str, object]:
-    """Read the public oracle card file (``.jsonl``, ``.jsonl.gz``, or a folder of split
-    ``.jsonl`` parts, one card per line) and link the collection to it."""
+    """Replace the full Oracle snapshot and link the collection, unless append-only is explicit."""
     target = Path(path)
+    if append_missing:
+        if disambiguation_path is not None:
+            raise ValueError("--append-missing cannot be combined with --disambiguation")
+        return _append_missing_scryfall_oracle(store, target)
     files = _source_files(target)
     snapshot = _date_from_name(target.name) or _date_from_name(files[0].name)
     source_id = store.register_source(
