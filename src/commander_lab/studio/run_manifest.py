@@ -12,7 +12,8 @@ import json
 import os
 import re
 import subprocess
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import Final
 
@@ -23,10 +24,27 @@ from .store import now_utc
 from .table_spec import sha256_of
 
 SCHEMA_MANIFEST: Final = "studio-run-manifest-1"
+SCHEMA_HISTORICAL_MANIFEST: Final = "studio-run-manifest-2"
 SCHEMA_VERIFICATION: Final = "studio-run-verification-1"
 DEFAULT_SAMPLE_K: Final = 3
 
 _EXP_ID_RE: Final = re.compile(r"^[A-Za-z0-9._-]+$")
+_SHA256_RE: Final = re.compile(r"[0-9a-f]{64}")
+_CHECKED_AT_RE: Final = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+_RECEIPT_FIELDS: Final = frozenset(
+    {
+        "schema",
+        "data_class",
+        "status",
+        "label",
+        "matched",
+        "total",
+        "mismatched_seeds",
+        "deck_hash_mismatches",
+        "checked_at",
+        "manifest_sha256",
+    }
+)
 ReplayFn = Callable[[Mapping[str, object], Mapping[str, object]], str | None]
 
 
@@ -54,7 +72,7 @@ def _read_json_dict(path: Path) -> dict[str, object] | None:
         return None
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return None
     return raw if isinstance(raw, dict) else None
 
@@ -133,7 +151,50 @@ def build_run_manifest(
     *,
     journal_entries: Sequence[Mapping[str, object]] | None = None,
 ) -> dict[str, object]:
-    """Build a reproducibility manifest from an ``experiment_detail`` payload."""
+    """Legacy replay-write format, not a source of historical provenance."""
+    return _build_run_manifest(
+        detail,
+        data_folder,
+        schema=SCHEMA_MANIFEST,
+        code_version=_studio_code_version(),
+        policy_provenance={"policy_version": play.POLICY_VERSION},
+        journal_entries=journal_entries,
+    )
+
+
+def project_historical_manifest(
+    detail: Mapping[str, object], data_folder: str | Path
+) -> dict[str, object]:
+    """Read-time projection from stored run inputs, never from the reader's environment."""
+    provenance = detail.get("provenance")
+    return _build_run_manifest(
+        detail,
+        data_folder,
+        schema=SCHEMA_HISTORICAL_MANIFEST,
+        # The existing run writers do not capture the Studio commit or package version.
+        code_version={"git_commit": None, "package_version": None},
+        policy_provenance={
+            # Reference only the policies observed in the stored result, not a claim that
+            # the entire run used one version, even if only one version was recorded.
+            "policy_version": None,
+            "recorded_decision_policies": (
+                provenance.get("recorded_decision_policies")
+                if isinstance(provenance, Mapping)
+                else None
+            ),
+        },
+    )
+
+
+def _build_run_manifest(
+    detail: Mapping[str, object],
+    data_folder: str | Path,
+    *,
+    schema: str,
+    code_version: Mapping[str, object],
+    policy_provenance: Mapping[str, object],
+    journal_entries: Sequence[Mapping[str, object]] | None = None,
+) -> dict[str, object]:
     experiment_id = str(detail.get("experiment_id") or "")
     exp_raw = detail.get("experiment")
     exp_meta: Mapping[str, object] = exp_raw if isinstance(exp_raw, Mapping) else {}
@@ -180,7 +241,7 @@ def build_run_manifest(
         stop_rule=plan_dict.get("stop_rule"),
     )
     body: dict[str, object] = {
-        "schema": SCHEMA_MANIFEST,
+        "schema": schema,
         "data_class": "SIMULATED_RESULT",
         "experiment_id": experiment_id,
         "plan_sha": exp_meta.get("plan_sha"),
@@ -194,9 +255,9 @@ def build_run_manifest(
             "bridge_jar_sha256": provenance.get("bridge_jar_sha256"),
             "bridge_state": provenance.get("bridge_state"),
             "pilot_fingerprint": provenance.get("pilot_fingerprint"),
-            "policy_version": play.POLICY_VERSION,
+            **policy_provenance,
         },
-        "code_version": _studio_code_version(),
+        "code_version": dict(code_version),
         "transcript_samples": samples,
     }
     body["manifest_sha256"] = sha256_of(body)
@@ -229,6 +290,131 @@ def load_verification(data_folder: str | Path, experiment_id: str) -> dict[str, 
     """Load ``verification.json`` if present and valid."""
     path = _experiment_dir(data_folder, experiment_id) / "verification.json"
     return _read_json_dict(path)
+
+
+def load_historical_verification(
+    data_folder: str | Path, experiment_id: str, manifest: Mapping[str, object]
+) -> dict[str, object] | None:
+    """Expose a receipt only if the matching, intact v2 manifest was actually saved."""
+    digest = manifest.get("manifest_sha256")
+    if manifest.get("schema") != SCHEMA_HISTORICAL_MANIFEST or not isinstance(digest, str):
+        return None
+    verification = load_verification(data_folder, experiment_id)
+    if (
+        verification is None
+        or verification.get("schema") != SCHEMA_VERIFICATION
+        or verification.get("experiment_id", experiment_id) != experiment_id
+        or verification.get("manifest_sha256") != digest
+    ):
+        return None
+    saved = load_run_manifest(data_folder, experiment_id)
+    if (
+        saved is None
+        or saved.get("schema") != SCHEMA_HISTORICAL_MANIFEST
+        or saved.get("experiment_id") != experiment_id
+        or saved.get("manifest_sha256") != digest
+    ):
+        return None
+    try:
+        saved_digest = sha256_of(
+            {key: value for key, value in saved.items() if key != "manifest_sha256"}
+        )
+    except (ValueError, RecursionError):
+        return None
+    if saved_digest != digest or not _valid_historical_receipt(verification, manifest):
+        return None
+    return verification
+
+
+def _ordered_members(values: Sequence[object], source: Iterable[object]) -> bool:
+    """Match without inventing seed/arm associations, retaining repeated values and order."""
+    remaining = iter(source)
+    return all(
+        any(type(observed) is type(value) and observed == value for observed in remaining)
+        for value in values
+    )
+
+
+def _valid_historical_receipt(
+    receipt: Mapping[str, object], manifest: Mapping[str, object]
+) -> bool:
+    """Validate the writer's verification-1 contract, not the fact of a replay.
+
+    Never reinterpret a claimed outcome or forward unknown metadata to an export. In
+    particular JSON's permissive nonfinite constants cannot appear in any admitted field.
+    """
+    if receipt.keys() - {"experiment_id"} != _RECEIPT_FIELDS:
+        return False
+    checked_at = receipt["checked_at"]
+    if (
+        receipt["data_class"] != "SIMULATED_RESULT"
+        or not isinstance(checked_at, str)
+        or not _CHECKED_AT_RE.fullmatch(checked_at)
+    ):
+        return False
+    try:
+        datetime.fromisoformat(checked_at)
+    except ValueError:
+        return False
+
+    matched, total = receipt["matched"], receipt["total"]
+    samples = manifest.get("transcript_samples")
+    if (
+        type(matched) is not int
+        or type(total) is not int
+        or not isinstance(samples, list)
+        or not 0 <= matched <= total <= len(samples)
+        or (total == 0 and samples)
+    ):
+        return False
+    seeds, decks = receipt["mismatched_seeds"], receipt["deck_hash_mismatches"]
+    arms = manifest.get("arms")
+    if (
+        not isinstance(seeds, list)
+        or any(seed is not None and type(seed) is not int for seed in seeds)
+        or not isinstance(decks, list)
+        or any(not isinstance(deck, str) or not deck for deck in decks)
+        or not isinstance(arms, list)
+        or not _ordered_members(
+            decks, (arm.get("revision_id") for arm in arms if isinstance(arm, Mapping))
+        )
+    ):
+        return False
+
+    status, label = receipt["status"], receipt["label"]
+    if status == "UNKNOWN":
+        return (
+            matched == 0
+            and not seeds
+            and not decks
+            and label
+            == (
+                "UNBEKANNT (kein aktiver Replay-Runner)"
+                if total
+                else "UNBEKANNT (keine Transkript-Stichproben)"
+            )
+        )
+    if status == "ABWEICHUNG" and label == "ABWEICHUNG (Deck-Hash geändert)":
+        return matched == 0 and not seeds and bool(decks)
+
+    # A callback ran for this receipt shape. The selected prefix must cover every
+    # claimed comparison, and each named mismatch must belong to that prefix.
+    selected = samples[:total]
+    if (
+        not total
+        or len(seeds) != total - matched
+        or not _ordered_members(
+            seeds, (sample.get("seed") for sample in selected if isinstance(sample, Mapping))
+        )
+    ):
+        return False
+    for sample in selected:
+        sha = sample.get("semantic_transcript_sha256") if isinstance(sample, Mapping) else None
+        if not isinstance(sha, str) or not _SHA256_RE.fullmatch(sha):
+            return False
+    if seeds or decks:
+        return status == "ABWEICHUNG" and label == f"ABWEICHUNG ({len(seeds)}/{total} Seeds)"
+    return status == "REPRODUZIERT" and label == f"REPRODUZIERT {matched}/{total}"
 
 
 def verify_manifest_replay(
