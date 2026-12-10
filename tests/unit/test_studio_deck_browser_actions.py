@@ -305,8 +305,8 @@ def test_decks_builder_and_partie_js_wiring_for_browser_actions() -> None:
         "/api/deck-browser/copy",
         "deck-detail-copy-builder",
         "deck-detail-start-game",
-        "Als Kopie im Deckbau öffnen",
-        "Partie mit diesem Deck starten",
+        "Open a copy in the deck builder",
+        "Start a game with this deck",
         "studio.pendingToast",
         "index.html?commander=",
         "partie.html?neu=1&revision=",
@@ -389,7 +389,7 @@ const sandbox = {
     loading: (m) => makeEl('p'),
     dataState: async () => {},
     num: (n) => String(n),
-    germanError: (e) => String(e),
+    englishError: (e) => String(e),
     toast: (msg) => { toasts.push(msg); },
     api: async (url, method, body) => {
       if (url === '/api/deck-browser/copy') {
@@ -433,11 +433,11 @@ const sandbox = {
           cards: [],
         };
       }
-      if (url.startsWith('/api/deck-browser/source:')) {
+      if (url.startsWith('/api/deck-browser/source%3A')) {
         return {
           id: 'source:cd_01',
           origin: 'source',
-          name: 'Test Deck',
+          name: 'Gespeicherter Testname',
           platform: 'moxfield',
           url: '',
           commanders: ['Test Commander'],
@@ -445,6 +445,14 @@ const sandbox = {
             { name: 'Test Commander', section: 'commander', quantity: 1, in_collection: true, owned: 1, available: 1 },
             { name: 'Ajani Ally', section: 'main', quantity: 1, in_collection: false, owned: 0, available: 0 },
           ],
+        };
+      }
+      if (url.startsWith('/api/deck-browser?')) {
+        return {
+          total_decks: 3, small_sample: true, small_denominator: 30,
+          origin_counts: { source: 2, saved: 1 },
+          decks: [{ id: 'source:cd_01', origin: 'source', name: 'Gespeicherter Testname' }],
+          cooccurrence: [{ name: 'Test Card', decks: 2, of: 3, share: 2/3, in_collection: false }],
         };
       }
       return { total_decks: 0, decks: [], cooccurrence: [] };
@@ -460,6 +468,9 @@ Object.defineProperty(sandbox.location, 'href', {
 vm.runInNewContext(fs.readFileSync('decks.js', 'utf8'), sandbox);
 (async () => {
   await new Promise((r) => setTimeout(r, 15));
+  const allText = (node) => typeof node === 'string' ? node : (node?.children || []).map(allText).join(' ');
+  const browserText = ['db-summary', 'db-decks', 'db-cooccurrence'].map((id) => allText(elements[id])).join(' ');
+
   await sandbox.openDeckDetail({ id: 'source:cd_01', name: 'Test Deck' });
   const flat = [];
   const walk = (n) => {
@@ -476,6 +487,7 @@ vm.runInNewContext(fs.readFileSync('decks.js', 'utf8'), sandbox);
   await playBtn.listeners.click[0]();
   const afterPlayHref = navigated;
   const copyToastCount = toasts.length;
+  const detailText = flat.flatMap((n) => n.children.filter((c) => typeof c === 'string')).join(' ');
   const pendingToastVal = sessionMap.get('studio.pendingToast');
 
   // Also test commander_in_collection === false path in decks.js (no navigation, warning statusNote)
@@ -555,6 +567,8 @@ vm.runInNewContext(fs.readFileSync('decks.js', 'utf8'), sandbox);
     afterCopyHref,
     afterPlayHref,
     toastCount: copyToastCount,
+    detailText,
+    browserText,
     pendingToast: pendingToastVal,
     unownedCmdNavigated,
     unownedCmdNote,
@@ -581,10 +595,21 @@ vm.runInNewContext(fs.readFileSync('decks.js', 'utf8'), sandbox);
     )
     assert out["afterPlayHref"] == "partie.html?neu=1&revision=kopie-test%401234"
     assert out["toastCount"] == 2
-    assert "100/100" in out["pendingToast"]
+    assert "100/100 cards copied" in out["pendingToast"]
+    assert "Check the opponents and seed" in out["pendingToast"]
+    assert "Read-only view (Source deck" in out["detailText"]
+    assert "Gespeicherter Testname" in out["detailText"]
+    assert "1 of 2 cards in your collection" in out["detailText"]
+    assert "Main deck" in out["detailText"]
+    assert "not in your collection" in out["detailText"]
+    assert "Filtered decks (showing 1 of 3)" in out["browserText"]
+    assert "Card co-occurrence (denominator: 3 decks)" in out["browserText"]
+    assert "2/3" in out["browserText"]
+    assert "2 source decks + 1 saved Studio deck" in out["browserText"]
+    assert "Gespeicherter Testname" in out["browserText"]
     assert out["unownedCmdNavigated"] is None
     assert out["unownedCmdNoteHidden"] is False
-    assert "Der Commander steht nicht in deiner Sammlung" in out["unownedCmdNote"]
+    assert "The commander is not in your collection" in out["unownedCmdNote"]
     assert out["appSelectedDeck"] == "kopie-test"
     assert out["appSelectedBranch"] == "alt"
     assert out["appReplacedUrl"] == "/index.html?commander=Test+Commander"
