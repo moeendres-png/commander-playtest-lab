@@ -1499,8 +1499,10 @@ async function openCard(card) {
     if (full.has_image) picture.addEventListener("error", () => picture.replaceWith(h("div", { class: "muted" }, "Kein Bild geladen (offline).")), { once: true });
     const picBox = h("div", {}, picture, full.has_back ? h("div", { class: "actions" }, h("button", { type: "button", onclick: () => { face = face === "front" ? "back" : "front"; picture.src = cardImageUrl(full, face); } }, "Rückseite / Vorderseite")) : null);
     const hadFocus = content.contains(document.activeElement) && document.activeElement !== content;
+    const marks = markButtons(card, () => openCard(card));
+    trackModalDeckAction(card, marks[1], ticket);
     content.replaceChildren(
-      h("div", { class: "actions" }, ...markButtons(card, () => openCard(card)), h("button", { type: "button", id: "modal-close", onclick: closeModal }, "Schließen")),
+      h("div", { class: "actions" }, ...marks, h("button", { type: "button", id: "modal-close", onclick: closeModal }, "Schließen")),
       h("h2", { id: "modal-title" }, full.name),
       h("p", { class: "muted" }, full.type_line),
       h("div", { class: "modal-oracle", id: "modal-oracle" }, full.text ? full.text : "Kein Regeltext."),
@@ -2190,6 +2192,7 @@ async function loadDeck() {
   state.deckRoles = {};
   // Do not leave mutation controls from the previous draft active while this one loads.
   render();
+  state.refreshModalDeckAction?.();
   if (branch) {
     // The working list (draft) wins over the saved state: it is what the builder shows.
     const [revision, draft] = await Promise.all([
@@ -2205,6 +2208,7 @@ async function loadDeck() {
   }
   if (state.data) renderNotice();
   render();
+  state.refreshModalDeckAction?.();
 }
 // The target deck of "ins Deck": the deck and variant the builder had open, else the first.
 async function initDecks() {
@@ -2252,7 +2256,7 @@ async function changeDeckNow(card, delta, deckId, branch) {
       const refresh = state.deckLoadTicket + 1;
       loadDeck().catch(() => {
         if (state.deckLoadTicket === refresh) {
-          toast("Edit saved, but the draft could not be refreshed. Reselect it to reload.", "error");
+          toast("Edit saved, but the draft could not be refreshed. Reload the page to see it.", "error");
         }
       });
       return;
@@ -2274,6 +2278,18 @@ function markButtons(card, after) {
       ? h("button", { type: "button", class: "small indeck", title: "Im Ziel-Deck. Klick nimmt die Karte wieder heraus.", "aria-label": `${card.name} aus dem Deck`, disabled: !state.deckLoaded, onclick: then(() => changeDeck(card, -1, renderedTicket)) }, count > 1 ? `✓ ${nf(count)}× im Deck` : "✓ im Deck")
       : h("button", { type: "button", class: "small", title: !state.decks.length ? "Noch kein Deck für diesen Commander" : !inPool(card) ? "Diese Karte gehört nicht zum Pool dieses Commanders (Farbidentität, Legalität oder nicht in der Sammlung)" : "In das Ziel-Deck legen (oben wählbar)", "aria-label": `${card.name} ins Deck`, disabled: !state.deckLoaded || !(card.available > 0) || !state.decks.length || !inPool(card), onclick: then(() => changeDeck(card, 1, renderedTicket)) }, "+ Deck"),
   ];
+}
+// Keep only the modal's deck action in sync; never remount card details or steal focus.
+function trackModalDeckAction(card, action, ticket) {
+  let current = action;
+  state.refreshModalDeckAction = () => {
+    if (ticket !== state.modalTicket || $("modal").hidden || !current.isConnected) return;
+    const next = markButtons(card, () => openCard(card))[1];
+    const focused = document.activeElement === current;
+    current.replaceWith(next);
+    current = next;
+    if (focused) (next.disabled ? $("modal-close") : next).focus({ preventScroll: true });
+  };
 }
 function fillBranches() {
   const deck = state.decks.find((entry) => entry.deck_id === $("deck-select").value);
