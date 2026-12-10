@@ -107,6 +107,13 @@ const StudioTableLayout = (() => {
     return typeof getComputedStyle === "function" &&
       getComputedStyle(root).getPropertyValue("--local-seat-scroll").trim() === "1";
   }
+  // Link drawing needs the measured clipping boundary, not the keyboard focus state.
+  // An unrelated focusable element (or a well that fits all its cards) is not a boundary.
+  function overflowingWellFor(element) {
+    return element && typeof element.closest === "function"
+      ? element.closest('.seat-well[data-overflow="true"]')
+      : null;
+  }
   function updateScrollWell(well, enabled) {
     const overflow = enabled && well.scrollHeight > well.clientHeight + 1;
     if (overflow) {
@@ -186,7 +193,7 @@ const StudioTableLayout = (() => {
     }
   }
 
-  return { GAP, PILL_WIDTH, columnsFor, windowFor, pillLabels, pillAlert, alertLabel, fitRows, observe, scrollWellsEnabled, replaceSeatKeepingWell };
+  return { GAP, PILL_WIDTH, columnsFor, windowFor, pillLabels, pillAlert, alertLabel, fitRows, observe, scrollWellsEnabled, overflowingWellFor, replaceSeatKeepingWell };
 
 })();
 if (typeof globalThis !== "undefined") globalThis.StudioTableLayout = StudioTableLayout;
