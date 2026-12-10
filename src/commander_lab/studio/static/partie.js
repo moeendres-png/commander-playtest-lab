@@ -40,7 +40,7 @@ function resolvePriorityOptionType(opt) {
   return ot || "activated_ability";
 }
 
-const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, grudgeSeat: null, radarHighlight: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, stackExpanded: false, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", eventFilter: "all", eventOpen: false, eventShown: 0, eventCache: null, logPinned: false, seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0, appliedTable: null, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
+const state = { cohortRecord: null, click: null, clickActive: false, menu: null, openZone: null, focusSeat: null, grudgeSeat: null, radarHighlight: null, games: [], gameId: null, header: null, result: null, running: false, interactive: false, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, holdToConfirm: true, precommitArm: null, precommitMachine: null, pollFailures: 0, revision: null, snapshotStore: null, followGen: 0, foreground: 0, pollAbort: null, renderedKey: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, stackExpanded: false, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, drag: null, suppressNextClickUntil: 0, hoveredTarget: null, targetModeDismissedId: null, targetPointer: null, frames: [], index: 0, playing: false, timer: 0, facts: {}, noImage: new Set(), lines: [], logRuns: [], logQuery: "", eventFilter: "all", eventOpen: false, eventShown: 0, eventLifeStart: 0, eventCache: null, logPinned: false, seatKeys: [], recapTracker: null, recapCursor: 0, recapChips: [], poll: 0, appliedTable: null, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } };
 
 const $ = (id) => document.getElementById(id);
 function h(tag, props, ...children) {
@@ -5115,19 +5115,24 @@ function go(index) {
 // frame step, and rebuilding there would reclassify the whole game per step. The call sites
 // sit behind typeof guards, like the recap's: the node harnesses lift partie.js functions on
 // their own, where StudioReplay may be a stub without the index model.
-function eventIndexEvents() {
+function eventIndexEvents(kind) {
   if (typeof StudioReplay === "undefined" || !StudioReplay.buildEventIndex) return [];
   if (typeof StudioBoardUX === "undefined" || !StudioBoardUX.classifyLogEntry) return [];
   const frames = Array.isArray(state.frames) ? state.frames : [];
   const key = `${frames.length}|${Object.keys(state.facts || {}).length}`;
-  if (state.eventCache && state.eventCache.key === key) return state.eventCache.events;
-  const events = StudioReplay.buildEventIndex(
-    frames,
-    (frame, facts) => StudioBoardUX.classifyLogEntry(frame, answer(frame), facts),
-    state.facts,
-  );
-  state.eventCache = { key, events };
-  return events;
+  if (!state.eventCache || state.eventCache.key !== key) {
+    const events = StudioReplay.buildEventIndex(
+      frames,
+      (frame, facts) => StudioBoardUX.classifyLogEntry(frame, answer(frame), facts),
+      state.facts,
+    );
+    state.eventCache = { key, events };
+  }
+  if (StudioReplay.LIFE_CHANGES_FILTER && kind === StudioReplay.LIFE_CHANGES_FILTER.kind) {
+    state.eventCache.lifeChanges ??= StudioReplay.buildLifeChangeIndex(frames);
+    return state.eventCache.lifeChanges;
+  }
+  return state.eventCache.events;
 }
 
 function eventIndexRow(event, active) {
@@ -5137,7 +5142,11 @@ function eventIndexRow(event, active) {
     "data-frame-index": String(event.frameIndex),
     "data-kind": event.kind,
     title: event.label,
-    onclick: () => { setPlaying(false); go(event.frameIndex); },
+    onclick: () => {
+      setPlaying(false);
+      go(event.frameIndex);
+      if (event.kind === StudioReplay.LIFE_CHANGES_FILTER?.kind) focusEventRow(event);
+    },
   },
     event.icon ? h("span", { class: "log-icon", "aria-hidden": "true" }, event.icon) : null,
     Number.isInteger(event.seat) ? h("span", { class: `tag s${event.seat}` }, `S${event.seat + 1}`) : null,
@@ -5167,11 +5176,16 @@ function focusEventRow(target) {
 function onEventIndexKeydown(event) {
   if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
   if (typeof StudioReplay === "undefined" || !StudioReplay.filterEventIndex || !StudioReplay.stepEvent) return;
-  const events = StudioReplay.filterEventIndex(eventIndexEvents(), state.eventFilter);
+  const events = StudioReplay.filterEventIndex(eventIndexEvents(state.eventFilter), state.eventFilter);
   if (!events.length) return;
   event.preventDefault();
   const target = StudioReplay.stepEvent(events, state.index, event.key === "ArrowDown" ? 1 : -1);
   if (!target) return;
+  if (target.kind === StudioReplay.LIFE_CHANGES_FILTER?.kind && !state.eventShown) {
+    // Follow the keyboard target in a bounded window, not by expanding the whole prefix.
+    const limit = StudioReplay.EVENT_INDEX_RENDER_LIMIT;
+    state.eventLifeStart = Math.floor(events.indexOf(target) / limit) * limit;
+  }
   setPlaying(false);
   go(target.frameIndex);
   focusEventRow(target);
@@ -5182,22 +5196,33 @@ function renderEventIndex(events) {
   // The same typeof guard as the model's other call sites: a stub StudioReplay without
   // the index model (the node harnesses) renders an empty box instead of throwing.
   if (typeof StudioReplay === "undefined" || !StudioReplay.filterEventIndex || !StudioReplay.EVENT_INDEX_FILTERS) return box;
-  const filtered = StudioReplay.filterEventIndex(events, state.eventFilter);
+  const lifeFilter = StudioReplay.LIFE_CHANGES_FILTER;
+  const showingLife = Boolean(lifeFilter && state.eventFilter === lifeFilter.kind);
+  const filtered = showingLife ? eventIndexEvents(lifeFilter.kind) : StudioReplay.filterEventIndex(events, state.eventFilter);
   const counts = {};
   for (const event of events) counts[event.kind] = (counts[event.kind] || 0) + 1;
   const filters = h("div", { class: "event-filters", role: "group", "aria-label": "Filter events" });
-  for (const filter of StudioReplay.EVENT_INDEX_FILTERS) {
+  for (const filter of [...StudioReplay.EVENT_INDEX_FILTERS, lifeFilter].filter(Boolean)) {
     const count = filter.kind === "all" ? events.length : (counts[filter.kind] || 0);
     filters.append(h("button", {
       type: "button",
       class: `timeline-chip${state.eventFilter === filter.kind ? " active" : ""}`,
       "aria-pressed": state.eventFilter === filter.kind ? "true" : "false",
-      onclick: () => { state.eventFilter = filter.kind; state.eventShown = 0; renderReplayTimeline(); },
-    }, `${filter.label} (${count})`));
+      "data-life-filter": filter === lifeFilter ? "true" : null,
+      onclick: () => {
+        state.eventFilter = filter.kind;
+        state.eventShown = 0;
+        state.eventLifeStart = 0;
+        renderReplayTimeline();
+        if (filter === lifeFilter) $("replay-timeline").querySelector("[data-life-filter]")?.focus();
+      },
+    }, filter === lifeFilter ? filter.label : `${filter.label} (${count})`));
   }
   box.append(filters);
-  const limit = state.eventShown > 0 ? state.eventShown : StudioReplay.EVENT_INDEX_RENDER_LIMIT;
-  const shown = filtered.slice(0, limit);
+  const expanded = state.eventShown > 0;
+  const start = showingLife && !expanded ? (state.eventLifeStart || 0) : 0;
+  const limit = expanded ? (showingLife ? filtered.length : state.eventShown) : StudioReplay.EVENT_INDEX_RENDER_LIMIT;
+  const shown = filtered.slice(start, start + limit);
   // The current stop is the last shown event on or before the viewed frame.
   let activePos = -1;
   for (let i = 0; i < shown.length; i += 1) {
@@ -5205,14 +5230,19 @@ function renderEventIndex(events) {
     else break;
   }
   const list = h("div", { class: "event-list", role: "list", "aria-label": "Game events", onkeydown: onEventIndexKeydown });
-  if (!filtered.length) list.append(h("span", { class: "muted" }, "No events in this class."));
+  if (!filtered.length) list.append(h("span", { class: "muted" }, showingLife ? "No recorded life changes." : "No events in this class."));
   shown.forEach((event, i) => list.append(eventIndexRow(event, i === activePos)));
   box.append(list);
   if (filtered.length > shown.length) {
     box.append(h("button", {
       type: "button",
       class: "timeline-chip event-more",
-      onclick: () => { state.eventShown = filtered.length; renderReplayTimeline(); },
+      onclick: () => {
+        const target = showingLife ? StudioReplay.stepEvent(filtered, state.index + 1, -1) : null;
+        state.eventShown = filtered.length;
+        renderReplayTimeline();
+        if (target) focusEventRow(target);
+      },
     }, `Show all ${filtered.length} events`));
   }
   return box;
@@ -5245,7 +5275,9 @@ function renderReplayTimeline() {
     }
   }
   const events = eventIndexEvents();
-  if (!milestones.length && !events.length) {
+  const lifeOnly = !events.length && StudioReplay.LIFE_CHANGES_FILTER
+    && eventIndexEvents(StudioReplay.LIFE_CHANGES_FILTER.kind).length > 0;
+  if (!milestones.length && !events.length && !lifeOnly) {
     tl.hidden = true;
     tl.textContent = "";
     return;
@@ -5281,7 +5313,7 @@ function renderReplayTimeline() {
       class: `timeline-chip${state.eventOpen ? " active" : ""}`,
       "aria-expanded": state.eventOpen ? "true" : "false",
       onclick: () => { state.eventOpen = !state.eventOpen; renderReplayTimeline(); },
-    }, state.eventOpen ? "Hide events" : `Events (${events.length})`));
+    }, state.eventOpen ? "Hide events" : lifeOnly ? "Events" : `Events (${events.length})`));
     if (state.eventOpen) tl.append(renderEventIndex(events));
   }
   tl.hidden = false;
@@ -5410,7 +5442,7 @@ function resetFrames() {
   // that reload is catch-up, never live — disarm the audio gate so the history
   // stays silent; loadMoreOnce re-arms it when the reload finishes (#1941).
   if (typeof disarmAudioLive === "function") disarmAudioLive();
-  Object.assign(state, { frames: [], lines: [], logRuns: [], seatKeys: [], appliedTable: null, eventCache: null, eventShown: 0, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, radarHighlight: null });
+  Object.assign(state, { frames: [], lines: [], logRuns: [], seatKeys: [], appliedTable: null, eventCache: null, eventShown: 0, eventLifeStart: 0, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, radarHighlight: null });
   if ($("cmd-radar")) { $("cmd-radar").textContent = ""; $("cmd-radar").hidden = true; }
   resetSnapshotStore();
   if (typeof resetDirector === "function") resetDirector();
@@ -5527,7 +5559,7 @@ async function openGame(gameId) {
   if (typeof disarmAudioLive === "function") disarmAudioLive();
   const listed = state.games.find((entry) => entry.game_id === gameId);
   const listedInteractive = Boolean(listed && listed.header && Array.isArray(listed.header.human_seats) && listed.header.human_seats.length);
-  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, grudgeSeat: null, radarHighlight: null, frames: [], lines: [], logRuns: [], logQuery: "", eventFilter: "all", eventOpen: false, eventShown: 0, eventCache: null, index: 0, seatKeys: [], appliedTable: null, header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, recapTracker: null, recapCursor: 0, recapChips: [], ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } });
+  Object.assign(state, { gameId, cohortRecord: null, focusSeat: null, grudgeSeat: null, radarHighlight: null, frames: [], lines: [], logRuns: [], logQuery: "", eventFilter: "all", eventOpen: false, eventShown: 0, eventLifeStart: 0, eventCache: null, index: 0, seatKeys: [], appliedTable: null, header: null, result: null, postgame: null, postgameGameId: null, postgameLoadingFor: null, postgameFailedFor: null, liveCommanders: null, liveCommandersGameId: null, prevLifeFrame: null, prevLifeIndex: -1, prevLifeGameId: null, seatLifeDeltas: {}, interactive: listedInteractive, humanSeats: [], pendingDecision: null, pendingDecisionId: null, selectedOptions: [], orderList: [], submitting: false, canConcede: false, concededSeats: [], eliminatedSeats: [], concedePendingDecision: false, conceding: false, handsRevealed: false, forcedPasses: null, autoPassAttempt: null, lastOwnPriority: null, stagedHand: null, autoPayPlan: null, autoPayAttempt: null, attackPlan: null, attackPlanAttempt: null, fanOpen: [], fanCollapsed: [], keepStageOnCancel: false, pollFailures: 0, revision: null, snapshotStore: null, ownCombat: StudioPlayP1a.emptyCombatLedger(), combatPreview: null, recapTracker: null, recapCursor: 0, recapChips: [], ff: { on: false, label: "", startTurn: null, stopOnOpponentStack: true }, director: { active: false, tempo: "1x", haltedAt: null, haltSeats: [], haltTurn: null } });
   if ($("postgame-sheet")) { $("postgame-sheet").hidden = true; $("postgame-sheet").textContent = ""; if ($("postgame-sheet").dataset) delete $("postgame-sheet").dataset.gameId; }
   if (typeof renderRecapRail === "function") renderRecapRail();
   if ($("log-search")) $("log-search").value = "";

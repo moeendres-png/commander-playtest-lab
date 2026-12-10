@@ -456,6 +456,7 @@ details.log-group-tile summary{display:flex;align-items:center;gap:var(--sp-2);c
 .event-row:hover{border-color:var(--accent)}
 .event-row.active{border-color:var(--accent);background:var(--panel2);font-weight:700}
 .event-row .event-label{font-weight:600}
+.event-row[data-kind='life'] .event-label{white-space:normal;min-width:0;overflow-wrap:anywhere}
 .event-more{align-self:flex-start}
 
 /* Drag & Drop und Ziel-Modus mit SVG-Pfeilen (#1821) */
