@@ -221,7 +221,11 @@ def test_rulings_for_card_statuses(tmp_path: Path) -> None:
     assert rulings.rulings_for_card(store, "card:blank")["status"] == "UNKNOWN"
     path = _file(tmp_path / "r.jsonl", [_line(ORACLE_B, "2020-01-01", "Other card.")])
     rulings.import_rulings(store, [path])
-    assert rulings.rulings_for_card(store, "card:a")["status"] == "NONE_PUBLISHED"
+    after_unrelated_import = rulings.rulings_for_card(store, "card:a")
+    assert after_unrelated_import["status"] == "NOT_COVERED"
+    assert after_unrelated_import["rulings"] == []
+    _add_card(store, "card:b", ORACLE_B)
+    assert rulings.rulings_for_card(store, "card:b")["status"] == "AVAILABLE"
     path2 = _file(tmp_path / "r2.jsonl", [_line(ORACLE_A, "2019-07-12", "For A.")])
     rulings.import_rulings(store, [path2])
     view = rulings.rulings_for_card(store, "card:a")
