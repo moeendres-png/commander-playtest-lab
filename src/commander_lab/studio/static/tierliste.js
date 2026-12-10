@@ -1050,13 +1050,15 @@ function render(keepScroll = true) {
   const body = $("pool-body");
   const top = body.scrollTop, left = body.scrollLeft;
   body.replaceChildren();
-  const cards = visibleCards();
-  $("count").textContent = `${countLine(cards.length)}${state.nameSorted ? " · Treffer nach Name zuerst" : ""}`;
+  const slotComparison = state.tab === "bws" && typeof StudioTierlisteV4 !== "undefined";
+  $("filters").classList.toggle("slot-comparison", slotComparison);
+  $("tier-bar").classList.toggle("slot-comparison", slotComparison);
   body.setAttribute("aria-label", state.tab === "research" ? "Forschungsliste" : state.tab === "bws" ? "Slot-Vergleich (BWS)" : "Tierliste: Kartentabelle");
   const sortNote = hiddenSortNote();
   $("sort-note").textContent = sortNote;
   $("sort-note").hidden = !sortNote;
-  if (state.tab === "bws" && typeof StudioTierlisteV4 !== "undefined") {
+  if (slotComparison) {
+    $("count").textContent = "";
     if (state.view === "global") {
       body.append(h("p", { class: "note" }, `Der Slot-Vergleich (BWS) gilt nur für Chulane. Wähle die Ansicht ${VIEW_NAMES.commander}.`));
       return;
@@ -1076,9 +1078,15 @@ function render(keepScroll = true) {
       onRetry: () => ensureStage2V4(true),
       renderActions: (poolCard) => markButtons(poolCard),
     }));
+    if (state.understandingV4.stage2?.verfuegbar === true) {
+      const rows = body.querySelectorAll("tbody tr").length;
+      $("count").textContent = `${nf(rows)} ${rows === 1 ? "Karte" : "Karten"} im Slot-Vergleich`;
+    }
     if (keepScroll) { body.scrollTop = top; body.scrollLeft = left; }
     return;
   }
+  const cards = visibleCards();
+  $("count").textContent = `${countLine(cards.length)}${state.nameSorted ? " · Treffer nach Name zuerst" : ""}`;
   if (state.searchErrors && state.searchErrors.length) {
     body.append(h("div", { id: "search-syntax-error", class: "empty" },
       h("b", {}, "Hinweis zur Such-Syntax:"),
