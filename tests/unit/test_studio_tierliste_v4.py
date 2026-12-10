@@ -217,6 +217,10 @@ def test_tierliste_v4_stage2_panel_renders_bws_and_context_tabs() -> None:
 const ov = {json.dumps(ov, ensure_ascii=False)};
 const bwsAll = V4.stage2Panel(h, ov, {{ subtab: 'bws', bucket: 'all', scope: 'all' }});
 const bwsCounterBench = V4.stage2Panel(h, ov, {{ subtab: 'bws', bucket: 'counterspell', scope: 'bench' }});
+const emptyDraft = new Map();
+const emptyDeck = V4.stage2Panel(h, ov, {{ bucket: 'counterspell', scope: 'deck', deckCards: emptyDraft }});
+const emptyBench = V4.stage2Panel(h, ov, {{ bucket: 'counterspell', scope: 'bench', deckCards: emptyDraft }});
+const emptyContext = V4.stage2Panel(h, ov, {{ subtab: 'context', scope: 'deck', deckCards: emptyDraft }});
 const ctxAll = V4.stage2Panel(h, ov, {{ subtab: 'context', scope: 'all' }});
 const hidden = V4.stage2Panel(h, {{ anzeigen: false, grund: 'nur Chulane' }});
 const bucketSections = findAll(bwsAll, (n) => n.tag === 'section' && n.props['data-bucket']);
@@ -226,6 +230,9 @@ console.log(JSON.stringify({{
   nSections: bucketSections.length,
   bwsText: text(bwsAll).slice(0, 800),
   counterBenchCount: counterRows.length,
+  emptyDeckRows: findAll(emptyDeck, (n) => n.tag === "tr").length,
+  emptyBenchRows: findAll(emptyBench, (n) => n.tag === "tr").length - 1,
+  emptyContextRows: findAll(emptyContext, (n) => n.tag === "tr").length,
   counterBenchText: text(bwsCounterBench),
   ctxRowCount: ctxRows.length,
   ctxFirstRow: text(ctxRows[0]),
@@ -236,6 +243,9 @@ console.log(JSON.stringify({{
     assert res["nSections"] == 12
     assert "UNKNOWN" in str(res["bwsText"])
     assert "178" in str(res["bwsText"]) and "354" in str(res["bwsText"])
+    assert res["emptyDeckRows"] == 0
+    assert res["emptyBenchRows"] == 11
+    assert res["emptyContextRows"] == 0
     assert int(res["counterBenchCount"]) == 8  # 11 counterspells minus 3 in active deck
     assert "An Offer You Can't Refuse" in str(res["counterBenchText"])
     assert "Split-Half \u03c1 = 0,909" in str(res["counterBenchText"])

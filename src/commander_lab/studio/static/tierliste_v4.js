@@ -352,7 +352,7 @@ const StudioTierlisteV4 = (() => {
       scope = "all",
       search = "",
       poolMap = new Map(),
-      deckCards = new Map(),
+      deckCards = null,
       onSubtab = () => {},
       onBucket = () => {},
       onScope = () => {},
@@ -381,7 +381,9 @@ const StudioTierlisteV4 = (() => {
     const bws = stage2.bws || {};
     const ctx = stage2.context_addon || {};
     const q = String(search || "").trim().toLowerCase();
-    const isInDeck = (row) => (row.card_id && deckCards.has(row.card_id)) || (!deckCards.size && row.in_active_deck === true);
+    const isInDeck = (row) => deckCards === null
+      ? row.in_active_deck === true
+      : Boolean(row.card_id && deckCards.has(row.card_id));
 
     wrap.append(
       h("div", { class: "policy v4-stage2-policy" },

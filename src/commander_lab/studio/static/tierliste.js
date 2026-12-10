@@ -150,7 +150,7 @@ const state = {
   strength: { meta: null, settings: null, profiles: [], counted: [], result: null, map: null, ticket: 0, tiers: new Set(), selectedProfile: "", good: null, note: "", draft: { fields: {}, name: "" }, status: "loading" },
   understandingV4: { status: "idle", bracket: null, ticket: 0, result: null, figures: new Map(), stage2: null, stage2Status: "idle" },
   understandingMode: "v4", bwsSubtab: "bws", bwsBucket: "all", bwsScope: "all",
-  deckCards: new Map(), deckRoles: {}, pool: new Map(), ticket: 0, need: "", sortKey: "strength", sortDir: -1, shown: 150,
+  deckCards: new Map(), deckLoaded: false, deckLoadTicket: 0, deckRoles: {}, pool: new Map(), ticket: 0, need: "", sortKey: "strength", sortDir: -1, shown: 150,
   roleAudit: null,
   cohortShapes: [], roleGapOnly: false,
   preset: "detail", funcMode: false, lastFocus: null, lastFocusCard: "",
@@ -1068,7 +1068,7 @@ function render(keepScroll = true) {
       scope: state.bwsScope,
       search: $("q") ? $("q").value : "",
       poolMap: state.pool,
-      deckCards: state.deckCards,
+      deckCards: state.deckLoaded ? state.deckCards : null,
       onSubtab: (next) => { state.bwsSubtab = next; render(false); },
       onBucket: (next) => { state.bwsBucket = next; render(false); },
       onScope: (next) => { state.bwsScope = next; render(false); },
@@ -2174,17 +2174,22 @@ async function loadEvidence() {
   render();
 }
 async function loadDeck() {
+  const ticket = ++state.deckLoadTicket;
   const deck = state.decks.find((entry) => entry.deck_id === $("deck-select").value);
   const branch = deck && deck.branches.find((entry) => entry.branch === $("branch-select").value);
   state.deckCards = new Map();
+  state.deckLoaded = false;
+  state.deckRoles = {};
   if (branch) {
     // The working list (draft) wins over the saved state: it is what the builder shows.
     const [revision, draft] = await Promise.all([
       api(`/api/revisions/${encodeURIComponent(branch.revision_id)}`),
       api(`/api/decks/${encodeURIComponent(deck.deck_id)}/branches/${encodeURIComponent(branch.branch)}/draft`),
     ]);
+    if (ticket !== state.deckLoadTicket) return;
     for (const entry of (draft.draft ? draft.draft.cards : revision.cards)) if (entry.zone !== "commander") state.deckCards.set(entry.card_id, entry.quantity);
     state.deckRoles = revision.roles || {};
+    state.deckLoaded = true;
     StudioUI.remember(`studio.builder.${COMMANDER}.deck`, deck.deck_id);
     StudioUI.remember(`studio.builder.${COMMANDER}.branch`, branch.branch);
   }
