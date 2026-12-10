@@ -50,11 +50,18 @@ function extractRunSummary(item) {
   // not evidence that the planned or legacy scalar matches the played games.
   const fp = r?.validity_block?.pilot_fingerprint ?? src.validity_block?.pilot_fingerprint
     ?? src.pilot_fingerprint ?? prov.pilot_fingerprint;
+  // The backend's set includes only known hashes; a singleton alone is not proof
+  // of complete coverage. Pilots can also mix a fingerprint with a legacy identity.
+  const warnings = Array.isArray(r?.warnings) ? r.warnings : [];
+  const incompleteBridge = warnings.includes("some paired games carry no bridge jar sha256");
+  const recordedPilots = Array.isArray(r?.pilots) ? cmpProvenance(r.pilots) : null;
+  const mixedPilots = (recordedPilots?.length ?? 0) > 1 || warnings.some(w =>
+    typeof w === "string" && w.startsWith("mixed pilot versions pooled: "));
   const identities = {
     policy: cmpProvenance(r?.decision_policies ?? src.policy_version ?? prov.policy_version),
     pilot: cmpProvenance(typeof fp === "string" ? fp.split(",") : null),
-    bridge: cmpProvenance(r?.bridge_jar_sha256s ?? src.bridge_jar_sha256s
-      ?? src.bridge_jar_sha256 ?? prov.bridge_jar_sha256),
+    bridge: cmpProvenance(r?.bridge_jar_sha256s ?? (incompleteBridge ? null
+      : src.bridge_jar_sha256s ?? src.bridge_jar_sha256 ?? prov.bridge_jar_sha256)),
   };
   const budget = src.budget_pairs ?? (r && r.pairs_planned) ?? null;
   const n = (r && r.pairs_completed) ?? src.pairs_attempted ?? null;
@@ -76,7 +83,9 @@ function extractRunSummary(item) {
     policy: identities.policy?.join(", ") ?? null,
     pilot: identities.pilot?.join(", ") ?? null,
     bridge: identities.bridge?.join(", ") ?? null,
-    mixed_provenance: Object.keys(identities).filter(key => identities[key]?.length > 1),
+    incomplete_provenance: incompleteBridge ? ["bridge"] : [],
+    mixed_provenance: Object.keys(identities).filter(key =>
+      identities[key]?.length > 1 || (key === "pilot" && mixedPilots)),
     budget,
     n,
     delta_pp: deltaPp,
@@ -105,6 +114,7 @@ function compareRuns(items) {
       differing_params: [],
       incompatible_fields: [],
       unknown_fields: [],
+      incomplete_fields: [],
       mixed_fields: [],
       warning: null,
     };
@@ -112,6 +122,7 @@ function compareRuns(items) {
   const differingParams = [];
   const incompatibleFields = [];
   const unknownFields = [];
+  const incompleteFields = [];
   const mixedFields = [];
   const rows = COMPARE_PARAM_SPECS.map((spec) => {
     const values = runs.map((run) => run[spec.key]);
@@ -124,6 +135,10 @@ function compareRuns(items) {
       if (required) incompatibleFields.push(spec.incompatLabel);
     }
     if (required && values.includes(null)) unknownFields.push(spec.incompatLabel);
+    if (required && runs.some(run =>
+      run[spec.key] !== null && run.incomplete_provenance.includes(spec.key))) {
+      incompleteFields.push(spec.incompatLabel);
+    }
     if (required && runs.some(run => run.mixed_provenance.includes(spec.key))) {
       mixedFields.push(spec.incompatLabel);
     }
@@ -137,6 +152,7 @@ function compareRuns(items) {
   const reasons = [
     incompatibleFields.join(", "),
     unknownFields.length ? `Unbekannt: ${unknownFields.join(", ")}` : "",
+    incompleteFields.length ? `Unvollständig: ${incompleteFields.join(", ")}` : "",
     mixedFields.length ? `Gemischt: ${mixedFields.join(", ")}` : "",
   ].filter(Boolean);
   const warning = reasons.length ? `nicht ohne Weiteres vergleichbar: ${reasons.join(" · ")}` : null;
@@ -146,6 +162,7 @@ function compareRuns(items) {
     differing_params: differingParams,
     incompatible_fields: incompatibleFields,
     unknown_fields: unknownFields,
+    incomplete_fields: incompleteFields,
     mixed_fields: mixedFields,
     warning,
   };
