@@ -167,7 +167,7 @@ const StudioTableLayout = (() => {
       after.scrollTop = offset;
     }
     if (!hadFocus) return;
-    const keys = ["objectId", "groupKey", "fanKey", "clickKey"];
+    const keys = ["objectId", "groupKey", "fanKey", "clickKey", "seatControl"];
     const key = keys.find((name) => active.dataset[name]);
     const controls = [".seat-pick", ".seat-focus-btn", ".seat-grudge-btn", ".cmd-matrix-btn", ".cmd-chip-more"];
     const control = controls.find((selector) => active.matches(selector));
@@ -178,11 +178,11 @@ const StudioTableLayout = (() => {
     if (!focus) return;
     focus.focus({ preventScroll: true });
     if (replacement && after && after.contains(replacement)) {
-      // If the same card moved, adjust only its own well, never the outer table.
+      // If the same control moved, adjust only its own well, never the outer table.
       const area = after.getBoundingClientRect();
-      const card = replacement.getBoundingClientRect();
-      if (card.top < area.top) after.scrollTop += card.top - area.top;
-      else if (card.bottom > area.bottom) after.scrollTop += card.bottom - area.bottom;
+      const item = replacement.getBoundingClientRect();
+      if (item.top < area.top) after.scrollTop += item.top - area.top;
+      else if (item.bottom > area.bottom) after.scrollTop += item.bottom - area.bottom;
     }
   }
 
