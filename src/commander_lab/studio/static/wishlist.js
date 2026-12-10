@@ -124,6 +124,8 @@ const StudioWishlist = (() => {
   // 14 days) > Cardmarket price guide (lowest "low", no country/condition filter) > Scryfall
   // approximation (Cardmarket trend). The Cardmarket link only opens the Owner's own browser;
   // this page never loads a Cardmarket address itself.
+  // Only BUILD opts into English; other callers and stored filter/value data stay as before.
+  const copy = (en, de) => typeof StudioUI === "undefined" ? de : (StudioUI.workspaceText?.(en, de) ?? de);
   const TAM_COMMANDER = "Tam, the Possibility";
   const UNKNOWN = "unbekannt";
   const CM_CARD_BASE = "https://www.cardmarket.com/de/Magic/Cards/";
@@ -135,6 +137,11 @@ const StudioWishlist = (() => {
   const CM_LANGUAGES = { EN: ["1", "Englisch"], DE: ["3", "Deutsch"] };
   const CM_CONDITIONS = { MT: ["1", "Mint"], NM: ["2", "Near Mint"], EX: ["3", "Excellent"], GD: ["4", "Good"], LP: ["5", "Light Played"], PL: ["6", "Played"] };
   const CM_DEFAULT = { country: "DE", languages: ["EN", "DE"], condition: "EX" };
+  const COUNTRY_LABEL_EN = { DE: "Germany", alle: "All countries" };
+  const LANGUAGE_LABEL_EN = { EN: "English", DE: "German" };
+  const countryLabel = (code) => copy(COUNTRY_LABEL_EN[code], CM_COUNTRIES[code][1]);
+  const languageLabel = (code) => copy(LANGUAGE_LABEL_EN[code], CM_LANGUAGES[code][1]);
+  const unconfirmed = () => copy(" (filter number unverified)", " (Nummer unbelegt)");
 
   function tamPricesAllowed(commander, includeUnowned) {
     return commander === TAM_COMMANDER && includeUnowned === true;
@@ -183,9 +190,14 @@ const StudioWishlist = (() => {
 
   function cmFilterText(filters) {
     const f = cmFilters(filters);
-    const languages = f.languages.map((code) => CM_LANGUAGES[code][1]).join(", ") || "alle";
-    const unconfirmed = f.condition === "EX" ? "" : " (Nummer unbelegt)";
-    return `Land: ${CM_COUNTRIES[f.country][1]} · Sprache: ${languages} · Mindestzustand: ${CM_CONDITIONS[f.condition][1]}${unconfirmed}`;
+    const languages = f.languages.map(languageLabel).join(", ") || copy("All languages", "alle");
+    const codeNote = f.condition === "EX" ? "" : unconfirmed();
+    const country = countryLabel(f.country);
+    const condition = CM_CONDITIONS[f.condition][1];
+    return copy(
+      `Country: ${country} · Language: ${languages} · Minimum condition: ${condition}${codeNote}`,
+      `Land: ${country} · Sprache: ${languages} · Mindestzustand: ${condition}${codeNote}`
+    );
   }
 
   function cmQuery(filters) {
@@ -222,17 +234,17 @@ const StudioWishlist = (() => {
   }
 
   function finishText(finish) {
-    return finish === "foil" ? "Foil" : finish === "nonfoil" ? "Nicht-Foil" : "Finish unbekannt";
+    return finish === "foil" ? "Foil" : finish === "nonfoil" ? copy("Non-foil", "Nicht-Foil") : copy("Unknown finish", "Finish unbekannt");
   }
 
   // The filters an entry was read under, in full: a price read under DE/EX/alle never looks
   // like one read under DE/EX/EN+DE; every condition but EX carries "Nummer unbelegt".
   function cmShortCode(code) {
     const [country, condition, languages] = String(code || "").split("/");
-    const where = country === "alle" ? "alle Länder" : country || "?";
-    const tongue = languages === "alle" ? "alle Sprachen" : languages || "Sprache ?";
-    const unconfirmed = condition === "EX" ? "" : " (Nummer unbelegt)";
-    return `${where}/${condition || "?"}/${tongue}${unconfirmed}`;
+    const where = country === "alle" ? copy("All countries", "alle Länder") : country || "?";
+    const tongue = languages === "alle" ? copy("All languages", "alle Sprachen") : languages || copy("Unknown language", "Sprache ?");
+    const codeNote = condition === "EX" ? "" : unconfirmed();
+    return `${where}/${condition || "?"}/${tongue}${codeNote}`;
   }
 
   // One row per missing card. The value used for sum, sorting and filter (cents/basis): the
@@ -336,66 +348,142 @@ const StudioWishlist = (() => {
   }
 
   function tamSumText(summary) {
-    const sum = summary.sumCents === null ? UNKNOWN : formatEur(summary.sumCents);
+    const sum = summary.sumCents === null ? copy("unknown", UNKNOWN) : formatEur(summary.sumCents);
     const parts = [
-      `Summe (eingetragen, sonst Cardmarket-Preisführer, sonst Näherung): ${sum}`,
-      `${summary.entered} von ${summary.total} Karten mit eingetragenem Preis`,
-      `${summary.guide} Preisführer`,
-      `${summary.approx} Näherung`,
-      `${summary.without} von ${summary.total} Karten ohne Preis`,
+      copy(`Subtotal (entered price, else Cardmarket price guide, else estimate): ${sum}`, `Summe (eingetragen, sonst Cardmarket-Preisführer, sonst Näherung): ${sum}`),
+      copy(`${summary.entered} of ${summary.total} card rows with an entered price`, `${summary.entered} von ${summary.total} Karten mit eingetragenem Preis`),
+      copy(`${summary.guide} from the price guide`, `${summary.guide} Preisführer`),
+      copy(`${summary.approx} estimated`, `${summary.approx} Näherung`),
+      copy(`${summary.without} of ${summary.total} card rows without a price`, `${summary.without} von ${summary.total} Karten ohne Preis`),
     ];
-    if (summary.stale) parts.push(`${summary.stale} veraltete Einträge (älter als 14 Tage) nicht gezählt`);
-    if (summary.owned) parts.push(`${summary.owned} im Besitz (kein Preis)`);
-    if (summary.absent) parts.push(`${summary.absent} nicht im gespeicherten Deck (kein Preis)`);
+    if (summary.stale) parts.push(copy(`${summary.stale} stale entries (older than 14 days) not counted`, `${summary.stale} veraltete Einträge (älter als 14 Tage) nicht gezählt`));
+    if (summary.owned) parts.push(copy(`${summary.owned} owned (no price)`, `${summary.owned} im Besitz (kein Preis)`));
+    if (summary.absent) parts.push(copy(`${summary.absent} not in the saved deck (no price)`, `${summary.absent} nicht im gespeicherten Deck (kein Preis)`));
     return parts.join(" · ");
+  }
+
+  // Localize only the known presentation notices from the price endpoint.
+  // Any new source wording is shown verbatim rather than interpreted as provenance.
+  const SOURCE_COPY = new Map([
+    ["angegeben", "specified"],
+    ["Dateiname", "filename"],
+    ["niedrigster Wert aus prices.eur und prices.eur_foil über die spielbaren Papierdrucke dieser Karte in der Bulk-Datei (ohne Übergröße, digital, Gold-/Silberrand, Sammlerstücke, Token-Layouts); Finish und Druck des niedrigsten Werts stehen je Karte dabei",
+      "The lowest value from prices.eur and prices.eur_foil across playable paper printings in the bulk file (excludes oversized, digital, gold- or silver-bordered, memorabilia and token-layout cards). Each card lists the finish and printing for that value"],
+    ["Eingetragen: vom Owner auf Cardmarket mit seinen Filtern abgelesen; älter als 14 Tage gilt als veraltet und zählt nicht.",
+      "Entered prices were read on Cardmarket using the selected filters. Entries older than 14 days are stale and are not counted."],
+    ["Cardmarket ab (niedrigster Low-Wert, Foil oder Nicht-Foil) und Trend über alle spielbaren Drucke; ohne Filter Land/Sprache/Zustand: der Aufschlag für Deutschland, Englisch/Deutsch und Excellent ist ohne Angebotsdaten nicht belegbar. Ein Preisführer älter als 14 Tage gilt als veraltet und zählt nicht.",
+      "Cardmarket starting price (lowest low value, foil or non-foil) and trend across all playable printings. No country, language or condition filters apply, so any premium for Germany, English or German cards in Excellent condition requires actual offer data. A guide older than 14 days is stale and is not counted."],
+  ]);
+  function sourceCopy(value) {
+    if (/^Richtwert, kein [^:]+: kein Händlerangebot, nicht Deutschland, nicht Zustand EX\.$/.test(value)) {
+      return copy("Price estimate, not an offer: not a seller's offer and not limited to Germany or Excellent condition.", value);
+    }
+    return copy(SOURCE_COPY.get(value) ?? value, value);
   }
 
   function sourceText(answer) {
     const lines = [];
     const guide = answer && answer.guide_snapshot;
-    lines.push(guide
-      ? `Cardmarket-Preisführer: Stand ${deDate(guide.guide_date)} (${guide.date_basis}), importiert ${guide.imported_at}${guide.stale !== false ? " – veraltet (älter als 14 Tage), zählt nicht" : ""}; ${guide.printings_matched} von ${guide.printings_known} Drucken zugeordnet, ${guide.name_check === true ? "Namen mit der Produktliste geprüft" : "Namen nicht geprüft (ohne Produktliste)"}${guide.name_mismatches ? `, ${guide.name_mismatches} wegen abweichendem Namen ausgelassen` : ""}. ${answer.guide_notice}`
-      : "Kein Cardmarket-Preisführer importiert. Import im Terminal: python -m commander_lab.studio import-cardmarket-priceguide.");
+    if (guide) {
+      const date = deDate(guide.guide_date);
+      const basis = sourceCopy(guide.date_basis);
+      const stale = guide.stale !== false
+        ? copy(" – stale (older than 14 days), not counted", " – veraltet (älter als 14 Tage), zählt nicht")
+        : "";
+      const checked = guide.name_check === true
+        ? copy("names checked against the product list", "Namen mit der Produktliste geprüft")
+        : copy("names not checked (no product list)", "Namen nicht geprüft (ohne Produktliste)");
+      const mismatches = guide.name_mismatches
+        ? copy(`, ${guide.name_mismatches} omitted because the name did not match`, `, ${guide.name_mismatches} wegen abweichendem Namen ausgelassen`)
+        : "";
+      lines.push(copy(
+        `Cardmarket price guide: dated ${date} (${basis}), imported ${guide.imported_at}${stale}; ${guide.printings_matched} of ${guide.printings_known} printings matched, ${checked}${mismatches}. ${sourceCopy(answer.guide_notice)}`,
+        `Cardmarket-Preisführer: Stand ${date} (${basis}), importiert ${guide.imported_at}${stale}; ${guide.printings_matched} von ${guide.printings_known} Drucken zugeordnet, ${checked}${mismatches}. ${answer.guide_notice}`
+      ));
+    } else {
+      lines.push(copy(
+        "No Cardmarket price guide imported. In a terminal, run: python -m commander_lab.studio import-cardmarket-priceguide.",
+        "Kein Cardmarket-Preisführer importiert. Import im Terminal: python -m commander_lab.studio import-cardmarket-priceguide."
+      ));
+    }
     const snap = answer && answer.snapshot;
     lines.push(snap
-      ? `Näherung aus Scryfall (Cardmarket-Preisführer, kein Filter Deutschland/Excellent), Stand ${snap.bulk_date} (${snap.date_basis}), importiert ${snap.imported_at}. ${answer.notice} Regel: ${answer.rule}.`
-      : "Kein Scryfall-Schnappschuss importiert: keine Näherung. Import im Terminal: python -m commander_lab.studio import-tam-prices <Scryfall-Bulk-Datei>.");
-    lines.push(`${(answer && answer.cardmarket_notice) || ""}`);
+      ? copy(
+          `Scryfall estimate (Cardmarket price guide, no Germany or Excellent filter), dated ${snap.bulk_date} (${sourceCopy(snap.date_basis)}), imported ${snap.imported_at}. ${sourceCopy(answer.notice)} Rule: ${sourceCopy(answer.rule)}.`,
+          `Näherung aus Scryfall (Cardmarket-Preisführer, kein Filter Deutschland/Excellent), Stand ${snap.bulk_date} (${snap.date_basis}), importiert ${snap.imported_at}. ${answer.notice} Regel: ${answer.rule}.`
+        )
+      : copy(
+          "No Scryfall snapshot imported, so no estimate is available. In a terminal, run: python -m commander_lab.studio import-tam-prices <Scryfall bulk file>.",
+          "Kein Scryfall-Schnappschuss importiert: keine Näherung. Import im Terminal: python -m commander_lab.studio import-tam-prices <Scryfall-Bulk-Datei>."
+        ));
+    lines.push(`${sourceCopy((answer && answer.cardmarket_notice) || "")}`);
     return lines.filter(Boolean);
   }
 
+  const stalePrefix = () => copy("Stale:", "veraltet:");
+  const staleText = (text) => `${stalePrefix()} ${text}${copy(", older than 14 days, not counted", ", älter als 14 Tage, zählt nicht")}`;
+
   function enteredText(value, stale) {
-    const base = `Cardmarket ${cmShortCode(value.code)}: ${formatEur(value.cents)} (eingetragen am ${deDate(value.date)})`;
-    return stale ? `veraltet: ${base}, älter als 14 Tage, zählt nicht` : base;
+    const date = deDate(value.date);
+    const base = `Cardmarket ${cmShortCode(value.code)}: ${formatEur(value.cents)} (${copy("entered on", "eingetragen am")} ${date})`;
+    return stale ? staleText(base) : base;
   }
 
   function guideText(guide, answer) {
     const date = answer && answer.guide_snapshot ? deDate(answer.guide_snapshot.guide_date) : "–";
-    const print = guide.low !== null ? ` · ${guide.printing || "Druck ?"}, ${finishText(guide.finish)}` : "";
-    const low = guide.low !== null ? `Cardmarket ab ${formatEur(guide.low)}` : "Cardmarket ab unbekannt";
-    const trend = guide.trend !== null ? ` (Trend ${formatEur(guide.trend)})` : "";
-    return `${low}${trend} · ohne Filter Land/Sprache/Zustand · Stand ${date}${print}`;
+    const print = guide.low !== null ? ` · ${guide.printing || copy("Unknown printing", "Druck ?")}, ${finishText(guide.finish)}` : "";
+    const low = guide.low !== null
+      ? `${copy("Cardmarket from", "Cardmarket ab")} ${formatEur(guide.low)}`
+      : copy("Cardmarket starting price unknown", "Cardmarket ab unbekannt");
+    const trend = guide.trend !== null ? ` (${copy("trend", "Trend")} ${formatEur(guide.trend)})` : "";
+    return copy(
+      `${low}${trend} · no country, language or condition filters · dated ${date}${print}`,
+      `${low}${trend} · ohne Filter Land/Sprache/Zustand · Stand ${date}${print}`
+    );
   }
 
   function approxText(approx, answer) {
     const date = answer && answer.snapshot ? answer.snapshot.bulk_date : "–";
-    return `Näherung aus Scryfall (Cardmarket-Preisführer, kein Filter Deutschland/Excellent), Stand ${date}: ${formatEur(approx.cents)} · ${approx.printing || "Druck ?"}, ${finishText(approx.finish)}`;
+    const print = approx.printing || copy("Unknown printing", "Druck ?");
+    const value = formatEur(approx.cents);
+    const finish = finishText(approx.finish);
+    return copy(
+      `Scryfall estimate (Cardmarket price guide, no Germany or Excellent filter), dated ${date}: ${value} · ${print}, ${finish}`,
+      `Näherung aus Scryfall (Cardmarket-Preisführer, kein Filter Deutschland/Excellent), Stand ${date}: ${value} · ${print}, ${finish}`
+    );
   }
 
   // The lines of the value cell: the value used first, the other known values smaller.
   function cellLines(row, answer) {
-    if (row.status === "owned") return { main: "im Besitz (kein Preis)", more: [] };
-    if (row.status === "absent") return { main: "nicht im gespeicherten Deck (kein Preis)", more: [] };
+    if (row.status === "owned") return { main: copy("Owned (no price)", "im Besitz (kein Preis)"), more: [] };
+    if (row.status === "absent") return { main: copy("Not in the saved deck (no price)", "nicht im gespeicherten Deck (kein Preis)"), more: [] };
     const more = [];
-    let main = UNKNOWN;
+    let main = copy("unknown", UNKNOWN);
     if (row.basis === "eingetragen") main = enteredText(row.entered, false);
     else if (row.basis === "preisfuehrer" || row.basis === "preisfuehrer-trend") main = guideText(row.guide, answer);
     else if (row.basis === "naeherung") main = approxText(row.approx, answer);
     if (row.stale) more.push(enteredText(row.stale, true));
-    if (row.guide && row.guideStale) more.push(`veraltet: ${guideText(row.guide, answer)}, älter als 14 Tage, zählt nicht`);
+    if (row.guide && row.guideStale) more.push(staleText(guideText(row.guide, answer)));
     else if (row.guide && row.basis === "eingetragen") more.push(guideText(row.guide, answer));
     if (row.approx && row.basis !== "naeherung") more.push(approxText(row.approx, answer));
     return { main, more };
+  }
+
+  function saveErrorText(error) {
+    if (!copy(true, false)) return `nicht gespeichert: ${typeof StudioUI !== "undefined" ? StudioUI.germanError(error) : String(error)}`;
+    const detail = error?.detail ?? error?.message ?? error;
+    const known = [
+      [/^Preis nicht lesbar:/, "Enter a price such as 12.50. Leave it blank or enter 0 to remove it."],
+      [/^Datum nicht lesbar:/, "Enter the date as YYYY-MM-DD or DD.MM.YYYY."],
+      [/^kein Kalenderdatum:/, "Enter a valid calendar date."],
+      [/^Datum liegt in der Zukunft:/, "The date cannot be in the future."],
+      [/^die Karte steht nicht in der Deckliste/, "This card is not in this deck variant."],
+      [/^die Karte ist im Besitz/, "This card is owned and does not have a purchase price."],
+      [/^unbekannte Karte$/, "This card could not be found."],
+      [/^Preise nur für ein Deck/, "Prices are only available for a deck with Tam as its commander."],
+    ];
+    const translated = typeof detail === "string" ? known.find(([pattern]) => pattern.test(detail))?.[1] : null;
+    return `Not saved: ${translated ?? StudioUI.englishError?.(error) ?? "Could not save this price."}`;
   }
 
   function todayIso() {
@@ -425,25 +513,25 @@ const StudioWishlist = (() => {
     const drawSource = () => source.replaceChildren(...sourceText(current).map((line) => h("p", { class: "note" }, line)));
     const save = (row, priceInput, dateInput, message) => {
       if (typeof state.onSave !== "function") return;
-      message.replaceChildren("speichert …");
+      message.replaceChildren(copy("Saving …", "speichert …"));
       Promise.resolve(state.onSave(row.card_id, priceInput.value, dateInput.value, cmFilterCode(state.filters)))
         .then((next) => { current = next; rows = tamPurchaseRows(missingCards, current); drawSource(); draw(); })
-        .catch((error) => { message.replaceChildren(`nicht gespeichert: ${typeof StudioUI !== "undefined" ? StudioUI.germanError(error) : String(error)}`); });
+        .catch((error) => { message.replaceChildren(saveErrorText(error)); });
     };
     const editCell = (row) => {
       if (row.status === "owned" || row.status === "absent") return h("td", {}, "–");
       const known = row.entered || row.stale;
-      const priceInput = h("input", { type: "text", inputmode: "decimal", class: "tam-cm-price", value: known ? centsInput(known.cents) : "", placeholder: "z. B. 12,50", "aria-label": `Cardmarket-Preis in Euro für ${row.name} (leer oder 0: unbekannt)` });
-      const dateInput = h("input", { type: "date", class: "tam-cm-date", value: todayIso(), "aria-label": `Datum des abgelesenen Preises für ${row.name}` });
+      const priceInput = h("input", { type: "text", inputmode: "decimal", class: "tam-cm-price", value: known ? centsInput(known.cents) : "", placeholder: copy("e.g. 12.50", "z. B. 12,50"), "aria-label": copy(`Cardmarket price in euros for ${row.name} (blank or 0: unknown)`, `Cardmarket-Preis in Euro für ${row.name} (leer oder 0: unbekannt)`) });
+      const dateInput = h("input", { type: "date", class: "tam-cm-date", value: todayIso(), "aria-label": copy(`Date the price for ${row.name} was observed`, `Datum des abgelesenen Preises für ${row.name}`) });
       const message = h("span", { class: "note tam-cm-message" });
       return h("td", {}, priceInput, " ", dateInput, " ",
-        h("button", { type: "button", class: "small tam-cm-save", onclick: () => save(row, priceInput, dateInput, message) }, "Speichern"), " ", message);
+        h("button", { type: "button", class: "small tam-cm-save", onclick: () => save(row, priceInput, dateInput, message) }, copy("Save", "Speichern")), " ", message);
     };
     const linkCell = (row) => {
       if (row.status === "owned" || row.status === "absent") return h("td", {}, "–");
       const link = cmLink(row.name, state.filters);
       return h("td", {}, h("a", { href: link.url, target: "_blank", rel: "noopener noreferrer", referrerpolicy: "no-referrer", class: "tam-cm-link", dataset: { kind: link.kind } },
-        link.kind === "karte" ? "Cardmarket ↗" : "Cardmarket-Suche ↗ (Filter dort wählen)"));
+        link.kind === "karte" ? "Cardmarket ↗" : copy("Search Cardmarket ↗ (choose filters there)", "Cardmarket-Suche ↗ (Filter dort wählen)")));
     };
     const draw = () => {
       filterLabel.replaceChildren(cmFilterText(state.filters));
@@ -464,58 +552,61 @@ const StudioWishlist = (() => {
           filtered.active ? `${coverage} ` : "",
           h("b", {}, tamSumText(summary))),
         unreadable
-          ? h("p", { class: "note", id: "tam-zukauf-budget-invalid" }, `Budget „${budgetText}“ nicht lesbar (Beispiele: 10, 12,50, 1.000): Filter aus.`)
+          ? h("p", { class: "note", id: "tam-zukauf-budget-invalid" }, copy(`Invalid budget “${budgetText}”. Try 10, 12.50, or 1000. Filter off.`, `Budget „${budgetText}“ nicht lesbar (Beispiele: 10, 12,50, 1.000): Filter aus.`))
           : "",
         absent
-          ? h("p", { class: "note", id: "tam-zukauf-absent" }, `${absent} Karten stehen nicht in der gespeicherten Deckliste und haben keinen Preis; erst speichern.`)
+          ? h("p", { class: "note", id: "tam-zukauf-absent" }, copy(`${absent} card rows are not in the saved deck and have no price. Save the deck first.`, `${absent} Karten stehen nicht in der gespeicherten Deckliste und haben keinen Preis; erst speichern.`))
           : "",
         filtered.active
-          ? h("p", { class: "note", id: "tam-zukauf-hidden" }, `Budgetfilter: ${filtered.hiddenOver} Karten über dem Höchstwert, ${filtered.hiddenUnknown} Karten ohne Preis${filtered.hiddenAbsent ? `, ${filtered.hiddenAbsent} nicht im gespeicherten Deck` : ""} und ${filtered.hiddenOwned} im Besitz ausgeblendet.`)
+          ? h("p", { class: "note", id: "tam-zukauf-hidden" }, copy(
+            `Budget filter hid ${filtered.hiddenOver} rows over budget, ${filtered.hiddenUnknown} ${filtered.hiddenUnknown === 1 ? "row" : "rows"} without a price${filtered.hiddenAbsent ? `, ${filtered.hiddenAbsent} not in the saved deck` : ""} and ${filtered.hiddenOwned} owned.`,
+            `Budgetfilter: ${filtered.hiddenOver} Karten über dem Höchstwert, ${filtered.hiddenUnknown} Karten ohne Preis${filtered.hiddenAbsent ? `, ${filtered.hiddenAbsent} nicht im gespeicherten Deck` : ""} und ${filtered.hiddenOwned} im Besitz ausgeblendet.`
+          ))
           : "",
         h("div", { class: "table-wrap" },
           h("table", { id: "tam-zukauf-table" },
-            h("thead", {}, h("tr", {}, h("th", {}, "Karte"), h("th", { class: "num" }, "fehlend"), h("th", {}, "Preis je Karte (Quelle, Stand)"), h("th", {}, "Cardmarket-Preis eintragen"), h("th", {}, "Link"))),
+            h("thead", {}, h("tr", {}, h("th", {}, copy("Card", "Karte")), h("th", { class: "num" }, copy("Missing", "fehlend")), h("th", {}, copy("Price per card (source and date)", "Preis je Karte (Quelle, Stand)")), h("th", {}, copy("Enter Cardmarket price", "Cardmarket-Preis eintragen")), h("th", {}, "Link"))),
             h("tbody", {}, shown.map((row) => {
               const lines = cellLines(row, current);
               return h("tr", { dataset: { status: row.status, basis: row.basis || "", cardId: row.card_id } },
                 h("td", {}, row.name),
                 h("td", { class: "num" }, String(row.missing)),
                 h("td", { class: "tam-cm-value" }, h("span", { class: "tam-cm-main" }, lines.main),
-                  ...lines.more.map((line) => h("small", { class: line.startsWith("veraltet") ? "tam-cm-stale" : "tam-cm-more" }, line))),
+                  ...lines.more.map((line) => h("small", { class: line.startsWith(stalePrefix()) ? "tam-cm-stale" : "tam-cm-more" }, line))),
                 editCell(row),
                 linkCell(row));
             })))));
     };
     const keep = () => { if (typeof state.onFilters === "function") state.onFilters(state.filters); draw(); };
-    const countrySelect = h("select", { id: "tam-cm-country", "aria-label": "Cardmarket-Filter Land", onchange: (event) => { state.filters = cmFilters({ ...state.filters, country: event.target.value }); keep(); } },
-      ...Object.entries(CM_COUNTRIES).map(([code, [, label]]) => h("option", { value: code, selected: state.filters.country === code }, label)));
-    const conditionSelect = h("select", { id: "tam-cm-condition", "aria-label": "Cardmarket-Filter Mindestzustand", onchange: (event) => { state.filters = cmFilters({ ...state.filters, condition: event.target.value }); keep(); } },
-      ...Object.entries(CM_CONDITIONS).map(([code, [, label]]) => h("option", { value: code, selected: state.filters.condition === code }, code === "EX" ? label : `${label} (Nummer unbelegt)`)));
-    const languageBoxes = Object.entries(CM_LANGUAGES).map(([code, [, label]]) => h("label", {},
+    const countrySelect = h("select", { id: "tam-cm-country", "aria-label": copy("Cardmarket country filter", "Cardmarket-Filter Land"), onchange: (event) => { state.filters = cmFilters({ ...state.filters, country: event.target.value }); keep(); } },
+      ...Object.keys(CM_COUNTRIES).map((code) => h("option", { value: code, selected: state.filters.country === code }, countryLabel(code))));
+    const conditionSelect = h("select", { id: "tam-cm-condition", "aria-label": copy("Minimum Cardmarket condition", "Cardmarket-Filter Mindestzustand"), onchange: (event) => { state.filters = cmFilters({ ...state.filters, condition: event.target.value }); keep(); } },
+      ...Object.entries(CM_CONDITIONS).map(([code, [, label]]) => h("option", { value: code, selected: state.filters.condition === code }, code === "EX" ? label : `${label}${unconfirmed()}`)));
+    const languageBoxes = Object.keys(CM_LANGUAGES).map((code) => h("label", {},
       h("input", { type: "checkbox", class: "tam-cm-language", value: code, checked: state.filters.languages.includes(code), onchange: (event) => {
         const chosen = new Set(state.filters.languages);
         if (event.target.checked) chosen.add(code); else chosen.delete(code);
         state.filters = cmFilters({ ...state.filters, languages: [...chosen] });
         keep();
-      } }), ` ${label}`));
-    const sortSelect = h("select", { id: "tam-zukauf-sort", "aria-label": "Sortierung der Zukauf-Liste", onchange: (event) => { state.sort = event.target.value; draw(); } },
+      } }), ` ${languageLabel(code)}`));
+    const sortSelect = h("select", { id: "tam-zukauf-sort", "aria-label": copy("Sort purchase list", "Sortierung der Zukauf-Liste"), onchange: (event) => { state.sort = event.target.value; draw(); } },
       h("option", { value: "name", selected: state.sort === "name" }, "Name"),
-      h("option", { value: "price-asc", selected: state.sort === "price-asc" }, "Preis aufsteigend"),
-      h("option", { value: "price-desc", selected: state.sort === "price-desc" }, "Preis absteigend"));
-    const budgetInput = h("input", { type: "text", id: "tam-zukauf-budget", inputmode: "decimal", value: state.budget, placeholder: "z. B. 10", "aria-label": "Budget je Karte in Euro (Höchstwert)", oninput: (event) => { state.budget = event.target.value; draw(); } });
+      h("option", { value: "price-asc", selected: state.sort === "price-asc" }, copy("Price: low to high", "Preis aufsteigend")),
+      h("option", { value: "price-desc", selected: state.sort === "price-desc" }, copy("Price: high to low", "Preis absteigend")));
+    const budgetInput = h("input", { type: "text", id: "tam-zukauf-budget", inputmode: "decimal", value: state.budget, placeholder: copy("e.g. 10", "z. B. 10"), "aria-label": copy("Maximum budget per card in euros", "Budget je Karte in Euro (Höchstwert)"), oninput: (event) => { state.budget = event.target.value; draw(); } });
     drawSource();
     draw();
     return h("div", { id: "tam-zukauf" },
-      h("h2", {}, `Zukauf-Liste TAM mit Preisen (${rows.length} Karten)`),
+      h("h2", {}, copy(`TAM purchase list (${rows.length} card ${rows.length === 1 ? "row" : "rows"})`, `Zukauf-Liste TAM mit Preisen (${rows.length} Karten)`)),
       source,
       h("div", { class: "actions", id: "tam-cm-filters" },
-        h("label", {}, "Cardmarket-Filter Land ", countrySelect),
-        h("span", {}, "Sprache ", ...languageBoxes),
-        h("label", {}, "Mindestzustand ", conditionSelect)),
+        h("label", {}, copy("Cardmarket country filter ", "Cardmarket-Filter Land "), countrySelect),
+        h("span", {}, copy("Language ", "Sprache "), ...languageBoxes),
+        h("label", {}, copy("Minimum condition ", "Mindestzustand "), conditionSelect)),
       filterLabel,
       h("div", { class: "actions" },
-        h("label", {}, "Sortierung ", sortSelect),
-        h("label", {}, "Budget je Karte (€, Höchstwert) ", budgetInput)),
+        h("label", {}, copy("Sort by ", "Sortierung "), sortSelect),
+        h("label", {}, copy("Maximum budget per card (€) ", "Budget je Karte (€, Höchstwert) "), budgetInput)),
       budgetStatus, results);
   }
   // TAM-RICHTWERT-END
