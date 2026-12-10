@@ -464,13 +464,18 @@ function elementForBoardTarget(target) {
   if (target.type === "seat" && target.seat !== undefined && target.seat !== null) return document.querySelector(`.seat[data-seat="${target.seat}"]`);
   return null;
 }
+function overflowingSeatWellOf(el) {
+  return typeof StudioTableLayout !== "undefined" && StudioTableLayout.overflowingWellFor
+    ? StudioTableLayout.overflowingWellFor(el)
+    : null;
+}
 function visibleCenterOfEl(el) {
   const c = centerOfEl(el);
   if (!c) return null;
   const r = c.rect;
   const sideEl = el.closest ? el.closest("#side") : null;
   const tblEl = el.closest ? el.closest("#table") : null;
-  const well = el.closest ? el.closest(".seat-well[tabindex]") : null;
+  const well = overflowingSeatWellOf(el);
   const railBody = el.closest ? el.closest("#side-body") : null;
   const boundsEl = well || (railBody && railBody.clientHeight > 0 ? railBody : sideEl) || tblEl;
   if (boundsEl && typeof boundsEl.getBoundingClientRect === "function") {
@@ -483,7 +488,7 @@ function visibleCenterOfEl(el) {
 function cardLinkCenter(el) {
   // Above/below a local fold the object still exists, but an arrow into another seat
   // would misleadingly suggest the clipped object is displayed there.
-  return el && el.closest(".seat-well[tabindex]") ? visibleCenterOfEl(el) : centerOfEl(el);
+  return overflowingSeatWellOf(el) ? visibleCenterOfEl(el) : centerOfEl(el);
 }
 function resolveTargetSourceAnchor(anchor) {
   if (anchor && anchor.type === "object" && anchor.id) {
