@@ -355,6 +355,33 @@ def test_server_draft_exact_scope_even_for_incomplete_tam(
         assert found.status_code == result
 
 
+@pytest.mark.parametrize("with_draft", [False, True])
+def test_saved_branch_revision_must_belong_to_same_deck(
+    local: tuple[Path, Path], with_draft: bool
+) -> None:
+    store = StudioStore.open(local[0])
+    try:
+        db = store.connection
+        stamp = "now" if with_draft else ""
+        with db:
+            if with_draft:
+                db.execute(
+                    "INSERT INTO deck_draft VALUES ('tam', 'main', ?, 'tam-r1', 'now')",
+                    (json.dumps([{"zone": "commander", "card_id": "tam-c", "quantity": 1}]),),
+                )
+        assert tam_finder_evidence._authorize(db, "tam", "main", "tam-r1", stamp) == TAM
+
+        # The schema checks the two foreign keys independently, not same-deck membership.
+        with db:
+            db.execute("UPDATE deck_revision SET deck_id = 'chulane' WHERE revision_id = 'tam-r1'")
+        assert db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+        assert not db.execute("PRAGMA foreign_key_check").fetchall()
+        with pytest.raises(tam_finder_evidence.ScopeError):
+            tam_finder_evidence._authorize(db, "tam", "main", "tam-r1", stamp)
+    finally:
+        store.close()
+
+
 def test_missing_store_and_bounded_corpus_do_not_invent_zero(
     tmp_path: Path, local: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -72,8 +72,12 @@ def _authorize(
     tam_id = _unique_canonical(db, TAM_COMMANDER_NAME)
     if tam_id is None:
         raise ScopeError
+    # The branch's two foreign keys do not require its revision to belong to the same deck.
     head = db.execute(
-        "SELECT revision_id FROM deck_branch WHERE deck_id = ? AND branch = ?", (deck_id, branch)
+        "SELECT b.revision_id FROM deck_branch b JOIN deck_revision r "
+        "ON r.revision_id = b.revision_id AND r.deck_id = b.deck_id "
+        "WHERE b.deck_id = ? AND b.branch = ?",
+        (deck_id, branch),
     ).fetchone()
     if (
         head is None
