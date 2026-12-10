@@ -1,4 +1,4 @@
-""" "Mit diesem Stand eine Partie spielen": the builder hands a saved revision to the Partien
+""" "Play with this revision": the builder hands a saved revision to the Partien
 page. All data here is synthetic."""
 
 from __future__ import annotations
@@ -40,10 +40,10 @@ def test_the_builder_page_has_the_button_and_hands_over_only_a_saved_state() -> 
     page = (STATIC / "index.html").read_text(encoding="utf-8")
     script = (STATIC / "app.js").read_text(encoding="utf-8")
     assert 'id="play-state"' in page
-    assert "Mit diesem Stand eine Partie spielen" in page
+    assert "Play with this revision" in page
     assert "partie.html?neu=1&revision=" in script
     # an unsaved draft is named on the button and never handed over
-    assert "Erst als Stand speichern, dann spielen" in script
+    assert "Save a revision before playing" in script
     assert "if (state.dirty || !state.baseRevision)" in script
 
 
