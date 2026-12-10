@@ -398,3 +398,77 @@ const nf = String;
         "paths": ["/api/decks/chulane/branches/E1/draft/card"] * 2,
         "cards": ["existing"],
     }
+
+
+def test_tierlist_stale_buttons_and_refresh_do_not_redirect_or_block_writes() -> None:
+    source = (STATIC / "tierliste.js").read_text(encoding="utf-8")
+    handlers = (
+        source[source.index("async function loadDeck()") : source.index("// The target deck")]
+        + source[source.index("let deckQueue") : source.index("function fillBranches")]
+    )
+    result = _node(
+        handlers
+        + """
+let branch = 'E1';
+const picks = b => [{branch: b, revision_id: b}];
+const state = {
+  deckCards: new Map([['old', 1]]), deckLoaded: true, deckLoadTicket: 0,
+  decks: [{deck_id:'chulane', branches:[...picks('E1'), ...picks('E2')]}],
+  marks: new Map(), pool: new Map(),
+};
+for (const id of ['old','new','side']) state.pool.set(id, {});
+const $ = id => ({ value: id === 'deck-select' ? 'chulane' : branch });
+const h = (tag, props) => props;
+const StudioUI = {remember() {}};
+const COMMANDER = 'Chulane, Teller of Tales';
+const calls = [];
+const pending = [];
+const api = (path, body) => {
+  if (path.includes('/revisions/')) return Promise.resolve({cards: [], roles: {}});
+  if (!body) return new Promise(resolve => pending.push(resolve));
+  calls.push([path.split('/')[5], body.card_id, body.delta]);
+  if (body.card_id === 'new') return new Promise(resolve => { releaseWrite = resolve; });
+  return Promise.resolve({ quantity: 1, deck_cards: 99 });
+};
+let releaseWrite;
+const fail = error => { throw error; };
+const toast = () => {};
+const render = () => {};
+const nf = String;
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const latest = () => pending.pop();
+(async () => {
+  const write = changeDeck({ card_id:'new', available:1 }, 1);
+  const oldButton = markButtons({card_id:'old', available:1})[1];
+  await tick();
+  branch = 'E2';
+  const firstB = loadDeck();
+  void oldButton.onclick(); // old visible "remove" while the new deck is still loading
+  latest()({draft: {cards: [{card_id:'old', quantity:1}]}});
+  await firstB;
+  branch = 'E1';
+  const freshA = loadDeck();
+  latest()({draft: {cards: []}});
+  await freshA;
+  releaseWrite({quantity:1, deck_cards:99});
+  await tick();
+  const olderRefresh = latest();
+  branch = 'E2';
+  const secondB = loadDeck();
+  latest()({draft: {cards: [{card_id:'old', quantity:1}]}});
+  await secondB;
+  const side = changeDeck({ card_id:'side', available:1 }, 1);
+  await tick();
+  const beforeObsoleteRefresh = calls.map(entry => entry.slice());
+  olderRefresh({draft: {cards: [{card_id:'new', quantity:1}]}});
+  await Promise.all([write, side]);
+  console.log(JSON.stringify({beforeObsoleteRefresh, calls, cards:[...state.deckCards.keys()]}));
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"""
+    )
+    expected = [["E1", "new", 1], ["E2", "side", 1]]
+    assert result == {
+        "beforeObsoleteRefresh": expected,
+        "calls": expected,
+        "cards": ["old", "side"],
+    }
