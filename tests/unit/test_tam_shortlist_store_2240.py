@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 import sqlite3
 from contextlib import closing
@@ -10,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from commander_lab.studio import builder, state_export
+from commander_lab.studio import backup, builder, cache, state_export
 from commander_lab.studio.decks import RevisionCard
 from commander_lab.studio.store import StudioStore
 from commander_lab.studio.tam_shortlist import ShortlistRefused, VariantView
@@ -552,3 +553,47 @@ def test_actual_api_requires_local_private_marker_and_reopens_three_separate_fla
     with closing(StudioStore.open(tmp_path)) as persisted:
         assert _snapshot(persisted) == before
         assert _count(persisted) == 3
+
+
+def test_cache_reset_and_physical_backup_restore_keep_variant_local_markers(tmp_path):
+    source_dir = tmp_path / "source-studio"
+    restore_dir = tmp_path / "restored-studio"
+    cache.invalidate()
+    try:
+        with closing(StudioStore.open(source_dir)) as original:
+            _seed(original)
+            assert cache.TABLE_GROUP[TABLE] is cache.Group.MARKS
+            with cache.write(original, {cache.Group.MARKS}):
+                assert _set(original, marker="consider_buying").generation == 1
+            assert cache.counters()["* window_proven"] == 1
+            assert (
+                cache.cached(original, ("shortlist_durability_probe",), lambda: _count(original))
+                == 1
+            )
+            assert cache.snapshot(original)
+            cache.invalidate()
+            assert cache.snapshot(original) == []
+            before = _read(original)
+            assert before.enabled == frozenset({"consider_buying"})
+            assert not _read(original, SIBLING).enabled
+            manifest = backup.create_backup(source_dir, tmp_path / "backups")
+            backup_dir = manifest["backup_dir"]
+            assert isinstance(backup_dir, str)
+            assert (
+                _set(original, marker="consider_buying", enabled=False, generation=1).generation
+                == 2
+            )
+            assert not _read(original).enabled
+        backup.restore_backup(backup_dir, restore_dir)
+        with closing(StudioStore.open(restore_dir)) as restored:
+            assert _read(restored) == before
+            assert not _read(restored, SIBLING).enabled
+            portable = tmp_path / "portable.json.gz"
+            header = state_export.export_state(restored, portable)
+            envelope = json.loads(gzip.decompress(portable.read_bytes()))
+            assert envelope["format"] == state_export.FORMAT
+            assert envelope["content"]["tables"]["deck"]
+            assert TABLE not in envelope["content"]["tables"]
+            assert TABLE not in header["rows"]
+    finally:
+        cache.invalidate()

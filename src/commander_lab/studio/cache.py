@@ -111,6 +111,7 @@ TABLE_GROUP: Final[Mapping[str, Group]] = MappingProxyType(
         **dict.fromkeys(_DECK_TABLES, Group.DECKS),
         "card_mark": Group.MARKS,
         "card_label": Group.MARKS,
+        "tam_shortlist_marker_event": Group.MARKS,
         "universe_profile": Group.PROFILES,
         "strength_profile": Group.PROFILES,
         "simulation_run": Group.SIMULATION,

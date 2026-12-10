@@ -37,7 +37,7 @@ const StudioTamShortlist = (() => {
         !Number.isSafeInteger(guide.eur_cents) || guide.eur_cents < 1 || guide.eur_cents > 100000000 ||
         typeof guide.as_of !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(guide.as_of)) return unknown();
     const amount = new Intl.NumberFormat(copy("en-GB", "de-DE"),
-      {style: "currency", currency: "EUR", currencyDisplay: "code"}).format(guide.eur_cents / 100);
+      {"style": "currency", currency: "EUR", currencyDisplay: "code"}).format(guide.eur_cents / 100);
     let line;
     if (guide.basis === "low" && ["nonfoil", "foil"].includes(guide.finish)) {
       const finish = guide.finish === "foil" ? "Foil" : copy("Nonfoil", "Nicht-Foil");
