@@ -108,7 +108,7 @@ console.log(JSON.stringify({
     assert data["hex"] == ["#3f8fe0", "#3aa568"]
     assert data["grad"] == "linear-gradient(90deg, #e9d9a6 0%, #3f8fe0 50%, #3aa568 100%)"
     assert data["mono"] == "linear-gradient(90deg, #e2553f, #e2553f)"
-    assert data["label"] == "Weiß, Blau, Grün"
+    assert data["label"] == "White, Blue, Green"
 
 
 def test_modes_and_deck_width_are_clamped() -> None:
@@ -161,14 +161,21 @@ console.log(JSON.stringify({
 
 def test_every_deck_tab_has_an_icon_and_purpose_line() -> None:
     app = (STATIC / "app.js").read_text(encoding="utf-8")
-    block = app[app.index("function renderDeck()") : app.index("const workTabs")]
-    keys = re.findall(r'\["([a-z]+)", "[^"]+"\]', block)
-    assert len(keys) >= 16
+    tab_start = app.index("const tabs = [", app.index("function renderDeck()"))
+    tab_end = app.index("];", tab_start) + 2
+    copy_start = app.index("function buildCopy(")
+    copy_end = app.index("\n}", copy_start) + 2
     data = _node_json(
-        "console.log(JSON.stringify(Object.keys(require('./workbench.js').TAB_INFO)))"
+        app[copy_start:copy_end]
+        + "\n"
+        + app[tab_start:tab_end]
+        + "\nconsole.log(JSON.stringify({ tabs, info: require('./workbench.js').TAB_INFO }));"
     )
-    assert isinstance(data, list)
-    assert sorted(keys) == sorted(data)
+    assert isinstance(data, dict)
+    tabs = data["tabs"]
+    assert len(tabs) >= 16
+    assert sorted(key for key, _label in tabs) == sorted(data["info"])
+    assert all(label and all(data["info"][key]) for key, label in tabs)
 
 
 def test_page_script_hooks_the_workbench_without_owning_it() -> None:
