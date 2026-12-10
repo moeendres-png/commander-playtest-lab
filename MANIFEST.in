@@ -1,0 +1,1 @@
+recursive-include src/commander_lab/studio/static *.js *.css *.html

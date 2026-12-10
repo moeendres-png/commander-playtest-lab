@@ -18,7 +18,7 @@ from types import MappingProxyType
 import pytest
 
 from commander_lab.studio import StudioStore, cache
-from commander_lab.studio.store import _SCHEMA
+from commander_lab.studio.store import _SCHEMA, _TAM_SHORTLIST_DDL
 
 STUDIO = Path(cache.__file__).resolve().parent
 
@@ -63,7 +63,12 @@ def _kept(store: StudioStore, held: dict[str, object]) -> set[str]:
 
 def test_every_table_of_the_schema_is_in_exactly_one_group() -> None:
     """A new table without a group makes this fail and forces the decision."""
-    named = set(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", _SCHEMA))
+    # Additive shortlist DDL is declared separately so it runs only after the version gate.
+    named = {
+        name
+        for ddl in (_SCHEMA, _TAM_SHORTLIST_DDL)
+        for name in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", ddl)
+    }
     memory = StudioStore.in_memory()
     try:
         tables = {
@@ -75,12 +80,12 @@ def test_every_table_of_the_schema_is_in_exactly_one_group() -> None:
     finally:
         memory.close()
     assert tables == named == set(cache.TABLE_GROUP)
-    assert len(tables) == 54  # 46 + six TAM price tables (#1637) + play_session/play_note (#1662)
+    assert len(tables) == 55  # 54 existing tables + durable Tam shortlist markers (#2240)
     sizes = {group: sum(g is group for g in cache.TABLE_GROUP.values()) for group in cache.Group}
     assert sizes == {
         cache.Group.IMPORT: 33,
         cache.Group.DECKS: 11,
-        cache.Group.MARKS: 2,
+        cache.Group.MARKS: 3,
         cache.Group.PROFILES: 2,
         cache.Group.SIMULATION: 4,
         cache.Group.SNAPSHOT: 1,

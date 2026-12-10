@@ -11,27 +11,28 @@ from pathlib import Path
 import pytest
 
 STATIC = Path(__file__).resolve().parents[2] / "src" / "commander_lab" / "studio" / "static"
-# Price and buy wording is forbidden in every page and script (B1, AGENTS.md §12). The one
-# exception (owner decision 2026-11-21, register entry "Preise für TAM", #1637): the marked TAM
-# block of wishlist.js, the TAM purchase list with guide values; nothing else is opened.
+# Price and buy wording is forbidden (AGENTS.md §12) except for two tightly scoped TAM blocks:
+# the purchase list (#1637) and the single opened Finder/shortlist detail (Owner 2026-12-10, #2241).
 PRICE_WORDS = re.compile(r"\b(preis\w*|kaufen|price\w*|buy)\b|€", re.IGNORECASE)
 PRICE_FILE = "wishlist.js"
 PRICE_BEGIN = "// TAM-RICHTWERT-BEGIN"
 PRICE_END = "// TAM-RICHTWERT-END"
+SELECTED_FILE = "tam_shortlist.js"
+SELECTED_BEGIN = "// TAM-SELECTED-GUIDE-BEGIN"
+SELECTED_END = "// TAM-SELECTED-GUIDE-END"
 TAM_PRICE_ROUTE = "/api/tam/zukauf-richtwerte"
 TAM_ENTRY_ROUTE = "/api/tam/cardmarket-eintrag"
-# The word Cardmarket (#1637 WP-10b): inside the TAM block of wishlist.js (link, labels) and in
-# app.js only inside openTamPurchase (the entry route and the filter setting); nowhere else.
+# Cardmarket wording is allowed in the two TAM display blocks and in app.js inside openTamPurchase
+# (the legacy entry route and filter setting). Both TAM request guards are asserted separately.
 CARDMARKET_WORD = re.compile(r"cardmarket", re.IGNORECASE)
 
 
-def _outside_price_block(text: str) -> str:
-    """The text of wishlist.js without its one marked TAM block (the markers must be there
-    exactly once and in order, else the whole text stays and the price guard fails)."""
-    if text.count(PRICE_BEGIN) != 1 or text.count(PRICE_END) != 1:
+def _outside_price_block(text: str, begin: str = PRICE_BEGIN, finish: str = PRICE_END) -> str:
+    """Remove only one correctly ordered marked block; malformed markers cannot weaken a guard."""
+    if text.count(begin) != 1 or text.count(finish) != 1:
         return text
-    start, end = text.index(PRICE_BEGIN), text.index(PRICE_END)
-    return text if end < start else text[:start] + text[end + len(PRICE_END) :]
+    start, end = text.index(begin), text.index(finish)
+    return text if end < start else text[:start] + text[end + len(finish) :]
 
 
 # Owner decision 2026-11-19 (E14, #1187, #1636): the word "Zukauf" (missing-card wishlist
@@ -95,13 +96,14 @@ def test_no_price_wording_in_pages_and_scripts() -> None:
         text = path.read_text(encoding="utf-8")
         if path.name == PRICE_FILE:
             text = _outside_price_block(text)
+        if path.name == SELECTED_FILE:
+            text = _outside_price_block(text, SELECTED_BEGIN, SELECTED_END)
         hits = PRICE_WORDS.findall(text)
         assert not hits, f"{path.name}: {hits}"
 
 
 def test_price_wording_is_opened_only_for_the_one_tam_block() -> None:
-    """#1637: exactly one marked block in wishlist.js may hold price wording; no other file has
-    the markers; only app.js asks the TAM route, once, behind the TAM and Zukauf gate."""
+    """Keep the original #1637 block and purchase-list request gate strictly confined."""
     wishlist = (STATIC / PRICE_FILE).read_text(encoding="utf-8")
     assert wishlist.count(PRICE_BEGIN) == 1 and wishlist.count(PRICE_END) == 1
     block = wishlist[wishlist.index(PRICE_BEGIN) : wishlist.index(PRICE_END)]
@@ -115,7 +117,12 @@ def test_price_wording_is_opened_only_for_the_one_tam_block() -> None:
         text = path.read_text(encoding="utf-8")
         if path.name != PRICE_FILE:
             assert PRICE_BEGIN not in text and PRICE_END not in text, path.name
-            assert "eur_cents" not in text, path.name
+            candidate = (
+                _outside_price_block(text, SELECTED_BEGIN, SELECTED_END)
+                if path.name == SELECTED_FILE
+                else text
+            )
+            assert "eur_cents" not in candidate, path.name
             assert "tamPurchaseView" not in text or path.name == "app.js", path.name
         if path.name != "app.js":
             assert TAM_PRICE_ROUTE not in text, path.name
@@ -137,6 +144,8 @@ def test_price_wording_is_opened_only_for_the_one_tam_block() -> None:
         if path.name == PRICE_FILE:
             assert CARDMARKET_WORD.search(text[text.index(PRICE_BEGIN) : text.index(PRICE_END)])
             text = _outside_price_block(text)
+        if path.name == SELECTED_FILE:
+            text = _outside_price_block(text, SELECTED_BEGIN, SELECTED_END)
         if path.name != "app.js":
             assert not CARDMARKET_WORD.search(text), path.name
             assert TAM_ENTRY_ROUTE not in text, path.name
@@ -152,6 +161,30 @@ def test_price_wording_is_opened_only_for_the_one_tam_block() -> None:
     assert "StudioWishlist.summarizeDeckOwnership(entries(), state.byId)" in opener
     button = app[app.index('id: "tam-zukauf-open"') - 200 : app.index('id: "tam-zukauf-open"')]
     assert "StudioWishlist.tamPricesAllowed(COMMANDER, state.includeUnowned)" in button
+
+
+def test_selected_guide_is_confined_to_one_explicit_shortlist_card_detail() -> None:
+    shortlist = (STATIC / SELECTED_FILE).read_text(encoding="utf-8")
+    assert shortlist.count(SELECTED_BEGIN) == shortlist.count(SELECTED_END) == 1
+    assert shortlist.index(SELECTED_BEGIN) < shortlist.index(SELECTED_END)
+    block = shortlist[shortlist.index(SELECTED_BEGIN) : shortlist.index(SELECTED_END)]
+    assert "cardmarket_guide" in block and "eur_cents" in block
+    assert not re.search(r"api\(|fetch\(|request\(|https?://|innerHTML", block)
+    assert shortlist.count("selectedGuide(") == 2  # the renderer and one selected use
+    pick = 'const answer = await get(current, {oracle_id: oracle, selection: "detail"});'
+    paint = "current.body.append(selectedGuide(h, copy, answer.guide));"
+    card = shortlist[shortlist.index("async function openCard(") :]
+    assert shortlist.count(pick) == shortlist.count(paint) == shortlist.count("answer.guide") == 1
+    assert shortlist.count('selection: "detail"') == 1
+    assert card.index("if (!fresh(current)) return recheck();") < card.index(pick)
+    checked = card[card.index(pick) : card.index(paint)]
+    assert "if (!fresh(current)) return recheck();" in checked
+    assert "answer.card.oracle_id !== oracle" in checked
+    for path in [*_files("*.html"), *_files("*.js"), *_files("*.css")]:
+        if path.name != SELECTED_FILE:
+            text = path.read_text(encoding="utf-8")
+            assert SELECTED_BEGIN not in text and SELECTED_END not in text, path.name
+            assert 'selection: "detail"' not in text and "selectedGuide(" not in text, path.name
 
 
 def test_zukauf_wording_only_on_the_build_page() -> None:

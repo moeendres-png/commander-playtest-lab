@@ -3,6 +3,7 @@
 const StudioTamAbilities = (() => {
   const TAM = "Tam, the Possibility";
   const OPEN_ID = "tam-ability-finder-open";
+  const DISCOVERY_ID = "tam-discovery-open";
   const copy = (en, de) => typeof StudioLocale === "undefined" ? en : StudioLocale.text(en, de);
   let active = null;
 
@@ -15,7 +16,8 @@ const StudioTamAbilities = (() => {
     const previous = active;
     active = null;
     if (!previous?.panel.isConnected) return;
-    (previous.trigger.isConnected ? previous.trigger : document.getElementById(OPEN_ID))?.focus();
+    (previous.trigger.isConnected ? previous.trigger
+      : document.getElementById(previous.trigger.id || OPEN_ID))?.focus();
   }
 
   // The shared modal may have closed or been replaced, or the open deck may
@@ -26,7 +28,11 @@ const StudioTamAbilities = (() => {
       active = null;
       return false;
     }
-    if (session.canOpen()) return true;
+    if (session.canOpen()) {
+      session.discovery?.recheck();
+      session.shortlist?.recheck();
+      return true;
+    }
     const hadFocus = session.panel.contains(document.activeElement);
     active = null; // skip normal close's restoration to the now-ineligible launcher
     session.closeModal();
@@ -34,13 +40,19 @@ const StudioTamAbilities = (() => {
     return false;
   }
 
-  function control({h, api, modal, box, closeModal, canOpen = () => true, evidenceScope, focusAfterRevocation = () => {}}) {
-    return h("div", {class: "actions"}, h("button", {
-      type: "button", class: "small", id: OPEN_ID, "aria-haspopup": "dialog",
-      onclick: event => {
-        if (canOpen()) open({h, api, modal, box, closeModal, canOpen, evidenceScope, focusAfterRevocation}, event.currentTarget);
-      },
-    }, copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden")));
+  function control({
+    h, api, modal, box, closeModal, canOpen = () => true,
+    evidenceScope, shortlistScope, focusAfterRevocation = () => {},
+  }) {
+    const options = {h, api, modal, box, closeModal, canOpen, evidenceScope, shortlistScope, focusAfterRevocation};
+    const discovery = shortlistScope && typeof StudioTamDiscovery !== "undefined";
+    const launch = (id, label, initialView) => h("button", {
+      type: "button", class: "small", id, "aria-haspopup": "dialog",
+      onclick: event => { if (canOpen()) open(options, event.currentTarget, initialView); },
+    }, label);
+    return h("div", {class: "actions"},
+      launch(OPEN_ID, copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden"), "abilities"),
+      discovery ? launch(DISCOVERY_ID, copy("Discover cards for Tam", "Karten für Tam entdecken"), "discovery") : null);
   }
 
   function inclusionLine(row) {
@@ -108,7 +120,7 @@ const StudioTamAbilities = (() => {
     return h("div", {}, toggle, body);
   }
 
-  function open({h, api, modal, box, closeModal, canOpen, evidenceScope, focusAfterRevocation}, trigger) {
+  function open({h, api, modal, box, closeModal, canOpen, evidenceScope, shortlistScope, focusAfterRevocation}, trigger, initialView) {
     const title = h("h2", {id: "tam-ability-title"},
       copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden"));
     const close = h("button", {type: "button", onclick: closeModal}, copy("Close", "Schließen"));
@@ -131,24 +143,94 @@ const StudioTamAbilities = (() => {
       h("label", {for: "tam-ability-query"}, copy("Face name or Oracle text", "Seitenname oder Oracle-Text")),
       phrase, h("label", {for: "tam-ability-prefix"}, copy("Printed loyalty prefix", "Gedrucktes Loyalitätspräfix")),
       prefix, search);
-    const panel = h("section", {role: "dialog", "aria-modal": "true", "aria-labelledby": title.id},
-      title, h("div", {class: "actions"}, close),
+    const shortlist = shortlistScope && typeof StudioTamShortlist !== "undefined" ? StudioTamShortlist.panel({
+      h, api, copy, scope: shortlistScope,
+      live: () => active === session && session.panel.isConnected && !session.modal.hidden,
+    }) : null;
+    let activeView = initialView;
+    const finderLive = () => active === session && session.panel.isConnected && !session.modal.hidden;
+    const discovery = shortlist && typeof StudioTamDiscovery !== "undefined" ? StudioTamDiscovery.mount({
+      h, api, scope: shortlistScope,
+      live: () => finderLive() && activeView === "discovery",
+      selectionChanged: () => shortlist.recheck(),
+      cardActions: shortlist.cardAction,
+    }) : null;
+    const abilities = h("section", {},
       h("p", {class: "note"}, copy(
         "From the local Scryfall Oracle catalog, not a complete list or a playability check. Search uses the recorded Oracle text.",
         "Aus dem lokalen Scryfall-Oracle-Katalog, keine vollständige Liste oder Spielbarkeitsprüfung. Die Suche nutzt den gespeicherten Oracle-Text."
       )),
       form, status, coverage, h("div", {class: "actions"}, prev, next), results);
+    const tabs = discovery ? h("div", {class: "actions", role: "tablist",
+      "aria-label": copy("Tam Finder views", "Ansichten der Tam-Suche")}) : null;
+    const tabButtons = [];
+    if (discovery) {
+      for (const [view, body, text] of [
+        ["abilities", abilities, copy("Ability search", "Fähigkeitssuche")],
+        ["discovery", discovery.panel, copy("Card discovery", "Kartensuche")],
+      ]) {
+        const tab = h("button", {type: "button", class: "small", role: "tab",
+          id: "tam-view-" + view, "aria-controls": "tam-panel-" + view,
+          onclick: () => selectView(view)}, text);
+        body.id = "tam-panel-" + view;
+        body.setAttribute("role", "tabpanel");
+        body.setAttribute("aria-labelledby", tab.id);
+        tabButtons.push(tab);
+        tabs.append(tab);
+      }
+      tabs.addEventListener("keydown", event => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        const index = event.key === "Home" ? 0 : event.key === "End" ? 1 :
+          (tabButtons.indexOf(document.activeElement) + 1) % tabButtons.length;
+        tabButtons.forEach((tab, position) => { tab.tabIndex = position === index ? 0 : -1; });
+        tabButtons[index].focus();
+      });
+    }
+    const panel = h("section", {role: "dialog", "aria-modal": "true", "aria-labelledby": title.id},
+      title, h("div", {class: "actions"}, close, shortlist?.opener), tabs, shortlist?.section,
+      abilities, discovery?.panel);
     box.className = "plain";
     box.replaceChildren(panel);
     modal.hidden = false;
-    const session = {panel, trigger, modal, closeModal, canOpen, focusAfterRevocation};
+    const session = {panel, trigger, modal, closeModal, canOpen, focusAfterRevocation, shortlist, discovery};
     active = session;
-    phrase.focus();
+
+    function selectView(view, focusContent = false) {
+      if (!recheckScope(session)) return;
+      if (activeView !== view) shortlist?.close();
+      activeView = view;
+      title.textContent = view === "discovery" ? copy("Discover cards for Tam", "Karten für Tam entdecken")
+        : copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden");
+      if (discovery) {
+        abilities.hidden = view !== "abilities";
+        discovery.panel.hidden = view !== "discovery";
+        tabButtons.forEach((tab, index) => {
+          const selected = index === (view === "abilities" ? 0 : 1);
+          tab.setAttribute("aria-selected", String(selected));
+          tab.tabIndex = selected ? 0 : -1;
+        });
+      }
+      if (view === "discovery" && discovery) discovery.open({focus: focusContent});
+      else {
+        if (focusContent) phrase.focus();
+        load(0);
+      }
+    }
 
     // Focus stays in this dialog; the shared BUILD modal still closes on Escape or backdrop.
     panel.addEventListener("keydown", event => {
       if (event.key !== "Tab") return;
-      const controls = panel.querySelectorAll("input, select, button:not([disabled])");
+      const controls = Array.from(panel.querySelectorAll(discovery
+        ? "input, select, button:not([disabled]), a[href], summary"
+        : "input, select, button:not([disabled])"
+      )).filter(control => {
+        if (control.closest?.("[hidden]") || control.getAttribute?.("tabindex") === "-1" ||
+            (control.getClientRects && control.getClientRects().length === 0)) return false;
+        // A collapsed details element can still lay out its undisclosed children.
+        const collapsed = control.closest?.("details:not([open])");
+        return !collapsed || collapsed.querySelector("summary")?.contains(control);
+      });
       const first = controls[0], last = controls[controls.length - 1];
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault(); last.focus();
@@ -172,9 +254,9 @@ const StudioTamAbilities = (() => {
       }
     }
     async function load(page) {
-      if (!recheckScope(session)) return;
+      if (activeView !== "abilities" || !recheckScope(session)) return;
       const current = ++sequence;
-      const live = () => current === sequence && recheckScope(session);
+      const live = () => current === sequence && activeView === "abilities" && recheckScope(session);
       const params = new URLSearchParams({commander: TAM, ...filters, offset: String(page)});
       status.textContent = copy("Loading local ability lines…", "Lokale Fähigkeitszeilen werden geladen…");
       coverage.textContent = "";
@@ -211,7 +293,10 @@ const StudioTamAbilities = (() => {
           );
           results.replaceChildren(...answer.rows.map((row, index) =>
             h("li", {}, h("b", {}, row.face), h("p", {class: "pre-line"}, row.text),
-              cardEvidence({h, api, evidenceScope}, row, `tam-evidence-${index}`, live))));
+              cardEvidence({h, api, evidenceScope}, row, `tam-evidence-${index}`, live),
+              shortlist ? h("button", {type: "button", class: "small", onclick: event => {
+                if (live()) shortlist.openCard({oracle_id: row.oracle_id, name: row.face}, event.currentTarget);
+              }}, copy("Mark card", "Karte merken")) : null)));
         }
       } catch (error) {
         if (!live()) return;
@@ -232,7 +317,7 @@ const StudioTamAbilities = (() => {
     });
     prev.addEventListener("click", () => { if (previousOffset !== null) load(previousOffset); });
     next.addEventListener("click", () => { if (nextOffset !== null) load(nextOffset); });
-    load(0);
+    selectView(initialView, true);
   }
 
   return {eligible, control, closed, recheckScope};

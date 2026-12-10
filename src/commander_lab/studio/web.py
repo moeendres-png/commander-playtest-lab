@@ -26,7 +26,7 @@ from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi import Path as PathParam
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
 
 from . import (
     allocation,
@@ -73,8 +73,11 @@ from . import (
     strength_view,
     swap,
     tam_abilities,
+    tam_discovery,
     tam_finder_evidence,
+    tam_guides,
     tam_prices,
+    tam_shortlist_store,
     tokens,
     understanding_field,
     understanding_field_v4,
@@ -113,6 +116,7 @@ from .sources import source_inventory_payload
 from .store import StudioStore, studio_data_dir
 from .strength import StrengthSettings
 from .tam_import import TAM_COMMANDER_NAME
+from .tam_shortlist import Marker, ShortlistRefused, VariantView
 from .universe import UnknownUniverseCards
 
 # What the write routes declare to the cache (``cache.write``). The cache also watches what each
@@ -199,6 +203,30 @@ class PlanPackagesBody(BaseModel):
 
 class DeckDoctorBody(PlanPackagesBody):
     limit: int = Field(default=5, ge=1, le=20)
+
+
+class TamShortlistBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    deck_id: str = Field(min_length=1, max_length=200)
+    branch: str = Field(min_length=1, max_length=120)
+    revision_id: str = Field(min_length=1, max_length=200)
+    draft_stamp: str = Field(max_length=32)
+    oracle_id: str = Field(min_length=36, max_length=36)
+    marker: Marker
+    enabled: StrictBool
+    expected_generation: StrictInt = Field(ge=0, le=tam_shortlist_store.MAX_GENERATION)
+
+
+def _shortlist_error(error: ShortlistRefused) -> HTTPException:
+    status = {
+        "variant_unavailable": 403,
+        "card_unavailable": 404,
+        "stale_variant": 409,
+        "stale_marker": 409,
+        "store_unavailable": 503,
+        "transaction_unavailable": 503,
+    }.get(error.code, 422)
+    return HTTPException(status, error.code)
 
 
 class TamPurchaseBody(BaseModel):
@@ -3042,6 +3070,56 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         finally:
             store.close()
 
+    def _require_studio(request: Request) -> None:
+        if request.headers.get("x-studio") != "1":
+            raise HTTPException(403, "missing request marker")
+
+    @app.get("/api/tam/discovery", response_model=None)
+    def tam_discovery_route(
+        request: Request,
+        deck_id: str = Query(min_length=1, max_length=200),
+        branch: str = Query(min_length=1, max_length=120),
+        revision_id: str = Query(min_length=1, max_length=200),
+        draft_stamp: str = Query(max_length=32),
+        group: tam_discovery.Group = "planeswalkers",
+        facet: tam_discovery.Facet = "all",
+        query: str = Query(default="", max_length=tam_discovery.MAX_QUERY),
+        owned: bool = False,
+        offset: int = Query(default=0, ge=0, le=tam_discovery.SCAN_LIMIT),
+        sort: tam_discovery.Sort = "name_asc",
+        oracle_id: str | None = Query(default=None, min_length=36, max_length=36),
+    ) -> tam_discovery.Listing | tam_discovery.Detail:
+        """Local Discovery over the same current saved and draft-confirmed Tam variant."""
+        _require_studio(request)
+        scope = {"deck_id", "branch", "revision_id", "draft_stamp"}
+        keys = set(request.query_params)
+        accepted = (
+            scope | {"oracle_id"}
+            if oracle_id is not None
+            else scope | {"group", "facet", "query", "owned", "offset", "sort"}
+        )
+        if len(keys) != len(request.query_params.multi_items()) or not keys <= accepted:
+            raise HTTPException(422, "invalid_discovery_query")
+        try:
+            return tam_discovery.read(
+                data_folder,
+                VariantView(deck_id, branch, revision_id, draft_stamp),
+                authorize=tam_shortlist_store.discovery_authority,
+                group=group,
+                facet=facet,
+                query=query,
+                owned=owned,
+                offset=offset,
+                sort=sort,
+                oracle_id=oracle_id,
+                guide_loader=tam_guides.load_notes,
+                tip_loader=tam_guides.load_tips,
+            )
+        except tam_finder_evidence.ScopeError as error:
+            raise HTTPException(403, "TAM Discovery is not available for this variant") from error
+        except ValueError as error:
+            raise HTTPException(422, "invalid_discovery_query") from error
+
     @app.get("/api/tam/planeswalker-abilities")
     def tam_ability_route(
         commander: list[str] = Query(min_length=1, max_length=2),
@@ -3075,6 +3153,77 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 403, "TAM Finder evidence is not available for this variant"
             ) from error
 
+    @app.get("/api/tam/shortlist", response_model=None)
+    def tam_shortlist_view_route(
+        request: Request,
+        deck_id: str = Query(min_length=1, max_length=200),
+        branch: str = Query(min_length=1, max_length=120),
+        revision_id: str = Query(min_length=1, max_length=200),
+        draft_stamp: str = Query(max_length=32),
+        oracle_id: str | None = Query(default=None, min_length=36, max_length=36),
+        after: str = Query(default="", max_length=36),
+        selection: Literal["detail"] | None = Query(default=None),
+    ) -> tam_shortlist_store.ShortlistMarks | tam_shortlist_store.ShortlistPage | dict[str, object]:
+        """Local current-variant read; only a single opened card may have a guide value."""
+        if request.headers.get("x-studio") != "1":
+            raise HTTPException(403, "missing request marker")
+        if oracle_id is not None and after:
+            raise HTTPException(422, "invalid_card")
+        scope = VariantView(deck_id, branch, revision_id, draft_stamp)
+        if selection == "detail":
+            fields = {"deck_id", "branch", "revision_id", "draft_stamp", "oracle_id", "selection"}
+            if (
+                oracle_id is None
+                or len(request.query_params.multi_items()) != len(fields)
+                or set(request.query_params) != fields
+            ):
+                raise HTTPException(422, "invalid_selection")
+            try:
+                with tam_shortlist_store.read_selected_marks(
+                    data_folder, expected=scope, oracle_id=oracle_id
+                ) as (db, marks):
+                    identity = marks.card.oracle_id
+                    return {
+                        "card": marks.card,
+                        "states": marks.states,
+                        "guide": tam_prices.selected_guide_value(
+                            db,
+                            oracle_id,
+                            authorized_oracle_id=identity,
+                            ownership=tam_finder_evidence._ownership(db, identity),
+                        ),
+                    }
+            except ShortlistRefused as error:
+                raise _shortlist_error(error) from error
+        store = open_store()
+        try:
+            if oracle_id is not None:
+                return tam_shortlist_store.get_marks(store, expected=scope, oracle_id=oracle_id)
+            return tam_shortlist_store.list_marks(store, expected=scope, after=after)
+        except ShortlistRefused as error:
+            raise _shortlist_error(error) from error
+        finally:
+            store.close()
+
+    @app.put("/api/tam/shortlist")
+    def tam_shortlist_write_route(body: TamShortlistBody) -> tam_shortlist_store.MarkerState:
+        """One explicit private marker assignment, never an update to a deck or draft."""
+        scope = VariantView(body.deck_id, body.branch, body.revision_id, body.draft_stamp)
+        store = open_store()
+        try:
+            return tam_shortlist_store.set_marker(
+                store,
+                expected=scope,
+                oracle_id=body.oracle_id,
+                marker=body.marker,
+                enabled=body.enabled,
+                expected_generation=body.expected_generation,
+            )
+        except ShortlistRefused as error:
+            raise _shortlist_error(error) from error
+        finally:
+            store.close()
+
     @app.post("/api/tam/zukauf-richtwerte")
     def tam_purchase_route(body: TamPurchaseBody) -> dict[str, object]:
         """Guide values (Richtwerte) of the TAM purchase list (#1637, register entry "Preise für
@@ -3083,7 +3232,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         with source and date; a card without a value is unknown. The commander is
         the one stored for the deck: the saved revision of the variant and, when there is one, its
         draft must both have TAM as their one commander, else 403 (404 without a saved revision);
-        only cards of that deck are answered. No other route reads these values."""
+        only cards of that deck are answered. No other route uses this purchase-list projection."""
         store = open_store()
         try:
             return tam_prices.purchase_guide_values(

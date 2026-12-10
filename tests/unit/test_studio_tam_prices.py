@@ -877,10 +877,18 @@ _VALUE_NAMES = re.compile(
     r"tam_price_eur|tam_price_snapshot|tam_price_print|tam_cardmarket_guide|"
     r"tam_cardmarket_price|eur_cents|low_cents|trend_cents"
 )
-# the display of the TAM purchase list (static/wishlist.js) reads the values of the route answer;
-# state_export.py only names tam_cardmarket_price for local studio-user-state-2 backup (#1703 K-2a2)
+# Only the purchase-list and explicitly opened card renderers may read a guide field.
+# state_export.py only names tam_cardmarket_price for local studio-user-state-2 backup (#1703 K-2a2).
 _VALUE_FILES = frozenset(
-    {"tam_prices.py", "store.py", "cache.py", "sources.py", "state_export.py", "static/wishlist.js"}
+    {
+        "tam_prices.py",
+        "store.py",
+        "cache.py",
+        "sources.py",
+        "state_export.py",
+        "static/wishlist.js",
+        "static/tam_shortlist.js",
+    }
 )
 # the new tables only where they are declared and read (sources.py names only tam_price_eur)
 _NEW_TABLES = re.compile(r"tam_price_print|tam_cardmarket_guide|tam_cardmarket_price")
@@ -938,8 +946,22 @@ def test_guide_values_have_one_reader_in_src() -> None:
         part = web[web.index(start) :]
         part = part[: part.index(end, len(start))]
         inside += len(re.findall(r"\btam_prices\.", part))
+    # New #2241 use is exactly one call, in the explicit detail branch of the existing shortlist
+    # route, after the X-Studio gate and within the selected-card read snapshot, never in list/PUT.
+    handler = web[web.index('    @app.get("/api/tam/shortlist", response_model=None)') :]
+    handler = handler[: handler.index("\n    @app.", 1)]
+    select = handler[
+        handler.index('if selection == "detail":') : handler.index("store = open_store()")
+    ]
+    assert handler.index('request.headers.get("x-studio")') < handler.index(select)
+    assert select.index("read_selected_marks(") < select.index("tam_prices.selected_guide_value(")
+    assert "ownership=tam_finder_evidence._ownership(db, identity)" in select
+    assert select.count("tam_prices.") == web.count("tam_prices.selected_guide_value(") == 1
+    reader = texts["commander_lab/studio/tam_prices.py"]
+    assert reader.count("FROM tam_cardmarket_guide WHERE oracle_id = ?") == 1
+    assert reader.count("FROM tam_cardmarket_guide_snapshot ") == 1
     uses = len(re.findall(r"\btam_prices\.", web))
-    assert uses == inside and uses >= 5 and web.count("tam_prices,") == 1  # the import line
+    assert uses == inside + 1 and inside >= 5 and web.count("tam_prices,") == 1  # the import line
     main = texts["commander_lab/studio/__main__.py"]
     # import-tam-prices, import-cardmarket-priceguide, import-tam-cardmarket-csv
     assert len(re.findall(r"\btam_prices\.", main)) == 3
