@@ -63,6 +63,13 @@ class Snapshot:
     compressed_bytes: int
 
 
+@dataclass(frozen=True)
+class RulingRows:
+    rows: int  # All wire records, including exact repeats.
+    unique_rows: int
+    exact_repeated_rows: int
+
+
 def _timestamp(value: object) -> datetime:
     if not isinstance(value, str) or not STAMP.fullmatch(value):
         raise SourceNotVerified("snapshot timestamp is not an exact UTC date-time")
@@ -285,11 +292,13 @@ def _membership(rows: Iterator[dict[str, Any]]) -> tuple[set[str], str, int]:
 
 def _tally(
     rows: Iterator[dict[str, Any]], scope: set[str]
-) -> tuple[Counter[tuple[str, str]], Counter[str], int]:
+) -> tuple[Counter[tuple[str, str]], Counter[str], RulingRows]:
     seen: set[bytes] = set()
     count: Counter[tuple[str, str]] = Counter()
     publishers: Counter[str] = Counter()
+    wire_rows = repeated_rows = 0
     for row in rows:
+        wire_rows += 1
         if row.get("object") != "ruling":
             raise SourceNotVerified("Rulings snapshot record is not a ruling")
         oracle = _oracle_id(row.get("oracle_id"))
@@ -299,14 +308,22 @@ def _tally(
         if source not in PUBLISHERS or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", published):
             raise SourceNotVerified("unsupported ruling publisher or invalid publication date")
         date.fromisoformat(published)
-        digest = hashlib.sha256(json.dumps([oracle, source, published, comment]).encode()).digest()
-        if digest in seen:
-            raise SourceNotVerified("duplicate ruling record")
-        seen.add(digest)
+        # Exact canonical equality (not a digest-only match). Keys stay in memory only;
+        # every repeat was validated above and the stream must still reach a verified end.
+        key = json.dumps(
+            [oracle, source, published, comment], ensure_ascii=False, separators=(",", ":")
+        ).encode("utf-8")
+        if key in seen:
+            repeated_rows += 1
+            continue
+        seen.add(key)
         if oracle in scope:
             count[oracle, source] += 1
             publishers[source] += 1
-    return count, publishers, len(seen)
+    unique_rows = len(seen)
+    if wire_rows != unique_rows + repeated_rows:
+        raise SourceNotVerified("Rulings source row counts do not reconcile")
+    return count, publishers, RulingRows(wire_rows, unique_rows, repeated_rows)
 
 
 def _verify(
@@ -325,7 +342,7 @@ def _verify(
     sleep(PAUSE_SECONDS)
     with _get(opener, rulings.url, expected=rulings.compressed_bytes) as body:
         positive, publishers, ruling_rows = _tally(_rows(body), scope)
-        ruling_receipt = {**asdict(rulings), **body.verified(), "rows": ruling_rows}
+        ruling_receipt = {**asdict(rulings), **body.verified(), **asdict(ruling_rows)}
     return {
         "format": "tam-ruling-source-audit-v1",
         "purpose": "source audit only, not an import or offline proof of coverage",
