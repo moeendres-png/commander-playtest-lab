@@ -898,11 +898,11 @@ def test_the_tier_result_notices_unmatched_rows_of_the_counted_universe(
     # The universe that was not used does not add a notice.
     other = _compute(store, universe_source="counted:archidekt:4")
     assert not [n for n in other["notices"] if "Nowhere Card" in n]
-    # the function that builds the "Index berechnet mit" block renders the notices list
+    # the function that builds the "Index calculated with" block renders the notices list
     script = (Path(import_all.__file__).parent / "static" / "tierliste.js").read_text("utf-8")
     start = script.index("function renderStrengthSummary()")
     block = script[start : script.index("\nasync function ", start)]
-    assert "Index berechnet mit" in block and "result.notices" in block
+    assert "Index calculated with" in block and "result.notices" in block
 
 
 def test_the_builder_follows_the_strength_settings_of_the_tier_list(
