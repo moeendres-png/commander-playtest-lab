@@ -58,7 +58,29 @@ const StudioTamShortlist = (() => {
   }
   // TAM-SELECTED-GUIDE-END
 
-  function panel({h, api, copy, scope, live}) {
+  // The editor supplies its current authority and adopts only an exact confirmation.
+  async function addDraftCard({api, scope, hasCard, count, apply}, before, oracle) {
+    if (!same(scope(), before)) return false;
+    const {epoch, ...target} = before;
+    let answer;
+    try {
+      answer = await api("/api/tam/shortlist/draft", "POST", {...target, oracle_id: oracle});
+    } catch (error) {
+      if (!same(scope(), before)) return false;
+      throw error;
+    }
+    if (!same(scope(), before)) return false;
+    if (answer?.draft !== true || answer.oracle_id !== oracle ||
+        !["deck_id", "branch", "revision_id"].every(key => answer[key] === target[key]) ||
+        typeof answer.draft_stamp !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(answer.draft_stamp) ||
+        answer.draft_stamp === target.draft_stamp || answer.quantity !== 1 ||
+        answer.deck_cards !== count() + 1 || !hasCard(answer.card_id, oracle)) throw new Error();
+    apply(answer.card_id, answer.draft_stamp);
+    return true;
+  }
+
+  function panel({h, api, copy, scope, live, addToDraft, draftAdded}) {
     let view = null;
     const section = h("section", {hidden: true, "aria-labelledby": "tam-shortlist-heading"});
     const opener = h("button", {type: "button", class: "small", id: "tam-shortlist-open",
@@ -131,15 +153,71 @@ const StudioTamShortlist = (() => {
       const controls = h("div", {class: "actions"});
       const buttons = new Map();
       let values = null;
-      current.body.append(h("p", {}, card.name), controls);
+      let addBlocked = false;
+      const add = addToDraft ? h("button", {
+        type: "button", class: "small", hidden: true, onclick: addSelected,
+      }, copy("Add to current draft", "Zum aktuellen Entwurf hinzufügen")) : null;
+      const marked = () => values && [...values.values()].some(state => state.enabled);
+      const cardLabel = h("p", {}, card.name);
+      current.body.append(cardLabel, controls);
       function showValues(next) {
         if (!next) throw new Error();
         values = next;
         for (const [marker, button] of buttons) button.setAttribute("aria-pressed", String(values.get(marker).enabled));
+        if (add) add.hidden = !marked();
       }
       function setBusy(busy) {
         current.busy = busy;
         for (const button of buttons.values()) button.setAttribute("aria-disabled", String(busy));
+        if (add) add.setAttribute("aria-disabled", String(busy || addBlocked));
+      }
+      async function addSelected() {
+        const key = writeKey(current);
+        if (!fresh(current) || !marked() || current.busy || addBlocked || pendingWrites.has(key)) return recheck();
+        setBusy(true);
+        current.status.textContent = copy("Adding to the draft…", "Karte wird zum Entwurf hinzugefügt…");
+        const action = addToDraft(current.scope, oracle);
+        const wait = action.catch(() => {});
+        pendingWrites.set(key, wait);
+        const reload = () => copy("The draft changed. Reload the variant before trying again.",
+          "Der Entwurf hat sich geändert. Lade die Variante neu, bevor du es erneut versuchst.");
+        try {
+          if (await action) draftAdded(cardLabel.textContent);
+          else if (fresh(current)) current.status.textContent = reload();
+        } catch (error) {
+          if (!fresh(current)) return recheck();
+          addBlocked = true;
+          if (error?.detail === "already_in_draft") {
+            current.status.textContent = copy("Already in this draft. Nothing changed.",
+              "Schon in diesem Entwurf. Nichts geändert.");
+          } else if (error?.detail === "stale_variant" || error?.detail === "variant_unavailable") {
+            current.status.textContent = reload();
+          } else if (error?.detail === "card_not_shortlisted") {
+            current.status.textContent = copy("This card is no longer marked. Reopen the shortlist.",
+              "Diese Karte ist nicht mehr markiert. Öffne die Merkliste erneut.");
+          } else if (error?.detail === "draft_card_identity_unconfirmed") {
+            current.status.textContent = copy(
+              "This draft has a card with the same full name but no confirmed identity. Nothing changed.",
+              "Im Entwurf steht eine Karte mit demselben vollständigen Namen, aber ohne bestätigte Identität. Nichts geändert.");
+          } else if (error?.detail === "draft_card_identity_conflict") {
+            current.status.textContent = copy("The inventory does not consistently identify this card. Nothing changed.",
+              "Die Sammlung weist diese Karte nicht eindeutig aus. Nichts geändert.");
+          } else if (error?.detail === "draft_collection_unconfirmed") {
+            current.status.textContent = copy("A free copy in the collection could not be confirmed.",
+              "Eine freie Kopie in der Sammlung konnte nicht bestätigt werden.");
+          } else if (error?.detail === "draft_card_not_collected") {
+            current.status.textContent = copy("No matching inventory entry.",
+              "Kein passender Eintrag in der Sammlung.");
+          } else if (error?.status === 409 && typeof error.detail === "string" && typeof StudioUI !== "undefined") {
+            current.status.textContent = copy(StudioUI.englishError(error), error.detail);
+          } else {
+            current.status.textContent = copy("Addition not confirmed. Reload the draft before trying again.",
+              "Hinzufügen nicht bestätigt. Lade den Entwurf neu, bevor du es erneut versuchst.");
+          }
+        } finally {
+          if (pendingWrites.get(key) === wait) pendingWrites.delete(key);
+          if (fresh(current)) setBusy(values === null);
+        }
       }
       async function change(marker) {
         if (!fresh(current) || !values || current.busy || pendingWrites.has(writeKey(current))) return recheck();
@@ -177,14 +255,16 @@ const StudioTamShortlist = (() => {
         const answer = await get(current, {oracle_id: oracle, selection: "detail"});
         if (!fresh(current)) return recheck();
         if (!validCard(answer.card) || answer.card.oracle_id !== oracle || !statesOf(answer)) throw new Error();
+        cardLabel.textContent = answer.card.name;
         for (const marker of keys) {
           const button = h("button", {type: "button", class: "small", onclick: () => change(marker)},
             copy(...labels[marker]));
           buttons.set(marker, button); controls.append(button);
         }
+        if (add) controls.append(add);
         showValues(statesOf(answer));
-        current.status.textContent = copy("Markers only; they do not edit the deck.",
-          "Nur Markierungen; das Deck bleibt unverändert.");
+        current.status.textContent = copy("Marking a card does not edit the deck.",
+          "Eine Markierung ändert das Deck nicht.");
         const imageBox = h("div", {});
         const imageButtons = h("div", {class: "actions"});
         for (const face of ["front", "back"]) {
@@ -212,5 +292,5 @@ const StudioTamShortlist = (() => {
       cardAction: (card, selectionLive) => selectedCardAction(h, copy, openCard, card, selectionLive)};
   }
 
-  return {panel};
+  return {panel, addDraftCard};
 })();

@@ -42,9 +42,9 @@ const StudioTamAbilities = (() => {
 
   function control({
     h, api, modal, box, closeModal, canOpen = () => true,
-    evidenceScope, shortlistScope, focusAfterRevocation = () => {},
+    evidenceScope, shortlistScope, addToDraft, focusAfterRevocation = () => {},
   }) {
-    const options = {h, api, modal, box, closeModal, canOpen, evidenceScope, shortlistScope, focusAfterRevocation};
+    const options = {h, api, modal, box, closeModal, canOpen, evidenceScope, shortlistScope, addToDraft, focusAfterRevocation};
     const discovery = shortlistScope && typeof StudioTamDiscovery !== "undefined";
     const launch = (id, label, initialView) => h("button", {
       type: "button", class: "small", id, "aria-haspopup": "dialog",
@@ -120,7 +120,7 @@ const StudioTamAbilities = (() => {
     return h("div", {}, toggle, body);
   }
 
-  function open({h, api, modal, box, closeModal, canOpen, evidenceScope, shortlistScope, focusAfterRevocation}, trigger, initialView) {
+  function open({h, api, modal, box, closeModal, canOpen, evidenceScope, shortlistScope, addToDraft, focusAfterRevocation}, trigger, initialView) {
     const title = h("h2", {id: "tam-ability-title"},
       copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden"));
     const close = h("button", {type: "button", onclick: closeModal}, copy("Close", "Schließen"));
@@ -143,9 +143,15 @@ const StudioTamAbilities = (() => {
       h("label", {for: "tam-ability-query"}, copy("Face name or Oracle text", "Seitenname oder Oracle-Text")),
       phrase, h("label", {for: "tam-ability-prefix"}, copy("Printed loyalty prefix", "Gedrucktes Loyalitätspräfix")),
       prefix, search);
+    const draftStatus = addToDraft ? h("p", {role: "status", "aria-live": "polite", "aria-atomic": "true"}) : null;
     const shortlist = shortlistScope && typeof StudioTamShortlist !== "undefined" ? StudioTamShortlist.panel({
-      h, api, copy, scope: shortlistScope,
-      live: () => active === session && session.panel.isConnected && !session.modal.hidden,
+      h, api, copy, scope: shortlistScope, live: () => finderLive(), addToDraft,
+      draftAdded: name => {
+        if (!finderLive()) return;
+        draftStatus.textContent = copy(`${name} added to this draft. No revision saved.`,
+          `${name} zum Entwurf hinzugefügt. Kein Stand gespeichert.`);
+        if (activeView === "discovery") discovery?.refresh();
+      },
     }) : null;
     let activeView = initialView;
     const finderLive = () => active === session && session.panel.isConnected && !session.modal.hidden;
@@ -188,7 +194,7 @@ const StudioTamAbilities = (() => {
       });
     }
     const panel = h("section", {role: "dialog", "aria-modal": "true", "aria-labelledby": title.id},
-      title, h("div", {class: "actions"}, close, shortlist?.opener), tabs, shortlist?.section,
+      title, h("div", {class: "actions"}, close, shortlist?.opener), tabs, draftStatus, shortlist?.section,
       abilities, discovery?.panel);
     box.className = "plain";
     box.replaceChildren(panel);

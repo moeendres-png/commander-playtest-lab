@@ -13,7 +13,8 @@ import re
 import sqlite3
 import threading
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from statistics import median
@@ -25,11 +26,12 @@ from commander_lab.deck_readiness import (
     _CardData,
 )
 
-from . import cache
+from . import cache, tam_shortlist_store
 from .answer_cache import ContentStamp, content_stamp
 from .decks import RevisionCard, color_set, list_rows
 from .german_names import load_german_names
 from .store import BINDING_KINDS, StudioStore, ensure_scryfall_cards, now_utc
+from .tam_shortlist import ShortlistRefused, VariantView
 
 if TYPE_CHECKING:
     from .strength import StrengthSettings
@@ -2387,21 +2389,60 @@ def change_draft_card(
     """
     if delta not in (1, -1):
         raise ValueError("delta must be 1 or -1")
+    with _draft_card_edit(store):
+        return _change_draft_card(store, deck_id, branch, card_id, delta)
+
+
+@contextmanager
+def _draft_card_edit(store: StudioStore) -> Iterator[sqlite3.Connection]:
     db = store.connection
     if db.in_transaction:
         raise RuntimeError("change_draft_card needs its own transaction")
     db.execute("BEGIN IMMEDIATE")
     try:
-        result = _change_draft_card(store, deck_id, branch, card_id, delta)
+        yield db
+        db.commit()
     except BaseException:
         db.rollback()
         raise
-    db.commit()
-    return result
+
+
+def add_shortlisted_card(
+    store: StudioStore, expected: VariantView, oracle_id: str
+) -> dict[str, object]:
+    """One explicit, scope-checked add via the existing collection draft editor."""
+    try:
+        with _draft_card_edit(store) as db:
+            card_id, oracle_name = tam_shortlist_store.draft_collection_card(
+                db, expected=expected, oracle_id=oracle_id
+            )
+            result = _change_draft_card(
+                store,
+                expected.deck_id,
+                expected.branch,
+                card_id,
+                1,
+                absent_oracle=(oracle_id, oracle_name),
+            )
+    except sqlite3.Error:
+        raise ShortlistRefused("store_unavailable") from None
+    return {
+        **result,
+        "deck_id": expected.deck_id,
+        "branch": expected.branch,
+        "revision_id": expected.revision_id,
+        "oracle_id": oracle_id,
+    }
 
 
 def _change_draft_card(
-    store: StudioStore, deck_id: str, branch: str, card_id: str, delta: int
+    store: StudioStore,
+    deck_id: str,
+    branch: str,
+    card_id: str,
+    delta: int,
+    *,
+    absent_oracle: tuple[str, str] | None = None,
 ) -> dict[str, object]:
     db = store.connection
     base = db.execute(
@@ -2410,12 +2451,12 @@ def _change_draft_card(
     if base is None:
         raise KeyError(f"{deck_id}/{branch}")
     card = db.execute(
-        "SELECT c.oracle_name, c.is_basic_land, c.oracle_text, c.commander_legal, "
-        "c.color_identity, i.card_id AS owned_id, i.available_lower_bound "
+        "SELECT c.oracle_id, c.oracle_name, c.is_basic_land, c.oracle_text, c.commander_legal, "
+        "c.color_identity, i.card_id AS owned_id, i.owned_lower_bound, i.reserved, i.available_lower_bound "
         "FROM card_fact c LEFT JOIN inventory i USING (card_id) WHERE c.card_id = ?",
         (card_id,),
     ).fetchone()
-    if card is None:
+    if card is None and absent_oracle is None:
         raise KeyError(card_id)
     payload = db.execute(
         "SELECT cards, base_revision_id, updated_at FROM deck_draft "
@@ -2440,7 +2481,58 @@ def _change_draft_card(
         ]
         base_revision = base["revision_id"]
         previous_stamp = None
-    name = str(card["oracle_name"])
+    if absent_oracle is not None:
+        oracle, full_name = absent_oracle
+        public_id = f"scryfall:{oracle}"
+        rows = db.execute(
+            "SELECT card_id, oracle_id, oracle_name FROM card "
+            "WHERE oracle_id = ? OR oracle_name = ? OR card_id = ?",
+            (oracle, full_name, public_id),
+        ).fetchall()
+        in_draft = {entry.card_id for entry in entries}
+        if any(row[0] in in_draft and row[1] == oracle for row in rows):
+            raise ShortlistRefused("already_in_draft")
+        # An exact full-name match under a missing or contradictory ID may
+        # be another copy. Never use that name to guess the old row's identity.
+        if any(
+            row[0] in in_draft
+            and row[1] != oracle
+            and (row[2] == full_name or (row[0] == public_id and row[1] is not None))
+            for row in rows
+        ):
+            raise ShortlistRefused("draft_card_identity_unconfirmed")
+        if public_id in in_draft:
+            raise ShortlistRefused("already_in_draft")
+        if card is None or card["owned_id"] is None:
+            raise ShortlistRefused("draft_card_not_collected")
+        if card["oracle_id"] != oracle:
+            raise ShortlistRefused("card_unavailable")
+        if (
+            card["oracle_name"] != full_name
+            and db.execute(
+                "SELECT 1 FROM scryfall_card WHERE name = ? AND oracle_id != ? LIMIT 1",
+                (card["oracle_name"], oracle),
+            ).fetchone()
+            is not None
+        ):
+            raise ShortlistRefused("draft_card_identity_conflict")
+        owned, reserved, free = (
+            card["owned_lower_bound"],
+            card["reserved"],
+            card["available_lower_bound"],
+        )
+        if (
+            type(owned) is not int
+            or owned < 1
+            or type(reserved) is not int
+            or reserved < 0
+            or type(free) is not int
+            or not 0 <= free <= max(owned - reserved, 0)
+        ):
+            raise ShortlistRefused("draft_collection_unconfirmed")
+    if card is None:
+        raise KeyError(card_id)
+    name = absent_oracle[1] if absent_oracle is not None else str(card["oracle_name"])
     commanders = [e.card_id for e in entries if e.zone == "commander"]
     if card_id in commanders:
         raise DraftChangeRefused(f"{name} ist der Commander dieses Decks und zählt schon mit.")
@@ -2477,6 +2569,7 @@ def _change_draft_card(
     kept = [e for e in entries if not (e.card_id == card_id and e.zone == "main")]
     if quantity:
         kept.append(RevisionCard(card_id, quantity, "main"))
+    stamp = _next_draft_stamp(previous_stamp)
     db.execute(
         "INSERT INTO deck_draft(deck_id, branch, cards, base_revision_id, updated_at) "
         "VALUES (?, ?, ?, ?, ?) ON CONFLICT(deck_id, branch) DO UPDATE SET "
@@ -2489,16 +2582,19 @@ def _change_draft_card(
                 [{"card_id": c.card_id, "quantity": c.quantity, "zone": c.zone} for c in kept]
             ),
             base_revision,
-            _next_draft_stamp(previous_stamp),
+            stamp,
         ),
     )
-    return {
+    answer: dict[str, object] = {
         "card_id": card_id,
         "name": name,
         "quantity": quantity,
         "deck_cards": sum(e.quantity for e in kept),
         "draft": True,
     }
+    if absent_oracle is not None:
+        answer["draft_stamp"] = stamp
+    return answer
 
 
 def set_favorite(store: StudioStore, card_id: str, favorite: bool) -> dict[str, object]:

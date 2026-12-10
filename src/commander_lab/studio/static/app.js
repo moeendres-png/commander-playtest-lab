@@ -1062,11 +1062,26 @@ function renderList(body) {
         deck_id: state.deckId, branch: state.branch, revision_id: state.baseRevision,
         draft_stamp: state.draftUpdatedAt || "", epoch: loadSeq,
       } : null;
+    const shortlistScope = () => state.needsDraftPut ? null : evidenceScope();
     body.append(StudioTamAbilities.control({
       h, api, modal: $("modal"), box: $("modal-box"), closeModal,
       canOpen: () => branchLoading === 0 && state.tab === "list" && activeTamAbilityDeck(),
-      evidenceScope,
-      shortlistScope: () => state.needsDraftPut ? null : evidenceScope(),
+      evidenceScope, shortlistScope,
+      addToDraft: (before, oracle) => StudioTamShortlist.addDraftCard({
+        api, scope: () => !discardingStaleDraft && state.savedSeq === state.changeSeq ? shortlistScope() : null,
+        hasCard: (id, selected) => state.byId.get(id)?.oracle_id === selected && qty(id) === 0,
+        count: deckTotal,
+        apply: (id, stamp) => {
+          const focus = document.activeElement;
+          state.list.set(id, 1);
+          state.draftUpdatedAt = stamp;
+          state.dirty = true;
+          state.savedSeq = ++state.changeSeq; // Retire any older draft read; the server already wrote this edit.
+          renderAll(); renderSaveState();
+          if (!focus?.isConnected && ["tam-ability-finder-open", "tam-discovery-open"].includes(focus?.id)) $(focus.id)?.focus();
+          syncDraft(); // Revalidate the editor, without rewriting the draft.
+        },
+      }, before, oracle),
       focusAfterRevocation: () => $("branch-select")?.focus(),
     }));
   }

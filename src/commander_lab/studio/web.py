@@ -205,13 +205,16 @@ class DeckDoctorBody(PlanPackagesBody):
     limit: int = Field(default=5, ge=1, le=20)
 
 
-class TamShortlistBody(BaseModel):
+class TamShortlistCardBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     deck_id: str = Field(min_length=1, max_length=200)
     branch: str = Field(min_length=1, max_length=120)
     revision_id: str = Field(min_length=1, max_length=200)
     draft_stamp: str = Field(max_length=32)
     oracle_id: str = Field(min_length=36, max_length=36)
+
+
+class TamShortlistBody(TamShortlistCardBody):
     marker: Marker
     enabled: StrictBool
     expected_generation: StrictInt = Field(ge=0, le=tam_shortlist_store.MAX_GENERATION)
@@ -223,6 +226,12 @@ def _shortlist_error(error: ShortlistRefused) -> HTTPException:
         "card_unavailable": 404,
         "stale_variant": 409,
         "stale_marker": 409,
+        "card_not_shortlisted": 409,
+        "already_in_draft": 409,
+        "draft_card_not_collected": 409,
+        "draft_card_identity_unconfirmed": 409,
+        "draft_card_identity_conflict": 409,
+        "draft_collection_unconfirmed": 409,
         "store_unavailable": 503,
         "transaction_unavailable": 503,
     }.get(error.code, 422)
@@ -3221,6 +3230,21 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             )
         except ShortlistRefused as error:
             raise _shortlist_error(error) from error
+        finally:
+            store.close()
+
+    @app.post("/api/tam/shortlist/draft")
+    def add_tam_shortlist_to_draft(body: TamShortlistCardBody) -> dict[str, object]:
+        """One selected Oracle card, without touching shortlist markers or revisions."""
+        scope = VariantView(body.deck_id, body.branch, body.revision_id, body.draft_stamp)
+        store = open_store()
+        try:
+            with cache.write(store, _DECKS):
+                return builder.add_shortlisted_card(store, scope, body.oracle_id)
+        except ShortlistRefused as error:
+            raise _shortlist_error(error) from error
+        except builder.DraftChangeRefused as error:
+            raise HTTPException(409, str(error)) from error
         finally:
             store.close()
 

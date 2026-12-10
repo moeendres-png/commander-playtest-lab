@@ -304,6 +304,33 @@ def _marks(db: sqlite3.Connection, expected: VariantView, oracle_id: str) -> Sho
     return ShortlistMarks(key, tuple(_slot(db, key, marker) for marker in _MARKERS), card)
 
 
+def draft_collection_card(
+    db: sqlite3.Connection, *, expected: VariantView, oracle_id: str
+) -> tuple[str, str]:
+    """Resolve the current marked card's local ID and full canonical name under the write lock.
+
+    This guard never writes. The builder remains responsible for eligibility,
+    duplicate checking and changing the draft.
+    """
+    if not db.in_transaction or db.execute("PRAGMA foreign_keys").fetchone()[0] != 1:
+        raise ShortlistRefused("transaction_unavailable")
+    _validate_target(expected, oracle_id)
+    marks = _marks(db, expected, oracle_id)
+    if not marks.enabled:
+        raise ShortlistRefused("card_not_shortlisted")
+    rows = db.execute(
+        "SELECT c.card_id FROM card c JOIN inventory i USING (card_id) "
+        "WHERE c.oracle_id = ? LIMIT 2",
+        (oracle_id,),
+    ).fetchall()
+    if len(rows) > 1:
+        raise ShortlistRefused("card_unavailable")
+    # The canonical ID can already be in the draft even without a collection
+    # row. Let the editor see that duplicate before it refuses an unowned add.
+    card_id = str(rows[0][0]) if rows else f"scryfall:{oracle_id}"
+    return card_id, marks.card.name
+
+
 def get_marks(store: StudioStore, *, expected: VariantView, oracle_id: str) -> ShortlistMarks:
     """Read the three current flags for one scoped canonical Finder parent."""
     _validate_target(expected, oracle_id)

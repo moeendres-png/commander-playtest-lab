@@ -243,7 +243,7 @@ const StudioTamDiscovery = (() => {
     sort.addEventListener("change", apply);
     prev.addEventListener("click", () => load(Math.max(0, page - pageSize)));
     next.addEventListener("click", () => { if (nextOffset !== null) load(nextOffset); });
-    return {panel, recheck, open({focus = true} = {}) { if (focus) phrase.focus(); apply(); }};
+    return {panel, recheck, refresh: () => load(page), open({focus = true} = {}) { if (focus) phrase.focus(); apply(); }};
   }
 
   return {mount};
