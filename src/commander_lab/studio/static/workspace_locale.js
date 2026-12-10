@@ -38,9 +38,10 @@ const StudioLocale = (() => {
 
   function selectLanguage(next) {
     if (!valid(next) || next === language) return null;
-    const event = new CustomEvent("studio-workspace-language-change", { cancelable: true });
+    const detail = { message: "" };
+    const event = new CustomEvent("studio-workspace-language-change", { cancelable: true, detail });
     if (!document.dispatchEvent(event)) {
-      return text("Save or close the current edit before changing language.", "Speichere oder schließe die aktuelle Bearbeitung, bevor du die Sprache wechselst.");
+      return detail.message || text("Save or close the current edit before changing language.", "Speichere oder schließe die aktuelle Bearbeitung, bevor du die Sprache wechselst.");
     }
     try {
       localStorage.setItem(KEY, next);
