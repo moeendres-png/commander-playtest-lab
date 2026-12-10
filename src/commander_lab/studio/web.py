@@ -72,6 +72,7 @@ from . import (
     simulate_export,
     strength_view,
     swap,
+    tam_abilities,
     tam_prices,
     tokens,
     understanding_field,
@@ -110,6 +111,7 @@ from .source_layers import recent_dated_sources, source_layers
 from .sources import source_inventory_payload
 from .store import StudioStore, studio_data_dir
 from .strength import StrengthSettings
+from .tam_import import TAM_COMMANDER_NAME
 from .universe import UnknownUniverseCards
 
 # What the write routes declare to the cache (``cache.write``). The cache also watches what each
@@ -3038,6 +3040,18 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             raise HTTPException(422, str(error)) from error
         finally:
             store.close()
+
+    @app.get("/api/tam/planeswalker-abilities")
+    def tam_ability_route(
+        commander: list[str] = Query(min_length=1, max_length=2),
+        q: str = Query(default="", max_length=120),
+        prefix: tam_abilities.Prefix = "",
+        offset: int = Query(default=0, ge=0, le=tam_abilities.MAX_OFFSET),
+    ) -> tam_abilities.Answer:
+        """Page of printed abilities, inspecting only the local public Oracle catalog."""
+        if commander != [TAM_COMMANDER_NAME]:
+            raise HTTPException(403, "this finder is for Tam, the Possibility only")
+        return tam_abilities.search(data_folder, q, prefix, offset)
 
     @app.post("/api/tam/zukauf-richtwerte")
     def tam_purchase_route(body: TamPurchaseBody) -> dict[str, object]:
