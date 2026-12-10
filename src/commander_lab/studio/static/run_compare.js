@@ -20,6 +20,14 @@ function cmpNum(v, digits) {
   return String(Math.round(v * factor) / factor);
 }
 
+function cmpPairCount(value) {
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+function cmpPairLabel(english, german) {
+  return typeof StudioLocale === "undefined" ? german : StudioLocale.text(english, german);
+}
+
 function cmpProvenance(value) {
   const values = (Array.isArray(value) ? value : [value]).map(
     v => typeof v === "string" ? v.trim() : ""
@@ -63,8 +71,12 @@ function extractRunSummary(item) {
     bridge: cmpProvenance(r?.bridge_jar_sha256s ?? (incompleteBridge ? null
       : src.bridge_jar_sha256s ?? src.bridge_jar_sha256 ?? prov.bridge_jar_sha256)),
   };
-  const budget = src.budget_pairs ?? (r && r.pairs_planned) ?? null;
-  const n = (r && r.pairs_completed) ?? src.pairs_attempted ?? null;
+  const budget = cmpPairCount(src.budget_pairs ?? r?.pairs_planned);
+  // The final result records attempted pairs as pairs_played. An interrupted job can
+  // report its attempts without any final completed or censored count.
+  const attempted = cmpPairCount(r?.pairs_played ?? src.pairs_attempted);
+  const n = cmpPairCount(r?.pairs_completed);
+  const censored = cmpPairCount(r?.pairs_censored);
   const deltaPp = r && typeof r.difference_pp === "number" && Number.isFinite(r.difference_pp) ? r.difference_pp : null;
   const ci = (r && (descriptive ? r.difference_ci95_pp : r.decision_ci_pp || r.difference_ci95_pp)) || null;
   const stopReason = r && r.stop_reason ? String(r.stop_reason) : "";
@@ -87,7 +99,9 @@ function extractRunSummary(item) {
     mixed_provenance: Object.keys(identities).filter(key =>
       identities[key]?.length > 1 || (key === "pilot" && mixedPilots)),
     budget,
+    attempted,
     n,
+    censored,
     delta_pp: deltaPp,
     ci_pp: ci,
     answered,
@@ -313,11 +327,17 @@ function renderComparePanel(h, items, state, onChange) {
     : null;
   const headerCells = [h("th", {}, "Parameter / Ergebnis"), ...cmp.runs.map((r) => h("th", {}, h("code", {}, r.id)))];
   const paramRows = cmp.rows.map((row) => h("tr", { class: row.differs ? "compare-diff" : "" },
-    h("td", {}, row.label),
+    h("td", {}, row.key === "budget" ? cmpPairLabel("Pairs planned", "Paare geplant") : row.label),
     ...row.values.map((val) => h("td", {}, val))));
-  const resultRowN = h("tr", {},
-    h("td", {}, "Abgeschlossen (n)"),
-    ...cmp.runs.map((r) => h("td", { class: "num" }, r.n !== null ? cmpNum(r.n, 0) : "–")));
+  // Match the planned count's ungrouped integers in both languages; the
+  // shared SIMULATE formatter otherwise follows the pane's legacy locale.
+  const resultCountRows = [
+    ["attempted", "Pairs attempted", "Paare versucht"],
+    ["n", "Pairs completed", "Paare ausgewertet"],
+    ["censored", "Pairs censored", "Paare zensiert"],
+  ].map(([key, english, german]) => h("tr", {},
+    h("td", {}, cmpPairLabel(english, german)),
+    ...cmp.runs.map((r) => h("td", { class: "num" }, cmpText(r[key])))));
   const resultRowDelta = h("tr", {},
     h("td", {}, "Delta (pp) ± CI"),
     ...cmp.runs.map((r) => {
@@ -373,7 +393,7 @@ function renderComparePanel(h, items, state, onChange) {
     ...(warningEl ? [warningEl] : []),
     h("div", { class: "table-wrap" }, h("table", {},
       h("thead", {}, h("tr", {}, ...headerCells)),
-      h("tbody", {}, ...paramRows, resultRowN, resultRowDelta, resultRowState))),
+      h("tbody", {}, ...paramRows, ...resultCountRows, resultRowDelta, resultRowState))),
     ...(svg ? [axisControls, ...(plotCoverage ? [plotCoverage] : []), svg, h("p", { class: "muted" }, "Green lines show answered comparisons. Estimate and Explore show descriptive intervals.")] : []));
 }
 
