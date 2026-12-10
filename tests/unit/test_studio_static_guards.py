@@ -126,7 +126,8 @@ def test_price_wording_is_opened_only_for_the_one_tam_block() -> None:
     opener = opener[: opener.index("\n}\n")]
     assert TAM_PRICE_ROUTE in opener and "tamPurchaseView" in opener and TAM_ENTRY_ROUTE in opener
     # the working list reaches the server before the first question (the server reads the draft)
-    assert "if (state.dirty && state.needsDraftPut) await syncDraft();" in opener
+    assert "if (state.dirty && state.needsDraftPut) {\n      await syncDraft();" in opener
+    assert "if (!stillOpen() || !draftReady()) return;" in opener
     assert opener.index("await syncDraft();") < opener.index("answer = await ask();")
     # Cardmarket only in the TAM block and the opener; no file requests a Cardmarket address
     outside_opener = app.replace(opener, "")
@@ -141,10 +142,14 @@ def test_price_wording_is_opened_only_for_the_one_tam_block() -> None:
             assert TAM_ENTRY_ROUTE not in text, path.name
         for call in re.findall(r"(?:fetch|request|api)\(([^)]*)\)", text):
             assert "cardmarket.com" not in call, (path.name, call)
-    assert "deck_id: state.deckId, branch: state.branch" in opener
+    assert "const { deckId, branch, baseRevision, changeSeq, tab } = state;" in opener
+    assert opener.count("deck_id: deckId, branch, commander: COMMANDER") == 2
+    assert "state.deckId === deckId && state.branch === branch" in opener
     gate = "!StudioWishlist.tamPricesAllowed(COMMANDER, state.includeUnowned)) return;"
     assert gate in opener and opener.index(gate) < opener.index(TAM_PRICE_ROUTE)
-    assert app.count("openTamPurchase(") == 2  # the definition and the gated button
+    assert app.count("openTamPurchase(") == 1
+    assert app.count('id: "tam-zukauf-open", onclick: openTamPurchase') == 1
+    assert "StudioWishlist.summarizeDeckOwnership(entries(), state.byId)" in opener
     button = app[app.index('id: "tam-zukauf-open"') - 200 : app.index('id: "tam-zukauf-open"')]
     assert "StudioWishlist.tamPricesAllowed(COMMANDER, state.includeUnowned)" in button
 
