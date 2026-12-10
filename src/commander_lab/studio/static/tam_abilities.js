@@ -1,5 +1,5 @@
 "use strict";
-// BUILD-only text search on known local public facts. No account or deck data is requested.
+// BUILD-only public Oracle search; private evidence is separately scoped and requested on demand.
 const StudioTamAbilities = (() => {
   const TAM = "Tam, the Possibility";
   const OPEN_ID = "tam-ability-finder-open";
@@ -34,16 +34,81 @@ const StudioTamAbilities = (() => {
     return false;
   }
 
-  function control({h, api, modal, box, closeModal, canOpen = () => true, focusAfterRevocation = () => {}}) {
+  function control({h, api, modal, box, closeModal, canOpen = () => true, evidenceScope, focusAfterRevocation = () => {}}) {
     return h("div", {class: "actions"}, h("button", {
       type: "button", class: "small", id: OPEN_ID, "aria-haspopup": "dialog",
       onclick: event => {
-        if (canOpen()) open({h, api, modal, box, closeModal, canOpen, focusAfterRevocation}, event.currentTarget);
+        if (canOpen()) open({h, api, modal, box, closeModal, canOpen, evidenceScope, focusAfterRevocation}, event.currentTarget);
       },
     }, copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden")));
   }
 
-  function open({h, api, modal, box, closeModal, canOpen, focusAfterRevocation}, trigger) {
+  function inclusionLine(row) {
+    const source = row.source === "local_tam_decklists"
+      ? copy("Local Tam decklists", "Lokale Tam-Decklisten")
+      : copy("Imported EDHREC view", "Importierte EDHREC-Ansicht");
+    const count = row.status === "recorded" ? `${row.n}/${row.total}`
+      : row.status === "lower_bound" ? copy(`At least ${row.n}/${row.total}`, `Mindestens ${row.n}/${row.total}`)
+        : copy("Inclusion unknown", "Inklusion unbekannt");
+    const coverage = row.covered_decks === null || row.covered_decks === row.total ? ""
+      : " · " + copy(`${row.covered_decks}/${row.total} lists fully identified`,
+        `${row.covered_decks}/${row.total} Listen vollständig identifiziert`);
+    const ref = typeof row.snapshot_ref === "string" && /^[0-9a-f]{16}$/.test(row.snapshot_ref)
+      ? copy(`Snapshot reference ${row.snapshot_ref}`, `Snapshot-Referenz ${row.snapshot_ref}`)
+      : copy("Snapshot reference unavailable", "Snapshot-Referenz nicht verfügbar");
+    return `${row.cohort} · ${count} · ${source} · ${row.snapshot_date || copy("date unknown", "Datum unbekannt")} · ${ref}${coverage}`;
+  }
+
+  function cardEvidence({h, api, evidenceScope}, row, id, live) {
+    if (!evidenceScope || typeof row.oracle_id !== "string") return null;
+    const status = h("p", {role: "status", "aria-live": "polite"});
+    const body = h("div", {id, hidden: true}, status);
+    let intent = 0;
+    const toggle = h("button", {
+      type: "button", class: "small", "aria-controls": id, "aria-expanded": "false",
+      onclick: async () => {
+        if (!live()) return;
+        const request = ++intent;
+        if (!body.hidden) {
+          body.hidden = true;
+          toggle.setAttribute("aria-expanded", "false");
+          return;
+        }
+        body.hidden = false;
+        toggle.setAttribute("aria-expanded", "true");
+        body.replaceChildren(status);
+        const unknown = () => { status.textContent = copy(
+          "Ownership and inclusion are unknown for the current variant. Try again after it loads.",
+          "Besitz und Inklusion sind für die aktuelle Variante unbekannt. Nach dem Laden erneut versuchen."
+        ); };
+        const scope = evidenceScope();
+        if (!scope) { unknown(); return; }
+        const {epoch, ...branch} = scope;
+        const current = () => request === intent && body.isConnected && live() &&
+          JSON.stringify(evidenceScope()) === JSON.stringify({...branch, epoch});
+        status.textContent = copy("Loading local evidence…", "Lokale Belege werden geladen…");
+        try {
+          const params = new URLSearchParams({...branch, oracle_id: row.oracle_id});
+          const answer = await api("/api/tam/planeswalker-evidence?" + params);
+          if (!live() || request !== intent || !body.isConnected) return;
+          if (!current() || answer.oracle_id !== row.oracle_id) { unknown(); return; }
+          const ownership = {owned: copy("Owned", "Im Besitz"),
+            not_owned: copy("Not owned (explicitly recorded)", "Nicht im Besitz (ausdrücklich erfasst)"),
+            unknown: copy("Ownership unknown", "Besitz unbekannt")}[answer.ownership];
+          status.textContent = `${ownership} · ${copy("Local inventory", "Lokale Sammlung")}`;
+          body.append(answer.inclusion.length ? h("ul", {"aria-label": copy("Inclusion evidence", "Inklusionsbelege")},
+            ...answer.inclusion.map(item => h("li", {}, inclusionLine(item)))) :
+            h("p", {class: "note"}, copy("No inclusion evidence recorded for this identity.", "Keine Inklusionsbelege für diese Kartenidentität erfasst.")));
+          if (answer.limited) body.append(h("p", {class: "note"}, copy("Only part of the evidence was available.", "Nur ein Teil der Belege war verfügbar.")));
+        } catch (_error) {
+          if (live() && request === intent && body.isConnected) unknown();
+        }
+      },
+    }, copy("Card evidence", "Kartenbelege"));
+    return h("div", {}, toggle, body);
+  }
+
+  function open({h, api, modal, box, closeModal, canOpen, evidenceScope, focusAfterRevocation}, trigger) {
     const title = h("h2", {id: "tam-ability-title"},
       copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden"));
     const close = h("button", {type: "button", onclick: closeModal}, copy("Close", "Schließen"));
@@ -144,8 +209,9 @@ const StudioTamAbilities = (() => {
             `${range} of ${answer.match_count} matches in ${c.indexed_lines} indexed ability lines.`,
             `${range} von ${answer.match_count} Treffern in ${c.indexed_lines} erfassten Fähigkeitszeilen.`
           );
-          results.replaceChildren(...answer.rows.map(row =>
-            h("li", {}, h("b", {}, row.face), h("p", {class: "pre-line"}, row.text))));
+          results.replaceChildren(...answer.rows.map((row, index) =>
+            h("li", {}, h("b", {}, row.face), h("p", {class: "pre-line"}, row.text),
+              cardEvidence({h, api, evidenceScope}, row, `tam-evidence-${index}`, live))));
         }
       } catch (error) {
         if (!live()) return;

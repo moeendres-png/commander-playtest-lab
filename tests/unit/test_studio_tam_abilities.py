@@ -100,10 +100,15 @@ def test_only_legal_planeswalker_faces_from_the_public_catalog_appear(tmp_path: 
             "scan_limited": False,
         }
         assert answer["rows"] == [
-            {"face": "Alpha", "prefix": "plus", "text": "+1: Draw <card>."},
-            {"face": "Alpha", "prefix": "zero", "text": "0: Draw a card."},
-            {"face": "Alpha", "prefix": "minus", "text": f"{MINUS}X: Exile."},
-            {"face": "Beta", "prefix": "minus", "text": "-2: Draw a card."},
+            {"oracle_id": "Alpha", "face": "Alpha", "prefix": "plus", "text": "+1: Draw <card>."},
+            {"oracle_id": "Alpha", "face": "Alpha", "prefix": "zero", "text": "0: Draw a card."},
+            {"oracle_id": "Alpha", "face": "Alpha", "prefix": "minus", "text": f"{MINUS}X: Exile."},
+            {
+                "oracle_id": "Creature Face // Beta",
+                "face": "Beta",
+                "prefix": "minus",
+                "text": "-2: Draw a card.",
+            },
         ]
         q = client.get(ROUTE, params={**TAM, "q": " DRAW A CARD ", "prefix": "zero"})
         assert q.json()["rows"] == answer["rows"][1:2]
