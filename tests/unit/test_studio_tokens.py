@@ -259,8 +259,8 @@ def test_tokens_http_routes_and_static_ui_wiring(tmp_path: Path) -> None:
     app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
     assert '["tokens", "Tokens"]' in app_js
     assert "renderTokens" in app_js
-    assert "nur Kreaturen-Erzeuger" in app_js
-    assert 'h("th", {}, "Auslöser")' in app_js
+    assert "Creature producers only" in app_js
+    assert 'h("th", {}, "Trigger")' in app_js
 
 
 def test_tokens_expose_is_creature_trigger_flag_without_scoring(tmp_path: Path) -> None:
