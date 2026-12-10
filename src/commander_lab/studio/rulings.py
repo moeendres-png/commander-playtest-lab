@@ -2,9 +2,9 @@
 
 A ruling is a public statement of the rules, published with a date and a source (Wizards of the
 Coast or Scryfall). The files are JSON lines, one ruling per line (``oracle_id``, ``source``,
-``published_at``, ``comment``). The bulk lists only cards that have rulings: a card that is not
-in the table has none published, while an empty table means the rulings were never imported
-(unknown). An import replaces the rulings of the files it reads (by file name); every ruling
+``published_at``, ``comment``). Imported files can be partial and contain only positive
+records. A missing row does not establish that no rulings were published. An import replaces
+the rulings of the files it reads (by file name); every ruling
 remembers which files provide it (``card_ruling_source``), so a ruling listed by two files
 stays as long as one of them still provides it, and repeating an import changes nothing.
 """
@@ -199,9 +199,9 @@ def _read_line(line: str, collected: dict[tuple[str, str, str], str]) -> str | N
 def rulings_for_card(store: StudioStore, card_id: str) -> dict[str, object]:
     """The rulings of one collection card; ``KeyError`` for an unknown card.
 
-    ``status``: ``NOT_IMPORTED`` (no rulings in the store at all: unknown), ``NONE_PUBLISHED``
-    (rulings are imported and the card has none), ``AVAILABLE`` (the card has rulings) or
-    ``UNKNOWN`` (the card has no oracle id, so it cannot be looked up at all)."""
+    ``status``: ``NOT_IMPORTED`` (no rulings in the store), ``NOT_COVERED`` (no rows and
+    no verified coverage for this Oracle ID), ``AVAILABLE`` (the card has imported
+    rulings), or ``UNKNOWN`` (the card has no Oracle ID)."""
     row = store.connection.execute(
         "SELECT oracle_id FROM card_fact WHERE card_id = ?", (card_id,)
     ).fetchone()
@@ -227,7 +227,7 @@ def rulings_for_card(store: StudioStore, card_id: str) -> dict[str, object]:
     elif store.count("card_ruling") == 0:
         status = "NOT_IMPORTED"
     else:
-        status = "NONE_PUBLISHED"
+        status = "NOT_COVERED"
     return {
         "card_id": card_id,
         "oracle_id": oracle_id,
