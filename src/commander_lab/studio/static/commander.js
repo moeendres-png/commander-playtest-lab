@@ -10,6 +10,8 @@ const StudioCommander = (() => {
   }
   const current = new URLSearchParams(location.search).get("commander") || stored() || FALLBACK;
   const shortName = (name) => name.split(",")[0];
+  const copy = (en, de) => typeof StudioUI !== "undefined" && (StudioUI.workspacePageEnglish?.() ?? StudioUI.workspaceEnglish?.()) ? en : de;
+
   function choose(name) {
     try { localStorage.setItem(KEY, name); } catch (error) { /* view setting only */ }
     const select = typeof document !== "undefined" ? document.getElementById("commander-select") : null;
@@ -19,8 +21,8 @@ const StudioCommander = (() => {
     const target = typeof document !== "undefined" ? (document.getElementById("pool-body") || document.getElementById("data-main")) : null;
     if (target && typeof StudioUI !== "undefined" && StudioUI.createBusyView) {
       const busy = StudioUI.createBusyView({
-        title: `Wechsle zu ${shortName(name)} …`,
-        subtitle: "Deckdaten und Kartenpool für den neuen Commander werden geöffnet.",
+        title: copy(`Switching to ${shortName(name)} …`, `Wechsle zu ${shortName(name)} …`),
+        subtitle: copy("Loading decks and the card pool for this commander.", "Deckdaten und Kartenpool für den neuen Commander werden geöffnet."),
         lines: 2,
         compact: true,
       });
@@ -43,8 +45,8 @@ const StudioCommander = (() => {
       const option = document.createElement("option");
       option.value = item.name;
       option.selected = item.name === current;
-      const decks = item.has_data && item.source_decks !== null ? ` · ${StudioUI.num(item.source_decks, 0)} Quelldecks` : "";
-      option.textContent = (item.has_data ? shortName(item.name) : item.name) + decks + (item.unknown ? " · dem Studio unbekannt" : item.in_collection ? "" : " · nicht in der Sammlung");
+      const decks = item.has_data && item.source_decks !== null ? ` · ${StudioUI.num(item.source_decks, 0)} ${copy(item.source_decks === 1 ? "source deck" : "source decks", item.source_decks === 1 ? "Quelldeck" : "Quelldecks")}` : "";
+      option.textContent = (item.has_data ? shortName(item.name) : item.name) + decks + (item.unknown ? copy(" · unknown to the Studio", " · dem Studio unbekannt") : item.in_collection ? "" : copy(" · not in the collection", " · nicht in der Sammlung"));
       option.title = item.name;
       return option;
     };
@@ -56,7 +58,7 @@ const StudioCommander = (() => {
     };
     const withData = known.filter((item) => item.has_data || item.name === current);
     const others = known.filter((item) => !item.has_data && item.name !== current);
-    select.replaceChildren(group("Mit Decks oder Quelldaten", withData), ...(others.length ? [group("Weitere aus der Sammlung (noch ohne Daten)", others)] : []));
+    select.replaceChildren(group(copy("With decks or source data", "Mit Decks oder Quelldaten"), withData), ...(others.length ? [group(copy("Others in the collection (no data yet)", "Weitere aus der Sammlung (noch ohne Daten)"), others)] : []));
     select.addEventListener("change", () => choose(select.value));
   }
   return { current, shortName, choose, fill, query: "commander=" + encodeURIComponent(current) };
