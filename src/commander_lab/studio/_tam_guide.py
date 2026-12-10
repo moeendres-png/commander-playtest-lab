@@ -1,6 +1,6 @@
 """Reviewed bilingual Tam guide pack, as exact UTF-8 bytes for packaged Studio.
 
-SHA-256 (JSON payload): dab4a3dce30361e34d7c13b8a12d98eb7e364f8ea2a5043d9b11c7016dd0e17b.
+SHA-256 (JSON payload): 56154426e64726190aa703138c17bee3e0c9d36176a9e7efe67f81c12fa12cef.
 """
 
 JSON_TEXT = (
@@ -90,6 +90,14 @@ JSON_TEXT = (
     '      "observed_on": "2026-12-10",\n'
     '      "brackets": null,\n'
     '      "context": "First-person deck primer naming opening mana and defense. Platform bracket estimate intentionally omitted."\n'
+    "    },\n"
+    '    "deckcortex": {\n'
+    '      "label": "DeckCortex \xb7 Tam without the Teferi lines",\n'
+    '      "url": "https://deckcortex.com/articles/tam-the-possibility-commander-guide",\n'
+    '      "published_on": null,\n'
+    '      "observed_on": "2026-12-10",\n'
+    '      "brackets": null,\n'
+    '      "context": "Author-proposed change to one example list, not a played result or bracket verification."\n'
     "    }\n"
     "  },\n"
     '  "mechanics_sources": {\n'
@@ -176,6 +184,12 @@ JSON_TEXT = (
     '      "url": "https://magic.wizards.com/en/news/feature/dominaria-release-notes",\n'
     '      "kind": "release_notes",\n'
     '      "observed_on": "2026-12-10"\n'
+    "    },\n"
+    '    "amonkhet_print": {\n'
+    '      "label": "Wizards \xb7 Amonkhet player\u2019s guide (Evolving Wilds)",\n'
+    '      "url": "https://media.wizards.com/2017/images/magic/amonkhet_players_guide-en.pdf#page=49",\n'
+    '      "kind": "printed_card",\n'
+    '      "observed_on": "2026-12-10"\n'
     "    }\n"
     "  },\n"
     '  "cards": [\n'
@@ -196,8 +210,17 @@ JSON_TEXT = (
     '      "guide": [\n'
     "        {\n"
     '          "source": "gametyrant",\n'
-    '          "relationship": "discussed",\n'
-    '          "locator": "Best Cards for Protecting Your Planeswalkers"\n'
+    '          "relationship": "recommended_for_role",\n'
+    '          "locator": "Best Cards for Protecting Your Planeswalkers",\n'
+    '          "recommendation": {\n'
+    '            "tags": [\n'
+    '              "combat_protection"\n'
+    "            ],\n"
+    '            "why": {\n'
+    '              "en": "Limit how many creatures can attack any one of your walkers during a combat.",\n'
+    '              "de": "Begrenze, wie viele Kreaturen in einem Kampf einen einzelnen deiner Walker angreifen k\xf6nnen."\n'
+    "            }\n"
+    "          }\n"
     "        },\n"
     "        {\n"
     '          "source": "nerd_leagues",\n'
@@ -231,8 +254,18 @@ JSON_TEXT = (
     '      "guide": [\n'
     "        {\n"
     '          "source": "gametyrant",\n'
-    '          "relationship": "discussed",\n'
-    '          "locator": "Best Cards for Protecting Your Planeswalkers"\n'
+    '          "relationship": "recommended_for_role",\n'
+    '          "locator": "Best Cards for Protecting Your Planeswalkers",\n'
+    '          "recommendation": {\n'
+    '            "tags": [\n'
+    '              "combat_protection",\n'
+    '              "graveyard_recovery"\n'
+    "            ],\n"
+    '            "why": {\n'
+    '              "en": "Tax attacks now; later recover a walker if Onakke and an eligible target are both in your graveyard.",\n'
+    '              "de": "Verteuere jetzt Angriffe. Hole sp\xe4ter einen Walker zur\xfcck, wenn Onakke und ein g\xfcltiges Ziel im Friedhof liegen."\n'
+    "            }\n"
+    "          }\n"
     "        },\n"
     "        {\n"
     '          "source": "draftsim",\n'
@@ -264,8 +297,17 @@ JSON_TEXT = (
     '      "guide": [\n'
     "        {\n"
     '          "source": "gametyrant",\n'
-    '          "relationship": "discussed",\n'
-    '          "locator": "Best Cards for Protecting Your Planeswalkers"\n'
+    '          "relationship": "recommended_for_role",\n'
+    '          "locator": "Best Cards for Protecting Your Planeswalkers",\n'
+    '          "recommendation": {\n'
+    '            "tags": [\n'
+    '              "wipe_response"\n'
+    "            ],\n"
+    '            "why": {\n'
+    '              "en": "Keep several walkers through a board wipe if they actually get a counter from proliferate.",\n'
+    '              "de": "Rette mehrere Walker vor einem Boardwipe, wenn sie bei Wucherung tats\xe4chlich eine Marke erhalten."\n'
+    "            }\n"
+    "          }\n"
     "        },\n"
     "        {\n"
     '          "source": "nerd_leagues",\n'
@@ -292,8 +334,18 @@ JSON_TEXT = (
     '      "guide": [\n'
     "        {\n"
     '          "source": "gametyrant",\n'
-    '          "relationship": "discussed",\n'
-    '          "locator": "Build a Team of Planeswalkers / Protection"\n'
+    '          "relationship": "recommended_for_role",\n'
+    '          "locator": "Best Cards for Protecting Your Planeswalkers",\n'
+    '          "recommendation": {\n'
+    '            "tags": [\n'
+    '              "blockers",\n'
+    '              "creature_board_control"\n'
+    "            ],\n"
+    '            "why": {\n'
+    '              "en": "Establish a defence early; use either multiple blockers or an answer to large attackers.",\n'
+    '              "de": "Fr\xfch eine Verteidigung aufbauen: mehrere Blocker oder eine Antwort auf gro\xdfe Angreifer."\n'
+    "            }\n"
+    "          }\n"
     "        },\n"
     "        {\n"
     '          "source": "nerd_leagues",\n'
@@ -438,8 +490,18 @@ JSON_TEXT = (
     '      "guide": [\n'
     "        {\n"
     '          "source": "gametyrant",\n'
-    '          "relationship": "discussed",\n'
-    '          "locator": "Best Cards for Extra Activations and Payoffs"\n'
+    '          "relationship": "recommended_for_role",\n'
+    '          "locator": "How This Deck Wins",\n'
+    '          "recommendation": {\n'
+    '            "tags": [\n'
+    '              "table_pressure",\n'
+    '              "card_draw"\n'
+    "            ],\n"
+    '            "why": {\n'
+    '              "en": "Turn a surviving walker board into fresh cards and damage to every opponent.",\n'
+    '              "de": "Mach aus einem verbliebenen Planeswalker-Feld neue Karten und Schaden gegen alle Gegner."\n'
+    "            }\n"
+    "          }\n"
     "        },\n"
     "        {\n"
     '          "source": "nerd_leagues",\n'
@@ -461,7 +523,7 @@ JSON_TEXT = (
     '      "group": "planeswalker",\n'
     '      "roles": [\n'
     '        "table_pressure",\n'
-    '        "mana_development"\n'
+    '        "red_mana"\n'
     "      ],\n"
     '      "mechanics": {\n'
     '        "source": "commander_masters",\n'
@@ -673,14 +735,23 @@ JSON_TEXT = (
     "      },\n"
     '      "guide": [\n'
     "        {\n"
+    '          "source": "gametyrant",\n'
+    '          "relationship": "recommended_for_role",\n'
+    '          "locator": "Grow Loyalty And Get Extra Activations",\n'
+    '          "recommendation": {\n'
+    '            "tags": [\n'
+    '              "loyalty_growth"\n'
+    "            ],\n"
+    '            "why": {\n'
+    '              "en": "Use a utility land to add loyalty when you have spare mana; this is not a colour source.",\n'
+    '              "de": "Nutze bei \xfcbrigem Mana ein Nutzland f\xfcr zus\xe4tzliche Loyalit\xe4t; es liefert kein Farb-Mana."\n'
+    "            }\n"
+    "          }\n"
+    "        },\n"
+    "        {\n"
     '          "source": "foiltilt",\n'
     '          "relationship": "discussed",\n'
     '          "locator": "Proliferate engine and mana plan"\n'
-    "        },\n"
-    "        {\n"
-    '          "source": "gametyrant",\n'
-    '          "relationship": "discussed",\n'
-    '          "locator": "Grow Loyalty and Get Extra Activations"\n'
     "        }\n"
     "      ],\n"
     '      "land_facts": {\n'
@@ -704,6 +775,20 @@ JSON_TEXT = (
     "        }\n"
     "      },\n"
     '      "guide": [\n'
+    "        {\n"
+    '          "source": "gametyrant",\n'
+    '          "relationship": "recommended_for_role",\n'
+    '          "locator": "Budget options for a Tam, the Possibility commander deck",\n'
+    '          "recommendation": {\n'
+    '            "tags": [\n'
+    '              "planeswalker_only_fixing"\n'
+    "            ],\n"
+    '            "why": {\n'
+    '              "en": "Cover awkward walker casting costs; plan separate coloured sources for Tam\u2019s activation.",\n'
+    '              "de": "Decke ungewohnte Walker-Zauberkosten ab; plane eigene farbige Quellen f\xfcr Tams Aktivierung ein."\n'
+    "            }\n"
+    "          }\n"
+    "        },\n"
     "        {\n"
     '          "source": "shielded_lotus",\n'
     '          "relationship": "discussed",\n'
@@ -746,8 +831,17 @@ JSON_TEXT = (
     '      "guide": [\n'
     "        {\n"
     '          "source": "foiltilt",\n'
-    '          "relationship": "discussed",\n'
-    '          "locator": "Mana plan: Bloom Tender and color coverage"\n'
+    '          "relationship": "recommended_for_role",\n'
+    '          "locator": "Mulligan for color access",\n'
+    '          "recommendation": {\n'
+    '            "tags": [\n'
+    '              "permanent_color_fixing"\n'
+    "            ],\n"
+    '            "why": {\n'
+    '              "en": "Use it for colour access when your permanents already represent the colours you need, not as a guaranteed five-colour source.",\n'
+    '              "de": "Nutze es f\xfcr Farben, die deine bleibenden Karten bereits haben, nicht als garantierte F\xfcnf-Farben-Quelle."\n'
+    "            }\n"
+    "          }\n"
     "        },\n"
     "        {\n"
     '          "source": "possibility_engine",\n'
@@ -779,8 +873,17 @@ JSON_TEXT = (
     '      "guide": [\n'
     "        {\n"
     '          "source": "gametyrant",\n'
-    '          "relationship": "discussed",\n'
-    '          "locator": "Best Cards for Extra Activations and Payoffs"\n'
+    '          "relationship": "recommended_for_role",\n'
+    '          "locator": "Grow Loyalty And Get Extra Activations",\n'
+    '          "recommendation": {\n'
+    '            "tags": [\n'
+    '              "extra_loyalty_activation"\n'
+    "            ],\n"
+    '            "why": {\n'
+    '              "en": "Get two activations per eligible walker, not just extra loyalty counters.",\n'
+    '              "de": "Aktiviere geeignete Walker zweimal statt nur zus\xe4tzliche Loyalit\xe4tsmarken zu bekommen."\n'
+    "            }\n"
+    "          }\n"
     "        },\n"
     "        {\n"
     '          "source": "shielded_lotus",\n'
@@ -788,6 +891,135 @@ JSON_TEXT = (
     '          "locator": "Oath of Teferi"\n'
     "        }\n"
     "      ]\n"
+    "    },\n"
+    "    {\n"
+    '      "oracle_name": "Vronos, Masked Inquisitor",\n'
+    '      "group": "planeswalker",\n'
+    '      "roles": [\n'
+    '        "combat_protection",\n'
+    '        "table_interaction"\n'
+    "      ],\n"
+    '      "guide": [\n'
+    "        {\n"
+    '          "source": "deckcortex",\n'
+    '          "relationship": "recommended_for_role",\n'
+    '          "locator": "The two-Teferi switch",\n'
+    '          "recommendation": {\n'
+    '            "tags": [\n'
+    '              "combat_protection",\n'
+    '              "table_interaction"\n'
+    "            ],\n"
+    '            "why": {\n'
+    '              "en": "Try Vronos in the author\u2019s alternative to a Teferi package. This is a proposed swap in that list, not a general upgrade.",\n'
+    '              "de": "Teste Vronos im vom Autor vorgeschlagenen Ersatz f\xfcr ein Teferi-Paket. Der Tausch ist ein Vorschlag f\xfcr diese Liste, kein generelles Upgrade."\n'
+    "            }\n"
+    "          }\n"
+    "        }\n"
+    "      ],\n"
+    '      "mechanics": {\n'
+    '        "source": "commander_masters",\n'
+    '        "text": {\n'
+    '          "en": "The +1 phases out up to two other walkers you control at the start of the next end step. The \u22122 can bounce one nonland permanent per opponent.",\n'
+    '          "de": "Das +1 blendet zu Beginn des n\xe4chsten Endsegments bis zu zwei andere eigene Walker aus. Das \u22122 kann pro Gegner eine bleibende Nichtland-Karte auf die Hand zur\xfcckschicken."\n'
+    "        }\n"
+    "      },\n"
+    '      "transfer": {\n'
+    '        "basis": "transfer_hypothesis",\n'
+    '        "text": {\n'
+    '          "en": "The \u22122 can have more targets at a larger table. Phasing out The Theorist protects it but misses its draw triggers while phased out.",\n'
+    '          "de": "Das \u22122 kann am gr\xf6\xdferen Tisch mehr Ziele haben. Ausblenden sch\xfctzt The Theorist, aber solange er ausgeblendet ist, zieht man \xfcber seine F\xe4higkeit nicht."\n'
+    "        }\n"
+    "      }\n"
+    "    },\n"
+    "    {\n"
+    '      "oracle_name": "Evolving Wilds",\n'
+    '      "group": "land",\n'
+    '      "roles": [\n'
+    '        "land_search_fixing"\n'
+    "      ],\n"
+    '      "guide": [\n'
+    "        {\n"
+    '          "source": "gametyrant",\n'
+    '          "relationship": "recommended_for_role",\n'
+    '          "locator": "Budget options for a Tam, the Possibility commander deck",\n'
+    '          "recommendation": {\n'
+    '            "tags": [\n'
+    '              "land_search_fixing"\n'
+    "            ],\n"
+    '            "why": {\n'
+    '              "en": "A budget-build option for missing basic colours when your early turns can tolerate the fetched land entering tapped.",\n'
+    '              "de": "Eine Option f\xfcr g\xfcnstige Manabasen, wenn eine Standardlandfarbe fehlt und ein getapptes Land fr\xfch vertretbar ist."\n'
+    "            }\n"
+    "          }\n"
+    "        }\n"
+    "      ],\n"
+    '      "mechanics": {\n'
+    '        "source": "amonkhet_print",\n'
+    '        "text": {\n'
+    '          "en": "Sacrifice it to find a basic land. The fetched land enters tapped; Evolving Wilds does not produce mana itself.",\n'
+    '          "de": "Opfere es, um ein Standardland zu suchen. Das gefundene Land kommt getappt; Evolving Wilds selbst erzeugt kein Mana."\n'
+    "        }\n"
+    "      }\n"
+    "    },\n"
+    "    {\n"
+    '      "oracle_name": "Arcane Signet",\n'
+    '      "group": "support",\n'
+    '      "roles": [\n'
+    '        "unrestricted_fixing"\n'
+    "      ],\n"
+    '      "guide": [\n'
+    "        {\n"
+    '          "source": "gametyrant",\n'
+    '          "relationship": "recommended_for_role",\n'
+    '          "locator": "Build A Team Of Planeswalkers",\n'
+    '          "recommendation": {\n'
+    '            "tags": [\n'
+    '              "unrestricted_fixing"\n'
+    "            ],\n"
+    '            "why": {\n'
+    '              "en": "Cover missing colours early, before the first expensive walkers.",\n'
+    '              "de": "Decke fehlende Farben fr\xfch ab, noch vor den ersten teuren Walkern."\n'
+    "            }\n"
+    "          }\n"
+    "        }\n"
+    "      ],\n"
+    '      "mechanics": {\n'
+    '        "source": "commander_masters",\n'
+    '        "text": {\n'
+    '          "en": "Taps for one mana of a colour in your commander\u2019s identity. With Tam it can provide any one of the five colours.",\n'
+    '          "de": "Erzeugt beim Tappen ein Mana in einer Farbe der Farbidentit\xe4t deines Commanders. Mit Tam kann es jede der f\xfcnf Farben einzeln liefern."\n'
+    "        }\n"
+    "      }\n"
+    "    },\n"
+    "    {\n"
+    '      "oracle_name": "Farseek",\n'
+    '      "group": "support",\n'
+    '      "roles": [\n'
+    '        "land_search_fixing"\n'
+    "      ],\n"
+    '      "guide": [\n'
+    "        {\n"
+    '          "source": "gametyrant",\n'
+    '          "relationship": "recommended_for_role",\n'
+    '          "locator": "Build A Team Of Planeswalkers",\n'
+    '          "recommendation": {\n'
+    '            "tags": [\n'
+    '              "land_search_fixing"\n'
+    "            ],\n"
+    '            "why": {\n'
+    '              "en": "Develop your early mana with a land of a listed type; the colours available depend on which suitable lands you run.",\n'
+    '              "de": "Baue fr\xfch Mana mit einem Land der angegebenen Typen auf. Welche Farben du bekommst, h\xe4ngt von den passenden L\xe4ndern im Deck ab."\n'
+    "            }\n"
+    "          }\n"
+    "        }\n"
+    "      ],\n"
+    '      "mechanics": {\n'
+    '        "source": "ravnica_remastered",\n'
+    '        "text": {\n'
+    '          "en": "Finds a Plains, Island, Swamp or Mountain, including nonbasics with those types. Put the land onto the battlefield tapped. A Forest with none of those types cannot be found this way.",\n'
+    '          "de": "Findet eine Ebene, Insel, einen Sumpf oder ein Gebirge, auch Nichtstandardl\xe4nder mit diesen Typen. Das Land kommt getappt. Ein Wald ohne einen dieser Typen ist nicht auffindbar."\n'
+    "        }\n"
+    "      }\n"
     "    }\n"
     "  ],\n"
     '  "strategy_cards": [\n'
@@ -930,7 +1162,7 @@ JSON_TEXT = (
     "  ],\n"
     '  "limits": {\n'
     '    "identity": "Bind only by a unique exact canonical Oracle name within the eligible local catalog; absent/ambiguous rows stay unavailable. These are not IDs or ownership evidence.",\n'
-    '    "source_scope": "Six directly authored guide/primer families used here, not a coverage claim. Listed examples are not explicit author recommendations. An observed date is not a publication date.",\n'
+    '    "source_scope": "Seven directly authored guide/primer families used here, not a coverage claim. A role recommendation is a cited author\'s advice for their build, never a rating. Discussion and listed examples do not qualify. An observed date is not a publication date.",\n'
     '    "performance": "No verified 6\u20138-player test, no ratings, tiers, ranks, inclusion or outcomes. Printed scaling is not improved performance; contextual advice is a transfer hypothesis.",\n'
     '    "ui": "Use existing local data for images/Oracle detail, selection, and actual ownership. Source URLs are attribution links only; no auto-loading or importing. No price inference, inventory or deck edits."\n'
     "  }\n"

@@ -12,15 +12,23 @@ const StudioTamDiscovery = (() => {
     ["guide", "Guide picks", "Guide-Empfehlungen"],
     ["studied", "Observed usage", "Beobachtete Inklusion"],
     ["multiplayer", "Multiplayer wording", "Mehrspieler im Regeltext"],
-    ["fixing", "Colour fixing", "Farbfixierung"],
   ];
   const roles = {
-    fixing: ["Colour fixing", "Farbfixierung"],
+    fixing: ["Colour fixing (general use)", "Farbfixierung (allgemein nutzbar)"],
+    conditional_fixing: ["Conditional colour fixing", "Bedingte Farbfixierung"],
+    restricted_fixing: ["Restricted colour fixing", "Eingeschränkte Farbfixierung"],
+    red_mana: ["Red mana only", "Nur rotes Mana"],
+    colorless_mana: ["Colourless mana", "Farbloses Mana"],
     protection: ["Protection", "Schutz"],
     recovery: ["Recovery", "Wiederaufbau"],
-    counters: ["Counters", "Marken"],
-    multiplayer: ["Multiplayer", "Mehrspieler"],
+    card_advantage: ["Card advantage", "Kartenvorteil"],
+    card_selection: ["Card selection", "Kartenauswahl"],
+    board_control: ["Board control", "Feldkontrolle"],
+    interaction: ["Interaction", "Interaktion"],
+    counters: ["Loyalty and counters", "Loyalität und Marken"],
+    finisher: ["Finisher", "Siegoption"],
   };
+  const rolesText = values => (values || []).map(role => roles[role] ? copy(...roles[role]) : "").filter(Boolean).join(" · ");
 
   function ownershipText(value) {
     if (value === "owned") return copy("Owned", "Im Besitz");
@@ -40,6 +48,15 @@ const StudioTamDiscovery = (() => {
   }
 
   function factText(fact, item) {
+    if (fact === "chosen_color_on_entry") return copy(
+      "Choose one colour as it enters. The ordinary mana ability uses that colour.",
+      "Beim Ins-Spiel-Kommen eine Farbe wählen. Die normale Manafähigkeit nutzt diese Farbe.");
+    if (fact === "paid_color_fixing") return copy(
+      "The flexible colour option costs mana to activate.",
+      "Für die flexible Farboption musst du zusätzlich Mana bezahlen.");
+    if (fact === "restricted_colored_mana") return copy(
+      "A separate ability makes coloured mana you can only spend as stated in the Oracle text.",
+      "Eine eigene Fähigkeit erzeugt farbiges Mana, das nur wie im Oracle-Text angegeben genutzt werden darf.");
     if (fact === "fixing") return item.produced_colors.length > 1
       ? copy(`Mana colours recorded: ${item.produced_colors.join("")}`, `Erfasste Manafarben: ${item.produced_colors.join("")}`)
       : copy("Colour choice in Oracle text", "Farbwahl im Oracle-Text");
@@ -51,9 +68,9 @@ const StudioTamDiscovery = (() => {
     const group = h("select", {"aria-label": copy("Card group", "Kartengruppe")},
       ...groups.map(([value, en, de]) => h("option", {value}, copy(en, de))));
     const facet = h("select", {"aria-label": copy("Evidence or role filter", "Beleg- oder Rollenfilter")},
-      ...facets.map(([value, en, de]) => h("option", {value}, copy(en, de))));
-    const fixingOption = Array.from(facet.options).find(option => option.value === "fixing");
-    fixingOption.disabled = true;
+      ...facets.map(([value, en, de]) => h("option", {value}, copy(en, de))),
+      h("optgroup", {label: copy("Card roles", "Kartenrollen")},
+        ...Object.entries(roles).map(([value, [en, de]]) => h("option", {value}, copy(en, de)))));
     const owned = h("input", {type: "checkbox"});
     const sort = h("select", {"aria-label": copy("Name order", "Namenssortierung")},
       h("option", {value: "name_asc"}, copy("Name (A–Z)", "Name (A–Z)")),
@@ -129,8 +146,13 @@ const StudioTamDiscovery = (() => {
         texts.push(h("ul", {}, ...item.facts.map(fact => h("li", {}, factText(fact, item)))));
       }
       for (const note of item.guide_notes) {
-        const [en, de] = roles[note.role] || ["Guide pick", "Guide-Empfehlung"];
-        texts.push(h("p", {}, h("strong", {}, copy(en, de) + ": "), copy(note.note_en, note.note_de),
+        const labels = rolesText(note.roles);
+        const pick = note.recommendation;
+        if (pick) texts.push(h("p", {}, h("strong", {},
+          copy("Guide recommendation: ", "Guide-Empfehlung: ")),
+          rolesText(pick.roles) + " · ", copy(pick.why_en, pick.why_de)));
+        texts.push(h("p", {}, labels ? h("strong", {}, labels + ": ") : "",
+          copy(note.note_en, note.note_de),
           " · ", copy(note.scope_en, note.scope_de), " · ",
           h("a", {href: note.source_url, target: "_blank", rel: "noopener noreferrer"},
             `${note.source_title} (${note.source_date})`),
@@ -213,10 +235,16 @@ const StudioTamDiscovery = (() => {
         if (offset === 0) showTips(answer.tips);
         if (answer.rows.length) {
           status.textContent = copy(`${answer.rows.length} cards on this page.`, `${answer.rows.length} Karten auf dieser Seite.`);
-          results.replaceChildren(...answer.rows.map(item => h("li", {},
-            h("button", {type: "button", class: "small", onclick: event => loadDetail(item.oracle_id, event.currentTarget)}, item.name),
-            h("span", {class: "muted"}, ` · ${ownershipText(item.ownership)}`),
-            item.sample ? h("p", {class: "muted"}, inclusionText(item.sample)) : "")));
+          results.replaceChildren(...answer.rows.map(item => {
+            const note = item.guide_notes?.find(value => value.recommendation);
+            return h("li", {},
+              h("button", {type: "button", class: "small", onclick: event => loadDetail(item.oracle_id, event.currentTarget)}, item.name),
+              h("span", {class: "muted"}, ` · ${ownershipText(item.ownership)}`),
+              note ? h("p", {class: "muted"}, copy("Guide pick: ", "Guide-Empfehlung: "),
+                rolesText(note.recommendation.roles), " · ",
+                h("a", {href: note.source_url, target: "_blank", rel: "noopener noreferrer"}, note.source_title)) : "",
+              item.sample ? h("p", {class: "muted"}, inclusionText(item.sample)) : "");
+          }));
         } else {
           status.textContent = copy("No matches in the checked catalog.", "Keine Treffer im geprüften Katalog.");
         }
@@ -231,8 +259,6 @@ const StudioTamDiscovery = (() => {
     }
 
     function apply() {
-      fixingOption.disabled = group.value !== "lands";
-      if (fixingOption.disabled && facet.value === "fixing") facet.value = "all";
       requested = {group: group.value, facet: facet.value, owned: owned.checked, query: phrase.value.trim(), sort: sort.value};
       load(0);
     }
