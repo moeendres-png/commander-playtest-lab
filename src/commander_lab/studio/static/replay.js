@@ -219,14 +219,61 @@ const StudioReplay = (() => {
     return events;
   }
 
+  const LIFE_CHANGES_FILTER = { kind: "life", label: "Life changes" };
+
+  function lifeTotalsBySeat(frame) {
+    const totals = new Map();
+    for (const player of frame.players) {
+      if (!player || !Number.isSafeInteger(player.seat) || player.seat < 0) continue;
+      // A duplicate identity is ambiguous, even if only one of its rows contains life.
+      totals.set(player.seat, totals.has(player.seat) ? null : player.life);
+    }
+    return totals;
+  }
+
+  // This is a separate, opt-in projection. The normal event index, including its log
+  // classifications and skipped minor decisions, is unchanged. Life is sampled from the
+  // two snapshots, not derived from the decision, so even a pass may publish a change.
+  function buildLifeChangeIndex(frames) {
+    if (!Array.isArray(frames)) return [];
+    const events = [];
+    for (let i = 1; i < frames.length; i += 1) {
+      const before = frames[i - 1];
+      const after = frames[i];
+      if (!Array.isArray(before?.players) || !Array.isArray(after?.players)) continue;
+      // Page positions are compacted by the reader. A skipped log record still leaves a
+      // gap in the recorded frame number (n), across which no adjacent change is known.
+      if (!Number.isSafeInteger(before.n) || !Number.isSafeInteger(after.n) || after.n !== before.n + 1) continue;
+      const previous = lifeTotalsBySeat(before);
+      const changes = [];
+      for (const [seat, newLife] of lifeTotalsBySeat(after)) {
+        const oldLife = previous.get(seat);
+        if (!Number.isSafeInteger(oldLife) || !Number.isSafeInteger(newLife) || oldLife === newLife) continue;
+        const delta = newLife - oldLife;
+        if (Number.isSafeInteger(delta)) changes.push({ seat, oldLife, newLife, delta });
+      }
+      if (!changes.length) continue;
+      changes.sort((a, b) => a.seat - b.seat);
+      const label = changes.map(({ seat, oldLife, newLife, delta }) =>
+        `Seat ${seat + 1}: ${oldLife} → ${newLife} (${delta > 0 ? "+" : ""}${delta})`
+      ).join(" · ");
+      events.push({
+        frameIndex: i, kind: LIFE_CHANGES_FILTER.kind, label, changes,
+        turn: Number.isInteger(after.turn) ? after.turn : null,
+      });
+    }
+    return events;
+  }
+
   function filterEventIndex(events, kindOrOpts) {
     const list = Array.isArray(events) ? events : [];
     const opts = typeof kindOrOpts === "string" ? { kind: kindOrOpts } : (kindOrOpts || {});
     const kind = opts.kind || "all";
     const query = typeof opts.query === "string" ? opts.query.trim().toLowerCase() : "";
+    const knownKind = EVENT_INDEX_KINDS.includes(kind) || kind === LIFE_CHANGES_FILTER.kind;
     return list.filter((event) => {
       if (!event) return false;
-      if (kind && kind !== "all" && EVENT_INDEX_KINDS.includes(kind) && event.kind !== kind) return false;
+      if (knownKind && event.kind !== kind) return false;
       if (query) {
         const hay = `${event.label || ""} ${event.cardName || ""} ${event.kind || ""}`.toLowerCase();
         if (!hay.includes(query)) return false;
@@ -325,6 +372,8 @@ const StudioReplay = (() => {
     EVENT_INDEX_KINDS,
     EVENT_INDEX_FILTERS,
     EVENT_INDEX_RENDER_LIMIT,
+    LIFE_CHANGES_FILTER,
+    buildLifeChangeIndex,
     buildEventIndex,
     filterEventIndex,
     buildEliminationRecaps,
