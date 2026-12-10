@@ -842,3 +842,47 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     assert result["during"] is True
     assert "2,00 €" in result["openingSubtotal"]
     assert result["persisted"] == 300
+
+
+def test_stale_open_response_cannot_replace_the_latest_tam_dialog() -> None:
+    result = _node(
+        _VIEW_DOM
+        + r"""
+const source = require('node:fs').readFileSync('./app.js', 'utf8');
+const open = source.slice(source.indexOf('async function openTamPurchase('),
+  source.indexOf('function findCardByNameOrId'));
+const close = source.match(/^function closeModal\(\).*$/m)[0];
+const box = {firstElementChild: null, replaceChildren(first) {this.firstElementChild = first;}};
+const shell = {hidden: true};
+const $ = (id) => id === 'modal-box' ? box : shell;
+const COMMANDER = 'Tam, the Possibility';
+const state = {deckId: 'tam', branch: 'main', includeUnowned: true};
+const reads = [];
+const api = () => new Promise((resolve) => reads.push(resolve));
+const fail = (error) => { throw error; };
+const localStorage = {getItem: () => null};
+const StudioWishlist = {...W, tamPurchaseView: (_h, answer) => ({answer})};
+const [show, hide] = eval(open + '\n' + close + '\n[openTamPurchase, closeModal]');
+const ownership = {missingCards: [{card_id: 'A'}]};
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+(async () => {
+  const oldest = show(ownership);
+  await tick();
+  const newer = show(ownership);
+  await tick();
+  reads[1]('newest');
+  await newer;
+  reads[0]('stale');
+  await oldest;
+  const kept = box.firstElementChild.answer;
+  hide();
+  const dismissed = show(ownership);
+  await tick();
+  hide();
+  reads[2]('dismissed');
+  await dismissed;
+  console.log(JSON.stringify({kept, hidden: shell.hidden, afterDismiss: box.firstElementChild.answer}));
+})().catch((error) => { console.error(error); process.exitCode = 1; });
+"""
+    )
+    assert result == {"kept": "newest", "hidden": True, "afterDismiss": "newest"}
