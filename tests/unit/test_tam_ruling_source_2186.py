@@ -211,6 +211,8 @@ def test_verifies_two_complete_sources_and_distinguishes_known_zero_from_outside
     )
     assert result["oracle_snapshot"]["rows"] == len(_oracle_rows())
     assert result["rulings_snapshot"]["rows"] == len(_ruling_rows())
+    assert result["rulings_snapshot"]["unique_rows"] == len(_ruling_rows())
+    assert result["rulings_snapshot"]["exact_repeated_rows"] == 0
     assert result["oracle_snapshot"]["updated_at"] != result["rulings_snapshot"]["updated_at"]
     for key, url in [
         ("oracle_snapshot", ORACLE_URL),
@@ -221,6 +223,63 @@ def test_verifies_two_complete_sources_and_distinguishes_known_zero_from_outside
         assert result[key]["sha256"] == hashlib.sha256(body).hexdigest()
     assert NOTE not in json.dumps(result) and PRICE not in json.dumps(result)
     assert "status" not in result  # synthetic injection never claims an authenticated direct read
+
+
+def _set_rulings_wire(scenario, payload):
+    scenario["wire"][RULINGS_URL] = payload
+    scenario["manifest"]["data"][1]["compressed_size"] = len(payload)
+
+
+def test_exact_ruling_repeats_are_not_extra_positives_or_partial_receipts(scenario):
+    baseline = _ruling_rows()
+    same_card_publisher_date_distinct_comment = _ruling(TAM, comment="A distinct synthetic ruling")
+    same_card_date_comment_distinct_publisher = _ruling(TAM, source="scryfall")
+    wire = [
+        baseline[0],
+        dict(reversed(baseline[0].items())),  # different raw order, same canonical fields
+        *baseline[1:],
+        baseline[-1],  # outside-scope repeats still count among the wire rows
+        baseline[0],
+        same_card_publisher_date_distinct_comment,
+        same_card_date_comment_distinct_publisher,
+    ]
+    payload = _gzip(wire)
+    _set_rulings_wire(scenario, payload)
+    result = scenario["run"]()
+    source = result["rulings_snapshot"]
+    assert source["rows"] == len(wire)
+    assert source["unique_rows"] == len(baseline) + 2
+    assert source["exact_repeated_rows"] == 3
+    assert source["rows"] == source["unique_rows"] + source["exact_repeated_rows"]
+    assert source["bytes"] == len(payload)
+    assert source["sha256"] == hashlib.sha256(payload).hexdigest()
+    assert result["ruling_counts_by_oracle_id_and_publisher"] == {
+        TAM: {"wotc": 2, "scryfall": 2},
+        PLAIN: {"wotc": 0, "scryfall": 1},
+        EMPTY: {"wotc": 0, "scryfall": 0},
+        BACK: {"wotc": 1, "scryfall": 0},
+    }
+    assert result["in_scope_ruling_counts_by_publisher"] == {"wotc": 3, "scryfall": 3}
+    assert result["outside_scope"] == "UNKNOWN"
+    assert NOTE not in json.dumps(result)
+
+
+def test_malformed_row_after_exact_ruling_repeat_still_aborts(scenario):
+    baseline = _ruling_rows()
+    payload = _gzip([*baseline, baseline[0], _ruling(OUT, source="unknown-publisher")])
+    _set_rulings_wire(scenario, payload)
+    with pytest.raises(audit.SourceNotVerified, match="unsupported ruling publisher"):
+        scenario["run"]()
+    assert scenario["requests"] == [audit.INDEX, ORACLE_URL, RULINGS_URL]
+
+
+def test_truncated_ruling_gzip_after_exact_repeat_still_aborts(scenario):
+    baseline = _ruling_rows()
+    payload = _gzip([*baseline, baseline[0]])[:-4]  # remove the gzip trailer, not an earlier row
+    _set_rulings_wire(scenario, payload)
+    with pytest.raises(EOFError):
+        scenario["run"]()
+    assert scenario["requests"] == [audit.INDEX, ORACLE_URL, RULINGS_URL]
 
 
 @pytest.mark.parametrize(
@@ -339,7 +398,6 @@ def test_partial_or_wrong_wire_bytes_never_yield_a_receipt(scenario, url, mode):
             ),
             "reversible-face",
         ),
-        (1, lambda rows: [*rows, rows[1]], "duplicate ruling"),
         (1, lambda rows: [*rows, _ruling(OUT, source="fixture")], "publisher"),
         (1, lambda rows: [*rows, _ruling(OUT, comment=123)], "source string"),
         (1, lambda rows: [*rows, _ruling(OUT, published_at="2026-45-49")], "month"),
