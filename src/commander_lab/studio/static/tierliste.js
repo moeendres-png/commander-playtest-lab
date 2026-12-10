@@ -150,7 +150,7 @@ const state = {
   strength: { meta: null, settings: null, profiles: [], counted: [], result: null, map: null, ticket: 0, tiers: new Set(), selectedProfile: "", good: null, note: "", draft: { fields: {}, name: "" }, status: "loading" },
   understandingV4: { status: "idle", bracket: null, ticket: 0, result: null, figures: new Map(), stage2: null, stage2Status: "idle" },
   understandingMode: "v4", bwsSubtab: "bws", bwsBucket: "all", bwsScope: "all",
-  deckCards: new Map(), deckLoaded: false, deckLoadTicket: 0, deckRoles: {}, pool: new Map(), ticket: 0, need: "", sortKey: "strength", sortDir: -1, shown: 150,
+  deckCards: new Map(), deckLoaded: false, deckLoadStatus: null, deckLoadTicket: 0, deckRoles: {}, pool: new Map(), ticket: 0, need: "", sortKey: "strength", sortDir: -1, shown: 150,
   roleAudit: null,
   cohortShapes: [], roleGapOnly: false,
   preset: "detail", funcMode: false, lastFocus: null, lastFocusCard: "",
@@ -1044,12 +1044,30 @@ function resetFilters() {
   render(false);
 }
 
+const DRAFT_LOADING = "Loading draft…";
+const DRAFT_LOAD_FAILED = "Draft could not be loaded.";
 function render(keepScroll = true) {
   if (!state.data) return;
   hideRowPreview();
   const body = $("pool-body");
+  const needsDraft = state.view === "deck" || state.tab === "bws" || state.roleGapOnly;
+  if (needsDraft && state.deckLoadStatus === "loading") {
+    // Retain the old layout and scroll range without presenting its draft as the new selection.
+    body.setAttribute("aria-busy", "true");
+    body.style.visibility = "hidden";
+    $("count").textContent = DRAFT_LOADING;
+    return;
+  }
+  body.removeAttribute("aria-busy");
+  body.style.visibility = "";
   const top = body.scrollTop, left = body.scrollLeft;
   body.replaceChildren();
+  if (needsDraft && state.deckLoadStatus === "error") {
+    $("count").textContent = DRAFT_LOAD_FAILED;
+    body.append(h("div", { class: "empty-note" },
+      h("button", { type: "button", onclick: () => loadDeck().catch(fail) }, "Retry draft")));
+    return;
+  }
   const slotComparison = state.tab === "bws" && typeof StudioTierlisteV4 !== "undefined";
   $("filters").classList.toggle("slot-comparison", slotComparison);
   $("tier-bar").classList.toggle("slot-comparison", slotComparison);
@@ -1147,7 +1165,7 @@ function renderNotice() {
   const status = summary.layer_status;
   const inDeckCount = state.data.cards.filter((card) => state.deckCards.has(card.card_id)).length;
   const viewSummary = state.view === "deck"
-    ? `${nf(inDeckCount)} im Deck von ${nf(summary.cards)} legalen Karten. `
+    ? `${state.deckLoadStatus === "loading" ? DRAFT_LOADING : state.deckLoadStatus === "error" ? DRAFT_LOAD_FAILED : `${nf(inDeckCount)} im Deck von ${nf(summary.cards)} legalen Karten.`} `
     : `Kartenpool dieser Ansicht: ${nf(summary.cards)} Karten. `;
   $("notice").replaceChildren(
     h("details", { id: "tier-explain", class: "explain", title: `${policy.version}: ${policy.rule}` },
@@ -1499,8 +1517,10 @@ async function openCard(card) {
     if (full.has_image) picture.addEventListener("error", () => picture.replaceWith(h("div", { class: "muted" }, "Kein Bild geladen (offline).")), { once: true });
     const picBox = h("div", {}, picture, full.has_back ? h("div", { class: "actions" }, h("button", { type: "button", onclick: () => { face = face === "front" ? "back" : "front"; picture.src = cardImageUrl(full, face); } }, "Rückseite / Vorderseite")) : null);
     const hadFocus = content.contains(document.activeElement) && document.activeElement !== content;
+    const marks = markButtons(card, () => openCard(card));
+    trackModalDeckAction(card, marks[1], ticket);
     content.replaceChildren(
-      h("div", { class: "actions" }, ...markButtons(card, () => openCard(card)), h("button", { type: "button", id: "modal-close", onclick: closeModal }, "Schließen")),
+      h("div", { class: "actions" }, ...marks, h("button", { type: "button", id: "modal-close", onclick: closeModal }, "Schließen")),
       h("h2", { id: "modal-title" }, full.name),
       h("p", { class: "muted" }, full.type_line),
       h("div", { class: "modal-oracle", id: "modal-oracle" }, full.text ? full.text : "Kein Regeltext."),
@@ -1529,6 +1549,19 @@ async function openCard(card) {
     if (ticket !== state.modalTicket || modal.hidden) return;
     content.append(h("p", {}, `Fehler: ${StudioUI.germanError(error)}`));
   }
+}
+
+// Keep only the modal's deck action in sync; never remount card details or steal focus.
+function trackModalDeckAction(card, action, ticket) {
+  let current = action;
+  state.refreshModalDeckAction = () => {
+    if (ticket !== state.modalTicket || $("modal").hidden || !current.isConnected) return;
+    const next = markButtons(card, () => openCard(card))[1];
+    const focused = document.activeElement === current;
+    current.replaceWith(next);
+    current = next;
+    if (focused) (next.disabled ? $("modal-close") : next).focus({ preventScroll: true });
+  };
 }
 
 // ---------- deck universe ----------
@@ -2187,22 +2220,40 @@ async function loadDeck() {
   const branch = deck && deck.branches.find((entry) => entry.branch === $("branch-select").value);
   state.deckCards = new Map();
   state.deckLoaded = false;
+  state.deckLoadStatus = branch ? "loading" : null;
   state.deckRoles = {};
+  // Block stale deck actions without collapsing draft-dependent content during a pending read.
+  if (state.data) renderNotice();
+  render();
+  state.refreshModalDeckAction?.();
   if (branch) {
-    // The working list (draft) wins over the saved state: it is what the builder shows.
-    const [revision, draft] = await Promise.all([
-      api(`/api/revisions/${encodeURIComponent(branch.revision_id)}`),
-      api(`/api/decks/${encodeURIComponent(deck.deck_id)}/branches/${encodeURIComponent(branch.branch)}/draft`),
-    ]);
-    if (ticket !== state.deckLoadTicket) return;
-    for (const entry of (draft.draft ? draft.draft.cards : revision.cards)) if (entry.zone !== "commander") state.deckCards.set(entry.card_id, entry.quantity);
-    state.deckRoles = revision.roles || {};
-    state.deckLoaded = true;
-    StudioUI.remember(`studio.builder.${COMMANDER}.deck`, deck.deck_id);
-    StudioUI.remember(`studio.builder.${COMMANDER}.branch`, branch.branch);
+    try {
+      // The working list (draft) wins over the saved state: it is what the builder shows.
+      const [revision, draft] = await Promise.all([
+        api(`/api/revisions/${encodeURIComponent(branch.revision_id)}`),
+        api(`/api/decks/${encodeURIComponent(deck.deck_id)}/branches/${encodeURIComponent(branch.branch)}/draft`),
+      ]);
+      if (ticket !== state.deckLoadTicket) return;
+      const cards = new Map();
+      for (const entry of (draft.draft ? draft.draft.cards : revision.cards)) if (entry.zone !== "commander") cards.set(entry.card_id, entry.quantity);
+      state.deckCards = cards;
+      state.deckRoles = revision.roles || {};
+      state.deckLoaded = true;
+      state.deckLoadStatus = null;
+      StudioUI.remember(`studio.builder.${COMMANDER}.deck`, deck.deck_id);
+      StudioUI.remember(`studio.builder.${COMMANDER}.branch`, branch.branch);
+    } catch (error) {
+      if (ticket !== state.deckLoadTicket) return;
+      state.deckLoadStatus = "error";
+      if (state.data) renderNotice();
+      render();
+      state.refreshModalDeckAction?.();
+      throw error;
+    }
   }
   if (state.data) renderNotice();
   render();
+  state.refreshModalDeckAction?.();
 }
 // The target deck of "ins Deck": the deck and variant the builder had open, else the first.
 async function initDecks() {
@@ -2231,17 +2282,30 @@ async function toggleFavorite(card) {
   } catch (error) { fail(error); }
 }
 let deckQueue = Promise.resolve(); // one deck change after the other, in click order
-function changeDeck(card, delta) {
-  deckQueue = deckQueue.then(() => changeDeckNow(card, delta));
+function changeDeck(card, delta, renderedTicket = state.deckLoadTicket) {
+  if (!state.deckLoaded || renderedTicket !== state.deckLoadTicket) return Promise.resolve();
+  const deckId = $("deck-select").value, branch = $("branch-select").value;
+  deckQueue = deckQueue.then(() => changeDeckNow(card, delta, deckId, branch));
   return deckQueue;
 }
 // "+ Deck" only for a card of this commander's pool: the target decks belong to this commander.
 const inPool = (card) => state.pool.has(card.card_id);
-async function changeDeckNow(card, delta) {
-  const deckId = $("deck-select").value, branch = $("branch-select").value;
+async function changeDeckNow(card, delta, deckId, branch) {
   if (!deckId || !branch) { toast("Für diesen Commander gibt es noch kein Deck. Öffne einmal den Deckbau, dort wird es angelegt."); return; }
   try {
+    const ticket = state.deckLoadTicket;
     const result = await api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft/card`, { card_id: card.card_id, delta });
+    if (deckId !== $("deck-select").value || branch !== $("branch-select").value) return;
+    if (!state.deckLoaded || ticket !== state.deckLoadTicket) {
+      // Reconcile the view, but never let a slow read of an obsolete draft stall writes.
+      const refresh = state.deckLoadTicket + 1;
+      loadDeck().catch(() => {
+        if (state.deckLoadTicket === refresh) {
+          toast("Edit saved, but the draft could not be refreshed. Reload the page to see it.", "error");
+        }
+      });
+      return;
+    }
     if (result.quantity) state.deckCards.set(card.card_id, result.quantity); else state.deckCards.delete(card.card_id);
     toast(delta > 0 ? `${card.name} liegt im Deck (${nf(result.deck_cards)} von 100 Karten). Gesichert als Entwurf, im Deckbau speicherst du den Stand.` : `${card.name} ist aus dem Deck genommen (${nf(result.deck_cards)} von 100 Karten).`);
     if (state.data) renderNotice();
@@ -2251,12 +2315,13 @@ async function changeDeckNow(card, delta) {
 function markButtons(card, after) {
   const mark = state.marks.get(card.card_id) || {};
   const count = state.deckCards.get(card.card_id) || 0;
+  const renderedTicket = state.deckLoadTicket;
   const then = (work) => async () => { await work(); if (after) after(); };
   return [
     h("button", { type: "button", class: "small fav" + (mark.favorite ? " on" : ""), title: mark.favorite ? "Favorit entfernen" : "Als Favorit markieren (ändert keine Bewertung)", "aria-label": `${card.name} Favorit`, "aria-pressed": mark.favorite ? "true" : "false", onclick: then(() => toggleFavorite(card)) }, mark.favorite ? "★" : "☆"),
     count
-      ? h("button", { type: "button", class: "small indeck", title: "Im Ziel-Deck. Klick nimmt die Karte wieder heraus.", "aria-label": `${card.name} aus dem Deck`, onclick: then(() => changeDeck(card, -1)) }, count > 1 ? `✓ ${nf(count)}× im Deck` : "✓ im Deck")
-      : h("button", { type: "button", class: "small", title: !state.decks.length ? "Noch kein Deck für diesen Commander" : !inPool(card) ? "Diese Karte gehört nicht zum Pool dieses Commanders (Farbidentität, Legalität oder nicht in der Sammlung)" : "In das Ziel-Deck legen (oben wählbar)", "aria-label": `${card.name} ins Deck`, disabled: !(card.available > 0) || !state.decks.length || !inPool(card), onclick: then(() => changeDeck(card, 1)) }, "+ Deck"),
+      ? h("button", { type: "button", class: "small indeck", title: "Im Ziel-Deck. Klick nimmt die Karte wieder heraus.", "aria-label": `${card.name} aus dem Deck`, disabled: !state.deckLoaded, onclick: then(() => changeDeck(card, -1, renderedTicket)) }, count > 1 ? `✓ ${nf(count)}× im Deck` : "✓ im Deck")
+      : h("button", { type: "button", class: "small", title: !state.decks.length ? "Noch kein Deck für diesen Commander" : !inPool(card) ? "Diese Karte gehört nicht zum Pool dieses Commanders (Farbidentität, Legalität oder nicht in der Sammlung)" : "In das Ziel-Deck legen (oben wählbar)", "aria-label": `${card.name} ins Deck`, disabled: !state.deckLoaded || !(card.available > 0) || !state.decks.length || !inPool(card), onclick: then(() => changeDeck(card, 1, renderedTicket)) }, "+ Deck"),
   ];
 }
 function fillBranches() {
