@@ -5029,19 +5029,24 @@ function go(index) {
 // frame step, and rebuilding there would reclassify the whole game per step. The call sites
 // sit behind typeof guards, like the recap's: the node harnesses lift partie.js functions on
 // their own, where StudioReplay may be a stub without the index model.
-function eventIndexEvents() {
+function eventIndexEvents(kind) {
   if (typeof StudioReplay === "undefined" || !StudioReplay.buildEventIndex) return [];
   if (typeof StudioBoardUX === "undefined" || !StudioBoardUX.classifyLogEntry) return [];
   const frames = Array.isArray(state.frames) ? state.frames : [];
   const key = `${frames.length}|${Object.keys(state.facts || {}).length}`;
-  if (state.eventCache && state.eventCache.key === key) return state.eventCache.events;
-  const events = StudioReplay.buildEventIndex(
-    frames,
-    (frame, facts) => StudioBoardUX.classifyLogEntry(frame, answer(frame), facts),
-    state.facts,
-  );
-  state.eventCache = { key, events };
-  return events;
+  if (!state.eventCache || state.eventCache.key !== key) {
+    const events = StudioReplay.buildEventIndex(
+      frames,
+      (frame, facts) => StudioBoardUX.classifyLogEntry(frame, answer(frame), facts),
+      state.facts,
+    );
+    state.eventCache = { key, events };
+  }
+  if (StudioReplay.LIFE_CHANGES_FILTER && kind === StudioReplay.LIFE_CHANGES_FILTER.kind) {
+    state.eventCache.lifeChanges ??= StudioReplay.buildLifeChangeIndex(frames);
+    return state.eventCache.lifeChanges;
+  }
+  return state.eventCache.events;
 }
 
 function eventIndexRow(event, active) {
@@ -5051,7 +5056,11 @@ function eventIndexRow(event, active) {
     "data-frame-index": String(event.frameIndex),
     "data-kind": event.kind,
     title: event.label,
-    onclick: () => { setPlaying(false); go(event.frameIndex); },
+    onclick: () => {
+      setPlaying(false);
+      go(event.frameIndex);
+      if (event.kind === StudioReplay.LIFE_CHANGES_FILTER?.kind) focusEventRow(event);
+    },
   },
     event.icon ? h("span", { class: "log-icon", "aria-hidden": "true" }, event.icon) : null,
     Number.isInteger(event.seat) ? h("span", { class: `tag s${event.seat}` }, `S${event.seat + 1}`) : null,
@@ -5081,11 +5090,16 @@ function focusEventRow(target) {
 function onEventIndexKeydown(event) {
   if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
   if (typeof StudioReplay === "undefined" || !StudioReplay.filterEventIndex || !StudioReplay.stepEvent) return;
-  const events = StudioReplay.filterEventIndex(eventIndexEvents(), state.eventFilter);
+  const events = StudioReplay.filterEventIndex(eventIndexEvents(state.eventFilter), state.eventFilter);
   if (!events.length) return;
   event.preventDefault();
   const target = StudioReplay.stepEvent(events, state.index, event.key === "ArrowDown" ? 1 : -1);
   if (!target) return;
+  if (target.kind === StudioReplay.LIFE_CHANGES_FILTER?.kind) {
+    const shown = state.eventShown || StudioReplay.EVENT_INDEX_RENDER_LIMIT;
+    const needed = events.indexOf(target) + 1;
+    if (needed > shown) state.eventShown = needed;
+  }
   setPlaying(false);
   go(target.frameIndex);
   focusEventRow(target);
@@ -5096,18 +5110,26 @@ function renderEventIndex(events) {
   // The same typeof guard as the model's other call sites: a stub StudioReplay without
   // the index model (the node harnesses) renders an empty box instead of throwing.
   if (typeof StudioReplay === "undefined" || !StudioReplay.filterEventIndex || !StudioReplay.EVENT_INDEX_FILTERS) return box;
-  const filtered = StudioReplay.filterEventIndex(events, state.eventFilter);
+  const lifeFilter = StudioReplay.LIFE_CHANGES_FILTER;
+  const showingLife = Boolean(lifeFilter && state.eventFilter === lifeFilter.kind);
+  const filtered = showingLife ? eventIndexEvents(lifeFilter.kind) : StudioReplay.filterEventIndex(events, state.eventFilter);
   const counts = {};
   for (const event of events) counts[event.kind] = (counts[event.kind] || 0) + 1;
   const filters = h("div", { class: "event-filters", role: "group", "aria-label": "Filter events" });
-  for (const filter of StudioReplay.EVENT_INDEX_FILTERS) {
+  for (const filter of [...StudioReplay.EVENT_INDEX_FILTERS, lifeFilter].filter(Boolean)) {
     const count = filter.kind === "all" ? events.length : (counts[filter.kind] || 0);
     filters.append(h("button", {
       type: "button",
       class: `timeline-chip${state.eventFilter === filter.kind ? " active" : ""}`,
       "aria-pressed": state.eventFilter === filter.kind ? "true" : "false",
-      onclick: () => { state.eventFilter = filter.kind; state.eventShown = 0; renderReplayTimeline(); },
-    }, `${filter.label} (${count})`));
+      "data-life-filter": filter === lifeFilter ? "true" : null,
+      onclick: () => {
+        state.eventFilter = filter.kind;
+        state.eventShown = 0;
+        renderReplayTimeline();
+        if (filter === lifeFilter) $("replay-timeline").querySelector("[data-life-filter]")?.focus();
+      },
+    }, filter === lifeFilter ? filter.label : `${filter.label} (${count})`));
   }
   box.append(filters);
   const limit = state.eventShown > 0 ? state.eventShown : StudioReplay.EVENT_INDEX_RENDER_LIMIT;
@@ -5119,7 +5141,7 @@ function renderEventIndex(events) {
     else break;
   }
   const list = h("div", { class: "event-list", role: "list", "aria-label": "Game events", onkeydown: onEventIndexKeydown });
-  if (!filtered.length) list.append(h("span", { class: "muted" }, "No events in this class."));
+  if (!filtered.length) list.append(h("span", { class: "muted" }, showingLife ? "No recorded life changes." : "No events in this class."));
   shown.forEach((event, i) => list.append(eventIndexRow(event, i === activePos)));
   box.append(list);
   if (filtered.length > shown.length) {
@@ -5159,7 +5181,9 @@ function renderReplayTimeline() {
     }
   }
   const events = eventIndexEvents();
-  if (!milestones.length && !events.length) {
+  const lifeOnly = !milestones.length && !events.length && StudioReplay.LIFE_CHANGES_FILTER
+    && eventIndexEvents(StudioReplay.LIFE_CHANGES_FILTER.kind).length > 0;
+  if (!milestones.length && !events.length && !lifeOnly) {
     tl.hidden = true;
     tl.textContent = "";
     return;
@@ -5195,7 +5219,7 @@ function renderReplayTimeline() {
       class: `timeline-chip${state.eventOpen ? " active" : ""}`,
       "aria-expanded": state.eventOpen ? "true" : "false",
       onclick: () => { state.eventOpen = !state.eventOpen; renderReplayTimeline(); },
-    }, state.eventOpen ? "Hide events" : `Events (${events.length})`));
+    }, state.eventOpen ? "Hide events" : lifeOnly ? "Events" : `Events (${events.length})`));
     if (state.eventOpen) tl.append(renderEventIndex(events));
   }
   tl.hidden = false;
