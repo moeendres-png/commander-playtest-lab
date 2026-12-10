@@ -778,22 +778,46 @@ async function adoptForeignDraft() {
     const found = await api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft`);
     if (!found.draft || !current()) return; // edited or switched while the question was on its way
     const cards = found.draft.cards;
+    const updatedAt = found.draft.updated_at || "";
+    // An opening purchase read must not follow a draft adopted from another page,
+    // even while its own draft sync would otherwise be allowed to advance the stamp.
+    if (state.tamPurchaseIntent && updatedAt !== state.draftUpdatedAt) state.tamPurchaseIntent += 1;
     const finderCards = found.draft.base_revision_id === baseRevision ? cards : [];
     const key = (cards) => JSON.stringify(cards.filter((card) => card.zone === "main").map((card) => [card.card_id, card.quantity]).sort());
+    const pending = state.tamDraftApply?.load === token ? state.tamDraftApply : null;
     if (key(cards) === key(entries())) {
       const wasVisible = activeTamAbilityDeck();
       bindTamAbilityDeck(finderCards);
       if (state.tab === "list" && wasVisible !== activeTamAbilityDeck()) renderDeck();
-      state.draftUpdatedAt = found.draft.updated_at || "";
+      state.draftUpdatedAt = updatedAt;
+      if (pending) {
+        pending.requested = pending.applied = updatedAt;
+        if (!pending.active) state.tamDraftApply = null;
+      }
       return;
     }
-    state.draftUpdatedAt = found.draft.updated_at || "";
-    state.draftConflict = false;
-    state.needsDraftPut = false;
-    await ensureUnownedLoadedFor(cards);
-    if (!current()) return;
-    bindTamAbilityDeck(finderCards);
-    useCards(cards); state.dirty = true; renderAll(); await syncDraft();
+    // A pool load can expose the purchase launcher before the observed draft is on screen.
+    // Count applies in this load epoch; a failed/partial apply still needs a current deck.
+    const applying = pending || { load: token, active: 0, applied: null };
+    state.tamDraftApply = applying;
+    applying.active += 1;
+    applying.requested = updatedAt;
+    try {
+      state.draftUpdatedAt = updatedAt;
+      state.draftConflict = false;
+      state.needsDraftPut = false;
+      await ensureUnownedLoadedFor(cards);
+      if (!current() || applying.requested !== updatedAt) return;
+      bindTamAbilityDeck(finderCards);
+      useCards(cards);
+      applying.applied = key(cards) === key(entries()) ? updatedAt : null;
+      state.dirty = true; renderAll();
+    } finally {
+      applying.active -= 1;
+      if (state.tamDraftApply === applying && !applying.active
+          && (!current() || applying.applied === applying.requested)) state.tamDraftApply = null;
+    }
+    await syncDraft();
     toast(buildCopy("The deck changed on another page (for example, in the Tier list). The list here is up to date.", "Das Deck wurde auf einer anderen Seite geändert (zum Beispiel in der Tierliste). Die Liste hier ist jetzt aktuell."));
   } catch (error) { /* the next look at the tab tries again */ }
 }
@@ -878,27 +902,61 @@ function copyWishlist(ownership) {
 // TAM only (#1637): the purchase list with its values; every wording and rule of it lives in
 // wishlist.js. Other commanders and the Zukauf mode off never ask the server; the server checks
 // the stored commander of the deck itself.
-async function openTamPurchase(ownership) {
+async function openTamPurchase() {
   if (typeof StudioWishlist === "undefined" || !StudioWishlist.tamPricesAllowed(COMMANDER, state.includeUnowned)) return;
-  if (!state.deckId) return;
-  const ask = () => api("/api/tam/zukauf-richtwerte", "POST", { deck_id: state.deckId, branch: state.branch, commander: COMMANDER, card_ids: ownership.missingCards.map((card) => card.card_id) });
+  const { deckId, branch, baseRevision, changeSeq, tab } = state;
+  if (!deckId || branchLoading) return;
+  const requestLoad = loadSeq;
+  const draftApplying = () => state.tamDraftApply?.load === requestLoad;
+  if (draftApplying()) {
+    toast(buildCopy("The purchase list is waiting for the current draft. Reload the variant if this persists.",
+      "Die Zukauf-Liste wartet auf den aktuellen Entwurf. Lade die Variante erneut, falls das anhält."));
+    return;
+  }
+  const ownership = StudioWishlist.summarizeDeckOwnership(entries(), state.byId);
+  if (!ownership.missingCards.length) return;
+  let draftStamp = state.draftUpdatedAt;
+  const intent = (state.tamPurchaseIntent || 0) + 1;
+  state.tamPurchaseIntent = intent;
+  const box = $("modal-box");
+  const previous = box.firstElementChild;
+  const stillOpen = () => state.tamPurchaseIntent === intent && loadSeq === requestLoad && !branchLoading && !draftApplying()
+    && state.includeUnowned && state.deckId === deckId && state.branch === branch
+    && state.baseRevision === baseRevision && state.changeSeq === changeSeq
+    && state.tab === tab && box.firstElementChild === previous;
+  const draftReady = () => !state.needsDraftPut && !state.draftConflict;
+  const stillCurrent = () => stillOpen() && draftReady() && state.draftUpdatedAt === draftStamp;
+  const cardIds = ownership.missingCards.map((card) => card.card_id);
+  const ask = () => api("/api/tam/zukauf-richtwerte", "POST", { deck_id: deckId, branch, commander: COMMANDER, card_ids: cardIds });
   let answer;
   try {
     // the server reads the deck's own commander and list: the working list is stored first
-    if (state.dirty && state.needsDraftPut) await syncDraft();
+    if (state.dirty && state.needsDraftPut) {
+      await syncDraft();
+      // A successful sync for this same opening may advance the draft stamp.
+      if (!stillOpen() || !draftReady()) return;
+      draftStamp = state.draftUpdatedAt;
+    }
+    await StudioWishlist.settleTamSaves();
+    if (!stillCurrent()) return;
     answer = await ask();
-  } catch (error) { fail(error); return; }
+  } catch (error) { if (stillCurrent()) fail(error); return; }
+  if (!stillCurrent()) return;
   let filters = null;
   try { filters = JSON.parse(localStorage.getItem("studio.tam.cardmarket.filters") || "null"); } catch (error) { /* view setting only */ }
   const view = {
     sort: "name", budget: "", filters,
+    activeElement: () => document.activeElement,
     onFilters: (chosen) => { try { localStorage.setItem("studio.tam.cardmarket.filters", JSON.stringify(chosen)); } catch (error) { /* view setting only */ } },
     onSave: async (cardId, eurText, enteredOn, filterCode) => {
-      await api("/api/tam/cardmarket-eintrag", "POST", { deck_id: state.deckId, branch: state.branch, commander: COMMANDER, card_id: cardId, eur_text: eurText, entered_on: enteredOn || null, filter_code: filterCode });
-      return ask();
+      await api("/api/tam/cardmarket-eintrag", "POST", { deck_id: deckId, branch, commander: COMMANDER, card_id: cardId, eur_text: eurText, entered_on: enteredOn || null, filter_code: filterCode });
+      try { return await ask(); }
+      catch (error) {
+        throw Object.assign(new Error("TAM purchase list refresh failed", { cause: error }), { tamRefreshFailed: true });
+      }
     },
   };
-  const box = $("modal-box"); box.className = "plain";
+  box.className = "plain";
   box.replaceChildren(
     StudioWishlist.tamPurchaseView(h, answer, ownership.missingCards, view),
     h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen")))
@@ -992,7 +1050,7 @@ function renderList(body) {
         h("span", { class: "pill warn", title: buildCopy("Copies in this deck list, including the commander (a Commander deck has 100): owned according to the collection (lower bound), purchase = missing copies", "Kopien dieser Deckliste samt Commander (ein Commander-Deck hat 100): im Besitz laut Sammlung (Untergrenze), Zukauf = fehlende Kopien") }, `${buildCopy("Owned: ", "Im Besitz: ")}${StudioUI.num(ownership.owned, 0)}${buildCopy("/100 · To purchase: ", "/100 · Zukauf: ")}${StudioUI.num(ownership.missing, 0)}/100`),
         h("button", { type: "button", class: "small", id: "copy-wishlist", onclick: () => copyWishlist(ownership) }, buildCopy("Copy purchase list", "Zukauf-Liste kopieren")),
         StudioWishlist.tamPricesAllowed(COMMANDER, state.includeUnowned)
-          ? h("button", { type: "button", class: "small", id: "tam-zukauf-open", onclick: () => openTamPurchase(ownership) }, buildCopy("Purchase list with guide values (TAM)", "Zukauf-Liste mit Richtwerten (TAM)"))
+          ? h("button", { type: "button", class: "small", id: "tam-zukauf-open", onclick: openTamPurchase }, buildCopy("Purchase list with guide values (TAM)", "Zukauf-Liste mit Richtwerten (TAM)"))
           : null));
     }
   }
@@ -3543,6 +3601,7 @@ async function renderSwapBox(into, card, initialMode = null) {
 
 // ---------- card window ----------
 function closeModal() {
+  state.tamPurchaseIntent = (state.tamPurchaseIntent || 0) + 1;
   state.modalCardId = null; $("modal").hidden = true;
   if (typeof StudioTamAbilities !== "undefined") StudioTamAbilities.closed();
 }
