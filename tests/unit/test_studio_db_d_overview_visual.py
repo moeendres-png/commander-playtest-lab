@@ -186,8 +186,8 @@ def test_overview_wiring_css_classes_and_http_serving(tmp_path: Path) -> None:
     assert "/api/layers" in overview_js
     assert 'l.status === "MISSING"' in overview_js
     assert "l.present" not in overview_js
-    assert "keine Gesamtnote" in overview_js
-    assert '["state", "Zustand"]' in app_js
+    assert "No overall score or rating." in overview_js
+    assert '["state", buildCopy("Overview", "Zustand")]' in app_js
     assert "state: renderOverview" in app_js
     assert "bh-${pct}" in app_js
 
@@ -486,12 +486,12 @@ def test_saved_filter_presets_and_quick_chips_wired_in_builder_and_tierlist() ->
 
     assert 'id="quick-filter-presets"' in index_html
     assert "studio.builder.savedPreset" in app_js
-    assert "Frühe Aktionen (MV ≤ 2)" in app_js
-    assert "Ohne Rollenmarke" in app_js
+    assert "Early plays (MV ≤ 2)" in app_js
+    assert "No role tag" in app_js
 
     assert 'id="tier-quick-presets"' in tier_html
     assert "studio.tierlist.savedPreset" in tier_js
-    assert 'Verbreitung unbekannt"' in tier_js and '(U)")' not in tier_js  # Q1-b5: no letter
+    assert 'Inclusion unknown"' in tier_js and '(U)")' not in tier_js  # Q1-b5: no letter
 
 
 def test_export_deck_dossier_and_route_with_revision_changelog(tmp_path: Path) -> None:
