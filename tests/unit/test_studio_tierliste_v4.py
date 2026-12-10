@@ -481,6 +481,11 @@ def test_tierlist_open_card_deck_action_refreshes_after_draft_load() -> None:
     result = _node(
         "(() => {\n"
         + source[source.index("let deckQueue") : source.index("function fillBranches")]
+        + source[
+            source.index("function trackModalDeckAction(") : source.index(
+                "// ---------- deck universe ----------"
+            )
+        ]
         + """
 const state = {
   deckLoaded: false, deckLoadTicket: 1, modalTicket: 7, decks: [{}],
