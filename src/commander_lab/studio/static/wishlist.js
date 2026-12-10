@@ -423,21 +423,54 @@ const StudioWishlist = (() => {
     const source = h("div", { id: "tam-zukauf-source" });
     const filterLabel = h("p", { class: "note", id: "tam-zukauf-filter-text" });
     const drawSource = () => source.replaceChildren(...sourceText(current).map((line) => h("p", { class: "note" }, line)));
+    const editCells = new Map();
+    const pending = new Map();
+    const saveStatus = h("p", { class: "visually-hidden", role: "status", lang: "en" });
+    let saveTail = null;
     const save = (row, priceInput, dateInput, message) => {
       if (typeof state.onSave !== "function") return;
-      message.replaceChildren("speichert …");
-      Promise.resolve(state.onSave(row.card_id, priceInput.value, dateInput.value, cmFilterCode(state.filters)))
-        .then((next) => { current = next; rows = tamPurchaseRows(missingCards, current); drawSource(); draw(); })
-        .catch((error) => { message.replaceChildren(`nicht gespeichert: ${typeof StudioUI !== "undefined" ? StudioUI.germanError(error) : String(error)}`); });
+      const ticket = {};
+      const args = [row.card_id, priceInput.value, dateInput.value, cmFilterCode(state.filters)];
+      pending.set(row.card_id, ticket);
+      const feedback = (text) => {
+        if (pending.get(row.card_id) !== ticket) return;
+        message.replaceChildren(text);
+        saveStatus.replaceChildren(`${row.name}: ${text}`);
+      };
+      feedback(saveTail ? "Save queued." : "Saving…");
+      const run = async () => {
+        feedback("Saving…");
+        try {
+          // A save includes its snapshot read. Reading before an earlier save has settled
+          // can publish stale aggregate prices even if responses are numbered client-side.
+          const next = await state.onSave(...args);
+          current = next;
+          rows = tamPurchaseRows(missingCards, current);
+          drawSource();
+          draw();
+          feedback("Saved.");
+        } catch (error) {
+          feedback(`Save could not be confirmed. Retry: ${error?.message || String(error)}`);
+        } finally {
+          if (pending.get(row.card_id) === ticket) pending.delete(row.card_id);
+        }
+      };
+      const job = saveTail ? saveTail.then(run, run) : run();
+      saveTail = job;
+      const release = () => { if (saveTail === job) saveTail = null; };
+      job.then(release, release);
     };
     const editCell = (row) => {
       if (row.status === "owned" || row.status === "absent") return h("td", {}, "–");
+      if (editCells.has(row.card_id)) return editCells.get(row.card_id);
       const known = row.entered || row.stale;
       const priceInput = h("input", { type: "text", inputmode: "decimal", class: "tam-cm-price", value: known ? centsInput(known.cents) : "", placeholder: "z. B. 12,50", "aria-label": `Cardmarket-Preis in Euro für ${row.name} (leer oder 0: unbekannt)` });
       const dateInput = h("input", { type: "date", class: "tam-cm-date", value: todayIso(), "aria-label": `Datum des abgelesenen Preises für ${row.name}` });
-      const message = h("span", { class: "note tam-cm-message" });
-      return h("td", {}, priceInput, " ", dateInput, " ",
+      const message = h("span", { class: "note tam-cm-message", lang: "en" });
+      const cell = h("td", {}, priceInput, " ", dateInput, " ",
         h("button", { type: "button", class: "small tam-cm-save", onclick: () => save(row, priceInput, dateInput, message) }, "Speichern"), " ", message);
+      editCells.set(row.card_id, cell);
+      return cell;
     };
     const linkCell = (row) => {
       if (row.status === "owned" || row.status === "absent") return h("td", {}, "–");
@@ -447,6 +480,8 @@ const StudioWishlist = (() => {
     };
     const draw = () => {
       filterLabel.replaceChildren(cmFilterText(state.filters));
+      const active = typeof document !== "undefined" ? document.activeElement : null;
+      const focused = active && results.contains(active) ? active : null;
       const budgetText = String(state.budget || "").trim();
       const limit = parseBudget(budgetText);
       const filtered = filterTamBudget(rows, limit);
@@ -485,6 +520,9 @@ const StudioWishlist = (() => {
                 editCell(row),
                 linkCell(row));
             })))));
+      if (focused && document.activeElement !== focused) {
+        (results.contains(focused) ? focused : budgetInput).focus({ preventScroll: true });
+      }
     };
     const keep = () => { if (typeof state.onFilters === "function") state.onFilters(state.filters); draw(); };
     const countrySelect = h("select", { id: "tam-cm-country", "aria-label": "Cardmarket-Filter Land", onchange: (event) => { state.filters = cmFilters({ ...state.filters, country: event.target.value }); keep(); } },
@@ -516,7 +554,7 @@ const StudioWishlist = (() => {
       h("div", { class: "actions" },
         h("label", {}, "Sortierung ", sortSelect),
         h("label", {}, "Budget je Karte (€, Höchstwert) ", budgetInput)),
-      budgetStatus, results);
+      budgetStatus, saveStatus, results);
   }
   // TAM-RICHTWERT-END
 
