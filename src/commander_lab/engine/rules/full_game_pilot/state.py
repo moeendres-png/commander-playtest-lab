@@ -386,7 +386,13 @@ class _PolicyState:
             names.append(name)
             del names[: -self._OWN_CAST_MEMORY]
 
-    def _pilot_state(self, runtime: _RuntimePilot, state: dict[str, Any]) -> PilotStateView:
+    def _pilot_state(
+        self,
+        runtime: _RuntimePilot,
+        state: dict[str, Any],
+        *,
+        priority_projection: bool = False,
+    ) -> PilotStateView:
         actor = self._actor(state)
         actor_id = self._required_text(state, "actor_id")
         opponents: list[PilotOpponentView] = []
@@ -409,7 +415,7 @@ class _PolicyState:
             summary = board_summary(raw)
             graveyard_count = int(raw.get("graveyard_count", 0))
             life = float(raw.get("life", 40))
-            threat = player_threat(raw, state)
+            threat = player_threat(raw, state, priority_projection=priority_projection)
             opponents.append(
                 PilotOpponentView(
                     player_id=player_id,
@@ -511,7 +517,7 @@ class _PolicyState:
             opponent_intent_uncertainty=1.0,
             unknown_opponent_fraction=1.0,
             opponents_to_act_before_next_turn=exposure,
-            archenemy_player_id=archenemy(state),
+            archenemy_player_id=archenemy(state, priority_projection=priority_projection),
             boardwipe_risk=boardwipe_risk(state),
             stack_pressure=stack_pressure(state, self._own_stack_names(runtime.binding.seat)),
         )
