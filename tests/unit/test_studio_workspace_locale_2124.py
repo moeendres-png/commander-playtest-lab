@@ -184,3 +184,99 @@ console.log(JSON.stringify([before, result, after]));
         capture_output=True,
     )
     assert json.loads(done.stdout) == ["12,5", "+12.5 pp", "12,5"]
+
+
+def test_language_veto_waits_for_all_accepted_tier_draft_edits() -> None:
+    node = shutil.which("node")
+    assert node
+    source = r"""
+const assert = require("node:assert/strict");
+const fs = require("node:fs"), path = require("node:path");
+const tier = fs.readFileSync(path.join(process.argv[1], "tierliste.js"), "utf8");
+const localeSource = fs.readFileSync(path.join(process.argv[1], "workspace_locale.js"), "utf8");
+const queue = tier.slice(tier.indexOf("let deckQueue"), tier.indexOf('// "+ Deck" only'));
+const guard = tier.slice(tier.indexOf("function canChangeTierLanguage"),
+  tier.indexOf('  $("view").replaceChildren', tier.indexOf("function canChangeTierLanguage")));
+const during = {
+  en: "Wait for the deck edits to finish, then change language again.",
+  de: "Warte, bis die Deckänderungen abgeschlossen sind, und wechsle dann erneut die Sprache.",
+};
+const unsaved = {
+  en: "Save or close the current edit before changing language.",
+  de: "Speichere oder schließe die aktuelle Bearbeitung, bevor du die Sprache wechselst.",
+};
+const tick = () => new Promise(resolve => setImmediate(resolve));
+async function exercise(language, firstFails) {
+  const handlers = new Map(), writes = [], reloads = [], attempted = [], persisted = [], pending = [];
+  const document = {documentElement: {}, addEventListener(type, cb) {handlers.set(type, cb);},
+    dispatchEvent(evt) {handlers.get(evt.type)?.(evt); return !evt.defaultPrevented;}};
+  const CustomEvent = class {
+    constructor(type, opts) {this.type = type; Object.assign(this, opts);}
+    preventDefault() {this.defaultPrevented = true;}
+  };
+  const locale = new Function("document", "localStorage", "location", "CustomEvent",
+    localeSource + "\nreturn StudioLocale;"
+  )(document, { getItem: () => language, setItem: (...args) => writes.push(args) },
+    { reload: () => reloads.push(true) }, CustomEvent);
+  const state = {
+    deckLoaded: true, deckLoadTicket: 10, universe: {formEdited: false},
+    strength: {draft: {fields: {}, name: "saved"}, selectedProfile: "saved"},
+  };
+  const select = {"deck-select": {value:"deck"}, "branch-select": {value:"main"}};
+  const save = (card, delta, deck, branch) => {
+    const mutation = [card.card_id, delta, deck, branch];
+    attempted.push(mutation);
+    return new Promise((resolve, reject) => pending.push({
+      resolve() {persisted.push(mutation); resolve();}, reject,
+    }));
+  };
+  const controller = new Function("document", "$", "state", "changeDeckNow", "tierCopy",
+    queue + guard + "\n}\ninit(); return {changeDeck, canChangeTierLanguage};"
+  )(document, key => select[key], state, save, locale.text);
+  await controller.changeDeck({card_id:"stale"}, -1, 9);
+  assert.equal(controller.canChangeTierLanguage(), true, "stale card handler never queued");
+  assert.deepEqual(attempted, []);
+
+  const next = language === "en" ? "de" : "en";
+  const first = controller.changeDeck({card_id:"A"}, -1);
+  const firstResult = first.then(() => "saved", err => err.message);
+  select["branch-select"].value = "side";
+  const second = controller.changeDeck({card_id:"B"}, -1);
+  assert.equal(locale.selectLanguage(next), during[language], "blocked synchronously at enqueue");
+  await tick();
+  assert.deepEqual(attempted, [["A", -1, "deck", "main"]]);
+  assert.equal(locale.selectLanguage(next), during[language], "blocked during first request");
+
+  if (firstFails) pending[0].reject(new Error("synthetic write failure"));
+  else pending[0].resolve();
+  assert.equal(await firstResult, firstFails ? "synthetic write failure" : "saved");
+  await tick();
+  assert.deepEqual(attempted, [["A", -1, "deck", "main"], ["B", -1, "deck", "side"]]);
+  assert.equal(locale.selectLanguage(next), during[language], "blocked until second request finishes");
+  assert.deepEqual([writes, reloads], [[], []], "blocked attempts never persist or reload");
+  assert.equal(document.documentElement.lang, language);
+
+  pending[1].resolve();
+  await second;
+  assert.deepEqual(persisted, firstFails ? attempted.slice(1) : attempted);
+  state.universe.formEdited = true;
+  assert.equal(locale.selectLanguage(next), unsaved[language], "still protect edited Universe");
+  state.universe.formEdited = false;
+  state.strength.draft.fields.weight = 1;
+  assert.equal(locale.selectLanguage(next), unsaved[language], "still protect edited Strength");
+  state.strength.draft.fields = {};
+  assert.equal(locale.selectLanguage(next), null, "retry can reload after queue drains");
+  assert.deepEqual([writes, reloads], [[["studio.workspace.language", next]], [true]]);
+}
+(async () => {
+  await exercise("en", false);
+  await exercise("de", true);
+})().catch(err => {console.error(err); process.exitCode = 1;});
+"""
+    done = subprocess.run(
+        [node, "-e", source, str(STATIC)],
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert done.returncode == 0, done.stderr
