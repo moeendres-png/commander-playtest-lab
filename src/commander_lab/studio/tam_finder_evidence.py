@@ -321,7 +321,10 @@ def _legacy_front_link(db: sqlite3.Connection, name: str) -> str | None:
         "SELECT card_id FROM card_fact WHERE engine_name = ? OR oracle_name = ? LIMIT 2",
         (front, front),
     ).fetchall()
-    return candidates[0][0] if len(candidates) == 1 else None
+    if len(candidates) != 1:
+        return None
+    ((card_id,),) = candidates
+    return card_id
 
 
 def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusion], bool]:
