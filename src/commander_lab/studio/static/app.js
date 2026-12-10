@@ -856,6 +856,7 @@ async function openTamPurchase(ownership) {
   try {
     // the server reads the deck's own commander and list: the working list is stored first
     if (state.dirty && state.needsDraftPut) await syncDraft();
+    await StudioWishlist.settleTamSaves();
     answer = await ask();
   } catch (error) { fail(error); return; }
   if (state.deckId !== deckId || state.branch !== branch) return;
