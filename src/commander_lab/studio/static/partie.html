@@ -61,28 +61,31 @@
 <main id="game">
   <section id="table"></section>
   <aside id="side">
-    <div id="spectator-status" class="spectator-status" role="status" aria-live="polite" hidden></div>
-    <section id="director-panel" class="director-panel" role="region" aria-label="Director mode" hidden></section>
-    <section id="human-decision" class="human-decision" role="region" aria-label="Your decision" hidden></section>
-    <section id="combat-preview" class="combat-preview" role="region" aria-label="Combat result preview" hidden></section>
-    <div id="now"></div>
-    <section id="own-combat" class="own-combat" role="region" aria-label="Own combat interim state" hidden></section>
-    <section id="postgame-sheet" class="postgame-sheet" role="region" aria-label="Postgame sheet" hidden></section>
-    <section id="recap-rail" class="recap-rail" role="region" aria-label="Clash recaps" hidden></section>
-    <div class="side-tabs" role="tablist" aria-label="Stack and log">
-      <button id="side-tab-stack" type="button" role="tab" aria-selected="true" aria-controls="side-pane-stack" class="side-tab">Stack <span id="stack-count" class="muted"></span></button>
-      <button id="side-tab-log" type="button" role="tab" aria-selected="false" aria-controls="side-pane-log" class="side-tab" tabindex="-1">Log</button>
+    <div id="stack-top" class="stack-top" role="region" aria-label="Top of stack"></div>
+    <div id="side-body" class="side-body">
+      <div id="spectator-status" class="spectator-status" role="status" aria-live="polite" hidden></div>
+      <section id="director-panel" class="director-panel" role="region" aria-label="Director mode" hidden></section>
+      <section id="human-decision" class="human-decision" role="region" aria-label="Your decision" hidden></section>
+      <section id="combat-preview" class="combat-preview" role="region" aria-label="Combat result preview" hidden></section>
+      <div id="now"></div>
+      <section id="own-combat" class="own-combat" role="region" aria-label="Own combat interim state" hidden></section>
+      <section id="postgame-sheet" class="postgame-sheet" role="region" aria-label="Postgame sheet" hidden></section>
+      <section id="recap-rail" class="recap-rail" role="region" aria-label="Clash recaps" hidden></section>
+      <div class="side-tabs" role="tablist" aria-label="Stack and log">
+        <button id="side-tab-stack" type="button" role="tab" aria-selected="true" aria-controls="side-pane-stack" class="side-tab">Stack <span id="stack-count" class="muted"></span></button>
+        <button id="side-tab-log" type="button" role="tab" aria-selected="false" aria-controls="side-pane-log" class="side-tab" tabindex="-1">Log</button>
+      </div>
+      <div id="side-pane-stack" class="side-pane" role="tabpanel" aria-labelledby="side-tab-stack">
+        <div id="stack-war-banner" class="stack-war-banner" role="status" hidden></div>
+        <div id="stack" class="stack-rail" role="list" aria-label="Stack rail"></div>
+      </div>
+      <div id="side-pane-log" class="side-pane" role="tabpanel" aria-labelledby="side-tab-log" hidden>
+        <button id="log-pin" type="button" aria-pressed="false" title="Pinned log: The view stays at your reading position while the game continues">📌 Pin</button>
+        <input id="log-search" type="search" class="log-search" placeholder="Filter log (card, seat, event) …" aria-label="Search log">
+        <div id="log"></div>
+      </div>
+      <section id="threat-panel" class="threat-panel" role="region" aria-label="Table overview: threat board and commander damage" hidden></section>
     </div>
-    <div id="side-pane-stack" class="side-pane" role="tabpanel" aria-labelledby="side-tab-stack">
-      <div id="stack-war-banner" class="stack-war-banner" role="status" hidden></div>
-      <div id="stack" class="stack-rail" role="list" aria-label="Stack rail"></div>
-    </div>
-    <div id="side-pane-log" class="side-pane" role="tabpanel" aria-labelledby="side-tab-log" hidden>
-      <button id="log-pin" type="button" aria-pressed="false" title="Pinned log: The view stays at your reading position while the game continues">📌 Pin</button>
-      <input id="log-search" type="search" class="log-search" placeholder="Filter log (card, seat, event) …" aria-label="Search log">
-      <div id="log"></div>
-    </div>
-    <section id="threat-panel" class="threat-panel" role="region" aria-label="Table overview: threat board and commander damage" hidden></section>
   </aside>
 </main>
 <canvas id="fx-canvas" aria-hidden="true"></canvas>

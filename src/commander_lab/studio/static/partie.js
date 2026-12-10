@@ -464,19 +464,31 @@ function elementForBoardTarget(target) {
   if (target.type === "seat" && target.seat !== undefined && target.seat !== null) return document.querySelector(`.seat[data-seat="${target.seat}"]`);
   return null;
 }
+function overflowingSeatWellOf(el) {
+  return typeof StudioTableLayout !== "undefined" && StudioTableLayout.overflowingWellFor
+    ? StudioTableLayout.overflowingWellFor(el)
+    : null;
+}
 function visibleCenterOfEl(el) {
   const c = centerOfEl(el);
   if (!c) return null;
   const r = c.rect;
   const sideEl = el.closest ? el.closest("#side") : null;
   const tblEl = el.closest ? el.closest("#table") : null;
-  const boundsEl = sideEl || tblEl;
+  const well = overflowingSeatWellOf(el);
+  const railBody = el.closest ? el.closest("#side-body") : null;
+  const boundsEl = well || (railBody && railBody.clientHeight > 0 ? railBody : sideEl) || tblEl;
   if (boundsEl && typeof boundsEl.getBoundingClientRect === "function") {
     const br = boundsEl.getBoundingClientRect();
-    if (r.bottom < br.top + 4 || r.top > br.bottom - 4) return null;
+    if (well ? c.y < br.top || c.y > br.bottom : r.bottom < br.top + 4 || r.top > br.bottom - 4) return null;
   }
   if (c.y < 0 || c.y > window.innerHeight || c.x < 0 || c.x > window.innerWidth) return null;
   return c;
+}
+function cardLinkCenter(el) {
+  // Above/below a local fold the object still exists, but an arrow into another seat
+  // would misleadingly suggest the clipped object is displayed there.
+  return overflowingSeatWellOf(el) ? visibleCenterOfEl(el) : centerOfEl(el);
 }
 function resolveTargetSourceAnchor(anchor) {
   if (anchor && anchor.type === "object" && anchor.id) {
@@ -737,18 +749,16 @@ function drawBlockLinks() {
   if (hasBlockerLines) {
     const from = objectElementFor(state.click.asked);
     if (from) {
-      const a = from.getBoundingClientRect();
+      const a = cardLinkCenter(from);
       for (const optionId of state.selectedOptions) {
-        const to = objectElementFor(optionId);
-        if (!to) continue;
-        const b = to.getBoundingClientRect();
-        appendCurvedArrow(svg, a.left + a.width / 2, a.top + a.height / 2, b.left + b.width / 2, b.top + b.height / 2, "block", false);
+        const b = cardLinkCenter(objectElementFor(optionId));
+        if (a && b) appendCurvedArrow(svg, a.x, a.y, b.x, b.y, "block", false);
       }
     }
   }
   if (state.drag) {
     const srcCoords = centerOfEl(state.drag.sourceEl) || { x: state.drag.clientX, y: state.drag.clientY };
-    const tgtCoords = state.hoveredTarget ? centerOfEl(elementForBoardTarget(state.hoveredTarget)) : null;
+    const tgtCoords = state.hoveredTarget ? cardLinkCenter(elementForBoardTarget(state.hoveredTarget)) : null;
     const tx = tgtCoords ? tgtCoords.x : state.drag.clientX;
     const ty = tgtCoords ? tgtCoords.y : state.drag.clientY;
     appendCurvedArrow(svg, srcCoords.x, srcCoords.y, tx, ty, state.drag.arrowKind || "target", !tgtCoords);
@@ -759,11 +769,11 @@ function drawBlockLinks() {
       const entryObj = Object.entries(state.click.objects || {}).find(([, v]) => v && v.optionIds && v.optionIds.includes(optId));
       const entrySeat = !entryObj ? Object.entries(state.click.seats || {}).find(([, v]) => v && v.optionIds && v.optionIds.includes(optId)) : null;
       const targetEl = entryObj ? elementForBoardTarget({ type: "object", id: entryObj[0] }) : (entrySeat ? elementForBoardTarget({ type: "seat", seat: Number(entrySeat[0]) }) : null);
-      const tc = centerOfEl(targetEl);
+      const tc = cardLinkCenter(targetEl);
       if (tc) appendCurvedArrow(svg, src.x, src.y, tc.x, tc.y, "target", false);
     }
     if (!state.drag) {
-      const hoverCoords = state.hoveredTarget ? centerOfEl(elementForBoardTarget(state.hoveredTarget)) : null;
+      const hoverCoords = state.hoveredTarget ? cardLinkCenter(elementForBoardTarget(state.hoveredTarget)) : null;
       if (hoverCoords) {
         appendCurvedArrow(svg, src.x, src.y, hoverCoords.x, hoverCoords.y, "target", true);
       } else if (state.targetPointer) {
@@ -1813,13 +1823,14 @@ function seatPanel(player, frame) {
   const otherCards = player.battlefield.filter((card) => !isLand(card.name) || isLandCreature(card.name));
   const lands = grouped(landCards);
   const others = grouped(otherCards);
-  const yard = h("button", { type: "button", class: `stat link${inZone("graveyard") ? " zone-legal" : ""}`, title: "View graveyard", onclick: () => showZone(player, "graveyard") }, `Graveyard ${player.graveyard.length}`);
+  const yard = h("button", { type: "button", class: `stat link${inZone("graveyard") ? " zone-legal" : ""}`, "data-seat-control": "graveyard", title: "View graveyard", onclick: () => showZone(player, "graveyard") }, `Graveyard ${player.graveyard.length}`);
   const exileList = player.exile || [];
   const exileCount = player.exile_count || exileList.length;
   const exileStat = exileCount
     ? h("button", {
         type: "button",
         class: `stat link${inZone("exile") ? " zone-legal" : ""}`,
+        "data-seat-control": "exile",
         title: "View exile",
         onclick: () => showZone(player, "exile")
       }, `Exile ${exileCount}`)
@@ -1954,7 +1965,7 @@ function seatPanel(player, frame) {
         ...plateArgs.extraNodes,
         plateArgs.pickNode,
         plateArgs.focusNode);
-  const planButton = info.deck_plan ? h("button", { type: "button", class: "stat link", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan") : null;
+  const planButton = info.deck_plan ? h("button", { type: "button", class: "stat link", "data-seat-control": "plan", title: "View game plan (derived)", onclick: () => showDeckPlan(seatName(player.seat), info.deck_plan) }, "Plan") : null;
   // the seat emblem and the public style tags sit in the stats column beside the plan link: the
   // plate line is full (inline, they clipped the plate and truncated the seat name at 5-6 seats)
   const emblemNode = emblem ? h("span", { class: `seat-emblem shape-${emblem.shape}`, "data-shape": emblem.shape, role: "img", "aria-label": emblem.label, title: emblem.label }) : null;
@@ -1993,8 +2004,10 @@ function seatPanel(player, frame) {
     plate,
     fortress ? fortressLineNode(fortress, lifeInfo) : null,
     plaqueNodes.length ? h("div", { class: "commander-line plaques" }, ...plaqueNodes) : null,
-    permLine(player.seat, "others", [...commandTiles(player), ...others.flatMap((item) => groupTiles(item, otherCards, frame))]),
-    permLine(player.seat, "lands", lands.flatMap((item) => groupTiles(item, landCards, frame)), stats));
+    h("div", { class: "seat-well", "data-seat-well": seatName(player.seat) },
+      permLine(player.seat, "others", [...commandTiles(player), ...others.flatMap((item) => groupTiles(item, otherCards, frame))]),
+      permLine(player.seat, "lands", lands.flatMap((item) => groupTiles(item, landCards, frame)), stats)),
+    h("div", { class: "seat-well-hint", "aria-hidden": "true" }));
   return panel;
 }
 // one battlefield row: tiles in a single line, paged with the pills by table_layout.js (#1933)
@@ -3691,6 +3704,23 @@ function renderStackRail(frame, atLiveTail) {
     ? StudioBoardUX.annotateStackRail(rawRail, state.facts)
     : rawRail;
   if (countBadge) countBadge.textContent = rail.length ? `(${rail.length})` : "";
+  const summary = $("stack-top");
+  if (summary) {
+    // The pinned readout is display-only, from the exact same normalized first entry
+    // as the tab. No fallback to a lower item or any face-down name.
+    const top = rail[0];
+    const label = top ? top.displayName : Array.isArray(pilotState.stack) ? "Stack empty" : "Stack not reported";
+    const controller = top ? `Controller: ${top.controllerLabel || "unknown"}` : "";
+    const key = JSON.stringify([label, controller]);
+    if (summary.dataset.stackKey !== key) {
+      summary.dataset.stackKey = key;
+      summary.replaceChildren(
+        h("span", { class: "stack-top-heading" }, "Top of stack"),
+        h("strong", { class: "stack-top-name", title: label }, label)
+      );
+      if (controller) summary.append(h("span", { class: "stack-top-controller", title: controller }, controller));
+    }
+  }
   // Scale Theatre STACK WAR (MP-27, #1952): published depth >= 4 from >= 2 seats gilds the
   // rail and dims the table by 15 %; the resolution ladder caps at 5 steps. The pentatonic
   // resolution tone belongs to the MP-16 audio engine and is deliberately not faked here.
@@ -4392,6 +4422,10 @@ function renderView() {
   state.clickActive = Boolean(atLiveTail && state.click && state.click.kind !== "none" && state.click.decisionId === state.pendingDecision.decision_id && !state.submitting && !state.ff.on);
   const clickSig = state.clickActive ? JSON.stringify([state.click.decisionId, state.selectedOptions]) : "";
   const table = $("table");
+  const game = $("game");
+  if (game && game.classList) game.classList.toggle("fixed-overview", Boolean(
+    frame && state.running && state.interactive && frame.players.length >= 5
+  ));
   if (!frame) {
     state.seatKeys = [];
     viewLayout = { torch: null, compass: null };
@@ -4536,11 +4570,15 @@ function renderView() {
     }
   }
   const offset = finished ? 1 : 0;
+  const wells = typeof StudioTableLayout !== "undefined" && StudioTableLayout.scrollWellsEnabled(table);
   frame.players.forEach((player, position) => {
     if (state.seatKeys[position] === keys[position]) return;
     const panel = seatPanel(player, frame);
     const old = table.children[position + offset];
-    if (old) old.replaceWith(panel); else table.append(panel);
+    if (old) {
+      if (wells) StudioTableLayout.replaceSeatKeepingWell(old, panel);
+      else old.replaceWith(panel);
+    } else table.append(panel);
   });
   state.seatKeys = keys;
   state.prevLifeFrame = frame;
@@ -6424,6 +6462,9 @@ async function start() {
         return;
       }
     }
+    // A battlefield scroller keeps its native navigation, but must not suppress the
+    // global payment cancellation above. Its Space/Enter are not game shortcuts.
+    if (target && target.classList && target.classList.contains("seat-well")) return;
     if (!StudioReplay.isReplayAvailable(state)) {
       const modalOpen = Boolean($("modal") && !$("modal").hidden);
       if (!modalOpen && !isInteractive(target) && state.interactive && state.running) {
@@ -6491,8 +6532,16 @@ async function start() {
   document.addEventListener("click", (event) => {
     if (!$("board-menu").hidden && !event.target.closest("#board-menu, .clickable, .seat-pick")) closeBoardMenu(false);
   });
-  $("table").addEventListener("scroll", () => { closeBoardMenu(false); drawBlockLinks(); if (typeof drawGrudgeLinks === "function") drawGrudgeLinks(); }, { passive: true });
-  if ($("side")) $("side").addEventListener("scroll", () => { closeBoardMenu(false); drawBlockLinks(); if (typeof drawGrudgeLinks === "function") drawGrudgeLinks(); }, { passive: true });
+  $("table").addEventListener("scroll", (event) => {
+    // A redraw can restore a local scroll offset; do not close a newly opened menu for that.
+    if (event.target === $("table")) closeBoardMenu(false);
+    drawBlockLinks();
+    if (typeof drawGrudgeLinks === "function") drawGrudgeLinks();
+  }, { capture: true, passive: true });
+  if ($("side")) $("side").addEventListener("scroll", (event) => {
+    if (event.target === $("side") || event.target === $("side-body")) closeBoardMenu(false);
+    drawBlockLinks();
+  }, { capture: true, passive: true });
   window.addEventListener("resize", () => { closeBoardMenu(false); drawBlockLinks(); if (typeof drawGrudgeLinks === "function") drawGrudgeLinks(); });
   if ($("log-search")) {
     $("log-search").addEventListener("input", () => {

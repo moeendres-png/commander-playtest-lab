@@ -102,21 +102,99 @@ const StudioTableLayout = (() => {
       row.append(pill);
     }
   }
+  // CSS owns the mode (including zoom, viewport height, focus and duel fallbacks).
+  function scrollWellsEnabled(root) {
+    return typeof getComputedStyle === "function" &&
+      getComputedStyle(root).getPropertyValue("--local-seat-scroll").trim() === "1";
+  }
+  // Link drawing needs the measured clipping boundary, not the keyboard focus state.
+  // An unrelated focusable element (or a well that fits all its cards) is not a boundary.
+  function overflowingWellFor(element) {
+    return element && typeof element.closest === "function"
+      ? element.closest('.seat-well[data-overflow="true"]')
+      : null;
+  }
+  function updateScrollWell(well, enabled) {
+    const overflow = enabled && well.scrollHeight > well.clientHeight + 1;
+    if (overflow) {
+      well.dataset.overflow = "true";
+      well.setAttribute("role", "region");
+      well.setAttribute("aria-label", `Battlefield of ${well.dataset.seatWell}`);
+      well.tabIndex = 0;
+    } else {
+      delete well.dataset.overflow;
+      well.removeAttribute("role");
+      well.removeAttribute("aria-label");
+      well.removeAttribute("tabindex");
+    }
+  }
   function fitRows(root) {
     if (!root || !root.querySelectorAll) return;
+    const enabled = scrollWellsEnabled(root);
     for (const row of root.querySelectorAll(".perm-row")) {
-      if (row.closest(".focus-mode .seat.focused")) { for (const t of row.querySelectorAll(".paged-out")) t.classList.remove("paged-out"); continue; }
+      if (enabled || row.closest(".focus-mode .seat.focused")) {
+        for (const t of row.querySelectorAll(".paged-out")) t.classList.remove("paged-out");
+        for (const pill of row.querySelectorAll(":scope > .row-pill")) pill.remove();
+        row.classList.remove("paged");
+        continue;
+      }
       fitRow(row);
     }
+    for (const well of root.querySelectorAll(".seat-well")) updateScrollWell(well, enabled);
   }
   function observe(root) {
     if (!root || typeof ResizeObserver === "undefined" || root.dataset.layoutObserved) return;
     root.dataset.layoutObserved = "1";
     let width = root.clientWidth;
-    new ResizeObserver(() => { if (root.clientWidth !== width) { width = root.clientWidth; fitRows(root); } }).observe(root);
+    let enabled = scrollWellsEnabled(root);
+    new ResizeObserver(() => {
+      const current = scrollWellsEnabled(root);
+      if (root.clientWidth !== width || current !== enabled) {
+        width = root.clientWidth;
+        enabled = current;
+        fitRows(root);
+      } else if (current) {
+        for (const well of root.querySelectorAll(".seat-well")) updateScrollWell(well, true);
+      }
+    }).observe(root);
   }
 
-  return { GAP, PILL_WIDTH, columnsFor, windowFor, pillLabels, pillAlert, alertLabel, fitRows, observe };
+  // Seat render can replace the DOM even without changing layout. Copy only local
+  // presentation state from the same seat; never carry an option or invoke a control.
+  function replaceSeatKeepingWell(old, panel) {
+    const sameSeat = old.dataset.seat === panel.dataset.seat;
+    const before = sameSeat ? old.querySelector(".seat-well") : null;
+    const after = sameSeat ? panel.querySelector(".seat-well") : null;
+    const offset = before ? before.scrollTop : 0;
+    const active = document.activeElement;
+    const hadFocus = sameSeat && old.contains(active);
+    old.replaceWith(panel);
+    if (before && after) {
+      updateScrollWell(after, true);
+      after.scrollTop = offset;
+    }
+    if (!hadFocus) return;
+    const keys = ["objectId", "groupKey", "fanKey", "clickKey", "seatControl"];
+    const key = keys.find((name) => active.dataset[name]);
+    const controls = [".seat-pick", ".seat-focus-btn", ".seat-grudge-btn", ".cmd-matrix-btn", ".cmd-chip-more"];
+    const control = controls.find((selector) => active.matches(selector));
+    const replacement = key
+      ? [...panel.querySelectorAll("button, [tabindex]")].find((item) => item.dataset[key] === active.dataset[key])
+      : (control ? panel.querySelector(control) : null);
+    const focus = replacement || (after && after.hasAttribute("tabindex") ? after : panel.querySelector(".seat-focus-btn"));
+    if (!focus) return;
+    focus.focus({ preventScroll: true });
+    if (replacement && after && after.contains(replacement)) {
+      // If the same control moved, adjust only its own well, never the outer table.
+      const area = after.getBoundingClientRect();
+      const item = replacement.getBoundingClientRect();
+      if (item.top < area.top) after.scrollTop += item.top - area.top;
+      else if (item.bottom > area.bottom) after.scrollTop += item.bottom - area.bottom;
+    }
+  }
+
+  return { GAP, PILL_WIDTH, columnsFor, windowFor, pillLabels, pillAlert, alertLabel, fitRows, observe, scrollWellsEnabled, overflowingWellFor, replaceSeatKeepingWell };
+
 })();
 if (typeof globalThis !== "undefined") globalThis.StudioTableLayout = StudioTableLayout;
 if (typeof module !== "undefined") module.exports = StudioTableLayout;
