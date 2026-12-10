@@ -2157,6 +2157,16 @@ function batchCompletedStatus(b, classes) {
   return classes.failed === null ? "Abgeschlossen (Fehlschläge: unbekannt)" : classes.failed > 0 ? `Abgeschlossen (${StudioUI.num(classes.failed, 0)} fehlgeschlagen)` : replay && replay.failed > 0 ? `Abgeschlossen (0 Fehlschläge in den Endergebnissen; ${StudioUI.num(replay.failed, 0)} ${replay.failed === 1 ? "Partie" : "Partien"} erst nach Fehlschlag wiederholt)` : "Abgeschlossen";
 }
 // END batch-interim
+// Only ordinary-batch output changes on its poll. The sibling paired replay section
+// stays mounted, including an open native seat or result picker.
+function refreshBatchSimulations({ refreshOutcomes = false } = {}) {
+  const slot = $("batch-simulations-slot");
+  if (!slot) { renderDeck(); return; }
+  const updated = document.createDocumentFragment();
+  renderBatchSimulations(updated);
+  slot.replaceChildren(updated);
+  if (refreshOutcomes) refreshCardOutcomes();
+}
 function pollBatch(batchId) {
   if (state.batchPollTimer) clearTimeout(state.batchPollTimer);
   state.batchPollTimer = setTimeout(async () => {
@@ -2171,15 +2181,15 @@ function pollBatch(batchId) {
         ]);
         state.simulations = sims || [];
         state.recordedGames = recordedGames || [];
-        if (state.tab === "sim") renderDeck();
+        if (state.tab === "sim") refreshBatchSimulations({ refreshOutcomes: true });
       } else {
         pollBatch(batchId);
-        if (state.tab === "sim") renderDeck();
+        if (state.tab === "sim") refreshBatchSimulations();
       }
     } catch (err) {
       if (state.activeBatch && state.activeBatch.batch_id === batchId) {
         state.activeBatch.pollError = fail(err, true) || "Verbindung unterbrochen";
-        if (state.tab === "sim") renderDeck();
+        if (state.tab === "sim") refreshBatchSimulations();
       }
     }
   }, 1200);
@@ -2297,6 +2307,47 @@ function batchDurationNote(gamesCount, tableSize) {
 }
 // END batch-table
 
+function cardOutcomesDeps() {
+  return {
+    h,
+    api,
+    deckId: state.deckId,
+    baseRevision: state.baseRevision,
+    dirty: state.dirty,
+    openCard: (name) => {
+      const card = Array.from(state.byId.values()).find((c) => c.name === name);
+      if (card) {
+        openCard(card);
+      } else {
+        toast(`„${name}“ ist im aktuellen Deck-Katalog nicht geladen.`);
+      }
+    },
+  };
+}
+
+const pendingCardOutcomes = new WeakMap();
+async function refreshCardOutcomes() {
+  const slot = $("card-outcomes-slot");
+  if (!slot || !state.deckId || typeof renderCardOutcomes !== "function") return;
+  // Stage independently: the old results stay visible on a failed read, and a
+  // superseded request can't write into either the old or the newly mounted view.
+  const next = h("div", { id: slot.id });
+  const deps = cardOutcomesDeps();
+  pendingCardOutcomes.set(slot, next);
+  let loaded = false;
+  try {
+    loaded = await renderCardOutcomes(next, deps);
+  } finally {
+    if (pendingCardOutcomes.get(slot) === next) {
+      pendingCardOutcomes.delete(slot);
+      if (loaded && slot === $("card-outcomes-slot") && state.tab === "sim" &&
+          deps.deckId === state.deckId && deps.baseRevision === state.baseRevision && deps.dirty === state.dirty) {
+        slot.replaceWith(next);
+      }
+    }
+  }
+}
+
 function renderSimulations(body) {
   body.append(h("div", { class: "actions" }, h("a", { class: "nav", href: "partie.html" }, "Partien-Ansicht & Neue Einzelpartie →")));
 
@@ -2315,23 +2366,15 @@ function renderSimulations(body) {
   const outcomesSlot = h("div", { id: "card-outcomes-slot" });
   body.append(outcomesSlot);
   if (typeof renderCardOutcomes === "function") {
-    renderCardOutcomes(outcomesSlot, {
-      h,
-      api,
-      deckId: state.deckId,
-      baseRevision: state.baseRevision,
-      dirty: state.dirty,
-      openCard: (name) => {
-        const card = Array.from(state.byId.values()).find((c) => c.name === name);
-        if (card) {
-          openCard(card);
-        } else {
-          toast(`„${name}“ ist im aktuellen Deck-Katalog nicht geladen.`);
-        }
-      },
-    });
+    renderCardOutcomes(outcomesSlot, cardOutcomesDeps());
   }
 
+  const batchSlot = h("div", { id: "batch-simulations-slot" });
+  body.append(batchSlot);
+  renderBatchSimulations(batchSlot);
+}
+
+function renderBatchSimulations(body) {
   // Batch simulation launcher & live monitor
   const bBox = h("div", { class: "sim-box" },
     h("h3", { class: "mt-0" }, "Neue Simulationsserie starten"),
