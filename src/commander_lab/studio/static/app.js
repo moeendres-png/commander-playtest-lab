@@ -2032,6 +2032,15 @@ function batchCompletedStatus(b, classes) {
   return classes.failed === null ? "Abgeschlossen (Fehlschläge: unbekannt)" : classes.failed > 0 ? `Abgeschlossen (${StudioUI.num(classes.failed, 0)} fehlgeschlagen)` : replay && replay.failed > 0 ? `Abgeschlossen (0 Fehlschläge in den Endergebnissen; ${StudioUI.num(replay.failed, 0)} ${replay.failed === 1 ? "Partie" : "Partien"} erst nach Fehlschlag wiederholt)` : "Abgeschlossen";
 }
 // END batch-interim
+// Only ordinary-batch output changes on its poll. The sibling paired replay section
+// stays mounted, including an open native seat or result picker.
+function refreshBatchSimulations() {
+  const slot = $("batch-simulations-slot");
+  if (!slot) { renderDeck(); return; }
+  const updated = document.createDocumentFragment();
+  renderBatchSimulations(updated);
+  slot.replaceChildren(updated);
+}
 function pollBatch(batchId) {
   if (state.batchPollTimer) clearTimeout(state.batchPollTimer);
   state.batchPollTimer = setTimeout(async () => {
@@ -2046,15 +2055,15 @@ function pollBatch(batchId) {
         ]);
         state.simulations = sims || [];
         state.recordedGames = recordedGames || [];
-        if (state.tab === "sim") renderDeck();
+        if (state.tab === "sim") refreshBatchSimulations();
       } else {
         pollBatch(batchId);
-        if (state.tab === "sim") renderDeck();
+        if (state.tab === "sim") refreshBatchSimulations();
       }
     } catch (err) {
       if (state.activeBatch && state.activeBatch.batch_id === batchId) {
         state.activeBatch.pollError = fail(err, true) || "Verbindung unterbrochen";
-        if (state.tab === "sim") renderDeck();
+        if (state.tab === "sim") refreshBatchSimulations();
       }
     }
   }, 1200);
@@ -2207,6 +2216,12 @@ function renderSimulations(body) {
     });
   }
 
+  const batchSlot = h("div", { id: "batch-simulations-slot" });
+  body.append(batchSlot);
+  renderBatchSimulations(batchSlot);
+}
+
+function renderBatchSimulations(body) {
   // Batch simulation launcher & live monitor
   const bBox = h("div", { class: "sim-box" },
     h("h3", { class: "mt-0" }, "Neue Simulationsserie starten"),
