@@ -776,7 +776,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   await tick();
   requests[2].reject(new Error('offline'));
   await tick();
-  const failureShown = text(view).includes('offline');
+  const failureShown = text(all(view).find((node) => node.props.class === 'note tam-save-errors')).includes('offline');
   budget.props.oninput({target: {value: ''}});
   edit('B', '4');
   await tick();
@@ -795,3 +795,50 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     assert result["failureShown"] is True
     assert "7,00 €" in result["subtotal"]
     assert result["calls"] == [["A", "2"], ["A", "3"], ["B", "4"], ["B", "4"]]
+
+
+def test_modal_reopen_observes_every_queued_save_before_reading_prices() -> None:
+    result = _node(
+        _VIEW_DOM
+        + r"""
+const missing = [{card_id: 'A', name: 'A', missing: 1}];
+let persisted = 0;
+const snapshot = () => ({cards: [{
+  card_id: 'A', status: persisted ? 'value' : 'unknown', eur_cents: persisted,
+}]});
+const requests = [];
+const onSave = (_id, price) => new Promise((resolve) => requests.push(() => {
+  persisted = Number(price) * 100;
+  resolve(snapshot());
+}));
+const save = (view, value) => {
+  all(view).find((node) => node.props.class === 'tam-cm-price').value = value;
+  all(view).find((node) => node.props.class === 'small tam-cm-save').props.onclick();
+};
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+(async () => {
+  const firstView = W.tamPurchaseView(h, snapshot(), missing, {onSave});
+  save(firstView, '1');
+  save(firstView, '2');
+  let reopened = null;
+  void W.settleTamSaves().then(() => { reopened = W.tamPurchaseView(h, snapshot(), missing, {onSave}); });
+  await tick();
+  const before = !reopened && requests.length === 1;
+  requests[0]();
+  await tick();
+  const during = !reopened && requests.length === 2;
+  requests[1]();
+  await tick();
+  const openingSubtotal = text(all(reopened).find((node) => node.props.id === 'tam-zukauf-sum'));
+  save(reopened, '3');
+  await tick();
+  requests[2]();
+  await W.settleTamSaves();
+  console.log(JSON.stringify({before, during, openingSubtotal, persisted}));
+})().catch((error) => { console.error(error); process.exitCode = 1; });
+"""
+    )
+    assert result["before"] is True
+    assert result["during"] is True
+    assert "2,00 €" in result["openingSubtotal"]
+    assert result["persisted"] == 300
