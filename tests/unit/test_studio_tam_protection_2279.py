@@ -97,5 +97,6 @@ def test_empty_draft_and_commander_note() -> None:
 
 
 def test_registry_digests_match_pinned_oracle_texts() -> None:
+    assert len(tp.REGISTRY) == 15
     for name, profile in tp.REGISTRY.items():
         assert tp._digest(TEXTS[name]) == profile.digest, name
