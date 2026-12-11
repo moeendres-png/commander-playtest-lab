@@ -51,6 +51,7 @@ class CohortRow:
     attested: bool = True
     snapshot_date: str | None = None
     classification: str = ""
+    source_ref: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +86,7 @@ class Ordering:
     guide_recommended: bool
     guide_conflict: bool
     brackets: tuple[BracketResult, ...]
+    guide_relations: tuple[GuideRelation, ...] = ()
 
 
 def _valid(row: CohortRow) -> bool:
@@ -130,6 +132,10 @@ def _select(rows: tuple[CohortRow, ...], bracket: int) -> BracketResult:
     selected: CohortRow | None = None
     if edhrec is not None and edhrec.status == "recorded" and _valid(edhrec):
         selected = edhrec
+    elif edhrec is not None and edhrec.status == "conflict":
+        # Conflicting EDHREC rows quarantine the bracket; an Archidekt
+        # fallback must not bypass the conflict and supply credit anyway.
+        selected = edhrec
     elif archidekt is not None:
         selected = archidekt
     elif edhrec is not None:
@@ -140,10 +146,9 @@ def _select(rows: tuple[CohortRow, ...], bracket: int) -> BracketResult:
     if selected.status != "recorded":
         reason: Reason = selected.status
         return BracketResult(bracket, selected, alternatives, False, reason, Fraction(0))
-    if not _valid(selected):
+    if not _valid(selected) or selected.n is None or selected.total is None:
         return BracketResult(bracket, selected, alternatives, False, "malformed", Fraction(0))
-    assert selected.n is not None and selected.total is not None
-    if selected.source == "archidekt" and not selected.attested:
+    if not selected.attested:
         return BracketResult(bracket, selected, alternatives, False, "unattested", Fraction(0))
     if selected.total < MIN_COHORT:
         return BracketResult(bracket, selected, alternatives, False, "thin_cohort", Fraction(0))
@@ -183,4 +188,5 @@ def evaluate(cohorts: tuple[CohortRow, ...], guides: tuple[GuideRelation, ...]) 
         guide_recommended=recommended,
         guide_conflict=conflict,
         brackets=brackets,
+        guide_relations=tuple(dict.fromkeys(guides)),
     )

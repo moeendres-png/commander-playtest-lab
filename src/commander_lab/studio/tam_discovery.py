@@ -212,6 +212,7 @@ class EvidenceView(TypedDict):
     guide_recommended: bool
     guide_conflict: bool
     cohorts: list[dict[str, object]]
+    guides: list[dict[str, object]]
 
 
 class ListingRow(CardSummary):
@@ -892,8 +893,14 @@ def _evidence_view(ordering: evidence_order.Ordering, available: bool) -> Eviden
                     "total": row.total,
                     "status": row.status,
                     "selected": row is result.selected,
-                    "reason": result.reason if row is result.selected else "alternative",
+                    "reason": result.reason
+                    if row is result.selected
+                    else "conflict_alternative"
+                    if result.reason == "conflict"
+                    else "alternative",
+                    "attested": row.attested,
                     "snapshot_date": row.snapshot_date,
+                    "snapshot_ref": row.source_ref,
                     "classification": row.classification,
                 }
             )
@@ -904,6 +911,16 @@ def _evidence_view(ordering: evidence_order.Ordering, available: bool) -> Eviden
         "guide_recommended": ordering.guide_recommended,
         "guide_conflict": ordering.guide_conflict,
         "cohorts": cohorts,
+        "guides": [
+            {
+                "source": relation.source,
+                "url": relation.url,
+                "kind": relation.kind,
+                "bracket_reported": relation.bracket_reported,
+                "role": relation.role,
+            }
+            for relation in ordering.guide_relations
+        ],
     }
 
 

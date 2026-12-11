@@ -87,16 +87,33 @@ const StudioTamDiscovery = (() => {
     if (!view.available) return copy("Evidence unavailable; default order.", "Evidenz nicht verfügbar; Standardreihenfolge.");
     const win = view.cohorts.find(row => row.selected && row.bracket === view.winning_bracket);
     const parts = [];
-    if (win && win.n !== null) parts.push(`${win.source === "edhrec" ? "EDHREC" : "Archidekt"} B${win.bracket}: ${win.n}/${win.total} ${copy("decks", "Decks")}`);
-    else if (view.cohorts.some(row => row.reason === "conflict"))
-      parts.push(copy("Conflicting evidence rows; excluded from ordering.", "Widersprüchliche Evidenzzeilen; nicht für Sortierung verwendet."));
-    else if (view.cohorts.some(row => row.reason === "thin_cohort"))
-      parts.push(copy("Thin sample; excluded from ordering.", "Dünne Datenbasis; nicht für Sortierung verwendet."));
-    else if (view.cohorts.some(row => row.reason === "singleton"))
-      parts.push(copy("Recorded once; excluded from ordering.", "Einmal erfasst; nicht für Sortierung verwendet."));
-    else parts.push(copy("No recorded evidence for this card (unknown).", "Keine erfasste Evidenz für diese Karte (unbekannt)."));
+    const label = row => `${row.source === "edhrec" ? "EDHREC" : "Archidekt"} B${row.bracket}`;
+    if (win && win.n !== null) {
+      parts.push(`${label(win)}: ${win.n}/${win.total} ${copy("decks", "Decks")}` +
+        (win.snapshot_date ? ` (${win.snapshot_date})` : ""));
+    } else {
+      const selected = view.cohorts.filter(row => row.selected);
+      const byReason = reason => selected.find(row => row.reason === reason);
+      const conflict = byReason("conflict");
+      const zero = byReason("recorded_zero");
+      const unattested = byReason("unattested");
+      const thin = byReason("thin_cohort");
+      const singleton = byReason("singleton");
+      if (conflict)
+        parts.push(copy("Conflicting evidence rows; excluded from ordering.", "Widersprüchliche Evidenzzeilen; nicht für Sortierung verwendet."));
+      else if (zero)
+        parts.push(`${label(zero)}: 0/${zero.total} ${copy("decks (recorded zero)", "Decks (erfasste Null)")}`);
+      else if (unattested)
+        parts.push(`${label(unattested)}: ${unattested.n}/${unattested.total} ${copy("decks (unattested; excluded from ordering)", "Decks (nicht attestiert; nicht für Sortierung verwendet)")}`);
+      else if (thin)
+        parts.push(`${label(thin)}: ${thin.n}/${thin.total} ${copy("decks (thin sample; excluded from ordering)", "Decks (dünne Datenbasis; nicht für Sortierung verwendet)")}`);
+      else if (singleton)
+        parts.push(`${label(singleton)}: ${singleton.n}/${singleton.total} ${copy("decks (recorded once; excluded from ordering)", "Decks (einmal erfasst; nicht für Sortierung verwendet)")}`);
+      else
+        parts.push(copy("No recorded evidence for this card (unknown).", "Keine erfasste Evidenz für diese Karte (unbekannt)."));
+    }
     if (view.guide_recommended) parts.push(copy("Guide: recommended", "Guide: Empfehlung"));
-    else if (view.guide_conflict) parts.push(copy("Context-dependent or conflicting advice; no ordering boost.", "Empfehlung kontextabhängig/widersprüchlich; kein Sortierbonus."));
+    if (view.guide_conflict) parts.push(copy("Context-dependent or conflicting advice; no ordering boost for that citation.", "Empfehlung kontextabhängig/widersprüchlich; kein Sortierbonus für diese Quelle."));
     return parts.join(" · ");
   }
 
