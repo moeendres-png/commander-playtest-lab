@@ -442,3 +442,35 @@ test("settled same-list adoption re-enables the file chooser in the binding rech
     assert.deepEqual(calls, [["/api/decks/tam/branches/main/draft"]]);
   }
 });
+
+test("decision rows split mana purposes, dedupe subtypes, label guide evidence", () => {
+  const t = setup();
+  const decision = {
+    cast_planeswalkers: {status: "cast_only", colors: ["W", "U"]},
+    tam_activation: {status: "not_for_activation", colors: []},
+    walker_functions: ["protection", "team_combat"],
+    planeswalker_subtypes: ["Chandra"],
+    guide_coverage: {recommended_rows: 183, recommended_cards: 105, in_finder_pack: 25},
+  };
+  t.add(fixture(1, {decision}));
+  t.add(fixture(2, {decision: {...decision, planeswalker_subtypes: ["Chandra", "Tam"],
+    cast_planeswalkers: {status: "unknown", colors: []},
+    tam_activation: {status: "conditional", colors: ["R"]}}}));
+  const body = t.body();
+  assert.match(body, /Casting planeswalkers:\s+restricted to casting · WU/);
+  assert.match(body, /Tam’s WUBRG activation:\s+cannot pay the activation/);
+  assert.match(body, /Casting planeswalkers:\s+unknown/);
+  assert.match(body, /Tam’s WUBRG activation:\s+conditional · R/);
+  assert.match(body, /Walker function \/ protection \/ recovery:\s+Protection · Restricts attacks/);
+  assert.match(body, /hypothetical board \(each once, no guarantee\): Chandra · Tam/);
+  assert.match(body, /183 recommendations on 105 cards, 25 in the Finder pack\. Four-player-table evidence, not large-pod suitability\./);
+  assert.doesNotMatch(body, /win rate|guaranteed/i);
+});
+
+test("missing decision data renders unknown, never zero or a rating", () => {
+  const t = setup();
+  t.add(fixture(1));
+  assert.match(t.body(), /Casting planeswalkers:\s+unknown/);
+  assert.match(t.body(), /Tam’s WUBRG activation:\s+unknown/);
+  assert.doesNotMatch(t.body(), /Guide evidence:/);
+});

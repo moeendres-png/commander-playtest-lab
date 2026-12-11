@@ -80,14 +80,46 @@ const StudioTamDecision = (() => {
         result: valid ? `${row.n}/${row.total}` : "",
       }];
     });
+    const dec = item.decision && typeof item.decision === "object" ? item.decision : {};
+    const purpose = value => value && ["proven", "conditional", "paid", "chosen_on_entry",
+      "cast_only", "not_for_activation"].includes(value.status)
+      ? {status: value.status, colors: arr(value.colors).filter(c => "WUBRG".includes(c))}
+      : {status: "unknown", colors: []};
+    const coverage = dec.guide_coverage && Number.isSafeInteger(dec.guide_coverage.recommended_cards)
+      ? dec.guide_coverage : null;
     return {id: item.oracle_id, name: item.name, ownership,
+      castPurpose: purpose(dec.cast_planeswalkers),
+      activationPurpose: purpose(dec.tam_activation),
+      walkerFunctions: arr(dec.walker_functions).filter(v => typeof v === "string"),
+      subtypes: arr(dec.planeswalker_subtypes).filter(v => typeof v === "string" && v),
+      guideCoverage: coverage,
       oracle: item.oracle_text, date: day(item.catalog_date),
       header: [text(item.type_line), text(item.mana_cost)].filter(Boolean).join(" · "),
       oracleRoles, notes, usage, partial: item.limited === true,
       opponentWording: arr(item.facts).includes("opponents_text")};
   }
 
+  const walkerFunctionLabels = {
+    protection: ["Protection", "Schutz"], recovery: ["Recovery", "Wiederaufbau"],
+    self_combat: ["Attack limit protects this walker", "Angriffsgrenze schützt diesen Walker"],
+    team_combat: ["Restricts attacks against your walkers", "Beschränkt Angriffe auf deine Walker"],
+    blocker_now: ["Blockers via loyalty activation", "Blocker per Loyalitätsfähigkeit"],
+    blocker_later: ["Blocker needs a later spell", "Blocker braucht weiteren Spruch"],
+    wipe_response: ["Shelters before a wipe", "Schützt vor Massenentfernung"],
+    grave_rebuild: ["Graveyard recovery", "Wiederaufbau aus dem Friedhof"],
+  };
   function mount({h, copy, scope, live, openDraftAction, refocus, pinsChanged = () => {}}) {
+    const purposeText = purpose => {
+      const status = {
+        proven: copy("proven", "belegt"), conditional: copy("conditional", "bedingt"),
+        paid: copy("paid option", "bezahlte Option"),
+        chosen_on_entry: copy("colour chosen on entry", "Farbe beim Ins-Spiel-Kommen gewählt"),
+        cast_only: copy("restricted to casting", "nur zum Casten"),
+        not_for_activation: copy("cannot pay the activation", "kann die Aktivierung nicht zahlen"),
+        unknown: copy("unknown", "unbekannt"),
+      }[purpose.status];
+      return purpose.colors.length ? `${status} · ${purpose.colors.join("")}` : status;
+    };
     const title = h("h3", {id: "tam-decision-heading", tabIndex: -1}, copy("Decision table", "Entscheidungstisch"));
     const status = h("p", {class: "tam-dc-status", role: "status", "aria-atomic": "true"});
     const tray = h("details", {class: "tam-decision"});
@@ -117,11 +149,19 @@ const StudioTamDecision = (() => {
         "Recorded roles among these selections, not deck coverage",
         "Belegte Rollen dieser Auswahl, nicht Deckabdeckung")}, ...covered) : h("p", {class: "note"}, copy(
         "No evidenced jobs for these selections.", "Keine belegte Aufgabe in dieser Auswahl."));
-      content.replaceChildren(h("p", {class: "tam-dc-kicker"}, copy("Jobs in your selection", "Aufgaben in deiner Auswahl")),
-        chips, h("div", {class: "tam-dc-grid"}, ...snapshots.map(card => {
+      const boardSubtypes = [...new Set(snapshots.flatMap(card => card.subtypes))];
+      const coverage = snapshots.find(card => card.guideCoverage)?.guideCoverage;
+      content.replaceChildren(...[h("p", {class: "tam-dc-kicker"}, copy("Jobs in your selection", "Aufgaben in deiner Auswahl")),
+        chips,
+        boardSubtypes.length ? h("p", {class: "tam-dc-sub"}, copy(
+          `Planeswalker subtypes on this hypothetical board (each once, no guarantee): ${boardSubtypes.join(" · ")}`,
+          `Planeswalker-Subtypen auf diesem hypothetischen Board (jeder einmal, keine Garantie): ${boardSubtypes.join(" · ")}`)) : null,
+        coverage ? h("p", {class: "tam-dc-sub"}, copy(
+          `Guide evidence: ${coverage.recommended_rows} recommendations on ${coverage.recommended_cards} cards, ${coverage.in_finder_pack} in the Finder pack. Four-player-table evidence, not large-pod suitability.`,
+          `Guide-Evidenz: ${coverage.recommended_rows} Empfehlungen auf ${coverage.recommended_cards} Karten, ${coverage.in_finder_pack} im Finder-Pack. Evidenz vom 4er-Tisch, keine Großrunden-Tauglichkeit.`)) : null, h("div", {class: "tam-dc-grid"}, ...snapshots.map(card => {
           if (!nodes.has(card)) nodes.set(card, renderCard(card));
           return nodes.get(card);
-        })));
+        }))].filter(Boolean));
     }
 
     function valid() {
@@ -185,6 +225,16 @@ const StudioTamDecision = (() => {
         h("p", {class: "tam-dc-sub"}, copy("Local catalog", "Lokaler Katalog"), " · ",
           card.date || copy("Source date unknown", "Quelldatum unbekannt")),
         card.oracleRoles.length ? h("p", {class: "tam-dc-sub"}, labels(card.oracleRoles)) : null,
+        h("p", {class: "tam-dc-kicker"}, copy("Mana purposes", "Mana-Zwecke")),
+        h("p", {class: "tam-dc-sub"}, copy("Casting planeswalkers: ", "Planeswalker casten: "),
+          purposeText(card.castPurpose)),
+        h("p", {class: "tam-dc-sub"}, copy("Tam’s WUBRG activation: ", "Tams WUBRG-Aktivierung: "),
+          purposeText(card.activationPurpose)),
+        card.walkerFunctions.length ? h("p", {class: "tam-dc-sub"},
+          copy("Walker function / protection / recovery: ", "Walker-Funktion / Schutz / Recovery: "),
+          card.walkerFunctions.map(fn => copy(...(walkerFunctionLabels[fn] || [fn, fn]))).join(" · ")) : null,
+        card.subtypes.length ? h("p", {class: "tam-dc-sub"},
+          copy("Planeswalker subtypes: ", "Planeswalker-Subtypen: "), card.subtypes.join(" · ")) : null,
         guide ? h("section", {class: "tam-dc-guide"},
           h("strong", {}, copy("Guide recommendation", "Guide-Empfehlung")),
           h("p", {}, labels(guide.recommendation.roles), " · ", copy(guide.recommendation.en, guide.recommendation.de)),

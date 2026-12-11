@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, get_args
 from urllib.parse import urlsplit
 
+from . import tam_decision as decision
 from . import tam_finder_evidence as evidence
 from .tam_import import OBSERVED_THEME_DATA_CLASS
 from .tam_shortlist import VariantView as Scope
@@ -199,6 +200,7 @@ class CardSummary(TypedDict):
     guide_notes: list[GuideRecord]
     guide_roles: list[Role]
     oracle_roles: list[Role]
+    decision: decision.Decision
 
 
 class ListingRow(CardSummary):
@@ -434,6 +436,14 @@ def _basis(row: tuple[object, ...], guides: GuideIndex) -> tuple[CardSummary, st
         "guide_notes": notes,
         "guide_roles": list(dict.fromkeys(role for note in notes for role in note["roles"])),
         "oracle_roles": [role for role in _ROLES if role in oracle_roles],
+        "decision": decision.decision_projection(
+            type_line=kind,
+            facts=facts,
+            oracle_roles=[role for role in _ROLES if role in oracle_roles],
+            guide_roles=list(dict.fromkeys(role for note in notes for role in note["roles"])),
+            jobs=list(dict.fromkeys(job for note in notes for job in note["jobs"])),
+            produced_colors=colours if land_faces else [],
+        ),
     }
     return summary, printed
 
