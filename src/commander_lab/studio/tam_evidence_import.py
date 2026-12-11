@@ -34,6 +34,7 @@ import re
 import unicodedata
 import uuid
 from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 
 from .store import DataClass, StudioStore, sha256_file
@@ -226,12 +227,28 @@ def _name_keys(names: list[str]) -> dict[str, str] | None:
     return keys
 
 
-def _catalog_entry(
-    catalog: dict[str, tuple[str, str, str, str]] | None, name: str
-) -> tuple[str, str, str, str] | None:
-    if not catalog:
+_CatalogEntry = tuple[str, str, str, str]
+
+
+@dataclass(frozen=True)
+class _Catalog:
+    exact: dict[str, _CatalogEntry]
+    normalized: dict[str, _CatalogEntry]
+
+
+def _catalog_entry(catalog: _Catalog | None, name: str) -> _CatalogEntry | None:
+    if catalog is None:
         return None
-    return catalog.get(name) or catalog.get(_normalized_name(name))
+    return catalog.exact.get(name) or catalog.normalized.get(_normalized_name(name))
+
+
+def _add_catalog_candidate(
+    index: dict[str, _CatalogEntry], name: str, entry: _CatalogEntry
+) -> None:
+    existing = index.setdefault(name, entry)
+    if existing != entry:
+        # Keep the ambiguity even if a later record repeats a candidate.
+        index[name] = ("", "", "", name)
 
 
 def _validated_deck_cards(
@@ -239,7 +256,7 @@ def _validated_deck_cards(
     *,
     expected_total: int,
     commander_in_cards: bool,
-    catalog: dict[str, tuple[str, str, str, str]] | None = None,
+    catalog: _Catalog | None = None,
 ) -> list[str] | None:
     """Card names (commander removed) iff the list is a legal-size Tam deck.
 
@@ -293,6 +310,10 @@ def _validated_deck_cards(
     if sum(counts.values()) != expected_total:
         return None
     commander_entry = _catalog_entry(catalog, TAM_COMMANDER_NAME)
+    if catalog is not None and (
+        commander_entry is None or not commander_entry[2] or commander_entry[1] != "legal"
+    ):
+        return None
     commander_key = (
         commander_entry[3]
         if commander_entry is not None and commander_entry[2]
@@ -308,7 +329,7 @@ def _validated_deck_cards(
         # catalog and be Commander-legal there. Without a catalog the deck
         # stays name-based and is labelled unattested, never legal-claimed.
         for name in counts:
-            entry = catalog.get(name)
+            entry = _catalog_entry(catalog, name)
             if entry is None or entry[1] != "legal" or not entry[2]:
                 return None
     basic_keys = {_normalized_name(basic) for basic in _BASIC_LANDS}
@@ -317,7 +338,9 @@ def _validated_deck_cards(
         and name not in _BASIC_LANDS
         and _normalized_name(name) not in basic_keys
         and not (
-            catalog and "any number of cards named" in (catalog.get(name) or ("", "", "", ""))[0]
+            catalog
+            and "any number of cards named"
+            in (_catalog_entry(catalog, name) or ("", "", "", ""))[0]
         )
         and not (catalog and _normalized_name(name) == "sevendwarves" and qty <= 7)
         for name, qty in counts.items()
@@ -330,7 +353,7 @@ def _deck_fingerprint(
     raw: object,
     *,
     commander_in_cards: bool = True,
-    catalog: dict[str, tuple[str, str, str, str]] | None = None,
+    catalog: _Catalog | None = None,
 ) -> str:
     """Recomputed canonical fingerprint over the aggregated quantity multiset.
 
@@ -408,7 +431,7 @@ def _deck_inclusion_rows(
 
 
 def _archidekt_cohorts(
-    directory: Path, catalog: dict[str, tuple[str, str, str, str]] | None = None
+    directory: Path, catalog: _Catalog | None = None
 ) -> tuple[dict[str, list[list[str]]], dict[str, object]]:
     candidates: list[tuple[str, object, str, list[str]]] = []
     captured = rejected = 0
@@ -553,7 +576,7 @@ def _archidekt_cohorts(
 
 
 def _curated_cohorts(
-    payload: dict[str, object], catalog: dict[str, tuple[str, str, str, str]] | None = None
+    payload: dict[str, object], catalog: _Catalog | None = None
 ) -> tuple[dict[str, list[list[str]]], list[list[str]], dict[str, object]]:
     # fingerprint -> (bracket label or None for tournament, cards)
     if not isinstance(payload.get("curated_references"), list):
@@ -671,7 +694,7 @@ _GUIDE_METRICS = {
 
 
 def _guide_rows(
-    directory: Path, rows: list[_Row], catalog: dict[str, tuple[str, str, str, str]] | None = None
+    directory: Path, rows: list[_Row], catalog: _Catalog | None = None
 ) -> dict[str, dict[str, object]]:
     """All attributed guide relations, each kind its own metric, never n/N.
 
@@ -753,13 +776,18 @@ def _guide_rows(
                 if known_id != oracle_id:
                     raise ValueError(f"guide evidence card {canonical!r} bound to two oracle_ids")
                 if catalog is not None:
-                    # A syntactically valid UUID is not attestation: the
-                    # catalog must bind this card to exactly this identity.
-                    entry = _catalog_entry(catalog, canonical) or _catalog_entry(catalog, card)
-                    if entry is None or entry[2].lower() != oracle_id:
+                    # Neither the declared canonical name nor the UUID can
+                    # override the card that the source actually named.
+                    if any(
+                        entry is None or entry[2] != oracle_id
+                        for entry in (
+                            _catalog_entry(catalog, card),
+                            _catalog_entry(catalog, canonical),
+                        )
+                    ):
                         raise ValueError(
-                            f"guide evidence oracle_id for {canonical!r} not "
-                            "attested by the local catalog"
+                            f"guide evidence oracle_id for {card!r} (canonical {canonical!r}) "
+                            "not attested by the local catalog"
                         )
                     attested = True
             # Without a catalog (absent or partial) a declared UUID stays
@@ -835,11 +863,13 @@ def _guide_rows(
     return summary
 
 
-def _oracle_catalog(store: StudioStore) -> dict[str, tuple[str, str, str, str]] | None:
-    """Name -> (oracle_text, commander legality, oracle_id) from the catalog.
+def _oracle_catalog(store: StudioStore) -> _Catalog | None:
+    """Index catalog names; empty identity denotes an ambiguous match.
 
-    None when the store carries no catalog: deck validation then stays
-    name-based and is labelled oracle-unattested instead of legal-claimed.
+    A partial catalog does not attest legality. Exact canonical names
+    take precedence over face aliases, then normalized spellings. Keep
+    exact and normalized keys separate so a fallback cannot overwrite a
+    literal name. More than one identity in any key is never attestation.
     """
     try:
         rows = store.connection.execute(
@@ -848,42 +878,31 @@ def _oracle_catalog(store: StudioStore) -> dict[str, tuple[str, str, str, str]] 
     except Exception:
         return None
     if len(rows) < 1000:
-        # A partial catalog cannot attest legality; stay name-based.
         return None
-    catalog: dict[str, tuple[str, str, str, str]] = {}
+    exact: dict[str, _CatalogEntry] = {}
     fronts: dict[str, set[str]] = {}
     for name, oracle_text, legality, oracle_id in rows:
         if isinstance(name, str):
             identity = oracle_id.lower() if isinstance(oracle_id, str) else ""
-            catalog[name] = (
-                oracle_text if isinstance(oracle_text, str) else "",
-                legality if isinstance(legality, str) else "",
-                identity,
+            _add_catalog_candidate(
+                exact,
                 name,
+                (
+                    oracle_text if isinstance(oracle_text, str) else "",
+                    legality if isinstance(legality, str) else "",
+                    identity,
+                    name,
+                ),
             )
             fronts.setdefault(name.split(" // ")[0], set()).add(name)
     for front, full_names in fronts.items():
-        if front in catalog:
-            continue
-        if len(full_names) == 1:
-            # Unique front face: alias carries the one identity.
-            catalog[front] = catalog[next(iter(full_names))]
-        else:
-            # Ambiguous front face: legality may attest, identity may not.
-            sample = catalog[sorted(full_names)[0]]
-            catalog[front] = (sample[0], sample[1], "", front)
-    # Spelling-insensitive aliases (case/punctuation variants) so a
-    # respelled name still attests against the same identity. An alias
-    # shared by two identities becomes explicitly ambiguous instead of
-    # silently binding to whichever card was inserted first.
-    for name, entry in list(catalog.items()):
-        alias = _normalized_name(name)
-        existing = catalog.get(alias)
-        if existing is None:
-            catalog[alias] = entry
-        elif existing[3] != entry[3] or existing[2] != entry[2]:
-            catalog[alias] = (existing[0], existing[1], "", alias)
-    return catalog or None
+        if front not in exact:
+            for name in full_names:
+                _add_catalog_candidate(exact, front, exact[name])
+    normalized: dict[str, _CatalogEntry] = {}
+    for name, entry in exact.items():
+        _add_catalog_candidate(normalized, _normalized_name(name), entry)
+    return _Catalog(exact, normalized) if exact else None
 
 
 def import_tam_evidence_datasets(
@@ -1046,18 +1065,21 @@ def import_tam_evidence_datasets(
                     sha256=digest,
                     snapshot_date=snapshot,
                 )
+            if oracle_id is None:
+                entry = _catalog_entry(catalog, card)
+                if entry is not None:
+                    oracle_id = entry[2]
+                    if not oracle_id:
+                        # Keep the observed cohort size, not a count that
+                        # cannot be attributed to an unambiguous card.
+                        value = numerator = None
             card_id = (
                 None
                 if oracle_id == ""
                 else store.card_id_by_oracle_or_name(oracle_id, card if oracle_id is None else None)
             )
-            # Store the resolved Oracle identity even when the card is not
-            # owned (card_id stays NULL): known identity is not unknown.
+            # Known Oracle identities stay known even for unowned cards.
             stored_oracle_id = oracle_id.lower() if oracle_id else None
-            if stored_oracle_id is None and oracle_id is None and catalog is not None:
-                entry = _catalog_entry(catalog, card)
-                if entry is not None and entry[2]:
-                    stored_oracle_id = entry[2].lower()
             db.execute(
                 "INSERT INTO observation(card_id, card_name, metric, cohort, value, "
                 "numerator, denominator, data_class, url, snapshot, source_id, "

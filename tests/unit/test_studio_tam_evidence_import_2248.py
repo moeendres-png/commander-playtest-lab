@@ -631,16 +631,20 @@ def test_guide_oracle_id_bound_to_two_cards_fails(tmp_path: Path) -> None:
         store.close()
 
 
-def _seed_full_catalog(store: StudioStore) -> None:
+def _seed_full_catalog(store: StudioStore, extra: tuple[tuple[str, str], ...] = ()) -> None:
     source_id = store.register_source(
         data_class=DataClass.ORIGINAL_SOURCE, title="catalog", sha256="9" * 64
     )
-    rows = [
-        (TAM, TAM_COMMANDER_NAME),
-        (WALKER, "Synthetic Walker"),
-        (str(UUID(int=103)), "Forest"),
-        (str(UUID(int=104)), "Fire // Ice"),
-    ] + [(str(UUID(int=1000 + i)), f"Filler Card {i}") for i in range(1000)]
+    rows = (
+        [
+            (TAM, TAM_COMMANDER_NAME),
+            (WALKER, "Synthetic Walker"),
+            (str(UUID(int=103)), "Forest"),
+            (str(UUID(int=104)), "Fire // Ice"),
+        ]
+        + [(str(UUID(int=1000 + i)), f"Filler Card {i}") for i in range(1000)]
+        + list(extra)
+    )
     with store.connection as db:
         db.executemany(
             "INSERT INTO scryfall_card(oracle_id, scryfall_id, name, front_name, layout, "
@@ -980,5 +984,104 @@ def test_curated_bracket_conflict_keeps_tournament_attribution(tmp_path: Path) -
         lineage = result["curated"]["duplicate_lineage"]
         assert lineage and lineage[0]["curated_quarantined"] is True
         assert lineage[0]["tournament"] is True
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize(
+    ("names", "source_name"),
+    [
+        (("Ambiguous Card", "Ambiguous Card"), "Ambiguous Card"),
+        (("Ambiguous-Card", "Ambiguous Card"), "ambiguous card"),
+        (("Ambiguous Card // Ice", "Ambiguous-Card // Bolt"), "ambiguous card"),
+    ],
+)
+def test_catalog_collisions_never_bind_a_deck_or_manufacture_a_count(
+    tmp_path: Path, reverse: bool, names: tuple[str, str], source_name: str
+) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        extra = tuple(zip((str(UUID(int=601)), str(UUID(int=602))), names, strict=True))
+        _seed_full_catalog(store, extra[::-1] if reverse else extra)
+        folder = _dataset(tmp_path / "data")
+        deck_file = "tam_archidekt_decks_1.json"
+        payload = json.loads((folder / deck_file).read_text())
+        good_deck = payload["decks"][0]
+        bad_deck = {
+            **good_deck,
+            "id": 12,
+            "cards": [
+                {"name": TAM_COMMANDER_NAME, "quantity": 1},
+                {"name": source_name, "quantity": 1},
+                {"name": "Forest", "quantity": 98},
+            ],
+        }
+        payload["decks"] = [bad_deck, good_deck] if reverse else [good_deck, bad_deck]
+        _write(folder, deck_file, payload)
+        _write(
+            folder,
+            "tam_bracket_signals_b4.json",
+            {
+                "rows": [
+                    {"card": source_name, "num_decks": 6, "potential_decks": 9},
+                    {"card": "Synthetic Walker", "num_decks": 3, "potential_decks": 9},
+                ]
+            },
+        )
+        result = import_tam_evidence_datasets(store, folder)
+        assert result["archidekt"]["valid_unique"] == 1
+        rows = store.connection.execute(
+            "SELECT card_name, oracle_id, card_id, numerator, denominator, value "
+            "FROM observation WHERE cohort = 'tam:edhrec_bracket:4'"
+        ).fetchall()
+        found = {row[0]: tuple(row[1:]) for row in rows}
+        assert found[source_name] == (None, None, None, 9, None)
+        assert found["Synthetic Walker"] == (WALKER, None, 3, 9, 33.3333)
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize("raw_card", ["Forest", "Missing Catalog Name"])
+def test_guide_canonical_cannot_override_the_source_spelling(tmp_path: Path, raw_card: str) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        _seed_full_catalog(store)
+        folder = _dataset(tmp_path / "data")
+        import_tam_evidence_datasets(store, folder)
+        before = store.connection.execute(
+            "SELECT * FROM observation ORDER BY observation_id"
+        ).fetchall()
+        path = "tam_guide_evidence_1.json"
+        payload = json.loads((folder / path).read_text())
+        payload["recommendations"][0].update(card=raw_card, canonical="Synthetic Walker")
+        _write(folder, path, payload)
+        with pytest.raises(ValueError, match="not attested by the local catalog"):
+            import_tam_evidence_datasets(store, folder)
+        assert (
+            store.connection.execute("SELECT * FROM observation ORDER BY observation_id").fetchall()
+            == before
+        )
+    finally:
+        store.close()
+
+
+def test_guide_agreeing_alias_and_duplicate_stay_attested(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        _seed_full_catalog(store)
+        folder = _dataset(tmp_path / "data")
+        path = "tam_guide_evidence_1.json"
+        payload = json.loads((folder / path).read_text())
+        positive = payload["recommendations"][0]
+        positive.update(card="Fire", canonical="Fire // Ice", oracle_id=str(UUID(int=104)))
+        payload["recommendations"].append(dict(positive))
+        _write(folder, path, payload)
+        result = import_tam_evidence_datasets(store, folder)
+        rows = store.connection.execute(
+            "SELECT card_name, oracle_id FROM observation WHERE metric = 'guide_recommendation'"
+        ).fetchall()
+        assert [tuple(row) for row in rows] == [("Fire", str(UUID(int=104)))]
+        assert result["cohorts"]["tam:guide:guide_a"]["unresolved_identity"] == 0
     finally:
         store.close()
