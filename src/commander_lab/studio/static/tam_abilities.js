@@ -253,6 +253,7 @@ const StudioTamAbilities = (() => {
     const previous = active;
     active = null;
     previous?.decision?.recheck();
+    previous?.provisional?.reset();
     if (!previous?.panel.isConnected) return;
     (previous.trigger.isConnected ? previous.trigger
       : document.getElementById(previous.trigger.id || OPEN_ID))?.focus();
@@ -263,6 +264,7 @@ const StudioTamAbilities = (() => {
   function recheckScope(session = active) {
     if (!session || active !== session) return false;
     if (!session.panel.isConnected || session.modal.hidden) {
+      session.provisional?.reset();
       active = null;
       return false;
     }
@@ -270,10 +272,12 @@ const StudioTamAbilities = (() => {
       session.discovery?.recheck();
       session.shortlist?.recheck();
       session.decision?.recheck();
+      session.provisional?.recheck();
       session.updateVariantLabel();
       return true;
     }
     const hadFocus = session.panel.contains(document.activeElement);
+    session.provisional?.reset();
     active = null; // skip normal close's restoration to the now-ineligible launcher
     session.closeModal();
     if (hadFocus) session.focusAfterRevocation();
@@ -385,7 +389,7 @@ const StudioTamAbilities = (() => {
       prefix, search);
     const draftStatus = addToDraft ? h("p", {role: "status", "aria-live": "polite", "aria-atomic": "true"}) : null;
     const shortlist = shortlistScope && typeof StudioTamShortlist !== "undefined" ? StudioTamShortlist.panel({
-      h, api, copy, scope: shortlistScope, live: () => finderLive(), addToDraft,
+      h, api, copy, scope: shortlistScope, live: () => finderLive() && activeView !== "provisional", addToDraft,
       compareCard: typeof StudioTamDiscovery !== "undefined" ? async (card, before, stillSelected, extras) => {
         if (!decision?.recheck() || !stillSelected()) return;
         const {epoch, ...target} = before;
@@ -418,6 +422,12 @@ const StudioTamAbilities = (() => {
       cardActions: (item, authorized) => h("div", {class: "actions"},
         decision?.action(item, authorized), shortlist.cardAction(item, authorized)),
     }) : null;
+    let provisionalTab = null;
+    const provisional = discovery && typeof StudioTamProvisional !== "undefined" ? StudioTamProvisional.mount({
+      h, copy, scope: shortlistScope,
+      live: () => finderLive() && activeView === "provisional" && canOpen(),
+      refocus: () => (provisionalTab ?? title).focus(),
+    }) : null;
     const abilities = h("section", {},
       h("p", {class: "note"}, copy(
         "From the local Scryfall Oracle catalog, not a complete list or a playability check. Search uses the recorded Oracle text.",
@@ -431,6 +441,7 @@ const StudioTamAbilities = (() => {
       for (const [view, body, text] of [
         ["abilities", abilities, copy("Ability search", "Fähigkeitssuche")],
         ["discovery", discovery.panel, copy("Card discovery", "Kartensuche")],
+        ...(provisional ? [["provisional", provisional.panel, copy("Local reviews", "Lokale Checks")]] : []),
       ]) {
         const tab = h("button", {type: "button", class: "small", role: "tab",
           id: "tam-view-" + view, "aria-controls": "tam-panel-" + view,
@@ -439,23 +450,28 @@ const StudioTamAbilities = (() => {
         body.setAttribute("role", "tabpanel");
         body.setAttribute("aria-labelledby", tab.id);
         tabButtons.push(tab);
+        if (view === "provisional") provisionalTab = tab;
         tabs.append(tab);
       }
       tabs.addEventListener("keydown", event => {
         if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
         event.preventDefault();
-        const index = event.key === "Home" ? 0 : event.key === "End" ? 1 :
-          (tabButtons.indexOf(document.activeElement) + 1) % tabButtons.length;
+        const count = tabButtons.length;
+        const offset = event.key === "ArrowLeft" ? -1 : 1;
+        const focusedIndex = tabButtons.indexOf(document.activeElement);
+        const index = event.key === "Home" ? 0 : event.key === "End" ? count - 1 :
+          (focusedIndex + offset + count) % count;
         tabButtons.forEach((tab, position) => { tab.tabIndex = position === index ? 0 : -1; });
         tabButtons[index].focus();
       });
     }
     const variantLabel = h("p", {class: "tam-variant muted", hidden: true});
     const abilityShortlistSlot = h("div", {class: "tam-shortlist-slot"}, shortlist?.section);
+    const decisionSlot = h("div", {}, decision?.tray);
     const panel = h("section", {class: "tam-finder-shell", role: "dialog", "aria-modal": "true", "aria-labelledby": title.id},
       h("header", {class: "tam-finder-head"},
         h("div", {}, title, variantLabel), h("div", {class: "tam-finder-actions"}, shortlist?.opener, close)),
-      tabs, draftStatus, decision?.tray, abilityShortlistSlot, abilities, discovery?.panel);
+      tabs, draftStatus, decisionSlot, abilityShortlistSlot, abilities, discovery?.panel, provisional?.panel);
     box.className = discovery ? "plain tam-finder-box" : "plain";
     box.replaceChildren(panel);
     modal.hidden = false;
@@ -467,27 +483,37 @@ const StudioTamAbilities = (() => {
         `Variante: ${current.branch}${current.draft_stamp ? " · Entwurf in Bearbeitung" : ""}`) : "";
     }
     const session = {panel, trigger, modal, closeModal, canOpen, focusAfterRevocation,
-      shortlist, discovery, decision, updateVariantLabel};
+      shortlist, discovery, decision, provisional, updateVariantLabel};
     active = session;
 
     function selectView(view, focusContent = false) {
       if (!recheckScope(session)) return;
-      if (activeView !== view) shortlist?.close();
+      if (activeView !== view) {
+        shortlist?.close();
+        provisional?.reset();
+      }
       activeView = view;
-      title.textContent = view === "discovery" ? copy("Tam card picker", "Tams Kartenauswahl")
-        : copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden");
+      const local = view === "provisional";
+      title.textContent = local ? copy("Tam local card reviews", "Lokale Tam-Kartenchecks")
+        : view === "discovery" ? copy("Tam card picker", "Tams Kartenauswahl")
+          : copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden");
+      if (shortlist) shortlist.opener.hidden = local;
+      decisionSlot.hidden = local;
+      abilityShortlistSlot.hidden = local;
+      if (provisional) provisional.panel.hidden = !local;
       if (discovery) {
         const slot = view === "discovery" ? discovery.shortlistSlot : abilityShortlistSlot;
         if (shortlist.section.parentElement !== slot) slot.append(shortlist.section);
         abilities.hidden = view !== "abilities";
         discovery.panel.hidden = view !== "discovery";
-        tabButtons.forEach((tab, index) => {
-          const selected = index === (view === "abilities" ? 0 : 1);
+        tabButtons.forEach(tab => {
+          const selected = tab.id === "tam-view-" + view;
           tab.setAttribute("aria-selected", String(selected));
           tab.tabIndex = selected ? 0 : -1;
         });
       }
-      if (view === "discovery" && discovery) discovery.open({focus: focusContent});
+      if (local) provisional?.open({focus: focusContent});
+      else if (view === "discovery" && discovery) discovery.open({focus: focusContent});
       else {
         if (focusContent) phrase.focus();
         load(0);
@@ -501,7 +527,7 @@ const StudioTamAbilities = (() => {
         ? "input, select, button:not([disabled]), a[href], summary"
         : "input, select, button:not([disabled])"
       )).filter(control => {
-        if (control.closest?.("[hidden]") || control.getAttribute?.("tabindex") === "-1" ||
+        if (control.disabled || control.closest?.("[hidden]") || control.getAttribute?.("tabindex") === "-1" ||
             (control.getClientRects && control.getClientRects().length === 0)) return false;
         // A collapsed details element can still lay out its undisclosed children.
         const collapsed = control.closest?.("details:not([open])");

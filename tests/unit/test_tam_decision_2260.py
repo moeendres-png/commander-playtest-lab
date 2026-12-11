@@ -1,4 +1,4 @@
-"""Run the focused native TAM decision-state contract; no paid services or owner data."""
+"""Run the focused TAM decision and local review contracts; no owner data."""
 
 from __future__ import annotations
 
@@ -11,12 +11,13 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_tam_decision_node_contract() -> None:
+@pytest.mark.parametrize("suite", ("tam_decision", "tam_provisional"))
+def test_tam_decision_node_contract(suite: str) -> None:
     node = shutil.which("node")
     if node is None:
         pytest.skip("NOT_RUN: Node is not installed")
     run = subprocess.run(
-        [node, "--test", "tests/js/tam_decision.test.mjs"],
+        [node, "--test", f"tests/js/{suite}.test.mjs"],
         cwd=ROOT,
         capture_output=True,
         text=True,

@@ -787,13 +787,14 @@ async function adoptForeignDraft() {
     const pending = state.tamDraftApply?.load === token ? state.tamDraftApply : null;
     if (key(cards) === key(entries())) {
       const wasVisible = activeTamAbilityDeck();
-      bindTamAbilityDeck(finderCards);
-      if (state.tab === "list" && wasVisible !== activeTamAbilityDeck()) renderDeck();
+      // Publish the adopted stamp and settle its guard before Finder rebinding rechecks its panels.
       state.draftUpdatedAt = updatedAt;
       if (pending) {
         pending.requested = pending.applied = updatedAt;
         if (!pending.active) state.tamDraftApply = null;
       }
+      bindTamAbilityDeck(finderCards);
+      if (state.tab === "list" && wasVisible !== activeTamAbilityDeck()) renderDeck();
       return;
     }
     // A pool load can expose the purchase launcher before the observed draft is on screen.
