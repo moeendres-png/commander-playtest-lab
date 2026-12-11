@@ -80,7 +80,32 @@ const StudioTamShortlist = (() => {
     return true;
   }
 
-  function panel({h, api, copy, scope, live, addToDraft, draftAdded}) {
+  // Render only the already authorized selected-card payload. Even here an image
+  // is a separate, explicit browser operation, with no referrer or credentials.
+  function selectedImages(h, copy, answer, fresh) {
+    const imageBox = h("div", {});
+    const imageButtons = h("div", {class: "actions"});
+    for (const face of ["front", "back"]) {
+      const url = imageUrl(answer.card["image_" + face]);
+      if (!url) continue;
+      const label = face === "front" ? copy("Show front image", "Vorderseitenbild anzeigen")
+        : copy("Show back image", "Rückseitenbild anzeigen");
+      imageButtons.append(h("button", {type: "button", class: "small", onclick: () => {
+        if (!fresh()) return;
+        const image = h("img", {referrerPolicy: "no-referrer", crossOrigin: "anonymous",
+          alt: `${answer.card.name} · ${label}`, width: 160});
+        image.addEventListener("error", () => {
+          if (fresh() && imageBox.firstChild === image)
+            imageBox.replaceChildren(copy("Image unavailable.", "Bild nicht verfügbar."));
+        }, {once: true});
+        imageBox.replaceChildren(image);
+        image.src = url;
+      }}, label));
+    }
+    return imageButtons.childNodes.length ? h("div", {class: "tam-card-images"}, imageButtons, imageBox) : null;
+  }
+
+  function panel({h, api, copy, scope, live, addToDraft, draftAdded, compareCard}) {
     let view = null;
     const section = h("section", {hidden: true, "aria-labelledby": "tam-shortlist-heading"});
     const opener = h("button", {type: "button", class: "small", id: "tam-shortlist-open",
@@ -265,25 +290,32 @@ const StudioTamShortlist = (() => {
         showValues(statesOf(answer));
         current.status.textContent = copy("Marking a card does not edit the deck.",
           "Eine Markierung ändert das Deck nicht.");
-        const imageBox = h("div", {});
-        const imageButtons = h("div", {class: "actions"});
-        for (const face of ["front", "back"]) {
-          const url = imageUrl(answer.card["image_" + face]);
-          if (!url) continue;
-          const label = face === "front" ? copy("Show front image", "Vorderseitenbild anzeigen")
-            : copy("Show back image", "Rückseitenbild anzeigen");
-          imageButtons.append(h("button", {type: "button", class: "small", onclick: () => {
-            if (!fresh(current)) return recheck();
-            const image = h("img", {referrerPolicy: "no-referrer", alt: `${answer.card.name} · ${label}`, width: 160, src: url});
-            image.addEventListener("error", () => {
-              if (fresh(current) && imageBox.firstChild === image)
-                imageBox.replaceChildren(copy("Image unavailable.", "Bild nicht verfügbar."));
-            }, {once: true});
-            imageBox.replaceChildren(image);
-          }}, label));
-        }
         current.body.append(selectedGuide(h, copy, answer.guide));
-        if (imageButtons.childNodes.length) current.body.append(imageButtons, imageBox);
+        const displayedGuide = current.body.lastElementChild;
+        const images = selectedImages(h, copy, answer, () => fresh(current));
+        if (images) current.body.append(images);
+        let comparing = false;
+        if (compareCard) controls.append(h("button", {type: "button", class: "small",
+          onclick: async event => {
+            if (!fresh(current)) return recheck();
+            if (comparing) return;
+            const button = event.currentTarget;
+            // Keep the focused control in the dialog while a request is pending.
+            comparing = true;
+            button.setAttribute("aria-disabled", "true");
+            try {
+              await compareCard(answer.card, current.scope, () => fresh(current), (authorized, ownership) =>
+                h("div", {class: "tam-card-extras"},
+                  ownership === "not_owned" ? displayedGuide.cloneNode(true) : null,
+                  selectedImages(h, copy, answer, authorized)));
+            } catch (_error) {
+              if (fresh(current)) current.status.textContent = copy(
+                "Card unavailable for comparison.", "Karte für den Vergleich nicht verfügbar.");
+            } finally {
+              comparing = false;
+              if (fresh(current)) button.setAttribute("aria-disabled", "false");
+            }
+          }}, copy("Compare this card", "Diese Karte vergleichen")));
       } catch (_error) {
         if (fresh(current)) current.status.textContent = unavailable();
       }

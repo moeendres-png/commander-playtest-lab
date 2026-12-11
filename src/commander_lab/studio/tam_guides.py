@@ -4,12 +4,23 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections import Counter
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from . import tam_finder_evidence as evidence
 from ._tam_guide import JSON_TEXT
-from .tam_discovery import GuideNote, GuideTip, GuideTipSource, Relationship, Role, _https
+from .tam_discovery import (
+    GuideNote,
+    GuideTip,
+    GuideTipSource,
+    Relationship,
+    Role,
+    _GuideOrderObservation,
+    _GuideOrderRelationship,
+    _https,
+)
 from .tam_import import TAM_COMMANDER_NAME
 
 _MAX_BYTES = 60_000
@@ -109,6 +120,78 @@ def _link(
     return best
 
 
+def _citation_identity(url: str) -> str | None:
+    """Canonical HTTPS authority only; retain the exact rest of the citation."""
+    if not _https(url):
+        return None
+    parsed = urlsplit(url)
+    hostname, authority = parsed.hostname, parsed.netloc
+    if not hostname or "\\" in authority:
+        return None
+    if authority.startswith("["):
+        bracketed_host, separator, port = authority.partition("]")
+        raw_host, host = bracketed_host + separator, f"[{hostname}]"
+    else:
+        raw_host, separator, raw_port = authority.partition(":")
+        host, port = hostname, separator + raw_port
+    if raw_host.lower() != host.lower() or (
+        port not in ("", ":") and (not port.startswith(":") or parsed.port != 443)
+    ):
+        return None
+    _scheme, separator, after_scheme = url.partition("://")
+    if not separator or not after_scheme.startswith(authority):
+        return None
+    # urlunsplit would also drop empty query/fragment delimiters. Preserve
+    # every byte past the original authority, even an empty '?' or '#'.
+    return f"https://{host}{after_scheme[len(authority) :]}"
+
+
+def _order_observations(
+    guides: dict[str, object],
+    raw: object,
+    tags: tuple[str, ...],
+    oracle_id: str,
+    displayed_url: str,
+    displayed_locator: str,
+) -> tuple[_GuideOrderObservation, ...]:
+    """Use only the displayed recommendation but keep contradictory labels on that citation."""
+    citation = _citation_identity(displayed_url)
+    if citation is None or not isinstance(raw, list):
+        return ()
+    result: list[_GuideOrderObservation] = []
+    for item in raw:
+        row = _record(item)
+        relationship = row.get("relationship")
+        source = _record(guides.get(_text(row.get("source"))))
+        url, label = _text(source.get("url")), _text(source.get("label"))
+        locator = _text(row.get("locator"))
+        if _citation_identity(url) != citation or locator.strip() != displayed_locator.strip():
+            continue
+        observed = _text(source.get("observed_on"))
+        try:
+            checked_on = date.fromisoformat(observed)
+        except ValueError:
+            continue
+        if observed != checked_on.isoformat():
+            continue
+        if relationship == "recommended_for_role" and _link(guides, [item], tags):
+            classified: _GuideOrderRelationship = "recommended"
+        elif relationship == "conditional":
+            classified = "conditional"
+        elif relationship == "discussed":
+            classified = "discussed"
+        elif relationship == "mention":
+            classified = "mention"
+        elif relationship == "listed_in_example":
+            classified = "listed_in_example"
+        else:
+            continue
+        result.append(
+            _GuideOrderObservation(oracle_id, citation, label, locator, checked_on, classified)
+        )
+    return tuple(result)
+
+
 def _pack(path: Path | None) -> dict[str, object]:
     try:
         if path is None:
@@ -172,6 +255,7 @@ def load_notes(
     cards = root.get("cards")
     if not isinstance(cards, list) or len(cards) > _MAX_CARDS:
         return ()
+    guide_card_names = Counter(_text(_record(row).get("oracle_name")) for row in cards)
     guides = _record(root.get("guide_sources"))
     mechanics_sources = _record(root.get("mechanics_sources"))
     target_name = evidence._exact_observation_name(db, oracle_id) if oracle_id else None
@@ -257,6 +341,11 @@ def load_notes(
                 pick_roles=pick_roles,
                 why_en=why_en,
                 why_de=why_de,
+                order_observations=_order_observations(
+                    guides, card.get("guide"), tags, canonical_id, url, locator
+                )
+                if relationship == "recommended_for_role" and guide_card_names[name] == 1
+                else (),
             )
         )
     return tuple(result)

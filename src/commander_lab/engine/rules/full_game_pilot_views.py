@@ -446,7 +446,7 @@ def _alive(player: Mapping[str, Any]) -> bool:
     )
 
 
-def _active_priority_threat(player: Mapping[str, Any], state: Mapping[str, Any]) -> bool:
+def _active_priority_threat(player: Mapping[str, object], state: Mapping[str, object]) -> bool:
     """Use explicit loss evidence for a unique current opponent in priority scoring."""
     if _alive(player):
         return True
