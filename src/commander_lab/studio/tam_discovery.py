@@ -402,6 +402,13 @@ def _mana_modes(
                     )
                 continue
             cost, gain = ability.group("cost"), ability.group("gain")
+            # A quoted mana ability is granted to other permanents (or
+            # defines a token/reminder), never this card's own
+            # production: Cryptolith Rite / Joiner Adept give creatures
+            # or lands "{T}: Add one mana of any color." Whether any
+            # permanent can use it depends on the board, so it stays
+            # conditional, never proven free.
+            granted = '"' in line[: ability.start()]
             gain_text = gain.casefold()
             board_bound = bool(
                 re.search(
@@ -443,7 +450,7 @@ def _mana_modes(
                 continue  # colourless mana pays no coloured symbol
             if board_bound:
                 add("conditional", [], name, restriction)
-            elif _CONDITION.search(gain) or _CONDITION.search(cost):
+            elif granted or _CONDITION.search(gain) or _CONDITION.search(cost):
                 add("conditional", colors, name, restriction)
             elif chosen:
                 add("chosen_on_entry", colors, name, restriction)

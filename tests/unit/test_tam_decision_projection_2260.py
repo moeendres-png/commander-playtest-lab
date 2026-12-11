@@ -45,6 +45,30 @@ def test_unrestricted_any_color_rock_proves_both() -> None:
     assert activation == cast
 
 
+def test_granted_mana_ability_is_not_own_production() -> None:
+    # Regression (review 7629667228): a quoted ability granted to other
+    # permanents is board-dependent, never proven free production.
+    for name, kind, text in (
+        (
+            "Cryptolith Rite",
+            "Enchantment",
+            'Creatures you control have "{T}: Add one mana of any color."',
+        ),
+        (
+            "Joiner Adept",
+            "Creature — Elf Druid",
+            'Lands you control have "{T}: Add one mana of any color."',
+        ),
+    ):
+        modes = _modes(name, kind, text)
+        assert modes == [
+            {"kind": "conditional", "colors": WUBRG, "restriction": None, "face": name}
+        ]
+        cast, activation = mana_purposes(modes=modes)
+        assert cast == {"status": "conditional", "colors": WUBRG}
+        assert activation == cast
+
+
 def test_conditional_rock_is_not_proven() -> None:
     modes = _modes(
         "Conditional Rock",
