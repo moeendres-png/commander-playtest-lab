@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -11,7 +12,6 @@ from pathlib import Path
 from typing import Literal, NotRequired, TypedDict
 from urllib.parse import urlsplit
 
-from . import tam_evidence_order as priority
 from . import tam_finder_evidence as evidence
 from .tam_import import OBSERVED_THEME_DATA_CLASS
 from .tam_shortlist import VariantView as Scope
@@ -51,6 +51,16 @@ _ROLES: tuple[Role, ...] = (
 Sort = Literal["name_asc", "name_desc", "guide_first"]
 Ownership = Literal["owned", "not_owned", "unknown"]
 Relationship = Literal["recommended_for_role", "discussed", "listed_in_example"]
+_GuideOrderRelationship = Literal[
+    "recommended", "conditional", "discussed", "mention", "listed_in_example"
+]
+_GUIDE_ORDER_RELATIONSHIPS = (
+    "recommended",
+    "conditional",
+    "discussed",
+    "mention",
+    "listed_in_example",
+)
 PAGE_SIZE = 20
 SCAN_LIMIT = 2048
 MAX_QUERY = 120
@@ -99,6 +109,16 @@ _LEGAL = (
 
 
 @dataclass(frozen=True, slots=True)
+class _GuideOrderObservation:
+    oracle_id: str
+    citation_url: str
+    source_label: str
+    locator: str
+    observed_on: date
+    relationship: _GuideOrderRelationship
+
+
+@dataclass(frozen=True, slots=True)
 class GuideNote:
     oracle_id: str
     name: str
@@ -119,7 +139,7 @@ class GuideNote:
     pick_roles: tuple[Role, ...] = ()
     why_en: str = ""
     why_de: str = ""
-    order_observations: tuple[priority.GuideObservation, ...] = ()
+    order_observations: tuple[_GuideOrderObservation, ...] = ()
 
 
 class GuideRecommendation(TypedDict):
@@ -408,24 +428,36 @@ def _guide_priority_ids(
         for key, notes in guides.items()
         if any(note["recommendation"] is not None for note in notes)
     }
-    projected = priority.project(
-        tam_oracle_id=tam_id,
-        known_card_ids=(oracle_id for oracle_id, _ in eligible),
-        cohorts=(),
-        guide_notes=(
-            observation
-            for record in records[:MAX_GUIDES]
-            if (record.oracle_id, record.name) in eligible
-            for observation in record.order_observations
-            if observation.oracle_id == record.oracle_id
-        ),
-    )
+    # A citation has one vote, regardless of how often the same URL/locator
+    # appears. A different relation at the same citation cancels a positive.
+    labels: dict[tuple[str, str, str], set[_GuideOrderRelationship]] = defaultdict(set)
+    for record in records[:MAX_GUIDES]:
+        if record.oracle_id == tam_id or (record.oracle_id, record.name) not in eligible:
+            continue
+        for observation in record.order_observations:
+            if (
+                observation.oracle_id != record.oracle_id
+                or type(observation.observed_on) is not date
+                or observation.relationship not in _GUIDE_ORDER_RELATIONSHIPS
+                or not all(
+                    isinstance(value, str) and value.strip() and len(value) <= 512
+                    for value in (
+                        observation.citation_url,
+                        observation.source_label,
+                        observation.locator,
+                    )
+                )
+            ):
+                continue
+            labels[
+                (record.oracle_id, observation.citation_url.strip(), observation.locator.strip())
+            ].add(observation.relationship)
     return tuple(
         sorted(
             {
                 oracle_id
-                for oracle_id, _ in eligible
-                if projected.for_card(oracle_id).positive_guide_notes
+                for (oracle_id, _, _), labels_at_source in labels.items()
+                if labels_at_source == {"recommended"}
             }
         )
     )

@@ -9,10 +9,18 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import tam_evidence_order as priority
 from . import tam_finder_evidence as evidence
 from ._tam_guide import JSON_TEXT
-from .tam_discovery import GuideNote, GuideTip, GuideTipSource, Relationship, Role, _https
+from .tam_discovery import (
+    GuideNote,
+    GuideTip,
+    GuideTipSource,
+    Relationship,
+    Role,
+    _GuideOrderObservation,
+    _GuideOrderRelationship,
+    _https,
+)
 from .tam_import import TAM_COMMANDER_NAME
 
 _MAX_BYTES = 60_000
@@ -145,12 +153,12 @@ def _order_observations(
     oracle_id: str,
     displayed_url: str,
     displayed_locator: str,
-) -> tuple[priority.GuideObservation, ...]:
+) -> tuple[_GuideOrderObservation, ...]:
     """Use only the displayed recommendation but keep contradictory labels on that citation."""
     citation = _citation_identity(displayed_url)
     if citation is None or not isinstance(raw, list):
         return ()
-    result: list[priority.GuideObservation] = []
+    result: list[_GuideOrderObservation] = []
     for item in raw:
         row = _record(item)
         relationship = row.get("relationship")
@@ -167,7 +175,7 @@ def _order_observations(
         if observed != checked_on.isoformat():
             continue
         if relationship == "recommended_for_role" and _link(guides, [item], tags):
-            classified: priority.GuideRelationship = "recommended"
+            classified: _GuideOrderRelationship = "recommended"
         elif relationship == "conditional":
             classified = "conditional"
         elif relationship == "discussed":
@@ -179,9 +187,7 @@ def _order_observations(
         else:
             continue
         result.append(
-            priority.GuideObservation(
-                oracle_id, citation, label, None, locator, checked_on, classified
-            )
+            _GuideOrderObservation(oracle_id, citation, label, locator, checked_on, classified)
         )
     return tuple(result)
 

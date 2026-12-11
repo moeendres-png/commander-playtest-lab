@@ -550,8 +550,11 @@ def test_opt_in_explicit_guide_order_is_global_before_pagination(db):
         ("invalid_credentials", False),
     ],
 )
+@pytest.mark.parametrize(
+    "negative_relation", ["conditional", "discussed", "mention", "listed_in_example"]
+)
 def test_guides_sort_suppresses_only_equivalent_conflicting_citation(
-    db, tmp_path, variant, same_citation
+    db, tmp_path, variant, same_citation, negative_relation
 ):
     import json
 
@@ -584,12 +587,16 @@ def test_guides_sort_suppresses_only_equivalent_conflicting_citation(
     pack["guide_sources"][duplicate_source] = {**source, "url": alias}
     negative = {
         "source": duplicate_source,
-        "relationship": "conditional",
+        "relationship": negative_relation,
         "locator": positive["locator"] + " ",
     }
     file = tmp_path / "guide.json"
     source_pairs = (
         [(shown_url, alias), (alias, shown_url)] if same_citation else [(shown_url, alias)]
+    )
+    # Equivalent spellings must each be tested as the displayed, positive citation.
+    assert [shown for shown, _ in source_pairs] == (
+        [shown_url, alias] if same_citation else [shown_url]
     )
     for displayed, conflicting in source_pairs:
         source["url"] = displayed
@@ -625,3 +632,53 @@ def test_guide_preference_never_infers_brackets_or_promotes_a_listing(db):
     ]
     assert listing["evidence_order"] == "attributed_guide_only"
     assert all(row["sample"] is None for row in listing["rows"])
+
+
+def test_guide_preference_never_counts_repeated_positive_citations_twice(db, tmp_path):
+    import json
+
+    from commander_lab.studio._tam_guide import JSON_TEXT
+
+    earlier = _card(db, 2, "A standard alternative", "Planeswalker", "+1: Draw a card.")
+    elspeth = _card(db, 3, "Elspeth, Sun's Champion", "Planeswalker", "+1: Draw a card.")
+    vronos = _card(db, 4, "Vronos, Masked Inquisitor", "Planeswalker", "+1: Draw a card.")
+    pack = json.loads(JSON_TEXT)
+    card = next(row for row in pack["cards"] if row["oracle_name"] == "Vronos, Masked Inquisitor")
+    (positive,) = card["guide"]
+    repeated = dict(positive, locator=positive["locator"] + " ")
+    card["guide"].extend([repeated, repeated])
+    file = tmp_path / "guide.json"
+    file.write_text(json.dumps(pack), encoding="utf-8")
+    guide_loader = partial(load_notes, path=file)
+    default = _query(db, SCOPE, guide_loader=guide_loader)
+    preferred = _query(db, SCOPE, guide_loader=guide_loader, sort="guide_first")
+    assert [row["oracle_id"] for row in default["rows"]] == [earlier, elspeth, vronos]
+    assert [row["oracle_id"] for row in preferred["rows"]] == [elspeth, vronos, earlier]
+    assert preferred["evidence_order"] == "attributed_guide_only"
+
+
+def test_guide_order_requires_a_checked_date_without_removing_a_published_note(db, tmp_path):
+    import json
+
+    from commander_lab.studio._tam_guide import JSON_TEXT
+
+    earlier = _card(db, 2, "A standard alternative", "Land", "{T}: Add {C}.")
+    pick = _card(db, 3, "Evolving Wilds", "Land", "Printed effect.")
+    pack = json.loads(JSON_TEXT)
+    card = next(row for row in pack["cards"] if row["oracle_name"] == "Evolving Wilds")
+    (positive,) = card["guide"]
+    source = pack["guide_sources"][positive["source"]]
+    source["published_on"], source["observed_on"] = "2026-10-12", None
+    file = tmp_path / "guide.json"
+    file.write_text(json.dumps(pack), encoding="utf-8")
+    rows = _query(
+        db,
+        SCOPE,
+        group="lands",
+        sort="guide_first",
+        guide_loader=partial(load_notes, path=file),
+    )["rows"]
+    assert [row["oracle_id"] for row in rows] == [earlier, pick]
+    (note,) = rows[1]["guide_notes"]
+    assert note["source_date"] == "2026-10-12"
+    assert note["recommendation"] is not None
