@@ -30,6 +30,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import unicodedata
 import uuid
 from collections import Counter
 from pathlib import Path
@@ -174,12 +176,70 @@ _BASIC_LANDS = frozenset(
 )
 
 
+def _normalized_name(name: str) -> str:
+    """Spelling-insensitive name key: case, accents and punctuation ignored.
+
+    "Fire // Ice", "Fire/Ice" and a typographic-apostrophe variant of a name
+    must aggregate as one card even without a catalog, or the singleton
+    check is bypassed by respelling.
+    """
+    folded = name.strip().casefold()
+    for source, target in (("æ", "ae"), ("ø", "o"), ("ð", "d"), ("þ", "th"), ("ß", "ss")):
+        folded = folded.replace(source, target)
+    decomposed = unicodedata.normalize("NFKD", folded)
+    return "".join(char for char in decomposed if char.isalnum())
+
+
+def _name_keys(names: list[str]) -> dict[str, str] | None:
+    """Map each raw name to its aggregation key, front/back faces included.
+
+    A bare front-face name ("Fire") aggregates with the full split name
+    ("Fire // Ice", also spelled "Fire/Ice" or "Fire / Ice") when both
+    appear in the same list: decklists name split/double-faced cards by
+    their front face, and the single-slash spelling is the same full name,
+    not a different card. Back-face names never
+    fold -- a back face can also be an independent card ("Secret
+    Rendezvous" beside "Joined Researchers // Secret Rendezvous" is two
+    cards, verified in the captured Archidekt lists). A bare front face
+    that could belong to two different full names in the list is
+    unproven: None, so deck validation fails closed instead of guessing.
+    """
+    full_by_face: dict[str, set[str]] = {}
+    for name in names:
+        # Any slash run separates faces: "Fire // Ice", "Fire/Ice" and
+        # "Fire / Ice" are one full name. Splitting only on "//" left the
+        # single-slash spelling unrecognized, so "Fire" beside "Fire/Ice"
+        # (no "//" form in the list) bypassed the singleton check.
+        parts = [part.strip() for part in re.split(r"\s*/+\s*", name.strip()) if part.strip()]
+        if len(parts) > 1:
+            full_by_face.setdefault(_normalized_name(parts[0]), set()).add(_normalized_name(name))
+    keys: dict[str, str] = {}
+    for name in names:
+        normalized = _normalized_name(name)
+        if "/" in name:
+            keys[name] = normalized
+            continue
+        candidates = full_by_face.get(normalized, set())
+        if len(candidates) > 1:
+            return None
+        keys[name] = next(iter(candidates)) if candidates else normalized
+    return keys
+
+
+def _catalog_entry(
+    catalog: dict[str, tuple[str, str, str, str]] | None, name: str
+) -> tuple[str, str, str, str] | None:
+    if not catalog:
+        return None
+    return catalog.get(name) or catalog.get(_normalized_name(name))
+
+
 def _validated_deck_cards(
     raw: object,
     *,
     expected_total: int,
     commander_in_cards: bool,
-    catalog: dict[str, tuple[str, str, str]] | None = None,
+    catalog: dict[str, tuple[str, str, str, str]] | None = None,
 ) -> list[str] | None:
     """Card names (commander removed) iff the list is a legal-size Tam deck.
 
@@ -191,20 +251,57 @@ def _validated_deck_cards(
     entries = _as_list(raw)
     if not entries:
         return None
-    counts: Counter[str] = Counter()
+    parsed: list[tuple[str, int]] = []
     for entry in entries:
         if not isinstance(entry, dict):
             return None
         name, quantity = entry.get("name"), entry.get("quantity")
-        if not isinstance(name, str) or not name or type(quantity) is not int or quantity <= 0:
+        if (
+            not isinstance(name, str)
+            or not name.strip()
+            or type(quantity) is not int
+            or quantity <= 0
+        ):
             return None
-        counts[name] += quantity
+        parsed.append((name, quantity))
+    # Without a catalog, aggregate by spelling-insensitive key with bare
+    # face names folded into their full split name: "Fire", "Fire // Ice"
+    # and "Fire/Ice" are one bucket, never three singleton bypasses.
+    name_keys = _name_keys([name for name, _qty in parsed]) if catalog is None else {}
+    if name_keys is None:
+        return None  # ambiguous bare face beside two full names: unproven
+    counts: Counter[str] = Counter()
+    display: dict[str, str] = {}
+    for name, quantity in parsed:
+        # Aggregate by Oracle identity (canonical full name) when the
+        # catalog resolves one, else by normalized spelling: alias,
+        # front-face and case variants of one card must not bypass the
+        # singleton check by splitting into separate name buckets.
+        resolved = _catalog_entry(catalog, name)
+        if resolved is not None and resolved[2]:
+            key = resolved[3]
+        elif resolved is not None:
+            return None  # catalog present but identity ambiguous/unproven
+        elif catalog is not None:
+            return None  # catalog present but name does not resolve
+        else:
+            key = name_keys[name]
+            # Prefer the full split spelling as the display name.
+            if key not in display or "/" in name:
+                display[key] = name.strip()
+        counts[key] += quantity
     if sum(counts.values()) != expected_total:
         return None
+    commander_entry = _catalog_entry(catalog, TAM_COMMANDER_NAME)
+    commander_key = (
+        commander_entry[3]
+        if commander_entry is not None and commander_entry[2]
+        else _normalized_name(TAM_COMMANDER_NAME)
+    )
     if commander_in_cards:
-        if counts.get(TAM_COMMANDER_NAME) != 1:
+        if counts.get(commander_key) != 1:
             return None
-    elif TAM_COMMANDER_NAME in counts:
+    elif commander_key in counts:
         return None
     if catalog is not None:
         # Oracle-bound attestation: every name must resolve in the local
@@ -212,24 +309,28 @@ def _validated_deck_cards(
         # stays name-based and is labelled unattested, never legal-claimed.
         for name in counts:
             entry = catalog.get(name)
-            if entry is None or entry[1] != "legal":
+            if entry is None or entry[1] != "legal" or not entry[2]:
                 return None
+    basic_keys = {_normalized_name(basic) for basic in _BASIC_LANDS}
     if any(
         qty > 1
         and name not in _BASIC_LANDS
-        and not (catalog and "any number of cards named" in catalog.get(name, ("", "", ""))[0])
-        and not (catalog and name == "Seven Dwarves" and qty <= 7)
+        and _normalized_name(name) not in basic_keys
+        and not (
+            catalog and "any number of cards named" in (catalog.get(name) or ("", "", "", ""))[0]
+        )
+        and not (catalog and _normalized_name(name) == "sevendwarves" and qty <= 7)
         for name, qty in counts.items()
     ):
         return None
-    return [name for name in counts if name != TAM_COMMANDER_NAME]
+    return [display.get(name, name) for name in counts if name != commander_key]
 
 
 def _deck_fingerprint(
     raw: object,
     *,
     commander_in_cards: bool = True,
-    catalog: dict[str, tuple[str, str, str]] | None = None,
+    catalog: dict[str, tuple[str, str, str, str]] | None = None,
 ) -> str:
     """Recomputed canonical fingerprint over the aggregated quantity multiset.
 
@@ -241,16 +342,26 @@ def _deck_fingerprint(
     card cannot split one deck into two fingerprints. The declared hash in
     the dataset is never trusted.
     """
+    parsed = [
+        (entry.get("name"), entry.get("quantity"))
+        for entry in _as_list(raw)
+        if isinstance(entry, dict)
+    ]
+    names = [name for name, _qty in parsed if isinstance(name, str)]
+    # Same spelling-insensitive aggregation as deck validation, so a
+    # respelled copy of one list cannot split into two fingerprints.
+    name_keys = _name_keys(names) or {name: _normalized_name(name) for name in names}
     counts: Counter[str] = Counter()
-    for entry in _as_list(raw):
-        if isinstance(entry, dict):
-            name, quantity = entry.get("name"), entry.get("quantity")
-            if isinstance(name, str) and type(quantity) is int:
-                identity = catalog.get(name, ("", "", ""))[2] if catalog else ""
-                counts[f"oracle:{identity}" if identity else f"name:{name}"] += quantity
+    for name, quantity in parsed:
+        if isinstance(name, str) and type(quantity) is int:
+            entry = _catalog_entry(catalog, name)
+            identity = entry[2].lower() if entry is not None else ""
+            counts[f"oracle:{identity}" if identity else f"name:{name_keys[name]}"] += quantity
     if not commander_in_cards:
-        identity = catalog.get(TAM_COMMANDER_NAME, ("", "", ""))[2] if catalog else ""
-        counts[f"oracle:{identity}" if identity else f"name:{TAM_COMMANDER_NAME}"] += 1
+        entry = _catalog_entry(catalog, TAM_COMMANDER_NAME)
+        identity = entry[2].lower() if entry is not None else ""
+        key = f"oracle:{identity}" if identity else f"name:{_normalized_name(TAM_COMMANDER_NAME)}"
+        counts[key] += 1
     parts = [f"{name}x{qty}" for name, qty in sorted(counts.items())]
     return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
 
@@ -297,7 +408,7 @@ def _deck_inclusion_rows(
 
 
 def _archidekt_cohorts(
-    directory: Path, catalog: dict[str, tuple[str, str, str]] | None = None
+    directory: Path, catalog: dict[str, tuple[str, str, str, str]] | None = None
 ) -> tuple[dict[str, list[list[str]]], dict[str, object]]:
     candidates: list[tuple[str, object, str, list[str]]] = []
     captured = rejected = 0
@@ -394,11 +505,15 @@ def _archidekt_cohorts(
     seen_fingerprints: set[str] = set()
     duplicates = 0
     valid = 0
+    duplicate_lineage: list[dict[str, object]] = []
     for index, (fingerprint, _deck_id, label, cards) in enumerate(candidates):
         if index in quarantined_indexes:
             continue
         if fingerprint in seen_fingerprints:
             duplicates += 1
+            duplicate_lineage.append(
+                {"fingerprint": fingerprint, "deck_id": _deck_id, "bracket": label}
+            )
             continue
         seen_fingerprints.add(fingerprint)
         valid += 1
@@ -425,6 +540,7 @@ def _archidekt_cohorts(
         "captured": captured,
         "valid_unique": valid,
         "duplicates_dropped": duplicates,
+        "duplicate_lineage": duplicate_lineage,
         "quarantined_conflicts": len(quarantined_indexes),
         "rejected_invalid": rejected,
         "metadata_decks_seen": expected.get("metadata_decks_seen"),
@@ -437,12 +553,12 @@ def _archidekt_cohorts(
 
 
 def _curated_cohorts(
-    payload: dict[str, object], catalog: dict[str, tuple[str, str, str]] | None = None
-) -> tuple[dict[str, list[list[str]]], list[list[str]], dict[str, int]]:
+    payload: dict[str, object], catalog: dict[str, tuple[str, str, str, str]] | None = None
+) -> tuple[dict[str, list[list[str]]], list[list[str]], dict[str, object]]:
     # fingerprint -> (bracket label or None for tournament, cards)
     if not isinstance(payload.get("curated_references"), list):
         raise ValueError("curated dataset structurally invalid: curated_references")
-    entries: dict[str, list[tuple[str | None, list[str]]]] = {}
+    entries: dict[str, list[tuple[str | None, list[str], str]]] = {}
     for reference in _as_list(payload.get("curated_references")):
         if not isinstance(reference, dict) or reference.get("complete") is not True:
             continue
@@ -462,7 +578,13 @@ def _curated_cohorts(
         fingerprint = _deck_fingerprint(
             reference.get("cards"), commander_in_cards=False, catalog=catalog
         )
-        entries.setdefault(fingerprint, []).append((str(bracket), cards))
+        entries.setdefault(fingerprint, []).append(
+            (
+                str(bracket),
+                cards,
+                str(reference.get("id") or reference.get("source_url") or "curated"),
+            )
+        )
     topdeck = payload.get("topdeck_tournament_decks")
     if isinstance(topdeck, dict):
         for deck in _as_list(topdeck.get("tam_tournament_decks")):
@@ -479,28 +601,52 @@ def _curated_cohorts(
             if cards is None:
                 continue
             fingerprint = _deck_fingerprint(deck.get("cards"), catalog=catalog)
-            entries.setdefault(fingerprint, []).append((None, cards))
+            entries.setdefault(fingerprint, []).append(
+                (None, cards, str(deck.get("id") or "topdeck"))
+            )
     curated: dict[str, list[list[str]]] = {}
     tournament: list[list[str]] = []
     duplicates = quarantined = 0
-    for group in entries.values():
-        labels = {label for label, _cards in group if label is not None}
-        if len(labels) > 1:
-            # Conflicting bracket claims quarantine both sides.
-            quarantined += len(group)
-            continue
-        duplicates += len(group) - 1
-        label, cards = group[0]
-        if label is None:
+    lineage: list[dict[str, object]] = []
+    for fingerprint, group in entries.items():
+        labels = {label for label, _cards, _src in group if label is not None}
+        tournament_entries = [item for item in group if item[0] is None]
+        curated_entries = [item for item in group if item[0] is not None]
+        conflict = len(labels) > 1
+        if conflict:
+            # Conflicting bracket claims quarantine the curated sides only:
+            # a tournament attribution carries no bracket and stays valid.
+            quarantined += len(curated_entries)
+        # Retained copies: one curated (unless quarantined) plus one
+        # tournament. Only copies beyond the retained kinds are dropped;
+        # a list kept in both cohorts dropped nothing.
+        retained = (1 if curated_entries and not conflict else 0) + (1 if tournament_entries else 0)
+        accounted = retained + (len(curated_entries) if conflict else 0)
+        if len(group) > 1:
+            # Identical list from several sources: counted once per cohort
+            # kind, but every source attribution stays in the lineage.
+            lineage.append(
+                {
+                    "fingerprint": fingerprint,
+                    "sources": sorted({src for _l, _c, src in group}),
+                    "brackets": sorted(labels),
+                    "tournament": bool(tournament_entries),
+                    "curated_quarantined": conflict,
+                }
+            )
+            duplicates += len(group) - accounted
+        cards = group[0][1]
+        if labels and not conflict:
+            curated.setdefault(f"tam:curated_bracket:{next(iter(labels))}", []).append(cards)
+        if tournament_entries:
             tournament.append(cards)
-        else:
-            curated.setdefault(f"tam:curated_bracket:{label}", []).append(cards)
     return (
         curated,
         tournament,
         {
             "duplicates_dropped": duplicates,
             "quarantined_conflicts": quarantined,
+            "duplicate_lineage": lineage,
         },
     )
 
@@ -524,7 +670,9 @@ _GUIDE_METRICS = {
 }
 
 
-def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object]]:
+def _guide_rows(
+    directory: Path, rows: list[_Row], catalog: dict[str, tuple[str, str, str, str]] | None = None
+) -> dict[str, dict[str, object]]:
     """All attributed guide relations, each kind its own metric, never n/N.
 
     The dataset manifest is fixed: parts 1 and 2, one retrieved_at, declared
@@ -583,9 +731,12 @@ def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object
             ):
                 raise ValueError(f"guide evidence row unattributed in {path.name}: {row!r}")
             oracle_id = row.get("oracle_id")
+            attested = False
             if isinstance(oracle_id, str) and oracle_id:
                 try:
-                    uuid.UUID(oracle_id)
+                    # UUIDs compare and store lowercase: an uppercase
+                    # spelling of the correct identity is the same identity.
+                    oracle_id = str(uuid.UUID(oracle_id))
                 except ValueError as error:
                     raise ValueError(
                         f"guide evidence oracle_id not a UUID in {path.name}: {card!r}"
@@ -601,9 +752,21 @@ def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object
                 known_id = name_oracle_ids.setdefault(canonical, oracle_id)
                 if known_id != oracle_id:
                     raise ValueError(f"guide evidence card {canonical!r} bound to two oracle_ids")
+                if catalog is not None:
+                    # A syntactically valid UUID is not attestation: the
+                    # catalog must bind this card to exactly this identity.
+                    entry = _catalog_entry(catalog, canonical) or _catalog_entry(catalog, card)
+                    if entry is None or entry[2].lower() != oracle_id:
+                        raise ValueError(
+                            f"guide evidence oracle_id for {canonical!r} not "
+                            "attested by the local catalog"
+                        )
+                    attested = True
+            # Without a catalog (absent or partial) a declared UUID stays
+            # unattested: the relation is kept, but its identity is stored
+            # unassigned and counted as unresolved, never as resolved.
             resolved = (
-                isinstance(oracle_id, str)
-                and bool(oracle_id)
+                attested
                 and row.get("name_status") in (None, "exact")
                 and row.get("legalities_commander") in (None, "legal")
             )
@@ -639,18 +802,28 @@ def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object
                     row.get("condition") if isinstance(row.get("condition"), str) else None,
                 )
             )
-            entry = summary.setdefault(
+            summary_entry = summary.setdefault(
                 cohort,
-                {"recommended_cards": 0, "relations": {}, "unresolved_identity": 0},
+                {
+                    "recommended_cards": 0,
+                    "relations": {},
+                    "unresolved_identity": 0,
+                    "unattested_identity": 0,
+                },
             )
-            relations = entry["relations"]
+            if isinstance(oracle_id, str) and oracle_id and not attested:
+                unattested = summary_entry["unattested_identity"]
+                summary_entry["unattested_identity"] = (
+                    unattested if type(unattested) is int else 0
+                ) + 1
+            relations = summary_entry["relations"]
             if isinstance(relations, dict):
                 relations[metric] = int(relations.get(metric, 0)) + 1
             if metric == "guide_recommendation":
                 recommended_cards.setdefault(cohort, set()).add(card)
                 if not resolved:
-                    unresolved = entry["unresolved_identity"]
-                    entry["unresolved_identity"] = (
+                    unresolved = summary_entry["unresolved_identity"]
+                    summary_entry["unresolved_identity"] = (
                         unresolved if type(unresolved) is int else 0
                     ) + 1
     if sorted(parts) != [1, 2]:
@@ -662,7 +835,7 @@ def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object
     return summary
 
 
-def _oracle_catalog(store: StudioStore) -> dict[str, tuple[str, str, str]] | None:
+def _oracle_catalog(store: StudioStore) -> dict[str, tuple[str, str, str, str]] | None:
     """Name -> (oracle_text, commander legality, oracle_id) from the catalog.
 
     None when the store carries no catalog: deck validation then stays
@@ -677,18 +850,39 @@ def _oracle_catalog(store: StudioStore) -> dict[str, tuple[str, str, str]] | Non
     if len(rows) < 1000:
         # A partial catalog cannot attest legality; stay name-based.
         return None
-    catalog: dict[str, tuple[str, str, str]] = {}
+    catalog: dict[str, tuple[str, str, str, str]] = {}
+    fronts: dict[str, set[str]] = {}
     for name, oracle_text, legality, oracle_id in rows:
         if isinstance(name, str):
+            identity = oracle_id.lower() if isinstance(oracle_id, str) else ""
             catalog[name] = (
                 oracle_text if isinstance(oracle_text, str) else "",
                 legality if isinstance(legality, str) else "",
-                oracle_id if isinstance(oracle_id, str) else "",
+                identity,
+                name,
             )
-            front = name.split(" // ")[0]
-            # A front-face alias may attest legality but never carries an
-            # Oracle identity: another card can share the front name.
-            catalog.setdefault(front, (catalog[name][0], catalog[name][1], ""))
+            fronts.setdefault(name.split(" // ")[0], set()).add(name)
+    for front, full_names in fronts.items():
+        if front in catalog:
+            continue
+        if len(full_names) == 1:
+            # Unique front face: alias carries the one identity.
+            catalog[front] = catalog[next(iter(full_names))]
+        else:
+            # Ambiguous front face: legality may attest, identity may not.
+            sample = catalog[sorted(full_names)[0]]
+            catalog[front] = (sample[0], sample[1], "", front)
+    # Spelling-insensitive aliases (case/punctuation variants) so a
+    # respelled name still attests against the same identity. An alias
+    # shared by two identities becomes explicitly ambiguous instead of
+    # silently binding to whichever card was inserted first.
+    for name, entry in list(catalog.items()):
+        alias = _normalized_name(name)
+        existing = catalog.get(alias)
+        if existing is None:
+            catalog[alias] = entry
+        elif existing[3] != entry[3] or existing[2] != entry[2]:
+            catalog[alias] = (existing[0], existing[1], "", alias)
     return catalog or None
 
 
@@ -751,7 +945,7 @@ def import_tam_evidence_datasets(
     )
 
     curated_payload = _load(folder, "tam_curated_references.json")
-    curated_counts: dict[str, int] = {}
+    curated_counts: dict[str, object] = {}
     if curated_payload is not None:
         carried.update(f"tam:curated_bracket:{label}" for label in ("1", "2", "3", "4", "5"))
         carried.add("tam:topdeck_tournament")
@@ -773,7 +967,7 @@ def import_tam_evidence_datasets(
     if any(folder.glob("tam_guide_evidence_*.json")):
         # A guide source that vanished from the dataset is replaced too.
         carried_prefixes.append("tam:guide:")
-    cohorts_summary.update(_guide_rows(folder, rows))
+    cohorts_summary.update(_guide_rows(folder, rows, catalog))
     for cohort in sorted(carried):
         if cohort not in cohorts_summary and (
             cohort.startswith("tam:archidekt_bracket:")
@@ -799,7 +993,8 @@ def import_tam_evidence_datasets(
             elif cohort.startswith("tam:guide:"):
                 entry["classification"] = (
                     "attributed guide relations, 4-player-table evidence; "
-                    "not large-pod suitability, no deck denominator"
+                    "not large-pod suitability, no deck denominator; "
+                    + ("oracle-attested" if catalog is not None else "oracle-unattested")
                 )
 
     if not carried and not carried_prefixes:
@@ -858,11 +1053,11 @@ def import_tam_evidence_datasets(
             )
             # Store the resolved Oracle identity even when the card is not
             # owned (card_id stays NULL): known identity is not unknown.
-            stored_oracle_id = oracle_id or None
+            stored_oracle_id = oracle_id.lower() if oracle_id else None
             if stored_oracle_id is None and oracle_id is None and catalog is not None:
-                entry = catalog.get(card)
+                entry = _catalog_entry(catalog, card)
                 if entry is not None and entry[2]:
-                    stored_oracle_id = entry[2]
+                    stored_oracle_id = entry[2].lower()
             db.execute(
                 "INSERT INTO observation(card_id, card_name, metric, cohort, value, "
                 "numerator, denominator, data_class, url, snapshot, source_id, "
