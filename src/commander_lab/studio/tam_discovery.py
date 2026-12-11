@@ -347,9 +347,15 @@ def _strip_reminder(text: str) -> str:
     return text
 
 
+# Amplification proves no colour alone, whoever receives the extra
+# mana: Heartbeat of Spring is symmetric ("that player adds ..."),
+# Glittering Frost pays the enchanted land's controller, Mana
+# Reflection doubles the owner's tap. All stay amplification, never
+# owner fixing evidence.
 _AMPLIFICATION = re.compile(
-    r"\badd an additional\b|\b(?:twice|three times) as much\b[^.]*\bmana\b"
-    r"|\badditional mana\b",
+    r"\badds? an additional\b|\b(?:twice|three times) as much\b[^.]*\bmana\b"
+    r"|\badditional mana\b"
+    r"|\badds? one mana of any type that (?:land|permanent) produced\b",
     re.I,
 )
 # Single basic-land-type change: Urborg, Tomb of Yawgmoth ("Each land
@@ -529,7 +535,21 @@ def _mana_modes(
                 # Alpine Moon grants the ability to opponents' lands:
                 # that is no fixing evidence for the owner.
                 continue
-            gain_text = gain.casefold()
+            # Colours come from the first gain sentence only: a
+            # follow-up "instead add ..." clause is conditional
+            # production, never part of the base mode (Gemstone
+            # Caverns adds {C}, and one mana of any color only with a
+            # luck counter; River of Tears adds {U}, {B} only after a
+            # land drop). Reminder text produces nothing.
+            gain_rules = _strip_reminder(gain)
+            if gain_rules.count("(") > gain_rules.count(")"):
+                # The line parser strips outer parentheses, which can
+                # leave a reminder unclosed (Deranged Assistant's
+                # "(Activate only as an instant. ...)"); reminder text
+                # is never a condition.
+                gain_rules = gain_rules.split("(", 1)[0]
+            first_sentence = gain_rules.split(".", 1)[0]
+            gain_text = first_sentence.casefold()
             board_bound = bool(
                 re.search(
                     r"any (?:one )?color (?:among|that)\b|for each color among|"
@@ -544,7 +564,9 @@ def _mana_modes(
                 # commander, never proven WUBRG from the text alone.
                 colors = []
                 chosen = False
-            elif "any combination of colors" in gain_text or _ANY_COLOR.search("Add " + gain):
+            elif "any combination of colors" in gain_text or _ANY_COLOR.search(
+                "Add " + first_sentence
+            ):
                 colors = list(_COLORS)
                 chosen = False
             elif "chosen color" in gain_text:
@@ -558,14 +580,31 @@ def _mana_modes(
                 colors = list(_COLORS)
                 chosen = False
             else:
-                colors = [c for c in _COLORS if "{" + c + "}" in gain]
+                colors = [c for c in _COLORS if "{" + c + "}" in first_sentence]
                 chosen = False
-            restriction_match = _MANA_RESTRICTION.search(gain)
+            restriction_match = _MANA_RESTRICTION.search(gain_rules)
             restriction = (
-                _restriction_target(gain[restriction_match.start() :])
+                _restriction_target(gain_rules[restriction_match.start() :])
                 if restriction_match
                 else None
             )
+            instead = re.search(r"\binstead add ([^.]+)", gain_rules, re.I) or re.search(
+                r"\badd ([^.]*?) instead\b", gain_rules, re.I
+            )
+            if instead and not granted:
+                # Conditional replacement production (Gemstone Caverns'
+                # luck counter, River of Tears' land drop): visible as
+                # its own conditional mode, never merged into the base
+                # mode's proven colours.
+                instead_text = instead.group(1)
+                instead_colors = (
+                    list(_COLORS)
+                    if "any color" in instead_text.casefold()
+                    or "any combination of colors" in instead_text.casefold()
+                    else [c for c in _COLORS if "{" + c + "}" in instead_text]
+                )
+                if instead_colors:
+                    add("conditional", instead_colors, name, restriction)
             if not colors and not board_bound:
                 # Colourless mana pays no coloured symbol, but it is
                 # real production and stays visible with its literal
@@ -574,7 +613,7 @@ def _mana_modes(
                 # colours), never own production.
                 if granted:
                     add("granted", [], name, restriction)
-                elif "{C}" in gain:
+                elif "{C}" in first_sentence:
                     # The literal amount is only what the first gain
                     # sentence produces: reminder text ("({C} represents
                     # colorless mana.)", Corrupted Crossroads) and
@@ -584,23 +623,14 @@ def _mana_modes(
                     # (Cloudpost), and an "Activate only ..." clause
                     # makes the production conditional (Temple of the
                     # False God), never plain colourless.
-                    gain_rules = _strip_reminder(gain)
-                    if gain_rules.count("(") > gain_rules.count(")"):
-                        # The line parser strips outer parentheses, which
-                        # can leave a reminder unclosed (Deranged
-                        # Assistant's "(Activate only as an instant.
-                        # ...)"); reminder text is never a condition.
-                        gain_rules = gain_rules.split("(", 1)[0]
-                    first_sentence = gain_rules.split(".", 1)[0]
-                    if "{C}" in first_sentence:
-                        variable = "for each" in first_sentence.casefold()
-                        amount = None if variable else first_sentence.count("{C}")
-                        mode_kind: decision.ModeKind = (
-                            "conditional"
-                            if _CONDITION.search(gain_rules) or _CONDITION.search(cost)
-                            else "colorless"
-                        )
-                        add(mode_kind, [], name, restriction, amount=amount)
+                    variable = "for each" in first_sentence.casefold()
+                    amount = None if variable else first_sentence.count("{C}")
+                    mode_kind: decision.ModeKind = (
+                        "conditional"
+                        if _CONDITION.search(gain_rules) or _CONDITION.search(cost)
+                        else "colorless"
+                    )
+                    add(mode_kind, [], name, restriction, amount=amount)
                 continue
             if granted:
                 # Granted to other permanents (Cryptolith Rite, Joiner
@@ -610,7 +640,7 @@ def _mana_modes(
                 add("granted", [] if board_bound else colors, name, restriction)
             elif board_bound:
                 add("conditional", [], name, restriction)
-            elif _CONDITION.search(gain) or _CONDITION.search(cost):
+            elif _CONDITION.search(gain_rules) or _CONDITION.search(cost):
                 add("conditional", colors, name, restriction)
             elif chosen:
                 add("chosen_on_entry", colors, name, restriction)

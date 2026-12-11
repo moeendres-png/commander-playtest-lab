@@ -726,3 +726,69 @@ def test_colourless_amount_counts_only_the_gain_sentence() -> None:
         "You may spend mana as though it were mana of any color.\n{T}: Add {C}{C}{C}{C}{C}.",
     )
     assert orrery[1]["kind"] == "colorless" and orrery[1]["amount"] == 5
+
+
+def test_gemstone_caverns_colour_mode_needs_the_luck_counter() -> None:
+    # Delta review 7631098232: base production is colourless; the
+    # any-colour replacement needs the luck counter, so WUBRG is
+    # conditional, never proven.
+    modes = _modes(
+        "Gemstone Caverns",
+        "Legendary Land",
+        "If this card is in your opening hand and you're not the "
+        "starting player, you may begin the game with Gemstone Caverns "
+        "on the battlefield with a luck counter on it. If you do, exile "
+        "a card from your hand.\n"
+        "{T}: Add {C}. If Gemstone Caverns has a luck counter on it, "
+        "instead add one mana of any color.",
+    )
+    assert [(mode["kind"], mode["colors"]) for mode in modes] == [
+        ("conditional", WUBRG),
+        ("colorless", []),
+    ]
+    assert modes[1]["amount"] == 1
+    cast, activation = mana_purposes(modes=modes)
+    assert cast == activation == {"status": "conditional", "colors": WUBRG}
+
+
+def test_amplification_recipient_is_no_owner_fixing() -> None:
+    # Delta review 7631098232: Heartbeat of Spring pays whichever
+    # player tapped the land (symmetric), Glittering Frost pays the
+    # enchanted land's controller. Both amplify; neither proves a
+    # colour for the owner.
+    for name, kind, text in (
+        (
+            "Heartbeat of Spring",
+            "Enchantment",
+            "Whenever a player taps a land for mana, that player adds "
+            "one mana of any type that land produced.",
+        ),
+        (
+            "Glittering Frost",
+            "Snow Enchantment — Aura",
+            "Enchant land\nEnchanted land is snow.\n"
+            "Whenever enchanted land is tapped for mana, its controller "
+            "adds an additional one mana of any color.",
+        ),
+    ):
+        modes = _modes(name, kind, text)
+        assert [(mode["kind"], mode["colors"]) for mode in modes] == [("amplification", [])]
+        cast, activation = mana_purposes(modes=modes)
+        assert cast == activation == {"status": "unknown", "colors": []}
+
+
+def test_springleaf_parade_grants_to_own_tokens() -> None:
+    # Delta review 7631098232: the quoted ability is granted to the
+    # owner's creature tokens, so it is board-dependent granted
+    # fixing, never the enchantment's own proven production.
+    modes = _modes(
+        "Springleaf Parade",
+        "Enchantment",
+        "When this enchantment enters, create X 1/1 colorless "
+        "Shapeshifter creature tokens with changeling. (They're every "
+        "creature type.)\n"
+        'Creature tokens you control have "{T}: Add one mana of any color."',
+    )
+    assert [(mode["kind"], mode["colors"]) for mode in modes] == [("granted", WUBRG)]
+    cast, activation = mana_purposes(modes=modes)
+    assert cast == activation == {"status": "conditional", "colors": WUBRG}
