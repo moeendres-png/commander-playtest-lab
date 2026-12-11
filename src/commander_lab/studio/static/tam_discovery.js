@@ -72,9 +72,13 @@ const StudioTamDiscovery = (() => {
       h("optgroup", {label: copy("Card roles", "Kartenrollen")},
         ...Object.entries(roles).map(([value, [en, de]]) => h("option", {value}, copy(en, de)))));
     const owned = h("input", {type: "checkbox"});
-    const sort = h("select", {"aria-label": copy("Name order", "Namenssortierung")},
+    const sort = h("select", {"aria-label": copy("Result order", "Treffersortierung")},
       h("option", {value: "name_asc"}, copy("Name (A–Z)", "Name (A–Z)")),
-      h("option", {value: "name_desc"}, copy("Name (Z–A)", "Name (Z–A)")));
+      h("option", {value: "name_desc"}, copy("Name (Z–A)", "Name (Z–A)")),
+      h("option", {value: "guide_first"}, copy("Guide recommendations first", "Guide-Empfehlungen zuerst")));
+    const orderNote = h("p", {class: "muted", hidden: true}, copy(
+      "Explicit guide recommendations first, then by name. Verified deck cohorts for Brackets 3, 4 and 5 are not available for this order.",
+      "Zuerst ausdrückliche Guide-Empfehlungen, danach nach Name. Für diese Sortierung sind keine geprüften Deckdaten für Bracket 3, 4 oder 5 hinterlegt."));
     const phrase = h("input", {type: "search", maxLength: 120,
       id: "tam-discovery-query",
       placeholder: copy("Card name or Oracle words", "Kartenname oder Oracle-Text")});
@@ -124,7 +128,7 @@ const StudioTamDiscovery = (() => {
           h("div", {class: "tam-results-toolbar"},
             h("h3", {}, copy("Cards", "Karten")),
             h("div", {class: "tam-pager", role: "group", "aria-label": copy("Result pages", "Ergebnisseiten")}, prev, next)),
-          status, resultsPane, clear),
+          status, orderNote, resultsPane, clear),
         inspector),
       h("div", {class: "tam-picker-footer"}, tips, h("p", {class: "muted"}, copy(
         "Opponent wording is not measured 6–8-player performance.",
@@ -169,7 +173,7 @@ const StudioTamDiscovery = (() => {
       prev.disabled = next.disabled = true;
       emptySelection();
       results.replaceChildren();
-      clear.hidden = true;
+      clear.hidden = orderNote.hidden = true;
       // Retire stale action anchors before the shortlist restores focus.
       selectionChanged();
       status.textContent = copy("The variant changed. Reopen the card picker.",
@@ -281,7 +285,7 @@ const StudioTamDiscovery = (() => {
       emptySelection();
       results.replaceChildren();
       resultsPane.scrollTop = 0;
-      clear.hidden = true;
+      clear.hidden = orderNote.hidden = true;
       selectionChanged();
       if (!before || !live()) {
         status.textContent = unavailable();
@@ -293,6 +297,7 @@ const StudioTamDiscovery = (() => {
         if (!current(before, request)) return;
         page = offset;
         nextOffset = answer.next_offset;
+        orderNote.hidden = requested.sort !== "guide_first" || answer.evidence_order !== "attributed_guide_only";
         if (offset === 0) showTips(answer.tips);
         if (answer.rows.length) {
           status.textContent = copy(`${answer.rows.length} cards on this page.`, `${answer.rows.length} Karten auf dieser Seite.`);
