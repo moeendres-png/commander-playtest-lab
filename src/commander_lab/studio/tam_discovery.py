@@ -317,6 +317,14 @@ _CAST_SUBSTITUTION = re.compile(
     r"spend mana as though it were mana of any color to cast (?P<what>[^.]+) spells",
     re.I,
 )
+_ANY_SUBSTITUTION = re.compile(
+    r"spend mana as though it were mana of any color\.?\s*$", re.I | re.M
+)
+_TYPE_CHANGE = re.compile(r"\bare every basic land type\b", re.I)
+_COLOR_CHANGE = re.compile(r"\b(?:is|are) all colors\b", re.I)
+_AMPLIFICATION = re.compile(
+    r"\badd an additional\b|\btwice as much\b[^.]*\bmana\b|\badditional mana\b", re.I
+)
 _CONDITION = re.compile(
     r"\bactivate (?:this ability )?only (?:if|as|during)\b|\bonly if you control\b",
     re.I,
@@ -362,7 +370,22 @@ def _mana_modes(
         for subtype in subtypes:
             if subtype in _BASIC_LAND_COLORS and "Land" in kind.split("—")[0].split():
                 add("free", [_BASIC_LAND_COLORS[subtype]], name)
+        if _TYPE_CHANGE.search(printed):
+            # Dryad of the Ilysian Grove / Leyline of the Guildpact:
+            # lands gain every basic land type, so each land can tap
+            # for any colour -- board-dependent, not own production.
+            add("type_change", list(_COLORS), name)
+        if _COLOR_CHANGE.search(printed):
+            # Leyline of the Guildpact: permanents become all colours
+            # (matters for colour-counting sources); produces nothing.
+            add("color_change", [], name)
+        if _AMPLIFICATION.search(printed):
+            add("amplification", [], name)
         substitution = _CAST_SUBSTITUTION.search(printed)
+        if not substitution and _ANY_SUBSTITUTION.search(printed):
+            # Chromatic Orrery: unrestricted payment substitution,
+            # separate from its colourless production.
+            add("substitution", list(_COLORS), name, None)
         if substitution:
             # Casting substitution (Oath of Nissa) is not mana production
             # and keeps its exact target spell class.
@@ -448,9 +471,15 @@ def _mana_modes(
             )
             if not colors and not board_bound:
                 continue  # colourless mana pays no coloured symbol
-            if board_bound:
+            if granted:
+                # Granted to other permanents (Cryptolith Rite, Joiner
+                # Adept, Wrenn and Realmbreaker, Jiang Yanggu, Chromatic
+                # Lantern, The World Tree above six lands): never this
+                # card's own production, board-dependent by definition.
+                add("granted", [] if board_bound else colors, name, restriction)
+            elif board_bound:
                 add("conditional", [], name, restriction)
-            elif granted or _CONDITION.search(gain) or _CONDITION.search(cost):
+            elif _CONDITION.search(gain) or _CONDITION.search(cost):
                 add("conditional", colors, name, restriction)
             elif chosen:
                 add("chosen_on_entry", colors, name, restriction)

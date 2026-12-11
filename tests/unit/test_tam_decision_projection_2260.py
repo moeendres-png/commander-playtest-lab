@@ -61,9 +61,7 @@ def test_granted_mana_ability_is_not_own_production() -> None:
         ),
     ):
         modes = _modes(name, kind, text)
-        assert modes == [
-            {"kind": "conditional", "colors": WUBRG, "restriction": None, "face": name}
-        ]
+        assert modes == [{"kind": "granted", "colors": WUBRG, "restriction": None, "face": name}]
         cast, activation = mana_purposes(modes=modes)
         assert cast == {"status": "conditional", "colors": WUBRG}
         assert activation == cast
@@ -375,3 +373,105 @@ def test_guide_coverage_canonical_name_without_oracle_id_is_unresolved() -> None
     assert coverage["resolved_identities"] == 3
     assert coverage["unresolved_names"] == 1
     assert coverage["in_finder_pack"] == 1
+
+
+def test_granted_abilities_wrenn_and_jiang_are_not_own_production() -> None:
+    # Review 7630114582: granted abilities stay their own kind.
+    for name, kind, text in (
+        (
+            "Wrenn and Realmbreaker",
+            "Legendary Planeswalker — Wrenn",
+            'Lands you control have "{T}: Add one mana of any color."\n'
+            "+1: Up to one target land you control becomes a 3/3 Elemental "
+            "creature with vigilance, hexproof, and haste until your next "
+            "turn. It's still a land.",
+        ),
+        (
+            "Jiang Yanggu, Wildcrafter",
+            "Legendary Planeswalker — Yanggu",
+            "Each creature you control with a +1/+1 counter on it has "
+            '"{T}: Add one mana of any color."\n'
+            "\u22121: Put a +1/+1 counter on target creature.",
+        ),
+    ):
+        modes = _modes(name, kind, text)
+        assert [mode["kind"] for mode in modes] == ["granted"]
+        cast, activation = mana_purposes(modes=modes)
+        assert cast == activation == {"status": "conditional", "colors": WUBRG}
+
+
+def test_world_tree_own_green_proven_granted_fixing_conditional() -> None:
+    modes = _modes(
+        "The World Tree",
+        "Land",
+        "This land enters tapped.\n{T}: Add {G}.\n"
+        "As long as you control six or more lands, lands you control have "
+        '"{T}: Add one mana of any color."',
+    )
+    assert [(mode["kind"], mode["colors"]) for mode in modes] == [
+        ("free", ["G"]),
+        ("granted", WUBRG),
+    ]
+    cast, activation = mana_purposes(modes=modes)
+    # Only the printed green is proven; the six-land fixing is granted
+    # and board-dependent, never proven WUBRG.
+    assert cast == activation == {"status": "proven", "colors": ["G"]}
+
+
+def test_chromatic_lantern_own_production_plus_granted() -> None:
+    modes = _modes(
+        "Chromatic Lantern",
+        "Artifact",
+        'Lands you control have "{T}: Add one mana of any color."\n{T}: Add one mana of any color.',
+    )
+    assert [mode["kind"] for mode in modes] == ["granted", "free"]
+    cast, activation = mana_purposes(modes=modes)
+    assert cast == activation == {"status": "proven", "colors": WUBRG}
+
+
+def test_type_and_color_change_are_separate_kinds() -> None:
+    dryad = _modes(
+        "Dryad of the Ilysian Grove",
+        "Enchantment Creature — Nymph Dryad",
+        "You may play an additional land on each of your turns.\n"
+        "Lands you control are every basic land type in addition to "
+        "their other types.",
+    )
+    assert [(mode["kind"], mode["colors"]) for mode in dryad] == [("type_change", WUBRG)]
+    cast, activation = mana_purposes(modes=dryad)
+    assert cast == activation == {"status": "conditional", "colors": WUBRG}
+    leyline = _modes(
+        "Leyline of the Guildpact",
+        "Enchantment",
+        "Each nonland permanent you control is all colors.\n"
+        "Lands you control are every basic land type in addition to "
+        "their other types.",
+    )
+    assert [mode["kind"] for mode in leyline] == ["type_change", "color_change"]
+    assert leyline[1]["colors"] == []
+    cast, activation = mana_purposes(modes=leyline)
+    assert cast == activation == {"status": "conditional", "colors": WUBRG}
+
+
+def test_chromatic_orrery_unrestricted_substitution_not_production() -> None:
+    modes = _modes(
+        "Chromatic Orrery",
+        "Legendary Artifact",
+        "You may spend mana as though it were mana of any color.\n{T}: Add {C}{C}{C}{C}{C}.",
+    )
+    assert [(mode["kind"], mode["restriction"]) for mode in modes] == [("substitution", None)]
+    cast, activation = mana_purposes(modes=modes)
+    # Converts existing mana only: conditional for both purposes,
+    # never proven and never cast-only.
+    assert cast == activation == {"status": "conditional", "colors": WUBRG}
+
+
+def test_amplification_proves_no_colour_alone() -> None:
+    modes = _modes(
+        "Mana Reflection",
+        "Enchantment",
+        "If you tap a permanent for mana, it produces twice as much of that mana instead.",
+    )
+    assert [(mode["kind"], mode["colors"]) for mode in modes] == [("amplification", [])]
+    cast, activation = mana_purposes(modes=modes)
+    assert cast == activation == {"status": "unknown", "colors": []}

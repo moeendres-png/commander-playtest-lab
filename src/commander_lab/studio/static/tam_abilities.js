@@ -101,7 +101,8 @@ const StudioTamDecision = (() => {
       activationPurpose: purpose(dec.tam_activation),
       manaModes: arr(dec.mana_modes).filter(v => v && typeof v === "object" &&
         ["free", "paid", "conditional", "chosen_on_entry", "cast_only", "restricted",
-          "substitution"].includes(v.kind)).map(v => ({
+          "substitution", "granted", "type_change", "color_change",
+          "amplification"].includes(v.kind)).map(v => ({
           kind: v.kind,
           colors: arr(v.colors).filter(c => "WUBRG".includes(c)),
           restriction: ["planeswalker", "legendary", "other_spell"].includes(v.restriction)
@@ -261,7 +262,14 @@ const StudioTamDecision = (() => {
                 ? copy("legendary spells only", "nur legendäre Zauber")
                 : mode.restriction === "other_spell"
                   ? copy("other spells only", "nur andere Zauber") : "";
-            return [mode.kind, mode.colors.join("") || copy("colours board-bound", "Farben boardabhängig"),
+            const kindLabel = {
+              granted: copy("granted to other permanents", "an andere Permanents verliehen"),
+              type_change: copy("lands gain every basic land type", "Länder erhalten jeden Standardlandtyp"),
+              color_change: copy("permanents become all colours", "Permanents werden alle Farben"),
+              amplification: copy("amplifies mana", "verstärkt Mana"),
+              substitution: copy("payment substitution", "Zahlungsersetzung"),
+            }[mode.kind] || mode.kind;
+            return [kindLabel, mode.colors.join("") || copy("colours board-bound", "Farben boardabhängig"),
               restriction, mode.face].filter(Boolean).join(" · ");
           }).join(" | ")) : null,
         card.walkerFunctions.length ? h("p", {class: "tam-dc-sub"},
