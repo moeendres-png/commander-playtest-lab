@@ -10,7 +10,10 @@ import pytest
 
 from commander_lab.studio import StudioStore, tam_finder_evidence
 from commander_lab.studio.store import DataClass
-from commander_lab.studio.tam_evidence_import import import_tam_evidence_datasets
+from commander_lab.studio.tam_evidence_import import (
+    _deck_fingerprint,
+    import_tam_evidence_datasets,
+)
 from commander_lab.studio.tam_import import TAM_COMMANDER_NAME
 
 REPO_DATA = Path(__file__).resolve().parents[2] / "data" / "research" / "tam_evidence_20261211"
@@ -789,13 +792,64 @@ def test_singleton_bypass_without_catalog_is_rejected(tmp_path: Path) -> None:
                     {"name": "Forest", "quantity": 97},
                 ],
             },
+            # Bare face + single-slash full name, with no "//" spelling
+            # anywhere in the list: still one card x2, not a bypass.
+            {
+                **base,
+                "id": 55,
+                "cards": [
+                    {"name": TAM_COMMANDER_NAME, "quantity": 1},
+                    {"name": "Fire", "quantity": 1},
+                    {"name": "Fire/Ice", "quantity": 1},
+                    {"name": "Forest", "quantity": 97},
+                ],
+            },
+            # The single-slash spelling alone stays valid (kept distinct
+            # from deck 53, whose list it would otherwise duplicate).
+            {
+                **base,
+                "id": 56,
+                "cards": [
+                    {"name": TAM_COMMANDER_NAME, "quantity": 1},
+                    {"name": "Fire / Ice", "quantity": 1},
+                    {"name": "Synthetic Walker", "quantity": 1},
+                    {"name": "Forest", "quantity": 97},
+                ],
+            },
         ]
         _write(folder, "tam_archidekt_decks_1.json", payload)
         result = import_tam_evidence_datasets(store, folder)
-        assert result["archidekt"]["valid_unique"] == 2
-        assert result["archidekt"]["rejected_invalid"] == 2
+        assert result["archidekt"]["valid_unique"] == 3
+        assert result["archidekt"]["rejected_invalid"] == 3
     finally:
         store.close()
+
+
+def test_fingerprint_single_slash_spelling_matches_double_slash() -> None:
+    # The same list respelled with a single slash must hash identically,
+    # and a bare face beside the single-slash full name aggregates into
+    # the same bucket the singleton check sees (one card x2).
+    def deck(split_name: str) -> list[dict[str, object]]:
+        return [
+            {"name": TAM_COMMANDER_NAME, "quantity": 1},
+            {"name": split_name, "quantity": 1},
+            {"name": "Forest", "quantity": 98},
+        ]
+
+    assert _deck_fingerprint(deck("Fire/Ice")) == _deck_fingerprint(deck("Fire // Ice"))
+    assert _deck_fingerprint(deck("Fire / Ice")) == _deck_fingerprint(deck("Fire // Ice"))
+    bypass = [
+        {"name": TAM_COMMANDER_NAME, "quantity": 1},
+        {"name": "Fire", "quantity": 1},
+        {"name": "Fire/Ice", "quantity": 1},
+        {"name": "Forest", "quantity": 97},
+    ]
+    doubled = [
+        {"name": TAM_COMMANDER_NAME, "quantity": 1},
+        {"name": "Fire // Ice", "quantity": 2},
+        {"name": "Forest", "quantity": 97},
+    ]
+    assert _deck_fingerprint(bypass) == _deck_fingerprint(doubled)
 
 
 def test_guide_uppercase_uuid_attests_and_stores_lowercase(tmp_path: Path) -> None:

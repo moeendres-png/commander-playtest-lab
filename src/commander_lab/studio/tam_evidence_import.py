@@ -194,8 +194,10 @@ def _name_keys(names: list[str]) -> dict[str, str] | None:
     """Map each raw name to its aggregation key, front/back faces included.
 
     A bare front-face name ("Fire") aggregates with the full split name
-    ("Fire // Ice") when both appear in the same list: decklists name
-    split/double-faced cards by their front face. Back-face names never
+    ("Fire // Ice", also spelled "Fire/Ice" or "Fire / Ice") when both
+    appear in the same list: decklists name split/double-faced cards by
+    their front face, and the single-slash spelling is the same full name,
+    not a different card. Back-face names never
     fold -- a back face can also be an independent card ("Secret
     Rendezvous" beside "Joined Researchers // Secret Rendezvous" is two
     cards, verified in the captured Archidekt lists). A bare front face
@@ -204,13 +206,17 @@ def _name_keys(names: list[str]) -> dict[str, str] | None:
     """
     full_by_face: dict[str, set[str]] = {}
     for name in names:
-        parts = [part.strip() for part in re.split(r"\s*//\s*", name.strip()) if part.strip()]
+        # Any slash run separates faces: "Fire // Ice", "Fire/Ice" and
+        # "Fire / Ice" are one full name. Splitting only on "//" left the
+        # single-slash spelling unrecognized, so "Fire" beside "Fire/Ice"
+        # (no "//" form in the list) bypassed the singleton check.
+        parts = [part.strip() for part in re.split(r"\s*/+\s*", name.strip()) if part.strip()]
         if len(parts) > 1:
             full_by_face.setdefault(_normalized_name(parts[0]), set()).add(_normalized_name(name))
     keys: dict[str, str] = {}
     for name in names:
         normalized = _normalized_name(name)
-        if "//" in name:
+        if "/" in name:
             keys[name] = normalized
             continue
         candidates = full_by_face.get(normalized, set())
@@ -281,7 +287,7 @@ def _validated_deck_cards(
         else:
             key = name_keys[name]
             # Prefer the full split spelling as the display name.
-            if key not in display or "//" in name:
+            if key not in display or "/" in name:
                 display[key] = name.strip()
         counts[key] += quantity
     if sum(counts.values()) != expected_total:
