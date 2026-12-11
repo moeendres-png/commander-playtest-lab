@@ -92,6 +92,25 @@ def test_workspace_shortcuts_read_only_with_honest_empty_and_stale_states() -> N
           ui.open();
           await flush();
           request("planeswalkers","all",false);
+          const order = nodes(n=>n.tag==="select" && n.props["aria-label"]==="Result order")[0];
+          assert.ok(order);
+          assert.equal(calls.at(-1).sort,"name_asc");
+          assert.ok(order.children.some(n=>n.props.value==="guide_first"));
+          const ordering = nodes(n=>n.tag==="p" && n.children.some(
+            t=>typeof t==="string" && t.includes("Brackets 3, 4 and 5")))[0];
+          assert.ok(ordering);
+          assert.equal(ordering.hidden,true);
+          answer={...answer,evidence_order:"attributed_guide_only"};
+          order.value="guide_first";
+          order.handlers.change();
+          await flush();
+          assert.equal(calls.at(-1).sort,"guide_first");
+          assert.equal(ordering.hidden,false);
+          order.value="name_asc";
+          order.handlers.change();
+          await flush();
+          assert.equal(calls.at(-1).sort,"name_asc");
+          assert.equal(ordering.hidden,true);
           const guide=press("Walker picks");
           await flush();
           request("planeswalkers","guide",false);
@@ -142,6 +161,11 @@ def test_workspace_shortcuts_read_only_with_honest_empty_and_stale_states() -> N
           assert.equal(hasText(sourceLink,"Synthetic Guide · Source date: 2026-12-10"),true);
           assert.match(sourceLink.props.title,/otherwise, the date the source was checked/);
           assert.equal(hasText(inspector,"null"),false);
+          answer={...answer,evidence_order:"attributed_guide_only"};
+          order.value="guide_first";
+          order.handlers.change();
+          await flush();
+          assert.equal(ordering.hidden,false);
           const trigger=press(fixture.name);
           assert.equal(calls.at(-1).oracle_id,fixture.oracle_id);
           assert.equal(trigger.props["aria-current"],"true");
@@ -150,6 +174,7 @@ def test_workspace_shortcuts_read_only_with_honest_empty_and_stale_states() -> N
           resolve({...fixture,oracle_text:"STALE SENTINEL",facts:[],inclusion:[]});
           await flush();
           assert.equal(trigger.props["aria-current"],undefined);
+          assert.equal(ordering.hidden,true,"A stale branch must not display the old ordering note");
           assert.equal(hasText(ui.panel,"STALE SENTINEL"),false);
           assert.equal(document.activeElement.props.id,"tam-discovery-query");
           assert.equal(hasText(ui.panel,"The variant changed. Reopen the card picker."),true);
@@ -160,7 +185,7 @@ def test_workspace_shortcuts_read_only_with_honest_empty_and_stale_states() -> N
           await flush();
           assert.equal(hasText(ui.panel,"Card unavailable for this variant."),true);
           console.log(JSON.stringify([
-            "quick filters","empty recovery","guide and no-guide details","stale and wrong card rejection",
+            "quick filters","guide sort opt-in and bracket disclosure","empty recovery","guide and no-guide details","stale and wrong card rejection",
           ]));
         })().catch(error=>{console.error(error);process.exitCode=1;});
     """
@@ -174,6 +199,7 @@ def test_workspace_shortcuts_read_only_with_honest_empty_and_stale_states() -> N
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == [
         "quick filters",
+        "guide sort opt-in and bracket disclosure",
         "empty recovery",
         "guide and no-guide details",
         "stale and wrong card rejection",

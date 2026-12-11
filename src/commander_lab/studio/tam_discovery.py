@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Literal, NotRequired, TypedDict
 from urllib.parse import urlsplit
 
+from . import tam_evidence_order as priority
 from . import tam_finder_evidence as evidence
 from .tam_import import OBSERVED_THEME_DATA_CLASS
 from .tam_shortlist import VariantView as Scope
@@ -47,7 +48,7 @@ _ROLES: tuple[Role, ...] = (
     "counters",
     "finisher",
 )
-Sort = Literal["name_asc", "name_desc"]
+Sort = Literal["name_asc", "name_desc", "guide_first"]
 Ownership = Literal["owned", "not_owned", "unknown"]
 Relationship = Literal["recommended_for_role", "discussed", "listed_in_example"]
 PAGE_SIZE = 20
@@ -118,6 +119,7 @@ class GuideNote:
     pick_roles: tuple[Role, ...] = ()
     why_en: str = ""
     why_de: str = ""
+    order_observations: tuple[priority.GuideObservation, ...] = ()
 
 
 class GuideRecommendation(TypedDict):
@@ -184,6 +186,7 @@ class Listing(TypedDict):
     next_offset: int | None
     limited: bool
     tips: NotRequired[list[GuideTip]]
+    evidence_order: NotRequired[Literal["attributed_guide_only"]]
 
 
 class Detail(CardSummary):
@@ -394,6 +397,40 @@ def _basis(row: tuple[object, ...], guides: GuideIndex) -> tuple[CardSummary, st
     return summary, printed
 
 
+def _guide_priority_ids(
+    tam_id: str, records: Sequence[GuideNote], guides: GuideIndex
+) -> tuple[str, ...]:
+    # Only recommendations actually shown in this view can promote a row. Do not
+    # infer bracket prevalence from an author's example lists, cohort names, or
+    # filtered EDHREC views. Current stores do not prove exact list revision/rights.
+    eligible = {
+        key
+        for key, notes in guides.items()
+        if any(note["recommendation"] is not None for note in notes)
+    }
+    projected = priority.project(
+        tam_oracle_id=tam_id,
+        known_card_ids=(oracle_id for oracle_id, _ in eligible),
+        cohorts=(),
+        guide_notes=(
+            observation
+            for record in records[:MAX_GUIDES]
+            if (record.oracle_id, record.name) in eligible
+            for observation in record.order_observations
+            if observation.oracle_id == record.oracle_id
+        ),
+    )
+    return tuple(
+        sorted(
+            {
+                oracle_id
+                for oracle_id, _ in eligible
+                if projected.for_card(oracle_id).positive_guide_notes
+            }
+        )
+    )
+
+
 def _listing(
     db: sqlite3.Connection,
     group: Group,
@@ -404,6 +441,7 @@ def _listing(
     sort: Sort,
     guides: GuideIndex,
     tam_id: str,
+    guide_priority_ids: tuple[str, ...],
 ) -> Listing:
     ids = tuple(dict.fromkeys(key[0] for key in guides))
     marks = ",".join("?" for _ in ids) or "NULL"
@@ -443,17 +481,18 @@ def _listing(
     examined = 0
     accepted = 0
     limited = False
+    priority_marks = ",".join("?" for _ in guide_priority_ids)
+    priority_order = f"sc.oracle_id IN ({priority_marks}) DESC, " if priority_marks else ""
+    direction = " DESC" if sort == "name_desc" else ""
+    # Apply the opt-in binary preference before the scan cap and pagination.
+    # Filtering still happens within the current card group and facet.
     sql = (
         _SELECT
         + " WHERE "
         + " AND ".join(where)
-        + (
-            " ORDER BY sc.name COLLATE NOCASE DESC, sc.oracle_id LIMIT ?"
-            if sort == "name_desc"
-            else " ORDER BY sc.name COLLATE NOCASE, sc.oracle_id LIMIT ?"
-        )
+        + f" ORDER BY {priority_order}sc.name COLLATE NOCASE{direction}, sc.oracle_id LIMIT ?"
     )
-    for raw in db.execute(sql, (*params, SCAN_LIMIT + 1)):
+    for raw in db.execute(sql, (*params, *guide_priority_ids, SCAN_LIMIT + 1)):
         if examined == SCAN_LIMIT:
             limited = True
             break
@@ -548,7 +587,7 @@ def query_local(
     if (
         group not in _GROUP_SQL
         or facet not in ("all", "guide", "multiplayer", "studied", *_ROLES)
-        or sort not in ("name_asc", "name_desc")
+        or sort not in ("name_asc", "name_desc", "guide_first")
         or type(offset) is not int
         or not 0 <= offset <= SCAN_LIMIT
         or len(query) > MAX_QUERY
@@ -559,7 +598,13 @@ def query_local(
         guide_notes = (*guide_notes, *guide_loader(db))
     guides = _public_guides(guide_notes)
     if oracle_id is None:
-        answer = _listing(db, group, facet, query.strip(), owned, offset, sort, guides, tam_id)
+        use_guide_order = sort == "guide_first"
+        preferred = _guide_priority_ids(tam_id, guide_notes, guides) if use_guide_order else ()
+        answer = _listing(
+            db, group, facet, query.strip(), owned, offset, sort, guides, tam_id, preferred
+        )
+        if use_guide_order:
+            answer["evidence_order"] = "attributed_guide_only"
         if tip_loader is not None and offset == 0:
             answer["tips"] = tip_loader()
         return answer

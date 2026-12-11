@@ -510,3 +510,118 @@ def test_mixed_mana_abilities_preserve_proven_independent_uses(db):
     assert "paid_color_fixing" in lotus_detail["facts"]
     assert "chosen_color_on_entry" not in lotus_detail["facts"]
     assert lotus_detail["produced_colors"] == []
+
+
+def test_opt_in_explicit_guide_order_is_global_before_pagination(db):
+    pick = _card(db, 2, "Vronos, Masked Inquisitor", "Planeswalker", "+1: Draw a card.")
+    for i in range(10, 36):
+        _card(db, i, f"Alphabetical card {i}", "Planeswalker", "+1: Draw a card.")
+    before = db.total_changes
+    default = _query(db, SCOPE, guide_loader=load_notes)
+    page_one = _query(db, SCOPE, sort="guide_first", guide_loader=load_notes)
+    page_two = _query(db, SCOPE, sort="guide_first", guide_loader=load_notes, offset=20)
+
+    assert default["rows"][0]["oracle_id"] == _id(10)
+    assert "evidence_order" not in default
+    assert page_one["rows"][0]["oracle_id"] == pick
+    assert page_one["rows"][0]["guide_notes"][0]["recommendation"] is not None
+    assert [row["oracle_id"] for row in page_one["rows"][1:]] == [_id(i) for i in range(10, 29)]
+    assert [row["oracle_id"] for row in page_two["rows"]] == [_id(i) for i in range(29, 36)]
+    assert page_one["next_offset"] == 20
+    assert page_two["next_offset"] is None
+    assert page_one["evidence_order"] == page_two["evidence_order"] == "attributed_guide_only"
+    assert db.total_changes == before
+
+
+@pytest.mark.parametrize(
+    ("variant", "same_citation"),
+    [
+        ("identical", True),
+        ("uppercase_host", True),
+        ("https_default_port", True),
+        ("zero_padded_default_port", True),
+        ("empty_port", True),
+        ("path", False),
+        ("query", False),
+        ("fragment", False),
+        ("empty_query", False),
+        ("empty_fragment", False),
+        ("invalid_port", False),
+        ("invalid_credentials", False),
+    ],
+)
+def test_guides_sort_suppresses_only_equivalent_conflicting_citation(
+    db, tmp_path, variant, same_citation
+):
+    import json
+
+    from commander_lab.studio._tam_guide import JSON_TEXT
+
+    earlier = _card(db, 2, "A standard alternative", "Land", "{T}: Add {C}.")
+    pick = _card(db, 3, "Evolving Wilds", "Land", "Printed effect.")
+    pack = json.loads(JSON_TEXT)
+    card = next(row for row in pack["cards"] if row["oracle_name"] == "Evolving Wilds")
+    (positive,) = card["guide"]
+    source = pack["guide_sources"][positive["source"]]
+    shown_url = source["url"]
+    scheme, _separator, tail = shown_url.partition("://")
+    authority, _slash, path = tail.partition("/")
+    alias = {
+        "identical": shown_url,
+        "uppercase_host": f"{scheme}://{authority.upper()}/{path}",
+        "https_default_port": f"{scheme}://{authority}:443/{path}",
+        "zero_padded_default_port": f"{scheme}://{authority}:0443/{path}",
+        "empty_port": f"{scheme}://{authority}:/{path}",
+        "path": shown_url + "/another-section",
+        "query": shown_url + "?edition=other",
+        "fragment": shown_url + "#another-section",
+        "empty_query": shown_url + "?",
+        "empty_fragment": shown_url + "#",
+        "invalid_port": f"{scheme}://{authority}:444/{path}",
+        "invalid_credentials": f"{scheme}://not-authorized@{authority}/{path}",
+    }[variant]
+    duplicate_source = "same-publication-under-alias"
+    pack["guide_sources"][duplicate_source] = {**source, "url": alias}
+    negative = {
+        "source": duplicate_source,
+        "relationship": "conditional",
+        "locator": positive["locator"] + " ",
+    }
+    file = tmp_path / "guide.json"
+    source_pairs = (
+        [(shown_url, alias), (alias, shown_url)] if same_citation else [(shown_url, alias)]
+    )
+    for displayed, conflicting in source_pairs:
+        source["url"] = displayed
+        pack["guide_sources"][duplicate_source]["url"] = conflicting
+        for notes in ((positive, negative), (negative, positive)):
+            card["guide"] = list(notes)
+            file.write_text(json.dumps(pack), encoding="utf-8")
+            rows = _query(
+                db,
+                SCOPE,
+                group="lands",
+                sort="guide_first",
+                guide_loader=partial(load_notes, path=file),
+            )["rows"]
+            assert [row["oracle_id"] for row in rows] == (
+                [earlier, pick] if same_citation else [pick, earlier]
+            )
+            # Normalization only changes evidence identity, never the displayed source.
+            (recommendation,) = next(row["guide_notes"] for row in rows if row["oracle_id"] == pick)
+            assert recommendation["source_url"] == displayed
+            assert recommendation["recommendation"] is not None
+
+
+def test_guide_preference_never_infers_brackets_or_promotes_a_listing(db):
+    earlier = _card(db, 2, "A standard alternative", "Land", "{T}: Add {C}.")
+    listed = _card(db, 3, "Exotic Orchard", "Land", "{T}: Add one mana of any color.")
+    discussed = _card(db, 4, "Command Tower", "Land", "{T}: Add one mana of any color.")
+    listing = _query(db, SCOPE, group="lands", sort="guide_first", guide_loader=load_notes)
+    assert [row["oracle_id"] for row in listing["rows"]] == [earlier, discussed, listed]
+    assert [row["guide_notes"][0]["relationship"] for row in listing["rows"][1:]] == [
+        "discussed",
+        "listed_in_example",
+    ]
+    assert listing["evidence_order"] == "attributed_guide_only"
+    assert all(row["sample"] is None for row in listing["rows"])
