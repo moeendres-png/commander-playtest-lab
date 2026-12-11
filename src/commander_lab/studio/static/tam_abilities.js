@@ -80,14 +80,66 @@ const StudioTamDecision = (() => {
         result: valid ? `${row.n}/${row.total}` : "",
       }];
     });
+    const dec = item.decision && typeof item.decision === "object" ? item.decision : {};
+    const purpose = value => value && ["proven", "conditional", "paid", "chosen_on_entry",
+      "cast_only", "not_for_activation"].includes(value.status)
+      ? {status: value.status, colors: arr(value.colors).filter(c => "WUBRG".includes(c))}
+      : {status: "unknown", colors: []};
+    const cov = dec.guide_coverage;
+    const coverage = cov && typeof cov === "object" &&
+      ["recommended_rows", "recommended_cards", "in_finder_pack"].every(k =>
+        Number.isSafeInteger(cov[k]) && cov[k] >= 0) &&
+      cov.in_finder_pack <= cov.recommended_cards &&
+      cov.recommended_cards <= cov.recommended_rows &&
+      Number.isSafeInteger(cov.resolved_identities) && cov.resolved_identities >= 0 &&
+      Number.isSafeInteger(cov.unresolved_names) && cov.unresolved_names >= 0 &&
+      Number.isSafeInteger(cov.pack_size) && cov.pack_size >= cov.in_finder_pack &&
+      cov.table_evidence === "four_player" && day(cov.retrieved_at)
+      ? cov : null;
     return {id: item.oracle_id, name: item.name, ownership,
+      castPurpose: purpose(dec.cast_planeswalkers),
+      activationPurpose: purpose(dec.tam_activation),
+      manaModes: arr(dec.mana_modes).filter(v => v && typeof v === "object" &&
+        ["free", "paid", "conditional", "chosen_on_entry", "cast_only", "restricted",
+          "substitution"].includes(v.kind)).map(v => ({
+          kind: v.kind,
+          colors: arr(v.colors).filter(c => "WUBRG".includes(c)),
+          restriction: ["planeswalker", "legendary", "other_spell"].includes(v.restriction)
+            ? v.restriction : null,
+          face: text(v.face) ? v.face : "",
+        })),
+      walkerFunctions: arr(dec.walker_functions).filter(v => v && typeof v === "object" &&
+        typeof v.function === "string" && ["guide", "job"].includes(v.evidence)),
+      subtypes: arr(dec.planeswalker_subtypes).filter(v => typeof v === "string" && v),
+      subtypesAlternative: dec.planeswalker_subtypes_alternative === true,
+      guideCoverage: coverage,
       oracle: item.oracle_text, date: day(item.catalog_date),
       header: [text(item.type_line), text(item.mana_cost)].filter(Boolean).join(" · "),
       oracleRoles, notes, usage, partial: item.limited === true,
       opponentWording: arr(item.facts).includes("opponents_text")};
   }
 
+  const walkerFunctionLabels = {
+    protection: ["Protection", "Schutz"], recovery: ["Recovery", "Wiederaufbau"],
+    self_combat: ["Attack limit protects this walker", "Angriffsgrenze schützt diesen Walker"],
+    team_combat: ["Restricts attacks against your walkers", "Beschränkt Angriffe auf deine Walker"],
+    blocker_now: ["Blockers via loyalty activation", "Blocker per Loyalitätsfähigkeit"],
+    blocker_later: ["Blocker needs a later spell", "Blocker braucht weiteren Spruch"],
+    wipe_response: ["Shelters before a wipe", "Schützt vor Massenentfernung"],
+    grave_rebuild: ["Graveyard recovery", "Wiederaufbau aus dem Friedhof"],
+  };
   function mount({h, copy, scope, live, openDraftAction, refocus, pinsChanged = () => {}}) {
+    const purposeText = purpose => {
+      const status = {
+        proven: copy("proven", "belegt"), conditional: copy("conditional", "bedingt"),
+        paid: copy("paid option", "bezahlte Option"),
+        chosen_on_entry: copy("colour chosen on entry", "Farbe beim Ins-Spiel-Kommen gewählt"),
+        cast_only: copy("restricted to casting", "nur zum Casten"),
+        not_for_activation: copy("cannot pay the activation", "kann die Aktivierung nicht zahlen"),
+        unknown: copy("unknown", "unbekannt"),
+      }[purpose.status];
+      return purpose.colors.length ? `${status} · ${purpose.colors.join("")}` : status;
+    };
     const title = h("h3", {id: "tam-decision-heading", tabIndex: -1}, copy("Decision table", "Entscheidungstisch"));
     const status = h("p", {class: "tam-dc-status", role: "status", "aria-atomic": "true"});
     const tray = h("details", {class: "tam-decision"});
@@ -117,11 +169,21 @@ const StudioTamDecision = (() => {
         "Recorded roles among these selections, not deck coverage",
         "Belegte Rollen dieser Auswahl, nicht Deckabdeckung")}, ...covered) : h("p", {class: "note"}, copy(
         "No evidenced jobs for these selections.", "Keine belegte Aufgabe in dieser Auswahl."));
-      content.replaceChildren(h("p", {class: "tam-dc-kicker"}, copy("Jobs in your selection", "Aufgaben in deiner Auswahl")),
-        chips, h("div", {class: "tam-dc-grid"}, ...snapshots.map(card => {
+      // Face-dependent subtypes are not jointly counted on one board.
+      const boardSubtypes = [...new Set(snapshots.filter(card => !card.subtypesAlternative)
+        .flatMap(card => card.subtypes))];
+      const coverage = snapshots.find(card => card.guideCoverage)?.guideCoverage;
+      content.replaceChildren(...[h("p", {class: "tam-dc-kicker"}, copy("Jobs in your selection", "Aufgaben in deiner Auswahl")),
+        chips,
+        boardSubtypes.length ? h("p", {class: "tam-dc-sub"}, copy(
+          `Planeswalker subtypes on this hypothetical board (each once, no guarantee): ${boardSubtypes.join(" · ")}`,
+          `Planeswalker-Subtypen auf diesem hypothetischen Board (jeder einmal, keine Garantie): ${boardSubtypes.join(" · ")}`)) : null,
+        coverage ? h("p", {class: "tam-dc-sub"}, copy(
+          `Guide evidence (snapshot ${coverage.retrieved_at}): ${coverage.recommended_rows} positive guide statements on ${coverage.recommended_cards} raw names (${coverage.resolved_identities} resolved identities, ${coverage.unresolved_names} unknown); ${coverage.in_finder_pack}/${coverage.pack_size} packaged starter cards. Guides for a standard four-player context; no measured 6–8-seat suitability.`,
+          `Guide-Evidenz (Stand ${coverage.retrieved_at}): ${coverage.recommended_rows} positive Guide-Aussagen zu ${coverage.recommended_cards} Roh-Namen (${coverage.resolved_identities} aufgelöste Identitäten, ${coverage.unresolved_names} unbekannt); ${coverage.in_finder_pack}/${coverage.pack_size} Starter-Karten im Pack. Guides für den üblichen 4-Spieler-Kontext; keine gemessene Tauglichkeit für 6–8 Sitze.`)) : null, h("div", {class: "tam-dc-grid"}, ...snapshots.map(card => {
           if (!nodes.has(card)) nodes.set(card, renderCard(card));
           return nodes.get(card);
-        })));
+        }))].filter(Boolean));
     }
 
     function valid() {
@@ -185,6 +247,29 @@ const StudioTamDecision = (() => {
         h("p", {class: "tam-dc-sub"}, copy("Local catalog", "Lokaler Katalog"), " · ",
           card.date || copy("Source date unknown", "Quelldatum unbekannt")),
         card.oracleRoles.length ? h("p", {class: "tam-dc-sub"}, labels(card.oracleRoles)) : null,
+        h("p", {class: "tam-dc-kicker"}, copy("Mana purposes", "Mana-Zwecke")),
+        h("p", {class: "tam-dc-sub"}, copy("Casting planeswalkers: ", "Planeswalker casten: "),
+          purposeText(card.castPurpose)),
+        h("p", {class: "tam-dc-sub"}, copy("Tam’s WUBRG activation: ", "Tams WUBRG-Aktivierung: "),
+          purposeText(card.activationPurpose)),
+        card.manaModes.length ? h("p", {class: "tam-dc-sub"},
+          copy("Mana modes: ", "Mana-Modi: "),
+          card.manaModes.map(mode => {
+            const restriction = mode.restriction === "planeswalker"
+              ? copy("planeswalker spells only", "nur Planeswalker-Zauber")
+              : mode.restriction === "legendary"
+                ? copy("legendary spells only", "nur legendäre Zauber")
+                : mode.restriction === "other_spell"
+                  ? copy("other spells only", "nur andere Zauber") : "";
+            return [mode.kind, mode.colors.join("") || copy("colours board-bound", "Farben boardabhängig"),
+              restriction, mode.face].filter(Boolean).join(" · ");
+          }).join(" | ")) : null,
+        card.walkerFunctions.length ? h("p", {class: "tam-dc-sub"},
+          copy("Walker function / protection / recovery: ", "Walker-Funktion / Schutz / Recovery: "),
+          card.walkerFunctions.map(fn => `${copy(...(walkerFunctionLabels[fn.function] || [fn.function, fn.function]))} (${fn.evidence === "guide" ? copy("guide-described", "laut Guide") : copy("mechanical job", "mechanische Aufgabe")})`).join(" · ")) : null,
+        card.subtypes.length ? h("p", {class: "tam-dc-sub"},
+          copy("Planeswalker subtypes: ", "Planeswalker-Subtypen: "), card.subtypes.join(" · "),
+          card.subtypesAlternative ? copy(" (face-dependent)", " (seitenabhängig)") : "") : null,
         guide ? h("section", {class: "tam-dc-guide"},
           h("strong", {}, copy("Guide recommendation", "Guide-Empfehlung")),
           h("p", {}, labels(guide.recommendation.roles), " · ", copy(guide.recommendation.en, guide.recommendation.de)),

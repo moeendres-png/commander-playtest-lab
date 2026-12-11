@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, get_args
 from urllib.parse import urlsplit
 
+from . import tam_decision as decision
 from . import tam_finder_evidence as evidence
 from .tam_import import OBSERVED_THEME_DATA_CLASS
 from .tam_shortlist import VariantView as Scope
@@ -199,6 +200,7 @@ class CardSummary(TypedDict):
     guide_notes: list[GuideRecord]
     guide_roles: list[Role]
     oracle_roles: list[Role]
+    decision: decision.Decision
 
 
 class ListingRow(CardSummary):
@@ -300,6 +302,167 @@ def _public_guides(records: Sequence[GuideNote]) -> GuideIndex:
         }
         by_card.setdefault((item.oracle_id, item.name), []).append(value)
     return by_card
+
+
+_BASIC_LAND_COLORS = {
+    "Plains": "W",
+    "Island": "U",
+    "Swamp": "B",
+    "Mountain": "R",
+    "Forest": "G",
+}
+_MANA_ABILITY = re.compile(r"(?P<cost>\{[^}]+\}(?:, [^:\n]{0,40}?)?): Add (?P<gain>[^\n]+)")
+_MANA_TRIGGER = re.compile(r"\badd (?:one|two|three) mana of any (?:one )?color\b", re.I)
+_CAST_SUBSTITUTION = re.compile(
+    r"spend mana as though it were mana of any color to cast (?P<what>[^.]+) spells",
+    re.I,
+)
+_CONDITION = re.compile(
+    r"\bactivate (?:this ability )?only (?:if|as|during)\b|\bonly if you control\b",
+    re.I,
+)
+
+
+def _restriction_target(scope: str) -> decision.Restriction:
+    """Exact spending target; never widened to a generic cast permission."""
+    text = scope.casefold()
+    if "planeswalker" in text:
+        return "planeswalker"
+    if "legendary" in text:
+        return "legendary"
+    return "other_spell"
+
+
+def _mana_modes(
+    names: Sequence[str], kinds: Sequence[str], faces: Sequence[str]
+) -> list[decision.ManaMode]:
+    """Parse mana abilities into purpose-specific modes, conservatively.
+
+    ``kinds`` are the full per-face type lines (subtypes included, so a
+    basic Forest is recognised in the production path). Catalogue
+    ``produced_mana`` lists possible colours only; it says nothing
+    about cost, timing or spending permission, so it never proves a
+    purpose here. Each printed ability becomes one mode with its own
+    colours, qualifier, exact spending restriction and face; colours
+    that depend on the board stay empty (conditional), never WUBRG.
+    Anything unparsed stays unknown.
+    """
+    modes: list[decision.ManaMode] = []
+
+    def add(
+        kind: decision.ModeKind,
+        colors: list[str],
+        face: str,
+        restriction: decision.Restriction | None = None,
+    ) -> None:
+        modes.append({"kind": kind, "colors": colors, "restriction": restriction, "face": face})
+
+    for name, kind, printed in zip(names, kinds, faces, strict=True):
+        subtypes = kind.partition("—")[2].split()
+        for subtype in subtypes:
+            if subtype in _BASIC_LAND_COLORS and "Land" in kind.split("—")[0].split():
+                add("free", [_BASIC_LAND_COLORS[subtype]], name)
+        substitution = _CAST_SUBSTITUTION.search(printed)
+        if substitution:
+            # Casting substitution (Oath of Nissa) is not mana production
+            # and keeps its exact target spell class.
+            add(
+                "substitution",
+                list(_COLORS),
+                name,
+                _restriction_target(substitution.group("what")),
+            )
+        chosen_on_entry = re.search(
+            rf"\bas (?:it|this land|{re.escape(name)}) enters(?: the battlefield)?, choose a color\.",
+            printed,
+            re.I,
+        )
+        for raw_line in printed.splitlines():
+            line = raw_line.strip().strip("()")
+            if _MANA_RESTRICTION.match(line) and modes and modes[-1]["face"] == name:
+                # Detached spending sentence: it restricts the mode above
+                # with its exact target; cost/condition qualifiers of that
+                # mode are preserved, not overwritten.
+                previous = modes[-1]
+                if previous["kind"] == "free":
+                    previous["kind"] = "cast_only"
+                previous["restriction"] = _restriction_target(line)
+                continue
+            ability = _MANA_ABILITY.search(line)
+            if not ability:
+                if _MANA_TRIGGER.search(line) and ":" not in line.split("Add")[0]:
+                    # Triggered production is never proven free; the
+                    # printed "any color" is kept conditional, and a
+                    # qualifier after it makes the colours board-bound.
+                    tail = line[line.casefold().index("any color") + len("any color") :]
+                    add(
+                        "conditional",
+                        [] if re.match(r"\s+(among|that|in)\b", tail, re.I) else list(_COLORS),
+                        name,
+                    )
+                continue
+            cost, gain = ability.group("cost"), ability.group("gain")
+            gain_text = gain.casefold()
+            board_bound = bool(
+                re.search(
+                    r"any (?:one )?color (?:among|that)\b|for each color among|"
+                    r"color among (?:legendary )?permanents|"
+                    r"any color in your commander's color identity",
+                    gain_text,
+                )
+            )
+            if board_bound:
+                # Plaza of Heroes / Bloom Tender / Exotic Orchard /
+                # Command Tower: colours depend on the board or the
+                # commander, never proven WUBRG from the text alone.
+                colors = []
+                chosen = False
+            elif "any combination of colors" in gain_text or _ANY_COLOR.search("Add " + gain):
+                colors = list(_COLORS)
+                chosen = False
+            elif "chosen color" in gain_text:
+                colors = list(_COLORS)
+                chosen = bool(chosen_on_entry)
+                if not chosen:
+                    add("conditional", [], name)
+                    continue
+            elif "different colors" in gain_text:
+                # Interplanar Beacon: two mana of different colours.
+                colors = list(_COLORS)
+                chosen = False
+            else:
+                colors = [c for c in _COLORS if "{" + c + "}" in gain]
+                chosen = False
+            restriction_match = _MANA_RESTRICTION.search(gain)
+            restriction = (
+                _restriction_target(gain[restriction_match.start() :])
+                if restriction_match
+                else None
+            )
+            if not colors and not board_bound:
+                continue  # colourless mana pays no coloured symbol
+            if board_bound:
+                add("conditional", [], name, restriction)
+            elif _CONDITION.search(gain) or _CONDITION.search(cost):
+                add("conditional", colors, name, restriction)
+            elif chosen:
+                add("chosen_on_entry", colors, name, restriction)
+            elif cost.strip() == "{T}":
+                add("cast_only" if restriction else "free", colors, name, restriction)
+            elif "{T}" in cost and re.search(r"\{[0-9WUBRGCX]\}", cost.replace("{T}", "")):
+                add("paid", colors, name, restriction)
+            else:
+                # Sacrifice/other costs and unparsed shapes stay conditional.
+                add("conditional", colors, name, restriction)
+    # Dedupe identical modes, keep first-seen order.
+    seen: set[tuple[str, tuple[str, ...], str | None, str | None]] = set()
+    unique: list[decision.ManaMode] = []
+    for mode in modes:
+        key = (mode["kind"], tuple(mode["colors"]), mode.get("restriction"), mode.get("face"))
+        if key not in seen:
+            seen.add(key)
+            unique.append(mode)
+    return unique
 
 
 def _mixed_mana_roles(
@@ -412,7 +575,15 @@ def _basis(row: tuple[object, ...], guides: GuideIndex) -> tuple[CardSummary, st
         facts.extend(proved_facts)
         if len(colours) > 1:
             facts.append("fixing")
-    elif land_faces and (len(colours) > 1 or any(_ANY_COLOR.search(t) for _, t in land_faces)):
+    # Full per-face type lines (subtypes included) for mana parsing;
+    # `kinds` above is subtype-stripped for group classification only.
+    modes = _mana_modes(names, tuple(kind.split(" // ")), faces)
+    # Only an unrestricted, unpaid, unconditional multicolour mode is
+    # fixing; possible colours of a paid/conditional/restricted mode
+    # (catalogue produced_mana) prove nothing.
+    if "fixing" not in facts and any(
+        mode["kind"] == "free" and len(mode["colors"]) > 1 for mode in modes
+    ):
         facts.append("fixing")
     if any(
         _TAPPED.search(line) and line.casefold().startswith((face.casefold() + " ", "this land "))
@@ -434,6 +605,12 @@ def _basis(row: tuple[object, ...], guides: GuideIndex) -> tuple[CardSummary, st
         "guide_notes": notes,
         "guide_roles": list(dict.fromkeys(role for note in notes for role in note["roles"])),
         "oracle_roles": [role for role in _ROLES if role in oracle_roles],
+        "decision": decision.decision_projection(
+            type_line=kind,
+            modes=modes,
+            guide_roles=list(dict.fromkeys(role for note in notes for role in note["roles"])),
+            jobs=list(dict.fromkeys(job for note in notes for job in note["jobs"])),
+        ),
     }
     return summary, printed
 
