@@ -119,9 +119,31 @@ def render_map(repo_dir: Path, budget: int = DEFAULT_BUDGET) -> str:
     for path in files:
         rel = path.relative_to(repo_dir).as_posix()
         by_dir.setdefault(str(Path(rel).parent), []).append(path)
-    for directory in sorted(by_dir):
-        names = ", ".join(p.name for p in by_dir[directory])
-        lines.append(f"- `{directory}/`: {names}")
+    tier1_names = {directory: [p.name for p in by_dir[directory]] for directory in sorted(by_dir)}
+    tier1_omitted = dict.fromkeys(tier1_names, 0)
+
+    def tier1_lines() -> list[str]:
+        rendered_lines = []
+        for directory, names in tier1_names.items():
+            suffix = f", … +{tier1_omitted[directory]} more" if tier1_omitted[directory] else ""
+            rendered_lines.append(f"- `{directory}/`: {', '.join(names)}{suffix}")
+        return rendered_lines
+
+    # Tier 1 alone can exceed the budget as the tree grows; deterministically
+    # drop trailing names from the longest directory line (marked with an
+    # omission count) until the tier-1 map plus the footer fits again.
+    while True:
+        footer = f"- … {len(files)} more files with symbols omitted by the token budget.\n"
+        rendered = "\n".join([*header, *tier1_lines()]) + "\n"
+        if estimate_tokens(rendered) + (len(footer) + 3) // 4 <= budget:
+            break
+        candidates = [d for d, names in tier1_names.items() if len(names) > 1]
+        if not candidates:
+            break
+        directory = max(candidates, key=lambda d: len(", ".join(tier1_names[d])))
+        tier1_names[directory].pop()
+        tier1_omitted[directory] += 1
+    lines = [*header, *tier1_lines()]
 
     # Tier 2: key symbols for the most symbol-rich files, while budget lasts.
     # Reserve room for the footer line up front so the total never overflows.

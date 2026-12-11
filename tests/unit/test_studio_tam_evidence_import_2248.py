@@ -165,6 +165,8 @@ def _dataset(folder: Path) -> Path:
                     "oracle_id": WALKER,
                     "name_status": "exact",
                     "legalities_commander": "legal",
+                    "bracket_reported": [3, 4],
+                    "role": "protection",
                 },
                 {
                     "card": "Synthetic Walker",
@@ -343,7 +345,7 @@ def test_import_real_datasets_matches_checkpoint_counts(tmp_path: Path) -> None:
             "tam:guide:foiltilt": 41,
             "tam:guide:gametyrant": 18,
             "tam:guide:nerd_leagues": 39,
-            "tam:guide:possibility_engine": 35,
+            "tam:guide:possibility_engine": 36,
             "tam:guide:shielded_lotus": 10,
         }
         guide_total = sum(
@@ -351,7 +353,7 @@ def test_import_real_datasets_matches_checkpoint_counts(tmp_path: Path) -> None:
             for cohort, entry in cohorts.items()
             if cohort.startswith("tam:guide:")
         )
-        assert guide_total == 183
+        assert guide_total == 184
         # Re-import replaces instead of doubling.
         again = import_tam_evidence_datasets(store, REPO_DATA)
         assert again["observations_written"] == result["observations_written"]
@@ -493,3 +495,93 @@ def test_split_basic_entries_deduplicate_by_aggregated_multiset(tmp_path: Path) 
         store.close()
     assert result["archidekt"]["valid_unique"] == 1
     assert result["archidekt"]["duplicates_dropped"] == 1
+
+
+def test_fully_excluded_carried_cohort_clears_stale_rows(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        folder = _dataset(tmp_path / "data")
+        import_tam_evidence_datasets(store, folder)
+        assert any(row[0] == "tam:archidekt_bracket:3" for row in _observations(store))
+        payload = json.loads((folder / "tam_archidekt_decks_1.json").read_text())
+        for deck in payload["decks"]:
+            deck["valid"] = False
+        _write(folder, "tam_archidekt_decks_1.json", payload)
+        result = import_tam_evidence_datasets(store, folder)
+        rows = _observations(store)
+    finally:
+        store.close()
+    # The carried Archidekt family was replaced even though every deck was
+    # excluded: no stale B3 evidence survives as current.
+    assert not any(row[0].startswith("tam:archidekt_bracket:") for row in rows)
+    assert result["cohorts"]["tam:archidekt_bracket:3"]["decks"] == 0
+    assert any(row[0] == "tam:guide:guide_a" for row in rows)  # other families kept
+
+
+def test_transitive_duplicate_conflict_quarantines_whole_component(
+    tmp_path: Path,
+) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        folder = _dataset(tmp_path / "data")
+        payload = json.loads((folder / "tam_archidekt_decks_1.json").read_text())
+        base = payload["decks"][0]
+        other_list = {
+            **base,
+            "cards": [
+                {"name": TAM_COMMANDER_NAME, "quantity": 1},
+                {"name": "Forest", "quantity": 99},
+            ],
+        }
+        payload["decks"] = [
+            {**base, "id": 1},
+            {**other_list, "id": 1},  # same id, different list: conflict
+            {**other_list, "id": 2},  # copy of the quarantined list, new id
+        ]
+        _write(folder, "tam_archidekt_decks_1.json", payload)
+        result = import_tam_evidence_datasets(store, folder)
+        rows = _observations(store)
+    finally:
+        store.close()
+    assert result["archidekt"]["quarantined_conflicts"] == 3
+    assert result["archidekt"]["valid_unique"] == 0
+    assert not any(row[0].startswith("tam:archidekt_bracket:") for row in rows)
+
+
+def test_guide_context_and_oracle_identity_survive_storage(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        import_tam_evidence_datasets(store, _dataset(tmp_path / "data"))
+        rows = store.connection.execute(
+            "SELECT card_name, metric, card_id, oracle_id, bracket_reported, role "
+            "FROM observation WHERE cohort = 'tam:guide:guide_a' ORDER BY metric"
+        ).fetchall()
+    finally:
+        store.close()
+    by_metric = {row[1]: row for row in rows}
+    recommended = by_metric["guide_recommendation"]
+    # Card is not owned (card_id NULL) but its verified Oracle identity,
+    # reported brackets and role are stored, not dropped.
+    assert recommended[2] is None
+    assert recommended[3] == WALKER
+    assert recommended[4] == "3,4"
+    assert recommended[5] == "protection"
+    # Unresolved identity stays explicitly unassigned.
+    assert by_metric["guide_recommended_cut"][3] is None
+
+
+def test_structurally_invalid_present_file_raises_and_preserves_evidence(
+    tmp_path: Path,
+) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        folder = _dataset(tmp_path / "data")
+        import_tam_evidence_datasets(store, folder)
+        before = _observations(store)
+        for payload in ('["not", "a", "dict"]', '{"rows": "broken"}', "{broken json"):
+            (folder / "tam_bracket_signals_b3.json").write_text(payload, encoding="utf-8")
+            with pytest.raises(ValueError):
+                import_tam_evidence_datasets(store, folder)
+            assert _observations(store) == before
+    finally:
+        store.close()
