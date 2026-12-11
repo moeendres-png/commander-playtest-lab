@@ -355,12 +355,27 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
     if name is None:
         return [], False
     guessed_link = _legacy_front_link(db, name)
+    front = name.split(" // ")[0]
+    # A stored row under the bare front-face name with no Oracle identity
+    # may belong to this card or to another card sharing that face. When
+    # the face is ambiguous the row must surface as unknown for this card,
+    # never silently vanish and never count as recorded evidence.
+    ambiguous_front = front != name and (
+        db.execute(
+            "SELECT 1 FROM scryfall_card WHERE oracle_id != ? AND "
+            "(front_name = ? OR instr(' // ' || name || ' // ', ?) > 0) LIMIT 1",
+            (oracle_id, front, f" // {front} // "),
+        ).fetchone()
+        is not None
+    )
     rows = db.execute(
         "SELECT o.cohort, o.numerator, o.denominator, o.snapshot, s.snapshot_date, "
-        "o.source_id, s.sha256, o.card_id, c.oracle_id, c.oracle_name "
+        "o.source_id, s.sha256, o.card_id, c.oracle_id, c.oracle_name, "
+        "o.card_name, o.oracle_id "
         "FROM observation o LEFT JOIN card c USING (card_id) JOIN source s ON s.source_id = o.source_id "
         "JOIN commander_binding b ON b.kind = 'observation_cohort' AND b.key = o.cohort "
-        "WHERE b.commander_name = ? AND o.card_name = ? AND o.metric = 'inclusion_pct' "
+        "WHERE b.commander_name = ? AND o.metric = 'inclusion_pct' "
+        "AND (o.oracle_id = ? OR (o.oracle_id IS NULL AND o.card_name IN (?, ?))) "
         "AND o.data_class = ? AND (o.cohort GLOB 'tam:edhrec_view:*' "
         "OR o.cohort GLOB 'tam:edhrec_bracket:*' OR o.cohort = 'tam:edhrec_overall' "
         "OR o.cohort GLOB 'tam:archidekt_bracket:*' "
@@ -369,11 +384,33 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
         "AND NOT EXISTS (SELECT 1 FROM commander_binding other WHERE other.kind = b.kind "
         "AND other.key = b.key AND other.commander_name != b.commander_name) "
         "ORDER BY o.cohort, o.source_id, o.observation_id LIMIT ?",
-        (TAM_COMMANDER_NAME, name, OBSERVED_THEME_DATA_CLASS, _MAX_EVIDENCE_ROWS + 1),
+        (
+            TAM_COMMANDER_NAME,
+            oracle_id,
+            name,
+            front,
+            OBSERVED_THEME_DATA_CLASS,
+            _MAX_EVIDENCE_ROWS + 1,
+        ),
     ).fetchall()
     result: list[Inclusion] = []
+    recorded_keys: set[tuple[str, object]] = set()
+    result_keys: list[tuple[str, object, bool]] = []
     for row in rows[:_MAX_EVIDENCE_ROWS]:
-        cohort, n, total, snapshot, source_date, source, digest, link, linked_id, linked_name = row
+        (
+            cohort,
+            n,
+            total,
+            snapshot,
+            source_date,
+            source,
+            digest,
+            link,
+            linked_id,
+            linked_name,
+            row_name,
+            row_oracle_id,
+        ) = row
         if not isinstance(cohort, str) or not _COHORT.fullmatch(cohort):
             continue
         # The importer can write a NULL FK or the sole collection row whose front
@@ -388,6 +425,15 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
             continue
         valid_total = type(total) is int and total > 0
         known = valid_total and type(n) is int and 0 <= n <= total
+        # Bare ambiguous front-face row without identity: unknown, not a
+        # recorded count for this card. A unique front face identifies
+        # the card and stays recorded.
+        ambiguous_row = (
+            ambiguous_front and row_oracle_id is None and row_name == front and row_name != name
+        )
+        if known and not ambiguous_row:
+            recorded_keys.add((cohort, source))
+        result_keys.append((cohort, source, ambiguous_row))
         result.append(
             {
                 "cohort": cohort,
@@ -398,17 +444,26 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
                 ),
                 "snapshot_date": _date(snapshot) or _date(source_date),
                 "snapshot_ref": _snapshot_ref(source, digest),
-                "status": "recorded" if known else "unknown",
-                "n": n if known else None,
+                "status": "recorded" if known and not ambiguous_row else "unknown",
+                "n": n if known and not ambiguous_row else None,
                 "total": total if valid_total else None,
                 "covered_decks": total
                 if known
+                and not ambiguous_row
                 and not cohort.startswith("tam:edhrec_bracket:")
                 and cohort != "tam:edhrec_overall"
                 else None,
-                "classification": _cohort_classification(cohort),
+                "classification": _cohort_classification(cohort)
+                + ("; ambiguous front-face name, identity unknown" if ambiguous_row else ""),
             }
         )
+    # An exact recorded row for the same cohort/source supersedes the
+    # ambiguous front-face unknown, whichever order they were stored in.
+    result = [
+        row
+        for row, (cohort, source, ambiguous_row) in zip(result, result_keys, strict=True)
+        if not (ambiguous_row and (cohort, source) in recorded_keys)
+    ]
     return result, len(rows) > _MAX_EVIDENCE_ROWS
 
 
