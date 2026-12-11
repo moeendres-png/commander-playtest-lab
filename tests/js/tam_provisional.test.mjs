@@ -20,6 +20,7 @@ const report = (rows = [row(1)], fields = {}) => ({
   date: "2026-12-11", calibration: "NOT_ESTABLISHED", table_measurement: "UNMEASURED",
   rows, ...fields,
 });
+const rows = count => Array.from({length: count}, (_, n) => row(n + 1));
 const parse = x => source.parse(JSON.stringify(x));
 const encode = value => new TextEncoder().encode(JSON.stringify(value)).buffer;
 const file = value => {
@@ -28,22 +29,27 @@ const file = value => {
 };
 
 function fixture() {
-  let focused = null, live = true;
+  let focused = null, live = true, refocused = 0;
+  const ownerDocument = {get activeElement() { return focused; }};
   let context = {deck_id: "tam-fixture", branch: "one", revision_id: "initial", draft_stamp: "", epoch: 1};
   class Node {
     constructor(tag, props, children) {
       this.tag = tag;
       this.children = children;
-      this.props = props;
+      this.props = {...props};
+      this.ownerDocument = ownerDocument;
       Object.assign(this, props);
     }
     get textContent() {return this.children.map(node => node instanceof Node ? node.textContent : node).join(" ");}
     set textContent(value) {this.children = [String(value)];}
     replaceChildren(...children) {this.children = children;}
     focus() {focused = this;}
+    contains(other) {return this === other || this.children.some(n => n instanceof Node && n.contains(other));}
+    setAttribute(name, value) {this.props[name] = String(value);}
   }
   const h = (tag, props, ...children) => new Node(tag, props, children);
-  const local = source.mount({h, copy: en => en, scope: () => context, live: () => live});
+  const local = source.mount({h, copy: en => en, scope: () => context, live: () => live,
+    refocus: () => { focused = null; refocused++; }});
   local.panel.hidden = false;
   function all(node, tag) {
     return node instanceof Node ? [...node.tag === tag ? [node] : [], ...node.children.flatMap(n => all(n, tag))] : [];
@@ -53,7 +59,7 @@ function fixture() {
   const filter = value => {lookup.value = value; lookup.oninput();};
   return {local, input, submit, filter, focused: () => focused, all: tag => all(local.panel, tag),
     text: () => local.panel.textContent, scope: v => {context = v && {...context, ...v};},
-    live: v => {live = v;}};
+    live: v => {live = v;}, refocused: () => refocused};
 }
 
 test("recognizes exact version, scope and safe reviewed sample; preserves scores and source order", () => {
@@ -84,7 +90,6 @@ test("rejects foreign row markers, duplicate identity/digest, malformed ID, role
   assert.throws(() => parse(report([row(1), row(1, {name: "Same ID, different label"})])));
   assert.throws(() => parse(report([row(1), row(2, {original_row_sha256: row(1).original_row_sha256})])));
   assert.throws(() => parse(report([])));
-  assert.throws(() => parse(report(Array.from({length: 129}, (_, n) => row(n + 1)))));
 });
 
 test("duplicate object keys are rejected even when escaped; colons and braces inside text aren't keys", () => {
@@ -148,6 +153,10 @@ test("input cap prevents reading oversized local files; size is checked again af
   await ui.submit({size: 1, arrayBuffer: async () => new Uint8Array(source.maxBytes + 1).buffer});
   assert.match(ui.text(), /too large/i);
   assert.equal(ui.all("li").length, 0);
+  const exact = new Uint8Array(source.maxBytes).fill(32);
+  exact.set(new Uint8Array(encode(report())));
+  await ui.submit({size: exact.byteLength, arrayBuffer: async () => exact.buffer});
+  assert.equal(ui.all("li").length, 1);
 });
 
 test("replaced read, old context and deselection do not revive the imported view", async () => {
@@ -204,5 +213,86 @@ test("matches only the exact Oracle identity; no fuzzy name, prefix, case or unk
   ui.filter("");
   assert.equal(ui.all("li").length, 2);
   ui.input.oncancel();
+  assert.equal(ui.all("li").length, 0);
+});
+
+
+test("bounded full collection retains every strict check even after the visible page", () => {
+  const historical = rows(1653);
+  assert.equal(parse(report(historical)).rows.at(-1).oracle_id, id(1653));
+  const datedLong = report(historical.map(r => ({...r, name: "界".repeat(240), note_de: "界".repeat(800)})));
+  assert.ok(encode(datedLong).byteLength < source.maxBytes);
+  assert.equal(parse(datedLong).rows.length, 1653);
+  assert.equal(parse(report(rows(2000))).rows.length, 2000);
+  assert.throws(() => parse(report(rows(2001))));
+  for (const contamination of [row(3), row(1654, {original_row_sha256: row(133).original_row_sha256}),
+    row(1654, {oracle_review: "UNKNOWN"}), row(1654, {commander: "foreign"})]) {
+    assert.throws(() => parse(report([...historical, contamination])));
+  }
+  const raw = JSON.stringify(report(historical));
+  assert.throws(() => source.parse(raw.replace('"name":"Synthetic specimen 1653"',
+    '"name":"discarded","n\\u0061me":"Synthetic specimen 1653"')));
+});
+
+test("full local collection uses bounded pagination, direct jump and whole-file exact lookup", async () => {
+  const ui = fixture();
+  ui.local.open();
+  await ui.submit(file(report(rows(1653).reverse())));
+  const [clear, previous, next] = ui.all("button");
+  const [page] = ui.all("select");
+  const [pages] = ui.all("nav");
+  assert.equal(pages.hidden, false);
+  assert.equal(page.value, "1");
+  assert.equal(ui.all("li").length, 12);
+  assert.match(ui.all("li")[0].textContent, /Synthetic specimen 1653\b/);
+  assert.match(ui.text(), /Showing 1–12 of 1653/);
+  assert.equal(previous.props["aria-disabled"], "true");
+  previous.onclick();
+  assert.equal(page.value, "1");
+
+  next.focus();
+  next.onclick();
+  assert.equal(ui.focused(), next);
+  assert.equal(page.value, "2");
+  assert.match(ui.text(), /Showing 13–24 of 1653/);
+  page.value = "138";
+  page.onchange();
+  assert.equal(ui.all("li").length, 9);
+  assert.match(ui.all("li").at(-1).textContent, /Synthetic specimen 1\b/);
+  assert.equal(next.props["aria-disabled"], "true");
+  next.onclick();
+  assert.equal(page.value, "138");
+  previous.onclick();
+  assert.equal(page.value, "137");
+  for (const forged of ["", "-1", "138.5", "999"]) {
+    page.value = forged;
+    page.onchange();
+    assert.equal(page.value, "137");
+  }
+  ui.filter(id(1));
+  assert.equal(pages.hidden, true);
+  assert.equal(ui.all("li").length, 1);
+  assert.match(ui.all("li")[0].textContent, new RegExp(id(1)));
+  ui.filter("");
+  assert.equal(page.value, "137");
+  assert.equal(pages.hidden, false);
+  assert.equal(ui.all("li").length, 12);
+
+  page.focus();
+  ui.scope({epoch: 2});
+  ui.local.recheck();
+  assert.equal(ui.refocused(), 1);
+  assert.equal(pages.hidden, true);
+  assert.equal(ui.all("option").length, 0);
+  assert.equal(ui.all("li").length, 0);
+  next.onclick();
+  clear.onclick();
+  assert.equal(ui.all("li").length, 0);
+  await ui.submit(file(report(rows(13))));
+  assert.equal(page.value, "1");
+  assert.equal(ui.all("li").length, 12);
+  ui.input.oncancel();
+  assert.equal(pages.hidden, true);
+  assert.equal(ui.all("option").length, 0);
   assert.equal(ui.all("li").length, 0);
 });
