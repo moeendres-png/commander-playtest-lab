@@ -56,7 +56,9 @@ const StudioTamDiscovery = (() => {
   function inclusionText(row) {
     const source = row.source === "local_tam_decklists"
       ? copy("Local Tam lists", "Lokale Tam-Listen")
-      : copy("Imported EDHREC view", "Importierte EDHREC-Ansicht");
+      : row.source === "imported_tam_evidence"
+        ? copy("Imported TAM evidence", "Importierte TAM-Evidenz")
+        : copy("Imported EDHREC view", "Importierte EDHREC-Ansicht");
     const fraction = row.status === "recorded" ? `${row.n}/${row.total}`
       : row.status === "lower_bound" ? copy(`At least ${row.n}/${row.total}`, `Mindestens ${row.n}/${row.total}`)
         : copy("Unknown", "Unbekannt");

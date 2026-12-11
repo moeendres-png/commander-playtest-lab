@@ -258,9 +258,9 @@ def test_projection_labels_guide_evidence_and_function_provenance() -> None:
     assert decision["planeswalker_subtypes"] == ["Chandra"]
     assert decision["planeswalker_subtypes_alternative"] is False
     assert decision["guide_coverage"]["table_evidence"] == "four_player"
-    assert decision["guide_coverage"]["recommended_cards"] == 105
-    assert decision["guide_coverage"]["resolved_identities"] == 104
-    assert decision["guide_coverage"]["unresolved_names"] == 1
+    assert decision["guide_coverage"]["recommended_cards"] == 106
+    assert decision["guide_coverage"]["resolved_identities"] == 106
+    assert decision["guide_coverage"]["unresolved_names"] == 0
 
 
 def test_guide_coverage_constant_matches_dataset() -> None:
