@@ -9,7 +9,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict, get_args
 from urllib.parse import urlsplit
 
 from . import tam_finder_evidence as evidence
@@ -32,7 +32,23 @@ Role = Literal[
     "counters",
     "finisher",
 ]
-Facet = Role | Literal["all", "guide", "multiplayer", "studied"]
+Job = Literal[
+    "walker_cast_only",
+    "legendary_cast_only",
+    "tam_symbol",
+    "conditional_symbol",
+    "delayed_fixing",
+    "self_combat",
+    "team_combat",
+    "blocker_now",
+    "blocker_later",
+    "wipe_response",
+    "grave_rebuild",
+    "opponent_turns",
+    "board_density",
+]
+JOBS: tuple[Job, ...] = get_args(Job)
+Facet = Role | Job | Literal["all", "guide", "multiplayer", "studied"]
 _ROLES: tuple[Role, ...] = (
     "fixing",
     "conditional_fixing",
@@ -140,6 +156,7 @@ class GuideNote:
     why_en: str = ""
     why_de: str = ""
     order_observations: tuple[_GuideOrderObservation, ...] = ()
+    jobs: tuple[Job, ...] = ()
 
 
 class GuideRecommendation(TypedDict):
@@ -149,6 +166,7 @@ class GuideRecommendation(TypedDict):
 
 
 class GuideRecord(TypedDict):
+    jobs: list[Job]
     role: str
     roles: list[Role]
     recommendation: GuideRecommendation | None
@@ -243,7 +261,9 @@ def _public_guides(records: Sequence[GuideNote]) -> GuideIndex:
             continue
         if not dated or not _https(item.source_url):
             continue
-        if not item.note_en or not item.note_de or not item.scope_en or not item.scope_de:
+        if not all(
+            text.strip() for text in (item.note_en, item.note_de, item.scope_en, item.scope_de)
+        ):
             continue
         roles = list(dict.fromkeys(role for role in item.roles if role in _ROLES))
         recommendation: GuideRecommendation | None = None
@@ -261,6 +281,7 @@ def _public_guides(records: Sequence[GuideNote]) -> GuideIndex:
                 "why_de": item.why_de,
             }
         value: GuideRecord = {
+            "jobs": [job for job in JOBS if job in item.jobs and _https(item.mechanics_url)],
             "role": item.role,
             "roles": roles,
             "recommendation": recommendation,
@@ -497,7 +518,7 @@ def _listing(
             "OR lower(sc.oracle_text) LIKE '%spend that mana only%')"
         )
         params.extend(ids)
-    elif facet == "guide" or (facet in _ROLES and facet != "fixing"):
+    elif facet == "guide" or facet in JOBS or (facet in _ROLES and facet != "fixing"):
         where.append(f"sc.oracle_id IN ({marks})")
         params.extend(ids)
     if facet == "studied":
@@ -547,6 +568,8 @@ def _listing(
             and facet not in card["guide_roles"]
             and facet not in card["oracle_roles"]
         ):
+            continue
+        if facet in JOBS and not any(facet in note["jobs"] for note in card["guide_notes"]):
             continue
         if facet == "multiplayer" and "opponents_text" not in card["facts"]:
             continue
@@ -618,7 +641,7 @@ def query_local(
     tam_id = authorize(db, scope)
     if (
         group not in _GROUP_SQL
-        or facet not in ("all", "guide", "multiplayer", "studied", *_ROLES)
+        or facet not in ("all", "guide", "multiplayer", "studied", *_ROLES, *JOBS)
         or sort not in ("name_asc", "name_desc", "guide_first")
         or type(offset) is not int
         or not 0 <= offset <= SCAN_LIMIT

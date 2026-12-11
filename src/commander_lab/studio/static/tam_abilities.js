@@ -61,6 +61,9 @@ const StudioTamDecision = (() => {
         } : null;
       return [{
         title: note.source_title, url, date: note.source_date,
+        jobs: sourceURL(note.mechanics_url) && typeof StudioTamDiscovery !== "undefined"
+          ? StudioTamDiscovery.jobLabels(note.jobs) : [],
+        mechanics: sourceURL(note.mechanics_url),
         recommendation: recommendation?.roles.length ? recommendation : null,
         transfer: text(note.transfer_en) && text(note.transfer_de)
           ? [note.transfer_en, note.transfer_de] : null,
@@ -143,6 +146,7 @@ const StudioTamDecision = (() => {
       }[card.ownership];
       const guide = card.notes.find(note => note.recommendation);
       const hypothesis = card.notes.find(note => note.transfer);
+      const job = card.notes.find(note => note.jobs.length);
       const labels = keys => roles.filter(([role]) => keys.includes(role)).map(([, en, de]) => copy(en, de)).join(" · ");
       const inside = method => event => {
         if (valid() && pinned.get(card.id) === card) method(event);
@@ -174,6 +178,8 @@ const StudioTamDecision = (() => {
           h("div", {}, h("h4", {}, card.name), h("p", {class: "tam-dc-sub"}, card.header)),
           h("span", {class: "tam-dc-stock", "data-stock": card.ownership}, ownership)),
         supplemental,
+        job ? h("p", {class: "tam-dc-sub"}, h("a", {href: job.mechanics, target: "_blank",
+          rel: "noopener noreferrer"}, job.jobs.join(" · "))) : null,
         h("p", {class: "tam-dc-kicker"}, copy("Oracle", "Oracle")),
         h("p", {class: "tam-dc-oracle"}, card.oracle || copy("No Oracle text in the local record.", "Im lokalen Eintrag fehlt der Oracle-Text.")),
         h("p", {class: "tam-dc-sub"}, copy("Local catalog", "Lokaler Katalog"), " · ",
