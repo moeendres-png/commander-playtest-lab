@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import uuid
 from collections import Counter
 from pathlib import Path
 
@@ -224,22 +225,32 @@ def _validated_deck_cards(
     return [name for name in counts if name != TAM_COMMANDER_NAME]
 
 
-def _deck_fingerprint(raw: object, *, commander_in_cards: bool = True) -> str:
-    """Recomputed fingerprint over the aggregated quantity multiset.
+def _deck_fingerprint(
+    raw: object,
+    *,
+    commander_in_cards: bool = True,
+    catalog: dict[str, tuple[str, str, str]] | None = None,
+) -> str:
+    """Recomputed canonical fingerprint over the aggregated quantity multiset.
 
     Split entries (Forest 49 + Forest 49) hash like Forest 98, and a curated
     99-card mainboard hashes like the same 100-card list including Tam, so
     the same deck from two sources deduplicates instead of double-counting.
-    The declared hash in the dataset is never trusted.
+    When a catalog resolves a name to an Oracle identity, the identity is
+    hashed instead of the raw name, so alias/front-face spellings of one
+    card cannot split one deck into two fingerprints. The declared hash in
+    the dataset is never trusted.
     """
     counts: Counter[str] = Counter()
     for entry in _as_list(raw):
         if isinstance(entry, dict):
             name, quantity = entry.get("name"), entry.get("quantity")
             if isinstance(name, str) and type(quantity) is int:
-                counts[name] += quantity
+                identity = catalog.get(name, ("", "", ""))[2] if catalog else ""
+                counts[f"oracle:{identity}" if identity else f"name:{name}"] += quantity
     if not commander_in_cards:
-        counts[TAM_COMMANDER_NAME] += 1
+        identity = catalog.get(TAM_COMMANDER_NAME, ("", "", ""))[2] if catalog else ""
+        counts[f"oracle:{identity}" if identity else f"name:{TAM_COMMANDER_NAME}"] += 1
     parts = [f"{name}x{qty}" for name, qty in sorted(counts.items())]
     return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
 
@@ -333,7 +344,14 @@ def _archidekt_cohorts(
             ):
                 rejected += 1
                 continue
-            candidates.append((_deck_fingerprint(deck.get("cards")), deck.get("id"), label, cards))
+            candidates.append(
+                (
+                    _deck_fingerprint(deck.get("cards"), catalog=catalog),
+                    deck.get("id"),
+                    label,
+                    cards,
+                )
+            )
     if parts and sorted(parts) != list(range(1, max(parts) + 1)):
         raise ValueError(f"archidekt dataset parts incomplete: {sorted(parts)}")
     if len(collected_dates) > 1:
@@ -388,6 +406,11 @@ def _archidekt_cohorts(
     # A declared summary is an attestation: a missing part file must fail
     # loudly instead of silently replacing full evidence with a subset.
     detail = expected.get("detail_captured")
+    if parts and type(detail) is not int:
+        # Without the declared summary a missing trailing part is
+        # indistinguishable from a complete snapshot; fail closed instead
+        # of replacing full evidence with a subset.
+        raise ValueError("archidekt dataset manifest incomplete: summary attestation missing")
     if type(detail) is int and detail != captured:
         raise ValueError(
             f"archidekt dataset incomplete: summary says {detail} captured, found {captured}"
@@ -436,7 +459,9 @@ def _curated_cohorts(
         )
         if cards is None:
             continue
-        fingerprint = _deck_fingerprint(reference.get("cards"), commander_in_cards=False)
+        fingerprint = _deck_fingerprint(
+            reference.get("cards"), commander_in_cards=False, catalog=catalog
+        )
         entries.setdefault(fingerprint, []).append((str(bracket), cards))
     topdeck = payload.get("topdeck_tournament_decks")
     if isinstance(topdeck, dict):
@@ -453,7 +478,7 @@ def _curated_cohorts(
             )
             if cards is None:
                 continue
-            fingerprint = _deck_fingerprint(deck.get("cards"))
+            fingerprint = _deck_fingerprint(deck.get("cards"), catalog=catalog)
             entries.setdefault(fingerprint, []).append((None, cards))
     curated: dict[str, list[list[str]]] = {}
     tournament: list[list[str]] = []
@@ -517,6 +542,8 @@ def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object
     parts: list[int] = []
     retrieved_dates: set[str] = set()
     recommended_cards: dict[str, set[str]] = {}
+    oracle_names: dict[str, str] = {}
+    name_oracle_ids: dict[str, str] = {}
     for path in paths:
         payload = _load(directory, path.name)
         if payload is None:
@@ -556,6 +583,24 @@ def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object
             ):
                 raise ValueError(f"guide evidence row unattributed in {path.name}: {row!r}")
             oracle_id = row.get("oracle_id")
+            if isinstance(oracle_id, str) and oracle_id:
+                try:
+                    uuid.UUID(oracle_id)
+                except ValueError as error:
+                    raise ValueError(
+                        f"guide evidence oracle_id not a UUID in {path.name}: {card!r}"
+                    ) from error
+                canonical_value = row.get("canonical")
+                canonical = canonical_value if isinstance(canonical_value, str) else card
+                known_name = oracle_names.setdefault(oracle_id, canonical)
+                if known_name != canonical:
+                    raise ValueError(
+                        f"guide evidence oracle_id {oracle_id} bound to two cards: "
+                        f"{known_name!r} and {canonical!r}"
+                    )
+                known_id = name_oracle_ids.setdefault(canonical, oracle_id)
+                if known_id != oracle_id:
+                    raise ValueError(f"guide evidence card {canonical!r} bound to two oracle_ids")
             resolved = (
                 isinstance(oracle_id, str)
                 and bool(oracle_id)

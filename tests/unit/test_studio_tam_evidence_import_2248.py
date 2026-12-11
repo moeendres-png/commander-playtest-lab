@@ -19,6 +19,14 @@ TAM = str(UUID(int=102))
 
 
 def _write(folder: Path, name: str, payload: dict[str, object]) -> None:
+    if name.startswith("tam_archidekt_decks_"):
+        decks = payload.get("decks")
+        payload = {
+            **payload,
+            "summary": {
+                "archidekt": {"detail_captured": len(decks) if isinstance(decks, list) else 0}
+            },
+        }
     (folder / name).write_text(json.dumps(payload), encoding="utf-8")
 
 
@@ -583,5 +591,33 @@ def test_structurally_invalid_present_file_raises_and_preserves_evidence(
             with pytest.raises(ValueError):
                 import_tam_evidence_datasets(store, folder)
             assert _observations(store) == before
+    finally:
+        store.close()
+
+
+def test_archidekt_without_summary_attestation_fails_closed(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        folder = _dataset(tmp_path / "data")
+        payload = json.loads((folder / "tam_archidekt_decks_1.json").read_text())
+        del payload["summary"]
+        (folder / "tam_archidekt_decks_1.json").write_text(json.dumps(payload), encoding="utf-8")
+        with pytest.raises(ValueError, match="summary attestation missing"):
+            import_tam_evidence_datasets(store, folder)
+    finally:
+        store.close()
+
+
+def test_guide_oracle_id_bound_to_two_cards_fails(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        folder = _dataset(tmp_path / "data")
+        payload = json.loads((folder / "tam_guide_evidence_1.json").read_text())
+        rows = payload["recommendations"]
+        rows[0]["oracle_id"] = WALKER
+        rows.append({**rows[0], "card": "Other Card", "canonical": "Other Card"})
+        _write(folder, "tam_guide_evidence_1.json", payload)
+        with pytest.raises(ValueError, match="bound to two cards"):
+            import_tam_evidence_datasets(store, folder)
     finally:
         store.close()

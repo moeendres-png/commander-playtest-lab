@@ -71,15 +71,17 @@ class ManaMode(TypedDict):
 
 # Guide-evidence coverage, counted 2026-12-11 from
 # data/research/tam_evidence_20261211/tam_guide_evidence_{1,2}.json:
-# 183 positive guide statements on 105 raw names (104 resolved Oracle
-# identities, 1 unresolved name left unassigned); 25 of the 32 packaged
+# 184 positive guide statements on 106 raw names (106 resolved Oracle
+# identities, 0 unresolved; the frozen 2026-12-11 stand was 183/105/104
+# with 1 unresolved name, split into Shalai, Voice of Plenty + Silent
+# Arbiter); 25 of the 32 packaged
 # starter cards are among them. Descriptive snapshot only; not a score,
 # not rank coverage, no auto cut/add suggestion.
 GUIDE_COVERAGE = {
-    "recommended_rows": 183,
-    "recommended_cards": 105,
-    "resolved_identities": 104,
-    "unresolved_names": 1,
+    "recommended_rows": 184,
+    "recommended_cards": 106,
+    "resolved_identities": 106,
+    "unresolved_names": 0,
     "in_finder_pack": 25,
     "pack_size": 32,
     "retrieved_at": "2026-12-11",
