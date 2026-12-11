@@ -38,6 +38,7 @@ class Inclusion(TypedDict):
     n: int | None
     total: int | None
     covered_decks: int | None
+    classification: str
 
 
 class Evidence(TypedDict):
@@ -282,6 +283,7 @@ def _decklists(db: sqlite3.Connection, oracle_id: str, tam_id: str) -> tuple[lis
                 "n": n if status != "unknown" else None,
                 "total": total,
                 "covered_decks": coverage,
+                "classification": "local captured decklists",
             }
         )
     return result, False
@@ -330,6 +332,22 @@ def _legacy_front_link(db: sqlite3.Connection, name: str) -> str | None:
         return None
     ((card_id,),) = candidates
     return card_id if isinstance(card_id, str) else None
+
+
+def _cohort_classification(cohort: str) -> str:
+    """Source classification shown with every imported evidence row."""
+    if cohort.startswith("tam:edhrec_bracket:"):
+        thin = "; thin denominator" if cohort.endswith(":5") else ""
+        return f"EDHREC bracket-variant classification, category-capped signals{thin}"
+    if cohort == "tam:edhrec_overall":
+        return "EDHREC overall signals, no bracket split"
+    if cohort.startswith("tam:archidekt_bracket:"):
+        return "author-declared bracket, captured sample (not owner-verified)"
+    if cohort.startswith("tam:curated_bracket:"):
+        return "curated reference lists, source-reported bracket"
+    if cohort == "tam:topdeck_tournament":
+        return "tournament lists (data provided by TopDeck.gg), no bracket label"
+    return "imported evidence cohort"
 
 
 def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusion], bool]:
@@ -383,7 +401,8 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
                 "status": "recorded" if known else "unknown",
                 "n": n if known else None,
                 "total": total if valid_total else None,
-                "covered_decks": None,
+                "covered_decks": total if known else None,
+                "classification": _cohort_classification(cohort),
             }
         )
     return result, len(rows) > _MAX_EVIDENCE_ROWS

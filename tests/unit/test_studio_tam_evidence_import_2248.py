@@ -24,8 +24,7 @@ def _write(folder: Path, name: str, payload: dict[str, object]) -> None:
 
 def _dataset(folder: Path) -> Path:
     folder.mkdir(parents=True)
-    _write(folder, "README.md", {})  # placeholder replaced below
-    (folder / "README.md").write_text("provenance\n", encoding="utf-8")
+    (folder / "provenance.txt").write_text("provenance\n", encoding="utf-8")
     _write(
         folder,
         "tam_bracket_signals_b3.json",
@@ -74,7 +73,7 @@ def _dataset(folder: Path) -> Path:
         "cards": [
             {"name": TAM_COMMANDER_NAME, "quantity": 1},
             {"name": "Synthetic Walker", "quantity": 1},
-            {"name": "Synthetic Basic", "quantity": 98},
+            {"name": "Forest", "quantity": 98},
         ],
     }
     _write(
@@ -90,7 +89,17 @@ def _dataset(folder: Path) -> Path:
                     **deck,
                     "fingerprint": "fp-3",
                     "bracket_reported": None,
-                    "cards": [{"name": "Synthetic Basic", "quantity": 100}],
+                    "cards": [{"name": "Forest", "quantity": 100}],
+                },  # no Tam: rejected despite true flags
+                {
+                    **deck,
+                    "id": 7,
+                    "fingerprint": "fp-4",
+                    "bracket_reported": None,
+                    "cards": [
+                        {"name": TAM_COMMANDER_NAME, "quantity": 1},
+                        {"name": "Forest", "quantity": 99},
+                    ],
                 },
             ],
         },
@@ -104,8 +113,18 @@ def _dataset(folder: Path) -> Path:
                 {
                     "complete": True,
                     "source_reported_bracket": 4,
-                    "cards": [{"name": "Synthetic Walker", "quantity": 1}],
+                    "commander": TAM_COMMANDER_NAME,
+                    "cards": [
+                        {"name": "Synthetic Walker", "quantity": 1},
+                        {"name": "Forest", "quantity": 98},
+                    ],
                 },
+                {
+                    "complete": True,
+                    "source_reported_bracket": 2,
+                    "commander": TAM_COMMANDER_NAME,
+                    "cards": [{"name": "Synthetic Walker", "quantity": 1}],
+                },  # 1-card board: rejected
                 {
                     "complete": False,
                     "source_reported_bracket": 3,
@@ -116,8 +135,17 @@ def _dataset(folder: Path) -> Path:
                 "tam_tournament_decks": [
                     {
                         "complete": True,
-                        "cards": [{"name": "Synthetic Basic", "quantity": 100}],
-                    }
+                        "commander": TAM_COMMANDER_NAME,
+                        "cards": [
+                            {"name": TAM_COMMANDER_NAME, "quantity": 1},
+                            {"name": "Forest", "quantity": 99},
+                        ],
+                    },
+                    {
+                        "complete": True,
+                        "commander": TAM_COMMANDER_NAME,
+                        "cards": [{"name": "Forest", "quantity": 100}],
+                    },  # no Tam in cards: rejected
                 ]
             },
         },
@@ -157,35 +185,37 @@ def test_import_writes_separated_cohorts_without_pooling(tmp_path: Path) -> None
     finally:
         store.close()
 
-    assert result["archidekt"] == {
-        "captured": 4,
-        "valid_unique": 2,
-        "duplicates_dropped": 1,
-        "snapshot": "2026-12-11",
-    }
+    archidekt = result["archidekt"]
+    assert archidekt["captured"] == 5
+    assert archidekt["valid_unique"] == 2
+    assert archidekt["duplicates_dropped"] == 1
+    assert archidekt["rejected_invalid"] == 2
+    assert archidekt["snapshot"] == "2026-12-11"
     # Duplicate + broken signal rows are counted, not silently dropped.
     assert result["cohorts"]["tam:edhrec_bracket:3"]["skipped_rows"] == 2
     by_cohort = {(row[0], row[1], row[2]): (row[3], row[4]) for row in rows}
-    # Bracket signals stay separate; the duplicate and broken rows never land.
-    assert by_cohort[("tam:edhrec_bracket:3", "Synthetic Walker", "inclusion_pct")] == (30, 60)
+    # Conflicting duplicate signal rows are quarantined, never first-wins.
+    assert ("tam:edhrec_bracket:3", "Synthetic Walker", "inclusion_pct") not in by_cohort
     assert by_cohort[("tam:edhrec_bracket:5", "Synthetic Walker", "inclusion_pct")] == (1, 10)
     assert not any(row[1] == "Broken Row" for row in rows)
     # Archidekt: one valid B3 list and one valid unbracketed list, never summed.
     assert by_cohort[("tam:archidekt_bracket:3", "Synthetic Walker", "inclusion_pct")] == (1, 1)
-    assert by_cohort[("tam:archidekt_bracket:none", "Synthetic Basic", "inclusion_pct")] == (1, 1)
+    assert by_cohort[("tam:archidekt_bracket:none", "Forest", "inclusion_pct")] == (1, 1)
     # Absence from a captured sample is not written as a recorded zero.
     assert ("tam:archidekt_bracket:none", "Synthetic Walker", "inclusion_pct") not in by_cohort
     # Curated complete lists only; the incomplete reference contributes nothing.
     assert by_cohort[("tam:curated_bracket:4", "Synthetic Walker", "inclusion_pct")] == (1, 1)
     assert not any(row[0] == "tam:curated_bracket:3" for row in rows)
-    assert by_cohort[("tam:topdeck_tournament", "Synthetic Basic", "inclusion_pct")] == (1, 1)
+    assert by_cohort[("tam:topdeck_tournament", "Forest", "inclusion_pct")] == (1, 1)
     # Guide recommendations are their own metric without a deck denominator;
     # mentions and cuts are not recommendations.
     assert by_cohort[("tam:guide:guide_a", "Synthetic Walker", "guide_recommendation")] == (
         None,
         None,
     )
-    assert not any(row[1] == "Cut Card" for row in rows)
+    # Non-positive relations are preserved as their own metrics, never n/N.
+    assert by_cohort[("tam:guide:guide_a", "Synthetic Walker", "guide_mention")] == (None, None)
+    assert by_cohort[("tam:guide:guide_a", "Cut Card", "guide_recommended_cut")] == (None, None)
     # The commander herself never becomes an inclusion row.
     assert not any(row[1] == TAM_COMMANDER_NAME for row in rows)
 
@@ -241,8 +271,7 @@ def test_finder_observations_surface_evidence_cohorts(tmp_path: Path) -> None:
 
     assert not limited
     by_cohort = {row["cohort"]: row for row in rows}
-    assert by_cohort["tam:edhrec_bracket:3"]["n"] == 30
-    assert by_cohort["tam:edhrec_bracket:3"]["total"] == 60
+    assert "tam:edhrec_bracket:3" not in by_cohort  # conflicting rows quarantined
     assert by_cohort["tam:edhrec_bracket:5"]["total"] == 10
     assert by_cohort["tam:archidekt_bracket:3"]["source"] == "imported_tam_evidence"
     assert by_cohort["tam:curated_bracket:4"]["status"] == "recorded"
@@ -296,5 +325,61 @@ def test_import_real_datasets_matches_checkpoint_counts(tmp_path: Path) -> None:
         # Re-import replaces instead of doubling.
         again = import_tam_evidence_datasets(store, REPO_DATA)
         assert again["observations_written"] == result["observations_written"]
+    finally:
+        store.close()
+
+
+def test_import_rejects_foreign_commander_binding(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        with pytest.raises(ValueError, match="can only bind"):
+            import_tam_evidence_datasets(
+                store,
+                _dataset(tmp_path / "data"),
+                commander_name="Chulane, Teller of Tales",
+            )
+        assert _observations(store) == []
+    finally:
+        store.close()
+
+
+def test_partial_import_never_deletes_cohorts_it_did_not_bring(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        import_tam_evidence_datasets(store, _dataset(tmp_path / "data"))
+        partial = tmp_path / "partial"
+        partial.mkdir()
+        _write(
+            partial,
+            "tam_bracket_signals_b4.json",
+            {
+                "bracket": 4,
+                "rows": [
+                    {
+                        "card": "Synthetic Walker",
+                        "num_decks": 5,
+                        "potential_decks": 20,
+                        "snapshot_date": "2026-11-17",
+                    }
+                ],
+            },
+        )
+        import_tam_evidence_datasets(store, partial)
+        cohorts = {row[0] for row in _observations(store)}
+    finally:
+        store.close()
+    assert "tam:edhrec_bracket:4" in cohorts
+    assert "tam:archidekt_bracket:3" in cohorts  # not silently deleted
+    assert "tam:guide:guide_a" in cohorts
+
+
+def test_import_rejects_mislabeled_bracket_file(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        folder = tmp_path / "data"
+        folder.mkdir()
+        _write(folder, "tam_bracket_signals_b3.json", {"bracket": 4, "rows": []})
+        with pytest.raises(ValueError, match="declares bracket"):
+            import_tam_evidence_datasets(store, folder)
     finally:
         store.close()
