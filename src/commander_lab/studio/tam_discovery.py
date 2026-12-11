@@ -13,6 +13,8 @@ from typing import Literal, NotRequired, TypedDict, get_args
 from urllib.parse import urlsplit
 
 from . import tam_decision as decision
+from . import tam_evidence_order as evidence_order
+from . import tam_evidence_projection as projection
 from . import tam_finder_evidence as evidence
 from .tam_import import OBSERVED_THEME_DATA_CLASS
 from .tam_shortlist import VariantView as Scope
@@ -65,7 +67,7 @@ _ROLES: tuple[Role, ...] = (
     "counters",
     "finisher",
 )
-Sort = Literal["name_asc", "name_desc", "guide_first"]
+Sort = Literal["name_asc", "name_desc", "guide_first", "evidence_first"]
 Ownership = Literal["owned", "not_owned", "unknown"]
 Relationship = Literal["recommended_for_role", "discussed", "listed_in_example"]
 _GuideOrderRelationship = Literal[
@@ -203,9 +205,19 @@ class CardSummary(TypedDict):
     decision: decision.Decision
 
 
+class EvidenceView(TypedDict):
+    available: bool
+    winning_bracket: int | None
+    winning_source: str | None
+    guide_recommended: bool
+    guide_conflict: bool
+    cohorts: list[dict[str, object]]
+
+
 class ListingRow(CardSummary):
     ownership: Ownership
     sample: evidence.Inclusion | None
+    evidence: NotRequired[EvidenceView]
 
 
 class GuideTipSource(TypedDict):
@@ -226,7 +238,9 @@ class Listing(TypedDict):
     next_offset: int | None
     limited: bool
     tips: NotRequired[list[GuideTip]]
-    evidence_order: NotRequired[Literal["attributed_guide_only"]]
+    evidence_order: NotRequired[
+        Literal["attributed_guide_only", "evidence_first", "evidence_unavailable"]
+    ]
 
 
 class Detail(CardSummary):
@@ -864,6 +878,35 @@ def _guide_priority_ids(
     )
 
 
+def _evidence_view(ordering: evidence_order.Ordering, available: bool) -> EvidenceView:
+    cohorts: list[dict[str, object]] = []
+    for result in ordering.brackets:
+        for row in (result.selected, *result.alternatives):
+            if row is None:
+                continue
+            cohorts.append(
+                {
+                    "source": row.source,
+                    "bracket": row.bracket,
+                    "n": row.n,
+                    "total": row.total,
+                    "status": row.status,
+                    "selected": row is result.selected,
+                    "reason": result.reason if row is result.selected else "alternative",
+                    "snapshot_date": row.snapshot_date,
+                    "classification": row.classification,
+                }
+            )
+    return {
+        "available": available,
+        "winning_bracket": ordering.winning_bracket,
+        "winning_source": ordering.winning_source,
+        "guide_recommended": ordering.guide_recommended,
+        "guide_conflict": ordering.guide_conflict,
+        "cohorts": cohorts,
+    }
+
+
 def _listing(
     db: sqlite3.Connection,
     group: Group,
@@ -911,6 +954,7 @@ def _listing(
         )
         params.append(OBSERVED_THEME_DATA_CLASS)
     rows: list[ListingRow] = []
+    collected: list[tuple[CardSummary, evidence.Inclusion | None]] = []
     examined = 0
     accepted = 0
     limited = False
@@ -972,13 +1016,45 @@ def _listing(
             )
             if sample is None:
                 continue
-        if accepted >= offset:
+        if sort == "evidence_first":
+            collected.append((card, sample))
+        elif accepted >= offset:
             if len(rows) == PAGE_SIZE:
                 return {"rows": rows, "next_offset": accepted, "limited": limited}
             rows.append(
                 {**card, "ownership": evidence._ownership(db, card["oracle_id"]), "sample": sample}
             )
         accepted += 1
+    if sort == "evidence_first":
+        # Global ordering before pagination; the scan cap still bounds work
+        # and is reported through limited instead of silently truncating.
+        orderings, available = projection.ordering_for(
+            db, {card["oracle_id"]: card["name"] for card, _ in collected}
+        )
+        collected.sort(
+            key=lambda item: (
+                -orderings[item[0]["oracle_id"]].key,
+                item[0]["name"].casefold(),
+                item[0]["oracle_id"],
+            )
+        )
+        page = collected[offset : offset + PAGE_SIZE]
+        rows = [
+            {
+                **card,
+                "ownership": evidence._ownership(db, card["oracle_id"]),
+                "sample": sample,
+                "evidence": _evidence_view(orderings[card["oracle_id"]], available),
+            }
+            for card, sample in page
+        ]
+        next_offset = offset + PAGE_SIZE if offset + PAGE_SIZE < len(collected) else None
+        return {
+            "rows": rows,
+            "next_offset": next_offset,
+            "limited": limited,
+            "evidence_order": "evidence_first" if available else "evidence_unavailable",
+        }
     return {"rows": rows, "next_offset": None, "limited": limited}
 
 
@@ -1022,7 +1098,7 @@ def query_local(
     if (
         group not in _GROUP_SQL
         or facet not in ("all", "guide", "multiplayer", "studied", *_ROLES, *JOBS)
-        or sort not in ("name_asc", "name_desc", "guide_first")
+        or sort not in ("name_asc", "name_desc", "guide_first", "evidence_first")
         or type(offset) is not int
         or not 0 <= offset <= SCAN_LIMIT
         or len(query) > MAX_QUERY
