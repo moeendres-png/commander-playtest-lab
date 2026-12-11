@@ -83,6 +83,40 @@ const StudioTamDiscovery = (() => {
     return copy("Opponent scope or other turns in Oracle text", "Gegnerumfang oder andere Züge im Oracle-Text");
   }
 
+  function evidenceText(view) {
+    if (!view.available) return copy("Evidence unavailable; default order.", "Evidenz nicht verfügbar; Standardreihenfolge.");
+    const win = view.cohorts.find(row => row.selected && row.bracket === view.winning_bracket);
+    const parts = [];
+    const label = row => `${row.source === "edhrec" ? "EDHREC" : "Archidekt"} B${row.bracket}`;
+    if (win && win.n !== null) {
+      parts.push(`${label(win)}: ${win.n}/${win.total} ${copy("decks", "Decks")}` +
+        (win.snapshot_date ? ` (${win.snapshot_date})` : ""));
+    } else {
+      const selected = view.cohorts.filter(row => row.selected);
+      const byReason = reason => selected.find(row => row.reason === reason);
+      const conflict = byReason("conflict");
+      const zero = byReason("recorded_zero");
+      const unattested = byReason("unattested");
+      const thin = byReason("thin_cohort");
+      const singleton = byReason("singleton");
+      if (conflict)
+        parts.push(copy("Conflicting evidence rows; excluded from ordering.", "Widersprüchliche Evidenzzeilen; nicht für Sortierung verwendet."));
+      else if (zero)
+        parts.push(`${label(zero)}: 0/${zero.total} ${copy("decks (recorded zero)", "Decks (erfasste Null)")}`);
+      else if (unattested)
+        parts.push(`${label(unattested)}: ${unattested.n}/${unattested.total} ${copy("decks (unattested; excluded from ordering)", "Decks (nicht attestiert; nicht für Sortierung verwendet)")}`);
+      else if (thin)
+        parts.push(`${label(thin)}: ${thin.n}/${thin.total} ${copy("decks (thin sample; excluded from ordering)", "Decks (dünne Datenbasis; nicht für Sortierung verwendet)")}`);
+      else if (singleton)
+        parts.push(`${label(singleton)}: ${singleton.n}/${singleton.total} ${copy("decks (recorded once; excluded from ordering)", "Decks (einmal erfasst; nicht für Sortierung verwendet)")}`);
+      else
+        parts.push(copy("No recorded evidence for this card (unknown).", "Keine erfasste Evidenz für diese Karte (unbekannt)."));
+    }
+    if (view.guide_recommended) parts.push(copy("Guide: recommended", "Guide: Empfehlung"));
+    if (view.guide_conflict) parts.push(copy("Context-dependent or conflicting advice; no ordering boost for that citation.", "Empfehlung kontextabhängig/widersprüchlich; kein Sortierbonus für diese Quelle."));
+    return parts.join(" · ");
+  }
+
   function mount({h, api, scope, live, cardActions = () => null, selectionChanged = () => {}}) {
     const group = h("select", {"aria-label": copy("Card group", "Kartengruppe")},
       ...groups.map(([value, en, de]) => h("option", {value}, copy(en, de))));
@@ -96,7 +130,11 @@ const StudioTamDiscovery = (() => {
     const sort = h("select", {"aria-label": copy("Result order", "Treffersortierung")},
       h("option", {value: "name_asc"}, copy("Name (A–Z)", "Name (A–Z)")),
       h("option", {value: "name_desc"}, copy("Name (Z–A)", "Name (Z–A)")),
-      h("option", {value: "guide_first"}, copy("Guide recommendations first", "Guide-Empfehlungen zuerst")));
+      h("option", {value: "guide_first"}, copy("Guide recommendations first", "Guide-Empfehlungen zuerst")),
+      h("option", {value: "evidence_first"}, copy("Evidence first", "Evidenz zuerst")));
+    const evidenceNote = h("p", {class: "muted", hidden: true}, copy(
+      "Orders by documented deck usage and explicit guide recommendations. Not a measure of card strength, win probability, or suitability for 6–8 players.",
+      "Ordnet nach dokumentierter Deckverwendung und expliziten Guide-Empfehlungen. Keine Aussage über Kartenstärke, Siegchance oder Eignung für 6–8 Spieler."));
     const orderNote = h("p", {class: "muted", hidden: true}, copy(
       "Explicit guide recommendations first, then by name. Verified deck cohorts for Brackets 3, 4 and 5 are not available for this order.",
       "Zuerst ausdrückliche Guide-Empfehlungen, danach nach Name. Für diese Sortierung sind keine geprüften Deckdaten für Bracket 3, 4 oder 5 hinterlegt."));
@@ -149,7 +187,7 @@ const StudioTamDiscovery = (() => {
           h("div", {class: "tam-results-toolbar"},
             h("h3", {}, copy("Cards", "Karten")),
             h("div", {class: "tam-pager", role: "group", "aria-label": copy("Result pages", "Ergebnisseiten")}, prev, next)),
-          status, orderNote, resultsPane, clear),
+          status, orderNote, evidenceNote, resultsPane, clear),
         inspector),
       h("div", {class: "tam-picker-footer"}, tips, h("p", {class: "muted"}, copy(
         "Opponent wording is not measured 6–8-player performance.",
@@ -194,7 +232,7 @@ const StudioTamDiscovery = (() => {
       prev.disabled = next.disabled = true;
       emptySelection();
       results.replaceChildren();
-      clear.hidden = orderNote.hidden = true;
+      clear.hidden = orderNote.hidden = evidenceNote.hidden = true;
       // Retire stale action anchors before the shortlist restores focus.
       selectionChanged();
       status.textContent = copy("The variant changed. Reopen the card picker.",
@@ -312,7 +350,7 @@ const StudioTamDiscovery = (() => {
       emptySelection();
       results.replaceChildren();
       resultsPane.scrollTop = 0;
-      clear.hidden = orderNote.hidden = true;
+      clear.hidden = orderNote.hidden = evidenceNote.hidden = true;
       selectionChanged();
       if (!before || !live()) {
         status.textContent = unavailable();
@@ -325,6 +363,18 @@ const StudioTamDiscovery = (() => {
         page = offset;
         nextOffset = answer.next_offset;
         orderNote.hidden = requested.sort !== "guide_first" || answer.evidence_order !== "attributed_guide_only";
+        evidenceNote.hidden = requested.sort !== "evidence_first";
+        if (requested.sort === "evidence_first") {
+          evidenceNote.textContent = answer.evidence_order === "evidence_unavailable"
+            ? copy("Evidence unavailable; default order.", "Evidenz nicht verfügbar; Standardreihenfolge.")
+            : copy(
+              "Orders by documented deck usage and explicit guide recommendations. Not a measure of card strength, win probability, or suitability for 6–8 players.",
+              "Ordnet nach dokumentierter Deckverwendung und expliziten Guide-Empfehlungen. Keine Aussage über Kartenstärke, Siegchance oder Eignung für 6–8 Spieler.");
+          if (answer.limited)
+            evidenceNote.textContent += " " + copy(
+              "Scan limit reached; ordering covers only the checked subset.",
+              "Scan-Grenze erreicht; die Sortierung umfasst nur die geprüfte Teilmenge.");
+        }
         if (offset === 0) showTips(answer.tips);
         if (answer.rows.length) {
           status.textContent = copy(`${answer.rows.length} cards on this page.`, `${answer.rows.length} Karten auf dieser Seite.`);
@@ -339,7 +389,8 @@ const StudioTamDiscovery = (() => {
                 rolesText(note.recommendation.roles), " · ",
                 h("a", {href: note.source_url, target: "_blank", rel: "noopener noreferrer"}, note.source_title)) :
                 h("p", {class: "tam-result-meta muted"}, item.type_line),
-              item.sample ? h("p", {class: "tam-result-meta muted"}, inclusionText(item.sample)) : "");
+              item.sample ? h("p", {class: "tam-result-meta muted"}, inclusionText(item.sample)) : "",
+              item.evidence ? h("p", {class: "tam-result-meta muted"}, evidenceText(item.evidence)) : "");
           }));
         } else {
           status.textContent = copy("No matches in the checked catalog.", "Keine Treffer im geprüften Katalog.");
