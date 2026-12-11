@@ -297,11 +297,12 @@ def test_unverified_colour_hints_are_unknown_not_payment() -> None:
         resources=[lattice, *BASICS[:4]], goal="activation", tam_state="on_board"
     )
     assert result["outcome"] == "unknown"  # no proven conversion, missing G stays open
-    # A generic any-colour free mode proves at most one mana, never
-    # the whole cost.
+    # A generic any-colour free mode without an amount proves one
+    # mana, but its quantity is unmodelled: the negative is unknown,
+    # never exhaustive.
     hint = card("Unverified Rock", [{"kind": "free", "colors": list("WUBRG"), "restriction": None}])
     result = check_scenario(resources=[hint], goal="cast_tam")
-    assert result["outcome"] == "not_payable"
+    assert result["outcome"] == "unknown"
 
 
 def test_two_paid_modes_cannot_bootstrap_without_seed() -> None:
@@ -499,7 +500,15 @@ def test_parser_modes_without_amount_prove_one_mana() -> None:
         "Pillar of the Paruns",
         [{"kind": "cast_only", "colors": list("WUBRG"), "restriction": "other_spell"}],
     )
+    # Cast-only without an amount: quantity unmodelled, so even a
+    # restriction that pays no goal keeps the negative unknown.
     result = check_scenario(resources=[restricted], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "unknown"
+    exact = card(
+        "Pillar of the Paruns",
+        [{"kind": "cast_only", "colors": list("WUBRG"), "restriction": "other_spell", "amount": 1}],
+    )
+    result = check_scenario(resources=[exact], goal="activation", tam_state="on_board")
     assert result["outcome"] == "not_payable"
 
 
@@ -560,18 +569,25 @@ def test_plaza_legendary_colours_mode_and_elder_own_colours() -> None:
     )
     result = check_scenario(resources=[plaza, *basics], goal="activation", tam_state="on_board")
     assert result["outcome"] == "payable"
-    # Without the legendary colours stated the mode is unknown, so
-    # the same scenario is unknown, never a false negative.
+    # Without the legendary colours stated, Tam herself (G/U,
+    # legendary, on the board) is a proven subset: Plaza pays {U}.
     unstated = card("Plaza of Heroes", [{"kind": "conditional", "colors": [], "restriction": None}])
     result = check_scenario(resources=[unstated, *basics], goal="activation", tam_state="on_board")
-    assert result["outcome"] == "unknown"
-    # Stated empty: no legendary colours, exact negative.
+    assert result["outcome"] == "payable"
+    # A stated empty set omits Tam's colours and is unioned, never an
+    # exhaustive negative while she is on the board.
     empty = card(
         "Plaza of Heroes",
         [{"kind": "conditional", "colors": [], "restriction": None}],
         legendary_colors=[],
     )
     result = check_scenario(resources=[empty, *basics], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "payable"
+    # In the command zone there is no Tam subset: unstated stays
+    # unknown and stated-empty is the exact negative.
+    result = check_scenario(resources=[unstated, *basics], goal="cast_walker", walker_cost="{U}")
+    assert result["outcome"] == "unknown"
+    result = check_scenario(resources=[empty, *basics], goal="cast_walker", walker_cost="{U}")
     assert result["outcome"] == "not_payable"
     # Faeburrow Elder is green and white: an empty stated board still
     # yields {G} and {W}; Bloom Tender yields only {G}.
@@ -593,3 +609,323 @@ def test_plaza_legendary_colours_mode_and_elder_own_colours() -> None:
         resources=[tender], goal="cast_walker", walker_cost="{W}", tam_state="on_board"
     )
     assert result["outcome"] == "not_payable"
+
+
+def test_tam_colors_union_into_plaza_tender_elder() -> None:
+    # Tam on the board is a G/U legendary permanent you control: her
+    # colours union into stated board/legendary colours, and are a
+    # proven subset when the colours are unstated.
+    tender = card(
+        "Bloom Tender",
+        [{"kind": "conditional", "colors": [], "restriction": None}],
+        board_colors=["R"],
+    )
+    result = check_scenario(
+        resources=[tender], goal="cast_walker", walker_cost="{R}{G}{U}", tam_state="on_board"
+    )
+    assert result["outcome"] == "payable"  # R stated, G own, U from Tam
+    result = check_scenario(resources=[tender], goal="cast_walker", walker_cost="{R}{G}{U}")
+    assert result["outcome"] == "not_payable"  # command zone: R+G exact, no U
+    elder = card(
+        "Faeburrow Elder",
+        [{"kind": "conditional", "colors": [], "restriction": None}],
+        board_colors=[],
+    )
+    result = check_scenario(
+        resources=[elder], goal="cast_walker", walker_cost="{G}{W}{U}", tam_state="on_board"
+    )
+    assert result["outcome"] == "payable"
+    result = check_scenario(resources=[elder], goal="cast_walker", walker_cost="{G}{W}{U}")
+    assert result["outcome"] == "not_payable"
+    # Unstated board: known own/Tam colours prove a positive, the
+    # rest stays unknown -- never a negative.
+    unstated = card("Bloom Tender", [{"kind": "conditional", "colors": [], "restriction": None}])
+    result = check_scenario(
+        resources=[unstated], goal="cast_walker", walker_cost="{G}{U}", tam_state="on_board"
+    )
+    assert result["outcome"] == "payable"
+    result = check_scenario(
+        resources=[unstated], goal="cast_walker", walker_cost="{W}", tam_state="on_board"
+    )
+    assert result["outcome"] == "unknown"
+    result = check_scenario(resources=[unstated], goal="cast_walker", walker_cost="{G}")
+    assert result["outcome"] == "payable"  # own colour alone
+    result = check_scenario(resources=[unstated], goal="cast_walker", walker_cost="{U}")
+    assert result["outcome"] == "unknown"  # no Tam subset in command zone
+    plaza = card(
+        "Plaza of Heroes",
+        [{"kind": "conditional", "colors": [], "restriction": None}],
+        legendary_colors=["R"],
+    )
+    basics = [basic("Plains", "W"), basic("Swamp", "B"), basic("Forest", "G")]
+    result = check_scenario(
+        resources=[plaza, *basics],
+        goal="cast_walker",
+        walker_cost="{W}{B}{G}{U}",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "payable"  # Plaza unrestricted U from Tam
+
+
+def test_gemstone_caverns_luck_counter_tri_state() -> None:
+    modes = [
+        {"kind": "conditional", "colors": list("WUBRG"), "restriction": None},
+        {"kind": "colorless", "colors": [], "restriction": None, "amount": 1},
+    ]
+
+    def gemstone(**state: object) -> Resource:
+        return card("Gemstone Caverns", modes, **state)
+
+    # With a luck counter: any colour instead of {C}, exact both ways.
+    result = check_scenario(
+        resources=[gemstone(luck_counter=True)],
+        goal="cast_walker",
+        walker_cost="{W}",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "payable"
+    result = check_scenario(
+        resources=[gemstone(luck_counter=True)],
+        goal="cast_walker",
+        walker_cost="{C}",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "not_payable"
+    # Without: exactly {C}.
+    result = check_scenario(
+        resources=[gemstone(luck_counter=False)],
+        goal="cast_walker",
+        walker_cost="{C}",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "payable"
+    result = check_scenario(
+        resources=[gemstone(luck_counter=False)],
+        goal="cast_walker",
+        walker_cost="{W}",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "not_payable"
+    # Unstated/invalid fact: proves neither {C} nor a colour.
+    for state in ({}, {"luck_counter": None}, {"luck_counter": "yes"}):
+        for cost in ("{C}", "{W}"):
+            result = check_scenario(
+                resources=[gemstone(**state)],
+                goal="cast_walker",
+                walker_cost=cost,
+                tam_state="on_board",
+            )
+            assert result["outcome"] == "unknown", (state, cost)
+
+
+def test_free_mode_without_amount_never_exhaustive_negative() -> None:
+    def rock(**mode: object) -> Resource:
+        return card("Rock", [{"kind": "free", "colors": ["G"], "restriction": None, **mode}])
+
+    # No amount: one {G} proven, two stay unknown (quantity open).
+    assert (
+        check_scenario(
+            resources=[rock()], goal="cast_walker", walker_cost="{G}", tam_state="on_board"
+        )["outcome"]
+        == "payable"
+    )
+    assert (
+        check_scenario(
+            resources=[rock()], goal="cast_walker", walker_cost="{G}{G}", tam_state="on_board"
+        )["outcome"]
+        == "unknown"
+    )
+    # Amount exactly one is exact.
+    assert (
+        check_scenario(
+            resources=[rock(amount=1)],
+            goal="cast_walker",
+            walker_cost="{G}{G}",
+            tam_state="on_board",
+        )["outcome"]
+        == "not_payable"
+    )
+    # A larger amount keeps its constraint unmodelled: no {G}{G}{G}
+    # proof, no exhaustive negative either.
+    assert (
+        check_scenario(
+            resources=[rock(amount=3)],
+            goal="cast_walker",
+            walker_cost="{G}{G}{G}",
+            tam_state="on_board",
+        )["outcome"]
+        == "unknown"
+    )
+    # Invalid amounts prove nothing.
+    for amount in (0, -1, "1", True, 1.5):
+        assert (
+            check_scenario(
+                resources=[rock(amount=amount)],
+                goal="cast_walker",
+                walker_cost="{G}",
+                tam_state="on_board",
+            )["outcome"]
+            == "unknown"
+        ), amount
+    # Chosen-on-entry shares the quantity gap; an empty chosen colour
+    # is not colourless mana.
+    chosen = card(
+        "Chosen Land",
+        [{"kind": "chosen_on_entry", "colors": list("WUBRG"), "restriction": None}],
+        chosen_color="G",
+    )
+    assert (
+        check_scenario(
+            resources=[chosen], goal="cast_walker", walker_cost="{G}{G}", tam_state="on_board"
+        )["outcome"]
+        == "unknown"
+    )
+    empty_chosen = card(
+        "Chosen Land",
+        [{"kind": "chosen_on_entry", "colors": list("WUBRG"), "restriction": None}],
+        chosen_color="",
+    )
+    assert (
+        check_scenario(
+            resources=[empty_chosen], goal="cast_walker", walker_cost="{C}", tam_state="on_board"
+        )["outcome"]
+        == "unknown"
+    )
+
+
+def test_tapped_static_modifiers_keep_negative_unknown() -> None:
+    basics = [
+        basic("Plains", "W"),
+        basic("Island", "U"),
+        basic("Swamp", "B"),
+        basic("Mountain", "R"),
+    ]  # no green: activation short one pip
+    statics = [
+        card(
+            "Chromatic Lantern",
+            [
+                {"kind": "free", "colors": list("WUBRG"), "restriction": None},
+                {"kind": "granted", "colors": list("WUBRG"), "restriction": None},
+            ],
+            tapped=True,
+        ),
+        card(
+            "Mycosynth Lattice",
+            [{"kind": "substitution", "colors": list("WUBRG"), "restriction": None}],
+            tapped=True,
+        ),
+        card(
+            "Heartbeat of Spring",
+            [{"kind": "amplification", "colors": [], "restriction": None}],
+            tapped=True,
+        ),
+        card(
+            "Cryptolith Rite",
+            [{"kind": "granted", "colors": list("WUBRG"), "restriction": None}],
+            unable_to_tap=True,
+        ),
+        card(
+            "Dryad of the Ilysian Grove",
+            [{"kind": "type_change", "colors": list("WUBRG"), "restriction": None}],
+            tapped=True,
+        ),
+    ]
+    for modifier in statics:
+        result = check_scenario(
+            resources=[*basics, modifier], goal="activation", tam_state="on_board"
+        )
+        assert result["outcome"] == "unknown", modifier["name"]
+    # A witness independent of the tapped modifier still proves it.
+    result = check_scenario(
+        resources=[*BASICS, statics[0]], goal="activation", tam_state="on_board"
+    )
+    assert result["outcome"] == "payable"
+    # Exact substitution tapped stays modelled: exhaustive negative.
+    oath = card(
+        "Oath of Nissa",
+        [{"kind": "substitution", "colors": list("WUBRG"), "restriction": "planeswalker"}],
+        tapped=True,
+    )
+    forests = [basic("Forest", "G", n=1), basic("Forest", "G", n=2)]
+    result = check_scenario(resources=[oath, *forests], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "not_payable"
+    # Tapped plain production is simply unavailable: exact negative.
+    result = check_scenario(
+        resources=[*basics, basic("Forest", "G", tapped=True)],
+        goal="activation",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "not_payable"
+
+
+def test_goal_tax_and_state_validation_like_js() -> None:
+    resources = [basic("Forest", "G"), basic("Island", "U"), SOL_RING]
+    for kwargs in (
+        {"goal": "bogus"},
+        {"goal": "cast_tam", "commander_tax": 1.5},
+        {"goal": "cast_tam", "commander_tax": True},
+        {"goal": "cast_tam", "commander_tax": "2"},
+        {"goal": "cast_tam", "commander_tax": -1},
+        {"goal": "cast_tam", "commander_tax": 21},
+        {"goal": "activation", "tam_state": "bogus"},
+        {"goal": "cast_walker", "walker_cost": 123},
+    ):
+        result = check_scenario(resources=resources, **kwargs)  # type: ignore[arg-type]
+        assert result["outcome"] == "unknown", kwargs
+    # Valid tax still exact.
+    assert (
+        check_scenario(resources=resources, goal="cast_tam", commander_tax=2)["outcome"]
+        == "not_payable"
+    )
+
+
+def test_string_and_invalid_colour_inputs_are_unstated() -> None:
+    river = card(
+        "River of Tears",
+        [
+            {"kind": "free", "colors": ["U"], "restriction": None},
+            {"kind": "conditional", "colors": ["B"], "restriction": None},
+        ],
+    )
+    # A land_played string/int is a missing fact, never truthy {B}.
+    for fact in ("yes", "no", 1, 0):
+        result = check_scenario(
+            resources=[river],
+            goal="cast_walker",
+            walker_cost="{B}",
+            tam_state="on_board",
+            land_played=fact,  # type: ignore[arg-type]
+        )
+        assert result["outcome"] == "unknown", fact
+    # board_colors as a string is not a colour list (JS parity): in
+    # the command zone {U} is not proven by "GU".
+    tender = card(
+        "Bloom Tender",
+        [{"kind": "conditional", "colors": [], "restriction": None}],
+        board_colors="GU",
+    )
+    result = check_scenario(resources=[tender], goal="cast_walker", walker_cost="{U}")
+    assert result["outcome"] == "unknown"
+    result = check_scenario(resources=[tender], goal="cast_walker", walker_cost="{G}")
+    assert result["outcome"] == "payable"  # own colour subset
+    # A list with a non-colour entry is not exhaustive either.
+    dirty = card(
+        "Bloom Tender",
+        [{"kind": "conditional", "colors": [], "restriction": None}],
+        board_colors=["G", "X"],
+    )
+    result = check_scenario(
+        resources=[dirty], goal="cast_walker", walker_cost="{W}", tam_state="on_board"
+    )
+    assert result["outcome"] == "unknown"
+    # legendary_colors as a string likewise.
+    plaza = card(
+        "Plaza of Heroes",
+        [{"kind": "conditional", "colors": [], "restriction": None}],
+        legendary_colors="GU",
+    )
+    basics = [basic("Plains", "W"), basic("Swamp", "B"), basic("Forest", "G")]
+    result = check_scenario(
+        resources=[plaza, *basics], goal="cast_walker", walker_cost="{W}{B}{G}{U}"
+    )
+    assert result["outcome"] == "unknown"

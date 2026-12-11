@@ -11,13 +11,17 @@ Only exact modes from the merged parser (``tam_decision.ManaMode``) plus a
 small name-bound registry for the cards whose input/output the parser does
 not carry (Interplanar Beacon, Cascading Cataracts, Plaza of Heroes,
 Command Tower bound to Tam's five-colour identity, Bloom Tender /
-Faeburrow Elder with explicitly given board colours) can prove a payment.
+Faeburrow Elder with explicitly given board colours, River of Tears and
+Gemstone Caverns with their stated tri-state facts) can prove a payment.
 Registered cards with further unmodelled printed modes (Chromatic
 Lantern's granted ability, Glistening Sphere's corrupted mode) keep
 negatives unknown. Granted
 abilities, type/colour changes, amplification, conditional and other
 unmodelled modes stay unknown: they can turn a negative into ``unknown``
-but never prove a positive. No probabilities, no simulation, no freely
+but never prove a positive -- including tapped static modifiers, whose
+effect does not depend on tap state. A free/cast-only parser mode carries
+no amount, so its quantity is unmodelled: one unit may prove a positive,
+never an exhaustive negative. No probabilities, no simulation, no freely
 entered costs -- goal costs come from the canonical mana cost string.
 """
 
@@ -44,8 +48,17 @@ Outcome = Literal["payable", "not_payable", "unknown"]
 TamState = Literal["command_zone", "on_board", "on_board_unable"]
 
 # Tam, the Possibility: {1}{G}{U}, activation {W}{U}{B}{R}{G} plus tap.
+# She is a green/blue legendary creature: while she is on the board her
+# colours are among the permanents (and legendary permanents) you
+# control, whatever board colours the scenario states.
 TAM_COST = "{1}{G}{U}"
 TAM_ACTIVATION_COST = "{W}{U}{B}{R}{G}"
+TAM_COLORS = frozenset("GU")
+# Static modifier kinds: tap state never gates them, so a tapped or
+# unable resource carrying one still keeps a negative unknown.
+_STATIC_UNKNOWN_KINDS = frozenset({"granted", "type_change", "color_change", "amplification"})
+_STATIC_UNKNOWN_NAMES = frozenset({"Chromatic Lantern", "Mycosynth Lattice"})
+_RESTRICTIONS = frozenset({"planeswalker", "legendary", "other_spell"})
 
 
 class Resource(TypedDict):
@@ -63,6 +76,9 @@ class Resource(TypedDict):
     # third mode); absent means that mode stays unknown.
     legendary_colors: NotRequired[Sequence[str]]
     chosen_color: NotRequired[str]
+    # Gemstone Caverns' luck counter; absent/None means the fact is
+    # missing, so the card proves nothing (tri-state like River).
+    luck_counter: NotRequired[bool | None]
 
 
 class Payment(TypedDict):
@@ -101,6 +117,8 @@ def parse_cost(mana_cost: str) -> Payment | None:
     Hybrid, Phyrexian, X and other symbols are not silently dropped:
     they make the cost unmodelled (``None`` -> unknown), never cheaper.
     """
+    if not isinstance(mana_cost, str):
+        return None
     generic = 0
     pips: dict[str, int] = {}
     rest = mana_cost.strip()
@@ -122,8 +140,28 @@ def parse_cost(mana_cost: str) -> Payment | None:
     return {"purpose": "cast_walker", "generic": generic, "pips": pips}
 
 
+def _stated_colors(value: object) -> set[str] | None:
+    """Stated board/legendary colours, or None when not stated validly.
+
+    A string (``"GU"``) is not a colour list, and a list carrying a
+    non-colour entry is not a trustworthy exhaustive statement: both
+    stay unstated (unknown mode), exactly like the JS mirror's
+    ``Array.isArray`` check. Never iterate a string into colours.
+    """
+    if value is None or isinstance(value, str) or not isinstance(value, Sequence):
+        return None
+    colors: set[str] = set()
+    for entry in value:
+        if not isinstance(entry, str) or len(entry) != 1 or entry not in COLORS:
+            return None
+        colors.add(entry)
+    return colors
+
+
 def _registry_units(
-    resource: Resource, land_played: bool | None = None
+    resource: Resource,
+    land_played: bool | None = None,
+    tam_colors: frozenset[str] = frozenset(),
 ) -> tuple[list[tuple[list[_Unit], int]], bool] | None:
     """Exact options for name-bound cards; None = no registry entry.
 
@@ -188,9 +226,22 @@ def _registry_units(
         # exact only when the land-play fact is stated; with the fact
         # unknown the resource proves nothing and a negative stays
         # unknown (never a proven {U}).
-        if land_played is None:
+        if not isinstance(land_played, bool):
             return [], True
         return [([unit("B" if land_played else "U")], 0)], False
+    if name == "Gemstone Caverns":
+        # "{T}: Add {C}. If Gemstone Caverns has a luck counter on it,
+        # instead add one mana of any color." Mandatory replacement,
+        # tri-state like River of Tears: with the counter it makes any
+        # colour and never {C}; without it exactly {C}; with the fact
+        # unstated it proves nothing and a negative stays unknown
+        # (never a proven {C}).
+        luck = resource.get("luck_counter")
+        if luck is True:
+            return [([unit(COLORS)], 0)], False
+        if luck is False:
+            return [([unit("")], 0)], False
+        return [], True
     if name == "Cascading Cataracts":
         # {T}: Add {C}; and {5}, {T}: five mana of any combination.
         return [([unit("")], 0), ([unit(COLORS) for _ in range(5)], 5)], False
@@ -200,38 +251,50 @@ def _registry_units(
         # permanents you control (unrestricted). The third mode is
         # exact only with the legendary colours stated; without them
         # a negative stays unknown instead of silently dropping it.
+        # Tam on the board is a legendary permanent you control, so
+        # her G/U always union into the stated colours -- a stated
+        # set without them is incomplete, never an exhaustive
+        # negative. Unstated, her colours alone are a proven subset.
         options = [([unit("")], 0), ([unit(COLORS, "legendary")], 0)]
-        legendary = resource.get("legendary_colors")
+        legendary = _stated_colors(resource.get("legendary_colors"))
         if legendary is None:
+            if tam_colors:
+                options.append(([unit("".join(c for c in COLORS if c in tam_colors))], 0))
             return options, True
-        legendary_str = "".join(c for c in COLORS if c in set(legendary))
+        legendary_str = "".join(c for c in COLORS if c in legendary | tam_colors)
         if legendary_str:
             options.append(([unit(legendary_str)], 0))
         return options, False
     if name in ("Bloom Tender", "Faeburrow Elder"):
-        board = resource.get("board_colors")
-        if board is None:
-            return [], True
         # One mana of each colour among permanents you control. The
         # Tender is itself green and the Elder is green and white, so
         # their own colours are always among those colours even when
-        # the stated board colours omit them; without that, {G} (and
-        # the Elder's {W}) would be a false exhaustive negative.
+        # the stated board colours omit them; Tam on the board unions
+        # her G/U the same way. Without that, {G} (and the Elder's
+        # {W}, Tam's {U}) would be a false exhaustive negative.
+        # Unstated board colours: the known own/Tam colours are a
+        # proven subset and the negative stays unknown.
         own = {"G", "W"} if name == "Faeburrow Elder" else {"G"}
-        colors = [c for c in COLORS if c in set(board) | own]
+        board = _stated_colors(resource.get("board_colors"))
+        if board is None:
+            known = [c for c in COLORS if c in own | tam_colors]
+            return [([unit(c) for c in known], 0)], True
+        colors = [c for c in COLORS if c in board | own | tam_colors]
         return [([unit(c) for c in colors], 0)], False
     return None
 
 
 def _options(
-    resource: Resource, land_played: bool | None = None
+    resource: Resource,
+    land_played: bool | None = None,
+    tam_colors: frozenset[str] = frozenset(),
 ) -> tuple[list[tuple[list[_Unit], int]], bool]:
     """(activation options with generic input cost, has_unknown_mode)."""
     if resource["name"] == "Mycosynth Lattice":
         # Payment substitution wording must not become a proven
         # conversion here; the card is unmodelled in V1.
         return [], True
-    registry = _registry_units(resource, land_played)
+    registry = _registry_units(resource, land_played, tam_colors)
     if registry is not None:
         return registry
 
@@ -247,23 +310,49 @@ def _options(
     unknown = False
     for mode in resource["modes"]:
         kind = mode["kind"]
-        colors = [c for c in COLORS if c in mode["colors"]]
+        # A colour list must be a list of colours: a bare string or a
+        # non-colour entry is invalid input, never silently widened
+        # or narrowed into a proven mode (JS mirror parity).
+        stated = _stated_colors(mode.get("colors"))
+        colors = [c for c in COLORS if stated is not None and c in stated]
         restriction = mode.get("restriction")
         amount = mode.get("amount")
-        if kind in ("free", "cast_only") and colors and amount != 0:
+        if stated is None or (restriction is not None and restriction not in _RESTRICTIONS):
+            unknown = True
+        elif kind in ("free", "cast_only") and colors:
             # The parser sets ``amount`` only for colourless modes, so a
-            # real free/cast-only mode carries none. One unit of a
-            # listed colour is a conservative under-approximation of
-            # any such printed production (a dual land, Gilded Lotus'
-            # three of one colour): a witness using it is feasible,
-            # and it never invents mana the card cannot make.
-            options.append(([unit("".join(colors), restriction)], 0))
-        elif kind == "colorless" and amount is not None and 1 <= amount <= MAX_AMOUNT:
+            # real free/cast-only mode carries none and its quantity
+            # is unmodelled. One unit of a listed colour is a
+            # conservative under-approximation of any such printed
+            # production (a dual land, three of one colour): a witness
+            # using it is feasible and never invents mana, but the
+            # negative is not exhaustive -- unknown, never not_payable.
+            # Only an explicit amount of exactly one is exact; a larger
+            # amount keeps its same-colour constraint unmodelled.
+            if amount is None or (isinstance(amount, int) and not isinstance(amount, bool)):
+                if amount is None or amount > 1:
+                    options.append(([unit("".join(colors), restriction)], 0))
+                    unknown = True
+                elif amount == 1:
+                    options.append(([unit("".join(colors), restriction)], 0))
+                else:
+                    unknown = True
+            else:
+                unknown = True
+        elif (
+            kind == "colorless"
+            and isinstance(amount, int)
+            and not isinstance(amount, bool)
+            and 1 <= amount <= MAX_AMOUNT
+        ):
             options.append(([unit("", restriction) for _ in range(amount)], 0))
         elif kind == "chosen_on_entry":
             chosen = resource.get("chosen_color")
-            if chosen is not None and chosen in COLORS:
+            if isinstance(chosen, str) and len(chosen) == 1 and chosen in COLORS:
                 options.append(([unit(chosen, restriction)], 0))
+                if not (isinstance(amount, int) and not isinstance(amount, bool) and amount == 1):
+                    # Same quantity gap as free modes without amount.
+                    unknown = True
             else:
                 unknown = True
         elif kind == "substitution":
@@ -294,6 +383,8 @@ def _substitution_purposes(resources: Sequence[Resource]) -> set[Purpose]:
         for mode in resource["modes"]:
             if mode["kind"] != "substitution":
                 continue
+            if not _stated_colors(mode.get("colors")):
+                continue  # invalid colour list: no proven conversion
             restriction = mode.get("restriction")
             if restriction is None:
                 purposes.update(("cast_tam", "cast_walker", "activation"))
@@ -442,7 +533,14 @@ def check_payment(
     costs or restrict sources; then no positive witness is claimed
     unless the scenario explicitly excludes it (the default assumption
     list of the UI does, and says so).
+
+    Invalid tri-state input (a ``land_played`` string, say) is a
+    missing fact, never a truthy one.
     """
+    if tam_state not in ("command_zone", "on_board", "on_board_unable"):
+        return {"outcome": "unknown", "reason": "invalid_input", "witness": [], "remaining": []}
+    if not isinstance(land_played, bool):
+        land_played = None
     ids = [r["id"] for r in resources]
     if len(set(ids)) != len(ids):
         return {
@@ -485,10 +583,21 @@ def check_payment(
             "remaining": [],
         }
     substitution = _substitution_purposes(resources)
+    tam_colors = TAM_COLORS if tam_state in ("on_board", "on_board_unable") else frozenset()
     per_resource: list[list[tuple[list[_Unit], int]]] = []
-    has_unknown = False
+    # Tapped/unable resources produce nothing, but a static modifier
+    # on one (Chromatic Lantern's granted land ability, Mycosynth
+    # Lattice, amplification, type/colour change) applies regardless
+    # of tap state: it keeps a negative unknown, exactly like an
+    # untapped one. Exact substitution (Oath/Orrery) stays modelled.
+    has_unknown = any(
+        resource["name"] in _STATIC_UNKNOWN_NAMES
+        or any(mode["kind"] in _STATIC_UNKNOWN_KINDS for mode in resource["modes"])
+        for resource in resources
+        if resource.get("tapped") or resource.get("unable_to_tap")
+    )
     for resource in available:
-        options, unknown = _options(resource, land_played)
+        options, unknown = _options(resource, land_played, tam_colors)
         has_unknown = has_unknown or unknown
         # Producing options first so a witness is found before the
         # budget is spent on combinations that use nothing; not using
@@ -560,13 +669,28 @@ def scenario_payments(
     Tam's discount (planeswalker spells cost {1} less while she is on
     the board) reduces generic only, never a coloured pip. Commander
     tax is an explicit nonnegative assumption, never auto-derived.
+
+    Goal, tax and Tam state are validated exactly like the JS mirror:
+    an unknown goal, a non-integer/boolean/out-of-range tax or an
+    unknown Tam state is unmodelled (``None``), never an empty payment
+    list that would prove a free ``payable``.
     """
-    if commander_tax < 0 or commander_tax > MAX_TAX:
+    if goal not in ("cast_tam", "cast_walker", "activation", "walker_and_activation"):
+        return None
+    if tam_state not in ("command_zone", "on_board", "on_board_unable"):
+        return None
+    if (
+        not isinstance(commander_tax, int)
+        or isinstance(commander_tax, bool)
+        or commander_tax < 0
+        or commander_tax > MAX_TAX
+    ):
         return None
     payments: list[Payment] = []
     if goal == "cast_tam":
         cost = parse_cost(TAM_COST)
-        assert cost is not None
+        if cost is None:  # canonical constant; explicit, no runtime assert
+            return None
         payments.append(
             {
                 "purpose": "cast_tam",
@@ -594,9 +718,10 @@ def scenario_payments(
         )
     if goal in ("activation", "walker_and_activation"):
         cost = parse_cost(TAM_ACTIVATION_COST)
-        assert cost is not None
+        if cost is None:  # canonical constant; explicit, no runtime assert
+            return None
         payments.append({"purpose": "activation", "generic": 0, "pips": cost["pips"]})
-    return payments
+    return payments or None
 
 
 def check_scenario(
@@ -659,13 +784,18 @@ def resource_from_modes(
     unable = state.get("unable_to_tap")
     if isinstance(unable, bool):
         resource["unable_to_tap"] = unable
-    board = state.get("board_colors")
-    if isinstance(board, Sequence) and not isinstance(board, str):
-        resource["board_colors"] = [str(c) for c in board]
-    legendary = state.get("legendary_colors")
-    if isinstance(legendary, Sequence) and not isinstance(legendary, str):
-        resource["legendary_colors"] = [str(c) for c in legendary]
+    # Stated colours must be a valid colour list; a string or a list
+    # with non-colour entries stays unstated (unknown), never coerced.
+    board = _stated_colors(state.get("board_colors"))
+    if board is not None:
+        resource["board_colors"] = [c for c in COLORS if c in board]
+    legendary = _stated_colors(state.get("legendary_colors"))
+    if legendary is not None:
+        resource["legendary_colors"] = [c for c in COLORS if c in legendary]
     chosen = state.get("chosen_color")
-    if isinstance(chosen, str):
+    if isinstance(chosen, str) and len(chosen) == 1 and chosen in COLORS:
         resource["chosen_color"] = chosen
+    luck = state.get("luck_counter")
+    if isinstance(luck, bool):
+        resource["luck_counter"] = luck
     return resource

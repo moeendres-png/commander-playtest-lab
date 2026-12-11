@@ -155,7 +155,11 @@ test("scenario reset clears assumed state; walker list is planeswalkers only", (
   section.state.tax = 4;
   section.state.confirmed = true;
   section.state.tapped.add("x");
+  section.state.landPlayed = "yes";
+  section.state.luckCounter = "yes";
   section.reset();
+  assert.equal(section.state.landPlayed, "unknown");
+  assert.equal(section.state.luckCounter, "unknown");
   assert.equal(section.state.basics.Forest, 0);
   assert.equal(section.state.tax, 0);
   assert.equal(section.state.confirmed, false);
@@ -186,10 +190,114 @@ test("River land-play tri-state, Plaza legendary colours, Elder own colours", ()
     tamState: "on_board"}).outcome, "payable");
   const unstated = {id: "Plaza of Heroes", name: "Plaza of Heroes",
     modes: [{kind: "conditional", colors: [], restriction: null}]};
+  // Tam herself (G/U legendary, on board) is a proven subset.
   assert.equal(check({resources: [unstated, ...basics], goal: "activation",
-    tamState: "on_board"}).outcome, "unknown");
+    tamState: "on_board"}).outcome, "payable");
+  assert.equal(check({resources: [unstated, ...basics], goal: "cast_walker",
+    walkerCost: "{U}"}).outcome, "unknown");
   const elder = {id: "Faeburrow Elder", name: "Faeburrow Elder", boardColors: [],
     modes: [{kind: "conditional", colors: [], restriction: null}]};
   assert.equal(check({resources: [elder], goal: "cast_walker", walkerCost: "{G}{W}",
     tamState: "on_board"}).outcome, "payable");
+});
+
+test("Tam colours union into Plaza/Tender/Elder; Gemstone tri-state", () => {
+  const tender = {id: "Bloom Tender", name: "Bloom Tender", boardColors: ["R"],
+    modes: [{kind: "conditional", colors: [], restriction: null}]};
+  assert.equal(check({resources: [tender], goal: "cast_walker",
+    walkerCost: "{R}{G}{U}", tamState: "on_board"}).outcome, "payable");
+  assert.equal(check({resources: [tender], goal: "cast_walker",
+    walkerCost: "{R}{G}{U}"}).outcome, "not_payable");
+  const elder = {id: "Faeburrow Elder", name: "Faeburrow Elder", boardColors: [],
+    modes: [{kind: "conditional", colors: [], restriction: null}]};
+  assert.equal(check({resources: [elder], goal: "cast_walker",
+    walkerCost: "{G}{W}{U}", tamState: "on_board"}).outcome, "payable");
+  assert.equal(check({resources: [elder], goal: "cast_walker",
+    walkerCost: "{G}{W}{U}"}).outcome, "not_payable");
+  const unstated = {id: "Bloom Tender", name: "Bloom Tender",
+    modes: [{kind: "conditional", colors: [], restriction: null}]};
+  assert.equal(check({resources: [unstated], goal: "cast_walker",
+    walkerCost: "{G}{U}", tamState: "on_board"}).outcome, "payable");
+  assert.equal(check({resources: [unstated], goal: "cast_walker",
+    walkerCost: "{W}", tamState: "on_board"}).outcome, "unknown");
+  assert.equal(check({resources: [unstated], goal: "cast_walker",
+    walkerCost: "{U}"}).outcome, "unknown");
+  const gemstone = extra => ({id: "Gemstone Caverns", name: "Gemstone Caverns",
+    modes: [{kind: "conditional", colors: [..."WUBRG"], restriction: null},
+      {kind: "colorless", colors: [], restriction: null, amount: 1}], ...extra});
+  assert.equal(check({resources: [gemstone({luckCounter: true})], goal: "cast_walker",
+    walkerCost: "{W}", tamState: "on_board"}).outcome, "payable");
+  assert.equal(check({resources: [gemstone({luckCounter: true})], goal: "cast_walker",
+    walkerCost: "{C}", tamState: "on_board"}).outcome, "not_payable");
+  assert.equal(check({resources: [gemstone({luckCounter: false})], goal: "cast_walker",
+    walkerCost: "{C}", tamState: "on_board"}).outcome, "payable");
+  assert.equal(check({resources: [gemstone({luckCounter: false})], goal: "cast_walker",
+    walkerCost: "{W}", tamState: "on_board"}).outcome, "not_payable");
+  for (const extra of [{}, {luckCounter: null}, {luckCounter: "yes"}])
+    for (const walkerCost of ["{C}", "{W}"])
+      assert.equal(check({resources: [gemstone(extra)], goal: "cast_walker",
+        walkerCost, tamState: "on_board"}).outcome, "unknown");
+});
+
+test("free without amount, tapped statics, goal/tax/string validation", () => {
+  const rock = mode => ({id: "Rock", name: "Rock",
+    modes: [{kind: "free", colors: ["G"], restriction: null, ...mode}]});
+  assert.equal(check({resources: [rock({})], goal: "cast_walker",
+    walkerCost: "{G}", tamState: "on_board"}).outcome, "payable");
+  assert.equal(check({resources: [rock({})], goal: "cast_walker",
+    walkerCost: "{G}{G}", tamState: "on_board"}).outcome, "unknown");
+  assert.equal(check({resources: [rock({amount: null})], goal: "cast_walker",
+    walkerCost: "{G}{G}", tamState: "on_board"}).outcome, "unknown");
+  assert.equal(check({resources: [rock({amount: 1})], goal: "cast_walker",
+    walkerCost: "{G}{G}", tamState: "on_board"}).outcome, "not_payable");
+  assert.equal(check({resources: [rock({amount: 3})], goal: "cast_walker",
+    walkerCost: "{G}{G}{G}", tamState: "on_board"}).outcome, "unknown");
+  for (const amount of [0, -1, "1", true, 1.5])
+    assert.equal(check({resources: [rock({amount})], goal: "cast_walker",
+      walkerCost: "{G}", tamState: "on_board"}).outcome, "unknown");
+  const basics = [basic("Plains", "W"), basic("Island", "U"), basic("Swamp", "B"),
+    basic("Mountain", "R")];
+  const statics = [
+    {id: "Chromatic Lantern", name: "Chromatic Lantern", tapped: true,
+      modes: [{kind: "free", colors: [..."WUBRG"], restriction: null},
+        {kind: "granted", colors: [..."WUBRG"], restriction: null}]},
+    {id: "Mycosynth Lattice", name: "Mycosynth Lattice", tapped: true,
+      modes: [{kind: "substitution", colors: [..."WUBRG"], restriction: null}]},
+    {id: "Heartbeat of Spring", name: "Heartbeat of Spring", tapped: true,
+      modes: [{kind: "amplification", colors: [], restriction: null}]},
+    {id: "Cryptolith Rite", name: "Cryptolith Rite", unableToTap: true,
+      modes: [{kind: "granted", colors: [..."WUBRG"], restriction: null}]},
+  ];
+  for (const modifier of statics)
+    assert.equal(check({resources: [...basics, modifier], goal: "activation",
+      tamState: "on_board"}).outcome, "unknown", modifier.name);
+  assert.equal(check({resources: [...BASICS, statics[0]], goal: "activation",
+    tamState: "on_board"}).outcome, "payable");
+  const oath = {id: "Oath of Nissa", name: "Oath of Nissa", tapped: true,
+    modes: [{kind: "substitution", colors: [..."WUBRG"], restriction: "planeswalker"}]};
+  assert.equal(check({resources: [oath, basic("Forest", "G"), basic("Forest", "G", {n: 2})],
+    goal: "activation", tamState: "on_board"}).outcome, "not_payable");
+  // Goal/tax/Tam-state validation mirrors Python.
+  for (const args of [{goal: "bogus"}, {goal: "cast_tam", commanderTax: 1.5},
+    {goal: "cast_tam", commanderTax: true}, {goal: "cast_tam", commanderTax: "2"},
+    {goal: "cast_tam", commanderTax: 21}, {goal: "activation", tamState: "bogus"}])
+    assert.equal(check({resources: BASICS, ...args}).outcome, "unknown");
+  // String tri-state / colour inputs are unstated, never truthy.
+  const river = {id: "River of Tears", name: "River of Tears",
+    modes: [{kind: "free", colors: ["U"], restriction: null},
+      {kind: "conditional", colors: ["B"], restriction: null}]};
+  for (const landPlayed of ["yes", "no", 1, 0])
+    assert.equal(check({resources: [river], goal: "cast_walker", walkerCost: "{B}",
+      tamState: "on_board", landPlayed}).outcome, "unknown");
+  const tender = {id: "Bloom Tender", name: "Bloom Tender", boardColors: "GU",
+    modes: [{kind: "conditional", colors: [], restriction: null}]};
+  assert.equal(check({resources: [tender], goal: "cast_walker",
+    walkerCost: "{U}"}).outcome, "unknown");
+  assert.equal(check({resources: [tender], goal: "cast_walker",
+    walkerCost: "{G}"}).outcome, "payable");
+  const plaza = {id: "Plaza of Heroes", name: "Plaza of Heroes", legendaryColors: "GU",
+    modes: [{kind: "conditional", colors: [], restriction: null}]};
+  assert.equal(check({resources: [plaza, basic("Plains", "W"), basic("Swamp", "B"),
+    basic("Forest", "G")], goal: "cast_walker", walkerCost: "{W}{B}{G}{U}"}).outcome,
+    "unknown");
 });

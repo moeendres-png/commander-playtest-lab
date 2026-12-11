@@ -39,7 +39,23 @@ const StudioTamPayability = (() => {
   const unit = (owner, source, colors, restriction = null) =>
     ({owner, source, colors: new Set(colors), restriction});
 
-  function registryOptions(resource, landPlayed = null) {
+  // Stated board/legendary colours, or null when not stated validly:
+  // a string ("GU") is not a colour list and a list carrying a
+  // non-colour entry is not a trustworthy exhaustive statement.
+  function statedColors(value) {
+    if (!Array.isArray(value)) return null;
+    const colors = new Set();
+    for (const entry of value) {
+      if (typeof entry !== "string" || entry.length !== 1 || !COLORS.includes(entry))
+        return null;
+      colors.add(entry);
+    }
+    return colors;
+  }
+
+  // Tam is a green/blue legendary creature: on the board her colours
+  // union into Plaza/Tender/Elder board colours (tamColors "GU").
+  function registryOptions(resource, landPlayed = null, tamColors = "") {
     const {id, name} = resource;
     // Registered cards with further unmodelled printed modes report
     // unknown so a negative stays unknown (Lantern granted ability,
@@ -64,11 +80,21 @@ const StudioTamPayability = (() => {
     if (basicColor[basicName]) return {options: [[unit(id, name, basicColor[basicName])]], paid: 0};
     if (name === "River of Tears") {
       // Mandatory replacement: {B} instead if a land was played this
-      // turn. Exact only with the land-play fact stated; unknown
-      // fact proves nothing, never a proven {U}.
-      if (landPlayed === null || landPlayed === undefined)
+      // turn. Exact only with the land-play fact stated as a boolean;
+      // a string/unknown fact proves nothing, never a proven {U}.
+      if (typeof landPlayed !== "boolean")
         return {options: [], paid: 0, unknown: true};
       return {options: [[unit(id, name, landPlayed ? "B" : "U")]], paid: 0};
+    }
+    if (name === "Gemstone Caverns") {
+      // Mandatory replacement, tri-state like River: with a luck
+      // counter any colour and never {C}; without it exactly {C};
+      // unstated proves nothing, never a proven {C}.
+      if (resource.luckCounter === true)
+        return {options: [[unit(id, name, COLORS)]], paid: 0};
+      if (resource.luckCounter === false)
+        return {options: [[unit(id, name, "")]], paid: 0};
+      return {options: [], paid: 0, unknown: true};
     }
     if (name === "Cascading Cataracts")
       return {options: [Array.from({length: 5}, () => unit(id, name, COLORS))], paid: 5,
@@ -77,28 +103,41 @@ const StudioTamPayability = (() => {
       // Third mode: one mana of any colour among legendary
       // permanents you control (unrestricted). Exact only with the
       // legendary colours stated; without them negatives stay
-      // unknown instead of silently dropping the mode.
+      // unknown instead of silently dropping the mode. Tam on the
+      // board unions her G/U into the stated colours; unstated, her
+      // colours alone are a proven subset.
       const options = [[unit(id, name, "")], [unit(id, name, COLORS, "legendary")]];
-      if (!Array.isArray(resource.legendaryColors))
+      const legendary = statedColors(resource.legendaryColors);
+      if (!legendary) {
+        if (tamColors) options.push([unit(id, name, tamColors)]);
         return {options, paid: 0, unknown: true};
-      const colors = [...COLORS].filter(c => resource.legendaryColors.includes(c)).join("");
+      }
+      const colors = [...COLORS].filter(c => legendary.has(c) || tamColors.includes(c)).join("");
       if (colors) options.push([unit(id, name, colors)]);
       return {options, paid: 0};
     }
     if (["Bloom Tender", "Faeburrow Elder"].includes(name)) {
-      if (!Array.isArray(resource.boardColors)) return {options: [], paid: 0, unknown: true};
       // The Tender is itself green, the Elder green and white: own
-      // colours always count even when the stated board omits them.
+      // colours always count even when the stated board omits them;
+      // Tam on the board unions her G/U the same way. Unstated board
+      // colours: known own/Tam colours are a proven subset and the
+      // negative stays unknown.
       const own = name === "Faeburrow Elder" ? "GW" : "G";
-      const colors = [...COLORS].filter(c => own.includes(c) || resource.boardColors.includes(c));
+      const board = statedColors(resource.boardColors);
+      if (!board) {
+        const known = [...COLORS].filter(c => own.includes(c) || tamColors.includes(c));
+        return {options: [known.map(c => unit(id, name, c))], paid: 0, unknown: true};
+      }
+      const colors = [...COLORS].filter(c =>
+        own.includes(c) || tamColors.includes(c) || board.has(c));
       return {options: [colors.map(c => unit(id, name, c))], paid: 0};
     }
     return null;
   }
 
-  function optionsFor(resource, landPlayed = null) {
+  function optionsFor(resource, landPlayed = null, tamColors = "") {
     if (resource.name === "Mycosynth Lattice") return {options: [], unknown: true};
-    const registry = registryOptions(resource, landPlayed);
+    const registry = registryOptions(resource, landPlayed, tamColors);
     if (registry)
       return {options: [...registry.options.map(units => ({units, paid: registry.paid})),
         ...(registry.freeOptions || []).map(units => ({units, paid: 0}))],
@@ -106,21 +145,37 @@ const StudioTamPayability = (() => {
     const options = [];
     let unknown = !(resource.modes || []).length;
     for (const mode of resource.modes || []) {
-      const colors = [...COLORS].filter(c => (mode.colors || []).includes(c));
-      // The parser sets amount only for colourless modes; one unit of
-      // a listed colour conservatively under-approximates printed
-      // free/cast-only production and never invents mana.
-      if ((mode.kind === "free" || mode.kind === "cast_only") && colors.length
-        && mode.amount !== 0)
-        options.push({units: [unit(resource.id, resource.name, colors.join(""), mode.restriction)], paid: 0});
-      else if (mode.kind === "colorless" && Number.isSafeInteger(mode.amount)
+      // A colour list must be a list of colours and the restriction
+      // a known target: invalid input is unknown, never widened or
+      // narrowed into a proven mode (Python mirror parity).
+      const stated = statedColors(mode.colors);
+      const colors = stated ? [...COLORS].filter(c => stated.has(c)) : [];
+      const restriction = mode.restriction ?? null;
+      if (!stated || (restriction !== null
+        && !["planeswalker", "legendary", "other_spell"].includes(restriction)))
+        unknown = true;
+      else if ((mode.kind === "free" || mode.kind === "cast_only") && colors.length) {
+        // The parser sets amount only for colourless modes, so a real
+        // free/cast-only mode carries none and its quantity is
+        // unmodelled: one unit may prove a positive, never an
+        // exhaustive negative. Only amount exactly one is exact.
+        if (mode.amount === null || mode.amount === undefined
+          || (Number.isSafeInteger(mode.amount) && mode.amount > 1)) {
+          options.push({units: [unit(resource.id, resource.name, colors.join(""), restriction)], paid: 0});
+          unknown = true;
+        } else if (mode.amount === 1)
+          options.push({units: [unit(resource.id, resource.name, colors.join(""), restriction)], paid: 0});
+        else unknown = true;
+      } else if (mode.kind === "colorless" && Number.isSafeInteger(mode.amount)
         && mode.amount >= 1 && mode.amount <= MAX_AMOUNT)
         options.push({units: Array.from({length: mode.amount},
-          () => unit(resource.id, resource.name, "", mode.restriction)), paid: 0});
-      else if (mode.kind === "chosen_on_entry" && COLORS.includes(resource.chosenColor || ""))
-        options.push({units: [unit(resource.id, resource.name, resource.chosenColor, mode.restriction)], paid: 0});
-      else if (mode.kind === "chosen_on_entry") unknown = true;
-      else if (mode.kind === "substitution") continue;
+          () => unit(resource.id, resource.name, "", restriction)), paid: 0});
+      else if (mode.kind === "chosen_on_entry"
+        && typeof resource.chosenColor === "string" && resource.chosenColor.length === 1
+        && COLORS.includes(resource.chosenColor)) {
+        options.push({units: [unit(resource.id, resource.name, resource.chosenColor, restriction)], paid: 0});
+        if (mode.amount !== 1) unknown = true; // quantity gap, as free
+      } else if (mode.kind === "substitution") continue;
       else unknown = true;
     }
     return {options, unknown};
@@ -133,6 +188,7 @@ const StudioTamPayability = (() => {
       if (resource.name === "Mycosynth Lattice") continue;
       for (const mode of resource.modes || []) {
         if (mode.kind !== "substitution") continue;
+        if (!statedColors(mode.colors)?.size) continue; // invalid: no conversion
         if (!mode.restriction) ["cast_tam", "cast_walker", "activation"].forEach(p => purposes.add(p));
         else if (mode.restriction === "planeswalker") purposes.add("cast_walker");
         else if (mode.restriction === "legendary") purposes.add("cast_tam");
@@ -212,6 +268,9 @@ const StudioTamPayability = (() => {
   }
 
   function scenarioPayments({goal, walkerCost, walkerLegendary, commanderTax, tamState}) {
+    // Goal/tax/Tam-state validation mirrors the Python solver: an
+    // unknown goal or Tam state, or a non-integer tax, is unmodelled.
+    if (!["command_zone", "on_board", "on_board_unable"].includes(tamState)) return null;
     if (!Number.isSafeInteger(commanderTax) || commanderTax < 0
       || commanderTax > MAX_TAX) return null;
     const payments = [];
@@ -251,9 +310,19 @@ const StudioTamPayability = (() => {
     const available = resources.filter(r => !r.tapped && !r.unableToTap);
     if (available.length > MAX_RESOURCES) return unknown("search_limit");
     const substitution = substitutionPurposes(resources);
-    let hasUnknown = false;
+    const tamColors = tamState === "on_board" || tamState === "on_board_unable" ? "GU" : "";
+    // Invalid tri-state input is a missing fact, never a truthy one.
+    const landFact = typeof landPlayed === "boolean" ? landPlayed : null;
+    // Tapped/unable resources produce nothing, but a static modifier
+    // on one (Lantern granted ability, Lattice, amplification,
+    // type/colour change) applies regardless of tap state and keeps
+    // a negative unknown. Exact substitution stays modelled.
+    let hasUnknown = resources.some(resource => (resource.tapped || resource.unableToTap)
+      && (["Chromatic Lantern", "Mycosynth Lattice"].includes(resource.name)
+        || (resource.modes || []).some(mode =>
+          ["granted", "type_change", "color_change", "amplification"].includes(mode.kind))));
     const perResource = available.map(resource => {
-      const {options, unknown: resourceUnknown} = optionsFor(resource, landPlayed);
+      const {options, unknown: resourceUnknown} = optionsFor(resource, landFact, tamColors);
       hasUnknown = hasUnknown || resourceUnknown;
       return [...options, {units: [], paid: 0}];
     });
@@ -304,7 +373,7 @@ const StudioTamPayability = (() => {
     const body = h("div", {class: "tam-pay-body"});
     details.append(summary, body);
     const defaults = () => ({goal: "cast_tam", tamState: "command_zone", tax: 0, walkerId: null,
-      landPlayed: "unknown",
+      landPlayed: "unknown", luckCounter: "unknown",
       basics: {Plains: 0, Island: 0, Swamp: 0, Mountain: 0, Forest: 0},
       tapped: new Set(), confirmed: false});
     const state = defaults();
@@ -318,7 +387,9 @@ const StudioTamPayability = (() => {
             modes: [{kind: "free", colors: [basicColor[name]], restriction: null}]});
       for (const card of getResources())
         resources.push({id: card.id, name: card.name, modes: card.manaModes,
-          tapped: state.tapped.has(card.id)});
+          tapped: state.tapped.has(card.id),
+          luckCounter: card.name === "Gemstone Caverns"
+            ? (state.luckCounter === "unknown" ? null : state.luckCounter === "yes") : null});
       const walker = getWalkers().find(card => card.id === state.walkerId) || getWalkers()[0];
       const result = check({resources, goal: state.goal, tamState: state.tamState,
         landPlayed: state.landPlayed === "unknown" ? null : state.landPlayed === "yes",
@@ -355,6 +426,12 @@ const StudioTamPayability = (() => {
           ["yes", copy("Yes", "Ja")],
           ["no", copy("No", "Nein")],
         ], value => { state.landPlayed = value; }),
+        select(copy("Gemstone Caverns luck counter", "Gemstone Caverns Glückszähler"),
+          state.luckCounter, [
+            ["unknown", copy("Unknown", "Unbekannt")],
+            ["yes", copy("Yes", "Ja")],
+            ["no", copy("No", "Nein")],
+          ], value => { state.luckCounter = value; }),
         getWalkers().length ? select(copy("Planeswalker", "Planeswalker"),
           walker?.id || "", getWalkers().map(card => [card.id, `${card.name} ${card.manaCost || ""}`]),
           value => { state.walkerId = value; }) : null,
