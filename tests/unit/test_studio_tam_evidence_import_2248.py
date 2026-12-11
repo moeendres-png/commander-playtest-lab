@@ -69,6 +69,8 @@ def _dataset(folder: Path) -> Path:
         "bracket_reported": 3,
         "valid_100": True,
         "valid": True,
+        "commander_category_cards": [TAM_COMMANDER_NAME],
+        "not_legal_commander_archidekt": [],
         "fingerprint": "fp-1",
         "cards": [
             {"name": TAM_COMMANDER_NAME, "quantity": 1},
@@ -80,6 +82,7 @@ def _dataset(folder: Path) -> Path:
         folder,
         "tam_archidekt_decks_1.json",
         {
+            "part": 1,
             "collected_on": "2026-12-11",
             "decks": [
                 deck,
@@ -150,23 +153,50 @@ def _dataset(folder: Path) -> Path:
             },
         },
     )
-    _write(
-        folder,
-        "tam_guide_evidence_1.json",
-        {
-            "retrieved_at": "2026-12-11",
-            "recommendations": [
+    for part, recommendations in (
+        (
+            1,
+            [
                 {
                     "card": "Synthetic Walker",
                     "source": "guide_a",
                     "kind": "recommended",
                     "url": "https://example.invalid/guide",
+                    "oracle_id": WALKER,
+                    "name_status": "exact",
+                    "legalities_commander": "legal",
                 },
-                {"card": "Synthetic Walker", "source": "guide_a", "kind": "mention"},
-                {"card": "Cut Card", "source": "guide_a", "kind": "recommended_cut"},
+                {
+                    "card": "Synthetic Walker",
+                    "source": "guide_a",
+                    "kind": "mention",
+                    "url": "https://example.invalid/guide",
+                },
             ],
-        },
-    )
+        ),
+        (
+            2,
+            [
+                {
+                    "card": "Cut Card",
+                    "source": "guide_a",
+                    "kind": "recommended_cut",
+                    "url": "https://example.invalid/guide",
+                }
+            ],
+        ),
+    ):
+        _write(
+            folder,
+            f"tam_guide_evidence_{part}.json",
+            {
+                "schema": "tam-guide-evidence-1",
+                "part": part,
+                "retrieved_at": "2026-12-11",
+                "sources": [{"id": "guide_a"}],
+                "recommendations": recommendations,
+            },
+        )
     return folder
 
 
@@ -383,3 +413,83 @@ def test_import_rejects_mislabeled_bracket_file(tmp_path: Path) -> None:
             import_tam_evidence_datasets(store, folder)
     finally:
         store.close()
+
+
+def test_missing_guide_part_fails_and_preserves_existing_evidence(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        folder = _dataset(tmp_path / "data")
+        import_tam_evidence_datasets(store, folder)
+        before = _observations(store)
+        (folder / "tam_guide_evidence_2.json").unlink()
+        with pytest.raises(ValueError, match="manifest incomplete"):
+            import_tam_evidence_datasets(store, folder)
+        assert _observations(store) == before
+    finally:
+        store.close()
+
+
+def test_conflicting_bracket_quarantines_both_sides(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        folder = _dataset(tmp_path / "data")
+        payload = json.loads((folder / "tam_archidekt_decks_1.json").read_text())
+        conflict = dict(payload["decks"][0])
+        conflict["bracket_reported"] = 4
+        payload["decks"] = [payload["decks"][0], conflict]
+        _write(folder, "tam_archidekt_decks_1.json", payload)
+        result = import_tam_evidence_datasets(store, folder)
+        rows = _observations(store)
+    finally:
+        store.close()
+    assert result["archidekt"]["quarantined_conflicts"] == 2
+    assert result["archidekt"]["valid_unique"] == 0
+    assert not any(row[0].startswith("tam:archidekt_bracket:") for row in rows)
+
+
+def test_deck_validation_rejects_illegal_and_commander_category_variants(
+    tmp_path: Path,
+) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        folder = _dataset(tmp_path / "data")
+        payload = json.loads((folder / "tam_archidekt_decks_1.json").read_text())
+        base = payload["decks"][0]
+        variants = [
+            {**base, "id": 11, "not_legal_commander_archidekt": ["Synthetic Walker"]},
+            {**base, "id": 12, "commander_category_cards": [TAM_COMMANDER_NAME, "Other"]},
+            {**base, "id": 13, "commander_category_cards": []},
+            {k: v for k, v in {**base, "id": 14}.items() if k != "commander_category_cards"},
+        ]
+        payload["decks"] = variants
+        _write(folder, "tam_archidekt_decks_1.json", payload)
+        result = import_tam_evidence_datasets(store, folder)
+    finally:
+        store.close()
+    assert result["archidekt"]["valid_unique"] == 0
+    assert result["archidekt"]["rejected_invalid"] == 4
+
+
+def test_split_basic_entries_deduplicate_by_aggregated_multiset(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        folder = _dataset(tmp_path / "data")
+        payload = json.loads((folder / "tam_archidekt_decks_1.json").read_text())
+        base = payload["decks"][0]
+        split = {
+            **base,
+            "id": 21,
+            "cards": [
+                {"name": TAM_COMMANDER_NAME, "quantity": 1},
+                {"name": "Synthetic Walker", "quantity": 1},
+                {"name": "Forest", "quantity": 49},
+                {"name": "Forest", "quantity": 49},
+            ],
+        }
+        payload["decks"] = [base, split]
+        _write(folder, "tam_archidekt_decks_1.json", payload)
+        result = import_tam_evidence_datasets(store, folder)
+    finally:
+        store.close()
+    assert result["archidekt"]["valid_unique"] == 1
+    assert result["archidekt"]["duplicates_dropped"] == 1

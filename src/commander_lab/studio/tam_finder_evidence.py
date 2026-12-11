@@ -342,11 +342,11 @@ def _cohort_classification(cohort: str) -> str:
     if cohort == "tam:edhrec_overall":
         return "EDHREC overall signals, no bracket split"
     if cohort.startswith("tam:archidekt_bracket:"):
-        return "author-declared bracket, captured sample (not owner-verified)"
+        return "author-declared bracket, captured sample (not owner-verified, name-based)"
     if cohort.startswith("tam:curated_bracket:"):
-        return "curated reference lists, source-reported bracket"
+        return "curated reference lists, source-reported bracket (name-based)"
     if cohort == "tam:topdeck_tournament":
-        return "tournament lists (data provided by TopDeck.gg), no bracket label"
+        return "tournament lists (data provided by TopDeck.gg), no bracket label (name-based)"
     return "imported evidence cohort"
 
 
@@ -401,7 +401,11 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
                 "status": "recorded" if known else "unknown",
                 "n": n if known else None,
                 "total": total if valid_total else None,
-                "covered_decks": total if known else None,
+                "covered_decks": total
+                if known
+                and not cohort.startswith("tam:edhrec_bracket:")
+                and cohort != "tam:edhrec_overall"
+                else None,
                 "classification": _cohort_classification(cohort),
             }
         )

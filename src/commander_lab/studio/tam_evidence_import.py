@@ -39,9 +39,13 @@ from .tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME, _bound_im
 EVIDENCE_DATA_CLASS = OBSERVED_THEME_DATA_CLASS
 
 
-# One prepared observation row:
-# (cohort, card_name, metric, value, numerator, denominator, url, snapshot, source_key)
-_Row = tuple[str, str, str, float | None, int | None, int | None, str | None, str | None, str]
+# One prepared observation row: (cohort, card_name, metric, value, numerator,
+# denominator, url, snapshot, source_key, oracle_id). oracle_id None means
+# resolve by exact name; "" means explicitly unassigned (unresolved identity
+# must never be bound by name); a value binds by Oracle identity only.
+_Row = tuple[
+    str, str, str, float | None, int | None, int | None, str | None, str | None, str, str | None
+]
 
 
 def _load(directory: Path, name: str) -> dict[str, object] | None:
@@ -108,6 +112,7 @@ def _signal_rows(
                 None,
                 snapshot if isinstance(snapshot, str) else None,
                 source_key,
+                None,
             )
         )
         written += 1
@@ -138,7 +143,11 @@ _BASIC_LANDS = frozenset(
 
 
 def _validated_deck_cards(
-    raw: object, *, expected_total: int, commander_in_cards: bool
+    raw: object,
+    *,
+    expected_total: int,
+    commander_in_cards: bool,
+    catalog: dict[str, tuple[str, str]] | None = None,
 ) -> list[str] | None:
     """Card names (commander removed) iff the list is a legal-size Tam deck.
 
@@ -165,18 +174,43 @@ def _validated_deck_cards(
             return None
     elif TAM_COMMANDER_NAME in counts:
         return None
-    if any(qty > 1 and name not in _BASIC_LANDS for name, qty in counts.items()):
+    if catalog is not None:
+        # Oracle-bound attestation: every name must resolve in the local
+        # catalog and be Commander-legal there. Without a catalog the deck
+        # stays name-based and is labelled unattested, never legal-claimed.
+        for name in counts:
+            entry = catalog.get(name)
+            if entry is None or entry[1] != "legal":
+                return None
+    if any(
+        qty > 1
+        and name not in _BASIC_LANDS
+        and not (catalog and "any number of cards named" in catalog.get(name, ("", ""))[0])
+        and not (catalog and name == "Seven Dwarves" and qty <= 7)
+        for name, qty in counts.items()
+    ):
         return None
     return [name for name in counts if name != TAM_COMMANDER_NAME]
 
 
-def _deck_fingerprint(raw: object) -> str:
-    """Recomputed fingerprint over sorted name+quantity, never the declared hash."""
-    parts = []
+def _deck_fingerprint(raw: object, *, commander_in_cards: bool = True) -> str:
+    """Recomputed fingerprint over the aggregated quantity multiset.
+
+    Split entries (Forest 49 + Forest 49) hash like Forest 98, and a curated
+    99-card mainboard hashes like the same 100-card list including Tam, so
+    the same deck from two sources deduplicates instead of double-counting.
+    The declared hash in the dataset is never trusted.
+    """
+    counts: Counter[str] = Counter()
     for entry in _as_list(raw):
         if isinstance(entry, dict):
-            parts.append(f"{entry.get('name')}x{entry.get('quantity')}")
-    return hashlib.sha256("\n".join(sorted(parts)).encode("utf-8")).hexdigest()
+            name, quantity = entry.get("name"), entry.get("quantity")
+            if isinstance(name, str) and type(quantity) is int:
+                counts[name] += quantity
+    if not commander_in_cards:
+        counts[TAM_COMMANDER_NAME] += 1
+    parts = [f"{name}x{qty}" for name, qty in sorted(counts.items())]
+    return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
 
 
 def _deck_inclusion_rows(
@@ -210,27 +244,29 @@ def _deck_inclusion_rows(
                     None,
                     snapshot,
                     source_key,
+                    None,
                 )
             )
         summary[cohort] = {"decks": total, "cards": len(counts)}
     return summary
 
 
-def _archidekt_cohorts(directory: Path) -> tuple[dict[str, list[list[str]]], dict[str, object]]:
-    cohorts: dict[str, list[list[str]]] = {}
-    seen_fingerprints: dict[str, str] = {}
-    seen_ids: dict[object, str] = {}
-    captured = valid = duplicates = quarantined = rejected = 0
+def _archidekt_cohorts(
+    directory: Path, catalog: dict[str, tuple[str, str]] | None = None
+) -> tuple[dict[str, list[list[str]]], dict[str, object]]:
+    candidates: list[tuple[str, object, str, list[str]]] = []
+    captured = rejected = 0
     collected_dates: set[str] = set()
     parts: list[int] = []
     expected: dict[str, object] = {}
     for path in sorted(directory.glob("tam_archidekt_decks_*.json")):
         payload = _load(directory, path.name)
         if payload is None:
-            continue
+            raise ValueError(f"archidekt dataset part unreadable: {path.name}")
         part = payload.get("part")
-        if type(part) is int:
-            parts.append(part)
+        if type(part) is not int:
+            raise ValueError(f"archidekt dataset part missing manifest part: {path.name}")
+        parts.append(part)
         summary = payload.get("summary")
         if isinstance(summary, dict) and isinstance(summary.get("archidekt"), dict):
             expected = summary["archidekt"]
@@ -239,42 +275,64 @@ def _archidekt_cohorts(directory: Path) -> tuple[dict[str, list[list[str]]], dic
             collected_dates.add(collected)
         for deck in _as_list(payload.get("decks")):
             if not isinstance(deck, dict):
+                rejected += 1
                 continue
             captured += 1
             bracket = deck.get("bracket_reported")
             label = str(bracket) if type(bracket) is int and 1 <= bracket <= 5 else "none"
             cards = _validated_deck_cards(
-                deck.get("cards"), expected_total=100, commander_in_cards=True
+                deck.get("cards"),
+                expected_total=100,
+                commander_in_cards=True,
+                catalog=catalog,
             )
-            commander_cards = deck.get("commander_category_cards")
             if (
                 deck.get("valid_100") is not True
                 or deck.get("valid") is not True
                 or cards is None
-                or (isinstance(commander_cards, list) and TAM_COMMANDER_NAME not in commander_cards)
+                or deck.get("commander_category_cards") != [TAM_COMMANDER_NAME]
+                or deck.get("not_legal_commander_archidekt") not in (None, [])
                 or deck.get("singleton_violations") not in (None, [])
                 or deck.get("banned_hits") not in (None, [])
+                or deck.get("private") is True
+                or deck.get("unlisted") is True
             ):
                 rejected += 1
                 continue
-            fingerprint = _deck_fingerprint(deck.get("cards"))
-            deck_id = deck.get("id")
-            prior_label = seen_fingerprints.get(fingerprint)
-            if deck_id is not None and deck_id in seen_ids:
-                prior_label = seen_ids[deck_id]
-            if prior_label is not None:
-                if prior_label != label:
-                    quarantined += 1
-                else:
-                    duplicates += 1
-                continue
-            seen_fingerprints[fingerprint] = label
-            if deck_id is not None:
-                seen_ids[deck_id] = label
-            valid += 1
-            cohorts.setdefault(f"tam:archidekt_bracket:{label}", []).append(cards)
+            candidates.append((_deck_fingerprint(deck.get("cards")), deck.get("id"), label, cards))
     if parts and sorted(parts) != list(range(1, max(parts) + 1)):
         raise ValueError(f"archidekt dataset parts incomplete: {sorted(parts)}")
+    if len(collected_dates) > 1:
+        raise ValueError(f"archidekt dataset mixes collection dates: {sorted(collected_dates)}")
+    # Two-pass dedup/quarantine: a conflicting bracket or a reused id with a
+    # different list quarantines BOTH sides; the first list never survives in
+    # the denominator. Exact duplicates keep one copy.
+    by_fingerprint: dict[str, list[int]] = {}
+    by_id: dict[object, list[int]] = {}
+    for index, (fingerprint, deck_id, _label, _cards) in enumerate(candidates):
+        by_fingerprint.setdefault(fingerprint, []).append(index)
+        if deck_id is not None:
+            by_id.setdefault(deck_id, []).append(index)
+    quarantined_indexes: set[int] = set()
+    for indexes in by_fingerprint.values():
+        if len({candidates[i][2] for i in indexes}) > 1:
+            quarantined_indexes.update(indexes)
+    for indexes in by_id.values():
+        if len({(candidates[i][0], candidates[i][2]) for i in indexes}) > 1:
+            quarantined_indexes.update(indexes)
+    cohorts: dict[str, list[list[str]]] = {}
+    seen_fingerprints: set[str] = set()
+    duplicates = 0
+    valid = 0
+    for index, (fingerprint, _deck_id, label, cards) in enumerate(candidates):
+        if index in quarantined_indexes:
+            continue
+        if fingerprint in seen_fingerprints:
+            duplicates += 1
+            continue
+        seen_fingerprints.add(fingerprint)
+        valid += 1
+        cohorts.setdefault(f"tam:archidekt_bracket:{label}", []).append(cards)
     # A declared summary is an attestation: a missing part file must fail
     # loudly instead of silently replacing full evidence with a subset.
     detail = expected.get("detail_captured")
@@ -283,27 +341,31 @@ def _archidekt_cohorts(directory: Path) -> tuple[dict[str, list[list[str]]], dic
             f"archidekt dataset incomplete: summary says {detail} captured, found {captured}"
         )
     declared_valid = expected.get("valid")
-    if type(declared_valid) is int and declared_valid != valid:
+    if type(declared_valid) is int and declared_valid != valid + duplicates:
         raise ValueError(
-            f"archidekt dataset mismatch: summary says {declared_valid} valid, validated {valid}"
+            f"archidekt dataset mismatch: summary says {declared_valid} valid, "
+            f"validated {valid + duplicates}"
         )
     return cohorts, {
         "captured": captured,
         "valid_unique": valid,
         "duplicates_dropped": duplicates,
-        "quarantined_conflicts": quarantined,
+        "quarantined_conflicts": len(quarantined_indexes),
         "rejected_invalid": rejected,
         "metadata_decks_seen": expected.get("metadata_decks_seen"),
-        "classification": "author-declared bracket, captured sample (not owner-verified)",
+        "classification": (
+            "author-declared bracket, captured sample (not owner-verified); "
+            + ("oracle-attested" if catalog is not None else "name-based, oracle-unattested")
+        ),
         "snapshot": collected_dates.pop() if len(collected_dates) == 1 else None,
     }
 
 
 def _curated_cohorts(
-    payload: dict[str, object],
-) -> tuple[dict[str, list[list[str]]], list[list[str]]]:
-    curated: dict[str, list[list[str]]] = {}
-    seen: set[str] = set()
+    payload: dict[str, object], catalog: dict[str, tuple[str, str]] | None = None
+) -> tuple[dict[str, list[list[str]]], list[list[str]], dict[str, int]]:
+    # fingerprint -> (bracket label or None for tournament, cards)
+    entries: dict[str, list[tuple[str | None, list[str]]]] = {}
     for reference in _as_list(payload.get("curated_references")):
         if not isinstance(reference, dict) or reference.get("complete") is not True:
             continue
@@ -313,14 +375,15 @@ def _curated_cohorts(
         if reference.get("commander") != TAM_COMMANDER_NAME:
             continue
         cards = _validated_deck_cards(
-            reference.get("cards"), expected_total=99, commander_in_cards=False
+            reference.get("cards"),
+            expected_total=99,
+            commander_in_cards=False,
+            catalog=catalog,
         )
-        fingerprint = _deck_fingerprint(reference.get("cards"))
-        if cards is None or fingerprint in seen:
+        if cards is None:
             continue
-        seen.add(fingerprint)
-        curated.setdefault(f"tam:curated_bracket:{bracket}", []).append(cards)
-    tournament: list[list[str]] = []
+        fingerprint = _deck_fingerprint(reference.get("cards"), commander_in_cards=False)
+        entries.setdefault(fingerprint, []).append((str(bracket), cards))
     topdeck = payload.get("topdeck_tournament_decks")
     if isinstance(topdeck, dict):
         for deck in _as_list(topdeck.get("tam_tournament_decks")):
@@ -329,14 +392,38 @@ def _curated_cohorts(
             if deck.get("commander") != TAM_COMMANDER_NAME:
                 continue
             cards = _validated_deck_cards(
-                deck.get("cards"), expected_total=100, commander_in_cards=True
+                deck.get("cards"),
+                expected_total=100,
+                commander_in_cards=True,
+                catalog=catalog,
             )
-            fingerprint = _deck_fingerprint(deck.get("cards"))
-            if cards is None or fingerprint in seen:
+            if cards is None:
                 continue
-            seen.add(fingerprint)
+            fingerprint = _deck_fingerprint(deck.get("cards"))
+            entries.setdefault(fingerprint, []).append((None, cards))
+    curated: dict[str, list[list[str]]] = {}
+    tournament: list[list[str]] = []
+    duplicates = quarantined = 0
+    for group in entries.values():
+        labels = {label for label, _cards in group if label is not None}
+        if len(labels) > 1:
+            # Conflicting bracket claims quarantine both sides.
+            quarantined += len(group)
+            continue
+        duplicates += len(group) - 1
+        label, cards = group[0]
+        if label is None:
             tournament.append(cards)
-    return curated, tournament
+        else:
+            curated.setdefault(f"tam:curated_bracket:{label}", []).append(cards)
+    return (
+        curated,
+        tournament,
+        {
+            "duplicates_dropped": duplicates,
+            "quarantined_conflicts": quarantined,
+        },
+    )
 
 
 _GUIDE_METRICS = {
@@ -350,30 +437,47 @@ _GUIDE_METRICS = {
 def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object]]:
     """All attributed guide relations, each kind its own metric, never n/N.
 
-    Positive rows alone are not promotion authority (#2254): conditional,
-    mention and cut relations stay visible so same-source conflicts (e.g.
-    recommended in one bracket, conditional in another) remain detectable.
-    Rows without a resolved Oracle identity are kept unassigned and counted.
+    The dataset manifest is fixed: parts 1 and 2, one retrieved_at, declared
+    sources. A missing part fails before any write instead of replacing full
+    evidence with a subset. Every relation row is preserved with its context
+    (source, bracket, url, oracle identity); rows without a resolved Oracle
+    identity stay explicitly unassigned and are never bound by name.
+    Positive rows alone are not promotion authority (#2254).
     """
+    paths = sorted(directory.glob("tam_guide_evidence_*.json"))
+    if not paths:
+        return {}
     summary: dict[str, dict[str, object]] = {}
-    seen: set[tuple[str, str, str]] = set()
+    seen: set[tuple[object, ...]] = set()
     parts: list[int] = []
-    for path in sorted(directory.glob("tam_guide_evidence_*.json")):
+    retrieved_dates: set[str] = set()
+    recommended_cards: dict[str, set[str]] = {}
+    for path in paths:
         payload = _load(directory, path.name)
         if payload is None:
-            continue
+            raise ValueError(f"guide evidence part unreadable: {path.name}")
         part = payload.get("part")
-        if type(part) is int:
-            parts.append(part)
+        if type(part) is not int or payload.get("schema") != "tam-guide-evidence-1":
+            raise ValueError(f"guide evidence part missing manifest fields: {path.name}")
+        parts.append(part)
         retrieved = payload.get("retrieved_at")
-        snapshot = retrieved if isinstance(retrieved, str) else None
-        for row in _as_list(payload.get("recommendations")):
+        if not isinstance(retrieved, str) or not retrieved:
+            raise ValueError(f"guide evidence part missing retrieved_at: {path.name}")
+        retrieved_dates.add(retrieved)
+        declared_sources = {
+            entry.get("id") for entry in _as_list(payload.get("sources")) if isinstance(entry, dict)
+        }
+        recommendations = payload.get("recommendations")
+        if not isinstance(recommendations, list) or not recommendations:
+            raise ValueError(f"guide evidence part has no recommendations: {path.name}")
+        for row in recommendations:
             if not isinstance(row, dict):
-                continue
+                raise ValueError(f"guide evidence row malformed in {path.name}")
             kind = row.get("kind")
             metric = _GUIDE_METRICS.get(kind) if isinstance(kind, str) else None
             card = row.get("card")
             source = row.get("source")
+            url = row.get("url")
             if (
                 metric is None
                 or not isinstance(card, str)
@@ -381,12 +485,32 @@ def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object
                 or card == TAM_COMMANDER_NAME
                 or not isinstance(source, str)
                 or not source
-                or (source, card, metric) in seen
+                or (declared_sources and source not in declared_sources)
+                or not isinstance(url, str)
+                or not url.startswith("http")
             ):
+                raise ValueError(f"guide evidence row unattributed in {path.name}: {row!r}")
+            oracle_id = row.get("oracle_id")
+            resolved = (
+                isinstance(oracle_id, str)
+                and bool(oracle_id)
+                and row.get("name_status") in (None, "exact")
+                and row.get("legalities_commander") in (None, "legal")
+            )
+            bracket = row.get("bracket_reported")
+            context = (
+                source,
+                card,
+                metric,
+                bracket if type(bracket) is int else None,
+                url,
+                oracle_id if resolved else "",
+                row.get("role") if isinstance(row.get("role"), str) else None,
+            )
+            if context in seen:
                 continue
-            seen.add((source, card, metric))
+            seen.add(context)
             cohort = f"tam:guide:{source}"
-            url = row.get("url")
             rows.append(
                 (
                     cohort,
@@ -395,9 +519,10 @@ def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object
                     None,
                     None,
                     None,
-                    url if isinstance(url, str) else None,
-                    snapshot,
+                    url,
+                    retrieved,
                     path.name,
+                    oracle_id if resolved else "",
                 )
             )
             entry = summary.setdefault(
@@ -408,16 +533,46 @@ def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object
             if isinstance(relations, dict):
                 relations[metric] = int(relations.get(metric, 0)) + 1
             if metric == "guide_recommendation":
-                count = entry["recommended_cards"]
-                entry["recommended_cards"] = (count if type(count) is int else 0) + 1
-                if not row.get("oracle_id"):
+                recommended_cards.setdefault(cohort, set()).add(card)
+                if not resolved:
                     unresolved = entry["unresolved_identity"]
                     entry["unresolved_identity"] = (
                         unresolved if type(unresolved) is int else 0
                     ) + 1
-    if parts and sorted(parts) != list(range(1, max(parts) + 1)):
-        raise ValueError(f"guide evidence parts incomplete: {sorted(parts)}")
+    if sorted(parts) != [1, 2]:
+        raise ValueError(f"guide evidence manifest incomplete: parts {sorted(parts)}, need [1, 2]")
+    if len(retrieved_dates) > 1:
+        raise ValueError(f"guide evidence mixes retrieved_at dates: {sorted(retrieved_dates)}")
+    for cohort, cards in recommended_cards.items():
+        summary[cohort]["recommended_cards"] = len(cards)
     return summary
+
+
+def _oracle_catalog(store: StudioStore) -> dict[str, tuple[str, str]] | None:
+    """Name -> (oracle_text, commander legality) from the local catalog.
+
+    None when the store carries no catalog: deck validation then stays
+    name-based and is labelled oracle-unattested instead of legal-claimed.
+    """
+    try:
+        rows = store.connection.execute(
+            "SELECT name, oracle_text, commander_legality FROM scryfall_card"
+        ).fetchall()
+    except Exception:
+        return None
+    if len(rows) < 1000:
+        # A partial catalog cannot attest legality; stay name-based.
+        return None
+    catalog: dict[str, tuple[str, str]] = {}
+    for name, oracle_text, legality in rows:
+        if isinstance(name, str):
+            catalog[name] = (
+                oracle_text if isinstance(oracle_text, str) else "",
+                legality if isinstance(legality, str) else "",
+            )
+            front = name.split(" // ")[0]
+            catalog.setdefault(front, catalog[name])
+    return catalog or None
 
 
 def import_tam_evidence_datasets(
@@ -434,6 +589,7 @@ def import_tam_evidence_datasets(
     folder = Path(directory)
     if not folder.is_dir():
         raise ValueError(f"evidence dataset folder not found: {folder}")
+    catalog = _oracle_catalog(store)
 
     rows: list[_Row] = []
     cohorts_summary: dict[str, object] = {}
@@ -454,7 +610,7 @@ def import_tam_evidence_datasets(
             overall, "tam:edhrec_overall", "tam_card_signals.json", rows
         )
 
-    archidekt, archidekt_counts = _archidekt_cohorts(folder)
+    archidekt, archidekt_counts = _archidekt_cohorts(folder, catalog)
     archidekt_snapshot = archidekt_counts.get("snapshot")
     cohorts_summary.update(
         _deck_inclusion_rows(
@@ -466,8 +622,9 @@ def import_tam_evidence_datasets(
     )
 
     curated_payload = _load(folder, "tam_curated_references.json")
+    curated_counts: dict[str, int] = {}
     if curated_payload is not None:
-        curated, tournament = _curated_cohorts(curated_payload)
+        curated, tournament, curated_counts = _curated_cohorts(curated_payload, catalog)
         collected = curated_payload.get("collected_on")
         snapshot = collected if isinstance(collected, str) else None
         cohorts_summary.update(
@@ -510,14 +667,25 @@ def import_tam_evidence_datasets(
     source_ids: dict[str, str] = {}
     # Replace only cohorts this import actually carries: a partial dataset
     # folder must never silently delete evidence it did not bring.
-    present_cohorts = sorted({row[0] for row in rows})
+    present_cohorts = sorted({row[0] for row in rows} | set(cohorts_summary))
     with _bound_import(store, commander_name), store.connection as db:
         for cohort in present_cohorts:
             db.execute(
                 "DELETE FROM observation WHERE data_class = ? AND cohort = ?",
                 (EVIDENCE_DATA_CLASS, cohort),
             )
-        for cohort, card, metric, value, numerator, denominator, url, snapshot, key in rows:
+        for (
+            cohort,
+            card,
+            metric,
+            value,
+            numerator,
+            denominator,
+            url,
+            snapshot,
+            key,
+            oracle_id,
+        ) in rows:
             if key not in source_ids:
                 path = folder / key
                 if path.is_file():
@@ -536,7 +704,11 @@ def import_tam_evidence_datasets(
                     sha256=digest,
                     snapshot_date=snapshot,
                 )
-            card_id = store.card_id_by_oracle_or_name(None, card)
+            card_id = (
+                None
+                if oracle_id == ""
+                else store.card_id_by_oracle_or_name(oracle_id, card if oracle_id is None else None)
+            )
             db.execute(
                 "INSERT INTO observation(card_id, card_name, metric, cohort, value, "
                 "numerator, denominator, data_class, url, snapshot, source_id) "
@@ -561,5 +733,7 @@ def import_tam_evidence_datasets(
         "data_class": EVIDENCE_DATA_CLASS,
         "observations_written": len(rows),
         "archidekt": archidekt_counts,
+        "curated": curated_counts if curated_payload is not None else None,
+        "oracle_attested": catalog is not None,
         "cohorts": cohorts_summary,
     }
