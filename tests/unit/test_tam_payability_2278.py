@@ -7,7 +7,12 @@ from __future__ import annotations
 
 import time
 
-from commander_lab.studio.tam_payability import Resource, check_scenario
+from commander_lab.studio.tam_payability import (
+    Resource,
+    check_payment,
+    check_scenario,
+    scenario_payments,
+)
 
 
 def basic(name: str, color: str, **state: object) -> Resource:
@@ -929,3 +934,99 @@ def test_string_and_invalid_colour_inputs_are_unstated() -> None:
         resources=[plaza, *basics], goal="cast_walker", walker_cost="{W}{B}{G}{U}"
     )
     assert result["outcome"] == "unknown"
+
+
+def test_cast_tam_while_tam_on_board_is_invalid_input() -> None:
+    resources = [basic("Forest", "G"), basic("Island", "U"), SOL_RING]
+    # Control: from the command zone the same resources pay Tam.
+    assert check_scenario(resources=resources, goal="cast_tam")["outcome"] == "payable"
+    for tam_state in ("on_board", "on_board_unable"):
+        result = check_scenario(resources=resources, goal="cast_tam", tam_state=tam_state)  # type: ignore[arg-type]
+        assert result["outcome"] == "unknown", tam_state
+        assert result["reason"] == "invalid_input", tam_state
+        assert result["witness"] == []
+    # On-board goals stay valid: walker discount and activation.
+    assert (
+        check_scenario(
+            resources=BASICS, goal="cast_walker", walker_cost="{W}", tam_state="on_board"
+        )["outcome"]
+        == "payable"
+    )
+    assert (
+        check_scenario(resources=BASICS, goal="activation", tam_state="on_board")["outcome"]
+        == "payable"
+    )
+    # The payment-level API rejects the contradiction too.
+    assert scenario_payments(goal="cast_tam", tam_state="on_board") is None
+    payments = scenario_payments(goal="cast_tam")
+    assert payments is not None
+    result = check_payment(resources=resources, payments=payments, tam_state="on_board")
+    assert result["outcome"] == "unknown"
+    assert result["reason"] == "invalid_input"
+
+
+def test_replacing_type_change_downgrades_positive_witness() -> None:
+    blood_moon = card("Blood Moon", [{"kind": "type_change", "colors": ["R"], "restriction": None}])
+    # Five basics alone pay the activation; with Blood Moon selected
+    # the witness is no longer proven (nonbasic production may be
+    # replaced by Mountains), tapped or not.
+    for modifier in (blood_moon, {**blood_moon, "tapped": True}):
+        result = check_scenario(
+            resources=[*BASICS, modifier],  # type: ignore[list-item]
+            goal="activation",
+            tam_state="on_board",
+        )
+        assert result["outcome"] == "unknown", modifier
+        assert result["reason"] == "replacing_static"
+        assert result["witness"] == []
+    # Cast Tam and the negative direction downgrade the same way.
+    resources = [basic("Forest", "G"), basic("Island", "U"), SOL_RING, blood_moon]
+    assert check_scenario(resources=resources, goal="cast_tam")["outcome"] == "unknown"
+    result = check_scenario(
+        resources=[*BASICS[:4], blood_moon], goal="activation", tam_state="on_board"
+    )
+    assert result["outcome"] == "unknown"
+    # A subset or unproven colour list is not proven additive either:
+    # Urborg parses exactly like Blood Moon (single colour, no
+    # "in addition" flag in the mode), so it downgrades too.
+    for name, colors in (
+        ("Urborg, Tomb of Yawgmoth", ["B"]),
+        ("Lush Growth", ["R", "G", "W"]),
+        ("Unproven Type Change", []),
+        ("Unproven Type Change", "R"),
+    ):
+        modifier = card(name, [{"kind": "type_change", "colors": colors, "restriction": None}])
+        result = check_scenario(
+            resources=[*BASICS, modifier], goal="activation", tam_state="on_board"
+        )
+        assert result["outcome"] == "unknown", (name, colors)
+        assert result["reason"] == "replacing_static"
+    # Additive statics only keep negatives unknown; an independent
+    # witness still proves the positive.
+    additive = [
+        card(
+            "Dryad of the Ilysian Grove",
+            [{"kind": "type_change", "colors": list("WUBRG"), "restriction": None}],
+        ),
+        card(
+            "Cryptolith Rite",
+            [{"kind": "granted", "colors": list("WUBRG"), "restriction": None}],
+        ),
+        card(
+            "Heartbeat of Spring",
+            [{"kind": "amplification", "colors": [], "restriction": None}],
+        ),
+        card(
+            "Leyline of the Guildpact",
+            [{"kind": "color_change", "colors": [], "restriction": None}],
+        ),
+    ]
+    for modifier in additive:
+        result = check_scenario(
+            resources=[*BASICS, modifier], goal="activation", tam_state="on_board"
+        )
+        assert result["outcome"] == "payable", modifier["name"]
+        result = check_scenario(
+            resources=[*BASICS[:4], modifier], goal="activation", tam_state="on_board"
+        )
+        assert result["outcome"] == "unknown", modifier["name"]

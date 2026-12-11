@@ -3,7 +3,10 @@
 // Mana payment V1 (Refs #2278): one explicit hypothetical scenario, three
 // outcomes, witness allocation. Build analysis only -- not a rules engine,
 // no probability, no simulation, no freely entered costs. Mirrors
-// tam_payability.py; unknown modes never prove or disprove a payment.
+// tam_payability.py; additive unknown modes never disprove an independent
+// witness, but a not-proven-additive (replacing) type change such as
+// Blood Moon's single-colour one downgrades positives to unknown too,
+// and casting Tam while she is on the board is invalid_input.
 const StudioTamPayability = (() => {
   const COLORS = "WUBRG";
   const TAM_COST = "{1}{G}{U}";
@@ -181,6 +184,21 @@ const StudioTamPayability = (() => {
     return {options, unknown};
   }
 
+  // A static mode that may replace, not merely add, production: only
+  // an every-basic-land-type change (type_change with all five
+  // colours, Dryad/Leyline) is proven additive from the mode alone.
+  // Blood Moon's single colour, a subset, an empty/invalid colour
+  // list carry no "in addition" proof (Urborg/Yavimaya parse the
+  // same), so positives downgrade to unknown. Static: tapped or not.
+  function hasReplacingStatic(resources) {
+    return resources.some(resource => resource.name === "Blood Moon"
+      || (resource.modes || []).some(mode => {
+        if (mode.kind !== "type_change") return false;
+        const stated = statedColors(mode.colors);
+        return !stated || stated.size !== COLORS.length;
+      }));
+  }
+
   function substitutionPurposes(resources) {
     const purposes = new Set();
     for (const resource of resources) {
@@ -271,6 +289,7 @@ const StudioTamPayability = (() => {
     // Goal/tax/Tam-state validation mirrors the Python solver: an
     // unknown goal or Tam state, or a non-integer tax, is unmodelled.
     if (!["command_zone", "on_board", "on_board_unable"].includes(tamState)) return null;
+    if (goal === "cast_tam" && tamState !== "command_zone") return null;
     if (!Number.isSafeInteger(commanderTax) || commanderTax < 0
       || commanderTax > MAX_TAX) return null;
     const payments = [];
@@ -297,9 +316,15 @@ const StudioTamPayability = (() => {
     commanderTax = 0, tamState = "command_zone", unknownEffects = false,
     landPlayed = null}) {
     const unknown = reason => ({outcome: "unknown", reason, witness: [], remaining: []});
+    // Casting Tam while she is already on the board contradicts the
+    // fixed scenario: invalid_input, never a payable witness.
+    if (!["command_zone", "on_board", "on_board_unable"].includes(tamState)
+      || (goal === "cast_tam" && tamState !== "command_zone"))
+      return unknown("invalid_input");
     if (new Set(resources.map(r => r.id)).size !== resources.length)
       return unknown("duplicate_resource");
     if (unknownEffects) return unknown("unknown_effects");
+    if (hasReplacingStatic(resources)) return unknown("replacing_static");
     const payments = scenarioPayments({goal, walkerCost, walkerLegendary, commanderTax, tamState});
     if (!payments) return unknown("unmodelled_cost");
     if (payments.some(p => p.purpose === "activation")) {
@@ -395,31 +420,43 @@ const StudioTamPayability = (() => {
         landPlayed: state.landPlayed === "unknown" ? null : state.landPlayed === "yes",
         commanderTax: state.tax, unknownEffects: !state.confirmed, walkerCost: walker?.manaCost || null,
         walkerLegendary: Boolean(walker?.legendary)});
-      const outcomeText = {
-        payable: copy("Payable under these assumptions", "Unter diesen Annahmen zahlbar"),
-        not_payable: copy("Not payable under these assumptions",
-          "Unter diesen Annahmen nicht zahlbar"),
-        unknown: copy("Unknown – missing state or mana modes",
-          "Unbekannt – Angaben oder Mana-Modi fehlen"),
-      }[result.outcome];
+      const outcomeText = result.reason === "invalid_input"
+        ? copy("Invalid scenario – Tam is already on the board and cannot be cast",
+            "Ungültiges Szenario – Tam ist bereits im Spiel und kann nicht gewirkt werden")
+        : result.reason === "replacing_static"
+          ? copy("Unknown – a replacing land-type change (e.g. Blood Moon) is unmodelled",
+              "Unbekannt – eine ersetzende Landtypänderung (z. B. Blood Moon) ist nicht modelliert")
+          : {
+            payable: copy("Payable under these assumptions", "Unter diesen Annahmen zahlbar"),
+            not_payable: copy("Not payable under these assumptions",
+              "Unter diesen Annahmen nicht zahlbar"),
+            unknown: copy("Unknown – missing state or mana modes",
+              "Unbekannt – Angaben oder Mana-Modi fehlen"),
+          }[result.outcome];
       const select = (label, value, options, onchange) => h("label", {},
         label, h("select", {onchange: event => { onchange(event.target.value); draw(); }},
-          ...options.map(([v, text]) => h("option",
-            {value: v, selected: v === value ? true : null}, text))));
+          ...options.map(([v, text, disabled]) => h("option",
+            {value: v, selected: v === value ? true : null,
+              disabled: disabled ? true : null}, text))));
       body.replaceChildren(...[
         h("p", {class: "note"}, copy(
           "One hypothetical scenario: selected resources are available and untapped unless marked. No unmodelled effects. Hypothetical mana payment, not a legality or probability claim.",
           "Ein hypothetisches Szenario: gewählte Ressourcen sind verfügbar und ungetappt, außer markiert. Keine unmodellierten Effekte. Hypothetische Manazahlung, keine Spiellegalitäts- oder Wahrscheinlichkeitsaussage.")),
         select(copy("Goal", "Ziel"), state.goal, [
-          ["cast_tam", copy("Cast Tam", "Tam wirken")],
+          // Tam on the board cannot be cast: the contradictory
+          // combination is not selectable (and check() still
+          // answers invalid_input if state ever holds it).
+          ["cast_tam", copy("Cast Tam", "Tam wirken"), state.tamState !== "command_zone"],
           ["cast_walker", copy("Cast planeswalker", "Planeswalker wirken")],
           ["activation", copy("Activate Tam", "Tam aktivieren")],
           ["walker_and_activation", copy("Walker + activation", "Planeswalker + Aktivierung")],
         ], value => { state.goal = value; }),
         select(copy("Tam", "Tam"), state.tamState, [
           ["command_zone", copy("In command zone", "In der Kommandozone")],
-          ["on_board", copy("On board, able to tap", "Im Spiel, kann tappen")],
-          ["on_board_unable", copy("On board, tapped / unable to tap", "Im Spiel, getappt / kann nicht tappen")],
+          ["on_board", copy("On board, able to tap", "Im Spiel, kann tappen"),
+            state.goal === "cast_tam"],
+          ["on_board_unable", copy("On board, tapped / unable to tap", "Im Spiel, getappt / kann nicht tappen"),
+            state.goal === "cast_tam"],
         ], value => { state.tamState = value; }),
         select(copy("Land played this turn", "Land in diesem Zug gespielt"), state.landPlayed, [
           ["unknown", copy("Unknown", "Unbekannt")],

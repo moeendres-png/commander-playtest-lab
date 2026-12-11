@@ -15,11 +15,18 @@ Faeburrow Elder with explicitly given board colours, River of Tears and
 Gemstone Caverns with their stated tri-state facts) can prove a payment.
 Registered cards with further unmodelled printed modes (Chromatic
 Lantern's granted ability, Glistening Sphere's corrupted mode) keep
-negatives unknown. Granted
-abilities, type/colour changes, amplification, conditional and other
-unmodelled modes stay unknown: they can turn a negative into ``unknown``
-but never prove a positive -- including tapped static modifiers, whose
-effect does not depend on tap state. A free/cast-only parser mode carries
+negatives unknown. Additive static modes (granted abilities,
+amplification, colour change, an every-basic-land-type change) can
+only add mana: they turn a negative into ``unknown`` but never
+invalidate an independent positive witness. A type change that is
+not proven additive -- Blood Moon's single-colour ``type_change`` is
+the printed example, and the parser carries no "in addition" flag,
+so Urborg/Yavimaya look the same -- may replace the production the
+witness relies on, so it downgrades positives to ``unknown`` too.
+Tap state never gates a static modifier. Casting Tam while she is
+already on the board is a contradictory scenario: ``unknown`` with
+reason ``invalid_input``, never a payable witness. A free/cast-only
+parser mode carries
 no amount, so its quantity is unmodelled: one unit may prove a positive,
 never an exhaustive negative. No probabilities, no simulation, no freely
 entered costs -- goal costs come from the canonical mana cost string.
@@ -58,6 +65,9 @@ TAM_COLORS = frozenset("GU")
 # unable resource carrying one still keeps a negative unknown.
 _STATIC_UNKNOWN_KINDS = frozenset({"granted", "type_change", "color_change", "amplification"})
 _STATIC_UNKNOWN_NAMES = frozenset({"Chromatic Lantern", "Mycosynth Lattice"})
+# Name-bound replacing static: Blood Moon turns nonbasic lands into
+# Mountains, replacing their production, whatever modes were carried.
+_REPLACING_STATIC_NAMES = frozenset({"Blood Moon"})
 _RESTRICTIONS = frozenset({"planeswalker", "legendary", "other_spell"})
 
 
@@ -367,6 +377,30 @@ def _options(
     return options, unknown
 
 
+def _has_replacing_static(resources: Sequence[Resource]) -> bool:
+    """A static mode that may replace, not merely add, production.
+
+    Only an every-basic-land-type change (``type_change`` with all
+    five colours, Dryad/Leyline) is proven additive from the mode
+    alone. Any other ``type_change`` -- Blood Moon's single colour,
+    a subset, an empty or invalid colour list -- carries no "in
+    addition" proof (Urborg/Yavimaya parse identically to Blood
+    Moon), so a witness built on the printed production may not
+    survive it: positives downgrade to ``unknown`` as well. Static
+    effects apply tapped or not.
+    """
+    for resource in resources:
+        if resource["name"] in _REPLACING_STATIC_NAMES:
+            return True
+        for mode in resource["modes"]:
+            if mode["kind"] != "type_change":
+                continue
+            stated = _stated_colors(mode.get("colors"))
+            if stated is None or stated != set(COLORS):
+                return True
+    return False
+
+
 def _substitution_purposes(resources: Sequence[Resource]) -> set[Purpose]:
     """Purposes whose coloured pips may be paid with any colour.
 
@@ -539,6 +573,11 @@ def check_payment(
     """
     if tam_state not in ("command_zone", "on_board", "on_board_unable"):
         return {"outcome": "unknown", "reason": "invalid_input", "witness": [], "remaining": []}
+    if tam_state != "command_zone" and any(p["purpose"] == "cast_tam" for p in payments):
+        # Tam already on the board cannot be cast from the command
+        # zone in the same fixed scenario: contradictory input, not
+        # a payable witness and not an exhaustive negative.
+        return {"outcome": "unknown", "reason": "invalid_input", "witness": [], "remaining": []}
     if not isinstance(land_played, bool):
         land_played = None
     ids = [r["id"] for r in resources]
@@ -553,6 +592,13 @@ def check_payment(
         return {
             "outcome": "unknown",
             "reason": "unknown_effects",
+            "witness": [],
+            "remaining": [],
+        }
+    if _has_replacing_static(resources):
+        return {
+            "outcome": "unknown",
+            "reason": "replacing_static",
             "witness": [],
             "remaining": [],
         }
@@ -679,6 +725,8 @@ def scenario_payments(
         return None
     if tam_state not in ("command_zone", "on_board", "on_board_unable"):
         return None
+    if goal == "cast_tam" and tam_state != "command_zone":
+        return None  # contradictory: Tam on the board cannot be cast
     if (
         not isinstance(commander_tax, int)
         or isinstance(commander_tax, bool)
@@ -735,6 +783,10 @@ def check_scenario(
     unknown_effects: bool = False,
     land_played: bool | None = None,
 ) -> Result:
+    if tam_state not in ("command_zone", "on_board", "on_board_unable") or (
+        goal == "cast_tam" and tam_state != "command_zone"
+    ):
+        return {"outcome": "unknown", "reason": "invalid_input", "witness": [], "remaining": []}
     payments = scenario_payments(
         goal=goal,
         walker_cost=walker_cost,

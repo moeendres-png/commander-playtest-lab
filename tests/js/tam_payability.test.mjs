@@ -301,3 +301,96 @@ test("free without amount, tapped statics, goal/tax/string validation", () => {
     basic("Forest", "G")], goal: "cast_walker", walkerCost: "{W}{B}{G}{U}"}).outcome,
     "unknown");
 });
+
+test("cast Tam while on board is invalid_input; UI blocks and explains it", () => {
+  const resources = [basic("Forest", "G"), basic("Island", "U"), solRing];
+  assert.equal(check({resources, goal: "cast_tam"}).outcome, "payable");
+  for (const tamState of ["on_board", "on_board_unable"]) {
+    const result = check({resources, goal: "cast_tam", tamState});
+    assert.equal(result.outcome, "unknown", tamState);
+    assert.equal(result.reason, "invalid_input", tamState);
+    assert.equal(result.witness.length, 0);
+  }
+  assert.equal(check({resources: BASICS, goal: "activation",
+    tamState: "on_board"}).outcome, "payable");
+  // UI: contradictory options are disabled and a contradictory state
+  // renders the invalid-scenario text, never "Payable".
+  const node = () => ({children: [], append(...kids) { this.children.push(...kids); },
+    replaceChildren(...kids) { this.children = kids; }});
+  const h = (tag, props, ...kids) => Object.assign(node(), {tag, props, kids});
+  const section = mountSection({h, copy: en => en,
+    getResources: () => [], getWalkers: () => []});
+  const texts = [];
+  const options = [];
+  const walk = item => {
+    if (typeof item === "string") texts.push(item);
+    else if (item && typeof item === "object") {
+      if (item.tag === "option") options.push(item);
+      [...(item.children || []), ...(item.kids || [])].forEach(walk);
+    }
+  };
+  section.state.goal = "cast_tam";
+  section.state.tamState = "on_board";
+  section.state.confirmed = true;
+  for (const name of Object.keys(section.state.basics)) section.state.basics[name] = 1;
+  section.refresh();
+  walk(section.details);
+  assert.ok(texts.some(text => text.includes("Invalid scenario")), texts.join(" | "));
+  assert.ok(!texts.some(text => text.includes("Payable under")), texts.join(" | "));
+  assert.equal(options.find(o => o.props.value === "cast_tam").props.disabled, true);
+  section.state.goal = "activation";
+  options.length = 0;
+  section.refresh();
+  walk(section.details);
+  assert.equal(options.find(o => o.props.value === "on_board").props.disabled, null);
+  section.state.tamState = "command_zone";
+  section.state.goal = "cast_tam";
+  options.length = 0;
+  section.refresh();
+  walk(section.details);
+  assert.equal(options.find(o => o.props.value === "on_board").props.disabled, true);
+  assert.equal(options.find(o => o.props.value === "cast_tam").props.disabled, null);
+});
+
+test("replacing type change downgrades positives; additive statics do not", () => {
+  const bloodMoon = {id: "Blood Moon", name: "Blood Moon",
+    modes: [{kind: "type_change", colors: ["R"], restriction: null}]};
+  for (const modifier of [bloodMoon, {...bloodMoon, tapped: true}]) {
+    const result = check({resources: [...BASICS, modifier],
+      goal: "activation", tamState: "on_board"});
+    assert.equal(result.outcome, "unknown");
+    assert.equal(result.reason, "replacing_static");
+    assert.equal(result.witness.length, 0);
+  }
+  assert.equal(check({resources: [basic("Forest", "G"), basic("Island", "U"),
+    solRing, bloodMoon], goal: "cast_tam"}).outcome, "unknown");
+  assert.equal(check({resources: [...BASICS.slice(0, 4), bloodMoon],
+    goal: "activation", tamState: "on_board"}).outcome, "unknown");
+  // Subset/empty/invalid colour lists are not proven additive:
+  // Urborg parses exactly like Blood Moon.
+  for (const [name, colors] of [["Urborg, Tomb of Yawgmoth", ["B"]],
+    ["Lush Growth", ["R", "G", "W"]], ["Unproven", []], ["Unproven", "R"]]) {
+    const modifier = {id: name, name,
+      modes: [{kind: "type_change", colors, restriction: null}]};
+    const result = check({resources: [...BASICS, modifier],
+      goal: "activation", tamState: "on_board"});
+    assert.equal(result.outcome, "unknown", name);
+    assert.equal(result.reason, "replacing_static", name);
+  }
+  const additive = [
+    {id: "Dryad of the Ilysian Grove", name: "Dryad of the Ilysian Grove",
+      modes: [{kind: "type_change", colors: [..."WUBRG"], restriction: null}]},
+    {id: "Cryptolith Rite", name: "Cryptolith Rite",
+      modes: [{kind: "granted", colors: [..."WUBRG"], restriction: null}]},
+    {id: "Heartbeat of Spring", name: "Heartbeat of Spring",
+      modes: [{kind: "amplification", colors: [], restriction: null}]},
+    {id: "Leyline of the Guildpact", name: "Leyline of the Guildpact",
+      modes: [{kind: "color_change", colors: [], restriction: null}]},
+  ];
+  for (const modifier of additive) {
+    assert.equal(check({resources: [...BASICS, modifier],
+      goal: "activation", tamState: "on_board"}).outcome, "payable", modifier.name);
+    assert.equal(check({resources: [...BASICS.slice(0, 4), modifier],
+      goal: "activation", tamState: "on_board"}).outcome, "unknown", modifier.name);
+  }
+});
