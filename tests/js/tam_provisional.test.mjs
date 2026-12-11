@@ -6,7 +6,7 @@ import vm from "node:vm";
 const code = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_abilities.js", import.meta.url), "utf8");
 const outside = () => { throw Error("local view attempted external access"); };
 const source = vm.runInNewContext(code + "\nStudioTamProvisional", {
-  TextDecoder, fetch: outside, localStorage: {setItem: outside, getItem: outside},
+  TextDecoder, TextEncoder, fetch: outside, localStorage: {setItem: outside, getItem: outside, removeItem: outside},
 });
 const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const row = (n, fields = {}) => ({
@@ -28,7 +28,7 @@ const file = value => {
   return {size: b.byteLength, arrayBuffer: async () => b};
 };
 
-function fixture(language = "en") {
+function fixture(language = "en", storage) {
   let focused = null, live = true, refocused = 0;
   const ownerDocument = {get activeElement() { return focused; }};
   let context = {deck_id: "tam-fixture", branch: "one", revision_id: "initial", draft_stamp: "", epoch: 1};
@@ -49,7 +49,7 @@ function fixture(language = "en") {
   }
   const h = (tag, props, ...children) => new Node(tag, props, children);
   const local = source.mount({h, copy: (en, de) => language === "de" ? de : en, scope: () => context, live: () => live,
-    refocus: () => { focused = null; refocused++; }});
+    refocus: () => { focused = null; refocused++; }, storage});
   local.panel.hidden = false;
   function all(node, tag) {
     return node instanceof Node ? [...node.tag === tag ? [node] : [], ...node.children.flatMap(n => all(n, tag))] : [];
@@ -240,7 +240,7 @@ test("full local collection uses bounded pagination, direct jump and whole-file 
   ui.local.open();
   await ui.submit(file(report(rows(1653).reverse())));
   const button = name => ui.all("button").find(b => b.textContent === name);
-  const [clear, previous, next] = ["Clear local review", "Previous", "Next"].map(button);
+  const [clear, previous, next] = ["Clear active review", "Previous", "Next"].map(button);
   const page = ui.byId("select", "tam-provisional-page");
   const [pages] = ui.all("nav");
   assert.equal(pages.hidden, false);
@@ -390,4 +390,130 @@ test("an arbitrary compatible V1 file does not establish a method or table size 
     assert.match(tierPanel.textContent, de ? /nennt weder die Bewertungsmethode noch die Tischgröße/
       : /does not identify a rating method or table size/);
   }
+});
+
+function privateStorage() {
+  const values = new Map(), calls = [];
+  let fail = false;
+  return {values, calls, fail: value => {fail = value;}, access: () => ({
+    getItem(key) {calls.push("get"); if (fail) throw Error("blocked"); return values.get(key) ?? null;},
+    setItem(key, value) {calls.push("set"); if (fail) throw Error("quota"); values.set(key, value);},
+    removeItem(key) {calls.push("remove"); if (fail) throw Error("blocked"); values.delete(key);},
+  })};
+}
+const storageButton = (ui, name) => ui.byId("button", "tam-provisional-" + name);
+
+test("explicit browser-local snapshot preserves complete reviews across remount; default is still ephemeral", async () => {
+  const store = privateStorage(), data = report(rows(1653));
+  const first = fixture("en", store.access);
+  first.local.open();
+  await first.submit(file(data));
+  assert.deepEqual(store.calls, []);
+  storageButton(first, "remember").onclick();
+  assert.equal(store.values.size, 1);
+  assert.deepEqual(JSON.parse([...store.values.values()][0]), data);
+  storageButton(first, "remember").onclick();
+  assert.equal(store.values.size, 1);
+  assert.deepEqual(JSON.parse([...store.values.values()][0]), data);
+  first.local.reset();
+  assert.equal(first.all("li").length, 0);
+  const reopened = fixture("de", store.access);
+  reopened.local.open();
+  assert.deepEqual(store.calls, ["set", "set"]);
+  assert.equal(reopened.all("li").length, 0);
+  storageButton(reopened, "restore").onclick();
+  assert.match(reopened.text(), /1653/);
+  reopened.filter(id(1653));
+  assert.equal(reopened.all("li").length, 1);
+  assert.match(reopened.all("li")[0].textContent, new RegExp(id(1653)));
+  storageButton(reopened, "forget").onclick();
+  assert.equal(store.values.size, 0);
+  assert.equal(reopened.all("li").length, 1); // forgetting disk does not erase the active view
+  reopened.local.reset();
+  storageButton(reopened, "restore").onclick();
+  assert.equal(reopened.all("li").length, 0);
+});
+
+test("snapshot replacement is validated; corrupt data and denied storage never masquerade as saved or restored", async () => {
+  const store = privateStorage(), ui = fixture("en", store.access);
+  ui.local.open();
+  await ui.submit(file(report([row(1)])));
+  storageButton(ui, "remember").onclick();
+  const original = [...store.values.values()][0];
+  await ui.submit(file(report([row(2), row(2)])));
+  storageButton(ui, "remember").onclick();
+  assert.equal([...store.values.values()][0], original);
+  await ui.submit(file(report([row(3)])));
+  store.fail(true);
+  storageButton(ui, "remember").onclick();
+  assert.match(ui.text(), /could not save/i);
+  assert.equal([...store.values.values()][0], original);
+  storageButton(ui, "forget").onclick();
+  assert.match(ui.text(), /could not remove/i);
+  assert.equal([...store.values.values()][0], original);
+  store.fail(false);
+  store.values.set([...store.values.keys()][0], '{"not":"a review"}');
+  storageButton(ui, "restore").onclick();
+  assert.match(ui.text(), /invalid saved review/i);
+  assert.match(ui.all("li")[0].textContent, /Synthetic specimen 3/);
+  storageButton(ui, "remember").onclick();
+  assert.equal(JSON.parse([...store.values.values()][0]).rows[0].oracle_id, id(3));
+});
+
+test("revoked scopes cannot access storage and a successful explicit restore cancels a late file read", async () => {
+  const store = privateStorage(), ui = fixture("en", store.access);
+  ui.local.open();
+  await ui.submit(file(report([row(1)])));
+  storageButton(ui, "remember").onclick();
+  const before = store.calls.length;
+  ui.live(false);
+  ui.local.recheck();
+  for (const action of ["remember", "restore", "forget"]) {
+    assert.equal(storageButton(ui, action).disabled, true);
+    storageButton(ui, action).onclick();
+  }
+  assert.equal(store.calls.length, before);
+  assert.equal(ui.all("li").length, 0);
+  ui.live(true);
+  ui.scope({epoch: 2});
+  ui.local.recheck();
+  assert.equal(ui.all("li").length, 0);
+  let resolve;
+  const pending = ui.submit({size: 1, arrayBuffer: () => new Promise(done => {resolve = done;})});
+  storageButton(ui, "restore").onclick();
+  resolve(encode(report([row(2)])));
+  await pending;
+  assert.match(ui.all("li")[0].textContent, /Synthetic specimen 1/);
+  ui.scope({epoch: 3});
+  ui.local.recheck();
+  assert.equal(ui.all("li").length, 0);
+  assert.equal(store.values.size, 1);
+});
+
+test("restored snapshot must satisfy both byte and row caps and every strict row constraint", async () => {
+  const store = privateStorage(), ui = fixture("en", store.access);
+  ui.local.open();
+  await ui.submit(file(report([row(1)])));
+  storageButton(ui, "remember").onclick();
+  const key = [...store.values.keys()][0];
+  const overBytes = "界".repeat(Math.floor(source.maxBytes / 3) + 1);
+  assert.ok(overBytes.length <= source.maxBytes);
+  for (const invalid of [
+    overBytes,
+    JSON.stringify(report(rows(2001))),
+    JSON.stringify(report([row(1), row(1)])),
+    JSON.stringify(report([row(1, {table_evidence: "MEASURED"})])),
+  ]) {
+    store.values.set(key, invalid);
+    storageButton(ui, "restore").onclick();
+    assert.match(ui.text(), /invalid saved review/i);
+    assert.match(ui.all("li")[0].textContent, /Synthetic specimen 1/);
+    assert.equal(store.values.get(key), invalid); // Do not silently delete or overwrite malformed storage.
+  }
+  store.values.set(key, JSON.stringify(report(rows(2000))));
+  storageButton(ui, "restore").onclick();
+  assert.match(ui.text(), /Restored the saved local review: 2000 reviews/);
+  ui.filter(id(2000));
+  assert.equal(ui.all("li").length, 1);
+  assert.match(ui.all("li")[0].textContent, new RegExp(id(2000)));
 });

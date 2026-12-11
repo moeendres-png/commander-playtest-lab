@@ -106,7 +106,7 @@ test("absence is not zero and coverage is not passed off as performance", () => 
 // control mounts the actual shortlist and decision table into the same node tree.
 const shortlistCode = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_shortlist.js", import.meta.url), "utf8");
 
-function linkedFinder() {
+function linkedFinder(localStorage) {
   const document = {activeElement: null};
   const calls = [];
   let waitingDiscovery;
@@ -170,7 +170,7 @@ function linkedFinder() {
     image_front:"https://cards.scryfall.io/normal/test/front.png"};
   const guide = {source:"cardmarket_guide",currency:"EUR",eur_cents:345,as_of:"2026-12-10",basis:"low",finish:"nonfoil"};
   const source = vm.runInNewContext(shortlistCode + "\n" + code + "\nStudioTamAbilities", {
-    TextDecoder, URL, URLSearchParams, document, StudioTamDiscovery:{mount:({h,cardActions}) => {
+    TextDecoder, TextEncoder, URL, URLSearchParams, document, localStorage, StudioTamDiscovery:{mount:({h,cardActions}) => {
       const shortlistSlot = h("div");
       return {shortlistSlot,panel:h("section", {id:"test-picker"}, shortlistSlot,
         h("div",{id:"test-one"},cardActions(detail,()=>true)),
@@ -441,4 +441,87 @@ test("settled same-list adoption re-enables the file chooser in the binding rech
     assert.doesNotMatch(panel.textContent,/Synthetic local only/);
     assert.deepEqual(calls, [["/api/decks/tam/branches/main/draft"]]);
   }
+});
+
+test("decision rows split mana purposes, dedupe subtypes, label guide evidence", () => {
+  const t = setup();
+  const decision = {
+    cast_planeswalkers: {status: "cast_only", colors: ["W", "U"]},
+    tam_activation: {status: "not_for_activation", colors: []},
+    walker_functions: [{function: "protection", evidence: "guide"}, {function: "team_combat", evidence: "job"}],
+    planeswalker_subtypes: ["Chandra"],
+    guide_coverage: {recommended_rows: 183, recommended_cards: 105, resolved_identities: 104, unresolved_names: 1, in_finder_pack: 25, pack_size: 32, retrieved_at: "2026-12-11", table_evidence: "four_player"},
+  };
+  t.add(fixture(1, {decision}));
+  t.add(fixture(2, {decision: {...decision, planeswalker_subtypes: ["Chandra", "Tam"],
+    cast_planeswalkers: {status: "unknown", colors: []},
+    tam_activation: {status: "conditional", colors: ["R"]}}}));
+  const body = t.body();
+  assert.match(body, /Casting planeswalkers:\s+restricted to casting · WU/);
+  assert.match(body, /Tam’s WUBRG activation:\s+cannot pay the activation/);
+  assert.match(body, /Casting planeswalkers:\s+unknown/);
+  assert.match(body, /Tam’s WUBRG activation:\s+conditional · R/);
+  assert.match(body, /Walker function \/ protection \/ recovery:\s+Protection \(guide-described\) · Restricts attacks against your walkers \(mechanical job\)/);
+  assert.match(body, /hypothetical board \(each once, no guarantee\): Chandra · Tam/);
+  assert.match(body, /183 positive guide statements on 105 raw names \(104 resolved identities, 1 unknown\); 25\/32 packaged starter cards\. Guides for a standard four-player context; no measured 6–8-seat suitability\./);
+  assert.doesNotMatch(body, /win rate|guaranteed/i);
+});
+
+test("missing decision data renders unknown, never zero or a rating", () => {
+  const t = setup();
+  t.add(fixture(1));
+  assert.match(t.body(), /Casting planeswalkers:\s+unknown/);
+  assert.match(t.body(), /Tam’s WUBRG activation:\s+unknown/);
+  assert.doesNotMatch(t.body(), /Guide evidence:/);
+});
+
+test("browser snapshot controls stay isolated in the local review tab and never call Studio APIs", async () => {
+  const values = new Map(), storageCalls = [];
+  const t = linkedFinder({
+    getItem(key) {storageCalls.push("get"); return values.get(key) ?? null;},
+    setItem(key, value) {storageCalls.push("set"); values.set(key, value);},
+    removeItem(key) {storageCalls.push("remove"); values.delete(key);},
+  });
+  const review = t.byId("tam-view-provisional");
+  const panel = t.byId("tam-panel-provisional");
+  const before = [...t.calls];
+  review.click();
+  const input = t.byId("tam-provisional-file"), remember = t.byId("tam-provisional-remember");
+  const restore = t.byId("tam-provisional-restore"), forget = t.byId("tam-provisional-forget");
+  await pickLocalReview(input);
+  assert.deepEqual(storageCalls, []);
+  remember.click();
+  assert.equal(values.size, 1);
+  assert.deepEqual(storageCalls, ["set"]);
+  t.byId("tam-view-discovery").click();
+  assert.equal(panel.hidden, true);
+  assert.doesNotMatch(panel.textContent, /Synthetic local only/);
+  restore.onclick(); forget.onclick(); remember.onclick();
+  assert.deepEqual(storageCalls, ["set"], "stale hidden actions must not access the snapshot");
+  review.click();
+  assert.doesNotMatch(panel.textContent, /Synthetic local only/);
+  restore.click();
+  assert.match(panel.textContent, /Synthetic local only/);
+  assert.deepEqual(storageCalls, ["set", "get"]);
+  t.setVariant(null);
+  assert.equal(restore.disabled, true);
+  assert.equal(t.document.activeElement, review);
+  assert.doesNotMatch(panel.textContent, /Synthetic local only/);
+  restore.onclick(); forget.onclick();
+  assert.deepEqual(storageCalls, ["set", "get"]);
+  t.setVariant(variant);
+  assert.doesNotMatch(panel.textContent, /Synthetic local only/);
+  forget.click();
+  assert.equal(values.size, 0);
+  assert.deepEqual(storageCalls, ["set", "get", "remove"]);
+  t.revoke();
+  restore.onclick(); forget.onclick();
+  assert.deepEqual(storageCalls, ["set", "get", "remove"]);
+  assert.deepEqual(t.calls, before);
+});
+
+test("incomplete guide coverage is not rendered", () => {
+  const t = setup();
+  t.add(fixture(1, {decision: {guide_coverage: {recommended_cards: 105}}}));
+  assert.doesNotMatch(t.body(), /Guide evidence:/);
 });

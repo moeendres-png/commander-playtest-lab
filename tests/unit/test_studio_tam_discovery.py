@@ -96,7 +96,12 @@ def _guide(oid: str, name: str, *, link: str = "https://example.invalid/guide#fi
 
 def test_groups_and_printed_land_facts(db):
     land = _card(
-        db, 2, "Harbour", "Land", "Harbour enters tapped unless you control an Island.", mana="WUC"
+        db,
+        2,
+        "Harbour",
+        "Land",
+        "Harbour enters tapped unless you control an Island.\n{T}: Add {W} or {U}.",
+        mana="WUC",
     )
     walker = _card(db, 3, "Idea", "Planeswalker — Idea", "+1: Draw a card.")
     support = _card(db, 4, "Thrive", "Sorcery", "Proliferate.")
@@ -111,7 +116,9 @@ def test_groups_and_printed_land_facts(db):
     assert row["produced_colors"] == ["W", "U"]
     assert "oracle_text" not in row
     detail = _query(db, SCOPE, oracle_id=land)
-    assert detail["oracle_text"] == "Harbour enters tapped unless you control an Island."
+    assert detail["oracle_text"] == (
+        "Harbour enters tapped unless you control an Island.\n{T}: Add {W} or {U}."
+    )
     assert detail["catalog_date"] == DATE
 
 
@@ -868,3 +875,21 @@ def test_reviewed_job_rejects_whitespace_only_mechanics_in_either_locale(
     assert (
         _query(db, SCOPE, group="support", facet="tam_symbol", guide_notes=malformed)["rows"] == []
     )
+
+
+def test_non_land_mana_rock_fixing_is_proven_not_unknown(db):
+    rock = _card(
+        db,
+        40,
+        "Prism Rock",
+        "Artifact",
+        "Proliferate. {T}: Add one mana of any color.",
+        mana="WUBRG",
+    )
+    detail = _query(db, SCOPE, oracle_id=rock)
+    assert "fixing" in detail["facts"]
+    assert detail["decision"]["cast_planeswalkers"] == {
+        "status": "proven",
+        "colors": ["W", "U", "B", "R", "G"],
+    }
+    assert detail["decision"]["tam_activation"]["status"] == "proven"

@@ -81,14 +81,68 @@ const StudioTamDecision = (() => {
         result: valid ? `${row.n}/${row.total}` : "",
       }];
     });
+    const dec = item.decision && typeof item.decision === "object" ? item.decision : {};
+    const purpose = value => value && ["proven", "conditional", "paid", "chosen_on_entry",
+      "cast_only", "not_for_activation"].includes(value.status)
+      ? {status: value.status, colors: arr(value.colors).filter(c => "WUBRG".includes(c))}
+      : {status: "unknown", colors: []};
+    const cov = dec.guide_coverage;
+    const coverage = cov && typeof cov === "object" &&
+      ["recommended_rows", "recommended_cards", "in_finder_pack"].every(k =>
+        Number.isSafeInteger(cov[k]) && cov[k] >= 0) &&
+      cov.in_finder_pack <= cov.recommended_cards &&
+      cov.recommended_cards <= cov.recommended_rows &&
+      Number.isSafeInteger(cov.resolved_identities) && cov.resolved_identities >= 0 &&
+      Number.isSafeInteger(cov.unresolved_names) && cov.unresolved_names >= 0 &&
+      Number.isSafeInteger(cov.pack_size) && cov.pack_size >= cov.in_finder_pack &&
+      cov.table_evidence === "four_player" && day(cov.retrieved_at)
+      ? cov : null;
     return {id: item.oracle_id, name: item.name, ownership,
+      castPurpose: purpose(dec.cast_planeswalkers),
+      activationPurpose: purpose(dec.tam_activation),
+      manaModes: arr(dec.mana_modes).filter(v => v && typeof v === "object" &&
+        ["free", "paid", "conditional", "chosen_on_entry", "cast_only", "restricted",
+          "substitution", "granted", "type_change", "color_change",
+          "amplification", "colorless"].includes(v.kind)).map(v => ({
+          kind: v.kind,
+          colors: arr(v.colors).filter(c => "WUBRG".includes(c)),
+          restriction: ["planeswalker", "legendary", "other_spell"].includes(v.restriction)
+            ? v.restriction : null,
+          face: text(v.face) ? v.face : "",
+          amount: Number.isSafeInteger(v.amount) && v.amount > 0 ? v.amount : null,
+        })),
+      walkerFunctions: arr(dec.walker_functions).filter(v => v && typeof v === "object" &&
+        typeof v.function === "string" && ["guide", "job"].includes(v.evidence)),
+      subtypes: arr(dec.planeswalker_subtypes).filter(v => typeof v === "string" && v),
+      subtypesAlternative: dec.planeswalker_subtypes_alternative === true,
+      guideCoverage: coverage,
       oracle: item.oracle_text, date: day(item.catalog_date),
       header: [text(item.type_line), text(item.mana_cost)].filter(Boolean).join(" · "),
       oracleRoles, notes, usage, partial: item.limited === true,
       opponentWording: arr(item.facts).includes("opponents_text")};
   }
 
+  const walkerFunctionLabels = {
+    protection: ["Protection", "Schutz"], recovery: ["Recovery", "Wiederaufbau"],
+    self_combat: ["Attack limit protects this walker", "Angriffsgrenze schützt diesen Walker"],
+    team_combat: ["Restricts attacks against your walkers", "Beschränkt Angriffe auf deine Walker"],
+    blocker_now: ["Blockers via loyalty activation", "Blocker per Loyalitätsfähigkeit"],
+    blocker_later: ["Blocker needs a later spell", "Blocker braucht weiteren Spruch"],
+    wipe_response: ["Shelters before a wipe", "Schützt vor Massenentfernung"],
+    grave_rebuild: ["Graveyard recovery", "Wiederaufbau aus dem Friedhof"],
+  };
   function mount({h, copy, scope, live, openDraftAction, refocus, pinsChanged = () => {}}) {
+    const purposeText = purpose => {
+      const status = {
+        proven: copy("proven", "belegt"), conditional: copy("conditional", "bedingt"),
+        paid: copy("paid option", "bezahlte Option"),
+        chosen_on_entry: copy("colour chosen on entry", "Farbe beim Ins-Spiel-Kommen gewählt"),
+        cast_only: copy("restricted to casting", "nur zum Casten"),
+        not_for_activation: copy("cannot pay the activation", "kann die Aktivierung nicht zahlen"),
+        unknown: copy("unknown", "unbekannt"),
+      }[purpose.status];
+      return purpose.colors.length ? `${status} · ${purpose.colors.join("")}` : status;
+    };
     const title = h("h3", {id: "tam-decision-heading", tabIndex: -1}, copy("Decision table", "Entscheidungstisch"));
     const status = h("p", {class: "tam-dc-status", role: "status", "aria-atomic": "true"});
     const tray = h("details", {class: "tam-decision"});
@@ -118,11 +172,21 @@ const StudioTamDecision = (() => {
         "Recorded roles among these selections, not deck coverage",
         "Belegte Rollen dieser Auswahl, nicht Deckabdeckung")}, ...covered) : h("p", {class: "note"}, copy(
         "No evidenced jobs for these selections.", "Keine belegte Aufgabe in dieser Auswahl."));
-      content.replaceChildren(h("p", {class: "tam-dc-kicker"}, copy("Jobs in your selection", "Aufgaben in deiner Auswahl")),
-        chips, h("div", {class: "tam-dc-grid"}, ...snapshots.map(card => {
+      // Face-dependent subtypes are not jointly counted on one board.
+      const boardSubtypes = [...new Set(snapshots.filter(card => !card.subtypesAlternative)
+        .flatMap(card => card.subtypes))];
+      const coverage = snapshots.find(card => card.guideCoverage)?.guideCoverage;
+      content.replaceChildren(...[h("p", {class: "tam-dc-kicker"}, copy("Jobs in your selection", "Aufgaben in deiner Auswahl")),
+        chips,
+        boardSubtypes.length ? h("p", {class: "tam-dc-sub"}, copy(
+          `Planeswalker subtypes on this hypothetical board (each once, no guarantee): ${boardSubtypes.join(" · ")}`,
+          `Planeswalker-Subtypen auf diesem hypothetischen Board (jeder einmal, keine Garantie): ${boardSubtypes.join(" · ")}`)) : null,
+        coverage ? h("p", {class: "tam-dc-sub"}, copy(
+          `Guide evidence (snapshot ${coverage.retrieved_at}): ${coverage.recommended_rows} positive guide statements on ${coverage.recommended_cards} raw names (${coverage.resolved_identities} resolved identities, ${coverage.unresolved_names} unknown); ${coverage.in_finder_pack}/${coverage.pack_size} packaged starter cards. Guides for a standard four-player context; no measured 6–8-seat suitability.`,
+          `Guide-Evidenz (Stand ${coverage.retrieved_at}): ${coverage.recommended_rows} positive Guide-Aussagen zu ${coverage.recommended_cards} Roh-Namen (${coverage.resolved_identities} aufgelöste Identitäten, ${coverage.unresolved_names} unbekannt); ${coverage.in_finder_pack}/${coverage.pack_size} Starter-Karten im Pack. Guides für den üblichen 4-Spieler-Kontext; keine gemessene Tauglichkeit für 6–8 Sitze.`)) : null, h("div", {class: "tam-dc-grid"}, ...snapshots.map(card => {
           if (!nodes.has(card)) nodes.set(card, renderCard(card));
           return nodes.get(card);
-        })));
+        }))].filter(Boolean));
     }
 
     function valid() {
@@ -186,6 +250,39 @@ const StudioTamDecision = (() => {
         h("p", {class: "tam-dc-sub"}, copy("Local catalog", "Lokaler Katalog"), " · ",
           card.date || copy("Source date unknown", "Quelldatum unbekannt")),
         card.oracleRoles.length ? h("p", {class: "tam-dc-sub"}, labels(card.oracleRoles)) : null,
+        h("p", {class: "tam-dc-kicker"}, copy("Mana purposes", "Mana-Zwecke")),
+        h("p", {class: "tam-dc-sub"}, copy("Casting planeswalkers: ", "Planeswalker casten: "),
+          purposeText(card.castPurpose)),
+        h("p", {class: "tam-dc-sub"}, copy("Tam’s WUBRG activation: ", "Tams WUBRG-Aktivierung: "),
+          purposeText(card.activationPurpose)),
+        card.manaModes.length ? h("p", {class: "tam-dc-sub"},
+          copy("Mana modes: ", "Mana-Modi: "),
+          card.manaModes.map(mode => {
+            const restriction = mode.restriction === "planeswalker"
+              ? copy("planeswalker spells only", "nur Planeswalker-Zauber")
+              : mode.restriction === "legendary"
+                ? copy("legendary spells only", "nur legendäre Zauber")
+                : mode.restriction === "other_spell"
+                  ? copy("other spells only", "nur andere Zauber") : "";
+            const kindLabel = {
+              granted: copy("granted to other permanents", "an andere Permanents verliehen"),
+              type_change: copy("land type change", "Landtypänderung"),
+              color_change: copy("permanents become all colours", "Permanents werden alle Farben"),
+              amplification: copy("amplifies mana", "verstärkt Mana"),
+              substitution: copy("payment substitution", "Zahlungsersetzung"),
+              colorless: copy("colourless mana", "farbloses Mana"),
+            }[mode.kind] || mode.kind;
+            return [kindLabel, mode.amount ? `${mode.amount} {C}`
+              : mode.kind === "colorless" ? copy("amount board-bound", "Menge boardabhängig")
+              : mode.colors.join("") || copy("colours board-bound", "Farben boardabhängig"),
+              restriction, mode.face].filter(Boolean).join(" · ");
+          }).join(" | ")) : null,
+        card.walkerFunctions.length ? h("p", {class: "tam-dc-sub"},
+          copy("Walker function / protection / recovery: ", "Walker-Funktion / Schutz / Recovery: "),
+          card.walkerFunctions.map(fn => `${copy(...(walkerFunctionLabels[fn.function] || [fn.function, fn.function]))} (${fn.evidence === "guide" ? copy("guide-described", "laut Guide") : copy("mechanical job", "mechanische Aufgabe")})`).join(" · ")) : null,
+        card.subtypes.length ? h("p", {class: "tam-dc-sub"},
+          copy("Planeswalker subtypes: ", "Planeswalker-Subtypen: "), card.subtypes.join(" · "),
+          card.subtypesAlternative ? copy(" (face-dependent)", " (seitenabhängig)") : "") : null,
         guide ? h("section", {class: "tam-dc-guide"},
           h("strong", {}, copy("Guide recommendation", "Guide-Empfehlung")),
           h("p", {}, labels(guide.recommendation.roles), " · ", copy(guide.recommendation.en, guide.recommendation.de)),
@@ -237,7 +334,7 @@ const StudioTamDecision = (() => {
   return {mount, contextKey, capture};
 })();
 
-// Optional local Tam Finder view. No uploads, persistence, sorting scores or draft actions.
+// Optional local Tam Finder view. Ephemeral by default; only explicit browser-local snapshot actions.
 const StudioTamProvisional = (() => {
   // Both caps apply: 1,653 UTF-8 rows with maximally long three-byte names/notes
   // need about 5.54 MiB with ordinary two-space indentation. Round up to 6 MiB;
@@ -247,6 +344,7 @@ const StudioTamProvisional = (() => {
   const maxRows = 2000;
   const pageSize = 12;
   const schema = "TAM_PROVISIONAL_CARD_REVIEW_V1";
+  const snapshotKey = "commander-studio:tam:provisional-review:v1";
   const commander = "Tam, the Possibility";
   const rootFields = ["schema", "commander", "date", "calibration", "table_measurement", "rows"];
   const rowFields = ["oracle_id", "name", "score_0_100", "primary_role", "status", "oracle_review",
@@ -345,7 +443,7 @@ const StudioTamProvisional = (() => {
   }
 
   // The host must supply its live, sole-Tam Finder authority as well as a revocable deck scope.
-  function mount({h, copy, scope, live, refocus = () => {}}) {
+  function mount({h, copy, scope, live, refocus = () => {}, storage = () => globalThis.localStorage}) {
     const field = h("input", {id: "tam-provisional-file", type: "file", accept: ".json,application/json",
       disabled: true, "aria-describedby": "tam-provisional-explainer",
       onchange: event => load(event.currentTarget.files), oncancel: () => { reset(); recheck(); }});
@@ -385,7 +483,15 @@ const StudioTamProvisional = (() => {
       comparisonTitle, comparisonStatus, comparisonCards);
     const clear = h("button", {type: "button", class: "small", hidden: true,
       onclick: () => { reset(); if (recheck()) field.focus(); }},
-    copy("Clear local review", "Lokale Prüfung entfernen"));
+    copy("Clear active review", "Aktiven Check entfernen"));
+    const remember = h("button", {id: "tam-provisional-remember", type: "button", class: "small",
+      hidden: true, disabled: true, onclick: rememberSnapshot},
+      copy("Save loaded file locally (replace saved copy)", "Geladene Datei lokal speichern (gespeicherte Kopie ersetzen)"));
+    const restore = h("button", {id: "tam-provisional-restore", type: "button", class: "small",
+      disabled: true, onclick: restoreSnapshot}, copy("Restore saved review", "Gespeicherten Check laden"));
+    const forget = h("button", {id: "tam-provisional-forget", type: "button", class: "small",
+      disabled: true, onclick: forgetSnapshot}, copy("Delete saved review", "Gespeicherten Check löschen"));
+    const storageStatus = h("p", {role: "status", "aria-live": "polite", "aria-atomic": "true"});
     const status = h("p", {class: "tam-result-status", role: "status", "aria-live": "polite", "aria-atomic": "true"});
     const cards = h("ul", {id: "tam-provisional-results", class: "tam-result-list",
       "aria-label": copy("Local Tam card judgments", "Lokale Tam-Kartenchecks")});
@@ -400,14 +506,19 @@ const StudioTamProvisional = (() => {
       previous, h("label", {for: "tam-provisional-page"}, copy("Page", "Seite")), pageChoice, next);
     const panel = h("section", {class: "tam-provisional", hidden: true},
       h("p", {id: "tam-provisional-explainer", class: "note"}, copy(
-        "Choose a Tam review file on this device. The Studio reads it locally and checks its format only; it does not authenticate the file or verify scores. No calibration or performance at six or eight seats is claimed. Nothing is uploaded or saved. Leaving this view clears the file.",
-        "Wähle eine Tam-Prüfdatei auf diesem Gerät. Das Studio liest sie lokal und prüft nur das Format, nicht die Herkunft oder die Bewertung. Keine Kalibrierung und keine gemessene Leistung mit sechs oder acht Sitzen. Nichts wird hochgeladen oder gespeichert. Beim Verlassen der Ansicht wird die Datei verworfen."
+        "Choose a Tam review file on this device. The Studio reads it locally and checks its format only; it does not authenticate the file or verify scores. No calibration or performance at six or eight seats is claimed. Nothing is uploaded or saved automatically. Leaving this view clears the active review.",
+        "Wähle eine Tam-Prüfdatei auf diesem Gerät. Das Studio liest sie lokal und prüft nur das Format, nicht die Herkunft oder die Bewertung. Keine Kalibrierung und keine gemessene Leistung mit sechs oder acht Sitzen. Nichts wird hochgeladen oder automatisch gespeichert. Beim Verlassen der Ansicht wird der aktive Check verworfen."
       )),
       h("div", {class: "actions"},
         h("label", {for: "tam-provisional-file"}, copy("Choose local JSON", "Lokale JSON-Datei wählen")), field, clear),
+      h("p", {class: "note"}, copy(
+        "Optional: keep one unencrypted copy in this browser profile at this Studio address. Saving replaces the previous copy. Restore or delete it explicitly; clearing browser data can remove it. Storage limits or settings may prevent saving. Keep your original JSON.",
+        "Optional: eine unverschlüsselte Kopie in diesem Browserprofil unter dieser Studio-Adresse behalten. Speichern ersetzt die bisherige Kopie. Lade oder lösche sie ausdrücklich; das Löschen von Browserdaten kann sie entfernen. Speichergrenzen oder Einstellungen können das Speichern verhindern. Behalte deine Original-JSON."
+      )),
+      h("div", {class: "actions"}, remember, restore, forget), storageStatus,
       views, tierPanel, comparison, filters, status, pages, cards);
 
-    let bound = null, ticket = 0, loaded = null, page = 0, view = "search", selectedBand = null;
+    let bound = null, ticket = 0, loaded = null, loadedText = null, page = 0, view = "search", selectedBand = null;
     let localById = new Map(), nameCounts = new Map(), bandRows = [], compareIds = [], visibleControls = new Map();
     function filtersChanged() {
       if (!recheck() || !loaded) return;
@@ -480,7 +591,7 @@ const StudioTamProvisional = (() => {
       lookup.value = "";
       lookupRow.hidden = true;
       nameFilter.value = roleFilter.value = "";
-      loaded = null;
+      loaded = loadedText = null;
       page = 0;
       view = "search";
       selectedBand = null;
@@ -501,7 +612,8 @@ const StudioTamProvisional = (() => {
       views.hidden = filters.hidden = true;
       pages.hidden = true;
       pageChoice.replaceChildren();
-      clear.hidden = true;
+      clear.hidden = remember.hidden = remember.disabled = true;
+      storageStatus.textContent = "";
       status.textContent = "";
       cards.replaceChildren();
     }
@@ -510,8 +622,8 @@ const StudioTamProvisional = (() => {
       const current = visible ? contextKey(scope()) : null;
       const changed = bound !== current;
       const focused = panel.ownerDocument?.activeElement;
-      if (visible && focused && ((current === null && focused === field) ||
-        (changed && (focused === clear || filters.contains(focused) || pages.contains(focused) ||
+      if (visible && focused && ((current === null && [field, restore, forget].includes(focused)) ||
+        (changed && ([clear, remember].includes(focused) || filters.contains(focused) || pages.contains(focused) ||
           cards.contains(focused) || views.contains(focused) || tierPanel.contains(focused) ||
           comparison.contains(focused))))) {
         // Restore focus before hiding a control or disabling the native file chooser blurs it.
@@ -519,7 +631,8 @@ const StudioTamProvisional = (() => {
       }
       if (changed) reset();
       bound = current;
-      field.disabled = current === null;
+      field.disabled = restore.disabled = forget.disabled = current === null;
+      remember.disabled = current === null || loadedText === null;
       return current !== null;
     }
     function open({focus = false} = {}) {
@@ -623,6 +736,83 @@ const StudioTamProvisional = (() => {
       status.textContent = `${bandLabel}${shown} · ${evidence}`;
     }
 
+    function showReview(item, text) {
+      loaded = item;
+      loadedText = text;
+      localById = new Map(loaded.rows.map(row => [row.oracle_id, row]));
+      bandRows = Array.from({length: bands.length + 1}, () => []);
+      for (const row of loaded.rows) {
+        nameCounts.set(row.name, (nameCounts.get(row.name) ?? 0) + 1);
+        bandRows[bandIndex(row.score_0_100) + 1].push(row);
+      }
+      selectedBand = bandRows.findIndex((rows, index) => index > 0 && rows.length) - 1;
+      if (selectedBand < 0) selectedBand = -1;
+      renderBands();
+      drawComparison();
+      views.hidden = filters.hidden = lookupRow.hidden = comparison.hidden = false;
+      clear.hidden = remember.hidden = remember.disabled = false;
+      draw();
+    }
+
+    // Only the three explicitly initiated controls access browser storage.
+    // The full validated file is a single key; a failed setItem must not clear the old copy.
+    function rememberSnapshot() {
+      if (!recheck() || loadedText === null) return;
+      try {
+        storage().setItem(snapshotKey, loadedText);
+        storageStatus.textContent = copy(
+          `Saved a local browser copy: ${loaded.rows.length} reviews · ${loaded.date}.`,
+          `Lokale Browserkopie gespeichert: ${loaded.rows.length} Checks · ${loaded.date}.`);
+      } catch {
+        storageStatus.textContent = copy("Could not save the local review. Keep the original file.",
+          "Der lokale Check konnte nicht gespeichert werden. Behalte die Originaldatei.");
+      }
+    }
+
+    function restoreSnapshot() {
+      if (!recheck()) return;
+      let text;
+      try {
+        text = storage().getItem(snapshotKey);
+      } catch {
+        storageStatus.textContent = copy("Could not read the saved review.", "Der gespeicherte Check konnte nicht gelesen werden.");
+        return;
+      }
+      if (text === null) {
+        storageStatus.textContent = copy("No saved review in this browser.", "Kein gespeicherter Check in diesem Browser.");
+        return;
+      }
+      let item;
+      try {
+        if (typeof text !== "string" || text.length > maxBytes || new TextEncoder().encode(text).byteLength > maxBytes) {
+          throw formatError();
+        }
+        item = parse(text);
+      } catch {
+        storageStatus.textContent = copy("Invalid saved review. Load your original JSON or delete the saved copy.",
+          "Ungültiger gespeicherter Check. Lade deine Original-JSON oder lösche die gespeicherte Kopie.");
+        return;
+      }
+      // Restore succeeds only after validation. Invalidate any pending file read or old comparison.
+      reset();
+      if (!recheck()) return;
+      showReview(item, text);
+      storageStatus.textContent = copy(
+        `Restored the saved local review: ${loaded.rows.length} reviews · ${loaded.date}.`,
+        `Gespeicherten lokalen Check geladen: ${loaded.rows.length} Checks · ${loaded.date}.`);
+    }
+
+    function forgetSnapshot() {
+      if (!recheck()) return;
+      try {
+        storage().removeItem(snapshotKey);
+        storageStatus.textContent = copy("Saved review removed. The active view is unchanged.",
+          "Gespeicherten Check entfernt. Die aktive Ansicht bleibt unverändert.");
+      } catch {
+        storageStatus.textContent = copy("Could not remove the saved review.", "Der gespeicherte Check konnte nicht entfernt werden.");
+      }
+    }
+
     async function load(files) {
       // Capture the File before reset clears the native FileList.
       const picked = files?.length === 1 ? files[0] : null;
@@ -648,19 +838,7 @@ const StudioTamProvisional = (() => {
         return;
       }
       try {
-        loaded = parse(text);
-        localById = new Map(loaded.rows.map(row => [row.oracle_id, row]));
-        bandRows = Array.from({length: bands.length + 1}, () => []);
-        for (const row of loaded.rows) {
-          nameCounts.set(row.name, (nameCounts.get(row.name) ?? 0) + 1);
-          bandRows[bandIndex(row.score_0_100) + 1].push(row);
-        }
-        selectedBand = bandRows.findIndex((rows, index) => index > 0 && rows.length) - 1;
-        if (selectedBand < 0) selectedBand = -1;
-        renderBands();
-        drawComparison();
-        views.hidden = filters.hidden = lookupRow.hidden = comparison.hidden = false;
-        draw();
+        showReview(parse(text), text);
       } catch (error) {
         reset();
         status.textContent = error?.message === "TOO_MANY_LOCAL_TAM_REVIEWS"
