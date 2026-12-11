@@ -9,9 +9,12 @@ unmodelled mana modes). Unknown is never zero and never a negative.
 
 Only exact modes from the merged parser (``tam_decision.ManaMode``) plus a
 small name-bound registry for the cards whose input/output the parser does
-not carry (Interplanar Beacon, Cascading Cataracts, Command Tower bound to
-Tam's five-colour identity, Bloom Tender / Faeburrow Elder / Plaza of
-Heroes with explicitly given board colours) can prove a payment. Granted
+not carry (Interplanar Beacon, Cascading Cataracts, Plaza of Heroes,
+Command Tower bound to Tam's five-colour identity, Bloom Tender /
+Faeburrow Elder with explicitly given board colours) can prove a payment.
+Registered cards with further unmodelled printed modes (Chromatic
+Lantern's granted ability, Glistening Sphere's corrupted mode) keep
+negatives unknown. Granted
 abilities, type/colour changes, amplification, conditional and other
 unmodelled modes stay unknown: they can turn a negative into ``unknown``
 but never prove a positive. No probabilities, no simulation, no freely
@@ -28,6 +31,14 @@ from typing import Literal, NotRequired, TypedDict
 from .tam_decision import ManaMode
 
 COLORS = "WUBRG"
+# Hard search bounds: an exhausted budget is ``unknown``, never a
+# negative and never an unbounded UI freeze (Refs #2278).
+MAX_RESOURCES = 32
+MAX_SEARCH_NODES = 30_000
+MAX_GENERIC = 30
+MAX_PIPS = 20
+MAX_AMOUNT = 20
+MAX_TAX = 20
 Purpose = Literal["cast_tam", "cast_walker", "activation"]
 Outcome = Literal["payable", "not_payable", "unknown"]
 TamState = Literal["command_zone", "on_board", "on_board_unable"]
@@ -103,15 +114,22 @@ def parse_cost(mana_cost: str) -> Payment | None:
             return None
     if _SYMBOL.sub("", rest).strip():
         return None
+    if generic > MAX_GENERIC or sum(pips.values()) > MAX_PIPS:
+        return None
     return {"purpose": "cast_walker", "generic": generic, "pips": pips}
 
 
-def _registry_units(resource: Resource) -> list[tuple[list[_Unit], int]] | None:
+def _registry_units(
+    resource: Resource,
+) -> tuple[list[tuple[list[_Unit], int]], bool] | None:
     """Exact options for name-bound cards; None = no registry entry.
 
-    Each inner list is one activation option (the resource taps once).
-    An empty outer list means the card is registered but its board fact
-    is missing, so it stays unknown rather than producing nothing.
+    Returns (options, has_unknown_mode). Each inner list is one
+    activation option (the resource taps once). A registered card whose
+    further printed modes are not modelled (Chromatic Lantern's granted
+    land ability, Glistening Sphere's corrupted mode) reports
+    ``has_unknown_mode`` so a negative stays ``unknown`` instead of the
+    registry silently suppressing those modes.
     """
     name = resource["name"]
     source = name
@@ -124,49 +142,61 @@ def _registry_units(resource: Resource) -> list[tuple[list[_Unit], int]] | None:
             "restriction": restriction,
         }
 
-    if name in ("Command Tower", "Arcane Signet", "Chromatic Lantern", "Glistening Sphere"):
+    if name in ("Command Tower", "Arcane Signet"):
         # Bound to Tam's colour identity, which is all five colours.
-        return [([unit(COLORS)], 0)]
+        return [([unit(COLORS)], 0)], False
+    if name == "Chromatic Lantern":
+        # Own {T}: any colour is exact; "Lands you control have
+        # '{T}: Add one mana of any color'" is granted production the
+        # scenario does not model, so negatives stay unknown.
+        return [([unit(COLORS)], 0)], True
+    if name == "Glistening Sphere":
+        # Base mode is one mana of any colour; the corrupted mode
+        # (three mana of any one colour) is unmodelled.
+        return [([unit(COLORS)], 0)], True
     if name == "Interplanar Beacon":
         # {1}, {T}: two mana of different colours, planeswalker spells
-        # only. The {1} input is modelled in _options via paid_inputs.
-        # Plus its plain {T}: Add {C} mode, which needs no input.
-        return [
+        # only. The {1} input is modelled via the paid count. Plus its
+        # plain {T}: Add {C} mode, which needs no input.
+        options = [
             ([unit(a, "planeswalker"), unit(b, "planeswalker")], 1)
             for a, b in itertools.combinations(COLORS, 2)
-        ] + [([unit("")], 0)]
+        ]
+        return [*options, ([unit("")], 0)], False
     if name == "Gilded Lotus":
         # {T}: Add three mana of any one colour -- exact quantity and
         # same-colour constraint, never three independent wild mana.
-        return [([unit(color) for _ in range(3)], 0) for color in COLORS]
+        return [([unit(color) for _ in range(3)], 0) for color in COLORS], False
     if name == "Delighted Halfling":
-        return [([unit("")], 0), ([unit(COLORS, "legendary")], 0)]
-    if name in ("Plains", "Island", "Swamp", "Mountain", "Forest",
-                "Snow-Covered Plains", "Snow-Covered Island", "Snow-Covered Swamp",
-                "Snow-Covered Mountain", "Snow-Covered Forest"):
-        color = {"Plains": "W", "Island": "U", "Swamp": "B", "Mountain": "R", "Forest": "G"}[
-            name.removeprefix("Snow-Covered ")
-        ]
-        return [([unit(color)], 0)]
+        return [([unit("")], 0), ([unit(COLORS, "legendary")], 0)], False
+    basics = {
+        "Plains": "W",
+        "Island": "U",
+        "Swamp": "B",
+        "Mountain": "R",
+        "Forest": "G",
+    }
+    basic_name = name.removeprefix("Snow-Covered ")
+    if basic_name in basics:
+        return [([unit(basics[basic_name])], 0)], False
     if name == "River of Tears":
         # Base mode is exactly {U}; the conditional {B} replacement is
-        # unmodelled, so a negative stays unknown (see _options).
-        return [([unit("U")], 0)]
+        # unmodelled, so a negative stays unknown.
+        return [([unit("U")], 0)], True
     if name == "Cascading Cataracts":
-        # {5}, {T}: five mana of any combination of colours.
-        return [([unit(COLORS) for _ in range(5)], 5)]
-    if name in ("Bloom Tender", "Faeburrow Elder", "Plaza of Heroes"):
+        # {T}: Add {C}; and {5}, {T}: five mana of any combination.
+        return [([unit("")], 0), ([unit(COLORS) for _ in range(5)], 5)], False
+    if name == "Plaza of Heroes":
+        # {T}: Add {C}; {T}: one mana of any colour, legendary spells
+        # only. Neither mode depends on board colours.
+        return [([unit("")], 0), ([unit(COLORS, "legendary")], 0)], False
+    if name in ("Bloom Tender", "Faeburrow Elder"):
         board = resource.get("board_colors")
         if board is None:
-            return []
+            return [], True
         colors = [c for c in COLORS if c in set(board)]
-        if name == "Plaza of Heroes":
-            restriction = "legendary"
-            # Plaza also has an unrestricted {C} mode; keep both options.
-            options = [([unit("".join(colors), restriction)], 0)] if colors else []
-            return [*options, ([unit("")], 0)]
         # One mana of each colour among permanents you control.
-        return [([unit(c) for c in colors], 0)] if colors else []
+        return ([([unit(c) for c in colors], 0)], False) if colors else ([], True)
     return None
 
 
@@ -178,66 +208,42 @@ def _options(resource: Resource) -> tuple[list[tuple[list[_Unit], int]], bool]:
         return [], True
     registry = _registry_units(resource)
     if registry is not None:
-        if resource["name"] == "River of Tears":
-            return registry, True
-        # Registry cards may also carry a plain colourless mode the
-        # registry already covers (Plaza, Beacon); do not double-count.
-        return registry, not registry
+        return registry
+
+    def unit(colors: str, restriction: str | None) -> _Unit:
+        return {
+            "owner": resource["id"],
+            "source": resource["name"],
+            "colors": frozenset(colors),
+            "restriction": restriction,
+        }
+
     options: list[tuple[list[_Unit], int]] = []
     unknown = False
     for mode in resource["modes"]:
         kind = mode["kind"]
         colors = [c for c in COLORS if c in mode["colors"]]
         restriction = mode.get("restriction")
-        if kind in ("free", "cast_only") and colors and mode.get("amount") == 1:
-            options.append(
-                (
-                    [
-                        {
-                            "owner": resource["id"],
-                            "source": resource["name"],
-                            "colors": frozenset(colors),
-                            "restriction": restriction,
-                        }
-                    ],
-                    0,
-                )
-            )
-        elif kind == "colorless" and mode.get("amount"):
-            options.append(
-                (
-                    [
-{
-                            "owner": resource["id"],
-                            "source": resource["name"],
-                            "colors": frozenset(),
-                            "restriction": restriction,
-                        }
-                        for _ in range(int(mode["amount"]))  # type: ignore[arg-type]
-                    ],
-                    0,
-                )
-            )
-        elif kind == "chosen_on_entry" and resource.get("chosen_color") in COLORS:
-            options.append(
-                (
-                    [
-                        {
-                            "owner": resource["id"],
-                            "source": resource["name"],
-                            "colors": frozenset(str(resource["chosen_color"])),
-                            "restriction": restriction,
-                        }
-                    ],
-                    0,
-                )
-            )
+        amount = mode.get("amount")
+        if kind in ("free", "cast_only") and colors and amount != 0:
+            # The parser sets ``amount`` only for colourless modes, so a
+            # real free/cast-only mode carries none. One unit of a
+            # listed colour is a conservative under-approximation of
+            # any such printed production (a dual land, Gilded Lotus'
+            # three of one colour): a witness using it is feasible,
+            # and it never invents mana the card cannot make.
+            options.append(([unit("".join(colors), restriction)], 0))
+        elif kind == "colorless" and amount is not None and 1 <= amount <= MAX_AMOUNT:
+            options.append(([unit("", restriction) for _ in range(amount)], 0))
+        elif kind == "chosen_on_entry":
+            chosen = resource.get("chosen_color")
+            if chosen is not None and chosen in COLORS:
+                options.append(([unit(chosen, restriction)], 0))
+            else:
+                unknown = True
         elif kind == "substitution":
             continue  # handled as a payment modifier, produces nothing
         else:
-            # Unverified free/cast-only modes: the parser carries
-            # colours, not exact quantity (Gilded Lotus adds three of
-            # one colour), so they are hints, never payment proof.
             # Paid without registry input, conditional, granted,
             # type/colour change, amplification, board-bound colours,
             # colourless without a literal amount: unmodelled.
@@ -252,12 +258,12 @@ def _substitution_purposes(resources: Sequence[Resource]) -> set[Purpose]:
 
     Oath of Nissa (restriction planeswalker) covers casting planeswalker
     spells; an unrestricted substitution (Chromatic Orrery) covers every
-    purpose. The resource must be available (untapped, able to tap).
+    purpose. Substitution is a static ability: a tapped or
+    summoning-sick Oath/Orrery still converts the payment, so the tap
+    state never gates it (only its own mana production is gated).
     """
     purposes: set[Purpose] = set()
     for resource in resources:
-        if resource.get("tapped") or resource.get("unable_to_tap"):
-            continue
         if resource["name"] == "Mycosynth Lattice":
             continue
         for mode in resource["modes"]:
@@ -286,11 +292,17 @@ def _eligible(unit: _Unit, payment: Payment) -> bool:
     return False  # other_spell pays none of these goals
 
 
+class _SearchLimit(Exception):
+    """Budget exhausted: the answer is unknown, never a negative."""
+
+
 def _assign(
     units: Sequence[_Unit],
     payments: Sequence[Payment],
-    generic_inputs: int,
+    inputs: Sequence[tuple[str, int]],
     substitution: set[Purpose],
+    ranks: Mapping[str, int],
+    budget: list[int],
 ) -> list[WitnessEntry] | None:
     """Backtracking assignment of distinct units to pips and generic.
 
@@ -298,17 +310,23 @@ def _assign(
     every pip slot tries every remaining eligible unit. Colourless units
     pay generic and {C} pips, never a coloured pip (unless a substitution
     for that purpose converts the payment).
+
+    Paid-mode inputs are slots owned by the paid resource: only
+    unrestricted mana may pay them (restricted mana is never washed
+    through a paid input), and only from a resource sequenced strictly
+    earlier -- an unpaid resource or an earlier paid activation. Two
+    paid modes therefore cannot bootstrap each other without seed mana.
     """
-    slots: list[tuple[Payment | None, str | None]] = []
+    slots: list[tuple[Payment | None, str | None, str | None]] = []
     for payment in payments:
         for color, count in sorted(payment["pips"].items()):
-            slots.extend([(payment, color)] * count)
+            slots.extend([(payment, color, None)] * count)
     # Generic slots after coloured pips; a restricted unit may pay only
-    # its own purpose's generic, never another goal's. Paid-mode inputs
-    # are unrestricted generic mana (payment None).
+    # its own purpose's generic, never another goal's.
     for payment in payments:
-        slots.extend([(payment, None)] * payment["generic"])
-    slots.extend([(None, None)] * generic_inputs)
+        slots.extend([(payment, None, None)] * payment["generic"])
+    for owner, count in inputs:
+        slots.extend([(None, None, owner)] * count)
     used = [False] * len(units)
     witness: list[WitnessEntry] = []
 
@@ -323,20 +341,38 @@ def _assign(
         return f"{purpose} {{{color}}}" if color else f"{purpose} generic"
 
     def search(slot_index: int) -> bool:
+        budget[0] -= 1
+        if budget[0] < 0:
+            raise _SearchLimit
         if slot_index == len(slots):
             return True
-        payment, color = slots[slot_index]
+        payment, color, input_owner = slots[slot_index]
+        tried: set[tuple[frozenset[str], str | None, int]] = set()
         for i, unit in enumerate(units):
             if used[i]:
                 continue
-            if payment is not None and not _eligible(unit, payment):
+            # Identical units are interchangeable at this slot; trying
+            # a second one after the first failed proves nothing new.
+            signature = (unit["colors"], unit["restriction"], ranks.get(unit["owner"], -1))
+            if signature in tried:
+                continue
+            tried.add(signature)
+            if input_owner is not None:
+                if unit["restriction"] is not None:
+                    continue
+                if ranks.get(unit["owner"], -1) >= ranks[input_owner]:
+                    continue
+            elif payment is not None and not _eligible(unit, payment):
                 continue
             if color == "C":
                 if unit["colors"]:
                     continue
-            elif color is not None and color not in unit["colors"]:
-                if payment is None or payment["purpose"] not in substitution:
-                    continue
+            elif (
+                color is not None
+                and color not in unit["colors"]
+                and (payment is None or payment["purpose"] not in substitution)
+            ):
+                continue
             used[i] = True
             witness.append(
                 {
@@ -411,47 +447,61 @@ def check_payment(
                 "remaining": [],
             }
     available = [r for r in resources if not r.get("tapped") and not r.get("unable_to_tap")]
-    substitution = _substitution_purposes(available)
+    if len(available) > MAX_RESOURCES:
+        return {
+            "outcome": "unknown",
+            "reason": "search_limit",
+            "witness": [],
+            "remaining": [],
+        }
+    substitution = _substitution_purposes(resources)
     per_resource: list[list[tuple[list[_Unit], int]]] = []
     has_unknown = False
     for resource in available:
         options, unknown = _options(resource)
         has_unknown = has_unknown or unknown
-        # Not using a resource is always an option; a paid mode can
-        # never pay its own input because its units only enter the
-        # pool together with the input requirement, and assignment
-        # consumes distinct units for inputs and goal alike. A paid
-        # resource alone therefore cannot bootstrap (M08/M09).
-        per_resource.append([([], 0), *options])
-    for choice in itertools.product(*per_resource) if per_resource else [()]:
-        units: list[_Unit] = []
-        inputs = 0
-        for produced, paid in choice:
-            units.extend(produced)
-            inputs += paid
-        # A paid mode's own output must not fund its input: require the
-        # input to be coverable by other resources' units. Assignment
-        # below treats inputs as generic slots; to exclude self-funding
-        # we additionally require enough non-self units for the inputs
-        # of each paid resource in the chosen combination.
-        self_funded = False
-        for resource, (produced, paid) in zip(available, choice, strict=True):
-            if paid:
-                others = [u for u in units if u["owner"] != resource["id"]]
-                if len(others) < paid:
-                    self_funded = True
-        if self_funded:
-            continue
-        assigned = _assign(units, payments, inputs, substitution)
-        if assigned is not None:
-            witness = [w for w in assigned if w["resource"]]
-            remaining = [w["pays"] for w in assigned if not w["resource"]]
-            return {
-                "outcome": "payable",
-                "reason": "witness",
-                "witness": witness,
-                "remaining": remaining,
-            }
+        # Producing options first so a witness is found before the
+        # budget is spent on combinations that use nothing; not using
+        # a resource stays an option.
+        per_resource.append([*options, ([], 0)])
+    budget = [MAX_SEARCH_NODES]
+    try:
+        for choice in itertools.product(*per_resource) if per_resource else [()]:
+            budget[0] -= 1
+            if budget[0] < 0:
+                raise _SearchLimit
+            units: list[_Unit] = []
+            inputs: list[tuple[str, int]] = []
+            for resource, (produced, paid) in zip(available, choice, strict=True):
+                units.extend(produced)
+                if paid:
+                    inputs.append((resource["id"], paid))
+            # Sequence the paid activations: try every order; an input
+            # may only be paid by unrestricted mana from an unpaid
+            # resource or an earlier paid activation (seed proof).
+            paid_owners = [owner for owner, _ in inputs]
+            orders: list[tuple[str, ...]] = (
+                list(itertools.permutations(paid_owners)) if paid_owners else [()]
+            )
+            for order in orders:
+                ranks = {owner: index for index, owner in enumerate(order)}
+                assigned = _assign(units, payments, inputs, substitution, ranks, budget)
+                if assigned is not None:
+                    witness = [w for w in assigned if w["resource"]]
+                    remaining = [w["pays"] for w in assigned if not w["resource"]]
+                    return {
+                        "outcome": "payable",
+                        "reason": "witness",
+                        "witness": witness,
+                        "remaining": remaining,
+                    }
+    except _SearchLimit:
+        return {
+            "outcome": "unknown",
+            "reason": "search_limit",
+            "witness": [],
+            "remaining": [],
+        }
     if has_unknown:
         return {
             "outcome": "unknown",
@@ -476,7 +526,7 @@ def scenario_payments(
     the board) reduces generic only, never a coloured pip. Commander
     tax is an explicit nonnegative assumption, never auto-derived.
     """
-    if commander_tax < 0:
+    if commander_tax < 0 or commander_tax > MAX_TAX:
         return None
     payments: list[Payment] = []
     if goal == "cast_tam":
@@ -547,16 +597,32 @@ def resource_from_modes(
     """Build a Resource from projection mode dicts (UI/API shape)."""
     parsed: list[ManaMode] = []
     for mode in modes:
+        raw_colors = mode.get("colors")
+        colors = (
+            [str(c) for c in raw_colors]
+            if isinstance(raw_colors, Sequence) and not isinstance(raw_colors, str)
+            else []
+        )
         entry: ManaMode = {
             "kind": mode["kind"],  # type: ignore[typeddict-item]
-            "colors": [str(c) for c in mode.get("colors", [])],  # type: ignore[union-attr]
+            "colors": colors,
             "restriction": mode.get("restriction"),  # type: ignore[typeddict-item]
         }
-        if isinstance(mode.get("amount"), int):
-            entry["amount"] = int(mode["amount"])  # type: ignore[arg-type]
+        amount = mode.get("amount")
+        if isinstance(amount, int) and not isinstance(amount, bool):
+            entry["amount"] = amount
         parsed.append(entry)
     resource: Resource = {"id": resource_id, "name": name, "modes": parsed}
-    for key in ("tapped", "unable_to_tap", "board_colors", "chosen_color"):
-        if key in state:
-            resource[key] = state[key]  # type: ignore[literal-required]
+    tapped = state.get("tapped")
+    if isinstance(tapped, bool):
+        resource["tapped"] = tapped
+    unable = state.get("unable_to_tap")
+    if isinstance(unable, bool):
+        resource["unable_to_tap"] = unable
+    board = state.get("board_colors")
+    if isinstance(board, Sequence) and not isinstance(board, str):
+        resource["board_colors"] = [str(c) for c in board]
+    chosen = state.get("chosen_color")
+    if isinstance(chosen, str):
+        resource["chosen_color"] = chosen
     return resource

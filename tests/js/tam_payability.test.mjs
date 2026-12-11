@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const code = fs.readFileSync(
   new URL("../../src/commander_lab/studio/static/tam_payability.js", import.meta.url), "utf8");
-const {check, parseCost} = vm.runInNewContext(code + "\nStudioTamPayability", {});
+const {check, parseCost, mountSection} = vm.runInNewContext(code + "\nStudioTamPayability", {});
 
 const basic = (name, color, extra = {}) => ({id: `${name}-${extra.n || 1}`, name,
   modes: [{kind: "free", colors: [color], restriction: null}], ...extra});
@@ -68,4 +68,80 @@ test("joint budget, duplicate ids, unmodelled costs", () => {
     goal: "cast_tam"}).outcome, "unknown");
   assert.equal(parseCost("{X}{U}"), null);
   assert.deepEqual({...parseCost("{1}{G}{U}").pips}, {G: 1, U: 1});
+});
+
+
+test("two paid modes cannot bootstrap; restricted mana is not washed", () => {
+  const beacon = id => ({id, name: "Interplanar Beacon",
+    modes: [{kind: "paid", colors: [..."WUBRG"], restriction: "planeswalker"}]});
+  assert.equal(check({resources: [beacon("a"), beacon("b")], goal: "cast_walker",
+    walkerCost: "{W}{U}{B}{R}", tamState: "on_board"}).outcome, "not_payable");
+  assert.equal(check({resources: [beacon("a"), beacon("b"), basic("Forest", "G")],
+    goal: "cast_walker", walkerCost: "{W}{U}{B}{R}", tamState: "on_board"}).outcome,
+    "not_payable");
+  assert.equal(check({resources: [beacon("a"), beacon("b"),
+    basic("Forest", "G"), basic("Forest", "G", {n: 2})], goal: "cast_walker",
+    walkerCost: "{W}{U}{B}{R}", tamState: "on_board"}).outcome, "payable");
+  const drone = {id: "Cultivator Drone", name: "Cultivator Drone",
+    modes: [{kind: "colorless", colors: [], restriction: "other_spell", amount: 1}]};
+  assert.equal(check({resources: [beacon("a"), drone], goal: "cast_walker",
+    walkerCost: "{W}{U}", tamState: "on_board"}).outcome, "not_payable");
+});
+
+test("registry keeps unmodelled modes unknown; Cataracts and Plaza exact", () => {
+  const lantern = {id: "Chromatic Lantern", name: "Chromatic Lantern",
+    modes: [{kind: "free", colors: [..."WUBRG"], restriction: null},
+      {kind: "granted", colors: [..."WUBRG"], restriction: null}]};
+  assert.equal(check({resources: [lantern], goal: "activation",
+    tamState: "on_board"}).outcome, "unknown");
+  const sphere = {id: "Glistening Sphere", name: "Glistening Sphere",
+    modes: [{kind: "free", colors: [..."WUBRG"], restriction: null}]};
+  assert.equal(check({resources: [sphere], goal: "activation",
+    tamState: "on_board"}).outcome, "unknown");
+  const cataracts = {id: "Cascading Cataracts", name: "Cascading Cataracts",
+    modes: [{kind: "paid", colors: [..."WUBRG"], restriction: null}]};
+  assert.equal(check({resources: [cataracts], goal: "cast_walker",
+    walkerCost: "{C}", tamState: "on_board"}).outcome, "payable");
+  const plaza = {id: "Plaza of Heroes", name: "Plaza of Heroes",
+    modes: [{kind: "conditional", colors: [], restriction: null}]};
+  assert.equal(check({resources: [plaza, basic("Forest", "G"), basic("Island", "U")],
+    goal: "cast_tam"}).outcome, "payable");
+});
+
+test("bounded search, tapped substitution, parser modes without amount", () => {
+  const many = BASICS.flatMap(b => Array.from({length: 9},
+    (_, i) => basic(b.name, b.modes[0].colors[0], {n: i + 1})));
+  const bounded = check({resources: many, goal: "activation", tamState: "on_board"});
+  assert.equal(bounded.outcome, "unknown");
+  assert.equal(bounded.reason, "search_limit");
+  const oath = {id: "Oath of Nissa", name: "Oath of Nissa", tapped: true,
+    modes: [{kind: "substitution", colors: [..."WUBRG"], restriction: "planeswalker"}]};
+  assert.equal(check({resources: [oath, basic("Forest", "G"), basic("Forest", "G", {n: 2})],
+    goal: "cast_walker", walkerCost: "{1}{W}{U}", tamState: "on_board"}).outcome, "payable");
+  const dual = {id: "Hallowed Fountain", name: "Hallowed Fountain",
+    modes: [{kind: "free", colors: ["W", "U"], restriction: null}]};
+  assert.equal(check({resources: [dual, basic("Island", "U"), basic("Swamp", "B"),
+    basic("Mountain", "R"), basic("Forest", "G")], goal: "activation",
+    tamState: "on_board"}).outcome, "payable");
+});
+
+test("scenario reset clears assumed state; walker list is planeswalkers only", () => {
+  const node = () => ({children: [], append(...kids) { this.children.push(...kids); },
+    replaceChildren(...kids) { this.children = kids; }});
+  const h = (tag, props, ...kids) => Object.assign(node(), {tag, props, kids});
+  const section = mountSection({h, copy: en => en,
+    getResources: () => [], getWalkers: () => []});
+  section.state.basics.Forest = 5;
+  section.state.tax = 4;
+  section.state.confirmed = true;
+  section.state.tapped.add("x");
+  section.reset();
+  assert.equal(section.state.basics.Forest, 0);
+  assert.equal(section.state.tax, 0);
+  assert.equal(section.state.confirmed, false);
+  assert.equal(section.state.tapped.size, 0);
+  const abilities = fs.readFileSync(new URL(
+    "../../src/commander_lab/studio/static/tam_abilities.js", import.meta.url), "utf8");
+  assert.match(abilities, /card\.planeswalker && card\.manaCost/);
+  assert.match(abilities, /payability\?\.reset\(\)/);
 });

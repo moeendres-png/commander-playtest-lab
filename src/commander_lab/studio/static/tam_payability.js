@@ -8,6 +8,14 @@ const StudioTamPayability = (() => {
   const COLORS = "WUBRG";
   const TAM_COST = "{1}{G}{U}";
   const ACTIVATION_COST = "{W}{U}{B}{R}{G}";
+  // Hard search bounds: an exhausted budget is unknown, never a
+  // negative and never an unbounded UI freeze (Refs #2278).
+  const MAX_RESOURCES = 32;
+  const MAX_SEARCH_NODES = 30000;
+  const MAX_GENERIC = 30;
+  const MAX_PIPS = 20;
+  const MAX_AMOUNT = 20;
+  const MAX_TAX = 20;
 
   function parseCost(cost) {
     const text = String(cost || "").trim();
@@ -21,6 +29,8 @@ const StudioTamPayability = (() => {
       else return null; // hybrid/X/Phyrexian: unmodelled, never cheaper
     }
     if (text.replace(/\{[^}]+\}/g, "").trim()) return null;
+    if (generic > MAX_GENERIC
+      || Object.values(pips).reduce((sum, n) => sum + n, 0) > MAX_PIPS) return null;
     return {generic, pips};
   }
 
@@ -29,7 +39,13 @@ const StudioTamPayability = (() => {
 
   function registryOptions(resource) {
     const {id, name} = resource;
-    if (["Command Tower", "Arcane Signet", "Chromatic Lantern", "Glistening Sphere"].includes(name)) return {options: [[unit(id, name, COLORS)]], paid: 0};
+    // Registered cards with further unmodelled printed modes report
+    // unknown so a negative stays unknown (Lantern granted ability,
+    // Glistening Sphere corrupted mode).
+    if (["Command Tower", "Arcane Signet"].includes(name))
+      return {options: [[unit(id, name, COLORS)]], paid: 0};
+    if (name === "Chromatic Lantern" || name === "Glistening Sphere")
+      return {options: [[unit(id, name, COLORS)]], paid: 0, unknown: true};
     if (name === "Interplanar Beacon") {
       const options = [];
       for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++)
@@ -47,13 +63,13 @@ const StudioTamPayability = (() => {
     if (name === "River of Tears")
       return {options: [[unit(id, name, "U")]], paid: 0, unknown: true};
     if (name === "Cascading Cataracts")
-      return {options: [Array.from({length: 5}, () => unit(id, name, COLORS))], paid: 5};
-    if (["Bloom Tender", "Faeburrow Elder", "Plaza of Heroes"].includes(name)) {
+      return {options: [Array.from({length: 5}, () => unit(id, name, COLORS))], paid: 5,
+        freeOptions: [[unit(id, name, "")]]};
+    if (name === "Plaza of Heroes")
+      return {options: [[unit(id, name, "")], [unit(id, name, COLORS, "legendary")]], paid: 0};
+    if (["Bloom Tender", "Faeburrow Elder"].includes(name)) {
       if (!Array.isArray(resource.boardColors)) return {options: [], paid: 0, unknown: true};
       const colors = [...COLORS].filter(c => resource.boardColors.includes(c));
-      if (name === "Plaza of Heroes")
-        return {options: [...(colors.length ? [[unit(id, name, colors.join(""), "legendary")]] : []),
-          [unit(id, name, "")]], paid: 0};
       return {options: colors.length ? [colors.map(c => unit(id, name, c))] : [],
         paid: 0, unknown: !colors.length};
     }
@@ -71,13 +87,19 @@ const StudioTamPayability = (() => {
     let unknown = !(resource.modes || []).length;
     for (const mode of resource.modes || []) {
       const colors = [...COLORS].filter(c => (mode.colors || []).includes(c));
-      if ((mode.kind === "free" || mode.kind === "cast_only") && colors.length && mode.amount === 1)
+      // The parser sets amount only for colourless modes; one unit of
+      // a listed colour conservatively under-approximates printed
+      // free/cast-only production and never invents mana.
+      if ((mode.kind === "free" || mode.kind === "cast_only") && colors.length
+        && mode.amount !== 0)
         options.push({units: [unit(resource.id, resource.name, colors.join(""), mode.restriction)], paid: 0});
-      else if (mode.kind === "colorless" && Number.isSafeInteger(mode.amount) && mode.amount > 0)
+      else if (mode.kind === "colorless" && Number.isSafeInteger(mode.amount)
+        && mode.amount >= 1 && mode.amount <= MAX_AMOUNT)
         options.push({units: Array.from({length: mode.amount},
           () => unit(resource.id, resource.name, "", mode.restriction)), paid: 0});
       else if (mode.kind === "chosen_on_entry" && COLORS.includes(resource.chosenColor || ""))
         options.push({units: [unit(resource.id, resource.name, resource.chosenColor, mode.restriction)], paid: 0});
+      else if (mode.kind === "chosen_on_entry") unknown = true;
       else if (mode.kind === "substitution") continue;
       else unknown = true;
     }
@@ -87,7 +109,8 @@ const StudioTamPayability = (() => {
   function substitutionPurposes(resources) {
     const purposes = new Set();
     for (const resource of resources) {
-      if (resource.tapped || resource.unableToTap || resource.name === "Mycosynth Lattice") continue;
+      // Static ability: tapped / summoning-sick still converts.
+      if (resource.name === "Mycosynth Lattice") continue;
       for (const mode of resource.modes || []) {
         if (mode.kind !== "substitution") continue;
         if (!mode.restriction) ["cast_tam", "cast_walker", "activation"].forEach(p => purposes.add(p));
@@ -103,14 +126,19 @@ const StudioTamPayability = (() => {
     || (u.restriction === "legendary" && (payment.purpose === "cast_tam"
       || (payment.purpose === "cast_walker" && payment.legendary)));
 
-  function assign(units, payments, inputs, substitution) {
+  // Paid-mode inputs are slots owned by the paid resource: only
+  // unrestricted mana from a strictly earlier-sequenced resource may
+  // pay them (seed proof; restricted mana is never washed through).
+  function assign(units, payments, inputs, substitution, ranks, budget) {
     const slots = [];
     for (const payment of payments)
       for (const [color, count] of Object.entries(payment.pips).sort())
-        for (let i = 0; i < count; i++) slots.push({payment, color});
+        for (let i = 0; i < count; i++) slots.push({payment, color, inputOwner: null});
     for (const payment of payments)
-      for (let i = 0; i < payment.generic; i++) slots.push({payment, color: null});
-    for (let i = 0; i < inputs; i++) slots.push({payment: null, color: null});
+      for (let i = 0; i < payment.generic; i++)
+        slots.push({payment, color: null, inputOwner: null});
+    for (const [owner, count] of inputs)
+      for (let i = 0; i < count; i++) slots.push({payment: null, color: null, inputOwner: owner});
     const used = units.map(() => false);
     const witness = [];
     const label = (payment, color) => {
@@ -120,11 +148,21 @@ const StudioTamPayability = (() => {
       return color ? `${purpose} {${color}}` : `${purpose} generic`;
     };
     const search = index => {
+      budget.nodes -= 1;
+      if (budget.nodes < 0) throw new Error("search_limit");
       if (index === slots.length) return true;
-      const {payment, color} = slots[index];
+      const {payment, color, inputOwner} = slots[index];
+      const tried = new Set();
       for (let i = 0; i < units.length; i++) {
         const u = units[i];
-        if (used[i] || (payment && !eligible(u, payment))) continue;
+        if (used[i]) continue;
+        const signature = `${[...COLORS].filter(c => u.colors.has(c)).join("")}|${u.restriction}|${ranks.get(u.owner) ?? -1}`;
+        if (tried.has(signature)) continue;
+        tried.add(signature);
+        if (inputOwner !== null) {
+          if (u.restriction) continue;
+          if ((ranks.get(u.owner) ?? -1) >= ranks.get(inputOwner)) continue;
+        } else if (payment && !eligible(u, payment)) continue;
         if (color === "C" && u.colors.size) continue;
         if (color && color !== "C" && !u.colors.has(color)
           && !(payment && substitution.has(payment.purpose))) continue;
@@ -144,8 +182,16 @@ const StudioTamPayability = (() => {
       .map(u => `${u.source} ${[...COLORS].filter(c => u.colors.has(c)).join("") || "C"}`)};
   }
 
+  function permutations(items) {
+    if (items.length <= 1) return [items];
+    return items.flatMap((item, i) =>
+      permutations([...items.slice(0, i), ...items.slice(i + 1)])
+        .map(rest => [item, ...rest]));
+  }
+
   function scenarioPayments({goal, walkerCost, walkerLegendary, commanderTax, tamState}) {
-    if (!Number.isSafeInteger(commanderTax) || commanderTax < 0) return null;
+    if (!Number.isSafeInteger(commanderTax) || commanderTax < 0
+      || commanderTax > MAX_TAX) return null;
     const payments = [];
     if (goal === "cast_tam") {
       const cost = parseCost(TAM_COST);
@@ -180,23 +226,45 @@ const StudioTamPayability = (() => {
         return {outcome: "not_payable", reason: "tam_unable_to_tap", witness: [], remaining: []};
     }
     const available = resources.filter(r => !r.tapped && !r.unableToTap);
-    const substitution = substitutionPurposes(available);
+    if (available.length > MAX_RESOURCES) return unknown("search_limit");
+    const substitution = substitutionPurposes(resources);
     let hasUnknown = false;
     const perResource = available.map(resource => {
       const {options, unknown: resourceUnknown} = optionsFor(resource);
       hasUnknown = hasUnknown || resourceUnknown;
-      return [{units: [], paid: 0}, ...options];
+      return [...options, {units: [], paid: 0}];
     });
-    const combinations = perResource.reduce(
-      (acc, options) => acc.flatMap(prefix => options.map(option => [...prefix, option])), [[]]);
-    for (const choice of combinations) {
-      const units = choice.flatMap(option => option.units);
-      const inputs = choice.reduce((sum, option) => sum + option.paid, 0);
-      const selfFunded = choice.some((option, index) => option.paid
-        && units.filter(u => u.owner !== available[index].id).length < option.paid);
-      if (selfFunded) continue;
-      const assigned = assign(units, payments, inputs, substitution);
+    const budget = {nodes: MAX_SEARCH_NODES};
+    // Iterative product with budget; producing options come first so a
+    // witness is found before combinations that use nothing.
+    const choice = new Array(perResource.length);
+    try {
+      const visit = index => {
+        budget.nodes -= 1;
+        if (budget.nodes < 0) throw new Error("search_limit");
+        if (index === perResource.length) {
+          const units = choice.flatMap(option => option.units);
+          const inputs = choice.flatMap((option, i) =>
+            option.paid ? [[available[i].id, option.paid]] : []);
+          for (const order of permutations(inputs.map(([owner]) => owner))) {
+            const ranks = new Map(order.map((owner, rank) => [owner, rank]));
+            const assigned = assign(units, payments, inputs, substitution, ranks, budget);
+            if (assigned) return assigned;
+          }
+          return null;
+        }
+        for (const option of perResource[index]) {
+          choice[index] = option;
+          const found = visit(index + 1);
+          if (found) return found;
+        }
+        return null;
+      };
+      const assigned = visit(0);
       if (assigned) return {outcome: "payable", reason: "witness", ...assigned};
+    } catch (error) {
+      if (error && error.message === "search_limit") return unknown("search_limit");
+      throw error;
     }
     return hasUnknown ? unknown("unmodelled_modes")
       : {outcome: "not_payable", reason: "exhaustive", witness: [], remaining: []};
@@ -210,8 +278,10 @@ const StudioTamPayability = (() => {
     const summary = h("summary", {}, copy("Check deck · Mana payment", "Deck prüfen · Mana-Zahlbarkeit"));
     const body = h("div", {class: "tam-pay-body"});
     details.append(summary, body);
-    const state = {goal: "cast_tam", tamState: "command_zone", tax: 0,
-      basics: {Plains: 0, Island: 0, Swamp: 0, Mountain: 0, Forest: 0}, tapped: new Set(), confirmed: false};
+    const defaults = () => ({goal: "cast_tam", tamState: "command_zone", tax: 0, walkerId: null,
+      basics: {Plains: 0, Island: 0, Swamp: 0, Mountain: 0, Forest: 0},
+      tapped: new Set(), confirmed: false});
+    const state = defaults();
     const basicColor = {Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G"};
 
     function draw() {
@@ -263,9 +333,9 @@ const StudioTamPayability = (() => {
             }})),
         ...Object.keys(state.basics).map(name => h("label", {},
           `${copy("Assumed", "Angenommen")} ${name}`,
-          h("input", {type: "number", min: "0", max: "9", value: String(state.basics[name]),
+          h("input", {type: "number", min: "0", max: "5", value: String(state.basics[name]),
             onchange: event => {
-              state.basics[name] = Math.max(0, Math.min(9, Number(event.target.value) || 0)); draw();
+              state.basics[name] = Math.max(0, Math.min(5, Number(event.target.value) || 0)); draw();
             }}))),
         ...getResources().map(card => h("label", {},
           h("input", {type: "checkbox", checked: state.tapped.has(card.id) ? true : null,
@@ -288,7 +358,11 @@ const StudioTamPayability = (() => {
       ].filter(Boolean));
     }
     draw();
-    return {details, refresh: draw};
+    // Scope change resets the whole hypothetical scenario: assumed
+    // basics, tax, tapped marks and the confirmation never leak into
+    // another deck/branch/revision.
+    const reset = () => { Object.assign(state, defaults()); draw(); };
+    return {details, refresh: draw, reset, state};
   }
 
   return {check, parseCost, mountSection};

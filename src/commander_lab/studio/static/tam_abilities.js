@@ -117,6 +117,7 @@ const StudioTamDecision = (() => {
       guideCoverage: coverage,
       oracle: item.oracle_text, date: day(item.catalog_date),
       manaCost: text(item.mana_cost),
+      planeswalker: /(^|\s)Planeswalker(\s|$)/.test(text(item.type_line).split("—")[0]),
       legendary: /(^|\s)Legendary(\s|$)/.test(text(item.type_line).split("—")[0]),
       header: [text(item.type_line), text(item.mana_cost)].filter(Boolean).join(" · "),
       oracleRoles, notes, usage, partial: item.limited === true,
@@ -156,7 +157,8 @@ const StudioTamDecision = (() => {
     const payability = typeof StudioTamPayability !== "undefined"
       ? StudioTamPayability.mountSection({h, copy,
           getResources: () => [...pinned.values()],
-          getWalkers: () => [...pinned.values()].filter(card => card.manaCost)})
+          getWalkers: () => [...pinned.values()]
+            .filter(card => card.planeswalker && card.manaCost)})
       : null;
     if (payability) tray.append(payability.details);
 
@@ -203,6 +205,7 @@ const StudioTamDecision = (() => {
         const rescueFocus = tray.contains(document.activeElement);
         stamp = now;
         pinned.clear();
+        payability?.reset();
         tray.open = false;
         draw();
         if (rescueFocus) refocus();

@@ -30,9 +30,7 @@ BASICS = [
     basic("Mountain", "R"),
     basic("Forest", "G"),
 ]
-SOL_RING = card(
-    "Sol Ring", [{"kind": "colorless", "colors": [], "restriction": None, "amount": 2}]
-)
+SOL_RING = card("Sol Ring", [{"kind": "colorless", "colors": [], "restriction": None, "amount": 2}])
 
 
 def test_five_basics_pay_activation_one_tower_does_not() -> None:
@@ -102,13 +100,9 @@ def test_cataracts_paid_five_needs_five_inputs() -> None:
         [{"kind": "paid", "colors": list("WUBRG"), "restriction": None}],
     )
     five = [basic("Forest", "G", n=i) for i in range(5)]
-    result = check_scenario(
-        resources=[cataracts, *five], goal="activation", tam_state="on_board"
-    )
+    result = check_scenario(resources=[cataracts, *five], goal="activation", tam_state="on_board")
     assert result["outcome"] == "payable"
-    four = check_scenario(
-        resources=[cataracts, *five[:4]], goal="activation", tam_state="on_board"
-    )
+    four = check_scenario(resources=[cataracts, *five[:4]], goal="activation", tam_state="on_board")
     assert four["outcome"] == "not_payable"
 
 
@@ -139,9 +133,7 @@ def test_oath_substitution_and_tam_discount() -> None:
         tam_state="on_board",
     )
     assert result["outcome"] == "payable"  # basics alone pay it; Oath unused
-    result = check_scenario(
-        resources=[oath, *forests], goal="activation", tam_state="on_board"
-    )
+    result = check_scenario(resources=[oath, *forests], goal="activation", tam_state="on_board")
     assert result["outcome"] == "not_payable"
 
 
@@ -192,9 +184,7 @@ def test_unknown_modes_and_effects_never_negative_or_positive() -> None:
     )
     assert result["outcome"] == "unknown"
     # A known witness independent of an unknown resource still proves it.
-    result = check_scenario(
-        resources=[*BASICS, granted], goal="activation", tam_state="on_board"
-    )
+    result = check_scenario(resources=[*BASICS, granted], goal="activation", tam_state="on_board")
     assert result["outcome"] == "payable"
 
 
@@ -219,9 +209,7 @@ def test_joint_walker_and_activation_one_budget() -> None:
 
 def test_non_greedy_assignment_and_duplicate_ids() -> None:
     plains = basic("Plains", "W")
-    dual = card(
-        "Command Tower", [{"kind": "conditional", "colors": [], "restriction": None}]
-    )
+    dual = card("Command Tower", [{"kind": "conditional", "colors": [], "restriction": None}])
     result = check_scenario(
         resources=[dual, plains], goal="cast_walker", walker_cost="{W}{U}", tam_state="on_board"
     )
@@ -265,14 +253,17 @@ def test_unverified_colour_hints_are_unknown_not_payment() -> None:
         resources=[river], goal="cast_walker", walker_cost="{B}", tam_state="on_board"
     )
     assert result["outcome"] == "unknown"
-    # Glistening Sphere is exact one mana of any colour.
+    # Glistening Sphere base mode is one mana of any colour; the
+    # corrupted mode is unmodelled, so a negative stays unknown.
     sphere = card(
         "Glistening Sphere", [{"kind": "free", "colors": list("WUBRG"), "restriction": None}]
     )
     result = check_scenario(resources=[sphere], goal="activation", tam_state="on_board")
-    assert result["outcome"] == "not_payable"
+    assert result["outcome"] == "unknown"
     # Nykthos (board-bound amount) and Mycosynth Lattice stay unknown.
-    nykthos = card("Nykthos, Shrine to Nyx", [{"kind": "conditional", "colors": [], "restriction": None}])
+    nykthos = card(
+        "Nykthos, Shrine to Nyx", [{"kind": "conditional", "colors": [], "restriction": None}]
+    )
     result = check_scenario(resources=[nykthos], goal="activation", tam_state="on_board")
     assert result["outcome"] == "unknown"
     lattice = card(
@@ -283,7 +274,190 @@ def test_unverified_colour_hints_are_unknown_not_payment() -> None:
         resources=[lattice, *BASICS[:4]], goal="activation", tam_state="on_board"
     )
     assert result["outcome"] == "unknown"  # no proven conversion, missing G stays open
-    # A generic any-colour hint without registry entry proves nothing.
+    # A generic any-colour free mode proves at most one mana, never
+    # the whole cost.
     hint = card("Unverified Rock", [{"kind": "free", "colors": list("WUBRG"), "restriction": None}])
     result = check_scenario(resources=[hint], goal="cast_tam")
+    assert result["outcome"] == "not_payable"
+
+
+def test_two_paid_modes_cannot_bootstrap_without_seed() -> None:
+    beacon_a = card(
+        "Interplanar Beacon",
+        [{"kind": "paid", "colors": list("WUBRG"), "restriction": "planeswalker"}],
+        id="beacon-a",
+    )
+    beacon_b = card(
+        "Interplanar Beacon",
+        [{"kind": "paid", "colors": list("WUBRG"), "restriction": "planeswalker"}],
+        id="beacon-b",
+    )
+    # No seed mana: each Beacon's restricted output cannot fund the
+    # other's {1}, in either sequence.
+    result = check_scenario(
+        resources=[beacon_a, beacon_b],
+        goal="cast_walker",
+        walker_cost="{W}{U}{B}{R}",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "not_payable"
+    # One seed mana pays only the first; restricted output still
+    # cannot fund the second input.
+    result = check_scenario(
+        resources=[beacon_a, beacon_b, basic("Forest", "G", n=1)],
+        goal="cast_walker",
+        walker_cost="{W}{U}{B}{R}",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "not_payable"
+    # Two unrestricted seeds sequence both activations.
+    seeds = [basic("Forest", "G", n=1), basic("Forest", "G", n=2)]
+    result = check_scenario(
+        resources=[beacon_a, beacon_b, *seeds],
+        goal="cast_walker",
+        walker_cost="{W}{U}{B}{R}",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "payable"
+
+
+def test_restricted_mana_is_not_washed_through_paid_input() -> None:
+    beacon = card(
+        "Interplanar Beacon",
+        [{"kind": "paid", "colors": list("WUBRG"), "restriction": "planeswalker"}],
+    )
+    drone = card(
+        "Cultivator Drone",
+        [{"kind": "colorless", "colors": [], "restriction": "other_spell", "amount": 1}],
+    )
+    result = check_scenario(
+        resources=[beacon, drone],
+        goal="cast_walker",
+        walker_cost="{W}{U}",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "not_payable"
+    result = check_scenario(
+        resources=[beacon, drone, SOL_RING],
+        goal="cast_walker",
+        walker_cost="{W}{U}",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "payable"
+
+
+def test_registry_does_not_suppress_unmodelled_modes() -> None:
+    lantern = card(
+        "Chromatic Lantern",
+        [
+            {"kind": "free", "colors": list("WUBRG"), "restriction": None},
+            {"kind": "granted", "colors": list("WUBRG"), "restriction": None},
+        ],
+    )
+    result = check_scenario(resources=[lantern], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "unknown"  # granted land ability unmodelled
+    sphere = card(
+        "Glistening Sphere", [{"kind": "free", "colors": list("WUBRG"), "restriction": None}]
+    )
+    result = check_scenario(resources=[sphere], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "unknown"  # corrupted mode unmodelled
+    # Cascading Cataracts' plain {C} mode is modelled.
+    cataracts = card(
+        "Cascading Cataracts",
+        [{"kind": "paid", "colors": list("WUBRG"), "restriction": None}],
+    )
+    result = check_scenario(
+        resources=[cataracts], goal="cast_walker", walker_cost="{C}", tam_state="on_board"
+    )
+    assert result["outcome"] == "payable"
+    # Plaza of Heroes needs no board colours: {C} or any colour for
+    # legendary spells.
+    plaza = card("Plaza of Heroes", [{"kind": "conditional", "colors": [], "restriction": None}])
+    result = check_scenario(
+        resources=[plaza, basic("Forest", "G"), basic("Island", "U")], goal="cast_tam"
+    )
+    assert result["outcome"] == "payable"
+    result = check_scenario(
+        resources=[plaza],
+        goal="cast_walker",
+        walker_cost="{W}",
+        walker_legendary=True,
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "payable"
+
+
+def test_search_is_bounded_and_exhaustion_is_unknown() -> None:
+    many = [
+        basic(name, color, n=i)
+        for name, color in [
+            ("Plains", "W"),
+            ("Island", "U"),
+            ("Swamp", "B"),
+            ("Mountain", "R"),
+            ("Forest", "G"),
+        ]
+        for i in range(9)
+    ]
+    result = check_scenario(resources=many, goal="activation", tam_state="on_board")
     assert result["outcome"] == "unknown"
+    assert result["reason"] == "search_limit"
+    huge = card(
+        "Huge Rock",
+        [{"kind": "colorless", "colors": [], "restriction": None, "amount": 999}],
+    )
+    result = check_scenario(resources=[huge], goal="cast_tam")
+    assert result["outcome"] == "unknown"
+
+
+def test_substitution_survives_tapped_state() -> None:
+    oath = card(
+        "Oath of Nissa",
+        [{"kind": "substitution", "colors": list("WUBRG"), "restriction": "planeswalker"}],
+        tapped=True,
+    )
+    forests = [basic("Forest", "G", n=1), basic("Forest", "G", n=2)]
+    result = check_scenario(
+        resources=[oath, *forests],
+        goal="cast_walker",
+        walker_cost="{1}{W}{U}",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "payable"
+    orrery = card(
+        "Chromatic Orrery",
+        [
+            {"kind": "substitution", "colors": list("WUBRG"), "restriction": None},
+            {"kind": "colorless", "colors": [], "restriction": None, "amount": 5},
+        ],
+        tapped=True,
+    )
+    result = check_scenario(
+        resources=[orrery, *[basic("Forest", "G", n=i) for i in range(5)]],
+        goal="activation",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "payable"
+
+
+def test_parser_modes_without_amount_prove_one_mana() -> None:
+    # Real parser shape: amount is set only for colourless modes.
+    dual = card("Hallowed Fountain", [{"kind": "free", "colors": ["W", "U"], "restriction": None}])
+    result = check_scenario(
+        resources=[
+            dual,
+            basic("Island", "U"),
+            basic("Swamp", "B"),
+            basic("Mountain", "R"),
+            basic("Forest", "G"),
+        ],
+        goal="activation",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "payable"
+    restricted = card(
+        "Pillar of the Paruns",
+        [{"kind": "cast_only", "colors": list("WUBRG"), "restriction": "other_spell"}],
+    )
+    result = check_scenario(resources=[restricted], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "not_payable"
