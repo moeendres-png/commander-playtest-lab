@@ -236,7 +236,7 @@ const StudioTamDecision = (() => {
   return {mount, contextKey, capture};
 })();
 
-// Optional local Tam Finder view. No uploads, persistence, sorting scores or draft actions.
+// Optional local Tam Finder view. Ephemeral by default; only explicit browser-local snapshot actions.
 const StudioTamProvisional = (() => {
   // Both caps apply: 1,653 UTF-8 rows with maximally long three-byte names/notes
   // need about 5.54 MiB with ordinary two-space indentation. Round up to 6 MiB;
@@ -246,6 +246,7 @@ const StudioTamProvisional = (() => {
   const maxRows = 2000;
   const pageSize = 12;
   const schema = "TAM_PROVISIONAL_CARD_REVIEW_V1";
+  const snapshotKey = "commander-studio:tam:provisional-review:v1";
   const commander = "Tam, the Possibility";
   const rootFields = ["schema", "commander", "date", "calibration", "table_measurement", "rows"];
   const rowFields = ["oracle_id", "name", "score_0_100", "primary_role", "status", "oracle_review",
@@ -344,7 +345,7 @@ const StudioTamProvisional = (() => {
   }
 
   // The host must supply its live, sole-Tam Finder authority as well as a revocable deck scope.
-  function mount({h, copy, scope, live, refocus = () => {}}) {
+  function mount({h, copy, scope, live, refocus = () => {}, storage = () => globalThis.localStorage}) {
     const field = h("input", {id: "tam-provisional-file", type: "file", accept: ".json,application/json",
       disabled: true, "aria-describedby": "tam-provisional-explainer",
       onchange: event => load(event.currentTarget.files), oncancel: () => { reset(); recheck(); }});
@@ -384,7 +385,15 @@ const StudioTamProvisional = (() => {
       comparisonTitle, comparisonStatus, comparisonCards);
     const clear = h("button", {type: "button", class: "small", hidden: true,
       onclick: () => { reset(); if (recheck()) field.focus(); }},
-    copy("Clear local review", "Lokale Prüfung entfernen"));
+    copy("Clear active review", "Aktiven Check entfernen"));
+    const remember = h("button", {id: "tam-provisional-remember", type: "button", class: "small",
+      hidden: true, disabled: true, onclick: rememberSnapshot},
+      copy("Save loaded file locally (replace saved copy)", "Geladene Datei lokal speichern (gespeicherte Kopie ersetzen)"));
+    const restore = h("button", {id: "tam-provisional-restore", type: "button", class: "small",
+      disabled: true, onclick: restoreSnapshot}, copy("Restore saved review", "Gespeicherten Check laden"));
+    const forget = h("button", {id: "tam-provisional-forget", type: "button", class: "small",
+      disabled: true, onclick: forgetSnapshot}, copy("Delete saved review", "Gespeicherten Check löschen"));
+    const storageStatus = h("p", {role: "status", "aria-live": "polite", "aria-atomic": "true"});
     const status = h("p", {class: "tam-result-status", role: "status", "aria-live": "polite", "aria-atomic": "true"});
     const cards = h("ul", {id: "tam-provisional-results", class: "tam-result-list",
       "aria-label": copy("Local Tam card judgments", "Lokale Tam-Kartenchecks")});
@@ -399,14 +408,19 @@ const StudioTamProvisional = (() => {
       previous, h("label", {for: "tam-provisional-page"}, copy("Page", "Seite")), pageChoice, next);
     const panel = h("section", {class: "tam-provisional", hidden: true},
       h("p", {id: "tam-provisional-explainer", class: "note"}, copy(
-        "Choose a Tam review file on this device. The Studio reads it locally and checks its format only; it does not authenticate the file or verify scores. No calibration or performance at six or eight seats is claimed. Nothing is uploaded or saved. Leaving this view clears the file.",
-        "Wähle eine Tam-Prüfdatei auf diesem Gerät. Das Studio liest sie lokal und prüft nur das Format, nicht die Herkunft oder die Bewertung. Keine Kalibrierung und keine gemessene Leistung mit sechs oder acht Sitzen. Nichts wird hochgeladen oder gespeichert. Beim Verlassen der Ansicht wird die Datei verworfen."
+        "Choose a Tam review file on this device. The Studio reads it locally and checks its format only; it does not authenticate the file or verify scores. No calibration or performance at six or eight seats is claimed. Nothing is uploaded or saved automatically. Leaving this view clears the active review.",
+        "Wähle eine Tam-Prüfdatei auf diesem Gerät. Das Studio liest sie lokal und prüft nur das Format, nicht die Herkunft oder die Bewertung. Keine Kalibrierung und keine gemessene Leistung mit sechs oder acht Sitzen. Nichts wird hochgeladen oder automatisch gespeichert. Beim Verlassen der Ansicht wird der aktive Check verworfen."
       )),
       h("div", {class: "actions"},
         h("label", {for: "tam-provisional-file"}, copy("Choose local JSON", "Lokale JSON-Datei wählen")), field, clear),
+      h("p", {class: "note"}, copy(
+        "Optional: keep one unencrypted copy in this browser profile at this Studio address. Saving replaces the previous copy. Restore or delete it explicitly; clearing browser data can remove it. Storage limits or settings may prevent saving. Keep your original JSON.",
+        "Optional: eine unverschlüsselte Kopie in diesem Browserprofil unter dieser Studio-Adresse behalten. Speichern ersetzt die bisherige Kopie. Lade oder lösche sie ausdrücklich; das Löschen von Browserdaten kann sie entfernen. Speichergrenzen oder Einstellungen können das Speichern verhindern. Behalte deine Original-JSON."
+      )),
+      h("div", {class: "actions"}, remember, restore, forget), storageStatus,
       views, tierPanel, comparison, filters, status, pages, cards);
 
-    let bound = null, ticket = 0, loaded = null, page = 0, view = "search", selectedBand = null;
+    let bound = null, ticket = 0, loaded = null, loadedText = null, page = 0, view = "search", selectedBand = null;
     let localById = new Map(), nameCounts = new Map(), bandRows = [], compareIds = [], visibleControls = new Map();
     function filtersChanged() {
       if (!recheck() || !loaded) return;
@@ -479,7 +493,7 @@ const StudioTamProvisional = (() => {
       lookup.value = "";
       lookupRow.hidden = true;
       nameFilter.value = roleFilter.value = "";
-      loaded = null;
+      loaded = loadedText = null;
       page = 0;
       view = "search";
       selectedBand = null;
@@ -500,7 +514,8 @@ const StudioTamProvisional = (() => {
       views.hidden = filters.hidden = true;
       pages.hidden = true;
       pageChoice.replaceChildren();
-      clear.hidden = true;
+      clear.hidden = remember.hidden = remember.disabled = true;
+      storageStatus.textContent = "";
       status.textContent = "";
       cards.replaceChildren();
     }
@@ -509,8 +524,8 @@ const StudioTamProvisional = (() => {
       const current = visible ? contextKey(scope()) : null;
       const changed = bound !== current;
       const focused = panel.ownerDocument?.activeElement;
-      if (visible && focused && ((current === null && focused === field) ||
-        (changed && (focused === clear || filters.contains(focused) || pages.contains(focused) ||
+      if (visible && focused && ((current === null && [field, restore, forget].includes(focused)) ||
+        (changed && ([clear, remember].includes(focused) || filters.contains(focused) || pages.contains(focused) ||
           cards.contains(focused) || views.contains(focused) || tierPanel.contains(focused) ||
           comparison.contains(focused))))) {
         // Restore focus before hiding a control or disabling the native file chooser blurs it.
@@ -518,7 +533,8 @@ const StudioTamProvisional = (() => {
       }
       if (changed) reset();
       bound = current;
-      field.disabled = current === null;
+      field.disabled = restore.disabled = forget.disabled = current === null;
+      remember.disabled = current === null || loadedText === null;
       return current !== null;
     }
     function open({focus = false} = {}) {
@@ -622,6 +638,83 @@ const StudioTamProvisional = (() => {
       status.textContent = `${bandLabel}${shown} · ${evidence}`;
     }
 
+    function showReview(item, text) {
+      loaded = item;
+      loadedText = text;
+      localById = new Map(loaded.rows.map(row => [row.oracle_id, row]));
+      bandRows = Array.from({length: bands.length + 1}, () => []);
+      for (const row of loaded.rows) {
+        nameCounts.set(row.name, (nameCounts.get(row.name) ?? 0) + 1);
+        bandRows[bandIndex(row.score_0_100) + 1].push(row);
+      }
+      selectedBand = bandRows.findIndex((rows, index) => index > 0 && rows.length) - 1;
+      if (selectedBand < 0) selectedBand = -1;
+      renderBands();
+      drawComparison();
+      views.hidden = filters.hidden = lookupRow.hidden = comparison.hidden = false;
+      clear.hidden = remember.hidden = remember.disabled = false;
+      draw();
+    }
+
+    // Only the three explicitly initiated controls access browser storage.
+    // The full validated file is a single key; a failed setItem must not clear the old copy.
+    function rememberSnapshot() {
+      if (!recheck() || loadedText === null) return;
+      try {
+        storage().setItem(snapshotKey, loadedText);
+        storageStatus.textContent = copy(
+          `Saved a local browser copy: ${loaded.rows.length} reviews · ${loaded.date}.`,
+          `Lokale Browserkopie gespeichert: ${loaded.rows.length} Checks · ${loaded.date}.`);
+      } catch {
+        storageStatus.textContent = copy("Could not save the local review. Keep the original file.",
+          "Der lokale Check konnte nicht gespeichert werden. Behalte die Originaldatei.");
+      }
+    }
+
+    function restoreSnapshot() {
+      if (!recheck()) return;
+      let text;
+      try {
+        text = storage().getItem(snapshotKey);
+      } catch {
+        storageStatus.textContent = copy("Could not read the saved review.", "Der gespeicherte Check konnte nicht gelesen werden.");
+        return;
+      }
+      if (text === null) {
+        storageStatus.textContent = copy("No saved review in this browser.", "Kein gespeicherter Check in diesem Browser.");
+        return;
+      }
+      let item;
+      try {
+        if (typeof text !== "string" || text.length > maxBytes || new TextEncoder().encode(text).byteLength > maxBytes) {
+          throw formatError();
+        }
+        item = parse(text);
+      } catch {
+        storageStatus.textContent = copy("Invalid saved review. Load your original JSON or delete the saved copy.",
+          "Ungültiger gespeicherter Check. Lade deine Original-JSON oder lösche die gespeicherte Kopie.");
+        return;
+      }
+      // Restore succeeds only after validation. Invalidate any pending file read or old comparison.
+      reset();
+      if (!recheck()) return;
+      showReview(item, text);
+      storageStatus.textContent = copy(
+        `Restored the saved local review: ${loaded.rows.length} reviews · ${loaded.date}.`,
+        `Gespeicherten lokalen Check geladen: ${loaded.rows.length} Checks · ${loaded.date}.`);
+    }
+
+    function forgetSnapshot() {
+      if (!recheck()) return;
+      try {
+        storage().removeItem(snapshotKey);
+        storageStatus.textContent = copy("Saved review removed. The active view is unchanged.",
+          "Gespeicherten Check entfernt. Die aktive Ansicht bleibt unverändert.");
+      } catch {
+        storageStatus.textContent = copy("Could not remove the saved review.", "Der gespeicherte Check konnte nicht entfernt werden.");
+      }
+    }
+
     async function load(files) {
       // Capture the File before reset clears the native FileList.
       const picked = files?.length === 1 ? files[0] : null;
@@ -647,19 +740,7 @@ const StudioTamProvisional = (() => {
         return;
       }
       try {
-        loaded = parse(text);
-        localById = new Map(loaded.rows.map(row => [row.oracle_id, row]));
-        bandRows = Array.from({length: bands.length + 1}, () => []);
-        for (const row of loaded.rows) {
-          nameCounts.set(row.name, (nameCounts.get(row.name) ?? 0) + 1);
-          bandRows[bandIndex(row.score_0_100) + 1].push(row);
-        }
-        selectedBand = bandRows.findIndex((rows, index) => index > 0 && rows.length) - 1;
-        if (selectedBand < 0) selectedBand = -1;
-        renderBands();
-        drawComparison();
-        views.hidden = filters.hidden = lookupRow.hidden = comparison.hidden = false;
-        draw();
+        showReview(parse(text), text);
       } catch (error) {
         reset();
         status.textContent = error?.message === "TOO_MANY_LOCAL_TAM_REVIEWS"
