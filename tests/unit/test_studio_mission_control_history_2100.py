@@ -381,20 +381,23 @@ def test_partial_or_malformed_run_feed_never_claims_an_empty_desk() -> None:
         + r"""
 (async () => {
   const cases = [];
-  for (const payload of [null, {}, "offline"]) {
+  for (const [source, payload] of [["null-response", null], ["object-response", {}], ["offline", "offline"]]) {
     const s = makeNode("div", {});
     await missionControlPoll(s, {h: makeNode, api: async path => {
       if (path.includes("paired")) return [];
       if (payload === "offline") throw Error("offline");
       return payload;
     }});
-    cases.push(s.textContent);
+    cases.push({source, rendered: s.textContent});
   }
   console.log(JSON.stringify({cases}));
 })();
 """
     )
-    for rendered in result["cases"]:
+    cases = result["cases"]
+    assert [case["source"] for case in cases] == ["null-response", "object-response", "offline"]
+    for case in cases:
+        rendered = case["rendered"]
         assert "Batch series unavailable" in rendered
         assert "No series is running right now." not in rendered
 

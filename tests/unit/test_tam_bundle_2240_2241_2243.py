@@ -346,3 +346,23 @@ def test_read_only_role_and_guide_facets_reach_the_native_builder(bundle):
     assert [row["oracle_id"] for row in fixing] == [land]
     assert _get(client, DISCOVERY, group="lands", facet="unsafe_unknown").status_code == 422
     assert path.read_bytes() == before
+
+
+def test_attributed_guide_preference_reaches_real_scoped_read_only_route(bundle):
+    folder, path, land, *_ = bundle
+    with closing(StudioStore.open(folder)) as store, store.connection as db:
+        source = db.execute(
+            "SELECT source_id FROM scryfall_card WHERE oracle_id = ?", (TAM,)
+        ).fetchone()[0]
+        pick = _card(db, 180, "Evolving Wilds", "Land", "Printed effect.", source=source)
+    before = path.read_bytes()
+    client = TestClient(create_app(folder))
+    assert _get(client, DISCOVERY, group="lands").json()["rows"][0]["oracle_id"] == land
+    response = _get(client, DISCOVERY, group="lands", sort="guide_first")
+    assert response.status_code == 200
+    assert response.json()["evidence_order"] == "attributed_guide_only"
+    assert [item["oracle_id"] for item in response.json()["rows"]] == [pick, land]
+    assert _get(client, DISCOVERY, group="lands", sort="bracket_5").status_code == 422
+    assert _get(client, DISCOVERY, oracle_id=pick, sort="guide_first").status_code == 422
+    assert _get(client, DISCOVERY, branch="wrong", sort="guide_first").status_code == 403
+    assert path.read_bytes() == before
