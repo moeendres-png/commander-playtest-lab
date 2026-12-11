@@ -1,7 +1,8 @@
 """Local CLI importer for downloaded TAM Google Drive datasets into the Studio SQLite store.
 
 Reads locally downloaded CSV files only (no web scraping, no raw decks committed to the repo).
-Supports ``--tam91-dir``, ``--tam381-dir``, and ``--edhrec78-dir`` independently or together and
+Supports ``--tam91-dir``, ``--tam381-dir``, ``--edhrec78-dir``, and ``--evidence-dir``
+(the validated TAM evidence datasets, Refs #2248) independently or together and
 prints a structured JSON report with ``n/N`` counts and SHA-256 provenance.
 """
 
@@ -18,6 +19,7 @@ if str(_REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT / "src"))
 
 from commander_lab.studio.store import DATABASE_NAME, StudioStore  # noqa: E402
+from commander_lab.studio.tam_evidence_import import import_tam_evidence_datasets  # noqa: E402
 from commander_lab.studio.tam_import import (  # noqa: E402
     TAM_COMMANDER_NAME,
     import_tam_91,
@@ -82,14 +84,30 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Local folder containing EDHREC_78_THEMEN_QUELLEN_UND_NENNER.csv and cardrecs CSV",
     )
     parser.add_argument(
+        "--evidence-dir",
+        type=Path,
+        default=None,
+        help=(
+            "Folder with the validated TAM evidence datasets "
+            "(data/research/tam_evidence_20261211 in this repo)"
+        ),
+    )
+    parser.add_argument(
         "--commander",
         default=TAM_COMMANDER_NAME,
         help=f"Commander name for commander_binding (default: {TAM_COMMANDER_NAME!r})",
     )
     args = parser.parse_args(argv)
 
-    if args.tam91_dir is None and args.tam381_dir is None and args.edhrec78_dir is None:
-        parser.error("at least one of --tam91-dir, --tam381-dir, --edhrec78-dir is required")
+    if (
+        args.tam91_dir is None
+        and args.tam381_dir is None
+        and args.edhrec78_dir is None
+        and args.evidence_dir is None
+    ):
+        parser.error(
+            "at least one of --tam91-dir, --tam381-dir, --edhrec78-dir, --evidence-dir is required"
+        )
 
     commander = str(args.commander).strip()
     if not commander:
@@ -159,6 +177,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             report["edhrec_78"] = import_tam_edhrec_views(
                 store, src_csv, recs_csv, commander_name=commander
+            )
+
+        if args.evidence_dir is not None:
+            report["tam_evidence"] = import_tam_evidence_datasets(
+                store, args.evidence_dir, commander_name=commander
             )
     finally:
         store.close()

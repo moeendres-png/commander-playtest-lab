@@ -14,7 +14,8 @@ const notes = (fields={}) => ({source_title:"Test guide", source_url:"https://ex
 
 function setup() {
   const document = {activeElement: null};
-  const source = vm.runInNewContext(code + "\nStudioTamDecision", {URL, document});
+  const finder = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_discovery.js", import.meta.url), "utf8");
+  const source = vm.runInNewContext(finder + "\n" + code + "\nStudioTamDecision", {URL, document});
   const h = (tag, props, ...children) => ({
     tag, props, children: children.filter(v=>v!==null&&v!==undefined),
     append(...items) {this.children.push(...items);},
@@ -105,10 +106,11 @@ test("absence is not zero and coverage is not passed off as performance", () => 
 // control mounts the actual shortlist and decision table into the same node tree.
 const shortlistCode = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_shortlist.js", import.meta.url), "utf8");
 
-function linkedFinder() {
+function linkedFinder(localStorage) {
   const document = {activeElement: null};
   const calls = [];
   let waitingDiscovery;
+  let activeVariant = variant, eligible = true;
   class Node {
     constructor(tag, props = {}, ...items) {
       this.tag = tag;
@@ -118,6 +120,7 @@ function linkedFinder() {
       Object.assign(this, props);
       this.append(...items);
     }
+    get ownerDocument() {return document;}
     get disabled() {return this.nativeDisabled === true;}
     set disabled(value) {
       this.nativeDisabled = value;
@@ -167,7 +170,7 @@ function linkedFinder() {
     image_front:"https://cards.scryfall.io/normal/test/front.png"};
   const guide = {source:"cardmarket_guide",currency:"EUR",eur_cents:345,as_of:"2026-12-10",basis:"low",finish:"nonfoil"};
   const source = vm.runInNewContext(shortlistCode + "\n" + code + "\nStudioTamAbilities", {
-    URL, URLSearchParams, document, StudioTamDiscovery:{mount:({h,cardActions}) => {
+    TextDecoder, TextEncoder, URL, URLSearchParams, document, localStorage, StudioTamDiscovery:{mount:({h,cardActions}) => {
       const shortlistSlot = h("div");
       return {shortlistSlot,panel:h("section", {id:"test-picker"}, shortlistSlot,
         h("div",{id:"test-one"},cardActions(detail,()=>true)),
@@ -175,7 +178,8 @@ function linkedFinder() {
     }},
   });
   const control = source.control({h,modal,box, closeModal(){modal.hidden=true;source.closed();},
-    shortlistScope:()=>variant, addToDraft:async()=>{calls.push("DRAFT");return true;},api:async(url, verb="GET")=>{
+    shortlistScope:()=>activeVariant, canOpen:()=>eligible,
+    addToDraft:async()=>{calls.push("DRAFT");return true;},api:async(url, verb="GET")=>{
       const parsed = new URL(url,"http://127.0.0.1");
       calls.push(verb+" "+parsed.pathname);
       assert.equal(verb,"GET");
@@ -204,7 +208,10 @@ function linkedFinder() {
     return anchor;
   };
   byId("tam-discovery-open").click();
-  return {document, calls, byId, button, tray, drawer, pin, open, refuseNextDiscovery() {
+  return {document, calls, byId, button, tray, drawer, pin, open,
+    setVariant(value) {activeVariant = value; source.recheckScope();},
+    revoke() {eligible = false; source.recheckScope();},
+    refuseNextDiscovery() {
     let rejectResponse;
     waitingDiscovery = new Promise((_resolve, reject) => {rejectResponse = reject;});
     return () => rejectResponse(new Error("synthetic read failure"));
@@ -280,4 +287,241 @@ test("a delayed refusal preserves Compare focus, prevents duplicate reads, and p
   assert.equal(t.document.activeElement.id,"tam-decision-heading");
   assert.equal(drawer.hidden,true);
   assert.deepEqual(t.calls,["GET /api/tam/shortlist","GET /api/tam/discovery","GET /api/tam/discovery"]);
+});
+
+test("mechanical jobs survive a pin without turning an example into a recommendation", () => {
+  const t = setup();
+  const note = notes({relationship:"listed_in_example",recommendation:null,transfer_en:"",transfer_de:"",
+    mechanics_url:"https://example.invalid/oracle",jobs:["self_combat","blocker_now","constructor","made_up"]});
+  t.add(fixture(1,{guide_notes:[note]}));
+  assert.match(t.body(),/Attack limit protects this walker only/);
+  assert.match(t.body(),/Makes blockers with a loyalty activation/);
+  assert.doesNotMatch(t.body(),/Guide recommendation|made_up|constructor/);
+  const c=t.source.capture(fixture(2,{guide_notes:[{...note,mechanics_url:"http://example.invalid"}]}));
+  assert.deepEqual([...c.notes[0].jobs],[]);
+});
+
+function pickLocalReview(input) {
+  const raw = new TextEncoder().encode(JSON.stringify({
+    schema: "TAM_PROVISIONAL_CARD_REVIEW_V1", commander: "Tam, the Possibility",
+    date: "2026-01-02", calibration: "NOT_ESTABLISHED", table_measurement: "UNMEASURED",
+    rows: [{oracle_id:id(1), name:"Synthetic local only", score_0_100:45, primary_role:"land",
+      status:"PROVISIONAL_SINGLE_MODEL", oracle_review:"PASS", table_evidence:"UNMEASURED",
+      note_de:"Fiktive Begründung", original_row_sha256:"b".repeat(64)}],
+  })).buffer;
+  return input.onchange({currentTarget:{files:[{size:raw.byteLength, arrayBuffer: async()=>raw}]}});
+}
+
+test("local review is an isolated Finder tab with keyboard navigation and revocation", async () => {
+  const t = linkedFinder();
+  const buttons = t.byId("tam-view-provisional").parentElement;
+  const keys = buttons.listeners.keydown[0];
+  const key = value => keys({key:value, preventDefault() {}});
+  t.byId("tam-view-discovery").focus();
+  key("ArrowRight");
+  assert.equal(t.document.activeElement.id, "tam-view-provisional");
+  key("ArrowLeft");
+  assert.equal(t.document.activeElement.id, "tam-view-discovery");
+  key("End");
+  assert.equal(t.document.activeElement.id, "tam-view-provisional");
+  t.byId("tam-view-provisional").click();
+  const panel = t.byId("tam-panel-provisional");
+  const input = t.byId("tam-provisional-file");
+  assert.equal(panel.hidden, false);
+  assert.equal(t.byId("tam-view-provisional").attributes["aria-selected"], "true");
+  assert.equal(t.byId("tam-shortlist-open").hidden, true);
+
+  const pick = () => pickLocalReview(input);
+  const before = [...t.calls];
+  await pick();
+  assert.match(panel.textContent,/Synthetic local only/);
+  assert.deepEqual(t.calls,before);
+  t.byId("tam-view-discovery").click();
+  assert.equal(t.byId("tam-shortlist-open").hidden, false);
+  assert.equal(panel.hidden, true);
+  assert.doesNotMatch(panel.textContent,/Synthetic local only/);
+  const reviewTab = t.byId("tam-view-provisional");
+  reviewTab.click();
+  assert.doesNotMatch(panel.textContent,/Synthetic local only/);
+  await pick();
+
+  input.focus();
+  t.setVariant(null); // Same Tam dialog stays open; only its draft-dependent scope disappears.
+  assert.equal(panel.hidden, false);
+  assert.equal(input.disabled, true);
+  assert.equal(t.document.activeElement, reviewTab);
+  assert.doesNotMatch(panel.textContent,/Synthetic local only/);
+  t.setVariant(variant);
+  assert.equal(input.disabled, false);
+  assert.equal(t.document.activeElement, reviewTab,"restoring authority must not move focus back");
+  assert.doesNotMatch(panel.textContent,/Synthetic local only/,"previous import never revives");
+
+  await pick();
+  const lookup = t.byId("tam-provisional-oracle");
+  lookup.focus();
+  t.setVariant({...variant,draft_stamp:"new"});
+  assert.equal(t.document.activeElement, reviewTab,"a hidden lookup must not keep focus");
+  assert.doesNotMatch(panel.textContent,/Synthetic local only/);
+
+  await pick();
+  input.focus();
+  t.setVariant({...variant,branch:"B",epoch:1});
+  assert.equal(t.document.activeElement, input,"do not steal from an input that remains enabled");
+  assert.doesNotMatch(panel.textContent,/Synthetic local only/);
+  await pick();
+  t.revoke();
+  assert.doesNotMatch(panel.textContent,/Synthetic local only/);
+  assert.deepEqual(t.calls,before);
+});
+
+function sameListAdoption(t, pending = null) {
+  const app = fs.readFileSync(new URL("../../src/commander_lab/studio/static/app.js", import.meta.url), "utf8");
+  const start = app.indexOf("async function adoptForeignDraft() {");
+  const end = app.indexOf('document.addEventListener("visibilitychange"', start);
+  assert.ok(start >= 0 && end > start);
+  const cards = [{card_id:"fixture-tam", zone:"commander", quantity:1},
+    {card_id:"fixture-kept", zone:"main", quantity:1}];
+  const state = {deckId:variant.deck_id, branch:variant.branch, baseRevision:variant.revision_id,
+    tab:"list", changeSeq:0, savedSeq:0, draftUpdatedAt:variant.draft_stamp, tamDraftApply:pending};
+  const calls = [];
+  const adopt = vm.runInNewContext(app.slice(start,end) + "\nadoptForeignDraft", {
+    state, committing:false, loadSeq:variant.epoch, document:{hidden:false},
+    entries:() => cards,
+    activeTamAbilityDeck:() => true,
+    bindTamAbilityDeck() {
+      const current = state.tamDraftApply?.load === variant.epoch ? null
+        : {...variant,draft_stamp:state.draftUpdatedAt};
+      t.setVariant(current);
+    },
+    api:async (...args) => {calls.push(args); return {draft:{cards:[...cards],
+      base_revision_id:variant.revision_id,updated_at:"new-same-list-stamp"}};},
+  });
+  return {state, calls, adopt};
+}
+
+test("same-list foreign draft adoption invalidates the Finder with the new stamp before rebinding", async () => {
+  const t = linkedFinder();
+  const review = t.byId("tam-view-provisional");
+  review.click();
+  const panel = t.byId("tam-panel-provisional");
+  const input = t.byId("tam-provisional-file");
+  await pickLocalReview(input);
+  assert.match(panel.textContent,/Synthetic local only/);
+
+  const {state, calls, adopt} = sameListAdoption(t);
+  const lookup = t.byId("tam-provisional-oracle");
+  lookup.focus();
+  await adopt();
+  assert.equal(state.draftUpdatedAt, "new-same-list-stamp");
+  assert.doesNotMatch(panel.textContent,/Synthetic local only/);
+  assert.equal(t.document.activeElement, review);
+  assert.deepEqual(calls, [["/api/decks/tam/branches/main/draft"]],"adoption is a read, not a local review write");
+});
+
+test("settled same-list adoption re-enables the file chooser in the binding recheck", async () => {
+  for (const active of [0, 1]) {
+    const t = linkedFinder();
+    const tab = t.byId("tam-view-provisional");
+    tab.click();
+    const file = t.byId("tam-provisional-file");
+    const panel = t.byId("tam-panel-provisional");
+    await pickLocalReview(file);
+    const pending = {load:variant.epoch, active, requested:"old", applied:null};
+    const {state, calls, adopt} = sameListAdoption(t, pending);
+    t.setVariant(null);
+    assert.equal(file.disabled, true);
+    assert.doesNotMatch(panel.textContent,/Synthetic local only/);
+
+    await adopt();
+    assert.equal(state.tamDraftApply, active ? pending : null);
+    assert.equal(file.disabled, Boolean(active), "a settled guard must be clear before the binding recheck");
+    assert.equal(pending.applied, "new-same-list-stamp");
+    assert.equal(pending.requested, pending.applied);
+    assert.equal(t.document.activeElement, tab);
+    assert.doesNotMatch(panel.textContent,/Synthetic local only/);
+    assert.deepEqual(calls, [["/api/decks/tam/branches/main/draft"]]);
+  }
+});
+
+test("decision rows split mana purposes, dedupe subtypes, label guide evidence", () => {
+  const t = setup();
+  const decision = {
+    cast_planeswalkers: {status: "cast_only", colors: ["W", "U"]},
+    tam_activation: {status: "not_for_activation", colors: []},
+    walker_functions: [{function: "protection", evidence: "guide"}, {function: "team_combat", evidence: "job"}],
+    planeswalker_subtypes: ["Chandra"],
+    guide_coverage: {recommended_rows: 183, recommended_cards: 105, resolved_identities: 104, unresolved_names: 1, in_finder_pack: 25, pack_size: 32, retrieved_at: "2026-12-11", table_evidence: "four_player"},
+  };
+  t.add(fixture(1, {decision}));
+  t.add(fixture(2, {decision: {...decision, planeswalker_subtypes: ["Chandra", "Tam"],
+    cast_planeswalkers: {status: "unknown", colors: []},
+    tam_activation: {status: "conditional", colors: ["R"]}}}));
+  const body = t.body();
+  assert.match(body, /Casting planeswalkers:\s+restricted to casting · WU/);
+  assert.match(body, /Tam’s WUBRG activation:\s+cannot pay the activation/);
+  assert.match(body, /Casting planeswalkers:\s+unknown/);
+  assert.match(body, /Tam’s WUBRG activation:\s+conditional · R/);
+  assert.match(body, /Walker function \/ protection \/ recovery:\s+Protection \(guide-described\) · Restricts attacks against your walkers \(mechanical job\)/);
+  assert.match(body, /hypothetical board \(each once, no guarantee\): Chandra · Tam/);
+  assert.match(body, /183 positive guide statements on 105 raw names \(104 resolved identities, 1 unknown\); 25\/32 packaged starter cards\. Guides for a standard four-player context; no measured 6–8-seat suitability\./);
+  assert.doesNotMatch(body, /win rate|guaranteed/i);
+});
+
+test("missing decision data renders unknown, never zero or a rating", () => {
+  const t = setup();
+  t.add(fixture(1));
+  assert.match(t.body(), /Casting planeswalkers:\s+unknown/);
+  assert.match(t.body(), /Tam’s WUBRG activation:\s+unknown/);
+  assert.doesNotMatch(t.body(), /Guide evidence:/);
+});
+
+test("browser snapshot controls stay isolated in the local review tab and never call Studio APIs", async () => {
+  const values = new Map(), storageCalls = [];
+  const t = linkedFinder({
+    getItem(key) {storageCalls.push("get"); return values.get(key) ?? null;},
+    setItem(key, value) {storageCalls.push("set"); values.set(key, value);},
+    removeItem(key) {storageCalls.push("remove"); values.delete(key);},
+  });
+  const review = t.byId("tam-view-provisional");
+  const panel = t.byId("tam-panel-provisional");
+  const before = [...t.calls];
+  review.click();
+  const input = t.byId("tam-provisional-file"), remember = t.byId("tam-provisional-remember");
+  const restore = t.byId("tam-provisional-restore"), forget = t.byId("tam-provisional-forget");
+  await pickLocalReview(input);
+  assert.deepEqual(storageCalls, []);
+  remember.click();
+  assert.equal(values.size, 1);
+  assert.deepEqual(storageCalls, ["set"]);
+  t.byId("tam-view-discovery").click();
+  assert.equal(panel.hidden, true);
+  assert.doesNotMatch(panel.textContent, /Synthetic local only/);
+  restore.onclick(); forget.onclick(); remember.onclick();
+  assert.deepEqual(storageCalls, ["set"], "stale hidden actions must not access the snapshot");
+  review.click();
+  assert.doesNotMatch(panel.textContent, /Synthetic local only/);
+  restore.click();
+  assert.match(panel.textContent, /Synthetic local only/);
+  assert.deepEqual(storageCalls, ["set", "get"]);
+  t.setVariant(null);
+  assert.equal(restore.disabled, true);
+  assert.equal(t.document.activeElement, review);
+  assert.doesNotMatch(panel.textContent, /Synthetic local only/);
+  restore.onclick(); forget.onclick();
+  assert.deepEqual(storageCalls, ["set", "get"]);
+  t.setVariant(variant);
+  assert.doesNotMatch(panel.textContent, /Synthetic local only/);
+  forget.click();
+  assert.equal(values.size, 0);
+  assert.deepEqual(storageCalls, ["set", "get", "remove"]);
+  t.revoke();
+  restore.onclick(); forget.onclick();
+  assert.deepEqual(storageCalls, ["set", "get", "remove"]);
+  assert.deepEqual(t.calls, before);
+});
+
+test("incomplete guide coverage is not rendered", () => {
+  const t = setup();
+  t.add(fixture(1, {decision: {guide_coverage: {recommended_cards: 105}}}));
+  assert.doesNotMatch(t.body(), /Guide evidence:/);
 });

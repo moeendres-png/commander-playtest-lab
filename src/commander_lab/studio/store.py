@@ -155,7 +155,11 @@ CREATE TABLE IF NOT EXISTS observation (
     data_class TEXT NOT NULL,
     url TEXT,
     snapshot TEXT,
-    source_id TEXT NOT NULL REFERENCES source(source_id)
+    source_id TEXT NOT NULL REFERENCES source(source_id),
+    oracle_id TEXT,
+    bracket_reported TEXT,
+    role TEXT,
+    condition TEXT
 );
 CREATE INDEX IF NOT EXISTS observation_card ON observation(card_name, metric);
 -- Importers replace the rows of one source (DELETE by source_id) before they write them again.
@@ -993,6 +997,29 @@ def _ensure_tam_price_columns(connection: sqlite3.Connection) -> None:
                     raise
 
 
+# Evidence context columns on observation (#2248): the resolved Oracle
+# identity (also for cards not owned), the source-reported bracket and the
+# guide role. Nullable, added on every open without a schema bump; rows
+# written before stay NULL ("unknown", never 0 or a guessed identity).
+OBSERVATION_EVIDENCE_COLUMNS = (
+    ("oracle_id", "TEXT"),
+    ("bracket_reported", "TEXT"),
+    ("role", "TEXT"),
+    ("condition", "TEXT"),
+)
+
+
+def _ensure_observation_evidence_columns(connection: sqlite3.Connection) -> None:
+    columns = {str(row["name"]) for row in connection.execute("PRAGMA table_info(observation)")}
+    for column, sql_type in OBSERVATION_EVIDENCE_COLUMNS:
+        if column not in columns:
+            try:
+                connection.execute(f"ALTER TABLE observation ADD COLUMN {column} {sql_type}")
+            except sqlite3.OperationalError as error:
+                if "duplicate column" not in str(error).lower():
+                    raise
+
+
 def _ensure_experiment_status_column(connection: sqlite3.Connection) -> None:
     """Additive ``status`` column on ``experiment`` for Owner 5a plan withdrawal (#1658);
     no schema bump (the K-2 file split is Schema 23, Owner decision 2026-11-28)."""
@@ -1213,6 +1240,7 @@ class StudioStore:
         _ensure_simulation_card_censored_columns(connection)
         _ensure_tam_price_columns(connection)
         _ensure_experiment_status_column(connection)
+        _ensure_observation_evidence_columns(connection)
         connection.execute(_TAM_SHORTLIST_DDL)
         connection.commit()
         if migrated_from is not None:

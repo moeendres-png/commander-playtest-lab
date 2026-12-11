@@ -13,6 +13,23 @@ const StudioTamDiscovery = (() => {
     ["studied", "Observed usage", "Beobachtete Inklusion"],
     ["multiplayer", "Multiplayer wording", "Mehrspieler im Regeltext"],
   ];
+  const jobs = {
+    walker_cast_only: ["Fixes walker spells only", "Farbfixierung nur für Walker-Sprüche"],
+    legendary_cast_only: ["Fixes legendary spells only", "Farbfixierung nur für legendäre Sprüche"],
+    tam_symbol: ["Supplies a colour for Tam’s activation", "Liefert eine Farbe für Tams Aktivierung"],
+    conditional_symbol: ["Activation colours depend on the board", "Aktivierungsfarben hängen vom Spielfeld ab"],
+    delayed_fixing: ["Fetches a tapped mana source", "Sucht eine getappte Manaquelle"],
+    self_combat: ["Attack limit protects this walker only", "Angriffsgrenze schützt nur diesen Walker"],
+    team_combat: ["Restricts attacks against your walkers", "Beschränkt Angriffe auf deine Walker"],
+    blocker_now: ["Makes blockers with a loyalty activation", "Blocker per Loyalitätsfähigkeit"],
+    blocker_later: ["Blocker requires a later spell", "Blocker braucht einen weiteren Spruch"],
+    wipe_response: ["Shelters permanents before a wipe", "Schützt vor einer Massenentfernung"],
+    grave_rebuild: ["Recovers resources from the graveyard", "Wiederaufbau aus dem Friedhof"],
+    opponent_turns: ["Opportunities on other players’ turns", "Weitere Gelegenheiten in fremden Zügen"],
+    board_density: ["Depends on creature count, not seats", "Hängt von Kreaturenzahl ab, nicht von Sitzen"],
+  };
+  const jobLabels = values => (Array.isArray(values) ? values : [])
+    .filter(key => Object.hasOwn(jobs, key)).map(key => copy(...jobs[key]));
   const roles = {
     fixing: ["Colour fixing (general use)", "Farbfixierung (allgemein nutzbar)"],
     conditional_fixing: ["Conditional colour fixing", "Bedingte Farbfixierung"],
@@ -39,7 +56,9 @@ const StudioTamDiscovery = (() => {
   function inclusionText(row) {
     const source = row.source === "local_tam_decklists"
       ? copy("Local Tam lists", "Lokale Tam-Listen")
-      : copy("Imported EDHREC view", "Importierte EDHREC-Ansicht");
+      : row.source === "imported_tam_evidence"
+        ? copy("Imported TAM evidence", "Importierte TAM-Evidenz")
+        : copy("Imported EDHREC view", "Importierte EDHREC-Ansicht");
     const fraction = row.status === "recorded" ? `${row.n}/${row.total}`
       : row.status === "lower_bound" ? copy(`At least ${row.n}/${row.total}`, `Mindestens ${row.n}/${row.total}`)
         : copy("Unknown", "Unbekannt");
@@ -69,6 +88,8 @@ const StudioTamDiscovery = (() => {
       ...groups.map(([value, en, de]) => h("option", {value}, copy(en, de))));
     const facet = h("select", {"aria-label": copy("Evidence or role filter", "Beleg- oder Rollenfilter")},
       ...facets.map(([value, en, de]) => h("option", {value}, copy(en, de))),
+      h("optgroup", {label: copy("Reviewed jobs for Tam", "Geprüfte Aufgaben für Tam")},
+        ...Object.entries(jobs).map(([value, [en, de]]) => h("option", {value}, copy(en, de)))),
       h("optgroup", {label: copy("Card roles", "Kartenrollen")},
         ...Object.entries(roles).map(([value, [en, de]]) => h("option", {value}, copy(en, de)))));
     const owned = h("input", {type: "checkbox"});
@@ -193,6 +214,7 @@ const StudioTamDiscovery = (() => {
     function showDetail(item, selectedIsCurrent, trigger, restoreFocus) {
       const title = h("h4", {class: "tam-card-title", tabindex: "-1"}, item.name);
       const note = item.guide_notes.find(entry => entry.recommendation);
+      const jobNote = item.guide_notes.find(entry => jobLabels(entry.jobs).length);
       const actions = cardActions(item, selectedIsCurrent);
       const back = h("button", {type: "button", class: "small",
         onclick: () => { if (selectedIsCurrent() && trigger.isConnected) trigger.focus(); }},
@@ -224,6 +246,11 @@ const StudioTamDiscovery = (() => {
         h("div", {class: "tam-selection-title"},
           title, h("span", {class: "tam-stock", "data-stock": item.ownership}, ownershipText(item.ownership))),
         h("p", {class: "tam-card-type muted"}, [item.type_line, item.mana_cost].filter(Boolean).join(" · ")),
+        jobNote ? h("section", {class: "tam-guide-pick"},
+          h("strong", {}, jobLabels(jobNote.jobs).join(" · ")),
+          h("p", {}, copy(jobNote.note_en, jobNote.note_de)),
+          h("a", {href: jobNote.mechanics_url, target: "_blank", rel: "noopener noreferrer"}, jobNote.mechanics_title))
+          : h("p", {class: "tam-card-type muted"}, copy("Specific Tam job not reviewed.", "Spezifische Tam-Aufgabe noch nicht geprüft.")),
         h("p", {class: "tam-oracle pre-line"}, item.oracle_text),
         ...(note ? [h("div", {class: "tam-guide-pick"},
           h("strong", {}, copy("Guide pick", "Guide-Empfehlung")),
@@ -348,5 +375,5 @@ const StudioTamDiscovery = (() => {
     return {panel, shortlistSlot, recheck, refresh: () => load(page), open({focus = true} = {}) { if (focus) phrase.focus(); apply(); }};
   }
 
-  return {mount};
+  return {mount, jobLabels};
 })();

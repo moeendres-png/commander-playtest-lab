@@ -12,9 +12,11 @@ from urllib.parse import urlsplit
 from . import tam_finder_evidence as evidence
 from ._tam_guide import JSON_TEXT
 from .tam_discovery import (
+    JOBS,
     GuideNote,
     GuideTip,
     GuideTipSource,
+    Job,
     Relationship,
     Role,
     _GuideOrderObservation,
@@ -273,6 +275,9 @@ def load_notes(
             evidence._exact_observation_name(db, canonical_id) != name
         ):
             continue
+        # Legacy entries bind by unique canonical name; newer records carry a pinned ID too.
+        if "oracle_id" in card and card["oracle_id"] != canonical_id:
+            continue
         tags = _tags(card.get("roles"))
         roles = _roles(tags)
         link = _link(guides, card.get("guide"), tags)
@@ -285,7 +290,7 @@ def load_notes(
         title, url = _text(source.get("label")), _text(source.get("url"))
         published = _text(source.get("published_on"))
         observed = _text(source.get("observed_on"))
-        if not (note_en and note_de and title and url and (published or observed)):
+        if not (note_en.strip() and note_de.strip() and title and url and (published or observed)):
             continue
         if relationship == "recommended_for_role":
             scope_en, scope_de = (
@@ -316,6 +321,19 @@ def load_notes(
             scope_en += f" · {locator}"
             scope_de += f" · {locator}"
         proof = _record(mechanics_sources.get(_text(mechanics.get("source"))))
+        profile = _record(card.get("job_profile"))
+        raw_jobs = profile.get("jobs")
+        # A reviewed job is a mechanical classification, not the author's recommendation.
+        jobs: tuple[Job, ...] = ()
+        if (
+            guide_card_names[name] == 1
+            and profile.get("oracle_id") == canonical_id
+            and _text(proof.get("label")).strip()
+            and _https(_text(proof.get("url")))
+            and isinstance(raw_jobs, list)
+            and all(isinstance(job, str) and job in JOBS for job in raw_jobs)
+        ):
+            jobs = tuple(job for job in JOBS if job in raw_jobs)
         transfer = _record(card.get("transfer"))
         inference = (
             _record(transfer.get("text")) if transfer.get("basis") == "transfer_hypothesis" else {}
@@ -338,6 +356,7 @@ def load_notes(
                 transfer_en=_text(inference.get("en")),
                 transfer_de=_text(inference.get("de")),
                 roles=roles,
+                jobs=jobs,
                 pick_roles=pick_roles,
                 why_en=why_en,
                 why_de=why_de,
