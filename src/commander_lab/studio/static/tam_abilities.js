@@ -265,6 +265,20 @@ const StudioTamProvisional = (() => {
     ["offense_finish", ["Offence / finisher", "Angriff / Abschluss"]],
     ["other", ["Other", "Sonstige"]],
   ]);
+  // Frozen v0.3R6 display bands, not an assertion that a V1 file used this method.
+  // V1 remains compatible with any integer score; off-grid values stay visible but unbanded.
+  const bands = [
+    [90, 100, "Exceptional", "Außergewöhnlich"],
+    [75, 85, "High priority", "Hohe Priorität"],
+    [60, 70, "Solid option", "Solide Option"],
+    [45, 55, "Role filler", "Füllt die Rolle"],
+    [30, 40, "Niche / test", "Nische / Test"],
+    [15, 25, "Replace", "Eher ersetzen"],
+    [0, 10, "No viable role", "Keine tragfähige Rolle"],
+  ];
+  const bandIndex = score => score % 5 === 0
+    ? bands.findIndex(([low, high]) => score >= low && score <= high) : -1;
+  const searchKey = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
   const formatError = () => new Error("INVALID_LOCAL_TAM_REVIEW");
   const isFields = (value, names) => value !== null && typeof value === "object" && !Array.isArray(value) &&
     Object.keys(value).length === names.length && names.every(name => Object.hasOwn(value, name));
@@ -337,7 +351,37 @@ const StudioTamProvisional = (() => {
     const lookup = h("input", {id: "tam-provisional-oracle", type: "search", maxLength: 80,
       spellcheck: false, autocomplete: "off", oninput: () => { if (recheck() && loaded) draw(); }});
     const lookupRow = h("div", {class: "actions", hidden: true},
-      h("label", {for: "tam-provisional-oracle"}, copy("Exact Oracle ID (optional)", "Exakte Oracle-ID (optional)")), lookup);
+      h("label", {for: "tam-provisional-oracle"}, copy("Exact Oracle ID (ignores filters)", "Exakte Oracle-ID (ohne Filter)")), lookup);
+    const nameFilter = h("input", {id: "tam-provisional-name", type: "search", maxLength: 240,
+      spellcheck: false, autocomplete: "off", oninput: filtersChanged});
+    const roleFilter = h("select", {id: "tam-provisional-role", onchange: filtersChanged},
+      h("option", {value: ""}, copy("All roles", "Alle Rollen")),
+      ...Array.from(roles, ([key, labels]) => h("option", {value: key}, copy(...labels))));
+    const filters = h("div", {class: "actions tam-local-filters"},
+      h("label", {for: nameFilter.id}, copy("Card name", "Kartenname")), nameFilter,
+      h("label", {for: roleFilter.id}, copy("Role", "Rolle")), roleFilter, lookupRow);
+    const tierButton = h("button", {type: "button", "aria-pressed": "false", onclick: () => changeView("tier")},
+      copy("Tier list", "Tierliste"));
+    const searchButton = h("button", {type: "button", "aria-pressed": "true", onclick: () => changeView("search")},
+      copy("Search & compare", "Suche & Vergleich"));
+    const views = h("div", {class: "actions tam-local-views", role: "group", hidden: true,
+      "aria-label": copy("Local Tam views", "Lokale Tam-Ansichten")}, tierButton, searchButton);
+    const bandList = h("div", {class: "tam-local-bands"});
+    const bandSummary = h("p", {class: "note"});
+    const unbandedButton = h("button", {type: "button", class: "small", "aria-pressed": "false",
+      onclick: () => selectBand(-1)});
+    const tierPanel = h("section", {hidden: true, "aria-labelledby": "tam-local-tier-heading"},
+      h("h3", {id: "tam-local-tier-heading"}, copy("Tier list", "Tierliste")),
+      h("p", {class: "note"}, copy(
+        "The v0.3R6 display bands group the imported scores. V1 does not identify a rating method or table size. These scores are not usage or measured performance.",
+        "Die v0.3R6-Anzeigestufen gruppieren die importierten Punktzahlen. V1 nennt weder die Bewertungsmethode noch die Tischgröße. Die Punktzahlen zeigen weder Nutzung noch gemessene Leistung.")),
+      bandSummary, bandList, unbandedButton);
+    const comparisonTitle = h("h3", {id: "tam-local-comparison-heading", tabindex: "-1"},
+      copy("Compare local reviews", "Lokale Karten vergleichen"));
+    const comparisonStatus = h("p", {role: "status", "aria-live": "polite"});
+    const comparisonCards = h("div", {class: "tam-local-compare-grid"});
+    const comparison = h("section", {class: "tam-local-compare", hidden: true, "aria-labelledby": comparisonTitle.id},
+      comparisonTitle, comparisonStatus, comparisonCards);
     const clear = h("button", {type: "button", class: "small", hidden: true,
       onclick: () => { reset(); if (recheck()) field.focus(); }},
     copy("Clear local review", "Lokale Prüfung entfernen"));
@@ -360,13 +404,69 @@ const StudioTamProvisional = (() => {
       )),
       h("div", {class: "actions"},
         h("label", {for: "tam-provisional-file"}, copy("Choose local JSON", "Lokale JSON-Datei wählen")), field, clear),
-      lookupRow, status, pages, cards);
+      views, tierPanel, comparison, filters, status, pages, cards);
 
-    let bound = null, ticket = 0, loaded = null, page = 0;
-    function pageCount() { return Math.ceil(loaded.rows.length / pageSize); }
+    let bound = null, ticket = 0, loaded = null, page = 0, view = "search", selectedBand = null;
+    let localById = new Map(), nameCounts = new Map(), bandRows = [], compareIds = [], visibleControls = new Map();
+    function filtersChanged() {
+      if (!recheck() || !loaded) return;
+      page = 0;
+      draw();
+    }
+    function changeView(nextView) {
+      if (!recheck() || !loaded || view === nextView) return;
+      view = nextView;
+      page = 0;
+      viewsState();
+      draw();
+    }
+    function viewsState() {
+      tierButton.setAttribute("aria-pressed", String(view === "tier"));
+      searchButton.setAttribute("aria-pressed", String(view === "search"));
+      tierPanel.hidden = view !== "tier";
+      filters.hidden = view !== "search";
+    }
+    function selectBand(index) {
+      if (!recheck() || !loaded || view !== "tier" || !bandRows[index + 1]?.length) return;
+      selectedBand = index;
+      page = 0;
+      bandButtons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+      unbandedButton.setAttribute("aria-pressed", String(index === -1));
+      draw();
+    }
+    let bandButtons = [];
+    function renderBands() {
+      const total = loaded.rows.length;
+      bandSummary.textContent = copy(
+        `${total} reviews in this file. Cards outside the file were not checked here; their count is unknown.`,
+        `${total} Checks in dieser Datei. Karten außerhalb der Datei wurden hier nicht geprüft; ihre Anzahl ist unbekannt.`);
+      bandButtons = [];
+      bandList.replaceChildren(...bands.map(([low, high, en, de], index) => {
+        const label = copy(en, de), num = bandRows[index + 1].length;
+        const button = h("button", {type: "button", class: "small", disabled: !num,
+          "aria-label": copy(`Show ${label}: ${num} reviews`, `${label} anzeigen: ${num} Checks`),
+          "aria-controls": cards.id, "aria-pressed": String(index === selectedBand),
+          onclick: () => selectBand(index)}, copy(`${num} reviews`, `${num} Checks`));
+        bandButtons.push(button);
+        return h("div", {class: "tam-local-band"}, h("h4", {}, `${label} · ${low}–${high}`), button);
+      }));
+      unbandedButton.hidden = !bandRows[0].length;
+      unbandedButton.setAttribute("aria-pressed", String(selectedBand === -1));
+      unbandedButton.textContent = copy(
+        `Valid V1 scores off the v0.3R6 scale: ${bandRows[0].length}`,
+        `Gültige V1-Punktzahlen außerhalb der v0.3R6-Skala: ${bandRows[0].length}`);
+    }
+    function currentRows() {
+      if (view === "tier") return bandRows[selectedBand + 1] ?? [];
+      if (lookup.value) return localById.has(lookup.value) ? [localById.get(lookup.value)] : [];
+      const name = searchKey(nameFilter.value || ""), role = roleFilter.value;
+      return name || role ? loaded.rows.filter(row => (!role || row.primary_role === role) &&
+        (!name || searchKey(row.name).includes(name))) : loaded.rows;
+    }
     function goToPage(index) {
-      if (!recheck() || !loaded || lookup.value) return;
-      if (Number.isInteger(index) && index >= 0 && index < pageCount() && index !== page) {
+      if (!recheck() || !loaded || (view === "search" && lookup.value)) return;
+      const count = Math.ceil(currentRows().length / pageSize);
+      if (Number.isInteger(index) && index >= 0 && index < count && index !== page) {
         page = index;
         draw();
       } else {
@@ -378,8 +478,26 @@ const StudioTamProvisional = (() => {
       field.value = "";
       lookup.value = "";
       lookupRow.hidden = true;
+      nameFilter.value = roleFilter.value = "";
       loaded = null;
       page = 0;
+      view = "search";
+      selectedBand = null;
+      localById = new Map();
+      nameCounts = new Map();
+      bandRows = [];
+      bandButtons = [];
+      compareIds = [];
+      visibleControls = new Map();
+      bandSummary.textContent = "";
+      bandList.replaceChildren();
+      unbandedButton.hidden = true;
+      unbandedButton.textContent = "";
+      comparison.hidden = true;
+      comparisonStatus.textContent = "";
+      comparisonCards.replaceChildren();
+      viewsState();
+      views.hidden = filters.hidden = true;
       pages.hidden = true;
       pageChoice.replaceChildren();
       clear.hidden = true;
@@ -392,8 +510,9 @@ const StudioTamProvisional = (() => {
       const changed = bound !== current;
       const focused = panel.ownerDocument?.activeElement;
       if (visible && focused && ((current === null && focused === field) ||
-        (changed && (focused === clear || lookupRow.contains(focused) || pages.contains(focused) ||
-          cards.contains(focused))))) {
+        (changed && (focused === clear || filters.contains(focused) || pages.contains(focused) ||
+          cards.contains(focused) || views.contains(focused) || tierPanel.contains(focused) ||
+          comparison.contains(focused))))) {
         // Restore focus before hiding a control or disabling the native file chooser blurs it.
         refocus();
       }
@@ -406,54 +525,101 @@ const StudioTamProvisional = (() => {
       if (recheck() && focus) field.focus();
     }
 
+    function renderDetails(row, heading) {
+      const name = h(heading, {});
+      name.textContent = row.name;
+      const reason = h("p", {lang: "de"});
+      reason.textContent = row.note_de;
+      const digest = h("code", {});
+      digest.textContent = row.original_row_sha256;
+      const oracle = h("code", {});
+      oracle.textContent = row.oracle_id;
+      return [name,
+        h("p", {}, copy(...roles.get(row.primary_role)), " · ",
+          copy(`Imported preliminary single-model opinion: ${row.score_0_100}/100`,
+            `Importierte vorläufige Einzelmodell-Einschätzung: ${row.score_0_100}/100`)),
+        reason,
+        h("details", {}, h("summary", {}, copy("Evidence in this file", "Belege laut Datei")),
+          h("p", {}, copy("The file marks the factual Oracle check PASS. The Studio did not verify it or the score. Table performance was not measured.",
+            "Die Datei markiert die fachliche Oracle-Prüfung als bestanden. Das Studio hat weder die Prüfung noch die Punktzahl verifiziert. Tischleistung wurde nicht gemessen.")),
+          h("p", {}, "Oracle ID: ", oracle),
+          h("p", {}, copy("Original row SHA-256 (file metadata): ", "SHA-256 der Originalzeile (Dateiangabe): "), digest))];
+    }
+    function syncCompareControls() {
+      for (const [id, button] of visibleControls) {
+        const pressed = compareIds.includes(id);
+        button.setAttribute("aria-pressed", String(pressed));
+        button.setAttribute("aria-disabled", String(!pressed && compareIds.length === 2));
+      }
+    }
+    function toggleCompare(row, fromComparison = false) {
+      if (!recheck() || localById.get(row.oracle_id) !== row) return;
+      const selected = compareIds.includes(row.oracle_id);
+      if (!selected && (fromComparison || compareIds.length === 2)) return;
+      if (fromComparison) (visibleControls.get(row.oracle_id) ?? comparisonTitle).focus();
+      compareIds = selected ? compareIds.filter(id => id !== row.oracle_id) : [...compareIds, row.oracle_id];
+      syncCompareControls();
+      drawComparison();
+    }
+    function compareName(row) {
+      return nameCounts.get(row.name) > 1 ? `${row.name} (Oracle ID: ${row.oracle_id})` : row.name;
+    }
+    function drawComparison() {
+      const picked = compareIds.map(id => localById.get(id));
+      comparisonCards.replaceChildren(...picked.map(row => h("article", {class: "tam-local-compare-card"},
+        ...renderDetails(row, "h4"),
+        h("button", {type: "button", class: "small",
+          "aria-label": copy(`Remove ${compareName(row)} from comparison`, `${compareName(row)} aus Vergleich entfernen`),
+          onclick: () => toggleCompare(row, true)}, copy("Remove", "Entfernen")))));
+      comparisonStatus.textContent = picked.length === 2
+        ? (picked[0].primary_role === picked[1].primary_role
+          ? copy("2 of 2 selected · same primary role", "2 von 2 gewählt · gleiche Hauptrolle")
+          : copy("2 of 2 selected · different roles, not direct replacements",
+            "2 von 2 gewählt · verschiedene Rollen, nicht direkt austauschbar"))
+        : copy(`${picked.length} of 2 selected. Choose cards below by their primary role.`,
+          `${picked.length} von 2 gewählt. Wähle unten Karten nach ihrer Hauptrolle.`);
+    }
     function draw() {
-      const query = lookup.value;
-      const total = loaded.rows.length, count = pageCount(), start = page * pageSize;
-      pages.hidden = Boolean(query) || count === 1;
-      if (!pages.hidden) {
+      const query = view === "search" ? lookup.value : "";
+      const matches = currentRows(), count = Math.ceil(matches.length / pageSize);
+      const start = query ? 0 : page * pageSize, rows = matches.slice(start, start + pageSize);
+      const invalid = query && !canonicalId(query);
+      // Exact lookup may temporarily hide paging without changing the prior browse page.
+      pages.hidden = Boolean(query) || count <= 1;
+      if (!query) {
+        if (pageChoice.children.length !== count) {
+          pageChoice.replaceChildren(...Array.from({length: count}, (_, index) =>
+            h("option", {value: String(index + 1)}, String(index + 1))));
+        }
         pageChoice.value = String(page + 1);
         previous.setAttribute("aria-disabled", String(page === 0));
         next.setAttribute("aria-disabled", String(page + 1 === count));
       }
-      if (query && !canonicalId(query)) {
-        cards.replaceChildren();
-        status.textContent = copy("Enter an exact lower-case Oracle ID.", "Gib eine exakte, kleingeschriebene Oracle-ID ein.");
-        return;
-      }
-      const match = query ? loaded.rows.find(row => row.oracle_id === query) : null;
-      const rows = query ? (match ? [match] : []) : loaded.rows.slice(start, start + pageSize);
-      if (!rows.length) {
-        cards.replaceChildren();
-        status.textContent = copy("No local review for this exact Oracle ID.", "Kein lokaler Check für diese exakte Oracle-ID.");
-        return;
-      }
+      visibleControls = new Map();
       cards.replaceChildren(...rows.map(row => {
-        const name = h("strong", {});
-        name.textContent = row.name;
-        const reason = h("p", {lang: "de"});
-        reason.textContent = row.note_de;
-        const digest = h("code", {});
-        digest.textContent = row.original_row_sha256;
-        const oracle = h("code", {});
-        oracle.textContent = row.oracle_id;
-        return h("li", {class: "tam-result"},
-          name,
-          h("p", {}, copy(...roles.get(row.primary_role)), " · ",
-            copy(`Preliminary single-model opinion: ${row.score_0_100}/100`,
-              `Vorläufige Einzelmodell-Einschätzung: ${row.score_0_100}/100`)),
-          reason,
-          h("details", {}, h("summary", {}, copy("Evidence in this file", "Belege laut Datei")),
-            h("p", {}, copy("The file marks the factual Oracle check PASS. The Studio did not verify it or the score. Table performance was not measured.",
-              "Die Datei markiert die fachliche Oracle-Prüfung als bestanden. Das Studio hat weder die Prüfung noch die Punktzahl verifiziert. Tischleistung wurde nicht gemessen.")),
-            h("p", {}, "Oracle ID: ", oracle),
-            h("p", {}, copy("Original row SHA-256 (file metadata): ", "SHA-256 der Originalzeile (Dateiangabe): "), digest)));
+        const button = h("button", {type: "button", class: "small",
+          "aria-label": copy(`Compare ${compareName(row)}`, `${compareName(row)} vergleichen`),
+          onclick: () => toggleCompare(row)}, copy("Compare", "Vergleichen"));
+        visibleControls.set(row.oracle_id, button);
+        return h("li", {class: "tam-result"}, ...renderDetails(row, "strong"), button);
       }));
+      syncCompareControls();
       const evidence = copy(`${loaded.date} · not calibrated`, `${loaded.date} · nicht kalibriert`);
-      const shown = query ? copy("Exact local match", "Exakter lokaler Treffer") : count === 1
-        ? copy(`Loaded ${total} local card judgments`, `${total} lokale Kartenchecks geladen`)
-        : copy(`Showing ${start + 1}–${start + rows.length} of ${total} local card judgments`,
-          `Zeige ${start + 1}–${start + rows.length} von ${total} lokalen Kartenchecks`);
-      status.textContent = `${shown} · ${evidence}`;
+      const band = view === "tier" && selectedBand >= 0 ? bands[selectedBand] : null;
+      const bandLabel = band ? `${copy(band[2], band[3])} · ${band[0]}–${band[1]} · `
+        : view === "tier" ? copy("Off the v0.3R6 scale · ", "Außerhalb der v0.3R6-Skala · ") : "";
+      const shown = invalid
+        ? copy("Enter an exact lower-case Oracle ID.", "Gib eine exakte, kleingeschriebene Oracle-ID ein.")
+        : !rows.length ? (query
+          ? copy("No local review for this exact Oracle ID.", "Kein lokaler Check für diese exakte Oracle-ID.")
+          : copy("No imported reviews match these filters.", "Keine importierten Checks passen zu diesen Filtern."))
+        : query ? copy("Exact local match", "Exakter lokaler Treffer") : count === 1
+          ? (view === "search" && matches.length === loaded.rows.length
+            ? copy(`Loaded ${matches.length} local card judgments`, `${matches.length} lokale Kartenchecks geladen`)
+            : copy(`${matches.length} matching imported reviews`, `${matches.length} passende importierte Checks`))
+          : copy(`Showing ${start + 1}–${start + rows.length} of ${matches.length} local card judgments`,
+            `Zeige ${start + 1}–${start + rows.length} von ${matches.length} lokalen Kartenchecks`);
+      status.textContent = `${bandLabel}${shown} · ${evidence}`;
     }
 
     async function load(files) {
@@ -482,9 +648,17 @@ const StudioTamProvisional = (() => {
       }
       try {
         loaded = parse(text);
-        lookupRow.hidden = false;
-        pageChoice.replaceChildren(...Array.from({length: pageCount()}, (_, index) =>
-          h("option", {value: String(index + 1)}, String(index + 1))));
+        localById = new Map(loaded.rows.map(row => [row.oracle_id, row]));
+        bandRows = Array.from({length: bands.length + 1}, () => []);
+        for (const row of loaded.rows) {
+          nameCounts.set(row.name, (nameCounts.get(row.name) ?? 0) + 1);
+          bandRows[bandIndex(row.score_0_100) + 1].push(row);
+        }
+        selectedBand = bandRows.findIndex((rows, index) => index > 0 && rows.length) - 1;
+        if (selectedBand < 0) selectedBand = -1;
+        renderBands();
+        drawComparison();
+        views.hidden = filters.hidden = lookupRow.hidden = comparison.hidden = false;
         draw();
       } catch (error) {
         reset();
@@ -706,7 +880,7 @@ const StudioTamAbilities = (() => {
       for (const [view, body, text] of [
         ["abilities", abilities, copy("Ability search", "Fähigkeitssuche")],
         ["discovery", discovery.panel, copy("Card discovery", "Kartensuche")],
-        ...(provisional ? [["provisional", provisional.panel, copy("Local reviews", "Lokale Checks")]] : []),
+        ...(provisional ? [["provisional", provisional.panel, copy("Local ratings", "Lokale Bewertungen")]] : []),
       ]) {
         const tab = h("button", {type: "button", class: "small", role: "tab",
           id: "tam-view-" + view, "aria-controls": "tam-panel-" + view,
