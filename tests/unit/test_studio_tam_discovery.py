@@ -96,7 +96,12 @@ def _guide(oid: str, name: str, *, link: str = "https://example.invalid/guide#fi
 
 def test_groups_and_printed_land_facts(db):
     land = _card(
-        db, 2, "Harbour", "Land", "Harbour enters tapped unless you control an Island.", mana="WUC"
+        db,
+        2,
+        "Harbour",
+        "Land",
+        "Harbour enters tapped unless you control an Island.\n{T}: Add {W} or {U}.",
+        mana="WUC",
     )
     walker = _card(db, 3, "Idea", "Planeswalker — Idea", "+1: Draw a card.")
     support = _card(db, 4, "Thrive", "Sorcery", "Proliferate.")
@@ -111,7 +116,9 @@ def test_groups_and_printed_land_facts(db):
     assert row["produced_colors"] == ["W", "U"]
     assert "oracle_text" not in row
     detail = _query(db, SCOPE, oracle_id=land)
-    assert detail["oracle_text"] == "Harbour enters tapped unless you control an Island."
+    assert detail["oracle_text"] == (
+        "Harbour enters tapped unless you control an Island.\n{T}: Add {W} or {U}."
+    )
     assert detail["catalog_date"] == DATE
 
 

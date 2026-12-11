@@ -91,13 +91,18 @@ const StudioTamDecision = (() => {
         Number.isSafeInteger(cov[k]) && cov[k] >= 0) &&
       cov.in_finder_pack <= cov.recommended_cards &&
       cov.recommended_cards <= cov.recommended_rows &&
+      Number.isSafeInteger(cov.resolved_identities) && cov.resolved_identities >= 0 &&
+      Number.isSafeInteger(cov.unresolved_names) && cov.unresolved_names >= 0 &&
+      Number.isSafeInteger(cov.pack_size) && cov.pack_size >= cov.in_finder_pack &&
       cov.table_evidence === "four_player" && day(cov.retrieved_at)
       ? cov : null;
     return {id: item.oracle_id, name: item.name, ownership,
       castPurpose: purpose(dec.cast_planeswalkers),
       activationPurpose: purpose(dec.tam_activation),
-      walkerFunctions: arr(dec.walker_functions).filter(v => typeof v === "string"),
+      walkerFunctions: arr(dec.walker_functions).filter(v => v && typeof v === "object" &&
+        typeof v.function === "string" && ["guide", "job"].includes(v.evidence)),
       subtypes: arr(dec.planeswalker_subtypes).filter(v => typeof v === "string" && v),
+      subtypesAlternative: dec.planeswalker_subtypes_alternative === true,
       guideCoverage: coverage,
       oracle: item.oracle_text, date: day(item.catalog_date),
       header: [text(item.type_line), text(item.mana_cost)].filter(Boolean).join(" · "),
@@ -163,8 +168,8 @@ const StudioTamDecision = (() => {
           `Planeswalker subtypes on this hypothetical board (each once, no guarantee): ${boardSubtypes.join(" · ")}`,
           `Planeswalker-Subtypen auf diesem hypothetischen Board (jeder einmal, keine Garantie): ${boardSubtypes.join(" · ")}`)) : null,
         coverage ? h("p", {class: "tam-dc-sub"}, copy(
-          `Guide evidence: ${coverage.recommended_rows} recommendations on ${coverage.recommended_cards} cards, ${coverage.in_finder_pack} in the Finder pack. Four-player-table evidence, not large-pod suitability.`,
-          `Guide-Evidenz: ${coverage.recommended_rows} Empfehlungen auf ${coverage.recommended_cards} Karten, ${coverage.in_finder_pack} im Finder-Pack. Evidenz vom 4er-Tisch, keine Großrunden-Tauglichkeit.`)) : null, h("div", {class: "tam-dc-grid"}, ...snapshots.map(card => {
+          `Guide evidence (snapshot ${coverage.retrieved_at}): ${coverage.recommended_rows} positive guide statements on ${coverage.recommended_cards} raw names (${coverage.resolved_identities} resolved identities, ${coverage.unresolved_names} unknown); ${coverage.in_finder_pack}/${coverage.pack_size} packaged starter cards. Guides for a standard four-player context; no measured 6–8-seat suitability.`,
+          `Guide-Evidenz (Stand ${coverage.retrieved_at}): ${coverage.recommended_rows} positive Guide-Aussagen zu ${coverage.recommended_cards} Roh-Namen (${coverage.resolved_identities} aufgelöste Identitäten, ${coverage.unresolved_names} unbekannt); ${coverage.in_finder_pack}/${coverage.pack_size} Starter-Karten im Pack. Guides für den üblichen 4-Spieler-Kontext; keine gemessene Tauglichkeit für 6–8 Sitze.`)) : null, h("div", {class: "tam-dc-grid"}, ...snapshots.map(card => {
           if (!nodes.has(card)) nodes.set(card, renderCard(card));
           return nodes.get(card);
         }))].filter(Boolean));
@@ -238,9 +243,10 @@ const StudioTamDecision = (() => {
           purposeText(card.activationPurpose)),
         card.walkerFunctions.length ? h("p", {class: "tam-dc-sub"},
           copy("Walker function / protection / recovery: ", "Walker-Funktion / Schutz / Recovery: "),
-          card.walkerFunctions.map(fn => copy(...(walkerFunctionLabels[fn] || [fn, fn]))).join(" · ")) : null,
+          card.walkerFunctions.map(fn => `${copy(...(walkerFunctionLabels[fn.function] || [fn.function, fn.function]))} (${fn.evidence === "guide" ? copy("guide-described", "laut Guide") : copy("mechanical job", "mechanische Aufgabe")})`).join(" · ")) : null,
         card.subtypes.length ? h("p", {class: "tam-dc-sub"},
-          copy("Planeswalker subtypes: ", "Planeswalker-Subtypen: "), card.subtypes.join(" · ")) : null,
+          copy("Planeswalker subtypes: ", "Planeswalker-Subtypen: "), card.subtypes.join(" · "),
+          card.subtypesAlternative ? copy(" (face-dependent)", " (seitenabhängig)") : "") : null,
         guide ? h("section", {class: "tam-dc-guide"},
           h("strong", {}, copy("Guide recommendation", "Guide-Empfehlung")),
           h("p", {}, labels(guide.recommendation.roles), " · ", copy(guide.recommendation.en, guide.recommendation.de)),

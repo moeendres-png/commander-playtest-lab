@@ -448,9 +448,9 @@ test("decision rows split mana purposes, dedupe subtypes, label guide evidence",
   const decision = {
     cast_planeswalkers: {status: "cast_only", colors: ["W", "U"]},
     tam_activation: {status: "not_for_activation", colors: []},
-    walker_functions: ["protection", "team_combat"],
+    walker_functions: [{function: "protection", evidence: "guide"}, {function: "team_combat", evidence: "job"}],
     planeswalker_subtypes: ["Chandra"],
-    guide_coverage: {recommended_rows: 183, recommended_cards: 105, in_finder_pack: 25, retrieved_at: "2026-12-11", table_evidence: "four_player"},
+    guide_coverage: {recommended_rows: 183, recommended_cards: 105, resolved_identities: 104, unresolved_names: 1, in_finder_pack: 25, pack_size: 32, retrieved_at: "2026-12-11", table_evidence: "four_player"},
   };
   t.add(fixture(1, {decision}));
   t.add(fixture(2, {decision: {...decision, planeswalker_subtypes: ["Chandra", "Tam"],
@@ -461,9 +461,9 @@ test("decision rows split mana purposes, dedupe subtypes, label guide evidence",
   assert.match(body, /Tam’s WUBRG activation:\s+cannot pay the activation/);
   assert.match(body, /Casting planeswalkers:\s+unknown/);
   assert.match(body, /Tam’s WUBRG activation:\s+conditional · R/);
-  assert.match(body, /Walker function \/ protection \/ recovery:\s+Protection · Restricts attacks/);
+  assert.match(body, /Walker function \/ protection \/ recovery:\s+Protection \(guide-described\) · Restricts attacks against your walkers \(mechanical job\)/);
   assert.match(body, /hypothetical board \(each once, no guarantee\): Chandra · Tam/);
-  assert.match(body, /183 recommendations on 105 cards, 25 in the Finder pack\. Four-player-table evidence, not large-pod suitability\./);
+  assert.match(body, /183 positive guide statements on 105 raw names \(104 resolved identities, 1 unknown\); 25\/32 packaged starter cards\. Guides for a standard four-player context; no measured 6–8-seat suitability\./);
   assert.doesNotMatch(body, /win rate|guaranteed/i);
 });
 
