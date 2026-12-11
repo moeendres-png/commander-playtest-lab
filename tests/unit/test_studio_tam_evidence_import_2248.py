@@ -621,3 +621,104 @@ def test_guide_oracle_id_bound_to_two_cards_fails(tmp_path: Path) -> None:
             import_tam_evidence_datasets(store, folder)
     finally:
         store.close()
+
+
+def _seed_full_catalog(store: StudioStore) -> None:
+    source_id = store.register_source(
+        data_class=DataClass.ORIGINAL_SOURCE, title="catalog", sha256="9" * 64
+    )
+    rows = [
+        (TAM, TAM_COMMANDER_NAME),
+        (WALKER, "Synthetic Walker"),
+        (str(UUID(int=103)), "Forest"),
+        (str(UUID(int=104)), "Fire // Ice"),
+    ] + [(str(UUID(int=1000 + i)), f"Filler Card {i}") for i in range(1000)]
+    with store.connection as db:
+        db.executemany(
+            "INSERT INTO scryfall_card(oracle_id, scryfall_id, name, front_name, layout, "
+            "type_line, oracle_text, color_identity, commander_legality, keywords, "
+            "produced_mana, source_id) VALUES (?, ?, ?, ?, 'normal', 'Card', '', '', "
+            "'legal', '[]', '[]', ?)",
+            [(oid, oid, name, name.split(" // ")[0], source_id) for oid, name in rows],
+        )
+
+
+def test_singleton_spelling_variants_do_not_bypass_validation(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        _seed_full_catalog(store)
+        folder = _dataset(tmp_path / "data")
+        payload = json.loads((folder / "tam_archidekt_decks_1.json").read_text())
+        # Front-face + full-name spellings of one card, plus a case variant:
+        # aggregated by Oracle identity this is a singleton violation.
+        payload["decks"] = [
+            {
+                "id": 42,
+                "bracket_reported": 3,
+                "valid_100": True,
+                "valid": True,
+                "commander_category_cards": [TAM_COMMANDER_NAME],
+                "not_legal_commander_archidekt": [],
+                "cards": [
+                    {"name": TAM_COMMANDER_NAME, "quantity": 1},
+                    {"name": "Fire", "quantity": 1},
+                    {"name": "Fire // Ice", "quantity": 1},
+                    {"name": "Synthetic Walker", "quantity": 1},
+                    {"name": "synthetic walker", "quantity": 1},
+                    {"name": "Forest", "quantity": 95},
+                ],
+            }
+        ]
+        _write(folder, "tam_archidekt_decks_1.json", payload)
+        result = import_tam_evidence_datasets(store, folder)
+        assert result["archidekt"]["valid_unique"] == 0
+    finally:
+        store.close()
+
+
+def test_guide_false_oracle_id_rejected_against_catalog(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        _seed_full_catalog(store)
+        folder = _dataset(tmp_path / "data")
+        payload = json.loads((folder / "tam_guide_evidence_1.json").read_text())
+        # Syntactically valid UUID, but not this card's catalog identity.
+        payload["recommendations"][0]["oracle_id"] = str(UUID(int=999999))
+        _write(folder, "tam_guide_evidence_1.json", payload)
+        with pytest.raises(ValueError, match="not attested by the local catalog"):
+            import_tam_evidence_datasets(store, folder)
+    finally:
+        store.close()
+
+
+def test_identical_curated_and_tournament_list_keeps_both_attributions(
+    tmp_path: Path,
+) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        folder = _dataset(tmp_path / "data")
+        payload = json.loads((folder / "tam_curated_references.json").read_text())
+        curated = payload["curated_references"][0]
+        tournament_deck = {
+            "id": "topdeck-same-list",
+            "complete": True,
+            "commander": TAM_COMMANDER_NAME,
+            "cards": [
+                {"name": TAM_COMMANDER_NAME, "quantity": 1},
+                *curated["cards"],
+            ],
+        }
+        payload["topdeck_tournament_decks"] = {"tam_tournament_decks": [tournament_deck]}
+        _write(folder, "tam_curated_references.json", payload)
+        result = import_tam_evidence_datasets(store, folder)
+        cohorts = result["cohorts"]
+        assert cohorts["tam:topdeck_tournament"]["decks"] == 1
+        assert any(
+            cohort.startswith("tam:curated_bracket:") and entry["decks"] >= 1
+            for cohort, entry in cohorts.items()
+        )
+        lineage = result["curated"]["duplicate_lineage"]
+        assert lineage and lineage[0]["tournament"] is True
+        assert len(lineage[0]["sources"]) == 2
+    finally:
+        store.close()

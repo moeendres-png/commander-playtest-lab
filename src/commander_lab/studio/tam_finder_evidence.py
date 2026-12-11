@@ -360,7 +360,8 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
         "o.source_id, s.sha256, o.card_id, c.oracle_id, c.oracle_name "
         "FROM observation o LEFT JOIN card c USING (card_id) JOIN source s ON s.source_id = o.source_id "
         "JOIN commander_binding b ON b.kind = 'observation_cohort' AND b.key = o.cohort "
-        "WHERE b.commander_name = ? AND o.card_name = ? AND o.metric = 'inclusion_pct' "
+        "WHERE b.commander_name = ? AND o.metric = 'inclusion_pct' "
+        "AND (o.oracle_id = ? OR (o.oracle_id IS NULL AND o.card_name = ?)) "
         "AND o.data_class = ? AND (o.cohort GLOB 'tam:edhrec_view:*' "
         "OR o.cohort GLOB 'tam:edhrec_bracket:*' OR o.cohort = 'tam:edhrec_overall' "
         "OR o.cohort GLOB 'tam:archidekt_bracket:*' "
@@ -369,7 +370,7 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
         "AND NOT EXISTS (SELECT 1 FROM commander_binding other WHERE other.kind = b.kind "
         "AND other.key = b.key AND other.commander_name != b.commander_name) "
         "ORDER BY o.cohort, o.source_id, o.observation_id LIMIT ?",
-        (TAM_COMMANDER_NAME, name, OBSERVED_THEME_DATA_CLASS, _MAX_EVIDENCE_ROWS + 1),
+        (TAM_COMMANDER_NAME, oracle_id, name, OBSERVED_THEME_DATA_CLASS, _MAX_EVIDENCE_ROWS + 1),
     ).fetchall()
     result: list[Inclusion] = []
     for row in rows[:_MAX_EVIDENCE_ROWS]:
