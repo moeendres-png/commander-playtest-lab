@@ -627,6 +627,54 @@ def test_guides_sort_suppresses_only_equivalent_conflicting_citation(
             assert recommendation["recommendation"] is not None
 
 
+def test_evidence_first_order_is_global_before_pagination(db, monkeypatch):
+    weak = _card(db, 2, "A weak evidence", "Planeswalker", "+1: Draw a card.")
+    strong = _card(db, 3, "Z strong evidence", "Planeswalker", "+1: Draw a card.")
+    for n in range(10, 30):
+        _card(db, n, f"Alphabetical card {n}", "Planeswalker", "+1: Draw a card.")
+    cohort = "tam:edhrec_bracket:4"
+    db.execute(
+        "INSERT INTO commander_binding VALUES ('observation_cohort', ?, ?, 'synthetic')",
+        (cohort, TAM_COMMANDER_NAME),
+    )
+    for name, oid, numerator in [
+        ("A weak evidence", weak, 2),
+        ("Z strong evidence", strong, 199),
+    ]:
+        db.execute(
+            "INSERT INTO observation(card_name, metric, cohort, numerator, denominator, "
+            "data_class, snapshot, source_id, oracle_id) "
+            "VALUES (?, 'inclusion_pct', ?, ?, 209, ?, ?, ?, ?)",
+            (name, cohort, numerator, OBSERVED_THEME_DATA_CLASS, DATE, SOURCE, oid),
+        )
+    before = db.total_changes
+    default = _query(db, SCOPE)
+    page_one = _query(db, SCOPE, sort="evidence_first")
+    page_two = _query(db, SCOPE, sort="evidence_first", offset=20)
+
+    assert default["rows"][0]["oracle_id"] == weak
+    assert page_one["evidence_order"] == "evidence_first"
+    assert page_one["rows"][0]["oracle_id"] == strong
+    assert page_one["rows"][0]["evidence"]["winning_bracket"] == 4
+    assert page_one["rows"][0]["evidence"]["winning_source"] == "edhrec"
+    assert any(
+        row["selected"] and row["n"] == 199 and row["total"] == 209
+        for row in page_one["rows"][0]["evidence"]["cohorts"]
+    )
+    # Weak recorded evidence still outranks unknown evidence on page one.
+    assert page_one["rows"][1]["oracle_id"] == weak
+    assert len(page_two["rows"]) == 2
+    assert page_one["next_offset"] == 20
+    assert page_two["next_offset"] is None
+    assert db.total_changes == before
+
+    # The scan cap bounds the checked subset and is reported, never hidden.
+    monkeypatch.setattr(discovery, "SCAN_LIMIT", 3)
+    limited = _query(db, SCOPE, sort="evidence_first")
+    assert limited["limited"] is True
+    assert len(limited["rows"]) == 3
+
+
 def test_guide_preference_never_infers_brackets_or_promotes_a_listing(db):
     earlier = _card(db, 2, "A standard alternative", "Land", "{T}: Add {C}.")
     listed = _card(db, 3, "Exotic Orchard", "Land", "{T}: Add one mana of any color.")

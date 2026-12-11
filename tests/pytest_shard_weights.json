@@ -489,6 +489,8 @@
   "tests/unit/test_table_options_and_loss_1905_1925.py": 0.3,
   "tests/unit/test_tactical_instant_timing_capability.py": 0.1,
   "tests/unit/test_tam_decision_projection_2260.py": 0.4,
+  "tests/unit/test_tam_evidence_order_2254.py": 1.0,
+  "tests/unit/test_tam_payability_2278.py": 0.2,
   "tests/unit/test_tap_cost_reserve_920.py": 0.1,
   "tests/unit/test_tap_cost_untapped_920.py": 0.1,
   "tests/unit/test_tap_x_tokens_920.py": 0.1,
