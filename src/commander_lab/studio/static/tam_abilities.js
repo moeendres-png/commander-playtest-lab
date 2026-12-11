@@ -385,7 +385,7 @@ const StudioTamProvisional = (() => {
       comparisonTitle, comparisonStatus, comparisonCards);
     const clear = h("button", {type: "button", class: "small", hidden: true,
       onclick: () => { reset(); if (recheck()) field.focus(); }},
-    copy("Clear local review", "Lokale Prüfung entfernen"));
+    copy("Clear active review", "Aktiven Check entfernen"));
     const remember = h("button", {id: "tam-provisional-remember", type: "button", class: "small",
       hidden: true, disabled: true, onclick: rememberSnapshot},
       copy("Save loaded file locally (replace saved copy)", "Geladene Datei lokal speichern (gespeicherte Kopie ersetzen)"));
@@ -662,7 +662,9 @@ const StudioTamProvisional = (() => {
       if (!recheck() || loadedText === null) return;
       try {
         storage().setItem(snapshotKey, loadedText);
-        storageStatus.textContent = copy("Saved a local browser copy.", "Lokale Browserkopie gespeichert.");
+        storageStatus.textContent = copy(
+          `Saved a local browser copy: ${loaded.rows.length} reviews · ${loaded.date}.`,
+          `Lokale Browserkopie gespeichert: ${loaded.rows.length} Checks · ${loaded.date}.`);
       } catch {
         storageStatus.textContent = copy("Could not save the local review. Keep the original file.",
           "Der lokale Check konnte nicht gespeichert werden. Behalte die Originaldatei.");
@@ -697,7 +699,9 @@ const StudioTamProvisional = (() => {
       reset();
       if (!recheck()) return;
       showReview(item, text);
-      storageStatus.textContent = copy("Restored the saved local review.", "Gespeicherten lokalen Check geladen.");
+      storageStatus.textContent = copy(
+        `Restored the saved local review: ${loaded.rows.length} reviews · ${loaded.date}.`,
+        `Gespeicherten lokalen Check geladen: ${loaded.rows.length} Checks · ${loaded.date}.`);
     }
 
     function forgetSnapshot() {
