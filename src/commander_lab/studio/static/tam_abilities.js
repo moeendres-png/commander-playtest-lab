@@ -238,7 +238,13 @@ const StudioTamDecision = (() => {
 
 // Optional local Tam Finder view. No uploads, persistence, sorting scores or draft actions.
 const StudioTamProvisional = (() => {
-  const maxBytes = 256 * 1024;
+  // Both caps apply: 1,653 UTF-8 rows with maximally long three-byte names/notes
+  // need about 5.54 MiB with ordinary two-space indentation. Round up to 6 MiB;
+  // the independent row cap also bounds lookup and the page picker.
+  const maxMiB = 6;
+  const maxBytes = maxMiB * 1024 * 1024;
+  const maxRows = 2000;
+  const pageSize = 12;
   const schema = "TAM_PROVISIONAL_CARD_REVIEW_V1";
   const commander = "Tam, the Possibility";
   const rootFields = ["schema", "commander", "date", "calibration", "table_measurement", "rows"];
@@ -286,6 +292,7 @@ const StudioTamProvisional = (() => {
         if (names.has(key)) throw formatError();
         names.add(key);
       }
+      if (stack.length > 3) throw formatError();  // Root, rows array, row; no nested values.
       prior = part;
     }
   }
@@ -293,10 +300,10 @@ const StudioTamProvisional = (() => {
   function parse(text) {
     if (typeof text !== "string" || text.length > maxBytes) throw formatError();
     const item = JSON.parse(text);
-    uniqueObjectKeys(text);
     if (!isFields(item, rootFields) || item.schema !== schema || item.commander !== commander ||
       !calendarDay(item.date) || item.calibration !== "NOT_ESTABLISHED" || item.table_measurement !== "UNMEASURED" ||
-      !Array.isArray(item.rows) || item.rows.length < 1 || item.rows.length > 128) throw formatError();
+      !Array.isArray(item.rows) || item.rows.length < 1) throw formatError();
+    if (item.rows.length > maxRows) throw new Error("TOO_MANY_LOCAL_TAM_REVIEWS");
     const ids = new Set(), hashes = new Set();
     for (const row of item.rows) {
       if (!isFields(row, rowFields) || !canonicalId(row.oracle_id) ||
@@ -310,6 +317,7 @@ const StudioTamProvisional = (() => {
       ids.add(row.oracle_id);
       hashes.add(row.original_row_sha256);
     }
+    uniqueObjectKeys(text);
     return item;
   }
 
@@ -334,7 +342,17 @@ const StudioTamProvisional = (() => {
       onclick: () => { reset(); if (recheck()) field.focus(); }},
     copy("Clear local review", "Lokale Prüfung entfernen"));
     const status = h("p", {class: "tam-result-status", role: "status", "aria-live": "polite", "aria-atomic": "true"});
-    const cards = h("ul", {class: "tam-result-list", "aria-label": copy("Local Tam card judgments", "Lokale Tam-Kartenchecks")});
+    const cards = h("ul", {id: "tam-provisional-results", class: "tam-result-list",
+      "aria-label": copy("Local Tam card judgments", "Lokale Tam-Kartenchecks")});
+    const pageChoice = h("select", {id: "tam-provisional-page", "aria-controls": cards.id,
+      onchange: () => goToPage(Number(pageChoice.value) - 1)});
+    // aria-disabled keeps keyboard focus stable when reaching the first/last page.
+    const previous = h("button", {type: "button", class: "small", "aria-controls": cards.id,
+      onclick: () => goToPage(page - 1)}, copy("Previous", "Zurück"));
+    const next = h("button", {type: "button", class: "small", "aria-controls": cards.id,
+      onclick: () => goToPage(page + 1)}, copy("Next", "Weiter"));
+    const pages = h("nav", {class: "actions", hidden: true, "aria-label": copy("Local review pages", "Seiten der lokalen Checks")},
+      previous, h("label", {for: "tam-provisional-page"}, copy("Page", "Seite")), pageChoice, next);
     const panel = h("section", {class: "tam-provisional", hidden: true},
       h("p", {id: "tam-provisional-explainer", class: "note"}, copy(
         "Choose a Tam review file on this device. The Studio reads it locally and checks its format only; it does not authenticate the file or verify scores. No calibration or performance at six or eight seats is claimed. Nothing is uploaded or saved. Leaving this view clears the file.",
@@ -342,15 +360,28 @@ const StudioTamProvisional = (() => {
       )),
       h("div", {class: "actions"},
         h("label", {for: "tam-provisional-file"}, copy("Choose local JSON", "Lokale JSON-Datei wählen")), field, clear),
-      lookupRow, status, cards);
+      lookupRow, status, pages, cards);
 
-    let bound = null, ticket = 0, loaded = null;
+    let bound = null, ticket = 0, loaded = null, page = 0;
+    function pageCount() { return Math.ceil(loaded.rows.length / pageSize); }
+    function goToPage(index) {
+      if (!recheck() || !loaded || lookup.value) return;
+      if (Number.isInteger(index) && index >= 0 && index < pageCount() && index !== page) {
+        page = index;
+        draw();
+      } else {
+        pageChoice.value = String(page + 1);
+      }
+    }
     function reset() {
       ticket++;
       field.value = "";
       lookup.value = "";
       lookupRow.hidden = true;
       loaded = null;
+      page = 0;
+      pages.hidden = true;
+      pageChoice.replaceChildren();
       clear.hidden = true;
       status.textContent = "";
       cards.replaceChildren();
@@ -361,7 +392,8 @@ const StudioTamProvisional = (() => {
       const changed = bound !== current;
       const focused = panel.ownerDocument?.activeElement;
       if (visible && focused && ((current === null && focused === field) ||
-        (changed && (focused === clear || lookupRow.contains(focused) || cards.contains(focused))))) {
+        (changed && (focused === clear || lookupRow.contains(focused) || pages.contains(focused) ||
+          cards.contains(focused))))) {
         // Restore focus before hiding a control or disabling the native file chooser blurs it.
         refocus();
       }
@@ -376,12 +408,20 @@ const StudioTamProvisional = (() => {
 
     function draw() {
       const query = lookup.value;
+      const total = loaded.rows.length, count = pageCount(), start = page * pageSize;
+      pages.hidden = Boolean(query) || count === 1;
+      if (!pages.hidden) {
+        pageChoice.value = String(page + 1);
+        previous.setAttribute("aria-disabled", String(page === 0));
+        next.setAttribute("aria-disabled", String(page + 1 === count));
+      }
       if (query && !canonicalId(query)) {
         cards.replaceChildren();
         status.textContent = copy("Enter an exact lower-case Oracle ID.", "Gib eine exakte, kleingeschriebene Oracle-ID ein.");
         return;
       }
-      const rows = query ? loaded.rows.filter(row => row.oracle_id === query) : loaded.rows;
+      const match = query ? loaded.rows.find(row => row.oracle_id === query) : null;
+      const rows = query ? (match ? [match] : []) : loaded.rows.slice(start, start + pageSize);
       if (!rows.length) {
         cards.replaceChildren();
         status.textContent = copy("No local review for this exact Oracle ID.", "Kein lokaler Check für diese exakte Oracle-ID.");
@@ -408,10 +448,12 @@ const StudioTamProvisional = (() => {
             h("p", {}, "Oracle ID: ", oracle),
             h("p", {}, copy("Original row SHA-256 (file metadata): ", "SHA-256 der Originalzeile (Dateiangabe): "), digest)));
       }));
-      status.textContent = query ? copy(`Exact local match · ${loaded.date} · not calibrated`,
-        `Exakter lokaler Treffer · ${loaded.date} · nicht kalibriert`)
-        : copy(`Loaded ${rows.length} local card judgments · ${loaded.date} · not calibrated`,
-          `${rows.length} lokale Kartenchecks geladen · ${loaded.date} · nicht kalibriert`);
+      const evidence = copy(`${loaded.date} · not calibrated`, `${loaded.date} · nicht kalibriert`);
+      const shown = query ? copy("Exact local match", "Exakter lokaler Treffer") : count === 1
+        ? copy(`Loaded ${total} local card judgments`, `${total} lokale Kartenchecks geladen`)
+        : copy(`Showing ${start + 1}–${start + rows.length} of ${total} local card judgments`,
+          `Zeige ${start + 1}–${start + rows.length} von ${total} lokalen Kartenchecks`);
+      status.textContent = `${shown} · ${evidence}`;
     }
 
     async function load(files) {
@@ -421,7 +463,7 @@ const StudioTamProvisional = (() => {
       if (!recheck() || !picked) return;
       const serial = ticket, scopeAtStart = bound;
       const stillCurrent = () => recheck() && serial === ticket && scopeAtStart === bound;
-      const large = copy("File too large (maximum 256 KiB).", "Datei zu groß (höchstens 256 KiB).");
+      const large = copy(`File too large (maximum ${maxMiB} MiB).`, `Datei zu groß (höchstens ${maxMiB} MiB).`);
       if (picked.size > maxBytes) { status.textContent = large; return; }
       clear.hidden = false;
       status.textContent = copy("Reading local file…", "Lokale Datei wird gelesen…");
@@ -441,11 +483,15 @@ const StudioTamProvisional = (() => {
       try {
         loaded = parse(text);
         lookupRow.hidden = false;
+        pageChoice.replaceChildren(...Array.from({length: pageCount()}, (_, index) =>
+          h("option", {value: String(index + 1)}, String(index + 1))));
         draw();
-      } catch {
+      } catch (error) {
         reset();
-        status.textContent = copy("This file is not the supported Tam review format.",
-          "Diese Datei entspricht nicht dem unterstützten Tam-Prüfformat.");
+        status.textContent = error?.message === "TOO_MANY_LOCAL_TAM_REVIEWS"
+          ? copy(`Too many reviews (maximum ${maxRows}).`, `Zu viele Checks (höchstens ${maxRows}).`)
+          : copy("This file is not the supported Tam review format.",
+            "Diese Datei entspricht nicht dem unterstützten Tam-Prüfformat.");
       }
     }
 
