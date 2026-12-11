@@ -130,6 +130,35 @@ async function staleAndDisconnected(page, server) {
     { decision_id: "first-window", selected_option_ids: ["first"], ordering: [], start: 0 },
   ]);
 
+  // The new question after the stale 422 is navigable, and keys on the
+  // passive panel destination still send nothing.
+  await decision(page).focus();
+  await page.keyboard.press("Space");
+  assert.equal(await active(loc(page, "human-decision")), true);
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Enter");
+  assert.equal(server.posts.length, 1, "keys after the stale 422 never answer the new question");
+
+  // A single failed poll (below the connection-lost banner threshold)
+  // already retires the question as possibly stale, then recovers.
+  await decision(page).focus();
+  let failuresLeft = 1;
+  const failOnce = route => failuresLeft-- > 0
+    && new URL(route.request().url()).searchParams.has("since")
+    ? route.fulfill({ status: 503, body: "Synthetic one failed poll" })
+    : route.continue();
+  await page.route("**/api/play/**", failOnce);
+  await context(page).filter({ hasText: "Connection interrupted · last received frame" }).waitFor();
+  assert.equal(await decision(page).isVisible(), false, "first failed poll hides the stale jump");
+  assert.equal(await prompt(page).isVisible(), false, "first failed poll hides the stale prompt");
+  assert.equal(await active(context(page)), true, "focus retires to the stale-frame status");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Space");
+  assert.equal(server.posts.length, 1, "keys on the interrupted status do not act");
+  await decision(page).waitFor();
+  assert.match(await prompt(page).textContent(), /next counter/, "recovery restores the current question");
+  await page.unroute("**/api/play/**", failOnce);
+
   await decision(page).focus();
   let disconnect = true;
   await page.route("**/api/play/**", route => disconnect && new URL(route.request().url()).searchParams.has("since")
@@ -145,16 +174,26 @@ async function staleAndDisconnected(page, server) {
   await loc(page, "conn-status").getByRole("button", { name: "Reconnect", exact: true }).click();
   await decision(page).waitFor();
   assert.match(await prompt(page).textContent(), /next counter/);
+  await decision(page).focus();
   await page.setViewportSize({ width: 1100, height: 800 });
   assert.equal(await loc(page, "play-live-command").isVisible(), false);
   assert.equal(await loc(page, "human-decision").isVisible(), true);
+  assert.equal(await active(loc(page, "human-decision")), true,
+    "narrow resize retires jump focus to the visible decision panel, not <body>");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Enter");
+  assert.equal(server.posts.length, 1, "keys after the narrow resize do not act");
   await page.setViewportSize({ width: 1920, height: 1080 });
   await decision(page).waitFor();
+  await decision(page).focus();
   await page.route("**/api/play/**", route => new URL(route.request().url()).searchParams.has("since")
     ? route.fulfill({ status: 404, body: "Synthetic deleted game" })
     : route.continue());
   await loc(page, "toast").filter({ hasText: "The game no longer exists (deleted)." }).waitFor();
   assert.equal(await loc(page, "play-live-command").isVisible(), false, "do not show a live question after deletion");
+  assert.equal(await active(loc(page, "game-select")), true,
+    "deletion retires jump focus to the game list, not <body>");
+  assert.equal(server.posts.length, 1, "deletion sends no answer");
 }
 
 (async () => {

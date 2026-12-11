@@ -3627,9 +3627,16 @@ function renderPlayLiveCommand() {
   const prompt = $("play-live-prompt");
   const decisionBtn = $("play-jump-decision");
   const stackBtn = $("play-jump-stack");
-  const visible = Boolean($("game")?.classList.contains("fixed-overview")) && state.running;
+  // The strip exists only where partie.css shows it; below that viewport the
+  // buttons are display:none, so they must not keep keyboard focus either.
+  const desktop = typeof window === "undefined" || !window.matchMedia
+    || window.matchMedia("(min-width: 1200px) and (min-height: 800px)").matches;
+  const visible = desktop && Boolean($("game")?.classList.contains("fixed-overview")) && state.running;
   const lostConnection = state.pollFailures >= POLL_FAILURES_BEFORE_BANNER;
-  const pending = visible && !lostConnection && isAtLiveTail() && !isHumanSpectator()
+  // One failed poll already makes the shown frame possibly stale: the strip
+  // stops presenting its question as current until a poll succeeds again.
+  const staleFrame = state.pollFailures > 0;
+  const pending = visible && !staleFrame && isAtLiveTail() && !isHumanSpectator()
     && !state.ff.on && !state.submitting && panel && !panel.hidden
     && state.pendingDecision?.decision_id === state.pendingDecisionId
     ? state.pendingDecision : null;
@@ -3639,12 +3646,14 @@ function renderPlayLiveCommand() {
   decisionBtn.hidden = !pending;
   stackBtn.hidden = !stackReady;
   bar.classList.toggle("is-awaiting", Boolean(pending));
+  const recorded = state.index < Math.max(0, state.frames.length - 1);
   const label = lostConnection ? "Connection lost · last received frame"
     : state.submitting ? "Sending your answer…"
     : state.ff.on ? "Fast-forward in progress"
     : isHumanSpectator() ? "Spectating"
+    : staleFrame ? "Connection interrupted · last received frame"
     : pending ? `Your decision · ${seatName(pending.seat)} · ${CLASSES[pending.decision_class] || pending.decision_class}`
-    : state.pendingDecision ? "Viewing a recorded frame"
+    : recorded ? "Viewing a recorded frame"
     : "No decision for you · last received frame";
   if (context.textContent !== label) context.textContent = label;
   const text = pending && (typeof StudioPrompts !== "undefined" && StudioPrompts.localizePrompt
@@ -3653,8 +3662,15 @@ function renderPlayLiveCommand() {
   if (prompt.textContent !== text) prompt.textContent = text;
   if (prompt.title !== text) prompt.title = text;
   prompt.hidden = !text;
-  if (visible && ((focus === decisionBtn && !pending) || (focus === stackBtn && !stackReady))) {
-    context.focus({ preventScroll: true });
+  if ((focus === decisionBtn && !pending) || (focus === stackBtn && !stackReady)) {
+    // Retire focus from a jump that just vanished (stale frame, narrow
+    // resize, deleted game) to a visible passive target, never to <body>.
+    const target = visible ? context
+      : state.running && panel && !panel.hidden ? panel : $("game-select");
+    if (target) {
+      if (target === panel) panel.tabIndex = -1;
+      target.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -6701,7 +6717,7 @@ async function start() {
     if (event.target === $("side") || event.target === $("side-body")) closeBoardMenu(false);
     drawBlockLinks();
   }, { capture: true, passive: true });
-  window.addEventListener("resize", () => { closeBoardMenu(false); drawBlockLinks(); if (typeof drawGrudgeLinks === "function") drawGrudgeLinks(); });
+  window.addEventListener("resize", () => { closeBoardMenu(false); drawBlockLinks(); if (typeof drawGrudgeLinks === "function") drawGrudgeLinks(); renderPlayLiveCommand(); });
   if ($("log-search")) {
     $("log-search").addEventListener("input", () => {
       state.logQuery = $("log-search").value || "";
