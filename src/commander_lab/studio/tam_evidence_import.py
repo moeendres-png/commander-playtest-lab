@@ -40,20 +40,46 @@ EVIDENCE_DATA_CLASS = OBSERVED_THEME_DATA_CLASS
 
 
 # One prepared observation row: (cohort, card_name, metric, value, numerator,
-# denominator, url, snapshot, source_key, oracle_id). oracle_id None means
-# resolve by exact name; "" means explicitly unassigned (unresolved identity
-# must never be bound by name); a value binds by Oracle identity only.
+# denominator, url, snapshot, source_key, oracle_id, bracket_reported, role,
+# condition).
+# oracle_id None means resolve by exact name; "" means explicitly unassigned
+# (unresolved identity must never be bound by name); a value binds by Oracle
+# identity only and is stored even when the card is not owned, so a known
+# identity never degrades to unknown. bracket_reported/role carry the guide
+# context through storage instead of dropping it after deduplication.
 _Row = tuple[
-    str, str, str, float | None, int | None, int | None, str | None, str | None, str, str | None
+    str,
+    str,
+    str,
+    float | None,
+    int | None,
+    int | None,
+    str | None,
+    str | None,
+    str,
+    str | None,
+    str | None,
+    str | None,
+    str | None,
 ]
 
 
 def _load(directory: Path, name: str) -> dict[str, object] | None:
+    """None only when the file is absent.
+
+    A present but structurally invalid file raises: treating it as missing
+    would leave the previous import visible as current evidence.
+    """
     path = directory / name
     if not path.is_file():
         return None
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    return raw if isinstance(raw, dict) else None
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ValueError(f"evidence dataset unreadable: {name}") from error
+    if not isinstance(raw, dict):
+        raise ValueError(f"evidence dataset structurally invalid: {name}")
+    return raw
 
 
 def _as_list(value: object) -> list[object]:
@@ -68,6 +94,8 @@ def _signal_rows(
     denominators: set[int] = set()
     written = 0
     skipped = 0
+    if not isinstance(payload.get("rows"), list):
+        raise ValueError(f"signal dataset structurally invalid: {source_key}")
     for row in _as_list(payload.get("rows")):
         if not isinstance(row, dict):
             skipped += 1
@@ -113,6 +141,9 @@ def _signal_rows(
                 snapshot if isinstance(snapshot, str) else None,
                 source_key,
                 None,
+                None,
+                None,
+                None,
             )
         )
         written += 1
@@ -147,7 +178,7 @@ def _validated_deck_cards(
     *,
     expected_total: int,
     commander_in_cards: bool,
-    catalog: dict[str, tuple[str, str]] | None = None,
+    catalog: dict[str, tuple[str, str, str]] | None = None,
 ) -> list[str] | None:
     """Card names (commander removed) iff the list is a legal-size Tam deck.
 
@@ -185,7 +216,7 @@ def _validated_deck_cards(
     if any(
         qty > 1
         and name not in _BASIC_LANDS
-        and not (catalog and "any number of cards named" in catalog.get(name, ("", ""))[0])
+        and not (catalog and "any number of cards named" in catalog.get(name, ("", "", ""))[0])
         and not (catalog and name == "Seven Dwarves" and qty <= 7)
         for name, qty in counts.items()
     ):
@@ -245,6 +276,9 @@ def _deck_inclusion_rows(
                     snapshot,
                     source_key,
                     None,
+                    None,
+                    None,
+                    None,
                 )
             )
         summary[cohort] = {"decks": total, "cards": len(counts)}
@@ -252,7 +286,7 @@ def _deck_inclusion_rows(
 
 
 def _archidekt_cohorts(
-    directory: Path, catalog: dict[str, tuple[str, str]] | None = None
+    directory: Path, catalog: dict[str, tuple[str, str, str]] | None = None
 ) -> tuple[dict[str, list[list[str]]], dict[str, object]]:
     candidates: list[tuple[str, object, str, list[str]]] = []
     captured = rejected = 0
@@ -313,13 +347,31 @@ def _archidekt_cohorts(
         by_fingerprint.setdefault(fingerprint, []).append(index)
         if deck_id is not None:
             by_id.setdefault(deck_id, []).append(index)
-    quarantined_indexes: set[int] = set()
+    # Transitive quarantine: candidates linked by fingerprint or id form one
+    # component; a conflict anywhere in the component quarantines every
+    # member, so a copy of a quarantined deck cannot survive in the
+    # denominator under a different deck id.
+    parent = list(range(len(candidates)))
+
+    def find(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    for indexes in (*by_fingerprint.values(), *by_id.values()):
+        for other in indexes[1:]:
+            parent[find(other)] = find(indexes[0])
+    conflict_roots: set[int] = set()
     for indexes in by_fingerprint.values():
         if len({candidates[i][2] for i in indexes}) > 1:
-            quarantined_indexes.update(indexes)
+            conflict_roots.add(find(indexes[0]))
     for indexes in by_id.values():
         if len({(candidates[i][0], candidates[i][2]) for i in indexes}) > 1:
-            quarantined_indexes.update(indexes)
+            conflict_roots.add(find(indexes[0]))
+    quarantined_indexes = {
+        index for index in range(len(candidates)) if find(index) in conflict_roots
+    }
     cohorts: dict[str, list[list[str]]] = {}
     seen_fingerprints: set[str] = set()
     duplicates = 0
@@ -362,9 +414,11 @@ def _archidekt_cohorts(
 
 
 def _curated_cohorts(
-    payload: dict[str, object], catalog: dict[str, tuple[str, str]] | None = None
+    payload: dict[str, object], catalog: dict[str, tuple[str, str, str]] | None = None
 ) -> tuple[dict[str, list[list[str]]], list[list[str]], dict[str, int]]:
     # fingerprint -> (bracket label or None for tournament, cards)
+    if not isinstance(payload.get("curated_references"), list):
+        raise ValueError("curated dataset structurally invalid: curated_references")
     entries: dict[str, list[tuple[str | None, list[str]]]] = {}
     for reference in _as_list(payload.get("curated_references")):
         if not isinstance(reference, dict) or reference.get("complete") is not True:
@@ -424,6 +478,17 @@ def _curated_cohorts(
             "quarantined_conflicts": quarantined,
         },
     )
+
+
+def _bracket_label(value: object) -> str | None:
+    # A guide can report several brackets ([2, 3, 4]); keep them all instead
+    # of collapsing the relation to no bracket.
+    if type(value) is int and 1 <= value <= 5:
+        return str(value)
+    if isinstance(value, list):
+        labels = [str(item) for item in value if type(item) is int and 1 <= item <= 5]
+        return ",".join(labels) if labels else None
+    return None
 
 
 _GUIDE_METRICS = {
@@ -502,10 +567,11 @@ def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object
                 source,
                 card,
                 metric,
-                bracket if type(bracket) is int else None,
+                _bracket_label(bracket),
                 url,
                 oracle_id if resolved else "",
                 row.get("role") if isinstance(row.get("role"), str) else None,
+                row.get("condition") if isinstance(row.get("condition"), str) else None,
             )
             if context in seen:
                 continue
@@ -523,6 +589,9 @@ def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object
                     retrieved,
                     path.name,
                     oracle_id if resolved else "",
+                    _bracket_label(bracket),
+                    row.get("role") if isinstance(row.get("role"), str) else None,
+                    row.get("condition") if isinstance(row.get("condition"), str) else None,
                 )
             )
             entry = summary.setdefault(
@@ -548,30 +617,33 @@ def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object
     return summary
 
 
-def _oracle_catalog(store: StudioStore) -> dict[str, tuple[str, str]] | None:
-    """Name -> (oracle_text, commander legality) from the local catalog.
+def _oracle_catalog(store: StudioStore) -> dict[str, tuple[str, str, str]] | None:
+    """Name -> (oracle_text, commander legality, oracle_id) from the catalog.
 
     None when the store carries no catalog: deck validation then stays
     name-based and is labelled oracle-unattested instead of legal-claimed.
     """
     try:
         rows = store.connection.execute(
-            "SELECT name, oracle_text, commander_legality FROM scryfall_card"
+            "SELECT name, oracle_text, commander_legality, oracle_id FROM scryfall_card"
         ).fetchall()
     except Exception:
         return None
     if len(rows) < 1000:
         # A partial catalog cannot attest legality; stay name-based.
         return None
-    catalog: dict[str, tuple[str, str]] = {}
-    for name, oracle_text, legality in rows:
+    catalog: dict[str, tuple[str, str, str]] = {}
+    for name, oracle_text, legality, oracle_id in rows:
         if isinstance(name, str):
             catalog[name] = (
                 oracle_text if isinstance(oracle_text, str) else "",
                 legality if isinstance(legality, str) else "",
+                oracle_id if isinstance(oracle_id, str) else "",
             )
             front = name.split(" // ")[0]
-            catalog.setdefault(front, catalog[name])
+            # A front-face alias may attest legality but never carries an
+            # Oracle identity: another card can share the front name.
+            catalog.setdefault(front, (catalog[name][0], catalog[name][1], ""))
     return catalog or None
 
 
@@ -593,6 +665,12 @@ def import_tam_evidence_datasets(
 
     rows: list[_Row] = []
     cohorts_summary: dict[str, object] = {}
+    # Cohorts this import carries and therefore replaces, even when every
+    # deck/row of a carried cohort is excluded: stale rows of a carried
+    # cohort must never survive as current evidence. Families the folder
+    # does not bring are not carried and stay untouched.
+    carried: set[str] = set()
+    carried_prefixes: list[str] = []
 
     for bracket in (2, 3, 4, 5):
         name = f"tam_bracket_signals_b{bracket}.json"
@@ -601,15 +679,21 @@ def import_tam_evidence_datasets(
             declared = payload.get("bracket")
             if declared is not None and declared != bracket:
                 raise ValueError(f"{name} declares bracket {declared!r}, expected {bracket}")
+            carried.add(f"tam:edhrec_bracket:{bracket}")
             cohorts_summary[f"tam:edhrec_bracket:{bracket}"] = _signal_rows(
                 payload, f"tam:edhrec_bracket:{bracket}", name, rows
             )
     overall = _load(folder, "tam_card_signals.json")
     if overall is not None:
+        carried.add("tam:edhrec_overall")
         cohorts_summary["tam:edhrec_overall"] = _signal_rows(
             overall, "tam:edhrec_overall", "tam_card_signals.json", rows
         )
 
+    if any(folder.glob("tam_archidekt_decks_*.json")):
+        carried.update(
+            f"tam:archidekt_bracket:{label}" for label in ("1", "2", "3", "4", "5", "none")
+        )
     archidekt, archidekt_counts = _archidekt_cohorts(folder, catalog)
     archidekt_snapshot = archidekt_counts.get("snapshot")
     cohorts_summary.update(
@@ -624,6 +708,8 @@ def import_tam_evidence_datasets(
     curated_payload = _load(folder, "tam_curated_references.json")
     curated_counts: dict[str, int] = {}
     if curated_payload is not None:
+        carried.update(f"tam:curated_bracket:{label}" for label in ("1", "2", "3", "4", "5"))
+        carried.add("tam:topdeck_tournament")
         curated, tournament, curated_counts = _curated_cohorts(curated_payload, catalog)
         collected = curated_payload.get("collected_on")
         snapshot = collected if isinstance(collected, str) else None
@@ -639,7 +725,17 @@ def import_tam_evidence_datasets(
             )
         )
 
+    if any(folder.glob("tam_guide_evidence_*.json")):
+        # A guide source that vanished from the dataset is replaced too.
+        carried_prefixes.append("tam:guide:")
     cohorts_summary.update(_guide_rows(folder, rows))
+    for cohort in sorted(carried):
+        if cohort not in cohorts_summary and (
+            cohort.startswith("tam:archidekt_bracket:")
+            or cohort.startswith("tam:curated_bracket:")
+            or cohort == "tam:topdeck_tournament"
+        ):
+            cohorts_summary[cohort] = {"decks": 0, "cards": 0}
     for cohort, entry in cohorts_summary.items():
         if isinstance(entry, dict) and "classification" not in entry:
             if cohort.startswith("tam:edhrec_bracket:"):
@@ -661,18 +757,21 @@ def import_tam_evidence_datasets(
                     "not large-pod suitability, no deck denominator"
                 )
 
-    if not rows:
+    if not carried and not carried_prefixes:
         raise ValueError(f"no TAM evidence datasets found in {folder}")
 
     source_ids: dict[str, str] = {}
-    # Replace only cohorts this import actually carries: a partial dataset
-    # folder must never silently delete evidence it did not bring.
-    present_cohorts = sorted({row[0] for row in rows} | set(cohorts_summary))
+    present_cohorts = sorted({row[0] for row in rows} | set(cohorts_summary) | carried)
     with _bound_import(store, commander_name), store.connection as db:
         for cohort in present_cohorts:
             db.execute(
                 "DELETE FROM observation WHERE data_class = ? AND cohort = ?",
                 (EVIDENCE_DATA_CLASS, cohort),
+            )
+        for prefix in carried_prefixes:
+            db.execute(
+                "DELETE FROM observation WHERE data_class = ? AND cohort LIKE ?",
+                (EVIDENCE_DATA_CLASS, prefix + "%"),
             )
         for (
             cohort,
@@ -685,6 +784,9 @@ def import_tam_evidence_datasets(
             snapshot,
             key,
             oracle_id,
+            bracket_reported,
+            role,
+            condition,
         ) in rows:
             if key not in source_ids:
                 path = folder / key
@@ -709,10 +811,18 @@ def import_tam_evidence_datasets(
                 if oracle_id == ""
                 else store.card_id_by_oracle_or_name(oracle_id, card if oracle_id is None else None)
             )
+            # Store the resolved Oracle identity even when the card is not
+            # owned (card_id stays NULL): known identity is not unknown.
+            stored_oracle_id = oracle_id or None
+            if stored_oracle_id is None and oracle_id is None and catalog is not None:
+                entry = catalog.get(card)
+                if entry is not None and entry[2]:
+                    stored_oracle_id = entry[2]
             db.execute(
                 "INSERT INTO observation(card_id, card_name, metric, cohort, value, "
-                "numerator, denominator, data_class, url, snapshot, source_id) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "numerator, denominator, data_class, url, snapshot, source_id, "
+                "oracle_id, bracket_reported, role, condition) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     card_id,
                     card,
@@ -725,6 +835,10 @@ def import_tam_evidence_datasets(
                     url,
                     snapshot,
                     source_ids[key],
+                    stored_oracle_id,
+                    bracket_reported,
+                    role,
+                    condition,
                 ),
             )
 
