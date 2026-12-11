@@ -902,6 +902,7 @@ const StudioTamAbilities = (() => {
       session.discovery?.recheck();
       session.shortlist?.recheck();
       session.decision?.recheck();
+      session.protection?.recheck();
       session.provisional?.recheck();
       session.updateVariantLabel();
       return true;
@@ -1047,6 +1048,10 @@ const StudioTamAbilities = (() => {
       pinsChanged: shortlist.recheck,
       openDraftAction: (oracle_id, name, anchor, selected) => shortlist.openCard({oracle_id, name}, anchor, selected),
     }) : null;
+    const protection = shortlist && typeof StudioTamProtection !== "undefined" ? StudioTamProtection.mount({
+      h, api, copy, scope: shortlistScope,
+      live: () => finderLive() && activeView !== "provisional",
+    }) : null;
     const discovery = shortlist && typeof StudioTamDiscovery !== "undefined" ? StudioTamDiscovery.mount({
       h, api, scope: shortlistScope,
       live: () => finderLive() && activeView === "discovery",
@@ -1099,7 +1104,7 @@ const StudioTamAbilities = (() => {
     }
     const variantLabel = h("p", {class: "tam-variant muted", hidden: true});
     const abilityShortlistSlot = h("div", {class: "tam-shortlist-slot"}, shortlist?.section);
-    const decisionSlot = h("div", {}, decision?.tray);
+    const decisionSlot = h("div", {}, decision?.tray, protection?.tray);
     const panel = h("section", {class: "tam-finder-shell", role: "dialog", "aria-modal": "true", "aria-labelledby": title.id},
       h("header", {class: "tam-finder-head"},
         h("div", {}, title, variantLabel), h("div", {class: "tam-finder-actions"}, shortlist?.opener, close)),
@@ -1115,7 +1120,7 @@ const StudioTamAbilities = (() => {
         `Variante: ${current.branch}${current.draft_stamp ? " · Entwurf in Bearbeitung" : ""}`) : "";
     }
     const session = {panel, trigger, modal, closeModal, canOpen, focusAfterRevocation,
-      shortlist, discovery, decision, provisional, updateVariantLabel};
+      shortlist, discovery, decision, protection, provisional, updateVariantLabel};
     active = session;
 
     function selectView(view, focusContent = false) {
