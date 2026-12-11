@@ -202,7 +202,7 @@ def test_mission_control_renders_cards_honesty_and_empty_states() -> None:
 """
     )
     text = out["text"]
-    assert "Mission Control — running series" in text
+    assert "Mission Control — recent run feed" in text
     assert "descriptive only" in text and "never count for the tier list" in text
     assert "Interim difference (B − A): +4,2 pp" in text  # noqa: RUF001 — the UI's minus sign, asserted verbatim
     assert "decision interval at the 97,5 % look level [+1,0 pp; +7,4 pp]" in text
@@ -213,7 +213,7 @@ def test_mission_control_renders_cards_honesty_and_empty_states() -> None:
     assert "95 % Wilson interval [22,0 %, 42,0 %]" in text
     assert "33 of 120 games (28 %)" in text
     assert out["buttons"] == ["Stop series", "Stop series"]
-    assert "No series is running right now." in out["emptyText"]
+    assert "No running series in the loaded recent records." in out["emptyText"]
     assert "could not be read (unknown)" in out["brokenText"]
 
 

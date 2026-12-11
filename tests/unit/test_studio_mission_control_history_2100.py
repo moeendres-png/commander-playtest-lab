@@ -251,7 +251,7 @@ def test_mission_control_renders_recent_finished_series_honestly() -> None:
 """
     )
     text = out["text"]
-    assert "No series is running right now." in text
+    assert "No running series in the loaded recent records." in text
     assert "Recent finished series (SIMULATED_RESULT)" in text
     assert "10 of 10 games completed" in text
     assert "Win rate seat 1: 20,0 % (10 decided games)" in text
@@ -336,7 +336,118 @@ def test_mission_paired_card_titles_distinguish_table_sizes_and_recorded_methods
         "Paired series · precon · 8 seats · Explore",
         "Paired series · precon · table size unknown · method unknown",
     ]
-    assert out["active"] == ["Batch series · mixed", *paired_titles]
-    assert out["recent"] == ["Batch series · mixed (4 seats)", *paired_titles]
+    assert out["active"] == ["Batch series · mixed · 4 seats", *paired_titles]
+    assert out["recent"] == ["Batch series · mixed · 4 seats", *paired_titles]
     assert out["recentText"].count("verdict: ABOVE.") == 1
     assert "repo:main → rev@2" in out["recentText"]
+
+
+def test_study_desk_filters_the_published_table_before_the_recent_limit() -> None:
+    result = _run_node(
+        _PREAMBLE
+        + _sources()
+        + r"""
+const paired = Array.from({length: 7}, (_, i) => ({
+  series_id: "paired-" + i, status: "completed", tested_seats: [1],
+  seed_plan: {player_count: i === 0 ? 8 : 4, run_mode: "estimate",
+              first_seed: i === 0 ? 0 : 13},
+  ended_at: "2026-12-0" + (i + 1)
+}));
+const batches = [
+  {batch_id: "seven", status: "running", table_size: 7, seeds: [9, 14]},
+  {batch_id: "legacy", status: "running", tested_seats: [1,2,3,4,5,6,7,8]},
+  {batch_id: "invalid", status: "pending", table_size: "8"}
+];
+const large = missionStudyView(paired, batches, "large");
+const unknown = missionStudyView(paired, batches, "unknown");
+console.log(JSON.stringify({large, unknown: unknown.active.map(x => x.id),
+  all: missionStudyView(paired, batches, "all").recent.length}));
+"""
+    )
+    large = result["large"]
+    assert large["activeTotal"] == 3 and large["recentTotal"] == 7
+    assert [card["id"] for card in large["active"]] == ["seven"]
+    assert large["active"][0]["firstSeed"] == 9
+    assert [card["id"] for card in large["recent"]] == ["paired-0"]
+    assert large["recent"][0]["firstSeed"] == 0
+    assert result["unknown"] == ["legacy", "invalid"]
+    assert result["all"] == 5
+
+
+def test_partial_or_malformed_run_feed_never_claims_an_empty_desk() -> None:
+    result = _run_node(
+        _PREAMBLE
+        + _sources()
+        + r"""
+(async () => {
+  const cases = [];
+  for (const [source, payload] of [["null-response", null], ["object-response", {}], ["offline", "offline"]]) {
+    const s = makeNode("div", {});
+    await missionControlPoll(s, {h: makeNode, api: async path => {
+      if (path.includes("paired")) return [];
+      if (payload === "offline") throw Error("offline");
+      return payload;
+    }});
+    cases.push({source, rendered: s.textContent});
+  }
+  console.log(JSON.stringify({cases}));
+})();
+"""
+    )
+    cases = result["cases"]
+    assert [case["source"] for case in cases] == ["null-response", "object-response", "offline"]
+    for case in cases:
+        rendered = case["rendered"]
+        assert "Batch series unavailable" in rendered
+        assert "No series is running right now." not in rendered
+
+
+def test_capped_recent_feed_does_not_assert_global_idle() -> None:
+    result = _run_node(
+        _PREAMBLE
+        + _sources()
+        + r"""
+(async () => {
+  // The backend returns at most the newest 30 paired jobs. Its HTTP request can succeed
+  // even when an older job is still running beyond that window.
+  const allPaired = [{series_id:"older-running", status:"running"},
+    ...Array.from({length:30}, (_, i) => ({series_id:`newer-${i}`, status:"completed"}))];
+  const loaded = allPaired.slice(-30);
+  const slot = makeNode("div", {});
+  await missionControlPoll(slot, {h: makeNode, desk:{filter:"all"},
+    api: async path => path.includes("paired") ? loaded : []});
+  console.log(JSON.stringify({text:slot.textContent, actuallyRunning:allPaired[0].status}));
+})();
+"""
+    )
+    text = result["text"]
+    assert result["actuallyRunning"] == "running"
+    assert "No running series in the loaded recent records." in text
+    assert "Older runs may not appear." in text
+    assert "older-running" not in text
+    assert "No series is running right now." not in text and "Every running series" not in text
+
+
+def test_batch_titles_report_missing_table_size_independently_of_seed_zero() -> None:
+    result = _run_node(
+        _PREAMBLE
+        + _sources()
+        + r"""
+(async () => {
+  const slot = makeNode("div", {});
+  const payload = [
+    {batch_id:"known-live", status:"running", table_size:7, seeds:[0]},
+    {batch_id:"unknown-live", status:"running", opponent_ids:["one","two","three"]},
+    {batch_id:"known-result", status:"completed", table_size:8, seeds:[0]},
+    {batch_id:"unknown-result", status:"completed", table_size:"7", seeds:[0]}
+  ];
+  await missionControlPoll(slot, {h: makeNode, api: async path => path.includes("paired") ? [] : payload});
+  console.log(JSON.stringify({text:slot.textContent}));
+})();
+"""
+    )
+    text = result["text"]
+    assert "Batch series · 7 seats" in text
+    assert "Batch series · 8 seats" in text
+    assert text.count("Batch series · table size unknown") == 2
+    assert text.count("First planned seed:  0") == 3

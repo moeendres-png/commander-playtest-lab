@@ -349,3 +349,15 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;background:var(--pane
 .exposure-shield.active{border-color:var(--warn)}
 .fight-recap-card,.director-chair-panel{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--s2)}
 .director-chair-actions,.director-chair-speeds{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+
+/* Native SIMULATE study desk: planning links stay outside the polling region. */
+html[data-studio-pane="simulate"] .study-header{margin-block:var(--sp-3);padding:clamp(16px,2.4vw,36px);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-s);border-top:3px solid var(--accent)}
+.study-header .study-heading,.study-header .study-paths{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
+.study-header .study-heading{align-items:end;justify-content:space-between;margin-block-end:var(--sp-3)}
+.study-header h2{margin:4px 0;font-size:clamp(1.35rem,2.4vw,2rem);line-height:1.15}
+.study-header .study-kicker,.study-header .study-path-tag{font:600 .72rem var(--font-mono);letter-spacing:.08em;color:var(--accent)}
+.study-header .study-lens,.study-header .study-path{display:grid;gap:var(--sp-1)}
+.study-header .study-path{flex:1 1 11rem;min-width:0;padding:var(--sp-3);color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-s);text-decoration:none}
+.study-header .study-path:hover,.study-header .study-path:focus-visible{border-color:var(--accent)}
+.study-header .study-path span:last-child,.study-header .study-lens,.mission-control .mission-seed{font-size:.875rem;color:var(--muted)}
+.mission-control .mission-coverage{padding-block:var(--sp-2);border-block:1px solid var(--line);font-variant-numeric:tabular-nums}

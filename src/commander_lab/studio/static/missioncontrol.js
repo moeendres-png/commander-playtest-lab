@@ -1,5 +1,5 @@
 "use strict";
-// Mission Control (Bold-UX S1): one stage for every series that is running right now — paired
+// Mission Control (Bold-UX S1): one stage for running series within the records returned — paired
 // comparisons and batch series side by side, each as a live card with progress, the current
 // interim figures, the pace and a stop action. Display only: every figure comes from the job
 // payloads the server already publishes, the pace comes from the existing helpers
@@ -75,11 +75,20 @@ function missionPairedDelta(job) {
   }
   return null;
 }
+// Table and seed identity only come from each record's own published fields.
+function missionTableSize(value) {
+  return Number.isInteger(value) && value >= 2 && value <= 8 ? value : null;
+}
+function missionBatchIdentity(batch) {
+  const seed = Array.isArray(batch.seeds) ? batch.seeds[0] : null;
+  return { tableSize: missionTableSize(batch.table_size), firstSeed: Number.isSafeInteger(seed) ? seed : null };
+}
 function missionPairedIdentity(job) {
   // A rotation length can be one even at a large table. Use only the recorded seed plan.
   const { player_count: seats, run_mode: mode } = job.seed_plan || {};
   return {
-    tableSize: Number.isInteger(seats) && seats >= 2 && seats <= 8 ? seats : null,
+    tableSize: missionTableSize(seats),
+    firstSeed: Number.isSafeInteger(job.seed_plan?.first_seed) ? job.seed_plan.first_seed : null,
     method: ["decide", "estimate", "explore"].includes(mode) ? mode : null,
   };
 }
@@ -140,6 +149,7 @@ function missionBatchCardModel(batch) {
   }
   return {
     kind: "batch",
+    ...missionBatchIdentity(batch),
     id: String(batch.batch_id || ""),
     pod: batch.pod ? String(batch.pod) : null,
     status: String(batch.status || ""),
@@ -216,9 +226,9 @@ function missionRecentBatchModel(batch) {
         : null;
   return {
     kind: "batch",
+    ...missionBatchIdentity(batch),
     id: String(batch.batch_id || ""),
     pod: batch.pod ? String(batch.pod) : null,
-    tableSize: missionKnown(batch.table_size) ? Number(batch.table_size) : null,
     status: String(batch.status || ""),
     refsLine: batch.deck_id ? `Deck ${batch.deck_id}` : null,
     completed,
@@ -322,6 +332,17 @@ function missionCards(pairedList, batchList) {
   }
   return cards;
 }
+// Filter the whole returned snapshot before applying the five-card reading window.
+function missionStudyView(paired, batches, filter) {
+  const matches = (c) => filter === "large" ? c.tableSize === 7 || c.tableSize === 8
+    : filter === "unknown" ? c.tableSize === null
+    : filter === "all" || c.tableSize === Number(filter);
+  const active = missionCards(paired, batches);
+  const history = missionRecentCards(paired, batches, Number.MAX_SAFE_INTEGER);
+  const matching = history.filter(matches);
+  return {active: active.filter(matches), recent: matching.slice(0, 5),
+    activeTotal: active.length, recentTotal: history.length, recentMatches: matching.length};
+}
 // END mission-control
 
 const MISSION_POLL_MS = 2500;
@@ -400,17 +421,19 @@ function missionRecentCountText(model) {
   if (model.cancelled !== null && model.cancelled > 0) parts.push(`${StudioUI.num(model.cancelled, 0)} cancelled`);
   return parts.join(" · ");
 }
+function missionTableLabel(model) {
+  return missionTableSize(model.tableSize) !== null ? `${StudioUI.num(model.tableSize, 0)} seats` : "table size unknown";
+}
 function missionPairedTitle(model) {
-  const size = Number.isInteger(model.tableSize) ? `${StudioUI.num(model.tableSize, 0)} seats` : "table size unknown";
+  const size = missionTableLabel(model);
   const method = model.method ? model.method[0].toUpperCase() + model.method.slice(1) : "method unknown";
   return ["Paired series", model.pod, size, method].filter(Boolean).join(" · ");
 }
+function missionBatchTitle(model) {
+  return ["Batch series", model.pod, missionTableLabel(model)].filter(Boolean).join(" · ");
+}
 function missionRecentCardNode(h, model) {
-  const seatSuffix = model.kind === "batch" && model.tableSize !== null ? ` (${StudioUI.num(model.tableSize, 0)} seats)` : "";
-  const title =
-    model.kind === "paired"
-      ? missionPairedTitle(model)
-      : `Batch series${model.pod ? ` · ${model.pod}` : ""}${seatSuffix}`;
+  const title = model.kind === "paired" ? missionPairedTitle(model) : missionBatchTitle(model);
   const [statusLabel, statusTone] = missionRecentStatusBadge(model.status);
   const badges = [h("span", { class: `pill ${statusTone}` }, statusLabel)];
   if (model.coveredBySealedEpoch === true) {
@@ -428,15 +451,17 @@ function missionRecentCardNode(h, model) {
     ),
   ];
   if (metaParts.length) kids.push(h("p", { class: "muted" }, metaParts.join(" · ")));
+  kids.push(missionSeedLine(h, model));
   kids.push(h("p", {}, missionRecentCountText(model)));
   kids.push(h("p", {}, missionRecentSummaryText(model)));
   return h("div", { class: "mission-card recent", "data-series-id": model.id }, ...kids);
 }
+function missionSeedLine(h, model) {
+  return h("p", { class: "mission-seed" }, "First planned seed: ",
+    h("code", {}, Number.isSafeInteger(model.firstSeed) ? String(model.firstSeed) : "unknown"));
+}
 function missionCardNode(h, model, deps, refresh) {
-  const title =
-    model.kind === "paired"
-      ? missionPairedTitle(model)
-      : `Batch series${model.pod ? ` · ${model.pod}` : ""}`;
+  const title = model.kind === "paired" ? missionPairedTitle(model) : missionBatchTitle(model);
   const kids = [
     h(
       "div",
@@ -450,6 +475,7 @@ function missionCardNode(h, model, deps, refresh) {
     ),
   ];
   if (model.refsLine) kids.push(h("p", { class: "muted" }, model.refsLine));
+  kids.push(missionSeedLine(h, model));
   if (model.progressPct !== null && model.progressPlanned) {
     kids.push(
       h("progress", { value: String(model.progressDone), max: String(model.progressPlanned) }),
@@ -494,40 +520,55 @@ function missionCardNode(h, model, deps, refresh) {
 }
 // One read-and-render pass; renderMissionControl repeats it while the view is on screen.
 async function missionControlPoll(slot, deps) {
-  const h = deps.h;
   let pairedList = null;
   let batchList = null;
-  let readFailed = false;
-  try {
-    pairedList = await deps.api("/api/simulations/paired");
-  } catch {
-    readFailed = true;
-  }
-  try {
-    batchList = await deps.api("/api/simulations/batches");
-  } catch {
-    readFailed = true;
-  }
-  if (slot.isConnected === false) return;
-  const cards = missionCards(pairedList, batchList);
-  const recent = missionRecentCards(pairedList, batchList);
+  // A stale request or a filter change must not replace a newer snapshot.
+  const ticket = {};
+  missionReads.set(slot, ticket);
+  const read = async (path) => {
+    try {
+      const feed = await deps.api(path);
+      return Array.isArray(feed) ? feed : null;
+    } catch { return null; }
+  };
+  [pairedList, batchList] = await Promise.all([
+    read("/api/simulations/paired"), read("/api/simulations/batches"),
+  ]);
+  if (slot.isConnected === false || missionReads.get(slot) !== ticket) return;
+  const draw = () => missionDrawSnapshot(slot, deps, pairedList, batchList);
+  if (deps.desk) deps.desk.redraw = draw;
+  draw();
+}
+const missionReads = new WeakMap();
+function missionDrawSnapshot(slot, deps, pairedList, batchList) {
+  const h = deps.h;
+  const filter = deps.desk?.filter || "all";
+  const {active: cards, recent, activeTotal, recentTotal, recentMatches} = missionStudyView(pairedList, batchList, filter);
+  const partial = pairedList === null || batchList === null;
   const kids = [
     h(
       "div",
       { class: "sim-monitor-head" },
-      h("h3", {}, "Mission Control — running series"),
-      h("span", { class: "pill ok" }, "live"),
+      h("h3", {}, "Mission Control — recent run feed"),
+      h("span", { class: partial ? "pill warn" : "pill ok" }, partial ? "incomplete" : "live"),
     ),
     h(
       "p",
       { class: "muted" },
-      "Every running series on one stage. Interim figures are descriptive only — no decision before a planned look or the end of a series. Simulation results (SIMULATED_RESULT) never count for the tier list.",
+      "Shows running and finished series from the loaded recent records. Older runs may not appear. Interim figures are descriptive only — no decision before a planned look or the end of a series. Simulation results (SIMULATED_RESULT) never count for the tier list.",
     ),
   ];
-  if (readFailed && pairedList === null && batchList === null) {
+  if (pairedList === null) kids.push(h("p", {class: "note"}, "Paired series unavailable. Their activity and history are unknown."));
+  if (batchList === null) kids.push(h("p", {class: "note"}, "Batch series unavailable. Their activity and history are unknown."));
+  if (deps.desk && (pairedList !== null || batchList !== null)) {
+    kids.push(h("p", {class: "mission-coverage"}, `Running: ${cards.length}/${activeTotal} loaded runs match · Finished: ${recentMatches}/${recentTotal} match; showing ${recent.length} most recent. Counts refer to loaded records, not all games.`));
+  }
+  if (pairedList === null && batchList === null) {
     kids.push(h("p", {}, "Running series could not be read (unknown)."));
   } else if (!cards.length) {
-    kids.push(h("p", { class: "muted" }, "No series is running right now."));
+    kids.push(h("p", { class: "muted" }, filter === "all"
+      ? "No running series in the loaded recent records."
+      : "No running series matches this table filter in the loaded recent records."));
   } else {
     kids.push(
       h(
@@ -557,6 +598,27 @@ async function missionControlPoll(slot, deps) {
 }
 function renderMissionControl(slot, deps) {
   if (!slot) return;
+  // The lens and launch controls stay mounted across all monitor polls. Changing a
+  // filter redraws only the last snapshot: it cannot submit or reconfigure either form.
+  const h = deps.h;
+  const desk = {filter: "all", redraw: null};
+  const feed = h("div", {id: "study-run-feed", lang: "en"});
+  const lens = h("select", {id: "study-table-lens", "aria-controls": feed.id,
+    onchange: event => { desk.filter = event.target.value; if (desk.redraw) desk.redraw(); }},
+    ...[["all","All recorded tables"], ["large","Large tables · 7–8 seats"],
+      ...Array.from({length: 7}, (_, i) => [String(i+2), `${i+2} seats`]), ["unknown","Table size unknown"]]
+      .map(([value,label]) => h("option", {value}, label)));
+  const jump = (id, tag, title, detail) => h("a", {class:"study-path", href:"#"+id},
+    h("span", {class:"study-path-tag"}, tag), h("strong", {}, title), h("span", {}, detail));
+  slot.replaceChildren(h("section", {class: "study-header", lang:"en", "aria-labelledby":"study-title"},
+    h("div", {class:"study-heading"}, h("div", {}, h("span", {class:"study-kicker"}, "SIMULATE / STUDY DESK"),
+      h("h2", {id:"study-title"}, "What do you want to test?")),
+      h("label", {class:"study-lens"}, "Run feed · table filter", lens)),
+    h("nav", {class:"study-paths", "aria-label":"Study shortcuts"},
+      jump("paired-table-size-select", "01 / COMPARE", "Two deck revisions", "Plan a matched A/B series at one table."),
+      jump("batch-table-size-select", "02 / SAMPLE", "One deck revision", "Plan a batch against a chosen pod."),
+      jump("card-outcomes-slot", "03 / INSPECT", "Card outcomes", "Inspect recorded observations for the active deck."))), feed);
+  deps = {...deps, desk};
   const generation = ++missionGeneration;
   if (missionTimer !== null) {
     clearTimeout(missionTimer);
@@ -564,7 +626,7 @@ function renderMissionControl(slot, deps) {
   }
   const tick = async () => {
     if (generation !== missionGeneration || slot.isConnected === false) return;
-    await missionControlPoll(slot, deps);
+    await missionControlPoll(feed, deps);
     if (generation !== missionGeneration || slot.isConnected === false) return;
     missionTimer = setTimeout(tick, MISSION_POLL_MS);
   };
