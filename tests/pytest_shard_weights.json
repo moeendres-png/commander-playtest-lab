@@ -471,6 +471,7 @@
   "tests/unit/test_studio_tam_cardmarket.py": 8.3,
   "tests/unit/test_studio_tam_evidence_import_2248.py": 7.0,
   "tests/unit/test_studio_tam_prices.py": 27.6,
+  "tests/unit/test_studio_tam_protection_2279.py": 2.5,
   "tests/unit/test_studio_tam_view_wp8.py": 2.5,
   "tests/unit/test_studio_tierliste_detail_preview.py": 0.1,
   "tests/unit/test_studio_tierliste_e0.py": 0.1,

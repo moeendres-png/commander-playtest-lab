@@ -1,0 +1,104 @@
+// TAM protection & recovery V1 (#2279): three documented rows over the
+// scoped draft. Descriptive only; unknown coverage is never zero and
+// presence in the deck is not availability. No score, no write, no network
+// beyond the one scoped read on expand.
+const StudioTamProtection = (() => {
+  const ROWS = [
+    ["attacks", "Attacks on planeswalkers", "Angriffe auf Planeswalker"],
+    ["removal", "Removal & board wipes", "Removal & Boardwipes"],
+    ["recovery", "Recovery", "Wiederaufbau"],
+  ];
+
+  function mount({h, api, copy, scope, live}) {
+    const tray = h("details", {class: "tam-protection"});
+    const toggle = h("summary", {}, copy("Protection & recovery", "Schutz & Wiederaufbau"));
+    const body = h("div", {class: "tam-protection-body"});
+    tray.append(toggle, body);
+    let stamp = null;
+    let sequence = 0;
+
+    const key = () => {
+      const value = scope();
+      return value ? JSON.stringify([value.deck_id, value.branch, value.revision_id,
+        value.draft_stamp, value.epoch]) : null;
+    };
+
+    function rowNode(row) {
+      const [, en, de] = ROWS.find(([id]) => id === row.row) || ROWS[0];
+      const detail = h("details", {class: "tam-protection-row"});
+      const summary = h("summary", {}, `${copy(en, de)} · ` +
+        copy(`${row.positive_copies} documented options`, `${row.positive_copies} belegte Möglichkeiten`) +
+        ` · ${copy(`${row.assessed_copies}/${row.total_copies} assessed card copies`,
+          `${row.assessed_copies}/${row.total_copies} geprüfte Kartenkopien`)}` +
+        (row.unassessed_copies ? ` · ${copy(`${row.unassessed_copies} unassessed`,
+          `${row.unassessed_copies} nicht geprüft`)}` : ""));
+      detail.append(summary);
+      const positives = row.cards.filter(card => card.status === "positive");
+      if (!positives.length) {
+        detail.append(h("p", {class: "note"}, row.complete
+          ? copy("No matching card in assessed draft", "Keine passende Karte im geprüften Entwurf")
+          : copy("No documented answer; coverage incomplete",
+              "Keine belegte Antwort; Abdeckung unvollständig")));
+      }
+      for (const card of row.cards) {
+        const lines = [h("b", {}, `${card.name}${card.quantity > 1 ? ` ×${card.quantity}` : ""}`)];
+        for (const fact of card.facts) {
+          lines.push(h("p", {}, copy(fact.mechanism_en, fact.mechanism_de)));
+          lines.push(h("p", {class: "note"},
+            copy("Conditional – availability not checked", "Bedingt – Verfügbarkeit nicht geprüft") +
+            `: ${copy(fact.condition_en, fact.condition_de)} · ${copy(fact.timing_en, fact.timing_de)}`));
+          lines.push(h("p", {class: "note"},
+            copy("Does not protect against / limitation: ", "Schützt nicht vor / Einschränkung: ") +
+            copy(fact.limitation_en, fact.limitation_de)));
+        }
+        const negative = copy(card.negative_en, card.negative_de);
+        if (negative) lines.push(h("p", {class: "note"}, negative));
+        detail.append(h("div", {class: "tam-protection-card"}, ...lines));
+      }
+      return detail;
+    }
+
+    async function load() {
+      const current = key();
+      if (!current || !live()) return;
+      stamp = current;
+      const request = ++sequence;
+      body.replaceChildren(h("p", {role: "status"},
+        copy("Loading documented protection…", "Belegter Schutz wird geladen…")));
+      const value = scope();
+      const {epoch, ...branch} = value;
+      try {
+        const answer = await api("/api/tam/protection?" + new URLSearchParams(branch));
+        if (request !== sequence || !live() || key() !== stamp) return;
+        if (answer.status === "empty_draft") {
+          body.replaceChildren(h("p", {class: "note"},
+            copy("The draft has no noncommander cards yet.",
+              "Der Entwurf hat noch keine Karten ausser dem Commander.")));
+          return;
+        }
+        body.replaceChildren(
+          h("p", {class: "note"}, copy(
+            "6–8 players: mechanical examples, not measured. Documented options are "
+            + "cards in this draft, not answers in hand or on the battlefield.",
+            "6–8 Spieler: mechanische Beispiele, nicht empirisch gemessen. Belegte "
+            + "Möglichkeiten sind Karten in diesem Entwurf, keine Antworten auf der "
+            + "Hand oder auf dem Spielfeld.")),
+          ...answer.rows.map(rowNode),
+          h("p", {class: "note"}, copy(answer.commander_note_en, answer.commander_note_de)));
+      } catch (_error) {
+        if (request !== sequence || !live()) return;
+        body.replaceChildren(h("p", {class: "note"}, copy(
+          "Protection coverage is unknown for the current variant.",
+          "Die Schutzabdeckung ist für die aktuelle Variante unbekannt.")));
+      }
+    }
+
+    tray.addEventListener("toggle", () => { if (tray.open) load(); });
+    return {tray, recheck() {
+      if (stamp !== null && key() !== stamp) {
+        stamp = null; sequence++; tray.open = false; body.replaceChildren();
+      }
+    }};
+  }
+  return {mount};
+})();
