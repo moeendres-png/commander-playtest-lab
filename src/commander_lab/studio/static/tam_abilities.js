@@ -99,6 +99,15 @@ const StudioTamDecision = (() => {
     return {id: item.oracle_id, name: item.name, ownership,
       castPurpose: purpose(dec.cast_planeswalkers),
       activationPurpose: purpose(dec.tam_activation),
+      manaModes: arr(dec.mana_modes).filter(v => v && typeof v === "object" &&
+        ["free", "paid", "conditional", "chosen_on_entry", "cast_only", "restricted",
+          "substitution"].includes(v.kind)).map(v => ({
+          kind: v.kind,
+          colors: arr(v.colors).filter(c => "WUBRG".includes(c)),
+          restriction: ["planeswalker", "legendary", "other_spell"].includes(v.restriction)
+            ? v.restriction : null,
+          face: text(v.face) ? v.face : "",
+        })),
       walkerFunctions: arr(dec.walker_functions).filter(v => v && typeof v === "object" &&
         typeof v.function === "string" && ["guide", "job"].includes(v.evidence)),
       subtypes: arr(dec.planeswalker_subtypes).filter(v => typeof v === "string" && v),
@@ -160,7 +169,9 @@ const StudioTamDecision = (() => {
         "Recorded roles among these selections, not deck coverage",
         "Belegte Rollen dieser Auswahl, nicht Deckabdeckung")}, ...covered) : h("p", {class: "note"}, copy(
         "No evidenced jobs for these selections.", "Keine belegte Aufgabe in dieser Auswahl."));
-      const boardSubtypes = [...new Set(snapshots.flatMap(card => card.subtypes))];
+      // Face-dependent subtypes are not jointly counted on one board.
+      const boardSubtypes = [...new Set(snapshots.filter(card => !card.subtypesAlternative)
+        .flatMap(card => card.subtypes))];
       const coverage = snapshots.find(card => card.guideCoverage)?.guideCoverage;
       content.replaceChildren(...[h("p", {class: "tam-dc-kicker"}, copy("Jobs in your selection", "Aufgaben in deiner Auswahl")),
         chips,
@@ -241,6 +252,18 @@ const StudioTamDecision = (() => {
           purposeText(card.castPurpose)),
         h("p", {class: "tam-dc-sub"}, copy("Tam’s WUBRG activation: ", "Tams WUBRG-Aktivierung: "),
           purposeText(card.activationPurpose)),
+        card.manaModes.length ? h("p", {class: "tam-dc-sub"},
+          copy("Mana modes: ", "Mana-Modi: "),
+          card.manaModes.map(mode => {
+            const restriction = mode.restriction === "planeswalker"
+              ? copy("planeswalker spells only", "nur Planeswalker-Zauber")
+              : mode.restriction === "legendary"
+                ? copy("legendary spells only", "nur legendäre Zauber")
+                : mode.restriction === "other_spell"
+                  ? copy("other spells only", "nur andere Zauber") : "";
+            return [mode.kind, mode.colors.join("") || copy("colours board-bound", "Farben boardabhängig"),
+              restriction, mode.face].filter(Boolean).join(" · ");
+          }).join(" | ")) : null,
         card.walkerFunctions.length ? h("p", {class: "tam-dc-sub"},
           copy("Walker function / protection / recovery: ", "Walker-Funktion / Schutz / Recovery: "),
           card.walkerFunctions.map(fn => `${copy(...(walkerFunctionLabels[fn.function] || [fn.function, fn.function]))} (${fn.evidence === "guide" ? copy("guide-described", "laut Guide") : copy("mechanical job", "mechanische Aufgabe")})`).join(" · ")) : null,

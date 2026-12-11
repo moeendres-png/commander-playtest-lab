@@ -8,7 +8,7 @@ from commander_lab.studio.tam_decision import (
     planeswalker_subtypes,
     subtypes_are_alternative,
 )
-from commander_lab.studio.tam_discovery import _mana_modes
+from commander_lab.studio.tam_discovery import _basis, _mana_modes
 
 WUBRG = ["W", "U", "B", "R", "G"]
 
@@ -62,8 +62,10 @@ def test_creature_spell_only_rock_cannot_pay_activation() -> None:
         "{T}: Add one mana of any color. Spend this mana only to cast a creature spell.",
     )
     cast, activation = mana_purposes(modes=modes)
-    assert cast == {"status": "cast_only", "colors": WUBRG}
+    # Creature-only mana casts no planeswalker at all.
+    assert cast == {"status": "unknown", "colors": []}
     assert activation == {"status": "not_for_activation", "colors": []}
+    assert modes[-1]["restriction"] == "other_spell"
 
 
 def test_cascading_cataracts_paid_mode_is_paid_not_proven() -> None:
@@ -85,32 +87,51 @@ def test_delighted_halfling_restricted_mode_stays_cast_only() -> None:
         "legendary spell, and that spell can't be countered.",
     )
     cast, activation = mana_purposes(modes=modes)
-    assert cast == {"status": "cast_only", "colors": WUBRG}
+    # Legendary-only mana is conditional for casting: a nonlegendary
+    # walker cannot use it.
+    assert cast == {"status": "conditional", "colors": WUBRG}
     assert activation["status"] == "not_for_activation"
 
 
-def test_plaza_of_heroes_legendary_mode_stays_cast_only() -> None:
+def test_plaza_of_heroes_actual_oracle_text() -> None:
     modes = _modes(
         "Plaza of Heroes",
-        "Legendary Land",
-        "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a "
-        "legendary spell.",
+        "Land",
+        "{T}: Add {C}.\n"
+        "{T}: Add one mana of any color. Spend this mana only to cast a legendary spell.\n"
+        "{T}: Add one mana of any color among legendary permanents you control.\n"
+        "{3}, {T}, Exile this land: Target legendary creature gains hexproof and "
+        "indestructible until end of turn.",
     )
     cast, activation = mana_purposes(modes=modes)
-    assert cast["status"] == "cast_only"
-    assert activation["status"] == "not_for_activation"
+    assert cast == {"status": "conditional", "colors": WUBRG}
+    # The legendary-permanents mode is board-bound: conditional with
+    # unknown colours, never proven WUBRG, and it keeps activation
+    # from being declared impossible.
+    assert {
+        "kind": "conditional",
+        "colors": [],
+        "restriction": None,
+        "face": "Plaza of Heroes",
+    } in modes
+    assert activation["status"] == "unknown"
 
 
-def test_interplanar_beacon_paid_walker_mode_stays_cast_only() -> None:
+def test_interplanar_beacon_actual_oracle_text() -> None:
     modes = _modes(
         "Interplanar Beacon",
         "Land",
-        "{T}: Add {C}.\n{1}, {T}: Add one mana of any color. Spend this mana only to "
-        "cast a planeswalker spell.",
+        "Whenever you cast a planeswalker spell, you gain 1 life.\n"
+        "{T}: Add {C}.\n"
+        "{1}, {T}: Add two mana of different colors. Spend this mana only to "
+        "cast planeswalker spells.",
     )
     cast, activation = mana_purposes(modes=modes)
-    assert cast == {"status": "cast_only", "colors": WUBRG}
-    assert activation["status"] == "not_for_activation"
+    # Paid qualifier and planeswalker restriction both survive.
+    assert cast == {"status": "paid", "colors": WUBRG}
+    assert activation == {"status": "not_for_activation", "colors": []}
+    assert modes[-1]["kind"] == "paid"
+    assert modes[-1]["restriction"] == "planeswalker"
 
 
 def test_mixed_free_and_restricted_modes_do_not_leak_colors() -> None:
@@ -185,8 +206,8 @@ def test_subtypes_dedupe_and_face_dependence() -> None:
 
 def test_guide_coverage_counts_raw_resolved_unresolved_separately() -> None:
     rows = [
-        {"kind": "recommended", "card": "A", "canonical": "A"},
-        {"kind": "recommended", "card": "B", "canonical": "B"},
+        {"kind": "recommended", "card": "A", "canonical": "A", "oracle_id": "id-a"},
+        {"kind": "recommended", "card": "B", "canonical": "B", "oracle_id": "id-b"},
         {"kind": "recommended", "card": "Shalai, Silent Arbiter", "canonical": None},
         {"kind": "recommended", "canonical": "Nameless"},
         {"kind": "mention", "card": "C", "canonical": "C"},
@@ -248,3 +269,85 @@ def test_guide_coverage_constant_matches_dataset() -> None:
     ):
         assert recount[key] == GUIDE_COVERAGE[key], key
     assert retrieved == {GUIDE_COVERAGE["retrieved_at"]}
+
+
+def test_forest_through_production_basis_path() -> None:
+    # Regression: _basis must not strip the Forest subtype before mana
+    # parsing; empty Oracle text still proves green for both purposes.
+    row = (
+        "00000000-0000-4000-8000-000000000001",
+        "Forest",
+        "Basic Land — Forest",
+        "",
+        "",
+        "G",
+        None,
+    )
+    basis = _basis(row, {})
+    assert basis is not None
+    decision = basis[0]["decision"]
+    assert decision["cast_planeswalkers"] == {"status": "proven", "colors": ["G"]}
+    assert decision["tam_activation"] == {"status": "proven", "colors": ["G"]}
+
+
+def test_board_bound_colour_sources_are_conditional_unknown_colours() -> None:
+    for name, kind, text in (
+        (
+            "Bloom Tender",
+            "Creature — Elf Druid",
+            "Vivid — {T}: For each color among permanents you control, add one mana of that color.",
+        ),
+        (
+            "Faeburrow Elder",
+            "Creature — Treefolk Druid",
+            "Vigilance\n{T}: For each color among permanents you control, add one mana of that color.",
+        ),
+        (
+            "Exotic Orchard",
+            "Land",
+            "{T}: Add one mana of any color that a land an opponent controls could produce.",
+        ),
+        (
+            "Command Tower",
+            "Land",
+            "{T}: Add one mana of any color in your commander's color identity.",
+        ),
+    ):
+        modes = _modes(name, kind, text)
+        cast, activation = mana_purposes(modes=modes)
+        assert cast["status"] == activation["status"] == "unknown", name
+        assert all(mode["colors"] == [] for mode in modes), name
+
+
+def test_tam_symbol_job_alone_never_proves_coloured_payment() -> None:
+    _, activation = mana_purposes(jobs=["tam_symbol"])
+    assert activation == {"status": "conditional", "colors": []}
+
+
+def test_mixed_modes_all_preserved_in_projection() -> None:
+    decision = decision_projection(
+        type_line="Land",
+        modes=_modes(
+            "Mixed Land",
+            "Land",
+            "{T}: Add {U} or {R}.\n{T}: Add one mana of any color. Spend this mana only "
+            "to cast a legendary spell.",
+        ),
+    )
+    kinds = [(m["kind"], m["restriction"]) for m in decision["mana_modes"]]
+    assert ("free", None) in kinds
+    assert ("cast_only", "legendary") in kinds
+
+
+def test_guide_coverage_canonical_name_without_oracle_id_is_unresolved() -> None:
+    rows = [
+        {"kind": "recommended", "card": "A", "canonical": "A"},
+        {"kind": "recommended", "card": "Alias", "canonical": "B", "oracle_id": "id-b"},
+        {"kind": "recommended", "card": "B", "canonical": "B", "oracle_id": "id-b"},
+        {"kind": "recommended", "card": "C", "canonical": "C", "oracle_id": "id-c1"},
+        {"kind": "recommended", "card": "C", "canonical": "C", "oracle_id": "id-c2"},
+    ]
+    coverage = guide_coverage(rows, ["B"])
+    assert coverage["resolved_identities"] == 3
+    assert coverage["unresolved_names"] == 1
+    assert coverage["in_finder_pack"] == 1
