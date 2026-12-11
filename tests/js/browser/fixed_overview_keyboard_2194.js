@@ -141,13 +141,16 @@ async function scope(page, server) {
   });
   assert.deepEqual(measured, [true, true], "arrow clipping follows measured overflow, not explicit focusability");
 
-  // Start at the last board control in source order: the passive readout lies
-  // between that control and the established side-rail controls.
+  // Only the explicit navigation buttons add stops. The stack readout remains passive,
+  // and normal Tab order continues into the existing side-rail controls.
   const tableExit = page.locator("#table :is(button:not([disabled]), [tabindex='0']):visible").last();
   await tableExit.focus();
   await page.keyboard.press("Tab");
-  assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest("#side-body"))), true,
-    "the passive pinned Stack readout must not add a tab stop");
+  assert.equal(await focused(page.locator("#play-jump-decision")), true);
+  await page.keyboard.press("Tab");
+  assert.equal(await focused(page.locator("#play-jump-stack")), true);
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest("#side-body"))), true);
   assert.equal(await page.locator("#phase-bar [tabindex], #decision-bar [tabindex], #stack-top [tabindex]").count(), 0);
   assert.equal(await page.locator("#stack-top").getAttribute("tabindex"), null);
 

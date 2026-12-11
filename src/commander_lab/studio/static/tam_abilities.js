@@ -117,6 +117,9 @@ const StudioTamDecision = (() => {
       subtypesAlternative: dec.planeswalker_subtypes_alternative === true,
       guideCoverage: coverage,
       oracle: item.oracle_text, date: day(item.catalog_date),
+      manaCost: text(item.mana_cost),
+      planeswalker: /(^|\s)Planeswalker(\s|$)/.test(text(item.type_line).split("—")[0]),
+      legendary: /(^|\s)Legendary(\s|$)/.test(text(item.type_line).split("—")[0]),
       header: [text(item.type_line), text(item.mana_cost)].filter(Boolean).join(" · "),
       oracleRoles, notes, usage, partial: item.limited === true,
       opponentWording: arr(item.facts).includes("opponents_text")};
@@ -152,8 +155,16 @@ const StudioTamDecision = (() => {
     let stamp = contextKey(scope());
     const pinned = new Map();
     const nodes = new WeakMap();
+    const payability = typeof StudioTamPayability !== "undefined"
+      ? StudioTamPayability.mountSection({h, copy,
+          getResources: () => [...pinned.values()],
+          getWalkers: () => [...pinned.values()]
+            .filter(card => card.planeswalker && card.manaCost)})
+      : null;
+    if (payability) tray.append(payability.details);
 
     function draw(message = "") {
+      payability?.refresh();
       toggle.textContent = copy(`Decision table · ${pinned.size}/2`, `Entscheidungstisch · ${pinned.size}/2`);
       status.textContent = message;
       if (!pinned.size) {
@@ -195,6 +206,7 @@ const StudioTamDecision = (() => {
         const rescueFocus = tray.contains(document.activeElement);
         stamp = now;
         pinned.clear();
+        payability?.reset();
         tray.open = false;
         draw();
         if (rescueFocus) refocus();
@@ -890,6 +902,7 @@ const StudioTamAbilities = (() => {
       session.discovery?.recheck();
       session.shortlist?.recheck();
       session.decision?.recheck();
+      session.protection?.recheck();
       session.provisional?.recheck();
       session.updateVariantLabel();
       return true;
@@ -1035,6 +1048,10 @@ const StudioTamAbilities = (() => {
       pinsChanged: shortlist.recheck,
       openDraftAction: (oracle_id, name, anchor, selected) => shortlist.openCard({oracle_id, name}, anchor, selected),
     }) : null;
+    const protection = shortlist && typeof StudioTamProtection !== "undefined" ? StudioTamProtection.mount({
+      h, api, copy, scope: shortlistScope,
+      live: () => finderLive() && activeView !== "provisional",
+    }) : null;
     const discovery = shortlist && typeof StudioTamDiscovery !== "undefined" ? StudioTamDiscovery.mount({
       h, api, scope: shortlistScope,
       live: () => finderLive() && activeView === "discovery",
@@ -1087,7 +1104,7 @@ const StudioTamAbilities = (() => {
     }
     const variantLabel = h("p", {class: "tam-variant muted", hidden: true});
     const abilityShortlistSlot = h("div", {class: "tam-shortlist-slot"}, shortlist?.section);
-    const decisionSlot = h("div", {}, decision?.tray);
+    const decisionSlot = h("div", {}, decision?.tray, protection?.tray);
     const panel = h("section", {class: "tam-finder-shell", role: "dialog", "aria-modal": "true", "aria-labelledby": title.id},
       h("header", {class: "tam-finder-head"},
         h("div", {}, title, variantLabel), h("div", {class: "tam-finder-actions"}, shortlist?.opener, close)),
@@ -1103,7 +1120,7 @@ const StudioTamAbilities = (() => {
         `Variante: ${current.branch}${current.draft_stamp ? " · Entwurf in Bearbeitung" : ""}`) : "";
     }
     const session = {panel, trigger, modal, closeModal, canOpen, focusAfterRevocation,
-      shortlist, discovery, decision, provisional, updateVariantLabel};
+      shortlist, discovery, decision, protection, provisional, updateVariantLabel};
     active = session;
 
     function selectView(view, focusContent = false) {

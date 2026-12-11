@@ -11,7 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.mark.parametrize("suite", ("tam_decision", "tam_provisional"))
+@pytest.mark.parametrize("suite", ("tam_decision", "tam_provisional", "tam_payability"))
 def test_tam_decision_node_contract(suite: str) -> None:
     node = shutil.which("node")
     if node is None:
