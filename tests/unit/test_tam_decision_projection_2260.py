@@ -679,3 +679,50 @@ def test_relic_of_legends_second_mode_is_conditional() -> None:
     ]
     cast, activation = mana_purposes(modes=modes)
     assert cast == activation == {"status": "proven", "colors": WUBRG}
+
+
+def test_colourless_amount_counts_only_the_gain_sentence() -> None:
+    # Fresh-Eye review: the literal {C} amount must not count reminder
+    # text or follow-up sentences, a "for each" amount is variable,
+    # and "Activate only ..." production is conditional.
+    crossroads = _modes(
+        "Corrupted Crossroads",
+        "Land",
+        "{T}: Add {C}. ({C} represents colorless mana.)\n"
+        "{T}, Pay 1 life: Add one mana of any color. Spend this mana "
+        "only to cast a spell with devoid.",
+    )
+    assert crossroads[0]["kind"] == "colorless"
+    assert crossroads[0]["amount"] == 1
+    drone = _modes(
+        "Cultivator Drone",
+        "Creature — Eldrazi Drone",
+        "Devoid (This card has no color.)\n"
+        "{T}: Add {C}. Spend this mana only to cast a colorless spell, "
+        "activate an ability of a colorless permanent, or pay a cost "
+        "that contains {C}. ({C} represents colorless mana.)",
+    )
+    assert [(mode["kind"], mode["restriction"]) for mode in drone] == [("colorless", "other_spell")]
+    assert drone[0]["amount"] == 1
+    cloudpost = _modes(
+        "Cloudpost",
+        "Land — Locus",
+        "This land enters tapped.\n{T}: Add {C} for each Locus on the battlefield.",
+    )
+    assert [(mode["kind"], mode["colors"]) for mode in cloudpost] == [("colorless", [])]
+    assert "amount" not in cloudpost[0]
+    temple = _modes(
+        "Temple of the False God",
+        "Land",
+        "{T}: Add {C}{C}. Activate only if you control five or more lands.",
+    )
+    assert [(mode["kind"], mode["colors"]) for mode in temple] == [("conditional", [])]
+    assert temple[0]["amount"] == 2
+    cast, activation = mana_purposes(modes=temple)
+    assert cast == activation == {"status": "unknown", "colors": []}
+    orrery = _modes(
+        "Chromatic Orrery",
+        "Legendary Artifact",
+        "You may spend mana as though it were mana of any color.\n{T}: Add {C}{C}{C}{C}{C}.",
+    )
+    assert orrery[1]["kind"] == "colorless" and orrery[1]["amount"] == 5

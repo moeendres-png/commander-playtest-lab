@@ -271,7 +271,8 @@ const StudioTamDecision = (() => {
               substitution: copy("payment substitution", "Zahlungsersetzung"),
               colorless: copy("colourless mana", "farbloses Mana"),
             }[mode.kind] || mode.kind;
-            return [kindLabel, mode.kind === "colorless" && mode.amount ? `${mode.amount} {C}`
+            return [kindLabel, mode.amount ? `${mode.amount} {C}`
+              : mode.kind === "colorless" ? copy("amount board-bound", "Menge boardabhängig")
               : mode.colors.join("") || copy("colours board-bound", "Farben boardabhängig"),
               restriction, mode.face].filter(Boolean).join(" · ");
           }).join(" | ")) : null,

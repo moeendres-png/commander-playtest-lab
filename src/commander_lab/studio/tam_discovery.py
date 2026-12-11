@@ -575,7 +575,32 @@ def _mana_modes(
                 if granted:
                     add("granted", [], name, restriction)
                 elif "{C}" in gain:
-                    add("colorless", [], name, restriction, amount=gain.count("{C}"))
+                    # The literal amount is only what the first gain
+                    # sentence produces: reminder text ("({C} represents
+                    # colorless mana.)", Corrupted Crossroads) and
+                    # follow-up sentences (Cultivator Drone's spending
+                    # restriction mentioning {C}) produce nothing. A
+                    # "for each" amount is board-bound, never a literal
+                    # (Cloudpost), and an "Activate only ..." clause
+                    # makes the production conditional (Temple of the
+                    # False God), never plain colourless.
+                    gain_rules = _strip_reminder(gain)
+                    if gain_rules.count("(") > gain_rules.count(")"):
+                        # The line parser strips outer parentheses, which
+                        # can leave a reminder unclosed (Deranged
+                        # Assistant's "(Activate only as an instant.
+                        # ...)"); reminder text is never a condition.
+                        gain_rules = gain_rules.split("(", 1)[0]
+                    first_sentence = gain_rules.split(".", 1)[0]
+                    if "{C}" in first_sentence:
+                        variable = "for each" in first_sentence.casefold()
+                        amount = None if variable else first_sentence.count("{C}")
+                        mode_kind: decision.ModeKind = (
+                            "conditional"
+                            if _CONDITION.search(gain_rules) or _CONDITION.search(cost)
+                            else "colorless"
+                        )
+                        add(mode_kind, [], name, restriction, amount=amount)
                 continue
             if granted:
                 # Granted to other permanents (Cryptolith Rite, Joiner
