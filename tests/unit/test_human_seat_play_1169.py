@@ -5647,6 +5647,7 @@ const grab = (name) => {{
   return SRC.slice(start, i + 1);
 }};
 function renderCase(overrides) {{
+  let liveCommandCalls = 0;
   const els = {{}};
   const el = (id) => (els[id] = els[id] || {{
     id, textContent: '', value: '', hidden: id === 'modal', dataset: {{}}, children: [],
@@ -5667,7 +5668,7 @@ function renderCase(overrides) {{
     'renderBridgeBanner', 'endFastForward', 'renderHumanDecision', 'renderReplayControls',
     'pilotStateToFrame', 'endText', 'seatPanel', 'seatName', 'seatLabel', 'answer',
     'renderOwnCombat', 'renderStackRail', 'cardTile', 'showZone', 'drawBlockLinks', 'lineFor',
-    'turnDirectionState', 'buildTorchCompass', 'effectiveTableLayout',
+    'turnDirectionState', 'buildTorchCompass', 'effectiveTableLayout', 'renderPlayLiveCommand',
     grab('renderView') + '; return renderView;'
   );
   const renderView = make(
@@ -5677,9 +5678,11 @@ function renderCase(overrides) {{
     () => {{}}, () => {{}}, () => {{}}, () => {{}}, () => frame, () => 'Ende', () => ({{}}),
     (s) => 'Seat ' + (s + 1), () => 'Deck', () => 'passt', () => {{}}, () => {{}}, () => ({{}}),
     () => {{}}, () => {{}}, () => null,
-    () => ({{direction: 1, observed: false}}), () => null, () => null
+    () => ({{direction: 1, observed: false}}), () => null, () => null,
+    () => {{ liveCommandCalls += 1; }}
   );
   renderView();
+  if (liveCommandCalls !== 1) throw new Error('renderPlayLiveCommand calls: ' + liveCommandCalls);
   return el('where').textContent;
 }}
 console.log(JSON.stringify({{
