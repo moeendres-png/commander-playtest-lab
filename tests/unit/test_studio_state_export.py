@@ -671,18 +671,38 @@ def test_an_unreadable_fresh_lock_counts_as_live(tmp_path: Path) -> None:
         InstanceLock(tmp_path).acquire()
 
 
-def test_the_heartbeat_refreshes_the_lock(tmp_path: Path) -> None:
+@pytest.mark.parametrize("transient_read_denial", [False, True])
+def test_the_heartbeat_refreshes_the_lock(tmp_path: Path, transient_read_denial: bool) -> None:
     lock = InstanceLock(tmp_path, heartbeat_seconds=0.05)
+    lock_file = tmp_path / LOCK_NAME
+    deny_next_read = transient_read_denial
+
+    def observe_heartbeat() -> float:
+        nonlocal deny_next_read
+        if deny_next_read:
+            deny_next_read = False
+            raise PermissionError("simulated transient observer sharing violation")
+        return float(json.loads(lock_file.read_text(encoding="utf-8"))["heartbeat_epoch"])
+
     lock.acquire()
     try:
-        first = json.loads((tmp_path / LOCK_NAME).read_text())["heartbeat_epoch"]
-        deadline = time.time() + 5
-        while time.time() < deadline:
-            if json.loads((tmp_path / LOCK_NAME).read_text())["heartbeat_epoch"] > first:
+        first: float | None = None
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            try:
+                observed = observe_heartbeat()
+            except PermissionError:
+                # Windows can briefly deny an observer read during atomic replacement.
+                # A denial is not a sample and cannot satisfy the advancement check.
+                time.sleep(0.01)
+                continue
+            if first is None:
+                first = observed
+            elif observed > first:
                 break
             time.sleep(0.05)
         else:
-            pytest.fail("heartbeat did not advance")
+            pytest.fail("could not observe two advancing heartbeat timestamps")
     finally:
         lock.release()
 
