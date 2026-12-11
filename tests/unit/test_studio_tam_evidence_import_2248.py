@@ -81,6 +81,7 @@ def _dataset(folder: Path) -> Path:
         folder,
         "tam_archidekt_decks_1.json",
         {
+            "collected_on": "2026-12-11",
             "decks": [
                 deck,
                 dict(deck),  # exact duplicate fingerprint: dropped
@@ -91,7 +92,7 @@ def _dataset(folder: Path) -> Path:
                     "bracket_reported": None,
                     "cards": [{"name": "Synthetic Basic", "quantity": 100}],
                 },
-            ]
+            ],
         },
     )
     _write(
@@ -160,7 +161,10 @@ def test_import_writes_separated_cohorts_without_pooling(tmp_path: Path) -> None
         "captured": 4,
         "valid_unique": 2,
         "duplicates_dropped": 1,
+        "snapshot": "2026-12-11",
     }
+    # Duplicate + broken signal rows are counted, not silently dropped.
+    assert result["cohorts"]["tam:edhrec_bracket:3"]["skipped_rows"] == 2
     by_cohort = {(row[0], row[1], row[2]): (row[3], row[4]) for row in rows}
     # Bracket signals stay separate; the duplicate and broken rows never land.
     assert by_cohort[("tam:edhrec_bracket:3", "Synthetic Walker", "inclusion_pct")] == (30, 60)
@@ -177,7 +181,10 @@ def test_import_writes_separated_cohorts_without_pooling(tmp_path: Path) -> None
     assert by_cohort[("tam:topdeck_tournament", "Synthetic Basic", "inclusion_pct")] == (1, 1)
     # Guide recommendations are their own metric without a deck denominator;
     # mentions and cuts are not recommendations.
-    assert by_cohort[("tam:guide:guide_a", "Synthetic Walker", "guide_recommendation")] == (1, None)
+    assert by_cohort[("tam:guide:guide_a", "Synthetic Walker", "guide_recommendation")] == (
+        None,
+        None,
+    )
     assert not any(row[1] == "Cut Card" for row in rows)
     # The commander herself never becomes an inclusion row.
     assert not any(row[1] == TAM_COMMANDER_NAME for row in rows)
@@ -260,6 +267,26 @@ def test_import_real_datasets_matches_checkpoint_counts(tmp_path: Path) -> None:
         assert cohorts["tam:archidekt_bracket:4"]["decks"] == 24
         assert cohorts["tam:archidekt_bracket:5"]["decks"] == 3
         assert cohorts["tam:archidekt_bracket:none"]["decks"] == 32
+        assert cohorts["tam:archidekt_bracket:1"]["decks"] == 1
+        assert cohorts["tam:archidekt_bracket:2"]["decks"] == 18
+        assert result["archidekt"]["snapshot"] == "2026-12-11"
+        assert cohorts["tam:curated_bracket:2"]["decks"] == 1
+        assert cohorts["tam:curated_bracket:3"]["decks"] == 2
+        assert cohorts["tam:curated_bracket:4"]["decks"] == 2
+        assert cohorts["tam:topdeck_tournament"]["decks"] == 5
+        assert {
+            cohort: entry["recommended_cards"]
+            for cohort, entry in cohorts.items()
+            if cohort.startswith("tam:guide:")
+        } == {
+            "tam:guide:deckcortex": 5,
+            "tam:guide:draftsim": 35,
+            "tam:guide:foiltilt": 41,
+            "tam:guide:gametyrant": 18,
+            "tam:guide:nerd_leagues": 39,
+            "tam:guide:possibility_engine": 35,
+            "tam:guide:shielded_lotus": 10,
+        }
         guide_total = sum(
             entry["recommended_cards"]
             for cohort, entry in cohorts.items()

@@ -28,6 +28,7 @@ replaced, never added to.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -37,14 +38,15 @@ from .tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME, _bound_im
 
 EVIDENCE_DATA_CLASS = OBSERVED_THEME_DATA_CLASS
 
+# Colon-terminated entries delete by prefix; singleton cohorts delete by
+# exact match so a future cohort sharing the stem is never wiped.
 _COHORT_PREFIXES = (
     "tam:edhrec_bracket:",
-    "tam:edhrec_overall",
     "tam:archidekt_bracket:",
     "tam:curated_bracket:",
-    "tam:topdeck_tournament",
     "tam:guide:",
 )
+_COHORT_EXACT = ("tam:edhrec_overall", "tam:topdeck_tournament")
 
 # One prepared observation row:
 # (cohort, card_name, metric, value, numerator, denominator, url, snapshot, source_key)
@@ -65,8 +67,10 @@ def _signal_rows(
     seen: set[str] = set()
     denominators: set[int] = set()
     written = 0
+    skipped = 0
     for row in payload.get("rows") or []:
         if not isinstance(row, dict):
+            skipped += 1
             continue
         card = row.get("card")
         numerator = row.get("num_decks")
@@ -81,6 +85,7 @@ def _signal_rows(
             or denominator <= 0
             or not 0 <= numerator <= denominator
         ):
+            skipped += 1
             continue
         seen.add(card)
         denominators.add(denominator)
@@ -99,7 +104,12 @@ def _signal_rows(
             )
         )
         written += 1
-    return {"cohort": cohort, "cards": written, "denominators": sorted(denominators)}
+    return {
+        "cohort": cohort,
+        "cards": written,
+        "skipped_rows": skipped,
+        "denominators": sorted(denominators),
+    }
 
 
 def _deck_inclusion_rows(
@@ -143,10 +153,14 @@ def _archidekt_cohorts(directory: Path) -> tuple[dict[str, list[list[str]]], dic
     cohorts: dict[str, list[list[str]]] = {}
     seen_fingerprints: set[str] = set()
     captured = valid = duplicates = 0
+    collected_dates: set[str] = set()
     for path in sorted(directory.glob("tam_archidekt_decks_*.json")):
         payload = _load(directory, path.name)
         if payload is None:
             continue
+        collected = payload.get("collected_on")
+        if isinstance(collected, str) and collected:
+            collected_dates.add(collected)
         for deck in payload.get("decks") or []:
             if not isinstance(deck, dict):
                 continue
@@ -176,6 +190,9 @@ def _archidekt_cohorts(directory: Path) -> tuple[dict[str, list[list[str]]], dic
         "captured": captured,
         "valid_unique": valid,
         "duplicates_dropped": duplicates,
+        # Snapshot comes from the dataset provenance, never hardcoded; mixed
+        # collection dates stay unknown instead of picking one silently.
+        "snapshot": collected_dates.pop() if len(collected_dates) == 1 else None,
     }
 
 
@@ -248,7 +265,7 @@ def _guide_rows(directory: Path, rows: list[_Row]) -> dict[str, dict[str, object
                     card,
                     "guide_recommendation",
                     None,
-                    1,
+                    None,
                     None,
                     url if isinstance(url, str) else None,
                     snapshot,
@@ -288,8 +305,14 @@ def import_tam_evidence_datasets(
         )
 
     archidekt, archidekt_counts = _archidekt_cohorts(folder)
+    archidekt_snapshot = archidekt_counts.get("snapshot")
     cohorts_summary.update(
-        _deck_inclusion_rows(archidekt, "2026-12-11", "tam_archidekt_decks", rows)
+        _deck_inclusion_rows(
+            archidekt,
+            archidekt_snapshot if isinstance(archidekt_snapshot, str) else None,
+            "tam_archidekt_decks",
+            rows,
+        )
     )
 
     curated_payload = _load(folder, "tam_curated_references.json")
@@ -321,15 +344,24 @@ def import_tam_evidence_datasets(
                 "DELETE FROM observation WHERE data_class = ? AND substr(cohort, 1, ?) = ?",
                 (EVIDENCE_DATA_CLASS, len(prefix), prefix),
             )
+        for cohort in _COHORT_EXACT:
+            db.execute(
+                "DELETE FROM observation WHERE data_class = ? AND cohort = ?",
+                (EVIDENCE_DATA_CLASS, cohort),
+            )
         for cohort, card, metric, value, numerator, denominator, url, snapshot, key in rows:
             if key not in source_ids:
                 path = folder / key
-                digest = sha256_file(path) if path.is_file() else None
-                if digest is None:
-                    # Deck cohorts span several part files; bind them to the
-                    # folder-level provenance recorded in the README instead.
-                    readme = folder / "README.md"
-                    digest = sha256_file(readme) if readme.is_file() else "0" * 64
+                if path.is_file():
+                    digest = sha256_file(path)
+                else:
+                    # Deck cohorts span several part files; bind the source
+                    # to the exact part-file bytes (name + content, sorted).
+                    combined = hashlib.sha256()
+                    for part in sorted(folder.glob(f"{key}_*.json")):
+                        combined.update(part.name.encode("utf-8"))
+                        combined.update(part.read_bytes())
+                    digest = combined.hexdigest()
                 source_ids[key] = store.register_source(
                     data_class=DataClass.ORIGINAL_SOURCE,
                     title=key,
