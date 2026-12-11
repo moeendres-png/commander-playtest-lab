@@ -31,7 +31,7 @@ class ScopeError(LookupError):
 
 class Inclusion(TypedDict):
     cohort: str
-    source: Literal["local_tam_decklists", "imported_edhrec_view"]
+    source: Literal["local_tam_decklists", "imported_edhrec_view", "imported_tam_evidence"]
     snapshot_date: str | None
     snapshot_ref: str | None
     status: Literal["recorded", "lower_bound", "unknown"]
@@ -343,7 +343,11 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
         "FROM observation o LEFT JOIN card c USING (card_id) JOIN source s ON s.source_id = o.source_id "
         "JOIN commander_binding b ON b.kind = 'observation_cohort' AND b.key = o.cohort "
         "WHERE b.commander_name = ? AND o.card_name = ? AND o.metric = 'inclusion_pct' "
-        "AND o.data_class = ? AND o.cohort GLOB 'tam:edhrec_view:*' "
+        "AND o.data_class = ? AND (o.cohort GLOB 'tam:edhrec_view:*' "
+        "OR o.cohort GLOB 'tam:edhrec_bracket:*' OR o.cohort = 'tam:edhrec_overall' "
+        "OR o.cohort GLOB 'tam:archidekt_bracket:*' "
+        "OR o.cohort GLOB 'tam:curated_bracket:*' "
+        "OR o.cohort = 'tam:topdeck_tournament') "
         "AND NOT EXISTS (SELECT 1 FROM commander_binding other WHERE other.kind = b.kind "
         "AND other.key = b.key AND other.commander_name != b.commander_name) "
         "ORDER BY o.cohort, o.source_id, o.observation_id LIMIT ?",
@@ -369,7 +373,11 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
         result.append(
             {
                 "cohort": cohort,
-                "source": "imported_edhrec_view",
+                "source": (
+                    "imported_edhrec_view"
+                    if cohort.startswith("tam:edhrec_view:")
+                    else "imported_tam_evidence"
+                ),
                 "snapshot_date": _date(snapshot) or _date(source_date),
                 "snapshot_ref": _snapshot_ref(source, digest),
                 "status": "recorded" if known else "unknown",
