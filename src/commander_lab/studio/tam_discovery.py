@@ -217,7 +217,7 @@ class EvidenceView(TypedDict):
 class ListingRow(CardSummary):
     ownership: Ownership
     sample: evidence.Inclusion | None
-    evidence: NotRequired[EvidenceView]
+    evidence: EvidenceView | None
 
 
 class GuideTipSource(TypedDict):
@@ -1022,7 +1022,12 @@ def _listing(
             if len(rows) == PAGE_SIZE:
                 return {"rows": rows, "next_offset": accepted, "limited": limited}
             rows.append(
-                {**card, "ownership": evidence._ownership(db, card["oracle_id"]), "sample": sample}
+                {
+                    **card,
+                    "ownership": evidence._ownership(db, card["oracle_id"]),
+                    "sample": sample,
+                    "evidence": None,
+                }
             )
         accepted += 1
     if sort == "evidence_first":
@@ -1039,15 +1044,15 @@ def _listing(
             )
         )
         page = collected[offset : offset + PAGE_SIZE]
-        rows = [
-            {
+        rows = []
+        for card, sample in page:
+            row: ListingRow = {
                 **card,
                 "ownership": evidence._ownership(db, card["oracle_id"]),
                 "sample": sample,
                 "evidence": _evidence_view(orderings[card["oracle_id"]], available),
             }
-            for card, sample in page
-        ]
+            rows.append(row)
         next_offset = offset + PAGE_SIZE if offset + PAGE_SIZE < len(collected) else None
         return {
             "rows": rows,

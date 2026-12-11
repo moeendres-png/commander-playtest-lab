@@ -345,8 +345,17 @@ const StudioTamDiscovery = (() => {
         nextOffset = answer.next_offset;
         orderNote.hidden = requested.sort !== "guide_first" || answer.evidence_order !== "attributed_guide_only";
         evidenceNote.hidden = requested.sort !== "evidence_first";
-        if (requested.sort === "evidence_first" && answer.evidence_order === "evidence_unavailable")
-          evidenceNote.textContent = copy("Evidence unavailable; default order.", "Evidenz nicht verfügbar; Standardreihenfolge.");
+        if (requested.sort === "evidence_first") {
+          evidenceNote.textContent = answer.evidence_order === "evidence_unavailable"
+            ? copy("Evidence unavailable; default order.", "Evidenz nicht verfügbar; Standardreihenfolge.")
+            : copy(
+              "Orders by documented deck usage and explicit guide recommendations. Not a measure of card strength, win probability, or suitability for 6–8 players.",
+              "Ordnet nach dokumentierter Deckverwendung und expliziten Guide-Empfehlungen. Keine Aussage über Kartenstärke, Siegchance oder Eignung für 6–8 Spieler.");
+          if (answer.limited)
+            evidenceNote.textContent += " " + copy(
+              "Scan limit reached; ordering covers only the checked subset.",
+              "Scan-Grenze erreicht; die Sortierung umfasst nur die geprüfte Teilmenge.");
+        }
         if (offset === 0) showTips(answer.tips);
         if (answer.rows.length) {
           status.textContent = copy(`${answer.rows.length} cards on this page.`, `${answer.rows.length} Karten auf dieser Seite.`);

@@ -96,10 +96,32 @@ def _valid(row: CohortRow) -> bool:
     )
 
 
+def _source_row(rows: tuple[CohortRow, ...], source: SourceKind) -> CohortRow | None:
+    matching = tuple(row for row in rows if row.source == source)
+    if not matching:
+        return None
+    if len(matching) == 1:
+        return matching[0]
+    # Exact duplicates were already deduplicated by the caller. Conflicting
+    # rows for one source/cohort are malformed evidence: never pick one by
+    # input order, and never let the conflict supply ordering credit.
+    first = matching[0]
+    return CohortRow(
+        source=source,
+        bracket=first.bracket,
+        n=None,
+        total=None,
+        status="unknown",
+        attested=first.attested,
+        snapshot_date=first.snapshot_date,
+        classification=first.classification,
+    )
+
+
 def _select(rows: tuple[CohortRow, ...], bracket: int) -> BracketResult:
-    in_bracket = tuple(row for row in rows if row.bracket == bracket)
-    edhrec = next((row for row in in_bracket if row.source == "edhrec"), None)
-    archidekt = next((row for row in in_bracket if row.source == "archidekt"), None)
+    in_bracket = tuple(dict.fromkeys(row for row in rows if row.bracket == bracket))
+    edhrec = _source_row(in_bracket, "edhrec")
+    archidekt = _source_row(in_bracket, "archidekt")
     # A recorded EDHREC row is selected even when thin, singleton or zero;
     # fallback only when it is missing, unknown or malformed.
     selected: CohortRow | None = None

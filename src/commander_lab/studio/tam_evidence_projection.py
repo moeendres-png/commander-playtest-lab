@@ -68,7 +68,9 @@ def ordering_for(
         "AND o.metric = 'inclusion_pct' AND o.data_class = ?",
         (TAM_COMMANDER_NAME, *_COHORTS, OBSERVED_THEME_DATA_CLASS),
     ):
-        bound = oracle_id if oracle_id in cards else names.get(card_name)
+        # A stored Oracle ID is authoritative: a foreign ID never falls back
+        # to name binding. Only a missing ID may bind by exact canonical name.
+        bound = (oracle_id if oracle_id in cards else None) if oracle_id else names.get(card_name)
         if bound is None or not isinstance(cohort, str):
             continue
         source: order.SourceKind = "edhrec" if ":edhrec_" in cohort else "archidekt"
@@ -111,17 +113,17 @@ def ordering_for(
         rows = list(cohorts.get(oracle_id, ()))
         present = {(row.source, row.bracket) for row in rows}
         for cohort, total in totals.items():
-            source = "edhrec" if ":edhrec_" in cohort else "archidekt"
+            nominal_source: order.SourceKind = "edhrec" if ":edhrec_" in cohort else "archidekt"
             bracket = int(cohort.rsplit(":", 1)[1])
-            if (source, bracket) not in present:
+            if (nominal_source, bracket) not in present:
                 rows.append(
                     order.CohortRow(
-                        source=source,  # type: ignore[arg-type]
+                        source=nominal_source,
                         bracket=bracket,
                         n=None,
                         total=total,
                         status="unknown",
-                        attested=source == "edhrec",
+                        attested=nominal_source == "edhrec",
                         classification=evidence._cohort_classification(cohort),
                     )
                 )

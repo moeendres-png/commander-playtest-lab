@@ -89,6 +89,20 @@ def test_guide_cap_and_conflict_suppression():
         assert order.evaluate((), (guide(kind=kind),)).key == 0
 
 
+def test_duplicate_cohort_rows_dedupe_exact_and_reject_conflicts():
+    exact = order.evaluate((row(), row()), ())
+    assert exact.key == Fraction(49, 120)
+    assert exact.brackets[0].alternatives == ()
+    conflict = order.evaluate((row(n=50), row(n=51)), ())
+    assert conflict.key == 0
+    assert conflict.brackets[0].reason == "unknown"
+    assert len(conflict.brackets[0].alternatives) == 2
+    # Input order must not decide which conflicting row wins.
+    reversed_conflict = order.evaluate((row(n=51), row(n=50)), ())
+    assert reversed_conflict.key == 0
+    assert reversed_conflict.brackets[0].reason == "unknown"
+
+
 def test_real_fixture_command_tower_and_tomik():
     tower = order.evaluate(
         (row(n=729, total=769), row(bracket=4, n=199, total=209), row(bracket=5, n=10, total=10)),
@@ -222,3 +236,34 @@ def test_projection_binds_oracle_id_and_conflict():
     absent = result["bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"]
     assert absent.key == 0
     assert all(b.reason == "unknown" for b in absent.brackets)
+
+
+def test_projection_foreign_oracle_id_never_binds_by_name():
+    from commander_lab.studio.tam_import import OBSERVED_THEME_DATA_CLASS
+
+    db = _db()
+    # Same canonical name, but a stored foreign Oracle ID: this row belongs
+    # to another identity and must not supply Command Tower evidence.
+    db.execute(
+        "INSERT INTO observation VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        (
+            "tam:edhrec_bracket:4",
+            "Command Tower",
+            "inclusion_pct",
+            209,
+            209,
+            "2026-11-17",
+            "cccccccc-cccc-cccc-cccc-cccccccccccc",
+            None,
+            None,
+            None,
+            OBSERVED_THEME_DATA_CLASS,
+        ),
+    )
+    result, available = projection.ordering_for(
+        db, {"0895c9b7-ae7d-4bb3-af17-3b75deb50a25": "Command Tower"}
+    )
+    assert available
+    tower = result["0895c9b7-ae7d-4bb3-af17-3b75deb50a25"]
+    assert tower.key == Fraction(297, 229) + Fraction(1, 4)
+    assert tower.brackets[1].selected.n == 199
