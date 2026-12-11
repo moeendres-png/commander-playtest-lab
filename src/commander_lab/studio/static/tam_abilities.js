@@ -116,6 +116,8 @@ const StudioTamDecision = (() => {
       subtypesAlternative: dec.planeswalker_subtypes_alternative === true,
       guideCoverage: coverage,
       oracle: item.oracle_text, date: day(item.catalog_date),
+      manaCost: text(item.mana_cost),
+      legendary: /(^|\s)Legendary(\s|$)/.test(text(item.type_line).split("—")[0]),
       header: [text(item.type_line), text(item.mana_cost)].filter(Boolean).join(" · "),
       oracleRoles, notes, usage, partial: item.limited === true,
       opponentWording: arr(item.facts).includes("opponents_text")};
@@ -151,8 +153,15 @@ const StudioTamDecision = (() => {
     let stamp = contextKey(scope());
     const pinned = new Map();
     const nodes = new WeakMap();
+    const payability = typeof StudioTamPayability !== "undefined"
+      ? StudioTamPayability.mountSection({h, copy,
+          getResources: () => [...pinned.values()],
+          getWalkers: () => [...pinned.values()].filter(card => card.manaCost)})
+      : null;
+    if (payability) tray.append(payability.details);
 
     function draw(message = "") {
+      payability?.refresh();
       toggle.textContent = copy(`Decision table · ${pinned.size}/2`, `Entscheidungstisch · ${pinned.size}/2`);
       status.textContent = message;
       if (!pinned.size) {

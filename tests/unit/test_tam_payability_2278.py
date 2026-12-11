@@ -1,0 +1,289 @@
+"""Exact bounded mana-payment scenarios (Refs #2278, matrix 7628459821).
+
+Synthetic build-analysis oracles; no rules authority, no probability.
+"""
+
+from __future__ import annotations
+
+from commander_lab.studio.tam_payability import Resource, check_scenario
+
+
+def basic(name: str, color: str, **state: object) -> Resource:
+    return {
+        "id": f"{name}-{state.pop('n', 1)}",
+        "name": name,
+        "modes": [{"kind": "free", "colors": [color], "restriction": None}],
+        **state,  # type: ignore[typeddict-item]
+    }
+
+
+def card(name: str, modes: list[dict[str, object]], **state: object) -> Resource:
+    resource: Resource = {"id": name, "name": name, "modes": modes}  # type: ignore[typeddict-item]
+    resource.update(state)  # type: ignore[typeddict-item]
+    return resource
+
+
+BASICS = [
+    basic("Plains", "W"),
+    basic("Island", "U"),
+    basic("Swamp", "B"),
+    basic("Mountain", "R"),
+    basic("Forest", "G"),
+]
+SOL_RING = card(
+    "Sol Ring", [{"kind": "colorless", "colors": [], "restriction": None, "amount": 2}]
+)
+
+
+def test_five_basics_pay_activation_one_tower_does_not() -> None:
+    result = check_scenario(resources=BASICS, goal="activation", tam_state="on_board")
+    assert result["outcome"] == "payable"
+    assert len(result["witness"]) == 5
+    tower = card("Command Tower", [{"kind": "conditional", "colors": [], "restriction": None}])
+    result = check_scenario(resources=[tower], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "not_payable"  # one mana, never five pips
+
+
+def test_cast_tam_forest_island_sol_ring_one_colorless_remains() -> None:
+    result = check_scenario(
+        resources=[basic("Forest", "G"), basic("Island", "U"), SOL_RING], goal="cast_tam"
+    )
+    assert result["outcome"] == "payable"
+    assert result["remaining"] == ["Sol Ring C"]
+    same = check_scenario(
+        resources=[basic("Forest", "G"), basic("Island", "U"), SOL_RING],
+        goal="activation",
+        tam_state="on_board",
+    )
+    assert same["outcome"] == "not_payable"
+
+
+def test_halfling_legendary_mode_cannot_pay_activation() -> None:
+    halfling = card(
+        "Delighted Halfling",
+        [
+            {"kind": "colorless", "colors": [], "restriction": None, "amount": 1},
+            {"kind": "cast_only", "colors": list("WUBRG"), "restriction": "legendary"},
+        ],
+    )
+    resources = [halfling, basic("Island", "U"), SOL_RING]
+    assert check_scenario(resources=resources, goal="cast_tam")["outcome"] == "payable"
+    activation = [halfling, *[b for b in BASICS if b["name"] != "Forest"]]
+    result = check_scenario(resources=activation, goal="activation", tam_state="on_board")
+    assert result["outcome"] == "not_payable"  # no green for the activation
+
+
+def test_beacon_paid_mode_distinct_colors_and_no_self_funding() -> None:
+    beacon = card(
+        "Interplanar Beacon",
+        [{"kind": "paid", "colors": list("WUBRG"), "restriction": "planeswalker"}],
+    )
+    result = check_scenario(
+        resources=[beacon, SOL_RING], goal="cast_walker", walker_cost="{W}{U}", tam_state="on_board"
+    )
+    assert result["outcome"] == "payable"
+    alone = check_scenario(
+        resources=[beacon], goal="cast_walker", walker_cost="{W}{U}", tam_state="on_board"
+    )
+    assert alone["outcome"] == "not_payable"  # cannot fund its own {1}
+    same_color = check_scenario(
+        resources=[beacon, SOL_RING], goal="cast_walker", walker_cost="{W}{W}", tam_state="on_board"
+    )
+    assert same_color["outcome"] == "not_payable"  # two different colours
+    activation = check_scenario(
+        resources=[beacon, SOL_RING], goal="activation", tam_state="on_board"
+    )
+    assert activation["outcome"] == "not_payable"  # restricted output
+
+
+def test_cataracts_paid_five_needs_five_inputs() -> None:
+    cataracts = card(
+        "Cascading Cataracts",
+        [{"kind": "paid", "colors": list("WUBRG"), "restriction": None}],
+    )
+    five = [basic("Forest", "G", n=i) for i in range(5)]
+    result = check_scenario(
+        resources=[cataracts, *five], goal="activation", tam_state="on_board"
+    )
+    assert result["outcome"] == "payable"
+    four = check_scenario(
+        resources=[cataracts, *five[:4]], goal="activation", tam_state="on_board"
+    )
+    assert four["outcome"] == "not_payable"
+
+
+def test_oath_substitution_and_tam_discount() -> None:
+    oath = card(
+        "Oath of Nissa",
+        [{"kind": "substitution", "colors": list("WUBRG"), "restriction": "planeswalker"}],
+    )
+    forests = [basic("Forest", "G", n=1), basic("Forest", "G", n=2)]
+    # Teferi, Time Raveler {1}{W}{U}: Tam on board removes the generic,
+    # Oath lets two Forests pay {W}{U}.
+    result = check_scenario(
+        resources=[oath, *forests],
+        goal="cast_walker",
+        walker_cost="{1}{W}{U}",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "payable"
+    # Narset, Parter of Veils {1}{U}{U} without Oath: not payable.
+    result = check_scenario(
+        resources=forests, goal="cast_walker", walker_cost="{1}{U}{U}", tam_state="on_board"
+    )
+    assert result["outcome"] == "not_payable"
+    # Oath never pays Tam's activation.
+    result = check_scenario(
+        resources=[oath, *BASICS[:4], basic("Forest", "G", n=9)],
+        goal="activation",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "payable"  # basics alone pay it; Oath unused
+    result = check_scenario(
+        resources=[oath, *forests], goal="activation", tam_state="on_board"
+    )
+    assert result["outcome"] == "not_payable"
+
+
+def test_bloom_tender_board_colors_explicit() -> None:
+    tender = card(
+        "Bloom Tender",
+        [{"kind": "conditional", "colors": [], "restriction": None}],
+        board_colors=["G", "U"],
+    )
+    result = check_scenario(resources=[tender], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "not_payable"  # G and U only, not WUBRG
+    missing = card("Bloom Tender", [{"kind": "conditional", "colors": [], "restriction": None}])
+    result = check_scenario(resources=[missing], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "unknown"  # board fact missing
+
+
+def test_tapped_sick_and_tam_state_negative_cases() -> None:
+    tapped = [
+        basic(b["name"], b["modes"][0]["colors"][0], tapped=True)  # type: ignore[index]
+        for b in BASICS
+    ]
+    result = check_scenario(resources=tapped, goal="activation", tam_state="on_board")
+    assert result["outcome"] == "not_payable"
+    result = check_scenario(resources=BASICS, goal="activation", tam_state="on_board_unable")
+    assert result["outcome"] == "not_payable"
+    assert result["reason"] == "tam_unable_to_tap"
+    result = check_scenario(resources=BASICS, goal="activation", tam_state="command_zone")
+    assert result["outcome"] == "unknown"
+    sick_tender = card(
+        "Bloom Tender",
+        [{"kind": "conditional", "colors": [], "restriction": None}],
+        board_colors=list("WUBRG"),
+        unable_to_tap=True,
+    )
+    result = check_scenario(resources=[sick_tender], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "not_payable"
+
+
+def test_unknown_modes_and_effects_never_negative_or_positive() -> None:
+    granted = card(
+        "Cryptolith Rite",
+        [{"kind": "granted", "colors": list("WUBRG"), "restriction": None}],
+    )
+    result = check_scenario(resources=[granted], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "unknown"
+    result = check_scenario(
+        resources=BASICS, goal="activation", tam_state="on_board", unknown_effects=True
+    )
+    assert result["outcome"] == "unknown"
+    # A known witness independent of an unknown resource still proves it.
+    result = check_scenario(
+        resources=[*BASICS, granted], goal="activation", tam_state="on_board"
+    )
+    assert result["outcome"] == "payable"
+
+
+def test_joint_walker_and_activation_one_budget() -> None:
+    # Narset {U}{U} after discount plus WUBRG: 7 mana, three of them U.
+    result = check_scenario(
+        resources=BASICS,
+        goal="walker_and_activation",
+        walker_cost="{1}{U}{U}",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "not_payable"
+    more = [*BASICS, basic("Island", "U", n=2), basic("Island", "U", n=3)]
+    result = check_scenario(
+        resources=more,
+        goal="walker_and_activation",
+        walker_cost="{1}{U}{U}",
+        tam_state="on_board",
+    )
+    assert result["outcome"] == "payable"
+
+
+def test_non_greedy_assignment_and_duplicate_ids() -> None:
+    plains = basic("Plains", "W")
+    dual = card(
+        "Command Tower", [{"kind": "conditional", "colors": [], "restriction": None}]
+    )
+    result = check_scenario(
+        resources=[dual, plains], goal="cast_walker", walker_cost="{W}{U}", tam_state="on_board"
+    )
+    assert result["outcome"] == "payable"
+    duplicate = [basic("Forest", "G"), basic("Forest", "G")]
+    result = check_scenario(resources=duplicate, goal="cast_tam")
+    assert result["outcome"] == "unknown"
+    assert result["reason"] == "duplicate_resource"
+
+
+def test_tax_and_unmodelled_cost() -> None:
+    resources = [basic("Forest", "G"), basic("Island", "U"), SOL_RING]
+    result = check_scenario(resources=resources, goal="cast_tam", commander_tax=1)
+    assert result["outcome"] == "payable"  # {1}+1 generic exactly from Sol Ring
+    result = check_scenario(resources=resources, goal="cast_tam", commander_tax=2)
+    assert result["outcome"] == "not_payable"
+    result = check_scenario(
+        resources=resources, goal="cast_walker", walker_cost="{X}{U}", tam_state="on_board"
+    )
+    assert result["outcome"] == "unknown"
+
+
+def test_unverified_colour_hints_are_unknown_not_payment() -> None:
+    # Gilded Lotus is exact in the registry: three of one colour.
+    lotus = card("Gilded Lotus", [{"kind": "free", "colors": list("WUBRG"), "restriction": None}])
+    result = check_scenario(
+        resources=[lotus], goal="cast_walker", walker_cost="{G}{G}{G}", tam_state="on_board"
+    )
+    assert result["outcome"] == "payable"
+    result = check_scenario(resources=[lotus], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "not_payable"  # never three wild mana
+    # River of Tears: base {U} exact, conditional {B} unmodelled.
+    river = card(
+        "River of Tears",
+        [
+            {"kind": "free", "colors": ["U"], "restriction": None},
+            {"kind": "conditional", "colors": ["B"], "restriction": None},
+        ],
+    )
+    result = check_scenario(
+        resources=[river], goal="cast_walker", walker_cost="{B}", tam_state="on_board"
+    )
+    assert result["outcome"] == "unknown"
+    # Glistening Sphere is exact one mana of any colour.
+    sphere = card(
+        "Glistening Sphere", [{"kind": "free", "colors": list("WUBRG"), "restriction": None}]
+    )
+    result = check_scenario(resources=[sphere], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "not_payable"
+    # Nykthos (board-bound amount) and Mycosynth Lattice stay unknown.
+    nykthos = card("Nykthos, Shrine to Nyx", [{"kind": "conditional", "colors": [], "restriction": None}])
+    result = check_scenario(resources=[nykthos], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "unknown"
+    lattice = card(
+        "Mycosynth Lattice",
+        [{"kind": "substitution", "colors": list("WUBRG"), "restriction": None}],
+    )
+    result = check_scenario(
+        resources=[lattice, *BASICS[:4]], goal="activation", tam_state="on_board"
+    )
+    assert result["outcome"] == "unknown"  # no proven conversion, missing G stays open
+    # A generic any-colour hint without registry entry proves nothing.
+    hint = card("Unverified Rock", [{"kind": "free", "colors": list("WUBRG"), "restriction": None}])
+    result = check_scenario(resources=[hint], goal="cast_tam")
+    assert result["outcome"] == "unknown"
