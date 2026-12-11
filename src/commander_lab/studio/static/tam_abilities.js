@@ -102,12 +102,13 @@ const StudioTamDecision = (() => {
       manaModes: arr(dec.mana_modes).filter(v => v && typeof v === "object" &&
         ["free", "paid", "conditional", "chosen_on_entry", "cast_only", "restricted",
           "substitution", "granted", "type_change", "color_change",
-          "amplification"].includes(v.kind)).map(v => ({
+          "amplification", "colorless"].includes(v.kind)).map(v => ({
           kind: v.kind,
           colors: arr(v.colors).filter(c => "WUBRG".includes(c)),
           restriction: ["planeswalker", "legendary", "other_spell"].includes(v.restriction)
             ? v.restriction : null,
           face: text(v.face) ? v.face : "",
+          amount: Number.isSafeInteger(v.amount) && v.amount > 0 ? v.amount : null,
         })),
       walkerFunctions: arr(dec.walker_functions).filter(v => v && typeof v === "object" &&
         typeof v.function === "string" && ["guide", "job"].includes(v.evidence)),
@@ -264,12 +265,14 @@ const StudioTamDecision = (() => {
                   ? copy("other spells only", "nur andere Zauber") : "";
             const kindLabel = {
               granted: copy("granted to other permanents", "an andere Permanents verliehen"),
-              type_change: copy("lands gain every basic land type", "Länder erhalten jeden Standardlandtyp"),
+              type_change: copy("land type change", "Landtypänderung"),
               color_change: copy("permanents become all colours", "Permanents werden alle Farben"),
               amplification: copy("amplifies mana", "verstärkt Mana"),
               substitution: copy("payment substitution", "Zahlungsersetzung"),
+              colorless: copy("colourless mana", "farbloses Mana"),
             }[mode.kind] || mode.kind;
-            return [kindLabel, mode.colors.join("") || copy("colours board-bound", "Farben boardabhängig"),
+            return [kindLabel, mode.kind === "colorless" && mode.amount ? `${mode.amount} {C}`
+              : mode.colors.join("") || copy("colours board-bound", "Farben boardabhängig"),
               restriction, mode.face].filter(Boolean).join(" · ");
           }).join(" | ")) : null,
         card.walkerFunctions.length ? h("p", {class: "tam-dc-sub"},

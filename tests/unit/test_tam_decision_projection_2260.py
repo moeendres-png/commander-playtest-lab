@@ -459,10 +459,16 @@ def test_chromatic_orrery_unrestricted_substitution_not_production() -> None:
         "Legendary Artifact",
         "You may spend mana as though it were mana of any color.\n{T}: Add {C}{C}{C}{C}{C}.",
     )
-    assert [(mode["kind"], mode["restriction"]) for mode in modes] == [("substitution", None)]
+    assert [(mode["kind"], mode["restriction"]) for mode in modes] == [
+        ("substitution", None),
+        ("colorless", None),
+    ]
+    # Review 7630537973: the five colourless mana are visible with
+    # their literal amount; they pay no coloured symbol.
+    assert modes[1]["colors"] == [] and modes[1]["amount"] == 5
     cast, activation = mana_purposes(modes=modes)
-    # Converts existing mana only: conditional for both purposes,
-    # never proven and never cast-only.
+    # Substitution converts existing mana only: conditional for both
+    # purposes, never proven and never cast-only.
     assert cast == activation == {"status": "conditional", "colors": WUBRG}
 
 
@@ -475,3 +481,201 @@ def test_amplification_proves_no_colour_alone() -> None:
     assert [(mode["kind"], mode["colors"]) for mode in modes] == [("amplification", [])]
     cast, activation = mana_purposes(modes=modes)
     assert cast == activation == {"status": "unknown", "colors": []}
+
+
+def test_opponent_grant_is_no_owner_evidence() -> None:
+    # Fresh-Eye review: Alpine Moon grants the ability to opponents'
+    # lands, so it proves no fixing for the owner.
+    modes = _modes(
+        "Alpine Moon",
+        "Enchantment",
+        "As this enchantment enters, choose a nonbasic land card name.\n"
+        "Lands your opponents control with the chosen name lose all land "
+        'types and abilities, and they gain "{T}: Add one mana of any color."',
+    )
+    assert modes == []
+    cast, activation = mana_purposes(modes=modes)
+    assert cast == activation == {"status": "unknown", "colors": []}
+
+
+def test_treasure_reminder_is_no_permanent_granted_fixing() -> None:
+    # Fresh-Eye review: the quoted Treasure ability is reminder text
+    # defining a one-shot token, not permanent granted fixing.
+    for name, kind, text in (
+        (
+            "Big Score",
+            "Instant",
+            "As an additional cost to cast this spell, discard a card.\n"
+            "Draw two cards and create two Treasure tokens. (They're "
+            'artifacts with "{T}, Sacrifice this token: Add one mana of '
+            'any color.")',
+        ),
+        (
+            "Brass's Bounty",
+            "Sorcery",
+            "For each land you control, create a Treasure token. (It's an "
+            'artifact with "{T}, Sacrifice this token: Add one mana of '
+            'any color.")',
+        ),
+    ):
+        modes = _modes(name, kind, text)
+        assert modes == []
+        cast, activation = mana_purposes(modes=modes)
+        assert cast == activation == {"status": "unknown", "colors": []}
+
+
+def test_reminder_text_is_no_amplification() -> None:
+    # Fresh-Eye review: Trinisphere's reminder mentions "Additional
+    # mana"; reminder text is stripped before amplification detection.
+    modes = _modes(
+        "Trinisphere",
+        "Artifact",
+        "As long as this artifact is untapped, each spell that would cost "
+        "less than three mana to cast costs three mana to cast. "
+        "(Additional mana in the cost may be paid with any color of mana "
+        "or colorless mana. For example, a spell that would cost {1}{B} "
+        "to cast costs {2}{B} to cast instead.)",
+    )
+    assert modes == []
+
+
+def test_self_all_colors_is_no_color_change() -> None:
+    # Fresh-Eye review: a card that merely is all colours itself
+    # changes no other permanent; only a permanent/plural subject
+    # (Leyline of the Guildpact) is a colour change.
+    for name, kind, text in (
+        ("Transguild Courier", "Artifact Creature — Golem", "Transguild Courier is all colors."),
+        (
+            "Sphinx of the Guildpact",
+            "Artifact Creature — Sphinx",
+            "Sphinx of the Guildpact is all colors.\nFlying\n"
+            "Hexproof from monocolored (This creature can't be the target "
+            "of monocolored spells or abilities your opponents control.)",
+        ),
+        (
+            "Fallaji Wayfarer",
+            "Creature — Human Scout",
+            "Fallaji Wayfarer is all colors. This ability doesn't affect "
+            "its color identity. (It can be in any deck whose commander's "
+            "color identity includes green.)\n"
+            "Multicolored spells you cast have convoke. (Your creatures "
+            "can help cast those spells. Each creature you tap while "
+            "casting a multicolored spell pays for {1} or one mana of a "
+            "color that creature is.)",
+        ),
+    ):
+        assert _modes(name, kind, text) == []
+
+
+def test_singular_type_change_is_recognised() -> None:
+    # Fresh-Eye review: "is every basic land type" (singular) counts
+    # like the plural "are ..." of Dryad/Leyline.
+    for name, kind, text in (
+        (
+            "Nylea's Presence",
+            "Enchantment — Aura",
+            "Enchant land\nWhen this Aura enters, draw a card.\n"
+            "Enchanted land is every basic land type in addition to its "
+            "other types.",
+        ),
+        (
+            "Overlord of the Hauntwoods",
+            "Enchantment Creature — Avatar Horror",
+            "Impending 4—{1}{G}{G} (If you cast this spell for its "
+            "impending cost, it enters with four time counters and isn't "
+            "a creature until the last is removed. At the beginning of "
+            "your end step, remove a time counter from it.)\n"
+            "Whenever this permanent enters or attacks, create a tapped "
+            "colorless land token named Everywhere that is every basic "
+            "land type.",
+        ),
+    ):
+        modes = _modes(name, kind, text)
+        assert [(mode["kind"], mode["colors"]) for mode in modes] == [("type_change", WUBRG)]
+        cast, activation = mana_purposes(modes=modes)
+        assert cast == activation == {"status": "conditional", "colors": WUBRG}
+
+
+def test_triggered_any_one_color_does_not_crash() -> None:
+    # Branch of Vitu-Ghazi: "add two mana of any one color" has no
+    # literal "any color" substring; the trigger tail must not crash.
+    modes = _modes(
+        "Branch of Vitu-Ghazi",
+        "Land",
+        "{T}: Add {C}.\n"
+        "Disguise {3} (You may cast this card face down for {3} as a 2/2 "
+        "creature with ward {2}. Turn it face up any time for its "
+        "disguise cost.)\n"
+        "When this land is turned face up, add two mana of any one "
+        "color. Until end of turn, you don't lose this mana as steps "
+        "and phases end.",
+    )
+    assert [(mode["kind"], mode["colors"]) for mode in modes] == [
+        ("colorless", []),
+        ("conditional", WUBRG),
+    ]
+    assert modes[0]["amount"] == 1
+
+
+def test_single_basic_land_type_change_urborg_yavimaya() -> None:
+    # Review 7630537973: "Each land is a Swamp/Forest ..." is a
+    # single-colour type change, conditional on having a land.
+    for name, text, color in (
+        (
+            "Urborg, Tomb of Yawgmoth",
+            "Each land is a Swamp in addition to its other land types.",
+            "B",
+        ),
+        (
+            "Yavimaya, Cradle of Growth",
+            "Each land is a Forest in addition to its other land types.",
+            "G",
+        ),
+    ):
+        modes = _modes(name, "Legendary Land", text)
+        assert [(mode["kind"], mode["colors"]) for mode in modes] == [("type_change", [color])]
+        cast, activation = mana_purposes(modes=modes)
+        assert cast == activation == {"status": "conditional", "colors": [color]}
+
+
+def test_conditional_land_type_check_is_no_type_change() -> None:
+    # "If that land is a Mountain, ..." checks a type, changes none.
+    modes = _modes(
+        "Akoum Hellkite",
+        "Creature — Dragon",
+        "Flying\nLandfall — Whenever a land you control enters, this "
+        "creature deals 1 damage to any target. If that land is a "
+        "Mountain, this creature deals 2 damage instead.",
+    )
+    assert modes == []
+
+
+def test_nyxbloom_tripling_is_amplification() -> None:
+    # Review 7630537973: "three times as much" amplifies like "twice".
+    modes = _modes(
+        "Nyxbloom Ancient",
+        "Enchantment Creature — Elemental",
+        "Trample\nIf you tap a permanent for mana, it produces three "
+        "times as much of that mana instead.",
+    )
+    assert [(mode["kind"], mode["colors"]) for mode in modes] == [("amplification", [])]
+    cast, activation = mana_purposes(modes=modes)
+    assert cast == activation == {"status": "unknown", "colors": []}
+
+
+def test_relic_of_legends_second_mode_is_conditional() -> None:
+    # Review 7630537973: the textual cost (tap a legendary creature)
+    # is a second, board-dependent mode next to the free {T} mode.
+    modes = _modes(
+        "Relic of Legends",
+        "Artifact",
+        "{T}: Add one mana of any color.\n"
+        "Tap an untapped legendary creature you control: Add one mana "
+        "of any color.",
+    )
+    assert [(mode["kind"], mode["colors"]) for mode in modes] == [
+        ("free", WUBRG),
+        ("conditional", WUBRG),
+    ]
+    cast, activation = mana_purposes(modes=modes)
+    assert cast == activation == {"status": "proven", "colors": WUBRG}

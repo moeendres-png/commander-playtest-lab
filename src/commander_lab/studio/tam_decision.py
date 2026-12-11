@@ -40,6 +40,9 @@ ModeKind = Literal[
     "type_change",
     "color_change",
     "amplification",
+    # Own colourless production (Chromatic Orrery's five {C}): visible
+    # with its literal amount, but it pays no coloured symbol.
+    "colorless",
 ]
 
 # Exact spending target of a restricted mode; never widened to a generic
@@ -52,15 +55,18 @@ class ManaMode(TypedDict):
     """One parsed mana ability: what it can pay, under which qualifier.
 
     ``colors`` are the colours this mode itself can produce; an empty
-    list means the colours depend on the board (conditional source),
-    never that every colour is available. ``restriction`` keeps the
-    exact spending target, ``face`` the card face the ability is on.
+    list means the colours depend on the board (conditional source) --
+    or, for kind ``colorless``, that the mode produces no colour at
+    all -- never that every colour is available. ``restriction`` keeps
+    the exact spending target, ``face`` the card face the ability is
+    on, ``amount`` the literal colourless amount where printed.
     """
 
     kind: ModeKind
     colors: list[str]
     restriction: NotRequired[Restriction | None]
     face: NotRequired[str]
+    amount: NotRequired[int]
 
 
 # Guide-evidence coverage, counted 2026-12-11 from

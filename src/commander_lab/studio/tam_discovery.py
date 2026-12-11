@@ -320,11 +320,49 @@ _CAST_SUBSTITUTION = re.compile(
 _ANY_SUBSTITUTION = re.compile(
     r"spend mana as though it were mana of any color\.?\s*$", re.I | re.M
 )
-_TYPE_CHANGE = re.compile(r"\bare every basic land type\b", re.I)
-_COLOR_CHANGE = re.compile(r"\b(?:is|are) all colors\b", re.I)
-_AMPLIFICATION = re.compile(
-    r"\badd an additional\b|\btwice as much\b[^.]*\bmana\b|\badditional mana\b", re.I
+_TYPE_CHANGE = re.compile(r"\b(?:is|are) every basic land type\b", re.I)
+# Colour change of other permanents only: a permanent/plural subject
+# ("Each nonland permanent you control is all colors", Leyline of the
+# Guildpact). A card that merely is all colours itself (Transguild
+# Courier, Sphinx of the Guildpact, Fallaji Wayfarer) changes nothing.
+_COLOR_CHANGE = re.compile(
+    r"\b(?:permanents?|creatures?|lands?|artifacts?|enchantments?|"
+    r"planeswalkers?|tokens?)\b[^.\n]*\b(?:is|are) all colors\b",
+    re.I,
 )
+_REMINDER = re.compile(r"\([^()]*\)")
+
+
+def _strip_reminder(text: str) -> str:
+    """Drop parenthetical reminder text; it is never rules text.
+
+    Treasure-token definitions (Big Score, Brass's Bounty) and cost
+    explanations (Trinisphere's "Additional mana ...") live in
+    reminders and must not become permanent fixing or amplification.
+    """
+    previous = None
+    while previous != text:
+        previous = text
+        text = _REMINDER.sub("", text)
+    return text
+
+
+_AMPLIFICATION = re.compile(
+    r"\badd an additional\b|\b(?:twice|three times) as much\b[^.]*\bmana\b"
+    r"|\badditional mana\b",
+    re.I,
+)
+# Single basic-land-type change: Urborg, Tomb of Yawgmoth ("Each land
+# is a Swamp ..."), Yavimaya, Cradle of Growth ("... is a Forest ..."),
+# Blood Moon ("Nonbasic lands are Mountains"). Conditional checks
+# ("If that land is a Mountain, ...") and existence statements
+# ("there is a Mountain") are filtered at the match site.
+_SINGLE_TYPE_CHANGE = re.compile(
+    r"\b(?:is|are) (?:a |an )?(Plains|Island|Swamp|Mountain|Forest)s?\b"
+)
+# Textual activation cost without mana symbols, e.g. Relic of Legends:
+# "Tap an untapped legendary creature you control: Add one mana ...".
+_TEXT_COST_ABILITY = re.compile(r"^(?P<cost>[^:\n]{1,80}?): Add (?P<gain>[^\n]+)")
 _CONDITION = re.compile(
     r"\bactivate (?:this ability )?only (?:if|as|during)\b|\bonly if you control\b",
     re.I,
@@ -362,27 +400,67 @@ def _mana_modes(
         colors: list[str],
         face: str,
         restriction: decision.Restriction | None = None,
+        amount: int | None = None,
     ) -> None:
-        modes.append({"kind": kind, "colors": colors, "restriction": restriction, "face": face})
+        mode: decision.ManaMode = {
+            "kind": kind,
+            "colors": colors,
+            "restriction": restriction,
+            "face": face,
+        }
+        if amount is not None:
+            mode["amount"] = amount
+        modes.append(mode)
 
     for name, kind, printed in zip(names, kinds, faces, strict=True):
+        # Reminder text is stripped for the keyword-style detections
+        # below (Trinisphere's "Additional mana ..." is no
+        # amplification); the line parser keeps the printed text, so
+        # land-type reminder production and printed conditions such as
+        # "(Activate only as an instant.)" keep their meaning there.
+        rules = _strip_reminder(printed)
         subtypes = kind.partition("—")[2].split()
         for subtype in subtypes:
             if subtype in _BASIC_LAND_COLORS and "Land" in kind.split("—")[0].split():
                 add("free", [_BASIC_LAND_COLORS[subtype]], name)
-        if _TYPE_CHANGE.search(printed):
-            # Dryad of the Ilysian Grove / Leyline of the Guildpact:
-            # lands gain every basic land type, so each land can tap
-            # for any colour -- board-dependent, not own production.
+        if _TYPE_CHANGE.search(rules):
+            # Dryad of the Ilysian Grove / Leyline of the Guildpact
+            # ("are every basic land type"), Nylea's Presence
+            # ("Enchanted land is ...") and Overlord of the Hauntwoods
+            # (Everywhere token "that is ..."): the affected land can
+            # tap for any colour -- board-dependent, not own production.
             add("type_change", list(_COLORS), name)
-        if _COLOR_CHANGE.search(printed):
+        for single in _SINGLE_TYPE_CHANGE.finditer(rules):
+            sentence_start = max(
+                rules.rfind(".", 0, single.start()), rules.rfind("\n", 0, single.start())
+            )
+            prefix = rules[sentence_start + 1 : single.start()]
+            if re.search(r"\bif\b|\bthere\s*$", prefix, re.I):
+                continue  # "If that land is a Mountain, ..." is a check
+            # Lush Growth lists several types ("is a Mountain, Forest,
+            # and Plains"); collect the types named in this clause.
+            clause = rules[single.start() :].split(".", 1)[0].split("\n", 1)[0]
+            colors = [
+                _BASIC_LAND_COLORS[land]
+                for land in _BASIC_LAND_COLORS
+                if re.search(rf"\b{land}s?\b", clause)
+            ]
+            add(
+                "type_change",
+                [c for c in _COLORS if c in colors],
+                name,
+            )
+        color_change = _COLOR_CHANGE.search(rules)
+        if color_change and not re.search(r"\bthis\s*$", rules[: color_change.start()], re.I):
             # Leyline of the Guildpact: permanents become all colours
             # (matters for colour-counting sources); produces nothing.
+            # "This creature is all colors" is the card itself, excluded
+            # above; a bare "<name> is all colors" never matches.
             add("color_change", [], name)
-        if _AMPLIFICATION.search(printed):
+        if _AMPLIFICATION.search(rules):
             add("amplification", [], name)
-        substitution = _CAST_SUBSTITUTION.search(printed)
-        if not substitution and _ANY_SUBSTITUTION.search(printed):
+        substitution = _CAST_SUBSTITUTION.search(rules)
+        if not substitution and _ANY_SUBSTITUTION.search(rules):
             # Chromatic Orrery: unrestricted payment substitution,
             # separate from its colourless production.
             add("substitution", list(_COLORS), name, None)
@@ -411,13 +489,14 @@ def _mana_modes(
                     previous["kind"] = "cast_only"
                 previous["restriction"] = _restriction_target(line)
                 continue
-            ability = _MANA_ABILITY.search(line)
+            ability = _MANA_ABILITY.search(line) or _TEXT_COST_ABILITY.search(line)
             if not ability:
-                if _MANA_TRIGGER.search(line) and ":" not in line.split("Add")[0]:
+                trigger = _MANA_TRIGGER.search(line)
+                if trigger and ":" not in line.split("Add")[0]:
                     # Triggered production is never proven free; the
                     # printed "any color" is kept conditional, and a
                     # qualifier after it makes the colours board-bound.
-                    tail = line[line.casefold().index("any color") + len("any color") :]
+                    tail = line[trigger.end() :]
                     add(
                         "conditional",
                         [] if re.match(r"\s+(among|that|in)\b", tail, re.I) else list(_COLORS),
@@ -431,7 +510,25 @@ def _mana_modes(
             # or lands "{T}: Add one mana of any color." Whether any
             # permanent can use it depends on the board, so it stays
             # conditional, never proven free.
-            granted = '"' in line[: ability.start()]
+            # The head before ": Add" also covers textual costs inside
+            # quotes (Basal Sliver: All Slivers have "Sacrifice this
+            # permanent: Add {B}{B}.").
+            head = line[: line.index(": Add")]
+            granted = '"' in head
+            if granted and head.count("(") > head.count(")"):
+                # Quoted ability inside reminder text defines a token
+                # (Treasure in Big Score / Brass's Bounty): a one-shot
+                # token is no permanent granted fixing, and reminder
+                # text is never rules text.
+                continue
+            if (
+                granted
+                and re.search(r"\bopponents?\s+controls?\b|\bopponents?'", head, re.I)
+                and not re.search(r"\byou control\b", head, re.I)
+            ):
+                # Alpine Moon grants the ability to opponents' lands:
+                # that is no fixing evidence for the owner.
+                continue
             gain_text = gain.casefold()
             board_bound = bool(
                 re.search(
@@ -470,7 +567,16 @@ def _mana_modes(
                 else None
             )
             if not colors and not board_bound:
-                continue  # colourless mana pays no coloured symbol
+                # Colourless mana pays no coloured symbol, but it is
+                # real production and stays visible with its literal
+                # amount (Chromatic Orrery: {T}: Add {C}{C}{C}{C}{C}).
+                # Granted colourless abilities stay granted (empty
+                # colours), never own production.
+                if granted:
+                    add("granted", [], name, restriction)
+                elif "{C}" in gain:
+                    add("colorless", [], name, restriction, amount=gain.count("{C}"))
+                continue
             if granted:
                 # Granted to other permanents (Cryptolith Rite, Joiner
                 # Adept, Wrenn and Realmbreaker, Jiang Yanggu, Chromatic
@@ -491,10 +597,16 @@ def _mana_modes(
                 # Sacrifice/other costs and unparsed shapes stay conditional.
                 add("conditional", colors, name, restriction)
     # Dedupe identical modes, keep first-seen order.
-    seen: set[tuple[str, tuple[str, ...], str | None, str | None]] = set()
+    seen: set[tuple[str, tuple[str, ...], str | None, str | None, int | None]] = set()
     unique: list[decision.ManaMode] = []
     for mode in modes:
-        key = (mode["kind"], tuple(mode["colors"]), mode.get("restriction"), mode.get("face"))
+        key = (
+            mode["kind"],
+            tuple(mode["colors"]),
+            mode.get("restriction"),
+            mode.get("face"),
+            mode.get("amount"),
+        )
         if key not in seen:
             seen.add(key)
             unique.append(mode)
