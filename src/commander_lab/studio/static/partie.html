@@ -62,6 +62,16 @@
   <section id="table"></section>
   <aside id="side">
     <div id="stack-top" class="stack-top" role="region" aria-label="Top of stack"></div>
+    <section id="play-live-command" class="play-live-command" aria-label="Live play" hidden>
+      <div class="play-live-readout">
+        <span id="play-live-context" class="play-live-context" tabindex="-1"></span>
+        <strong id="play-live-prompt" class="play-live-prompt" hidden></strong>
+      </div>
+      <div class="play-live-nav" role="group" aria-label="Table shortcuts">
+        <button id="play-jump-decision" type="button" aria-controls="human-decision" hidden>Open decision</button>
+        <button id="play-jump-stack" type="button" aria-controls="side-pane-stack" hidden>Open stack</button>
+      </div>
+    </section>
     <div id="side-body" class="side-body">
       <div id="spectator-status" class="spectator-status" role="status" aria-live="polite" hidden></div>
       <section id="director-panel" class="director-panel" role="region" aria-label="Director mode" hidden></section>

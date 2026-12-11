@@ -234,6 +234,7 @@
   "tests/unit/test_play_hand_fan_zoom_playability_1819_1820.py": 0.2,
   "tests/unit/test_play_import_legality_1919.py": 1.2,
   "tests/unit/test_play_keyword_reminders_2030.py": 0.9,
+  "tests/unit/test_play_live_command_2251.py": 0.2,
   "tests/unit/test_play_match_report_2031.py": 0.4,
   "tests/unit/test_play_near_hand_dock_1936.py": 0.3,
   "tests/unit/test_play_phase_bar_decision_bar_1822_1823.py": 0.1,
