@@ -14,7 +14,7 @@ from commander_lab.studio.tam_evidence_import import import_tam_evidence_dataset
 from commander_lab.studio.tam_import import TAM_COMMANDER_NAME
 
 REPO_DATA = Path(__file__).resolve().parents[2] / "data" / "research" / "tam_evidence_20261211"
-WALKER = str(UUID(int=101))
+WALKER = str(UUID(int=171))  # hex letters: uppercase spelling differs
 TAM = str(UUID(int=102))
 
 
@@ -559,7 +559,7 @@ def test_transitive_duplicate_conflict_quarantines_whole_component(
 def test_guide_context_and_oracle_identity_survive_storage(tmp_path: Path) -> None:
     store = StudioStore.open(tmp_path / "store")
     try:
-        import_tam_evidence_datasets(store, _dataset(tmp_path / "data"))
+        result = import_tam_evidence_datasets(store, _dataset(tmp_path / "data"))
         rows = store.connection.execute(
             "SELECT card_name, metric, card_id, oracle_id, bracket_reported, role "
             "FROM observation WHERE cohort = 'tam:guide:guide_a' ORDER BY metric"
@@ -568,12 +568,17 @@ def test_guide_context_and_oracle_identity_survive_storage(tmp_path: Path) -> No
         store.close()
     by_metric = {row[1]: row for row in rows}
     recommended = by_metric["guide_recommendation"]
-    # Card is not owned (card_id NULL) but its verified Oracle identity,
+    # No catalog in this store: the declared UUID is unattested, so the
+    # identity stays unassigned (never resolved on syntax alone), while
     # reported brackets and role are stored, not dropped.
     assert recommended[2] is None
-    assert recommended[3] == WALKER
+    assert recommended[3] is None
     assert recommended[4] == "3,4"
     assert recommended[5] == "protection"
+    guide = result["cohorts"]["tam:guide:guide_a"]
+    assert guide["unattested_identity"] == 1
+    assert guide["unresolved_identity"] == 1
+    assert "oracle-unattested" in guide["classification"]
     # Unresolved identity stays explicitly unassigned.
     assert by_metric["guide_recommended_cut"][3] is None
 
@@ -720,5 +725,206 @@ def test_identical_curated_and_tournament_list_keeps_both_attributions(
         lineage = result["curated"]["duplicate_lineage"]
         assert lineage and lineage[0]["tournament"] is True
         assert len(lineage[0]["sources"]) == 2
+        # Kept in both cohorts: nothing was dropped.
+        assert result["curated"]["duplicates_dropped"] == 0
+    finally:
+        store.close()
+
+
+def test_singleton_bypass_without_catalog_is_rejected(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        folder = _dataset(tmp_path / "data")
+        payload = json.loads((folder / "tam_archidekt_decks_1.json").read_text())
+        base = {
+            "bracket_reported": 3,
+            "valid_100": True,
+            "valid": True,
+            "commander_category_cards": [TAM_COMMANDER_NAME],
+            "not_legal_commander_archidekt": [],
+        }
+        payload["decks"] = [
+            # Bare face + full split name + slash spelling: one card x3.
+            {
+                **base,
+                "id": 51,
+                "cards": [
+                    {"name": TAM_COMMANDER_NAME, "quantity": 1},
+                    {"name": "Fire", "quantity": 1},
+                    {"name": "Fire // Ice", "quantity": 1},
+                    {"name": "Fire/Ice", "quantity": 1},
+                    {"name": "Forest", "quantity": 96},
+                ],
+            },
+            # Punctuation/case respelling of one card.
+            {
+                **base,
+                "id": 52,
+                "cards": [
+                    {"name": TAM_COMMANDER_NAME, "quantity": 1},
+                    {"name": "Synthetic Walker", "quantity": 1},
+                    {"name": "synthetic walker\u2019", "quantity": 1},
+                    {"name": "Forest", "quantity": 97},
+                ],
+            },
+            # A single split card stays valid without a catalog.
+            {
+                **base,
+                "id": 53,
+                "cards": [
+                    {"name": TAM_COMMANDER_NAME, "quantity": 1},
+                    {"name": "Fire // Ice", "quantity": 1},
+                    {"name": "Forest", "quantity": 98},
+                ],
+            },
+            # A back-face name that is also an independent card stays a
+            # second card, not a singleton violation.
+            {
+                **base,
+                "id": 54,
+                "cards": [
+                    {"name": TAM_COMMANDER_NAME, "quantity": 1},
+                    {"name": "Joined Researchers // Secret Rendezvous", "quantity": 1},
+                    {"name": "Secret Rendezvous", "quantity": 1},
+                    {"name": "Forest", "quantity": 97},
+                ],
+            },
+        ]
+        _write(folder, "tam_archidekt_decks_1.json", payload)
+        result = import_tam_evidence_datasets(store, folder)
+        assert result["archidekt"]["valid_unique"] == 2
+        assert result["archidekt"]["rejected_invalid"] == 2
+    finally:
+        store.close()
+
+
+def test_guide_uppercase_uuid_attests_and_stores_lowercase(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        _seed_full_catalog(store)
+        folder = _dataset(tmp_path / "data")
+        payload = json.loads((folder / "tam_guide_evidence_1.json").read_text())
+        payload["recommendations"][0]["oracle_id"] = WALKER.upper()
+        _write(folder, "tam_guide_evidence_1.json", payload)
+        result = import_tam_evidence_datasets(store, folder)
+        stored = store.connection.execute(
+            "SELECT oracle_id FROM observation WHERE metric = 'guide_recommendation'"
+        ).fetchone()
+        assert stored[0] == WALKER
+        guide = result["cohorts"]["tam:guide:guide_a"]
+        assert guide["unattested_identity"] == 0
+        assert guide["unresolved_identity"] == 0
+    finally:
+        store.close()
+
+
+def test_guide_false_uuid_with_partial_catalog_stays_unattested(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        # Partial catalog (<1000 rows) cannot attest: a false UUID must
+        # not be stored as a resolved identity.
+        source_id = store.register_source(
+            data_class=DataClass.ORIGINAL_SOURCE, title="partial", sha256="8" * 64
+        )
+        store.connection.execute(
+            "INSERT INTO scryfall_card(oracle_id, scryfall_id, name, front_name, layout, "
+            "type_line, oracle_text, color_identity, commander_legality, keywords, "
+            "produced_mana, source_id) VALUES (?, ?, 'Synthetic Walker', "
+            "'Synthetic Walker', 'normal', 'Card', '', '', 'legal', '[]', '[]', ?)",
+            (str(UUID(int=555)), str(UUID(int=555)), source_id),
+        )
+        store.connection.commit()
+        result = import_tam_evidence_datasets(store, _dataset(tmp_path / "data"))
+        stored = store.connection.execute(
+            "SELECT oracle_id FROM observation WHERE metric = 'guide_recommendation'"
+        ).fetchone()
+        assert stored[0] is None
+        assert result["oracle_attested"] is False
+        assert result["cohorts"]["tam:guide:guide_a"]["unattested_identity"] == 1
+    finally:
+        store.close()
+
+
+def test_finder_ambiguous_front_name_surfaces_as_unknown(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        db = store.connection
+        source_id = store.register_source(
+            data_class=DataClass.ORIGINAL_SOURCE, title="cards", sha256="7" * 64
+        )
+        for oracle_id, name in [
+            (TAM, TAM_COMMANDER_NAME),
+            (WALKER, "Synthetic Walker // Other Face"),
+            (str(UUID(int=105)), "Synthetic Walker // Second Face"),
+        ]:
+            db.execute(
+                "INSERT INTO scryfall_card(oracle_id, scryfall_id, name, front_name, layout, "
+                "type_line, oracle_text, color_identity, commander_legality, keywords, "
+                "produced_mana, source_id) VALUES (?, ?, ?, ?, 'transform', "
+                "'Legendary Planeswalker', '+1: Draw.', 'WUBRG', 'legal', '[]', '[]', ?)",
+                (oracle_id, oracle_id, name, name.split(" // ")[0], source_id),
+            )
+        db.commit()
+        folder = tmp_path / "data"
+        folder.mkdir()
+        _write(
+            folder,
+            "tam_bracket_signals_b3.json",
+            {
+                "rows": [
+                    {
+                        "card": "Synthetic Walker",
+                        "num_decks": 30,
+                        "potential_decks": 60,
+                        "snapshot_date": "2026-11-17",
+                    }
+                ]
+            },
+        )
+        import_tam_evidence_datasets(store, folder)
+        rows, limited = tam_finder_evidence._observations(db, WALKER)
+    finally:
+        store.close()
+    assert not limited
+    assert len(rows) == 1
+    assert rows[0]["cohort"] == "tam:edhrec_bracket:3"
+    assert rows[0]["status"] == "unknown"
+    assert rows[0]["n"] is None
+    assert rows[0]["total"] == 60
+    assert "ambiguous front-face" in rows[0]["classification"]
+
+
+def test_curated_bracket_conflict_keeps_tournament_attribution(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        folder = _dataset(tmp_path / "data")
+        payload = json.loads((folder / "tam_curated_references.json").read_text())
+        curated = payload["curated_references"][0]
+        payload["curated_references"] = [
+            {**curated, "id": "curated-b3", "source_reported_bracket": 3},
+            {**curated, "id": "curated-b4", "source_reported_bracket": 4},
+        ]
+        payload["topdeck_tournament_decks"] = {
+            "tam_tournament_decks": [
+                {
+                    "id": "topdeck-same-list",
+                    "complete": True,
+                    "commander": TAM_COMMANDER_NAME,
+                    "cards": [{"name": TAM_COMMANDER_NAME, "quantity": 1}, *curated["cards"]],
+                }
+            ]
+        }
+        _write(folder, "tam_curated_references.json", payload)
+        result = import_tam_evidence_datasets(store, folder)
+        cohorts = result["cohorts"]
+        # Curated sides quarantined, bracket-free tournament copy retained.
+        assert cohorts["tam:topdeck_tournament"]["decks"] == 1
+        assert cohorts["tam:curated_bracket:3"]["decks"] == 0
+        assert cohorts["tam:curated_bracket:4"]["decks"] == 0
+        assert result["curated"]["quarantined_conflicts"] == 2
+        assert result["curated"]["duplicates_dropped"] == 0
+        lineage = result["curated"]["duplicate_lineage"]
+        assert lineage and lineage[0]["curated_quarantined"] is True
+        assert lineage[0]["tournament"] is True
     finally:
         store.close()

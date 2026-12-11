@@ -806,8 +806,11 @@ def test_real_edhrec_excludes_faces_aliases_and_conflicting_exact_name_mappings(
         "ambiguous_oracle_name": ("ambiguous-linked-row", AMBIGUOUS_NAME),
     }
     with TestClient(create_app(folder), headers={"X-Studio": "1"}) as client:
-        assert set(_views(client, DFC)) == {"known", "zero", "pct_only"}
-        assert not _views(client, SHARED)
+        # The bare ambiguous front-face row surfaces as unknown for both
+        # cards sharing that face, never as a recorded count for either.
+        assert _views(client, DFC)["just_front"] == ("unknown", None, 10)
+        assert set(_views(client, DFC)) == {"known", "zero", "pct_only", "just_front"}
+        assert _views(client, SHARED) == {"just_front": ("unknown", None, 10)}
         assert not _views(client, UNOWNED)
         assert not _views(client, AMBIGUOUS)
         assert not _views(client, AMBIGUOUS_OTHER)

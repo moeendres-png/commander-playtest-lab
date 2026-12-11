@@ -30,6 +30,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import unicodedata
 import uuid
 from collections import Counter
 from pathlib import Path
@@ -174,6 +176,58 @@ _BASIC_LANDS = frozenset(
 )
 
 
+def _normalized_name(name: str) -> str:
+    """Spelling-insensitive name key: case, accents and punctuation ignored.
+
+    "Fire // Ice", "Fire/Ice" and a typographic-apostrophe variant of a name
+    must aggregate as one card even without a catalog, or the singleton
+    check is bypassed by respelling.
+    """
+    folded = name.strip().casefold()
+    for source, target in (("æ", "ae"), ("ø", "o"), ("ð", "d"), ("þ", "th"), ("ß", "ss")):
+        folded = folded.replace(source, target)
+    decomposed = unicodedata.normalize("NFKD", folded)
+    return "".join(char for char in decomposed if char.isalnum())
+
+
+def _name_keys(names: list[str]) -> dict[str, str] | None:
+    """Map each raw name to its aggregation key, front/back faces included.
+
+    A bare front-face name ("Fire") aggregates with the full split name
+    ("Fire // Ice") when both appear in the same list: decklists name
+    split/double-faced cards by their front face. Back-face names never
+    fold -- a back face can also be an independent card ("Secret
+    Rendezvous" beside "Joined Researchers // Secret Rendezvous" is two
+    cards, verified in the captured Archidekt lists). A bare front face
+    that could belong to two different full names in the list is
+    unproven: None, so deck validation fails closed instead of guessing.
+    """
+    full_by_face: dict[str, set[str]] = {}
+    for name in names:
+        parts = [part.strip() for part in re.split(r"\s*//\s*", name.strip()) if part.strip()]
+        if len(parts) > 1:
+            full_by_face.setdefault(_normalized_name(parts[0]), set()).add(_normalized_name(name))
+    keys: dict[str, str] = {}
+    for name in names:
+        normalized = _normalized_name(name)
+        if "//" in name:
+            keys[name] = normalized
+            continue
+        candidates = full_by_face.get(normalized, set())
+        if len(candidates) > 1:
+            return None
+        keys[name] = next(iter(candidates)) if candidates else normalized
+    return keys
+
+
+def _catalog_entry(
+    catalog: dict[str, tuple[str, str, str, str]] | None, name: str
+) -> tuple[str, str, str, str] | None:
+    if not catalog:
+        return None
+    return catalog.get(name) or catalog.get(_normalized_name(name))
+
+
 def _validated_deck_cards(
     raw: object,
     *,
@@ -191,19 +245,33 @@ def _validated_deck_cards(
     entries = _as_list(raw)
     if not entries:
         return None
-    counts: Counter[str] = Counter()
-    display: dict[str, str] = {}
+    parsed: list[tuple[str, int]] = []
     for entry in entries:
         if not isinstance(entry, dict):
             return None
         name, quantity = entry.get("name"), entry.get("quantity")
-        if not isinstance(name, str) or not name or type(quantity) is not int or quantity <= 0:
+        if (
+            not isinstance(name, str)
+            or not name.strip()
+            or type(quantity) is not int
+            or quantity <= 0
+        ):
             return None
+        parsed.append((name, quantity))
+    # Without a catalog, aggregate by spelling-insensitive key with bare
+    # face names folded into their full split name: "Fire", "Fire // Ice"
+    # and "Fire/Ice" are one bucket, never three singleton bypasses.
+    name_keys = _name_keys([name for name, _qty in parsed]) if catalog is None else {}
+    if name_keys is None:
+        return None  # ambiguous bare face beside two full names: unproven
+    counts: Counter[str] = Counter()
+    display: dict[str, str] = {}
+    for name, quantity in parsed:
         # Aggregate by Oracle identity (canonical full name) when the
         # catalog resolves one, else by normalized spelling: alias,
         # front-face and case variants of one card must not bypass the
         # singleton check by splitting into separate name buckets.
-        resolved = catalog.get(name) if catalog else None
+        resolved = _catalog_entry(catalog, name)
         if resolved is not None and resolved[2]:
             key = resolved[3]
         elif resolved is not None:
@@ -211,15 +279,18 @@ def _validated_deck_cards(
         elif catalog is not None:
             return None  # catalog present but name does not resolve
         else:
-            key = name.strip().casefold()
-            display.setdefault(key, name.strip())
+            key = name_keys[name]
+            # Prefer the full split spelling as the display name.
+            if key not in display or "//" in name:
+                display[key] = name.strip()
         counts[key] += quantity
     if sum(counts.values()) != expected_total:
         return None
+    commander_entry = _catalog_entry(catalog, TAM_COMMANDER_NAME)
     commander_key = (
-        catalog[TAM_COMMANDER_NAME][3]
-        if catalog and TAM_COMMANDER_NAME in catalog and catalog[TAM_COMMANDER_NAME][2]
-        else TAM_COMMANDER_NAME.strip().casefold()
+        commander_entry[3]
+        if commander_entry is not None and commander_entry[2]
+        else _normalized_name(TAM_COMMANDER_NAME)
     )
     if commander_in_cards:
         if counts.get(commander_key) != 1:
@@ -234,12 +305,15 @@ def _validated_deck_cards(
             entry = catalog.get(name)
             if entry is None or entry[1] != "legal" or not entry[2]:
                 return None
+    basic_keys = {_normalized_name(basic) for basic in _BASIC_LANDS}
     if any(
         qty > 1
         and name not in _BASIC_LANDS
-        and name not in {basic.casefold() for basic in _BASIC_LANDS}
-        and not (catalog and "any number of cards named" in catalog.get(name, ("", "", "", ""))[0])
-        and not (catalog and name.casefold() == "seven dwarves" and qty <= 7)
+        and _normalized_name(name) not in basic_keys
+        and not (
+            catalog and "any number of cards named" in (catalog.get(name) or ("", "", "", ""))[0]
+        )
+        and not (catalog and _normalized_name(name) == "sevendwarves" and qty <= 7)
         for name, qty in counts.items()
     ):
         return None
@@ -262,18 +336,26 @@ def _deck_fingerprint(
     card cannot split one deck into two fingerprints. The declared hash in
     the dataset is never trusted.
     """
+    parsed = [
+        (entry.get("name"), entry.get("quantity"))
+        for entry in _as_list(raw)
+        if isinstance(entry, dict)
+    ]
+    names = [name for name, _qty in parsed if isinstance(name, str)]
+    # Same spelling-insensitive aggregation as deck validation, so a
+    # respelled copy of one list cannot split into two fingerprints.
+    name_keys = _name_keys(names) or {name: _normalized_name(name) for name in names}
     counts: Counter[str] = Counter()
-    for entry in _as_list(raw):
-        if isinstance(entry, dict):
-            name, quantity = entry.get("name"), entry.get("quantity")
-            if isinstance(name, str) and type(quantity) is int:
-                identity = catalog.get(name, ("", "", "", ""))[2] if catalog else ""
-                counts[f"oracle:{identity}" if identity else f"name:{name.strip().casefold()}"] += (
-                    quantity
-                )
+    for name, quantity in parsed:
+        if isinstance(name, str) and type(quantity) is int:
+            entry = _catalog_entry(catalog, name)
+            identity = entry[2].lower() if entry is not None else ""
+            counts[f"oracle:{identity}" if identity else f"name:{name_keys[name]}"] += quantity
     if not commander_in_cards:
-        identity = catalog.get(TAM_COMMANDER_NAME, ("", "", "", ""))[2] if catalog else ""
-        counts[f"oracle:{identity}" if identity else f"name:{TAM_COMMANDER_NAME.casefold()}"] += 1
+        entry = _catalog_entry(catalog, TAM_COMMANDER_NAME)
+        identity = entry[2].lower() if entry is not None else ""
+        key = f"oracle:{identity}" if identity else f"name:{_normalized_name(TAM_COMMANDER_NAME)}"
+        counts[key] += 1
     parts = [f"{name}x{qty}" for name, qty in sorted(counts.items())]
     return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
 
@@ -522,10 +604,18 @@ def _curated_cohorts(
     lineage: list[dict[str, object]] = []
     for fingerprint, group in entries.items():
         labels = {label for label, _cards, _src in group if label is not None}
-        if len(labels) > 1:
-            # Conflicting bracket claims quarantine both sides.
-            quarantined += len(group)
-            continue
+        tournament_entries = [item for item in group if item[0] is None]
+        curated_entries = [item for item in group if item[0] is not None]
+        conflict = len(labels) > 1
+        if conflict:
+            # Conflicting bracket claims quarantine the curated sides only:
+            # a tournament attribution carries no bracket and stays valid.
+            quarantined += len(curated_entries)
+        # Retained copies: one curated (unless quarantined) plus one
+        # tournament. Only copies beyond the retained kinds are dropped;
+        # a list kept in both cohorts dropped nothing.
+        retained = (1 if curated_entries and not conflict else 0) + (1 if tournament_entries else 0)
+        accounted = retained + (len(curated_entries) if conflict else 0)
         if len(group) > 1:
             # Identical list from several sources: counted once per cohort
             # kind, but every source attribution stays in the lineage.
@@ -534,14 +624,15 @@ def _curated_cohorts(
                     "fingerprint": fingerprint,
                     "sources": sorted({src for _l, _c, src in group}),
                     "brackets": sorted(labels),
-                    "tournament": any(label is None for label, _c, _s in group),
+                    "tournament": bool(tournament_entries),
+                    "curated_quarantined": conflict,
                 }
             )
-            duplicates += len(group) - 1
+            duplicates += len(group) - accounted
         cards = group[0][1]
-        if labels:
+        if labels and not conflict:
             curated.setdefault(f"tam:curated_bracket:{next(iter(labels))}", []).append(cards)
-        if any(label is None for label, _c, _s in group):
+        if tournament_entries:
             tournament.append(cards)
     return (
         curated,
@@ -634,9 +725,12 @@ def _guide_rows(
             ):
                 raise ValueError(f"guide evidence row unattributed in {path.name}: {row!r}")
             oracle_id = row.get("oracle_id")
+            attested = False
             if isinstance(oracle_id, str) and oracle_id:
                 try:
-                    uuid.UUID(oracle_id)
+                    # UUIDs compare and store lowercase: an uppercase
+                    # spelling of the correct identity is the same identity.
+                    oracle_id = str(uuid.UUID(oracle_id))
                 except ValueError as error:
                     raise ValueError(
                         f"guide evidence oracle_id not a UUID in {path.name}: {card!r}"
@@ -655,15 +749,18 @@ def _guide_rows(
                 if catalog is not None:
                     # A syntactically valid UUID is not attestation: the
                     # catalog must bind this card to exactly this identity.
-                    entry = catalog.get(canonical) or catalog.get(card)
-                    if entry is None or entry[2] != oracle_id:
+                    entry = _catalog_entry(catalog, canonical) or _catalog_entry(catalog, card)
+                    if entry is None or entry[2].lower() != oracle_id:
                         raise ValueError(
                             f"guide evidence oracle_id for {canonical!r} not "
                             "attested by the local catalog"
                         )
+                    attested = True
+            # Without a catalog (absent or partial) a declared UUID stays
+            # unattested: the relation is kept, but its identity is stored
+            # unassigned and counted as unresolved, never as resolved.
             resolved = (
-                isinstance(oracle_id, str)
-                and bool(oracle_id)
+                attested
                 and row.get("name_status") in (None, "exact")
                 and row.get("legalities_commander") in (None, "legal")
             )
@@ -701,8 +798,18 @@ def _guide_rows(
             )
             summary_entry = summary.setdefault(
                 cohort,
-                {"recommended_cards": 0, "relations": {}, "unresolved_identity": 0},
+                {
+                    "recommended_cards": 0,
+                    "relations": {},
+                    "unresolved_identity": 0,
+                    "unattested_identity": 0,
+                },
             )
+            if isinstance(oracle_id, str) and oracle_id and not attested:
+                unattested = summary_entry["unattested_identity"]
+                summary_entry["unattested_identity"] = (
+                    unattested if type(unattested) is int else 0
+                ) + 1
             relations = summary_entry["relations"]
             if isinstance(relations, dict):
                 relations[metric] = int(relations.get(metric, 0)) + 1
@@ -741,7 +848,7 @@ def _oracle_catalog(store: StudioStore) -> dict[str, tuple[str, str, str, str]] 
     fronts: dict[str, set[str]] = {}
     for name, oracle_text, legality, oracle_id in rows:
         if isinstance(name, str):
-            identity = oracle_id if isinstance(oracle_id, str) else ""
+            identity = oracle_id.lower() if isinstance(oracle_id, str) else ""
             catalog[name] = (
                 oracle_text if isinstance(oracle_text, str) else "",
                 legality if isinstance(legality, str) else "",
@@ -759,6 +866,17 @@ def _oracle_catalog(store: StudioStore) -> dict[str, tuple[str, str, str, str]] 
             # Ambiguous front face: legality may attest, identity may not.
             sample = catalog[sorted(full_names)[0]]
             catalog[front] = (sample[0], sample[1], "", front)
+    # Spelling-insensitive aliases (case/punctuation variants) so a
+    # respelled name still attests against the same identity. An alias
+    # shared by two identities becomes explicitly ambiguous instead of
+    # silently binding to whichever card was inserted first.
+    for name, entry in list(catalog.items()):
+        alias = _normalized_name(name)
+        existing = catalog.get(alias)
+        if existing is None:
+            catalog[alias] = entry
+        elif existing[3] != entry[3] or existing[2] != entry[2]:
+            catalog[alias] = (existing[0], existing[1], "", alias)
     return catalog or None
 
 
@@ -869,7 +987,8 @@ def import_tam_evidence_datasets(
             elif cohort.startswith("tam:guide:"):
                 entry["classification"] = (
                     "attributed guide relations, 4-player-table evidence; "
-                    "not large-pod suitability, no deck denominator"
+                    "not large-pod suitability, no deck denominator; "
+                    + ("oracle-attested" if catalog is not None else "oracle-unattested")
                 )
 
     if not carried and not carried_prefixes:
@@ -928,11 +1047,11 @@ def import_tam_evidence_datasets(
             )
             # Store the resolved Oracle identity even when the card is not
             # owned (card_id stays NULL): known identity is not unknown.
-            stored_oracle_id = oracle_id or None
+            stored_oracle_id = oracle_id.lower() if oracle_id else None
             if stored_oracle_id is None and oracle_id is None and catalog is not None:
-                entry = catalog.get(card)
+                entry = _catalog_entry(catalog, card)
                 if entry is not None and entry[2]:
-                    stored_oracle_id = entry[2]
+                    stored_oracle_id = entry[2].lower()
             db.execute(
                 "INSERT INTO observation(card_id, card_name, metric, cohort, value, "
                 "numerator, denominator, data_class, url, snapshot, source_id, "
