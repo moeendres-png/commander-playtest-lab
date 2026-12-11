@@ -14,7 +14,8 @@ const notes = (fields={}) => ({source_title:"Test guide", source_url:"https://ex
 
 function setup() {
   const document = {activeElement: null};
-  const source = vm.runInNewContext(code + "\nStudioTamDecision", {URL, document});
+  const finder = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_discovery.js", import.meta.url), "utf8");
+  const source = vm.runInNewContext(finder + "\n" + code + "\nStudioTamDecision", {URL, document});
   const h = (tag, props, ...children) => ({
     tag, props, children: children.filter(v=>v!==null&&v!==undefined),
     append(...items) {this.children.push(...items);},
@@ -280,4 +281,16 @@ test("a delayed refusal preserves Compare focus, prevents duplicate reads, and p
   assert.equal(t.document.activeElement.id,"tam-decision-heading");
   assert.equal(drawer.hidden,true);
   assert.deepEqual(t.calls,["GET /api/tam/shortlist","GET /api/tam/discovery","GET /api/tam/discovery"]);
+});
+
+test("mechanical jobs survive a pin without turning an example into a recommendation", () => {
+  const t = setup();
+  const note = notes({relationship:"listed_in_example",recommendation:null,transfer_en:"",transfer_de:"",
+    mechanics_url:"https://example.invalid/oracle",jobs:["self_combat","blocker_now","constructor","made_up"]});
+  t.add(fixture(1,{guide_notes:[note]}));
+  assert.match(t.body(),/Attack limit protects this walker only/);
+  assert.match(t.body(),/Makes blockers with a loyalty activation/);
+  assert.doesNotMatch(t.body(),/Guide recommendation|made_up|constructor/);
+  const c=t.source.capture(fixture(2,{guide_notes:[{...note,mechanics_url:"http://example.invalid"}]}));
+  assert.deepEqual([...c.notes[0].jobs],[]);
 });

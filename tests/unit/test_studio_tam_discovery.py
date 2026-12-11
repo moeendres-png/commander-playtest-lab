@@ -231,7 +231,7 @@ def test_packaged_bytes_and_five_attributed_tips():
     from commander_lab.studio.tam_guides import load_tips
 
     assert sha256(JSON_TEXT.encode("utf-8")).hexdigest() == (
-        "56154426e64726190aa703138c17bee3e0c9d36176a9e7efe67f81c12fa12cef"
+        "83d094075fc9f2bfcc9c7828b1ece1154dd2e5791e96bab55c66b213fd938cf3"
     )
     assert {row["group"] for row in json.loads(JSON_TEXT)["cards"]} == {
         "planeswalker",
@@ -682,3 +682,189 @@ def test_guide_order_requires_a_checked_date_without_removing_a_published_note(d
     (note,) = rows[1]["guide_notes"]
     assert note["source_date"] == "2026-10-12"
     assert note["recommendation"] is not None
+
+
+@pytest.mark.parametrize(
+    ("name", "oid", "kind", "group", "yes", "no", "recommended"),
+    [
+        (
+            "Gideon's Memorial",
+            "c8f08704-7330-4fa9-b456-2e96aa252a2c",
+            "Artifact",
+            "support",
+            "walker_cast_only",
+            "tam_symbol",
+            False,
+        ),
+        (
+            "Chromatic Lantern",
+            "539f5396-d99a-417d-a84c-dff7930b5900",
+            "Artifact",
+            "support",
+            "tam_symbol",
+            "walker_cast_only",
+            True,
+        ),
+        (
+            "Terramorphic Expanse",
+            "1bd3e453-aa21-4ee6-95c2-d6d920ee8e7a",
+            "Land",
+            "lands",
+            "delayed_fixing",
+            "tam_symbol",
+            True,
+        ),
+        (
+            "The Eternal Wanderer",
+            "20a1671d-e8a4-4cf1-87a7-f2f6319f4b9e",
+            "Legendary Planeswalker",
+            "planeswalkers",
+            "self_combat",
+            "team_combat",
+            False,
+        ),
+        (
+            "The Eternal Wanderer",
+            "20a1671d-e8a4-4cf1-87a7-f2f6319f4b9e",
+            "Legendary Planeswalker",
+            "planeswalkers",
+            "blocker_now",
+            "blocker_later",
+            False,
+        ),
+        (
+            "Saheeli, Sublime Artificer",
+            "ab655810-f67e-4576-9174-35b16f5e3235",
+            "Planeswalker",
+            "planeswalkers",
+            "blocker_later",
+            "blocker_now",
+            False,
+        ),
+        (
+            "Blasphemous Act",
+            "7a2484a9-04fd-41a0-8224-610c1c07ed10",
+            "Sorcery",
+            "support",
+            "board_density",
+            "opponent_turns",
+            False,
+        ),
+        (
+            "Birds of Paradise",
+            "d3a0b660-358c-41bd-9cd2-41fbf3491b1a",
+            "Creature",
+            "support",
+            "tam_symbol",
+            "conditional_symbol",
+            True,
+        ),
+        (
+            "Teferi's Protection",
+            "0d4ecdb1-ec90-497f-a7a4-1c68092b8757",
+            "Instant",
+            "support",
+            "wipe_response",
+            "grave_rebuild",
+            False,
+        ),
+        (
+            "Delighted Halfling",
+            "f9d3b046-0b95-4103-a630-4b3fb88bb60b",
+            "Creature",
+            "support",
+            "legendary_cast_only",
+            "tam_symbol",
+            False,
+        ),
+        (
+            "Wrenn and Realmbreaker",
+            "4566fb92-448e-4b3f-9045-9d74323c35d1",
+            "Planeswalker",
+            "planeswalkers",
+            "grave_rebuild",
+            "wipe_response",
+            True,
+        ),
+    ],
+)
+def test_reviewed_job_filters_use_pinned_id_and_do_not_create_recommendations(
+    db, name, oid, kind, group, yes, no, recommended
+):
+    synthetic_id = _card(db, 2, name, kind, "Synthetic catalog row.")
+    options = {"group": group, "guide_loader": load_notes}
+    assert _query(db, SCOPE, facet=yes, **options)["rows"] == []
+    db.execute("UPDATE scryfall_card SET oracle_id = ? WHERE oracle_id = ?", (oid, synthetic_id))
+    baseline = db.total_changes
+    (row,) = _query(db, SCOPE, facet=yes, **options)["rows"]
+    assert row["oracle_id"] == oid and row["ownership"] == "unknown" and row["sample"] is None
+    (note,) = row["guide_notes"]
+    assert yes in note["jobs"] and no not in note["jobs"]
+    if name == "Gideon's Memorial":
+        assert "noncombat damage" in note["note_en"]
+        assert "kein Kampfschaden" in note["note_de"]
+    assert note["mechanics_url"].startswith("https://scryfall.com/card/")
+    assert _query(db, SCOPE, oracle_id=oid, **options)["guide_notes"] == [note]
+    assert _query(db, SCOPE, facet=no, **options)["rows"] == []
+    assert bool(_query(db, SCOPE, facet="guide", **options)["rows"]) is recommended
+    assert (note["recommendation"] is not None) is recommended
+    assert db.total_changes == baseline
+    _card(db, 3, name, kind, "Separate identity with the same name.")
+    assert _query(db, SCOPE, facet=yes, **options)["rows"] == []
+
+
+@pytest.mark.parametrize(
+    "damage", ["wrong_id", "unknown_job", "no_mechanics_url", "duplicate_card"]
+)
+def test_invalid_mechanical_profile_never_grants_a_job(db, tmp_path, damage):
+    import json
+
+    from commander_lab.studio._tam_guide import JSON_TEXT
+
+    pack = json.loads(JSON_TEXT)
+    card = next(row for row in pack["cards"] if row["oracle_name"] == "Chromatic Lantern")
+    pack["cards"] = [card]
+    fake = _card(db, 2, card["oracle_name"], "Artifact", "Printed effect.")
+    db.execute("UPDATE scryfall_card SET oracle_id=? WHERE oracle_id=?", (card["oracle_id"], fake))
+    if damage == "wrong_id":
+        card["job_profile"]["oracle_id"] = fake
+    elif damage == "unknown_job":
+        card["job_profile"]["jobs"].append("suggested_purchase")
+    elif damage == "no_mechanics_url":
+        pack["mechanics_sources"][card["mechanics"]["source"]]["url"] = ""
+    else:
+        pack["cards"].append(card)
+    path = tmp_path / "guide.json"
+    path.write_text(json.dumps(pack, ensure_ascii=False))
+    notes = load_notes(db, path=path)
+    assert notes and not any(note.jobs for note in notes)
+
+
+@pytest.mark.parametrize("blank_locales", [("en",), ("de",), ("en", "de")])
+def test_reviewed_job_rejects_whitespace_only_mechanics_in_either_locale(
+    db, tmp_path, blank_locales
+):
+    import json
+    from dataclasses import replace
+
+    from commander_lab.studio._tam_guide import JSON_TEXT
+
+    pack = json.loads(JSON_TEXT)
+    card = next(row for row in pack["cards"] if row["oracle_name"] == "Chromatic Lantern")
+    pack["cards"] = [card]
+    oid = card["oracle_id"]
+    fake = _card(db, 2, card["oracle_name"], "Artifact", "Printed effect.")
+    db.execute("UPDATE scryfall_card SET oracle_id=? WHERE oracle_id=?", (oid, fake))
+    authentic = load_notes(db)
+    (note,) = authentic
+    assert "tam_symbol" in note.jobs
+    for locale in blank_locales:
+        card["mechanics"]["text"][locale] = " \t "
+    path = tmp_path / "guide.json"
+    path.write_text(json.dumps(pack, ensure_ascii=False))
+    loaded = load_notes(db, path=path)
+    assert _query(db, SCOPE, group="support", facet="tam_symbol", guide_notes=loaded)["rows"] == []
+    malformed = (replace(note, **{f"note_{locale}": " \t " for locale in blank_locales}),)
+    assert (
+        _query(db, SCOPE, group="support", facet="tam_symbol", guide_notes=malformed)["rows"] == []
+    )
