@@ -61,6 +61,9 @@ const StudioTamDecision = (() => {
         } : null;
       return [{
         title: note.source_title, url, date: note.source_date,
+        jobs: sourceURL(note.mechanics_url) && typeof StudioTamDiscovery !== "undefined"
+          ? StudioTamDiscovery.jobLabels(note.jobs) : [],
+        mechanics: sourceURL(note.mechanics_url),
         recommendation: recommendation?.roles.length ? recommendation : null,
         transfer: text(note.transfer_en) && text(note.transfer_de)
           ? [note.transfer_en, note.transfer_de] : null,
@@ -143,6 +146,7 @@ const StudioTamDecision = (() => {
       }[card.ownership];
       const guide = card.notes.find(note => note.recommendation);
       const hypothesis = card.notes.find(note => note.transfer);
+      const job = card.notes.find(note => note.jobs.length);
       const labels = keys => roles.filter(([role]) => keys.includes(role)).map(([, en, de]) => copy(en, de)).join(" · ");
       const inside = method => event => {
         if (valid() && pinned.get(card.id) === card) method(event);
@@ -174,6 +178,8 @@ const StudioTamDecision = (() => {
           h("div", {}, h("h4", {}, card.name), h("p", {class: "tam-dc-sub"}, card.header)),
           h("span", {class: "tam-dc-stock", "data-stock": card.ownership}, ownership)),
         supplemental,
+        job ? h("p", {class: "tam-dc-sub"}, h("a", {href: job.mechanics, target: "_blank",
+          rel: "noopener noreferrer"}, job.jobs.join(" · "))) : null,
         h("p", {class: "tam-dc-kicker"}, copy("Oracle", "Oracle")),
         h("p", {class: "tam-dc-oracle"}, card.oracle || copy("No Oracle text in the local record.", "Im lokalen Eintrag fehlt der Oracle-Text.")),
         h("p", {class: "tam-dc-sub"}, copy("Local catalog", "Lokaler Katalog"), " · ",
@@ -230,6 +236,271 @@ const StudioTamDecision = (() => {
   return {mount, contextKey, capture};
 })();
 
+// Optional local Tam Finder view. No uploads, persistence, sorting scores or draft actions.
+const StudioTamProvisional = (() => {
+  // Both caps apply: 1,653 UTF-8 rows with maximally long three-byte names/notes
+  // need about 5.54 MiB with ordinary two-space indentation. Round up to 6 MiB;
+  // the independent row cap also bounds lookup and the page picker.
+  const maxMiB = 6;
+  const maxBytes = maxMiB * 1024 * 1024;
+  const maxRows = 2000;
+  const pageSize = 12;
+  const schema = "TAM_PROVISIONAL_CARD_REVIEW_V1";
+  const commander = "Tam, the Possibility";
+  const rootFields = ["schema", "commander", "date", "calibration", "table_measurement", "rows"];
+  const rowFields = ["oracle_id", "name", "score_0_100", "primary_role", "status", "oracle_review",
+    "table_evidence", "note_de", "original_row_sha256"];
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  const canonicalId = value => typeof value === "string" && value.length === 36 && uuid.test(value);
+  const sha256 = /^[0-9a-f]{64}$/;
+  const roles = new Map([
+    ["walker", ["Planeswalker", "Planeswalker"]],
+    ["land", ["Land", "Land"]],
+    ["fixing_ramp", ["Fixing / ramp", "Farbfixierung / Ramp"]],
+    ["interaction_single", ["Targeted interaction", "Gezielte Interaktion"]],
+    ["interaction_wide", ["Broad interaction", "Breite Interaktion"]],
+    ["advantage", ["Card advantage / engine", "Kartenvorteil / Engine"]],
+    ["protection_recovery", ["Protection / recovery", "Schutz / Wiederaufbau"]],
+    ["body_support", ["Creature / support", "Kreatur / Unterstützung"]],
+    ["offense_finish", ["Offence / finisher", "Angriff / Abschluss"]],
+    ["other", ["Other", "Sonstige"]],
+  ]);
+  const formatError = () => new Error("INVALID_LOCAL_TAM_REVIEW");
+  const isFields = (value, names) => value !== null && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).length === names.length && names.every(name => Object.hasOwn(value, name));
+  const nonblank = (value, max) => typeof value === "string" && value.length <= max && Boolean(value.trim()) &&
+    !/[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069\uD800-\uDFFF]/u.test(value);
+  function calendarDay(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const day = new Date(value + "T00:00:00Z");
+    return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value;
+  }
+
+  // JSON.parse first establishes syntax. This second bounded scan catches duplicate keys that
+  // JSON.parse would silently discard, including escaped spellings of the same key.
+  function uniqueObjectKeys(text) {
+    const tokens = /"(?:\\[\s\S]|[^"\\])*"|[{}\[\]:]/g;
+    const stack = [];
+    let prior = "";
+    for (const [part] of text.matchAll(tokens)) {
+      if (part === "{") stack.push(new Set());
+      else if (part === "[") stack.push(null);
+      else if (part === "}" || part === "]") stack.pop();
+      else if (part === ":") {
+        const key = JSON.parse(prior);
+        const names = stack[stack.length - 1];
+        if (names.has(key)) throw formatError();
+        names.add(key);
+      }
+      if (stack.length > 3) throw formatError();  // Root, rows array, row; no nested values.
+      prior = part;
+    }
+  }
+
+  function parse(text) {
+    if (typeof text !== "string" || text.length > maxBytes) throw formatError();
+    const item = JSON.parse(text);
+    if (!isFields(item, rootFields) || item.schema !== schema || item.commander !== commander ||
+      !calendarDay(item.date) || item.calibration !== "NOT_ESTABLISHED" || item.table_measurement !== "UNMEASURED" ||
+      !Array.isArray(item.rows) || item.rows.length < 1) throw formatError();
+    if (item.rows.length > maxRows) throw new Error("TOO_MANY_LOCAL_TAM_REVIEWS");
+    const ids = new Set(), hashes = new Set();
+    for (const row of item.rows) {
+      if (!isFields(row, rowFields) || !canonicalId(row.oracle_id) ||
+        ids.has(row.oracle_id) || !nonblank(row.name, 240) || !Number.isInteger(row.score_0_100) ||
+        row.score_0_100 < 0 || row.score_0_100 > 100 || !roles.has(row.primary_role) ||
+        row.status !== "PROVISIONAL_SINGLE_MODEL" || row.oracle_review !== "PASS" ||
+        row.table_evidence !== "UNMEASURED" || !nonblank(row.note_de, 800) ||
+        typeof row.original_row_sha256 !== "string" || row.original_row_sha256.length !== 64 ||
+        !sha256.test(row.original_row_sha256) ||
+        hashes.has(row.original_row_sha256)) throw formatError();
+      ids.add(row.oracle_id);
+      hashes.add(row.original_row_sha256);
+    }
+    uniqueObjectKeys(text);
+    return item;
+  }
+
+  function contextKey(value) {
+    if (!value || !["deck_id", "branch", "revision_id"].every(key => (
+      typeof value[key] === "string" && value[key].length > 0
+    )) || typeof value.draft_stamp !== "string" || !Number.isSafeInteger(value.epoch) ||
+      value.epoch < 0) return null;
+    return JSON.stringify([value.deck_id, value.branch, value.revision_id, value.draft_stamp, value.epoch]);
+  }
+
+  // The host must supply its live, sole-Tam Finder authority as well as a revocable deck scope.
+  function mount({h, copy, scope, live, refocus = () => {}}) {
+    const field = h("input", {id: "tam-provisional-file", type: "file", accept: ".json,application/json",
+      disabled: true, "aria-describedby": "tam-provisional-explainer",
+      onchange: event => load(event.currentTarget.files), oncancel: () => { reset(); recheck(); }});
+    const lookup = h("input", {id: "tam-provisional-oracle", type: "search", maxLength: 80,
+      spellcheck: false, autocomplete: "off", oninput: () => { if (recheck() && loaded) draw(); }});
+    const lookupRow = h("div", {class: "actions", hidden: true},
+      h("label", {for: "tam-provisional-oracle"}, copy("Exact Oracle ID (optional)", "Exakte Oracle-ID (optional)")), lookup);
+    const clear = h("button", {type: "button", class: "small", hidden: true,
+      onclick: () => { reset(); if (recheck()) field.focus(); }},
+    copy("Clear local review", "Lokale Prüfung entfernen"));
+    const status = h("p", {class: "tam-result-status", role: "status", "aria-live": "polite", "aria-atomic": "true"});
+    const cards = h("ul", {id: "tam-provisional-results", class: "tam-result-list",
+      "aria-label": copy("Local Tam card judgments", "Lokale Tam-Kartenchecks")});
+    const pageChoice = h("select", {id: "tam-provisional-page", "aria-controls": cards.id,
+      onchange: () => goToPage(Number(pageChoice.value) - 1)});
+    // aria-disabled keeps keyboard focus stable when reaching the first/last page.
+    const previous = h("button", {type: "button", class: "small", "aria-controls": cards.id,
+      onclick: () => goToPage(page - 1)}, copy("Previous", "Zurück"));
+    const next = h("button", {type: "button", class: "small", "aria-controls": cards.id,
+      onclick: () => goToPage(page + 1)}, copy("Next", "Weiter"));
+    const pages = h("nav", {class: "actions", hidden: true, "aria-label": copy("Local review pages", "Seiten der lokalen Checks")},
+      previous, h("label", {for: "tam-provisional-page"}, copy("Page", "Seite")), pageChoice, next);
+    const panel = h("section", {class: "tam-provisional", hidden: true},
+      h("p", {id: "tam-provisional-explainer", class: "note"}, copy(
+        "Choose a Tam review file on this device. The Studio reads it locally and checks its format only; it does not authenticate the file or verify scores. No calibration or performance at six or eight seats is claimed. Nothing is uploaded or saved. Leaving this view clears the file.",
+        "Wähle eine Tam-Prüfdatei auf diesem Gerät. Das Studio liest sie lokal und prüft nur das Format, nicht die Herkunft oder die Bewertung. Keine Kalibrierung und keine gemessene Leistung mit sechs oder acht Sitzen. Nichts wird hochgeladen oder gespeichert. Beim Verlassen der Ansicht wird die Datei verworfen."
+      )),
+      h("div", {class: "actions"},
+        h("label", {for: "tam-provisional-file"}, copy("Choose local JSON", "Lokale JSON-Datei wählen")), field, clear),
+      lookupRow, status, pages, cards);
+
+    let bound = null, ticket = 0, loaded = null, page = 0;
+    function pageCount() { return Math.ceil(loaded.rows.length / pageSize); }
+    function goToPage(index) {
+      if (!recheck() || !loaded || lookup.value) return;
+      if (Number.isInteger(index) && index >= 0 && index < pageCount() && index !== page) {
+        page = index;
+        draw();
+      } else {
+        pageChoice.value = String(page + 1);
+      }
+    }
+    function reset() {
+      ticket++;
+      field.value = "";
+      lookup.value = "";
+      lookupRow.hidden = true;
+      loaded = null;
+      page = 0;
+      pages.hidden = true;
+      pageChoice.replaceChildren();
+      clear.hidden = true;
+      status.textContent = "";
+      cards.replaceChildren();
+    }
+    function recheck() {
+      const visible = live() && !panel.hidden;
+      const current = visible ? contextKey(scope()) : null;
+      const changed = bound !== current;
+      const focused = panel.ownerDocument?.activeElement;
+      if (visible && focused && ((current === null && focused === field) ||
+        (changed && (focused === clear || lookupRow.contains(focused) || pages.contains(focused) ||
+          cards.contains(focused))))) {
+        // Restore focus before hiding a control or disabling the native file chooser blurs it.
+        refocus();
+      }
+      if (changed) reset();
+      bound = current;
+      field.disabled = current === null;
+      return current !== null;
+    }
+    function open({focus = false} = {}) {
+      if (recheck() && focus) field.focus();
+    }
+
+    function draw() {
+      const query = lookup.value;
+      const total = loaded.rows.length, count = pageCount(), start = page * pageSize;
+      pages.hidden = Boolean(query) || count === 1;
+      if (!pages.hidden) {
+        pageChoice.value = String(page + 1);
+        previous.setAttribute("aria-disabled", String(page === 0));
+        next.setAttribute("aria-disabled", String(page + 1 === count));
+      }
+      if (query && !canonicalId(query)) {
+        cards.replaceChildren();
+        status.textContent = copy("Enter an exact lower-case Oracle ID.", "Gib eine exakte, kleingeschriebene Oracle-ID ein.");
+        return;
+      }
+      const match = query ? loaded.rows.find(row => row.oracle_id === query) : null;
+      const rows = query ? (match ? [match] : []) : loaded.rows.slice(start, start + pageSize);
+      if (!rows.length) {
+        cards.replaceChildren();
+        status.textContent = copy("No local review for this exact Oracle ID.", "Kein lokaler Check für diese exakte Oracle-ID.");
+        return;
+      }
+      cards.replaceChildren(...rows.map(row => {
+        const name = h("strong", {});
+        name.textContent = row.name;
+        const reason = h("p", {lang: "de"});
+        reason.textContent = row.note_de;
+        const digest = h("code", {});
+        digest.textContent = row.original_row_sha256;
+        const oracle = h("code", {});
+        oracle.textContent = row.oracle_id;
+        return h("li", {class: "tam-result"},
+          name,
+          h("p", {}, copy(...roles.get(row.primary_role)), " · ",
+            copy(`Preliminary single-model opinion: ${row.score_0_100}/100`,
+              `Vorläufige Einzelmodell-Einschätzung: ${row.score_0_100}/100`)),
+          reason,
+          h("details", {}, h("summary", {}, copy("Evidence in this file", "Belege laut Datei")),
+            h("p", {}, copy("The file marks the factual Oracle check PASS. The Studio did not verify it or the score. Table performance was not measured.",
+              "Die Datei markiert die fachliche Oracle-Prüfung als bestanden. Das Studio hat weder die Prüfung noch die Punktzahl verifiziert. Tischleistung wurde nicht gemessen.")),
+            h("p", {}, "Oracle ID: ", oracle),
+            h("p", {}, copy("Original row SHA-256 (file metadata): ", "SHA-256 der Originalzeile (Dateiangabe): "), digest)));
+      }));
+      const evidence = copy(`${loaded.date} · not calibrated`, `${loaded.date} · nicht kalibriert`);
+      const shown = query ? copy("Exact local match", "Exakter lokaler Treffer") : count === 1
+        ? copy(`Loaded ${total} local card judgments`, `${total} lokale Kartenchecks geladen`)
+        : copy(`Showing ${start + 1}–${start + rows.length} of ${total} local card judgments`,
+          `Zeige ${start + 1}–${start + rows.length} von ${total} lokalen Kartenchecks`);
+      status.textContent = `${shown} · ${evidence}`;
+    }
+
+    async function load(files) {
+      // Capture the File before reset clears the native FileList.
+      const picked = files?.length === 1 ? files[0] : null;
+      reset();
+      if (!recheck() || !picked) return;
+      const serial = ticket, scopeAtStart = bound;
+      const stillCurrent = () => recheck() && serial === ticket && scopeAtStart === bound;
+      const large = copy(`File too large (maximum ${maxMiB} MiB).`, `Datei zu groß (höchstens ${maxMiB} MiB).`);
+      if (picked.size > maxBytes) { status.textContent = large; return; }
+      clear.hidden = false;
+      status.textContent = copy("Reading local file…", "Lokale Datei wird gelesen…");
+      let text;
+      try {
+        const bytes = await picked.arrayBuffer();
+        if (!stillCurrent()) return;
+        if (bytes.byteLength > maxBytes) { reset(); status.textContent = large; return; }
+        text = new TextDecoder("utf-8", {fatal: true}).decode(bytes);
+      } catch {
+        if (stillCurrent()) {
+          reset();
+          status.textContent = copy("The local file could not be read as UTF-8.", "Die lokale Datei ist nicht als UTF-8 lesbar.");
+        }
+        return;
+      }
+      try {
+        loaded = parse(text);
+        lookupRow.hidden = false;
+        pageChoice.replaceChildren(...Array.from({length: pageCount()}, (_, index) =>
+          h("option", {value: String(index + 1)}, String(index + 1))));
+        draw();
+      } catch (error) {
+        reset();
+        status.textContent = error?.message === "TOO_MANY_LOCAL_TAM_REVIEWS"
+          ? copy(`Too many reviews (maximum ${maxRows}).`, `Zu viele Checks (höchstens ${maxRows}).`)
+          : copy("This file is not the supported Tam review format.",
+            "Diese Datei entspricht nicht dem unterstützten Tam-Prüfformat.");
+      }
+    }
+
+    return {panel, open, recheck, reset};
+  }
+
+  return {parse, mount, maxBytes};
+})();
+
 // BUILD-only public Oracle search; private evidence is separately scoped and requested on demand.
 const StudioTamAbilities = (() => {
   const TAM = "Tam, the Possibility";
@@ -247,6 +518,7 @@ const StudioTamAbilities = (() => {
     const previous = active;
     active = null;
     previous?.decision?.recheck();
+    previous?.provisional?.reset();
     if (!previous?.panel.isConnected) return;
     (previous.trigger.isConnected ? previous.trigger
       : document.getElementById(previous.trigger.id || OPEN_ID))?.focus();
@@ -257,6 +529,7 @@ const StudioTamAbilities = (() => {
   function recheckScope(session = active) {
     if (!session || active !== session) return false;
     if (!session.panel.isConnected || session.modal.hidden) {
+      session.provisional?.reset();
       active = null;
       return false;
     }
@@ -264,10 +537,12 @@ const StudioTamAbilities = (() => {
       session.discovery?.recheck();
       session.shortlist?.recheck();
       session.decision?.recheck();
+      session.provisional?.recheck();
       session.updateVariantLabel();
       return true;
     }
     const hadFocus = session.panel.contains(document.activeElement);
+    session.provisional?.reset();
     active = null; // skip normal close's restoration to the now-ineligible launcher
     session.closeModal();
     if (hadFocus) session.focusAfterRevocation();
@@ -379,7 +654,7 @@ const StudioTamAbilities = (() => {
       prefix, search);
     const draftStatus = addToDraft ? h("p", {role: "status", "aria-live": "polite", "aria-atomic": "true"}) : null;
     const shortlist = shortlistScope && typeof StudioTamShortlist !== "undefined" ? StudioTamShortlist.panel({
-      h, api, copy, scope: shortlistScope, live: () => finderLive(), addToDraft,
+      h, api, copy, scope: shortlistScope, live: () => finderLive() && activeView !== "provisional", addToDraft,
       compareCard: typeof StudioTamDiscovery !== "undefined" ? async (card, before, stillSelected, extras) => {
         if (!decision?.recheck() || !stillSelected()) return;
         const {epoch, ...target} = before;
@@ -412,6 +687,12 @@ const StudioTamAbilities = (() => {
       cardActions: (item, authorized) => h("div", {class: "actions"},
         decision?.action(item, authorized), shortlist.cardAction(item, authorized)),
     }) : null;
+    let provisionalTab = null;
+    const provisional = discovery && typeof StudioTamProvisional !== "undefined" ? StudioTamProvisional.mount({
+      h, copy, scope: shortlistScope,
+      live: () => finderLive() && activeView === "provisional" && canOpen(),
+      refocus: () => (provisionalTab ?? title).focus(),
+    }) : null;
     const abilities = h("section", {},
       h("p", {class: "note"}, copy(
         "From the local Scryfall Oracle catalog, not a complete list or a playability check. Search uses the recorded Oracle text.",
@@ -425,6 +706,7 @@ const StudioTamAbilities = (() => {
       for (const [view, body, text] of [
         ["abilities", abilities, copy("Ability search", "Fähigkeitssuche")],
         ["discovery", discovery.panel, copy("Card discovery", "Kartensuche")],
+        ...(provisional ? [["provisional", provisional.panel, copy("Local reviews", "Lokale Checks")]] : []),
       ]) {
         const tab = h("button", {type: "button", class: "small", role: "tab",
           id: "tam-view-" + view, "aria-controls": "tam-panel-" + view,
@@ -433,23 +715,28 @@ const StudioTamAbilities = (() => {
         body.setAttribute("role", "tabpanel");
         body.setAttribute("aria-labelledby", tab.id);
         tabButtons.push(tab);
+        if (view === "provisional") provisionalTab = tab;
         tabs.append(tab);
       }
       tabs.addEventListener("keydown", event => {
         if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
         event.preventDefault();
-        const index = event.key === "Home" ? 0 : event.key === "End" ? 1 :
-          (tabButtons.indexOf(document.activeElement) + 1) % tabButtons.length;
+        const count = tabButtons.length;
+        const offset = event.key === "ArrowLeft" ? -1 : 1;
+        const focusedIndex = tabButtons.indexOf(document.activeElement);
+        const index = event.key === "Home" ? 0 : event.key === "End" ? count - 1 :
+          (focusedIndex + offset + count) % count;
         tabButtons.forEach((tab, position) => { tab.tabIndex = position === index ? 0 : -1; });
         tabButtons[index].focus();
       });
     }
     const variantLabel = h("p", {class: "tam-variant muted", hidden: true});
     const abilityShortlistSlot = h("div", {class: "tam-shortlist-slot"}, shortlist?.section);
+    const decisionSlot = h("div", {}, decision?.tray);
     const panel = h("section", {class: "tam-finder-shell", role: "dialog", "aria-modal": "true", "aria-labelledby": title.id},
       h("header", {class: "tam-finder-head"},
         h("div", {}, title, variantLabel), h("div", {class: "tam-finder-actions"}, shortlist?.opener, close)),
-      tabs, draftStatus, decision?.tray, abilityShortlistSlot, abilities, discovery?.panel);
+      tabs, draftStatus, decisionSlot, abilityShortlistSlot, abilities, discovery?.panel, provisional?.panel);
     box.className = discovery ? "plain tam-finder-box" : "plain";
     box.replaceChildren(panel);
     modal.hidden = false;
@@ -461,27 +748,37 @@ const StudioTamAbilities = (() => {
         `Variante: ${current.branch}${current.draft_stamp ? " · Entwurf in Bearbeitung" : ""}`) : "";
     }
     const session = {panel, trigger, modal, closeModal, canOpen, focusAfterRevocation,
-      shortlist, discovery, decision, updateVariantLabel};
+      shortlist, discovery, decision, provisional, updateVariantLabel};
     active = session;
 
     function selectView(view, focusContent = false) {
       if (!recheckScope(session)) return;
-      if (activeView !== view) shortlist?.close();
+      if (activeView !== view) {
+        shortlist?.close();
+        provisional?.reset();
+      }
       activeView = view;
-      title.textContent = view === "discovery" ? copy("Tam card picker", "Tams Kartenauswahl")
-        : copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden");
+      const local = view === "provisional";
+      title.textContent = local ? copy("Tam local card reviews", "Lokale Tam-Kartenchecks")
+        : view === "discovery" ? copy("Tam card picker", "Tams Kartenauswahl")
+          : copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden");
+      if (shortlist) shortlist.opener.hidden = local;
+      decisionSlot.hidden = local;
+      abilityShortlistSlot.hidden = local;
+      if (provisional) provisional.panel.hidden = !local;
       if (discovery) {
         const slot = view === "discovery" ? discovery.shortlistSlot : abilityShortlistSlot;
         if (shortlist.section.parentElement !== slot) slot.append(shortlist.section);
         abilities.hidden = view !== "abilities";
         discovery.panel.hidden = view !== "discovery";
-        tabButtons.forEach((tab, index) => {
-          const selected = index === (view === "abilities" ? 0 : 1);
+        tabButtons.forEach(tab => {
+          const selected = tab.id === "tam-view-" + view;
           tab.setAttribute("aria-selected", String(selected));
           tab.tabIndex = selected ? 0 : -1;
         });
       }
-      if (view === "discovery" && discovery) discovery.open({focus: focusContent});
+      if (local) provisional?.open({focus: focusContent});
+      else if (view === "discovery" && discovery) discovery.open({focus: focusContent});
       else {
         if (focusContent) phrase.focus();
         load(0);
@@ -495,7 +792,7 @@ const StudioTamAbilities = (() => {
         ? "input, select, button:not([disabled]), a[href], summary"
         : "input, select, button:not([disabled])"
       )).filter(control => {
-        if (control.closest?.("[hidden]") || control.getAttribute?.("tabindex") === "-1" ||
+        if (control.disabled || control.closest?.("[hidden]") || control.getAttribute?.("tabindex") === "-1" ||
             (control.getClientRects && control.getClientRects().length === 0)) return false;
         // A collapsed details element can still lay out its undisclosed children.
         const collapsed = control.closest?.("details:not([open])");

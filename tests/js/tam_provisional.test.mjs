@@ -1,0 +1,298 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import test from "node:test";
+import vm from "node:vm";
+
+const code = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_abilities.js", import.meta.url), "utf8");
+const outside = () => { throw Error("local view attempted external access"); };
+const source = vm.runInNewContext(code + "\nStudioTamProvisional", {
+  TextDecoder, fetch: outside, localStorage: {setItem: outside, getItem: outside},
+});
+const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const row = (n, fields = {}) => ({
+  oracle_id: id(n), name: `Synthetic specimen ${n}`, score_0_100: 67,
+  primary_role: "interaction_single", status: "PROVISIONAL_SINGLE_MODEL", oracle_review: "PASS",
+  table_evidence: "UNMEASURED", note_de: "Erfundene Begründung zur lokalen Probe.",
+  original_row_sha256: n.toString(16).padStart(64, "0"), ...fields,
+});
+const report = (rows = [row(1)], fields = {}) => ({
+  schema: "TAM_PROVISIONAL_CARD_REVIEW_V1", commander: "Tam, the Possibility",
+  date: "2026-12-11", calibration: "NOT_ESTABLISHED", table_measurement: "UNMEASURED",
+  rows, ...fields,
+});
+const rows = count => Array.from({length: count}, (_, n) => row(n + 1));
+const parse = x => source.parse(JSON.stringify(x));
+const encode = value => new TextEncoder().encode(JSON.stringify(value)).buffer;
+const file = value => {
+  const b = encode(value);
+  return {size: b.byteLength, arrayBuffer: async () => b};
+};
+
+function fixture() {
+  let focused = null, live = true, refocused = 0;
+  const ownerDocument = {get activeElement() { return focused; }};
+  let context = {deck_id: "tam-fixture", branch: "one", revision_id: "initial", draft_stamp: "", epoch: 1};
+  class Node {
+    constructor(tag, props, children) {
+      this.tag = tag;
+      this.children = children;
+      this.props = {...props};
+      this.ownerDocument = ownerDocument;
+      Object.assign(this, props);
+    }
+    get textContent() {return this.children.map(node => node instanceof Node ? node.textContent : node).join(" ");}
+    set textContent(value) {this.children = [String(value)];}
+    replaceChildren(...children) {this.children = children;}
+    focus() {focused = this;}
+    contains(other) {return this === other || this.children.some(n => n instanceof Node && n.contains(other));}
+    setAttribute(name, value) {this.props[name] = String(value);}
+  }
+  const h = (tag, props, ...children) => new Node(tag, props, children);
+  const local = source.mount({h, copy: en => en, scope: () => context, live: () => live,
+    refocus: () => { focused = null; refocused++; }});
+  local.panel.hidden = false;
+  function all(node, tag) {
+    return node instanceof Node ? [...node.tag === tag ? [node] : [], ...node.children.flatMap(n => all(n, tag))] : [];
+  }
+  const [input, lookup] = all(local.panel, "input");
+  const submit = (...files) => {input.files = files; return input.onchange({currentTarget: input});};
+  const filter = value => {lookup.value = value; lookup.oninput();};
+  return {local, input, submit, filter, focused: () => focused, all: tag => all(local.panel, tag),
+    text: () => local.panel.textContent, scope: v => {context = v && {...context, ...v};},
+    live: v => {live = v;}, refocused: () => refocused};
+}
+
+test("recognizes exact version, scope and safe reviewed sample; preserves scores and source order", () => {
+  const read = parse(report([row(2, {score_0_100: 0}), row(1, {score_0_100: 100, primary_role: "walker"})]));
+  assert.equal(read.date, "2026-12-11");
+  assert.deepEqual(Array.from(read.rows, x => [x.oracle_id, x.score_0_100]), [[id(2), 0], [id(1), 100]]);
+  assert.equal(read.rows[1].primary_role, "walker");
+});
+
+test("wrong commander, schema, calendar date, calibration, measured table or unexpected metadata reject the complete file", () => {
+  for (const fields of [
+    {commander: "Chulane, Teller of Tales"}, {commander: ["Tam, the Possibility"]}, {schema: "other"},
+    {date: "2026-02-29"}, {date: "2026-2-02"}, {calibration: "PASS"}, {table_measurement: "MEASURED"},
+    {inventory: ["no private payload beyond expected records"]},
+  ]) assert.throws(() => parse(report(undefined, fields)));
+  assert.equal(parse(report(undefined, {date: "2028-02-29"})).date, "2028-02-29");
+});
+
+test("rejects foreign row markers, duplicate identity/digest, malformed ID, roles, numbers and private value fields", () => {
+  for (const fields of [
+    {oracle_review: "UNKNOWN"}, {status: "QUALIFIED"}, {primary_role: "constructor"}, {table_evidence: "STATS"},
+    {name: " "}, {name: "a".repeat(300)}, {name: "fake\u202ename"}, {note_de: "\n"},
+    {original_row_sha256: "A".repeat(64)}, {score_0_100: -1}, {score_0_100: 66.5}, {score_0_100: "53"},
+    {oracle_id: "arbitrary identity"}, {oracle_id: "01234567-abcd-abcd-abcd-ABCDEF012345"},
+    {oracle_id: id(2) + "\n"}, {original_row_sha256: "b".repeat(64) + "\n"}, {name: "\ud800"},
+    {price: 5}, {guide_data: "not this contract"},
+  ]) assert.throws(() => parse(report([row(1), row(2, fields)])));
+  assert.throws(() => parse(report([row(1), row(1, {name: "Same ID, different label"})])));
+  assert.throws(() => parse(report([row(1), row(2, {original_row_sha256: row(1).original_row_sha256})])));
+  assert.throws(() => parse(report([])));
+});
+
+test("duplicate object keys are rejected even when escaped; colons and braces inside text aren't keys", () => {
+  const ready = JSON.stringify(report());
+  assert.throws(() => source.parse(ready.replace('"rows":', '"rows":[],"rows":')));
+  assert.throws(() => source.parse(ready.replace('"oracle_id":', '"oracle_id":"x","oracle_\\u0069d":')));
+  assert.equal(parse(report([row(1, {note_de: 'Test {"a": 2, "a": 3} und [:] – nur Text.'})])).rows.length, 1);
+  assert.throws(() => source.parse("{"));
+  assert.throws(() => source.parse(" ".repeat(source.maxBytes + 1)));
+});
+
+test("explicit file only, safe text nodes, separate provenance labels, keyboard clear", async () => {
+  const ui = fixture();
+  assert.equal(ui.input.disabled, true);
+  ui.local.open({focus: true});
+  assert.equal(ui.focused(), ui.input);
+  assert.equal(ui.all("li").length, 0);
+  await ui.submit(file(report([row(1, {name: "<img src=outside>", note_de: "<script>not executable</script>"})])));
+  assert.equal(ui.all("li").length, 1);
+  assert.equal(ui.all("img").length, 0);
+  assert.equal(ui.all("script").length, 0);
+  assert.match(ui.text(), /<img src=outside>/);
+  assert.match(ui.text(), /<script>not executable<\/script>/);
+  assert.match(ui.text(), /format only/);
+  assert.match(ui.text(), /file marks the factual Oracle check PASS/);
+  assert.match(ui.text(), /Studio did not verify it or the score/);
+  assert.doesNotMatch(ui.text(), /independent/i);
+  assert.match(ui.text(), /not calibrated|no calibration/i);
+  assert.match(ui.text(), /not measured/i);
+  const clear = ui.all("button")[0];
+  assert.equal(clear.hidden, false);
+  clear.onclick();
+  assert.equal(ui.all("li").length, 0);
+  assert.equal(ui.focused(), ui.input);
+});
+
+test("cancel, rejected replacement and malformed UTF-8 never leave a previous result visible", async () => {
+  const ui = fixture();
+  ui.local.open();
+  await ui.submit(file(report()));
+  assert.equal(ui.all("li").length, 1);
+  await ui.submit(file(report(undefined, {commander: "other"})));
+  assert.equal(ui.all("li").length, 0);
+  assert.match(ui.text(), /not the supported Tam review format/i);
+  await ui.submit(file(report()));
+  await ui.submit({size: 1, arrayBuffer: async () => Uint8Array.of(0xff).buffer});
+  assert.equal(ui.all("li").length, 0);
+  assert.match(ui.text(), /could not be read/i);
+  await ui.submit(file(report()));
+  await ui.submit();
+  assert.equal(ui.all("li").length, 0);
+});
+
+test("input cap prevents reading oversized local files; size is checked again after read", async () => {
+  const ui = fixture();
+  ui.local.open();
+  let called = false;
+  await ui.submit({size: source.maxBytes + 1, arrayBuffer: async () => {called = true;}});
+  assert.equal(called, false);
+  assert.match(ui.text(), /too large/i);
+  await ui.submit({size: 1, arrayBuffer: async () => new Uint8Array(source.maxBytes + 1).buffer});
+  assert.match(ui.text(), /too large/i);
+  assert.equal(ui.all("li").length, 0);
+  const exact = new Uint8Array(source.maxBytes).fill(32);
+  exact.set(new Uint8Array(encode(report())));
+  await ui.submit({size: exact.byteLength, arrayBuffer: async () => exact.buffer});
+  assert.equal(ui.all("li").length, 1);
+});
+
+test("replaced read, old context and deselection do not revive the imported view", async () => {
+  const ui = fixture();
+  ui.local.open();
+  let resolve;
+  const delayed = () => ({size: 1, arrayBuffer: () => new Promise(done => {resolve = done;})});
+  const first = ui.submit(delayed());
+  const firstDone = resolve;
+  await ui.submit(file(report([row(2)])));
+  firstDone(encode(report()));
+  await first;
+  assert.match(ui.text(), /Synthetic specimen 2/);
+  assert.doesNotMatch(ui.text(), /Synthetic specimen 1/);
+  const second = ui.submit(delayed());
+  ui.scope({branch: "two", epoch: 2});
+  ui.local.recheck();
+  ui.scope({branch: "one", epoch: 3});
+  ui.local.recheck();
+  resolve(encode(report()));
+  await second;
+  assert.equal(ui.all("li").length, 0);
+  await ui.submit(file(report()));
+  ui.live(false);
+  ui.local.recheck();
+  assert.equal(ui.input.disabled, true);
+  assert.equal(ui.all("li").length, 0);
+  ui.live(true);
+  ui.local.open();
+  assert.equal(ui.all("li").length, 0);
+  ui.scope(null);
+  ui.local.recheck();
+  let called = false;
+  await ui.submit({size: 1, arrayBuffer: async () => {called = true;}});
+  assert.equal(called, false);
+});
+
+test("matches only the exact Oracle identity; no fuzzy name, prefix, case or unknown match", async () => {
+  const ui = fixture();
+  ui.local.open();
+  const other = "abcdefab-0123-4567-89ab-cdef1234abcd";
+  await ui.submit(file(report([row(1, {name:"Same name"}), row(2, {name:"Same name", oracle_id:other})])));
+  assert.equal(ui.all("li").length, 2);
+  ui.filter(id(1));
+  assert.equal(ui.all("li").length, 1);
+  assert.match(ui.all("li")[0].textContent, new RegExp(id(1)));
+  for (const invalid of ["Same name", id(1).slice(0, -1), id(1) + " ", other.toUpperCase()]) {
+    ui.filter(invalid);
+    assert.equal(ui.all("li").length, 0);
+    assert.match(ui.text(), /exact lower-case Oracle ID/);
+  }
+  ui.filter(id(3));
+  assert.match(ui.text(), /No local review/);
+  ui.filter("");
+  assert.equal(ui.all("li").length, 2);
+  ui.input.oncancel();
+  assert.equal(ui.all("li").length, 0);
+});
+
+
+test("bounded full collection retains every strict check even after the visible page", () => {
+  const historical = rows(1653);
+  assert.equal(parse(report(historical)).rows.at(-1).oracle_id, id(1653));
+  const datedLong = report(historical.map(r => ({...r, name: "界".repeat(240), note_de: "界".repeat(800)})));
+  assert.ok(encode(datedLong).byteLength < source.maxBytes);
+  assert.equal(parse(datedLong).rows.length, 1653);
+  assert.equal(parse(report(rows(2000))).rows.length, 2000);
+  assert.throws(() => parse(report(rows(2001))));
+  for (const contamination of [row(3), row(1654, {original_row_sha256: row(133).original_row_sha256}),
+    row(1654, {oracle_review: "UNKNOWN"}), row(1654, {commander: "foreign"})]) {
+    assert.throws(() => parse(report([...historical, contamination])));
+  }
+  const raw = JSON.stringify(report(historical));
+  assert.throws(() => source.parse(raw.replace('"name":"Synthetic specimen 1653"',
+    '"name":"discarded","n\\u0061me":"Synthetic specimen 1653"')));
+});
+
+test("full local collection uses bounded pagination, direct jump and whole-file exact lookup", async () => {
+  const ui = fixture();
+  ui.local.open();
+  await ui.submit(file(report(rows(1653).reverse())));
+  const [clear, previous, next] = ui.all("button");
+  const [page] = ui.all("select");
+  const [pages] = ui.all("nav");
+  assert.equal(pages.hidden, false);
+  assert.equal(page.value, "1");
+  assert.equal(ui.all("li").length, 12);
+  assert.match(ui.all("li")[0].textContent, /Synthetic specimen 1653\b/);
+  assert.match(ui.text(), /Showing 1–12 of 1653/);
+  assert.equal(previous.props["aria-disabled"], "true");
+  previous.onclick();
+  assert.equal(page.value, "1");
+
+  next.focus();
+  next.onclick();
+  assert.equal(ui.focused(), next);
+  assert.equal(page.value, "2");
+  assert.match(ui.text(), /Showing 13–24 of 1653/);
+  page.value = "138";
+  page.onchange();
+  assert.equal(ui.all("li").length, 9);
+  assert.match(ui.all("li").at(-1).textContent, /Synthetic specimen 1\b/);
+  assert.equal(next.props["aria-disabled"], "true");
+  next.onclick();
+  assert.equal(page.value, "138");
+  previous.onclick();
+  assert.equal(page.value, "137");
+  for (const forged of ["", "-1", "138.5", "999"]) {
+    page.value = forged;
+    page.onchange();
+    assert.equal(page.value, "137");
+  }
+  ui.filter(id(1));
+  assert.equal(pages.hidden, true);
+  assert.equal(ui.all("li").length, 1);
+  assert.match(ui.all("li")[0].textContent, new RegExp(id(1)));
+  ui.filter("");
+  assert.equal(page.value, "137");
+  assert.equal(pages.hidden, false);
+  assert.equal(ui.all("li").length, 12);
+
+  page.focus();
+  ui.scope({epoch: 2});
+  ui.local.recheck();
+  assert.equal(ui.refocused(), 1);
+  assert.equal(pages.hidden, true);
+  assert.equal(ui.all("option").length, 0);
+  assert.equal(ui.all("li").length, 0);
+  next.onclick();
+  clear.onclick();
+  assert.equal(ui.all("li").length, 0);
+  await ui.submit(file(report(rows(13))));
+  assert.equal(page.value, "1");
+  assert.equal(ui.all("li").length, 12);
+  ui.input.oncancel();
+  assert.equal(pages.hidden, true);
+  assert.equal(ui.all("option").length, 0);
+  assert.equal(ui.all("li").length, 0);
+});

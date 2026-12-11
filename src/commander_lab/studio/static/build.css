@@ -960,6 +960,8 @@ body.build-studio .tam-results-pane {
   overscroll-behavior: contain;
 }
 body.build-studio .tam-result-list { list-style: none; padding: 0; margin: 0; }
+body.build-studio .tam-provisional [hidden] { display: none; }
+body.build-studio .tam-provisional button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 body.build-studio .tam-result {
   border-top: 1px solid var(--line);
   padding: var(--sp-2) var(--sp-1);
