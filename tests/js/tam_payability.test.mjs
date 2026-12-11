@@ -88,7 +88,7 @@ test("two paid modes cannot bootstrap; restricted mana is not washed", () => {
     walkerCost: "{W}{U}", tamState: "on_board"}).outcome, "not_payable");
 });
 
-test("registry keeps unmodelled modes unknown; Cataracts and Plaza exact", () => {
+test("registry keeps unmodelled modes unknown; Cataracts exact, Plaza positive", () => {
   const lantern = {id: "Chromatic Lantern", name: "Chromatic Lantern",
     modes: [{kind: "free", colors: [..."WUBRG"], restriction: null},
       {kind: "granted", colors: [..."WUBRG"], restriction: null}]};
@@ -164,4 +164,32 @@ test("scenario reset clears assumed state; walker list is planeswalkers only", (
     "../../src/commander_lab/studio/static/tam_abilities.js", import.meta.url), "utf8");
   assert.match(abilities, /card\.planeswalker && card\.manaCost/);
   assert.match(abilities, /payability\?\.reset\(\)/);
+});
+
+test("River land-play tri-state, Plaza legendary colours, Elder own colours", () => {
+  const river = {id: "River of Tears", name: "River of Tears",
+    modes: [{kind: "free", colors: ["U"], restriction: null},
+      {kind: "conditional", colors: ["B"], restriction: null}]};
+  const resources = [river, basic("Forest", "G"), solRing];
+  assert.equal(check({resources, goal: "cast_tam"}).outcome, "unknown");
+  assert.equal(check({resources, goal: "cast_tam", landPlayed: false}).outcome, "payable");
+  assert.equal(check({resources, goal: "cast_tam", landPlayed: true}).outcome, "not_payable");
+  assert.equal(check({resources: [river], goal: "cast_walker", walkerCost: "{B}",
+    tamState: "on_board", landPlayed: true}).outcome, "payable");
+  assert.equal(check({resources: [river], goal: "cast_walker", walkerCost: "{B}",
+    tamState: "on_board", landPlayed: false}).outcome, "not_payable");
+  const basics = [basic("Plains", "W"), basic("Swamp", "B"),
+    basic("Mountain", "R"), basic("Forest", "G")];
+  const plaza = {id: "Plaza of Heroes", name: "Plaza of Heroes", legendaryColors: ["G", "U"],
+    modes: [{kind: "conditional", colors: [], restriction: null}]};
+  assert.equal(check({resources: [plaza, ...basics], goal: "activation",
+    tamState: "on_board"}).outcome, "payable");
+  const unstated = {id: "Plaza of Heroes", name: "Plaza of Heroes",
+    modes: [{kind: "conditional", colors: [], restriction: null}]};
+  assert.equal(check({resources: [unstated, ...basics], goal: "activation",
+    tamState: "on_board"}).outcome, "unknown");
+  const elder = {id: "Faeburrow Elder", name: "Faeburrow Elder", boardColors: [],
+    modes: [{kind: "conditional", colors: [], restriction: null}]};
+  assert.equal(check({resources: [elder], goal: "cast_walker", walkerCost: "{G}{W}",
+    tamState: "on_board"}).outcome, "payable");
 });

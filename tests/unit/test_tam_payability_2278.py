@@ -263,7 +263,8 @@ def test_unverified_colour_hints_are_unknown_not_payment() -> None:
     assert result["outcome"] == "payable"
     result = check_scenario(resources=[lotus], goal="activation", tam_state="on_board")
     assert result["outcome"] == "not_payable"  # never three wild mana
-    # River of Tears: base {U} exact, conditional {B} unmodelled.
+    # River of Tears without the land-play fact: neither {U} nor
+    # the mandatory {B} replacement is proven.
     river = card(
         "River of Tears",
         [
@@ -392,8 +393,8 @@ def test_registry_does_not_suppress_unmodelled_modes() -> None:
         resources=[cataracts], goal="cast_walker", walker_cost="{C}", tam_state="on_board"
     )
     assert result["outcome"] == "payable"
-    # Plaza of Heroes needs no board colours: {C} or any colour for
-    # legendary spells.
+    # Plaza of Heroes: {C} or any colour for legendary spells prove
+    # a positive even while the legendary-colours mode is unstated.
     plaza = card("Plaza of Heroes", [{"kind": "conditional", "colors": [], "restriction": None}])
     result = check_scenario(
         resources=[plaza, basic("Forest", "G"), basic("Island", "U")], goal="cast_tam"
@@ -499,4 +500,96 @@ def test_parser_modes_without_amount_prove_one_mana() -> None:
         [{"kind": "cast_only", "colors": list("WUBRG"), "restriction": "other_spell"}],
     )
     result = check_scenario(resources=[restricted], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "not_payable"
+
+
+def test_river_of_tears_land_play_fact_is_tri_state() -> None:
+    river = card(
+        "River of Tears",
+        [
+            {"kind": "free", "colors": ["U"], "restriction": None},
+            {"kind": "conditional", "colors": ["B"], "restriction": None},
+        ],
+    )
+    resources = [river, basic("Forest", "G"), SOL_RING]
+    # Land-play status unknown: the mandatory {B} replacement means
+    # {U} is not proven, so cast Tam {1}{G}{U} stays unknown.
+    result = check_scenario(resources=resources, goal="cast_tam")
+    assert result["outcome"] == "unknown"
+    result = check_scenario(resources=resources, goal="cast_tam", land_played=False)
+    assert result["outcome"] == "payable"
+    result = check_scenario(resources=resources, goal="cast_tam", land_played=True)
+    assert result["outcome"] == "not_payable"  # River makes {B}, no {U}
+    # Walker {B} is the mirror image.
+    result = check_scenario(
+        resources=[river], goal="cast_walker", walker_cost="{B}", tam_state="on_board"
+    )
+    assert result["outcome"] == "unknown"
+    result = check_scenario(
+        resources=[river],
+        goal="cast_walker",
+        walker_cost="{B}",
+        tam_state="on_board",
+        land_played=True,
+    )
+    assert result["outcome"] == "payable"
+    result = check_scenario(
+        resources=[river],
+        goal="cast_walker",
+        walker_cost="{B}",
+        tam_state="on_board",
+        land_played=False,
+    )
+    assert result["outcome"] == "not_payable"
+
+
+def test_plaza_legendary_colours_mode_and_elder_own_colours() -> None:
+    # Plaza's third mode is unrestricted mana of a colour among
+    # legendary permanents you control (Tam herself is G/U): it can
+    # pay the activation's {U}, the legendary-spell mode cannot.
+    basics = [
+        basic("Plains", "W"),
+        basic("Swamp", "B"),
+        basic("Mountain", "R"),
+        basic("Forest", "G"),
+    ]
+    plaza = card(
+        "Plaza of Heroes",
+        [{"kind": "conditional", "colors": [], "restriction": None}],
+        legendary_colors=["G", "U"],
+    )
+    result = check_scenario(resources=[plaza, *basics], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "payable"
+    # Without the legendary colours stated the mode is unknown, so
+    # the same scenario is unknown, never a false negative.
+    unstated = card("Plaza of Heroes", [{"kind": "conditional", "colors": [], "restriction": None}])
+    result = check_scenario(resources=[unstated, *basics], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "unknown"
+    # Stated empty: no legendary colours, exact negative.
+    empty = card(
+        "Plaza of Heroes",
+        [{"kind": "conditional", "colors": [], "restriction": None}],
+        legendary_colors=[],
+    )
+    result = check_scenario(resources=[empty, *basics], goal="activation", tam_state="on_board")
+    assert result["outcome"] == "not_payable"
+    # Faeburrow Elder is green and white: an empty stated board still
+    # yields {G} and {W}; Bloom Tender yields only {G}.
+    elder = card(
+        "Faeburrow Elder",
+        [{"kind": "conditional", "colors": [], "restriction": None}],
+        board_colors=[],
+    )
+    result = check_scenario(
+        resources=[elder], goal="cast_walker", walker_cost="{G}{W}", tam_state="on_board"
+    )
+    assert result["outcome"] == "payable"
+    tender = card(
+        "Bloom Tender",
+        [{"kind": "conditional", "colors": [], "restriction": None}],
+        board_colors=[],
+    )
+    result = check_scenario(
+        resources=[tender], goal="cast_walker", walker_cost="{W}", tam_state="on_board"
+    )
     assert result["outcome"] == "not_payable"

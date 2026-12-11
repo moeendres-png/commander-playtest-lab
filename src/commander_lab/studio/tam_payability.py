@@ -59,6 +59,9 @@ class Resource(TypedDict):
     # Explicitly assumed colours among permanents (Bloom Tender, Plaza);
     # absent means the board fact is missing, so the mode stays unknown.
     board_colors: NotRequired[Sequence[str]]
+    # Colours among legendary permanents you control (Plaza of Heroes'
+    # third mode); absent means that mode stays unknown.
+    legendary_colors: NotRequired[Sequence[str]]
     chosen_color: NotRequired[str]
 
 
@@ -120,7 +123,7 @@ def parse_cost(mana_cost: str) -> Payment | None:
 
 
 def _registry_units(
-    resource: Resource,
+    resource: Resource, land_played: bool | None = None
 ) -> tuple[list[tuple[list[_Unit], int]], bool] | None:
     """Exact options for name-bound cards; None = no registry entry.
 
@@ -180,36 +183,55 @@ def _registry_units(
     if basic_name in basics:
         return [([unit(basics[basic_name])], 0)], False
     if name == "River of Tears":
-        # Base mode is exactly {U}; the conditional {B} replacement is
-        # unmodelled, so a negative stays unknown.
-        return [([unit("U")], 0)], True
+        # "{T}: Add {U}. If you played a land this turn, add {B}
+        # instead." The replacement is mandatory, so the colour is
+        # exact only when the land-play fact is stated; with the fact
+        # unknown the resource proves nothing and a negative stays
+        # unknown (never a proven {U}).
+        if land_played is None:
+            return [], True
+        return [([unit("B" if land_played else "U")], 0)], False
     if name == "Cascading Cataracts":
         # {T}: Add {C}; and {5}, {T}: five mana of any combination.
         return [([unit("")], 0), ([unit(COLORS) for _ in range(5)], 5)], False
     if name == "Plaza of Heroes":
         # {T}: Add {C}; {T}: one mana of any colour, legendary spells
-        # only. Neither mode depends on board colours.
-        return [([unit("")], 0), ([unit(COLORS, "legendary")], 0)], False
+        # only; {T}: one mana of any colour among legendary
+        # permanents you control (unrestricted). The third mode is
+        # exact only with the legendary colours stated; without them
+        # a negative stays unknown instead of silently dropping it.
+        options = [([unit("")], 0), ([unit(COLORS, "legendary")], 0)]
+        legendary = resource.get("legendary_colors")
+        if legendary is None:
+            return options, True
+        legendary_str = "".join(c for c in COLORS if c in set(legendary))
+        if legendary_str:
+            options.append(([unit(legendary_str)], 0))
+        return options, False
     if name in ("Bloom Tender", "Faeburrow Elder"):
         board = resource.get("board_colors")
         if board is None:
             return [], True
         # One mana of each colour among permanents you control. The
-        # Tender/Elder is itself a green permanent, so green is always
-        # among those colours even when the stated board colours omit
-        # it; without that, {G} would be a false exhaustive negative.
-        colors = [c for c in COLORS if c in set(board) | {"G"}]
+        # Tender is itself green and the Elder is green and white, so
+        # their own colours are always among those colours even when
+        # the stated board colours omit them; without that, {G} (and
+        # the Elder's {W}) would be a false exhaustive negative.
+        own = {"G", "W"} if name == "Faeburrow Elder" else {"G"}
+        colors = [c for c in COLORS if c in set(board) | own]
         return [([unit(c) for c in colors], 0)], False
     return None
 
 
-def _options(resource: Resource) -> tuple[list[tuple[list[_Unit], int]], bool]:
+def _options(
+    resource: Resource, land_played: bool | None = None
+) -> tuple[list[tuple[list[_Unit], int]], bool]:
     """(activation options with generic input cost, has_unknown_mode)."""
     if resource["name"] == "Mycosynth Lattice":
         # Payment substitution wording must not become a proven
         # conversion here; the card is unmodelled in V1.
         return [], True
-    registry = _registry_units(resource)
+    registry = _registry_units(resource, land_played)
     if registry is not None:
         return registry
 
@@ -408,8 +430,13 @@ def check_payment(
     payments: Sequence[Payment],
     tam_state: TamState = "command_zone",
     unknown_effects: bool = False,
+    land_played: bool | None = None,
 ) -> Result:
     """One hypothetical scenario: payable / not payable / unknown.
+
+    ``land_played`` is the stated land-play fact for River of Tears
+    (played a land this turn, not merely put one into play); ``None``
+    means the fact is missing and River proves nothing.
 
     ``unknown_effects`` records that an unmodelled modifier may change
     costs or restrict sources; then no positive witness is claimed
@@ -461,7 +488,7 @@ def check_payment(
     per_resource: list[list[tuple[list[_Unit], int]]] = []
     has_unknown = False
     for resource in available:
-        options, unknown = _options(resource)
+        options, unknown = _options(resource, land_played)
         has_unknown = has_unknown or unknown
         # Producing options first so a witness is found before the
         # budget is spent on combinations that use nothing; not using
@@ -581,6 +608,7 @@ def check_scenario(
     commander_tax: int = 0,
     tam_state: TamState = "command_zone",
     unknown_effects: bool = False,
+    land_played: bool | None = None,
 ) -> Result:
     payments = scenario_payments(
         goal=goal,
@@ -592,7 +620,11 @@ def check_scenario(
     if payments is None:
         return {"outcome": "unknown", "reason": "unmodelled_cost", "witness": [], "remaining": []}
     return check_payment(
-        resources=resources, payments=payments, tam_state=tam_state, unknown_effects=unknown_effects
+        resources=resources,
+        payments=payments,
+        tam_state=tam_state,
+        unknown_effects=unknown_effects,
+        land_played=land_played,
     )
 
 
@@ -630,6 +662,9 @@ def resource_from_modes(
     board = state.get("board_colors")
     if isinstance(board, Sequence) and not isinstance(board, str):
         resource["board_colors"] = [str(c) for c in board]
+    legendary = state.get("legendary_colors")
+    if isinstance(legendary, Sequence) and not isinstance(legendary, str):
+        resource["legendary_colors"] = [str(c) for c in legendary]
     chosen = state.get("chosen_color")
     if isinstance(chosen, str):
         resource["chosen_color"] = chosen

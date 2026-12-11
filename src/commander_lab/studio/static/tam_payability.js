@@ -16,6 +16,8 @@ const StudioTamPayability = (() => {
   const MAX_PIPS = 20;
   const MAX_AMOUNT = 20;
   const MAX_TAX = 20;
+  // Budget-exhaustion sentinel (identity-compared, never shown).
+  const SEARCH_LIMIT = {};
 
   function parseCost(cost) {
     const text = String(cost || "").trim();
@@ -37,7 +39,7 @@ const StudioTamPayability = (() => {
   const unit = (owner, source, colors, restriction = null) =>
     ({owner, source, colors: new Set(colors), restriction});
 
-  function registryOptions(resource) {
+  function registryOptions(resource, landPlayed = null) {
     const {id, name} = resource;
     // Registered cards with further unmodelled printed modes report
     // unknown so a negative stays unknown (Lantern granted ability,
@@ -60,26 +62,43 @@ const StudioTamPayability = (() => {
     const basicColor = {Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G"};
     const basicName = name.replace(/^Snow-Covered /, "");
     if (basicColor[basicName]) return {options: [[unit(id, name, basicColor[basicName])]], paid: 0};
-    if (name === "River of Tears")
-      return {options: [[unit(id, name, "U")]], paid: 0, unknown: true};
+    if (name === "River of Tears") {
+      // Mandatory replacement: {B} instead if a land was played this
+      // turn. Exact only with the land-play fact stated; unknown
+      // fact proves nothing, never a proven {U}.
+      if (landPlayed === null || landPlayed === undefined)
+        return {options: [], paid: 0, unknown: true};
+      return {options: [[unit(id, name, landPlayed ? "B" : "U")]], paid: 0};
+    }
     if (name === "Cascading Cataracts")
       return {options: [Array.from({length: 5}, () => unit(id, name, COLORS))], paid: 5,
         freeOptions: [[unit(id, name, "")]]};
-    if (name === "Plaza of Heroes")
-      return {options: [[unit(id, name, "")], [unit(id, name, COLORS, "legendary")]], paid: 0};
+    if (name === "Plaza of Heroes") {
+      // Third mode: one mana of any colour among legendary
+      // permanents you control (unrestricted). Exact only with the
+      // legendary colours stated; without them negatives stay
+      // unknown instead of silently dropping the mode.
+      const options = [[unit(id, name, "")], [unit(id, name, COLORS, "legendary")]];
+      if (!Array.isArray(resource.legendaryColors))
+        return {options, paid: 0, unknown: true};
+      const colors = [...COLORS].filter(c => resource.legendaryColors.includes(c)).join("");
+      if (colors) options.push([unit(id, name, colors)]);
+      return {options, paid: 0};
+    }
     if (["Bloom Tender", "Faeburrow Elder"].includes(name)) {
       if (!Array.isArray(resource.boardColors)) return {options: [], paid: 0, unknown: true};
-      // The Tender/Elder is itself a green permanent, so green is
-      // always among the colours even when the stated board omits it.
-      const colors = [...COLORS].filter(c => c === "G" || resource.boardColors.includes(c));
+      // The Tender is itself green, the Elder green and white: own
+      // colours always count even when the stated board omits them.
+      const own = name === "Faeburrow Elder" ? "GW" : "G";
+      const colors = [...COLORS].filter(c => own.includes(c) || resource.boardColors.includes(c));
       return {options: [colors.map(c => unit(id, name, c))], paid: 0};
     }
     return null;
   }
 
-  function optionsFor(resource) {
+  function optionsFor(resource, landPlayed = null) {
     if (resource.name === "Mycosynth Lattice") return {options: [], unknown: true};
-    const registry = registryOptions(resource);
+    const registry = registryOptions(resource, landPlayed);
     if (registry)
       return {options: [...registry.options.map(units => ({units, paid: registry.paid})),
         ...(registry.freeOptions || []).map(units => ({units, paid: 0}))],
@@ -150,7 +169,7 @@ const StudioTamPayability = (() => {
     };
     const search = index => {
       budget.nodes -= 1;
-      if (budget.nodes < 0) throw new Error("search_limit");
+      if (budget.nodes < 0) throw SEARCH_LIMIT;
       if (index === slots.length) return true;
       const {payment, color, inputOwner} = slots[index];
       const tried = new Set();
@@ -216,7 +235,8 @@ const StudioTamPayability = (() => {
   }
 
   function check({resources, goal, walkerCost = null, walkerLegendary = false,
-    commanderTax = 0, tamState = "command_zone", unknownEffects = false}) {
+    commanderTax = 0, tamState = "command_zone", unknownEffects = false,
+    landPlayed = null}) {
     const unknown = reason => ({outcome: "unknown", reason, witness: [], remaining: []});
     if (new Set(resources.map(r => r.id)).size !== resources.length)
       return unknown("duplicate_resource");
@@ -233,7 +253,7 @@ const StudioTamPayability = (() => {
     const substitution = substitutionPurposes(resources);
     let hasUnknown = false;
     const perResource = available.map(resource => {
-      const {options, unknown: resourceUnknown} = optionsFor(resource);
+      const {options, unknown: resourceUnknown} = optionsFor(resource, landPlayed);
       hasUnknown = hasUnknown || resourceUnknown;
       return [...options, {units: [], paid: 0}];
     });
@@ -244,14 +264,14 @@ const StudioTamPayability = (() => {
     try {
       const visit = index => {
         budget.nodes -= 1;
-        if (budget.nodes < 0) throw new Error("search_limit");
+        if (budget.nodes < 0) throw SEARCH_LIMIT;
         if (index === perResource.length) {
           const units = choice.flatMap(option => option.units);
           const inputs = choice.flatMap((option, i) =>
             option.paid ? [[available[i].id, option.paid]] : []);
           for (const order of permutations(inputs.map(([owner]) => owner))) {
             budget.nodes -= 1;
-            if (budget.nodes < 0) throw new Error("search_limit");
+            if (budget.nodes < 0) throw SEARCH_LIMIT;
             const ranks = new Map(order.map((owner, rank) => [owner, rank]));
             const assigned = assign(units, payments, inputs, substitution, ranks, budget);
             if (assigned) return assigned;
@@ -268,7 +288,7 @@ const StudioTamPayability = (() => {
       const assigned = visit(0);
       if (assigned) return {outcome: "payable", reason: "witness", ...assigned};
     } catch (error) {
-      if (error && error.message === "search_limit") return unknown("search_limit");
+      if (error === SEARCH_LIMIT) return unknown("search_limit");
       throw error;
     }
     return hasUnknown ? unknown("unmodelled_modes")
@@ -284,6 +304,7 @@ const StudioTamPayability = (() => {
     const body = h("div", {class: "tam-pay-body"});
     details.append(summary, body);
     const defaults = () => ({goal: "cast_tam", tamState: "command_zone", tax: 0, walkerId: null,
+      landPlayed: "unknown",
       basics: {Plains: 0, Island: 0, Swamp: 0, Mountain: 0, Forest: 0},
       tapped: new Set(), confirmed: false});
     const state = defaults();
@@ -300,6 +321,7 @@ const StudioTamPayability = (() => {
           tapped: state.tapped.has(card.id)});
       const walker = getWalkers().find(card => card.id === state.walkerId) || getWalkers()[0];
       const result = check({resources, goal: state.goal, tamState: state.tamState,
+        landPlayed: state.landPlayed === "unknown" ? null : state.landPlayed === "yes",
         commanderTax: state.tax, unknownEffects: !state.confirmed, walkerCost: walker?.manaCost || null,
         walkerLegendary: Boolean(walker?.legendary)});
       const outcomeText = {
@@ -328,6 +350,11 @@ const StudioTamPayability = (() => {
           ["on_board", copy("On board, able to tap", "Im Spiel, kann tappen")],
           ["on_board_unable", copy("On board, tapped / unable to tap", "Im Spiel, getappt / kann nicht tappen")],
         ], value => { state.tamState = value; }),
+        select(copy("Land played this turn", "Land in diesem Zug gespielt"), state.landPlayed, [
+          ["unknown", copy("Unknown", "Unbekannt")],
+          ["yes", copy("Yes", "Ja")],
+          ["no", copy("No", "Nein")],
+        ], value => { state.landPlayed = value; }),
         getWalkers().length ? select(copy("Planeswalker", "Planeswalker"),
           walker?.id || "", getWalkers().map(card => [card.id, `${card.name} ${card.manaCost || ""}`]),
           value => { state.walkerId = value; }) : null,
