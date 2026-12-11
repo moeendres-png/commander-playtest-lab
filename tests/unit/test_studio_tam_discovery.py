@@ -868,3 +868,21 @@ def test_reviewed_job_rejects_whitespace_only_mechanics_in_either_locale(
     assert (
         _query(db, SCOPE, group="support", facet="tam_symbol", guide_notes=malformed)["rows"] == []
     )
+
+
+def test_non_land_mana_rock_fixing_is_proven_not_unknown(db):
+    rock = _card(
+        db,
+        40,
+        "Prism Rock",
+        "Artifact",
+        "Proliferate. {T}: Add one mana of any color.",
+        mana="WUBRG",
+    )
+    detail = _query(db, SCOPE, oracle_id=rock)
+    assert "fixing" in detail["facts"]
+    assert detail["decision"]["cast_planeswalkers"] == {
+        "status": "proven",
+        "colors": ["W", "U", "B", "R", "G"],
+    }
+    assert detail["decision"]["tam_activation"]["status"] == "proven"

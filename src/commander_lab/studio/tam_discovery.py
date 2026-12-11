@@ -414,7 +414,13 @@ def _basis(row: tuple[object, ...], guides: GuideIndex) -> tuple[CardSummary, st
         facts.extend(proved_facts)
         if len(colours) > 1:
             facts.append("fixing")
-    elif land_faces and (len(colours) > 1 or any(_ANY_COLOR.search(t) for _, t in land_faces)):
+    elif (
+        len(colours) > 1
+        or any(_ANY_COLOR.search(t) for _, t in land_faces)
+        or (not land_faces and _ANY_COLOR.search(printed))
+    ):
+        # Non-land fixing (mana rocks) counts too; produced_mana colours are
+        # single-face only, so multi-face cards stay unknown here.
         facts.append("fixing")
     if any(
         _TAPPED.search(line) and line.casefold().startswith((face.casefold() + " ", "this land "))
@@ -442,7 +448,7 @@ def _basis(row: tuple[object, ...], guides: GuideIndex) -> tuple[CardSummary, st
             oracle_roles=[role for role in _ROLES if role in oracle_roles],
             guide_roles=list(dict.fromkeys(role for note in notes for role in note["roles"])),
             jobs=list(dict.fromkeys(job for note in notes for job in note["jobs"])),
-            produced_colors=colours if land_faces else [],
+            produced_colors=colours,
         ),
     }
     return summary, printed

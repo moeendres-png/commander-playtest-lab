@@ -84,7 +84,7 @@ def mana_purposes(
         activation = _purpose("not_for_activation")
     if "tam_symbol" in job_set:
         activation = _purpose("proven", colors)
-    if "conditional_symbol" in job_set:
+    if "conditional_symbol" in job_set and activation["status"] != "proven":
         activation = _purpose("conditional", colors)
     if "chosen_color_on_entry" in fact_set:
         chosen = _purpose("chosen_on_entry", colors)
@@ -142,7 +142,9 @@ def board_subtypes(type_lines: Iterable[str]) -> list[str]:
     return seen
 
 
-def guide_coverage(rows: Iterable[Mapping[str, object]], pack_names: Iterable[str]) -> dict[str, object]:
+def guide_coverage(
+    rows: Iterable[Mapping[str, object]], pack_names: Iterable[str]
+) -> dict[str, object]:
     """Descriptive guide-evidence coverage; missing cards are a gap, not a cut."""
     recommended = [row for row in rows if row.get("kind") == "recommended"]
     cards = {str(row.get("canonical") or row.get("card")) for row in recommended}
