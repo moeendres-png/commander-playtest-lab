@@ -10,6 +10,7 @@ the engine stays the only rules authority.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -18,8 +19,10 @@ from commander_lab.agents import GenericCommanderPilot
 from commander_lab.agents.card_knowledge import card_facts, card_roles
 from commander_lab.engine.rules.full_game import (
     ExternalPilotDecisionPolicy,
+    FullGameHiddenInformationAudit,
     FullGamePilotBinding,
     FullGameProtocolError,
+    XmageFullGameRunner,
     _RuntimePilot,
 )
 from commander_lab.models import CardRole, PilotActionView, PilotConfig, PilotStrength
@@ -1301,3 +1304,257 @@ def test_pilot_risk_does_not_discount_exposure_on_overfull_projection() -> None:
     view = policy._pilot_state(policy._pilots[5], state)
     assert view.exposure_before_next_turn == 4
     assert {row.player_id for row in view.opponents} == {f"opponent-{i}" for i in range(1, 5)}
+
+
+def _nonpositive_priority_frame(
+    player_count: int, life: int, status: str, *, offset: int = 1
+) -> dict[str, Any]:
+    """Synthetic JSON with the real actor/public-seat layout, no opponent private fields."""
+    state = _large_pod_state(player_count)
+    spell = "Swords to Plowshares"
+    actor = state["players"][-1]
+    actor.update(
+        is_actor=True,
+        battlefield=[_card("land", "Plains")],
+        hand=[{"object_id": "hand-swords", "name": spell}],
+        hand_count=1,
+    )
+    for row in state["players"][:-1]:
+        row.update(player_id=f"op-{row['seat']}", has_lost=True, is_actor=False, hand_count=3)
+    opponent = state["players"][0]
+    opponent.update(
+        life=life,
+        has_lost=status == "lost",
+        battlefield=[
+            _card("visible-angel", "Platinum Angel", 4, 4),
+            _card("visible-titan", "Grave Titan", 6, 6),
+        ],
+    )
+    if status == "absent":
+        opponent.pop("has_lost")
+    elif status == "string-flag":
+        opponent["has_lost"] = "false"
+    elif status == "numeric-flag":
+        opponent["has_lost"] = 0
+    elif status == "departure-conflict":
+        opponent["in_game"] = False
+    elif status == "malformed-departure":
+        opponent["in_game"] = "true"
+    elif status == "duplicate-identity":
+        state["players"][1] = {**opponent, "has_lost": True}
+    elif status == "duplicate-seat":
+        state["players"][1]["seat"] = opponent["seat"]
+    state.update(active_player_id=opponent["player_id"], phase="end", step="end_turn")
+    return {
+        **_request("priority", [_PASS, _cast("swords", spell, white=1)], state, offset=offset),
+        "seat": actor["seat"],
+    }
+
+
+@pytest.mark.parametrize("player_count", [6, 8])
+@pytest.mark.parametrize(
+    ("life", "status", "visible_threat"),
+    [
+        pytest.param(1, "not-lost", True, id="positive"),
+        pytest.param(0, "not-lost", True, id="confirmed-zero"),
+        pytest.param(-1, "not-lost", True, id="confirmed-negative"),
+        pytest.param(37, "lost", False, id="conceded-positive"),
+        pytest.param(0, "lost", False, id="gone-zero"),
+        pytest.param(0, "absent", False, id="absent-flag"),
+        pytest.param(0, "string-flag", False, id="malformed-string"),
+        pytest.param(0, "numeric-flag", False, id="malformed-numeric"),
+        pytest.param(False, "not-lost", False, id="malformed-life"),
+        pytest.param(0, "departure-conflict", False, id="departure-conflict"),
+        pytest.param(0, "malformed-departure", False, id="malformed-departure"),
+        pytest.param(0, "duplicate-identity", False, id="duplicate-identity"),
+        pytest.param(0, "duplicate-seat", False, id="duplicate-seat"),
+    ],
+)
+def test_priority_threat_projection_at_nonpositive_life(
+    player_count: int, life: int, status: str, visible_threat: bool
+) -> None:
+    from commander_lab.engine.rules.full_game_pilot_views import (
+        best_removal_target_value,
+        priority_view_fields,
+        table_threats,
+    )
+
+    request = json.loads(json.dumps(_nonpositive_priority_frame(player_count, life, status)))
+    state = request["pilot_state"]
+    opponent_id = state["players"][0]["player_id"]
+    facts = card_facts("Swords to Plowshares")
+    assert facts is not None
+    policy = _policy(player_count)
+    response = policy.decide(request)
+    assert response["selected_option_ids"] == ["swords" if visible_threat else "pass"]
+    offer = next(opt for opt in request["legal_options"] if opt["option_id"] == "swords")
+    fields, reason = priority_view_fields(offer, state)
+    value = best_removal_target_value(facts, state, "actor")
+    if visible_threat:
+        assert reason is None and value is not None and value >= 3
+        assert fields["metadata"]["best_target_value"] == pytest.approx(value)
+    else:
+        assert reason in {"no_worthy_removal_target", "no_opponent_creature_to_remove"}
+        assert value == 0.0 and "best_target_value" not in fields["metadata"]
+    projected = table_threats(state, priority_projection=True)
+    assert (opponent_id in projected) is visible_threat
+    priority_view = policy._pilot_state(
+        policy._pilots[player_count], state, priority_projection=True
+    )
+    assert any(o.player_id == opponent_id and o.threat > 0 for o in priority_view.opponents) is (
+        visible_threat
+    )
+    if life <= 0:
+        # Target/attack and other non-priority callers retain the old estimator.
+        assert opponent_id not in table_threats(state)
+        assert policy._player_threat(opponent_id, state) == 0.0
+
+
+class _SerializedPriorityFrames:
+    """In-memory transport for real drive/decision code, not an engine/game result."""
+
+    def __init__(self, frames: list[dict[str, Any]]) -> None:
+        self._wire = iter(json.dumps({"decision": frame}, allow_nan=False) for frame in frames)
+        self.submitted: list[list[str]] = []
+        self._decision: dict[str, Any] | None = None
+
+    def request(self, name: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+        if name == "start_full_game":
+            assert self._decision is None and payload is None
+        else:
+            assert name == "submit_full_game_decision"
+            assert payload is not None and self._decision is not None
+            response = json.loads(json.dumps(payload["response"], allow_nan=False))
+            selected = response["selected_option_ids"]
+            assert response["decision_id"] == self._decision["decision_id"]
+            assert len(selected) == 1 and set(selected) <= {
+                option["option_id"] for option in self._decision["legal_options"]
+            }
+            self.submitted.append(selected)
+        status = json.loads(next(self._wire, '{"terminal": true}'))
+        self._decision = status.get("decision")
+        return status
+
+
+def test_driven_serialized_priority_respects_fresh_public_loss() -> None:
+    alive = _nonpositive_priority_frame(6, 0, "not-lost")
+    departed = _nonpositive_priority_frame(6, 0, "lost", offset=2)
+    pass_only = _nonpositive_priority_frame(6, 0, "not-lost", offset=3)
+    pass_only["legal_options"] = [_PASS]
+    transport = _SerializedPriorityFrames([alive, departed, pass_only])
+    runner = XmageFullGameRunner(command=("synthetic-transport-only",))
+    runner._hidden_audit = FullGameHiddenInformationAudit()
+    count, classes, terminal = runner._drive(
+        transport,
+        _policy(6),
+        stop_after=None,  # type: ignore[arg-type]
+    )
+    assert (count, classes, terminal) == (3, ["priority"], True)
+    assert transport.submitted == [["swords"], ["pass"], ["pass"]]
+    assert runner._hidden_audit.frames_audited == 3
+    assert runner._hidden_audit.non_actor_rows_audited == 15
+    assert runner._hidden_audit.non_actor_rows_engine_visible == 0
+
+
+def test_priority_nonpositive_roster_does_not_consult_private_hand_fallback() -> None:
+    request = _nonpositive_priority_frame(6, 0, "not-lost")
+    state = request["pilot_state"]
+    opponent = state["players"][0]
+    opponent.pop("hand_count")
+    policy = _policy(6)
+    runtime = policy._pilots[6]
+    baseline = policy._pilot_state(runtime, state, priority_projection=True)
+    assert any(o.player_id == opponent["player_id"] and o.threat > 0 for o in baseline.opponents)
+
+    # Not a real native frame: a malformed caller supplied fields not public to the actor.
+    # This cannot affect the newly admitted threat row even if it bypasses transport auditing.
+    opponent["hand"] = [{"name": "untrusted-private-hand-canary"}] * 20
+    opponent["library"] = [{"name": "untrusted-private-library-canary"}]
+    assert policy._pilot_state(runtime, state, priority_projection=True) == baseline
+
+
+def _drive_one_priority_frame(request: dict[str, Any], player_count: int) -> list[str]:
+    transport = _SerializedPriorityFrames([request])
+    runner = XmageFullGameRunner(command=("synthetic-transport-only",))
+    runner._hidden_audit = FullGameHiddenInformationAudit()
+    count, classes, terminal = runner._drive(
+        transport,
+        _policy(player_count),
+        stop_after=None,  # type: ignore[arg-type]
+    )
+    assert (count, classes, terminal) == (1, ["priority"], True)
+    assert runner._hidden_audit.frames_audited == 1
+    assert runner._hidden_audit.non_actor_rows_engine_visible == 0
+    return transport.submitted[0]
+
+
+@pytest.mark.parametrize("player_count", [6, 8])
+@pytest.mark.parametrize(
+    "corruption",
+    [
+        "loss-reason",
+        "recorded-placement",
+        "null-loss-reason",
+        "null-placement",
+        "outside-table-seat",
+        "mismatched-seat-alias",
+        "noncanonical-seat-alias",
+        "boolean-seat",
+        "float-seat",
+        "negative-seat",
+        "oversized-roster",
+    ],
+)
+def test_driven_serialized_priority_rejects_incoherent_active_opponent(
+    player_count: int, corruption: str
+) -> None:
+    request = _nonpositive_priority_frame(player_count, 0, "not-lost")
+    state = request["pilot_state"]
+    row = state["players"][0]
+    if corruption == "loss-reason":
+        row["loss_reason"] = "conceded"
+    elif corruption == "recorded-placement":
+        row["placement"] = player_count
+    elif corruption == "null-loss-reason":
+        row["loss_reason"] = None
+    elif corruption == "null-placement":
+        row["placement"] = None
+    elif corruption == "outside-table-seat":
+        row.update(seat=player_count, player_id=f"op-{player_count}")
+    elif corruption == "mismatched-seat-alias":
+        # The actor has a distinct raw id, so this is not a duplicate alias.
+        row["player_id"] = f"op-{player_count - 1}"
+    elif corruption == "noncanonical-seat-alias":
+        row["player_id"] = "op-00"
+    elif corruption == "boolean-seat":
+        row["seat"] = False
+    elif corruption == "float-seat":
+        row["seat"] = 0.0
+    elif corruption == "negative-seat":
+        row.update(seat=-1, player_id="op--1")
+    elif corruption == "oversized-roster":
+        state["players"].extend(
+            {**state["players"][1], "seat": seat, "player_id": f"op-{seat}"}
+            for seat in range(player_count, 9)
+        )
+    else:
+        raise AssertionError("unrecognized negative control")
+    state["active_player_id"] = row["player_id"]
+
+    assert _drive_one_priority_frame(request, player_count) == ["pass"]
+
+
+@pytest.mark.parametrize("player_count", [6, 8])
+@pytest.mark.parametrize("life", [0, -3])
+def test_driven_serialized_priority_keeps_native_upper_boundary_seat(
+    player_count: int, life: int
+) -> None:
+    request = _nonpositive_priority_frame(player_count, life, "not-lost")
+    state = request["pilot_state"]
+    row, actor = state["players"][0], state["players"][-1]
+    row.update(seat=player_count - 1, player_id=f"op-{player_count - 1}")
+    actor["seat"] = state["seat"] = request["seat"] = 0
+    state["active_player_id"] = row["player_id"]
+    state["players"].sort(key=lambda player: player["seat"])
+
+    assert _drive_one_priority_frame(request, player_count) == ["swords"]

@@ -341,7 +341,7 @@ class _PriorityDecisions(_CombatDecisions):
                 "withheld %d unaffordable mana abilit(ies) from pilot selection",
                 len(mana_options) - len(affordable_mana),
             )
-        pilot_state = self._pilot_state(runtime, state)
+        pilot_state = self._pilot_state(runtime, state, priority_projection=True)
         # Twin-stable view identities (WS92-D5 pattern): raw engine option
         # ids embed per-process UUIDs, so pilot tiebreaks on them would make
         # same-seed fresh-process twins diverge. Views carry content-derived
