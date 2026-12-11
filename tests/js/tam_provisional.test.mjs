@@ -3,7 +3,7 @@ import fs from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
-const code = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_provisional.js", import.meta.url), "utf8");
+const code = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_abilities.js", import.meta.url), "utf8");
 const outside = () => { throw Error("local view attempted external access"); };
 const source = vm.runInNewContext(code + "\nStudioTamProvisional", {
   TextDecoder, fetch: outside, localStorage: {setItem: outside, getItem: outside},

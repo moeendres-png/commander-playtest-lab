@@ -106,8 +106,6 @@ test("absence is not zero and coverage is not passed off as performance", () => 
 // control mounts the actual shortlist and decision table into the same node tree.
 const shortlistCode = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_shortlist.js", import.meta.url), "utf8");
 
-const provisionalCode = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_provisional.js", import.meta.url), "utf8");
-
 function linkedFinder() {
   const document = {activeElement: null};
   const calls = [];
@@ -171,7 +169,7 @@ function linkedFinder() {
   const card = {oracle_id:detail.oracle_id, name:detail.name,
     image_front:"https://cards.scryfall.io/normal/test/front.png"};
   const guide = {source:"cardmarket_guide",currency:"EUR",eur_cents:345,as_of:"2026-12-10",basis:"low",finish:"nonfoil"};
-  const source = vm.runInNewContext(shortlistCode + "\n" + provisionalCode + "\n" + code + "\nStudioTamAbilities", {
+  const source = vm.runInNewContext(shortlistCode + "\n" + code + "\nStudioTamAbilities", {
     TextDecoder, URL, URLSearchParams, document, StudioTamDiscovery:{mount:({h,cardActions}) => {
       const shortlistSlot = h("div");
       return {shortlistSlot,panel:h("section", {id:"test-picker"}, shortlistSlot,
