@@ -281,8 +281,8 @@ def test_scoped_exact_identity_and_provenance_neither_leak_nor_write(
             ("tam:active_91", "2026-12-01"): (decklist, "recorded", 1, 2, 2),
             ("tam:active_91", "2026-12-03"): (decklist, "recorded", 0, 1, 1),
             ("tam:archived_test", "2026-12-01"): (decklist, "lower_bound", 1, 1, 0),
-            ("tam:edhrec_view:known", "2026-12-02"): (observation, "recorded", 3, 10, None),
-            ("tam:edhrec_view:zero", "2026-12-01"): (observation, "recorded", 0, 9, None),
+            ("tam:edhrec_view:known", "2026-12-02"): (observation, "recorded", 3, 10, 10),
+            ("tam:edhrec_view:zero", "2026-12-01"): (observation, "recorded", 0, 9, 9),
             ("tam:edhrec_view:pct_only", "2026-12-01"): (observation, "unknown", None, 10, None),
         }
         assert "https://" not in response.text and "reserved" not in response.text

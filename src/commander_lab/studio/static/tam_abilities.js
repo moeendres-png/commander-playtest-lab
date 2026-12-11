@@ -8,6 +8,7 @@ const StudioTamDecision = (() => {
   const SOURCE = {
     local_tam_decklists: ["Local Tam lists", "Lokale Tam-Listen"],
     imported_edhrec_view: ["Imported EDHREC view", "Importierte EDHREC-Ansicht"],
+    imported_tam_evidence: ["Imported TAM evidence", "Importierte TAM-Evidenz"],
   };
   const roles = [
     ["fixing", "General colour fixing", "Allgemeine Farbfixierung"],
@@ -931,7 +932,9 @@ const StudioTamAbilities = (() => {
   function inclusionLine(row) {
     const source = row.source === "local_tam_decklists"
       ? copy("Local Tam decklists", "Lokale Tam-Decklisten")
-      : copy("Imported EDHREC view", "Importierte EDHREC-Ansicht");
+      : row.source === "imported_tam_evidence"
+        ? copy("Imported TAM evidence", "Importierte TAM-Evidenz")
+        : copy("Imported EDHREC view", "Importierte EDHREC-Ansicht");
     const count = row.status === "recorded" ? `${row.n}/${row.total}`
       : row.status === "lower_bound" ? copy(`At least ${row.n}/${row.total}`, `Mindestens ${row.n}/${row.total}`)
         : copy("Inclusion unknown", "Inklusion unbekannt");
