@@ -446,7 +446,46 @@ def _alive(player: Mapping[str, Any]) -> bool:
     )
 
 
-def player_threat(player: Mapping[str, Any], state: Mapping[str, Any]) -> float:
+def _active_priority_threat(player: Mapping[str, Any], state: Mapping[str, Any]) -> bool:
+    """Use explicit loss evidence for a unique current opponent in priority scoring."""
+    if _alive(player):
+        return True
+    life = player.get("life")
+    if (
+        player.get("has_lost") is not False
+        or player.get("in_game", True) is not True
+        or type(life) is not int
+        or life > 0
+    ):
+        return False
+    roster = players(state)
+    player_id, seat = player.get("player_id"), player.get("seat")
+    if (
+        type(seat) is not int
+        or not 2 <= len(roster) <= 8
+        or not 0 <= seat < len(roster)
+        or player_id != f"op-{seat}"
+        or player_id == state.get("actor_id")
+        or "loss_reason" in player
+        or "placement" in player
+    ):
+        return False
+    # The native full-game lane keeps its zero-based roster through losses,
+    # emits a seat-derived alias for each opponent, and emits loss metadata
+    # only for lost seats. Missing/detached rows and duplicate ids or seats
+    # do not justify overriding the life fallback. No private fields are read.
+    matches = [
+        row for row in roster if row.get("player_id") == player_id or row.get("seat") == seat
+    ]
+    if len(matches) != 1:
+        return False
+    (projected,) = matches
+    return projected is player
+
+
+def player_threat(
+    player: Mapping[str, Any], state: Mapping[str, Any], *, priority_projection: bool = False
+) -> float:
     """How dangerous one player is to the rest of the table right now.
 
     What a Commander player looks at when deciding who the archenemy is: the
@@ -455,7 +494,10 @@ def player_threat(player: Mapping[str, Any], state: Mapping[str, Any]) -> float:
     attack next turn, the cards still in hand, and the mana to cast them. A
     player close to death threatens less, because the table can finish them.
     """
-    if not _alive(player):
+    legacy_active = _alive(player)
+    if not legacy_active and (
+        not priority_projection or not _active_priority_threat(player, state)
+    ):
         return 0.0
     board_value = 0.0
     lands = 0
@@ -466,23 +508,29 @@ def player_threat(player: Mapping[str, Any], state: Mapping[str, Any]) -> float:
         board_value += min(12.0, entry_value(item, state))
     power = board_summary(player)["creature_power"]
     hand = player.get("hand_count")
-    hand_count = (
-        hand
-        if isinstance(hand, int) and not isinstance(hand, bool)
-        else len(_items(player.get("hand")))
-    )
+    if isinstance(hand, int) and not isinstance(hand, bool):
+        hand_count = hand
+    elif legacy_active:
+        hand_count = len(_items(player.get("hand")))
+    else:
+        # Newly admitted priority threats can use only the public hand count.
+        hand_count = 0
     life = player.get("life")
     life_value = float(life) if isinstance(life, int | float) else 40.0
     threat = board_value * 0.35 + power * 0.25 + lands * 0.15 + hand_count * 0.3
     return threat * (0.6 + 0.4 * min(1.0, max(0.0, life_value) / 40.0))
 
 
-def table_threats(state: Mapping[str, Any]) -> dict[str, float]:
+def table_threats(
+    state: Mapping[str, Any], *, priority_projection: bool = False
+) -> dict[str, float]:
     """``player_threat`` of every player still in the game, the actor included."""
     return {
-        str(player.get("player_id", "")): player_threat(player, state)
+        str(player.get("player_id", "")): player_threat(
+            player, state, priority_projection=priority_projection
+        )
         for player in players(state)
-        if _alive(player)
+        if (_active_priority_threat(player, state) if priority_projection else _alive(player))
     }
 
 
@@ -721,14 +769,18 @@ def synergy_bonus(
     return min(1.0, bonus)
 
 
-def archenemy(state: Mapping[str, Any]) -> str | None:
+def archenemy(state: Mapping[str, Any], *, priority_projection: bool = False) -> str | None:
     """The player the table should be working against, when one clearly leads.
 
     Clearly means a threat at least a quarter above the next player's; an even
     table has no archenemy (ties are broken by nothing, so no engine order
     leaks in).
     """
-    ranked = sorted(table_threats(state).items(), key=lambda item: item[1], reverse=True)
+    ranked = sorted(
+        table_threats(state, priority_projection=priority_projection).items(),
+        key=lambda item: item[1],
+        reverse=True,
+    )
     if not ranked or ranked[0][1] < 4.0:
         return None
     if len(ranked) > 1 and ranked[0][1] < ranked[1][1] * 1.25:
@@ -1399,7 +1451,7 @@ def best_removal_target_value(
     values = [
         entry_value(item, state)
         for player in players(state)
-        if str(player.get("player_id")) != actor_id and _alive(player)
+        if str(player.get("player_id")) != actor_id and _active_priority_threat(player, state)
         for item in _items(player.get("battlefield"))
         if wanted(item)
     ]
