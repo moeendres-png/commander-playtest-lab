@@ -95,12 +95,12 @@ def test_duplicate_cohort_rows_dedupe_exact_and_reject_conflicts():
     assert exact.brackets[0].alternatives == ()
     conflict = order.evaluate((row(n=50), row(n=51)), ())
     assert conflict.key == 0
-    assert conflict.brackets[0].reason == "unknown"
+    assert conflict.brackets[0].reason == "conflict"
     assert len(conflict.brackets[0].alternatives) == 2
     # Input order must not decide which conflicting row wins.
     reversed_conflict = order.evaluate((row(n=51), row(n=50)), ())
     assert reversed_conflict.key == 0
-    assert reversed_conflict.brackets[0].reason == "unknown"
+    assert reversed_conflict.brackets[0].reason == "conflict"
 
 
 def test_real_fixture_command_tower_and_tomik():
@@ -267,3 +267,171 @@ def test_projection_foreign_oracle_id_never_binds_by_name():
     tower = result["0895c9b7-ae7d-4bb3-af17-3b75deb50a25"]
     assert tower.key == Fraction(297, 229) + Fraction(1, 4)
     assert tower.brackets[1].selected.n == 199
+
+
+def _insert(db, cohort, name, metric, n, total, snapshot, oracle_id, url=None):
+    from commander_lab.studio.tam_import import OBSERVED_THEME_DATA_CLASS
+
+    db.execute(
+        "INSERT INTO observation VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        (
+            cohort,
+            name,
+            metric,
+            n,
+            total,
+            snapshot,
+            oracle_id,
+            url,
+            None,
+            None,
+            OBSERVED_THEME_DATA_CLASS,
+        ),
+    )
+
+
+TOWER = "0895c9b7-ae7d-4bb3-af17-3b75deb50a25"
+RHYSTIC = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+
+
+def test_projection_mismatched_name_id_inside_candidates_never_binds():
+    # Both IDs are displayed candidates: Tower evidence carrying Rhystic's
+    # ID (and vice versa for the guide) must promote neither card.
+    db = _db()
+    _insert(
+        db,
+        "tam:edhrec_bracket:4",
+        "Command Tower",
+        "inclusion_pct",
+        209,
+        209,
+        "2026-11-17",
+        RHYSTIC,
+    )
+    _insert(
+        db,
+        "tam:guide:foiltilt",
+        "Rhystic Study",
+        "guide_recommendation",
+        None,
+        None,
+        "2026-12-11",
+        TOWER,
+        url="https://example.test/wrong",
+    )
+    result, available = projection.ordering_for(
+        db, {TOWER: "Command Tower", RHYSTIC: "Rhystic Study"}
+    )
+    assert available
+    assert result[TOWER].key == Fraction(297, 229) + Fraction(1, 4)
+    assert result[TOWER].brackets[1].selected.n == 199
+    # Rhystic gets neither the 209/209 cohort row nor a guide bonus.
+    assert result[RHYSTIC].key == 0
+    assert result[RHYSTIC].guide_component == 0
+
+
+def test_projection_unassigned_identity_never_binds_by_name():
+    db = _db()
+    _insert(db, "tam:edhrec_bracket:4", "Absent Card", "inclusion_pct", 200, 209, "2026-11-17", "")
+    result, _ = projection.ordering_for(db, {"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb": "Absent Card"})
+    absent = result["bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"]
+    assert absent.key == 0
+    assert absent.brackets[1].reason == "unknown"
+
+
+def test_projection_guide_only_is_available_foreign_only_is_not():
+    from commander_lab.studio.tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME
+
+    def guide_db(name, oracle_id):
+        db = sqlite3.connect(":memory:")
+        db.executescript(
+            "CREATE TABLE observation (cohort TEXT, card_name TEXT, metric TEXT,"
+            " numerator INTEGER, denominator INTEGER, snapshot TEXT, oracle_id TEXT,"
+            " url TEXT, bracket_reported TEXT, role TEXT, data_class TEXT);"
+            "CREATE TABLE commander_binding (kind TEXT, key TEXT, commander_name TEXT);"
+        )
+        db.execute(
+            "INSERT INTO commander_binding VALUES ('observation_cohort', 'tam:guide:x', ?)",
+            (TAM_COMMANDER_NAME,),
+        )
+        db.execute(
+            "INSERT INTO observation VALUES ('tam:guide:x', ?, 'guide_recommendation',"
+            " NULL, NULL, '2026-12-11', ?, 'https://example.test/x', NULL, NULL, ?)",
+            (name, oracle_id, OBSERVED_THEME_DATA_CLASS),
+        )
+        return db
+
+    result, available = projection.ordering_for(
+        guide_db("Command Tower", TOWER), {TOWER: "Command Tower"}
+    )
+    assert available and result[TOWER].key == Fraction(1, 4)
+    # Name/ID contradiction: no bonus and no availability claim.
+    result, available = projection.ordering_for(
+        guide_db("Rhystic Study", TOWER), {TOWER: "Command Tower"}
+    )
+    assert not available and result[TOWER].key == 0
+
+
+def test_projection_conflicting_denominators_and_snapshots_quarantine():
+    db = _db()
+    # Bracket 3: tied modal denominators (769 vs 100) in one snapshot.
+    _insert(db, "tam:edhrec_bracket:3", "Other", "inclusion_pct", 50, 100, "2026-11-17", None)
+    # Bracket 4: a second snapshot appears.
+    _insert(db, "tam:edhrec_bracket:4", "Other", "inclusion_pct", 100, 209, "2026-12-01", None)
+    result, available = projection.ordering_for(db, {TOWER: "Command Tower"})
+    assert available  # bracket 5 nominal remains admissible
+    tower = result[TOWER]
+    assert tower.key == Fraction(1, 4)  # guide only; B3/B4 quarantined
+    for bracket in (tower.brackets[0], tower.brackets[1]):
+        assert bracket.reason == "conflict" and bracket.contribution == 0
+        assert bracket.selected.snapshot_date is None or bracket.selected.n is not None
+        assert "quarantined" in bracket.selected.classification
+
+
+def test_projection_nominal_ignores_unbound_commander_rows():
+    db = _db()
+    # Rows for a cohort bound to another commander must not set the nominal.
+    db.execute(
+        "INSERT INTO commander_binding VALUES ('observation_cohort',"
+        " 'tam:edhrec_bracket:5', 'Someone Else')"
+    )
+    result, _ = projection.ordering_for(db, {TOWER: "Command Tower"})
+    assert result[TOWER].brackets[2].reason == "unknown"
+    assert result[TOWER].brackets[2].selected is None
+
+
+def test_conflict_row_attests_no_arbitrary_snapshot():
+    result = order.evaluate(
+        (row(n=50, snapshot_date="2026-11-17"), row(n=51, snapshot_date="2026-12-01")),
+        (),
+    )
+    selected = result.brackets[0].selected
+    assert result.brackets[0].reason == "conflict"
+    assert selected.snapshot_date is None and not selected.attested
+    assert "unverified" in selected.classification
+    assert len(result.brackets[0].alternatives) == 2
+
+
+def test_projection_catalog_agreement_and_face_ambiguity():
+    db = _db()
+    db.executescript("CREATE TABLE scryfall_card (oracle_id TEXT, name TEXT, front_name TEXT);")
+    db.executemany(
+        "INSERT INTO scryfall_card VALUES (?,?,?)",
+        [
+            (TOWER, "Command Tower", "Command Tower"),
+            (RHYSTIC, "Rhystic Study", "Rhystic Study"),
+            ("dddddddd-dddd-dddd-dddd-dddddddddddd", "Fire // Ice", "Fire"),
+            ("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", "Fire", "Fire"),
+        ],
+    )
+    result, _ = projection.ordering_for(db, {TOWER: "Command Tower"})
+    assert result[TOWER].key == Fraction(297, 229) + Fraction(1, 4)
+    # Catalog says TOWER is another card: stored rows no longer bind.
+    db.execute("UPDATE scryfall_card SET name = 'Other Tower' WHERE oracle_id = ?", (TOWER,))
+    result, _ = projection.ordering_for(db, {TOWER: "Command Tower"})
+    assert result[TOWER].brackets[1].selected.n is None
+    # Name-only row for a face-ambiguous name never binds.
+    _insert(db, "tam:edhrec_bracket:4", "Fire", "inclusion_pct", 200, 209, "2026-11-17", None)
+    result, _ = projection.ordering_for(db, {"eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee": "Fire"})
+    fire = result["eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"]
+    assert fire.key == 0 and fire.brackets[1].reason == "unknown"

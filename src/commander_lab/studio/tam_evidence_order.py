@@ -23,7 +23,7 @@ GUIDE_CAP = Fraction(1, 4)
 BRACKETS = (3, 4, 5)
 
 SourceKind = Literal["edhrec", "archidekt"]
-Status = Literal["recorded", "unknown", "lower_bound", "unavailable"]
+Status = Literal["recorded", "unknown", "lower_bound", "unavailable", "conflict"]
 GuideKind = Literal["recommended", "conditional", "mention", "recommended_cut"]
 Reason = Literal[
     "eligible",
@@ -35,6 +35,7 @@ Reason = Literal[
     "unavailable",
     "malformed",
     "unattested",
+    "conflict",
 ]
 
 
@@ -104,17 +105,19 @@ def _source_row(rows: tuple[CohortRow, ...], source: SourceKind) -> CohortRow | 
         return matching[0]
     # Exact duplicates were already deduplicated by the caller. Conflicting
     # rows for one source/cohort are malformed evidence: never pick one by
-    # input order, and never let the conflict supply ordering credit.
-    first = matching[0]
+    # input order, never let the conflict supply ordering credit, and never
+    # attest one arbitrary row's snapshot, attestation or classification.
+    # The conflicting rows themselves stay visible as alternatives.
     return CohortRow(
         source=source,
-        bracket=first.bracket,
+        bracket=matching[0].bracket,
         n=None,
         total=None,
-        status="unknown",
-        attested=first.attested,
-        snapshot_date=first.snapshot_date,
-        classification=first.classification,
+        status="conflict",
+        attested=False,
+        snapshot_date=None,
+        classification="conflicting rows for one source/cohort; "
+        "snapshot and attestation unverified",
     )
 
 

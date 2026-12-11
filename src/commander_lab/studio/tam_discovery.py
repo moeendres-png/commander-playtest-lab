@@ -1036,13 +1036,15 @@ def _listing(
         orderings, available = projection.ordering_for(
             db, {card["oracle_id"]: card["name"] for card, _ in collected}
         )
-        collected.sort(
-            key=lambda item: (
-                -orderings[item[0]["oracle_id"]].key,
-                item[0]["name"].casefold(),
-                item[0]["oracle_id"],
+        if available:
+            collected.sort(
+                key=lambda item: (
+                    -orderings[item[0]["oracle_id"]].key,
+                    item[0]["name"].casefold(),
+                    item[0]["oracle_id"],
+                )
             )
-        )
+        # Unavailable evidence keeps the exact default (scan) order.
         page = collected[offset : offset + PAGE_SIZE]
         rows = []
         for card, sample in page:

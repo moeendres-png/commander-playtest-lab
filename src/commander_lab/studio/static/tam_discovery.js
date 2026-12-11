@@ -88,6 +88,8 @@ const StudioTamDiscovery = (() => {
     const win = view.cohorts.find(row => row.selected && row.bracket === view.winning_bracket);
     const parts = [];
     if (win && win.n !== null) parts.push(`${win.source === "edhrec" ? "EDHREC" : "Archidekt"} B${win.bracket}: ${win.n}/${win.total} ${copy("decks", "Decks")}`);
+    else if (view.cohorts.some(row => row.reason === "conflict"))
+      parts.push(copy("Conflicting evidence rows; excluded from ordering.", "Widersprüchliche Evidenzzeilen; nicht für Sortierung verwendet."));
     else if (view.cohorts.some(row => row.reason === "thin_cohort"))
       parts.push(copy("Thin sample; excluded from ordering.", "Dünne Datenbasis; nicht für Sortierung verwendet."));
     else if (view.cohorts.some(row => row.reason === "singleton"))
