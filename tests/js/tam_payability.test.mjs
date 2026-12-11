@@ -114,6 +114,26 @@ test("bounded search, tapped substitution, parser modes without amount", () => {
   const bounded = check({resources: many, goal: "activation", tamState: "on_board"});
   assert.equal(bounded.outcome, "unknown");
   assert.equal(bounded.reason, "search_limit");
+  // Paid-mode orderings are charged lazily: 11 Beacons hit the bound
+  // instead of materialising 11! orders.
+  const beacons = Array.from({length: 11}, (_, i) => ({id: `beacon-${i}`,
+    name: "Interplanar Beacon",
+    modes: [{kind: "paid", colors: [..."WUBRG"], restriction: "planeswalker"}]}));
+  const started = Date.now();
+  const paidBounded = check({resources: beacons, goal: "cast_walker",
+    walkerCost: "{W}{U}", tamState: "on_board"});
+  assert.ok(Date.now() - started < 5000);
+  assert.equal(paidBounded.outcome, "unknown");
+  assert.equal(paidBounded.reason, "search_limit");
+  // Bloom Tender is itself green even when the stated board omits it.
+  const tender = {id: "Bloom Tender", name: "Bloom Tender", boardColors: ["U"],
+    modes: [{kind: "conditional", colors: [], restriction: null}]};
+  assert.equal(check({resources: [tender], goal: "cast_walker",
+    walkerCost: "{G}{U}", tamState: "on_board"}).outcome, "payable");
+  const elder = {id: "Faeburrow Elder", name: "Faeburrow Elder", boardColors: [],
+    modes: [{kind: "conditional", colors: [], restriction: null}]};
+  assert.equal(check({resources: [elder], goal: "cast_walker",
+    walkerCost: "{G}", tamState: "on_board"}).outcome, "payable");
   const oath = {id: "Oath of Nissa", name: "Oath of Nissa", tapped: true,
     modes: [{kind: "substitution", colors: [..."WUBRG"], restriction: "planeswalker"}]};
   assert.equal(check({resources: [oath, basic("Forest", "G"), basic("Forest", "G", {n: 2})],

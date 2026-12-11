@@ -69,9 +69,10 @@ const StudioTamPayability = (() => {
       return {options: [[unit(id, name, "")], [unit(id, name, COLORS, "legendary")]], paid: 0};
     if (["Bloom Tender", "Faeburrow Elder"].includes(name)) {
       if (!Array.isArray(resource.boardColors)) return {options: [], paid: 0, unknown: true};
-      const colors = [...COLORS].filter(c => resource.boardColors.includes(c));
-      return {options: colors.length ? [colors.map(c => unit(id, name, c))] : [],
-        paid: 0, unknown: !colors.length};
+      // The Tender/Elder is itself a green permanent, so green is
+      // always among the colours even when the stated board omits it.
+      const colors = [...COLORS].filter(c => c === "G" || resource.boardColors.includes(c));
+      return {options: [colors.map(c => unit(id, name, c))], paid: 0};
     }
     return null;
   }
@@ -182,11 +183,13 @@ const StudioTamPayability = (() => {
       .map(u => `${u.source} ${[...COLORS].filter(c => u.colors.has(c)).join("") || "C"}`)};
   }
 
-  function permutations(items) {
-    if (items.length <= 1) return [items];
-    return items.flatMap((item, i) =>
-      permutations([...items.slice(0, i), ...items.slice(i + 1)])
-        .map(rest => [item, ...rest]));
+  // Lazy permutations: materialising every order first (11 paid
+  // modes = 11! arrays) would bypass the search budget entirely.
+  function* permutations(items) {
+    if (items.length <= 1) { yield items; return; }
+    for (let i = 0; i < items.length; i++)
+      for (const rest of permutations([...items.slice(0, i), ...items.slice(i + 1)]))
+        yield [items[i], ...rest];
   }
 
   function scenarioPayments({goal, walkerCost, walkerLegendary, commanderTax, tamState}) {
@@ -247,6 +250,8 @@ const StudioTamPayability = (() => {
           const inputs = choice.flatMap((option, i) =>
             option.paid ? [[available[i].id, option.paid]] : []);
           for (const order of permutations(inputs.map(([owner]) => owner))) {
+            budget.nodes -= 1;
+            if (budget.nodes < 0) throw new Error("search_limit");
             const ranks = new Map(order.map((owner, rank) => [owner, rank]));
             const assigned = assign(units, payments, inputs, substitution, ranks, budget);
             if (assigned) return assigned;

@@ -194,9 +194,12 @@ def _registry_units(
         board = resource.get("board_colors")
         if board is None:
             return [], True
-        colors = [c for c in COLORS if c in set(board)]
-        # One mana of each colour among permanents you control.
-        return ([([unit(c) for c in colors], 0)], False) if colors else ([], True)
+        # One mana of each colour among permanents you control. The
+        # Tender/Elder is itself a green permanent, so green is always
+        # among those colours even when the stated board colours omit
+        # it; without that, {G} would be a false exhaustive negative.
+        colors = [c for c in COLORS if c in set(board) | {"G"}]
+        return [([unit(c) for c in colors], 0)], False
     return None
 
 
@@ -480,10 +483,15 @@ def check_payment(
             # may only be paid by unrestricted mana from an unpaid
             # resource or an earlier paid activation (seed proof).
             paid_owners = [owner for owner, _ in inputs]
-            orders: list[tuple[str, ...]] = (
-                list(itertools.permutations(paid_owners)) if paid_owners else [()]
-            )
+            # Lazy permutations, charged against the budget per order:
+            # materialising every order first (11 paid modes = 11!
+            # tuples) would bypass the bound entirely and freeze
+            # before the first assignment is even tried.
+            orders = itertools.permutations(paid_owners) if paid_owners else [()]
             for order in orders:
+                budget[0] -= 1
+                if budget[0] < 0:
+                    raise _SearchLimit
                 ranks = {owner: index for index, owner in enumerate(order)}
                 assigned = _assign(units, payments, inputs, substitution, ranks, budget)
                 if assigned is not None:

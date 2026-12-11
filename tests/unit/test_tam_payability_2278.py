@@ -5,6 +5,8 @@ Synthetic build-analysis oracles; no rules authority, no probability.
 
 from __future__ import annotations
 
+import time
+
 from commander_lab.studio.tam_payability import Resource, check_scenario
 
 
@@ -148,6 +150,26 @@ def test_bloom_tender_board_colors_explicit() -> None:
     missing = card("Bloom Tender", [{"kind": "conditional", "colors": [], "restriction": None}])
     result = check_scenario(resources=[missing], goal="activation", tam_state="on_board")
     assert result["outcome"] == "unknown"  # board fact missing
+    # The Tender/Elder is itself green: stated board colours without
+    # green still include its own colour, never a false negative.
+    blue_board = card(
+        "Bloom Tender",
+        [{"kind": "conditional", "colors": [], "restriction": None}],
+        board_colors=["U"],
+    )
+    result = check_scenario(
+        resources=[blue_board], goal="cast_walker", walker_cost="{G}{U}", tam_state="on_board"
+    )
+    assert result["outcome"] == "payable"
+    elder = card(
+        "Faeburrow Elder",
+        [{"kind": "conditional", "colors": [], "restriction": None}],
+        board_colors=[],
+    )
+    result = check_scenario(
+        resources=[elder], goal="cast_walker", walker_cost="{G}", tam_state="on_board"
+    )
+    assert result["outcome"] == "payable"
 
 
 def test_tapped_sick_and_tam_state_negative_cases() -> None:
@@ -408,6 +430,23 @@ def test_search_is_bounded_and_exhaustion_is_unknown() -> None:
     )
     result = check_scenario(resources=[huge], goal="cast_tam")
     assert result["outcome"] == "unknown"
+    # Paid-mode orderings are charged against the budget lazily:
+    # 11 Beacons must hit the bound, not materialise 11! orders.
+    beacons = [
+        card(
+            "Interplanar Beacon",
+            [{"kind": "paid", "colors": list("WUBRG"), "restriction": "planeswalker"}],
+            id=f"beacon-{i}",
+        )
+        for i in range(11)
+    ]
+    started = time.monotonic()
+    result = check_scenario(
+        resources=beacons, goal="cast_walker", walker_cost="{W}{U}", tam_state="on_board"
+    )
+    assert time.monotonic() - started < 5
+    assert result["outcome"] == "unknown"
+    assert result["reason"] == "search_limit"
 
 
 def test_substitution_survives_tapped_state() -> None:
