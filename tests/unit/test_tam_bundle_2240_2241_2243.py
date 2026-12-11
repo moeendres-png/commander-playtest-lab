@@ -106,7 +106,12 @@ def test_listing_detail_and_real_mark_reuse_exact_land_and_guide_only_support(bu
     before = _db_protected(path)
     client = TestClient(create_app(folder))
     lands = _get(client, DISCOVERY, group="lands", facet="guide").json()
-    assert {row["oracle_id"] for row in lands["rows"]} == {land}
+    # Command Tower is discussed, not explicitly recommended by that author.
+    assert lands["rows"] == []
+    assert (
+        _get(client, DISCOVERY, group="lands", facet="fixing").json()["rows"][0]["oracle_id"]
+        == land
+    )
     assert len(lands["tips"]) == 5
     assert all(k not in str(lands) for k in ("eur_cents", "image_front", "bundle-land"))
     supports = _get(client, DISCOVERY, group="support").json()
@@ -294,4 +299,70 @@ def test_discovery_uses_strict_current_draft_scope_before_reading_any_candidate(
         )
         for statement in statements
     )
+    assert path.read_bytes() == before
+
+
+def test_read_only_role_and_guide_facets_reach_the_native_builder(bundle):
+    folder, path, land, *_ = bundle
+    with closing(StudioStore.open(folder)) as store, store.connection as db:
+        source = db.execute(
+            "SELECT source_id FROM scryfall_card WHERE oracle_id = ?", (TAM,)
+        ).fetchone()[0]
+        wilds = _card(
+            db,
+            180,
+            "Evolving Wilds",
+            "Land",
+            "{T}, Sacrifice this land: Find a basic land and put it onto the battlefield tapped.",
+            source=source,
+        )
+        orchard = _card(
+            db,
+            181,
+            "Exotic Orchard",
+            "Land",
+            "{T}: Add one mana of any color.",
+            source=source,
+        )
+        db.commit()
+
+    before = path.read_bytes()
+    client = TestClient(create_app(folder))
+    answer = _get(client, DISCOVERY, group="lands", facet="guide")
+    assert answer.status_code == 200
+    (pick,) = answer.json()["rows"]
+    assert pick["oracle_id"] == wilds
+    (note,) = pick["guide_notes"]
+    assert note["recommendation"]["roles"] == ["conditional_fixing"]
+    assert note["source_url"].startswith("https://gametyrant.com/")
+    assert _get(client, DISCOVERY, oracle_id=wilds).json()["guide_notes"] == [note]
+    assert _get(client, DISCOVERY, group="lands", facet="guide", owned=True).json()["rows"] == []
+
+    conditional = _get(client, DISCOVERY, group="lands", facet="conditional_fixing").json()
+    assert [row["oracle_id"] for row in conditional["rows"]] == [wilds, orchard]
+    assert conditional["rows"][1]["guide_notes"][0]["relationship"] == "listed_in_example"
+    assert conditional["rows"][1]["guide_notes"][0]["recommendation"] is None
+    fixing = _get(client, DISCOVERY, group="lands", facet="fixing").json()["rows"]
+    assert [row["oracle_id"] for row in fixing] == [land]
+    assert _get(client, DISCOVERY, group="lands", facet="unsafe_unknown").status_code == 422
+    assert path.read_bytes() == before
+
+
+def test_attributed_guide_preference_reaches_real_scoped_read_only_route(bundle):
+    folder, path, land, *_ = bundle
+    with closing(StudioStore.open(folder)) as store, store.connection as db:
+        source = db.execute(
+            "SELECT source_id FROM scryfall_card WHERE oracle_id = ?", (TAM,)
+        ).fetchone()[0]
+        pick = _card(db, 180, "Evolving Wilds", "Land", "Printed effect.", source=source)
+    before = path.read_bytes()
+    client = TestClient(create_app(folder))
+    assert _get(client, DISCOVERY, group="lands").json()["rows"][0]["oracle_id"] == land
+    response = _get(client, DISCOVERY, group="lands", sort="guide_first")
+    assert response.status_code == 200
+    assert response.json()["evidence_order"] == "attributed_guide_only"
+    assert [item["oracle_id"] for item in response.json()["rows"]] == [pick, land]
+    assert _get(client, DISCOVERY, group="lands", sort="bracket_5").status_code == 422
+    assert _get(client, DISCOVERY, oracle_id=pick, sort="guide_first").status_code == 422
+    assert _get(client, DISCOVERY, branch="wrong", sort="guide_first").status_code == 403
     assert path.read_bytes() == before

@@ -12,15 +12,40 @@ const StudioTamDiscovery = (() => {
     ["guide", "Guide picks", "Guide-Empfehlungen"],
     ["studied", "Observed usage", "Beobachtete Inklusion"],
     ["multiplayer", "Multiplayer wording", "Mehrspieler im Regeltext"],
-    ["fixing", "Colour fixing", "Farbfixierung"],
   ];
+  const jobs = {
+    walker_cast_only: ["Fixes walker spells only", "Farbfixierung nur für Walker-Sprüche"],
+    legendary_cast_only: ["Fixes legendary spells only", "Farbfixierung nur für legendäre Sprüche"],
+    tam_symbol: ["Supplies a colour for Tam’s activation", "Liefert eine Farbe für Tams Aktivierung"],
+    conditional_symbol: ["Activation colours depend on the board", "Aktivierungsfarben hängen vom Spielfeld ab"],
+    delayed_fixing: ["Fetches a tapped mana source", "Sucht eine getappte Manaquelle"],
+    self_combat: ["Attack limit protects this walker only", "Angriffsgrenze schützt nur diesen Walker"],
+    team_combat: ["Restricts attacks against your walkers", "Beschränkt Angriffe auf deine Walker"],
+    blocker_now: ["Makes blockers with a loyalty activation", "Blocker per Loyalitätsfähigkeit"],
+    blocker_later: ["Blocker requires a later spell", "Blocker braucht einen weiteren Spruch"],
+    wipe_response: ["Shelters permanents before a wipe", "Schützt vor einer Massenentfernung"],
+    grave_rebuild: ["Recovers resources from the graveyard", "Wiederaufbau aus dem Friedhof"],
+    opponent_turns: ["Opportunities on other players’ turns", "Weitere Gelegenheiten in fremden Zügen"],
+    board_density: ["Depends on creature count, not seats", "Hängt von Kreaturenzahl ab, nicht von Sitzen"],
+  };
+  const jobLabels = values => (Array.isArray(values) ? values : [])
+    .filter(key => Object.hasOwn(jobs, key)).map(key => copy(...jobs[key]));
   const roles = {
-    fixing: ["Colour fixing", "Farbfixierung"],
+    fixing: ["Colour fixing (general use)", "Farbfixierung (allgemein nutzbar)"],
+    conditional_fixing: ["Conditional colour fixing", "Bedingte Farbfixierung"],
+    restricted_fixing: ["Restricted colour fixing", "Eingeschränkte Farbfixierung"],
+    red_mana: ["Red mana only", "Nur rotes Mana"],
+    colorless_mana: ["Colourless mana", "Farbloses Mana"],
     protection: ["Protection", "Schutz"],
     recovery: ["Recovery", "Wiederaufbau"],
-    counters: ["Counters", "Marken"],
-    multiplayer: ["Multiplayer", "Mehrspieler"],
+    card_advantage: ["Card advantage", "Kartenvorteil"],
+    card_selection: ["Card selection", "Kartenauswahl"],
+    board_control: ["Board control", "Feldkontrolle"],
+    interaction: ["Interaction", "Interaktion"],
+    counters: ["Loyalty and counters", "Loyalität und Marken"],
+    finisher: ["Finisher", "Siegoption"],
   };
+  const rolesText = values => (values || []).map(role => roles[role] ? copy(...roles[role]) : "").filter(Boolean).join(" · ");
 
   function ownershipText(value) {
     if (value === "owned") return copy("Owned", "Im Besitz");
@@ -31,7 +56,9 @@ const StudioTamDiscovery = (() => {
   function inclusionText(row) {
     const source = row.source === "local_tam_decklists"
       ? copy("Local Tam lists", "Lokale Tam-Listen")
-      : copy("Imported EDHREC view", "Importierte EDHREC-Ansicht");
+      : row.source === "imported_tam_evidence"
+        ? copy("Imported TAM evidence", "Importierte TAM-Evidenz")
+        : copy("Imported EDHREC view", "Importierte EDHREC-Ansicht");
     const fraction = row.status === "recorded" ? `${row.n}/${row.total}`
       : row.status === "lower_bound" ? copy(`At least ${row.n}/${row.total}`, `Mindestens ${row.n}/${row.total}`)
         : copy("Unknown", "Unbekannt");
@@ -40,6 +67,15 @@ const StudioTamDiscovery = (() => {
   }
 
   function factText(fact, item) {
+    if (fact === "chosen_color_on_entry") return copy(
+      "Choose one colour as it enters. The ordinary mana ability uses that colour.",
+      "Beim Ins-Spiel-Kommen eine Farbe wählen. Die normale Manafähigkeit nutzt diese Farbe.");
+    if (fact === "paid_color_fixing") return copy(
+      "The flexible colour option costs mana to activate.",
+      "Für die flexible Farboption musst du zusätzlich Mana bezahlen.");
+    if (fact === "restricted_colored_mana") return copy(
+      "A separate ability makes coloured mana you can only spend as stated in the Oracle text.",
+      "Eine eigene Fähigkeit erzeugt farbiges Mana, das nur wie im Oracle-Text angegeben genutzt werden darf.");
     if (fact === "fixing") return item.produced_colors.length > 1
       ? copy(`Mana colours recorded: ${item.produced_colors.join("")}`, `Erfasste Manafarben: ${item.produced_colors.join("")}`)
       : copy("Colour choice in Oracle text", "Farbwahl im Oracle-Text");
@@ -51,39 +87,88 @@ const StudioTamDiscovery = (() => {
     const group = h("select", {"aria-label": copy("Card group", "Kartengruppe")},
       ...groups.map(([value, en, de]) => h("option", {value}, copy(en, de))));
     const facet = h("select", {"aria-label": copy("Evidence or role filter", "Beleg- oder Rollenfilter")},
-      ...facets.map(([value, en, de]) => h("option", {value}, copy(en, de))));
-    const fixingOption = Array.from(facet.options).find(option => option.value === "fixing");
-    fixingOption.disabled = true;
+      ...facets.map(([value, en, de]) => h("option", {value}, copy(en, de))),
+      h("optgroup", {label: copy("Reviewed jobs for Tam", "Geprüfte Aufgaben für Tam")},
+        ...Object.entries(jobs).map(([value, [en, de]]) => h("option", {value}, copy(en, de)))),
+      h("optgroup", {label: copy("Card roles", "Kartenrollen")},
+        ...Object.entries(roles).map(([value, [en, de]]) => h("option", {value}, copy(en, de)))));
     const owned = h("input", {type: "checkbox"});
-    const sort = h("select", {"aria-label": copy("Name order", "Namenssortierung")},
+    const sort = h("select", {"aria-label": copy("Result order", "Treffersortierung")},
       h("option", {value: "name_asc"}, copy("Name (A–Z)", "Name (A–Z)")),
-      h("option", {value: "name_desc"}, copy("Name (Z–A)", "Name (Z–A)")));
+      h("option", {value: "name_desc"}, copy("Name (Z–A)", "Name (Z–A)")),
+      h("option", {value: "guide_first"}, copy("Guide recommendations first", "Guide-Empfehlungen zuerst")));
+    const orderNote = h("p", {class: "muted", hidden: true}, copy(
+      "Explicit guide recommendations first, then by name. Verified deck cohorts for Brackets 3, 4 and 5 are not available for this order.",
+      "Zuerst ausdrückliche Guide-Empfehlungen, danach nach Name. Für diese Sortierung sind keine geprüften Deckdaten für Bracket 3, 4 oder 5 hinterlegt."));
     const phrase = h("input", {type: "search", maxLength: 120,
+      id: "tam-discovery-query",
       placeholder: copy("Card name or Oracle words", "Kartenname oder Oracle-Text")});
-    const status = h("p", {role: "status", "aria-live": "polite"});
-    const tips = h("details", {hidden: true});
-    const selected = h("section", {"aria-label": copy("Selected card", "Gewählte Karte")});
-    const results = h("ul", {"aria-label": copy("Discovery results", "Gefundene Karten")});
+    const status = h("p", {class: "tam-result-status", role: "status", "aria-live": "polite"});
+    const tips = h("details", {class: "tam-evidence", hidden: true});
+    const selected = h("section", {class: "tam-selection", "aria-label": copy("Selected card", "Gewählte Karte")});
+    const results = h("ul", {class: "tam-result-list", "aria-label": copy("Discovery results", "Gefundene Karten")});
+    const resultsPane = h("div", {class: "tam-results-pane"}, results);
+    const shortlistSlot = h("div", {class: "tam-shortlist-slot"});
+    const inspector = h("div", {class: "tam-inspector"}, shortlistSlot, selected);
     const prev = h("button", {type: "button", class: "small", disabled: true}, copy("Previous", "Zurück"));
     const next = h("button", {type: "button", class: "small", disabled: true}, copy("Next", "Weiter"));
-    const form = h("form", {},
-      h("div", {class: "actions"}, group, facet, sort,
-        h("label", {}, owned, copy("Owned only", "Nur im Besitz"))),
-      h("div", {class: "actions"}, h("label", {}, copy("Search", "Suche"), phrase),
-        h("button", {type: "submit", class: "small"}, copy("Find cards", "Karten finden"))));
-    const panel = h("section", {},
-      h("h3", {}, copy("Discover cards for Tam", "Karten für Tam entdecken")),
-      form, status,
-      h("p", {class: "muted"}, copy(
-        "Printed effects and local snapshots. Opponent wording is not measured 6–8-player performance.",
-        "Gedruckte Effekte und lokale Snapshots. Gegnerformulierungen sind kein Leistungsnachweis für 6–8 Spieler.")),
-      tips, selected, results, h("div", {class: "actions"}, prev, next));
+    const clear = h("button", {type: "button", class: "small", hidden: true,
+      onclick: () => { facet.value = "all"; phrase.value = ""; owned.checked = false; apply(); phrase.focus(); }},
+      copy("Clear filters", "Filter zurücksetzen"));
+    const presets = [
+      {group: "planeswalkers", facet: "guide", label: ["Walker picks", "Planeswalker-Tipps"]},
+      {group: "lands", facet: "fixing", label: ["Mana lands", "Farbländer"]},
+      {group: "support", facet: "multiplayer", label: ["Table support", "Unterstützung für große Tische"]},
+    ];
+    const quickButtons = presets.map(preset => h("button", {
+      type: "button", class: "small", "aria-pressed": "false",
+      onclick: () => {
+        group.value = preset.group;
+        facet.value = preset.facet;
+        phrase.value = "";
+        apply();
+      },
+    }, copy(...preset.label)));
+    const ownedQuick = h("button", {type: "button", class: "small", "aria-pressed": "false",
+      onclick: () => { owned.checked = !owned.checked; apply(); }}, copy("My collection", "Meine Sammlung"));
+    const quick = h("div", {class: "tam-quick", role: "group", "aria-label": copy("Quick filters", "Schnellfilter")},
+      ...quickButtons, ownedQuick);
+    const form = h("form", {class: "tam-search"},
+      h("div", {class: "tam-search-main"},
+        h("label", {}, h("span", {class: "tam-field-label"}, copy("Search", "Suche")), phrase),
+        h("button", {type: "submit", class: "small primary"}, copy("Find cards", "Karten finden"))),
+      h("div", {class: "tam-fields"},
+        h("label", {}, h("span", {class: "tam-field-label"}, copy("Card group", "Kartengruppe")), group),
+        h("label", {}, h("span", {class: "tam-field-label"}, copy("Evidence or role", "Beleg oder Rolle")), facet),
+        h("label", {}, h("span", {class: "tam-field-label"}, copy("Sort", "Sortierung")), sort),
+        h("label", {class: "tam-owned"}, owned, copy("Owned only", "Nur im Besitz"))));
+    const panel = h("section", {class: "tam-discovery"},
+      form, quick,
+      h("div", {class: "tam-picker"},
+        h("section", {class: "tam-results", "aria-label": copy("Find a card", "Karte finden")},
+          h("div", {class: "tam-results-toolbar"},
+            h("h3", {}, copy("Cards", "Karten")),
+            h("div", {class: "tam-pager", role: "group", "aria-label": copy("Result pages", "Ergebnisseiten")}, prev, next)),
+          status, orderNote, resultsPane, clear),
+        inspector),
+      h("div", {class: "tam-picker-footer"}, tips, h("p", {class: "muted"}, copy(
+        "Opponent wording is not measured 6–8-player performance.",
+        "Gegnerformulierungen sind kein Leistungsnachweis für 6–8 Spieler."))));
     let serial = 0;
     let selection = 0;
     let page = 0;
     let nextOffset = null;
     let requested = {};
     let shownScope = null;
+    let activeRow = null;
+    function emptySelection() {
+      activeRow?.removeAttribute("aria-current");
+      activeRow = null;
+      selected.replaceChildren(h("h3", {}, copy("Inspect a card", "Karte ansehen")),
+        h("p", {class: "muted"}, copy(
+          "Choose a result to see its Oracle text and evidence. Shortlist markers do not add a card to your draft.",
+          "Wähle einen Treffer für Oracle-Text und Belege. Markierungen fügen dem Entwurf keine Karte hinzu.")));
+    }
     const pageSize = 20;
     // Scope is the same stamped, server-authorized variant context the Finder already uses.
     const snapshot = () => {
@@ -107,50 +192,73 @@ const StudioTamDiscovery = (() => {
       ++selection;
       nextOffset = null;
       prev.disabled = next.disabled = true;
-      selected.replaceChildren();
+      emptySelection();
       results.replaceChildren();
+      clear.hidden = orderNote.hidden = true;
       // Retire stale action anchors before the shortlist restores focus.
       selectionChanged();
-      status.textContent = unavailable();
+      status.textContent = copy("The variant changed. Reopen the card picker.",
+        "Die Variante wurde gewechselt. Öffne die Kartenauswahl erneut.");
       if (refocus) phrase.focus();
     }
     const url = ({epoch, ...before}, options) => "/api/tam/discovery?" +
       new URLSearchParams({...before, ...options}).toString();
 
-    function showDetail(item, selectedIsCurrent, restoreFocus) {
-      const title = h("h4", {tabindex: "-1"}, item.name);
-      const texts = [title, h("p", {},
-        [item.type_line, item.mana_cost, ownershipText(item.ownership)].filter(Boolean).join(" · ")),
-      h("p", {class: "pre-line"}, item.oracle_text),
-      h("p", {class: "muted"}, copy(
-        `Local Oracle catalog · ${item.catalog_date || "source date unknown"}`,
-        `Lokaler Oracle-Katalog · ${item.catalog_date || "Quelldatum unbekannt"}`))];
-      if (item.facts.length) {
-        texts.push(h("ul", {}, ...item.facts.map(fact => h("li", {}, factText(fact, item)))));
-      }
-      for (const note of item.guide_notes) {
-        const [en, de] = roles[note.role] || ["Guide pick", "Guide-Empfehlung"];
-        texts.push(h("p", {}, h("strong", {}, copy(en, de) + ": "), copy(note.note_en, note.note_de),
-          " · ", copy(note.scope_en, note.scope_de), " · ",
-          h("a", {href: note.source_url, target: "_blank", rel: "noopener noreferrer"},
-            `${note.source_title} (${note.source_date})`),
-          note.mechanics_url ? " · " : "",
-          note.mechanics_url ? h("a", {href: note.mechanics_url, target: "_blank",
-            rel: "noopener noreferrer"}, note.mechanics_title) : null));
-        if (note.transfer_en && note.transfer_de) texts.push(h("p", {class: "muted"},
-          copy("For larger pods · not playtested: ", "Für große Tische · nicht getestet: "),
-          copy(note.transfer_en, note.transfer_de)));
-      }
-      texts.push(h("h5", {}, copy("Separate usage snapshots", "Getrennte Inklusionsbelege")));
-      if (item.inclusion.length) {
-        texts.push(h("ul", {}, ...item.inclusion.map(row => h("li", {}, inclusionText(row)))));
-      } else {
-        texts.push(h("p", {}, copy("No matching usage evidence recorded.", "Keine passenden Inklusionsbelege erfasst.")));
-      }
-      if (item.limited) texts.push(h("p", {}, copy("Partial coverage.", "Teilweise Abdeckung.")));
+    function sourceLink(note) {
+      return h("a", {href: note.source_url, target: "_blank", rel: "noopener noreferrer",
+        title: copy("Publication date when known; otherwise, the date the source was checked.",
+          "Veröffentlichungsdatum, falls bekannt; sonst Datum der Quellenprüfung.")},
+        `${note.source_title} · ${copy("Source date", "Quelldatum")}: ${note.source_date}`);
+    }
+
+    function showDetail(item, selectedIsCurrent, trigger, restoreFocus) {
+      const title = h("h4", {class: "tam-card-title", tabindex: "-1"}, item.name);
+      const note = item.guide_notes.find(entry => entry.recommendation);
+      const jobNote = item.guide_notes.find(entry => jobLabels(entry.jobs).length);
       const actions = cardActions(item, selectedIsCurrent);
-      if (actions) texts.splice(1, 0, actions);
-      selected.replaceChildren(...texts);
+      const back = h("button", {type: "button", class: "small",
+        onclick: () => { if (selectedIsCurrent() && trigger.isConnected) trigger.focus(); }},
+        copy("Back to results", "Zurück zu den Treffern"));
+      const trace = h("details", {class: "tam-evidence"},
+        h("summary", {}, copy("Sources & separate usage snapshots", "Quellen und getrennte Inklusionsbelege")),
+        h("p", {class: "muted"}, copy(
+          `Local Oracle catalog · ${item.catalog_date || "source date unknown"}`,
+          `Lokaler Oracle-Katalog · ${item.catalog_date || "Quelldatum unbekannt"}`)));
+      if (item.facts.length) trace.append(h("ul", {},
+        ...item.facts.map(fact => h("li", {}, factText(fact, item)))));
+      for (const entry of item.guide_notes) {
+        const labels = rolesText(entry.roles);
+        trace.append(h("p", {}, labels ? h("strong", {}, labels + ": ") : "",
+          copy(entry.note_en, entry.note_de),
+          " · ", copy(entry.scope_en, entry.scope_de), " · ", sourceLink(entry),
+          entry.mechanics_url ? " · " : "",
+          entry.mechanics_url ? h("a", {href: entry.mechanics_url, target: "_blank",
+            rel: "noopener noreferrer"}, entry.mechanics_title) : null));
+        if (entry.transfer_en && entry.transfer_de) trace.append(h("p", {class: "muted"},
+          copy("Large-table idea, not a measured result: ", "Idee für große Tische, kein Messergebnis: "),
+          copy(entry.transfer_en, entry.transfer_de)));
+      }
+      trace.append(item.inclusion.length ? h("ul", {class: "tam-usage-list"},
+        ...item.inclusion.map(row => h("li", {}, inclusionText(row)))) :
+        h("p", {}, copy("No matching usage evidence recorded.", "Keine passenden Inklusionsbelege erfasst.")));
+      if (item.limited) trace.append(h("p", {class: "muted"}, copy("Partial coverage.", "Teilweise Abdeckung.")));
+      selected.replaceChildren(
+        h("div", {class: "tam-selection-title"},
+          title, h("span", {class: "tam-stock", "data-stock": item.ownership}, ownershipText(item.ownership))),
+        h("p", {class: "tam-card-type muted"}, [item.type_line, item.mana_cost].filter(Boolean).join(" · ")),
+        jobNote ? h("section", {class: "tam-guide-pick"},
+          h("strong", {}, jobLabels(jobNote.jobs).join(" · ")),
+          h("p", {}, copy(jobNote.note_en, jobNote.note_de)),
+          h("a", {href: jobNote.mechanics_url, target: "_blank", rel: "noopener noreferrer"}, jobNote.mechanics_title))
+          : h("p", {class: "tam-card-type muted"}, copy("Specific Tam job not reviewed.", "Spezifische Tam-Aufgabe noch nicht geprüft.")),
+        h("p", {class: "tam-oracle pre-line"}, item.oracle_text),
+        ...(note ? [h("div", {class: "tam-guide-pick"},
+          h("strong", {}, copy("Guide pick", "Guide-Empfehlung")),
+          h("p", {}, rolesText(note.recommendation.roles), " · ", copy(note.recommendation.why_en, note.recommendation.why_de)),
+          sourceLink(note),
+          h("p", {class: "muted"}, copy("No verified 6–8-seat results.", "Keine belegten Partien mit 6–8 Sitzen.")))] : []),
+        h("div", {class: "tam-selection-actions"}, actions, back),
+        trace);
       if (restoreFocus) title.focus();
     }
 
@@ -159,13 +267,17 @@ const StudioTamDiscovery = (() => {
       if (!before || !live() || !shownScope || !sameScope(shownScope)) return recheck();
       const request = serial;
       const itemRequest = ++selection;
+      activeRow?.removeAttribute("aria-current");
+      activeRow = trigger;
+      trigger.setAttribute("aria-current", "true");
       selected.replaceChildren(h("p", {role: "status"}, copy("Loading card…", "Karte wird geladen …")));
       selectionChanged();
       try {
         const item = await api(url(before, {oracle_id: id}));
         const selectedIsCurrent = () => current(before, request) && selection === itemRequest;
-        if (selectedIsCurrent() && item.oracle_id === id)
-          showDetail(item, selectedIsCurrent, document.activeElement === trigger);
+        if (!selectedIsCurrent()) return;
+        if (item?.oracle_id !== id) throw new Error();
+        showDetail(item, selectedIsCurrent, trigger, document.activeElement === trigger);
       } catch {
         if (current(before, request) && selection === itemRequest) {
           selected.replaceChildren(h("p", {role: "status"},
@@ -197,8 +309,10 @@ const StudioTamDiscovery = (() => {
       nextOffset = null;
       if (document.activeElement === prev || document.activeElement === next) phrase.focus();
       prev.disabled = next.disabled = true;
-      selected.replaceChildren();
+      emptySelection();
       results.replaceChildren();
+      resultsPane.scrollTop = 0;
+      clear.hidden = orderNote.hidden = true;
       selectionChanged();
       if (!before || !live()) {
         status.textContent = unavailable();
@@ -210,15 +324,26 @@ const StudioTamDiscovery = (() => {
         if (!current(before, request)) return;
         page = offset;
         nextOffset = answer.next_offset;
+        orderNote.hidden = requested.sort !== "guide_first" || answer.evidence_order !== "attributed_guide_only";
         if (offset === 0) showTips(answer.tips);
         if (answer.rows.length) {
           status.textContent = copy(`${answer.rows.length} cards on this page.`, `${answer.rows.length} Karten auf dieser Seite.`);
-          results.replaceChildren(...answer.rows.map(item => h("li", {},
-            h("button", {type: "button", class: "small", onclick: event => loadDetail(item.oracle_id, event.currentTarget)}, item.name),
-            h("span", {class: "muted"}, ` · ${ownershipText(item.ownership)}`),
-            item.sample ? h("p", {class: "muted"}, inclusionText(item.sample)) : "")));
+          results.replaceChildren(...answer.rows.map(item => {
+            const note = item.guide_notes?.find(value => value.recommendation);
+            return h("li", {class: "tam-result"},
+              h("div", {class: "tam-result-head"},
+                h("button", {type: "button", class: "tam-result-card",
+                  onclick: event => loadDetail(item.oracle_id, event.currentTarget)}, item.name),
+                h("span", {class: "tam-stock", "data-stock": item.ownership}, ownershipText(item.ownership))),
+              note ? h("p", {class: "tam-result-meta"}, copy("Guide pick: ", "Guide-Empfehlung: "),
+                rolesText(note.recommendation.roles), " · ",
+                h("a", {href: note.source_url, target: "_blank", rel: "noopener noreferrer"}, note.source_title)) :
+                h("p", {class: "tam-result-meta muted"}, item.type_line),
+              item.sample ? h("p", {class: "tam-result-meta muted"}, inclusionText(item.sample)) : "");
+          }));
         } else {
           status.textContent = copy("No matches in the checked catalog.", "Keine Treffer im geprüften Katalog.");
+          clear.hidden = facet.value === "all" && !phrase.value.trim() && !owned.checked;
         }
         if (answer.limited) status.textContent += " " + copy("Coverage is limited.", "Die Abdeckung ist begrenzt.");
         prev.disabled = offset === 0;
@@ -231,9 +356,13 @@ const StudioTamDiscovery = (() => {
     }
 
     function apply() {
-      fixingOption.disabled = group.value !== "lands";
-      if (fixingOption.disabled && facet.value === "fixing") facet.value = "all";
       requested = {group: group.value, facet: facet.value, owned: owned.checked, query: phrase.value.trim(), sort: sort.value};
+      quickButtons.forEach((button, index) => {
+        const preset = presets[index];
+        button.setAttribute("aria-pressed", String(group.value === preset.group &&
+          facet.value === preset.facet && !requested.query));
+      });
+      ownedQuick.setAttribute("aria-pressed", String(owned.checked));
       load(0);
     }
     form.addEventListener("submit", event => { event.preventDefault(); apply(); });
@@ -243,8 +372,8 @@ const StudioTamDiscovery = (() => {
     sort.addEventListener("change", apply);
     prev.addEventListener("click", () => load(Math.max(0, page - pageSize)));
     next.addEventListener("click", () => { if (nextOffset !== null) load(nextOffset); });
-    return {panel, recheck, open({focus = true} = {}) { if (focus) phrase.focus(); apply(); }};
+    return {panel, shortlistSlot, recheck, refresh: () => load(page), open({focus = true} = {}) { if (focus) phrase.focus(); apply(); }};
   }
 
-  return {mount};
+  return {mount, jobLabels};
 })();

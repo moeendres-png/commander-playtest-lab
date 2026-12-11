@@ -867,3 +867,215 @@ body.build-studio .goldfish-bottomed {
 body.build-studio .goldfish-series-row {
   margin: 0 0 var(--s1);
 }
+
+/* Tam card picker: the list and the active card share one desktop workspace. */
+body.build-studio #modal-box.plain.tam-finder-box {
+  max-width: 1264px;
+  padding: var(--sp-5);
+}
+
+body.build-studio #modal-box.tam-finder-box > .tam-finder-shell { overflow: visible; }
+
+body.build-studio .tam-finder-shell .tam-finder-head,
+body.build-studio .tam-finder-shell .tam-results-toolbar,
+body.build-studio .tam-finder-shell .tam-selection-title,
+body.build-studio .tam-finder-shell .tam-result-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+body.build-studio .tam-finder-shell .tam-finder-head {
+  margin-bottom: var(--sp-3);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--line);
+}
+
+body.build-studio .tam-finder-shell .tam-finder-head h2 { font-size: var(--fs-2xl); }
+body.build-studio .tam-finder-shell .tam-variant { margin: 0; font-size: var(--fs-m); overflow-wrap: anywhere; }
+body.build-studio .tam-finder-actions, body.build-studio .tam-quick, body.build-studio .tam-pager, body.build-studio .tam-selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+body.build-studio .tam-finder-shell [role="tablist"] { margin-bottom: var(--sp-3); }
+body.build-studio .tam-finder-shell [role="tab"][aria-selected="true"],
+body.build-studio .tam-quick button[aria-pressed="true"],
+body.build-studio .tam-shortlist-slot button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+body.build-studio .tam-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-2);
+}
+
+body.build-studio .tam-search-main, body.build-studio .tam-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+body.build-studio .tam-search-main label { flex: 1 1 250px; }
+body.build-studio .tam-search-main input { width: 100%; }
+body.build-studio .tam-fields label:not(.tam-owned) { flex: 1 1 150px; }
+body.build-studio .tam-fields select, body.build-studio .tam-field-label { display: block; width: 100%; }
+body.build-studio .tam-field-label { color: var(--muted); font-size: var(--fs-s); margin-bottom: var(--sp-1); }
+body.build-studio .tam-owned { display: inline-flex; gap: var(--sp-1); align-items: center; min-height: 31px; }
+body.build-studio .tam-quick { margin-block: var(--sp-3); }
+body.build-studio .tam-quick button { min-height: 30px; text-align: left; }
+
+body.build-studio .tam-picker {
+  display: grid;
+  grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+body.build-studio .tam-results, body.build-studio .tam-inspector {
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+}
+
+body.build-studio .tam-results { padding: var(--sp-3); }
+body.build-studio .tam-inspector {
+  padding: var(--sp-4);
+  max-height: min(58dvh, 760px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+body.build-studio .tam-results-toolbar { align-items: center; }
+body.build-studio .tam-results-toolbar h3 { margin: 0; }
+body.build-studio .tam-result-status { color: var(--muted); font-size: var(--fs-m); margin: var(--sp-2) 0; }
+body.build-studio .tam-results-pane {
+  max-height: min(48dvh, 650px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+body.build-studio .tam-result-list { list-style: none; padding: 0; margin: 0; }
+body.build-studio .tam-provisional [hidden] { display: none; }
+body.build-studio .tam-provisional .tam-local-views,
+body.build-studio .tam-provisional .tam-local-filters { margin-block: var(--sp-3); }
+body.build-studio .tam-provisional .actions { flex-wrap: wrap; align-items: center; }
+body.build-studio .tam-provisional input,
+body.build-studio .tam-provisional select { min-width: 0; max-width: 100%; }
+body.build-studio .tam-provisional .tam-local-bands,
+body.build-studio .tam-provisional .tam-local-compare-grid {
+  display: grid;
+  gap: var(--sp-2);
+}
+body.build-studio .tam-provisional .tam-local-bands {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  margin-block: var(--sp-3);
+}
+body.build-studio .tam-provisional .tam-local-compare {
+  border-block: 1px solid var(--line);
+  padding-block: var(--sp-2);
+  margin-block: var(--sp-3);
+}
+body.build-studio .tam-provisional .tam-local-compare-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+body.build-studio .tam-provisional .tam-local-band,
+body.build-studio .tam-provisional .tam-local-compare-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--panel);
+  padding: var(--sp-2) var(--sp-3);
+}
+body.build-studio .tam-provisional .tam-local-band h4,
+body.build-studio .tam-provisional .tam-local-compare-card h4 {
+  margin: 0 0 var(--sp-2);
+}
+body.build-studio .tam-provisional button[aria-pressed="true"] { border-color: var(--accent); }
+body.build-studio .tam-provisional button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+body.build-studio .tam-result {
+  border-top: 1px solid var(--line);
+  padding: var(--sp-2) var(--sp-1);
+  overflow-wrap: anywhere;
+}
+body.build-studio .tam-result:has(.tam-result-card[aria-current="true"]) { background: var(--accent-soft); }
+body.build-studio .tam-result-card {
+  min-width: 0;
+  min-height: 28px;
+  padding: var(--sp-1);
+  border-color: transparent;
+  background: none;
+  color: var(--text);
+  font-weight: 650;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body.build-studio .tam-result-card:hover { background: var(--panel2); }
+body.build-studio .tam-result-meta { font-size: var(--fs-s); margin: 0 var(--sp-1); }
+body.build-studio .tam-stock {
+  flex: 0 1 auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  padding: var(--sp-0) var(--sp-2);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--fs-s);
+  overflow-wrap: anywhere;
+}
+body.build-studio .tam-stock[data-stock="owned"] { color: var(--good); }
+body.build-studio .tam-selection-title { flex-wrap: wrap; }
+body.build-studio .tam-card-title { margin: 0; font: 600 var(--fs-xl)/var(--lh-tight) var(--font-display); overflow-wrap: anywhere; }
+body.build-studio .tam-card-type { font-size: var(--fs-m); margin-block: var(--sp-1) var(--sp-3); overflow-wrap: anywhere; }
+body.build-studio .tam-oracle { font-size: var(--fs-base); margin-block: var(--sp-3); overflow-wrap: anywhere; }
+body.build-studio .tam-guide-pick {
+  margin-block: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-inline-start: 2px solid var(--accent);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+body.build-studio .tam-guide-pick p { margin-block: var(--sp-1); }
+body.build-studio .tam-guide-pick .muted { font-size: var(--fs-s); }
+body.build-studio .tam-selection-actions { margin-block: var(--sp-3); }
+body.build-studio .tam-evidence { border-top: 1px solid var(--line); padding-top: var(--sp-2); overflow-wrap: anywhere; }
+body.build-studio .tam-evidence summary { color: var(--accent); cursor: pointer; }
+body.build-studio .tam-evidence ul { padding-inline-start: var(--sp-4); }
+body.build-studio .tam-usage-list { font-size: var(--fs-s); }
+body.build-studio .tam-picker-footer { margin-top: var(--sp-3); font-size: var(--fs-m); }
+body.build-studio .tam-picker-footer > p { margin-block: var(--sp-1) 0; }
+body.build-studio .tam-shortlist-slot [aria-labelledby="tam-shortlist-heading"] {
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-2);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+body.build-studio .tam-shortlist-slot img {
+  display: block;
+  width: min(100%, 208px);
+  height: auto;
+  border-radius: var(--radius-2);
+}
+body.build-studio .tam-shortlist-slot .actions { row-gap: var(--sp-2); }
+body.build-studio .tam-shortlist-slot button[data-action="tam-draft"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+@media (max-width: 900px) {
+  body.build-studio #modal-box.plain.tam-finder-box { padding: var(--sp-3); }
+  body.build-studio .tam-picker { grid-template-columns: minmax(0, 1fr); }
+  body.build-studio .tam-inspector, body.build-studio .tam-results-pane { max-height: none; overflow: visible; }
+}
+@media (max-width: 480px) {
+  body.build-studio .tam-finder-shell .tam-finder-head { flex-wrap: wrap; }
+  body.build-studio .tam-result-head { flex-wrap: wrap; }
+}

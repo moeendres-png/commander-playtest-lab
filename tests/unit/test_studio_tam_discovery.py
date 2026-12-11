@@ -86,12 +86,22 @@ def _guide(oid: str, name: str, *, link: str = "https://example.invalid/guide#fi
         DATE,
         "Its guide context, not measured at eight seats.",
         "Kontext des Guides, keine Messung am Achtertisch.",
+        relationship="recommended_for_role",
+        roles=("fixing",),
+        pick_roles=("fixing",),
+        why_en="Cover missing colours.",
+        why_de="Decke fehlende Farben ab.",
     )
 
 
 def test_groups_and_printed_land_facts(db):
     land = _card(
-        db, 2, "Harbour", "Land", "Harbour enters tapped unless you control an Island.", mana="WUC"
+        db,
+        2,
+        "Harbour",
+        "Land",
+        "Harbour enters tapped unless you control an Island.\n{T}: Add {W} or {U}.",
+        mana="WUC",
     )
     walker = _card(db, 3, "Idea", "Planeswalker — Idea", "+1: Draw a card.")
     support = _card(db, 4, "Thrive", "Sorcery", "Proliferate.")
@@ -106,7 +116,9 @@ def test_groups_and_printed_land_facts(db):
     assert row["produced_colors"] == ["W", "U"]
     assert "oracle_text" not in row
     detail = _query(db, SCOPE, oracle_id=land)
-    assert detail["oracle_text"] == "Harbour enters tapped unless you control an Island."
+    assert detail["oracle_text"] == (
+        "Harbour enters tapped unless you control an Island.\n{T}: Add {W} or {U}."
+    )
     assert detail["catalog_date"] == DATE
 
 
@@ -205,7 +217,8 @@ def test_packaged_guides_use_exact_catalog_ids_and_do_not_read_on_rejected_scope
     assert note.oracle_id == land
     assert note.relationship == "discussed"
     assert note.mechanics_url.startswith("https://magic.wizards.com/")
-    (row,) = _query(db, SCOPE, group="lands", facet="guide", guide_loader=load_notes)["rows"]
+    assert _query(db, SCOPE, group="lands", facet="guide", guide_loader=load_notes)["rows"] == []
+    (row,) = _query(db, SCOPE, group="lands", facet="fixing", guide_loader=load_notes)["rows"]
     assert row["oracle_id"] == land
 
     def must_not_run(_db):
@@ -218,14 +231,20 @@ def test_packaged_guides_use_exact_catalog_ids_and_do_not_read_on_rejected_scope
 
 
 def test_packaged_bytes_and_five_attributed_tips():
+    import json
     from hashlib import sha256
 
     from commander_lab.studio._tam_guide import JSON_TEXT
     from commander_lab.studio.tam_guides import load_tips
 
     assert sha256(JSON_TEXT.encode("utf-8")).hexdigest() == (
-        "dab4a3dce30361e34d7c13b8a12d98eb7e364f8ea2a5043d9b11c7016dd0e17b"
+        "83d094075fc9f2bfcc9c7828b1ece1154dd2e5791e96bab55c66b213fd938cf3"
     )
+    assert {row["group"] for row in json.loads(JSON_TEXT)["cards"]} == {
+        "planeswalker",
+        "land",
+        "support",
+    }
     tips = load_tips()
     assert len(tips) == 5
     assert tips[0]["title_en"] == "Cast Tam, then pay for Tam"
@@ -245,3 +264,632 @@ def test_sort_orders_apply_before_paging(db):
     assert ascending["rows"][0]["name"] == "Land 002"
     assert descending["rows"][0]["name"] == "Land 023"
     assert [row["name"] for row in tail["rows"]] == ["Land 003", "Land 002"]
+
+
+@pytest.mark.parametrize(
+    ("name", "group", "roles", "picked"),
+    [
+        ("Elspeth, Sun's Champion", "planeswalkers", ["protection", "board_control"], True),
+        (
+            "The Theorist, Jace Beleren",
+            "planeswalkers",
+            ["card_advantage", "interaction", "protection"],
+            False,
+        ),
+        ("Commodore Guff", "planeswalkers", ["finisher", "card_advantage", "counters"], True),
+        ("Vronos, Masked Inquisitor", "planeswalkers", ["protection", "interaction"], True),
+        ("Chandra, Legacy of Fire", "planeswalkers", ["finisher", "red_mana"], False),
+        ("Command Tower", "lands", ["fixing"], False),
+        ("Exotic Orchard", "lands", ["conditional_fixing"], False),
+        (
+            "Plaza of Heroes",
+            "lands",
+            ["restricted_fixing", "conditional_fixing", "protection"],
+            False,
+        ),
+        ("Interplanar Beacon", "lands", ["restricted_fixing", "colorless_mana"], False),
+        ("Karn's Bastion", "lands", ["colorless_mana", "counters"], True),
+        ("Evolving Wilds", "lands", ["conditional_fixing"], True),
+        ("Onakke Oathkeeper", "support", ["protection", "recovery"], True),
+        ("Ripples of Potential", "support", ["protection", "counters"], True),
+        ("Arcane Signet", "support", ["fixing"], True),
+        ("Farseek", "support", ["conditional_fixing"], True),
+    ],
+)
+def test_curated_roles_overlap_without_promoting_discussion_or_mana_options(
+    db, name, group, roles, picked
+):
+    kind = {"planeswalkers": "Planeswalker", "lands": "Land", "support": "Artifact"}[group]
+    oracle_id = _card(db, 2, name, kind, "{T}: Add one mana of any color.", mana="WUBRG")
+    catalogue = {"group": group, "guide_loader": load_notes}
+    (row,) = _query(db, SCOPE, **catalogue)["rows"]
+    assert row["guide_roles"] == roles
+    (note,) = row["guide_notes"]
+    assert (note["relationship"] == "recommended_for_role") is picked
+    assert (note["recommendation"] is not None) is picked
+    assert bool(_query(db, SCOPE, facet="guide", **catalogue)["rows"]) is picked
+    assert bool(_query(db, SCOPE, facet="fixing", **catalogue)["rows"]) == ("fixing" in roles)
+    for role in roles:
+        (match,) = _query(db, SCOPE, facet=role, **catalogue)["rows"]
+        assert match["oracle_id"] == oracle_id
+    if picked:
+        recommendation = note["recommendation"]
+        assert recommendation["why_en"] and recommendation["why_de"]
+        assert set(recommendation["roles"]) <= set(roles)
+        assert "6\u20138" in note["scope_en"]
+        assert note["source_url"].startswith("https://")
+        assert note["mechanics_url"].startswith("https://")
+    detail = _query(db, SCOPE, oracle_id=oracle_id, guide_loader=load_notes)
+    assert detail["guide_notes"] == row["guide_notes"]
+    assert detail["ownership"] == "unknown"
+    assert detail["inclusion"] == []
+    assert not ({"price", "eur_cents", "tier", "rank"} & detail.keys())
+
+
+def test_unreviewed_restricted_mana_text_is_not_generic_fixing(db):
+    restricted = _card(
+        db,
+        2,
+        "Unreviewed Beacon",
+        "Land",
+        "{T}: Add one mana of any color. Spend this mana only to cast a planeswalker spell.",
+        mana="WUBRG",
+    )
+    ordinary = _card(db, 3, "Open Harbour", "Land", "{T}: Add {U} or {W}.", mana="WU")
+    assert [r["oracle_id"] for r in _query(db, SCOPE, group="lands", facet="fixing")["rows"]] == [
+        ordinary
+    ]
+    detail = _query(db, SCOPE, oracle_id=restricted)
+    assert "fixing" not in detail["facts"]
+    assert "restricted_colored_mana" in detail["facts"]
+    assert detail["guide_roles"] == []
+
+
+def test_recommendation_requires_exact_role_reason_source_and_context(db, tmp_path):
+    import json
+
+    from commander_lab.studio._tam_guide import JSON_TEXT
+
+    name = "Elspeth, Sun's Champion"
+    oracle_id = _card(db, 2, name, "Planeswalker", "+1: Create three tokens.")
+    pack = json.loads(JSON_TEXT)
+    card = next(row for row in pack["cards"] if row["oracle_name"] == name)
+    bad = {
+        "source": "gametyrant",
+        "locator": "Build a Team of Planeswalkers",
+        "relationship": "recommended_for_role",
+        "recommendation": {"tags": ["unrestricted_fixing"], "why": {"en": "x", "de": "y"}},
+    }
+    # Even though a different source can discuss the card, misattribution must
+    # not let it into Guide Picks or erase that legitimate discussion.
+    card["guide"] = [
+        bad,
+        {
+            "source": "nerd_leagues",
+            "locator": "How Tam runs a Superfriends deck",
+            "relationship": "discussed",
+        },
+    ]
+    path = tmp_path / "guide.json"
+    path.write_text(json.dumps(pack), encoding="utf-8")
+    (note,) = load_notes(db, path=path)
+    assert note.oracle_id == oracle_id
+    assert note.relationship == "discussed"
+    assert "nerdleagues" in note.source_url
+    assert _query(db, SCOPE, facet="guide", guide_notes=(note,))["rows"] == []
+
+
+def test_reading_candidate_roles_never_changes_variant_or_marks(db):
+    _card(db, 2, "Onakke Oathkeeper", "Creature", "Defender.")
+    before = db.total_changes
+    assert (
+        len(_query(db, SCOPE, group="support", facet="recovery", guide_loader=load_notes)["rows"])
+        == 1
+    )
+    assert db.total_changes == before
+    assert (
+        _query(db, SCOPE, group="support", facet="guide", owned=True, guide_loader=load_notes)[
+            "rows"
+        ]
+        == []
+    )
+
+
+def test_mixed_mana_abilities_preserve_proven_independent_uses(db):
+    # These first two texts match the tracked Oracle snapshot. Wizards' Edge of
+    # Eternities release notes corroborate Sunken Citadel's distinct modes.
+    sunken = _card(
+        db,
+        20,
+        "Sunken Citadel",
+        "Land — Cave",
+        "This land enters tapped. As it enters, choose a color.\n"
+        "{T}: Add one mana of the chosen color.\n"
+        "{T}: Add two mana of the chosen color. Spend this mana only to activate abilities of land sources.",
+        mana="BGRUW",
+    )
+    depot = _card(
+        db,
+        21,
+        "Power Depot",
+        "Artifact Land",
+        "This land enters tapped.\n{T}: Add {C}.\n"
+        "{T}: Add one mana of any color. Spend this mana only to cast artifact spells or activate abilities of artifacts.\n"
+        "Modular 1",
+        mana="BCGRUW",
+    )
+    dual = _card(
+        db,
+        22,
+        "Independent Dual",
+        "Land",
+        "{T}: Add {U} or {R}.\n"
+        "{T}: Add one mana of any color. Spend this mana only to cast planeswalker spells.",
+        mana="WUBRG",
+    )
+    _card(
+        db,
+        23,
+        "Ambiguous Restriction",
+        "Land",
+        "{T}: Add one mana of any color.\nSpend this mana only to cast planeswalker spells.",
+        mana="WUBRG",
+    )
+    unknown = _card(
+        db,
+        24,
+        "Unproven Chosen Colour",
+        "Land",
+        "{T}: Add one mana of the chosen color.\n"
+        "{T}: Add one mana of any color. Spend this mana only to cast planeswalker spells.",
+        mana="WUBRG",
+    )
+    # Tracked Avatar Oracle and the Wizards release notes corroborate the
+    # separate cost: the Lesson or Shrine restriction is not on the paid mode.
+    lotus = _card(
+        db,
+        25,
+        "White Lotus Hideout",
+        "Land",
+        "{T}: Add {C}.\n"
+        "{T}: Add one mana of any color. Spend this mana only to cast a Lesson or Shrine spell.\n"
+        "{1}, {T}: Add one mana of any color.",
+        mana="BCGRUW",
+    )
+    variable = _card(
+        db,
+        26,
+        "Unproven Variable Payment",
+        "Land",
+        "{T}: Add one mana of any color. Spend this mana only to cast a Lesson or Shrine spell.\n"
+        "{X}, {T}: Add one mana of any color.",
+        mana="WUBRG",
+    )
+    additional_condition = _card(
+        db,
+        27,
+        "Unproven Additional Condition",
+        "Land",
+        "{T}: Add one mana of any color. Spend this mana only to cast a Lesson or Shrine spell.\n"
+        "{1}, {T}: Add one mana of any color. Activate only during your turn.",
+        mana="WUBRG",
+    )
+    paid_restricted = _card(
+        db,
+        28,
+        "Still Restricted",
+        "Land",
+        "{T}: Add {C}.\n"
+        "{1}, {T}: Add one mana of any color. Spend this mana only to cast a Lesson or Shrine spell.",
+        mana="BCGRUW",
+    )
+    expected = {
+        "fixing": {sunken, dual, lotus},
+        "conditional_fixing": {sunken, lotus},
+        "restricted_fixing": {
+            sunken,
+            depot,
+            dual,
+            unknown,
+            lotus,
+            variable,
+            additional_condition,
+            paid_restricted,
+        },
+        "colorless_mana": {depot, lotus, paid_restricted},
+    }
+    for facet, ids in expected.items():
+        listing = _query(db, SCOPE, group="lands", facet=facet)
+        assert {row["oracle_id"] for row in listing["rows"]} == ids
+        assert all(not row["guide_notes"] for row in listing["rows"])
+
+    detail = _query(db, SCOPE, oracle_id=sunken)
+    assert "tapped_text" in detail["facts"]
+    assert "chosen_color_on_entry" in detail["facts"]
+    assert "restricted_colored_mana" in detail["facts"]
+    assert detail["produced_colors"] == []
+    assert detail["guide_roles"] == []
+    depot_detail = _query(db, SCOPE, oracle_id=depot)
+    assert "restricted_colored_mana" in depot_detail["facts"]
+    assert depot_detail["produced_colors"] == []
+    assert _query(db, SCOPE, oracle_id=dual)["produced_colors"] == ["U", "R"]
+    lotus_detail = _query(db, SCOPE, oracle_id=lotus)
+    assert "paid_color_fixing" in lotus_detail["facts"]
+    assert "chosen_color_on_entry" not in lotus_detail["facts"]
+    assert lotus_detail["produced_colors"] == []
+
+
+def test_opt_in_explicit_guide_order_is_global_before_pagination(db):
+    pick = _card(db, 2, "Vronos, Masked Inquisitor", "Planeswalker", "+1: Draw a card.")
+    for i in range(10, 36):
+        _card(db, i, f"Alphabetical card {i}", "Planeswalker", "+1: Draw a card.")
+    before = db.total_changes
+    default = _query(db, SCOPE, guide_loader=load_notes)
+    page_one = _query(db, SCOPE, sort="guide_first", guide_loader=load_notes)
+    page_two = _query(db, SCOPE, sort="guide_first", guide_loader=load_notes, offset=20)
+
+    assert default["rows"][0]["oracle_id"] == _id(10)
+    assert "evidence_order" not in default
+    assert page_one["rows"][0]["oracle_id"] == pick
+    assert page_one["rows"][0]["guide_notes"][0]["recommendation"] is not None
+    assert [row["oracle_id"] for row in page_one["rows"][1:]] == [_id(i) for i in range(10, 29)]
+    assert [row["oracle_id"] for row in page_two["rows"]] == [_id(i) for i in range(29, 36)]
+    assert page_one["next_offset"] == 20
+    assert page_two["next_offset"] is None
+    assert page_one["evidence_order"] == page_two["evidence_order"] == "attributed_guide_only"
+    assert db.total_changes == before
+
+
+@pytest.mark.parametrize(
+    ("variant", "same_citation"),
+    [
+        ("identical", True),
+        ("uppercase_host", True),
+        ("https_default_port", True),
+        ("zero_padded_default_port", True),
+        ("empty_port", True),
+        ("path", False),
+        ("query", False),
+        ("fragment", False),
+        ("empty_query", False),
+        ("empty_fragment", False),
+        ("invalid_port", False),
+        ("invalid_credentials", False),
+    ],
+)
+@pytest.mark.parametrize(
+    "negative_relation", ["conditional", "discussed", "mention", "listed_in_example"]
+)
+def test_guides_sort_suppresses_only_equivalent_conflicting_citation(
+    db, tmp_path, variant, same_citation, negative_relation
+):
+    import json
+
+    from commander_lab.studio._tam_guide import JSON_TEXT
+
+    earlier = _card(db, 2, "A standard alternative", "Land", "{T}: Add {C}.")
+    pick = _card(db, 3, "Evolving Wilds", "Land", "Printed effect.")
+    pack = json.loads(JSON_TEXT)
+    card = next(row for row in pack["cards"] if row["oracle_name"] == "Evolving Wilds")
+    (positive,) = card["guide"]
+    source = pack["guide_sources"][positive["source"]]
+    shown_url = source["url"]
+    scheme, _separator, tail = shown_url.partition("://")
+    authority, _slash, path = tail.partition("/")
+    alias = {
+        "identical": shown_url,
+        "uppercase_host": f"{scheme}://{authority.upper()}/{path}",
+        "https_default_port": f"{scheme}://{authority}:443/{path}",
+        "zero_padded_default_port": f"{scheme}://{authority}:0443/{path}",
+        "empty_port": f"{scheme}://{authority}:/{path}",
+        "path": shown_url + "/another-section",
+        "query": shown_url + "?edition=other",
+        "fragment": shown_url + "#another-section",
+        "empty_query": shown_url + "?",
+        "empty_fragment": shown_url + "#",
+        "invalid_port": f"{scheme}://{authority}:444/{path}",
+        "invalid_credentials": f"{scheme}://not-authorized@{authority}/{path}",
+    }[variant]
+    duplicate_source = "same-publication-under-alias"
+    pack["guide_sources"][duplicate_source] = {**source, "url": alias}
+    negative = {
+        "source": duplicate_source,
+        "relationship": negative_relation,
+        "locator": positive["locator"] + " ",
+    }
+    file = tmp_path / "guide.json"
+    source_pairs = (
+        [(shown_url, alias), (alias, shown_url)] if same_citation else [(shown_url, alias)]
+    )
+    # Equivalent spellings must each be tested as the displayed, positive citation.
+    assert [shown for shown, _ in source_pairs] == (
+        [shown_url, alias] if same_citation else [shown_url]
+    )
+    for displayed, conflicting in source_pairs:
+        source["url"] = displayed
+        pack["guide_sources"][duplicate_source]["url"] = conflicting
+        for notes in ((positive, negative), (negative, positive)):
+            card["guide"] = list(notes)
+            file.write_text(json.dumps(pack), encoding="utf-8")
+            rows = _query(
+                db,
+                SCOPE,
+                group="lands",
+                sort="guide_first",
+                guide_loader=partial(load_notes, path=file),
+            )["rows"]
+            assert [row["oracle_id"] for row in rows] == (
+                [earlier, pick] if same_citation else [pick, earlier]
+            )
+            # Normalization only changes evidence identity, never the displayed source.
+            (recommendation,) = next(row["guide_notes"] for row in rows if row["oracle_id"] == pick)
+            assert recommendation["source_url"] == displayed
+            assert recommendation["recommendation"] is not None
+
+
+def test_guide_preference_never_infers_brackets_or_promotes_a_listing(db):
+    earlier = _card(db, 2, "A standard alternative", "Land", "{T}: Add {C}.")
+    listed = _card(db, 3, "Exotic Orchard", "Land", "{T}: Add one mana of any color.")
+    discussed = _card(db, 4, "Command Tower", "Land", "{T}: Add one mana of any color.")
+    listing = _query(db, SCOPE, group="lands", sort="guide_first", guide_loader=load_notes)
+    assert [row["oracle_id"] for row in listing["rows"]] == [earlier, discussed, listed]
+    assert [row["guide_notes"][0]["relationship"] for row in listing["rows"][1:]] == [
+        "discussed",
+        "listed_in_example",
+    ]
+    assert listing["evidence_order"] == "attributed_guide_only"
+    assert all(row["sample"] is None for row in listing["rows"])
+
+
+def test_guide_preference_never_counts_repeated_positive_citations_twice(db, tmp_path):
+    import json
+
+    from commander_lab.studio._tam_guide import JSON_TEXT
+
+    earlier = _card(db, 2, "A standard alternative", "Planeswalker", "+1: Draw a card.")
+    elspeth = _card(db, 3, "Elspeth, Sun's Champion", "Planeswalker", "+1: Draw a card.")
+    vronos = _card(db, 4, "Vronos, Masked Inquisitor", "Planeswalker", "+1: Draw a card.")
+    pack = json.loads(JSON_TEXT)
+    card = next(row for row in pack["cards"] if row["oracle_name"] == "Vronos, Masked Inquisitor")
+    (positive,) = card["guide"]
+    repeated = dict(positive, locator=positive["locator"] + " ")
+    card["guide"].extend([repeated, repeated])
+    file = tmp_path / "guide.json"
+    file.write_text(json.dumps(pack), encoding="utf-8")
+    guide_loader = partial(load_notes, path=file)
+    default = _query(db, SCOPE, guide_loader=guide_loader)
+    preferred = _query(db, SCOPE, guide_loader=guide_loader, sort="guide_first")
+    assert [row["oracle_id"] for row in default["rows"]] == [earlier, elspeth, vronos]
+    assert [row["oracle_id"] for row in preferred["rows"]] == [elspeth, vronos, earlier]
+    assert preferred["evidence_order"] == "attributed_guide_only"
+
+
+def test_guide_order_requires_a_checked_date_without_removing_a_published_note(db, tmp_path):
+    import json
+
+    from commander_lab.studio._tam_guide import JSON_TEXT
+
+    earlier = _card(db, 2, "A standard alternative", "Land", "{T}: Add {C}.")
+    pick = _card(db, 3, "Evolving Wilds", "Land", "Printed effect.")
+    pack = json.loads(JSON_TEXT)
+    card = next(row for row in pack["cards"] if row["oracle_name"] == "Evolving Wilds")
+    (positive,) = card["guide"]
+    source = pack["guide_sources"][positive["source"]]
+    source["published_on"], source["observed_on"] = "2026-10-12", None
+    file = tmp_path / "guide.json"
+    file.write_text(json.dumps(pack), encoding="utf-8")
+    rows = _query(
+        db,
+        SCOPE,
+        group="lands",
+        sort="guide_first",
+        guide_loader=partial(load_notes, path=file),
+    )["rows"]
+    assert [row["oracle_id"] for row in rows] == [earlier, pick]
+    (note,) = rows[1]["guide_notes"]
+    assert note["source_date"] == "2026-10-12"
+    assert note["recommendation"] is not None
+
+
+@pytest.mark.parametrize(
+    ("name", "oid", "kind", "group", "yes", "no", "recommended"),
+    [
+        (
+            "Gideon's Memorial",
+            "c8f08704-7330-4fa9-b456-2e96aa252a2c",
+            "Artifact",
+            "support",
+            "walker_cast_only",
+            "tam_symbol",
+            False,
+        ),
+        (
+            "Chromatic Lantern",
+            "539f5396-d99a-417d-a84c-dff7930b5900",
+            "Artifact",
+            "support",
+            "tam_symbol",
+            "walker_cast_only",
+            True,
+        ),
+        (
+            "Terramorphic Expanse",
+            "1bd3e453-aa21-4ee6-95c2-d6d920ee8e7a",
+            "Land",
+            "lands",
+            "delayed_fixing",
+            "tam_symbol",
+            True,
+        ),
+        (
+            "The Eternal Wanderer",
+            "20a1671d-e8a4-4cf1-87a7-f2f6319f4b9e",
+            "Legendary Planeswalker",
+            "planeswalkers",
+            "self_combat",
+            "team_combat",
+            False,
+        ),
+        (
+            "The Eternal Wanderer",
+            "20a1671d-e8a4-4cf1-87a7-f2f6319f4b9e",
+            "Legendary Planeswalker",
+            "planeswalkers",
+            "blocker_now",
+            "blocker_later",
+            False,
+        ),
+        (
+            "Saheeli, Sublime Artificer",
+            "ab655810-f67e-4576-9174-35b16f5e3235",
+            "Planeswalker",
+            "planeswalkers",
+            "blocker_later",
+            "blocker_now",
+            False,
+        ),
+        (
+            "Blasphemous Act",
+            "7a2484a9-04fd-41a0-8224-610c1c07ed10",
+            "Sorcery",
+            "support",
+            "board_density",
+            "opponent_turns",
+            False,
+        ),
+        (
+            "Birds of Paradise",
+            "d3a0b660-358c-41bd-9cd2-41fbf3491b1a",
+            "Creature",
+            "support",
+            "tam_symbol",
+            "conditional_symbol",
+            True,
+        ),
+        (
+            "Teferi's Protection",
+            "0d4ecdb1-ec90-497f-a7a4-1c68092b8757",
+            "Instant",
+            "support",
+            "wipe_response",
+            "grave_rebuild",
+            False,
+        ),
+        (
+            "Delighted Halfling",
+            "f9d3b046-0b95-4103-a630-4b3fb88bb60b",
+            "Creature",
+            "support",
+            "legendary_cast_only",
+            "tam_symbol",
+            False,
+        ),
+        (
+            "Wrenn and Realmbreaker",
+            "4566fb92-448e-4b3f-9045-9d74323c35d1",
+            "Planeswalker",
+            "planeswalkers",
+            "grave_rebuild",
+            "wipe_response",
+            True,
+        ),
+    ],
+)
+def test_reviewed_job_filters_use_pinned_id_and_do_not_create_recommendations(
+    db, name, oid, kind, group, yes, no, recommended
+):
+    synthetic_id = _card(db, 2, name, kind, "Synthetic catalog row.")
+    options = {"group": group, "guide_loader": load_notes}
+    assert _query(db, SCOPE, facet=yes, **options)["rows"] == []
+    db.execute("UPDATE scryfall_card SET oracle_id = ? WHERE oracle_id = ?", (oid, synthetic_id))
+    baseline = db.total_changes
+    (row,) = _query(db, SCOPE, facet=yes, **options)["rows"]
+    assert row["oracle_id"] == oid and row["ownership"] == "unknown" and row["sample"] is None
+    (note,) = row["guide_notes"]
+    assert yes in note["jobs"] and no not in note["jobs"]
+    if name == "Gideon's Memorial":
+        assert "noncombat damage" in note["note_en"]
+        assert "kein Kampfschaden" in note["note_de"]
+    assert note["mechanics_url"].startswith("https://scryfall.com/card/")
+    assert _query(db, SCOPE, oracle_id=oid, **options)["guide_notes"] == [note]
+    assert _query(db, SCOPE, facet=no, **options)["rows"] == []
+    assert bool(_query(db, SCOPE, facet="guide", **options)["rows"]) is recommended
+    assert (note["recommendation"] is not None) is recommended
+    assert db.total_changes == baseline
+    _card(db, 3, name, kind, "Separate identity with the same name.")
+    assert _query(db, SCOPE, facet=yes, **options)["rows"] == []
+
+
+@pytest.mark.parametrize(
+    "damage", ["wrong_id", "unknown_job", "no_mechanics_url", "duplicate_card"]
+)
+def test_invalid_mechanical_profile_never_grants_a_job(db, tmp_path, damage):
+    import json
+
+    from commander_lab.studio._tam_guide import JSON_TEXT
+
+    pack = json.loads(JSON_TEXT)
+    card = next(row for row in pack["cards"] if row["oracle_name"] == "Chromatic Lantern")
+    pack["cards"] = [card]
+    fake = _card(db, 2, card["oracle_name"], "Artifact", "Printed effect.")
+    db.execute("UPDATE scryfall_card SET oracle_id=? WHERE oracle_id=?", (card["oracle_id"], fake))
+    if damage == "wrong_id":
+        card["job_profile"]["oracle_id"] = fake
+    elif damage == "unknown_job":
+        card["job_profile"]["jobs"].append("suggested_purchase")
+    elif damage == "no_mechanics_url":
+        pack["mechanics_sources"][card["mechanics"]["source"]]["url"] = ""
+    else:
+        pack["cards"].append(card)
+    path = tmp_path / "guide.json"
+    path.write_text(json.dumps(pack, ensure_ascii=False))
+    notes = load_notes(db, path=path)
+    assert notes and not any(note.jobs for note in notes)
+
+
+@pytest.mark.parametrize("blank_locales", [("en",), ("de",), ("en", "de")])
+def test_reviewed_job_rejects_whitespace_only_mechanics_in_either_locale(
+    db, tmp_path, blank_locales
+):
+    import json
+    from dataclasses import replace
+
+    from commander_lab.studio._tam_guide import JSON_TEXT
+
+    pack = json.loads(JSON_TEXT)
+    card = next(row for row in pack["cards"] if row["oracle_name"] == "Chromatic Lantern")
+    pack["cards"] = [card]
+    oid = card["oracle_id"]
+    fake = _card(db, 2, card["oracle_name"], "Artifact", "Printed effect.")
+    db.execute("UPDATE scryfall_card SET oracle_id=? WHERE oracle_id=?", (oid, fake))
+    authentic = load_notes(db)
+    (note,) = authentic
+    assert "tam_symbol" in note.jobs
+    for locale in blank_locales:
+        card["mechanics"]["text"][locale] = " \t "
+    path = tmp_path / "guide.json"
+    path.write_text(json.dumps(pack, ensure_ascii=False))
+    loaded = load_notes(db, path=path)
+    assert _query(db, SCOPE, group="support", facet="tam_symbol", guide_notes=loaded)["rows"] == []
+    malformed = (replace(note, **{f"note_{locale}": " \t " for locale in blank_locales}),)
+    assert (
+        _query(db, SCOPE, group="support", facet="tam_symbol", guide_notes=malformed)["rows"] == []
+    )
+
+
+def test_non_land_mana_rock_fixing_is_proven_not_unknown(db):
+    rock = _card(
+        db,
+        40,
+        "Prism Rock",
+        "Artifact",
+        "Proliferate. {T}: Add one mana of any color.",
+        mana="WUBRG",
+    )
+    detail = _query(db, SCOPE, oracle_id=rock)
+    assert "fixing" in detail["facts"]
+    assert detail["decision"]["cast_planeswalkers"] == {
+        "status": "proven",
+        "colors": ["W", "U", "B", "R", "G"],
+    }
+    assert detail["decision"]["tam_activation"]["status"] == "proven"

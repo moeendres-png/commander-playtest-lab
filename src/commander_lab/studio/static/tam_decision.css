@@ -1,0 +1,73 @@
+/* A bounded workspace under the TAM Finder: no changes to SIMULATE or PLAY. */
+body.build-studio .tam-finder-shell .tam-decision {
+  margin-block: 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  overflow-wrap: anywhere;
+}
+body.build-studio .tam-decision > summary {
+  padding: var(--sp-3);
+  cursor: pointer;
+  font-weight: 650;
+}
+body.build-studio .tam-decision[open] > summary { border-bottom: 1px solid var(--line); }
+body.build-studio .tam-decision .tam-dc-heading,
+body.build-studio .tam-decision .tam-dc-body { padding-inline: var(--sp-3); }
+body.build-studio .tam-decision .tam-dc-heading { padding-top: var(--sp-3); }
+body.build-studio .tam-decision .tam-dc-body { padding-bottom: var(--sp-3); }
+body.build-studio .tam-decision .tam-dc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: var(--sp-3);
+}
+body.build-studio .tam-decision .tam-dc-card {
+  min-width: 0;
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--panel);
+}
+body.build-studio .tam-decision .tam-dc-card :is(h4, p) { margin: 0; }
+body.build-studio .tam-decision :is(.tam-dc-card > header, .tam-dc-card > footer) {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+body.build-studio .tam-decision .tam-dc-card h4 { font-size: var(--fs-xl); }
+body.build-studio .tam-decision :is(.tam-dc-sub, .tam-dc-kicker, .tam-dc-stock, .tam-dc-status) {
+  color: var(--muted);
+  font-size: var(--fs-m);
+}
+body.build-studio .tam-decision .tam-dc-stock[data-stock="owned"] { color: var(--good-fg); }
+body.build-studio .tam-decision .tam-dc-kicker { font-weight: 650; }
+body.build-studio .tam-decision .tam-dc-oracle { white-space: pre-line; font-size: var(--fs-l); }
+body.build-studio .tam-decision .tam-dc-guide {
+  padding: var(--sp-2);
+  display: grid;
+  gap: var(--sp-1);
+  border-inline-start: 2px solid var(--accent);
+}
+body.build-studio .tam-decision .tam-dc-roles {
+  list-style: none;
+  padding: 0;
+  margin-block: var(--sp-1) var(--sp-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+body.build-studio .tam-decision .tam-dc-roles li {
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  font-size: var(--fs-m);
+}
+body.build-studio .tam-decision :is(summary, button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+body.build-studio .tam-decision img { max-inline-size: 100%; block-size: auto; }
