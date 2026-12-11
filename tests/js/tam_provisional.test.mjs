@@ -240,7 +240,7 @@ test("full local collection uses bounded pagination, direct jump and whole-file 
   ui.local.open();
   await ui.submit(file(report(rows(1653).reverse())));
   const button = name => ui.all("button").find(b => b.textContent === name);
-  const [clear, previous, next] = ["Clear local review", "Previous", "Next"].map(button);
+  const [clear, previous, next] = ["Clear active review", "Previous", "Next"].map(button);
   const page = ui.byId("select", "tam-provisional-page");
   const [pages] = ui.all("nav");
   assert.equal(pages.hidden, false);
@@ -488,4 +488,32 @@ test("revoked scopes cannot access storage and a successful explicit restore can
   ui.local.recheck();
   assert.equal(ui.all("li").length, 0);
   assert.equal(store.values.size, 1);
+});
+
+test("restored snapshot must satisfy both byte and row caps and every strict row constraint", async () => {
+  const store = privateStorage(), ui = fixture("en", store.access);
+  ui.local.open();
+  await ui.submit(file(report([row(1)])));
+  storageButton(ui, "remember").onclick();
+  const key = [...store.values.keys()][0];
+  const overBytes = "界".repeat(Math.floor(source.maxBytes / 3) + 1);
+  assert.ok(overBytes.length <= source.maxBytes);
+  for (const invalid of [
+    overBytes,
+    JSON.stringify(report(rows(2001))),
+    JSON.stringify(report([row(1), row(1)])),
+    JSON.stringify(report([row(1, {table_evidence: "MEASURED"})])),
+  ]) {
+    store.values.set(key, invalid);
+    storageButton(ui, "restore").onclick();
+    assert.match(ui.text(), /invalid saved review/i);
+    assert.match(ui.all("li")[0].textContent, /Synthetic specimen 1/);
+    assert.equal(store.values.get(key), invalid); // Do not silently delete or overwrite malformed storage.
+  }
+  store.values.set(key, JSON.stringify(report(rows(2000))));
+  storageButton(ui, "restore").onclick();
+  assert.match(ui.text(), /Restored the saved local review: 2000 reviews/);
+  ui.filter(id(2000));
+  assert.equal(ui.all("li").length, 1);
+  assert.match(ui.all("li")[0].textContent, new RegExp(id(2000)));
 });
