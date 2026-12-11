@@ -28,7 +28,7 @@ const file = value => {
   return {size: b.byteLength, arrayBuffer: async () => b};
 };
 
-function fixture() {
+function fixture(language = "en") {
   let focused = null, live = true, refocused = 0;
   const ownerDocument = {get activeElement() { return focused; }};
   let context = {deck_id: "tam-fixture", branch: "one", revision_id: "initial", draft_stamp: "", epoch: 1};
@@ -48,16 +48,17 @@ function fixture() {
     setAttribute(name, value) {this.props[name] = String(value);}
   }
   const h = (tag, props, ...children) => new Node(tag, props, children);
-  const local = source.mount({h, copy: en => en, scope: () => context, live: () => live,
+  const local = source.mount({h, copy: (en, de) => language === "de" ? de : en, scope: () => context, live: () => live,
     refocus: () => { focused = null; refocused++; }});
   local.panel.hidden = false;
   function all(node, tag) {
     return node instanceof Node ? [...node.tag === tag ? [node] : [], ...node.children.flatMap(n => all(n, tag))] : [];
   }
-  const [input, lookup] = all(local.panel, "input");
+  const byId = (tag, id) => all(local.panel, tag).find(node => node.id === id);
+  const input = byId("input", "tam-provisional-file"), lookup = byId("input", "tam-provisional-oracle");
   const submit = (...files) => {input.files = files; return input.onchange({currentTarget: input});};
   const filter = value => {lookup.value = value; lookup.oninput();};
-  return {local, input, submit, filter, focused: () => focused, all: tag => all(local.panel, tag),
+  return {local, input, submit, filter, byId, focused: () => focused, all: tag => all(local.panel, tag),
     text: () => local.panel.textContent, scope: v => {context = v && {...context, ...v};},
     live: v => {live = v;}, refocused: () => refocused};
 }
@@ -238,8 +239,9 @@ test("full local collection uses bounded pagination, direct jump and whole-file 
   const ui = fixture();
   ui.local.open();
   await ui.submit(file(report(rows(1653).reverse())));
-  const [clear, previous, next] = ui.all("button");
-  const [page] = ui.all("select");
+  const button = name => ui.all("button").find(b => b.textContent === name);
+  const [clear, previous, next] = ["Clear local review", "Previous", "Next"].map(button);
+  const page = ui.byId("select", "tam-provisional-page");
   const [pages] = ui.all("nav");
   assert.equal(pages.hidden, false);
   assert.equal(page.value, "1");
@@ -283,7 +285,7 @@ test("full local collection uses bounded pagination, direct jump and whole-file 
   ui.local.recheck();
   assert.equal(ui.refocused(), 1);
   assert.equal(pages.hidden, true);
-  assert.equal(ui.all("option").length, 0);
+  assert.equal(page.children.length, 0);
   assert.equal(ui.all("li").length, 0);
   next.onclick();
   clear.onclick();
@@ -293,6 +295,99 @@ test("full local collection uses bounded pagination, direct jump and whole-file 
   assert.equal(ui.all("li").length, 12);
   ui.input.oncancel();
   assert.equal(pages.hidden, true);
-  assert.equal(ui.all("option").length, 0);
+  assert.equal(page.children.length, 0);
   assert.equal(ui.all("li").length, 0);
+});
+
+test("tier overview keeps the frozen edges and off-grid V1 values separate in German", async () => {
+  const ui = fixture("de");
+  ui.local.open();
+  const values = [0, 10, 15, 25, 30, 40, 45, 55, 60, 70, 75, 85, 90, 100, 67, 87];
+  await ui.submit(file(report(values.map((score, i) => row(i + 1, {
+    score_0_100: score, name: "Fiktiver Kartenname " + score,
+  })))));
+  ui.all("button").find(b => b.textContent === "Tierliste").onclick();
+  assert.match(ui.text(), /16 Checks in dieser Datei.*Anzahl ist unbekannt/);
+  const labels = ["Außergewöhnlich", "Hohe Priorität", "Solide Option", "Füllt die Rolle",
+    "Nische / Test", "Eher ersetzen", "Keine tragfähige Rolle"];
+  for (const [i, label] of labels.entries()) {
+    const button = ui.all("button").find(b => b.props["aria-label"] === label + " anzeigen: 2 Checks");
+    button.onclick();
+    assert.equal(button.props["aria-pressed"], "true");
+    assert.deepEqual(ui.all("li").map(el => el.children[0].textContent),
+      values.slice(12 - i * 2, 14 - i * 2).map(v => "Fiktiver Kartenname " + v));
+  }
+  ui.all("button").find(b => /außerhalb der v0.3R6-Skala: 2/.test(b.textContent)).onclick();
+  assert.deepEqual(ui.all("li").map(el => el.children[0].textContent),
+    ["Fiktiver Kartenname 67", "Fiktiver Kartenname 87"]);
+  assert.match(ui.text(), /nicht kalibriert/);
+  assert.match(ui.all("li")[0].textContent, /Importierte vorläufige Einzelmodell-Einschätzung/);
+});
+
+test("whole-file discovery is separate from exact identity and compare is opt-in and bounded", async () => {
+  const ui = fixture();
+  ui.local.open();
+  const names = [row(454, {name: "Écho // Back"}), row(1653, {name: "Écho // Back"}),
+    row(2000, {name: "Echo Walker", primary_role: "walker"})];
+  await ui.submit(file(report([...rows(453), ...names])));
+  const name = ui.byId("input", "tam-provisional-name");
+  const role = ui.byId("select", "tam-provisional-role");
+  name.value = "echo"; name.oninput();
+  assert.equal(ui.all("li").length, 3);
+  const compareButtons = () => ui.all("button").filter(b => b.textContent === "Compare");
+  assert.equal(ui.all("article").length, 0);
+  assert.match(compareButtons()[0].props["aria-label"], new RegExp(id(454)));
+  assert.match(compareButtons()[1].props["aria-label"], new RegExp(id(1653)));
+  assert.equal(compareButtons()[2].props["aria-label"], "Compare Echo Walker");
+  compareButtons()[0].onclick();
+  compareButtons()[1].onclick();
+  assert.equal(ui.all("article").length, 2);
+  assert.match(ui.all("article")[0].textContent, new RegExp(id(454)));
+  assert.match(ui.all("article")[1].textContent, new RegExp(id(1653)));
+  assert.match(ui.text(), /same primary role/);
+  assert.equal(compareButtons()[2].props["aria-disabled"], "true");
+  compareButtons()[2].onclick();  // A synthetic click may not force eviction.
+  assert.match(ui.all("article")[0].textContent, new RegExp(id(454)));
+  role.value = "walker"; role.onchange();
+  assert.equal(ui.all("li").length, 1);
+  ui.filter(id(454));
+  assert.match(ui.all("li")[0].textContent, new RegExp(id(454)));
+  ui.all("button").find(b => b.textContent === "Tier list").onclick();
+  assert.equal(ui.all("article").length, 2);
+  const removeButtons = ui.all("button").filter(b => b.textContent === "Remove");
+  assert.match(removeButtons[0].props["aria-label"], new RegExp(id(454)));
+  assert.match(removeButtons[1].props["aria-label"], new RegExp(id(1653)));
+  removeButtons[0].onclick();
+  assert.equal(ui.all("article").length, 1);
+  ui.all("button").find(b => b.textContent === "Search & compare").onclick();
+  assert.match(ui.all("li")[0].textContent, new RegExp(id(454)));
+  const stale = compareButtons().find(button => button.props["aria-label"].includes(id(454)));
+  assert.ok(stale);
+  const pending = ui.submit({size: 1, arrayBuffer: async () => encode(report(names))});
+  stale.onclick();
+  await pending;
+  assert.ok(compareButtons().some(button => button.props["aria-label"].includes(id(454))));
+  stale.onclick();  // Same Oracle ID in new file is not the former row instance.
+  assert.equal(ui.all("article").length, 0);
+});
+
+test("an arbitrary compatible V1 file does not establish a method or table size in either language", async () => {
+  for (const lang of ["en", "de"]) {
+    const de = lang === "de";
+    const ui = fixture(lang);
+    ui.local.open();
+    await ui.submit(file(report([row(1, {score_0_100: 67}), row(2, {score_0_100: 95})])));
+    const assertNeutral = () => {
+      assert.doesNotMatch(ui.text(), /4-player|four-player|4er|judged in its own role|in ihrer eigenen Rolle beurteilt/i);
+      assert.match(ui.all("li")[0].textContent, de ? /Importierte vorläufige Einzelmodell-Einschätzung/
+        : /Imported preliminary single-model opinion/);
+    };
+    assertNeutral();
+    ui.all("button").find(b => b.textContent === (de ? "Tierliste" : "Tier list")).onclick();
+    assertNeutral();
+    const tierPanel = ui.all("section").find(el => el.props["aria-labelledby"] === "tam-local-tier-heading");
+    assert.equal(tierPanel.hidden, false);
+    assert.match(tierPanel.textContent, de ? /nennt weder die Bewertungsmethode noch die Tischgröße/
+      : /does not identify a rating method or table size/);
+  }
 });
