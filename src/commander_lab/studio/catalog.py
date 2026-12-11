@@ -31,6 +31,8 @@ _SKIPPED_LAYOUTS = frozenset(
     {"token", "double_faced_token", "emblem", "art_series", "planar", "scheme", "vanguard"}
 )
 _COLOR_ORDER = "WUBRG"
+# Stored provenance for both complete and append-only Oracle imports.
+SCRYFALL_ORACLE_SOURCE_URL = "https://scryfall.com/docs/api/bulk-data"
 
 
 def _objects(path: Path) -> Iterator[dict[str, object]]:
@@ -488,7 +490,7 @@ def _append_missing_scryfall_oracle(store: StudioStore, target: Path) -> dict[st
                     DataClass.ORIGINAL_SOURCE.value,
                     f"Scryfall Oracle subset: {target.name}",
                     digest,
-                    "https://scryfall.com/docs/api/bulk-data",
+                    SCRYFALL_ORACLE_SOURCE_URL,
                     now_utc(),
                 ),
             )
@@ -528,7 +530,7 @@ def import_scryfall_oracle(
         title=target.name,
         sha256=_source_digest(files),
         snapshot_date=snapshot,
-        url="https://scryfall.com/docs/api/bulk-data",
+        url=SCRYFALL_ORACLE_SOURCE_URL,
     )
     owned = _owned_printings(store)
     by_oracle: dict[
