@@ -33,6 +33,16 @@ ModeKind = Literal[
     "cast_only",
     "restricted",
     "substitution",
+    # Granted abilities, type/colour changes and amplification are not
+    # this card's own production; they stay separate kinds so no
+    # consumer can mistake them for a proven free source.
+    "granted",
+    "type_change",
+    "color_change",
+    "amplification",
+    # Own colourless production (Chromatic Orrery's five {C}): visible
+    # with its literal amount, but it pays no coloured symbol.
+    "colorless",
 ]
 
 # Exact spending target of a restricted mode; never widened to a generic
@@ -45,15 +55,18 @@ class ManaMode(TypedDict):
     """One parsed mana ability: what it can pay, under which qualifier.
 
     ``colors`` are the colours this mode itself can produce; an empty
-    list means the colours depend on the board (conditional source),
-    never that every colour is available. ``restriction`` keeps the
-    exact spending target, ``face`` the card face the ability is on.
+    list means the colours depend on the board (conditional source) --
+    or, for kind ``colorless``, that the mode produces no colour at
+    all -- never that every colour is available. ``restriction`` keeps
+    the exact spending target, ``face`` the card face the ability is
+    on, ``amount`` the literal colourless amount where printed.
     """
 
     kind: ModeKind
     colors: list[str]
     restriction: NotRequired[Restriction | None]
     face: NotRequired[str]
+    amount: NotRequired[int]
 
 
 # Guide-evidence coverage, counted 2026-12-11 from
@@ -172,7 +185,14 @@ def mana_purposes(
         cast = _purpose("proven", free)
         activation = _purpose("proven", colors_for("activation", "free"))
     if cast["status"] == "unknown":
-        walker_only = colors_for("cast", "cast_only") + colors_for("cast", "substitution")
+        walker_only = colors_for("cast", "cast_only") + [
+            c
+            for c in colors_for("cast", "substitution")
+            if any(
+                mode["kind"] == "substitution" and mode.get("restriction") is not None
+                for mode in modes
+            )
+        ]
         if walker_only:
             cast = _purpose("cast_only", walker_only)
     graded: tuple[Literal["chosen_on_entry", "paid", "conditional"], ...] = (
@@ -181,10 +201,34 @@ def mana_purposes(
         "conditional",
     )
     for status in graded:
-        if cast["status"] == "unknown" and colors_for("cast", status):
-            cast = _purpose(status, colors_for("cast", status))
-        if activation["status"] == "unknown" and colors_for("activation", status):
-            activation = _purpose(status, colors_for("activation", status))
+        # Granted abilities and basic-land-type changes depend on the
+        # board (a permanent that can use them), so they grade as
+        # conditional, never proven; colour changes and amplification
+        # produce nothing themselves and prove no purpose alone.
+        extra: tuple[ModeKind, ...] = ("granted", "type_change") if status == "conditional" else ()
+        cast_colors = colors_for("cast", status)
+        activation_colors = colors_for("activation", status)
+        for kind in extra:
+            cast_colors = [
+                c for c in _COLORS if c in set(cast_colors) | set(colors_for("cast", kind))
+            ]
+            activation_colors = [
+                c
+                for c in _COLORS
+                if c in set(activation_colors) | set(colors_for("activation", kind))
+            ]
+        if cast["status"] == "unknown" and cast_colors:
+            cast = _purpose(status, cast_colors)
+        if activation["status"] == "unknown" and activation_colors:
+            activation = _purpose(status, activation_colors)
+    # Unrestricted payment substitution (Chromatic Orrery) converts
+    # existing mana; alone it proves no colour, so both purposes stay
+    # conditional with the convertible colours, never proven.
+    if any(mode["kind"] == "substitution" and mode.get("restriction") is None for mode in modes):
+        if cast["status"] == "unknown":
+            cast = _purpose("conditional", colors_for("cast", "substitution"))
+        if activation["status"] == "unknown":
+            activation = _purpose("conditional", list(_COLORS))
     if cast["status"] == "unknown" and legendary_cast_colors():
         cast = _purpose("conditional", legendary_cast_colors())
     # Every parsed coloured mode spending-restricted or a casting
