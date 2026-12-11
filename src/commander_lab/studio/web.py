@@ -77,6 +77,7 @@ from . import (
     tam_finder_evidence,
     tam_guides,
     tam_prices,
+    tam_protection,
     tam_shortlist_store,
     tokens,
     understanding_field,
@@ -3209,6 +3210,26 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             if oracle_id is not None:
                 return tam_shortlist_store.get_marks(store, expected=scope, oracle_id=oracle_id)
             return tam_shortlist_store.list_marks(store, expected=scope, after=after)
+        except ShortlistRefused as error:
+            raise _shortlist_error(error) from error
+        finally:
+            store.close()
+
+    @app.get("/api/tam/protection", response_model=None)
+    def tam_protection_route(
+        request: Request,
+        deck_id: str = Query(min_length=1, max_length=200),
+        branch: str = Query(min_length=1, max_length=120),
+        revision_id: str = Query(min_length=1, max_length=200),
+        draft_stamp: str = Query(max_length=32),
+    ) -> tam_protection.Answer:
+        """Documented protection/recovery mechanisms in the scoped TAM draft (read-only)."""
+        if request.headers.get("x-studio") != "1":
+            raise HTTPException(403, "missing request marker")
+        scope = VariantView(deck_id, branch, revision_id, draft_stamp)
+        store = open_store()
+        try:
+            return tam_protection.read(store, scope)
         except ShortlistRefused as error:
             raise _shortlist_error(error) from error
         finally:
