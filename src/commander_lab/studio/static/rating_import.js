@@ -1,7 +1,7 @@
 // Versioned private rating snapshot import (synthetic-data ready, Option B: ephemeral).
 // Manifest + JSONL payload. Structural validation only: a hash or a receipt string
 // inside the package never proves fachliche Freigabe. No real ratings ship here;
-// activation requires an explicit release receipt supplied outside the package.
+// Viewing a local snapshot is not production activation and proves no release.
 const StudioRatingImport = (() => {
   const SCHEMA = "RATING_SNAPSHOT_V2";
   const MAX_MANIFEST_BYTES = 64 * 1024;
@@ -71,7 +71,7 @@ const StudioRatingImport = (() => {
       !COUNT_FIELDS.every(k => Number.isSafeInteger(m.counts[k]) && m.counts[k] >= 0))
       throw err("INVALID_RATING_MANIFEST");
     const c = m.counts;
-    if (c.rated + c.provisional + c.hold + c.pending !== c.candidates)
+    if (c.rated + c.provisional + c.hold + c.pending !== c.candidates || c.unresolved > 100000 || c.candidates > MAX_ROWS)
       throw err("RATING_COVERAGE_MISMATCH");
     return Object.freeze({...m, counts: Object.freeze({...c})});
   }
@@ -95,11 +95,11 @@ const StudioRatingImport = (() => {
           !(typeof k.k3 === "number" && k.k3 >= -40 && k.k3 <= 40))
           throw err("INVALID_RATING_ROW");
       }
-      if (row.status === "RATED" && manifest.panel_status !== "PANEL")
+      if (manifest.panel_status === "NONE" || (row.status === "RATED" && manifest.panel_status !== "PANEL"))
         throw err("RATING_PANEL_REQUIRED");
     } else if (row.score !== null || row.band !== null || row.components !== null ||
       row.uncertainty !== null) throw err("INVALID_RATING_ROW"); // unknown is never 0
-    return Object.freeze({...row});
+    return Object.freeze({...row, components: row.components ? Object.freeze({...row.components}) : null});
   }
   // digestHex: caller-computed SHA-256 of the exact payload bytes (crypto.subtle in browser).
   function parseSnapshot(manifestText, payloadText, digestHex) {
@@ -134,7 +134,7 @@ const StudioRatingImport = (() => {
       importSnapshot(manifestText, payloadText, digestHex) {
         const snap = parseSnapshot(manifestText, payloadText, digestHex); // throws before any mutation
         const prior = byDataset.get(snap.manifest.dataset_id);
-        if (prior && prior.manifest.payload_sha256 !== snap.manifest.payload_sha256)
+        if (prior && JSON.stringify(prior.manifest) !== JSON.stringify(snap.manifest))
           throw err("RATING_DATASET_CONFLICT");
         if (!prior) byDataset.set(snap.manifest.dataset_id, snap);
         activeId = snap.manifest.dataset_id;
@@ -148,7 +148,8 @@ const StudioRatingImport = (() => {
   }
   const searchKey = v => v.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
   function query(snap, {text = "", role = "", band = "", status = "", page = 0, pageSize = 25} = {}) {
-    const needle = searchKey(text);
+    if (!Number.isSafeInteger(page) || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200) throw err('INVALID_RATING_QUERY');
+    const needle = searchKey(String(text));
     const hits = snap.rows.filter(r =>
       (!needle || searchKey(r.name).includes(needle) || r.oracle_id === text.trim().toLowerCase()) &&
       (!role || r.primary_role === role || r.secondary_role === role) &&
@@ -188,7 +189,7 @@ const StudioRatingImport = (() => {
       const snap = store.active();
       if (!snap) { summary.textContent = ""; list.replaceChildren(); return; }
       const c = coverage(snap);
-      summary.textContent = `${c.model_id} · ${c.context_id} · ${c.source_date} · ` +
+      summary.textContent = `${snap.manifest.dataset_id} · ${c.model_id} · commander ${snap.manifest.commander_oracle_id} · ${c.context_id} · panel ${c.panel_status} · ${c.source_date} · ` +
         copy(`rated ${c.rated}, provisional ${c.provisional}, hold ${c.hold}, pending ${c.pending}, excluded ${c.excluded}, unresolved ${c.unresolved}. Calibration not established; table unmeasured. Differences under ${NOISE_GATE} points are noise.`,
              `bewertet ${c.rated}, provisorisch ${c.provisional}, Hold ${c.hold}, offen ${c.pending}, ausgeschlossen ${c.excluded}, unaufgelöst ${c.unresolved}. Kalibrierung nicht etabliert; Tisch ungemessen. Differenzen unter ${NOISE_GATE} Punkten sind Rauschen.`);
       const found = query(snap, {text: search.value || ""});
@@ -196,13 +197,17 @@ const StudioRatingImport = (() => {
         `${r.name} — ${r.score === null ? copy("unknown", "unbekannt") : `${r.score} (${r.band}) ±${r.uncertainty}`} · ${r.primary_role} · ${r.status}`)));
       status.textContent = copy(`${found.total} cards`, `${found.total} Karten`);
     }
+    let loadTicket = 0;
     async function load() {
+      const ticket = ++loadTicket;
       const mf = manifestField.files?.[0], pf = payloadField.files?.[0];
       if (!mf || !pf) return;
+      if (mf.size > MAX_MANIFEST_BYTES || pf.size > MAX_PAYLOAD_BYTES) { status.textContent = copy('Import rejected (file too large); previous snapshot kept.', 'Import abgelehnt (Datei zu groß); bisheriger Stand bleibt.'); return; }
       try {
         const [manifestText, payloadBuffer] = await Promise.all([mf.text(), pf.arrayBuffer()]);
         const digest = await sha256Hex(payloadBuffer);
-        store.importSnapshot(manifestText, new TextDecoder().decode(payloadBuffer), digest);
+        if (ticket !== loadTicket) return;
+        store.importSnapshot(manifestText, new TextDecoder('utf-8', {fatal: true}).decode(payloadBuffer), digest);
         draw();
       } catch (e) { status.textContent = copy(`Import rejected (${e.message}); previous snapshot kept.`,
         `Import abgelehnt (${e.message}); bisheriger Stand bleibt.`); }
