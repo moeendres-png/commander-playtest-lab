@@ -188,13 +188,15 @@ def test_selected_guide_is_confined_to_one_explicit_shortlist_card_detail() -> N
     collection_call = "tam_prices.selected_collection_trend(db, identity)"
     assert web.count(collection_call) == 1
     detail = web[web.index('if selection in ("detail", "budget"):') :]
-    budget = detail[detail.index('if selection == "budget":') : detail.index("collection_guide = (")]
+    budget = detail[
+        detail.index('if selection == "budget":') : detail.index("collection_guide = (")
+    ]
     assert collection_call not in budget
     collection = detail[detail.index("collection_guide = (") : detail.index('"card": marks.card')]
     assert collection_call in collection
     assert 'if local and ownership == "owned"' in collection
-    assert 'request.client.host in _LOCAL_PRICE_CLIENTS' in detail[:detail.index(collection_call)]
-    assert 'if selection == "budget":' in detail[:detail.index(collection_call)]
+    assert "request.client.host in _LOCAL_PRICE_CLIENTS" in detail[: detail.index(collection_call)]
+    assert 'if selection == "budget":' in detail[: detail.index(collection_call)]
     budget_gate = "if (answer.purchase_eligible === true && answer.budget_available === true)"
     budget_pick = 'const result = await get(current, {oracle_id: oracle, selection: "budget"});'
     budget_paint = "budgetResult.replaceChildren(selectedBudget(h, copy, oracle, result));"
