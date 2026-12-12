@@ -1296,6 +1296,8 @@ const StudioTamAbilities = (() => {
       refocus: () => (provisionalTab ?? title).focus(), decision,
       authority: () => finderLive() && canOpen(),
     }) : null;
+    const ratingImport = discovery && typeof StudioRatingImport !== "undefined" ?
+      StudioRatingImport.mount({h, copy}) : null;
     const abilities = h("section", {},
       h("p", {class: "note"}, copy(
         "From the local Scryfall Oracle catalog, not a complete list or a playability check. Search uses the recorded Oracle text.",
@@ -1310,6 +1312,7 @@ const StudioTamAbilities = (() => {
         ["abilities", abilities, copy("Ability search", "Fähigkeitssuche")],
         ["discovery", discovery.panel, copy("Card discovery", "Kartensuche")],
         ...(provisional ? [["provisional", provisional.panel, copy("Local ratings", "Lokale Bewertungen")]] : []),
+        ...(ratingImport ? [["rating-import", ratingImport.panel, copy("Model judgments", "Modellurteile")]] : []),
         ...(deckCheck ? [["deck-check", deckCheck, copy("Check deck", "Deck prüfen")]] : []),
       ]) {
         const tab = h("button", {type: "button", class: "small", role: "tab",
@@ -1340,7 +1343,7 @@ const StudioTamAbilities = (() => {
     const panel = h("section", {class: "tam-finder-shell", role: "dialog", "aria-modal": "true", "aria-labelledby": title.id},
       h("header", {class: "tam-finder-head"},
         h("div", {}, title, variantLabel), h("div", {class: "tam-finder-actions"}, shortlist?.opener, close)),
-      tabs, draftStatus, decisionSlot, abilityShortlistSlot, abilities, discovery?.panel, deckCheck, provisional?.panel);
+      tabs, draftStatus, decisionSlot, abilityShortlistSlot, abilities, discovery?.panel, deckCheck, provisional?.panel, ratingImport?.panel);
     box.className = discovery ? "plain tam-finder-box" : "plain";
     box.replaceChildren(panel);
     modal.hidden = false;
@@ -1362,8 +1365,9 @@ const StudioTamAbilities = (() => {
         if (activeView === "provisional") provisional?.suspend();
       }
       activeView = view;
-      const local = view === "provisional", reviewing = view === "deck-check";
+      const local = view === "provisional", reviewing = view === "deck-check", rating = view === "rating-import";
       title.textContent = local ? copy("Tam local card reviews", "Lokale Tam-Kartenchecks")
+        : rating ? copy("Model judgments", "Modellurteile")
         : reviewing ? copy("Check Tam deck", "Tam-Deck prüfen")
           : view === "discovery" ? copy("Tam card picker", "Tams Kartenauswahl")
           : copy("Find Planeswalker abilities", "Planeswalker-Fähigkeiten finden");
@@ -1376,6 +1380,7 @@ const StudioTamAbilities = (() => {
       protection?.recheck();
       reference?.recheck();
       if (provisional) provisional.panel.hidden = !local;
+      if (ratingImport) ratingImport.panel.hidden = !rating;
       if (discovery) {
         const slot = view === "discovery" ? discovery.shortlistSlot : abilityShortlistSlot;
         if (shortlist.section.parentElement !== slot) slot.append(shortlist.section);
@@ -1389,6 +1394,7 @@ const StudioTamAbilities = (() => {
       }
       if (local) provisional?.open({focus: focusContent});
       else if (reviewing) { if (focusContent) title.focus(); }
+      else if (rating) { if (focusContent) title.focus(); }
       else if (view === "discovery" && discovery) discovery.open({focus: focusContent});
       else {
         if (focusContent) phrase.focus();
