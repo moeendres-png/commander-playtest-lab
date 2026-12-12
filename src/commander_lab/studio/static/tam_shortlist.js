@@ -32,22 +32,30 @@ const StudioTamShortlist = (() => {
 
   // TAM-SELECTED-GUIDE-BEGIN
   function selectedGuide(h, copy, guide) {
-    const unknown = () => h("p", {class: "note"}, copy("Guide price unknown.", "Richtpreis unbekannt."));
-    if (guide?.source !== "cardmarket_guide" || guide.currency !== "EUR" ||
+    const unknown = () => h("p", {class: "note", "data-tam-finder-price": "unknown"},
+      copy("Reference price unknown.", "Richtpreis unbekannt."));
+    if (guide?.currency !== "EUR" ||
         !Number.isSafeInteger(guide.eur_cents) || guide.eur_cents < 1 || guide.eur_cents > 100000000 ||
         typeof guide.as_of !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(guide.as_of)) return unknown();
+    const day = new Date(guide.as_of + "T00:00:00Z");
+    if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== guide.as_of) return unknown();
+    let source;
+    let finish = "";
+    if (guide.source === "cardmarket_guide" && guide.basis === "trend" && guide.finish === null) {
+      source = copy("Cardmarket EUR Trend", "Cardmarket EUR Trend");
+    } else if (guide.source === "scryfall_finder_estimate" && guide.basis === "estimate" &&
+        ["nonfoil", "foil_fallback"].includes(guide.finish)) {
+      source = copy("Scryfall price estimate", "Scryfall-Richtpreis (Näherung)");
+      if (guide.finish === "foil_fallback") {
+        finish = " · " + copy("Foil (no nonfoil estimate)", "Foil (kein Nicht-Foil-Richtwert)");
+      }
+    } else {
+      return unknown();
+    }
     const amount = new Intl.NumberFormat(copy("en-GB", "de-DE"),
-      {"style": "currency", currency: "EUR", currencyDisplay: "code"}).format(guide.eur_cents / 100);
-    let line;
-    if (guide.basis === "low" && ["nonfoil", "foil"].includes(guide.finish)) {
-      const finish = guide.finish === "foil" ? "Foil" : copy("Nonfoil", "Nicht-Foil");
-      line = copy(`Cardmarket guide from ${amount} (${finish})`, `Cardmarket-Richtwert ab ${amount} (${finish})`);
-    } else if (guide.basis === "trend" && guide.finish === null) {
-      line = copy(`Cardmarket guide trend: ${amount}`, `Cardmarket-Richtwert (Trend): ${amount}`);
-    } else return unknown();
-    return h("p", {class: "note"}, `${line} · ${copy("As of", "Stand")} ${guide.as_of} · ${copy(
-      "No seller country, language or condition filters.", "Ohne Filter für Verkäuferland, Sprache und Zustand."
-    )}`);
+      {style: "currency", currency: "EUR"}).format(guide.eur_cents / 100);
+    return h("p", {class: "note", "data-tam-finder-price": guide.source},
+      source + " · " + amount + " · " + copy("As of", "Stand") + " " + guide.as_of + finish);
   }
   function selectedCardAction(h, copy, open, card, selectionLive) {
     return h("button", {
@@ -170,7 +178,7 @@ const StudioTamShortlist = (() => {
       }
     }
 
-    async function openCard(card, anchor, selectionLive) {
+    async function openCard(card, anchor, selectionLive, onSelectedExtras) {
       if (!validCard(card)) return;
       const current = begin(anchor, copy("Card shortlist markers", "Merkliste: Kartenmarkierungen"), selectionLive);
       if (!current) return;
@@ -294,6 +302,11 @@ const StudioTamShortlist = (() => {
         const displayedGuide = current.body.lastElementChild;
         const images = selectedImages(h, copy, answer, () => fresh(current));
         if (images) current.body.append(images);
+        const faces = {front:imageUrl(answer.card.image_front), back:imageUrl(answer.card.image_back)};
+        const selectedExtras = (authorized, ownership) => authorized() ? {
+          faces, price:ownership === "not_owned" ? displayedGuide.cloneNode(true) : null,
+        } : null;
+        onSelectedExtras?.(selectedExtras);
         let comparing = false;
         if (compareCard) controls.append(h("button", {type: "button", class: "small",
           onclick: async event => {
@@ -304,10 +317,7 @@ const StudioTamShortlist = (() => {
             comparing = true;
             button.setAttribute("aria-disabled", "true");
             try {
-              await compareCard(answer.card, current.scope, () => fresh(current), (authorized, ownership) =>
-                h("div", {class: "tam-card-extras"},
-                  ownership === "not_owned" ? displayedGuide.cloneNode(true) : null,
-                  selectedImages(h, copy, answer, authorized)));
+              await compareCard(answer.card, current.scope, () => fresh(current), selectedExtras);
             } catch (_error) {
               if (fresh(current)) current.status.textContent = copy(
                 "Card unavailable for comparison.", "Karte für den Vergleich nicht verfügbar.");

@@ -27,15 +27,18 @@ All values live only in the local store tables ``tam_price_snapshot``, ``tam_pri
 ``tam_cardmarket_price`` (never committed, never in ``scryfall_card``); a card without a value is
 "unbekannt", never 0. The purchase-list route still reads :func:`purchase_guide_values`;
 :func:`selected_guide_value` is a connection-bound projection for an authorized selected card,
-not a source of authorization.
+not a source of authorization. An explicitly opened, confirmed non-owned Finder card
+may show a dated imported Cardmarket trend or one local Scryfall estimate, never a quote.
 """
 
 from __future__ import annotations
 
 import csv
 import json
+import os
 import re
 import sqlite3
+import stat
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from datetime import date as calendar_date
@@ -43,9 +46,9 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Literal, NamedTuple, TypedDict
 
-from . import catalog, tam_cardmarket
+from . import catalog, tam_cardmarket, tam_finder_price_snapshot
 from .decks import branch_head
-from .store import StudioStore, _repository_root, now_utc
+from .store import StudioStore, _repository_root, now_utc, studio_data_dir
 from .tam_cardmarket import Filters
 from .tam_import import TAM_COMMANDER_NAME
 
@@ -72,6 +75,7 @@ GUIDE_NOTICE = (
 STALE_DAYS = 14
 MAX_ENTRY_CENTS = 99_999_999
 MAX_CARD_IDS = 250
+_FINDER_SNAPSHOT = "tam-finder-preise.json"
 _EUR = re.compile(r"\d{1,6}(?:\.\d{1,2})?", re.ASCII)
 _ISO_DATE = re.compile(r"20\d{2}-\d{2}-\d{2}", re.ASCII)
 # Printings whose value is no guide for a playable copy (Scryfall card fields ``oversized``,
@@ -678,6 +682,15 @@ class SelectedGuideValue(TypedDict):
     finish: Literal["nonfoil", "foil"] | None
 
 
+class SelectedFinderEstimate(TypedDict):
+    eur_cents: int
+    currency: Literal["EUR"]
+    source: Literal["scryfall_finder_estimate"]
+    as_of: str
+    basis: Literal["estimate"]
+    finish: Literal["nonfoil", "foil_fallback"]
+
+
 def _guide_row(db: sqlite3.Connection, oracle_id: str) -> _GuideRow | None:
     row = db.execute(
         "SELECT low_cents, low_finish, low_set_code, low_collector_number, trend_cents "
@@ -736,6 +749,20 @@ def _verified_guide_day(snapshot: _GuideSnapshotRow, today: calendar_date) -> st
     return raw_day if 0 <= age <= STALE_DAYS else None
 
 
+def _authorized_selection(
+    db: sqlite3.Connection,
+    oracle_id: str,
+    authorized_oracle_id: str | None,
+    ownership: Literal["owned", "not_owned", "unknown"],
+) -> bool:
+    return (
+        ownership == "not_owned"
+        and catalog._canonical_uuid(oracle_id)
+        and authorized_oracle_id == oracle_id
+        and db.in_transaction
+    )
+
+
 def selected_guide_value(
     db: sqlite3.Connection,
     oracle_id: str,
@@ -743,6 +770,7 @@ def selected_guide_value(
     authorized_oracle_id: str | None,
     ownership: Literal["owned", "not_owned", "unknown"],
     today: calendar_date | None = None,
+    trend_only: bool = False,
 ) -> SelectedGuideValue | None:
     """One local guide value, or unknown; never a purchase-list or deck mutation.
 
@@ -750,24 +778,21 @@ def selected_guide_value(
     TAM variant, and compute ownership in this same read transaction. No value
     is read without positive non-ownership and the matching canonical identity.
     """
-    if (
-        ownership != "not_owned"
-        or not catalog._canonical_uuid(oracle_id)
-        or authorized_oracle_id != oracle_id
-        or not db.in_transaction
-    ):
+    if not _authorized_selection(db, oracle_id, authorized_oracle_id, ownership):
         return None
     try:
         snapshot = _guide_snapshot_row(db)
         if snapshot is None or (as_of := _verified_guide_day(snapshot, _today(today))) is None:
             return None
+        if trend_only and snapshot.date_basis != "createdAt":
+            return None  # The Finder trend needs a source-dated file, not just an entered date.
         guide = _guide_row(db, oracle_id)
     except sqlite3.Error:
         # The optional guide may be absent in an older read-only store.
         return None
     if guide is None:
         return None
-    if guide.low is None:
+    if trend_only or guide.low is None:
         cents: object = guide.trend
         basis: Literal["low", "trend"] = "trend"
         finish: Literal["nonfoil", "foil"] | None = None
@@ -786,6 +811,90 @@ def selected_guide_value(
         "as_of": as_of,
         "basis": basis,
         "finish": finish,
+    }
+
+
+def _file_identity(info: os.stat_result) -> tuple[int, int, int, int, int]:
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _local_finder_snapshot(directory: str | Path | None) -> bytes | None:
+    """Read only the explicit fixed-price file under the normal private Studio folder."""
+    try:
+        folder = (
+            Path(directory).resolve(strict=True) if directory is not None else studio_data_dir()
+        )
+        if folder.is_relative_to(_repository_root()):
+            return None
+        path = folder / _FINDER_SNAPSHOT
+        before = path.stat(follow_symlinks=False)
+        if not stat.S_ISREG(before.st_mode) or before.st_size > tam_finder_price_snapshot.MAX_BYTES:
+            return None
+        flags = os.O_RDONLY
+        for optional in ("O_BINARY", "O_NOFOLLOW", "O_NONBLOCK"):
+            flags |= getattr(os, optional, 0)
+        with os.fdopen(os.open(path, flags), "rb") as source:
+            opened = os.fstat(source.fileno())
+            if not stat.S_ISREG(opened.st_mode) or _file_identity(opened) != _file_identity(before):
+                return None
+            raw = source.read(tam_finder_price_snapshot.MAX_BYTES + 1)
+            read = os.fstat(source.fileno())
+        current = path.stat(follow_symlinks=False)
+        if (
+            not stat.S_ISREG(current.st_mode)
+            or len(raw) != before.st_size
+            or len(raw) > tam_finder_price_snapshot.MAX_BYTES
+            or _file_identity(read) != _file_identity(before)
+            or _file_identity(current) != _file_identity(before)
+        ):
+            return None
+        return raw
+    except (OSError, RuntimeError, ValueError):
+        return None  # Optional local source; never echo a private path or value.
+
+
+def selected_finder_price(
+    db: sqlite3.Connection,
+    oracle_id: str,
+    *,
+    authorized_oracle_id: str | None,
+    ownership: Literal["owned", "not_owned", "unknown"],
+    directory: str | Path | None,
+    now: datetime | None = None,
+) -> SelectedGuideValue | SelectedFinderEstimate | None:
+    """One explicit, loopback-only Finder view; the caller checks the HTTP peer and card scope."""
+    if not _authorized_selection(db, oracle_id, authorized_oracle_id, ownership):
+        return None
+    instant = now if now is not None else datetime.now(UTC)
+    first_party = selected_guide_value(
+        db,
+        oracle_id,
+        authorized_oracle_id=authorized_oracle_id,
+        ownership=ownership,
+        today=instant.date(),
+        trend_only=True,
+    )
+    if first_party is not None:
+        return first_party
+    raw = _local_finder_snapshot(directory)
+    if raw is None:
+        return None
+    try:
+        snapshot = tam_finder_price_snapshot.parse_finder_price_snapshot(
+            raw, eligible_oracle_ids={oracle_id}
+        )
+        estimate = snapshot.estimate(oracle_id, now=instant)
+    except ValueError:
+        return None
+    if estimate is None:
+        return None
+    return {
+        "eur_cents": estimate.eur_cents,
+        "currency": "EUR",
+        "source": "scryfall_finder_estimate",
+        "as_of": snapshot.as_of.date().isoformat(),
+        "basis": "estimate",
+        "finish": estimate.finish,
     }
 
 
