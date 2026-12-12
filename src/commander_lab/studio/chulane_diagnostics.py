@@ -552,6 +552,12 @@ def _assess_row(
         quantity = int(str(slot["quantity"]))
         text = _slot_text(slot) if slot.get("resolved") else None
         match = mechanism.pattern.search(text) if text else None
+        if match and mechanism.id == "draw_repeatable" and text:
+            # A single draw phrase governed by a once-per-turn cap is capped
+            # draw only, never also repeatable draw (separate rows).
+            capped = next(m for m in MECHANISMS if m.id == "draw_once_per_turn")
+            if capped.pattern.search(text) and len(mechanism.pattern.findall(text)) == 1:
+                match = None
         if match:
             status = "positive"
             positive += quantity
@@ -642,7 +648,7 @@ class Protection:
     effect: str
     object_en: str
     object_de: str
-    timing: str  # static | activated | triggered | instant
+    timing: str  # as_printed | activated | triggered | instant
     pattern: re.Pattern[str]
     covers_en: str
     covers_de: str
@@ -679,7 +685,7 @@ PROTECTION: tuple[Protection, ...] = (
         "hexproof",
         "creatures/permanents you control",
         "Kreaturen/Permanents unter deiner Kontrolle",
-        "static",
+        "as_printed",
         r"\b(?:creatures?|permanents?) you control (?:have|gain) hexproof\b"
         r"|\bhexproof\b",
         "Targeted removal and targeted bounce/exile by opponents",
@@ -693,7 +699,7 @@ PROTECTION: tuple[Protection, ...] = (
         "indestructible",
         "creatures/permanents you control",
         "Kreaturen/Permanents unter deiner Kontrolle",
-        "static",
+        "as_printed",
         r"\b(?:creatures?|permanents?) you control (?:have|gain) indestructible\b"
         r"|\bindestructible\b",
         "Destroy effects and lethal damage, including destroy-based wipes",
@@ -858,14 +864,26 @@ def _mana(
     profile = land_advisor.deck_profile(rows)
     basis = castability.LandBasis(rows)
     library = basis.lands + basis.nonland
+    # A resolved card without a type line is unknown_type (PR1 semantics):
+    # neither land nor nonland, so land counts and exact figures are unknown.
+    unknown_type = sum(
+        int(str(slot["quantity"]))
+        for slot in resolved
+        if slot["zone"] == "main" and not str(slot.get("type_line") or "").strip()
+    )
+    exact_known = complete and unknown_type == 0
     numbers: list[dict[str, object]] = []
     note = (
-        [] if complete else ["Coverage incomplete: dependent totals are unknown (null), never 0."]
+        []
+        if exact_known
+        else ["Coverage incomplete or unknown type: dependent totals are unknown (null), never 0."]
     )
     land_drops: list[dict[str, object]] = []
     for turn in range(1, 6):
         draws = 7 + turn
-        exact = castability.at_least_lands(library, basis.lands, draws, turn) if complete else None
+        exact = (
+            castability.at_least_lands(library, basis.lands, draws, turn) if exact_known else None
+        )
         value = None if exact is None else round(float(exact), 4)
         land_drops.append(
             {"turn": turn, "draws": draws, "minimum_lands": turn, "p_at_least": value}
@@ -885,7 +903,7 @@ def _mana(
     for label, need in _REQUIREMENTS:
         cells: list[dict[str, object]] = []
         for turn in range(1, 6):
-            if complete:
+            if exact_known:
                 result = castability.colour_probability(
                     basis.land_groups, basis.nonland, need, turn
                 )
@@ -923,6 +941,8 @@ def _mana(
             continue
         quantity = int(str(slot["quantity"]))
         type_line = str(slot.get("type_line") or "")
+        if not type_line.strip():
+            continue  # unknown_type: neither land nor nonland curve entry
         if "Land" in type_line.split(" // ")[0]:
             lands_main += quantity
             continue
@@ -940,7 +960,7 @@ def _mana(
             "colours": profile["colours"],
             "commander_pips": profile["commander_pips"],
         }
-        if complete
+        if exact_known
         else {
             "lands": None,
             "nonland": None,
@@ -951,7 +971,8 @@ def _mana(
         }
     )
     mana = {
-        "complete": complete,
+        "complete": exact_known,
+        "unknown_type": unknown_type,
         **dependent,
         "lands_unknown_colours": profile["lands_unknown_colours"],
         "lands_search": profile["lands_search"],
@@ -960,6 +981,7 @@ def _mana(
         "curve": {
             "known": curve_known,
             "unknown": curve_unknown,
+            "unknown_type": unknown_type,
             "lands": lands_main,
             "note_en": "Known mana values of resolved nonland main-deck cards; "
             "unknown stays separate, never bucket 0.",
@@ -1155,7 +1177,8 @@ _FINITE_FINISHERS: tuple[dict[str, object], ...] = (
 def project(snapshot: Mapping[str, object]) -> dict[str, object]:
     """Pure projection of one resolved snapshot. Coverage always comes first."""
     coverage = snapshot["coverage"]
-    assert isinstance(coverage, Mapping)
+    if not isinstance(coverage, Mapping):
+        raise ValueError("snapshot coverage is required")
     complete = coverage.get("complete") is True
     slots = [slot for slot in _sequence(snapshot["slots"]) if isinstance(slot, Mapping)]
     resolved = [slot for slot in slots if slot.get("resolved")]

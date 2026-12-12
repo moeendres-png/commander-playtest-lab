@@ -17,7 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from commander_lab.studio import castability, chulane_diagnostics as diag, number_contract
+from commander_lab.studio import castability, number_contract
+from commander_lab.studio import chulane_diagnostics as diag
 from commander_lab.studio.decks import RevisionCard, deck_hash
 from commander_lab.studio.store import SCHEMA_VERSION
 
@@ -76,42 +77,157 @@ FROM card c LEFT JOIN scryfall_card s ON s.oracle_id = c.oracle_id;
 
 # card_id, name, identity, cost, mv, type, text, basic, produced
 _CARDS = [
-    ("cmd", CHULANE, "GWU", "{2}{G}{W}{U}", 5, "Legendary Creature — Human Druid",
-     "Whenever you cast a creature spell, draw a card. Then you may put a land card "
-     "from your hand onto the battlefield.", 0, ""),
+    (
+        "cmd",
+        CHULANE,
+        "GWU",
+        "{2}{G}{W}{U}",
+        5,
+        "Legendary Creature — Human Druid",
+        "Whenever you cast a creature spell, draw a card. Then you may put a land card "
+        "from your hand onto the battlefield.",
+        0,
+        "",
+    ),
     ("forest", "Fixture Forest", "G", "", 0, "Basic Land — Forest", "", 1, "G"),
     ("island", "Fixture Island", "U", "", 0, "Basic Land — Island", "", 1, "U"),
     ("plains", "Fixture Plains", "W", "", 0, "Basic Land — Plains", "", 1, "W"),
-    ("etb", "Fixture Whisperer", "G", "{3}{G}", 4, "Creature — Elf Druid",
-     "Whenever another nontoken creature you control enters, draw a card.", 0, ""),
-    ("blink", "Fixture Flicker", "W", "{1}{W}", 2, "Instant",
-     "Exile target creature you control, then return it to the battlefield.", 0, ""),
-    ("landfall", "Fixture Landfaller", "G", "{2}{G}", 3, "Creature — Elemental",
-     "Landfall — Whenever a land you control enters, you gain 2 life.", 0, ""),
-    ("ramp_hand", "Fixture Survey", "G", "{1}{G}", 2, "Sorcery",
-     "Search your library for a basic land card, put it into your hand, then shuffle.",
-     0, ""),
-    ("ramp_bf", "Fixture Growth", "G", "{1}{G}", 2, "Sorcery",
-     "Search your library for a basic land card, put it onto the battlefield tapped, "
-     "then shuffle.", 0, ""),
-    ("hexproof", "Fixture Veil", "W", "{1}{W}", 2, "Enchantment",
-     "Creatures you control have hexproof.", 0, ""),
-    ("indestructible", "Fixture Aegis", "W", "{2}{W}", 3, "Enchantment",
-     "Creatures you control have indestructible.", 0, ""),
-    ("capped", "Fixture Archivist", "U", "{2}{U}", 3, "Creature — Wizard",
-     "Whenever you cast a creature spell, draw a card. This ability triggers only "
-     "once each turn.", 0, ""),
-    ("bounce", "Fixture Recall", "U", "{U}", 1, "Instant",
-     "Return target creature you control to its owner's hand.", 0, ""),
-    ("recursion", "Fixture Regrowth", "G", "{1}{G}", 2, "Sorcery",
-     "Return target card from your graveyard to your hand.", 0, ""),
-    ("untap", "Fixture Untap", "U", "{1}{U}", 2, "Instant",
-     "Untap target permanent.", 0, ""),
-    ("token", "Fixture Sower", "G", "{2}{G}", 3, "Creature — Druid",
-     "When this creature enters, create a 1/1 green Saproling creature token.", 0, ""),
+    (
+        "etb",
+        "Fixture Whisperer",
+        "G",
+        "{3}{G}",
+        4,
+        "Creature — Elf Druid",
+        "Whenever another nontoken creature you control enters, draw a card.",
+        0,
+        "",
+    ),
+    (
+        "blink",
+        "Fixture Flicker",
+        "W",
+        "{1}{W}",
+        2,
+        "Instant",
+        "Exile target creature you control, then return it to the battlefield.",
+        0,
+        "",
+    ),
+    (
+        "landfall",
+        "Fixture Landfaller",
+        "G",
+        "{2}{G}",
+        3,
+        "Creature — Elemental",
+        "Landfall — Whenever a land you control enters, you gain 2 life.",
+        0,
+        "",
+    ),
+    (
+        "ramp_hand",
+        "Fixture Survey",
+        "G",
+        "{1}{G}",
+        2,
+        "Sorcery",
+        "Search your library for a basic land card, put it into your hand, then shuffle.",
+        0,
+        "",
+    ),
+    (
+        "ramp_bf",
+        "Fixture Growth",
+        "G",
+        "{1}{G}",
+        2,
+        "Sorcery",
+        "Search your library for a basic land card, put it onto the battlefield tapped, "
+        "then shuffle.",
+        0,
+        "",
+    ),
+    (
+        "hexproof",
+        "Fixture Veil",
+        "W",
+        "{1}{W}",
+        2,
+        "Enchantment",
+        "Creatures you control have hexproof.",
+        0,
+        "",
+    ),
+    (
+        "indestructible",
+        "Fixture Aegis",
+        "W",
+        "{2}{W}",
+        3,
+        "Enchantment",
+        "Creatures you control have indestructible.",
+        0,
+        "",
+    ),
+    (
+        "capped",
+        "Fixture Archivist",
+        "U",
+        "{2}{U}",
+        3,
+        "Creature — Wizard",
+        "Whenever you cast a creature spell, draw a card. This ability triggers only "
+        "once each turn.",
+        0,
+        "",
+    ),
+    (
+        "bounce",
+        "Fixture Recall",
+        "U",
+        "{U}",
+        1,
+        "Instant",
+        "Return target creature you control to its owner's hand.",
+        0,
+        "",
+    ),
+    (
+        "recursion",
+        "Fixture Regrowth",
+        "G",
+        "{1}{G}",
+        2,
+        "Sorcery",
+        "Return target card from your graveyard to your hand.",
+        0,
+        "",
+    ),
+    ("untap", "Fixture Untap", "U", "{1}{U}", 2, "Instant", "Untap target permanent.", 0, ""),
+    (
+        "token",
+        "Fixture Sower",
+        "G",
+        "{2}{G}",
+        3,
+        "Creature — Druid",
+        "When this creature enters, create a 1/1 green Saproling creature token.",
+        0,
+        "",
+    ),
     ("filler", "Fixture Bear", "G", "{1}{G}", 2, "Creature — Bear", "", 0, ""),
-    ("other_cmd", "Fixture Other Commander", "G", "{2}{G}", 3,
-     "Legendary Creature — Elf", "Whenever you cast a creature spell, draw a card.", 0, ""),
+    (
+        "other_cmd",
+        "Fixture Other Commander",
+        "G",
+        "{2}{G}",
+        3,
+        "Legendary Creature — Elf",
+        "Whenever you cast a creature spell, draw a card.",
+        0,
+        "",
+    ),
 ]
 
 
@@ -168,10 +284,7 @@ def _make_store(tmp_path: Path, *, extra_unresolved: bool = False) -> Path:
         [(card_id, zone, qty) for zone, card_id, qty in entries],
     )
     db.execute("INSERT INTO deck_branch VALUES ('deck1', 'main', 'rev1')")
-    draft = [
-        {"card_id": card_id, "zone": zone, "quantity": qty}
-        for zone, card_id, qty in entries
-    ]
+    draft = [{"card_id": card_id, "zone": zone, "quantity": qty} for zone, card_id, qty in entries]
     db.execute(
         "INSERT INTO deck_draft VALUES ('deck1', 'main', ?, 'rev1', 'stamp-1')",
         (json.dumps(draft),),
@@ -183,7 +296,10 @@ def _make_store(tmp_path: Path, *, extra_unresolved: bool = False) -> Path:
 
 def _revision(**overrides: object) -> diag.ScopeRequest:
     fields: dict[str, object] = {
-        "kind": "revision", "deck_id": "deck1", "branch": "main", "revision_id": "rev1",
+        "kind": "revision",
+        "deck_id": "deck1",
+        "branch": "main",
+        "revision_id": "rev1",
     }
     fields.update(overrides)
     return diag.ScopeRequest(**fields)  # type: ignore[arg-type]
@@ -200,8 +316,12 @@ def test_coverage_first_and_complete_payload(tmp_path: Path) -> None:
     assert coverage["unresolved_copies"] == 0
     assert coverage["complete"] is True
     assert payload["scope"] == {
-        "kind": "revision", "deck_id": "deck1", "branch": "main",
-        "revision_id": "rev1", "draft_stamp": None, "expected_hash": None,
+        "kind": "revision",
+        "deck_id": "deck1",
+        "branch": "main",
+        "revision_id": "rev1",
+        "draft_stamp": None,
+        "expected_hash": None,
     }
     assert payload["mana"]["lands"] == 38
     assert [entry["opponents"] for entry in payload["table_sizes"]] == [5, 6, 7]
@@ -213,8 +333,11 @@ def test_unresolved_slot_kept_and_dependent_totals_null(tmp_path: Path) -> None:
     folder = _make_store(tmp_path, extra_unresolved=True)
     payload = diag.diagnose(folder, _revision())
     coverage = payload["coverage"]
-    assert (coverage["total_copies"], coverage["resolved_copies"],
-            coverage["unresolved_copies"]) == (101, 100, 1)
+    assert (
+        coverage["total_copies"],
+        coverage["resolved_copies"],
+        coverage["unresolved_copies"],
+    ) == (101, 100, 1)
     assert coverage["complete"] is False
     assert coverage["unresolved_slots"] == [
         {"card_id": "missing-card", "zone": "main", "quantity": 1}
@@ -240,16 +363,24 @@ def test_stale_hash_draft_and_unknown_scope(tmp_path: Path) -> None:
         diag.resolve_snapshot(folder, _revision(deck_id="nope"))
     assert refused.value.code == "unknown_scope"
     draft = diag.ScopeRequest(
-        kind="draft", deck_id="deck1", branch="main",
-        revision_id="rev1", draft_stamp="stamp-1",
+        kind="draft",
+        deck_id="deck1",
+        branch="main",
+        revision_id="rev1",
+        draft_stamp="stamp-1",
     )
     snapshot = diag.resolve_snapshot(folder, draft)
     assert snapshot["coverage"]["total_copies"] == 100
     with pytest.raises(diag.DiagnosticsRefused) as refused:
         diag.resolve_snapshot(
             folder,
-            diag.ScopeRequest(kind="draft", deck_id="deck1", branch="main",
-                              revision_id="rev1", draft_stamp="stamp-old"),
+            diag.ScopeRequest(
+                kind="draft",
+                deck_id="deck1",
+                branch="main",
+                revision_id="rev1",
+                draft_stamp="stamp-old",
+            ),
         )
     assert refused.value.code == "stale_scope"
     with pytest.raises(diag.DiagnosticsRefused) as refused:
@@ -260,9 +391,7 @@ def test_stale_hash_draft_and_unknown_scope(tmp_path: Path) -> None:
 def test_commander_mismatch(tmp_path: Path) -> None:
     folder = _make_store(tmp_path)
     db = sqlite3.connect(folder / "studio.sqlite3")
-    db.execute(
-        "UPDATE deck_revision_card SET card_id = 'other_cmd' WHERE zone = 'commander'"
-    )
+    db.execute("UPDATE deck_revision_card SET card_id = 'other_cmd' WHERE zone = 'commander'")
     db.commit()
     db.close()
     with pytest.raises(diag.DiagnosticsRefused) as refused:
@@ -280,8 +409,20 @@ def test_read_only_database_unchanged(tmp_path: Path) -> None:
 
 
 _FORBIDDEN = {
-    "score", "rating", "ratings", "usage", "inclusion", "price", "prices",
-    "simulation", "simulated", "win_rate", "tier", "rank", "swap", "suggestion",
+    "score",
+    "rating",
+    "ratings",
+    "usage",
+    "inclusion",
+    "price",
+    "prices",
+    "simulation",
+    "simulated",
+    "win_rate",
+    "tier",
+    "rank",
+    "swap",
+    "suggestion",
 }
 
 
@@ -310,10 +451,27 @@ def test_isolation_from_rating_usage_simulation(tmp_path: Path) -> None:
     assert before == after
     assert not (_keys(after) & _FORBIDDEN)
     assert set(after) <= {
-        "schema", "coverage", "scope", "deck_hash", "fact_fingerprint",
-        "roles_fingerprint", "registry", "integrity", "mana", "numbers", "engine",
-        "protection", "recovery", "table_sizes", "finite_finishers", "hints",
-        "hints_note_en", "hints_note_de", "method_en", "method_de", "compare",
+        "schema",
+        "coverage",
+        "scope",
+        "deck_hash",
+        "fact_fingerprint",
+        "roles_fingerprint",
+        "registry",
+        "integrity",
+        "mana",
+        "numbers",
+        "engine",
+        "protection",
+        "recovery",
+        "table_sizes",
+        "finite_finishers",
+        "hints",
+        "hints_note_en",
+        "hints_note_de",
+        "method_en",
+        "method_de",
+        "compare",
     }
 
 
@@ -323,14 +481,14 @@ def test_mana_brute_force_small() -> None:
     for draws, minimum in [(7, 3), (8, 4), (9, 2)]:
         hands = list(itertools.combinations(range(12), draws))
         hits = sum(
-            1 for hand in hands
-            if sum(1 for index in hand if library[index] == "L") >= minimum
+            1 for hand in hands if sum(1 for index in hand if library[index] == "L") >= minimum
         )
         exact = castability.at_least_lands(12, 5, draws, minimum)
         assert exact == Fraction(hits, len(hands))
         assert exact == Fraction(
-            sum(comb(5, held) * comb(7, draws - held)
-                for held in range(minimum, min(5, draws) + 1)),
+            sum(
+                comb(5, held) * comb(7, draws - held) for held in range(minimum, min(5, draws) + 1)
+            ),
             comb(12, draws),
         )
     # colour_probability against enumeration: groups G x3, U x2, colourless x1,
@@ -346,7 +504,9 @@ def test_mana_brute_force_small() -> None:
                 with_both += 1
     result = castability.colour_probability(
         [(frozenset("G"), 3), (frozenset("U"), 2), (frozenset(), 1)],
-        6, {"G": 1, "U": 1}, 3,
+        6,
+        {"G": 1, "U": 1},
+        3,
     )
     assert result["p_colours_given_lands"] == round(with_both / with_lands, 4)
     assert result["p_on_curve"] == round(with_both / len(hands), 4)
@@ -356,10 +516,7 @@ def test_mechanism_negative_examples(tmp_path: Path) -> None:
     folder = _make_store(tmp_path)
     payload = diag.diagnose(folder, _revision())
     rows = {row["id"]: row for row in payload["engine"]}
-    positive = {
-        row_id: {card["card_id"] for card in row["cards"]}
-        for row_id, row in rows.items()
-    }
+    positive = {row_id: {card["card_id"] for card in row["cards"]} for row_id, row in rows.items()}
     # ETB draw is not a cast trigger; blink is not a cast trigger either.
     assert "etb" not in positive["creature_cast_trigger"]
     assert "etb" in positive["creature_etb_draw"]
@@ -375,6 +532,7 @@ def test_mechanism_negative_examples(tmp_path: Path) -> None:
     assert "ramp_bf" not in positive["ramp_to_hand"]
     # Once-per-turn draw stays separate from repeatable draw rows' timing note.
     assert "capped" in positive["draw_once_per_turn"]
+    assert "capped" not in positive["draw_repeatable"]
     assert rows["draw_once_per_turn"]["timing_en"] != rows["draw_repeatable"]["timing_en"]
     # Tri-state: assessed copies cover the main deck, positives carry digests.
     for row in rows.values():
@@ -398,7 +556,10 @@ def test_protection_matrix_non_equivalences(tmp_path: Path) -> None:
     assert "sacrifice" in cells["indestructible"]["not_en"]
     for cell in cells.values():
         assert cell["object_en"] and cell["timing"] in {
-            "static", "activated", "triggered", "instant",
+            "as_printed",
+            "activated",
+            "triggered",
+            "instant",
         }
 
 
@@ -411,7 +572,11 @@ def test_number_contract_exact(tmp_path: Path) -> None:
         assert number["klasse"] == number_contract.EXAKT
     land_drops = payload["mana"]["land_drops"]
     assert [(cell["turn"], cell["draws"]) for cell in land_drops] == [
-        (1, 8), (2, 9), (3, 10), (4, 11), (5, 12),
+        (1, 8),
+        (2, 9),
+        (3, 10),
+        (4, 11),
+        (5, 12),
     ]
 
 
@@ -423,8 +588,7 @@ def test_compare_identical_and_delta(tmp_path: Path) -> None:
     # B: one Forest becomes an Island (still complete, different hash).
     db = sqlite3.connect(folder / "studio.sqlite3")
     entries = [
-        (zone, card_id, qty - 1 if card_id == "forest" else qty + 1
-         if card_id == "island" else qty)
+        (zone, card_id, qty - 1 if card_id == "forest" else qty + 1 if card_id == "island" else qty)
         for zone, card_id, qty in _deck_entries()
     ]
     digest = deck_hash(RevisionCard(card_id, qty, zone) for zone, card_id, qty in entries)
@@ -444,7 +608,8 @@ def test_compare_identical_and_delta(tmp_path: Path) -> None:
     result = diag.compare(snapshot, other)
     assert result["identical"] is False
     assert {delta["card_id"]: delta["delta"] for delta in result["slot_deltas"]} == {
-        "forest": -1, "island": 1,
+        "forest": -1,
+        "island": 1,
     }
     assert result["manabase_delta"]["lands"] == 0
     assert result["manabase_delta"]["land_sources"] == {"G": -1, "W": 0, "U": 1}
@@ -466,7 +631,9 @@ def test_route_scope_echo_and_errors(tmp_path: Path) -> None:
     client = TestClient(create_app(folder))
     headers = {"x-studio": "1", "host": "127.0.0.1"}
     body = {
-        "kind": "revision", "deck_id": "deck1", "branch": "main",
+        "kind": "revision",
+        "deck_id": "deck1",
+        "branch": "main",
         "revision_id": "rev1",
     }
     response = client.post("/api/chulane-diagnostics", json=body, headers=headers)
@@ -476,25 +643,50 @@ def test_route_scope_echo_and_errors(tmp_path: Path) -> None:
     assert payload["scope"]["revision_id"] == "rev1"
     stale = client.post(
         "/api/chulane-diagnostics",
-        json={**body, "expected_hash": "0" * 64}, headers=headers,
+        json={**body, "expected_hash": "0" * 64},
+        headers=headers,
     )
     assert stale.status_code == 409
     unknown = client.post(
         "/api/chulane-diagnostics",
-        json={**body, "deck_id": "nope"}, headers=headers,
+        json={**body, "deck_id": "nope"},
+        headers=headers,
     )
     assert unknown.status_code == 404
     extra = client.post(
         "/api/chulane-diagnostics",
-        json={**body, "surprise": True}, headers=headers,
+        json={**body, "surprise": True},
+        headers=headers,
     )
     assert extra.status_code == 422
     draft = client.post(
         "/api/chulane-diagnostics",
         json={
-            "kind": "draft", "deck_id": "deck1", "branch": "main",
-            "revision_id": "rev1", "draft_stamp": "stamp-old",
+            "kind": "draft",
+            "deck_id": "deck1",
+            "branch": "main",
+            "revision_id": "rev1",
+            "draft_stamp": "stamp-old",
         },
         headers=headers,
     )
     assert draft.status_code == 409
+
+
+def test_unknown_type_is_neither_land_nor_nonland(tmp_path: Path) -> None:
+    # PR1 unknown semantics: a resolved card without a type line must not be
+    # counted as a nonland in the curve, and exact land figures are unknown.
+    folder = _make_store(tmp_path)
+    db = sqlite3.connect(folder / "studio.sqlite3")
+    db.execute("UPDATE card SET type_line = '' WHERE card_id = 'filler'")
+    db.execute("UPDATE scryfall_card SET type_line = '' WHERE oracle_id = 'oracle-filler'")
+    db.commit()
+    db.close()
+    payload = diag.diagnose(folder, _revision())
+    mana = payload["mana"]
+    assert mana["unknown_type"] > 0
+    assert mana["complete"] is False
+    assert mana["lands"] is None and mana["nonland"] is None
+    assert mana["curve"]["unknown_type"] == mana["unknown_type"]
+    assert sum(mana["curve"]["known"].values()) + mana["curve"]["unknown"] < 62
+    assert all(cell["p_at_least"] is None for cell in mana["land_drops"])
