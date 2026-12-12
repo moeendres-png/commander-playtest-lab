@@ -25,6 +25,8 @@ Counting rules (every one of them is shown on the page):
   direct count. ``lands_search`` and ``lands_search_unknown`` give the counts, the latter for
   lands whose search ability cannot be read (unknown, never zero). The comparison groups count
   direct sources only, so deck and group are compared on the same rule.
+* A card without a type line is ``unknown_type``: neither land nor nonland, and its cost
+  symbols and produced mana are not counted as deck pips or sources (unknown, never zero).
 * The commander's own cost is ``commander_pips`` and is not part of the deck's pips.
 * Groups of fewer than 30 decks are flagged.
 """
@@ -141,6 +143,7 @@ def deck_profile(rows: Iterable[_Row]) -> dict[str, object]:
     other_sources: Counter[str] = Counter()
     modal_sources: Counter[str] = Counter()
     lands = nonland = modal_backs = unknown_lands = colourless_pips = colourless_lands = 0
+    unknown_type = 0
     no_mana_lands = 0
     search_sources: Counter[str] = Counter()
     search_lands = search_unknown = 0
@@ -163,6 +166,12 @@ def deck_profile(rows: Iterable[_Row]) -> dict[str, object]:
         front_type = _front(type_line)
         if _text(row, "zone") == "commander":
             commander_pips.update(_pips(row)[0])
+            continue
+        if not type_line.strip():
+            # Missing type line is unknown, never a nonland (#2310): neither
+            # its cost symbols nor its produced mana are counted as deck
+            # pips/sources; it is reported separately as unknown_type.
+            unknown_type += quantity
             continue
         if "Land" in front_type:
             lands += quantity
@@ -199,6 +208,7 @@ def deck_profile(rows: Iterable[_Row]) -> dict[str, object]:
         "schema": SCHEMA,
         "lands": lands,
         "nonland": nonland,
+        "unknown_type": unknown_type,
         "identity": [c for c in COLOURS if c in identity],
         "total_pips": total,
         "colourless_pips": colourless_pips,
