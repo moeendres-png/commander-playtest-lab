@@ -18,3 +18,9 @@ Collected and validated for #2248 / #2254. Cohorts are never pooled; unknown is 
 - `tam_archidekt_decks_{1..10}.json` — Archidekt public decks captured 2026-12-11: 155 decks in detail, 139 valid and unique (exactly 100, singleton/banned/not-legal clean), author-declared bracket B1 1, B2 18, B3 61, B4 24, B5 3, none 32 (valid unique); Chandra, Torch of Defiance 77/139; 0 internal duplicates, 1 exact duplicate against the EDHREC capture. Selection bias and coverage loss (511 metadata decks seen, search count capped at 1000) are recorded in the files.
 - `tam_playgroup_decks.json` — Playgroup capture 2026-12-11: 7 decks, 0 complete in text retrieval (56–97/100), bracket B3 snippet-backed for 3, null for 4 including the two game-record references. Completion needs a live-browser pass.
 - `tam_other_sources.json` — 1 additional complete list (Proxy Scriptorium B3, related to the Nerd Leagues B3 build) and 23 rejected source groups with reasons (DeckCheck, MTGGoldfish, TableCommander, EDH.Wiki averages, etc. without complete attributable lists).
+
+## Privacy
+
+Author/creator identities in these datasets are stable pseudonyms
+(`author-NNN`); e-mail addresses and profile handles are removed.
+Pseudonyms preserve distinct-author counting without identifying people.
