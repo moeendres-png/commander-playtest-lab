@@ -3158,7 +3158,13 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             raise HTTPException(403, "missing request marker")
         try:
             return tam_finder_evidence.read(
-                data_folder, deck_id, branch, revision_id, draft_stamp, oracle_id
+                data_folder,
+                deck_id,
+                branch,
+                revision_id,
+                draft_stamp,
+                oracle_id,
+                project=tam_discovery.project_evidence,
             )
         except tam_finder_evidence.ScopeError as error:
             raise HTTPException(

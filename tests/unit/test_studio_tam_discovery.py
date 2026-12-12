@@ -752,6 +752,79 @@ def test_evidence_first_order_is_global_before_pagination(db, monkeypatch):
     assert len(limited["rows"]) == 3
 
 
+def test_detail_displays_exact_registered_bracket_evidence_once(db):
+    chandra = _card(db, 2, "Chandra, Torch of Defiance", "Planeswalker", "+1: Add {R}{R}.")
+    tomik = _card(db, 3, "Tomik, Orzhov Lawmage", "Creature", "Flying.")
+    for bracket, name, oid, n, total in (
+        (4, "Chandra, Torch of Defiance", chandra, 109, 209),
+        (3, "Tomik, Orzhov Lawmage", tomik, 272, 763),
+    ):
+        cohort = f"tam:edhrec_bracket:{bracket}"
+        spec = projection._EDHREC_SOURCES[bracket]
+        source = seed_order_source(db, spec)
+        db.execute(
+            "INSERT INTO commander_binding VALUES ('observation_cohort', ?, ?, 'synthetic')",
+            (cohort, TAM_COMMANDER_NAME),
+        )
+        db.execute(
+            "INSERT INTO observation(card_name, metric, cohort, numerator, denominator, "
+            "data_class, snapshot, source_id, oracle_id) VALUES (?, 'inclusion_pct', ?, ?, ?, ?, ?, ?, ?)",
+            (name, cohort, n, total, OBSERVED_THEME_DATA_CLASS, spec.day, source, oid),
+        )
+    before = db.total_changes
+    for oid, bracket, n, total in ((chandra, 4, 109, 209), (tomik, 3, 272, 763)):
+        detail = _query(db, SCOPE, oracle_id=oid)
+        assert any(
+            row["source"] == "edhrec"
+            and row["bracket"] == bracket
+            and row["n"] == n
+            and row["total"] == total
+            for row in detail["evidence"]["cohorts"]
+        )
+        assert not any(
+            row["cohort"]
+            in {
+                f"tam:{source}_bracket:{b}" for source in ("edhrec", "archidekt") for b in (3, 4, 5)
+            }
+            for row in detail["inclusion"]
+        )
+    assert db.total_changes == before
+
+
+@pytest.mark.parametrize("damage", ("wrong_name", "unregistered", "wrong_date", "duplicate"))
+def test_detail_never_displays_or_credits_unverified_bracket_fractions(db, damage):
+    oid = _card(db, 2, "Chandra, Torch of Defiance", "Planeswalker", "+1: Add {R}{R}.")
+    cohort = "tam:edhrec_bracket:4"
+    spec = projection._EDHREC_SOURCES[4]
+    source = seed_order_source(db, spec)
+    db.execute(
+        "INSERT INTO commander_binding VALUES ('observation_cohort', ?, ?, 'synthetic')",
+        (cohort, TAM_COMMANDER_NAME),
+    )
+    name = "Different canonical name" if damage == "wrong_name" else "Chandra, Torch of Defiance"
+    record_source = SOURCE if damage == "unregistered" else source
+    day = "2026-01-01" if damage == "wrong_date" else spec.day
+    values = (name, cohort, 109, 209, OBSERVED_THEME_DATA_CLASS, day, record_source, oid)
+    sql = (
+        "INSERT INTO observation(card_name, metric, cohort, numerator, denominator, "
+        "data_class, snapshot, source_id, oracle_id) VALUES (?, 'inclusion_pct', ?, ?, ?, ?, ?, ?, ?)"
+    )
+    db.execute(sql, values)
+    if damage == "duplicate":
+        db.execute(sql, (name, cohort, 110, 209, OBSERVED_THEME_DATA_CLASS, day, source, oid))
+    before = db.total_changes
+    detail = _query(db, SCOPE, oracle_id=oid)
+    assert not any(
+        row.get("n") is not None or row.get("total") is not None
+        for row in (detail["evidence"] or {}).get("cohorts", [])
+    )
+    assert not any(row["cohort"] == cohort for row in detail["inclusion"])
+    listing = _query(db, SCOPE, sort="evidence_first")
+    row = next(row for row in listing["rows"] if row["oracle_id"] == oid)
+    assert row["evidence"] is None or row["evidence"]["winning_bracket"] is None
+    assert db.total_changes == before
+
+
 def test_discovery_detail_retains_guide_conditions_and_source_stamp(db):
     oid = _card(db, 2, "Contextual pick", "Enchantment", "Proliferate.")
     cohort = "tam:guide:foiltilt"
