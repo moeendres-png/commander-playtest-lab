@@ -63,13 +63,14 @@ const StudioTamProtection = (() => {
       if (!current || !live()) return;
       stamp = current;
       const request = ++sequence;
+      const currentRead = () => request === sequence && tray.open && live() && key() === current;
       body.replaceChildren(h("p", {role: "status"},
         copy("Loading documented protection…", "Belegter Schutz wird geladen…")));
       const value = scope();
       const {epoch, ...branch} = value;
       try {
         const answer = await api("/api/tam/protection?" + new URLSearchParams(branch));
-        if (request !== sequence || !live() || key() !== stamp) return;
+        if (!currentRead()) return;
         if (answer.status === "empty_draft") {
           body.replaceChildren(h("p", {class: "note"},
             copy("The draft has no noncommander cards yet.",
@@ -86,17 +87,23 @@ const StudioTamProtection = (() => {
           ...answer.rows.map(rowNode),
           h("p", {class: "note"}, copy(answer.commander_note_en, answer.commander_note_de)));
       } catch (_error) {
-        if (request !== sequence || !live()) return;
+        if (!currentRead()) return;
         body.replaceChildren(h("p", {class: "note"}, copy(
           "Protection coverage is unknown for the current variant.",
           "Die Schutzabdeckung ist für die aktuelle Variante unbekannt.")));
       }
     }
 
-    tray.addEventListener("toggle", () => { if (tray.open) load(); });
+    function clear() {
+      stamp = null;
+      sequence++;
+      body.replaceChildren();
+    }
+    tray.addEventListener("toggle", () => { if (tray.open) load(); else clear(); });
     return {tray, recheck() {
       if (stamp !== null && key() !== stamp) {
-        stamp = null; sequence++; tray.open = false; body.replaceChildren();
+        clear();
+        tray.open = false;
       }
     }};
   }
