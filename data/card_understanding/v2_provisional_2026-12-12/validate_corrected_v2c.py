@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# ruff: noqa -- provenance script pinned as delivered in manifest-v2c.json; not production code, absolute local input paths are part of the record
+# fmt: off
 import json, glob, hashlib, collections, sys
 OUT = "/home/hatch/workspace/projects/bewertung-v2-korrektur-2026-12-12"
 BASE = "/home/hatch/workspace/projects/bewertung-v2-run-2026-12-12"
@@ -46,3 +48,4 @@ for line in open(f"{OUT}/reports/MANIFEST.sha256"):
 print(json.dumps({"rows": len(rows), "waves": len(waves), "wave_rows": wave_rows,
                   "errors": errs[:50], "error_count": len(errs)}, indent=1, ensure_ascii=False))
 sys.exit(1 if errs else 0)
+# fmt: on

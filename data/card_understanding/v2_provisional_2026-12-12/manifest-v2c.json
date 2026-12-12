@@ -54,13 +54,13 @@
   },
   {
    "file": "build_corrected_v2c.py",
-   "sha256": "227ee23fd00d713f9188714edc9a3e1dfcb858db9d23960179084280bdc62b22",
-   "bytes": 23246
+   "sha256": "1a63c4f23f8fc1a271a47dced4b5544ce1f510900de51029123cf3ac060ec79b",
+   "bytes": 23414
   },
   {
    "file": "validate_corrected_v2c.py",
-   "sha256": "18b2760e7f245cf2a326d4eba8926c0aea8015d0682120895e135349016a2597",
-   "bytes": 2904
+   "sha256": "251bbc33bf50eea91c9fcdaa9bd444ba05dc3966f6ba30ee15d86c7559369e06",
+   "bytes": 3072
   }
  ]
 }

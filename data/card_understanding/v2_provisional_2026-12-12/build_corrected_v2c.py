@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# ruff: noqa -- provenance script pinned as delivered in manifest-v2c.json; not production code, absolute local input paths are part of the record
+# fmt: off
 """Corrected provisional V2 ratings (4-8P) from existing single-rater waves.
 
 Honest scope: NOT a fresh blind rating of 7978 cards and NOT calibrated.
@@ -334,3 +336,4 @@ summary["total"] = {"rows": len(all_rows), "corrections_log_entries": len(correc
                     "waves": len(by_wave)}
 json.dump(summary, open(f"{OUT}/reports/summary.json", "w"), indent=1, ensure_ascii=False)
 print(json.dumps(summary, indent=1, ensure_ascii=False))
+# fmt: on
