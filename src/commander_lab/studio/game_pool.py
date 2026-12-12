@@ -753,6 +753,11 @@ class _ProcessWorker:
         # JVM is started without a session of its own), so killing the group ends both (#1584).
         # A worker started this way no longer gets the terminal's Ctrl+C; the supervisor ends it.
         worker_env = dict(env)
+        # A toolcache interpreter (self-hosted CI) needs its lib directory
+        # on LD_LIBRARY_PATH to load libpython; a caller-supplied minimal
+        # env must not strip it or the worker exits before Python starts.
+        if os.environ.get("LD_LIBRARY_PATH"):
+            worker_env.setdefault("LD_LIBRARY_PATH", os.environ["LD_LIBRARY_PATH"])
         worker_env.setdefault("PYTHONUTF8", "1")
         worker_env.setdefault("PYTHONIOENCODING", "utf-8")
         self.proc = subprocess.Popen(
