@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, get_args
-from urllib.parse import urlsplit
 
 from . import tam_decision as decision
 from . import tam_evidence_order as evidence_order
@@ -252,22 +251,6 @@ class Detail(CardSummary):
     limited: bool
 
 
-def _https(url: str) -> bool:
-    if any(ord(char) < 33 or ord(char) == 127 for char in url):
-        return False
-    try:
-        parsed = urlsplit(url)
-        return (
-            parsed.scheme == "https"
-            and parsed.hostname is not None
-            and parsed.username is None
-            and parsed.password is None
-            and parsed.port in (None, 443)
-        )
-    except ValueError:
-        return False
-
-
 def _public_guides(records: Sequence[GuideNote]) -> GuideIndex:
     by_card: GuideIndex = {}
     for item in records[:MAX_GUIDES]:
@@ -277,7 +260,7 @@ def _public_guides(records: Sequence[GuideNote]) -> GuideIndex:
             dated = date.fromisoformat(item.source_date).isoformat() == item.source_date
         except ValueError:
             continue
-        if not dated or not _https(item.source_url):
+        if not dated or not evidence._https(item.source_url):
             continue
         if not all(
             text.strip() for text in (item.note_en, item.note_de, item.scope_en, item.scope_de)
@@ -299,7 +282,9 @@ def _public_guides(records: Sequence[GuideNote]) -> GuideIndex:
                 "why_de": item.why_de,
             }
         value: GuideRecord = {
-            "jobs": [job for job in JOBS if job in item.jobs and _https(item.mechanics_url)],
+            "jobs": [
+                job for job in JOBS if job in item.jobs and evidence._https(item.mechanics_url)
+            ],
             "role": item.role,
             "roles": roles,
             "recommendation": recommendation,
@@ -311,8 +296,8 @@ def _public_guides(records: Sequence[GuideNote]) -> GuideIndex:
             "scope_en": item.scope_en,
             "scope_de": item.scope_de,
             "relationship": item.relationship,
-            "mechanics_title": item.mechanics_title if _https(item.mechanics_url) else "",
-            "mechanics_url": item.mechanics_url if _https(item.mechanics_url) else "",
+            "mechanics_title": item.mechanics_title if evidence._https(item.mechanics_url) else "",
+            "mechanics_url": item.mechanics_url if evidence._https(item.mechanics_url) else "",
             "transfer_en": item.transfer_en,
             "transfer_de": item.transfer_de,
         }

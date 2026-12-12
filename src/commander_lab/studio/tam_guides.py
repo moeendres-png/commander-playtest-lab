@@ -7,7 +7,6 @@ import sqlite3
 from collections import Counter
 from datetime import date
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from . import tam_finder_evidence as evidence
 from ._tam_guide import JSON_TEXT
@@ -21,7 +20,6 @@ from .tam_discovery import (
     Role,
     _GuideOrderObservation,
     _GuideOrderRelationship,
-    _https,
 )
 from .tam_import import TAM_COMMANDER_NAME
 
@@ -93,7 +91,7 @@ def _link(
             dated = date.fromisoformat(day).isoformat() == day
         except ValueError:
             continue
-        if not title or not _https(url) or not dated:
+        if not title or not evidence._https(url) or not dated:
             continue
         locator = _text(item_row.get("locator"))
         relationship = item_row.get("relationship")
@@ -122,32 +120,6 @@ def _link(
     return best
 
 
-def _citation_identity(url: str) -> str | None:
-    """Canonical HTTPS authority only; retain the exact rest of the citation."""
-    if not _https(url):
-        return None
-    parsed = urlsplit(url)
-    hostname, authority = parsed.hostname, parsed.netloc
-    if not hostname or "\\" in authority:
-        return None
-    if authority.startswith("["):
-        bracketed_host, separator, port = authority.partition("]")
-        raw_host, host = bracketed_host + separator, f"[{hostname}]"
-    else:
-        raw_host, separator, raw_port = authority.partition(":")
-        host, port = hostname, separator + raw_port
-    if raw_host.lower() != host.lower() or (
-        port not in ("", ":") and (not port.startswith(":") or parsed.port != 443)
-    ):
-        return None
-    _scheme, separator, after_scheme = url.partition("://")
-    if not separator or not after_scheme.startswith(authority):
-        return None
-    # urlunsplit would also drop empty query/fragment delimiters. Preserve
-    # every byte past the original authority, even an empty '?' or '#'.
-    return f"https://{host}{after_scheme[len(authority) :]}"
-
-
 def _order_observations(
     guides: dict[str, object],
     raw: object,
@@ -157,7 +129,7 @@ def _order_observations(
     displayed_locator: str,
 ) -> tuple[_GuideOrderObservation, ...]:
     """Use only the displayed recommendation but keep contradictory labels on that citation."""
-    citation = _citation_identity(displayed_url)
+    citation = evidence._citation_identity(displayed_url)
     if citation is None or not isinstance(raw, list):
         return ()
     result: list[_GuideOrderObservation] = []
@@ -167,7 +139,10 @@ def _order_observations(
         source = _record(guides.get(_text(row.get("source"))))
         url, label = _text(source.get("url")), _text(source.get("label"))
         locator = _text(row.get("locator"))
-        if _citation_identity(url) != citation or locator.strip() != displayed_locator.strip():
+        if (
+            evidence._citation_identity(url) != citation
+            or locator.strip() != displayed_locator.strip()
+        ):
             continue
         observed = _text(source.get("observed_on"))
         try:
@@ -231,7 +206,7 @@ def load_tips(*, path: Path | None = None) -> list[GuideTip]:
         for ref in dict.fromkeys(_text(name) for name in refs[:4]):
             source = _record(all_sources.get(ref))
             label, url = _text(source.get("label")), _text(source.get("url"))
-            if label and _https(url):
+            if label and evidence._https(url):
                 sources.append({"title": label, "url": url})
         title, advice = _record(row.get("title")), _record(row.get("advice"))
         title_en, title_de = _text(title.get("en")), _text(title.get("de"))
@@ -329,7 +304,7 @@ def load_notes(
             guide_card_names[name] == 1
             and profile.get("oracle_id") == canonical_id
             and _text(proof.get("label")).strip()
-            and _https(_text(proof.get("url")))
+            and evidence._https(_text(proof.get("url")))
             and isinstance(raw_jobs, list)
             and all(isinstance(job, str) and job in JOBS for job in raw_jobs)
         ):

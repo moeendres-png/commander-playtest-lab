@@ -279,11 +279,7 @@ def _guide_citation(url: object) -> str | None:
     """Reuse the existing safe URL and citation identity for Guide first."""
     if not isinstance(url, str) or "\\" in url or any(char.isspace() for char in url):
         return None
-    # tam_guides uses the GuideNote types in tam_discovery, which calls us.
-    from .tam_guides import _citation_identity
-
-    # The canonicalizer already guards parsed ports and malformed authorities.
-    return _citation_identity(url)
+    return evidence._citation_identity(url)
 
 
 def _guide_ref(family: str, citation: str, day: str, fields: tuple[object, ...]) -> str | None:
