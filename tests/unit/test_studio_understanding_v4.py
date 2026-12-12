@@ -161,6 +161,8 @@ def test_pool_and_detail_contracts_and_commander_isolation() -> None:
         bws_fits=bws_overlay,  # type: ignore[arg-type]
     )
     assert pool is not None and pool["verfuegbar"] is True
+    expected_cohort = "Chulane, Teller of Tales · Bracket 3 · 4 Spieler (Annahme der Rater)"
+    assert pool["kohorte"] == expected_cohort
     assert pool["n_bewertet"] == 3 and pool["n_gesamt"] == 4
     assert pool["klassen_zaehlung"]["n_board_wipes"] == 1  # type: ignore[index]
     assert pool["klassen_zaehlung"]["n_paket_abhaengig"] == 1  # type: ignore[index]
@@ -176,6 +178,7 @@ def test_pool_and_detail_contracts_and_commander_isolation() -> None:
         bws_fits=bws_overlay,  # type: ignore[arg-type]
     )
     assert sm_det["anzeigen"] is True and sm_det["bewertet"] is True
+    assert sm_det["kohorte"] == expected_cohort
     assert sm_det["schiedslauf"]["review"]["decision"] == "keep_manual_flagged"  # type: ignore[index]
     assert sm_det["schiedslauf"]["review"]["flagged_raters"] == ["R2", "R3"]  # type: ignore[index]
 
@@ -200,6 +203,7 @@ def test_pool_and_detail_contracts_and_commander_isolation() -> None:
         dataset=rows,  # type: ignore[arg-type]
     )
     assert un_det["bewertet"] is False
+    assert un_det["kohorte"] == expected_cohort
     assert un_det["primaer"] is None
 
     # Unknown card raises KeyError (404 at route)

@@ -99,7 +99,9 @@ const StudioKartenverstaendnis = (() => {
   const claimHeading = (detail) => t("Rater's rules claims (model judgment, not a ruling; XMage and the Comprehensive Rules are authoritative)", detail.regelclaims_titel || CLAIMS_HEADING);
   const claimNote = (detail) => detail.regelclaims_hinweis || t("Quotes have not been individually verified", CLAIMS_NOTE);
   const auditLabel = (finding) => englishLabel(AUDIT_EN, finding.urteil, finding.kurz);
-  const cohortLabel = (cohort) => (english() && typeof cohort === "string" ? cohort.replace(/ \(Annahme der Rater\)$/, " (raters' assumption)") : cohort);
+  const cohortLabel = (cohort) => (english() && typeof cohort === "string"
+    ? cohort.replace(/\b(\d+) Spieler\b/, "$1 players").replace(/ \(Annahme der Rater\)$/, " (raters' assumption)")
+    : cohort);
 
   function notice(detail, v4 = false) {
     if (!detail.hinweis) return t("Model judgment, not in-game strength.", "Modellurteil, keine Spielstärke.");
@@ -252,11 +254,12 @@ const StudioKartenverstaendnis = (() => {
     }
     const pri = detail.primaer || {};
     const risk = detail.risiko || {};
+    const riskValue = risk.zahl?.wert != null ? score(risk.zahl.wert) : unknown();
     const ctx = detail.kontext || {};
     const badges = [
       pri.band ? h("span", { class: "badge v4-band", title: englishLabel(ZONE_EN, pri.band, pri.band_text || pri.band) }, englishLabel(ZONE_EN, pri.band, pri.band_text || `Zone ${pri.band}`)) : null,
       pri.marke ? h("span", { class: pri.marke === "unscharf" ? "badge warn v4-marke" : "badge v4-marke" }, englishLabel(MARK_EN, pri.marke, pri.marke_text || pri.marke)) : null,
-      risk.band ? h("span", { class: (risk.band === "hoch" || risk.band === "sehr_hoch") ? "badge warn v4-risk" : "badge v4-risk" }, `${englishLabel(RISK_EN, risk.band, risk.band_text || risk.band)} (N_risk ${score(risk.zahl ? risk.zahl.wert : 0)})`) : null,
+      risk.band ? h("span", { class: (risk.band === "hoch" || risk.band === "sehr_hoch") ? "badge warn v4-risk" : "badge v4-risk" }, `${englishLabel(RISK_EN, risk.band, risk.band_text || risk.band)} (N_risk ${riskValue})`) : null,
       ctx.mode && ctx.mode !== "standalone" ? h("span", { class: ctx.mode === "paket_abhaengig" ? "badge warn v4-context" : "badge v4-context" }, englishLabel(CONTEXT_EN, ctx.mode, ctx.text || ctx.mode)) : null,
       ctx.game_changer === true ? h("span", { class: "badge v4-gc" }, "Game Changer (Bracket 3: max. 3)") : null,
     ].filter(Boolean);
