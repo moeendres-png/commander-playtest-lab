@@ -190,13 +190,14 @@ const StudioRatingImport = (() => {
     const prev = h("button", {type: "button"}, copy("Previous", "Zurück"));
     const next = h("button", {type: "button"}, copy("Next", "Weiter"));
     const compareOut = h("p", {class: "note", role: "status"});
-    let page = 0; const compared = new Set();
+    let page = 0; const compared = new Set(); let comparedSnap = null;
     const status = h("p", {role: "status", "aria-live": "polite"});
     const list = h("ul", {"aria-label": copy("Model judgments", "Modellurteile")});
     const summary = h("p", {class: "note"});
     function draw() {
       const snap = store.active();
-      if (!snap) { summary.textContent = ""; list.replaceChildren(); return; }
+      if (snap !== comparedSnap) { compared.clear(); comparedSnap = snap; }
+      if (!snap) { summary.textContent = ""; list.replaceChildren(); compareOut.textContent = ""; return; }
       const c = coverage(snap);
       summary.textContent = `${snap.manifest.dataset_id} · ${c.model_id} · commander ${snap.manifest.commander_oracle_id} · ${c.context_id} · panel ${c.panel_status} · ${c.source_date} · ` +
         copy(`rated ${c.rated}, provisional ${c.provisional}, hold ${c.hold}, pending ${c.pending}, excluded ${c.excluded}, unresolved ${c.unresolved}. Calibration not established; table unmeasured. Differences under ${NOISE_GATE} points are noise.`,
@@ -207,7 +208,11 @@ const StudioRatingImport = (() => {
       list.replaceChildren(...found.rows.map(r => {
         const box = h("input", {type: "checkbox", "aria-label": copy(`Compare ${r.name}`, `${r.name} vergleichen`)});
         box.checked = compared.has(r.oracle_id);
-        box.onchange = () => { box.checked ? compared.add(r.oracle_id) : compared.delete(r.oracle_id); drawCompare(snap); };
+        box.onchange = () => {
+          if (store.active() !== snap || comparedSnap !== snap) return;
+          box.checked ? compared.add(r.oracle_id) : compared.delete(r.oracle_id);
+          drawCompare(snap);
+        };
         return h("li", {}, box,
           `${r.name} — ${r.score === null ? copy("unknown", "unbekannt") : `${r.score} (${r.band}) ±${r.uncertainty}`} · ${r.primary_role} · ${r.status}`);
       }));
@@ -217,6 +222,7 @@ const StudioRatingImport = (() => {
       drawCompare(snap);
     }
     function drawCompare(snap) {
+      if (store.active() !== snap || comparedSnap !== snap) return;
       const ids = [...compared].filter(id => snap.index.has(id));
       if (ids.length !== 2) { compareOut.textContent = copy("Select two cards to compare.", "Zwei Karten zum Vergleich wählen."); return; }
       const c = compare(snap, ids[0], ids[1]);

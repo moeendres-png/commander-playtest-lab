@@ -101,3 +101,28 @@ test("mount: pagination reaches last row, compare across pages, stale rejection 
   assert.ok(els.some(e => /delta 0, verdict INDIFFERENT/.test(e.textContent)));
   assert.ok(panel.kids.length > 5);
 });
+test("mount: dataset switch clears compare selection, detached callback is inert", () => {
+  const els = [];
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = {tag, attrs, kids, value: attrs.value || "", textContent: "", disabled: false,
+      replaceChildren(...next) { this.kids = next; }};
+    els.push(el); return el;
+  };
+  const {store, draw} = R.mount({h, copy: en => en});
+  const list = els.find(e => e.tag === "ul");
+  const a = snapshot([row(1, {score: 65}), row(2, {score: 65})]);
+  store.importSnapshot(a.manifestText, a.payload, a.digest); draw();
+  const oldBoxes = list.kids.map(li => li.kids[0]);
+  for (const box of oldBoxes) { box.checked = true; box.onchange(); }
+  assert.ok(els.some(e => /delta 0, verdict INDIFFERENT/.test(e.textContent)));
+  const b = snapshot([row(1, {score: 95, band: "S"}), row(2, {score: 20, band: "F"})],
+    {dataset_id: "synthetic-2", model_id: "SYNTHETIC-V1", context_id: "B4-6P"});
+  store.importSnapshot(b.manifestText, b.payload, b.digest); draw();
+  const newBoxes = list.kids.map(li => li.kids[0]);
+  assert.deepEqual(newBoxes.map(box => box.checked), [false, false]);
+  assert.ok(els.some(e => e.textContent === "Select two cards to compare."));
+  assert.ok(!els.some(e => /delta 75/.test(e.textContent)));
+  oldBoxes[0].checked = true; oldBoxes[0].onchange();
+  assert.ok(els.some(e => e.textContent === "Select two cards to compare."));
+  assert.deepEqual(newBoxes.map(box => box.checked), [false, false]);
+});
