@@ -1,5 +1,5 @@
 From 99b18b8f7281a1514ffab461d931a77bea7c7ba3 Mon Sep 17 00:00:00 2001
-From: Claude <noreply@anthropic.com>
+From: [redacted]
 Date: Tue, 13 Oct 2026 00:26:53 +0000
 Subject: [PATCH] Card scanner: test stored set cards with one query, not one
  per card
@@ -15,8 +15,7 @@ the scanner falls back to the per-card query.
 Measured in the Lab on 14 real 4P games: start-up 8.6 s -> 6.6 s,
 semantic transcripts identical to the unchanged engine in all 14.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01NMGFC3XKC19Zhn4Yme1aNi
+Co-Authored-By: [redacted]
 ---
  .../mage/cards/repository/CardRepository.java | 26 +++++++++++++++++++
  .../mage/cards/repository/CardScanner.java    |  8 +++++-
