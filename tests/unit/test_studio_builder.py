@@ -1834,3 +1834,6 @@ def test_deck_shape_unknown_mana_value_is_separate_not_zero() -> None:
     assert known_only["mana_value"] == round((2 * 2.0 + 4.0) / 3, 2)
     assert known_only["mana_value_unknown"] == 0
     assert known_only["mana_value_known_count"] == 3
+    empty_value = builder.deck_shape([row(mana_value="")])  # type: ignore[arg-type]
+    assert empty_value["mana_value"] is None
+    assert empty_value["mana_value_unknown"] == 1

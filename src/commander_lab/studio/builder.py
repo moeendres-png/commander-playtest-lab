@@ -2183,7 +2183,7 @@ def deck_shape(rows: Iterable[sqlite3.Row]) -> dict[str, object]:
         nonland += quantity
         # Unknown mana value is separate, never a 0-mana-value spell (#2310):
         # the curve and the known mean cover known values only.
-        if row["mana_value"] is None:
+        if row["mana_value"] is None or row["mana_value"] == "":
             mana_value_unknown += quantity
         else:
             value = float(row["mana_value"])
