@@ -910,6 +910,8 @@ def _fully_bound_played(arm: str = "base", seed: int = 1, seat: int = 0) -> dict
 
 def _fully_bound_kwargs(arm: str = "base") -> dict[str, object]:
     return {
+        "expected_deck_id": BASE if arm == "base" else VARIANT,
+        "expected_seed": 1,
         "expected_revision_id": f"{BASE if arm == 'base' else VARIANT}@1",
         "expected_deck_hash": ("a" if arm == "base" else "b") * 64,
         "expected_opponent_ids": list(OPPONENTS),
@@ -1074,3 +1076,42 @@ def test_s3_reused_without_both_game_ids_is_unknown_even_with_bound_key() -> Non
         assert evidence["eligible_for_qualified_acceptance"] is False
         for field in drop:
             assert field in evidence["missing"]  # type: ignore[operator]
+
+
+def test_s3_wrong_tested_deck_or_seed_is_never_verified() -> None:
+    # Review blocker on #2334: copied revision/hash bindings must not verify
+    # a game whose tested seat holds another deck or whose seed differs.
+    played = _fully_bound_played()
+    seats = played["exposure"]["seats"]  # type: ignore[index]
+    seats[0]["deck_id"] = "deck/WRONG"
+    evidence = paired_comparison.identity_evidence(
+        played,
+        seat=0,
+        **_fully_bound_kwargs(),  # type: ignore[arg-type]
+    )
+    assert evidence["status"] == "MISMATCH"
+    assert evidence["eligible_for_qualified_acceptance"] is False
+    assert "deck_id" in evidence["mismatched"]  # type: ignore[operator]
+
+    played = _fully_bound_played()
+    played["exposure"]["seed"] = 999  # type: ignore[index]
+    evidence = paired_comparison.identity_evidence(
+        played,
+        seat=0,
+        **_fully_bound_kwargs(),  # type: ignore[arg-type]
+    )
+    assert evidence["status"] == "MISMATCH"
+    assert evidence["eligible_for_qualified_acceptance"] is False
+    assert "seed" in evidence["mismatched"]  # type: ignore[operator]
+
+    # Unbound expected deck/seed: UNKNOWN, never VERIFIED.
+    for dropped in ("expected_deck_id", "expected_seed"):
+        kwargs = _fully_bound_kwargs()
+        kwargs.pop(dropped, None)
+        evidence = paired_comparison.identity_evidence(
+            _fully_bound_played(),
+            seat=0,
+            **kwargs,  # type: ignore[arg-type]
+        )
+        assert evidence["status"] == "UNKNOWN"
+        assert dropped in evidence["missing"]  # type: ignore[operator]

@@ -296,6 +296,8 @@ def identity_evidence(
     played: Mapping[str, object],
     *,
     seat: int,
+    expected_deck_id: str | None = None,
+    expected_seed: int | None = None,
     expected_revision_id: str | None = None,
     expected_deck_hash: str | None = None,
     expected_opponent_ids: Sequence[str] | None = None,
@@ -369,6 +371,13 @@ def identity_evidence(
             if expected_map is not None and set(expected_map) - set(expected_opponent_ids):
                 mismatched.append(field)
     tested = by_seat.get(seat, {})
+    _identity_field(missing, mismatched, "deck_id", expected_deck_id, tested.get("deck_id"))
+    if type(expected_seed) is not int:
+        missing.append("expected_seed")
+    elif type(exposure.get("seed")) is not int:
+        missing.append("seed")
+    elif exposure.get("seed") != expected_seed:
+        mismatched.append("seed")
     _identity_field(
         missing, mismatched, "revision_id", expected_revision_id, tested.get("revision_id")
     )
@@ -1510,6 +1519,8 @@ def run_comparison_series(
                 identity_evidence(
                     game,
                     seat=seat,
+                    expected_deck_id=deck_id,
+                    expected_seed=seed,
                     expected_opponent_ids=opponent_ids,
                     expected_revision_id=(expected_revision_ids or {}).get(arm),
                     expected_deck_hash=(expected_deck_hashes or {}).get(arm),

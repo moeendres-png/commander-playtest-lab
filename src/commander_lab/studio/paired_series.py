@@ -1726,6 +1726,8 @@ class PairedSeriesJob:
                     paired_comparison.identity_evidence(
                         play,
                         seat=seat,
+                        expected_deck_id=deck_ids[arm],
+                        expected_seed=seed,
                         expected_opponent_ids=opponent_ids,
                         **self._expected_kwargs(arm, seed, seat),
                     )
