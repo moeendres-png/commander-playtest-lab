@@ -23,6 +23,9 @@ GUIDE_CAP = Fraction(1, 4)
 BRACKETS = (3, 4, 5)
 
 SourceKind = Literal["edhrec", "archidekt"]
+ORDERED_COHORTS = tuple(
+    f"tam:{source}_bracket:{bracket}" for source in ("edhrec", "archidekt") for bracket in BRACKETS
+)
 Status = Literal["recorded", "unknown", "lower_bound", "unavailable", "conflict"]
 GuideKind = Literal["recommended", "conditional", "mention", "recommended_cut"]
 Reason = Literal[
