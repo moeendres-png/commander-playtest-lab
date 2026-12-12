@@ -3449,21 +3449,38 @@ function renderOverview(body) {
     isCurrent: (tok) => tok === state.renderToken && state.tab === "state",
   });
   // Chulane diagnostics (Refs #2310): Overview mount only, exact scope, no new tab.
-  if (COMMANDER === "Chulane, Teller of Tales" && state.deckId && state.baseRevision
+  if (COMMANDER === "Chulane, Teller of Tales" && state.deckId
       && typeof StudioChulaneDiagnostics !== "undefined") {
     const tok = state.renderToken;
     StudioChulaneDiagnostics.mount(body, {
       h, api,
       german: typeof StudioLocale !== "undefined" && StudioLocale.language === "de",
       isCurrent: () => tok === state.renderToken && state.tab === "state",
-      scope: () => (state.dirty && state.draftUpdatedAt ? {
-        kind: "draft", deck_id: state.deckId, branch: state.branch,
-        revision_id: state.baseRevision, draft_stamp: state.draftUpdatedAt,
-        expected_hash: null,
-      } : {
-        kind: "revision", deck_id: state.deckId, branch: state.branch,
-        revision_id: state.baseRevision, draft_stamp: null, expected_hash: null,
-      }),
+      // Exact scope only for the list as saved: unsent edits
+      // (savedSeq !== changeSeq / needsDraftPut), a draft conflict or a
+      // stale base have no exact scope and must never fall back to the
+      // old draft stamp or the saved revision. The working list must
+      // also actually carry the commander.
+      scope: () => {
+        if (!state.baseRevision || state.needsDraftPut || state.draftConflict
+            || state.baseStale || state.savedSeq !== state.changeSeq) return null;
+        const commanders = state.commanderIds
+          .map((id) => state.byId.get(id)).filter(Boolean);
+        if (commanders.length !== 1
+            || (commanders[0].name || commanders[0].oracle_name) !== COMMANDER) return null;
+        if (state.dirty) {
+          if (!state.draftUpdatedAt) return null;
+          return {
+            kind: "draft", deck_id: state.deckId, branch: state.branch,
+            revision_id: state.baseRevision, draft_stamp: state.draftUpdatedAt,
+            expected_hash: null,
+          };
+        }
+        return {
+          kind: "revision", deck_id: state.deckId, branch: state.branch,
+          revision_id: state.baseRevision, draft_stamp: null, expected_hash: null,
+        };
+      },
     });
   }
 }

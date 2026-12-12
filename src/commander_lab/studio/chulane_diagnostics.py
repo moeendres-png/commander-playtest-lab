@@ -37,7 +37,7 @@ from .decks import RevisionCard, deck_hash, validate_rows
 from .store import DATABASE_NAME, SCHEMA_VERSION, studio_data_dir
 
 SCHEMA = "studio-chulane-diagnostics-1"
-REGISTRY_VERSION = "chulane-mechanisms-1"
+REGISTRY_VERSION = "chulane-mechanisms-2"
 
 RefusalCode = Literal["unknown_scope", "stale_scope", "store_unavailable", "commander_mismatch"]
 
@@ -390,8 +390,8 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "creature_etb_draw",
         "Creature-ETB draw",
         "Kreaturen-ETB-Ziehen",
-        r"whenever (?:another |a |one or more )?(?:nontoken )?creatures?[^.\n]*"
-        r"\benters\b[^.\n]*\bdraw (?:a|\w+) cards?\b",
+        r"(?:whenever|when) [^.\n]*\bcreatures?\b[^.\n]*\benters\b[^.\n]*"
+        r"\bdraw (?:a|an|\w+) cards?\b",
         "When a creature enters the battlefield",
         "Wenn eine Kreatur ins Spiel kommt",
         "An ETB draw is not a cast trigger; a countered creature spell draws nothing here.",
@@ -401,7 +401,8 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "token_production",
         "Token production",
         "Token-Erzeugung",
-        r"\bcreate\b[^.\n]*\btokens?\b",
+        r"\bcreate\b[^.\n]*\btokens?\b"
+        r"(?![^.\n]*\bunder (?:an opponent|target opponent|that player)'s control\b)",
         "As the creating effect resolves",
         "Bei Verrechnung des erzeugenden Effekts",
         "Tokens entering are not creature spells cast.",
@@ -411,7 +412,8 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "blink",
         "Blink (exile and return)",
         "Blink (ins Exil und zurück)",
-        r"\bexile\b[^.\n]*\breturn\b[^.\n]*\bto the battlefield\b",
+        r"(?s)\bexile\b.{0,200}?\breturn (?:it|them|that card|those cards|"
+        r"that permanent|that creature)\b[^.\n]*\bto the battlefield\b",
         "Exile, then return as stated (immediately or at the next end step)",
         "Ins Exil, dann zurück wie angegeben (sofort oder im nächsten Endsegment)",
         "A blinked creature enters again but is not cast again.",
@@ -421,7 +423,8 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "landfall_trigger",
         "Landfall trigger",
         "Landfall-Trigger",
-        r"\blandfall\b|whenever (?:a|one or more) lands?(?: you control)? enters?\b",
+        r"\blandfall\b|whenever (?:a|one or more) lands?(?: you control)? enters?"
+        r"(?: the battlefield)?(?!\s+under (?:an opponent|target opponent|each opponent))",
         "When a land enters the battlefield under your control",
         "Wenn ein Land unter deiner Kontrolle ins Spiel kommt",
         "A landfall trigger is not an extra land drop; it needs a land entering.",
@@ -432,20 +435,37 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "extra_land_drop",
         "Extra land drop",
         "Zusätzliches Land pro Zug",
-        r"play (?:an|one or more|two|three|\d+) additional lands?\b"
-        r"|put a land card from your hand onto the battlefield\b",
-        "During your main phase with priority, as a land play or effect",
-        "In deiner Hauptphase mit Priorität, als Landspiel oder Effekt",
-        "An extra drop is not a landfall trigger by itself; the land entering is.",
-        "Ein zusätzliches Land ist allein kein Landfall-Trigger; das ins Spiel "
-        "kommende Land ist es.",
+        r"play (?:an|one or more|two|three|\d+) additional lands?\b",
+        "During your turn with priority, as an additional land play",
+        "In deinem Zug mit Priorität, als zusätzliches Landspiel",
+        "An extra land play is not a landfall trigger by itself, and putting a "
+        "land onto the battlefield by an effect is not a land play.",
+        "Ein zusätzliches Landspiel ist allein kein Landfall-Trigger, und ein "
+        "Land per Effekt ins Spiel zu bringen ist kein Landspiel.",
+    ),
+    _mech(
+        "put_land_from_hand",
+        "Put land from hand onto battlefield",
+        "Land von der Hand ins Spiel bringen",
+        r"put (?:a|an|one or more|up to \w+) lands?(?: cards?)? from your hand "
+        r"onto the battlefield\b",
+        "As the effect resolves, also in an opponent's turn; not a land play",
+        "Bei Verrechnung des Effekts, auch im gegnerischen Zug; kein Landspiel",
+        "Putting a land onto the battlefield triggers landfall, but it is not "
+        "an additional land play and needs the land card in hand.",
+        "Ein Land ins Spiel zu bringen löst Landfall aus, ist aber kein "
+        "zusätzliches Landspiel und braucht die Landkarte auf der Hand.",
     ),
     _mech(
         "ramp_to_battlefield",
         "Land ramp to battlefield",
         "Land-Ramp aufs Spielfeld",
-        r"search your library for (?:a|up to \w+) (?:basic )?lands?[^.\n]*"
-        r"put (?:it|them|that card) onto the battlefield\b",
+        r"search your library for (?:up to \w+ |a |an |two |three )?"
+        r"(?:basic )?(?:lands?|forest|plains|island|swamp|mountain)"
+        r"(?:(?:\s*,\s*(?:or\s+|and\s+)?|\s+(?:or|and)\s+)"
+        r"(?:basic )?(?:lands?|forest|plains|island|swamp|mountain))*"
+        r" cards?\b[^.\n]*\bput (?:it|them|that card|those cards|one|the other) "
+        r"onto the battlefield\b",
         "As the search effect resolves; tapped state as printed",
         "Bei Verrechnung des Sucheffekts; getappt wie aufgedruckt",
         "Ramp to hand is not ramp to the battlefield; it still needs a land drop.",
@@ -455,8 +475,12 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "ramp_to_hand",
         "Land ramp to hand",
         "Land-Ramp auf die Hand",
-        r"search your library for (?:a|up to \w+) (?:basic )?lands?[^.\n]*"
-        r"put (?:it|them|that card) into your hand\b",
+        r"search your library for (?:up to \w+ |a |an |two |three )?"
+        r"(?:basic )?(?:lands?|forest|plains|island|swamp|mountain)"
+        r"(?:(?:\s*,\s*(?:or\s+|and\s+)?|\s+(?:or|and)\s+)"
+        r"(?:basic )?(?:lands?|forest|plains|island|swamp|mountain))*"
+        r" cards?\b[^.\n]*(?:\bput (?:it|them|that card|those cards|one|the other) "
+        r"into your hand\b|\bthe other into your hand\b)",
         "As the search effect resolves; the land is in hand afterwards",
         "Bei Verrechnung des Sucheffekts; das Land ist danach auf der Hand",
         "A land in hand is not mana on the battlefield until played.",
@@ -478,8 +502,12 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "draw_repeatable",
         "Repeatable draw",
         "Wiederholbares Ziehen",
-        r"\bdraw (?:a|an|two|three|\w+) cards?\b",
-        "Whenever its condition or activation is met",
+        r"\bwhenever\b[^.\n]*\bdraw (?:a|an|two|three|\w+) cards?\b"
+        r"|\bat the beginning of (?:your|each|the next) [^.\n]*\bdraw (?:a|an|\w+) cards?\b"
+        r"|:\s*draw (?:a|an|two|three|\w+) cards?\b"
+        r"|\bdraw an additional card\b|\bdraw (?:two|three) cards instead\b",
+        "Whenever its trigger condition or activation is met; one-shot draw "
+        "spells are not repeatable draw",
         "Immer wenn Bedingung oder Aktivierung erfüllt ist",
         "Counted separately from once-per-turn draw; a card can appear in both rows "
         "only when its text states both.",
@@ -490,8 +518,10 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "bounce_own",
         "Bounce own permanent",
         "Eigenes Permanent auf die Hand",
-        r"return (?:target |another |up to one )?(?:creature|permanent)s? you control"
-        r"[^.\n]*to (?:its|their) owner'?s? hands?\b",
+        r"return (?:target |another |up to one |a |an )?"
+        r"(?:creature|permanent|land|artifact|enchantment|planeswalker)s? you control"
+        r"[^.\n]*to (?:its|their) owner'?s? hands?\b"
+        r"|return this (?:creature|permanent|card) to its owner's hand\b",
         "As printed; recasting costs full mana and triggers cast triggers again",
         "Wie aufgedruckt; erneutes Wirken kostet volles Mana und löst Wirk-Trigger erneut aus",
         "Bounce is not blink: the card leaves, and returning needs a new cast.",
@@ -501,7 +531,8 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "recursion",
         "Recursion from graveyard",
         "Rekursion aus dem Friedhof",
-        r"return[^.\n]*\bfrom your graveyard\b[^.\n]*\bto (?:your hand|the battlefield)\b",
+        r"(?:return|put)\b[^.\n]*\bfrom (?:your|a) graveyard\b[^.\n]*"
+        r"(?:\bto (?:your hand|the battlefield)\b|\bonto the battlefield\b)",
         "As printed; the graveyard must still hold the card",
         "Wie aufgedruckt; der Friedhof muss die Karte noch enthalten",
         "Recursion does nothing against graveyard exile.",
@@ -511,7 +542,8 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "untap",
         "Untap effect",
         "Enttap-Effekt",
-        r"\buntap (?:target|all|another|up to)\b",
+        r"\buntap (?:target|all|another|up to|each)\b"
+        r"(?![^.\n]{0,60}\bopponent controls\b)",
         "As printed; untapped permanents can be used again the same turn",
         "Wie aufgedruckt; enttappte Permanents sind im selben Zug erneut nutzbar",
         "Untap is not ramp: no new land enters and no landfall triggers.",
@@ -538,8 +570,24 @@ _ROLE_HINTS: dict[str, str] = {
 
 
 def _slot_text(slot: Mapping[str, object]) -> str | None:
+    """Known Oracle text, or ``None`` when it is missing (unknown).
+
+    A known blank is a fact: a vanilla card or basic land with public card
+    data (``fact_source`` set, not the bare workbook) has no rules text and
+    is assessed negative. Blank text without card data, and a missing
+    (``None``) text, stay unknown. Reminder text is stripped so a keyword
+    explanation never matches as the ability itself.
+    """
     text = slot.get("oracle_text")
-    return text if isinstance(text, str) and text.strip() else None
+    if not isinstance(text, str):
+        return None
+    if not text.strip():
+        source = slot.get("fact_source")
+        if not isinstance(source, str) or not source or source == "workbook":
+            return None
+        return ""
+    cleaned = re.sub(r"\([^()]*\)", "", text)
+    return cleaned
 
 
 def _assess_row(
@@ -558,23 +606,23 @@ def _assess_row(
             capped = next(m for m in MECHANISMS if m.id == "draw_once_per_turn")
             if capped.pattern.search(text) and len(mechanism.pattern.findall(text)) == 1:
                 match = None
-        if match:
-            status = "positive"
-            positive += quantity
+        if text is not None:
             assessed += quantity
+        if match:
+            positive += quantity
             cards.append(
                 {
                     "card_id": slot["card_id"],
+                    "zone": slot.get("zone"),
                     "name": slot.get("name"),
                     "quantity": quantity,
-                    "status": status,
-                    "matched_phrase": match.group(0).strip(),
+                    "status": "positive",
+                    "matched_phrase": " ".join(match.group(0).split()),
                     "text_digest": _text_digest(text or ""),
                     "mechanism_digest": mechanism.digest,
                 }
             )
-        elif text:
-            assessed += quantity
+    row_complete = complete and assessed == total
     return {
         "id": mechanism.id,
         "label_en": mechanism.label_en,
@@ -584,12 +632,15 @@ def _assess_row(
         "not_en": mechanism.not_en,
         "not_de": mechanism.not_de,
         "mechanism_digest": mechanism.digest,
-        # Dependent total: unknown (null) while coverage is incomplete, never 0.
-        "positive_copies": positive if complete else None,
+        # Dependent total: unknown (null) while any slot is unresolved or
+        # unassessed, never the known part and never 0. The assessed
+        # positives stay visible as their own labelled count.
+        "positive_copies": positive if row_complete else None,
+        "assessed_positive_copies": positive,
         "assessed_copies": assessed,
         "unassessed_copies": total - assessed,
         "total_copies": total,
-        "complete": complete and assessed == total,
+        "complete": row_complete,
         "cards": cards,
     }
 
@@ -616,7 +667,7 @@ def _hints(slots: Sequence[Mapping[str, object]]) -> list[dict[str, object]]:
                         }
                     )
         text = _slot_text(slot)
-        if text:
+        if text and text.strip():
             fit = evaluate_chulane_textfit(
                 type_line=str(slot.get("type_line") or ""),
                 oracle_text=text,
@@ -683,62 +734,141 @@ def _prot(
 PROTECTION: tuple[Protection, ...] = (
     _prot(
         "hexproof",
-        "creatures/permanents you control",
-        "Kreaturen/Permanents unter deiner Kontrolle",
+        "creatures/permanents you control (board)",
+        "Kreaturen/Permanents unter deiner Kontrolle (Board)",
         "as_printed",
-        r"\b(?:creatures?|permanents?) you control (?:have|gain) hexproof\b"
-        r"|\bhexproof\b",
-        "Targeted removal and targeted bounce/exile by opponents",
-        "Gezieltes Removal und gezielter Bounce/Exil durch Gegner",
+        r"\b(?:creatures|permanents) you control (?:have|gain)\b[^.\n]*\bhexproof\b",
+        "Targeted removal and targeted bounce/exile by opponents, board-wide",
+        "Gezieltes Removal und gezielter Bounce/Exil durch Gegner, boardweit",
         "Hexproof does not stop a non-targeted board wipe, sacrifice effects or "
-        "non-targeted exile.",
+        "non-targeted exile. A single self-hexproof creature is the separate row.",
         "Hexproof stoppt keinen ungezielten Board Wipe, keine Opfer-Effekte und "
-        "keinen ungezielten Exil.",
+        "keinen ungezielten Exil. Eine einzelne Kreatur mit eigenem Hexproof ist "
+        "die getrennte Zeile.",
+    ),
+    _prot(
+        "hexproof_self_or_one",
+        "itself or one target creature/permanent",
+        "sich selbst oder eine Zielkreatur/ein Zielpermanent",
+        "as_printed",
+        r"(?m)^hexproof\b|\bthis (?:creature|permanent) has hexproof\b"
+        r"|\btarget (?:creature|permanent)(?: you control)? (?:gains|has) hexproof\b"
+        r"|\b(?:enchanted|equipped) creature has hexproof\b",
+        "Targeted removal against that one permanent only",
+        "Gezieltes Removal nur gegen dieses eine Permanent",
+        "Self or one-target hexproof is not board protection and does not stop "
+        "a non-targeted wipe or sacrifice.",
+        "Eigenes oder Ein-Ziel-Hexproof ist kein Board-Schutz und stoppt keinen "
+        "ungezielten Wipe und kein Opfern.",
     ),
     _prot(
         "indestructible",
-        "creatures/permanents you control",
-        "Kreaturen/Permanents unter deiner Kontrolle",
+        "creatures/permanents you control (board)",
+        "Kreaturen/Permanents unter deiner Kontrolle (Board)",
         "as_printed",
-        r"\b(?:creatures?|permanents?) you control (?:have|gain) indestructible\b"
-        r"|\bindestructible\b",
-        "Destroy effects and lethal damage, including destroy-based wipes",
-        "Zerstörungs-Effekte und tödlichen Schaden, auch zerstörungsbasierte Wipes",
-        "Indestructible does not stop exile, sacrifice, bounce or -X/-X.",
-        "Unzerstörbar stoppt keinen Exil, kein Opfern, keinen Bounce und kein -X/-X.",
+        r"\b(?:creatures|permanents) you control (?:have|gain)\b[^.\n]*\bindestructible\b",
+        "Destroy effects and lethal damage board-wide, including destroy wipes",
+        "Zerstörungs-Effekte und tödlichen Schaden boardweit, auch Zerstörungs-Wipes",
+        "Indestructible does not stop exile, sacrifice, bounce or -X/-X. A single "
+        "self-indestructible permanent is the separate row.",
+        "Unzerstörbar stoppt keinen Exil, kein Opfern, keinen Bounce und kein "
+        "-X/-X. Ein einzelnes selbst-unzerstörbares Permanent ist die getrennte Zeile.",
+    ),
+    _prot(
+        "indestructible_self_or_one",
+        "itself or one target creature/permanent",
+        "sich selbst oder eine Zielkreatur/ein Zielpermanent",
+        "as_printed",
+        r"(?m)^indestructible\b|\bthis (?:creature|permanent) has indestructible\b"
+        r"|\btarget (?:creature|permanent)(?: you control)? (?:gains|has) indestructible\b"
+        r"|\b(?:enchanted|equipped) creature has indestructible\b",
+        "Destroy effects and lethal damage against that one permanent only",
+        "Zerstörungs-Effekte und tödlichen Schaden nur gegen dieses eine Permanent",
+        "Self or one-target indestructible is not board protection and does not "
+        "stop exile, sacrifice or bounce.",
+        "Eigenes oder Ein-Ziel-Unzerstörbar ist kein Board-Schutz und stoppt "
+        "keinen Exil, kein Opfern und keinen Bounce.",
     ),
     _prot(
         "phase_out",
-        "creatures/permanents you control",
-        "Kreaturen/Permanents unter deiner Kontrolle",
+        "creatures/permanents you control (board)",
+        "Kreaturen/Permanents unter deiner Kontrolle (Board)",
         "instant",
-        r"\bphase (?:out|in)\b|\bphases out\b",
-        "Most removal and wipes while phased out; auras/equipment phase with it",
-        "Das meiste Removal und Wipes im ausgeblendeten Zustand; Auren/Ausrüstung blenden mit aus",
+        r"\b(?:all )?(?:creatures|permanents) you control phase out\b",
+        "Most removal and wipes while phased out, board-wide",
+        "Das meiste Removal und Wipes im ausgeblendeten Zustand, boardweit",
         "Phasing is not exile and not a blink: no enters trigger on return.",
         "Ausblenden ist kein Exil und kein Blink: kein Ins-Spiel-Trigger bei Rückkehr.",
     ),
     _prot(
-        "counterspell",
-        "spells on the stack",
-        "Zauber auf dem Stapel",
+        "phase_out_self_or_one",
+        "itself or one target creature/permanent you control",
+        "sich selbst oder eine Zielkreatur/ein Zielpermanent unter deiner Kontrolle",
         "instant",
-        r"\bcounter target (?:spell|creature spell|noncreature spell)\b",
-        "One spell on the stack, including a wipe or removal spell",
-        "Einen Zauber auf dem Stapel, auch einen Wipe- oder Removal-Zauber",
-        "A counterspell does nothing against an ability or a resolved permanent.",
-        "Ein Neutralisierer hilft nicht gegen eine Fähigkeit oder ein verrechnetes Permanent.",
+        r"\btarget (?:creature|permanent) you control phases out\b"
+        r"|\bthis (?:creature|permanent) phases out\b",
+        "Most removal against that one permanent while phased out",
+        "Das meiste Removal gegen dieses eine Permanent im ausgeblendeten Zustand",
+        "One permanent phasing out is not board protection; no enters trigger on return.",
+        "Ein ausblendendes Permanent ist kein Board-Schutz; kein Ins-Spiel-Trigger bei Rückkehr.",
+    ),
+    _prot(
+        "counterspell",
+        "any spell on the stack",
+        "jeden Zauber auf dem Stapel",
+        "instant",
+        r"\bcounter target spell\b(?!\s+with\b)",
+        "One spell on the stack of any type, including a wipe or removal spell",
+        "Einen Zauber auf dem Stapel jeder Art, auch einen Wipe- oder Removal-Zauber",
+        "A counterspell does nothing against an ability or a resolved permanent. "
+        "Creature-only and restricted counters are the separate rows.",
+        "Ein Neutralisierer hilft nicht gegen eine Fähigkeit oder ein verrechnetes "
+        "Permanent. Kreaturen- und eingeschränkte Konter sind die getrennten Zeilen.",
+    ),
+    _prot(
+        "counterspell_creature",
+        "creature spells on the stack only",
+        "nur Kreaturenzauber auf dem Stapel",
+        "instant",
+        r"\bcounter target creature spell\b",
+        "One creature spell on the stack",
+        "Einen Kreaturenzauber auf dem Stapel",
+        "A creature-only counter does not stop a board wipe, removal spell or "
+        "any other noncreature spell.",
+        "Ein Kreaturen-Konter stoppt keinen Board Wipe, kein Removal und keinen "
+        "anderen Nichtkreaturenzauber.",
+    ),
+    _prot(
+        "counterspell_restricted",
+        "restricted spells/abilities on the stack",
+        "eingeschränkte Zauber/Fähigkeiten auf dem Stapel",
+        "instant",
+        r"\bcounter target (?:noncreature|instant|sorcery|artifact|enchantment|"
+        r"planeswalker|activated ability|triggered ability|ability)\b"
+        r"|\bcounter target spell with\b",
+        "One spell or ability of the stated restricted kind only",
+        "Einen Zauber oder eine Fähigkeit nur der angegebenen eingeschränkten Art",
+        "A restricted counter covers only its stated kind: a noncreature counter "
+        "misses creature spells, an instant-only counter misses sorcery wipes.",
+        "Ein eingeschränkter Konter deckt nur seine angegebene Art: Ein "
+        "Nichtkreaturen-Konter verfehlt Kreaturenzauber, ein Instant-Konter "
+        "verfehlt Sorcery-Wipes.",
     ),
     _prot(
         "damage_prevention",
-        "creatures/players",
-        "Kreaturen/Spieler",
+        "you and/or creatures/permanents you control",
+        "dich und/oder Kreaturen/Permanents unter deiner Kontrolle",
         "instant",
-        r"\bprevent (?:all |the next )?(?:combat )?damage\b",
+        r"\bprevent (?:all |the next \w+ )?(?:combat )?damage\b[^.\n]*"
+        r"\b(?:to you|to creatures you control|to permanents you control|"
+        r"that would be dealt to you)\b"
+        r"|\bprevent all combat damage that would be dealt this turn\b",
         "Damage as printed, for the stated objects and duration",
         "Schaden wie aufgedruckt, für die genannten Objekte und Dauer",
-        "Prevention does not stop destroy, exile or sacrifice without damage.",
-        "Verhinderung stoppt kein Zerstören, Exil oder Opfern ohne Schaden.",
+        "Prevention does not stop destroy, exile or sacrifice without damage, "
+        "and self-only prevention is not board protection.",
+        "Verhinderung stoppt kein Zerstören, Exil oder Opfern ohne Schaden, und "
+        "nur eigene Verhinderung ist kein Board-Schutz.",
     ),
 )
 
@@ -753,21 +883,22 @@ def _protection(slots: Sequence[Mapping[str, object]], complete: bool) -> list[d
             quantity = int(str(slot["quantity"]))
             text = _slot_text(slot) if slot.get("resolved") else None
             match = entry.pattern.search(text) if text else None
+            if text is not None:
+                assessed += quantity
             if match:
                 positive += quantity
-                assessed += quantity
                 cards.append(
                     {
                         "card_id": slot["card_id"],
+                        "zone": slot.get("zone"),
                         "name": slot.get("name"),
                         "quantity": quantity,
                         "status": "positive",
-                        "matched_phrase": match.group(0).strip(),
+                        "matched_phrase": " ".join(match.group(0).split()),
                         "text_digest": _text_digest(text or ""),
                     }
                 )
-            elif text:
-                assessed += quantity
+        cell_complete = complete and assessed == total
         cells.append(
             {
                 "effect": entry.effect,
@@ -778,11 +909,12 @@ def _protection(slots: Sequence[Mapping[str, object]], complete: bool) -> list[d
                 "covers_de": entry.covers_de,
                 "not_en": entry.not_en,
                 "not_de": entry.not_de,
-                "positive_copies": positive if complete else None,
+                "positive_copies": positive if cell_complete else None,
+                "assessed_positive_copies": positive,
                 "assessed_copies": assessed,
                 "unassessed_copies": total - assessed,
                 "total_copies": total,
-                "complete": complete and assessed == total,
+                "complete": cell_complete,
                 "cards": cards,
             }
         )
@@ -817,7 +949,7 @@ def _row_dict(slot: Mapping[str, object]) -> dict[str, object]:
         "is_basic_land": slot.get("is_basic_land"),
         "commander_legal": slot.get("commander_legal"),
         "type_line": slot.get("type_line"),
-        "oracle_text": slot.get("oracle_text"),
+        "oracle_text": _slot_text(slot),
         "mana_cost": slot.get("mana_cost"),
         "mana_value": slot.get("mana_value"),
         "produced_mana": slot.get("produced_mana"),
@@ -872,11 +1004,53 @@ def _mana(
         if slot["zone"] == "main" and not str(slot.get("type_line") or "").strip()
     )
     exact_known = complete and unknown_type == 0
+    # Colour figures are EXAKT only when every land's colours are direct and
+    # known. Unknown-colour lands, search lands (colours only under the
+    # with-search calculation assumption), unreadable searches and modal
+    # land backs make the colour event unknown (null), never a direct-only
+    # figure labelled exact. Land-drop figures stay exact: the land count
+    # itself is known.
+    colour_blockers = {
+        "lands_unknown_colours": int(str(profile["lands_unknown_colours"])),
+        "lands_search": int(str(profile["lands_search"])),
+        "lands_search_unknown": int(str(profile["lands_search_unknown"])),
+        "modal_land_backs": int(str(profile["modal_land_backs"])),
+    }
+    colour_complete = exact_known and not any(colour_blockers.values())
+    cost_unknown = sum(
+        int(str(slot["quantity"]))
+        for slot in resolved
+        if "Land" not in str(slot.get("type_line") or "").split(" // ")[0]
+        and str(slot.get("type_line") or "").strip()
+        and (
+            slot.get("mana_cost") is None
+            or (
+                not str(slot.get("mana_cost") or "").strip()
+                and isinstance(slot.get("mana_value"), int | float)
+                and float(str(slot["mana_value"])) > 0
+            )
+        )
+    )
     numbers: list[dict[str, object]] = []
     note = (
         []
         if exact_known
         else ["Coverage incomplete or unknown type: dependent totals are unknown (null), never 0."]
+    )
+    colour_note = (
+        []
+        if colour_complete
+        else [
+            "Colour figures unknown (null): "
+            + (
+                "coverage incomplete or unknown type."
+                if not exact_known
+                else ", ".join(
+                    f"{name}={count}" for name, count in colour_blockers.items() if count
+                )
+                + " (unknown/search/modal land colours are no direct source)."
+            )
+        ]
     )
     land_drops: list[dict[str, object]] = []
     for turn in range(1, 6):
@@ -903,13 +1077,11 @@ def _mana(
     for label, need in _REQUIREMENTS:
         cells: list[dict[str, object]] = []
         for turn in range(1, 6):
-            if exact_known:
-                result = castability.colour_probability(
-                    basis.land_groups, basis.nonland, need, turn
-                )
-                p_colours: object = result["p_colours_given_lands"]
-                on_curve = result["p_on_curve"]
-                sources = result["sources"]
+            direct = castability.colour_probability(basis.land_groups, basis.nonland, need, turn)
+            if colour_complete:
+                p_colours = direct["p_colours_given_lands"]
+                on_curve = direct["p_on_curve"]
+                sources: object = direct["sources"]
             else:
                 p_colours = on_curve = None
                 sources = {colour: None for colour in sorted(need)}
@@ -918,6 +1090,7 @@ def _mana(
                     "turn": turn,
                     "draws": 7 + turn,
                     "sources": sources,
+                    "direct_sources": direct["sources"],
                     "p_colours_given_lands": p_colours,
                     "p_on_curve": on_curve,
                 }
@@ -931,7 +1104,7 @@ def _mana(
                 total=None,
                 bezug="Ziehungen mit mindestens Zug-vielen Ländern (7 + Zug Karten)",
                 quelle="castability.colour_probability, exact hypergeometry, lands only",
-                hinweise=[*note, f"deck_hash {deck_digest}"],
+                hinweise=[*colour_note, f"deck_hash {deck_digest}"],
             )
         requirements.append({"requirement": label, "need": need, "turns": cells})
     curve_known: dict[str, int] = {str(bucket): 0 for bucket in range(8)}
@@ -951,38 +1124,33 @@ def _mana(
             curve_known[str(min(7, int(mana_value)))] += quantity
         else:
             curve_unknown += quantity
-    dependent = (
-        {
-            "lands": profile["lands"],
-            "nonland": profile["nonland"],
-            "library": library,
-            "total_pips": profile["total_pips"],
-            "colours": profile["colours"],
-            "commander_pips": profile["commander_pips"],
-        }
-        if exact_known
-        else {
-            "lands": None,
-            "nonland": None,
-            "library": None,
-            "total_pips": None,
-            "colours": None,
-            "commander_pips": None,
-        }
-    )
+    dependent = {
+        "lands": profile["lands"] if exact_known else None,
+        "nonland": profile["nonland"] if exact_known else None,
+        "library": library if exact_known else None,
+        "total_pips": profile["total_pips"] if exact_known and not cost_unknown else None,
+        "colours": profile["colours"] if colour_complete and not cost_unknown else None,
+        "commander_pips": profile["commander_pips"] if complete else None,
+    }
     mana = {
-        "complete": exact_known,
-        "unknown_type": unknown_type,
+        "complete": colour_complete and not cost_unknown and curve_unknown == 0,
+        "land_complete": exact_known,
+        "colour_complete": colour_complete,
+        "colour_blockers": colour_blockers if complete else None,
+        "cost_unknown": cost_unknown if complete else None,
+        "unknown_type": unknown_type if complete else None,
         **dependent,
-        "lands_unknown_colours": profile["lands_unknown_colours"],
-        "lands_search": profile["lands_search"],
-        "lands_search_unknown": profile["lands_search_unknown"],
-        "modal_land_backs": profile["modal_land_backs"],
+        # Resolved-only counts are whole-deck totals only at full coverage.
+        "lands_unknown_colours": profile["lands_unknown_colours"] if complete else None,
+        "lands_search": profile["lands_search"] if complete else None,
+        "lands_search_unknown": profile["lands_search_unknown"] if complete else None,
+        "modal_land_backs": profile["modal_land_backs"] if complete else None,
         "curve": {
+            "complete": exact_known and curve_unknown == 0,
             "known": curve_known,
-            "unknown": curve_unknown,
-            "unknown_type": unknown_type,
-            "lands": lands_main,
+            "unknown": curve_unknown if complete else None,
+            "unknown_type": unknown_type if complete else None,
+            "lands": lands_main if exact_known else None,
             "note_en": "Known mana values of resolved nonland main-deck cards; "
             "unknown stays separate, never bucket 0.",
             "note_de": "Bekannte Manawerte aufgelöster Nichtland-Karten; unbekannt "
@@ -1001,10 +1169,14 @@ def _mana(
         },
         "method_en": "Land-only exact hypergeometry: 7 + T cards seen by turn T "
         "(multiplayer: every player draws on turn 1), no mulligan, no extra "
-        "draw, no ramp. Colour figures are conditional on at least T lands.",
+        "draw, no ramp. Colour figures are conditional on at least T lands and "
+        "are unknown (null) while any land's colours are unknown, reachable "
+        "only by search, or on a modal back face.",
         "method_de": "Exakte Hypergeometrie nur über Länder: 7 + T Karten bis Zug T "
         "(Multiplayer: jeder zieht in Zug 1), kein Mulligan, kein Extraziehen, "
-        "kein Ramp. Farbwerte sind bedingt auf mindestens T Länder.",
+        "kein Ramp. Farbwerte sind bedingt auf mindestens T Länder und unbekannt "
+        "(null), solange Landfarben unbekannt, nur per Suche erreichbar oder auf "
+        "einer modalen Rückseite sind.",
     }
     return mana, numbers
 
@@ -1022,27 +1194,85 @@ def _integrity(resolved: Sequence[Mapping[str, object]], complete: bool) -> dict
     }
     issues = validate_rows(rows, owned_only=True)  # type: ignore[arg-type]
     bracket = deck_facts.bracket_facts(rows, roles=roles, combos=None)
-    if not complete:
-        # Dependent totals of the whole list are unknown, never the resolved part.
+    unknown_type = sum(
+        int(str(slot["quantity"]))
+        for slot in resolved
+        if slot["zone"] == "main" and not str(slot.get("type_line") or "").strip()
+    )
+
+    # A dependent total is null whenever its own inputs are incomplete:
+    # slot coverage, unknown game_changer flags, unreadable Oracle text,
+    # missing role data or unknown card types. Never the known part.
+    def _null_group(group: str) -> None:
+        section = bracket.get(group)
+        if isinstance(section, dict):
+            section["count"] = None
+            if group == "tutors":
+                section["land_search"] = None
+
+    if not complete or unknown_type:
         for group in ("game_changers", "extra_turns", "mass_land_denial", "tutors"):
-            section = bracket.get(group)
-            if isinstance(section, dict):
-                section["count"] = None
-                if group == "tutors":
-                    section["land_search"] = None
+            _null_group(group)
+    changers = bracket.get("game_changers")
+    if isinstance(changers, dict) and (not complete or changers.get("unknown")):
+        changers["count"] = None
+        limits = changers.get("limits")
+        if isinstance(limits, list):
+            for limit in limits:
+                if isinstance(limit, dict) and limit.get("limit") is not None:
+                    limit["status"] = "unbekannt"
+    text_unknown = sum(
+        int(str(slot["quantity"]))
+        for slot in resolved
+        if slot["zone"] == "main" and _slot_text(slot) is None
+    )
+    if text_unknown:
+        for group in ("extra_turns", "mass_land_denial"):
+            _null_group(group)
+    tutors = bracket.get("tutors")
+    if isinstance(tutors, dict):
+        role_data = tutors.get("role_data")
+        if isinstance(role_data, dict) and role_data.get("with_roles") != role_data.get("of"):
+            _null_group("tutors")
     gaps = deck_facts.data_gaps(rows, roles=roles, in_source_decks=None, has_edhrec=None)
-    return {
-        "complete": complete,
-        "resolved_copies": sum(int(str(slot["quantity"])) for slot in resolved),
-        "issues": [
+    gaps["complete"] = complete
+    if not complete:
+        gaps["cards_with_gaps"] = None
+        gaps["cards_with_thin"] = None
+        by_reason = gaps.get("by_reason")
+        if isinstance(by_reason, dict):
+            for entry in by_reason.values():
+                if isinstance(entry, dict):
+                    entry["count"] = None
+    commanders = [slot for slot in resolved if slot["zone"] == "commander"]
+    commander_present = (
+        len(commanders) == 1
+        and int(str(commanders[0]["quantity"])) == 1
+        and commanders[0].get("name") == COMMANDER_NAME
+    )
+    issue_rows = [
+        {
+            "code": issue.code,
+            "severity": issue.severity,
+            "message": issue.message,
+            "card_id": issue.card_id,
+        }
+        for issue in issues
+    ]
+    if not commander_present:
+        issue_rows.append(
             {
-                "code": issue.code,
-                "severity": issue.severity,
-                "message": issue.message,
-                "card_id": issue.card_id,
+                "code": "commander_missing",
+                "severity": "error",
+                "message": f"Commander fehlt oder ist nicht {COMMANDER_NAME}",
+                "card_id": None,
             }
-            for issue in issues
-        ],
+        )
+    return {
+        "complete": complete and commander_present,
+        "commander_present": commander_present,
+        "resolved_copies": sum(int(str(slot["quantity"])) for slot in resolved),
+        "issues": issue_rows,
         "bracket_facts": bracket,
         "data_gaps": gaps,
         "note_en": "Validation and bracket facts cover resolved slots only; combo "
@@ -1072,7 +1302,16 @@ def _recovery(
             "mechanisms": present("bounce_own", "blink"),
             "protection": [
                 {"effect": effect, "positive_copies": by_effect[effect]["positive_copies"]}
-                for effect in ("hexproof", "indestructible", "phase_out", "counterspell")
+                for effect in (
+                    "hexproof",
+                    "hexproof_self_or_one",
+                    "indestructible",
+                    "indestructible_self_or_one",
+                    "phase_out",
+                    "phase_out_self_or_one",
+                    "counterspell",
+                    "counterspell_restricted",
+                )
                 if effect in by_effect
             ],
             "prerequisites_en": "Recast from the command zone at the taxed cost "
@@ -1087,7 +1326,12 @@ def _recovery(
             "mechanisms": present("recursion", "bounce_own", "token_production"),
             "protection": [
                 {"effect": effect, "positive_copies": by_effect[effect]["positive_copies"]}
-                for effect in ("indestructible", "phase_out", "counterspell")
+                for effect in (
+                    "indestructible",
+                    "phase_out",
+                    "counterspell",
+                    "counterspell_restricted",
+                )
                 if effect in by_effect
             ],
             "prerequisites_en": "Hexproof alone does not answer a non-targeted wipe; "
@@ -1182,10 +1426,11 @@ def project(snapshot: Mapping[str, object]) -> dict[str, object]:
     complete = coverage.get("complete") is True
     slots = [slot for slot in _sequence(snapshot["slots"]) if isinstance(slot, Mapping)]
     resolved = [slot for slot in slots if slot.get("resolved")]
-    main_slots = [slot for slot in slots if slot["zone"] == "main"]
     mana, numbers = _mana(resolved, complete, str(snapshot["deck_hash"]))
-    engine = [_assess_row(mech, main_slots, complete) for mech in MECHANISMS]
-    protection = _protection(main_slots, complete)
+    # Whole deck: the commander is an engine/protection piece of the list,
+    # not missing from the counts. Mana library figures exclude it as before.
+    engine = [_assess_row(mech, slots, complete) for mech in MECHANISMS]
+    protection = _protection(slots, complete)
     return {
         "schema": SCHEMA,
         "coverage": dict(coverage),
@@ -1202,7 +1447,7 @@ def project(snapshot: Mapping[str, object]) -> dict[str, object]:
         "recovery": _recovery(engine, protection),
         "table_sizes": [dict(entry) for entry in _TABLE_SIZES],
         "finite_finishers": [dict(entry) for entry in _FINITE_FINISHERS],
-        "hints": _hints(main_slots),
+        "hints": _hints(slots),
         "hints_note_en": "Role and text-fit hints only. A hint never makes a card "
         "positive in the engine or protection rows, and missing role data is "
         "unknown, not a missing mechanic.",
@@ -1237,27 +1482,70 @@ def diagnose(
     return payload
 
 
-def _manabase(snapshot: Mapping[str, object]) -> dict[str, object] | None:
+def _manabase(snapshot: Mapping[str, object]) -> tuple[dict[str, object], list[str]]:
+    """Manabase figures with per-field unknown reasons.
+
+    Slot coverage alone is not enough: unknown card types make land counts
+    unknown, unknown/search/modal land colours make source counts unknown,
+    and unknown mana costs make pip counts unknown. Known fields stay known.
+    """
     coverage = snapshot["coverage"]
-    if not isinstance(coverage, Mapping) or coverage.get("complete") is not True:
-        return None
     slots = [slot for slot in _sequence(snapshot["slots"]) if isinstance(slot, Mapping)]
-    rows = [_row_dict(slot) for slot in slots if slot.get("resolved")]
+    resolved = [slot for slot in slots if slot.get("resolved")]
+    rows = [_row_dict(slot) for slot in resolved]
     profile = land_advisor.deck_profile(rows)
     colours = {
         str(entry["colour"]): entry
         for entry in _sequence(profile["colours"])
         if isinstance(entry, Mapping)
     }
-    return {
-        "lands": profile["lands"],
-        "nonland": profile["nonland"],
-        "total_pips": profile["total_pips"],
+    reasons: list[str] = []
+    complete = isinstance(coverage, Mapping) and coverage.get("complete") is True
+    if not complete:
+        reasons.append("coverage_incomplete")
+    unknown_type = sum(
+        int(str(slot["quantity"]))
+        for slot in resolved
+        if slot["zone"] == "main" and not str(slot.get("type_line") or "").strip()
+    )
+    if unknown_type:
+        reasons.append("unknown_type")
+    land_known = complete and not unknown_type
+    colour_blocked = any(
+        int(str(profile[field]))
+        for field in (
+            "lands_unknown_colours",
+            "lands_search",
+            "lands_search_unknown",
+            "modal_land_backs",
+        )
+    )
+    if colour_blocked:
+        reasons.append("colour_unknown_or_search")
+    cost_unknown = any(
+        "Land" not in str(slot.get("type_line") or "").split(" // ")[0]
+        and str(slot.get("type_line") or "").strip()
+        and slot.get("mana_cost") is None
+        for slot in resolved
+    )
+    if cost_unknown:
+        reasons.append("cost_unknown")
+    sources_known = land_known and not colour_blocked
+    pips_known = land_known and not cost_unknown
+    base: dict[str, object] = {
+        "lands": profile["lands"] if land_known else None,
+        "nonland": profile["nonland"] if land_known else None,
+        "total_pips": profile["total_pips"] if pips_known else None,
         "land_sources": {
-            colour: colours.get(colour, {}).get("land_sources", 0) for colour in "GWU"
+            colour: colours.get(colour, {}).get("land_sources", 0) if sources_known else None
+            for colour in "GWU"
         },
-        "pips": {colour: colours.get(colour, {}).get("pips", 0) for colour in "GWU"},
+        "pips": {
+            colour: colours.get(colour, {}).get("pips", 0) if pips_known else None
+            for colour in "GWU"
+        },
     }
+    return base, reasons
 
 
 def compare(
@@ -1266,10 +1554,14 @@ def compare(
     """Slot deltas and manabase delta of two snapshots (B relative to A).
 
     A delta is only stated when both sides are known; otherwise it is null
-    with a reason. Identical lists compare empty.
+    with a reason. The same deck_hash with different facts or incomplete
+    coverage is not an empty known comparison.
     """
-    if snapshot_a["deck_hash"] == snapshot_b["deck_hash"]:
-        return {"slot_deltas": [], "manabase_delta": {}, "identical": True}
+    identical = (
+        snapshot_a["deck_hash"] == snapshot_b["deck_hash"]
+        and snapshot_a.get("fact_fingerprint") == snapshot_b.get("fact_fingerprint")
+        and snapshot_a.get("roles_fingerprint") == snapshot_b.get("roles_fingerprint")
+    )
 
     def by_slot(snapshot: Mapping[str, object]) -> dict[tuple[str, str], Mapping[str, object]]:
         return {
@@ -1291,31 +1583,37 @@ def compare(
                 "zone": key[0],
                 "card_id": key[1],
                 "name": named.get("name"),
+                "name_unknown": named.get("name") is None,
                 "quantity_a": qty_a,
                 "quantity_b": qty_b,
                 "delta": qty_b - qty_a,
             }
         )
-    base_a, base_b = _manabase(snapshot_a), _manabase(snapshot_b)
-    if base_a is None or base_b is None:
-        manabase_delta: dict[str, object] = {
-            "lands": None,
-            "nonland": None,
-            "total_pips": None,
-            "land_sources": {colour: None for colour in "GWU"},
-            "pips": {colour: None for colour in "GWU"},
-            "reason": "coverage_incomplete",
-        }
-    else:
-        manabase_delta = {
-            field: int(str(base_b[field])) - int(str(base_a[field]))
-            for field in ("lands", "nonland", "total_pips")
-        }
-        for field in ("land_sources", "pips"):
-            manabase_delta[field] = {
-                colour: int(str(base_b[field][colour]))  # type: ignore[index]
-                - int(str(base_a[field][colour]))  # type: ignore[index]
-                for colour in "GWU"
-            }
-        manabase_delta["reason"] = None
-    return {"slot_deltas": deltas, "manabase_delta": manabase_delta, "identical": False}
+    base_a, reasons_a = _manabase(snapshot_a)
+    base_b, reasons_b = _manabase(snapshot_b)
+    reasons = list(dict.fromkeys([*reasons_a, *reasons_b]))
+
+    def delta(field: str, colour: str | None = None) -> int | None:
+        value_a = base_a[field][colour] if colour else base_a[field]  # type: ignore[index]
+        value_b = base_b[field][colour] if colour else base_b[field]  # type: ignore[index]
+        if value_a is None or value_b is None:
+            return None
+        return int(str(value_b)) - int(str(value_a))
+
+    manabase_delta: dict[str, object] = {
+        field: delta(field) for field in ("lands", "nonland", "total_pips")
+    }
+    for field in ("land_sources", "pips"):
+        manabase_delta[field] = {colour: delta(field, colour) for colour in "GWU"}
+    # The headline reason names the first blocker of a null delta; a fully
+    # known delta has no reason even if an unused input was unknown.
+    any_null = any(
+        manabase_delta[field] is None for field in ("lands", "nonland", "total_pips")
+    ) or any(
+        value is None
+        for field in ("land_sources", "pips")
+        for value in manabase_delta[field].values()  # type: ignore[attr-defined]
+    )
+    manabase_delta["reason"] = reasons[0] if any_null and reasons else None
+    manabase_delta["reasons"] = reasons if any_null else []
+    return {"slot_deltas": deltas, "manabase_delta": manabase_delta, "identical": identical}

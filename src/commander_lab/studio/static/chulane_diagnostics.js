@@ -21,8 +21,24 @@ const StudioChulaneDiagnostics = (() => {
     const pct = (entry) => (entry === null || entry === undefined
       ? unknown : `${typeof StudioUI !== "undefined" ? StudioUI.num(100 * entry, 1) : 100 * entry} %`);
     const requested = scope();
-    if (!requested) return;
     const myEpoch = ++epoch;
+    if (!requested) {
+      // No exact scope (unsent edits, conflict, stale base, commander
+      // missing or no saved revision): show no figures at all instead of
+      // silently falling back to an older draft or the saved revision.
+      const section = h("section", { class: "section", id: "chulane-diagnostics" },
+        h("h3", {}, copy("Chulane diagnostics (exact list)", "Chulane-Diagnostik (exakte Liste)")),
+        h("p", { class: "bad" }, copy(
+          "Diagnostics unavailable: the working list is not saved exactly "
+          + "(unsent edits, a draft conflict, a stale base, a missing commander "
+          + "or no saved revision). No figures are shown for an unverified scope.",
+          "Diagnostik nicht verfügbar: Die Arbeitsliste ist nicht exakt gespeichert "
+          + "(ungesendete Änderungen, Entwurfskonflikt, veraltete Basis, fehlender "
+          + "Commander oder kein gespeicherter Stand). Für einen ungeprüften Stand "
+          + "werden keine Zahlen gezeigt.")));
+      container.append(section);
+      return;
+    }
     const section = h("section", { class: "section", id: "chulane-diagnostics" },
       h("h3", {}, copy("Chulane diagnostics (exact list)", "Chulane-Diagnostik (exakte Liste)")),
       h("p", { class: "muted" }, copy("Loading diagnostics …", "Diagnostik wird geladen …")));
@@ -62,16 +78,20 @@ const StudioChulaneDiagnostics = (() => {
           URL.revokeObjectURL(link.href);
         },
       }, copy("Export diagnostics JSON (private)", "Diagnostik-JSON exportieren (privat)"));
+      const countText = (row) => (row.positive_copies === null || row.positive_copies === undefined
+        ? `${unknown} (${copy("known positives", "bekannte Positive")} `
+          + `${value(row.assessed_positive_copies)}, ${copy("assessed", "geprüft")} `
+          + `${value(row.assessed_copies)} / ${value(row.total_copies)})`
+        : `${value(row.positive_copies)} / ${value(row.total_copies)}`);
       const engineRows = (payload.engine || []).map((row) => details(
-        `${german ? row.label_de : row.label_en}: ${value(row.positive_copies)} / ${value(row.total_copies)}`
-        + ` (${copy("assessed", "geprüft")} ${value(row.assessed_copies)})`,
+        `${german ? row.label_de : row.label_en}: ${countText(row)}`,
         h("p", { class: "muted" }, german ? row.timing_de : row.timing_en),
         h("p", { class: "muted" }, german ? row.not_de : row.not_en),
         h("ul", {}, (row.cards || []).map((card) =>
           h("li", {}, `${card.name} ×${card.quantity} — ${card.matched_phrase}`)))));
       const protectionRows = (payload.protection || []).map((cell) => details(
         `${cell.effect} · ${german ? cell.object_de : cell.object_en} · ${cell.timing}: `
-        + `${value(cell.positive_copies)} / ${value(cell.total_copies)}`,
+        + `${countText(cell)}`,
         h("p", { class: "muted" }, german ? cell.covers_de : cell.covers_en),
         h("p", { class: "muted" }, german ? cell.not_de : cell.not_en),
         h("ul", {}, (cell.cards || []).map((card) =>
@@ -84,6 +104,7 @@ const StudioChulaneDiagnostics = (() => {
       const tax = ((mana.commander_tax || {}).facts || []).map((fact) => fact.cost).join(" → ");
       root.replaceChildren(
         h("h3", {}, copy("Chulane diagnostics (exact list)", "Chulane-Diagnostik (exakte Liste)")),
+        h("p", {}, `${copy("Commander", "Commander")}: ${value(coverage.commander)}`),
         h("p", {}, `${copy("Coverage", "Abdeckung")}: ${value(coverage.resolved_copies)}`
           + ` / ${value(coverage.total_copies)}`
           + (coverage.complete ? "" : ` — ${copy("incomplete, dependent totals unknown",
@@ -93,6 +114,12 @@ const StudioChulaneDiagnostics = (() => {
           h("p", {}, `${copy("Lands", "Länder")}: ${value(mana.lands)} · `
             + `${copy("nonland", "Nichtland")}: ${value(mana.nonland)}`),
           h("p", {}, landDrops),
+          ...(mana.colour_complete === false ? [h("p", { class: "muted" }, copy(
+            "Colour figures unknown: a land's colours are unknown, reachable only "
+            + "by search, or on a modal back face (never a direct-only exact figure).",
+            "Farbwerte unbekannt: Landfarben sind unbekannt, nur per Suche "
+            + "erreichbar oder auf einer modalen Rückseite (nie ein nur-direkter "
+            + "Exaktwert)."))] : []),
           ...requirements,
           h("p", { class: "muted" }, `${copy("Commander tax", "Commander-Steuer")}: ${tax}`),
           h("p", { class: "muted" }, german ? mana.method_de : mana.method_en)),
