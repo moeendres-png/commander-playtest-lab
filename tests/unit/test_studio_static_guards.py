@@ -833,38 +833,19 @@ def test_tierliste_ux_batch_1_contract() -> None:
         assert raw_label not in js, raw_label
     assert "keine echte oracle_id" not in js and "lack Oracle IDs" in js
     assert "typeLabel(group)" in js and 'Artifact: tierCopy("Artifact", "Artefakt")' in js
-    # the quick toggle is a view mode: it must not send rank_group to the server any more
-    assert "rank_group: group" not in js and 'data-rank-group="function"' in html
-    assert "role_ranks" in js and "Role rank" in js
+    # no tier/role-rank comparison toggle remains, and legacy rank fields are never read
+    assert "rank_group: group" not in js and "data-rank-group" not in html
+    assert "role_ranks" not in js and "Role rank" not in js
     for forbidden in ("innerHTML", "style=", 'setAttribute("style"', ".toFixed("):
         assert forbidden not in js and forbidden not in html, forbidden
 
 
-def test_why_box_split_is_only_shown_when_it_adds_up() -> None:
-    """P2 of the UX batch 1 review: the split of the index into points and percentages ("Warum hier?")
-    runs the real function from tierliste.js. A low index (0,2) gets no percentage split, a high one
-    (80,6) does and its rounded percentages add up to 100 +- 1."""
+def test_why_box_has_no_index_split_left() -> None:
+    """The why box shows counted n/N only: no index split into points/percentages."""
     source = (STATIC / "tierliste.js").read_text(encoding="utf-8")
-    start = source.index("function indexShares(item) {")
-    end = source.index('// "Warum hier?"', start)
-    script = (
-        f"eval({json.dumps(source[start:end])} + ';globalThis.indexShares = indexShares;');"
-        "const comp = (component, weight, percentile) => ({component, label: component, weight, percentile});"
-        "const item = (parts) => { const total = parts.reduce((s, p) => s + p[1], 0);"
-        "  const index = Math.round(10 * parts.reduce((s, p) => s + 100 * p[1] * p[2] / total, 0)) / 10;"
-        "  return {index, components: parts.map((p) => comp(...p))}; };"
-        "const low = item([['edhrec', 1, 0.0082], ['deck', 4, 0.0007], ['tour', 0.5, 0.0054], ['combos', 0.5, 0], ['lift', 1, 0.0006]]);"
-        "const high = item([['deck', 4, 1], ['tuned', 1.5, 1], ['lift', 1, 0], ['slope', 1, 0.06], ['glob', 1, 1], ['tour', 0.5, 0.99], ['theme', 0.5, 0.99], ['combos', 0.5, 1]]);"
-        "const a = indexShares(low), b = indexShares(high);"
-        "console.log(JSON.stringify({lowIndex: low.index, lowDetail: a === null ? null : a.detail,"
-        "  highIndex: high.index, highDetail: b.detail,"
-        "  highSum: b.shown.reduce((s, r) => s + Math.round(r.percent), 0) + Math.round(b.restPercent)}));"
-    )
-    result = _node_json(script)
-    assert isinstance(result, dict)
-    assert result["lowIndex"] < 5 and result["lowDetail"] is False
-    assert result["highIndex"] > 70 and result["highDetail"] is True
-    assert 99 <= result["highSum"] <= 101
+    for token in ("indexShares", "percentOrUnder", "Contribution to the index"):
+        assert token not in source, token
+    assert "function whyBox(card" in source and "usageCounts(item)" in source
 
 
 def _ui_helpers_prelude() -> str:
@@ -885,41 +866,6 @@ def _ui_helpers_prelude() -> str:
 def _tier_locale_prelude(js: str) -> str:
     """Load the real locale helper before rendering isolated Tier List code."""
     return js[js.index("const tierIsGerman") : js.index("const COMMANDER")]
-
-
-def test_why_box_names_the_further_signals_and_never_shows_zero_percent() -> None:
-    """P3 of #1494: a positive share that rounds to 0 % is shown as "Under 1%", the number of
-    further signals is named, and a top row under 1 % switches the percentages off. Rewritten in
-    Q1-b3 (#1678): it ran on the prelude of the removed overall rating; it now cuts out only the
-    real ``percentOrUnder`` and ``indexShares`` of tierliste.js."""
-    js = (STATIC / "tierliste.js").read_text(encoding="utf-8")
-    nf_line = next(line for line in js.splitlines() if line.startswith("const nf = "))
-    start = js.index("function percentOrUnder(percent) {")
-    shares = js[start : js.index('// "Warum hier?"', start)]
-    assert "function indexShares(item) {" in shares
-    script = (
-        _ui_helpers_prelude()
-        + _tier_locale_prelude(js)
-        + nf_line
-        + "\n"
-        + shares
-        + """
-const comp = (component, weight, percentile) => ({component, label: component, weight, percentile});
-const item = (parts) => { const total = parts.reduce((s, p) => s + p[1], 0);
-  const index = Math.round(10 * parts.reduce((s, p) => s + 100 * p[1] * p[2] / total, 0)) / 10;
-  return {index, components: parts.map((p) => comp(...p))}; };
-const tail = indexShares(item([['deck', 4, 1], ['tuned', 1.5, 1], ['glob', 1, 1], ['lift', 1, 0.001], ['tour', 0.5, 0.001]]));
-const spread = indexShares(item([['a', 1, 0.9], ['b', 1, 0.8], ['c', 1, 0.7], ['d', 1, 0.6]]));
-console.log(JSON.stringify({tailDetail: tail.detail, tailCount: tail.restCount, tailRest: percentOrUnder(tail.restPercent),
-  spreadCount: spread.restCount, spreadRest: percentOrUnder(spread.restPercent)}));
-"""
-    )
-    result = _node_json(script)
-    assert isinstance(result, dict)
-    assert result["tailDetail"] is True and result["tailCount"] == 2
-    assert result["tailRest"] == "Under 1%" and "0%" not in result["tailRest"]
-    assert result["spreadCount"] == 1 and result["spreadRest"] != "Under 1%"
-    assert "percentOrUnder(shares.restPercent)" in js and "${nf(shares.restCount)}" in js
 
 
 def test_the_tierliste_has_no_overall_rating_left() -> None:
@@ -960,7 +906,7 @@ def test_the_tierliste_has_no_overall_rating_left() -> None:
     sort_keys = re.findall(r'^\s*\["([^"]+)",', sorts, flags=re.MULTILINE)
     # Usage is counted n/N only: no strength/confidence sort keys (Block 3, #2108).
     assert "strength" not in sort_keys and "confidence" not in sort_keys
-    assert "spread" in sort_keys and "rolerank" in sort_keys and len(sort_keys) >= 10
+    assert "spread" in sort_keys and "rolerank" not in sort_keys and len(sort_keys) >= 9
     for key in sort_keys:
         for token in ("understanding", "kartenverst", "urteil", "rubric", "judgement"):
             assert token not in key.casefold(), key
@@ -1104,7 +1050,7 @@ def test_the_tierliste_shows_exactly_one_tier_scale() -> None:
     ]
     # the one scale and the kept comparison
     assert "counted n/N per source, descriptive only" in html and 'id="rk-usage"' in html
-    assert 'id="rank-group-toggle"' in html and 'id="rg-function"' in html
+    assert 'id="rank-group-toggle"' not in html and 'id="rg-function"' not in html
     # the badge shows the index (S to C) or, in tier D, the band of places of the tie group (WP-6, T4)
     assert 'cell("stick-1", spreadCell)' in js and "Strength Index (estimate" not in js
 
@@ -1665,7 +1611,7 @@ def test_tierliste_init_parallelizes_independent_requests_and_keeps_equivalence(
     ]
     assert rhead.index("if (!state.data) return;") < rhead.index("body.replaceChildren();")
     slices = [
-        ("async function selectUniverse(name) {", "// ---------- strength index ----------"),
+        ("async function selectUniverse(name) {", "// ---------- counted usage data ----------"),
         ("async function initStrength() {", "// ---------- data state banner ----------"),
         ("async function dataBanner() {", "// ---------- loading ----------"),
         ("async function loadEvidence() {", "// ---------- marks and deck from the table"),
@@ -1712,7 +1658,7 @@ async function runOrder(delays) {{
       res(replies[key] ? replies[key]() : key.startsWith("/api/universe/profiles/") ? {{ decks: 50 }} : key.endsWith("/draft") ? {{ draft: null }} : []);
     }}, delays[key] !== undefined ? delays[key] : 5));
   }};
-  const names = "COMMANDER,state,$,StudioCommander,StudioUI,h,nf,typeLabel,cardRoles,roleName,rememberedUniverse,rememberUniverse,fillUniverseSelect,renderUniversePanel,fillSortOptions,rememberedStrength,rememberStrength,withDefaults,renderStrengthPanel,renderTierBar,syncRankGroupToggle,syncRanking,renderNotice,renderRoleAuditPanel,updateMethodHint,fillBranches,toast,fail,render,refreshStrength,api".split(",");
+  const names = "COMMANDER,state,$,StudioCommander,StudioUI,h,nf,typeLabel,cardRoles,roleName,rememberedUniverse,rememberUniverse,fillUniverseSelect,renderUniversePanel,fillSortOptions,withDefaults,renderStrengthPanel,renderTierBar,syncRanking,renderNotice,renderRoleAuditPanel,updateMethodHint,fillBranches,toast,fail,render,refreshStrength,api".split(",");
   const fn = new Function(...names, harness + "\\nreturn (async () => {{\\n" + tailCode + "\\n}})();");
   await fn(COMMANDER, state, $, {{ fill: async () => {{}} }}, {{ recall: () => "", remember: noop, germanError: String, dataState: async () => {{}} }},
     (tag, props, ...kids) => ({{ tag, props, kids }}), String, (x) => x, (c) => c.roles || [], (x) => x,
@@ -1739,7 +1685,6 @@ async function runOrder(delays) {{
         "/api/universe/options",
         "/api/decks",
         "/api/strength/presets",
-        "/api/strength/profiles",
         "/api/universe/counted",
         "/api/data-report",
     ]
