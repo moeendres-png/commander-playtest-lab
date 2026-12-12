@@ -74,7 +74,7 @@ class ManaMode(TypedDict):
 # 184 positive guide statements on 106 raw names (106 resolved Oracle
 # identities, 0 unresolved; the frozen 2026-12-11 stand was 183/105/104
 # with 1 unresolved name, split into Shalai, Voice of Plenty + Silent
-# Arbiter); 25 of the 32 packaged
+# Arbiter); 25 of the 34 packaged
 # starter cards are among them. Descriptive snapshot only; not a score,
 # not rank coverage, no auto cut/add suggestion.
 GUIDE_COVERAGE = {
@@ -83,7 +83,7 @@ GUIDE_COVERAGE = {
     "resolved_identities": 106,
     "unresolved_names": 0,
     "in_finder_pack": 25,
-    "pack_size": 32,
+    "pack_size": 34,
     "retrieved_at": "2026-12-11",
     "table_evidence": "four_player",
 }
