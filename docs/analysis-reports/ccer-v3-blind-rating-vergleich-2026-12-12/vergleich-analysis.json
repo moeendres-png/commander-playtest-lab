@@ -1,0 +1,789 @@
+{
+ "tam": {
+  "n": 1649,
+  "errors": [],
+  "nerr": 0,
+  "status": {
+   "BLIND_ONLY": 1341,
+   "OK": 304,
+   "HOLD_RULES": 4
+  },
+  "meanH": 61.848,
+  "medianH": 60.0,
+  "delta_nz": 119,
+  "delta_max": 0.8393,
+  "delta_mean_rated": 0.0308,
+  "qual": {
+   "()": 1345,
+   "('U',)": 270,
+   "('Q', 'U')": 34
+  },
+  "conf": {
+   "high": 1474,
+   "medium": 171,
+   "low": 4
+  },
+  "roles": {
+   "other": 96,
+   "advantage": 196,
+   "activation_support": 29,
+   "interaction": 224,
+   "protection_recovery": 142,
+   "walker_value": 276,
+   "land/fixing": 395,
+   "ramp": 187,
+   "loyalty_engine": 71,
+   "finisher": 33
+  },
+  "hold": [
+   "Skycoach Waypoint",
+   "Sphere Grid",
+   "Invasion of Tolvada // The Broken Sky",
+   "Infinite Coursework"
+  ],
+  "ev_status": {
+   "INSUFFICIENT_N": 285,
+   "OK": 568,
+   "INSUFFICIENT_SOURCES": 101,
+   "DESCRIPTIVE_ONLY": 202
+  },
+  "ev_cohort": {
+   "B5": 285,
+   "B3": 565,
+   "B4": 306
+  },
+  "deny_hits": {},
+  "table_templates": [
+   [
+    [
+     "ähnlich",
+     "Referenz",
+     "ähnlich"
+    ],
+    82
+   ],
+   [
+    [
+     "ähnlich",
+     "Referenz (Mitte)",
+     "ähnlich"
+    ],
+    81
+   ],
+   [
+    [
+     "Referenz",
+     "ähnlich",
+     "ähnlich"
+    ],
+    78
+   ],
+   [
+    [
+     "aehnlich",
+     "aehnlich",
+     "aehnlich"
+    ],
+    76
+   ],
+   [
+    [
+     "4P: wie Referenz",
+     "6P: weitgehend gleich",
+     "8P: weitgehend gleich"
+    ],
+    72
+   ]
+  ],
+  "rule_claims_per_row": {
+   "1": 1649
+  },
+  "lead_hold_own": [
+   [
+    "Skycoach Waypoint",
+    55
+   ],
+   [
+    "Sphere Grid",
+    45
+   ],
+   [
+    "Invasion of Tolvada // The Broken Sky",
+    55
+   ],
+   [
+    "Infinite Coursework",
+    45
+   ]
+  ]
+ },
+ "chulane": {
+  "n": 6329,
+  "errors": [],
+  "nerr": 0,
+  "status": {
+   "OK": 6104,
+   "BLIND_ONLY": 217,
+   "HOLD_RULES": 8
+  },
+  "meanH": 56.6714,
+  "medianH": 55.0,
+  "delta_nz": 1145,
+  "delta_max": 0.75,
+  "delta_mean_rated": 0.0216,
+  "qual": {
+   "('U',)": 6104,
+   "()": 225
+  },
+  "conf": {
+   "high": 5642,
+   "medium": 679,
+   "low": 8
+  },
+  "roles": {
+   "advantage": 1576,
+   "finisher": 656,
+   "ramp": 800,
+   "creature_replay": 178,
+   "protection_recovery": 609,
+   "interaction": 1220,
+   "landfall": 123,
+   "other": 659,
+   "land/fixing": 508
+  },
+  "hold": [
+   "Feywild Caretaker",
+   "Court of Ardenvale",
+   "Slip On the Ring",
+   "Shaun & Rebecca, Agents",
+   "Carnivorous Cultivator // Enroot",
+   "Airbender Ascension",
+   "Struggle for Project Purity",
+   "Hexhaven Dueling Arena"
+  ],
+  "ev_status": {
+   "OK": 9325,
+   "DESCRIPTIVE_ONLY": 388,
+   "INSUFFICIENT_N": 8
+  },
+  "ev_cohort": {
+   "B3": 5725,
+   "B4": 3775,
+   "B5": 221
+  },
+  "deny_hits": {},
+  "table_templates": [
+   [
+    [
+     "ähnlich",
+     "Referenz",
+     "ähnlich"
+    ],
+    786
+   ],
+   [
+    [
+     "stabil",
+     "stabil",
+     "stabil"
+    ],
+    351
+   ],
+   [
+    [
+     "ähnlich",
+     "ähnlich",
+     "ähnlich"
+    ],
+    337
+   ],
+   [
+    [
+     "Referenz",
+     "ähnlich",
+     "ähnlich"
+    ],
+    143
+   ],
+   [
+    [
+     "Basis",
+     "ähnlich",
+     "ähnlich"
+    ],
+    139
+   ]
+  ],
+  "rule_claims_per_row": {
+   "1": 6329
+  },
+  "lead_hold_own": [
+   [
+    "Feywild Caretaker",
+    55
+   ],
+   [
+    "Court of Ardenvale",
+    50
+   ],
+   [
+    "Slip On the Ring",
+    50
+   ],
+   [
+    "Shaun & Rebecca, Agents",
+    60
+   ],
+   [
+    "Carnivorous Cultivator // Enroot",
+    70
+   ],
+   [
+    "Airbender Ascension",
+    50
+   ],
+   [
+    "Struggle for Project Purity",
+    55
+   ],
+   [
+    "Hexhaven Dueling Arena",
+    60
+   ]
+  ]
+ },
+ "cmp_tam_BR3_5P": {
+  "n": 1645,
+  "own_mean": 57.29,
+  "lead_mean": 61.85,
+  "bias_own_minus_lead": -4.56,
+  "MAE": 12.18,
+  "median_abs": 10.0,
+  "pct_le5": 36.8,
+  "pct_le10": 58.5,
+  "pct_ge15": 41.5,
+  "pct_ge25": 13.4,
+  "pearson": 0.234,
+  "spearman": 0.24,
+  "K1": {
+   "bias": -11.4,
+   "MAE": 19.1
+  },
+  "K2": {
+   "bias": 2.2,
+   "MAE": 10.1
+  },
+  "K3": {
+   "bias": -4.7,
+   "MAE": 6.5
+  },
+  "K4": {
+   "bias": 6.9,
+   "MAE": 14.2
+  },
+  "largest": [
+   [
+    "Vault of Champions",
+    40,
+    90.0,
+    -50.0
+   ],
+   [
+    "Sea of Clouds",
+    40,
+    90.0,
+    -50.0
+   ],
+   [
+    "Multiversal Passage",
+    40,
+    90.0,
+    -50.0
+   ],
+   [
+    "Blasphemous Act",
+    35,
+    80.0,
+    -45.0
+   ],
+   [
+    "Omniscience",
+    25,
+    70.0,
+    -45.0
+   ],
+   [
+    "Return to the Light Realms",
+    25,
+    70.0,
+    -45.0
+   ],
+   [
+    "Leyline of the Guildpact",
+    40,
+    85.0,
+    -45.0
+   ],
+   [
+    "Luxury Suite",
+    40,
+    85.0,
+    -45.0
+   ],
+   [
+    "Spire Garden",
+    40,
+    85.0,
+    -45.0
+   ],
+   [
+    "Bountiful Promenade",
+    40,
+    85.0,
+    -45.0
+   ],
+   [
+    "Spectator Seating",
+    40,
+    85.0,
+    -45.0
+   ],
+   [
+    "Rejuvenating Springs",
+    40,
+    85.0,
+    -45.0
+   ]
+  ]
+ },
+ "cmp_tam_BR3_6P": {
+  "n": 1645,
+  "own_mean": 56.92,
+  "lead_mean": 61.85,
+  "bias_own_minus_lead": -4.93,
+  "MAE": 11.86,
+  "median_abs": 10.0,
+  "pct_le5": 38.7,
+  "pct_le10": 59.9,
+  "pct_ge15": 40.1,
+  "pct_ge25": 12.6,
+  "pearson": 0.236,
+  "spearman": 0.244,
+  "K1": {
+   "bias": -11.4,
+   "MAE": 19.1
+  },
+  "K2": {
+   "bias": 2.2,
+   "MAE": 10.1
+  },
+  "K3": {
+   "bias": -4.7,
+   "MAE": 6.5
+  },
+  "K4": {
+   "bias": 5.6,
+   "MAE": 13.0
+  },
+  "largest": [
+   [
+    "Vault of Champions",
+    40,
+    90.0,
+    -50.0
+   ],
+   [
+    "Sea of Clouds",
+    40,
+    90.0,
+    -50.0
+   ],
+   [
+    "Multiversal Passage",
+    40,
+    90.0,
+    -50.0
+   ],
+   [
+    "Omniscience",
+    25,
+    70.0,
+    -45.0
+   ],
+   [
+    "Return to the Light Realms",
+    25,
+    70.0,
+    -45.0
+   ],
+   [
+    "Leyline of the Guildpact",
+    40,
+    85.0,
+    -45.0
+   ],
+   [
+    "Luxury Suite",
+    40,
+    85.0,
+    -45.0
+   ],
+   [
+    "Spire Garden",
+    40,
+    85.0,
+    -45.0
+   ],
+   [
+    "Bountiful Promenade",
+    40,
+    85.0,
+    -45.0
+   ],
+   [
+    "Spectator Seating",
+    40,
+    85.0,
+    -45.0
+   ],
+   [
+    "Rejuvenating Springs",
+    40,
+    85.0,
+    -45.0
+   ],
+   [
+    "Undergrowth Stadium",
+    40,
+    85.0,
+    -45.0
+   ]
+  ]
+ },
+ "cmp_chu_BR3_canonical": {
+  "n": 6321,
+  "own_mean": 53.85,
+  "lead_mean": 56.67,
+  "bias_own_minus_lead": -2.82,
+  "MAE": 9.84,
+  "median_abs": 10.0,
+  "pct_le5": 44.9,
+  "pct_le10": 68.9,
+  "pct_ge15": 31.1,
+  "pct_ge25": 6.8,
+  "pearson": 0.331,
+  "spearman": 0.269,
+  "K1": {
+   "bias": -11.7,
+   "MAE": 15.2
+  },
+  "K2": {
+   "bias": 5.7,
+   "MAE": 8.0
+  },
+  "K3": {
+   "bias": -3.2,
+   "MAE": 7.2
+  },
+  "K4": {
+   "bias": 9.0,
+   "MAE": 13.3
+  },
+  "largest": [
+   [
+    "Bloodstained Mire",
+    85,
+    5.0,
+    80.0
+   ],
+   [
+    "Dark Depths",
+    75,
+    25.0,
+    50.0
+   ],
+   [
+    "Through the Forest Gate",
+    20,
+    70.0,
+    -50.0
+   ],
+   [
+    "Web of Life and Destiny",
+    25,
+    75.0,
+    -50.0
+   ],
+   [
+    "Eon Frolicker",
+    75,
+    30.0,
+    45.0
+   ],
+   [
+    "Walk-In Closet // Forgotten Cellar",
+    30,
+    75.0,
+    -45.0
+   ],
+   [
+    "Eye of Ugin",
+    65,
+    20.0,
+    45.0
+   ],
+   [
+    "Mirror Room // Fractured Realm",
+    25,
+    70.0,
+    -45.0
+   ],
+   [
+    "Mana Reflection",
+    35,
+    80.0,
+    -45.0
+   ],
+   [
+    "Ichormoon Gauntlet",
+    70,
+    30.0,
+    40.0
+   ],
+   [
+    "Will of the Sultai",
+    35,
+    75.0,
+    -40.0
+   ],
+   [
+    "Dazzling Theater // Prop Room",
+    30,
+    70.0,
+    -40.0
+   ]
+  ]
+ },
+ "cmp_chu_BR3_5P": {
+  "n": 6321,
+  "own_mean": 53.89,
+  "lead_mean": 56.67,
+  "bias_own_minus_lead": -2.78,
+  "MAE": 9.85,
+  "median_abs": 10.0,
+  "pct_le5": 45.0,
+  "pct_le10": 69.0,
+  "pct_ge15": 31.0,
+  "pct_ge25": 6.8,
+  "pearson": 0.332,
+  "spearman": 0.271,
+  "K1": {
+   "bias": -11.7,
+   "MAE": 15.2
+  },
+  "K2": {
+   "bias": 5.7,
+   "MAE": 8.0
+  },
+  "K3": {
+   "bias": -3.2,
+   "MAE": 7.2
+  },
+  "K4": {
+   "bias": 9.0,
+   "MAE": 13.3
+  },
+  "largest": [
+   [
+    "Bloodstained Mire",
+    85.0,
+    5.0,
+    80.0
+   ],
+   [
+    "Dark Depths",
+    75.0,
+    25.0,
+    50.0
+   ],
+   [
+    "Through the Forest Gate",
+    20.0,
+    70.0,
+    -50.0
+   ],
+   [
+    "Web of Life and Destiny",
+    25.0,
+    75.0,
+    -50.0
+   ],
+   [
+    "Eon Frolicker",
+    75.0,
+    30.0,
+    45.0
+   ],
+   [
+    "Walk-In Closet // Forgotten Cellar",
+    30.0,
+    75.0,
+    -45.0
+   ],
+   [
+    "Eye of Ugin",
+    65.0,
+    20.0,
+    45.0
+   ],
+   [
+    "Mirror Room // Fractured Realm",
+    25.0,
+    70.0,
+    -45.0
+   ],
+   [
+    "Mana Reflection",
+    35.0,
+    80.0,
+    -45.0
+   ],
+   [
+    "Ichormoon Gauntlet",
+    70.0,
+    30.0,
+    40.0
+   ],
+   [
+    "Will of the Sultai",
+    35.0,
+    75.0,
+    -40.0
+   ],
+   [
+    "Dazzling Theater // Prop Room",
+    30.0,
+    70.0,
+    -40.0
+   ]
+  ]
+ },
+ "cmp_chu_BR3_6P": {
+  "n": 6321,
+  "own_mean": 53.87,
+  "lead_mean": 56.67,
+  "bias_own_minus_lead": -2.8,
+  "MAE": 9.84,
+  "median_abs": 10.0,
+  "pct_le5": 44.9,
+  "pct_le10": 68.9,
+  "pct_ge15": 31.1,
+  "pct_ge25": 6.7,
+  "pearson": 0.332,
+  "spearman": 0.269,
+  "K1": {
+   "bias": -11.7,
+   "MAE": 15.2
+  },
+  "K2": {
+   "bias": 5.7,
+   "MAE": 8.0
+  },
+  "K3": {
+   "bias": -3.2,
+   "MAE": 7.2
+  },
+  "K4": {
+   "bias": 9.0,
+   "MAE": 13.3
+  },
+  "largest": [
+   [
+    "Bloodstained Mire",
+    85.0,
+    5.0,
+    80.0
+   ],
+   [
+    "Dark Depths",
+    75.0,
+    25.0,
+    50.0
+   ],
+   [
+    "Through the Forest Gate",
+    20.0,
+    70.0,
+    -50.0
+   ],
+   [
+    "Web of Life and Destiny",
+    25.0,
+    75.0,
+    -50.0
+   ],
+   [
+    "Eon Frolicker",
+    75.0,
+    30.0,
+    45.0
+   ],
+   [
+    "Walk-In Closet // Forgotten Cellar",
+    30.0,
+    75.0,
+    -45.0
+   ],
+   [
+    "Eye of Ugin",
+    65.0,
+    20.0,
+    45.0
+   ],
+   [
+    "Mirror Room // Fractured Realm",
+    25.0,
+    70.0,
+    -45.0
+   ],
+   [
+    "Mana Reflection",
+    35.0,
+    80.0,
+    -45.0
+   ],
+   [
+    "Ichormoon Gauntlet",
+    70.0,
+    30.0,
+    40.0
+   ],
+   [
+    "Will of the Sultai",
+    35.0,
+    75.0,
+    -40.0
+   ],
+   [
+    "Dazzling Theater // Prop Room",
+    30.0,
+    70.0,
+    -40.0
+   ]
+  ]
+ },
+ "id_sets": {
+  "tam": {
+   "lead": 1649,
+   "own": 1649,
+   "lead_only": 0,
+   "own_only": 0
+  },
+  "chulane": {
+   "lead": 6329,
+   "own": 6329,
+   "lead_only": 0,
+   "own_only": 0
+  }
+ }
+}
