@@ -11,7 +11,7 @@ from datetime import date
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, get_args
 
-from . import tam_abilities
+from . import catalog, tam_abilities
 from . import tam_decision as decision
 from . import tam_evidence_order as evidence_order
 from . import tam_evidence_projection as projection
@@ -20,7 +20,7 @@ from . import tam_walker_fit as walker_fit
 from .tam_import import OBSERVED_THEME_DATA_CLASS
 from .tam_shortlist import VariantView as Scope
 
-Group = Literal["planeswalkers", "lands", "support"]
+Group = Literal["planeswalkers", "lands", "support", "catalog"]
 Role = Literal[
     "fixing",
     "conditional_fixing",
@@ -84,6 +84,21 @@ _GUIDE_ORDER_RELATIONSHIPS = (
 PAGE_SIZE = 20
 SCAN_LIMIT = 2048
 MAX_QUERY = 120
+CATALOG_MIN_QUERY = 2
+# The catalogue lacks all_parts. Known source-name/type witnesses, not a
+# guess that every costless meld card is a result. Sources: Wizards' Eldritch
+# Moon and The Brothers' War Release Notes.
+_COSTLESS_MELD_LAND_FRONTS = frozenset({"Argoth, Sanctum of Nature", "Hanweir Battlements"})
+_COMBINED_MELD_NAMES = frozenset(
+    {
+        "Brisela, Voice of Nightmares",
+        "Chittering Host",
+        "Hanweir, the Writhing Township",
+        "Mishra, Lost to Phyrexia",
+        "Titania, Gaea Incarnate",
+        "Urza, Planeswalker",
+    }
+)
 MAX_GUIDES = 64
 MAX_TEXT = 8192
 
@@ -112,6 +127,7 @@ _COLORS = "WUBRG"
 _GROUP_SQL = {
     "planeswalkers": "sc.type_line GLOB '*Planeswalker*'",
     "lands": "sc.type_line GLOB '*Land*'",
+    "catalog": "1",  # explicit, bounded name query below; never an evidence sort
     "support": (
         "(sc.oracle_text LIKE '%planeswalker%' OR sc.oracle_text LIKE '%proliferate%' "
         "OR sc.oracle_id IN ({guides}))"
@@ -731,9 +747,31 @@ def _mixed_mana_roles(
     return roles, free_colours, sorted(facts)
 
 
-def _basis(row: tuple[object, ...], guides: GuideIndex) -> tuple[CardSummary, str] | None:
+def _combined_meld(oracle_id: object, name: object, layout: object, cost: object) -> bool:
+    return tam_abilities._known_walker_meld_result(oracle_id, layout, cost) or (
+        layout == "meld" and isinstance(name, str) and name in _COMBINED_MELD_NAMES
+    )
+
+
+def _meld_has_deck_front(name: str, kind: str, layout: str, cost: object) -> bool:
+    if layout != "meld" or (isinstance(cost, str) and cost.strip()):
+        return True
+    return (
+        name in _COSTLESS_MELD_LAND_FRONTS
+        and " // " not in kind
+        and _LAND.search(kind.partition("—")[0]) is not None
+    )
+
+
+def _basis(
+    row: tuple[object, ...], guides: GuideIndex, *, include_catalog: bool = False
+) -> tuple[CardSummary, str] | None:
     oracle_id, name, kind, printed, cost, mana, snap, layout = row
-    if tam_abilities._known_walker_meld_result(oracle_id, layout, cost):
+    if (
+        not isinstance(layout, str)
+        or layout in catalog._SKIPPED_LAYOUTS
+        or _combined_meld(oracle_id, name, layout, cost)
+    ):
         return None
     if not (
         isinstance(oracle_id, str)
@@ -744,6 +782,8 @@ def _basis(row: tuple[object, ...], guides: GuideIndex) -> tuple[CardSummary, st
         and "\0" not in name + kind + printed
     ):
         return None
+    if not _meld_has_deck_front(name, kind, layout, cost):
+        return None  # No positive independent-front evidence in this catalogue.
     kinds = tuple(part.partition("—")[0] for part in kind.split(" // "))
     names = name.split(" // ")
     faces = printed.split("\n//\n")
@@ -767,7 +807,7 @@ def _basis(row: tuple[object, ...], guides: GuideIndex) -> tuple[CardSummary, st
         groups.append("lands")
     if not walker and not land_faces and (notes or _SUPPORT.search(printed)):
         groups.append("support")
-    if not groups:
+    if not groups and not (include_catalog and layout):
         return None
     # Scryfall's produced_mana can cover restricted modes. Its letters are not a
     # timely colour source or an assurance that all colours are always available.
@@ -920,6 +960,19 @@ def _evidence_view(ordering: evidence_order.Ordering, available: bool) -> Eviden
     }
 
 
+def _catalog_identity_agrees(db: sqlite3.Connection, oracle_id: str, name: str) -> bool:
+    """Reject a nonunique public name or a contradicting exact local identity."""
+    return (
+        evidence._unique_canonical(db, name) == oracle_id
+        and db.execute(
+            "SELECT 1 FROM card WHERE (oracle_id = ? AND oracle_name IS NOT NULL AND oracle_name != ?) "
+            "OR (oracle_name = ? AND oracle_id IS NOT NULL AND oracle_id != ?) LIMIT 1",
+            (oracle_id, name, name, oracle_id),
+        ).fetchone()
+        is None
+    )
+
+
 def _listing(
     db: sqlite3.Connection,
     group: Group,
@@ -936,7 +989,10 @@ def _listing(
     marks = ",".join("?" for _ in ids) or "NULL"
     where = [_LEGAL, "sc.oracle_id != ?", _GROUP_SQL[group].format(guides=marks)]
     params: list[object] = [MAX_TEXT, tam_id, *(ids if group == "support" else ())]
-    if query:
+    if group == "catalog":
+        where.append("instr(lower(sc.name), lower(?)) > 0")
+        params.append(query)
+    elif query:
         where.append(
             "(instr(lower(sc.name), lower(?)) > 0 OR instr(lower(sc.oracle_text), lower(?)) > 0)"
         )
@@ -987,11 +1043,13 @@ def _listing(
             limited = True
             break
         examined += 1
-        basis = _basis(raw, guides)
+        basis = _basis(raw, guides, include_catalog=group == "catalog")
         if basis is None:
             continue
         card, _ = basis
-        if group not in card["groups"]:
+        if group != "catalog" and group not in card["groups"]:
+            continue
+        if not _catalog_identity_agrees(db, card["oracle_id"], card["name"]):
             continue
         if facet == "fixing":
             if card["guide_notes"]:
@@ -1079,21 +1137,36 @@ def _listing(
 
 
 def _card_basis(
-    db: sqlite3.Connection, oracle_id: str, tam_id: str, guides: GuideIndex
+    db: sqlite3.Connection,
+    oracle_id: str,
+    tam_id: str,
+    guides: GuideIndex,
+    *,
+    include_catalog: bool = False,
 ) -> tuple[CardSummary, str] | None:
     if oracle_id == tam_id or not evidence._ORACLE_ID.fullmatch(oracle_id):
         return None
     raw = db.execute(
         _SELECT + " WHERE " + _LEGAL + " AND sc.oracle_id = ?", (MAX_TEXT, oracle_id)
     ).fetchone()
-    return _basis(raw, guides) if raw is not None else None
+    basis = _basis(raw, guides, include_catalog=include_catalog) if raw is not None else None
+    if basis is not None and not _catalog_identity_agrees(db, oracle_id, basis[0]["name"]):
+        return None
+    return basis
 
 
 def card_summary(
-    db: sqlite3.Connection, oracle_id: str, tam_id: str, guide_notes: Sequence[GuideNote] = ()
+    db: sqlite3.Connection,
+    oracle_id: str,
+    tam_id: str,
+    guide_notes: Sequence[GuideNote] = (),
+    *,
+    include_catalog: bool = False,
 ) -> CardSummary | None:
     """Exact classified parent, for an already authorized reader's own snapshot."""
-    basis = _card_basis(db, oracle_id, tam_id, _public_guides(guide_notes))
+    basis = _card_basis(
+        db, oracle_id, tam_id, _public_guides(guide_notes), include_catalog=include_catalog
+    )
     return basis[0] if basis else None
 
 
@@ -1139,6 +1212,11 @@ def query_local(
         or "\0" in query
     ):
         raise ValueError("invalid discovery query")
+    if oracle_id is None and group == "catalog":
+        if facet != "all" or sort not in ("name_asc", "name_desc"):
+            raise ValueError("catalog requires name order without a role facet")
+        if len(query.strip()) < CATALOG_MIN_QUERY:
+            return {"rows": [], "next_offset": None, "limited": False}
     if guide_loader is not None:
         guide_notes = (*guide_notes, *guide_loader(db))
     guides = _public_guides(guide_notes)
@@ -1150,7 +1228,7 @@ def query_local(
         )
         if use_guide_order:
             answer["evidence_order"] = "attributed_guide_only"
-        if tip_loader is not None and offset == 0:
+        if tip_loader is not None and offset == 0 and group != "catalog":
             answer["tips"] = tip_loader()
         if (
             group == "planeswalkers"
@@ -1163,7 +1241,7 @@ def query_local(
             if links:
                 answer["fit_shortlist"] = links
         return answer
-    basis = _card_basis(db, oracle_id, tam_id, guides)
+    basis = _card_basis(db, oracle_id, tam_id, guides, include_catalog=True)
     if basis is None:
         raise evidence.ScopeError
     card, printed = basis

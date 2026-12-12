@@ -179,6 +179,13 @@ def test_baseline_idempotence_and_stale_assignment_are_distinct(store):
     assert _read(store).state_of("test") == cleared
 
 
+def test_exact_generic_catalog_card_can_be_marked_without_a_walker_ability(store):
+    assert _read(store, oracle=NO_LINE).card.oracle_id == NO_LINE
+    assert _set(store, oracle=NO_LINE).enabled is True
+    assert _read(store, oracle=NO_LINE).enabled == frozenset({"test"})
+    assert not _read(store, SIBLING, oracle=NO_LINE).enabled
+
+
 def test_parent_oracle_variants_and_decks_are_independent(store):
     assert _set(store, expected=MAIN).generation == 1
     assert not _read(store, SIBLING).enabled and not _read(store, OTHER_TAM).enabled
@@ -189,10 +196,8 @@ def test_parent_oracle_variants_and_decks_are_independent(store):
     assert _read(store, OTHER_TAM).enabled == frozenset({"consider_buying"})
 
 
-@pytest.mark.parametrize(
-    "oracle", [PRINTING, NO_LINE, BANNED, "00000000-0000-4000-8000-000000000099"]
-)
-def test_printing_nonqualified_and_unknown_id_never_become_parent_keys(store, oracle):
+@pytest.mark.parametrize("oracle", [PRINTING, BANNED, "00000000-0000-4000-8000-000000000099"])
+def test_printing_banned_and_unknown_id_never_become_parent_keys(store, oracle):
     with _error("card_unavailable"):
         _read(store, oracle=oracle)
     with _error("card_unavailable"):

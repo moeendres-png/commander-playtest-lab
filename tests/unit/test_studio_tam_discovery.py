@@ -248,14 +248,14 @@ def test_studied_evidence_remains_scoped_and_detail_keeps_separate_cohorts(db):
     assert "price" not in detail and "rating" not in detail
 
 
-def test_forged_revision_and_unproven_card_fail_without_writes(db):
+def test_exact_catalog_card_read_does_not_accept_a_forged_scope(db):
     irrelevant = _card(db, 9, "Fight", "Sorcery", "Target creature fights another target creature.")
     eligible = _card(db, 10, "Land", "Land", "{T}: Add {G}.")
     total = db.total_changes
     with pytest.raises(evidence.ScopeError):
         _query(db, discovery.Scope("d", "main", "foreign", ""), oracle_id=eligible)
-    with pytest.raises(evidence.ScopeError):
-        _query(db, SCOPE, oracle_id=irrelevant)
+    generic = _query(db, SCOPE, oracle_id=irrelevant)
+    assert generic["oracle_id"] == irrelevant and generic["groups"] == []
     with pytest.raises(evidence.ScopeError):
         _query(db, SCOPE, oracle_id=_id(1))
     assert db.total_changes == total
@@ -1242,6 +1242,30 @@ const press = async n => {n.attrs.onclick({currentTarget:n}); await tick();};
   await press(button("Table support","Unterstützung für große Tische"));
   assert.equal(calls.at(-1).group,"support");
   assert.equal(calls.at(-1).facet,"multiplayer");
+  const catalog = button("Search Legal Catalog", "Legale Karten suchen");
+  const catalogNote = controls(n => n.attrs.id === "tam-all-catalog-note");
+  const start = calls.length;
+  sort.value="evidence_first";
+  await press(catalog);
+  assert.equal(group.value,"catalog");
+  assert.equal(facet.value,"all");
+  assert.equal(facet.disabled,true);
+  assert.equal(sort.value,"name_asc");
+  assert.equal(document.activeElement,search);
+  assert.equal(catalogNote.hidden,false);
+  assert.match(status.textContent,copy(/at least two characters/,/mindestens zwei Zeichen/));
+  assert.equal(calls.length,start);
+  search.value="Ordinary Witness";
+  controls(n => n.tag==="form").events.submit({preventDefault(){}});
+  await tick();
+  assert.deepEqual(calls.at(-1), {deck_id:"tam", branch:"B", revision_id:"R", draft_stamp:"stamp",
+    group:"catalog", facet:"all", owned:"true", query:"Ordinary Witness", sort:"name_asc", offset:"0"});
+  assert.equal(catalog.attrs["aria-pressed"],"true");
+  assert.match(status.textContent,copy(/Coverage is limited/,/Abdeckung ist begrenzt/));
+  await press(all);
+  assert.equal(catalogNote.hidden,true);
+  assert.equal(facet.disabled,false);
+  assert.equal(calls.at(-1).group,"planeswalkers");
   const count = calls.length;
   live=false;
   await press(all);

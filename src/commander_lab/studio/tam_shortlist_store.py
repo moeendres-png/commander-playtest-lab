@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import tam_abilities, tam_discovery, tam_finder_evidence, tam_guides
+from . import catalog, tam_abilities, tam_discovery, tam_finder_evidence, tam_guides
 from .images import valid_image_url
 from .store import StudioStore
 from .tam_import import TAM_COMMANDER_NAME
@@ -234,8 +234,14 @@ def _safe_image(address: object) -> str | None:
     return None
 
 
-def _confirmed_card(db: sqlite3.Connection, oracle_id: str) -> ShortlistCard:
-    """Exact parent of a printed ability or a classified Discovery row."""
+def _confirmed_card(
+    db: sqlite3.Connection,
+    oracle_id: str,
+    *,
+    include_catalog: bool = True,
+    existing_draft_parent: bool = False,
+) -> ShortlistCard:
+    """Exact parent of a printed ability or an eligible Discovery card."""
     row = db.execute(
         "SELECT name, type_line, layout, oracle_text, image_front, image_back, mana_cost "
         "FROM scryfall_card "
@@ -245,32 +251,52 @@ def _confirmed_card(db: sqlite3.Connection, oracle_id: str) -> ShortlistCard:
     ).fetchone()
     if row is not None:
         name, kind, layout, rules, front, back, cost = row
-        if tam_abilities._known_walker_meld_result(oracle_id, layout, cost):
-            raise ShortlistRefused("card_unavailable")
         if not (
             isinstance(name, str)
             and isinstance(kind, str)
             and isinstance(layout, str)
             and isinstance(rules, str)
+            and layout not in catalog._SKIPPED_LAYOUTS
+            and not tam_discovery._combined_meld(oracle_id, name, layout, cost)
+            and tam_discovery._meld_has_deck_front(name, kind, layout, cost)
         ):
             raise ShortlistRefused("card_unavailable")
+        agrees = tam_discovery._catalog_identity_agrees(db, oracle_id, name)
+        legacy_draft = (
+            existing_draft_parent and tam_finder_evidence._unique_canonical(db, name) == oracle_id
+        )
         faces = tam_abilities._face_texts(name, kind.split(" // "), rules, layout) or []
-        if any(
+        if (agrees or legacy_draft) and any(
             match is not None and line[match.end() :].strip()
             for _, text in faces
             for line in text.split("\n")
             if (match := tam_abilities._LOYALTY.match(line)) is not None
         ):
             return ShortlistCard(oracle_id, name, _safe_image(front), _safe_image(back))
+        if not agrees:
+            raise ShortlistRefused("card_unavailable")
         tam_id = _tam_identity(db)
-        classified = tam_discovery.card_summary(db, oracle_id, tam_id)
-        if classified is None and oracle_id != tam_id:
+        classified = tam_discovery.card_summary(
+            db, oracle_id, tam_id, include_catalog=include_catalog
+        )
+        if not include_catalog and classified is None and oracle_id != tam_id:
             classified = tam_discovery.card_summary(
                 db, oracle_id, tam_id, tam_guides.load_notes(db, oracle_id=oracle_id)
             )
         if classified is not None:
             return ShortlistCard(oracle_id, name, _safe_image(front), _safe_image(back))
     raise ShortlistRefused("card_unavailable")
+
+
+def permits_selected_purchase(db: sqlite3.Connection, oracle_id: str) -> bool:
+    """The general catalogue and its markers do not grant price or budget access."""
+    try:
+        _confirmed_card(db, oracle_id, include_catalog=False)
+    except ShortlistRefused as error:
+        if error.code != "card_unavailable":
+            raise
+        return False
+    return True
 
 
 def _validate_target(expected: VariantView, oracle_id: object) -> None:
@@ -300,9 +326,15 @@ def _slot(db: sqlite3.Connection, key: ShortlistKey, marker: Marker) -> MarkerSt
     return MarkerState(marker, bool(enabled), generation)
 
 
-def _marks(db: sqlite3.Connection, expected: VariantView, oracle_id: str) -> ShortlistMarks:
+def _marks(
+    db: sqlite3.Connection,
+    expected: VariantView,
+    oracle_id: str,
+    *,
+    existing_draft_parent: bool = False,
+) -> ShortlistMarks:
     authority = _authority(db, expected)
-    card = _confirmed_card(db, oracle_id)
+    card = _confirmed_card(db, oracle_id, existing_draft_parent=existing_draft_parent)
     key = ShortlistKey(authority.view.deck_id, authority.view.branch, card.oracle_id)
     return ShortlistMarks(key, tuple(_slot(db, key, marker) for marker in _MARKERS), card)
 
@@ -318,7 +350,10 @@ def draft_collection_card(
     if not db.in_transaction or db.execute("PRAGMA foreign_keys").fetchone()[0] != 1:
         raise ShortlistRefused("transaction_unavailable")
     _validate_target(expected, oracle_id)
-    marks = _marks(db, expected, oracle_id)
+    # Preserve the legacy printed-Walker parent handoff. The Builder validates
+    # the working list and collection identity independently under this lock.
+    # Catalog-only identities never take that legacy branch.
+    marks = _marks(db, expected, oracle_id, existing_draft_parent=True)
     if not marks.enabled:
         raise ShortlistRefused("card_not_shortlisted")
     rows = db.execute(

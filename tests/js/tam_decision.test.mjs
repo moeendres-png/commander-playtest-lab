@@ -12,10 +12,12 @@ const notes = (fields={}) => ({source_title:"Test guide", source_url:"https://ex
   source_date:"2026-12-09", relationship:"recommended_for_role", transfer_en:"Seven separate turns",
   transfer_de:"Sieben getrennte Züge", recommendation:{roles:["recovery"],why_en:"Test",why_de:"Test"},...fields});
 
-function setup() {
+function setup({withMana = false, visible = () => true} = {}) {
+  const mana = withMana ? fs.readFileSync(new URL(
+    "../../src/commander_lab/studio/static/tam_payability.js", import.meta.url), "utf8") : "";
   const document = {activeElement: null};
   const finder = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_discovery.js", import.meta.url), "utf8");
-  const source = vm.runInNewContext(finder + "\n" + code + "\nStudioTamDecision", {URL, document, structuredClone});
+  const source = vm.runInNewContext(mana + "\n" + finder + "\n" + code + "\nStudioTamDecision", {URL, document, structuredClone});
   const h = (tag, props, ...children) => ({
     tag, props, children: children.filter(v=>v!==null&&v!==undefined),
     append(...items) {this.children.push(...items);},
@@ -29,13 +31,146 @@ function setup() {
     (node.textContent ?? node.children.map(contents).join(" "));
   let current = {...variant}, enabled = true, callCount = 0, rescue = 0;
   let stillSelected;
-  const ui = source.mount({h, copy: en=>en, scope:()=>current, live:()=>enabled,
+  const ui = source.mount({h, copy: en=>en, scope:()=>current, live:()=>enabled, visible,
     refocus:()=>rescue++, openDraftAction:(_id,_name,_anchor, fn)=>{callCount++; stillSelected=fn;}});
   return {source, document, ui, all:(predicate)=>all(ui.tray,predicate), body:()=>contents(ui.tray),
     calls:()=>callCount, fallback:()=>rescue, actionValid:()=>stillSelected?.(),
     set: values=>{current=values;}, stop:()=>{enabled=false;},
     add: (item, extras = null) => ui.add(item, ui.ticket(), () => true, extras)};
 }
+
+// Exercise the real decision-table scenario map and payment controls together.
+function manaTable(visible) {
+  const t = setup({withMana: true, visible});
+  const control = label => t.all(n => n.tag === "label" && n.children.includes(label))[0]
+    ?.children.find(child => child?.tag)?.props;
+  const change = (label, value) => control(label).onchange({target: {value}});
+  const confirmation = () => control("Use only selected resources and stated effects");
+  const confirm = () => confirmation().onchange({target: {checked: true}});
+  const add = index => t.all(n => n.tag === "button" && n.children.includes("Use in mana scenario"))
+    [index].props.onclick();
+  const remove = n => t.all(node => node.tag === "button" &&
+    node.children.includes("Remove from scenario: Card " + n))[0].props.onclick();
+  const pending = () => {
+    assert.ok(!confirmation().checked);
+    assert.doesNotMatch(t.body(), /[Pp]ayable under| → |Remaining:/);
+  };
+  return {...t, control, change, confirmation, confirm, addScenario: add, remove, pending};
+}
+
+test("removing the selected walker never transfers its payment to another walker", () => {
+  const t = manaTable();
+  t.add(fixture(1, {type_line:"Legendary Planeswalker — A", mana_cost:"{G}"}));
+  t.add(fixture(2, {type_line:"Legendary Planeswalker — B", mana_cost:"{U}"}));
+  t.addScenario(0); t.addScenario(1);
+  t.change("Goal", "cast_walker");
+  t.change("Assumed Forest", "1"); t.change("Assumed Island", "1");
+  t.change("Planeswalker", id(2)); t.confirm();
+  assert.match(t.body(), /Island U →/);
+  const stale = t.confirmation();
+  t.remove(2);
+  assert.doesNotMatch(t.body(), /Forest G →/);
+  t.pending();
+  assert.match(t.body(), /Selected planeswalker is no longer available/);
+  assert.equal(t.confirmation().disabled, true);
+  t.addScenario(1); t.pending();
+  assert.equal(t.confirmation().disabled, true);
+  t.change("Planeswalker", id(1)); t.pending();
+  stale.onchange({target: {checked: true}}); t.pending();
+  t.confirm();
+  assert.match(t.body(), /Forest G →/);
+  assert.doesNotMatch(t.body(), /Island U →/);
+  t.change("Planeswalker", id(2)); t.change("Planeswalker", id(1)); t.pending();
+  t.confirm(); t.remove(2); t.pending();
+  t.confirm(); assert.match(t.body(), /Forest G →/);
+  t.change("Goal", "walker_and_activation"); t.pending();
+  t.remove(1); t.pending();
+  assert.equal(t.confirmation().disabled, true);
+});
+
+test("the same Oracle ID with changed face facts requires a fresh selection", () => {
+  const t = manaTable();
+  t.add(fixture(1, {type_line:"Legendary Planeswalker — A", mana_cost:"{G}"}));
+  t.addScenario(0);
+  t.change("Goal", "cast_walker");
+  assert.equal(t.confirmation().disabled, true);
+  t.change("Planeswalker", id(1)); t.change("Assumed Forest", "1"); t.confirm();
+  assert.match(t.body(), /Forest G →/);
+  t.all(n => n.tag === "button" && n.props["aria-label"]?.includes("Remove Card 1"))[0].props.onclick();
+  t.add(fixture(1, {type_line:"Legendary Planeswalker — B", mana_cost:"{G}"}));
+  assert.match(t.body(), /Forest G →/); // Comparison alone cannot modify the scenario.
+  t.addScenario(0);
+  t.pending();
+  assert.equal(t.confirmation().disabled, true);
+  assert.match(t.body(), /Selected planeswalker is no longer available/);
+});
+
+test("Tam-only goals need no walker but confirmation stays local to the exact scenario", () => {
+  const t = manaTable();
+  for (const land of ["Plains", "Island", "Swamp", "Mountain", "Forest"])
+    t.change("Assumed " + land, "1");
+  t.confirm(); assert.match(t.body(), /Payable under/);
+  t.change("Goal", "activation"); t.pending();
+  t.change("Tam", "on_board"); t.confirm(); assert.match(t.body(), /Payable under/);
+  t.add(fixture(1, {type_line:"Land"}));
+  t.addScenario(0); t.pending();
+  t.confirm(); assert.match(t.body(), /Payable under/);
+  t.control("Card 1 tapped / unable").onchange({target:{checked:true}}); t.pending();
+  t.confirm(); t.change("Assumed Island", "0"); t.pending();
+  t.confirm(); t.change("Land played this turn", "yes"); t.pending();
+  const stale = t.confirmation();
+  t.set({...variant, branch:"B"}); t.ui.recheck();
+  t.set({...variant}); t.ui.recheck();
+  stale.onchange({target: {checked:true}}); t.pending();
+  assert.equal(t.control("Assumed Forest").value, "0");
+  assert.doesNotMatch(t.body(), /Remove from scenario:/);
+});
+
+test("hidden comparison controls cannot mutate the scenario or confirm it", () => {
+  let visible = true;
+  const t = manaTable(() => visible);
+  t.change("Assumed Forest", "2"); t.change("Assumed Island", "1");
+  visible = false;
+  t.confirm(); t.pending();
+  t.change("Assumed Forest", "4"); t.change("Goal", "activation");
+  visible = true;
+  assert.equal(t.control("Assumed Forest").value, "2");
+  t.confirm(); assert.match(t.body(), /Payable under/);
+  // A stale event during a scope transition must not mutate even before a recheck.
+  t.set({...variant, branch:"B"});
+  t.change("Assumed Forest", "3");
+  assert.equal(t.control("Assumed Forest").value, "0");
+  t.pending();
+});
+
+test("incomplete and non-integral assumptions never count as a basic or a tax", () => {
+  const t = manaTable();
+  t.change("Assumed Forest", "1"); t.change("Assumed Island", "2");
+  t.confirm(); assert.match(t.body(), /Payable under/);
+  for (const [label, limit, restore] of [["Assumed Forest", 5, "1"], ["Assumed commander tax", 20, "0"]]) {
+    for (const invalid of ["0.1", "", "  ", "-1", "1e0", "NaN", "Infinity", "0x1", String(limit + 1)]) {
+      t.change(label, invalid);
+      t.pending();
+      assert.equal(t.confirmation().disabled, true, invalid);
+      assert.match(t.body(), /Unknown.*whole numbers/);
+      t.confirm(); t.pending();
+      t.change(label, restore); t.pending();
+      assert.ok(!t.confirmation().disabled);
+      t.confirm(); assert.match(t.body(), /Payable under/);
+    }
+    t.change(label, String(limit)); t.pending();
+    assert.ok(!t.confirmation().disabled);
+    t.change(label, restore); t.confirm();
+    const beforeEdit = t.confirmation();
+    t.control(label).oninput({target:{value:""}});
+    t.pending();
+    assert.equal(t.confirmation().disabled, true);
+    t.control(label).oninput({target:{value:restore}});
+    beforeEdit.onchange({target:{checked:true}});
+    t.pending();
+    t.confirm(); assert.match(t.body(), /Payable under/);
+  }
+});
 
 test("classifies only bound sourced evidence and never invents usage or dates", () => {
   const {source} = setup();

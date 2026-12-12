@@ -390,12 +390,13 @@ const StudioTamPayability = (() => {
   }
 
   // Collapsible section for the existing deck view. Resources come from the
-  // caller's explicit selection (pinned comparison cards) plus explicitly
+  // caller's explicit scenario selection plus explicitly
   // assumed basic lands; state is transient, nothing is saved or fetched.
-  function mountSection({h, copy, getResources, getWalkers}) {
+  function mountSection({h, copy, getResources, getWalkers, canChange = () => true}) {
     const details = h("details", {class: "tam-payability"});
     const summary = h("summary", {}, copy("Check deck · Mana payment", "Deck prüfen · Mana-Zahlbarkeit"));
     const body = h("div", {class: "tam-pay-body"});
+    const output = h("div", {});
     details.append(summary, body);
     const defaults = () => ({goal: "cast_tam", tamState: "command_zone", tax: 0, walkerId: null,
       landPlayed: "unknown", luckCounter: "unknown",
@@ -404,44 +405,97 @@ const StudioTamPayability = (() => {
     const state = defaults();
     const basicColor = {Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G"};
 
-    function draw() {
+    // Bind to the actual catalog face/cost, not its position in the selector.
+    // The scenario owner may clear walkerId before requesting a refresh.
+    const targetKey = card => JSON.stringify([card.id, card.name, card.header, card.manaCost, card.legendary]);
+    let selectedTarget = null, confirmation = null, generation = 0, outputVersion = 0;
+    const validCount = (value, max) => Number.isSafeInteger(value) && value >= 0 && value <= max;
+
+    function draw(outputOnly = false) {
+      // Numeric edits immediately remove the witness, without replacing the input under the cursor.
+      const current = outputOnly ? generation : ++generation;
+      const version = ++outputVersion;
+      const change = (update, numeric = false) => event => {
+        if (current !== generation) return;
+        if (!canChange()) {
+          if (current === generation) draw(); // Restore a hidden control changed by a delayed event.
+          return;
+        }
+        if (update(event.target) !== false) draw(numeric);
+      };
+      const countInput = (value, max, assign) => {
+        const edit = change(target => {
+          const raw = target.value;
+          const count = typeof raw === "string" && /^[0-9]+$/.test(raw) ? Number(raw) : NaN;
+          const next = validCount(count, max) ? count : String(raw ?? "");
+          if (next === value) return false; // Native change after input: keep the current checkbox.
+          value = next;
+          assign(next);
+        }, true);
+        return h("input", {type: "number", min: "0", max: String(max), step: "1", required: true,
+          value: String(value), oninput: edit, onchange: edit});
+      };
+      const invalidCounts = !validCount(state.tax, MAX_TAX) ||
+        Object.values(state.basics).some(count => !validCount(count, 5));
+      const cards = getResources();
+      const walkers = getWalkers();
+      const walkerGoal = state.goal === "cast_walker" || state.goal === "walker_and_activation";
+      const walker = walkers.find(card => card.id === state.walkerId && targetKey(card) === selectedTarget);
+      if (!walker) state.walkerId = null;
+      const missingTarget = walkerGoal && !walker;
       const resources = [];
-      for (const [name, count] of Object.entries(state.basics))
+      for (const [name, count] of Object.entries(invalidCounts ? {} : state.basics))
         for (let i = 0; i < count; i++)
           resources.push({id: `${name}-${i + 1}`, name,
             modes: [{kind: "free", colors: [basicColor[name]], restriction: null}]});
-      for (const card of getResources())
+      for (const card of cards)
         resources.push({id: card.id, name: card.name, modes: card.manaModes,
           tapped: state.tapped.has(card.id),
           luckCounter: card.name === "Gemstone Caverns"
             ? (state.luckCounter === "unknown" ? null : state.luckCounter === "yes") : null});
-      const walker = getWalkers().find(card => card.id === state.walkerId) || getWalkers()[0];
-      const result = check({resources, goal: state.goal, tamState: state.tamState,
+      const inputs = {resources, goal: state.goal, tamState: state.tamState,
         landPlayed: state.landPlayed === "unknown" ? null : state.landPlayed === "yes",
-        commanderTax: state.tax, unknownEffects: !state.confirmed, walkerCost: walker?.manaCost || null,
-        walkerLegendary: Boolean(walker?.legendary)});
-      const outcomeText = result.reason === "invalid_input"
-        ? copy("Invalid scenario – Tam is already on the board and cannot be cast",
-            "Ungültiges Szenario – Tam ist bereits im Spiel und kann nicht gewirkt werden")
-        : result.reason === "replacing_static"
-          ? copy("Unknown – a replacing land-type change (e.g. Blood Moon) is unmodelled",
-              "Unbekannt – eine ersetzende Landtypänderung (z. B. Blood Moon) ist nicht modelliert")
-          : {
-            payable: copy("Payable under these assumptions", "Unter diesen Annahmen zahlbar"),
-            not_payable: copy("Not payable under these assumptions",
-              "Unter diesen Annahmen nicht zahlbar"),
-            unknown: copy("Unknown – missing state or mana modes",
-              "Unbekannt – Angaben oder Mana-Modi fehlen"),
-          }[result.outcome];
+        commanderTax: state.tax, walkerCost: walkerGoal ? walker?.manaCost : null,
+        walkerLegendary: walkerGoal && Boolean(walker?.legendary)};
+      // Discard on the first change, even if a later edit restores the old values.
+      const scenario = JSON.stringify([inputs, state.walkerId, state.luckCounter]);
+      if (invalidCounts || missingTarget || confirmation !== scenario) confirmation = null;
+      state.confirmed = confirmation !== null;
+      const result = check({...inputs, unknownEffects: !state.confirmed});
+      function outcomeText() {
+        if (invalidCounts) return copy(
+          "Unknown – enter whole numbers: 0–5 per basic land and 0–20 for commander tax.",
+          "Unbekannt – ganze Zahlen eingeben: 0–5 pro Standardland und 0–20 für die Commander-Steuer.");
+        if (missingTarget) return selectedTarget
+          ? copy("Selected planeswalker is no longer available. Choose and confirm a target again.",
+              "Der gewählte Planeswalker ist nicht mehr verfügbar. Ziel neu wählen und bestätigen.")
+          : copy("Choose a planeswalker in the scenario to check its cost.",
+              "Wähle einen Planeswalker im Szenario, um seine Kosten zu prüfen.");
+        if (result.reason === "unknown_effects")
+          return copy("Confirm this scenario to check the payment.", "Bestätige dieses Szenario für die Prüfung.");
+        if (result.reason === "invalid_input")
+          return copy("Invalid scenario – Tam is already on the board and cannot be cast",
+            "Ungültiges Szenario – Tam ist bereits im Spiel und kann nicht gewirkt werden");
+        if (result.reason === "replacing_static")
+          return copy("Unknown – a replacing land-type change (e.g. Blood Moon) is unmodelled",
+            "Unbekannt – eine ersetzende Landtypänderung (z. B. Blood Moon) ist nicht modelliert");
+        return {
+          payable: copy("Payable under these assumptions", "Unter diesen Annahmen zahlbar"),
+          not_payable: copy("Not payable under these assumptions",
+            "Unter diesen Annahmen nicht zahlbar"),
+          unknown: copy("Unknown – missing state or mana modes",
+            "Unbekannt – Angaben oder Mana-Modi fehlen"),
+        }[result.outcome];
+      }
       const select = (label, value, options, onchange) => h("label", {},
-        label, h("select", {onchange: event => { onchange(event.target.value); draw(); }},
+        label, h("select", {onchange: change(target => onchange(target.value))},
           ...options.map(([v, text, disabled]) => h("option",
             {value: v, selected: v === value ? true : null,
               disabled: disabled ? true : null}, text))));
-      body.replaceChildren(...[
+      if (!outputOnly) body.replaceChildren(...[
         h("p", {class: "note"}, copy(
-          "One hypothetical scenario: selected resources are available and untapped unless marked. No unmodelled effects. Hypothetical mana payment, not a legality or probability claim.",
-          "Ein hypothetisches Szenario: gewählte Ressourcen sind verfügbar und ungetappt, außer markiert. Keine unmodellierten Effekte. Hypothetische Manazahlung, keine Spiellegalitäts- oder Wahrscheinlichkeitsaussage.")),
+          "Up to two scenario cards plus assumed basics. Available and untapped unless marked. No unmodelled effects. Hypothetical mana payment only, not a full board, legality or probability check.",
+          "Bis zu zwei Szenariokarten plus angenommene Standardländer. Verfügbar und ungetappt, außer markiert. Keine unmodellierten Effekte. Nur hypothetische Manazahlung, keine Prüfung des ganzen Boards, der Spiellegalität oder Wahrscheinlichkeit.")),
         select(copy("Goal", "Ziel"), state.goal, [
           // Tam on the board cannot be cast: the contradictory
           // combination is not selectable (and check() still
@@ -469,34 +523,40 @@ const StudioTamPayability = (() => {
             ["yes", copy("Yes", "Ja")],
             ["no", copy("No", "Nein")],
           ], value => { state.luckCounter = value; }),
-        getWalkers().length ? select(copy("Planeswalker", "Planeswalker"),
-          walker?.id || "", getWalkers().map(card => [card.id, `${card.name} ${card.manaCost || ""}`]),
-          value => { state.walkerId = value; }) : null,
+        walkerGoal && walkers.length ? select(copy("Planeswalker", "Planeswalker"),
+          state.walkerId || "", [["", copy("Choose a planeswalker", "Planeswalker wählen"), true],
+            ...walkers.map(card => [card.id, `${card.name} ${card.manaCost}`])],
+          value => {
+            const chosen = walkers.find(card => card.id === value);
+            if (!chosen) return;
+            state.walkerId = value;
+            selectedTarget = targetKey(chosen);
+          }) : null,
         h("label", {}, copy("Assumed commander tax", "Angenommene Commander-Steuer"),
-          h("input", {type: "number", min: "0", max: "20", value: String(state.tax),
-            onchange: event => {
-              state.tax = Math.max(0, Math.min(20, Number(event.target.value) || 0)); draw();
-            }})),
+          countInput(state.tax, MAX_TAX, value => { state.tax = value; })),
         ...Object.keys(state.basics).map(name => h("label", {},
           `${copy("Assumed", "Angenommen")} ${name}`,
-          h("input", {type: "number", min: "0", max: "5", value: String(state.basics[name]),
-            onchange: event => {
-              state.basics[name] = Math.max(0, Math.min(5, Number(event.target.value) || 0)); draw();
-            }}))),
-        ...getResources().map(card => h("label", {},
+          countInput(state.basics[name], 5, value => { state.basics[name] = value; }))),
+        ...cards.map(card => h("label", {},
           h("input", {type: "checkbox", checked: state.tapped.has(card.id) ? true : null,
-            onchange: event => {
-              if (event.target.checked) state.tapped.add(card.id);
+            onchange: change(target => {
+              if (target.checked) state.tapped.add(card.id);
               else state.tapped.delete(card.id);
-              draw();
-            }}),
+            })}),
           `${card.name} ${copy("tapped / unable", "getappt / kann nicht tappen")}`)),
+        output,
+      ].filter(Boolean));
+      output.replaceChildren(...[
         h("label", {},
           h("input", {type: "checkbox", checked: state.confirmed ? true : null,
-            onchange: event => { state.confirmed = event.target.checked; draw(); }}),
+            disabled: invalidCounts || missingTarget ? true : null,
+            onchange: change(target => {
+              if (version !== outputVersion) return false;
+              confirmation = target.checked ? scenario : null;
+            })}),
           copy("Use only selected resources and stated effects",
             "Nur die gewählten Ressourcen und angegebenen Effekte berücksichtigen")),
-        h("p", {role: "status", "aria-live": "polite"}, outcomeText),
+        h("p", {role: "status", "aria-live": "polite"}, outcomeText()),
         result.witness.length ? h("ul", {}, ...result.witness.map(entry =>
           h("li", {}, `${entry.resource} ${entry.produces} → ${entry.pays}`))) : null,
         result.remaining.length ? h("p", {class: "note"},
@@ -507,7 +567,11 @@ const StudioTamPayability = (() => {
     // Scope change resets the whole hypothetical scenario: assumed
     // basics, tax, tapped marks and the confirmation never leak into
     // another deck/branch/revision.
-    const reset = () => { Object.assign(state, defaults()); draw(); };
+    const reset = () => {
+      selectedTarget = confirmation = null;
+      Object.assign(state, defaults());
+      draw();
+    };
     return {details, refresh: draw, reset, state};
   }
 

@@ -238,7 +238,8 @@ const StudioTamDecision = (() => {
     let onPinsChanged = () => {}, matchPublicReview = () => null, membershipVersion = 0;
     const getEntry = id => compare.snapshot().find(entry => entry.id === id);
     const payability = typeof StudioTamPayability !== "undefined"
-      ? StudioTamPayability.mountSection({h, copy, getResources: () => [...scenario.values()],
+      ? StudioTamPayability.mountSection({h, copy, canChange: () => visible() && valid(),
+          getResources: () => [...scenario.values()],
           getWalkers: () => [...scenario.values()].filter(card => card.planeswalker && card.manaCost)})
       : null;
     if (payability) { payability.details.append(scenarioList); tray.append(payability.details); }

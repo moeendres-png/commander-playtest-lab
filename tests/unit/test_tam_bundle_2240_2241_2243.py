@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from commander_lab.studio import StudioStore
+from commander_lab.studio import StudioStore, catalog, tam_discovery
 from commander_lab.studio import tam_evidence_projection as projection
 from commander_lab.studio import tam_walker_fit as fit
 from commander_lab.studio.tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME
@@ -369,7 +369,11 @@ def test_attributed_guide_preference_reaches_real_scoped_read_only_route(bundle)
     response = _get(client, DISCOVERY, group="lands", sort="guide_first")
     assert response.status_code == 200
     assert response.json()["evidence_order"] == "attributed_guide_only"
-    assert [item["oracle_id"] for item in response.json()["rows"]] == [pick, land]
+    assert [item["name"] for item in response.json()["rows"]] == [
+        "Evolving Wilds",
+        "Command Tower",
+        "Synthetic Basic",
+    ]
     assert _get(client, DISCOVERY, group="lands", sort="bracket_5").status_code == 422
     assert _get(client, DISCOVERY, oracle_id=pick, sort="guide_first").status_code == 422
     assert _get(client, DISCOVERY, branch="wrong", sort="guide_first").status_code == 403
@@ -686,3 +690,210 @@ const press = async n => {n.focus(); n.attrs.onclick({currentTarget:n}); await t
         f"locale={locale} studio_requests=5 unreviewed=true "
         "shortlist_hidden=true shortlist_children=0 detail_cleared=true\n"
     )
+
+
+def test_opt_in_legal_catalog_and_selected_detail_share_exact_membership(bundle):
+    folder, path, *_ = bundle
+    with closing(sqlite3.connect(path)) as db, db:
+        source = db.execute(
+            "SELECT source_id FROM scryfall_card WHERE oracle_id = ?", (TAM,)
+        ).fetchone()[0]
+        vanilla = _card(db, 701, "Ordinary Witness", "Creature — Bear", "", source=source)
+        record = {
+            "oracle_id": vanilla,
+            "id": vanilla,
+            "name": "Ordinary Witness",
+            "layout": "normal",
+            "type_line": "Creature — Bear",
+        }
+        assert catalog._row({**record, "oracle_text": ""}, source)[8] == ""
+        assert catalog._row(record, source)[8] is None
+        assert catalog._row({**record, "card_faces": [{"oracle_text": ""}, {}]}, source)[8] is None
+        banned = _card(
+            db, 702, "Ordinary Witness Banned", "Creature", "", legal="banned", source=source
+        )
+        token = _card(db, 703, "Ordinary Witness Token", "Creature", "", source=source)
+        db.execute("UPDATE scryfall_card SET layout='token' WHERE oracle_id=?", (token,))
+        meld = _card(db, 704, "Ordinary Witness Meld", "Creature", "", source=source)
+        db.execute("UPDATE scryfall_card SET layout='meld' WHERE oracle_id=?", (meld,))
+        incomplete = _card(db, 705, "Ordinary Witness Missing Text", "Creature", "", source=source)
+        db.execute("UPDATE scryfall_card SET oracle_text=NULL WHERE oracle_id=?", (incomplete,))
+        _card(db, 706, "Name-only control", "Creature", "Ordinary Witness", source=source)
+    before = path.read_bytes()
+    with TestClient(create_app(folder), client=("127.0.0.1", 50000)) as client:
+        assert _get(client, DISCOVERY, group="catalog", query=" ").json()["rows"] == []
+        assert not _get(client, DISCOVERY, group="support", query="Ordinary Witness").json()["rows"]
+        result = _get(client, DISCOVERY, group="catalog", query="ordinary witness")
+        assert result.status_code == 200
+        assert [(r["oracle_id"], r["groups"], r["ownership"]) for r in result.json()["rows"]] == [
+            (vanilla, [], "unknown")
+        ]
+        assert "evidence_order" not in result.json() and "tips" not in result.json()
+        assert not _get(
+            client, DISCOVERY, group="catalog", query="ordinary witness", owned=True
+        ).json()["rows"]
+        detail = _get(client, DISCOVERY, oracle_id=vanilla)
+        assert detail.status_code == 200
+        assert detail.json()["oracle_text"] == "" and detail.json()["groups"] == []
+        selected = _get(client, SHORTLIST, oracle_id=vanilla, selection="detail")
+        assert selected.status_code == 200 and selected.json()["card"]["oracle_id"] == vanilla
+        assert not selected.json()["purchase_eligible"] and selected.json()["guide"] is None
+        for invalid in (TAM, banned, token, meld, incomplete, LOOKALIKE):
+            assert _get(client, DISCOVERY, oracle_id=invalid).status_code == 403
+            assert _get(client, SHORTLIST, oracle_id=invalid, selection="detail").status_code in (
+                403,
+                404,
+            )
+        for clause in ({"sort": "evidence_first"}, {"facet": "multiplayer"}):
+            assert (
+                _get(
+                    client, DISCOVERY, group="catalog", query="Ordinary Witness", **clause
+                ).status_code
+                == 422
+            )
+        assert (
+            _get(
+                client, DISCOVERY, group="catalog", query="Ordinary Witness", revision_id="stale"
+            ).status_code
+            == 403
+        )
+    assert path.read_bytes() == before
+
+
+def test_catalog_scan_reports_limit_and_narrow_name_reaches_later_card(bundle, monkeypatch):
+    folder, path, *_ = bundle
+    with closing(sqlite3.connect(path)) as db, db:
+        source = db.execute(
+            "SELECT source_id FROM scryfall_card WHERE oracle_id = ?", (TAM,)
+        ).fetchone()[0]
+        values = [
+            _card(db, 712 + i, f"Common Filler {i}", "Creature", "", source=source)
+            for i in range(4)
+        ]
+        last = _card(db, 716, "Common Unusual Match", "Creature", "", source=source)
+    monkeypatch.setattr(tam_discovery, "SCAN_LIMIT", 3)
+    with TestClient(create_app(folder), client=("127.0.0.1", 50000)) as client:
+        result = _get(client, DISCOVERY, group="catalog", query="common").json()
+        assert result["limited"] is True
+        assert [row["oracle_id"] for row in result["rows"]] == values[:3]
+        exact = _get(client, DISCOVERY, group="catalog", query="unusual match").json()
+        assert exact["limited"] is False and [row["oracle_id"] for row in exact["rows"]] == [last]
+
+
+def test_catalog_meld_fronts_and_results_without_price_or_ownership_guesses(bundle):
+    folder, path, *_ = bundle
+    fronts = {
+        "Argoth, Sanctum of Nature": "{T}: Add {G}.",
+        "Hanweir Battlements": "{T}: Add {C}.",
+    }
+    results = (
+        "Brisela, Voice of Nightmares",
+        "Chittering Host",
+        "Hanweir, the Writhing Township",
+        "Mishra, Lost to Phyrexia",
+        "Titania, Gaea Incarnate",
+        "Urza, Planeswalker",
+    )
+    with closing(sqlite3.connect(path)) as db, db:
+        source = db.execute(
+            "SELECT source_id FROM scryfall_card WHERE oracle_id = ?", (TAM,)
+        ).fetchone()[0]
+        front_ids = {
+            name: _card(db, 749 + i, name, "Land", text, source=source)
+            for i, (name, text) in enumerate(fronts.items())
+        }
+        result_ids = {
+            name: _card(db, 760 + i, name, "Creature", "Fixture combined result.", source=source)
+            for i, name in enumerate(results)
+        }
+        unproven = _card(db, 770, "Unproven Meld", "Planeswalker", "+1: Fixture.", source=source)
+        result_ids["Unproven Meld"] = unproven
+        db.executemany(
+            "UPDATE scryfall_card SET layout='meld', mana_cost=NULL WHERE oracle_id=?",
+            [(v,) for v in [*front_ids.values(), *result_ids.values()]],
+        )
+        db.execute(
+            "UPDATE scryfall_card SET mana_cost='{4}' WHERE oracle_id=?",
+            (result_ids["Chittering Host"],),
+        )
+    before = path.read_bytes()
+    with TestClient(create_app(folder), client=("127.0.0.1", 50000)) as client:
+        for name, oracle in front_ids.items():
+            rows = _get(client, DISCOVERY, group="catalog", query=name).json()["rows"]
+            assert [row["oracle_id"] for row in rows] == [oracle]
+            assert _get(client, DISCOVERY, oracle_id=oracle).json()["groups"] == ["lands"]
+            selected = _get(client, SHORTLIST, oracle_id=oracle, selection="detail").json()
+            assert selected["card"]["oracle_id"] == oracle and not selected["purchase_eligible"]
+        for name, oracle in result_ids.items():
+            assert not _get(client, DISCOVERY, group="catalog", query=name).json()["rows"]
+            assert _get(client, DISCOVERY, oracle_id=oracle).status_code == 403
+            assert _get(client, SHORTLIST, oracle_id=oracle, selection="detail").status_code == 404
+    assert path.read_bytes() == before
+
+
+def test_catalog_known_nonowned_does_not_gain_legacy_price_or_budget_access(bundle, monkeypatch):
+    from commander_lab.studio import tam_prices
+
+    folder, path, *_ = bundle
+    name = "Synthetic Greengrove Journey"  # Not an authored guide admission.
+    with closing(sqlite3.connect(path)) as db, db:
+        source = db.execute(
+            "SELECT source_id FROM scryfall_card WHERE oracle_id = ?", (TAM,)
+        ).fetchone()[0]
+        id_type = _card(db, 771, name, "Sorcery", "Fixture searches a land.", source=source)
+        db.execute(
+            "INSERT INTO card(card_id, oracle_id, oracle_name, color_identity, source_id) "
+            "VALUES ('test-unreviewed', ?, ?, '', ?)",
+            (id_type, name, source),
+        )
+        db.execute(
+            "INSERT INTO inventory(card_id, observed, owned_lower_bound, reserved, available_lower_bound, "
+            "quantity_exact, source_id) VALUES ('test-unreviewed',0,0,0,0,1,?)",
+            (source,),
+        )
+
+    def unexpected_price(*args, **kwargs):
+        pytest.fail("catalog-only identity reached a gated price reader")
+
+    monkeypatch.setattr(tam_prices, "budget_peer_id", unexpected_price)
+    monkeypatch.setattr(tam_prices, "selected_finder_price", unexpected_price)
+    monkeypatch.setattr(tam_prices, "selected_finder_alternative", unexpected_price)
+    before = path.read_bytes()
+    with TestClient(create_app(folder), client=("127.0.0.1", 50000)) as client:
+        (row,) = _get(client, DISCOVERY, group="catalog", query=name).json()["rows"]
+        assert row["oracle_id"] == id_type and row["ownership"] == "not_owned"
+        assert row["guide_notes"] == [] and row["groups"] == []
+        selected = _get(client, SHORTLIST, selection="detail", oracle_id=id_type).json()
+        assert selected["card"]["oracle_id"] == id_type and selected["guide"] is None
+        assert selected["purchase_eligible"] is selected["budget_available"] is False
+        assert _get(client, SHORTLIST, selection="budget", oracle_id=id_type).json() == {
+            "oracle_id": id_type,
+            "alternative": None,
+        }
+    assert path.read_bytes() == before
+
+
+def test_catalog_identity_conflict_is_not_excused_by_a_classified_walker(bundle):
+    folder, path, *_ = bundle
+    with closing(sqlite3.connect(path)) as db, db:
+        source = db.execute(
+            "SELECT source_id FROM scryfall_card WHERE oracle_id = ?", (TAM,)
+        ).fetchone()[0]
+        walker = _card(
+            db, 772, "Conflicted Walker", "Planeswalker", "+1: Draw a card.", source=source
+        )
+        foreign = _card(db, 773, "Otherwise Exact Walker", "Planeswalker", "0: Tap.", source=source)
+        db.executemany(
+            "INSERT INTO card(card_id, oracle_id, oracle_name, color_identity, source_id) "
+            "VALUES (?, ?, ?, '', ?)",
+            [
+                ("test-contradict-id", walker, "Conflicting local name", source),
+                ("test-contradict-name", TAM, "Otherwise Exact Walker", source),
+            ],
+        )
+    with TestClient(create_app(folder), client=("127.0.0.1", 50000)) as client:
+        for oracle, name in ((walker, "Conflicted Walker"), (foreign, "Otherwise Exact Walker")):
+            assert not _get(client, DISCOVERY, group="catalog", query=name).json()["rows"]
+            assert not _get(client, DISCOVERY, group="planeswalkers", query=name).json()["rows"]
+            assert _get(client, DISCOVERY, oracle_id=oracle).status_code == 403
+            assert _get(client, SHORTLIST, oracle_id=oracle, selection="detail").status_code == 404
