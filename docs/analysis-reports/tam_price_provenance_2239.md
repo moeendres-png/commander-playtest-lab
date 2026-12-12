@@ -1,0 +1,7 @@
+# TAM price provenance, Refs #2239
+
+The local Cardmarket guide importer binds known Scryfall printing UUIDs to exact product IDs. It stores `trend` and `trend-foil` independently against the guide hash. Finder and the purchase list show the cheapest verified trend and its winning set, collector number, product and finish. The lowest offer remains a distinct number. A previous imported aggregate can carry an unknown finish. Scryfall values are displayed as estimates. An explicitly opened owned selection can display an exact printing trend when the local inventory establishes one matching printing, or a separately labeled estimate from the cheapest documented variant.
+
+The synthetic acceptance has products 501 and 502. Product 501 supplies the lower offer (€0.10 versus €0.90). The four trend values are €2.00 and €1.50 for product 501 and €1.25 and €0.75 for product 502. The minimum is the €0.75 foil of product 502, plate XYZ 8. Separate cases covered stale dates, mismatched names, conflicting repeated trend fields, missing finish, and multiple collection lots. Source dates, amounts and printing identity are checked independently. The code only reads prices through an authorized local selection or the existing protected purchase path.
+
+This checkout did not contain the native Cardmarket price-guide and singles-product snapshot pair. These checks use synthetic values and establish the selection and provenance contract. Genuine local Cardmarket price coverage remains unknown. No price files or owner collection data were written to Git.

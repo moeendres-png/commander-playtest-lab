@@ -3234,11 +3234,17 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                                 else None
                             ),
                         }
+                    collection_guide = (
+                        tam_prices.selected_collection_trend(db, identity)
+                        if local and ownership == "owned"
+                        else None
+                    )
                     return {
                         "card": marks.card,
                         "states": marks.states,
                         "purchase_eligible": eligible,
                         "budget_available": peer is not None,
+                        **({"collection_guide": collection_guide} if collection_guide else {}),
                         "guide": (
                             tam_prices.selected_finder_price(
                                 db,

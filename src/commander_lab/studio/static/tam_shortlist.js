@@ -49,8 +49,21 @@ const StudioTamShortlist = (() => {
     }
     let source;
     let finish = "";
-    if (guide.source === "cardmarket_guide" && guide.basis === "trend" && guide.finish === null) {
+    if (guide.source === "cardmarket_guide" && guide.basis === "trend") {
       source = copy("Cardmarket EUR Trend", "Cardmarket EUR Trend");
+      const printing = guide.printing;
+      if (guide.finish === null && !printing) {
+        finish = " · " + copy("Unknown finish", "Finish unbekannt");
+      } else if (printing && Number.isSafeInteger(printing.product_id) && printing.product_id > 0 &&
+          typeof printing.set_code === "string" && printing.set_code &&
+          typeof printing.collector_number === "string" && printing.collector_number &&
+          ["nonfoil", "foil"].includes(guide.finish)) {
+        finish = " · " + (guide.finish === "foil" ? "Foil" : copy("Nonfoil", "Nicht-Foil")) + " · " +
+          `${printing.set_code.toUpperCase()} ${printing.collector_number} · ` +
+          copy(`Product ${printing.product_id}`, `Produkt ${printing.product_id}`);
+      } else {
+        return unknown();
+      }
     } else if (guide.source === "scryfall_finder_estimate" && guide.basis === "estimate" &&
         ["nonfoil", "foil_fallback"].includes(guide.finish)) {
       source = copy("Scryfall price estimate", "Scryfall-Richtpreis (Näherung)");
@@ -59,6 +72,12 @@ const StudioTamShortlist = (() => {
       }
     } else {
       return unknown();
+    }
+    if (guide.collection_basis === "exact") {
+      source += " · " + copy("Owned printing", "Sammlungsdruck");
+    } else if (guide.collection_basis === "approximate") {
+      source += " · " + copy("Collection estimate from the cheapest evidenced variant",
+        "Sammlungsnäherung anhand der günstigsten belegten Variante");
     }
     return h("p", {class: "note", "data-tam-finder-price": guide.source},
       source + " · " + priceAmount(copy, guide.eur_cents) + " · " + copy("As of", "Stand") + " " + guide.as_of + finish);
@@ -328,7 +347,9 @@ const StudioTamShortlist = (() => {
         current.status.textContent = copy("Marking a card does not edit the deck.",
           "Eine Markierung ändert das Deck nicht.");
         const displayedGuide = answer.purchase_eligible === true ? selectedGuide(h, copy, answer.guide) : null;
-        if (displayedGuide) current.body.append(displayedGuide);
+        const collectionGuide = ["exact", "approximate"].includes(answer.collection_guide?.collection_basis)
+          ? selectedGuide(h, copy, answer.collection_guide) : null;
+        if (displayedGuide || collectionGuide) current.body.append(displayedGuide || collectionGuide);
         if (answer.purchase_eligible === true && answer.budget_available === true) {
           const budgetResult = h("div", {role: "status", "aria-live": "polite"});
           let checking = false;
@@ -363,7 +384,8 @@ const StudioTamShortlist = (() => {
         if (images) current.body.append(images);
         const faces = {front:imageUrl(answer.card.image_front), back:imageUrl(answer.card.image_back)};
         const selectedExtras = (authorized, ownership) => authorized() ? {
-          faces, annotation:ownership === "not_owned" && displayedGuide ? displayedGuide.cloneNode(true) : null,
+          faces, annotation: ownership === "not_owned" && displayedGuide ? displayedGuide.cloneNode(true)
+            : ownership === "owned" && collectionGuide ? collectionGuide.cloneNode(true) : null,
         } : null;
         onSelectedExtras?.(selectedExtras);
         let comparing = false;

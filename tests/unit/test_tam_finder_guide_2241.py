@@ -294,15 +294,16 @@ def test_native_selected_route_reads_only_one_exact_nonowned_off_deck_card(
             "as_of": today,
         }
         queries = [command for command in events if "tam_cardmarket_guide" in command]
-        assert len(queries) == 2 and ZERO in queries[1]
-        assert DFC not in response.text and DFC not in queries[1]
+        scoped = [command for command in queries if "oracle_id =" in command]
+        assert len(scoped) == 2 and all(ZERO in command for command in scoped)
+        assert DFC not in response.text and all(DFC not in command for command in queries)
         assert all(sql.lstrip().startswith("SELECT") for sql in events)
         assert path.exists()
     assert {f.name: f.read_bytes() for f in folder.iterdir() if f.is_file()} == before
 
 
 @pytest.mark.parametrize("oracle", [DFC, UNKNOWN, INEXACT, UNOWNED])
-def test_priced_owned_and_unproven_cards_are_unknown_without_guide_sql(
+def test_unproven_cards_do_not_read_prices_and_owned_cards_cannot_read_purchase_prices(
     route_store, monkeypatch, oracle
 ):
     folder, _, _ = route_store
@@ -316,7 +317,15 @@ def test_priced_owned_and_unproven_cards_are_unknown_without_guide_sql(
         response = _detail(client, oracle)
     assert response.status_code == 200 and response.json()["guide"] is None
     assert response.json()["purchase_eligible"] is response.json()["budget_available"] is False
-    assert not any("tam_cardmarket_guide" in command for command in events)
+    assert "collection_guide" not in response.json()  # No verified printing prices in this fixture.
+    queries = [command for command in events if "tam_cardmarket_guide" in command]
+    if oracle == DFC:
+        assert any(
+            "tam_cardmarket_guide_print g" in command and DFC in command for command in queries
+        )
+        assert not any("FROM tam_cardmarket_guide WHERE" in command for command in queries)
+    else:
+        assert not queries
 
 
 def test_wrong_deck_revision_oracle_missing_marker_lan_and_batch_rejected_without_guide_sql(

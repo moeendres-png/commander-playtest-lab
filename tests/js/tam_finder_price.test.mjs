@@ -30,7 +30,7 @@ test("explicit card shows a dated Cardmarket EUR trend, not a LOW or foil assert
   assert.match(en(trend).text, /Cardmarket EUR Trend · 2\.34 EUR · As of 2026-12-10/);
   assert.match(de(trend).text, /Cardmarket EUR Trend · 2,34 EUR · Stand 2026-12-10/);
   assert.equal(en(trend).attrs["data-tam-finder-price"], "cardmarket_guide");
-  assert.doesNotMatch(en(trend).text, /low|foil|shipping|condition/i);
+  assert.match(en(trend).text, /unknown finish/i);
 });
 
 test("Scryfall EUR estimate is distinct and foil fallback is labelled only when reported", () => {
@@ -44,7 +44,7 @@ test("Scryfall EUR estimate is distinct and foil fallback is labelled only when 
 
 test("unknown, mixed provenance, invalid amount, or legacy LOW never appears as a price", () => {
   const refusals = [
-    null, {...trend, basis: "low", finish: "nonfoil"}, {...trend, finish: "foil"},
+    null, {...trend, basis: "low", finish: "nonfoil"},
     {...trend, currency: "USD"}, {...trend, eur_cents: 0}, {...trend, eur_cents: 1.25},
     {...trend, as_of: null}, {...trend, as_of: "2026-02-31"}, {...estimate, source: "manual"}, {...estimate, finish: null},
     {...estimate, basis: "trend"},
@@ -88,4 +88,16 @@ test("different source, finish, currency, price, date or selected identity is no
   ]) assert.equal(enBudget(bad).attrs["data-tam-budget-result"], "unknown");
   const wrong = alternative(h, english=>english, peer, {oracle_id:reference, alternative:option});
   assert.equal(wrong.attrs["data-tam-budget-result"], "unknown");
+});
+
+
+test("exact guide trend shows its finish and verified printing", () => {
+  const exact = {...trend, finish:"foil", printing:{product_id:502,
+    scryfall_id:"00000000-0000-0000-0000-000000000202", set_code:"xyz", collector_number:"8"}};
+  assert.match(en(exact).text, /foil/i);
+  assert.match(en(exact).text, /502/);
+  assert.match(en(exact).text, /xyz/i);
+  assert.match(en(exact).text, /8/);
+  assert.match(de(exact).text, /foil/i);
+  assert.match(de(exact).text, /502/);
 });
