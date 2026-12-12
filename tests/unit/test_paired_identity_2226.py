@@ -1049,3 +1049,28 @@ def test_s3_missing_pilot_key_is_unknown_not_keyerror() -> None:
         expected_pilot="Pilot 1.0.0",
     )
     assert (credit, problem) == (0.0, None)
+
+
+def test_s3_reused_without_both_game_ids_is_unknown_even_with_bound_key() -> None:
+    # A plan-bound game key does not replace the game ids: absent ids are
+    # missing evidence (None == None never agrees), never VERIFIED.
+    kwargs = {**_fully_bound_kwargs(), "expected_game_key": "key-1"}
+    for drop in (("reused_from_game_id", "game_id"), ("reused_from_game_id",), ("game_id",)):
+        played = _fully_bound_played()
+        played["source"] = "reused"
+        played["game_key"] = "key-1"
+        played["reused_from_game_id"] = "paired-x-base-s1-t0"
+        for field in drop:
+            if field == "game_id":
+                del played["exposure"]["game_id"]  # type: ignore[index,union-attr]
+            else:
+                del played[field]
+        evidence = paired_comparison.identity_evidence(
+            played,
+            seat=0,
+            **kwargs,  # type: ignore[arg-type]
+        )
+        assert evidence["status"] == "UNKNOWN", drop
+        assert evidence["eligible_for_qualified_acceptance"] is False
+        for field in drop:
+            assert field in evidence["missing"]  # type: ignore[operator]

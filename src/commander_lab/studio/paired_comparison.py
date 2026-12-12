@@ -413,7 +413,23 @@ def identity_evidence(
     )
     if played.get("source") == "reused":
         _identity_field(missing, mismatched, "game_key", expected_game_key, played.get("game_key"))
-        if played.get("reused_from_game_id") != exposure.get("game_id"):
+        # Both game ids must be recorded: a bound game key does not replace
+        # them, and absent ids never agree by both being None.
+        reused_from = played.get("reused_from_game_id")
+        recorded_game_id = exposure.get("game_id")
+        for field, value in (
+            ("reused_from_game_id", reused_from),
+            ("game_id", recorded_game_id),
+        ):
+            if not isinstance(value, str) or not value or value == "UNKNOWN":
+                missing.append(field)
+        if (
+            isinstance(reused_from, str)
+            and reused_from
+            and isinstance(recorded_game_id, str)
+            and recorded_game_id
+            and reused_from != recorded_game_id
+        ):
             mismatched.append("game_id")
     else:
         _identity_field(missing, mismatched, "game_id", expected_game_id, exposure.get("game_id"))
