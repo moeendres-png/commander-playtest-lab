@@ -62,7 +62,7 @@ env:
 
 jobs:
   h4-xmage:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 45
     env:
       ENGINE_PROVIDER: xmage
@@ -283,7 +283,7 @@ jobs:
             --handshake-transcript h4-evidence-xmage/handshake-transcript.jsonl \
             --engine-verify h4-evidence-xmage/engine-verify.json \
             --docker-version "$(cat h4-evidence-xmage/docker-version.txt | head -n 1)" \
-            --runner "ubuntu-latest run ${GITHUB_RUN_ID}" \
+            --runner "self-hosted linux x64 run ${GITHUB_RUN_ID}" \
             --lab-head "${GITHUB_SHA}" \
             --out h4-evidence-xmage/h4-xmage-verdict.json
           python3 -c "import json; v=json.load(open('h4-evidence-xmage/h4-xmage-verdict.json')); assert v['overall']=='EVIDENCE_COMPLETE', v['overall']"

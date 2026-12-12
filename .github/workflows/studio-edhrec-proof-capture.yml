@@ -14,7 +14,7 @@ env:
 
 jobs:
   capture-fresh-public-sources:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 12
     steps:
       - name: Checkout read-only

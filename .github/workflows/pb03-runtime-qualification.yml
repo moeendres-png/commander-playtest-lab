@@ -67,7 +67,7 @@ env:
 
 jobs:
   pb03-runtime:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 180
     steps:
       - name: Checkout lab

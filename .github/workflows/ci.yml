@@ -26,7 +26,7 @@ jobs:
   # pull request that changes a packaging input) the two packaging jobs. `changes` decides how
   # much of that work a pull request needs; scripts/ci_change_scope.py states the rules.
   changes:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 3
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
@@ -65,7 +65,7 @@ jobs:
           python3 scripts/ci_change_scope.py --event "$EVENT_NAME" --base "$BASE_SHA" --github-output "$GITHUB_OUTPUT"
 
   lint:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -167,7 +167,7 @@ jobs:
     # and `--shards=4` (tests/pytest_shards.py) splits them over four pytest processes.
     needs: changes
     name: tests ${{ matrix.index }}/${{ matrix.count }} (${{ matrix.scope }})
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -220,7 +220,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.packaging == 'true' }}
     name: packaging 1/2
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -310,7 +310,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.packaging == 'true' }}
     name: packaging 2/2
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -404,7 +404,7 @@ jobs:
     # scripts/verify_required_check_definitions.py verifies this exact pattern.
     if: always()
     needs: [changes, lint, tests, packaging-1, packaging-2]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -427,7 +427,7 @@ jobs:
           python3 scripts/ci_gate.py --job changes="$CHANGES" --job lint="$LINT" --job tests="$TESTS" --job packaging-1="$PACKAGING_1" --job packaging-2="$PACKAGING_2" --allow-skipped packaging-1 --allow-skipped packaging-2 --packaging-needed "$PACKAGING_NEEDED"
 
   security-audit:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -517,7 +517,7 @@ jobs:
     # B10 (#491), #1571: runs the pinned gitleaks rule set and red controls on its
     # own runner in parallel with security-audit so gitleaks does not contend with
     # pip/SBOM on a single 2-vCPU runner. Gated by the required `security` context.
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -545,7 +545,7 @@ jobs:
     # scripts/verify_required_check_definitions.py verifies this exact pattern.
     if: always()
     needs: [changes, security-audit, security-secret-scan]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
