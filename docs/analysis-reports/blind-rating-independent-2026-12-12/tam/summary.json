@@ -1,0 +1,704 @@
+{
+ "BR3_5P": {
+  "n": 1649,
+  "mean_Hr": 57.38,
+  "median_raster": 60,
+  "p10": 40,
+  "p90": 75,
+  "ge75": 233,
+  "ge60": 834,
+  "le25": 7,
+  "top15": [
+   [
+    "Jace, Vryn's Prodigy // Jace, Telepath Unbound",
+    90
+   ],
+   [
+    "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar",
+    90
+   ],
+   [
+    "Nicol Bolas, the Ravager // Nicol Bolas, the Arisen",
+    90
+   ],
+   [
+    "Way of the Paradox",
+    90
+   ],
+   [
+    "Nahiri, the Unforgiving",
+    90
+   ],
+   [
+    "Oko, Lorwyn Liege // Oko, Shadowmoor Scion",
+    90
+   ],
+   [
+    "Deathrite Shaman",
+    90
+   ],
+   [
+    "Valki, God of Lies // Tibalt, Cosmic Impostor",
+    85
+   ],
+   [
+    "Professor Dellian Fel",
+    85
+   ],
+   [
+    "Kaito Shizuki",
+    85
+   ],
+   [
+    "Mila, Crafty Companion // Lukka, Wayward Bonder",
+    85
+   ],
+   [
+    "Countersculpt",
+    85
+   ],
+   [
+    "Staff of Compleation",
+    85
+   ],
+   [
+    "Garruk Relentless // Garruk, the Veil-Cursed",
+    85
+   ],
+   [
+    "Kaya the Inexorable",
+    85
+   ]
+  ],
+  "bottom10": [
+   [
+    "Rise of the Dark Realms",
+    20
+   ],
+   [
+    "The World Spell",
+    25
+   ],
+   [
+    "Return to the Light Realms",
+    25
+   ],
+   [
+    "Duneblast",
+    25
+   ],
+   [
+    "Insurrection",
+    25
+   ],
+   [
+    "Omniscience",
+    25
+   ],
+   [
+    "Scion of Draco",
+    25
+   ],
+   [
+    "Terminus",
+    30
+   ],
+   [
+    "Archetype of Finality",
+    30
+   ],
+   [
+    "Together as One",
+    30
+   ]
+  ]
+ },
+ "BR3_6P": {
+  "n": 1649,
+  "mean_Hr": 57.01,
+  "median_raster": 60,
+  "p10": 40,
+  "p90": 75,
+  "ge75": 198,
+  "ge60": 827,
+  "le25": 7,
+  "top15": [
+   [
+    "Valki, God of Lies // Tibalt, Cosmic Impostor",
+    90
+   ],
+   [
+    "Way of the Paradox",
+    90
+   ],
+   [
+    "Nicol Bolas, the Ravager // Nicol Bolas, the Arisen",
+    90
+   ],
+   [
+    "Deathrite Shaman",
+    90
+   ],
+   [
+    "Jace, Vryn's Prodigy // Jace, Telepath Unbound",
+    85
+   ],
+   [
+    "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar",
+    85
+   ],
+   [
+    "Countersculpt",
+    85
+   ],
+   [
+    "Rowan, Scholar of Sparks // Will, Scholar of Frost",
+    85
+   ],
+   [
+    "Nahiri, the Unforgiving",
+    85
+   ],
+   [
+    "Kiora of Salt and Sand",
+    85
+   ],
+   [
+    "Theorist's Proxy",
+    85
+   ],
+   [
+    "Kaito Shizuki",
+    85
+   ],
+   [
+    "Mila, Crafty Companion // Lukka, Wayward Bonder",
+    85
+   ],
+   [
+    "Oko, Lorwyn Liege // Oko, Shadowmoor Scion",
+    85
+   ],
+   [
+    "Staff of Compleation",
+    85
+   ]
+  ],
+  "bottom10": [
+   [
+    "Rise of the Dark Realms",
+    20
+   ],
+   [
+    "The World Spell",
+    25
+   ],
+   [
+    "Return to the Light Realms",
+    25
+   ],
+   [
+    "Duneblast",
+    25
+   ],
+   [
+    "Insurrection",
+    25
+   ],
+   [
+    "Omniscience",
+    25
+   ],
+   [
+    "Scion of Draco",
+    25
+   ],
+   [
+    "Terminus",
+    30
+   ],
+   [
+    "Archetype of Finality",
+    30
+   ],
+   [
+    "Together as One",
+    30
+   ]
+  ]
+ },
+ "BR4_5P": {
+  "n": 1649,
+  "mean_Hr": 56.51,
+  "median_raster": 60,
+  "p10": 30,
+  "p90": 75,
+  "ge75": 256,
+  "ge60": 894,
+  "le25": 33,
+  "top15": [
+   [
+    "Jace, Vryn's Prodigy // Jace, Telepath Unbound",
+    95
+   ],
+   [
+    "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar",
+    95
+   ],
+   [
+    "Countersculpt",
+    90
+   ],
+   [
+    "Valki, God of Lies // Tibalt, Cosmic Impostor",
+    90
+   ],
+   [
+    "Nicol Bolas, the Ravager // Nicol Bolas, the Arisen",
+    90
+   ],
+   [
+    "Way of the Paradox",
+    90
+   ],
+   [
+    "Nahiri, the Unforgiving",
+    90
+   ],
+   [
+    "Deathrite Shaman",
+    90
+   ],
+   [
+    "Kaito Shizuki",
+    90
+   ],
+   [
+    "Oko, Lorwyn Liege // Oko, Shadowmoor Scion",
+    90
+   ],
+   [
+    "Theorist's Proxy",
+    85
+   ],
+   [
+    "Fateful Absence",
+    85
+   ],
+   [
+    "Narset Transcendent",
+    85
+   ],
+   [
+    "Professor Dellian Fel",
+    85
+   ],
+   [
+    "Mila, Crafty Companion // Lukka, Wayward Bonder",
+    85
+   ]
+  ],
+  "bottom10": [
+   [
+    "Rise of the Dark Realms",
+    10
+   ],
+   [
+    "Return to the Light Realms",
+    15
+   ],
+   [
+    "Insurrection",
+    15
+   ],
+   [
+    "Omniscience",
+    15
+   ],
+   [
+    "Scion of Draco",
+    15
+   ],
+   [
+    "Blightsteel Colossus",
+    20
+   ],
+   [
+    "Avacyn's Memorial",
+    20
+   ],
+   [
+    "Witherbloom, the Balancer",
+    20
+   ],
+   [
+    "Avacyn, Angel of Horror",
+    20
+   ],
+   [
+    "The World Spell",
+    20
+   ]
+  ]
+ },
+ "BR4_6P": {
+  "n": 1649,
+  "mean_Hr": 56.15,
+  "median_raster": 60,
+  "p10": 30,
+  "p90": 75,
+  "ge75": 222,
+  "ge60": 889,
+  "le25": 32,
+  "top15": [
+   [
+    "Valki, God of Lies // Tibalt, Cosmic Impostor",
+    90
+   ],
+   [
+    "Countersculpt",
+    90
+   ],
+   [
+    "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar",
+    90
+   ],
+   [
+    "Jace, Vryn's Prodigy // Jace, Telepath Unbound",
+    90
+   ],
+   [
+    "Way of the Paradox",
+    90
+   ],
+   [
+    "Deathrite Shaman",
+    90
+   ],
+   [
+    "Nicol Bolas, the Ravager // Nicol Bolas, the Arisen",
+    90
+   ],
+   [
+    "Theorist's Proxy",
+    85
+   ],
+   [
+    "Kaito Shizuki",
+    85
+   ],
+   [
+    "Thirsting Roots",
+    85
+   ],
+   [
+    "Rowan, Scholar of Sparks // Will, Scholar of Frost",
+    85
+   ],
+   [
+    "Fateful Absence",
+    85
+   ],
+   [
+    "Nahiri, the Unforgiving",
+    85
+   ],
+   [
+    "Kiora of Salt and Sand",
+    85
+   ],
+   [
+    "Narset Transcendent",
+    85
+   ]
+  ],
+  "bottom10": [
+   [
+    "Rise of the Dark Realms",
+    10
+   ],
+   [
+    "Return to the Light Realms",
+    15
+   ],
+   [
+    "Insurrection",
+    15
+   ],
+   [
+    "Omniscience",
+    15
+   ],
+   [
+    "Scion of Draco",
+    15
+   ],
+   [
+    "Blightsteel Colossus",
+    20
+   ],
+   [
+    "Avacyn's Memorial",
+    20
+   ],
+   [
+    "Witherbloom, the Balancer",
+    20
+   ],
+   [
+    "Avacyn, Angel of Horror",
+    20
+   ],
+   [
+    "The World Spell",
+    20
+   ]
+  ]
+ },
+ "BR5_5P": {
+  "n": 1649,
+  "mean_Hr": 48.72,
+  "median_raster": 55,
+  "p10": 10,
+  "p90": 70,
+  "ge75": 157,
+  "ge60": 675,
+  "le25": 318,
+  "top15": [
+   [
+    "Countersculpt",
+    90
+   ],
+   [
+    "Deathrite Shaman",
+    90
+   ],
+   [
+    "Fateful Absence",
+    90
+   ],
+   [
+    "Thirsting Roots",
+    90
+   ],
+   [
+    "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar",
+    90
+   ],
+   [
+    "Theorist's Proxy",
+    90
+   ],
+   [
+    "Gideon's Memorial",
+    85
+   ],
+   [
+    "Way of the Paradox",
+    85
+   ],
+   [
+    "Crop Rotation",
+    85
+   ],
+   [
+    "Cloud's Limit Break",
+    85
+   ],
+   [
+    "Golgari Charm",
+    85
+   ],
+   [
+    "Staff of Compleation",
+    85
+   ],
+   [
+    "Loyal Tutor",
+    85
+   ],
+   [
+    "Jace, Vryn's Prodigy // Jace, Telepath Unbound",
+    85
+   ],
+   [
+    "Deadly Dispute",
+    85
+   ]
+  ],
+  "bottom10": [
+   [
+    "Bojuka Bog",
+    10
+   ],
+   [
+    "Shifting Woodland",
+    10
+   ],
+   [
+    "Remote Farm",
+    10
+   ],
+   [
+    "Field of the Dead",
+    10
+   ],
+   [
+    "Halimar Depths",
+    10
+   ],
+   [
+    "Magosi, the Waterveil",
+    10
+   ],
+   [
+    "Evendo, Waking Haven",
+    10
+   ],
+   [
+    "Abandoned Air Temple",
+    10
+   ],
+   [
+    "Peat Bog",
+    10
+   ],
+   [
+    "Theorist's Sanctum",
+    10
+   ]
+  ]
+ },
+ "BR5_6P": {
+  "n": 1649,
+  "mean_Hr": 48.36,
+  "median_raster": 55,
+  "p10": 10,
+  "p90": 70,
+  "ge75": 147,
+  "ge60": 658,
+  "le25": 315,
+  "top15": [
+   [
+    "Countersculpt",
+    90
+   ],
+   [
+    "Deathrite Shaman",
+    90
+   ],
+   [
+    "Thirsting Roots",
+    90
+   ],
+   [
+    "Theorist's Proxy",
+    90
+   ],
+   [
+    "Fateful Absence",
+    85
+   ],
+   [
+    "Cloud's Limit Break",
+    85
+   ],
+   [
+    "Golgari Charm",
+    85
+   ],
+   [
+    "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar",
+    85
+   ],
+   [
+    "Way of the Paradox",
+    85
+   ],
+   [
+    "Faerie Mastermind",
+    85
+   ],
+   [
+    "Crop Rotation",
+    85
+   ],
+   [
+    "Gideon's Memorial",
+    85
+   ],
+   [
+    "Loyal Tutor",
+    85
+   ],
+   [
+    "Deadly Dispute",
+    85
+   ],
+   [
+    "Soul-Guide Lantern",
+    85
+   ]
+  ],
+  "bottom10": [
+   [
+    "Bojuka Bog",
+    10
+   ],
+   [
+    "Shifting Woodland",
+    10
+   ],
+   [
+    "Remote Farm",
+    10
+   ],
+   [
+    "Field of the Dead",
+    10
+   ],
+   [
+    "Halimar Depths",
+    10
+   ],
+   [
+    "Magosi, the Waterveil",
+    10
+   ],
+   [
+    "Evendo, Waking Haven",
+    10
+   ],
+   [
+    "Abandoned Air Temple",
+    10
+   ],
+   [
+    "Peat Bog",
+    10
+   ],
+   [
+    "Theorist's Sanctum",
+    10
+   ]
+  ]
+ },
+ "roles": {
+  "draw": 72,
+  "removal": 87,
+  "creature": 149,
+  "utility": 183,
+  "recursion": 34,
+  "planeswalker": 265,
+  "land": 385,
+  "proliferate_synergy": 52,
+  "tutor": 45,
+  "ramp": 158,
+  "draw_engine": 73,
+  "counterspell": 26,
+  "stax": 20,
+  "protection": 34,
+  "wipe": 49,
+  "finisher": 17
+ }
+}

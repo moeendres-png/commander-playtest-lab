@@ -1,0 +1,490 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Eigene Blind-Bewertung TAM+Chulane, kanonische Wide-Datei (1 Zeile/Item)",
+ "description": "Vollstaendigkeit: TAM 1649 + CHULANE 6329 = 7978 Items, je Item genau BR3/BR4/BR5. TAM-Bracket = reiner Pod-Container {pods:{pod5,pod6}} mit vollen Urteilszellen (kein podloses Bracket-Urteil, keine Poolung); Chulane-Bracket = Urteilszelle mit pods.{pod5,pod6}-Adjustierungszellen. UNKNOWN/HOLD => Scores null, nie 0. BR1/BR2 verboten. Ausfuehrbare Pruefung: blind_rating_validator.py (dieses Schema ist die deklarative Spiegelung). TAM-Zellen verletzen die confidence/rationale-Pflicht (Quelle ohne diese Felder) -- dokumentiert in validator-result.json, nicht geheilt.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "commander",
+  "oracle_id",
+  "card_name",
+  "brackets",
+  "provenance"
+ ],
+ "properties": {
+  "commander": {
+   "enum": [
+    "TAM",
+    "CHULANE"
+   ]
+  },
+  "oracle_id": {
+   "type": "string",
+   "minLength": 1
+  },
+  "card_name": {
+   "type": "string",
+   "minLength": 1
+  },
+  "card_facts": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "Nur TAM: kartenkonstante Quellenfelder der Long-Datei.",
+   "properties": {
+    "role_primary_blind": {
+     "type": "string"
+    },
+    "mana_value": {
+     "type": "number"
+    },
+    "type_line": {
+     "type": "string"
+    },
+    "color_identity": {
+     "type": "string"
+    }
+   }
+  },
+  "brackets": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "BR3",
+    "BR4",
+    "BR5"
+   ],
+   "properties": {
+    "BR3": {
+     "$ref": "#/$defs/bracket"
+    },
+    "BR4": {
+     "$ref": "#/$defs/bracket"
+    },
+    "BR5": {
+     "$ref": "#/$defs/bracket"
+    }
+   }
+  },
+  "provenance": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "rater_id",
+    "model_version",
+    "rated_at",
+    "blind_attestation",
+    "oracle_source"
+   ],
+   "properties": {
+    "rater_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "rater_count": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "model_version": {
+     "type": "string",
+     "minLength": 1
+    },
+    "prompt_hash": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "rated_at": {
+     "type": "string",
+     "minLength": 1
+    },
+    "blind_attestation": {
+     "const": true
+    },
+    "oracle_source": {
+     "type": "string",
+     "minLength": 1
+    },
+    "strategy": {
+     "type": "string"
+    },
+    "contract": {
+     "type": "string"
+    },
+    "contract_version": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ "$defs": {
+  "cell": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "status"
+   ],
+   "properties": {
+    "status": {
+     "enum": [
+      "RATED",
+      "UNKNOWN",
+      "HOLD"
+     ]
+    },
+    "k1": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0,
+     "maximum": 100
+    },
+    "k2": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0,
+     "maximum": 100
+    },
+    "k3": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": -40,
+     "maximum": 40
+    },
+    "k4": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0,
+     "maximum": 100
+    },
+    "h": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0,
+     "maximum": 100,
+     "description": "clip(0,100,0.45*k1+0.25*k2+0.30*k4+0.30*k3), Validator rechnet nach (Toleranz 0.51). Einzel-Rater-H_r, Freeze-H ist null."
+    },
+    "holistic": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0,
+     "maximum": 100
+    },
+    "confidence": {
+     "enum": [
+      "high",
+      "medium",
+      "low",
+      null
+     ],
+     "description": "Pflicht bei RATED. TAM-Quelle enthaelt keine confidence: dort null = dokumentierter Validator-Fehler, nicht geheilt."
+    },
+    "rationale": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Pflicht bei RATED (>=10 Zeichen). TAM-Quelle enthaelt keine Begruendung: dort null = dokumentierter Validator-Fehler."
+    },
+    "reason_code": {
+     "enum": [
+      "INSUFFICIENT_EVIDENCE",
+      "ORACLE_TEXT_UNAVAILABLE",
+      "RULES_UNCLEAR",
+      "CONTEXT_UNDEFINED",
+      "FRAME_NOT_BUILT",
+      "BLINDNESS_INCIDENT",
+      "RATER_FAILURE",
+      "PROVENANCE_GAP",
+      "OTHER_WITH_NOTE",
+      null
+     ]
+    },
+    "pod_size": {
+     "enum": [
+      5,
+      6,
+      null
+     ],
+     "description": "null = Kontext UNKNOWN, kein 5P/6P-Claim; 4/7/8 verboten"
+    },
+    "sources": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "h_round5": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "context_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "h_single_rater_raster5": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "h_freeze_median3": {
+     "const": null,
+     "description": "Freeze-H null bei 1 Rater (Median aus exakt 3 Ratern nicht definiert)"
+    },
+    "h_status": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "u": {
+     "const": null
+    },
+    "p": {
+     "const": null
+    },
+    "q": {
+     "const": null
+    },
+    "delta": {
+     "const": null
+    },
+    "g": {
+     "const": null
+    },
+    "g_status": {
+     "enum": [
+      "BLIND_ONLY",
+      null
+     ]
+    },
+    "delta_reason": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "pods": {
+     "$ref": "#/$defs/pods"
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "const": "RATED"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "k1",
+       "k2",
+       "k3",
+       "k4",
+       "h",
+       "holistic",
+       "confidence",
+       "rationale"
+      ],
+      "properties": {
+       "k1": {
+        "type": "number"
+       },
+       "k2": {
+        "type": "number"
+       },
+       "k3": {
+        "type": "number"
+       },
+       "k4": {
+        "type": "number"
+       },
+       "h": {
+        "type": "number"
+       },
+       "holistic": {
+        "type": "integer"
+       },
+       "confidence": {
+        "enum": [
+         "high",
+         "medium",
+         "low"
+        ]
+       },
+       "rationale": {
+        "type": "string",
+        "minLength": 10
+       },
+       "reason_code": {
+        "const": null
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "enum": [
+         "UNKNOWN",
+         "HOLD"
+        ]
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason_code"
+      ],
+      "properties": {
+       "k1": {
+        "const": null
+       },
+       "k2": {
+        "const": null
+       },
+       "k3": {
+        "const": null
+       },
+       "k4": {
+        "const": null
+       },
+       "h": {
+        "const": null
+       },
+       "holistic": {
+        "const": null
+       },
+       "confidence": {
+        "const": null
+       },
+       "reason_code": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "pod_adjustment": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "Chulane-Pod-Zelle: nur h-Adjustierung zum Bracket-Urteil, keine eigenen K-Werte. h = clip(0,100,Bracket-h+pod_adjustment), Validator prueft.",
+   "required": [
+    "pod_size",
+    "h",
+    "h_round5",
+    "pod_adjustment",
+    "delta",
+    "g",
+    "g_status",
+    "delta_reason"
+   ],
+   "properties": {
+    "pod_size": {
+     "enum": [
+      5,
+      6
+     ]
+    },
+    "h": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "h_round5": {
+     "type": "integer"
+    },
+    "pod_adjustment": {
+     "type": "number"
+    },
+    "delta": {
+     "const": null
+    },
+    "g": {
+     "const": null
+    },
+    "g_status": {
+     "const": "BLIND_ONLY"
+    },
+    "delta_reason": {
+     "type": "string"
+    }
+   }
+  },
+  "pods": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "pod5",
+    "pod6"
+   ],
+   "description": "Beide Pod-Zellen Pflicht, keine darf verloren gehen. Volle Zelle (TAM) oder Adjustierungszelle (Chulane).",
+   "properties": {
+    "pod5": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/cell"
+      },
+      {
+       "$ref": "#/$defs/pod_adjustment"
+      }
+     ]
+    },
+    "pod6": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/cell"
+      },
+      {
+       "$ref": "#/$defs/pod_adjustment"
+      }
+     ]
+    }
+   }
+  },
+  "bracket": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/cell"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "pods"
+     ],
+     "description": "Reiner Pod-Container (TAM): kein podloses Bracket-Urteil vorhanden/erfunden.",
+     "properties": {
+      "pods": {
+       "$ref": "#/$defs/pods"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

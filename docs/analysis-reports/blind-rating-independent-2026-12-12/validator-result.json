@@ -1,0 +1,264 @@
+{
+ "command": "python3 blind_rating_validator.py blind-rating-canonical.jsonl --universe tam-universe.jsonl --universe chulane-universe.jsonl --summary",
+ "exit_code": 1,
+ "canonical_file": "blind-rating-canonical.jsonl",
+ "canonical_sha256": "0a01cb705ebd3c10b82ad738a50397f9d9de12366c097acb45855f25c107f301",
+ "verdict": "INVALID -- ausschliesslich fehlende TAM-confidence/rationale (9.894 Pod-Zellen x 2 = 19.788 Fehler; Quelle enthaelt diese Felder nicht, sie wurden nicht erfunden/geheilt). Vollstaendigkeit 7.978 (TAM 1.649 + CHULANE 6.329), Identitaet EXACT gegen beide Universen, H-Nachrechnung 0 Fehler, keine andere Fehlerklasse. 18.987 Warnungen: Chulane-Bracket-Urteil ohne pod_size (Pod-Urteile getrennt in pods.pod5/pod6). INVALID ist kein PASS; Pilot NOT_RUN, Produktion BLOCKED.",
+ "result": {
+  "valid": false,
+  "error_count": 19788,
+  "warning_count": 18987,
+  "counts": {
+   "TAM": 1649,
+   "CHULANE": 6329
+  },
+  "total": 7978,
+  "expected": {
+   "TAM": 1649,
+   "CHULANE": 6329
+  },
+  "expected_total": 7978,
+  "bracket_cells_expected": 23934,
+  "identity_status": "EXACT",
+  "cells": {
+   "TAM|BR3": {
+    "rated": 1649,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 1649,
+    "missing_share": 0.0,
+    "hold_over_5pct_missing": false,
+    "mean_h_rated_only": null,
+    "median_h_rated_only": null
+   },
+   "TAM|BR4": {
+    "rated": 1649,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 1649,
+    "missing_share": 0.0,
+    "hold_over_5pct_missing": false,
+    "mean_h_rated_only": null,
+    "median_h_rated_only": null
+   },
+   "TAM|BR5": {
+    "rated": 1649,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 1649,
+    "missing_share": 0.0,
+    "hold_over_5pct_missing": false,
+    "mean_h_rated_only": null,
+    "median_h_rated_only": null
+   },
+   "CHULANE|BR3": {
+    "rated": 6329,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 6329,
+    "missing_share": 0.0,
+    "hold_over_5pct_missing": false,
+    "mean_h_rated_only": 53.8768,
+    "median_h_rated_only": 53.3
+   },
+   "CHULANE|BR4": {
+    "rated": 6329,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 6329,
+    "missing_share": 0.0,
+    "hold_over_5pct_missing": false,
+    "mean_h_rated_only": 53.6262,
+    "median_h_rated_only": 53.3
+   },
+   "CHULANE|BR5": {
+    "rated": 6329,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 6329,
+    "missing_share": 0.0,
+    "hold_over_5pct_missing": false,
+    "mean_h_rated_only": 50.2518,
+    "median_h_rated_only": 50.7
+   }
+  },
+  "pod_cells": {
+   "TAM|BR3|pod5": {
+    "rated": 1649,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 1649,
+    "mean_h_rated_only": 57.3794,
+    "median_h_rated_only": 58.05
+   },
+   "TAM|BR3|pod6": {
+    "rated": 1649,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 1649,
+    "mean_h_rated_only": 57.0147,
+    "median_h_rated_only": 57.6
+   },
+   "TAM|BR4|pod5": {
+    "rated": 1649,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 1649,
+    "mean_h_rated_only": 56.5145,
+    "median_h_rated_only": 58.7
+   },
+   "TAM|BR4|pod6": {
+    "rated": 1649,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 1649,
+    "mean_h_rated_only": 56.1501,
+    "median_h_rated_only": 58.6
+   },
+   "TAM|BR5|pod5": {
+    "rated": 1649,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 1649,
+    "mean_h_rated_only": 48.7159,
+    "median_h_rated_only": 53.55
+   },
+   "TAM|BR5|pod6": {
+    "rated": 1649,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 1649,
+    "mean_h_rated_only": 48.3575,
+    "median_h_rated_only": 53.05
+   },
+   "CHULANE|BR3|pod5": {
+    "rated": 6329,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 6329,
+    "mean_h_rated_only": 53.9182,
+    "median_h_rated_only": 53.3
+   },
+   "CHULANE|BR3|pod6": {
+    "rated": 6329,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 6329,
+    "mean_h_rated_only": 53.8956,
+    "median_h_rated_only": 53.25
+   },
+   "CHULANE|BR4|pod5": {
+    "rated": 6329,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 6329,
+    "mean_h_rated_only": 53.6676,
+    "median_h_rated_only": 53.3
+   },
+   "CHULANE|BR4|pod6": {
+    "rated": 6329,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 6329,
+    "mean_h_rated_only": 53.645,
+    "median_h_rated_only": 53.2
+   },
+   "CHULANE|BR5|pod5": {
+    "rated": 6329,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 6329,
+    "mean_h_rated_only": 50.2932,
+    "median_h_rated_only": 50.8
+   },
+   "CHULANE|BR5|pod6": {
+    "rated": 6329,
+    "unknown": 0,
+    "hold": 0,
+    "denominator": 6329,
+    "mean_h_rated_only": 50.2706,
+    "median_h_rated_only": 50.7
+   }
+  },
+  "note": "Zellen getrennt berichtet, keine Poolung; mean/median nur ueber RATED, UNKNOWN nie als 0.",
+  "error_groups": [
+   {
+    "pattern": "Zeile N (Item) BR3.pods.pod5: Begruendung fehlt/zu kurz (<10 Zeichen)",
+    "count": 1649,
+    "example": "Zeile 1 ('TAM', '82e5642a-0803-432c-85d3-091fca75c82f') BR3.pods.pod5: Begruendung fehlt/zu kurz (<10 Zeichen)"
+   },
+   {
+    "pattern": "Zeile N (Item) BR3.pods.pod5: confidence None nicht in ('high', 'medium', 'low')",
+    "count": 1649,
+    "example": "Zeile 1 ('TAM', '82e5642a-0803-432c-85d3-091fca75c82f') BR3.pods.pod5: confidence None nicht in ('high', 'medium', 'low')"
+   },
+   {
+    "pattern": "Zeile N (Item) BR3.pods.pod6: Begruendung fehlt/zu kurz (<10 Zeichen)",
+    "count": 1649,
+    "example": "Zeile 1 ('TAM', '82e5642a-0803-432c-85d3-091fca75c82f') BR3.pods.pod6: Begruendung fehlt/zu kurz (<10 Zeichen)"
+   },
+   {
+    "pattern": "Zeile N (Item) BR3.pods.pod6: confidence None nicht in ('high', 'medium', 'low')",
+    "count": 1649,
+    "example": "Zeile 1 ('TAM', '82e5642a-0803-432c-85d3-091fca75c82f') BR3.pods.pod6: confidence None nicht in ('high', 'medium', 'low')"
+   },
+   {
+    "pattern": "Zeile N (Item) BR4.pods.pod5: Begruendung fehlt/zu kurz (<10 Zeichen)",
+    "count": 1649,
+    "example": "Zeile 1 ('TAM', '82e5642a-0803-432c-85d3-091fca75c82f') BR4.pods.pod5: Begruendung fehlt/zu kurz (<10 Zeichen)"
+   },
+   {
+    "pattern": "Zeile N (Item) BR4.pods.pod5: confidence None nicht in ('high', 'medium', 'low')",
+    "count": 1649,
+    "example": "Zeile 1 ('TAM', '82e5642a-0803-432c-85d3-091fca75c82f') BR4.pods.pod5: confidence None nicht in ('high', 'medium', 'low')"
+   },
+   {
+    "pattern": "Zeile N (Item) BR4.pods.pod6: Begruendung fehlt/zu kurz (<10 Zeichen)",
+    "count": 1649,
+    "example": "Zeile 1 ('TAM', '82e5642a-0803-432c-85d3-091fca75c82f') BR4.pods.pod6: Begruendung fehlt/zu kurz (<10 Zeichen)"
+   },
+   {
+    "pattern": "Zeile N (Item) BR4.pods.pod6: confidence None nicht in ('high', 'medium', 'low')",
+    "count": 1649,
+    "example": "Zeile 1 ('TAM', '82e5642a-0803-432c-85d3-091fca75c82f') BR4.pods.pod6: confidence None nicht in ('high', 'medium', 'low')"
+   },
+   {
+    "pattern": "Zeile N (Item) BR5.pods.pod5: Begruendung fehlt/zu kurz (<10 Zeichen)",
+    "count": 1649,
+    "example": "Zeile 1 ('TAM', '82e5642a-0803-432c-85d3-091fca75c82f') BR5.pods.pod5: Begruendung fehlt/zu kurz (<10 Zeichen)"
+   },
+   {
+    "pattern": "Zeile N (Item) BR5.pods.pod5: confidence None nicht in ('high', 'medium', 'low')",
+    "count": 1649,
+    "example": "Zeile 1 ('TAM', '82e5642a-0803-432c-85d3-091fca75c82f') BR5.pods.pod5: confidence None nicht in ('high', 'medium', 'low')"
+   },
+   {
+    "pattern": "Zeile N (Item) BR5.pods.pod6: Begruendung fehlt/zu kurz (<10 Zeichen)",
+    "count": 1649,
+    "example": "Zeile 1 ('TAM', '82e5642a-0803-432c-85d3-091fca75c82f') BR5.pods.pod6: Begruendung fehlt/zu kurz (<10 Zeichen)"
+   },
+   {
+    "pattern": "Zeile N (Item) BR5.pods.pod6: confidence None nicht in ('high', 'medium', 'low')",
+    "count": 1649,
+    "example": "Zeile 1 ('TAM', '82e5642a-0803-432c-85d3-091fca75c82f') BR5.pods.pod6: confidence None nicht in ('high', 'medium', 'low')"
+   }
+  ],
+  "warning_groups": [
+   {
+    "pattern": "Zeile N (Item) BR3: Bracket-Urteil ohne pod_size (Pod-Urteile getrennt in pods.pod5/pod6; Bracket-Zelle selbst lizenziert keinen 5P-/6P-Claim)",
+    "count": 6329,
+    "example": "Zeile 1650 ('CHULANE', 'dde55256-5259-44e7-a267-fca45a7f0d04') BR3: Bracket-Urteil ohne pod_size (Pod-Urteile getrennt in pods.pod5/pod6; Bracket-Zelle selbst lizenziert keinen 5P-/6P-Claim)"
+   },
+   {
+    "pattern": "Zeile N (Item) BR4: Bracket-Urteil ohne pod_size (Pod-Urteile getrennt in pods.pod5/pod6; Bracket-Zelle selbst lizenziert keinen 5P-/6P-Claim)",
+    "count": 6329,
+    "example": "Zeile 1650 ('CHULANE', 'dde55256-5259-44e7-a267-fca45a7f0d04') BR4: Bracket-Urteil ohne pod_size (Pod-Urteile getrennt in pods.pod5/pod6; Bracket-Zelle selbst lizenziert keinen 5P-/6P-Claim)"
+   },
+   {
+    "pattern": "Zeile N (Item) BR5: Bracket-Urteil ohne pod_size (Pod-Urteile getrennt in pods.pod5/pod6; Bracket-Zelle selbst lizenziert keinen 5P-/6P-Claim)",
+    "count": 6329,
+    "example": "Zeile 1650 ('CHULANE', 'dde55256-5259-44e7-a267-fca45a7f0d04') BR5: Bracket-Urteil ohne pod_size (Pod-Urteile getrennt in pods.pod5/pod6; Bracket-Zelle selbst lizenziert keinen 5P-/6P-Claim)"
+   }
+  ]
+ }
+}
