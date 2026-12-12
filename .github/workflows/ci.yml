@@ -293,6 +293,10 @@ jobs:
         # fails this job and with it the required quality context.
         if: ${{ success() || failure() }}
         run: |
+          # RUNNER_TEMP is shared/persistent on the self-hosted runner and the
+          # smoke refuses a pre-existing isolated environment; clear residue
+          # from earlier jobs/runs so this run creates it fresh.
+          rm -rf "$RUNNER_TEMP/packaging-smoke-venv"
           python scripts/verify_packaging_smoke.py smoke \
             --repo . \
             --wheel-dir dist \
@@ -396,6 +400,10 @@ jobs:
         # fails this job and with it the required quality context.
         if: ${{ success() || failure() }}
         run: |
+          # RUNNER_TEMP is shared/persistent on the self-hosted runner and the
+          # smoke refuses a pre-existing isolated environment; clear residue
+          # from earlier jobs/runs so this run creates it fresh.
+          rm -rf "$RUNNER_TEMP/packaging-smoke-venv"
           python scripts/verify_packaging_smoke.py smoke \
             --repo . \
             --wheel-dir dist \
@@ -522,9 +530,12 @@ jobs:
       - name: Prepare distinct security scopes
         id: prepare-scopes
         if: ${{ success() || failure() }}
-        run: >-
-          python scripts/security_evidence.py prepare --repo . --wheel-dir dist
-          --runtime "$RUNNER_TEMP/security-product-venv" --out artifacts/security
+        run: |
+          # Same shared-RUNNER_TEMP residue rule as the packaging smoke: the
+          # runtime environment must be created fresh by this run.
+          rm -rf "$RUNNER_TEMP/security-product-venv"
+          python scripts/security_evidence.py prepare --repo . --wheel-dir dist \
+            --runtime "$RUNNER_TEMP/security-product-venv" --out artifacts/security
       - name: CI and tooling dependency audit
         id: audit-tooling
         if: ${{ success() || failure() }}
