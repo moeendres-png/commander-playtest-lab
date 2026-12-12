@@ -74,6 +74,7 @@ from . import (
     swap,
     tam_abilities,
     tam_discovery,
+    tam_draft_roles,
     tam_finder_evidence,
     tam_guides,
     tam_prices,
@@ -3256,6 +3257,50 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             raise _shortlist_error(error) from error
         finally:
             store.close()
+
+    @app.get("/api/tam/draft-roles", response_model=None)
+    def tam_draft_roles_route(
+        request: Request,
+        deck_id: str = Query(min_length=1, max_length=200),
+        branch: str = Query(min_length=1, max_length=120),
+        revision_id: str = Query(min_length=1, max_length=200),
+        draft_stamp: str = Query(max_length=32),
+    ) -> dict[str, object]:
+        """Aggregate verified TAM roles from one existing, read-only local snapshot."""
+        if request.headers.get("x-studio") != "1":
+            raise HTTPException(403, "missing request marker")
+        fields = {"deck_id", "branch", "revision_id", "draft_stamp"}
+        if set(request.query_params) != fields or len(request.query_params.multi_items()) != len(
+            fields
+        ):
+            raise HTTPException(422, "invalid_scope")
+        scope = VariantView(deck_id, branch, revision_id, draft_stamp)
+        try:
+            result = tam_draft_roles.read_local(data_folder, scope)
+        except ShortlistRefused as error:
+            if error.code == "invalid_role_profile":
+                raise HTTPException(503, "store_unavailable") from error
+            raise _shortlist_error(error) from error
+        return {
+            "scope": scope,
+            "basis": "working_draft" if draft_stamp else "saved_revision",
+            "main_copies": result.main_copies,
+            "role_overlap_copies": result.role_overlap_copies,
+            "roles": [
+                {
+                    "role": row.role,
+                    "direct": row.direct,
+                    "conditional": row.conditional,
+                    "assessed_absent": row.assessed_absent,
+                    "unassessed": row.unassessed,
+                }
+                for row in result.roles
+            ],
+            "walker_subtypes": {
+                "fixed": result.fixed_walker_subtypes,
+                "face_dependent": result.face_dependent_walker_subtypes,
+            },
+        }
 
     @app.get("/api/tam/protection", response_model=None)
     def tam_protection_route(

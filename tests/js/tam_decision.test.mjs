@@ -106,6 +106,7 @@ test("absence is not zero and coverage is not passed off as performance", () => 
 // Cross-component regression: only Finder data delivery is stubbed. Real dialog
 // control mounts the actual shortlist and decision table into the same node tree.
 const shortlistCode = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_shortlist.js", import.meta.url), "utf8");
+const rolesCode = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_draft_roles.js", import.meta.url), "utf8");
 
 function linkedFinder(localStorage, purchase={}) {
   const document = {activeElement: null};
@@ -170,12 +171,14 @@ function linkedFinder(localStorage, purchase={}) {
   const card = {oracle_id:detail.oracle_id, name:detail.name,
     image_front:"https://cards.scryfall.io/normal/test/front.png"};
   const guide = {source:"cardmarket_guide",currency:"EUR",eur_cents:345,as_of:"2026-12-10",basis:"trend",finish:null};
-  const source = vm.runInNewContext(shortlistCode + "\n" + code + "\nStudioTamAbilities", {
+  const source = vm.runInNewContext(shortlistCode + "\n" + rolesCode + "\n" + code + "\nStudioTamAbilities", {
     TextDecoder, TextEncoder, URL, URLSearchParams, document, structuredClone, localStorage, StudioTamDiscovery:{mount:({h,cardActions}) => {
       const shortlistSlot = h("div");
       return {shortlistSlot,panel:h("section", {id:"test-picker"}, shortlistSlot,
         h("div",{id:"test-one"},cardActions(detail,()=>true)),
-        h("div",{id:"test-two"},cardActions(other,()=>true))),open(){},recheck(){}};
+        h("div",{id:"test-two"},cardActions(other,()=>true)),
+        h("div",{id:"test-three"},cardActions(fixture(3),()=>true)),
+        h("div",{id:"test-four"},cardActions(fixture(4),()=>true))),open(){},recheck(){}};
     }},
   });
   const control = source.control({h,modal,box, closeModal(){modal.hidden=true;source.closed();},
@@ -198,6 +201,12 @@ function linkedFinder(localStorage, purchase={}) {
         }
         return {card,states,guide,purchase_eligible:true,budget_available:true,...purchase};
       }
+      if (parsed.pathname === "/api/tam/draft-roles") {
+        assert.deepEqual(Object.fromEntries(parsed.searchParams), {
+          deck_id:"tam", branch:"main", revision_id:"R", draft_stamp:"",
+        });
+        throw new Error("matrix tested separately");
+      }
       if (parsed.pathname === "/api/tam/discovery") {
         const response = waitingDiscovery;
         waitingDiscovery = null;
@@ -213,7 +222,7 @@ function linkedFinder(localStorage, purchase={}) {
   const button = (parent,text) => locate(parent,node=>node.tag==="button"&&node.textContent===text);
   const tray = () => locate(root,node=>node.class==="tam-decision");
   const drawer = () => locate(root,node=>node.attributes["aria-labelledby"]==="tam-shortlist-heading");
-  const pin = n => button(byId(n===1?"test-one":"test-two"),"Compare this card").click();
+  const pin = n => button(byId(["test-one","test-two","test-three","test-four"][n-1]),"Compare this card").click();
   const open = async (expectQuote=true) => {
     const anchor = button(tray(),"Open card options");
     anchor.click();
@@ -345,7 +354,7 @@ test("local review is an isolated Finder tab with keyboard navigation and revoca
   key("ArrowLeft");
   assert.equal(t.document.activeElement.id, "tam-view-discovery");
   key("End");
-  assert.equal(t.document.activeElement.id, "tam-view-provisional");
+  assert.equal(t.document.activeElement.id, "tam-view-deck-check");
   t.byId("tam-view-provisional").click();
   const panel = t.byId("tam-panel-provisional");
   const input = t.byId("tam-provisional-file");
@@ -647,4 +656,48 @@ test("a stale budget answer cannot reappear after the reference is removed", asy
   assert.equal(drawer.hidden,true);
   assert.equal(drawer.childNodes.length,0);
   assert.doesNotMatch(t.tray().textContent,/Stale peer/);
+});
+
+test("Deck prüfen blocks hidden options and face loads, then restores all four pins and the existing EUR annotation", async () => {
+  const t = linkedFinder();
+  for (const n of [1,2,3,4]) t.pin(n);
+  assert.equal(t.calls.length,0,"a pin is not a request for private price data");
+  const staleOption = await t.open();
+  const staleDrawerImage = t.button(t.drawer(),"Show front image");
+  const staleCompareImage = t.button(t.tray(),"Load this face · Scryfall");
+  const staleRemove = t.button(t.tray(),"Remove");
+  const staleShortlist = t.byId("tam-shortlist-open");
+  const staleBudget = t.button(t.drawer(),"Check same-job alternative");
+  const releaseBudget = t.holdNextBudget();
+  const budgetRead = staleBudget.click();
+  assert.ok(staleCompareImage,"current selected options attached authorized media to the exact pin");
+  assert.match(t.tray().textContent,/Cardmarket EUR Trend/);
+  t.byId("tam-view-deck-check").click();
+  assert.equal(t.byId("tam-panel-deck-check").hidden,false);
+  assert.equal(t.byId("tam-view-deck-check").attributes["aria-selected"],"true");
+  assert.equal(t.tray().parentElement.hidden,true);
+  assert.equal(t.tray().parentElement.inert,true);
+  assert.equal(t.drawer().hidden,true);
+  releaseBudget();
+  await budgetRead;
+  const expected = ["GET /api/tam/shortlist","GET /api/tam/shortlist","GET /api/tam/draft-roles"];
+  assert.deepEqual(t.calls,expected);
+  await staleBudget.click();
+  await staleOption.click();
+  staleDrawerImage.click();
+  staleCompareImage.click();
+  staleRemove.click();
+  await staleShortlist.click();
+  assert.deepEqual(t.calls,expected);
+  assert.equal(t.drawer().hidden,true);
+  assert.equal(t.drawer().childNodes.length,0);
+  assert.equal(staleCompareImage.textContent,"Load this face · Scryfall");
+  assert.match(t.tray().textContent,/Decision table · 4\/4/);
+  t.byId("tam-view-discovery").click();
+  assert.equal(t.tray().parentElement.hidden,false);
+  assert.equal(t.tray().parentElement.inert,false);
+  for (const n of [1,2,3,4]) assert.match(t.tray().textContent,new RegExp(`Card ${n}`));
+  assert.match(t.tray().textContent,/Cardmarket EUR Trend/);
+  await t.open();
+  assert.deepEqual(t.calls,[...expected,"GET /api/tam/shortlist"]);
 });
