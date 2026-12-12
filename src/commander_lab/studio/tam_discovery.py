@@ -89,14 +89,16 @@ CATALOG_MIN_QUERY = 2
 # guess that every costless meld card is a result. Sources: Wizards' Eldritch
 # Moon and The Brothers' War Release Notes.
 _COSTLESS_MELD_LAND_FRONTS = frozenset({"Argoth, Sanctum of Nature", "Hanweir Battlements"})
-_COMBINED_MELD_NAMES = frozenset({
-    "Brisela, Voice of Nightmares",
-    "Chittering Host",
-    "Hanweir, the Writhing Township",
-    "Mishra, Lost to Phyrexia",
-    "Titania, Gaea Incarnate",
-    "Urza, Planeswalker",
-})
+_COMBINED_MELD_NAMES = frozenset(
+    {
+        "Brisela, Voice of Nightmares",
+        "Chittering Host",
+        "Hanweir, the Writhing Township",
+        "Mishra, Lost to Phyrexia",
+        "Titania, Gaea Incarnate",
+        "Urza, Planeswalker",
+    }
+)
 MAX_GUIDES = 64
 MAX_TEXT = 8192
 
@@ -960,11 +962,15 @@ def _evidence_view(ordering: evidence_order.Ordering, available: bool) -> Eviden
 
 def _catalog_identity_agrees(db: sqlite3.Connection, oracle_id: str, name: str) -> bool:
     """Reject a nonunique public name or a contradicting exact local identity."""
-    return evidence._unique_canonical(db, name) == oracle_id and db.execute(
-        "SELECT 1 FROM card WHERE (oracle_id = ? AND oracle_name IS NOT NULL AND oracle_name != ?) "
-        "OR (oracle_name = ? AND oracle_id IS NOT NULL AND oracle_id != ?) LIMIT 1",
-        (oracle_id, name, name, oracle_id),
-    ).fetchone() is None
+    return (
+        evidence._unique_canonical(db, name) == oracle_id
+        and db.execute(
+            "SELECT 1 FROM card WHERE (oracle_id = ? AND oracle_name IS NOT NULL AND oracle_name != ?) "
+            "OR (oracle_name = ? AND oracle_id IS NOT NULL AND oracle_id != ?) LIMIT 1",
+            (oracle_id, name, name, oracle_id),
+        ).fetchone()
+        is None
+    )
 
 
 def _listing(
@@ -1131,7 +1137,11 @@ def _listing(
 
 
 def _card_basis(
-    db: sqlite3.Connection, oracle_id: str, tam_id: str, guides: GuideIndex, *,
+    db: sqlite3.Connection,
+    oracle_id: str,
+    tam_id: str,
+    guides: GuideIndex,
+    *,
     include_catalog: bool = False,
 ) -> tuple[CardSummary, str] | None:
     if oracle_id == tam_id or not evidence._ORACLE_ID.fullmatch(oracle_id):
@@ -1146,11 +1156,17 @@ def _card_basis(
 
 
 def card_summary(
-    db: sqlite3.Connection, oracle_id: str, tam_id: str, guide_notes: Sequence[GuideNote] = (), *,
+    db: sqlite3.Connection,
+    oracle_id: str,
+    tam_id: str,
+    guide_notes: Sequence[GuideNote] = (),
+    *,
     include_catalog: bool = False,
 ) -> CardSummary | None:
     """Exact classified parent, for an already authorized reader's own snapshot."""
-    basis = _card_basis(db, oracle_id, tam_id, _public_guides(guide_notes), include_catalog=include_catalog)
+    basis = _card_basis(
+        db, oracle_id, tam_id, _public_guides(guide_notes), include_catalog=include_catalog
+    )
     return basis[0] if basis else None
 
 

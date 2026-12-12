@@ -196,9 +196,7 @@ def test_parent_oracle_variants_and_decks_are_independent(store):
     assert _read(store, OTHER_TAM).enabled == frozenset({"consider_buying"})
 
 
-@pytest.mark.parametrize(
-    "oracle", [PRINTING, BANNED, "00000000-0000-4000-8000-000000000099"]
-)
+@pytest.mark.parametrize("oracle", [PRINTING, BANNED, "00000000-0000-4000-8000-000000000099"])
 def test_printing_banned_and_unknown_id_never_become_parent_keys(store, oracle):
     with _error("card_unavailable"):
         _read(store, oracle=oracle)

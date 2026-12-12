@@ -945,11 +945,16 @@ def test_forest_tutor_notes_admit_the_exact_pair_without_a_guide_vote(route_stor
             isolated.setattr(tam_prices, "selected_finder_price", forbidden)
             isolated.setattr(tam_prices, "selected_finder_alternative", forbidden)
             selected = _detail(client, unreviewed)
-            assert selected.status_code == 200 and selected.json()["card"]["oracle_id"] == unreviewed
+            assert (
+                selected.status_code == 200 and selected.json()["card"]["oracle_id"] == unreviewed
+            )
             assert selected.json()["guide"] is None
-            assert selected.json()["purchase_eligible"] is selected.json()["budget_available"] is False
+            assert (
+                selected.json()["purchase_eligible"] is selected.json()["budget_available"] is False
+            )
             assert _budget(client, unreviewed).json() == {
-                "oracle_id": unreviewed, "alternative": None,
+                "oracle_id": unreviewed,
+                "alternative": None,
             }
         alt = _budget(client, lore).json()["alternative"]
         assert (alt["oracle_id"], alt["kind"], alt["eur_cents"]) == (visits, "cheaper", 125)

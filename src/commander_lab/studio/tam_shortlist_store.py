@@ -262,7 +262,9 @@ def _confirmed_card(
         ):
             raise ShortlistRefused("card_unavailable")
         agrees = tam_discovery._catalog_identity_agrees(db, oracle_id, name)
-        legacy_draft = existing_draft_parent and tam_finder_evidence._unique_canonical(db, name) == oracle_id
+        legacy_draft = (
+            existing_draft_parent and tam_finder_evidence._unique_canonical(db, name) == oracle_id
+        )
         faces = tam_abilities._face_texts(name, kind.split(" // "), rules, layout) or []
         if (agrees or legacy_draft) and any(
             match is not None and line[match.end() :].strip()
@@ -274,7 +276,9 @@ def _confirmed_card(
         if not agrees:
             raise ShortlistRefused("card_unavailable")
         tam_id = _tam_identity(db)
-        classified = tam_discovery.card_summary(db, oracle_id, tam_id, include_catalog=include_catalog)
+        classified = tam_discovery.card_summary(
+            db, oracle_id, tam_id, include_catalog=include_catalog
+        )
         if not include_catalog and classified is None and oracle_id != tam_id:
             classified = tam_discovery.card_summary(
                 db, oracle_id, tam_id, tam_guides.load_notes(db, oracle_id=oracle_id)
@@ -323,7 +327,11 @@ def _slot(db: sqlite3.Connection, key: ShortlistKey, marker: Marker) -> MarkerSt
 
 
 def _marks(
-    db: sqlite3.Connection, expected: VariantView, oracle_id: str, *, existing_draft_parent: bool = False
+    db: sqlite3.Connection,
+    expected: VariantView,
+    oracle_id: str,
+    *,
+    existing_draft_parent: bool = False,
 ) -> ShortlistMarks:
     authority = _authority(db, expected)
     card = _confirmed_card(db, oracle_id, existing_draft_parent=existing_draft_parent)

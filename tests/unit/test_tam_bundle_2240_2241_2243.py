@@ -370,7 +370,9 @@ def test_attributed_guide_preference_reaches_real_scoped_read_only_route(bundle)
     assert response.status_code == 200
     assert response.json()["evidence_order"] == "attributed_guide_only"
     assert [item["name"] for item in response.json()["rows"]] == [
-        "Evolving Wilds", "Command Tower", "Synthetic Basic"
+        "Evolving Wilds",
+        "Command Tower",
+        "Synthetic Basic",
     ]
     assert _get(client, DISCOVERY, group="lands", sort="bracket_5").status_code == 422
     assert _get(client, DISCOVERY, oracle_id=pick, sort="guide_first").status_code == 422
@@ -698,8 +700,11 @@ def test_opt_in_legal_catalog_and_selected_detail_share_exact_membership(bundle)
         ).fetchone()[0]
         vanilla = _card(db, 701, "Ordinary Witness", "Creature — Bear", "", source=source)
         record = {
-            "oracle_id": vanilla, "id": vanilla, "name": "Ordinary Witness",
-            "layout": "normal", "type_line": "Creature — Bear",
+            "oracle_id": vanilla,
+            "id": vanilla,
+            "name": "Ordinary Witness",
+            "layout": "normal",
+            "type_line": "Creature — Bear",
         }
         assert catalog._row({**record, "oracle_text": ""}, source)[8] == ""
         assert catalog._row(record, source)[8] is None
@@ -736,15 +741,22 @@ def test_opt_in_legal_catalog_and_selected_detail_share_exact_membership(bundle)
         for invalid in (TAM, banned, token, meld, incomplete, LOOKALIKE):
             assert _get(client, DISCOVERY, oracle_id=invalid).status_code == 403
             assert _get(client, SHORTLIST, oracle_id=invalid, selection="detail").status_code in (
-                403, 404
+                403,
+                404,
             )
         for clause in ({"sort": "evidence_first"}, {"facet": "multiplayer"}):
-            assert _get(
-                client, DISCOVERY, group="catalog", query="Ordinary Witness", **clause
-            ).status_code == 422
-        assert _get(
-            client, DISCOVERY, group="catalog", query="Ordinary Witness", revision_id="stale"
-        ).status_code == 403
+            assert (
+                _get(
+                    client, DISCOVERY, group="catalog", query="Ordinary Witness", **clause
+                ).status_code
+                == 422
+            )
+        assert (
+            _get(
+                client, DISCOVERY, group="catalog", query="Ordinary Witness", revision_id="stale"
+            ).status_code
+            == 403
+        )
     assert path.read_bytes() == before
 
 
@@ -791,9 +803,7 @@ def test_catalog_meld_fronts_and_results_without_price_or_ownership_guesses(bund
             for i, (name, text) in enumerate(fronts.items())
         }
         result_ids = {
-            name: _card(
-                db, 760 + i, name, "Creature", "Fixture combined result.", source=source
-            )
+            name: _card(db, 760 + i, name, "Creature", "Fixture combined result.", source=source)
             for i, name in enumerate(results)
         }
         unproven = _card(db, 770, "Unproven Meld", "Planeswalker", "+1: Fixture.", source=source)
@@ -857,7 +867,8 @@ def test_catalog_known_nonowned_does_not_gain_legacy_price_or_budget_access(bund
         assert selected["card"]["oracle_id"] == id_type and selected["guide"] is None
         assert selected["purchase_eligible"] is selected["budget_available"] is False
         assert _get(client, SHORTLIST, selection="budget", oracle_id=id_type).json() == {
-            "oracle_id": id_type, "alternative": None
+            "oracle_id": id_type,
+            "alternative": None,
         }
     assert path.read_bytes() == before
 

@@ -3199,8 +3199,9 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                         request.client is not None and request.client.host in _LOCAL_PRICE_CLIENTS
                     )
                     ownership = tam_finder_evidence._ownership(db, identity) if local else "unknown"
-                    eligible = ownership == "not_owned" and tam_shortlist_store.permits_selected_purchase(
-                        db, identity
+                    eligible = (
+                        ownership == "not_owned"
+                        and tam_shortlist_store.permits_selected_purchase(db, identity)
                     )
                     peer_id = tam_prices.budget_peer_id(identity) if eligible else None
                     peer = None

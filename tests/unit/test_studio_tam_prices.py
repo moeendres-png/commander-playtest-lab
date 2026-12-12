@@ -9,11 +9,13 @@ answer carries or is ordered by a price.
 
 from __future__ import annotations
 
+import ast
 import gzip
 import json
 import re
 import sqlite3
 import subprocess
+import textwrap
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -968,12 +970,31 @@ def test_guide_values_have_one_reader_in_src() -> None:
     assert (
         'ownership = tam_finder_evidence._ownership(db, identity) if local else "unknown"' in select
     )
-    assert 'eligible = ownership == "not_owned"' in select
-    assert "peer_id = tam_prices.budget_peer_id(identity) if eligible else None" in select
+    # Check the two independent access gates, not Ruff's choice of line breaks.
+    # A catalog-only card may be marked but must not authorize prices in either direction.
+    assignments = [
+        node
+        for node in ast.walk(ast.parse(textwrap.dedent(handler)))
+        if isinstance(node, ast.Assign)
+    ]
+    gates = [
+        ast.unparse(node)
+        for node in sorted(assignments, key=lambda node: node.lineno)
+        if any(
+            isinstance(t, ast.Name) and t.id in {"eligible", "peer_id", "peer"}
+            for t in node.targets
+        )
+    ]
+    assert gates == [
+        "eligible = ownership == 'not_owned' and tam_shortlist_store.permits_selected_purchase(db, identity)",
+        "peer_id = tam_prices.budget_peer_id(identity) if eligible else None",
+        "peer = None",
+        "peer = tam_shortlist_store._confirmed_card(db, peer_id, include_catalog=False)",
+    ]
     assert 'selection == "budget"' in select
-    assert select.index("peer = tam_shortlist_store._confirmed_card(db, peer_id)") < select.index(
-        calls[1]
-    )
+    assert select.index("tam_shortlist_store.permits_selected_purchase(") < select.index(calls[0])
+    assert select.index("tam_shortlist_store._confirmed_card(") < select.index("if peer is None:")
+    assert select.index("if peer is None:") < select.index(calls[1])
     assert "peer_ownership=tam_finder_evidence._ownership(db, peer.oracle_id)" in select
     assert select.count("tam_prices.") == len(calls)
     parser_users = {
