@@ -10,7 +10,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from commander_lab.studio import StudioStore, tam_finder_evidence, tam_prices
+from commander_lab.studio import StudioStore, tam_finder_evidence, tam_guides, tam_prices
 from commander_lab.studio.tam_prices import selected_guide_value
 from commander_lab.studio.web import create_app
 from tests.unit.test_studio_tam_finder_evidence import (
@@ -777,6 +777,52 @@ def test_owned_peer_is_plain_and_unknown_peer_is_not_a_purchase_option(budget_st
         assert _budget(client).json()["alternative"] is None
 
 
+def test_budget_partial_guide_never_grants_price_access_to_catalog_only_peer(
+    budget_store, monkeypatch
+):
+    folder, path, _ = budget_store
+    _pair_quotes(folder, datetime.now(UTC) - timedelta(minutes=5))
+    with closing(sqlite3.connect(path)) as db, db:
+        # Keep the original same-job IDs, and both exact unowned inventory rows.
+        # Only the priced reference remains in an established Discovery group.
+        db.execute(
+            "UPDATE scryfall_card SET type_line='Sorcery', layout='normal' WHERE oracle_id=?",
+            (_EXPANSE,),
+        )
+        db.execute("DELETE FROM tam_cardmarket_guide WHERE oracle_id=?", (_EXPANSE,))
+
+    # The bundled strategy guide knows the original land. Model a partial source
+    # that lacks this one card without changing the packaged source or runtime.
+    load_pack = tam_guides._pack
+
+    def partial_pack(source):
+        pack = load_pack(source)
+        return {
+            **pack,
+            "cards": [card for card in pack["cards"] if card.get("oracle_id") != _EXPANSE],
+        }
+
+    monkeypatch.setattr(tam_guides, "_pack", partial_pack)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("a catalog-only same-job peer must not reach either budget price reader")
+
+    monkeypatch.setattr(tam_prices, "selected_finder_alternative", forbidden)
+    monkeypatch.setattr(tam_prices, "_local_finder_snapshot", forbidden)
+    before = path.read_bytes()
+    with TestClient(create_app(folder), client=("127.0.0.1", 50222)) as client:
+        peer = _detail(client, _EXPANSE)
+        assert peer.status_code == 200 and peer.json()["card"]["oracle_id"] == _EXPANSE
+        assert peer.json()["guide"] is None and peer.json()["purchase_eligible"] is False
+        reference = _detail(client, _WILDS).json()
+        assert reference["purchase_eligible"] is True
+        assert reference["guide"]["eur_cents"] == 100 and reference["budget_available"] is False
+        response = _budget(client)
+        assert response.status_code == 200
+        assert response.json() == {"oracle_id": _WILDS, "alternative": None}
+    assert path.read_bytes() == before
+
+
 def test_budget_does_not_buy_same_card_in_current_working_list(budget_store, monkeypatch):
     folder, path, _ = budget_store
     stamp = "2026-12-10T01:23:45.123456Z"
@@ -828,7 +874,7 @@ def test_budget_scope_rejects_arbitrary_peer_and_lan_and_unbinds_illegal_peer(
         assert _budget(local).json()["alternative"] is None
 
 
-def test_forest_tutor_notes_admit_the_exact_pair_without_a_guide_vote(route_store):
+def test_forest_tutor_notes_admit_the_exact_pair_without_a_guide_vote(route_store, monkeypatch):
     folder, path, _ = route_store
     lore, visits = "78826359-fe63-44ad-adc4-a17ffcd710e4", "1b882a0e-0ede-4d1a-bd1a-9b7cffbcde8e"
     other = "00000000-0000-4000-8000-000000000801"
@@ -848,7 +894,7 @@ def test_forest_tutor_notes_admit_the_exact_pair_without_a_guide_vote(route_stor
                 "VALUES (?, ?, ?, ?, 'normal', 'Sorcery', 'Synthetic land search.', 'G', '{1}{G}', 'legal', '[]', '', ?)",
                 (oracle, oracle, name, name, source),
             )
-        for oracle, name in cards[:2]:
+        for oracle, name in (*cards[:2], cards[3]):
             writer.execute(
                 "INSERT INTO card(card_id,oracle_id,oracle_name,color_identity,source_id) VALUES (?,?,?,'G',?)",
                 (oracle, oracle, name, source),
@@ -885,7 +931,26 @@ def test_forest_tutor_notes_admit_the_exact_pair_without_a_guide_vote(route_stor
             )
             selected = _detail(client, oracle)
             assert selected.status_code == 200 and selected.json()["budget_available"] is True
-        assert _detail(client, unreviewed).status_code == 404
+        row = discovery(oracle_id=unreviewed)
+        assert row["oracle_id"] == unreviewed and row["ownership"] == "not_owned"
+        assert row["groups"] == row["guide_roles"] == row["guide_notes"] == []
+        (match,) = discovery(group="catalog", query="Unreviewed search")["rows"]
+        assert match["oracle_id"] == unreviewed and match["groups"] == []
+
+        def forbidden(*args, **kwargs):
+            pytest.fail("unreviewed catalog card must never reach price or budget readers")
+
+        with monkeypatch.context() as isolated:
+            isolated.setattr(tam_prices, "budget_peer_id", forbidden)
+            isolated.setattr(tam_prices, "selected_finder_price", forbidden)
+            isolated.setattr(tam_prices, "selected_finder_alternative", forbidden)
+            selected = _detail(client, unreviewed)
+            assert selected.status_code == 200 and selected.json()["card"]["oracle_id"] == unreviewed
+            assert selected.json()["guide"] is None
+            assert selected.json()["purchase_eligible"] is selected.json()["budget_available"] is False
+            assert _budget(client, unreviewed).json() == {
+                "oracle_id": unreviewed, "alternative": None,
+            }
         alt = _budget(client, lore).json()["alternative"]
         assert (alt["oracle_id"], alt["kind"], alt["eur_cents"]) == (visits, "cheaper", 125)
         assert _budget(client, visits).json()["alternative"] is None

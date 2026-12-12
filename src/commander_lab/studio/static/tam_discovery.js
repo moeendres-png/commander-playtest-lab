@@ -6,6 +6,7 @@ const StudioTamDiscovery = (() => {
     ["planeswalkers", "Planeswalkers", "Planeswalker"],
     ["lands", "Lands", "Länder"],
     ["support", "Support", "Unterstützung"],
+    ["catalog", "Legal Catalog", "Legalitätskatalog"],
   ];
   const facets = [
     ["all", "All", "Alle"],
@@ -211,11 +212,12 @@ const StudioTamDiscovery = (() => {
       h("optgroup", {label: copy("Card roles", "Kartenrollen")},
         ...Object.entries(roles).map(([value, [en, de]]) => h("option", {value}, copy(en, de)))));
     const owned = h("input", {type: "checkbox"});
+    const guideSort = h("option", {value: "guide_first"}, copy("Guide recommendations first", "Guide-Empfehlungen zuerst"));
+    const evidenceSort = h("option", {value: "evidence_first"}, copy("Evidence first", "Evidenz zuerst"));
     const sort = h("select", {"aria-label": copy("Result order", "Treffersortierung")},
       h("option", {value: "name_asc"}, copy("Name (A–Z)", "Name (A–Z)")),
       h("option", {value: "name_desc"}, copy("Name (Z–A)", "Name (Z–A)")),
-      h("option", {value: "guide_first"}, copy("Guide recommendations first", "Guide-Empfehlungen zuerst")),
-      h("option", {value: "evidence_first"}, copy("Evidence first", "Evidenz zuerst")));
+      guideSort, evidenceSort);
     const evidenceNote = h("p", {class: "muted", hidden: true}, copy(
       "Orders by documented deck usage and explicit guide recommendations. Not a measure of card strength, win probability, or suitability for 6–8 players.",
       "Ordnet nach dokumentierter Deckverwendung und expliziten Guide-Empfehlungen. Keine Aussage über Kartenstärke, Siegchance oder Eignung für 6–8 Spieler."));
@@ -241,11 +243,15 @@ const StudioTamDiscovery = (() => {
     const walkerCatalog = h("p", {id: "tam-walker-catalog-note", class: "muted"}, copy(
       "Local Commander-legal catalog, including cards without guide evidence. This shortcut clears the search but keeps your ownership filter.",
       "Lokaler Commander-legaler Katalog. Karten ohne Guide sind dabei. Diese Auswahl leert die Suche, der Besitzfilter bleibt unverändert."));
+    const catalogNote = h("p", {id: "tam-all-catalog-note", class: "muted", hidden: true}, copy(
+      "Name search in the imported local Commander-legal catalog, not a TAM rating. Missing catalog data and scan limits can leave results out.",
+      "Namenssuche im importierten lokalen Katalog Commander-legaler Karten, keine TAM-Wertung. Fehlende Katalogdaten und Scan-Grenzen können Treffer auslassen."));
     const presets = [
       {group: "planeswalkers", facet: "all", primary: true, label: ["All Planeswalkers", "Alle Planeswalker"]},
       {group: "planeswalkers", facet: "guide", label: ["Guide walker picks", "Planeswalker aus Guides"]},
       {group: "lands", facet: "fixing", label: ["Mana lands", "Farbländer"]},
       {group: "support", facet: "multiplayer", label: ["Table support", "Unterstützung für große Tische"]},
+      {group: "catalog", facet: "all", label: ["Search Legal Catalog", "Legale Karten suchen"]},
     ];
     const quickButtons = presets.map(preset => h("button", {
       type: "button", class: preset.primary ? "small primary" : "small", "aria-pressed": "false",
@@ -255,6 +261,7 @@ const StudioTamDiscovery = (() => {
         facet.value = preset.facet;
         phrase.value = "";
         apply();
+        if (preset.group === "catalog") phrase.focus();
       },
     }, copy(...preset.label)));
     const ownedQuick = h("button", {type: "button", class: "small", "aria-pressed": "false",
@@ -271,7 +278,7 @@ const StudioTamDiscovery = (() => {
         h("label", {}, h("span", {class: "tam-field-label"}, copy("Sort", "Sortierung")), sort),
         h("label", {class: "tam-owned"}, owned, copy("Owned only", "Nur im Besitz"))));
     const panel = h("section", {class: "tam-discovery"},
-      form, quick, walkerCatalog,
+      form, quick, walkerCatalog, catalogNote,
       h("div", {class: "tam-picker"},
         h("section", {class: "tam-results", "aria-label": copy("Find a card", "Karte finden")},
           h("div", {class: "tam-results-toolbar"},
@@ -390,7 +397,8 @@ const StudioTamDiscovery = (() => {
           title, h("span", {class: "tam-stock", "data-stock": item.ownership}, ownershipText(item.ownership))),
         h("p", {class: "tam-card-type muted"}, [item.type_line, item.mana_cost].filter(Boolean).join(" · ")),
         ...(jobBlock ? [jobBlock] : []),
-        h("p", {class: "tam-oracle pre-line"}, item.oracle_text),
+        h("p", {class: "tam-oracle pre-line"}, item.oracle_text === ""
+          ? copy("No Oracle rules text.", "Kein Oracle-Regeltext.") : item.oracle_text),
         ...(fitNote ? [fitNote] : []),
         ...(note ? [h("div", {class: "tam-guide-pick"},
           h("strong", {}, copy("Guide pick", "Guide-Empfehlung")),
@@ -470,6 +478,14 @@ const StudioTamDiscovery = (() => {
         status.textContent = unavailable();
         return;
       }
+      if (requested.group === "catalog") {
+        showTips([]);
+        if ([...requested.query].length < 2) {
+          status.textContent = copy("Enter at least two characters of the card name.",
+            "Gib mindestens zwei Zeichen des Kartennamens ein.");
+          return;
+        }
+      }
       status.textContent = copy("Searching the local catalog…", "Lokaler Katalog wird durchsucht …");
       try {
         const answer = await api(url(before, {...requested, offset}));
@@ -523,11 +539,20 @@ const StudioTamDiscovery = (() => {
     }
 
     function apply() {
+      const catalog = group.value === "catalog";
+      catalogNote.hidden = !catalog;
+      facet.disabled = guideSort.disabled = evidenceSort.disabled = catalog;
+      phrase.placeholder = catalog ? copy("Card name", "Kartenname")
+        : copy("Card name or Oracle words", "Kartenname oder Oracle-Text");
+      if (catalog) {
+        facet.value = "all";
+        if (!["name_asc", "name_desc"].includes(sort.value)) sort.value = "name_asc";
+      }
       requested = {group: group.value, facet: facet.value, owned: owned.checked, query: phrase.value.trim(), sort: sort.value};
       quickButtons.forEach((button, index) => {
         const preset = presets[index];
         button.setAttribute("aria-pressed", String(group.value === preset.group &&
-          facet.value === preset.facet && !requested.query));
+          facet.value === preset.facet && (catalog || !requested.query)));
       });
       ownedQuick.setAttribute("aria-pressed", String(owned.checked));
       load(0);

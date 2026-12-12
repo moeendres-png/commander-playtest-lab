@@ -79,7 +79,11 @@ def _row(
     faces = _faces(card)
     text = _text(card.get("oracle_text"))
     if text is None and faces:
-        text = "\n//\n".join(str(face.get("oracle_text") or "") for face in faces)
+        if all(isinstance(face.get("oracle_text"), str) for face in faces):
+            text = "\n//\n".join(str(face["oracle_text"]) for face in faces)
+    elif card.get("oracle_text") == "":
+        # A known blank (e.g. a vanilla card) differs from missing source text.
+        text = ""
     cost = _text(card.get("mana_cost"))
     if cost is None and faces:
         cost = " // ".join(c for c in (str(f.get("mana_cost") or "") for f in faces) if c) or None

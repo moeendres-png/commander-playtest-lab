@@ -3199,18 +3199,22 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                         request.client is not None and request.client.host in _LOCAL_PRICE_CLIENTS
                     )
                     ownership = tam_finder_evidence._ownership(db, identity) if local else "unknown"
-                    eligible = ownership == "not_owned"
+                    eligible = ownership == "not_owned" and tam_shortlist_store.permits_selected_purchase(
+                        db, identity
+                    )
                     peer_id = tam_prices.budget_peer_id(identity) if eligible else None
-                    if selection == "budget":
-                        absent: dict[str, object] = {"oracle_id": identity, "alternative": None}
-                        if peer_id is None:
-                            return absent
+                    peer = None
+                    if peer_id is not None:
                         try:
-                            peer = tam_shortlist_store._confirmed_card(db, peer_id)
+                            peer = tam_shortlist_store._confirmed_card(
+                                db, peer_id, include_catalog=False
+                            )
                         except ShortlistRefused as error:
-                            if error.code == "card_unavailable":
-                                return absent
-                            raise
+                            if error.code != "card_unavailable":
+                                raise
+                    if selection == "budget":
+                        if peer is None:
+                            return {"oracle_id": identity, "alternative": None}
                         alternative = tam_prices.selected_finder_alternative(
                             db,
                             oracle_id,
@@ -3233,7 +3237,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                         "card": marks.card,
                         "states": marks.states,
                         "purchase_eligible": eligible,
-                        "budget_available": peer_id is not None,
+                        "budget_available": peer is not None,
                         "guide": (
                             tam_prices.selected_finder_price(
                                 db,
