@@ -447,3 +447,64 @@ def test_cli_rejects_malformed_face_and_accepts_corrected_retry_idempotently(
     store = StudioStore.open(data)
     assert _stored_tables(store) == after
     store.close()
+
+
+def _paper_proof(store: StudioStore) -> dict[str, tuple[int, str, str]]:
+    return {
+        row[0]: (row[1], row[2], row[3])
+        for row in store.connection.execute(
+            "SELECT p.oracle_id, p.in_paper, p.source_id, c.source_id "
+            "FROM scryfall_card_paper p JOIN scryfall_card c USING (oracle_id)"
+        )
+    }
+
+
+def test_full_snapshot_paper_proof_combines_printings_and_replaces_old_proof(
+    tmp_path: Path,
+) -> None:
+    store = StudioStore.in_memory()
+    snapshot = _write(
+        tmp_path / "paper_2026-10-12.jsonl",
+        _card(OLD, 201, "Fixture Old", games=["arena"]),
+        _card(OLD, 211, "Fixture Old", games=["paper", "mtgo"]),
+        _card(RETAINED, 202, "Fixture Retained", games=["arena", "mtgo"]),
+        _card(NEW, 203, "Fixture New"),
+    )
+    catalog.import_scryfall_oracle(store, snapshot)
+    proof = _paper_proof(store)
+    assert {oid: values[0] for oid, values in proof.items()} == {OLD: 1, RETAINED: 0}
+    assert all(proof_source == card_source for _, proof_source, card_source in proof.values())
+
+    replacement = _write(
+        tmp_path / "paper_replacement_2026-12-09.jsonl",
+        _card(OLD, 301, "Fixture Old"),
+        _card(NEW, 303, "Fixture New", games=["paper"]),
+    )
+    catalog.import_scryfall_oracle(store, replacement)
+    proof = _paper_proof(store)
+    assert {oid: values[0] for oid, values in proof.items()} == {NEW: 1}
+    assert all(proof_source == card_source for _, proof_source, card_source in proof.values())
+
+
+def test_append_paper_proof_only_for_new_oracle_ids(tmp_path: Path) -> None:
+    store = StudioStore.in_memory()
+    initial = _write(
+        tmp_path / "initial_2026-10-12.jsonl",
+        _card(OLD, 201, "Fixture Old", games=["arena"]),
+        _card(RETAINED, 202, "Fixture Retained"),
+    )
+    catalog.import_scryfall_oracle(store, initial)
+    before = _paper_proof(store)
+    assert {oid: values[0] for oid, values in before.items()} == {OLD: 0}
+    subset = _write(
+        tmp_path / "paper_subset_2026-12-09.jsonl",
+        _card(OLD, 501, "Fixture Old", games=["paper"]),
+        _card(RETAINED, 502, "Fixture Retained", games=["paper"]),
+        _card(NEW, 503, "Fixture New", games=["paper"]),
+    )
+    catalog.import_scryfall_oracle(store, subset, append_missing=True)
+    proof = _paper_proof(store)
+    assert proof[OLD] == before[OLD]
+    assert RETAINED not in proof
+    assert proof[NEW][0] == 1
+    assert all(proof_source == card_source for _, proof_source, card_source in proof.values())

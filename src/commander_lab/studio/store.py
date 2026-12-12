@@ -192,6 +192,11 @@ CREATE TABLE IF NOT EXISTS scryfall_card (
 );
 CREATE INDEX IF NOT EXISTS scryfall_name ON scryfall_card(name);
 CREATE INDEX IF NOT EXISTS scryfall_front_name ON scryfall_card(front_name);
+CREATE TABLE IF NOT EXISTS scryfall_card_paper (
+    oracle_id TEXT PRIMARY KEY REFERENCES scryfall_card(oracle_id) ON DELETE CASCADE,
+    source_id TEXT NOT NULL REFERENCES source(source_id),
+    in_paper INTEGER NOT NULL CHECK (in_paper IN (0, 1))
+);
 CREATE TABLE IF NOT EXISTS card_printing (
     card_id TEXT PRIMARY KEY REFERENCES card(card_id),
     set_code TEXT,

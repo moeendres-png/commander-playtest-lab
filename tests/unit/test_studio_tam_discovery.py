@@ -227,6 +227,94 @@ def test_paging_and_partial_scan_never_relabel_as_complete(db, monkeypatch):
     assert len(short["rows"]) == 3
 
 
+def test_catalog_blank_short_query_and_complete_pagination(db, monkeypatch):
+    for n in range(2, 2055):
+        _card(db, n, f"Card {n:04}", "Creature", "Printed text.")
+    monkeypatch.setattr(discovery, "SCAN_LIMIT", 3)
+    before = db.total_changes
+    rows = []
+    offset = 0
+    while offset is not None:
+        page = _query(db, SCOPE, group="catalog", offset=offset)
+        rows.extend(page["rows"])
+        offset = page["next_offset"]
+    assert len(rows) == 2053
+    assert len({row["oracle_id"] for row in rows}) == 2053
+    assert _query(db, SCOPE, group="catalog", offset=2040)["rows"]
+    assert len(_query(db, SCOPE, group="catalog", query="C")["rows"]) == discovery.PAGE_SIZE
+    assert db.total_changes == before
+
+
+def test_catalog_exact_names_precede_substrings_and_duplicate_ids_resolve(db):
+    a = _card(db, 2, "Echo", "Creature", "Printed text.")
+    b = _card(db, 3, "Echo", "Creature", "Other text.")
+    face = _card(db, 4, "Echo // Other", "Creature // Creature", "Front.\n//\nBack.")
+    db.execute("UPDATE scryfall_card SET layout='modal_dfc' WHERE oracle_id=?", (face,))
+    _card(db, 5, "Z echo", "Creature", "Printed text.")
+    _card(db, 6, "A echo", "Creature", "Printed text.")
+    before = db.total_changes
+    for order, suffix in (("name_asc", ["A echo", "Z echo"]), ("name_desc", ["Z echo", "A echo"])):
+        rows = _query(db, SCOPE, group="catalog", query="echo", sort=order)["rows"]
+        assert [row["oracle_id"] for row in rows[:3]] == [a, b, face]
+        assert [row["name"] for row in rows[3:]] == suffix
+    assert _query(db, SCOPE, oracle_id=a)["oracle_id"] == a
+    assert _query(db, SCOPE, oracle_id=b)["oracle_id"] == b
+    assert db.total_changes == before
+
+
+def test_catalog_media_availability_is_source_bound_and_uses_same_admission(db):
+    paper = _card(db, 2, "Paper", "Creature", "Printed text.")
+    digital = _card(db, 3, "Digital", "Planeswalker", "+1: Draw a card.")
+    unknown = _card(db, 4, "Legacy", "Creature", "Printed text.")
+    db.executemany(
+        "INSERT INTO scryfall_card_paper VALUES (?, ?, ?)",
+        ((paper, SOURCE, 1), (digital, SOURCE, 0), (unknown, "old-source", 1)),
+    )
+    rows = _query(db, SCOPE, group="catalog")["rows"]
+    assert {row["oracle_id"]: row["paper"] for row in rows} == {
+        paper: "verified",
+        unknown: "unknown",
+    }
+    assert _query(db, SCOPE, oracle_id=paper)["paper"] == "verified"
+    assert _query(db, SCOPE, oracle_id=unknown)["paper"] == "unknown"
+    assert _query(db, SCOPE)["rows"] == []
+    with pytest.raises(evidence.ScopeError):
+        _query(db, SCOPE, oracle_id=digital)
+    with pytest.raises(ShortlistRefused, match="card_unavailable"):
+        tam_shortlist_store._confirmed_card(db, digital)
+
+
+def test_catalog_rejects_invalid_rows_and_scope_before_work(db):
+    mdfc = _card(db, 2, "Front // Back", "Creature // Land", "Front text.\n//\nBack text.")
+    db.execute("UPDATE scryfall_card SET layout='modal_dfc' WHERE oracle_id=?", (mdfc,))
+    token = _card(db, 3, "Token", "Creature", "Token text.")
+    db.execute("UPDATE scryfall_card SET layout='token' WHERE oracle_id=?", (token,))
+    banned = _card(db, 4, "Banned", "Creature", "Banned text.", legal="banned")
+    malformed = _card(db, 5, "Bad // Face", "Creature // Land", "Missing face text.")
+    meld = _card(db, 6, "Brisela, Voice of Nightmares", "Creature", "Meld text.")
+    db.execute("UPDATE scryfall_card SET layout='meld' WHERE oracle_id=?", (meld,))
+    before = db.total_changes
+    rows = _query(db, SCOPE, group="catalog")["rows"]
+    assert [row["oracle_id"] for row in rows] == [mdfc]
+    assert _query(db, SCOPE, group="catalog", query="Back")["rows"][0]["oracle_id"] == mdfc
+    assert "Back text." in _query(db, SCOPE, oracle_id=mdfc)["oracle_text"]
+    for oid in (token, banned, malformed, meld):
+        with pytest.raises(evidence.ScopeError):
+            _query(db, SCOPE, oracle_id=oid)
+
+    def forbidden_loader(_db):
+        pytest.fail("catalog work occurred before scope authorization")
+
+    with pytest.raises(evidence.ScopeError):
+        _query(
+            db,
+            discovery.Scope("d", "main", "foreign", ""),
+            group="catalog",
+            guide_loader=forbidden_loader,
+        )
+    assert db.total_changes == before
+
+
 def test_studied_evidence_remains_scoped_and_detail_keeps_separate_cohorts(db):
     card = _card(db, 3, "Repeat", "Planeswalker — Echo", "\u22122: Each opponent draws a card.")
     for cohort, n, total in [("tam:edhrec_view:p1", 3, 7), ("tam:edhrec_view:p2", 0, 20)]:
@@ -1315,7 +1403,7 @@ const press = async n => {n.attrs.onclick({currentTarget:n}); await tick();};
   await press(button("Table support","Unterstützung für große Tische"));
   assert.equal(calls.at(-1).group,"support");
   assert.equal(calls.at(-1).facet,"multiplayer");
-  const catalog = button("Search Legal Catalog", "Legale Karten suchen");
+  const catalog = button("All Legal Cards", "Alle legalen Karten");
   const catalogNote = controls(n => n.attrs.id === "tam-all-catalog-note");
   const start = calls.length;
   sort.value="evidence_first";
@@ -1324,10 +1412,11 @@ const press = async n => {n.attrs.onclick({currentTarget:n}); await tick();};
   assert.equal(facet.value,"all");
   assert.equal(facet.disabled,true);
   assert.equal(sort.value,"name_asc");
-  assert.equal(document.activeElement,search);
   assert.equal(catalogNote.hidden,false);
-  assert.match(status.textContent,copy(/at least two characters/,/mindestens zwei Zeichen/));
-  assert.equal(calls.length,start);
+  assert.doesNotMatch(status.textContent,copy(/at least two characters/,/mindestens zwei Zeichen/));
+  assert.equal(calls.length,start + 1);
+  assert.deepEqual(calls.at(-1), {deck_id:"tam", branch:"B", revision_id:"R", draft_stamp:"stamp",
+    group:"catalog", facet:"all", owned:"true", query:"", sort:"name_asc", offset:"0"});
   search.value="Ordinary Witness";
   controls(n => n.tag==="form").events.submit({preventDefault(){}});
   await tick();
