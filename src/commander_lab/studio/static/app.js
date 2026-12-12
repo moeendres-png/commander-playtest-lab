@@ -3448,6 +3448,24 @@ function renderOverview(body) {
     token: () => state.renderToken,
     isCurrent: (tok) => tok === state.renderToken && state.tab === "state",
   });
+  // Chulane diagnostics (Refs #2310): Overview mount only, exact scope, no new tab.
+  if (COMMANDER === "Chulane, Teller of Tales" && state.deckId && state.baseRevision
+      && typeof StudioChulaneDiagnostics !== "undefined") {
+    const tok = state.renderToken;
+    StudioChulaneDiagnostics.mount(body, {
+      h, api,
+      german: typeof StudioLocale !== "undefined" && StudioLocale.language === "de",
+      isCurrent: () => tok === state.renderToken && state.tab === "state",
+      scope: () => (state.dirty && state.draftUpdatedAt ? {
+        kind: "draft", deck_id: state.deckId, branch: state.branch,
+        revision_id: state.baseRevision, draft_stamp: state.draftUpdatedAt,
+        expected_hash: null,
+      } : {
+        kind: "revision", deck_id: state.deckId, branch: state.branch,
+        revision_id: state.baseRevision, draft_stamp: null, expected_hash: null,
+      }),
+    });
+  }
 }
 // BUILD-only presentation adapter; the active SIMULATE workstream owns
 // deckseries.js. Preserve its evidence, renderer structure and source notes.
