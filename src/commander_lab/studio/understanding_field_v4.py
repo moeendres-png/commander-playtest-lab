@@ -145,7 +145,7 @@ NOISE_GATE_FIELD: Final[dict[str, object]] = {
 def cohort() -> str:
     return (
         f"{card_understanding_v4.DATASET_COMMANDER} · "
-        f"Bracket {card_understanding_v4.DATASET_BRACKET} (Annahme der Rater)"
+        f"Bracket {card_understanding_v4.DATASET_BRACKET} · 4 Spieler (Annahme der Rater)"
     )
 
 

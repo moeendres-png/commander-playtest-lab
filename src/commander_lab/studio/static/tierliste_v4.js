@@ -275,6 +275,9 @@ const StudioTierlisteV4 = (() => {
     const s2 = field.schicht2_status || {};
     const cls = field.klassen_zaehlung || {};
     const origin = field.herkunft || {};
+    const cohort = field.kohorte || UNKNOWN;
+    const cohortEnglish = cohort.replace(/\b(\d+) Spieler\b/, "$1 players")
+      .replace("(Annahme der Rater)", "(raters' assumption)");
     const floor = spreadFloor(field);
     const gate = noiseGatePoints(field);
     const rhoText = typeof s2.bws_mean_split_half_spearman === "number"
@@ -302,7 +305,7 @@ const StudioTierlisteV4 = (() => {
         tierV4Copy(" · Not a tier or rank · Method and archive", " · keine Stufe, kein Rang · Methodik & Archiv")),
       h("div", { class: "understanding-hint-body" },
         h("p", { class: "v4-hint-line" },
-          tierV4Copy(`Source: Rubric ${origin.version || "v4.1"} (${origin.rubric || UNKNOWN}) · Cohort: ${(field.kohorte || UNKNOWN).replace("(Annahme der Rater)", "(rater assumption)")} · Classes (n/N = ${nf(cls.N || field.n_bewertet)}): ${nf(cls.n_laender || 0)} lands, ${nf(cls.n_board_wipes || 0)} board wipes, ${nf(cls.n_paket_abhaengig || 0)} package-dependent.`, `Quelle: Rubrik ${origin.version || "v4.1"} (${origin.rubric || UNKNOWN}) · Kohorte: ${field.kohorte || UNKNOWN} · Klassen (n/N = ${nf(cls.N || field.n_bewertet)}): ${nf(cls.n_laender || 0)} Länder, ${nf(cls.n_board_wipes || 0)} Massenentfernungen, ${nf(cls.n_paket_abhaengig || 0)} paketabhängig.`)),
+          tierV4Copy(`Source: Rubric ${origin.version || "v4.1"} (${origin.rubric || UNKNOWN}) · Cohort: ${cohortEnglish} · Classes (n/N = ${nf(cls.N || field.n_bewertet)}): ${nf(cls.n_laender || 0)} lands, ${nf(cls.n_board_wipes || 0)} board wipes, ${nf(cls.n_paket_abhaengig || 0)} package-dependent.`, `Quelle: Rubrik ${origin.version || "v4.1"} (${origin.rubric || UNKNOWN}) · Kohorte: ${cohort} · Klassen (n/N = ${nf(cls.N || field.n_bewertet)}): ${nf(cls.n_laender || 0)} Länder, ${nf(cls.n_board_wipes || 0)} Massenentfernungen, ${nf(cls.n_paket_abhaengig || 0)} paketabhängig.`)),
         origin.kalibration_hinweis ? h("p", { class: "v4-hint-line" }, CALIBRATION_NOTE) : null,
         origin.panel_status ? h("p", { class: "v4-hint-line" }, PANEL_NOTE) : null,
         h("p", { class: "v4-hint-line" },
