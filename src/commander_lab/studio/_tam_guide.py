@@ -1,6 +1,6 @@
 """Reviewed bilingual Tam guide pack, as exact UTF-8 bytes for packaged Studio.
 
-SHA-256 (JSON payload): 83d094075fc9f2bfcc9c7828b1ece1154dd2e5791e96bab55c66b213fd938cf3.
+SHA-256 (JSON payload): 323199062effc097afb281d0f4121de8df8317a49265243070b394d32c7e683c.
 """
 
 JSON_TEXT = (
@@ -101,48 +101,13 @@ JSON_TEXT = (
     "    }\n"
     "  },\n"
     '  "mechanics_sources": {\n'
-    '    "reality_fracture": {\n'
-    '      "label": "Wizards \xb7 Reality Fracture Release Notes",\n'
-    '      "url": "https://magic.wizards.com/en/news/feature/reality-fracture-release-notes",\n'
-    '      "kind": "release_notes",\n'
-    '      "observed_on": "2026-12-10"\n'
-    "    },\n"
-    '    "commander_masters": {\n'
-    '      "label": "Wizards \xb7 Commander Masters Release Notes",\n'
-    '      "url": "https://magic.wizards.com/en/news/feature/commander-masters-release-notes",\n'
-    '      "kind": "release_notes",\n'
-    '      "observed_on": "2026-12-10"\n'
-    "    },\n"
-    '    "lost_caverns": {\n'
-    '      "label": "Wizards \xb7 Lost Caverns of Ixalan Release Notes",\n'
-    '      "url": "https://magic.wizards.com/en/news/feature/the-lost-caverns-of-ixalan-release-notes",\n'
-    '      "kind": "release_notes",\n'
-    '      "observed_on": "2026-12-10"\n'
-    "    },\n"
-    '    "elspeth_print": {\n'
-    '      "label": "Wizards \xb7 Elspeth, Sun\'s Champion (printed card)",\n'
-    '      "url": "https://media.wizards.com/2023/mom/en_895b5c378f.png",\n'
-    '      "kind": "printed_card",\n'
-    '      "observed_on": "2026-12-10"\n'
-    "    },\n"
-    '    "modern_horizons_2": {\n'
-    '      "label": "Wizards \xb7 Modern Horizons 2 Release Notes",\n'
-    '      "url": "https://magic.wizards.com/en/news/feature/modern-horizons-2-release-notes-2021-06-04",\n'
-    '      "kind": "release_notes",\n'
-    '      "observed_on": "2026-12-10"\n'
-    "    },\n"
-    '    "core_2021": {\n'
-    '      "label": "Wizards \xb7 Core Set 2021 Release Notes",\n'
-    '      "url": "https://magic.wizards.com/en/news/feature/core-set-2021-and-jumpstart-release-notes-2020-06-20",\n'
-    '      "kind": "release_notes",\n'
-    '      "observed_on": "2026-12-10"\n'
-    "    },\n"
-    '    "foundations": {\n'
-    '      "label": "Wizards \xb7 Foundations Release Notes",\n'
-    '      "url": "https://magic.wizards.com/en/news/feature/foundations-release-notes",\n'
-    '      "kind": "release_notes",\n'
-    '      "observed_on": "2026-12-10"\n'
-    "    },\n"
+    '    "reality_fracture": {"label":"Wizards \xb7 Reality Fracture Release Notes","url":"https://magic.wizards.com/en/news/feature/reality-fracture-release-notes","kind":"release_notes","observed_on":"2026-12-10"},\n'
+    '    "commander_masters": {"label":"Wizards \xb7 Commander Masters Release Notes","url":"https://magic.wizards.com/en/news/feature/commander-masters-release-notes","kind":"release_notes","observed_on":"2026-12-10"},\n'
+    '    "lost_caverns": {"label":"Wizards \xb7 Lost Caverns of Ixalan Release Notes","url":"https://magic.wizards.com/en/news/feature/the-lost-caverns-of-ixalan-release-notes","kind":"release_notes","observed_on":"2026-12-10"},\n'
+    '    "elspeth_print": {"label":"Wizards \xb7 Elspeth, Sun\'s Champion (printed card)","url":"https://media.wizards.com/2023/mom/en_895b5c378f.png","kind":"printed_card","observed_on":"2026-12-10"},\n'
+    '    "modern_horizons_2": {"label":"Wizards \xb7 Modern Horizons 2 Release Notes","url":"https://magic.wizards.com/en/news/feature/modern-horizons-2-release-notes-2021-06-04","kind":"release_notes","observed_on":"2026-12-10"},\n'
+    '    "core_2021": {"label":"Wizards \xb7 Core Set 2021 Release Notes","url":"https://magic.wizards.com/en/news/feature/core-set-2021-and-jumpstart-release-notes-2020-06-20","kind":"release_notes","observed_on":"2026-12-10"},\n'
+    '    "foundations": {"label":"Wizards \xb7 Foundations Release Notes","url":"https://magic.wizards.com/en/news/feature/foundations-release-notes","kind":"release_notes","observed_on":"2026-12-10"},\n'
     '    "comprehensive_rules": {\n'
     '      "label": "Wizards \xb7 Comprehensive Rules, rule 106.7",\n'
     '      "url": "https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.pdf",\n'
@@ -250,7 +215,9 @@ JSON_TEXT = (
     '      "url": "https://scryfall.com/card/mom/217/wrenn-and-realmbreaker",\n'
     '      "kind": "oracle_card",\n'
     '      "observed_on": "2026-12-11"\n'
-    "    }\n"
+    "    },\n"
+    '    "natures_lore_print": {"label":"Wizards \xb7 Nature\'s Lore","url":"https://magic.wizards.com/en/news/feature/dominaria-remastered-release-notes"},\n'
+    '    "three_visits_print": {"label":"Wizards \xb7 Three Visits","url":"https://media.wizards.com/2020/cmr/en_V5cVu0elVq.png"}\n'
     "  },\n"
     '  "cards": [\n'
     "    {\n"
@@ -1373,145 +1340,16 @@ JSON_TEXT = (
     "          }\n"
     "        }\n"
     "      ]\n"
-    "    }\n"
+    "    },\n"
+    '    {"oracle_name":"Nature\'s Lore","oracle_id":"78826359-fe63-44ad-adc4-a17ffcd710e4","group":"support","roles":["land_search_fixing"],"guide":[{"source":"shielded_lotus","relationship":"discussed","locator":"Early Game (Claudiu Kornet; Landtypen / land types)"}],"mechanics":{"source":"natures_lore_print","text":{"en":"Can fetch nonbasic Forests too. The spell does not force tapped entry; the land\'s own rules still apply.","de":"Findet auch Nichtstandardl\xe4nder vom Typ Wald. Der Spruch erzwingt keinen getappten Eintritt; eigene Regeln des Lands gelten."}}},\n'
+    '    {"oracle_name":"Three Visits","oracle_id":"1b882a0e-0ede-4d1a-bd1a-9b7cffbcde8e","group":"support","roles":["land_search_fixing"],"guide":[{"source":"shielded_lotus","relationship":"discussed","locator":"Early Game (Claudiu Kornet; Landtypen / land types)"}],"mechanics":{"source":"three_visits_print","text":{"en":"Can fetch nonbasic Forests too. The spell does not force tapped entry; the land\'s own rules still apply.","de":"Findet auch Nichtstandardl\xe4nder vom Typ Wald. Der Spruch erzwingt keinen getappten Eintritt; eigene Regeln des Lands gelten."}}}\n'
     "  ],\n"
     '  "strategy_cards": [\n'
-    "    {\n"
-    '      "id": "two_mana_jobs",\n'
-    '      "basis": "transfer_hypothesis",\n'
-    '      "title": {\n'
-    '        "en": "Cast Tam, then pay for Tam",\n'
-    '        "de": "Tam wirken, dann Tam bezahlen"\n'
-    "      },\n"
-    '      "advice": {\n'
-    '        "en": "Check early green and blue separately from a later full WUBRG activation. Her discount saves generic mana only. Keep real color sources ahead of land slots that just filter for walkers or enter tapped before the first walker.",\n'
-    '        "de": "Pr\xfcfe fr\xfches Gr\xfcn und Blau getrennt von einer sp\xe4teren WUBRG-Aktivierung. Tam spart nur generisches Mana. Plane echte Farbquellen ein, bevor du L\xe4nder nur f\xfcr Walker oder mit sp\xe4terem ungetappten Eintritt z\xe4hlst."\n'
-    "      },\n"
-    '      "examples": [\n'
-    '        "Command Tower",\n'
-    '        "Interplanar Beacon",\n'
-    '        "Transformative Commons",\n'
-    '        "Bloom Tender"\n'
-    "      ],\n"
-    '      "guide": [\n'
-    '        "foiltilt",\n'
-    '        "gametyrant",\n'
-    '        "nerd_leagues",\n'
-    '        "possibility_engine"\n'
-    "      ],\n"
-    '      "mechanics": [\n'
-    '        "reality_fracture",\n'
-    '        "foundations",\n'
-    '        "war_of_the_spark",\n'
-    '        "double_masters"\n'
-    "      ]\n"
-    "    },\n"
-    "    {\n"
-    '      "id": "board_first",\n'
-    '      "basis": "transfer_hypothesis",\n'
-    '      "title": {\n'
-    '        "en": "Give the first walker a job",\n'
-    '        "de": "Der erste Walker braucht eine Aufgabe"\n'
-    "      },\n"
-    '      "advice": {\n'
-    '        "en": "At a 6\u20138-player table, start with blockers, removal or a real draw effect before planning for an ultimate. A combat cap or tax helps protect the board but can still leave it open to spells and repeated combats.",\n'
-    '        "de": "Am Tisch mit 6\u20138 Spielern zuerst Blocker, Entferner oder echtes Kartenziehen einplanen, erst dann ein Ultimate. Angriffsgrenzen und Zusatzkosten helfen im Kampf, aber nicht gegen Zauber oder jeden weiteren Kampf."\n'
-    "      },\n"
-    '      "examples": [\n'
-    '        "Elspeth, Sun\'s Champion",\n'
-    '        "Tomik, Orzhov Lawmage",\n'
-    '        "Onakke Oathkeeper"\n'
-    "      ],\n"
-    '      "guide": [\n'
-    '        "gametyrant",\n'
-    '        "draftsim",\n'
-    '        "nerd_leagues"\n'
-    "      ],\n"
-    '      "mechanics": [\n'
-    '        "reality_fracture",\n'
-    '        "commander_masters",\n'
-    '        "elspeth_print"\n'
-    "      ]\n"
-    "    },\n"
-    "    {\n"
-    '      "id": "plan_for_resets",\n'
-    '      "basis": "transfer_hypothesis",\n'
-    '      "title": {\n'
-    '        "en": "Protect once, rebuild once",\n'
-    '        "de": "Einmal sch\xfctzen, einmal neu aufbauen"\n'
-    "      },\n"
-    '      "advice": {\n'
-    '        "en": "Pick one way to survive a reset and a separate way to get the next walker. Ripples needs counters; Onakke needs a walker in the graveyard; Carth finds another walker instead. Don\u2019t expose every payoff to one reset.",\n'
-    '        "de": "Plane einen Schutz vor dem Abr\xe4umen und getrennt davon einen Weg zum n\xe4chsten Walker. Ripples braucht Marken, Onakke einen Walker im Friedhof, Carth findet einen anderen. Setze nicht alles demselben Abr\xe4umen aus."\n'
-    "      },\n"
-    '      "examples": [\n'
-    '        "Ripples of Potential",\n'
-    '        "Onakke Oathkeeper",\n'
-    '        "Carth the Lion"\n'
-    "      ],\n"
-    '      "guide": [\n'
-    '        "gametyrant",\n'
-    '        "shielded_lotus",\n'
-    '        "possibility_engine"\n'
-    "      ],\n"
-    '      "mechanics": [\n'
-    '        "lost_caverns",\n'
-    '        "commander_masters",\n'
-    '        "modern_horizons_2"\n'
-    "      ]\n"
-    "    },\n"
-    "    {\n"
-    '      "id": "use_opponent_turns",\n'
-    '      "basis": "transfer_hypothesis",\n'
-    '      "title": {\n'
-    '        "en": "Use the turns between yours",\n'
-    '        "de": "Nutze die Z\xfcge der anderen"\n'
-    "      },\n"
-    '      "advice": {\n'
-    '        "en": "Distinguish a trigger that uses each opponent\u2019s draw step from one walker gaining extra timing. They gain windows at bigger tables, not guaranteed value. Check whether you need more cards, better cards or one attacker out of combat.",\n'
-    '        "de": "Unterscheide einen Ausl\xf6ser pro gegnerischem Ziehsegment von einem einzelnen Walker, der neue Zeitfenster bekommt. Ein gr\xf6\xdferer Tisch bietet mehr M\xf6glichkeiten, keinen garantierten Ertrag. Brauchst du mehr Karten, bessere Karten oder einen Angreifer weniger?"\n'
-    "      },\n"
-    '      "examples": [\n'
-    '        "The Theorist, Jace Beleren",\n'
-    '        "Teferi, Master of Time"\n'
-    "      ],\n"
-    '      "guide": [\n'
-    '        "foiltilt",\n'
-    '        "nerd_leagues",\n'
-    '        "draftsim"\n'
-    "      ],\n"
-    '      "mechanics": [\n'
-    '        "reality_fracture",\n'
-    '        "core_2021"\n'
-    "      ]\n"
-    "    },\n"
-    "    {\n"
-    '      "id": "finish_across_table",\n'
-    '      "basis": "transfer_hypothesis",\n'
-    '      "title": {\n'
-    '        "en": "Give loyalty a way to end the game",\n'
-    '        "de": "Mit Loyalit\xe4t die Partie beenden"\n'
-    "      },\n"
-    '      "advice": {\n'
-    '        "en": "Pick a payoff that can reach the table. Tam counts distinct walker types at resolution; Guff and Chandra count your walkers. Diversity fuels Tam, while a board that survives can turn into damage to every opponent.",\n'
-    '        "de": "W\xe4hle einen Effekt, der den ganzen Tisch erreicht. Tam z\xe4hlt beim Verrechnen unterschiedliche Planeswalker-Typen, Guff und Chandra z\xe4hlen deine Walker. Vielfalt hilft Tam; ein \xfcberlebendes Feld kann alle Gegner treffen."\n'
-    "      },\n"
-    '      "examples": [\n'
-    '        "Commodore Guff",\n'
-    '        "Chandra, Legacy of Fire",\n'
-    '        "Oath of Teferi"\n'
-    "      ],\n"
-    '      "guide": [\n'
-    '        "gametyrant",\n'
-    '        "draftsim",\n'
-    '        "foiltilt"\n'
-    "      ],\n"
-    '      "mechanics": [\n'
-    '        "reality_fracture",\n'
-    '        "commander_masters",\n'
-    '        "dominaria"\n'
-    "      ]\n"
-    "    }\n"
+    '    {"id":"two_mana_jobs","basis":"transfer_hypothesis","title":{"en":"Cast Tam, then pay for Tam","de":"Tam wirken, dann Tam bezahlen"},"advice":{"en":"Check early green and blue separately from a later full WUBRG activation. Her discount saves generic mana only. Keep real color sources ahead of land slots that just filter for walkers or enter tapped before the first walker.","de":"Pr\xfcfe fr\xfches Gr\xfcn und Blau getrennt von einer sp\xe4teren WUBRG-Aktivierung. Tam spart nur generisches Mana. Plane echte Farbquellen ein, bevor du L\xe4nder nur f\xfcr Walker oder mit sp\xe4terem ungetappten Eintritt z\xe4hlst."},"examples":["Command Tower","Interplanar Beacon","Transformative Commons","Bloom Tender"],"guide":["foiltilt","gametyrant","nerd_leagues","possibility_engine"],"mechanics":["reality_fracture","foundations","war_of_the_spark","double_masters"]},\n'
+    '    {"id":"board_first","basis":"transfer_hypothesis","title":{"en":"Give the first walker a job","de":"Der erste Walker braucht eine Aufgabe"},"advice":{"en":"At a 6\u20138-player table, start with blockers, removal or a real draw effect before planning for an ultimate. A combat cap or tax helps protect the board but can still leave it open to spells and repeated combats.","de":"Am Tisch mit 6\u20138 Spielern zuerst Blocker, Entferner oder echtes Kartenziehen einplanen, erst dann ein Ultimate. Angriffsgrenzen und Zusatzkosten helfen im Kampf, aber nicht gegen Zauber oder jeden weiteren Kampf."},"examples":["Elspeth, Sun\'s Champion","Tomik, Orzhov Lawmage","Onakke Oathkeeper"],"guide":["gametyrant","draftsim","nerd_leagues"],"mechanics":["reality_fracture","commander_masters","elspeth_print"]},\n'
+    '    {"id":"plan_for_resets","basis":"transfer_hypothesis","title":{"en":"Protect once, rebuild once","de":"Einmal sch\xfctzen, einmal neu aufbauen"},"advice":{"en":"Pick one way to survive a reset and a separate way to get the next walker. Ripples needs counters; Onakke needs a walker in the graveyard; Carth finds another walker instead. Don\u2019t expose every payoff to one reset.","de":"Plane einen Schutz vor dem Abr\xe4umen und getrennt davon einen Weg zum n\xe4chsten Walker. Ripples braucht Marken, Onakke einen Walker im Friedhof, Carth findet einen anderen. Setze nicht alles demselben Abr\xe4umen aus."},"examples":["Ripples of Potential","Onakke Oathkeeper","Carth the Lion"],"guide":["gametyrant","shielded_lotus","possibility_engine"],"mechanics":["lost_caverns","commander_masters","modern_horizons_2"]},\n'
+    '    {"id":"use_opponent_turns","basis":"transfer_hypothesis","title":{"en":"Use the turns between yours","de":"Nutze die Z\xfcge der anderen"},"advice":{"en":"Distinguish a trigger that uses each opponent\u2019s draw step from one walker gaining extra timing. They gain windows at bigger tables, not guaranteed value. Check whether you need more cards, better cards or one attacker out of combat.","de":"Unterscheide einen Ausl\xf6ser pro gegnerischem Ziehsegment von einem einzelnen Walker, der neue Zeitfenster bekommt. Ein gr\xf6\xdferer Tisch bietet mehr M\xf6glichkeiten, keinen garantierten Ertrag. Brauchst du mehr Karten, bessere Karten oder einen Angreifer weniger?"},"examples":["The Theorist, Jace Beleren","Teferi, Master of Time"],"guide":["foiltilt","nerd_leagues","draftsim"],"mechanics":["reality_fracture","core_2021"]},\n'
+    '    {"id":"finish_across_table","basis":"transfer_hypothesis","title":{"en":"Give loyalty a way to end the game","de":"Mit Loyalit\xe4t die Partie beenden"},"advice":{"en":"Pick a payoff that can reach the table. Tam counts distinct walker types at resolution; Guff and Chandra count your walkers. Diversity fuels Tam, while a board that survives can turn into damage to every opponent.","de":"W\xe4hle einen Effekt, der den ganzen Tisch erreicht. Tam z\xe4hlt beim Verrechnen unterschiedliche Planeswalker-Typen, Guff und Chandra z\xe4hlen deine Walker. Vielfalt hilft Tam; ein \xfcberlebendes Feld kann alle Gegner treffen."},"examples":["Commodore Guff","Chandra, Legacy of Fire","Oath of Teferi"],"guide":["gametyrant","draftsim","foiltilt"],"mechanics":["reality_fracture","commander_masters","dominaria"]}\n'
     "  ],\n"
     '  "limits": {\n'
     '    "identity": "Require a unique exact canonical Oracle name in the local catalog. Pinned records and reviewed job profiles also require their exact Oracle ID. Missing or ambiguous does not mean absent.",\n'

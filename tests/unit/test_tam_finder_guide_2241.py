@@ -826,3 +826,74 @@ def test_budget_scope_rejects_arbitrary_peer_and_lan_and_unbinds_illegal_peer(
                 (_EXPANSE,),
             )
         assert _budget(local).json()["alternative"] is None
+
+
+def test_forest_tutor_notes_admit_the_exact_pair_without_a_guide_vote(route_store):
+    folder, path, _ = route_store
+    lore, visits = "78826359-fe63-44ad-adc4-a17ffcd710e4", "1b882a0e-0ede-4d1a-bd1a-9b7cffbcde8e"
+    other = "00000000-0000-4000-8000-000000000801"
+    unreviewed = "00000000-0000-4000-8000-000000000802"
+    cards = [
+        (lore, "Nature's Lore"),
+        (visits, "Three Visits"),
+        (other, "Farseek"),
+        (unreviewed, "Unreviewed search"),
+    ]
+    with closing(sqlite3.connect(path)) as writer, writer:
+        source = writer.execute("SELECT source_id FROM card WHERE card_id='zero-c'").fetchone()[0]
+        for oracle, name in cards:
+            writer.execute(
+                "INSERT INTO scryfall_card(oracle_id,scryfall_id,name,front_name,layout,type_line,"
+                "oracle_text,color_identity,mana_cost,commander_legality,keywords,produced_mana,source_id) "
+                "VALUES (?, ?, ?, ?, 'normal', 'Sorcery', 'Synthetic land search.', 'G', '{1}{G}', 'legal', '[]', '', ?)",
+                (oracle, oracle, name, name, source),
+            )
+        for oracle, name in cards[:2]:
+            writer.execute(
+                "INSERT INTO card(card_id,oracle_id,oracle_name,color_identity,source_id) VALUES (?,?,?,'G',?)",
+                (oracle, oracle, name, source),
+            )
+            writer.execute(
+                "INSERT INTO inventory(card_id,observed,owned_lower_bound,reserved,"
+                "available_lower_bound,quantity_exact,source_id) VALUES (?,0,0,0,0,1,?)",
+                (oracle, source),
+            )
+    stamp = datetime.now(UTC) - timedelta(minutes=5)
+    (folder / "tam-finder-preise.json").write_text(
+        json.dumps([_finder_record(lore, stamp), _finder_record(visits, stamp, amount=1.25)]),
+        encoding="utf-8",
+    )
+    with TestClient(create_app(folder), headers=_HEADERS, client=("127.0.0.1", 50222)) as client:
+
+        def discovery(**extra):
+            response = client.get("/api/tam/discovery", params={**_VIEW, **extra})
+            assert response.status_code == 200
+            return response.json()
+
+        group = {"group": "support", "sort": "guide_first"}
+        listing = discovery(**group, facet="conditional_fixing")
+        assert [row["oracle_id"] for row in listing["rows"]] == [other, lore, visits]
+        assert [row["oracle_id"] for row in discovery(**group, facet="guide")["rows"]] == [other]
+        for oracle in (lore, visits):
+            row = discovery(oracle_id=oracle)
+            assert row["groups"] == ["support"] and row["guide_roles"] == ["conditional_fixing"]
+            (note,) = row["guide_notes"]
+            assert note["relationship"] == "discussed" and note["recommendation"] is None
+            assert "Early Game (Claudiu Kornet; Landtypen / land types)" in note["scope_en"]
+            assert note["source_date"] == "2026-10-02" and note["mechanics_url"].startswith(
+                "https://"
+            )
+            selected = _detail(client, oracle)
+            assert selected.status_code == 200 and selected.json()["budget_available"] is True
+        assert _detail(client, unreviewed).status_code == 404
+        alt = _budget(client, lore).json()["alternative"]
+        assert (alt["oracle_id"], alt["kind"], alt["eur_cents"]) == (visits, "cheaper", 125)
+        assert _budget(client, visits).json()["alternative"] is None
+        # The paired job is symmetric; the current local price comparison is not.
+        (folder / "tam-finder-preise.json").write_text(
+            json.dumps([_finder_record(lore, stamp, amount=1.25), _finder_record(visits, stamp)]),
+            encoding="utf-8",
+        )
+        alt = _budget(client, visits).json()["alternative"]
+        assert (alt["oracle_id"], alt["kind"], alt["eur_cents"]) == (lore, "cheaper", 125)
+        assert _budget(client, lore).json()["alternative"] is None

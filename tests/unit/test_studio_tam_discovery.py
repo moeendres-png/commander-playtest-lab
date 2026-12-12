@@ -290,7 +290,7 @@ def test_packaged_bytes_and_five_attributed_tips():
     from commander_lab.studio.tam_guides import load_tips
 
     assert sha256(JSON_TEXT.encode("utf-8")).hexdigest() == (
-        "83d094075fc9f2bfcc9c7828b1ece1154dd2e5791e96bab55c66b213fd938cf3"
+        "323199062effc097afb281d0f4121de8df8317a49265243070b394d32c7e683c"
     )
     assert {row["group"] for row in json.loads(JSON_TEXT)["cards"]} == {
         "planeswalker",
@@ -304,6 +304,29 @@ def test_packaged_bytes_and_five_attributed_tips():
     assert all(
         tip["sources"] and all(s["url"].startswith("https://") for s in tip["sources"])
         for tip in tips
+    )
+
+
+def test_forest_tutors_only_extend_the_existing_bounded_pack():
+    import json
+    from hashlib import sha256
+
+    from commander_lab.studio._tam_guide import JSON_TEXT
+    from commander_lab.studio.tam_guides import _MAX_BYTES, _MAX_CARDS
+
+    document = json.loads(JSON_TEXT)
+    assert len(JSON_TEXT.encode("utf-8")) <= _MAX_BYTES == 60_000
+    assert len(document["cards"]) == 34 <= _MAX_CARDS == 40
+    for name, source in (
+        ("Three Visits", "three_visits_print"),
+        ("Nature's Lore", "natures_lore_print"),
+    ):
+        assert document["cards"].pop()["oracle_name"] == name
+        assert document["mechanics_sources"].pop(source)["url"].startswith("https://")
+    # Compact whitespace is allowed; no previously known value, source, or card-order changed.
+    original = json.dumps(document, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    assert sha256(original.encode("utf-8")).hexdigest() == (
+        "81320d11a7faa41ada9afc63f28c153d8482036413da3149eb46589795519f09"
     )
 
 
