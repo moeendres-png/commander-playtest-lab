@@ -72,6 +72,15 @@ UNCHECKED: Final = _Unchecked.UNCHECKED
 
 ExpectedParent = str | Literal[_Unchecked.UNCHECKED] | None
 
+ExpectedDraft = str | Literal[_Unchecked.UNCHECKED] | None
+"""The draft stamp the writer last saw for the branch (#2312): a stamp, ``None`` for
+"this writer held no draft", or ``UNCHECKED`` when the field was left out (old clients).
+Left out never deletes a draft: an unobserved draft is preserved and reported."""
+
+DraftStatus = Literal["dropped", "preserved", "none"]
+"""What a save did with the branch draft: deleted the exactly named one, kept a draft it
+must not delete, or found no draft to delete."""
+
 STALE_PARENT_MESSAGE = (
     "Zweig hat sich geändert; Entwurf ist veraltet. Lade den aktuellen Stand, "
     "um nichts zu überschreiben."
@@ -80,10 +89,20 @@ NEW_BRANCH_EXISTS_MESSAGE = (
     "Zweig hat sich geändert; Entwurf ist veraltet: der Zweig existiert bereits. "
     "Wähle einen anderen Namen oder lade den aktuellen Stand."
 )
+STALE_DRAFT_MESSAGE = (
+    "Entwurf wurde in einem anderen Tab geändert; nichts gespeichert. "
+    "Lade den aktuellen Stand, um nichts zu überschreiben."
+)
 
 
 class StaleParent(Exception):
     """The branch head is not the one the writer expected (#1727); nothing was written.
+
+    Deliberately not a ``ValueError``: routes answer it with 409, not 422."""
+
+
+class StaleDraft(Exception):
+    """The branch draft is not the one the writer expected (#2312); nothing was written.
 
     Deliberately not a ``ValueError``: routes answer it with 409, not 422."""
 
@@ -102,6 +121,25 @@ def _revision_exists(db: sqlite3.Connection, revision_id: str) -> bool:
     return row.fetchone() is not None
 
 
+def _draft_row(db: sqlite3.Connection, deck_id: str, branch: str) -> tuple[str | None, str] | None:
+    """``(base_revision_id, updated_at)`` of the branch draft, or ``None`` when there is none."""
+    row = db.execute(
+        "SELECT base_revision_id, updated_at FROM deck_draft WHERE deck_id = ? AND branch = ?",
+        (deck_id, branch),
+    ).fetchone()
+    if row is None:
+        return None
+    return (None if row[0] is None else str(row[0]), str(row[1]))
+
+
+def _delete_named_draft(db: sqlite3.Connection, deck_id: str, branch: str, stamp: str) -> None:
+    """Delete the draft only while it still carries ``stamp`` (inside the write transaction)."""
+    db.execute(
+        "DELETE FROM deck_draft WHERE deck_id = ? AND branch = ? AND updated_at = ?",
+        (deck_id, branch, stamp),
+    )
+
+
 def create_revision(
     store: StudioStore,
     *,
@@ -114,19 +152,65 @@ def create_revision(
     branch: str = "main",
     expected_parent: ExpectedParent = UNCHECKED,
 ) -> str:
-    """Store a new immutable revision and move ``branch`` to it. Returns the revision id.
+    """Store a revision and move ``branch`` to it, without touching any draft.
 
-    The same content under the same deck gives the same id, so storing it twice changes
-    nothing. An incomplete or illegal list may be stored: a deck under construction is a
-    revision too. ``validate_revision`` says what is wrong with it.
+    The contract of ``create_revision_with_draft`` with the draft left unchecked: internal
+    callers (imports, module compile) never delete a draft through this path (#2312).
+    """
+    revision_id, _status = create_revision_with_draft(
+        store,
+        deck_id=deck_id,
+        name=name,
+        cards=cards,
+        parent_revision_id=parent_revision_id,
+        note=note,
+        source_id=source_id,
+        branch=branch,
+        expected_parent=expected_parent,
+    )
+    return revision_id
+
+
+def create_revision_with_draft(
+    store: StudioStore,
+    *,
+    deck_id: str,
+    name: str,
+    cards: Iterable[RevisionCard],
+    parent_revision_id: str | None = None,
+    note: str = "",
+    source_id: str | None = None,
+    branch: str = "main",
+    expected_parent: ExpectedParent = UNCHECKED,
+    expected_draft_updated_at: ExpectedDraft = UNCHECKED,
+) -> tuple[str, DraftStatus]:
+    """Store a new immutable revision, move ``branch`` to it, settle its draft atomically.
+
+    Returns ``(revision_id, draft_status)``. The same content under the same deck gives the
+    same id, so storing it twice changes nothing. An incomplete or illegal list may be
+    stored: a deck under construction is a revision too. ``validate_revision`` says what is
+    wrong with it.
 
     ``expected_parent`` (optimistic concurrency, #1727): the head the writer last saw for
     ``branch``; ``None`` means the writer creates a new branch. When the current head differs,
     ``StaleParent`` is raised and neither the revision, the deck nor the branch pointer is
-    written. The check and the writes share one write transaction (``BEGIN IMMEDIATE``), so no
-    other writer can move the branch in between. Left out, the branch moves unchecked. When the
-    head already is this revision, the save succeeds without writing (idempotent). An unknown
-    ``parent_revision_id`` is a ``ValueError`` and writes nothing.
+    written. Left out, the branch moves unchecked. When the head already is this revision,
+    the save succeeds without writing (idempotent). An unknown ``parent_revision_id`` is a
+    ``ValueError`` and writes nothing.
+
+    ``expected_draft_updated_at`` (#2312): the stamp of the branch draft the writer last
+    saw; ``None`` means the writer held no draft. On a save that moves the branch, a draft
+    that is not exactly that one (a newer stamp, an unexpected draft for ``None``, or a
+    draft based on another revision than the expected head) raises ``StaleDraft`` and
+    nothing is written; the exactly named draft is deleted in the same transaction. A named
+    draft that is already gone deletes nothing (``"none"``). Left out (old clients), the
+    draft is never deleted: it is preserved and reported as ``"preserved"``. On an
+    idempotent save (the head already is this revision, e.g. a retry after a lost answer)
+    only the exactly named draft on the expected or current base is deleted; any other
+    draft is preserved and reported, never silently dropped. The head check, the draft
+    check, the revision writes and the draft deletion share one write transaction
+    (``BEGIN IMMEDIATE``), so no other writer can move the branch or replace the draft
+    in between.
     """
     merged = _merge(cards)
     digest = deck_hash(merged)
@@ -146,19 +230,50 @@ def create_revision(
         db.commit()
     db.execute("BEGIN IMMEDIATE")
     try:
-        if expected_parent is not UNCHECKED:
-            head = branch_head(db, deck_id, branch)
-            if head != expected_parent:
-                if head == revision_id:
-                    # the branch already holds exactly the state the writer wants (the same
-                    # save sent again, a double click, a retry after a lost answer): succeed
-                    # without writing. The revision's stored parent belongs to its first
-                    # writer, not to the branch, so it is not compared.
-                    db.commit()
-                    return revision_id
-                raise StaleParent(
-                    NEW_BRANCH_EXISTS_MESSAGE if expected_parent is None else STALE_PARENT_MESSAGE
-                )
+        head = branch_head(db, deck_id, branch)
+        if expected_parent is not UNCHECKED and head != expected_parent and head != revision_id:
+            raise StaleParent(
+                NEW_BRANCH_EXISTS_MESSAGE if expected_parent is None else STALE_PARENT_MESSAGE
+            )
+        draft = _draft_row(db, deck_id, branch)
+        if head == revision_id:
+            # The branch already holds exactly the state the writer wants (the same save
+            # sent again, a double click, a retry after a lost answer): succeed without
+            # moving anything. The revision's stored parent belongs to its first writer,
+            # not to the branch, so it is not compared. Only the exactly named draft on
+            # the expected or current base goes; a newer or unobserved draft is preserved
+            # and reported, never deleted by the retry (#2312).
+            allowed_bases: set[str | None] = {head}
+            if expected_parent is not UNCHECKED:
+                allowed_bases.add(expected_parent)
+            if draft is None:
+                status: DraftStatus = "none"
+            elif (
+                isinstance(expected_draft_updated_at, str)
+                and draft[1] == expected_draft_updated_at
+                and draft[0] in allowed_bases
+            ):
+                _delete_named_draft(db, deck_id, branch, expected_draft_updated_at)
+                status = "dropped"
+            else:
+                status = "preserved"
+            db.commit()
+            return revision_id, status
+        # A save that moves the branch is bound to the exact draft the writer observed.
+        expected_base = head if expected_parent is UNCHECKED else expected_parent
+        if expected_draft_updated_at is UNCHECKED:
+            # old client: the draft was never observed, so it is never deleted here
+            status = "preserved" if draft is not None else "none"
+        elif expected_draft_updated_at is None:
+            if draft is not None:
+                raise StaleDraft(STALE_DRAFT_MESSAGE)
+            status = "none"
+        elif draft is None:
+            status = "none"
+        elif draft[1] != expected_draft_updated_at or draft[0] != expected_base:
+            raise StaleDraft(STALE_DRAFT_MESSAGE)
+        else:
+            status = "dropped"
         db.execute(
             "INSERT OR IGNORE INTO deck(deck_id, name, created_at) VALUES (?, ?, ?)",
             (deck_id, name, now_utc()),
@@ -184,13 +299,16 @@ def create_revision(
             "ON CONFLICT(deck_id, branch) DO UPDATE SET revision_id = excluded.revision_id",
             (deck_id, branch, revision_id),
         )
+        if status == "dropped" and isinstance(expected_draft_updated_at, str):
+            # same transaction as the branch move: a failing delete rolls the save back
+            _delete_named_draft(db, deck_id, branch, expected_draft_updated_at)
         # inside the ``try``: a failing COMMIT (a reader holds the lock past the busy timeout)
         # is rolled back, so no later ``with db`` on this connection commits these writes
         db.commit()
     except BaseException:
         db.rollback()
         raise
-    return revision_id
+    return revision_id, status
 
 
 _ROW_COLUMNS = (

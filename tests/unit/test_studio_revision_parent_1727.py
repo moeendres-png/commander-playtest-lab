@@ -136,12 +136,26 @@ def test_two_clients_on_the_same_head_the_second_gets_409_and_nothing_is_written
     assert _head(folder) == rev_a
     assert _rev_id("mein-deck", cards_b) not in before["revisions"]  # type: ignore[operator]
     assert before["drafts"]  # the draft was there and is still there
-    # after reloading, B saves against the current head
+    # after reloading, B saves against the current head, naming its draft stamp (#2312)
     with TestClient(create_app(folder)) as client:
+        draft_url = "/api/decks/mein-deck/branches/main/draft"
+        reloaded = client.put(
+            draft_url,
+            json={"cards": _json(cards_b[:10]), "base_revision_id": rev_a},
+            headers=MARKER,
+        )
+        assert reloaded.status_code == 200, reloaded.text
         again = client.post(
-            url, json={"cards": _json(cards_b), "expected_parent": rev_a}, headers=MARKER
+            url,
+            json={
+                "cards": _json(cards_b),
+                "expected_parent": rev_a,
+                "expected_draft_updated_at": reloaded.json()["updated_at"],
+            },
+            headers=MARKER,
         )
         assert again.status_code == 200, again.text
+        assert again.json()["draft_status"] == "dropped"
         rev_b = again.json()["revision_id"]
     assert _head(folder) == rev_b
     assert _state(folder)["drafts"] == []
@@ -186,8 +200,10 @@ def test_an_old_client_without_the_field_still_moves_the_branch(folder: Path) ->
     with TestClient(create_app(folder)) as client:
         first = client.post(url, json={"cards": _json(_deck())}, headers=MARKER)
         assert first.status_code == 200
-        # unchecked as before, and the answer says the field was missing (#1727)
+        # unchecked as before, and the answer says the fields were missing (#1727, #2312)
         assert first.json()["expected_parent_missing"] is True
+        assert first.json()["expected_draft_updated_at_missing"] is True
+        assert first.json()["draft_status"] == "none"
         # stale parent, no expected_parent: moved unchecked as before #1727
         stale = client.post(
             url,
@@ -485,30 +501,49 @@ def test_a_writer_waiting_for_the_lock_reads_the_new_head_and_gets_409(folder: P
     assert _head(folder) == other
 
 
-def test_the_same_save_sent_twice_succeeds_twice_with_the_same_answer(folder: Path) -> None:
+def test_the_same_save_sent_twice_succeeds_twice_and_preserves_a_newer_draft(
+    folder: Path,
+) -> None:
     head0 = _head(folder)
     url = "/api/decks/mein-deck/revisions"
-    body = {"cards": _json(_deck()), "expected_parent": head0}
+    body = {
+        "cards": _json(_deck()),
+        "expected_parent": head0,
+        "expected_draft_updated_at": None,
+    }
     draft_url = "/api/decks/mein-deck/branches/main/draft"
     with TestClient(create_app(folder)) as client:
         first = client.post(url, json=body, headers=MARKER)
         assert first.status_code == 200, first.text
+        assert first.json()["draft_status"] == "none"
         draft = {"cards": _json(_deck()[:10]), "base_revision_id": first.json()["revision_id"]}
         assert client.put(draft_url, json=draft, headers=MARKER).status_code == 200
         before = _state(folder)
         second = client.post(url, json=body, headers=MARKER)
         assert second.status_code == 200, second.text
-        assert second.json() == first.json()
+        assert second.json()["revision_id"] == first.json()["revision_id"]
+        # the retry never deletes the newer draft, and the answer says so (#2312)
+        assert second.json()["draft_status"] == "preserved"
+        assert second.json()["draft_dropped"] is False
         # the head already is the wanted state: a different stated parent changes nothing
         other_parent = client.post(url, json={**body, "parent_revision_id": head0}, headers=MARKER)
         assert other_parent.status_code == 200
         # the draft started on the saved state is newer than the save: it stays
         assert _state(folder) == before
-        # an older draft (based on head0) is dropped by the repeated save
+        # an older draft (based on head0) is dropped only by naming its exact stamp
         old_draft = {"cards": _json(_deck()[:9]), "base_revision_id": head0}
-        assert client.put(draft_url, json=old_draft, headers=MARKER).status_code == 200
-        third = client.post(url, json=body, headers=MARKER)
-        assert third.status_code == 200
+        put = client.put(draft_url, json=old_draft, headers=MARKER)
+        assert put.status_code == 200, put.text
+        legacy = client.post(url, json=body, headers=MARKER)
+        assert legacy.status_code == 200, legacy.text
+        assert legacy.json()["draft_status"] == "preserved"
+        third = client.post(
+            url,
+            json={**body, "expected_draft_updated_at": put.json()["updated_at"]},
+            headers=MARKER,
+        )
+        assert third.status_code == 200, third.text
+        assert third.json()["draft_status"] == "dropped"
     after = _state(folder)
     assert after["drafts"] == []
     assert {k: v for k, v in after.items() if k != "drafts"} == {
@@ -581,28 +616,43 @@ def test_a_failing_commit_is_rolled_back_and_not_committed_later(folder: Path) -
     assert _state(folder) == before
 
 
-def test_a_failing_draft_drop_after_the_commit_reports_the_saved_state(
+def test_a_failing_save_rolls_back_the_draft_drop_with_it(
     folder: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """#2312: the draft drop shares the save transaction, so a busy store answers 503 and
+    writes nothing (no committed revision with a kept draft); the retry then saves cleanly."""
     head0 = _head(folder)
     url = "/api/decks/mein-deck/revisions"
-    body = {"cards": _json(_deck()), "expected_parent": head0}
-    real_drop = builder.drop_draft
+    draft_url = "/api/decks/mein-deck/branches/main/draft"
+    real_save = web.create_revision_with_draft
 
-    def locked(*_args: object, **_kwargs: object) -> None:
+    def locked(*_args: object, **_kwargs: object) -> tuple[str, str]:
         raise sqlite3.OperationalError("database is locked")
 
-    monkeypatch.setattr(builder, "drop_draft", locked)
     with TestClient(create_app(folder), raise_server_exceptions=False) as client:
-        saved = client.post(url, json=body, headers=MARKER)
-        assert saved.status_code == 200, saved.text
-        assert saved.json()["draft_dropped"] is False
-        assert "Stand gespeichert" in saved.json()["hinweis"]
-        assert _head(folder) == saved.json()["revision_id"]
-        monkeypatch.setattr(builder, "drop_draft", real_drop)
+        put = client.put(
+            draft_url,
+            json={"cards": _json(_deck()[:10]), "base_revision_id": head0},
+            headers=MARKER,
+        )
+        assert put.status_code == 200, put.text
+        body = {
+            "cards": _json(_deck()),
+            "expected_parent": head0,
+            "expected_draft_updated_at": put.json()["updated_at"],
+        }
+        before = _state(folder)
+        monkeypatch.setattr(web, "create_revision_with_draft", locked)
+        refused = client.post(url, json=body, headers=MARKER)
+        assert refused.status_code == 503, refused.text
+        assert refused.json()["detail"] == web.STORE_BUSY_MESSAGE
+        assert _state(folder) == before
+        monkeypatch.setattr(web, "create_revision_with_draft", real_save)
         retry = client.post(url, json=body, headers=MARKER)
         assert retry.status_code == 200, retry.text
-        assert retry.json() == {"revision_id": saved.json()["revision_id"]}
+        assert retry.json()["draft_status"] == "dropped"
+        assert _head(folder) == retry.json()["revision_id"]
+        assert _state(folder)["drafts"] == []
 
 
 def test_a_failure_in_the_middle_of_the_writes_leaves_nothing(folder: Path) -> None:
@@ -624,10 +674,10 @@ def test_a_failure_in_the_middle_of_the_writes_leaves_nothing(folder: Path) -> N
 
 
 def test_a_busy_store_answers_503_not_500(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    def busy(*_args: object, **_kwargs: object) -> str:
+    def busy(*_args: object, **_kwargs: object) -> tuple[str, str]:
         raise sqlite3.OperationalError("database is locked")
 
-    monkeypatch.setattr(web, "create_revision", busy)
+    monkeypatch.setattr(web, "create_revision_with_draft", busy)
     with TestClient(create_app(folder), raise_server_exceptions=False) as client:
         answer = client.post(
             "/api/decks/mein-deck/revisions",

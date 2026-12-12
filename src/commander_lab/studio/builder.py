@@ -2688,7 +2688,10 @@ def drop_draft(
     """Drop the draft of ``branch``. With ``keep_based_on``, a draft whose base is that revision
     stays: it was started on the state just saved and is newer than the save (#1727). With
     ``expected_updated_at``, refuse to delete a newer draft with ``DraftConflict`` inside the
-    same write transaction (#1739)."""
+    same write transaction (#1739). A revision save must not drop its draft through this
+    helper after committing: it deletes every draft not based on the saved revision,
+    including a newer one the saver never saw (#2312). The save binds the exact draft stamp
+    inside its own transaction instead (``decks.create_revision_with_draft``)."""
     db = store.connection
     if expected_updated_at is None:
         with db:

@@ -1,0 +1,881 @@
+=== KOPIE claim kopiert/kopie but oracle no copy
+tam | Replicating Ring | H=60
+ O:{T}: Add one mana of any color.
+At the beginning of your upkeep, put a night counter on this artifact. Then if it has eight or more night counters on it, remove all of them and create eight colorless snow artifact tokens named Replicated Ring with "{T}: Add one mana of any color."
+ T:Drei-Mana-Rock in Wahlfarbe, der nach acht Upkeeps acht Kopien erzeugt. Spät explosiv, früh teuer. | Wahlfarbe, acht Kopien spät | 3 Mana Rock | Wahlfarbe für WUBRG | allein langsamer Rock | nach acht Nacht-Countern acht Ring-Token
+
+tam | Nicol Bolas, Dragon-God | H=80
+ O:Nicol Bolas has all loyalty abilities of all other planeswalkers on the battlefield.
++1: You draw a card. Each opponent exiles a card from their hand or a permanent they control.
+−3: Destroy target creature or planeswalker.
+−8: Each opponent who doesn't control a legendary creature or planeswalker loses the game.
+ T:Hat alle Loyalty-Fähigkeiten anderer Walker, Plus zieht und lässt Gegner exilieren, Minus zerstört. Vier Farben ohne generisches Mana. | alle Loyalty-Fähigkeiten | 5 Mana, kein Generisch | kopiert Walker-Modi | allein stark | alle fremden Modi
+
+chulane | Leyline of Singularity | H=40
+ O:If this card is in your opening hand, you may begin the game with it on the battlefield.
+All nonland permanents are legendary.
+ T:Macht Token-Kopien und doppelte Permanents kaputt, auch die eigenen. | Legendary-Hate | 4 Mana, Leyline gratis | gegen eigenes Token-Board | symmetrisch | alle Nichtland-Permanents legendär
+
+chulane | Denry Klin, Editor in Chief | H=60
+ O:Denry Klin enters with your choice of a +1/+1, first strike, or vigilance counter on it.
+Whenever a nontoken creature you control enters, if Denry Klin has counters on it, put the same number of each kind of counter on that creature.
+ T:Counter-Wahl beim Betreten, neue Nicht-Token-Kreaturen kopieren Denrys Counter. Belohnt Kreaturenfluss. | Counter-Kopie auf ETBs | 4 Mana 2/2 | Kreaturenfluss | boardabhängig | ETBs kopieren Counter
+
+chulane | Accumulated Knowledge | H=50
+ O:Draw a card, then draw cards equal to the number of cards named Accumulated Knowledge in all graveyards.
+ T:Zieht meist nur eine Karte für zwei Mana. Erst mit Kopien im Friedhof besser. | Draw eins plus Kopien | 2 Mana Instant | Handnachschub | bescheiden | zieht Karte
+
+chulane | Battle Angels of Tyr | H=70
+ O:Flying, myriad
+Whenever this creature deals combat damage to a player, draw a card if that player has more cards in hand than each other player. Then you create a Treasure token if that player controls more lands than each other player. Then you gain 3 life if that player has more life than each other player.
+ T:Myriad kopiert sie gegen jeden Gegner, Treffer geben bedingt Draw, Treasure oder Leben. Kopien sind keine Casts. | Myriad plus Treffer-Boni | 4 Mana | nur Cast-Trigger | skaliert | Myriad
+
+chulane | Hare Apparent | H=45
+ O:When this creature enters, create a number of 1/1 white Rabbit creature tokens equal to the number of other creatures you control named Hare Apparent.
+A deck can have any number of cards named Hare Apparent.
+ T:Ohne weitere Hare Apparent nur 2/2 für zwei Mana; Token-Effekt braucht Kopien. Im Singleton-Kontext schwach. | Körper plus Kopien-Token | 2 Mana 2/2 | Billiger Cast | Kopien nötig | Tokens nur für andere Kopien.
+
+chulane | Mirror Gallery | H=30
+ O:The "legend rule" doesn't apply.
+ T:Fünf Mana, nur Legend-Rule aus. Ohne viele Legenden-Kopien fast leer. | Sehr enger Effekt. | Fünf Mana teuer. | Kein Zusatzfit. | Ohne Legenden-Kopien leer. | Legend-Rule gilt nicht.
+
+chulane | Scheming Fence | H=60
+ O:As this creature enters, you may choose a nonland permanent.
+Activated abilities of the chosen permanent can't be activated.
+This creature has all activated abilities of the chosen permanent except for loyalty abilities. You may spend mana as though it were mana of any color to activate those abilities.
+ T:Schaltet aktivierte Fähigkeiten eines Nichtland-Permanents ab und kopiert sie selbst. Flexibles Hate auf 2/3-Körper für zwei Mana. | Fähigkeiten-Hate plus Kopie | 2 Mana | Creature-Cast-Trigger | zielabhängig | Schaltet Aktivierungen ab.
+
+chulane | Super-Adaptoid | H=50
+ O:Super-Adaptoid's power is equal to the number of legendary creatures you control.
+Whenever Super-Adaptoid enters or attacks, choose another target creature. If that creature has haste and Super-Adaptoid doesn't, put a haste counter on Super-Adaptoid. Do the same for flying, first strike, double strike, deathtouch, indestructible, lifelink, menace, reach, trample, and vigilance.
+ T:Power gleich legendärer Kreaturen, kopiert Keywords von Zielen bei Eintritt und Angriff. Ohne Legendäre 0 Power. | Keyword-Kopierer | 2 Mana | Cast-Trigger | Legendäre nötig | Power gleich Legendären
+
+chulane | Myr Welder | H=45
+ O:Imprint — {T}: Exile target artifact card from a graveyard.
+This creature has all activated abilities of all cards exiled with it.
+ T:Drei-Mana 1/4, die Artefakt-Fähigkeiten aus Friedhöfen imprintet. Braucht passende Artefakte und Tap-Zeit. | Fähigkeiten kopieren | 3 Mana plus Tap | Creature-Cast, sonst nischig | ohne Artefakte leer | Imprintet ein Artefakt aus einem Friedhof.
+
+chulane | Gond Gate | H=50
+ O:Gates you control enter untapped.
+{T}: Add {C}.
+{T}: Add one mana of any color that a Gate you control could produce.
+ T:Farbloses Land, das Gates enttappt und deren Farben kopiert. Ohne Gate-Paket fast nur Wastes. | Gate-Fixing | Land | kein Hebel | Gate-abhängig | Gates enttappen
+
+chulane | Contractual Safeguard | H=55
+ O:Addendum — If you cast this spell during your main phase, put a shield counter on a creature you control. (If it would be dealt damage or destroyed, remove a shield counter from it instead.)
+Choose a kind of counter on a creature you control. Put a counter of that kind on each other creature you control.
+ T:Kopiert eine Counter-Art auf alle anderen Kreaturen, Shield in Main Phase. Braucht Counter-Board. | Counter-Verteilung | 3 Instant | Board belohnt | counterabhängig | Counter kopieren
+
+chulane | Cactus Preserve | H=60
+ O:This land enters tapped.
+{T}: Add one mana of any type that a land you control could produce.
+{3}: Until end of turn, this land becomes an X/X green Plant creature with reach, where X is the greatest mana value among your commanders. It's still a land.
+ T:Getapptes Land mit kopierter Manafarbe, wird 5/5 Reach für drei. Fixing plus später Körper. | Fixing plus Körper | Land getappt, Animieren 3 | Land bleibt | getappt | Farbe kopieren
+
+chulane | Chittering Dispatcher | H=70
+ O:Devoid (This card has no color.)
+Myriad
+When this creature leaves the battlefield, create a 0/1 colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."
+ T:Drei Mana 2/3 Myriad kopiert sich gegen jeden anderen Gegner, beim Verlassen Spawn für Mana. In 6-8P sehr breit. | Myriad-Kopien plus Spawn | 3 Mana | Kreaturenboard | eigenständig | Myriad gegen andere Gegner
+
+chulane | Biovisionary | H=45
+ O:At the beginning of the end step, if you control four or more creatures named Biovisionary, you win the game.
+ T:2/3 fuer 3, Sieg nur mit vier Kreaturen dieses Namens am Endstep. Ohne Kopie-Engine fast nur Koerper. | Alternativ-Sieg | 3 Mana | Kopie-Deck noetig | schwacher Boden | Sieg mit vier Biovisionary
+
+chulane | Rex, Cyber-Hound | H=50
+ O:Whenever Rex deals combat damage to a player, they mill two cards and you get {E}{E} (two energy counters).
+Pay {E}{E}: Choose target creature card in a graveyard. Exile it with a brain counter on it. Activate only as a sorcery.
+Rex has all activated abilities of all cards in exile with brain counters on them.
+ T:Kreatur millt und sammelt Energie, exiliert Kreaturenkarten und kopiert deren Aktivierungen. | Energie plus kopierte Aktivierungen. | Drei Mana, Aktivierung als Sorcery. | Generisch, Cast triggert. | Braucht Kampfschaden und gute Ziele. | Übernimmt Aktivierungen exilierter Karten.
+
+=== SCHUTZ overgeneral patterns
+tam | The Walls of Ba Sing Se | H=60
+ O:Defender
+Other permanents you control have indestructible.
+ T:Macht alle anderen eigenen Permanents unzerstörbar auf 0/30-Körper. Acht Mana sind viel und Loyalty-Verlust durch Schaden bleibt. | Indestructible für alles | 8 Mana | schützt Walker | teuer | andere Permanents unzerstörbar
+
+tam | Boros Charm | H=75
+ O:Choose one —
+• Boros Charm deals 4 damage to target player or planeswalker.
+• Permanents you control gain indestructible until end of turn.
+• Target creature gains double strike until end of turn.
+ T:Wahl aus vier Schaden, Unzerstörbarkeit aller eigenen Permanents oder Double Strike. Schutzmodus rettet Walker vor Zerstörung. | flexibler Charm | 2 Mana | schützt Walker | solide | Permanents unzerstörbar
+
+tam | Surge of Salvation | H=75
+ O:You and permanents you control gain hexproof until end of turn. Prevent all damage that black and/or red sources would deal to creatures you control this turn.
+ T:Gibt dir und deinen Permanents für ein Weiß Hexproof. Schützt Tam und Walker vor gezieltem Removal. | Hexproof für alles | 1 Mana | schützt Walker | solide | Permanents erhalten Hexproof
+
+tam | Akroma, Angel of Fury | H=50
+ O:This spell can't be countered.
+Flying, trample, protection from white and from blue
+{R}: Akroma gets +1/+0 until end of turn.
+Morph {3}{R}{R}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn her face up any time for her morph cost.)
+ T:6/6 mit Schutz und Trample, aber acht Mana mit dreifach Rot. Morph ist ebenfalls teuer. | 6/6 Schutz, Trample, Pump | 8 Mana, dreifach Rot | kein Tam-Bezug | allein grosser Körper | Schutz vor Weiss und Blau
+
+tam | Cosmic Intervention | H=65
+ O:If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead. Return it to the battlefield under its owner's control at the beginning of the next end step.
+Foretell {1}{W} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+ T:Rettet alle eigenen Permanents vor dem Friedhof und bringt sie im Endstep zurück. Per Foretell günstiger und versteckt. | Massenrettung, Rückkehr im Endstep | 4 Mana oder Foretell {1}{W} | rettet Walker vor Wipes | allein starker Schutz | gerettete Permanents kehren zurück
+
+tam | Clever Concealment | H=70
+ O:Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Any number of target nonland permanents you control phase out. (Treat them and anything attached to them as though they don't exist until your next turn.)
+ T:Phased beliebig viele eigene Nonland-Permanents aus, mit Convoke oft günstig. Schützt Walker vor fast allem für einen Zug. | Phase-out für viele Permanents | 4 Mana, Convoke hilft | schützt Walker umfassend | allein starker Schutz | phased eigene Nonland-Permanents aus
+
+tam | Teyo, the Shieldmage | H=55
+ O:You have hexproof. (You can't be the target of spells or abilities your opponents control.)
+−2: Create a 0/3 white Wall creature token with defender.
+ T:Walker, der dir Hexproof gibt und Wall-Token macht. Kein Plus, fünf Startloyalität. | Hexproof für dich, Wall-Token | 3 Mana | Walker-Typ, schützt dich | kein Plus, allein bescheiden | du hast Hexproof
+
+tam | Razortide Bridge | H=50
+ O:This land enters tapped.
+Indestructible
+{T}: Add {W} or {U}.
+ T:Getapptes, unzerstörbares Artefakt-Land in Weiss-Blau. Fixing mit Tempoverlust, schwer zu entfernen. | WU-Artefakt-Land, unzerstörbar | kommt getappt | zwei WUBRG-Farben | getapptes Dual allein | ist unzerstörbar
+
+tam | Galadriel's Dismissal | H=60
+ O:Kicker {2}{W} (You may pay an additional {2}{W} as you cast this spell.)
+Target creature phases out. If this spell was kicked, each creature target player controls phases out instead. (Treat phased-out creatures and anything attached to them as though they don't exist until their controller's next turn.)
+ T:Phased für ein Mana eine Kreatur aus, gekickt alle Kreaturen eines Spielers. Walker werden nicht geschützt. | Phase-out nur Kreaturen | 1 oder 4 Mana gekickt | schützt Walker nicht | allein flexibel | phased eine Kreatur aus
+
+tam | Gideon, Martial Paragon | H=50
+ O:+2: Untap all creatures you control. Those creatures get +1/+1 until end of turn.
+0: Until end of turn, Gideon becomes a 5/5 Human Soldier creature with indestructible that's still a planeswalker. Prevent all damage that would be dealt to him this turn.
+−10: Creatures you control get +2/+2 until end of turn. Tap all creatures your opponents control.
+ T:Enttappt Kreaturen, wird 5/5 unzerstörbar, Ultimate tappt Gegnerkreaturen. Kreaturenlastige Modi. | Kreaturen-Pump | 5 Mana | Walker-Typ | mau allein | 5/5 unzerstörbar
+
+tam | Elspeth, Knight-Errant | H=65
+ O:+1: Create a 1/1 white Soldier creature token.
++1: Target creature gets +3/+3 and gains flying until end of turn.
+−8: You get an emblem with "Artifacts, creatures, enchantments, and lands you control have indestructible."
+ T:Jede Runde Token oder Pump, Emblem macht alles unzerstörbar. WW und vier Mana sind fair. | Token/Pump/Emblem | 4 Mana WW | Walker-Typ | eigenständig solide | Plus erzeugt Soldier-Token.
+
+tam | Privileged Position | H=65
+ O:({G/W} can be paid with either {G} or {W}.)
+Other permanents you control have hexproof. (They can't be the targets of spells or abilities your opponents control.)
+ T:Alle anderen eigenen Permanents erhalten Hexproof. Fünf Mana, sie selbst bleibt Ziel. | Hexproof für Board | 5 Mana hybrid | schützt Walker | selbst ungeschützt | Andere Permanents hexproof.
+
+tam | Kaya, Intangible Slayer | H=70
+ O:Hexproof
++2: Each opponent loses 3 life and you gain 3 life.
+0: You draw two cards. Then each opponent may scry 1.
+−3: Exile target creature or enchantment. If it wasn't an Aura, create a token that's a copy of it, except it's a 1/1 white Spirit creature with flying in addition to its other types.
+ T:Fluchsicher, Draw zwei und Exil mit Kopie, aber sieben Mana. | Draw und Exil | 7, mit Tam 6 | Walker-Typ, +2, Hexproof | allein stark | fluchsicher
+
+tam | Heroic Intervention | H=80
+ O:Permanents you control gain hexproof and indestructible until end of turn.
+ T:Schützt die ganze eigene Tafel vor Removal und Wipes. | Hexproof plus Indestructible alle | 2 Mana Instant | schützt alle Walker | Top-Floor | Alle eigenen Permanents
+
+tam | Lazotep Plating | H=65
+ O:Amass Zombies 1. (Put a +1/+1 counter on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)
+You and permanents you control gain hexproof until end of turn. (You and they can't be the targets of spells or abilities your opponents control.)
+ T:Hexproof für dich und alle Permanents plus Army-Token. | breiter Hexproof | 2 Mana Instant | schützt alle Walker | kein Indestructible | Hexproof für alle Permanents
+
+tam | Grand Crescendo | H=70
+ O:Create X 1/1 green and white Citizen creature tokens. Creatures you control gain indestructible until end of turn.
+ T:X Token plus Indestructible fürs Team als Instant. | flexibler Schutz | X-Kosten | Token blocken für Walker | eigenständig | Indestructible nur für Kreaturen, nicht Walker.
+
+tam | Teferi's Protection | H=90
+ O:Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)
+Exile Teferi's Protection.
+ T:Phast alle eigenen Permanents aus und gibt Protection bis nächster Zug. | exceptioneller Schutz | 3 Mana | schützt alle Walker | einmalig, exiliert sich | Alle eigenen Permanents phasen aus.
+
+tam | Teferi's Reproach | H=60
+ O:Choose target opponent. Until that player's next turn, they gain protection from everything and their life total can't change. All nonland permanents they control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before that player untaps during their next untap step.)
+Exile Teferi's Reproach.
+ T:Phased ein gegnerisches Board aus, schützt diesen Spieler aber auch. | Board temporär weg | 3 Mana Instant | Walker-Angriff stoppen | situativ | alle Nichtland-Permanents phasen aus
+
+tam | Dawn's Truce | H=75
+ O:Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)
+You and permanents you control gain hexproof until end of turn. If the gift was promised, permanents you control also gain indestructible until end of turn.
+ T:Hexproof für dich und Permanents, Gift gibt zusätzlich Indestructible. | Board-Schutz | 2 Mana, Gift Draw | schützt Walker | Schutz bleibt | alle Permanents Hexproof
+
+chulane | Tanglepool Bridge | H=55
+ O:This land enters tapped.
+Indestructible
+{T}: Add {G} or {U}.
+ T:Getapptes Dual, dafür unzerstörbar. | Dual indestructible | getappt | Landdrop | allein solide | unzerstörbares Land
+
+chulane | Figure of Fable | H=50
+ O:{G/W}: This creature becomes a Kithkin Scout with base power and toughness 2/3.
+{1}{G/W}{G/W}: If this creature is a Scout, it becomes a Kithkin Soldier with base power and toughness 4/5.
+{3}{G/W}{G/W}{G/W}: If this creature is a Soldier, it becomes a Kithkin Avatar with base power and toughness 7/8 and protection from each of your opponents.
+ T:Billiger Cast, Endstufe kostet aber viel Mana über mehrere Schritte. | Mana-Sink-Körper | 1 Mana plus Stufen | billiger Cast | allein mäßig | Endstufe Schutz vor Gegnern
+
+chulane | The Walls of Ba Sing Se | H=60
+ O:Defender
+Other permanents you control have indestructible.
+ T:Schützt Board und Länder, kostet aber acht Mana. | Board-Indestructible | 8 Mana sehr teuer | Cast plus Schutz | allein stark spät | andere Permanents unzerstörbar
+
+chulane | Bonds of Mortality | H=55
+ O:When this enchantment enters, draw a card.
+{G}: Creatures your opponents control lose hexproof and indestructible until end of turn.
+ T:Cantrip, der gegnerischen Schutz für Removal abschaltet. | Schutz-Abschalter Cantrip | 2 Mana | neutral | allein ok | Gegner-Kreaturen verlieren Schutz
+
+chulane | Surge of Salvation | H=70
+ O:You and permanents you control gain hexproof until end of turn. Prevent all damage that black and/or red sources would deal to creatures you control this turn.
+ T:Ein Weiß gibt dir und deinen Permanents Hexproof und verhindert Schwarz-/Rot-Schaden an Kreaturen. | Hexproof für alles Eigene | Nur ein Weiß | Schützt Board und Chulane | Braucht gegnerische Interaktion | Du und eigene Permanents erhalten Hexproof.
+
+chulane | Flawless Maneuver | H=75
+ O:If you control a commander, you may cast this spell without paying its mana cost.
+Creatures you control gain indestructible until end of turn.
+ T:Mit Commander gratis, Team erhält Indestructible für den Zug. Starker Wipe-/Combat-Schutz. | Team-Indestructible gratis | 0 mit Commander | schützt Chulane+Board | stark reaktiv | Gratis mit Commander
+
+chulane | Spectacular Spider-Man | H=75
+ O:Flash
+{1}: Spectacular Spider-Man gains flying until end of turn.
+{1}, Sacrifice Spectacular Spider-Man: Creatures you control gain hexproof and indestructible until end of turn.
+ T:Zwei Mana 3/2 Flash, Opfer für ein Mana gibt Team Hexproof und Indestructible. Starker reaktiver Schutz. | Team-Hexproof+Indestructible | 2 Mana Flash, Opfer 1 | schützt Chulane+Board | starker Körper | Opfer schützt Team
+
+chulane | Taniwha | H=45
+ O:Trample
+Phasing (This phases in or out before you untap during each of your untap steps. While it's phased out, it's treated as though it doesn't exist.)
+At the beginning of your upkeep, all lands you control phase out. (They phase in before you untap during your next untap step.)
+ T:7/7 Trample für fünf Mana, aber alle eigenen Länder phasen im Upkeep aus. Großer Körper gegen den eigenen Landplan. | 7/7 Trample. | Fünf Mana, aber Länder zeitweise weg. | Länder fehlen für Landfall/Casts im Wechselzug. | Körper trägt, Nachteil bleibt. | Eigene Länder phasen aus. | Trample.
+
+chulane | Saryth, the Viper's Fang | H=70
+ O:Other tapped creatures you control have deathtouch.
+Other untapped creatures you control have hexproof.
+{1}, {T}: Untap another target creature or land you control.
+ T:Untappte eigene Kreaturen haben Hexproof, getappte Deathtouch, plus Untap-Aktivierung. Starker Board-Schutz für vier Mana. | Team-Hexproof/Deathtouch plus Untap. | Vier Mana, doppelt Grün. | Schützt Chulane und Board; Untap für Mana/Kreatur. | Schutz wirkt allein. | Untappte Kreaturen Hexproof. | Kreatur/Land entappen.
+
+chulane | Tyvar, the Pummeler | H=60
+ O:Tap another untapped creature you control: Tyvar gains indestructible until end of turn. Tap it.
+{3}{G}{G}: Creatures you control get +X/+X until end of turn, where X is the greatest power among creatures you control.
+ T:Indestructible per Tap und teurer Team-Pump nach größter Stärke. | stark | fair-teuer | kleiner Fit | normal | Team +X/+X
+
+chulane | Mondrak, Glory Dominus | H=65
+ O:If one or more tokens would be created under your control, twice that many of those tokens are created instead.
+{1}{W/P}{W/P}, Sacrifice two other artifacts and/or creatures: Put an indestructible counter on Mondrak. ({W/P} can be paid with either {W} or 2 life.)
+ T:Verdoppelt alle Token und kann Indestructible-Marke erhalten. | stark | fair | kleiner Fit | solide | Token verdoppeln
+
+chulane | Essence of Antiquity | H=50
+ O:Disguise {2}{W} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
+When this creature is turned face up, creatures you control gain hexproof until end of turn. Untap them.
+ T:Disguise-Flip gibt Team-Hexproof und enttappt. Teuer und als 1/10 sonst fast nur Blocker. | Rolle protection_recovery. | Teuer oder Zusatzkosten. | Kleiner Zusatzfit. | Ohne Commander normal. | Disguise-Flip gibt Team-Hexproof und enttappt.
+
+chulane | Everybody Lives! | H=75
+ O:All creatures gain hexproof and indestructible until end of turn. Players gain hexproof until end of turn. Players can't lose life this turn and players can't lose the game or win the game this turn.
+ T:Zwei Mana Team-Hexproof und Indestructible, Spieler-Hexproof und kein Verlieren. Premium-Schutz in grosser Runde. | Rolle protection_recovery. | Sehr günstig. | Kleiner Zusatzfit. | Ohne Commander tragfähig. | Zwei Mana Team-Hexproof und Indestructible, Spieler-Hexproof und kein Verlieren.
+
+chulane | Paladin Danse, Steel Maverick | H=60
+ O:Vigilance, lifelink
+Exile Paladin Danse: Each creature you control that's an artifact or Human gains indestructible until end of turn.
+ T:3/3 Vigilance Lifelink, opfert sich für Unzerstörbarkeit von Artefakt- und Mensch-Kreaturen. Chulane ist Mensch. | Team-Unzerstörbar | 3 Mana | schützt Chulane | solide | Unzerstörbarkeit
+
+chulane | Asceticism | H=70
+ O:Creatures you control have hexproof.
+{1}{G}: Regenerate target creature. (The next time it would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)
+ T:Team-Hexproof plus Regenerate-Option schützt Chulane und Board. Fünf Mana und selbst Verzauberung. | Team-Hexproof | 5 Mana | schützt Chulane | stark | Team-Hexproof
+
+chulane | Melira, the Living Cure | H=60
+ O:If you would get one or more poison counters, instead you get one poison counter and you can't get additional poison counters this turn.
+Exile Melira: Choose another target creature or artifact. When it's put into a graveyard this turn, return that card to the battlefield under its owner's control.
+ T:3/3 für 2 Mana, begrenzt Poison und opfert sich zum Retten von Kreatur/Artefakt. Effizienter Body mit Schutzoption. | Poison-Cap plus Save | 2 Mana 3/3 | Kreatur-Cast, Schutz | allein solide | Exiliert sich als Schutzkosten.
+
+chulane | Clever Concealment | H=70
+ O:Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Any number of target nonland permanents you control phase out. (Treat them and anything attached to them as though they don't exist until your next turn.)
+ T:Convoke-Phase-Out für beliebig viele eigene Nonlands. Schützt Board und Commander vor fast allem. | Massen-Phase-Out | 4 Mana, Convoke | schützt Chulane/Board | stark allein | Ziele phasen aus.
+
+chulane | Unbreakable Formation | H=60
+ O:Creatures you control gain indestructible until end of turn.
+Addendum — If you cast this spell during your main phase, put a +1/+1 counter on each of those creatures and they gain vigilance until end of turn.
+ T:Team-Indestructible als Instant schützt vor Wrath und Kampf; Addendum verstärkt zusätzlich. Braucht ein Board. | Team-Schutz plus Addendum | 3 Mana Instant | Kreaturenboard profitiert | Boardabhängig | Team wird unzerstörbar.
+
+chulane | Earthshape | H=55
+ O:Earthbend 3. Then each creature you control with power less than or equal to that land's power gains hexproof and indestructible until end of turn. You gain hexproof until end of turn.
+ T:Earthbend 3 plus Hexproof/Indestructible für kleinere Kreaturen und dich als Instant. Schutz hängt von Land-Power ab. | Earthbend plus Team-Schutz | 3 Mana Instant | Land-Kreatur | Power-Bedingung | Schutz für kleinere Kreaturen.
+
+chulane | Your Temple Is Under Attack | H=60
+ O:Choose one —
+• Pray for Protection — Creatures you control gain indestructible until end of turn.
+• Strike a Deal — You and target opponent each draw two cards.
+ T:Team-Indestructible schützt das Board, alternativ ziehen man und ein Gegner je zwei. Der Gegner-Draw macht den zweiten Modus am großen Tisch schwächer. | Team-Schutz oder Draw | 3 Mana Instant | schützt Chulane-Board | beide Modi nutzbar | Kreaturen werden unzerstörbar.
+
+chulane | Sephara, Sky's Blade | H=55
+ O:You may pay {W} and tap four untapped creatures you control with flying rather than pay this spell's mana cost.
+Flying, lifelink
+Other creatures you control with flying have indestructible. (Damage and effects that say "destroy" don't destroy them.)
+ T:7/7 Flieger mit Lifelink, der andere Flieger unzerstörbar macht. Alternativkosten brauchen vier Flieger. | Schutz plus große Drohung | 7 oder W plus vier Flieger | Creature-Cast-Trigger | allein stark, teuer | Flieger werden unzerstörbar.
+
+chulane | Summon: Knights of Round | H=60
+ O:(As this Saga enters and after your draw step, add a lore counter. Sacrifice after V.)
+I, II, III, IV — Create three 2/2 white Knight creature tokens.
+V — Ultimate End — Other creatures you control get +2/+2 until end of turn. Put an indestructible counter on each of them.
+Indestructible
+ T:Saga-Kreatur: vier Runden je drei Knight-Token, dann Team-Pump mit Indestructible-Marken. Acht Mana und langsamer Aufbau. | Zwölf Token plus Finale | 8 Mana | Creature-Cast-Trigger | indestructibler Körper | Erzeugt drei Knight-Token.
+
+chulane | Bedrock Tortoise | H=60
+ O:During your turn, creatures you control have hexproof.
+Each creature you control with toughness greater than its power assigns combat damage equal to its toughness rather than its power.
+ T:Im eigenen Zug haben alle eigenen Kreaturen Hexproof, Schaden nach Widerstandskraft. Schützt den Angriff und macht Defender zu Angreifern. | Team-Schutz plus Schadenregel | 4 Mana | Creature-Cast-Trigger | 0/6 Körper | Team-Hexproof im eigenen Zug.
+
+chulane | Selfless Spirit | H=70
+ O:Flying
+Sacrifice this creature: Creatures you control gain indestructible until end of turn.
+ T:2/1-Flieger, opfern gibt allen eigenen Kreaturen Indestructible. Billiger Wipe-Schutz mit Körper und Cast-Trigger. | Wipe-Schutz | 2 Mana | schützt Board | einmalig | Indestructible für alle
+
+chulane | Stonehoof Chieftain | H=65
+ O:Trample, indestructible
+Whenever another creature you control attacks, it gains trample and indestructible until end of turn.
+ T:8/8 unzerstörbar, Angreifer erhalten Trample und unzerstörbar. Sehr teuer. | Team unzerstörbar im Angriff | 8 Mana | breites Board finisht | teuer | Angreifer geschützt
+
+chulane | Stalwart Pathlighter | H=60
+ O:Vigilance
+Coven — At the beginning of combat on your turn, if you control three or more creatures with different powers, creatures you control gain indestructible until end of turn.
+ T:3/1 Vigilance, mit Coven Team unzerstörbar im eigenen Kampf. Guter Angriffsschutz. | Team unzerstörbar | 3 Mana | breites Board schützen | covenabhängig | Team unzerstörbar
+
+chulane | Gideon, Martial Paragon | H=60
+ O:+2: Untap all creatures you control. Those creatures get +1/+1 until end of turn.
+0: Until end of turn, Gideon becomes a 5/5 Human Soldier creature with indestructible that's still a planeswalker. Prevent all damage that would be dealt to him this turn.
+−10: Creatures you control get +2/+2 until end of turn. Tap all creatures your opponents control.
+ T:Enttappt und pumpt Team, wird 5/5 unzerstörbar. Solider Walker, Ultimatum selten. | Team-Enttappen/Pump | 5 Mana | breites Board | gut | Team enttappen
+
+chulane | Finest Hour | H=55
+ O:Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)
+Whenever a creature you control attacks alone, if it's the first combat phase of the turn, untap that creature. After this phase, there is an additional combat phase.
+ T:Exalted plus Zusatzkampf für allein angreifende Kreatur. Konfligiert mit breitem Board. | Zusatzkampf allein | 5 Mana | gegen breites Board | gut allein | Zusätzliche Kampfphase
+
+chulane | Elspeth, Knight-Errant | H=65
+ O:+1: Create a 1/1 white Soldier creature token.
++1: Target creature gets +3/+3 and gains flying until end of turn.
+−8: You get an emblem with "Artifacts, creatures, enchantments, and lands you control have indestructible."
+ T:Planeswalker erzeugt Soldier-Token oder gibt +3/+3 und Flying, Ultimative macht alles unzerstörbar. Solider Wert ohne Planbezug. | Token oder Pump, starke Ultimative | Vier Mana WW | Kein Kreaturen-Cast | Auch ohne Commander stark | Ultimative gibt Unzerstörbarkeit.
+
+chulane | Make a Stand | H=60
+ O:Creatures you control get +1/+0 and gain indestructible until end of turn. (Damage and effects that say "destroy" don't destroy them.)
+ T:Eigenes Team +1/+0 und unzerstörbar für drei Mana. Schützt vor Wrath und Kampf, aber nicht vor Exile. | Team-Unzerstörbarkeit | Drei Mana Instant | Schützt breites Board | Fast immer Board vorhanden | Team unzerstörbar bis Zugende.
+
+chulane | Guardian of Faith | H=65
+ O:Flash
+Vigilance
+When this creature enters, any number of other target creatures you control phase out. (Treat them and anything attached to them as though they don't exist until their controller's next turn.)
+ T:Flash-3/2 Vigilance, die eigene Kreaturen ausphasen lässt. Schützt Board vor Wrath und Removal reaktiv. | Board ausphasen, Flash | Drei Mana WW | Kreaturen-Cast plus Board-Schutz | Reaktiver Schutz allein stark | Eigene Kreaturen phasen aus.
+
+chulane | Join Shields | H=60
+ O:Untap all creatures you control. They gain hexproof and indestructible until end of turn. (They can't be the targets of spells or abilities your opponents control. Damage and effects that say "destroy" don't destroy them.)
+ T:Untap plus Hexproof/Indestructible fürs ganze Team rettet vor Wipe und Combat. | Team-Schutz | 5 Mana | breites Board | stark | alle eigenen Kreaturen
+
+chulane | Terra Eternal | H=45
+ O:All lands have indestructible.
+ T:Alle Länder indestructible, auch gegnerische. Schützt vor Landdestruction, sonst wenig. | Land-Schutz | 3 Mana | Land-Plan | eng | symmetrisch
+
+chulane | Plaxmanta | H=60
+ O:Flash
+When this creature enters, creatures you control gain shroud until end of turn. (They can't be the targets of spells or abilities.)
+When this creature enters, sacrifice it unless {G} was spent to cast it.
+ T:Flash-Kreatur gibt Team Shroud; ohne grünes Mana opfert sie sich. Billiger Schutz mit Body. | Team-Shroud | 2 Mana Flash | Kreatur+Schutz | solide | ETB, Shroud
+
+chulane | Archetype of Endurance | H=60
+ O:Creatures you control have hexproof.
+Creatures your opponents control lose hexproof and can't have or gain hexproof.
+ T:Team-Hexproof und Gegner verlieren Hexproof, 6/5. 8 Mana sind sehr viel. | Team-Hexproof | 8 Mana | breites Board | starker Schutz | statisch
+
+chulane | Dauntless Escort | H=65
+ O:Sacrifice this creature: Creatures you control gain indestructible until end of turn.
+ T:3/3, opfert sich für Team-Indestructible. Billiger Wipe-Schutz mit Body. | Team-Indestructible | 3 Mana | breites Board | stark | Opfer nötig
+
+chulane | Endurance Bobblehead | H=55
+ O:{T}: Add one mana of any color.
+{3}, {T}: Up to X target creatures you control get +1/+0 and gain indestructible until end of turn, where X is the number of Bobbleheads you control as you activate this ability. Activate only as a sorcery.
+ T:3-Mana-Rock beliebiger Farbe, später Team-Indestructible als Sorcery. Solider Rock mit teurem Schutz-Sink. | Mana beliebiger Farbe plus Schutz | 3 Mana Rock, Aktivierung 3 | Ramp Richtung Chulane | als Rock ok | Mana beliebiger Farbe.
+
+chulane | Seraph of the Suns | H=45
+ O:Flying
+Indestructible (Damage and effects that say "destroy" don't destroy this creature. If its toughness is 0 or less, it still dies.)
+ T:4/4 Flying Indestructible für 7 Mana ohne weiteren Effekt. Zäh, aber stark überteuert. | Indestructible Flieger | 7 Mana | Creature-Cast | allein Druck, langsam | Unzerstörbar.
+
+chulane | Scuttling Sentinel | H=60
+ O:Flash
+Vigilance
+When this creature enters, put a +1/+1 counter on another target creature you control. Until end of turn, that creature becomes a blue Crab in addition to its other types and gains hexproof. (It can't be the target of spells or abilities your opponents control.)
+ T:3/2 Flash Vigilance für 3, Counter und Hexproof für eigene Kreatur bis Zugende. Körper plus Schutztrick. | Flash-Körper plus Hexproof | 3 Mana hybrid | Creature-Cast plus Schutz | allein ok | Kreatur bekommt Hexproof.
+
+chulane | Boromir, Warden of the Tower | H=70
+ O:Vigilance
+Whenever an opponent casts a spell, if no mana was spent to cast it, counter that spell.
+Sacrifice Boromir: Creatures you control gain indestructible until end of turn. The Ring tempts you.
+ T:Countert Gratis-Sprüche und opfert sich für Indestructible des Teams. | Anti-Free plus Team-Schutz | 3 Mana 3/3 Vigilance | schützt Board/Chulane | stark auch allein | Opfer gibt Team Indestructible.
+
+chulane | Resolute Watchdog | H=60
+ O:Defender
+{1}, Sacrifice this creature: Target creature you control gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+ T:Ein-Mana-Defender opfert sich für Indestructible einer eigenen Kreatur. | Indestructible per Opfer | 1 Mana 1/3 Defender | schützt Chulane, billiger Cast | Schutz auch allein | Gibt Indestructible.
+
+chulane | Simic Charm | H=60
+ O:Choose one —
+• Target creature gets +3/+3 until end of turn.
+• Permanents you control gain hexproof until end of turn.
+• Return target creature to its owner's hand.
+ T:Zwei Mana für Pump, Hexproof für alle eigenen Permanents oder Bounce; sehr flexibel. | Drei Modi | 2 Mana Instant | schützt Board | jeder Modus klein | Drei Modi.
+
+chulane | Heroic Intervention | H=75
+ O:Permanents you control gain hexproof and indestructible until end of turn.
+ T:Hexproof und unzerstörbar für alle eigenen Permanents für zwei. Rettet Board und Chulane. | Massen-Schutz | 2 Instant | schützt Engine | eigenständig | Board-Schutz
+
+chulane | Contractual Safeguard | H=55
+ O:Addendum — If you cast this spell during your main phase, put a shield counter on a creature you control. (If it would be dealt damage or destroyed, remove a shield counter from it instead.)
+Choose a kind of counter on a creature you control. Put a counter of that kind on each other creature you control.
+ T:Kopiert eine Counter-Art auf alle anderen Kreaturen, Shield in Main Phase. Braucht Counter-Board. | Counter-Verteilung | 3 Instant | Board belohnt | counterabhängig | Counter kopieren
+
+chulane | Grand Crescendo | H=60
+ O:Create X 1/1 green and white Citizen creature tokens. Creatures you control gain indestructible until end of turn.
+ T:X Token plus Indestructible fürs Team als Instant, Angriff oder Schutz. Braucht viel Mana für große Wirkung. | X Token Indestructible | X plus WW | Team-Plan | Mana-hungrig | Team erhält Indestructible.
+
+chulane | Rootborn Defenses | H=60
+ O:Populate. Creatures you control gain indestructible until end of turn. (To populate, create a token that's a copy of a creature token you control.)
+ T:Team-Unzerstoerbarkeit plus Populate fuer 3 Mana. Populate braucht ein Kreaturen-Token, Schutz allein ist fair. | Team-Schutz plus Populate | 3 Mana | schuetzt Board | Token fuer Populate noetig | Team unzerstoerbar bis Zugende
+
+chulane | Hexdrinker | H=65
+ O:Level up {1} ({1}: Put a level counter on this. Level up only as a sorcery.)
+LEVEL 3-7
+4/4
+Protection from instants
+LEVEL 8+
+6/6
+Protection from everything
+ T:Ein-Mana 2/1 mit Level-up-Mana-Sink bis Protection from everything. Wächst mit freiem Mana. | skalierender Schutz-Körper | ein Mana plus Level-Kosten | billiger Cast-Trigger und Sink | allein früh relevant | skalierender Schutz-Körper
+
+chulane | Teferi's Protection | H=85
+ O:Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)
+Exile Teferi's Protection.
+ T:Phase-out aller eigenen Permanents, Life unveränderbar, Protection from everything bis nächster Zug. Rettet Board vor Wipes. | Board-Phase-out und Schutz | drei Mana Instant | rettet Chulane und Board | allein stark | Board-Phase-out und Schutz
+
+chulane | Frontline Medic | H=60
+ O:Battalion — Whenever this creature and at least two other creatures attack, creatures you control gain indestructible until end of turn.
+Sacrifice this creature: Counter target spell with {X} in its mana cost unless its controller pays {3}.
+ T:Battalion gibt Team Indestructible, Sac countert X-Spell gegen Tax drei. Flexibler Schutz-Körper. | Team-Indestructible, X-Counter | drei Mana 3/3 | Cast-Trigger und Schutz | allein solide | Team-Indestructible, X-Counter
+
+chulane | Dawnglade Regent | H=60
+ O:When this creature enters, you become the monarch.
+As long as you're the monarch, permanents you control have hexproof.
+ T:8/8 Monarch gibt allen eigenen Permanents Hexproof, Monarch umkämpft. | protection_recovery | {5}{G}{G} | Fit: 0 | ohne Chulane s. Grund | Hexproof als Monarch
+
+chulane | Ultimate Magic: Holy | H=60
+ O:Permanents you control gain indestructible until end of turn. If this spell was cast from exile, prevent all damage that would be dealt to you this turn.
+Foretell {2}{W} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)
+ T:Alle eigenen Permanents einen Zug unzerstörbar, aus Exil zusätzlich Schadensprävention. Starker Wipe-Schutz. | Team-Schutz | {2}{W} fair, Foretell | generisch | gegen Wipes stark | Permanents unzerstörbar bis Zugende.
+
+chulane | Moogles' Valor | H=60
+ O:For each creature you control, create a 1/2 white Moogle creature token with lifelink. Then creatures you control gain indestructible until end of turn.
+ T:Token je eigener Kreatur plus Team-Unzerstörbarkeit. Board-Verdopplung und Wipe-Schutz für fünf Mana. | Token plus Team-Schutz | {3}{W}{W} teuer | Kreaturenboard-Fit | boardabhängig | Moogle je Kreatur erzeugen.
+
+chulane | Glaring Spotlight | H=55
+ O:Creatures your opponents control with hexproof can be the targets of spells and abilities you control as though they didn't have hexproof.
+{3}, Sacrifice this artifact: Creatures you control gain hexproof until end of turn and can't be blocked this turn.
+ T:Ein Mana, später für drei opfern: Team Hexproof und unblockbar. Anti-Hexproof-Teil ist nischig. | Team-Hexproof plus unblockbar | billig, Aktivierung drei | generisch | einmalig | Team hexproof und unblockbar
+
+chulane | Shalai, Voice of Plenty | H=75
+ O:Flying
+You, planeswalkers you control, and other creatures you control have hexproof.
+{4}{G}{G}: Put a +1/+1 counter on each creature you control.
+ T:Hexproof für dich, Planeswalker und andere Kreaturen, Counter-Sink für Team. Schützt Chulane und Board. | Team-Hexproof | vier Mana | schützt Commander/Board | 3/4 Flying | Andere Kreaturen hexproof
+
+chulane | Selfless Safewright | H=55
+ O:Flash
+Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+When this creature enters, choose a creature type. Other permanents you control of that type gain hexproof and indestructible until end of turn.
+ T:Flash-Convoke-Kreatur gibt eigenem Typ Hexproof und Indestructible für den Zug. | Team-Schutz für einen Typ. | Fünf Mana, Convoke senkt Kosten. | Schutz für Chulane/Board, Cast triggert. | Typabhängig, sonst 4/2 Flash. | Hexproof und Indestructible für den Zug.
+
+chulane | Spectacular Pileup | H=60
+ O:All creatures and Vehicles lose indestructible until end of turn, then destroy all creatures and Vehicles.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+ T:Fünf-Mana-Wipe entfernt Indestructible und zerstört alle Kreaturen/Vehicles, Cycling als Ausweg. | Massenremoval gegen Indestructible. | Teuer, Sorcery. | Trifft auch eigenes Board. | Cycling verhindert tote Karte. | Zerstört alle Kreaturen/Vehicles.
+
+chulane | Family Reunion | H=55
+ O:Choose one —
+• Creatures you control get +1/+1 until end of turn.
+• Creatures you control gain hexproof until end of turn. (They can't be the targets of spells or abilities your opponents control.)
+ T:Wahlweise Team +1/+1 oder Hexproof für zwei; flexibler Schutz, kein Kartenvorteil. | Pump/Hexproof Team | 2 Mana instant | generisch | Board nötig | Team Hexproof Option.
+
+chulane | Linvala, Shield of Sea Gate | H=65
+ O:Flying
+At the beginning of combat on your turn, if you have a full party, choose target nonland permanent an opponent controls. Until your next turn, it can't attack or block, and its activated abilities can't be activated.
+Sacrifice Linvala: Choose hexproof or indestructible. Creatures you control gain that ability until end of turn.
+ T:Fliegender 3/3er, der das Team per Opfer vor gezieltem Removal oder Wrath schuetzt. Die Party-Faehigkeit ist ohne Party-Aufbau meist leer. | Team-Schutz auf Abruf | 3 Mana fair | Kreatur-Cast plus Schutz fuer Chulane | auch ohne Party nutzbar | Opfer gibt Hexproof oder Unzerstoerbarkeit.
+
+chulane | Siren Stormtamer | H=70
+ O:Flying
+{U}, Sacrifice this creature: Counter target spell or ability that targets you or a creature you control.
+ T:Ein-Mana-Flieger, der für ein Blau geopfert einen Spruch oder Effekt auf dich oder deine Kreatur countert. Günstiger Commander-Schutz. | Countert gezielte Sprüche/Effekte. | Ein Mana plus Aktivierung, sehr günstig. | Kreatur, schützt Chulane direkt. | Auch allein als Schutz brauchbar. | Countert nur gezielte Sprüche/Effekte.
+
+chulane | Spare from Evil | H=60
+ O:Creatures you control gain protection from non-Human creatures until end of turn.
+ T:Team erhält Schutz vor Nicht-Mensch-Kreaturen. Starker Angriffs- und Verteidigungs-Trick gegen Kreaturen, nicht gegen Removal-Sprüche. | Schutz vor Nicht-Mensch-Kreaturen fürs Team. | Zwei Mana Instant. | Großes Kreaturenboard profitiert. | Ohne Board leer. | Schutz nur vor Nicht-Mensch-Kreaturen.
+
+chulane | Shifting Ceratops | H=55
+ O:This spell can't be countered.
+Protection from blue (This creature can't be blocked, targeted, dealt damage, enchanted, or equipped by anything blue.)
+{G}: This creature gains your choice of reach, trample, or haste until end of turn.
+ T:5/4 uncounterbar mit Schutz vor Blau und flexiblen Keywords für ein Grün. Bleibt ein reiner Beater ohne Kartenvorteil. | resilienter Beater | 4 Mana | Kreatur-Cast | allein solide | Schutz vor Blau | nicht counterbar
+
+chulane | Thrun, Breaker of Silence | H=60
+ O:This spell can't be countered.
+Trample
+Thrun can't be the target of nongreen spells your opponents control or abilities from nongreen sources your opponents control.
+During your turn, Thrun has indestructible.
+ T:5/5 Trample, fast nicht zielbar und im eigenen Zug indestructible. Reiner, aber resilienter Beater für fünf Mana. | resilienter 5/5-Beater | 5 Mana | Kreatur-Cast | allein stark | indestructible im eigenen Zug | Trample
+
+chulane | True-Name Nemesis | H=55
+ O:As this creature enters, choose a player.
+This creature has protection from the chosen player.
+ T:3/1 mit Schutz vor einem gewählten Spieler ist schwer zu blocken oder zu entfernen. Am grossen Tisch schützt das nur vor einem von vielen. | Schutz vor einem Spieler | 3 Mana | Kreatur-Cast | allein ok | Schutz vor gewähltem Spieler
+
+chulane | Eldrazi Monument | H=70
+ O:Creatures you control get +1/+1 and have flying and indestructible.
+At the beginning of your upkeep, sacrifice a creature. If you can't, sacrifice this artifact.
+ T:Team +1/+1, Flying und Indestructible für fünf Mana, dafür jede Runde eine Kreatur opfern. Mit Token-Futter ein Finisher. | Team Flying Indestructible | 5 Mana plus Sac/Runde | Token-Futter | eigenständig stark | Team-Pump Flying Indestructible | opfert Kreatur je Upkeep
+
+chulane | Dawn's Truce | H=70
+ O:Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)
+You and permanents you control gain hexproof until end of turn. If the gift was promised, permanents you control also gain indestructible until end of turn.
+ T:Hexproof für dich und deine Permanents für zwei Mana, mit Gift-Karte zusätzlich Indestructible. Starker Board-Schutz. | Team-Hexproof, opt. Indestructible | 2 Mana Instant | schützt Chulane und Board | generisch gut | Hexproof für dich und Permanents | Indestructible bei Gift
+
+chulane | Dragonlord Ojutai | H=65
+ O:Flying
+Dragonlord Ojutai has hexproof as long as it's untapped.
+Whenever Dragonlord Ojutai deals combat damage to a player, look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.
+ T:5/4 Flying mit Hexproof solange ungetappt, Kampfschaden gibt Dig drei mit Karte auf Hand. Fünf Mana. | Flieger-Dig bei Schaden | 5 Mana 5/4 | Kreatur-Cast | allein stark | Hexproof solange ungetappt | Dig 3 bei Kampfschaden
+
+chulane | Kamahl, Heart of Krosa | H=60
+ O:At the beginning of combat on your turn, creatures you control get +3/+3 and gain trample until end of turn.
+{1}{G}: Until end of turn, target land you control becomes a 1/1 Elemental creature with vigilance, indestructible, and haste. It's still a land.
+Partner (You can have two commanders if both have partner.)
+ T:Für acht Mana pumpt er jede Runde das ganze Team und belebt Länder unzerstörbar. Teuer, aber in grossen Runden ein echter Finisher. | Team +3/+3 Trample | 8 Mana GG | Kreatur plus Länder | auch ohne Chulane stark | Combat-Pump für alle eigenen Kreaturen
+
+chulane | Duty Beyond Death | H=70
+ O:As an additional cost to cast this spell, sacrifice a creature.
+Creatures you control gain indestructible until end of turn. Put a +1/+1 counter on each creature you control. (Damage and effects that say "destroy" don't destroy those creatures.)
+ T:Opfert eine Kreatur, Team wird unzerstörbar und bekommt Counter für zwei Mana. Starker Wipe-Schutz fürs breite Board. | Team-Indestructible plus Counter | 2 Mana plus Opfer | breites Board | Opferkosten | Team unzerstörbar
+
+chulane | Nylea, God of the Hunt | H=65
+ O:Indestructible
+As long as your devotion to green is less than five, Nylea isn't a creature. (Each {G} in the mana costs of permanents you control counts toward your devotion to green.)
+Other creatures you control have trample.
+{3}{G}: Target creature gets +2/+2 until end of turn.
+ T:Vier Mana unzerstörbar, Team-Trampeln und Pump-Fähigkeit; ohne Devotion fünf keine Kreatur. Breiter Kampfbonus für ein Kreaturenboard. | Team-Trampeln plus Pump. | 4 Mana. | Breites Board profitiert. | Trampeln wirkt auch ohne Commander. | Andere eigene Kreaturen trampeln. | Ohne Devotion 5 keine Kreatur.
+
+chulane | Avacyn, Angel of Hope | H=70
+ O:Flying, vigilance, indestructible
+Other permanents you control have indestructible.
+ T:Acht Mana mit dreifach Weiß: 8/8 Fliegend Wachsamkeit Unzerstörbar, andere eigene Permanents unzerstörbar. Später Board-Schutz und Bedroher. | Team-Unzerstörbarkeit plus 8/8. | 8 Mana, {W}{W}{W}. | Schützt das ganze Board. | Auch allein Abschlusskörper. | Andere eigene Permanents unzerstörbar. | Fliegend, Wachsamkeit, unzerstörbar.
+
+=== EMPOWER/AIR/EARTH all
+tam | Inspired Tethermage | H=55
+ O:Whenever you put one or more loyalty counters on a planeswalker, put a +1/+1 counter on this creature.
+{6}: Empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Wächst bei Loyalty-Marken und kann für sechs Mana einen Jace-Token-Walker erzeugen bzw. stärken. Teure Aktivierung, aber direkte Tam-Synergie. | Jace-Token/Loyalty-Wachstum | Empower 6 Mana | Proliferate triggert | schmal | Empower Jace 2
+
+tam | Avatar's Wrath | H=75
+ O:Choose up to one target creature, then airbend all other creatures. (Exile them. While each one is exiled, its owner may cast it for {2} rather than its mana cost.)
+Until your next turn, your opponents can't cast spells from anywhere other than their hands.
+Exile Avatar's Wrath.
+ T:Airbendet alle Kreaturen außer einer gewählten und sperrt gegnerische Nicht-Hand-Spells bis zum nächsten Zug. Räumt Angreifer weg, Walker bleiben. | Kreaturen-Reset | 4 Mana WW | schützt Walker | stark | airbendet übrige Kreaturen
+
+tam | Sanctum Lurker | H=70
+ O:When this creature enters, empower Jace 1.
+Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty.
+Planeswalkers you control have "[+2]: This planeswalker deals 1 damage to each opponent and you gain 1 life."
+ T:Walker sterben nicht an null Loyalty, erhalten +2-Drain-Fähigkeit und Jace wird gestärkt. Direkte Kernsynergie für Tam-Decks. | 0-Loyalty-Schutz plus +2 | 3 Mana | Kernsynergie | walkerabhängig | Walker überleben 0 Loyalty
+
+tam | Overwrite the Multiverse | H=75
+ O:Exile all creatures. Empower Jace X, where X is the number of creatures exiled this way. (Put that many loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Exiliert alle Kreaturen und stärkt oder erzeugt einen Jace-Walker um deren Anzahl. Walker überleben, sechs Mana Sorcery. | Kreaturen-Exile plus Jace | 6 Mana | Jace-Typ/Loyalty | boardabhängig | Exile plus Empower Jace
+
+tam | Rewrite Regrets | H=75
+ O:Return target creature or planeswalker card with mana value 6 or less from your graveyard to the battlefield.
+Empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Holt Kreatur oder Walker bis Mana-Wert sechs aus dem Friedhof zurück und stärkt Jace. Vier Mana für direkte Walker-Recovery. | Reanimation bis MV6 plus Jace | 4 Mana | Walker-Recovery/Jace | friedhofsabhängig | Kreatur/Walker zurück
+
+tam | Plan for All Outcomes | H=70
+ O:When this enchantment enters, the owner of up to one other target nonland permanent puts it on their choice of the top or bottom of their library.
+Whenever you cast your first noncreature spell each turn, empower Jace 1. (Put a loyalty counter on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Bounce bei ETB und Jace-Token mit Loyalty durch Nichtkreatur-Sprüche. | Jace-Token-Engine | 4 Mana | Jace-Typ für Tam | solide | erster Nichtkreatur-Spruch je Zug
+
+tam | Way of the Mentor | H=65
+ O:When Way of the Mentor enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Whenever you gain life, put a loyalty counter on each planeswalker you control.
+ T:Erzeugt einen Jace-Walker-Token mit fünf Loyalität und verteilt bei Lebensgewinn Loyalität an alle Walker. Starker Planbeitrag für drei Mana. | Jace-Token plus Loyalität für alle | 3 Mana günstig | neuer Walker-Typ für Tam-X, Loyalität | Lifegain-Teil bedingt | Lebensgewinn gibt allen Walkern Loyalität
+
+tam | Hexhaven Battalion | H=55
+ O:Create three 2/2 colorless Wizard Soldier creature tokens named Cadet. Empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+ T:Drei 2/2-Token plus Jace-Token mit zwei Loyalität, notfalls per Landcycling ein Basic. Sechs Mana sind teuer. | drei Token, Jace-Token | 6 Mana, Landcycling-Option | neuer Walker-Typ für Tam-X | allein teuer | erzeugt oder verstärkt Jace-Token
+
+tam | Way of the Warlord | H=65
+ O:When Way of the Warlord enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Planeswalkers you control have "[−4]: This planeswalker deals 2 damage to up to one target creature or planeswalker and 2 damage to target player."
+ T:Erzeugt Jace-Token mit fünf Loyalität und gibt allen Walkern eine -4-Schadensfähigkeit. Starker Planbeitrag für drei Mana. | Jace-Token, -4 für alle Walker | 3 Mana günstig | neuer Walker-Typ, neue Fähigkeit für alle | ohne Walker nur Token | Walker erhalten -4-Schadensfähigkeit
+
+tam | Way of the Deathbringer | H=65
+ O:When Way of the Deathbringer enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Planeswalkers you control have "[−2]: You may sacrifice a creature. If you do, create a 4/4 green Beast creature token with trample."
+ T:Erzeugt oder verstärkt einen Jace-Token und gibt allen Walkern einen Beast-Modus. Neuer Walker-Typ für Tam. | Jace-Token plus Modus | 3 Mana | Walker-Typ plus Fähigkeit | allein ok | Walker bekommen Fähigkeit
+
+tam | Protege's Awakening | H=55
+ O:Empower Jace 6. (Put six loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Draw a card.
+ T:Erzeugt oder verstärkt Jace-Token um sechs Loyalty und zieht eine Karte. Sorcery für vier Mana. | Jace plus Draw | 4 Mana Sorcery | Walker-Typ Loyalty | allein ok | Karte gezogen
+
+tam | Way of the Healer | H=65
+ O:When Way of the Healer enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Planeswalkers you control have "[−2]: Create a 2/2 colorless Wizard Soldier creature token named Cadet. Surveil 1."
+ T:Erzeugt Jace-Walker-Token mit fünf Loyalty und gibt allen Walkern eine -2 für Token plus Surveil. Vier Mana. | Jace-Token, Zusatzfähigkeit | 4 Mana | Walker-Synergie direkt | allein Token-Walker | Alle eigenen Walker erhalten Fähigkeit.
+
+tam | Fatehold Charm | H=None
+ O:Choose one —
+• Draw a card. Empower Jace 2.
+• Return target spell or creature to its owner's hand.
+• Creatures you control get +1/+2 until end of turn.
+ T:Empower Jace ist auf der Karte nicht erklärt; ohne Regelklärung keine Bewertung. | Modi sichtbar, Empower unklar | Kosten sichtbar | Empower unklar | Empower unklar | Empower ohne Erinnerungstext
+
+tam | Theorist's Proxy | H=70
+ O:Flash
+When this creature enters, empower Jace 3. (Put three loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+{U}, Sacrifice this creature: The next spell you cast this turn can't be countered.
+ T:Erzeugt Jace-Token-Walker mit Loyalität und kann Sprüche uncounterbar machen. | Jace-Token plus Schutz | 2 Mana Flash | neuer Walker-Typ für Tam | allein gut | Jace-Token erzeugen
+
+tam | Theorist's Sanctum | H=45
+ O:({T}: Add {U}.)
+As this land enters, you may behold a Jace. If you don't, this land enters tapped. (To behold a Jace, choose a Jace you control or reveal a Jace card from your hand.)
+{2}{U}, {T}: Empower Jace 2.
+ T:Insel, meist getappt, mit teurer Jace-Ermächtigung. | Insel plus Fähigkeit | oft tapped, Aktivierung teuer | Jace-Typ/Loyalität | ohne Jace schwach | Untapped nur mit Jace
+
+tam | Keeper of the Quiet Hour | H=60
+ O:When this creature enters, empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:3/2, der Jace um zwei Loyalität stärkt oder erzeugt. | Körper plus Empower | 3 Mana | Jace-Typ für Tam | ohne Jace Token schwach | Zwei Loyalität auf Jace
+
+tam | Way of the Wildspeaker | H=60
+ O:When Way of the Wildspeaker enters, empower Jace 7. (Put seven loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Planeswalkers you control have "[−4]: Create a 4/4 green Beast creature token with trample."
+ T:Ermächtigt Jace stark und gibt allen Walkern eine Beast-Fähigkeit. | Empower 7 plus Fähigkeit | 5 Mana | direkte Walker-Synergie | ohne Walker schwach | Alle Walker erhalten Fähigkeit
+
+tam | Tam's Resistance | H=60
+ O:Put a +1/+1 counter on up to one target creature. It gains vigilance until end of turn.
+Empower Jace 4. (Put four loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Zwei Mana für Marke, Vigilance und vier Jace-Loyalität. | Empower 4 | 2 Mana | direkte Tam/Jace-Synergie | ohne Jace schwach | Vier Loyalität auf Jace
+
+tam | Jace's Machinations | H=60
+ O:Until end of turn, you may activate loyalty abilities of Jace planeswalkers you control on any player's turn any time you could cast an instant.
+Empower Jace 8. (Put eight loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Erlaubt Jace-Loyalität im Instant-Tempo und ermächtigt um acht. | Empower 8 plus Timing | 3 Mana Instant | direkte Jace/Tam-Synergie | ohne Jace Token | Acht Loyalität auf Jace
+
+tam | Repurposed Enforcer | H=65
+ O:Whenever this creature attacks, empower Jace X, where X is the number of creatures you control. (Put that many loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Angriff verstärkt Jace-Token um Kreaturenzahl, erzeugt ihn notfalls. | solider Körper plus Empower | 2 Mana | erzeugt Walker-Typ Jace | angriffsabhängig | Loyalität skaliert mit Kreaturenzahl.
+
+tam | Avatar of Burgeoning Echoes | H=65
+ O:Landfall — Whenever a land you control enters, empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Planeswalkers you control have "[−10]: Put a +1/+1 counter on target creature for each land you control."
+ T:Landfall verstärkt Jace-Token, Walker erhalten Counter-Minus. | solider Körper | 2 Mana | erzeugt Walker-Typ Jace | landfallabhängig | Landfall gibt Jace zwei Loyalität.
+
+tam | Academic Ascent | H=55
+ O:Target creature gets +2/+2 and gains flying until end of turn.
+Empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Pump plus Flying und Jace-Empower als Instant. | bescheidener Pump | 2 Mana | erzeugt Walker-Typ Jace | zielabhängig | Empower gibt Jace zwei Loyalität oder erzeugt ihn.
+
+tam | Way of the Mind Sculptor | H=70
+ O:When Way of the Mind Sculptor enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Whenever you activate a loyalty ability, if you removed two or more loyalty counters to activate it, draw a card.
+ T:Erzeugt Jace-Token mit viel Loyalty und belohnt teure Loyalty-Aktivierungen mit Karten. | Walker plus Draw-Engine | 5 Mana | neuer Walker-Typ, Draw | braucht Aktivierungen | Jace-Token erhält fünf Loyalty
+
+tam | Arcane Amphisbaena | H=70
+ O:Deathtouch
+When this creature enters, empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Billiger Deathtouch-Körper erzeugt zusätzlich einen Jace-Token. | Körper plus Jace | 2 Mana | neuer Walker-Typ | Jace bleibt nützlich | Jace-Token erhält zwei Loyalty
+
+tam | Mindseeker Oculus | H=70
+ O:When this creature enters, empower Jace 4. (Put four loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Körper erzeugt Jace-Token mit vier Loyalty. | Körper plus Jace | 3 Mana | neuer Walker-Typ | Jace bleibt nützlich | Jace-Token erhält vier Loyalty
+
+tam | Violent Echoes | H=65
+ O:Violent Echoes deals 6 damage to target creature or planeswalker. If excess damage was dealt to that permanent this way, empower Jace X, where X is that excess damage. (Put that many loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Sechs Schaden entfernen viel, Überschuss erzeugt Jace-Loyalty. | Removal plus Jace | 4 Mana Instant | neuer Walker-Typ | guter Removal | sechs Schaden auf Kreatur/Walker
+
+tam | Campus Crier | H=60
+ O:{1}, Exile this card from your graveyard: Empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Guter früher Körper, später Jace-Token aus dem Friedhof. | Körper plus Jace | 2 Mana 3/1 | neuer Walker-Typ | Jace erst aus Friedhof | Jace-Token erhält zwei Loyalty
+
+tam | Way of the Paradox | H=70
+ O:When Way of the Paradox enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Whenever you activate a loyalty ability, you gain 1 life. You may play an additional land this turn.
+ T:Empower Jace 5 schafft Walker-Token; Loyalitätsaktivierungen geben Leben und Extra-Land. | Empower Jace 5 schafft Walker-Token | Kosten/Tempo 65 | Walker plus Aktivierungswert | Boden ohne Tam 55 | Walker plus Aktivierungswert
+
+tam | Way of the Necromancer | H=70
+ O:When Way of the Necromancer enters, empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Whenever a creature you control dies, put a loyalty counter on each planeswalker you control.
+ T:Empower Jace 2; eigene Kreatur stirbt gibt allen Walkern Loyalität. | Empower Jace 2 | Kosten/Tempo 75 | Loyalität für alle | Boden ohne Tam 55 | Loyalität für alle
+
+tam | Way of the Cryomancer | H=70
+ O:When Way of the Cryomancer enters, empower Jace 5. (Put five loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Planeswalkers you control have "[−3]: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy."
+ T:Empower Jace 5; Walker erhalten -3 zum Kopieren von Instant/Sorcery. | Empower Jace 5 | Kosten/Tempo 60 | Walker plus Kopie | Boden ohne Tam 55 | Walker plus Kopie
+
+tam | No Admittance | H=65
+ O:No Admittance deals 3 damage to any target.
+Empower Jace 1. (Put a loyalty counter on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Bolt plus Jace-Token mit Surveil und Draw als Walker-Typ. | Bolt+Jace-Token | 2 Mana Sorcery | neuer Walker-Typ | Bolt bleibt | Jace-Typ zählt
+
+tam | Vraska's Final Mercy | H=70
+ O:Choose one —
+• You lose 2 life. Destroy target creature or planeswalker.
+• You lose 2 life. Empower Jace 6. (Put six loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Zerstört Kreatur oder Walker oder macht großen Jace-Token, je zwei Leben. | Removal oder Jace | 2 Mana, 2 Leben | Jace-Typ | Removal bleibt | sechs Loyalty-Marken
+
+tam | Way of the Pyromancer | H=75
+ O:When Way of the Pyromancer enters, empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Planeswalkers you control have "[+1]: Add {R}."
+ T:Macht Jace-Token und gibt allen Walkern Plus für rotes Mana. | Jace+Mana-Plus | 2 Mana | neue Loyalty-Option | braucht Walker | Walker erhalten Fähigkeit
+
+tam | Solve for Disappointment | H=65
+ O:Target opponent reveals their hand. You choose a nonland permanent card from it. That player discards that card.
+Empower Jace 1. (Put a loyalty counter on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Discard für Nichtland-Permanentkarte plus Jace-Token. | Discard+Jace | 2 Mana Sorcery | Jace-Typ | Discard bleibt | Jace-Typ zählt
+
+tam | Countersculpt | H=70
+ O:As an additional cost to cast this spell, behold a Jace or pay {1}. (To behold a Jace, choose a Jace you control or reveal a Jace card from your hand.)
+Counter target spell. Empower Jace 1. (Put a loyalty counter on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Countert einen Spruch und erzeugt/verstärkt einen Jace-Walker-Token. Real oft drei Mana mit Doppel-Blau. | Counter plus Walker-Token | Doppel-Blau plus ggf. 1 | Jace-Typ für Tam | Token gibt Wert | countert Zielspruch
+
+tam | Jace, Reality Sculptor | H=55
+ O:+1: Empower Jace X, where X is the number of Islands you control.
+−3: Until your next turn, whenever a creature attacks you or a planeswalker you control, it gets -5/-0 until end of turn.
+0: Exile all but the bottom card of each opponent's library. Activate only if there are twenty-five or more loyalty counters among Jaces you control.
+ T:Verstärkt Jace-Token und schwächt Angreifer, Ultimate braucht 25 Loyalität unter Jaces. Sehr bedingt. | Verteidigung plus bedingtes Finale | 5 Mana, Tam-Rabatt | Proliferate Richtung 25 | Ultimate selten | Ultimate ab 25 Jace-Loyalität
+
+chulane | Avatar's Wrath | H=80
+ O:Choose up to one target creature, then airbend all other creatures. (Exile them. While each one is exiled, its owner may cast it for {2} rather than its mana cost.)
+Until your next turn, your opponents can't cast spells from anywhere other than their hands.
+Exile Avatar's Wrath.
+ T:Vier Mana exiliert alle Kreaturen außer einer gewählten und lässt Besitzer sie für zwei Mana neu wirken, plus Cast-Sperre für Gegner. | Fast-Wipe mit einer Ausnahme | Vier Mana, Sorcery | Eigene Kreaturen billig neu wirken | Stark gegen entwickelte Boards | Alle anderen Kreaturen werden airbent, also exiliert.
+
+chulane | Aang, at the Crossroads // Aang, Destined Savior | H=75
+ O:Flying
+When Aang enters, look at the top five cards of your library. You may put a creature card with mana value 4 or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.
+When another creature you control leaves the battlefield, transform Aang at the beginning of the next upkeep. 
+ Flying
+Land creatures you control have vigilance.
+At the beginning of combat on your 
+ T:Fünf Mana für 3/3-Flieger, der eine Kreatur bis Manawert vier aus den obersten fünf ins Spiel bringt und später Länder zu Kreaturen macht. | Kreatur gratis plus Earthbend | Fünf Mana, drei Farben | Kreaturen- und Land-Synergie | Treffer in obersten fünf nötig | Kreatur bis Manawert vier aus obersten fünf ins Spiel bringen.
+
+chulane | Aang, the Last Airbender | H=65
+ O:Flying
+When Aang enters, airbend up to one other target nonland permanent. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)
+Whenever you cast a Lesson spell, Aang gains lifelink until end of turn.
+ T:Airbend entfernt ein Permanent, gibt dem Besitzer aber einen billigen Recast; eigene Kreatur kommt guenstig mit Trigger zurueck. | Airbend-Exil | 4 Mana | eigene Kreatur billig zurueck | flexibel | Nichtland-Permanent airbenden
+
+chulane | Earthbending Student | H=60
+ O:When this creature enters, earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+Land creatures you control have vigilance. (Attacking doesn't cause them to tap.)
+ T:Macht ein Land zur 2/2-Haste-Kreatur mit Vigilance für Landkreaturen. Das Land kommt nach Tod getappt zurück. | Land wird Kreatur | 3 Mana | Land-Bezug | solide | Earthbend 2
+
+chulane | Appa, Loyal Sky Bison | H=65
+ O:Flying
+Whenever Appa enters or attacks, choose one —
+• Target creature you control gains flying until end of turn.
+• Airbend another target nonland permanent you control. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)
+ T:Fliegender 4/4 gibt Flug oder airbendet eigenes Nonland bei ETB/Angriff. Recast für 2 Mana triggert Chulane und ETBs erneut. | Airbend-Replay | 6 Mana 4/4 | Recast triggert Chulane | allein stark | Airbendet eigenes Nonland.
+
+chulane | Solid Ground | H=55
+ O:When this enchantment enters, earthbend 3. (Target land you control becomes a 0/0 creature with haste that's still a land. Put three +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+If one or more +1/+1 counters would be put on a permanent you control, that many plus one +1/+1 counters are put on it instead.
+ T:Earthbend 3 plus ein Extra-Counter bei jeder Counter-Platzierung. Vier Mana und Counter-Board nötig für vollen Wert. | Earthbend plus Counter-Bonus | 4 Mana | Land-Kreatur/Counter-Plan | Counter-Quellen nötig | Ein Counter extra.
+
+chulane | Earthshape | H=55
+ O:Earthbend 3. Then each creature you control with power less than or equal to that land's power gains hexproof and indestructible until end of turn. You gain hexproof until end of turn.
+ T:Earthbend 3 plus Hexproof/Indestructible für kleinere Kreaturen und dich als Instant. Schutz hängt von Land-Power ab. | Earthbend plus Team-Schutz | 3 Mana Instant | Land-Kreatur | Power-Bedingung | Schutz für kleinere Kreaturen.
+
+chulane | Badgermole Cub | H=70
+ O:When this creature enters, earthbend 1. (Target land you control becomes a 0/0 creature with haste that's still a land. Put a +1/+1 counter on it. When it dies or is exiled, return it to the battlefield tapped.)
+Whenever you tap a creature for mana, add an additional {G}.
+ T:Zwei Mana 2/2, Earthbend macht Land zur Kreatur und Kreaturen-Mana gibt Zusatz-Grün. Sehr planpassend. | Land-Kreatur plus Zusatzmana. | Zwei Mana billig. | Ramp/Landfall-Kreatur. | Earthbend-Land kehrt getappt zurück. | Kreaturen-Mana gibt extra Grün.
+
+chulane | Airbender Ascension | H=None
+ O:When this enchantment enters, airbend up to one target creature.
+Whenever a creature you control enters, put a quest counter on this enchantment.
+At the beginning of your end step, if this enchantment has four or more quest counters on it, exile up to one target creature you control, then return it to the battlefield under its owner's control.
+ T: |  | Airbend nicht definiert
+
+chulane | Earthbender Ascension | H=None
+ O:When this enchantment enters, earthbend 2. Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Landfall — Whenever a land you control enters, put a quest counter on this enchantment. When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control. It gains trample until end of turn.
+ T:Earthbend ist im Paket nicht definiert; Ziel, Counter und Rückkehr des Lands sind material unklar. Daher keine Wertung statt geratenem Wert. |  | undefinierte Mechanik
+
+chulane | Appa, Steadfast Guardian | H=80
+ O:Flash
+Flying
+When Appa enters, airbend any number of other target nonland permanents you control. (Exile them. While each one is exiled, its owner may cast it for {2} rather than its mana cost.)
+Whenever you cast a spell from exile, create a 1/1 white Ally creature token.
+ T:Flash-Flieger, der beliebig viele eigene Nonland-Permanents airbendet; Recast für {2} löst Chulane erneut aus und erzeugt Ally-Token. Starke Schutz- und Replay-Karte. | Massen-Airbend | 4 Mana Flash | Recast-Trigger | stark | Airbend beliebig vieler eigener Permanents
+
+chulane | Airbender's Reversal | H=75
+ O:Choose one —
+• Destroy target attacking creature.
+• Airbend target creature you control. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)
+ T:Zerstört angreifende Kreatur oder airbendet eigene zum Recast für {2}. Beide Modi sind für 2 Mana relevant. | Removal oder Airbend | 2 Mana | Recast-Trigger | solide | zerstört Angreifer
+
+chulane | Theorist's Proxy | H=60
+ O:Flash
+When this creature enters, empower Jace 3. (Put three loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+{U}, Sacrifice this creature: The next spell you cast this turn can't be countered.
+ T:Flash-Körper erzeugt Jace-Token mit Surveil/Draw und kann einen Spruch uncounterbar machen. | Jace-Token, Uncounterbar | 2 Mana Flash 0/3 | Kreatur plus Schutz | Token-Wert allein | Erzeugt Jace-Planeswalker-Token.
+
+chulane | Ba Sing Se | H=60
+ O:This land enters tapped unless you control a basic land.
+{T}: Add {G}.
+{2}{G}, {T}: Earthbend 2. Activate only as a sorcery. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+ T:Grün-Land, meist ungetappt mit Basic, Earthbend macht ein Land zur Kreatur. | G-Land plus Earthbend | Land, evtl. getappt | Landdrop/Landfall | Land immer nutzbar | Earthbend macht Land zur Kreatur mit Marken.
+
+chulane | Toph, Earthbending Master | H=65
+ O:Landfall — Whenever a land you control enters, you get an experience counter.
+Whenever you attack, earthbend X, where X is the number of experience counters you have. (Target land you control becomes a 0/0 creature with haste that's still a land. Put X +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+ T:Landfall sammelt Erfahrung, Angriff earthbendet ein Land mit entsprechend vielen Marken. | Landfall-Erfahrung, Earthbend | 4 Mana 2/4 | direkter Landfall-Plan | braucht Länder/Angriff | Landfall gibt Erfahrung.
+
+chulane | Badgermole | H=55
+ O:When this creature enters, earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+Creatures you control with +1/+1 counters on them have trample.
+ T:Earthbend macht ein Land zur Kreatur und gibt Marken-Kreaturen Trample; fünf Mana. | Land wird Kreatur | 5 Mana 4/4 | Land-Thema, Cast | Land wird angreifbar | Land wird Kreatur.
+
+chulane | Avatar Kyoshi, Earthbender | H=65
+ O:During your turn, Avatar Kyoshi has hexproof.
+At the beginning of combat on your turn, earthbend 8, then untap that land. (Target land you control becomes a 0/0 creature with haste that's still a land. Put eight +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)
+ T:Earthbend 8 plus Enttappen jeden eigenen Kampf; acht Mana, Land wird riesige Kreatur. | Earthbend 8 | 8 Mana 6/6 | Land-Thema, Cast | sehr teuer | Earthbend 8.
+
+chulane | Aang, Swift Savior // Aang and La, Ocean's Fury | H=70
+ O:Flash
+Flying
+When Aang enters, airbend up to one other target creature or spell. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)
+Waterbend {8}: Transform Aang. 
+ Reach, trample
+Whenever Aang and La attack, put a +1/+1 counter on each tapped creature you control.
+ T:Drei Mana 2/3 Flash Flying airbendet Kreatur oder Spruch, Besitzer darf für zwei recasten; Waterbend acht transformiert zu Team-Buff. Eigenes Airbend ermöglicht Recast-Trigger. | Airbend plus Transform | 3, Waterbend 8 | Recast-Hebel | eigenständig | Airbend Kreatur oder Spruch
+
+chulane | Aang, Airbending Master | H=65
+ O:When Aang enters, airbend another target creature. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)
+Whenever one or more creatures you control leave the battlefield without dying, you get an experience counter.
+At the beginning of your upkeep, create a 1/1 white Ally creature token for each experience counter you have.
+ T:Airbend entfernt eine Kreatur zum Recast für zwei, Experience bei Nicht-Tod-Abgang erzeugt Ally-Token. Passt zu Bounce-Spielen. | Airbend plus Token-Engine | fünf Mana | Bounce-Replay-Synergie | allein brauchbar | Airbend plus Token-Engine
+
+chulane | Avatar of Burgeoning Echoes | H=70
+ O:Landfall — Whenever a land you control enters, empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+Planeswalkers you control have "[−10]: Put a +1/+1 counter on target creature for each land you control."
+ T:Landfall stärkt Jace-Token mit Surveil und Draw, billiger 2/3. | landfall | {G}{U} | Fit: 15 | ohne Chulane s. Grund | Landfall stärkt Jace
+
+chulane | The Legend of Yangchen // Avatar Yangchen | H=60
+ O:(As this Saga enters and after your draw step, add a lore counter.)
+I — Starting with you, each player chooses up to one permanent with mana value 3 or greater from among permanents your opponents control. Exile those permanents.
+II — You may have target opponent draw three cards. If you do, draw three cards.
+III — Exile this Saga, then return it to the battlefield transformed under your control. 
+ Flying
+Whenever yo
+ T:Saga exiliert große Permanents, zieht drei und wird Airbend-Kreatur bei zweitem Spell. | Exil, Draw, Airbend | 5 Mana, drei Kapitel | zweiter Spell oft Kreatur | verzögert | Kapitel II zieht drei.
+
+chulane | Airbending Lesson | H=60
+ O:Airbend target nonland permanent. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)
+Draw a card.
+ T:Airbend exiliert Nonland, Besitzer kann für zwei recasten, dazu Draw; Cantrip-Removal. | Airbend plus Draw | 3 Mana instant | generisch | Recast möglich | Airbend auf Nonland.
+
+chulane | Monk Gyatso | H=65
+ O:Whenever another creature you control becomes the target of a spell or ability, you may airbend that creature. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)
+ T:Angezielte eigene Kreaturen airbenden schützt sie und erlaubt Recast für zwei Mana mit Chulane-Trigger. | Schutz plus Recast | 4 Mana, 3/3 | Recast triggert Chulane | zielabhängig | Airbend bei Anzielung

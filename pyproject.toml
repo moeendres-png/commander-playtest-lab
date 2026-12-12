@@ -65,7 +65,7 @@ src = ["src", "tests"]
 # Vendored upstream skill text (Markdown only) is pinned byte-for-byte by
 # tests/unit/test_claude_ci_gate_skills.py; formatting its embedded code
 # examples would break the pin.
-extend-exclude = [".claude/skills/sharp-edges"]
+extend-exclude = [".claude/skills/sharp-edges", "docs/analysis-reports/v2-audit-2026-12-12"]  # vendored audit archive, pinned as delivered
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
