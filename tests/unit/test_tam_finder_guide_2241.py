@@ -281,7 +281,8 @@ def test_native_selected_route_reads_only_one_exact_nonowned_off_deck_card(
         assert response.headers["cache-control"] == "no-store"
         assert response.headers["referrer-policy"] == "no-referrer"
         result = response.json()
-        assert set(result) == {"states", "card", "guide"}
+        assert set(result) == {"states", "card", "guide", "purchase_eligible", "budget_available"}
+        assert result["purchase_eligible"] is True and result["budget_available"] is False
         assert result["card"]["oracle_id"] == ZERO
         assert not any(state["enabled"] for state in result["states"])
         assert result["guide"] == {
@@ -314,6 +315,7 @@ def test_priced_owned_and_unproven_cards_are_unknown_without_guide_sql(
     with TestClient(create_app(folder), client=("127.0.0.1", 50000)) as client:
         response = _detail(client, oracle)
     assert response.status_code == 200 and response.json()["guide"] is None
+    assert response.json()["purchase_eligible"] is response.json()["budget_available"] is False
     assert not any("tam_cardmarket_guide" in command for command in events)
 
 
@@ -580,3 +582,247 @@ def test_fixed_snapshot_never_reads_a_repository_location(route_store, monkeypat
     _write_finder(folder, datetime.now(UTC) - timedelta(minutes=5))
     monkeypatch.setattr(tam_prices, "_repository_root", lambda: folder.parent)
     assert tam_prices._local_finder_snapshot(folder) is None
+
+
+# Same-job support is intentionally tested through the real selected GET, not only
+# the policy/quote helpers. The prices, identities-of-local-rows and draft are fixtures.
+_WILDS = "a75445d3-1303-4bb5-89ad-26ea93fecd48"
+_EXPANSE = "1bd3e453-aa21-4ee6-95c2-d6d920ee8e7a"
+
+
+@pytest.fixture
+def budget_store(route_store, tmp_path):
+    folder, path, today = route_store
+    catalog_file = tmp_path / "budget-catalog.jsonl"
+    names = [(_WILDS, "Evolving Wilds"), (_EXPANSE, "Terramorphic Expanse")]
+    catalog_file.write_text(
+        "\n".join(
+            json.dumps(
+                {
+                    "object": "card",
+                    "name": name,
+                    "oracle_id": identity,
+                    "id": identity,
+                    "type_line": "Land",
+                    "legalities": {"commander": "legal"},
+                    "oracle_text": "{T}, Sacrifice this land: Search your library for a basic "
+                    "land card, put it onto the battlefield tapped, then shuffle.",
+                }
+            )
+            for identity, name in names
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    # Use the importer on a separate scratch store to avoid replacing the TAM fixture catalog.
+    from commander_lab.studio import catalog
+
+    with closing(StudioStore.open(tmp_path / "pair-catalog")) as catalog_store:
+        catalog.import_scryfall_oracle(catalog_store, catalog_file)
+        rows = catalog_store.connection.execute("SELECT * FROM scryfall_card").fetchall()
+    with closing(sqlite3.connect(path)) as writer, writer:
+        writer.executemany(
+            "INSERT INTO scryfall_card VALUES (" + ",".join("?" for _ in rows[0]) + ")", rows
+        )
+        source = writer.execute("SELECT source_id FROM card WHERE card_id='zero-c'").fetchone()[0]
+        for cid, (identity, name), trend in zip(
+            ("test-wilds", "test-expanse"), names, (100, 900), strict=True
+        ):
+            writer.execute(
+                "INSERT INTO card(card_id, oracle_id, oracle_name, color_identity, source_id)"
+                " VALUES (?, ?, ?, '', ?)",
+                (cid, identity, name, source),
+            )
+            writer.execute(
+                "INSERT INTO inventory(card_id, observed, owned_lower_bound, reserved, "
+                "available_lower_bound, quantity_exact, source_id) VALUES (?, 0, 0, 0, 0, 1, ?)",
+                (cid, source),
+            )
+            writer.execute(
+                "INSERT INTO tam_cardmarket_guide VALUES (?, 45, 'nonfoil', 'syn', '12', ?)",
+                (identity, trend),
+            )
+    return folder, path, today
+
+
+def _pair_quotes(folder, stamp, *, cheaper=1.25, foil=False, variant_stamp=None):
+    dest = folder / "tam-finder-preise.json"
+    staged = folder / "fixture-pair-replacement.json"
+    staged.write_text(
+        json.dumps(
+            [
+                _finder_record(_WILDS, stamp, amount=4.25),
+                _finder_record(_EXPANSE, variant_stamp or stamp, amount=cheaper, foil=foil),
+                _finder_record(ZERO, stamp, amount=0.50),
+            ]
+        ),
+        encoding="utf-8",
+    )
+    staged.replace(dest)
+
+
+def _budget(client, oracle=_WILDS, **scope):
+    return _detail(client, oracle, selection="budget", **scope)
+
+
+def test_budget_explicit_one_snapshot_both_exact_ids_with_independent_trend(
+    budget_store, monkeypatch
+):
+    folder, path, _ = budget_store
+    stamp = datetime.now(UTC) - timedelta(minutes=5)
+    _pair_quotes(folder, stamp)
+    events = _trace_selected(monkeypatch)
+    reads = []
+    original = tam_prices._local_finder_snapshot
+
+    def observe(directory):
+        reads.append(directory)
+        return original(directory)
+
+    monkeypatch.setattr(tam_prices, "_local_finder_snapshot", observe)
+    before = path.read_bytes()
+    with TestClient(create_app(folder), client=("127.0.0.1", 50222)) as client:
+        selected = _detail(client, _WILDS).json()
+        assert selected["purchase_eligible"] is True and selected["budget_available"] is True
+        assert selected["guide"]["eur_cents"] == 100 and reads == []
+        events.clear()
+        budget = _budget(client)
+        assert budget.status_code == 200 and budget.headers["cache-control"] == "no-store"
+        assert budget.json() == {
+            "oracle_id": _WILDS,
+            "alternative": {
+                "kind": "cheaper",
+                "name": "Terramorphic Expanse",
+                "oracle_id": _EXPANSE,
+                "currency": "EUR",
+                "source": "scryfall_finder_estimate",
+                "finish": "nonfoil",
+                "as_of": stamp.date().isoformat(),
+                "reference_eur_cents": 425,
+                "eur_cents": 125,
+            },
+        }
+        assert reads == [folder]
+        assert not any("tam_cardmarket_guide" in sql for sql in events)
+        assert all(sql.lstrip().startswith(("SELECT", "WITH")) for sql in events)
+        assert ZERO not in budget.text
+        assert _budget(client, _EXPANSE).json()["alternative"] is None
+        _pair_quotes(folder, stamp, cheaper=0.75)
+        assert _budget(client).json()["alternative"]["eur_cents"] == 75
+    assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("seam", ["stale", "future", "foil", "equal", "mixed"])
+def test_budget_never_compares_two_unmatched_or_noncurrent_nonfoil_estimates(budget_store, seam):
+    folder, _, _ = budget_store
+    now = datetime.now(UTC)
+    stamp = now - timedelta(minutes=5)
+    if seam == "stale":
+        stamp -= timedelta(days=15)
+    elif seam == "future":
+        stamp += timedelta(days=1)
+    _pair_quotes(
+        folder,
+        stamp,
+        cheaper=4.25 if seam == "equal" else 1.25,
+        foil=seam == "foil",
+        variant_stamp=now - timedelta(minutes=6) if seam == "mixed" else None,
+    )
+    with TestClient(create_app(folder), client=("127.0.0.1", 50222)) as client:
+        response = _budget(client)
+        assert response.status_code == 200 and response.json()["alternative"] is None
+
+
+@pytest.mark.parametrize("reference_status", ["owned", "unknown"])
+def test_budget_and_detail_owned_or_unknown_reference_never_read_or_advertise_prices(
+    budget_store, monkeypatch, reference_status
+):
+    folder, path, _ = budget_store
+    with closing(sqlite3.connect(path)) as writer, writer:
+        if reference_status == "owned":
+            writer.execute("UPDATE inventory SET owned_lower_bound=1 WHERE card_id='test-wilds'")
+        else:
+            writer.execute("DELETE FROM inventory WHERE card_id='test-wilds'")
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("non-eligible reference must not read prices")
+
+    monkeypatch.setattr(tam_prices, "_local_finder_snapshot", forbidden)
+    monkeypatch.setattr(tam_prices, "selected_finder_price", forbidden)
+    with TestClient(create_app(folder), client=("127.0.0.1", 50222)) as client:
+        response = _detail(client, _WILDS).json()
+        assert response["purchase_eligible"] is response["budget_available"] is False
+        assert response["guide"] is None
+        assert _budget(client).json()["alternative"] is None
+
+
+def test_owned_peer_is_plain_and_unknown_peer_is_not_a_purchase_option(budget_store, monkeypatch):
+    folder, path, _ = budget_store
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("ownership-only or unknown peer must not read or compare prices")
+
+    monkeypatch.setattr(tam_prices, "_local_finder_snapshot", forbidden)
+    with TestClient(create_app(folder), client=("127.0.0.1", 50222)) as client:
+        with closing(sqlite3.connect(path)) as writer, writer:
+            writer.execute("UPDATE inventory SET owned_lower_bound=1 WHERE card_id='test-expanse'")
+        assert _budget(client).json()["alternative"] == {
+            "kind": "owned",
+            "name": "Terramorphic Expanse",
+            "oracle_id": _EXPANSE,
+            "in_draft": False,
+        }
+        with closing(sqlite3.connect(path)) as writer, writer:
+            writer.execute("DELETE FROM inventory WHERE card_id='test-expanse'")
+        assert _budget(client).json()["alternative"] is None
+
+
+def test_budget_does_not_buy_same_card_in_current_working_list(budget_store, monkeypatch):
+    folder, path, _ = budget_store
+    stamp = "2026-12-10T01:23:45.123456Z"
+    cards = [
+        {"card_id": "tam-c", "quantity": 1, "zone": "commander"},
+        {"card_id": f"scryfall:{_EXPANSE}", "quantity": 1, "zone": "main"},
+    ]
+    with closing(sqlite3.connect(path)) as writer, writer:
+        writer.execute(
+            "INSERT INTO deck_draft (deck_id, branch, base_revision_id, cards, updated_at) "
+            "VALUES ('tam', 'main', 'tam-r1', ?, ?)",
+            (json.dumps(cards), stamp),
+        )
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("confirmed duplicate must not open the prices file")
+
+    monkeypatch.setattr(tam_prices, "_local_finder_snapshot", forbidden)
+    with TestClient(create_app(folder), client=("127.0.0.1", 50222)) as client:
+        assert _budget(client).status_code == 409
+        assert _budget(client, draft_stamp=stamp).json()["alternative"] is None
+
+
+def test_budget_scope_rejects_arbitrary_peer_and_lan_and_unbinds_illegal_peer(
+    budget_store, monkeypatch
+):
+    folder, path, _ = budget_store
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("unconfirmed peer or wrong scope must not open the prices file")
+
+    monkeypatch.setattr(tam_prices, "_local_finder_snapshot", forbidden)
+    with (
+        TestClient(create_app(folder), client=("127.0.0.1", 50222)) as local,
+        TestClient(
+            create_app(folder), base_url="http://127.0.0.1", client=("192.0.2.1", 50222)
+        ) as lan,
+    ):
+        assert _budget(lan).json()["alternative"] is None
+        assert _budget(local, revision_id="old").status_code == 409
+        assert _budget(local, peer_oracle_id=ZERO).status_code == 422
+        assert _budget(local, after=ZERO).status_code == 422
+        assert _budget(local, ZERO).json()["alternative"] is None
+        with closing(sqlite3.connect(path)) as writer, writer:
+            writer.execute(
+                "UPDATE scryfall_card SET commander_legality='banned' WHERE oracle_id=?",
+                (_EXPANSE,),
+            )
+        assert _budget(local).json()["alternative"] is None

@@ -3173,15 +3173,15 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         draft_stamp: str = Query(max_length=32),
         oracle_id: str | None = Query(default=None, min_length=36, max_length=36),
         after: str = Query(default="", max_length=36),
-        selection: Literal["detail"] | None = Query(default=None),
+        selection: Literal["detail", "budget"] | None = Query(default=None),
     ) -> tam_shortlist_store.ShortlistMarks | tam_shortlist_store.ShortlistPage | dict[str, object]:
-        """Local current-variant read; only one explicitly opened card may have a price."""
+        """Local current-variant read; only an explicit local purchase check may read prices."""
         if request.headers.get("x-studio") != "1":
             raise HTTPException(403, "missing request marker")
         if oracle_id is not None and after:
             raise HTTPException(422, "invalid_card")
         scope = VariantView(deck_id, branch, revision_id, draft_stamp)
-        if selection == "detail":
+        if selection in ("detail", "budget"):
             fields = {"deck_id", "branch", "revision_id", "draft_stamp", "oracle_id", "selection"}
             if (
                 oracle_id is None
@@ -3194,19 +3194,54 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                     data_folder, expected=scope, oracle_id=oracle_id
                 ) as (db, marks):
                     identity = marks.card.oracle_id
+                    local = (
+                        request.client is not None and request.client.host in _LOCAL_PRICE_CLIENTS
+                    )
+                    ownership = tam_finder_evidence._ownership(db, identity) if local else "unknown"
+                    eligible = ownership == "not_owned"
+                    peer_id = tam_prices.budget_peer_id(identity) if eligible else None
+                    if selection == "budget":
+                        absent: dict[str, object] = {"oracle_id": identity, "alternative": None}
+                        if peer_id is None:
+                            return absent
+                        try:
+                            peer = tam_shortlist_store._confirmed_card(db, peer_id)
+                        except ShortlistRefused as error:
+                            if error.code == "card_unavailable":
+                                return absent
+                            raise
+                        alternative = tam_prices.selected_finder_alternative(
+                            db,
+                            oracle_id,
+                            authorized_oracle_id=identity,
+                            scope=scope,
+                            ownership=ownership,
+                            confirmed_peer_id=peer.oracle_id,
+                            peer_ownership=tam_finder_evidence._ownership(db, peer.oracle_id),
+                            directory=data_folder,
+                        )
+                        return {
+                            "oracle_id": identity,
+                            "alternative": (
+                                {**alternative, "name": peer.name}
+                                if alternative is not None
+                                else None
+                            ),
+                        }
                     return {
                         "card": marks.card,
                         "states": marks.states,
+                        "purchase_eligible": eligible,
+                        "budget_available": peer_id is not None,
                         "guide": (
                             tam_prices.selected_finder_price(
                                 db,
                                 oracle_id,
                                 authorized_oracle_id=identity,
-                                ownership=tam_finder_evidence._ownership(db, identity),
+                                ownership=ownership,
                                 directory=data_folder,
                             )
-                            if request.client is not None
-                            and request.client.host in _LOCAL_PRICE_CLIENTS
+                            if eligible
                             else None
                         ),
                     }

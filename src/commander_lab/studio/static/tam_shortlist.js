@@ -31,14 +31,22 @@ const StudioTamShortlist = (() => {
   }
 
   // TAM-SELECTED-GUIDE-BEGIN
+  function datedPrice(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const day = new Date(value + "T00:00:00Z");
+    return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value;
+  }
+  const validCents = value => Number.isSafeInteger(value) && value >= 1 && value <= 100000000;
+  function priceAmount(copy, cents) {
+    return new Intl.NumberFormat(copy("en-GB", "de-DE"),
+      {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(cents / 100) + " EUR";
+  }
   function selectedGuide(h, copy, guide) {
     const unknown = () => h("p", {class: "note", "data-tam-finder-price": "unknown"},
       copy("Reference price unknown.", "Richtpreis unbekannt."));
-    if (guide?.currency !== "EUR" ||
-        !Number.isSafeInteger(guide.eur_cents) || guide.eur_cents < 1 || guide.eur_cents > 100000000 ||
-        typeof guide.as_of !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(guide.as_of)) return unknown();
-    const day = new Date(guide.as_of + "T00:00:00Z");
-    if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== guide.as_of) return unknown();
+    if (guide?.currency !== "EUR" || !validCents(guide.eur_cents) || !datedPrice(guide.as_of)) {
+      return unknown();
+    }
     let source;
     let finish = "";
     if (guide.source === "cardmarket_guide" && guide.basis === "trend" && guide.finish === null) {
@@ -52,17 +60,38 @@ const StudioTamShortlist = (() => {
     } else {
       return unknown();
     }
-    const amount = new Intl.NumberFormat(copy("en-GB", "de-DE"),
-      {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(guide.eur_cents / 100) + " EUR";
     return h("p", {class: "note", "data-tam-finder-price": guide.source},
-      source + " · " + amount + " · " + copy("As of", "Stand") + " " + guide.as_of + finish);
+      source + " · " + priceAmount(copy, guide.eur_cents) + " · " + copy("As of", "Stand") + " " + guide.as_of + finish);
+  }
+  function selectedBudget(h, copy, oracle, answer) {
+    const unavailable = () => h("p", {class: "note", "data-tam-budget-result": "unknown"},
+      copy("No owned or verified lower-price alternative found for the same job.",
+        "Keine vorhandene oder nachweislich günstigere Karte für dieselbe Aufgabe gefunden."));
+    const alternative = answer?.alternative;
+    if (answer?.oracle_id !== oracle || !validCard(alternative) ||
+        alternative.oracle_id === oracle || !alternative.name.trim() || alternative.name.length > 256) {
+      return unavailable();
+    }
+    if (alternative.kind === "owned") return h("p", {class: "note", "data-tam-budget-result": "owned"},
+      copy("Already owned", "Schon vorhanden") + ": " + alternative.name + (alternative.in_draft === true
+        ? " · " + copy("Already in this list", "Bereits in dieser Liste") : ""));
+    if (alternative.kind !== "cheaper" || alternative.source !== "scryfall_finder_estimate" ||
+        alternative.finish !== "nonfoil" || alternative.currency !== "EUR" || !datedPrice(alternative.as_of) ||
+        !validCents(alternative.eur_cents) || !validCents(alternative.reference_eur_cents) ||
+        alternative.eur_cents >= alternative.reference_eur_cents) return unavailable();
+    return h("p", {class: "note", "data-tam-budget-result": "cheaper"},
+      copy("Lower-price alternative", "Günstigere Alternative") + ": " + alternative.name + " · " +
+      priceAmount(copy, alternative.eur_cents) + " " + copy("vs.", "statt") + " " +
+      priceAmount(copy, alternative.reference_eur_cents) + " · " +
+      copy("Scryfall price estimates", "Scryfall-Richtpreise (Näherung)") + " · " + copy("As of", "Stand") +
+      " " + alternative.as_of);
   }
   function selectedCardAction(h, copy, open, card, selectionLive) {
     return h("button", {
       type: "button", class: "small", onclick: event => {
         if (selectionLive()) open(card, event.currentTarget, selectionLive);
       },
-    }, copy("Images, guide price & markers", "Bilder, Richtpreis und Markierungen"));
+    }, copy("Images & markers", "Bilder und Markierungen"));
   }
   // TAM-SELECTED-GUIDE-END
 
@@ -298,13 +327,43 @@ const StudioTamShortlist = (() => {
         showValues(statesOf(answer));
         current.status.textContent = copy("Marking a card does not edit the deck.",
           "Eine Markierung ändert das Deck nicht.");
-        current.body.append(selectedGuide(h, copy, answer.guide));
-        const displayedGuide = current.body.lastElementChild;
+        const displayedGuide = answer.purchase_eligible === true ? selectedGuide(h, copy, answer.guide) : null;
+        if (displayedGuide) current.body.append(displayedGuide);
+        if (answer.purchase_eligible === true && answer.budget_available === true) {
+          const budgetResult = h("div", {role: "status", "aria-live": "polite"});
+          let checking = false;
+          const button = h("button", {
+            type: "button", class: "small", "data-action": "tam-budget-alternative",
+            onclick: async () => {
+              if (!fresh(current) || section.hidden) return recheck();
+              if (checking || current.busy) return;
+              checking = true;
+              button.setAttribute("aria-disabled", "true");
+              budgetResult.textContent = copy("Checking alternative…", "Alternative wird geprüft…");
+              try {
+                const result = await get(current, {oracle_id: oracle, selection: "budget"});
+                if (fresh(current) && !section.hidden) {
+                  budgetResult.replaceChildren(selectedBudget(h, copy, oracle, result));
+                }
+              } catch (_error) {
+                if (fresh(current) && !section.hidden) {
+                  budgetResult.textContent = copy("Reopen the current card to check its alternative.",
+                    "Öffne die aktuelle Karte erneut, um ihre Alternative zu prüfen.");
+                }
+              } finally {
+                checking = false;
+                if (fresh(current)) button.setAttribute("aria-disabled", "false");
+              }
+            },
+          }, copy("Check same-job alternative", "Alternative für dieselbe Aufgabe prüfen"));
+          controls.append(button);
+          current.body.append(budgetResult);
+        }
         const images = selectedImages(h, copy, answer, () => fresh(current));
         if (images) current.body.append(images);
         const faces = {front:imageUrl(answer.card.image_front), back:imageUrl(answer.card.image_back)};
         const selectedExtras = (authorized, ownership) => authorized() ? {
-          faces, annotation:ownership === "not_owned" ? displayedGuide.cloneNode(true) : null,
+          faces, annotation:ownership === "not_owned" && displayedGuide ? displayedGuide.cloneNode(true) : null,
         } : null;
         onSelectedExtras?.(selectedExtras);
         let comparing = false;

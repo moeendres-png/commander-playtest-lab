@@ -7,10 +7,13 @@ const shortlist = readFileSync(
   new URL("../../src/commander_lab/studio/static/tam_shortlist.js", import.meta.url),
   "utf8",
 );
-const begin = shortlist.indexOf("  function selectedGuide(");
+const begin = shortlist.indexOf("  function datedPrice(");
 const end = shortlist.indexOf("  function selectedCardAction(", begin);
 assert.ok(begin >= 0 && end > begin);
-const quote = vm.runInNewContext(shortlist.slice(begin, end) + "\nselectedGuide");
+const ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const validCard = card => typeof card?.oracle_id === "string" && ID.test(card.oracle_id) && typeof card.name === "string";
+const {quote, alternative} = vm.runInNewContext(shortlist.slice(begin, end) +
+  "\n({quote: selectedGuide, alternative: selectedBudget})", {validCard});
 const h = (tag, attrs, text) => ({tag, attrs, text: text.replace(/\s+/g, " ")});
 const date = "2026-12-10";
 const trend = {
@@ -51,4 +54,38 @@ test("unknown, mixed provenance, invalid amount, or legacy LOW never appears as 
     assert.equal(de(data).text, "Richtpreis unbekannt.");
     assert.equal(en(data).attrs["data-tam-finder-price"], "unknown");
   }
+});
+
+const reference = "a75445d3-1303-4bb5-89ad-26ea93fecd48";
+const peer = "1bd3e453-aa21-4ee6-95c2-d6d920ee8e7a";
+const option = {
+  kind:"cheaper", name:"Terramorphic Expanse", oracle_id:peer,
+  source:"scryfall_finder_estimate", currency:"EUR", finish:"nonfoil",
+  reference_eur_cents:425, eur_cents:125, as_of:date,
+};
+const enBudget = row => alternative(h, english => english, reference, {oracle_id:reference, alternative:row});
+const deBudget = row => alternative(h, (_english, german) => german, reference, {oracle_id:reference, alternative:row});
+
+test("same job estimate compares dated nonfoil values without claiming a seller quote", () => {
+  assert.match(enBudget(option).text, /Lower-price alternative: Terramorphic Expanse · 1\.25 EUR vs\. 4\.25 EUR · Scryfall price estimates · As of 2026-12-10/);
+  assert.match(deBudget(option).text, /Günstigere Alternative: Terramorphic Expanse · 1,25 EUR statt 4,25 EUR · Scryfall-Richtpreise \(Näherung\) · Stand 2026-12-10/);
+  assert.equal(enBudget(option).attrs["data-tam-budget-result"], "cheaper");
+});
+
+test("owned alternative is rendered as plain ownership, even if erroneous fields claim a price", () => {
+  const owned = {...option, kind:"owned", in_draft:true};
+  assert.equal(deBudget(owned).text, "Schon vorhanden: Terramorphic Expanse · Bereits in dieser Liste");
+  assert.match(enBudget(owned).text, /Already owned: Terramorphic Expanse/);
+  assert.doesNotMatch(deBudget(owned).text, /EUR|Richtpreis|günstiger|\d/);
+});
+
+test("different source, finish, currency, price, date or selected identity is not a valid saving", () => {
+  for (const bad of [
+    null, {...option, source:"cardmarket_guide"}, {...option, finish:"foil_fallback"},
+    {...option, currency:"USD"}, {...option, eur_cents:425}, {...option, eur_cents:0},
+    {...option, eur_cents:1.25}, {...option, reference_eur_cents:100000001},
+    {...option, as_of:"2026-02-31"}, {...option, oracle_id:reference},
+  ]) assert.equal(enBudget(bad).attrs["data-tam-budget-result"], "unknown");
+  const wrong = alternative(h, english=>english, peer, {oracle_id:reference, alternative:option});
+  assert.equal(wrong.attrs["data-tam-budget-result"], "unknown");
 });

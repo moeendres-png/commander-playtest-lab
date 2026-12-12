@@ -172,7 +172,7 @@ def test_selected_guide_is_confined_to_one_explicit_shortlist_card_detail() -> N
     assert not re.search(r"api\(|fetch\(|request\(|https?://|innerHTML", block)
     assert shortlist.count("selectedGuide(") == 2  # the renderer and one selected use
     pick = 'const answer = await get(current, {oracle_id: oracle, selection: "detail"});'
-    paint = "current.body.append(selectedGuide(h, copy, answer.guide));"
+    paint = "answer.purchase_eligible === true ? selectedGuide(h, copy, answer.guide) : null"
     card = shortlist[shortlist.index("async function openCard(") :]
     assert shortlist.count(pick) == shortlist.count(paint) == shortlist.count("answer.guide") == 1
     assert shortlist.count('selection: "detail"') == 1
@@ -180,11 +180,26 @@ def test_selected_guide_is_confined_to_one_explicit_shortlist_card_detail() -> N
     checked = card[card.index(pick) : card.index(paint)]
     assert "if (!fresh(current)) return recheck();" in checked
     assert "answer.card.oracle_id !== oracle" in checked
+    budget_gate = "if (answer.purchase_eligible === true && answer.budget_available === true)"
+    budget_pick = 'const result = await get(current, {oracle_id: oracle, selection: "budget"});'
+    budget_paint = "budgetResult.replaceChildren(selectedBudget(h, copy, oracle, result));"
+    assert shortlist.count(budget_pick) == shortlist.count(budget_paint) == 1
+    assert shortlist.count('selection: "budget"') == 1 and "selectedBudget(" in block
+    assert (
+        card.index(budget_gate)
+        < card.index("onclick: async () => {", card.index(budget_gate))
+        < card.index(budget_pick)
+    )
+    assert (
+        "fresh(current) && !section.hidden"
+        in card[card.index(budget_pick) : card.index(budget_paint)]
+    )
     for path in [*_files("*.html"), *_files("*.js"), *_files("*.css")]:
         if path.name != SELECTED_FILE:
             text = path.read_text(encoding="utf-8")
             assert SELECTED_BEGIN not in text and SELECTED_END not in text, path.name
             assert 'selection: "detail"' not in text and "selectedGuide(" not in text, path.name
+            assert 'selection: "budget"' not in text and "selectedBudget(" not in text, path.name
 
 
 def test_zukauf_wording_only_on_the_build_page() -> None:
