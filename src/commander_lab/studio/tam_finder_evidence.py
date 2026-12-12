@@ -6,15 +6,15 @@ import json
 import re
 import sqlite3
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 from urllib.parse import urlsplit
 
-from . import tam_abilities
+from . import tam_abilities, tam_evidence_order
 from .store import DATABASE_NAME, studio_data_dir
 from .tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME
 
@@ -47,6 +47,7 @@ class Evidence(TypedDict):
     ownership: Literal["owned", "not_owned", "unknown"]
     inclusion: list[Inclusion]
     limited: bool
+    evidence: NotRequired[object]
 
 
 def _unique_canonical(db: sqlite3.Connection, name: str) -> str | None:
@@ -415,6 +416,8 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
         ).fetchone()
         is not None
     )
+    managed = tam_evidence_order.ORDERED_COHORTS
+    marks = ",".join("?" for _ in managed)
     rows = db.execute(
         "SELECT o.cohort, o.numerator, o.denominator, o.snapshot, s.snapshot_date, "
         "o.source_id, s.sha256, o.card_id, c.oracle_id, c.oracle_name, "
@@ -428,6 +431,7 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
         "OR o.cohort GLOB 'tam:archidekt_bracket:*' "
         "OR o.cohort GLOB 'tam:curated_bracket:*' "
         "OR o.cohort = 'tam:topdeck_tournament') "
+        f"AND o.cohort NOT IN ({marks}) "
         "AND NOT EXISTS (SELECT 1 FROM commander_binding other WHERE other.kind = b.kind "
         "AND other.key = b.key AND other.commander_name != b.commander_name) "
         "ORDER BY o.cohort, o.source_id, o.observation_id LIMIT ?",
@@ -437,6 +441,7 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
             name,
             front,
             OBSERVED_THEME_DATA_CLASS,
+            *managed,
             _MAX_EVIDENCE_ROWS + 1,
         ),
     ).fetchall()
@@ -478,7 +483,9 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
         ambiguous_row = (
             ambiguous_front and row_oracle_id is None and row_name == front and row_name != name
         )
-        if known and not ambiguous_row:
+        conflicting_name = row_oracle_id is not None and row_name != name
+        attributable = known and not ambiguous_row and not conflicting_name
+        if attributable:
             recorded_keys.add((cohort, source))
         result_keys.append((cohort, source, ambiguous_row))
         result.append(
@@ -491,17 +498,17 @@ def _observations(db: sqlite3.Connection, oracle_id: str) -> tuple[list[Inclusio
                 ),
                 "snapshot_date": _date(snapshot) or _date(source_date),
                 "snapshot_ref": _snapshot_ref(source, digest),
-                "status": "recorded" if known and not ambiguous_row else "unknown",
-                "n": n if known and not ambiguous_row else None,
-                "total": total if valid_total else None,
+                "status": "recorded" if attributable else "unknown",
+                "n": n if attributable else None,
+                "total": total if valid_total and not conflicting_name else None,
                 "covered_decks": total
-                if known
-                and not ambiguous_row
+                if attributable
                 and not cohort.startswith("tam:edhrec_bracket:")
                 and cohort != "tam:edhrec_overall"
                 else None,
                 "classification": _cohort_classification(cohort)
-                + ("; ambiguous front-face name, identity unknown" if ambiguous_row else ""),
+                + ("; ambiguous front-face name, identity unknown" if ambiguous_row else "")
+                + ("; conflicting name and Oracle identity" if conflicting_name else ""),
             }
         )
     # An exact recorded row for the same cohort/source supersedes the
@@ -532,6 +539,8 @@ def read(
     revision_id: str,
     draft_stamp: str,
     oracle_id: str,
+    *,
+    project: Callable[[sqlite3.Connection, str], object] | None = None,
 ) -> Evidence:
     try:
         with read_snapshot(directory) as db:
@@ -540,11 +549,16 @@ def read(
                 raise ScopeError
             cohorts, corpus_limited = _decklists(db, oracle_id, tam_id)
             views, view_limited = _observations(db, oracle_id)
-            return {
+            answer: Evidence = {
                 "oracle_id": oracle_id,
                 "ownership": _ownership(db, oracle_id),
                 "inclusion": cohorts + views,
                 "limited": corpus_limited or view_limited,
             }
+            if project is not None:
+                view = project(db, oracle_id)
+                if view is not None:
+                    answer["evidence"] = view
+            return answer
     except (sqlite3.Error, OSError, RuntimeError) as error:
         raise ScopeError from error
