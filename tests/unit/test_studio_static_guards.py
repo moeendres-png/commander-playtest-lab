@@ -958,7 +958,9 @@ def test_the_tierliste_has_no_overall_rating_left() -> None:
     # No sort key for the model judgement "Kartenverständnis" either: sorting by it would be a
     # rating through the back door (review of #1691/#1696). The keys are read from the array.
     sort_keys = re.findall(r'^\s*\["([^"]+)",', sorts, flags=re.MULTILINE)
-    assert "strength" in sort_keys and "rolerank" in sort_keys and len(sort_keys) >= 10
+    # Usage is counted n/N only: no strength/confidence sort keys (Block 3, #2108).
+    assert "strength" not in sort_keys and "confidence" not in sort_keys
+    assert "spread" in sort_keys and "rolerank" in sort_keys and len(sort_keys) >= 10
     for key in sort_keys:
         for token in ("understanding", "kartenverst", "urteil", "rubric", "judgement"):
             assert token not in key.casefold(), key
@@ -1101,11 +1103,10 @@ def test_the_tierliste_shows_exactly_one_tier_scale() -> None:
         "filter",
     ]
     # the one scale and the kept comparison
-    assert "Strength Index assigns tiers S to D" in html and 'id="rk-usage"' in html
+    assert "counted n/N per source, descriptive only" in html and 'id="rk-usage"' in html
     assert 'id="rank-group-toggle"' in html and 'id="rg-function"' in html
     # the badge shows the index (S to C) or, in tier D, the band of places of the tie group (WP-6, T4)
-    assert "tierBadge(item.tier, shown," in js and "const band = rankBandNode(item);" in js
-    assert "StudioUI.num(item.index, 1), band ?" in js
+    assert 'cell("stick-1", spreadCell)' in js and "Strength Index (estimate" not in js
 
 
 def _pool_view_node_prelude() -> str:
