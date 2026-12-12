@@ -26,7 +26,7 @@ jobs:
   # pull request that changes a packaging input) the two packaging jobs. `changes` decides how
   # much of that work a pull request needs; scripts/ci_change_scope.py states the rules.
   changes:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     timeout-minutes: 3
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
@@ -65,23 +65,10 @@ jobs:
           python3 scripts/ci_change_scope.py --event "$EVENT_NAME" --base "$BASE_SHA" --github-output "$GITHUB_OUTPUT"
 
   lint:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Restore full working tree (self-hosted sparse residue)
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Sparse-checkout jobs share this workspace on the self-hosted runner
-          # and leave skip-worktree bits behind; a later full checkout does not
-          # restore those files. Disable sparse checkout and rebuild the index
-          # from HEAD so every tracked file is materialized again.
-          git sparse-checkout disable
-          rm -f "$(git rev-parse --git-path index)"
-          git reset --hard HEAD
-          test -z "$(git ls-files --deleted)"
-          test -z "$(git ls-files -t | grep '^S' || true)"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0 immutable revision
         with:
           python-version: "3.12"
@@ -161,9 +148,6 @@ jobs:
         if: ${{ success() || failure() }}
         run: python -m pip wheel --no-deps --wheel-dir dist .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 immutable revision
-        # Artifact storage quota is exhausted on the private repo;
-        # evidence is still generated and logged, upload must not fail the gate.
-        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         if: always()
         timeout-minutes: 3
         with:
@@ -183,7 +167,7 @@ jobs:
     # and `--shards=4` (tests/pytest_shards.py) splits them over four pytest processes.
     needs: changes
     name: tests ${{ matrix.index }}/${{ matrix.count }} (${{ matrix.scope }})
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -194,19 +178,6 @@ jobs:
           # Full history: tests such as test_technical_truth and test_benchmark_xmage_full_games
           # diff against old commits and must not skip or fail on a shallow clone.
           fetch-depth: 0
-      - name: Restore full working tree (self-hosted sparse residue)
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Sparse-checkout jobs share this workspace on the self-hosted runner
-          # and leave skip-worktree bits behind; a later full checkout does not
-          # restore those files. Disable sparse checkout and rebuild the index
-          # from HEAD so every tracked file is materialized again.
-          git sparse-checkout disable
-          rm -f "$(git rev-parse --git-path index)"
-          git reset --hard HEAD
-          test -z "$(git ls-files --deleted)"
-          test -z "$(git ls-files -t | grep '^S' || true)"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0 immutable revision
         with:
           python-version: "3.12"
@@ -231,9 +202,6 @@ jobs:
           mapfile -t files < "$RUNNER_TEMP/test-files.txt"
           pytest -q --durations=50 --junitxml=artifacts/quality/pytest-junit.xml --shards=4 "${files[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 immutable revision
-        # Artifact storage quota is exhausted on the private repo;
-        # evidence is still generated and logged, upload must not fail the gate.
-        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         if: always()
         timeout-minutes: 3
         with:
@@ -252,7 +220,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.packaging == 'true' }}
     name: packaging 1/2
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -261,19 +229,6 @@ jobs:
           # diff against old commits and must not skip or fail on a shallow clone.
           fetch-depth: 0
           persist-credentials: false
-      - name: Restore full working tree (self-hosted sparse residue)
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Sparse-checkout jobs share this workspace on the self-hosted runner
-          # and leave skip-worktree bits behind; a later full checkout does not
-          # restore those files. Disable sparse checkout and rebuild the index
-          # from HEAD so every tracked file is materialized again.
-          git sparse-checkout disable
-          rm -f "$(git rev-parse --git-path index)"
-          git reset --hard HEAD
-          test -z "$(git ls-files --deleted)"
-          test -z "$(git ls-files -t | grep '^S' || true)"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0 immutable revision
         with:
           python-version: "3.12"
@@ -299,10 +254,6 @@ jobs:
         # fails this job and with it the required quality context.
         if: ${{ success() || failure() }}
         run: |
-          # RUNNER_TEMP is shared/persistent on the self-hosted runner and the
-          # smoke refuses a pre-existing isolated environment; clear residue
-          # from earlier jobs/runs so this run creates it fresh.
-          rm -rf "$RUNNER_TEMP/packaging-smoke-venv"
           python scripts/verify_packaging_smoke.py smoke \
             --repo . \
             --wheel-dir dist \
@@ -345,9 +296,6 @@ jobs:
           tests/unit/test_packaging_smoke.py::test_every_forged_binding_is_rejected_independently
           tests/unit/test_packaging_smoke.py::test_undeclared_dependency_is_not_supplied_by_tooling
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 immutable revision
-        # Artifact storage quota is exhausted on the private repo;
-        # evidence is still generated and logged, upload must not fail the gate.
-        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         if: always()
         timeout-minutes: 3
         with:
@@ -362,7 +310,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.packaging == 'true' }}
     name: packaging 2/2
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -371,19 +319,6 @@ jobs:
           # diff against old commits and must not skip or fail on a shallow clone.
           fetch-depth: 0
           persist-credentials: false
-      - name: Restore full working tree (self-hosted sparse residue)
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Sparse-checkout jobs share this workspace on the self-hosted runner
-          # and leave skip-worktree bits behind; a later full checkout does not
-          # restore those files. Disable sparse checkout and rebuild the index
-          # from HEAD so every tracked file is materialized again.
-          git sparse-checkout disable
-          rm -f "$(git rev-parse --git-path index)"
-          git reset --hard HEAD
-          test -z "$(git ls-files --deleted)"
-          test -z "$(git ls-files -t | grep '^S' || true)"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0 immutable revision
         with:
           python-version: "3.12"
@@ -409,10 +344,6 @@ jobs:
         # fails this job and with it the required quality context.
         if: ${{ success() || failure() }}
         run: |
-          # RUNNER_TEMP is shared/persistent on the self-hosted runner and the
-          # smoke refuses a pre-existing isolated environment; clear residue
-          # from earlier jobs/runs so this run creates it fresh.
-          rm -rf "$RUNNER_TEMP/packaging-smoke-venv"
           python scripts/verify_packaging_smoke.py smoke \
             --repo . \
             --wheel-dir dist \
@@ -454,9 +385,6 @@ jobs:
           tests/unit/test_packaging_smoke.py::test_wheel_from_foreign_source_fails_binding
           tests/unit/test_packaging_smoke.py::test_import_proof_must_come_from_the_project_wheel
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 immutable revision
-        # Artifact storage quota is exhausted on the private repo;
-        # evidence is still generated and logged, upload must not fail the gate.
-        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         if: always()
         timeout-minutes: 3
         with:
@@ -476,7 +404,7 @@ jobs:
     # scripts/verify_required_check_definitions.py verifies this exact pattern.
     if: always()
     needs: [changes, lint, tests, packaging-1, packaging-2]
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -499,7 +427,7 @@ jobs:
           python3 scripts/ci_gate.py --job changes="$CHANGES" --job lint="$LINT" --job tests="$TESTS" --job packaging-1="$PACKAGING_1" --job packaging-2="$PACKAGING_2" --allow-skipped packaging-1 --allow-skipped packaging-2 --packaging-needed "$PACKAGING_NEEDED"
 
   security-audit:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -507,19 +435,6 @@ jobs:
           # Security evidence binds the event head, never a synthetic merge ref.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Restore full working tree (self-hosted sparse residue)
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Sparse-checkout jobs share this workspace on the self-hosted runner
-          # and leave skip-worktree bits behind; a later full checkout does not
-          # restore those files. Disable sparse checkout and rebuild the index
-          # from HEAD so every tracked file is materialized again.
-          git sparse-checkout disable
-          rm -f "$(git rev-parse --git-path index)"
-          git reset --hard HEAD
-          test -z "$(git ls-files --deleted)"
-          test -z "$(git ls-files -t | grep '^S' || true)"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0 immutable revision
         with:
           python-version: "3.12"
@@ -542,12 +457,9 @@ jobs:
       - name: Prepare distinct security scopes
         id: prepare-scopes
         if: ${{ success() || failure() }}
-        run: |
-          # Same shared-RUNNER_TEMP residue rule as the packaging smoke: the
-          # runtime environment must be created fresh by this run.
-          rm -rf "$RUNNER_TEMP/security-product-venv"
-          python scripts/security_evidence.py prepare --repo . --wheel-dir dist \
-            --runtime "$RUNNER_TEMP/security-product-venv" --out artifacts/security
+        run: >-
+          python scripts/security_evidence.py prepare --repo . --wheel-dir dist
+          --runtime "$RUNNER_TEMP/security-product-venv" --out artifacts/security
       - name: CI and tooling dependency audit
         id: audit-tooling
         if: ${{ success() || failure() }}
@@ -595,9 +507,6 @@ jobs:
           python scripts/security_evidence.py seal --repo . --wheel-dir dist
           --runtime "$RUNNER_TEMP/security-product-venv" --out artifacts/security
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 immutable revision
-        # Artifact storage quota is exhausted on the private repo;
-        # evidence is still generated and logged, upload must not fail the gate.
-        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         if: always()
         with:
           name: security-evidence
@@ -608,7 +517,7 @@ jobs:
     # B10 (#491), #1571: runs the pinned gitleaks rule set and red controls on its
     # own runner in parallel with security-audit so gitleaks does not contend with
     # pip/SBOM on a single 2-vCPU runner. Gated by the required `security` context.
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -616,28 +525,12 @@ jobs:
           # Security evidence binds the event head, never a synthetic merge ref.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Restore full working tree (self-hosted sparse residue)
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Sparse-checkout jobs share this workspace on the self-hosted runner
-          # and leave skip-worktree bits behind; a later full checkout does not
-          # restore those files. Disable sparse checkout and rebuild the index
-          # from HEAD so every tracked file is materialized again.
-          git sparse-checkout disable
-          rm -f "$(git rev-parse --git-path index)"
-          git reset --hard HEAD
-          test -z "$(git ls-files --deleted)"
-          test -z "$(git ls-files -t | grep '^S' || true)"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0 immutable revision
         with:
           python-version: "3.12"
       - name: Broad secret scan (pinned gitleaks)
         run: python scripts/run_broad_secret_scan.py --install-dir "${{ runner.temp }}/gitleaks"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 immutable revision
-        # Artifact storage quota is exhausted on the private repo;
-        # evidence is still generated and logged, upload must not fail the gate.
-        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         if: always()
         with:
           name: security-secret-scan-evidence
@@ -652,7 +545,7 @@ jobs:
     # scripts/verify_required_check_definitions.py verifies this exact pattern.
     if: always()
     needs: [changes, security-audit, security-secret-scan]
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

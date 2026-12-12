@@ -74,26 +74,13 @@ env:
 
 jobs:
   mutation-detection:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - name: Checkout exact lab head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Restore full working tree (self-hosted sparse residue)
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Sparse-checkout jobs share this workspace on the self-hosted runner
-          # and leave skip-worktree bits behind; a later full checkout does not
-          # restore those files. Disable sparse checkout and rebuild the index
-          # from HEAD so every tracked file is materialized again.
-          git sparse-checkout disable
-          rm -f "$(git rev-parse --git-path index)"
-          git reset --hard HEAD
-          test -z "$(git ls-files --deleted)"
-          test -z "$(git ls-files -t | grep '^S' || true)"
       - name: Checkout pinned XMage
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -201,9 +188,6 @@ jobs:
           printf '%s\n' "$XMAGE_COMMIT" > artifacts/meta-verification/XMAGE_COMMIT.txt
           sha256sum             qualification/protocol/meta_verification_v1/meta_verification_contract_v1.json             qualification/protocol/meta_verification_v1/rules_mutation_catalog_v1.json             qualification/protocol/meta_verification_v1/meta_verification_result_v1.schema.json             qualification/pre-freeze-successor/CURRENT_RULES_AUTHORITY.json             qualification/SHA256SUMS             qualification/ws218-semantic-replay-tape-v1/tapes/ws218-tape-4p.json             engine-bridge/src/test/java/org/commanderlab/xmage/XmageFullGameHiddenInformationTest.java             > artifacts/meta-verification/SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        # Artifact storage quota is exhausted on the private repo;
-        # evidence is still generated and logged, upload must not fail the gate.
-        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         with:
           name: meta-verification-${{ github.event.pull_request.head.sha || github.sha }}
           path: artifacts/meta-verification/

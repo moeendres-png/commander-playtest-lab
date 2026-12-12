@@ -79,7 +79,7 @@ env:
 
 jobs:
   build-and-integrate:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Validate immutable XMage input
@@ -92,19 +92,6 @@ jobs:
           }
       - name: Checkout lab
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Restore full working tree (self-hosted sparse residue)
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Sparse-checkout jobs share this workspace on the self-hosted runner
-          # and leave skip-worktree bits behind; a later full checkout does not
-          # restore those files. Disable sparse checkout and rebuild the index
-          # from HEAD so every tracked file is materialized again.
-          git sparse-checkout disable
-          rm -f "$(git rev-parse --git-path index)"
-          git reset --hard HEAD
-          test -z "$(git ls-files --deleted)"
-          test -z "$(git ls-files -t | grep '^S' || true)"
       - name: Checkout pinned XMage
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -238,9 +225,6 @@ jobs:
             | xargs -0 sha256sum \
             > artifacts/external-engine/external-engine-checksums.sha256 || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        # Artifact storage quota is exhausted on the private repo;
-        # evidence is still generated and logged, upload must not fail the gate.
-        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         if: always()
         with:
           name: external-engine-b4f-evidence-${{ github.sha }}

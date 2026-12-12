@@ -18,25 +18,12 @@ env:
 jobs:
   recovery:
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.merged == true }}
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Restore full working tree (self-hosted sparse residue)
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Sparse-checkout jobs share this workspace on the self-hosted runner
-          # and leave skip-worktree bits behind; a later full checkout does not
-          # restore those files. Disable sparse checkout and rebuild the index
-          # from HEAD so every tracked file is materialized again.
-          git sparse-checkout disable
-          rm -f "$(git rev-parse --git-path index)"
-          git reset --hard HEAD
-          test -z "$(git ls-files --deleted)"
-          test -z "$(git ls-files -t | grep '^S' || true)"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -114,9 +101,6 @@ jobs:
           cd recovery
           sha256sum -c *.tar.gz.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        # Artifact storage quota is exhausted on the private repo;
-        # evidence is still generated and logged, upload must not fail the gate.
-        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         with:
           name: exact-main-recovery-${{ github.sha }}
           path: |

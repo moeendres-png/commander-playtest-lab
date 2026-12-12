@@ -18,7 +18,7 @@ permissions: {}
 
 jobs:
   pr-integrity-signal:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Emit the integrity signal
