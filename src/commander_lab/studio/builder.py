@@ -2098,30 +2098,53 @@ def _hypergeom_range(
 
 
 def draw_probabilities(main_cards: int, lands: int) -> dict[str, object] | None:
-    """Exact hypergeometric land-draw probabilities on the main deck (``DERIVED_DESCRIPTIVE``)."""
+    """Exact hypergeometric land-draw probabilities on the main deck (``DERIVED_DESCRIPTIVE``).
+
+    Draw windows (#2310 Block A): in multiplayer free-for-all every player draws on
+    turn 1, so ``7 + T`` cards are seen by own turn ``T`` (``turn_3_draw_10``,
+    ``turn_4_draw_11``). The legacy ``turn_3_draw_9`` / ``turn_4_draw_10`` windows keep
+    their exact values and are labelled as what they are: the ``6 + T`` window of the
+    starting player of a two-player game, the only player who skips the turn 1 draw.
+    They are never silently reinterpreted as multiplayer windows; the land threshold
+    stays ``T`` in every window.
+    """
     if main_cards < 10:
         return None
+
+    def window(turn: int, draws: int, kind: str, rule: str) -> dict[str, object]:
+        return {
+            "turn": turn,
+            "draws": draws,
+            "window": kind,
+            "draw_rule": rule,
+            "at_least_3_lands": _hypergeom_at_least(main_cards, lands, draws, 3),
+            "at_least_4_lands": _hypergeom_at_least(main_cards, lands, draws, 4),
+        }
+
+    ffa = "multiplayer_free_for_all"
+    ffa_rule = "7+T cards by turn T: every player draws on turn 1"
+    two_player = "two_player_starting_player"
+    two_player_rule = (
+        "6+T cards by turn T: only the two-player starting player skips the turn 1 draw"
+    )
     return {
         "data_class": "DERIVED_DESCRIPTIVE",
         "main_cards": main_cards,
         "lands": lands,
         "opening_7": {
+            "turn": 0,
             "draws": 7,
+            "window": "opening_hand",
+            "draw_rule": "7 cards before any draw step",
             "at_least_2_lands": _hypergeom_at_least(main_cards, lands, 7, 2),
             "at_least_3_lands": _hypergeom_at_least(main_cards, lands, 7, 3),
             "between_3_and_4_lands": _hypergeom_range(main_cards, lands, 7, 3, 4),
             "at_least_4_lands": _hypergeom_at_least(main_cards, lands, 7, 4),
         },
-        "turn_3_draw_9": {
-            "draws": 9,
-            "at_least_3_lands": _hypergeom_at_least(main_cards, lands, 9, 3),
-            "at_least_4_lands": _hypergeom_at_least(main_cards, lands, 9, 4),
-        },
-        "turn_4_draw_10": {
-            "draws": 10,
-            "at_least_3_lands": _hypergeom_at_least(main_cards, lands, 10, 3),
-            "at_least_4_lands": _hypergeom_at_least(main_cards, lands, 10, 4),
-        },
+        "turn_3_draw_10": window(3, 10, ffa, ffa_rule),
+        "turn_4_draw_11": window(4, 11, ffa, ffa_rule),
+        "turn_3_draw_9": window(3, 9, two_player, two_player_rule),
+        "turn_4_draw_10": window(4, 10, two_player, two_player_rule),
     }
 
 
@@ -2141,6 +2164,8 @@ def deck_shape(rows: Iterable[sqlite3.Row]) -> dict[str, object]:
     pips: Counter[str] = Counter()
     sources: Counter[str] = Counter()
     mana_value_sum = 0.0
+    mana_value_known_count = 0
+    mana_value_unknown = 0
     nonland = 0
     for row in row_list:
         quantity = int(row["quantity"])
@@ -2156,9 +2181,15 @@ def deck_shape(rows: Iterable[sqlite3.Row]) -> dict[str, object]:
         if group == "Land":
             continue
         nonland += quantity
-        value = float(row["mana_value"] or 0)
-        mana_value_sum += value * quantity
-        curve[min(int(value), 7)] += quantity
+        # Unknown mana value is separate, never a 0-mana-value spell (#2310):
+        # the curve and the known mean cover known values only.
+        if row["mana_value"] is None:
+            mana_value_unknown += quantity
+        else:
+            value = float(row["mana_value"])
+            mana_value_sum += value * quantity
+            mana_value_known_count += quantity
+            curve[min(int(value), 7)] += quantity
         front_cost = str(row["mana_cost"] or "").split(" // ")[0]
         for symbol in _SYMBOL.findall(front_cost):
             for letter in "WUBRG":
@@ -2175,7 +2206,18 @@ def deck_shape(rows: Iterable[sqlite3.Row]) -> dict[str, object]:
         "lands": lands,
         "creatures": types.get("Creature", 0),
         "nonland": nonland,
-        "mana_value": round(mana_value_sum / nonland, 2) if nonland else None,
+        # Full-list mean only when every nonland mana value is known; with
+        # unknowns it is null and the known-subset mean/counts say so.
+        "mana_value": (
+            round(mana_value_sum / mana_value_known_count, 2)
+            if mana_value_known_count and not mana_value_unknown
+            else None
+        ),
+        "mana_value_known": (
+            round(mana_value_sum / mana_value_known_count, 2) if mana_value_known_count else None
+        ),
+        "mana_value_known_count": mana_value_known_count,
+        "mana_value_unknown": mana_value_unknown,
         "draw_probabilities": draw_probabilities(main_cards, lands),
     }
 

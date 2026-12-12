@@ -1762,3 +1762,75 @@ def test_combo_caches_detect_same_size_same_mtime_rewrite(
     partners_after = builder._cached_combo_partners(["Chulane, Teller of Tales"])
     assert "card x||card y" in partners_after
     assert "card a||card b" not in partners_after
+
+
+def test_draw_probabilities_multiplayer_windows_keep_legacy_two_player_start() -> None:
+    # #2310 Block A: FFA sees 7 + T cards (turn 3 -> 10, turn 4 -> 11); the
+    # legacy 9/10-card windows keep their exact values and are labelled as
+    # the two-player starting player's window (6 + T), never reinterpreted.
+    dp = builder.draw_probabilities(99, 38)
+    assert dp is not None
+    turn_3 = dp["turn_3_draw_10"]
+    turn_4 = dp["turn_4_draw_11"]
+    legacy_3 = dp["turn_3_draw_9"]
+    legacy_4 = dp["turn_4_draw_10"]
+    assert isinstance(turn_3, dict) and isinstance(turn_4, dict)
+    assert isinstance(legacy_3, dict) and isinstance(legacy_4, dict)
+    assert turn_3["turn"] == 3 and turn_3["draws"] == 10
+    assert turn_3["window"] == "multiplayer_free_for_all"
+    assert turn_3["at_least_3_lands"] == 0.819
+    assert turn_4["turn"] == 4 and turn_4["draws"] == 11
+    assert turn_4["window"] == "multiplayer_free_for_all"
+    assert turn_4["at_least_4_lands"] == 0.6757
+    assert legacy_3["turn"] == 3 and legacy_3["draws"] == 9
+    assert legacy_3["window"] == "two_player_starting_player"
+    assert legacy_3["at_least_3_lands"] == 0.7482
+    assert legacy_4["turn"] == 4 and legacy_4["draws"] == 10
+    assert legacy_4["window"] == "two_player_starting_player"
+    assert legacy_4["at_least_4_lands"] == 0.5828
+
+
+def test_deck_shape_unknown_mana_value_is_separate_not_zero() -> None:
+    # #2310 unknown semantics: a known nonland without a mana value is not a
+    # 0-mana-value spell. The curve and the known mean cover known values
+    # only, the unknown count is explicit, and the full-list mean is null.
+    def row(**overrides: object) -> dict[str, object]:
+        base: dict[str, object] = {
+            "zone": "main",
+            "quantity": 1,
+            "type_line": "Creature",
+            "color_identity": "",
+            "produced_mana": "",
+            "mana_value": 2.0,
+            "mana_cost": "",
+        }
+        base.update(overrides)
+        return base
+
+    shape = builder.deck_shape(  # type: ignore[arg-type]
+        [
+            row(zone="commander", type_line="Legendary Creature", color_identity="G"),
+            row(type_line="Basic Land — Forest", quantity=2, mana_value=0.0, produced_mana="G"),
+            row(quantity=2, mana_value=2.0),
+            row(quantity=1, mana_value=4.0),
+            row(quantity=3, mana_value=None, mana_cost="{G}"),
+        ]
+    )
+    assert shape["lands"] == 2
+    assert shape["nonland"] == 6
+    curve = shape["curve"]
+    assert isinstance(curve, dict)
+    assert curve["0"] == 0 and curve["2"] == 2 and curve["4"] == 1
+    assert sum(curve.values()) == 3
+    assert shape["mana_value"] is None
+    assert shape["mana_value_unknown"] == 3
+    assert shape["mana_value_known_count"] == 3
+    assert shape["mana_value_known"] == round((2 * 2.0 + 4.0) / 3, 2)
+    # Pips are read from the cost, which is known even without a mana value.
+    assert shape["pips"] == {"G": 3}
+    known_only = builder.deck_shape(  # type: ignore[arg-type]
+        [row(quantity=2, mana_value=2.0), row(quantity=1, mana_value=4.0)]
+    )
+    assert known_only["mana_value"] == round((2 * 2.0 + 4.0) / 3, 2)
+    assert known_only["mana_value_unknown"] == 0
+    assert known_only["mana_value_known_count"] == 3

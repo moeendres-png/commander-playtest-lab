@@ -21,8 +21,10 @@ Counting rules, shown with the result: sources are lands only (``produced_mana``
 data, else the basic land type); lands that produce no coloured mana per the card data count as
 lands but not as direct sources, and lands without card data count as lands with unknown
 colours. Hybrid and Phyrexian symbols are not part of the requirement (reported per card).
-Draws by turn ``T``: 7 + ``T`` cards (in multiplayer only the starting player skips the first
-draw), no mulligan, no extra card draw. Exact multivariate hypergeometric arithmetic, no Monte
+Draws by turn ``T``: 7 + ``T`` cards (multiplayer free-for-all: every player draws on turn
+1; only the starting player of a two-player game skips that draw and sees 6 + ``T`` cards,
+at the same ``T``-land threshold — never read another column instead), no mulligan, no extra
+card draw. Exact multivariate hypergeometric arithmetic, no Monte
 Carlo. The result is a description, never a land count recommendation.
 
 Search lands (WP-2 of the builder audit, #1404): every land falls into one class read from the
@@ -65,7 +67,9 @@ KEEP_LANDS = (2, 4)
 
 
 def draws_by_turn(turn: int) -> int:
-    """Cards seen by turn ``turn`` when the player draws in the first turn."""
+    """Cards seen by own turn ``turn`` in multiplayer free-for-all (7 + ``turn``): every
+    player draws on turn 1. Only a two-player game's starting player sees one fewer card
+    (6 + ``turn``); the land threshold stays ``turn``."""
     return OPENING_HAND + turn
 
 
@@ -337,8 +341,9 @@ TAPPED_ACCESS_RULE = (
     "getappt eingetretenen Länder früherer Züge. Untere Grenze: bedingt getappte Länder und "
     "Länder unbekannter Klasse zählen als getappt. Obere Grenze: sie zählen als ungetappt, und "
     "Länder ohne Farbdaten zählen als Quelle jeder Farbe. Exakte Hypergeometrie, ohne Mulligan, "
-    "ohne Extraziehen; gerechnet für den Nichtstartspieler (zieht in Zug 1): bis Zug T 7 + T "
-    "Karten; der Startspieler sieht eine Karte weniger, für ihn gilt der Wert einen Zug früher. "
+    "ohne Extraziehen; gerechnet für Mehrspieler (Free-for-all, jeder zieht in Zug 1): bis "
+    "Zug T 7 + T Karten. Nur der Startspieler im 2-Spieler-Spiel sieht 6 + T Karten; die "
+    "Schwelle bleibt T, keine Spaltenverschiebung. "
     "Starthand: mindestens eine direkte Quelle der Farbe, gleich welcher Klasse, unter 7 Karten."
 )
 ACCESS_TURNS = (1, 2)
@@ -574,9 +579,10 @@ def land_count_table(library: int, deck_lands: int) -> dict[str, object]:
         "rows": rows,
         "rule": (
             f"Bibliothek {library} Karten (Deck ohne Commander), davon die genannte Zahl Länder; "
-            "gerechnet für den Nichtstartspieler (zieht in Zug 1): bis Zug T sind 7 + T Karten "
-            "gesehen; der Startspieler (zieht in Zug 1 nicht) sieht eine Karte weniger, für ihn "
-            "gilt die Spalte einen Zug früher. Ohne Mulligan, ohne Extraziehen; "
+            "gerechnet für Mehrspieler (Free-for-all, jeder zieht in Zug 1): bis Zug T sind "
+            "7 + T Karten gesehen. Nur der Startspieler im 2-Spieler-Spiel sieht 6 + T "
+            "Karten; die Schwelle bleibt T Länder, keine Spaltenverschiebung. Ohne Mulligan, "
+            "ohne Extraziehen; "
             "Wert: Anteil der Ziehungen mit mindestens T Ländern, exakte Hypergeometrie. "
             "Keine Empfehlung einer Landzahl."
         ),
@@ -857,8 +863,9 @@ def hand_roles(
         "roles": items,
         "assumption": (
             f"Starthand {OPENING_HAND} Karten ohne Mulligan; danach 1, 2 und 3 weitere Karten "
-            "(Zug 1 bis 3 gezogen, Zug 1 zieht; der Startspieler zieht in Zug 1 nicht: für "
-            "ihn gilt die Spalte einen Zug früher). Nenner: Karten im Deck ohne Commander. "
+            "(Zug 1 bis 3 gezogen; Mehrspieler/Free-for-all: jeder zieht in Zug 1. Nur der "
+            "Startspieler im 2-Spieler-Spiel zieht in Zug 1 nicht und sieht je eine Karte "
+            "weniger; keine Spaltenverschiebung). Nenner: Karten im Deck ohne Commander. "
             "Eine Karte zählt für jede ihrer Rollen, Rollen werden nie addiert. Karten ohne "
             "Rollendaten sind unbekannt, nicht rollenlos: die Werte sind Untergrenzen. "
             "Die Vorderseite entscheidet, ob eine Karte als Land zählt: eine Karte mit "
@@ -1119,8 +1126,9 @@ def deck_castability(rows: Iterable[Mapping[str, object]]) -> dict[str, object]:
             "bedingt auf die Land-Drops bis zum Zug des Manawerts; Landmangel getrennt; "
             "mehrere Symbole einer Farbe und mehrere Farben als ein gemeinsames Ereignis. "
             "Jedes Farbsymbol braucht ein eigenes Land (ein Dual-Land bezahlt ein Symbol). "
-            "Ziehen: 7 + Zug Karten (Nichtstartspieler, zieht in Zug 1; der Startspieler sieht "
-            "eine Karte weniger), ohne Mulligan und ohne Extraziehen. Quellen: nur Länder; "
+            "Ziehen: 7 + Zug Karten (Mehrspieler/Free-for-all, jeder zieht in Zug 1; nur der "
+            "Startspieler im 2-Spieler-Spiel sieht 6 + Zug Karten, die Schwelle bleibt der "
+            "Zug), ohne Mulligan und ohne Extraziehen. Quellen: nur Länder; "
             "„direkt“ ohne Suchländer, „mit Suchland“ unter der genannten Rechenannahme."
         ),
         "source": (
