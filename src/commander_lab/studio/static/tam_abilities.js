@@ -121,7 +121,7 @@ const StudioTamDecision = (() => {
       planeswalker: /(^|\s)Planeswalker(\s|$)/.test(text(item.type_line).split("—")[0]),
       legendary: /(^|\s)Legendary(\s|$)/.test(text(item.type_line).split("—")[0]),
       header: [text(item.type_line), text(item.mana_cost)].filter(Boolean).join(" · "),
-      oracleRoles, notes, usage, partial: item.limited === true,
+      oracleRoles, notes, usage, evidence: item.evidence, partial: item.limited === true,
       opponentWording: arr(item.facts).includes("opponents_text")};
   }
 
@@ -383,13 +383,16 @@ const StudioTamDecision = (() => {
         scenario.set(card.id, card); scenarioChanged(); payability.details.open = true;
         status.textContent = copy("Selected for mana scenario: ", "Für Mana-Szenario gewählt: ") + card.name;
       })}, copy("Use in mana scenario", "Im Mana-Szenario nutzen"));
+      const orderSources = typeof StudioTamDiscovery !== "undefined"
+        ? StudioTamDiscovery.evidenceSources?.(h, card, null) : null;
       const usage = h("details", {},
         h("summary", {}, copy("Usage by source", "Inklusion nach Quelle")),
         card.usage.length ? h("ul", {}, ...card.usage.map(row => h("li", {},
           [copy(...SOURCE[row.source]), row.cohort, row.date || copy("Source date unknown", "Quelldatum unbekannt"), row.ref,
             row.status === "recorded" ? row.result : row.status === "lower_bound" ?
               copy(`At least ${row.result}`, `Mindestens ${row.result}`) : copy("Unknown", "Unbekannt")].filter(Boolean).join(" · "))))
-          : h("p", {class: "note"}, copy("No matching usage evidence recorded.", "Keine passenden Inklusionsbelege erfasst.")),
+          : orderSources ? null : h("p", {class: "note"}, copy("No matching usage evidence recorded.", "Keine passenden Inklusionsbelege erfasst.")),
+        orderSources,
         card.partial ? h("p", {class: "note"}, copy("Partial coverage.", "Teilweise Abdeckung.")) : null);
       const node = h("article", {role:"article", class: "tam-dc-card", "aria-label": card.name},
         h("header", {class:"tam-dc-face-head"}, h("h4", {}, card.name), face.element),
@@ -1147,9 +1150,13 @@ const StudioTamAbilities = (() => {
             not_owned: copy("Not owned (explicitly recorded)", "Nicht im Besitz (ausdrücklich erfasst)"),
             unknown: copy("Ownership unknown", "Besitz unbekannt")}[answer.ownership];
           status.textContent = `${ownership} · ${copy("Local inventory", "Lokale Sammlung")}`;
-          body.append(answer.inclusion.length ? h("ul", {"aria-label": copy("Inclusion evidence", "Inklusionsbelege")},
-            ...answer.inclusion.map(item => h("li", {}, inclusionLine(item)))) :
-            h("p", {class: "note"}, copy("No inclusion evidence recorded for this identity.", "Keine Inklusionsbelege für diese Kartenidentität erfasst.")));
+          const orderSources = typeof StudioTamDiscovery === "undefined"
+            ? null : StudioTamDiscovery.evidenceSources(h, answer, null);
+          if (answer.inclusion.length) body.append(h("ul", {"aria-label": copy("Inclusion evidence", "Inklusionsbelege")},
+            ...answer.inclusion.map(item => h("li", {}, inclusionLine(item)))));
+          if (orderSources) body.append(orderSources);
+          else if (!answer.inclusion.length) body.append(h("p", {class: "note"}, copy(
+            "No inclusion evidence recorded for this identity.", "Keine Inklusionsbelege für diese Kartenidentität erfasst.")));
           if (answer.limited) body.append(h("p", {class: "note"}, copy("Only part of the evidence was available.", "Nur ein Teil der Belege war verfügbar.")));
         } catch (_error) {
           if (live() && request === intent && body.isConnected) unknown();

@@ -946,7 +946,9 @@ def _oracle_catalog(store: StudioStore) -> _Catalog | None:
     """
     try:
         rows = store.connection.execute(
-            "SELECT name, oracle_text, commander_legality, oracle_id FROM scryfall_card"
+            "SELECT name, oracle_text, commander_legality, oracle_id FROM scryfall_card "
+            "WHERE NOT (layout IN ('front_card', 'reversible_card') "
+            "AND commander_legality = 'not_legal')"
         ).fetchall()
     except Exception:
         return None

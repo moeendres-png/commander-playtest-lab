@@ -120,7 +120,7 @@ const StudioTamDiscovery = (() => {
 
   function evidenceSources(h, item, listedEvidence) {
     const view = item.evidence;
-    if (!view?.available) return null;
+    if (!view || !Array.isArray(view.cohorts) || !Array.isArray(view.guides)) return null;
     const guideKinds = {
       recommended: ["Recommended", "Empfohlen"],
       conditional: ["Conditional", "Bedingt"],
@@ -382,10 +382,11 @@ const StudioTamDiscovery = (() => {
           copy("Large-table idea, not a measured result: ", "Idee für große Tische, kein Messergebnis: "),
           copy(entry.transfer_en, entry.transfer_de)));
       }
-      trace.append(item.inclusion.length ? h("ul", {class: "tam-usage-list"},
-        ...item.inclusion.map(row => h("li", {}, inclusionText(row)))) :
-        h("p", {}, copy("No matching usage evidence recorded.", "Keine passenden Inklusionsbelege erfasst.")));
       const sources = evidenceSources(h, item, listedEvidence);
+      if (item.inclusion.length) trace.append(h("ul", {class: "tam-usage-list"},
+        ...item.inclusion.map(row => h("li", {}, inclusionText(row)))));
+      else if (!sources) trace.append(h("p", {}, copy(
+        "No matching usage evidence recorded.", "Keine passenden Inklusionsbelege erfasst.")));
       if (sources) trace.append(sources);
       if (item.limited) trace.append(h("p", {class: "muted"}, copy("Partial coverage.", "Teilweise Abdeckung.")));
       const jobBlock = jobNote ? h("section", {class: "tam-guide-pick"},
@@ -564,5 +565,5 @@ const StudioTamDiscovery = (() => {
     return {panel, shortlistSlot, recheck, refresh: () => load(page), open({focus = true} = {}) { if (focus) phrase.focus(); apply(); }};
   }
 
-  return {mount, jobLabels};
+  return {mount, jobLabels, evidenceSources};
 })();
