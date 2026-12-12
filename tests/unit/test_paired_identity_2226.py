@@ -211,12 +211,15 @@ def test_progress_rejects_bad_arm_out_of_plan_and_identity_mismatch(
             _load(path)
 
 
-def test_append_is_idempotent_and_keeps_first_on_conflict(tmp_path: Path) -> None:
+def test_append_is_idempotent_and_raises_on_conflict(tmp_path: Path) -> None:
     job = _job(tmp_path)
     played = _played("base", 1, winners=[0])
     job._append_game_result("base", 1, 0, copy.deepcopy(played))  # type: ignore[arg-type]
     job._append_game_result("base", 1, 0, copy.deepcopy(played))  # type: ignore[arg-type]
-    job._append_game_result("base", 1, 0, _played("base", 1, winners=[1]))  # type: ignore[arg-type]
+    # A conflicting duplicate is never silently ignored (#2226): the resume
+    # loader rejects it, so append raises and keeps the first record.
+    with pytest.raises(ValueError, match="Widersprüchlicher doppelter Fortschritt"):
+        job._append_game_result("base", 1, 0, _played("base", 1, winners=[1]))  # type: ignore[arg-type]
     lines = job.progress_file().read_text(encoding="utf-8").splitlines()
     assert len(lines) == 1
     assert job._live_games[("base", 1, 0)] == played
@@ -457,7 +460,10 @@ def test_complete_json_without_newline_is_not_duplicated(tmp_path: Path) -> None
     loaded = _load(path)
     assert list(loaded) == [("base", 1, 0)]
     job._live_games.update(loaded)  # type: ignore[arg-type]
-    job._append_game_result("base", 1, 0, _played("base", 1, winners=[1]))  # type: ignore[arg-type]
+    # Re-appending the identical finished record dedupes; a conflicting one raises.
+    job._append_game_result("base", 1, 0, _played("base", 1, winners=[0]))  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="Widersprüchlicher doppelter Fortschritt"):
+        job._append_game_result("base", 1, 0, _played("base", 1, winners=[1]))  # type: ignore[arg-type]
     job._append_game_result("variant", 1, 0, _played("variant", 1, winners=[0]))  # type: ignore[arg-type]
     assert sorted(_load(path)) == [("base", 1, 0), ("variant", 1, 0)]
     assert len(path.read_text(encoding="utf-8").splitlines()) == 2
@@ -481,3 +487,112 @@ def test_append_rejects_out_of_plan_and_write_failure_retries(tmp_path: Path) ->
     job._append_game_result("base", 1, 0, _played("base", 1, winners=[0]))  # type: ignore[arg-type]
     assert list(job._live_games) == [("base", 1, 0)]
     assert len(job.progress_file().read_text(encoding="utf-8").splitlines()) == 1
+
+
+# --- Partial rotation: one budget-bound plan set everywhere (#2226) ---
+# 8 seats, budget 65 pairs, 9 seeds x 8 tested seats = 72 seed/seat cells.
+# Live/final play the first 65 units (seed-major, seat-minor); progress,
+# preload and resume must accept exactly those 65, never cells 66-72.
+
+_OPP8 = [f"deck/opp{i}" for i in range(1, 8)]
+
+
+def _played8(arm: str, seed: int, seat: int, *, winners: list[int] | None = None) -> dict[str, object]:
+    deck_id = BASE if arm == "base" else VARIANT
+    order = [deck_id, *_OPP8]
+    table = [order[(i - seat) % 8] for i in range(8)]
+    won = winners if winners is not None else [1]
+    return {
+        "exposure": {
+            "game_id": f"g8-{arm}-{seed}-{seat}",
+            "seed": seed,
+            "engine_commit": "a" * 40,
+            "bridge_jar_sha256": "b" * 64,
+            "pilot": "Pilot 1.0.0",
+            "decision_policy": "policy-1",
+            "winner_seats": won,
+            "seats": [
+                {
+                    "seat": s,
+                    "deck_id": table[s],
+                    "win_credit": 1.0 / len(won) if s in won else 0.0,
+                }
+                for s in range(8)
+            ],
+        },
+        "failure_class": None,
+    }
+
+
+def _job8(tmp_path: Path, preloaded: dict | None = None) -> paired_series.PairedSeriesJob:
+    job = paired_series.PairedSeriesJob(
+        series_id="paired-budget-65-2226",
+        data_folder=tmp_path,
+        base_ref=BASE,
+        variant_ref=VARIANT,
+        base_deck=SimpleNamespace(deck_id=BASE),  # type: ignore[arg-type]
+        variant_deck=SimpleNamespace(deck_id=VARIANT),  # type: ignore[arg-type]
+        opponents=[SimpleNamespace(deck_id=o) for o in _OPP8],  # type: ignore[list-item]
+        paths_by_deck_id={},
+        pod_name="test",
+        seeds=list(range(1, 10)),
+        tested_seats=list(range(8)),
+        budget_pairs=65,
+        look_every_pairs=65,
+        threshold_pp=0.0,
+        preloaded_games=preloaded,  # type: ignore[arg-type]
+    )
+    job.status = "running"
+    return job
+
+
+def test_partial_rotation_plan_is_budget_bound_65_of_72(tmp_path: Path) -> None:
+    units = paired_series.planned_pair_units(list(range(1, 10)), list(range(8)), 65)
+    assert len(units) == 65
+    assert units[0] == (1, 0) and units[-1] == (9, 0)
+    assert (9, 1) not in units and (9, 7) not in units
+
+    # Preload: cells 66-72 never enter, in either arm.
+    preloaded = {
+        (arm, 9, seat): _played8(arm, 9, seat) for arm in ("base", "variant") for seat in (1, 7)
+    }
+    job = _job8(tmp_path, preloaded)
+    assert job.preloaded_games == {}
+    assert job._live_games == {}
+    assert job.pairs_attempted == 0
+    assert job.to_dict()["games_played"] == 0
+
+    # Append: the 65th unit is in plan, the 66th is not.
+    job._append_game_result("base", 9, 0, _played8("base", 9, 0))  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="außerhalb des Plans"):
+        job._append_game_result("base", 9, 1, _played8("base", 9, 1))  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="außerhalb des Plans"):
+        job.mark_game_played("base", 9, 1)
+    assert list(job._live_games) == [("base", 9, 0)]
+
+
+def test_partial_rotation_resume_rejects_cells_beyond_budget(tmp_path: Path) -> None:
+    deck_dir = tmp_path / "games" / "paired_decks" / "paired-budget-65-2226"
+    deck_dir.mkdir(parents=True)
+    (deck_dir / "base-a.json").write_text("{}", encoding="utf-8")
+    (deck_dir / "variant-b.json").write_text("{}", encoding="utf-8")
+    raw: dict[str, object] = {
+        "series_id": "paired-budget-65-2226",
+        "base_deck_id": BASE,
+        "variant_deck_id": VARIANT,
+        "opponent_deck_ids": _OPP8,
+        "seed_plan": {"first_seed": 1, "seeds_planned": 9},
+        "tested_seats": list(range(8)),
+        "budget_pairs": 65,
+        "threshold_pp": 0.0,
+    }
+    manager = paired_series.PairedSeriesManager
+    progress = deck_dir / "progress.jsonl"
+    progress.write_text(
+        _progress_line("base", 9, 0, _played8("base", 9, 0)) + "\n", encoding="utf-8"
+    )
+    assert manager._is_disk_resumable(raw, tmp_path) is True
+    progress.write_text(
+        _progress_line("base", 9, 1, _played8("base", 9, 1)) + "\n", encoding="utf-8"
+    )
+    assert manager._is_disk_resumable(raw, tmp_path) is False

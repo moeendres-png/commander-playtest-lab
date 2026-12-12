@@ -1149,6 +1149,20 @@ def summarize_worker_health(records: Sequence[Mapping[str, object]]) -> dict[str
     }
 
 
+def planned_pair_units(
+    seeds: Sequence[int], tested_seats: Sequence[int], budget_pairs: int
+) -> list[tuple[int, int]]:
+    """The one budget-bound plan set of a paired series (#2226).
+
+    Units run seed by seed, seat by seat, cut at ``budget_pairs`` — exactly
+    the units ``run_comparison_series`` and ``parallel_window_player`` play
+    and the live view counts. A partial rotation (e.g. 8 seats, budget 65,
+    9 seeds x 8 tested seats = 72 cells) therefore plans 65 units, never
+    72: progress append, preload and resume accept this set and no other.
+    """
+    return [(seed, seat) for seed in seeds for seat in tested_seats][:budget_pairs]
+
+
 class PairedSeriesJob:
     """In-memory + on-disk handle for one background paired A-vs-B comparison series."""
 
@@ -1228,7 +1242,19 @@ class PairedSeriesJob:
             )
         if len(set(self.seeds)) != len(self.seeds):
             raise ValueError("seeds must be unique (a repeated seed would double-count its pairs)")
+        if type(budget_pairs) is not int or not 1 <= budget_pairs <= len(self.seeds) * len(
+            self.tested_seats
+        ):
+            raise ValueError(
+                "budget_pairs must be within the planned units "
+                f"(got {budget_pairs}, seeds x tested seats = "
+                f"{len(self.seeds) * len(self.tested_seats)})"
+            )
         self.budget_pairs = budget_pairs
+        #: The budget-bound plan set (#2226): live, final, progress, preload
+        #: and resume all count exactly these units.
+        self.planned_units = planned_pair_units(self.seeds, self.tested_seats, budget_pairs)
+        self._planned_unit_set = set(self.planned_units)
         self.look_every_pairs = look_every_pairs
         self.threshold_pp = threshold_pp
         self.significance_level = significance_level
@@ -1290,7 +1316,7 @@ class PairedSeriesJob:
         # Preloaded games are plan-bound identity-checked before they can count
         # anywhere (#2226): out-of-plan units and invalid exposures are dropped
         # (and replayed); a recorded failure stays censored.
-        _units = {(seed, seat) for seed in self.seeds for seat in self.tested_seats}
+        _units = self._planned_unit_set
         _deck_ids = {"base": base_deck.deck_id, "variant": variant_deck.deck_id}
         _opponent_ids = [deck.deck_id for deck in self.opponents]
         self.preloaded_games = {
@@ -1318,8 +1344,7 @@ class PairedSeriesJob:
         self.pairs_attempted = len(
             {
                 (seed, seat)
-                for seed in self.seeds
-                for seat in self.tested_seats
+                for seed, seat in self.planned_units
                 if ("base", seed, seat) in self.preloaded_games
                 and ("variant", seed, seat) in self.preloaded_games
             }
@@ -1419,22 +1444,27 @@ class PairedSeriesJob:
         self, arm: str, seed: int, seat: int, played: paired_comparison.PlayedGame
     ) -> None:
         """Record one game result once (#2226): re-appending the identical result is a
-        no-op, and a conflicting result for the same unit never overwrites the first
-        record (in memory or on disk). An out-of-plan key is rejected. The file is
-        written before the in-memory dict, so a failed write leaves no record
-        behind and the same append can be retried. One lock covers the check, the
-        file and the dict."""
-        if arm not in ("base", "variant") or (seed, seat) not in {
-            (s, t) for s in self.seeds for t in self.tested_seats
-        }:
+        no-op, and a conflicting result for the same unit raises instead of
+        silently keeping the first record (the resume loader rejects the same
+        conflict, so append must not hide it). An out-of-plan key — outside
+        the budget-bound plan set — is rejected. The file is written before
+        the in-memory dict, so a failed write leaves no record behind and
+        the same append can be retried. One lock covers the check, the file
+        and the dict."""
+        if arm not in ("base", "variant") or (seed, seat) not in self._planned_unit_set:
             raise ValueError(
                 f"Fortschritt {(arm, seed, seat)} liegt außerhalb des Plans (nicht fortsetzbar)"
             )
         key = (arm, seed, seat)
         with self._progress_lock:
             with self._lock:
-                if key in self._live_games:
+                existing = self._live_games.get(key)
+            if existing is not None:
+                if existing == played:
                     return
+                raise ValueError(
+                    f"Widersprüchlicher doppelter Fortschritt {key} (nicht fortsetzbar)"
+                )
             line = json.dumps(
                 {"arm": arm, "seed": seed, "seat": seat, "played": played},
                 ensure_ascii=False,
@@ -1452,7 +1482,15 @@ class PairedSeriesJob:
         self._write_lock()
 
     def mark_game_played(self, arm: str, seed: int, seat: int) -> None:
-        """Count one game of this series as played by the engine (progress only)."""
+        """Count one game of this series as played by the engine (progress only).
+
+        Only budget-bound plan units count (#2226); an out-of-plan signal is
+        a caller bug and raises instead of inflating the progress count.
+        """
+        if arm not in ("base", "variant") or (seed, seat) not in self._planned_unit_set:
+            raise ValueError(
+                f"Fortschritt {(arm, seed, seat)} liegt außerhalb des Plans (nicht fortsetzbar)"
+            )
         with self._lock:
             self._games_played.add((arm, seed, seat))
         self.persist()
@@ -1528,9 +1566,7 @@ class PairedSeriesJob:
         # Live credit uses the same plan-bound validator as the final result
         # (#2226), over the planned units within budget only: an invalid game is
         # shown censored with its reason and never counted.
-        plan_units = [(seed, seat) for seed in self.seeds for seat in self.tested_seats][
-            : self.budget_pairs
-        ]
+        plan_units = self.planned_units
         deck_ids = {"base": self.base_deck.deck_id, "variant": self.variant_deck.deck_id}
         opponent_ids = [deck.deck_id for deck in self.opponents]
         rows = []
@@ -2314,17 +2350,22 @@ class PairedSeriesManager:
             deck_dir = games_folder(target_folder) / "paired_decks" / sid
             if not list(deck_dir.glob("base-*.json")) or not list(deck_dir.glob("variant-*.json")):
                 return False
-            # A progress file that does not validate against the plan (duplicate
-            # conflict, malformed line, wrong identity) is not resumable (#2226).
+            # A progress file that does not validate against the budget-bound
+            # plan (duplicate conflict, malformed line, wrong identity, a cell
+            # beyond the budget of a partial rotation) is not resumable (#2226).
             first_seed = seed_plan.get("first_seed")
+            if budget_pairs > int(seeds_planned) * len(tested_seats):
+                return False
             try:
                 cls._load_progress_jsonl(
                     deck_dir / "progress.jsonl",
-                    plan_units={
-                        (int(first_seed) + i, seat)  # type: ignore[arg-type]
-                        for i in range(int(seeds_planned))
-                        for seat in tested_seats
-                    },
+                    plan_units=set(
+                        planned_pair_units(
+                            [int(first_seed) + i for i in range(int(seeds_planned))],  # type: ignore[arg-type]
+                            tested_seats,
+                            budget_pairs,
+                        )
+                    ),
                     deck_ids=deck_ids or None,
                     opponent_ids=[str(x) for x in opp_deck_ids],
                     expected_revision_ids={
@@ -2732,7 +2773,7 @@ class PairedSeriesManager:
             )
             preloaded = self._load_progress_jsonl(
                 deck_dir / "progress.jsonl",
-                plan_units={(seed, seat) for seed in seeds for seat in tested_seats},
+                plan_units=set(planned_pair_units(seeds, tested_seats, budget_pairs)),
                 deck_ids={"base": base_deck.deck_id, "variant": variant_deck.deck_id},
                 opponent_ids=[deck.deck_id for deck in opponents],
                 expected_revision_ids={
