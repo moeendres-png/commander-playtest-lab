@@ -45,8 +45,9 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from datetime import date as calendar_date
 from decimal import Decimal, InvalidOperation
+from hashlib import sha256
 from pathlib import Path
-from typing import Literal, NamedTuple, TypedDict
+from typing import Literal, NamedTuple, NotRequired, TypedDict
 
 from . import catalog, tam_budget_pairs, tam_cardmarket, tam_finder_price_snapshot
 from .decks import branch_head
@@ -157,7 +158,8 @@ def import_scryfall_prices(
         date, basis = _valid_date(found), "Dateiname"
     digest = catalog._source_digest(files)
     best: dict[str, tuple[int, str, str, str, str]] = {}
-    prints: dict[int, tuple[str, str, str]] = {}
+    prints: dict[int, tuple[str, str, str, str]] = {}
+    ambiguous_products: set[int] = set()
     seen: set[str] = set()
     for file_path in files:
         for card in catalog._objects(file_path):
@@ -169,11 +171,14 @@ def import_scryfall_prices(
                 continue
             cardmarket_id = card.get("cardmarket_id")
             if type(cardmarket_id) is int and cardmarket_id > 0:
-                prints[cardmarket_id] = (
+                printing = (
                     oracle_id,
                     str(card.get("set") or "")[:12],
                     str(card.get("collector_number") or "")[:12],
+                    str(card.get("id") or ""),
                 )
+                if prints.setdefault(cardmarket_id, printing) != printing:
+                    ambiguous_products.add(cardmarket_id)
             prices = card.get("prices")
             if not isinstance(prices, dict):
                 continue
@@ -190,6 +195,8 @@ def import_scryfall_prices(
                         str(card.get("collector_number") or "")[:12],
                     )
     without = len(seen - best.keys())
+    for product_id in ambiguous_products:
+        del prints[product_id]
     with store.connection as db:
         db.execute("DELETE FROM tam_price_eur")
         db.executemany(
@@ -206,7 +213,18 @@ def import_scryfall_prices(
             "VALUES (?, ?, ?, ?)",
             [
                 (cardmarket_id, oracle_id, set_code or None, number or None)
-                for cardmarket_id, (oracle_id, set_code, number) in sorted(prints.items())
+                for cardmarket_id, (oracle_id, set_code, number, _) in sorted(prints.items())
+            ],
+        )
+        db.executemany(
+            "INSERT INTO tam_cardmarket_guide_print(product_id, scryfall_id) VALUES (?, ?)",
+            [
+                (product_id, printing_id)
+                for product_id, (oracle_id, set_code, number, printing_id) in sorted(prints.items())
+                if set_code
+                and number
+                and catalog._canonical_uuid(oracle_id)
+                and catalog._canonical_uuid(printing_id)
             ],
         )
         db.execute("DELETE FROM tam_price_snapshot")
@@ -243,12 +261,24 @@ def _guide_cents(value: object) -> int | None:
     return cents if cents > 0 else None
 
 
-def _json_list(path: Path, key: str) -> tuple[dict[str, object], list[dict[str, object]]]:
-    data = json.loads(path.read_text(encoding="utf-8"))
+def _json_list(path: Path, key: str) -> tuple[dict[str, object], list[dict[str, object]], str]:
+    raw = path.read_bytes()
+    data = json.loads(raw)
     items = data.get(key) if isinstance(data, dict) else None
     if not isinstance(items, list):
         raise ValueError(f"{path.name}: no list {key!r} (not a Cardmarket {key} file)")
-    return data, [item for item in items if isinstance(item, dict)]
+    return data, [item for item in items if isinstance(item, dict)], sha256(raw).hexdigest()
+
+
+def _guide_crosswalk(db: sqlite3.Connection) -> list[tuple[int, str, str, str, str | None]]:
+    return [
+        (int(product), str(oracle_id), str(set_code or ""), str(number or ""), uuid)
+        for product, oracle_id, set_code, number, uuid in db.execute(
+            "SELECT p.cardmarket_id, p.oracle_id, p.set_code, p.collector_number, g.scryfall_id "
+            "FROM tam_price_print p LEFT JOIN tam_cardmarket_guide_print g "
+            "ON p.cardmarket_id = g.product_id ORDER BY p.cardmarket_id"
+        )
+    ]
 
 
 def import_cardmarket_priceguide(
@@ -272,7 +302,7 @@ def import_cardmarket_priceguide(
     for given in (path, None if products_path is None else Path(products_path)):
         if given is not None and given.resolve().is_relative_to(_repository_root()):
             raise ValueError(f"the price guide files must lie outside the repository: {given}")
-    data, guides = _json_list(path, "priceGuides")
+    data, guides, digest = _json_list(path, "priceGuides")
     created = data.get("createdAt")
     stamp = _GUIDE_DATE.match(created) if isinstance(created, str) else None
     found = stamp.group(1) if stamp is not None else None
@@ -284,26 +314,25 @@ def import_cardmarket_priceguide(
         date, basis = _valid_date(found), "createdAt"
     else:
         raise ValueError("no guide date: the file has no createdAt; pass --date YYYY-MM-DD")
+    crosswalk = _guide_crosswalk(store.connection)
     prints = {
-        int(r[0]): (str(r[1]), str(r[2] or ""), str(r[3] or ""))
-        for r in store.connection.execute(
-            "SELECT cardmarket_id, oracle_id, set_code, collector_number FROM tam_price_print"
-        )
+        product: (oracle_id, set_code, number)
+        for product, oracle_id, set_code, number, _ in crosswalk
     }
-    names: dict[int, str] | None = None
+    names: dict[int, set[str]] | None = None
     if products_path is not None:
-        _meta, products = _json_list(Path(products_path), "products")
-        names = {
-            product: str(item.get("name") or "")
-            for item in products
-            if type(product := item.get("idProduct")) is int
-        }
+        _meta, products, _product_digest = _json_list(Path(products_path), "products")
+        names = {}
+        for item in products:
+            if type(product := item.get("idProduct")) is int:
+                names.setdefault(product, set()).add(str(item.get("name") or "").casefold())
     card_names = {
         str(r[0]): {str(r[1]).casefold(), str(r[2]).casefold()}
         for r in store.connection.execute("SELECT oracle_id, name, front_name FROM scryfall_card")
     }
     low: dict[str, tuple[int, str, str, str]] = {}
     trend: dict[str, int] = {}
+    entries: dict[int, dict[str, set[int]]] = {}
     matched = mismatches = 0
     for item in guides:
         product = item.get("idProduct")
@@ -311,23 +340,50 @@ def import_cardmarket_priceguide(
             continue
         oracle_id, set_code, number = prints[product]
         if names is not None:
-            product_name = names.get(product, "").casefold()
+            product_names = names.get(product, set())
             known = card_names.get(oracle_id)
-            if known is None or product_name not in known:
+            if known is None or len(product_names) != 1 or not product_names <= known:
                 mismatches += 1
                 continue
         matched += 1
+        values = entries.setdefault(product, {})
+        for field in ("low", "low-foil", "trend", "trend-foil"):
+            if (cents := _guide_cents(item.get(field))) is not None:
+                values.setdefault(field, set()).add(cents)
+
+    verified_prints: list[tuple[str, int | None, int | None, int]] = []
+    for product, fields in sorted(entries.items()):
+        oracle_id, set_code, number = prints[product]
+        # A conflicting duplicate row cannot provide a value for that finish.
+        values_by_field = {
+            key: next(iter(cents)) for key, cents in fields.items() if len(cents) == 1
+        }
         for field_name, finish in (("low", "nonfoil"), ("low-foil", "foil")):
-            cents = _guide_cents(item.get(field_name))
+            cents = values_by_field.get(field_name)
             if cents is not None and (oracle_id not in low or cents < low[oracle_id][0]):
                 low[oracle_id] = (cents, finish, set_code, number)
         for field_name in ("trend", "trend-foil"):
-            cents = _guide_cents(item.get(field_name))
+            cents = values_by_field.get(field_name)
             if cents is not None and (oracle_id not in trend or cents < trend[oracle_id]):
                 trend[oracle_id] = cents
+        if names is not None:
+            verified_prints.append(
+                (digest, values_by_field.get("trend"), values_by_field.get("trend-foil"), product)
+            )
     cards = sorted(low.keys() | trend.keys())
-    digest = catalog._source_digest([path])
     with store.connection as db:
+        if not db.in_transaction:
+            db.execute("BEGIN IMMEDIATE")
+        if _guide_crosswalk(db) != crosswalk:
+            raise ValueError("printing crosswalk changed during guide import; retry the same files")
+        db.execute(
+            "UPDATE tam_cardmarket_guide_print SET guide_sha256=NULL, nonfoil_cents=NULL, foil_cents=NULL"
+        )
+        db.executemany(
+            "UPDATE tam_cardmarket_guide_print SET guide_sha256=?, nonfoil_cents=?, foil_cents=? "
+            "WHERE product_id=?",
+            verified_prints,
+        )
         db.execute("DELETE FROM tam_cardmarket_guide")
         db.executemany(
             "INSERT INTO tam_cardmarket_guide(oracle_id, low_cents, low_finish, low_set_code, "
@@ -683,6 +739,14 @@ class SelectedGuideValue(TypedDict):
     as_of: str
     basis: Literal["low", "trend"]
     finish: Literal["nonfoil", "foil"] | None
+    printing: NotRequired[GuidePrinting]
+
+
+class GuidePrinting(TypedDict):
+    product_id: int
+    scryfall_id: str
+    set_code: str
+    collector_number: str
 
 
 class SelectedFinderEstimate(TypedDict):
@@ -712,6 +776,69 @@ def _guide_snapshot_row(db: sqlite3.Connection) -> _GuideSnapshotRow | None:
     return _GuideSnapshotRow(*row) if row is not None else None
 
 
+def _verified_trends(
+    db: sqlite3.Connection, oracle_id: str, snapshot: _GuideSnapshotRow, as_of: str
+) -> tuple[list[SelectedGuideValue], bool]:
+    if not db.execute(
+        "SELECT 1 FROM sqlite_schema WHERE name='tam_cardmarket_guide_print' AND type='table'"
+    ).fetchone():
+        return [], False  # Read-only legacy stores can predate the crosswalk.
+    found = db.execute(
+        "SELECT g.product_id, g.scryfall_id, p.set_code, p.collector_number, "
+        "g.guide_sha256, g.nonfoil_cents, g.foil_cents, "
+        "NOT EXISTS (SELECT 1 FROM scryfall_card conflicting "
+        "WHERE conflicting.scryfall_id = g.scryfall_id AND conflicting.oracle_id != p.oracle_id) "
+        "FROM tam_cardmarket_guide_print g JOIN tam_price_print p ON p.cardmarket_id = g.product_id "
+        "WHERE p.oracle_id = ?",
+        (oracle_id,),
+    ).fetchall()
+    results: list[SelectedGuideValue] = []
+    for product, uuid, set_code, number, digest, regular, foil, consistent in found:
+        if (
+            not consistent
+            or digest != snapshot.file_sha256
+            or type(product) is not int
+            or product < 1
+            or not catalog._canonical_uuid(uuid)
+            or not isinstance(set_code, str)
+            or not set_code
+            or not isinstance(number, str)
+            or not number
+        ):
+            continue
+        printing: GuidePrinting = {
+            "product_id": product,
+            "scryfall_id": uuid,
+            "set_code": set_code,
+            "collector_number": number,
+        }
+        finishes: tuple[tuple[Literal["nonfoil", "foil"], object], ...] = (
+            ("nonfoil", regular),
+            ("foil", foil),
+        )
+        for finish, cents in finishes:
+            if type(cents) is int and 1 <= cents <= _MAX_GUIDE_CENTS:
+                results.append(
+                    {
+                        "eur_cents": cents,
+                        "currency": "EUR",
+                        "source": "cardmarket_guide",
+                        "as_of": as_of,
+                        "basis": "trend",
+                        "finish": finish,
+                        "printing": printing,
+                    }
+                )
+    results.sort(
+        key=lambda result: (
+            result["eur_cents"],
+            result["printing"]["product_id"],
+            result["finish"] == "foil",
+        )
+    )
+    return results, bool(found)
+
+
 def _guide(store: StudioStore, oracle_id: str) -> dict[str, object] | None:
     row = _guide_row(store.connection, oracle_id)
     if row is None:
@@ -723,12 +850,23 @@ def _guide(store: StudioStore, oracle_id: str) -> dict[str, object] | None:
     printing = " ".join(
         part for part in (str(row.set_code or "").upper(), str(row.collector_number or "")) if part
     )
-    return {
+    result: dict[str, object] = {
         "low_cents": low,
         "low_finish": str(row.finish or "") if low is not None else "",
         "low_printing": printing if low is not None else "",
         "trend_cents": trend,
     }
+    snapshot = _guide_snapshot_row(store.connection)
+    if snapshot is not None and snapshot.name_check == 1 and snapshot.date_basis == "createdAt":
+        variants, has_crosswalk = _verified_trends(
+            store.connection, oracle_id, snapshot, snapshot.guide_date
+        )
+        if variants:
+            result["trend_winner"] = variants[0]
+            result["trend_cents"] = variants[0]["eur_cents"]
+        elif has_crosswalk:
+            result["trend_cents"] = None
+    return result
 
 
 def _verified_guide_day(snapshot: _GuideSnapshotRow, today: calendar_date) -> str | None:
@@ -789,6 +927,10 @@ def selected_guide_value(
             return None
         if trend_only and snapshot.date_basis != "createdAt":
             return None  # The Finder trend needs a source-dated file, not just an entered date.
+        if trend_only:
+            trends, has_crosswalk = _verified_trends(db, oracle_id, snapshot, as_of)
+            if has_crosswalk:
+                return trends[0] if trends else None
         guide = _guide_row(db, oracle_id)
     except sqlite3.Error:
         # The optional guide may be absent in an older read-only store.
@@ -815,6 +957,46 @@ def selected_guide_value(
         "basis": basis,
         "finish": finish,
     }
+
+
+def selected_collection_trend(
+    db: sqlite3.Connection, oracle_id: str, *, today: calendar_date | None = None
+) -> dict[str, object] | None:
+    """Offer an exact owned-printing trend or label the lowest available proxy."""
+    if not db.in_transaction or not catalog._canonical_uuid(oracle_id):
+        return None
+    snapshot = _guide_snapshot_row(db)
+    if snapshot is None or snapshot.date_basis != "createdAt":
+        return None
+    as_of = _verified_guide_day(snapshot, _today(today))
+    if as_of is None:
+        return None
+    variants, _ = _verified_trends(db, oracle_id, snapshot, as_of)
+    if not variants:
+        return None
+    owned = db.execute(
+        "SELECT p.set_code, p.collector_number, p.finish, p.scryfall_id, i.lots "
+        "FROM card c JOIN inventory i USING (card_id) LEFT JOIN card_printing p USING (card_id) "
+        "WHERE c.oracle_id = ? AND i.owned_lower_bound > 0",
+        (oracle_id,),
+    ).fetchall()
+    if not owned:
+        return None
+    if len(owned) == 1:
+        set_code, number, finish, printing_id, lots = owned[0]
+        if isinstance(set_code, str) and isinstance(number, str) and lots == 1:
+            matches = [
+                value
+                for value in variants
+                if value["finish"] == finish
+                and value["printing"]["set_code"].casefold() == set_code.casefold()
+                and catalog._number_key(value["printing"]["collector_number"])
+                == catalog._number_key(number)
+                and (printing_id is None or value["printing"]["scryfall_id"] == printing_id)
+            ]
+            if len(matches) == 1:
+                return {**matches[0], "collection_basis": "exact"}
+    return {**variants[0], "collection_basis": "approximate"}
 
 
 def _file_identity(info: os.stat_result) -> tuple[int, int, int, int, int]:

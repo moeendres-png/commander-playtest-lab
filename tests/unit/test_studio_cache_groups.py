@@ -80,10 +80,10 @@ def test_every_table_of_the_schema_is_in_exactly_one_group() -> None:
     finally:
         memory.close()
     assert tables == named == set(cache.TABLE_GROUP)
-    assert len(tables) == 56  # Includes durable shortlist markers and imported paper availability.
+    assert len(tables) == 57  # Includes paper availability and the per-print price guide.
     sizes = {group: sum(g is group for g in cache.TABLE_GROUP.values()) for group in cache.Group}
     assert sizes == {
-        cache.Group.IMPORT: 34,
+        cache.Group.IMPORT: 35,
         cache.Group.DECKS: 11,
         cache.Group.MARKS: 3,
         cache.Group.PROFILES: 2,

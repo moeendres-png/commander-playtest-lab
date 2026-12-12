@@ -962,6 +962,7 @@ def test_guide_values_have_one_reader_in_src() -> None:
         "tam_prices.budget_peer_id(",
         "tam_prices.selected_finder_alternative(",
         "tam_prices.selected_finder_price(",
+        "tam_prices.selected_collection_trend(",
     ]
     for call in calls:
         assert select.count(call) == web.count(call) == 1
@@ -996,6 +997,7 @@ def test_guide_values_have_one_reader_in_src() -> None:
     assert select.index("tam_shortlist_store._confirmed_card(") < select.index("if peer is None:")
     assert select.index("if peer is None:") < select.index(calls[1])
     assert "peer_ownership=tam_finder_evidence._ownership(db, peer.oracle_id)" in select
+    assert 'if local and ownership == "owned"' in select
     assert select.count("tam_prices.") == len(calls)
     parser_users = {
         name for name, text in texts.items() if re.search(r"\btam_finder_price_snapshot\b", text)
@@ -1584,3 +1586,235 @@ def test_a_price_guide_older_than_14_days_is_marked_stale(tmp_path: Path) -> Non
         store.close()
         snap = _ask(client, ids["tam_deck"], [ids["priced"]]).json()["guide_snapshot"]
         assert (snap["age_days"], snap["stale"], snap["name_check"]) == (age, stale, True)
+
+
+def test_exact_guide_trend_identifies_its_own_product_and_printing(tmp_path: Path) -> None:
+    from tests.unit.test_studio_builder import _insert_scryfall
+
+    oid = "00000000-0000-0000-0000-000000000101"
+    first = "00000000-0000-0000-0000-000000000201"
+    second = "00000000-0000-0000-0000-000000000202"
+    store = _guide_store(tmp_path)
+    _insert_scryfall(store, oracle_id=oid, name="Synthetic Exact", colors="W", type_line="Artifact")
+    store.connection.commit()
+    bulk = _bulk(
+        tmp_path / "exact.jsonl",
+        [
+            _card(
+                oid,
+                first,
+                {"eur": "1.00"},
+                name="Synthetic Exact",
+                cardmarket_id=501,
+                set="abc",
+                collector_number="5",
+            ),
+            _card(
+                oid,
+                second,
+                {"eur": "2.00"},
+                name="Synthetic Exact",
+                cardmarket_id=502,
+                set="xyz",
+                collector_number="8",
+            ),
+        ],
+    )
+    tam_prices.import_scryfall_prices(store, bulk, bulk_date="2026-11-20")
+    guide = _guide_file(
+        tmp_path / "exact-guide.json",
+        [
+            {"idProduct": 501, "low": 0.10, "trend": 2.00, "trend-foil": 1.50},
+            {"idProduct": 502, "low": 0.90, "trend": 1.25, "trend-foil": 0.75},
+        ],
+        createdAt="2026-11-20T02:43:21+0100",
+    )
+    products = tmp_path / "exact-products.json"
+    products.write_text(
+        json.dumps(
+            {
+                "products": [
+                    {"idProduct": 501, "name": "Synthetic Exact"},
+                    {"idProduct": 502, "name": "Synthetic Exact"},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    tam_prices.import_cardmarket_priceguide(store, guide, products_path=products)
+    store.connection.execute("BEGIN")
+    selected = tam_prices.selected_guide_value(
+        store.connection,
+        oid,
+        authorized_oracle_id=oid,
+        ownership="not_owned",
+        today=datetime(2026, 11, 20).date(),
+        trend_only=True,
+    )
+    assert selected is not None
+    assert selected["eur_cents"] == 75 and selected["finish"] == "foil"
+    assert selected["printing"] == {
+        "product_id": 502,
+        "scryfall_id": second,
+        "set_code": "xyz",
+        "collector_number": "8",
+    }
+    assert (
+        tam_prices.selected_guide_value(
+            store.connection,
+            oid,
+            authorized_oracle_id=oid,
+            ownership="not_owned",
+            today=datetime(2027, 11, 20).date(),
+            trend_only=True,
+        )
+        is None
+    )
+    store.connection.rollback()
+    store.close()
+
+
+@pytest.mark.parametrize("damage", ("duplicate", "wrong_name"))
+def test_unverified_product_trend_has_no_claimed_printing(tmp_path: Path, damage: str) -> None:
+    from tests.unit.test_studio_builder import _insert_scryfall
+
+    oid = "00000000-0000-0000-0000-000000000101"
+    printing = "00000000-0000-0000-0000-000000000201"
+    store = _guide_store(tmp_path)
+    _insert_scryfall(store, oracle_id=oid, name="Synthetic Exact", colors="W", type_line="Artifact")
+    store.connection.commit()
+    bulk = _bulk(
+        tmp_path / "exact.jsonl",
+        [
+            _card(
+                oid,
+                printing,
+                {"eur": "1.00"},
+                name="Synthetic Exact",
+                cardmarket_id=501,
+                set="abc",
+                collector_number="5",
+            ),
+        ],
+    )
+    tam_prices.import_scryfall_prices(store, bulk, bulk_date="2026-11-20")
+    guides = [{"idProduct": 501, "trend": 2.00}]
+    if damage == "duplicate":
+        guides.append({"idProduct": 501, "trend": 1.00})
+    guide = _guide_file(tmp_path / "guide.json", guides, createdAt="2026-11-20T02:43:21+0100")
+    products = tmp_path / "products.json"
+    products.write_text(
+        json.dumps(
+            {
+                "products": [
+                    {
+                        "idProduct": 501,
+                        "name": "Wrong Name" if damage == "wrong_name" else "Synthetic Exact",
+                    }
+                ]
+            }
+        )
+    )
+    tam_prices.import_cardmarket_priceguide(store, guide, products_path=products)
+    store.connection.execute("BEGIN")
+    selected = tam_prices.selected_guide_value(
+        store.connection,
+        oid,
+        authorized_oracle_id=oid,
+        ownership="not_owned",
+        today=datetime(2026, 11, 20).date(),
+        trend_only=True,
+    )
+    assert selected is None or selected.get("printing") is None
+    store.connection.rollback()
+    store.close()
+
+
+def test_owned_collection_trend_prefers_exact_printing_or_labels_approximation(
+    tmp_path: Path,
+) -> None:
+    from tests.unit.test_studio_builder import _insert_scryfall
+
+    oid = "00000000-0000-0000-0000-000000000101"
+    first = "00000000-0000-0000-0000-000000000201"
+    second = "00000000-0000-0000-0000-000000000202"
+    store = _guide_store(tmp_path)
+    _insert_scryfall(store, oracle_id=oid, name="Synthetic Exact", colors="W", type_line="Artifact")
+    store.connection.commit()
+    bulk = _bulk(
+        tmp_path / "owned-exact.jsonl",
+        [
+            _card(
+                oid,
+                first,
+                {"eur": "1.00"},
+                name="Synthetic Exact",
+                cardmarket_id=501,
+                set="abc",
+                collector_number="5",
+            ),
+            _card(
+                oid,
+                second,
+                {"eur": "2.00"},
+                name="Synthetic Exact",
+                cardmarket_id=502,
+                set="xyz",
+                collector_number="8",
+            ),
+        ],
+    )
+    tam_prices.import_scryfall_prices(store, bulk, bulk_date="2026-11-20")
+    guide = _guide_file(
+        tmp_path / "owned-guide.json",
+        [
+            {"idProduct": 501, "trend": 2.00},
+            {"idProduct": 502, "trend": 0.75},
+        ],
+        createdAt="2026-11-20T02:43:21+0100",
+    )
+    products = tmp_path / "owned-products.json"
+    products.write_text(
+        json.dumps(
+            {
+                "products": [
+                    {"idProduct": 501, "name": "Synthetic Exact"},
+                    {"idProduct": 502, "name": "Synthetic Exact"},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    tam_prices.import_cardmarket_priceguide(store, guide, products_path=products)
+    db = store.connection
+    db.execute("BEGIN")
+    day = datetime(2026, 11, 20).date()
+    assert tam_prices.selected_collection_trend(db, oid, today=day) is None
+    source = db.execute("SELECT source_id FROM scryfall_card WHERE oracle_id=?", (oid,)).fetchone()[
+        0
+    ]
+    db.execute(
+        "INSERT INTO card(card_id, oracle_id, oracle_name, color_identity, source_id) "
+        "VALUES ('owned-exact', ?, 'Synthetic Exact', 'W', ?)",
+        (oid, source),
+    )
+    db.execute("INSERT INTO inventory VALUES ('owned-exact', 1, 1, 0, 1, 1, 1, NULL, ?)", (source,))
+    db.execute(
+        "INSERT INTO card_printing(card_id, set_code, collector_number, finish, scryfall_id) "
+        "VALUES ('owned-exact', 'abc', '5', 'nonfoil', ?)",
+        (first,),
+    )
+    exact = tam_prices.selected_collection_trend(db, oid, today=day)
+    assert exact is not None and exact["collection_basis"] == "exact"
+    assert exact["eur_cents"] == 200 and exact["printing"]["scryfall_id"] == first
+    db.execute("UPDATE card_printing SET finish=NULL WHERE card_id='owned-exact'")
+    approximate = tam_prices.selected_collection_trend(db, oid, today=day)
+    assert approximate is not None and approximate["collection_basis"] == "approximate"
+    assert approximate["eur_cents"] == 75 and approximate["printing"]["scryfall_id"] == second
+    db.execute("UPDATE card_printing SET finish='nonfoil' WHERE card_id='owned-exact'")
+    db.execute("UPDATE inventory SET lots=2 WHERE card_id='owned-exact'")
+    assert tam_prices.selected_collection_trend(db, oid, today=day) == approximate
+    db.execute("UPDATE inventory SET owned_lower_bound=0 WHERE card_id='owned-exact'")
+    assert tam_prices.selected_collection_trend(db, oid, today=day) is None
+    db.rollback()
+    store.close()
