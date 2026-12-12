@@ -1296,6 +1296,8 @@ const StudioTamAbilities = (() => {
       refocus: () => (provisionalTab ?? title).focus(), decision,
       authority: () => finderLive() && canOpen(),
     }) : null;
+    const ratingImport = discovery && typeof StudioRatingImport !== "undefined" ?
+      StudioRatingImport.mount({h, copy}) : null;
     const abilities = h("section", {},
       h("p", {class: "note"}, copy(
         "From the local Scryfall Oracle catalog, not a complete list or a playability check. Search uses the recorded Oracle text.",
@@ -1310,6 +1312,7 @@ const StudioTamAbilities = (() => {
         ["abilities", abilities, copy("Ability search", "Fähigkeitssuche")],
         ["discovery", discovery.panel, copy("Card discovery", "Kartensuche")],
         ...(provisional ? [["provisional", provisional.panel, copy("Local ratings", "Lokale Bewertungen")]] : []),
+        ...(ratingImport ? [["rating-import", ratingImport.panel, copy("Model judgments", "Modellurteile")]] : []),
         ...(deckCheck ? [["deck-check", deckCheck, copy("Check deck", "Deck prüfen")]] : []),
       ]) {
         const tab = h("button", {type: "button", class: "small", role: "tab",
