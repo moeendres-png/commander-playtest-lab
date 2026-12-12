@@ -79,6 +79,7 @@ from . import (
     tam_guides,
     tam_prices,
     tam_protection,
+    tam_reference_admission,
     tam_shortlist_store,
     tokens,
     understanding_field,
@@ -3306,6 +3307,30 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 "face_dependent": result.face_dependent_walker_subtypes,
             },
         }
+
+    @app.get("/api/tam/reference", response_model=None)
+    def tam_reference_route(
+        request: Request,
+        deck_id: str = Query(min_length=1, max_length=200),
+        branch: str = Query(min_length=1, max_length=120),
+        revision_id: str = Query(min_length=1, max_length=200),
+        draft_stamp: str = Query(max_length=32),
+    ) -> tam_reference_admission.ReferenceView:
+        """One attested reference against the current read-only TAM list."""
+        _require_studio(request)
+        fields = {"deck_id", "branch", "revision_id", "draft_stamp"}
+        if set(request.query_params) != fields or len(request.query_params.multi_items()) != len(
+            fields
+        ):
+            raise HTTPException(422, "invalid_scope")
+        try:
+            return tam_reference_admission.read_local(
+                data_folder, VariantView(deck_id, branch, revision_id, draft_stamp)
+            )
+        except ShortlistRefused as error:
+            raise _shortlist_error(error) from error
+        except tam_reference_admission.ReferenceRefused as error:
+            raise HTTPException(503, error.args[0]) from error
 
     @app.get("/api/tam/protection", response_model=None)
     def tam_protection_route(
