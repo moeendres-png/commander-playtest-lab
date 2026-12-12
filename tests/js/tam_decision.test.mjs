@@ -89,7 +89,7 @@ test("discovery pin is revoked by captured authority and cannot revive across Aâ
 test("opt-in artifacts can upgrade only their matched explicit pin; closed session invalidates", () => {
   const t = setup(); const i=fixture(1,{ownership:"not_owned"}); let allowed;
   assert.ok(t.add(i)); assert.doesNotMatch(t.body(),/Authorized extra/);
-  assert.ok(t.add(i,(live,ownership)=>{allowed=live;assert.equal(ownership,"not_owned");return {price:"Authorized extra"};}));
+  assert.ok(t.add(i,(live,ownership)=>{allowed=live;assert.equal(ownership,"not_owned");return {annotation:"Authorized extra"};}));
   assert.match(t.body(),/Authorized extra/); assert.equal(allowed(),true);
   t.stop(); t.ui.recheck(); assert.equal(allowed(),false); assert.doesNotMatch(t.body(),/Authorized extra/);
 });

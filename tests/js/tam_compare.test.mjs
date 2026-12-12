@@ -50,7 +50,8 @@ test("each missing, loaded or unavailable field is independent from other eviden
   const set = (field, result) => c.resolveField(c.beginField(handle, field), id(1), result);
   const ratio = [{n: 0, N: 32, cohort: "test", tier: "B3"}];
   assert.equal(set("inclusion", known(ratio)), true);
-  assert.equal(set("price", unknown("unavailable")), true);
+  assert.equal(set("roles", unknown("unavailable")), true);
+  assert.equal(set("price", known(200)), false);
   assert.equal(set("ownership", known("not_owned")), true);
   assert.equal(set("legality", unknown("not_applicable")), true);
   assert.equal(set("composite", known(99)), false);
@@ -59,8 +60,8 @@ test("each missing, loaded or unavailable field is independent from other eviden
   const out = c.snapshot()[0];
   assert.equal(out.handle, handle);
   assert.deepEqual(plain(out.fields), {
-    faces: unknown("not_loaded"), roles: unknown("not_loaded"), legality: unknown("not_applicable"),
-    ownership: known("not_owned"), price: unknown("unavailable"), guides: unknown("loading"),
+    faces: unknown("not_loaded"), roles: unknown("unavailable"), legality: unknown("not_applicable"),
+    ownership: known("not_owned"), guides: unknown("loading"),
     inclusion: known(ratio), multiplayer: unknown("not_loaded"), review: unknown("not_loaded"),
   });
   assert.equal(c.resolveField(guides, id(1), known([])), true);
@@ -91,12 +92,12 @@ test("removing then selecting the same Oracle ID invalidates all prior callbacks
   const {controller: c} = setup();
   const scope = c.scope();
   const one = c.pick(scope, id(1), "A").handle;
-  const price = c.beginField(one, "price");
+  const ownership = c.beginField(one, "ownership");
   const file = c.renewReviewFile();
   assert.equal(c.remove(one), true);
   const two = c.pick(scope, id(1), "A").handle;
   assert.notEqual(one, two);
-  assert.equal(c.resolveField(price, id(1), known(200)), false);
+  assert.equal(c.resolveField(ownership, id(1), known("owned")), false);
   assert.equal(c.setReview(one, file, row(1), scopeDate), false);
   assert.equal(c.remove(one), false);
   assert.equal(c.snapshot()[0].handle, two);

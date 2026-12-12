@@ -53,7 +53,7 @@ const StudioTamShortlist = (() => {
       return unknown();
     }
     const amount = new Intl.NumberFormat(copy("en-GB", "de-DE"),
-      {style: "currency", currency: "EUR"}).format(guide.eur_cents / 100);
+      {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(guide.eur_cents / 100) + " EUR";
     return h("p", {class: "note", "data-tam-finder-price": guide.source},
       source + " · " + amount + " · " + copy("As of", "Stand") + " " + guide.as_of + finish);
   }
@@ -304,7 +304,7 @@ const StudioTamShortlist = (() => {
         if (images) current.body.append(images);
         const faces = {front:imageUrl(answer.card.image_front), back:imageUrl(answer.card.image_back)};
         const selectedExtras = (authorized, ownership) => authorized() ? {
-          faces, price:ownership === "not_owned" ? displayedGuide.cloneNode(true) : null,
+          faces, annotation:ownership === "not_owned" ? displayedGuide.cloneNode(true) : null,
         } : null;
         onSelectedExtras?.(selectedExtras);
         let comparing = false;

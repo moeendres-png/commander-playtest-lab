@@ -299,8 +299,8 @@ const StudioTamDecision = (() => {
             }
             const review = entry.fields.review.value;
             cached.review.textContent = review ? copy(
-              `${review.score}/100 · ${review.role} · preliminary local opinion · ${review.reviewedOn}. ${review.note}`,
-              `${review.score}/100 · ${review.role} · vorläufiges lokales Urteil · ${review.reviewedOn}. ${review.note}`)
+              `${review.score}/100 · ${review.role} · provisional local rating · ${review.reviewedOn}. ${review.note}`,
+              `${review.score}/100 · ${review.role} · vorläufige lokale Bewertung · ${review.reviewedOn}. ${review.note}`)
               : copy("Unknown · no active review for this ID.", "Unbekannt · kein aktiver Check für diese ID.");
             return cached.node;
           })))].filter(Boolean));
@@ -361,12 +361,12 @@ const StudioTamDecision = (() => {
             const update = extras(authorized, card.ownership);
             if (!update) return;
             face.update(update.faces);
-            if (update.price) price.replaceChildren(update.price);
+            if (update.annotation) annotation.replaceChildren(update.annotation);
           }); else status.textContent = copy("Open Card discovery to see catalog options.", "Öffne die Kartensuche für die Katalogoptionen."); }),
       }, copy("Open card options", "Kartenoptionen öffnen"));
       const supplemental = card.extras?.(authorized, card.ownership);
       const face = faceReader(h, copy, card, supplemental?.faces, authorized);
-      const price = h("div", {}, supplemental?.price ?? unknown());
+      const annotation = h("div", {}, supplemental?.annotation ?? unknown());
       const addScenario = !selected || !payability ? null : h("button", {type:"button", class:"small", onclick: inside(() => {
         if (!scenario.has(card.id) && scenario.size === 2) {
           status.textContent = copy("Two scenario cards selected. Remove one in Mana payment first.",
@@ -390,7 +390,7 @@ const StudioTamDecision = (() => {
           h("p", {class:"tam-dc-stock", "data-stock":card.ownership}, ownership),
           h("p", {class:"note"}, selected ? copy("Commander-legal in this catalog; draft not checked.",
             "Im Katalog Commander-legal; Entwurf nicht geprüft.") : copy("Commander legality unknown.", "Commander-Legalität unbekannt."))),
-        section("Local judgment", "Lokales Urteil", review),
+        section("Local rating", "Lokale Bewertung", review),
         section("Role & mechanics", "Rolle & Mechanik",
         job ? h("p", {class: "tam-dc-sub"}, h("a", {href: job.mechanics, target: "_blank",
           rel: "noopener noreferrer"}, job.jobs.join(" · "))) : null,
@@ -443,7 +443,7 @@ const StudioTamDecision = (() => {
           "Oracle mentions opponents or other turns. No measured 6–8-seat results.",
           "Der Oracle-Text nennt Gegner oder andere Züge. Keine Messung mit 6–8 Sitzen.")) : null, !guide && !hypothesis && !card.opponentWording ? unknown() : null),
         section("List inclusion", "Listen-Inklusion", usage),
-        section("Price", "Preis", price),
+        section("Selected-card details", "Details zur ausgewählten Karte", annotation),
         h("footer", {}, inspect, remove, addScenario));
       return {node, review, card:selected};
     }

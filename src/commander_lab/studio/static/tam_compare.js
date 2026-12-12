@@ -7,7 +7,7 @@
 const StudioTamCompare = (() => {
   const oracleId = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
   const maxCards = 4;
-  const fields = Object.freeze(["faces", "roles", "legality", "ownership", "price",
+  const fields = Object.freeze(["faces", "roles", "legality", "ownership",
     "guides", "inclusion", "multiplayer"]);
   const fieldSet = new Set(fields);
   const unknown = reason => ({status: "unknown", reason});
