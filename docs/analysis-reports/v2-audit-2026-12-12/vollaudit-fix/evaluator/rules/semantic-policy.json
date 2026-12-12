@@ -1,0 +1,22 @@
+{
+  "schema": "V2_SEMANTIC_POLICY_V1",
+  "scope": ["tam", "chulane"],
+  "rule_mechanics": ["CORRECT", "FALSE", "INCOMPLETE", "UNKNOWN"],
+  "reason_verdict": ["PASS", "B_MINOR", "A_MATERIAL", "HOLD_DECISION_VALID"],
+  "score_plausibility": ["NOT_ASSESSED", "QUESTION_UNPROVEN", "SUPPORTED", "UNSUPPORTED"],
+  "mechanical_codes": {
+    "S1": "Search and entry: own and external entry modifiers, tapped entry versus later untap.",
+    "S2": "Magnitude: additional mana is not general multiplication. Use a stated amount and example.",
+    "S3": "Object and access: a face-down card is not a token. Searchable types are independent of produced mana.",
+    "S4": "Costs: mandatory casting costs, optional modes, activation, and the cost of casting a copy are separate.",
+    "S5": "Conditions and limits: retain the condition in the reasoning even if abbreviated in a criterion note.",
+    "S6": "Zone and timing: hand, library, exile, stack, and battlefield are distinct destinations. Preserve event limits."
+  },
+  "disposition": {
+    "missing_rule_evidence": "UNKNOWN",
+    "hold_without_judgment": "HOLD_DECISION_VALID",
+    "unsupported_numeric_comparison": "QUESTION_UNPROVEN",
+    "rules_failure_does_not_supply_replacement_score": true,
+    "usage_prices_and_simulation_are_not_judgment_inputs": true
+  }
+}

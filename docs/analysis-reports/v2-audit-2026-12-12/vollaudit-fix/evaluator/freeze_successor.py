@@ -16,6 +16,7 @@ COMPONENTS = BASE_COMPONENTS | {
     "freeze_successor": ("freeze_successor.py", "BOUND"),
     "session_plan": ("contract/session-plan.json", "BOUND"),
     "semantic_policy": ("rules/semantic-policy.json", "BOUND"),
+    "pilot_schedule": ("pilot_schedule.py", "BOUND"),
 }
 COMPONENTS["rules"] = ("rules/rule-facts-semantik.json", "BOUND")
 
@@ -26,7 +27,7 @@ def build_successor(root: Path) -> dict:
 
 def verify_successor(root: Path, manifest: dict) -> list[str]:
     issues = verify_manifest(root, manifest, components=COMPONENTS, schema=SCHEMA)
-    if manifest.get("version") != VERSION:
+    if not isinstance(manifest, dict) or manifest.get("version") != VERSION:
         issues.append("SUCCESSOR_VERSION_MISMATCH")
     return issues
 

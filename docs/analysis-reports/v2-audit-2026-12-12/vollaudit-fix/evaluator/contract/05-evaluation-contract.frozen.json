@@ -1,25 +1,25 @@
 {
   "schema": "EVALUATION_CONTRACT_V2",
-  "status": "FROZEN_DECISIONS_NOT_DRAWN",
+  "status": "SUCCESSOR_CANDIDATE_NOT_DRAWN",
   "decks": [
     "tam",
     "chulane"
   ],
   "model_ids": {
-    "tam": "TAM-FUNCTION-B3-4P-V2",
-    "chulane": "CHULANE-LANDVALUE-B3-6TO8P-V2"
+    "tam": "TAM-FUNCTION-B3-4TO8P-V2",
+    "chulane": "CHULANE-LANDVALUE-B3-4TO8P-V2"
   },
   "context_ids": {
-    "tam": "TAM-CTX-B3-4P-2026-12-12",
-    "chulane": "CHULANE-CTX-B3-7P-REF-2026-12-12"
+    "tam": "TAM-CTX-B3-4TO8P-4P-REF-2026-12-12",
+    "chulane": "CHULANE-CTX-B3-4TO8P-7P-REF-2026-12-12"
   },
   "raters_per_deck": 3,
   "min_families": 2,
   "expected_families": 3,
   "staffing": {
-    "A": "Anthropic",
-    "B": "OpenAI",
-    "C": "Google"
+    "A": "ISOLATED_LOCAL",
+    "B": "EXTERNAL_SLOT_B",
+    "C": "EXTERNAL_SLOT_C"
   },
   "human_holdout": "NOT_ESTABLISHED",
   "allow_undetermined_controls": false,

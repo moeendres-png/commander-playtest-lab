@@ -33,7 +33,7 @@
   {
    "fact_id": "RF-EARTHBEND",
    "mechanic": "earthbend",
-   "statement_de": "Earthbend N: Wähle ein Land, das du kontrollierst, als Ziel. Bei Auflösung wird es eine 0/0-Kreatur mit Haste, die weiterhin ein Land ist; lege dann N +1/+1-Counter darauf. Erneutes Earthbend addiert Counter. Stirbt das earthbendete Land oder wird es exiliert, kehrt es getappt als Nichtkreatur-Land ohne Counter unter Kontrolle seines Controllers zurück (verzögerter Trigger); es kann erneut earthbendet werden.",
+   "statement_de": "Earthbend N hat ein Land, das du kontrollierst, als Ziel. Bei Auflösung wird es eine 0/0-Landkreatur mit Haste und behält seine bestehenden Typen, Subtypen und Supertypen. Der Effekt ändert seine Farbe nicht. Lege dann N +1/+1-Counter darauf. Erneutes Earthbend setzt die Basis-P/T erneut auf 0/0, vorhandene Counter bleiben. Wenn das Land stirbt oder exiliert wird, versucht der verzögerte Trigger, die Karte getappt zurückzubringen. Der Zonenwechsel erzeugt ein neues Objekt, das durch den früheren Effekt nicht mehr animiert ist. Die Kontrolle bei Rückkehr erfordert in diesem Datenstand gesonderte Regelprüfung.",
    "evaluative_content": false,
    "sources": [
     {
@@ -48,7 +48,7 @@
   {
    "fact_id": "RF-ENTRY-SEARCH-FETCH",
    "mechanic": "entry_conditions",
-   "statement_de": "Such-/Fetch-Effekte, die ein Land ohne 'tapped' aufs Battlefield legen, schreiben selbst keinen getappten Eintritt vor; Eintritts-Ersatzeffekte des gefundenen Lands bleiben maßgeblich (z.B. Shockland: 2 Leben zahlen oder getappt; Surveil-/Triom-Dual: getappt; Reveal-/Behold-Länder: Bedingung). 'Ungetappt' ist daher nur bei Basic-Zielen (kein eigener Eintrittseffekt) oder mit erfüllter Bedingung unconditional richtig. Schreibt der Effekt 'tapped' vor, kann eine Zahlung des Ziels (z.B. Shock-2-Leben) das nicht aufheben. Das Legen ist kein Landdrop; Landfall triggert.",
+   "statement_de": "Ein Effekt, der ein Land ohne den Zusatz getappt aufs Battlefield legt, schreibt selbst keinen getappten Eintritt vor. Die Eintritts-Ersatzeffekte des Lands und anderer Objekte können trotzdem einen getappten Eintritt bewirken. Ein Standardland kommt ohne solche Modifikatoren ungetappt ins Spiel. Schreibt der legende Effekt getappt vor, kann eine Zahlung des Ziels (etwa 2 Leben für ein Shockland) das nicht aufheben. Das Legen ist kein Spielen eines Lands. Landfall kann beim Eintritt auslösen.",
    "evaluative_content": false,
    "sources": [
     {
@@ -63,7 +63,7 @@
   {
    "fact_id": "RF-ADDITIONAL-COST-TOTAL",
    "mechanic": "additional_costs",
-   "statement_de": "Zusatzkosten (additional cost, Kicker/Spree/Gift-Modi, Prepare-Kopiekosten, Aktivierungskosten) sind Teil der Gesamtkostenbilanz: Pflicht-Zusatzkosten müssen zum Wirken gezahlt werden (ohne zahlbares Opfer/Abwurf ist der Spruch nicht wirkbar), optionale Modi nur bei Wahl. Eine Kostenangabe, die nur die gedruckten Manakosten nennt und Pflicht-Zusatzkosten auslässt, ist materiell unvollständig; implizite Nennung ohne Betrag ist eine kleinere Auslassung.",
+   "statement_de": "Beim Wirken müssen gewählte und verpflichtende Zusatzkosten zusammen mit den anderen Kosten erfüllt werden. Ein Pflichtopfer oder Pflichtabwurf ist erforderlich. Aktivierungskosten betreffen das Aktivieren einer Fähigkeit. Wenn Prepare das Wirken einer Kopie erlaubt, wird die Kopie gewirkt und ihre Wirkkosten werden bestimmt. Das Vorbereiten ist eine eigene Anweisung.",
    "evaluative_content": false,
    "sources": [
     {
@@ -93,7 +93,7 @@
   {
    "fact_id": "RF-PROTECTION-SCOPE",
    "mechanic": "protection",
-   "statement_de": "Schutz-Aussagen müssen Bereich (Kreaturen/Permanents/Spieler, eigen/alle), Art (Hexproof nur gegen gegnerisches Zielen, Indestructible nur gegen Zerstörung/Schaden, Protection farb-/quellengebunden, Phase-out temporär) und Dauer erhalten. 'Schützt vor Removal/Wipes' ohne Einschränkung ist überbreit (Exil, -X/-X, Opfer, Bounce bleiben). Symmetrische Effekte (alle Kreaturen) sind nicht Team-Schutz.",
+   "statement_de": "Hexproof verhindert gegnerisches Zielen auf das betreffende Objekt. Indestructible verhindert Zerstörung einschließlich Zerstörung durch tödlichen Schaden. Schaden kann weiterhin zugefügt werden. Protection gilt für die ausdrücklich genannte Eigenschaft. Exil, Opfer, Rückkehr auf die Hand und Änderungen der Widerstandskraft sind eigene Mechaniken. Ein Effekt für alle Kreaturen umfasst auch gegnerische Kreaturen.",
    "evaluative_content": false,
    "sources": [
     {
@@ -116,6 +116,21 @@
      "title": "Kartenwortlaut im Compact-Paket (Kinnan, Bonder Prodigy u.a.)",
      "locator": "Oracle-Text der geprüften Zeilen",
      "url": null,
+     "accessed": "2026-12-12"
+    }
+   ]
+  },
+  {
+   "fact_id": "RF-GIFT",
+   "mechanic": "Gift",
+   "statement_de": "Gift ist eine einmal wählbare optionale Zusatzkosten-Entscheidung beim Wirken. Der versprochene Gegner wird dabei gewählt. Bei Permanent-Sprüchen kann der ETB-Trigger das Geschenk geben, bei Spontanzaubern und Hexereien erfolgt dies bei Verrechnung vor den weiteren Effekten. Ein nicht verrechneter Spruch gibt das Geschenk nicht. Eine Karte kann abhängig vom Versprechen ihre eigenen Zielbestimmungen ändern.",
+   "evaluative_content": false,
+   "sources": [
+    {
+     "authority": "Wizards of the Coast",
+     "title": "Bloomburrow Release Notes",
+     "locator": "New Mechanic: Gift",
+     "url": "https://magic.wizards.com/en/news/feature/bloomburrow-release-notes",
      "accessed": "2026-12-12"
     }
    ]

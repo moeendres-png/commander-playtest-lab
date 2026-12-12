@@ -13,8 +13,8 @@ classification_cap/...), nicht mit dem Legacy-Testvertrag. Regeln:
 - Kein PASS ohne separates G_hol (preflight 6, pilot 24 je Deck/Rater,
   eigene Session nach Hauptlauf) und ohne Anker (pilot 12/Deck,
   6 weak + 6 strong, disjunkt zum 48er-Nenner) (F20).
-- Familien zählen nur exakt nach Staffing A=Anthropic/B=OpenAI/C=Google
-  mit passendem Modell-Label; erfunden/konfliktierend = 0 + Issue.
+- Im Nachfolger zählen nur unabhängig belegte Modellfamilien aus dem
+  extern gebundenen Sitzungs-Ledger. Die Slots sind reine Rollen.
 - Klassifikation gedeckelt auf classification_cap des Vertrags,
   G12 NOT_ESTABLISHED, release immer BLOCKED_MANUAL_RELEASE_REVIEW.
 Run-Format: siehe README.md. Nur Stdlib + gebündelter Validator.
@@ -27,6 +27,8 @@ from decimal import Decimal
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE / "validator"))
 from freeze_unified import verify_manifest as verify_unified, sha256_bytes  # noqa
+from freeze_successor import SCHEMA as SUCCESSOR_SCHEMA, verify_successor  # noqa
+from pilot_schedule import plan_sessions, verify_schedule  # noqa
 from v2core import parse_json_strict, parse_jsonl_strict, vectors_equal  # noqa
 from validate_v2 import band, round5, validate_answers, ROLES  # noqa
 
@@ -98,12 +100,14 @@ def _load_bound(base, entry, issues, ident, want_json=True):
     except (ValueError, UnicodeDecodeError) as e:
         issues.append(f"INVALID_JSON:{ident}:{e}"); return data, None
 
-def check_frozen_contract(contract, issues):
+def check_frozen_contract(contract, issues, *, successor=False):
     if not isinstance(contract, dict) or set(contract) != CONTRACT_KEYS:
         issues.append("CONTRACT_KEYS_MISMATCH"); return False
     if contract["schema"] != "EVALUATION_CONTRACT_V2": issues.append("CONTRACT_SCHEMA")
     if contract["decks"] != ["tam", "chulane"]: issues.append("CONTRACT_DECKS")
-    if contract["staffing"] != {"A": "Anthropic", "B": "OpenAI", "C": "Google"}:
+    staffing = ({"A": "ISOLATED_LOCAL", "B": "EXTERNAL_SLOT_B", "C": "EXTERNAL_SLOT_C"}
+                if successor else {"A": "Anthropic", "B": "OpenAI", "C": "Google"})
+    if contract["staffing"] != staffing:
         issues.append("CONTRACT_STAFFING")
     if contract["human_holdout"] != "NOT_ESTABLISHED": issues.append("CONTRACT_G12")
     if contract["allow_undetermined_controls"] is not False:
@@ -132,8 +136,28 @@ def validate_ghol_rows(rows, expected_ids, deck):
         errs.append("GHOL_ID_SET_MISMATCH")
     return errs
 
+
+def successor_semantic_label(finding):
+    if not isinstance(finding, dict) or set(finding) != {
+        "rule_mechanics", "reason_verdict", "score_plausibility",
+    }:
+        raise ValueError("semantic axes required")
+    rule, reason, score = (finding[key] for key in (
+        "rule_mechanics", "reason_verdict", "score_plausibility",
+    ))
+    if rule not in ("CORRECT", "FALSE", "INCOMPLETE", "UNKNOWN") \
+            or reason not in ("PASS", "B_MINOR", "A_MATERIAL", "HOLD_DECISION_VALID") \
+            or score not in ("NOT_ASSESSED", "QUESTION_UNPROVEN", "SUPPORTED", "UNSUPPORTED"):
+        raise ValueError("unknown semantic classification")
+    if rule == "FALSE" or reason == "A_MATERIAL":
+        return "FAIL"
+    if rule == "CORRECT" and reason == "PASS":
+        return "PASS"
+    return "HOLD"
+
 def evaluate_run(run_dir, freeze_root, expected_freeze_sha256=None,
-                 freeze_manifest=None):
+                 freeze_manifest=None, *, session_ledger=None,
+                 expected_session_ledger_sha256=None):
     run_dir, freeze_root = pathlib.Path(run_dir).resolve(), pathlib.Path(freeze_root).resolve()
     issues, result = [], {"schema": "EVALUATION_RESULT_V2_STAGE",
         "release": "BLOCKED_MANUAL_RELEASE_REVIEW",
@@ -154,21 +178,30 @@ def evaluate_run(run_dir, freeze_root, expected_freeze_sha256=None,
         issues.append("EXTERNAL_FREEZE_HASH_MISSING")
     elif freeze_sha != expected_freeze_sha256:
         issues.append("EXTERNAL_FREEZE_HASH_MISMATCH")
+    successor = isinstance(manifest, dict) and manifest.get("schema") == SUCCESSOR_SCHEMA
     if manifest is not None:
-        issues += [f"FREEZE:{e}" for e in verify_unified(freeze_root, manifest)]
+        verifier = verify_successor if successor else verify_unified
+        issues += [f"FREEZE:{e}" for e in verifier(freeze_root, manifest)]
+    if issues:
+        result.update(issues=issues, classification="FAIL_CLOSED")
+        return result
     # --- Vertrag nur aus hash-gebundener Komponente (F17/F19) ------------
-    contract = None
+    contract, contract_raw = None, None
     if manifest and isinstance(manifest.get("components"), dict):
         centry = manifest["components"].get("contract") or {}
         cpath = freeze_root / str(centry.get("path", ""))
-        if cpath.is_file() and sha256_bytes(cpath.read_bytes()) == centry.get("sha256"):
-            try: contract = parse_json_strict(cpath.read_text(), "contract")
-            except ValueError as e: issues.append(f"CONTRACT_UNREADABLE:{e}")
-        else: issues.append("CONTRACT_NOT_HASH_BOUND")
+        try:
+            contract_raw = cpath.read_bytes()
+            if sha256_bytes(contract_raw) != centry.get("sha256"):
+                raise ValueError("hash mismatch")
+            contract = parse_json_strict(contract_raw.decode("utf-8"), "contract")
+        except (OSError, ValueError):
+            issues.append("CONTRACT_NOT_HASH_BOUND")
     if contract is not None:
-        check_frozen_contract(contract, issues)
-        result["contract_sha256"] = sha256_bytes(
-            (freeze_root / manifest["components"]["contract"]["path"]).read_bytes())
+        if not check_frozen_contract(contract, issues, successor=successor):
+            result.update(issues=issues, classification="FAIL_CLOSED")
+            return result
+        result["contract_sha256"] = sha256_bytes(contract_raw)
         result["classification_cap"] = contract.get("classification_cap")
     # --- Run --------------------------------------------------------------
     try: run = parse_json_strict((run_dir / "run.json").read_text(), "run.json")
@@ -192,6 +225,40 @@ def evaluate_run(run_dir, freeze_root, expected_freeze_sha256=None,
     if contract is None or stage not in ("preflight", "pilot"):
         result["issues"] = issues; result["classification"] = "FAIL_CLOSED"
         return result
+    attested = {}
+    if successor:
+        try:
+            plan_entry = manifest["components"]["session_plan"]
+            plan_file = (freeze_root / plan_entry["path"]).read_bytes()
+            if sha256_bytes(plan_file) != plan_entry["sha256"]:
+                raise ValueError("session plan changed")
+            plan = parse_json_strict(plan_file.decode("utf-8"), "session-plan")
+            for session in plan_sessions(plan).values():
+                deck = session["deck"]
+                if (session["model_id"] != contract["model_ids"][deck]
+                        or session["context_id"] != contract["context_ids"][deck]):
+                    raise ValueError("plan context mismatch")
+            receipt_bytes = pathlib.Path(session_ledger).read_bytes() if session_ledger else b""
+            if not receipt_bytes or sha256_bytes(receipt_bytes) != expected_session_ledger_sha256:
+                raise ValueError("externally verified session ledger required")
+            ledger = parse_json_strict(receipt_bytes.decode("utf-8"), "session-ledger")
+            if not isinstance(ledger, dict) or set(ledger) != {
+                "schema", "freeze_manifest_sha256", "reference_key_sha256", "sessions",
+            } \
+                    or ledger["schema"] != "V2_AUTHENTICATED_SESSION_LEDGER_V1" \
+                    or ledger["freeze_manifest_sha256"] != freeze_sha:
+                raise ValueError("session ledger not bound to freeze")
+            if ledger["reference_key_sha256"] != (run.get("key") or {}).get("sha256"):
+                raise ValueError("reference key not attested in session ledger")
+            schedule = verify_schedule(plan, ledger["sessions"], stage)
+            result["session_schedule"] = schedule
+            issues.extend(schedule["issues"])
+            attested = {rec["session_key"]: rec for rec in ledger["sessions"]}
+        except (OSError, ValueError, UnicodeDecodeError):
+            issues.append("SUCCESSOR_SESSION_AUTHORITY_UNVERIFIED")
+        if issues:
+            result.update(issues=issues, classification="FAIL_CLOSED")
+            return result
     spec = contract[stage]; sessions = {}
     for deck in contract["decks"]:
         gates, metrics = {}, {}
@@ -233,8 +300,14 @@ def evaluate_run(run_dir, freeze_root, expected_freeze_sha256=None,
             want_fam = contract["staffing"].get(slot)
             tokens = set(re.findall(r"[a-z0-9]+",
                          str(rater.get("model_name", "")).casefold()))
-            if rater.get("family") != want_fam or not want_fam \
-                    or not (tokens & set(FAMILY_LABEL.get(want_fam, ()))) \
+            known_tokens = {name for name, markers in FAMILY_LABEL.items() if tokens & set(markers)}
+            if successor:
+                attestation = attested.get(f"{deck}-{stage}-cards-{slot}")
+                if attestation is None or not want_fam:
+                    issues.append(f"FAMILY_UNVERIFIED:{deck}:{rid}:counts_0")
+                else:
+                    families.setdefault(attestation["verified_model_family"], []).append(rid)
+            elif rater.get("family") != want_fam or known_tokens != {want_fam} \
                     or not isinstance(rater.get("family_evidence"), str) \
                     or not rater["family_evidence"].strip():
                 issues.append(f"FAMILY_UNVERIFIED:{deck}:{rid}:counts_0")
@@ -255,6 +328,13 @@ def evaluate_run(run_dir, freeze_root, expected_freeze_sha256=None,
                 if sid in sessions: issues.append(f"DUPLICATE_SESSION:{ident}")
                 sessions[sid] = ident
                 s_, e_ = parse_utc(entry["started_utc"]), parse_utc(entry["ended_utc"])
+                if successor:
+                    auth = attested.get(f"{deck}-{stage}-{tag}-{slot}")
+                    if not auth or (sid, entry["packet_sha256"], entry["sha256"], s_, e_) != (
+                        auth["session_id"], auth["packet_sha256"], auth["response_sha256"],
+                        parse_utc(auth["started_utc"]), parse_utc(auth["ended_utc"]),
+                    ):
+                        issues.append(f"SESSION_AUTHORITY_MISMATCH:{ident}")
                 if s_ is None or e_ is None or s_ > e_:
                     issues.append(f"BAD_TIME:{ident}")
                 else: rec["intervals"][tag] = (s_, e_)
@@ -306,10 +386,22 @@ def evaluate_run(run_dir, freeze_root, expected_freeze_sha256=None,
         gates["family_diversity"] = len(families) >= contract["min_families"]
         metrics["families"] = {k: sorted(v) for k, v in sorted(families.items())}
         # Semantic labels coverage + no FAIL
-        sem_fail = []
+        sem_fail, score_questions = [], set()
         for rec in per_rater:
             for tag, data in rec["tags"].items():
-                lab = ((rec["audit"].get("labels") or {}).get(tag)) or {}
+                audit_labels = rec["audit"].get("labels") or {}
+                lab = audit_labels.get(tag) or {}
+                if successor and isinstance(lab, dict):
+                    classified = {}
+                    for ident, finding in lab.items():
+                        try:
+                            classified[ident] = successor_semantic_label(finding)
+                        except ValueError:
+                            issues.append(f"BAD_SEMANTIC_AXES:{deck}:{rec['rater_id']}:{tag}")
+                            continue
+                        if tag == "cards" and finding["score_plausibility"] == "UNSUPPORTED":
+                            score_questions.add(ident)
+                    lab = audit_labels[tag] = classified
                 want_ids = set(data["normalized"])
                 if set(lab) != want_ids:
                     issues.append(f"AUDIT_COVERAGE:{deck}:{rec['rater_id']}:{tag}")
@@ -318,6 +410,8 @@ def evaluate_run(run_dir, freeze_root, expected_freeze_sha256=None,
                     issues.append(f"BAD_AUDIT_LABEL:{deck}:{rec['rater_id']}:{tag}")
         gates["semantic_no_fail"] = not sem_fail
         metrics["semantic_failures"] = sem_fail
+        if successor:
+            metrics["unsupported_scores_for_adjudication"] = sorted(score_questions)
         def labels(rec, tag): return ((rec["audit"].get("labels") or {}).get(tag)) or {}
         # Karten: Nenner ohne Anker
         pilot_sets, packet_sets = [], []
@@ -474,10 +568,21 @@ def evaluate_run(run_dir, freeze_root, expected_freeze_sha256=None,
                 and p["within_10"] >= spec["retest_min_within_10"]
                 and p["median_abs"] is not None
                 and p["median_abs"] <= spec["retest_median_abs_max"] for p in retest_per)
-            flagged = sorted(o for o in complete if max(
+            holistic_questions = set()
+            if successor:
+                for rec in per_rater:
+                    cards = rec["tags"]["cards"]["normalized"]
+                    holistic = (rec["tags"].get("ghol") or {}).get("normalized", {})
+                    for oid, row in holistic.items():
+                        score = (cards.get(oid) or {}).get("score")
+                        h = row.get("holistic")
+                        if oid in complete and score is not None and h is not None and abs(score - h) >= 15:
+                            holistic_questions.add(oid)
+                metrics["holistic_disagreement_for_adjudication"] = sorted(holistic_questions)
+            flagged = sorted(score_questions | holistic_questions | {o for o in complete if max(
                 r["tags"]["cards"]["normalized"][o]["score"] for r in per_rater) - min(
                 r["tags"]["cards"]["normalized"][o]["score"] for r in per_rater) >= 15
-                or any(r["tags"]["cards"]["normalized"][o].get("flags") for r in per_rater))
+                or any(r["tags"]["cards"]["normalized"][o].get("flags") for r in per_rater)})
             metrics["adjudication_required"] = flagged
             resolved = set()
             if flagged:
@@ -515,13 +620,16 @@ def main(argv=None):
     ap.add_argument("--freeze-manifest", type=pathlib.Path)
     ap.add_argument("--expected-freeze-sha256", required=True,
                     help="extern vorab fixierter Freeze-Hash (Pflicht, F18)")
+    ap.add_argument("--session-ledger", type=pathlib.Path)
+    ap.add_argument("--expected-session-ledger-sha256")
     ap.add_argument("--out", type=pathlib.Path, required=True)
     a = ap.parse_args(argv)
     if a.out.exists():
         print(json.dumps({"state": "FAIL_CLOSED", "reason": "refusing overwrite"}))
         return 1
     r = evaluate_run(a.run_dir, a.freeze_root, a.expected_freeze_sha256,
-                     a.freeze_manifest)
+                     a.freeze_manifest, session_ledger=a.session_ledger,
+                     expected_session_ledger_sha256=a.expected_session_ledger_sha256)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     with a.out.open("x") as fh: json.dump(r, fh, indent=2); fh.write("\n")
     print(json.dumps({"classification": r["classification"],
