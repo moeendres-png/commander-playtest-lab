@@ -91,7 +91,7 @@ ALL: Final[frozenset[Group]] = frozenset(Group)
 
 _IMPORT_TABLES = (
     "card", "inventory", "card_location", "scryfall_card", "card_printing", "scryfall_token",
-    "scryfall_card_token", "card_ruling", "card_ruling_source", "corpus_deck", "corpus_deck_card",
+    "scryfall_card_paper", "scryfall_card_token", "card_ruling", "card_ruling_source", "corpus_deck", "corpus_deck_card",
     "corpus_cohort", "corpus_deck_part", "corpus_deck_stat", "corpus_deck_role",
     "commander_binding", "neutral_board_row", "observation", "card_signal", "card_role",
     "card_role_claim", "commander_combo", "playgroup_card_atlas", "playgroup_top_commander",

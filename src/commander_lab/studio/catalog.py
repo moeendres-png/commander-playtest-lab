@@ -68,6 +68,22 @@ def _image(holder: dict[str, object]) -> str | None:
     return _text(uris.get("normal")) if isinstance(uris, dict) else None
 
 
+def _paper_availability(card: dict[str, object]) -> bool | None:
+    games = card.get("games")
+    if not isinstance(games, list) or not games or not all(isinstance(game, str) for game in games):
+        return None
+    return "paper" in games
+
+
+def _write_paper_availability(
+    db: sqlite3.Connection, source_id: str, availability: Iterable[tuple[str, bool]]
+) -> None:
+    db.executemany(
+        "INSERT INTO scryfall_card_paper VALUES (?, ?, ?)",
+        ((oracle_id, source_id, paper) for oracle_id, paper in availability),
+    )
+
+
 def _row(
     card: dict[str, object], source_id: str, basis: str = "SCRYFALL_DEFAULT"
 ) -> tuple[object, ...] | None:
@@ -390,7 +406,9 @@ def _valid_append_oracle_details(card: dict[str, object]) -> bool:
     )
 
 
-def _append_oracle_rows(target: Path) -> tuple[str, dict[str, tuple[object, ...]]]:
+def _append_oracle_rows(
+    target: Path,
+) -> tuple[str, dict[str, tuple[object, ...]], dict[str, bool]]:
     """Validate a normalized card-only file before writing anything to the store."""
     if not target.is_file() or not target.name.endswith((".jsonl", ".jsonl.gz")):
         raise ValueError("--append-missing requires a single .jsonl or .jsonl.gz file")
@@ -400,6 +418,7 @@ def _append_oracle_rows(target: Path) -> tuple[str, dict[str, tuple[object, ...]
     buffer = io.BytesIO(raw)
     stream = gzip.GzipFile(fileobj=buffer) if target.suffix == ".gz" else buffer
     rows: dict[str, tuple[object, ...]] = {}
+    paper: dict[str, bool] = {}
     printing_ids: set[str] = set()
     with io.TextIOWrapper(stream, encoding="utf-8") as lines:
         for index, line in enumerate(lines, start=1):
@@ -442,13 +461,16 @@ def _append_oracle_rows(target: Path) -> tuple[str, dict[str, tuple[object, ...]
                 raise ValueError(f"--append-missing: repeated Scryfall printing ID at line {index}")
             printing_ids.add(printing_id)
             rows[oracle_id] = row
+            availability = _paper_availability(card)
+            if availability is not None:
+                paper[oracle_id] = availability
     if not rows:
         raise ValueError("--append-missing: no Oracle cards in the input")
-    return digest, rows
+    return digest, rows, paper
 
 
 def _append_missing_scryfall_oracle(store: StudioStore, target: Path) -> dict[str, object]:
-    digest, rows = _append_oracle_rows(target)
+    digest, rows, paper = _append_oracle_rows(target)
     with store.connection as db:
         # Keep the identity reads and writes in the same writer transaction so
         # two appenders cannot both accept conflicting printings.
@@ -504,6 +526,11 @@ def _append_missing_scryfall_oracle(store: StudioStore, target: Path) -> dict[st
                 "ON CONFLICT(oracle_id) DO NOTHING",
                 missing,
             ).rowcount
+            _write_paper_availability(
+                db,
+                f"src:scryfall-oracle-subset:{digest}",
+                ((oid, available) for oid, available in paper.items() if oid not in existing),
+            )
     return {
         "mode": "append_missing",
         "complete_snapshot": False,
@@ -541,6 +568,7 @@ def import_scryfall_oracle(
         str, tuple[tuple[int, int, int, int, int, int, int], tuple[object, ...], bool, bool]
     ] = {}
     candidates: dict[str, int] = {}
+    paper: dict[str, bool | None] = {}
     token_rows: dict[str, tuple[object, ...]] = {}
     card_token_map: dict[tuple[str, str, str], tuple[object, ...]] = {}
     for file_path in files:
@@ -557,6 +585,16 @@ def import_scryfall_oracle(
             for tp in _card_token_parts(card, oracle_id, source_id):
                 card_token_map[(str(tp[0]), str(tp[1]), str(tp[2]))] = tp
             candidates[oracle_id] = candidates.get(oracle_id, 0) + 1
+            availability = _paper_availability(card)
+            previous_availability = paper.get(oracle_id, False)
+            # One known paper printing proves availability. A missing games list
+            # otherwise prevents an all-digital conclusion for this identity.
+            if availability is True or previous_availability is True:
+                paper[oracle_id] = True
+            elif availability is None or previous_availability is None:
+                paper[oracle_id] = None
+            else:
+                paper[oracle_id] = False
             standard = _is_standard(card)
             rank = _printing_rank(card, row, exact, standard)
             previous = by_oracle.get(oracle_id)
@@ -573,11 +611,17 @@ def import_scryfall_oracle(
         basis_counts[basis] += 1
         rows.append(row)
     with store.connection as db:
+        db.execute("DELETE FROM scryfall_card_paper")
         db.execute("DELETE FROM scryfall_card")
         db.executemany(
             "INSERT OR REPLACE INTO scryfall_card VALUES "
             "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             rows,
+        )
+        _write_paper_availability(
+            db,
+            source_id,
+            ((oid, available) for oid, available in paper.items() if available is not None),
         )
         has_token_tables = db.execute(
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "

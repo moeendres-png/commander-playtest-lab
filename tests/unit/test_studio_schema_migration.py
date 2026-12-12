@@ -50,6 +50,25 @@ def _meta_version(path: Path) -> str:
         connection.close()
 
 
+def test_current_legacy_store_gains_empty_paper_metadata_without_changing_rows(tmp_path: Path):
+    folder = tmp_path / "studio"
+    store = StudioStore.open(folder)
+    _fill(store, tmp_path)
+    create_revision(store, deck_id="test", name="Test", cards=_deck())
+    store.close()
+    path = _database(folder)
+    with sqlite3.connect(path) as old:
+        old.execute("DROP TABLE scryfall_card_paper")
+    before = _snapshot(path)
+    assert before["card"] and before["deck_revision"]
+
+    StudioStore.open(folder).close()
+    after = _snapshot(path)
+    assert after.pop("scryfall_card_paper") == []
+    assert after == before
+    assert _meta_version(path) == str(SCHEMA_VERSION)
+
+
 @pytest.fixture
 def schema_13(tmp_path: Path) -> Path:
     """A database file made by the current code, then reduced to the schema-13 shape."""
