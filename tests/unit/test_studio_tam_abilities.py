@@ -5,7 +5,9 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
+import sqlite3
 import subprocess
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -117,6 +119,66 @@ def test_only_legal_planeswalker_faces_from_the_public_catalog_appear(tmp_path: 
         q = client.get(ROUTE, params={**TAM, "q": "creature face"})
         assert q.json()["status"] == "available"
         assert q.json()["match_count"] == 0
+    assert hashlib.sha256(db.read_bytes()).digest() == before
+
+
+def test_imported_urza_meld_result_does_not_change_provider_legality(tmp_path: Path) -> None:
+    folder = tmp_path / "store"
+    urza = "759406d7-44ae-4260-9ef5-3bb2c92f751a"
+    result_printing = "00000000-0000-0000-0000-000000000101"
+    front_printing = "00000000-0000-0000-0000-000000000102"
+    parts = [
+        {"id": front_printing, "component": "meld_part"},
+        {"id": result_printing, "component": "meld_result"},
+    ]
+    db = _import(
+        folder,
+        [
+            _card(
+                "Urza, Planeswalker",
+                WALKER + " — Urza",
+                "+2: Draw a card.",
+                oracle_id=urza,
+                id=result_printing,
+                layout="meld",
+                mana_cost="",
+                all_parts=parts,
+            ),
+            _card(
+                "Urza, Lord Protector",
+                CREATURE,
+                "Meld them into Urza, Planeswalker.",
+                id=front_printing,
+                layout="meld",
+                mana_cost="{1}{W}{U}",
+                all_parts=parts,
+            ),
+            _card(
+                "Related Front // Actual Walker",
+                f"{CREATURE} // {WALKER}",
+                "",
+                layout="transform",
+                card_faces=[
+                    _card("Related Front", CREATURE, "Creature text."),
+                    _card("Actual Walker", WALKER, "+1: Draw."),
+                ],
+            ),
+        ],
+    )
+    with closing(sqlite3.connect(db)) as read:
+        assert read.execute(
+            "SELECT scryfall_id, layout, mana_cost, commander_legality FROM scryfall_card WHERE oracle_id = ?",
+            (urza,),
+        ).fetchone() == (result_printing, "meld", None, "legal")
+        assert read.execute(
+            "SELECT layout, mana_cost, commander_legality FROM scryfall_card WHERE scryfall_id = ?",
+            (front_printing,),
+        ).fetchone() == ("meld", "{1}{W}{U}", "legal")
+    before = hashlib.sha256(db.read_bytes()).digest()
+    with _client(folder) as client:
+        result = client.get(ROUTE, params=TAM)
+        assert result.status_code == 200
+        assert [row["face"] for row in result.json()["rows"]] == ["Actual Walker"]
     assert hashlib.sha256(db.read_bytes()).digest() == before
 
 

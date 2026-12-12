@@ -62,6 +62,16 @@ def _unknown(offset: int) -> Answer:
     }
 
 
+def _known_walker_meld_result(oracle_id: object, layout: object, mana_cost: object) -> bool:
+    """Urza's combined back is not a deck card despite the catalog's format flag.
+
+    The current schema does not preserve Scryfall's all_parts components. Check
+    the exact known result, not all meld cards or all cards with no mana cost.
+    """
+    absent_cost = mana_cost is None or (isinstance(mana_cost, str) and not mana_cost.strip())
+    return oracle_id == "759406d7-44ae-4260-9ef5-3bb2c92f751a" and layout == "meld" and absent_cost
+
+
 def _planeswalker(type_line: str) -> bool:
     # Not a match if Planeswalker occurs only as a subtype or in another face.
     return "Planeswalker" in type_line.partition("—")[0].split()
@@ -95,7 +105,7 @@ def _find(db: sqlite3.Connection, query: str, prefix: Prefix, offset: int) -> An
     records = db.execute(
         """
         SELECT oracle_id, CASE WHEN length(name) <= 256 THEN name END, type_line, layout, commander_legality,
-            CASE WHEN length(oracle_text) <= ? THEN oracle_text END
+            CASE WHEN length(oracle_text) <= ? THEN oracle_text END, mana_cost
         FROM scryfall_card
         WHERE type_line GLOB '*Planeswalker*'
         ORDER BY name COLLATE NOCASE, oracle_id
@@ -114,7 +124,7 @@ def _find(db: sqlite3.Connection, query: str, prefix: Prefix, offset: int) -> An
     phrase = query.strip().casefold()
     rows: list[Ability] = []
     count = 0
-    for index, (oracle_id, name, type_line, layout, legality, oracle) in enumerate(records):
+    for index, (oracle_id, name, type_line, layout, legality, oracle, cost) in enumerate(records):
         if index == _SCAN_LIMIT:
             coverage["scan_limited"] = True
             break
@@ -122,7 +132,7 @@ def _find(db: sqlite3.Connection, query: str, prefix: Prefix, offset: int) -> An
         if not any(_planeswalker(kind) for kind in kinds):
             continue
         coverage["candidate_cards"] += 1
-        if legality != "legal":
+        if legality != "legal" or _known_walker_meld_result(oracle_id, layout, cost):
             coverage["excluded_legality"] += 1
             continue
         faces = _face_texts(name, kinds, oracle, layout)

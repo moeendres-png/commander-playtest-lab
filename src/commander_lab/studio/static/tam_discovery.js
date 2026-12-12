@@ -177,6 +177,30 @@ const StudioTamDiscovery = (() => {
       view.guide_conflict ? h("p", {class: "muted"}, copy("No credit for conflicting citations.", "Kein Bonus bei widersprüchlichem Beleg.")) : null);
   }
 
+  function walkerFitNote(h, fit) {
+    if (!fit) return null;
+    const kinds = {
+      positive: copy("Positive guide example", "Positive Guide-Empfehlung"),
+      contextual: copy("Guide context", "Guide-Kontext"),
+      conditional: copy("Conditional guide example", "Bedingte Guide-Empfehlung"),
+      reuse: copy("Existing guide evidence", "Vorhandener Guide-Beleg"),
+    };
+    const localLink = (url, label) => h("a", {href: url, target: "_blank",
+      rel: "noopener noreferrer", referrerpolicy: "no-referrer"}, label);
+    return h("section", {class: "tam-guide-pick tam-walker-fit"},
+      h("h5", {}, copy("Reviewed TAM fit", "Geprüfter TAM-Fit")),
+      h("p", {}, h("strong", {}, fit.first_compare
+        ? copy("Compare first", "Zuerst vergleichen") : copy("Role option", "Rollenoption")),
+        " · ", copy(fit.benefit_en, fit.benefit_de)),
+      h("p", {}, copy("Limit: ", "Grenze: "), copy(fit.limit_en, fit.limit_de)),
+      h("p", {class: "muted"}, copy("Rules-based assessment, not measured large-table performance.",
+        "Aus den Regeln abgeleitet, keine Messung für große Runden.")),
+      h("p", {class: "muted"},
+        localLink(fit.source_url, fit.source_title), " · ", kinds[fit.source_kind],
+        " · ", localLink(fit.mechanics_url, copy("Card rules", "Kartenregeln")),
+        " · ", copy("Reviewed ", "Geprüft am "), fit.reviewed_on));
+  }
+
   function mount({h, api, scope, live, cardActions = () => null, selectionChanged = () => {}}) {
     const group = h("select", {"aria-label": copy("Card group", "Kartengruppe")},
       ...groups.map(([value, en, de]) => h("option", {value}, copy(en, de))));
@@ -206,6 +230,7 @@ const StudioTamDiscovery = (() => {
     const selected = h("section", {class: "tam-selection", "aria-label": copy("Selected card", "Gewählte Karte")});
     const results = h("ul", {class: "tam-result-list", "aria-label": copy("Discovery results", "Gefundene Karten")});
     const resultsPane = h("div", {class: "tam-results-pane"}, results);
+    const fitShortlist = h("details", {class: "tam-evidence tam-fit-shortlist", hidden: true});
     const shortlistSlot = h("div", {class: "tam-shortlist-slot"});
     const inspector = h("div", {class: "tam-inspector"}, shortlistSlot, selected);
     const prev = h("button", {type: "button", class: "small", disabled: true}, copy("Previous", "Zurück"));
@@ -213,13 +238,18 @@ const StudioTamDiscovery = (() => {
     const clear = h("button", {type: "button", class: "small", hidden: true,
       onclick: () => { facet.value = "all"; phrase.value = ""; owned.checked = false; apply(); phrase.focus(); }},
       copy("Clear filters", "Filter zurücksetzen"));
+    const walkerCatalog = h("p", {id: "tam-walker-catalog-note", class: "muted"}, copy(
+      "Local Commander-legal catalog, including cards without guide evidence. This shortcut clears the search but keeps your ownership filter.",
+      "Lokaler Commander-legaler Katalog. Karten ohne Guide sind dabei. Diese Auswahl leert die Suche, der Besitzfilter bleibt unverändert."));
     const presets = [
-      {group: "planeswalkers", facet: "guide", label: ["Walker picks", "Planeswalker-Tipps"]},
+      {group: "planeswalkers", facet: "all", primary: true, label: ["All Planeswalkers", "Alle Planeswalker"]},
+      {group: "planeswalkers", facet: "guide", label: ["Guide walker picks", "Planeswalker aus Guides"]},
       {group: "lands", facet: "fixing", label: ["Mana lands", "Farbländer"]},
       {group: "support", facet: "multiplayer", label: ["Table support", "Unterstützung für große Tische"]},
     ];
     const quickButtons = presets.map(preset => h("button", {
-      type: "button", class: "small", "aria-pressed": "false",
+      type: "button", class: preset.primary ? "small primary" : "small", "aria-pressed": "false",
+      ...(preset.primary ? {"aria-describedby": "tam-walker-catalog-note"} : {}),
       onclick: () => {
         group.value = preset.group;
         facet.value = preset.facet;
@@ -241,13 +271,13 @@ const StudioTamDiscovery = (() => {
         h("label", {}, h("span", {class: "tam-field-label"}, copy("Sort", "Sortierung")), sort),
         h("label", {class: "tam-owned"}, owned, copy("Owned only", "Nur im Besitz"))));
     const panel = h("section", {class: "tam-discovery"},
-      form, quick,
+      form, quick, walkerCatalog,
       h("div", {class: "tam-picker"},
         h("section", {class: "tam-results", "aria-label": copy("Find a card", "Karte finden")},
           h("div", {class: "tam-results-toolbar"},
             h("h3", {}, copy("Cards", "Karten")),
             h("div", {class: "tam-pager", role: "group", "aria-label": copy("Result pages", "Ergebnisseiten")}, prev, next)),
-          status, orderNote, evidenceNote, resultsPane, clear),
+          status, orderNote, evidenceNote, fitShortlist, resultsPane, clear),
         inspector),
       h("div", {class: "tam-picker-footer"}, tips, h("p", {class: "muted"}, copy(
         "Opponent wording is not measured 6–8-player performance.",
@@ -259,6 +289,11 @@ const StudioTamDiscovery = (() => {
     let requested = {};
     let shownScope = null;
     let activeRow = null;
+    function retireFitShortlist() {
+      if (live() && panel.isConnected && fitShortlist.contains(document.activeElement)) phrase.focus();
+      fitShortlist.hidden = true;
+      fitShortlist.replaceChildren();
+    }
     function emptySelection() {
       activeRow?.removeAttribute("aria-current");
       activeRow = null;
@@ -284,13 +319,14 @@ const StudioTamDiscovery = (() => {
       if (!shownScope || sameScope(shownScope)) return;
       const focused = document.activeElement;
       const refocus = live() && (selected.contains(focused) || results.contains(focused) ||
-        focused === prev || focused === next);
+        fitShortlist.contains(focused) || focused === prev || focused === next);
       shownScope = null;
       ++serial;
       ++selection;
       nextOffset = null;
       prev.disabled = next.disabled = true;
       emptySelection();
+      retireFitShortlist();
       results.replaceChildren();
       clear.hidden = orderNote.hidden = evidenceNote.hidden = true;
       // Retire stale action anchors before the shortlist restores focus.
@@ -313,6 +349,7 @@ const StudioTamDiscovery = (() => {
       const title = h("h4", {class: "tam-card-title", tabindex: "-1"}, item.name);
       const note = item.guide_notes.find(entry => entry.recommendation);
       const jobNote = item.guide_notes.find(entry => jobLabels(entry.jobs).length);
+      const fitNote = walkerFitNote(h, item.walker_fit);
       const actions = cardActions(item, selectedIsCurrent);
       const back = h("button", {type: "button", class: "small",
         onclick: () => { if (selectedIsCurrent() && trigger.isConnected) trigger.focus(); }},
@@ -350,8 +387,9 @@ const StudioTamDiscovery = (() => {
           h("strong", {}, jobLabels(jobNote.jobs).join(" · ")),
           h("p", {}, copy(jobNote.note_en, jobNote.note_de)),
           h("a", {href: jobNote.mechanics_url, target: "_blank", rel: "noopener noreferrer"}, jobNote.mechanics_title))
-          : h("p", {class: "tam-card-type muted"}, copy("Specific Tam job not reviewed.", "Spezifische Tam-Aufgabe noch nicht geprüft.")),
+          : fitNote ? null : h("p", {class: "tam-card-type muted"}, copy("Specific Tam job not reviewed.", "Spezifische Tam-Aufgabe noch nicht geprüft.")),
         h("p", {class: "tam-oracle pre-line"}, item.oracle_text),
+        fitNote,
         ...(note ? [h("div", {class: "tam-guide-pick"},
           h("strong", {}, copy("Guide pick", "Guide-Empfehlung")),
           h("p", {}, rolesText(note.recommendation.roles), " · ", copy(note.recommendation.why_en, note.recommendation.why_de)),
@@ -386,6 +424,17 @@ const StudioTamDiscovery = (() => {
       }
     }
 
+    function showFitShortlist(rows, before, request) {
+      if (!Array.isArray(rows) || !rows.length) return;
+      fitShortlist.open = false;
+      fitShortlist.hidden = false;
+      fitShortlist.append(h("summary", {}, copy("Reviewed TAM fit: compare first", "Geprüfter TAM-Fit: zuerst vergleichen")),
+        h("div", {class: "tam-quick"}, ...rows.slice(0, 6).map(card =>
+          h("button", {type: "button", class: "small", onclick: event => {
+            if (current(before, request)) loadDetail(card.oracle_id, event.currentTarget, null);
+          }}, card.name))));
+    }
+
     function showTips(rows) {
       tips.replaceChildren();
       tips.hidden = !Array.isArray(rows) || rows.length === 0;
@@ -410,6 +459,7 @@ const StudioTamDiscovery = (() => {
       if (document.activeElement === prev || document.activeElement === next) phrase.focus();
       prev.disabled = next.disabled = true;
       emptySelection();
+      retireFitShortlist();
       results.replaceChildren();
       resultsPane.scrollTop = 0;
       clear.hidden = orderNote.hidden = evidenceNote.hidden = true;
@@ -438,6 +488,7 @@ const StudioTamDiscovery = (() => {
               "Scan-Grenze erreicht; die Sortierung umfasst nur die geprüfte Teilmenge.");
         }
         if (offset === 0) showTips(answer.tips);
+        showFitShortlist(answer.fit_shortlist, before, request);
         if (answer.rows.length) {
           status.textContent = copy(`${answer.rows.length} cards on this page.`, `${answer.rows.length} Karten auf dieser Seite.`);
           results.replaceChildren(...answer.rows.map(item => {

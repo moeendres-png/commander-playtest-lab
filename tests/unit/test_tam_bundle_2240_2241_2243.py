@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import shutil
 import sqlite3
+import subprocess
 from contextlib import closing
+from dataclasses import replace
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from commander_lab.studio import StudioStore
 from commander_lab.studio import tam_evidence_projection as projection
+from commander_lab.studio import tam_walker_fit as fit
 from commander_lab.studio.tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME
 from commander_lab.studio.web import create_app
 from tests.unit.test_studio_tam_discovery import _card
@@ -450,3 +455,201 @@ def test_frozen_public_b4_import_reaches_real_scoped_read_only_route(bundle, tmp
     assert (b4["n"], b4["total"]) == (tower["num_decks"], tower["potential_decks"])
     assert b4["snapshot_date"] == spec.day and b4["snapshot_ref"]
     assert spec.digest not in repr(view) and path.read_bytes() == before
+
+
+def test_reviewed_walker_fit_seal_is_fail_closed(monkeypatch):
+    entries = fit._verified()
+    assert len(entries) == 13
+    assert len(fit.priority_ids()) == 6
+    assert sum(entry.fit["source_kind"] == "positive" for entry in entries.values()) == 4
+    torch = next(
+        entry.fit for entry in entries.values() if entry.name == "Chandra, Torch of Defiance"
+    )
+    assert "immediately during resolution" in torch["benefit_en"]
+    assert "sofort bei Verrechnung" in torch["benefit_de"]
+    assert "costs and explicit restrictions" in torch["limit_en"]
+    assert "ausdrückliche Einschränkungen" in torch["limit_de"]
+    assert torch["mechanics_url"].endswith("kaladesh-release-notes-2016-09-16")
+    legacy = next(
+        entry.fit for entry in entries.values() if entry.name == "Chandra, Legacy of Fire"
+    )
+    assert "end of this turn at normal timing" in legacy["benefit_en"]
+    assert "bis Zugende zu den üblichen Zeiten" in legacy["benefit_de"]
+    assert legacy["mechanics_url"].endswith("commander-masters-release-notes")
+    grist = next(entry.fit for entry in entries.values() if entry.name == "Grist, the Hunger Tide")
+    assert "each opponent lose life" in grist["benefit_en"]
+    assert "jeden Gegner Leben verlieren" in grist["benefit_de"]
+    hero = next(
+        entry.fit for entry in entries.values() if entry.name == "Teferi, Hero of Dominaria"
+    )
+    assert hero["mechanics_url"] == "https://scryfall.com/card/dom/207/teferi-hero-of-dominaria"
+    unsealed = fit._verified.__wrapped__
+    monkeypatch.setattr(fit, "_PACKET", fit._PACKET.replace("Gris", "Wris", 1))
+    assert unsealed() == {}
+
+
+def test_reviewed_walker_fit_exact_route_is_display_only(bundle, monkeypatch):
+    folder, path, *_ = bundle
+    primary = "0efb0d7e-dea0-4817-a243-15066e9ef333"
+    role = "51eae7ff-fed9-4afe-8053-7690379449dd"
+    good, other = fit._verified()[primary], fit._verified()[role]
+    # Exercise the real local route using an exact synthetic Oracle revision.
+    # The static seal and the production fingerprints are checked separately.
+    printed = "+1: Create a token."
+    mocked = {
+        key: replace(record, oracle_sha256=fit._fingerprint(printed))
+        for key, record in ((primary, good), (role, other))
+    }
+    with closing(StudioStore.open(folder)) as store, store.connection as db:
+        source = db.execute(
+            "SELECT source_id FROM scryfall_card WHERE oracle_id = ?", (TAM,)
+        ).fetchone()[0]
+        ids = (
+            (primary, good.name, printed),
+            (role, other.name, printed),
+            (None, "Unreviewed Walker", printed),
+        )
+        for n, (oracle_id, name, text) in enumerate(ids, start=200):
+            seeded = _card(db, n, name, "Legendary Planeswalker — Example", text, source=source)
+            if oracle_id is not None:
+                db.execute(
+                    "UPDATE scryfall_card SET oracle_id=? WHERE oracle_id=?", (oracle_id, seeded)
+                )
+    before = path.read_bytes()
+    monkeypatch.setattr(fit, "_verified", lambda: mocked)
+    with TestClient(create_app(folder)) as client:
+        catalog = _get(client, DISCOVERY, group="planeswalkers", facet="all").json()
+        assert catalog["fit_shortlist"] == [{"oracle_id": primary, "name": good.name}]
+        assert {row["name"] for row in catalog["rows"]} >= {
+            good.name,
+            other.name,
+            "Unreviewed Walker",
+        }
+        assert all("walker_fit" not in row for row in catalog["rows"])
+        for scope_filter in (
+            {"owned": True},
+            {"query": "Grist"},
+            {"facet": "guide"},
+            {"offset": 20},
+            {"group": "lands"},
+        ):
+            assert "fit_shortlist" not in _get(client, DISCOVERY, **scope_filter).json()
+        visible = _get(client, DISCOVERY, oracle_id=primary)
+        assert visible.status_code == 200
+        detail = visible.json()
+        assert detail["walker_fit"] == good.fit
+        assert detail["walker_fit"]["source_checked_on"] == "2026-12-12"
+        assert not detail["guide_notes"]
+        assert _get(client, DISCOVERY, oracle_id=role).json()["walker_fit"] == other.fit
+        assert not other.fit["first_compare"]
+        assert _get(client, DISCOVERY, oracle_id=primary, branch="wrong").status_code == 403
+        assert "fit_shortlist" not in _get(client, DISCOVERY, revision_id="stale").json()
+        unknown = next(
+            row["oracle_id"] for row in catalog["rows"] if row["name"] == "Unreviewed Walker"
+        )
+        assert "walker_fit" not in _get(client, DISCOVERY, oracle_id=unknown).json()
+        monkeypatch.setattr(fit, "_verified", lambda: {})
+        unchanged = _get(client, DISCOVERY, group="planeswalkers", facet="all").json()
+        assert unchanged == {key: value for key, value in catalog.items() if key != "fit_shortlist"}
+    assert path.read_bytes() == before
+
+    # Exact Oracle ID alone is not a match for a renamed or revised local card.
+    monkeypatch.setattr(fit, "_verified", lambda: mocked)
+    with closing(StudioStore.open(folder)) as store, store.connection as db:
+        db.execute(
+            "UPDATE scryfall_card SET oracle_text=? WHERE oracle_id=?", ("New rules.", primary)
+        )
+        db.execute("UPDATE scryfall_card SET name=? WHERE oracle_id=?", ("New name", role))
+    changed = path.read_bytes()
+    with TestClient(create_app(folder)) as client:
+        assert "walker_fit" not in _get(client, DISCOVERY, oracle_id=primary).json()
+        assert "walker_fit" not in _get(client, DISCOVERY, oracle_id=role).json()
+        assert "fit_shortlist" not in _get(client, DISCOVERY).json()
+    assert path.read_bytes() == changed
+
+
+@pytest.mark.parametrize("locale", ("en", "de"))
+def test_reviewed_walker_fit_entering_and_leaving_catalog_never_fetches_sources(locale):
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    static = (
+        Path(__file__).resolve().parents[2] / "src/commander_lab/studio/static/tam_discovery.js"
+    )
+    script = r"""
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const [path, locale] = process.argv.slice(1);
+const copy = (en, de) => locale === "de" ? de : en;
+const currentScope = {deck_id:"tam",branch:"A",revision_id:"R",draft_stamp:"stamp",epoch:9};
+const document = {activeElement:null};
+const noNetwork = () => {throw new Error("Unexpected non-Studio request");};
+const engine = vm.runInNewContext(fs.readFileSync(path,"utf8") + String.fromCharCode(10) + "StudioTamDiscovery",
+  {document, URLSearchParams, fetch:noNetwork, XMLHttpRequest:noNetwork, StudioLocale:{text:copy}});
+function h(tag, attrs, ...children) {
+  return {tag, attrs, children, isConnected:true, events:{},
+    value:attrs.value ?? (tag === "select" ? children[0].attrs.value : ""), checked:false,
+    get textContent() {return this.children.filter(Boolean).map(x =>
+      typeof x === "string" ? x : x.textContent).join(" ");},
+    set textContent(value) {this.replaceChildren(value);},
+    replaceChildren(...parts) {this.children=parts;},
+    append(...parts) {this.children.push(...parts);},
+    contains(child) {return this === child || this.children.some(x => x?.contains?.(child));},
+    setAttribute(key,value) {this.attrs[key]=value;},
+    removeAttribute(key) {delete this.attrs[key];},
+    focus() {document.activeElement=this;},
+    addEventListener(key,listener) {this.events[key]=listener;}};
+}
+const find = (node, pred) => !node?.tag ? null : pred(node) ? node
+  : node.children.map(child => find(child,pred)).find(Boolean);
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const calls = [];
+const card = {oracle_id:"reviewed", name:"Reviewed Walker", type_line:"Planeswalker", groups:["planeswalkers"],
+  guide_notes:[], facts:[], inclusion:[], ownership:"unknown", oracle_text:"Some rules."};
+const app = engine.mount({h, scope:()=>currentScope, live:()=>true, api:async url => {
+  const parsed = new URL(url,"http://localhost");
+  assert.equal(parsed.pathname,"/api/tam/discovery");
+  const q = Object.fromEntries(parsed.searchParams);
+  calls.push(q);
+  if (q.oracle_id) return {...card, walker_fit:{first_compare:true, benefit_en:"EN benefit",
+    benefit_de:"DE Nutzen", limit_en:"EN limitation", limit_de:"DE Grenze",
+    source_kind:"positive", source_url:"https://guide.example/exact", source_title:"Original guide",
+    mechanics_url:"https://rules.example/exact", reviewed_on:"2026-12-12"}};
+  const answer={rows:[card],next_offset:null,limited:false};
+  return q.group==="planeswalkers" && q.facet==="all" && !q.query && q.owned==="false"
+    ? {...answer,fit_shortlist:[card]} : answer;
+}});
+const locate = (pred) => find(app.panel,pred);
+const press = async n => {n.focus(); n.attrs.onclick({currentTarget:n}); await tick();};
+(async () => {
+  app.open(); await tick();
+  assert.equal(calls.length,1);
+  const strip = locate(n => n.attrs.class?.includes("tam-fit-shortlist"));
+  assert.ok(!strip.hidden && !strip.open);
+  assert.match(strip.children[0].textContent, copy(/Reviewed TAM fit/, /Geprüfter TAM-Fit/));
+  const shortcut = find(strip, n => n.tag==="button");
+  await press(shortcut);
+  assert.equal(calls.length,2);
+  assert.deepEqual(calls[1],{deck_id:"tam",branch:"A",revision_id:"R",draft_stamp:"stamp",oracle_id:"reviewed"});
+  const note = locate(n => n.attrs.class?.includes("tam-walker-fit"));
+  assert.match(note.textContent, copy(/EN benefit.*EN limitation/, /DE Nutzen.*DE Grenze/));
+  assert.match(note.textContent, copy(/not measured large-table performance/, /keine Messung für große Runden/));
+  const link = find(note,n => n.tag==="a");
+  assert.equal(link.attrs.href,"https://guide.example/exact");
+  assert.equal(link.attrs.referrerpolicy,"no-referrer");
+  assert.equal(link.attrs.onclick,undefined);
+  assert.ok(!find(note,n => ["script","img","iframe","link"].includes(n.tag)));
+  assert.ok(!app.panel.textContent.includes(copy("Specific Tam job not reviewed.","Spezifische Tam-Aufgabe noch nicht geprüft.")));
+  await press(locate(n => n.tag==="button" && n.textContent===copy("My collection","Meine Sammlung")));
+  assert.ok(strip.hidden && !strip.children.length);
+  await press(shortcut); // capture held by an outdated render: cannot send a request
+  assert.equal(calls.length,3);
+  await press(locate(n => n.tag==="button" && n.textContent===copy("My collection","Meine Sammlung")));
+  assert.ok(!strip.hidden);
+  currentScope.revision_id="changed"; app.recheck();
+  assert.ok(strip.hidden && !strip.children.length);
+  assert.equal(calls.length,4);
+})().catch(err => { console.error(err); process.exitCode=1; });
+"""
+    subprocess.run([node, "-e", script, str(static), locale], check=True, timeout=15)
