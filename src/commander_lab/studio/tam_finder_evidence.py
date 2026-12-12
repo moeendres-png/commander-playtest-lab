@@ -12,6 +12,7 @@ from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 from typing import Literal, TypedDict
+from urllib.parse import urlsplit
 
 from . import tam_abilities
 from .store import DATABASE_NAME, studio_data_dir
@@ -170,6 +171,48 @@ def _date(value: object) -> str | None:
         return datetime.fromisoformat(value).date().isoformat()
     except ValueError:
         return None
+
+
+def _https(url: str) -> bool:
+    if any(ord(char) < 33 or ord(char) == 127 for char in url):
+        return False
+    try:
+        parsed = urlsplit(url)
+        return (
+            parsed.scheme == "https"
+            and parsed.hostname is not None
+            and parsed.username is None
+            and parsed.password is None
+            and parsed.port in (None, 443)
+        )
+    except ValueError:
+        return False
+
+
+def _citation_identity(url: str) -> str | None:
+    """Canonical HTTPS authority only; retain the exact rest of the citation."""
+    if not _https(url):
+        return None
+    parsed = urlsplit(url)
+    hostname, authority = parsed.hostname, parsed.netloc
+    if not hostname or "\\" in authority:
+        return None
+    if authority.startswith("["):
+        bracketed_host, separator, port = authority.partition("]")
+        raw_host, host = bracketed_host + separator, f"[{hostname}]"
+    else:
+        raw_host, separator, raw_port = authority.partition(":")
+        host, port = hostname, separator + raw_port
+    if raw_host.lower() != host.lower() or (
+        port not in ("", ":") and (not port.startswith(":") or parsed.port != 443)
+    ):
+        return None
+    _scheme, separator, after_scheme = url.partition("://")
+    if not separator or not after_scheme.startswith(authority):
+        return None
+    # urlunsplit would also drop empty query/fragment delimiters. Preserve
+    # every byte past the original authority, even an empty '?' or '#'.
+    return f"https://{host}{after_scheme[len(authority) :]}"
 
 
 def _snapshot_ref(source_id: object, digest: object) -> str | None:

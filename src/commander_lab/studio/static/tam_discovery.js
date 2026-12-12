@@ -85,7 +85,7 @@ const StudioTamDiscovery = (() => {
 
   function evidenceText(view) {
     if (!view.available) return copy("Evidence unavailable; default order.", "Evidenz nicht verfügbar; Standardreihenfolge.");
-    const win = view.cohorts.find(row => row.selected && row.bracket === view.winning_bracket);
+    const win = view.cohorts.find(row => row.selected && row.bracket === view.winning_bracket && row.source === view.winning_source);
     const parts = [];
     const label = row => `${row.source === "edhrec" ? "EDHREC" : "Archidekt"} B${row.bracket}`;
     if (win && win.n !== null) {
@@ -110,11 +110,71 @@ const StudioTamDiscovery = (() => {
       else if (singleton)
         parts.push(`${label(singleton)}: ${singleton.n}/${singleton.total} ${copy("decks (recorded once; excluded from ordering)", "Decks (einmal erfasst; nicht für Sortierung verwendet)")}`);
       else
-        parts.push(copy("No recorded evidence for this card (unknown).", "Keine erfasste Evidenz für diese Karte (unbekannt)."));
+        parts.push(copy("No qualifying bracket evidence for this card.", "Keine qualifizierenden Bracket-Belege für diese Karte."));
     }
     if (view.guide_recommended) parts.push(copy("Guide: recommended", "Guide: Empfehlung"));
     if (view.guide_conflict) parts.push(copy("Context-dependent or conflicting advice; no ordering boost for that citation.", "Empfehlung kontextabhängig/widersprüchlich; kein Sortierbonus für diese Quelle."));
     return parts.join(" · ");
+  }
+
+  function evidenceSources(h, item, listedEvidence) {
+    const view = item.evidence;
+    if (!view?.available) return null;
+    const guideKinds = {
+      recommended: ["Recommended", "Empfohlen"],
+      conditional: ["Conditional", "Bedingt"],
+      mention: ["Mentioned", "Erwähnt"],
+      recommended_cut: ["Advised against", "Zum Streichen empfohlen"],
+    };
+    const cohortReasons = {
+      alternative: ["Separate source", "Separate Quelle"],
+      conflict_alternative: ["Source excluded after conflict", "Quelle wegen Konflikt ausgeschlossen"],
+      conflict: ["Conflicting source records", "Widersprüchliche Quellenbelege"],
+      unattested: ["Not attested", "Nicht attestiert"],
+      thin_cohort: ["Thin sample", "Dünne Datenbasis"],
+      singleton: ["Recorded once", "Einmal erfasst"],
+      recorded_zero: ["Recorded zero", "Erfasste Null"],
+    };
+    const rows = view.cohorts.map(row => {
+      const label = row.source === "edhrec" ? "EDHREC" : "Archidekt";
+      const fraction = row.n === null
+        ? row.total === null ? copy("Unknown", "Unbekannt") : copy(`Unknown / ${row.total}`, `Unbekannt / ${row.total}`)
+        : `${row.n}/${row.total} ${copy("decks", "Decks")}`;
+      const winner = row.selected && row.bracket === view.winning_bracket && row.source === view.winning_source;
+      const used = winner && listedEvidence?.winning_bracket === row.bracket &&
+        listedEvidence.winning_source === row.source && listedEvidence.cohorts.some(prior =>
+          prior.selected && prior.bracket === row.bracket && prior.source === row.source &&
+          prior.n === row.n && prior.total === row.total && prior.snapshot_ref === row.snapshot_ref);
+      const eligibility = used ? copy("Used for ordering", "Für Sortierung verwendet") : winner
+        ? copy("Top qualifying bracket for Evidence first", "Stärkster zulässiger Bracket-Beleg für Evidenz zuerst")
+        : copy("Eligible, not used", "Zulässig, nicht verwendet");
+      const reason = row.reason === "eligible" ? eligibility
+        : Object.hasOwn(cohortReasons, row.reason) ? copy(...cohortReasons[row.reason]) : "";
+      const classification = row.source === "edhrec"
+        ? copy("Platform classification; category-capped", "Plattform-Klassifikation; begrenzte Kategorien")
+        : copy("Author-reported bracket; captured sample", "Bracket laut Autor; erfasste Stichprobe");
+      const coverage = row.nominal_rows == null ? "" : copy(
+        "Nominal denominator from " + row.nominal_rows + " source rows",
+        "Üblicher Nenner aus " + row.nominal_rows + " Quellenzeilen");
+      return h("li", {}, [`${label} B${row.bracket}`, classification, fraction, reason, coverage, row.snapshot_date, row.snapshot_ref]
+        .filter(Boolean).join(" · "));
+    });
+    const guides = view.guides.map(note => {
+      const label = Object.hasOwn(guideKinds, note.kind) ? copy(...guideKinds[note.kind]) : copy("Guide", "Guide");
+      const date = note.retrieved_at ? copy(`Captured ${note.retrieved_at}`, `Erfasst am ${note.retrieved_at}`) : "";
+      const bracket = note.bracket_reported ? copy(`Source bracket ${note.bracket_reported}`, `Quell-Bracket ${note.bracket_reported}`) : "";
+      return h("li", {}, h("a", {href: note.url, target: "_blank", rel: "noopener noreferrer"}, note.source),
+        " · ", [label, bracket, note.role, note.condition, date, note.snapshot_ref].filter(Boolean).join(" · "));
+    });
+    if (!rows.length && !guides.length) return null;
+    return h("section", {},
+      h("h5", {}, copy("Evidence-order sources", "Quellen zur Evidenzsortierung")),
+      rows.length ? h("ul", {class: "tam-usage-list"}, ...rows) : null,
+      guides.length ? h("ul", {class: "tam-usage-list"}, ...guides) : null,
+      view.guide_recommended ? h("p", {class: "muted"}, listedEvidence?.guide_recommended
+        ? copy("Guide credit applied once.", "Guide-Bonus einmal berücksichtigt.")
+        : copy("Guide credit counts once in Evidence first.", "Bei Evidenz zuerst zählt der Guide-Bonus einmal.")) : null,
+      view.guide_conflict ? h("p", {class: "muted"}, copy("No credit for conflicting citations.", "Kein Bonus bei widersprüchlichem Beleg.")) : null);
   }
 
   function mount({h, api, scope, live, cardActions = () => null, selectionChanged = () => {}}) {
@@ -249,7 +309,7 @@ const StudioTamDiscovery = (() => {
         `${note.source_title} · ${copy("Source date", "Quelldatum")}: ${note.source_date}`);
     }
 
-    function showDetail(item, selectedIsCurrent, trigger, restoreFocus) {
+    function showDetail(item, selectedIsCurrent, trigger, restoreFocus, listedEvidence) {
       const title = h("h4", {class: "tam-card-title", tabindex: "-1"}, item.name);
       const note = item.guide_notes.find(entry => entry.recommendation);
       const jobNote = item.guide_notes.find(entry => jobLabels(entry.jobs).length);
@@ -279,6 +339,8 @@ const StudioTamDiscovery = (() => {
       trace.append(item.inclusion.length ? h("ul", {class: "tam-usage-list"},
         ...item.inclusion.map(row => h("li", {}, inclusionText(row)))) :
         h("p", {}, copy("No matching usage evidence recorded.", "Keine passenden Inklusionsbelege erfasst.")));
+      const sources = evidenceSources(h, item, listedEvidence);
+      if (sources) trace.append(sources);
       if (item.limited) trace.append(h("p", {class: "muted"}, copy("Partial coverage.", "Teilweise Abdeckung.")));
       selected.replaceChildren(
         h("div", {class: "tam-selection-title"},
@@ -300,7 +362,7 @@ const StudioTamDiscovery = (() => {
       if (restoreFocus) title.focus();
     }
 
-    async function loadDetail(id, trigger) {
+    async function loadDetail(id, trigger, listedEvidence) {
       const before = snapshot();
       if (!before || !live() || !shownScope || !sameScope(shownScope)) return recheck();
       const request = serial;
@@ -315,7 +377,7 @@ const StudioTamDiscovery = (() => {
         const selectedIsCurrent = () => current(before, request) && selection === itemRequest;
         if (!selectedIsCurrent()) return;
         if (item?.oracle_id !== id) throw new Error();
-        showDetail(item, selectedIsCurrent, trigger, document.activeElement === trigger);
+        showDetail(item, selectedIsCurrent, trigger, document.activeElement === trigger, listedEvidence);
       } catch {
         if (current(before, request) && selection === itemRequest) {
           selected.replaceChildren(h("p", {role: "status"},
@@ -380,10 +442,11 @@ const StudioTamDiscovery = (() => {
           status.textContent = copy(`${answer.rows.length} cards on this page.`, `${answer.rows.length} Karten auf dieser Seite.`);
           results.replaceChildren(...answer.rows.map(item => {
             const note = item.guide_notes?.find(value => value.recommendation);
+            const listedEvidence = answer.evidence_order === "evidence_first" ? item.evidence : null;
             return h("li", {class: "tam-result"},
               h("div", {class: "tam-result-head"},
                 h("button", {type: "button", class: "tam-result-card",
-                  onclick: event => loadDetail(item.oracle_id, event.currentTarget)}, item.name),
+                  onclick: event => loadDetail(item.oracle_id, event.currentTarget, listedEvidence)}, item.name),
                 h("span", {class: "tam-stock", "data-stock": item.ownership}, ownershipText(item.ownership))),
               note ? h("p", {class: "tam-result-meta"}, copy("Guide pick: ", "Guide-Empfehlung: "),
                 rolesText(note.recommendation.roles), " · ",

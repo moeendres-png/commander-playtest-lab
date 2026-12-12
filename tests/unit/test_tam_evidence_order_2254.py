@@ -5,6 +5,8 @@ from __future__ import annotations
 import sqlite3
 from fractions import Fraction
 
+import pytest
+
 from commander_lab.studio import tam_evidence_order as order
 from commander_lab.studio import tam_evidence_projection as projection
 
@@ -115,17 +117,35 @@ def test_real_fixture_command_tower_and_tomik():
     assert tomik.key == Fraction(84, 229) + Fraction(1, 4)
 
 
+FOILTILT = "https://decks.foiltilt.com/treaty-violation/"
+NERD = "https://www.nerdleagues.com/blog/tam-the-possibility-edh-deck-guide"
+
+
+def seed_order_source(db, spec):
+    # Observation rows are synthetic; their source envelope is the one
+    # produced by the actual importer for a frozen public source.
+    source_id = f"src:{spec.digest[:16]}"
+    db.execute(
+        "INSERT INTO source(source_id, title, sha256, data_class, snapshot_date, imported_at) "
+        "VALUES (?, ?, ?, 'ORIGINAL_SOURCE', ?, ?) ON CONFLICT(source_id) DO NOTHING",
+        (source_id, spec.title, spec.digest, spec.day, spec.day),
+    )
+    return source_id
+
+
 def _db():
     db = sqlite3.connect(":memory:")
     db.executescript(
         """
         CREATE TABLE observation (cohort TEXT, card_name TEXT, metric TEXT,
           numerator INTEGER, denominator INTEGER, snapshot TEXT, oracle_id TEXT,
-          url TEXT, bracket_reported TEXT, role TEXT, data_class TEXT);
+          url TEXT, bracket_reported TEXT, role TEXT, data_class TEXT, source_id TEXT);
+        CREATE TABLE source (source_id TEXT PRIMARY KEY, sha256 TEXT, title TEXT,
+          data_class TEXT, snapshot_date TEXT, imported_at TEXT);
         CREATE TABLE commander_binding (kind TEXT, key TEXT, commander_name TEXT);
         """
     )
-    from commander_lab.studio.tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME
+    from commander_lab.studio.tam_import import TAM_COMMANDER_NAME
 
     for cohort in (
         "tam:edhrec_bracket:3",
@@ -138,83 +158,48 @@ def _db():
             "INSERT INTO commander_binding VALUES ('observation_cohort', ?, ?)",
             (cohort, TAM_COMMANDER_NAME),
         )
-    rows = [
-        (
-            "tam:edhrec_bracket:4",
-            "Command Tower",
-            "inclusion_pct",
-            199,
-            209,
-            "2026-11-17",
-            None,
-            None,
-            None,
-            None,
-        ),
-        (
-            "tam:edhrec_bracket:3",
-            "Command Tower",
-            "inclusion_pct",
-            729,
-            769,
-            "2026-11-17",
-            None,
-            None,
-            None,
-            None,
-        ),
-        (
-            "tam:edhrec_bracket:5",
-            "Other",
-            "inclusion_pct",
-            5,
-            10,
-            "2026-11-17",
-            None,
-            None,
-            None,
-            None,
-        ),
-        (
-            "tam:guide:foiltilt",
-            "Command Tower",
-            "guide_recommendation",
-            None,
-            None,
-            "2026-12-11",
-            "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
-            "https://example.test/foil",
-            "4",
-            None,
-        ),
-        (
-            "tam:guide:nerd_leagues",
-            "Rhystic Study",
-            "guide_recommendation",
-            None,
-            None,
-            "2026-12-11",
-            "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-            "https://example.test/nl",
-            "4",
-            None,
-        ),
-        (
-            "tam:guide:nerd_leagues",
-            "Rhystic Study",
-            "guide_conditional",
-            None,
-            None,
-            "2026-12-11",
-            "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-            "https://example.test/nl",
-            "3",
-            None,
-        ),
-    ]
-    db.executemany(
-        "INSERT INTO observation VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-        [(*r, OBSERVED_THEME_DATA_CLASS) for r in rows],
+    _insert(
+        db, "tam:edhrec_bracket:4", "Command Tower", "inclusion_pct", 199, 209, "2026-11-17", None
+    )
+    _insert(
+        db, "tam:edhrec_bracket:3", "Command Tower", "inclusion_pct", 729, 769, "2026-11-17", None
+    )
+    _insert(db, "tam:edhrec_bracket:5", "Other", "inclusion_pct", 5, 10, "2026-11-17", None)
+    _insert(
+        db,
+        "tam:guide:foiltilt",
+        "Command Tower",
+        "guide_recommendation",
+        None,
+        None,
+        "2026-12-11",
+        TOWER,
+        url=FOILTILT,
+        bracket="4",
+    )
+    _insert(
+        db,
+        "tam:guide:nerd_leagues",
+        "Rhystic Study",
+        "guide_recommendation",
+        None,
+        None,
+        "2026-12-11",
+        RHYSTIC,
+        url=NERD,
+        bracket="4",
+    )
+    _insert(
+        db,
+        "tam:guide:nerd_leagues",
+        "Rhystic Study",
+        "guide_conditional",
+        None,
+        None,
+        "2026-12-11",
+        RHYSTIC,
+        url=NERD,
+        bracket="3",
     )
     return db
 
@@ -240,26 +225,16 @@ def test_projection_binds_oracle_id_and_conflict():
 
 
 def test_projection_foreign_oracle_id_never_binds_by_name():
-    from commander_lab.studio.tam_import import OBSERVED_THEME_DATA_CLASS
-
     db = _db()
-    # Same canonical name, but a stored foreign Oracle ID: this row belongs
-    # to another identity and must not supply Command Tower evidence.
-    db.execute(
-        "INSERT INTO observation VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-        (
-            "tam:edhrec_bracket:4",
-            "Command Tower",
-            "inclusion_pct",
-            209,
-            209,
-            "2026-11-17",
-            "cccccccc-cccc-cccc-cccc-cccccccccccc",
-            None,
-            None,
-            None,
-            OBSERVED_THEME_DATA_CLASS,
-        ),
+    _insert(
+        db,
+        "tam:edhrec_bracket:4",
+        "Command Tower",
+        "inclusion_pct",
+        209,
+        209,
+        "2026-11-17",
+        "cccccccc-cccc-cccc-cccc-cccccccccccc",
     )
     result, available = projection.ordering_for(
         db, {"0895c9b7-ae7d-4bb3-af17-3b75deb50a25": "Command Tower"}
@@ -270,11 +245,28 @@ def test_projection_foreign_oracle_id_never_binds_by_name():
     assert tower.brackets[1].selected.n == 199
 
 
-def _insert(db, cohort, name, metric, n, total, snapshot, oracle_id, url=None):
+def _insert(
+    db,
+    cohort,
+    name,
+    metric,
+    n,
+    total,
+    snapshot,
+    oracle_id,
+    url=None,
+    *,
+    source_id=None,
+    bracket=None,
+):
     from commander_lab.studio.tam_import import OBSERVED_THEME_DATA_CLASS
 
+    if source_id is None:
+        spec = projection._COHORT_SOURCES.get(cohort, projection._GUIDE_PACKS[2])
+        source_id = seed_order_source(db, spec)
     db.execute(
-        "INSERT INTO observation VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO observation(cohort, card_name, metric, numerator, denominator, snapshot, "
+        "oracle_id, url, bracket_reported, role, data_class, source_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             cohort,
             name,
@@ -284,9 +276,10 @@ def _insert(db, cohort, name, metric, n, total, snapshot, oracle_id, url=None):
             snapshot,
             oracle_id,
             url,
-            None,
+            bracket,
             None,
             OBSERVED_THEME_DATA_CLASS,
+            source_id,
         ),
     )
 
@@ -318,7 +311,7 @@ def test_projection_mismatched_name_id_inside_candidates_never_binds():
         None,
         "2026-12-11",
         TOWER,
-        url="https://example.test/wrong",
+        url=FOILTILT,
     )
     result, available = projection.ordering_for(
         db, {TOWER: "Command Tower", RHYSTIC: "Rhystic Study"}
@@ -341,24 +334,19 @@ def test_projection_unassigned_identity_never_binds_by_name():
 
 
 def test_projection_guide_only_is_available_foreign_only_is_not():
-    from commander_lab.studio.tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME
-
     def guide_db(name, oracle_id):
-        db = sqlite3.connect(":memory:")
-        db.executescript(
-            "CREATE TABLE observation (cohort TEXT, card_name TEXT, metric TEXT,"
-            " numerator INTEGER, denominator INTEGER, snapshot TEXT, oracle_id TEXT,"
-            " url TEXT, bracket_reported TEXT, role TEXT, data_class TEXT);"
-            "CREATE TABLE commander_binding (kind TEXT, key TEXT, commander_name TEXT);"
-        )
-        db.execute(
-            "INSERT INTO commander_binding VALUES ('observation_cohort', 'tam:guide:x', ?)",
-            (TAM_COMMANDER_NAME,),
-        )
-        db.execute(
-            "INSERT INTO observation VALUES ('tam:guide:x', ?, 'guide_recommendation',"
-            " NULL, NULL, '2026-12-11', ?, 'https://example.test/x', NULL, NULL, ?)",
-            (name, oracle_id, OBSERVED_THEME_DATA_CLASS),
+        db = _db()
+        db.execute("DELETE FROM observation")
+        _insert(
+            db,
+            "tam:guide:foiltilt",
+            name,
+            "guide_recommendation",
+            None,
+            None,
+            "2026-12-11",
+            oracle_id,
+            url=FOILTILT,
         )
         return db
 
@@ -500,101 +488,43 @@ def test_projection_nominal_provenance_and_duplicate_bindings_do_not_multiply():
 
 
 def test_projection_source_digest_link_and_guide_url_gates():
-    from commander_lab.studio.tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME
-
-    db = sqlite3.connect(":memory:")
-    db.executescript(
-        "CREATE TABLE observation (cohort TEXT, card_name TEXT, metric TEXT,"
-        " numerator INTEGER, denominator INTEGER, snapshot TEXT, oracle_id TEXT,"
-        " url TEXT, bracket_reported TEXT, role TEXT, data_class TEXT,"
-        " source_id TEXT, card_id TEXT);"
-        "CREATE TABLE commander_binding (kind TEXT, key TEXT, commander_name TEXT);"
-        "CREATE TABLE source (source_id TEXT, sha256 TEXT);"
-        "CREATE TABLE card (card_id TEXT, oracle_id TEXT, oracle_name TEXT);"
-    )
-    digest = "a" * 64
-    db.execute("INSERT INTO source VALUES (?, ?)", (f"src:{digest[:16]}", digest))
-    db.execute("INSERT INTO source VALUES ('src:bbbbbbbbbbbbbbbb', ?)", ("c" * 64,))
-    for cohort in ("tam:edhrec_bracket:4", "tam:guide:x"):
-        db.execute(
-            "INSERT INTO commander_binding VALUES ('observation_cohort', ?, ?)",
-            (cohort, TAM_COMMANDER_NAME),
-        )
+    db = _db()
+    db.execute("DELETE FROM observation")
+    db.execute("ALTER TABLE observation ADD COLUMN card_id TEXT")
+    db.execute("CREATE TABLE card (card_id TEXT, oracle_id TEXT, oracle_name TEXT)")
+    db.execute("INSERT INTO card VALUES ('linked-wrong', ?, 'Rhystic Study')", (RHYSTIC,))
+    cohort = "tam:edhrec_bracket:4"
+    spec = projection._COHORT_SOURCES[cohort]
+    wrong_id = "src:bbbbbbbbbbbbbbbb"
     db.execute(
-        "INSERT INTO card VALUES ('linked-wrong', ?, 'Rhystic Study')",
-        (RHYSTIC,),
+        "INSERT INTO source VALUES (?, ?, ?, 'ORIGINAL_SOURCE', ?, ?)",
+        (wrong_id, spec.digest, spec.title, spec.day, spec.day),
     )
-    rows = [
-        # Digest does not match its source ID: inadmissible.
-        (
-            "tam:edhrec_bracket:4",
-            "Command Tower",
-            "inclusion_pct",
-            209,
-            209,
-            "2026-11-17",
-            None,
-            None,
-            "src:bbbbbbbbbbbbbbbb",
-            None,
-        ),
-        # Linked collection card contradicts the stored identity.
-        (
-            "tam:edhrec_bracket:4",
-            "Command Tower",
-            "inclusion_pct",
-            209,
-            209,
-            "2026-11-17",
-            None,
-            None,
-            f"src:{digest[:16]}",
-            "linked-wrong",
-        ),
-        # Non-https guide citation: inadmissible.
-        (
-            "tam:guide:x",
-            "Command Tower",
-            "guide_recommendation",
-            None,
-            None,
-            "2026-12-11",
-            TOWER,
-            "http://example.test/x",
-            f"src:{digest[:16]}",
-            None,
-        ),
-    ]
-    db.executemany(
-        "INSERT INTO observation VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        [
-            (
-                c,
-                name,
-                metric,
-                n,
-                total,
-                snap,
-                oid,
-                url,
-                None,
-                None,
-                OBSERVED_THEME_DATA_CLASS,
-                source,
-                card,
-            )
-            for c, name, metric, n, total, snap, oid, url, source, card in rows
-        ],
+    _insert(
+        db, cohort, "Command Tower", "inclusion_pct", 209, 209, spec.day, None, source_id=wrong_id
+    )
+    _insert(db, cohort, "Command Tower", "inclusion_pct", 209, 209, spec.day, None)
+    db.execute(
+        "UPDATE observation SET card_id = 'linked-wrong' WHERE source_id = ?",
+        (seed_order_source(db, spec),),
+    )
+    _insert(
+        db,
+        "tam:guide:foiltilt",
+        "Command Tower",
+        "guide_recommendation",
+        None,
+        None,
+        "2026-12-11",
+        TOWER,
+        url=FOILTILT.replace("https:", "http:"),
     )
     result, available = projection.ordering_for(db, {TOWER: "Command Tower"})
-    assert not available
-    assert result[TOWER].key == 0
-    # The same guide row over https with attested source binds and is
-    # available on guide evidence alone.
-    db.execute("UPDATE observation SET url = 'https://example.test/x' WHERE metric LIKE 'guide%'")
+    assert not available and result[TOWER].key == 0
+    db.execute("UPDATE observation SET url = ? WHERE metric = 'guide_recommendation'", (FOILTILT,))
     result, available = projection.ordering_for(db, {TOWER: "Command Tower"})
     assert available and result[TOWER].key == Fraction(1, 4)
-    assert result[TOWER].guide_relations[0].url == "https://example.test/x"
+    assert result[TOWER].guide_relations[0].url == FOILTILT
 
 
 def test_projection_local_card_name_conflict_blocks_name_only_binding():
@@ -610,3 +540,164 @@ def test_projection_local_card_name_conflict_blocks_name_only_binding():
     assert result[TOWER].key == 0
     assert result[TOWER].brackets[1].reason == "unknown"
     assert result[TOWER].brackets[1].selected.n is None
+
+
+@pytest.mark.parametrize(
+    "discard_provenance",
+    (
+        "ALTER TABLE observation DROP COLUMN source_id",
+        "DROP TABLE source",
+        "ALTER TABLE source DROP COLUMN data_class",
+        "UPDATE observation SET source_id = NULL",
+        "UPDATE source SET sha256 = NULL",
+    ),
+)
+def test_projection_cannot_rank_without_provenance(discard_provenance):
+    db = _db()
+    db.execute(discard_provenance)
+    result, available = projection.ordering_for(db, {TOWER: "Command Tower"})
+    assert not available
+    assert result[TOWER].key == 0
+    assert result[TOWER].guide_relations == ()
+    assert all(bracket.selected is None for bracket in result[TOWER].brackets)
+
+
+@pytest.mark.parametrize(
+    "invalid", ("https://", "https://[example.test", "https://example.test:bad")
+)
+def test_invalid_guide_citation_does_not_remove_other_sources(invalid):
+    db = _db()
+    db.execute("UPDATE observation SET url = ? WHERE cohort = 'tam:guide:foiltilt'", (invalid,))
+    result, available = projection.ordering_for(db, {TOWER: "Command Tower"})
+    assert available  # independent HTTPS failures cannot suppress valid measured inclusion
+    assert result[TOWER].key == Fraction(297, 229)
+    assert result[TOWER].guide_relations == ()
+
+
+def test_only_the_exact_cohort_source_contributes():
+    db = _db()
+    b3 = seed_order_source(db, projection._EDHREC_SOURCES[3])
+    _insert(
+        db,
+        "tam:edhrec_bracket:4",
+        "Command Tower",
+        "inclusion_pct",
+        209,
+        209,
+        "2026-11-17",
+        TOWER,
+        source_id=b3,
+    )
+    candidate = {TOWER: "Command Tower"}
+    result, available = projection.ordering_for(db, candidate)
+    assert available and result[TOWER].brackets[1].selected.n == 199
+    assert result[TOWER].key == Fraction(297, 229) + Fraction(1, 4)
+    b4 = seed_order_source(db, projection._EDHREC_SOURCES[4])
+    db.execute(
+        "UPDATE source SET title = 'Separate inventory', data_class = 'NORMALIZED_SOURCE', "
+        "snapshot_date = '2022-01-01' WHERE source_id = ?",
+        (b4,),
+    )
+    result, available = projection.ordering_for(db, candidate)
+    assert available and result[TOWER].brackets[1].selected is None
+    assert result[TOWER].key == Fraction(728, 789) + Fraction(1, 4)
+    assert result[TOWER].winning_bracket == 3
+
+
+def test_guide_scope_requires_exact_part_citation_and_capture():
+    db = _db()
+    wrong_part = seed_order_source(db, projection._GUIDE_PACKS[1])
+    db.execute(
+        "UPDATE observation SET source_id = ? WHERE cohort = 'tam:guide:foiltilt'", (wrong_part,)
+    )
+    _insert(
+        db,
+        "tam:guide:foiltilt",
+        "Command Tower",
+        "guide_recommendation",
+        None,
+        None,
+        "2026-12-11",
+        TOWER,
+        url=NERD,
+    )
+    _insert(
+        db,
+        "tam:guide:foiltilt",
+        "Command Tower",
+        "guide_recommendation",
+        None,
+        None,
+        "2026-12-12",
+        TOWER,
+        url=FOILTILT,
+    )
+    result, available = projection.ordering_for(db, {TOWER: "Command Tower"})
+    assert available and result[TOWER].key == Fraction(297, 229)
+    assert result[TOWER].guide_relations == ()
+    _insert(
+        db,
+        "tam:guide:foiltilt",
+        "Command Tower",
+        "guide_recommendation",
+        None,
+        None,
+        "2026-12-11",
+        TOWER,
+        url=FOILTILT,
+    )
+    result, available = projection.ordering_for(db, {TOWER: "Command Tower"})
+    assert available and result[TOWER].key == Fraction(297, 229) + Fraction(1, 4)
+    (relation,) = result[TOWER].guide_relations
+    assert relation.source == "foiltilt" and relation.url == FOILTILT
+
+
+def test_frozen_registry_matches_public_source_bytes_and_actual_guide_parts():
+    import hashlib
+    import json
+    from pathlib import Path
+
+    directory = Path(__file__).resolve().parents[2] / "data/research/tam_evidence_20261211"
+    observed = {}
+    sources = tuple(projection._EDHREC_SOURCES.values()) + tuple(projection._GUIDE_PACKS.values())
+    assert len(sources) == 5
+    for spec in sources:
+        assert hashlib.sha256((directory / spec.title).read_bytes()).hexdigest() == spec.digest
+    guide_packs = tuple(projection._GUIDE_PACKS.items())
+    assert len(guide_packs) == 2
+    for part, spec in guide_packs:
+        data = json.loads((directory / spec.title).read_bytes())
+        assert data["part"] == part and data["retrieved_at"] == spec.day
+        rows = data["recommendations"]
+        assert rows
+        for row in rows:
+            parts, citations = observed.setdefault(row["source"], (set(), set()))
+            parts.add(part)
+            citations.add(row["url"])
+    assert observed == {
+        source: (set(parts), {url}) for source, (parts, url) in projection._GUIDE_CITATIONS.items()
+    }
+    combined = hashlib.sha256()
+    parts = sorted(directory.glob("tam_archidekt_decks_*.json"))
+    assert len(parts) == 10
+    for part in parts:
+        combined.update(part.name.encode("utf-8"))
+        combined.update(part.read_bytes())
+    assert combined.hexdigest() == projection._ARCHIDEKT_SOURCE.digest
+
+
+@pytest.mark.parametrize(
+    "column,value",
+    [
+        ("title", "An unrelated import"),
+        ("data_class", "NORMALIZED_SOURCE"),
+        ("snapshot_date", "2026-11-18"),
+    ],
+)
+def test_each_source_metadata_field_is_independently_required(column, value):
+    db = _db()
+    b4 = seed_order_source(db, projection._EDHREC_SOURCES[4])
+    db.execute(f"UPDATE source SET {column} = ? WHERE source_id = ?", (value, b4))
+    result, available = projection.ordering_for(db, {TOWER: "Command Tower"})
+    assert available and result[TOWER].winning_bracket == 3
+    assert result[TOWER].brackets[1].selected is None

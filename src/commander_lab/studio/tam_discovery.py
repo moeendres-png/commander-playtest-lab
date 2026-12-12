@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, get_args
-from urllib.parse import urlsplit
 
 from . import tam_decision as decision
 from . import tam_evidence_order as evidence_order
@@ -245,26 +244,11 @@ class Listing(TypedDict):
 
 
 class Detail(CardSummary):
+    evidence: EvidenceView | None
     oracle_text: str
     ownership: Ownership
     inclusion: list[evidence.Inclusion]
     limited: bool
-
-
-def _https(url: str) -> bool:
-    if any(ord(char) < 33 or ord(char) == 127 for char in url):
-        return False
-    try:
-        parsed = urlsplit(url)
-        return (
-            parsed.scheme == "https"
-            and parsed.hostname is not None
-            and parsed.username is None
-            and parsed.password is None
-            and parsed.port in (None, 443)
-        )
-    except ValueError:
-        return False
 
 
 def _public_guides(records: Sequence[GuideNote]) -> GuideIndex:
@@ -276,7 +260,7 @@ def _public_guides(records: Sequence[GuideNote]) -> GuideIndex:
             dated = date.fromisoformat(item.source_date).isoformat() == item.source_date
         except ValueError:
             continue
-        if not dated or not _https(item.source_url):
+        if not dated or not evidence._https(item.source_url):
             continue
         if not all(
             text.strip() for text in (item.note_en, item.note_de, item.scope_en, item.scope_de)
@@ -298,7 +282,9 @@ def _public_guides(records: Sequence[GuideNote]) -> GuideIndex:
                 "why_de": item.why_de,
             }
         value: GuideRecord = {
-            "jobs": [job for job in JOBS if job in item.jobs and _https(item.mechanics_url)],
+            "jobs": [
+                job for job in JOBS if job in item.jobs and evidence._https(item.mechanics_url)
+            ],
             "role": item.role,
             "roles": roles,
             "recommendation": recommendation,
@@ -310,8 +296,8 @@ def _public_guides(records: Sequence[GuideNote]) -> GuideIndex:
             "scope_en": item.scope_en,
             "scope_de": item.scope_de,
             "relationship": item.relationship,
-            "mechanics_title": item.mechanics_title if _https(item.mechanics_url) else "",
-            "mechanics_url": item.mechanics_url if _https(item.mechanics_url) else "",
+            "mechanics_title": item.mechanics_title if evidence._https(item.mechanics_url) else "",
+            "mechanics_url": item.mechanics_url if evidence._https(item.mechanics_url) else "",
             "transfer_en": item.transfer_en,
             "transfer_de": item.transfer_de,
         }
@@ -902,6 +888,7 @@ def _evidence_view(ordering: evidence_order.Ordering, available: bool) -> Eviden
                     "snapshot_date": row.snapshot_date,
                     "snapshot_ref": row.source_ref,
                     "classification": row.classification,
+                    "nominal_rows": row.nominal_rows,
                 }
             )
     return {
@@ -918,6 +905,9 @@ def _evidence_view(ordering: evidence_order.Ordering, available: bool) -> Eviden
                 "kind": relation.kind,
                 "bracket_reported": relation.bracket_reported,
                 "role": relation.role,
+                "condition": relation.condition,
+                "retrieved_at": relation.retrieved_at,
+                "snapshot_ref": relation.source_ref,
             }
             for relation in ordering.guide_relations
         ],
@@ -1149,9 +1139,11 @@ def query_local(
     card, printed = basis
     lists, lists_limited = evidence._decklists(db, oracle_id, tam_id)
     views, views_limited = evidence._observations(db, oracle_id)
+    ordering, available = projection.ordering_for(db, {oracle_id: card["name"]})
     return {
         **card,
         "oracle_text": printed,
+        "evidence": _evidence_view(ordering[oracle_id], available) if available else None,
         "ownership": evidence._ownership(db, oracle_id),
         "inclusion": lists + views,
         "limited": lists_limited or views_limited,

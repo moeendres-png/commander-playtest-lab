@@ -6,8 +6,8 @@ catalog table exists, in the whole catalog, with no contradictory local card
 link); a name without a stored ID binds only when it is globally unique in
 the catalog and cannot denote another card's face. An explicitly unassigned
 identity ("") never binds by name, and guide relations bind by Oracle ID
-only. Rows are admissible only with a parseable snapshot date and, where the
-store records it, a source row whose digest matches its source ID; a linked
+only. Rows are admissible only for a frozen public source with the expected
+title, digest, snapshot and source class. A linked
 collection card that contradicts the stored identity rejects the row.
 Archidekt cohorts carry no stored canonical-attestation flag, so they stay
 visible but never supply fallback credit. A missing category-capped EDHREC
@@ -25,10 +25,11 @@ from __future__ import annotations
 import re
 import sqlite3
 from collections import Counter, defaultdict
-from urllib.parse import urlparse
+from dataclasses import dataclass
 
 from . import tam_evidence_order as order
 from . import tam_finder_evidence as evidence
+from .store import DataClass
 from .tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME
 
 _GUIDE_KINDS: dict[str, order.GuideKind] = {
@@ -37,11 +38,83 @@ _GUIDE_KINDS: dict[str, order.GuideKind] = {
     "guide_mention": "mention",
     "guide_recommended_cut": "recommended_cut",
 }
-_COHORTS = tuple(
-    f"tam:{source}_bracket:{bracket}"
-    for source in ("edhrec", "archidekt")
-    for bracket in order.BRACKETS
+
+
+@dataclass(frozen=True, slots=True)
+class _Source:
+    title: str
+    digest: str
+    day: str
+
+    def snapshot_ref(self, fields: tuple[object, ...]) -> str | None:
+        source_id, digest, title, source_class, snapshot = fields
+        if (digest, title, source_class, snapshot) != (
+            self.digest,
+            self.title,
+            DataClass.ORIGINAL_SOURCE.value,
+            self.day,
+        ):
+            return None
+        return evidence._snapshot_ref(source_id, digest)
+
+
+# Only the reviewed public Git snapshots in data/research/tam_evidence_20261211
+# may supply ordering evidence. Bind exact imported bytes, not a familiar
+# filename or a self-consistent digest belonging to some other Studio source.
+_EDHREC_SOURCES = {
+    3: _Source(
+        "tam_bracket_signals_b3.json",
+        "083fe1a6ca92b023ccf3698aebc5ebae2e468b5954284e0fa9abe52ea6aa6984",
+        "2026-11-17",
+    ),
+    4: _Source(
+        "tam_bracket_signals_b4.json",
+        "50b56432d11c5ffcedd9d1a3887d01c5dfa7cd2c80f1e87c4cab9b4210ec6a32",
+        "2026-11-17",
+    ),
+    5: _Source(
+        "tam_bracket_signals_b5.json",
+        "2936ed1ea01977005394f9db362d6803d1dba4cecc9995a5e0cad4acd383a25f",
+        "2026-11-17",
+    ),
+}
+_ARCHIDEKT_SOURCE = _Source(
+    "tam_archidekt_decks",
+    "e3ab8a72cd24386066599d12bcd02f1834facfbb8ed822682db55ef905ca3629",
+    "2026-12-11",
 )
+_COHORT_SOURCES = {
+    **{f"tam:edhrec_bracket:{bracket}": _EDHREC_SOURCES[bracket] for bracket in order.BRACKETS},
+    **{f"tam:archidekt_bracket:{bracket}": _ARCHIDEKT_SOURCE for bracket in order.BRACKETS},
+}
+_GUIDE_PACKS = {
+    1: _Source(
+        "tam_guide_evidence_1.json",
+        "4dee672db3407254732437129ff1430065e7138eb325889e0e01391fdb63a145",
+        "2026-12-11",
+    ),
+    2: _Source(
+        "tam_guide_evidence_2.json",
+        "12f4e3e4d4d6cd8a392f6fe7eef8f24ab40011331110b236ec5782978188bbf5",
+        "2026-12-11",
+    ),
+}
+_GUIDE_CITATIONS = {
+    "gametyrant": (
+        (1,),
+        "https://gametyrant.com/news/how-to-build-a-tam-the-possibility-commander-deck",
+    ),
+    "shielded_lotus": (
+        (1,),
+        "https://shielded-lotus.com/blogs/news/tam-the-possibility-commander-guide-deep-dive",
+    ),
+    "draftsim": ((1,), "https://draftsim.com/tam-the-possibility-edh-deck/"),
+    "nerd_leagues": ((1, 2), "https://www.nerdleagues.com/blog/tam-the-possibility-edh-deck-guide"),
+    "foiltilt": ((2,), "https://decks.foiltilt.com/treaty-violation/"),
+    "possibility_engine": ((2,), "https://archidekt.com/decks/26579498/tam_the_possibility_engine"),
+    "deckcortex": ((2,), "https://deckcortex.com/articles/tam-the-possibility-commander-guide"),
+}
+
 # Cohort rows count only when bound to exactly this commander. EXISTS (not a
 # JOIN) so duplicate binding rows can never multiply an observation.
 _BOUND = (
@@ -52,7 +125,6 @@ _BOUND = (
     "AND other.commander_name != ?) "
 )
 _ORACLE_ID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
-_DIGEST = re.compile(r"[0-9a-f]{64}")
 
 
 def _table_exists(db: sqlite3.Connection, table: str) -> bool:
@@ -185,18 +257,6 @@ class _Identity:
         return named
 
 
-def _source_ok(source_id: object, digest: object, recorded: bool) -> bool:
-    """Where the store records provenance, the digest must match the ID."""
-    if not recorded:
-        return True
-    return (
-        isinstance(source_id, str)
-        and isinstance(digest, str)
-        and _DIGEST.fullmatch(digest) is not None
-        and source_id == f"src:{digest[:16]}"
-    )
-
-
 def _link_ok(
     card_id: object,
     linked_id: object,
@@ -215,11 +275,22 @@ def _link_ok(
     return True
 
 
-def _guide_url_ok(url: object) -> bool:
-    if not isinstance(url, str) or any(char.isspace() for char in url):
-        return False
-    parsed = urlparse(url)
-    return parsed.scheme == "https" and bool(parsed.netloc)
+def _guide_citation(url: object) -> str | None:
+    """Reuse the existing safe URL and citation identity for Guide first."""
+    if not isinstance(url, str) or "\\" in url or any(char.isspace() for char in url):
+        return None
+    return evidence._citation_identity(url)
+
+
+def _guide_ref(family: str, citation: str, day: str, fields: tuple[object, ...]) -> str | None:
+    registered = _GUIDE_CITATIONS.get(family)
+    if registered is None or registered[1] != citation:
+        return None
+    for part in registered[0]:
+        spec = _GUIDE_PACKS[part]
+        if spec.day == day and (ref := spec.snapshot_ref(fields)) is not None:
+            return ref
+    return None
 
 
 def ordering_for(
@@ -228,31 +299,33 @@ def ordering_for(
     """Ordering per Oracle ID for {oracle_id: canonical name}; plus availability."""
     if not cards:
         return {}, False
-    has_source = _column_exists(db, "observation", "source_id")
+    if not (
+        _column_exists(db, "observation", "source_id")
+        and all(
+            _column_exists(db, "source", column)
+            for column in ("source_id", "title", "sha256", "data_class", "snapshot_date")
+        )
+    ):
+        # An older schema cannot prove this cohort/guide's source. Do not
+        # infer provenance from the name of a cohort or from a citation.
+        return {oracle_id: order.evaluate((), ()) for oracle_id in cards}, False
+    source_join = "JOIN source s ON s.source_id = o.source_id "
+    source_cols = "o.source_id, s.sha256"
+    source_meta = "s.title, s.data_class, s.snapshot_date"
     has_link = _column_exists(db, "observation", "card_id") and _table_exists(db, "card")
-    source_join = (
-        "LEFT JOIN source s ON s.source_id = o.source_id "
-        if has_source and _table_exists(db, "source")
-        else ""
-    )
-    if source_join:
-        source_cols = "o.source_id, s.sha256"
-    elif has_source:
-        source_cols = "o.source_id, NULL"
-    else:
-        source_cols = "NULL, NULL"
+    guide_condition = "o.condition" if _column_exists(db, "observation", "condition") else "NULL"
     link_join = "LEFT JOIN card lc ON lc.card_id = o.card_id " if has_link else ""
     link_cols = "o.card_id, lc.oracle_id, lc.oracle_name" if has_link else "NULL, NULL, NULL"
-    marks = ",".join("?" for _ in _COHORTS)
+    marks = ",".join("?" for _ in _COHORT_SOURCES)
     cohort_rows = db.execute(
         "SELECT o.cohort, o.card_name, o.numerator, o.denominator, o.snapshot, o.oracle_id, "
-        f"{source_cols}, {link_cols} FROM observation o {source_join}{link_join}{_BOUND}"
+        f"{source_cols}, {link_cols}, {source_meta} FROM observation o {source_join}{link_join}{_BOUND}"
         f"AND o.cohort IN ({marks}) AND o.metric = 'inclusion_pct' AND o.data_class = ?",
-        (TAM_COMMANDER_NAME, TAM_COMMANDER_NAME, *_COHORTS, OBSERVED_THEME_DATA_CLASS),
+        (TAM_COMMANDER_NAME, TAM_COMMANDER_NAME, *_COHORT_SOURCES, OBSERVED_THEME_DATA_CLASS),
     ).fetchall()
     guide_rows = db.execute(
         "SELECT o.metric, o.cohort, o.card_name, o.url, o.oracle_id, o.bracket_reported, "
-        f"o.role, o.snapshot, {source_cols}, {link_cols} "
+        f"o.role, o.snapshot, {guide_condition}, {source_cols}, {link_cols}, {source_meta} "
         f"FROM observation o {source_join}{link_join}{_BOUND}"
         "AND o.cohort GLOB 'tam:guide:*' AND o.data_class = ?",
         (TAM_COMMANDER_NAME, TAM_COMMANDER_NAME, OBSERVED_THEME_DATA_CLASS),
@@ -269,23 +342,33 @@ def ordering_for(
     # one snapshot and one source; ties or mixtures quarantine the cohort.
     denominators: dict[str, Counter[int]] = defaultdict(Counter)
     snapshots: dict[str, set[str]] = defaultdict(set)
-    sources: dict[str, set[object]] = defaultdict(set)
+    sources: dict[str, set[str]] = defaultdict(set)
     seen: set[tuple[object, ...]] = set()
     admissible: list[tuple[object, ...]] = []
+    wrong_dates: set[str] = set()
     for row in cohort_rows:
         cohort, card_name, n, total, snapshot, oracle_id = row[:6]
-        source_id, digest, card_id, linked_id, linked_name = row[6:]
+        source_id, _digest, card_id, linked_id, linked_name = row[6:11]
         date = evidence._date(snapshot)
+        spec = _COHORT_SOURCES.get(cohort) if isinstance(cohort, str) else None
+        source_ref = spec.snapshot_ref((*row[6:8], *row[11:])) if spec is not None else None
         count = n if isinstance(n, int) and not isinstance(n, bool) else None
         denom = total if isinstance(total, int) and not isinstance(total, bool) else None
         valid = count is not None and denom is not None and 0 <= count <= denom and denom > 0
         if (
             not isinstance(cohort, str)
             or date is None
-            or not _source_ok(source_id, digest, has_source)
+            or source_ref is None
+            or spec is None
             or not _link_ok(card_id, linked_id, linked_name, card_name, oracle_id, has_link)
             or not identity.consistent(card_name, oracle_id)
         ):
+            continue
+        if date != spec.day:
+            # Quarantine mixed capture dates only when both are actually
+            # linked to this approved source, not an unrelated source.
+            if valid:
+                wrong_dates.add(cohort)
             continue
         admissible.append(row)
         key = (cohort, card_name, n, total, date, oracle_id, source_id)
@@ -294,17 +377,21 @@ def ordering_for(
         seen.add(key)
         denominators[cohort][denom] += 1
         snapshots[cohort].add(date)
-        if source_id is not None:
-            sources[cohort].add(source_id)
-    nominal: dict[str, tuple[int, str, int]] = {}
+        sources[cohort].add(source_ref)
+    nominal: dict[str, tuple[int, str, int, str]] = {}
     conflicted: set[str] = set()
     for cohort, counter in denominators.items():
         ranked = counter.most_common()
         tied = len(ranked) > 1 and ranked[0][1] == ranked[1][1]
-        if tied or len(snapshots[cohort]) > 1 or len(sources[cohort]) > 1:
+        if cohort in wrong_dates or tied or len(snapshots[cohort]) > 1 or len(sources[cohort]) > 1:
             conflicted.add(cohort)
             continue
-        nominal[cohort] = (ranked[0][0], next(iter(snapshots[cohort])), ranked[0][1])
+        nominal[cohort] = (
+            ranked[0][0],
+            next(iter(snapshots[cohort])),
+            ranked[0][1],
+            next(iter(sources[cohort])),
+        )
 
     cohorts: dict[str, list[order.CohortRow]] = defaultdict(list)
     bound_evidence = bool(nominal)
@@ -367,35 +454,46 @@ def ordering_for(
         )
     guides: dict[str, list[order.GuideRelation]] = defaultdict(list)
     for row in guide_rows:
-        metric, cohort, card_name, url, oracle_id, bracket, role, snapshot = row[:8]
-        source_id, digest, card_id, linked_id, linked_name = row[8:]
+        metric, cohort, card_name, url, oracle_id, bracket, role, snapshot, condition = row[:9]
+        _source_id, _digest, card_id, linked_id, linked_name = row[9:14]
+        family = str(cohort).removeprefix("tam:guide:")
+        retrieved_at = evidence._date(snapshot)
+        citation = _guide_citation(url)
+        source_ref = (
+            _guide_ref(family, citation, retrieved_at, (*row[9:11], *row[14:]))
+            if citation is not None and retrieved_at is not None
+            else None
+        )
         kind = _GUIDE_KINDS.get(metric) if isinstance(metric, str) else None
         # Guide identity is Oracle-bound only; a missing ID never binds by name.
         bound = identity.bind(card_name, oracle_id) if oracle_id is not None else None
         if (
             kind is None
             or bound is None
-            or not _guide_url_ok(url)
-            or evidence._date(snapshot) is None
-            or not _source_ok(source_id, digest, has_source)
+            or citation is None
+            or retrieved_at is None
+            or source_ref is None
             or not _link_ok(card_id, linked_id, linked_name, card_name, oracle_id, has_link)
         ):
             continue
         bound_evidence = True
         guides[bound].append(
             order.GuideRelation(
-                source=str(cohort).removeprefix("tam:guide:"),
-                url=str(url),
+                source=family,
+                url=citation,
                 kind=kind,
                 bracket_reported=bracket if isinstance(bracket, str) else None,
                 role=role if isinstance(role, str) else None,
+                condition=condition if isinstance(condition, str) else None,
+                retrieved_at=retrieved_at,
+                source_ref=source_ref,
             )
         )
     result: dict[str, order.Ordering] = {}
     for oracle_id in cards:
         rows = list(cohorts.get(oracle_id, ()))
         present = {(row.source, row.bracket) for row in rows}
-        for cohort, (total, snapshot_date, modal_rows) in nominal.items():
+        for cohort, (total, snapshot_date, modal_rows, source_ref) in nominal.items():
             nominal_source: order.SourceKind = "edhrec" if ":edhrec_" in cohort else "archidekt"
             bracket = int(cohort.rsplit(":", 1)[1])
             if (nominal_source, bracket) not in present:
@@ -412,6 +510,8 @@ def ordering_for(
                         + f"; nominal denominator {total} is modal among "
                         f"commander-bound rows from one snapshot "
                         f"({modal_rows} rows carry it)",
+                        source_ref=source_ref,
+                        nominal_rows=modal_rows,
                     )
                 )
         for cohort in conflicted:
