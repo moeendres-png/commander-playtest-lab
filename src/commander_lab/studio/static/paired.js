@@ -39,14 +39,16 @@ function pairedBlockPairs(seats, rotate) {
   return rotate ? seats * seats : seats;
 }
 
-// The budgets offered at a table size: the usual ones plus whole blocks (complete rotations).
+// The budgets offered at a table size: the usual ones plus whole blocks. A whole block is a
+// complete rotation only with seat rotation; with a fixed test seat it is a complete block
+// of starting seats at that one seat, never a rotation (#2226).
 function pairedBudgetOptions(seats, rotate) {
   const block = pairedBlockPairs(seats, rotate);
   const values = new Set(PAIRED_LEGACY_BUDGETS);
   for (const k of [1, 2, 4]) values.add(k * block);
   return [...values].sort((a, b) => a - b).map((pairs) => {
     const blocks = pairs % block === 0 ? pairs / block : null;
-    const tail = blocks === null ? "" : ` · ${StudioUI.num(blocks, 0)} ${blocks === 1 ? "Block" : "Blöcke"}, vollständige Rotation`;
+    const tail = blocks === null ? "" : ` · ${StudioUI.num(blocks, 0)} ${blocks === 1 ? "Block" : "Blöcke"}, ${rotate ? "vollständige Rotation" : "vollständiger Block, fester Testsitz"}`;
     return { value: pairs, label: `${StudioUI.num(pairs, 0)} Paare (bis ${StudioUI.num(2 * pairs, 0)} Partien${tail})` };
   });
 }
@@ -62,8 +64,15 @@ function pairedTableLines(table) {
   const n = StudioUI.num;
   const lines = [];
   const tested = (table.tested_seats || []).length;
-  lines.push(`Tisch mit ${n(table.table_size, 0)} Sitzen: ${n(table.seeds_planned, 0)} Seeds mal ${n(tested, 0)} getestete(r) Sitz(e). Ein Block sind ${n(table.pairs_per_block, 0)} Paare, also ${n(table.games_per_arm_per_block, 0)} Partien je Arm: jede Kombination aus Startsitz (Seed mod ${n(table.table_size, 0)}) und getestetem Sitz einmal.`);
-  if (table.rotation_complete) {
+  const rotate = table.rotate_seats !== false && table.seat_mode !== "fixed_test_seat";
+  lines.push(rotate
+    ? `Tisch mit ${n(table.table_size, 0)} Sitzen: ${n(table.seeds_planned, 0)} Seeds mal ${n(tested, 0)} getestete(r) Sitz(e). Ein Block sind ${n(table.pairs_per_block, 0)} Paare, also ${n(table.games_per_arm_per_block, 0)} Partien je Arm: jede Kombination aus Startsitz (Seed mod ${n(table.table_size, 0)}) und getestetem Sitz einmal.`
+    : `Tisch mit ${n(table.table_size, 0)} Sitzen, fester Testsitz (keine Sitzrotation): ${n(table.seeds_planned, 0)} Seeds mal 1 getesteter Sitz. Ein Block sind ${n(table.pairs_per_block, 0)} Paare, also ${n(table.games_per_arm_per_block, 0)} Partien je Arm: jeder Startsitz (Seed mod ${n(table.table_size, 0)}) einmal am festen Testsitz.`);
+  if (!rotate) {
+    lines.push(table.block_complete
+      ? `Block vollständig: ${n(table.full_blocks, 0)} ${table.full_blocks === 1 ? "Block" : "Blöcke"} am festen Testsitz, jeder Startsitz ${n(table.cells_min_pairs, 0)}-mal.`
+      : `Block unvollständig: ${n(table.full_blocks, 0)} volle Blöcke plus ${n(table.remainder_pairs, 0)} Paare am festen Testsitz; ${n(table.cells_missing, 0)} von ${n(table.cells_total, 0)} Startsitzen kommen nie vor, die übrigen ${n(table.cells_min_pairs, 0)} bis ${n(table.cells_max_pairs, 0)}-mal. Ein Vielfaches von ${n(table.pairs_per_block, 0)} Paaren schließt den Block.`);
+  } else if (table.rotation_complete) {
     lines.push(`Rotation vollständig: ${n(table.full_blocks, 0)} ${table.full_blocks === 1 ? "Block" : "Blöcke"}, jede Kombination ${n(table.cells_min_pairs, 0)}-mal.`);
   } else {
     lines.push(`Rotation unvollständig: ${n(table.full_blocks, 0)} volle Blöcke plus ${n(table.remainder_pairs, 0)} Paare; ${n(table.cells_missing, 0)} von ${n(table.cells_total, 0)} Kombinationen kommen nie vor, die übrigen ${n(table.cells_min_pairs, 0)} bis ${n(table.cells_max_pairs, 0)}-mal. Ein Vielfaches von ${n(table.pairs_per_block, 0)} Paaren schließt die Rotation.`);

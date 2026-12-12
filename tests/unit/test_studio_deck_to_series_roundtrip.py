@@ -190,7 +190,9 @@ def test_deck_revision_to_game_and_paired_series_roundtrip(
 
     orig_start_series = paired_series.paired_series_manager.start_series
 
-    def _make_player(base_deck_id: str, var_deck_id: str) -> paired_comparison.PairPlayer:
+    def _make_player(
+        base_deck_id: str, var_deck_id: str, opponents: list[str]
+    ) -> paired_comparison.PairPlayer:
         def fake_pair_player(arm: str, seed: int, seat: int) -> paired_comparison.PlayedGame:
             deck_id = base_deck_id if arm == "base" else var_deck_id
             # Variant wins every game (100%); base loses every game (0%) -> +100 pp
@@ -203,14 +205,16 @@ def test_deck_revision_to_game_and_paired_series_roundtrip(
                     "pilot": "GenericCommanderPilot 1.0.0",
                     "decision_policy": "xmage-full-game-policy-1.0.0",
                     "winner_seats": winner_seats,
+                    # the real planned pod (#2226): precon preset in rotation
                     "seats": [
                         {
-                            "seat": seat,
-                            "deck_id": deck_id,
-                            "win_credit": 1.0 if seat in winner_seats else 0.0,
+                            "seat": s,
+                            "deck_id": [deck_id, *opponents][(s - seat) % 4],
+                            "win_credit": 1.0 if s in winner_seats else 0.0,
                             "first_hand": [],
                             "seen_by_turn_3": [],
                         }
+                        for s in range(4)
                     ],
                 },
                 "failure_class": None,
@@ -224,7 +228,13 @@ def test_deck_revision_to_game_and_paired_series_roundtrip(
         if base_id == var_id:
             base_id = f"{base_id}--base"
             var_id = f"{var_id}--variant"
-        kwargs["play_override"] = _make_player(base_id, var_id)
+        ids = kwargs.get("opponent_ids")
+        opponents = (
+            [str(oid) for oid in ids]
+            if isinstance(ids, list)
+            else list(launch.POD_PRESETS[str(kwargs.get("pod") or "precon")])
+        )
+        kwargs["play_override"] = _make_player(base_id, var_id, opponents)
         return orig_start_series(*args, **kwargs)  # type: ignore[arg-type]
 
     monkeypatch.setattr(paired_series.paired_series_manager, "start_series", wrapped_start_series)

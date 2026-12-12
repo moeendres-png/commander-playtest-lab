@@ -241,9 +241,156 @@ def _credit_at(game: GameExposure, seat: int, deck_id: str) -> float | None:
     return None
 
 
+def expected_opponents(opponent_ids: Sequence[str], seat: int) -> list[str]:
+    """The other seats' deck ids, in seat order, for a tested seat (``pod_decks`` rotation)."""
+    count = len(opponent_ids) + 1
+    order: list[str | None] = [None, *opponent_ids]
+    return [str(order[(index - seat) % count]) for index in range(count) if index != seat]
+
+
+def validate_played_game(
+    played: Mapping[str, object],
+    *,
+    seed: int,
+    seat: int,
+    deck_id: str,
+    opponent_ids: Sequence[str] | None = None,
+    expected_revision_id: str | None = None,
+    expected_deck_hash: str | None = None,
+) -> tuple[float | None, str | None]:
+    """Plan-bound identity check of one played game before any credit (#2226).
+
+    Returns ``(credit, None)`` for a game that is exactly the planned unit, or
+    ``(None, failure_class)`` when it is not: exposure and failure together, an
+    exposure seed other than the planned seed, the arm's deck not seated at the
+    tested seat (``Misseated``), opponents other than the planned ``pod_decks``
+    rotation, a win credit that disagrees with ``winner_seats``, or a recorded
+    revision/deck hash that disagrees with the planned one. A plain failure (no
+    exposure) returns its failure class unchanged.
+
+    When ``opponent_ids`` is known (every production path: the series job, the
+    CLI, progress/resume), the seat rows must be exactly the planned table:
+    seats ``0..n-1`` with the opponents in the planned rotation order. A
+    foreign, missing or extra opponent seat censors (``OpponentMismatch``).
+    Only when ``opponent_ids`` is unknown (legacy callers that never recorded
+    the pod) is there a narrow legacy path: the tested seat/deck and the
+    credit are checked here and the opponents are bound solely by the pair's
+    cross-arm opponent equality (``_pair_identity_problem``).
+
+    A draw is a terminal result: ``winner_seats=[]`` with credit ``0.0`` on
+    every seat is valid. A winner seat outside the recorded seats censors, as
+    does a missing ``winner_seats`` whose seat credits are not a terminal
+    pattern (all zero, or ``k`` seats at ``1/k`` and the rest zero). A
+    recorded revision/deck hash that disagrees with the expected one censors;
+    a field a path genuinely does not record is not invented (missing
+    revision/hash is not checked).
+    """
+    exposure = played.get("exposure")
+    failure = played.get("failure_class")
+    if exposure is None:
+        return None, failure if isinstance(failure, str) and failure else "Unfinished"
+    if failure is not None:
+        return None, "ExposureAndFailure"
+    if not isinstance(exposure, Mapping):
+        return None, "InvalidExposure"
+    if type(exposure.get("seed")) is not int or exposure.get("seed") != seed:
+        return None, "SeedMismatch"
+    game_id = exposure.get("game_id")
+    if not isinstance(game_id, str) or not game_id:
+        return None, "InvalidExposure"
+    rows = exposure.get("seats")
+    if not isinstance(rows, list) or not rows:
+        return None, "InvalidExposure"
+    by_seat: dict[int, Mapping[str, object]] = {}
+    for row in rows:
+        if not isinstance(row, Mapping) or type(row.get("seat")) is not int:
+            return None, "InvalidExposure"
+        row_seat = int(row["seat"])
+        if row_seat in by_seat or not isinstance(row.get("deck_id"), str):
+            return None, "InvalidExposure"
+        by_seat[row_seat] = row
+    tested = by_seat.get(seat)
+    if tested is None or tested.get("deck_id") != deck_id:
+        return None, "Misseated"
+    if any(row.get("deck_id") == deck_id for s, row in by_seat.items() if s != seat):
+        return None, "Misseated"
+    opponents = [str(by_seat[s]["deck_id"]) for s in sorted(by_seat) if s != seat]
+    if opponent_ids is not None:
+        # Known pod: exactly the planned table, no foreign/missing/extra seat.
+        expected = expected_opponents(opponent_ids, seat)
+        if sorted(by_seat) != list(range(len(expected) + 1)) or opponents != expected:
+            return None, "OpponentMismatch"
+    revision = tested.get("revision_id")
+    if expected_revision_id and revision is not None and revision != expected_revision_id:
+        return None, "RevisionMismatch"
+    deck_hash = tested.get("deck_hash")
+    if expected_deck_hash and deck_hash is not None and deck_hash != expected_deck_hash:
+        return None, "DeckHashMismatch"
+    credits: dict[int, float] = {}
+    for row_seat, row in by_seat.items():
+        row_credit = row.get("win_credit")
+        if not isinstance(row_credit, (int, float)) or isinstance(row_credit, bool):
+            return None, "CreditMismatch"
+        row_credit = float(row_credit)
+        if not 0.0 <= row_credit <= 1.0:
+            return None, "CreditMismatch"
+        credits[row_seat] = row_credit
+    winners = exposure.get("winner_seats")
+    if winners is not None:
+        if (
+            not isinstance(winners, list)
+            or any(type(w) is not int or w not in by_seat for w in winners)
+            or len(set(winners)) != len(winners)
+        ):
+            return None, "CreditMismatch"
+        # Empty winners is a draw: every seat's credit is 0.0 (card_outcomes._credit).
+        for row_seat, row_credit in credits.items():
+            expected_credit = 1.0 / len(winners) if row_seat in winners else 0.0
+            if abs(row_credit - expected_credit) > 1e-9:
+                return None, "CreditMismatch"
+    else:
+        # No winner list recorded: the credits themselves must be a terminal
+        # pattern, never an arbitrary tested-seat credit.
+        nonzero = [c for c in credits.values() if c > 0.0]
+        if nonzero and (
+            any(abs(c - nonzero[0]) > 1e-9 for c in nonzero)
+            or abs(len(nonzero) * nonzero[0] - 1.0) > 1e-9
+        ):
+            return None, "CreditMismatch"
+    return credits[seat], None
+
+
+def _pair_identity_problem(
+    base: Mapping[str, object], variant: Mapping[str, object], seat: int
+) -> str | None:
+    """Cross-arm identity of a pair: same opponents in order, two different games."""
+    exposures = []
+    for played in (base, variant):
+        exposure = played.get("exposure")
+        if not isinstance(exposure, Mapping):
+            return None
+        exposures.append(exposure)
+    if exposures[0].get("game_id") == exposures[1].get("game_id"):
+        return "DuplicateGameId"
+
+    def opponents(exposure: Mapping[str, object]) -> list[str]:
+        rows = exposure.get("seats")
+        if not isinstance(rows, list):
+            return []
+        ordered = sorted(
+            (row for row in rows if isinstance(row, Mapping) and type(row.get("seat")) is int),
+            key=lambda row: int(row["seat"]),
+        )
+        return [str(row.get("deck_id")) for row in ordered if row.get("seat") != seat]
+
+    if opponents(exposures[0]) != opponents(exposures[1]):
+        return "OpponentMismatch"
+    return None
+
+
 def _arm_index(
     exposures: Sequence[GameExposure], deck_id: str
-) -> tuple[dict[tuple[int, int, tuple[str, ...]], list[tuple[str, float]]], int]:
+) -> tuple[dict[tuple[int, int, tuple[str, ...]], list[tuple[str, float]]], int, int]:
     """Finished games of one arm by (seed, seat, opponents) key; seedless games counted.
 
     A deck seated twice in one game counts at its lowest seat only, as everywhere in
@@ -252,6 +399,7 @@ def _arm_index(
     """
     index: dict[tuple[int, int, tuple[str, ...]], list[tuple[str, float]]] = {}
     seedless = 0
+    conflicted = 0
     for game in exposures:
         own = sorted((s for s in game["seats"] if s["deck_id"] == deck_id), key=lambda s: s["seat"])
         if not own:
@@ -263,9 +411,20 @@ def _arm_index(
         opponents = tuple(s["deck_id"] for s in game["seats"] if s["seat"] != seat["seat"])
         key = (game["seed"], seat["seat"], opponents)
         index.setdefault(key, []).append((game["game_id"], seat["win_credit"]))
-    for games in index.values():
-        games.sort()
-    return index, seedless
+    for key, games in list(index.items()):
+        # One game recorded twice identically is one game; the same game_id with
+        # two different credits is a conflict and never pairs (#2226).
+        by_id: dict[str, set[float]] = {}
+        for game_id, credit in games:
+            by_id.setdefault(game_id, set()).add(credit)
+        deduped = [
+            (game_id, next(iter(credits)))
+            for game_id, credits in by_id.items()
+            if len(credits) == 1
+        ]
+        conflicted += sum(1 for credits in by_id.values() if len(credits) > 1)
+        index[key] = sorted(deduped)
+    return index, seedless, conflicted
 
 
 def pair_exposures(
@@ -277,10 +436,10 @@ def pair_exposures(
     Duplicate keys within one arm pair off in game-id order; the rest are unpaired
     and reported, never silently dropped.
     """
-    base_index, base_seedless = _arm_index(exposures, base_deck_id)
-    variant_index, variant_seedless = _arm_index(exposures, variant_deck_id)
+    base_index, base_seedless, base_conflicted = _arm_index(exposures, base_deck_id)
+    variant_index, variant_seedless, variant_conflicted = _arm_index(exposures, variant_deck_id)
     pairs: list[PairRecord] = []
-    unpaired_base = unpaired_variant = 0
+    unpaired_base, unpaired_variant = base_conflicted, variant_conflicted
     for key in sorted(set(base_index) | set(variant_index)):
         seed, seat, opponents = key
         base_games = base_index.get(key, [])
@@ -397,6 +556,7 @@ def _build_paired_consistency_table(
     variant_only_wins: int,
     baseline_only_wins: int,
     discordant_share: float | None,
+    tested_seats: Sequence[int] = (),
 ) -> dict[str, object]:
     total_pairs_considered = pairs_completed + pairs_censored
     seeds_denom = max(seeds_attempted_count, seeds_completed_count)
@@ -414,7 +574,11 @@ def _build_paired_consistency_table(
     rows: list[dict[str, object]] = [
         {
             "metric_id": "seed_blocks_completed",
-            "label": "Seed-Blöcke (gepaart & sitzrotiert)",
+            "label": (
+                "Seed-Blöcke (gepaart & sitzrotiert)"
+                if len(set(tested_seats)) > 1
+                else "Seed-Blöcke (gepaart, fester Testsitz)"
+            ),
             "origin_class": CONSISTENCY_ORIGIN_EXACT,
             "n": seeds_completed_count,
             "N": seeds_denom,
@@ -540,6 +704,7 @@ def _summarize(
     allow_mixed: bool,
     series: bool,
     audit_data_folder: Path | str | None = None,
+    tested_seats: Sequence[int] = (),
 ) -> tuple[PairedComparison, Answer | None]:
     """The comparison result over ``pairs`` and the decision at level ``alpha``.
 
@@ -607,6 +772,8 @@ def _summarize(
         warnings.append("some paired games carry no engine commit")
     if any(not game.get("bridge_jar_sha256") for game in involved):
         warnings.append("some paired games carry no bridge jar sha256")
+    if any(not pilot_identity(game) for game in involved):
+        warnings.append("some paired games carry no pilot identity")
     qual_states = provenance["bridge_qualification_state"]
     if BRIDGE_AHEAD in qual_states:
         warnings.append(
@@ -672,6 +839,7 @@ def _summarize(
         variant_only_wins=variant_only,
         baseline_only_wins=baseline_only,
         discordant_share=discordant_share_val,
+        tested_seats=tested_seats or sorted({pair["seat"] for pair in pairs}),
     )
     result: PairedComparison = {
         "schema": SCHEMA,
@@ -835,6 +1003,7 @@ def compare_logs(
         variant_only_wins=result["variant_only_wins"],
         baseline_only_wins=result["baseline_only_wins"],
         discordant_share=result["discordant_share"],
+        tested_seats=sorted({pair["seat"] for pair in pairs}),
     )
     if result["status"] == "DECIDED":
         result["stop_reason"] = "DECIDED_" + str(answer)
@@ -860,6 +1029,9 @@ def run_comparison_series(
     execution: Mapping[str, object] | None = None,
     audit_data_folder: Path | str | None = None,
     on_look: LookObserver | None = None,
+    opponent_ids: Sequence[str] | None = None,
+    expected_revision_ids: Mapping[str, str | None] | None = None,
+    expected_deck_hashes: Mapping[str, str | None] | None = None,
 ) -> PairedComparison:
     """Play a paired series that stops by itself once the question is answered.
 
@@ -876,6 +1048,13 @@ def run_comparison_series(
     that look's summary, so the observer can neither change the series nor see its live state.
     The result, the statistics, the look levels and the stop rule are the same with and without
     it; an exception raised by the observer is swallowed (the series must not depend on it).
+
+    Every game is plan-bound identity-checked before credit (#2226,
+    ``validate_played_game``). Production callers pass ``opponent_ids`` (and the
+    arms' expected revision ids / deck hashes when the job refs carry them), so
+    the opponent seats must be exactly the planned rotation; omitting
+    ``opponent_ids`` is the documented legacy path for callers that never
+    recorded the pod, where opponents are bound only cross-arm.
     """
     if base_deck_id == variant_deck_id:
         raise ValueError("base and variant must be two different decks")
@@ -891,6 +1070,17 @@ def run_comparison_series(
         raise ValueError("max_censored_share must be within [0, 1]")
     if not seeds or not tested_seats:
         raise ValueError("seeds and tested_seats must not be empty")
+    if len(set(seeds)) != len(seeds):
+        raise ValueError("seeds must be unique (a repeated seed would double-count its pairs)")
+    table_size = len(opponent_ids) + 1 if opponent_ids is not None else None
+    if len(set(tested_seats)) != len(tested_seats) or any(
+        type(seat) is not int or seat < 0 or (table_size is not None and seat >= table_size)
+        for seat in tested_seats
+    ):
+        raise ValueError(
+            "tested_seats must be unique seats of the table "
+            f"(got {list(tested_seats)}, table size {table_size})"
+        )
     units = [(seed, seat) for seed in seeds for seat in tested_seats]
     if budget_pairs > len(units):
         raise ValueError(
@@ -911,6 +1101,7 @@ def run_comparison_series(
     looks_used = 0
     attempted = 0
     attempted_seeds: list[int] = []
+    seen_game_ids: set[str] = set()
     for index, (seed, seat) in enumerate(units):
         attempted_seeds.append(seed)
         played: dict[str, PlayedGame] = {}
@@ -918,22 +1109,39 @@ def run_comparison_series(
         for arm, deck_id in (("base", base_deck_id), ("variant", variant_deck_id)):
             game = play(arm, seed, seat)
             played[arm] = game
-            exposure = game["exposure"]
-            if exposure is None:
+            credit, problem = validate_played_game(
+                game,
+                seed=seed,
+                seat=seat,
+                deck_id=deck_id,
+                opponent_ids=opponent_ids,
+                expected_revision_id=(expected_revision_ids or {}).get(arm),
+                expected_deck_hash=(expected_deck_hashes or {}).get(arm),
+            )
+            exposure = game.get("exposure")
+            if problem is None and isinstance(exposure, Mapping):
+                game_id = str(exposure.get("game_id"))
+                if game_id in seen_game_ids:
+                    credit, problem = None, "DuplicateGameId"
+                else:
+                    seen_game_ids.add(game_id)
+                    exposures.append(exposure)
+                    _check_provenance(exposures, allow_mixed=allow_mixed)
+            if problem is not None:
+                # The pairing plan was not played as recorded (wrong seed, deck,
+                # opponents, credit, or exposure beside a failure): censor loudly.
+                if problem == "Misseated":
+                    misseated += 1
                 failed[arm] += 1
-                failure_classes[arm][game["failure_class"] or "Unfinished"] += 1
-                credits[arm] = None
-                continue
-            exposures.append(exposure)
-            _check_provenance(exposures, allow_mixed=allow_mixed)
-            credit = _credit_at(exposure, seat, deck_id)
-            if credit is None:
-                # The game finished but does not seat the arm's deck at the tested
-                # seat: the pairing plan was not played. Censor the pair loudly.
-                misseated += 1
-                failed[arm] += 1
-                failure_classes[arm]["Misseated"] += 1
+                failure_classes[arm][problem] += 1
             credits[arm] = credit
+        if credits["base"] is not None and credits["variant"] is not None:
+            pair_problem = _pair_identity_problem(played["base"], played["variant"], seat)
+            if pair_problem is not None:
+                for arm in ARMS:
+                    failed[arm] += 1
+                    failure_classes[arm][pair_problem] += 1
+                    credits[arm] = None
         if credits["base"] is None or credits["variant"] is None:
             censored += 1
         else:
@@ -947,7 +1155,9 @@ def run_comparison_series(
                         "seed": seed,
                         "seat": seat,
                         "opponents": [
-                            row["deck_id"] for row in base_exposure["seats"] if row["seat"] != seat
+                            row["deck_id"]
+                            for row in sorted(base_exposure["seats"], key=lambda r: r["seat"])
+                            if row["seat"] != seat
                         ],
                         "base_game_id": base_exposure["game_id"],
                         "variant_game_id": variant_exposure["game_id"],
@@ -969,6 +1179,7 @@ def run_comparison_series(
                 exposures=exposures,
                 allow_mixed=allow_mixed,
                 series=True,
+                tested_seats=tested_seats,
             )
             blocker_reason, _ = _censoring_issues(
                 censored=censored,
@@ -1004,6 +1215,7 @@ def run_comparison_series(
         allow_mixed=allow_mixed,
         series=True,
         audit_data_folder=audit_data_folder,
+        tested_seats=tested_seats,
     )
     result["pairs_censored"] = censored
     result["games_failed_base"] = failed["base"]
@@ -1029,6 +1241,7 @@ def run_comparison_series(
         variant_only_wins=result["variant_only_wins"],
         baseline_only_wins=result["baseline_only_wins"],
         discordant_share=result["discordant_share"],
+        tested_seats=tested_seats,
     )
     if misseated:
         result["warnings"].append(
@@ -1245,6 +1458,8 @@ def parallel_window_player(
     record_pilot_audit: bool = False,
     reuse_baseline: bool = False,
     reuse_spot_check_every: int = 10,
+    expected_revision_ids: Mapping[str, str | None] | None = None,
+    expected_deck_hashes: Mapping[str, str | None] | None = None,
 ) -> WindowPlayer:
     """Execute each O'Brien-Fleming look window in parallel without changing sequential outcomes.
 
@@ -1308,7 +1523,28 @@ def parallel_window_player(
     pool_holder: list[GamePool] = [pool] if pool is not None else []
 
     lock = threading.Lock()
-    cache: dict[tuple[str, int, int], PlayedGame] = dict(preloaded) if preloaded else {}
+    # Preloaded (resumed) games enter the cache only as planned units whose recorded
+    # identity validates (#2226); anything else is replayed, never credited as-is.
+    _planned = {(arm, seed, seat) for seed, seat in planned_units for arm in ARMS}
+    _deck_ids = {"base": base_deck.deck_id, "variant": variant_deck.deck_id}
+    _opponent_ids = [deck.deck_id for deck in opponents]
+    cache: dict[tuple[str, int, int], PlayedGame] = {}
+    for _key, _game in (preloaded or {}).items():
+        if _key not in _planned or not isinstance(_game, Mapping):
+            continue
+        _arm, _seed, _seat = _key
+        _credit, _problem = validate_played_game(
+            _game,
+            seed=_seed,
+            seat=_seat,
+            deck_id=_deck_ids[_arm],
+            opponent_ids=_opponent_ids,
+            expected_revision_id=(expected_revision_ids or {}).get(_arm),
+            expected_deck_hash=(expected_deck_hashes or {}).get(_arm),
+        )
+        # A recorded failure stays censored (not replayed); an invalid exposure replays.
+        if _problem is None or _game.get("exposure") is None:
+            cache[_key] = _game
     seen_games: set[tuple[str, int, int]] = set(cache.keys())
     completed_pairs: set[tuple[int, int]] = {
         (seed, seat)

@@ -22,10 +22,10 @@
     <label data-de-prefix="Variante ">Variant <select id="branch-select"></select></label>
   </span>
   <label data-de-prefix="Universum ">Universe <select id="universe-select" title="Deck universe for the counted inclusion rate" data-de-title="Deck-Universum für die gezählte Verbreitung"></select></label>
-  <span id="tier-pill" class="pill warn" title="A tier based on game results needs a model trained on outcome data. No such model exists yet. The S to D tiers come from the Strength Index, an estimate based on usage." data-de-title="Ein Ergebnis-Tier aus Partien braucht ein Modell mit Ergebnisdaten. Ein solches Modell gibt es noch nicht. Die Stufen S bis D gehören zum Stärke-Index (Schätzung aus Nutzungsdaten)." data-de-text="Stufen: Schätzung aus Nutzungsdaten · Ergebnis aus Partien: Unbewertet">Tiers: estimated from usage · Game outcomes: not rated</span>
+  <span id="tier-pill" class="pill warn" title="A tier based on game results needs a model trained on outcome data. No such model exists yet. Usage is counted n/N per source, descriptive only, not card strength." data-de-title="Ein Ergebnis-Tier aus Partien braucht ein Modell mit Ergebnisdaten. Ein solches Modell gibt es noch nicht. Nutzung ist gezähltes n/N je Quelle, nur deskriptiv, keine Kartenstärke." data-de-text="Nutzung: gezählt n/N, keine Stärke · Ergebnis aus Partien: Unbewertet">Usage: counted n/N, not strength · Game outcomes: not rated</span>
 </header>
 <details id="method-panel" class="method">
-  <summary id="method-summary"><b id="core-line" data-de-text="Stufe = Nutzung in Commander-Decks, keine Spielstärke.">Tiers describe usage in Commander decks, not gameplay strength.</b> <span class="method-open" data-de-text="Methodik und Datenlage">Method and data coverage</span> <span id="method-hint" class="muted"></span></summary>
+  <summary id="method-summary"><b id="core-line" data-de-text="Nutzung = gezählte Verbreitung, keine Spielstärke.">Usage is counted inclusion, not gameplay strength.</b> <span class="method-open" data-de-text="Methodik und Datenlage">Method and data coverage</span> <span id="method-hint" class="muted"></span></summary>
   <div class="method-body">
     <div id="data-state"></div>
     <div id="notice"></div>
@@ -53,7 +53,7 @@
   <span id="col-controls" class="col-controls"></span>
   <span id="ranking-toggle" class="quick-toggle" role="group" aria-label="Table ranking" data-de-aria-label="Ranking der Tabelle">
     <span class="toggle-label" data-de-text="Rangfolge:">Ranking:</span>
-    <button id="rk-usage" type="button" class="chip on" data-ranking="usage" aria-pressed="true" disabled title="Usage: the Strength Index assigns tiers S to D based on usage data" data-de-title="Nutzung: Stärke-Index mit Stufen S bis D aus Nutzungsdaten" data-de-text="Nutzung">Usage</button>
+    <button id="rk-usage" type="button" class="chip on" data-ranking="usage" aria-pressed="true" disabled title="Usage: counted n/N per source, descriptive only" data-de-title="Nutzung: gezähltes n/N je Quelle, nur deskriptiv" data-de-text="Nutzung">Usage</button>
   </span>
   <span id="rank-group-toggle" class="quick-toggle" role="group" aria-label="Strength Index comparison group" data-de-aria-label="Vergleichsgruppe für den Stärke-Index">
     <span class="toggle-label" data-de-text="Vergleich:">Compare:</span>
