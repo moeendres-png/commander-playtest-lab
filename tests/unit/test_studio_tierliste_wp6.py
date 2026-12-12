@@ -466,8 +466,10 @@ def _tierliste_prelude() -> str:
     head_line = next(line for line in lines if line.startswith("const plainHead = "))
     locale = js[js.index("const tierIsGerman") : js.index("const COMMANDER")]
     constants = js[js.index("const UNDERSTANDING_NAME") : js.index("const SORTS = [")]
-    cells = js[js.index("function strengthItem(card)") : js.index("function datenlageCell(card)")]
-    block = js[js.index("// ---------- rank bands (WP-6") : js.index("// ---------- pool view")]
+    cells = js[
+        js.index("function strengthItem(card)") : js.index("// ---------- rubric v2 judgement")
+    ]
+    block = ""
     sort = js[js.index("function sortValue(card, key)") : js.index("function sortBy(key)")]
     stub = (
         """
@@ -516,60 +518,31 @@ const setup = (cards, field) => {
     )
 
 
-def test_ties_get_a_band_of_places_and_tier_d_shows_the_band_not_the_decimal() -> None:
-    """T4: a tie group shares the band of its places among all cards with a tier (U and N are
-    not counted); tier D shows the band instead of the decimal, a tied S to C card keeps the
-    index and gets the band, an untied S to C card shows only its index. The sort value stays
-    the index, so the order of the list does not change."""
+def test_no_tier_cell_rank_band_or_strength_sort_remains() -> None:
+    """Legacy tier/index/role-rank fields in the payload produce no cell, band or
+    sort value: the active surface is counted usage only."""
+    js = (STATIC / "tierliste.js").read_text(encoding="utf-8")
+    for token in ("strengthCell", "rankBandsOf", "roleRankText", "tierBadge"):
+        assert token not in js, token
     script = (
         _tierliste_prelude()
         + """
-const cards = [item('a', 'S', 80.6, {ramp: {rank: 1, total: 4}}), item('b', 'S', 80.6, {ramp: {rank: 1, total: 4}}),
-  item('c', 'A', 50), item('d', 'D', 3, {ramp: {rank: 3, total: 4}}), item('e', 'D', 3), item('f', 'D', 3, {ramp: {rank: 3, total: 4}}),
-  item('g', 'D', 1), {...item('u', 'U', 2), tier: 'U'}, {...item('n', 'N', null), tier: 'N'}];
+const cards = [item('a', 'S', 80.6, {ramp: {rank: 1, total: 4}}), item('d', 'D', 3, {ramp: {rank: 3, total: 4}})];
 setup(cards, null);
-const bands = rankBandsOf(cards).bands;
-const out = {bands: Object.fromEntries([...bands].map(([k, v]) => [k, [v.from, v.to, v.k, v.total]]))};
-out.cells = Object.fromEntries(cards.slice(0, 7).map((c) => { const cell = strengthCell({card_id: c.card_id}); return [c.card_id, {text: text(cell), band: has(cell, 'rank-band'), title: titleOf(cell)}]; }));
-out.role = roleRankText(cards[3], 'ramp', cards[3].role_ranks.ramp);
-out.roleSingle = roleRankText(cards[2], 'ramp', {rank: 2, total: 4});
-out.sort = cards.slice(0, 7).map((c) => sortValue({card_id: c.card_id}, 'strength'));
-const tiered = cards.filter((c) => RANKED_TIERS.has(c.tier));
-const groups = new Map(); for (const c of tiered) groups.set(c.index, (groups.get(c.index) || 0) + 1);
-out.seeming = tiered.filter((c) => groups.get(c.index) > 1 && !has(strengthCell({card_id: c.card_id}), 'rank-band')).length;
+const out = {
+  strength: cards.map((c) => sortValue({card_id: c.card_id}, 'strength')),
+  rolerank: cards.map((c) => sortValue({card_id: c.card_id}, 'rolerank')),
+  confidence: cards.map((c) => sortValue({card_id: c.card_id}, 'confidence')),
+};
 console.log(JSON.stringify(out));
 """
     )
     result = _node_json(script)
-    assert isinstance(result, dict)
-    assert result["bands"] == {
-        "a": [1, 2, 2, 7],
-        "b": [1, 2, 2, 7],
-        "c": [3, 3, 1, 7],
-        "d": [4, 6, 3, 7],
-        "e": [4, 6, 3, 7],
-        "f": [4, 6, 3, 7],
-        "g": [7, 7, 1, 7],
+    assert result == {
+        "strength": [None, None],
+        "rolerank": [None, None],
+        "confidence": [None, None],
     }
-    cells = result["cells"]
-    assert (
-        "80,6" in cells["a"]["text"]
-        and "Rank 1\u20132" in cells["a"]["text"]
-        and cells["a"]["band"]
-    )
-    assert "Tied with 1 other cards (places 1\u20132 of 7)" in cells["a"]["title"]
-    assert (
-        "50,0" in cells["c"]["text"] and not cells["c"]["band"] and "Rank" not in cells["c"]["text"]
-    )
-    for tied in ("d", "e", "f"):
-        assert "Rank 4\u20136" in cells[tied]["text"] and cells[tied]["band"], tied
-        assert "3,0" not in cells[tied]["text"], tied  # no decimal in tier D
-        assert "index 3,0" in cells[tied]["title"], tied  # the index stays in the tooltip
-    assert "Rank 7" in cells["g"]["text"] and "1,0" not in cells["g"]["text"]
-    assert result["role"] == "Rank 3\u20134 of 4 (2 tied)"
-    assert result["roleSingle"] == "Rank 2 of 4"
-    assert result["sort"] == [80.6, 80.6, 50, 3, 3, 3, 1]
-    assert result["seeming"] == 0
 
 
 def test_the_judgement_cell_shows_spread_confidence_doubt_and_land_scale() -> None:
