@@ -42,6 +42,14 @@ REGISTRY_VERSION = "chulane-mechanisms-1"
 RefusalCode = Literal["unknown_scope", "stale_scope", "store_unavailable", "commander_mismatch"]
 
 
+def _mapping(value: object) -> Mapping[str, object]:
+    return value if isinstance(value, Mapping) else {}
+
+
+def _sequence(value: object) -> Sequence[object]:
+    return value if isinstance(value, Sequence) and not isinstance(value, str) else []
+
+
 class DiagnosticsRefused(Exception):
     """The requested scope cannot be answered; ``code`` is the stable reason."""
 
@@ -116,9 +124,7 @@ def _merged(entries: Sequence[tuple[str, str, int]]) -> list[tuple[str, str, int
     return [(zone, card_id, qty) for (zone, card_id), qty in sorted(merged.items())]
 
 
-def _scope_entries(
-    db: sqlite3.Connection, request: ScopeRequest
-) -> list[tuple[str, str, int]]:
+def _scope_entries(db: sqlite3.Connection, request: ScopeRequest) -> list[tuple[str, str, int]]:
     deck = db.execute("SELECT 1 FROM deck WHERE deck_id = ?", (request.deck_id,)).fetchone()
     if deck is None:
         raise DiagnosticsRefused("unknown_scope")
@@ -217,9 +223,20 @@ def _resolve_slot(
     }
     if row is not None:
         keys = (
-            "name", "engine_name", "oracle_id", "color_identity", "is_basic_land",
-            "commander_legal", "type_line", "oracle_text", "mana_cost", "mana_value",
-            "produced_mana", "layout", "fact_source", "game_changer",
+            "name",
+            "engine_name",
+            "oracle_id",
+            "color_identity",
+            "is_basic_land",
+            "commander_legal",
+            "type_line",
+            "oracle_text",
+            "mana_cost",
+            "mana_value",
+            "produced_mana",
+            "layout",
+            "fact_source",
+            "game_changer",
         )
         slot.update(dict(zip(keys, row, strict=True)))
     oracle_id = slot["oracle_id"]
@@ -235,9 +252,7 @@ def _resolve_slot(
     return slot
 
 
-def resolve_snapshot(
-    directory: str | Path | None, request: ScopeRequest
-) -> dict[str, object]:
+def resolve_snapshot(directory: str | Path | None, request: ScopeRequest) -> dict[str, object]:
     """Resolve one exact scope read-only; refuse stale, unknown or foreign scopes.
 
     One transaction, always rolled back; the store file is opened ``mode=ro``
@@ -269,9 +284,7 @@ def resolve_snapshot(
         raise
     except (sqlite3.Error, OSError, RuntimeError, ValueError):
         raise DiagnosticsRefused("store_unavailable") from None
-    digest = deck_hash(
-        RevisionCard(card_id, quantity, zone) for zone, card_id, quantity in entries
-    )
+    digest = deck_hash(RevisionCard(card_id, quantity, zone) for zone, card_id, quantity in entries)
     if request.expected_hash is not None and request.expected_hash != digest:
         raise DiagnosticsRefused("stale_scope")
     commanders = [slot for slot in slots if slot["zone"] == "commander"]
@@ -285,12 +298,9 @@ def resolve_snapshot(
         raise DiagnosticsRefused("commander_mismatch")
     total = sum(int(str(slot["quantity"])) for slot in slots)
     resolved = sum(int(str(slot["quantity"])) for slot in slots if slot["resolved"])
-    fact_payload = [
-        {key: slot[key] for key in sorted(slot) if key != "roles"} for slot in slots
-    ]
+    fact_payload = [{key: slot[key] for key in sorted(slot) if key != "roles"} for slot in slots]
     roles_payload = [
-        {"card_id": slot["card_id"], "zone": slot["zone"], "roles": slot["roles"]}
-        for slot in slots
+        {"card_id": slot["card_id"], "zone": slot["zone"], "roles": slot["roles"]} for slot in slots
     ]
     return {
         "schema": SCHEMA,
@@ -342,18 +352,32 @@ class Mechanism:
 
 
 def _mech(
-    id: str, en: str, de: str, pattern: str,
-    timing_en: str, timing_de: str, not_en: str, not_de: str,
+    id: str,
+    en: str,
+    de: str,
+    pattern: str,
+    timing_en: str,
+    timing_de: str,
+    not_en: str,
+    not_de: str,
 ) -> Mechanism:
     return Mechanism(
-        id, en, de, re.compile(pattern, re.IGNORECASE),
-        timing_en, timing_de, not_en, not_de,
+        id,
+        en,
+        de,
+        re.compile(pattern, re.IGNORECASE),
+        timing_en,
+        timing_de,
+        not_en,
+        not_de,
     )
 
 
 MECHANISMS: tuple[Mechanism, ...] = (
     _mech(
-        "creature_cast_trigger", "Creature-cast trigger", "Kreaturen-Wirk-Trigger",
+        "creature_cast_trigger",
+        "Creature-cast trigger",
+        "Kreaturen-Wirk-Trigger",
         r"whenever you cast (?:a|another|one or more) creature spells?\b",
         "On casting a creature spell, before it resolves",
         "Beim Wirken eines Kreaturenzaubers, vor dessen Verrechnung",
@@ -363,17 +387,20 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "keinen Wirk-Trigger aus.",
     ),
     _mech(
-        "creature_etb_draw", "Creature-ETB draw", "Kreaturen-ETB-Ziehen",
+        "creature_etb_draw",
+        "Creature-ETB draw",
+        "Kreaturen-ETB-Ziehen",
         r"whenever (?:another |a |one or more )?(?:nontoken )?creatures?[^.\n]*"
         r"\benters\b[^.\n]*\bdraw (?:a|\w+) cards?\b",
         "When a creature enters the battlefield",
         "Wenn eine Kreatur ins Spiel kommt",
         "An ETB draw is not a cast trigger; a countered creature spell draws nothing here.",
-        "ETB-Ziehen ist kein Wirk-Trigger; ein neutralisierter Kreaturenzauber "
-        "zieht hier nichts.",
+        "ETB-Ziehen ist kein Wirk-Trigger; ein neutralisierter Kreaturenzauber zieht hier nichts.",
     ),
     _mech(
-        "token_production", "Token production", "Token-Erzeugung",
+        "token_production",
+        "Token production",
+        "Token-Erzeugung",
         r"\bcreate\b[^.\n]*\btokens?\b",
         "As the creating effect resolves",
         "Bei Verrechnung des erzeugenden Effekts",
@@ -381,7 +408,9 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "Ins Spiel kommende Token sind keine gewirkten Kreaturenzauber.",
     ),
     _mech(
-        "blink", "Blink (exile and return)", "Blink (ins Exil und zurück)",
+        "blink",
+        "Blink (exile and return)",
+        "Blink (ins Exil und zurück)",
         r"\bexile\b[^.\n]*\breturn\b[^.\n]*\bto the battlefield\b",
         "Exile, then return as stated (immediately or at the next end step)",
         "Ins Exil, dann zurück wie angegeben (sofort oder im nächsten Endsegment)",
@@ -389,7 +418,9 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "Eine geblinkte Kreatur kommt erneut ins Spiel, wird aber nicht erneut gewirkt.",
     ),
     _mech(
-        "landfall_trigger", "Landfall trigger", "Landfall-Trigger",
+        "landfall_trigger",
+        "Landfall trigger",
+        "Landfall-Trigger",
         r"\blandfall\b|whenever (?:a|one or more) lands?(?: you control)? enters?\b",
         "When a land enters the battlefield under your control",
         "Wenn ein Land unter deiner Kontrolle ins Spiel kommt",
@@ -398,7 +429,9 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "ins Spiel kommendes Land.",
     ),
     _mech(
-        "extra_land_drop", "Extra land drop", "Zusätzliches Land pro Zug",
+        "extra_land_drop",
+        "Extra land drop",
+        "Zusätzliches Land pro Zug",
         r"play (?:an|one or more|two|three|\d+) additional lands?\b"
         r"|put a land card from your hand onto the battlefield\b",
         "During your main phase with priority, as a land play or effect",
@@ -408,7 +441,9 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "kommende Land ist es.",
     ),
     _mech(
-        "ramp_to_battlefield", "Land ramp to battlefield", "Land-Ramp aufs Spielfeld",
+        "ramp_to_battlefield",
+        "Land ramp to battlefield",
+        "Land-Ramp aufs Spielfeld",
         r"search your library for (?:a|up to \w+) (?:basic )?lands?[^.\n]*"
         r"put (?:it|them|that card) onto the battlefield\b",
         "As the search effect resolves; tapped state as printed",
@@ -417,7 +452,9 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "Ramp auf die Hand ist kein Ramp aufs Spielfeld; er braucht noch ein Landspiel.",
     ),
     _mech(
-        "ramp_to_hand", "Land ramp to hand", "Land-Ramp auf die Hand",
+        "ramp_to_hand",
+        "Land ramp to hand",
+        "Land-Ramp auf die Hand",
         r"search your library for (?:a|up to \w+) (?:basic )?lands?[^.\n]*"
         r"put (?:it|them|that card) into your hand\b",
         "As the search effect resolves; the land is in hand afterwards",
@@ -426,7 +463,9 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "Ein Land auf der Hand ist kein Mana auf dem Spielfeld, bis es gespielt wird.",
     ),
     _mech(
-        "draw_once_per_turn", "Draw capped once per turn", "Ziehen, einmal pro Zug gedeckelt",
+        "draw_once_per_turn",
+        "Draw capped once per turn",
+        "Ziehen, einmal pro Zug gedeckelt",
         r"\b(?:draw|triggers?)\b[^.\n]{0,80}(?:only once each turn|once per turn)\b"
         r"|\bfirst time each turn\b[^.\n]*\bdraw\b"
         r"|\bdraw\b[^.\n]*\bfirst time each turn\b",
@@ -436,7 +475,9 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "Gedeckeltes Ziehen skaliert nicht mit weiteren Triggern im selben Zug.",
     ),
     _mech(
-        "draw_repeatable", "Repeatable draw", "Wiederholbares Ziehen",
+        "draw_repeatable",
+        "Repeatable draw",
+        "Wiederholbares Ziehen",
         r"\bdraw (?:a|an|two|three|\w+) cards?\b",
         "Whenever its condition or activation is met",
         "Immer wenn Bedingung oder Aktivierung erfüllt ist",
@@ -446,17 +487,20 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "Zeilen, wenn ihr Text beides sagt.",
     ),
     _mech(
-        "bounce_own", "Bounce own permanent", "Eigenes Permanent auf die Hand",
+        "bounce_own",
+        "Bounce own permanent",
+        "Eigenes Permanent auf die Hand",
         r"return (?:target |another |up to one )?(?:creature|permanent)s? you control"
         r"[^.\n]*to (?:its|their) owner'?s? hands?\b",
         "As printed; recasting costs full mana and triggers cast triggers again",
-        "Wie aufgedruckt; erneutes Wirken kostet volles Mana und löst Wirk-Trigger "
-        "erneut aus",
+        "Wie aufgedruckt; erneutes Wirken kostet volles Mana und löst Wirk-Trigger erneut aus",
         "Bounce is not blink: the card leaves, and returning needs a new cast.",
         "Bounce ist kein Blink: Die Karte geht, und die Rückkehr braucht neues Wirken.",
     ),
     _mech(
-        "recursion", "Recursion from graveyard", "Rekursion aus dem Friedhof",
+        "recursion",
+        "Recursion from graveyard",
+        "Rekursion aus dem Friedhof",
         r"return[^.\n]*\bfrom your graveyard\b[^.\n]*\bto (?:your hand|the battlefield)\b",
         "As printed; the graveyard must still hold the card",
         "Wie aufgedruckt; der Friedhof muss die Karte noch enthalten",
@@ -464,7 +508,9 @@ MECHANISMS: tuple[Mechanism, ...] = (
         "Rekursion hilft nicht gegen Friedhof-Exil.",
     ),
     _mech(
-        "untap", "Untap effect", "Enttap-Effekt",
+        "untap",
+        "Untap effect",
+        "Enttap-Effekt",
         r"\buntap (?:target|all|another|up to)\b",
         "As printed; untapped permanents can be used again the same turn",
         "Wie aufgedruckt; enttappte Permanents sind im selben Zug erneut nutzbar",
@@ -605,19 +651,35 @@ class Protection:
 
 
 def _prot(
-    effect: str, obj_en: str, obj_de: str, timing: str, pattern: str,
-    covers_en: str, covers_de: str, not_en: str, not_de: str,
+    effect: str,
+    obj_en: str,
+    obj_de: str,
+    timing: str,
+    pattern: str,
+    covers_en: str,
+    covers_de: str,
+    not_en: str,
+    not_de: str,
 ) -> Protection:
     return Protection(
-        effect, obj_en, obj_de, timing, re.compile(pattern, re.IGNORECASE),
-        covers_en, covers_de, not_en, not_de,
+        effect,
+        obj_en,
+        obj_de,
+        timing,
+        re.compile(pattern, re.IGNORECASE),
+        covers_en,
+        covers_de,
+        not_en,
+        not_de,
     )
 
 
 PROTECTION: tuple[Protection, ...] = (
     _prot(
-        "hexproof", "creatures/permanents you control", "Kreaturen/Permanents unter "
-        "deiner Kontrolle", "static",
+        "hexproof",
+        "creatures/permanents you control",
+        "Kreaturen/Permanents unter deiner Kontrolle",
+        "static",
         r"\b(?:creatures?|permanents?) you control (?:have|gain) hexproof\b"
         r"|\bhexproof\b",
         "Targeted removal and targeted bounce/exile by opponents",
@@ -628,8 +690,10 @@ PROTECTION: tuple[Protection, ...] = (
         "keinen ungezielten Exil.",
     ),
     _prot(
-        "indestructible", "creatures/permanents you control",
-        "Kreaturen/Permanents unter deiner Kontrolle", "static",
+        "indestructible",
+        "creatures/permanents you control",
+        "Kreaturen/Permanents unter deiner Kontrolle",
+        "static",
         r"\b(?:creatures?|permanents?) you control (?:have|gain) indestructible\b"
         r"|\bindestructible\b",
         "Destroy effects and lethal damage, including destroy-based wipes",
@@ -638,26 +702,32 @@ PROTECTION: tuple[Protection, ...] = (
         "Unzerstörbar stoppt keinen Exil, kein Opfern, keinen Bounce und kein -X/-X.",
     ),
     _prot(
-        "phase_out", "creatures/permanents you control",
-        "Kreaturen/Permanents unter deiner Kontrolle", "instant",
+        "phase_out",
+        "creatures/permanents you control",
+        "Kreaturen/Permanents unter deiner Kontrolle",
+        "instant",
         r"\bphase (?:out|in)\b|\bphases out\b",
         "Most removal and wipes while phased out; auras/equipment phase with it",
-        "Das meiste Removal und Wipes im ausgeblendeten Zustand; Auren/Ausrüstung "
-        "blenden mit aus",
+        "Das meiste Removal und Wipes im ausgeblendeten Zustand; Auren/Ausrüstung blenden mit aus",
         "Phasing is not exile and not a blink: no enters trigger on return.",
         "Ausblenden ist kein Exil und kein Blink: kein Ins-Spiel-Trigger bei Rückkehr.",
     ),
     _prot(
-        "counterspell", "spells on the stack", "Zauber auf dem Stapel", "instant",
+        "counterspell",
+        "spells on the stack",
+        "Zauber auf dem Stapel",
+        "instant",
         r"\bcounter target (?:spell|creature spell|noncreature spell)\b",
         "One spell on the stack, including a wipe or removal spell",
         "Einen Zauber auf dem Stapel, auch einen Wipe- oder Removal-Zauber",
         "A counterspell does nothing against an ability or a resolved permanent.",
-        "Ein Neutralisierer hilft nicht gegen eine Fähigkeit oder ein verrechnetes "
-        "Permanent.",
+        "Ein Neutralisierer hilft nicht gegen eine Fähigkeit oder ein verrechnetes Permanent.",
     ),
     _prot(
-        "damage_prevention", "creatures/players", "Kreaturen/Spieler", "instant",
+        "damage_prevention",
+        "creatures/players",
+        "Kreaturen/Spieler",
+        "instant",
         r"\bprevent (?:all |the next )?(?:combat )?damage\b",
         "Damage as printed, for the stated objects and duration",
         "Schaden wie aufgedruckt, für die genannten Objekte und Dauer",
@@ -667,9 +737,7 @@ PROTECTION: tuple[Protection, ...] = (
 )
 
 
-def _protection(
-    slots: Sequence[Mapping[str, object]], complete: bool
-) -> list[dict[str, object]]:
+def _protection(slots: Sequence[Mapping[str, object]], complete: bool) -> list[dict[str, object]]:
     total = sum(int(str(slot["quantity"])) for slot in slots)
     cells: list[dict[str, object]] = []
     for entry in PROTECTION:
@@ -756,13 +824,29 @@ def _row_dict(slot: Mapping[str, object]) -> dict[str, object]:
 
 
 def _exact(
-    numbers: list[dict[str, object]], id: str, label: str, value: float | None,
-    *, n: int | None, total: int | None, bezug: str, quelle: str, hinweise: list[str],
+    numbers: list[dict[str, object]],
+    id: str,
+    label: str,
+    value: float | None,
+    *,
+    n: int | None,
+    total: int | None,
+    bezug: str,
+    quelle: str,
+    hinweise: list[str],
 ) -> None:
     numbers.append(
         number_contract.zahl(
-            id, label, value, klasse=number_contract.EXAKT, einheit="Anteil",
-            quelle=quelle, n=n, N=total, bezug=bezug, hinweise=hinweise,
+            id,
+            label,
+            value,
+            klasse=number_contract.EXAKT,
+            einheit="Anteil",
+            quelle=quelle,
+            n=n,
+            N=total,
+            bezug=bezug,
+            hinweise=hinweise,
         )
     )
 
@@ -776,26 +860,23 @@ def _mana(
     library = basis.lands + basis.nonland
     numbers: list[dict[str, object]] = []
     note = (
-        []
-        if complete
-        else ["Coverage incomplete: dependent totals are unknown (null), never 0."]
+        [] if complete else ["Coverage incomplete: dependent totals are unknown (null), never 0."]
     )
     land_drops: list[dict[str, object]] = []
     for turn in range(1, 6):
         draws = 7 + turn
-        exact = (
-            castability.at_least_lands(library, basis.lands, draws, turn)
-            if complete
-            else None
-        )
+        exact = castability.at_least_lands(library, basis.lands, draws, turn) if complete else None
         value = None if exact is None else round(float(exact), 4)
         land_drops.append(
             {"turn": turn, "draws": draws, "minimum_lands": turn, "p_at_least": value}
         )
         _exact(
-            numbers, f"chulane_land_drops_t{turn}",
+            numbers,
+            f"chulane_land_drops_t{turn}",
             f"At least {turn} lands among {draws} cards seen by turn {turn}",
-            value, n=None, total=None,
+            value,
+            n=None,
+            total=None,
             bezug="Ziehungen (7 + Zug Karten, Multiplayer: jeder zieht in Zug 1)",
             quelle="castability.at_least_lands, exact hypergeometry over the resolved list",
             hinweise=[*note, f"deck_hash {deck_digest}"],
@@ -808,26 +889,28 @@ def _mana(
                 result = castability.colour_probability(
                     basis.land_groups, basis.nonland, need, turn
                 )
-                value = result["p_colours_given_lands"]
+                p_colours: object = result["p_colours_given_lands"]
                 on_curve = result["p_on_curve"]
                 sources = result["sources"]
             else:
-                value = on_curve = None
+                p_colours = on_curve = None
                 sources = {colour: None for colour in sorted(need)}
             cells.append(
                 {
                     "turn": turn,
                     "draws": 7 + turn,
                     "sources": sources,
-                    "p_colours_given_lands": value,
+                    "p_colours_given_lands": p_colours,
                     "p_on_curve": on_curve,
                 }
             )
             _exact(
-                numbers, f"chulane_colours_{label.lower()}_t{turn}",
+                numbers,
+                f"chulane_colours_{label.lower()}_t{turn}",
                 f"Colours {label} given at least {turn} lands by turn {turn}",
-                value if isinstance(value, float) else None,  # type: ignore[arg-type]
-                n=None, total=None,
+                p_colours if isinstance(p_colours, float) else None,
+                n=None,
+                total=None,
                 bezug="Ziehungen mit mindestens Zug-vielen Ländern (7 + Zug Karten)",
                 quelle="castability.colour_probability, exact hypergeometry, lands only",
                 hinweise=[*note, f"deck_hash {deck_digest}"],
@@ -843,9 +926,9 @@ def _mana(
         if "Land" in type_line.split(" // ")[0]:
             lands_main += quantity
             continue
-        value = slot.get("mana_value")
-        if isinstance(value, int | float) and not isinstance(value, bool):
-            curve_known[str(min(7, int(value)))] += quantity
+        mana_value = slot.get("mana_value")
+        if isinstance(mana_value, int | float) and not isinstance(mana_value, bool):
+            curve_known[str(min(7, int(mana_value)))] += quantity
         else:
             curve_unknown += quantity
     dependent = (
@@ -907,12 +990,10 @@ def _mana(
 # --- integrity, recovery, table sizes, finishers -------------------------------------
 
 
-def _integrity(
-    resolved: Sequence[Mapping[str, object]], complete: bool
-) -> dict[str, object]:
+def _integrity(resolved: Sequence[Mapping[str, object]], complete: bool) -> dict[str, object]:
     rows = [_row_dict(slot) for slot in resolved]
     roles = {
-        str(slot["card_id"]): list(slot["roles"])  # type: ignore[arg-type]
+        str(slot["card_id"]): [str(role) for role in _sequence(slot.get("roles"))]
         if isinstance(slot.get("roles"), list)
         else []
         for slot in resolved
@@ -927,9 +1008,7 @@ def _integrity(
                 section["count"] = None
                 if group == "tutors":
                     section["land_search"] = None
-    gaps = deck_facts.data_gaps(
-        rows, roles=roles, in_source_decks=None, has_edhrec=None
-    )
+    gaps = deck_facts.data_gaps(rows, roles=roles, in_source_decks=None, has_edhrec=None)
     return {
         "complete": complete,
         "resolved_copies": sum(int(str(slot["quantity"])) for slot in resolved),
@@ -960,9 +1039,7 @@ def _recovery(
 
     def present(*ids: str) -> list[dict[str, object]]:
         return [
-            {"id": id, "positive_copies": by_id[id]["positive_copies"]}
-            for id in ids
-            if id in by_id
+            {"id": id, "positive_copies": by_id[id]["positive_copies"]} for id in ids if id in by_id
         ]
 
     return [
@@ -1011,9 +1088,7 @@ def _recovery(
             "scenario": "hand_disruption",
             "label_en": "Hand disruption",
             "label_de": "Hand-Disruption",
-            "mechanisms": present(
-                "draw_repeatable", "draw_once_per_turn", "creature_etb_draw"
-            ),
+            "mechanisms": present("draw_repeatable", "draw_once_per_turn", "creature_etb_draw"),
             "protection": [
                 {
                     "effect": "counterspell",
@@ -1082,8 +1157,7 @@ def project(snapshot: Mapping[str, object]) -> dict[str, object]:
     coverage = snapshot["coverage"]
     assert isinstance(coverage, Mapping)
     complete = coverage.get("complete") is True
-    raw_slots = snapshot["slots"]  # type: ignore[union-attr]
-    slots = [slot for slot in raw_slots if isinstance(slot, Mapping)]
+    slots = [slot for slot in _sequence(snapshot["slots"]) if isinstance(slot, Mapping)]
     resolved = [slot for slot in slots if slot.get("resolved")]
     main_slots = [slot for slot in slots if slot["zone"] == "main"]
     mana, numbers = _mana(resolved, complete, str(snapshot["deck_hash"]))
@@ -1092,7 +1166,7 @@ def project(snapshot: Mapping[str, object]) -> dict[str, object]:
     return {
         "schema": SCHEMA,
         "coverage": dict(coverage),
-        "scope": dict(snapshot["scope"]),  # type: ignore[arg-type]
+        "scope": dict(_mapping(snapshot["scope"])),
         "deck_hash": snapshot["deck_hash"],
         "fact_fingerprint": snapshot["fact_fingerprint"],
         "roles_fingerprint": snapshot["roles_fingerprint"],
@@ -1132,9 +1206,9 @@ def diagnose(
     if compare_request is not None:
         other = resolve_snapshot(directory, compare_request)
         payload["compare"] = {
-            "scope": dict(other["scope"]),  # type: ignore[arg-type]
+            "scope": dict(_mapping(other["scope"])),
             "deck_hash": other["deck_hash"],
-            "coverage": dict(other["coverage"]),  # type: ignore[arg-type]
+            "coverage": dict(_mapping(other["coverage"])),
             **compare(snapshot, other),
         }
     return payload
@@ -1144,13 +1218,12 @@ def _manabase(snapshot: Mapping[str, object]) -> dict[str, object] | None:
     coverage = snapshot["coverage"]
     if not isinstance(coverage, Mapping) or coverage.get("complete") is not True:
         return None
-    raw_slots = snapshot["slots"]  # type: ignore[union-attr]
-    slots = [slot for slot in raw_slots if isinstance(slot, Mapping)]
+    slots = [slot for slot in _sequence(snapshot["slots"]) if isinstance(slot, Mapping)]
     rows = [_row_dict(slot) for slot in slots if slot.get("resolved")]
     profile = land_advisor.deck_profile(rows)
     colours = {
         str(entry["colour"]): entry
-        for entry in profile["colours"]  # type: ignore[union-attr]
+        for entry in _sequence(profile["colours"])
         if isinstance(entry, Mapping)
     }
     return {
@@ -1178,7 +1251,7 @@ def compare(
     def by_slot(snapshot: Mapping[str, object]) -> dict[tuple[str, str], Mapping[str, object]]:
         return {
             (str(slot["zone"]), str(slot["card_id"])): slot
-            for slot in snapshot["slots"]  # type: ignore[union-attr]
+            for slot in _sequence(snapshot["slots"])
             if isinstance(slot, Mapping)
         }
 
