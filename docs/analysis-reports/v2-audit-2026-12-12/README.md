@@ -18,3 +18,5 @@ nur lokal mit dem Originalpaket; Validator-Suite läuft ohne (174/174 OK).
 Status: DRAW BLOCKED, RELEASE BLOCKED, Kalibrierung NOT_ESTABLISHED,
 Tisch UNMEASURED. Keine Pilotziehung ohne 6/6 Evidence-Receipts.
 Refs #2108 #2272
+
+`freeze-audit/.../semantik/work/all.json` (12,5 MB) wegen Push-Limit (413) ausgeschlossen, SHA-256 siehe PR-Beschreibung.
