@@ -2,30 +2,29 @@
   "tam": {
     "rows": 1649,
     "stats": {
-      "NO_QUALIFYING_EVIDENCE": 1247,
+      "BLIND_ONLY": 1383,
       "U:edhrec-b3-capped-list_OK": 265,
-      "OK": 402,
-      "Q:tam-guides_OK": 105,
-      "P:playgroup-atlas_OK": 157,
-      "P:playgroup-atlas_BELOW_MIN_N": 46
+      "OK": 266,
+      "Q:tam-guides_INSUFFICIENT_SOURCES": 58,
+      "P:playgroup-atlas_DESCRIPTIVE_ONLY": 203,
+      "Q:tam-guides_OK": 47
     },
-    "delta_nonzero": 262,
+    "delta_nonzero": 115,
     "delta_min": 0.0,
-    "delta_max": 4.0,
-    "delta_mean": 0.2576
+    "delta_max": 0.8438,
+    "delta_mean": 0.0373
   },
   "chulane": {
     "rows": 6329,
     "stats": {
       "U:edhrec-b3-inclusion_OK": 5188,
-      "OK": 5195,
-      "NO_QUALIFYING_EVIDENCE": 1134,
-      "P:playgroup-atlas_OK": 180,
-      "P:playgroup-atlas_BELOW_MIN_N": 208
+      "OK": 5188,
+      "BLIND_ONLY": 1141,
+      "P:playgroup-atlas_DESCRIPTIVE_ONLY": 388
     },
-    "delta_nonzero": 1076,
+    "delta_nonzero": 1028,
     "delta_min": 0.0,
-    "delta_max": 4.0,
-    "delta_mean": 0.1205
+    "delta_max": 0.75,
+    "delta_mean": 0.0224
   }
 }
