@@ -1073,7 +1073,7 @@ def pilot_change_message(
     Games already played with another pilot (or before the fingerprint existed) would meet
     games of the current pilot in one comparison; that is never counted together."""
     others = [
-        str(pilot_identity(exposure))
+        str(pilot_identity(exposure) or "unknown")
         for played in preloaded.values()
         if (exposure := played.get("exposure")) is not None and pilot_identity(exposure) != current
     ]
@@ -1167,6 +1167,7 @@ class _ValidatorKwargs(TypedDict):
     expected_pilot: str | None
     expected_decision_policy: str | None
     expected_game_id: str | None
+    expected_game_key: str | None
 
 
 class PairedSeriesJob:
@@ -1345,6 +1346,10 @@ class PairedSeriesJob:
             f"fp:{header_pilot_fingerprint()}" if self._real_engine_path else None
         )
         self._expected_decision_policy = POLICY_VERSION if self._real_engine_path else None
+        #: Plan-bound game keys of the running player (#2226): set in ``run``
+        #: from the window player's planned tasks; None (no binding) before
+        #: that, so a reused game can never verify unbound.
+        self._expected_game_key_fn: Callable[[str, int, int], str | None] | None = None
         #: The stored identity plan (#2226 S3 G6): resume compares snapshot
         #: files against these bindings instead of deriving expectations
         #: from the very files that could have been replaced.
@@ -1452,6 +1457,11 @@ class PairedSeriesJob:
             "expected_pilot": self._expected_pilot,
             "expected_decision_policy": self._expected_decision_policy,
             "expected_game_id": self._expected_game_id(arm, seed, seat),
+            "expected_game_key": (
+                self._expected_game_key_fn(arm, seed, seat)
+                if self._expected_game_key_fn is not None
+                else None
+            ),
         }
 
     def _shared_expected_kwargs(self) -> dict[str, object]:
@@ -1716,6 +1726,7 @@ class PairedSeriesJob:
                     paired_comparison.identity_evidence(
                         play,
                         seat=seat,
+                        expected_opponent_ids=opponent_ids,
                         **self._expected_kwargs(arm, seed, seat),
                     )
                 )
@@ -2021,6 +2032,7 @@ class PairedSeriesJob:
                 reuse_baseline=self.reuse_baseline,
                 **self._shared_expected_kwargs(),  # type: ignore[arg-type]
             )
+            self._expected_game_key_fn = player.expected_game_key
 
             final_status = "failed"
             final_result: paired_comparison.PairedComparison | None = None
@@ -2042,6 +2054,8 @@ class PairedSeriesJob:
                     play=player,
                     opponent_ids=[deck.deck_id for deck in self.opponents],
                     series_id=self.series_id if self._real_engine_path else None,
+                    identity_legacy=bool(self.identity_plan.get("legacy")),
+                    expected_game_keys=player.expected_game_key,
                     **self._shared_expected_kwargs(),  # type: ignore[arg-type]
                     audit_data_folder=self.data_folder if self.record_pilot_audit else None,
                     on_look=self.on_look,

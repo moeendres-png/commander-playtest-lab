@@ -925,6 +925,11 @@ def _compare_decks(args: argparse.Namespace) -> int:
                 expected_revision_ids=expected_revision_ids,
                 expected_deck_hashes=expected_deck_hashes,
                 series_id=series_id,
+                expected_game_keys=(
+                    play.expected_game_key
+                    if isinstance(play, paired_comparison.WindowPlayer)
+                    else None
+                ),
                 **identity_kwargs,  # type: ignore[arg-type]
                 audit_data_folder=folder if record_audit else None,
                 execution={

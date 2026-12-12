@@ -1108,7 +1108,10 @@ def pilot_identity(game: GameExposure) -> str | None:
     without a fingerprint is never counted together with one that has it.
     """
     fingerprint = game.get("pilot_fingerprint")
-    return f"fp:{fingerprint}" if fingerprint else game["pilot"]
+    if fingerprint:
+        return f"fp:{fingerprint}"
+    pilot = game.get("pilot")
+    return pilot if isinstance(pilot, str) and pilot else None
 
 
 def _distinct(values: Iterable[str | None]) -> list[str]:

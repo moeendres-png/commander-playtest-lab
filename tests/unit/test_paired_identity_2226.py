@@ -893,3 +893,159 @@ def test_s3_export_entry_plan_units_and_legacy_unknown() -> None:
     assert entry["plan_units"][-1] == [108, 0]  # type: ignore[index]
     assert entry["identity_acceptance"]["status"] == "UNKNOWN"  # type: ignore[index]
     assert entry["legacy_identity"] is True
+
+
+def _fully_bound_played(arm: str = "base", seed: int = 1, seat: int = 0) -> dict[str, object]:
+    played = _played(arm, seed, seat, winners=[1])
+    exposure = played["exposure"]  # type: ignore[assignment]
+    exposure["game_id"] = f"paired-x-{arm}-s{seed}-t{seat}"  # type: ignore[index]
+    exposure["bridge_qualification_state"] = "ALIGNED_WITH_SEALED_EPOCH"  # type: ignore[index]
+    for row in exposure["seats"]:  # type: ignore[index,union-attr]
+        row["revision_id"] = f"{row['deck_id']}@1"
+        row["deck_hash"] = {"deck/base": "a", "deck/variant": "b", OPP1: "c", OPP2: "d"}[
+            row["deck_id"]
+        ] * 64
+    return played
+
+
+def _fully_bound_kwargs(arm: str = "base") -> dict[str, object]:
+    return {
+        "expected_revision_id": f"{BASE if arm == 'base' else VARIANT}@1",
+        "expected_deck_hash": ("a" if arm == "base" else "b") * 64,
+        "expected_opponent_ids": list(OPPONENTS),
+        "expected_opponent_revision_ids": {OPP1: f"{OPP1}@1", OPP2: f"{OPP2}@1"},
+        "expected_opponent_deck_hashes": {OPP1: "c" * 64, OPP2: "d" * 64},
+        "expected_engine_commit": "a" * 40,
+        "expected_bridge_jar_sha256": "b" * 64,
+        "expected_bridge_qualification_state": "ALIGNED_WITH_SEALED_EPOCH",
+        "expected_pilot": "Pilot 1.0.0",
+        "expected_decision_policy": "policy-1",
+        "expected_game_id": "paired-x-base-s1-t0",
+    }
+
+
+def test_s3_incomplete_table_is_never_verified() -> None:
+    # One planned opponent seat is absent from the recorded table: the
+    # remaining rows matching their bindings must not verify the game.
+    played = _fully_bound_played()
+    seats = played["exposure"]["seats"]  # type: ignore[index]
+    del seats[2]
+    evidence = paired_comparison.identity_evidence(
+        played,
+        seat=0,
+        **_fully_bound_kwargs(),  # type: ignore[arg-type]
+    )
+    assert evidence["status"] != "VERIFIED"
+    assert evidence["eligible_for_qualified_acceptance"] is False
+    # No opponent set bound at all: also never VERIFIED.
+    kwargs = _fully_bound_kwargs()
+    del kwargs["expected_opponent_ids"]
+    evidence = paired_comparison.identity_evidence(
+        _fully_bound_played(),
+        seat=0,
+        **kwargs,  # type: ignore[arg-type]
+    )
+    assert evidence["status"] == "UNKNOWN"
+    assert "expected_opponent_ids" in evidence["missing"]  # type: ignore[operator]
+
+
+def test_s3_duplicate_seat_row_is_never_verified() -> None:
+    played = _fully_bound_played()
+    seats = played["exposure"]["seats"]  # type: ignore[index]
+    seats.append(copy.deepcopy(seats[1]))
+    evidence = paired_comparison.identity_evidence(
+        played,
+        seat=0,
+        **_fully_bound_kwargs(),  # type: ignore[arg-type]
+    )
+    assert evidence["status"] != "VERIFIED"
+    assert evidence["eligible_for_qualified_acceptance"] is False
+    assert "seat_rows" in evidence["mismatched"]  # type: ignore[operator]
+
+
+def test_s3_reused_game_key_must_be_bound_to_verify() -> None:
+    played = _fully_bound_played()
+    played["source"] = "reused"
+    played["game_key"] = "arbitrary-unbound-key"
+    played["reused_from_game_id"] = "paired-x-base-s1-t0"
+    # Self-consistent reuse record, but no expected game key from the plan:
+    # never VERIFIED.
+    evidence = paired_comparison.identity_evidence(
+        played,
+        seat=0,
+        **_fully_bound_kwargs(),  # type: ignore[arg-type]
+    )
+    assert evidence["status"] == "UNKNOWN"
+    assert "expected_game_key" in evidence["missing"]  # type: ignore[operator]
+    # Bound and matching: VERIFIED. Bound and different: MISMATCH, and the
+    # credit validator censors it.
+    kwargs = {**_fully_bound_kwargs(), "expected_game_key": "arbitrary-unbound-key"}
+    evidence = paired_comparison.identity_evidence(
+        played,
+        seat=0,
+        **kwargs,  # type: ignore[arg-type]
+    )
+    assert evidence["status"] == "VERIFIED"
+    kwargs = {**_fully_bound_kwargs(), "expected_game_key": "planned-key"}
+    evidence = paired_comparison.identity_evidence(
+        played,
+        seat=0,
+        **kwargs,  # type: ignore[arg-type]
+    )
+    assert evidence["status"] == "MISMATCH"
+    assert "game_key" in evidence["mismatched"]  # type: ignore[operator]
+    credit, problem = paired_comparison.validate_played_game(
+        played,
+        seed=1,
+        seat=0,
+        deck_id=BASE,
+        opponent_ids=OPPONENTS,
+        expected_game_id="paired-x-base-s1-t0",
+        expected_game_key="planned-key",  # type: ignore[arg-type]
+    )
+    assert (credit, problem) == (None, "GameKeyMismatch")
+
+
+def test_s3_legacy_series_final_stays_unknown_like_live() -> None:
+    def player(arm: str, seed: int, seat: int) -> dict[str, object]:
+        return _fully_bound_played(arm, seed, seat)
+
+    final = _run(
+        player,
+        series_id="paired-x",
+        identity_legacy=True,
+        expected_revision_ids={"base": f"{BASE}@1", "variant": f"{VARIANT}@1"},
+        expected_deck_hashes={"base": "a" * 64, "variant": "b" * 64},
+        expected_opponent_revision_ids={OPP1: f"{OPP1}@1", OPP2: f"{OPP2}@1"},
+        expected_opponent_deck_hashes={OPP1: "c" * 64, OPP2: "d" * 64},
+        expected_engine_commit="a" * 40,
+        expected_bridge_jar_sha256="b" * 64,
+        expected_bridge_qualification_state="ALIGNED_WITH_SEALED_EPOCH",
+        expected_pilot="Pilot 1.0.0",
+        expected_decision_policy="policy-1",
+    )
+    assert final["pairs_completed"] == 2
+    assert final["identity_acceptance"]["status"] == "UNKNOWN"  # type: ignore[index]
+    assert final["identity_acceptance"]["legacy"] is True  # type: ignore[index]
+    assert final["identity_acceptance"]["eligible_for_qualified_acceptance"] is False  # type: ignore[index]
+
+
+def test_s3_missing_pilot_key_is_unknown_not_keyerror() -> None:
+    played = _fully_bound_played()
+    del played["exposure"]["pilot"]  # type: ignore[index,union-attr]
+    evidence = paired_comparison.identity_evidence(
+        played,
+        seat=0,
+        **_fully_bound_kwargs(),  # type: ignore[arg-type]
+    )
+    assert evidence["status"] == "UNKNOWN"
+    assert "pilot" in evidence["missing"]  # type: ignore[operator]
+    credit, problem = paired_comparison.validate_played_game(
+        played,
+        seed=1,
+        seat=0,
+        deck_id=BASE,
+        opponent_ids=OPPONENTS,
+        expected_pilot="Pilot 1.0.0",
+    )
+    assert (credit, problem) == (0.0, None)

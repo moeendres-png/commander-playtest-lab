@@ -298,6 +298,7 @@ def identity_evidence(
     seat: int,
     expected_revision_id: str | None = None,
     expected_deck_hash: str | None = None,
+    expected_opponent_ids: Sequence[str] | None = None,
     expected_opponent_revision_ids: Mapping[str, str | None] | None = None,
     expected_opponent_deck_hashes: Mapping[str, str | None] | None = None,
     expected_engine_commit: str | None = None,
@@ -306,6 +307,7 @@ def identity_evidence(
     expected_pilot: str | None = None,
     expected_decision_policy: str | None = None,
     expected_game_id: str | None = None,
+    expected_game_key: str | None = None,
 ) -> dict[str, object]:
     """Qualified identity evidence of one played game (#2226 S3).
 
@@ -318,7 +320,13 @@ def identity_evidence(
     ``UNKNOWN`` (absent evidence) or ``MISMATCH`` and never eligible for
     exact-revision acceptance. A failure-only game has no identity
     evidence at all. A reused baseline game is identified by its game key
-    and source game id instead of the planned game id.
+    and source game id instead of the planned game id; the key must be the
+    plan-bound ``expected_game_key`` -- a self-consistent reuse record
+    without that binding is ``UNKNOWN``, never ``VERIFIED``. The recorded
+    table must be exactly the planned one: ``expected_opponent_ids`` is
+    required, the seat rows must be seats ``0..n-1`` exactly once each
+    (a duplicate seat row never verifies), and the opponents in seat
+    order must be the planned rotation.
     """
     missing: list[str] = []
     mismatched: list[str] = []
@@ -332,10 +340,34 @@ def identity_evidence(
         }
     rows = exposure.get("seats")
     by_seat: dict[int, Mapping[str, object]] = {}
-    if isinstance(rows, list):
+    if not isinstance(rows, list) or not rows:
+        mismatched.append("seat_rows")
+    else:
         for row in rows:
-            if isinstance(row, Mapping) and type(row.get("seat")) is int:
-                by_seat[int(row["seat"])] = row
+            if (
+                not isinstance(row, Mapping)
+                or type(row.get("seat")) is not int
+                or not isinstance(row.get("deck_id"), str)
+                or int(row["seat"]) in by_seat
+            ):
+                mismatched.append("seat_rows")
+                continue
+            by_seat[int(row["seat"])] = row
+    if expected_opponent_ids is None:
+        missing.append("expected_opponent_ids")
+    else:
+        planned_opponents = expected_opponents(expected_opponent_ids, seat)
+        recorded_opponents = [str(by_seat[s]["deck_id"]) for s in sorted(by_seat) if s != seat]
+        if sorted(by_seat) != list(range(len(planned_opponents) + 1)):
+            mismatched.append("seat_rows")
+        elif recorded_opponents != planned_opponents:
+            mismatched.append("opponent_ids")
+        for field, expected_map in (
+            ("opponent_revision_ids", expected_opponent_revision_ids),
+            ("opponent_deck_hashes", expected_opponent_deck_hashes),
+        ):
+            if expected_map is not None and set(expected_map) - set(expected_opponent_ids):
+                mismatched.append(field)
     tested = by_seat.get(seat, {})
     _identity_field(
         missing, mismatched, "revision_id", expected_revision_id, tested.get("revision_id")
@@ -380,8 +412,7 @@ def identity_evidence(
         exposure.get("decision_policy"),
     )
     if played.get("source") == "reused":
-        if not played.get("game_key"):
-            missing.append("game_key")
+        _identity_field(missing, mismatched, "game_key", expected_game_key, played.get("game_key"))
         if played.get("reused_from_game_id") != exposure.get("game_id"):
             mismatched.append("game_id")
     else:
@@ -476,6 +507,7 @@ def validate_played_game(
     expected_pilot: str | None = None,
     expected_decision_policy: str | None = None,
     expected_game_id: str | None = None,
+    expected_game_key: str | None = None,
 ) -> tuple[float | None, str | None]:
     """Plan-bound identity check of one played game before any credit (#2226).
 
@@ -590,11 +622,18 @@ def validate_played_game(
             and recorded != expected_value
         ):
             return None, problem
+    if (
+        expected_game_key
+        and played.get("source") == "reused"
+        and played.get("game_key") != expected_game_key
+    ):
+        return None, "GameKeyMismatch"
     if expected_game_id and game_id != expected_game_id:
         # A reused baseline game keeps its source id, bound by game key.
         reused_ok = (
             played.get("source") == "reused"
             and bool(played.get("game_key"))
+            and (not expected_game_key or played.get("game_key") == expected_game_key)
             and played.get("reused_from_game_id") == game_id
         )
         if not reused_ok:
@@ -1355,6 +1394,8 @@ def run_comparison_series(
     expected_pilot: str | None = None,
     expected_decision_policy: str | None = None,
     series_id: str | None = None,
+    identity_legacy: bool = False,
+    expected_game_keys: Callable[[str, int, int], str | None] | None = None,
 ) -> PairedComparison:
     """Play a paired series that stops by itself once the question is answered.
 
@@ -1428,6 +1469,9 @@ def run_comparison_series(
             game = play(arm, seed, seat)
             played[arm] = game
             expected_game_id = f"{series_id}-{arm}-s{seed}-t{seat}" if series_id else None
+            expected_game_key = (
+                expected_game_keys(arm, seed, seat) if expected_game_keys is not None else None
+            )
             credit, problem = validate_played_game(
                 game,
                 seed=seed,
@@ -1444,11 +1488,13 @@ def run_comparison_series(
                 expected_pilot=expected_pilot,
                 expected_decision_policy=expected_decision_policy,
                 expected_game_id=expected_game_id,
+                expected_game_key=expected_game_key,
             )
             evidences.append(
                 identity_evidence(
                     game,
                     seat=seat,
+                    expected_opponent_ids=opponent_ids,
                     expected_revision_id=(expected_revision_ids or {}).get(arm),
                     expected_deck_hash=(expected_deck_hashes or {}).get(arm),
                     expected_opponent_revision_ids=expected_opponent_revision_ids,
@@ -1459,6 +1505,7 @@ def run_comparison_series(
                     expected_pilot=expected_pilot,
                     expected_decision_policy=expected_decision_policy,
                     expected_game_id=expected_game_id,
+                    expected_game_key=expected_game_key,
                 )
             )
             exposure = game.get("exposure")
@@ -1532,7 +1579,11 @@ def run_comparison_series(
                 max_censored_share=max_censored_share,
             )
             look_summary["plan_units"] = [[seed, seat] for seed, seat in units]
-            look_summary["identity_acceptance"] = summarize_identity_evidence(evidences)
+            look_summary["identity_acceptance"] = summarize_identity_evidence(
+                evidences,
+                legacy=identity_legacy,
+                legacy_reason="resumed legacy series" if identity_legacy else None,
+            )
             if on_look is not None:
                 _notify_look(
                     on_look,
@@ -1610,7 +1661,11 @@ def run_comparison_series(
     elif result["status"] == "NOT_DECIDED":
         result["stop_reason"] = "BUDGET_EXHAUSTED"
     result["plan_units"] = [[seed, seat] for seed, seat in units]
-    result["identity_acceptance"] = summarize_identity_evidence(evidences)
+    result["identity_acceptance"] = summarize_identity_evidence(
+        evidences,
+        legacy=identity_legacy,
+        legacy_reason="resumed legacy series" if identity_legacy else None,
+    )
     if result["identity_acceptance"]["status"] != "VERIFIED":
         result["warnings"].append(
             "identity acceptance "
@@ -1763,10 +1818,22 @@ class WindowPlayer:
         pool_holder: list[GamePool],
         *,
         reuse_summary_fn: Callable[[], dict[str, object] | None] | None = None,
+        expected_game_key_fn: Callable[[str, int, int], str | None] | None = None,
     ) -> None:
         self._play = play
         self._pool_holder = pool_holder
         self._reuse_summary_fn = reuse_summary_fn
+        self._expected_game_key_fn = expected_game_key_fn
+
+    def expected_game_key(self, arm: str, seed: int, seat: int) -> str | None:
+        """The plan-bound game key of one unit, or None before the series is planned.
+
+        A reused baseline game verifies only against this key (#2226); an
+        unplanned unit has no binding and stays UNKNOWN, never VERIFIED.
+        """
+        if self._expected_game_key_fn is None:
+            return None
+        return self._expected_game_key_fn(arm, seed, seat)
 
     def __call__(self, arm: str, seed: int, seat: int) -> PlayedGame:
         return self._play(arm, seed, seat)
@@ -2370,10 +2437,16 @@ def parallel_window_player(
         with lock:
             return cache[(arm, seed, seat)]
 
+    def _expected_game_key(arm: str, seed: int, seat: int) -> str | None:
+        task = planned_tasks.get((arm, seed, seat))
+        key = task.game_key if task is not None else None
+        return key if isinstance(key, str) and key else None
+
     return WindowPlayer(
         play,
         pool_holder,
         reuse_summary_fn=_baseline_reuse_summary if reuse_baseline else None,
+        expected_game_key_fn=_expected_game_key,
     )
 
 
