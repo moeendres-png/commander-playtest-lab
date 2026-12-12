@@ -1,0 +1,66 @@
+{
+ "status": "PROVISIONAL_SINGLE_FAMILY_NOT_CALIBRATED",
+ "context": "B3 4-8P both decks",
+ "rows": {
+  "tam": 1649,
+  "chulane": 6329,
+  "total": 7978
+ },
+ "files": [
+  {
+   "file": "tam-provisional-v2c-4to8p.part00.jsonl",
+   "sha256": "e944b325285d6e81f904d44ecd7b247246174725df114360286268991d7a053a",
+   "bytes": 2836690
+  },
+  {
+   "file": "tam-provisional-v2c-4to8p.part01.jsonl",
+   "sha256": "f9077732fa2e350e06169c5ed62a86a6eefe62e5c52ef80cab30d007acbd0dbe",
+   "bytes": 89104
+  },
+  {
+   "file": "chulane-provisional-v2c-4to8p.part00.jsonl",
+   "sha256": "47f7813cc2bc48bca5872092c3efd67e8833ca3d44f8cb4f7b7e588b810d1e99",
+   "bytes": 2901169
+  },
+  {
+   "file": "chulane-provisional-v2c-4to8p.part01.jsonl",
+   "sha256": "7978424020a987b06fdbd9d66edc738b42a2e3109d693142be33b588910d56ef",
+   "bytes": 2870498
+  },
+  {
+   "file": "chulane-provisional-v2c-4to8p.part02.jsonl",
+   "sha256": "4366c8efeea6143420445e31621f3fce77592825e2ebf3e282f5e071c8f36284",
+   "bytes": 2881441
+  },
+  {
+   "file": "chulane-provisional-v2c-4to8p.part03.jsonl",
+   "sha256": "5e9053e0c6882c1ddb93d74d83a54131715691f855745d3c4b6a120a2c866ad8",
+   "bytes": 2807963
+  },
+  {
+   "file": "corrections-v2c.jsonl",
+   "sha256": "3e817b3fe3859dc6dd607abc82a7b6161c991c75b4a7fbccbf5245dd4d8b01f7",
+   "bytes": 137460
+  },
+  {
+   "file": "summary-v2c.json",
+   "sha256": "6405eac325240b2d229d14004ab16e733e8013b6dca134a54fa15eb7360bd3c6",
+   "bytes": 840
+  },
+  {
+   "file": "REPORT-v2c-4to8p.md",
+   "sha256": "328bfacf90e7b5975a0ddb63c545079b8746e6dcd27905f2002d058adc4d32a1",
+   "bytes": 4270
+  },
+  {
+   "file": "build_corrected_v2c.py",
+   "sha256": "227ee23fd00d713f9188714edc9a3e1dfcb858db9d23960179084280bdc62b22",
+   "bytes": 23246
+  },
+  {
+   "file": "validate_corrected_v2c.py",
+   "sha256": "18b2760e7f245cf2a326d4eba8926c0aea8015d0682120895e135349016a2597",
+   "bytes": 2904
+  }
+ ]
+}

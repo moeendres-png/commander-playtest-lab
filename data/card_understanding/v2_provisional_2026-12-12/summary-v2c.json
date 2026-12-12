@@ -1,0 +1,56 @@
+{
+ "tam": {
+  "rows": 1649,
+  "rated": 1649,
+  "hold": 0,
+  "bands": {
+   "D": 51,
+   "B": 899,
+   "A": 202,
+   "C": 477,
+   "S": 20
+  },
+  "mean_H": 62.03,
+  "median_H": 60,
+  "min_H": 25,
+  "max_H": 95,
+  "delta_table_nonzero": 168,
+  "delta_semantic_nonzero": 1,
+  "semantic_text_corrected": 46,
+  "confidence": {
+   "high": 1380,
+   "medium": 267,
+   "low": 2
+  }
+ },
+ "chulane": {
+  "rows": 6329,
+  "rated": 6329,
+  "hold": 0,
+  "bands": {
+   "C": 2766,
+   "B": 2707,
+   "A": 297,
+   "D": 545,
+   "F": 7,
+   "S": 7
+  },
+  "mean_H": 56.43,
+  "median_H": 55,
+  "min_H": 0,
+  "max_H": 95,
+  "delta_table_nonzero": 174,
+  "delta_semantic_nonzero": 2,
+  "semantic_text_corrected": 53,
+  "confidence": {
+   "high": 4623,
+   "medium": 1705,
+   "low": 1
+  }
+ },
+ "total": {
+  "rows": 7978,
+  "corrections_log_entries": 503,
+  "waves": 333
+ }
+}
