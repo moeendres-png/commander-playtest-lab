@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from uuid import UUID
 
 import pytest
 
-from commander_lab.studio import StudioStore, tam_finder_evidence
+from commander_lab.studio import StudioStore, tam_evidence_import, tam_finder_evidence
 from commander_lab.studio.store import DataClass
 from commander_lab.studio.tam_evidence_import import (
     _deck_fingerprint,
@@ -1084,4 +1085,234 @@ def test_guide_agreeing_alias_and_duplicate_stay_attested(tmp_path: Path) -> Non
         assert [tuple(row) for row in rows] == [("Fire", str(UUID(int=104)))]
         assert result["cohorts"]["tam:guide:guide_a"]["unresolved_identity"] == 0
     finally:
+        store.close()
+
+
+def test_replacement_at_write_boundary_cannot_relabel_parsed_evidence(tmp_path: Path) -> None:
+    folder = _dataset(tmp_path / "data")
+    single = folder / "tam_bracket_signals_b5.json"
+    guide = folder / "tam_guide_evidence_1.json"
+    first = folder / "tam_archidekt_decks_1.json"
+    # Split into genuinely separate parts. The established digest order is lexical (1,10,2).
+    payload = json.loads(first.read_bytes())
+    payload["decks"] *= 2
+    payload["summary"]["archidekt"]["detail_captured"] = len(payload["decks"])
+    parts = {}
+    for part, deck in enumerate(payload["decks"], 1):
+        path = folder / f"tam_archidekt_decks_{part}.json"
+        raw = json.dumps({**payload, "part": part, "decks": [deck]}).encode()
+        path.write_bytes(raw)
+        parts[path.name] = raw
+    single.write_bytes(single.read_bytes() + b"\r\n")
+    expected = {
+        single.name: hashlib.sha256(single.read_bytes()).hexdigest(),
+        guide.name: hashlib.sha256(guide.read_bytes()).hexdigest(),
+        "tam_archidekt_decks": hashlib.sha256(
+            b"".join(name.encode() + parts[name] for name in sorted(parts))
+        ).hexdigest(),
+    }
+    changed = False
+
+    def replace_before_registration(statement: str) -> None:
+        nonlocal changed
+        if not changed and statement.startswith("DELETE FROM observation"):
+            single.write_bytes(single.read_bytes().replace(b'"num_decks": 1', b'"num_decks": 2'))
+            guide.write_bytes(b"{}")
+            first.write_bytes(b"{}")
+            (folder / "tam_archidekt_decks_11.json").write_bytes(b"{}")
+            changed = True
+
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        db = store.connection
+        db.set_trace_callback(replace_before_registration)
+        result = import_tam_evidence_datasets(store, folder)
+        assert changed
+        assert result["archidekt"]["captured"] == 10
+        observations = [tuple(row) for row in _observations(store)]
+        assert ("tam:edhrec_bracket:5", "Synthetic Walker", "inclusion_pct", 1, 10) in observations
+        assert (
+            "tam:guide:guide_a",
+            "Synthetic Walker",
+            "guide_recommendation",
+            None,
+            None,
+        ) in observations
+        bindings = {
+            title: (source_id, digest)
+            for title, source_id, digest in db.execute(
+                "SELECT DISTINCT s.title, s.source_id, s.sha256 "
+                "FROM source s JOIN observation o USING(source_id)"
+            )
+            if title in expected
+        }
+        assert bindings == {key: ("src:" + digest[:16], digest) for key, digest in expected.items()}
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [
+        "extra_part",
+        "mismatched_part",
+        "mixed_date",
+        "conflicting_summary",
+        "damaged_guide",
+        "malformed_archidekt",
+        "missing_part",
+        "duplicate_field",
+        "date_on_duplicate",
+        "invalid_guide_row",
+        "invalid_signal_row",
+        "missing_source_manifest",
+        "unreadable_part",
+        "source_alias",
+        "missing_summary_date",
+        "mixed_guide_date",
+        "byte_budget",
+        "file_budget",
+    ],
+)
+def test_bad_evidence_snapshot_fails_before_writes(
+    tmp_path: Path, problem: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = _dataset(tmp_path / "data")
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        import_tam_evidence_datasets(store, folder)
+        before = _observations(store)
+        changes = store.connection.total_changes
+        first = folder / "tam_archidekt_decks_1.json"
+        second = folder / "tam_archidekt_decks_2.json"
+        payload = json.loads(first.read_bytes())
+        if problem == "extra_part":
+            second.write_text(json.dumps({**payload, "part": 2, "decks": []}))
+        elif problem == "mismatched_part":
+            first.rename(second)
+        elif problem in {"mixed_date", "date_on_duplicate"}:
+            signal = folder / "tam_bracket_signals_b5.json"
+            data = json.loads(signal.read_bytes())
+            name = "Other" if problem == "mixed_date" else "Synthetic Walker"
+            data["rows"].append({**data["rows"][0], "card": name, "snapshot_date": "2026-11-18"})
+            signal.write_text(json.dumps(data))
+        elif problem == "conflicting_summary":
+            other = payload["decks"].pop()
+            second.write_text(json.dumps({**payload, "part": 2, "decks": [other]}))
+            payload["summary"]["archidekt"]["detail_captured"] = 4
+            first.write_text(json.dumps(payload))
+        elif problem == "damaged_guide":
+            (folder / "tam_guide_evidence_1.json").write_bytes(b"{}")
+        elif problem == "malformed_archidekt":
+            _write(folder, first.name, {**payload, "decks": "broken"})
+        elif problem == "missing_part":
+            (folder / "tam_guide_evidence_2.json").unlink()
+        elif problem == "invalid_signal_row":
+            _write(folder, "tam_bracket_signals_b5.json", {"rows": [None]})
+        elif problem == "missing_source_manifest":
+            guide = folder / "tam_guide_evidence_1.json"
+            payload = json.loads(guide.read_bytes())
+            del payload["sources"]
+            _write(folder, guide.name, payload)
+        elif problem == "unreadable_part":
+            second.mkdir()
+        elif problem == "source_alias":
+            # Byte-identical files would share a source ID even though their titles conflict.
+            (folder / "tam_bracket_signals_b4.json").write_bytes(
+                (folder / "tam_bracket_signals_b5.json").read_bytes()
+            )
+        elif problem == "missing_summary_date":
+            del payload["collected_on"]
+            _write(folder, first.name, payload)
+        elif problem in {"invalid_guide_row", "mixed_guide_date"}:
+            guide = folder / "tam_guide_evidence_2.json"
+            payload = json.loads(guide.read_bytes())
+            if problem == "mixed_guide_date":
+                payload["retrieved_at"] = "2026-12-10"
+            else:
+                payload["recommendations"][0]["kind"] = "unsupported"
+            _write(folder, guide.name, payload)
+        elif problem == "byte_budget":
+            size = sum(path.stat().st_size for path in folder.glob("*.json"))
+            monkeypatch.setattr(tam_evidence_import, "_MAX_INPUT_BYTES", size - 1)
+        elif problem == "file_budget":
+            monkeypatch.setattr(tam_evidence_import, "_MAX_INPUT_FILES", 2)
+        elif problem == "duplicate_field":
+            (folder / "tam_bracket_signals_b5.json").write_bytes(b'{"rows":[{}],"rows":[]}')
+        with pytest.raises(ValueError):
+            import_tam_evidence_datasets(store, folder)
+        assert store.connection.total_changes == changes
+        assert _observations(store) == before
+    finally:
+        store.close()
+
+
+def test_existing_source_lock_is_not_silently_relabelled(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    try:
+        folder = _dataset(tmp_path / "data")
+        digest = hashlib.sha256((folder / "tam_bracket_signals_b5.json").read_bytes()).hexdigest()
+        store.register_source(
+            data_class=DataClass.ORIGINAL_SOURCE,
+            title="Different historical attribution",
+            sha256=digest,
+        )
+        store.connection.commit()
+        changes = store.connection.total_changes
+        with pytest.raises(ValueError, match="conflicting evidence source"):
+            import_tam_evidence_datasets(store, folder)
+        assert store.connection.total_changes == changes
+        assert _observations(store) == []
+    finally:
+        store.close()
+
+
+def test_concurrent_source_collision_preserves_both_cohorts(tmp_path: Path) -> None:
+    """Another importer may commit after preflight but before the first main write."""
+    b5 = tmp_path / "five"
+    b4 = tmp_path / "four"
+    b5.mkdir()
+    b4.mkdir()
+    five = "tam_bracket_signals_b5.json"
+    four = "tam_bracket_signals_b4.json"
+    previous = {"card": "Synthetic Walker", "num_decks": 1, "potential_decks": 10}
+    _write(b5, five, {"rows": [previous]})
+    store = StudioStore.open(tmp_path / "store")
+    other = StudioStore.open(tmp_path / "store")
+    try:
+        import_tam_evidence_datasets(store, b5)
+        db = store.connection
+        sql = "SELECT * FROM observation WHERE cohort = 'tam:edhrec_bracket:5'"
+        before = db.execute(sql).fetchall()
+        assert len(before) == 1
+        # The optional bracket is absent: the same new bytes can validly belong
+        # to either cohort, but the digest-prefixed source ID has only one title.
+        _write(b5, five, {"rows": [{**previous, "num_decks": 2}]})
+        (b4 / four).write_bytes((b5 / five).read_bytes())
+        interleaved = False
+
+        def import_other(statement: str) -> None:
+            nonlocal interleaved
+            if not interleaved and statement.startswith(
+                "CREATE TEMP TABLE IF NOT EXISTS import_commander"
+            ):
+                import_tam_evidence_datasets(other, b4)
+                interleaved = True
+
+        db.set_trace_callback(import_other)
+        with pytest.raises(ValueError, match="conflicting evidence source"):
+            import_tam_evidence_datasets(store, b5)
+        db.set_trace_callback(None)
+        assert interleaved
+        assert not db.in_transaction
+        assert other.connection.execute(sql).fetchall() == before
+        assert [
+            tuple(row)
+            for row in other.connection.execute(
+                "SELECT o.cohort, o.numerator, s.title FROM observation o "
+                "JOIN source s USING(source_id) ORDER BY o.cohort"
+            )
+        ] == [("tam:edhrec_bracket:4", 2, four), ("tam:edhrec_bracket:5", 1, five)]
+    finally:
+        other.close()
         store.close()

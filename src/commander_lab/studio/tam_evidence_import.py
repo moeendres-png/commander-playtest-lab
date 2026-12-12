@@ -17,10 +17,8 @@ Cohorts written (metric ``inclusion_pct`` unless noted):
   reference lists, grouped by source-reported bracket.
 - ``tam:topdeck_tournament`` -- inclusion from captured tournament lists
   (own cohort, no bracket label).
-- ``tam:guide:<source>`` -- metric ``guide_recommendation``; one row per card a
-  guide positively recommends. Mentions, conditional notes and cuts are not
-  recommendations and are not written. No denominator: a guide is one voice,
-  not a deck sample.
+- ``tam:guide:<source>`` -- recommendations, mentions, conditional notes and
+  cuts are separate metrics. No denominator: a guide is one voice, not a deck sample.
 
 The import is transactional and idempotent: prior rows of these cohorts are
 replaced, never added to.
@@ -34,10 +32,12 @@ import re
 import unicodedata
 import uuid
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 
-from .store import DataClass, StudioStore, sha256_file
+from .store import DataClass, StudioStore
 from .tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME, _bound_import
 
 EVIDENCE_DATA_CLASS = OBSERVED_THEME_DATA_CLASS
@@ -68,22 +68,77 @@ _Row = tuple[
 ]
 
 
-def _load(directory: Path, name: str) -> dict[str, object] | None:
-    """None only when the file is absent.
+# Bound the complete byte snapshot, not each file in isolation. Only the
+# explicitly supported evidence families belong to this import.
+_MAX_INPUT_BYTES = 16 * 1024 * 1024
+_MAX_INPUT_FILES = 128
+_SINGLE_FILES = frozenset(
+    {
+        "tam_card_signals.json",
+        "tam_curated_references.json",
+        *(f"tam_bracket_signals_b{n}.json" for n in (2, 3, 4, 5)),
+    }
+)
+_ARCHIDEKT = "tam_archidekt_decks"
+_GUIDES = "tam_guide_evidence"
+_Snapshot = Mapping[str, bytes]
 
-    A present but structurally invalid file raises: treating it as missing
-    would leave the previous import visible as current evidence.
-    """
-    path = directory / name
-    if not path.is_file():
-        return None
+
+def _snapshot(directory: Path) -> _Snapshot:
+    """Freeze sorted names and raw bytes once, before any row or source is written."""
+    files: dict[str, bytes] = {}
+    remaining = _MAX_INPUT_BYTES
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        paths: list[Path] = []
+        for path in directory.iterdir():
+            if path.name in _SINGLE_FILES or (
+                path.name.startswith((_ARCHIDEKT + "_", _GUIDES + "_"))
+                and path.name.endswith(".json")
+            ):
+                if len(paths) >= _MAX_INPUT_FILES:
+                    raise ValueError("too many evidence inputs")
+                paths.append(path)
+        for path in sorted(paths, key=lambda p: p.name):
+            if path.is_symlink() or not path.is_file() or path.name in files:
+                raise ValueError("evidence input must be a unique regular file")
+            with path.open("rb") as stream:
+                raw = stream.read(remaining + 1)
+            if len(raw) > remaining:
+                raise ValueError("evidence input byte budget exceeded")
+            remaining -= len(raw)
+            files[path.name] = raw
+    except OSError as error:
+        raise ValueError("evidence input unreadable") from error
+    return MappingProxyType(files)
+
+
+def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate evidence field")
+    return result
+
+
+def _load(files: _Snapshot, name: str) -> dict[str, object]:
+    try:
+        raw = json.loads(files[name].decode("utf-8"), object_pairs_hook=_unique_fields)
+    except (ValueError, RecursionError) as error:
         raise ValueError(f"evidence dataset unreadable: {name}") from error
     if not isinstance(raw, dict):
         raise ValueError(f"evidence dataset structurally invalid: {name}")
     return raw
+
+
+def _source_digest(files: _Snapshot, key: str) -> str:
+    if key != _ARCHIDEKT:
+        return hashlib.sha256(files[key]).hexdigest()
+    # Existing public lock: lexical filename + exact bytes, without separators.
+    combined = hashlib.sha256()
+    for name, raw in files.items():
+        if name.startswith(_ARCHIDEKT + "_"):
+            combined.update(name.encode("utf-8"))
+            combined.update(raw)
+    return combined.hexdigest()
 
 
 def _as_list(value: object) -> list[object]:
@@ -98,12 +153,12 @@ def _signal_rows(
     denominators: set[int] = set()
     written = 0
     skipped = 0
+    stamps: set[str | None] = set()
     if not isinstance(payload.get("rows"), list):
         raise ValueError(f"signal dataset structurally invalid: {source_key}")
     for row in _as_list(payload.get("rows")):
         if not isinstance(row, dict):
-            skipped += 1
-            continue
+            raise ValueError(f"signal dataset malformed row: {source_key}")
         card = row.get("card")
         numerator = row.get("num_decks")
         denominator = row.get("potential_decks")
@@ -118,6 +173,13 @@ def _signal_rows(
         ):
             skipped += 1
             continue
+        # Duplicates must not hide a second snapshot behind the same n/N.
+        snapshot = row.get("snapshot_date")
+        if snapshot is not None and not isinstance(snapshot, str):
+            raise ValueError(f"invalid evidence snapshot date: {source_key}")
+        stamps.add(snapshot)
+        if len(stamps) > 1:
+            raise ValueError(f"evidence source mixes snapshot dates: {source_key}")
         if card in quarantined:
             skipped += 1
             continue
@@ -132,7 +194,6 @@ def _signal_rows(
             continue
         seen[card] = (numerator, denominator)
         denominators.add(denominator)
-        snapshot = row.get("snapshot_date")
         rows.append(
             (
                 cohort,
@@ -142,7 +203,7 @@ def _signal_rows(
                 numerator,
                 denominator,
                 None,
-                snapshot if isinstance(snapshot, str) else None,
+                snapshot,
                 source_key,
                 None,
                 None,
@@ -431,31 +492,37 @@ def _deck_inclusion_rows(
 
 
 def _archidekt_cohorts(
-    directory: Path, catalog: _Catalog | None = None
+    files: _Snapshot, catalog: _Catalog | None = None
 ) -> tuple[dict[str, list[list[str]]], dict[str, object]]:
     candidates: list[tuple[str, object, str, list[str]]] = []
     captured = rejected = 0
     collected_dates: set[str] = set()
     parts: list[int] = []
     expected: dict[str, object] = {}
-    for path in sorted(directory.glob("tam_archidekt_decks_*.json")):
-        payload = _load(directory, path.name)
-        if payload is None:
-            raise ValueError(f"archidekt dataset part unreadable: {path.name}")
+    for name in files:
+        if not name.startswith(_ARCHIDEKT + "_"):
+            continue
+        payload = _load(files, name)
         part = payload.get("part")
-        if type(part) is not int:
-            raise ValueError(f"archidekt dataset part missing manifest part: {path.name}")
+        if type(part) is not int or name != f"{_ARCHIDEKT}_{part}.json":
+            raise ValueError(f"archidekt dataset part mismatch: {name}")
         parts.append(part)
         summary = payload.get("summary")
-        if isinstance(summary, dict) and isinstance(summary.get("archidekt"), dict):
-            expected = summary["archidekt"]
+        if not isinstance(summary, dict) or not isinstance(summary.get("archidekt"), dict):
+            raise ValueError("archidekt dataset manifest incomplete: summary attestation missing")
+        if len(parts) > 1 and summary["archidekt"] != expected:
+            raise ValueError("archidekt dataset has conflicting summaries")
+        expected = summary["archidekt"]
         collected = payload.get("collected_on")
-        if isinstance(collected, str) and collected:
-            collected_dates.add(collected)
-        for deck in _as_list(payload.get("decks")):
+        if not isinstance(collected, str) or not collected:
+            raise ValueError(f"archidekt dataset missing collection date: {name}")
+        collected_dates.add(collected)
+        decks = payload.get("decks")
+        if not isinstance(decks, list) or not decks:
+            raise ValueError(f"archidekt dataset part has no decks: {name}")
+        for deck in decks:
             if not isinstance(deck, dict):
-                rejected += 1
-                continue
+                raise ValueError(f"archidekt dataset part has malformed row: {name}")
             captured += 1
             bracket = deck.get("bracket_reported")
             label = str(bracket) if type(bracket) is int and 1 <= bracket <= 5 else "none"
@@ -486,7 +553,7 @@ def _archidekt_cohorts(
                     cards,
                 )
             )
-    if parts and sorted(parts) != list(range(1, max(parts) + 1)):
+    if parts and sorted(parts) != list(range(1, len(parts) + 1)):
         raise ValueError(f"archidekt dataset parts incomplete: {sorted(parts)}")
     if len(collected_dates) > 1:
         raise ValueError(f"archidekt dataset mixes collection dates: {sorted(collected_dates)}")
@@ -694,7 +761,7 @@ _GUIDE_METRICS = {
 
 
 def _guide_rows(
-    directory: Path, rows: list[_Row], catalog: _Catalog | None = None
+    files: _Snapshot, rows: list[_Row], catalog: _Catalog | None = None
 ) -> dict[str, dict[str, object]]:
     """All attributed guide relations, each kind its own metric, never n/N.
 
@@ -705,9 +772,6 @@ def _guide_rows(
     identity stay explicitly unassigned and are never bound by name.
     Positive rows alone are not promotion authority (#2254).
     """
-    paths = sorted(directory.glob("tam_guide_evidence_*.json"))
-    if not paths:
-        return {}
     summary: dict[str, dict[str, object]] = {}
     seen: set[tuple[object, ...]] = set()
     parts: list[int] = []
@@ -715,27 +779,36 @@ def _guide_rows(
     recommended_cards: dict[str, set[str]] = {}
     oracle_names: dict[str, str] = {}
     name_oracle_ids: dict[str, str] = {}
-    for path in paths:
-        payload = _load(directory, path.name)
-        if payload is None:
-            raise ValueError(f"guide evidence part unreadable: {path.name}")
+    for name in files:
+        if not name.startswith(_GUIDES + "_"):
+            continue
+        payload = _load(files, name)
         part = payload.get("part")
-        if type(part) is not int or payload.get("schema") != "tam-guide-evidence-1":
-            raise ValueError(f"guide evidence part missing manifest fields: {path.name}")
+        if (
+            type(part) is not int
+            or name != f"{_GUIDES}_{part}.json"
+            or payload.get("schema") != "tam-guide-evidence-1"
+        ):
+            raise ValueError(f"guide evidence part missing manifest fields: {name}")
         parts.append(part)
         retrieved = payload.get("retrieved_at")
         if not isinstance(retrieved, str) or not retrieved:
-            raise ValueError(f"guide evidence part missing retrieved_at: {path.name}")
+            raise ValueError(f"guide evidence part missing retrieved_at: {name}")
         retrieved_dates.add(retrieved)
+        sources = _as_list(payload.get("sources"))
         declared_sources = {
-            entry.get("id") for entry in _as_list(payload.get("sources")) if isinstance(entry, dict)
+            entry["id"]
+            for entry in sources
+            if isinstance(entry, dict) and isinstance(entry.get("id"), str) and entry["id"]
         }
+        if not declared_sources or len(declared_sources) != len(sources):
+            raise ValueError(f"invalid guide source manifest: {name}")
         recommendations = payload.get("recommendations")
         if not isinstance(recommendations, list) or not recommendations:
-            raise ValueError(f"guide evidence part has no recommendations: {path.name}")
+            raise ValueError(f"guide evidence part has no recommendations: {name}")
         for row in recommendations:
             if not isinstance(row, dict):
-                raise ValueError(f"guide evidence row malformed in {path.name}")
+                raise ValueError(f"guide evidence row malformed in {name}")
             kind = row.get("kind")
             metric = _GUIDE_METRICS.get(kind) if isinstance(kind, str) else None
             card = row.get("card")
@@ -748,11 +821,11 @@ def _guide_rows(
                 or card == TAM_COMMANDER_NAME
                 or not isinstance(source, str)
                 or not source
-                or (declared_sources and source not in declared_sources)
+                or source not in declared_sources
                 or not isinstance(url, str)
                 or not url.startswith("http")
             ):
-                raise ValueError(f"guide evidence row unattributed in {path.name}: {row!r}")
+                raise ValueError(f"guide evidence row unattributed in {name}")
             oracle_id = row.get("oracle_id")
             attested = False
             if isinstance(oracle_id, str) and oracle_id:
@@ -762,7 +835,7 @@ def _guide_rows(
                     oracle_id = str(uuid.UUID(oracle_id))
                 except ValueError as error:
                     raise ValueError(
-                        f"guide evidence oracle_id not a UUID in {path.name}: {card!r}"
+                        f"guide evidence oracle_id not a UUID in {name}: {card!r}"
                     ) from error
                 canonical_value = row.get("canonical")
                 canonical = canonical_value if isinstance(canonical_value, str) else card
@@ -823,7 +896,7 @@ def _guide_rows(
                     None,
                     url,
                     retrieved,
-                    path.name,
+                    name,
                     oracle_id if resolved else "",
                     _bracket_label(bracket),
                     row.get("role") if isinstance(row.get("role"), str) else None,
@@ -905,6 +978,23 @@ def _oracle_catalog(store: StudioStore) -> _Catalog | None:
     return _Catalog(exact, normalized) if exact else None
 
 
+def _check_source_identity(store: StudioStore, key: str, digest: str, snapshot: str | None) -> str:
+    """Reject a historical lock with a different title, digest, date or class."""
+    source_id = "src:" + digest[:16]
+    prior = store.connection.execute(
+        "SELECT title, sha256, snapshot_date, data_class FROM source WHERE source_id = ?",
+        (source_id,),
+    ).fetchone()
+    if prior is not None and tuple(prior) != (
+        key,
+        digest,
+        snapshot,
+        DataClass.ORIGINAL_SOURCE.value,
+    ):
+        raise ValueError("conflicting evidence source identity")
+    return source_id
+
+
 def import_tam_evidence_datasets(
     store: StudioStore,
     directory: str | Path,
@@ -919,6 +1009,7 @@ def import_tam_evidence_datasets(
     folder = Path(directory)
     if not folder.is_dir():
         raise ValueError(f"evidence dataset folder not found: {folder}")
+    files = _snapshot(folder)
     catalog = _oracle_catalog(store)
 
     rows: list[_Row] = []
@@ -932,8 +1023,8 @@ def import_tam_evidence_datasets(
 
     for bracket in (2, 3, 4, 5):
         name = f"tam_bracket_signals_b{bracket}.json"
-        payload = _load(folder, name)
-        if payload is not None:
+        if name in files:
+            payload = _load(files, name)
             declared = payload.get("bracket")
             if declared is not None and declared != bracket:
                 raise ValueError(f"{name} declares bracket {declared!r}, expected {bracket}")
@@ -941,18 +1032,18 @@ def import_tam_evidence_datasets(
             cohorts_summary[f"tam:edhrec_bracket:{bracket}"] = _signal_rows(
                 payload, f"tam:edhrec_bracket:{bracket}", name, rows
             )
-    overall = _load(folder, "tam_card_signals.json")
-    if overall is not None:
+    if "tam_card_signals.json" in files:
+        overall = _load(files, "tam_card_signals.json")
         carried.add("tam:edhrec_overall")
         cohorts_summary["tam:edhrec_overall"] = _signal_rows(
             overall, "tam:edhrec_overall", "tam_card_signals.json", rows
         )
 
-    if any(folder.glob("tam_archidekt_decks_*.json")):
+    if any(name.startswith(_ARCHIDEKT + "_") for name in files):
         carried.update(
             f"tam:archidekt_bracket:{label}" for label in ("1", "2", "3", "4", "5", "none")
         )
-    archidekt, archidekt_counts = _archidekt_cohorts(folder, catalog)
+    archidekt, archidekt_counts = _archidekt_cohorts(files, catalog)
     archidekt_snapshot = archidekt_counts.get("snapshot")
     cohorts_summary.update(
         _deck_inclusion_rows(
@@ -963,7 +1054,11 @@ def import_tam_evidence_datasets(
         )
     )
 
-    curated_payload = _load(folder, "tam_curated_references.json")
+    curated_payload = (
+        _load(files, "tam_curated_references.json")
+        if "tam_curated_references.json" in files
+        else None
+    )
     curated_counts: dict[str, object] = {}
     if curated_payload is not None:
         carried.update(f"tam:curated_bracket:{label}" for label in ("1", "2", "3", "4", "5"))
@@ -983,10 +1078,10 @@ def import_tam_evidence_datasets(
             )
         )
 
-    if any(folder.glob("tam_guide_evidence_*.json")):
+    if any(name.startswith(_GUIDES + "_") for name in files):
         # A guide source that vanished from the dataset is replaced too.
         carried_prefixes.append("tam:guide:")
-    cohorts_summary.update(_guide_rows(folder, rows, catalog))
+        cohorts_summary.update(_guide_rows(files, rows, catalog))
     for cohort in sorted(carried):
         if cohort not in cohorts_summary and (
             cohort.startswith("tam:archidekt_bracket:")
@@ -1019,6 +1114,21 @@ def import_tam_evidence_datasets(
     if not carried and not carried_prefixes:
         raise ValueError(f"no TAM evidence datasets found in {folder}")
 
+    # register_source keys by digest prefix, not by title. A collision must not
+    # silently reuse a different file's attribution or revise a historical lock.
+    digests: dict[str, str] = {}
+    seen_ids: set[str] = set()
+    for row in rows:
+        day, key = row[7], row[8]
+        if key in digests:
+            continue
+        digest = _source_digest(files, key)
+        source_id = _check_source_identity(store, key, digest, day)
+        if source_id in seen_ids:
+            raise ValueError("conflicting evidence source identity")
+        seen_ids.add(source_id)
+        digests[key] = digest
+
     source_ids: dict[str, str] = {}
     present_cohorts = sorted({row[0] for row in rows} | set(cohorts_summary) | carried)
     with _bound_import(store, commander_name), store.connection as db:
@@ -1048,21 +1158,15 @@ def import_tam_evidence_datasets(
             condition,
         ) in rows:
             if key not in source_ids:
-                path = folder / key
-                if path.is_file():
-                    digest = sha256_file(path)
-                else:
-                    # Deck cohorts span several part files; bind the source
-                    # to the exact part-file bytes (name + content, sorted).
-                    combined = hashlib.sha256()
-                    for part in sorted(folder.glob(f"{key}_*.json")):
-                        combined.update(part.name.encode("utf-8"))
-                        combined.update(part.read_bytes())
-                    digest = combined.hexdigest()
+                # The cohort DELETEs above hold the main database's writer lock.
+                # A concurrent importer could have claimed the digest since
+                # preflight. Recheck before INSERT OR IGNORE can reuse it or
+                # fill a missing date; a mismatch rolls back the replacements.
+                _check_source_identity(store, key, digests[key], snapshot)
                 source_ids[key] = store.register_source(
                     data_class=DataClass.ORIGINAL_SOURCE,
                     title=key,
-                    sha256=digest,
+                    sha256=digests[key],
                     snapshot_date=snapshot,
                 )
             if oracle_id is None:
