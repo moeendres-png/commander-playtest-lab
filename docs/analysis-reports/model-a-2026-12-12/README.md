@@ -82,4 +82,6 @@ Test matrix T01–T38 implemented in `tests/unit/test_external_evidence.py`
 lineage dedup, context caps, descriptive-only cast data, min-n, pilot
 concentration, guide rules, price/ownership/simulation invariance, stale,
 order invariance, atomic import, idempotence, partial decklists), plus
-no-renormalization and guide-shrinkage tests.
+no-renormalization, guide-shrinkage and Fresh-Eye hardening tests
+(NaN/Inf counts and quality rejected, empty guide ids rejected,
+single Q context factor; 49 tests total).

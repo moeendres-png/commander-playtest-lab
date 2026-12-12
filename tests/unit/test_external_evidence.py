@@ -1,18 +1,25 @@
 """Deck Fit Score research prototype: test matrix T01-T38 (ChatGPT design)."""
+
 import hashlib
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[2] / "scripts" / "analysis"))
-from external_evidence import (  # noqa: E402
-    Signal, atomic_replace, combine, guide_raw, playgroup_raw, round5_half_up,
-    usage_raw, validate_context_rows, verify_sha256,
+from external_evidence import (
+    Signal,
+    atomic_replace,
+    combine,
+    guide_raw,
+    playgroup_raw,
+    round5_half_up,
+    usage_raw,
+    validate_context_rows,
+    verify_sha256,
 )
 
 
 def sig(fam, payload, fam_id=None, q=1.0, src="s", **kw):
-    kw.setdefault("evidence_kind",
-                  {"U": "inclusion", "P": "matched_winrate", "Q": "guide"}[fam])
+    kw.setdefault("evidence_kind", {"U": "inclusion", "P": "matched_winrate", "Q": "guide"}[fam])
     return Signal(fam, src, fam_id or fam, "lin-" + fam, q, payload, **kw)
 
 
@@ -27,20 +34,32 @@ def u_strong(src="edhrec", **kw):
 def p_strong(sign=1, src="pg", **kw):
     kw.setdefault("evidence_kind", "matched_winrate")
     kw.setdefault("pilot_concentration", 0.05)
-    return sig("P", dict(ci_low_pp=(30 if sign>0 else -40), ci_high_pp=(40 if sign>0 else -30),
-                         n_cast=100000, n_library=100000), src=src, **kw)
+    return sig(
+        "P",
+        dict(
+            ci_low_pp=(30 if sign > 0 else -40),
+            ci_high_pp=(40 if sign > 0 else -30),
+            n_cast=100000,
+            n_library=100000,
+        ),
+        src=src,
+        **kw,
+    )
 
 
 def test_t01_import_count():
-    rows = ([{"deck": "tam", "oracle_id": f"t{i}"} for i in range(1649)]
-            + [{"deck": "chulane", "oracle_id": f"c{i}"} for i in range(6329)])
+    rows = [{"deck": "tam", "oracle_id": f"t{i}"} for i in range(1649)] + [
+        {"deck": "chulane", "oracle_id": f"c{i}"} for i in range(6329)
+    ]
     assert validate_context_rows(rows, expected=7978)["rows"] == 7978
 
 
 def test_t02_identity_overlap():
-    rows = ([{"deck": "tam", "oracle_id": f"id{i}"} for i in range(1649)]
-            + [{"deck": "chulane", "oracle_id": f"id{i}"} for i in range(815)]
-            + [{"deck": "chulane", "oracle_id": f"x{i}"} for i in range(6329 - 815)])
+    rows = (
+        [{"deck": "tam", "oracle_id": f"id{i}"} for i in range(1649)]
+        + [{"deck": "chulane", "oracle_id": f"id{i}"} for i in range(815)]
+        + [{"deck": "chulane", "oracle_id": f"x{i}"} for i in range(6329 - 815)]
+    )
     r = validate_context_rows(rows)
     assert r["unique_ids"] == 7163 and r["overlap"] == 815
 
@@ -54,9 +73,9 @@ def test_t04_wave_report_parity():
     wave = [{"deck": "tam", "oracle_id": str(i), "H": 50} for i in range(7978)]
     report = [dict(r) for r in wave]
     assert validate_context_rows(wave, expected=7978)["rows"] == 7978
-    assert all(a == b for a, b in zip(wave, report))
+    assert all(a == b for a, b in zip(wave, report, strict=True))
     report[0]["H"] = 55
-    assert not all(a == b for a, b in zip(wave, report))
+    assert not all(a == b for a, b in zip(wave, report, strict=True))
 
 
 def test_t05_hash_mismatch_rejected():
@@ -121,16 +140,18 @@ def test_t15_no_cohort_pooling():
 
 def test_t16_aggregate_not_double_counted():
     a = u_strong(src="edhrec-b3")
-    b = sig("U", dict(n_with=700, n_decks=9094, p_role=0.2),
-            fam_id="U", src="edhrec-aggregate", q=0.5)
+    b = sig(
+        "U", dict(n_with=700, n_decks=9094, p_role=0.2), fam_id="U", src="edhrec-aggregate", q=0.5
+    )
     r = combine(50, [a, b])
     assert r["dropped_duplicate_sources"] == ["edhrec-aggregate"]
 
 
 def test_t17_same_lineage_once():
     a = u_strong(src="edhrec")
-    b = Signal("U", "archidekt", "other-family", "lin-U", 0.5,
-               dict(n_with=700, n_decks=769, p_role=0.2))
+    b = Signal(
+        "U", "archidekt", "other-family", "lin-U", 0.5, dict(n_with=700, n_decks=769, p_role=0.2)
+    )
     r = combine(50, [a, b])
     assert r["dropped_duplicate_sources"] == ["archidekt"]
     assert r["delta"] == 1.5  # U weight only, no renormalization
@@ -190,22 +211,23 @@ def test_t27_finite_function_not_excluded():
 
 def test_t28_price_invariance():
     a = combine(50, [u_strong()])
-    b = combine(50, [sig("U", dict(n_with=700, n_decks=769, p_role=0.2,
-                                   price_eur=9999), src="edhrec")])
+    b = combine(
+        50, [sig("U", dict(n_with=700, n_decks=769, p_role=0.2, price_eur=9999), src="edhrec")]
+    )
     assert a["delta"] == b["delta"]
 
 
 def test_t29_ownership_invariance():
     a = combine(50, [u_strong()])
-    b = combine(50, [sig("U", dict(n_with=700, n_decks=769, p_role=0.2,
-                                   owned=True), src="edhrec")])
+    b = combine(50, [sig("U", dict(n_with=700, n_decks=769, p_role=0.2, owned=True), src="edhrec")])
     assert a["G"] == b["G"]
 
 
 def test_t30_simulation_invariance():
     a = combine(50, [u_strong()])
-    b = combine(50, [sig("U", dict(n_with=700, n_decks=769, p_role=0.2,
-                                   sim_winrate=0.99), src="edhrec")])
+    b = combine(
+        50, [sig("U", dict(n_with=700, n_decks=769, p_role=0.2, sim_winrate=0.99), src="edhrec")]
+    )
     assert a["G"] == b["G"]
 
 
@@ -226,8 +248,7 @@ def test_t33_order_invariance():
 
 
 def test_t34_failed_import_keeps_state():
-    state, ok = atomic_replace("old", "bad",
-                               lambda c: (_ for _ in ()).throw(ValueError()))
+    state, ok = atomic_replace("old", "bad", lambda c: (_ for _ in ()).throw(ValueError()))
     assert state == "old" and not ok
 
 
@@ -265,9 +286,15 @@ def test_guide_shrinkage():
 
 def test_one_signal_per_family_cap():
     a = u_strong(src="a")
-    b = Signal("U", "b", "other", "other-lineage", 0.5,
-               dict(n_with=700, n_decks=769, p_role=0.2),
-               evidence_kind="inclusion")
+    b = Signal(
+        "U",
+        "b",
+        "other",
+        "other-lineage",
+        0.5,
+        dict(n_with=700, n_decks=769, p_role=0.2),
+        evidence_kind="inclusion",
+    )
     r = combine(50, [a, b])
     assert r["delta"] == 1.5 and r["dropped_duplicate_sources"] == ["b"]
 
@@ -281,8 +308,9 @@ def test_pilot_concentration_nan_negative_rejected():
 
 def test_evidence_kind_whitelist():
     for fam, payload, kind in [
-            ("U", dict(n_with=700, n_decks=769, p_role=0.2), "simulation"),
-            ("Q", dict(votes=votes(2)), "price")]:
+        ("U", dict(n_with=700, n_decks=769, p_role=0.2), "simulation"),
+        ("Q", dict(votes=votes(2)), "price"),
+    ]:
         r = combine(50, [sig(fam, payload, evidence_kind=kind)])
         assert r["delta"] == 0, kind
 
@@ -299,3 +327,33 @@ def test_guide_source_identity():
 def test_atomic_validate_false():
     state, ok = atomic_replace("old", "bad", lambda c: False)
     assert state == "old" and not ok
+
+
+def test_nan_playgroup_counts_rejected():
+    for bad in (float("nan"), float("inf"), -1, 200.5, True):
+        try:
+            playgroup_raw(30, 40, bad, 1000)
+            raise AssertionError(f"bad count accepted: {bad}")
+        except ValueError:
+            pass
+
+
+def test_nan_quality_rejected_order_safe():
+    try:
+        combine(50, [u_strong(q=float("nan"))])
+        raise AssertionError("nan quality accepted")
+    except ValueError:
+        pass
+
+
+def test_empty_guide_id_rejected():
+    try:
+        guide_raw({"": 1, " ": 1})
+        raise AssertionError("empty guide ids accepted")
+    except ValueError:
+        pass
+
+
+def test_q_single_context_factor():
+    r = combine(50, [sig("Q", dict(votes=votes(2)), context_factor=0.25)])
+    assert abs(r["delta"] - 0.5 * 0.5 * 0.25) < 1e-9
