@@ -389,6 +389,7 @@
   "tests/unit/test_studio_doctor.py": 0.1,
   "tests/unit/test_studio_doctor_bridge_smoke_1815.py": 11.4,
   "tests/unit/test_studio_draft_card.py": 2.5,
+  "tests/unit/test_studio_draft_stamp_2312.py": 6.0,
   "tests/unit/test_studio_edhrec_capture.py": 0.1,
   "tests/unit/test_studio_edhrec_proof_validation.py": 0.1,
   "tests/unit/test_studio_edhrec_snapshot_import.py": 0.1,
