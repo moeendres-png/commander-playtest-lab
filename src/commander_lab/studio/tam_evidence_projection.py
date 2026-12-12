@@ -80,7 +80,7 @@ _EDHREC_SOURCES = {
 }
 _ARCHIDEKT_SOURCE = _Source(
     "tam_archidekt_decks",
-    "76f802a28c12abec46c1eae861041f832bb41539fce6cc3bbdc10b83ef9e5af0",
+    "e90a4acdb7a7ab7c1280e9f1bbba9c308bc14924072858d496af373abceadd25",
     "2026-12-11",
 )
 _COHORT_SOURCES = {
