@@ -135,9 +135,12 @@ def parse_cost(mana_cost: str) -> Payment | None:
     if not rest:
         return None
     for symbol in _SYMBOL.findall(rest):
-        if symbol.isdigit():
-            generic += int(symbol)
-        elif symbol in COLORS:
+        if symbol.isascii() and symbol.isdigit():
+            digits = symbol.lstrip("0") or "0"
+            if len(digits) > len(str(MAX_GENERIC)):
+                return None
+            generic += int(digits)
+        elif len(symbol) == 1 and symbol in COLORS:
             pips[symbol] = pips.get(symbol, 0) + 1
         elif symbol == "C":
             pips["C"] = pips.get("C", 0) + 1

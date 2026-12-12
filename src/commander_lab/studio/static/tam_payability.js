@@ -23,14 +23,15 @@ const StudioTamPayability = (() => {
   const SEARCH_LIMIT = {};
 
   function parseCost(cost) {
-    const text = String(cost || "").trim();
+    if (typeof cost !== "string") return null;
+    const text = cost.trim();
     if (!text) return null;
     let generic = 0;
     const pips = {};
     for (const match of text.matchAll(/\{([^}]+)\}/g)) {
       const symbol = match[1];
       if (/^\d+$/.test(symbol)) generic += Number(symbol);
-      else if (COLORS.includes(symbol) || symbol === "C") pips[symbol] = (pips[symbol] || 0) + 1;
+      else if ((symbol.length === 1 && COLORS.includes(symbol)) || symbol === "C") pips[symbol] = (pips[symbol] || 0) + 1;
       else return null; // hybrid/X/Phyrexian: unmodelled, never cheaper
     }
     if (text.replace(/\{[^}]+\}/g, "").trim()) return null;
