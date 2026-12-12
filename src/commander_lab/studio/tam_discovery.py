@@ -94,6 +94,7 @@ _COMBINED_MELD_NAMES = frozenset(
         "Chittering Host",
         "Hanweir, the Writhing Township",
         "Mishra, Lost to Phyrexia",
+        "Ragnarok, Divine Deliverance",
         "Titania, Gaea Incarnate",
         "Urza, Planeswalker",
     }
