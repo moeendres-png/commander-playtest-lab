@@ -503,3 +503,172 @@ def test_postgame_projects_recorded_damage_sources(tmp_path: Path, tape_present:
         if tape_present
         else None
     )
+
+
+def _play_session_rows(studio_dir: Path) -> list[dict[str, object]]:
+    store = StudioStore.open(studio_dir)
+    try:
+        return [
+            dict(row)
+            for row in store.connection.execute(
+                "SELECT * FROM play_session ORDER BY game_id"
+            ).fetchall()
+        ]
+    finally:
+        store.close()
+
+
+def _write_finished_played(studio_dir: Path, game_id: str = "played-identity") -> None:
+    StudioStore.open(studio_dir).close()
+    _write_log(
+        studio_dir,
+        game_id,
+        header=_played_header(),
+        frames=_sample_played_frames(),
+        result={"status": "finished", "winner_seats": [0], "ended_at": "2026-11-27T18:05:30Z"},
+    )
+
+
+def test_postgame_foreign_seat_get_never_overwrites_human_session(tmp_path: Path) -> None:
+    """AUD-P01 (#1662): viewing an AI seat must not replace the human session row."""
+    studio_dir = tmp_path / "studio"
+    _write_finished_played(studio_dir)
+
+    with TestClient(create_app(studio_dir)) as client:
+        # Legitimate save path: the default (human-seat) view records the session.
+        human = client.get("/api/games/played-identity/postgame")
+        assert human.status_code == 200
+        assert human.json()["deck_id"] == "chulane"
+        assert human.json()["outcome"] == "won"
+        before = _play_session_rows(studio_dir)
+        assert len(before) == 1
+        assert before[0]["deck_id"] == "chulane"
+        assert before[0]["outcome"] == "won"
+        assert before[0]["human_seat"] == 0
+        assert before[0]["human_clicks"] == 3
+
+        # A -> B -> A: the foreign-seat view is read-only for play_session, and
+        # returning to the human seat leaves the stored row byte-identical.
+        foreign = client.get("/api/games/played-identity/postgame", params={"seat": 1})
+        assert foreign.status_code == 200
+        foreign_data = foreign.json()
+        assert foreign_data["focus_seat"] == 1
+        assert foreign_data["human_seat"] == 0
+        assert foreign_data["deck_id"] == "precon-opp"
+        assert foreign_data["outcome"] == "lost"
+        assert _play_session_rows(studio_dir) == before
+
+        assert (
+            client.get("/api/games/played-identity/postgame", params={"seat": 0}).status_code == 200
+        )
+        assert _play_session_rows(studio_dir) == before
+        assert client.get("/api/games/played-identity/postgame").status_code == 200
+        assert _play_session_rows(studio_dir) == before
+
+
+def test_postgame_foreign_seat_first_get_writes_nothing_then_human_view_saves(
+    tmp_path: Path,
+) -> None:
+    studio_dir = tmp_path / "studio"
+    _write_finished_played(studio_dir)
+
+    with TestClient(create_app(studio_dir)) as client:
+        foreign = client.get("/api/games/played-identity/postgame", params={"seat": 1})
+        assert foreign.status_code == 200
+        assert _play_session_rows(studio_dir) == []
+
+        human = client.get("/api/games/played-identity/postgame", params={"seat": 0})
+        assert human.status_code == 200
+        rows = _play_session_rows(studio_dir)
+        assert len(rows) == 1
+        assert rows[0]["deck_id"] == "chulane"
+        assert rows[0]["outcome"] == "won"
+        assert rows[0]["human_clicks"] == 3
+
+
+def test_postgame_unknown_game_and_seat_error_paths_write_nothing(tmp_path: Path) -> None:
+    studio_dir = tmp_path / "studio"
+    _write_finished_played(studio_dir)
+
+    with TestClient(create_app(studio_dir)) as client:
+        assert client.get("/api/games/no-such-game/postgame").status_code == 404
+        assert client.get("/api/games/no-such-game/postgame", params={"seat": 1}).status_code == 404
+        # Seat 7 is inside the query range but not at this two-seat table.
+        assert (
+            client.get("/api/games/played-identity/postgame", params={"seat": 7}).status_code == 404
+        )
+        assert (
+            client.get("/api/games/played-identity/postgame", params={"seat": 8}).status_code == 422
+        )
+        assert (
+            client.get("/api/games/played-identity/postgame", params={"seat": -1}).status_code
+            == 422
+        )
+    assert _play_session_rows(studio_dir) == []
+
+
+def test_record_play_session_refuses_foreign_focus_seat(tmp_path: Path) -> None:
+    studio_dir = tmp_path / "studio"
+    store = StudioStore.open(studio_dir)
+    try:
+        foreign_summary: dict[str, object] = {
+            "game_id": "g-foreign",
+            "deck_id": "precon-opp",
+            "human_seat": 0,
+            "focus_seat": 1,
+            "outcome": "lost",
+            "human_clicks": 1,
+            "data_class": "PLAYED_GAME",
+        }
+        with pytest.raises(ValueError, match="focus_seat"):
+            postgame.record_play_session(store, foreign_summary)
+        assert store.count("play_session") == 0
+
+        human_summary = {
+            **foreign_summary,
+            "deck_id": "chulane",
+            "focus_seat": 0,
+            "outcome": "won",
+            "human_clicks": 3,
+        }
+        recorded = postgame.record_play_session(store, human_summary)
+        assert recorded["deck_id"] == "chulane"
+        assert recorded["outcome"] == "won"
+
+        # A later foreign-focus summary cannot replace the stored human row.
+        with pytest.raises(ValueError, match="focus_seat"):
+            postgame.record_play_session(store, foreign_summary)
+        rows = _play_session_rows(studio_dir)
+        assert len(rows) == 1
+        assert rows[0]["deck_id"] == "chulane"
+        assert rows[0]["outcome"] == "won"
+        assert rows[0]["human_clicks"] == 3
+    finally:
+        store.close()
+
+
+def test_postgame_simulated_foreign_seat_get_does_not_flip_session(tmp_path: Path) -> None:
+    studio_dir = tmp_path / "studio"
+    StudioStore.open(studio_dir).close()
+    _write_log(
+        studio_dir,
+        "sim-identity",
+        header=_played_header(human_seats=[]),
+        frames=_sample_played_frames(),
+        result={"status": "finished", "winner_seats": [0], "ended_at": "2026-11-27T18:01:00Z"},
+    )
+
+    with TestClient(create_app(studio_dir)) as client:
+        foreign = client.get("/api/games/sim-identity/postgame", params={"seat": 1})
+        assert foreign.status_code == 200
+        assert foreign.json()["human_seat"] is None
+        assert _play_session_rows(studio_dir) == []
+
+        assert client.get("/api/games/sim-identity/postgame").status_code == 200
+        before = _play_session_rows(studio_dir)
+        assert len(before) == 1
+        assert before[0]["deck_id"] == "chulane"
+        assert before[0]["human_seat"] is None
+
+        assert client.get("/api/games/sim-identity/postgame", params={"seat": 1}).status_code == 200
+        assert _play_session_rows(studio_dir) == before
