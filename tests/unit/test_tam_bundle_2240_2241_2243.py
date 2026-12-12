@@ -10,9 +10,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from commander_lab.studio import StudioStore
+from commander_lab.studio import tam_evidence_projection as projection
+from commander_lab.studio.tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME
 from commander_lab.studio.web import create_app
 from tests.unit.test_studio_tam_discovery import _card
 from tests.unit.test_studio_tam_finder_evidence import DFC, LOOKALIKE, MAIN, TAM, _facts
+from tests.unit.test_tam_evidence_order_2254 import FOILTILT, seed_order_source
 
 VIEW = {**MAIN, "draft_stamp": ""}
 HEADERS = {"X-Studio": "1"}
@@ -366,3 +369,84 @@ def test_attributed_guide_preference_reaches_real_scoped_read_only_route(bundle)
     assert _get(client, DISCOVERY, oracle_id=pick, sort="guide_first").status_code == 422
     assert _get(client, DISCOVERY, branch="wrong", sort="guide_first").status_code == 403
     assert path.read_bytes() == before
+
+
+def test_evidence_first_listing_and_attributed_detail_via_http(bundle):
+    folder, path, land, _support, _unknown, _wrong = bundle
+    cohort = "tam:guide:foiltilt"
+    spec = projection._GUIDE_PACKS[2]
+    day = spec.day
+    with closing(StudioStore.open(folder)) as store, store.connection as db:
+        source_id = seed_order_source(db, spec)
+        db.execute(
+            "INSERT INTO commander_binding VALUES ('observation_cohort', ?, ?, 'synthetic')",
+            (cohort, TAM_COMMANDER_NAME),
+        )
+        db.execute(
+            "INSERT INTO observation(card_name, metric, cohort, data_class, url, snapshot, "
+            "source_id, oracle_id) "
+            "VALUES ('Command Tower', 'guide_recommended_cut', ?, ?, 'https://[', ?, ?, ?)",
+            (cohort, OBSERVED_THEME_DATA_CLASS, day, source_id, land),
+        )
+        db.execute(
+            "INSERT INTO observation(card_name, metric, cohort, data_class, url, snapshot, "
+            "source_id, oracle_id, role, condition) "
+            "VALUES ('Command Tower', 'guide_recommendation', ?, ?, ?, ?, ?, ?, 'fixing', ?)",
+            (
+                cohort,
+                OBSERVED_THEME_DATA_CLASS,
+                FOILTILT,
+                day,
+                source_id,
+                land,
+                "If five colours are needed",
+            ),
+        )
+    before = path.read_bytes()
+    client = TestClient(create_app(folder))
+    listing = _get(client, DISCOVERY, group="lands", sort="evidence_first")
+    assert listing.status_code == 200 and listing.json()["evidence_order"] == "evidence_first"
+    row = next(item for item in listing.json()["rows"] if item["oracle_id"] == land)
+    assert row["evidence"]["guide_recommended"]
+    detail = _get(client, DISCOVERY, oracle_id=land)
+    assert detail.status_code == 200 and detail.json()["oracle_id"] == land
+    view = detail.json()["evidence"]
+    assert view == row["evidence"]
+    (guide,) = view["guides"]
+    assert guide["condition"] == "If five colours are needed" and guide["retrieved_at"] == day
+    assert guide["snapshot_ref"] and guide["source"] == "foiltilt"
+    assert "key" not in view and "guide_component" not in view and source_id not in repr(view)
+    assert path.read_bytes() == before
+
+
+def test_frozen_public_b4_import_reaches_real_scoped_read_only_route(bundle, tmp_path):
+    import json
+    from pathlib import Path
+
+    from commander_lab.studio.tam_evidence_import import import_tam_evidence_datasets
+
+    folder, path, land, *_ = bundle
+    spec = projection._EDHREC_SOURCES[4]
+    fixture = (
+        Path(__file__).resolve().parents[2] / "data/research/tam_evidence_20261211" / spec.title
+    )
+    raw = fixture.read_bytes()
+    source_dir = tmp_path / "public-evidence"
+    source_dir.mkdir()
+    (source_dir / spec.title).write_bytes(raw)
+    (tower,) = [row for row in json.loads(raw)["rows"] if row["card"] == "Command Tower"]
+    with closing(StudioStore.open(folder)) as store:
+        import_tam_evidence_datasets(store, source_dir)
+    before = path.read_bytes()
+    client = TestClient(create_app(folder))
+    listing = _get(client, DISCOVERY, group="lands", sort="evidence_first")
+    assert listing.status_code == 200 and listing.json()["evidence_order"] == "evidence_first"
+    row = next(item for item in listing.json()["rows"] if item["oracle_id"] == land)
+    detail = _get(client, DISCOVERY, oracle_id=land)
+    assert detail.status_code == 200 and detail.json()["evidence"] == row["evidence"]
+    view = row["evidence"]
+    assert view["winning_bracket"] == 4 and view["winning_source"] == "edhrec"
+    (b4,) = view["cohorts"]
+    assert (b4["n"], b4["total"]) == (tower["num_decks"], tower["potential_decks"])
+    assert b4["snapshot_date"] == spec.day and b4["snapshot_ref"]
+    assert spec.digest not in repr(view) and path.read_bytes() == before

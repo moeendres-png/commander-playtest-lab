@@ -52,6 +52,7 @@ class CohortRow:
     snapshot_date: str | None = None
     classification: str = ""
     source_ref: str | None = None
+    nominal_rows: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +64,9 @@ class GuideRelation:
     kind: GuideKind
     bracket_reported: str | None = None
     role: str | None = None
+    condition: str | None = None
+    retrieved_at: str | None = None
+    source_ref: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

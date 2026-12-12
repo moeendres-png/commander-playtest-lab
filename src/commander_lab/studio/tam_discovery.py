@@ -245,6 +245,7 @@ class Listing(TypedDict):
 
 
 class Detail(CardSummary):
+    evidence: EvidenceView | None
     oracle_text: str
     ownership: Ownership
     inclusion: list[evidence.Inclusion]
@@ -902,6 +903,7 @@ def _evidence_view(ordering: evidence_order.Ordering, available: bool) -> Eviden
                     "snapshot_date": row.snapshot_date,
                     "snapshot_ref": row.source_ref,
                     "classification": row.classification,
+                    "nominal_rows": row.nominal_rows,
                 }
             )
     return {
@@ -918,6 +920,9 @@ def _evidence_view(ordering: evidence_order.Ordering, available: bool) -> Eviden
                 "kind": relation.kind,
                 "bracket_reported": relation.bracket_reported,
                 "role": relation.role,
+                "condition": relation.condition,
+                "retrieved_at": relation.retrieved_at,
+                "snapshot_ref": relation.source_ref,
             }
             for relation in ordering.guide_relations
         ],
@@ -1149,9 +1154,11 @@ def query_local(
     card, printed = basis
     lists, lists_limited = evidence._decklists(db, oracle_id, tam_id)
     views, views_limited = evidence._observations(db, oracle_id)
+    ordering, available = projection.ordering_for(db, {oracle_id: card["name"]})
     return {
         **card,
         "oracle_text": printed,
+        "evidence": _evidence_view(ordering[oracle_id], available) if available else None,
         "ownership": evidence._ownership(db, oracle_id),
         "inclusion": lists + views,
         "limited": lists_limited or views_limited,

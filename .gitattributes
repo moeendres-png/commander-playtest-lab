@@ -33,3 +33,20 @@ data/research/chulane_rubric_v2_20261118/second_run_full_20261122/rater/*.jsonl 
 *.cmd text eol=crlf
 # Shell scripts keep LF on a Windows checkout so WSL can run them from /mnt/c.
 *.sh text eol=lf
+
+# Frozen public TAM importer snapshots are identified by their exact bytes.
+data/research/tam_evidence_20261211/tam_archidekt_decks_1.json -text
+data/research/tam_evidence_20261211/tam_archidekt_decks_10.json -text
+data/research/tam_evidence_20261211/tam_archidekt_decks_2.json -text
+data/research/tam_evidence_20261211/tam_archidekt_decks_3.json -text
+data/research/tam_evidence_20261211/tam_archidekt_decks_4.json -text
+data/research/tam_evidence_20261211/tam_archidekt_decks_5.json -text
+data/research/tam_evidence_20261211/tam_archidekt_decks_6.json -text
+data/research/tam_evidence_20261211/tam_archidekt_decks_7.json -text
+data/research/tam_evidence_20261211/tam_archidekt_decks_8.json -text
+data/research/tam_evidence_20261211/tam_archidekt_decks_9.json -text
+data/research/tam_evidence_20261211/tam_bracket_signals_b3.json -text
+data/research/tam_evidence_20261211/tam_bracket_signals_b4.json -text
+data/research/tam_evidence_20261211/tam_bracket_signals_b5.json -text
+data/research/tam_evidence_20261211/tam_guide_evidence_1.json -text
+data/research/tam_evidence_20261211/tam_guide_evidence_2.json -text

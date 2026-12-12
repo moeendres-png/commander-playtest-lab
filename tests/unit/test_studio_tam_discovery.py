@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
+import shutil
 import sqlite3
+import subprocess
 from functools import partial
+from pathlib import Path
 
 import pytest
 
 from commander_lab.studio import tam_discovery as discovery
+from commander_lab.studio import tam_evidence_projection as projection
 from commander_lab.studio import tam_finder_evidence as evidence
 from commander_lab.studio.store import _SCHEMA
 from commander_lab.studio.tam_guides import load_notes
 from commander_lab.studio.tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME
 from commander_lab.studio.tam_shortlist_store import discovery_authority
+from tests.unit.test_tam_evidence_order_2254 import FOILTILT, seed_order_source
 
 DATE = "2026-11-29"
 SOURCE = "src:1111111111111111"
@@ -633,6 +638,8 @@ def test_evidence_first_order_is_global_before_pagination(db, monkeypatch):
     for n in range(10, 30):
         _card(db, n, f"Alphabetical card {n}", "Planeswalker", "+1: Draw a card.")
     cohort = "tam:edhrec_bracket:4"
+    spec = projection._EDHREC_SOURCES[4]
+    source_id = seed_order_source(db, spec)
     db.execute(
         "INSERT INTO commander_binding VALUES ('observation_cohort', ?, ?, 'synthetic')",
         (cohort, TAM_COMMANDER_NAME),
@@ -645,7 +652,7 @@ def test_evidence_first_order_is_global_before_pagination(db, monkeypatch):
             "INSERT INTO observation(card_name, metric, cohort, numerator, denominator, "
             "data_class, snapshot, source_id, oracle_id) "
             "VALUES (?, 'inclusion_pct', ?, ?, 209, ?, ?, ?, ?)",
-            (name, cohort, numerator, OBSERVED_THEME_DATA_CLASS, DATE, SOURCE, oid),
+            (name, cohort, numerator, OBSERVED_THEME_DATA_CLASS, spec.day, source_id, oid),
         )
     before = db.total_changes
     default = _query(db, SCOPE)
@@ -673,6 +680,62 @@ def test_evidence_first_order_is_global_before_pagination(db, monkeypatch):
     limited = _query(db, SCOPE, sort="evidence_first")
     assert limited["limited"] is True
     assert len(limited["rows"]) == 3
+
+
+def test_discovery_detail_retains_guide_conditions_and_source_stamp(db):
+    oid = _card(db, 2, "Contextual pick", "Enchantment", "Proliferate.")
+    cohort = "tam:guide:foiltilt"
+    spec = projection._GUIDE_PACKS[2]
+    source_id = seed_order_source(db, spec)
+    db.execute(
+        "INSERT INTO commander_binding VALUES ('observation_cohort', ?, ?, 'synthetic')",
+        (cohort, TAM_COMMANDER_NAME),
+    )
+    db.executemany(
+        "INSERT INTO observation(card_name, metric, cohort, data_class, url, snapshot, "
+        "source_id, oracle_id, bracket_reported, role, condition) "
+        "VALUES ('Contextual pick', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+            (
+                "guide_recommendation",
+                cohort,
+                OBSERVED_THEME_DATA_CLASS,
+                "https://DECKS.FOILTILT.COM:443/treaty-violation/",
+                spec.day,
+                source_id,
+                oid,
+                "4",
+                "protection",
+                None,
+            ),
+            (
+                "guide_recommended_cut",
+                cohort,
+                OBSERVED_THEME_DATA_CLASS,
+                FOILTILT,
+                spec.day,
+                source_id,
+                oid,
+                None,
+                "cut",
+                "B2-floor experiment",
+            ),
+        ],
+    )
+    before = db.total_changes
+    obj = _query(db, SCOPE, oracle_id=oid)
+    rendered = obj["evidence"]
+    assert rendered["available"] and rendered["guide_conflict"]
+    assert not rendered["guide_recommended"]
+    rows = {row["kind"]: row for row in rendered["guides"]}
+    assert set(rows) == {"recommended", "recommended_cut"}
+    assert rows["recommended"]["bracket_reported"] == "4"
+    assert rows["recommended"]["url"] == rows["recommended_cut"]["url"] == FOILTILT
+    assert rows["recommended_cut"]["condition"] == "B2-floor experiment"
+    assert rows["recommended_cut"]["retrieved_at"] == spec.day
+    assert rows["recommended_cut"]["snapshot_ref"] == evidence._snapshot_ref(source_id, spec.digest)
+    assert "PRIVATE TITLE" not in repr(rows) and spec.digest not in repr(rows)
+    assert db.total_changes == before
 
 
 def test_guide_preference_never_infers_brackets_or_promotes_a_listing(db):
@@ -941,3 +1004,45 @@ def test_non_land_mana_rock_fixing_is_proven_not_unknown(db):
         "colors": ["W", "U", "B", "R", "G"],
     }
     assert detail["decision"]["tam_activation"]["status"] == "proven"
+
+
+@pytest.mark.parametrize("locale", ("en", "de"))
+def test_detail_ordering_copy_depends_on_actual_delivered_evidence(locale):
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    static = (
+        Path(__file__).resolve().parents[2] / "src/commander_lab/studio/static/tam_discovery.js"
+    )
+    source = static.read_text(encoding="utf-8")
+    assert 'answer.evidence_order === "evidence_first" ? item.evidence : null' in source
+    assert "loadDetail(item.oracle_id, event.currentTarget, listedEvidence)" in source
+    assert "evidenceSources(h, item, listedEvidence)" in source
+    start, stop = source.index("  function evidenceSources("), source.index("  function mount(")
+    script = r"""
+const assert = require("node:assert/strict");
+const locale = process.argv[1];
+const copy = (en, de) => locale === "de" ? de : en;
+const h = (tag, attrs, ...parts) => parts.filter(Boolean).join(" ");
+const B3 = {source:"edhrec", bracket:3, selected:true, reason:"eligible", n:40, total:100, snapshot_ref:"A"};
+const B4 = {...B3, bracket:4, n:50, snapshot_ref:"B"};
+const view = {available:true, winning_source:"edhrec", winning_bracket:4, guide_recommended:true,
+  cohorts:[B3,B4], guides:[]};
+const item = {evidence:view};
+const actuallyUsed = copy("Used for ordering", "Für Sortierung verwendet");
+const topBracket = copy("Top qualifying bracket for Evidence first", "Stärkster zulässiger Bracket-Beleg für Evidenz zuerst");
+const otherBracket = copy("Eligible, not used", "Zulässig, nicht verwendet");
+const usedGuide = copy("Guide credit applied once.", "Guide-Bonus einmal berücksichtigt.");
+const availableGuide = copy("Guide credit counts once in Evidence first.", "Bei Evidenz zuerst zählt der Guide-Bonus einmal.");
+const ordinary = evidenceSources(h, item, null);
+assert.ok(!ordinary.includes(actuallyUsed) && !ordinary.includes(usedGuide));
+assert.ok(ordinary.includes(topBracket) && ordinary.includes(availableGuide));
+const ordered = evidenceSources(h, item, view);
+assert.ok(ordered.includes(actuallyUsed) && ordered.includes(usedGuide));
+assert.ok(ordered.includes(otherBracket) && !ordered.includes(topBracket));
+assert.equal(ordered.split(actuallyUsed).length, 2);
+const stale = evidenceSources(h, item, {...view, cohorts:[B3, {...B4,n:41}], guide_recommended:false});
+assert.ok(!stale.includes(actuallyUsed) && !stale.includes(usedGuide));
+assert.ok(stale.includes(topBracket) && stale.includes(availableGuide));
+"""
+    subprocess.run([node, "-e", source[start:stop] + script, locale], check=True, timeout=15)
