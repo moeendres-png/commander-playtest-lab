@@ -223,7 +223,7 @@ const StudioRatingImport = (() => {
       compareOut.textContent = c.delta === null
         ? copy(`${c.a.name} vs ${c.b.name}: unknown, no forced superiority.`, `${c.a.name} vs ${c.b.name}: unbekannt, keine erzwungene Überlegenheit.`)
         : copy(`${c.a.name} vs ${c.b.name}: delta ${c.delta}, verdict ${c.verdict} (noise gate ${NOISE_GATE}).`,
-               `${c.a.name} vs ${c.b.name}: Differenz ${c.delta}, Urteil ${c.verdict} (Rauschgate ${NOISE_GATE}).`);
+               `${c.a.name} vs ${c.b.name}: Differenz ${c.delta}, Ergebnis ${c.verdict} (Rauschgate ${NOISE_GATE}).`);
     }
     let loadTicket = 0;
     async function load() {
