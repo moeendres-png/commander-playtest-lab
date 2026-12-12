@@ -1,0 +1,1307 @@
+{
+ "deck": "tam",
+ "instructions": "RATER_PILOT.md",
+ "packet_id": "tam-pairs-03",
+ "pairs": [
+  {
+   "card_a": {
+    "cmc": 0.0,
+    "color_identity": [],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Inkmoth Nexus",
+      "oracle_text": "{T}: Add {C}.\n{1}: This land becomes a 1/1 Phyrexian Blinkmoth artifact creature with flying and infect until end of turn. It's still a land. (It deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+      "power": null,
+      "toughness": null,
+      "type_line": "Land"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "",
+    "name": "Inkmoth Nexus",
+    "oracle_digest": "1d23c8f2127c00044edd2e9f6adfb263d285c866efa701d63974868f7c0daf50",
+    "oracle_id": "675281ff-b81f-4e5e-9f85-9f8cd202b50b",
+    "type_line": "Land"
+   },
+   "card_b": {
+    "cmc": 0.0,
+    "color_identity": [
+     "W"
+    ],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Thriving Heath",
+      "oracle_text": "This land enters tapped. As it enters, choose a color other than white.\n{T}: Add {W} or one mana of the chosen color.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Land"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "",
+    "name": "Thriving Heath",
+    "oracle_digest": "73403eb7c88ad755c0fed146a26e1896e7d4133067d2e03a26e7fe5a106e5355",
+    "oracle_id": "d1946630-e224-40db-8f0d-388b09622288",
+    "type_line": "Land"
+   },
+   "pair_id": "tam-pair-041"
+  },
+  {
+   "card_a": {
+    "cmc": 4.0,
+    "color_identity": [
+     "G"
+    ],
+    "colors": [
+     "G"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "loyalty": "4",
+      "mana_cost": "{1}{G}{G}{G}",
+      "name": "Vivien, Arkbow Ranger",
+      "oracle_text": "+1: Distribute two +1/+1 counters among up to two target creatures. They gain trample until end of turn.\n−3: Target creature you control deals damage equal to its power to target creature or planeswalker.\n−5: You may reveal a creature card you own from outside the game and put it into your hand.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Legendary Planeswalker — Vivien"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{G}{G}{G}",
+    "name": "Vivien, Arkbow Ranger",
+    "oracle_digest": "38254e619a738fa284749c39c6ef1eee1a9842d4df758c1acb358392042fdf84",
+    "oracle_id": "3e83dec6-e1a0-4137-aaab-308dfd3122e1",
+    "type_line": "Legendary Planeswalker — Vivien"
+   },
+   "card_b": {
+    "cmc": 3.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": "3",
+      "mana_cost": "{1}{U}{U}",
+      "name": "Jace, Cunning Castaway",
+      "oracle_text": "+1: Whenever one or more creatures you control deal combat damage to a player this turn, draw a card, then discard a card.\n−2: Create a 2/2 blue Illusion creature token with \"When this token becomes the target of a spell, sacrifice it.\"\n−5: Create two tokens that are copies of Jace, except they're not legendary.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Legendary Planeswalker — Jace"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{U}{U}",
+    "name": "Jace, Cunning Castaway",
+    "oracle_digest": "68125e36d9f18d3e04c2a02ff7eaafcb70f4372795199a5a0029e01444eff24c",
+    "oracle_id": "d2341a16-ffde-42fa-9746-0d8888e812d4",
+    "type_line": "Legendary Planeswalker — Jace"
+   },
+   "pair_id": "tam-pair-042"
+  },
+  {
+   "card_a": {
+    "cmc": 0.0,
+    "color_identity": [
+     "B",
+     "U"
+    ],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Fetid Pools",
+      "oracle_text": "({T}: Add {U} or {B}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+      "power": null,
+      "toughness": null,
+      "type_line": "Land — Island Swamp"
+     }
+    ],
+    "keywords": [
+     "Cycling"
+    ],
+    "layout": "normal",
+    "mana_cost": "",
+    "name": "Fetid Pools",
+    "oracle_digest": "6881983a3ee0fabb06f76179a4a7c96f51e79ad480ce62739004dc6b48e74b28",
+    "oracle_id": "32b03b48-06da-4a74-a7ac-e5ae39a4f428",
+    "type_line": "Land — Island Swamp"
+   },
+   "card_b": {
+    "cmc": 0.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Halimar Depths",
+      "oracle_text": "This land enters tapped.\nWhen this land enters, look at the top three cards of your library, then put them back in any order.\n{T}: Add {U}.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Land"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "",
+    "name": "Halimar Depths",
+    "oracle_digest": "2132130c6142cf7c22846c1f09495bb003cf6481b8709de48687f4356371b491",
+    "oracle_id": "42d121a2-5266-483a-ab16-e0a8073cd6a3",
+    "type_line": "Land"
+   },
+   "pair_id": "tam-pair-043"
+  },
+  {
+   "card_a": {
+    "cmc": 3.0,
+    "color_identity": [
+     "G"
+    ],
+    "colors": [
+     "G"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "loyalty": "3",
+      "mana_cost": "{1}{G}{G}",
+      "name": "Nissa, Voice of Zendikar",
+      "oracle_text": "+1: Create a 0/1 green Plant creature token.\n−2: Put a +1/+1 counter on each creature you control.\n−7: You gain X life and draw X cards, where X is the number of lands you control.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Legendary Planeswalker — Nissa"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{G}{G}",
+    "name": "Nissa, Voice of Zendikar",
+    "oracle_digest": "3635e354c522aafe88f6562d14757ff9b24ba4d8a8e3e3b8974aea2464635ae9",
+    "oracle_id": "b0f36bf7-bdde-4576-9eca-ec02d41326ab",
+    "type_line": "Legendary Planeswalker — Nissa"
+   },
+   "card_b": {
+    "cmc": 2.0,
+    "color_identity": [
+     "B",
+     "R"
+    ],
+    "colors": null,
+    "faces": [
+     {
+      "colors": [
+       "B"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{B}",
+      "name": "Valki, God of Lies",
+      "oracle_text": "When Valki enters, each opponent reveals their hand. For each opponent, exile a creature card they revealed this way until Valki leaves the battlefield.\n{X}: Choose a creature card exiled with Valki with mana value X. Valki becomes a copy of that card.",
+      "power": "2",
+      "toughness": "1",
+      "type_line": "Legendary Creature — God"
+     },
+     {
+      "colors": [
+       "B",
+       "R"
+      ],
+      "loyalty": "5",
+      "mana_cost": "{5}{B}{R}",
+      "name": "Tibalt, Cosmic Impostor",
+      "oracle_text": "As Tibalt enters, you get an emblem with \"You may play cards exiled with Tibalt, Cosmic Impostor, and you may spend mana as though it were mana of any color to cast those spells.\"\n+2: Exile the top card of each player's library.\n−3: Exile target artifact or creature.\n−8: Exile all graveyards. Add {R}{R}{R}.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Legendary Planeswalker — Tibalt"
+     }
+    ],
+    "keywords": [],
+    "layout": "modal_dfc",
+    "mana_cost": null,
+    "name": "Valki, God of Lies // Tibalt, Cosmic Impostor",
+    "oracle_digest": "623cdd2da73531cf7282953525558927cc7320ab06ab8a8fe91c79cb39e5ac6c",
+    "oracle_id": "907ae517-22d5-4ac7-bc3a-3f4d5eaeeb57",
+    "type_line": "Legendary Creature — God // Legendary Planeswalker — Tibalt"
+   },
+   "pair_id": "tam-pair-044"
+  },
+  {
+   "card_a": {
+    "cmc": 2.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{U}",
+      "name": "Theorist's Proxy",
+      "oracle_text": "Flash\nWhen this creature enters, empower Jace 3. (Put three loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with \"[−1]: Surveil 1\" and \"[−3]: Draw a card.\")\n{U}, Sacrifice this creature: The next spell you cast this turn can't be countered.",
+      "power": "0",
+      "toughness": "3",
+      "type_line": "Creature — Illusion"
+     }
+    ],
+    "keywords": [
+     "Surveil",
+     "Empower Jace",
+     "Flash"
+    ],
+    "layout": "normal",
+    "mana_cost": "{1}{U}",
+    "name": "Theorist's Proxy",
+    "oracle_digest": "c8fc5e294f9c9b40bfc4974c0c59253ecb032dc0887db9684031c9f1c5e86f57",
+    "oracle_id": "0089acfe-da66-4dd7-b1e5-4d7407f58257",
+    "type_line": "Creature — Illusion"
+   },
+   "card_b": {
+    "cmc": 5.0,
+    "color_identity": [
+     "R"
+    ],
+    "colors": [
+     "R"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "R"
+      ],
+      "loyalty": "5",
+      "mana_cost": "{3}{R}{R}",
+      "name": "Lukka, Coppercoat Outcast",
+      "oracle_text": "+1: Exile the top three cards of your library. Creature cards exiled this way gain \"You may cast this card from exile as long as you control a Lukka planeswalker.\"\n−2: Exile target creature you control, then reveal cards from the top of your library until you reveal a creature card with greater mana value. Put that card onto the battlefield and the rest on the bottom of your library in a random order.\n−7: Each creature you control deals damage equal to its power to each opponent.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Legendary Planeswalker — Lukka"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{3}{R}{R}",
+    "name": "Lukka, Coppercoat Outcast",
+    "oracle_digest": "39445e1649520faa26e5017d1167d3e90999f104fb2d7dde889afa83f69777d6",
+    "oracle_id": "1ca97394-4e8c-4698-bea1-554f9b10927b",
+    "type_line": "Legendary Planeswalker — Lukka"
+   },
+   "pair_id": "tam-pair-045"
+  },
+  {
+   "card_a": {
+    "cmc": 3.0,
+    "color_identity": [
+     "G",
+     "U",
+     "W"
+    ],
+    "colors": [
+     "G",
+     "U",
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G",
+       "U",
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{G}{W}{U}",
+      "name": "Brokers Ascendancy",
+      "oracle_text": "At the beginning of your end step, put a +1/+1 counter on each creature you control and a loyalty counter on each planeswalker you control.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Enchantment"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{G}{W}{U}",
+    "name": "Brokers Ascendancy",
+    "oracle_digest": "db663d9a3ff9938cf0520ef7bc8386ce8a6bf30d758d709cd80bb7db5c805b2e",
+    "oracle_id": "809edfed-89a9-4327-b7db-1bcec63f3e66",
+    "type_line": "Enchantment"
+   },
+   "card_b": {
+    "cmc": 5.0,
+    "color_identity": [
+     "G"
+    ],
+    "colors": [
+     "G"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "loyalty": null,
+      "mana_cost": "{4}{G}",
+      "name": "Contaminant Grafter",
+      "oracle_text": "Trample, toxic 1\nWhenever one or more creatures you control deal combat damage to one or more players, proliferate.\nCorrupted — At the beginning of your end step, if an opponent has three or more poison counters, draw a card, then you may put a land card from your hand onto the battlefield.",
+      "power": "5",
+      "toughness": "5",
+      "type_line": "Creature — Phyrexian Druid"
+     }
+    ],
+    "keywords": [
+     "Toxic",
+     "Trample",
+     "Corrupted",
+     "Proliferate"
+    ],
+    "layout": "normal",
+    "mana_cost": "{4}{G}",
+    "name": "Contaminant Grafter",
+    "oracle_digest": "8a7fd41880aed5a9f7c7cbc9b591868c71771a0800e597c429259747427b79c7",
+    "oracle_id": "ba922414-878f-4261-9bce-500c5c9e9506",
+    "type_line": "Creature — Phyrexian Druid"
+   },
+   "pair_id": "tam-pair-046"
+  },
+  {
+   "card_a": {
+    "cmc": 4.0,
+    "color_identity": [
+     "W"
+    ],
+    "colors": [
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{W}{W}{W}",
+      "name": "Archangel of Tithes",
+      "oracle_text": "Flying\nAs long as this creature is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.\nAs long as this creature is attacking, creatures can't block unless their controller pays {1} for each of those creatures.",
+      "power": "3",
+      "toughness": "5",
+      "type_line": "Creature — Angel"
+     }
+    ],
+    "keywords": [
+     "Flying"
+    ],
+    "layout": "normal",
+    "mana_cost": "{1}{W}{W}{W}",
+    "name": "Archangel of Tithes",
+    "oracle_digest": "95da9f653b9e85b1bf40d26060f3afc18f3b4f9b579d564c9de38a1d06efb14e",
+    "oracle_id": "ff5caed4-0276-476d-8fae-edae2536df7f",
+    "type_line": "Creature — Angel"
+   },
+   "card_b": {
+    "cmc": 3.0,
+    "color_identity": [
+     "B",
+     "R"
+    ],
+    "colors": [
+     "B",
+     "R"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "B",
+       "R"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{B}{R}",
+      "name": "Alesha, Who Laughs at Fate",
+      "oracle_text": "First strike\nWhenever Alesha attacks, put a +1/+1 counter on it.\nRaid — At the beginning of your end step, if you attacked this turn, return target creature card with mana value less than or equal to Alesha's power from your graveyard to the battlefield.",
+      "power": "2",
+      "toughness": "2",
+      "type_line": "Legendary Creature — Human Warrior"
+     }
+    ],
+    "keywords": [
+     "First strike",
+     "Raid"
+    ],
+    "layout": "normal",
+    "mana_cost": "{1}{B}{R}",
+    "name": "Alesha, Who Laughs at Fate",
+    "oracle_digest": "60d5d2aa8d441a53a754589e2196e08198a1dd6c2dfd00c0f6673433e912b53c",
+    "oracle_id": "17ce2c17-b69b-4ebf-9c3c-c64e771af101",
+    "type_line": "Legendary Creature — Human Warrior"
+   },
+   "pair_id": "tam-pair-047"
+  },
+  {
+   "card_a": {
+    "cmc": 2.0,
+    "color_identity": [
+     "U",
+     "W"
+    ],
+    "colors": [
+     "U",
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U",
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{W}{U}",
+      "name": "Lavinia, Azorius Renegade",
+      "oracle_text": "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell.",
+      "power": "2",
+      "toughness": "2",
+      "type_line": "Legendary Creature — Human Soldier"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{W}{U}",
+    "name": "Lavinia, Azorius Renegade",
+    "oracle_digest": "1914213c2fa0f6dcb474394bfc33a9ff9c6c903dd9253e957e9c3d039917e0d3",
+    "oracle_id": "81ba3a33-0e04-4f68-9a42-1dd717733b57",
+    "type_line": "Legendary Creature — Human Soldier"
+   },
+   "card_b": {
+    "cmc": 2.0,
+    "color_identity": [
+     "G"
+    ],
+    "colors": [
+     "G"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{G}",
+      "name": "Compel Brutality",
+      "oracle_text": "Choose one —\n• Target creature you control deals damage equal to its power to target creature or planeswalker an opponent controls.\n• Target planeswalker you control deals damage equal to its loyalty to target creature or planeswalker an opponent controls.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Instant"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{G}",
+    "name": "Compel Brutality",
+    "oracle_digest": "0a0701c0ae644700c70e9b8aebd8febd38ae96442e074d16de94b59e8a722fa4",
+    "oracle_id": "3a9059ac-c595-4e71-b704-b04d2d47db70",
+    "type_line": "Instant"
+   },
+   "pair_id": "tam-pair-048"
+  },
+  {
+   "card_a": {
+    "cmc": 2.0,
+    "color_identity": [
+     "W"
+    ],
+    "colors": [
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{W}",
+      "name": "Celestial Purge",
+      "oracle_text": "Exile target black or red permanent.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Instant"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{W}",
+    "name": "Celestial Purge",
+    "oracle_digest": "d6c7d9fadbc620fadfd41e66bc1ae97a71ec11342dab8e89639fb0db381de0ed",
+    "oracle_id": "ec1f6188-2516-46ac-8a03-7b7285b23a62",
+    "type_line": "Instant"
+   },
+   "card_b": {
+    "cmc": 2.0,
+    "color_identity": [
+     "B"
+    ],
+    "colors": [
+     "B"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "B"
+      ],
+      "loyalty": null,
+      "mana_cost": "{B}{B}",
+      "name": "The Elderspell",
+      "oracle_text": "Destroy any number of target planeswalkers. Choose a planeswalker you control. Put two loyalty counters on it for each planeswalker destroyed this way.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Sorcery"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{B}{B}",
+    "name": "The Elderspell",
+    "oracle_digest": "50556fecf1f9a659bb1ec319bd3a09263e66253dc52e5835da09207c700f57bd",
+    "oracle_id": "eff0a1ad-ecc6-416f-a4ae-96b26cd8a905",
+    "type_line": "Sorcery"
+   },
+   "pair_id": "tam-pair-049"
+  },
+  {
+   "card_a": {
+    "cmc": 4.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{3}{U}",
+      "name": "Fact or Fiction",
+      "oracle_text": "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Instant"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{3}{U}",
+    "name": "Fact or Fiction",
+    "oracle_digest": "f1579ba02fa39651f92c4ab2cd3cf7e7eceb629a0947cb33aa1062af076ac3ec",
+    "oracle_id": "437b2dab-15e0-4b9a-a204-58622d37a3b3",
+    "type_line": "Instant"
+   },
+   "card_b": {
+    "cmc": 3.0,
+    "color_identity": [
+     "B",
+     "W"
+    ],
+    "colors": [
+     "B",
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "B",
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{W}{B}",
+      "name": "Kambal, Consul of Allocation",
+      "oracle_text": "Whenever an opponent casts a noncreature spell, that player loses 2 life and you gain 2 life.",
+      "power": "2",
+      "toughness": "3",
+      "type_line": "Legendary Creature — Human Advisor"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{W}{B}",
+    "name": "Kambal, Consul of Allocation",
+    "oracle_digest": "f44441fee318bf4a138b2ad6630878e4e16e6ac5d47804e1d17c7343f0c5df03",
+    "oracle_id": "4987c458-604a-4727-b360-170616e91e67",
+    "type_line": "Legendary Creature — Human Advisor"
+   },
+   "pair_id": "tam-pair-050"
+  },
+  {
+   "card_a": {
+    "cmc": 0.0,
+    "color_identity": [
+     "W"
+    ],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Citadel Gate",
+      "oracle_text": "This land enters tapped.\nAs this land enters, choose a color other than white.\n{T}: Add {W} or one mana of the chosen color.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Land — Gate"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "",
+    "name": "Citadel Gate",
+    "oracle_digest": "32cacc668b2405e7f0c87c0a2d5d4e31474b19bc10a9ec793572b94f11dbaf24",
+    "oracle_id": "15f1fe23-5af4-4fc4-8cde-2e0bf9f9be0c",
+    "type_line": "Land — Gate"
+   },
+   "card_b": {
+    "cmc": 0.0,
+    "color_identity": [
+     "G"
+    ],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Shifting Woodland",
+      "oracle_text": "This land enters tapped unless you control a Forest.\n{T}: Add {G}.\nDelirium — {2}{G}{G}: This land becomes a copy of target permanent card in your graveyard until end of turn. Activate only if there are four or more card types among cards in your graveyard.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Land"
+     }
+    ],
+    "keywords": [
+     "Delirium"
+    ],
+    "layout": "normal",
+    "mana_cost": "",
+    "name": "Shifting Woodland",
+    "oracle_digest": "0d1c5fd4632f1f093b1beba1a2e52beff9285b3bbb1356af680114fb98fe85b6",
+    "oracle_id": "7c2a4fe5-43e8-4e20-bef2-0278d18afc4b",
+    "type_line": "Land"
+   },
+   "pair_id": "tam-pair-051"
+  },
+  {
+   "card_a": {
+    "cmc": 4.0,
+    "color_identity": [
+     "B",
+     "U"
+    ],
+    "colors": [
+     "B",
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "B",
+       "U"
+      ],
+      "loyalty": "5",
+      "mana_cost": "{2}{U}{B}",
+      "name": "Tezzeret the Schemer",
+      "oracle_text": "+1: Create a colorless artifact token named Etherium Cell with \"{T}, Sacrifice this token: Add one mana of any color.\"\n−2: Target creature gets +X/-X until end of turn, where X is the number of artifacts you control.\n−7: You get an emblem with \"At the beginning of combat on your turn, target artifact you control becomes an artifact creature with base power and toughness 5/5.\"",
+      "power": null,
+      "toughness": null,
+      "type_line": "Legendary Planeswalker — Tezzeret"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{2}{U}{B}",
+    "name": "Tezzeret the Schemer",
+    "oracle_digest": "15f76858a1293cf5ff9154175d4afc4cb7effd26cdc7f17cc96f7e00a1ae3bdd",
+    "oracle_id": "49d64ecb-3a4f-4013-9a34-8b1539a91e96",
+    "type_line": "Legendary Planeswalker — Tezzeret"
+   },
+   "card_b": {
+    "cmc": 5.0,
+    "color_identity": [
+     "R"
+    ],
+    "colors": [
+     "R"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "R"
+      ],
+      "loyalty": "5",
+      "mana_cost": "{4}{R}",
+      "name": "Jaya, Venerated Firemage",
+      "oracle_text": "If another red source you control would deal damage to a permanent or player, it deals that much damage plus 1 to that permanent or player instead.\n−2: Jaya deals 2 damage to any target.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Legendary Planeswalker — Jaya"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{4}{R}",
+    "name": "Jaya, Venerated Firemage",
+    "oracle_digest": "774cea951de511748679569fece178fb6d6b89255c88ee7101cee5f64b972b08",
+    "oracle_id": "10a87c58-2d8b-4658-b7d6-8dcbb44a2d2f",
+    "type_line": "Legendary Planeswalker — Jaya"
+   },
+   "pair_id": "tam-pair-052"
+  },
+  {
+   "card_a": {
+    "cmc": 1.0,
+    "color_identity": [
+     "W"
+    ],
+    "colors": [
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{W}",
+      "name": "Galadriel's Dismissal",
+      "oracle_text": "Kicker {2}{W} (You may pay an additional {2}{W} as you cast this spell.)\nTarget creature phases out. If this spell was kicked, each creature target player controls phases out instead. (Treat phased-out creatures and anything attached to them as though they don't exist until their controller's next turn.)",
+      "power": null,
+      "toughness": null,
+      "type_line": "Instant"
+     }
+    ],
+    "keywords": [
+     "Kicker"
+    ],
+    "layout": "normal",
+    "mana_cost": "{W}",
+    "name": "Galadriel's Dismissal",
+    "oracle_digest": "6348a70fb34ac7cd21319552bfbff9ea6bf6489395b10c4f72133b97dbdb72a1",
+    "oracle_id": "e46d0b57-5eec-4ab6-b9a7-a5c5cc01cc34",
+    "type_line": "Instant"
+   },
+   "card_b": {
+    "cmc": 5.0,
+    "color_identity": [
+     "W"
+    ],
+    "colors": [
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{4}{W}",
+      "name": "Fateshaper Aspirant",
+      "oracle_text": "When this creature enters, choose one —\n• Return target legendary card from your graveyard to your hand.\n• Put a +1/+1 counter on target creature. It gains vigilance and indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy it.)",
+      "power": "3",
+      "toughness": "4",
+      "type_line": "Creature — Rhino Cleric"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{4}{W}",
+    "name": "Fateshaper Aspirant",
+    "oracle_digest": "97f6b22b31bc0b835fc334fe217690a036ef608fb15d5c5def85dfac4ecddfed",
+    "oracle_id": "bb3996b6-b68d-4ea1-b3dd-1600f8da2f1c",
+    "type_line": "Creature — Rhino Cleric"
+   },
+   "pair_id": "tam-pair-053"
+  },
+  {
+   "card_a": {
+    "cmc": 5.0,
+    "color_identity": [
+     "R"
+    ],
+    "colors": [
+     "R"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "R"
+      ],
+      "loyalty": "5",
+      "mana_cost": "{3}{R}{R}",
+      "name": "Chandra, Heart of Fire",
+      "oracle_text": "+1: Discard your hand, then exile the top three cards of your library. Until end of turn, you may play cards exiled this way.\n+1: Chandra deals 2 damage to any target.\n−9: Search your graveyard and library for any number of red instant and/or sorcery cards, exile them, then shuffle. You may cast them this turn. Add six {R}.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Legendary Planeswalker — Chandra"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{3}{R}{R}",
+    "name": "Chandra, Heart of Fire",
+    "oracle_digest": "0d3bf6e06181c97cd42099abb52691b42decff47e0afb5b6a2ba72554e0bd00d",
+    "oracle_id": "58ad45fc-b625-4484-8d49-ebc42db9040a",
+    "type_line": "Legendary Planeswalker — Chandra"
+   },
+   "card_b": {
+    "cmc": 1.0,
+    "color_identity": [
+     "G",
+     "U"
+    ],
+    "colors": null,
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{U}",
+      "name": "Tamiyo, Inquisitive Student",
+      "oracle_text": "Flying\nWhenever Tamiyo attacks, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nWhen you draw your third card in a turn, exile Tamiyo, then return her to the battlefield transformed under her owner's control.",
+      "power": "0",
+      "toughness": "3",
+      "type_line": "Legendary Creature — Moonfolk Wizard"
+     },
+     {
+      "colors": [
+       "G",
+       "U"
+      ],
+      "loyalty": "2",
+      "mana_cost": "",
+      "name": "Tamiyo, Seasoned Scholar",
+      "oracle_text": "+2: Until your next turn, whenever a creature attacks you or a planeswalker you control, it gets -1/-0 until end of turn.\n−3: Return target instant or sorcery card from your graveyard to your hand. If it's a green card, add one mana of any color.\n−7: Draw cards equal to half the number of cards in your library, rounded up. You get an emblem with \"You have no maximum hand size.\"",
+      "power": null,
+      "toughness": null,
+      "type_line": "Legendary Planeswalker — Tamiyo"
+     }
+    ],
+    "keywords": [
+     "Flying",
+     "Investigate",
+     "Transform"
+    ],
+    "layout": "transform",
+    "mana_cost": null,
+    "name": "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar",
+    "oracle_digest": "beb057d93e4aa3f8a42b7e1d1e87e86a9989450dfd4e61d59040795fc687267d",
+    "oracle_id": "1ed9e351-0000-4b75-8ecb-d15bd88df68a",
+    "type_line": "Legendary Creature — Moonfolk Wizard // Legendary Planeswalker — Tamiyo"
+   },
+   "pair_id": "tam-pair-054"
+  },
+  {
+   "card_a": {
+    "cmc": 2.0,
+    "color_identity": [
+     "G"
+    ],
+    "colors": [
+     "G"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{G}",
+      "name": "Sylvan Library",
+      "oracle_text": "At the beginning of your draw step, you may draw two additional cards. If you do, choose two cards in your hand drawn this turn. For each of those cards, pay 4 life or put the card on top of your library.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Enchantment"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{G}",
+    "name": "Sylvan Library",
+    "oracle_digest": "b50a6d273e1fd303154067f81b90722050b833fcf5235e0913c4c7d1e2d569ce",
+    "oracle_id": "92eed395-62ca-4293-882b-8565c40daab5",
+    "type_line": "Enchantment"
+   },
+   "card_b": {
+    "cmc": 7.0,
+    "color_identity": [
+     "B",
+     "G",
+     "U"
+    ],
+    "colors": [
+     "B",
+     "G",
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "B",
+       "G",
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{4}{B}{G}{U}",
+      "name": "Damia, Sage of Stone",
+      "oracle_text": "Deathtouch\nSkip your draw step.\nAt the beginning of your upkeep, if you have fewer than seven cards in hand, draw cards equal to the difference.",
+      "power": "4",
+      "toughness": "4",
+      "type_line": "Legendary Creature — Gorgon Wizard"
+     }
+    ],
+    "keywords": [
+     "Deathtouch"
+    ],
+    "layout": "normal",
+    "mana_cost": "{4}{B}{G}{U}",
+    "name": "Damia, Sage of Stone",
+    "oracle_digest": "9da3f42c30ca848d376fdbebf0b75b3834639192785df33988653e4e229e3146",
+    "oracle_id": "eb7ae3e8-0489-4f3a-8343-7e7ec2fe3f01",
+    "type_line": "Legendary Creature — Gorgon Wizard"
+   },
+   "pair_id": "tam-pair-055"
+  },
+  {
+   "card_a": {
+    "cmc": 1.0,
+    "color_identity": [
+     "B"
+    ],
+    "colors": [
+     "B"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "B"
+      ],
+      "loyalty": null,
+      "mana_cost": "{B}",
+      "name": "Insatiable Avarice",
+      "oracle_text": "Spree (Choose one or more additional costs.)\n+ {2} — Search your library for a card, then shuffle and put that card on top.\n+ {B}{B} — Target player draws three cards and loses 3 life.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Sorcery"
+     }
+    ],
+    "keywords": [
+     "Spree"
+    ],
+    "layout": "normal",
+    "mana_cost": "{B}",
+    "name": "Insatiable Avarice",
+    "oracle_digest": "88f272a3b98863f57d2c42a7f950375a02f0b0cb2cb59b8b513d2c8a14bf298f",
+    "oracle_id": "ad3e705f-da57-4eff-84d7-2072522de988",
+    "type_line": "Sorcery"
+   },
+   "card_b": {
+    "cmc": 3.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{2}{U}",
+      "name": "Thirst for Knowledge",
+      "oracle_text": "Draw three cards. Then discard two cards unless you discard an artifact card.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Instant"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{2}{U}",
+    "name": "Thirst for Knowledge",
+    "oracle_digest": "7ab1992c2f91426d9bba37e40a333c0fd37b472ce7b89d5f674e1bab61671d05",
+    "oracle_id": "939e6f71-185e-41f2-9d54-72cce06f1dce",
+    "type_line": "Instant"
+   },
+   "pair_id": "tam-pair-056"
+  },
+  {
+   "card_a": {
+    "cmc": 1.0,
+    "color_identity": [],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "{1}",
+      "name": "Currency Converter",
+      "oracle_text": "Whenever you discard a card, you may exile that card from your graveyard.\n{2}, {T}: Draw a card, then discard a card.\n{T}: Put a card exiled with this artifact into its owner's graveyard. If it's a land card, create a Treasure token. If it's a nonland card, create a 2/2 black Rogue creature token.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Artifact"
+     }
+    ],
+    "keywords": [
+     "Treasure"
+    ],
+    "layout": "normal",
+    "mana_cost": "{1}",
+    "name": "Currency Converter",
+    "oracle_digest": "ac80c38eb88fa18d8cb20dbcc7ef88aa25077ec926cf5f044e2cf9eca549c013",
+    "oracle_id": "981298e6-ddee-49c0-9377-f47f019b4138",
+    "type_line": "Artifact"
+   },
+   "card_b": {
+    "cmc": 5.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{3}{U}{U}",
+      "name": "Vivisurgeon's Insight",
+      "oracle_text": "Draw three cards. Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+      "power": null,
+      "toughness": null,
+      "type_line": "Sorcery"
+     }
+    ],
+    "keywords": [
+     "Proliferate"
+    ],
+    "layout": "normal",
+    "mana_cost": "{3}{U}{U}",
+    "name": "Vivisurgeon's Insight",
+    "oracle_digest": "7eb34bc7dc0fd3ba43ad28bfa03f438f80acd371a8ba4f770f2833ff7c24a82c",
+    "oracle_id": "cf6ff089-63d7-4a98-b95d-2837c017a866",
+    "type_line": "Sorcery"
+   },
+   "pair_id": "tam-pair-057"
+  },
+  {
+   "card_a": {
+    "cmc": 2.0,
+    "color_identity": [
+     "G",
+     "U"
+    ],
+    "colors": [
+     "G",
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G",
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{G}{U}",
+      "name": "Quandrix Charm",
+      "oracle_text": "Choose one —\n• Counter target spell unless its controller pays {2}.\n• Destroy target enchantment.\n• Target creature has base power and toughness 5/5 until end of turn.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Instant"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{G}{U}",
+    "name": "Quandrix Charm",
+    "oracle_digest": "5b6b50a9466e40c431b0aef15f6ba8ac013ad55f1ad3dbbbe8544848e8e942e5",
+    "oracle_id": "f43e36ea-6bf5-45bd-a4ad-cc507ae45641",
+    "type_line": "Instant"
+   },
+   "card_b": {
+    "cmc": 1.0,
+    "color_identity": [
+     "G"
+    ],
+    "colors": [
+     "G"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "loyalty": null,
+      "mana_cost": "{G}",
+      "name": "Flourishing Grapple",
+      "oracle_text": "Target creature or planeswalker an opponent controls that's red or white loses all abilities until end of turn. Target creature you control deals damage equal to its power to that permanent.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Instant"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{G}",
+    "name": "Flourishing Grapple",
+    "oracle_digest": "00f4cda82281f9d808a2b272652b52d1273bc3e9339e98197e013910dedb6cb9",
+    "oracle_id": "6b4f1569-2025-46a8-89ba-79859208b04e",
+    "type_line": "Instant"
+   },
+   "pair_id": "tam-pair-058"
+  },
+  {
+   "card_a": {
+    "cmc": 0.0,
+    "color_identity": [],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Vibrant Cityscape",
+      "oracle_text": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Land"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "",
+    "name": "Vibrant Cityscape",
+    "oracle_digest": "4eb08854da6212d69cd8ced5263df7279f6cff4abfc47a76f7cbe7b8e94322b1",
+    "oracle_id": "6a7f3e1f-6798-4644-b64c-7765f81f0938",
+    "type_line": "Land"
+   },
+   "card_b": {
+    "cmc": 0.0,
+    "color_identity": [
+     "R",
+     "U"
+    ],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Coastal Peak",
+      "oracle_text": "({T}: Add {U} or {R}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+      "power": null,
+      "toughness": null,
+      "type_line": "Land — Island Mountain"
+     }
+    ],
+    "keywords": [
+     "Cycling"
+    ],
+    "layout": "normal",
+    "mana_cost": "",
+    "name": "Coastal Peak",
+    "oracle_digest": "37d266ca1bdf96a6d9c5b4bca09b25ccfd79c0d68879cff6c15a286ea0fd81a6",
+    "oracle_id": "0e25faa2-efb0-4ca5-b280-18c38faa860c",
+    "type_line": "Land — Island Mountain"
+   },
+   "pair_id": "tam-pair-059"
+  },
+  {
+   "card_a": {
+    "cmc": 0.0,
+    "color_identity": [
+     "G",
+     "W"
+    ],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Botanical Plaza",
+      "oracle_text": "This land enters tapped.\n{T}: Add {G} or {W}.\n{2}{G}{W}, {T}, Sacrifice this land: Draw a card.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Land"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "",
+    "name": "Botanical Plaza",
+    "oracle_digest": "46e10560e4ff7015850c0c77f27e1c6aad2e26b74ebffa54a7e138824d782bdf",
+    "oracle_id": "19e6ebaf-7148-428f-8c79-1e9e57a4e659",
+    "type_line": "Land"
+   },
+   "card_b": {
+    "cmc": 0.0,
+    "color_identity": [
+     "G",
+     "W"
+    ],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Tranquil Expanse",
+      "oracle_text": "This land enters tapped.\n{T}: Add {G} or {W}.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Land"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "",
+    "name": "Tranquil Expanse",
+    "oracle_digest": "52e9aff657087500d7b9750865f9d308a0be76cc3886d7db1293aaa939a19655",
+    "oracle_id": "a5478263-47c9-447f-9c7a-c77ce0752947",
+    "type_line": "Land"
+   },
+   "pair_id": "tam-pair-060"
+  }
+ ],
+ "task": "pairwise"
+}

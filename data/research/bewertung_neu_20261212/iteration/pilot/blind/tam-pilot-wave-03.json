@@ -1,0 +1,602 @@
+{
+ "cards": [
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "U",
+    "W"
+   ],
+   "colors": [
+    "U",
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U",
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{W}{U}",
+     "name": "Stenn, Paranoid Partisan",
+     "oracle_text": "As Stenn enters, choose a card type other than creature or land.\nSpells you cast of the chosen type cost {1} less to cast.\n{1}{W}{U}: Exile Stenn. Return it to the battlefield under its owner's control at the beginning of the next end step.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Legendary Creature — Human Wizard"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{W}{U}",
+   "name": "Stenn, Paranoid Partisan",
+   "oracle_digest": "6b538ebd87674c9837cf2f01a68aff92d2e210a2e4079ab576295ee49929df31",
+   "oracle_id": "03d2d7dd-54b6-469e-8b1c-c48db8cc0925",
+   "type_line": "Legendary Creature — Human Wizard"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{0}",
+     "name": "Pact of Negation",
+     "oracle_text": "Counter target spell.\nAt the beginning of your next upkeep, pay {3}{U}{U}. If you don't, you lose the game.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{0}",
+   "name": "Pact of Negation",
+   "oracle_digest": "d9f5c7cb01cbb915632d10994586e4c5cc1914dfa1ca3ab1cbe0bdf2f5dea9a3",
+   "oracle_id": "f3e213a4-ba5a-468a-93b3-c0a34e1bd725",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{G}",
+     "name": "Ramunap Excavator",
+     "oracle_text": "You may play lands from your graveyard.",
+     "power": "2",
+     "toughness": "3",
+     "type_line": "Creature — Snake Cleric"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{G}",
+   "name": "Ramunap Excavator",
+   "oracle_digest": "ff08464992bb753f3008b116c8f64b75d575be6f6ed55ca7f5fa1164820605f1",
+   "oracle_id": "4f819ba4-52ef-4fdd-8e4c-5ae3b2f44db5",
+   "type_line": "Creature — Snake Cleric"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{U}{U}",
+     "name": "Tekuthal, Inquiry Dominus",
+     "oracle_text": "Flying\nIf you would proliferate, proliferate twice instead.\n{1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on Tekuthal. ({U/P} can be paid with either {U} or 2 life.)",
+     "power": "3",
+     "toughness": "5",
+     "type_line": "Legendary Creature — Phyrexian Horror"
+    }
+   ],
+   "keywords": [
+    "Flying",
+    "Proliferate"
+   ],
+   "layout": "normal",
+   "mana_cost": "{2}{U}{U}",
+   "name": "Tekuthal, Inquiry Dominus",
+   "oracle_digest": "e91511f5c84c4bbec9fe3c03cf4b83936acd6bab246c99723ad0725924fc989d",
+   "oracle_id": "4716ab91-30e6-4c63-8389-a9db8f9414d8",
+   "type_line": "Legendary Creature — Phyrexian Horror"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "R",
+    "U",
+    "W"
+   ],
+   "colors": [
+    "R",
+    "U",
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R",
+      "U",
+      "W"
+     ],
+     "loyalty": "4",
+     "mana_cost": "{1}{U}{R}{W}",
+     "name": "Narset of the Ancient Way",
+     "oracle_text": "+1: You gain 2 life. Add {U}, {R}, or {W}. Spend this mana only to cast a noncreature spell.\n−2: Draw a card, then you may discard a card. When you discard a nonland card this way, Narset deals damage equal to that card's mana value to target creature or planeswalker.\n−6: You get an emblem with \"Whenever you cast a noncreature spell, this emblem deals 2 damage to any target.\"",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Narset"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{U}{R}{W}",
+   "name": "Narset of the Ancient Way",
+   "oracle_digest": "322f3e1581d37cc342e5d2f0e06636d6e02d1821985a6bc494bd641d0ce6ed71",
+   "oracle_id": "b7ac6e89-941f-4ad9-a437-38ec38ec5263",
+   "type_line": "Legendary Planeswalker — Narset"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{3}",
+     "name": "Thousand-Year Elixir",
+     "oracle_text": "You may activate abilities of creatures you control as though those creatures had haste.\n{1}, {T}: Untap target creature.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}",
+   "name": "Thousand-Year Elixir",
+   "oracle_digest": "a3cc093b0280172f1915e6b745cac9424385b49d4a6f02504985d05e114e5b1b",
+   "oracle_id": "4dc5726e-2f7e-4c2b-9616-c3301d212f78",
+   "type_line": "Artifact"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "R",
+    "U"
+   ],
+   "colors": [
+    "R",
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R",
+      "U"
+     ],
+     "loyalty": "4",
+     "mana_cost": "{2}{U}{R}",
+     "name": "Saheeli, the Gifted",
+     "oracle_text": "+1: Create a 1/1 colorless Servo artifact creature token.\n+1: The next spell you cast this turn has affinity for artifacts. (It costs {1} less to cast for each artifact you control as you cast it.)\n−7: For each artifact you control, create a token that's a copy of it. Those tokens gain haste. Exile those tokens at the beginning of the next end step.\nSaheeli, the Gifted can be your commander.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Saheeli"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{U}{R}",
+   "name": "Saheeli, the Gifted",
+   "oracle_digest": "34f272fa399b10b159897a158ba1159af2a949aa6ae55d893ac03eabcd2608bd",
+   "oracle_id": "0e084342-31ff-47a5-9fd8-5b385add7a1a",
+   "type_line": "Legendary Planeswalker — Saheeli"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{U}",
+     "name": "Protege's Awakening",
+     "oracle_text": "Empower Jace 6. (Put six loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with \"[−1]: Surveil 1\" and \"[−3]: Draw a card.\")\nDraw a card.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [
+    "Surveil",
+    "Empower Jace"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{U}",
+   "name": "Protege's Awakening",
+   "oracle_digest": "bbc064494a8fd96828c6af1d1f8e9f7d2d90771cf88d9ff9ff247b7af0b17d40",
+   "oracle_id": "07617648-6490-4719-acec-7705671f7e01",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "R"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Thriving Bluff",
+     "oracle_text": "This land enters tapped. As it enters, choose a color other than red.\n{T}: Add {R} or one mana of the chosen color.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Thriving Bluff",
+   "oracle_digest": "5358da5103093b528b2f5042f090572d6a85d22f8bf4e95a1e797eb6e9fe1fde",
+   "oracle_id": "91fceb34-0f2d-4392-be27-00dcd765637f",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{G}",
+     "name": "Sylvan Caryatid",
+     "oracle_text": "Defender, hexproof\n{T}: Add one mana of any color.",
+     "power": "0",
+     "toughness": "3",
+     "type_line": "Creature — Plant"
+    }
+   ],
+   "keywords": [
+    "Hexproof",
+    "Defender"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{G}",
+   "name": "Sylvan Caryatid",
+   "oracle_digest": "f97bf03d3a2c5f900b5481a1cd2ead299750765f096f09af6e3fef1c51c48e7a",
+   "oracle_id": "13d4c46b-c2d6-44cc-a252-4a991d471854",
+   "type_line": "Creature — Plant"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "B",
+    "U"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Darkslick Shores",
+     "oracle_text": "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {U} or {B}.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Darkslick Shores",
+   "oracle_digest": "9dc4bbb8ee9260b09901bd12ce4dce10d0d9e5d230984976e0685abfc4a707a3",
+   "oracle_id": "a2b48695-f7d7-42ce-a8a0-2a723428542a",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Mountain Valley",
+     "oracle_text": "This land enters tapped.\n{T}, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Mountain Valley",
+   "oracle_digest": "eaae88829ef72636c5f3d739004a0256835528ac221378d1129190e40b04b1e8",
+   "oracle_id": "0b7393aa-d563-45bc-9946-8e7d1729d498",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "R"
+   ],
+   "colors": [
+    "R"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R"
+     ],
+     "loyalty": "2",
+     "mana_cost": "{R}{R}",
+     "name": "Tibalt, the Fiend-Blooded",
+     "oracle_text": "+1: Draw a card, then discard a card at random.\n−4: Tibalt deals damage equal to the number of cards in target player's hand to that player.\n−6: Gain control of all creatures until end of turn. Untap them. They gain haste until end of turn.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Tibalt"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{R}{R}",
+   "name": "Tibalt, the Fiend-Blooded",
+   "oracle_digest": "1c7d816a3421a27ba16924ec302e8fa47cc7217f9802f9a4c7b92138a432eefb",
+   "oracle_id": "ee9c57c6-41ef-4328-8417-e5a433eadf17",
+   "type_line": "Legendary Planeswalker — Tibalt"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Evendo, Waking Haven",
+     "oracle_text": "This land enters tapped.\n{T}: Add {G}.\nStation (Tap another creature you control: Put charge counters equal to its power on this Planet. Station only as a sorcery.)\n12+ | {G}, {T}: Add {G} for each creature you control.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land — Planet"
+    }
+   ],
+   "keywords": [
+    "Station"
+   ],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Evendo, Waking Haven",
+   "oracle_digest": "fc14792ab5847d43af4c2af4a6e0b11fba5a4f467e86cdef1ca7c558854f8a00",
+   "oracle_id": "83161d59-2520-4741-9328-e2a4a8b5d5bc",
+   "type_line": "Land — Planet"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{W}",
+     "name": "Ghostly Prison",
+     "oracle_text": "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{W}",
+   "name": "Ghostly Prison",
+   "oracle_digest": "bfdb9a8916dab7072163dbc86fa016edb6a91d2f8cca6b0b9dec09e1b9f142d3",
+   "oracle_id": "e828b189-0e8f-43b8-b909-4c23e742e028",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{U}",
+     "name": "Flusterstorm",
+     "oracle_text": "Counter target instant or sorcery spell unless its controller pays {1}.\nStorm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [
+    "Storm"
+   ],
+   "layout": "normal",
+   "mana_cost": "{U}",
+   "name": "Flusterstorm",
+   "oracle_digest": "6bcca4315cdf09e720cc89e5c0fe6e0576fb6bad8bad440213db74d6aa61e50b",
+   "oracle_id": "86bf58f2-7f25-4e10-b797-25e0e8e67769",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{U}",
+     "name": "Displacer Kitten",
+     "oracle_text": "Avoidance — Whenever you cast a noncreature spell, exile up to one target nonland permanent you control, then return that card to the battlefield under its owner's control.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Creature — Cat Beast"
+    }
+   ],
+   "keywords": [
+    "Avoidance"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{U}",
+   "name": "Displacer Kitten",
+   "oracle_digest": "37d174fb846847f88fc60995168f4a5f3b4ed78f902c177d71d228433d4d8de3",
+   "oracle_id": "09ef446c-a13d-49d9-a94c-cd5f5a2d440b",
+   "type_line": "Creature — Cat Beast"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": "3",
+     "mana_cost": "{1}{U}{U}",
+     "name": "Jace Beleren",
+     "oracle_text": "+2: Each player draws a card.\n−1: Target player draws a card.\n−10: Target player mills twenty cards.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Jace"
+    }
+   ],
+   "keywords": [
+    "Mill"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{U}{U}",
+   "name": "Jace Beleren",
+   "oracle_digest": "f06f2cd3ca8065c640e7e1614f6f11c514b129de36c6edca555c3a8ccbd4828c",
+   "oracle_id": "cc2b6e58-2d6f-495e-95f3-9496105c4cba",
+   "type_line": "Legendary Planeswalker — Jace"
+  },
+  {
+   "cmc": 7.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": "6",
+     "mana_cost": "{7}",
+     "name": "Karn Liberated",
+     "oracle_text": "+4: Target player exiles a card from their hand.\n−3: Exile target permanent.\n−14: Restart the game, leaving in exile all non-Aura permanent cards exiled with Karn. Then put those cards onto the battlefield under your control.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Karn"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{7}",
+   "name": "Karn Liberated",
+   "oracle_digest": "e7daaf6f6ecd0216a689f9d2cf22d4876f2586cce8d7c477ea4c42d9c79454a9",
+   "oracle_id": "0ca233f4-1b7f-4807-ab6e-2b1f5439b3db",
+   "type_line": "Legendary Planeswalker — Karn"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{3}",
+     "name": "Decanter of Endless Water",
+     "oracle_text": "You have no maximum hand size.\n{T}: Add one mana of any color.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}",
+   "name": "Decanter of Endless Water",
+   "oracle_digest": "4771e5147f4993f6eb4f6c788f54a9bc8150740883ea08b6b816ce33b50517ce",
+   "oracle_id": "8ae98ef8-8f52-4877-a08c-1fae5514184e",
+   "type_line": "Artifact"
+  }
+ ],
+ "deck": "tam",
+ "instructions": "RATER_PILOT.md",
+ "packet_id": "tam-pilot-wave-03",
+ "task": "blind_rating"
+}

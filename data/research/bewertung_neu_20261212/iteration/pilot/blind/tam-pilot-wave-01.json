@@ -1,0 +1,594 @@
+{
+ "cards": [
+  {
+   "cmc": 1.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{1}",
+     "name": "Skullclamp",
+     "oracle_text": "Equipped creature gets +1/-1.\nWhenever equipped creature dies, draw two cards.\nEquip {1}",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact — Equipment"
+    }
+   ],
+   "keywords": [
+    "Equip"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}",
+   "name": "Skullclamp",
+   "oracle_digest": "2f5eca73b7cb0f6d110d2affc2f81138614f705bcfd118acddcf8b154b5c0a21",
+   "oracle_id": "65986c1b-8e51-4604-b685-d82fa7d1263a",
+   "type_line": "Artifact — Equipment"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{W}",
+     "name": "Semester's End",
+     "oracle_text": "Exile any number of target creatures and/or planeswalkers you control. At the beginning of the next end step, return each of them to the battlefield under its owner's control. Each of them enters with an additional +1/+1 counter on it if it's a creature and an additional loyalty counter on it if it's a planeswalker.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{W}",
+   "name": "Semester's End",
+   "oracle_digest": "34e545322396ee9e060c916c52f81284e283b1a45a982c0f897ba3a1d910fe37",
+   "oracle_id": "3aeba3c2-5517-4870-8802-29b0fa70ffae",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{G}",
+     "name": "Forgotten Ancient",
+     "oracle_text": "Whenever a player casts a spell, you may put a +1/+1 counter on this creature.\nAt the beginning of your upkeep, you may move any number of +1/+1 counters from this creature onto other creatures.",
+     "power": "0",
+     "toughness": "3",
+     "type_line": "Creature — Elemental"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{G}",
+   "name": "Forgotten Ancient",
+   "oracle_digest": "4ca2d42acb8ebbe6faf308a50b9112e0a7a308017352bd5d1128ceb91fccd7c1",
+   "oracle_id": "2ef75cf3-30dc-4852-a6d1-1d6391fad022",
+   "type_line": "Creature — Elemental"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "B",
+    "G"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Temple of Malady",
+     "oracle_text": "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {B} or {G}.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [
+    "Scry"
+   ],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Temple of Malady",
+   "oracle_digest": "e9926109a7a92c60c838a3bbbed95f3d502db00a31a3e08a5c7a70d6b430c4e8",
+   "oracle_id": "dc55421f-dee8-4263-9df0-2365df5f14bb",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{W}",
+     "name": "Call the Gatewatch",
+     "oracle_text": "Search your library for a planeswalker card, reveal it, put it into your hand, then shuffle.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{W}",
+   "name": "Call the Gatewatch",
+   "oracle_digest": "1a4f02586d587e41747fe5e837967ad684e40bca22c0e8dbd77f339afedae9e5",
+   "oracle_id": "652bfa31-b2eb-4cba-850f-1db02a83bb35",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 12.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{12}",
+     "name": "Blightsteel Colossus",
+     "oracle_text": "Trample, infect, indestructible\nIf Blightsteel Colossus would be put into a graveyard from anywhere, reveal Blightsteel Colossus and shuffle it into its owner's library instead.",
+     "power": "11",
+     "toughness": "11",
+     "type_line": "Artifact Creature — Phyrexian Golem"
+    }
+   ],
+   "keywords": [
+    "Indestructible",
+    "Trample",
+    "Infect"
+   ],
+   "layout": "normal",
+   "mana_cost": "{12}",
+   "name": "Blightsteel Colossus",
+   "oracle_digest": "9b90cdcb9c7cb4bd7f7c9a773fd339789441c179c91240740d9bbbbaf9efc94f",
+   "oracle_id": "e80772e2-8623-4094-81a2-70828b2b151c",
+   "type_line": "Artifact Creature — Phyrexian Golem"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "B",
+    "G"
+   ],
+   "colors": [
+    "B",
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B",
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{B/G}",
+     "name": "Deathrite Shaman",
+     "oracle_text": "{T}: Exile target land card from a graveyard. Add one mana of any color. (Activate only as an instant.)\n{B}, {T}: Exile target instant or sorcery card from a graveyard. Each opponent loses 2 life.\n{G}, {T}: Exile target creature card from a graveyard. You gain 2 life.",
+     "power": "1",
+     "toughness": "2",
+     "type_line": "Creature — Elf Shaman"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{B/G}",
+   "name": "Deathrite Shaman",
+   "oracle_digest": "4e6146701ff105cb430554f24de6d48f5b71bd6f7ff1beebd58663f493f548eb",
+   "oracle_id": "22f1a4a4-c423-4d1c-8775-0ed604a9fa51",
+   "type_line": "Creature — Elf Shaman"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{W}",
+     "name": "Grateful Apparition",
+     "oracle_text": "Flying\nWhenever this creature deals combat damage to a player or planeswalker, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+     "power": "1",
+     "toughness": "1",
+     "type_line": "Creature — Spirit"
+    }
+   ],
+   "keywords": [
+    "Flying",
+    "Proliferate"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{W}",
+   "name": "Grateful Apparition",
+   "oracle_digest": "3c613637525ffb1a1e097e52e4b0080368cf25d7cc3a6ec08ce23b79e46f4299",
+   "oracle_id": "f1b3e0fc-1dc3-4eba-bd54-557f036f5ea9",
+   "type_line": "Creature — Spirit"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{U}",
+     "name": "Samut, Tyrant of Naktamun",
+     "oracle_text": "Instant and sorcery spells you control have split second. (As long as a spell with split second is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)",
+     "power": "2",
+     "toughness": "1",
+     "type_line": "Legendary Creature — Human Wizard"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{U}",
+   "name": "Samut, Tyrant of Naktamun",
+   "oracle_digest": "151450068329db8aa67651fec16eaa8b226e4ab40ef381803d9e02a7ab8d3371",
+   "oracle_id": "a275f7ac-7dae-4422-875a-f34f24b6f28a",
+   "type_line": "Legendary Creature — Human Wizard"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "R"
+   ],
+   "colors": [
+    "R"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{R}",
+     "name": "Guff Rewrites History",
+     "oracle_text": "For each player, choose target nonenchantment, nonland permanent that player controls. Those permanents' owners shuffle them into their libraries. Each player who controlled one of those permanents exiles cards from the top of their library until they exile a nonland card, then puts the rest on the bottom of their library in a random order. Each player may cast the nonland card they exiled without paying its mana cost.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{R}",
+   "name": "Guff Rewrites History",
+   "oracle_digest": "9ae9e88708311e072c4ab25e4b33b2acffa38b64093f054b1b090828e4030d9c",
+   "oracle_id": "7ff7af5f-e4e3-40af-8882-756564bfa479",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "B",
+    "R"
+   ],
+   "colors": [
+    "B",
+    "R"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B",
+      "R"
+     ],
+     "loyalty": null,
+     "mana_cost": "{B}{B}{R}{R}",
+     "name": "Akul the Unrepentant",
+     "oracle_text": "Flying, trample\nSacrifice three other creatures: You may put a creature card from your hand onto the battlefield. Activate only as a sorcery and only once each turn.",
+     "power": "5",
+     "toughness": "5",
+     "type_line": "Legendary Creature — Scorpion Dragon Rogue"
+    }
+   ],
+   "keywords": [
+    "Flying",
+    "Trample"
+   ],
+   "layout": "normal",
+   "mana_cost": "{B}{B}{R}{R}",
+   "name": "Akul the Unrepentant",
+   "oracle_digest": "2c7450995324d4142558e9ac2a18cbc5d4a0cfe3457fb32ec05bec993d15c368",
+   "oracle_id": "d6b56d6d-e2f6-47f5-a9d1-cd0e17f94a0d",
+   "type_line": "Legendary Creature — Scorpion Dragon Rogue"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "B",
+    "G"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Overgrown Tomb",
+     "oracle_text": "({T}: Add {B} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land — Swamp Forest"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Overgrown Tomb",
+   "oracle_digest": "77b54d2516b16c5ed7e0bd2b3739f851679da6be8f1deda3d6d289f7a1a4b185",
+   "oracle_id": "975ec9a3-6f20-4177-8211-82526e092538",
+   "type_line": "Land — Swamp Forest"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{G}",
+     "name": "Sanctum Weaver",
+     "oracle_text": "{T}: Add X mana of any one color, where X is the number of enchantments you control.",
+     "power": "0",
+     "toughness": "2",
+     "type_line": "Enchantment Creature — Dryad"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{G}",
+   "name": "Sanctum Weaver",
+   "oracle_digest": "bafb1cb2b22e25640172a7c78dd51a997c4593d798c14408bee78e11e923977c",
+   "oracle_id": "acfe7ec0-0606-4d5e-b1fa-25f0c7aeec47",
+   "type_line": "Enchantment Creature — Dryad"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{3}",
+     "name": "Cloud Key",
+     "oracle_text": "As this artifact enters, choose artifact, creature, enchantment, instant, or sorcery.\nSpells you cast of the chosen type cost {1} less to cast.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}",
+   "name": "Cloud Key",
+   "oracle_digest": "9d45a8629cf8936ac2eaa1c06b15f55d20b1c6a72856a8a3d0e72d302fabfc76",
+   "oracle_id": "2a838818-d590-4374-9a63-d9e6381a0f0d",
+   "type_line": "Artifact"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": "5",
+     "mana_cost": "{3}{W}",
+     "name": "The Wanderer",
+     "oracle_text": "Prevent all noncombat damage that would be dealt to you and other permanents you control.\n−2: Exile target creature with power 4 or greater.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{W}",
+   "name": "The Wanderer",
+   "oracle_digest": "37e2a29d2044c0d573e444410c6da33f0d326452b8fa3341bc593d8a50968da2",
+   "oracle_id": "4c2196e5-6ed7-4cd2-b8e7-f01aff236569",
+   "type_line": "Legendary Planeswalker"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{W}",
+     "name": "Stroke of Midnight",
+     "oracle_text": "Destroy target nonland permanent. Its controller creates a 1/1 white Human creature token.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{W}",
+   "name": "Stroke of Midnight",
+   "oracle_digest": "5ef1e597d229d8d6971ac871caa296aff869530357a7d441f36355e00acc3070",
+   "oracle_id": "9a107e48-3d50-4941-95b1-10f2b29a4245",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "R"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Vivid Crag",
+     "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {R}.\n{T}, Remove a charge counter from this land: Add one mana of any color.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Vivid Crag",
+   "oracle_digest": "6e1b9ab4d6a0349beae96132bd978c2ebadb095aba85a2ceb99c77ab5a2db94a",
+   "oracle_id": "d8e2efe0-33a4-4303-9e83-ac42ea5df8cb",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "G",
+    "W"
+   ],
+   "colors": [
+    "G",
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G",
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{G}{W}",
+     "name": "Gaddock Teeg",
+     "oracle_text": "Noncreature spells with mana value 4 or greater can't be cast.\nNoncreature spells with {X} in their mana costs can't be cast.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Legendary Creature — Kithkin Advisor"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{G}{W}",
+   "name": "Gaddock Teeg",
+   "oracle_digest": "067fafb838e1edca477249a03fe22883b025c943993b38444ff304ce0eec5fe7",
+   "oracle_id": "98dd6d43-cc56-4656-9e0c-240d0679b404",
+   "type_line": "Legendary Creature — Kithkin Advisor"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{2}",
+     "name": "Power Conduit",
+     "oracle_text": "{T}, Remove a counter from a permanent you control: Choose one —\n• Put a charge counter on target artifact.\n• Put a +1/+1 counter on target creature.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}",
+   "name": "Power Conduit",
+   "oracle_digest": "4fd56bca18821e8f676651f68c39ac70d2b41e521214386d63ab1c462c671b45",
+   "oracle_id": "2e358f7e-c282-4b92-8255-1436c99cda49",
+   "type_line": "Artifact"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "B",
+    "U"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Sunken Ruins",
+     "oracle_text": "{T}: Add {C}.\n{U/B}, {T}: Add {U}{U}, {U}{B}, or {B}{B}.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Sunken Ruins",
+   "oracle_digest": "84f9f21a8f312b7f8b917a3d1f2e1a91287a8bf19bb448d9b8da333b35bd06d3",
+   "oracle_id": "e6415ffb-8b7a-41c3-bedf-0d4112b7b795",
+   "type_line": "Land"
+  }
+ ],
+ "deck": "tam",
+ "instructions": "RATER_PILOT.md",
+ "packet_id": "tam-pilot-wave-01",
+ "task": "blind_rating"
+}

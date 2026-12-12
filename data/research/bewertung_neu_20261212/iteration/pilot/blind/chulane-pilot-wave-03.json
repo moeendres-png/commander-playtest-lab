@@ -1,0 +1,613 @@
+{
+ "cards": [
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{W}",
+     "name": "Teferi's Protection",
+     "oracle_text": "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{W}",
+   "name": "Teferi's Protection",
+   "oracle_digest": "120eb2843f1a05a444573f035cbaf1b3151706424501e416537dd1d2445d2687",
+   "oracle_id": "0d4ecdb1-ec90-497f-a7a4-1c68092b8757",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{U}",
+     "name": "Drake Familiar",
+     "oracle_text": "Flying\nWhen this creature enters, sacrifice it unless you return an enchantment to its owner's hand.",
+     "power": "2",
+     "toughness": "1",
+     "type_line": "Creature — Drake"
+    }
+   ],
+   "keywords": [
+    "Flying"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{U}",
+   "name": "Drake Familiar",
+   "oracle_digest": "4ffe3e73e6f5e2456382028d52343a1ef389a10370bbdf2cab37181395976222",
+   "oracle_id": "5d144825-594a-454b-9276-fe92e87c19c0",
+   "type_line": "Creature — Drake"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "G",
+    "W"
+   ],
+   "colors": null,
+   "faces": [
+    {
+     "colors": [
+      "G",
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{G}{W}",
+     "name": "Serah Farron",
+     "oracle_text": "The first legendary creature spell you cast each turn costs {2} less to cast.\nAt the beginning of combat on your turn, if you control two or more other legendary creatures, you may transform Serah Farron.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Legendary Creature — Human Citizen"
+    },
+    {
+     "colors": [
+      "G",
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Crystallized Serah",
+     "oracle_text": "The first legendary creature spell you cast each turn costs {2} less to cast.\nLegendary creatures you control get +2/+2.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Artifact"
+    }
+   ],
+   "keywords": [
+    "Transform"
+   ],
+   "layout": "transform",
+   "mana_cost": null,
+   "name": "Serah Farron // Crystallized Serah",
+   "oracle_digest": "a9ae27c39bd61dc72beca30255842a99127ef105f5bfe1789f74f2ab6e3026c4",
+   "oracle_id": "a8a7a3b7-015c-4fbd-8b90-e0ddf71663e4",
+   "type_line": "Legendary Creature — Human Citizen // Legendary Artifact"
+  },
+  {
+   "cmc": 10.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{8}{C}{C}",
+     "name": "Kozilek, the Great Distortion",
+     "oracle_text": "When you cast this spell, if you have fewer than seven cards in hand, draw cards equal to the difference.\nMenace\nDiscard a card with mana value X: Counter target spell with mana value X.",
+     "power": "12",
+     "toughness": "12",
+     "type_line": "Legendary Creature — Eldrazi"
+    }
+   ],
+   "keywords": [
+    "Menace"
+   ],
+   "layout": "normal",
+   "mana_cost": "{8}{C}{C}",
+   "name": "Kozilek, the Great Distortion",
+   "oracle_digest": "a7704e99b4d16953803372e709628f310597636100164527f5c0b7d8322f2a0e",
+   "oracle_id": "4c1c1537-e519-4e2f-9bc2-d34b289d4487",
+   "type_line": "Legendary Creature — Eldrazi"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{W}",
+     "name": "Akroan Mastiff",
+     "oracle_text": "{W}, {T}: Tap target creature.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Creature — Dog"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{W}",
+   "name": "Akroan Mastiff",
+   "oracle_digest": "5d5ccec0a344782f2033655c0628c093147c96fca1c6639b0a388f8b8ef9c9ce",
+   "oracle_id": "6039b9b7-e49a-4ea3-887c-a17dd502d63f",
+   "type_line": "Creature — Dog"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{G}",
+     "name": "Arbor Adherent",
+     "oracle_text": "{T}: Add one mana of any color.\n{T}: Add X mana of any one color, where X is the greatest toughness among other creatures you control.",
+     "power": "2",
+     "toughness": "4",
+     "type_line": "Creature — Dog Druid"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{G}",
+   "name": "Arbor Adherent",
+   "oracle_digest": "485d4f34d5e2eba3806709d1a39e4f40638e9d120e2521f79052802de07bbc0b",
+   "oracle_id": "9640225a-8f31-495f-b9de-53ed348ff24b",
+   "type_line": "Creature — Dog Druid"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{5}",
+     "name": "Horizon Stone",
+     "oracle_text": "If you would lose unspent mana, that mana becomes colorless instead.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{5}",
+   "name": "Horizon Stone",
+   "oracle_digest": "7fe33e42afd292595406a9bd81008a1256ae291227d0f953bcfcbdb08da4e630",
+   "oracle_id": "add46292-470e-47fa-a261-4884d02e65fe",
+   "type_line": "Artifact"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{W}",
+     "name": "Kataki, War's Wage",
+     "oracle_text": "All artifacts have \"At the beginning of your upkeep, sacrifice this artifact unless you pay {1}.\"",
+     "power": "2",
+     "toughness": "1",
+     "type_line": "Legendary Creature — Spirit"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{W}",
+   "name": "Kataki, War's Wage",
+   "oracle_digest": "8fd6c21c86a5d27b4f559d1d11bbcb0d816c40028bd120215632ec654b5c79af",
+   "oracle_id": "27ffa6e9-c161-4f53-8b41-7fae5f199f41",
+   "type_line": "Legendary Creature — Spirit"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{W}",
+     "name": "Monk Idealist",
+     "oracle_text": "When this creature enters, return target enchantment card from your graveyard to your hand.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Creature — Human Monk Cleric"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{W}",
+   "name": "Monk Idealist",
+   "oracle_digest": "aa367c5d549d1af9e3d164e741a21dbaf7cbe504f05d76565677e652028aae9e",
+   "oracle_id": "1f47ff5a-dd93-46de-a1ca-b412631218bf",
+   "type_line": "Creature — Human Monk Cleric"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{W}{W}",
+     "name": "Test of Endurance",
+     "oracle_text": "At the beginning of your upkeep, if you have 50 or more life, you win the game.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{W}{W}",
+   "name": "Test of Endurance",
+   "oracle_digest": "b7300d092fd4317c8308e5f64521d22d22ee04edd02c2da08ba67e1fdba7c4c3",
+   "oracle_id": "ffdad8fb-69ee-40d3-b2eb-b0aee0a5becc",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{4}",
+     "name": "Blood Clock",
+     "oracle_text": "At the beginning of each player's upkeep, that player returns a permanent they control to its owner's hand unless they pay 2 life.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{4}",
+   "name": "Blood Clock",
+   "oracle_digest": "7cc3ce1f5cc1de2efa73688ebbd6652e70db3a0ae7c27e880782e31ee42d09e7",
+   "oracle_id": "ef987ddb-25f6-4895-8f83-045254745ea4",
+   "type_line": "Artifact"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{X}{W}{W}",
+     "name": "White Sun's Twilight",
+     "oracle_text": "You gain X life. Create X 1/1 colorless Phyrexian Mite artifact creature tokens with toxic 1 and \"This token can't block.\" If X is 5 or more, destroy all other creatures. (Players dealt combat damage by a creature with toxic 1 also get a poison counter.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{X}{W}{W}",
+   "name": "White Sun's Twilight",
+   "oracle_digest": "88842b4f232ee55173f09e74ecd44eedb7c8abd1d432264be2b20951723744b0",
+   "oracle_id": "a38828be-781e-4340-9c6f-f40b1d34773f",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 6.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{5}{G}",
+     "name": "Dusyut Earthcarver",
+     "oracle_text": "Reach\nWhen this creature enters, it endures 3. (Put three +1/+1 counters on it or create a 3/3 white Spirit creature token.)",
+     "power": "4",
+     "toughness": "4",
+     "type_line": "Creature — Elephant Druid"
+    }
+   ],
+   "keywords": [
+    "Reach",
+    "Endure"
+   ],
+   "layout": "normal",
+   "mana_cost": "{5}{G}",
+   "name": "Dusyut Earthcarver",
+   "oracle_digest": "005217996d3bf992533c48d4febf2d81c69f11f403c1f7ba914ae31467dc9947",
+   "oracle_id": "387b12b1-d8f5-487b-972f-5303b23eed5a",
+   "type_line": "Creature — Elephant Druid"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Wastes",
+     "oracle_text": "{T}: Add {C}.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Basic Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Wastes",
+   "oracle_digest": "039ed67f4dd41d1976726239c7d7883b73b0d4017a82f1001e40c606fd3e88ed",
+   "oracle_id": "05d24b0c-904a-46b6-b42a-96a4d91a0dd4",
+   "type_line": "Basic Land"
+  },
+  {
+   "cmc": 6.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{5}{G}",
+     "name": "Nut Collector",
+     "oracle_text": "At the beginning of your upkeep, you may create a 1/1 green Squirrel creature token.\nThreshold — All Squirrels get +2/+2 as long as there are seven or more cards in your graveyard.",
+     "power": "1",
+     "toughness": "1",
+     "type_line": "Creature — Human Druid"
+    }
+   ],
+   "keywords": [
+    "Threshold"
+   ],
+   "layout": "normal",
+   "mana_cost": "{5}{G}",
+   "name": "Nut Collector",
+   "oracle_digest": "bf47c30c093c4afe8ca9640dfe5c19eced6fb64dca82c98c4afdc88c22188c2c",
+   "oracle_id": "4e1bc03c-e131-4422-beba-0a45a26fdf43",
+   "type_line": "Creature — Human Druid"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "G",
+    "U"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Littjara Mirrorlake",
+     "oracle_text": "This land enters tapped.\n{T}: Add {U}.\n{2}{G}{G}{U}, {T}, Sacrifice this land: Create a token that's a copy of target creature you control, except it enters with an additional +1/+1 counter on it. Activate only as a sorcery.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Littjara Mirrorlake",
+   "oracle_digest": "822539c72881253e6b15c14e69e3d1e9406514b0ba7ffe94d5f58f0f02e04789",
+   "oracle_id": "3b577179-10d0-43f1-ac17-9dd2d12c965d",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "U",
+    "W"
+   ],
+   "colors": [
+    "U",
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U",
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{W}{U}",
+     "name": "Sygg's Command",
+     "oracle_text": "Choose two —\n• Create a token that's a copy of target Merfolk you control.\n• Creatures target player controls gain lifelink until end of turn.\n• Target player draws a card.\n• Tap target creature. Put a stun counter on it.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Kindred Sorcery — Merfolk"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{W}{U}",
+   "name": "Sygg's Command",
+   "oracle_digest": "5c81f22ad6bd0917b0a4c66c1091862d34b6cfafe8986ad4b93cc99d495a7ba2",
+   "oracle_id": "7fe5baab-b182-4cd9-bea5-912ce9b1464a",
+   "type_line": "Kindred Sorcery — Merfolk"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{U}",
+     "name": "Consider",
+     "oracle_text": "Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)\nDraw a card.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [
+    "Surveil"
+   ],
+   "layout": "normal",
+   "mana_cost": "{U}",
+   "name": "Consider",
+   "oracle_digest": "5e592ad0830ecc93cd218b4d1b6353a4a18b4f2aefcb5547a30ca2864c036a3b",
+   "oracle_id": "4c9bcba6-87b5-4fb3-97ee-6fe5b739337d",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "U",
+    "W"
+   ],
+   "colors": [
+    "U",
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U",
+      "W"
+     ],
+     "loyalty": "4",
+     "mana_cost": "{2}{W}{U}",
+     "name": "Teferi, Who Slows the Sunset",
+     "oracle_text": "+1: Choose up to one target artifact, up to one target creature, and up to one target land. Untap the chosen permanents you control. Tap the chosen permanents you don't control. You gain 2 life.\n−2: Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.\n−7: You get an emblem with \"Untap all permanents you control during each opponent's untap step\" and \"You draw a card during each opponent's draw step.\"",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Teferi"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{W}{U}",
+   "name": "Teferi, Who Slows the Sunset",
+   "oracle_digest": "75297e65ef78959b5a57531b1583c7dcfcaa1868145fa544ed5c97355824db08",
+   "oracle_id": "98c389ed-b960-42e2-9c76-a062f77c9a78",
+   "type_line": "Legendary Planeswalker — Teferi"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{G}",
+     "name": "Bifurcate",
+     "oracle_text": "Search your library for a permanent card with the same name as target nontoken creature, put that card onto the battlefield, then shuffle.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{G}",
+   "name": "Bifurcate",
+   "oracle_digest": "715156d96d1aecadd845f63f15c7fe263032655e9c527f6acdad20592870fa4b",
+   "oracle_id": "f21ec455-aaf6-4842-aea2-69a7fd99b80f",
+   "type_line": "Sorcery"
+  }
+ ],
+ "deck": "chulane",
+ "instructions": "RATER_PILOT.md",
+ "packet_id": "chulane-pilot-wave-03",
+ "task": "blind_rating"
+}

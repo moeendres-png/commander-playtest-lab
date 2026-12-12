@@ -1,0 +1,3515 @@
+{
+ "decks": {
+  "chulane": {
+   "allocation": {
+    "advantage|A": {
+     "cell_n": 103,
+     "drawn": 2
+    },
+    "advantage|B": {
+     "cell_n": 750,
+     "drawn": 10
+    },
+    "advantage|C": {
+     "cell_n": 625,
+     "drawn": 9
+    },
+    "advantage|D": {
+     "cell_n": 90,
+     "drawn": 2
+    },
+    "advantage|F": {
+     "cell_n": 2,
+     "drawn": 1
+    },
+    "advantage|S": {
+     "cell_n": 4,
+     "drawn": 1
+    },
+    "creature_replay|A": {
+     "cell_n": 19,
+     "drawn": 1
+    },
+    "creature_replay|B": {
+     "cell_n": 116,
+     "drawn": 3
+    },
+    "creature_replay|C": {
+     "cell_n": 39,
+     "drawn": 2
+    },
+    "creature_replay|D": {
+     "cell_n": 3,
+     "drawn": 1
+    },
+    "finisher|A": {
+     "cell_n": 7,
+     "drawn": 1
+    },
+    "finisher|B": {
+     "cell_n": 219,
+     "drawn": 4
+    },
+    "finisher|C": {
+     "cell_n": 341,
+     "drawn": 5
+    },
+    "finisher|D": {
+     "cell_n": 89,
+     "drawn": 2
+    },
+    "interaction|A": {
+     "cell_n": 33,
+     "drawn": 1
+    },
+    "interaction|B": {
+     "cell_n": 594,
+     "drawn": 8
+    },
+    "interaction|C": {
+     "cell_n": 523,
+     "drawn": 7
+    },
+    "interaction|D": {
+     "cell_n": 66,
+     "drawn": 2
+    },
+    "interaction|F": {
+     "cell_n": 3,
+     "drawn": 1
+    },
+    "land/fixing|A": {
+     "cell_n": 45,
+     "drawn": 2
+    },
+    "land/fixing|B": {
+     "cell_n": 147,
+     "drawn": 3
+    },
+    "land/fixing|C": {
+     "cell_n": 262,
+     "drawn": 4
+    },
+    "land/fixing|D": {
+     "cell_n": 45,
+     "drawn": 2
+    },
+    "land/fixing|F": {
+     "cell_n": 2,
+     "drawn": 1
+    },
+    "land/fixing|S": {
+     "cell_n": 6,
+     "drawn": 1
+    },
+    "landfall|A": {
+     "cell_n": 29,
+     "drawn": 1
+    },
+    "landfall|B": {
+     "cell_n": 66,
+     "drawn": 2
+    },
+    "landfall|C": {
+     "cell_n": 27,
+     "drawn": 1
+    },
+    "landfall|S": {
+     "cell_n": 1,
+     "drawn": 1
+    },
+    "other|B": {
+     "cell_n": 52,
+     "drawn": 2
+    },
+    "other|C": {
+     "cell_n": 336,
+     "drawn": 5
+    },
+    "other|D": {
+     "cell_n": 270,
+     "drawn": 4
+    },
+    "protection_recovery|A": {
+     "cell_n": 26,
+     "drawn": 1
+    },
+    "protection_recovery|B": {
+     "cell_n": 273,
+     "drawn": 4
+    },
+    "protection_recovery|C": {
+     "cell_n": 263,
+     "drawn": 4
+    },
+    "protection_recovery|D": {
+     "cell_n": 45,
+     "drawn": 2
+    },
+    "protection_recovery|F": {
+     "cell_n": 1,
+     "drawn": 1
+    },
+    "ramp|A": {
+     "cell_n": 147,
+     "drawn": 3
+    },
+    "ramp|B": {
+     "cell_n": 416,
+     "drawn": 6
+    },
+    "ramp|C": {
+     "cell_n": 202,
+     "drawn": 4
+    },
+    "ramp|D": {
+     "cell_n": 27,
+     "drawn": 1
+    },
+    "ramp|F": {
+     "cell_n": 1,
+     "drawn": 1
+    },
+    "ramp|S": {
+     "cell_n": 6,
+     "drawn": 1
+    }
+   },
+   "packet_sha256": {
+    "chulane-pairs-01.json": "5e886cf811306d13093a14275f1b2fc755b10b12067f4700864082b1a391798a",
+    "chulane-pairs-02.json": "59ff57ef9438f337661b34bcb440bfe306ede1e0ef7855d8b618c316ab61ed18",
+    "chulane-pairs-03.json": "2dac5cbd162c252d4af73697b4f4072a7892dec7f98ca2cfbd21b1e5d3050aeb",
+    "chulane-pilot-wave-01.json": "eace1b37a27823cb8be82e591c771be3852503ccdf1d0c135beb2d745c2a4dae",
+    "chulane-pilot-wave-02.json": "160eea6b469f5960664acab7413a40b61356ebc569b16c7e27f1dcd88b29ea3a",
+    "chulane-pilot-wave-03.json": "010d905a7b6c24c401a1190aeadc560e60a8fe9d36d0f003724070bb32aa3583",
+    "chulane-pilot-wave-04.json": "d4d94ffb3043d89459033ffae179787090647e109b7d43f603df1354590403b2",
+    "chulane-pilot-wave-05.json": "8dbb8dfcf4e898a26bd9c566f089bb86c0f6676c9d78934d1d5d2b72bbbbfa3f",
+    "chulane-pilot-wave-06.json": "4ca87050b98efc2eb070f0bb84e845e76b954565aaa181362e67d62e7cb84b39"
+   },
+   "pairs": [
+    {
+     "a": "8ad2ecd5-2d50-4a54-a672-335d7e636a5a",
+     "b": "9837287b-d821-4655-8f01-93fc6c7f0ecc",
+     "distance": 5,
+     "h_a": 60,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "chulane-pair-001",
+     "role": "ramp"
+    },
+    {
+     "a": "55b0518e-9c87-4f0e-81c2-9c984f760be1",
+     "b": "03c35670-84ac-4825-b395-cefb76ceb89a",
+     "distance": 10,
+     "h_a": 65,
+     "h_b": 55,
+     "higher": "A",
+     "pair_id": "chulane-pair-002",
+     "role": "interaction"
+    },
+    {
+     "a": "c48d844c-3976-4fa5-8e0d-3f0e535e7619",
+     "b": "c9160997-0305-47f5-9a2f-77588d167da0",
+     "distance": 5,
+     "h_a": 70,
+     "h_b": 65,
+     "higher": "A",
+     "pair_id": "chulane-pair-003",
+     "role": "advantage"
+    },
+    {
+     "a": "1c9f2b6e-a0eb-493e-8c43-3a14f6d95a53",
+     "b": "872bebff-720d-459b-8f86-fb9129a8d1fb",
+     "distance": 5,
+     "h_a": 55,
+     "h_b": 60,
+     "higher": "B",
+     "pair_id": "chulane-pair-004",
+     "role": "advantage"
+    },
+    {
+     "a": "7c57d4aa-d221-4b36-a544-9fa89d63ffbe",
+     "b": "0c2841bb-038c-4fbf-8360-bc0a1522b58d",
+     "distance": 15,
+     "h_a": 70,
+     "h_b": 85,
+     "higher": "B",
+     "pair_id": "chulane-pair-005",
+     "role": "ramp"
+    },
+    {
+     "a": "126a5d0b-e7d6-458e-87af-47d845678014",
+     "b": "bf30b8ae-0125-4a00-bae8-ac1aa7703a08",
+     "distance": 15,
+     "h_a": 45,
+     "h_b": 60,
+     "higher": "B",
+     "pair_id": "chulane-pair-006",
+     "role": "finisher"
+    },
+    {
+     "a": "0bfa4512-e35a-4c93-b324-80ec659f5a97",
+     "b": "229ecaa1-b3c9-44a1-8e7a-857ea5b8b0df",
+     "distance": 10,
+     "h_a": 75,
+     "h_b": 65,
+     "higher": "A",
+     "pair_id": "chulane-pair-007",
+     "role": "finisher"
+    },
+    {
+     "a": "862af5c4-cb34-4bfa-a7ff-209e103defd6",
+     "b": "c1cbbda0-e02b-4b9c-8669-ea87ca629520",
+     "distance": 5,
+     "h_a": 50,
+     "h_b": 55,
+     "higher": "B",
+     "pair_id": "chulane-pair-008",
+     "role": "interaction"
+    },
+    {
+     "a": "60d640a4-032b-4279-ac75-8f200ca776fb",
+     "b": "923d44a9-774d-459c-9cec-1d5b081b51f0",
+     "distance": 15,
+     "h_a": 75,
+     "h_b": 60,
+     "higher": "A",
+     "pair_id": "chulane-pair-009",
+     "role": "creature_replay"
+    },
+    {
+     "a": "d4838305-5392-42b2-81d1-9b9da71b20b1",
+     "b": "d37e8f75-c7cb-4270-bb2f-0125e972ed15",
+     "distance": 5,
+     "h_a": 70,
+     "h_b": 65,
+     "higher": "A",
+     "pair_id": "chulane-pair-010",
+     "role": "interaction"
+    },
+    {
+     "a": "192f3c8a-1120-4f7f-ae0f-fe9bde59cd08",
+     "b": "a680d1ab-99f2-43d0-b289-5fdba4083d03",
+     "distance": 15,
+     "h_a": 55,
+     "h_b": 70,
+     "higher": "B",
+     "pair_id": "chulane-pair-011",
+     "role": "advantage"
+    },
+    {
+     "a": "b845e69b-5d49-40ff-9cf7-d5cf2ccec7be",
+     "b": "42d86827-6459-42fc-86b6-6eb055604c36",
+     "distance": 5,
+     "h_a": 50,
+     "h_b": 55,
+     "higher": "B",
+     "pair_id": "chulane-pair-012",
+     "role": "ramp"
+    },
+    {
+     "a": "f84d1291-1f82-4b67-a26e-b79624b4ce1d",
+     "b": "5c68853e-4fb8-465e-b262-e6dbaf972533",
+     "distance": 10,
+     "h_a": 65,
+     "h_b": 55,
+     "higher": "A",
+     "pair_id": "chulane-pair-013",
+     "role": "advantage"
+    },
+    {
+     "a": "b337c241-f2c4-48e3-a303-371b172fcd18",
+     "b": "3cc79d36-1a24-4395-8ad1-915a65db8a60",
+     "distance": 10,
+     "h_a": 60,
+     "h_b": 70,
+     "higher": "B",
+     "pair_id": "chulane-pair-014",
+     "role": "ramp"
+    },
+    {
+     "a": "1ae339fd-8e64-4e3a-8e27-e4993932ba62",
+     "b": "dde55256-5259-44e7-a267-fca45a7f0d04",
+     "distance": 10,
+     "h_a": 45,
+     "h_b": 55,
+     "higher": "B",
+     "pair_id": "chulane-pair-015",
+     "role": "advantage"
+    },
+    {
+     "a": "1a8c996d-ca93-4c17-ace5-66ecd6b99317",
+     "b": "dd6e67c0-66a1-49b7-8a86-3cf4b209fd07",
+     "distance": 5,
+     "h_a": 55,
+     "h_b": 50,
+     "higher": "A",
+     "pair_id": "chulane-pair-016",
+     "role": "land/fixing"
+    },
+    {
+     "a": "61ab4548-5da9-4351-87e7-a3afc93d4bf5",
+     "b": "1939679b-ea2e-4a75-b3ce-d7af68437484",
+     "distance": 15,
+     "h_a": 45,
+     "h_b": 60,
+     "higher": "B",
+     "pair_id": "chulane-pair-017",
+     "role": "advantage"
+    },
+    {
+     "a": "6426e73a-7e11-48ab-ac5c-15647c6cf9ba",
+     "b": "00d8efa6-a2d9-4249-8da7-b45173675329",
+     "distance": 10,
+     "h_a": 65,
+     "h_b": 75,
+     "higher": "B",
+     "pair_id": "chulane-pair-018",
+     "role": "ramp"
+    },
+    {
+     "a": "ffff90c3-63c4-4dee-a21d-6b2b113f4f80",
+     "b": "610adb2b-9d52-4b70-92d1-0c7adeb93552",
+     "distance": 15,
+     "h_a": 40,
+     "h_b": 55,
+     "higher": "B",
+     "pair_id": "chulane-pair-019",
+     "role": "other"
+    },
+    {
+     "a": "370c37f7-2484-40e8-8fd9-c10cf6f5d5f2",
+     "b": "42adcc63-cfb0-4b62-b8e1-dda01189652a",
+     "distance": 15,
+     "h_a": 50,
+     "h_b": 35,
+     "higher": "A",
+     "pair_id": "chulane-pair-020",
+     "role": "other"
+    },
+    {
+     "a": "8ce7f05c-6352-49e8-95b3-8ab87106b75e",
+     "b": "92ac307e-6531-4465-8870-07988458f5d4",
+     "distance": 10,
+     "h_a": 55,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "chulane-pair-021",
+     "role": "interaction"
+    },
+    {
+     "a": "1d0f1186-be6c-45c3-9703-f0c1e13892fb",
+     "b": "0a467e75-f68d-4ad0-85ff-b8516de8d5bc",
+     "distance": 5,
+     "h_a": 45,
+     "h_b": 50,
+     "higher": "B",
+     "pair_id": "chulane-pair-022",
+     "role": "other"
+    },
+    {
+     "a": "b380c04b-0bce-4328-8f0a-1425e48bee72",
+     "b": "257ee9a0-5ee0-49c4-8619-e75e1134d7ac",
+     "distance": 10,
+     "h_a": 40,
+     "h_b": 50,
+     "higher": "B",
+     "pair_id": "chulane-pair-023",
+     "role": "ramp"
+    },
+    {
+     "a": "29e96c47-94ad-4740-ba86-66dc2cf9ae2f",
+     "b": "c87440aa-4616-49ff-a211-ebdc37767f62",
+     "distance": 10,
+     "h_a": 55,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "chulane-pair-024",
+     "role": "landfall"
+    },
+    {
+     "a": "4dcfd397-9d29-420c-8fd8-c7c2a99de122",
+     "b": "7129bdec-83e0-4c1e-a87b-ac0da1a714b3",
+     "distance": 5,
+     "h_a": 60,
+     "h_b": 55,
+     "higher": "A",
+     "pair_id": "chulane-pair-025",
+     "role": "interaction"
+    },
+    {
+     "a": "ea2614bc-00ad-4859-98f5-689f33357fe6",
+     "b": "a5386844-ea24-48ee-9337-ae10bcfddfb9",
+     "distance": 15,
+     "h_a": 55,
+     "h_b": 70,
+     "higher": "B",
+     "pair_id": "chulane-pair-026",
+     "role": "interaction"
+    },
+    {
+     "a": "828fe0c0-e280-4a8b-9e49-68cb34c2da97",
+     "b": "784f0ca3-efe1-4e22-aedd-57cba7996fa5",
+     "distance": 5,
+     "h_a": 50,
+     "h_b": 55,
+     "higher": "B",
+     "pair_id": "chulane-pair-027",
+     "role": "advantage"
+    },
+    {
+     "a": "a067233b-cff0-45ae-89d9-377e94fcf3b3",
+     "b": "2f2c549d-0293-4b9d-b9a8-ff392800f3a5",
+     "distance": 15,
+     "h_a": 40,
+     "h_b": 55,
+     "higher": "B",
+     "pair_id": "chulane-pair-028",
+     "role": "interaction"
+    },
+    {
+     "a": "9e774188-caa1-4b62-b9cc-547f8e444b7f",
+     "b": "d1d171de-1c6d-4fb9-817a-9c689c709f3d",
+     "distance": 15,
+     "h_a": 75,
+     "h_b": 60,
+     "higher": "A",
+     "pair_id": "chulane-pair-029",
+     "role": "advantage"
+    },
+    {
+     "a": "4474ecee-0ec3-409b-90df-738d9313fe3c",
+     "b": "98e547de-b963-4ee4-9a08-67bae010734b",
+     "distance": 15,
+     "h_a": 60,
+     "h_b": 45,
+     "higher": "A",
+     "pair_id": "chulane-pair-030",
+     "role": "land/fixing"
+    },
+    {
+     "a": "3df49c4d-a285-4826-824e-b742b0deed3a",
+     "b": "c6331ce3-21f7-4784-80fe-df1f541a4c46",
+     "distance": 10,
+     "h_a": 65,
+     "h_b": 75,
+     "higher": "B",
+     "pair_id": "chulane-pair-031",
+     "role": "advantage"
+    },
+    {
+     "a": "709d2f10-1585-48c3-9058-ddd5f62f0452",
+     "b": "8b84fec5-617c-4088-8250-2ba1f1f9479a",
+     "distance": 5,
+     "h_a": 60,
+     "h_b": 55,
+     "higher": "A",
+     "pair_id": "chulane-pair-032",
+     "role": "land/fixing"
+    },
+    {
+     "a": "3b7120a6-700b-4c61-bea4-a835f0cc0bcb",
+     "b": "5398362d-c45e-4d56-a622-8be1124730b9",
+     "distance": 10,
+     "h_a": 55,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "chulane-pair-033",
+     "role": "interaction"
+    },
+    {
+     "a": "b2187f45-80ae-4ac4-9f83-5eb7a00978e2",
+     "b": "c736935a-e006-4a67-b942-e8ccf1cd9abb",
+     "distance": 15,
+     "h_a": 50,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "chulane-pair-034",
+     "role": "interaction"
+    },
+    {
+     "a": "a3a00b62-f07e-44ef-8d97-22a3e7a06f72",
+     "b": "378567f8-7aef-42b6-853e-8591641052e8",
+     "distance": 5,
+     "h_a": 55,
+     "h_b": 50,
+     "higher": "A",
+     "pair_id": "chulane-pair-035",
+     "role": "advantage"
+    },
+    {
+     "a": "448d9391-9d15-4aa1-87b3-a1d755666c03",
+     "b": "2ef53e18-0baf-4eee-b671-4c19b464cbfb",
+     "distance": 15,
+     "h_a": 55,
+     "h_b": 40,
+     "higher": "A",
+     "pair_id": "chulane-pair-036",
+     "role": "interaction"
+    },
+    {
+     "a": "fb3a0910-a582-41ef-b5b9-3cda1f1cd5ce",
+     "b": "45c29ac0-f9ca-4ab9-b93e-8b678509bcd7",
+     "distance": 15,
+     "h_a": 50,
+     "h_b": 35,
+     "higher": "A",
+     "pair_id": "chulane-pair-037",
+     "role": "other"
+    },
+    {
+     "a": "1c06c093-18ab-49e6-a82d-38e826d25016",
+     "b": "a8c9f91a-b1e7-451d-b6db-ae865e2b853c",
+     "distance": 5,
+     "h_a": 60,
+     "h_b": 55,
+     "higher": "A",
+     "pair_id": "chulane-pair-038",
+     "role": "interaction"
+    },
+    {
+     "a": "0ba86a50-13df-4b26-8b3a-9e3917ff850f",
+     "b": "e8df915f-f509-4c6c-9261-a5a16c3f06c5",
+     "distance": 15,
+     "h_a": 45,
+     "h_b": 30,
+     "higher": "A",
+     "pair_id": "chulane-pair-039",
+     "role": "other"
+    },
+    {
+     "a": "24645d9e-5e6d-411d-be41-c2bd1659937f",
+     "b": "33d2584b-bf29-4c22-bd45-14ba2fb98c0e",
+     "distance": 5,
+     "h_a": 60,
+     "h_b": 55,
+     "higher": "A",
+     "pair_id": "chulane-pair-040",
+     "role": "advantage"
+    },
+    {
+     "a": "494dc919-e429-491b-b19b-5037499e2dd6",
+     "b": "d5e9942e-096f-433f-8668-4b594f3c1b02",
+     "distance": 10,
+     "h_a": 55,
+     "h_b": 45,
+     "higher": "A",
+     "pair_id": "chulane-pair-041",
+     "role": "protection_recovery"
+    },
+    {
+     "a": "158cb888-a115-4d50-a82f-746622f0578e",
+     "b": "6227fb65-d7ef-4bc6-a076-9aa10941632c",
+     "distance": 5,
+     "h_a": 45,
+     "h_b": 40,
+     "higher": "A",
+     "pair_id": "chulane-pair-042",
+     "role": "other"
+    },
+    {
+     "a": "69565f6e-2e23-4cd8-bd21-1283e06729a3",
+     "b": "adbc8970-1bbc-4f30-9a2e-eebaf074eae6",
+     "distance": 10,
+     "h_a": 30,
+     "h_b": 40,
+     "higher": "B",
+     "pair_id": "chulane-pair-043",
+     "role": "finisher"
+    },
+    {
+     "a": "51ff3e53-90bb-41bf-80e4-bb3fd51d574a",
+     "b": "715f0832-696c-4111-b418-d9b6da403159",
+     "distance": 15,
+     "h_a": 75,
+     "h_b": 60,
+     "higher": "A",
+     "pair_id": "chulane-pair-044",
+     "role": "ramp"
+    },
+    {
+     "a": "97326cad-b13c-4e52-82ce-850a39e5ff08",
+     "b": "3f15349a-6ac6-4091-95a3-ae9f593e4650",
+     "distance": 10,
+     "h_a": 45,
+     "h_b": 55,
+     "higher": "B",
+     "pair_id": "chulane-pair-045",
+     "role": "interaction"
+    },
+    {
+     "a": "de1316f2-1cca-4ac4-aead-0fd8b4036d88",
+     "b": "0f4d513e-100d-4cbb-b919-09249cef5fad",
+     "distance": 15,
+     "h_a": 50,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "chulane-pair-046",
+     "role": "advantage"
+    },
+    {
+     "a": "0023888e-7bec-43e0-8dee-d1a4eb94b372",
+     "b": "8b755881-a72d-4e21-a369-d2924eb4585a",
+     "distance": 10,
+     "h_a": 65,
+     "h_b": 75,
+     "higher": "B",
+     "pair_id": "chulane-pair-047",
+     "role": "ramp"
+    },
+    {
+     "a": "d08725e6-ed9a-4c82-89d4-0dd037c376f6",
+     "b": "b501128b-2797-401b-8aec-923050081cae",
+     "distance": 10,
+     "h_a": 55,
+     "h_b": 45,
+     "higher": "A",
+     "pair_id": "chulane-pair-048",
+     "role": "advantage"
+    },
+    {
+     "a": "bddf5e9a-7c41-45a8-8fa1-18093c408e15",
+     "b": "3f8b189e-775c-41ad-839a-153a3200c708",
+     "distance": 10,
+     "h_a": 60,
+     "h_b": 50,
+     "higher": "A",
+     "pair_id": "chulane-pair-049",
+     "role": "advantage"
+    },
+    {
+     "a": "b9dee727-8ad8-42e0-93c6-5ef91d3f7309",
+     "b": "5470dcfa-4eff-43da-abf7-19922841f719",
+     "distance": 15,
+     "h_a": 50,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "chulane-pair-050",
+     "role": "protection_recovery"
+    },
+    {
+     "a": "c1bc819a-f291-4b55-94f7-269f160ce76b",
+     "b": "fa25d142-e6ba-4fc9-81e2-114c32afc030",
+     "distance": 10,
+     "h_a": 70,
+     "h_b": 60,
+     "higher": "A",
+     "pair_id": "chulane-pair-051",
+     "role": "interaction"
+    },
+    {
+     "a": "e787ec12-ba0f-4a85-af6b-422423c90155",
+     "b": "99994c36-21ec-4a28-b850-d3f2ba8b7f19",
+     "distance": 15,
+     "h_a": 45,
+     "h_b": 60,
+     "higher": "B",
+     "pair_id": "chulane-pair-052",
+     "role": "advantage"
+    },
+    {
+     "a": "7aacfc42-be6c-46a8-b474-f43a1b6b2ef8",
+     "b": "6230c179-0263-4fa4-b0ff-f2cb621de147",
+     "distance": 15,
+     "h_a": 50,
+     "h_b": 35,
+     "higher": "A",
+     "pair_id": "chulane-pair-053",
+     "role": "interaction"
+    },
+    {
+     "a": "940ba435-7abc-40f8-a5af-c1c653b3284e",
+     "b": "e47e3a40-f51f-41ed-8e7c-06200a2abc22",
+     "distance": 5,
+     "h_a": 45,
+     "h_b": 50,
+     "higher": "B",
+     "pair_id": "chulane-pair-054",
+     "role": "finisher"
+    },
+    {
+     "a": "2a86b70b-34ca-45df-8aa1-c3fb2da72dc3",
+     "b": "c567fed8-df00-4579-901e-8754079105bf",
+     "distance": 5,
+     "h_a": 55,
+     "h_b": 50,
+     "higher": "A",
+     "pair_id": "chulane-pair-055",
+     "role": "ramp"
+    },
+    {
+     "a": "84ba3e2c-ea96-470b-92c6-b937dc87549b",
+     "b": "b9a62c6b-5848-44b1-932b-8d5de2560976",
+     "distance": 5,
+     "h_a": 70,
+     "h_b": 75,
+     "higher": "B",
+     "pair_id": "chulane-pair-056",
+     "role": "protection_recovery"
+    },
+    {
+     "a": "84244aa6-11be-4940-b102-e029f955fc9a",
+     "b": "9f2e7533-cfc1-4dd8-a9b8-09cdc712ef2f",
+     "distance": 10,
+     "h_a": 55,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "chulane-pair-057",
+     "role": "ramp"
+    },
+    {
+     "a": "068b9586-53e3-4791-a26c-a6b38d038f66",
+     "b": "e21ed0d0-26b1-4ffe-971a-babf37f4492c",
+     "distance": 10,
+     "h_a": 40,
+     "h_b": 30,
+     "higher": "A",
+     "pair_id": "chulane-pair-058",
+     "role": "finisher"
+    },
+    {
+     "a": "a3538a5e-3d08-4c61-bcb4-ef1f5e5b659d",
+     "b": "2188c03f-11b6-4651-914a-b4fdd59127e3",
+     "distance": 5,
+     "h_a": 35,
+     "h_b": 40,
+     "higher": "B",
+     "pair_id": "chulane-pair-059",
+     "role": "other"
+    },
+    {
+     "a": "fa9677d2-1535-4c57-baa8-c0408e15da47",
+     "b": "2e338e09-5758-4cc2-9143-21f050a28677",
+     "distance": 5,
+     "h_a": 70,
+     "h_b": 75,
+     "higher": "B",
+     "pair_id": "chulane-pair-060",
+     "role": "ramp"
+    }
+   ],
+   "pilot": [
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "06f05f7f8cc509494ca3b75591ad4c60191cc0715cb09f05ea02d6cfa1d78482",
+     "name": "Blur",
+     "oracle_id": "00b36996-43c6-42a5-892c-c7c8864cf973",
+     "primary_role": "creature_replay"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "01095762f57178103a2f800359a824b30be31544a61d3becf1d7cd2c87f48fcd",
+     "name": "Dictate of Karametra",
+     "oracle_id": "01cb56d7-f859-46fd-b6c9-40d2c4965b69",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "008584266a3ebcfed04e791351b466ccfd918d69fa3e1b8b64016f1479ecaf4c",
+     "name": "Tamiyo, Compleated Sage",
+     "oracle_id": "021b4745-4a15-462c-a6b0-2dee1dc9d196",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "020b94962d2d142c6eaef78cbfb60e7cb932d245f3597e9b59df1bc10bf50360",
+     "name": "Reclamation Sage",
+     "oracle_id": "032ec6e2-6cc3-4a97-9cc7-3233f5e11904",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "058ad72efb09fb428e165babdeb5501219baae9e8410b280d7211b2b5dac56a9",
+     "name": "Krosan Beast",
+     "oracle_id": "042a665d-2f63-4f7e-ac89-0d560da68085",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 35,
+     "band": "D",
+     "draw_rank_hash": "02c5995b61dcbe61b11f460d8e6ab644c844d655b1203e0be5d1dd12fbc3f485",
+     "name": "Wastes",
+     "oracle_id": "05d24b0c-904a-46b6-b42a-96a4d91a0dd4",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "02eb5c26efea23f6356361ecaf6913d5d63fd4a7359836232442c35d821a90ea",
+     "name": "Ecological Appreciation",
+     "oracle_id": "0635ab65-fc1a-4e43-9e11-3a1ad3093830",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 95,
+     "band": "S",
+     "draw_rank_hash": "f8c9975c874e7c670b4e23b1c17e917a4c7ee16d0bc75a2752913f45af88cc53",
+     "name": "Tatyova, Benthic Druid",
+     "oracle_id": "0715e860-3b3b-4331-9718-207973e94fee",
+     "primary_role": "landfall"
+    },
+    {
+     "H": 85,
+     "band": "A",
+     "draw_rank_hash": "06c09a391934aef8ecd8317c5aa8255cb9d6cbd83eb3b946bb349b56348a6c80",
+     "name": "Teferi's Protection",
+     "oracle_id": "0d4ecdb1-ec90-497f-a7a4-1c68092b8757",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 80,
+     "band": "A",
+     "draw_rank_hash": "012e6341ba773af0d1c2c7cf9b5b121dd3980f777a1b81413f74fe4ebd67a2bb",
+     "name": "Lonis, Cryptozoologist",
+     "oracle_id": "0ee06ed0-717a-4bfa-b634-d00e013c1f16",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 20,
+     "band": "F",
+     "draw_rank_hash": "9ad185e2f254e2c3bcbafe47945fa6c838d3568e9875e818b3e2af98ac5ee559",
+     "name": "Eye of Ugin",
+     "oracle_id": "10d13ff6-c4d0-4753-8939-a8a90f0e92bb",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 15,
+     "band": "F",
+     "draw_rank_hash": "b697fd98f80d2c92d94e8fcd6d4e2aac5b16e927064de7c0c0bd0ae58d64487a",
+     "name": "Rocket Launcher",
+     "oracle_id": "11720db4-5b6b-49ba-bf31-4d944921d6f1",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "018ec12681102300cf8f8730fa1b3f32d5c74be90c944eefe6c5630f48ced743",
+     "name": "Stony Silence",
+     "oracle_id": "12c63a45-7eb2-4262-b571-3358182f5610",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "01a54d1d1665522cbe0edbbff1bc583daee0ec8c11fd223a7dbbd4e4ccc79370",
+     "name": "Merfolk Sovereign",
+     "oracle_id": "16aba9af-7a12-4c3d-87eb-06278921cb7c",
+     "primary_role": "other"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "01b6ca3daac5048e1f168eee8e678e7ea3ab5acd51c760f0318aad89e086789e",
+     "name": "Frantic Search",
+     "oracle_id": "16e015b2-f8a3-4b1a-80be-58a8f5fb5e8c",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "0290f0d49c54695faeabea51c2e94dd32528ba8d300a85400dc6604bb7495761",
+     "name": "Flicker",
+     "oracle_id": "19ea326f-45ff-4bc0-a957-7d3f22dd8c6f",
+     "primary_role": "creature_replay"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "00db9b49f8d17f0a67669f84a8176be76dde087a3808a19853b0d30c1285fb3a",
+     "name": "Terramorphic Expanse",
+     "oracle_id": "1bd3e453-aa21-4ee6-95c2-d6d920ee8e7a",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "03225d1b2f899733ea6cf6253593302d55f44c1c6535eac97ec8053a07853749",
+     "name": "Pull from the Deep",
+     "oracle_id": "1c0a72dc-4756-4d60-b6b4-4c2c69699efd",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "009583bf94648c4e46d265e54d931bd9a1f3c33c4897047434e0d4d52a8fda56",
+     "name": "Monk Idealist",
+     "oracle_id": "1f47ff5a-dd93-46de-a1ca-b412631218bf",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "017083ce30a2bcc652de88e62a98a48dec7e94e453440f5513e0b7113aa2ee9f",
+     "name": "Skrelv, Defector Mite",
+     "oracle_id": "20053847-6623-493c-8cdb-a69cda3b1577",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 85,
+     "band": "A",
+     "draw_rank_hash": "177cadfd95324ac60104bd8244e225bbfd227ee1b0d023f25d7e8b607f659c0a",
+     "name": "Breeding Pool",
+     "oracle_id": "20283c4a-f1f0-42f0-bc08-6da87474426b",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "02713a8ca198290805fce48b9531797b4511bbbab95eedeec3d93325d3108aef",
+     "name": "Kataki, War's Wage",
+     "oracle_id": "27ffa6e9-c161-4f53-8b41-7fae5f199f41",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "00174fe5af765760b988fad03edf431375fefe77582a49c688c627c5480c83b9",
+     "name": "Xolatoyac, the Smiling Flood",
+     "oracle_id": "2c0fc559-857f-4239-97fa-379ced3dfc1f",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 35,
+     "band": "D",
+     "draw_rank_hash": "008c17514d5e890fbe9bbf4c9c9ef03ea72e8ac5eb7c160cbcd2467a0a04701d",
+     "name": "Spectral Gateguards",
+     "oracle_id": "334f7cd5-6c7b-4592-b564-8a0edac4a1b4",
+     "primary_role": "other"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "00b245735bd5a5c48789a4869754a2a11e337eeda1e2b67ac17f5887c8bc6e81",
+     "name": "Conduit Pylons",
+     "oracle_id": "37f924e1-7c25-4f06-88bb-054693a21e5a",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "04768c1600b273a466db28ec158c02c27eda336e6cab85518fb8df0b9bd77440",
+     "name": "Dusyut Earthcarver",
+     "oracle_id": "387b12b1-d8f5-487b-972f-5303b23eed5a",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 90,
+     "band": "S",
+     "draw_rank_hash": "39f16901aabe52e352bfd5672c46f571db0362bde6357b9a5e89fb4e1c12e2f5",
+     "name": "The One Ring",
+     "oracle_id": "3aa83ed2-f48b-4ce6-a614-2c54ddf50538",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "0261c1b12c010e68dba42101e076097e5aa66e58aeebf20a7c9cb49632510ffa",
+     "name": "Oakhame Adversary",
+     "oracle_id": "3afe4852-d506-45d7-8a19-ddcbc3dd90d4",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "03c2364fe2e4e148115fed9e7ef433669715df8b7dab5f6f9d16911a64985ec5",
+     "name": "Littjara Mirrorlake",
+     "oracle_id": "3b577179-10d0-43f1-ac17-9dd2d12c965d",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 80,
+     "band": "A",
+     "draw_rank_hash": "0671d94b122dc7eaa5e893b8fa85ee76e4236c8e98b3e5e3c2fbc9cca68c5dfa",
+     "name": "Llanowar Scout",
+     "oracle_id": "3bdc9211-8eff-4b30-8d6f-d26f4087f77f",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "029bfd725d4d3747001e175d53e2f2eacd04acf765cf60f61aa2edf14a7c1125",
+     "name": "Vortex Elemental",
+     "oracle_id": "4acb586c-dd87-452c-b3d8-728a4396aae6",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "0725694570e158a23509358fd9b8f4646ca0a0a9d12766f905f11aba8ea7b272",
+     "name": "Kozilek, the Great Distortion",
+     "oracle_id": "4c1c1537-e519-4e2f-9bc2-d34b289d4487",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "0098da2e4d7630cb778c6458b91fb564bf993e8089e28db5fe3752c810c1c323",
+     "name": "Captivating Cave",
+     "oracle_id": "4c77767a-8133-43bc-b7a5-09a73259d354",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "00dd2884b37936cf3ed79309d0e5839346d2dde387fe582ed121efeb9de56ccb",
+     "name": "Consider",
+     "oracle_id": "4c9bcba6-87b5-4fb3-97ee-6fe5b739337d",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "0033770b97e6b4f2f46ba262118ec63dfdb7900dc806aa61847aa6785a46f026",
+     "name": "Nut Collector",
+     "oracle_id": "4e1bc03c-e131-4422-beba-0a45a26fdf43",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "143ec803c9932bbf5d17d05059aeb9efe78a3b10609fe37257f5836d7855967e",
+     "name": "Heliod, God of the Sun",
+     "oracle_id": "4ea488b2-5ba0-4565-b928-570c8e03b926",
+     "primary_role": "other"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "00d4305885a98e20ef482e9f3722b38857aa0853a2771337269bfe54463bdbcd",
+     "name": "Tomb of Horrors Adventurer",
+     "oracle_id": "4f429b99-6aca-409f-9d2e-5743d81f1f22",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "039f86ecb550f9857fecb70b03af358fc137d523777187323cd5f05009e4c577",
+     "name": "Furious Forebear",
+     "oracle_id": "4fb1d33f-a87d-46cf-a73e-882c3dbcb26f",
+     "primary_role": "creature_replay"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "00b7d947ce7b7d0010a6b74aea83a2e4f3450658ecccd75cf5577a1236ea2c9f",
+     "name": "Sigil of Sleep",
+     "oracle_id": "51b47053-d169-4627-982f-f29b8630d75f",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "000b470f72fcb589256e871b5891a1f88827c3ddae61a277d21fe4b1478c0898",
+     "name": "Elusive Otter // Grove's Bounty",
+     "oracle_id": "54175132-2c44-4749-8dfd-d08dcc63e4b3",
+     "primary_role": "other"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "038d10ef85485ceccd280e75b3fa0649c2c734192297efa3049db42b286eb14e",
+     "name": "Unctus, Grand Metatect",
+     "oracle_id": "54c18f09-5c5a-46e7-9f66-ff91bc12537c",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "030d16d8e2622bee6b1e055585b2b343b68bdec75d547584e4aaf33ef3191ba6",
+     "name": "Swallow Whole",
+     "oracle_id": "54d4c632-1e7c-42f1-938c-9b4bd9b9a9b9",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "00f5b2982594fa580216cde2329f3ce9fc2fdf3bdfd89ccb0d8d4f8130114b7b",
+     "name": "Llawan, Cephalid Empress",
+     "oracle_id": "55f9a9a2-2842-4555-8b54-03aebc8d6fb8",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "0354e709462f9f756013f3ace6a367c877162d240aee6c95ee34d412b5b11aa6",
+     "name": "Chains of Custody",
+     "oracle_id": "5acff7a3-bc84-4251-bd37-80231396ac38",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "8056b3fb1454cd9c264a107f3d2c4e05f83b8b6aa0dffbbff7f7470b7af08e88",
+     "name": "Drake Familiar",
+     "oracle_id": "5d144825-594a-454b-9276-fe92e87c19c0",
+     "primary_role": "creature_replay"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "01984a75463b75cb8074698bca4470b0f14cedf740563a827cd34712d11f4923",
+     "name": "Make Disappear",
+     "oracle_id": "5f12f665-f083-48ae-b61a-541051c996ec",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "00e098dd7f6bb44638614f32922d702f514e714bb90a55b013e7a09e382d58c8",
+     "name": "Akroan Mastiff",
+     "oracle_id": "6039b9b7-e49a-4ea3-887c-a17dd502d63f",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "00d81a79a4f5c2a8f2081f98fd5b42e87a33142e9825d64368d0fa45187c0e9b",
+     "name": "Kodama of the South Tree",
+     "oracle_id": "655ff78d-3e77-4c97-a1e2-bd6a3c65cd77",
+     "primary_role": "other"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "009e184b150945190eff2ea0f726aa80ef6c94c609c7ad364c609b418544e5db",
+     "name": "Ulvenwald Mysteries",
+     "oracle_id": "6588ea9a-658f-40d9-a64b-3a418ab81183",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "0135dcf5af8c916bbff064af8e106674a8d89329e4706996e4c8db70515bf5e0",
+     "name": "Sylvan Awakening",
+     "oracle_id": "66b46257-b64c-4672-bf47-12bf0bcd6f8f",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "007ebdd601375712297f1490e41405ddf662b1ed3a4ec589d19bb688e9857b4b",
+     "name": "Jadzia Dax, Living Legacy",
+     "oracle_id": "67601646-f906-4824-9269-3cf89766d25f",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "00c486e265c12d44f62b0e9dff974d206f9b00c2e4075f12386f0a6ab81104c0",
+     "name": "Gandalf, Shadow's Foe",
+     "oracle_id": "6760d7d1-098e-4131-8824-53e5427d047b",
+     "primary_role": "landfall"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "062bdc33dedc3548d82e3637ac1ecaf4d4e76fbd3d877e7eb359fc12290c4de2",
+     "name": "Reflecting Pool",
+     "oracle_id": "67f43ac6-2a58-4b53-b5d7-0330e2a252e2",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "07b608c8af5dbac6694ca1a44bf896632e43f78916099cce558dd08f35724084",
+     "name": "Composer of Spring",
+     "oracle_id": "6b5d1b0a-544c-41e6-bc32-c2b0c9bb4576",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "00de719fcc3684ea3fcdf22a231884a6a89fcaf25f21b11a65a8ec34f8cb3224",
+     "name": "Drogskol Reinforcements",
+     "oracle_id": "6d174448-52f5-4439-9586-3abc5af940d7",
+     "primary_role": "other"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "028fc9bccd78c39937fdd124cc0a848a77224a5d0a19585972c2baf1529f9083",
+     "name": "Storm of Souls",
+     "oracle_id": "7022ae9a-2589-493b-a050-a230fd02f80b",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 90,
+     "band": "S",
+     "draw_rank_hash": "28be0081fccf4f97c64812bfb689f520f65d1114133844b18bd2ad1db23da4ca",
+     "name": "Savannah",
+     "oracle_id": "703243f0-8cb3-420f-958f-5fd4bde30293",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "011362aad924b3b3eb67bbddf75474672757d847989a65b4e797f5a78b66834b",
+     "name": "Summon: Knights of Round",
+     "oracle_id": "73122880-d7f4-422f-a336-18773bcb7bfe",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "03b4979e8d08ea2d14bd0ddfcb9e34a17036cb96167d586ffd618e0fbf19398b",
+     "name": "Trumpeting Gnarr",
+     "oracle_id": "734be5ec-6148-48b9-9021-380e9b62ec23",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "15a1bd91e767e3d0dbe244b74ce1a27cbbfb4d5f8d1044e6dd8945e56d0c6d47",
+     "name": "Glacial Chasm",
+     "oracle_id": "73e7a2ad-d11c-4867-b97d-f971809da778",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 85,
+     "band": "A",
+     "draw_rank_hash": "05e8e8105b8082366c97364b77ae3733d066fc33fd4540ff9cc3fe586f5cdbd9",
+     "name": "Mana Drain",
+     "oracle_id": "74d3277a-38e5-4732-afed-084a56148f20",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "01d4893beb30734c28e3c138d76baa56f958d940b6e115bb415e6a085b4d95b7",
+     "name": "The Destined Thief",
+     "oracle_id": "7857c7b6-9676-47ac-bb28-d0b4cbda5fa7",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 80,
+     "band": "A",
+     "draw_rank_hash": "08440461073c34fb5a85f0201afe8dd71731dc2eb2bb2ddc58ddeea23b2bf7b9",
+     "name": "Nature's Lore",
+     "oracle_id": "78826359-fe63-44ad-adc4-a17ffcd710e4",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "05eea00d5970951441078291bbf44216f35a2eb67e83cbaedb11179b1cdc8eab",
+     "name": "Sygg's Command",
+     "oracle_id": "7fe5baab-b182-4cd9-bea5-912ce9b1464a",
+     "primary_role": "other"
+    },
+    {
+     "H": 35,
+     "band": "D",
+     "draw_rank_hash": "0177dbf4e540319f3b335dcae8a034059e61f39f4c8c7869832855587ad0d092",
+     "name": "Reflex Sliver",
+     "oracle_id": "80e4e857-3f7e-4344-bf41-64d3b32f328f",
+     "primary_role": "other"
+    },
+    {
+     "H": 20,
+     "band": "F",
+     "draw_rank_hash": "4adee217ea7bdf4257f0abf49ef1b854bec1de0d1fe1d57a047d3289eb0e4113",
+     "name": "Thought Lash",
+     "oracle_id": "81fe7c5e-503e-488c-b06c-1615ed38e5a3",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "005030e73b60def134e169e9b1194207c23caa7a9f7c274129b626fdd87be91a",
+     "name": "Praetor's Counsel",
+     "oracle_id": "83d8eda7-b8d2-479a-b1ec-de56833a3182",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "0055d6760167760363beb255d4a2a4139d8ae454a209d32c365b398c32513385",
+     "name": "Myth Unbound",
+     "oracle_id": "83e047ac-aaa9-4bd8-9ea0-49761d39139c",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "023ac5d7200cea0aa087e30e0996c7c51c62be5c2f49ad3b1ec43e1667602a28",
+     "name": "Parallel Lives",
+     "oracle_id": "84dc94b2-95fb-4d53-aaa2-191cb645639f",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "0179571374187698257b360daba821add8a195066f9d8c18afe89a5370b503b4",
+     "name": "The Theorist, Jace Beleren",
+     "oracle_id": "89a6e876-0b00-4671-9652-766fd7ef9bf2",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "04403b33a7edf70119d0fbe0d33a78f5a2f5d1318f292f7759143009b9e0d03b",
+     "name": "Blatant Thievery",
+     "oracle_id": "8bb51dd2-cc62-48ea-ae8e-52351073a8c9",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 90,
+     "band": "S",
+     "draw_rank_hash": "24ed46e0c91e961005fec1b5cd9bcc4fb920e1ce72e1e140914f827c07e4ddee",
+     "name": "Kinnan, Bonder Prodigy",
+     "oracle_id": "8d11aa49-d4cd-48b1-aa0f-8548fa733416",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 35,
+     "band": "D",
+     "draw_rank_hash": "0189e5f2d267bedac25e99273da75d6da6d3a29fdd7641980cbbaf5a7caa5c3f",
+     "name": "Sapseep Forest",
+     "oracle_id": "8d4dcab0-86e5-4ff8-a90f-78a062664e16",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 35,
+     "band": "D",
+     "draw_rank_hash": "012f2f76caaa3d333e5dfa0876e7dd0ca80e10ca28d2830ee743b5ee3804eb37",
+     "name": "Aphetto Runecaster",
+     "oracle_id": "949eb86a-94b2-4c9f-8040-f4ad8e1a7e33",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "168fafbad02ddba551a60b1720f24844549135d9d16051c26e1f45481a1f3ce8",
+     "name": "Razorverge Thicket",
+     "oracle_id": "94f6c407-e665-4032-be13-a01e40c1f306",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "023ca538a902520fda80472253b4a9b6947ad5db7dc48c95625f7420a8cd4309",
+     "name": "Arbor Adherent",
+     "oracle_id": "9640225a-8f31-495f-b9de-53ed348ff24b",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "03625252f09a84321546892eddecb5781e1da7fcbd1e90f70dd854d7b5c1fc45",
+     "name": "Invasion of Arcavios // Invocation of the Founders",
+     "oracle_id": "9794e31f-e73d-4aa0-a421-dc496080c987",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "0035812bf4c3ff24edb409fed3bfd2f483ec3b9bb98113860a96ebc4fb98ae9b",
+     "name": "Teferi, Who Slows the Sunset",
+     "oracle_id": "98c389ed-b960-42e2-9c76-a062f77c9a78",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "0328b6367268fcf63d343fe00afe99668ada55e89af5a05fd2a02b6bf4e07761",
+     "name": "Forensic Gadgeteer",
+     "oracle_id": "9d5917d5-4fb3-4f37-9278-e08c1f73aae5",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "0144d320e9543b390697265075ebd7c94114ec8c7910669373f7987bc69caaa6",
+     "name": "Harbinger of the Tides",
+     "oracle_id": "9f5277e8-1cbe-478c-a8bc-ac028f13305e",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 25,
+     "band": "D",
+     "draw_rank_hash": "01d1af62e0feb51a0d124728a983f03e5e121d7975b8e2695694f31168ff5fe1",
+     "name": "Conversion",
+     "oracle_id": "a24e05fb-dffb-4400-b4ca-22fdde45e7a7",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "04b9bc7dc0c7970d950132fbf915c1276b5c4b36fb4ca2f172b4df75233562d5",
+     "name": "Kamahl's Will",
+     "oracle_id": "a32860dd-e8df-4a3c-bdc2-948dcd07cf9a",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "00cad2630ddf22f5eea7351c2ee0f42a8ac7c299430a8ddf7be1361154b0d882",
+     "name": "White Sun's Twilight",
+     "oracle_id": "a38828be-781e-4340-9c6f-f40b1d34773f",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "4ad90c2a328ad8fcb620f0b1b0f103a546662bfcdeee76128749a1b9726af407",
+     "name": "Expropriate",
+     "oracle_id": "a69265b2-0e37-4d86-866e-e4a923233b4d",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "00af91941c67e7b098241be13e87280998a6121a37a98c419d420878bea82162",
+     "name": "Serah Farron // Crystallized Serah",
+     "oracle_id": "a8a7a3b7-015c-4fbd-8b90-e0ddf71663e4",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "02e4890eb8ee902b14d54cedbb31d2eacf2c8de068a50a2ad36ef4378a3c8b5d",
+     "name": "Thada Adel, Acquisitor",
+     "oracle_id": "a9a84fbb-0972-4a3d-bdae-a3b01219b35d",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "0364e4c86fb61bc49bf2bbf2d7911d1241497a11bc4e1ed77b02f457c217e9b5",
+     "name": "Scuttling Sentinel",
+     "oracle_id": "a9f1802b-f2a0-4902-acc2-e21c14960e4c",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "03f8bf99a7a7a0d60fdf878fd3437a8fd9c10a52032ce77b0e5d64a4587111ce",
+     "name": "Scythe Leopard",
+     "oracle_id": "ab539b16-d2a0-404d-8ad3-7ff33f2f1abe",
+     "primary_role": "landfall"
+    },
+    {
+     "H": 30,
+     "band": "D",
+     "draw_rank_hash": "00832388c844df1a3fa053900692a9ac801ff1c25fb3b6aac8e75ad87bdd2ffb",
+     "name": "Cryptic Gateway",
+     "oracle_id": "abdc1c92-1434-47d3-abaa-debe047903b9",
+     "primary_role": "other"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "0098cf46343b4882e4d89a4f9d416784acaa8ed74172a8d38c091c8ea91175ec",
+     "name": "Illusory Ambusher",
+     "oracle_id": "ad3add32-cb87-4cd4-8c36-a737a897a8c8",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 25,
+     "band": "D",
+     "draw_rank_hash": "00ad07102ea4276f01e1a7eb7116154eb68b5cf9b6d09c963b9fec4cd69df82d",
+     "name": "Horizon Stone",
+     "oracle_id": "add46292-470e-47fa-a261-4884d02e65fe",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "00efb221c505c2add78d5306447d7575e1fdd6909fb89d58102d191507f126a0",
+     "name": "Platinum Angel",
+     "oracle_id": "b148578c-c0bf-4785-b97c-4b6f83028008",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "02e279a49fcd5e641d28973f2bf4d303965de88a96e11afb71c458acf15f2522",
+     "name": "Daring Archaeologist",
+     "oracle_id": "b9d89f7c-a362-48dc-a335-f0e556e83f35",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "09ac09127379fea50d424ad321ce37a5aea45a46bb594a6c3fbae901ee02dd0f",
+     "name": "Mistbreath Elder",
+     "oracle_id": "bf9221f5-a4b2-4074-901c-0fa3c2bda80c",
+     "primary_role": "creature_replay"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "09fb193c46a94e2f3a683e3078c651dd1b9dc2129da6c9ca3ec566c74e039adf",
+     "name": "Scapeshift",
+     "oracle_id": "c235015e-a7a9-4f8d-bf4a-cf68b3847f83",
+     "primary_role": "landfall"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "01517d901e84ae393a0c3b09cf5172e3944844db59836ea0fe48270b58310cc8",
+     "name": "Vengeful Regrowth",
+     "oracle_id": "c4d05f64-d1bb-4725-81ba-baf737f3066c",
+     "primary_role": "landfall"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "00bd142596904215f97ba7cd0e31ea5163ca2141010b0403635fe859346fc613",
+     "name": "Eternal Scourge",
+     "oracle_id": "c8b0436e-16d2-4d48-a894-454d69a3743b",
+     "primary_role": "creature_replay"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "01020ae0e95d382de68ec75cb24ff21513cead4c3da7fb5cd9702f19b25bb8b1",
+     "name": "Homeward Path",
+     "oracle_id": "cb8ec2e4-8223-4172-8f2c-37c918a573fa",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "04ac47e87c5ee5d6f6f7b3f1143db4726e4b4db79f4273a286f7ff2f2d5e6e13",
+     "name": "Perilous Snare",
+     "oracle_id": "cff7499a-44b0-4a2a-b96c-ed2cafb1a90d",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "0178d66bfae08af6ac9c75c4b7e811a6210c026bc714df8dde2c34eb3e2c7242",
+     "name": "Steelburr Champion",
+     "oracle_id": "d1f3d5ca-cb17-400f-8ed9-3b9a4f151b62",
+     "primary_role": "other"
+    },
+    {
+     "H": 80,
+     "band": "A",
+     "draw_rank_hash": "024a2ab7d52559d2eb60e04a84b974ae307cb4c677d8e51bc52274fda9ebcb83",
+     "name": "Land Tax",
+     "oracle_id": "d2d9ecea-7925-420e-98b9-2f87f41f387c",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "030dd55bd5e7154d228c1a0aad0bda3bcf800a6d6a7e1c9681c05de1f53a8447",
+     "name": "Thorn Mammoth",
+     "oracle_id": "d7337b13-5459-434a-aa56-e1547b875594",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "02f0af635f620fec5663b7378de299ee307537e844c71cb1659bde2a2c051c9d",
+     "name": "Nimbus Maze",
+     "oracle_id": "d7e1d4eb-1d4e-460e-9304-7db9ab50ccb5",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "03b8984beaaad259afb0cd14873d18226bd0219257754df578bb2e483c1e65a7",
+     "name": "Luck Bobblehead",
+     "oracle_id": "d870a93a-8399-4004-9b45-2b49b001f165",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "0353907b4d1d2a9d112e2857e1be2d3dbd0c4406e6a9227e483cee1548acc7d9",
+     "name": "Galadhrim Brigade",
+     "oracle_id": "da4bf807-93f3-41b7-8bfd-aa63a551754e",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "04ee592b9a2569253edc81370fd5e2d736fc3d76184867343600660b669cb4f5",
+     "name": "The Capitoline Triad",
+     "oracle_id": "e0321049-a3ed-4378-b607-7fb190b6f0fd",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 30,
+     "band": "D",
+     "draw_rank_hash": "013fc5c32aa40c8a7d35eedfa4515759d366997c514e3afd59e0d914dea005bd",
+     "name": "Myr Galvanizer",
+     "oracle_id": "e070028e-468a-41e9-9ddd-a8cd01551266",
+     "primary_role": "other"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "0687ff71c8e71e5f0afc25f575c59196a04a1c7c664dea832d05b2464ea84526",
+     "name": "Phantom Nishoba",
+     "oracle_id": "e43e06fb-52b7-4f38-8fac-f31973b043f7",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 20,
+     "band": "F",
+     "draw_rank_hash": "d9d8ba51076b71760f17b1921373122431dbdf952e462918a2f5b78637081077",
+     "name": "Overlaid Terrain",
+     "oracle_id": "e5818ab3-8c37-4063-9e9d-cbe4ae0bba14",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "00e66bed79a98074358ce141a694053e964df32d0dbb9603731fb2a7764ec319",
+     "name": "Geist-Honored Monk",
+     "oracle_id": "e5deac0b-4417-42cc-b145-db0afe34f6e0",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "00e333227d4238722d129a98e94cab370b1476284316ba25893e4911e319194d",
+     "name": "Library Larcenist",
+     "oracle_id": "eb0e6f63-2861-4392-ac0e-64380fbbd8ae",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "17a8f101feb65220b847e4c9d223b5054a5091edc9da5f3cafa9e9138c3f4d07",
+     "name": "Fog Patch",
+     "oracle_id": "eb8ff6c1-f9b4-4dae-8f46-0f1ad4c05355",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "05f9e648d88e7da708dd6a0c6141f37d5a5f5164de804b781460b3358b85cfb7",
+     "name": "Lion's Eye Diamond",
+     "oracle_id": "ee6099b0-fb1f-42f1-b862-7708c6e36d05",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "01331f1f8260f5af11929d2db5e81c05f6fc189c5073bdddd56a0dd2c5145002",
+     "name": "Blood Clock",
+     "oracle_id": "ef987ddb-25f6-4895-8f83-045254745ea4",
+     "primary_role": "creature_replay"
+    },
+    {
+     "H": 20,
+     "band": "F",
+     "draw_rank_hash": "5252b8966222277818be129f839a4ca1acecee3cadee93f9db823cbcf4d6d1b9",
+     "name": "Bifurcate",
+     "oracle_id": "f21ec455-aaf6-4842-aea2-69a7fd99b80f",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "01764c3f331ba55ee805832b085eceb412b383903bb4659ccce09cf33785043a",
+     "name": "Groundskeeper",
+     "oracle_id": "f2c19fba-9b06-461f-bb5e-e827ba41204d",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "0299e19faf12261f74dd0ca32601e40f385d00eaf1ad2aa4ce216fa608c9c999",
+     "name": "Thaumatic Compass // Spires of Orazca",
+     "oracle_id": "f9085e55-2833-41b7-9100-a35dc04dee93",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "004cc93bd8298a8532d69202be6514d1f697f1e9e969b11cbf52b772936ae585",
+     "name": "Compulsive Research",
+     "oracle_id": "f947808c-a1cc-41ea-9d06-e1279a0da527",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "035786cd9067a7690c0733fb941f91c0e8336805bd9243d0fd5b5fe410d0f63b",
+     "name": "Think Twice",
+     "oracle_id": "fa85c5a2-8e83-4624-a35a-a0bbf17ecbb4",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 30,
+     "band": "D",
+     "draw_rank_hash": "00b708df43d7de487d73d6cb2d8ba1ad6f976f730446fc86d30b6972ff1cdee4",
+     "name": "Test of Endurance",
+     "oracle_id": "ffdad8fb-69ee-40d3-b2eb-b0aee0a5becc",
+     "primary_role": "finisher"
+    }
+   ],
+   "rated_population": 6321
+  },
+  "tam": {
+   "allocation": {
+    "activation_support|A": {
+     "cell_n": 6,
+     "drawn": 1
+    },
+    "activation_support|B": {
+     "cell_n": 13,
+     "drawn": 2
+    },
+    "activation_support|C": {
+     "cell_n": 9,
+     "drawn": 1
+    },
+    "activation_support|D": {
+     "cell_n": 1,
+     "drawn": 1
+    },
+    "advantage|A": {
+     "cell_n": 20,
+     "drawn": 2
+    },
+    "advantage|B": {
+     "cell_n": 110,
+     "drawn": 6
+    },
+    "advantage|C": {
+     "cell_n": 61,
+     "drawn": 4
+    },
+    "advantage|D": {
+     "cell_n": 3,
+     "drawn": 1
+    },
+    "advantage|S": {
+     "cell_n": 2,
+     "drawn": 1
+    },
+    "finisher|A": {
+     "cell_n": 1,
+     "drawn": 1
+    },
+    "finisher|B": {
+     "cell_n": 13,
+     "drawn": 2
+    },
+    "finisher|C": {
+     "cell_n": 12,
+     "drawn": 2
+    },
+    "finisher|D": {
+     "cell_n": 7,
+     "drawn": 1
+    },
+    "interaction|A": {
+     "cell_n": 33,
+     "drawn": 3
+    },
+    "interaction|B": {
+     "cell_n": 127,
+     "drawn": 7
+    },
+    "interaction|C": {
+     "cell_n": 59,
+     "drawn": 4
+    },
+    "interaction|D": {
+     "cell_n": 4,
+     "drawn": 1
+    },
+    "land/fixing|A": {
+     "cell_n": 70,
+     "drawn": 4
+    },
+    "land/fixing|B": {
+     "cell_n": 152,
+     "drawn": 8
+    },
+    "land/fixing|C": {
+     "cell_n": 150,
+     "drawn": 8
+    },
+    "land/fixing|D": {
+     "cell_n": 8,
+     "drawn": 1
+    },
+    "land/fixing|S": {
+     "cell_n": 14,
+     "drawn": 2
+    },
+    "loyalty_engine|A": {
+     "cell_n": 14,
+     "drawn": 2
+    },
+    "loyalty_engine|B": {
+     "cell_n": 50,
+     "drawn": 3
+    },
+    "loyalty_engine|C": {
+     "cell_n": 7,
+     "drawn": 1
+    },
+    "other|B": {
+     "cell_n": 10,
+     "drawn": 2
+    },
+    "other|C": {
+     "cell_n": 58,
+     "drawn": 4
+    },
+    "other|D": {
+     "cell_n": 26,
+     "drawn": 2
+    },
+    "other|F": {
+     "cell_n": 1,
+     "drawn": 1
+    },
+    "protection_recovery|A": {
+     "cell_n": 13,
+     "drawn": 2
+    },
+    "protection_recovery|B": {
+     "cell_n": 88,
+     "drawn": 5
+    },
+    "protection_recovery|C": {
+     "cell_n": 37,
+     "drawn": 3
+    },
+    "protection_recovery|D": {
+     "cell_n": 2,
+     "drawn": 1
+    },
+    "protection_recovery|S": {
+     "cell_n": 1,
+     "drawn": 1
+    },
+    "ramp|A": {
+     "cell_n": 19,
+     "drawn": 2
+    },
+    "ramp|B": {
+     "cell_n": 121,
+     "drawn": 7
+    },
+    "ramp|C": {
+     "cell_n": 44,
+     "drawn": 3
+    },
+    "ramp|D": {
+     "cell_n": 2,
+     "drawn": 1
+    },
+    "ramp|S": {
+     "cell_n": 1,
+     "drawn": 1
+    },
+    "walker_value|A": {
+     "cell_n": 30,
+     "drawn": 2
+    },
+    "walker_value|B": {
+     "cell_n": 194,
+     "drawn": 10
+    },
+    "walker_value|C": {
+     "cell_n": 51,
+     "drawn": 3
+    },
+    "walker_value|D": {
+     "cell_n": 1,
+     "drawn": 1
+    }
+   },
+   "packet_sha256": {
+    "tam-pairs-01.json": "f17bb9a99c7f9c939ac3d52e5cdc520ab1acf7dd38117d2d0296f20e9f91c861",
+    "tam-pairs-02.json": "4fdb369df1e34024cfccdfb2396f80e2e79b3e71def917e2bafad55916d895b1",
+    "tam-pairs-03.json": "1d9bb37f48d9e1ae49fe336278dcc7c25bd959d8a40424107da83e9a41e0334b",
+    "tam-pilot-wave-01.json": "72b8a99137d9053fb2bb9150d22582b1fa9677c3949a41486c33bbaa392877f4",
+    "tam-pilot-wave-02.json": "698db89bf5c588e1ad4e37eb08312d72fd6131603323459f466617dbd4305c92",
+    "tam-pilot-wave-03.json": "07c7bf9ff5a27d721a3d50fdf735005635cc85a770c80c6ce9147aebc28d17e8",
+    "tam-pilot-wave-04.json": "088a295fed93e2a8bc610d4666676489e9c26a98c967df3cb8351d5236407726",
+    "tam-pilot-wave-05.json": "683087b9ea66e2c5b0732a897533d1760c059286ad5170df5fe54a1d7dfc081a",
+    "tam-pilot-wave-06.json": "3344ab20799d93472cc6f902162fb07f96e2a941367a76a354cccd569aa69aa8"
+   },
+   "pairs": [
+    {
+     "a": "d9722ec3-aa5e-4c69-8ff0-cef1b1839fa4",
+     "b": "011da9c5-aa8a-4fa0-b1f2-62b9f3760476",
+     "distance": 10,
+     "h_a": 55,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "tam-pair-001",
+     "role": "advantage"
+    },
+    {
+     "a": "fb3f5097-0da0-458c-8508-60823567e2da",
+     "b": "0230de18-8d15-4cfa-9d42-7ccddd9f9570",
+     "distance": 5,
+     "h_a": 75,
+     "h_b": 70,
+     "higher": "A",
+     "pair_id": "tam-pair-002",
+     "role": "interaction"
+    },
+    {
+     "a": "191e003f-1a78-4d85-9c70-2ae132a5f9cc",
+     "b": "f8148664-49c0-421f-93a5-cd59e4e9ea36",
+     "distance": 10,
+     "h_a": 50,
+     "h_b": 40,
+     "higher": "A",
+     "pair_id": "tam-pair-003",
+     "role": "other"
+    },
+    {
+     "a": "05e9b55e-6329-48ec-b7d7-24c6b9692244",
+     "b": "483c747a-b602-4747-95bc-72c2c17ed509",
+     "distance": 10,
+     "h_a": 70,
+     "h_b": 60,
+     "higher": "A",
+     "pair_id": "tam-pair-004",
+     "role": "walker_value"
+    },
+    {
+     "a": "1cdf30de-d88c-421a-80df-4917bbd2f09e",
+     "b": "c62b5c22-e058-436f-9575-a01cb2112829",
+     "distance": 15,
+     "h_a": 70,
+     "h_b": 55,
+     "higher": "A",
+     "pair_id": "tam-pair-005",
+     "role": "protection_recovery"
+    },
+    {
+     "a": "81abb451-5ee0-4f90-bacc-a8ff69726a27",
+     "b": "4704ce78-b287-4038-abdd-ddb20116874d",
+     "distance": 15,
+     "h_a": 45,
+     "h_b": 30,
+     "higher": "A",
+     "pair_id": "tam-pair-006",
+     "role": "other"
+    },
+    {
+     "a": "3ee78cfc-0e9e-4737-a7e2-b42f94228040",
+     "b": "fdba89eb-1cf5-46e6-9d09-1adb9bc40fcd",
+     "distance": 10,
+     "h_a": 65,
+     "h_b": 55,
+     "higher": "A",
+     "pair_id": "tam-pair-007",
+     "role": "finisher"
+    },
+    {
+     "a": "c3974ec7-7af0-4b65-baf6-4c1c4fe8a5c4",
+     "b": "04f2c320-dfcc-440a-9e24-3c2083d74e7c",
+     "distance": 5,
+     "h_a": 60,
+     "h_b": 55,
+     "higher": "A",
+     "pair_id": "tam-pair-008",
+     "role": "walker_value"
+    },
+    {
+     "a": "b347be2d-9aa1-42a9-b652-8fb032832f09",
+     "b": "11332981-f06a-48c7-a7b4-fce68e629e82",
+     "distance": 5,
+     "h_a": 55,
+     "h_b": 50,
+     "higher": "A",
+     "pair_id": "tam-pair-009",
+     "role": "other"
+    },
+    {
+     "a": "75b235d3-595a-4859-be45-9559d8445db5",
+     "b": "4474ecee-0ec3-409b-90df-738d9313fe3c",
+     "distance": 10,
+     "h_a": 45,
+     "h_b": 55,
+     "higher": "B",
+     "pair_id": "tam-pair-010",
+     "role": "land/fixing"
+    },
+    {
+     "a": "ec3d4466-547c-4e02-b1b5-a156ec4637e9",
+     "b": "a699c663-8131-4045-9265-a83e86609374",
+     "distance": 10,
+     "h_a": 70,
+     "h_b": 60,
+     "higher": "A",
+     "pair_id": "tam-pair-011",
+     "role": "ramp"
+    },
+    {
+     "a": "15474e82-94b4-47e1-b91c-3deaf4dbffd6",
+     "b": "5843bf12-27db-4e7d-81ee-98874bea72c7",
+     "distance": 10,
+     "h_a": 55,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "tam-pair-012",
+     "role": "walker_value"
+    },
+    {
+     "a": "95c3976c-33f3-490b-bfd3-7f1af2fe0416",
+     "b": "0c2841bb-038c-4fbf-8360-bc0a1522b58d",
+     "distance": 5,
+     "h_a": 70,
+     "h_b": 65,
+     "higher": "A",
+     "pair_id": "tam-pair-013",
+     "role": "ramp"
+    },
+    {
+     "a": "f4bdc551-c2eb-4a34-a3e3-b4a017c925af",
+     "b": "5538d4cf-98eb-4e20-a9c1-42c7cdcad194",
+     "distance": 5,
+     "h_a": 45,
+     "h_b": 40,
+     "higher": "A",
+     "pair_id": "tam-pair-014",
+     "role": "other"
+    },
+    {
+     "a": "e3afc704-220f-498f-9eaa-0821b17dc24c",
+     "b": "44e0ffa3-8915-4c1f-8f1a-4aeea1365f07",
+     "distance": 10,
+     "h_a": 60,
+     "h_b": 50,
+     "higher": "A",
+     "pair_id": "tam-pair-015",
+     "role": "ramp"
+    },
+    {
+     "a": "761ee6f9-b0fa-43c9-8d1f-9591ea18e52d",
+     "b": "d71bda4c-3dee-4398-8fd0-f77d8743b887",
+     "distance": 10,
+     "h_a": 60,
+     "h_b": 70,
+     "higher": "B",
+     "pair_id": "tam-pair-016",
+     "role": "land/fixing"
+    },
+    {
+     "a": "daff0e7b-08f2-435f-97b9-9b000e94ffa8",
+     "b": "3dcc35f3-74dc-46a8-8aa9-3411189f0547",
+     "distance": 10,
+     "h_a": 55,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "tam-pair-017",
+     "role": "other"
+    },
+    {
+     "a": "5513b150-c08f-4f3e-8e41-fd7b43d00b78",
+     "b": "94be2e86-ba0e-4b8d-9b9c-114adacb26db",
+     "distance": 15,
+     "h_a": 55,
+     "h_b": 70,
+     "higher": "B",
+     "pair_id": "tam-pair-018",
+     "role": "walker_value"
+    },
+    {
+     "a": "ca68648f-fe3a-4770-9842-a3dc2310f099",
+     "b": "c8e0a1a5-8188-4677-9d8a-a18eb593343a",
+     "distance": 10,
+     "h_a": 55,
+     "h_b": 45,
+     "higher": "A",
+     "pair_id": "tam-pair-019",
+     "role": "land/fixing"
+    },
+    {
+     "a": "fae37e28-e137-4177-b973-fa8b4dd8f409",
+     "b": "a44955e7-f1ad-41b9-b93d-0a980ac341d8",
+     "distance": 15,
+     "h_a": 70,
+     "h_b": 55,
+     "higher": "A",
+     "pair_id": "tam-pair-020",
+     "role": "interaction"
+    },
+    {
+     "a": "1d34e78e-4fe9-44e1-88d3-a98fd64555a9",
+     "b": "e6c9a699-0468-42f8-aad5-b9d45a3c1d37",
+     "distance": 10,
+     "h_a": 50,
+     "h_b": 40,
+     "higher": "A",
+     "pair_id": "tam-pair-021",
+     "role": "interaction"
+    },
+    {
+     "a": "b1544f21-7e98-461b-aed5-e748b0168c52",
+     "b": "e3431dae-969c-4896-9f9e-a80e7bec4bdf",
+     "distance": 15,
+     "h_a": 85,
+     "h_b": 70,
+     "higher": "A",
+     "pair_id": "tam-pair-022",
+     "role": "interaction"
+    },
+    {
+     "a": "4acb6612-54e8-428d-acb6-c7259a5ad6a8",
+     "b": "2e5adbcf-6b5c-4ded-a339-8757040ef878",
+     "distance": 15,
+     "h_a": 55,
+     "h_b": 70,
+     "higher": "B",
+     "pair_id": "tam-pair-023",
+     "role": "advantage"
+    },
+    {
+     "a": "b7da26c9-78a6-41c5-a5ef-6555e8274d7a",
+     "b": "58cc2097-f4b4-4695-9076-78666050cdb6",
+     "distance": 5,
+     "h_a": 60,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "tam-pair-024",
+     "role": "walker_value"
+    },
+    {
+     "a": "fd547632-a29a-4dad-a9da-155882391815",
+     "b": "4e183439-17d2-47ff-9d99-5e22821d91e3",
+     "distance": 15,
+     "h_a": 55,
+     "h_b": 70,
+     "higher": "B",
+     "pair_id": "tam-pair-025",
+     "role": "protection_recovery"
+    },
+    {
+     "a": "cb027150-848c-4a66-88ad-e20222304dd8",
+     "b": "59a82f57-fe2f-4834-a4ee-4b948eef1e12",
+     "distance": 5,
+     "h_a": 85,
+     "h_b": 80,
+     "higher": "A",
+     "pair_id": "tam-pair-026",
+     "role": "land/fixing"
+    },
+    {
+     "a": "7fca595e-1902-40fd-a359-622caa612b6a",
+     "b": "92301066-8904-41bc-84bd-4aa286cbab9c",
+     "distance": 15,
+     "h_a": 65,
+     "h_b": 50,
+     "higher": "A",
+     "pair_id": "tam-pair-027",
+     "role": "walker_value"
+    },
+    {
+     "a": "7d7cf15c-06b9-4062-a1eb-32614c458a3b",
+     "b": "f1e9abfb-c3c8-483e-b446-5c2afc9f6394",
+     "distance": 15,
+     "h_a": 65,
+     "h_b": 80,
+     "higher": "B",
+     "pair_id": "tam-pair-028",
+     "role": "land/fixing"
+    },
+    {
+     "a": "7616e834-4852-40c8-9de6-d89f96119f12",
+     "b": "fdb96b5c-ecac-4db3-8b9a-24f824149f91",
+     "distance": 10,
+     "h_a": 55,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "tam-pair-029",
+     "role": "walker_value"
+    },
+    {
+     "a": "24f1445c-16c9-45c0-be56-0266e6c78cdb",
+     "b": "a2fe5937-212c-4e71-8d6e-f408b38100aa",
+     "distance": 10,
+     "h_a": 40,
+     "h_b": 50,
+     "higher": "B",
+     "pair_id": "tam-pair-030",
+     "role": "other"
+    },
+    {
+     "a": "45181cb8-2090-4471-ba90-e5a8f04d525f",
+     "b": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+     "distance": 10,
+     "h_a": 70,
+     "h_b": 60,
+     "higher": "A",
+     "pair_id": "tam-pair-031",
+     "role": "land/fixing"
+    },
+    {
+     "a": "8dd23c50-cc84-4064-89cd-8d52fbfbd4ab",
+     "b": "33fd9192-3e9b-4d3a-92aa-06de29d449df",
+     "distance": 5,
+     "h_a": 60,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "tam-pair-032",
+     "role": "interaction"
+    },
+    {
+     "a": "71d785a9-ddc8-472e-a778-a551b444a4bd",
+     "b": "2daa5b89-e772-4a2b-ad52-bbbf148c7b2f",
+     "distance": 10,
+     "h_a": 65,
+     "h_b": 75,
+     "higher": "B",
+     "pair_id": "tam-pair-033",
+     "role": "protection_recovery"
+    },
+    {
+     "a": "e1d294e8-67b1-4a4a-86b8-f98f28a327d9",
+     "b": "f9db72dc-9a5b-48a4-a86e-7464d9a2166a",
+     "distance": 5,
+     "h_a": 65,
+     "h_b": 70,
+     "higher": "B",
+     "pair_id": "tam-pair-034",
+     "role": "interaction"
+    },
+    {
+     "a": "487485a6-cf79-48c0-bea9-0ec6b3ee253c",
+     "b": "61586052-7d69-489c-84c4-0359228d131b",
+     "distance": 10,
+     "h_a": 55,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "tam-pair-035",
+     "role": "activation_support"
+    },
+    {
+     "a": "00ad5200-5179-4d1b-8bb3-a09e1b31be58",
+     "b": "33de01e9-ce5a-42d4-afcb-343cd54a6d80",
+     "distance": 5,
+     "h_a": 75,
+     "h_b": 70,
+     "higher": "A",
+     "pair_id": "tam-pair-036",
+     "role": "land/fixing"
+    },
+    {
+     "a": "580de511-863c-4b7a-9d2e-fcdf6e12d54b",
+     "b": "c4d7a200-7401-4c9a-a7cf-6c98fa8eb61a",
+     "distance": 5,
+     "h_a": 60,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "tam-pair-037",
+     "role": "interaction"
+    },
+    {
+     "a": "445ad01c-c899-424d-8666-ee7bb2a6e535",
+     "b": "2cb95721-56c8-4008-8055-579a5a97fc8b",
+     "distance": 5,
+     "h_a": 65,
+     "h_b": 60,
+     "higher": "A",
+     "pair_id": "tam-pair-038",
+     "role": "protection_recovery"
+    },
+    {
+     "a": "2adbb56a-45e9-4fbe-b586-3488ef8014a3",
+     "b": "41d6cce0-b852-4d0e-aee2-081df13dd9b8",
+     "distance": 5,
+     "h_a": 55,
+     "h_b": 60,
+     "higher": "B",
+     "pair_id": "tam-pair-039",
+     "role": "advantage"
+    },
+    {
+     "a": "b5b4cf54-ed5e-42d0-9d98-5fec76b0b0b8",
+     "b": "9ea58595-fcb9-455c-9558-b6a3fb2b83c5",
+     "distance": 15,
+     "h_a": 45,
+     "h_b": 60,
+     "higher": "B",
+     "pair_id": "tam-pair-040",
+     "role": "protection_recovery"
+    },
+    {
+     "a": "675281ff-b81f-4e5e-9f85-9f8cd202b50b",
+     "b": "d1946630-e224-40db-8f0d-388b09622288",
+     "distance": 15,
+     "h_a": 60,
+     "h_b": 45,
+     "higher": "A",
+     "pair_id": "tam-pair-041",
+     "role": "land/fixing"
+    },
+    {
+     "a": "3e83dec6-e1a0-4137-aaab-308dfd3122e1",
+     "b": "d2341a16-ffde-42fa-9746-0d8888e812d4",
+     "distance": 5,
+     "h_a": 55,
+     "h_b": 60,
+     "higher": "B",
+     "pair_id": "tam-pair-042",
+     "role": "walker_value"
+    },
+    {
+     "a": "32b03b48-06da-4a74-a7ac-e5ae39a4f428",
+     "b": "42d121a2-5266-483a-ab16-e0a8073cd6a3",
+     "distance": 5,
+     "h_a": 55,
+     "h_b": 50,
+     "higher": "A",
+     "pair_id": "tam-pair-043",
+     "role": "land/fixing"
+    },
+    {
+     "a": "b0f36bf7-bdde-4576-9eca-ec02d41326ab",
+     "b": "907ae517-22d5-4ac7-bc3a-3f4d5eaeeb57",
+     "distance": 5,
+     "h_a": 65,
+     "h_b": 70,
+     "higher": "B",
+     "pair_id": "tam-pair-044",
+     "role": "walker_value"
+    },
+    {
+     "a": "0089acfe-da66-4dd7-b1e5-4d7407f58257",
+     "b": "1ca97394-4e8c-4698-bea1-554f9b10927b",
+     "distance": 10,
+     "h_a": 65,
+     "h_b": 55,
+     "higher": "A",
+     "pair_id": "tam-pair-045",
+     "role": "walker_value"
+    },
+    {
+     "a": "809edfed-89a9-4327-b7db-1bcec63f3e66",
+     "b": "ba922414-878f-4261-9bce-500c5c9e9506",
+     "distance": 15,
+     "h_a": 75,
+     "h_b": 60,
+     "higher": "A",
+     "pair_id": "tam-pair-046",
+     "role": "loyalty_engine"
+    },
+    {
+     "a": "ff5caed4-0276-476d-8fae-edae2536df7f",
+     "b": "17ce2c17-b69b-4ebf-9c3c-c64e771af101",
+     "distance": 15,
+     "h_a": 70,
+     "h_b": 55,
+     "higher": "A",
+     "pair_id": "tam-pair-047",
+     "role": "protection_recovery"
+    },
+    {
+     "a": "81ba3a33-0e04-4f68-9a42-1dd717733b57",
+     "b": "3a9059ac-c595-4e71-b704-b04d2d47db70",
+     "distance": 15,
+     "h_a": 70,
+     "h_b": 55,
+     "higher": "A",
+     "pair_id": "tam-pair-048",
+     "role": "interaction"
+    },
+    {
+     "a": "ec1f6188-2516-46ac-8a03-7b7285b23a62",
+     "b": "eff0a1ad-ecc6-416f-a4ae-96b26cd8a905",
+     "distance": 10,
+     "h_a": 60,
+     "h_b": 70,
+     "higher": "B",
+     "pair_id": "tam-pair-049",
+     "role": "interaction"
+    },
+    {
+     "a": "437b2dab-15e0-4b9a-a204-58622d37a3b3",
+     "b": "4987c458-604a-4727-b360-170616e91e67",
+     "distance": 5,
+     "h_a": 65,
+     "h_b": 60,
+     "higher": "A",
+     "pair_id": "tam-pair-050",
+     "role": "advantage"
+    },
+    {
+     "a": "15f1fe23-5af4-4fc4-8cde-2e0bf9f9be0c",
+     "b": "7c2a4fe5-43e8-4e20-bef2-0278d18afc4b",
+     "distance": 15,
+     "h_a": 50,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "tam-pair-051",
+     "role": "land/fixing"
+    },
+    {
+     "a": "49d64ecb-3a4f-4013-9a34-8b1539a91e96",
+     "b": "10a87c58-2d8b-4658-b7d6-8dcbb44a2d2f",
+     "distance": 15,
+     "h_a": 60,
+     "h_b": 45,
+     "higher": "A",
+     "pair_id": "tam-pair-052",
+     "role": "walker_value"
+    },
+    {
+     "a": "e46d0b57-5eec-4ab6-b9a7-a5c5cc01cc34",
+     "b": "bb3996b6-b68d-4ea1-b3dd-1600f8da2f1c",
+     "distance": 10,
+     "h_a": 60,
+     "h_b": 50,
+     "higher": "A",
+     "pair_id": "tam-pair-053",
+     "role": "protection_recovery"
+    },
+    {
+     "a": "58ad45fc-b625-4484-8d49-ebc42db9040a",
+     "b": "1ed9e351-0000-4b75-8ecb-d15bd88df68a",
+     "distance": 15,
+     "h_a": 60,
+     "h_b": 75,
+     "higher": "B",
+     "pair_id": "tam-pair-054",
+     "role": "walker_value"
+    },
+    {
+     "a": "92eed395-62ca-4293-882b-8565c40daab5",
+     "b": "eb7ae3e8-0489-4f3a-8343-7e7ec2fe3f01",
+     "distance": 15,
+     "h_a": 75,
+     "h_b": 60,
+     "higher": "A",
+     "pair_id": "tam-pair-055",
+     "role": "advantage"
+    },
+    {
+     "a": "ad3e705f-da57-4eff-84d7-2072522de988",
+     "b": "939e6f71-185e-41f2-9d54-72cce06f1dce",
+     "distance": 5,
+     "h_a": 60,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "tam-pair-056",
+     "role": "advantage"
+    },
+    {
+     "a": "981298e6-ddee-49c0-9377-f47f019b4138",
+     "b": "cf6ff089-63d7-4a98-b95d-2837c017a866",
+     "distance": 5,
+     "h_a": 60,
+     "h_b": 65,
+     "higher": "B",
+     "pair_id": "tam-pair-057",
+     "role": "advantage"
+    },
+    {
+     "a": "f43e36ea-6bf5-45bd-a4ad-cc507ae45641",
+     "b": "6b4f1569-2025-46a8-89ba-79859208b04e",
+     "distance": 15,
+     "h_a": 55,
+     "h_b": 40,
+     "higher": "A",
+     "pair_id": "tam-pair-058",
+     "role": "interaction"
+    },
+    {
+     "a": "6a7f3e1f-6798-4644-b64c-7765f81f0938",
+     "b": "0e25faa2-efb0-4ca5-b280-18c38faa860c",
+     "distance": 15,
+     "h_a": 45,
+     "h_b": 60,
+     "higher": "B",
+     "pair_id": "tam-pair-059",
+     "role": "land/fixing"
+    },
+    {
+     "a": "19e6ebaf-7148-428f-8c79-1e9e57a4e659",
+     "b": "a5478263-47c9-447f-9c7a-c77ce0752947",
+     "distance": 5,
+     "h_a": 55,
+     "h_b": 50,
+     "higher": "A",
+     "pair_id": "tam-pair-060",
+     "role": "land/fixing"
+    }
+   ],
+   "pilot": [
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "03eb5adb4c4e93badbadbbe5dce2fe904737137fa30ce9b0c0062412bce70db5",
+     "name": "Pharika's Mender",
+     "oracle_id": "00771a33-7443-43f9-a61e-1737b62b1f81",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "b53223b5229f15f39cb5ff137a95ac240272918ddd6fb4b4da573a5d1a281a00",
+     "name": "Collective Voyage",
+     "oracle_id": "00f82f84-81a5-45e5-9c35-9d627a180950",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 90,
+     "band": "S",
+     "draw_rank_hash": "0aaaab4bec7877d8ddcef69c09f5fbd5aa2a32ef5ef74926738b9822cc2313f8",
+     "name": "Tundra",
+     "oracle_id": "02418479-9455-417f-a6a1-004356faff37",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "023cb532c2965d75be52edcbbb81ed6150ed878890d3b18ed20584623cd7ba15",
+     "name": "Stenn, Paranoid Partisan",
+     "oracle_id": "03d2d7dd-54b6-469e-8b1c-c48db8cc0925",
+     "primary_role": "activation_support"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "18e2d9a67027d599b393497196912b2b4a63da3c4abe3d8ed73c82d5b2a53fd9",
+     "name": "Lich's Relic",
+     "oracle_id": "0540eaca-0e03-4831-955a-192ae2b87d35",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "0b7f2039f7c0d6688645b42352f062a3114b9c522c86aa9cbd5bfab3c26f3b67",
+     "name": "Protege's Awakening",
+     "oracle_id": "07617648-6490-4719-acec-7705671f7e01",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "115cf06cc1f971ca141219f5f0fb4ce2abf84df520bb43ac596d6d35b1177cf3",
+     "name": "Windfall",
+     "oracle_id": "08becc07-28bc-4a2f-a6b0-28a2998d2f50",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "2066b406f6fc1b62fb175a112a457bfb6af87dad6a0ae093c082a15f343e0ef5",
+     "name": "Displacer Kitten",
+     "oracle_id": "09ef446c-a13d-49d9-a94c-cd5f5a2d440b",
+     "primary_role": "activation_support"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "09c3960e24b7c7d3be2843e03942b2baeee0781f65f99235202117899f07153b",
+     "name": "Extinction Event",
+     "oracle_id": "0a11a3a8-ee5f-4caf-bf84-c8248e07c825",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "03061e223856a392eb1538e9b55a94079b73921cd9fe8d4af5e5d1b506eccaea",
+     "name": "Mountain Valley",
+     "oracle_id": "0b7393aa-d563-45bc-9946-8e7d1729d498",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "0275d0c596b1db4e56f0dcf61ffbffd879f03b11055a29a8a15d041d14b55f23",
+     "name": "Karn Liberated",
+     "oracle_id": "0ca233f4-1b7f-4807-ab6e-2b1f5439b3db",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 90,
+     "band": "S",
+     "draw_rank_hash": "6d71e4b085de080130ae18bf6494c4a8cd063ab110978ad451926e29bd8a2e46",
+     "name": "Teferi's Protection",
+     "oracle_id": "0d4ecdb1-ec90-497f-a7a4-1c68092b8757",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "2718702576bad6cc75a6d46be9ea9e81c2c925eca110535486b065bd45879501",
+     "name": "Saheeli, the Gifted",
+     "oracle_id": "0e084342-31ff-47a5-9fd8-5b385add7a1a",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "11c776865d05016423df3dcbd57a7a42bf4352e03feb189d62e91d17c404c73c",
+     "name": "Archon of Absolution",
+     "oracle_id": "0e3ac581-3d78-4879-9afb-3db69c5c47a5",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "11aa33b8c2d19457c336a7f785797d612e715076761301d2d7ee3cdde1467fad",
+     "name": "Turbulent Fen",
+     "oracle_id": "114dd40d-5ad8-4913-a08f-572b9521eb5b",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "17ffcf8c156c3da0a123563fbe68e79fc5dd0a14e89a82002d1fee5ba9df38da",
+     "name": "Sylvan Caryatid",
+     "oracle_id": "13d4c46b-c2d6-44cc-a252-4a991d471854",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "10b9fcb9288d4c916aecf3f6f41325562972a46f5e8e88428b51eaaeffad8208",
+     "name": "Worzel, the Protector",
+     "oracle_id": "15084803-8470-469b-8cd9-154c2341b96d",
+     "primary_role": "loyalty_engine"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "0b02ebcc9103834645b5c845b3bdd527455242efd2b907ed92c0f34214a033a4",
+     "name": "Ondu Inversion // Ondu Skyruins",
+     "oracle_id": "15fc4e74-300e-4c2d-8ed7-004553b2f7c2",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "27f444cab45b85478c7c0168a13dc156b9bc253ccf7f1d0742decc04117e479f",
+     "name": "Hobbit Hole",
+     "oracle_id": "17492186-9814-4c41-8111-1f000a96c212",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "15dbd7d4b1bbab2e35575958a2f7dc3af2392fd6efae6c1c646c36da2e97182b",
+     "name": "Gorgon's Head",
+     "oracle_id": "190cdc23-fa05-475f-b853-471ca0f21b71",
+     "primary_role": "other"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "7d59771f259215099325f6566890aaa6e318094734f2070f05b4f8ea0e9d2087",
+     "name": "Extrapolate the Impossible",
+     "oracle_id": "1f47c869-f4a9-43b0-aec0-8da4e3a3fec5",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "05cf1d44b96fd52f49d3932320c637dd87e18de512d9b3a49aa3f5a296d427af",
+     "name": "Deathrite Shaman",
+     "oracle_id": "22f1a4a4-c423-4d1c-8775-0ed604a9fa51",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "05aaaf44d541e2e414ae2f8860ba632baf825564f7f5f4d783e1dd3eefd61f55",
+     "name": "Wargate",
+     "oracle_id": "26f39abe-ea0b-400d-b11c-03ee4cf50915",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "08841b4a91be958d59fe245e2cfeb2343d4e3eee82920e7d926bc262c7786741",
+     "name": "Fog",
+     "oracle_id": "27e9db49-7af7-4bef-ad4c-bf5dfb92030d",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "12d8955ec7945ab58c8359edb99806a4d0481580be51845d4353111791a4ee5f",
+     "name": "Refute Destiny",
+     "oracle_id": "2a18b3f0-8a78-46d8-b60f-3cd634062f1b",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "0eedbf8aa77c2553f3d543110709729fb00776b32b9d9f438587c37119363bff",
+     "name": "Cloud Key",
+     "oracle_id": "2a838818-d590-4374-9a63-d9e6381a0f0d",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "0efbaa08822d8e31709024f683ffef148fe97e17447f0044184c9edeabe34655",
+     "name": "Power Conduit",
+     "oracle_id": "2e358f7e-c282-4b92-8255-1436c99cda49",
+     "primary_role": "other"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "055c5f5e1bad2e85a1bad07f38513349b7b13964b46580b6aeacfbc43c0ab690",
+     "name": "Tomik, Wielder of Law",
+     "oracle_id": "2ef0961a-0543-4371-8c2a-333881b735e5",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "1afb2020a67f87c59b67be44f0d5a73b5e5047fe273c18c0bbdcd10b162632fa",
+     "name": "Forgotten Ancient",
+     "oracle_id": "2ef75cf3-30dc-4852-a6d1-1d6391fad022",
+     "primary_role": "other"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "042edb24d3a9f7a465cbd0851de6472019663776081957af65af2f47263b8870",
+     "name": "Torment of Hailfire",
+     "oracle_id": "30a0a6c2-1fbb-4784-ab96-22611d57e62c",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "090647715257a7f41824722128ff39fdae968e595c718567918d63151d2eaa21",
+     "name": "Lotus Blossom",
+     "oracle_id": "32e66ea0-5f35-4df8-8d00-580403c51bb5",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "0768925e771e3188e09e3b6b952277bc008ffc53ff048caec7ac3618f0b337b4",
+     "name": "Temple of Deceit",
+     "oracle_id": "33b9b3bd-33ca-46f3-b8bb-a978bc3d1085",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "0b01bb7e0ed219963c0c0f62e2f17740fec199a39d47c5f6f1ae806359c12259",
+     "name": "Gathering Place",
+     "oracle_id": "36b58705-c5a5-4547-8d8b-a7c35e1f69ae",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 30,
+     "band": "D",
+     "draw_rank_hash": "07fb4a20d50dbe8fb0d951be1bedaf53795f0f030d4ec82df9ad5cf55258af97",
+     "name": "Keepsake Gorgon",
+     "oracle_id": "3aa58e5a-1b5e-4fb3-bf2d-9bad8126b6e6",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 90,
+     "band": "S",
+     "draw_rank_hash": "3ef5abe5766d167d5c2b835e37ce84d58585f74f77d9e29c313854e5ff2af54d",
+     "name": "The One Ring",
+     "oracle_id": "3aa83ed2-f48b-4ce6-a614-2c54ddf50538",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "4ae51f2207bbf956e774344efeec2c86ee61cc5f552ed7d2302951aa3c6fb460",
+     "name": "Semester's End",
+     "oracle_id": "3aeba3c2-5517-4870-8802-29b0fa70ffae",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "43bf9f6679691e271d333ec25609d50e5ada0a09aee99dfcaab99346a68138ee",
+     "name": "Koth, the Geomancer",
+     "oracle_id": "3b17da84-ae4d-4fc1-a327-85e54e6156c6",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "1b9cfde6f8499e20389a5de12a2d719b5121837b0343431beca8efcbc6a532dc",
+     "name": "Inexorable Tide",
+     "oracle_id": "40ec0a47-badf-4074-b0a8-749bb7c17b95",
+     "primary_role": "loyalty_engine"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "11549196e0333647ed8aa65af1819f4cec658b253cafd8ec0a81598977cc2599",
+     "name": "Seedborn Muse",
+     "oracle_id": "463865bc-087e-477b-9e86-84e77f1ad931",
+     "primary_role": "activation_support"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "16e67fe85af524d448a1bc80cea083e87fa1fe0e28b41350750ef1a10b3a52b1",
+     "name": "Tekuthal, Inquiry Dominus",
+     "oracle_id": "4716ab91-30e6-4c63-8389-a9db8f9414d8",
+     "primary_role": "loyalty_engine"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "113103a9d89e52c258b2d97618ec0f99bc42d98062e8b80223c612e2af11b78b",
+     "name": "All Will Be One",
+     "oracle_id": "477374dc-042c-48f7-9ebe-99c15d8ae04f",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "0a3875ee95d7f8eae55373169084c4925fdac7c2e88ca2ac0845b8a86ff2c77c",
+     "name": "Screeching Soulbreaker",
+     "oracle_id": "47e33aa1-2f54-471c-a484-de13bcd2dceb",
+     "primary_role": "other"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "0b744dc9d46af810ccc16c454e29e3e136bf1cb7440038851f17dfb961c5f742",
+     "name": "The Wanderer",
+     "oracle_id": "4c2196e5-6ed7-4cd2-b8e7-f01aff236569",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "01b1d32bc70c7388d9c38684a195ff7f4ac87660756cdfcf6120ff2ea2768b18",
+     "name": "Identity Echo",
+     "oracle_id": "4dbf8c43-d7c5-4037-875e-6accd87aaf6f",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "5008760ebfc9c8f0db797802361d2e6764d69ac643a449f9a91772d903db89d0",
+     "name": "Thousand-Year Elixir",
+     "oracle_id": "4dc5726e-2f7e-4c2b-9616-c3301d212f78",
+     "primary_role": "activation_support"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "05ee166053399fd6d59d93892b90c2b26b58b3187c6916120473390df5e599b0",
+     "name": "Ramunap Excavator",
+     "oracle_id": "4f819ba4-52ef-4fdd-8e4c-5ae3b2f44db5",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "31c3c07e8ad0b53bc0f7b44ba828defe70ac1fc631f57f0338db75f69ef959b3",
+     "name": "Authority of the Consuls",
+     "oracle_id": "55f3c721-e13a-406e-bc8e-d6cdc91ac477",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "0b1b1f78facb2511e63a7dbbb921f01bc5d55999ea26129f5423a2060febac8b",
+     "name": "Elspeth Tirel",
+     "oracle_id": "5f815e69-fdd6-4186-9317-25f5c7e0b08e",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "10e9f0001e6c014e9f7709e578b6fca9d9fc2a89bc96a68d26769f1e7a8d5b1f",
+     "name": "Graypelt Refuge",
+     "oracle_id": "60b36821-0fad-423c-98c4-f64d991719f3",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 85,
+     "band": "A",
+     "draw_rank_hash": "1a5ae83167fc5006d4d5321351f570f4a38999b3d3dec8be9588f0b3f41119d0",
+     "name": "Oko, Thief of Crowns",
+     "oracle_id": "60c60923-ff1b-43f7-8768-731499fcffc9",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "105dda517f27af69a7755714b4a57b2973a9e75e34d2a6407646175074288d6b",
+     "name": "Liliana, the Last Hope",
+     "oracle_id": "64a9a6b4-26b5-4d23-be86-85c54e9c4727",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "03312bdc3198ede2e758c11dc3885947b5c9967c9588880a4fa097ec87204974",
+     "name": "Call the Gatewatch",
+     "oracle_id": "652bfa31-b2eb-4cba-850f-1db02a83bb35",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "005ea7986cc9064e649e509f216f266bc7d3a5cab51669b5dd1b279292c56370",
+     "name": "Skullclamp",
+     "oracle_id": "65986c1b-8e51-4604-b685-d82fa7d1263a",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "099a50262083ac93b486355bbe3856e545da33a2ed6dbc01befaae7cbca5c30e",
+     "name": "Draconic Visitor",
+     "oracle_id": "6745e850-68f6-480b-a1e0-e06180dde169",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "0e5c7757dc7383258e06f152cf50c21224f27e7f82318f0509c089bed334df08",
+     "name": "Hexdrinker",
+     "oracle_id": "69bc2afd-9f53-47f2-b9c8-f12732784e10",
+     "primary_role": "other"
+    },
+    {
+     "H": 90,
+     "band": "S",
+     "draw_rank_hash": "078a6f3befc14c5bdab3f354d8d0d5965fcb10dc596814372a513dc3aa6f1b92",
+     "name": "Sol Ring",
+     "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "069ea085129b129578d67d66a8e48a936184eac57437b25f02e862e7c4d89bac",
+     "name": "Gideon Jura",
+     "oracle_id": "7340dbcb-4b26-4038-be8c-a89e76294221",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "24cb7576e0c9dc2fce7ba1598e27e1867ecf99289aeeee5fefafd0daeb8431a5",
+     "name": "Serra's Emissary",
+     "oracle_id": "7a56c6e1-0509-4783-9b29-cf3163977166",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "247afbf363ad83e1babf503e48a5200bb27e581a2e85d720ff85819414579573",
+     "name": "Sword of Truth and Justice",
+     "oracle_id": "7a8baaf9-e21f-41a0-9f15-80764f6e5e68",
+     "primary_role": "loyalty_engine"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "04427358f21520b58bd3e8d83129eb25ed65e73f6ba17bbece1dc18f3fed56df",
+     "name": "Guff Rewrites History",
+     "oracle_id": "7ff7af5f-e4e3-40af-8882-756564bfa479",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "154ca55f0a461324ef9191d433ed95050b565c7c868c15f400a91188e6357dba",
+     "name": "Wishclaw Talisman",
+     "oracle_id": "81c70ae7-3c18-4c9b-8505-e4db9e0e6518",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 20,
+     "band": "F",
+     "draw_rank_hash": "b6087a63e2c3a0e851dedf9e91eeb568ae10e95e6c7561cd9e9b6af07f252c27",
+     "name": "Spark Rupture",
+     "oracle_id": "82e5642a-0803-432c-85d3-091fca75c82f",
+     "primary_role": "other"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "05064de77e3924865f8b1794754985531beef9b1970082bcc8b9bbcfb4881bdb",
+     "name": "Evendo, Waking Haven",
+     "oracle_id": "83161d59-2520-4741-9328-e2a4a8b5d5bc",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "1547d09871698aabc878a13cb2aef669d84aecf105c871621a59a28e7abf6044",
+     "name": "Parallel Lives",
+     "oracle_id": "84dc94b2-95fb-4d53-aaa2-191cb645639f",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "020ca1a67e0fd18ae33685886da5f65a8bb88718f8733db85121bd5f8734dd66",
+     "name": "Flusterstorm",
+     "oracle_id": "86bf58f2-7f25-4e10-b797-25e0e8e67769",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "0b82cc0c1b1a1220578910bae16021c54c740a2f4a39bd5649535ba017c423f9",
+     "name": "Reki, the History of Kamigawa",
+     "oracle_id": "8a7d68ae-ac43-46a6-9dc8-d6b07cc0333c",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "1d0fde54b7b7326c6edbdb8d1233175bccce796f3300c1afd1f9fb05db6ca0f8",
+     "name": "Decanter of Endless Water",
+     "oracle_id": "8ae98ef8-8f52-4877-a08c-1fae5514184e",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "042d9d1500eb418e2c90799bfb550cb2b69161e2f29796a2e56cd5006cdabd68",
+     "name": "Talisman of Curiosity",
+     "oracle_id": "8c34b089-aad1-476e-958a-3077bf1bbb51",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "0af4cb3c16a80226339f5ae7fbf9cbb6ada2ed30c7e592d21aca5f5bdc13f3d2",
+     "name": "Tamiyo, Upriser Crowned",
+     "oracle_id": "8e0f2e26-1e14-422a-aafe-e1da38ab10a3",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "07ed59e8f8dab2aabb614e3de915d932bf67d963d5e801cb214061174ee4103a",
+     "name": "Thriving Bluff",
+     "oracle_id": "91fceb34-0f2d-4392-be27-00dcd765637f",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 80,
+     "band": "A",
+     "draw_rank_hash": "07e4cc1eded12491aa935811ff062ce69fd54c110c95503e434cd7ee3d8541e1",
+     "name": "Overgrown Tomb",
+     "oracle_id": "975ec9a3-6f20-4177-8211-82526e092538",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "07dfc9d206629e9df520187c8ad5da1c99dc06393a11cf3b96eb659387a7ff6a",
+     "name": "Gaddock Teeg",
+     "oracle_id": "98dd6d43-cc56-4656-9e0c-240d0679b404",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "0e8544f630e790aa551965f29b104db2813a3c7c1cfc4ac7c4ad9eb818ea36a4",
+     "name": "Stroke of Midnight",
+     "oracle_id": "9a107e48-3d50-4941-95b1-10f2b29a4245",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "0a8206e6440aa624df4d70a31c386fddc1350325d01a30d1167bc178178f6938",
+     "name": "Repeated Reverberation",
+     "oracle_id": "9a664735-6e38-407f-9d2f-a6d279cd6309",
+     "primary_role": "activation_support"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "0cdad3b4c3821ab510be97fad1b21513432e99e96b70511c240a2c9b9ea583e7",
+     "name": "Samut, Tyrant of Naktamun",
+     "oracle_id": "a275f7ac-7dae-4422-875a-f34f24b6f28a",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "0798a82943d62d8bd6d86d588f3ef38df3367d8e2addc6ef7a48b4733c316f0e",
+     "name": "Darkslick Shores",
+     "oracle_id": "a2b48695-f7d7-42ce-a8a0-2a723428542a",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "06acf162aff7e9f19a5c3f0ab54a6500810b72cdf172ff7e8cdfafb813303c3a",
+     "name": "Mana Reflection",
+     "oracle_id": "a3a8a044-283d-443e-bc40-c2f826d70c22",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "0e759125c83d38eb4fea22cba7886afd5dfacc9c486bde7b856621d047cc0e05",
+     "name": "In Garruk's Wake",
+     "oracle_id": "a6899b94-427d-4851-a474-4087e0a0918a",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "116b56df430694259d762f2fef4da84816d1d2654cff1297acba961e6ce00355",
+     "name": "Soul Diviner",
+     "oracle_id": "a7c5318f-e579-447e-9109-7d2e4b3d2c17",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "0188fa8134bb80acd202dabefbdb9936567253a8a0f7768f5d87bf4e104d5541",
+     "name": "Toski, Bearer of Secrets",
+     "oracle_id": "a8e707ec-ce77-4bc5-8c76-5ea3e81e8c7f",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "04e6229b5d343db5cb0ccdd477487675ebf12821b90428d9b2542362b2200e7b",
+     "name": "Dynaheir, Invoker Adept",
+     "oracle_id": "a968524a-3d2d-4c0c-8f66-bfbfb9ff3c36",
+     "primary_role": "other"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "13d086f74e9456029f4e30ab001dcd98a60e12f5d741373fc4a22fa3c885ebb2",
+     "name": "Dyfed, the Guiding Hand",
+     "oracle_id": "ab23a9e4-2d62-4b01-9d52-593de40811b0",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "190a989e85ce974b336300c3a09f0de201fb0402aadb3c39253cfcf74e2efea6",
+     "name": "Assassin's Trophy",
+     "oracle_id": "ac10d218-f9a6-4058-9cda-a15ca1b0b7b5",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "0a24bfb2b0e0583040a03365ff72dc53564aa0e4103561ce24d2f61fe4f14ffc",
+     "name": "Sanctum Weaver",
+     "oracle_id": "acfe7ec0-0606-4d5e-b1fa-25f0c7aeec47",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "00e7336ae3d48b66ed89ff0de1ac31d092453359759e56f81e2393193b95de51",
+     "name": "Tarnation Vista",
+     "oracle_id": "b0be3f25-edb1-4299-959c-9aad909730ca",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "03845c0a832403a728a470d295c4f1e5a7742f79398970a3744d400e7d11f54a",
+     "name": "Restricted Office // Lecture Hall",
+     "oracle_id": "b36286fa-4007-4276-af9c-d8f0da9e94d1",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "065dacc95fb9ce6ef9ea099d4c2a00badd03bfb9fe1893bc1168f61bc1a4e6a8",
+     "name": "Narset of the Ancient Way",
+     "oracle_id": "b7ac6e89-941f-4ad9-a437-38ec38ec5263",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "03bd3ac3f1ec93cd124aa2c7b7b6ec7fab22ee854997d36c234269d67b08dd13",
+     "name": "Flumph",
+     "oracle_id": "bc328acc-8521-4581-88c3-99a7cb2c1cdb",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "08aec23e02c2eb354cf4772e0bfe45ce9e4fd89f2eec16eb7eb8b07973d10905",
+     "name": "Plains",
+     "oracle_id": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "023afe33fbfaaf07c2a7f96e778fa83671a8c03b2f4fdb27b2f180909db9f811",
+     "name": "Brokers Hideout",
+     "oracle_id": "bd002797-a545-4bee-88bf-b878436e7cca",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "0d4cffd8f01a4998b49273733340ba11e32296599efc051d2ae352fecded169c",
+     "name": "Karplusan Forest",
+     "oracle_id": "bd912666-f37f-4767-af6f-9e6d0fcccacf",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 90,
+     "band": "S",
+     "draw_rank_hash": "0ef12062a9f3ab2a832aedf7bd0855b8b8e072e0457e8501cb30851c3ebf583f",
+     "name": "Boseiju, Who Endures",
+     "oracle_id": "bf1341dd-41a3-49f6-87ec-63170dde4324",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 85,
+     "band": "A",
+     "draw_rank_hash": "05d56f8e623583e6c905a093f8dea1186cda1fc11e28a5b83016892726887683",
+     "name": "Lae'zel, Vlaakith's Champion",
+     "oracle_id": "c066f921-e349-45d1-8ec3-0955d10bbf19",
+     "primary_role": "loyalty_engine"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "01b7254d029c98ed1279dca9d5d8b988bdeee44af35420756eb4bd962407047a",
+     "name": "Chandra, Chill of Compliance",
+     "oracle_id": "c3dfa1e2-6785-49a0-a194-fb842a8eb63c",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "2496051fd1dbd8bba2abc790ae91e43a74666574c7ef2ff7b5b1e68757aff6ff",
+     "name": "Alesha's Legacy",
+     "oracle_id": "c4229cc8-11e5-4221-b00d-86969701e21b",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "084d604937643a7f80a0d099829c208f0e49740730a00744fa638c3f14cb2264",
+     "name": "Arid Mesa",
+     "oracle_id": "c5acf2a5-40f4-433d-a74d-1cb56c521464",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "5e16f885cf43c237ef22140b279567e0f216ce62c4cdd8267331ec654a248e1b",
+     "name": "Toxrill, the Corrosive",
+     "oracle_id": "c71b2325-bde6-4364-a93b-8477ffeb25d8",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "0623fce9f17980888b5051b050f0dcd87ce9229a7deeb10b7facb11fd38351d4",
+     "name": "Jace Beleren",
+     "oracle_id": "cc2b6e58-2d6f-495e-95f3-9496105c4cba",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "5d169a7905b5e51de8f22ca3d694506d3f37adefd47f23a79e6d362a6c1a08dc",
+     "name": "Darksteel Angel",
+     "oracle_id": "d0259f7d-9bd7-4722-8fb9-439768308516",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "1012b8ef9de18558dbae376b8239ba63f0996589aac3cbd98dd4191af0de359c",
+     "name": "Starting Town",
+     "oracle_id": "d04e0975-f401-41b8-a9db-9bcf9cbbce66",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 50,
+     "band": "C",
+     "draw_rank_hash": "089248c9702f8f11714621bd6c39a534fe48793dfecf4821969e8205edf74c59",
+     "name": "Akul the Unrepentant",
+     "oracle_id": "d6b56d6d-e2f6-47f5-a9d1-cd0e17f94a0d",
+     "primary_role": "other"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "00984e8aac05183822227142d8a325c22feeea77c5d5f6ae1398cd33ccb58003",
+     "name": "Vivid Crag",
+     "oracle_id": "d8e2efe0-33a4-4303-9e83-ac42ea5df8cb",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "1120f8ba52bc2cbb3ff6aba3e1c78c4eb14d666afb3c32c788a0dab3228d0cf7",
+     "name": "Multiply by Zero",
+     "oracle_id": "d940611f-f84d-43fa-82d6-eecb4fb54164",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 75,
+     "band": "A",
+     "draw_rank_hash": "084b35e79d9f05430b99e3e1c1faf0a40d844a480ddea84e3fd35817d6fb63d4",
+     "name": "Time Warp",
+     "oracle_id": "dbd6a94b-62ff-4a10-9d52-bdd90b26e425",
+     "primary_role": "advantage"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "09f5d5f8691732866bf574c0f2b6ce641a28af8b5f93aea6bceb6504a176648e",
+     "name": "Temple of Malady",
+     "oracle_id": "dc55421f-dee8-4263-9df0-2365df5f14bb",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "0a3cbfb253ee6d61d513be139633500b85fa5ec6326a8e0dcfab595eb8e438c1",
+     "name": "Deploy the Gatewatch",
+     "oracle_id": "e17ea7eb-362e-4c61-97cd-537f3921bced",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "05c55a0058bbe6d885736ed2a7cad9ea20e7d1958c89c0bb3391034d17594bf7",
+     "name": "Drown in Ichor",
+     "oracle_id": "e4912bc3-bee9-4a2f-a13e-3a99018f8a65",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "0b1252058360f4e5eeeb31db561016f6dd688e4205d5ebe13ab0dd0418e8ba32",
+     "name": "Sunken Ruins",
+     "oracle_id": "e6415ffb-8b7a-41c3-bedf-0d4112b7b795",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 55,
+     "band": "C",
+     "draw_rank_hash": "044131ba1496b142026ea01de7dc12e4b6654b45ee44771d537dab4317299191",
+     "name": "Blightsteel Colossus",
+     "oracle_id": "e80772e2-8623-4094-81a2-70828b2b151c",
+     "primary_role": "finisher"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "016702ad7c43b64aa59b5443f0ad7d9fc8bec49cdd5c5e8869b64367f4f6787a",
+     "name": "Ghostly Prison",
+     "oracle_id": "e828b189-0e8f-43b8-b909-4c23e742e028",
+     "primary_role": "protection_recovery"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "010dcefe92c058f1a9202067904937ef77a15c8938e9675c1a0a93af7199082d",
+     "name": "Gaze of the Gorgon",
+     "oracle_id": "ec62aed5-b59b-4ba0-b265-a9c2a798ffb3",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "0d92aeb018738e9054503f536e900cd10ca8653b2fd3934270f2b653bf88b2f3",
+     "name": "Sylvan Scrying",
+     "oracle_id": "ee24bf27-484d-4e1c-998e-6a74e3d3f6c4",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 40,
+     "band": "D",
+     "draw_rank_hash": "cce28cf3eb4654727d95591323087e20242086a594147b2ea9f7b0a0faeb4825",
+     "name": "Tibalt, the Fiend-Blooded",
+     "oracle_id": "ee9c57c6-41ef-4328-8417-e5a433eadf17",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 70,
+     "band": "B",
+     "draw_rank_hash": "04779282b23d22fd9710151bf61abf46a6504eef568e76fdfebe2f9b3d76a5dc",
+     "name": "Deserted Beach",
+     "oracle_id": "f0ec8681-da50-466b-8cdd-1dc710deccd9",
+     "primary_role": "land/fixing"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "1597fa046d070ae5cf3201eb32f91c598eac7149642d0d162b20452e72e347bf",
+     "name": "Heartbeat of Spring",
+     "oracle_id": "f15911a5-f597-452e-a015-b115339f28fc",
+     "primary_role": "ramp"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "1517f27352e6afb2a9ad7aeefc9112244bdccb41aba896bca72a3eb11f689a61",
+     "name": "Grateful Apparition",
+     "oracle_id": "f1b3e0fc-1dc3-4eba-bd54-557f036f5ea9",
+     "primary_role": "loyalty_engine"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "09221bd33389107f890fe168fa19a58baf87a007fd5d120e6c5e9b718577d47e",
+     "name": "Pact of Negation",
+     "oracle_id": "f3e213a4-ba5a-468a-93b3-c0a34e1bd725",
+     "primary_role": "interaction"
+    },
+    {
+     "H": 60,
+     "band": "B",
+     "draw_rank_hash": "0257b8890d2bf212ca0e64166439e12ee229bbc2ac660a66b5855f5c9885bb1b",
+     "name": "Ajani Vengeant",
+     "oracle_id": "f953afdf-96f7-4851-994c-1617e8f5e5c9",
+     "primary_role": "walker_value"
+    },
+    {
+     "H": 45,
+     "band": "C",
+     "draw_rank_hash": "0704694339a12e7b7efb0f28b4687f62e9b9c00903a28d7340b5c9c43b0a787a",
+     "name": "Echo Mage",
+     "oracle_id": "fb98f6b7-5986-4c5d-98fc-e5c4106f48bf",
+     "primary_role": "other"
+    },
+    {
+     "H": 65,
+     "band": "B",
+     "draw_rank_hash": "15dcf07b92a8aef5a94c71592c9505c2d7d72ed95d6f243a6d6c0f3b838493f2",
+     "name": "A Realm Reborn",
+     "oracle_id": "fd230ab5-874e-4827-9b5c-6d39d079cee6",
+     "primary_role": "ramp"
+    }
+   ],
+   "rated_population": 1645
+  }
+ },
+ "seed": "bewertung-iteration-2026-12-12-pilot-v1",
+ "source_dir": "/home/hatch/workspace/projects/bewertung-neu-2026-12-12",
+ "source_sha256": {
+  "reports/chulane-raw-neu.jsonl": "1813eba07c778cea926b4372bab03ec88dc8cf2713a6fd71dbabea2bf2b1875f",
+  "reports/tam-raw-neu.jsonl": "642792db526a05fb06b14dc138b6ac9bb696b89d0e49701b0e5d34c80e6e27ca"
+ },
+ "warning": "SEALED: contains old H/role/band. Never give to raters."
+}

@@ -1,0 +1,615 @@
+{
+ "cards": [
+  {
+   "cmc": 2.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{2}",
+     "name": "Lotus Blossom",
+     "oracle_text": "At the beginning of your upkeep, you may put a petal counter on this artifact.\n{T}, Sacrifice this artifact: Add X mana of any one color, where X is the number of petal counters on this artifact.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}",
+   "name": "Lotus Blossom",
+   "oracle_digest": "97d7ed948f35de1cda4b7c3a78f4d9027f9b786f5bbe93860958de4f61db590a",
+   "oracle_id": "32e66ea0-5f35-4df8-8d00-580403c51bb5",
+   "type_line": "Artifact"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{G}",
+     "name": "Fog",
+     "oracle_text": "Prevent all combat damage that would be dealt this turn.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{G}",
+   "name": "Fog",
+   "oracle_digest": "e6e7e2ebc3ef2138f81966827471a8f5de07366e9ca1589d4895d2a535f35674",
+   "oracle_id": "27e9db49-7af7-4bef-ad4c-bf5dfb92030d",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "R"
+   ],
+   "colors": [
+    "R"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{R}",
+     "name": "Koth, the Geomancer",
+     "oracle_text": "Reach\nLandfall — Whenever a land you control enters, Koth deals 1 damage to each opponent. If that land is a Mountain, add {R}.",
+     "power": "3",
+     "toughness": "2",
+     "type_line": "Legendary Creature — Human Warrior"
+    }
+   ],
+   "keywords": [
+    "Reach",
+    "Landfall"
+   ],
+   "layout": "normal",
+   "mana_cost": "{2}{R}",
+   "name": "Koth, the Geomancer",
+   "oracle_digest": "5df7f419ac632ef8932a05704d62ed8cd69bab245e877abd612816bfdb0460bc",
+   "oracle_id": "3b17da84-ae4d-4fc1-a327-85e54e6156c6",
+   "type_line": "Legendary Creature — Human Warrior"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Tarnation Vista",
+     "oracle_text": "This land enters tapped. As it enters, choose a color.\n{T}: Add one mana of the chosen color.\n{1}, {T}: For each color among monocolored permanents you control, add one mana of that color.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Tarnation Vista",
+   "oracle_digest": "c0fb314224ea08d3f642fd7c01962b9e6a6411a7cb1c62d1b00a427e9b3bd09a",
+   "oracle_id": "b0be3f25-edb1-4299-959c-9aad909730ca",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Plains",
+     "oracle_text": "({T}: Add {W}.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Basic Land — Plains"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Plains",
+   "oracle_digest": "2d793b916ca0736621a68c6a1642ac2ee47176c46a8024233d3714fb15358ccf",
+   "oracle_id": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+   "type_line": "Basic Land — Plains"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "B",
+    "G"
+   ],
+   "colors": [
+    "B",
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B",
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{B}{G}",
+     "name": "Assassin's Trophy",
+     "oracle_text": "Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{B}{G}",
+   "name": "Assassin's Trophy",
+   "oracle_digest": "869e709903c8347fcfc82d3fbe531a5512b1a990056357f18d7ae4e1947d619a",
+   "oracle_id": "ac10d218-f9a6-4058-9cda-a15ca1b0b7b5",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{G}",
+     "name": "Collective Voyage",
+     "oracle_text": "Join forces — Starting with you, each player may pay any amount of mana. Each player searches their library for up to X basic land cards, where X is the total amount of mana paid this way, puts them onto the battlefield tapped, then shuffles.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [
+    "Join forces"
+   ],
+   "layout": "normal",
+   "mana_cost": "{G}",
+   "name": "Collective Voyage",
+   "oracle_digest": "f3bb0ee9a444b70e237814149f6c6854e59de0c976e258c420d092a1a5a96d86",
+   "oracle_id": "00f82f84-81a5-45e5-9c35-9d627a180950",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "R",
+    "U",
+    "W"
+   ],
+   "colors": [
+    "R",
+    "U",
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R",
+      "U",
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{U}{R}{W}",
+     "name": "Dynaheir, Invoker Adept",
+     "oracle_text": "Haste\nYou may activate abilities of other creatures you control as though those creatures had haste.\n{T}: When you next activate an ability that isn't a mana ability this turn by spending four or more mana to activate it, copy that ability. You may choose new targets for the copy.",
+     "power": "4",
+     "toughness": "4",
+     "type_line": "Legendary Creature — Human Wizard"
+    }
+   ],
+   "keywords": [
+    "Haste"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{U}{R}{W}",
+   "name": "Dynaheir, Invoker Adept",
+   "oracle_digest": "43a45360a2bc69d9d6f7b31d501d3d4bbe10aa056155c5c4149beadde071ce19",
+   "oracle_id": "a968524a-3d2d-4c0c-8f66-bfbfb9ff3c36",
+   "type_line": "Legendary Creature — Human Wizard"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{W}",
+     "name": "Archon of Absolution",
+     "oracle_text": "Flying\nProtection from white (This creature can't be blocked, targeted, dealt damage, enchanted, or equipped by anything white.)\nCreatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.",
+     "power": "3",
+     "toughness": "2",
+     "type_line": "Creature — Archon"
+    }
+   ],
+   "keywords": [
+    "Flying",
+    "Protection"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{W}",
+   "name": "Archon of Absolution",
+   "oracle_digest": "84d8a2d3daf3aa16198f620fef431393799c78974aadd7f6ca05a5ce9f466543",
+   "oracle_id": "0e3ac581-3d78-4879-9afb-3db69c5c47a5",
+   "type_line": "Creature — Archon"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "G",
+    "U"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{2}",
+     "name": "Talisman of Curiosity",
+     "oracle_text": "{T}: Add {C}.\n{T}: Add {G} or {U}. This artifact deals 1 damage to you.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}",
+   "name": "Talisman of Curiosity",
+   "oracle_digest": "c5718afb42a820e77cadfc48133d886fa49646ab4ae82b3d284abf602e6f6622",
+   "oracle_id": "8c34b089-aad1-476e-958a-3077bf1bbb51",
+   "type_line": "Artifact"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{G}",
+     "name": "Hexdrinker",
+     "oracle_text": "Level up {1} ({1}: Put a level counter on this. Level up only as a sorcery.)\nLEVEL 3-7\n4/4\nProtection from instants\nLEVEL 8+\n6/6\nProtection from everything",
+     "power": "2",
+     "toughness": "1",
+     "type_line": "Creature — Snake"
+    }
+   ],
+   "keywords": [
+    "Level Up",
+    "Protection"
+   ],
+   "layout": "leveler",
+   "mana_cost": "{G}",
+   "name": "Hexdrinker",
+   "oracle_digest": "16f561d003502589f90ed503700e837d71e9e2393693530e7c5fc5482e5f9697",
+   "oracle_id": "69bc2afd-9f53-47f2-b9c8-f12732784e10",
+   "type_line": "Creature — Snake"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "B"
+   ],
+   "colors": [
+    "B"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{B}",
+     "name": "Screeching Soulbreaker",
+     "oracle_text": "Flying\nWhenever this creature attacks, it deals 1 damage to each opponent and you gain 1 life.",
+     "power": "1",
+     "toughness": "4",
+     "type_line": "Creature — Siren Bard"
+    }
+   ],
+   "keywords": [
+    "Flying"
+   ],
+   "layout": "normal",
+   "mana_cost": "{2}{B}",
+   "name": "Screeching Soulbreaker",
+   "oracle_digest": "be4104fdfbad4035fd2f3da8d4b8de5a6934216a39e89786ec9f20449c20488a",
+   "oracle_id": "47e33aa1-2f54-471c-a484-de13bcd2dceb",
+   "type_line": "Creature — Siren Bard"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "B"
+   ],
+   "colors": [
+    "B"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{B}",
+     "name": "Extinction Event",
+     "oracle_text": "Choose odd or even. Exile each creature with mana value of the chosen quality. (Zero is even.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{B}",
+   "name": "Extinction Event",
+   "oracle_digest": "3cc788b53e98f6bd3d4de82d50a4afa7f2aa76c19838eeabebda749aec5b8d8b",
+   "oracle_id": "0a11a3a8-ee5f-4caf-bf84-c8248e07c825",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{U}{U}",
+     "name": "Inexorable Tide",
+     "oracle_text": "Whenever you cast a spell, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [
+    "Proliferate"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{U}{U}",
+   "name": "Inexorable Tide",
+   "oracle_digest": "ca99a91f90cce8847b53de2a4a92c89b28ecb1660890cce8f072d7d288aebb87",
+   "oracle_id": "40ec0a47-badf-4074-b0a8-749bb7c17b95",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [
+    "B"
+   ],
+   "colors": [
+    "B"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{B}{B}",
+     "name": "Keepsake Gorgon",
+     "oracle_text": "Deathtouch\n{5}{B}{B}: Monstrosity 1. (If this creature isn't monstrous, put a +1/+1 counter on it and it becomes monstrous.)\nWhen this creature becomes monstrous, destroy target non-Gorgon creature an opponent controls.",
+     "power": "2",
+     "toughness": "5",
+     "type_line": "Creature — Gorgon"
+    }
+   ],
+   "keywords": [
+    "Monstrosity",
+    "Deathtouch"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{B}{B}",
+   "name": "Keepsake Gorgon",
+   "oracle_digest": "053056144c0c59339e124e30fb6197e9e84849a4ffe60cd92f71e1a687f85441",
+   "oracle_id": "3aa58e5a-1b5e-4fb3-bf2d-9bad8126b6e6",
+   "type_line": "Creature — Gorgon"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{U}",
+     "name": "Windfall",
+     "oracle_text": "Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{U}",
+   "name": "Windfall",
+   "oracle_digest": "cde9288e35ec38ae338681250c33c59000363fb01c81271294b406a8f50d85aa",
+   "oracle_id": "08becc07-28bc-4a2f-a6b0-28a2998d2f50",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [
+    "R"
+   ],
+   "colors": [
+    "R"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{R}{R}",
+     "name": "Draconic Visitor",
+     "oracle_text": "Flying\nIf one or more artifact tokens would be created under your control, that many 5/5 red Dragon creature tokens with flying are created instead.",
+     "power": "5",
+     "toughness": "5",
+     "type_line": "Creature — Dragon"
+    }
+   ],
+   "keywords": [
+    "Flying"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{R}{R}",
+   "name": "Draconic Visitor",
+   "oracle_digest": "728999a200b9933f41cd40863a6f9b3af19bf85600940cedb5981d87bd4c5a34",
+   "oracle_id": "6745e850-68f6-480b-a1e0-e06180dde169",
+   "type_line": "Creature — Dragon"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Boseiju, Who Endures",
+     "oracle_text": "{T}: Add {G}.\nChannel — {1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle. This ability costs {1} less to activate for each legendary creature you control.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Land"
+    }
+   ],
+   "keywords": [
+    "Channel"
+   ],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Boseiju, Who Endures",
+   "oracle_digest": "139a11d9a8dedf80aa1d9670afe532402ff08434ef26e4f6bc47bd5ea34991d4",
+   "oracle_id": "bf1341dd-41a3-49f6-87ec-63170dde4324",
+   "type_line": "Legendary Land"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{3}",
+     "name": "Sword of Truth and Justice",
+     "oracle_text": "Equipped creature gets +2/+2 and has protection from white and from blue.\nWhenever equipped creature deals combat damage to a player, put a +1/+1 counter on a creature you control, then proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)\nEquip {2}",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact — Equipment"
+    }
+   ],
+   "keywords": [
+    "Proliferate",
+    "Equip"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}",
+   "name": "Sword of Truth and Justice",
+   "oracle_digest": "ff8c392869b79bfd985c57660daae151218a9499c36cce1b257c76f5ec074c45",
+   "oracle_id": "7a8baaf9-e21f-41a0-9f15-80764f6e5e68",
+   "type_line": "Artifact — Equipment"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{W}",
+     "name": "Teferi's Protection",
+     "oracle_text": "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{W}",
+   "name": "Teferi's Protection",
+   "oracle_digest": "120eb2843f1a05a444573f035cbaf1b3151706424501e416537dd1d2445d2687",
+   "oracle_id": "0d4ecdb1-ec90-497f-a7a4-1c68092b8757",
+   "type_line": "Instant"
+  }
+ ],
+ "deck": "tam",
+ "instructions": "RATER_PILOT.md",
+ "packet_id": "tam-pilot-wave-02",
+ "task": "blind_rating"
+}

@@ -1,0 +1,623 @@
+{
+ "cards": [
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{G}",
+     "name": "Sylvan Awakening",
+     "oracle_text": "Until your next turn, all lands you control become 2/2 Elemental creatures with reach, indestructible, and haste. They're still lands.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [
+    "Indestructible"
+   ],
+   "layout": "normal",
+   "mana_cost": "{2}{G}",
+   "name": "Sylvan Awakening",
+   "oracle_digest": "13b095d5ca08f12dfadceedd8361c365cab321291f53fa4a3c35e7e2476b4062",
+   "oracle_id": "66b46257-b64c-4672-bf47-12bf0bcd6f8f",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{W}",
+     "name": "Land Tax",
+     "oracle_text": "At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{W}",
+   "name": "Land Tax",
+   "oracle_digest": "2192d64aec9da9a47bbf58ea386d91eb0f6051be4775c2b4c27879266c9980a7",
+   "oracle_id": "d2d9ecea-7925-420e-98b9-2f87f41f387c",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 7.0,
+   "color_identity": [
+    "G",
+    "W"
+   ],
+   "colors": [
+    "G",
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G",
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{5}{G}{W}",
+     "name": "Phantom Nishoba",
+     "oracle_text": "Trample\nThis creature enters with seven +1/+1 counters on it.\nWhenever this creature deals damage, you gain that much life.\nIf damage would be dealt to this creature, prevent that damage. Remove a +1/+1 counter from this creature.",
+     "power": "0",
+     "toughness": "0",
+     "type_line": "Creature — Cat Beast Spirit"
+    }
+   ],
+   "keywords": [
+    "Trample"
+   ],
+   "layout": "normal",
+   "mana_cost": "{5}{G}{W}",
+   "name": "Phantom Nishoba",
+   "oracle_digest": "94dec7a2a94fdf6b74479c95af9163356669d07c10e46b3adee1a902235ef0b0",
+   "oracle_id": "e43e06fb-52b7-4f38-8fac-f31973b043f7",
+   "type_line": "Creature — Cat Beast Spirit"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{G}{G}",
+     "name": "Kodama of the South Tree",
+     "oracle_text": "Whenever you cast a Spirit or Arcane spell, each other creature you control gets +1/+1 and gains trample until end of turn.",
+     "power": "4",
+     "toughness": "4",
+     "type_line": "Legendary Creature — Spirit"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{G}{G}",
+   "name": "Kodama of the South Tree",
+   "oracle_digest": "13d0c15cbbb35eb507bbd4c0c4ab83d77d171e9bd2dab4f8162c7edd03e9a5c1",
+   "oracle_id": "655ff78d-3e77-4c97-a1e2-bd6a3c65cd77",
+   "type_line": "Legendary Creature — Spirit"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{U}{U}",
+     "name": "Harbinger of the Tides",
+     "oracle_text": "You may cast this spell as though it had flash if you pay {2} more to cast it. (You may cast it any time you could cast an instant.)\nWhen this creature enters, you may return target tapped creature an opponent controls to its owner's hand.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Creature — Merfolk Wizard"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{U}{U}",
+   "name": "Harbinger of the Tides",
+   "oracle_digest": "fe2672ab6ced04729d504570f3d7e49af24f1ac5ad52c0370e432e02a9e6b4e6",
+   "oracle_id": "9f5277e8-1cbe-478c-a8bc-ac028f13305e",
+   "type_line": "Creature — Merfolk Wizard"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{G}",
+     "name": "Ulvenwald Mysteries",
+     "oracle_text": "Whenever a nontoken creature you control dies, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nWhenever you sacrifice a Clue, create a 1/1 white Human Soldier creature token.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [
+    "Investigate"
+   ],
+   "layout": "normal",
+   "mana_cost": "{2}{G}",
+   "name": "Ulvenwald Mysteries",
+   "oracle_digest": "147e01cba86f51b1f87eadfc62796d2dd6dda52da51568c5d2185724f6f4887e",
+   "oracle_id": "6588ea9a-658f-40d9-a64b-3a418ab81183",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": "3",
+     "mana_cost": "{2}{U}{U}",
+     "name": "The Theorist, Jace Beleren",
+     "oracle_text": "At the beginning of each opponent's draw step, you draw a card.\n+1: Create a 1/1 blue Illusion creature token.\n−2: For each opponent, return up to one target artifact or creature that player controls to its owner's hand.\n−6: Draw three cards. Then put X +1/+1 counters on each creature you control, where X is the number of cards in your hand.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Jace"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{U}{U}",
+   "name": "The Theorist, Jace Beleren",
+   "oracle_digest": "1bedeaf868d4de9078afc3914dd9ee6f6fa277720139931273589c492cbbdf2b",
+   "oracle_id": "89a6e876-0b00-4671-9652-766fd7ef9bf2",
+   "type_line": "Legendary Planeswalker — Jace"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [
+    "G",
+    "U"
+   ],
+   "colors": [
+    "G",
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G",
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{G}{U}",
+     "name": "Tatyova, Benthic Druid",
+     "oracle_text": "Landfall — Whenever a land you control enters, you gain 1 life and draw a card.",
+     "power": "3",
+     "toughness": "3",
+     "type_line": "Legendary Creature — Merfolk Druid"
+    }
+   ],
+   "keywords": [
+    "Landfall"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{G}{U}",
+   "name": "Tatyova, Benthic Druid",
+   "oracle_digest": "359c9d1281860c9bdf6586c16905102dfb661edcc330b10582c57fde007f56db",
+   "oracle_id": "0715e860-3b3b-4331-9718-207973e94fee",
+   "type_line": "Legendary Creature — Merfolk Druid"
+  },
+  {
+   "cmc": 9.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{7}{U}{U}",
+     "name": "Expropriate",
+     "oracle_text": "Council's dilemma — Starting with you, each player votes for time or money. For each time vote, take an extra turn after this one. For each money vote, choose a permanent owned by the voter and gain control of it. Exile Expropriate.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [
+    "Council's dilemma"
+   ],
+   "layout": "normal",
+   "mana_cost": "{7}{U}{U}",
+   "name": "Expropriate",
+   "oracle_digest": "e30aca95a0df61cea55c288e5f9a5e25ccc0a5dc4ece9faaa247e365e3cf8fff",
+   "oracle_id": "a69265b2-0e37-4d86-866e-e4a923233b4d",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{U}",
+     "name": "Compulsive Research",
+     "oracle_text": "Target player draws three cards. Then that player discards two cards unless they discard a land card.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{U}",
+   "name": "Compulsive Research",
+   "oracle_digest": "1ef0d43b65ed23a831eced2617056cb4b93120e8d231c1d47d60fc967b9276da",
+   "oracle_id": "f947808c-a1cc-41ea-9d06-e1279a0da527",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Conduit Pylons",
+     "oracle_text": "When this land enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)\n{T}: Add {C}.\n{1}, {T}: Add one mana of any color.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land — Desert"
+    }
+   ],
+   "keywords": [
+    "Surveil"
+   ],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Conduit Pylons",
+   "oracle_digest": "4f607c78f60c413c59026e0fb4eb10cd32a40a3db86750c3ff5c0104fd8b6dec",
+   "oracle_id": "37f924e1-7c25-4f06-88bb-054693a21e5a",
+   "type_line": "Land — Desert"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{U}",
+     "name": "Think Twice",
+     "oracle_text": "Draw a card.\nFlashback {2}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [
+    "Flashback"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{U}",
+   "name": "Think Twice",
+   "oracle_digest": "42c2c5cf3022783070aa26be0c7c5a26625ba17330ff30d9c255c4b3ecddd0d3",
+   "oracle_id": "fa85c5a2-8e83-4624-a35a-a0bbf17ecbb4",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 7.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{4}{U}{U}{U}",
+     "name": "Blatant Thievery",
+     "oracle_text": "For each opponent, gain control of target permanent that player controls.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{4}{U}{U}{U}",
+   "name": "Blatant Thievery",
+   "oracle_digest": "04a667a5984ef9ae5a61980a70f0082385efd05022ac8f26d4f27b85ff187482",
+   "oracle_id": "8bb51dd2-cc62-48ea-ae8e-52351073a8c9",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 7.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{7}",
+     "name": "Platinum Angel",
+     "oracle_text": "Flying\nYou can't lose the game and your opponents can't win the game.",
+     "power": "4",
+     "toughness": "4",
+     "type_line": "Artifact Creature — Angel"
+    }
+   ],
+   "keywords": [
+    "Flying"
+   ],
+   "layout": "normal",
+   "mana_cost": "{7}",
+   "name": "Platinum Angel",
+   "oracle_digest": "3d1fc374f5702a9185e669dd09b25e5004f4d26045b0c5f69019fe1682c2e18b",
+   "oracle_id": "b148578c-c0bf-4785-b97c-4b6f83028008",
+   "type_line": "Artifact Creature — Angel"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Reflecting Pool",
+     "oracle_text": "{T}: Add one mana of any type that a land you control could produce.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Reflecting Pool",
+   "oracle_digest": "f096772c20540a4da9aca58eaf12c7319613227bed85100ed5a9c8fa508d8e6d",
+   "oracle_id": "67f43ac6-2a58-4b53-b5d7-0330e2a252e2",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{W}",
+     "name": "Heliod, God of the Sun",
+     "oracle_text": "Indestructible\nAs long as your devotion to white is less than five, Heliod isn't a creature. (Each {W} in the mana costs of permanents you control counts toward your devotion to white.)\nOther creatures you control have vigilance.\n{2}{W}{W}: Create a 2/1 white Cleric enchantment creature token.",
+     "power": "5",
+     "toughness": "6",
+     "type_line": "Legendary Enchantment Creature — God"
+    }
+   ],
+   "keywords": [
+    "Indestructible"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{W}",
+   "name": "Heliod, God of the Sun",
+   "oracle_digest": "530122fdd07b3546db0145282928a10e98d8896bd460c1a64831902b222cb34e",
+   "oracle_id": "4ea488b2-5ba0-4565-b928-570c8e03b926",
+   "type_line": "Legendary Enchantment Creature — God"
+  },
+  {
+   "cmc": 10.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{10}",
+     "name": "The Capitoline Triad",
+     "oracle_text": "Those Who Came Before — This spell costs {1} less to cast for each historic card in your graveyard. (Artifacts, legendaries, and Sagas are historic.)\nExile any number of historic cards from your graveyard with total mana value 30 or greater: You get an emblem with \"Creatures you control have base power and toughness 9/9.\"",
+     "power": "7",
+     "toughness": "7",
+     "type_line": "Legendary Creature — God Artificer"
+    }
+   ],
+   "keywords": [
+    "Those Who Came Before"
+   ],
+   "layout": "normal",
+   "mana_cost": "{10}",
+   "name": "The Capitoline Triad",
+   "oracle_digest": "d482c0bc0f7af9c7a7623bd5e03497a12d6bc6bd4a0ac9ea586c18048a061092",
+   "oracle_id": "e0321049-a3ed-4378-b607-7fb190b6f0fd",
+   "type_line": "Legendary Creature — God Artificer"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{G}",
+     "name": "Composer of Spring",
+     "oracle_text": "Constellation — Whenever an enchantment you control enters, you may put a land card from your hand onto the battlefield tapped. If you control six or more enchantments, instead you may put a creature or land card from your hand onto the battlefield tapped.",
+     "power": "1",
+     "toughness": "3",
+     "type_line": "Creature — Satyr Bard"
+    }
+   ],
+   "keywords": [
+    "Constellation"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{G}",
+   "name": "Composer of Spring",
+   "oracle_digest": "8a2c893f7e043cc5654c99d1166f998517fbddce63338e0f45191a6c10b6d7e8",
+   "oracle_id": "6b5d1b0a-544c-41e6-bc32-c2b0c9bb4576",
+   "type_line": "Creature — Satyr Bard"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [
+    "G",
+    "U"
+   ],
+   "colors": [
+    "G",
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G",
+      "U"
+     ],
+     "loyalty": "5",
+     "mana_cost": "{2}{G}{G/U/P}{U}",
+     "name": "Tamiyo, Compleated Sage",
+     "oracle_text": "Compleated ({G/U/P} can be paid with {G}, {U}, or 2 life. If life was paid, this planeswalker enters with two fewer loyalty counters.)\n+1: Tap up to one target artifact or creature. It doesn't untap during its controller's next untap step.\n−X: Exile target nonland permanent card with mana value X from your graveyard. Create a token that's a copy of that card.\n−7: Create Tamiyo's Notebook, a legendary colorless Book artifact token with \"Spells you cast cost {2} less to cast\" and \"{T}: Draw a card.\"",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Tamiyo"
+    }
+   ],
+   "keywords": [
+    "Compleated"
+   ],
+   "layout": "normal",
+   "mana_cost": "{2}{G}{G/U/P}{U}",
+   "name": "Tamiyo, Compleated Sage",
+   "oracle_digest": "74991e9f23985011a686e2348ef3ee9b21d3bb33fe23c7c64e068ab903ad4abb",
+   "oracle_id": "021b4745-4a15-462c-a6b0-2dee1dc9d196",
+   "type_line": "Legendary Planeswalker — Tamiyo"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [],
+   "colors": null,
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{2}",
+     "name": "Thaumatic Compass",
+     "oracle_text": "{3}, {T}: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.\nAt the beginning of your end step, if you control seven or more lands, transform this artifact.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    },
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Spires of Orazca",
+     "oracle_text": "(Transforms from Thaumatic Compass.)\n{T}: Add {C}.\n{T}: Untap target attacking creature an opponent controls and remove it from combat.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [
+    "Transform"
+   ],
+   "layout": "transform",
+   "mana_cost": null,
+   "name": "Thaumatic Compass // Spires of Orazca",
+   "oracle_digest": "32bc7443657d47d78f16f2683abfa7ec37128f771e042a045f4f60dda4b72f04",
+   "oracle_id": "f9085e55-2833-41b7-9100-a35dc04dee93",
+   "type_line": "Artifact // Land"
+  }
+ ],
+ "deck": "chulane",
+ "instructions": "RATER_PILOT.md",
+ "packet_id": "chulane-pilot-wave-06",
+ "task": "blind_rating"
+}

@@ -1,0 +1,50 @@
+{
+ "checks": {
+  "blind_packets_no_old_value_keys": {
+   "detail": "{}",
+   "pass": true
+  },
+  "chulane_all_cells_covered": {
+   "detail": "43 non-empty cells",
+   "pass": true
+  },
+  "chulane_pair_same_role_exact_distance": {
+   "detail": "",
+   "pass": true
+  },
+  "chulane_pairs_60_20each": {
+   "detail": "",
+   "pass": true
+  },
+  "chulane_pairs_disjoint_from_pilot_and_each_other": {
+   "detail": "",
+   "pass": true
+  },
+  "chulane_pilot_120_unique": {
+   "detail": "",
+   "pass": true
+  },
+  "tam_all_cells_covered": {
+   "detail": "43 non-empty cells",
+   "pass": true
+  },
+  "tam_pair_same_role_exact_distance": {
+   "detail": "",
+   "pass": true
+  },
+  "tam_pairs_60_20each": {
+   "detail": "",
+   "pass": true
+  },
+  "tam_pairs_disjoint_from_pilot_and_each_other": {
+   "detail": "",
+   "pass": true
+  },
+  "tam_pilot_120_unique": {
+   "detail": "",
+   "pass": true
+  }
+ },
+ "ok": true,
+ "receipt_sha256": "2bb7118701835874a577ddd7fce453409b39dc28fd05e9fad28b4a6d7fc93099"
+}

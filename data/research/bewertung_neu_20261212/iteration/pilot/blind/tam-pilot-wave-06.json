@@ -1,0 +1,617 @@
+{
+ "cards": [
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{W}",
+     "name": "Spark Rupture",
+     "oracle_text": "When this enchantment enters, draw a card.\nEach planeswalker with one or more loyalty counters on it loses all abilities and is a creature with power and toughness each equal to the number of loyalty counters on it.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{W}",
+   "name": "Spark Rupture",
+   "oracle_digest": "d1f380d61b1d6ea8ec1bfeca32cc7ea8ed1191ca12112efc5605df0027df45c4",
+   "oracle_id": "82e5642a-0803-432c-85d3-091fca75c82f",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Starting Town",
+     "oracle_text": "This land enters tapped unless it's your first, second, or third turn of the game.\n{T}: Add {C}.\n{T}, Pay 1 life: Add one mana of any color.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land — Town"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Starting Town",
+   "oracle_digest": "a658622be349280c50e17d056bd9ea65205ea52e57ad48903d97f1b06c7d79b6",
+   "oracle_id": "d04e0975-f401-41b8-a9db-9bcf9cbbce66",
+   "type_line": "Land — Town"
+  },
+  {
+   "cmc": 7.0,
+   "color_identity": [
+    "B",
+    "U"
+   ],
+   "colors": [
+    "B"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B"
+     ],
+     "loyalty": null,
+     "mana_cost": "{5}{B}{B}",
+     "name": "Toxrill, the Corrosive",
+     "oracle_text": "At the beginning of each end step, put a slime counter on each creature you don't control.\nCreatures you don't control get -1/-1 for each slime counter on them.\nWhenever a creature you don't control with a slime counter on it dies, create a 1/1 black Slug creature token.\n{U}{B}, Sacrifice a Slug: Draw a card.",
+     "power": "7",
+     "toughness": "7",
+     "type_line": "Legendary Creature — Slug Horror"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{5}{B}{B}",
+   "name": "Toxrill, the Corrosive",
+   "oracle_digest": "00e3a733c7b2310235193e49f30beec5ea98e105db5f5ad07d78731e9de7c095",
+   "oracle_id": "c71b2325-bde6-4364-a93b-8477ffeb25d8",
+   "type_line": "Legendary Creature — Slug Horror"
+  },
+  {
+   "cmc": 6.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{4}{G}{G}",
+     "name": "Mana Reflection",
+     "oracle_text": "If you tap a permanent for mana, it produces twice as much of that mana instead.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{4}{G}{G}",
+   "name": "Mana Reflection",
+   "oracle_digest": "1710ce72949460971d94a90bbfd496eeee5d01777d7d0f685de8773f78dafe2f",
+   "oracle_id": "a3a8a044-283d-443e-bc40-c2f826d70c22",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "G",
+    "U"
+   ],
+   "colors": [
+    "G",
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G",
+      "U"
+     ],
+     "loyalty": "4",
+     "mana_cost": "{1}{G}{U}",
+     "name": "Oko, Thief of Crowns",
+     "oracle_text": "+2: Create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\n+1: Target artifact or creature loses all abilities and becomes a green Elk creature with base power and toughness 3/3.\n−5: Exchange control of target artifact or creature you control and target creature an opponent controls with power 3 or less.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Oko"
+    }
+   ],
+   "keywords": [
+    "Food"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{G}{U}",
+   "name": "Oko, Thief of Crowns",
+   "oracle_digest": "0ebc046f7513e1af83070f1edde0c1d39ba95d6922f6326bdabeffa2d7dd93d6",
+   "oracle_id": "60c60923-ff1b-43f7-8768-731499fcffc9",
+   "type_line": "Legendary Planeswalker — Oko"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "R"
+   ],
+   "colors": [
+    "R"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{R}",
+     "name": "Identity Echo",
+     "oracle_text": "{3}{R}: Exile target creature or planeswalker you control. Reveal cards from the top of your library until you reveal a creature or planeswalker card. Put that card onto the battlefield and the rest on the bottom of your library in a random order. Activate only as a sorcery.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{R}",
+   "name": "Identity Echo",
+   "oracle_digest": "46eec29bff532aaf8b78ce26f57be2d7260e1eeaaced60af6af5da5487f23205",
+   "oracle_id": "4dbf8c43-d7c5-4037-875e-6accd87aaf6f",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "B"
+   ],
+   "colors": [
+    "B"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B"
+     ],
+     "loyalty": "3",
+     "mana_cost": "{1}{B}{B}",
+     "name": "Liliana, the Last Hope",
+     "oracle_text": "+1: Up to one target creature gets -2/-1 until your next turn.\n−2: Mill two cards, then you may return a creature card from your graveyard to your hand.\n−7: You get an emblem with \"At the beginning of your end step, create X 2/2 black Zombie creature tokens, where X is two plus the number of Zombies you control.\"",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Liliana"
+    }
+   ],
+   "keywords": [
+    "Mill"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{B}{B}",
+   "name": "Liliana, the Last Hope",
+   "oracle_digest": "7fa64275aaecbcb73fab0d96b0fe90f06367edca7335831d7be7b737f95f586a",
+   "oracle_id": "64a9a6b4-26b5-4d23-be86-85c54e9c4727",
+   "type_line": "Legendary Planeswalker — Liliana"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Brokers Hideout",
+     "oracle_text": "When this land enters, sacrifice it. When you do, search your library for a basic Forest, Plains, or Island card, put it onto the battlefield tapped, then shuffle and you gain 1 life.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Brokers Hideout",
+   "oracle_digest": "d2e14a11b11fdf0f210d48efb4408cc1d8f35f922d99dded560659ac116279d6",
+   "oracle_id": "bd002797-a545-4bee-88bf-b878436e7cca",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "B"
+   ],
+   "colors": [
+    "B"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{B}",
+     "name": "Wishclaw Talisman",
+     "oracle_text": "This artifact enters with three wish counters on it.\n{1}, {T}, Remove a wish counter from this artifact: Search your library for a card, put it into your hand, then shuffle. An opponent gains control of this artifact. Activate only during your turn.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{B}",
+   "name": "Wishclaw Talisman",
+   "oracle_digest": "c8c027e691b576af34f5de47c3f37da59f051c027b76ce35e7d01f59f63ef26b",
+   "oracle_id": "81c70ae7-3c18-4c9b-8505-e4db9e0e6518",
+   "type_line": "Artifact"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{1}",
+     "name": "Sol Ring",
+     "oracle_text": "{T}: Add {C}{C}.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}",
+   "name": "Sol Ring",
+   "oracle_digest": "39be6bfa1c62713dff5491de88a54ce1df7f788914c8333daf997ac75f44ae06",
+   "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+   "type_line": "Artifact"
+  },
+  {
+   "cmc": 8.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": null,
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{6}{W}{W}",
+     "name": "Ondu Inversion",
+     "oracle_text": "Destroy all nonland permanents.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    },
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Ondu Skyruins",
+     "oracle_text": "This land enters tapped.\n{T}: Add {W}.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "modal_dfc",
+   "mana_cost": null,
+   "name": "Ondu Inversion // Ondu Skyruins",
+   "oracle_digest": "6452f3456ae1673edf7b783073f53f3f93beeed1bb5f583d5df5a5e37be4f713",
+   "oracle_id": "15fc4e74-300e-4c2d-8ed7-004553b2f7c2",
+   "type_line": "Sorcery // Land"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "R"
+   ],
+   "colors": [
+    "R"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{R}{R}",
+     "name": "Repeated Reverberation",
+     "oracle_text": "When you next cast an instant spell, cast a sorcery spell, or activate a loyalty ability this turn, copy that spell or ability twice. You may choose new targets for the copies.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{R}{R}",
+   "name": "Repeated Reverberation",
+   "oracle_digest": "d512e70e744271fe0eb872ac14e7829bf262f8bc8f852533005eb71815d8a3dd",
+   "oracle_id": "9a664735-6e38-407f-9d2f-a6d279cd6309",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "B"
+   ],
+   "colors": [
+    "B"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{B}",
+     "name": "Extrapolate the Impossible",
+     "oracle_text": "You may reveal exactly two cards you own with different names from outside the game. An opponent chooses one of them. You put that card into your hand.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{B}",
+   "name": "Extrapolate the Impossible",
+   "oracle_digest": "fca7375908355fa77c84aee7ef718846560318de11645e6f90c91043e80d3c72",
+   "oracle_id": "1f47c869-f4a9-43b0-aec0-8da4e3a3fec5",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{G}",
+     "name": "Toski, Bearer of Secrets",
+     "oracle_text": "This spell can't be countered.\nIndestructible\nToski attacks each combat if able.\nWhenever a creature you control deals combat damage to a player, draw a card.",
+     "power": "1",
+     "toughness": "1",
+     "type_line": "Legendary Creature — Squirrel"
+    }
+   ],
+   "keywords": [
+    "Indestructible"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{G}",
+   "name": "Toski, Bearer of Secrets",
+   "oracle_digest": "4ce61b858739561e958eeeac0d0dd5435fd92e22ba81a7c3575054d918b68ab9",
+   "oracle_id": "a8e707ec-ce77-4bc5-8c76-5ea3e81e8c7f",
+   "type_line": "Legendary Creature — Squirrel"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "G",
+    "U",
+    "W"
+   ],
+   "colors": [
+    "G",
+    "U",
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G",
+      "U",
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{X}{G}{W}{U}",
+     "name": "Wargate",
+     "oracle_text": "Search your library for a permanent card with mana value X or less, put it onto the battlefield, then shuffle.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{X}{G}{W}{U}",
+   "name": "Wargate",
+   "oracle_digest": "b0012337150fbc48658966934824978e2c1815cb1b4ba6e8a1e1cba8fa776780",
+   "oracle_id": "26f39abe-ea0b-400d-b11c-03ee4cf50915",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "B",
+    "W"
+   ],
+   "colors": [
+    "B",
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B",
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{W}{B}",
+     "name": "Tomik, Wielder of Law",
+     "oracle_text": "Affinity for planeswalkers (This spell costs {1} less to cast for each planeswalker you control.)\nFlying, vigilance\nWhenever an opponent attacks with creatures, if two or more of those creatures are attacking you and/or planeswalkers you control, that opponent loses 3 life and you draw a card.",
+     "power": "2",
+     "toughness": "4",
+     "type_line": "Legendary Creature — Human Advisor"
+    }
+   ],
+   "keywords": [
+    "Flying",
+    "Affinity",
+    "Vigilance"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{W}{B}",
+   "name": "Tomik, Wielder of Law",
+   "oracle_digest": "f20c7e6d98d92d80438c1d55dcaaf02e3317e391a11e8d556d3f4da932586f79",
+   "oracle_id": "2ef0961a-0543-4371-8c2a-333881b735e5",
+   "type_line": "Legendary Creature — Human Advisor"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "B",
+    "G"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Turbulent Fen",
+     "oracle_text": "({T}: Add {B} or {G}.)\nThis land enters tapped unless your opponents control eight or more lands.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land — Swamp Forest"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Turbulent Fen",
+   "oracle_digest": "3e8150d1abc11fd8e453edc8f85a087c1239b8c19ddb3b60badd012e76a3a6c3",
+   "oracle_id": "114dd40d-5ad8-4913-a08f-572b9521eb5b",
+   "type_line": "Land — Swamp Forest"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{G}",
+     "name": "Heartbeat of Spring",
+     "oracle_text": "Whenever a player taps a land for mana, that player adds one mana of any type that land produced.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{G}",
+   "name": "Heartbeat of Spring",
+   "oracle_digest": "6b958f67f178a5f2bdf07c9d22a5e8d8b70795dd57b772fedef8d912115422cf",
+   "oracle_id": "f15911a5-f597-452e-a015-b115339f28fc",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{W}",
+     "name": "Lae'zel, Vlaakith's Champion",
+     "oracle_text": "If you would put one or more counters on a creature or planeswalker you control or on yourself, put that many plus one of each of those kinds of counters on that permanent or player instead.\nChoose a Background (You can have a Background as a second commander.)",
+     "power": "3",
+     "toughness": "3",
+     "type_line": "Legendary Creature — Gith Warrior"
+    }
+   ],
+   "keywords": [
+    "Choose a background"
+   ],
+   "layout": "normal",
+   "mana_cost": "{2}{W}",
+   "name": "Lae'zel, Vlaakith's Champion",
+   "oracle_digest": "806891834e1b024b1af068ba29cb1f24dbe8eb69075bc16e13a9b7bf5a54bd8a",
+   "oracle_id": "c066f921-e349-45d1-8ec3-0955d10bbf19",
+   "type_line": "Legendary Creature — Gith Warrior"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Hobbit Hole",
+     "oracle_text": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nHalflingcycling {4} ({4}, Discard this card: Search your library for a Halfling card, reveal it, put it into your hand, then shuffle.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [
+    "Cycling",
+    "Halflingcycling"
+   ],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Hobbit Hole",
+   "oracle_digest": "25bea03fe643f0d62bcfc4cbf16c364e279ca1ec0393459bfa1688b910f1b84d",
+   "oracle_id": "17492186-9814-4c41-8111-1f000a96c212",
+   "type_line": "Land"
+  }
+ ],
+ "deck": "tam",
+ "instructions": "RATER_PILOT.md",
+ "packet_id": "tam-pilot-wave-06",
+ "task": "blind_rating"
+}

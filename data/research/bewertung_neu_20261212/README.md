@@ -65,12 +65,12 @@ Usage Tier List unverändert.
 
 - `RATER.md` — Bewertungsregeln (Blind-Protokoll)
 - `finalize.py` — Validator + Deck-Fit-Anwendung (externe Datenquellen lokal)
-- `validation.json`, `summary.json`
-- `tam-neu-deckfit.jsonl` (SHA-256 `f308dd22…`), 
-  `chulane-neu-deckfit.jsonl` (SHA-256 `6e04a8be…`)
-- `tam-raw-neu.jsonl`, `chulane-raw-neu.jsonl` — Rohurteile
+- `reports/validation.json`, `reports/summary.json`
+- `reports/tam-neu-deckfit.jsonl` (SHA-256 `f308dd22…`), 
+  `reports/chulane-neu-deckfit.jsonl` (SHA-256 `6e04a8be…`)
+- `reports/tam-raw-neu.jsonl`, `reports/chulane-raw-neu.jsonl` — Rohurteile
   aller 333 Wellen (K1–K4, Rolle, Begründung, Rule-Claims, Risk, Table)
-- 333 Blind-Pakete + Wellen-Rohdateien nur im lokalen ZIP-Paket (bewertung-neu-2026-12-12.zip, SHA-256 73df1f1b…)
+- `input/` + `raw/` — 333 Blind-Pakete und Wellen-Rohdateien (nur im ZIP-Paket)
 - `MANIFEST.sha256` — Hashes aller Paketdateien
 
 Keine sensiblen Daten: keine E-Mails, Profile oder Sammlungsaggregate;

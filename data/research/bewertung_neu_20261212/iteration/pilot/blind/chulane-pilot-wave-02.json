@@ -1,0 +1,602 @@
+{
+ "cards": [
+  {
+   "cmc": 7.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{5}{U}{U}",
+     "name": "Gandalf, Shadow's Foe",
+     "oracle_text": "Vigilance\nWhen Gandalf enters, exile up to three target lands you control, then return them to the battlefield tapped under their owner's control.\nLandfall — Whenever a land you control enters, draw a card and put a +1/+1 counter on Gandalf.",
+     "power": "3",
+     "toughness": "4",
+     "type_line": "Legendary Creature — Avatar Wizard"
+    }
+   ],
+   "keywords": [
+    "Vigilance",
+    "Landfall"
+   ],
+   "layout": "normal",
+   "mana_cost": "{5}{U}{U}",
+   "name": "Gandalf, Shadow's Foe",
+   "oracle_digest": "b8950efc47028a153e378a010ddcc2fd9d154447942026682477bb75e4eabe8b",
+   "oracle_id": "6760d7d1-098e-4131-8824-53e5427d047b",
+   "type_line": "Legendary Creature — Avatar Wizard"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{U}{U}",
+     "name": "Merfolk Sovereign",
+     "oracle_text": "Other Merfolk creatures you control get +1/+1.\n{T}: Target Merfolk creature can't be blocked this turn.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Creature — Merfolk Noble"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{U}{U}",
+   "name": "Merfolk Sovereign",
+   "oracle_digest": "67efae093812fc08d672e49ff1eb21825f83cd4012969a3626974bb71e83aa75",
+   "oracle_id": "16aba9af-7a12-4c3d-87eb-06278921cb7c",
+   "type_line": "Creature — Merfolk Noble"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{U}",
+     "name": "Make Disappear",
+     "oracle_text": "Casualty 1 (As you cast this spell, you may sacrifice a creature with power 1 or greater. When you do, copy this spell and you may choose a new target for the copy.)\nCounter target spell unless its controller pays {2}.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [
+    "Casualty"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{U}",
+   "name": "Make Disappear",
+   "oracle_digest": "e8506e7a4250845b836f9da5b7d1aab21d8924de1322706a9eeb51da9d302e7e",
+   "oracle_id": "5f12f665-f083-48ae-b61a-541051c996ec",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{4}{W}",
+     "name": "Spectral Gateguards",
+     "oracle_text": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)\nAs long as this creature is paired with another creature, both creatures have vigilance.",
+     "power": "2",
+     "toughness": "5",
+     "type_line": "Creature — Spirit Soldier"
+    }
+   ],
+   "keywords": [
+    "Soulbond"
+   ],
+   "layout": "normal",
+   "mana_cost": "{4}{W}",
+   "name": "Spectral Gateguards",
+   "oracle_digest": "4f5179762e36390c3252ce53ee52f57da761d794631a483e7114725f6942be72",
+   "oracle_id": "334f7cd5-6c7b-4592-b564-8a0edac4a1b4",
+   "type_line": "Creature — Spirit Soldier"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{W}",
+     "name": "Flicker",
+     "oracle_text": "Exile target nontoken permanent, then return it to the battlefield under its owner's control.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{W}",
+   "name": "Flicker",
+   "oracle_digest": "a5909faaf1ef0d47c81e3714ca56376e3b5be181d2b185b80c58533a253ec689",
+   "oracle_id": "19ea326f-45ff-4bc0-a957-7d3f22dd8c6f",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{U}",
+     "name": "Blur",
+     "oracle_text": "Exile target creature you control, then return that card to the battlefield under its owner's control.\nDraw a card.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{U}",
+   "name": "Blur",
+   "oracle_digest": "e97080bee45a8f0fc1d69ce23eba9dd2292e8d27d2c25635ee8c4d814534f527",
+   "oracle_id": "00b36996-43c6-42a5-892c-c7c8864cf973",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{W}",
+     "name": "Skrelv, Defector Mite",
+     "oracle_text": "Toxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nSkrelv can't block.\n{W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that color until end of turn. It can't be blocked by creatures of that color this turn. ({W/P} can be paid with either {W} or 2 life.)",
+     "power": "1",
+     "toughness": "1",
+     "type_line": "Legendary Artifact Creature — Phyrexian Mite"
+    }
+   ],
+   "keywords": [
+    "Toxic"
+   ],
+   "layout": "normal",
+   "mana_cost": "{W}",
+   "name": "Skrelv, Defector Mite",
+   "oracle_digest": "a9aae91443293f560a72c854e501a09eea4642d5329ca1d541cd7f51229db3cf",
+   "oracle_id": "20053847-6623-493c-8cdb-a69cda3b1577",
+   "type_line": "Legendary Artifact Creature — Phyrexian Mite"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{3}",
+     "name": "Luck Bobblehead",
+     "oracle_text": "{T}: Add one mana of any color.\n{1}, {T}: Roll X six-sided dice, where X is the number of Bobbleheads you control. Create a tapped Treasure token for each even result. If you rolled 6 exactly seven times, you win the game.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact — Bobblehead"
+    }
+   ],
+   "keywords": [
+    "Treasure"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}",
+   "name": "Luck Bobblehead",
+   "oracle_digest": "6f6283646dc859f25261fee939b0a8313dfa32bbc10ae54690e93a6384dc77ef",
+   "oracle_id": "d870a93a-8399-4004-9b45-2b49b001f165",
+   "type_line": "Artifact — Bobblehead"
+  },
+  {
+   "cmc": 6.0,
+   "color_identity": [
+    "G",
+    "U"
+   ],
+   "colors": [
+    "G",
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G",
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{4}{G}{U}",
+     "name": "Xolatoyac, the Smiling Flood",
+     "oracle_text": "Whenever Xolatoyac enters or attacks, put a flood counter on target land. That land is an Island in addition to its other types for as long as it has a flood counter on it.\nAt the beginning of your end step, untap each permanent you control with a counter on it.",
+     "power": "6",
+     "toughness": "6",
+     "type_line": "Legendary Creature — Salamander Serpent"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{4}{G}{U}",
+   "name": "Xolatoyac, the Smiling Flood",
+   "oracle_digest": "a9cafa989a65762164cd2f626743d8d58f119478e33d0a17f15d5f30d30a6da6",
+   "oracle_id": "2c0fc559-857f-4239-97fa-379ced3dfc1f",
+   "type_line": "Legendary Creature — Salamander Serpent"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "G",
+    "W"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Razorverge Thicket",
+     "oracle_text": "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {G} or {W}.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Razorverge Thicket",
+   "oracle_digest": "e599518dd2fa1e23b8cc7d6db16a00b91129ff9b4f7d8d50e2fc3efe42496f03",
+   "oracle_id": "94f6c407-e665-4032-be13-a01e40c1f306",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{4}{U}",
+     "name": "Illusory Ambusher",
+     "oracle_text": "Flash (You may cast this spell any time you could cast an instant.)\nWhenever this creature is dealt damage, draw that many cards.",
+     "power": "4",
+     "toughness": "1",
+     "type_line": "Creature — Cat Illusion"
+    }
+   ],
+   "keywords": [
+    "Flash"
+   ],
+   "layout": "normal",
+   "mana_cost": "{4}{U}",
+   "name": "Illusory Ambusher",
+   "oracle_digest": "3ba25d1dae070ebc215903d66b54909a09f3051f25b79898fd840be1f04a7d2f",
+   "oracle_id": "ad3add32-cb87-4cd4-8c36-a737a897a8c8",
+   "type_line": "Creature — Cat Illusion"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "U",
+    "W"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Nimbus Maze",
+     "oracle_text": "{T}: Add {C}.\n{T}: Add {W}. Activate only if you control an Island.\n{T}: Add {U}. Activate only if you control a Plains.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Nimbus Maze",
+   "oracle_digest": "03c89b75c37bb43522c83596a50c9c84f8e744e31812c16892faf3a0aaf00e27",
+   "oracle_id": "d7e1d4eb-1d4e-460e-9304-7db9ab50ccb5",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Captivating Cave",
+     "oracle_text": "{T}: Add {C}.\n{1}, {T}: Add one mana of any color.\n{4}, {T}, Sacrifice this land: Put two +1/+1 counters on target creature. Activate only as a sorcery.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land — Cave"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Captivating Cave",
+   "oracle_digest": "bbc948c8abc46486e17d6f4dc518d366ec02886335372772794cb08b5cb07afc",
+   "oracle_id": "4c77767a-8133-43bc-b7a5-09a73259d354",
+   "type_line": "Land — Cave"
+  },
+  {
+   "cmc": 6.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{4}{W}{W}",
+     "name": "Storm of Souls",
+     "oracle_text": "Return all creature cards from your graveyard to the battlefield. Each of them is a 1/1 Spirit with flying in addition to its other types. Exile Storm of Souls.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{4}{W}{W}",
+   "name": "Storm of Souls",
+   "oracle_digest": "769de1c7502b3f0e86bc61658e79f70e11dd5977600c4cc8a7c6d733f9510696",
+   "oracle_id": "7022ae9a-2589-493b-a050-a230fd02f80b",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{3}",
+     "name": "Eternal Scourge",
+     "oracle_text": "You may cast this card from exile.\nWhen this creature becomes the target of a spell or ability an opponent controls, exile this creature.",
+     "power": "3",
+     "toughness": "3",
+     "type_line": "Creature — Eldrazi Horror"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}",
+   "name": "Eternal Scourge",
+   "oracle_digest": "7ee73cfa14e42c2feeddede3335577cbd1d3d3806317ba41561f22afe160b106",
+   "oracle_id": "c8b0436e-16d2-4d48-a894-454d69a3743b",
+   "type_line": "Creature — Eldrazi Horror"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{G}{G}",
+     "name": "Scapeshift",
+     "oracle_text": "Sacrifice any number of lands. Search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{G}{G}",
+   "name": "Scapeshift",
+   "oracle_digest": "ae79dac27bd9a0994a5e4eb4c5aabc84d1deda46ac9c1786aaf05e4c7e438430",
+   "oracle_id": "c235015e-a7a9-4f8d-bf4a-cf68b3847f83",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{U}",
+     "name": "Sigil of Sleep",
+     "oracle_text": "Enchant creature\nWhenever enchanted creature deals damage to a player, return target creature that player controls to its owner's hand.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment — Aura"
+    }
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "layout": "normal",
+   "mana_cost": "{U}",
+   "name": "Sigil of Sleep",
+   "oracle_digest": "3d99150c313859564a3cd9f247e3bcb1fbc64ee5e0227e3349b3fe4845de10e9",
+   "oracle_id": "51b47053-d169-4627-982f-f29b8630d75f",
+   "type_line": "Enchantment — Aura"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "G",
+    "W"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Savannah",
+     "oracle_text": "({T}: Add {G} or {W}.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land — Forest Plains"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Savannah",
+   "oracle_digest": "229199782e788ac5c8c70466e45a53f292341c96eeacb9ac9771bbc60fea2250",
+   "oracle_id": "703243f0-8cb3-420f-958f-5fd4bde30293",
+   "type_line": "Land — Forest Plains"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{W}",
+     "name": "Steelburr Champion",
+     "oracle_text": "Offspring {1}{W} (You may pay an additional {1}{W} as you cast this spell. If you do, when this creature enters, create a 1/1 token copy of it.)\nVigilance\nWhenever an opponent casts a noncreature spell, put a +1/+1 counter on this creature.",
+     "power": "1",
+     "toughness": "1",
+     "type_line": "Creature — Mouse Soldier"
+    }
+   ],
+   "keywords": [
+    "Offspring",
+    "Vigilance"
+   ],
+   "layout": "normal",
+   "mana_cost": "{2}{W}",
+   "name": "Steelburr Champion",
+   "oracle_digest": "c66bc2584fbc99d662c839a44a0aa64f1c77c8f304452c778513622cd74148b7",
+   "oracle_id": "d1f3d5ca-cb17-400f-8ed9-3b9a4f151b62",
+   "type_line": "Creature — Mouse Soldier"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{G}",
+     "name": "Myth Unbound",
+     "oracle_text": "Your commander costs {1} less to cast for each time it's been cast from the command zone this game.\nWhenever your commander is put into the command zone from anywhere, draw a card.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{G}",
+   "name": "Myth Unbound",
+   "oracle_digest": "1eee5c81f4f802a204cc9400e01ab271db4a12d7b894ad68a28b3e0837893df1",
+   "oracle_id": "83e047ac-aaa9-4bd8-9ea0-49761d39139c",
+   "type_line": "Enchantment"
+  }
+ ],
+ "deck": "chulane",
+ "instructions": "RATER_PILOT.md",
+ "packet_id": "chulane-pilot-wave-02",
+ "task": "blind_rating"
+}

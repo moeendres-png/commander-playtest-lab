@@ -2,26 +2,27 @@
   "tam": {
     "rows": 1649,
     "stats": {
-      "BLIND_ONLY": 1611,
-      "OK": 34,
+      "BLIND_ONLY": 1341,
+      "OK": 304,
       "HOLD_RULES": 4
     },
-    "delta_nonzero": 33,
+    "delta_nonzero": 119,
     "delta_min": 0.0,
-    "delta_max": 0.0893,
-    "delta_mean": 0.0014,
-    "sha256": "0633b55f1ba68adf699da4b4f43f6f382e96ba0bc81db16ca46833b976a52171"
+    "delta_max": 0.8393,
+    "delta_mean": 0.0308,
+    "sha256": "1bd663074098ad8268f6d86565b7e1b2454f76c42808b2021027008b501e8e25"
   },
   "chulane": {
     "rows": 6329,
     "stats": {
-      "BLIND_ONLY": 6321,
+      "OK": 6104,
+      "BLIND_ONLY": 217,
       "HOLD_RULES": 8
     },
-    "delta_nonzero": 0,
+    "delta_nonzero": 1145,
     "delta_min": 0.0,
-    "delta_max": 0.0,
-    "delta_mean": 0.0,
-    "sha256": "bf30de7ffe3b032937d5df73e0a61c765a6dc75949535d07cc1daffd51e5470c"
+    "delta_max": 0.75,
+    "delta_mean": 0.0216,
+    "sha256": "3cfe56f8aa297b09fa34bfe458165696d205eb2b1b13164c0ef868a62c83a17f"
   }
 }

@@ -1,0 +1,1310 @@
+{
+ "deck": "chulane",
+ "instructions": "RATER_PILOT.md",
+ "packet_id": "chulane-pairs-02",
+ "pairs": [
+  {
+   "card_a": {
+    "cmc": 6.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{4}{U}{U}",
+      "name": "Draining Whelk",
+      "oracle_text": "Flash\nFlying\nWhen this creature enters, counter target spell. Put X +1/+1 counters on this creature, where X is that spell's mana value.",
+      "power": "1",
+      "toughness": "1",
+      "type_line": "Creature — Illusion"
+     }
+    ],
+    "keywords": [
+     "Flying",
+     "Flash"
+    ],
+    "layout": "normal",
+    "mana_cost": "{4}{U}{U}",
+    "name": "Draining Whelk",
+    "oracle_digest": "b10a79f89b64ec8f0df0044c4aa9be4f15360bca348635fb3a5484d3a81ad258",
+    "oracle_id": "8ce7f05c-6352-49e8-95b3-8ab87106b75e",
+    "type_line": "Creature — Illusion"
+   },
+   "card_b": {
+    "cmc": 4.0,
+    "color_identity": [
+     "W"
+    ],
+    "colors": [
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{3}{W}",
+      "name": "Hatut Zeraze Strike Force",
+      "oracle_text": "When you cast this spell, copy it for each time you've cast your commander from the command zone this game.\nWhen this creature enters, destroy up to one target artifact or enchantment.",
+      "power": "2",
+      "toughness": "2",
+      "type_line": "Creature — Human Spy Warrior"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{3}{W}",
+    "name": "Hatut Zeraze Strike Force",
+    "oracle_digest": "590bdb60137ec6085179fb8b3ee7adf9c8990962d6c71c262f81d067243890e5",
+    "oracle_id": "92ac307e-6531-4465-8870-07988458f5d4",
+    "type_line": "Creature — Human Spy Warrior"
+   },
+   "pair_id": "chulane-pair-021"
+  },
+  {
+   "card_a": {
+    "cmc": 2.0,
+    "color_identity": [
+     "W"
+    ],
+    "colors": [
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{W}",
+      "name": "Sentinel Sliver",
+      "oracle_text": "Sliver creatures you control have vigilance. (Attacking doesn't cause them to tap.)",
+      "power": "2",
+      "toughness": "2",
+      "type_line": "Creature — Sliver"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{W}",
+    "name": "Sentinel Sliver",
+    "oracle_digest": "df7a06cac8e52d41fa7223db01d70ce89b441ae8edeb63598cff3066133ff278",
+    "oracle_id": "1d0f1186-be6c-45c3-9703-f0c1e13892fb",
+    "type_line": "Creature — Sliver"
+   },
+   "card_b": {
+    "cmc": 2.0,
+    "color_identity": [
+     "W"
+    ],
+    "colors": [
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{W}",
+      "name": "Hexgold Slith",
+      "oracle_text": "When this creature enters, you get {E}{E} (two energy counters).\nWhenever this creature attacks, you may pay {E}{E}. If you do, it gains first strike until end of turn.\nWhenever this creature deals combat damage to a player, put a +1/+1 counter on it.",
+      "power": "2",
+      "toughness": "1",
+      "type_line": "Creature — Slith"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{W}",
+    "name": "Hexgold Slith",
+    "oracle_digest": "2613542cc3542583ae160adecb5cc11701bc613fef589d46eda890e069da4f9e",
+    "oracle_id": "0a467e75-f68d-4ad0-85ff-b8516de8d5bc",
+    "type_line": "Creature — Slith"
+   },
+   "pair_id": "chulane-pair-022"
+  },
+  {
+   "card_a": {
+    "cmc": 3.0,
+    "color_identity": [],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "{3}",
+      "name": "Urza's Incubator",
+      "oracle_text": "As this artifact enters, choose a creature type.\nCreature spells of the chosen type cost {2} less to cast.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Artifact"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{3}",
+    "name": "Urza's Incubator",
+    "oracle_digest": "a936680364d165e0cd7e8281e427ab75eccf7fec9aa8b0204d55de257a021ef9",
+    "oracle_id": "b380c04b-0bce-4328-8f0a-1425e48bee72",
+    "type_line": "Artifact"
+   },
+   "card_b": {
+    "cmc": 2.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{U}",
+      "name": "Oboro Breezecaller",
+      "oracle_text": "Flying\n{2}, Return a land you control to its owner's hand: Untap target land.",
+      "power": "1",
+      "toughness": "1",
+      "type_line": "Creature — Moonfolk Wizard"
+     }
+    ],
+    "keywords": [
+     "Flying"
+    ],
+    "layout": "normal",
+    "mana_cost": "{1}{U}",
+    "name": "Oboro Breezecaller",
+    "oracle_digest": "a0df0ff8fb44b383d4d1b7b64223ceab5dff55af6d94c31ecc533b61f4ef69f9",
+    "oracle_id": "257ee9a0-5ee0-49c4-8619-e75e1134d7ac",
+    "type_line": "Creature — Moonfolk Wizard"
+   },
+   "pair_id": "chulane-pair-023"
+  },
+  {
+   "card_a": {
+    "cmc": 2.0,
+    "color_identity": [
+     "G",
+     "U"
+    ],
+    "colors": null,
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{U}",
+      "name": "Skyclave Aerialist",
+      "oracle_text": "Flying\n{4}{G/P}: Transform this creature. Activate only as a sorcery. ({G/P} can be paid with either {G} or 2 life.)",
+      "power": "2",
+      "toughness": "1",
+      "type_line": "Creature — Merfolk Scout"
+     },
+     {
+      "colors": [
+       "G",
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Skyclave Invader",
+      "oracle_text": "Flying\nWhen this creature transforms into Skyclave Invader, look at the top card of your library. If it's a land card, you may put it onto the battlefield. If you don't put the card onto the battlefield, put it into your hand.",
+      "power": "2",
+      "toughness": "4",
+      "type_line": "Creature — Phyrexian Merfolk Scout"
+     }
+    ],
+    "keywords": [
+     "Flying",
+     "Transform"
+    ],
+    "layout": "transform",
+    "mana_cost": null,
+    "name": "Skyclave Aerialist // Skyclave Invader",
+    "oracle_digest": "a141565d89f532ac7b4ec6113c9825ddfb0c32e1f27551e8c9e648156e87031d",
+    "oracle_id": "29e96c47-94ad-4740-ba86-66dc2cf9ae2f",
+    "type_line": "Creature — Merfolk Scout // Creature — Phyrexian Merfolk Scout"
+   },
+   "card_b": {
+    "cmc": 3.0,
+    "color_identity": [
+     "G",
+     "U"
+    ],
+    "colors": [
+     "G",
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G",
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{G}{U}",
+      "name": "Lorescale Coatl",
+      "oracle_text": "Whenever you draw a card, put a +1/+1 counter on this creature.",
+      "power": "2",
+      "toughness": "2",
+      "type_line": "Creature — Snake"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{G}{U}",
+    "name": "Lorescale Coatl",
+    "oracle_digest": "9b3adf29e02d65deec0c333d18d9c596d35f1e0adc361ab75a68ff0b0b6b3d49",
+    "oracle_id": "c87440aa-4616-49ff-a211-ebdc37767f62",
+    "type_line": "Creature — Snake"
+   },
+   "pair_id": "chulane-pair-024"
+  },
+  {
+   "card_a": {
+    "cmc": 4.0,
+    "color_identity": [
+     "G"
+    ],
+    "colors": [
+     "G"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "loyalty": null,
+      "mana_cost": "{3}{G}",
+      "name": "Nullmage Shepherd",
+      "oracle_text": "Tap four untapped creatures you control: Destroy target artifact or enchantment.",
+      "power": "2",
+      "toughness": "4",
+      "type_line": "Creature — Elf Shaman"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{3}{G}",
+    "name": "Nullmage Shepherd",
+    "oracle_digest": "d038e0b0783749b8c0922de80ab357d532156d83118524e5e6e33a25afffef1f",
+    "oracle_id": "4dcfd397-9d29-420c-8fd8-c7c2a99de122",
+    "type_line": "Creature — Elf Shaman"
+   },
+   "card_b": {
+    "cmc": 2.0,
+    "color_identity": [
+     "W"
+    ],
+    "colors": [
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{W}",
+      "name": "Dauntless Dismantler",
+      "oracle_text": "Artifacts your opponents control enter tapped.\n{X}{X}{W}, Sacrifice this creature: Destroy each artifact with mana value X.",
+      "power": "1",
+      "toughness": "4",
+      "type_line": "Creature — Human Artificer"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{W}",
+    "name": "Dauntless Dismantler",
+    "oracle_digest": "e2db1bc8f9d3a0c740063a72afc3307f7b0fc04cb39ff97a9041a2271900e1a3",
+    "oracle_id": "7129bdec-83e0-4c1e-a87b-ac0da1a714b3",
+    "type_line": "Creature — Human Artificer"
+   },
+   "pair_id": "chulane-pair-025"
+  },
+  {
+   "card_a": {
+    "cmc": 5.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{3}{U}{U}",
+      "name": "Empress Galina",
+      "oracle_text": "{U}{U}, {T}: Gain control of target legendary permanent. (This effect lasts indefinitely.)",
+      "power": "1",
+      "toughness": "3",
+      "type_line": "Legendary Creature — Merfolk Noble"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{3}{U}{U}",
+    "name": "Empress Galina",
+    "oracle_digest": "be8c389f89476845b88e2f501e6ef97f656b3dee59334c61329d5e294a634d62",
+    "oracle_id": "ea2614bc-00ad-4859-98f5-689f33357fe6",
+    "type_line": "Legendary Creature — Merfolk Noble"
+   },
+   "card_b": {
+    "cmc": 2.0,
+    "color_identity": [
+     "U",
+     "W"
+    ],
+    "colors": [
+     "U",
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U",
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{W}{U}",
+      "name": "Dramatic Rescue",
+      "oracle_text": "Return target creature to its owner's hand. You gain 2 life.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Instant"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{W}{U}",
+    "name": "Dramatic Rescue",
+    "oracle_digest": "741553b075e5fa22ed069df88fb617740a9af8f53f49fb438628bc5ce80bb931",
+    "oracle_id": "a5386844-ea24-48ee-9337-ae10bcfddfb9",
+    "type_line": "Instant"
+   },
+   "pair_id": "chulane-pair-026"
+  },
+  {
+   "card_a": {
+    "cmc": 2.0,
+    "color_identity": [
+     "G"
+    ],
+    "colors": [
+     "G"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{G}",
+      "name": "Pollenbright Druid",
+      "oracle_text": "When this creature enters, choose one —\n• Put a +1/+1 counter on target creature.\n• Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+      "power": "1",
+      "toughness": "1",
+      "type_line": "Creature — Elf Druid"
+     }
+    ],
+    "keywords": [
+     "Proliferate"
+    ],
+    "layout": "normal",
+    "mana_cost": "{1}{G}",
+    "name": "Pollenbright Druid",
+    "oracle_digest": "527bfa038fb365f8c5e13f38ef29172093d3a1186840055f2a49d2cfc827b5c9",
+    "oracle_id": "828fe0c0-e280-4a8b-9e49-68cb34c2da97",
+    "type_line": "Creature — Elf Druid"
+   },
+   "card_b": {
+    "cmc": 4.0,
+    "color_identity": [
+     "G"
+    ],
+    "colors": [
+     "G"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "loyalty": null,
+      "mana_cost": "{3}{G}",
+      "name": "Briarbridge Patrol",
+      "oracle_text": "Whenever this creature deals damage to one or more creatures, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nAt the beginning of each end step, if you sacrificed three or more Clues this turn, you may put a creature card from your hand onto the battlefield.",
+      "power": "3",
+      "toughness": "3",
+      "type_line": "Creature — Human Warrior"
+     }
+    ],
+    "keywords": [
+     "Investigate"
+    ],
+    "layout": "normal",
+    "mana_cost": "{3}{G}",
+    "name": "Briarbridge Patrol",
+    "oracle_digest": "12b1177ffd32066d6ee569bdc42b07898304440da56e3f306f1f235e06a7d24e",
+    "oracle_id": "784f0ca3-efe1-4e22-aedd-57cba7996fa5",
+    "type_line": "Creature — Human Warrior"
+   },
+   "pair_id": "chulane-pair-027"
+  },
+  {
+   "card_a": {
+    "cmc": 2.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{U}{U}",
+      "name": "Grimoire Thief",
+      "oracle_text": "Whenever this creature becomes tapped, exile the top three cards of target opponent's library face down.\nYou may look at cards exiled with this creature.\n{U}, Sacrifice this creature: Turn all cards exiled with this creature face up. Counter all spells with those names.",
+      "power": "2",
+      "toughness": "2",
+      "type_line": "Creature — Merfolk Rogue"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{U}{U}",
+    "name": "Grimoire Thief",
+    "oracle_digest": "3b1529facda5d31fb8f299369a9c34b9f71f5d09e14fba797d22d5d7c1adcc92",
+    "oracle_id": "a067233b-cff0-45ae-89d9-377e94fcf3b3",
+    "type_line": "Creature — Merfolk Rogue"
+   },
+   "card_b": {
+    "cmc": 2.0,
+    "color_identity": [],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "{X}{C}{C}",
+      "name": "Kozilek's Command",
+      "oracle_text": "Choose two —\n• Target player creates X 0/1 colorless Eldrazi Spawn creature tokens with \"Sacrifice this token: Add {C}.\"\n• Target player scries X, then draws a card.\n• Exile target creature with mana value X or less.\n• Exile up to X target cards from graveyards.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Kindred Instant — Eldrazi"
+     }
+    ],
+    "keywords": [
+     "Scry"
+    ],
+    "layout": "normal",
+    "mana_cost": "{X}{C}{C}",
+    "name": "Kozilek's Command",
+    "oracle_digest": "f01dedbb622496feb32800125c16cc03139f92cfd764a529f897a6319ef3d415",
+    "oracle_id": "2f2c549d-0293-4b9d-b9a8-ff392800f3a5",
+    "type_line": "Kindred Instant — Eldrazi"
+   },
+   "pair_id": "chulane-pair-028"
+  },
+  {
+   "card_a": {
+    "cmc": 3.0,
+    "color_identity": [
+     "G"
+    ],
+    "colors": [
+     "G"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{G}{G}",
+      "name": "Augur of Autumn",
+      "oracle_text": "You may look at the top card of your library any time.\nYou may play lands from the top of your library.\nCoven — As long as you control three or more creatures with different powers, you may cast creature spells from the top of your library.",
+      "power": "2",
+      "toughness": "3",
+      "type_line": "Creature — Human Druid"
+     }
+    ],
+    "keywords": [
+     "Coven"
+    ],
+    "layout": "normal",
+    "mana_cost": "{1}{G}{G}",
+    "name": "Augur of Autumn",
+    "oracle_digest": "2a6724d8bdb66dea93328dd056eb8329102cf20e6b02eae718c87fdcc28b821c",
+    "oracle_id": "9e774188-caa1-4b62-b9cc-547f8e444b7f",
+    "type_line": "Creature — Human Druid"
+   },
+   "card_b": {
+    "cmc": 5.0,
+    "color_identity": [
+     "G"
+    ],
+    "colors": [
+     "G"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "loyalty": null,
+      "mana_cost": "{3}{G}{G}",
+      "name": "Shamanic Revelation",
+      "oracle_text": "Draw a card for each creature you control.\nFerocious — You gain 4 life for each creature you control with power 4 or greater.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Sorcery"
+     }
+    ],
+    "keywords": [
+     "Ferocious"
+    ],
+    "layout": "normal",
+    "mana_cost": "{3}{G}{G}",
+    "name": "Shamanic Revelation",
+    "oracle_digest": "40d9cffb25db40af8e4cf747774c97a300896fbd32b07f3be197b53af12ee4c2",
+    "oracle_id": "d1d171de-1c6d-4fb9-817a-9c689c709f3d",
+    "type_line": "Sorcery"
+   },
+   "pair_id": "chulane-pair-029"
+  },
+  {
+   "card_a": {
+    "cmc": 0.0,
+    "color_identity": [],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Urza's Cave",
+      "oracle_text": "{T}: Add {C}.\n{3}, {T}, Sacrifice this land: Search your library for a land card, put it onto the battlefield tapped, then shuffle.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Land — Urza's Cave"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "",
+    "name": "Urza's Cave",
+    "oracle_digest": "f8980c56c50d1714ec39134ca3bf821f935357458e8c64c1e5a48b8ad8e5dc09",
+    "oracle_id": "4474ecee-0ec3-409b-90df-738d9313fe3c",
+    "type_line": "Land — Urza's Cave"
+   },
+   "card_b": {
+    "cmc": 0.0,
+    "color_identity": [
+     "U",
+     "W"
+    ],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "University Campus",
+      "oracle_text": "This land enters tapped.\n{T}: Add {W} or {U}.\n{4}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+      "power": null,
+      "toughness": null,
+      "type_line": "Land"
+     }
+    ],
+    "keywords": [
+     "Surveil"
+    ],
+    "layout": "normal",
+    "mana_cost": "",
+    "name": "University Campus",
+    "oracle_digest": "3b57e59fcc67ab8461be57e8494a66fd944c230936542d68105a70d36b75e2f1",
+    "oracle_id": "98e547de-b963-4ee4-9a08-67bae010734b",
+    "type_line": "Land"
+   },
+   "pair_id": "chulane-pair-030"
+  },
+  {
+   "card_a": {
+    "cmc": 3.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{2}{U}",
+      "name": "Confounding Riddle",
+      "oracle_text": "Choose one —\n• Look at the top four cards of your library. Put one of them into your hand and the rest into your graveyard.\n• Counter target spell unless its controller pays {4}.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Instant"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{2}{U}",
+    "name": "Confounding Riddle",
+    "oracle_digest": "eb8168fb9005f3900c08a2956ee221e9187717902b4e550ce68dd0a2f4ed9f58",
+    "oracle_id": "3df49c4d-a285-4826-824e-b742b0deed3a",
+    "type_line": "Instant"
+   },
+   "card_b": {
+    "cmc": 3.0,
+    "color_identity": [],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "{3}",
+      "name": "Sword of Forge and Frontier",
+      "oracle_text": "Equipped creature gets +2/+2 and has protection from red and from green.\nWhenever equipped creature deals combat damage to a player, exile the top two cards of your library. You may play those cards this turn. You may play an additional land this turn.\nEquip {2}",
+      "power": null,
+      "toughness": null,
+      "type_line": "Artifact — Equipment"
+     }
+    ],
+    "keywords": [
+     "Equip"
+    ],
+    "layout": "normal",
+    "mana_cost": "{3}",
+    "name": "Sword of Forge and Frontier",
+    "oracle_digest": "0d74e31442c6ed7c081b6003b9714e1f0dcd51d627e4b3017b96d189884b2ead",
+    "oracle_id": "c6331ce3-21f7-4784-80fe-df1f541a4c46",
+    "type_line": "Artifact — Equipment"
+   },
+   "pair_id": "chulane-pair-031"
+  },
+  {
+   "card_a": {
+    "cmc": 0.0,
+    "color_identity": [
+     "G",
+     "W"
+    ],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Overgrown Farmland",
+      "oracle_text": "This land enters tapped unless you control two or more other lands.\n{T}: Add {G} or {W}.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Land"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "",
+    "name": "Overgrown Farmland",
+    "oracle_digest": "9694c7fa7eb1affa9d853e69749227ea6a3de1c28dcea268b0291a007f04da56",
+    "oracle_id": "709d2f10-1585-48c3-9058-ddd5f62f0452",
+    "type_line": "Land"
+   },
+   "card_b": {
+    "cmc": 0.0,
+    "color_identity": [
+     "G",
+     "U"
+    ],
+    "colors": null,
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Balamb Garden, SeeD Academy",
+      "oracle_text": "This land enters tapped.\n{T}: Add {G} or {U}.\n{5}{G}{U}, {T}: Transform this land. This ability costs {1} less to activate for each other Town you control.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Land — Town"
+     },
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "",
+      "name": "Balamb Garden, Airborne",
+      "oracle_text": "Flying\nWhenever Balamb Garden attacks, draw a card.\nCrew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)",
+      "power": "5",
+      "toughness": "4",
+      "type_line": "Legendary Artifact — Vehicle"
+     }
+    ],
+    "keywords": [
+     "Flying",
+     "Transform",
+     "Crew"
+    ],
+    "layout": "transform",
+    "mana_cost": null,
+    "name": "Balamb Garden, SeeD Academy // Balamb Garden, Airborne",
+    "oracle_digest": "1546dbf40abbc62c8d3dd9d327306c79dcc93e4d3a7773c540f92294362ce269",
+    "oracle_id": "8b84fec5-617c-4088-8250-2ba1f1f9479a",
+    "type_line": "Land — Town // Legendary Artifact — Vehicle"
+   },
+   "pair_id": "chulane-pair-032"
+  },
+  {
+   "card_a": {
+    "cmc": 6.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{4}{U}{U}",
+      "name": "Ice Flan",
+      "oracle_text": "When this creature enters, tap target artifact or creature an opponent controls. Put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)\nIslandcycling {2} ({2}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.)",
+      "power": "5",
+      "toughness": "4",
+      "type_line": "Creature — Elemental Ooze"
+     }
+    ],
+    "keywords": [
+     "Islandcycling",
+     "Landcycling",
+     "Typecycling",
+     "Cycling"
+    ],
+    "layout": "normal",
+    "mana_cost": "{4}{U}{U}",
+    "name": "Ice Flan",
+    "oracle_digest": "a6a95d59d329fab76bf044a3928de708cb16f0babb6674e4c49ea34a7444e009",
+    "oracle_id": "3b7120a6-700b-4c61-bea4-a835f0cc0bcb",
+    "type_line": "Creature — Elemental Ooze"
+   },
+   "card_b": {
+    "cmc": 3.0,
+    "color_identity": [
+     "U",
+     "W"
+    ],
+    "colors": [
+     "U",
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U",
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{W}{U}",
+      "name": "Reflector Mage",
+      "oracle_text": "When this creature enters, return target creature an opponent controls to its owner's hand. That creature's owner can't cast spells with the same name as that creature until your next turn.",
+      "power": "2",
+      "toughness": "3",
+      "type_line": "Creature — Human Wizard"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{W}{U}",
+    "name": "Reflector Mage",
+    "oracle_digest": "feff3a1aa204a4a120dd577b6514611d4c5ae1c85afbf40f0746b2ec6d9aaf63",
+    "oracle_id": "5398362d-c45e-4d56-a622-8be1124730b9",
+    "type_line": "Creature — Human Wizard"
+   },
+   "pair_id": "chulane-pair-033"
+  },
+  {
+   "card_a": {
+    "cmc": 2.0,
+    "color_identity": [],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "{2}",
+      "name": "Sorcerous Spyglass",
+      "oracle_text": "As this artifact enters, look at an opponent's hand, then choose any card name.\nActivated abilities of sources with the chosen name can't be activated unless they're mana abilities.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Artifact"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{2}",
+    "name": "Sorcerous Spyglass",
+    "oracle_digest": "e85465b65747ddf637410e1bcf75d8c0d22b7a2ab5ccd397c490e4de5dc1aba4",
+    "oracle_id": "b2187f45-80ae-4ac4-9f83-5eb7a00978e2",
+    "type_line": "Artifact"
+   },
+   "card_b": {
+    "cmc": 4.0,
+    "color_identity": [
+     "U",
+     "W"
+    ],
+    "colors": [
+     "U",
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U",
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{2}{W}{U}",
+      "name": "Sharae of Numbing Depths",
+      "oracle_text": "When Sharae enters, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)\nWhenever you tap one or more untapped creatures your opponents control, draw a card. This ability triggers only once each turn.",
+      "power": "2",
+      "toughness": "3",
+      "type_line": "Legendary Creature — Merfolk Wizard"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{2}{W}{U}",
+    "name": "Sharae of Numbing Depths",
+    "oracle_digest": "e7e1e96160b64a779aac8b29e514a5571111ea46a29f404acf9f5b70e8438564",
+    "oracle_id": "c736935a-e006-4a67-b942-e8ccf1cd9abb",
+    "type_line": "Legendary Creature — Merfolk Wizard"
+   },
+   "pair_id": "chulane-pair-034"
+  },
+  {
+   "card_a": {
+    "cmc": 3.0,
+    "color_identity": [
+     "U",
+     "W"
+    ],
+    "colors": [
+     "U",
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U",
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{W/U}{W/U}{W/U}",
+      "name": "Eclipsed Merrow",
+      "oracle_text": "When this creature enters, look at the top four cards of your library. You may reveal a Merfolk, Plains, or Island card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+      "power": "2",
+      "toughness": "3",
+      "type_line": "Creature — Merfolk Scout"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{W/U}{W/U}{W/U}",
+    "name": "Eclipsed Merrow",
+    "oracle_digest": "00ea34dc785dafbcce11f6bf489ef341dd79a2f402fb95502a07be84c19dbb6c",
+    "oracle_id": "a3a00b62-f07e-44ef-8d97-22a3e7a06f72",
+    "type_line": "Creature — Merfolk Scout"
+   },
+   "card_b": {
+    "cmc": 3.0,
+    "color_identity": [
+     "G",
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{U}{U}",
+      "name": "Winged Portent",
+      "oracle_text": "Cleave {4}{G}{U} (You may cast this spell for its cleave cost. If you do, remove the words in square brackets.)\nDraw a card for each creature you control [with flying].",
+      "power": null,
+      "toughness": null,
+      "type_line": "Instant"
+     }
+    ],
+    "keywords": [
+     "Cleave"
+    ],
+    "layout": "normal",
+    "mana_cost": "{1}{U}{U}",
+    "name": "Winged Portent",
+    "oracle_digest": "64005d1b5f3b556cba17089bba0d8ba9e1077325778ec7b1597022a726aa64c8",
+    "oracle_id": "378567f8-7aef-42b6-853e-8591641052e8",
+    "type_line": "Instant"
+   },
+   "pair_id": "chulane-pair-035"
+  },
+  {
+   "card_a": {
+    "cmc": 2.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{U}",
+      "name": "Mental Modulation",
+      "oracle_text": "This spell costs {1} less to cast during your turn.\nTap target artifact or creature.\nDraw a card.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Instant"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{U}",
+    "name": "Mental Modulation",
+    "oracle_digest": "014ae08a351b3b7ec7fba22d3e5422ec73c7da6d01179fe82c9457c08d26a014",
+    "oracle_id": "448d9391-9d15-4aa1-87b3-a1d755666c03",
+    "type_line": "Instant"
+   },
+   "card_b": {
+    "cmc": 4.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{3}{U}",
+      "name": "Crafty Cutpurse",
+      "oracle_text": "Flash\nWhen this creature enters, each token that would be created under an opponent's control this turn is created under your control instead.",
+      "power": "2",
+      "toughness": "2",
+      "type_line": "Creature — Human Pirate"
+     }
+    ],
+    "keywords": [
+     "Flash"
+    ],
+    "layout": "normal",
+    "mana_cost": "{3}{U}",
+    "name": "Crafty Cutpurse",
+    "oracle_digest": "943aa70b91e8f2846497b1da0df4899173da21449336a9f45daa852c294e6812",
+    "oracle_id": "2ef53e18-0baf-4eee-b671-4c19b464cbfb",
+    "type_line": "Creature — Human Pirate"
+   },
+   "pair_id": "chulane-pair-036"
+  },
+  {
+   "card_a": {
+    "cmc": 3.0,
+    "color_identity": [
+     "G"
+    ],
+    "colors": [
+     "G"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "loyalty": null,
+      "mana_cost": "{2}{G}",
+      "name": "Walltop Sentries",
+      "oracle_text": "Reach, deathtouch\nWhen this creature dies, if there's a Lesson card in your graveyard, you gain 2 life.",
+      "power": "2",
+      "toughness": "3",
+      "type_line": "Creature — Human Soldier Ally"
+     }
+    ],
+    "keywords": [
+     "Reach",
+     "Deathtouch"
+    ],
+    "layout": "normal",
+    "mana_cost": "{2}{G}",
+    "name": "Walltop Sentries",
+    "oracle_digest": "f13116eb0c8382022e9ff18dccbaca7857c63d617d360ffec1c77d7de62bae3a",
+    "oracle_id": "fb3a0910-a582-41ef-b5b9-3cda1f1cd5ce",
+    "type_line": "Creature — Human Soldier Ally"
+   },
+   "card_b": {
+    "cmc": 2.0,
+    "color_identity": [
+     "G",
+     "W"
+    ],
+    "colors": [
+     "G",
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G",
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{G}{W}",
+      "name": "Glittering Wish",
+      "oracle_text": "You may reveal a multicolored card you own from outside the game and put it into your hand. Exile Glittering Wish.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Sorcery"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{G}{W}",
+    "name": "Glittering Wish",
+    "oracle_digest": "e6de443f000c56b9f917c3db5bb5d97cb30c15518bfde6aeb26d306ffc0130b5",
+    "oracle_id": "45c29ac0-f9ca-4ab9-b93e-8b678509bcd7",
+    "type_line": "Sorcery"
+   },
+   "pair_id": "chulane-pair-037"
+  },
+  {
+   "card_a": {
+    "cmc": 3.0,
+    "color_identity": [
+     "G",
+     "W"
+    ],
+    "colors": [
+     "G",
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G",
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{G}{W}",
+      "name": "Harmonic Sliver",
+      "oracle_text": "All Slivers have \"When this permanent enters, destroy target artifact or enchantment.\"",
+      "power": "1",
+      "toughness": "1",
+      "type_line": "Creature — Sliver"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{G}{W}",
+    "name": "Harmonic Sliver",
+    "oracle_digest": "c573867c12870e0805540da92cea2c42becf439354ec3651f85ca5d379e43d62",
+    "oracle_id": "1c06c093-18ab-49e6-a82d-38e826d25016",
+    "type_line": "Creature — Sliver"
+   },
+   "card_b": {
+    "cmc": 3.0,
+    "color_identity": [
+     "U"
+    ],
+    "colors": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{2}{U}",
+      "name": "Exclude",
+      "oracle_text": "Counter target creature spell.\nDraw a card.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Instant"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{2}{U}",
+    "name": "Exclude",
+    "oracle_digest": "f950420006fb92eb56739acd1e3824d4c21126c24bf9e74d90030d258b438c5b",
+    "oracle_id": "a8c9f91a-b1e7-451d-b6db-ae865e2b853c",
+    "type_line": "Instant"
+   },
+   "pair_id": "chulane-pair-038"
+  },
+  {
+   "card_a": {
+    "cmc": 2.0,
+    "color_identity": [],
+    "colors": [],
+    "faces": [
+     {
+      "colors": [],
+      "loyalty": null,
+      "mana_cost": "{2}",
+      "name": "Patchwork Automaton",
+      "oracle_text": "Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nWhenever you cast an artifact spell, put a +1/+1 counter on this creature.",
+      "power": "1",
+      "toughness": "1",
+      "type_line": "Artifact Creature — Construct"
+     }
+    ],
+    "keywords": [
+     "Ward"
+    ],
+    "layout": "normal",
+    "mana_cost": "{2}",
+    "name": "Patchwork Automaton",
+    "oracle_digest": "d41c661658e0c2546fb8977025bf6d445e7fde3a56b5177dbcc4a3df9db23947",
+    "oracle_id": "0ba86a50-13df-4b26-8b3a-9e3917ff850f",
+    "type_line": "Artifact Creature — Construct"
+   },
+   "card_b": {
+    "cmc": 3.0,
+    "color_identity": [
+     "W"
+    ],
+    "colors": [
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{2}{W}",
+      "name": "Ballot Broker",
+      "oracle_text": "While voting, you may vote an additional time. (The votes can be for different choices or for the same choice.)",
+      "power": "2",
+      "toughness": "3",
+      "type_line": "Creature — Human Advisor"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{2}{W}",
+    "name": "Ballot Broker",
+    "oracle_digest": "f9856709dfff96625f6c665fa9e2d72f46efbd0257141419e354251da3371012",
+    "oracle_id": "e8df915f-f509-4c6c-9261-a5a16c3f06c5",
+    "type_line": "Creature — Human Advisor"
+   },
+   "pair_id": "chulane-pair-039"
+  },
+  {
+   "card_a": {
+    "cmc": 3.0,
+    "color_identity": [
+     "G",
+     "U"
+    ],
+    "colors": [
+     "G",
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G",
+       "U"
+      ],
+      "loyalty": null,
+      "mana_cost": "{1}{G}{U}",
+      "name": "Primal Empathy",
+      "oracle_text": "At the beginning of your upkeep, draw a card if you control a creature with the greatest power among creatures on the battlefield. Otherwise, put a +1/+1 counter on a creature you control.",
+      "power": null,
+      "toughness": null,
+      "type_line": "Enchantment"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{1}{G}{U}",
+    "name": "Primal Empathy",
+    "oracle_digest": "b8d854755c520cc6b34d1f2229430bb554de442d07f5526c0173b6c711641f62",
+    "oracle_id": "24645d9e-5e6d-411d-be41-c2bd1659937f",
+    "type_line": "Enchantment"
+   },
+   "card_b": {
+    "cmc": 2.0,
+    "color_identity": [
+     "W"
+    ],
+    "colors": [
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "W"
+      ],
+      "loyalty": null,
+      "mana_cost": "{W}{W}",
+      "name": "Cloud, Midgar Mercenary",
+      "oracle_text": "When Cloud enters, search your library for an Equipment card, reveal it, put it into your hand, then shuffle.\nAs long as Cloud is equipped, if a triggered ability of Cloud or an Equipment attached to it triggers, that ability triggers an additional time.",
+      "power": "2",
+      "toughness": "1",
+      "type_line": "Legendary Creature — Human Soldier Mercenary"
+     }
+    ],
+    "keywords": [],
+    "layout": "normal",
+    "mana_cost": "{W}{W}",
+    "name": "Cloud, Midgar Mercenary",
+    "oracle_digest": "da8acbde07c9e16503454cbb34df39d057be5c22672149d5b1cfd188af2313b8",
+    "oracle_id": "33d2584b-bf29-4c22-bd45-14ba2fb98c0e",
+    "type_line": "Legendary Creature — Human Soldier Mercenary"
+   },
+   "pair_id": "chulane-pair-040"
+  }
+ ],
+ "task": "pairwise"
+}

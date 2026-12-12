@@ -1,0 +1,630 @@
+{
+ "cards": [
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{U}",
+     "name": "Llawan, Cephalid Empress",
+     "oracle_text": "When Llawan enters, return all blue creatures your opponents control to their owners' hands.\nYour opponents can't cast blue creature spells.",
+     "power": "2",
+     "toughness": "3",
+     "type_line": "Legendary Creature — Octopus Noble"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{U}",
+   "name": "Llawan, Cephalid Empress",
+   "oracle_digest": "e278ee315c6717d095437865efd38faa4681590797329731590463f9a2508046",
+   "oracle_id": "55f9a9a2-2842-4555-8b54-03aebc8d6fb8",
+   "type_line": "Legendary Creature — Octopus Noble"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{U}{U}",
+     "name": "Thada Adel, Acquisitor",
+     "oracle_text": "Islandwalk (This creature can't be blocked as long as defending player controls an Island.)\nWhenever Thada Adel deals combat damage to a player, search that player's library for an artifact card and exile it. Then that player shuffles. Until end of turn, you may play that card.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Legendary Creature — Merfolk Rogue"
+    }
+   ],
+   "keywords": [
+    "Landwalk",
+    "Islandwalk"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{U}{U}",
+   "name": "Thada Adel, Acquisitor",
+   "oracle_digest": "455f44ef3c884fb1748b39a75e7b0f2f8e695a5bdb915dd865972dc4d2e3c9ff",
+   "oracle_id": "a9a84fbb-0972-4a3d-bdae-a3b01219b35d",
+   "type_line": "Legendary Creature — Merfolk Rogue"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{4}",
+     "name": "Rocket Launcher",
+     "oracle_text": "{2}: This artifact deals 1 damage to any target. Destroy this artifact at the beginning of the next end step. Activate only if you've controlled this artifact continuously since the beginning of your most recent turn.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{4}",
+   "name": "Rocket Launcher",
+   "oracle_digest": "105377f92bb27cf3e3f6ee831d40628cfeadeb41fcb88845b986058ed41082f6",
+   "oracle_id": "11720db4-5b6b-49ba-bf31-4d944921d6f1",
+   "type_line": "Artifact"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{W}{W}",
+     "name": "Conversion",
+     "oracle_text": "At the beginning of your upkeep, sacrifice this enchantment unless you pay {W}{W}.\nAll Mountains are Plains.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{W}{W}",
+   "name": "Conversion",
+   "oracle_digest": "b62bc8e2108022f19a257afb9af0585af4b6f497242da3c23d24e8b72cc2da75",
+   "oracle_id": "a24e05fb-dffb-4400-b4ca-22fdde45e7a7",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "G",
+    "U"
+   ],
+   "colors": [
+    "G",
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G",
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{G}{U}",
+     "name": "Lonis, Cryptozoologist",
+     "oracle_text": "Whenever another nontoken creature you control enters, investigate.\n{T}, Sacrifice X Clues: Target opponent reveals the top X cards of their library. You may put a nonland permanent card with mana value X or less from among them onto the battlefield under your control. That player puts the rest on the bottom of their library in a random order.",
+     "power": "1",
+     "toughness": "2",
+     "type_line": "Legendary Creature — Snake Elf Scout"
+    }
+   ],
+   "keywords": [
+    "Investigate"
+   ],
+   "layout": "normal",
+   "mana_cost": "{G}{U}",
+   "name": "Lonis, Cryptozoologist",
+   "oracle_digest": "f108743ee005db5231acc6e7ca15a766d82aabf48b7f16b2309e709104fbbdae",
+   "oracle_id": "0ee06ed0-717a-4bfa-b634-d00e013c1f16",
+   "type_line": "Legendary Creature — Snake Elf Scout"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{U}",
+     "name": "Frantic Search",
+     "oracle_text": "Draw two cards, then discard two cards. Untap up to three lands.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{U}",
+   "name": "Frantic Search",
+   "oracle_digest": "3c9ea128b1ef83022f2780c0bdd7f92551acc7ebe8e8913ae620ede922193b26",
+   "oracle_id": "16e015b2-f8a3-4b1a-80be-58a8f5fb5e8c",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{G}",
+     "name": "Nature's Lore",
+     "oracle_text": "Search your library for a Forest card, put that card onto the battlefield, then shuffle.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{G}",
+   "name": "Nature's Lore",
+   "oracle_digest": "819c68142ddbf2149656c1737f652ee35c41e8c9929873bfba263d4b04cf2022",
+   "oracle_id": "78826359-fe63-44ad-adc4-a17ffcd710e4",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{W}",
+     "name": "Perilous Snare",
+     "oracle_text": "Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)\nWhen this artifact enters, exile target nonland permanent an opponent controls until this artifact leaves the battlefield.\nMax speed — {T}: Put a +1/+1 counter on target creature or Vehicle you control. Activate only as a sorcery.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    }
+   ],
+   "keywords": [
+    "Max speed",
+    "Start your engines!"
+   ],
+   "layout": "normal",
+   "mana_cost": "{2}{W}",
+   "name": "Perilous Snare",
+   "oracle_digest": "ff57a0c801f5ee8a7a6f5072ec1635a1aa8dd6261c0efad0552715d271f8c530",
+   "oracle_id": "cff7499a-44b0-4a2a-b96c-ed2cafb1a90d",
+   "type_line": "Artifact"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{G}",
+     "name": "Krosan Beast",
+     "oracle_text": "Threshold — This creature gets +7/+7 as long as there are seven or more cards in your graveyard.",
+     "power": "1",
+     "toughness": "1",
+     "type_line": "Creature — Squirrel Beast"
+    }
+   ],
+   "keywords": [
+    "Threshold"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{G}",
+   "name": "Krosan Beast",
+   "oracle_digest": "b5d1f7eba5a724bf436dd360aff0846a72cf75e4fceff1ce2232c9c32d7e22f9",
+   "oracle_id": "042a665d-2f63-4f7e-ac89-0d560da68085",
+   "type_line": "Creature — Squirrel Beast"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{G}",
+     "name": "Fog Patch",
+     "oracle_text": "Cast this spell only during the declare blockers step.\nAttacking creatures become blocked. (This spell works on creatures that can't be blocked.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{G}",
+   "name": "Fog Patch",
+   "oracle_digest": "816be001db07ca4b02f24286343653a3e78152fff5127ac9f1b9cb4dc66935b8",
+   "oracle_id": "eb8ff6c1-f9b4-4dae-8f46-0f1ad4c05355",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{4}",
+     "name": "The One Ring",
+     "oracle_text": "Indestructible\nWhen The One Ring enters, if you cast it, you gain protection from everything until your next turn.\nAt the beginning of your upkeep, you lose 1 life for each burden counter on The One Ring.\n{T}: Put a burden counter on The One Ring, then draw a card for each burden counter on The One Ring.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Artifact"
+    }
+   ],
+   "keywords": [
+    "Indestructible"
+   ],
+   "layout": "normal",
+   "mana_cost": "{4}",
+   "name": "The One Ring",
+   "oracle_digest": "52b98a60e7b33441d5bce20efecb35bdec07bad1c1f271cff6874fd43e553502",
+   "oracle_id": "3aa83ed2-f48b-4ce6-a614-2c54ddf50538",
+   "type_line": "Legendary Artifact"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Glacial Chasm",
+     "oracle_text": "Cumulative upkeep—Pay 2 life. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nWhen this land enters, sacrifice a land.\nCreatures you control can't attack.\nPrevent all damage that would be dealt to you.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [
+    "Cumulative upkeep"
+   ],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Glacial Chasm",
+   "oracle_digest": "5d13610b9ac397157e408910881eb7289a0d1d1e6b9c74363d377249c3dc0d13",
+   "oracle_id": "73e7a2ad-d11c-4867-b97d-f971809da778",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{U}{U}",
+     "name": "Unctus, Grand Metatect",
+     "oracle_text": "Other blue creatures you control have \"Whenever this creature becomes tapped, draw a card, then discard a card.\"\nOther artifact creatures you control get +1/+1.\n{U/P}: Until end of turn, target creature you control becomes a blue artifact in addition to its other colors and types. Activate only as a sorcery. ({U/P} can be paid with either {U} or 2 life.)",
+     "power": "2",
+     "toughness": "4",
+     "type_line": "Legendary Artifact Creature — Phyrexian Vedalken"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{U}{U}",
+   "name": "Unctus, Grand Metatect",
+   "oracle_digest": "a6ac7904bf9fa8c3a35f8ab35a765dc461d51c5f5b7a7697798878bb6739250e",
+   "oracle_id": "54c18f09-5c5a-46e7-9f66-ff91bc12537c",
+   "type_line": "Legendary Artifact Creature — Phyrexian Vedalken"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "G",
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": null,
+     "loyalty": null,
+     "mana_cost": "{U}",
+     "name": "Elusive Otter",
+     "oracle_text": "Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)\nCreatures with power less than this creature's power can't block it.",
+     "power": "1",
+     "toughness": "1",
+     "type_line": "Creature — Otter"
+    },
+    {
+     "colors": null,
+     "loyalty": null,
+     "mana_cost": "{X}{G}",
+     "name": "Grove's Bounty",
+     "oracle_text": "Distribute X +1/+1 counters among any number of target creatures you control. (Then exile this card. You may cast the creature later from exile.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery — Adventure"
+    }
+   ],
+   "keywords": [
+    "Prowess"
+   ],
+   "layout": "adventure",
+   "mana_cost": "{U} // {X}{G}",
+   "name": "Elusive Otter // Grove's Bounty",
+   "oracle_digest": "cb848eb86893f5d800cdadd36acaf3adea87f5c3514b9e938061bdb24b347bce",
+   "oracle_id": "54175132-2c44-4749-8dfd-d08dcc63e4b3",
+   "type_line": "Creature — Otter // Sorcery — Adventure"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{G}{G}",
+     "name": "Overlaid Terrain",
+     "oracle_text": "As this enchantment enters, sacrifice all lands you control.\nLands you control have \"{T}: Add two mana of any one color.\"",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{G}{G}",
+   "name": "Overlaid Terrain",
+   "oracle_digest": "25a3c548a58034ea235a37ab4c524dfb3300a7454564b1bbeb76b357e60c39b6",
+   "oracle_id": "e5818ab3-8c37-4063-9e9d-cbe4ae0bba14",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{W}",
+     "name": "Furious Forebear",
+     "oracle_text": "Whenever a creature you control dies while this card is in your graveyard, you may pay {1}{W}. If you do, return this card from your graveyard to your hand.",
+     "power": "3",
+     "toughness": "1",
+     "type_line": "Creature — Spirit Warrior"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{W}",
+   "name": "Furious Forebear",
+   "oracle_digest": "10e6dd143d792dbda33bbd1086868371644fdefd94d8f0ff3e0fa44d65af7805",
+   "oracle_id": "4fb1d33f-a87d-46cf-a73e-882c3dbcb26f",
+   "type_line": "Creature — Spirit Warrior"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": null,
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{U}{U}",
+     "name": "Invasion of Arcavios",
+     "oracle_text": "(As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)\nWhen this Siege enters, search your library, graveyard, and/or outside the game for an instant or sorcery card you own, reveal it, and put it into your hand. If you search your library this way, shuffle.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Battle — Siege"
+    },
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Invocation of the Founders",
+     "oracle_text": "Whenever you cast an instant or sorcery spell from your hand, you may copy that spell. You may choose new targets for the copy.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [
+    "Transform"
+   ],
+   "layout": "transform",
+   "mana_cost": null,
+   "name": "Invasion of Arcavios // Invocation of the Founders",
+   "oracle_digest": "fb4eb57804b157a5728020ced6f3281607afc0dbdac2d40107e0e25ee1b2726d",
+   "oracle_id": "9794e31f-e73d-4aa0-a421-dc496080c987",
+   "type_line": "Battle — Siege // Enchantment"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{G}",
+     "name": "Mistbreath Elder",
+     "oracle_text": "At the beginning of your upkeep, return another creature you control to its owner's hand. If you do, put a +1/+1 counter on this creature. Otherwise, you may return this creature to its owner's hand.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Creature — Frog Warrior"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{G}",
+   "name": "Mistbreath Elder",
+   "oracle_digest": "8fcb2ea10179de10ccca3edc16afe91f2df484e5791a123625d6f02b57d81411",
+   "oracle_id": "bf9221f5-a4b2-4074-901c-0fa3c2bda80c",
+   "type_line": "Creature — Frog Warrior"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{X}{2}{G}",
+     "name": "Ecological Appreciation",
+     "oracle_text": "Search your library and graveyard for up to four creature cards with different names that each have mana value X or less and reveal them. An opponent chooses two of those cards. Shuffle the chosen cards into your library and put the rest onto the battlefield. Exile Ecological Appreciation.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{X}{2}{G}",
+   "name": "Ecological Appreciation",
+   "oracle_digest": "87784a280855fc4420e498d619ebcdd0c33e08467e3712080b326e12f60b9357",
+   "oracle_id": "0635ab65-fc1a-4e43-9e11-3a1ad3093830",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{U}",
+     "name": "The Destined Thief",
+     "oracle_text": "The Destined Thief can't be blocked.\n{U}, {T}: Another target creature you control can't be blocked this turn.\nWhenever one or more creatures you control deal combat damage to one or more players, draw a card, then discard a card. If you have a full party, instead draw three cards.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Legendary Creature — Human Rogue"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{U}",
+   "name": "The Destined Thief",
+   "oracle_digest": "ea09481bd2a49a29bd4fac1f1b0c6e665c8055845725fe6a9421d1acc6f5b30b",
+   "oracle_id": "7857c7b6-9676-47ac-bb28-d0b4cbda5fa7",
+   "type_line": "Legendary Creature — Human Rogue"
+  }
+ ],
+ "deck": "chulane",
+ "instructions": "RATER_PILOT.md",
+ "packet_id": "chulane-pilot-wave-04",
+ "task": "blind_rating"
+}

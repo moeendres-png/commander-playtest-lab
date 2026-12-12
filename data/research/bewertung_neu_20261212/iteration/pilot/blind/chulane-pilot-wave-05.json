@@ -1,0 +1,620 @@
+{
+ "cards": [
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "G",
+    "U"
+   ],
+   "colors": [
+    "G",
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G",
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{G}{U}",
+     "name": "Trumpeting Gnarr",
+     "oracle_text": "Mutate {3}{G/U}{G/U} (If you cast this spell for its mutate cost, put it over or under target non-Human creature you own. They mutate into the creature on top plus all abilities from under it.)\nWhenever this creature mutates, create a 3/3 green Beast creature token.",
+     "power": "3",
+     "toughness": "3",
+     "type_line": "Creature — Beast"
+    }
+   ],
+   "keywords": [
+    "Mutate"
+   ],
+   "layout": "mutate",
+   "mana_cost": "{1}{G}{U}",
+   "name": "Trumpeting Gnarr",
+   "oracle_digest": "d8dc5db487a7e42864afd7c625ed22210980171b224c997c6defe013ef64bcd5",
+   "oracle_id": "734be5ec-6148-48b9-9021-380e9b62ec23",
+   "type_line": "Creature — Beast"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{G}",
+     "name": "Kamahl's Will",
+     "oracle_text": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Until end of turn, any number of target lands you control become 1/1 Elemental creatures with vigilance, indestructible, and haste. They're still lands.\n• Choose target creature you don't control. Each creature you control deals damage equal to its power to that creature.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{G}",
+   "name": "Kamahl's Will",
+   "oracle_digest": "b04f0215f098b74dc20e0ed52957dd537d0b4d2e863d584ca38bd305e8fa1278",
+   "oracle_id": "a32860dd-e8df-4a3c-bdc2-948dcd07cf9a",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{G}{G}",
+     "name": "Dictate of Karametra",
+     "oracle_text": "Flash\nWhenever a player taps a land for mana, that player adds one mana of any type that land produced.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [
+    "Flash"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{G}{G}",
+   "name": "Dictate of Karametra",
+   "oracle_digest": "8e8762c550c103e6fb9779e3ff427ea64745d1feada4eeb5a0e0ca8596565f38",
+   "oracle_id": "01cb56d7-f859-46fd-b6c9-40d2c4965b69",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{G}",
+     "name": "Galadhrim Brigade",
+     "oracle_text": "Squad {1}{G} (As an additional cost to cast this spell, you may pay {1}{G} any number of times. When this creature enters, create that many tokens that are copies of it.)\nOther Elves you control get +1/+1.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Creature — Elf Soldier"
+    }
+   ],
+   "keywords": [
+    "Squad"
+   ],
+   "layout": "normal",
+   "mana_cost": "{2}{G}",
+   "name": "Galadhrim Brigade",
+   "oracle_digest": "fa64c2b3d0c63696eaefd4c97a5f2c68a5e1db7d63d8e3a28d5fdcc718fbd637",
+   "oracle_id": "da4bf807-93f3-41b7-8bfd-aa63a551754e",
+   "type_line": "Creature — Elf Soldier"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Terramorphic Expanse",
+     "oracle_text": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Terramorphic Expanse",
+   "oracle_digest": "2ae527ac880ba751854c33d76e0c17c22ff9c2009cabbdf73cee50eb621bb938",
+   "oracle_id": "1bd3e453-aa21-4ee6-95c2-d6d920ee8e7a",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{U}",
+     "name": "Library Larcenist",
+     "oracle_text": "Whenever this creature attacks, draw a card.",
+     "power": "1",
+     "toughness": "2",
+     "type_line": "Creature — Merfolk Rogue"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{U}",
+   "name": "Library Larcenist",
+   "oracle_digest": "03035ac6aa898c1f983570cbac2713cf8ab311b93a13eef6a0804f7c7dbe29f4",
+   "oracle_id": "eb0e6f63-2861-4392-ac0e-64380fbbd8ae",
+   "type_line": "Creature — Merfolk Rogue"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{U}",
+     "name": "Aphetto Runecaster",
+     "oracle_text": "Whenever a permanent is turned face up, you may draw a card.",
+     "power": "2",
+     "toughness": "3",
+     "type_line": "Creature — Human Wizard"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{U}",
+   "name": "Aphetto Runecaster",
+   "oracle_digest": "5ca3c3bfa0d37f8b585a37488fedebd4170dc975dff5d039f901ba98b38da5bf",
+   "oracle_id": "949eb86a-94b2-4c9f-8040-f4ad8e1a7e33",
+   "type_line": "Creature — Human Wizard"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{U}",
+     "name": "Forensic Gadgeteer",
+     "oracle_text": "Whenever you cast an artifact spell, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nActivated abilities of artifacts you control cost {1} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+     "power": "2",
+     "toughness": "3",
+     "type_line": "Creature — Vedalken Artificer Detective"
+    }
+   ],
+   "keywords": [
+    "Investigate"
+   ],
+   "layout": "normal",
+   "mana_cost": "{2}{U}",
+   "name": "Forensic Gadgeteer",
+   "oracle_digest": "c33625f381a8ea03eea456a3030c84039083af0a179503a9c8085f5667d2a985",
+   "oracle_id": "9d5917d5-4fb3-4f37-9278-e08c1f73aae5",
+   "type_line": "Creature — Vedalken Artificer Detective"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{G}",
+     "name": "Scythe Leopard",
+     "oracle_text": "Landfall — Whenever a land you control enters, this creature gets +1/+1 until end of turn.",
+     "power": "1",
+     "toughness": "1",
+     "type_line": "Creature — Cat"
+    }
+   ],
+   "keywords": [
+    "Landfall"
+   ],
+   "layout": "normal",
+   "mana_cost": "{G}",
+   "name": "Scythe Leopard",
+   "oracle_digest": "52b692334d06484f9496363a76d8745cb25b3b581c2fb5fb3dc4f895adcc2b35",
+   "oracle_id": "ab539b16-d2a0-404d-8ad3-7ff33f2f1abe",
+   "type_line": "Creature — Cat"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "G",
+    "U"
+   ],
+   "colors": [
+    "G",
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G",
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{G/U}{G/U}",
+     "name": "Scuttling Sentinel",
+     "oracle_text": "Flash\nVigilance\nWhen this creature enters, put a +1/+1 counter on another target creature you control. Until end of turn, that creature becomes a blue Crab in addition to its other types and gains hexproof. (It can't be the target of spells or abilities your opponents control.)",
+     "power": "3",
+     "toughness": "2",
+     "type_line": "Creature — Crab Elf"
+    }
+   ],
+   "keywords": [
+    "Vigilance",
+    "Flash"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{G/U}{G/U}",
+   "name": "Scuttling Sentinel",
+   "oracle_digest": "ae536c5bad8cd6d41a2f672c43315bd6df878ecba7874a039b4cd486d5ec029e",
+   "oracle_id": "a9f1802b-f2a0-4902-acc2-e21c14960e4c",
+   "type_line": "Creature — Crab Elf"
+  },
+  {
+   "cmc": 6.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{4}{G}{G}",
+     "name": "Vengeful Regrowth",
+     "oracle_text": "Return up to three target land cards from your graveyard to the battlefield tapped. Create that many 4/2 green Plant Warrior creature tokens with reach.\nFlashback {6}{G}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [
+    "Flashback"
+   ],
+   "layout": "normal",
+   "mana_cost": "{4}{G}{G}",
+   "name": "Vengeful Regrowth",
+   "oracle_digest": "0cfb81a0b88c20210b66fedffa0486b312ec900326bb6821a787d628f6e79cf0",
+   "oracle_id": "c4d05f64-d1bb-4725-81ba-baf737f3066c",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "G",
+    "U"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Breeding Pool",
+     "oracle_text": "({T}: Add {G} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land — Forest Island"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Breeding Pool",
+   "oracle_digest": "0473de49b5630fcc01dc75385c701b57a9b2e303aa105acae2029c6df5f44b42",
+   "oracle_id": "20283c4a-f1f0-42f0-bc08-6da87474426b",
+   "type_line": "Land — Forest Island"
+  },
+  {
+   "cmc": 8.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{5}{G}{G}{G}",
+     "name": "Praetor's Counsel",
+     "oracle_text": "Return all cards from your graveyard to your hand. Exile Praetor's Counsel. You have no maximum hand size for the rest of the game.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{5}{G}{G}{G}",
+   "name": "Praetor's Counsel",
+   "oracle_digest": "4da0aa8498e30402fcb99937e469e93baad410c739727a4fca28a1675b1577d3",
+   "oracle_id": "83d8eda7-b8d2-479a-b1ec-de56833a3182",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{G}",
+     "name": "Groundskeeper",
+     "oracle_text": "{1}{G}: Return target basic land card from your graveyard to your hand.",
+     "power": "1",
+     "toughness": "1",
+     "type_line": "Creature — Human Druid"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{G}",
+   "name": "Groundskeeper",
+   "oracle_digest": "af20d4e7c67dba99b978c1a81d4cef9091fbd1da341c8fd6573395d34d9b33d7",
+   "oracle_id": "f2c19fba-9b06-461f-bb5e-e827ba41204d",
+   "type_line": "Creature — Human Druid"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{W}",
+     "name": "Daring Archaeologist",
+     "oracle_text": "When this creature enters, you may return target artifact card from your graveyard to your hand.\nWhenever you cast a historic spell, put a +1/+1 counter on this creature. (Artifacts, legendaries, and Sagas are historic.)",
+     "power": "3",
+     "toughness": "3",
+     "type_line": "Creature — Human Artificer"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{W}",
+   "name": "Daring Archaeologist",
+   "oracle_digest": "93efe2725278afa0e2c2af25e1ea2fe7b671ec7bf13592b3154ab17761c24679",
+   "oracle_id": "b9d89f7c-a362-48dc-a335-f0e556e83f35",
+   "type_line": "Creature — Human Artificer"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{W}{W}",
+     "name": "Geist-Honored Monk",
+     "oracle_text": "Vigilance\nGeist-Honored Monk's power and toughness are each equal to the number of creatures you control.\nWhen this creature enters, create two 1/1 white Spirit creature tokens with flying.",
+     "power": "*",
+     "toughness": "*",
+     "type_line": "Creature — Human Monk"
+    }
+   ],
+   "keywords": [
+    "Vigilance"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{W}{W}",
+   "name": "Geist-Honored Monk",
+   "oracle_digest": "3bf7ebd8b611c70bcd4f412723cdad80ab40568a063c91a27c6a8780f1ed8ac1",
+   "oracle_id": "e5deac0b-4417-42cc-b145-db0afe34f6e0",
+   "type_line": "Creature — Human Monk"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{G}",
+     "name": "Llanowar Scout",
+     "oracle_text": "{T}: You may put a land card from your hand onto the battlefield.",
+     "power": "1",
+     "toughness": "3",
+     "type_line": "Creature — Elf Scout"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{G}",
+   "name": "Llanowar Scout",
+   "oracle_digest": "11af551806f7e5edcae67bed3c191d12cccd29b964a7bd695eff3651b1c48c15",
+   "oracle_id": "3bdc9211-8eff-4b30-8d6f-d26f4087f77f",
+   "type_line": "Creature — Elf Scout"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{0}",
+     "name": "Lion's Eye Diamond",
+     "oracle_text": "Discard your hand, Sacrifice this artifact: Add three mana of any one color. Activate only as an instant.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{0}",
+   "name": "Lion's Eye Diamond",
+   "oracle_digest": "15ebe8a09cfba7b81a015793bc8ece83aa6cc5653c8bc406aa5276cbd5ac6df5",
+   "oracle_id": "ee6099b0-fb1f-42f1-b862-7708c6e36d05",
+   "type_line": "Artifact"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{W}",
+     "name": "Drogskol Reinforcements",
+     "oracle_text": "Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)\nOther Spirits you control have melee.\nPrevent all noncombat damage that would be dealt to Spirits you control.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Creature — Spirit Soldier"
+    }
+   ],
+   "keywords": [
+    "Melee"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{W}",
+   "name": "Drogskol Reinforcements",
+   "oracle_digest": "8dcfa44104fab24579277fbd9d0833e613694f1400f6167d124d43f03d1da9b3",
+   "oracle_id": "6d174448-52f5-4439-9586-3abc5af940d7",
+   "type_line": "Creature — Spirit Soldier"
+  },
+  {
+   "cmc": 8.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{6}{W}{W}",
+     "name": "Summon: Knights of Round",
+     "oracle_text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after V.)\nI, II, III, IV — Create three 2/2 white Knight creature tokens.\nV — Ultimate End — Other creatures you control get +2/+2 until end of turn. Put an indestructible counter on each of them.\nIndestructible",
+     "power": "3",
+     "toughness": "3",
+     "type_line": "Enchantment Creature — Saga Knight"
+    }
+   ],
+   "keywords": [
+    "Indestructible"
+   ],
+   "layout": "saga",
+   "mana_cost": "{6}{W}{W}",
+   "name": "Summon: Knights of Round",
+   "oracle_digest": "6d34c7b6a52eedcd0c013428742e5b70741237ad58903cfc3dc582c3b76470c4",
+   "oracle_id": "73122880-d7f4-422f-a336-18773bcb7bfe",
+   "type_line": "Enchantment Creature — Saga Knight"
+  }
+ ],
+ "deck": "chulane",
+ "instructions": "RATER_PILOT.md",
+ "packet_id": "chulane-pilot-wave-05",
+ "task": "blind_rating"
+}

@@ -1,0 +1,594 @@
+{
+ "cards": [
+  {
+   "cmc": 0.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Eye of Ugin",
+     "oracle_text": "Colorless Eldrazi spells you cast cost {2} less to cast.\n{7}, {T}: Search your library for a colorless creature card, reveal it, put it into your hand, then shuffle.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Eye of Ugin",
+   "oracle_digest": "9aa8e1b692ac8ca48e8befbc6c6040336a8ca0bf08ba328c809dd931a83a5aac",
+   "oracle_id": "10d13ff6-c4d0-4753-8939-a8a90f0e92bb",
+   "type_line": "Legendary Land"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{W}",
+     "name": "Swallow Whole",
+     "oracle_text": "As an additional cost to cast this spell, tap an untapped creature you control.\nExile target tapped creature. Put a +1/+1 counter on the creature tapped to pay this spell's additional cost.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{W}",
+   "name": "Swallow Whole",
+   "oracle_digest": "91628a59c3290e119125de91dc0d23c5ef3b779715298072dfd81a020dff3d79",
+   "oracle_id": "54d4c632-1e7c-42f1-938c-9b4bd9b9a9b9",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{G}",
+     "name": "Reflex Sliver",
+     "oracle_text": "All Sliver creatures have haste.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Creature — Sliver"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{G}",
+   "name": "Reflex Sliver",
+   "oracle_digest": "6312208747d92e0b7e56da33fc8a630f460daaee71f72d8942aafe13498cf6bd",
+   "oracle_id": "80e4e857-3f7e-4344-bf41-64d3b32f328f",
+   "type_line": "Creature — Sliver"
+  },
+  {
+   "cmc": 7.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{5}{G}{G}",
+     "name": "Thorn Mammoth",
+     "oracle_text": "Trample\nWhenever this creature or another creature you control enters, this creature fights up to one target creature you don't control.",
+     "power": "6",
+     "toughness": "6",
+     "type_line": "Creature — Elephant"
+    }
+   ],
+   "keywords": [
+    "Trample",
+    "Fight"
+   ],
+   "layout": "normal",
+   "mana_cost": "{5}{G}{G}",
+   "name": "Thorn Mammoth",
+   "oracle_digest": "6d9e8cc47cb0ffabc416b3e7c06b794df9b26e4538651b6f541405772f1de4de",
+   "oracle_id": "d7337b13-5459-434a-aa56-e1547b875594",
+   "type_line": "Creature — Elephant"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{G}",
+     "name": "Jadzia Dax, Living Legacy",
+     "oracle_text": "At the beginning of your first main phase, put a +1/+1 counter on Jadzia Dax, then add an amount of {G} equal to the number of counters on her.\nTransfer Symbiont — {2}{G}, Discard this card: Put two +1/+1 counters on target creature.",
+     "power": "0",
+     "toughness": "1",
+     "type_line": "Legendary Creature — Trill Scientist"
+    }
+   ],
+   "keywords": [
+    "Transfer Symbiont"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{G}",
+   "name": "Jadzia Dax, Living Legacy",
+   "oracle_digest": "f170eae254e118593b22e6aaf708c773fbe166e662b2cce4c513c38379380aec",
+   "oracle_id": "67601646-f906-4824-9269-3cf89766d25f",
+   "type_line": "Legendary Creature — Trill Scientist"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Homeward Path",
+     "oracle_text": "{T}: Add {C}.\n{T}: Each player gains control of all creatures they own.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Homeward Path",
+   "oracle_digest": "53bcb15031f642c90dfe027dc307c08ccb8f1fddf4cee4d7620d94fa87b30415",
+   "oracle_id": "cb8ec2e4-8223-4172-8f2c-37c918a573fa",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{3}",
+     "name": "Myr Galvanizer",
+     "oracle_text": "Other Myr creatures you control get +1/+1.\n{1}, {T}: Untap each other Myr you control.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Artifact Creature — Myr"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}",
+   "name": "Myr Galvanizer",
+   "oracle_digest": "4d205a2a425b557ae1e63437e5fc2264606d9f256bf7c7938d1ebf48f92a9847",
+   "oracle_id": "e070028e-468a-41e9-9ddd-a8cd01551266",
+   "type_line": "Artifact Creature — Myr"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Sapseep Forest",
+     "oracle_text": "({T}: Add {G}.)\nThis land enters tapped.\n{G}, {T}: You gain 1 life. Activate only if you control two or more green permanents.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land — Forest"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Sapseep Forest",
+   "oracle_digest": "90635726294509d1e625ba6b1dc83615888417d18fb9d9fa2155523218995d2e",
+   "oracle_id": "8d4dcab0-86e5-4ff8-a90f-78a062664e16",
+   "type_line": "Land — Forest"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{W}",
+     "name": "Stony Silence",
+     "oracle_text": "Activated abilities of artifacts can't be activated.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{W}",
+   "name": "Stony Silence",
+   "oracle_digest": "a4106c088b29ed30de3d0e6f50c12c90735daa6b102aa48b18c62ef092dbec05",
+   "oracle_id": "12c63a45-7eb2-4262-b571-3358182f5610",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "G",
+    "U"
+   ],
+   "colors": [
+    "G",
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G",
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{G}{U}",
+     "name": "Kinnan, Bonder Prodigy",
+     "oracle_text": "Whenever you tap a nonland permanent for mana, add one mana of any type that permanent produced.\n{5}{G}{U}: Look at the top five cards of your library. You may put a non-Human creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.",
+     "power": "2",
+     "toughness": "2",
+     "type_line": "Legendary Creature — Human Druid"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{G}{U}",
+   "name": "Kinnan, Bonder Prodigy",
+   "oracle_digest": "61854b760177ab2e93a327e69cf0aab424e033fe868a834d1ded3e4f0929c0ad",
+   "oracle_id": "8d11aa49-d4cd-48b1-aa0f-8548fa733416",
+   "type_line": "Legendary Creature — Human Druid"
+  },
+  {
+   "cmc": 6.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{5}{U}",
+     "name": "Tomb of Horrors Adventurer",
+     "oracle_text": "When this creature enters, you take the initiative.\nWhenever you cast your second spell each turn, copy it. If you've completed a dungeon, copy that spell twice instead. You may choose new targets for the copies. (A copy of a permanent spell becomes a token.)",
+     "power": "4",
+     "toughness": "4",
+     "type_line": "Creature — Elf Monk"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{5}{U}",
+   "name": "Tomb of Horrors Adventurer",
+   "oracle_digest": "9f496a5d0cd4072bdc1d416ade004d8e72e88a1597f0191168aa19b3dbb81bcc",
+   "oracle_id": "4f429b99-6aca-409f-9d2e-5743d81f1f22",
+   "type_line": "Creature — Elf Monk"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{U}{U}",
+     "name": "Thought Lash",
+     "oracle_text": "Cumulative upkeep—Exile the top card of your library. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nWhen a player doesn't pay this enchantment's cumulative upkeep, that player exiles all cards from their library.\nExile the top card of your library: Prevent the next 1 damage that would be dealt to you this turn.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [
+    "Cumulative upkeep"
+   ],
+   "layout": "normal",
+   "mana_cost": "{2}{U}{U}",
+   "name": "Thought Lash",
+   "oracle_digest": "617e263d78e003daf347a484a951afd90074b7a50bbee2d5f464069500731923",
+   "oracle_id": "81fe7c5e-503e-488c-b06c-1615ed38e5a3",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{U}",
+     "name": "Vortex Elemental",
+     "oracle_text": "{U}: Put this creature and each creature blocking or blocked by it on top of their owners' libraries, then those players shuffle.\n{3}{U}{U}: Target creature blocks this creature this turn if able.",
+     "power": "0",
+     "toughness": "1",
+     "type_line": "Creature — Elemental"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{U}",
+   "name": "Vortex Elemental",
+   "oracle_digest": "9cf32d4a9e2da40046036f534363b1f012603c771e0a886e7bf870b2808c4943",
+   "oracle_id": "4acb586c-dd87-452c-b3d8-728a4396aae6",
+   "type_line": "Creature — Elemental"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{G}",
+     "name": "Reclamation Sage",
+     "oracle_text": "When this creature enters, you may destroy target artifact or enchantment.",
+     "power": "2",
+     "toughness": "1",
+     "type_line": "Creature — Elf Shaman"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{G}",
+   "name": "Reclamation Sage",
+   "oracle_digest": "b79065c1af7ac1a835d87381a8bb4ca0170bfdcd7dc29241e0a88e2da73e6f82",
+   "oracle_id": "032ec6e2-6cc3-4a97-9cc7-3233f5e11904",
+   "type_line": "Creature — Elf Shaman"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{U}{U}",
+     "name": "Pull from the Deep",
+     "oracle_text": "Return up to one target instant card and up to one target sorcery card from your graveyard to your hand. Exile Pull from the Deep.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{U}{U}",
+   "name": "Pull from the Deep",
+   "oracle_digest": "2c79a05e4d2ab805967864557c594ef54323866c86c23c13d08dccfdcce814f6",
+   "oracle_id": "1c0a72dc-4756-4d60-b6b4-4c2c69699efd",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{5}",
+     "name": "Cryptic Gateway",
+     "oracle_text": "Tap two untapped creatures you control: You may put a creature card from your hand that shares a creature type with each creature tapped this way onto the battlefield.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Artifact"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{5}",
+   "name": "Cryptic Gateway",
+   "oracle_digest": "5a7d68bb94b2be8a600246b416128799e25469f1144d0ae793f96754a8df99c6",
+   "oracle_id": "abdc1c92-1434-47d3-abaa-debe047903b9",
+   "type_line": "Artifact"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{G}",
+     "name": "Oakhame Adversary",
+     "oracle_text": "This spell costs {2} less to cast if an opponent controls a green permanent.\nDeathtouch\nWhenever this creature deals combat damage to a player, draw a card.",
+     "power": "2",
+     "toughness": "3",
+     "type_line": "Creature — Elf Warrior"
+    }
+   ],
+   "keywords": [
+    "Deathtouch"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{G}",
+   "name": "Oakhame Adversary",
+   "oracle_digest": "ea384894c52389a135a788f0b0436ca328a3b677482bc64de8cac690182fff3e",
+   "oracle_id": "3afe4852-d506-45d7-8a19-ddcbc3dd90d4",
+   "type_line": "Creature — Elf Warrior"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{G}",
+     "name": "Parallel Lives",
+     "oracle_text": "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{G}",
+   "name": "Parallel Lives",
+   "oracle_digest": "98e5a894262f2ad99b963a84b3a88fa98f6e21e3f6963499482ec46a27323d1f",
+   "oracle_id": "84dc94b2-95fb-4d53-aaa2-191cb645639f",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": null,
+     "mana_cost": "{U}{U}",
+     "name": "Mana Drain",
+     "oracle_text": "Counter target spell. At the beginning of your next main phase, add an amount of {C} equal to that spell's mana value.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{U}{U}",
+   "name": "Mana Drain",
+   "oracle_digest": "6ec8976aed5790b07a4d28b3225b68c5b7503cd23147afb2c829db3073b0c822",
+   "oracle_id": "74d3277a-38e5-4732-afed-084a56148f20",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{2}{W}",
+     "name": "Chains of Custody",
+     "oracle_text": "Enchant creature you control\nWhen this Aura enters, exile target nonland permanent an opponent controls until this Aura leaves the battlefield.\nEnchanted creature has ward {2}. (Whenever it becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment — Aura"
+    }
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "layout": "normal",
+   "mana_cost": "{2}{W}",
+   "name": "Chains of Custody",
+   "oracle_digest": "c4211ee71b54e6c38a7dd4a187d773d3bd2de7f784d6292eac1c9be8c708eefa",
+   "oracle_id": "5acff7a3-bc84-4251-bd37-80231396ac38",
+   "type_line": "Enchantment — Aura"
+  }
+ ],
+ "deck": "chulane",
+ "instructions": "RATER_PILOT.md",
+ "packet_id": "chulane-pilot-wave-01",
+ "task": "blind_rating"
+}

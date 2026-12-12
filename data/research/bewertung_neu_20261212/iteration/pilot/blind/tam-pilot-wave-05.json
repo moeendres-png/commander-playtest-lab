@@ -1,0 +1,624 @@
+{
+ "cards": [
+  {
+   "cmc": 5.0,
+   "color_identity": [
+    "R"
+   ],
+   "colors": [
+    "R"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{R}{R}",
+     "name": "All Will Be One",
+     "oracle_text": "Whenever you put one or more counters on a permanent or player, this enchantment deals that much damage to target opponent, creature an opponent controls, or planeswalker an opponent controls.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{R}{R}",
+   "name": "All Will Be One",
+   "oracle_digest": "7a4fd126ea88fb4822ad697d0cd9df6802acdb16842bc9f4422b918bebd109a4",
+   "oracle_id": "477374dc-042c-48f7-9ebe-99c15d8ae04f",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{G}{G}",
+     "name": "Seedborn Muse",
+     "oracle_text": "Untap all permanents you control during each other player's untap step.",
+     "power": "2",
+     "toughness": "4",
+     "type_line": "Creature — Spirit"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{G}{G}",
+   "name": "Seedborn Muse",
+   "oracle_digest": "7dda60f43e78cd82a67bc8c425e5ff45e0d66d917b5980ed7fcde05d50d8e214",
+   "oracle_id": "463865bc-087e-477b-9e86-84e77f1ad931",
+   "type_line": "Creature — Spirit"
+  },
+  {
+   "cmc": 1.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{W}",
+     "name": "Authority of the Consuls",
+     "oracle_text": "Creatures your opponents control enter tapped.\nWhenever a creature an opponent controls enters, you gain 1 life.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{W}",
+   "name": "Authority of the Consuls",
+   "oracle_digest": "39b3fbf0ffb7a1b1245ccd89e2a44649dc9dd704b7ac7af12d596bc82ed06f64",
+   "oracle_id": "55f3c721-e13a-406e-bc8e-d6cdc91ac477",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{1}{W}",
+     "name": "Refute Destiny",
+     "oracle_text": "Exile target creature or planeswalker that's green or blue. Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [
+    "Surveil"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{W}",
+   "name": "Refute Destiny",
+   "oracle_digest": "bc4f30de33822b70c3bbc8af97e10187ca595dc2101f427e6b3627c480c58c84",
+   "oracle_id": "2a18b3f0-8a78-46d8-b60f-3cd634062f1b",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": "4",
+     "mana_cost": "{3}{W}{W}",
+     "name": "Elspeth Tirel",
+     "oracle_text": "+2: You gain 1 life for each creature you control.\n−2: Create three 1/1 white Soldier creature tokens.\n−5: Destroy all other permanents except for lands and tokens.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Elspeth"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{W}{W}",
+   "name": "Elspeth Tirel",
+   "oracle_digest": "34b3bc0d0bf9172bbda061133c94cf1523e4b223a5681b32b4ce30b29e8dd0f6",
+   "oracle_id": "5f815e69-fdd6-4186-9317-25f5c7e0b08e",
+   "type_line": "Legendary Planeswalker — Elspeth"
+  },
+  {
+   "cmc": 3.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": "3",
+     "mana_cost": "{1}{U}{U}",
+     "name": "Chandra, Chill of Compliance",
+     "oracle_text": "+1: Surveil 1. If you put a noncreature, nonland card into your graveyard this way, put that card into your hand.\n+1: Add {U}. Spend this mana only to cast a noncreature spell.\n−X: Tap target artifact or creature. Put X stun counters on it.\n−6: You get an emblem with \"Whenever you cast a spell, draw a card.\"",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Chandra"
+    }
+   ],
+   "keywords": [
+    "Surveil"
+   ],
+   "layout": "normal",
+   "mana_cost": "{1}{U}{U}",
+   "name": "Chandra, Chill of Compliance",
+   "oracle_digest": "12b38a5c02d5f28c6aab77b11b6679a80b2608d0392a21ae2ee19d8d7a5db251",
+   "oracle_id": "c3dfa1e2-6785-49a0-a194-fb842a8eb63c",
+   "type_line": "Legendary Planeswalker — Chandra"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "G",
+    "W"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Graypelt Refuge",
+     "oracle_text": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {G} or {W}.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Graypelt Refuge",
+   "oracle_digest": "6cd348f58e695d3f453f1b6b8065647ad3bee8cf1495adb06cb1c555dac61010",
+   "oracle_id": "60b36821-0fad-423c-98c4-f64d991719f3",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "R",
+    "W"
+   ],
+   "colors": [
+    "R",
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R",
+      "W"
+     ],
+     "loyalty": "3",
+     "mana_cost": "{2}{R}{W}",
+     "name": "Ajani Vengeant",
+     "oracle_text": "+1: Target permanent doesn't untap during its controller's next untap step.\n−2: Ajani deals 3 damage to any target and you gain 3 life.\n−7: Destroy all lands target player controls.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Ajani"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{2}{R}{W}",
+   "name": "Ajani Vengeant",
+   "oracle_digest": "06f7486dbd2f2fc09f2a362e61328238172964b2f49ed7225741a8f449335c33",
+   "oracle_id": "f953afdf-96f7-4851-994c-1617e8f5e5c9",
+   "type_line": "Legendary Planeswalker — Ajani"
+  },
+  {
+   "cmc": 11.0,
+   "color_identity": [
+    "U",
+    "W"
+   ],
+   "colors": [
+    "U",
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": null,
+     "loyalty": null,
+     "mana_cost": "{2}{W}{W}",
+     "name": "Restricted Office",
+     "oracle_text": "When you unlock this door, destroy all creatures with power 3 or greater.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment — Room"
+    },
+    {
+     "colors": null,
+     "loyalty": null,
+     "mana_cost": "{5}{U}{U}",
+     "name": "Lecture Hall",
+     "oracle_text": "Other permanents you control have hexproof.\n(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment — Room"
+    }
+   ],
+   "keywords": [],
+   "layout": "split",
+   "mana_cost": "{2}{W}{W} // {5}{U}{U}",
+   "name": "Restricted Office // Lecture Hall",
+   "oracle_digest": "151cad0ef9784fdaa46325a30835d7c579e3d683d72223ccd1be34811ad4cbb3",
+   "oracle_id": "b36286fa-4007-4276-af9c-d8f0da9e94d1",
+   "type_line": "Enchantment — Room // Enchantment — Room"
+  },
+  {
+   "cmc": 9.0,
+   "color_identity": [],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "{9}",
+     "name": "Darksteel Angel",
+     "oracle_text": "Flying, indestructible\nYou can't lose the game and your opponents can't win the game.\nCreatures you control can't have -1/-1 counters put on them.",
+     "power": "4",
+     "toughness": "4",
+     "type_line": "Artifact Creature — Angel"
+    }
+   ],
+   "keywords": [
+    "Flying",
+    "Indestructible"
+   ],
+   "layout": "normal",
+   "mana_cost": "{9}",
+   "name": "Darksteel Angel",
+   "oracle_digest": "d7a8b426c35b0efb98e32f349272d226e41fc2a92aff2b2bcbda3fd19dd54a33",
+   "oracle_id": "d0259f7d-9bd7-4722-8fb9-439768308516",
+   "type_line": "Artifact Creature — Angel"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "W"
+   ],
+   "colors": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "loyalty": "4",
+     "mana_cost": "{1}{W}{W}{W}",
+     "name": "Worzel, the Protector",
+     "oracle_text": "0: Create a 1/1 white Cat creature token with \"{T}: Put a loyalty counter on each planeswalker you control.\"\n−1: Look at the top six cards of your library. You may reveal a planeswalker or basic Plains card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.\n−8: Create ten Scryb Sprites tokens. (They're {G} 1/1 Faerie creatures with flying.)\nWorzel, the Protector can be your commander.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Worzel"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{1}{W}{W}{W}",
+   "name": "Worzel, the Protector",
+   "oracle_digest": "28b17f127b00a97b494d1bc5af7d9b21a297af039b24c0c9a2aca2e400df8f99",
+   "oracle_id": "15084803-8470-469b-8cd9-154c2341b96d",
+   "type_line": "Legendary Planeswalker — Worzel"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{G}",
+     "name": "Parallel Lives",
+     "oracle_text": "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{G}",
+   "name": "Parallel Lives",
+   "oracle_digest": "98e5a894262f2ad99b963a84b3a88fa98f6e21e3f6963499482ec46a27323d1f",
+   "oracle_id": "84dc94b2-95fb-4d53-aaa2-191cb645639f",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 2.0,
+   "color_identity": [
+    "B"
+   ],
+   "colors": [
+    "B"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B"
+     ],
+     "loyalty": null,
+     "mana_cost": "{X}{B}{B}",
+     "name": "Torment of Hailfire",
+     "oracle_text": "Repeat the following process X times. Each opponent loses 3 life unless that player sacrifices a nonland permanent of their choice or discards a card.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Sorcery"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{X}{B}{B}",
+   "name": "Torment of Hailfire",
+   "oracle_digest": "b7146b2ef1be6ea2ce9a4cd7c044a562ecc7c5921230a2cd70ecadc11e9780e8",
+   "oracle_id": "30a0a6c2-1fbb-4784-ab96-22611d57e62c",
+   "type_line": "Sorcery"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "U",
+    "W"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Tundra",
+     "oracle_text": "({T}: Add {W} or {U}.)",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land — Plains Island"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Tundra",
+   "oracle_digest": "0056089324a1f877c2a34dc0039a04d7fe14b39cad2a7480ba881e6fe5864ecf",
+   "oracle_id": "02418479-9455-417f-a6a1-004356faff37",
+   "type_line": "Land — Plains Island"
+  },
+  {
+   "cmc": 4.0,
+   "color_identity": [
+    "B",
+    "G"
+   ],
+   "colors": [
+    "B",
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B",
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{3}{B/G}",
+     "name": "Gaze of the Gorgon",
+     "oracle_text": "({B/G} can be paid with either {B} or {G}.)\nRegenerate target creature. At this turn's next end of combat, destroy all creatures that blocked or were blocked by it this turn.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Instant"
+    }
+   ],
+   "keywords": [
+    "Regenerate"
+   ],
+   "layout": "normal",
+   "mana_cost": "{3}{B/G}",
+   "name": "Gaze of the Gorgon",
+   "oracle_digest": "7b344189102a80750826715eef870672b314bb4fdf59d65483f4043b73023098",
+   "oracle_id": "ec62aed5-b59b-4ba0-b265-a9c2a798ffb3",
+   "type_line": "Instant"
+  },
+  {
+   "cmc": 6.0,
+   "color_identity": [
+    "G"
+   ],
+   "colors": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "loyalty": null,
+     "mana_cost": "{4}{G}{G}",
+     "name": "A Realm Reborn",
+     "oracle_text": "Other permanents you control have \"{T}: Add one mana of any color.\"",
+     "power": null,
+     "toughness": null,
+     "type_line": "Enchantment"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{4}{G}{G}",
+   "name": "A Realm Reborn",
+   "oracle_digest": "4ee77b31c7f2183406b95c25d532a8ac888ba788ce70c496f74d5f9819fab55e",
+   "oracle_id": "fd230ab5-874e-4827-9b5c-6d39d079cee6",
+   "type_line": "Enchantment"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "B",
+    "U"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Temple of Deceit",
+     "oracle_text": "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {U} or {B}.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [
+    "Scry"
+   ],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Temple of Deceit",
+   "oracle_digest": "7bdf7931d52682a0674510cd161042ba655ab2b3d28536e10a178e45d2bda850",
+   "oracle_id": "33b9b3bd-33ca-46f3-b8bb-a978bc3d1085",
+   "type_line": "Land"
+  },
+  {
+   "cmc": 6.0,
+   "color_identity": [
+    "R",
+    "W"
+   ],
+   "colors": [
+    "R",
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R",
+      "W"
+     ],
+     "loyalty": null,
+     "mana_cost": "{4}{R}{W}",
+     "name": "Tamiyo, Upriser Crowned",
+     "oracle_text": "Flying, double strike, haste\nWhen Tamiyo enters, you become the monarch.\nWhenever one or more creatures deal combat damage to you while you're the monarch, tap those creatures and put a stun counter on each of them.",
+     "power": "3",
+     "toughness": "5",
+     "type_line": "Legendary Creature — Moonfolk Warrior"
+    }
+   ],
+   "keywords": [
+    "Flying",
+    "Haste",
+    "Double strike"
+   ],
+   "layout": "normal",
+   "mana_cost": "{4}{R}{W}",
+   "name": "Tamiyo, Upriser Crowned",
+   "oracle_digest": "d4e0b04be55bd7f77857741b9ec504ebb0f0b95eee4d68c9bf54b2bb8a74a83e",
+   "oracle_id": "8e0f2e26-1e14-422a-aafe-e1da38ab10a3",
+   "type_line": "Legendary Creature — Moonfolk Warrior"
+  },
+  {
+   "cmc": 5.0,
+   "color_identity": [
+    "U"
+   ],
+   "colors": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "loyalty": "4",
+     "mana_cost": "{3}{U}{U}",
+     "name": "Dyfed, the Guiding Hand",
+     "oracle_text": "+1: Create two tapped Powerstone tokens. (They're artifacts with \"{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.\")\n−X: Untap X target artifacts.\n−6: Search your library for an artifact card, put it onto the battlefield, then shuffle.\nDyfed, the Guiding Hand can be your commander.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Legendary Planeswalker — Dyfed"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "{3}{U}{U}",
+   "name": "Dyfed, the Guiding Hand",
+   "oracle_digest": "add5e2109368ce3343f9bd08eb54fdecf4cd48fe22c8c2900ed6727a57d0e3bd",
+   "oracle_id": "ab23a9e4-2d62-4b01-9d52-593de40811b0",
+   "type_line": "Legendary Planeswalker — Dyfed"
+  },
+  {
+   "cmc": 0.0,
+   "color_identity": [
+    "U",
+    "W"
+   ],
+   "colors": [],
+   "faces": [
+    {
+     "colors": [],
+     "loyalty": null,
+     "mana_cost": "",
+     "name": "Deserted Beach",
+     "oracle_text": "This land enters tapped unless you control two or more other lands.\n{T}: Add {W} or {U}.",
+     "power": null,
+     "toughness": null,
+     "type_line": "Land"
+    }
+   ],
+   "keywords": [],
+   "layout": "normal",
+   "mana_cost": "",
+   "name": "Deserted Beach",
+   "oracle_digest": "42d28471a769e0faf7c14e156c48ac8653309f2c931c3b31665f37995482e8e1",
+   "oracle_id": "f0ec8681-da50-466b-8cdd-1dc710deccd9",
+   "type_line": "Land"
+  }
+ ],
+ "deck": "tam",
+ "instructions": "RATER_PILOT.md",
+ "packet_id": "tam-pilot-wave-05",
+ "task": "blind_rating"
+}
