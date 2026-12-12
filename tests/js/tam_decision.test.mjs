@@ -107,10 +107,10 @@ test("absence is not zero and coverage is not passed off as performance", () => 
 // control mounts the actual shortlist and decision table into the same node tree.
 const shortlistCode = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_shortlist.js", import.meta.url), "utf8");
 
-function linkedFinder(localStorage) {
+function linkedFinder(localStorage, purchase={}) {
   const document = {activeElement: null};
   const calls = [];
-  let waitingDiscovery;
+  let waitingDiscovery, waitingBudget;
   let activeVariant = variant, eligible = true;
   class Node {
     constructor(tag, props = {}, ...items) {
@@ -184,7 +184,20 @@ function linkedFinder(localStorage) {
       const parsed = new URL(url,"http://127.0.0.1");
       calls.push(verb+" "+parsed.pathname);
       assert.equal(verb,"GET");
-      if (parsed.pathname === "/api/tam/shortlist") return {card,states,guide};
+      if (parsed.pathname === "/api/tam/shortlist") {
+        if (parsed.searchParams.get("selection") === "budget") {
+          assert.deepEqual([...parsed.searchParams.keys()].sort(),
+            ["branch", "deck_id", "draft_stamp", "oracle_id", "revision_id", "selection"]);
+          assert.equal(parsed.searchParams.get("oracle_id"), card.oracle_id);
+          const payload = {oracle_id: card.oracle_id, alternative: {
+            kind: "owned", oracle_id: id(2), name: "Already collected peer", in_draft: false,
+          }};
+          const pending = waitingBudget;
+          waitingBudget = null;
+          return pending || payload;
+        }
+        return {card,states,guide,purchase_eligible:true,budget_available:true,...purchase};
+      }
       if (parsed.pathname === "/api/tam/discovery") {
         const response = waitingDiscovery;
         waitingDiscovery = null;
@@ -201,17 +214,25 @@ function linkedFinder(localStorage) {
   const tray = () => locate(root,node=>node.class==="tam-decision");
   const drawer = () => locate(root,node=>node.attributes["aria-labelledby"]==="tam-shortlist-heading");
   const pin = n => button(byId(n===1?"test-one":"test-two"),"Compare this card").click();
-  const open = async () => {
+  const open = async (expectQuote=true) => {
     const anchor = button(tray(),"Open card options");
     anchor.click();
     await new Promise(resolve=>setImmediate(resolve));
-    assert.match(drawer().textContent,/Cardmarket EUR Trend/);
+    if (expectQuote) assert.match(drawer().textContent,/Cardmarket EUR Trend/);
+    else assert.doesNotMatch(drawer().textContent,/Cardmarket EUR Trend|Reference price/);
     return anchor;
   };
   byId("tam-discovery-open").click();
   return {document, calls, byId, button, tray, drawer, pin, open,
     setVariant(value) {activeVariant = value; source.recheckScope();},
     revoke() {eligible = false; source.recheckScope();},
+    holdNextBudget() {
+      let resolveResponse;
+      waitingBudget = new Promise(resolve => {resolveResponse=resolve;});
+      return () => resolveResponse({oracle_id:card.oracle_id, alternative:{
+        kind:"owned", oracle_id:id(2), name:"Stale peer", in_draft:false,
+      }});
+    },
     refuseNextDiscovery() {
     let rejectResponse;
     waitingDiscovery = new Promise((_resolve, reject) => {rejectResponse = reject;});
@@ -583,4 +604,47 @@ test("selected-face opt-in retains control focus and readable Oracle during load
   load.click();assert.equal(oracle.hidden,false);assert.equal(load.textContent,"Show loaded image");
   load.click();assert.equal(oracle.hidden,true);
   assert.deepEqual(t.calls,["GET /api/tam/shortlist"]);
+});
+
+test("budget only loads from a separate click in the open, confirmed nonowned selection", async () => {
+  const t = linkedFinder();
+  t.pin(1);
+  await t.open();
+  const drawer = t.drawer();
+  assert.deepEqual(t.calls, ["GET /api/tam/shortlist"]);
+  assert.doesNotMatch(drawer.textContent, /Already collected peer/);
+  await t.button(drawer, "Check same-job alternative").click();
+  assert.deepEqual(t.calls, ["GET /api/tam/shortlist", "GET /api/tam/shortlist"]);
+  assert.match(drawer.textContent, /Already owned: Already collected peer/);
+  assert.doesNotMatch(drawer.textContent.split("Already owned:")[1], /EUR|reference price/i);
+});
+
+test("server-denied purchase scope exposes no budget action or price, even if a number was present", async () => {
+  const t = linkedFinder(undefined, {purchase_eligible:false, budget_available:true});
+  t.pin(1);
+  await t.open(false);
+  const drawer = t.drawer();
+  assert.equal(t.button(drawer, "Check same-job alternative"), undefined);
+  assert.doesNotMatch(t.tray().textContent,/Cardmarket EUR Trend/);
+  assert.deepEqual(t.calls, ["GET /api/tam/shortlist"]);
+});
+
+test("a stale budget answer cannot reappear after the reference is removed", async () => {
+  const t = linkedFinder();
+  t.pin(1);
+  await t.open();
+  const drawer = t.drawer();
+  const staleButton = t.button(drawer, "Check same-job alternative");
+  const release = t.holdNextBudget();
+  const reading = staleButton.click();
+  await staleButton.click(); // At most one explicit read in flight for the selected card.
+  assert.equal(t.calls.length, 2);
+  t.button(t.tray(),"Remove").click();
+  release();
+  await reading;
+  await staleButton.click();
+  assert.equal(t.calls.length, 2);
+  assert.equal(drawer.hidden,true);
+  assert.equal(drawer.childNodes.length,0);
+  assert.doesNotMatch(t.tray().textContent,/Stale peer/);
 });

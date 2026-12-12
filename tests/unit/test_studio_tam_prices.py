@@ -947,28 +947,51 @@ def test_guide_values_have_one_reader_in_src() -> None:
         part = web[web.index(start) :]
         part = part[: part.index(end, len(start))]
         inside += len(re.findall(r"\btam_prices\.", part))
-    # New #2241 use is exactly one call, in the explicit detail branch of the existing shortlist
-    # route, after the X-Studio gate and within the selected-card read snapshot, never in list/PUT.
+    # Only the explicit local, current selected-card branch calls the Finder price layer.
     handler = web[web.index('    @app.get("/api/tam/shortlist", response_model=None)') :]
     handler = handler[: handler.index("\n    @app.", 1)]
     select = handler[
-        handler.index('if selection == "detail":') : handler.index("store = open_store()")
+        handler.index('if selection in ("detail", "budget"):') : handler.index(
+            "store = open_store()"
+        )
     ]
     assert handler.index('request.headers.get("x-studio")') < handler.index(select)
-    assert select.index("read_selected_marks(") < select.index("tam_prices.selected_finder_price(")
-    assert "ownership=tam_finder_evidence._ownership(db, identity)" in select
-    assert "request.client.host in _LOCAL_PRICE_CLIENTS" in select
-    assert select.count("tam_prices.") == web.count("tam_prices.selected_finder_price(") == 1
+    calls = [
+        "tam_prices.budget_peer_id(",
+        "tam_prices.selected_finder_alternative(",
+        "tam_prices.selected_finder_price(",
+    ]
+    for call in calls:
+        assert select.count(call) == web.count(call) == 1
+        assert select.index("read_selected_marks(") < select.index(call)
+        assert select.index("request.client.host in _LOCAL_PRICE_CLIENTS") < select.index(call)
+    assert (
+        'ownership = tam_finder_evidence._ownership(db, identity) if local else "unknown"' in select
+    )
+    assert 'eligible = ownership == "not_owned"' in select
+    assert "peer_id = tam_prices.budget_peer_id(identity) if eligible else None" in select
+    assert 'selection == "budget"' in select
+    assert select.index("peer = tam_shortlist_store._confirmed_card(db, peer_id)") < select.index(
+        calls[1]
+    )
+    assert "peer_ownership=tam_finder_evidence._ownership(db, peer.oracle_id)" in select
+    assert select.count("tam_prices.") == len(calls)
     parser_users = {
         name for name, text in texts.items() if re.search(r"\btam_finder_price_snapshot\b", text)
     }
     assert parser_users == {"commander_lab/studio/tam_prices.py"}
+    selector_users = {
+        name for name, text in texts.items() if re.search(r"\btam_budget_pairs\b", text)
+    }
+    assert selector_users == {"commander_lab/studio/tam_prices.py"}
     reader = texts["commander_lab/studio/tam_prices.py"]
     assert reader.count("tam_finder_price_snapshot.parse_finder_price_snapshot(") == 1
     assert reader.count("FROM tam_cardmarket_guide WHERE oracle_id = ?") == 1
     assert reader.count("FROM tam_cardmarket_guide_snapshot ") == 1
     uses = len(re.findall(r"\btam_prices\.", web))
-    assert uses == inside + 1 and inside >= 5 and web.count("tam_prices,") == 1  # the import line
+    assert (
+        uses == inside + len(calls) and inside >= 5 and web.count("tam_prices,") == 1
+    )  # the import line
     main = texts["commander_lab/studio/__main__.py"]
     # import-tam-prices, import-cardmarket-priceguide, import-tam-cardmarket-csv
     assert len(re.findall(r"\btam_prices\.", main)) == 3

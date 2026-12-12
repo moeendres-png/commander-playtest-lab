@@ -29,6 +29,8 @@ All values live only in the local store tables ``tam_price_snapshot``, ``tam_pri
 :func:`selected_guide_value` is a connection-bound projection for an authorized selected card,
 not a source of authorization. An explicitly opened, confirmed non-owned Finder card
 may show a dated imported Cardmarket trend or one local Scryfall estimate, never a quote.
+A separate explicit request can check one reviewed same-job peer: already owned, or cheaper
+on the same current local nonfoil basis. The result does not modify a list or affect ranking.
 """
 
 from __future__ import annotations
@@ -46,11 +48,12 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Literal, NamedTuple, TypedDict
 
-from . import catalog, tam_cardmarket, tam_finder_price_snapshot
+from . import catalog, tam_budget_pairs, tam_cardmarket, tam_finder_price_snapshot
 from .decks import branch_head
 from .store import StudioStore, _repository_root, now_utc, studio_data_dir
 from .tam_cardmarket import Filters
 from .tam_import import TAM_COMMANDER_NAME
+from .tam_shortlist import VariantView
 
 SOURCE_LABEL = "Scryfall (Cardmarket-Preisführer, kein Filter Deutschland/Excellent)"
 VALUE_KIND = "Näherung"
@@ -853,6 +856,20 @@ def _local_finder_snapshot(directory: str | Path | None) -> bytes | None:
         return None  # Optional local source; never echo a private path or value.
 
 
+def _current_finder_snapshot(
+    directory: str | Path | None, eligible_oracle_ids: set[str]
+) -> tam_finder_price_snapshot.FinderPriceSnapshot | None:
+    raw = _local_finder_snapshot(directory)
+    if raw is None:
+        return None
+    try:
+        return tam_finder_price_snapshot.parse_finder_price_snapshot(
+            raw, eligible_oracle_ids=eligible_oracle_ids
+        )
+    except ValueError:
+        return None
+
+
 def selected_finder_price(
     db: sqlite3.Connection,
     oracle_id: str,
@@ -876,17 +893,9 @@ def selected_finder_price(
     )
     if first_party is not None:
         return first_party
-    raw = _local_finder_snapshot(directory)
-    if raw is None:
-        return None
-    try:
-        snapshot = tam_finder_price_snapshot.parse_finder_price_snapshot(
-            raw, eligible_oracle_ids={oracle_id}
-        )
-        estimate = snapshot.estimate(oracle_id, now=instant)
-    except ValueError:
-        return None
-    if estimate is None:
+    snapshot = _current_finder_snapshot(directory, {oracle_id})
+    estimate = snapshot.estimate(oracle_id, now=instant) if snapshot is not None else None
+    if snapshot is None or estimate is None:
         return None
     return {
         "eur_cents": estimate.eur_cents,
@@ -895,6 +904,131 @@ def selected_finder_price(
         "as_of": snapshot.as_of.date().isoformat(),
         "basis": "estimate",
         "finish": estimate.finish,
+    }
+
+
+class SelectedOwnedAlternative(TypedDict):
+    kind: Literal["owned"]
+    oracle_id: str
+    in_draft: bool | None
+
+
+class SelectedCheaperAlternative(TypedDict):
+    kind: Literal["cheaper"]
+    oracle_id: str
+    eur_cents: int
+    reference_eur_cents: int
+    currency: Literal["EUR"]
+    source: Literal["scryfall_finder_estimate"]
+    finish: Literal["nonfoil"]
+    as_of: str
+
+
+def budget_peer_id(oracle_id: str) -> str | None:
+    """One reviewed same-job candidate only; this does not authorize either card."""
+    return tam_budget_pairs.candidate_id(oracle_id)
+
+
+def _budget_peer_in_working_list(
+    db: sqlite3.Connection, scope: VariantView, peer_id: str
+) -> bool | None:
+    """Use the already authorized saved or working list, without inferring unresolved IDs."""
+    params: tuple[str, ...]
+    if scope.draft_stamp:
+        entries = (
+            "SELECT json_extract(item.value, '$.card_id') FROM deck_draft d, json_each(d.cards) item "
+            "WHERE d.deck_id = ? AND d.branch = ? AND d.base_revision_id = ? AND d.updated_at = ? "
+            "AND json_extract(item.value, '$.zone') IN ('main', 'commander')"
+        )
+        params = (scope.deck_id, scope.branch, scope.revision_id, scope.draft_stamp)
+    else:
+        entries = (
+            "SELECT card_id FROM deck_revision_card WHERE revision_id = ? "
+            "AND zone IN ('main', 'commander')"
+        )
+        params = (scope.revision_id,)
+    try:
+        rows = db.execute(
+            f"WITH working(card_id) AS ({entries}) "
+            "SELECT w.card_id, c.oracle_id FROM working w "
+            "LEFT JOIN card c ON c.card_id = w.card_id LIMIT 513",
+            params,
+        ).fetchall()
+    except sqlite3.Error:
+        return None
+    if not rows or len(rows) > 512:
+        return None
+    unknown = False
+    for card_id, identity in rows:
+        if identity is None and isinstance(card_id, str) and card_id.startswith("scryfall:"):
+            identity = card_id.removeprefix("scryfall:")
+        if identity == peer_id:
+            return True
+        if not catalog._canonical_uuid(identity):
+            unknown = True
+    return None if unknown else False
+
+
+def selected_finder_alternative(
+    db: sqlite3.Connection,
+    oracle_id: str,
+    *,
+    authorized_oracle_id: str,
+    scope: VariantView,
+    ownership: tam_budget_pairs.Ownership,
+    confirmed_peer_id: str,
+    peer_ownership: tam_budget_pairs.Ownership,
+    directory: str | Path | None,
+    now: datetime | None = None,
+) -> SelectedOwnedAlternative | SelectedCheaperAlternative | None:
+    """The route supplies one exact eligible peer and the current local Finder snapshot."""
+    if (
+        not _authorized_selection(db, oracle_id, authorized_oracle_id, ownership)
+        or confirmed_peer_id != budget_peer_id(oracle_id)
+        or peer_ownership == "unknown"
+    ):
+        return None
+    in_draft = _budget_peer_in_working_list(db, scope, confirmed_peer_id)
+    snapshot = (
+        _current_finder_snapshot(directory, {oracle_id, confirmed_peer_id})
+        if peer_ownership == "not_owned" and in_draft is False
+        else None
+    )
+    instant = datetime.now(UTC) if now is None else now
+    verdict = tam_budget_pairs.alternatives(
+        oracle_id,
+        members={
+            oracle_id: tam_budget_pairs.ScopedFinderMember(oracle_id, ownership, None),
+            confirmed_peer_id: tam_budget_pairs.ScopedFinderMember(
+                confirmed_peer_id, peer_ownership, in_draft
+            ),
+        },
+        comparison=snapshot,
+        now=instant,
+    )
+    if verdict is None:
+        return None
+    if verdict.owned is not None:
+        return {
+            "kind": "owned",
+            "oracle_id": verdict.owned.oracle_id,
+            "in_draft": verdict.owned.in_draft,
+        }
+    if verdict.cheaper is None or snapshot is None:
+        return None
+    reference = snapshot.estimate(oracle_id, now=instant)
+    alternative = snapshot.estimate(confirmed_peer_id, now=instant)
+    if reference is None or alternative is None:
+        return None
+    return {
+        "kind": "cheaper",
+        "oracle_id": verdict.cheaper.oracle_id,
+        "eur_cents": alternative.eur_cents,
+        "reference_eur_cents": reference.eur_cents,
+        "currency": "EUR",
+        "source": "scryfall_finder_estimate",
+        "finish": "nonfoil",
+        "as_of": snapshot.as_of.date().isoformat(),
     }
 
 
