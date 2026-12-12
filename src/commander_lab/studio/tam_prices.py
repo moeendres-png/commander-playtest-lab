@@ -785,16 +785,18 @@ def _verified_trends(
         return [], False  # Read-only legacy stores can predate the crosswalk.
     found = db.execute(
         "SELECT g.product_id, g.scryfall_id, p.set_code, p.collector_number, "
-        "g.guide_sha256, g.nonfoil_cents, g.foil_cents FROM tam_cardmarket_guide_print g "
-        "JOIN tam_price_print p ON p.cardmarket_id = g.product_id WHERE p.oracle_id = ? "
-        "AND NOT EXISTS (SELECT 1 FROM scryfall_card conflicting "
-        "WHERE conflicting.scryfall_id = g.scryfall_id AND conflicting.oracle_id != p.oracle_id)",
+        "g.guide_sha256, g.nonfoil_cents, g.foil_cents, "
+        "NOT EXISTS (SELECT 1 FROM scryfall_card conflicting "
+        "WHERE conflicting.scryfall_id = g.scryfall_id AND conflicting.oracle_id != p.oracle_id) "
+        "FROM tam_cardmarket_guide_print g JOIN tam_price_print p ON p.cardmarket_id = g.product_id "
+        "WHERE p.oracle_id = ?",
         (oracle_id,),
     ).fetchall()
     results: list[SelectedGuideValue] = []
-    for product, uuid, set_code, number, digest, regular, foil in found:
+    for product, uuid, set_code, number, digest, regular, foil, consistent in found:
         if (
-            digest != snapshot.file_sha256
+            not consistent
+            or digest != snapshot.file_sha256
             or type(product) is not int
             or product < 1
             or not catalog._canonical_uuid(uuid)
