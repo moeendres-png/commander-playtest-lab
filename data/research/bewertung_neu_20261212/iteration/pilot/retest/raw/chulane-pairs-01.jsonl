@@ -1,0 +1,20 @@
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-001", "winner": "B", "confidence": "medium", "reason": "Länder untappen bei Combat Damage schlägt Kreatur-Untap."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-002", "winner": "A", "confidence": "medium", "reason": "Counter oder Manifest schlägt enges Exile mit Token-Nachteil."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-003", "winner": "A", "confidence": "medium", "reason": "Billige ETB-Blink-Kreatur schlägt Acht-Mana-Augury im Chulane-Plan."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-004", "winner": "B", "confidence": "medium", "reason": "Drei-Mana Draw-Angreifer schlägt Flieger-Kopie."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-005", "winner": "B", "confidence": "high", "reason": "Ein Mana Extra-Landdrop schlägt Spree-Ramp."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-006", "winner": "B", "confidence": "medium", "reason": "Token je ETB/Angriff skaliert mit Board, Artefakt-Animation eng."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-007", "winner": "A", "confidence": "medium", "reason": "Cast-Exile zweier Permanents plus Indestructible schlägt Team-Pump."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-008", "winner": "B", "confidence": "medium", "reason": "Flash Ability-Wipe plus Draw schlägt Morph-Removal."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-009", "winner": "A", "confidence": "high", "reason": "Flash für alle Spells schlägt Aktivierungs-Reduktion."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-010", "winner": "B", "confidence": "medium", "reason": "Skalierbares Artefakt/Enchantment-Removal auf Körper schlägt Exploit-Counter."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-011", "winner": "B", "confidence": "medium", "reason": "Loot bei jedem Creature-ETB schlägt einmalige Auswahl."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-012", "winner": "A", "confidence": "medium", "reason": "Garantierter Basic-Ramp schlägt bedingten Edge."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-013", "winner": "A", "confidence": "high", "reason": "ETB Draw zwei schlägt teure Kreatur-Kopie."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-014", "winner": "B", "confidence": "medium", "reason": "X Land-Creature-Token sind Ramp und Board zugleich."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-015", "winner": "B", "confidence": "medium", "reason": "Skalierbarer Token-Produzent bei Tod schlägt Ziel-Draw-Rhino."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-016", "winner": "A", "confidence": "medium", "reason": "MDFC Land oder Aura schlägt tapped Dual."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-017", "winner": "B", "confidence": "high", "reason": "Cheat Kreatur plus Land bei Combat Damage schlägt Surveil-Defender."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-018", "winner": "B", "confidence": "high", "reason": "Ein-Mana Forest-Ramp schlägt Fünf-Mana Todes-Trigger."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-019", "winner": "B", "confidence": "medium", "reason": "Bedingter 3/2 First Strike schlägt Sliver-Lord ohne Tribal."}
+{"packet_id": "chulane-pairs-01", "pair_id": "chulane-pair-020", "winner": "A", "confidence": "low", "reason": "Artefakt-Untap/Evasion schlägt Kithkin-Angreifer ohne Tribal."}

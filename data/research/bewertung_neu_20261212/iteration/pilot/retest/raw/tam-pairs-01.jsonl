@@ -1,0 +1,20 @@
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-001", "winner": "A", "confidence": "medium", "reason": "Massen-Regrowth aller Spells schlägt kleinen Token-Trigger."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-002", "winner": "B", "confidence": "medium", "reason": "Uncounterbarer Wipe für vier Mana ist effizienter als Exile plus Incubator für fünf."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-003", "winner": "A", "confidence": "medium", "reason": "Wiederholbare Deathtouch-Token schlagen einmaligen Poison für alle."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-004", "winner": "B", "confidence": "medium", "reason": "Vier Mana farbloser Walker mit Draw/Mana-Ult ist spielbarer als Acht-Mana-Bolas."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-005", "winner": "A", "confidence": "medium", "reason": "Angriffsbegrenzung schützt Walker dauerhaft, Redirect ist eng."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-006", "winner": "A", "confidence": "high", "reason": "Double-Strike-Backup schlägt Vanilla-Deathtouch."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-007", "winner": "A", "confidence": "medium", "reason": "Drain bei jedem eigenen Creature-/Walker-Tod passt besser zum Plan."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-008", "winner": "A", "confidence": "medium", "reason": "Ajani macht Token und Lifegain-Plus, Jiang braucht Counter-Kreaturen."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-009", "winner": "A", "confidence": "medium", "reason": "Counter plus Haste je Combat schlägt langsamen Level-Beater."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-010", "winner": "A", "confidence": "medium", "reason": "Tapped Dual fixiert verlässlicher als farblose Cave mit teurem Fetch."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-011", "winner": "A", "confidence": "high", "reason": "Null-Mana-Fixing-Rock schlägt Vier-Mana-Dynamo."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-012", "winner": "A", "confidence": "medium", "reason": "Ajani entfernt Kreatur und macht Counter, Gideon ist fast nur Körper."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-013", "winner": "B", "confidence": "high", "reason": "Ein Mana Extra-Landdrop schlägt Sieben-Mana-Orrery."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-014", "winner": "B", "confidence": "low", "reason": "Deathtouch-Körper mit Crime-Bonus ist weniger leer als Type-Change-Artefakt."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-015", "winner": "A", "confidence": "high", "reason": "Basic-Ramp plus Blocker schlägt einmaliges Rot-Mana."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-016", "winner": "A", "confidence": "medium", "reason": "Reveal-Dual untapped häufiger als Verge-Bedingung."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-017", "winner": "A", "confidence": "medium", "reason": "Zusätzlicher Upkeep triggert Walker-/Counter-Pläne stärker."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-018", "winner": "B", "confidence": "medium", "reason": "Jace-Token plus Draw bei Minus-Aktivierungen passt direkt zu Walker-Plan."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-019", "winner": "A", "confidence": "medium", "reason": "WUBRG-Filter für Tam-Aktivierung schlägt endliches Rot-Burst-Land."}
+{"packet_id": "tam-pairs-01", "pair_id": "tam-pair-020", "winner": "A", "confidence": "high", "reason": "Flexibles Instant-Removal schlägt teuren Escape-Körper."}

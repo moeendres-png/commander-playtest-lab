@@ -1,0 +1,578 @@
+{
+ "tam": {
+  "rows": 1649,
+  "rated": 1645,
+  "hold": 4,
+  "H": {
+   "mean": 61.85,
+   "median": 60.0,
+   "sd": 10.47,
+   "p10": 50.0,
+   "p25": 55.0,
+   "p75": 70.0,
+   "p90": 75.0,
+   "min": 20.0,
+   "max": 100.0
+  },
+  "bands": {
+   "F": 1,
+   "C": 488,
+   "B": 878,
+   "A": 206,
+   "D": 54,
+   "S": 18
+  },
+  "band_share": {
+   "F": 0.0006,
+   "C": 0.2967,
+   "B": 0.5337,
+   "A": 0.1252,
+   "D": 0.0328,
+   "S": 0.0109
+  },
+  "H_hist5": {
+   "20": 1,
+   "30": 5,
+   "35": 9,
+   "40": 40,
+   "45": 90,
+   "50": 141,
+   "55": 257,
+   "60": 310,
+   "65": 315,
+   "70": 253,
+   "75": 125,
+   "80": 53,
+   "85": 28,
+   "90": 15,
+   "95": 2,
+   "100": 1
+  },
+  "components": {
+   "K1": {
+    "mean": 61.33,
+    "median": 60,
+    "sd": 11.93,
+    "min": 20,
+    "max": 100
+   },
+   "K2": {
+    "mean": 58.34,
+    "median": 60,
+    "sd": 14.38,
+    "min": 15,
+    "max": 100
+   },
+   "K3": {
+    "mean": 8.93,
+    "median": 10,
+    "sd": 8.5,
+    "min": -35,
+    "max": 40
+   },
+   "K4": {
+    "mean": 54.98,
+    "median": 55,
+    "sd": 11.4,
+    "min": 10,
+    "max": 100
+   }
+  },
+  "corr_with_H": {
+   "K1": 0.908,
+   "K2": 0.487,
+   "K3": 0.383,
+   "K4": 0.812,
+   "delta_H": 0.281
+  },
+  "roles": {
+   "other": {
+    "n": 95,
+    "share": 0.0578,
+    "H_mean": 47.37,
+    "H_median": 45.0,
+    "H_sd": 8.91,
+    "delta_nonzero": 0,
+    "delta_mean": 0.0
+   },
+   "advantage": {
+    "n": 196,
+    "share": 0.1191,
+    "H_mean": 62.22,
+    "H_median": 60.0,
+    "H_sd": 9.37,
+    "delta_nonzero": 4,
+    "delta_mean": 0.0104
+   },
+   "activation_support": {
+    "n": 29,
+    "share": 0.0176,
+    "H_mean": 63.62,
+    "H_median": 65.0,
+    "H_sd": 9.18,
+    "delta_nonzero": 2,
+    "delta_mean": 0.0574
+   },
+   "interaction": {
+    "n": 223,
+    "share": 0.1356,
+    "H_mean": 62.58,
+    "H_median": 65.0,
+    "H_sd": 9.89,
+    "delta_nonzero": 13,
+    "delta_mean": 0.0199
+   },
+   "protection_recovery": {
+    "n": 141,
+    "share": 0.0857,
+    "H_mean": 62.48,
+    "H_median": 65.0,
+    "H_sd": 8.6,
+    "delta_nonzero": 10,
+    "delta_mean": 0.0191
+   },
+   "walker_value": {
+    "n": 276,
+    "share": 0.1678,
+    "H_mean": 63.95,
+    "H_median": 65.0,
+    "H_sd": 7.31,
+    "delta_nonzero": 31,
+    "delta_mean": 0.0537
+   },
+   "land/fixing": {
+    "n": 394,
+    "share": 0.2395,
+    "H_mean": 62.03,
+    "H_median": 60.0,
+    "H_sd": 12.27,
+    "delta_nonzero": 27,
+    "delta_mean": 0.0216
+   },
+   "ramp": {
+    "n": 187,
+    "share": 0.1137,
+    "H_mean": 63.05,
+    "H_median": 65.0,
+    "H_sd": 8.82,
+    "delta_nonzero": 14,
+    "delta_mean": 0.0315
+   },
+   "loyalty_engine": {
+    "n": 71,
+    "share": 0.0432,
+    "H_mean": 66.55,
+    "H_median": 65.0,
+    "H_sd": 7.53,
+    "delta_nonzero": 18,
+    "delta_mean": 0.1499
+   },
+   "finisher": {
+    "n": 33,
+    "share": 0.0201,
+    "H_mean": 55.45,
+    "H_median": 55.0,
+    "H_sd": 10.61,
+    "delta_nonzero": 0,
+    "delta_mean": 0.0
+   }
+  },
+  "status": {
+   "BLIND_ONLY": 1341,
+   "OK": 304,
+   "HOLD_RULES": 4
+  },
+  "delta": {
+   "nonzero": 119,
+   "share_nonzero": 0.0723,
+   "mean": 0.0308,
+   "mean_nonzero": 0.426,
+   "max": 0.8393,
+   "p90_nonzero": 0.8125,
+   "gt_0.5": 48,
+   "band_changes_H_to_G": 0
+  },
+  "evidence_counts": {
+   "U:B5": 285,
+   "U:B3": 269,
+   "U:B4": 265,
+   "Q:B4": 41,
+   "P:B3": 202,
+   "Q:B3": 94
+  },
+  "evidence_ok": {
+   "U:B3": 269,
+   "U:B4": 265,
+   "Q:B3": 34
+  },
+  "contrib_points_sum": {
+   "U": 48.45,
+   "Q": 2.24,
+   "P": 0
+  },
+  "qualifying": {
+   "none": 1341,
+   "U": 270,
+   "Q+U": 34
+  },
+  "top10": [
+   {
+    "name": "Command Tower",
+    "H": 100.0,
+    "delta": 0.75,
+    "G": 100,
+    "role": "land/fixing"
+   },
+   {
+    "name": "Tropical Island",
+    "H": 95.0,
+    "delta": 0.0,
+    "G": 95.0,
+    "role": "land/fixing"
+   },
+   {
+    "name": "Bayou",
+    "H": 95.0,
+    "delta": 0.0,
+    "G": 95.0,
+    "role": "land/fixing"
+   },
+   {
+    "name": "Sol Ring",
+    "H": 90.0,
+    "delta": 0.75,
+    "G": 90.75,
+    "role": "ramp"
+   },
+   {
+    "name": "Teferi's Protection",
+    "H": 90.0,
+    "delta": 0.578,
+    "G": 90.578,
+    "role": "protection_recovery"
+   },
+   {
+    "name": "Underground Sea",
+    "H": 90.0,
+    "delta": 0.0,
+    "G": 90.0,
+    "role": "land/fixing"
+   },
+   {
+    "name": "Vault of Champions",
+    "H": 90.0,
+    "delta": 0.0,
+    "G": 90.0,
+    "role": "land/fixing"
+   },
+   {
+    "name": "The One Ring",
+    "H": 90.0,
+    "delta": 0.0,
+    "G": 90.0,
+    "role": "advantage"
+   },
+   {
+    "name": "Sea of Clouds",
+    "H": 90.0,
+    "delta": 0.0,
+    "G": 90.0,
+    "role": "land/fixing"
+   },
+   {
+    "name": "Multiversal Passage",
+    "H": 90.0,
+    "delta": 0.0,
+    "G": 90.0,
+    "role": "land/fixing"
+   }
+  ]
+ },
+ "chulane": {
+  "rows": 6329,
+  "rated": 6321,
+  "hold": 8,
+  "H": {
+   "mean": 56.67,
+   "median": 55.0,
+   "sd": 11.03,
+   "p10": 40.0,
+   "p25": 50.0,
+   "p75": 65.0,
+   "p90": 70.0,
+   "min": 5.0,
+   "max": 95.0
+  },
+  "bands": {
+   "C": 2618,
+   "B": 2633,
+   "D": 635,
+   "A": 409,
+   "F": 9,
+   "S": 17
+  },
+  "band_share": {
+   "C": 0.4142,
+   "B": 0.4165,
+   "D": 0.1005,
+   "A": 0.0647,
+   "F": 0.0014,
+   "S": 0.0027
+  },
+  "H_hist5": {
+   "5": 1,
+   "15": 1,
+   "20": 7,
+   "25": 25,
+   "30": 69,
+   "35": 177,
+   "40": 364,
+   "45": 609,
+   "50": 874,
+   "55": 1135,
+   "60": 1185,
+   "65": 914,
+   "70": 534,
+   "75": 267,
+   "80": 92,
+   "85": 50,
+   "90": 12,
+   "95": 5
+  },
+  "components": {
+   "K1": {
+    "mean": 54.83,
+    "median": 55,
+    "sd": 13.03,
+    "min": 10,
+    "max": 95
+   },
+   "K2": {
+    "mean": 55.61,
+    "median": 55,
+    "sd": 13.36,
+    "min": 10,
+    "max": 95
+   },
+   "K3": {
+    "mean": 8.4,
+    "median": 10,
+    "sd": 7.79,
+    "min": -40,
+    "max": 35
+   },
+   "K4": {
+    "mean": 49.66,
+    "median": 50,
+    "sd": 11.22,
+    "min": 5,
+    "max": 90
+   }
+  },
+  "corr_with_H": {
+   "K1": 0.895,
+   "K2": 0.286,
+   "K3": 0.607,
+   "K4": 0.862,
+   "delta_H": 0.342
+  },
+  "roles": {
+   "advantage": {
+    "n": 1574,
+    "share": 0.249,
+    "H_mean": 58.31,
+    "H_median": 60.0,
+    "H_sd": 9.9,
+    "delta_nonzero": 251,
+    "delta_mean": 0.0132
+   },
+   "finisher": {
+    "n": 656,
+    "share": 0.1038,
+    "H_mean": 53.0,
+    "H_median": 55.0,
+    "H_sd": 9.53,
+    "delta_nonzero": 77,
+    "delta_mean": 0.0049
+   },
+   "ramp": {
+    "n": 799,
+    "share": 0.1264,
+    "H_mean": 62.94,
+    "H_median": 65.0,
+    "H_sd": 10.86,
+    "delta_nonzero": 201,
+    "delta_mean": 0.037
+   },
+   "creature_replay": {
+    "n": 177,
+    "share": 0.028,
+    "H_mean": 62.99,
+    "H_median": 65.0,
+    "H_sd": 8.83,
+    "delta_nonzero": 55,
+    "delta_mean": 0.0317
+   },
+   "protection_recovery": {
+    "n": 608,
+    "share": 0.0962,
+    "H_mean": 56.86,
+    "H_median": 55.0,
+    "H_sd": 9.7,
+    "delta_nonzero": 101,
+    "delta_mean": 0.0142
+   },
+   "interaction": {
+    "n": 1219,
+    "share": 0.1928,
+    "H_mean": 57.24,
+    "H_median": 60.0,
+    "H_sd": 9.04,
+    "delta_nonzero": 219,
+    "delta_mean": 0.0181
+   },
+   "landfall": {
+    "n": 123,
+    "share": 0.0195,
+    "H_mean": 65.53,
+    "H_median": 65.0,
+    "H_sd": 9.69,
+    "delta_nonzero": 31,
+    "delta_mean": 0.0429
+   },
+   "other": {
+    "n": 658,
+    "share": 0.1041,
+    "H_mean": 44.72,
+    "H_median": 45.0,
+    "H_sd": 8.68,
+    "delta_nonzero": 49,
+    "delta_mean": 0.0026
+   },
+   "land/fixing": {
+    "n": 507,
+    "share": 0.0802,
+    "H_mean": 56.05,
+    "H_median": 55.0,
+    "H_sd": 12.04,
+    "delta_nonzero": 161,
+    "delta_mean": 0.0776
+   }
+  },
+  "status": {
+   "OK": 6104,
+   "BLIND_ONLY": 217,
+   "HOLD_RULES": 8
+  },
+  "delta": {
+   "nonzero": 1145,
+   "share_nonzero": 0.1811,
+   "mean": 0.0216,
+   "mean_nonzero": 0.1191,
+   "max": 0.75,
+   "p90_nonzero": 0.4613,
+   "gt_0.5": 83,
+   "band_changes_H_to_G": 0
+  },
+  "evidence_counts": {
+   "U:B3": 5337,
+   "U:B4": 3775,
+   "U:B5": 221,
+   "P:B3": 388
+  },
+  "evidence_ok": {
+   "U:B3": 5337,
+   "U:B4": 3775,
+   "U:B5": 213
+  },
+  "contrib_points_sum": {
+   "U": 136.34,
+   "P": 0
+  },
+  "qualifying": {
+   "U": 6104,
+   "none": 217
+  },
+  "top10": [
+   {
+    "name": "Sol Ring",
+    "H": 95.0,
+    "delta": 0.75,
+    "G": 95.75,
+    "role": "ramp"
+   },
+   {
+    "name": "Tatyova, Benthic Druid",
+    "H": 95.0,
+    "delta": 0.75,
+    "G": 95.75,
+    "role": "landfall"
+   },
+   {
+    "name": "Tropical Island",
+    "H": 95.0,
+    "delta": 0.6745,
+    "G": 95.674,
+    "role": "land/fixing"
+   },
+   {
+    "name": "Gaea's Cradle",
+    "H": 95.0,
+    "delta": 0.5789,
+    "G": 95.579,
+    "role": "land/fixing"
+   },
+   {
+    "name": "Survival of the Fittest",
+    "H": 95.0,
+    "delta": 0.0219,
+    "G": 95.022,
+    "role": "advantage"
+   },
+   {
+    "name": "Birds of Paradise",
+    "H": 90.0,
+    "delta": 0.75,
+    "G": 90.75,
+    "role": "ramp"
+   },
+   {
+    "name": "Flooded Strand",
+    "H": 90.0,
+    "delta": 0.75,
+    "G": 90.75,
+    "role": "land/fixing"
+   },
+   {
+    "name": "Rhystic Study",
+    "H": 90.0,
+    "delta": 0.6824,
+    "G": 90.682,
+    "role": "advantage"
+   },
+   {
+    "name": "Savannah",
+    "H": 90.0,
+    "delta": 0.6765,
+    "G": 90.677,
+    "role": "land/fixing"
+   },
+   {
+    "name": "Tundra",
+    "H": 90.0,
+    "delta": 0.6707,
+    "G": 90.671,
+    "role": "land/fixing"
+   }
+  ]
+ },
+ "overlap": {
+  "n": 811,
+  "H_diff_tam_minus_chulane_mean": 0.28,
+  "median": 0.0,
+  "sd": 10.97,
+  "abs_ge15": 172,
+  "abs_ge10": 361,
+  "same_band": 434
+ }
+}

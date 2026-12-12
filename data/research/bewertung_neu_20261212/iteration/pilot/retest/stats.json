@@ -1,0 +1,610 @@
+{
+ "kind": "claude_intra_family_retest",
+ "independent_family_gates": "NOT_EVALUATED_SAME_FAMILY",
+ "production": "BLOCKED",
+ "decks": {
+  "tam": {
+   "n_rated": 120,
+   "n_hold": 0,
+   "mae": 6.25,
+   "mae_ci95_boot": [
+    5.333,
+    7.208
+   ],
+   "bias": -4.083,
+   "bias_ci95_boot": [
+    -5.333,
+    -2.792
+   ],
+   "median_abs": 5.0,
+   "sd_diff": 7.13,
+   "within5_pct": 61.7,
+   "within10_pct": 91.7,
+   "within15_pct": 96.7,
+   "exact_pct": 26.7,
+   "spearman": 0.8126,
+   "pearson": 0.8402,
+   "old_mean": 61.33,
+   "new_mean": 57.25,
+   "band_exact_pct": 59.2,
+   "band_pm1_pct": 98.3,
+   "role_agree_pct": 87.5,
+   "pair_concordance": {
+    "10": {
+     "n": 20,
+     "pct": 70.0
+    },
+    "15": {
+     "n": 20,
+     "pct": 90.0
+    },
+    "5": {
+     "n": 20,
+     "pct": 70.0
+    },
+    "all": {
+     "n": 60,
+     "pct": 76.7
+    },
+    "role:activation_support": {
+     "n": 1,
+     "pct": 100.0
+    },
+    "role:advantage": {
+     "n": 7,
+     "pct": 71.4
+    },
+    "role:finisher": {
+     "n": 1,
+     "pct": 100.0
+    },
+    "role:interaction": {
+     "n": 10,
+     "pct": 80.0
+    },
+    "role:land/fixing": {
+     "n": 12,
+     "pct": 58.3
+    },
+    "role:loyalty_engine": {
+     "n": 1,
+     "pct": 100.0
+    },
+    "role:other": {
+     "n": 6,
+     "pct": 66.7
+    },
+    "role:protection_recovery": {
+     "n": 7,
+     "pct": 100.0
+    },
+    "role:ramp": {
+     "n": 3,
+     "pct": 66.7
+    },
+    "role:walker_value": {
+     "n": 12,
+     "pct": 83.3
+    }
+   },
+   "pair_conc_ci95_boot": [
+    65.0,
+    86.67
+   ],
+   "by_old_band": {
+    "A": {
+     "n": 19,
+     "mae": 10,
+     "bias": -8.42
+    },
+    "B": {
+     "n": 52,
+     "mae": 5.96,
+     "bias": -5.38
+    },
+    "C": {
+     "n": 33,
+     "mae": 5.3,
+     "bias": -1.36
+    },
+    "D": {
+     "n": 10,
+     "mae": 3.5,
+     "bias": 1.5
+    },
+    "F": {
+     "n": 1,
+     "mae": 10,
+     "bias": 10
+    },
+    "S": {
+     "n": 5,
+     "mae": 6,
+     "bias": -6
+    }
+   },
+   "by_old_role": {
+    "activation_support": {
+     "n": 5,
+     "mae": 7,
+     "bias": -1
+    },
+    "advantage": {
+     "n": 14,
+     "mae": 7.86,
+     "bias": -4.29
+    },
+    "finisher": {
+     "n": 6,
+     "mae": 6.67,
+     "bias": -6.67
+    },
+    "interaction": {
+     "n": 15,
+     "mae": 6.33,
+     "bias": -3.67
+    },
+    "land/fixing": {
+     "n": 23,
+     "mae": 3.91,
+     "bias": -0.87
+    },
+    "loyalty_engine": {
+     "n": 6,
+     "mae": 4.17,
+     "bias": -2.5
+    },
+    "other": {
+     "n": 9,
+     "mae": 7.22,
+     "bias": -5
+    },
+    "protection_recovery": {
+     "n": 12,
+     "mae": 5.42,
+     "bias": -5.42
+    },
+    "ramp": {
+     "n": 14,
+     "mae": 7.14,
+     "bias": -5
+    },
+    "walker_value": {
+     "n": 16,
+     "mae": 7.81,
+     "bias": -7.19
+    }
+   },
+   "largest_deviations": [
+    {
+     "name": "Saheeli, the Gifted",
+     "old_H": 75,
+     "new_H": 50,
+     "old_role": "walker_value",
+     "new_role": "walker_value",
+     "old_band": "A"
+    },
+    {
+     "name": "Skullclamp",
+     "old_H": 50,
+     "new_H": 75,
+     "old_role": "advantage",
+     "new_role": "advantage",
+     "old_band": "C"
+    },
+    {
+     "name": "Fog",
+     "old_H": 65,
+     "new_H": 45,
+     "old_role": "protection_recovery",
+     "new_role": "protection_recovery",
+     "old_band": "B"
+    },
+    {
+     "name": "Parallel Lives",
+     "old_H": 65,
+     "new_H": 45,
+     "old_role": "advantage",
+     "new_role": "other",
+     "old_band": "B"
+    },
+    {
+     "name": "Lich's Relic",
+     "old_H": 75,
+     "new_H": 60,
+     "old_role": "interaction",
+     "new_role": "interaction",
+     "old_band": "A"
+    },
+    {
+     "name": "Authority of the Consuls",
+     "old_H": 75,
+     "new_H": 60,
+     "old_role": "protection_recovery",
+     "new_role": "protection_recovery",
+     "old_band": "A"
+    },
+    {
+     "name": "Oko, Thief of Crowns",
+     "old_H": 85,
+     "new_H": 70,
+     "old_role": "walker_value",
+     "new_role": "walker_value",
+     "old_band": "A"
+    },
+    {
+     "name": "Hexdrinker",
+     "old_H": 60,
+     "new_H": 45,
+     "old_role": "other",
+     "new_role": "other",
+     "old_band": "B"
+    },
+    {
+     "name": "Reki, the History of Kamigawa",
+     "old_H": 75,
+     "new_H": 60,
+     "old_role": "advantage",
+     "new_role": "advantage",
+     "old_band": "A"
+    },
+    {
+     "name": "A Realm Reborn",
+     "old_H": 65,
+     "new_H": 50,
+     "old_role": "ramp",
+     "new_role": "ramp",
+     "old_band": "B"
+    },
+    {
+     "name": "Collective Voyage",
+     "old_H": 40,
+     "new_H": 50,
+     "old_role": "ramp",
+     "new_role": "ramp",
+     "old_band": "D"
+    },
+    {
+     "name": "Stenn, Paranoid Partisan",
+     "old_H": 70,
+     "new_H": 60,
+     "old_role": "activation_support",
+     "new_role": "ramp",
+     "old_band": "B"
+    },
+    {
+     "name": "Protege's Awakening",
+     "old_H": 60,
+     "new_H": 50,
+     "old_role": "walker_value",
+     "new_role": "walker_value",
+     "old_band": "B"
+    },
+    {
+     "name": "Displacer Kitten",
+     "old_H": 75,
+     "new_H": 65,
+     "old_role": "activation_support",
+     "new_role": "loyalty_engine",
+     "old_band": "A"
+    },
+    {
+     "name": "Extinction Event",
+     "old_H": 70,
+     "new_H": 60,
+     "old_role": "interaction",
+     "new_role": "interaction",
+     "old_band": "B"
+    }
+   ],
+   "diff_histogram": {
+    "-25": 1,
+    "-20": 2,
+    "-15": 6,
+    "-10": 31,
+    "-5": 31,
+    "0": 32,
+    "5": 11,
+    "10": 5,
+    "25": 1
+   }
+  },
+  "chulane": {
+   "n_rated": 120,
+   "n_hold": 0,
+   "mae": 5.875,
+   "mae_ci95_boot": [
+    5.042,
+    6.792
+   ],
+   "bias": -3.375,
+   "bias_ci95_boot": [
+    -4.625,
+    -2.083
+   ],
+   "median_abs": 5.0,
+   "sd_diff": 6.956,
+   "within5_pct": 66.7,
+   "within10_pct": 90.8,
+   "within15_pct": 98.3,
+   "exact_pct": 27.5,
+   "spearman": 0.885,
+   "pearson": 0.9096,
+   "old_mean": 56.21,
+   "new_mean": 52.83,
+   "band_exact_pct": 63.3,
+   "band_pm1_pct": 99.2,
+   "role_agree_pct": 85.0,
+   "pair_concordance": {
+    "10": {
+     "n": 20,
+     "pct": 95.0
+    },
+    "15": {
+     "n": 20,
+     "pct": 90.0
+    },
+    "5": {
+     "n": 20,
+     "pct": 65.0
+    },
+    "all": {
+     "n": 60,
+     "pct": 83.3
+    },
+    "role:advantage": {
+     "n": 15,
+     "pct": 86.7
+    },
+    "role:creature_replay": {
+     "n": 1,
+     "pct": 100.0
+    },
+    "role:finisher": {
+     "n": 5,
+     "pct": 100.0
+    },
+    "role:interaction": {
+     "n": 14,
+     "pct": 71.4
+    },
+    "role:land/fixing": {
+     "n": 3,
+     "pct": 66.7
+    },
+    "role:landfall": {
+     "n": 1,
+     "pct": 100.0
+    },
+    "role:other": {
+     "n": 7,
+     "pct": 85.7
+    },
+    "role:protection_recovery": {
+     "n": 3,
+     "pct": 100.0
+    },
+    "role:ramp": {
+     "n": 11,
+     "pct": 81.8
+    }
+   },
+   "pair_conc_ci95_boot": [
+    73.33,
+    91.67
+   ],
+   "by_old_band": {
+    "A": {
+     "n": 12,
+     "mae": 7.5,
+     "bias": -7.5
+    },
+    "B": {
+     "n": 42,
+     "mae": 7.38,
+     "bias": -7.14
+    },
+    "C": {
+     "n": 41,
+     "mae": 3.41,
+     "bias": -1.22
+    },
+    "D": {
+     "n": 16,
+     "mae": 4.38,
+     "bias": 1.25
+    },
+    "F": {
+     "n": 5,
+     "mae": 11,
+     "bias": 11
+    },
+    "S": {
+     "n": 4,
+     "mae": 10,
+     "bias": -10
+    }
+   },
+   "by_old_role": {
+    "advantage": {
+     "n": 25,
+     "mae": 6,
+     "bias": -3.2
+    },
+    "creature_replay": {
+     "n": 7,
+     "mae": 9.29,
+     "bias": -7.86
+    },
+    "finisher": {
+     "n": 12,
+     "mae": 5,
+     "bias": -5
+    },
+    "interaction": {
+     "n": 19,
+     "mae": 4.47,
+     "bias": -2.37
+    },
+    "land/fixing": {
+     "n": 13,
+     "mae": 5.77,
+     "bias": -1.15
+    },
+    "landfall": {
+     "n": 5,
+     "mae": 7,
+     "bias": -7
+    },
+    "other": {
+     "n": 11,
+     "mae": 5.91,
+     "bias": -2.27
+    },
+    "protection_recovery": {
+     "n": 12,
+     "mae": 3.75,
+     "bias": -2.92
+    },
+    "ramp": {
+     "n": 16,
+     "mae": 7.81,
+     "bias": -3.44
+    }
+   },
+   "largest_deviations": [
+    {
+     "name": "Overlaid Terrain",
+     "old_H": 20,
+     "new_H": 45,
+     "old_role": "ramp",
+     "new_role": "ramp",
+     "old_band": "F"
+    },
+    {
+     "name": "Tatyova, Benthic Druid",
+     "old_H": 95,
+     "new_H": 75,
+     "old_role": "landfall",
+     "new_role": "landfall",
+     "old_band": "S"
+    },
+    {
+     "name": "Terramorphic Expanse",
+     "old_H": 65,
+     "new_H": 50,
+     "old_role": "land/fixing",
+     "new_role": "land/fixing",
+     "old_band": "B"
+    },
+    {
+     "name": "Llanowar Scout",
+     "old_H": 80,
+     "new_H": 65,
+     "old_role": "ramp",
+     "new_role": "ramp",
+     "old_band": "A"
+    },
+    {
+     "name": "Tomb of Horrors Adventurer",
+     "old_H": 65,
+     "new_H": 50,
+     "old_role": "advantage",
+     "new_role": "advantage",
+     "old_band": "B"
+    },
+    {
+     "name": "Furious Forebear",
+     "old_H": 65,
+     "new_H": 50,
+     "old_role": "creature_replay",
+     "new_role": "creature_replay",
+     "old_band": "B"
+    },
+    {
+     "name": "Sygg's Command",
+     "old_H": 60,
+     "new_H": 45,
+     "old_role": "other",
+     "new_role": "other",
+     "old_band": "B"
+    },
+    {
+     "name": "Serah Farron // Crystallized Serah",
+     "old_H": 65,
+     "new_H": 50,
+     "old_role": "ramp",
+     "new_role": "ramp",
+     "old_band": "B"
+    },
+    {
+     "name": "Mistbreath Elder",
+     "old_H": 75,
+     "new_H": 60,
+     "old_role": "creature_replay",
+     "new_role": "creature_replay",
+     "old_band": "A"
+    },
+    {
+     "name": "Eternal Scourge",
+     "old_H": 65,
+     "new_H": 50,
+     "old_role": "creature_replay",
+     "new_role": "creature_replay",
+     "old_band": "B"
+    },
+    {
+     "name": "Bifurcate",
+     "old_H": 20,
+     "new_H": 35,
+     "old_role": "advantage",
+     "new_role": "other",
+     "old_band": "F"
+    },
+    {
+     "name": "Blur",
+     "old_H": 70,
+     "new_H": 60,
+     "old_role": "creature_replay",
+     "new_role": "creature_replay",
+     "old_band": "B"
+    },
+    {
+     "name": "Dictate of Karametra",
+     "old_H": 65,
+     "new_H": 55,
+     "old_role": "ramp",
+     "new_role": "ramp",
+     "old_band": "B"
+    },
+    {
+     "name": "Wastes",
+     "old_H": 35,
+     "new_H": 45,
+     "old_role": "land/fixing",
+     "new_role": "land/fixing",
+     "old_band": "D"
+    },
+    {
+     "name": "Lonis, Cryptozoologist",
+     "old_H": 80,
+     "new_H": 70,
+     "old_role": "advantage",
+     "new_role": "advantage",
+     "old_band": "A"
+    }
+   ],
+   "diff_histogram": {
+    "-20": 1,
+    "-15": 8,
+    "-10": 23,
+    "-5": 37,
+    "0": 33,
+    "5": 10,
+    "10": 6,
+    "15": 1,
+    "25": 1
+   }
+  }
+ }
+}

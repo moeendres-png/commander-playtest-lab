@@ -1,0 +1,20 @@
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-041", "winner": "A", "confidence": "medium", "reason": "Permanent-Regrowth, Descend kopiert, schlägt Angriffsverhandlungs-Körper."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-042", "winner": "B", "confidence": "medium", "reason": "Replicate-Kreatur schlägt teuren Lebens-Tausch."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-043", "winner": "B", "confidence": "low", "reason": "Forest-Animation-Körper schlägt Bird-Tribal-Enchantment."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-044", "winner": "A", "confidence": "medium", "reason": "Zwei Länder ins Spiel schlägt Counter-Mana-Kreatur."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-045", "winner": "B", "confidence": "medium", "reason": "Torpor Orb schaltet eigene ETBs ab, Bounce-Kreatur ist spielbarer."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-046", "winner": "B", "confidence": "medium", "reason": "Discover aus Friedhof schlägt Artefakt-Draw-Drache."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-047", "winner": "B", "confidence": "high", "reason": "Cultivate Ramp schlägt Sieben-Mana-Untap-Kreatur."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-048", "winner": "A", "confidence": "medium", "reason": "ETB-Draw-Kreatur schlägt Thopter bei teuren Spells."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-049", "winner": "A", "confidence": "medium", "reason": "ETB-Draw-Blocker schlägt Wachstums-Kreatur."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-050", "winner": "B", "confidence": "medium", "reason": "Persist-Körper mit Lifegain schlägt Aura."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-051", "winner": "A", "confidence": "medium", "reason": "Exile je Gegner bei ETB schlägt Squad-Removal."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-052", "winner": "B", "confidence": "medium", "reason": "Land-Bounce-Loot wiederholt Landfall, schlägt Token gegen Mana."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-053", "winner": "A", "confidence": "medium", "reason": "Friend/Foe Token/Bounce schlägt Creature-Sperre, die eigenes Board trifft."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-054", "winner": "B", "confidence": "medium", "reason": "Polyraptor-Kopien schlagen schwarze Monument-Reduktion."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-055", "winner": "A", "confidence": "high", "reason": "Enrage-Ramp-Kreatur schlägt Drei-Mana-Locket."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-056", "winner": "B", "confidence": "medium", "reason": "Ein-Mana Hexproof für alles schlägt Einzel-Rettung."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-057", "winner": "B", "confidence": "medium", "reason": "Fünf-Drei Ward plus GG je Main Phase schlägt Power-Dork."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-058", "winner": "A", "confidence": "medium", "reason": "Ward-Körper schlägt Knight-Lord ohne Tribal."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-059", "winner": "B", "confidence": "low", "reason": "Typ-Änderung ist weniger leer als Fünf-Mana Counter-Pump."}
+{"packet_id": "chulane-pairs-03", "pair_id": "chulane-pair-060", "winner": "B", "confidence": "medium", "reason": "Drei Basics Ramp schlägt symmetrischen Todes-Ramp."}
