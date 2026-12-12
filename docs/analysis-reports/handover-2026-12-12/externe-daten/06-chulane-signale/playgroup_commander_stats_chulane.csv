@@ -1,0 +1,2 @@
+commander_id,commander_name,playgroup_url,cached_elo,global_rank,average_commander_damage_per_game,average_damage_per_game,average_kills_per_game,average_poison_counters_per_game,average_turn_length_seconds,average_wins_by_turn,decks_count,games_count,games_lost,games_won,total_seconds_played,win_rate,source_file
+2143,"Chulane, Teller of Tales",https://playgroup.gg/commanders/2143-chulane-teller-of-tales,1665,150,6,370145,0.55,5,115.39,8,748,2110,1317,782,1903738,37,2143.json

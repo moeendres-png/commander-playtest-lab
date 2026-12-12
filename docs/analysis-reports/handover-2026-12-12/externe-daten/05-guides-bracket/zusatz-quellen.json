@@ -1,0 +1,2112 @@
+{
+ "dataset": "tam-zusatz-quellen-2026-12-11",
+ "collected_on": "2026-12-11",
+ "rules": "Nur oeffentliche Quellen, kein Moxfield, keine bezahlten Dienste, kein Rate-Limit-Bypass (429 = harter Stopp; TurnZero und EDHREC in diesem Lauf nicht erneut versucht). Bracket nur quellenberichtet, Kohorten/Nenner getrennt, nichts gepoolt, unbekannt != 0. Keine Repo-Schreibzugriffe, keine Kommentare.",
+ "already_captured_not_repeated": [
+  "Draftsim B3",
+  "FoilTilt B4",
+  "Nerd Leagues B2/B3/B4",
+  "GameTyrant",
+  "DeckCortex",
+  "Shielded Lotus",
+  "Archidekt Possibility Engine",
+  "EDHREC Optimized 12 Listen",
+  "Playgroup Top 5",
+  "TopDeck 5 Turnierdecks",
+  "17 Ablehnungen in kuratiert.json"
+ ],
+ "captured_decks": [
+  {
+   "id": "proxyscriptorium-b3",
+   "source": "Proxy Scriptorium",
+   "source_url": "https://proxyscriptorium.com/blogs/deck-guides/how-to-play-tam-the-possibility-in-commander",
+   "author": null,
+   "author_note": "Kein Autor auf der Seite genannt; Attribution an die Quelle (wie Nerd Leagues).",
+   "published_on": "2026-10-12",
+   "published_raw": "2026-10-12T20:51:48-07:00",
+   "updated_on": "2026-10-12",
+   "source_reported_bracket": 3,
+   "bracket_evidence": "'Bracket 3 - Planeswalker Tribal - 100 cards'; 'Our list runs 1 Game Changer (Narset, Parter of Veils), within the Bracket 3 limit of three.'",
+   "game_changers_reported": 1,
+   "commander": "Tam, the Possibility",
+   "cards": [
+    {
+     "name": "Tam, the Possibility",
+     "quantity": 1
+    },
+    {
+     "name": "Birds of Paradise",
+     "quantity": 1
+    },
+    {
+     "name": "Bloom Tender",
+     "quantity": 1
+    },
+    {
+     "name": "Onakke Oathkeeper",
+     "quantity": 1
+    },
+    {
+     "name": "Evolution Sage",
+     "quantity": 1
+    },
+    {
+     "name": "Faeburrow Elder",
+     "quantity": 1
+    },
+    {
+     "name": "Flux Channeler",
+     "quantity": 1
+    },
+    {
+     "name": "Lae'zel, Vlaakith's Champion",
+     "quantity": 1
+    },
+    {
+     "name": "Sanctum Lurker",
+     "quantity": 1
+    },
+    {
+     "name": "Atraxa, Praetors' Voice",
+     "quantity": 1
+    },
+    {
+     "name": "Carth the Lion",
+     "quantity": 1
+    },
+    {
+     "name": "Spark Double",
+     "quantity": 1
+    },
+    {
+     "name": "Tekuthal, Inquiry Dominus",
+     "quantity": 1
+    },
+    {
+     "name": "Deepglow Skate",
+     "quantity": 1
+    },
+    {
+     "name": "Vorinclex, Monstrous Raider",
+     "quantity": 1
+    },
+    {
+     "name": "Chandra, Chill of Compliance",
+     "quantity": 1
+    },
+    {
+     "name": "Kasmina, Enigma Sage",
+     "quantity": 1
+    },
+    {
+     "name": "Narset, Parter of Veils",
+     "quantity": 1
+    },
+    {
+     "name": "Oko, Thief of Crowns",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi, Time Raveler",
+     "quantity": 1
+    },
+    {
+     "name": "Wrenn and Realmbreaker",
+     "quantity": 1
+    },
+    {
+     "name": "Chandra, Torch of Defiance",
+     "quantity": 1
+    },
+    {
+     "name": "Commodore Guff",
+     "quantity": 1
+    },
+    {
+     "name": "Tamiyo, Field Researcher",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi, Master of Time",
+     "quantity": 1
+    },
+    {
+     "name": "The Theorist, Jace Beleren",
+     "quantity": 1
+    },
+    {
+     "name": "Chandra, Legacy of Fire",
+     "quantity": 1
+    },
+    {
+     "name": "Jace, Multiverse Architect",
+     "quantity": 1
+    },
+    {
+     "name": "Nicol Bolas, Dragon-God",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi, Hero of Dominaria",
+     "quantity": 1
+    },
+    {
+     "name": "Vronos, Masked Inquisitor",
+     "quantity": 1
+    },
+    {
+     "name": "Ajani Unrelenting",
+     "quantity": 1
+    },
+    {
+     "name": "Elspeth, Sun's Champion",
+     "quantity": 1
+    },
+    {
+     "name": "Liliana, Dreadhorde General",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi, Temporal Archmage",
+     "quantity": 1
+    },
+    {
+     "name": "Vraska, Betrayal's Sting",
+     "quantity": 1
+    },
+    {
+     "name": "Ugin, the Spirit Dragon",
+     "quantity": 1
+    },
+    {
+     "name": "Loyal Tutor",
+     "quantity": 1
+    },
+    {
+     "name": "Swords to Plowshares",
+     "quantity": 1
+    },
+    {
+     "name": "Counterspell",
+     "quantity": 1
+    },
+    {
+     "name": "Ripples of Potential",
+     "quantity": 1
+    },
+    {
+     "name": "Jace's Machinations",
+     "quantity": 1
+    },
+    {
+     "name": "Mutational Advantage",
+     "quantity": 1
+    },
+    {
+     "name": "Farseek",
+     "quantity": 1
+    },
+    {
+     "name": "Nature's Lore",
+     "quantity": 1
+    },
+    {
+     "name": "Three Visits",
+     "quantity": 1
+    },
+    {
+     "name": "Entrust the Spark",
+     "quantity": 1
+    },
+    {
+     "name": "Overwrite the Multiverse",
+     "quantity": 1
+    },
+    {
+     "name": "Blasphemous Act",
+     "quantity": 1
+    },
+    {
+     "name": "Sol Ring",
+     "quantity": 1
+    },
+    {
+     "name": "Arcane Signet",
+     "quantity": 1
+    },
+    {
+     "name": "Fellwar Stone",
+     "quantity": 1
+    },
+    {
+     "name": "Chromatic Lantern",
+     "quantity": 1
+    },
+    {
+     "name": "Ichormoon Gauntlet",
+     "quantity": 1
+    },
+    {
+     "name": "The Chain Veil",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Nissa",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Ajani",
+     "quantity": 1
+    },
+    {
+     "name": "Way of the Pyromancer",
+     "quantity": 1
+    },
+    {
+     "name": "Brokers Ascendancy",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Gideon",
+     "quantity": 1
+    },
+    {
+     "name": "Way of the Paradox",
+     "quantity": 1
+    },
+    {
+     "name": "All Will Be One",
+     "quantity": 1
+    },
+    {
+     "name": "Doubling Season",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Teferi",
+     "quantity": 1
+    },
+    {
+     "name": "Arid Mesa",
+     "quantity": 1
+    },
+    {
+     "name": "Blood Crypt",
+     "quantity": 1
+    },
+    {
+     "name": "Bloodstained Mire",
+     "quantity": 1
+    },
+    {
+     "name": "Breeding Pool",
+     "quantity": 1
+    },
+    {
+     "name": "City of Brass",
+     "quantity": 1
+    },
+    {
+     "name": "Command Tower",
+     "quantity": 1
+    },
+    {
+     "name": "Exotic Orchard",
+     "quantity": 1
+    },
+    {
+     "name": "Flooded Strand",
+     "quantity": 1
+    },
+    {
+     "name": "Godless Shrine",
+     "quantity": 1
+    },
+    {
+     "name": "Hallowed Fountain",
+     "quantity": 1
+    },
+    {
+     "name": "Indatha Triome",
+     "quantity": 1
+    },
+    {
+     "name": "Interplanar Beacon",
+     "quantity": 1
+    },
+    {
+     "name": "Karn's Bastion",
+     "quantity": 1
+    },
+    {
+     "name": "Ketria Triome",
+     "quantity": 1
+    },
+    {
+     "name": "Mana Confluence",
+     "quantity": 1
+    },
+    {
+     "name": "Marsh Flats",
+     "quantity": 1
+    },
+    {
+     "name": "Misty Rainforest",
+     "quantity": 1
+    },
+    {
+     "name": "Overgrown Tomb",
+     "quantity": 1
+    },
+    {
+     "name": "Plaza of Heroes",
+     "quantity": 1
+    },
+    {
+     "name": "Polluted Delta",
+     "quantity": 1
+    },
+    {
+     "name": "Raffine's Tower",
+     "quantity": 1
+    },
+    {
+     "name": "Raugrin Triome",
+     "quantity": 1
+    },
+    {
+     "name": "Reflecting Pool",
+     "quantity": 1
+    },
+    {
+     "name": "Sacred Foundry",
+     "quantity": 1
+    },
+    {
+     "name": "Savai Triome",
+     "quantity": 1
+    },
+    {
+     "name": "Scalding Tarn",
+     "quantity": 1
+    },
+    {
+     "name": "Spara's Headquarters",
+     "quantity": 1
+    },
+    {
+     "name": "Steam Vents",
+     "quantity": 1
+    },
+    {
+     "name": "Stomping Ground",
+     "quantity": 1
+    },
+    {
+     "name": "Temple Garden",
+     "quantity": 1
+    },
+    {
+     "name": "The World Tree",
+     "quantity": 1
+    },
+    {
+     "name": "Verdant Catacombs",
+     "quantity": 1
+    },
+    {
+     "name": "Watery Grave",
+     "quantity": 1
+    },
+    {
+     "name": "Windswept Heath",
+     "quantity": 1
+    },
+    {
+     "name": "Wooded Foothills",
+     "quantity": 1
+    },
+    {
+     "name": "Zagoth Triome",
+     "quantity": 1
+    }
+   ],
+   "total_count": 100,
+   "category_counts_reported": {
+    "commander": 1,
+    "creatures": 14,
+    "planeswalkers": 22,
+    "instants": 6,
+    "sorceries": 6,
+    "artifacts": 6,
+    "enchantments": 9,
+    "lands": 36
+   },
+   "chandra_tod": true,
+   "primer_or_match_evidence": "Deck guide/primer (commander, how it wins, roles, combos, how to play, bracket/Rule 0, full decklist). Keine Match-Daten. Proxy-Deck-Angebot auf der Seite ($45) - Liste ist die Guide-Liste.",
+   "complete": true,
+   "fingerprint": "1e7b43f0dbea7826",
+   "validation": {
+    "valid_100": true,
+    "tam_qty": 1,
+    "unique_names": 100,
+    "singleton_violations": [],
+    "banned_cards": [],
+    "unknown_names": [],
+    "all_commander_legal": true,
+    "reference": "Scryfall-Facts/Banned-Liste aus der Validierung vom 2026-12-11 (/tmp/scryfall_facts.json, banned:commander 83 Karten) + 1 Einzelabfrage /cards/named fuer Raffine's Tower (legal, Land - Plains Island Swamp), da nicht im Vorbestand.",
+    "cards_validated": [
+     {
+      "qty": 1,
+      "name_raw": "Tam, the Possibility",
+      "canonical": "Tam, the Possibility",
+      "name_status": "exact",
+      "oracle_id": "c92c7744-0c92-4a36-9ada-4ffca812009e",
+      "color_identity": [
+       "B",
+       "G",
+       "R",
+       "U",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Creature — Gorgon Wizard"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Birds of Paradise",
+      "canonical": "Birds of Paradise",
+      "name_status": "exact",
+      "oracle_id": "d3a0b660-358c-41bd-9cd2-41fbf3491b1a",
+      "color_identity": [
+       "G"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Creature — Bird"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Bloom Tender",
+      "canonical": "Bloom Tender",
+      "name_status": "exact",
+      "oracle_id": "0c23fefe-9891-4dd8-9bb1-eebdb3274e31",
+      "color_identity": [
+       "G"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Creature — Elf Druid"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Onakke Oathkeeper",
+      "canonical": "Onakke Oathkeeper",
+      "name_status": "exact",
+      "oracle_id": "080df9eb-c26b-494a-96b4-d7e47e501866",
+      "color_identity": [
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Creature — Ogre Spirit"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Evolution Sage",
+      "canonical": "Evolution Sage",
+      "name_status": "exact",
+      "oracle_id": "b45fdeab-00cc-4422-af9f-66f30a880a7c",
+      "color_identity": [
+       "G"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Creature — Elf Druid"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Faeburrow Elder",
+      "canonical": "Faeburrow Elder",
+      "name_status": "exact",
+      "oracle_id": "70a6f08e-854d-4e2f-9d8c-c45ec3231157",
+      "color_identity": [
+       "G",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Creature — Treefolk Druid"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Flux Channeler",
+      "canonical": "Flux Channeler",
+      "name_status": "exact",
+      "oracle_id": "83874e60-291b-47a7-ba9f-69437fa7e3c7",
+      "color_identity": [
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Creature — Human Wizard"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Lae'zel, Vlaakith's Champion",
+      "canonical": "Lae'zel, Vlaakith's Champion",
+      "name_status": "exact",
+      "oracle_id": "c066f921-e349-45d1-8ec3-0955d10bbf19",
+      "color_identity": [
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Creature — Gith Warrior"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Sanctum Lurker",
+      "canonical": "Sanctum Lurker",
+      "name_status": "exact",
+      "oracle_id": "3ebd64d2-c178-45a2-a51f-9869754baa0f",
+      "color_identity": [
+       "B"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Creature — Horror"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Atraxa, Praetors' Voice",
+      "canonical": "Atraxa, Praetors' Voice",
+      "name_status": "exact",
+      "oracle_id": "7e6b9b59-cd68-4e3c-827b-38833c92d6eb",
+      "color_identity": [
+       "B",
+       "G",
+       "U",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Creature — Phyrexian Angel Horror"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Carth the Lion",
+      "canonical": "Carth the Lion",
+      "name_status": "exact",
+      "oracle_id": "e0709843-0a91-4a21-9512-d7481707f3c9",
+      "color_identity": [
+       "B",
+       "G"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Creature — Human Warrior"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Spark Double",
+      "canonical": "Spark Double",
+      "name_status": "exact",
+      "oracle_id": "8dcb35e5-ae44-455f-86e3-4a77d496ff34",
+      "color_identity": [
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Creature — Illusion"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Tekuthal, Inquiry Dominus",
+      "canonical": "Tekuthal, Inquiry Dominus",
+      "name_status": "exact",
+      "oracle_id": "4716ab91-30e6-4c63-8389-a9db8f9414d8",
+      "color_identity": [
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Creature — Phyrexian Horror"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Deepglow Skate",
+      "canonical": "Deepglow Skate",
+      "name_status": "exact",
+      "oracle_id": "debce64a-18bd-42f5-9e85-158c2242e9e9",
+      "color_identity": [
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Creature — Fish"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Vorinclex, Monstrous Raider",
+      "canonical": "Vorinclex, Monstrous Raider",
+      "name_status": "exact",
+      "oracle_id": "5a3fdf5a-bff8-4896-b288-3f43f9a72d9b",
+      "color_identity": [
+       "G"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Creature — Phyrexian Praetor"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Chandra, Chill of Compliance",
+      "canonical": "Chandra, Chill of Compliance",
+      "name_status": "exact",
+      "oracle_id": "c3dfa1e2-6785-49a0-a194-fb842a8eb63c",
+      "color_identity": [
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Chandra"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Kasmina, Enigma Sage",
+      "canonical": "Kasmina, Enigma Sage",
+      "name_status": "exact",
+      "oracle_id": "06425cb9-d157-4155-a727-78656df12458",
+      "color_identity": [
+       "G",
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Kasmina"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Narset, Parter of Veils",
+      "canonical": "Narset, Parter of Veils",
+      "name_status": "exact",
+      "oracle_id": "ab26fbe2-e808-48b9-8d0d-3fbb6c3d554f",
+      "color_identity": [
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Narset"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Oko, Thief of Crowns",
+      "canonical": "Oko, Thief of Crowns",
+      "name_status": "exact",
+      "oracle_id": "60c60923-ff1b-43f7-8768-731499fcffc9",
+      "color_identity": [
+       "G",
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Oko"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Teferi, Time Raveler",
+      "canonical": "Teferi, Time Raveler",
+      "name_status": "exact",
+      "oracle_id": "ae7604bb-4818-45a3-960c-cf3d83f15964",
+      "color_identity": [
+       "U",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Teferi"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Wrenn and Realmbreaker",
+      "canonical": "Wrenn and Realmbreaker",
+      "name_status": "exact",
+      "oracle_id": "4566fb92-448e-4b3f-9045-9d74323c35d1",
+      "color_identity": [
+       "G"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Wrenn"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Chandra, Torch of Defiance",
+      "canonical": "Chandra, Torch of Defiance",
+      "name_status": "exact",
+      "oracle_id": "12cc800c-c7be-4811-8207-fd01a99cc892",
+      "color_identity": [
+       "R"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Chandra"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Commodore Guff",
+      "canonical": "Commodore Guff",
+      "name_status": "exact",
+      "oracle_id": "7e5a7a1d-dcfb-4ab8-b773-f521cb4d3fa6",
+      "color_identity": [
+       "R",
+       "U",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Guff"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Tamiyo, Field Researcher",
+      "canonical": "Tamiyo, Field Researcher",
+      "name_status": "exact",
+      "oracle_id": "9cf99129-f51a-4418-a8cc-8ca2992b17fa",
+      "color_identity": [
+       "G",
+       "U",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Tamiyo"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Teferi, Master of Time",
+      "canonical": "Teferi, Master of Time",
+      "name_status": "exact",
+      "oracle_id": "e802fb53-7cf5-46bc-8a0b-f99cf5c20f74",
+      "color_identity": [
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Teferi"
+     },
+     {
+      "qty": 1,
+      "name_raw": "The Theorist, Jace Beleren",
+      "canonical": "The Theorist, Jace Beleren",
+      "name_status": "exact",
+      "oracle_id": "89a6e876-0b00-4671-9652-766fd7ef9bf2",
+      "color_identity": [
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Jace"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Chandra, Legacy of Fire",
+      "canonical": "Chandra, Legacy of Fire",
+      "name_status": "exact",
+      "oracle_id": "8dfa789d-ae1c-4f18-a55c-f49a363a5e33",
+      "color_identity": [
+       "R"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Chandra"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Jace, Multiverse Architect",
+      "canonical": "Jace, Multiverse Architect",
+      "name_status": "exact",
+      "oracle_id": "3321c134-bf5b-4f63-8035-fca0bbdfa86b",
+      "color_identity": [
+       "B",
+       "R",
+       "U",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Jace"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Nicol Bolas, Dragon-God",
+      "canonical": "Nicol Bolas, Dragon-God",
+      "name_status": "exact",
+      "oracle_id": "581eedc4-efe4-4ae4-baf2-88071e7e6f6d",
+      "color_identity": [
+       "B",
+       "R",
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Bolas"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Teferi, Hero of Dominaria",
+      "canonical": "Teferi, Hero of Dominaria",
+      "name_status": "exact",
+      "oracle_id": "f2f165b6-ef0a-42ad-9352-ba68be8248b0",
+      "color_identity": [
+       "U",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Teferi"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Vronos, Masked Inquisitor",
+      "canonical": "Vronos, Masked Inquisitor",
+      "name_status": "exact",
+      "oracle_id": "86851bdb-9b2f-4407-97a1-a6a9f2e0ef66",
+      "color_identity": [
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Vronos"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Ajani Unrelenting",
+      "canonical": "Ajani Unrelenting",
+      "name_status": "exact",
+      "oracle_id": "71620e92-45a4-49cb-94d5-348013ecf886",
+      "color_identity": [
+       "R"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Ajani"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Elspeth, Sun's Champion",
+      "canonical": "Elspeth, Sun's Champion",
+      "name_status": "exact",
+      "oracle_id": "05e6b243-48a6-4a42-bc5f-413441de9c33",
+      "color_identity": [
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Elspeth"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Liliana, Dreadhorde General",
+      "canonical": "Liliana, Dreadhorde General",
+      "name_status": "exact",
+      "oracle_id": "5e958212-6a5b-4288-8d31-f1572619d7dc",
+      "color_identity": [
+       "B"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Liliana"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Teferi, Temporal Archmage",
+      "canonical": "Teferi, Temporal Archmage",
+      "name_status": "exact",
+      "oracle_id": "07d0b06b-80cb-4518-92c9-84ea87a7e08a",
+      "color_identity": [
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Teferi"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Vraska, Betrayal's Sting",
+      "canonical": "Vraska, Betrayal's Sting",
+      "name_status": "exact",
+      "oracle_id": "05d09c55-f551-4cb4-a8d2-4811dccc848d",
+      "color_identity": [
+       "B"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Vraska"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Ugin, the Spirit Dragon",
+      "canonical": "Ugin, the Spirit Dragon",
+      "name_status": "exact",
+      "oracle_id": "eecb3047-a563-441a-9175-200421981ac3",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Planeswalker — Ugin"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Loyal Tutor",
+      "canonical": "Loyal Tutor",
+      "name_status": "exact",
+      "oracle_id": "7e52f151-d1f6-4fcb-9b21-1baecae27da6",
+      "color_identity": [
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Instant"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Swords to Plowshares",
+      "canonical": "Swords to Plowshares",
+      "name_status": "exact",
+      "oracle_id": "b1544f21-7e98-461b-aed5-e748b0168c52",
+      "color_identity": [
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Instant"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Counterspell",
+      "canonical": "Counterspell",
+      "name_status": "exact",
+      "oracle_id": "cc187110-1148-4090-bbb8-e205694a39f5",
+      "color_identity": [
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Instant"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Ripples of Potential",
+      "canonical": "Ripples of Potential",
+      "name_status": "exact",
+      "oracle_id": "45bcebd0-5e93-4433-b92f-b4c161d04bd6",
+      "color_identity": [
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Instant"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Jace's Machinations",
+      "canonical": "Jace's Machinations",
+      "name_status": "exact",
+      "oracle_id": "89bd056d-8f5b-4d0e-b80a-58a984e21100",
+      "color_identity": [
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Instant"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Mutational Advantage",
+      "canonical": "Mutational Advantage",
+      "name_status": "exact",
+      "oracle_id": "2daa5b89-e772-4a2b-ad52-bbbf148c7b2f",
+      "color_identity": [
+       "G",
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Instant"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Farseek",
+      "canonical": "Farseek",
+      "name_status": "exact",
+      "oracle_id": "495e52e6-4c2b-4574-9474-eadbdcc8b4ac",
+      "color_identity": [
+       "G"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Sorcery"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Nature's Lore",
+      "canonical": "Nature's Lore",
+      "name_status": "exact",
+      "oracle_id": "78826359-fe63-44ad-adc4-a17ffcd710e4",
+      "color_identity": [
+       "G"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Sorcery"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Three Visits",
+      "canonical": "Three Visits",
+      "name_status": "exact",
+      "oracle_id": "1b882a0e-0ede-4d1a-bd1a-9b7cffbcde8e",
+      "color_identity": [
+       "G"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Sorcery"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Entrust the Spark",
+      "canonical": "Entrust the Spark",
+      "name_status": "exact",
+      "oracle_id": "b796ecc8-a2e8-4ab9-8736-6825b650434d",
+      "color_identity": [
+       "G",
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Sorcery"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Overwrite the Multiverse",
+      "canonical": "Overwrite the Multiverse",
+      "name_status": "exact",
+      "oracle_id": "d0372cde-bf30-4a1b-93bb-9ff4ac1c116d",
+      "color_identity": [
+       "B"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Sorcery"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Blasphemous Act",
+      "canonical": "Blasphemous Act",
+      "name_status": "exact",
+      "oracle_id": "7a2484a9-04fd-41a0-8224-610c1c07ed10",
+      "color_identity": [
+       "R"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Sorcery"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Sol Ring",
+      "canonical": "Sol Ring",
+      "name_status": "exact",
+      "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Artifact"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Arcane Signet",
+      "canonical": "Arcane Signet",
+      "name_status": "exact",
+      "oracle_id": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Artifact"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Fellwar Stone",
+      "canonical": "Fellwar Stone",
+      "name_status": "exact",
+      "oracle_id": "95560508-7ac9-4be9-8a3f-3c7d5b52807b",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Artifact"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Chromatic Lantern",
+      "canonical": "Chromatic Lantern",
+      "name_status": "exact",
+      "oracle_id": "539f5396-d99a-417d-a84c-dff7930b5900",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Artifact"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Ichormoon Gauntlet",
+      "canonical": "Ichormoon Gauntlet",
+      "name_status": "exact",
+      "oracle_id": "9fc7aba7-eda2-4134-9c10-31ee35201b72",
+      "color_identity": [
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Artifact"
+     },
+     {
+      "qty": 1,
+      "name_raw": "The Chain Veil",
+      "canonical": "The Chain Veil",
+      "name_status": "exact",
+      "oracle_id": "fb88fb3d-6a85-4bb1-b316-7f759b45a0fa",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Artifact"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Oath of Nissa",
+      "canonical": "Oath of Nissa",
+      "name_status": "exact",
+      "oracle_id": "c4efdbab-711d-4269-9b24-b05d36f7e5c7",
+      "color_identity": [
+       "G"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Enchantment"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Oath of Ajani",
+      "canonical": "Oath of Ajani",
+      "name_status": "exact",
+      "oracle_id": "1ec39c8f-eb1e-4881-a749-0c188788b612",
+      "color_identity": [
+       "G",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Enchantment"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Way of the Pyromancer",
+      "canonical": "Way of the Pyromancer",
+      "name_status": "exact",
+      "oracle_id": "68d3f547-674a-4d8a-b02f-01bc2f161916",
+      "color_identity": [
+       "R"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Enchantment"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Brokers Ascendancy",
+      "canonical": "Brokers Ascendancy",
+      "name_status": "exact",
+      "oracle_id": "809edfed-89a9-4327-b7db-1bcec63f3e66",
+      "color_identity": [
+       "G",
+       "U",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Enchantment"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Oath of Gideon",
+      "canonical": "Oath of Gideon",
+      "name_status": "exact",
+      "oracle_id": "ea168acc-22a1-4ba5-affd-fb813b93535a",
+      "color_identity": [
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Enchantment"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Way of the Paradox",
+      "canonical": "Way of the Paradox",
+      "name_status": "exact",
+      "oracle_id": "76771cd1-6b74-49bb-9421-8845fe344567",
+      "color_identity": [
+       "G"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Enchantment"
+     },
+     {
+      "qty": 1,
+      "name_raw": "All Will Be One",
+      "canonical": "All Will Be One",
+      "name_status": "exact",
+      "oracle_id": "477374dc-042c-48f7-9ebe-99c15d8ae04f",
+      "color_identity": [
+       "R"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Enchantment"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Doubling Season",
+      "canonical": "Doubling Season",
+      "name_status": "exact",
+      "oracle_id": "01546b7d-a233-4176-8843-d732074dc5b6",
+      "color_identity": [
+       "G"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Enchantment"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Oath of Teferi",
+      "canonical": "Oath of Teferi",
+      "name_status": "exact",
+      "oracle_id": "ee00a42d-6ee4-4e46-92d6-62e8e5910880",
+      "color_identity": [
+       "U",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Legendary Enchantment"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Arid Mesa",
+      "canonical": "Arid Mesa",
+      "name_status": "exact",
+      "oracle_id": "c5acf2a5-40f4-433d-a74d-1cb56c521464",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Blood Crypt",
+      "canonical": "Blood Crypt",
+      "name_status": "exact",
+      "oracle_id": "43985bbc-a0f6-4812-984e-392bc8562633",
+      "color_identity": [
+       "B",
+       "R"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Swamp Mountain"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Bloodstained Mire",
+      "canonical": "Bloodstained Mire",
+      "name_status": "exact",
+      "oracle_id": "fc0707c7-d504-4ccf-a0d2-3eb6e26e7a57",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Breeding Pool",
+      "canonical": "Breeding Pool",
+      "name_status": "exact",
+      "oracle_id": "20283c4a-f1f0-42f0-bc08-6da87474426b",
+      "color_identity": [
+       "G",
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Forest Island"
+     },
+     {
+      "qty": 1,
+      "name_raw": "City of Brass",
+      "canonical": "City of Brass",
+      "name_status": "exact",
+      "oracle_id": "f25351e3-539b-4bbc-b92d-6480acf4d722",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Command Tower",
+      "canonical": "Command Tower",
+      "name_status": "exact",
+      "oracle_id": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Exotic Orchard",
+      "canonical": "Exotic Orchard",
+      "name_status": "exact",
+      "oracle_id": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Flooded Strand",
+      "canonical": "Flooded Strand",
+      "name_status": "exact",
+      "oracle_id": "f3c7af78-a77d-4134-82a2-a5ce84285a84",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Godless Shrine",
+      "canonical": "Godless Shrine",
+      "name_status": "exact",
+      "oracle_id": "73864fcc-1bde-4bc0-831e-2b93e546e417",
+      "color_identity": [
+       "B",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Plains Swamp"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Hallowed Fountain",
+      "canonical": "Hallowed Fountain",
+      "name_status": "exact",
+      "oracle_id": "f1750962-a87c-49f6-b731-02ae971ac6ea",
+      "color_identity": [
+       "U",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Plains Island"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Indatha Triome",
+      "canonical": "Indatha Triome",
+      "name_status": "exact",
+      "oracle_id": "ec2b3779-55f7-4169-aa66-6312fb52721f",
+      "color_identity": [
+       "B",
+       "G",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Plains Swamp Forest"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Interplanar Beacon",
+      "canonical": "Interplanar Beacon",
+      "name_status": "exact",
+      "oracle_id": "073169f2-da3a-4a93-8c01-b3fd8558d225",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Karn's Bastion",
+      "canonical": "Karn's Bastion",
+      "name_status": "exact",
+      "oracle_id": "9fb8cd81-403a-4988-8f1c-b8eccf8abd9c",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Ketria Triome",
+      "canonical": "Ketria Triome",
+      "name_status": "exact",
+      "oracle_id": "6bae00e8-06cf-4ac4-a1cc-757e454109fe",
+      "color_identity": [
+       "G",
+       "R",
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Forest Island Mountain"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Mana Confluence",
+      "canonical": "Mana Confluence",
+      "name_status": "exact",
+      "oracle_id": "d0ee5bdc-2b69-4b73-9a20-ffcc18783b29",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Marsh Flats",
+      "canonical": "Marsh Flats",
+      "name_status": "exact",
+      "oracle_id": "dab520d0-20b4-4273-ba6b-eb07f85ea433",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Misty Rainforest",
+      "canonical": "Misty Rainforest",
+      "name_status": "exact",
+      "oracle_id": "09dd85aa-47bc-4713-a9b9-8b52ff2285ed",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Overgrown Tomb",
+      "canonical": "Overgrown Tomb",
+      "name_status": "exact",
+      "oracle_id": "975ec9a3-6f20-4177-8211-82526e092538",
+      "color_identity": [
+       "B",
+       "G"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Swamp Forest"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Plaza of Heroes",
+      "canonical": "Plaza of Heroes",
+      "name_status": "exact",
+      "oracle_id": "9c58d241-4d9f-4b46-b8ee-f4587f9acfd6",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Polluted Delta",
+      "canonical": "Polluted Delta",
+      "name_status": "exact",
+      "oracle_id": "ef86989d-ce80-4e55-aece-7d11710eeffa",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Raffine's Tower",
+      "canonical": "Raffine's Tower",
+      "name_status": "exact",
+      "oracle_id": "6e9ef5ef-6aed-4d3e-a59b-9e3dc8740b1b",
+      "color_identity": [
+       "B",
+       "U",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Plains Island Swamp"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Raugrin Triome",
+      "canonical": "Raugrin Triome",
+      "name_status": "exact",
+      "oracle_id": "c7fa1dda-9312-4ec8-82cd-a1ba7bc33497",
+      "color_identity": [
+       "R",
+       "U",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Island Mountain Plains"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Reflecting Pool",
+      "canonical": "Reflecting Pool",
+      "name_status": "exact",
+      "oracle_id": "67f43ac6-2a58-4b53-b5d7-0330e2a252e2",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Sacred Foundry",
+      "canonical": "Sacred Foundry",
+      "name_status": "exact",
+      "oracle_id": "45181cb8-2090-4471-ba90-e5a8f04d525f",
+      "color_identity": [
+       "R",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Mountain Plains"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Savai Triome",
+      "canonical": "Savai Triome",
+      "name_status": "exact",
+      "oracle_id": "00625242-9348-4ef4-b975-f2ac82fee21d",
+      "color_identity": [
+       "B",
+       "R",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Mountain Plains Swamp"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Scalding Tarn",
+      "canonical": "Scalding Tarn",
+      "name_status": "exact",
+      "oracle_id": "cb027150-848c-4a66-88ad-e20222304dd8",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Spara's Headquarters",
+      "canonical": "Spara's Headquarters",
+      "name_status": "exact",
+      "oracle_id": "3123ec89-8e95-4761-ba17-747ec667509f",
+      "color_identity": [
+       "G",
+       "U",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Forest Plains Island"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Steam Vents",
+      "canonical": "Steam Vents",
+      "name_status": "exact",
+      "oracle_id": "17039058-822d-409f-938c-b727a366ba63",
+      "color_identity": [
+       "R",
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Island Mountain"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Stomping Ground",
+      "canonical": "Stomping Ground",
+      "name_status": "exact",
+      "oracle_id": "16052b52-ade1-406f-a06b-ce7ea607fb63",
+      "color_identity": [
+       "G",
+       "R"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Mountain Forest"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Temple Garden",
+      "canonical": "Temple Garden",
+      "name_status": "exact",
+      "oracle_id": "f413a83d-a40d-434c-b20a-4c707c0527fa",
+      "color_identity": [
+       "G",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Forest Plains"
+     },
+     {
+      "qty": 1,
+      "name_raw": "The World Tree",
+      "canonical": "The World Tree",
+      "name_status": "exact",
+      "oracle_id": "3437d504-bf62-4c27-b15f-f6330182ff7e",
+      "color_identity": [
+       "B",
+       "G",
+       "R",
+       "U",
+       "W"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Verdant Catacombs",
+      "canonical": "Verdant Catacombs",
+      "name_status": "exact",
+      "oracle_id": "67d60b24-d429-4ded-90d9-06e49f28c396",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Watery Grave",
+      "canonical": "Watery Grave",
+      "name_status": "exact",
+      "oracle_id": "fc9ec820-4245-4a96-b009-5308a818ca58",
+      "color_identity": [
+       "B",
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Island Swamp"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Windswept Heath",
+      "canonical": "Windswept Heath",
+      "name_status": "exact",
+      "oracle_id": "29737a60-3ebd-40d9-b935-c4f54b90d45d",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Wooded Foothills",
+      "canonical": "Wooded Foothills",
+      "name_status": "exact",
+      "oracle_id": "6587a463-a108-4854-b6d1-944e89b8c8a4",
+      "color_identity": [],
+      "legalities_commander": "legal",
+      "type_line": "Land"
+     },
+     {
+      "qty": 1,
+      "name_raw": "Zagoth Triome",
+      "canonical": "Zagoth Triome",
+      "name_status": "exact",
+      "oracle_id": "fdd46004-eaba-4024-8687-39b23dc6a58c",
+      "color_identity": [
+       "B",
+       "G",
+       "U"
+      ],
+      "legalities_commander": "legal",
+      "type_line": "Land — Swamp Forest Island"
+     }
+    ]
+   },
+   "duplicate_check": {
+    "existing_decks_checked": 29,
+    "exact_duplicates": 0,
+    "note": "Gegen kuratiert.json (7 kuratiert + 5 TopDeck) und kohorte-breit-validiert.json (17) = 29 Listen, Fingerprint kanonisch wie validate_decks.py (SHA-256 ueber sortierte qty x name, 16 Hex). Playgroup-Listen dort unvollstaendig, Aussage entsprechend schwaecher.",
+    "top_overlaps": [
+     {
+      "against": "kuratiert:nerdleagues-b3",
+      "total_cards_existing": 100,
+      "shared_unique_names": 85,
+      "exact_duplicate": false
+     },
+     {
+      "against": "kuratiert:nerdleagues-b4",
+      "total_cards_existing": 100,
+      "shared_unique_names": 82,
+      "exact_duplicate": false
+     },
+     {
+      "against": "kuratiert:playgroup-super-duper-friends",
+      "total_cards_existing": 94,
+      "shared_unique_names": 80,
+      "exact_duplicate": false
+     },
+     {
+      "against": "kohorte:playgroup_top5_public#12 https://playgroup.gg/profiles/202337-hoopsteve25/decks/913922-super-duper-friends/cards",
+      "total_cards_existing": 94,
+      "shared_unique_names": 80,
+      "exact_duplicate": false
+     },
+     {
+      "against": "kuratiert:nerdleagues-b2",
+      "total_cards_existing": 100,
+      "shared_unique_names": 69,
+      "exact_duplicate": false
+     }
+    ]
+   }
+  }
+ ],
+ "inclusion_by_source": {
+  "proxyscriptorium": {
+   "N_valid_lists": 1,
+   "note": "N=1: jede der 100 Karten 1/1, Chandra, Torch of Defiance 1/1. Keine Inclusion-Aussage ueber diese Quelle hinaus; nicht mit anderen Kohorten poolen."
+  },
+  "all_rejected_sources": {
+   "N_valid_lists": 0,
+   "note": "Inclusion unbekannt (nicht 0), da keine vollstaendige Liste extrahierbar/erfasst."
+  }
+ },
+ "deckcheck_candidates": [
+  {
+   "creator": "IcemanMTG",
+   "name": "Superfriends!",
+   "bracket_reported": 2,
+   "url": "https://deckcheck.co/app/decklist/AguhlDJZBTOp"
+  },
+  {
+   "creator": "SzethTruthless",
+   "name": "Tam, the Possibility",
+   "bracket_reported": 4,
+   "url": "https://deckcheck.co/app/decklist/e_u9UIvywtVt"
+  },
+  {
+   "creator": "Toebox",
+   "name": "Tam, the Possibility",
+   "bracket_reported": 4,
+   "url": "https://deckcheck.co/app/decklist/9Vbbi23eREPF"
+  },
+  {
+   "creator": "Drago44",
+   "name": "Tam, the possibility",
+   "bracket_reported": 4,
+   "url": "https://deckcheck.co/app/decklist/fiNMAJoGXHP_"
+  },
+  {
+   "creator": "Tyhonds",
+   "name": "Tam, the Possibility",
+   "bracket_reported": 4,
+   "url": "https://deckcheck.co/app/decklist/7OEVjtpTrKzE"
+  },
+  {
+   "creator": "End3rZ3ro",
+   "name": "Tam the Possibility",
+   "bracket_reported": 4,
+   "url": "https://deckcheck.co/app/decklist/r1sKRGWsyVMn"
+  },
+  {
+   "creator": "Kelcium",
+   "name": "Tam, the Possibility",
+   "bracket_reported": 4,
+   "url": "https://deckcheck.co/app/decklist/9D7FyzlyC5Bg"
+  },
+  {
+   "creator": "Yudachi143",
+   "name": "슈퍼프렌즈",
+   "bracket_reported": 4,
+   "url": "https://deckcheck.co/app/decklist/zniXdML_9Dc2"
+  },
+  {
+   "creator": "BoogieWoogie_",
+   "name": "Multiverse Reforged (Copy)",
+   "bracket_reported": 2,
+   "url": "https://deckcheck.co/app/decklist/obnClfOd8VJQ"
+  },
+  {
+   "creator": "Zenith127",
+   "name": "Super Friends",
+   "bracket_reported": 3,
+   "url": "https://deckcheck.co/app/decklist/kei7uZB0lT_v"
+  },
+  {
+   "creator": "firepit45",
+   "name": "Tam, the possibility",
+   "bracket_reported": 3,
+   "url": "https://deckcheck.co/app/decklist/hrLs-JEGqlsG"
+  },
+  {
+   "creator": "tbriggs275336",
+   "name": "Tam, the possibility",
+   "bracket_reported": 4,
+   "url": "https://deckcheck.co/app/decklist/56Jar4z9PQ-m"
+  },
+  {
+   "creator": null,
+   "name": "Tam & Friends",
+   "bracket_reported": 3,
+   "url": "https://deckcheck.co/app/decklist/RgZpw-FAVnlT"
+  },
+  {
+   "creator": "GrimJuggernaut",
+   "name": "Tam, the Possibility",
+   "bracket_reported": 4,
+   "url": "https://deckcheck.co/app/decklist/-MbQOKmJSjiR"
+  },
+  {
+   "creator": "VzRed",
+   "name": "Endless Tamibilities",
+   "bracket_reported": 3,
+   "url": "https://deckcheck.co/app/decklist/dFSAiKUlDKcV"
+  },
+  {
+   "creator": "ShadiKudo",
+   "name": "Tam, the Possibility",
+   "bracket_reported": 4,
+   "url": "https://deckcheck.co/app/decklist/jVGrAY8J7RWO"
+  },
+  {
+   "creator": "beni",
+   "name": "SuperFriends Completo",
+   "bracket_reported": 3,
+   "url": "https://deckcheck.co/app/decklist/cyrpDDAe194i"
+  },
+  {
+   "creator": "Radriar",
+   "name": "Tam, the Possibility (DTFD)",
+   "bracket_reported": 3,
+   "url": "https://deckcheck.co/app/decklist/NWPWQLUW4nmF"
+  },
+  {
+   "creator": "shiarnaq",
+   "name": "Tam, the Possibility",
+   "bracket_reported": 4,
+   "url": "https://deckcheck.co/app/decklist/fkW9g5bxrKT_"
+  },
+  {
+   "creator": "CptLande",
+   "name": "Tam, the Possibility - (almost) Creatureless Superfriends",
+   "bracket_reported": 3,
+   "url": "https://deckcheck.co/app/decklist/nZ_ojZ-YzbpN"
+  },
+  {
+   "creator": "Multif",
+   "name": "Tam, the Possibility",
+   "bracket_reported": 3,
+   "url": "https://deckcheck.co/app/decklist/-u-lFQ5kmYBp"
+  },
+  {
+   "creator": "B00tySk00t",
+   "name": "TAM SUPER",
+   "bracket_reported": 3,
+   "url": "https://deckcheck.co/app/decklist/nRFeNLiFH1Xi"
+  },
+  {
+   "creator": "Memer02",
+   "name": "New Untitled Deck",
+   "bracket_reported": 3,
+   "url": "https://deckcheck.co/app/decklist/fHoxjmt-qnuA"
+  },
+  {
+   "creator": "user3498033",
+   "name": "Tam, the Possibility",
+   "bracket_reported": 4,
+   "url": "https://deckcheck.co/app/decklist/bcDMAEQRf33N"
+  },
+  {
+   "creator": "Geurimja",
+   "name": "Lets try Jace's Superfriend",
+   "bracket_reported": 4,
+   "url": "https://deckcheck.co/app/decklist/MD_bpfXOujC4"
+  }
+ ],
+ "rejected_candidates": [
+  {
+   "source": "TableCommander",
+   "name": "Tam",
+   "url": "http://tablecommander.com/deck/00a7bfab-39d4-4f18-b67b-3b661b867550",
+   "author": null,
+   "date": null,
+   "bracket_reported": 4,
+   "bracket_kind": "TableCommander estimate (optimized/high-power), not author-declared",
+   "chandra_tod": null,
+   "reason": "Text fetch contains only summary (100 cards, played 5 times, 60% win rate; categories 14 creatures/3 instants/4 sorceries/3 artifacts/4 enchantments/36 planeswalkers/36 lands), no card names, no author, no date. Not captured."
+  },
+  {
+   "source": "TableCommander",
+   "name": "Tam, the Possibility",
+   "url": "http://tablecommander.com/deck/7d3dcce8-fcca-44c2-ae45-02a6f960ba18",
+   "author": null,
+   "date": null,
+   "bracket_reported": 4,
+   "bracket_kind": "TableCommander estimate",
+   "chandra_tod": null,
+   "reason": "Search snippet only: 100 cards, 6 game changers (Rhystic Study, Smothering Tithe, Demonic Tutor named), no card list/author/date extractable. Not captured."
+  },
+  {
+   "source": "TableCommander",
+   "name": "Tam, the possibility (Replacement cmd used)",
+   "url": "http://tablecommander.com/deck/89d9e0fd-988a-4e72-ac00-4aef9ab28724",
+   "author": null,
+   "date": null,
+   "bracket_reported": 3,
+   "bracket_kind": "TableCommander estimate (upgraded/mid-power)",
+   "chandra_tod": null,
+   "reason": "Search snippet only: 100 cards, played 3 times, 67% win rate, 2 game changers (Farewell, Narset, Parter of Veils); no list/author/date. Not captured."
+  },
+  {
+   "source": "TableCommander",
+   "name": "Tam, the Possibility card page (aggregate)",
+   "url": "https://tablecommander.com/cards/tam-the-possibility",
+   "author": null,
+   "date": null,
+   "bracket_reported": null,
+   "chandra_tod": null,
+   "reason": "Snippet reports Tam appears in 219 decks and 2 collections; most-played featuring deck 'Tam Superfriends' B4, 18 games, 67% WR, updated 7w ago (relative, snippet). No attributable list URL/author in snippet. Aggregate noted only, unknown != 0."
+  },
+  {
+   "source": "DeckCheck",
+   "name": "25 search-visible Tam decks (see deckcheck_candidates)",
+   "url": null,
+   "author": "source-017",
+   "date": null,
+   "bracket_reported": "B2:2, B3:10, B4:13 (search-visible sample, not a census)",
+   "chandra_tod": null,
+   "reason": "Verified on SzethTruthless page (B4): creator/bracket/overview/'Decklist (100 cards)' present, but no card names in text fetch; no date on page. Same extraction limit assumed for the cohort, not verified per deck. None captured; inclusion unknown."
+  },
+  {
+   "source": "EDH.Wiki",
+   "name": "Average decks: Bracket 2 Core / Bracket 3 Upgraded / Bracket 4 Optimized / Budget / Expensive",
+   "url": "https://edh.wiki/decks/tam-the-possibility/upgraded/",
+   "author": null,
+   "date": null,
+   "bracket_reported": "2 / 3 / 4 / null (Budget) / null (Expensive)",
+   "chandra_tod": "yes in B2/B3/B4/Budget snippets; unknown for Expensive (snippet truncated)",
+   "reason": "Aggregate average decks, no author/date. Category headers sum to 99+commander in snippets (B3: 13+6+6+7+8+22+27+10), but text fetch of B3 page returned only the 22 planeswalker names. Not captured as attributable lists. Other URLs: /core/ /optimized/ /budget/ /expensive/ under https://edh.wiki/decks/tam-the-possibility/"
+  },
+  {
+   "source": "MTGGoldfish",
+   "name": "Tam, the Possibility Commander archetype (119 decks reported)",
+   "url": "https://www.mtggoldfish.com/archetype/commander-tam-the-possibility/decks?page=2",
+   "author": "source-018",
+   "date": "per deck",
+   "bracket_reported": "estimated bracket per deck (examples below)",
+   "chandra_tod": null,
+   "reason": "Index snippet: displaying 51-100 of 119 total. Verified deck page Super Friends (https://www.mtggoldfish.com/deck/8008849, Estimated Bracket 3, 2 Game Changers, Deck Date Oct 20, 2026, primer win-cons listed) renders no card list in text fetch and no author. Examples from snippets, none captured: Tam 5c - Planeswalkers V7 (deck/7970409, est. 1 or Above, 0 GC, Sep 24, 2026, primer, 100 cards), WUBRG Planeswalkers (deck/7989888, est. 1 or Above, Oct 8, 2026, 99 cards total), Tam's one of Planeswalker against the odds (deck/7988782, Bracket 1 Exhibition, Oct 7, 2026, Progatus per index, 100 cards), Tam, the plan (deck/8001667, est. 1 or Above, Oct 15, 2026, Bru87no per index), Tam Superfriends B3 by SpaceDingus (similar-decks table, no URL/date in fetch)."
+  },
+  {
+   "source": "Archidekt",
+   "name": "Tam The Possibility commander decks (1000+ results reported)",
+   "url": "https://archidekt.com/commanders/tam-the-possibility",
+   "author": "source-018",
+   "date": "per deck",
+   "bracket_reported": "per deck incl. one B5 snippet (see reason)",
+   "chandra_tod": null,
+   "reason": "Search snippets report 1000+ results. Text fetch renders no decklist (verified: Finneon10001 'Tam' 100 cards, 2026-12-07, https://archidekt.com/decks/29081629, deck size 100, no description; kai2005 100 cards 2026-12-10 snippet https://archidekt.com/decks/29163451). Notable snippet-only items: SirJonas 'F.R.I.E.N.D.S - [Superfriends Tam, the possibility] PL8 + Deck Tech' Bracket 4, Primer, 105 cards; Deicide2020 'Tam, The Possibility (11.19)' Bracket 4; one 100-card deck labelled Bracket cEDH (5) in search snippet with author/title not shown - B5 existence claim unverified, list not captured; 'Tam - Infinite Possibilities' primer (https://archidekt.com/decks/29092575) bracket not in snippet; incomplete decks Staples2001 21 cards, Mach1neGunFunk 65 cards. None captured."
+  },
+  {
+   "source": "Deckstats",
+   "name": "Tam, the Possibility B4 + profile decks",
+   "url": "https://deckstats.net/decks/4503079-Tam-the-Possibility-B4",
+   "author": null,
+   "date": null,
+   "bracket_reported": 4,
+   "bracket_kind": "deck title only",
+   "chandra_tod": null,
+   "reason": "Text fetch: category counts only (Creatures 15 incl. commander per distribution, Planeswalkers 18, Instants 11, Sorceries 9, Artifacts 4, Enchantments 8, Lands 35 = 100), no card names/author/date. Profile snippets: Laurenz 'Tam, the Possibility - Planeswalker' 100 cards, 2026-09-30, $882 (https://deckstats.net/decks/4496008-Tam-the-Possibility-Planeswalker); Niijima 'Tam, the Possibility' 100 cards, 2026-09-28; marakov62 'Tam, the Possibility' 117 cards. None captured."
+  },
+  {
+   "source": "ManaBox",
+   "name": "Tam,The possibility",
+   "url": "https://manabox.app/decks/AaGEXjx6cj-3vgDR5moOpA",
+   "author": null,
+   "date": null,
+   "bracket_reported": null,
+   "chandra_tod": null,
+   "reason": "Text fetch contains only title/footer; no list, author, date or bracket. Not captured."
+  },
+  {
+   "source": "KoTT (Knights of the TableTop)",
+   "name": "Tam, the Possibility (second community deck)",
+   "url": "https://mtg.kottrpg.com/decks/tam-the-possibility-2-61b20c",
+   "author": null,
+   "date": null,
+   "bracket_reported": null,
+   "chandra_tod": true,
+   "reason": "Full list extractable (Creatures 9, Planeswalkers 17, Instants 11, Sorceries 7, Artifacts 5, Enchantments 14, Lands 36 = 99 + Tam as commander = 100; Chandra, Torch of Defiance present), but no attributable author, no date, no source-reported bracket on deck page - same rejection as the first KoTT deck in kuratiert.json. Not captured."
+  },
+  {
+   "source": "Playgroup",
+   "name": "Beosys 'Tam'",
+   "url": "https://playgroup.gg/profiles/235105-beosys/decks/1122222-tam-planeswalker/cards",
+   "author": "source-019",
+   "date": null,
+   "bracket_reported": null,
+   "chandra_tod": true,
+   "reason": "Category headers sum to 100 (Lands 33, Planeswalkers 24, Creatures 18, Instants 9, Sorceries 8, Artifacts 4, Enchantments 4) but only 94 card names extractable (Planeswalkers 20/24, Creatures 17/18, Sorceries 7/8 listed); 6 missing, not reconstructable. No bracket/date/match data on cards page. Not captured."
+  },
+  {
+   "source": "Playgroup",
+   "name": "G59$ 'Tam'",
+   "url": "https://playgroup.gg/profiles/229243-g59/decks/1103431-tam/cards",
+   "author": "source-020",
+   "date": null,
+   "bracket_reported": null,
+   "chandra_tod": true,
+   "reason": "Only 96 real card names extractable (Lands 36, Creatures 11 real + token entries, Planeswalkers 17/20 header, Sorceries 10, Instants 9, Enchantments 8, Artifacts 5; plus 7 emblem 'Other' entries). Incomplete, no bracket/date/match on cards page. Not captured."
+  },
+  {
+   "source": "Playgroup",
+   "name": "Tptchris95 (planeswalker-proliferation)",
+   "url": "https://playgroup.gg/profiles/222653-tptchris95/decks/1037195-planeswalker-proliferation/cards",
+   "author": "source-021",
+   "date": null,
+   "bracket_reported": null,
+   "chandra_tod": true,
+   "reason": "Category headers sum to 100 (Lands 37, Creatures 20, Planeswalkers 20, Enchantments 9, Instants 5, Sorceries 5, Artifacts 4) but only 96 names extractable (Planeswalkers 16/20); 4 missing. No bracket/date/match on cards page. Not captured."
+  },
+  {
+   "source": "mtgcommander.ai",
+   "name": "Tam, the Possibility Deck",
+   "url": "https://mtgcommander.ai/d/tam-the-possibility-4gpgq5popn",
+   "author": null,
+   "date": null,
+   "bracket_reported": 3,
+   "chandra_tod": null,
+   "reason": "AI deck builder list (100 cards, Bracket 3 per snippet), no attributable human author. Rejected consistent with Farseek/EDHGen AI rejections."
+  },
+  {
+   "source": "Christopher's Corner / Tricebot",
+   "name": "Tam, the Possibility V1",
+   "url": "https://mtg.christopherscorner.com/deck/132",
+   "author": "source-022",
+   "date": "first seen 2026-10-13; games 2026-10-13 and 2026-10-19 (snippet)",
+   "bracket_reported": 3,
+   "bracket_kind": "automatic local estimate (1 Game Changer)",
+   "chandra_tod": null,
+   "reason": "Replay-derived known cards 110 (105 distinct), explicitly may be partial; not a clean attributable 100 list. Match snippet: 2 games, 0W/2L. Not captured."
+  },
+  {
+   "source": "MTGDecks.net",
+   "name": "Tournament mirrors: Christian Kareem Cianci (Lega Commander S2 Tappa 1, 2026-11-08) and James Taylor (Shuffle N Roll cEDH Off Meta, 2026-11-28)",
+   "url": "https://mtgdecks.net/Commander/tam-the-possibility-decklist-by-christian-kareem-cianci-3169370",
+   "author": "source-023",
+   "date": "2026-11-08 / 2026-11-28",
+   "bracket_reported": null,
+   "chandra_tod": null,
+   "reason": "Same tournament decks already captured via TopDeck in kuratiert.json (duplicate source). Second URL: https://mtgdecks.net/Commander/tam-the-possibility-decklist-by-james-taylor-3198912. Not double-counted."
+  },
+  {
+   "source": "YouTube",
+   "name": "Tam, the Possibility (Standard Brawl gameplay)",
+   "url": "https://www.youtube.com/watch?v=SoNwEZZv2aE",
+   "author": null,
+   "date": null,
+   "bracket_reported": null,
+   "chandra_tod": true,
+   "reason": "Arena Standard Brawl list in description, not a 100-card Commander deck. Not captured."
+  },
+  {
+   "source": "Instagram / Facebook",
+   "name": "ajh_nerdvault Tam Super Friends (2026-11-18) / The Tea Beard MTG 'Oops All Planeswalkers?!?' (2026-10-16)",
+   "url": "https://www.instagram.com/reel/Df4LILhudgd/",
+   "author": "source-024",
+   "date": "2026-11-18 / 2026-10-16",
+   "bracket_reported": null,
+   "chandra_tod": null,
+   "reason": "Social video posts; no full attributable 100 list in search snippets. Facebook URL: https://www.facebook.com/reel/1142015722116786/. Not captured."
+  },
+  {
+   "source": "MetaMox",
+   "name": "Tam Superfriends by Luno",
+   "url": "https://www.metamox.com/commander/decks/dfe4bf01c8407c6a59a239e7/luno/tam-superfriends",
+   "author": "source-025",
+   "date": null,
+   "bracket_reported": 4,
+   "chandra_tod": null,
+   "reason": "Snippet: Bracket 4 Optimized, 3 game changers, 38 lands, 24 planeswalkers; card names not in snippet, same MetaMox extraction limit as the 4 MetaMox rejections in kuratiert.json (not re-verified per deck). Not captured."
+  },
+  {
+   "source": "TurnZero HQ",
+   "name": "Additional decks seen in snippets: 'Tam, the Possibility Deck' (Bracket 2 floor, 99+commander, Chandra Torch in list) and 'Tam Superfriends' (Bracket 4 floor, 97 cards)",
+   "url": "https://turnzerohq.com/decks/tam-the-possibility-deck-2",
+   "author": null,
+   "date": null,
+   "bracket_reported": "2 (floor) / 4 (floor)",
+   "chandra_tod": "yes in deck-2 snippet; unknown for tam-superfriends",
+   "reason": "NOT attempted in this run per instruction (TurnZero 429 in kuratiert.json). Snippet-only note. Second URL: https://turnzerohq.com/decks/tam-superfriends (97 cards, incomplete)."
+  },
+  {
+   "source": "MoxGate / EDHMeta",
+   "name": "Tam guide (MoxGate) / 'Breaking Reality' primer, deck by Glacius (EDHMeta)",
+   "url": "https://www.moxgate.com/guides/tam-the-possibility-commander/",
+   "author": null,
+   "date": null,
+   "bracket_reported": null,
+   "chandra_tod": "MoxGate snippet discusses Chandra, Torch of Defiance as in-list; EDHMeta unknown",
+   "reason": "Both already rejected in kuratiert.json after HTTP 429 on 2026-12-11; not retried in this run (429 = hard stop). Search snippets seen again, no new capture."
+  },
+  {
+   "source": "EDHREC",
+   "name": "Additional deckpreview lists seen in search snippets",
+   "url": null,
+   "author": null,
+   "date": "updated dates in snippets 2026-10-07 to 2026-12-09",
+   "bracket_reported": null,
+   "chandra_tod": "mixed in snippets",
+   "reason": "NOT attempted in this run per instruction (EDHREC 429 on 2026-12-11). Snippet-only note; no URLs captured here to avoid double-counting the kohorte-breit cohort."
+  }
+ ],
+ "search_notes": [
+  "Websuche 2026-12-11, mehrere Anfragen (Primer/Bracket 3/Bracket 4/cEDH/Budget/DE/Plattform-spezifisch Archidekt, DeckCheck, Deckstats, MTGGoldfish, Playgroup, TableCommander, KoTT, EDH.Wiki, YouTube/Reddit).",
+  "Kein neues verifiziertes Bracket-5-Deck erfasst; einziger B5-Hinweis: Archidekt-Suchsnippet mit 100-Karten-Deck 'Bracket: cEDH (5)', Autor/Titel/Liste nicht sichtbar, Textabruf rendert Archidekt-Listen nicht.",
+  "Grosse unerfasste Kohorten existieren oeffentlich (Archidekt 1000+ Treffer, MTGGoldfish 119, TableCommander 219 Decks mit Tam, Playgroup 778 lt. Vorlauf, DeckCheck mind. 25 suchsichtbar), sind aber per Textabruf nicht als vollstaendige attribuierbare Listen erfassbar - dafuer waere Live-Browser/API-Zugang noetig, hier nicht moeglich/beauftragt."
+ ]
+}

@@ -1,0 +1,256 @@
+{
+ "stand": "2026-12-12",
+ "bereinigt": "Datenschutz: E-Mails redigiert, Autoren pseudonymisiert, Sammlungs-Aggregate entfernt",
+ "files": [
+  {
+   "path": "01-bewertungen/bewertung-v2-korrektur-audit-2026-12-12.zip",
+   "bytes": 4342591,
+   "sha256": "f95dedc5aeb2e407ec9dd38e1c631c38fe76b2e8e6948a215e2befb53b604e74"
+  },
+  {
+   "path": "02-modell-freeze/v2-freeze-audit-paket-2026-12-12.zip",
+   "bytes": 3923547,
+   "sha256": "7a271268285b4fc40c64acd828e9a7e750fae0329f7154efeaa6e1c0a2160ff3"
+  },
+  {
+   "path": "02-modell-freeze/v2-pilot57-vorbereitung-2026-12-12.zip",
+   "bytes": 76919,
+   "sha256": "31eb1bdff763bbceb35f428ca84d187386f31bd4ef254d4a98da75269b2458e1"
+  },
+  {
+   "path": "02-modell-freeze/v2-vollaudit-fix-paket-2026-12-12.zip",
+   "bytes": 214424,
+   "sha256": "09b3e0f5e327b07f30f093f46787eb4063a17a935f798b5475d9675dc3a5ad22"
+  },
+  {
+   "path": "03-karten-nutzung/tam-chulane-daten-chatgpt-paket.zip",
+   "bytes": 2046838,
+   "sha256": "2c9145c0b4d2c24b70c910f865eca13f91d2ed37df270d220fe73c68e9fa021c"
+  },
+  {
+   "path": "03-karten-nutzung/tam-chulane-paper-meld-nachtrag-2026-12-12.json",
+   "bytes": 978476,
+   "sha256": "715cb3c5208870e0a6010a8ce1541b0103dce2ca712ec5e1f47f68b94a42fe53"
+  },
+  {
+   "path": "04-preise/bericht.md",
+   "bytes": 2751,
+   "sha256": "94f4beb54fe9cc329b933135b8cb1ec677c8965851b84e7211ab281b3937419e"
+  },
+  {
+   "path": "04-preise/preise_chulane_finder.csv",
+   "bytes": 1581341,
+   "sha256": "84139b26315732a462bf4b4d720f04f47fff1c960561786969c40a9a96ade046"
+  },
+  {
+   "path": "04-preise/preise_chulane_finder.json",
+   "bytes": 3109739,
+   "sha256": "f116b49fcf613745bb14a6d800e75160c6c77b0232d765bdcd0fdb9799a8a390"
+  },
+  {
+   "path": "04-preise/preise_tam_finder.csv",
+   "bytes": 427701,
+   "sha256": "0969a9988a8720896a27419869a485ae83acf5c5948fa144e4ae995f56615e03"
+  },
+  {
+   "path": "04-preise/preise_tam_finder.json",
+   "bytes": 850799,
+   "sha256": "e5f5d7eab1302fb8fb4dea178a47233b6d7df5e0c6de7579444edd2db257af72"
+  },
+  {
+   "path": "05-guides-bracket/chulane-guides-bericht.md",
+   "bytes": 9841,
+   "sha256": "6e9dbcddbe8c3b167a32612ae10854d4ddee1156daa91cb3c362a7f3d129abb2"
+  },
+  {
+   "path": "05-guides-bracket/chulane-lueckenregister.md",
+   "bytes": 9143,
+   "sha256": "9b5e4949facae862d1c0d07b26797ccfa9b8dca5280bc7496ddf34589eac3c3b"
+  },
+  {
+   "path": "05-guides-bracket/einpflegen/tam_bracket_signals_b2.json",
+   "bytes": 87951,
+   "sha256": "ed99b58cdc0a0528f89319ee8ec453d32f5a462136f4723aea2829448cdaf789"
+  },
+  {
+   "path": "05-guides-bracket/einpflegen/tam_bracket_signals_b3.json",
+   "bytes": 93202,
+   "sha256": "083fe1a6ca92b023ccf3698aebc5ebae2e468b5954284e0fa9abe52ea6aa6984"
+  },
+  {
+   "path": "05-guides-bracket/einpflegen/tam_bracket_signals_b4.json",
+   "bytes": 92308,
+   "sha256": "50b56432d11c5ffcedd9d1a3887d01c5dfa7cd2c80f1e87c4cab9b4210ec6a32"
+  },
+  {
+   "path": "05-guides-bracket/einpflegen/tam_bracket_signals_b5.json",
+   "bytes": 106446,
+   "sha256": "2936ed1ea01977005394f9db362d6803d1dba4cecc9995a5e0cad4acd383a25f"
+  },
+  {
+   "path": "05-guides-bracket/einpflegen/tam_cohort_lists_edhrec.json",
+   "bytes": 39132,
+   "sha256": "71d4250cac4713175383d3e956c8c91bd2060208fafcf34820d8d463afb30358"
+  },
+  {
+   "path": "05-guides-bracket/einpflegen/tam_cohort_lists_playgroup.json",
+   "bytes": 23404,
+   "sha256": "4158e79b25110e0d4a9ce9d6c8c4859c154b3ae83e03f76975d681acc5cd34a7"
+  },
+  {
+   "path": "05-guides-bracket/einpflegen/tam_curated_references.json",
+   "bytes": 106502,
+   "sha256": "455ec696e5d2c47251cf02d52a469c88f4ee7c9487e3c89a12ffe61057a1c981"
+  },
+  {
+   "path": "05-guides-bracket/einpflegen/tam_guide_evidence_1.json",
+   "bytes": 86680,
+   "sha256": "6dfa10527be6115bbcc69d0b66f5c6f6fe927297312041c37165e3b81e02c0cf"
+  },
+  {
+   "path": "05-guides-bracket/einpflegen/tam_guide_evidence_2.json",
+   "bytes": 84971,
+   "sha256": "dd24bb291e176890eff665fe339171bc6726b8fe2861c72c338d821dba157049"
+  },
+  {
+   "path": "05-guides-bracket/guide-evidence-bericht.md",
+   "bytes": 5805,
+   "sha256": "52c730c8c10b441d1433f40e5514907045cdc2fa1fe97d8507dc597a583fa450"
+  },
+  {
+   "path": "05-guides-bracket/guide-evidence-validiert.json",
+   "bytes": 167877,
+   "sha256": "a4bcaae3092f96d176836137f02a0ce0c9c5693449b60233e5154beb762370fd"
+  },
+  {
+   "path": "05-guides-bracket/kohorte-breit-bericht.md",
+   "bytes": 4680,
+   "sha256": "645cd8c64883824564c7223e59604cf6e1cf281186f579b59c7f5f5d78bb3e68"
+  },
+  {
+   "path": "05-guides-bracket/kohorte-breit-validiert.json",
+   "bytes": 566032,
+   "sha256": "8a134a6919b1d0b3a5dcf661ad4ffbcc556e4b7f6b35f0a84ba2b1a489c7518e"
+  },
+  {
+   "path": "05-guides-bracket/kuratiert-bericht.md",
+   "bytes": 6029,
+   "sha256": "5020c3905e4833feb7687df06aa915744e104d91b0cb00a71fcfb51a58857db1"
+  },
+  {
+   "path": "05-guides-bracket/kuratiert.json",
+   "bytes": 106502,
+   "sha256": "455ec696e5d2c47251cf02d52a469c88f4ee7c9487e3c89a12ffe61057a1c981"
+  },
+  {
+   "path": "05-guides-bracket/tam-bracket-signals-bericht.md",
+   "bytes": 4816,
+   "sha256": "b5d2670d51c84f1b8cc6ad7b46ac0b46bd0a133dba4c62a4853dc7cee83d8e05"
+  },
+  {
+   "path": "05-guides-bracket/tam-bracket-signals.json",
+   "bytes": 448981,
+   "sha256": "10b602bf0941baa10801e107ef4972955ea220b95d98960d18bea89af88eb14f"
+  },
+  {
+   "path": "05-guides-bracket/tam-card-signals-bericht.md",
+   "bytes": 1853,
+   "sha256": "d6c4924d0af9efebfc597564c9f0ecd89ed094604bf1f04aacb02c6595339380"
+  },
+  {
+   "path": "05-guides-bracket/tam-card-signals.json",
+   "bytes": 104950,
+   "sha256": "da05344c597c4c6d0d79adcfc915d25f8da59ba5a38225a65421c98e93ddf9e4"
+  },
+  {
+   "path": "05-guides-bracket/tam-lueckenregister.md",
+   "bytes": 5198,
+   "sha256": "3ab864af818d421b405000353a87c2fd3ade18b0f160f9afb550a15f68cd13e0"
+  },
+  {
+   "path": "05-guides-bracket/validierung-bericht.md",
+   "bytes": 3665,
+   "sha256": "920f13f339c193d1bb1f55ce9f297c2ba0af365a2df8306e1bef533436ba1d12"
+  },
+  {
+   "path": "05-guides-bracket/zusatz-playgroup-bericht.md",
+   "bytes": 4162,
+   "sha256": "76c0af3dcec3691c297ccba0a5b5a89c0de6e2e8ae62f11ed0b9fc1eeb6df5d5"
+  },
+  {
+   "path": "05-guides-bracket/zusatz-playgroup.json",
+   "bytes": 58371,
+   "sha256": "c86788f9a33584011439b90ba843681ce91986dfcd9aa2ed112003daea3d1de4"
+  },
+  {
+   "path": "05-guides-bracket/zusatz-quellen-bericht.md",
+   "bytes": 6982,
+   "sha256": "3b89a125de1676925640c098a09c4d31543ff6b25049b54bd038ab2489f4c948"
+  },
+  {
+   "path": "05-guides-bracket/zusatz-quellen.json",
+   "bytes": 61738,
+   "sha256": "a145b7f066cac28c94970d53f5970095f944d8f9f5ac76cdbb79f0cc27704d67"
+  },
+  {
+   "path": "06-chulane-signale/archidekt_chulane_bracket3_ids.json",
+   "bytes": 2645,
+   "sha256": "bb7aa678dc92232d7d02956dc49afaab337aa70e28dccf9f8037d43580cbce63"
+  },
+  {
+   "path": "06-chulane-signale/archidekt_chulane_bracket4_ids.json",
+   "bytes": 2553,
+   "sha256": "109bd2c10a21e1a5d15246c6b9a7ef3f803558f30f21a411b0287abc08478cae"
+  },
+  {
+   "path": "06-chulane-signale/chulane_decklist_inclusion_20261112.csv",
+   "bytes": 1087966,
+   "sha256": "650e0404eb10f57cbfc5bea77aa7dc922d8524fdd91ef730c269574e2ed2c58e"
+  },
+  {
+   "path": "06-chulane-signale/combos_edhrec_chulane.csv",
+   "bytes": 12034,
+   "sha256": "5c0d38868f368e245602e9d9318fef638f462f7e3124920bc34bb43f6298e1ea"
+  },
+  {
+   "path": "06-chulane-signale/edhrec_bracket_signale_chulane.csv",
+   "bytes": 225727,
+   "sha256": "6ab6001d42b00f4bd995cadffefb205effc8cd2ebaa7e1a91f866ca6d676f718"
+  },
+  {
+   "path": "06-chulane-signale/playgroup_commander_stats_chulane.csv",
+   "bytes": 483,
+   "sha256": "ffac8b65b3944edffb1afda54c1b0aee9ae8676facf0bacbf034a351f1a08cc8"
+  },
+  {
+   "path": "06-chulane-signale/rollen_927.csv",
+   "bytes": 91861,
+   "sha256": "2fe0bd26ad37d5b2d2bd199961daa10e01b8656a295871726809a41c4390a7a1"
+  },
+  {
+   "path": "06-chulane-signale/signale_je_karte_927.csv",
+   "bytes": 195725,
+   "sha256": "dc7272c6fbb753cc81f6510a54b5e959e47033ca7dd28d0d3da400c751c1de88"
+  },
+  {
+   "path": "07-playgroup/playgroup_card_atlas_signals.csv",
+   "bytes": 136794,
+   "sha256": "0106c18b0c6956f95df21238ada1570a4448a8a9287076d80df7fb468c1b835a"
+  },
+  {
+   "path": "07-playgroup/playgroup_commander_stats.csv",
+   "bytes": 16649,
+   "sha256": "248a0b081a7ada145ceba28421b82394cc70a18b1d0970e0df5915f3d166bcfd"
+  },
+  {
+   "path": "PROMPT.md",
+   "bytes": 3047,
+   "sha256": "bef1bf0a41c2598b38a92142624e243c0f883bfb343983e5a7654e27c621e956"
+  },
+  {
+   "path": "README.md",
+   "bytes": 2334,
+   "sha256": "4e7d313307bb82f9e115e2d71dc79479a0ed05346b9924fe2f65a0627b110611"
+  }
+ ]
+}

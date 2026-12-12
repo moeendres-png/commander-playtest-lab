@@ -1,0 +1,3066 @@
+{
+ "dataset": "zusatz-playgroup",
+ "collected_on": "2026-12-11",
+ "source": "playgroup.gg (nur Textabruf browser.search/open, kein Live-Browser, kein Moxfield)",
+ "commander_page": {
+  "url": "https://playgroup.gg/commanders/4925-tam-the-possibility",
+  "decks_total": 778,
+  "decks_with_game": 468,
+  "games": 1404,
+  "wins": 506,
+  "losses": 821,
+  "win_rate_pct": 36,
+  "elo": 1611,
+  "global_rank": 466,
+  "last_full_refresh": "2026-12-11",
+  "top5": [
+   [
+    "Super Duper Friends",
+    "hoopsteve25",
+    24,
+    12
+   ],
+   [
+    "Tam's Superfiends",
+    "AskUv",
+    4,
+    3
+   ],
+   [
+    "Walking Planes",
+    "dag114",
+    12,
+    9
+   ],
+   [
+    "The Walkers",
+    "CrisRuts",
+    10,
+    6
+   ],
+   [
+    "Superfriends",
+    "[redacted]",
+    6,
+    6
+   ]
+  ],
+  "note": "Frische Werte 2026-12-11 (vorher 1403 Spiele/506-820). Top-5 unveraendert. Keine Bracket-Spalte auf Commander-Seite; keine Liste aller 778 Decks per Textabruf (nur Top 5)."
+ },
+ "decks": [
+  {
+   "id": "playgroup-super-duper-friends",
+   "deck_name": "Super Duper Friends",
+   "author": "source-002",
+   "source": "playgroup.gg",
+   "url_cards": "https://playgroup.gg/profiles/202337-hoopsteve25/decks/913922-super-duper-friends/cards",
+   "url_stats": "https://playgroup.gg/profiles/202337-hoopsteve25/decks/913922-super-duper-friends",
+   "top5_rank": 1,
+   "created_on": null,
+   "updated_on": null,
+   "source_reported_bracket": null,
+   "bracket_evidence": "Stats-/Cards-Textabruf 2026-12-11 ohne Bracket-Zeile; gezielte Suchen lieferten kein Playgroup-Snippet mit Tag. B3-Behauptung aus #2248 weiterhin unverifiziert.",
+   "wins": 12,
+   "games": 24,
+   "cards": [
+    {
+     "name": "Arid Mesa",
+     "quantity": 1
+    },
+    {
+     "name": "Blood Crypt",
+     "quantity": 1
+    },
+    {
+     "name": "Breeding Pool",
+     "quantity": 1
+    },
+    {
+     "name": "Command Tower",
+     "quantity": 1
+    },
+    {
+     "name": "Exotic Orchard",
+     "quantity": 1
+    },
+    {
+     "name": "Flooded Strand",
+     "quantity": 1
+    },
+    {
+     "name": "Godless Shrine",
+     "quantity": 1
+    },
+    {
+     "name": "Great Hall of the Citadel",
+     "quantity": 1
+    },
+    {
+     "name": "Indatha Triome",
+     "quantity": 1
+    },
+    {
+     "name": "Interplanar Beacon",
+     "quantity": 1
+    },
+    {
+     "name": "Island",
+     "quantity": 1
+    },
+    {
+     "name": "Karn's Bastion",
+     "quantity": 1
+    },
+    {
+     "name": "Ketria Triome",
+     "quantity": 1
+    },
+    {
+     "name": "Marsh Flats",
+     "quantity": 1
+    },
+    {
+     "name": "Misty Rainforest",
+     "quantity": 1
+    },
+    {
+     "name": "Mountain",
+     "quantity": 1
+    },
+    {
+     "name": "Otawara, Soaring City",
+     "quantity": 1
+    },
+    {
+     "name": "Overgrown Tomb",
+     "quantity": 1
+    },
+    {
+     "name": "Path of Ancestry",
+     "quantity": 1
+    },
+    {
+     "name": "Plains",
+     "quantity": 1
+    },
+    {
+     "name": "Plaza of Heroes",
+     "quantity": 1
+    },
+    {
+     "name": "Polluted Delta",
+     "quantity": 1
+    },
+    {
+     "name": "Raugrin Triome",
+     "quantity": 1
+    },
+    {
+     "name": "Reflecting Pool",
+     "quantity": 1
+    },
+    {
+     "name": "Reliquary Tower",
+     "quantity": 1
+    },
+    {
+     "name": "Sacred Foundry",
+     "quantity": 1
+    },
+    {
+     "name": "Scalding Tarn",
+     "quantity": 1
+    },
+    {
+     "name": "Spara's Headquarters",
+     "quantity": 1
+    },
+    {
+     "name": "Stomping Ground",
+     "quantity": 1
+    },
+    {
+     "name": "Swamp",
+     "quantity": 1
+    },
+    {
+     "name": "Temple Garden",
+     "quantity": 1
+    },
+    {
+     "name": "The World Tree",
+     "quantity": 1
+    },
+    {
+     "name": "Turbulent Wilderness",
+     "quantity": 1
+    },
+    {
+     "name": "Verdant Catacombs",
+     "quantity": 1
+    },
+    {
+     "name": "Watery Grave",
+     "quantity": 1
+    },
+    {
+     "name": "Windswept Heath",
+     "quantity": 1
+    },
+    {
+     "name": "Wooded Foothills",
+     "quantity": 1
+    },
+    {
+     "name": "Zagoth Triome",
+     "quantity": 1
+    },
+    {
+     "name": "Ajani Unrelenting",
+     "quantity": 1
+    },
+    {
+     "name": "Chandra, Chill of Compliance",
+     "quantity": 1
+    },
+    {
+     "name": "Chandra, Legacy of Fire",
+     "quantity": 1
+    },
+    {
+     "name": "Chandra, Torch of Defiance",
+     "quantity": 1
+    },
+    {
+     "name": "Elspeth, Storm Slayer",
+     "quantity": 1
+    },
+    {
+     "name": "Elspeth, Sun's Champion",
+     "quantity": 1
+    },
+    {
+     "name": "Liliana, Dreadhorde General",
+     "quantity": 1
+    },
+    {
+     "name": "Oko, Thief of Crowns",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi, Hero of Dominaria",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi, Master of Time",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi, Temporal Archmage",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi, Time Raveler",
+     "quantity": 1
+    },
+    {
+     "name": "The Theorist, Jace Beleren",
+     "quantity": 1
+    },
+    {
+     "name": "Ugin, the Spirit Dragon",
+     "quantity": 1
+    },
+    {
+     "name": "Vraska, Betrayal's Sting",
+     "quantity": 1
+    },
+    {
+     "name": "Wrenn and Realmbreaker",
+     "quantity": 1
+    },
+    {
+     "name": "Birds of Paradise",
+     "quantity": 1
+    },
+    {
+     "name": "Bloom Tender",
+     "quantity": 1
+    },
+    {
+     "name": "Carth the Lion",
+     "quantity": 1
+    },
+    {
+     "name": "Deepglow Skate",
+     "quantity": 1
+    },
+    {
+     "name": "Delighted Halfling",
+     "quantity": 1
+    },
+    {
+     "name": "Evolution Sage",
+     "quantity": 1
+    },
+    {
+     "name": "Faeburrow Elder",
+     "quantity": 1
+    },
+    {
+     "name": "Flux Channeler",
+     "quantity": 1
+    },
+    {
+     "name": "Lae'zel, Vlaakith's Champion",
+     "quantity": 1
+    },
+    {
+     "name": "Onakke Oathkeeper",
+     "quantity": 1
+    },
+    {
+     "name": "Sanctum Lurker",
+     "quantity": 1
+    },
+    {
+     "name": "Spark Double",
+     "quantity": 1
+    },
+    {
+     "name": "Tam, the Possibility",
+     "quantity": 1
+    },
+    {
+     "name": "Tekuthal, Inquiry Dominus",
+     "quantity": 1
+    },
+    {
+     "name": "Arcane Signet",
+     "quantity": 1
+    },
+    {
+     "name": "Chromatic Lantern",
+     "quantity": 1
+    },
+    {
+     "name": "Fellwar Stone",
+     "quantity": 1
+    },
+    {
+     "name": "Gideon's Memorial",
+     "quantity": 1
+    },
+    {
+     "name": "Ichormoon Gauntlet",
+     "quantity": 1
+    },
+    {
+     "name": "Sol Ring",
+     "quantity": 1
+    },
+    {
+     "name": "The Chain Veil",
+     "quantity": 1
+    },
+    {
+     "name": "Brokers Ascendancy",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Ajani",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Nissa",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Teferi",
+     "quantity": 1
+    },
+    {
+     "name": "Way of the Necromancer",
+     "quantity": 1
+    },
+    {
+     "name": "Way of the Paradox",
+     "quantity": 1
+    },
+    {
+     "name": "Way of the Pyromancer",
+     "quantity": 1
+    },
+    {
+     "name": "Counterspell",
+     "quantity": 1
+    },
+    {
+     "name": "Loyal Tutor",
+     "quantity": 1
+    },
+    {
+     "name": "Mutational Advantage",
+     "quantity": 1
+    },
+    {
+     "name": "Path to Exile",
+     "quantity": 1
+    },
+    {
+     "name": "Ripples of Potential",
+     "quantity": 1
+    },
+    {
+     "name": "Swords to Plowshares",
+     "quantity": 1
+    },
+    {
+     "name": "Blasphemous Act",
+     "quantity": 1
+    },
+    {
+     "name": "Entrust the Spark",
+     "quantity": 1
+    },
+    {
+     "name": "Farseek",
+     "quantity": 1
+    },
+    {
+     "name": "Nature's Lore",
+     "quantity": 1
+    },
+    {
+     "name": "Overwrite the Multiverse",
+     "quantity": 1
+    },
+    {
+     "name": "Three Visits",
+     "quantity": 1
+    }
+   ],
+   "category_counters": {
+    "Lands": 38,
+    "Planeswalkers": 21,
+    "Creatures": 15,
+    "Artifacts": 7,
+    "Enchantments": 7,
+    "Instants": 6,
+    "Sorceries": 6
+   },
+   "extracted_by_category": {
+    "Lands": 38,
+    "Planeswalkers": 16,
+    "Creatures": 14,
+    "Artifacts": 7,
+    "Enchantments": 7,
+    "Instants": 6,
+    "Sorceries": 6
+   },
+   "notes": "Stats: Ø Gewinnrunde 9.8, haeufigste Gewinnart Combat damage, laengste Serie 4.",
+   "card_total": 94,
+   "distinct_names": 94,
+   "category_sum": 100,
+   "missing_vs_category_sum": 6,
+   "valid_100": false,
+   "chandra_tod": true,
+   "fingerprint_partial_sha256_16": "9af299347132a16c",
+   "fingerprint_status": "partial_only_not_full_list"
+  },
+  {
+   "id": "playgroup-tam-s-superfiends",
+   "deck_name": "Tam's Superfiends",
+   "author": "source-012",
+   "source": "playgroup.gg",
+   "url_cards": "https://playgroup.gg/profiles/101058-askuv/decks/949938-tam-s-superfiends/cards",
+   "url_stats": null,
+   "top5_rank": 2,
+   "created_on": null,
+   "updated_on": null,
+   "source_reported_bracket": null,
+   "bracket_evidence": "Kein Bracket im Cards-Textabruf; Suche nach AskUv/Bracket ohne Playgroup-Treffer mit Tag.",
+   "wins": 3,
+   "games": 4,
+   "cards": [
+    {
+     "name": "Branchloft Pathway // Boulderloft Pathway",
+     "quantity": 1
+    },
+    {
+     "name": "Cascading Cataracts",
+     "quantity": 1
+    },
+    {
+     "name": "Command Tower",
+     "quantity": 1
+    },
+    {
+     "name": "Dedicated Commons",
+     "quantity": 1
+    },
+    {
+     "name": "Exotic Orchard",
+     "quantity": 1
+    },
+    {
+     "name": "Fabled Passage",
+     "quantity": 1
+    },
+    {
+     "name": "Fatehold Annex",
+     "quantity": 1
+    },
+    {
+     "name": "Forest",
+     "quantity": 2
+    },
+    {
+     "name": "Formidable Commons",
+     "quantity": 1
+    },
+    {
+     "name": "Glacial Fortress",
+     "quantity": 1
+    },
+    {
+     "name": "Hushwood Verge",
+     "quantity": 1
+    },
+    {
+     "name": "Innovative Commons",
+     "quantity": 1
+    },
+    {
+     "name": "Interplanar Beacon",
+     "quantity": 1
+    },
+    {
+     "name": "Island",
+     "quantity": 2
+    },
+    {
+     "name": "Karn's Bastion",
+     "quantity": 1
+    },
+    {
+     "name": "Konstrari Annex",
+     "quantity": 1
+    },
+    {
+     "name": "Maze of Ith",
+     "quantity": 1
+    },
+    {
+     "name": "Meticulous Commons",
+     "quantity": 1
+    },
+    {
+     "name": "Mountain",
+     "quantity": 2
+    },
+    {
+     "name": "Mystic Gate",
+     "quantity": 1
+    },
+    {
+     "name": "Plains",
+     "quantity": 2
+    },
+    {
+     "name": "Reflecting Pool",
+     "quantity": 1
+    },
+    {
+     "name": "Skycloud Expanse",
+     "quantity": 1
+    },
+    {
+     "name": "Sungrass Prairie",
+     "quantity": 1
+    },
+    {
+     "name": "Swamp",
+     "quantity": 2
+    },
+    {
+     "name": "Theorist's Sanctum",
+     "quantity": 1
+    },
+    {
+     "name": "Theorix Annex",
+     "quantity": 1
+    },
+    {
+     "name": "Transformative Commons",
+     "quantity": 1
+    },
+    {
+     "name": "Turbulent Shore",
+     "quantity": 1
+    },
+    {
+     "name": "Turbulent Wetlands",
+     "quantity": 1
+    },
+    {
+     "name": "Vigorbloom Annex",
+     "quantity": 1
+    },
+    {
+     "name": "Yavimaya Coast",
+     "quantity": 1
+    },
+    {
+     "name": "Ajani Resolute",
+     "quantity": 1
+    },
+    {
+     "name": "Ajani Steadfast",
+     "quantity": 1
+    },
+    {
+     "name": "Ajani Unrelenting",
+     "quantity": 1
+    },
+    {
+     "name": "Chandra, Chill of Compliance",
+     "quantity": 1
+    },
+    {
+     "name": "Chandra, Legacy of Fire",
+     "quantity": 1
+    },
+    {
+     "name": "Chandra, Torch of Defiance",
+     "quantity": 1
+    },
+    {
+     "name": "Elspeth, Storm Slayer",
+     "quantity": 1
+    },
+    {
+     "name": "Elspeth, Sun's Champion",
+     "quantity": 1
+    },
+    {
+     "name": "Freyalise, Llanowar's Fury",
+     "quantity": 1
+    },
+    {
+     "name": "Jace, Reality Sculptor",
+     "quantity": 1
+    },
+    {
+     "name": "Kasmina, Enigmatic Mentor",
+     "quantity": 1
+    },
+    {
+     "name": "Narset, Parter of Veils",
+     "quantity": 1
+    },
+    {
+     "name": "Ral Zarek",
+     "quantity": 1
+    },
+    {
+     "name": "The Eternal Wanderer",
+     "quantity": 1
+    },
+    {
+     "name": "The Theorist, Jace Beleren",
+     "quantity": 1
+    },
+    {
+     "name": "Vraska, Betrayal's Sting",
+     "quantity": 1
+    },
+    {
+     "name": "Carth the Lion",
+     "quantity": 1
+    },
+    {
+     "name": "Deepglow Skate",
+     "quantity": 1
+    },
+    {
+     "name": "Evolution Sage",
+     "quantity": 1
+    },
+    {
+     "name": "Flux Channeler",
+     "quantity": 1
+    },
+    {
+     "name": "Lae'zel, Vlaakith's Champion",
+     "quantity": 1
+    },
+    {
+     "name": "Patrolling Peacemaker",
+     "quantity": 1
+    },
+    {
+     "name": "Sanctum Lurker",
+     "quantity": 1
+    },
+    {
+     "name": "Stenn, Paranoid Partisan",
+     "quantity": 1
+    },
+    {
+     "name": "Tam, the Possibility",
+     "quantity": 1
+    },
+    {
+     "name": "Tekuthal, Inquiry Dominus",
+     "quantity": 1
+    },
+    {
+     "name": "Thrummingbird",
+     "quantity": 1
+    },
+    {
+     "name": "Tomik, Orzhov Lawmage",
+     "quantity": 1
+    },
+    {
+     "name": "Arcane Signet",
+     "quantity": 1
+    },
+    {
+     "name": "Azorius Signet",
+     "quantity": 1
+    },
+    {
+     "name": "Chromatic Lantern",
+     "quantity": 1
+    },
+    {
+     "name": "Fellwar Stone",
+     "quantity": 1
+    },
+    {
+     "name": "Ichormoon Gauntlet",
+     "quantity": 1
+    },
+    {
+     "name": "Simic Signet",
+     "quantity": 1
+    },
+    {
+     "name": "Sol Ring",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Creativity",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Dominance",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Progress",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Unity",
+     "quantity": 1
+    },
+    {
+     "name": "The Chain Veil",
+     "quantity": 1
+    },
+    {
+     "name": "Doubling Season",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Jace",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Nissa",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Teferi",
+     "quantity": 1
+    },
+    {
+     "name": "Way of the Mentor",
+     "quantity": 1
+    },
+    {
+     "name": "Way of the Mind Sculptor",
+     "quantity": 1
+    },
+    {
+     "name": "Way of the Necromancer",
+     "quantity": 1
+    },
+    {
+     "name": "Way of the Paradox",
+     "quantity": 1
+    },
+    {
+     "name": "Way of the Pyromancer",
+     "quantity": 1
+    },
+    {
+     "name": "Counterspell",
+     "quantity": 1
+    },
+    {
+     "name": "Jace's Machinations",
+     "quantity": 1
+    },
+    {
+     "name": "Loyal Tutor",
+     "quantity": 1
+    },
+    {
+     "name": "Path to Exile",
+     "quantity": 1
+    },
+    {
+     "name": "Ripples of Potential",
+     "quantity": 1
+    },
+    {
+     "name": "Swan Song",
+     "quantity": 1
+    },
+    {
+     "name": "Swords to Plowshares",
+     "quantity": 1
+    },
+    {
+     "name": "Entrust the Spark",
+     "quantity": 1
+    }
+   ],
+   "category_counters": {
+    "Lands": 37,
+    "Planeswalkers": 22,
+    "Creatures": 12,
+    "Artifacts": 12,
+    "Enchantments": 9,
+    "Instants": 7,
+    "Sorceries": 1
+   },
+   "extracted_by_category": {
+    "Lands": 37,
+    "Planeswalkers": 16,
+    "Creatures": 12,
+    "Artifacts": 12,
+    "Enchantments": 9,
+    "Instants": 7,
+    "Sorceries": 1
+   },
+   "notes": "",
+   "card_total": 94,
+   "distinct_names": 89,
+   "category_sum": 100,
+   "missing_vs_category_sum": 6,
+   "valid_100": false,
+   "chandra_tod": true,
+   "fingerprint_partial_sha256_16": "88713e2637755330",
+   "fingerprint_status": "partial_only_not_full_list"
+  },
+  {
+   "id": "playgroup-walking-planes",
+   "deck_name": "Walking Planes",
+   "author": "source-013",
+   "source": "playgroup.gg",
+   "url_cards": "https://playgroup.gg/profiles/170022-dag114/decks/1002949-walking-planes/cards",
+   "url_stats": "https://playgroup.gg/profiles/170022-dag114/decks/1002949-walking-planes",
+   "top5_rank": 3,
+   "created_on": null,
+   "updated_on": null,
+   "source_reported_bracket": null,
+   "bracket_evidence": "Kein Bracket im Cards-/Stats-Snippet; Suche ohne Tag-Treffer.",
+   "wins": 9,
+   "games": 12,
+   "cards": [
+    {
+     "name": "Ajani Unrelenting",
+     "quantity": 1
+    },
+    {
+     "name": "Ajani, Mentor of Heroes",
+     "quantity": 1
+    },
+    {
+     "name": "Aminatou, the Fateshifter",
+     "quantity": 1
+    },
+    {
+     "name": "Dakkon, Shadow Slayer",
+     "quantity": 1
+    },
+    {
+     "name": "Elspeth, Sun's Champion",
+     "quantity": 1
+    },
+    {
+     "name": "Kiora, the Crashing Wave",
+     "quantity": 1
+    },
+    {
+     "name": "Narset, Parter of Veils",
+     "quantity": 1
+    },
+    {
+     "name": "Ob Nixilis Reignited",
+     "quantity": 1
+    },
+    {
+     "name": "Ral Zarek",
+     "quantity": 1
+    },
+    {
+     "name": "Ral Zarek, Guest Lecturer",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi, Hero of Dominaria",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi, Master of Time",
+     "quantity": 1
+    },
+    {
+     "name": "Vraska, Betrayal's Sting",
+     "quantity": 1
+    },
+    {
+     "name": "Wrenn and Realmbreaker",
+     "quantity": 1
+    },
+    {
+     "name": "Arcane Signet",
+     "quantity": 1
+    },
+    {
+     "name": "Chromatic Lantern",
+     "quantity": 1
+    },
+    {
+     "name": "Fellwar Stone",
+     "quantity": 1
+    },
+    {
+     "name": "Orb of Dreams",
+     "quantity": 1
+    },
+    {
+     "name": "Sol Ring",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Creativity",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Dominance",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Indulgence",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Progress",
+     "quantity": 1
+    },
+    {
+     "name": "Thought Vessel",
+     "quantity": 1
+    },
+    {
+     "name": "Timeless Lotus",
+     "quantity": 1
+    },
+    {
+     "name": "Carth the Lion",
+     "quantity": 1
+    },
+    {
+     "name": "Evolution Sage",
+     "quantity": 1
+    },
+    {
+     "name": "Flux Channeler",
+     "quantity": 1
+    },
+    {
+     "name": "Geist of Saint Thalia",
+     "quantity": 1
+    },
+    {
+     "name": "Lae'zel, Vlaakith's Champion",
+     "quantity": 1
+    },
+    {
+     "name": "Liliana the Faultless",
+     "quantity": 1
+    },
+    {
+     "name": "Tam, the Possibility",
+     "quantity": 1
+    },
+    {
+     "name": "Tomik, Orzhov Lawmage",
+     "quantity": 1
+    },
+    {
+     "name": "Aetherize",
+     "quantity": 1
+    },
+    {
+     "name": "Arcane Denial",
+     "quantity": 1
+    },
+    {
+     "name": "Clever Concealment",
+     "quantity": 1
+    },
+    {
+     "name": "Countersculpt",
+     "quantity": 1
+    },
+    {
+     "name": "Counterspell",
+     "quantity": 1
+    },
+    {
+     "name": "Despark",
+     "quantity": 1
+    },
+    {
+     "name": "Loyal Tutor",
+     "quantity": 1
+    },
+    {
+     "name": "Path to Exile",
+     "quantity": 1
+    },
+    {
+     "name": "Refute",
+     "quantity": 1
+    },
+    {
+     "name": "Swords to Plowshares",
+     "quantity": 1
+    },
+    {
+     "name": "Authority of the Consuls",
+     "quantity": 1
+    },
+    {
+     "name": "Blind Obedience",
+     "quantity": 1
+    },
+    {
+     "name": "Frozen Aether",
+     "quantity": 1
+    },
+    {
+     "name": "Inexorable Tide",
+     "quantity": 1
+    },
+    {
+     "name": "Kaya's Ghostform",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Nissa",
+     "quantity": 1
+    },
+    {
+     "name": "Way of the Healer",
+     "quantity": 1
+    },
+    {
+     "name": "Way of the Mind Sculptor",
+     "quantity": 1
+    },
+    {
+     "name": "Farewell",
+     "quantity": 1
+    },
+    {
+     "name": "Sunfall",
+     "quantity": 1
+    },
+    {
+     "name": "Thirsting Roots",
+     "quantity": 1
+    },
+    {
+     "name": "Urza's Ruinous Blast",
+     "quantity": 1
+    },
+    {
+     "name": "Vanquish the Horde",
+     "quantity": 1
+    }
+   ],
+   "category_counters": {
+    "Planeswalkers": 23,
+    "Artifacts": 11,
+    "Creatures": 10,
+    "Instants": 10,
+    "Enchantments": 8,
+    "Sorceries": 6
+   },
+   "extracted_by_category": {
+    "Planeswalkers": 14,
+    "Artifacts": 11,
+    "Creatures": 8,
+    "Instants": 10,
+    "Enchantments": 8,
+    "Sorceries": 5
+   },
+   "notes": "Piloten-Split (Such-Snippet): dag114 8/10, weiterer Pilot 1/2 = 9/12. Lands-Kategorie fehlt im Textabruf komplett (kein Zaehler sichtbar); sichtbare Kategorie-Summe 68.",
+   "card_total": 56,
+   "distinct_names": 56,
+   "category_sum": 68,
+   "missing_vs_category_sum": 12,
+   "valid_100": false,
+   "chandra_tod": "unknown_partial_list",
+   "fingerprint_partial_sha256_16": "5a6292adb37d828d",
+   "fingerprint_status": "partial_only_not_full_list"
+  },
+  {
+   "id": "playgroup-the-walkers",
+   "deck_name": "The Walkers",
+   "author": "source-003",
+   "source": "playgroup.gg",
+   "url_cards": "https://playgroup.gg/profiles/183608-crisruts/decks/908125-the-walkers/cards",
+   "url_stats": "https://playgroup.gg/profiles/183608-crisruts/decks/908125-the-walkers",
+   "top5_rank": 4,
+   "created_on": null,
+   "updated_on": null,
+   "source_reported_bracket": null,
+   "bracket_evidence": "Stats-/Cards-Textabruf ohne Bracket-Zeile; B3-Behauptung unverifiziert.",
+   "wins": 6,
+   "games": 10,
+   "cards": [
+    {
+     "name": "Boseiju, Who Endures",
+     "quantity": 1
+    },
+    {
+     "name": "Breeding Pool",
+     "quantity": 1
+    },
+    {
+     "name": "City of Brass",
+     "quantity": 1
+    },
+    {
+     "name": "Command Tower",
+     "quantity": 1
+    },
+    {
+     "name": "Exotic Orchard",
+     "quantity": 1
+    },
+    {
+     "name": "Fell the Profane // Fell Mire",
+     "quantity": 1
+    },
+    {
+     "name": "Forest",
+     "quantity": 2
+    },
+    {
+     "name": "Godless Shrine",
+     "quantity": 1
+    },
+    {
+     "name": "Hall of Echoes",
+     "quantity": 1
+    },
+    {
+     "name": "Hallowed Fountain",
+     "quantity": 1
+    },
+    {
+     "name": "Interplanar Beacon",
+     "quantity": 1
+    },
+    {
+     "name": "Island",
+     "quantity": 3
+    },
+    {
+     "name": "Karn's Bastion",
+     "quantity": 1
+    },
+    {
+     "name": "Kor Haven",
+     "quantity": 1
+    },
+    {
+     "name": "Mana Confluence",
+     "quantity": 1
+    },
+    {
+     "name": "Mountain",
+     "quantity": 1
+    },
+    {
+     "name": "Multiversal Passage",
+     "quantity": 1
+    },
+    {
+     "name": "Otawara, Soaring City",
+     "quantity": 1
+    },
+    {
+     "name": "Plains",
+     "quantity": 2
+    },
+    {
+     "name": "Razorgrass Ambush // Razorgrass Field",
+     "quantity": 1
+    },
+    {
+     "name": "Reflecting Pool",
+     "quantity": 1
+    },
+    {
+     "name": "Shifting Woodland",
+     "quantity": 1
+    },
+    {
+     "name": "Sink into Stupor // Soporific Springs",
+     "quantity": 1
+    },
+    {
+     "name": "Steam Vents",
+     "quantity": 1
+    },
+    {
+     "name": "Stomping Ground",
+     "quantity": 1
+    },
+    {
+     "name": "Swamp",
+     "quantity": 1
+    },
+    {
+     "name": "Temple Garden",
+     "quantity": 1
+    },
+    {
+     "name": "The World Tree",
+     "quantity": 1
+    },
+    {
+     "name": "Watery Grave",
+     "quantity": 1
+    },
+    {
+     "name": "Ajani Unrelenting",
+     "quantity": 1
+    },
+    {
+     "name": "Chandra, Chill of Compliance",
+     "quantity": 1
+    },
+    {
+     "name": "Comet, Stellar Pup",
+     "quantity": 1
+    },
+    {
+     "name": "Liliana, Dreadhorde General",
+     "quantity": 1
+    },
+    {
+     "name": "Minsc & Boo, Timeless Heroes",
+     "quantity": 1
+    },
+    {
+     "name": "Narset Transcendent",
+     "quantity": 1
+    },
+    {
+     "name": "Sorin, Lord of Innistrad",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi, Hero of Dominaria",
+     "quantity": 1
+    },
+    {
+     "name": "Tezzeret, Artifice Master",
+     "quantity": 1
+    },
+    {
+     "name": "The Theorist, Jace Beleren",
+     "quantity": 1
+    },
+    {
+     "name": "Tibalt, the Fiend-Blooded",
+     "quantity": 1
+    },
+    {
+     "name": "Ugin, the Spirit Dragon",
+     "quantity": 1
+    },
+    {
+     "name": "Vraska, Betrayal's Sting",
+     "quantity": 1
+    },
+    {
+     "name": "Arena Rector",
+     "quantity": 1
+    },
+    {
+     "name": "Birds of Paradise",
+     "quantity": 1
+    },
+    {
+     "name": "Bloated Contaminator",
+     "quantity": 1
+    },
+    {
+     "name": "Boggart Trawler // Boggart Bog",
+     "quantity": 1
+    },
+    {
+     "name": "Esper Sentinel",
+     "quantity": 1
+    },
+    {
+     "name": "Evolution Sage",
+     "quantity": 1
+    },
+    {
+     "name": "Faerie Mastermind",
+     "quantity": 1
+    },
+    {
+     "name": "Flux Channeler",
+     "quantity": 1
+    },
+    {
+     "name": "Jaya's Phoenix",
+     "quantity": 1
+    },
+    {
+     "name": "Lulu, Stern Guardian",
+     "quantity": 1
+    },
+    {
+     "name": "Onakke Oathkeeper",
+     "quantity": 1
+    },
+    {
+     "name": "Pinnacle Monk // Mystic Peak",
+     "quantity": 1
+    },
+    {
+     "name": "Silent Arbiter",
+     "quantity": 1
+    },
+    {
+     "name": "Tam, the Possibility",
+     "quantity": 1
+    },
+    {
+     "name": "Witch Enchanter // Witch-Blessed Meadow",
+     "quantity": 1
+    },
+    {
+     "name": "Counterspell",
+     "quantity": 1
+    },
+    {
+     "name": "Cyclonic Rift",
+     "quantity": 1
+    },
+    {
+     "name": "Erode",
+     "quantity": 1
+    },
+    {
+     "name": "Heritage Reclamation",
+     "quantity": 1
+    },
+    {
+     "name": "Mana Drain",
+     "quantity": 1
+    },
+    {
+     "name": "Mana Sculpt",
+     "quantity": 1
+    },
+    {
+     "name": "Mutational Advantage",
+     "quantity": 1
+    },
+    {
+     "name": "Path to Exile",
+     "quantity": 1
+    },
+    {
+     "name": "Prologue to Phyresis",
+     "quantity": 1
+    },
+    {
+     "name": "Return to Nature",
+     "quantity": 1
+    },
+    {
+     "name": "Ripples of Potential",
+     "quantity": 1
+    },
+    {
+     "name": "Swords to Plowshares",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi's Protection",
+     "quantity": 1
+    },
+    {
+     "name": "Vraska's Fall",
+     "quantity": 1
+    },
+    {
+     "name": "Aetheric Amplifier",
+     "quantity": 1
+    },
+    {
+     "name": "Arcane Signet",
+     "quantity": 1
+    },
+    {
+     "name": "Bender's Waterskin",
+     "quantity": 1
+    },
+    {
+     "name": "Chromatic Lantern",
+     "quantity": 1
+    },
+    {
+     "name": "Fellwar Stone",
+     "quantity": 1
+    },
+    {
+     "name": "Ichormoon Gauntlet",
+     "quantity": 1
+    },
+    {
+     "name": "Sol Ring",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Conviction",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Dominance",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Indulgence",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Progress",
+     "quantity": 1
+    },
+    {
+     "name": "Doubling Season",
+     "quantity": 1
+    },
+    {
+     "name": "Ghostly Prison",
+     "quantity": 1
+    },
+    {
+     "name": "Mystic Remora",
+     "quantity": 1
+    },
+    {
+     "name": "Propaganda",
+     "quantity": 1
+    },
+    {
+     "name": "Rhystic Study",
+     "quantity": 1
+    },
+    {
+     "name": "Sylvan Library",
+     "quantity": 1
+    },
+    {
+     "name": "Blasphemous Act",
+     "quantity": 1
+    },
+    {
+     "name": "Cultivate",
+     "quantity": 1
+    },
+    {
+     "name": "Farseek",
+     "quantity": 1
+    },
+    {
+     "name": "Kodama's Reach",
+     "quantity": 1
+    },
+    {
+     "name": "Vanquish the Horde",
+     "quantity": 1
+    }
+   ],
+   "category_counters": {
+    "Lands": 33,
+    "Planeswalkers": 16,
+    "Creatures": 15,
+    "Instants": 14,
+    "Artifacts": 11,
+    "Enchantments": 6,
+    "Sorceries": 5
+   },
+   "extracted_by_category": {
+    "Lands": 33,
+    "Planeswalkers": 13,
+    "Creatures": 15,
+    "Instants": 14,
+    "Artifacts": 11,
+    "Enchantments": 6,
+    "Sorceries": 5
+   },
+   "notes": "Stats: Ø Gewinnrunde 9.5, laengste Serie 3.",
+   "card_total": 97,
+   "distinct_names": 93,
+   "category_sum": 100,
+   "missing_vs_category_sum": 3,
+   "valid_100": false,
+   "chandra_tod": "unknown_partial_list",
+   "fingerprint_partial_sha256_16": "aa60f8e30fa4b4b9",
+   "fingerprint_status": "partial_only_not_full_list"
+  },
+  {
+   "id": "playgroup-superfriends",
+   "deck_name": "Superfriends",
+   "author": "source-014",
+   "source": "playgroup.gg",
+   "url_cards": "https://playgroup.gg/profiles/197069-itharian90-gmail-com/decks/931190-superfriends/cards",
+   "url_stats": "https://playgroup.gg/profiles/197069-itharian90-gmail-com/decks/931190-superfriends",
+   "top5_rank": 5,
+   "created_on": "2026-09-29",
+   "updated_on": null,
+   "source_reported_bracket": 3,
+   "bracket_evidence": "Such-Snippet der Stats-Seite (Crawl vor 52 Tagen): 'Bracket 3 · Upgraded', 'Created on September 29, 2026'; damals 4-0, heute Top-5 6/6. Tag im frischen Textabruf der Stats-Seite nicht enthalten (Header fehlt).",
+   "wins": 6,
+   "games": 6,
+   "cards": [
+    {
+     "name": "Arid Mesa",
+     "quantity": 1
+    },
+    {
+     "name": "Blood Crypt",
+     "quantity": 1
+    },
+    {
+     "name": "Bloodstained Mire",
+     "quantity": 1
+    },
+    {
+     "name": "Breeding Pool",
+     "quantity": 1
+    },
+    {
+     "name": "Command Tower",
+     "quantity": 1
+    },
+    {
+     "name": "Dedicated Commons",
+     "quantity": 1
+    },
+    {
+     "name": "Fatehold Annex",
+     "quantity": 1
+    },
+    {
+     "name": "Flooded Strand",
+     "quantity": 1
+    },
+    {
+     "name": "Forest",
+     "quantity": 1
+    },
+    {
+     "name": "Formidable Commons",
+     "quantity": 1
+    },
+    {
+     "name": "Godless Shrine",
+     "quantity": 1
+    },
+    {
+     "name": "Hallowed Fountain",
+     "quantity": 1
+    },
+    {
+     "name": "Innovative Commons",
+     "quantity": 1
+    },
+    {
+     "name": "Interplanar Beacon",
+     "quantity": 1
+    },
+    {
+     "name": "Island",
+     "quantity": 1
+    },
+    {
+     "name": "Karn's Bastion",
+     "quantity": 1
+    },
+    {
+     "name": "Marsh Flats",
+     "quantity": 1
+    },
+    {
+     "name": "Meticulous Commons",
+     "quantity": 1
+    },
+    {
+     "name": "Misty Rainforest",
+     "quantity": 1
+    },
+    {
+     "name": "Overgrown Tomb",
+     "quantity": 1
+    },
+    {
+     "name": "Plains",
+     "quantity": 1
+    },
+    {
+     "name": "Plaza of Heroes",
+     "quantity": 1
+    },
+    {
+     "name": "Polluted Delta",
+     "quantity": 1
+    },
+    {
+     "name": "Reflecting Pool",
+     "quantity": 1
+    },
+    {
+     "name": "Sacred Foundry",
+     "quantity": 1
+    },
+    {
+     "name": "Scalding Tarn",
+     "quantity": 1
+    },
+    {
+     "name": "Steam Vents",
+     "quantity": 1
+    },
+    {
+     "name": "Swamp",
+     "quantity": 1
+    },
+    {
+     "name": "Temple Garden",
+     "quantity": 1
+    },
+    {
+     "name": "Theorix Annex",
+     "quantity": 1
+    },
+    {
+     "name": "Transformative Commons",
+     "quantity": 1
+    },
+    {
+     "name": "Verdant Catacombs",
+     "quantity": 1
+    },
+    {
+     "name": "Vigorbloom Annex",
+     "quantity": 1
+    },
+    {
+     "name": "Watery Grave",
+     "quantity": 1
+    },
+    {
+     "name": "Windswept Heath",
+     "quantity": 1
+    },
+    {
+     "name": "Wooded Foothills",
+     "quantity": 1
+    },
+    {
+     "name": "Ajani Unrelenting",
+     "quantity": 1
+    },
+    {
+     "name": "Ashiok, Dream Render",
+     "quantity": 1
+    },
+    {
+     "name": "Chandra, Chill of Compliance",
+     "quantity": 1
+    },
+    {
+     "name": "Chandra, Legacy of Fire",
+     "quantity": 1
+    },
+    {
+     "name": "Dack Fayden",
+     "quantity": 1
+    },
+    {
+     "name": "Dakkon, Shadow Slayer",
+     "quantity": 1
+    },
+    {
+     "name": "Dovin Baan",
+     "quantity": 1
+    },
+    {
+     "name": "Elspeth, Storm Slayer",
+     "quantity": 1
+    },
+    {
+     "name": "Garruk, Cursed Huntsman",
+     "quantity": 1
+    },
+    {
+     "name": "Gideon Blackblade",
+     "quantity": 1
+    },
+    {
+     "name": "Kasmina, Enigma Sage",
+     "quantity": 1
+    },
+    {
+     "name": "Kiora, the Crashing Wave",
+     "quantity": 1
+    },
+    {
+     "name": "Liliana, the Last Hope",
+     "quantity": 1
+    },
+    {
+     "name": "Narset Transcendent",
+     "quantity": 1
+    },
+    {
+     "name": "Narset, Parter of Veils",
+     "quantity": 1
+    },
+    {
+     "name": "Nissa, Voice of Zendikar",
+     "quantity": 1
+    },
+    {
+     "name": "Oko, Thief of Crowns",
+     "quantity": 1
+    },
+    {
+     "name": "Professor Dellian Fel",
+     "quantity": 1
+    },
+    {
+     "name": "Ral Zarek, Guest Lecturer",
+     "quantity": 1
+    },
+    {
+     "name": "Ral, Crackling Wit",
+     "quantity": 1
+    },
+    {
+     "name": "Saheeli, Sublime Artificer",
+     "quantity": 1
+    },
+    {
+     "name": "Sarkhan the Masterless",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi, Temporal Archmage",
+     "quantity": 1
+    },
+    {
+     "name": "Teyo, Geometric Tactician",
+     "quantity": 1
+    },
+    {
+     "name": "The Eternal Wanderer",
+     "quantity": 1
+    },
+    {
+     "name": "The Theorist, Jace Beleren",
+     "quantity": 1
+    },
+    {
+     "name": "Vraska, Relic Seeker",
+     "quantity": 1
+    },
+    {
+     "name": "Vronos, Masked Inquisitor",
+     "quantity": 1
+    },
+    {
+     "name": "Wrenn and Realmbreaker",
+     "quantity": 1
+    },
+    {
+     "name": "Innkeeper's Talent",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Ajani",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Jace",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Liliana",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Nissa",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Teferi",
+     "quantity": 1
+    },
+    {
+     "name": "Way of the Mentor",
+     "quantity": 1
+    },
+    {
+     "name": "Way of the Paradox",
+     "quantity": 1
+    },
+    {
+     "name": "Arcane Signet",
+     "quantity": 1
+    },
+    {
+     "name": "Chromatic Lantern",
+     "quantity": 1
+    },
+    {
+     "name": "Gideon's Memorial",
+     "quantity": 1
+    },
+    {
+     "name": "Ichormoon Gauntlet",
+     "quantity": 1
+    },
+    {
+     "name": "Luxior, Giada's Gift",
+     "quantity": 1
+    },
+    {
+     "name": "Mox Amber",
+     "quantity": 1
+    },
+    {
+     "name": "Sol Ring",
+     "quantity": 1
+    },
+    {
+     "name": "Farewell",
+     "quantity": 1
+    },
+    {
+     "name": "Overwrite the Multiverse",
+     "quantity": 1
+    },
+    {
+     "name": "Primevals' Glorious Rebirth",
+     "quantity": 1
+    },
+    {
+     "name": "Toxic Deluge",
+     "quantity": 1
+    },
+    {
+     "name": "Urza's Ruinous Blast",
+     "quantity": 1
+    },
+    {
+     "name": "Deepglow Skate",
+     "quantity": 1
+    },
+    {
+     "name": "Liliana the Faultless",
+     "quantity": 1
+    },
+    {
+     "name": "Onakke Oathkeeper",
+     "quantity": 1
+    },
+    {
+     "name": "Spark Double",
+     "quantity": 1
+    },
+    {
+     "name": "Tam, the Possibility",
+     "quantity": 1
+    },
+    {
+     "name": "Anguished Unmaking",
+     "quantity": 1
+    },
+    {
+     "name": "Fierce Guardianship",
+     "quantity": 1
+    },
+    {
+     "name": "Loyal Tutor",
+     "quantity": 1
+    },
+    {
+     "name": "Ripples of Potential",
+     "quantity": 1
+    },
+    {
+     "name": "Swords to Plowshares",
+     "quantity": 1
+    }
+   ],
+   "category_counters": {
+    "Lands": 36,
+    "Planeswalkers": 33,
+    "Enchantments": 8,
+    "Artifacts": 7,
+    "Sorceries": 6,
+    "Creatures": 5,
+    "Instants": 5
+   },
+   "extracted_by_category": {
+    "Lands": 36,
+    "Planeswalkers": 29,
+    "Enchantments": 8,
+    "Artifacts": 7,
+    "Sorceries": 5,
+    "Creatures": 5,
+    "Instants": 5
+   },
+   "notes": "",
+   "card_total": 95,
+   "distinct_names": 95,
+   "category_sum": 100,
+   "missing_vs_category_sum": 5,
+   "valid_100": false,
+   "chandra_tod": "unknown_partial_list",
+   "fingerprint_partial_sha256_16": "a0381e423351e6f2",
+   "fingerprint_status": "partial_only_not_full_list"
+  },
+  {
+   "id": "playgroup-tam-superfriends-sircarrot93",
+   "deck_name": "Tam & Superfriends",
+   "author": "source-015",
+   "source": "playgroup.gg",
+   "url_cards": "https://playgroup.gg/profiles/216062-sircarrot93/decks/979903-tam-superfriends/cards",
+   "url_stats": "https://playgroup.gg/decks/979903",
+   "top5_rank": null,
+   "created_on": "2026-10-19",
+   "updated_on": null,
+   "source_reported_bracket": 3,
+   "bracket_evidence": "Such-Snippet Stats-Seite (Crawl vor 42 Tagen): 'Bracket 3 · Upgraded', 'Created on October 19, 2026', damals 4-3/7 Spiele; frischer Stats-Textabruf zeigt 8 Spiele, Header/Bracket fehlt im Text. Siege aktuell nicht aus Textabruf belegbar (nur 8 Spiele).",
+   "wins": null,
+   "games": 8,
+   "cards": [
+    {
+     "name": "Forest",
+     "quantity": 3
+    },
+    {
+     "name": "Island",
+     "quantity": 5
+    },
+    {
+     "name": "Mountain",
+     "quantity": 4
+    },
+    {
+     "name": "Plains",
+     "quantity": 4
+    },
+    {
+     "name": "Swamp",
+     "quantity": 2
+    },
+    {
+     "name": "Ash Barrens",
+     "quantity": 1
+    },
+    {
+     "name": "Battlefield Forge",
+     "quantity": 1
+    },
+    {
+     "name": "Canopy Vista",
+     "quantity": 1
+    },
+    {
+     "name": "Caves of Koilos",
+     "quantity": 1
+    },
+    {
+     "name": "Choked Estuary",
+     "quantity": 1
+    },
+    {
+     "name": "Cinder Glade",
+     "quantity": 1
+    },
+    {
+     "name": "Command Tower",
+     "quantity": 1
+    },
+    {
+     "name": "Exotic Orchard",
+     "quantity": 1
+    },
+    {
+     "name": "Foreboding Ruins",
+     "quantity": 1
+    },
+    {
+     "name": "Fortified Village",
+     "quantity": 1
+    },
+    {
+     "name": "Game Trail",
+     "quantity": 1
+    },
+    {
+     "name": "Glacial Floodplain",
+     "quantity": 1
+    },
+    {
+     "name": "Great Hall of the Citadel",
+     "quantity": 1
+    },
+    {
+     "name": "Interplanar Beacon",
+     "quantity": 1
+    },
+    {
+     "name": "Port Town",
+     "quantity": 1
+    },
+    {
+     "name": "Prairie Stream",
+     "quantity": 1
+    },
+    {
+     "name": "Shivan Reef",
+     "quantity": 1
+    },
+    {
+     "name": "Smoldering Marsh",
+     "quantity": 1
+    },
+    {
+     "name": "Sunken Hollow",
+     "quantity": 1
+    },
+    {
+     "name": "Yavimaya Coast",
+     "quantity": 1
+    },
+    {
+     "name": "Ajani Unrelenting",
+     "quantity": 1
+    },
+    {
+     "name": "Ajani, Mentor of Heroes",
+     "quantity": 1
+    },
+    {
+     "name": "Chandra, Flamecaller",
+     "quantity": 1
+    },
+    {
+     "name": "Elspeth, Storm Slayer",
+     "quantity": 1
+    },
+    {
+     "name": "Elspeth, Sun's Champion",
+     "quantity": 1
+    },
+    {
+     "name": "Jace Beleren",
+     "quantity": 1
+    },
+    {
+     "name": "Narset, Parter of Veils",
+     "quantity": 1
+    },
+    {
+     "name": "Ob Nixilis Reignited",
+     "quantity": 1
+    },
+    {
+     "name": "Oko, Thief of Crowns",
+     "quantity": 1
+    },
+    {
+     "name": "Ral Zarek",
+     "quantity": 1
+    },
+    {
+     "name": "Saheeli, Sublime Artificer",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi, Hero of Dominaria",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi, Temporal Archmage",
+     "quantity": 1
+    },
+    {
+     "name": "Tezzeret the Schemer",
+     "quantity": 1
+    },
+    {
+     "name": "The Eternal Wanderer",
+     "quantity": 1
+    },
+    {
+     "name": "Vraska the Unseen",
+     "quantity": 1
+    },
+    {
+     "name": "Vraska, Betrayal's Sting",
+     "quantity": 1
+    },
+    {
+     "name": "Arcane Signet",
+     "quantity": 1
+    },
+    {
+     "name": "Chromatic Lantern",
+     "quantity": 1
+    },
+    {
+     "name": "Commander's Sphere",
+     "quantity": 1
+    },
+    {
+     "name": "Contagion Clasp",
+     "quantity": 1
+    },
+    {
+     "name": "Fellwar Stone",
+     "quantity": 1
+    },
+    {
+     "name": "Gideon's Memorial",
+     "quantity": 1
+    },
+    {
+     "name": "Nevinyrral's Disk",
+     "quantity": 1
+    },
+    {
+     "name": "Sol Ring",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Curiosity",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Impulse",
+     "quantity": 1
+    },
+    {
+     "name": "Talisman of Resilience",
+     "quantity": 1
+    },
+    {
+     "name": "The Chain Veil",
+     "quantity": 1
+    },
+    {
+     "name": "Blasphemous Act",
+     "quantity": 1
+    },
+    {
+     "name": "Deep Analysis",
+     "quantity": 1
+    },
+    {
+     "name": "Deploy the Gatewatch",
+     "quantity": 1
+    },
+    {
+     "name": "Farseek",
+     "quantity": 1
+    },
+    {
+     "name": "Promise of Loyalty",
+     "quantity": 1
+    },
+    {
+     "name": "Rampant Growth",
+     "quantity": 1
+    },
+    {
+     "name": "Search for Glory",
+     "quantity": 1
+    },
+    {
+     "name": "Shared Roots",
+     "quantity": 1
+    },
+    {
+     "name": "Tezzeret's Gambit",
+     "quantity": 1
+    },
+    {
+     "name": "Urza's Ruinous Blast",
+     "quantity": 1
+    },
+    {
+     "name": "Vanquish the Horde",
+     "quantity": 1
+    },
+    {
+     "name": "Abrade",
+     "quantity": 1
+    },
+    {
+     "name": "Despark",
+     "quantity": 1
+    },
+    {
+     "name": "Fact or Fiction",
+     "quantity": 1
+    },
+    {
+     "name": "Nature's Claim",
+     "quantity": 1
+    },
+    {
+     "name": "Stroke of Midnight",
+     "quantity": 1
+    },
+    {
+     "name": "Thirst for Knowledge",
+     "quantity": 1
+    },
+    {
+     "name": "Brokers Ascendancy",
+     "quantity": 1
+    },
+    {
+     "name": "Elspeth's Talent",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Nissa",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Teferi",
+     "quantity": 1
+    },
+    {
+     "name": "Urza Assembles the Titans",
+     "quantity": 1
+    },
+    {
+     "name": "Carth the Lion",
+     "quantity": 1
+    },
+    {
+     "name": "Deepglow Skate",
+     "quantity": 1
+    },
+    {
+     "name": "Tam, the Possibility",
+     "quantity": 1
+    }
+   ],
+   "category_counters": {
+    "Lands": 38,
+    "Planeswalkers": 24,
+    "Artifacts": 12,
+    "Sorceries": 11,
+    "Instants": 7,
+    "Enchantments": 5,
+    "Creatures": 3
+   },
+   "extracted_by_category": {
+    "Lands": 38,
+    "Planeswalkers": 17,
+    "Artifacts": 12,
+    "Sorceries": 11,
+    "Instants": 6,
+    "Enchantments": 5,
+    "Creatures": 3
+   },
+   "notes": "Nicht Top-5; Zusatzkandidat mit sichtbarem Bracket-Tag. Stats: Ø Gewinnrunde 8.0, haeufigste Gewinnart Alternative win.",
+   "card_total": 92,
+   "distinct_names": 79,
+   "category_sum": 100,
+   "missing_vs_category_sum": 8,
+   "valid_100": false,
+   "chandra_tod": "unknown_partial_list",
+   "fingerprint_partial_sha256_16": "acfc9b4cdb0c9bdc",
+   "fingerprint_status": "partial_only_not_full_list"
+  },
+  {
+   "id": "playgroup-fun-bracket-3-oldmansavage",
+   "deck_name": "fun bracket 3",
+   "author": "source-016",
+   "source": "playgroup.gg",
+   "url_cards": "https://playgroup.gg/profiles/188947-oldmansavage/decks/967922-fun-bracket-3/cards",
+   "url_stats": "https://playgroup.gg/profiles/188947-oldmansavage/decks/967922-fun-bracket-3",
+   "top5_rank": null,
+   "created_on": "2026-10-14",
+   "updated_on": null,
+   "source_reported_bracket": 3,
+   "bracket_evidence": "Such-Snippet Stats-Seite (Crawl vor 44 Tagen): 'Bracket 3 · Upgraded', 'Created on October 14, 2026', damals 3-1-6/10; frischer Stats-Textabruf: 17 Spiele, Header fehlt. Aktuelle Siege aus Textabruf nicht belegbar.",
+   "wins": null,
+   "games": 17,
+   "cards": [
+    {
+     "name": "Forest",
+     "quantity": 2
+    },
+    {
+     "name": "Island",
+     "quantity": 2
+    },
+    {
+     "name": "Swamp",
+     "quantity": 2
+    },
+    {
+     "name": "Badlands",
+     "quantity": 1
+    },
+    {
+     "name": "Bayou",
+     "quantity": 1
+    },
+    {
+     "name": "City of Brass",
+     "quantity": 1
+    },
+    {
+     "name": "Command Tower",
+     "quantity": 1
+    },
+    {
+     "name": "Dark Fortress",
+     "quantity": 1
+    },
+    {
+     "name": "Exotic Orchard",
+     "quantity": 1
+    },
+    {
+     "name": "Field of the Dead",
+     "quantity": 1
+    },
+    {
+     "name": "Gathering Place",
+     "quantity": 1
+    },
+    {
+     "name": "Gleaming Bastion",
+     "quantity": 1
+    },
+    {
+     "name": "Hidden Lair",
+     "quantity": 1
+    },
+    {
+     "name": "Interplanar Beacon",
+     "quantity": 1
+    },
+    {
+     "name": "Karn's Bastion",
+     "quantity": 1
+    },
+    {
+     "name": "Mana Confluence",
+     "quantity": 1
+    },
+    {
+     "name": "Mountain",
+     "quantity": 1
+    },
+    {
+     "name": "Path of Ancestry",
+     "quantity": 1
+    },
+    {
+     "name": "Plains",
+     "quantity": 1
+    },
+    {
+     "name": "Plateau",
+     "quantity": 1
+    },
+    {
+     "name": "Reliquary Tower",
+     "quantity": 1
+    },
+    {
+     "name": "Savannah",
+     "quantity": 1
+    },
+    {
+     "name": "Scrubland",
+     "quantity": 1
+    },
+    {
+     "name": "Snow-Covered Forest",
+     "quantity": 1
+    },
+    {
+     "name": "Snow-Covered Island",
+     "quantity": 1
+    },
+    {
+     "name": "Snow-Covered Mountain",
+     "quantity": 1
+    },
+    {
+     "name": "Snow-Covered Swamp",
+     "quantity": 1
+    },
+    {
+     "name": "Taiga",
+     "quantity": 1
+    },
+    {
+     "name": "Training Compound",
+     "quantity": 1
+    },
+    {
+     "name": "Tropical Island",
+     "quantity": 1
+    },
+    {
+     "name": "Tundra",
+     "quantity": 1
+    },
+    {
+     "name": "Underground Sea",
+     "quantity": 1
+    },
+    {
+     "name": "Volcanic Island",
+     "quantity": 1
+    },
+    {
+     "name": "Arena Rector",
+     "quantity": 1
+    },
+    {
+     "name": "Birds of Paradise",
+     "quantity": 1
+    },
+    {
+     "name": "Bloom Tender",
+     "quantity": 1
+    },
+    {
+     "name": "Carth the Lion",
+     "quantity": 1
+    },
+    {
+     "name": "Dreamtide Whale",
+     "quantity": 1
+    },
+    {
+     "name": "Dryad of the Ilysian Grove",
+     "quantity": 1
+    },
+    {
+     "name": "Esika, God of the Tree // The Prismatic Bridge",
+     "quantity": 1
+    },
+    {
+     "name": "Esper Sentinel",
+     "quantity": 1
+    },
+    {
+     "name": "Geist of Saint Thalia",
+     "quantity": 1
+    },
+    {
+     "name": "Ignoble Hierarch",
+     "quantity": 1
+    },
+    {
+     "name": "Noble Hierarch",
+     "quantity": 1
+    },
+    {
+     "name": "Spark Double",
+     "quantity": 1
+    },
+    {
+     "name": "Tam, the Possibility",
+     "quantity": 1
+    },
+    {
+     "name": "Tomik, Orzhov Lawmage",
+     "quantity": 1
+    },
+    {
+     "name": "Vorinclex, Monstrous Raider",
+     "quantity": 1
+    },
+    {
+     "name": "Ajani Unrelenting",
+     "quantity": 1
+    },
+    {
+     "name": "Chandra, Legacy of Fire",
+     "quantity": 1
+    },
+    {
+     "name": "Elspeth, Storm Slayer",
+     "quantity": 1
+    },
+    {
+     "name": "Liliana Vess",
+     "quantity": 1
+    },
+    {
+     "name": "Liliana, Dreadhorde General",
+     "quantity": 1
+    },
+    {
+     "name": "Minsc & Boo, Timeless Heroes",
+     "quantity": 1
+    },
+    {
+     "name": "Oko, Thief of Crowns",
+     "quantity": 1
+    },
+    {
+     "name": "The Eternal Wanderer",
+     "quantity": 1
+    },
+    {
+     "name": "The Theorist, Jace Beleren",
+     "quantity": 1
+    },
+    {
+     "name": "Vraska, Betrayal's Sting",
+     "quantity": 1
+    },
+    {
+     "name": "Wrenn and Seven",
+     "quantity": 1
+    },
+    {
+     "name": "Arcane Denial",
+     "quantity": 1
+    },
+    {
+     "name": "Comeuppance",
+     "quantity": 1
+    },
+    {
+     "name": "Counterspell",
+     "quantity": 1
+    },
+    {
+     "name": "Deflecting Swat",
+     "quantity": 1
+    },
+    {
+     "name": "Heroic Intervention",
+     "quantity": 1
+    },
+    {
+     "name": "Jace's Machinations",
+     "quantity": 1
+    },
+    {
+     "name": "Loyal Tutor",
+     "quantity": 1
+    },
+    {
+     "name": "Mutational Advantage",
+     "quantity": 1
+    },
+    {
+     "name": "Path to Exile",
+     "quantity": 1
+    },
+    {
+     "name": "Swords to Plowshares",
+     "quantity": 1
+    },
+    {
+     "name": "Teferi's Protection",
+     "quantity": 1
+    },
+    {
+     "name": "Fellwar Stone",
+     "quantity": 1
+    },
+    {
+     "name": "Ichormoon Gauntlet",
+     "quantity": 1
+    },
+    {
+     "name": "Mox Amber",
+     "quantity": 1
+    },
+    {
+     "name": "Norn's Annex",
+     "quantity": 1
+    },
+    {
+     "name": "Rings of Brighthearth",
+     "quantity": 1
+    },
+    {
+     "name": "Sol Ring",
+     "quantity": 1
+    },
+    {
+     "name": "The Chain Veil",
+     "quantity": 1
+    },
+    {
+     "name": "The Mind Stone",
+     "quantity": 1
+    },
+    {
+     "name": "The Soul Stone",
+     "quantity": 1
+    },
+    {
+     "name": "All Will Be One",
+     "quantity": 1
+    },
+    {
+     "name": "Ghostly Prison",
+     "quantity": 1
+    },
+    {
+     "name": "Liliana's Talent",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Ajani",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Jace",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Liliana",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Nissa",
+     "quantity": 1
+    },
+    {
+     "name": "Oath of Teferi",
+     "quantity": 1
+    },
+    {
+     "name": "Smothering Tithe",
+     "quantity": 1
+    },
+    {
+     "name": "Entrust the Spark",
+     "quantity": 1
+    },
+    {
+     "name": "Overwrite the Multiverse",
+     "quantity": 1
+    },
+    {
+     "name": "Vandalblast",
+     "quantity": 1
+    }
+   ],
+   "category_counters": {
+    "Lands": 36,
+    "Creatures": 16,
+    "Planeswalkers": 16,
+    "Instants": 11,
+    "Artifacts": 9,
+    "Enchantments": 9,
+    "Sorceries": 3
+   },
+   "extracted_by_category": {
+    "Lands": 36,
+    "Creatures": 15,
+    "Planeswalkers": 11,
+    "Instants": 11,
+    "Artifacts": 9,
+    "Enchantments": 9,
+    "Sorceries": 3
+   },
+   "notes": "Nicht Top-5; Zusatzkandidat. Aelteres Card-Performance-Snippet nennt u.a. Atraxa, Praetors' Voice, Commodore Guff, Nicol Bolas, Dragon-God, Tamiyo, Field Researcher als gespielte Karten - NICHT in Liste uebernommen (anderer Crawl-Zeitpunkt, Liste kann sich geaendert haben). Stats: Ø Gewinnrunde 9.3, Combat damage.",
+   "card_total": 94,
+   "distinct_names": 91,
+   "category_sum": 100,
+   "missing_vs_category_sum": 6,
+   "valid_100": false,
+   "chandra_tod": "unknown_partial_list",
+   "fingerprint_partial_sha256_16": "7063640b8440df40",
+   "fingerprint_status": "partial_only_not_full_list"
+  }
+ ],
+ "duplicate_check": {
+  "method": "Partial-Fingerprint SHA256/16 ueber extrahierte (Name,Menge); exakte Gleichheit nur gegen Partial-Mengen pruefbar, vollstaendige Duplikate NICHT ausschliessbar",
+  "results": [
+   {
+    "id": "playgroup-super-duper-friends",
+    "exact_partial_set_match": [
+     "playgroup-super-duper-friends",
+     "playgroup_top5_public https://playgroup.gg/profiles/202337-hoopsteve25/decks/913922-super-duper-friends/cards"
+    ],
+    "max_overlap_curated": [
+     94,
+     "playgroup-super-duper-friends"
+    ],
+    "max_overlap_kohorte": [
+     94,
+     "playgroup_top5_public https://playgroup.gg/profiles/202337-hoopsteve25/decks/913922-super-duper-friends/cards"
+    ]
+   },
+   {
+    "id": "playgroup-tam-s-superfiends",
+    "exact_partial_set_match": [
+     "playgroup_top5_public https://playgroup.gg/profiles/101058-askuv/decks/949938-tam-s-superfiends/cards"
+    ],
+    "max_overlap_curated": [
+     54,
+     "nerdleagues-b2"
+    ],
+    "max_overlap_kohorte": [
+     89,
+     "playgroup_top5_public https://playgroup.gg/profiles/101058-askuv/decks/949938-tam-s-superfiends/cards"
+    ]
+   },
+   {
+    "id": "playgroup-walking-planes",
+    "exact_partial_set_match": [
+     "playgroup_top5_public https://playgroup.gg/profiles/170022-dag114/decks/1002949-walking-planes/cards"
+    ],
+    "max_overlap_curated": [
+     20,
+     "playgroup-super-duper-friends"
+    ],
+    "max_overlap_kohorte": [
+     56,
+     "playgroup_top5_public https://playgroup.gg/profiles/170022-dag114/decks/1002949-walking-planes/cards"
+    ]
+   },
+   {
+    "id": "playgroup-the-walkers",
+    "exact_partial_set_match": [
+     "playgroup-the-walkers",
+     "playgroup_top5_public https://playgroup.gg/profiles/183608-crisruts/decks/908125-the-walkers/cards"
+    ],
+    "max_overlap_curated": [
+     93,
+     "playgroup-the-walkers"
+    ],
+    "max_overlap_kohorte": [
+     93,
+     "playgroup_top5_public https://playgroup.gg/profiles/183608-crisruts/decks/908125-the-walkers/cards"
+    ]
+   },
+   {
+    "id": "playgroup-superfriends",
+    "exact_partial_set_match": [
+     "playgroup_top5_public https://playgroup.gg/profiles/197069-itharian90-gmail-com/decks/931190-superfriends/cards"
+    ],
+    "max_overlap_curated": [
+     52,
+     "nerdleagues-b4"
+    ],
+    "max_overlap_kohorte": [
+     95,
+     "playgroup_top5_public https://playgroup.gg/profiles/197069-itharian90-gmail-com/decks/931190-superfriends/cards"
+    ]
+   },
+   {
+    "id": "playgroup-tam-superfriends-sircarrot93",
+    "exact_partial_set_match": [],
+    "max_overlap_curated": [
+     29,
+     "playgroup-super-duper-friends"
+    ],
+    "max_overlap_kohorte": [
+     29,
+     "playgroup_top5_public https://playgroup.gg/profiles/202337-hoopsteve25/decks/913922-super-duper-friends/cards"
+    ]
+   },
+   {
+    "id": "playgroup-fun-bracket-3-oldmansavage",
+    "exact_partial_set_match": [],
+    "max_overlap_curated": [
+     36,
+     "playgroup-super-duper-friends"
+    ],
+    "max_overlap_kohorte": [
+     36,
+     "playgroup_top5_public https://playgroup.gg/profiles/202337-hoopsteve25/decks/913922-super-duper-friends/cards"
+    ]
+   }
+  ]
+ },
+ "inclusion_descriptive_only": {
+  "note": "Getrennt, nur beschreibend: alle 7 Listen partiell, Zaehler sind Untergrenzen (fehlende Karten koennen Vorkommen erhoehen). Nicht poolen, kein Nenner fuer belastbare Inclusion.",
+  "threshold": ">=4 von 7",
+  "cards": [
+   {
+    "name": "Ajani Unrelenting",
+    "decks_seen_in_partial_extracts": 7,
+    "of_decks": 7
+   },
+   {
+    "name": "Tam, the Possibility",
+    "decks_seen_in_partial_extracts": 7,
+    "of_decks": 7
+   },
+   {
+    "name": "Sol Ring",
+    "decks_seen_in_partial_extracts": 7,
+    "of_decks": 7
+   },
+   {
+    "name": "Command Tower",
+    "decks_seen_in_partial_extracts": 6,
+    "of_decks": 7
+   },
+   {
+    "name": "Interplanar Beacon",
+    "decks_seen_in_partial_extracts": 6,
+    "of_decks": 7
+   },
+   {
+    "name": "Island",
+    "decks_seen_in_partial_extracts": 6,
+    "of_decks": 7
+   },
+   {
+    "name": "Plains",
+    "decks_seen_in_partial_extracts": 6,
+    "of_decks": 7
+   },
+   {
+    "name": "Swamp",
+    "decks_seen_in_partial_extracts": 6,
+    "of_decks": 7
+   },
+   {
+    "name": "Vraska, Betrayal's Sting",
+    "decks_seen_in_partial_extracts": 6,
+    "of_decks": 7
+   },
+   {
+    "name": "Arcane Signet",
+    "decks_seen_in_partial_extracts": 6,
+    "of_decks": 7
+   },
+   {
+    "name": "Chromatic Lantern",
+    "decks_seen_in_partial_extracts": 6,
+    "of_decks": 7
+   },
+   {
+    "name": "Fellwar Stone",
+    "decks_seen_in_partial_extracts": 6,
+    "of_decks": 7
+   },
+   {
+    "name": "Oath of Nissa",
+    "decks_seen_in_partial_extracts": 6,
+    "of_decks": 7
+   },
+   {
+    "name": "Swords to Plowshares",
+    "decks_seen_in_partial_extracts": 6,
+    "of_decks": 7
+   },
+   {
+    "name": "Exotic Orchard",
+    "decks_seen_in_partial_extracts": 5,
+    "of_decks": 7
+   },
+   {
+    "name": "Karn's Bastion",
+    "decks_seen_in_partial_extracts": 5,
+    "of_decks": 7
+   },
+   {
+    "name": "Mountain",
+    "decks_seen_in_partial_extracts": 5,
+    "of_decks": 7
+   },
+   {
+    "name": "Elspeth, Storm Slayer",
+    "decks_seen_in_partial_extracts": 5,
+    "of_decks": 7
+   },
+   {
+    "name": "The Theorist, Jace Beleren",
+    "decks_seen_in_partial_extracts": 5,
+    "of_decks": 7
+   },
+   {
+    "name": "Carth the Lion",
+    "decks_seen_in_partial_extracts": 5,
+    "of_decks": 7
+   },
+   {
+    "name": "Ichormoon Gauntlet",
+    "decks_seen_in_partial_extracts": 5,
+    "of_decks": 7
+   },
+   {
+    "name": "Oath of Teferi",
+    "decks_seen_in_partial_extracts": 5,
+    "of_decks": 7
+   },
+   {
+    "name": "Counterspell",
+    "decks_seen_in_partial_extracts": 5,
+    "of_decks": 7
+   },
+   {
+    "name": "Loyal Tutor",
+    "decks_seen_in_partial_extracts": 5,
+    "of_decks": 7
+   },
+   {
+    "name": "Path to Exile",
+    "decks_seen_in_partial_extracts": 5,
+    "of_decks": 7
+   },
+   {
+    "name": "Forest",
+    "decks_seen_in_partial_extracts": 5,
+    "of_decks": 7
+   },
+   {
+    "name": "Reflecting Pool",
+    "decks_seen_in_partial_extracts": 4,
+    "of_decks": 7
+   },
+   {
+    "name": "Chandra, Chill of Compliance",
+    "decks_seen_in_partial_extracts": 4,
+    "of_decks": 7
+   },
+   {
+    "name": "Chandra, Legacy of Fire",
+    "decks_seen_in_partial_extracts": 4,
+    "of_decks": 7
+   },
+   {
+    "name": "Elspeth, Sun's Champion",
+    "decks_seen_in_partial_extracts": 4,
+    "of_decks": 7
+   },
+   {
+    "name": "Oko, Thief of Crowns",
+    "decks_seen_in_partial_extracts": 4,
+    "of_decks": 7
+   },
+   {
+    "name": "Teferi, Hero of Dominaria",
+    "decks_seen_in_partial_extracts": 4,
+    "of_decks": 7
+   },
+   {
+    "name": "Deepglow Skate",
+    "decks_seen_in_partial_extracts": 4,
+    "of_decks": 7
+   },
+   {
+    "name": "Evolution Sage",
+    "decks_seen_in_partial_extracts": 4,
+    "of_decks": 7
+   },
+   {
+    "name": "Flux Channeler",
+    "decks_seen_in_partial_extracts": 4,
+    "of_decks": 7
+   },
+   {
+    "name": "The Chain Veil",
+    "decks_seen_in_partial_extracts": 4,
+    "of_decks": 7
+   },
+   {
+    "name": "Ripples of Potential",
+    "decks_seen_in_partial_extracts": 4,
+    "of_decks": 7
+   },
+   {
+    "name": "Narset, Parter of Veils",
+    "decks_seen_in_partial_extracts": 4,
+    "of_decks": 7
+   },
+   {
+    "name": "The Eternal Wanderer",
+    "decks_seen_in_partial_extracts": 4,
+    "of_decks": 7
+   }
+  ]
+ },
+ "rejections_gaps": [
+  {
+   "item": "Alle 778 Tam-Decks",
+   "reason": "Commander-Seite zeigt per Textabruf nur Top 5; kein durchblaetterbares Verzeichnis im Textabruf."
+  },
+  {
+   "item": "Bracket-Tags Super Duper Friends/The Walkers/Tam's Superfiends/Walking Planes",
+   "reason": "Header der Stats-Seiten (Bracket/Created/Wins) fehlt im frischen Textabruf; Such-Snippets lieferten fuer diese 4 keinen Tag. Nur Itharian/SirCarrot/oldmansavage mit Snippet-Tag B3."
+  },
+  {
+   "item": "Vollstaendige Listen aller 7 Decks",
+   "reason": "/cards-Textabruf laesst systematisch Namen aus (v.a. Planeswalker); Kategorie-Zaehler summieren auf 100 (Walking Planes sichtbar 68, Lands-Sektion fehlt komplett), extrahiert 56-97."
+  },
+  {
+   "item": "Weitere Playgroup-Decks aus Suche (Osharoo, G59$, Talen, mxyhxm, Tptchris95, marcoox94, Beosys, Ethan, ButteredFrog, BryantTheAuthor, Gravinct818)",
+   "reason": "Nicht Top-5, keine Bilanz/Bracket im Snippet belegt, Listen ebenfalls nur partiell im Snippet; nicht aufgenommen, um keine unkuratierten Partial-Listen ohne Match-/Bracket-Evidence zu erzeugen. URLs in Bericht."
+  }
+ ]
+}

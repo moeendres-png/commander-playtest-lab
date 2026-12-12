@@ -1,0 +1,1604 @@
+card_name,source,roles
+Shrieking Drake,roles_s1_tagger_bulk_crosswalk,bounce
+"Spider-Man, Web-Slinger",roles_s1_tagger_bulk_crosswalk,bounce
+Banishing Betrayal,roles_s1_tagger_bulk_crosswalk,bounce;removal
+Whoosh!,roles_s1_tagger_bulk_crosswalk,bounce;cantrip;card_advantage;card_draw;removal
+Matterbending Mage,roles_s1_tagger_bulk_crosswalk,bounce;removal
+Protege's Awakening,roles_s1_tagger_bulk_crosswalk,cantrip;card_advantage;card_draw
+Puca's Eye,roles_s1_tagger_bulk_crosswalk,cantrip;card_advantage;card_draw
+Tam's Resistance,roles_s1_tagger_bulk_crosswalk,cantrip;card_advantage;card_draw
+Vigorbloom Charm,roles_s1_tagger_bulk_crosswalk,cantrip;card_advantage;card_draw;lifegain;protection;removal
+Mistmeadow Council,roles_s1_tagger_bulk_crosswalk,cantrip;card_advantage;card_draw
+Mindseeker Oculus,roles_s1_tagger_bulk_crosswalk,cantrip;card_advantage;card_draw
+Glorious Decay,roles_s1_tagger_bulk_crosswalk,cantrip;card_advantage;card_draw;graveyard_hate;removal
+Rime Chill,roles_s1_tagger_bulk_crosswalk,cantrip;card_advantage;card_draw
+Silvergill Peddler,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw
+Bagel and Schmear,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw;lifegain
+Shinestriker,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw
+Durnan of the Yawning Portal,roles_s1_tagger_bulk_crosswalk,card_advantage
+Paradox Surveyor,roles_s1_tagger_bulk_crosswalk,card_advantage
+Dundoolin Weaver,roles_s1_tagger_bulk_crosswalk,card_advantage;recursion
+"Gilanra, Caller of Wirewood",roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw;mana_dork;ramp
+Zimone's Experiment,roles_s1_tagger_bulk_crosswalk,card_advantage;land_ramp;ramp
+Mary Jane Watson,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw
+"Tam, Observant Sequencer // Deep Sight",roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw;lifegain
+Midnight Tilling,roles_s1_tagger_bulk_crosswalk,card_advantage
+Quick Study,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw
+Plan for All Outcomes,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw;removal
+Yavimaya Elder,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw;tutor
+Inspired Tethermage,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw
+Divergent Equation,roles_s1_tagger_bulk_crosswalk,card_advantage;recursion
+Flitterwing Nuisance,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw
+Diary of Dreams,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw
+Champions of the Perfect,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw
+Gathering Stone,roles_s1_tagger_bulk_crosswalk,card_advantage
+Embrace the Paradox,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw;land_ramp;ramp
+Tanufel Rimespeaker,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw
+Unexpected Assistance,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw
+Spellbook Seeker // Careful Study,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw
+Eclipsed Kithkin,roles_s1_tagger_bulk_crosswalk,card_advantage
+Flow State,roles_s1_tagger_bulk_crosswalk,card_advantage
+Summit Sentinel,roles_s1_tagger_bulk_crosswalk,card_advantage;card_draw
+Icy Reception,roles_s1_tagger_bulk_crosswalk,counterspell
+Brush Off,roles_s1_tagger_bulk_crosswalk,counterspell
+Wild Unraveling,roles_s1_tagger_bulk_crosswalk,counterspell
+Quandrix Charm,roles_s1_tagger_bulk_crosswalk,counterspell;removal
+Personify,roles_s1_tagger_bulk_crosswalk,flicker
+Afterthought Sentry,roles_s1_tagger_bulk_crosswalk,graveyard_hate
+Hexhaven Invigorator,roles_s1_tagger_bulk_crosswalk,land_ramp;ramp;tutor
+Prismatic Undercurrents,roles_s1_tagger_bulk_crosswalk,land_ramp;ramp;tutor
+Studious First-Year // Rampant Growth,roles_s1_tagger_bulk_crosswalk,land_ramp;ramp;tutor
+Tend the Sprigs,roles_s1_tagger_bulk_crosswalk,land_ramp;ramp;tutor
+Mindful Biomancer,roles_s1_tagger_bulk_crosswalk,lifegain
+Archive Arbiter,roles_s1_tagger_bulk_crosswalk,lifegain;removal
+Wall Crawl,roles_s1_tagger_bulk_crosswalk,lifegain
+Wanderbrine Preacher,roles_s1_tagger_bulk_crosswalk,lifegain
+"Titanbones, Towering Heart",roles_s1_tagger_bulk_crosswalk,lifegain
+Shattered Acolyte,roles_s1_tagger_bulk_crosswalk,lifegain;removal
+Emergency Phytomedic // Seed Suture,roles_s1_tagger_bulk_crosswalk,lifegain
+Luminollusk,roles_s1_tagger_bulk_crosswalk,lifegain
+Potioner's Trove,roles_s1_tagger_bulk_crosswalk,lifegain;mana_rock;ramp
+Kinscaer Sentry,roles_s1_tagger_bulk_crosswalk,lifegain
+Pummeler for Hire,roles_s1_tagger_bulk_crosswalk,lifegain
+Noxious Newt,roles_s1_tagger_bulk_crosswalk,mana_dork;ramp
+Priest of Titania,roles_s1_tagger_bulk_crosswalk,mana_dork;ramp
+Great Forest Druid,roles_s1_tagger_bulk_crosswalk,mana_dork;ramp
+"Brigid, Clachan's Heart // Brigid, Doun's Mind",roles_s1_tagger_bulk_crosswalk,mana_dork;ramp
+Hydro-Channeler,roles_s1_tagger_bulk_crosswalk,mana_dork;ramp
+"Loot, the Nexus",roles_s1_tagger_bulk_crosswalk,mana_dork;ramp
+Lys Alana Dignitary,roles_s1_tagger_bulk_crosswalk,mana_dork;ramp
+Firdoch Core,roles_s1_tagger_bulk_crosswalk,mana_rock;ramp
+"Teyo, Lightshield Expert",roles_s1_tagger_bulk_crosswalk,protection
+Burdened Stoneback,roles_s1_tagger_bulk_crosswalk,protection
+Chase Inspiration,roles_s1_tagger_bulk_crosswalk,protection
+"Rhys, the Evermore",roles_s1_tagger_bulk_crosswalk,protection
+Aquitect's Defenses,roles_s1_tagger_bulk_crosswalk,protection
+Shimmerwilds Growth,roles_s1_tagger_bulk_crosswalk,ramp
+Summoned Dromedary,roles_s1_tagger_bulk_crosswalk,recursion
+Evershrike's Gift,roles_s1_tagger_bulk_crosswalk,recursion
+Pitiless Fists,roles_s1_tagger_bulk_crosswalk,removal
+Spider-Man No More,roles_s1_tagger_bulk_crosswalk,removal
+Mind Meanderer,roles_s1_tagger_bulk_crosswalk,removal
+Crib Swap,roles_s1_tagger_bulk_crosswalk,removal
+Sureshot Sower,roles_s1_tagger_bulk_crosswalk,removal
+Brigid's Command,roles_s1_tagger_bulk_crosswalk,removal
+Infinite Coursework,roles_s1_tagger_bulk_crosswalk,removal
+Flourishing Grapple,roles_s1_tagger_bulk_crosswalk,removal
+Unforgiving Aim,roles_s1_tagger_bulk_crosswalk,removal
+Kapow!,roles_s1_tagger_bulk_crosswalk,removal
+Chomping Changeling,roles_s1_tagger_bulk_crosswalk,removal
+Spiral into Solitude,roles_s1_tagger_bulk_crosswalk,removal
+Assert Perfection,roles_s1_tagger_bulk_crosswalk,removal
+Hexhaven Battalion,roles_s1_tagger_bulk_crosswalk,tutor
+"Sun-Spider, Nimble Webber",roles_s1_tagger_bulk_crosswalk,tutor
+Vibrant Cityscape,roles_s1_tagger_bulk_crosswalk,tutor
+Subway Train,roles_s1_tagger_bulk_crosswalk,tutor
+Changeling Wayfinder,roles_s1_tagger_bulk_crosswalk,tutor
+Strixhaven Skycoach,roles_s1_tagger_bulk_crosswalk,tutor
+Environmental Scientist,roles_s1_tagger_bulk_crosswalk,tutor
+Shrieking Drake,roles_s2_tagger_search_wug,bounce
+"Spider-Man, Web-Slinger",roles_s2_tagger_search_wug,bounce
+Banishing Betrayal,roles_s2_tagger_search_wug,bounce;removal
+Whoosh!,roles_s2_tagger_search_wug,bounce;cantrip;card_advantage;card_draw;removal
+Matterbending Mage,roles_s2_tagger_search_wug,bounce;removal
+Protege's Awakening,roles_s2_tagger_search_wug,cantrip;card_advantage;card_draw
+Puca's Eye,roles_s2_tagger_search_wug,cantrip;card_advantage;card_draw
+Tam's Resistance,roles_s2_tagger_search_wug,cantrip;card_advantage;card_draw
+Vigorbloom Charm,roles_s2_tagger_search_wug,cantrip;card_advantage;card_draw;lifegain;protection;removal
+Mistmeadow Council,roles_s2_tagger_search_wug,cantrip;card_advantage;card_draw
+Mindseeker Oculus,roles_s2_tagger_search_wug,cantrip;card_advantage;card_draw
+Glorious Decay,roles_s2_tagger_search_wug,cantrip;card_advantage;card_draw;graveyard_hate;removal
+Rime Chill,roles_s2_tagger_search_wug,cantrip;card_advantage;card_draw
+Silvergill Peddler,roles_s2_tagger_search_wug,card_advantage;card_draw
+Bagel and Schmear,roles_s2_tagger_search_wug,card_advantage;card_draw;lifegain
+Shinestriker,roles_s2_tagger_search_wug,card_advantage;card_draw
+Durnan of the Yawning Portal,roles_s2_tagger_search_wug,card_advantage
+Paradox Surveyor,roles_s2_tagger_search_wug,card_advantage
+Dundoolin Weaver,roles_s2_tagger_search_wug,card_advantage;recursion
+"Gilanra, Caller of Wirewood",roles_s2_tagger_search_wug,card_advantage;card_draw;mana_dork;ramp
+Zimone's Experiment,roles_s2_tagger_search_wug,card_advantage;land_ramp;ramp
+Mary Jane Watson,roles_s2_tagger_search_wug,card_advantage;card_draw
+"Tam, Observant Sequencer // Deep Sight",roles_s2_tagger_search_wug,card_advantage;card_draw;lifegain
+Midnight Tilling,roles_s2_tagger_search_wug,card_advantage
+Quick Study,roles_s2_tagger_search_wug,card_advantage;card_draw
+Plan for All Outcomes,roles_s2_tagger_search_wug,card_advantage;card_draw;removal
+Yavimaya Elder,roles_s2_tagger_search_wug,card_advantage;card_draw;tutor
+Inspired Tethermage,roles_s2_tagger_search_wug,card_advantage;card_draw
+Divergent Equation,roles_s2_tagger_search_wug,card_advantage;recursion
+Flitterwing Nuisance,roles_s2_tagger_search_wug,card_advantage;card_draw
+Diary of Dreams,roles_s2_tagger_search_wug,card_advantage;card_draw
+Champions of the Perfect,roles_s2_tagger_search_wug,card_advantage;card_draw
+Gathering Stone,roles_s2_tagger_search_wug,card_advantage
+Embrace the Paradox,roles_s2_tagger_search_wug,card_advantage;card_draw;land_ramp;ramp
+Tanufel Rimespeaker,roles_s2_tagger_search_wug,card_advantage;card_draw
+Unexpected Assistance,roles_s2_tagger_search_wug,card_advantage;card_draw
+Spellbook Seeker // Careful Study,roles_s2_tagger_search_wug,card_advantage;card_draw
+Eclipsed Kithkin,roles_s2_tagger_search_wug,card_advantage
+Flow State,roles_s2_tagger_search_wug,card_advantage
+Summit Sentinel,roles_s2_tagger_search_wug,card_advantage;card_draw
+Icy Reception,roles_s2_tagger_search_wug,counterspell
+Brush Off,roles_s2_tagger_search_wug,counterspell
+Wild Unraveling,roles_s2_tagger_search_wug,counterspell
+Quandrix Charm,roles_s2_tagger_search_wug,counterspell;removal
+Personify,roles_s2_tagger_search_wug,flicker
+Afterthought Sentry,roles_s2_tagger_search_wug,graveyard_hate
+Hexhaven Invigorator,roles_s2_tagger_search_wug,land_ramp;ramp;tutor
+Prismatic Undercurrents,roles_s2_tagger_search_wug,land_ramp;ramp;tutor
+Studious First-Year // Rampant Growth,roles_s2_tagger_search_wug,land_ramp;ramp;tutor
+Tend the Sprigs,roles_s2_tagger_search_wug,land_ramp;ramp;tutor
+Mindful Biomancer,roles_s2_tagger_search_wug,lifegain
+Archive Arbiter,roles_s2_tagger_search_wug,lifegain;removal
+Wall Crawl,roles_s2_tagger_search_wug,lifegain
+Wanderbrine Preacher,roles_s2_tagger_search_wug,lifegain
+"Titanbones, Towering Heart",roles_s2_tagger_search_wug,lifegain
+Shattered Acolyte,roles_s2_tagger_search_wug,lifegain;removal
+Emergency Phytomedic // Seed Suture,roles_s2_tagger_search_wug,lifegain
+Luminollusk,roles_s2_tagger_search_wug,lifegain
+Potioner's Trove,roles_s2_tagger_search_wug,lifegain;mana_rock;ramp
+Kinscaer Sentry,roles_s2_tagger_search_wug,lifegain
+Pummeler for Hire,roles_s2_tagger_search_wug,lifegain
+Noxious Newt,roles_s2_tagger_search_wug,mana_dork;ramp
+Priest of Titania,roles_s2_tagger_search_wug,mana_dork;ramp
+Great Forest Druid,roles_s2_tagger_search_wug,mana_dork;ramp
+"Brigid, Clachan's Heart // Brigid, Doun's Mind",roles_s2_tagger_search_wug,mana_dork;ramp
+Hydro-Channeler,roles_s2_tagger_search_wug,mana_dork;ramp
+"Loot, the Nexus",roles_s2_tagger_search_wug,mana_dork;ramp
+Lys Alana Dignitary,roles_s2_tagger_search_wug,mana_dork;ramp
+Firdoch Core,roles_s2_tagger_search_wug,mana_rock;ramp
+"Teyo, Lightshield Expert",roles_s2_tagger_search_wug,protection
+Burdened Stoneback,roles_s2_tagger_search_wug,protection
+Chase Inspiration,roles_s2_tagger_search_wug,protection
+"Rhys, the Evermore",roles_s2_tagger_search_wug,protection
+Aquitect's Defenses,roles_s2_tagger_search_wug,protection
+Shimmerwilds Growth,roles_s2_tagger_search_wug,ramp
+Summoned Dromedary,roles_s2_tagger_search_wug,recursion
+Evershrike's Gift,roles_s2_tagger_search_wug,recursion
+Pitiless Fists,roles_s2_tagger_search_wug,removal
+Spider-Man No More,roles_s2_tagger_search_wug,removal
+Mind Meanderer,roles_s2_tagger_search_wug,removal
+Crib Swap,roles_s2_tagger_search_wug,removal
+Sureshot Sower,roles_s2_tagger_search_wug,removal
+Brigid's Command,roles_s2_tagger_search_wug,removal
+Infinite Coursework,roles_s2_tagger_search_wug,removal
+Flourishing Grapple,roles_s2_tagger_search_wug,removal
+Unforgiving Aim,roles_s2_tagger_search_wug,removal
+Kapow!,roles_s2_tagger_search_wug,removal
+Chomping Changeling,roles_s2_tagger_search_wug,removal
+Spiral into Solitude,roles_s2_tagger_search_wug,removal
+Assert Perfection,roles_s2_tagger_search_wug,removal
+Hexhaven Battalion,roles_s2_tagger_search_wug,tutor
+"Sun-Spider, Nimble Webber",roles_s2_tagger_search_wug,tutor
+Vibrant Cityscape,roles_s2_tagger_search_wug,tutor
+Subway Train,roles_s2_tagger_search_wug,tutor
+Changeling Wayfinder,roles_s2_tagger_search_wug,tutor
+Strixhaven Skycoach,roles_s2_tagger_search_wug,tutor
+Environmental Scientist,roles_s2_tagger_search_wug,tutor
+Banishing Betrayal,roles_s3_oracle_heuristic,bounce
+Whoosh!,roles_s3_oracle_heuristic,bounce;cantrip;card_draw
+Academic Ascent,roles_s3_oracle_heuristic,cantrip;card_draw
+Tam's Resistance,roles_s3_oracle_heuristic,cantrip;card_draw
+Vigorbloom Charm,roles_s3_oracle_heuristic,cantrip;card_draw;lifegain;protection;removal
+Glorious Decay,roles_s3_oracle_heuristic,cantrip;card_draw;graveyard_hate;removal
+Shinestriker,roles_s3_oracle_heuristic,card_advantage
+Quick Study,roles_s3_oracle_heuristic,card_advantage;card_draw
+Embrace the Paradox,roles_s3_oracle_heuristic,card_advantage;card_draw
+Unexpected Assistance,roles_s3_oracle_heuristic,card_advantage;card_draw
+Spellbook Seeker // Careful Study,roles_s3_oracle_heuristic,card_advantage;card_draw
+Protege's Awakening,roles_s3_oracle_heuristic,card_draw
+Silvergill Peddler,roles_s3_oracle_heuristic,card_draw
+Bagel and Schmear,roles_s3_oracle_heuristic,card_draw;lifegain
+Hexhaven Battalion,roles_s3_oracle_heuristic,card_draw;land_ramp;ramp
+Puca's Eye,roles_s3_oracle_heuristic,card_draw
+"Gilanra, Caller of Wirewood",roles_s3_oracle_heuristic,card_draw;mana_dork;ramp
+Arcane Amphisbaena,roles_s3_oracle_heuristic,card_draw
+Mary Jane Watson,roles_s3_oracle_heuristic,card_draw
+"Tam, Observant Sequencer // Deep Sight",roles_s3_oracle_heuristic,card_draw;lifegain
+Plan for All Outcomes,roles_s3_oracle_heuristic,card_draw
+Yavimaya Elder,roles_s3_oracle_heuristic,card_draw;land_ramp;ramp
+Inspired Tethermage,roles_s3_oracle_heuristic,card_draw
+Flitterwing Nuisance,roles_s3_oracle_heuristic,card_draw
+Diary of Dreams,roles_s3_oracle_heuristic,card_draw
+Mistmeadow Council,roles_s3_oracle_heuristic,card_draw
+Champions of the Perfect,roles_s3_oracle_heuristic,card_draw
+Mindseeker Oculus,roles_s3_oracle_heuristic,card_draw
+Rime Chill,roles_s3_oracle_heuristic,card_draw
+Tanufel Rimespeaker,roles_s3_oracle_heuristic,card_draw
+Campus Crier,roles_s3_oracle_heuristic,card_draw
+Summit Sentinel,roles_s3_oracle_heuristic,card_draw
+Icy Reception,roles_s3_oracle_heuristic,counterspell;removal
+Brush Off,roles_s3_oracle_heuristic,counterspell
+Wild Unraveling,roles_s3_oracle_heuristic,counterspell
+Quandrix Charm,roles_s3_oracle_heuristic,counterspell;removal
+Personify,roles_s3_oracle_heuristic,flicker;removal
+Prismatic Undercurrents,roles_s3_oracle_heuristic,land_ramp;ramp
+Studious First-Year // Rampant Growth,roles_s3_oracle_heuristic,land_ramp;ramp
+Vibrant Cityscape,roles_s3_oracle_heuristic,land_ramp;ramp
+Subway Train,roles_s3_oracle_heuristic,land_ramp;ramp
+Tend the Sprigs,roles_s3_oracle_heuristic,land_ramp;ramp
+Changeling Wayfinder,roles_s3_oracle_heuristic,land_ramp;ramp
+Strixhaven Skycoach,roles_s3_oracle_heuristic,land_ramp;ramp
+Environmental Scientist,roles_s3_oracle_heuristic,land_ramp;ramp
+Mindful Biomancer,roles_s3_oracle_heuristic,lifegain
+Archive Arbiter,roles_s3_oracle_heuristic,lifegain
+Wall Crawl,roles_s3_oracle_heuristic,lifegain
+Wanderbrine Preacher,roles_s3_oracle_heuristic,lifegain
+"Titanbones, Towering Heart",roles_s3_oracle_heuristic,lifegain
+Emergency Phytomedic // Seed Suture,roles_s3_oracle_heuristic,lifegain
+Luminollusk,roles_s3_oracle_heuristic,lifegain
+Potioner's Trove,roles_s3_oracle_heuristic,lifegain
+Pummeler for Hire,roles_s3_oracle_heuristic,lifegain
+Noxious Newt,roles_s3_oracle_heuristic,mana_dork;ramp
+Priest of Titania,roles_s3_oracle_heuristic,mana_dork;ramp
+Hydro-Channeler,roles_s3_oracle_heuristic,mana_dork;ramp
+Lys Alana Dignitary,roles_s3_oracle_heuristic,mana_dork;ramp
+"Teyo, Lightshield Expert",roles_s3_oracle_heuristic,protection
+Burdened Stoneback,roles_s3_oracle_heuristic,protection
+Chase Inspiration,roles_s3_oracle_heuristic,protection
+Illusion Spinners,roles_s3_oracle_heuristic,protection
+Aquitect's Defenses,roles_s3_oracle_heuristic,protection
+"Doc Ock, Sinister Scientist",roles_s3_oracle_heuristic,protection
+Dundoolin Weaver,roles_s3_oracle_heuristic,recursion
+Summoned Dromedary,roles_s3_oracle_heuristic,recursion
+Divergent Equation,roles_s3_oracle_heuristic,recursion
+Evershrike's Gift,roles_s3_oracle_heuristic,recursion
+Crib Swap,roles_s3_oracle_heuristic,removal
+Shattered Acolyte,roles_s3_oracle_heuristic,removal
+Sureshot Sower,roles_s3_oracle_heuristic,removal
+Brigid's Command,roles_s3_oracle_heuristic,removal
+Unforgiving Aim,roles_s3_oracle_heuristic,removal
+Kapow!,roles_s3_oracle_heuristic,removal
+"Sun-Spider, Nimble Webber",roles_s3_oracle_heuristic,tutor
+Protege's Awakening,roles_s4_tagger_expansion_wug,card_selection;mill
+Foraging Wickermaw,roles_s4_tagger_expansion_wug,card_selection;mill
+Hexhaven Battalion,roles_s4_tagger_expansion_wug,card_selection;mill
+Academic Ascent,roles_s4_tagger_expansion_wug,card_selection;combat_trick;mill
+Shore Lurker,roles_s4_tagger_expansion_wug,card_selection;evasion;mill
+Arcane Amphisbaena,roles_s4_tagger_expansion_wug,card_selection;mill
+Wary Farmer,roles_s4_tagger_expansion_wug,card_selection;mill
+Prudent Fateseer // Peer Review,roles_s4_tagger_expansion_wug,card_selection;mill
+Banishing Betrayal,roles_s4_tagger_expansion_wug,card_selection;mill
+Tam's Resistance,roles_s4_tagger_expansion_wug,card_selection;counters;mill
+Plan for All Outcomes,roles_s4_tagger_expansion_wug,card_selection;mill
+Inspired Tethermage,roles_s4_tagger_expansion_wug,card_selection;counters;mana_sink;mill
+Gathering Stone,roles_s4_tagger_expansion_wug,card_selection;cost_reduction;mill
+Mindseeker Oculus,roles_s4_tagger_expansion_wug,card_selection;mill
+Lys Alana Informant,roles_s4_tagger_expansion_wug,card_selection;mill
+Campus Crier,roles_s4_tagger_expansion_wug,card_selection;mill
+Mind Meanderer,roles_s4_tagger_expansion_wug,evasion
+Shinestriker,roles_s4_tagger_expansion_wug,evasion
+Shrieking Drake,roles_s4_tagger_expansion_wug,evasion;mana_sink
+"Sun-Spider, Nimble Webber",roles_s4_tagger_expansion_wug,evasion
+Archive Arbiter,roles_s4_tagger_expansion_wug,evasion
+Bristlebane Outrider,roles_s4_tagger_expansion_wug,evasion;hate
+Kithkeeper,roles_s4_tagger_expansion_wug,evasion
+Gravelgill Scoundrel,roles_s4_tagger_expansion_wug,evasion
+Safewright Cavalry,roles_s4_tagger_expansion_wug,evasion;mana_sink
+Flitterwing Nuisance,roles_s4_tagger_expansion_wug,evasion;mana_sink
+Matterbending Mage,roles_s4_tagger_expansion_wug,evasion
+Tributary Vaulter,roles_s4_tagger_expansion_wug,evasion
+Mysterio's Phantasm,roles_s4_tagger_expansion_wug,evasion;mill
+Glamermite,roles_s4_tagger_expansion_wug,evasion;tapper;untapper
+Illusion Spinners,roles_s4_tagger_expansion_wug,evasion
+Merrow Skyswimmer,roles_s4_tagger_expansion_wug,evasion
+Spellbook Seeker // Careful Study,roles_s4_tagger_expansion_wug,evasion
+"Saheeli, Consul of Oversight",roles_s4_tagger_expansion_wug,evasion;token_production
+Strixhaven Skycoach,roles_s4_tagger_expansion_wug,evasion
+Afterthought Sentry,roles_s4_tagger_expansion_wug,evasion;hate
+Biblioplex Tomekeeper,roles_s4_tagger_expansion_wug,hate
+Priest of Titania,roles_s4_tagger_expansion_wug,hate
+Wall Crawl,roles_s4_tagger_expansion_wug,anthem;hate
+Wrecking Gecko,roles_s4_tagger_expansion_wug,hate;mana_sink;tax
+"Titanbones, Towering Heart",roles_s4_tagger_expansion_wug,counters;hate
+Bristlebane Battler,roles_s4_tagger_expansion_wug,hate;tax
+Sureshot Sower,roles_s4_tagger_expansion_wug,hate
+Icy Reception,roles_s4_tagger_expansion_wug,combat_trick;hate
+Infinite Coursework,roles_s4_tagger_expansion_wug,hate;tapper
+Flourishing Grapple,roles_s4_tagger_expansion_wug,hate
+Brush Off,roles_s4_tagger_expansion_wug,hate
+Glorious Decay,roles_s4_tagger_expansion_wug,hate
+Unforgiving Aim,roles_s4_tagger_expansion_wug,hate
+Pummeler for Hire,roles_s4_tagger_expansion_wug,hate;tax
+Grow Extra Arms,roles_s4_tagger_expansion_wug,combat_trick
+"Teyo, Lightshield Expert",roles_s4_tagger_expansion_wug,combat_trick;counters
+Vigorbloom Charm,roles_s4_tagger_expansion_wug,combat_trick;counters
+Chase Inspiration,roles_s4_tagger_expansion_wug,combat_trick
+Tethermage's Advantage,roles_s4_tagger_expansion_wug,combat_trick;untapper
+Aquitect's Defenses,roles_s4_tagger_expansion_wug,combat_trick
+Appeal to Eirdu,roles_s4_tagger_expansion_wug,combat_trick
+Perfected Theory,roles_s4_tagger_expansion_wug,combat_trick
+Quandrix Charm,roles_s4_tagger_expansion_wug,combat_trick
+Bagel and Schmear,roles_s4_tagger_expansion_wug,counters
+Web-Warriors,roles_s4_tagger_expansion_wug,counters
+Lurking Lizards,roles_s4_tagger_expansion_wug,counters
+Emergency Phytomedic // Seed Suture,roles_s4_tagger_expansion_wug,counters
+Predictive Preparations,roles_s4_tagger_expansion_wug,counters
+Kapow!,roles_s4_tagger_expansion_wug,counters
+"Tromell, Seymour's Butler",roles_s4_tagger_expansion_wug,counters
+Clachan Festival,roles_s4_tagger_expansion_wug,mana_sink;token_production
+"Brigid, Clachan's Heart // Brigid, Doun's Mind",roles_s4_tagger_expansion_wug,token_production
+Kinbinding,roles_s4_tagger_expansion_wug,anthem;token_production
+Skycoach Waypoint,roles_s4_tagger_expansion_wug,mana_sink;utility_land
+Mindful Biomancer,roles_s4_tagger_expansion_wug,mana_sink
+Firdoch Core,roles_s4_tagger_expansion_wug,mana_sink
+Puca's Eye,roles_s4_tagger_expansion_wug,mana_sink
+Timid Shieldbearer,roles_s4_tagger_expansion_wug,mana_sink
+Kraven's Cats,roles_s4_tagger_expansion_wug,mana_sink
+Diary of Dreams,roles_s4_tagger_expansion_wug,mana_sink
+"Hapatra, the Desert Frost",roles_s4_tagger_expansion_wug,mana_sink;tapper;untapper
+Midnight Tilling,roles_s4_tagger_expansion_wug,mill
+Deluge Virtuoso,roles_s4_tagger_expansion_wug,tapper
+Procrastinate,roles_s4_tagger_expansion_wug,tapper
+Cryotheory Adept,roles_s4_tagger_expansion_wug,tapper
+Rime Chill,roles_s4_tagger_expansion_wug,tapper
+Deepchannel Duelist,roles_s4_tagger_expansion_wug,anthem;untapper
+"Tam, Observant Sequencer // Deep Sight",roles_s4_tagger_expansion_wug,landfall
+Brigid's Command,roles_s4_tagger_expansion_wug,copy
+Omni-Changeling,roles_s4_tagger_expansion_wug,copy
+Durnan of the Yawning Portal,roles_s4_tagger_expansion_wug,cost_reduction
+Banishing Betrayal,roles_s5_oracle_expansion,bounce;card_selection
+Whoosh!,roles_s5_oracle_expansion,bounce;cantrip;card_draw
+Protege's Awakening,roles_s5_oracle_expansion,cantrip;card_draw;card_selection
+Vigorbloom Charm,roles_s5_oracle_expansion,cantrip;card_draw;combat_trick;counters;lifegain;protection
+Glorious Decay,roles_s5_oracle_expansion,cantrip;card_draw;graveyard_hate;removal
+Rime Chill,roles_s5_oracle_expansion,cantrip;card_draw;cost_reduction;tapper
+Shinestriker,roles_s5_oracle_expansion,card_advantage;card_draw;evasion
+Puca's Eye,roles_s5_oracle_expansion,card_advantage;card_draw
+Mary Jane Watson,roles_s5_oracle_expansion,card_advantage;card_draw
+Quick Study,roles_s5_oracle_expansion,card_advantage;card_draw
+Flitterwing Nuisance,roles_s5_oracle_expansion,card_advantage;card_draw;evasion
+Mistmeadow Council,roles_s5_oracle_expansion,card_advantage;card_draw;cost_reduction
+Champions of the Perfect,roles_s5_oracle_expansion,card_advantage;card_draw
+Embrace the Paradox,roles_s5_oracle_expansion,card_advantage;card_draw
+Tanufel Rimespeaker,roles_s5_oracle_expansion,card_advantage;card_draw
+Silvergill Peddler,roles_s5_oracle_expansion,card_draw
+Bagel and Schmear,roles_s5_oracle_expansion,card_draw;counters;lifegain
+Hexhaven Battalion,roles_s5_oracle_expansion,card_draw;card_selection;token_production;tutor
+Academic Ascent,roles_s5_oracle_expansion,card_draw;card_selection;combat_trick;evasion
+"Gilanra, Caller of Wirewood",roles_s5_oracle_expansion,card_draw;mana_dork;ramp
+Arcane Amphisbaena,roles_s5_oracle_expansion,card_draw;card_selection
+Tam's Resistance,roles_s5_oracle_expansion,card_draw;card_selection;combat_trick;counters
+Plan for All Outcomes,roles_s5_oracle_expansion,card_draw;card_selection
+Yavimaya Elder,roles_s5_oracle_expansion,card_draw
+Inspired Tethermage,roles_s5_oracle_expansion,card_draw;card_selection;counters
+Diary of Dreams,roles_s5_oracle_expansion,card_draw
+Mindseeker Oculus,roles_s5_oracle_expansion,card_draw;card_selection
+Campus Crier,roles_s5_oracle_expansion,card_draw;card_selection
+Unexpected Assistance,roles_s5_oracle_expansion,card_draw
+Summit Sentinel,roles_s5_oracle_expansion,card_draw
+Foraging Wickermaw,roles_s5_oracle_expansion,card_selection
+Durnan of the Yawning Portal,roles_s5_oracle_expansion,card_selection;cost_reduction
+Paradox Surveyor,roles_s5_oracle_expansion,card_selection
+Shore Lurker,roles_s5_oracle_expansion,card_selection;evasion
+Zimone's Experiment,roles_s5_oracle_expansion,card_selection
+Wary Farmer,roles_s5_oracle_expansion,card_selection
+Prudent Fateseer // Peer Review,roles_s5_oracle_expansion,card_selection;combat_trick;token_production
+Lys Alana Informant,roles_s5_oracle_expansion,card_selection
+Eclipsed Kithkin,roles_s5_oracle_expansion,card_selection
+Flow State,roles_s5_oracle_expansion,card_selection
+Mindful Biomancer,roles_s5_oracle_expansion,combat_trick;lifegain
+Deluge Virtuoso,roles_s5_oracle_expansion,combat_trick;tapper
+Wrecking Gecko,roles_s5_oracle_expansion,combat_trick;protection
+Gallant Fowlknight,roles_s5_oracle_expansion,combat_trick
+Thoughtweft Lieutenant,roles_s5_oracle_expansion,combat_trick
+Grow Extra Arms,roles_s5_oracle_expansion,combat_trick;cost_reduction
+Kithkeeper,roles_s5_oracle_expansion,combat_trick;evasion;token_production
+Vinebred Brawler,roles_s5_oracle_expansion,combat_trick
+Brigid's Command,roles_s5_oracle_expansion,combat_trick;copy
+Safewright Cavalry,roles_s5_oracle_expansion,combat_trick
+"Teyo, Lightshield Expert",roles_s5_oracle_expansion,combat_trick;counters;protection
+Kinsbaile Aspirant,roles_s5_oracle_expansion,combat_trick
+Burdened Stoneback,roles_s5_oracle_expansion,combat_trick;protection
+Timid Shieldbearer,roles_s5_oracle_expansion,combat_trick
+Kraven's Cats,roles_s5_oracle_expansion,combat_trick
+Tributary Vaulter,roles_s5_oracle_expansion,combat_trick;evasion
+Chase Inspiration,roles_s5_oracle_expansion,combat_trick;protection
+"Rhys, the Evermore",roles_s5_oracle_expansion,combat_trick
+Cryotheory Adept,roles_s5_oracle_expansion,combat_trick;tapper
+Crossroads Watcher,roles_s5_oracle_expansion,combat_trick
+Tethermage's Advantage,roles_s5_oracle_expansion,combat_trick
+Aquitect's Defenses,roles_s5_oracle_expansion,combat_trick;protection
+Appeal to Eirdu,roles_s5_oracle_expansion,combat_trick
+Assert Perfection,roles_s5_oracle_expansion,combat_trick
+Kulrath Mystic,roles_s5_oracle_expansion,combat_trick
+Surly Farrier,roles_s5_oracle_expansion,combat_trick
+Afterthought Sentry,roles_s5_oracle_expansion,combat_trick;evasion;graveyard_hate
+Wildvine Pummeler,roles_s5_oracle_expansion,cost_reduction
+Gathering Stone,roles_s5_oracle_expansion,cost_reduction
+Web-Warriors,roles_s5_oracle_expansion,counters
+"Titanbones, Towering Heart",roles_s5_oracle_expansion,counters;lifegain
+Lurking Lizards,roles_s5_oracle_expansion,counters
+Emergency Phytomedic // Seed Suture,roles_s5_oracle_expansion,counters;lifegain
+Predictive Preparations,roles_s5_oracle_expansion,counters
+Kapow!,roles_s5_oracle_expansion,counters
+"Tromell, Seymour's Butler",roles_s5_oracle_expansion,counters
+Icy Reception,roles_s5_oracle_expansion,counterspell
+Brush Off,roles_s5_oracle_expansion,counterspell
+Wild Unraveling,roles_s5_oracle_expansion,counterspell
+Quandrix Charm,roles_s5_oracle_expansion,counterspell;removal
+Mind Meanderer,roles_s5_oracle_expansion,evasion
+Shrieking Drake,roles_s5_oracle_expansion,evasion
+"Sun-Spider, Nimble Webber",roles_s5_oracle_expansion,evasion;tutor
+Archive Arbiter,roles_s5_oracle_expansion,evasion;lifegain;removal
+Mysterio's Phantasm,roles_s5_oracle_expansion,evasion;mill
+Glamermite,roles_s5_oracle_expansion,evasion;tapper;untapper
+Evershrike's Gift,roles_s5_oracle_expansion,evasion;recursion
+Illusion Spinners,roles_s5_oracle_expansion,evasion;protection
+Merrow Skyswimmer,roles_s5_oracle_expansion,evasion;token_production
+Spellbook Seeker // Careful Study,roles_s5_oracle_expansion,evasion
+"Saheeli, Consul of Oversight",roles_s5_oracle_expansion,evasion;token_production
+Strixhaven Skycoach,roles_s5_oracle_expansion,evasion;tutor
+Personify,roles_s5_oracle_expansion,flicker;removal;token_production
+Hexhaven Invigorator,roles_s5_oracle_expansion,land_ramp;ramp
+Vibrant Cityscape,roles_s5_oracle_expansion,land_ramp;ramp
+Tend the Sprigs,roles_s5_oracle_expansion,land_ramp;ramp;token_production
+"Tam, Observant Sequencer // Deep Sight",roles_s5_oracle_expansion,landfall
+Wall Crawl,roles_s5_oracle_expansion,lifegain;token_production
+Wanderbrine Preacher,roles_s5_oracle_expansion,lifegain
+Potioner's Trove,roles_s5_oracle_expansion,lifegain;mana_rock;ramp
+Noxious Newt,roles_s5_oracle_expansion,mana_dork;ramp
+Priest of Titania,roles_s5_oracle_expansion,mana_dork;ramp
+Great Forest Druid,roles_s5_oracle_expansion,mana_dork;ramp
+"Brigid, Clachan's Heart // Brigid, Doun's Mind",roles_s5_oracle_expansion,mana_dork;ramp;token_production
+Hydro-Channeler,roles_s5_oracle_expansion,mana_dork;ramp
+"Loot, the Nexus",roles_s5_oracle_expansion,mana_dork;ramp
+Lys Alana Dignitary,roles_s5_oracle_expansion,mana_dork;ramp
+Firdoch Core,roles_s5_oracle_expansion,mana_rock;ramp
+Midnight Tilling,roles_s5_oracle_expansion,mill
+Bristlebane Battler,roles_s5_oracle_expansion,protection
+"Doc Ock, Sinister Scientist",roles_s5_oracle_expansion,protection
+Pummeler for Hire,roles_s5_oracle_expansion,protection
+Dundoolin Weaver,roles_s5_oracle_expansion,recursion
+Summoned Dromedary,roles_s5_oracle_expansion,recursion
+Divergent Equation,roles_s5_oracle_expansion,recursion
+Crib Swap,roles_s5_oracle_expansion,removal
+Shattered Acolyte,roles_s5_oracle_expansion,removal
+Sureshot Sower,roles_s5_oracle_expansion,removal
+Unforgiving Aim,roles_s5_oracle_expansion,removal;token_production
+Procrastinate,roles_s5_oracle_expansion,tapper
+"Hapatra, the Desert Frost",roles_s5_oracle_expansion,tapper;untapper
+Stalactite Dagger,roles_s5_oracle_expansion,token_production
+Clachan Festival,roles_s5_oracle_expansion,token_production
+Goldmeadow Nomad,roles_s5_oracle_expansion,token_production
+Kinbinding,roles_s5_oracle_expansion,token_production
+Subway Train,roles_s5_oracle_expansion,tutor
+Changeling Wayfinder,roles_s5_oracle_expansion,tutor
+Environmental Scientist,roles_s5_oracle_expansion,tutor
+Deepchannel Duelist,roles_s5_oracle_expansion,untapper
+Skycoach Waypoint,roles_s5_oracle_expansion,utility_land
+Banishing Betrayal,roles_s6_oracle_corpus,bounce;card_selection
+Whoosh!,roles_s6_oracle_corpus,bounce;cantrip;card_draw
+"Tam, Observant Sequencer // Deep Sight",roles_s6_oracle_corpus,cantrip;card_draw;landfall;lifegain
+Vigorbloom Charm,roles_s6_oracle_corpus,cantrip;card_draw;combat_trick;counters;lifegain;protection
+Glorious Decay,roles_s6_oracle_corpus,cantrip;card_draw;graveyard_hate;removal
+Rime Chill,roles_s6_oracle_corpus,cantrip;card_draw;cost_reduction;tapper
+Shinestriker,roles_s6_oracle_corpus,card_advantage;card_draw;evasion
+Mary Jane Watson,roles_s6_oracle_corpus,card_advantage;card_draw
+Quick Study,roles_s6_oracle_corpus,card_advantage;card_draw
+Flitterwing Nuisance,roles_s6_oracle_corpus,card_advantage;card_draw;evasion
+Mistmeadow Council,roles_s6_oracle_corpus,card_advantage;card_draw;cost_reduction
+Champions of the Perfect,roles_s6_oracle_corpus,card_advantage;card_draw
+Embrace the Paradox,roles_s6_oracle_corpus,card_advantage;card_draw
+Tanufel Rimespeaker,roles_s6_oracle_corpus,card_advantage;card_draw
+Silvergill Peddler,roles_s6_oracle_corpus,card_draw
+Bagel and Schmear,roles_s6_oracle_corpus,card_draw;counters;lifegain
+Academic Ascent,roles_s6_oracle_corpus,card_draw;card_selection;combat_trick;evasion
+"Gilanra, Caller of Wirewood",roles_s6_oracle_corpus,card_draw;mana_dork;ramp
+Plan for All Outcomes,roles_s6_oracle_corpus,card_draw;card_selection
+Yavimaya Elder,roles_s6_oracle_corpus,card_draw
+Diary of Dreams,roles_s6_oracle_corpus,card_draw
+Mindseeker Oculus,roles_s6_oracle_corpus,card_draw;card_selection
+Unexpected Assistance,roles_s6_oracle_corpus,card_draw
+Spellbook Seeker // Careful Study,roles_s6_oracle_corpus,card_draw;evasion
+Summit Sentinel,roles_s6_oracle_corpus,card_draw
+Foraging Wickermaw,roles_s6_oracle_corpus,card_selection
+Durnan of the Yawning Portal,roles_s6_oracle_corpus,card_selection;cost_reduction
+Paradox Surveyor,roles_s6_oracle_corpus,card_selection
+Shore Lurker,roles_s6_oracle_corpus,card_selection;evasion
+Zimone's Experiment,roles_s6_oracle_corpus,card_selection
+Wary Farmer,roles_s6_oracle_corpus,card_selection
+Lys Alana Informant,roles_s6_oracle_corpus,card_selection
+Eclipsed Kithkin,roles_s6_oracle_corpus,card_selection
+Flow State,roles_s6_oracle_corpus,card_selection
+Deluge Virtuoso,roles_s6_oracle_corpus,combat_trick;tapper
+Gallant Fowlknight,roles_s6_oracle_corpus,combat_trick
+Thoughtweft Lieutenant,roles_s6_oracle_corpus,combat_trick
+Grow Extra Arms,roles_s6_oracle_corpus,combat_trick;cost_reduction
+Kithkeeper,roles_s6_oracle_corpus,combat_trick;evasion;token_production
+Brigid's Command,roles_s6_oracle_corpus,combat_trick;copy
+"Teyo, Lightshield Expert",roles_s6_oracle_corpus,combat_trick;counters;protection
+Kinsbaile Aspirant,roles_s6_oracle_corpus,combat_trick
+Burdened Stoneback,roles_s6_oracle_corpus,combat_trick;protection
+Timid Shieldbearer,roles_s6_oracle_corpus,combat_trick
+Tributary Vaulter,roles_s6_oracle_corpus,combat_trick;evasion
+Chase Inspiration,roles_s6_oracle_corpus,combat_trick;protection
+"Rhys, the Evermore",roles_s6_oracle_corpus,combat_trick
+Crossroads Watcher,roles_s6_oracle_corpus,combat_trick
+Aquitect's Defenses,roles_s6_oracle_corpus,combat_trick;protection
+Appeal to Eirdu,roles_s6_oracle_corpus,combat_trick
+Assert Perfection,roles_s6_oracle_corpus,combat_trick
+Surly Farrier,roles_s6_oracle_corpus,combat_trick
+Wildvine Pummeler,roles_s6_oracle_corpus,cost_reduction
+Gathering Stone,roles_s6_oracle_corpus,cost_reduction
+Web-Warriors,roles_s6_oracle_corpus,counters
+"Titanbones, Towering Heart",roles_s6_oracle_corpus,counters;lifegain
+Lurking Lizards,roles_s6_oracle_corpus,counters
+Emergency Phytomedic // Seed Suture,roles_s6_oracle_corpus,counters;lifegain
+Kapow!,roles_s6_oracle_corpus,counters
+"Tromell, Seymour's Butler",roles_s6_oracle_corpus,counters
+Icy Reception,roles_s6_oracle_corpus,counterspell
+Brush Off,roles_s6_oracle_corpus,counterspell
+Wild Unraveling,roles_s6_oracle_corpus,counterspell
+Quandrix Charm,roles_s6_oracle_corpus,counterspell;removal
+Shrieking Drake,roles_s6_oracle_corpus,evasion
+Mysterio's Phantasm,roles_s6_oracle_corpus,evasion;mill
+Glamermite,roles_s6_oracle_corpus,evasion;tapper;untapper
+Evershrike's Gift,roles_s6_oracle_corpus,evasion;recursion
+Merrow Skyswimmer,roles_s6_oracle_corpus,evasion;token_production
+Strixhaven Skycoach,roles_s6_oracle_corpus,evasion;tutor
+Personify,roles_s6_oracle_corpus,flicker;removal;token_production
+Hexhaven Invigorator,roles_s6_oracle_corpus,land_ramp;ramp
+Studious First-Year // Rampant Growth,roles_s6_oracle_corpus,land_ramp;ramp
+Vibrant Cityscape,roles_s6_oracle_corpus,land_ramp;ramp
+Tend the Sprigs,roles_s6_oracle_corpus,land_ramp;ramp;token_production
+Wanderbrine Preacher,roles_s6_oracle_corpus,lifegain
+Noxious Newt,roles_s6_oracle_corpus,mana_dork;ramp
+Priest of Titania,roles_s6_oracle_corpus,mana_dork;ramp
+Great Forest Druid,roles_s6_oracle_corpus,mana_dork;ramp
+"Brigid, Clachan's Heart // Brigid, Doun's Mind",roles_s6_oracle_corpus,mana_dork;ramp;token_production
+Hydro-Channeler,roles_s6_oracle_corpus,mana_dork;ramp
+"Loot, the Nexus",roles_s6_oracle_corpus,mana_dork;ramp
+Lys Alana Dignitary,roles_s6_oracle_corpus,mana_dork;ramp
+Firdoch Core,roles_s6_oracle_corpus,mana_rock;ramp
+Bristlebane Battler,roles_s6_oracle_corpus,protection
+Dundoolin Weaver,roles_s6_oracle_corpus,recursion
+Divergent Equation,roles_s6_oracle_corpus,recursion
+Crib Swap,roles_s6_oracle_corpus,removal
+Shattered Acolyte,roles_s6_oracle_corpus,removal
+Unforgiving Aim,roles_s6_oracle_corpus,removal;token_production
+Procrastinate,roles_s6_oracle_corpus,tapper
+"Hapatra, the Desert Frost",roles_s6_oracle_corpus,tapper;untapper
+Stalactite Dagger,roles_s6_oracle_corpus,token_production
+Clachan Festival,roles_s6_oracle_corpus,token_production
+Goldmeadow Nomad,roles_s6_oracle_corpus,token_production
+Kinbinding,roles_s6_oracle_corpus,token_production
+Subway Train,roles_s6_oracle_corpus,tutor
+Changeling Wayfinder,roles_s6_oracle_corpus,tutor
+Environmental Scientist,roles_s6_oracle_corpus,tutor
+Deepchannel Duelist,roles_s6_oracle_corpus,untapper
+Skycoach Waypoint,roles_s6_oracle_corpus,utility_land
+Wilt-Leaf Liege,tagger_bulk,anthem|anthem
+Empyrean Eagle,tagger_bulk,anthem|anthem
+Heraldic Banner,tagger_bulk,anthem|anthem
+Full Moon's Rise,tagger_bulk,anthem|anthem
+Imperious Perfect,tagger_bulk,anthem|anthem
+Wall Crawl,tagger_bulk,anthem|anthem
+Adaptive Automaton,tagger_bulk,anthem|anthem
+Lyra Dawnbringer,tagger_bulk,anthem|anthem
+Knowledge Is Power,tagger_bulk,anthem|anthem
+Regal Caracal,tagger_bulk,anthem|anthem
+Celestial Crusader,tagger_bulk,anthem|anthem
+Deepchannel Duelist,tagger_bulk,anthem|anthem
+Kinbinding,tagger_bulk,anthem|anthem
+Spitting Spider,tagger_bulk,board_wipe|sweeper
+Farewell,tagger_bulk,board_wipe|sweeper
+Steel Hellkite,tagger_bulk,board_wipe|sweeper-one-sided
+Winds of Rath,tagger_bulk,board_wipe|sweeper
+Fumigate,tagger_bulk,board_wipe|sweeper
+Slash the Ranks,tagger_bulk,board_wipe|sweeper
+River's Rebuke,tagger_bulk,board_wipe|sweeper-one-sided
+Organic Extinction,tagger_bulk,board_wipe|sweeper-one-sided
+Kederekt Leviathan,tagger_bulk,board_wipe|sweeper
+Selesnya Sanctuary,tagger_bulk,bounce|cycle-rav-bounceland
+Simic Growth Chamber,tagger_bulk,bounce|cycle-rav-bounceland
+Kor Skyfisher,tagger_bulk,bounce|bounce-self
+Steel Sabotage,tagger_bulk,bounce|removal-bounce
+Cut the Earthly Bond,tagger_bulk,bounce|removal-bounce
+Azorius Chancery,tagger_bulk,bounce|cycle-rav-bounceland
+Run Away Together,tagger_bulk,bounce|removal-bounce
+Vapor Snare,tagger_bulk,bounce|repeatable rescue
+Shrieking Drake,tagger_bulk,bounce|bounce-self
+Aether Tradewinds,tagger_bulk,bounce|removal-bounce
+Maze's End,tagger_bulk,bounce|bounce-self
+Aether Spellbomb,tagger_bulk,bounce|removal-bounce
+"Multani, Yavimaya's Avatar",tagger_bulk,bounce|repeatable rescue
+"Spider-Man, Web-Slinger",tagger_bulk,bounce|alternate-cost-bounce
+Banishing Betrayal,tagger_bulk,bounce|removal-bounce
+Quicksilver Geyser,tagger_bulk,bounce|removal-bounce
+Unsummon,tagger_bulk,bounce|removal-bounce
+Whoosh!,tagger_bulk,bounce|removal-bounce
+Arcanis the Omnipotent,tagger_bulk,bounce|bounce-self
+Call to Heel,tagger_bulk,bounce|removal-bounce
+Havengul Skaab,tagger_bulk,bounce|repeatable rescue
+Matterbending Mage,tagger_bulk,bounce|man-o'-war
+Disperse,tagger_bulk,bounce|removal-bounce
+Stormfront Riders,tagger_bulk,bounce|bounce-self
+Harbinger of the Tides,tagger_bulk,bounce|man-o'-war
+Aether Gale,tagger_bulk,bounce|removal-bounce
+Into the Roil,tagger_bulk,bounce|removal-bounce
+River's Rebuke,tagger_bulk,bounce|removal-bounce
+Brazen Borrower // Petty Theft,tagger_bulk,bounce|removal-bounce
+Narrow Escape,tagger_bulk,bounce|rescue-permanent
+Esperzoa,tagger_bulk,bounce|repeatable rescue
+Fleetfoot Panther,tagger_bulk,bounce|cycle-pls-u-gating-creature
+Neurok Replica,tagger_bulk,bounce|removal-bounce
+Aether Adept,tagger_bulk,bounce|man-o'-war
+Snapback,tagger_bulk,bounce|removal-bounce
+Whitemane Lion,tagger_bulk,bounce|bounce-self
+"Chulane, Teller of Tales",tagger_bulk,bounce|repeatable rescue
+Kederekt Leviathan,tagger_bulk,bounce|man-o'-war
+Razor Boomerang,tagger_bulk,bounce|bounce-self
+Veil of Summer,tagger_bulk,cantrip|cantrip
+Protege's Awakening,tagger_bulk,cantrip|cantrip
+Garruk's Uprising,tagger_bulk,cantrip|cantrip
+Twitch,tagger_bulk,cantrip|cantrip
+Puca's Eye,tagger_bulk,cantrip|cantrip
+Consider,tagger_bulk,cantrip|cantrip
+Ichor Wellspring,tagger_bulk,cantrip|cantrip
+Opt,tagger_bulk,cantrip|cantrip
+Tel-Jilad Defiance,tagger_bulk,cantrip|cantrip
+Tam's Resistance,tagger_bulk,cantrip|cantrip
+Vigorbloom Charm,tagger_bulk,cantrip|cantrip
+Whoosh!,tagger_bulk,cantrip|cantrip
+Call to Heel,tagger_bulk,cantrip|cantrip
+Mistmeadow Council,tagger_bulk,cantrip|cantrip
+Frantic Salvage,tagger_bulk,cantrip|cantrip
+Mindseeker Oculus,tagger_bulk,cantrip|cantrip
+Glorious Decay,tagger_bulk,cantrip|cantrip
+Preordain,tagger_bulk,cantrip|cantrip
+Fleeting Distraction,tagger_bulk,cantrip|cantrip
+Explore,tagger_bulk,cantrip|cantrip
+Rime Chill,tagger_bulk,cantrip|cantrip
+Helpful Hunter,tagger_bulk,cantrip|cantrip
+Into the Roil,tagger_bulk,cantrip|cantrip
+Steady Progress,tagger_bulk,cantrip|cantrip
+Think Twice,tagger_bulk,cantrip|cantrip
+Veil of Summer,tagger_bulk,card_advantage|cantrip
+Solemn Simulacrum,tagger_bulk,card_advantage|pure draw
+Search the Premises,tagger_bulk,card_advantage|repeatable clues
+Treasure Hunt,tagger_bulk,card_advantage|consult
+Chart a Course,tagger_bulk,card_advantage|catalog
+Beast Hunt,tagger_bulk,card_advantage|mulch
+"Tatyova, Benthic Druid",tagger_bulk,card_advantage|draw engine
+Yoked Plowbeast,tagger_bulk,card_advantage|pure draw
+Protege's Awakening,tagger_bulk,card_advantage|cantrip
+Silvergill Peddler,tagger_bulk,card_advantage|repeatable loot
+Staggering Insight,tagger_bulk,card_advantage|draw engine
+Curiosity Crafter,tagger_bulk,card_advantage|draw engine
+"Lonis, Cryptozoologist",tagger_bulk,card_advantage|creature engine
+Vastwood Zendikon,tagger_bulk,card_advantage|regrowth-land
+Tower Geist,tagger_bulk,card_advantage|mulch
+Horizon Spellbomb,tagger_bulk,card_advantage|pure draw
+Distant Memories,tagger_bulk,card_advantage|burst draw
+Bagel and Schmear,tagger_bulk,card_advantage|pure draw
+"Bennie Bracks, Zoologist",tagger_bulk,card_advantage|draw engine
+Gnarlback Rhino,tagger_bulk,card_advantage|draw engine
+Soul-Guide Lantern,tagger_bulk,card_advantage|pure draw
+Shinestriker,tagger_bulk,card_advantage|burst draw
+Teferi's Ageless Insight,tagger_bulk,card_advantage|draw engine
+Tangletrove Kelp,tagger_bulk,card_advantage|pure draw
+Durnan of the Yawning Portal,tagger_bulk,card_advantage|repeatable impulse
+Curiosity,tagger_bulk,card_advantage|draw engine
+Ethereal Investigator,tagger_bulk,card_advantage|repeatable card advantage
+Paradox Surveyor,tagger_bulk,card_advantage|impulse-land
+Dundoolin Weaver,tagger_bulk,card_advantage|regrowth-permanent
+Stormcaller's Boon,tagger_bulk,card_advantage|consult-cast
+Follow the Bodies,tagger_bulk,card_advantage|pure draw
+Thieving Magpie,tagger_bulk,card_advantage|draw engine
+Loamcrafter Faun,tagger_bulk,card_advantage|regrowth-planeswalker
+Prime Speaker Zegana,tagger_bulk,card_advantage|burst draw
+Garruk's Uprising,tagger_bulk,card_advantage|creature engine
+Twitch,tagger_bulk,card_advantage|cantrip
+Hedron Archive,tagger_bulk,card_advantage|pure draw
+Mysteries of the Deep,tagger_bulk,card_advantage|burst draw
+Scattered Groves,tagger_bulk,card_advantage|pure draw
+Covenant of Minds,tagger_bulk,card_advantage|burst draw
+Irrigated Farmland,tagger_bulk,card_advantage|pure draw
+Culling Dais,tagger_bulk,card_advantage|burst draw
+Guardian Zendikon,tagger_bulk,card_advantage|regrowth-land
+Foresee,tagger_bulk,card_advantage|pure draw
+Surveilling Sprite,tagger_bulk,card_advantage|pure draw
+Vivisection,tagger_bulk,card_advantage|burst draw
+Puca's Eye,tagger_bulk,card_advantage|draw engine
+Ardent Plea,tagger_bulk,card_advantage|consult-cast
+Ransom Note,tagger_bulk,card_advantage|pure draw
+Aether Spellbomb,tagger_bulk,card_advantage|pure draw
+"Gilanra, Caller of Wirewood",tagger_bulk,card_advantage|draw engine
+Consider,tagger_bulk,card_advantage|cantrip
+Runed Servitor,tagger_bulk,card_advantage|pure draw
+Courier's Capsule,tagger_bulk,card_advantage|pure draw
+Vizier of the Menagerie,tagger_bulk,card_advantage|precognition engine
+Deep Analysis,tagger_bulk,card_advantage|life for cards
+Strix Lookout,tagger_bulk,card_advantage|repeatable loot
+Ichor Wellspring,tagger_bulk,card_advantage|cantrip
+Treasure Cruise,tagger_bulk,card_advantage|burst draw
+"Tezzeret, Betrayer of Flesh",tagger_bulk,card_advantage|draw engine
+Disorder in the Court,tagger_bulk,card_advantage|burst draw
+Zimone's Experiment,tagger_bulk,card_advantage|land or hand
+Blue Sun's Zenith,tagger_bulk,card_advantage|burst draw
+Leitmotif Composer,tagger_bulk,card_advantage|draw engine
+Scroll Thief,tagger_bulk,card_advantage|draw engine
+Dirgur Focusmage // Braingeyser,tagger_bulk,card_advantage|draw engine
+Ulvenwald Mysteries,tagger_bulk,card_advantage|repeatable clues
+Gateway Sneak,tagger_bulk,card_advantage|draw engine
+Merfolk Looter,tagger_bulk,card_advantage|repeatable loot
+Drogskol Reaver,tagger_bulk,card_advantage|draw engine
+Ongoing Investigation,tagger_bulk,card_advantage|repeatable clues
+Aven Fisher,tagger_bulk,card_advantage|pure draw
+Hydroid Krasis,tagger_bulk,card_advantage|burst draw
+Oracle of Mul Daya,tagger_bulk,card_advantage|future sight engine
+Mary Jane Watson,tagger_bulk,card_advantage|creature engine
+"Tam, Observant Sequencer // Deep Sight",tagger_bulk,card_advantage|draw engine
+Rites of Flourishing,tagger_bulk,card_advantage|draw engine
+Opt,tagger_bulk,card_advantage|cantrip
+Tel-Jilad Defiance,tagger_bulk,card_advantage|cantrip
+Rot Wolf,tagger_bulk,card_advantage|draw engine
+Tam's Resistance,tagger_bulk,card_advantage|cantrip
+Finale of Revelation,tagger_bulk,card_advantage|burst draw
+Lonely Sandbar,tagger_bulk,card_advantage|pure draw
+Midnight Tilling,tagger_bulk,card_advantage|mulch
+Quick Study,tagger_bulk,card_advantage|pure draw
+"Sram, Senior Edificer",tagger_bulk,card_advantage|draw engine
+Aerial Extortionist,tagger_bulk,card_advantage|draw engine
+Plan for All Outcomes,tagger_bulk,card_advantage|draw engine
+Yavimaya Elder,tagger_bulk,card_advantage|pure draw
+Mazemind Tome,tagger_bulk,card_advantage|draw engine
+Inspired Tethermage,tagger_bulk,card_advantage|draw engine
+"Morska, Undersea Sleuth",tagger_bulk,card_advantage|repeatable clues
+Vigorbloom Charm,tagger_bulk,card_advantage|cantrip
+Archmage Emeritus,tagger_bulk,card_advantage|draw engine
+Merchant of Truth,tagger_bulk,card_advantage|repeatable clues
+Divergent Equation,tagger_bulk,card_advantage|mass regrowth
+Whoosh!,tagger_bulk,card_advantage|cantrip
+Trigon of Thought,tagger_bulk,card_advantage|draw engine
+Arcanis the Omnipotent,tagger_bulk,card_advantage|draw engine
+Secluded Steppe,tagger_bulk,card_advantage|pure draw
+Call to Heel,tagger_bulk,card_advantage|cantrip
+Corpse Cur,tagger_bulk,card_advantage|regrowth-creature
+Flitterwing Nuisance,tagger_bulk,card_advantage|curiosity
+Captured Sunlight,tagger_bulk,card_advantage|consult-cast
+Thirst for Knowledge,tagger_bulk,card_advantage|burst draw
+Diary of Dreams,tagger_bulk,card_advantage|draw engine
+Mistmeadow Council,tagger_bulk,card_advantage|cantrip
+Inspiring Call,tagger_bulk,card_advantage|burst draw
+Champions of the Perfect,tagger_bulk,card_advantage|creature engine
+Frantic Salvage,tagger_bulk,card_advantage|cantrip
+Thought Monitor,tagger_bulk,card_advantage|pure draw
+Augur of Autumn,tagger_bulk,card_advantage|precognition engine
+Gathering Stone,tagger_bulk,card_advantage|repeatable card advantage
+Tranquil Thicket,tagger_bulk,card_advantage|pure draw
+Confirm Suspicions,tagger_bulk,card_advantage|repeatable card advantage
+Spectral Sailor,tagger_bulk,card_advantage|draw engine
+Faerie Mastermind,tagger_bulk,card_advantage|draw engine
+Mindseeker Oculus,tagger_bulk,card_advantage|cantrip
+Arcane Denial,tagger_bulk,card_advantage|delayed cantrip
+"Narset, Parter of Veils",tagger_bulk,card_advantage|repeatable impulse
+Glorious Decay,tagger_bulk,card_advantage|cantrip
+Preordain,tagger_bulk,card_advantage|cantrip
+Serene Sleuth,tagger_bulk,card_advantage|repeatable clues
+Cryptic Caves,tagger_bulk,card_advantage|pure draw
+Fleeting Distraction,tagger_bulk,card_advantage|cantrip
+Loran of the Third Path,tagger_bulk,card_advantage|draw engine
+"Selvala, Explorer Returned",tagger_bulk,card_advantage|draw engine
+Explore,tagger_bulk,card_advantage|cantrip
+Embrace the Paradox,tagger_bulk,card_advantage|burst draw
+Rime Chill,tagger_bulk,card_advantage|cantrip
+Auramancer,tagger_bulk,card_advantage|regrowth-enchantment
+Dictate of Kruphix,tagger_bulk,card_advantage|draw engine
+Tanufel Rimespeaker,tagger_bulk,card_advantage|draw engine
+Helpful Hunter,tagger_bulk,card_advantage|cantrip
+Idol of Oblivion,tagger_bulk,card_advantage|draw engine
+Viridian Revel,tagger_bulk,card_advantage|draw engine
+Into the Roil,tagger_bulk,card_advantage|cantrip
+Unexpected Assistance,tagger_bulk,card_advantage|sift
+Sorcerer's Strongbox,tagger_bulk,card_advantage|burst draw
+Balance of Power,tagger_bulk,card_advantage|burst draw
+Sky-Eel School,tagger_bulk,card_advantage|loot
+Mind Stone,tagger_bulk,card_advantage|pure draw
+Jace's Ingenuity,tagger_bulk,card_advantage|burst draw
+Darkslick Drake,tagger_bulk,card_advantage|pure draw
+Hunter's Insight,tagger_bulk,card_advantage|burst draw
+Wavesifter,tagger_bulk,card_advantage|pure draw
+Steady Progress,tagger_bulk,card_advantage|cantrip
+Pelakka Wurm,tagger_bulk,card_advantage|pure draw
+Wind Zendikon,tagger_bulk,card_advantage|regrowth-land
+Loyal Drake,tagger_bulk,card_advantage|draw engine
+Shipwreck Dowser,tagger_bulk,card_advantage|regrowth-instant
+Shimmer Dragon,tagger_bulk,card_advantage|draw engine
+Spellbook Seeker // Careful Study,tagger_bulk,card_advantage|loot
+Squad Rallier,tagger_bulk,card_advantage|repeatable impulse
+Eclipsed Kithkin,tagger_bulk,card_advantage|impulse-land
+Tireless Tracker,tagger_bulk,card_advantage|repeatable clues
+Flow State,tagger_bulk,card_advantage|impulse
+Summit Sentinel,tagger_bulk,card_advantage|pure draw
+Lead the Stampede,tagger_bulk,card_advantage|impulse-creature
+Satyr Wayfinder,tagger_bulk,card_advantage|mulch
+"Sophia, Dogged Detective",tagger_bulk,card_advantage|repeatable clues
+Refute,tagger_bulk,card_advantage|loot
+"Chulane, Teller of Tales",tagger_bulk,card_advantage|creature engine
+Innocuous Researcher,tagger_bulk,card_advantage|repeatable clues
+Groundskeeper,tagger_bulk,card_advantage|repeatable card advantage
+Magnifying Glass,tagger_bulk,card_advantage|repeatable clues
+Cloudblazer,tagger_bulk,card_advantage|pure draw
+Dig Through Time,tagger_bulk,card_advantage|impulse
+Think Twice,tagger_bulk,card_advantage|cantrip
+Conundrum Sphinx,tagger_bulk,card_advantage|repeatable impulse
+Combat Research,tagger_bulk,card_advantage|draw engine
+Faerie Mechanist,tagger_bulk,card_advantage|impulse-artifact
+Veil of Summer,tagger_bulk,card_draw|cantrip
+Solemn Simulacrum,tagger_bulk,card_draw|pure draw
+Search the Premises,tagger_bulk,card_draw|repeatable clues
+Chart a Course,tagger_bulk,card_draw|catalog
+"Tatyova, Benthic Druid",tagger_bulk,card_draw|draw engine
+Yoked Plowbeast,tagger_bulk,card_draw|pure draw
+Protege's Awakening,tagger_bulk,card_draw|cantrip
+Silvergill Peddler,tagger_bulk,card_draw|repeatable loot
+Staggering Insight,tagger_bulk,card_draw|draw engine
+Curiosity Crafter,tagger_bulk,card_draw|draw engine
+"Lonis, Cryptozoologist",tagger_bulk,card_draw|repeatable clues
+Horizon Spellbomb,tagger_bulk,card_draw|pure draw
+Distant Memories,tagger_bulk,card_draw|burst draw
+Bagel and Schmear,tagger_bulk,card_draw|pure draw
+"Bennie Bracks, Zoologist",tagger_bulk,card_draw|draw engine
+Gnarlback Rhino,tagger_bulk,card_draw|draw engine
+Soul-Guide Lantern,tagger_bulk,card_draw|pure draw
+Shinestriker,tagger_bulk,card_draw|burst draw
+Teferi's Ageless Insight,tagger_bulk,card_draw|draw engine
+Tangletrove Kelp,tagger_bulk,card_draw|pure draw
+Curiosity,tagger_bulk,card_draw|draw engine
+Ethereal Investigator,tagger_bulk,card_draw|pure draw
+Follow the Bodies,tagger_bulk,card_draw|pure draw
+Thieving Magpie,tagger_bulk,card_draw|draw engine
+Prime Speaker Zegana,tagger_bulk,card_draw|burst draw
+Garruk's Uprising,tagger_bulk,card_draw|draw engine
+Twitch,tagger_bulk,card_draw|cantrip
+Hedron Archive,tagger_bulk,card_draw|pure draw
+Mysteries of the Deep,tagger_bulk,card_draw|burst draw
+Scattered Groves,tagger_bulk,card_draw|pure draw
+Covenant of Minds,tagger_bulk,card_draw|burst draw
+Irrigated Farmland,tagger_bulk,card_draw|pure draw
+Culling Dais,tagger_bulk,card_draw|burst draw
+Foresee,tagger_bulk,card_draw|pure draw
+Surveilling Sprite,tagger_bulk,card_draw|pure draw
+Vivisection,tagger_bulk,card_draw|burst draw
+Puca's Eye,tagger_bulk,card_draw|draw engine
+Ransom Note,tagger_bulk,card_draw|pure draw
+Aether Spellbomb,tagger_bulk,card_draw|pure draw
+"Gilanra, Caller of Wirewood",tagger_bulk,card_draw|draw engine
+Consider,tagger_bulk,card_draw|cantrip
+Runed Servitor,tagger_bulk,card_draw|pure draw
+Courier's Capsule,tagger_bulk,card_draw|pure draw
+Deep Analysis,tagger_bulk,card_draw|pure draw
+Strix Lookout,tagger_bulk,card_draw|repeatable loot
+Ichor Wellspring,tagger_bulk,card_draw|cantrip
+Treasure Cruise,tagger_bulk,card_draw|burst draw
+"Tezzeret, Betrayer of Flesh",tagger_bulk,card_draw|draw engine
+Disorder in the Court,tagger_bulk,card_draw|burst draw
+Blue Sun's Zenith,tagger_bulk,card_draw|burst draw
+Leitmotif Composer,tagger_bulk,card_draw|draw engine
+Scroll Thief,tagger_bulk,card_draw|draw engine
+Dirgur Focusmage // Braingeyser,tagger_bulk,card_draw|draw engine
+Ulvenwald Mysteries,tagger_bulk,card_draw|repeatable clues
+Gateway Sneak,tagger_bulk,card_draw|draw engine
+Merfolk Looter,tagger_bulk,card_draw|repeatable loot
+Drogskol Reaver,tagger_bulk,card_draw|draw engine
+Ongoing Investigation,tagger_bulk,card_draw|repeatable clues
+Aven Fisher,tagger_bulk,card_draw|pure draw
+Hydroid Krasis,tagger_bulk,card_draw|burst draw
+Mary Jane Watson,tagger_bulk,card_draw|draw engine
+"Tam, Observant Sequencer // Deep Sight",tagger_bulk,card_draw|draw engine
+Rites of Flourishing,tagger_bulk,card_draw|draw engine
+Opt,tagger_bulk,card_draw|cantrip
+Tel-Jilad Defiance,tagger_bulk,card_draw|cantrip
+Rot Wolf,tagger_bulk,card_draw|draw engine
+Tam's Resistance,tagger_bulk,card_draw|cantrip
+Finale of Revelation,tagger_bulk,card_draw|burst draw
+Lonely Sandbar,tagger_bulk,card_draw|pure draw
+Quick Study,tagger_bulk,card_draw|pure draw
+"Sram, Senior Edificer",tagger_bulk,card_draw|draw engine
+Aerial Extortionist,tagger_bulk,card_draw|draw engine
+Plan for All Outcomes,tagger_bulk,card_draw|draw engine
+Yavimaya Elder,tagger_bulk,card_draw|pure draw
+Mazemind Tome,tagger_bulk,card_draw|draw engine
+Inspired Tethermage,tagger_bulk,card_draw|draw engine
+"Morska, Undersea Sleuth",tagger_bulk,card_draw|repeatable clues
+Vigorbloom Charm,tagger_bulk,card_draw|cantrip
+Archmage Emeritus,tagger_bulk,card_draw|draw engine
+Merchant of Truth,tagger_bulk,card_draw|repeatable clues
+Whoosh!,tagger_bulk,card_draw|cantrip
+Trigon of Thought,tagger_bulk,card_draw|draw engine
+Arcanis the Omnipotent,tagger_bulk,card_draw|draw engine
+Secluded Steppe,tagger_bulk,card_draw|pure draw
+Call to Heel,tagger_bulk,card_draw|cantrip
+Flitterwing Nuisance,tagger_bulk,card_draw|curiosity
+Thirst for Knowledge,tagger_bulk,card_draw|burst draw
+Diary of Dreams,tagger_bulk,card_draw|draw engine
+Mistmeadow Council,tagger_bulk,card_draw|cantrip
+Inspiring Call,tagger_bulk,card_draw|burst draw
+Champions of the Perfect,tagger_bulk,card_draw|draw engine
+Frantic Salvage,tagger_bulk,card_draw|cantrip
+Thought Monitor,tagger_bulk,card_draw|pure draw
+Tranquil Thicket,tagger_bulk,card_draw|pure draw
+Confirm Suspicions,tagger_bulk,card_draw|pure draw
+Spectral Sailor,tagger_bulk,card_draw|draw engine
+Faerie Mastermind,tagger_bulk,card_draw|draw engine
+Mindseeker Oculus,tagger_bulk,card_draw|cantrip
+Arcane Denial,tagger_bulk,card_draw|delayed cantrip
+Glorious Decay,tagger_bulk,card_draw|cantrip
+Preordain,tagger_bulk,card_draw|cantrip
+Serene Sleuth,tagger_bulk,card_draw|repeatable clues
+Cryptic Caves,tagger_bulk,card_draw|pure draw
+Fleeting Distraction,tagger_bulk,card_draw|cantrip
+Loran of the Third Path,tagger_bulk,card_draw|draw engine
+"Selvala, Explorer Returned",tagger_bulk,card_draw|draw engine
+Explore,tagger_bulk,card_draw|cantrip
+Embrace the Paradox,tagger_bulk,card_draw|burst draw
+Rime Chill,tagger_bulk,card_draw|cantrip
+Dictate of Kruphix,tagger_bulk,card_draw|draw engine
+Tanufel Rimespeaker,tagger_bulk,card_draw|draw engine
+Helpful Hunter,tagger_bulk,card_draw|cantrip
+Idol of Oblivion,tagger_bulk,card_draw|draw engine
+Viridian Revel,tagger_bulk,card_draw|draw engine
+Into the Roil,tagger_bulk,card_draw|cantrip
+Unexpected Assistance,tagger_bulk,card_draw|sift
+Sorcerer's Strongbox,tagger_bulk,card_draw|burst draw
+Balance of Power,tagger_bulk,card_draw|burst draw
+Sky-Eel School,tagger_bulk,card_draw|loot
+Mind Stone,tagger_bulk,card_draw|pure draw
+Jace's Ingenuity,tagger_bulk,card_draw|burst draw
+Darkslick Drake,tagger_bulk,card_draw|pure draw
+Hunter's Insight,tagger_bulk,card_draw|burst draw
+Wavesifter,tagger_bulk,card_draw|pure draw
+Steady Progress,tagger_bulk,card_draw|cantrip
+Pelakka Wurm,tagger_bulk,card_draw|pure draw
+Loyal Drake,tagger_bulk,card_draw|draw engine
+Shimmer Dragon,tagger_bulk,card_draw|draw engine
+Spellbook Seeker // Careful Study,tagger_bulk,card_draw|loot
+Tireless Tracker,tagger_bulk,card_draw|repeatable clues
+Summit Sentinel,tagger_bulk,card_draw|pure draw
+"Sophia, Dogged Detective",tagger_bulk,card_draw|repeatable clues
+Refute,tagger_bulk,card_draw|loot
+"Chulane, Teller of Tales",tagger_bulk,card_draw|draw engine
+Innocuous Researcher,tagger_bulk,card_draw|repeatable clues
+Magnifying Glass,tagger_bulk,card_draw|repeatable clues
+Cloudblazer,tagger_bulk,card_draw|pure draw
+Think Twice,tagger_bulk,card_draw|cantrip
+Combat Research,tagger_bulk,card_draw|draw engine
+Steel Sabotage,tagger_bulk,counterspell|counterspell-artifact
+Dovin's Veto,tagger_bulk,counterspell|counterspell-noncreature
+Judge's Familiar,tagger_bulk,counterspell|counterspell-sorcery
+An Offer You Can't Refuse,tagger_bulk,counterspell|counterspell-noncreature
+Negate,tagger_bulk,counterspell|counterspell-noncreature
+Louisoix's Sacrifice,tagger_bulk,counterspell|counterspell-noncreature
+Essence Scatter,tagger_bulk,counterspell|counterspell-creature
+Voracious Greatshark,tagger_bulk,counterspell|counterspell-creature
+Icy Reception,tagger_bulk,counterspell|counterspell-soft
+Fuel for the Cause,tagger_bulk,counterspell|counterspell with set mechanic
+Dispel,tagger_bulk,counterspell|counterspell-instant
+Stoic Rebuttal,tagger_bulk,counterspell|counterspell with set mechanic
+Cancel,tagger_bulk,counterspell|counterspell
+Foil,tagger_bulk,counterspell|counterspell-free
+"Lavinia, Azorius Renegade",tagger_bulk,counterspell|counterspell-reusable
+Brush Off,tagger_bulk,counterspell|counterspell
+Confirm Suspicions,tagger_bulk,counterspell|counterspell with set mechanic
+Wash Away,tagger_bulk,counterspell|counterspell with set mechanic
+Arcane Denial,tagger_bulk,counterspell|counterspell with set mechanic
+Whirlwind Denial,tagger_bulk,counterspell|counterspell-sweeper
+Mana Leak,tagger_bulk,counterspell|mana leak series
+Counterspell,tagger_bulk,counterspell|counterspell
+Lofty Denial,tagger_bulk,counterspell|counterspell with set mechanic
+Wild Unraveling,tagger_bulk,counterspell|counterspell with set mechanic
+Flashfreeze,tagger_bulk,counterspell|counterspell
+Refute,tagger_bulk,counterspell|counterspell
+Quandrix Charm,tagger_bulk,counterspell|counterspell-soft
+Flickering Hound,tagger_bulk,flicker|flicker-creature
+Ruin Ghost,tagger_bulk,flicker|flicker-land
+Disorder in the Court,tagger_bulk,flicker|flicker-creature
+Glimmerpoint Stag,tagger_bulk,flicker|flicker-permanent
+Personify,tagger_bulk,flicker|flicker-creature
+Soul-Guide Lantern,tagger_bulk,graveyard_hate|sweeper-graveyard
+Purify the Grave,tagger_bulk,graveyard_hate|single-minded graveyard hate
+Angel of Finality,tagger_bulk,graveyard_hate|sweeper-graveyard
+Farewell,tagger_bulk,graveyard_hate|sweeper-graveyard
+Glorious Decay,tagger_bulk,graveyard_hate|hate-graveyard
+Dryad Militant,tagger_bulk,graveyard_hate|graveyard seal
+Afterthought Sentry,tagger_bulk,graveyard_hate|hate-graveyard
+Solemn Simulacrum,tagger_bulk,land_ramp|land ramp
+Hexhaven Invigorator,tagger_bulk,land_ramp|multi land ramp
+Splendid Reclamation,tagger_bulk,land_ramp|multi land ramp
+Replication Technique,tagger_bulk,land_ramp|multi land ramp
+Myriad Landscape,tagger_bulk,land_ramp|land ramp
+Prismatic Undercurrents,tagger_bulk,land_ramp|land ramp
+Circuitous Route,tagger_bulk,land_ramp|multi land ramp
+Imprisoned in the Moon,tagger_bulk,land_ramp|land ramp
+Aftermath Analyst,tagger_bulk,land_ramp|multi land ramp
+Skyshroud Claim,tagger_bulk,land_ramp|multi land ramp
+Farseek,tagger_bulk,land_ramp|land ramp
+Studious First-Year // Rampant Growth,tagger_bulk,land_ramp|land ramp
+On the Trail,tagger_bulk,land_ramp|land ramp
+Zimone's Experiment,tagger_bulk,land_ramp|multi land ramp
+Ordeal of Nylea,tagger_bulk,land_ramp|multi land ramp
+Roiling Regrowth,tagger_bulk,land_ramp|land ramp
+Oracle of Mul Daya,tagger_bulk,land_ramp|land ramp
+Harrow,tagger_bulk,land_ramp|land ramp
+Rites of Flourishing,tagger_bulk,land_ramp|land ramp
+Nature's Lore,tagger_bulk,land_ramp|land ramp
+Springbloom Druid,tagger_bulk,land_ramp|land ramp
+Walking Atlas,tagger_bulk,land_ramp|land ramp
+Burnished Hart,tagger_bulk,land_ramp|multi land ramp
+Wood Elves,tagger_bulk,land_ramp|land ramp
+Exploration Broodship,tagger_bulk,land_ramp|land ramp
+Cultivate,tagger_bulk,land_ramp|land ramp
+Tend the Sprigs,tagger_bulk,land_ramp|land ramp
+Kor Cartographer,tagger_bulk,land_ramp|land ramp
+Explore,tagger_bulk,land_ramp|land ramp
+Embrace the Paradox,tagger_bulk,land_ramp|land ramp
+Khalni Heart Expedition,tagger_bulk,land_ramp|multi land ramp
+Viridian Emissary,tagger_bulk,land_ramp|land ramp
+"Titania, Protector of Argoth",tagger_bulk,land_ramp|land ramp
+Confiscate,tagger_bulk,land_ramp|land ramp
+Path to Exile,tagger_bulk,land_ramp|land ramp
+Krosan Verge,tagger_bulk,land_ramp|land ramp
+Dawntreader Elk,tagger_bulk,land_ramp|land ramp
+Sakura-Tribe Elder,tagger_bulk,land_ramp|land ramp
+Horizon Explorer,tagger_bulk,land_ramp|multi land ramp
+"Chulane, Teller of Tales",tagger_bulk,land_ramp|land ramp
+Mindful Biomancer,tagger_bulk,lifegain|lifegain
+Perimeter Captain,tagger_bulk,lifegain|repeatable lifegain
+"Tatyova, Benthic Druid",tagger_bulk,lifegain|repeatable lifegain
+Zuran Orb,tagger_bulk,lifegain|repeatable lifegain
+Staggering Insight,tagger_bulk,lifegain|repeatable lifegain
+Unflinching Courage,tagger_bulk,lifegain|repeatable lifegain
+Killer Service,tagger_bulk,lifegain|lifegain
+Bagel and Schmear,tagger_bulk,lifegain|lifegain
+Trigon of Mending,tagger_bulk,lifegain|lifegain
+Temple Acolyte,tagger_bulk,lifegain|lifegain
+Pest Infestation,tagger_bulk,lifegain|lifegain
+Brindle Boar,tagger_bulk,lifegain|lifegain
+Elixir of Immortality,tagger_bulk,lifegain|lifegain
+Divine Offering,tagger_bulk,lifegain|lifegain
+Bountiful Harvest,tagger_bulk,lifegain|lifegain
+Ajani's Mantra,tagger_bulk,lifegain|repeatable lifegain
+Joust Through,tagger_bulk,lifegain|drain creature
+Archive Arbiter,tagger_bulk,lifegain|lifegain
+Condemn,tagger_bulk,lifegain|lifegain
+Angel's Feather,tagger_bulk,lifegain|repeatable lifegain
+Soul's Grace,tagger_bulk,lifegain|lifegain
+Blossoming Sands,tagger_bulk,lifegain|cycle-ktk-gainland
+Wall Crawl,tagger_bulk,lifegain|lifegain
+Wanderbrine Preacher,tagger_bulk,lifegain|repeatable lifegain
+Kemba's Skyguard,tagger_bulk,lifegain|lifegain
+Lifelink,tagger_bulk,lifegain|repeatable lifegain
+"Titanbones, Towering Heart",tagger_bulk,lifegain|lifegain
+Cat Collector,tagger_bulk,lifegain|lifegain
+Riveteers Overlook,tagger_bulk,lifegain|cycle-snc-fetchland
+Shattered Acolyte,tagger_bulk,lifegain|repeatable lifegain
+Lyra Dawnbringer,tagger_bulk,lifegain|repeatable lifegain
+Conclave Phalanx,tagger_bulk,lifegain|lifegain
+Graf Mole,tagger_bulk,lifegain|repeatable lifegain
+Light of Hope,tagger_bulk,lifegain|lifegain
+Venerable Monk,tagger_bulk,lifegain|lifegain
+Tranquil Cove,tagger_bulk,lifegain|cycle-ktk-gainland
+Graypelt Refuge,tagger_bulk,lifegain|cycle-zen-refugeland
+Timely Reinforcements,tagger_bulk,lifegain|lifegain
+Cabaretti Courtyard,tagger_bulk,lifegain|cycle-snc-fetchland
+Drogskol Reaver,tagger_bulk,lifegain|repeatable lifegain
+Ongoing Investigation,tagger_bulk,lifegain|repeatable lifegain
+Wurm's Tooth,tagger_bulk,lifegain|repeatable lifegain
+Angel's Mercy,tagger_bulk,lifegain|lifegain
+Pride Guardian,tagger_bulk,lifegain|repeatable lifegain
+Hydroid Krasis,tagger_bulk,lifegain|lifegain
+Nature's Claim,tagger_bulk,lifegain|lifegain
+"Tam, Observant Sequencer // Deep Sight",tagger_bulk,lifegain|repeatable lifegain
+Emergency Phytomedic // Seed Suture,tagger_bulk,lifegain|lifegain
+Lightkeeper of Emeria,tagger_bulk,lifegain|lifegain
+Mazemind Tome,tagger_bulk,lifegain|lifegain
+Vigorbloom Charm,tagger_bulk,lifegain|lifegain
+Sapseep Forest,tagger_bulk,lifegain|lifegain
+Healing Salve,tagger_bulk,lifegain|lifegain
+Steel of the Godhead,tagger_bulk,lifegain|repeatable lifegain
+Captured Sunlight,tagger_bulk,lifegain|lifegain
+Maestros Theater,tagger_bulk,lifegain|cycle-snc-fetchland
+Talus Paladin,tagger_bulk,lifegain|repeatable lifegain
+Diamond Mare,tagger_bulk,lifegain|repeatable lifegain
+Stream of Life,tagger_bulk,lifegain|lifegain
+Moment of Heroism,tagger_bulk,lifegain|gives lifelink
+Hamlet Glutton,tagger_bulk,lifegain|lifegain
+Regal Caracal,tagger_bulk,lifegain|repeatable lifegain
+Recumbent Bliss,tagger_bulk,lifegain|repeatable lifegain
+Tireless Provisioner,tagger_bulk,lifegain|repeatable food
+Cursebreak,tagger_bulk,lifegain|lifegain
+Solemn Offering,tagger_bulk,lifegain|lifegain
+Swords to Plowshares,tagger_bulk,lifegain|lifegain
+Fumigate,tagger_bulk,lifegain|lifegain
+Kabira Crossroads,tagger_bulk,lifegain|gainland
+"Selvala, Explorer Returned",tagger_bulk,lifegain|repeatable lifegain
+Divine Favor,tagger_bulk,lifegain|lifegain
+Sylvan Bounty,tagger_bulk,lifegain|lifegain
+Rest for the Weary,tagger_bulk,lifegain|lifegain
+Luminollusk,tagger_bulk,lifegain|lifegain
+Narrow Escape,tagger_bulk,lifegain|lifegain
+Pelakka Wurm,tagger_bulk,lifegain|lifegain
+Potioner's Trove,tagger_bulk,lifegain|repeatable lifegain
+Baloth Prime,tagger_bulk,lifegain|repeatable lifegain
+"Linden, the Steadfast Queen",tagger_bulk,lifegain|repeatable lifegain
+Blunt the Assault,tagger_bulk,lifegain|lifegain
+Fangren Marauder,tagger_bulk,lifegain|repeatable lifegain
+Sylvok Lifestaff,tagger_bulk,lifegain|repeatable lifegain
+"Sophia, Dogged Detective",tagger_bulk,lifegain|repeatable food
+Thornwood Falls,tagger_bulk,lifegain|cycle-ktk-gainland
+Demon's Horn,tagger_bulk,lifegain|repeatable lifegain
+Grazing Gladehart,tagger_bulk,lifegain|repeatable lifegain
+Archway Angel,tagger_bulk,lifegain|lifegain
+Basilisk Collar,tagger_bulk,lifegain|repeatable lifegain
+Primeval Bounty,tagger_bulk,lifegain|repeatable lifegain
+Cloudblazer,tagger_bulk,lifegain|lifegain
+Kor Firewalker,tagger_bulk,lifegain|repeatable lifegain
+Kinscaer Sentry,tagger_bulk,lifegain|repeatable lifegain
+Pummeler for Hire,tagger_bulk,lifegain|lifegain
+Avacyn's Pilgrim,tagger_bulk,mana_dork|mana dork
+Noxious Newt,tagger_bulk,mana_dork|mana dork
+Priest of Titania,tagger_bulk,mana_dork|mana dork
+Elvish Mystic,tagger_bulk,mana_dork|mana dork
+Arbor Elf,tagger_bulk,mana_dork|mana dork
+"Gilanra, Caller of Wirewood",tagger_bulk,mana_dork|mana dork
+Vine Trellis,tagger_bulk,mana_dork|mana dork
+Great Forest Druid,tagger_bulk,mana_dork|mana dork
+Greenweaver Druid,tagger_bulk,mana_dork|mana dork
+"Brigid, Clachan's Heart // Brigid, Doun's Mind",tagger_bulk,mana_dork|mana dork
+Silver Myr,tagger_bulk,mana_dork|mana dork
+Llanowar Elves,tagger_bulk,mana_dork|mana dork
+Palladium Myr,tagger_bulk,mana_dork|mana dork
+Copper Myr,tagger_bulk,mana_dork|mana dork
+Hydro-Channeler,tagger_bulk,mana_dork|mana dork
+"Loot, the Nexus",tagger_bulk,mana_dork|mana dork
+Tireless Provisioner,tagger_bulk,mana_dork|mana dork
+"Selvala, Explorer Returned",tagger_bulk,mana_dork|mana dork
+Steward of Valeron,tagger_bulk,mana_dork|mana dork
+Lys Alana Dignitary,tagger_bulk,mana_dork|mana dork
+Talisman of Progress,tagger_bulk,mana_rock|mana rock
+Arcane Signet,tagger_bulk,mana_rock|mana rock with set's mechanic
+Firdoch Core,tagger_bulk,mana_rock|mana rock with set's mechanic
+Hedron Archive,tagger_bulk,mana_rock|utility mana rock
+Heraldic Banner,tagger_bulk,mana_rock|mana rock with set's mechanic
+Simic Signet,tagger_bulk,mana_rock|mana rock
+Relic of Legends,tagger_bulk,mana_rock|mana rock with set's mechanic
+Sol Ring,tagger_bulk,mana_rock|mana rock
+Inspiring Statuary,tagger_bulk,mana_rock|mana rock with set's mechanic
+Sphere of the Suns,tagger_bulk,mana_rock|mana rock with set's mechanic
+Talisman of Curiosity,tagger_bulk,mana_rock|mana rock
+Fellwar Stone,tagger_bulk,mana_rock|mana rock
+Gilded Lotus,tagger_bulk,mana_rock|mana rock
+Manalith,tagger_bulk,mana_rock|mana rock
+Springleaf Drum,tagger_bulk,mana_rock|mana rock
+Cultivator's Caravan,tagger_bulk,mana_rock|mana rock with set's mechanic
+Mind Stone,tagger_bulk,mana_rock|utility mana rock
+Potioner's Trove,tagger_bulk,mana_rock|mana rock with set's mechanic
+Azorius Signet,tagger_bulk,mana_rock|mana rock
+Talisman of Unity,tagger_bulk,mana_rock|mana rock
+Magnifying Glass,tagger_bulk,mana_rock|mana rock with set's mechanic
+Beast Hunt,tagger_bulk,mill|mulch
+Protege's Awakening,tagger_bulk,mill|surveil
+Tower Geist,tagger_bulk,mill|mulch
+Foraging Wickermaw,tagger_bulk,mill|surveil
+Hexhaven Battalion,tagger_bulk,mill|surveil
+Aftermath Analyst,tagger_bulk,mill|mill-self
+Covenant of Minds,tagger_bulk,mill|mill-self
+Academic Ascent,tagger_bulk,mill|surveil
+Shore Lurker,tagger_bulk,mill|surveil
+Ransom Note,tagger_bulk,mill|surveil
+Consider,tagger_bulk,mill|surveil
+Shriekhorn,tagger_bulk,mill|mill-any
+Merfolk Mesmerist,tagger_bulk,mill|mill-any
+Arcane Amphisbaena,tagger_bulk,mill|surveil
+Wary Farmer,tagger_bulk,mill|repeatable surveil
+Prudent Fateseer // Peer Review,tagger_bulk,mill|surveil
+Banishing Betrayal,tagger_bulk,mill|surveil
+Tam's Resistance,tagger_bulk,mill|surveil
+Midnight Tilling,tagger_bulk,mill|mulch
+Plan for All Outcomes,tagger_bulk,mill|repeatable surveil
+Inspired Tethermage,tagger_bulk,mill|repeatable surveil
+Crosstown Courier,tagger_bulk,mill|mill-opponent
+Mysterio's Phantasm,tagger_bulk,mill|mill-self
+Gathering Stone,tagger_bulk,mill|mulch
+Mindseeker Oculus,tagger_bulk,mill|surveil
+Lys Alana Informant,tagger_bulk,mill|surveil
+Jace's Erasure,tagger_bulk,mill|mill-any
+Campus Crier,tagger_bulk,mill|surveil
+Dream Twist,tagger_bulk,mill|mill-any
+Shriekgeist,tagger_bulk,mill|mill-opponent
+Satyr Wayfinder,tagger_bulk,mill|mulch
+Veil of Summer,tagger_bulk,protection|gives player hexproof
+Rootborn Defenses,tagger_bulk,protection|gives indestructible
+"Tam, Mindful First-Year",tagger_bulk,protection|gives hexproof
+Loran's Escape,tagger_bulk,protection|gives indestructible
+Snakeskin Veil,tagger_bulk,protection|gives hexproof
+"Faithful Squire // Kaiso, Memory of Loyalty",tagger_bulk,protection|damage prevention-creature
+Dive Down,tagger_bulk,protection|gives hexproof
+Trollhide,tagger_bulk,protection|protects-creature
+Full Moon's Rise,tagger_bulk,protection|protects-creature
+Sejiri Steppe,tagger_bulk,protection|gives protection
+Tyvar's Stand,tagger_bulk,protection|gives indestructible
+Divine Resilience,tagger_bulk,protection|gives indestructible
+Make a Stand,tagger_bulk,protection|gives indestructible
+Blossoming Defense,tagger_bulk,protection|gives hexproof
+Canopy Cover,tagger_bulk,protection|protects-creature
+Blacksmith's Skill,tagger_bulk,protection|gives indestructible
+Disorder in the Court,tagger_bulk,protection|protects-creature
+Noble Vestige,tagger_bulk,protection|damage prevention-planeswalker
+Razor Barrier,tagger_bulk,protection|gives protection
+Tel-Jilad Defiance,tagger_bulk,protection|gives protection
+"Teyo, Lightshield Expert",tagger_bulk,protection|gives hexproof
+Spirit Mantle,tagger_bulk,protection|gives protection
+Slip Out the Back,tagger_bulk,protection|protects-creature
+Vigorbloom Charm,tagger_bulk,protection|gives indestructible
+Bastion Protector,tagger_bulk,protection|gives indestructible
+Burdened Stoneback,tagger_bulk,protection|gives indestructible
+Inspiring Call,tagger_bulk,protection|gives indestructible
+Chase Inspiration,tagger_bulk,protection|gives hexproof
+"Rhys, the Evermore",tagger_bulk,protection|protects-creature
+Tanglesap,tagger_bulk,protection|protects-planeswalker
+Aquitect's Defenses,tagger_bulk,protection|gives hexproof
+Stave Off,tagger_bulk,protection|gives protection
+Swiftfoot Boots,tagger_bulk,protection|gives hexproof
+Lightning Greaves,tagger_bulk,protection|gives shroud
+Blunt the Assault,tagger_bulk,protection|protects-planeswalker
+Safe Passage,tagger_bulk,protection|damage prevention-creature
+"Elspeth, Knight-Errant",tagger_bulk,protection|gives indestructible
+Ethersworn Shieldmage,tagger_bulk,protection|damage prevention-creature
+Combat Research,tagger_bulk,protection|gives ward
+Solemn Simulacrum,tagger_bulk,ramp|land ramp
+Talisman of Progress,tagger_bulk,ramp|mana rock
+Avacyn's Pilgrim,tagger_bulk,ramp|mana dork
+Arcane Signet,tagger_bulk,ramp|mana rock with set's mechanic
+Noxious Newt,tagger_bulk,ramp|mana dork
+Firdoch Core,tagger_bulk,ramp|mana rock with set's mechanic
+Hexhaven Invigorator,tagger_bulk,ramp|multi land ramp
+Splendid Reclamation,tagger_bulk,ramp|multi land ramp
+Replication Technique,tagger_bulk,ramp|multi land ramp
+Gleaming Barrier,tagger_bulk,ramp|ramp
+Myriad Landscape,tagger_bulk,ramp|land ramp
+Prismatic Undercurrents,tagger_bulk,ramp|land ramp
+Circuitous Route,tagger_bulk,ramp|multi land ramp
+Hedron Archive,tagger_bulk,ramp|utility mana rock
+Imprisoned in the Moon,tagger_bulk,ramp|land ramp
+Heraldic Banner,tagger_bulk,ramp|mana rock with set's mechanic
+Aftermath Analyst,tagger_bulk,ramp|multi land ramp
+Skyshroud Claim,tagger_bulk,ramp|multi land ramp
+Priest of Titania,tagger_bulk,ramp|mana dork
+Elvish Mystic,tagger_bulk,ramp|mana dork
+Simic Signet,tagger_bulk,ramp|mana rock
+Arbor Elf,tagger_bulk,ramp|mana dork
+Farseek,tagger_bulk,ramp|land ramp
+"Gilanra, Caller of Wirewood",tagger_bulk,ramp|mana dork
+Relic of Legends,tagger_bulk,ramp|mana rock with set's mechanic
+Vine Trellis,tagger_bulk,ramp|mana dork
+Studious First-Year // Rampant Growth,tagger_bulk,ramp|land ramp
+On the Trail,tagger_bulk,ramp|land ramp
+Great Forest Druid,tagger_bulk,ramp|mana dork
+Greenweaver Druid,tagger_bulk,ramp|mana dork
+Zimone's Experiment,tagger_bulk,ramp|multi land ramp
+Clarion Ultimatum,tagger_bulk,ramp|ramp
+Ordeal of Nylea,tagger_bulk,ramp|multi land ramp
+"Brigid, Clachan's Heart // Brigid, Doun's Mind",tagger_bulk,ramp|mana dork
+Roiling Regrowth,tagger_bulk,ramp|land ramp
+Silver Myr,tagger_bulk,ramp|mana dork
+Llanowar Elves,tagger_bulk,ramp|mana dork
+Sol Ring,tagger_bulk,ramp|mana rock
+Oracle of Mul Daya,tagger_bulk,ramp|land ramp
+Harrow,tagger_bulk,ramp|land ramp
+Rites of Flourishing,tagger_bulk,ramp|land ramp
+Nature's Lore,tagger_bulk,ramp|land ramp
+Springbloom Druid,tagger_bulk,ramp|land ramp
+Inspiring Statuary,tagger_bulk,ramp|mana rock with set's mechanic
+Palladium Myr,tagger_bulk,ramp|mana dork
+Sphere of the Suns,tagger_bulk,ramp|mana rock with set's mechanic
+Walking Atlas,tagger_bulk,ramp|land ramp
+Burnished Hart,tagger_bulk,ramp|multi land ramp
+Wood Elves,tagger_bulk,ramp|land ramp
+Exploration Broodship,tagger_bulk,ramp|land ramp
+Copper Myr,tagger_bulk,ramp|mana dork
+Cultivate,tagger_bulk,ramp|land ramp
+Talisman of Curiosity,tagger_bulk,ramp|mana rock
+Tend the Sprigs,tagger_bulk,ramp|land ramp
+Fellwar Stone,tagger_bulk,ramp|mana rock
+Hydro-Channeler,tagger_bulk,ramp|mana dork
+Gilded Lotus,tagger_bulk,ramp|mana rock
+Kor Cartographer,tagger_bulk,ramp|land ramp
+"Loot, the Nexus",tagger_bulk,ramp|mana dork
+Tireless Provisioner,tagger_bulk,ramp|mana dork
+"Selvala, Explorer Returned",tagger_bulk,ramp|mana dork
+Explore,tagger_bulk,ramp|land ramp
+Embrace the Paradox,tagger_bulk,ramp|land ramp
+Manalith,tagger_bulk,ramp|mana rock
+Springleaf Drum,tagger_bulk,ramp|mana rock
+Khalni Heart Expedition,tagger_bulk,ramp|multi land ramp
+Goldvein Pick,tagger_bulk,ramp|combat ramp
+Cultivator's Caravan,tagger_bulk,ramp|mana rock with set's mechanic
+Shimmerwilds Growth,tagger_bulk,ramp|mana increaser
+Viridian Emissary,tagger_bulk,ramp|land ramp
+Mind Stone,tagger_bulk,ramp|utility mana rock
+Steward of Valeron,tagger_bulk,ramp|mana dork
+Lys Alana Dignitary,tagger_bulk,ramp|mana dork
+Fertile Ground,tagger_bulk,ramp|mana increaser
+Temple of the False God,tagger_bulk,ramp|ramp
+"Titania, Protector of Argoth",tagger_bulk,ramp|land ramp
+Confiscate,tagger_bulk,ramp|land ramp
+Potioner's Trove,tagger_bulk,ramp|mana rock with set's mechanic
+Path to Exile,tagger_bulk,ramp|land ramp
+Krosan Verge,tagger_bulk,ramp|land ramp
+Dawntreader Elk,tagger_bulk,ramp|land ramp
+Azorius Signet,tagger_bulk,ramp|mana rock
+Sakura-Tribe Elder,tagger_bulk,ramp|land ramp
+Talisman of Unity,tagger_bulk,ramp|mana rock
+Gardenize,tagger_bulk,ramp|mana producer
+Horizon Explorer,tagger_bulk,ramp|multi land ramp
+"Chulane, Teller of Tales",tagger_bulk,ramp|land ramp
+Magnifying Glass,tagger_bulk,ramp|mana rock with set's mechanic
+Vastwood Zendikon,tagger_bulk,recursion|regrowth-land
+Splendid Reclamation,tagger_bulk,recursion|reanimate-land
+Mystic Sanctuary,tagger_bulk,recursion|restock-sorcery
+Darksteel Colossus,tagger_bulk,recursion|titan immortality
+Elixir of Immortality,tagger_bulk,recursion|restock-all
+Dundoolin Weaver,tagger_bulk,recursion|regrowth-permanent
+Loamcrafter Faun,tagger_bulk,recursion|regrowth-planeswalker
+Aftermath Analyst,tagger_bulk,recursion|reanimate-land
+Gate Colossus,tagger_bulk,recursion|restock-self
+Guardian Zendikon,tagger_bulk,recursion|regrowth-land
+"Multani, Yavimaya's Avatar",tagger_bulk,recursion|regrowth-self
+Ramunap Excavator,tagger_bulk,recursion|crucible of worlds
+Blue Sun's Zenith,tagger_bulk,recursion|restock-self
+Summoned Dromedary,tagger_bulk,recursion|regrowth-self
+Finale of Revelation,tagger_bulk,recursion|restock-all
+Reclaim,tagger_bulk,recursion|restock-to-top
+Divergent Equation,tagger_bulk,recursion|regrowth-sorcery
+Exploration Broodship,tagger_bulk,recursion|reanimate-permanent
+Angelic Destiny,tagger_bulk,recursion|regrowth-self
+Corpse Cur,tagger_bulk,recursion|regrowth-creature
+Centaur Vinecrasher,tagger_bulk,recursion|regrowth-self
+Feldon's Cane,tagger_bulk,recursion|restock-all
+Frantic Salvage,tagger_bulk,recursion|restock-artifact
+Brackwater Elemental,tagger_bulk,recursion|unearth
+Evershrike's Gift,tagger_bulk,recursion|regrowth-self
+Auramancer,tagger_bulk,recursion|regrowth-enchantment
+"Titania, Protector of Argoth",tagger_bulk,recursion|reanimate-land
+Wind Zendikon,tagger_bulk,recursion|regrowth-land
+Argivian Restoration,tagger_bulk,recursion|reanimate-artifact
+Shipwreck Dowser,tagger_bulk,recursion|regrowth-sorcery
+World Breaker,tagger_bulk,recursion|regrowth-self
+Kederekt Leviathan,tagger_bulk,recursion|unearth
+Groundskeeper,tagger_bulk,recursion|regrowth-land
+Catapult Master,tagger_bulk,removal|removal-exile
+Reclamation Sage,tagger_bulk,removal|removal-destroy
+Stingerfling Spider,tagger_bulk,removal|removal-destroy
+Pitiless Fists,tagger_bulk,removal|removal-fight
+Steel Sabotage,tagger_bulk,removal|removal-bounce
+Cut the Earthly Bond,tagger_bulk,removal|removal-permanent
+Pistus Strike,tagger_bulk,removal|removal-destroy
+Spider-Man No More,tagger_bulk,removal|spot removal
+Terastodon,tagger_bulk,removal|multi removal
+Mind Meanderer,tagger_bulk,removal|removal-fight
+Dawnray Archer,tagger_bulk,removal|burn creature
+Pest Infestation,tagger_bulk,removal|multi removal
+Arbalest Elite,tagger_bulk,removal|burn creature
+Acidic Slime,tagger_bulk,removal|removal-destroy
+Divine Offering,tagger_bulk,removal|removal-destroy
+Acid Web Spider,tagger_bulk,removal|removal-destroy
+Spitting Spider,tagger_bulk,removal|sweeper
+Hornet Sting,tagger_bulk,removal|burn any
+Revoke Existence,tagger_bulk,removal|removal-exile
+Run Away Together,tagger_bulk,removal|multi removal
+Crib Swap,tagger_bulk,removal|removal-exile
+Journey to Nowhere,tagger_bulk,removal|banish
+Imprisoned in the Moon,tagger_bulk,removal|spot removal
+Joust Through,tagger_bulk,removal|drain creature
+Archive Arbiter,tagger_bulk,removal|removal-destroy
+Condemn,tagger_bulk,removal|removal-tuck
+Scepter of Empires,tagger_bulk,removal|burn planeswalker
+Aether Tradewinds,tagger_bulk,removal|removal-permanent
+Sunlance,tagger_bulk,removal|burn creature
+Tectonic Edge,tagger_bulk,removal|removal-destroy
+Aether Spellbomb,tagger_bulk,removal|removal-bounce
+Farewell,tagger_bulk,removal|sweeper
+Loyal Sentry,tagger_bulk,removal|removal-destroy
+Banishment Decree,tagger_bulk,removal|removal-tuck
+Shattered Acolyte,tagger_bulk,removal|removal-destroy
+Primal Might,tagger_bulk,removal|removal-fight
+Light of Hope,tagger_bulk,removal|removal-destroy
+Sureshot Sower,tagger_bulk,removal|removal-destroy
+Broken Wings,tagger_bulk,removal|removal-destroy
+Pacifism,tagger_bulk,removal|spot removal
+Claustrophobia,tagger_bulk,removal|spot removal
+Brigid's Command,tagger_bulk,removal|removal-fight
+Turntimber Basilisk,tagger_bulk,removal|removal-creature
+Infinite Coursework,tagger_bulk,removal|spot removal
+Slingbow Trap,tagger_bulk,removal|removal-destroy
+Storm Spirit,tagger_bulk,removal|burn creature
+Stasis Snare,tagger_bulk,removal|banish
+Flourishing Grapple,tagger_bulk,removal|burn planeswalker
+Banishing Betrayal,tagger_bulk,removal|removal-nonland
+Excommunicate,tagger_bulk,removal|removal-tuck
+Nature's Claim,tagger_bulk,removal|removal-destroy
+Steel Hellkite,tagger_bulk,removal|sweeper-one-sided
+Quicksilver Geyser,tagger_bulk,removal|multi removal
+Clockwork Hydra,tagger_bulk,removal|burn any
+Reality Shift,tagger_bulk,removal|removal-exile
+Gideon Jura,tagger_bulk,removal|removal-destroy
+Vedalken Anatomist,tagger_bulk,removal|spot removal
+Mortarpod,tagger_bulk,removal|burn any
+Beast Within,tagger_bulk,removal|removal-permanent
+Lure,tagger_bulk,removal|removal-creature
+Aerial Extortionist,tagger_bulk,removal|removal-nonland
+Plan for All Outcomes,tagger_bulk,removal|removal-nonland
+Resculpt,tagger_bulk,removal|removal-exile
+Arrest,tagger_bulk,removal|spot removal
+Vigorbloom Charm,tagger_bulk,removal|removal-fight
+Unsummon,tagger_bulk,removal|removal-bounce
+Whoosh!,tagger_bulk,removal|removal-nonland
+Arachnus Web,tagger_bulk,removal|spot removal
+Leonin Relic-Warder,tagger_bulk,removal|banish
+Call to Heel,tagger_bulk,removal|removal-bounce
+Dispeller's Capsule,tagger_bulk,removal|removal-destroy
+Devout Decree,tagger_bulk,removal|removal-exile
+Demolition Field,tagger_bulk,removal|removal-destroy
+Matterbending Mage,tagger_bulk,removal|man-o'-war
+Sylvok Replica,tagger_bulk,removal|removal-destroy
+Stroke of Midnight,tagger_bulk,removal|removal-nonland
+Disperse,tagger_bulk,removal|removal-nonland
+Harbinger of the Tides,tagger_bulk,removal|man-o'-war
+Witness Protection,tagger_bulk,removal|spot removal
+Saltblast,tagger_bulk,removal|removal-permanent
+Winds of Rath,tagger_bulk,removal|sweeper
+Disenchant,tagger_bulk,removal|removal-destroy
+Recumbent Bliss,tagger_bulk,removal|spot removal
+Iona's Judgment,tagger_bulk,removal|removal-exile
+Moonglove Extract,tagger_bulk,removal|burn any
+Glorious Decay,tagger_bulk,removal|abrade
+Cursebreak,tagger_bulk,removal|removal-destroy
+Solemn Offering,tagger_bulk,removal|removal-destroy
+Swords to Plowshares,tagger_bulk,removal|removal-exile
+Fumigate,tagger_bulk,removal|sweeper
+Aether Gale,tagger_bulk,removal|multi removal
+Loran of the Third Path,tagger_bulk,removal|removal-destroy
+Noggle the Mind,tagger_bulk,removal|spot removal
+Slash the Ranks,tagger_bulk,removal|sweeper
+Naturalize,tagger_bulk,removal|removal-destroy
+Unforgiving Aim,tagger_bulk,removal|removal-destroy
+Into the Roil,tagger_bulk,removal|removal-nonland
+River's Rebuke,tagger_bulk,removal|sweeper-one-sided
+Trygon Predator,tagger_bulk,removal|removal-destroy
+Brazen Borrower // Petty Theft,tagger_bulk,removal|removal-nonland
+Serrated Biskelion,tagger_bulk,removal|spot removal
+Felidar Cub,tagger_bulk,removal|removal-destroy
+Blazing Torch,tagger_bulk,removal|burn any
+Rebuke,tagger_bulk,removal|removal-destroy
+Path to Exile,tagger_bulk,removal|removal-exile
+Abolish,tagger_bulk,removal|removal-destroy
+Kapow!,tagger_bulk,removal|removal-fight
+Chomping Changeling,tagger_bulk,removal|removal-destroy
+Spiral into Solitude,tagger_bulk,removal|removal-exile
+Organic Extinction,tagger_bulk,removal|sweeper-one-sided
+Meteor Golem,tagger_bulk,removal|removal-nonland
+Dehydration,tagger_bulk,removal|spot removal
+Crossbow Infantry,tagger_bulk,removal|burn creature
+Neurok Replica,tagger_bulk,removal|removal-bounce
+World Breaker,tagger_bulk,removal|removal-exile
+Aether Adept,tagger_bulk,removal|man-o'-war
+Ice Cage,tagger_bulk,removal|spot removal
+Snapback,tagger_bulk,removal|removal-bounce
+Celestial Purge,tagger_bulk,removal|removal-nonland
+Assert Perfection,tagger_bulk,removal|one-sided fight
+Kederekt Leviathan,tagger_bulk,removal|sweeper
+Razormane Masticore,tagger_bulk,removal|burn creature
+Quicksand,tagger_bulk,removal|spot removal
+Razor Boomerang,tagger_bulk,removal|burn any
+Quandrix Charm,tagger_bulk,removal|removal-destroy
+Zuran Orb,tagger_bulk,sacrifice_outlet|free sacrifice outlet
+Rusted Slasher,tagger_bulk,sacrifice_outlet|free sacrifice outlet
+"Lonis, Cryptozoologist",tagger_bulk,sacrifice_outlet|repeatable sacrifice outlet
+Killer Service,tagger_bulk,sacrifice_outlet|sacrifice outlet-token
+Plaguemaw Beast,tagger_bulk,sacrifice_outlet|repeatable sacrifice outlet
+Spitting Spider,tagger_bulk,sacrifice_outlet|free sacrifice outlet
+Crop Rotation,tagger_bulk,sacrifice_outlet|sacrifice outlet-land
+Culling Dais,tagger_bulk,sacrifice_outlet|free sacrifice outlet
+Louisoix's Sacrifice,tagger_bulk,sacrifice_outlet|alternate-cost-sacrifice
+Vivisection,tagger_bulk,sacrifice_outlet|plunder
+Throne of Geth,tagger_bulk,sacrifice_outlet|repeatable sacrifice outlet
+Roiling Regrowth,tagger_bulk,sacrifice_outlet|sacrifice outlet-land
+"Koma, Cosmos Serpent",tagger_bulk,sacrifice_outlet|free sacrifice outlet
+Harrow,tagger_bulk,sacrifice_outlet|sacrifice outlet-land
+Gobbling Ooze,tagger_bulk,sacrifice_outlet|repeatable sacrifice outlet
+Mortarpod,tagger_bulk,sacrifice_outlet|repeatable sacrifice outlet
+Foratog,tagger_bulk,sacrifice_outlet|repeatable sacrifice outlet
+Springbloom Druid,tagger_bulk,sacrifice_outlet|sacrifice outlet-land
+Exploration Broodship,tagger_bulk,sacrifice_outlet|repeatable sacrifice outlet
+Angel's Herald,tagger_bulk,sacrifice_outlet|repeatable sacrifice outlet
+Hamlet Glutton,tagger_bulk,sacrifice_outlet|sacrifice outlet-token
+Piston Sledge,tagger_bulk,sacrifice_outlet|free sacrifice outlet
+Baloth Prime,tagger_bulk,sacrifice_outlet|repeatable sacrifice outlet
+World Breaker,tagger_bulk,sacrifice_outlet|sacrifice outlet-land
+"Sophia, Dogged Detective",tagger_bulk,sacrifice_outlet|repeatable sacrifice outlet
+Escape Tunnel,tagger_bulk,tutor|fetchland
+Solemn Simulacrum,tagger_bulk,tutor|tutor-land-to-battlefield
+Treasure Mage,tagger_bulk,tutor|tutor-to-hand
+Mountain Valley,tagger_bulk,tutor|cycle-mir-fetchland
+Fabled Passage,tagger_bulk,tutor|fetchland
+Horizon Spellbomb,tagger_bulk,tutor|tutor-to-hand
+Distant Memories,tagger_bulk,tutor|tutor-to-hand
+Hexhaven Invigorator,tagger_bulk,tutor|tutor-land-to-battlefield
+Hexhaven Battalion,tagger_bulk,tutor|tutor-to-hand
+Terramorphic Expanse,tagger_bulk,tutor|fetchland
+Myriad Landscape,tagger_bulk,tutor|fetchland
+Prismatic Undercurrents,tagger_bulk,tutor|tutor-to-hand
+Crop Rotation,tagger_bulk,tutor|tutor-land-to-battlefield
+Sylvan Ranger,tagger_bulk,tutor|tutor-to-hand
+"Sun-Spider, Nimble Webber",tagger_bulk,tutor|tutor-to-hand
+Open the Armory,tagger_bulk,tutor|tutor-to-hand
+Circuitous Route,tagger_bulk,tutor|tutor-land-to-battlefield
+Stratosoarer,tagger_bulk,tutor|tutor-to-hand
+Skyshroud Claim,tagger_bulk,tutor|tutor-land-to-battlefield
+Maze's End,tagger_bulk,tutor|tutor-land-to-battlefield
+Farseek,tagger_bulk,tutor|tutor-land-to-battlefield
+Fierce Empath,tagger_bulk,tutor|tutor-to-hand
+Riveteers Overlook,tagger_bulk,tutor|cycle-snc-fetchland
+Studious First-Year // Rampant Growth,tagger_bulk,tutor|tutor-land-to-battlefield
+Clarion Ultimatum,tagger_bulk,tutor|tutor-to-battlefield
+Ordeal of Nylea,tagger_bulk,tutor|tutor-land-to-battlefield
+Cabaretti Courtyard,tagger_bulk,tutor|cycle-snc-fetchland
+Roiling Regrowth,tagger_bulk,tutor|tutor-land-to-battlefield
+Pilgrim's Eye,tagger_bulk,tutor|tutor-to-hand
+Vibrant Cityscape,tagger_bulk,tutor|fetchland
+Subway Train,tagger_bulk,tutor|tutor-to-hand
+Harrow,tagger_bulk,tutor|tutor-land-to-battlefield
+Grixis Panorama,tagger_bulk,tutor|cycle-ala-panorama
+Nature's Lore,tagger_bulk,tutor|tutor-land-to-battlefield
+Springbloom Druid,tagger_bulk,tutor|tutor-land-to-battlefield
+Loyal Tutor,tagger_bulk,tutor|tutor-to-top
+Yavimaya Elder,tagger_bulk,tutor|tutor-to-hand
+Rocky Tar Pit,tagger_bulk,tutor|cycle-mir-fetchland
+Burnished Hart,tagger_bulk,tutor|tutor-land-to-battlefield
+Wood Elves,tagger_bulk,tutor|tutor-land-to-battlefield
+Cultivate,tagger_bulk,tutor|tutor-to-hand
+Expedition Map,tagger_bulk,tutor|tutor-to-hand
+Arachnus Spinner,tagger_bulk,tutor|tutors by name
+Tend the Sprigs,tagger_bulk,tutor|tutor-land-to-battlefield
+Changeling Wayfinder,tagger_bulk,tutor|tutor-to-hand
+Demolition Field,tagger_bulk,tutor|fetchland
+Maestros Theater,tagger_bulk,tutor|cycle-snc-fetchland
+Angel's Herald,tagger_bulk,tutor|tutors by name
+Kor Cartographer,tagger_bulk,tutor|tutor-land-to-battlefield
+Evolving Wilds,tagger_bulk,tutor|fetchland
+Khalni Heart Expedition,tagger_bulk,tutor|tutor-land-to-battlefield
+Sylvan Bounty,tagger_bulk,tutor|tutor-to-hand
+Viridian Emissary,tagger_bulk,tutor|tutor-land-to-battlefield
+Micromancer,tagger_bulk,tutor|tutor-to-hand
+Path to Exile,tagger_bulk,tutor|tutor-land-to-battlefield
+Krosan Verge,tagger_bulk,tutor|fetchland
+Dawntreader Elk,tagger_bulk,tutor|tutor-land-to-battlefield
+Strixhaven Skycoach,tagger_bulk,tutor|tutor-to-hand
+Sakura-Tribe Elder,tagger_bulk,tutor|tutor-land-to-battlefield
+Horizon Explorer,tagger_bulk,tutor|repeatable landers
+Environmental Scientist,tagger_bulk,tutor|tutor-to-hand
+Jund Panorama,tagger_bulk,tutor|cycle-ala-panorama
+Sanctum Plowbeast,tagger_bulk,tutor|tutor-to-hand
+Trinket Mage,tagger_bulk,tutor|tutor-to-hand
+Borderland Ranger,tagger_bulk,tutor|tutor-to-hand

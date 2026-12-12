@@ -1,0 +1,2269 @@
+{
+ "commander-playtest-lab": {
+  "main": {
+   "sha": "7e24e108",
+   "msg": "Merge pull request #2311 from moeendres-png/studio/rating-import-2272",
+   "date": "2026-12-12T17:35:11Z"
+  },
+  "open_prs": [
+   {
+    "n": 2336,
+    "title": "docs(ccer): Phase-B Freeze-Kandidat Arbeitspakete B0-B4 (Methodenfreeze v3 + Scope-Amendment BR3/BR4/BR5, Produktion BLOCKED, nicht aktiviert)",
+    "draft": false,
+    "head": "be863cb2",
+    "head_ref": "docs/ccer-v3-phase-b-freeze",
+    "base_ref": "main",
+    "mergeable": true,
+    "mergeable_state": "blocked",
+    "updated": "2026-12-12T20:51:23Z",
+    "created": "2026-12-12T20:39:45Z",
+    "user": "moeendres-png",
+    "ci": [
+     {
+      "id": 49023586982,
+      "name": "PR Integrity Signal",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T20:39:48Z"
+     },
+     {
+      "id": 49023586938,
+      "name": "Production Qualification",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T20:39:48Z"
+     },
+     {
+      "id": 49023586918,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T20:39:48Z"
+     }
+    ],
+    "changed_files": 40
+   },
+   {
+    "n": 2335,
+    "title": "data(ratings): blind re-rating TAM+Chulane 7,978 rows + Deck Fit Δ (research, gates NOT PASSED)",
+    "draft": false,
+    "head": "553980e5",
+    "head_ref": "data/bewertung-neu-20261212",
+    "base_ref": "main",
+    "mergeable": true,
+    "mergeable_state": "blocked",
+    "updated": "2026-12-12T20:45:16Z",
+    "created": "2026-12-12T20:34:34Z",
+    "user": "moeendres-png",
+    "ci": [
+     {
+      "id": 49024145542,
+      "name": "PR Integrity Signal",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T20:45:19Z"
+     },
+     {
+      "id": 49024135343,
+      "name": "PR Integrity Signal",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T20:45:14Z"
+     },
+     {
+      "id": 49024135333,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T20:45:14Z"
+     },
+     {
+      "id": 49024135355,
+      "name": "Production Qualification",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T20:45:14Z"
+     }
+    ],
+    "changed_files": 36
+   },
+   {
+    "n": 2334,
+    "title": "Refs #2226 Budget-bound paired plan identity and acceptance evidence",
+    "draft": false,
+    "head": "64699223",
+    "head_ref": "studio/paired-budget-identity-2226",
+    "base_ref": "main",
+    "mergeable": true,
+    "mergeable_state": "blocked",
+    "updated": "2026-12-12T20:27:41Z",
+    "created": "2026-12-12T19:53:12Z",
+    "user": "moeendres-png",
+    "ci": [
+     {
+      "id": 49022338331,
+      "name": "Production Qualification",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T20:27:27Z"
+     },
+     {
+      "id": 49022338491,
+      "name": "Studio Human Seat Real Engine",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T20:27:27Z"
+     },
+     {
+      "id": 49022338451,
+      "name": "PR Integrity Signal",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T20:27:27Z"
+     },
+     {
+      "id": 49022338417,
+      "name": "Windows Runtime Hygiene",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T20:27:27Z"
+     },
+     {
+      "id": 49022338428,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T20:27:27Z"
+     }
+    ],
+    "changed_files": 9
+   },
+   {
+    "n": 2331,
+    "title": "ci: run Linux workflows on the owner self-hosted runner",
+    "draft": false,
+    "head": "3307fd2c",
+    "head_ref": "ci/self-hosted-linux-runner",
+    "base_ref": "main",
+    "mergeable": true,
+    "mergeable_state": "blocked",
+    "updated": "2026-12-12T20:51:09Z",
+    "created": "2026-12-12T19:25:26Z",
+    "user": "moeendres-png",
+    "ci": [
+     {
+      "id": 49019278609,
+      "name": "XMage Real 4P Technical Smoke",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created": "2026-12-12T19:57:37Z"
+     },
+     {
+      "id": 49019278673,
+      "name": "H4 Docker Materialization",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created": "2026-12-12T19:57:37Z"
+     },
+     {
+      "id": 49019278822,
+      "name": "XMage Full Game Conformance",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created": "2026-12-12T19:57:37Z"
+     },
+     {
+      "id": 49019278705,
+      "name": "External XMage Integration",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created": "2026-12-12T19:57:37Z"
+     },
+     {
+      "id": 49019278568,
+      "name": "Studio Human Seat Real Engine",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created": "2026-12-12T19:57:37Z"
+     },
+     {
+      "id": 49019278863,
+      "name": "PB-03 Current Boundary Runtime Qualification",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created": "2026-12-12T19:57:37Z"
+     },
+     {
+      "id": 49019278642,
+      "name": "Release Artifacts",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created": "2026-12-12T19:57:37Z"
+     },
+     {
+      "id": 49019278827,
+      "name": "Meta Qualification",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created": "2026-12-12T19:57:37Z"
+     },
+     {
+      "id": 49019278571,
+      "name": "PR Integrity Signal",
+      "status": "completed",
+      "conclusion": "success",
+      "created": "2026-12-12T19:57:37Z"
+     },
+     {
+      "id": 49019278802,
+      "name": "CI",
+      "status": "queued",
+      "conclusion": null,
+      "created": "2026-12-12T19:57:37Z"
+     },
+     {
+      "id": 49019278589,
+      "name": "Production Qualification",
+      "status": "queued",
+      "conclusion": null,
+      "created": "2026-12-12T19:57:37Z"
+     }
+    ],
+    "changed_files": 19
+   },
+   {
+    "n": 2330,
+    "title": "docs: CCER V3 Phase-A-Bericht mit Anhängen (keine Produktion, Owner-Entscheid offen)",
+    "draft": false,
+    "head": "d77e6853",
+    "head_ref": "docs/ccer-v3-phase-a",
+    "base_ref": "main",
+    "mergeable": true,
+    "mergeable_state": "blocked",
+    "updated": "2026-12-12T20:39:50Z",
+    "created": "2026-12-12T19:21:53Z",
+    "user": "moeendres-png",
+    "ci": [
+     {
+      "id": 49015653495,
+      "name": "PR Integrity Signal",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:21:57Z"
+     },
+     {
+      "id": 49015653415,
+      "name": "Production Qualification",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:21:57Z"
+     },
+     {
+      "id": 49015653427,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:21:57Z"
+     }
+    ],
+    "changed_files": 14
+   },
+   {
+    "n": 2329,
+    "title": "BUILD: fix Chulane diagnostics follow-up findings (Refs #2310 #2314)",
+    "draft": false,
+    "head": "7c8fbed3",
+    "head_ref": "studio/chulane-diagnostics-followup-2314",
+    "base_ref": "main",
+    "mergeable": true,
+    "mergeable_state": "blocked",
+    "updated": "2026-12-12T19:21:30Z",
+    "created": "2026-12-12T19:21:30Z",
+    "user": "moeendres-png",
+    "ci": [
+     {
+      "id": 49015611506,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:21:33Z"
+     },
+     {
+      "id": 49015611510,
+      "name": "Production Qualification",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:21:33Z"
+     },
+     {
+      "id": 49015611520,
+      "name": "Studio Human Seat Real Engine",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:21:33Z"
+     },
+     {
+      "id": 49015611497,
+      "name": "Windows Runtime Hygiene",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:21:33Z"
+     },
+     {
+      "id": 49015611492,
+      "name": "PR Integrity Signal",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:21:33Z"
+     }
+    ],
+    "changed_files": 4
+   },
+   {
+    "n": 2328,
+    "title": "Remove remaining tier/strength surfaces from tier list (Refs #2123)",
+    "draft": false,
+    "head": "a66a18af",
+    "head_ref": "audit/block8-tierliste-usage-only-2315",
+    "base_ref": "main",
+    "mergeable": true,
+    "mergeable_state": "blocked",
+    "updated": "2026-12-12T19:28:36Z",
+    "created": "2026-12-12T19:14:24Z",
+    "user": "moeendres-png",
+    "ci": [
+     {
+      "id": 49016336299,
+      "name": "Studio Human Seat Real Engine",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:28:40Z"
+     },
+     {
+      "id": 49016336275,
+      "name": "Production Qualification",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:28:40Z"
+     },
+     {
+      "id": 49016336270,
+      "name": "PR Integrity Signal",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:28:40Z"
+     },
+     {
+      "id": 49016336265,
+      "name": "Windows Runtime Hygiene",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:28:40Z"
+     },
+     {
+      "id": 49016336295,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:28:40Z"
+     }
+    ],
+    "changed_files": 9
+   },
+   {
+    "n": 2327,
+    "title": "docs: fix CI check table drift (removed workflows, release PR paths)",
+    "draft": false,
+    "head": "92ebfe11",
+    "head_ref": "docs/ci-check-table-drift",
+    "base_ref": "main",
+    "mergeable": true,
+    "mergeable_state": "blocked",
+    "updated": "2026-12-12T19:09:12Z",
+    "created": "2026-12-12T19:09:12Z",
+    "user": "moeendres-png",
+    "ci": [
+     {
+      "id": 49014335520,
+      "name": "PR Integrity Signal",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:09:16Z"
+     },
+     {
+      "id": 49014335517,
+      "name": "Production Qualification",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:09:16Z"
+     },
+     {
+      "id": 49014335511,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:09:16Z"
+     }
+    ],
+    "changed_files": 1
+   },
+   {
+    "n": 2326,
+    "title": "BUILD: harden synthetic rating import (generation-bound compare, unverified panel, bounded store)",
+    "draft": false,
+    "head": "039ee80a",
+    "head_ref": "studio/rating-import-audit-2272",
+    "base_ref": "main",
+    "mergeable": true,
+    "mergeable_state": "blocked",
+    "updated": "2026-12-12T19:06:05Z",
+    "created": "2026-12-12T19:06:05Z",
+    "user": "moeendres-png",
+    "ci": [
+     {
+      "id": 49014019376,
+      "name": "Windows Runtime Hygiene",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:06:09Z"
+     },
+     {
+      "id": 49014019470,
+      "name": "Production Qualification",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:06:09Z"
+     },
+     {
+      "id": 49014019448,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:06:09Z"
+     },
+     {
+      "id": 49014019333,
+      "name": "PR Integrity Signal",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:06:09Z"
+     },
+     {
+      "id": 49014019401,
+      "name": "Studio Human Seat Real Engine",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:06:09Z"
+     }
+    ],
+    "changed_files": 3
+   },
+   {
+    "n": 2325,
+    "title": "feat(ratings): Deck Fit Score research prototype V3 (delta=1.5U+2P+0.5Q, cap 4) Refs #2108 #2272",
+    "draft": false,
+    "head": "6f4030ab",
+    "head_ref": "studio/model-a-external-delta-2108",
+    "base_ref": "main",
+    "mergeable": true,
+    "mergeable_state": "blocked",
+    "updated": "2026-12-12T20:41:06Z",
+    "created": "2026-12-12T18:52:48Z",
+    "user": "moeendres-png",
+    "ci": [
+     {
+      "id": 49015303078,
+      "name": "PR Integrity Signal",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:18:37Z"
+     },
+     {
+      "id": 49015303023,
+      "name": "Production Qualification",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:18:37Z"
+     },
+     {
+      "id": 49015303021,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:18:37Z"
+     }
+    ],
+    "changed_files": 6
+   },
+   {
+    "n": 2324,
+    "title": "data: corrected provisional V2 ratings 4-8P (7978 cards, not calibrated)",
+    "draft": true,
+    "head": "166cea15",
+    "head_ref": "data/v2-provisional-corrected-4to8p-2026-12-12",
+    "base_ref": "main",
+    "mergeable": true,
+    "mergeable_state": "blocked",
+    "updated": "2026-12-12T18:11:25Z",
+    "created": "2026-12-12T17:28:14Z",
+    "user": "moeendres-png",
+    "ci": [
+     {
+      "id": 49008377248,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T18:11:30Z"
+     },
+     {
+      "id": 49008377115,
+      "name": "Production Qualification",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T18:11:30Z"
+     },
+     {
+      "id": 49008377153,
+      "name": "PR Integrity Signal",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T18:11:30Z"
+     }
+    ],
+    "changed_files": 12
+   },
+   {
+    "n": 2322,
+    "title": "docs: V2 audit packages (F01-F20, freeze, draw) Refs #2108 #2272",
+    "draft": false,
+    "head": "80d24e97",
+    "head_ref": "docs/v2-audit-packages-2108",
+    "base_ref": "main",
+    "mergeable": true,
+    "mergeable_state": "blocked",
+    "updated": "2026-12-12T18:35:58Z",
+    "created": "2026-12-12T16:45:09Z",
+    "user": "moeendres-png",
+    "ci": [
+     {
+      "id": 49008305747,
+      "name": "Windows Runtime Hygiene",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T18:10:47Z"
+     },
+     {
+      "id": 49008305667,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T18:10:47Z"
+     },
+     {
+      "id": 49008305751,
+      "name": "Release Artifacts",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T18:10:47Z"
+     },
+     {
+      "id": 49008305642,
+      "name": "PB-03 Current Boundary Runtime Qualification",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T18:10:47Z"
+     },
+     {
+      "id": 49008305684,
+      "name": "PR Integrity Signal",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T18:10:47Z"
+     },
+     {
+      "id": 49008305628,
+      "name": "Production Qualification",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T18:10:47Z"
+     }
+    ],
+    "changed_files": 177
+   },
+   {
+    "n": 2320,
+    "title": "BUILD: bind revision save to exact draft stamp Refs #2312",
+    "draft": false,
+    "head": "6ce0e967",
+    "head_ref": "studio/draft-stamp-2312",
+    "base_ref": "main",
+    "mergeable": true,
+    "mergeable_state": "blocked",
+    "updated": "2026-12-12T19:14:07Z",
+    "created": "2026-12-12T16:38:45Z",
+    "user": "moeendres-png",
+    "ci": [
+     {
+      "id": 49013892262,
+      "name": "Windows Runtime Hygiene",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:04:55Z"
+     },
+     {
+      "id": 49013892328,
+      "name": "PR Integrity Signal",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:04:55Z"
+     },
+     {
+      "id": 49013892264,
+      "name": "Production Qualification",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:04:55Z"
+     },
+     {
+      "id": 49013892219,
+      "name": "Studio Human Seat Real Engine",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:04:55Z"
+     },
+     {
+      "id": 49013892230,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "failure",
+      "created": "2026-12-12T19:04:55Z"
+     }
+    ],
+    "changed_files": 11
+   }
+  ],
+  "open_issues": [
+   {
+    "n": 2312,
+    "title": "[P0] BUILD: saving a revision can silently discard a newer draft from another tab",
+    "updated": "2026-12-12T16:25:43Z",
+    "created": "2026-12-12T14:13:37Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2310,
+    "title": "[P1] Chulane BUILD: revision-bound large-table mana, engine and recovery diagnostics",
+    "updated": "2026-12-12T17:56:31Z",
+    "created": "2026-12-12T13:50:19Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2280,
+    "title": "[P2] TAM card packages, enabler/payoff and alternatives",
+    "updated": "2026-12-11T22:05:15Z",
+    "created": "2026-12-11T17:05:00Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2279,
+    "title": "[P1] TAM protection, recovery and function-gap matrix",
+    "updated": "2026-12-12T16:26:31Z",
+    "created": "2026-12-11T17:04:51Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2278,
+    "title": "[P1] TAM deck-wide mana payment analysis",
+    "updated": "2026-12-12T16:26:29Z",
+    "created": "2026-12-11T17:04:42Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2277,
+    "title": "[P1] TAM reference deck explorer and multi-deck comparison",
+    "updated": "2026-12-12T11:58:03Z",
+    "created": "2026-12-11T17:04:33Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2272,
+    "title": "TAM BUILD: audit and optionally restore private provisional reviews locally",
+    "updated": "2026-12-12T20:29:11Z",
+    "created": "2026-12-11T13:54:36Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2260,
+    "title": "TAM BUILD: turn shortlist evidence into a deck decision workspace",
+    "updated": "2026-12-12T11:54:26Z",
+    "created": "2026-12-11T07:45:41Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2254,
+    "title": "TAM Tier List: explainable ranking boost for guide and B3–B5 evidence",
+    "updated": "2026-12-12T11:39:28Z",
+    "created": "2026-12-10T21:54:31Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2251,
+    "title": "PLAY: native six-seat desktop table experience",
+    "updated": "2026-12-12T08:39:21Z",
+    "created": "2026-12-10T20:59:44Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2248,
+    "title": "TAM BUILD: expand deck evidence with independent Superfriends and curated primer cohorts",
+    "updated": "2026-12-12T11:39:30Z",
+    "created": "2026-12-10T20:56:41Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2239,
+    "title": "TAM BUILD: evidence-backed cheaper alternatives for expensive cards",
+    "updated": "2026-12-12T11:49:01Z",
+    "created": "2026-12-10T18:36:41Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2226,
+    "title": "TAM SIMULATE: verify bounded 8-seat matched runs for deckbuilding decisions",
+    "updated": "2026-12-12T19:20:37Z",
+    "created": "2026-12-10T14:25:28Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2205,
+    "title": "Pilot audit: verify resource choice for Shimmer Dragon’s draw cost",
+    "updated": "2026-12-12T07:41:10Z",
+    "created": "2026-12-10T09:56:47Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2148,
+    "title": "Studio large-table usability: comparison integrity and follow-up audit (independent lane)",
+    "updated": "2026-12-12T08:44:19Z",
+    "created": "2026-12-09T00:06:47Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2142,
+    "title": "Commander Studio follow-up: large-table evidence and bounded work packages",
+    "updated": "2026-12-12T07:41:11Z",
+    "created": "2026-12-08T23:29:12Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2123,
+    "title": "Commander Studio: Laufzeit-Volltest BUILD, PLAY und SIMULATE",
+    "updated": "2026-12-12T16:29:21Z",
+    "created": "2026-12-07T19:30:43Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 2108,
+    "title": "Kartenverständnis H: Bewertung v4 neu aufbauen (reliabel, valide, versioniert)",
+    "updated": "2026-12-12T20:29:09Z",
+    "created": "2026-12-04T20:45:51Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 1662,
+    "title": "P1 (Charta v2): PLAY v1 – eigene Kohorte für Mensch-Partien, ein Pass-Element, Gegner aus Deck-Ständen, Nachspiel-Blatt",
+    "updated": "2026-12-12T16:25:45Z",
+    "created": "2026-11-20T05:22:56Z",
+    "user": "moeendres-png",
+    "labels": [
+     "enhancement",
+     "area:play",
+     "agent-ready",
+     "material"
+    ]
+   },
+   {
+    "n": 1656,
+    "title": "Epic: Charta v2 Phase 1 – Kreislauf-Minimum (Tracking)",
+    "updated": "2026-12-11T22:05:44Z",
+    "created": "2026-11-20T05:22:51Z",
+    "user": "moeendres-png",
+    "labels": [
+     "enhancement",
+     "area:build",
+     "area:play",
+     "area:simulate",
+     "area:ops"
+    ]
+   },
+   {
+    "n": 1558,
+    "title": "Effizienz-Lane: maximale Geschwindigkeit in BUILD, CI/Gates, SIMULATE und PLAY ohne Qualitätsverlust",
+    "updated": "2026-12-11T22:05:43Z",
+    "created": "2026-11-18T22:52:44Z",
+    "user": "moeendres-png",
+    "labels": [
+     "enhancement",
+     "area:build",
+     "area:play",
+     "area:simulate",
+     "area:ops"
+    ]
+   },
+   {
+    "n": 1533,
+    "title": "Studio-Abschluss: Qualifikations-Epoche oder dauerhaft „vor Qualifikation“, Release-Paket, Einrichtung von null",
+    "updated": "2026-12-12T14:20:02Z",
+    "created": "2026-11-18T19:04:34Z",
+    "user": "moeendres-png",
+    "labels": [
+     "enhancement",
+     "question",
+     "area:ops",
+     "material",
+     "needs:owner"
+    ]
+   },
+   {
+    "n": 1528,
+    "title": "Simulate: erste Chulane-Frage beantworten – Landzahl-Achse mit Negativ- und Positivkontrolle",
+    "updated": "2026-12-12T13:53:28Z",
+    "created": "2026-11-18T19:03:55Z",
+    "user": "moeendres-png",
+    "labels": [
+     "enhancement",
+     "question",
+     "area:simulate",
+     "needs:owner",
+     "gemini-ready"
+    ]
+   },
+   {
+    "n": 1167,
+    "title": "Studio PLAY und SIMULATE: Stand, Arbeitsgrundlage und offene Schritte (Übersicht)",
+    "updated": "2026-12-12T16:29:23Z",
+    "created": "2026-11-11T10:41:59Z",
+    "user": "moeendres-png",
+    "labels": []
+   }
+  ],
+  "recent_closed_prs": [
+   {
+    "n": 2332,
+    "title": "SIMULATE: one budget-bound pair plan set (Refs #2226)",
+    "merged_at": null,
+    "closed_at": "2026-12-12T20:13:02Z",
+    "updated": "2026-12-12T20:13:02Z"
+   },
+   {
+    "n": 2333,
+    "title": "ci: PR-Gate-Workflows auf self-hosted Runner (owner PC) umstellen",
+    "merged_at": null,
+    "closed_at": "2026-12-12T19:38:59Z",
+    "updated": "2026-12-12T19:38:59Z"
+   },
+   {
+    "n": 2311,
+    "title": "BUILD: versioned synthetic rating snapshot import",
+    "merged_at": "2026-12-12T17:35:12Z",
+    "closed_at": "2026-12-12T17:35:12Z",
+    "updated": "2026-12-12T17:35:14Z"
+   },
+   {
+    "n": 2323,
+    "title": "Refs #2108 Show the four-player v4.1 judgment context",
+    "merged_at": "2026-12-12T17:19:13Z",
+    "closed_at": "2026-12-12T17:19:13Z",
+    "updated": "2026-12-12T17:19:15Z"
+   },
+   {
+    "n": 2321,
+    "title": "Refs #2278 #2279 Verify exact mana and protection scope changes",
+    "merged_at": "2026-12-12T16:55:55Z",
+    "closed_at": "2026-12-12T16:55:55Z",
+    "updated": "2026-12-12T16:55:57Z"
+   },
+   {
+    "n": 2319,
+    "title": "Audit the V2 rating archive without granting release",
+    "merged_at": "2026-12-12T16:47:56Z",
+    "closed_at": "2026-12-12T16:47:56Z",
+    "updated": "2026-12-12T16:47:58Z"
+   },
+   {
+    "n": 2318,
+    "title": "PLAY: postgame foreign-seat GET must not overwrite human session Refs #1662",
+    "merged_at": "2026-12-12T16:20:56Z",
+    "closed_at": "2026-12-12T16:20:56Z",
+    "updated": "2026-12-12T16:20:58Z"
+   },
+   {
+    "n": 2314,
+    "title": "BUILD: Chulane whole-deck diagnostics reader and Overview UI",
+    "merged_at": "2026-12-12T16:06:13Z",
+    "closed_at": "2026-12-12T16:06:13Z",
+    "updated": "2026-12-12T16:06:16Z"
+   },
+   {
+    "n": 2315,
+    "title": "BUILD: usage as counted n/N, no strength tier column",
+    "merged_at": "2026-12-12T15:56:06Z",
+    "closed_at": "2026-12-12T15:56:06Z",
+    "updated": "2026-12-12T15:56:08Z"
+   },
+   {
+    "n": 2316,
+    "title": "SIMULATE: bind paired identity across live, final and resume",
+    "merged_at": "2026-12-12T15:44:53Z",
+    "closed_at": "2026-12-12T15:44:53Z",
+    "updated": "2026-12-12T15:44:55Z"
+   },
+   {
+    "n": 2317,
+    "title": "data(ratings): V2 provisional TAM/Chulane ratings, gates not passed",
+    "merged_at": "2026-12-12T15:34:19Z",
+    "closed_at": "2026-12-12T15:34:19Z",
+    "updated": "2026-12-12T15:34:21Z"
+   },
+   {
+    "n": 2313,
+    "title": "BUILD: correct multiplayer draw windows and unknown semantics",
+    "merged_at": "2026-12-12T15:28:17Z",
+    "closed_at": "2026-12-12T15:28:17Z",
+    "updated": "2026-12-12T15:28:19Z"
+   },
+   {
+    "n": 2309,
+    "title": "TAM BUILD: release the attested local reference deck explorer",
+    "merged_at": "2026-12-12T12:32:27Z",
+    "closed_at": "2026-12-12T12:32:27Z",
+    "updated": "2026-12-12T12:32:29Z"
+   },
+   {
+    "n": 2308,
+    "title": "TAM BUILD: show the exact winner of Cardmarket trend selection",
+    "merged_at": "2026-12-12T12:20:13Z",
+    "closed_at": "2026-12-12T12:20:13Z",
+    "updated": "2026-12-12T12:20:16Z"
+   },
+   {
+    "n": 2307,
+    "title": "TAM BUILD: use one attested evidence projection in Finder and comparison",
+    "merged_at": "2026-12-12T12:11:27Z",
+    "closed_at": "2026-12-12T12:11:27Z",
+    "updated": "2026-12-12T12:11:29Z"
+   },
+   {
+    "n": 2306,
+    "title": "TAM BUILD: browse and search the complete local card catalog",
+    "merged_at": "2026-12-12T11:53:51Z",
+    "closed_at": "2026-12-12T11:53:51Z",
+    "updated": "2026-12-12T11:53:54Z"
+   },
+   {
+    "n": 2300,
+    "title": "TAM Finder: make both Forest tutors reachable without a ranking boost",
+    "merged_at": null,
+    "closed_at": "2026-12-12T11:19:35Z",
+    "updated": "2026-12-12T11:19:35Z"
+   },
+   {
+    "n": 2301,
+    "title": "TAM Finder: show both Forest tutors with initials-only guide references",
+    "merged_at": null,
+    "closed_at": "2026-12-12T11:19:32Z",
+    "updated": "2026-12-12T11:19:32Z"
+   },
+   {
+    "n": 2305,
+    "title": "TAM BUILD: reject conflicting provisional review identities in compare",
+    "merged_at": "2026-12-12T10:20:51Z",
+    "closed_at": "2026-12-12T10:20:51Z",
+    "updated": "2026-12-12T10:20:53Z"
+   },
+   {
+    "n": 2304,
+    "title": "TAM BUILD: make evidence imports atomic and source-bound",
+    "merged_at": "2026-12-12T10:04:32Z",
+    "closed_at": "2026-12-12T10:04:32Z",
+    "updated": "2026-12-12T10:04:34Z"
+   }
+  ],
+  "branches": [
+   {
+    "name": "add-hosts-of-mordor-opponent",
+    "sha": "b2f842f1"
+   },
+   {
+    "name": "agent/post-1-17-issues-54-55-closeout",
+    "sha": "46052639"
+   },
+   {
+    "name": "agent/xmage-b4a-state-observation",
+    "sha": "459ea567"
+   },
+   {
+    "name": "agent/xmage-b4a-state-observation-v2",
+    "sha": "43a0b88e"
+   },
+   {
+    "name": "agent/xmage-b4a-state-observation-v3-check",
+    "sha": "e0ef9917"
+   },
+   {
+    "name": "agent/xmage-b4a-state-observation-v3",
+    "sha": "64908c95"
+   },
+   {
+    "name": "agent/xmage-b4b-decision-legal-actions",
+    "sha": "dc467454"
+   },
+   {
+    "name": "agent/xmage-b4b-decision-legal-actions-v2",
+    "sha": "682443d7"
+   },
+   {
+    "name": "agent/xmage-b4b-decision-legal-actions-v3",
+    "sha": "3681613a"
+   },
+   {
+    "name": "agent/xmage-b4c-priority-action-submission-v1",
+    "sha": "41b6a434"
+   },
+   {
+    "name": "agent/xmage-b4d-event-log-lifecycle-v1",
+    "sha": "bcf51949"
+   },
+   {
+    "name": "analysis/model-resolution-scaling-20260820",
+    "sha": "8b8b8950"
+   },
+   {
+    "name": "analysis/rogshai-post-holdout-robustness-20260820",
+    "sha": "80bce0e5"
+   },
+   {
+    "name": "analysis/seat-stratified-pairwise-20260825",
+    "sha": "7aed7554"
+   },
+   {
+    "name": "architecture/commander-simulator-next-brownfield-20261005",
+    "sha": "85e376c2"
+   },
+   {
+    "name": "architecture/lossless-pre-simulation-handoff",
+    "sha": "b90f0c67"
+   },
+   {
+    "name": "architecture/mission-first-hardening",
+    "sha": "cfd83249"
+   },
+   {
+    "name": "architecture/ws-a1d-docker-pin-authority-requalification-20260910",
+    "sha": "ec4e4a07"
+   },
+   {
+    "name": "architecture/ws-a1d-h4-docker-materialization-20260911",
+    "sha": "9ee55eb4"
+   },
+   {
+    "name": "architecture/ws-a1d-h4f-lab-integration-20260912",
+    "sha": "e953c6a5"
+   },
+   {
+    "name": "architecture/ws-a1r-authority-retention-hygiene-20260910",
+    "sha": "448d9a41"
+   },
+   {
+    "name": "archive/b9-claude-local-repair-83714441-20261003",
+    "sha": "83714441"
+   },
+   {
+    "name": "archive/repin4-claude-local-119a49e9-20261004",
+    "sha": "119a49e9"
+   },
+   {
+    "name": "archive/506-claude-local-cd65e39d-20261004",
+    "sha": "cd65e39d"
+   },
+   {
+    "name": "archive/513-claude-local-3603f678-20261004",
+    "sha": "3603f678"
+   },
+   {
+    "name": "archive/518-claude-local-b8831e7b-20261004",
+    "sha": "b8831e7b"
+   },
+   {
+    "name": "archive/519-claude-local-222fa772-20261004",
+    "sha": "222fa772"
+   },
+   {
+    "name": "astra/run-integrity-combined-check-20260929",
+    "sha": "1df63153"
+   },
+   {
+    "name": "audit/block8-tierliste-usage-only-2315",
+    "sha": "a66a18af"
+   },
+   {
+    "name": "audit/convoke-current-1981-20261209",
+    "sha": "68648216"
+   },
+   {
+    "name": "audit/edhrec-proof-capture-20261111",
+    "sha": "12d96ee6"
+   },
+   {
+    "name": "audit/muse-integration-20261212",
+    "sha": "e55fbfe9"
+   },
+   {
+    "name": "audit/studio-evidence-2142-20261209",
+    "sha": "77948322"
+   },
+   {
+    "name": "audit/studio-quality-2123-20261212",
+    "sha": "724e7560"
+   },
+   {
+    "name": "audit/studio-role63-scryfall-tagger-20261111",
+    "sha": "6d4c5f0b"
+   },
+   {
+    "name": "audit/studio-runtime-20261207",
+    "sha": "f0a817e8"
+   },
+   {
+    "name": "b4e/fresh-xmage-4p-differential-audit-20260822",
+    "sha": "2bfd8395"
+   },
+   {
+    "name": "b4f-xmage-phase6-provider-state-v1-20260822",
+    "sha": "ffd80011"
+   },
+   {
+    "name": "chore/claude-ci-gate-skills-20261005",
+    "sha": "5452242c"
+   },
+   {
+    "name": "chore/claude-context-efficiency-20261005",
+    "sha": "6b3217a8"
+   },
+   {
+    "name": "chore/claude-skills-curation-20261005",
+    "sha": "010e5822"
+   },
+   {
+    "name": "chore/foundry-agents-policy",
+    "sha": "26409b93"
+   },
+   {
+    "name": "chore/foundry-dual-lane-execution",
+    "sha": "ebc318b3"
+   },
+   {
+    "name": "chore/opencode-github-agent",
+    "sha": "7a04bd03"
+   },
+   {
+    "name": "chore/opencode-pin-action-sha",
+    "sha": "66b10624"
+   },
+   {
+    "name": "chore/opencode-pin-cli-1.18.29",
+    "sha": "65e7e2db"
+   },
+   {
+    "name": "ci/h4-f97d8e65-freeze-20260929",
+    "sha": "f97d8e65"
+   },
+   {
+    "name": "ci/self-hosted-linux-runner",
+    "sha": "3307fd2c"
+   },
+   {
+    "name": "ci/self-hosted-pr-gates",
+    "sha": "87a497d4"
+   },
+   {
+    "name": "ci/verify-pr-integrity-activation-2185",
+    "sha": "13a8169d"
+   },
+   {
+    "name": "ci-02/control-fresh-docs-20261002",
+    "sha": "5cb53972"
+   },
+   {
+    "name": "ci-02/control-negative-20261002",
+    "sha": "79e96a75"
+   },
+   {
+    "name": "ci-02/control-stale-base-20261002",
+    "sha": "65ca23f0"
+   },
+   {
+    "name": "ci-02/shadow-positive-control-20261002",
+    "sha": "a9a728b6"
+   },
+   {
+    "name": "ci-02/trusted-required-check-definition-integrity-20261002",
+    "sha": "b61dea7b"
+   },
+   {
+    "name": "claude/adoring-hawking-f5ft9f",
+    "sha": "b1c8f54a"
+   },
+   {
+    "name": "claude/b9-repair-wip-20261003",
+    "sha": "4ae79d25"
+   },
+   {
+    "name": "claude/bridge-lean-1264-20261113",
+    "sha": "c506c2d5"
+   },
+   {
+    "name": "claude/ci-superseded-runs-20260930",
+    "sha": "3b65adbb"
+   },
+   {
+    "name": "claude/deckbuild-1404-a",
+    "sha": "9fa6c167"
+   },
+   {
+    "name": "claude/deckbuild-1404-b",
+    "sha": "e309b5f2"
+   },
+   {
+    "name": "claude/deckbuild-1404-c",
+    "sha": "bdbbf30c"
+   },
+   {
+    "name": "claude/deckbuilder-import-all-20261113",
+    "sha": "175002bb"
+   },
+   {
+    "name": "claude/deckbuilder-numbers-followup-20261113",
+    "sha": "f3640161"
+   },
+   {
+    "name": "claude/e5-python-side-1300",
+    "sha": "6df1469c"
+   },
+   {
+    "name": "claude/fix-flaky-pb03-trigger-test",
+    "sha": "80997314"
+   },
+   {
+    "name": "claude/full107-row-families-20260930",
+    "sha": "8ae1cc09"
+   },
+   {
+    "name": "claude/import-layers-followup-20261113",
+    "sha": "c2676418"
+   },
+   {
+    "name": "claude/issue634-delve-fix",
+    "sha": "a8f9fbd1"
+   },
+   {
+    "name": "claude/optimistic-bohr-6asye6",
+    "sha": "99a5ecd0"
+   },
+   {
+    "name": "claude/optimistic-mayer-1d50ul",
+    "sha": "891480a1"
+   },
+   {
+    "name": "claude/oracle-optimizer-pilots-batch-e1y485",
+    "sha": "78b6eb32"
+   },
+   {
+    "name": "claude/project-thread-ioeo6s",
+    "sha": "8cb2d5b5"
+   },
+   {
+    "name": "claude/s3b2-cli-anchor-1268",
+    "sha": "74d22834"
+   },
+   {
+    "name": "claude/s3d-docs-archive-1268",
+    "sha": "655aeba0"
+   },
+   {
+    "name": "claude/windows-lane-fastapi-cap-20261204",
+    "sha": "58abd9c0"
+   },
+   {
+    "name": "claude/662-slot06-ruling",
+    "sha": "bf600df1"
+   },
+   {
+    "name": "cleanup/operational-own-pool-scope-20260820",
+    "sha": "61179e37"
+   },
+   {
+    "name": "cleanup/project-decommission-20260819",
+    "sha": "596ba402"
+   },
+   {
+    "name": "cline/t37rjsn8",
+    "sha": "12000d70"
+   },
+   {
+    "name": "closeout/exact-main-recovery-observable",
+    "sha": "97dfbcaa"
+   },
+   {
+    "name": "closure/rogshai-pre-campaign-1.20.2",
+    "sha": "72fb9747"
+   },
+   {
+    "name": "cpl/ci-cardinality-lane-20260921",
+    "sha": "10315fb0"
+   },
+   {
+    "name": "cpl/full107-card02-execution-20260922",
+    "sha": "5f321590"
+   },
+   {
+    "name": "cpl/full107-card02-promotion-20260922",
+    "sha": "0b42c369"
+   },
+   {
+    "name": "cpl/full107-decision-executor-20260922",
+    "sha": "76d50e47"
+   },
+   {
+    "name": "cpl/full107-definition-import-20260921",
+    "sha": "19a7fba7"
+   },
+   {
+    "name": "cpl/full107-evidence-gate-20260922",
+    "sha": "0805ee74"
+   },
+   {
+    "name": "cpl/full107-execution-record-20260922",
+    "sha": "38ead289"
+   },
+   {
+    "name": "cpl/full107-fixture-identity-20260922",
+    "sha": "e671a71f"
+   },
+   {
+    "name": "cpl/full107-frontier-checkpoint-20260922",
+    "sha": "ea8b4bbd"
+   },
+   {
+    "name": "cpl/full107-native-injection-20260922",
+    "sha": "15f631a9"
+   },
+   {
+    "name": "cpl/full107-partner-execution-20260922",
+    "sha": "05fd9e25"
+   },
+   {
+    "name": "cpl/full107-partner-promotion-20260922",
+    "sha": "32d2082c"
+   },
+   {
+    "name": "cpl/full107-procedure-executor-20260922",
+    "sha": "d0009aab"
+   },
+   {
+    "name": "cpl/full107-start2-execution-20260922",
+    "sha": "4579779e"
+   },
+   {
+    "name": "cpl/full107-tax-promotion-20260922",
+    "sha": "423baaec"
+   },
+   {
+    "name": "cpl/prepare-behavior-qualification-20260919",
+    "sha": "c63698d1"
+   },
+   {
+    "name": "cpl/real-4p-full-game-smoke-20260923",
+    "sha": "8ab9f62f"
+   },
+   {
+    "name": "cpl/real-4p-technical-smoke-20260923",
+    "sha": "61f58be5"
+   }
+  ],
+  "recent_runs": [
+   {
+    "id": 49024155476,
+    "name": "Repository Tree Integrity",
+    "head_branch": "main",
+    "head_sha": "7e24e108",
+    "status": "completed",
+    "conclusion": "failure",
+    "created": "2026-12-12T20:45:24Z",
+    "event": "workflow_run"
+   },
+   {
+    "id": 49024155345,
+    "name": "CI Definition Integrity Shadow",
+    "head_branch": "main",
+    "head_sha": "7e24e108",
+    "status": "completed",
+    "conclusion": "failure",
+    "created": "2026-12-12T20:45:24Z",
+    "event": "workflow_run"
+   },
+   {
+    "id": 49024145542,
+    "name": "PR Integrity Signal",
+    "head_branch": "data/bewertung-neu-20261212",
+    "head_sha": "553980e5",
+    "status": "completed",
+    "conclusion": "failure",
+    "created": "2026-12-12T20:45:19Z",
+    "event": "pull_request"
+   },
+   {
+    "id": 49024144220,
+    "name": "Repository Tree Integrity",
+    "head_branch": "main",
+    "head_sha": "7e24e108",
+    "status": "completed",
+    "conclusion": "failure",
+    "created": "2026-12-12T20:45:19Z",
+    "event": "workflow_run"
+   },
+   {
+    "id": 49024144164,
+    "name": "CI Definition Integrity Shadow",
+    "head_branch": "main",
+    "head_sha": "7e24e108",
+    "status": "completed",
+    "conclusion": "failure",
+    "created": "2026-12-12T20:45:19Z",
+    "event": "workflow_run"
+   },
+   {
+    "id": 49024135355,
+    "name": "Production Qualification",
+    "head_branch": "data/bewertung-neu-20261212",
+    "head_sha": "553980e5",
+    "status": "completed",
+    "conclusion": "failure",
+    "created": "2026-12-12T20:45:14Z",
+    "event": "pull_request"
+   },
+   {
+    "id": 49024135343,
+    "name": "PR Integrity Signal",
+    "head_branch": "data/bewertung-neu-20261212",
+    "head_sha": "553980e5",
+    "status": "completed",
+    "conclusion": "failure",
+    "created": "2026-12-12T20:45:14Z",
+    "event": "pull_request"
+   },
+   {
+    "id": 49024135333,
+    "name": "CI",
+    "head_branch": "data/bewertung-neu-20261212",
+    "head_sha": "553980e5",
+    "status": "completed",
+    "conclusion": "failure",
+    "created": "2026-12-12T20:45:14Z",
+    "event": "pull_request"
+   },
+   {
+    "id": 49023970236,
+    "name": "Repository Tree Integrity",
+    "head_branch": "main",
+    "head_sha": "7e24e108",
+    "status": "completed",
+    "conclusion": "failure",
+    "created": "2026-12-12T20:43:34Z",
+    "event": "workflow_run"
+   },
+   {
+    "id": 49023970225,
+    "name": "CI Definition Integrity Shadow",
+    "head_branch": "main",
+    "head_sha": "7e24e108",
+    "status": "completed",
+    "conclusion": "failure",
+    "created": "2026-12-12T20:43:34Z",
+    "event": "workflow_run"
+   }
+  ]
+ },
+ "raid-desk": {
+  "main": {
+   "sha": "ad04bc18",
+   "msg": "Merge PR #89: Daten-Fixes aus Abgleich 2026-12-12: 4 Quest-IDs belegt, Booze-Ziele unbekannt, Wiki-Links",
+   "date": "2026-12-12T20:33:57Z"
+  },
+  "open_prs": [
+   {
+    "n": 90,
+    "title": "Progress: vollständige Review-Fix-Runde nachreichen (P1/P2/P3, Nachreichung zu #88)",
+    "draft": false,
+    "head": "b70e69f8",
+    "head_ref": "raid/progress-review-fixes",
+    "base_ref": "main",
+    "mergeable": true,
+    "mergeable_state": "clean",
+    "updated": "2026-12-12T20:44:08Z",
+    "created": "2026-12-12T20:44:08Z",
+    "user": "moeendres-png",
+    "ci": [],
+    "changed_files": 2
+   },
+   {
+    "n": 33,
+    "title": "Reserve/Customs location evidence: proven/open list, no pins (Refs #14, #24)",
+    "draft": true,
+    "head": "aeca02e4",
+    "head_ref": "raid/location-evidence-reserve-customs",
+    "base_ref": "main",
+    "mergeable": false,
+    "mergeable_state": "dirty",
+    "updated": "2026-12-12T07:43:52Z",
+    "created": "2026-12-11T22:29:14Z",
+    "user": "moeendres-png",
+    "ci": [],
+    "changed_files": 2
+   }
+  ],
+  "open_issues": [
+   {
+    "n": 24,
+    "title": "Mission field guide: location screenshots and alternate spawns inside the raid briefing",
+    "updated": "2026-12-12T09:23:03Z",
+    "created": "2026-12-10T21:38:47Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 20,
+    "title": "Desktop RAIDs: acht sinnvolle Karten und verifizierte Missionskombis lokal ausbauen",
+    "updated": "2026-12-12T09:32:12Z",
+    "created": "2026-12-10T19:18:19Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 14,
+    "title": "Native Missionskarte: pro Quest sehen, wo und was zu tun ist",
+    "updated": "2026-12-12T18:05:08Z",
+    "created": "2026-12-10T18:28:49Z",
+    "user": "moeendres-png",
+    "labels": []
+   }
+  ],
+  "recent_closed_prs": [
+   {
+    "n": 89,
+    "title": "Daten-Fixes aus Abgleich 2026-12-12: 4 Quest-IDs belegt, Booze-Ziele unbekannt, Wiki-Links",
+    "merged_at": "2026-12-12T20:33:57Z",
+    "closed_at": "2026-12-12T20:33:57Z",
+    "updated": "2026-12-12T20:33:57Z"
+   },
+   {
+    "n": 88,
+    "title": "Fortschritt v2 Block A: progress.mjs Kern + Tests (kein UI-Wiring)",
+    "merged_at": "2026-12-12T20:18:02Z",
+    "closed_at": "2026-12-12T20:18:02Z",
+    "updated": "2026-12-12T20:18:15Z"
+   },
+   {
+    "n": 86,
+    "title": "Streets: Ober-/Untergeschoss-Ebenen bündeln, Stylobate-Pin (Refs #14)",
+    "merged_at": "2026-12-12T19:40:33Z",
+    "closed_at": "2026-12-12T19:40:33Z",
+    "updated": "2026-12-12T19:40:33Z"
+   },
+   {
+    "n": 85,
+    "title": "UI-Block 2: Audit-Defekte beheben (Refs #14)",
+    "merged_at": "2026-12-12T19:36:12Z",
+    "closed_at": "2026-12-12T19:36:12Z",
+    "updated": "2026-12-12T19:36:12Z"
+   },
+   {
+    "n": 84,
+    "title": "Missionen: Zielregister-Fundament + Streets komplett (Refs #14 #20 #24)",
+    "merged_at": "2026-12-12T19:35:19Z",
+    "closed_at": "2026-12-12T19:35:20Z",
+    "updated": "2026-12-12T19:35:20Z"
+   },
+   {
+    "n": 83,
+    "title": "Loot-Guide Reserve + Interchange Phase 1: 45 Ortsbelege (Refs #14, #24)",
+    "merged_at": "2026-12-12T19:35:08Z",
+    "closed_at": "2026-12-12T19:35:08Z",
+    "updated": "2026-12-12T19:35:08Z"
+   },
+   {
+    "n": 82,
+    "title": "Wiki W0: Datenvertrag und Quellenregister",
+    "merged_at": "2026-12-12T19:34:24Z",
+    "closed_at": "2026-12-12T19:34:24Z",
+    "updated": "2026-12-12T19:34:24Z"
+   },
+   {
+    "n": 81,
+    "title": "Waffen-Modding Block 1+2: Katalog-Pipeline (Schema 2) und Stats-Engine",
+    "merged_at": "2026-12-12T19:33:59Z",
+    "closed_at": "2026-12-12T19:33:59Z",
+    "updated": "2026-12-12T19:33:59Z"
+   },
+   {
+    "n": 80,
+    "title": "Daten-Ehrlichkeit: Sniper-Abwesenheit als unknown-Text, Doku-Drift, PMC-Pins anklickbar",
+    "merged_at": "2026-12-12T19:33:36Z",
+    "closed_at": "2026-12-12T19:33:36Z",
+    "updated": "2026-12-12T19:33:36Z"
+   },
+   {
+    "n": 79,
+    "title": "Startansicht: lokale Karte des Loadouts im Zentrum (Refs #14)",
+    "merged_at": "2026-12-12T19:32:05Z",
+    "closed_at": "2026-12-12T19:32:05Z",
+    "updated": "2026-12-12T19:32:05Z"
+   },
+   {
+    "n": 78,
+    "title": "Factory/Interchange/Woods: Quest-Türen kuratiert, Partisan-Abwesenheit als unknown",
+    "merged_at": "2026-12-12T19:31:16Z",
+    "closed_at": "2026-12-12T19:31:16Z",
+    "updated": "2026-12-12T19:31:16Z"
+   },
+   {
+    "n": 77,
+    "title": "Missionsübersicht benutzbar: Pagination (offene zuerst), Provenienz einklappbar, Datei-Buttons deutsch",
+    "merged_at": "2026-12-12T19:30:19Z",
+    "closed_at": "2026-12-12T19:30:19Z",
+    "updated": "2026-12-12T19:30:19Z"
+   },
+   {
+    "n": 76,
+    "title": "Streets Loot/Türen Phase 1: 12 Loot- + 12 Tür-Textdatensätze",
+    "merged_at": "2026-12-12T19:29:56Z",
+    "closed_at": "2026-12-12T19:29:56Z",
+    "updated": "2026-12-12T19:29:57Z"
+   },
+   {
+    "n": 75,
+    "title": "UI: Rahmen-Reste entfernen, Map-Übersicht mit lokaler Bildvorschau (Refs #14)",
+    "merged_at": "2026-12-12T19:29:09Z",
+    "closed_at": "2026-12-12T19:29:09Z",
+    "updated": "2026-12-12T19:29:09Z"
+   },
+   {
+    "n": 74,
+    "title": "Loot-Guide Customs + Woods Phase 1: Loot-/Tür-Ortsbelege mit Keyless-Kennzeichnung",
+    "merged_at": "2026-12-12T19:28:50Z",
+    "closed_at": "2026-12-12T19:28:50Z",
+    "updated": "2026-12-12T19:28:50Z"
+   },
+   {
+    "n": 73,
+    "title": "Loot-Guide Shoreline + Lighthouse Phase 1: Türen und Loot-Spots",
+    "merged_at": "2026-12-12T19:28:15Z",
+    "closed_at": "2026-12-12T19:28:15Z",
+    "updated": "2026-12-12T19:28:15Z"
+   },
+   {
+    "n": 72,
+    "title": "Loot-Guide Phase 1: Factory, Ground Zero, The Lab (+40 Textdatensätze)",
+    "merged_at": "2026-12-12T19:23:28Z",
+    "closed_at": "2026-12-12T19:23:28Z",
+    "updated": "2026-12-12T19:23:51Z"
+   },
+   {
+    "n": 68,
+    "title": "UI: ruhiges Design, Rahmen an Menü/Kartennamen weg",
+    "merged_at": "2026-12-12T13:17:22Z",
+    "closed_at": "2026-12-12T13:17:22Z",
+    "updated": "2026-12-12T19:23:28Z"
+   },
+   {
+    "n": 67,
+    "title": "UI: Top-Navigation, große Map im Zentrum, breite Missions-Spalte rechts",
+    "merged_at": "2026-12-12T12:53:47Z",
+    "closed_at": "2026-12-12T12:53:47Z",
+    "updated": "2026-12-12T19:23:11Z"
+   },
+   {
+    "n": 27,
+    "title": "Native mission atlas with optional loot and door evidence (Refs #26)",
+    "merged_at": "2026-12-11T08:59:55Z",
+    "closed_at": "2026-12-11T08:59:55Z",
+    "updated": "2026-12-12T19:22:55Z"
+   }
+  ],
+  "branches": [
+   {
+    "name": "data/abgleich-fixes-2026-12-12",
+    "sha": "c9074dff"
+   },
+   {
+    "name": "data/keys-factory-interchange-woods",
+    "sha": "5848d8e0"
+   },
+   {
+    "name": "data/streets-loot-doors-phase1",
+    "sha": "da1221ab"
+   },
+   {
+    "name": "feat/start-local-map",
+    "sha": "701127ab"
+   },
+   {
+    "name": "feat/weapon-modding-catalog",
+    "sha": "1d2e1448"
+   },
+   {
+    "name": "fix/atlas-plan-pin-singular",
+    "sha": "5db32035"
+   },
+   {
+    "name": "fix/data-honesty-sniper-pmc",
+    "sha": "20b2d176"
+   },
+   {
+    "name": "fix/endabnahme-hidden-stage",
+    "sha": "f962f928"
+   },
+   {
+    "name": "loot/customs-woods-phase1",
+    "sha": "8ffb2b23"
+   },
+   {
+    "name": "loot/factory-groundzero-lab-phase1",
+    "sha": "ea54ee18"
+   },
+   {
+    "name": "loot/reserve-interchange-phase1",
+    "sha": "44c27b59"
+   },
+   {
+    "name": "loot/shoreline-lighthouse-phase1",
+    "sha": "ac50e378"
+   },
+   {
+    "name": "main",
+    "sha": "ad04bc18"
+   },
+   {
+    "name": "mission/objective-register-streets",
+    "sha": "9198f6f6"
+   },
+   {
+    "name": "raid/location-evidence-reserve-customs",
+    "sha": "aeca02e4"
+   },
+   {
+    "name": "raid/progress-review-fixes",
+    "sha": "b70e69f8"
+   },
+   {
+    "name": "raid/progress-v2-block-a",
+    "sha": "cd8289ab"
+   },
+   {
+    "name": "raid/streets-floor-layers",
+    "sha": "0d9564be"
+   },
+   {
+    "name": "ui/block2-audit-fixes",
+    "sha": "5d72e820"
+   },
+   {
+    "name": "ui/frames-map-overview",
+    "sha": "858ccf3a"
+   },
+   {
+    "name": "ui/missions-pagination-provenance",
+    "sha": "18264854"
+   },
+   {
+    "name": "wiki/w0-data-contract",
+    "sha": "3a7aad22"
+   }
+  ],
+  "recent_runs": []
+ },
+ "deckbuild-studio": {
+  "main": {
+   "sha": "db993aeb",
+   "msg": "Merge pull request #528 from moeendres-png/fix/ci-disk-cleanup",
+   "date": "2026-12-12T20:32:46Z"
+  },
+  "open_prs": [],
+  "open_issues": [
+   {
+    "n": 520,
+    "title": "Arena-Look für Deckbuild Studio (studio.html): Design-System, Kartenfläche, Deckbuilder-Layout",
+    "updated": "2026-12-12T18:31:27Z",
+    "created": "2026-12-12T18:31:27Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 493,
+    "title": "Design and verify the private native PLAY workspace",
+    "updated": "2026-12-12T07:42:16Z",
+    "created": "2026-12-10T20:59:42Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 490,
+    "title": "Eigenständiges PLAY: optionale lokale XMage-Laufzeit verifizieren",
+    "updated": "2026-12-12T07:45:24Z",
+    "created": "2026-12-10T18:16:55Z",
+    "user": "moeendres-png",
+    "labels": []
+   },
+   {
+    "n": 482,
+    "title": "Eigenständiges PLAY im privaten Studio: Scope- und Architekturentscheidung",
+    "updated": "2026-12-12T08:10:48Z",
+    "created": "2026-12-10T13:42:23Z",
+    "user": "moeendres-png",
+    "labels": []
+   }
+  ],
+  "recent_closed_prs": [
+   {
+    "n": 528,
+    "title": "CI: Runner-Platte entlasten (kein pip-Cache, stale Temp-Reste raeumen)",
+    "merged_at": "2026-12-12T20:32:46Z",
+    "closed_at": "2026-12-12T20:32:46Z",
+    "updated": "2026-12-12T20:49:38Z"
+   },
+   {
+    "n": 526,
+    "title": "Snapshot-Tie-Break-Geschwister + EDHTop16-Statusfilter",
+    "merged_at": "2026-12-12T20:25:15Z",
+    "closed_at": "2026-12-12T20:25:15Z",
+    "updated": "2026-12-12T20:25:15Z"
+   },
+   {
+    "n": 523,
+    "title": "Pairing/Eligibility: Background-Paare, Doppel-Mechanismus-Disjunktion, Vehicle/Spacecraft-Commander",
+    "merged_at": "2026-12-12T19:54:00Z",
+    "closed_at": "2026-12-12T19:54:00Z",
+    "updated": "2026-12-12T19:54:00Z"
+   },
+   {
+    "n": 524,
+    "title": "Roles P2 audit fixes: land-type/nonland/card_draw subject, rebuild transaction (heuristic 2.8.3)",
+    "merged_at": "2026-12-12T19:33:10Z",
+    "closed_at": "2026-12-12T19:33:10Z",
+    "updated": "2026-12-12T19:33:27Z"
+   },
+   {
+    "n": 46,
+    "title": "feat(tierlist): fail-closed universe selection validation before compute (Refs #43)",
+    "merged_at": "2026-11-13T21:41:55Z",
+    "closed_at": "2026-11-13T21:41:55Z",
+    "updated": "2026-12-12T19:23:43Z"
+   },
+   {
+    "n": 295,
+    "title": "Zukunfts-Karten markieren: released_at nach DB-Stand (Refs #235)",
+    "merged_at": "2026-11-18T13:59:20Z",
+    "closed_at": "2026-11-18T13:59:20Z",
+    "updated": "2026-12-12T19:23:39Z"
+   },
+   {
+    "n": 479,
+    "title": "V7: Entdeckung - Dashboard 2.0 (Was kann mein Pool?)",
+    "merged_at": "2026-11-30T23:00:32Z",
+    "closed_at": "2026-11-30T23:00:32Z",
+    "updated": "2026-12-12T19:23:36Z"
+   },
+   {
+    "n": 473,
+    "title": "V5: Mobil — alle 12 Ansichten erreichbar",
+    "merged_at": "2026-11-29T23:26:14Z",
+    "closed_at": "2026-11-29T23:26:14Z",
+    "updated": "2026-12-12T19:23:32Z"
+   },
+   {
+    "n": 494,
+    "title": "Nativer Deckbau-Arbeitsplatz (Refs #492)",
+    "merged_at": "2026-12-11T10:24:50Z",
+    "closed_at": "2026-12-11T10:24:50Z",
+    "updated": "2026-12-12T19:23:20Z"
+   },
+   {
+    "n": 498,
+    "title": "Restore native BUILD pool filters after a fresh import (Refs #495)",
+    "merged_at": "2026-12-11T11:00:10Z",
+    "closed_at": "2026-12-11T11:00:10Z",
+    "updated": "2026-12-12T19:23:16Z"
+   },
+   {
+    "n": 497,
+    "title": "Correct local BUILD setup and testing documentation (Refs #496)",
+    "merged_at": "2026-12-11T10:46:26Z",
+    "closed_at": "2026-12-11T10:46:26Z",
+    "updated": "2026-12-12T19:23:14Z"
+   },
+   {
+    "n": 100,
+    "title": "test(ui): Regressionstests für die loadCards-Sequenzierung (B-01, Fix aus PR #89)",
+    "merged_at": "2026-11-15T19:27:03Z",
+    "closed_at": "2026-11-15T19:27:03Z",
+    "updated": "2026-12-12T19:23:07Z"
+   },
+   {
+    "n": 42,
+    "title": "test: pin tierlist weight constants + anonymization determinism contract (Refs #35)",
+    "merged_at": "2026-11-13T21:25:47Z",
+    "closed_at": "2026-11-13T21:25:47Z",
+    "updated": "2026-12-12T19:23:07Z"
+   },
+   {
+    "n": 502,
+    "title": "Verify bounded synthetic XMage hello and shutdown (Refs #490)",
+    "merged_at": "2026-12-11T22:25:52Z",
+    "closed_at": "2026-12-11T22:25:52Z",
+    "updated": "2026-12-12T19:23:01Z"
+   },
+   {
+    "n": 483,
+    "title": "Doppelte Commander-IDs vor dem Speichern ablehnen (Refs #480)",
+    "merged_at": "2026-12-10T17:45:40Z",
+    "closed_at": "2026-12-10T17:45:40Z",
+    "updated": "2026-12-12T19:23:01Z"
+   },
+   {
+    "n": 491,
+    "title": "Static private PLAY runtime artifact preflight (Refs #490)",
+    "merged_at": "2026-12-10T18:38:56Z",
+    "closed_at": "2026-12-10T18:38:57Z",
+    "updated": "2026-12-12T19:22:56Z"
+   },
+   {
+    "n": 489,
+    "title": "Read-only private PLAY snapshot preflight (Refs #482)",
+    "merged_at": "2026-12-10T18:14:37Z",
+    "closed_at": "2026-12-10T18:14:37Z",
+    "updated": "2026-12-12T19:22:56Z"
+   },
+   {
+    "n": 485,
+    "title": "Mobile Meldungen von der Analyse-Karte fernhalten (Refs #468)",
+    "merged_at": "2026-12-10T16:40:05Z",
+    "closed_at": "2026-12-10T16:40:05Z",
+    "updated": "2026-12-12T19:22:53Z"
+   },
+   {
+    "n": 486,
+    "title": "CutLab: 404 für unbekannte Decks zurückgeben (Refs #457)",
+    "merged_at": "2026-12-10T18:03:02Z",
+    "closed_at": "2026-12-10T18:03:02Z",
+    "updated": "2026-12-12T19:22:52Z"
+   },
+   {
+    "n": 488,
+    "title": "CutLab: ungültige Klickrichtung nicht als Restore behandeln (Refs #445)",
+    "merged_at": "2026-12-10T16:56:25Z",
+    "closed_at": "2026-12-10T16:56:25Z",
+    "updated": "2026-12-12T19:22:47Z"
+   }
+  ],
+  "branches": [
+   {
+    "name": "docs/ci-gates-plan-self-hosted",
+    "sha": "8d87ea86"
+   },
+   {
+    "name": "docs/status-510",
+    "sha": "80e8ab20"
+   },
+   {
+    "name": "feat/archidekt-meta-107",
+    "sha": "a316af35"
+   },
+   {
+    "name": "feat/archidekt-meta-v10-107",
+    "sha": "3c8f39df"
+   },
+   {
+    "name": "feat/daten-frische-165",
+    "sha": "3eac10d9"
+   },
+   {
+    "name": "feat/deck-profil-144",
+    "sha": "fca27c26"
+   },
+   {
+    "name": "feat/deck-start-143",
+    "sha": "d12cd610"
+   },
+   {
+    "name": "feat/farb-bilanz-139",
+    "sha": "acbdee7c"
+   },
+   {
+    "name": "feat/karten-duell-145",
+    "sha": "9d7a5417"
+   },
+   {
+    "name": "feat/lift-140-final",
+    "sha": "27db5262"
+   },
+   {
+    "name": "feat/lift-140",
+    "sha": "c56321af"
+   },
+   {
+    "name": "feat/mobil-m1-290",
+    "sha": "cd6dfa37"
+   },
+   {
+    "name": "feat/oft-gespielt-mit-153",
+    "sha": "c67780bd"
+   },
+   {
+    "name": "feat/starthand-farben-141",
+    "sha": "73db52db"
+   },
+   {
+    "name": "fix/atomic-booking",
+    "sha": "fb5ff4a5"
+   },
+   {
+    "name": "fix/ci-disk-cleanup",
+    "sha": "93265ea1"
+   },
+   {
+    "name": "fix/cut-lab-final",
+    "sha": "ed1acd61"
+   },
+   {
+    "name": "fix/deck-delete-cascade",
+    "sha": "17fcb61d"
+   },
+   {
+    "name": "fix/f1-test-timezone-pin",
+    "sha": "0f3f9b0b"
+   },
+   {
+    "name": "fix/import-intent-509",
+    "sha": "2ae7ee29"
+   },
+   {
+    "name": "fix/latest-snapshot-available",
+    "sha": "ecdf419b"
+   },
+   {
+    "name": "fix/m2-matrix-fixloop-290",
+    "sha": "e65c03c7"
+   },
+   {
+    "name": "fix/nearest-decks-ui",
+    "sha": "1d43d440"
+   },
+   {
+    "name": "fix/pairing-eligibility-p2",
+    "sha": "739cb19a"
+   },
+   {
+    "name": "fix/play-runtime-timeout-flake",
+    "sha": "98b61956"
+   },
+   {
+    "name": "fix/primer-deck-scope-503b",
+    "sha": "afe5b2ae"
+   },
+   {
+    "name": "fix/primer-deck-scope-503c",
+    "sha": "36dc03ad"
+   },
+   {
+    "name": "fix/primer-deck-scope-503",
+    "sha": "b33ca40f"
+   },
+   {
+    "name": "fix/profile-gates-60-p2",
+    "sha": "e5df93d8"
+   },
+   {
+    "name": "fix/roles-p2-audit",
+    "sha": "e836f25f"
+   },
+   {
+    "name": "fix/snapshot-tie-break-siblings",
+    "sha": "50e18567"
+   },
+   {
+    "name": "fix/store-migration-atomic",
+    "sha": "89468aa0"
+   },
+   {
+    "name": "fix/swap-helper",
+    "sha": "e60abdc3"
+   },
+   {
+    "name": "fix/swap-helper-final",
+    "sha": "c39086e6"
+   },
+   {
+    "name": "fix/ui-b02-detail-title",
+    "sha": "d61945e1"
+   },
+   {
+    "name": "fix/ui-vis-2",
+    "sha": "6fd27768"
+   },
+   {
+    "name": "main",
+    "sha": "db993aeb"
+   },
+   {
+    "name": "muse/cut-lab",
+    "sha": "f9b093fb"
+   },
+   {
+    "name": "muse/deck-import-208",
+    "sha": "71ea8875"
+   },
+   {
+    "name": "muse/eff-store-init",
+    "sha": "31191148"
+   },
+   {
+    "name": "muse/ernte-v10",
+    "sha": "2fcc6449"
+   },
+   {
+    "name": "muse/spellbook-bulk",
+    "sha": "a4b9a3b4"
+   }
+  ],
+  "recent_runs": [
+   {
+    "id": 49022891701,
+    "name": "tests",
+    "head_branch": "main",
+    "head_sha": "db993aeb",
+    "status": "completed",
+    "conclusion": "success",
+    "created": "2026-12-12T20:32:49Z",
+    "event": "push"
+   },
+   {
+    "id": 49022157717,
+    "name": "tests",
+    "head_branch": "fix/ci-disk-cleanup",
+    "head_sha": "93265ea1",
+    "status": "completed",
+    "conclusion": "success",
+    "created": "2026-12-12T20:25:40Z",
+    "event": "pull_request"
+   },
+   {
+    "id": 49022118936,
+    "name": "tests",
+    "head_branch": "main",
+    "head_sha": "d28e5445",
+    "status": "completed",
+    "conclusion": "success",
+    "created": "2026-12-12T20:25:18Z",
+    "event": "push"
+   },
+   {
+    "id": 49021523508,
+    "name": "tests",
+    "head_branch": "fix/ci-disk-cleanup",
+    "head_sha": "e9201e28",
+    "status": "completed",
+    "conclusion": "success",
+    "created": "2026-12-12T20:19:30Z",
+    "event": "pull_request"
+   },
+   {
+    "id": 49018955767,
+    "name": "tests",
+    "head_branch": "fix/snapshot-tie-break-siblings",
+    "head_sha": "50e18567",
+    "status": "completed",
+    "conclusion": "success",
+    "created": "2026-12-12T19:54:17Z",
+    "event": "pull_request"
+   },
+   {
+    "id": 49018932234,
+    "name": "tests",
+    "head_branch": "main",
+    "head_sha": "8bc0dbd9",
+    "status": "completed",
+    "conclusion": "success",
+    "created": "2026-12-12T19:54:03Z",
+    "event": "push"
+   },
+   {
+    "id": 49017682156,
+    "name": "tests",
+    "head_branch": "fix/snapshot-tie-break-siblings",
+    "head_sha": "ba4cbcbf",
+    "status": "completed",
+    "conclusion": "success",
+    "created": "2026-12-12T19:41:41Z",
+    "event": "pull_request"
+   },
+   {
+    "id": 49017240203,
+    "name": "tests",
+    "head_branch": "fix/snapshot-tie-break-siblings",
+    "head_sha": "98c75b47",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "created": "2026-12-12T19:37:26Z",
+    "event": "pull_request"
+   },
+   {
+    "id": 49016819825,
+    "name": "tests",
+    "head_branch": "fix/pairing-eligibility-p2",
+    "head_sha": "739cb19a",
+    "status": "completed",
+    "conclusion": "success",
+    "created": "2026-12-12T19:33:18Z",
+    "event": "pull_request"
+   },
+   {
+    "id": 49016810168,
+    "name": "tests",
+    "head_branch": "main",
+    "head_sha": "a7ae3c56",
+    "status": "completed",
+    "conclusion": "success",
+    "created": "2026-12-12T19:33:12Z",
+    "event": "push"
+   }
+  ]
+ }
+}
