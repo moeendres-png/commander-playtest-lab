@@ -1,0 +1,892 @@
+tam | Perilous Landscape | H=55 RATED
+ O: {T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Island, Mountain, or Plains card, put it onto the battlefield tapped, then shuffle.
+Cycling {U}{R}{W} ({U}{R}{W}, Discard this card: Draw a card.)
+ T: Sucht ein getapptes Basic in drei Farben oder gibt farblos Mana. Fixing ist langsam, Cycling ist teuer. | 3-Farben-Fetch | getapptes Basic | neutral | langsames Fixing | Fetch auf drei Basic-Typen
+tam | Crop Rotation | H=70 RATED
+ O: As an additional cost to cast this spell, sacrifice a land.
+Search your library for a land card, put that card onto the battlefield, then shuffle.
+ T: Für ein Grün und ein geopfertes Land instant ein beliebiges Land suchen. Fixing und Utility-Land-Zugriff ohne Landverlust. | Any-Land-Tutor | 1 Mana | findet Utility-Länder | solide | sucht beliebiges Land
+tam | Disorienting Choice | H=65 RATED
+ O: For each opponent, choose up to one target artifact or enchantment that player controls. For each permanent chosen this way, its controller may exile it. Then if one or more of the chosen permanents are still on the battlefield, you search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.
+ T: Gegner wählen Exil oder lassen bis zu drei Länder zu, beides ist in 4P stark. | Exil oder Ramp | 4 Hexerei | Mana für Walker | auch ohne Tam | Ramp nur für nicht exilierte Ziele
+tam | Bloodstained Mire | H=75 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.
+ T: Fetchland für Swamp oder Mountain gegen ein Leben. | Fetch-Dualzugang | 1 Leben | WUBRG-Fixing | starkes Land | Fetch auf Typen
+tam | Shattered Landscape | H=50 RATED
+ O: {T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Mountain, Plains, or Swamp card, put it onto the battlefield tapped, then shuffle.
+Cycling {R}{W}{B} ({R}{W}{B}, Discard this card: Draw a card.)
+ T: Farblos oder Opfer-Fetch auf Basic Mountain/Plains/Swamp getappt, Cycling teuer. | Fetch-Basic getappt | farblos sonst | WUBRG-Fixing | bedingt | Fetch nur Basics getappt
+tam | Prismatic Vista | H=70 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield, then shuffle.
+ T: Fetchland für jedes Basic gegen ein Leben. | Basic-Fetch | 1 Leben | WUBRG-Fixing | starkes Land | Fetch nur Basics
+tam | Binding the Old Gods | H=70 RATED
+ O: (As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Destroy target nonland permanent an opponent controls.
+II — Search your library for a Forest card, put it onto the battlefield tapped, then shuffle.
+III — Creatures you control gain deathtouch until end of turn.
+ T: Saga zerstört Nonland, rampt Forest und gibt Deathtouch; Lore proliferierbar. | Removal plus Ramp | 4 BG | Lore proliferierbar | stark | Kapitel I zerstört Nonland
+tam | Archdruid's Charm | H=65 RATED
+ O: Choose one —
+• Search your library for a creature or land card and reveal it. Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand. Then shuffle.
+• Put a +1/+1 counter on target creature you control. It deals damage equal to its power to target creature you don't control.
+• Exile target artifact or enchantment.
+ T: Tutor für Kreatur/Land, Fight oder Exil von Artefakt/Enchantment, aber GGG. | flexibler Charm | GGG Instant | Land-Fixing möglich | stark | Tutor Kreatur oder Land
+tam | Search for Tomorrow | H=60 RATED
+ O: Search your library for a basic land card, put it onto the battlefield, then shuffle.
+Suspend 2—{G} (Rather than cast this card from your hand, you may pay {G} and exile it with two time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
+ T: Basic-Land ungetappt aufs Feld oder Suspend für ein Grün. | Basic-Ramp | 3 oder Suspend G | Fixing | solide | Basic direkt aufs Feld
+tam | Simulacrum Shaper | H=65 RATED
+ O: When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+When this creature dies, draw a card.
+ T: Sucht ein Basic getappt ins Spiel, bleibt als 2/2 und zieht beim Sterben eine Karte. Solides Gesamtpaket. | Ramp, Körper, Draw beim Tod | 3 Mana, doppelt Grün | Fixing Richtung WUBRG | auch allein wertvoll | ETB sucht Basic-Land getappt
+tam | Wooded Foothills | H=75 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.
+ T: Fetchland für Mountain oder Forest, ungetappt ins Spiel. Bestes Fixing für einen Lebenspunkt. | sucht Mountain oder Forest | 1 Leben, ungetappt | Fixing Richtung WUBRG | starkes Land allein | sucht Mountain- oder Forest-Karte
+tam | Skyshroud Claim | H=70 RATED
+ O: Search your library for up to two Forest cards, put them onto the battlefield, then shuffle.
+ T: Sucht bis zu zwei Forest-Karten ungetappt ins Spiel. Starker Ramp und Fixing in einem. | zwei Forests ungetappt | 4 Mana Sorcery | Fixing Richtung WUBRG | allein starker Ramp | sucht bis zu zwei Forest-Karten
+tam | Sakura-Tribe Elder | H=65 RATED
+ O: Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+ T: 1/1, der sich für ein Basic getappt opfert und vorher blocken kann. Verlässlicher Ramp und Fixing. | Basic getappt, Blocker | 2 Mana | Fixing Richtung WUBRG | allein solider Ramp | Opfer sucht Basic-Land getappt
+tam | Contaminated Landscape | H=45 RATED
+ O: {T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Plains, Island, or Swamp card, put it onto the battlefield tapped, then shuffle.
+Cycling {W}{U}{B} ({W}{U}{B}, Discard this card: Draw a card.)
+ T: Farbloses Land, das sich für ein Basic in Weiss, Blau oder Schwarz opfert, oder per Cycling zieht. Langsam. | Fetch-Option WUB, Cycling | Basic kommt getappt | Fixing Richtung WUBRG | langsames Land | sucht Basic Plains, Island oder Swamp getappt
+tam | Map the Wastes | H=55 RATED
+ O: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Bolster 1. (Choose a creature with the least toughness among creatures you control and put a +1/+1 counter on it.)
+ T: Sucht ein Basic getappt und gibt Bolster 1. Solider, aber langsamer Ramp für drei Mana. | Basic getappt, Bolster | 3 Mana Sorcery | Fixing Richtung WUBRG | allein ok | sucht Basic-Land getappt
+tam | Shared Roots | H=55 RATED
+ O: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Zwei Mana für ein Basic getappt ins Spiel. Einfaches, verlässliches Fixing-Ramp. | Basic-Ramp | 2 Mana Sorcery | Basic-Fixing | zuverlässig | Basic getappt
+tam | Arid Mesa | H=80 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Plains card, put it onto the battlefield, then shuffle.
+ T: Fetchland für Mountain oder Plains für ein Leben. Findet Shocks und Triome, bestes Fixing. | Fetch R/W | 1 Leben, Opfer | Fixing fünf Farben | suchbar, stark | Mountain/Plains gesucht
+tam | Myriad Landscape | H=60 RATED
+ O: This land enters tapped.
+{T}: Add {C}.
+{2}, {T}, Sacrifice this land: Search your library for up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle.
+ T: Getapptes farbloses Land, das später zwei Basics gleichen Typs sucht. Ramp und Fixing in einem Land-Slot. | Basic-Ramp-Land | getappt, Aktivierung teuer | Basic-Fixing | spät stark | zwei Basics gesucht
+tam | Fabled Passage | H=60 RATED
+ O: {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land.
+ T: Fetch auf Basic, früh getappt, ab vier Ländern ungetappt. Gutes 5c-Fixing. | Basic-Fetch | früh getappt | 5c-Fixing | Basic nötig | Spät ungetapptes Basic.
+tam | Springbloom Druid | H=60 RATED
+ O: When this creature enters, you may sacrifice a land. If you do, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Netto ein zusätzliches Basic plus Körper, beide Länder getappt. Solider, nicht schneller Ramp. | netto +1 Land | 3 Mana, Länder getappt | Fixing | Land zum Opfern nötig | Opferland für zwei Basics.
+tam | Terramorphic Expanse | H=55 RATED
+ O: {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Fetch auf getapptes Basic. Zuverlässiges, langsames 5c-Fixing. | Basic-Fetch | Basic getappt | 5c-Fixing | Basic nötig | Basic kommt getappt.
+tam | Roiling Regrowth | H=60 RATED
+ O: Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Instant: Land opfern, zwei Basics getappt holen, netto plus eins. Drei Mana. | netto +1 Land, Instant | 3 Mana, Länder getappt | Fixing | Land opfern | Land gegen zwei Basics.
+tam | Sheltering Landscape | H=55 RATED
+ O: {T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Mountain, Forest, or Plains card, put it onto the battlefield tapped, then shuffle.
+Cycling {R}{G}{W} ({R}{G}{W}, Discard this card: Draw a card.)
+ T: Farblos oder Opfer-Fetch auf drei Basic-Typen getappt, dazu teures Cycling. Langsames Fixing. | Fetch-Land drei Typen | Basic getappt | 5c-Fixing | Tempoverlust | Fetch auf drei Basic-Typen.
+tam | Nissa, Who Shakes the World | H=70 RATED
+ O: Whenever you tap a Forest for mana, add an additional {G}.
++1: Put three +1/+1 counters on up to one target noncreature land you control. Untap it. It becomes a 0/0 Elemental creature with vigilance and haste that's still a land.
+−8: You get an emblem with "Lands you control have indestructible." Search your library for any number of Forest cards, put them onto the battlefield tapped, then shuffle
+ T: Forests geben Zusatz-Grün, Plus macht Land zur 3/3 und enttappt es. Fünf Mana GG. | Mana, Land-Kreatur, Ultimatum | 5 Mana GG | Walker-Typ | Forests nötig für Bonus | Zusatz-Grün je Forest.
+tam | Brokers Hideout | H=55 RATED
+ O: When this land enters, sacrifice it. When you do, search your library for a basic Forest, Plains, or Island card, put it onto the battlefield tapped, then shuffle and you gain 1 life.
+ T: Opfert sich für getapptes Basic in drei Typen plus ein Leben. Langsames Fixing. | Fetch drei Basic-Typen | Basic getappt | 5c-Fixing | Tempoverlust | Fetch auf drei Basic-Typen.
+tam | Urza's Cave | H=55 RATED
+ O: {T}: Add {C}.
+{3}, {T}, Sacrifice this land: Search your library for a land card, put it onto the battlefield tapped, then shuffle.
+ T: Farblos, sucht später für drei Mana und Opfer jedes Land getappt. | Land-Tutor | ungetappt farblos | Fixing suchen | Utility-Land solide | Land suchen
+tam | Sword of the Animist | H=55 RATED
+ O: Equipped creature gets +1/+1.
+Whenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Equip {2}
+ T: Ramp bei Angriff, braucht Kreatur plus Equip-Kosten. | Angriffs-Ramp | 2 plus Equip 2 | Basics fixen | kreaturabhängig | Ramp bei Angriff
+tam | Marsh Flats | H=80 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Swamp card, put it onto the battlefield, then shuffle.
+ T: Fetch auf Plains oder Swamp ungetappt ist starkes Fixing. | Fetch-Fixing | 1 Leben, Opfer | zwei Typen fixen | starkes Land | Fetch
+tam | Studious First-Year // Rampant Growth | H=None HOLD_RULES
+ O: This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.) 
+ Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+ T: Prepared ist nicht vollständig erklärt; ob die Kopie Kosten hat, ist aus der Karte nicht klar. | Körper plus Ramp-Spruch | Kosten unklar | Prepared unklar | Prepared unklar | Prepared ohne Kostenklärung
+tam | Krosan Verge | H=55 RATED
+ O: This land enters tapped.
+{T}: Add {C}.
+{2}, {T}, Sacrifice this land: Search your library for a Forest card and a Plains card, put them onto the battlefield tapped, then shuffle.
+ T: Sucht Forest und Plains getappt für zwei Mana und Opfer. | zwei Länder | langsam, Kosten 2 | neutral | Ramp mit Fixing | Forest plus Plains
+tam | Farseek | H=60 RATED
+ O: Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.
+ T: Sucht getappt ein typisiertes Land aus vier Typen. | Ramp plus Fixing | 2 Mana Sorcery | neutral | Land kommt tapped | Gesuchtes Land getappt
+tam | Twisted Landscape | H=50 RATED
+ O: {T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Swamp, Mountain, or Forest card, put it onto the battlefield tapped, then shuffle.
+Cycling {B}{R}{G} ({B}{R}{G}, Discard this card: Draw a card.)
+ T: Farblos-Land mit Basic-Fetch oder Cycling. | Fetch-Option | Land getappt aus Suche | neutral | flexibel aber langsam | Basic getappt suchen
+tam | Tranquil Landscape | H=50 RATED
+ O: {T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Forest, Plains, or Island card, put it onto the battlefield tapped, then shuffle.
+Cycling {G}{W}{U} ({G}{W}{U}, Discard this card: Draw a card.)
+ T: Farblos-Land mit Basic-Fetch in GWU oder Cycling. | Fetch-Option | gesuchtes Basic getappt | neutral | langsam flexibel | Basic getappt suchen
+tam | Farhaven Elf | H=55 RATED
+ O: When this creature enters, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Elf sucht ein Basic getappt und bleibt als Körper. | Ramp plus Körper | 3 Mana | neutral | Basic kommt tapped | Basic getappt
+tam | Three Visits | H=65 RATED
+ O: Search your library for a Forest card, put it onto the battlefield, then shuffle.
+ T: Sucht einen Forest untapped für zwei Mana. | Ramp plus Fixing | 2 Mana Sorcery | neutral | starker Floor | Forest untapped
+tam | Scalding Tarn | H=75 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Mountain card, put it onto the battlefield, then shuffle.
+ T: Fetchland für Island oder Mountain untapped. | Fixing plus Typen | 1 Leben, Opfer | neutral | Top-Fetch | Island oder Mountain suchen
+tam | Harrow | H=70 RATED
+ O: As an additional cost to cast this spell, sacrifice a land.
+Search your library for up to two basic land cards, put them onto the battlefield, then shuffle.
+ T: Opfert Land für zwei ungetappte Basics als Instant. | starkes Ramp | 3 Mana plus Land | Fixing | landabhängig | Landopfer ist Zusatzkosten.
+tam | Bountiful Landscape | H=55 RATED
+ O: {T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Forest, Island, or Mountain card, put it onto the battlefield tapped, then shuffle.
+Cycling {G}{U}{R} ({G}{U}{R}, Discard this card: Draw a card.)
+ T: Farblos oder Sac-Fetch auf drei Basistypen, teures Cycling. | schwaches Land | getappter Fetch | neutral | eigenständig | Fetch nur auf Forest, Island oder Mountain.
+tam | Deathsprout | H=65 RATED
+ O: Destroy target creature. Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Kreaturen-Removal plus Basic-Ramp als Instant. | gutes Removal plus Ramp | 4 Mana | Fixing | eigenständig | Zerstört Kreatur und rampt Basic getappt.
+tam | Hobbit Hole | H=50 RATED
+ O: {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Halflingcycling {4} ({4}, Discard this card: Search your library for a Halfling card, reveal it, put it into your hand, then shuffle.)
+ T: Nur Sac-Fetch auf Basic getappt, teures Halflingcycling. | schwaches Land | sac-fetch getappt | neutral | eigenständig | Fetch nur auf Basic, getappt.
+tam | Primeval Herald | H=65 RATED
+ O: Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+Whenever this creature enters or attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: 3/1 Trample, der bei Eintritt und Angriff Basic rampt. | wiederholbares Ramp | 4 Mana | Fixing | angriffsabhängig | Ramp bei Eintritt und bei Angriff.
+tam | Mountain Valley | H=50 RATED
+ O: This land enters tapped.
+{T}, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.
+ T: Getapptes Fetchland für Mountain oder Forest. | Fetch mit Basistypen | getappt, Opfer | neutral | normales Fetchland | sucht Mountain oder Forest
+tam | The World Tree | H=65 RATED
+ O: This land enters tapped.
+{T}: Add {G}.
+As long as you control six or more lands, lands you control have "{T}: Add one mana of any color."
+{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}, {T}, Sacrifice this land: Search your library for any number of God cards, put them onto the battlefield, then shuffle.
+ T: Ab sechs Ländern fixen alle Länder jede Farbe. | spätes Total-Fixing | getappt, Schwelle sechs | WUBRG-Fixing | starkes Fixing-Land | alle Länder geben beliebiges Mana
+tam | Rampant Growth | H=60 RATED
+ O: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+ T: Sucht ein Basic getappt ins Spiel. | Basic-Ramp | 2 Mana Sorcery | Farbwahl | solides Ramp | Basic suchen und getappt spielen
+tam | Flooded Strand | H=85 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.
+ T: Untapptes Fetchland auf Plains/Island fixiert fünffarbig und dünnt aus. | Untapptes Fetchland auf Plains/Island fixiert fünffarbig und dünnt aus. | Kosten/Tempo 85 | Fixing für WUBRG | Boden ohne Tam 85 | Land/Fixing wie zitiert
+tam | Nissa, Vastwood Seer // Nissa, Sage Animist | H=70 RATED
+ O: When Nissa enters, you may search your library for a basic Forest card, reveal it, put it into your hand, then shuffle.
+Whenever a land you control enters, if you control seven or more lands, exile Nissa, then return her to the battlefield transformed under her owner's control. 
+ +1: Reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put it into your 
+ T: Sucht Forest und wird bei sieben Ländern zum Walker mit Karten-/Landplus. | Sucht Forest und wird bei sieben Ländern zum Walker mit Karten-/Landplus. | Kosten/Tempo 65 | neuer Walker-Typ | Boden ohne Tam 60 | neuer Walker-Typ
+tam | Misty Rainforest | H=85 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Island card, put it onto the battlefield, then shuffle.
+ T: Untapptes Fetchland auf Forest/Island. | Untapptes Fetchland auf Forest/Island. | Kosten/Tempo 85 | Fixing | Boden ohne Tam 85 | Land/Fixing wie zitiert
+tam | Tempt with Discovery | H=65 RATED
+ O: Tempting offer — Search your library for a land card and put it onto the battlefield. Each opponent may search their library for a land card and put it onto the battlefield. For each opponent who searches a library this way, search your library for a land card and put it onto the battlefield. Then each player who searched a library this way shuffles.
+ T: Holt beliebiges Land, Gegner dürfen aber ebenfalls rampen. | Holt beliebiges Land | Kosten/Tempo 55 | Fixing-Land | Boden ohne Tam 60 | Fixing-Land
+tam | Vibrant Cityscape | H=65 RATED
+ O: {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Opfert sich für beliebiges Basic getappt. | Opfert sich für beliebiges Basic getappt. | Kosten/Tempo 60 | Fixing | Boden ohne Tam 60 | Land/Fixing wie zitiert
+tam | Windswept Heath | H=85 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.
+ T: Untapptes Fetchland auf Forest/Plains. | Untapptes Fetchland auf Forest/Plains. | Kosten/Tempo 85 | Fixing | Boden ohne Tam 85 | Land/Fixing wie zitiert
+tam | There and Back Again | H=55 RATED
+ O: (As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Up to one target creature can't block for as long as you control this Saga. The Ring tempts you.
+II — Search your library for a Mountain card, put it onto the battlefield, then shuffle.
+III — Create Smaug, a legendary 6/6 red Dragon creature token with flying, haste, and "When Smaug dies, create fourteen T
+ T: Saga sucht Mountain und baut Smaug mit vierzehn Treasure beim Tod, langsam. | Saga sucht Mountain und baut Smaug mit vierzehn Treasure beim Tod | Kosten/Tempo 50 | generisch | Boden ohne Tam 55 | generisch
+tam | Hexhaven Invigorator | H=55 RATED
+ O: Vigilance
+Whenever this creature is dealt damage, you may search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.
+ T: 6/6 Vigilance sucht Länder getappt gleich erlittenem Schaden; GGGG hart. | 6/6 Vigilance sucht Länder getappt gleich erlittenem Schaden | Kosten/Tempo 45 | generisch | Boden ohne Tam 50 | generisch
+tam | Foreboding Landscape | H=60 RATED
+ O: {T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Swamp, Forest, or Island card, put it onto the battlefield tapped, then shuffle.
+Cycling {B}{G}{U} ({B}{G}{U}, Discard this card: Draw a card.)
+ T: Farblosland, das getapptes Basisland sucht, Cycling teuer. | Fetch getappt | Opfer, getappt | Fixing | Land bleibt | nur Basics
+tam | Wood Elves | H=60 RATED
+ O: When this creature enters, search your library for a Forest card, put that card onto the battlefield, then shuffle.
+ T: Drei Mana holen Wald ungetappt und lassen 1/1 zurück. | Land + Körper | 3 Mana | generisch | Ramp bleibt | Wald ungetappt
+tam | Polluted Delta | H=90 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.
+ T: Fetchland für Insel oder Sumpf ungetappt gegen ein Leben. | Fetch | 1 Leben, Opfer | Fixing | Land bleibt | Typen-Fetch
+tam | Blighted Woodland | H=55 RATED
+ O: {T}: Add {C}.
+{3}{G}, {T}, Sacrifice this land: Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Farblosland, Opfer für vier Mana sucht zwei Basics getappt. | C, später Ramp | Opfer plus 4 Mana | Fixing | Land bleibt | zwei Basics
+tam | Verdant Catacombs | H=90 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Forest card, put it onto the battlefield, then shuffle.
+ T: Fetchland für Sumpf oder Wald, also auch Duals, für ein Leben. Fixing und Ausdünnung zugleich. | fetchbares Dual-Fixing | 1 Leben | generisch gut | immer gut | sucht Sumpf oder Wald
+tam | Nature's Lore | H=75 RATED
+ O: Search your library for a Forest card, put that card onto the battlefield, then shuffle.
+ T: Sucht einen Wald ungetappt ins Spiel, inklusive Duals mit Wald-Typ. Ramp und Fixing für zwei Mana. | Land ungetappt ins Spiel | 2 Mana Hexerei | Fünffarb-Fixing | zuverlässig | Wald ungetappt ins Spiel
+tam | Seething Landscape | H=50 RATED
+ O: {T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.
+Cycling {U}{B}{R} ({U}{B}{R}, Discard this card: Draw a card.)
+ T: Farbloses Mana oder Opfer für getapptes Basic in Blau/Schwarz/Rot, plus teures Cycling. Flexibel, aber langsam. | Fixing oder Cycling | getapptes Basic | generisch | langsam | sucht Basic Insel/Sumpf/Gebirge
+tam | Evolving Wilds | H=50 RATED
+ O: {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Opfert sich für ein getapptes Basic beliebiger Farbe. Fixing mit deutlichem Tempoverlust. | jede Farbe als Basic | getappt, Opfer | generisch | langsam | Basic getappt ins Spiel
+chulane | Migratory Greathorn | H=60 RATED
+ O: Mutate {2}{G} (If you cast this spell for its mutate cost, put it over or under target non-Human creature you own. They mutate into the creature on top plus all abilities from under it.)
+Whenever this creature mutates, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Mutate-Cast rampt und löst Chulane aus, braucht aber ein Nicht-Mensch-Ziel. | Ramp bei Mutate | 4 bzw. Mutate 3 | Cast plus Landfall | zielabhängig | Mutate sucht Basisland getappt
+chulane | Crop Rotation | H=80 RATED
+ O: As an additional cost to cast this spell, sacrifice a land.
+Search your library for a land card, put that card onto the battlefield, then shuffle.
+ T: Ein Mana tauscht ein Land gegen beliebiges Land mit Landfall-Trigger. | Land-Tutor Instant | 1 Mana plus Landopfer | Landfall plus Fixing/Utility | allein stark | sucht beliebiges Land ins Spiel
+chulane | Horizon Explorer | H=70 RATED
+ O: Lands you control enter untapped.
+Whenever you attack a player, create a Lander token. (It's an artifact with "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
+ T: Länder ungetappt plus Lander-Token beim Angriff beschleunigen Landfall-Pläne. | Untap-Länder+Lander | 3 Mana | Landfall-Kern | allein gut | eigene Länder kommen ungetappt
+chulane | Karametra, God of Harvests | H=85 RATED
+ O: Indestructible
+As long as your devotion to green and white is less than seven, Karametra isn't a creature.
+Whenever you cast a creature spell, you may search your library for a Forest or Plains card, put it onto the battlefield tapped, then shuffle.
+ T: Jeder Kreaturen-Cast rampt ein Land ins Spiel, Kernmaschine des Decks. | Ramp je Cast | 5 Mana | Cast plus Landfall doppelt | allein sehr stark | Kreaturen-Cast sucht Wald/Ebene getappt
+chulane | Knight of the Reliquary | H=75 RATED
+ O: This creature gets +1/+1 for each land card in your graveyard.
+{T}, Sacrifice a Forest or Plains: Search your library for a land card, put it onto the battlefield, then shuffle.
+ T: Opfert Wald oder Ebene, um beliebiges Land ungetappt zu suchen, wiederholbar und mit Wachstum durch Länder im Friedhof. | Wiederholbarer Land-Tutor | Drei Mana, guter Körper | Stark für Landfall und Ramp | Braucht Wald oder Ebene | Opfert Wald/Ebene und sucht ein Land.
+chulane | Druid of the Emerald Grove | H=75 RATED
+ O: When this creature enters, search your library for up to two basic land cards and reveal them, then roll a d20.
+9 or less | Put those cards into your hand, then shuffle.
+10—19 | Put one of those cards onto the battlefield tapped and the other into your hand, then shuffle.
+20+ | Put those cards onto the battlefield tapped, then shuffle.
+ T: Vier Mana für 2/2 und zwei Basis-Länder, meist eines aufs Feld getappt und eines auf die Hand, würfelabhängig. | Zwei Basis-Länder, teils aufs Feld | Vier Mana, Würfelvarianz | Ramp und Landfall-Vorbereitung | Immer Länder auf Hand | Sucht bis zu zwei Basis-Länder.
+chulane | Topiary Stomper | H=70 RATED
+ O: Vigilance (Attacking doesn't cause this creature to tap.)
+When this creature enters, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+This creature can't attack or block unless you control seven or more lands.
+ T: 4/4 Vigilance sucht ein Basic getappt, kann aber erst ab sieben Ländern kämpfen. Ramp plus später Körper. | Ramp-Körper | 3 Mana 4/4 | Landfall-Auslöser | solide Basis | ETB sucht Basic getappt.
+chulane | Nissa's Renewal | H=65 RATED
+ O: Search your library for up to three basic land cards, put them onto the battlefield tapped, then shuffle. You gain 7 life.
+ T: Drei Basics getappt plus sieben Leben sind starker Ramp und Landfall. Sechs Mana Sorcery ist langsam. | 3-Länder-Ramp | 6 Mana | Landfall | verlässlich | Sucht bis drei Basics getappt.
+chulane | Disorienting Choice | H=60 RATED
+ O: For each opponent, choose up to one target artifact or enchantment that player controls. For each permanent chosen this way, its controller may exile it. Then if one or more of the chosen permanents are still on the battlefield, you search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.
+ T: Gegner können Artefakte/Enchantments exilen, sonst rampst du Länder. In großer Runde skaliert die Wahl. | Removal/Ramp-Wahl | 4 Mana | Landfall möglich | gegnerabhängig | Ramp für nicht exilte Ziele.
+chulane | Heaped Harvest | H=65 RATED
+ O: When this artifact enters and when you sacrifice it, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+{2}, {T}, Sacrifice this artifact: You gain 3 life.
+ T: Sucht Basic getappt beim ETB und erneut beim Opfern als Food. Replay und Landfall machen sie wertvoll. | doppelter Land-Tutor | 3 Mana | Landfall | verlässlich | Sucht Basic getappt.
+chulane | Map the Frontier | H=65 RATED
+ O: Search your library for up to two basic land cards and/or Desert cards, put them onto the battlefield tapped, then shuffle.
+ T: Zwei Basics oder Deserts getappt für vier Mana. Zuverlässiger Ramp und doppeltes Landfall. | 2-Länder-Ramp | 4 Mana | Landfall | verlässlich | Sucht zwei Länder getappt.
+chulane | Summon: Fenrir | H=70 RATED
+ O: (As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Crescent Fang — Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+II — Heavenward Howl — When you next cast a creature spell this turn, that creature enters with an additional +1/+1 counter on it.
+III — Ecliptic Growl — Draw a card if you control the creature with
+ T: 3/2-Saga-Wolf sucht ein Basic getappt, verstärkt die nächste Kreatur und kann eine Karte ziehen. Viel Wert für drei Mana. | Ramp, Counter, möglicher Draw. | Drei Mana, Wirkung über drei Züge. | Basic-Ramp plus Kreaturencast-Anreiz. | Ramp und Körper wirken allein. | Basic getappt ins Spiel. | Draw nur bei größter Kreatur.
+chulane | Bioengineered Future | H=65 RATED
+ O: When this enchantment enters, create a Lander token. (It's an artifact with "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
+Each creature you control enters with an additional +1/+1 counter on it for each land that entered the battlefield under your control this turn.
+ T: Lander-Token rampt ein Basic; Kreaturen kommen mit Counter pro Land, das diesen Zug eintrat. Passt direkt in den Landfall-Plan. | Lander plus landfall-skalierende Counter. | Drei Mana, Lander-Aktivierung kostet extra. | Belohnt mehrere Landdrops pro Zug. | Lander trägt auch allein. | Erzeugt Lander-Token. | Counter pro Land dieses Zuges.
+chulane | Obscura Storefront | H=55 RATED
+ O: When this land enters, sacrifice it. When you do, search your library for a basic Plains, Island, or Swamp card, put it onto the battlefield tapped, then shuffle and you gain 1 life.
+ T: Opfert sich beim Eintritt für Basic Plains/Island getappt plus ein Leben. Fixing mit doppeltem Landfall-Trigger, aber getappt. | Basic-Fetch plus Leben. | Ergebnis getappt, kein Grün. | Zwei Land-Eintritte triggern Landfall. | Als Fixing nutzbar. | Basic getappt fetchen.
+chulane | Biomechan Engineer | H=65 RATED
+ O: When this creature enters, create a Lander token. (It's an artifact with "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
+{8}: Draw two cards and create a 2/2 colorless Robot artifact creature token.
+ T: 2/2 erzeugt Lander-Token für Basic-Ramp, spät Draw plus Robot für acht Mana. Ramp-Körper mit Spätwert. | Lander-Ramp plus Spät-Draw. | Zwei Mana Cast, Aktivierung teuer. | Basic-Ramp und Landfall; Cast triggert Chulane. | Lander trägt allein. | Lander beim Eintritt. | Acht Mana ziehen zwei.
+chulane | Ranger's Path | H=65 RATED
+ O: Search your library for up to two Forest cards, put them onto the battlefield tapped, then shuffle.
+ T: Vier Mana suchen zwei Forest-Karten getappt ins Spiel. Verlässlicher Doppel-Ramp mit Landfall. | Zwei Länder ins Spiel. | Vier Mana, getappt. | Doppel-Landfall und Mana für Casts. | Ramp wirkt allein. | Zwei Forests getappt.
+chulane | Bloodstained Mire | H=0 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.
+ T: Fetchland für Swamp/Mountain, in dieser Farbidentität ohne legale Ziele. Praktisch ein toter Land-Slot. | Kein fetchbares Ziel in Bant. | Opfern ohne Ertrag. | Blockiert Landdrop ohne Mana. | Auch ohne Commander tot. | Sucht Swamp oder Mountain.
+chulane | Travel Through Caradhras | H=55 RATED
+ O: Council's dilemma — Starting with you, each player votes for Redhorn Pass or Mines of Moria. For each Redhorn Pass vote, search your library for a basic land card and put it onto the battlefield tapped. If you search your library this way, shuffle. For each Mines of Moria vote, return a card from your graveyard to your hand.
+Exile Travel Through Caradhras.
+ T: Abstimmung: pro Pass-Stimme Basic getappt ins Spiel, pro Moria-Stimme Karte aus Friedhof zurück. Ramp/Rekursion mit Politik. | Ramp und/oder Rekursion pro Stimme. | Sechs Mana Sorcery sind teuer. | Länder ins Spiel triggern Landfall. | Effekte wirken allein, Stimmen offen. | Pass-Stimme rampt Basic. | Moria-Stimme holt Karte zurück.
+chulane | Warped Landscape | H=40 RATED
+ O: {T}: Add {C}.
+{2}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Langsamer Fetch auf getapptes Basisland, anfangs nur farbloses Mana. | eng | teuer | kleiner Fit | bedingt | Basisland getappt suchen
+chulane | Sami's Curiosity | H=55 RATED
+ O: You gain 2 life. Create a Lander token. (It's an artifact with "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
+ T: Lander-Token rampt verzögert für insgesamt drei Mana plus zwei Leben. | okay | fair | guter Fit | normal | Lander-Token erzeugen
+chulane | Seedship Agrarian | H=60 RATED
+ O: Whenever this creature becomes tapped, create a Lander token. (It's an artifact with "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
+Landfall — Whenever a land you control enters, put a +1/+1 counter on this creature.
+ T: Beim Tappen Lander-Token und Landfall-Marken verbinden Ramp mit Wachstum. | gut | fair-teuer | starker Fit | normal | Lander beim Tappen, Landfall-Marke
+chulane | Planar Engineering | H=65 RATED
+ O: Sacrifice two lands. Search your library for four basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Opfert zwei Länder für vier getappte Basics, netto plus zwei und vier Landfall-Trigger. | stark | fair-teuer | sehr starker Fit | normal | Vier Basics getappt suchen
+chulane | Thawing Glaciers | H=60 RATED
+ O: This land enters tapped.
+{1}, {T}: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle. Return this land to its owner's hand at the beginning of the next cleanup step.
+ T: Wiederholbarer Fetch auf getapptes Basisland, kehrt auf Hand zurück. | gut | teuer | starker Fit | normal | Basisland suchen, Land zurück
+chulane | Prismatic Vista | H=75 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield, then shuffle.
+ T: Fetch auf ungetapptes Basisland jeder Farbe für ein Leben. | erheblich | effizient | guter Fit | stark | Basisland ungetappt suchen
+chulane | Archdruid's Charm | H=70 RATED
+ O: Choose one —
+• Search your library for a creature or land card and reveal it. Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand. Then shuffle.
+• Put a +1/+1 counter on target creature you control. It deals damage equal to its power to target creature you don't control.
+• Exile target artifact or enchantment.
+ T: Sucht Kreatur oder Land, Land aufs Feld, alternativ Kampftrick oder Artefakt- und Enchantment-Exil. GGG ist die einzige echte Hürde. | Rolle ramp. | Fairer Preis. | Kleiner Zusatzfit. | Ohne Commander tragfähig. | Sucht Kreatur oder Land, Land aufs Feld, alternativ Kampftrick oder Artefakt- und Enchantment-Exil.
+chulane | Search for Tomorrow | H=65 RATED
+ O: Search your library for a basic land card, put it onto the battlefield, then shuffle.
+Suspend 2—{G} (Rather than cast this card from your hand, you may pay {G} and exile it with two time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
+ T: Drei Mana Basic aufs Feld ungetappt, Suspend verzögert billiger. Zuverlässiger Landfall-Ramp. | Rolle ramp. | Fairer Preis. | Kleiner Zusatzfit. | Ohne Commander tragfähig. | Drei Mana Basic aufs Feld ungetappt, Suspend verzögert billiger.
+chulane | Cartographer's Hawk | H=70 RATED
+ O: Flying
+When this creature deals combat damage to a player who controls more lands than you, return it to its owner's hand. If you do, you may search your library for a Plains card, put it onto the battlefield tapped, then shuffle.
+ T: Flieger bounced sich bei Land-Rückstand und sucht Plains aufs Feld. Wiederholbar mit Recast plus Trigger. | Rolle ramp. | Sehr günstig. | Starker Chulane-/Plan-Hebel. | Ohne Commander tragfähig. | Flieger bounced sich bei Land-Rückstand und sucht Plains aufs Feld.
+chulane | Lumbering Worldwagon | H=60 RATED
+ O: This Vehicle's power is equal to the number of lands you control.
+Whenever this Vehicle enters or attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Crew 4
+ T: Sucht beim Betreten und Angreifen Basics, braucht aber Crew 4. Kein Kreatur-Cast für Chulane. | wiederholbares Fetch | 3 Mana, Crew 4 | Landfall/Ramp | solide | fetcht Basic getappt
+chulane | Quandrix Cultivator | H=65 RATED
+ O: When this creature enters, you may search your library for a basic Forest or Island card, put it onto the battlefield, then shuffle.
+ T: 3/4-Körper sucht Basic Forest oder Island ungetappt ins Spiel. Ramp, Landfall und Cast-Trigger in einem. | Basic ungetappt | 4 Mana | Ramp plus Landfall | stark | Basic ins Spiel
+chulane | Simulacrum Shaper | H=70 RATED
+ O: When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+When this creature dies, draw a card.
+ T: Basic getappt ins Spiel und Draw beim Tod für drei Mana. Ramp, Landfall und Cast-Trigger zusammen. | Basic plus Death-Draw | 3 Mana | Ramp plus Landfall | stark | sucht Basic
+chulane | Silverglade Elemental | H=60 RATED
+ O: When this creature enters, you may search your library for a Forest card, put that card onto the battlefield, then shuffle.
+ T: 4/4 sucht Forest ungetappt ins Spiel für fünf Mana. Ramp und Landfall, aber teuer. | Forest ungetappt | 5 Mana | Ramp plus Landfall | solide | sucht Forest
+chulane | Escape Tunnel | H=65 RATED
+ O: {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+{T}, Sacrifice this land: Target creature with power 2 or less can't be blocked this turn.
+ T: Fetch auf getapptes Basic plus alternativ Unblockbar für kleine Kreatur. Landfall-Trigger, aber kein Farbmana vor dem Opfern. | zwei Modi | Opfer, Basic getappt | Landfall-Fetch | solides Land | Sucht ein Basic getappt aufs Feld.
+chulane | Wooded Foothills | H=85 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.
+ T: Fetch auf ungetapptes Forest-Typ-Land für 1 Leben. Top-Fixing plus Landfall, nur kein Plains/Island direkt. | Fetch ungetappt | 1 Leben | Landfall plus Fixing | Top-Land | Sucht Mountain oder Forest ungetappt.
+chulane | Skyshroud Claim | H=75 RATED
+ O: Search your library for up to two Forest cards, put them onto the battlefield, then shuffle.
+ T: Sucht zwei Forest-Länder ungetappt aufs Feld für 4 Mana. Doppel-Ramp plus doppelter Landfall. | 2 Länder ungetappt | 4 Mana Sorcery | doppelter Landfall | starkes Ramp | Sucht bis zu zwei Forests.
+chulane | Emergency Eject | H=60 RATED
+ O: Destroy target nonland permanent. Its controller creates a Lander token. (It's an artifact with "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
+ T: Zerstört Nonland-Permanent als Instant für 3 Mana, Gegner erhält Lander-Token. Flexibel, kompensiert aber mit Ramp. | Nonland-Destroy | 3 Mana Instant | generisch | breites Zielspektrum | Zerstört Nonland-Permanent.
+chulane | Sakura-Tribe Elder | H=70 RATED
+ O: Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+ T: 2-Mana-Body opfert sich für Basic getappt. Ramp, Landfall und Blocker in einem. | Sac-Fetch plus Body | 2 Mana | Cast plus Landfall | starkes Ramp | Opfert sich für Fetch.
+chulane | Map the Wastes | H=55 RATED
+ O: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Bolster 1. (Choose a creature with the least toughness among creatures you control and put a +1/+1 counter on it.)
+ T: Basic getappt plus Bolster ist verlässliches, aber langsames Ramp. Landfall wird ausgelöst. | Basic-Ramp plus Counter | 3 Mana Sorcery | Landfall-Trigger | Zuverlässig, langsam | Basic kommt getappt.
+chulane | New Generation's Technique | H=65 RATED
+ O: Sneak {2}{G} (You may cast this spell for {2}{G} if you also return an unblocked attacker you control to hand during the declare blockers step.)
+Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Zwei Basics getappt sind starkes Ramp/Landfall; Sneak gibt Angreifer zurück zum erneuten Casten. Modi sind alternativ. | Doppel-Basic-Ramp | 4 Mana, Sneak {2}{G} | Doppel-Landfall plus Replay | Basics nötig | Zwei Basics suchen.
+chulane | Roamer's Routine | H=60 RATED
+ O: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Harmonize {4}{G} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by {X}, where X is its power. Then exile this spell.)
+ T: Basic getappt plus Harmonize-Wiederholung aus Friedhof ist verlässliches Ramp mit Zusatzwert. Drei Mana Sorcery. | Basic-Ramp plus Replay | 3 Mana Sorcery | Landfall, wiederholbar | Zuverlässig | Harmonize aus Friedhof.
+chulane | Beanstalk Giant // Fertile Footsteps | H=65 RATED
+ O: Beanstalk Giant's power and toughness are each equal to the number of lands you control. 
+ Search your library for a basic land card, put it onto the battlefield, then shuffle. (Then exile this card. You may cast the creature later from exile.)
+ T: Adventure sucht Basic ungetappt, später Riese nach Landzahl. Zwei Modi, beide planpassend. | Land-Ramp plus grosser Körper. | Drei plus sieben Mana Modi. | Land und Kreatur für Plan. | Adventure allein Ramp. | Basic Land ins Spiel suchen.
+chulane | Knight of the White Orchid | H=60 RATED
+ O: First strike
+When this creature enters, if an opponent controls more lands than you, you may search your library for a Plains card, put it onto the battlefield, then shuffle.
+ T: First-Strike-Körper, der eine Plains ins Spiel sucht, wenn ein Gegner mehr Länder hat. Am großen Tisch oft aktiv, nach eigenem Ramp seltener. | Ramp plus Körper | WW | Landfall plus Cast-Trigger | bedingter Ramp | Bedingung: Gegner hat mehr Länder.
+chulane | Migration Path | H=65 RATED
+ O: Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+ T: Zwei Basics getappt ins Spiel, Cycling als Ausweg. Starker Ramp, der Landfall doppelt auslöst. | Doppel-Ramp plus Cycling | 4 oder Cycling 2 | doppelter Landfall | nie tot | Zwei Basics getappt ins Spiel.
+chulane | Neverwinter Dryad | H=55 RATED
+ O: {2}, Sacrifice this creature: Search your library for a basic Forest card, put it onto the battlefield tapped, then shuffle.
+ T: Ein-Mana-Kreatur, die sich für zwei Mana in einen getappten Forest tauscht. Ramp mit Cast-Trigger, aber langsam. | Ramp plus Körper-Option | 1 plus Aktivierung 2 | Creature-Cast plus Landfall | opfert sich selbst | Forest getappt ins Spiel.
+chulane | Sidequest: Raise a Chocobo // Black Chocobo | H=65 RATED
+ O: When this enchantment enters, create a 2/2 green Bird creature token with "Whenever a land you control enters, this token gets +1/+0 until end of turn."
+At the beginning of your first main phase, if you control four or more Birds, transform this enchantment. 
+ When this permanent transforms into Black Chocobo, search your library for a land card, put it onto the battlefield tapped, then shuffle.
+L
+ T: 2-Mana-Enchantment mit Landfall-Bird-Token, transformiert bei vier Birds zu Land-Tutor und Bird-Landfall-Pump. Token plus Landfall passt, Transform ist bedingt. | Token plus Tutor | 2 Mana | Landfall | Transform bedingt | Landfall-Pump Token
+chulane | Boundless Realms | H=65 RATED
+ O: Search your library for up to X basic land cards, where X is the number of lands you control, put them onto the battlefield tapped, then shuffle.
+ T: Sucht Basis-Länder gleich eigener Landzahl getappt aufs Board. Verdoppelt praktisch die Landbasis und Landfall, kostet 7 Mana. | Massen-Ramp | 7 Mana | Landfall-Welle | spät | Länder gleich Landzahl
+chulane | Shared Roots | H=65 RATED
+ O: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Zwei Mana für ein Basic getappt ist solider Ramp und Landfall-Futter. Kein Kartenvorteil und Sorcery-Tempo begrenzen den Wert. | Ramp plus Landfall | 2 Mana, getappt | Landfall-Trigger, mehr Länder für Chulane-Drops | Immer nutzbar, kein Vorteil | Basic kommt getappt
+chulane | Maze's End | H=45 RATED
+ O: This land enters tapped.
+{T}: Add {C}.
+{3}, {T}, Return this land to its owner's hand: Search your library for a Gate card, put it onto the battlefield, then shuffle. If you control ten or more Gates with different names, you win the game.
+ T: Getapptes farbloses Land mit teurer Gate-Suche und alternativem Sieg. Ohne Gate-Paket ist es in Bant-Fixing schwach. | Gate-Tutor plus Siegpfad | Getappt, Aktivierung teuer und bounct Land | Land zurück auf Hand für Chulane-Drop | Farblos, Gate-abhängig | Land kommt getappt
+chulane | Flood Plain | H=50 RATED
+ O: This land enters tapped.
+{T}, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.
+ T: Getapptes Fetchland für Plains/Island ungetappt. Fixing ohne Grün und mit Tempoverlust, gegenüber Basics nur Auswahl. | Fetch-Fixing | Kommt getappt | Kein Plan-Hebel | Kein Grünzugang | Sucht Plains oder Island
+chulane | Solemn Simulacrum | H=70 RATED
+ O: When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+When this creature dies, you may draw a card.
+ T: 4 Mana 2/2 sucht Basic getappt und zieht beim Tod. Ramp plus Karte plus Chulane-Trigger, Klassiker mit Tempoverlust. | Ramp plus Todes-Karte | 4 Mana | Creature-Cast, Landfall | Körper klein, Land getappt | Basic getappt ins Spiel
+chulane | Hour of Promise | H=75 RATED
+ O: Search your library for up to two land cards, put them onto the battlefield tapped, then shuffle. Then if you control three or more Deserts, create two 2/2 black Zombie creature tokens.
+ T: Fünf Mana sucht zwei beliebige Länder getappt, Desert-Bonus nebensächlich. Starker Ramp und doppelter Landfall. | Doppel-Land-Ramp | 5 Mana Sorcery | Doppel-Landfall, Landbasis | Getappt, Sorcery | Zwei Länder getappt
+chulane | Arid Mesa | H=55 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Plains card, put it onto the battlefield, then shuffle.
+ T: Fetch für Mountain/Plains gegen Leben und Opferung; in Bant nur Plains relevant. Ungetapptes Ziel, aber kein Grün/Blau. | Fetch-Fixing | Leben plus Opferung | Landfall durch Fetch-Ziel | Nur Plains nutzbar | Sucht Mountain oder Plains
+chulane | Explore the Underdark | H=65 RATED
+ O: Search your library for up to two basic land cards and/or Gate cards, put them onto the battlefield tapped, then shuffle.
+You take the initiative.
+ T: Holt zwei Länder getappt und gibt Initiative. Starker Ramp mit Landfall-Doppeltrigger. | zwei Länder | 5 Mana | Ramp/Landfall-Kern | solide | Zwei Länder suchen
+chulane | Terminal Moraine | H=45 RATED
+ O: {T}: Add {C}.
+{2}, {T}, Sacrifice this land: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+ T: Farbloses Land, opfert sich für Basic getappt. Langsames Fixing mit Landfall. | Basic-Fetch | 2 Mana plus Opfer | Landfall beim Fetch | solide | Basic suchen
+chulane | Myriad Landscape | H=60 RATED
+ O: This land enters tapped.
+{T}: Add {C}.
+{2}, {T}, Sacrifice this land: Search your library for up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle.
+ T: Holt zwei Basics gleichen Typs getappt. Ramp-Land mit Landfall. | zwei Basics | getappt plus 2 Mana | Ramp/Landfall | gut | Zwei Basics
+chulane | Fabled Passage | H=65 RATED
+ O: {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land.
+ T: Fetch auf Basic, ab vier Ländern ungetappt. Fixing plus Landfall. | Basic-Fetch | Land opfern | Landfall/Fixing | gut | Basic suchen
+chulane | Springbloom Druid | H=65 RATED
+ O: When this creature enters, you may sacrifice a land. If you do, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Opfert ein Land und sucht zwei Basics getappt: netto plus ein Land und zwei Landfall-Trigger. Solider Ramp auf Kreaturen-Cast. | Netto +1 Land, zwei Trigger | Drei Mana, Land als Opfer | Kreaturen-Cast plus Landfall-Doppeltrigger | Ramp auch ohne Commander | Land opfern für zwei Basics.
+chulane | Diligent Farmhand | H=55 RATED
+ O: {1}{G}, Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+If this card is in a graveyard, effects from spells named Muscle Burst count it as a card named Muscle Burst.
+ T: Ein-Mana-Kreatur, die für {1}{G} geopfert ein Basic getappt sucht. Ramp plus Landfall auf Kreaturen-Cast. | Basic-Suche per Opfer | Gesamt drei Mana | Cast-Trigger plus Landfall | Ramp auch ohne Commander | Opfer sucht Basic.
+chulane | Wayfarer's Bauble | H=55 RATED
+ O: {2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+ T: Artefakt sucht für insgesamt drei Mana ein Basic getappt. Verlässlicher Ramp mit Landfall, aber kein Kreaturen-Cast. | Basic-Suche | Ein plus zwei Mana, Opfer | Landfall, kein Cast-Trigger | Fixing immer nutzbar | Basic getappt ins Spiel.
+chulane | Terramorphic Expanse | H=55 RATED
+ O: {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Land opfern für Basic getappt: Fixing und zweiter Landfall-Trigger, aber Tempo-Verlust. Als Land vergleichsweise schwach. | Basic-Suche per Opfer | Land geht, Basic getappt | Zwei Landfall-Eintritte | Fixing immer nutzbar | Opfer sucht Basic.
+chulane | Sunstar Expansionist | H=55 RATED
+ O: When this creature enters, if an opponent controls more lands than you, create a Lander token. (It's an artifact with "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
+Landfall — Whenever a land you control enters, this creature gets +1/+0 until end of turn.
+ T: 2/3, bei Landrückstand Lander-Token für Basic-Suche, Landfall gibt +1/+0. Ramp-Hebel auf Kreaturen-Cast. | Lander-Token bei Rückstand | Zwei Mana 2/3 | Cast-Trigger plus Landfall | Körper trägt mit | Lander-Token bei Landrückstand.
+chulane | Ranging Raptors | H=60 RATED
+ O: Enrage — Whenever this creature is dealt damage, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Enrage sucht Basic getappt; braucht Schadensquelle oder Block. | Enrage-Ramp | 3 Mana | Landfall-Ramp | Schaden nötig | Basic getappt suchen
+chulane | Elven Passage | H=55 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. You may behold an Elf. If you do, untap that land. (To behold an Elf, choose an Elf you control or reveal an Elf card from your hand.)
+ T: Fetchland ohne eigene Mana-Fähigkeit; mit Elf-Behold kommt Land untapped. | Fetchland | 1 Leben, Sac | Landfall-Fetch | kein Mana selbst | Basic suchen
+chulane | One with Nature | H=65 RATED
+ O: Enchant creature
+Whenever enchanted creature deals combat damage to a player, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+ T: Ein-Mana-Aura sucht bei Kampfschaden Basic getappt; braucht Treffer. | Combat-Ramp | 1 Mana Aura | Landfall-Ramp | Treffer nötig, Aura | Basic bei Treffer
+chulane | Earthbender Ascension | H=None HOLD_RULES
+ O: When this enchantment enters, earthbend 2. Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Landfall — Whenever a land you control enters, put a quest counter on this enchantment. When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control. It gains trample until end of turn.
+ T: Earthbend ist im Paket nicht definiert; Ziel, Counter und Rückkehr des Lands sind material unklar. Daher keine Wertung statt geratenem Wert. |  | undefinierte Mechanik
+chulane | Vorinclex // The Grand Evolution | H=80 RATED
+ O: Reach, trample
+When Vorinclex enters, search your library for up to two Forest cards, reveal them, put them into your hand, then shuffle.
+{6}{G}{G}: Exile Vorinclex, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery. 
+ (As this Saga enters and after your draw step, add a lore counter.)
+I — Mill ten cards. Put up to two creature cards from among the
+ T: 6/6, sucht zwei Forests auf die Hand für Chulane-Landdrops; Saga-Rückseite bringt Kreaturen, Counter und Fights. Hoher Wert trotz teurer Transformation. | Tutor plus Saga | 5 Mana, Transform 8 | Forests für Landdrops | stark | sucht zwei Forests
+chulane | Scapeshift | H=70 RATED
+ O: Sacrifice any number of lands. Search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.
+ T: Opfert beliebig viele Länder und sucht gleich viele getappt ins Spiel. Massen-Landfall und Fixing ohne Landzahl-Gewinn. | Massen-Landfall | 4 Mana | Landfall-Burst | stark | sucht Länder ins Spiel
+chulane | Naya Panorama | H=45 RATED
+ O: {T}: Add {C}.
+{1}, {T}, Sacrifice this land: Search your library for a basic Mountain, Forest, or Plains card, put it onto the battlefield tapped, then shuffle.
+ T: Fetch auf Basic Mountain, Forest oder Plains getappt für {1} und Opfer; sonst {C}. Kein Blau und langsam. | Basic-Fetch | {1} plus Opfer | Landfall-Fetch | langsam | sucht Basic
+chulane | Keeper of the Accord | H=75 RATED
+ O: At the beginning of each opponent's end step, if that player controls more creatures than you, create a 1/1 white Soldier creature token.
+At the beginning of each opponent's end step, if that player controls more lands than you, you may search your library for a basic Plains card, put it onto the battlefield tapped, then shuffle.
+ T: In jedem Gegner-End-Step Token bei Kreaturen-Rückstand und Plains-Tutor bei Land-Rückstand. Skaliert stark mit Tischgröße. | Catch-up Token/Land | 4 Mana | Ramp/Landfall | stark multiplayer | sucht Plains ins Spiel
+chulane | Khalni Heart Expedition | H=70 RATED
+ O: Landfall — Whenever a land you control enters, you may put a quest counter on this enchantment.
+Remove three quest counters from this enchantment and sacrifice it: Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Sammelt Landfall-Quest-Counter und sucht bei drei zwei Basics getappt ins Spiel. Verzögertes Doppel-Ramp im Kernplan. | zwei Basics | 2 Mana, verzögert | Landfall/Ramp | bedingt | sucht zwei Basics
+chulane | Roiling Regrowth | H=75 RATED
+ O: Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Instant: Land opfern, zwei Basics getappt suchen. Netto plus ein Land und doppeltes Landfall. | zwei Basics instant | 3 Mana plus Land | Landfall-Burst | stark | sucht zwei Basics
+chulane | Nissa, Who Shakes the World | H=80 RATED
+ O: Whenever you tap a Forest for mana, add an additional {G}.
++1: Put three +1/+1 counters on up to one target noncreature land you control. Untap it. It becomes a 0/0 Elemental creature with vigilance and haste that's still a land.
+−8: You get an emblem with "Lands you control have indestructible." Search your library for any number of Forest cards, put them onto the battlefield tapped, then shuffle
+ T: Forest-Mana verdoppelt, animiert Länder mit Countern, Ult holt alle Forests. Kernkarte für Land-Plan. | Forest-Doubler | 5 Mana | Landfall/Ramp-Kern | starker Walker | nur Forests
+chulane | Brokers Hideout | H=70 RATED
+ O: When this land enters, sacrifice it. When you do, search your library for a basic Forest, Plains, or Island card, put it onto the battlefield tapped, then shuffle and you gain 1 life.
+ T: Fetchland für Forest/Plains/Island getappt plus 1 Leben, löst Landfall zweimal aus. | Fetch getappt | getappt | 2× Landfall | gutes Land | getappt ins Spiel
+chulane | Edge of Autumn | H=55 RATED
+ O: If you control four or fewer lands, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Cycling—Sacrifice a land. (Sacrifice a land, Discard this card: Draw a card.)
+ T: Ramp nur bei vier oder weniger Ländern, sonst Cycling durch Land-Opfer für Draw. | Bedingter Ramp | 2 Mana | Landfall/Draw | bedingt | sonst kein Ramp
+chulane | Bitterthorn, Nissa's Animus | H=70 RATED
+ O: Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)
+Equipped creature gets +1/+1.
+Whenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Equip {3}
+ T: Living Weapon, beim Angriff Basic-Land getappt suchen. Wiederholbarer Ramp plus Landfall. | Angriffs-Ramp | 3 Mana | Landfall/Ramp | stark | beim Angriff
+chulane | Grasslands | H=65 RATED
+ O: This land enters tapped.
+{T}, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.
+ T: Getapptes Fetchland für Forest/Plains, gesuchtes Land kommt ungetappt. Landfall zweimal. | Fetchland | getappt | 2× Landfall | gutes Land | Opfer des Lands
+chulane | Entish Restoration | H=65 RATED
+ O: Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle. If you control a creature with power 4 or greater, instead search your library for up to three basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Instant opfert ein Land und holt zwei, mit Kreatur Stärke 4+ drei Basics getappt. Netto-Ramp plus Landfall-Trigger. | zwei bis drei Basics für ein Land | 3 Mana Instant, Ziele getappt | mehrere Landfall-Trigger auf einmal | braucht opferbares Land | Ein eigenes Land wird geopfert.
+chulane | Deep Gnome Terramancer | H=70 RATED
+ O: Flash
+Mold Earth — Whenever one or more lands enter under an opponent's control without being played, you may search your library for a Plains card, put it onto the battlefield tapped, then shuffle. Do this only once each turn.
+ T: 2/2 Flash für 2, sucht Plains getappt, wenn Gegner Länder ohne Spielen ins Spiel bringen. In grosser Runde häufige Trigger. | Ramp-Trigger pro Zug möglich | 2 Mana Flash 2/2 | Landfall plus Ramp, Creature-Cast | ohne Trigger nur Körper | Trigger bei gegnerischem Ramp.
+chulane | Reach the Horizon | H=65 RATED
+ O: Search your library for up to two basic land cards and/or Town cards with different names, put them onto the battlefield tapped, then shuffle.
+ T: 4-Mana-Sorcery holt zwei Basics oder Towns getappt. Solider Doppel-Ramp mit Landfall. | Zwei Länder ins Spiel | 4 Mana Sorcery getappt | zwei Landfall-Trigger | immer Ramp | Zwei Länder verschiedener Namen.
+chulane | Urza's Cave | H=60 RATED
+ O: {T}: Add {C}.
+{3}, {T}, Sacrifice this land: Search your library for a land card, put it onto the battlefield tapped, then shuffle.
+ T: Farbloses Land, opferbar für Tutor auf beliebiges Land getappt. Fixing und Landfall auf Land-Slot. | Tutor auf jedes Land | farblos, Aktivierung 3 plus Opfer | Landfall und Fixing | Land immer nutzbar | Sucht ein beliebiges Land.
+chulane | Sword of the Animist | H=65 RATED
+ O: Equipped creature gets +1/+1.
+Whenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Equip {2}
+ T: Equipment für 2, Equip 2, Angriff sucht Basic getappt. Wiederholbarer Ramp mit Angreifer. | Ramp pro Angriff | 2 plus Equip 2 | Landfall pro Angriff | braucht Angreifer | Ramp bei Angriff.
+chulane | Claim Jumper | H=65 RATED
+ O: Vigilance
+When this creature enters, if an opponent controls more lands than you, you may search your library for a Plains card and put it onto the battlefield tapped. Then if an opponent controls more lands than you, repeat this process once. If you search your library this way, shuffle.
+ T: Drei-Mana 3/3 Vigilance sucht Plains ins Spiel getappt, wenn ein Gegner mehr Länder hat, ggf. zweimal. Bei Ramp-Plan oft nicht aktiv. | Plains ins Spiel, ggf. zweimal | 3 Mana | Creature-Cast plus Landfall | nur wenn Gegner vorne liegt | Plains nur bei Land-Rückstand.
+chulane | Yavimaya Granger | H=60 RATED
+ O: Echo {2}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
+When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+ T: Drei-Mana 2/2 sucht Basic ins Spiel getappt, Echo kostet erneut drei. Ramp mit versteckten Zusatzkosten. | Basic ins Spiel | 3 plus Echo 3 | Creature-Cast plus Landfall | Echo-Kosten | Basic ins Spiel getappt.
+chulane | Esper Panorama | H=55 RATED
+ O: {T}: Add {C}.
+{1}, {T}, Sacrifice this land: Search your library for a basic Plains, Island, or Swamp card, put it onto the battlefield tapped, then shuffle.
+ T: Farbloses Land fetcht für ein Mana Plains/Island/Swamp getappt. Langsames Fixing, Landfall-Trigger beim Fetch. | Fetch auf drei Basics | farblos, Fetch kostet 1 | Landfall beim Fetch | langsam | Sucht Plains, Island oder Swamp.
+chulane | Burnished Hart | H=60 RATED
+ O: {3}, Sacrifice this creature: Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Artefaktkreatur sucht für drei weitere Mana zwei Basics getappt; Cast und Replay nutzbar. | zwei Basics getappt | 3 plus 3 Mana | Kreaturen-Cast plus Landfall | Ramp auch allein | Sucht zwei Basics.
+chulane | Marsh Flats | H=65 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Swamp card, put it onto the battlefield, then shuffle.
+ T: Fetchland für Plains-Seite mit Landfall-Trigger und Shuffle, gegen ein Leben. | Fetch Plains | Land, 1 Leben | Landfall plus Fixing | Fixing immer | Sucht Plains- oder Swamp-Karte.
+chulane | Studious First-Year // Rampant Growth | H=70 RATED
+ O: This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.) 
+ Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+ T: Ein-Mana-Körper mit vorbereitetem Rampant Growth; Körper, Land und Chulane-Trigger in einem Paket. | Körper plus Rampant Growth | 1 plus 2 Mana | Cast, Land, Draw | zwei Zahlungen nötig | Körper plus Rampant Growth.
+chulane | Invasion of Zendikar // Awakened Skyclave | H=75 RATED
+ O: (As a Siege enters, choose an opponent to protect it. You and others can attack it. When it's defeated, exile it, then cast it transformed.)
+When this Siege enters, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle. 
+ Vigilance, haste
+As long as this creature is on the battlefield, it's a land in addition to its other types.
+{T}: Add one mana of
+ T: Zwei Basics aufs Feld für vier, danach 4/4-Länderkreatur mit Any-Mana. Ramp und Landfall in einem. | Ramp plus Körper | 4 Mana | Landfall | eigenständig | zwei Basics aufs Feld
+chulane | Loyal Warhound | H=50 RATED
+ O: Vigilance
+When this creature enters, if an opponent controls more lands than you, search your library for a basic Plains card, put it onto the battlefield tapped, then shuffle.
+ T: Holt Plains nur wenn Gegner mehr Länder hat; Ramp-Deck ist meist vorn. 3/1 Vigilance für zwei ok. | Catch-up-Ramp | 2 Mana | Landfall bedingt | oft aus | Catch-up-Bedingung
+chulane | Embodiment of Spring | H=60 RATED
+ O: {1}{G}, {T}, Sacrifice this creature: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Ein-Mana-Kreatur, opfert sich für insgesamt drei für Basic aufs Feld. Ramp mit Cast-Trigger. | Ramp-Kreatur | 1 plus 2G | Landfall | Kreatur geht | Basic aufs Feld
+chulane | Krosan Verge | H=65 RATED
+ O: This land enters tapped.
+{T}: Add {C}.
+{2}, {T}, Sacrifice this land: Search your library for a Forest card and a Plains card, put them onto the battlefield tapped, then shuffle.
+ T: Opfert sich für Forest plus Plains getappt. Zwei Landfall-Trigger und Fixing, Aktivierung kostet zwei. | Doppel-Fetch | Land, Aktivierung 2 | zwei Landfall | getappt | Forest und Plains
+chulane | Cycle of Renewal | H=60 RATED
+ O: Sacrifice a land. Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Opfert Land für zwei Basics getappt als Instant. Netto plus ein Land, drei Landfall-Trigger möglich. | Land-Tausch | 3 Instant | Landfall | netto plus eins | zwei Basics gegen Land
+chulane | Farseek | H=70 RATED
+ O: Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.
+ T: Zwei Mana für ein getapptes Plains-/Island-Dual, aber kein Forest. Solider Ramp Richtung Chulane und Landfall. | Land aus Bibliothek, kein Grünland | 2 Mana, getappt | Früher Chulane, Landfall | Fast immer spielbar | Sucht kein Forest-Basic.
+chulane | Prishe's Wanderings | H=50 RATED
+ O: Search your library for a basic land card or Town card, put it onto the battlefield tapped, then shuffle. When you search your library this way, put a +1/+1 counter on target creature you control.
+ T: Drei Mana für getapptes Basic/Town plus +1/+1-Marke. Teurer als Standard-Ramp, Marke ist kleiner Bonus. | Basic/Town getappt plus Marke | 3 Mana Instant | Landfall plus Ramp | Immer spielbar, aber teuer | Land kommt getappt.
+chulane | Kor Cartographer | H=50 RATED
+ O: When this creature enters, you may search your library for a Plains card, put it onto the battlefield tapped, then shuffle.
+ T: Vier Mana 2/2 sucht Plains getappt aufs Feld, auch Dual-Plains. Teurer Ramp, dafür Kreaturen-Cast und Landfall. | Plains getappt auf Körper | 4 Mana 2/2 | Cast-Trigger plus Landfall | Teuer für Ramp | Nur Plains-Typ.
+chulane | Tranquil Landscape | H=45 RATED
+ O: {T}: Add {C}.
+{T}, Sacrifice this land: Search your library for a basic Forest, Plains, or Island card, put it onto the battlefield tapped, then shuffle.
+Cycling {G}{W}{U} ({G}{W}{U}, Discard this card: Draw a card.)
+ T: Farbloses Land, opfern für getapptes Basic Forest/Plains/Island, Cycling für drei Farben. Langsames Fixing. | Fetch getappt, Cycling | Land, Cycling GWU | Fetch-Landfall möglich | Farblos bis Sacrifice | Basic kommt getappt.
+chulane | Farhaven Elf | H=55 RATED
+ O: When this creature enters, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Drei Mana 1/1 sucht Basic getappt aufs Feld. Kreaturen-Cast, Landfall und Ramp in einem. | Basic getappt auf Körper | 3 Mana 1/1 | Cast-Trigger plus Landfall | Kleiner Körper | Nur Basic, getappt.
+chulane | Sowing Mycospawn | H=70 RATED
+ O: Devoid (This card has no color.)
+Kicker {1}{C} (You may pay an additional {1}{C} as you cast this spell.)
+When you cast this spell, search your library for a land card, put it onto the battlefield, then shuffle.
+When you cast this spell, if it was kicked, exile target land.
+ T: Vier Mana 3/3 sucht beim Cast ein Land ins Spiel, Kicker 1C exiliert Land. Cast-Trigger plus Ramp plus Option. | Land ins Spiel | 4, Kicker 1C | direkter Landplan | starker Floor | Land direkt ins Spiel
+chulane | Into the North | H=55 RATED
+ O: Search your library for a snow land card, put it onto the battlefield tapped, then shuffle.
+ T: Zwei Mana sucht Snow-Land getappt ins Spiel. Nur gut mit Snow-Ländern in der Basis. | Snow-Land-Ramp | 2 Mana | Landplan | snowabhängig | Nur Snow-Land
+chulane | Three Visits | H=75 RATED
+ O: Search your library for a Forest card, put it onto the battlefield, then shuffle.
+ T: Zwei Mana sucht Forest ungetappt ins Spiel. Sauberer Ramp und Landfall-Trigger. | Forest ins Spiel | 2 Mana | Landplan direkt | eigenständig | Forest direkt ins Spiel
+chulane | Explosive Vegetation | H=65 RATED
+ O: Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Holt zwei Basics getappt ins Spiel und rampt zuverlässig. Vier Mana Sorcery ist fair, nicht schnell. | zwei Länder ins Spiel | 4 Mana Sorcery | zweimal Landfall | zuverlässig | Bis zu zwei Basics ins Spiel.
+chulane | Scalding Tarn | H=75 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Mountain card, put it onto the battlefield, then shuffle.
+ T: Fetchland für Island, ungetappt und mit Landfall-/Shuffle-Nutzen. Mountain-Seite ist hier irrelevant, ein Leben Kosten. | Fetch Island | 1 Leben, ungetappt | Landfall/Fixing | starkes Land | Sucht Island oder Mountain.
+chulane | Titania's Command | H=70 RATED
+ O: Choose two —
+• Exile target player's graveyard. You gain 1 life for each card exiled this way.
+• Search your library for up to two land cards, put them onto the battlefield tapped, then shuffle.
+• Create two 2/2 green Bear creature tokens.
+• Put two +1/+1 counters on each creature you control.
+ T: Wählt zwei aus zwei Ländern ins Spiel, zwei Bären, Team-Countern oder Friedhof-Exil mit Leben. Sechs Mana, aber fast immer groß. | Choose-two groß | 6 Mana GG | Landfall/Ramp | eigenständig stark | Modus holt zwei Länder ins Spiel.
+chulane | Font of Fertility | H=60 RATED
+ O: {1}{G}, Sacrifice this enchantment: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Für insgesamt drei Mana ein Basic getappt ins Spiel, in zwei Raten zahlbar. Langsamer Ramp. | Basic ins Spiel | 1 plus 2 Mana | Landfall | getappt | Sucht Basic ins Spiel.
+chulane | Spring // Mind | H=55 RATED
+ O: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. 
+ Aftermath (Cast this spell only from your graveyard. Then exile it.)
+Draw two cards.
+ T: Ramp auf getapptes Basic plus spaeter Draw zwei aus dem Friedhof. Beide Haelften einzeln ueberteuert, zusammen Kartenvorteil. | Ramp plus Draw | 3 plus 6 Mana | Landfall/Ramp | solide, langsam | Basic getappt ins Spiel
+chulane | Omenpath Journey | H=75 RATED
+ O: When this enchantment enters, search your library for up to five land cards that have different names, exile them, then shuffle.
+At the beginning of your end step, choose a card at random exiled with this enchantment and put it onto the battlefield tapped.
+ T: Exiliert bis fuenf verschieden benannte Laender und legt jeden Endstep eines zufaellig getappt ins Spiel. Wiederholter Ramp und Landfall ueber fuenf Runden. | wiederholter Land-Ramp | 4 Mana, verzoegert | Landfall jede Runde | auch allein Ramp | Land getappt ins Spiel am Endstep
+chulane | They Went This Way | H=65 RATED
+ O: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+ T: Drei Mana Ramp auf getapptes Basic plus Clue. Solider Ramp mit spaeterem Draw. | Ramp plus Clue | 3 plus Clue 2 | Landfall/Ramp | solider Boden | Basic getappt ins Spiel
+chulane | Elvish Reclaimer | H=75 RATED
+ O: This creature gets +2/+2 as long as there are three or more land cards in your graveyard.
+{2}, {T}, Sacrifice a land: Search your library for a land card, put it onto the battlefield tapped, then shuffle.
+ T: Ein-Mana-Kreatur, opfert fuer 2 Mana ein Land und sucht ein Land getappt ins Spiel. Wiederholbarer Landfall und Tutor, Landzahl bleibt gleich. | Land-Tutor durch Opfer | 1 plus je 2 | Landfall-Wiederholung | solider Boden | Land opfern, Land suchen
+chulane | Harrow | H=75 RATED
+ O: As an additional cost to cast this spell, sacrifice a land.
+Search your library for up to two basic land cards, put them onto the battlefield, then shuffle.
+ T: Instant opfert ein Land und holt zwei Basics ungetappt. Netto plus ein Land und zwei Landfall-Trigger. | zwei Basics ungetappt | drei Mana plus Landopfer | Landfall und Ramp für Chulane | auch ohne Commander stark | zwei Basics ungetappt
+chulane | Aerial Surveyor | H=50 RATED
+ O: Flying
+Whenever this Vehicle attacks, if defending player controls more lands than you, search your library for a basic Plains card, put it onto the battlefield tapped, then shuffle.
+Crew 2
+ T: Vehicle holt beim Angriff ein Plains getappt, wenn ein Gegner mehr Länder hat. Crew-Kosten und Bedingung begrenzen. | bedingter Plains-Fetch | drei Mana plus Crew zwei | Land-Ramp ohne Cast-Trigger | braucht Crew und Rückstand | bedingter Plains-Fetch
+chulane | Flagstones of Trokair | H=70 RATED
+ O: {T}: Add {W}.
+When Flagstones of Trokair is put into a graveyard from the battlefield, you may search your library for a Plains card, put it onto the battlefield tapped, then shuffle.
+ T: Ungetapptes Weiß-Land, beim Tod Fetch eines Plains getappt. Legendär, aber starker Sac-Wert. | Weiß plus Death-Fetch | ungetappt | Sac- und Landfall-Synergie | als Land stark | Weiß plus Death-Fetch
+chulane | Promising Vein | H=60 RATED
+ O: {T}: Add {C}.
+{1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Farbloses Land, für eins opfern und Basic getappt fetchen. Fixing und Landfall auf Abruf. | Sac-Fetch eines Basics | farblos, Fetch kostet eins | Landfall und Fixing | als Land nutzbar | Sac-Fetch eines Basics
+chulane | Hobbit Hole | H=40 RATED
+ O: {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Halflingcycling {4} ({4}, Discard this card: Search your library for a Halfling card, reveal it, put it into your hand, then shuffle.)
+ T: Land ohne Mana-Fähigkeit, opfert sich für Basic getappt oder Halfling-Cycling. Land-Slot ohne Mana ist teuer. | Sac-Fetch ohne Mana | kein Mana bis Sac | Fetch-Landfall | allein schwaches Land | Sac-Fetch ohne Mana
+chulane | Primeval Herald | H=65 RATED
+ O: Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)
+Whenever this creature enters or attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Fetch eines Basics getappt bei ETB und jedem Angriff. Wiederholbarer Ramp auf 3/1 Trample. | wiederholbarer Basic-Fetch | vier Mana 3/1 | Ramp und Landfall | allein brauchbar | wiederholbarer Basic-Fetch
+chulane | Hiveheart Shaman | H=65 RATED
+ O: Whenever this creature attacks, you may search your library for a basic land card that doesn't share a land type with a land you control, put that card onto the battlefield, then shuffle.
+{5}{G}: Create a 1/1 green Insect creature token. Put X +1/+1 counters on it, where X is the number of basic land types among lands you control. Activate only as a sorcery.
+ T: Angriff fetcht Basic neuen Typs ungetappt, Token skaliert mit Basic-Typen. Ramp und Landfall wiederholt. | Fetch neuen Basic-Typs ungetappt | vier Mana 3/5 | Ramp und Landfall | allein solider Körper | Fetch neuen Basic-Typs ungetappt
+chulane | Perilous Forays | H=60 RATED
+ O: {1}, Sacrifice a creature: Search your library for a land card with a basic land type, put it onto the battlefield tapped, then shuffle.
+ T: Wiederholbar Kreatur plus 1 Mana in Land tauschen, füttert Landfall und Chulane-Länder. | ramp | {3}{G}{G} | Fit: 15 | ohne Chulane s. Grund | Kreatur wird Land
+chulane | Traverse the Outlands | H=65 RATED
+ O: Search your library for up to X basic land cards, where X is the greatest power among creatures you control. Put those cards onto the battlefield tapped, then shuffle.
+ T: Holt so viele Basics getappt wie grösste eigene Stärke, starker Landfall-Schub. | ramp | {4}{G} | Fit: 15 | ohne Chulane s. Grund | X gleich grösste Stärke
+chulane | Shire Terrace | H=55 RATED
+ O: {T}: Add {C}.
+{1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Farbloses Land, opfert sich für Basic getappt. | land/fixing | Land | Fit: 5 | ohne Chulane s. Grund | Fetch-Basic getappt
+chulane | Nissa's Expedition | H=65 RATED
+ O: Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Convoke holt zwei Basics getappt, Kreaturen helfen zahlen. | ramp | {4}{G} | Fit: 10 | ohne Chulane s. Grund | Zwei Basics getappt
+chulane | Grow from the Ashes | H=65 RATED
+ O: Kicker {2} (You may pay an additional {2} as you cast this spell.)
+Search your library for a basic land card, put it onto the battlefield, then shuffle. If this spell was kicked, instead search your library for two basic land cards, put them onto the battlefield, then shuffle.
+ T: Basic ungetappt, mit Kicker zwei Basics für 5 Mana. | ramp | {2}{G} | Fit: 10 | ohne Chulane s. Grund | Kicker zwei Basics
+chulane | Riveteers Overlook | H=50 RATED
+ O: When this land enters, sacrifice it. When you do, search your library for a basic Swamp, Mountain, or Forest card, put it onto the battlefield tapped, then shuffle and you gain 1 life.
+ T: Land opfert sich für Basic Forest/Swamp/Mountain getappt plus ein Leben. Fixing/Landfall, aber kein zusätzliches Land netto. | Fetch-Land | Land, Ergebnis getappt | Landfall-Auslöser | immer Ersatzland | Basic getappt ins Spiel suchen.
+chulane | Harvest Season | H=65 RATED
+ O: Search your library for up to X basic land cards, where X is the number of tapped creatures you control, put those cards onto the battlefield tapped, then shuffle.
+ T: Sucht bis X Basic-Länder getappt ins Spiel, X ist getappte eigene Kreaturen. Mit Angriff/Dorks massiver Ramp und Landfall. | skalierender Land-Ramp | {2}{G} fair | direkter Landfall-Fit | boardabhängig | X Basics nach getappten Kreaturen.
+chulane | Bant Panorama | H=55 RATED
+ O: {T}: Add {C}.
+{1}, {T}, Sacrifice this land: Search your library for a basic Forest, Plains, or Island card, put it onto the battlefield tapped, then shuffle.
+ T: Farblos-Land fetcht für {1} Basic Forest/Plains/Island getappt. Fixing und zwei Landfall-Eintritte, Tempoverlust. | Fetch-Fixing | Land plus {1} | Landfall doppelt | immer Mana | Basic getappt fetchen.
+chulane | Encroaching Dragonstorm | H=65 RATED
+ O: When this enchantment enters, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+When a Dragon you control enters, return this enchantment to its owner's hand.
+ T: ETB sucht zwei Basics getappt ins Spiel, Dragon-ETB bounct Verzauberung zur Wiederholung. Starker Ramp/Landfall. | Zwei-Land-Ramp | {3}{G} fair | direkter Landfall-Fit | selbsttragend | Zwei Basics getappt suchen.
+chulane | Casal, Lurkwood Pathfinder // Casal, Pathbreaker Owlbear | H=65 RATED
+ O: Vigilance
+When Casal enters, search your library for a Forest card, put it onto the battlefield tapped, then shuffle.
+Whenever Casal attacks, you may pay {1}{G}. If you do, transform her. 
+ Vigilance, trample
+When this creature transforms into Casal, Pathbreaker Owlbear, other legendary creatures you control get +2/+2 and gain trample until end of turn.
+At the beginning of your upkeep, transform C
+ T: ETB fetcht Forest getappt, Angriff kann transformieren zu 6/6 mit Legendären-Pump. Ramp plus Körper. | Forest-Ramp plus Transform | {3}{G} fair | Landfall/Cast-Fit | selbsttragend | Forest getappt suchen.
+chulane | Beneath the Sands | H=60 RATED
+ O: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Cycling {2} ({2}, Discard this card: Draw a card.)
+ T: Basic getappt ins Spiel oder Cycling für zwei Karten ziehen. Solider Ramp mit Notausgang. | Land-Ramp oder Cycling | drei Mana | Landfall-Trigger | immer nutzbar | Basic getappt ins Spiel
+chulane | Dauntless Scrapbot | H=65 RATED
+ O: When this creature enters, exile each opponent's graveyard. Create a Lander token. (It's an artifact with "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
+ T: Exiliert alle gegnerischen Friedhöfe und erzeugt Lander-Token für späteren Basic-Ramp. Ramp ist verzögert und kostet zwei. | Friedhof-Exil plus Lander | drei Mana | Land-Ramp verzögert | 3/1-Körper | Gegnerfriedhöfe exilieren, Lander
+chulane | Sutina, Speaker of the Tajuru | H=70 RATED
+ O: When Sutina enters, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Whenever Sutina attacks, you may return a land you control to its owner's hand. When you do, put a +1/+1 counter on target creature.
+ T: Drei-Mana-Kreatur sucht Basic getappt und kann beim Angriff Land zurücknehmen für Counter. | Land-Ramp plus Counter beim Angriff. | Fair für 2/2 plus Land. | Land zurück auf Hand ermöglicht erneuten Chulane-Landdrop/Landfall. | Auch ohne Commander solider Ramp. | Sucht Basic ins Spiel getappt.
+chulane | Ondu Giant | H=65 RATED
+ O: When this creature enters, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Vier-Mana-2/4 sucht Basic getappt ins Spiel; solider Kreaturen-Ramp. | Land-Ramp plus Körper. | Teuer für Ramp, aber Körper bleibt. | Cast-Draw plus Landdrop plus ETB-Land. | Eigenständig verlässlich. | Basic getappt ins Spiel.
+chulane | Rampant Growth | H=70 RATED
+ O: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+ T: Zwei Mana Basic getappt ins Spiel; verlässlicher Ramp und Landfall. | Land-Ramp. | Günstig, Sorcery, getappt. | Landfall und Entwicklung zu Chulane. | Eigenständig verlässlich. | Basic getappt ins Spiel.
+chulane | Embermouth Sentinel | H=50 RATED
+ O: When this creature enters, you may search your library for a basic land card, reveal it, then shuffle and put that card on top. If you control a Dragon, put that card onto the battlefield tapped instead.
+ T: Zwei-Mana-2/1 legt Basic oben auf Bibliothek, mit Drache getappt ins Spiel; meist nur Land-Filter. | Land oben oder bedingt ins Spiel. | Günstig. | Land für nächsten Draw/Landdrop, Cast triggert. | Ohne Drache kein Ramp. | Basic oben auf Bibliothek.
+chulane | Dawntreader Elk | H=65 RATED
+ O: {G}, Sacrifice this creature: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Zwei-Mana-2/2, Sacrifice für ein Grün sucht Basic getappt; Kreaturen-Ramp. | Land-Ramp plus Körper bis Sacrifice. | Gesamt drei Mana für Land. | Cast-Draw, Landfall beim Sacrifice. | Eigenständig verlässlich. | Sacrifice sucht Basic.
+chulane | Spider-Man, Brooklyn Visionary | H=60 RATED
+ O: Web-slinging {2}{G} (You may cast this spell for {2}{G} if you also return a tapped creature you control to its owner's hand.)
+When Spider-Man enters, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Basic getappt aufs Board plus Web-slinging-Bounce für Replay; fünf Mana normal teuer. | Basic-Ramp | 5 bzw. 3 plus Bounce | Landfall und Replay | 3/3 Körper | Basic kommt getappt.
+chulane | Dance of the Tumbleweeds | H=70 RATED
+ O: Spree (Choose one or more additional costs.)
++ {1} — Search your library for a basic land card or a Desert card, put it onto the battlefield, then shuffle.
++ {3} — Create an X/X green Elemental creature token, where X is the number of lands you control.
+ T: Spree sucht Basic/Desert aufs Board und/oder X/X-Token je Land; flexibler Landplan. | Ramp und/oder Token | 2 plus Modi | Landzahl zählt | Sorcery | Sucht Basic/Desert.
+chulane | Flooded Strand | H=90 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.
+ T: Fetch für Plains/Island aufs Board, Fixing und zweiter Landfall-Trigger durch Sacrifice-Sequenz. | Fetch-Fixing | 1 Leben plus Sac | Landfall zweimal möglich | Ziele nötig | Sucht Plains/Island.
+chulane | Nissa, Vastwood Seer // Nissa, Sage Animist | H=75 RATED
+ O: When Nissa enters, you may search your library for a basic Forest card, reveal it, put it into your hand, then shuffle.
+Whenever a land you control enters, if you control seven or more lands, exile Nissa, then return her to the battlefield transformed under her owner's control. 
+ +1: Reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put it into your 
+ T: Forest auf Hand, transformiert ab sieben Ländern zu Walker mit Land/Draw und Land-Animation. | Forest plus Walker | 3 Mana | Landfall/Transform | 7 Länder für Flip | Sucht Basic Forest.
+chulane | Misty Rainforest | H=85 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Island card, put it onto the battlefield, then shuffle.
+ T: Fetchland sucht Forest oder Island ungetappt, gibt Fixing und zwei Landfall-Trigger fuer ein Leben. Top-Landslot, nur Leben und Bibliotheksziele als Kosten. | Fetch Forest/Island ungetappt | 1 Leben, opfert sich | zwei Landfall-Trigger | immer Fixing | Sucht Forest oder Island ins Spiel.
+chulane | Kodama of the West Tree | H=70 RATED
+ O: Reach
+Modified creatures you control have trample. (Equipment, Auras you control, and counters are modifications.)
+Whenever a modified creature you control deals combat damage to a player, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Modifizierte Kreaturen haben Trample und rampen bei Kampfschaden ein Basic getappt. Drei Mana, braucht Marken oder Equipment und Treffer. | Trample plus Kampf-Ramp | 3 Mana effizient | Ramp plus Landfall | Modifikation noetig | Kampfschaden ramp Basic.
+chulane | Tempt with Discovery | H=70 RATED
+ O: Tempting offer — Search your library for a land card and put it onto the battlefield. Each opponent may search their library for a land card and put it onto the battlefield. For each opponent who searches a library this way, search your library for a land card and put it onto the battlefield. Then each player who searched a library this way shuffles.
+ T: Vier Mana suchen ein beliebiges Land ins Spiel, jeder mitmachende Gegner gibt ein weiteres. Gegner bekommen dafuer ebenfalls Laender. | beliebiges Land, Tempting | 4 Mana Sorcery | Landfall, auch mehrfach | Gegner rampen mit | Sucht beliebiges Land ins Spiel.
+chulane | Demolition Field | H=65 RATED
+ O: {T}: Add {C}.
+{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. That land's controller may search their library for a basic land card, put it onto the battlefield, then shuffle. You may search your library for a basic land card, put it onto the battlefield, then shuffle.
+ T: Ungetapptes farbloses Land, das später ein gegnerisches Nonbasic zerstört und selbst ein Basic sucht. Der Gegner wird teilweise entschädigt. | Nonbasic-Removal plus eigenes Basic. | Ungetappt, Aktivierung kostet Land. | Generisch, eigenes Basic hilft Landfall einmal. | Früh Mana, später Antwort. | Zerstört gegnerisches Nonbasic-Land.
+chulane | Quirion Trailblazer | H=60 RATED
+ O: When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+ T: Basic getappt ins Spiel plus Körper ist Ramp mit Landfall. Vier Mana dafür ist langsam. | Basic getappt ins Spiel plus Körper. | Vier Mana teuer. | Landfall und Kreaturencast. | Auch ohne Commander Ramp. | Basic getappt ins Spiel.
+chulane | Charitable Levy | H=65 RATED
+ O: Noncreature spells cost {1} more to cast.
+Whenever a player casts a noncreature spell, put a collection counter on this enchantment. Then if there are three or more collection counters on it, sacrifice it. If you do, draw a card, then you may search your library for a Plains card, put it onto the battlefield tapped, then shuffle.
+ T: Nichtkreaturensprüche kosten alle ein Mana mehr, nach drei solchen Sprüchen gibt es Draw und eine Plains getappt. Kreaturenlastiges Deck leidet weniger. | Steuer, dann Draw und Plains. | Zwei Mana Verzauberung. | Kreaturenplan umgeht die Steuer weitgehend. | Auszahlung braucht drei Sprüche. | Nichtkreaturensprüche kosten eins mehr.
+chulane | Growth Spasm | H=65 RATED
+ O: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Create a 0/1 colorless Eldrazi Spawn creature token. It has "Sacrifice this token: Add {C}."
+ T: Basic-Land getappt plus opferbarer Spawn ist ehrliches Ramp mit Landfall. | Land plus Spawn | 3 Mana Sorcery | Landfall-Trigger | generisch solide | Basic getappt ins Spiel
+chulane | Yavimaya Dryad | H=60 RATED
+ O: Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
+When this creature enters, you may search your library for a Forest card, put it onto the battlefield tapped under target player's control, then shuffle.
+ T: Forest getappt ins Spiel plus Forestwalk-Körper rampt und triggert Landfall. | Ramp-Körper | 3 Mana, GG | Landfall plus Cast | auch ohne Commander gut | sucht Forest ins Spiel
+chulane | Verdant Confluence | H=65 RATED
+ O: Choose three. You may choose the same mode more than once.
+• Put two +1/+1 counters on target creature.
+• Return target permanent card from your graveyard to your hand.
+• Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Drei Modi aus Marken, Friedhof-Rückholung und Land-Ramp sind flexibel für sechs Mana. | flexible drei Modi | 6 Mana Sorcery | Landfall plus Rückholung | generisch stark | Basic getappt ins Spiel
+chulane | The Earth King | H=80 RATED
+ O: When The Earth King enters, create a 4/4 green Bear creature token.
+Whenever one or more creatures you control with power 4 or greater attack, search your library for up to that many basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: 4/4-Bär-Token plus Basic-Länder getappt für angreifende Power-4-Kreaturen ist starkes Ramp. | Angriffs-Ramp plus Token | 4 Mana, 2/2 plus 4/4 | Landfall-Masse | eigenständig stark | Basics je Power-4-Angreifer
+chulane | Vibrant Cityscape | H=40 RATED
+ O: {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Land ohne Mana-Fähigkeit, das sich für ein getapptes Basic opfert, ist schwaches Fixing mit Doppel-Landfall. | Fetch ohne Mana | kein Mana selbst | zwei Landfall-Trigger | schwaches Land | opfert sich für Basic
+chulane | Windswept Heath | H=90 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.
+ T: Fetchland für Forest oder Plains ungetappt ist bestes Fixing mit Doppel-Landfall. | Premium-Fetch | 1 Leben, ungetapptes Ziel | zwei Landfall-Trigger | starkes Land | sucht Forest/Plains ins Spiel
+chulane | Ulvenwald Hydra | H=75 RATED
+ O: Reach
+Ulvenwald Hydra's power and toughness are each equal to the number of lands you control.
+When this creature enters, you may search your library for a land card, put it onto the battlefield tapped, then shuffle.
+ T: ETB sucht beliebiges Land getappt und Körper wächst mit Landanzahl. | Land-Ramp plus grosser Körper | 6 Mana | Landfall plus Land-Skalierung | eigenständig stark | Land getappt ins Spiel
+chulane | Scampering Surveyor | H=65 RATED
+ O: When this creature enters, search your library for a basic land card or Cave card, put it onto the battlefield tapped, then shuffle.
+ T: Artefakt-Kreatur mit Basic- oder Cave-Ramp getappt ist planpassender Körper. | Ramp-Körper | 4 Mana, 3/2 | Landfall plus Cast | generisch gut | Basic/Cave getappt ins Spiel
+chulane | Maestros Theater | H=45 RATED
+ O: When this land enters, sacrifice it. When you do, search your library for a basic Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle and you gain 1 life.
+ T: Sacrificed sich für eine getappte Basic-Island und ein Leben; doppelte Landfall-Trigger sind der Reiz. Als Land langsam und nur Blau. | Fetch Island getappt | Landdrop, getappt | zwei Landfall-Trigger | schwaches Land | Sucht Basic, hier Island
+chulane | Reshape the Earth | H=70 RATED
+ O: Search your library for up to ten land cards, put them onto the battlefield tapped, then shuffle.
+ T: Zehn Länder getappt ins Spiel ist enormer Ramp und Landfall-Schub. Neun Mana und WWW-GGG-Anteil machen es spätes Finish-Setup. | Zehn Länder | 9 Mana | Landfall-Massen-Trigger | spät stark | Bis zehn Länder
+chulane | Hexhaven Invigorator | H=65 RATED
+ O: Vigilance
+Whenever this creature is dealt damage, you may search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.
+ T: 6/6 Vigilance sucht bei Schaden so viele Länder getappt ins Spiel. GGGG und Schadensauslöser sind Bedingungen. | Länder bei Schaden | GGGG 6/6 | Landfall-Schub | großer Körper | Länder gleich Schaden
+chulane | Glimpse the Core | H=55 RATED
+ O: Choose one —
+• Search your library for a basic Forest card, put that card onto the battlefield tapped, then shuffle.
+• Return target Cave card from your graveyard to the battlefield tapped.
+ T: Zwei Mana für einen getappten Basic Forest oder ein Cave aus dem Friedhof. Solides Ramp mit Landfall-Auslöser. | Basic Forest getappt ins Spiel. | Zwei Mana, Land kommt getappt. | Land ins Spiel speist Landfall. | Normales Ramp ohne Commander. | Sucht nur Basic Forest.
+chulane | Sand Scout | H=55 RATED
+ O: When this creature enters, if an opponent controls more lands than you, search your library for a Desert card, put it onto the battlefield tapped, then shuffle.
+Whenever one or more land cards are put into your graveyard from anywhere, create a 1/1 red, green, and white Sand Warrior creature token. This ability triggers only once each turn.
+ T: 2/2 für zwei Mana, holt bei Landrückstand eine Desert getappt ins Spiel und erzeugt Token bei Land im Friedhof. Bedingtes Ramp. | Desert-Tutor plus Token bei Landverlust. | Günstige zwei Mana. | Kreatur plus Landplan. | Ohne Rückstand/Desert nur 2/2. | Tutor nur bei Landrückstand.
+chulane | Far Wanderings | H=60 RATED
+ O: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+Threshold — If there are seven or more cards in your graveyard, instead search your library for up to three basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Drei Mana für ein Basic getappt, mit Threshold drei Basics. Spät starker Landfall-Schub. | Ein bis drei Basics ins Spiel. | Drei Mana Sorcery. | Mehrere Länder speisen Landfall. | Ramp bleibt ohne Commander. | Threshold holt bis drei Basics.
+chulane | Circuitous Route | H=65 RATED
+ O: Search your library for up to two basic land cards and/or Gate cards, put them onto the battlefield tapped, then shuffle.
+ T: Vier Mana holen zwei Basics oder Gates getappt ins Spiel. Doppelter Landfall-Auslöser plus Ramp. | Zwei Länder ins Spiel. | Vier Mana Sorcery, getappt. | Zwei Landfall-Trigger auf einmal. | Ramp bleibt. | Bis zwei Basics/Gates.
+chulane | Nissa, Worldwaker | H=70 RATED
+ O: +1: Target land you control becomes a 4/4 Elemental creature with trample. It's still a land.
++1: Untap up to four target Forests.
+−7: Search your library for any number of basic land cards, put them onto the battlefield, then shuffle. Those lands become 4/4 Elemental creatures with trample. They're still lands.
+ T: Planeswalker für fünf Mana animiert Länder zu 4/4-Tramplern, enttappt vier Forests, Ultimatum holt alle Basics als Kreaturen. Landplan-Motor. | Land-Animation, Forest-Enttappen, Massen-Ramp. | Fünf Mana, drei Loyalität. | Direkter Landplan-Hebel. | Effekte bleiben ohne Commander. | Plus enttappt bis vier Forests.
+chulane | Wood Elves | H=70 RATED
+ O: When this creature enters, search your library for a Forest card, put that card onto the battlefield, then shuffle.
+ T: Holt einen Forest ungetappt ins Spiel und ist als Kreatur-Cast plus Bounce-Ziel wiederholbar. Kern-Ramp für Chulane. | Forest ungetappt | 3 Mana | Cast-Draw plus Land plus Replay | generisch gut | Forest direkt ins Spiel
+chulane | Polluted Delta | H=80 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.
+ T: Fetchland holt Island-Typ-Länder ungetappt, löst Landfall aus und mischt. Ein Leben ist der einzige Preis. | Fetch Island-Typ | Land, 1 Leben | Landfall plus Fixing | Top-Land | holt Island/Swamp ins Spiel
+chulane | Blighted Woodland | H=60 RATED
+ O: {T}: Add {C}.
+{3}{G}, {T}, Sacrifice this land: Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: Farbloses Land, opfert für vier plus Tap in zwei Basics getappt. Ramp plus doppelter Landfall, aber langsam. | Land in 2 Basics | 4G+Opfer | doppelter Landfall | Ramp-Land | Zwei Basics getappt
+chulane | Sporocyst | H=75 RATED
+ O: Ravenous (This creature enters with X +1/+1 counters on it. If X is 5 or more, draw a card when it enters.)
+Defender
+Spore Chimney — When this creature enters, search your library for up to X basic land cards, put them onto the battlefield tapped, then shuffle.
+ T: XXG Defender, sucht X Basics getappt ins Spiel. Doppelzahlung, aber massiver Ramp/Landfall. | X Basics Ramp | XXG | Landfall xX+Cast | skaliert | X Basics getappt
+chulane | Divert Disaster | H=60 RATED
+ O: Counter target spell unless its controller pays {2}. If they do, you create a Lander token. (It's an artifact with "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
+ T: Zwei Mana Counter außer {2}, zahlt Gegner gibt es Lander-Token. Entweder Counter oder Ramp-Pfad. | Counter/Lander | 2 Mana | Nichtkreatur, Land-Pfad | fair | Counter außer {2}
+chulane | Cabaretti Courtyard | H=55 RATED
+ O: When this land enters, sacrifice it. When you do, search your library for a basic Mountain, Forest, or Plains card, put it onto the battlefield tapped, then shuffle and you gain 1 life.
+ T: Opfert sich und sucht ein Basis-Mountain, -Forest oder -Plains getappt plus ein Leben. Zwei Landfall-Trigger, aber kein Blau und getappt. | Fetch Basisland getappt | Land, kein Mana | zwei Landfall-Trigger | eingeschränkte Suche | Nur drei Basistypen
+chulane | Reap and Sow | H=65 RATED
+ O: Choose one —
+• Destroy target land.
+• Search your library for a land card, put that card onto the battlefield, then shuffle.
+Entwine {1}{G} (Choose both if you pay the entwine cost.)
+ T: Wahl: Land zerstören oder beliebiges Land aus Bibliothek aufs Feld, Entwine beides für sechs. Ramp jedes Lands plus Landfall-Trigger. | Land suchen oder zerstören | 4, Entwine 6 | Landfall-Ramp | Hexerei | Beliebiges Land aufs Feld
+chulane | Glacier Godmaw | H=70 RATED
+ O: Trample
+When this creature enters, create a Lander token. (It's an artifact with "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
+Landfall — Whenever a land you control enters, creatures you control get +1/+1 and gain vigilance and haste until end of turn.
+ T: 7-Mana-6/6 mit Trampeln, Lander-Token und Landfall-Team-Buff samt Wachsamkeit/Haste. Teuer, aber Landfall wird durch Zusatzländer mehrfach ausgelöst. | Körper, Ramp-Token, Team-Landfall. | 7 Mana sind sehr viel. | Zusatzländer lösen Team-Buff wiederholt aus. | Auch allein Körper plus Buff. | Landfall bufft das ganze Team. | ETB erzeugt Lander-Token.
+chulane | Vastwood Surge | H=70 RATED
+ O: Kicker {4} (You may pay an additional {4} as you cast this spell.)
+Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle. If this spell was kicked, put two +1/+1 counters on each creature you control.
+ T: Vier Mana holen zwei Basics getappt; mit Kicker acht Mana zusätzlich zwei Marken aufs ganze Team. Solider Ramp mit spätem Modus. | Zwei Länder, optional Team-Marken. | 4 Mana, Kicker weitere 4. | Länder lösen Landfall aus, Ramp für Kreaturen. | Auch ohne Commander starker Ramp. | Zwei Basics getappt ins Spiel. | Kicker: zwei Marken pro Kreatur.
+chulane | Wild Wanderer | H=65 RATED
+ O: When this creature enters, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Vier Mana 3/2, die ein Basic getappt ins Spiel holt. Ramp plus Körper plus Landfall-Auslöser in einer Karte. | Körper plus Basic-Ramp. | 4 Mana. | Kreaturen-Cast und Landfall-Trigger. | Auch allein Ramp-Körper. | Basic getappt ins Spiel.
+chulane | Verdant Catacombs | H=80 RATED
+ O: {T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Forest card, put it onto the battlefield, then shuffle.
+ T: Fetchland für Sumpf oder Wald, ungetappt, für ein Leben. Findet Grün-Fixing und löst Landfall aus; gegenüber Ländern top. | Ungetapptes Fetch-Fixing. | Ein Leben, Land kommt ungetappt. | Gefetchtes Land löst Landfall aus. | Als Land immer stark. | Fetcht Sumpf/Wald ungetappt.
+chulane | Nature's Lore | H=85 RATED
+ O: Search your library for a Forest card, put that card onto the battlefield, then shuffle.
+ T: Zwei Mana holen einen Wald ungetappt ins Spiel, auch ein Wald-Dual. Top-Ramp mit Landfall-Auslöser. | Wald ungetappt ins Spiel. | 2 Mana Sorcery. | Landfall plus Ramp für Kreaturen. | Auch allein exzellenter Ramp. | Wald ungetappt ins Spiel.
+chulane | Galactic Wayfarer | H=65 RATED
+ O: When this creature enters, create a Lander token. (It's an artifact with "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
+ T: Drei Mana 3/3 mit Lander-Token für späteren Basic-Ramp. Solider Körper plus verzögerter Landvorteil. | Körper plus Lander-Token. | 3 Mana für 3/3. | Kreaturen-Cast plus Land. | Auch allein Ramp-Körper. | ETB erzeugt Lander-Token.
+chulane | Evolving Wilds | H=60 RATED
+ O: {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+ T: Fetchland für ein Basic getappt: Fixing in jede Farbe und Landfall-Auslöser, aber Tempoverlust. Gegenüber Ländern mittelmäßig. | Basic-Fetch mit Fixing. | Basic kommt getappt. | Gefetchtes Land löst Landfall aus. | Als Land nutzbar. | Basic getappt ins Spiel.
+chulane | Jaheira's Respite | H=65 RATED
+ O: Search your library for up to X basic land cards, where X is the number of creatures attacking you, put those cards onto the battlefield tapped, then shuffle.
+Prevent all combat damage that would be dealt this turn.
+ T: Fünf Mana Instant: Basics gleich Zahl der Angreifer getappt ins Spiel und Kampfschaden verhindert. Gegen große Angriffe Ramp plus Fog. | Fog plus Basics pro Angreifer. | 5 Mana Instant. | Länder lösen Landfall aus. | Fog wirkt auch allein. | Basics gleich Angreiferzahl. | Verhindert Kampfschaden.

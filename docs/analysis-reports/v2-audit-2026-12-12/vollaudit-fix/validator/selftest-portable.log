@@ -1,0 +1,30 @@
+{
+  "session_plan_57": {
+    "total": 57,
+    "preflight": 24,
+    "pilot": 33,
+    "pilot_tam": 15,
+    "pilot_chulane": 18,
+    "per_family": {
+      "Anthropic": 19,
+      "OpenAI": 19,
+      "Google": 19
+    },
+    "content_sha256": "0f29ea58e3cadba80dbd1f2207b27630e07eefb831e51d8dfb3473b9d0bf4f9d",
+    "error_source": "Pilot-Tabelle 6/7 statt Artenlisten 5/6 je Rater"
+  },
+  "synthetic_rating_ok": true,
+  "foreign_card_claim_rejected": true,
+  "wrong_model_rejected": true,
+  "enum_aliases_rejected": true,
+  "zero_rows_rejected": true,
+  "ghol_strict": true,
+  "tasks_validator": true,
+  "registry_recount": true,
+  "family_alias": true,
+  "retest_24h": true,
+  "draw_guard_refuses_booleans": true,
+  "validator_dir": "workspace/projects/",
+  "status": "NOT_DRAWN"
+}
+SELF-TEST OK (synthetisch, NOT_DRAWN, kein Seed gelesen)
