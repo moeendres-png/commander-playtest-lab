@@ -1110,7 +1110,8 @@ console.log(JSON.stringify(out));
     assert (counted["figure"]["n"], counted["figure"]["N"]) == (20, 43)
     assert counted["text"].startswith("46,5 %") and "gezählt" in counted["text"]
     assert "n/N 20 / 43 Decks" in counted["text"] and "Kohorte: Universe alle" in counted["text"]
-    assert "as of universe:abc" in counted["text"]
+    assert "snapshot universe:abc, date unknown" in counted["text"]
+    assert "as of universe:abc" not in counted["text"]
     for case in ("unmatched", "small", "empty"):
         shown = result[case]
         assert shown["kind"] == "unknown" and shown["errors"] == [], case

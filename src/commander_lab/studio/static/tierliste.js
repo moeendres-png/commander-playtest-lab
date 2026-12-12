@@ -47,7 +47,7 @@ const CODE_NAMES = {
   SIMULATED_RESULT: "Simulation", OBSERVED_GAME: tierCopy("Observed games", "beobachtete Spiele"),
   COMPLETE: tierCopy("Complete", "vollständig"), PARTIAL: tierCopy("Partial", "teilweise"), SPARSE: tierCopy("Sparse evidence", "dünn belegt"), UNOBSERVED_IN_CORPUS: tierCopy("Not observed in the corpus", "im Korpus nicht beobachtet"),
   BELOW_MIN_DENOMINATOR: tierCopy("Denominator below the minimum", "Nenner unter dem Mindestwert"), NEGATIVE_NEUTRAL: tierCopy("Negative value treated as neutral", "negativer Wert, neutral gewertet"), NOT_LISTED: tierCopy("Not listed by the source", "von der Quelle nicht gelistet"),
-  GROUP_TOO_SMALL: tierCopy("Comparison group too small", "Vergleichsgruppe zu klein"), ZERO_COUNT: tierCopy("Counted: 0", "gezählt: 0"), VALUE_UNKNOWN: tierCopy("Source provides no value", "Quelle nennt keinen Wert"), MISSING_AS_LOWEST: tierCopy("Counted at the lowest rank", "als niedrigster Rang gezählt"),
+  GROUP_TOO_SMALL: tierCopy("Comparison group too small", "Vergleichsgruppe zu klein"), ZERO_COUNT: tierCopy("Counted: 0", "gezählt: 0"), VALUE_UNKNOWN: tierCopy("Source provides no value", "Quelle nennt keinen Wert"), MISSING_AS_LOWEST: tierCopy("Not listed: unknown", "nicht gelistet: unbekannt"),
   NOT_RANKED_BASIC_LAND: tierCopy("Basic land, not ranked", "Standardland, nicht bewertet"), NOT_RANKED_COMMANDER: tierCopy("Commander, not ranked", "Commander, nicht bewertet"), NOT_RANKED_OTHER_COMMANDER: tierCopy("Other commander card, not ranked", "andere Commander-Karte, nicht bewertet"),
   ENOUGH_DATA: tierCopy("Sufficient data", "genug Daten"), NOT_COLLECTED: tierCopy("Not collected", "nicht erhoben"), NO_VALUE: tierCopy("No value", "kein Wert"), PRESENT: tierCopy("Present", "vorhanden"), NOT_RANKED: tierCopy("Not rated", "nicht bewertet"),
 };
@@ -121,6 +121,8 @@ const FILTER_LABEL = tierCopy("Filter card", "Filterkarte");
 const SPREAD_NOTE = tierCopy("Count of decks in the selected universe that contain this card. This is neither card strength nor a tier. Favorites, exclusions, and notes do not change the count.", "Gezählt: in wie vielen Decks des gewählten Universums die Karte steht. Das ist keine Kartenstärke und kein Tier. Favoriten, Ausschlüsse und Notizen ändern keine Zählung.");
 const REASON_NAMES = { FILTER_CARD: tierCopy("Universe filter card", "Filterkarte des Universums"), SHARE_CUT: tierCopy("Counted", "gezählt"), BELOW_LOWEST_CUT: tierCopy("Counted", "gezählt"), UNIVERSE_TOO_SMALL: tierCopy("Universe below the minimum size", "Universum kleiner als das Minimum"), DENOMINATOR_MISSING: tierCopy("Denominator missing", "Nenner fehlt"), NAME_NOT_FOUND_IN_UNIVERSE: tierCopy("Name not found in the universe (unknown, not zero)", "Name kommt im Universum nicht vor (unbekannt, nicht null)"), UNIVERSE_EMPTY: tierCopy("Universe is empty (0 decks)", "Universum ist leer (0 Decks)"), NO_SOURCE_DECKS_FOR_COMMANDER: tierCopy("No source decks imported for this commander", "Für diesen Commander sind keine Quelldecks importiert"), FILTERS_EXCLUDE_ALL_DECKS: tierCopy("No decks match the universe filters", "Die Filter des Universums lassen kein Deck übrig") };
 const UNIVERSE_KEY = "studio.universe.profile";
+const SORT_KEY = "studio.tier.sort";
+const PRESET_KEY = "studio.tier.preset";
 const METHOD_KEY = "studio.tier.method-open";
 const UNDERSTANDING_MODE_KEY = "studio.tier.understandingMode";
 const COMPACT_BELOW = 1500; // px: narrower windows start with the compact column set
@@ -606,7 +608,7 @@ function spreadFigure(item, universe) {
     bezug: tierCopy("Decks (with the card / in the universe)", "Decks (mit der Karte / im Universum)"),
     klasse: "GEZÄHLT",
     kohorte: tierCopy(`Universe ${universe.profile}`, `Universum ${universe.profile}`),
-    quelle: tierCopy(`Universe ${universe.profile}, as of ${universe.snapshot_id}`, `Universum ${universe.profile}, Stand ${universe.snapshot_id}`),
+    quelle: tierCopy(`Universe ${universe.profile}, snapshot ${universe.snapshot_id}, date unknown`, `Universum ${universe.profile}, Snapshot ${universe.snapshot_id}, Zeit unbekannt`),
     hinweise: [REASON_NAMES[item.reason] || item.reason, ...(universe.subset_note ? [subsetText(universe.subset_note)] : [])],
   };
 }
@@ -774,11 +776,17 @@ function sortCaption() {
   return `${option ? option.textContent : state.sortKey}, ${state.sortDir > 0 ? tierCopy("ascending", "aufsteigend") : tierCopy("descending", "absteigend")}`;
 }
 // The counted deck-list usage of one card: n of N decks in the selected universe,
-// or null when the payload carries no count (unknown, never zero).
+// or null when the payload carries no count (unknown, never zero). Only a PRESENT
+// or ZERO_COUNT row is a counted observation; MISSING_AS_LOWEST, FILTER_CARD,
+// NOT_RANKED and friends carry no count even when raw numbers ride along, and a
+// numerator outside 0..denominator is not a count either.
 function usageCounts(item) {
   if (!item || !Array.isArray(item.components)) return null;
-  const c = item.components.find((x) => x.component === "deck_universe" && x.denominator);
-  return c && c.numerator !== null && c.numerator !== undefined ? { n: c.numerator, N: c.denominator } : null;
+  const c = item.components.find((x) => x.component === "deck_universe"
+    && (x.status === "PRESENT" || x.status === "ZERO_COUNT")
+    && Number.isInteger(x.numerator) && Number.isInteger(x.denominator)
+    && x.denominator > 0 && x.numerator >= 0 && x.numerator <= x.denominator);
+  return c ? { n: c.numerator, N: c.denominator } : null;
 }
 // Source/cohort/date of the counted usage, where the payload has them; else honestly unknown.
 function usageSourceText() {
@@ -787,7 +795,9 @@ function usageSourceText() {
   const choice = result && result.universe_choice;
   const profile = (universe && universe.profile) || (choice && choice.profile) || state.universe.name || "";
   const snapshot = universe && universe.snapshot_id ? String(universe.snapshot_id) : "";
-  if (profile && snapshot) return tierCopy(`Source: universe ${profile}, as of ${snapshot}.`, `Quelle: Universum ${profile}, Stand ${snapshot}.`);
+  // snapshot_id is a content fingerprint (universe:<hex>:<n>), never a date:
+  // the payload carries no snapshot date, so the date stays honestly unknown.
+  if (profile && snapshot) return tierCopy(`Source: universe ${profile} (snapshot ${snapshot}), date unknown.`, `Quelle: Universum ${profile} (Snapshot ${snapshot}), Zeit unbekannt.`);
   if (profile) return tierCopy(`Source: universe ${profile}, date unknown.`, `Quelle: Universum ${profile}, Zeit unbekannt.`);
   if (choice && choice.kind && choice.kind !== "none") return tierCopy("Source: counted decklists, date unknown.", "Quelle: gezählte Decklisten, Zeit unbekannt.");
   return tierCopy("Source and date unknown.", "Quelle und Zeit unbekannt.");
@@ -1233,7 +1243,7 @@ async function universeBox(card) {
   if (universe.subset_note) box.append(h("p", { class: "policy" }, tierCopy(`${subsetText(universe.subset_note)}. The denominator ${nf(universe.denominator)} is the size of this subset, not all decks for the commander.`, `${subsetText(universe.subset_note)}. Der Nenner ${nf(universe.denominator)} ist die Größe dieser Teilmenge, nicht aller Decks des Commanders.`)));
   if (item.filter_card) box.append(h("p", {}, h("b", {}, `${FILTER_LABEL}: `), tierCopy("the universe requires this card. It is in every deck in the subset, so no share is calculated.", "das Universum verlangt diese Karte; sie steht in jedem Deck der Teilmenge und bekommt deshalb keinen Anteil.")));
   box.append(h("p", {}, spreadBadge(item, universe), " ", item.filter_card || item.matched ? "" : tierCopy("Unknown: no deck in the universe lists this card under a known name", "unbekannt: kein Deck des Universums nennt diese Karte unter einem bekannten Namen")));
-  box.append(h("p", {}, tierCopy(`Reason: ${REASON_NAMES[item.reason] || item.reason}. Universe ${universe.profile} (${universe.data_class}), as of ${universe.snapshot_id}.`, `Grund: ${REASON_NAMES[item.reason] || item.reason}. Universum ${universe.profile} (${universe.data_class}), Stand ${universe.snapshot_id}.`)));
+  box.append(h("p", {}, tierCopy(`Reason: ${REASON_NAMES[item.reason] || item.reason}. Universe ${universe.profile} (${universe.data_class}), snapshot ${universe.snapshot_id}, date unknown.`, `Grund: ${REASON_NAMES[item.reason] || item.reason}. Universum ${universe.profile} (${universe.data_class}), Snapshot ${universe.snapshot_id}, Zeit unbekannt.`)));
   box.append(h("p", {}, tierCopy(`Threshold (model ${data.model_version || "Unknown"}): a share requires at least ${nf(data.params.min_universe)} decks in the universe. Below that it is unknown. This describes frequency, not strength.`, `Schwelle (Modell ${data.model_version || "unbekannt"}): Ein Anteil wird erst ab ${nf(data.params.min_universe)} Decks im Universum angegeben. Darunter bleibt er unbekannt. Das beschreibt die Häufigkeit, nicht die Stärke.`)));
   if (universe.excluded_by_card_filter) box.append(h("p", { class: "rule" }, tierCopy(`${nf(universe.excluded_by_card_filter)} decks are excluded by the card filter and do not count toward the denominator.`, `${nf(universe.excluded_by_card_filter)} Decks fallen durch den Kartenfilter heraus und zählen nicht im Nenner.`)));
   if (universe.excluded_no_date) box.append(h("p", { class: "rule" }, tierCopy(`${nf(universe.excluded_no_date)} decks lack dates and are excluded by the universe date filter, so they do not count toward the denominator.`, `${nf(universe.excluded_no_date)} Decks ohne Zeitstempel fallen durch den Datumsfilter des Universums heraus und zählen nicht im Nenner.`)));
@@ -1508,7 +1518,7 @@ function renderUniversePanel() {
       summary.subset_note ? h("span", { class: "badge warn badge-text" }, subsetText(summary.subset_note)) : null,
       summary.excluded_no_date ? h("span", { class: "muted" }, tierCopy(`${nf(summary.excluded_no_date)} decks lacked dates and were excluded by the date filter`, `${nf(summary.excluded_no_date)} Decks ohne Zeitstempel durch den Datumsfilter ausgeschlossen`)) : null,
       summary.below_min_universe ? h("span", { class: "badge warn badge-text" }, tierCopy(`below the minimum universe size (${nf(summary.min_universe)} decks): all cards U`, `unter dem Mindest-Universum (${nf(summary.min_universe)} Decks): alle Karten U`)) : null,
-      h("span", { class: "muted", title: summary.snapshot_id }, tierCopy(`As of ${summary.snapshot_id.slice(0, 28)}`, `Stand ${summary.snapshot_id.slice(0, 28)}`)),
+      h("span", { class: "muted", title: summary.snapshot_id }, tierCopy(`Snapshot ${summary.snapshot_id.slice(0, 28)} · date unknown`, `Snapshot ${summary.snapshot_id.slice(0, 28)} · Zeit unbekannt`)),
       h("span", { class: "muted", title: summary.data_class }, tierCopy("Counted subsets add up to the denominator", "gezählt, Teilmengen addieren sich zum Nenner")));
   panel.replaceChildren(facts, h("div", { class: "muted" }, SPREAD_NOTE), h("details", {}, h("summary", {}, uni.name ? tierCopy("Edit or create a universe", "Universum ändern oder neu anlegen") : tierCopy("Create a universe", "Universum anlegen")), form));
 }

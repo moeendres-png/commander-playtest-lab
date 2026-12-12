@@ -187,10 +187,10 @@ const state = {{
   universe: {{ name: "", spread: null }},
   strength: {{
     status: "ready",
-    result: {{ universe: {{ profile: "pool-x", snapshot_id: "2026-12-01" }}, universe_choice: {{ kind: "profile", profile: "pool-x", denominator: 100 }} }},
+    result: {{ universe: {{ profile: "pool-x", snapshot_id: "universe:0123456789abcdef:100" }}, universe_choice: {{ kind: "profile", profile: "pool-x", denominator: 100 }} }},
     map: new Map([
-      ["c-sol", {{ tier: "S", index: 92.4, components: [{{ component: "deck_universe", numerator: 60, denominator: 100 }}] }}],
-      ["c-u", {{ tier: "U", components: [{{ component: "deck_universe", numerator: 1, denominator: 100 }}] }}],
+      ["c-sol", {{ tier: "S", index: 92.4, components: [{{ component: "deck_universe", status: "PRESENT", numerator: 60, denominator: 100 }}] }}],
+      ["c-u", {{ tier: "U", components: [{{ component: "deck_universe", status: "PRESENT", numerator: 1, denominator: 100 }}] }}],
       ["c-n", {{ tier: "N", components: [] }}],
     ]),
   }},
@@ -217,7 +217,7 @@ async function run() {{
 
   // previewUsageSummary checks: counted n/N with source/date, unknown, global.
   // Legacy tier/index fields in the payload are never shown.
-  assert.strictEqual(previewUsageSummary({{ card_id: "c-u" }}), "Counted usage: 1/100 source decks (1,0 %). Source: universe pool-x, as of 2026-12-01.");
+  assert.strictEqual(previewUsageSummary({{ card_id: "c-u" }}), "Counted usage: 1/100 source decks (1,0 %). Source: universe pool-x (snapshot universe:0123456789abcdef:100), date unknown.");
   assert.ok(previewUsageSummary({{ card_id: "c-n" }}).includes("unknown"));
   assert.ok(!previewUsageSummary({{ card_id: "c-sol" }}).includes("Tier"));
   assert.ok(!previewUsageSummary({{ card_id: "c-sol" }}).includes("92"));
