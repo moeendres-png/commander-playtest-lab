@@ -710,13 +710,17 @@ def test_castability_display_shows_direct_search_commander_table_and_assumption(
     curve = shown["commander-curve"] or ""
     assert "Commander GWU" in curve and "45,6 %" in curve and "92,0 %" in curve
     assert "42,0 %" in curve and "97,1 %" in curve and "44,3 %" in curve
-    assert "Calculated for a player who draws on turn 1: on turn 5 12 cards" in (
+    # #2310 Block A: multiplayer free-for-all draws on turn 1 for everyone;
+    # only a two-player game's starting player sees one fewer card.
+    assert "Multiplayer free-for-all: every player draws on turn 1; on turn 5 12 cards" in (
         shown["commander-start-note"] or ""
     )
-    assert "on turn 5 the starting player sees only 11 cards" in (
+    assert "Only the starting player of a two-player game sees 11 cards on turn 5" in (
         shown["commander-start-note"] or ""
     )
-    assert "Non-starting player (draws on turn 1)" in (shown["land-count-player"] or "")
+    assert "Multiplayer free-for-all: every player draws on turn 1" in (
+        shown["land-count-player"] or ""
+    )
     land_table = shown["land-count-table"] or ""
     assert "Turn 3 · 10 cards" in land_table and "36 (Deck)" in land_table
     assert "78,1 %" in land_table  # 36 lands, turn 3 = p_land_drops of the turn-3 rows

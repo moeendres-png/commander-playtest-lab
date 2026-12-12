@@ -74,7 +74,7 @@ function _buildOverviewNodes(data, deps, options = {}) {
   const curveVals = shape && shape.curve ? [0, 1, 2, 3, 4, 5, 6, 7].map((k) => shape.curve[String(k)] || 0) : [0, 0, 0, 0, 0, 0, 0, 0];
   const dp = shape && shape.draw_probabilities && shape.draw_probabilities.opening_7 ? shape.draw_probabilities : null;
   const drawNote = dp
-    ? (overviewGerman ? `Starthand (7 Karten, ohne Mulligan): ≥ 2 Länder ${_ovPct(dp.opening_7.at_least_2_lands)} · 3–4 Länder ${_ovPct(dp.opening_7.between_3_and_4_lands)} · Zug 3 ≥ 3 Länder ${_ovPct(dp.turn_3_draw_9 && dp.turn_3_draw_9.at_least_3_lands)}` : `Opening hand (7 cards, no mulligan): ≥ 2 lands ${_ovPct(dp.opening_7.at_least_2_lands)} · 3–4 lands ${_ovPct(dp.opening_7.between_3_and_4_lands)} · turn 3 ≥ 3 lands ${_ovPct(dp.turn_3_draw_9 && dp.turn_3_draw_9.at_least_3_lands)}`)
+    ? (overviewGerman ? `Starthand (7 Karten, ohne Mulligan): ≥ 2 Länder ${_ovPct(dp.opening_7.at_least_2_lands)} · 3–4 Länder ${_ovPct(dp.opening_7.between_3_and_4_lands)} · Zug 3 ≥ 3 Länder (10 Karten, Mehrspieler: jeder zieht in Zug 1) ${_ovPct(dp.turn_3_draw_10 && dp.turn_3_draw_10.at_least_3_lands)}` : `Opening hand (7 cards, no mulligan): ≥ 2 lands ${_ovPct(dp.opening_7.at_least_2_lands)} · 3–4 lands ${_ovPct(dp.opening_7.between_3_and_4_lands)} · turn 3 ≥ 3 lands (10 cards, multiplayer: every player draws on turn 1) ${_ovPct(dp.turn_3_draw_10 && dp.turn_3_draw_10.at_least_3_lands)}`)
     : (overviewGerman ? "Land-Ziehwahrscheinlichkeiten werden erst bei gültigem Maindeck berechnet." : "Land-draw probabilities are calculated once the main deck is valid.");
 
   const secCurve = h("div", { class: "card-box" },
