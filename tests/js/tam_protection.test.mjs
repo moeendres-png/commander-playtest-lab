@@ -6,7 +6,7 @@ import vm from "node:vm";
 const code = fs.readFileSync(
   new URL("../../src/commander_lab/studio/static/tam_protection.js", import.meta.url), "utf8");
 
-function setup(answer) {
+function setup(answer, api = async () => answer) {
   const source = vm.runInNewContext(code + "\nStudioTamProtection", {URL, URLSearchParams});
   const h = (tag, props, ...children) => ({
     tag, props, children: children.filter(v => v !== null && v !== undefined),
@@ -18,7 +18,7 @@ function setup(answer) {
     : (node.textContent ?? node.children.map(contents).join(" "));
   let scope = {deck_id: "tam", branch: "main", revision_id: "R", draft_stamp: "", epoch: 0};
   const ui = source.mount({h, copy: en => en, scope: () => scope, live: () => true,
-    api: async () => answer});
+    api});
   return {ui, body: () => contents(ui.tray), set: v => { scope = v; }};
 }
 
@@ -51,5 +51,35 @@ test("scope change invalidates the loaded answer", async () => {
   set({deck_id: "tam", branch: "other", revision_id: "R", draft_stamp: "", epoch: 1});
   ui.recheck();
   assert.equal(ui.tray.open, false);
+  assert.doesNotMatch(body(), /no noncommander cards/);
+});
+
+test("only expansion reads protection and a delayed response cannot refill a closed scope", async () => {
+  const pending = [];
+  const {ui, body, set} = setup(null, url => new Promise(resolve => pending.push({url, resolve})));
+  ui.recheck();
+  assert.equal(pending.length, 0);
+  ui.tray.open = true; ui.tray.ontoggle();
+  assert.equal(pending.length, 1);
+  assert.match(pending[0].url, /branch=main/);
+  ui.tray.open = false; ui.tray.ontoggle();
+  pending[0].resolve({status: "empty_draft"});
+  await new Promise(setImmediate);
+  assert.doesNotMatch(body(), /no noncommander cards|Loading documented/);
+
+  ui.tray.open = true; ui.tray.ontoggle();
+  assert.equal(pending.length, 2);
+  set({deck_id: "tam", branch: "other", revision_id: "R", draft_stamp: "", epoch: 1});
+  ui.recheck();
+  set({deck_id: "tam", branch: "main", revision_id: "R", draft_stamp: "", epoch: 2});
+  ui.tray.open = true; ui.tray.ontoggle();
+  assert.equal(pending.length, 3);
+  pending[1].resolve({status: "empty_draft"});
+  await new Promise(setImmediate);
+  assert.match(body(), /Loading documented protection/);
+  pending[2].resolve({status: "available", rows: [row("recovery", 1, 1, 1)],
+    commander_note_en: "Current list", commander_note_de: "x"});
+  await new Promise(setImmediate);
+  assert.match(body(), /Current list/);
   assert.doesNotMatch(body(), /no noncommander cards/);
 });

@@ -88,6 +88,35 @@ test("removing the selected walker never transfers its payment to another walker
   assert.equal(t.confirmation().disabled, true);
 });
 
+test("returning to a walker and card resource needs a new exact confirmation", () => {
+  const t = manaTable();
+  t.add(fixture(1, {type_line:"Legendary Planeswalker — A", mana_cost:"{G}"}));
+  t.add(fixture(2, {type_line:"Legendary Planeswalker — B", mana_cost:"{U}"}));
+  t.add(fixture(3, {type_line:"Artifact", decision:{mana_modes:[{kind:"free", colors:["G"]}]}}));
+  t.add(fixture(4, {type_line:"Artifact", decision:{mana_modes:[{kind:"free", colors:["U"]}]}}));
+  t.addScenario(0); t.addScenario(2);
+  t.change("Goal", "cast_walker");
+  t.change("Planeswalker", id(1));
+  t.confirm();
+  assert.match(t.body(), /Card 3 G →/);
+  assert.doesNotMatch(t.body(), /Card 4 U →/);
+  const stale = t.confirmation();
+  t.remove(1); t.remove(3);
+  t.addScenario(1); t.addScenario(3);
+  t.change("Planeswalker", id(2));
+  t.pending(); t.confirm();
+  assert.match(t.body(), /Card 4 U →/);
+  t.remove(2); t.remove(4);
+  t.addScenario(0); t.addScenario(2);
+  t.change("Planeswalker", id(1));
+  t.pending();
+  stale.onchange({target:{checked:true}});
+  t.pending();
+  t.confirm();
+  assert.match(t.body(), /Card 3 G →/);
+  assert.doesNotMatch(t.body(), /Card 4 U →/);
+});
+
 test("the same Oracle ID with changed face facts requires a fresh selection", () => {
   const t = manaTable();
   t.add(fixture(1, {type_line:"Legendary Planeswalker — A", mana_cost:"{G}"}));
