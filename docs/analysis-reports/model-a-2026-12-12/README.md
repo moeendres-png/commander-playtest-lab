@@ -84,4 +84,4 @@ concentration, guide rules, price/ownership/simulation invariance, stale,
 order invariance, atomic import, idempotence, partial decklists), plus
 no-renormalization, guide-shrinkage and Fresh-Eye hardening tests
 (NaN/Inf counts and quality rejected, empty guide ids rejected,
-single Q context factor; 49 tests total).
+single Q context factor; 52 tests total).

@@ -357,3 +357,35 @@ def test_empty_guide_id_rejected():
 def test_q_single_context_factor():
     r = combine(50, [sig("Q", dict(votes=votes(2)), context_factor=0.25)])
     assert abs(r["delta"] - 0.5 * 0.5 * 0.25) < 1e-9
+
+def test_usage_n_with_above_n_decks_rejected():
+    try:
+        usage_raw(2000, 1000, 0.2)
+        raise AssertionError("n_with > n_decks accepted")
+    except ValueError:
+        pass
+
+
+def test_guide_source_case_space_variants_not_independent():
+    try:
+        guide_raw({"Guide-A": 1, " guide-a ": 1})
+        raise AssertionError("case/space variant counted as independent source")
+    except ValueError:
+        pass
+
+
+def test_empty_signal_identity_rejected_not_deduplicated():
+    for kw in (dict(src=""),):
+        try:
+            combine(50, [u_strong(**kw)])
+            raise AssertionError("empty source id accepted")
+        except ValueError:
+            pass
+    bad = Signal(
+        "Q", "b", "Q", "", 1.0, dict(votes=votes(2)), evidence_kind="guide"
+    )
+    try:
+        combine(50, [u_strong(), bad])
+        raise AssertionError("empty lineage id silently deduplicated")
+    except ValueError:
+        pass

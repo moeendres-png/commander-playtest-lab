@@ -76,6 +76,8 @@ def usage_raw(n_with, n_decks, p_role, *, min_n=MIN_N_USAGE, shrinkage=SHRINKAGE
         or not math.isfinite(p_role)
     ):
         raise ValueError("invalid usage counts/reference")
+    if n_with > n_decks:
+        raise ValueError("n_with must not exceed n_decks")
     if min_n <= 0 or shrinkage < 0 or not math.isfinite(shrinkage):
         raise ValueError("invalid min_n/shrinkage")
     if n_decks < min_n:
@@ -136,6 +138,8 @@ def guide_raw(votes, table_fit=1.0):
         raise ValueError("guide votes must map source_id to +1/-1")
     if any(not isinstance(k, str) or not k.strip() for k in votes):
         raise ValueError("guide source ids must be non-empty")
+    if len({k.strip().casefold() for k in votes}) != len(votes):
+        raise ValueError("guide source ids must be independent (no case/space variants)")
     if any(type(v) is not int or v not in (1, -1) for v in votes.values()):
         raise ValueError("guide votes must be int +1/-1")
     if len(votes) < MIN_GUIDE_SOURCES:
@@ -163,6 +167,11 @@ _COMPUTE = {
 
 
 def _eligibility(s: Signal, target_cohort: str) -> str | None:
+    if any(
+        not isinstance(v, str) or not v.strip()
+        for v in (s.source_id, s.evidence_family_id, s.lineage_id)
+    ):
+        raise ValueError("source/evidence-family/lineage ids must be non-empty")
     if type(s.quality) is bool or not math.isfinite(s.quality) or not (0.0 <= s.quality <= 1.0):
         raise ValueError("quality must be finite in [0,1]")
     if type(s.context_factor) is bool or s.context_factor not in CONTEXT_FACTORS:
