@@ -1863,15 +1863,19 @@ function renderCheck(body) {
   body.append(h("p", { class: "note" }, buildCopy("This check uses stored card data: 100 cards, commander, color identity, singleton rule, legality, ownership, and available copies. Only the rules engine’s check is authoritative for play.", "Diese Prüfung liest gespeicherte Kartendaten: 100 Karten, Commander, Farbidentität, Einzelkarten-Regel, Legalität, Besitz und freie Kopien. Verbindlich für das Spiel ist erst die Prüfung durch die Regel-Engine.")));
   renderEngineCheck(body);
   const currentCards = [...state.commanderIds.map((id) => state.byId.get(id)), ...deckCards()].filter(Boolean);
-  const notReady = currentCards.filter((card) => card.sim_status && card.sim_status !== "OK");
+  // Unknown/missing status is not simulator-ready: only an explicit OK
+  // counts, unknown is never silently ready (and never zero).
+  const notReady = currentCards.filter((card) => card.sim_status !== "OK");
   body.append(h("h3", {}, buildCopy("Simulation readiness", "Simulator-Bereitschaft")));
-  if (!notReady.length) {
+  if (currentCards.length && !notReady.length) {
     body.append(h("p", {}, `${buildCopy("All ", "Alle ")}${StudioUI.num(currentCards.length, 0)}${buildCopy(" unique cards in the current deck have XMage card facts and pilot knowledge (OK).", " eindeutigen Karten im aktuellen Deck haben XMage-Card-Facts und Pilot-Wissen (OK).")}`));
+  } else if (!currentCards.length) {
+    body.append(h("p", {}, buildCopy("No cards in the current deck yet: simulation readiness is unknown.", "Noch keine Karten im aktuellen Deck: Simulator-Bereitschaft unbekannt.")));
   } else {
     body.append(h("p", {}, `${StudioUI.num(notReady.length, 0)}${buildCopy(" cards in the current deck are not fully covered by the simulator prefilter:", " Karte(n) im aktuellen Deck sind im Simulator-Vorfilter noch nicht vollständig hinterlegt:")}`),
       h("div", {}, notReady.map((card) => h("div", { class: "issue warning" },
-        h("b", { title: card.sim_status }, StudioUI.simStatusLabel(card.sim_status)),
-        h("div", {}, `${card.name}: ${StudioUI.simStatusLabel(card.sim_status)}.`)))));
+        h("b", { title: card.sim_status || "UNKNOWN" }, StudioUI.simStatusLabel(card.sim_status || "UNKNOWN")),
+        h("div", {}, `${card.name}: ${StudioUI.simStatusLabel(card.sim_status || "UNKNOWN")}.`)))));
   }
 }
 function span(entry) { return entry ? `${StudioUI.numFlex(entry.median)} (${StudioUI.numFlex(entry.p25)}${buildCopy(" to ", " bis ")}${StudioUI.numFlex(entry.p75)})` : buildCopy("unknown", "unbekannt"); }
@@ -4060,7 +4064,10 @@ function renderUnownedSelection() {
 // Every card of the pool, collection and Zukauf cards, is ready for the simulator.
 function simAllReady() {
   const info = state.simReadiness, extra = state.simReadinessUnowned;
-  return Boolean(info && info.available && info.ready === info.total && (!extra || extra.ready === extra.total));
+  // An empty or unreadable pool proves nothing: readiness needs a
+  // positive denominator and readable data on both sides.
+  return Boolean(info && info.available && info.total > 0 && info.ready === info.total
+    && (!extra || (extra.available && extra.ready === extra.total)));
 }
 
 // ---------- pool loading (with the chosen universe profile) ----------
