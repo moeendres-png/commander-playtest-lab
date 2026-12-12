@@ -304,13 +304,25 @@ def test_web_application_round_trip(studio: StudioStore) -> None:
         checked = client.post("/api/check", json={"cards": cards[:10]}, headers=marker).json()
         assert [issue["code"] for issue in checked["issues"]] == ["deck_size"]
         draft_url = "/api/decks/mein-deck/branches/main/draft"
-        assert client.put(draft_url, json={"cards": cards[:10]}, headers=marker).status_code == 200
+        put = client.put(
+            draft_url,
+            json={"cards": cards[:10], "base_revision_id": created["revision_id"]},
+            headers=marker,
+        )
+        assert put.status_code == 200, put.text
         assert len(client.get(draft_url).json()["draft"]["cards"]) == 10
         saved = client.post(
             "/api/decks/mein-deck/revisions",
-            json={"cards": cards, "branch": "main", "note": "erste Fassung"},
+            json={
+                "cards": cards,
+                "branch": "main",
+                "note": "erste Fassung",
+                "expected_parent": created["revision_id"],
+                "expected_draft_updated_at": put.json()["updated_at"],
+            },
             headers=marker,
         ).json()
+        assert saved["draft_status"] == "dropped"
         assert client.get(draft_url).json()["draft"] is None
         revision = client.get(f"/api/revisions/{saved['revision_id']}").json()
         assert revision["issues"] == []
