@@ -1837,3 +1837,13 @@ def test_deck_shape_unknown_mana_value_is_separate_not_zero() -> None:
     empty_value = builder.deck_shape([row(mana_value="")])  # type: ignore[arg-type]
     assert empty_value["mana_value"] is None
     assert empty_value["mana_value_unknown"] == 1
+
+
+def test_draw_probabilities_opening_window_metadata_and_small_deck() -> None:
+    assert builder.draw_probabilities(9, 3) is None
+    dp = builder.draw_probabilities(99, 38)
+    assert dp is not None
+    opening = dp["opening_7"]
+    assert isinstance(opening, dict)
+    assert opening["turn"] == 0 and opening["draws"] == 7
+    assert opening["window"] == "opening_hand"
