@@ -1503,7 +1503,7 @@ def test_tier_page_text_filters_and_recommendations_are_wired() -> None:
     # recommended values come from the server, never from a copy in the page
     assert "/api/strength/presets" in script and "Recommended values" in script
     # two named things, never one mixed "strength"
-    assert "Strength Index (estimated from usage)" in script
+    assert "Counted usage (descriptive, no strength)" in script
     assert "Game outcomes (not yet rated)" in script
     # filter cards and subset denominators are labelled
     assert "Filter card" in script and "Subset:" in script and "Filterkarte" in builder
