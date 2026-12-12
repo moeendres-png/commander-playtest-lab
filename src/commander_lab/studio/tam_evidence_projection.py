@@ -80,7 +80,7 @@ _EDHREC_SOURCES = {
 }
 _ARCHIDEKT_SOURCE = _Source(
     "tam_archidekt_decks",
-    "e3ab8a72cd24386066599d12bcd02f1834facfbb8ed822682db55ef905ca3629",
+    "76f802a28c12abec46c1eae861041f832bb41539fce6cc3bbdc10b83ef9e5af0",
     "2026-12-11",
 )
 _COHORT_SOURCES = {
@@ -90,12 +90,12 @@ _COHORT_SOURCES = {
 _GUIDE_PACKS = {
     1: _Source(
         "tam_guide_evidence_1.json",
-        "4dee672db3407254732437129ff1430065e7138eb325889e0e01391fdb63a145",
+        "20517b6c0059ecf0c797bd9d1b2d242e1d59da011dfaf60875565ad7b9ab9215",
         "2026-12-11",
     ),
     2: _Source(
         "tam_guide_evidence_2.json",
-        "12f4e3e4d4d6cd8a392f6fe7eef8f24ab40011331110b236ec5782978188bbf5",
+        "193e6d340a0e2016bed4066aaeb658bab34ad318d9f8a67130cc50d4e2e8b366",
         "2026-12-11",
     ),
 }
