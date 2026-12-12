@@ -1,0 +1,9 @@
+# TAM mana scenario and protection acceptance, Refs #2278 and #2279
+
+The existing #2303 mana change keeps a confirmation bound to both the selected walker and the selected resources. The mounted regression explicitly confirms walker A with resource A, changes both to B, returns to A and calls the retained confirmation callback. Completion remains pending until A is confirmed again. The new confirmation yields the A-only witness. The same test node against the static files immediately before #2303 fails because the old confirmation stays checked after returning to A.
+
+The protection GET introduced by #2298 uses an existing read-only SQLite snapshot. The server cases check exact saved and draft scopes, a stale draft, a foreign commander, malformed query fields, missing storage and incompatible schema. A writable `StudioStore.open` is forbidden by the test. The additional empty-directory and sparse schema-21 fixtures return unavailable and preserve both bytes and directory contents. Read-only behavior is checked independently of the absence of client write requests.
+
+Native Chromium in English and German made zero protection GETs on entry to Check deck and one on explicit keyboard expansion. Returning to Discovery preserved four comparison pins and the same synthetic €3.45 annotation. A delayed mounted response after close, and after leaving and returning to the same persisted scope with a new epoch, cannot refill the panel or overwrite the new answer. The protection response guard covers both success and failure. These tests use no owner inventory or price files.
+
+Local run on the catalog baseline passed 130 Python and 57 JavaScript tests across the protection route, static guard, payment solver and mounted controls. No solver rule, qualification, protection score or engine simulation changed.
