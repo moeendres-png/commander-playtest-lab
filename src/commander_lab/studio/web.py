@@ -479,7 +479,7 @@ class PairedSeriesBody(BaseModel):
     variant_revision_id: str = Field(min_length=1, max_length=200)
     pod: str = Field(default="precon", max_length=50)
     opponent_ids: list[str] | None = None
-    #: Seats at the table (2 to 6; the seat lock still decides what starts, #1702).
+    #: Seats at the table (2 to 8 for SIMULATE; the seat lock still decides what starts, #1702).
     table_size: int | None = Field(default=None, ge=launch.MIN_SEATS, le=launch.MAX_SEATS)
     budget_pairs: int = Field(
         default=20,

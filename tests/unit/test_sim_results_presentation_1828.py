@@ -214,13 +214,21 @@ def test_paired_series_live_interim_ab_delta_and_seed_pairs(tmp_path: Path) -> N
             mainboard=("Forest",) * 99,
         )
 
+    def _seats(tested_deck_id: str, winner: int) -> list[dict[str, object]]:
+        # A complete planned table (#2226): tested deck at seat 0, opponents in order.
+        deck_ids = [tested_deck_id, "opp1", "opp2", "opp3"]
+        return [
+            {"seat": i, "deck_id": deck_id, "win_credit": 1.0 if i == winner else 0.0}
+            for i, deck_id in enumerate(deck_ids)
+        ]
+
     preloaded: dict[tuple[str, int, int], paired_comparison.PlayedGame] = {
         ("base", 10, 0): {
             "exposure": {
                 "game_id": "g-b-10",
                 "seed": 10,
                 "winner_seats": [1],
-                "seats": [],
+                "seats": _seats("chulane--base", 1),
                 "table_size": 4,
                 "pilot": "p",
                 "decision_policy": "d",
@@ -237,7 +245,7 @@ def test_paired_series_live_interim_ab_delta_and_seed_pairs(tmp_path: Path) -> N
                 "game_id": "g-v-10",
                 "seed": 10,
                 "winner_seats": [0],
-                "seats": [],
+                "seats": _seats("chulane--variant", 0),
                 "table_size": 4,
                 "pilot": "p",
                 "decision_policy": "d",
@@ -254,7 +262,7 @@ def test_paired_series_live_interim_ab_delta_and_seed_pairs(tmp_path: Path) -> N
                 "game_id": "g-b-11",
                 "seed": 11,
                 "winner_seats": [2],
-                "seats": [],
+                "seats": _seats("chulane--base", 2),
                 "table_size": 4,
                 "pilot": "p",
                 "decision_policy": "d",
@@ -271,7 +279,7 @@ def test_paired_series_live_interim_ab_delta_and_seed_pairs(tmp_path: Path) -> N
                 "game_id": "g-v-11",
                 "seed": 11,
                 "winner_seats": [0],
-                "seats": [],
+                "seats": _seats("chulane--variant", 0),
                 "table_size": 4,
                 "pilot": "p",
                 "decision_policy": "d",

@@ -74,7 +74,7 @@ from .launch import POD_PRESETS as POD_PRESETS  # re-exported for callers and te
 from .launch import (
     bridge_jar_sha256 as command_bridge_jar_sha256,
 )
-from .play import header_pilot_fingerprint
+from .play import header_pilot_fingerprint, snapshot_deck_hash
 from .series_record import (
     DETERMINISM_VIOLATION,
     ManifestMismatch,
@@ -638,7 +638,9 @@ def rotation_plan(
         "games_per_arm_per_block": block_pairs,
         "full_blocks": full_blocks,
         "remainder_pairs": remainder,
-        "rotation_complete": remainder == 0,
+        "seat_mode": "seat_rotation" if rotate_seats else "fixed_test_seat",
+        "block_complete": remainder == 0,
+        "rotation_complete": bool(rotate_seats) and remainder == 0,
         "cells_total": len(cells),
         "cells_missing": sum(1 for count in cells.values() if count == 0),
         "cells_min_pairs": counts[0],
@@ -866,6 +868,27 @@ _resolve_opponent_paths = resolve_opponent_paths
 def is_revision_ref(ref: str) -> bool:
     """A Studio deck state (``<deck>@<hash>`` or ``repo:<stem>``), not a repository precon."""
     return "@" in ref or ref.startswith("repo:")
+
+
+def _expected_revision_id(ref: object) -> str | None:
+    """The revision a job ref binds (#2226): the ref itself when it is a revision
+    ref (the snapshot written from it names it as ``studio_revision_id``, which
+    the exposure seat records as ``revision_id``), else ``None`` (unknown)."""
+    if isinstance(ref, str) and is_revision_ref(ref.strip()):
+        return ref.strip()
+    return None
+
+
+def _expected_deck_hash(deck: object, path: Path | None) -> str | None:
+    """The deck hash a game header names for this arm (#2226): the snapshot
+    file's hash (``play.snapshot_deck_hash``, the same derivation the header
+    uses), else the deck object's own ``deck_hash``, else ``None``."""
+    if path is not None:
+        digest = snapshot_deck_hash(path)
+        if digest is not None:
+            return digest
+    digest = getattr(deck, "deck_hash", None)
+    return digest if isinstance(digest, str) and digest else None
 
 
 def _table_opponent_paths(
@@ -1191,6 +1214,20 @@ class PairedSeriesJob:
         self.pod_name = pod_name
         self.seeds = list(seeds)
         self.tested_seats = list(tested_seats)
+        _table_size = player_count if player_count is not None else 1 + len(self.opponents)
+        if (
+            not self.tested_seats
+            or len(set(self.tested_seats)) != len(self.tested_seats)
+            or any(
+                type(seat) is not int or not 0 <= seat < _table_size for seat in self.tested_seats
+            )
+        ):
+            raise ValueError(
+                "tested_seats must be unique seats of the table "
+                f"(got {self.tested_seats}, table size {_table_size})"
+            )
+        if len(set(self.seeds)) != len(self.seeds):
+            raise ValueError("seeds must be unique (a repeated seed would double-count its pairs)")
         self.budget_pairs = budget_pairs
         self.look_every_pairs = look_every_pairs
         self.threshold_pp = threshold_pp
@@ -1240,6 +1277,42 @@ class PairedSeriesJob:
         self.preloaded_games: dict[tuple[str, int, int], paired_comparison.PlayedGame] = (
             dict(preloaded_games) if preloaded_games else {}
         )
+        # The arms' expected revision/hash, bound from the job refs and the deck
+        # snapshot files at job start (#2226); unknown stays None, never guessed.
+        self._expected_revision_ids: dict[str, str | None] = {
+            "base": _expected_revision_id(self.base_ref),
+            "variant": _expected_revision_id(self.variant_ref),
+        }
+        self._expected_deck_hashes: dict[str, str | None] = {
+            arm: _expected_deck_hash(deck, self.paths_by_deck_id.get(deck.deck_id))
+            for arm, deck in (("base", base_deck), ("variant", variant_deck))
+        }
+        # Preloaded games are plan-bound identity-checked before they can count
+        # anywhere (#2226): out-of-plan units and invalid exposures are dropped
+        # (and replayed); a recorded failure stays censored.
+        _units = {(seed, seat) for seed in self.seeds for seat in self.tested_seats}
+        _deck_ids = {"base": base_deck.deck_id, "variant": variant_deck.deck_id}
+        _opponent_ids = [deck.deck_id for deck in self.opponents]
+        self.preloaded_games = {
+            key: played
+            for key, played in self.preloaded_games.items()
+            if key[0] in _deck_ids
+            and (key[1], key[2]) in _units
+            and isinstance(played, Mapping)
+            and (
+                paired_comparison.validate_played_game(
+                    played,
+                    seed=key[1],
+                    seat=key[2],
+                    deck_id=_deck_ids[key[0]],
+                    opponent_ids=_opponent_ids,
+                    expected_revision_id=self._expected_revision_ids[key[0]],
+                    expected_deck_hash=self._expected_deck_hashes[key[0]],
+                )[1]
+                is None
+                or played.get("exposure") is None
+            )
+        }
 
         self.status = "pending"
         self.pairs_attempted = len(
@@ -1273,8 +1346,8 @@ class PairedSeriesJob:
             if played.get("failure_class") is None
         }
         self._played_at_run_start = len(self._games_played)
-        self._live_games: dict[tuple[str, int, int], paired_comparison.PlayedGame] = (
-            dict(preloaded_games) if preloaded_games else {}
+        self._live_games: dict[tuple[str, int, int], paired_comparison.PlayedGame] = dict(
+            self.preloaded_games
         )
         self._lock = threading.Lock()
         self._persist_lock = threading.Lock()
@@ -1313,37 +1386,69 @@ class PairedSeriesJob:
         with contextlib.suppress(OSError):
             self.lock_file().unlink(missing_ok=True)
 
-    def _ensure_progress_newline(self) -> None:
+    def _repair_progress_tail_locked(self) -> None:
+        """Make the progress file appendable again (caller holds ``_progress_lock``).
+
+        A crash can leave the final line torn (no trailing newline). A tail that
+        still parses as complete JSON is a finished record missing only its
+        newline: terminate it, never duplicate it. Any other tail is a fragment:
+        truncate it away so the replayed game overwrites it instead of the
+        fragment becoming a malformed complete line on the next resume (#2226).
+        """
         path = self.progress_file()
         if not path.is_file():
             return
+        raw = path.read_bytes()
+        if not raw or raw.endswith(b"\n"):
+            return
+        cut = raw.rfind(b"\n") + 1
+        try:
+            json.loads(raw[cut:].decode("utf-8"))
+        except ValueError:
+            with path.open("r+b") as handle:
+                handle.truncate(cut)
+        else:
+            with path.open("ab") as handle:
+                handle.write(b"\n")
+
+    def _ensure_progress_newline(self) -> None:
         with self._progress_lock:
-            size = path.stat().st_size
-            if size > 0:
-                with path.open("rb") as handle:
-                    handle.seek(-1, os.SEEK_END)
-                    last = handle.read(1)
-                if last != b"\n":
-                    with path.open("ab") as handle:
-                        handle.write(b"\n")
+            self._repair_progress_tail_locked()
 
     def _append_game_result(
         self, arm: str, seed: int, seat: int, played: paired_comparison.PlayedGame
     ) -> None:
-        with self._lock:
-            self._live_games[(arm, seed, seat)] = played
-            if played.get("failure_class") is not None:
-                self._games_played.discard((arm, seed, seat))
-        path = self.progress_file()
-        line = json.dumps(
-            {"arm": arm, "seed": seed, "seat": seat, "played": played},
-            ensure_ascii=False,
-        )
+        """Record one game result once (#2226): re-appending the identical result is a
+        no-op, and a conflicting result for the same unit never overwrites the first
+        record (in memory or on disk). An out-of-plan key is rejected. The file is
+        written before the in-memory dict, so a failed write leaves no record
+        behind and the same append can be retried. One lock covers the check, the
+        file and the dict."""
+        if arm not in ("base", "variant") or (seed, seat) not in {
+            (s, t) for s in self.seeds for t in self.tested_seats
+        }:
+            raise ValueError(
+                f"Fortschritt {(arm, seed, seat)} liegt außerhalb des Plans (nicht fortsetzbar)"
+            )
+        key = (arm, seed, seat)
         with self._progress_lock:
+            with self._lock:
+                if key in self._live_games:
+                    return
+            line = json.dumps(
+                {"arm": arm, "seed": seed, "seat": seat, "played": played},
+                ensure_ascii=False,
+            )
+            path = self.progress_file()
             path.parent.mkdir(parents=True, exist_ok=True)
+            self._repair_progress_tail_locked()
             with path.open("a", encoding="utf-8") as handle:
                 handle.write(line + "\n")
                 handle.flush()
+            with self._lock:
+                self._live_games[key] = played
+                if played.get("failure_class") is not None:
+                    self._games_played.discard(key)
         self._write_lock()
 
     def mark_game_played(self, arm: str, seed: int, seat: int) -> None:
@@ -1420,13 +1525,14 @@ class PairedSeriesJob:
                 )
             return None, rows
 
-        def _exposure_credit(exp: Mapping[str, object], tested_seat: int) -> float:
-            winners = exp.get("winner_seats")
-            if not isinstance(winners, list) or not winners or tested_seat not in winners:
-                return 0.0
-            return round(1.0 / len(winners), 4)
-
-        keys = sorted({(seed, seat) for (_, seed, seat) in self._live_games})
+        # Live credit uses the same plan-bound validator as the final result
+        # (#2226), over the planned units within budget only: an invalid game is
+        # shown censored with its reason and never counted.
+        plan_units = [(seed, seat) for seed in self.seeds for seat in self.tested_seats][
+            : self.budget_pairs
+        ]
+        deck_ids = {"base": self.base_deck.deck_id, "variant": self.variant_deck.deck_id}
+        opponent_ids = [deck.deck_id for deck in self.opponents]
         rows = []
         complete_clusters: list[tuple[int, float]] = []
         base_wins = 0.0
@@ -1435,26 +1541,57 @@ class PairedSeriesJob:
         baseline_only = 0
         tied = 0
         censored = 0
-        for seed, seat in keys:
-            b_play = self._live_games.get(("base", seed, seat))
-            v_play = self._live_games.get(("variant", seed, seat))
-            b_exp = b_play.get("exposure") if isinstance(b_play, Mapping) else None
-            v_exp = v_play.get("exposure") if isinstance(v_play, Mapping) else None
-            b_gid = (
-                str(b_exp["game_id"])
-                if isinstance(b_exp, Mapping) and b_exp.get("game_id")
-                else None
-            )
-            v_gid = (
-                str(v_exp["game_id"])
-                if isinstance(v_exp, Mapping) and v_exp.get("game_id")
-                else None
-            )
-            b_err = b_play.get("failure_class") if isinstance(b_play, Mapping) else None
-            v_err = v_play.get("failure_class") if isinstance(v_play, Mapping) else None
-            if isinstance(b_exp, Mapping) and isinstance(v_exp, Mapping):
-                bc = _exposure_credit(b_exp, seat)
-                vc = _exposure_credit(v_exp, seat)
+        seen_game_ids: set[str] = set()
+        for seed, seat in plan_units:
+            plays = {arm: self._live_games.get((arm, seed, seat)) for arm in ("base", "variant")}
+            if plays["base"] is None and plays["variant"] is None:
+                continue
+            credits: dict[str, float | None] = {}
+            errors: dict[str, str | None] = {}
+            game_ids: dict[str, str | None] = {}
+            for arm in ("base", "variant"):
+                play = plays[arm]
+                exposure = play.get("exposure") if isinstance(play, Mapping) else None
+                game_ids[arm] = (
+                    str(exposure["game_id"])
+                    if isinstance(exposure, Mapping) and exposure.get("game_id")
+                    else None
+                )
+                if play is None:
+                    credits[arm], errors[arm] = None, None
+                    continue
+                credits[arm], errors[arm] = paired_comparison.validate_played_game(
+                    play,
+                    seed=seed,
+                    seat=seat,
+                    deck_id=deck_ids[arm],
+                    opponent_ids=opponent_ids,
+                    expected_revision_id=self._expected_revision_ids[arm],
+                    expected_deck_hash=self._expected_deck_hashes[arm],
+                )
+                game_id = game_ids[arm]
+                if errors[arm] is None and game_id is not None:
+                    if game_id in seen_game_ids:
+                        credits[arm], errors[arm] = None, "DuplicateGameId"
+                    else:
+                        seen_game_ids.add(game_id)
+            base_play, variant_play = plays["base"], plays["variant"]
+            if (
+                credits["base"] is not None
+                and credits["variant"] is not None
+                and base_play is not None
+                and variant_play is not None
+            ):
+                pair_problem = paired_comparison._pair_identity_problem(
+                    base_play,
+                    variant_play,
+                    seat,
+                )
+                if pair_problem is not None:
+                    credits = {"base": None, "variant": None}
+                    errors = {"base": pair_problem, "variant": pair_problem}
+            bc, vc = credits["base"], credits["variant"]
+            if bc is not None and vc is not None:
                 diff = round(vc - bc, 4)
                 base_wins += bc
                 variant_wins += vc
@@ -1469,8 +1606,8 @@ class PairedSeriesJob:
                     {
                         "seed": seed,
                         "seat": seat + 1,
-                        "base_game_id": b_gid,
-                        "variant_game_id": v_gid,
+                        "base_game_id": game_ids["base"],
+                        "variant_game_id": game_ids["variant"],
                         "base_credit": bc,
                         "variant_credit": vc,
                         "difference": diff,
@@ -1478,20 +1615,21 @@ class PairedSeriesJob:
                     }
                 )
             else:
-                if b_err or v_err:
+                is_censored = bool(errors["base"] or errors["variant"])
+                if is_censored:
                     censored += 1
                 rows.append(
                     {
                         "seed": seed,
                         "seat": seat + 1,
-                        "base_game_id": b_gid,
-                        "variant_game_id": v_gid,
+                        "base_game_id": game_ids["base"],
+                        "variant_game_id": game_ids["variant"],
                         "base_credit": None,
                         "variant_credit": None,
                         "difference": None,
-                        "status": "censored" if (b_err or v_err) else "pending",
-                        "base_error": str(b_err) if b_err else None,
-                        "variant_error": str(v_err) if v_err else None,
+                        "status": "censored" if is_censored else "pending",
+                        "base_error": errors["base"],
+                        "variant_error": errors["variant"],
                     }
                 )
 
@@ -1689,6 +1827,8 @@ class PairedSeriesJob:
                 table_hash=self.table_hash,
                 record_pilot_audit=self.record_pilot_audit,
                 reuse_baseline=self.reuse_baseline,
+                expected_revision_ids=self._expected_revision_ids,
+                expected_deck_hashes=self._expected_deck_hashes,
             )
 
             final_status = "failed"
@@ -1709,6 +1849,9 @@ class PairedSeriesJob:
                     threshold_pp=self.threshold_pp,
                     significance_level=self.significance_level,
                     play=player,
+                    opponent_ids=[deck.deck_id for deck in self.opponents],
+                    expected_revision_ids=self._expected_revision_ids,
+                    expected_deck_hashes=self._expected_deck_hashes,
                     audit_data_folder=self.data_folder if self.record_pilot_audit else None,
                     on_look=self.on_look,
                     execution={
@@ -2104,6 +2247,19 @@ class PairedSeriesManager:
 
     @classmethod
     def _is_disk_resumable(cls, raw: dict[str, object], target_folder: Path | None = None) -> bool:
+        # Strict (#2226): a recorded arm deck id that is not a non-empty string
+        # is not resumable. Filtering it out would skip that arm's progress
+        # identity check here while resume_series validates against the
+        # snapshot deck id and raises. An absent id is a legacy series (resume
+        # binds the snapshot), so only present values are judged.
+        deck_ids: dict[str, str] = {}
+        for arm in ("base", "variant"):
+            if f"{arm}_deck_id" not in raw:
+                continue
+            value = raw[f"{arm}_deck_id"]
+            if not isinstance(value, str) or not value:
+                return False
+            deck_ids[arm] = value
         opp_deck_ids = raw.get("opponent_deck_ids")
         if (
             not isinstance(opp_deck_ids, list)
@@ -2124,6 +2280,8 @@ class PairedSeriesManager:
             not isinstance(tested_seats, list)
             or not tested_seats
             or not all(type(s) is int for s in tested_seats)
+            or len(set(tested_seats)) != len(tested_seats)
+            or any(not 0 <= s <= len(opp_deck_ids) for s in tested_seats)
         ):
             return False
         budget_pairs = raw.get("budget_pairs")
@@ -2155,6 +2313,30 @@ class PairedSeriesManager:
                 return False
             deck_dir = games_folder(target_folder) / "paired_decks" / sid
             if not list(deck_dir.glob("base-*.json")) or not list(deck_dir.glob("variant-*.json")):
+                return False
+            # A progress file that does not validate against the plan (duplicate
+            # conflict, malformed line, wrong identity) is not resumable (#2226).
+            first_seed = seed_plan.get("first_seed")
+            try:
+                cls._load_progress_jsonl(
+                    deck_dir / "progress.jsonl",
+                    plan_units={
+                        (int(first_seed) + i, seat)  # type: ignore[arg-type]
+                        for i in range(int(seeds_planned))
+                        for seat in tested_seats
+                    },
+                    deck_ids=deck_ids or None,
+                    opponent_ids=[str(x) for x in opp_deck_ids],
+                    expected_revision_ids={
+                        arm: _expected_revision_id(raw.get(f"{arm}_ref"))
+                        for arm in ("base", "variant")
+                    },
+                    expected_deck_hashes={
+                        arm: _expected_deck_hash(None, sorted(deck_dir.glob(f"{arm}-*.json"))[0])
+                        for arm in ("base", "variant")
+                    },
+                )
+            except ValueError:
                 return False
         return True
 
@@ -2253,35 +2435,107 @@ class PairedSeriesManager:
     @staticmethod
     def _load_progress_jsonl(
         path: Path,
+        *,
+        plan_units: set[tuple[int, int]] | None = None,
+        deck_ids: Mapping[str, str] | None = None,
+        opponent_ids: Sequence[str] | None = None,
+        expected_revision_ids: Mapping[str, str | None] | None = None,
+        expected_deck_hashes: Mapping[str, str | None] | None = None,
     ) -> dict[tuple[str, int, int], paired_comparison.PlayedGame]:
+        """Load resumed progress strictly (#2226).
+
+        A torn final fragment (no trailing newline, not parseable JSON) is
+        discarded; a final line that is complete JSON without its newline is a
+        finished record and loads like any other (never replayed into a
+        duplicate/conflict). Every complete line must be a well-formed record
+        for a planned unit of a known arm whose exposure validates against the
+        plan (or a plain failure). An identical duplicate dedupes; a
+        conflicting duplicate, a malformed complete line, a bad arm, an
+        out-of-plan key or an identity mismatch raises ``ValueError``
+        (``nicht fortsetzbar``) instead of silently winning or vanishing.
+        Loading never mutates the file; the job truncates/terminates the tail
+        before its next append (``_repair_progress_tail_locked``).
+        """
         loaded: dict[tuple[str, int, int], paired_comparison.PlayedGame] = {}
         if not path.is_file():
             return loaded
-        text = path.read_text(encoding="utf-8")
-        lines = text.splitlines()
-        if text and not text.endswith("\n") and lines:
-            lines = lines[:-1]
-        for line in lines:
-            line = line.strip()
+        raw = path.read_bytes()
+        segments = raw.split(b"\n")
+        if raw.endswith(b"\n"):
+            segments = segments[:-1]
+        elif segments:
+            try:
+                json.loads(segments[-1].decode("utf-8"))
+            except ValueError:
+                segments = segments[:-1]  # torn fragment: discarded, replayed
+        lines: list[str] = []
+        for number, segment in enumerate(segments, start=1):
+            try:
+                lines.append(segment.decode("utf-8"))
+            except UnicodeDecodeError as exc:
+                raise ValueError(
+                    f"Fortschrittsdatei Zeile {number} nicht lesbar (nicht fortsetzbar)"
+                ) from exc
+        for number, raw_line in enumerate(lines, start=1):
+            line = raw_line.strip()
             if not line:
                 continue
             try:
                 rec = json.loads(line)
-            except ValueError:
-                continue
+            except ValueError as exc:
+                raise ValueError(
+                    f"Fortschrittsdatei Zeile {number} nicht lesbar (nicht fortsetzbar)"
+                ) from exc
             if not isinstance(rec, dict):
-                continue
-            arm = rec.get("arm")
-            seed = rec.get("seed")
-            seat = rec.get("seat")
-            played = rec.get("played")
+                raise ValueError(
+                    f"Fortschrittsdatei Zeile {number} kein Datensatz (nicht fortsetzbar)"
+                )
+            arm, seed, seat, played = (
+                rec.get("arm"),
+                rec.get("seed"),
+                rec.get("seat"),
+                rec.get("played"),
+            )
             if (
-                isinstance(arm, str)
-                and type(seed) is int
-                and type(seat) is int
-                and isinstance(played, dict)
+                arm not in ("base", "variant")
+                or type(seed) is not int
+                or type(seat) is not int
+                or not isinstance(played, dict)
             ):
-                loaded[(arm, seed, seat)] = played  # type: ignore[assignment]
+                raise ValueError(f"Fortschrittsdatei Zeile {number} ungültig (nicht fortsetzbar)")
+            if plan_units is not None and (seed, seat) not in plan_units:
+                raise ValueError(
+                    f"Fortschritt {(arm, seed, seat)} liegt außerhalb des Plans (nicht fortsetzbar)"
+                )
+            if deck_ids is not None and arm in deck_ids:
+                _credit, problem = paired_comparison.validate_played_game(
+                    played,
+                    seed=seed,
+                    seat=seat,
+                    deck_id=deck_ids[arm],
+                    opponent_ids=opponent_ids,
+                    expected_revision_id=(expected_revision_ids or {}).get(str(arm)),
+                    expected_deck_hash=(expected_deck_hashes or {}).get(str(arm)),
+                )
+                if problem is not None and played.get("exposure") is not None:
+                    raise ValueError(
+                        f"Fortschritt {(arm, seed, seat)} verletzt die Plan-Identität "
+                        f"({problem}, nicht fortsetzbar)"
+                    )
+            elif played.get("exposure") is not None and played.get("failure_class") is not None:
+                raise ValueError(
+                    f"Fortschritt {(arm, seed, seat)} hat Exposure und Fehler zugleich "
+                    "(nicht fortsetzbar)"
+                )
+            key = (str(arm), seed, seat)
+            existing = loaded.get(key)
+            if existing is not None:
+                if existing == played:
+                    continue
+                raise ValueError(
+                    f"Widersprüchlicher doppelter Fortschritt {key} (nicht fortsetzbar)"
+                )
+            loaded[key] = played  # type: ignore[assignment]
         return loaded
 
     def resume_series(
@@ -2408,13 +2662,20 @@ class PairedSeriesManager:
                 not isinstance(tested_seats_raw, list)
                 or not tested_seats_raw
                 or not all(type(s) is int for s in tested_seats_raw)
+                or len(set(tested_seats_raw)) != len(tested_seats_raw)
+                or any(not 0 <= s <= len(opponents) for s in tested_seats_raw)
             ):
-                raise ValueError(f"tested_seats fehlt in Serie {safe_id} (nicht fortsetzbar)")
+                raise ValueError(f"tested_seats ungültig in Serie {safe_id} (nicht fortsetzbar)")
             tested_seats = list(tested_seats_raw)
 
             budget_pairs = raw.get("budget_pairs")
             if type(budget_pairs) is not int or budget_pairs < 1:
                 raise ValueError(f"budget_pairs fehlt in Serie {safe_id} (nicht fortsetzbar)")
+            if budget_pairs > len(seeds) * len(tested_seats):
+                raise ValueError(
+                    f"budget_pairs übersteigt die geplanten Einheiten in Serie {safe_id} "
+                    "(nicht fortsetzbar)"
+                )
             look_every_pairs = raw.get("look_every_pairs")
             if type(look_every_pairs) is not int or look_every_pairs < 1:
                 raise ValueError(f"look_every_pairs fehlt in Serie {safe_id} (nicht fortsetzbar)")
@@ -2469,7 +2730,20 @@ class PairedSeriesManager:
             raw_alignment = (
                 raw.get("slot_alignment") if isinstance(raw.get("slot_alignment"), dict) else None
             )
-            preloaded = self._load_progress_jsonl(deck_dir / "progress.jsonl")
+            preloaded = self._load_progress_jsonl(
+                deck_dir / "progress.jsonl",
+                plan_units={(seed, seat) for seed in seeds for seat in tested_seats},
+                deck_ids={"base": base_deck.deck_id, "variant": variant_deck.deck_id},
+                opponent_ids=[deck.deck_id for deck in opponents],
+                expected_revision_ids={
+                    "base": _expected_revision_id(raw.get("base_ref")),
+                    "variant": _expected_revision_id(raw.get("variant_ref")),
+                },
+                expected_deck_hashes={
+                    "base": _expected_deck_hash(base_deck, base_path),
+                    "variant": _expected_deck_hash(variant_deck, variant_path),
+                },
+            )
             if play_override is None:  # games the engine played, not stand-ins of a test
                 stale = pilot_change_message(preloaded, f"fp:{header_pilot_fingerprint()}")
                 if stale is not None:

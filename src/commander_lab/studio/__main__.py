@@ -787,6 +787,7 @@ def _compare_decks(args: argparse.Namespace) -> int:
 
     from . import paired_comparison, series_reservation
     from .games import games_folder
+    from .play import snapshot_deck_hash, snapshot_revision_id
     from .simulations import BatchIdsExhausted
     from .store import studio_data_dir
 
@@ -831,6 +832,18 @@ def _compare_decks(args: argparse.Namespace) -> int:
             claimed_in = games_folder(folder)
         paths_by_deck_id = dict(zip(deck_ids, paths, strict=True))
         engine = series_engine(folder, used_batch)
+        # Plan-bound identity (#2226): the pod rotation and, when the deck files
+        # carry them, each arm's revision id and deck hash.
+        expected_revision_ids = {
+            "base": snapshot_revision_id(base) if getattr(base, "source_path", None) else None,
+            "variant": (
+                snapshot_revision_id(variant) if getattr(variant, "source_path", None) else None
+            ),
+        }
+        expected_deck_hashes = {
+            "base": snapshot_deck_hash(paths[0]),
+            "variant": snapshot_deck_hash(paths[1]),
+        }
         record_audit = bool(getattr(args, "record_pilot_audit", False))
         reuse_base = bool(getattr(args, "reuse_baseline", False))
         play: paired_comparison.PairPlayer
@@ -853,6 +866,8 @@ def _compare_decks(args: argparse.Namespace) -> int:
                 command=engine.command,
                 record_pilot_audit=record_audit,
                 reuse_baseline=reuse_base,
+                expected_revision_ids=expected_revision_ids,
+                expected_deck_hashes=expected_deck_hashes,
             )
         else:
             play = paired_comparison.recorded_game_player(
@@ -874,6 +889,9 @@ def _compare_decks(args: argparse.Namespace) -> int:
                 threshold_pp=args.threshold_pp,
                 allow_mixed=args.allow_mixed,
                 play=play,
+                opponent_ids=[deck.deck_id for deck in opponents],
+                expected_revision_ids=expected_revision_ids,
+                expected_deck_hashes=expected_deck_hashes,
                 audit_data_folder=folder if record_audit else None,
                 execution={
                     "series_id": series_id,
