@@ -14,6 +14,9 @@ const StudioTamCompare = (() => {
   const ticket = () => Object.freeze({});
   const validId = value => typeof value === "string" && oracleId.test(value);
   const validName = value => typeof value === "string" && value.trim().length > 0;
+  // Only compare full names for an already identical UUID. V1 supplies no
+  // verified aliases: never use discovery search folding, fragments or faces.
+  const fullName = name => name.normalize("NFC").trim().replace(/\s+/gu, " ").toLowerCase();
   const clone = value => structuredClone(value);
 
   function scopeKey(value) {
@@ -49,11 +52,31 @@ const StudioTamCompare = (() => {
       return entry && entries.get(entry.id) === entry ? entry : null;
     }
 
+    // Reading a button state must not change the pin or its review. A matching
+    // name remains selectable even if a separate conflict cleared the score.
+    function reviewState(file, row) {
+      if (!sync() || !file || file !== reviewFile || !validId(row?.oracle_id) || !validName(row.name))
+        return "stale";
+      const entry = entries.get(row.oracle_id);
+      if (!entry) return entries.size === maxCards ? "full" : "available";
+      return fullName(entry.name) === fullName(row.name) ? "selected" : "identity_conflict";
+    }
+
+    function verifyReviewName(entry, name) {
+      if (fullName(entry.name) === fullName(name)) return true;
+      entry.review = unknown("identity_conflict");
+      return false;
+    }
+
     function add(scope, id, name, fromCatalog) {
       if (!sync() || scope !== currentScope) return {status: "stale"};
       if (!validId(id) || !validName(name)) return {status: "invalid"};
       const previous = entries.get(id);
       if (previous) {
+        // A catalog pin can replace a file-only label, never carry its
+        // conflicting score forward or silently retitle an existing public pin.
+        if (!verifyReviewName(previous, name) && (!fromCatalog || previous.catalog))
+          return {status: "identity_conflict"};
         if (fromCatalog) {
           previous.catalog = true;
           previous.name = name;
@@ -154,7 +177,7 @@ const StudioTamCompare = (() => {
       if (!entry || file === null || file !== reviewFile || row?.oracle_id !== entry.id)
         return false;
       const value = reviewValue(row, reviewedOn);
-      if (!value) return false;
+      if (!value || !verifyReviewName(entry, row.name)) return false;
       entry.review = value;
       return true;
     }
@@ -175,7 +198,7 @@ const StudioTamCompare = (() => {
     }
 
     return Object.freeze({scope: sync, pick, remove, beginField, resolveField, renewReviewFile,
-      pickReviewed, setReview, snapshot, close});
+      reviewState, pickReviewed, setReview, snapshot, close});
   }
 
   return Object.freeze({create, maxCards, fields});
