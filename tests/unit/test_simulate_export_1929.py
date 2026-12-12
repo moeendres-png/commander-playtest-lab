@@ -78,6 +78,7 @@ def _player() -> paired_comparison.PairPlayer:
         # stored result carries a real (non-degenerate) cluster CI
         arm_wins = (seed % 2 == 0) if arm == "variant" else (seed % 2 == 1)
         winners = [seat] if arm_wins else [(seat + 1) % 4]
+        order = [deck_id, *_precons()]  # the real planned pod (#2226)
         return {
             "exposure": {
                 "game_id": f"b13-{arm}-{seed}-{seat}",
@@ -89,7 +90,7 @@ def _player() -> paired_comparison.PairPlayer:
                 "seats": [
                     {
                         "seat": s,
-                        "deck_id": deck_id if s == seat else f"opp-{s}",
+                        "deck_id": order[(s - seat) % 4],
                         "win_credit": 1.0 if s in winners else 0.0,
                         "first_hand": [],
                         "seen_by_turn_3": [],

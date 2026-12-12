@@ -223,12 +223,20 @@ def _mock_exposure(
     seat: int,
     tested_deck_id: str,
     won: bool,
+    opponents: list[str] | None = None,
 ) -> dict[str, object]:
+    # The real planned pod (#2226): opponent seats name the planned decks in
+    # the pod_decks rotation (default: the precon preset these series play).
+    pod = opponents if opponents is not None else list(paired_series.POD_PRESETS["precon"])
+    table = len(pod) + 1
+    order = [tested_deck_id, *pod]
     seats = []
-    for s in range(4):
-        did = tested_deck_id if s == seat else f"opp-{s}"
+    for s in range(table):
+        did = order[(s - seat) % table]
         w_credit = (
-            1.0 if (s == seat and won) or (s != seat and not won and s == (seat + 1) % 4) else 0.0
+            1.0
+            if (s == seat and won) or (s != seat and not won and s == (seat + 1) % table)
+            else 0.0
         )
         seats.append({"seat": s, "deck_id": did, "win_credit": w_credit})
     return {
@@ -510,11 +518,14 @@ def test_paired_series_counts_only_games_that_did_not_fail_as_played(tmp_path: P
         assert finished["status"] == "completed" and len(failed) == 1
         # sixteen games were attempted; the one that failed is not a played game
         assert finished["games_played"] == 15 and finished["games_planned_max"] == 16
-        # a game announced as played that then ends as a failure (chunk path) is taken back
+        # an out-of-plan result is rejected (#2226), never recorded or counted back
         job.mark_game_played("base", 999, 0)
         assert job.to_dict()["games_played"] == 16
-        job._append_game_result("base", 999, 0, {"exposure": None, "failure_class": "EngineError"})
-        assert job.to_dict()["games_played"] == 15
+        with pytest.raises(ValueError, match="außerhalb des Plans"):
+            job._append_game_result(
+                "base", 999, 0, {"exposure": None, "failure_class": "EngineError"}
+            )
+        assert ("base", 999, 0) not in job._live_games
     finally:
         store.close()
 
@@ -1635,14 +1646,18 @@ def test_orphaned_running_series_is_reported_as_interrupted_and_resumed_identica
                         "pilot": "GenericCommanderPilot 1.0.0",
                         "decision_policy": "xmage-full-game-policy-1.0.0",
                         "winner_seats": winner,
+                        # the real planned pod (#2226): precon preset in rotation
                         "seats": [
                             {
-                                "seat": seat,
-                                "deck_id": deck_id,
-                                "win_credit": 1.0 if seat in winner else 0.0,
+                                "seat": s,
+                                "deck_id": [deck_id, *paired_series.POD_PRESETS["precon"]][
+                                    (s - seat) % 4
+                                ],
+                                "win_credit": 1.0 if s in winner else 0.0,
                                 "first_hand": [],
                                 "seen_by_turn_3": [],
                             }
+                            for s in range(4)
                         ],
                     },
                     "failure_class": None,
@@ -1857,6 +1872,7 @@ def test_paired_resume_persists_custom_opponents_and_rejects_mismatch(
                     seat=seat,
                     tested_deck_id="chulane--base",
                     won=False,
+                    opponents=custom_opponents,
                 ),
                 "failure_class": None,
             }
@@ -1933,6 +1949,7 @@ def test_paired_resume_persists_custom_opponents_and_rejects_mismatch(
                     seat=seat,
                     tested_deck_id=f"chulane--{arm}",
                     won=(arm == "variant"),
+                    opponents=custom_opponents,
                 ),
                 "failure_class": None,
             }
@@ -2148,6 +2165,7 @@ def test_paired_resume_live_lockfile_and_engine_chunk_filtering(
                 if "-variant-" in str(summary["game_id"])
                 else "chulane--base",
                 won=False,
+                opponents=[d.deck_id for d in opp_decks],
             ),
             "failure_class": None,
         },
@@ -2156,7 +2174,12 @@ def test_paired_resume_live_lockfile_and_engine_chunk_filtering(
     preloaded: dict[tuple[str, int, int], paired_comparison.PlayedGame] = {
         ("base", 100, 0): {
             "exposure": _mock_exposure(  # type: ignore[typeddict-item]
-                "pre-base-100-0", seed=100, seat=0, tested_deck_id="chulane--base", won=False
+                "pre-base-100-0",
+                seed=100,
+                seat=0,
+                tested_deck_id="chulane--base",
+                won=False,
+                opponents=[d.deck_id for d in opp_decks],
             ),
             "failure_class": None,
         }
