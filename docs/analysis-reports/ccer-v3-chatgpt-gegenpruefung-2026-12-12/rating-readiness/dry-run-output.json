@@ -1,0 +1,163 @@
+{
+  "calibration": "NOT_ESTABLISHED",
+  "harness": {
+    "Chulane|B3|6P|synthetic@0|synthetic": {
+      "agreement_g2_g3": {
+        "ge15": "0/360",
+        "median_diff": 1.0,
+        "planned_denominator": 360,
+        "status": "PASS"
+      },
+      "drawn_n": {
+        "calibration": 120,
+        "holdout": 120,
+        "method": 48,
+        "rule": 24
+      },
+      "g6_rule_gate": "NOT_BUILT/UNKNOWN (no harness implementation)",
+      "g7_method_completeness": {
+        "complete": "48/48",
+        "required": 44,
+        "status": "PASS"
+      },
+      "icc_g1": {
+        "B": 10000,
+        "ci95": [
+          0.9953651062860834,
+          0.9966597086618424
+        ],
+        "icc": 0.9961478076493534,
+        "n_complete": 120,
+        "planned_rows": 120,
+        "primary_B": true,
+        "status": "PASS"
+      },
+      "mae_holdout": {
+        "B": 10000,
+        "ci95": null,
+        "delta_bestimmbar": 90,
+        "delta_nonzero": 48,
+        "floors_unchanged": {
+          "min_mean_abs_delta_eff": 1.0,
+          "min_n_c": 72,
+          "min_nonzero": 36
+        },
+        "mean_abs_delta_eff": 0.13333333333333333,
+        "mehrwert": 0.13333333333333333,
+        "n_effective": 90,
+        "n_total": 120,
+        "primary_B": true,
+        "reason": "MAE nicht entscheidungsfaehig: n_c=90 (Floor 72), delta_nonzero=48 (Floor 36), mean|delta_eff|=0.1333 (Floor 1.0)",
+        "status": "UNKNOWN"
+      },
+      "pairs_gate": "NOT_BUILT/UNKNOWN (harness has no pair gate)",
+      "pairs_n": 60,
+      "retest_g4_g5": {
+        "median_abs_diff": 2.0,
+        "required_within": 10,
+        "status": "PASS",
+        "within": "12/12"
+      },
+      "retest_n": 12
+    },
+    "TAM|B3|6P|synthetic@0|synthetic": {
+      "agreement_g2_g3": {
+        "ge15": "0/360",
+        "median_diff": 1.0,
+        "planned_denominator": 360,
+        "status": "PASS"
+      },
+      "drawn_n": {
+        "calibration": 120,
+        "holdout": 120,
+        "method": 48,
+        "rule": 24
+      },
+      "g6_rule_gate": "NOT_BUILT/UNKNOWN (no harness implementation)",
+      "g7_method_completeness": {
+        "complete": "48/48",
+        "required": 44,
+        "status": "PASS"
+      },
+      "icc_g1": {
+        "B": 10000,
+        "ci95": [
+          0.9953898903019555,
+          0.9966565691582009
+        ],
+        "icc": 0.9961478076493534,
+        "n_complete": 120,
+        "planned_rows": 120,
+        "primary_B": true,
+        "status": "PASS"
+      },
+      "mae_holdout": {
+        "B": 10000,
+        "ci95": null,
+        "delta_bestimmbar": 90,
+        "delta_nonzero": 48,
+        "floors_unchanged": {
+          "min_mean_abs_delta_eff": 1.0,
+          "min_n_c": 72,
+          "min_nonzero": 36
+        },
+        "mean_abs_delta_eff": 0.13333333333333333,
+        "mehrwert": 0.13333333333333333,
+        "n_effective": 90,
+        "n_total": 120,
+        "primary_B": true,
+        "reason": "MAE nicht entscheidungsfaehig: n_c=90 (Floor 72), delta_nonzero=48 (Floor 36), mean|delta_eff|=0.1333 (Floor 1.0)",
+        "status": "UNKNOWN"
+      },
+      "pairs_gate": "NOT_BUILT/UNKNOWN (harness has no pair gate)",
+      "pairs_n": 60,
+      "retest_g4_g5": {
+        "median_abs_diff": 2.0,
+        "required_within": 10,
+        "status": "PASS",
+        "within": "12/12"
+      },
+      "retest_n": 12
+    }
+  },
+  "label": "SYNTHETIC — kein Pilot, keine Bewertung, Produktion BLOCKED",
+  "pilot": "NOT_RUN",
+  "production": "BLOCKED",
+  "sampler": {
+    "blind_package_allowlist": "PASS (synthetic package)",
+    "config_hash": "0258676dd671f614ff8c1f14a111286a3783849744431961eef98252ad70a123",
+    "drawn_distinct_oracle_ids": 624,
+    "drawn_total": 624,
+    "frame_hash": "6df9a8b57a4c4bc0e2ee8363333615ac477178b22ac937e0bb9b35eb083aebe5",
+    "overlap": {
+      "frame_n": {
+        "Chulane|B3|6P|synthetic@0|synthetic": 800,
+        "TAM|B3|6P|synthetic@0|synthetic": 800
+      },
+      "pairwise_overlap": {
+        "Chulane|B3|6P|synthetic@0|synthetic ∩ TAM|B3|6P|synthetic@0|synthetic": 0
+      },
+      "union_n": 1600
+    },
+    "result_hash": "52d71ff56b3a9a91114ca0138811512e313dd6fadb2752d2905de12778c0f497"
+  },
+  "scope_drawable_today": "BR3x6P only (2 synthetic contexts)",
+  "scope_probe": {
+    "B2x6P": "HOLD: bracket 'B2' != 'B3': HOLD (B1 v3)",
+    "B3x5P": "HOLD: pod_size 5 != 6: HOLD (B1 v3 reference seat only; other seats UNKNOWN)",
+    "B4x6P": "HOLD: bracket 'B4' != 'B3': HOLD (B1 v3)",
+    "B5x5P": "HOLD: pod_size 5 != 6: HOLD (B1 v3 reference seat only; other seats UNKNOWN)",
+    "B5x6P": "HOLD: bracket 'B5' != 'B3': HOLD (B1 v3)",
+    "validator_BR5x5P_record": "evaluates (delta=0.25, PARTIAL); no sampler draw, no claim"
+  },
+  "validator": {
+    "blind_only_share": 0.25,
+    "delta_class_counts": {
+      "DELTA_NEG": 320,
+      "DELTA_POS": 320,
+      "DELTA_UNKNOWN": 400,
+      "DELTA_ZERO": 560
+    },
+    "records_evaluated": 1600
+  }
+}

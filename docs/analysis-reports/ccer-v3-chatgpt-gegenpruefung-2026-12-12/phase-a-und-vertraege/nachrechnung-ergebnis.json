@@ -1,0 +1,466 @@
+{
+ "V2": {
+  "tam": {
+   "rows": 1649,
+   "status": {
+    "RATED": 1647,
+    "HOLD_RULES": 2
+   },
+   "numeric_H": 1647,
+   "hold_no_H": 2,
+   "bands_recomputed": {
+    "D": 47,
+    "B": 928,
+    "A": 192,
+    "C": 463,
+    "S": 17
+   },
+   "bands_field": {
+    "D": 47,
+    "B": 928,
+    "A": 192,
+    "C": 463,
+    "S": 17
+   },
+   "band_field_mismatch": 0,
+   "mean_H": 62.0461,
+   "median_H": 60,
+   "min_H": 25,
+   "max_H": 95,
+   "dup_oracle_ids": 0,
+   "unique_oracle_ids": 1649,
+   "raster_violations": {
+    "H": 0,
+    "holistic": 0,
+    "holistic_base": 0,
+    "H_base": 0
+   },
+   "component_raster_violations": {
+    "K1": 0,
+    "K2": 0,
+    "K3": 0,
+    "K4": 0
+   },
+   "component_range_violations": 0,
+   "H_out_of_0_100": 0,
+   "holistic": {
+    "n": 1647,
+    "eq_H": 1647,
+    "ne_H": 0,
+    "mean_abs_dev": 0,
+    "mean_abs_dev_ne_only": null,
+    "diff_dist": {
+     "0": 1647
+    },
+    "H_eq_formula": 1647,
+    "holistic_eq_formula": 1647
+   },
+   "hold_rows": [
+    {
+     "name": "Fatehold Charm",
+     "oracle_id": "313aee0e-4090-4589-b323-a4edbda21c68",
+     "file": "tam-provisional-v2.jsonl",
+     "line": 796,
+     "status": "HOLD_RULES",
+     "H": null,
+     "holistic": null,
+     "components": {
+      "K1": null,
+      "K2": null,
+      "K3": null,
+      "K4": null
+     }
+    },
+    {
+     "name": "Studious First-Year // Rampant Growth",
+     "oracle_id": "58b0c737-0a84-4f9a-b3b7-300c5de43874",
+     "file": "tam-provisional-v2.jsonl",
+     "line": 858,
+     "status": "HOLD_RULES",
+     "H": null,
+     "holistic": null,
+     "components": {
+      "K1": null,
+      "K2": null,
+      "K3": null,
+      "K4": null
+     }
+    }
+   ]
+  },
+  "chulane": {
+   "rows": 6329,
+   "status": {
+    "RATED": 6324,
+    "HOLD_RULES": 5
+   },
+   "numeric_H": 6324,
+   "hold_no_H": 5,
+   "bands_recomputed": {
+    "C": 2744,
+    "B": 2727,
+    "A": 303,
+    "D": 534,
+    "F": 7,
+    "S": 9
+   },
+   "bands_field": {
+    "C": 2744,
+    "B": 2727,
+    "A": 303,
+    "D": 534,
+    "F": 7,
+    "S": 9
+   },
+   "band_field_mismatch": 0,
+   "mean_H": 56.5576,
+   "median_H": 55.0,
+   "min_H": 0,
+   "max_H": 95,
+   "dup_oracle_ids": 0,
+   "unique_oracle_ids": 6329,
+   "raster_violations": {
+    "H": 0,
+    "holistic": 0,
+    "holistic_base": 0,
+    "H_base": 0
+   },
+   "component_raster_violations": {
+    "K1": 0,
+    "K2": 0,
+    "K3": 0,
+    "K4": 0
+   },
+   "component_range_violations": 0,
+   "H_out_of_0_100": 0,
+   "holistic": {
+    "n": 6324,
+    "eq_H": 5175,
+    "ne_H": 1149,
+    "mean_abs_dev": 0.962998,
+    "mean_abs_dev_ne_only": 5.3003,
+    "diff_dist": {
+     "-15": 2,
+     "-10": 62,
+     "-5": 998,
+     "0": 5175,
+     "5": 84,
+     "10": 3
+    },
+    "H_eq_formula": 6324,
+    "holistic_eq_formula": 5175
+   },
+   "hold_rows": [
+    {
+     "name": "Carnivorous Cultivator // Enroot",
+     "oracle_id": "db655c5a-06f6-42bc-8180-d9ca1c1d939a",
+     "file": "chulane-provisional-v2.part01.jsonl",
+     "line": 268,
+     "status": "HOLD_RULES",
+     "H": null,
+     "holistic": null,
+     "components": null
+    },
+    {
+     "name": "Airbender Ascension",
+     "oracle_id": "c4d2fdf9-637d-4e97-ae33-45f2d27bf8cd",
+     "file": "chulane-provisional-v2.part01.jsonl",
+     "line": 474,
+     "status": "HOLD_RULES",
+     "H": null,
+     "holistic": null,
+     "components": null
+    },
+    {
+     "name": "Earthbender Ascension",
+     "oracle_id": "f8966fd5-2926-4ba0-b7d6-cfea40cd4e05",
+     "file": "chulane-provisional-v2.part01.jsonl",
+     "line": 1039,
+     "status": "HOLD_RULES",
+     "H": null,
+     "holistic": null,
+     "components": null
+    },
+    {
+     "name": "Emeritus of Abundance // Regrowth",
+     "oracle_id": "e5152e8d-9f55-493d-a0fc-753cc72ee299",
+     "file": "chulane-provisional-v2.part03.jsonl",
+     "line": 1008,
+     "status": "HOLD_RULES",
+     "H": null,
+     "holistic": null,
+     "components": null
+    },
+    {
+     "name": "Emeritus of Ideation // Ancestral Recall",
+     "oracle_id": "24a29be4-5bc2-469b-b2ce-2fb305c3facb",
+     "file": "chulane-provisional-v2.part03.jsonl",
+     "line": 1023,
+     "status": "HOLD_RULES",
+     "H": null,
+     "holistic": null,
+     "components": null
+    }
+   ]
+  }
+ },
+ "V2C": {
+  "tam": {
+   "rows": 1649,
+   "status": {
+    "RATED": 1649
+   },
+   "numeric_H": 1649,
+   "hold_no_H": 0,
+   "bands_recomputed": {
+    "D": 51,
+    "B": 899,
+    "A": 202,
+    "C": 477,
+    "S": 20
+   },
+   "bands_field": {
+    "D": 51,
+    "B": 899,
+    "A": 202,
+    "C": 477,
+    "S": 20
+   },
+   "band_field_mismatch": 0,
+   "mean_H": 62.0346,
+   "median_H": 60,
+   "min_H": 25,
+   "max_H": 95,
+   "dup_oracle_ids": 0,
+   "unique_oracle_ids": 1649,
+   "raster_violations": {
+    "H": 0,
+    "holistic": 0,
+    "holistic_base": 0,
+    "H_base": 0
+   },
+   "component_raster_violations": {
+    "K1": 0,
+    "K2": 0,
+    "K3": 0,
+    "K4": 0
+   },
+   "component_range_violations": 0,
+   "H_out_of_0_100": 0
+  },
+  "chulane": {
+   "rows": 6329,
+   "status": {
+    "RATED": 6329
+   },
+   "numeric_H": 6329,
+   "hold_no_H": 0,
+   "bands_recomputed": {
+    "C": 2766,
+    "B": 2707,
+    "A": 297,
+    "D": 545,
+    "F": 7,
+    "S": 7
+   },
+   "bands_field": {
+    "C": 2766,
+    "B": 2707,
+    "A": 297,
+    "D": 545,
+    "F": 7,
+    "S": 7
+   },
+   "band_field_mismatch": 0,
+   "mean_H": 56.426,
+   "median_H": 55,
+   "min_H": 0,
+   "max_H": 95,
+   "dup_oracle_ids": 0,
+   "unique_oracle_ids": 6329,
+   "raster_violations": {
+    "H": 0,
+    "holistic": 0,
+    "holistic_base": 0,
+    "H_base": 0
+   },
+   "component_raster_violations": {
+    "K1": 0,
+    "K2": 0,
+    "K3": 0,
+    "K4": 0
+   },
+   "component_range_violations": 0,
+   "H_out_of_0_100": 0
+  }
+ },
+ "corrections": {
+  "entries": 503,
+  "by_type": {
+   "TABLE_CONTEXT_DELTA": 342,
+   "SEMANTIC_TEXT_FIX": 151,
+   "SEMANTIC_SCORE_DELTA": 3,
+   "HOLD_RATED": 7
+  },
+  "by_type_deck": {
+   "tam/TABLE_CONTEXT_DELTA": 168,
+   "tam/SEMANTIC_TEXT_FIX": 69,
+   "tam/SEMANTIC_SCORE_DELTA": 1,
+   "tam/HOLD_RATED": 2,
+   "chulane/TABLE_CONTEXT_DELTA": 174,
+   "chulane/SEMANTIC_TEXT_FIX": 82,
+   "chulane/HOLD_RATED": 5,
+   "chulane/SEMANTIC_SCORE_DELTA": 2
+  }
+ },
+ "delta_check": {
+  "tam": {
+   "errors": {},
+   "total_errors": 0,
+   "examples": {},
+   "delta_table_nonzero": 168,
+   "delta_semantic_nonzero": 1,
+   "H_changed_vs_base": 169
+  },
+  "chulane": {
+   "errors": {},
+   "total_errors": 0,
+   "examples": {},
+   "delta_table_nonzero": 174,
+   "delta_semantic_nonzero": 2,
+   "H_changed_vs_base": 176
+  }
+ },
+ "former_hold_final": [
+  {
+   "deck": "tam",
+   "name": "Fatehold Charm",
+   "H_base": 70,
+   "delta_semantic": 0,
+   "delta_table_context": -5,
+   "H_final": 65,
+   "band": "B",
+   "file": "tam-provisional-v2c-4to8p.part00.jsonl",
+   "line": 796
+  },
+  {
+   "deck": "tam",
+   "name": "Studious First-Year // Rampant Growth",
+   "H_base": 60,
+   "delta_semantic": 0,
+   "delta_table_context": 0,
+   "H_final": 60,
+   "band": "B",
+   "file": "tam-provisional-v2c-4to8p.part00.jsonl",
+   "line": 858
+  },
+  {
+   "deck": "chulane",
+   "name": "Carnivorous Cultivator // Enroot",
+   "H_base": 55,
+   "delta_semantic": 0,
+   "delta_table_context": 0,
+   "H_final": 55,
+   "band": "C",
+   "file": "chulane-provisional-v2c-4to8p.part01.jsonl",
+   "line": 232
+  },
+  {
+   "deck": "chulane",
+   "name": "Airbender Ascension",
+   "H_base": 70,
+   "delta_semantic": 0,
+   "delta_table_context": 0,
+   "H_final": 70,
+   "band": "B",
+   "file": "chulane-provisional-v2c-4to8p.part01.jsonl",
+   "line": 438
+  },
+  {
+   "deck": "chulane",
+   "name": "Earthbender Ascension",
+   "H_base": 70,
+   "delta_semantic": 0,
+   "delta_table_context": 0,
+   "H_final": 70,
+   "band": "B",
+   "file": "chulane-provisional-v2c-4to8p.part01.jsonl",
+   "line": 1003
+  },
+  {
+   "deck": "chulane",
+   "name": "Emeritus of Abundance // Regrowth",
+   "H_base": 65,
+   "delta_semantic": 0,
+   "delta_table_context": 0,
+   "H_final": 65,
+   "band": "B",
+   "file": "chulane-provisional-v2c-4to8p.part03.jsonl",
+   "line": 986
+  },
+  {
+   "deck": "chulane",
+   "name": "Emeritus of Ideation // Ancestral Recall",
+   "H_base": 70,
+   "delta_semantic": 0,
+   "delta_table_context": 0,
+   "H_final": 70,
+   "band": "B",
+   "file": "chulane-provisional-v2c-4to8p.part03.jsonl",
+   "line": 1001
+  }
+ ],
+ "sha256_main": {
+  "README.md": true,
+  "chulane-provisional-v2.part00.jsonl": true,
+  "chulane-provisional-v2.part01.jsonl": true,
+  "chulane-provisional-v2.part02.jsonl": true,
+  "chulane-provisional-v2.part03.jsonl": true,
+  "pilot-metrics.json": true,
+  "summary.json": true,
+  "tam-provisional-v2.jsonl": true
+ },
+ "sha256_v2c": {
+  "tam-provisional-v2c-4to8p.part00.jsonl": true,
+  "tam-provisional-v2c-4to8p.part01.jsonl": true,
+  "chulane-provisional-v2c-4to8p.part00.jsonl": true,
+  "chulane-provisional-v2c-4to8p.part01.jsonl": true,
+  "chulane-provisional-v2c-4to8p.part02.jsonl": true,
+  "chulane-provisional-v2c-4to8p.part03.jsonl": true,
+  "corrections-v2c.jsonl": true,
+  "summary-v2c.json": true,
+  "REPORT-v2c-4to8p.md": true,
+  "build_corrected_v2c.py": true,
+  "validate_corrected_v2c.py": true
+ },
+ "base_files": {
+  "identical_blob_sha": [
+   "README.md",
+   "SHA256SUMS",
+   "chulane-provisional-v2.part00.jsonl",
+   "chulane-provisional-v2.part01.jsonl",
+   "chulane-provisional-v2.part02.jsonl",
+   "chulane-provisional-v2.part03.jsonl",
+   "manifest.json",
+   "pilot-metrics.json",
+   "summary.json",
+   "tam-provisional-v2.jsonl"
+  ],
+  "changed": [],
+  "missing_in_pr": [],
+  "added_in_pr": [
+   "REPORT-v2c-4to8p.md",
+   "build_corrected_v2c.py",
+   "chulane-provisional-v2c-4to8p.part00.jsonl",
+   "chulane-provisional-v2c-4to8p.part01.jsonl",
+   "chulane-provisional-v2c-4to8p.part02.jsonl",
+   "chulane-provisional-v2c-4to8p.part03.jsonl",
+   "corrections-v2c.jsonl",
+   "manifest-v2c.json",
+   "summary-v2c.json",
+   "tam-provisional-v2c-4to8p.part00.jsonl",
+   "tam-provisional-v2c-4to8p.part01.jsonl",
+   "validate_corrected_v2c.py"
+  ]
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "own_rating_complete": true,
+ "lead_not_opened_before_completion": true,
+ "completed_at": "2026-12-12T22:01:00+01:00",
+ "own_file": "blind-rating-canonical.jsonl",
+ "own_file_sha256": "0a01cb705ebd3c10b82ad738a50397f9d9de12366c097acb45855f25c107f301",
+ "canonical_items": 7978,
+ "tam_items": 1649,
+ "tam_rows": 9894,
+ "chulane_items": 6329,
+ "total_items": 7978,
+ "tam_jsonl_sha256": "a82ec38563f6c32757af1870e5d5e4633b467309b0fa729e2a654b332a2a1dd2",
+ "chulane_jsonl_sha256": "cc31944d2f5a7d545ab97319bd37a334ae2db01d846b9f403c42ecdf2e1bc9e2",
+ "chulane_pod_csv_sha256": "51a65341b99ee90e14c38819cc531f504d1c826204ba8d2d8d3053a8505b08f7",
+ "hashes_verified_against_reports": true,
+ "canonical_built": "2026-12-12 (Push-Paket, nach Fertigstellung der Einzelbewertungen; verlustfreie Umformung, build_canonical.py --check: Rekonstruktion der Originale feldgenau, 0 Abweichungen)",
+ "validator_verdict": "INVALID (nur TAM-confidence/rationale fehlt, s. validator-result.json) -- diese Attestierung ist Fertigstellungs-/Hash-Attestierung, kein Validator-PASS und kein Gate-PASS",
+ "note": "Hashes aus tam/bericht-blind-rating-tam.md + chulane/BERICHT.md unabhaengig per sha256sum verifiziert, bevor Lead PR #2335 geoeffnet wurde. own_file_sha256 ist der Hash der kanonischen Wide-Datei dieses Pakets (compare_lead.py prueft ihn). Attestierung belegt Hash/Reihenfolge, nicht den Blind-Prozess selbst (Prozess-Claim, s. README Endstand)."
+}
