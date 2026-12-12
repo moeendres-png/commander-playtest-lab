@@ -1328,7 +1328,9 @@ def test_a_series_resumed_in_the_middle_of_a_window_asks_the_pool_for_the_missin
 ) -> None:
     pool = _FakePool(_ScriptedPlayer(tmp_path / "p", _variant_sweeps))
     done = {
-        (arm, seed, 0): {"exposure": None, "failure_class": None}
+        # A recorded failure stays censored and is never replayed (#2226);
+        # an unfinished record (failure_class None) would replay instead.
+        (arm, seed, 0): {"exposure": None, "failure_class": "EngineError"}
         for seed in (1, 2)
         for arm in ("base", "variant")
     }

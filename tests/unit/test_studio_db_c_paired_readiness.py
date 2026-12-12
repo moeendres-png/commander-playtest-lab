@@ -518,9 +518,11 @@ def test_paired_series_counts_only_games_that_did_not_fail_as_played(tmp_path: P
         assert finished["status"] == "completed" and len(failed) == 1
         # sixteen games were attempted; the one that failed is not a played game
         assert finished["games_played"] == 15 and finished["games_planned_max"] == 16
-        # an out-of-plan result is rejected (#2226), never recorded or counted back
-        job.mark_game_played("base", 999, 0)
-        assert job.to_dict()["games_played"] == 16
+        # extra progress outside the budget-bound plan is rejected (#2226),
+        # never recorded or counted back
+        with pytest.raises(ValueError, match="außerhalb des Plans"):
+            job.mark_game_played("base", 999, 0)
+        assert job.to_dict()["games_played"] == 15
         with pytest.raises(ValueError, match="außerhalb des Plans"):
             job._append_game_result(
                 "base", 999, 0, {"exposure": None, "failure_class": "EngineError"}
@@ -2174,7 +2176,9 @@ def test_paired_resume_live_lockfile_and_engine_chunk_filtering(
     preloaded: dict[tuple[str, int, int], paired_comparison.PlayedGame] = {
         ("base", 100, 0): {
             "exposure": _mock_exposure(  # type: ignore[typeddict-item]
-                "pre-base-100-0",
+                # the planned game id of this series (#2226): a preloaded game
+                # under a foreign id is not this plan unit and would replay
+                "paired-chunk-test-base-s100-t0",
                 seed=100,
                 seat=0,
                 tested_deck_id="chulane--base",

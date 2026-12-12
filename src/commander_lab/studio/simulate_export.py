@@ -104,6 +104,7 @@ def build_run_report(
             "counts_as_result": entry["counts_as_result"],
             "created_at": detail["created_at"],
             "legacy": detail["legacy"],
+            "legacy_identity": entry.get("legacy_identity"),
             "plan_state": detail["plan_state"],
         },
         "question": {
@@ -121,6 +122,8 @@ def build_run_report(
             "table": table,
             "tested_seats": detail["tested_seats"],
             "seeds": detail["seeds"],
+            "plan_units": entry.get("plan_units"),
+            "plan_units_match_result": entry.get("plan_units_match_result"),
         },
         "policies": {
             "pilot_fingerprint": _provenance(detail).get("pilot_fingerprint"),
@@ -144,6 +147,7 @@ def build_run_report(
             "table_size_check": entry["table_size_check"],
             "table_size_source": entry["table_size_source"],
             "slot_alignment_state": entry["slot_alignment_state"],
+            "identity_acceptance": entry.get("identity_acceptance"),
             "error": entry["error"],
         },
         "controls": controls,
@@ -345,6 +349,37 @@ def _controls(
                 "label": "Tischgröße (Plan gegen gespielte Partien geprüft)",
                 "status": "UNKNOWN",
                 "detail": f"Prüfung: {table_check}",
+            }
+        )
+    acceptance = entry.get("identity_acceptance")
+    if isinstance(acceptance, dict) and acceptance.get("status") == "VERIFIED":
+        controls.append(
+            {
+                "key": "identity_acceptance",
+                "label": "Identitäts-Acceptance (erwartete Revision/Hash/Engine/Bridge/Pilot geprüft)",
+                "status": "PASS",
+                "detail": f"VERIFIED, {acceptance.get('games_checked')} Partien geprüft",
+            }
+        )
+    elif isinstance(acceptance, dict) and acceptance.get("status") == "MISMATCH":
+        controls.append(
+            {
+                "key": "identity_acceptance",
+                "label": "Identitäts-Acceptance (erwartete Revision/Hash/Engine/Bridge/Pilot geprüft)",
+                "status": "FAIL",
+                "detail": f"MISMATCH: {acceptance.get('mismatched')}",
+            }
+        )
+    else:
+        controls.append(
+            {
+                "key": "identity_acceptance",
+                "label": "Identitäts-Acceptance (erwartete Revision/Hash/Engine/Bridge/Pilot geprüft)",
+                "status": "UNKNOWN",
+                "detail": (
+                    "UNKNOWN/legacy: keine qualifizierte Exact-Revision-Acceptance "
+                    f"(fehlend: {acceptance.get('missing') if isinstance(acceptance, dict) else 'unbekannt'})"
+                ),
             }
         )
     covered = entry.get("covered_by_sealed_epoch")

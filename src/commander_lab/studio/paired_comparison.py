@@ -161,6 +161,16 @@ class PairedComparison(TypedDict):
     validity_block: dict[str, object]
     consistency_table: dict[str, object]
     baseline_reuse: NotRequired[dict[str, object] | None]
+    #: The exact budget-bound ordered plan units ``[[seed, seat], ...]`` (#2226);
+    #: empty only for the plan-less legacy logs comparison.
+    plan_units: NotRequired[list[list[int]]]
+    #: Qualified identity acceptance (#2226 S3): VERIFIED only when every
+    #: required expected identity was bound and matched; absent evidence is
+    #: UNKNOWN and never eligible, legacy results stay legacy.
+    identity_acceptance: NotRequired[dict[str, object]]
+    #: Where ``engine_pin`` came from: recorded, or the current canonical pin
+    #: shown while no engine commit was recorded (never masked as recorded).
+    engine_pin_source: NotRequired[str]
     warnings: list[str]
     pairs: list[PairRecord]
 
@@ -233,6 +243,207 @@ def _pp(value: float) -> float:
     return round(value * 100.0, 3)
 
 
+def ordered_plan_units(
+    seeds: Sequence[int], tested_seats: Sequence[int], budget_pairs: int
+) -> list[tuple[int, int]]:
+    """The one budget-bound ordered plan of a paired series (#2226 S1).
+
+    Units run seed by seed, seat by seat, cut exactly at ``budget_pairs``:
+    eight seats, nine seeds and a budget of 65 plan 65 units, never the full
+    72 seed/seat combinations. Progress, append, preload, live, final,
+    export and resume all derive their unit set from this builder, so an
+    extra progress key outside the budget is rejected everywhere instead of
+    being silently relabelled or truncated. A budget above the planned
+    combinations, duplicate seeds/seats or non-integer values fail closed.
+    """
+    if type(budget_pairs) is not int or budget_pairs < 1:
+        raise ValueError("budget_pairs muss mindestens 1 sein")
+    seed_list = list(seeds)
+    seat_list = list(tested_seats)
+    if not seed_list or not seat_list:
+        raise ValueError("seeds and tested_seats must not be empty")
+    if any(type(seed) is not int for seed in seed_list) or len(set(seed_list)) != len(seed_list):
+        raise ValueError("seeds must be unique integers (a repeated seed would double-count)")
+    if any(type(seat) is not int or seat < 0 for seat in seat_list) or len(set(seat_list)) != len(
+        seat_list
+    ):
+        raise ValueError(f"tested_seats must be unique seats of the table (got {seat_list})")
+    units = [(seed, seat) for seed in seed_list for seat in seat_list]
+    if budget_pairs > len(units):
+        raise ValueError(
+            f"budget of {budget_pairs} pairs exceeds the {len(units)} planned units "
+            "(seeds x tested seats); plan more seeds"
+        )
+    return units[:budget_pairs]
+
+
+def _identity_field(
+    missing: list[str],
+    mismatched: list[str],
+    field: str,
+    expected: str | None,
+    recorded: object,
+) -> None:
+    if not expected or expected == "UNKNOWN":
+        missing.append(f"expected_{field}")
+    elif not isinstance(recorded, str) or not recorded or recorded == "UNKNOWN":
+        missing.append(field)
+    elif recorded != expected:
+        mismatched.append(field)
+
+
+def identity_evidence(
+    played: Mapping[str, object],
+    *,
+    seat: int,
+    expected_revision_id: str | None = None,
+    expected_deck_hash: str | None = None,
+    expected_opponent_revision_ids: Mapping[str, str | None] | None = None,
+    expected_opponent_deck_hashes: Mapping[str, str | None] | None = None,
+    expected_engine_commit: str | None = None,
+    expected_bridge_jar_sha256: str | None = None,
+    expected_bridge_qualification_state: str | None = None,
+    expected_pilot: str | None = None,
+    expected_decision_policy: str | None = None,
+    expected_game_id: str | None = None,
+) -> dict[str, object]:
+    """Qualified identity evidence of one played game (#2226 S3).
+
+    Credit validation (``validate_played_game``) stays the exploratory
+    ``SIMULATED_RESULT`` gate: a recorded identity that disagrees censors,
+    a field a legacy path never recorded does not invent one. This is the
+    stricter acceptance view on top: every required identity (tested and
+    opponent revision/hash, engine, bridge, pilot, policy, game id) must
+    be bound in the plan *and* recorded *and* equal, otherwise the game is
+    ``UNKNOWN`` (absent evidence) or ``MISMATCH`` and never eligible for
+    exact-revision acceptance. A failure-only game has no identity
+    evidence at all. A reused baseline game is identified by its game key
+    and source game id instead of the planned game id.
+    """
+    missing: list[str] = []
+    mismatched: list[str] = []
+    exposure = played.get("exposure")
+    if not isinstance(exposure, Mapping):
+        return {
+            "status": "UNKNOWN",
+            "eligible_for_qualified_acceptance": False,
+            "missing": ["exposure"],
+            "mismatched": [],
+        }
+    rows = exposure.get("seats")
+    by_seat: dict[int, Mapping[str, object]] = {}
+    if isinstance(rows, list):
+        for row in rows:
+            if isinstance(row, Mapping) and type(row.get("seat")) is int:
+                by_seat[int(row["seat"])] = row
+    tested = by_seat.get(seat, {})
+    _identity_field(
+        missing, mismatched, "revision_id", expected_revision_id, tested.get("revision_id")
+    )
+    _identity_field(missing, mismatched, "deck_hash", expected_deck_hash, tested.get("deck_hash"))
+    opponents = [row for s, row in sorted(by_seat.items()) if s != seat]
+    for field, expected_map, row_field in (
+        ("opponent_revision_id", expected_opponent_revision_ids, "revision_id"),
+        ("opponent_deck_hash", expected_opponent_deck_hashes, "deck_hash"),
+    ):
+        if expected_map is None:
+            missing.append(f"expected_{field}s")
+            continue
+        for row in opponents:
+            deck_id = row.get("deck_id")
+            expected = expected_map.get(deck_id) if isinstance(deck_id, str) else None
+            _identity_field(missing, mismatched, field, expected, row.get(row_field))
+    _identity_field(
+        missing, mismatched, "engine_commit", expected_engine_commit, exposure.get("engine_commit")
+    )
+    _identity_field(
+        missing,
+        mismatched,
+        "bridge_jar_sha256",
+        expected_bridge_jar_sha256,
+        exposure.get("bridge_jar_sha256"),
+    )
+    _identity_field(
+        missing,
+        mismatched,
+        "bridge_qualification_state",
+        expected_bridge_qualification_state,
+        exposure.get("bridge_qualification_state"),
+    )
+    pilot = pilot_identity(exposure)  # type: ignore[arg-type]
+    _identity_field(missing, mismatched, "pilot", expected_pilot, pilot)
+    _identity_field(
+        missing,
+        mismatched,
+        "decision_policy",
+        expected_decision_policy,
+        exposure.get("decision_policy"),
+    )
+    if played.get("source") == "reused":
+        if not played.get("game_key"):
+            missing.append("game_key")
+        if played.get("reused_from_game_id") != exposure.get("game_id"):
+            mismatched.append("game_id")
+    else:
+        _identity_field(missing, mismatched, "game_id", expected_game_id, exposure.get("game_id"))
+    missing = sorted(set(missing))
+    mismatched = sorted(set(mismatched))
+    status = "MISMATCH" if mismatched else ("UNKNOWN" if missing else "VERIFIED")
+    return {
+        "status": status,
+        "eligible_for_qualified_acceptance": status == "VERIFIED",
+        "missing": missing,
+        "mismatched": mismatched,
+    }
+
+
+def summarize_identity_evidence(
+    evidences: Sequence[Mapping[str, object]],
+    *,
+    legacy: bool = False,
+    legacy_reason: str | None = None,
+) -> dict[str, object]:
+    """Aggregate per-game identity evidence into one acceptance verdict.
+
+    ``VERIFIED`` requires at least one checked game and no missing or
+    mismatched identity in any of them; anything else is ``UNKNOWN`` or
+    ``MISMATCH`` and ineligible. Legacy results are labelled legacy and
+    never retroactively qualified.
+    """
+
+    def _names(key: str) -> list[str]:
+        names: set[str] = set()
+        for evidence in evidences:
+            value = evidence.get(key)
+            if isinstance(value, (list, tuple)):
+                names.update(str(item) for item in value)
+        return sorted(names)
+
+    missing = _names("missing")
+    mismatched = _names("mismatched")
+    if legacy:
+        status = "UNKNOWN"
+        if "legacy_identity" not in missing:
+            missing = sorted([*missing, "legacy_identity"])
+    elif mismatched:
+        status = "MISMATCH"
+    elif missing or not evidences:
+        status = "UNKNOWN"
+        if not evidences and "completed_games" not in missing:
+            missing = sorted([*missing, "completed_games"])
+    else:
+        status = "VERIFIED"
+    return {
+        "status": status,
+        "eligible_for_qualified_acceptance": status == "VERIFIED" and not legacy,
+        "legacy": legacy,
+        "legacy_reason": legacy_reason,
+        "games_checked": len(evidences),
+        "missing": missing,
+        "mismatched": mismatched,
+    }
+
+
 def _credit_at(game: GameExposure, seat: int, deck_id: str) -> float | None:
     """The win credit of ``deck_id`` seated at ``seat`` in this game, or None."""
     for row in game["seats"]:
@@ -257,6 +468,14 @@ def validate_played_game(
     opponent_ids: Sequence[str] | None = None,
     expected_revision_id: str | None = None,
     expected_deck_hash: str | None = None,
+    expected_opponent_revision_ids: Mapping[str, str | None] | None = None,
+    expected_opponent_deck_hashes: Mapping[str, str | None] | None = None,
+    expected_engine_commit: str | None = None,
+    expected_bridge_jar_sha256: str | None = None,
+    expected_bridge_qualification_state: str | None = None,
+    expected_pilot: str | None = None,
+    expected_decision_policy: str | None = None,
+    expected_game_id: str | None = None,
 ) -> tuple[float | None, str | None]:
     """Plan-bound identity check of one played game before any credit (#2226).
 
@@ -283,7 +502,11 @@ def validate_played_game(
     pattern (all zero, or ``k`` seats at ``1/k`` and the rest zero). A
     recorded revision/deck hash that disagrees with the expected one censors;
     a field a path genuinely does not record is not invented (missing
-    revision/hash is not checked).
+    revision/hash is not checked for credit; ``identity_evidence`` reports
+    it UNKNOWN for qualified acceptance). The same expected-vs-recorded
+    rule covers opponent revision/hash, engine commit, bridge jar and
+    qualification state, pilot, decision policy and the planned game id
+    when the caller binds them (#2226 S3).
     """
     exposure = played.get("exposure")
     failure = played.get("failure_class")
@@ -326,6 +549,56 @@ def validate_played_game(
     deck_hash = tested.get("deck_hash")
     if expected_deck_hash and deck_hash is not None and deck_hash != expected_deck_hash:
         return None, "DeckHashMismatch"
+    # Opponent deck states (#2226 S3 G1): the seat rows record revision/hash
+    # for every seat, so a same-deck_id opponent at another state censors
+    # exactly like a wrong tested deck. Missing recorded values stay the
+    # legacy exploratory path; identity_evidence marks them UNKNOWN.
+    for row_seat, row in by_seat.items():
+        if row_seat == seat:
+            continue
+        opp_id = str(row["deck_id"])
+        opp_revision = row.get("revision_id")
+        expected_opp_revision = (expected_opponent_revision_ids or {}).get(opp_id)
+        if (
+            expected_opp_revision
+            and opp_revision is not None
+            and opp_revision != expected_opp_revision
+        ):
+            return None, "OpponentRevisionMismatch"
+        opp_hash = row.get("deck_hash")
+        expected_opp_hash = (expected_opponent_deck_hashes or {}).get(opp_id)
+        if expected_opp_hash and opp_hash is not None and opp_hash != expected_opp_hash:
+            return None, "OpponentDeckHashMismatch"
+    # Provenance expected-vs-recorded (#2226 S3 G2): a uniformly wrong
+    # engine/bridge/pilot/policy is a mismatch, not invisible variety.
+    provenance_checks: tuple[tuple[str | None, object, str], ...] = (
+        (expected_engine_commit, exposure.get("engine_commit"), "EngineCommitMismatch"),
+        (expected_bridge_jar_sha256, exposure.get("bridge_jar_sha256"), "BridgeJarMismatch"),
+        (
+            expected_bridge_qualification_state,
+            exposure.get("bridge_qualification_state"),
+            "BridgeQualificationMismatch",
+        ),
+        (expected_pilot, pilot_identity(exposure), "PilotMismatch"),  # type: ignore[arg-type]
+        (expected_decision_policy, exposure.get("decision_policy"), "DecisionPolicyMismatch"),
+    )
+    for expected_value, recorded, problem in provenance_checks:
+        if (
+            expected_value
+            and expected_value != "UNKNOWN"
+            and recorded is not None
+            and recorded != expected_value
+        ):
+            return None, problem
+    if expected_game_id and game_id != expected_game_id:
+        # A reused baseline game keeps its source id, bound by game key.
+        reused_ok = (
+            played.get("source") == "reused"
+            and bool(played.get("game_key"))
+            and played.get("reused_from_game_id") == game_id
+        )
+        if not reused_ok:
+            return None, "GameIdMismatch"
     credits: dict[int, float] = {}
     for row_seat, row in by_seat.items():
         row_credit = row.get("win_credit")
@@ -438,6 +711,22 @@ def pair_exposures(
     """
     base_index, base_seedless, base_conflicted = _arm_index(exposures, base_deck_id)
     variant_index, variant_seedless, variant_conflicted = _arm_index(exposures, variant_deck_id)
+    # One game id in both arms is one game, never a pair (#2226 S3): both
+    # recordings are conflicted and unpaired, never credited twice.
+    base_ids = {gid for games in base_index.values() for gid, _ in games}
+    variant_ids = {gid for games in variant_index.values() for gid, _ in games}
+    shared_ids = base_ids & variant_ids
+    if shared_ids:
+        for index, counter in ((base_index, "base"), (variant_index, "variant")):
+            removed = 0
+            for key, games in list(index.items()):
+                kept = [(gid, credit) for gid, credit in games if gid not in shared_ids]
+                removed += len(games) - len(kept)
+                index[key] = kept
+            if counter == "base":
+                base_conflicted += removed
+            else:
+                variant_conflicted += removed
     pairs: list[PairRecord] = []
     unpaired_base, unpaired_variant = base_conflicted, variant_conflicted
     for key in sorted(set(base_index) | set(variant_index)):
@@ -531,13 +820,20 @@ def _check_provenance(
             if not allow_mixed:
                 raise ValueError(f"mixed {label} in one comparison: {', '.join(values)}")
             warnings.append(f"mixed {label} pooled: {', '.join(values)}")
-    provenance["bridge_qualification_state"] = sorted(
+    qual_values = sorted(
         {
             str(v)
             for game in exposures
             if isinstance((v := game.get("bridge_qualification_state")), str) and v
         }
     )
+    provenance["bridge_qualification_state"] = qual_values
+    if len(qual_values) > 1:
+        if not allow_mixed:
+            raise ValueError(
+                f"mixed bridge qualification states in one comparison: {', '.join(qual_values)}"
+            )
+        warnings.append(f"mixed bridge qualification states pooled: {', '.join(qual_values)}")
     return provenance, warnings
 
 
@@ -804,11 +1100,16 @@ def _summarize(
     pods_labels = [
         ", ".join(pod) for pod, _ in sorted(pods.items(), key=lambda kv: (-kv[1], kv[0])) if pod
     ]
-    engine_ver = (
-        ", ".join(provenance["engine_commit"])
-        if provenance["engine_commit"]
-        else canonical_xmage_engine_pin()
-    )
+    # No recorded engine commit is unknown, never the current pin in
+    # disguise (#2226 S3 G7); engine_pin_source names the difference.
+    engine_ver = ", ".join(provenance["engine_commit"]) if provenance["engine_commit"] else None
+    canonical_pin = canonical_xmage_engine_pin()
+    if provenance["engine_commit"] == [canonical_pin]:
+        engine_pin_source = "recorded"
+    elif provenance["engine_commit"]:
+        engine_pin_source = "recorded_differs_from_canonical"
+    else:
+        engine_pin_source = "canonical_current_unrecorded"
     omissions: Mapping[str, object] | None = None
     if audit_data_folder is not None and pair_games:
         from .pilot_audit import aggregate_series_omissions
@@ -895,7 +1196,12 @@ def _summarize(
         "covered_by_sealed_epoch": covered_by_sealed_epoch,
         "pilots": provenance["pilot"],
         "decision_policies": provenance["decision_policy"],
-        "engine_pin": canonical_xmage_engine_pin(),
+        "engine_pin": canonical_pin,
+        "engine_pin_source": engine_pin_source,
+        "plan_units": [],
+        "identity_acceptance": summarize_identity_evidence(
+            [], legacy=True, legacy_reason="no plan-bound identity check in this summary"
+        ),
         "looks_planned": 1,
         "looks_used": 1,
         "pairs_played": n,
@@ -1010,6 +1316,15 @@ def compare_logs(
     elif result["status"] == "NOT_DECIDED":
         result["stop_reason"] = "SINGLE_LOOK"
     result["execution"] = {"mode": "logs", "executor": "studio-paired-comparison-1"}
+    # Legacy logs have no plan to bind identity against: readable and
+    # exploratory, never qualified exact-revision acceptance (#2226 S3).
+    result["plan_units"] = []
+    result["identity_acceptance"] = summarize_identity_evidence(
+        [], legacy=True, legacy_reason="logs comparison without a paired plan"
+    )
+    result["warnings"].append(
+        "identity acceptance UNKNOWN (legacy logs comparison, no plan-bound identity)"
+    )
     return result
 
 
@@ -1032,6 +1347,14 @@ def run_comparison_series(
     opponent_ids: Sequence[str] | None = None,
     expected_revision_ids: Mapping[str, str | None] | None = None,
     expected_deck_hashes: Mapping[str, str | None] | None = None,
+    expected_opponent_revision_ids: Mapping[str, str | None] | None = None,
+    expected_opponent_deck_hashes: Mapping[str, str | None] | None = None,
+    expected_engine_commit: str | None = None,
+    expected_bridge_jar_sha256: str | None = None,
+    expected_bridge_qualification_state: str | None = None,
+    expected_pilot: str | None = None,
+    expected_decision_policy: str | None = None,
+    series_id: str | None = None,
 ) -> PairedComparison:
     """Play a paired series that stops by itself once the question is answered.
 
@@ -1081,13 +1404,7 @@ def run_comparison_series(
             "tested_seats must be unique seats of the table "
             f"(got {list(tested_seats)}, table size {table_size})"
         )
-    units = [(seed, seat) for seed in seeds for seat in tested_seats]
-    if budget_pairs > len(units):
-        raise ValueError(
-            f"budget of {budget_pairs} pairs exceeds the {len(units)} planned units "
-            "(seeds x tested seats); plan more seeds"
-        )
-    units = units[:budget_pairs]
+    units = ordered_plan_units(seeds, tested_seats, budget_pairs)
     look_counts = sequential_look_seed_counts(budget_pairs, look_every_pairs)
     alphas = sequential_look_alphas(significance_level, look_counts)
 
@@ -1102,6 +1419,7 @@ def run_comparison_series(
     attempted = 0
     attempted_seeds: list[int] = []
     seen_game_ids: set[str] = set()
+    evidences: list[dict[str, object]] = []
     for index, (seed, seat) in enumerate(units):
         attempted_seeds.append(seed)
         played: dict[str, PlayedGame] = {}
@@ -1109,6 +1427,7 @@ def run_comparison_series(
         for arm, deck_id in (("base", base_deck_id), ("variant", variant_deck_id)):
             game = play(arm, seed, seat)
             played[arm] = game
+            expected_game_id = f"{series_id}-{arm}-s{seed}-t{seat}" if series_id else None
             credit, problem = validate_played_game(
                 game,
                 seed=seed,
@@ -1117,6 +1436,30 @@ def run_comparison_series(
                 opponent_ids=opponent_ids,
                 expected_revision_id=(expected_revision_ids or {}).get(arm),
                 expected_deck_hash=(expected_deck_hashes or {}).get(arm),
+                expected_opponent_revision_ids=expected_opponent_revision_ids,
+                expected_opponent_deck_hashes=expected_opponent_deck_hashes,
+                expected_engine_commit=expected_engine_commit,
+                expected_bridge_jar_sha256=expected_bridge_jar_sha256,
+                expected_bridge_qualification_state=expected_bridge_qualification_state,
+                expected_pilot=expected_pilot,
+                expected_decision_policy=expected_decision_policy,
+                expected_game_id=expected_game_id,
+            )
+            evidences.append(
+                identity_evidence(
+                    game,
+                    seat=seat,
+                    expected_revision_id=(expected_revision_ids or {}).get(arm),
+                    expected_deck_hash=(expected_deck_hashes or {}).get(arm),
+                    expected_opponent_revision_ids=expected_opponent_revision_ids,
+                    expected_opponent_deck_hashes=expected_opponent_deck_hashes,
+                    expected_engine_commit=expected_engine_commit,
+                    expected_bridge_jar_sha256=expected_bridge_jar_sha256,
+                    expected_bridge_qualification_state=expected_bridge_qualification_state,
+                    expected_pilot=expected_pilot,
+                    expected_decision_policy=expected_decision_policy,
+                    expected_game_id=expected_game_id,
+                )
             )
             exposure = game.get("exposure")
             if problem is None and isinstance(exposure, Mapping):
@@ -1188,6 +1531,8 @@ def run_comparison_series(
                 failed_variant=failed["variant"],
                 max_censored_share=max_censored_share,
             )
+            look_summary["plan_units"] = [[seed, seat] for seed, seat in units]
+            look_summary["identity_acceptance"] = summarize_identity_evidence(evidences)
             if on_look is not None:
                 _notify_look(
                     on_look,
@@ -1264,6 +1609,16 @@ def run_comparison_series(
         result["stop_reason"] = "DECIDED_" + str(result["answer"])
     elif result["status"] == "NOT_DECIDED":
         result["stop_reason"] = "BUDGET_EXHAUSTED"
+    result["plan_units"] = [[seed, seat] for seed, seat in units]
+    result["identity_acceptance"] = summarize_identity_evidence(evidences)
+    if result["identity_acceptance"]["status"] != "VERIFIED":
+        result["warnings"].append(
+            "identity acceptance "
+            f"{result['identity_acceptance']['status']} "
+            f"(missing: {', '.join(result['identity_acceptance']['missing']) or '-'}; "  # type: ignore[arg-type]
+            f"mismatched: {', '.join(result['identity_acceptance']['mismatched']) or '-'}): "  # type: ignore[arg-type]
+            "not eligible for qualified exact-revision acceptance"
+        )
     result["execution"] = {
         "mode": "series",
         "executor": "studio-paired-comparison-1",
@@ -1460,6 +1815,13 @@ def parallel_window_player(
     reuse_spot_check_every: int = 10,
     expected_revision_ids: Mapping[str, str | None] | None = None,
     expected_deck_hashes: Mapping[str, str | None] | None = None,
+    expected_opponent_revision_ids: Mapping[str, str | None] | None = None,
+    expected_opponent_deck_hashes: Mapping[str, str | None] | None = None,
+    expected_engine_commit: str | None = None,
+    expected_bridge_jar_sha256: str | None = None,
+    expected_bridge_qualification_state: str | None = None,
+    expected_pilot: str | None = None,
+    expected_decision_policy: str | None = None,
 ) -> WindowPlayer:
     """Execute each O'Brien-Fleming look window in parallel without changing sequential outcomes.
 
@@ -1494,7 +1856,7 @@ def parallel_window_player(
     )
     from .table_spec import DEFAULT_STYLE, game_wall_limit_seconds
 
-    planned_units = [(seed, seat) for seed in seeds for seat in tested_seats][:budget_pairs]
+    planned_units = ordered_plan_units(seeds, tested_seats, budget_pairs)
     look_counts = sequential_look_seed_counts(budget_pairs, look_every_pairs)
     windows_by_start: dict[int, list[tuple[int, int]]] = {}
     prev_end = 0
@@ -1529,8 +1891,13 @@ def parallel_window_player(
     _deck_ids = {"base": base_deck.deck_id, "variant": variant_deck.deck_id}
     _opponent_ids = [deck.deck_id for deck in opponents]
     cache: dict[tuple[str, int, int], PlayedGame] = {}
+    _preloaded_game_ids: dict[str, tuple[str, int, int]] = {}
     for _key, _game in (preloaded or {}).items():
-        if _key not in _planned or not isinstance(_game, Mapping):
+        if _key not in _planned:
+            # Extra progress outside the budget-bound plan is rejected,
+            # never silently dropped or relabelled (#2226 S1).
+            raise ValueError(f"Fortschritt {_key} liegt außerhalb des Plans (nicht fortsetzbar)")
+        if not isinstance(_game, Mapping):
             continue
         _arm, _seed, _seat = _key
         _credit, _problem = validate_played_game(
@@ -1541,9 +1908,27 @@ def parallel_window_player(
             opponent_ids=_opponent_ids,
             expected_revision_id=(expected_revision_ids or {}).get(_arm),
             expected_deck_hash=(expected_deck_hashes or {}).get(_arm),
+            expected_opponent_revision_ids=expected_opponent_revision_ids,
+            expected_opponent_deck_hashes=expected_opponent_deck_hashes,
+            expected_engine_commit=expected_engine_commit,
+            expected_bridge_jar_sha256=expected_bridge_jar_sha256,
+            expected_bridge_qualification_state=expected_bridge_qualification_state,
+            expected_pilot=expected_pilot,
+            expected_decision_policy=expected_decision_policy,
+            expected_game_id=(
+                f"{series_id}-{_arm}-s{_seed}-t{_seat}" if play_single is None else None
+            ),
         )
-        # A recorded failure stays censored (not replayed); an invalid exposure replays.
-        if _problem is None or _game.get("exposure") is None:
+        _exposure = _game.get("exposure")
+        if isinstance(_exposure, Mapping) and _exposure.get("game_id"):
+            _gid = str(_exposure["game_id"])
+            if _gid in _preloaded_game_ids and _preloaded_game_ids[_gid] != _key:
+                raise ValueError(f"Doppelte Spiel-ID {_gid} im Fortschritt (nicht fortsetzbar)")
+            _preloaded_game_ids[_gid] = _key
+        # A recorded failure stays censored (not replayed); an invalid
+        # exposure or a malformed failure record replays.
+        _failure = _game.get("failure_class")
+        if _problem is None or (_exposure is None and isinstance(_failure, str) and bool(_failure)):
             cache[_key] = _game
     seen_games: set[tuple[str, int, int]] = set(cache.keys())
     completed_pairs: set[tuple[int, int]] = {
@@ -2037,6 +2422,13 @@ def format_comparison(result: PairedComparison) -> str:
         f"bridge_jar {', '.join(s[:12] for s in bridge_shas) or '-'}  "
         f"qualification {', '.join(qual_states) or '-'}  sealed {sealed_label}"
     )
+    acceptance = result.get("identity_acceptance")
+    if isinstance(acceptance, Mapping):
+        lines.append(
+            f"identity acceptance {acceptance.get('status')} "
+            f"eligible {acceptance.get('eligible_for_qualified_acceptance')} "
+            f"legacy {acceptance.get('legacy')}"
+        )
     lines += [f"WARNING {warning}" for warning in result["warnings"]]
     return "\n".join(lines)
 
