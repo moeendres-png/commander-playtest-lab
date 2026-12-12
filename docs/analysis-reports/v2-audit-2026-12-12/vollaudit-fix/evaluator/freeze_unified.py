@@ -39,14 +39,15 @@ DRAW_BLOCKERS = ("owner_pilot_fresh_acceptance", "tasks_attested",
 
 def sha256_bytes(b): return hashlib.sha256(b).hexdigest()
 
-def build_manifest(root) -> dict:
+def build_manifest(root, *, components=COMPONENTS, schema=SCHEMA,
+                   version="2026-12-12-lane-b") -> dict:
     root = pathlib.Path(root)
     comps = {}
-    for role, (rel, status) in sorted(COMPONENTS.items()):
+    for role, (rel, status) in sorted(components.items()):
         data = (root / rel).read_bytes()
         comps[role] = {"path": rel, "sha256": sha256_bytes(data),
                        "bytes": len(data), "status": status}
-    m = {"schema": SCHEMA, "version": "2026-12-12-lane-b",
+    m = {"schema": schema, "version": version,
          "sample_state": "NOT_DRAWN", "seed_read": False,
          "draw_blockers_open": list(DRAW_BLOCKERS),
          "classification_cap": "PILOT_RELIABILITY_DIAGNOSTIC_PILOT_FRESH_WAVE_EXPOSED_NO_FULL_RELEASE_G12_NOT_ESTABLISHED",
@@ -56,21 +57,24 @@ def build_manifest(root) -> dict:
         separators=(",", ":")).encode())
     return m
 
-def verify_manifest(root, manifest) -> list[str]:
+def verify_manifest(root, manifest, *, components=COMPONENTS,
+                    schema=SCHEMA) -> list[str]:
     """[] nur wenn jede Komponente bytegenau dem Manifest entspricht."""
     root = pathlib.Path(root); errs = []
-    if not isinstance(manifest, dict) or manifest.get("schema") != SCHEMA:
+    if not isinstance(manifest, dict) or manifest.get("schema") != schema:
         return ["UNIFIED_FREEZE_SCHEMA_MISMATCH"]
     if manifest.get("sample_state") != "NOT_DRAWN":
         errs.append("UNIFIED_FREEZE_ALREADY_DRAWN")
     if manifest.get("seed_read") is not False:
         errs.append("UNIFIED_FREEZE_SEED_READ")
     comps = manifest.get("components")
-    if not isinstance(comps, dict) or set(comps) != set(COMPONENTS):
+    if not isinstance(comps, dict) or set(comps) != set(components):
         return errs + ["UNIFIED_FREEZE_COMPONENT_SET_MISMATCH"]
-    for role, (rel, _s) in sorted(COMPONENTS.items()):
+    for role, (rel, status) in sorted(components.items()):
         e = comps[role]
-        if not isinstance(e, dict) or e.get("path") != rel \
+        if not isinstance(e, dict) or set(e) != {"path", "sha256", "bytes", "status"} \
+                or e.get("path") != rel or e.get("status") != status \
+                or type(e.get("bytes")) is not int or e["bytes"] <= 0 \
                 or not HEX64.match(str(e.get("sha256", ""))):
             errs.append(f"UNIFIED_FREEZE_ENTRY_BAD:{role}"); continue
         p = root / rel
