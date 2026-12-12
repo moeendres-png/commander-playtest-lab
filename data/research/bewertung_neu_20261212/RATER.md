@@ -1,0 +1,14 @@
+# NEU-Bewertung blind, keine Altwerte (2026-12-12)
+Bewerte JEDE Karte selbst aus den Fakten im Input-Paket. KEINE Altwerte, keine Nutzung/Preise/Simulation/Guides lesen. Keine Skripte zur Score-Erzeugung; Skripte nur zum Schreiben/Validieren deiner eigenen Urteile.
+Kontext BEIDE Decks: Bracket 3, 4-8 Spieler (Referenz Mitte; table_sensitivity 4P/6P/8P knapp).
+TAM: Tam, the Possibility {1}{G}{U}; planeswalker spells cost {1} less (generic only); {WUBRG},{T}: proliferate X times, X=distinct planeswalker types you control. Superfriends. H=round5_half_up(.50K1+.25K2+.25K4+.25K3), K3 -40..+40 (Effekt max ±10).
+Chulane: {2}{G}{W}{U} vigilance; cast creature -> draw, may put land from hand; {3},{T} bounce own creature. Landfall/Ramp/Advantage, kein Infinite-Loop-Siegplan, starke finite Combos ok. H=round5_half_up(.45K1+.25K2+.30K4+.375K3), K3 -40..+40 (max ±15).
+K1 Rolle/Effektivität im Slot, K2 echte Kosten/Tempo (Farben, Zusatz-/Aktivierungskosten, Setup), K4 Floor ohne Commander/ungünstig realistisch: je 0-100 Schritt 5. K3 nur zusätzlicher Deckplan-Nutzen Schritt 5, 0=neutrale gute Karte, kein Double Counting (Mana nicht mehrfach bestrafen).
+Anker K1/K2/K4: 20 marginal/sehr teuer/sehr bedingt, 40 eng/klarer Kosten/bedingt, 55 solide/fair/normal, 70 substanziell/effizient/wiederholbar, 85 breit-wiederholbar/sehr günstig/resilient, 100 exzeptionell. Länder vs Länder. Netto-Ressourcen, Modi exklusiv, MDFC-Landseite nicht via Chulane-Trigger, Creature-Cast != ETB/Token/Blink, Proliferate braucht vorhandene Counter, distinct Walker-Typen. Mehr Spieler: jeder-Gegner-Effekte/Wipes steigen, Einzelziel-Removal/Planeswalker-Überleben sinken.
+Unbekannte materielle Regel -> status HOLD_RULES, components/holistic null, nie 0. Sonst status RATED.
+Output je Wave JSONL exakt Keys: model_id,oracle_id,oracle_digest,status,primary_role,secondary_role,reason,notes,rule_claims,confidence,uncertainty,components,holistic,risk,table_sensitivity.
+model_id: TAM-FUNCTION-B3-4TO8P-V3NEU bzw CHULANE-LANDVALUE-B3-4TO8P-V3NEU.
+Rollen TAM: land/fixing,ramp,walker_value,loyalty_engine,activation_support,advantage,interaction,protection_recovery,finisher,other. Chulane: land/fixing,ramp,advantage,landfall,creature_replay,protection_recovery,interaction,finisher,other. secondary_role Rolle oder null.
+reason 1-2 kurze deutsche Sätze; notes {K1,K2,K3,K4} sehr kurz; rule_claims [{basis:"card",quote:wörtliches Oracle/Typ/Kosten-Substring,claim:kurz}] mind.1; confidence high/medium/low; uncertainty konkret bei medium/low sonst "gering".
+components {K1,K2,K3,K4}; holistic = H Formel Schritt5. risk {severity:"low|medium|high",reason:kurz}. table_sensitivity {four:"...",six:"...",eight:"..."} kurze Strings.
+Reihenfolge = Input. Schreibe raw/<packet_id>.jsonl, validiere Count/IDs/Digests/Raster/Formel selbst, melde Counts+SHA256 je Datei.

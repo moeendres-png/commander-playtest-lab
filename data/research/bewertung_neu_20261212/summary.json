@@ -1,0 +1,27 @@
+{
+  "tam": {
+    "rows": 1649,
+    "stats": {
+      "BLIND_ONLY": 1611,
+      "OK": 34,
+      "HOLD_RULES": 4
+    },
+    "delta_nonzero": 33,
+    "delta_min": 0.0,
+    "delta_max": 0.0893,
+    "delta_mean": 0.0014,
+    "sha256": "0633b55f1ba68adf699da4b4f43f6f382e96ba0bc81db16ca46833b976a52171"
+  },
+  "chulane": {
+    "rows": 6329,
+    "stats": {
+      "BLIND_ONLY": 6321,
+      "HOLD_RULES": 8
+    },
+    "delta_nonzero": 0,
+    "delta_min": 0.0,
+    "delta_max": 0.0,
+    "delta_mean": 0.0,
+    "sha256": "bf30de7ffe3b032937d5df73e0a61c765a6dc75949535d07cc1daffd51e5470c"
+  }
+}

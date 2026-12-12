@@ -1,0 +1,42 @@
+{
+  "errors": [],
+  "error_count": 0,
+  "counts": {
+    "tam": 1649,
+    "chulane": 6329
+  },
+  "status": {
+    "tam": {
+      "RATED": 1645,
+      "HOLD_RULES": 4
+    },
+    "chulane": {
+      "RATED": 6321,
+      "HOLD_RULES": 8
+    }
+  },
+  "tam": {
+    "mean_H": 61.85,
+    "median_H": 60,
+    "bands": {
+      "F": 1,
+      "C": 488,
+      "B": 878,
+      "A": 206,
+      "D": 54,
+      "S": 18
+    }
+  },
+  "chulane": {
+    "mean_H": 56.67,
+    "median_H": 55,
+    "bands": {
+      "C": 2618,
+      "B": 2633,
+      "D": 635,
+      "A": 409,
+      "F": 9,
+      "S": 17
+    }
+  }
+}
