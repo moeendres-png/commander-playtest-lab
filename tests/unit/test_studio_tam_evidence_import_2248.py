@@ -9,7 +9,12 @@ from uuid import UUID
 
 import pytest
 
-from commander_lab.studio import StudioStore, tam_evidence_import, tam_finder_evidence
+from commander_lab.studio import (
+    StudioStore,
+    tam_discovery,
+    tam_evidence_import,
+    tam_finder_evidence,
+)
 from commander_lab.studio.store import DataClass
 from commander_lab.studio.tam_evidence_import import (
     _deck_fingerprint,
@@ -310,14 +315,21 @@ def test_finder_observations_surface_evidence_cohorts(tmp_path: Path) -> None:
         db.commit()
         import_tam_evidence_datasets(store, _dataset(tmp_path / "data"))
         rows, limited = tam_finder_evidence._observations(db, WALKER)
+        evidence = tam_discovery.project_evidence(db, WALKER)
     finally:
         store.close()
 
     assert not limited
     by_cohort = {row["cohort"]: row for row in rows}
     assert "tam:edhrec_bracket:3" not in by_cohort  # conflicting rows quarantined
-    assert by_cohort["tam:edhrec_bracket:5"]["total"] == 10
-    assert by_cohort["tam:archidekt_bracket:3"]["source"] == "imported_tam_evidence"
+    assert "tam:edhrec_bracket:5" not in by_cohort
+    assert "tam:archidekt_bracket:3" not in by_cohort
+    assert evidence is not None
+    assert {(row["source"], row["bracket"]) for row in evidence["cohorts"]} >= {
+        ("edhrec", 5),
+        ("archidekt", 3),
+    }
+    assert all(row["n"] is None and row["total"] is None for row in evidence["cohorts"])
     assert by_cohort["tam:curated_bracket:4"]["status"] == "recorded"
     # Guide rows are not inclusion evidence and never surface as n/N.
     assert not any(cohort.startswith("tam:guide:") for cohort in by_cohort)
@@ -942,15 +954,17 @@ def test_finder_ambiguous_front_name_surfaces_as_unknown(tmp_path: Path) -> None
         )
         import_tam_evidence_datasets(store, folder)
         rows, limited = tam_finder_evidence._observations(db, WALKER)
+        evidence = tam_discovery.project_evidence(db, WALKER)
     finally:
         store.close()
     assert not limited
-    assert len(rows) == 1
-    assert rows[0]["cohort"] == "tam:edhrec_bracket:3"
-    assert rows[0]["status"] == "unknown"
-    assert rows[0]["n"] is None
-    assert rows[0]["total"] == 60
-    assert "ambiguous front-face" in rows[0]["classification"]
+    assert rows == []
+    assert evidence is not None
+    (row,) = evidence["cohorts"]
+    assert (row["source"], row["bracket"]) == ("edhrec", 3)
+    assert row["status"] == "unknown"
+    assert row["n"] is row["total"] is None
+    assert row["classification"] == "Ambiguous front-face name"
 
 
 def test_curated_bracket_conflict_keeps_tournament_attribution(tmp_path: Path) -> None:
@@ -1315,4 +1329,40 @@ def test_concurrent_source_collision_preserves_both_cohorts(tmp_path: Path) -> N
         ] == [("tam:edhrec_bracket:4", 2, four), ("tam:edhrec_bracket:5", 1, five)]
     finally:
         other.close()
+        store.close()
+
+
+@pytest.mark.parametrize("display_layout", ("front_card", "reversible_card"))
+def test_nonlegal_display_object_does_not_make_canonical_name_ambiguous(
+    tmp_path: Path, display_layout: str
+) -> None:
+    store = StudioStore.open(tmp_path / "store")
+    legal_id, display_id, other_id = (str(UUID(int=n)) for n in (601, 602, 603))
+    try:
+        _seed_full_catalog(store, ((legal_id, "Savage Lands"), (display_id, "Savage Lands")))
+        with store.connection as db:
+            db.execute(
+                "UPDATE scryfall_card SET layout=?, commander_legality='not_legal' "
+                "WHERE oracle_id=?",
+                (display_layout, display_id),
+            )
+        catalog = tam_evidence_import._oracle_catalog(store)
+        entry = tam_evidence_import._catalog_entry(catalog, "Savage Lands")
+        assert entry is not None and entry[2] == legal_id
+
+        with store.connection as db:
+            source = db.execute(
+                "SELECT source_id FROM scryfall_card WHERE oracle_id=?", (legal_id,)
+            ).fetchone()[0]
+            db.execute(
+                "INSERT INTO scryfall_card(oracle_id, scryfall_id, name, front_name, layout, "
+                "type_line, oracle_text, color_identity, commander_legality, keywords, "
+                "produced_mana, source_id) VALUES (?, ?, 'Savage Lands', 'Savage Lands', "
+                "'normal', 'Land', '', '', 'not_legal', '[]', '[]', ?)",
+                (other_id, other_id, source),
+            )
+        catalog = tam_evidence_import._oracle_catalog(store)
+        entry = tam_evidence_import._catalog_entry(catalog, "Savage Lands")
+        assert entry is not None and entry[2] == ""
+    finally:
         store.close()

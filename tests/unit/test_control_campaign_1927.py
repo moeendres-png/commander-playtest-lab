@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -124,6 +125,11 @@ def lab(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     original = manager.start_series
     started: list[str] = []
     fail: set[tuple[str, int]] = set()
+    # The fake player blocks while play_gate is cleared, so a test can hold a
+    # control deterministically in flight (set = play freely, the default).
+    play_gate = threading.Event()
+    play_gate.set()
+    play_entered = threading.Event()
 
     def start(*args: object, **kwargs: object) -> paired_series.PairedSeriesJob:
         variant = str(kwargs["variant_revision_id"])
@@ -133,12 +139,25 @@ def lab(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
         if base_deck == variant_deck:  # one deck on both sides: the job names the arms apart
             base_deck, variant_deck = f"{base_deck}--base", f"{variant_deck}--variant"
         kwargs["play_override"] = _player(
-            POLICIES[tags.get(variant, "better")], base_deck, variant_deck, fail
+            POLICIES[tags.get(variant, "better")],
+            base_deck,
+            variant_deck,
+            fail,
+            play_gate,
+            play_entered,
         )
         return original(*args, **kwargs)  # type: ignore[arg-type]
 
     monkeypatch.setattr(manager, "start_series", start)
-    return {"folder": tmp_path, "revs": revs, "tags": tags, "started": started, "fail": fail}
+    return {
+        "folder": tmp_path,
+        "revs": revs,
+        "tags": tags,
+        "started": started,
+        "fail": fail,
+        "play_gate": play_gate,
+        "play_entered": play_entered,
+    }
 
 
 def _player(
@@ -146,13 +165,18 @@ def _player(
     base_deck: str,
     variant_deck: str,
     fail: set[tuple[str, int]],
+    play_gate: threading.Event,
+    play_entered: threading.Event,
 ) -> paired_comparison.PairPlayer:
     def play(arm: str, seed: int, seat: int) -> paired_comparison.PlayedGame:
+        play_entered.set()
+        play_gate.wait()  # a cleared gate holds the job in flight (see lab)
         if (arm, seed) in fail:  # a game that never finished: its pair is censored
             return {"exposure": None, "failure_class": "FakeFailure"}
         own = base_deck if arm == "base" else variant_deck
         wins = _base_win(seed, seat) if arm == "base" else policy(seed, seat)
         winners = [seat] if wins else [(seat + 1) % 4]
+        order = [own, *_precons()]  # the real planned pod (#2226)
         return {
             "exposure": {
                 "game_id": f"ctl-{arm}-{seed}-{seat}",
@@ -165,7 +189,7 @@ def _player(
                 "seats": [
                     {
                         "seat": s,
-                        "deck_id": own if s == seat else f"opp-{s}",
+                        "deck_id": order[(s - seat) % 4],
                         "win_credit": 1.0 if s in winners else 0.0,
                         "first_hand": [],
                         "seen_by_turn_3": [],
@@ -566,13 +590,25 @@ def test_an_underpowered_positive_control_is_fail_closed_and_blocks_the_main_arm
 def test_controls_run_one_at_a_time(lab: dict[str, object], store: StudioStore) -> None:
     folder = Path(str(lab["folder"]))
     campaign_id = _register(lab, store)
-    assert cc.start_next_control(store, folder, campaign_id) == "N36"
-    series = cc.member_series_id(folder, campaign_id, "N36")
-    assert series is not None
-    job = paired_series.paired_series_manager.get_job(series)
-    if job is not None and job.status in ("pending", "running"):
+    # Hold N36 deterministically in flight: the gated fake player cannot finish
+    # a game, so the job cannot complete during the second start's gate
+    # evaluation (the old timing race) and the refusal is asserted always.
+    play_gate = cast(threading.Event, lab["play_gate"])
+    play_entered = cast(threading.Event, lab["play_entered"])
+    play_gate.clear()
+    series: str | None = None
+    try:
+        assert cc.start_next_control(store, folder, campaign_id) == "N36"
+        series = cc.member_series_id(folder, campaign_id, "N36")
+        assert series is not None
+        assert play_entered.wait(timeout=10), "the fake player never entered a game"
+        job = paired_series.paired_series_manager.get_job(series)
+        assert job is not None and job.status in ("pending", "running")
         with pytest.raises(cc.CampaignRefused, match="one at a time"):
             cc.start_next_control(store, folder, campaign_id)
+    finally:
+        play_gate.set()  # release even when an assertion above fails
+    assert series is not None
     _finish(folder, series)
     assert cc.start_next_control(store, folder, campaign_id) == "P27"
 

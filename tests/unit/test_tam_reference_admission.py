@@ -461,3 +461,39 @@ def test_invalid_catalog_printing_id_is_rejected_without_using_its_oracle_row(
     )
     with pytest.raises(ReferenceRefused, match=r"^invalid_catalog_printing_id$"):
         _submit(store, capture, pins=pins)
+
+
+@pytest.mark.parametrize(
+    ("name", "layout", "oracle_id", "refused"),
+    [
+        ("Urza, Planeswalker", "meld", "759406d7-44ae-4260-9ef5-3bb2c92f751a", True),
+        ("Synthetic Meld Component", "meld", _uuid(1), False),
+        ("Synthetic Front // Synthetic Back", "transform", _uuid(1), False),
+    ],
+)
+def test_only_deck_eligible_meld_and_transform_cards_are_admitted(
+    candidate: tuple[StudioStore, dict[str, Any]],
+    name: str,
+    layout: str,
+    oracle_id: str,
+    refused: bool,
+) -> None:
+    store, deck = candidate
+    store.connection.execute(
+        "UPDATE scryfall_card SET oracle_id=?, name=?, front_name=?, layout=?, "
+        "commander_legality='legal' WHERE oracle_id=?",
+        (oracle_id, name, name.split(" // ")[0], layout, _uuid(1)),
+    )
+    deck["cards"][1]["name"] = name
+    deck["validation"]["cards_validated"][1].update(
+        oracle_id=oracle_id, name_raw=name, canonical=name
+    )
+    capture, pins = _capture(store, deck)
+    changes = store.connection.total_changes
+    if refused:
+        with pytest.raises(ReferenceRefused, match=r"^illegal_or_unproven_card$"):
+            _submit(store, capture, pins=pins)
+    else:
+        receipt = _submit(store, capture, pins=pins)
+        assert any(slot.oracle_id == oracle_id for slot in receipt.slots)
+    assert store.connection.total_changes == changes

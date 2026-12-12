@@ -396,12 +396,11 @@ def summarize_game_for_postgame(
     else:
         focus_seat = 0
 
+    # The human seat is the game's identity, not the viewed seat (#1662 AUD-P01):
+    # it stays the first human seat however the summary is focused, so a summary
+    # viewed from a foreign seat can never masquerade as the human session.
     if data_class == games.COHORT_PLAYED:
-        human_seat: int | None = (
-            focus_seat
-            if focus_seat in human_seats_list
-            else (human_seats_list[0] if human_seats_list else None)
-        )
+        human_seat: int | None = human_seats_list[0] if human_seats_list else None
     else:
         human_seat = None
 
@@ -480,10 +479,26 @@ def _row_to_play_session(row: sqlite3.Row) -> dict[str, object]:
 
 
 def record_play_session(store: StudioStore, summary: Mapping[str, object]) -> dict[str, object]:
-    """Persist or update one ``play_session`` row idempotently."""
+    """Persist or update one ``play_session`` row idempotently.
+
+    A summary focused on a seat other than the session's own seat (the human
+    seat, or seat 0 for a game without one) is refused (#1662 AUD-P01): the
+    deck, outcome, and click count in such a summary belong to the viewed
+    seat, and storing them under the game's identity would silently replace
+    the human session. Summaries without a ``focus_seat`` carry no viewed
+    seat and keep the historical behaviour.
+    """
     game_id = _opt_str(summary.get("game_id"))
     if game_id is None:
         raise ValueError("game_id must not be empty")
+    focus_seat = _whole(summary.get("focus_seat"))
+    human_seat = _whole(summary.get("human_seat"))
+    session_seat = human_seat if human_seat is not None else 0
+    if focus_seat is not None and focus_seat != session_seat:
+        raise ValueError(
+            f"focus_seat {focus_seat} is not the session seat {session_seat}; "
+            "a foreign-seat summary must not be recorded as the play session"
+        )
     raw_table_json = summary.get("table_json")
     if isinstance(raw_table_json, str):
         table_json: str | None = raw_table_json

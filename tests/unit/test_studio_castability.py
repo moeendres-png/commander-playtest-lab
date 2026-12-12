@@ -391,3 +391,58 @@ def test_draw_sample_hand_deterministic_mulligan_and_route(tmp_path) -> None:  #
     assert payload["bottom_required"] == 1
     assert payload["summary"]["kept_cards"] == 6
     assert len(payload["extra_draws"]) == 1
+
+
+def test_draw_window_is_multiplayer_free_for_all_not_start_player_skip() -> None:
+    # #2310 Block A: in multiplayer free-for-all every player draws on turn 1
+    # (CR 103.8c), so 7 + T cards are seen by own turn T. Only the starting
+    # player of a two-player game skips that draw (6 + T); the land threshold
+    # stays T and no other column may be read instead.
+    assert [castability.draws_by_turn(turn) for turn in (1, 2, 3, 4, 5)] == [8, 9, 10, 11, 12]
+    assert castability.draws_by_turn(4) == 11
+    ffa_t4 = castability.at_least_lands(99, 38, castability.draws_by_turn(4), 4)
+    two_player_start_t4 = castability.at_least_lands(99, 38, 10, 4)
+    ffa_t3 = castability.at_least_lands(99, 38, castability.draws_by_turn(3), 3)
+    assert ffa_t4 is not None and round(float(ffa_t4), 4) == 0.6757
+    assert two_player_start_t4 is not None and round(float(two_player_start_t4), 4) == 0.5828
+    # The two-player-start T4 window is not the FFA T3 column (same 10 cards,
+    # different threshold): reading one column earlier would be wrong.
+    assert ffa_t3 is not None and round(float(ffa_t3), 4) == 0.819
+    assert two_player_start_t4 != ffa_t3
+    table = castability.land_count_table(99, 38)
+    row38 = next(row for row in table["rows"] if row["lands"] == 38)  # type: ignore[union-attr]
+    cell_t4 = next(cell for cell in row38["cells"] if cell["turn"] == 4)
+    assert cell_t4 == {"turn": 4, "draws": 11, "p": 0.6757}
+    rule = str(table["rule"])
+    assert "Mehrspieler" in rule and "jeder" in rule and "7 + T" in rule
+    assert "2-Spieler" in rule and "6 + T" in rule
+    assert "Spalte einen Zug früher" not in rule
+    assert "Nichtstartspieler" not in castability.TAPPED_ACCESS_RULE
+    assert "Mehrspieler" in castability.TAPPED_ACCESS_RULE
+    assert "2-Spieler" in castability.TAPPED_ACCESS_RULE
+
+
+def test_draw_window_wording_in_static_texts_names_the_two_player_exception() -> None:
+    from pathlib import Path
+
+    static = Path(castability.__file__).parent / "static"
+    cast_js = (static / "castability.js").read_text(encoding="utf-8")
+    app_js = (static / "app.js").read_text(encoding="utf-8")
+    overview_js = (static / "overview.js").read_text(encoding="utf-8")
+    for text in (cast_js, app_js, overview_js):
+        assert "read one column earlier" not in text
+        assert "vorherige Spalte" not in text
+        assert "Spalte einen Zug früher" not in text
+        assert "Non-starting player" not in text
+        assert "Nichtstartspieler" not in text
+    assert "every player draws on turn 1" in cast_js
+    assert "two-player" in cast_js
+    # The deck-shape consumers read the multiplayer windows, not the legacy
+    # two-player-start windows.
+    assert "turn_3_draw_10" in app_js
+    assert "turn_4_draw_11" in app_js
+    assert "turn_3_draw_9" not in app_js
+    assert "turn_4_draw_10" not in app_js
+    assert "turn_3_draw_10" in overview_js
+    assert "turn_3_draw_9" not in overview_js
+    assert "≥ 4 lands (11" in app_js

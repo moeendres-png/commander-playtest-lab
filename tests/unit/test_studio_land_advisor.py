@@ -437,3 +437,28 @@ def test_five_color_producers_are_filtered_to_commander_identity() -> None:
         ]
     )
     assert set(shape["mana_sources"]) == {"W", "U", "G"}
+
+
+def test_missing_type_line_is_unknown_type_not_nonland() -> None:
+    # #2310 unknown semantics: a card without a type line is neither a land
+    # nor a nonland; its cost symbols and produced mana are not counted as
+    # deck pips/sources either. It is reported separately as unknown_type.
+    unknown = _row("Unknown Card", quantity=2, cost="{G}{G}", produced="G")
+    unknown["type_line"] = None
+    rows = [
+        _row("Cmdr", zone="commander", identity="G"),
+        _row("Forest", type_line="Basic Land — Forest", produced="G"),
+        _row("Green Spell", cost="{G}"),
+        unknown,
+        _row("Blank Type", quantity=1, type_line="  ", cost="{G}"),
+    ]
+    profile = land_advisor.deck_profile(rows)
+    assert profile["unknown_type"] == 3
+    assert profile["lands"] == 1
+    assert profile["nonland"] == 1
+    colours = _by_colour(profile)
+    assert colours["G"]["pips"] == 1
+    assert profile["total_pips"] == 1
+    assert colours["G"]["land_sources"] == 1
+    assert colours["G"]["other_sources"] == 0
+    assert profile["modal_land_backs"] == 0

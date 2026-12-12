@@ -251,10 +251,15 @@ def _cards(forests: int) -> list[dict[str, object]]:
     ]
 
 
-def _player(base_id: str, variant_id: str) -> paired_comparison.PairPlayer:
+def _player(
+    base_id: str, variant_id: str, opponents: list[str] | None = None
+) -> paired_comparison.PairPlayer:
+    pod = opponents if opponents is not None else _precons()  # the real planned pod (#2226)
+
     def play(arm: str, seed: int, seat: int) -> paired_comparison.PlayedGame:
         deck_id = base_id if arm == "base" else variant_id
         winners = [seat] if arm == "variant" else [(seat + 1) % 4]
+        order = [deck_id, *pod]
         return {
             "exposure": {
                 "game_id": f"b2-{deck_id}-{arm}-{seed}-{seat}",
@@ -267,7 +272,7 @@ def _player(base_id: str, variant_id: str) -> paired_comparison.PairPlayer:
                 "seats": [
                     {
                         "seat": s,
-                        "deck_id": deck_id if s == seat else f"opp-{s}",
+                        "deck_id": order[(s - seat) % 4],
                         "win_credit": 1.0 if s in winners else 0.0,
                         "first_hand": [],
                         "seen_by_turn_3": [],
@@ -294,7 +299,22 @@ def lab(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
 
     def start(*args: object, **kwargs: object) -> paired_series.PairedSeriesJob:
         base = str(kwargs["base_revision_id"]).split("@", 1)[0]
-        kwargs["play_override"] = _player(f"{base}--base", f"{base}--variant")
+        ids = kwargs.get("opponent_ids")
+        opponents = None
+        if isinstance(ids, list):
+            taken = {f"{base}--base", f"{base}--variant"}
+            opponents = []
+            for index, oid in enumerate(ids):
+                oid = str(oid)
+                if "@" in oid or oid.startswith("repo:"):
+                    did = oid.split("@", 1)[0] if "@" in oid else f"repo-{oid[5:]}"
+                    if did in taken:
+                        did = f"{did}--opp{index}"
+                    taken.add(did)
+                else:
+                    did = oid
+                opponents.append(did)
+        kwargs["play_override"] = _player(f"{base}--base", f"{base}--variant", opponents)
         return original(*args, **kwargs)  # type: ignore[arg-type]
 
     monkeypatch.setattr(manager, "start_series", start)

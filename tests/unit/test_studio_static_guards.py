@@ -170,7 +170,7 @@ def test_selected_guide_is_confined_to_one_explicit_shortlist_card_detail() -> N
     block = shortlist[shortlist.index(SELECTED_BEGIN) : shortlist.index(SELECTED_END)]
     assert "cardmarket_guide" in block and "eur_cents" in block
     assert not re.search(r"api\(|fetch\(|request\(|https?://|innerHTML", block)
-    assert shortlist.count("selectedGuide(") == 2  # the renderer and one selected use
+    assert shortlist.count("selectedGuide(") == 3  # renderer, purchase detail, collection detail
     pick = 'const answer = await get(current, {oracle_id: oracle, selection: "detail"});'
     paint = "answer.purchase_eligible === true ? selectedGuide(h, copy, answer.guide) : null"
     card = shortlist[shortlist.index("async function openCard(") :]
@@ -180,6 +180,23 @@ def test_selected_guide_is_confined_to_one_explicit_shortlist_card_detail() -> N
     checked = card[card.index(pick) : card.index(paint)]
     assert "if (!fresh(current)) return recheck();" in checked
     assert "answer.card.oracle_id !== oracle" in checked
+    collection_paint = "selectedGuide(h, copy, answer.collection_guide)"
+    collection_gate = '["exact", "approximate"].includes(answer.collection_guide?.collection_basis)'
+    assert shortlist.count(collection_paint) == shortlist.count(collection_gate) == 1
+    assert card.index(paint) < card.index(collection_gate) < card.index(collection_paint)
+    web = (STATIC.parent / "web.py").read_text(encoding="utf-8")
+    collection_call = "tam_prices.selected_collection_trend(db, identity)"
+    assert web.count(collection_call) == 1
+    detail = web[web.index('if selection in ("detail", "budget"):') :]
+    budget = detail[
+        detail.index('if selection == "budget":') : detail.index("collection_guide = (")
+    ]
+    assert collection_call not in budget
+    collection = detail[detail.index("collection_guide = (") : detail.index('"card": marks.card')]
+    assert collection_call in collection
+    assert 'if local and ownership == "owned"' in collection
+    assert "request.client.host in _LOCAL_PRICE_CLIENTS" in detail[: detail.index(collection_call)]
+    assert 'if selection == "budget":' in detail[: detail.index(collection_call)]
     budget_gate = "if (answer.purchase_eligible === true && answer.budget_available === true)"
     budget_pick = 'const result = await get(current, {oracle_id: oracle, selection: "budget"});'
     budget_paint = "budgetResult.replaceChildren(selectedBudget(h, copy, oracle, result));"
@@ -941,7 +958,9 @@ def test_the_tierliste_has_no_overall_rating_left() -> None:
     # No sort key for the model judgement "Kartenverständnis" either: sorting by it would be a
     # rating through the back door (review of #1691/#1696). The keys are read from the array.
     sort_keys = re.findall(r'^\s*\["([^"]+)",', sorts, flags=re.MULTILINE)
-    assert "strength" in sort_keys and "rolerank" in sort_keys and len(sort_keys) >= 10
+    # Usage is counted n/N only: no strength/confidence sort keys (Block 3, #2108).
+    assert "strength" not in sort_keys and "confidence" not in sort_keys
+    assert "spread" in sort_keys and "rolerank" in sort_keys and len(sort_keys) >= 10
     for key in sort_keys:
         for token in ("understanding", "kartenverst", "urteil", "rubric", "judgement"):
             assert token not in key.casefold(), key
@@ -1084,11 +1103,10 @@ def test_the_tierliste_shows_exactly_one_tier_scale() -> None:
         "filter",
     ]
     # the one scale and the kept comparison
-    assert "Strength Index assigns tiers S to D" in html and 'id="rk-usage"' in html
+    assert "counted n/N per source, descriptive only" in html and 'id="rk-usage"' in html
     assert 'id="rank-group-toggle"' in html and 'id="rg-function"' in html
     # the badge shows the index (S to C) or, in tier D, the band of places of the tie group (WP-6, T4)
-    assert "tierBadge(item.tier, shown," in js and "const band = rankBandNode(item);" in js
-    assert "StudioUI.num(item.index, 1), band ?" in js
+    assert 'cell("stick-1", spreadCell)' in js and "Strength Index (estimate" not in js
 
 
 def _pool_view_node_prelude() -> str:

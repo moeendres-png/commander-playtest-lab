@@ -94,6 +94,7 @@ _COMBINED_MELD_NAMES = frozenset(
         "Chittering Host",
         "Hanweir, the Writhing Township",
         "Mishra, Lost to Phyrexia",
+        "Ragnarok, Divine Deliverance",
         "Titania, Gaea Incarnate",
         "Urza, Planeswalker",
     }
@@ -944,22 +945,31 @@ def _evidence_view(ordering: evidence_order.Ordering, available: bool) -> Eviden
         for row in (result.selected, *result.alternatives):
             if row is None:
                 continue
+            conflict = result.reason == "conflict"
+            attested = row.attested and not conflict
+            reason = (
+                ("conflict_alternative" if row is not result.selected else "conflict")
+                if conflict
+                else (
+                    "unattested"
+                    if not row.attested
+                    else result.reason
+                    if row is result.selected
+                    else "alternative"
+                )
+            )
             cohorts.append(
                 {
                     "source": row.source,
                     "bracket": row.bracket,
-                    "n": row.n,
-                    "total": row.total,
-                    "status": row.status,
+                    "n": row.n if attested else None,
+                    "total": row.total if attested else None,
+                    "status": row.status if attested or row.status == "conflict" else "unknown",
                     "selected": row is result.selected,
-                    "reason": result.reason
-                    if row is result.selected
-                    else "conflict_alternative"
-                    if result.reason == "conflict"
-                    else "alternative",
-                    "attested": row.attested,
-                    "snapshot_date": row.snapshot_date,
-                    "snapshot_ref": row.source_ref,
+                    "reason": reason,
+                    "attested": attested,
+                    "snapshot_date": row.snapshot_date if attested else None,
+                    "snapshot_ref": row.source_ref if attested else None,
                     "classification": row.classification,
                     "nominal_rows": row.nominal_rows,
                 }
@@ -985,6 +995,16 @@ def _evidence_view(ordering: evidence_order.Ordering, available: bool) -> Eviden
             for relation in ordering.guide_relations
         ],
     }
+
+
+def project_evidence(db: sqlite3.Connection, oracle_id: str) -> EvidenceView | None:
+    """Project bracket and guide evidence inside an already authorized snapshot."""
+    row = db.execute("SELECT name FROM scryfall_card WHERE oracle_id = ?", (oracle_id,)).fetchone()
+    if row is None or not isinstance(row[0], str):
+        return None
+    orderings, available = projection.ordering_for(db, {oracle_id: row[0]})
+    view = _evidence_view(orderings[oracle_id], available)
+    return view if view["cohorts"] or view["guides"] else None
 
 
 def _catalog_identity_agrees(
@@ -1305,7 +1325,7 @@ def query_local(
         **card,
         "walker_fit": None,
         "oracle_text": printed,
-        "evidence": _evidence_view(ordering[oracle_id], available) if available else None,
+        "evidence": _evidence_view(ordering[oracle_id], available),
         "ownership": evidence._ownership(db, oracle_id),
         "inclusion": lists + views,
         "limited": lists_limited or views_limited,

@@ -275,7 +275,12 @@ const StudioWishlist = (() => {
       if (status === "owned" || status === "absent") return row;
       const guide = guideLoaded && item.guide ? item.guide : null;
       if (guide && (validCents(guide.low_cents) !== null || validCents(guide.trend_cents) !== null)) {
-        row.guide = { low: validCents(guide.low_cents), trend: validCents(guide.trend_cents), finish: guide.low_finish || "", printing: guide.low_printing || "" };
+        const winner = guide.trend_winner, printing = winner?.printing;
+        const exactTrend = winner && winner.eur_cents === guide.trend_cents &&
+          ["nonfoil", "foil"].includes(winner.finish) && Number.isSafeInteger(printing?.product_id) &&
+          printing.product_id > 0 && typeof printing.set_code === "string" && typeof printing.collector_number === "string";
+        row.guide = { low: validCents(guide.low_cents), trend: validCents(guide.trend_cents), finish: guide.low_finish || "", printing: guide.low_printing || "",
+          ...(exactTrend ? {trendWinner: winner} : {}) };
       }
       const entered = item.entered;
       if (entered && validCents(entered.eur_cents) !== null) {
@@ -284,6 +289,7 @@ const StudioWishlist = (() => {
         else row.stale = value;
       }
       if (row.entered) { row.cents = row.entered.cents; row.basis = "eingetragen"; }
+      else if (row.guide?.trendWinner && !guideStale) { row.cents = row.guide.trend; row.basis = "preisfuehrer-trend"; }
       else if (row.guide && !guideStale && row.guide.low !== null) { row.cents = row.guide.low; row.basis = "preisfuehrer"; }
       else if (row.guide && !guideStale) { row.cents = row.guide.trend; row.basis = "preisfuehrer-trend"; }
       else if (row.approx) { row.cents = row.approx.cents; row.basis = "naeherung"; }
@@ -435,7 +441,10 @@ const StudioWishlist = (() => {
     const low = guide.low !== null
       ? `${copy("Cardmarket from", "Cardmarket ab")} ${formatEur(guide.low)}`
       : copy("Cardmarket starting price unknown", "Cardmarket ab unbekannt");
-    const trend = guide.trend !== null ? ` (${copy("trend", "Trend")} ${formatEur(guide.trend)})` : "";
+    const winner = guide.trendWinner, printing = winner?.printing;
+    const winnerText = printing ? ` · ${printing.set_code.toUpperCase()} ${printing.collector_number}, ${finishText(winner.finish)}, ` +
+      copy(`Product ${printing.product_id}`, `Produkt ${printing.product_id}`) : "";
+    const trend = guide.trend !== null ? ` (${copy("trend", "Trend")} ${formatEur(guide.trend)}${winnerText})` : "";
     return copy(
       `${low}${trend} · no country, language or condition filters · dated ${date}${print}`,
       `${low}${trend} · ohne Filter Land/Sprache/Zustand · Stand ${date}${print}`

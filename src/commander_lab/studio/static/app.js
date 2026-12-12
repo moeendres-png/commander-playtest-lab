@@ -1410,7 +1410,7 @@ function renderNumbers(body) {
     return;
   }
   body.append(h("h3", {}, buildCopy("Mana curve (excluding lands)", "Manakurve (ohne Länder)")), ...bars([0, 1, 2, 3, 4, 5, 6, 7].map((key) => shape.curve[String(key)] || 0), ["0", "1", "2", "3", "4", "5", "6", "7+"]),
-    h("p", {}, `${buildCopy("Average mana value of nonland cards: ", "Durchschnittlicher Manawert der Nichtland-Karten: ")}${StudioUI.num(shape.mana_value, 2)}`));
+    h("p", {}, `${buildCopy("Average mana value of nonland cards: ", "Durchschnittlicher Manawert der Nichtland-Karten: ")}${StudioUI.num(shape.mana_value, 2)}${shape.mana_value_unknown ? buildCopy(` (${StudioUI.num(shape.mana_value_unknown, 0)} nonland cards without a mana value: unknown, not counted as 0; curve and known mean cover ${StudioUI.num(shape.mana_value_known_count, 0)} cards, known mean ${StudioUI.num(shape.mana_value_known, 2)})`, ` (${StudioUI.num(shape.mana_value_unknown, 0)} Nichtland-Karten ohne Manawert: unbekannt, nicht als 0 gezählt; Kurve und Mittel der bekannten Werte umfassen ${StudioUI.num(shape.mana_value_known_count, 0)} Karten, Mittel der bekannten Werte ${StudioUI.num(shape.mana_value_known, 2)})`) : ""}`));
   const types = h("div", { class: "table-wrap" }, h("table", {}, h("tbody", {}, GROUPS.filter((group) => shape.types[group]).map((group) => h("tr", {}, h("td", {}, GROUP_NAMES[group]), h("td", { class: "num" }, StudioUI.num(shape.types[group], 0)))))));
   body.append(h("h3", {}, buildCopy("Card types", "Kartentypen")), types);
   const colors = h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Color", "Farbe")), h("th", { class: "num" }, buildCopy("Color symbols in costs", "Farbsymbole in Kosten")), h("th", { class: "num" }, buildCopy("Cards that produce this color", "Karten, die die Farbe erzeugen")))),
@@ -1446,10 +1446,10 @@ function renderNumbers(body) {
       h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Draw window", "Ziehfenster")), h("th", { class: "num" }, buildCopy("Cards (n)", "Karten (n)")), h("th", { class: "num" }, buildCopy("≥ 2 lands", "≥ 2 Länder")), h("th", { class: "num" }, buildCopy("3–4 lands", "3–4 Länder")), h("th", { class: "num" }, buildCopy("≥ 3 lands", "≥ 3 Länder")), h("th", { class: "num" }, buildCopy("≥ 4 lands", "≥ 4 Länder")))),
       h("tbody", {},
         h("tr", {}, h("td", {}, buildCopy("Opening hand", "Starthand")), h("td", { class: "num" }, StudioUI.num(dp.opening_7.draws, 0)), h("td", { class: "num" }, pct(dp.opening_7.at_least_2_lands)), h("td", { class: "num" }, pct(dp.opening_7.between_3_and_4_lands)), h("td", { class: "num" }, pct(dp.opening_7.at_least_3_lands)), h("td", { class: "num" }, pct(dp.opening_7.at_least_4_lands))),
-        h("tr", {}, h("td", {}, buildCopy("By turn 3", "Bis Zug 3")), h("td", { class: "num" }, StudioUI.num(dp.turn_3_draw_9.draws, 0)), h("td", { class: "num" }, "–"), h("td", { class: "num" }, "–"), h("td", { class: "num" }, pct(dp.turn_3_draw_9.at_least_3_lands)), h("td", { class: "num" }, pct(dp.turn_3_draw_9.at_least_4_lands))),
-        h("tr", {}, h("td", {}, buildCopy("By turn 4", "Bis Zug 4")), h("td", { class: "num" }, StudioUI.num(dp.turn_4_draw_10.draws, 0)), h("td", { class: "num" }, "–"), h("td", { class: "num" }, "–"), h("td", { class: "num" }, pct(dp.turn_4_draw_10.at_least_3_lands)), h("td", { class: "num" }, pct(dp.turn_4_draw_10.at_least_4_lands))))));
+        h("tr", {}, h("td", {}, buildCopy("By turn 3", "Bis Zug 3")), h("td", { class: "num" }, StudioUI.num(dp.turn_3_draw_10?.draws, 0)), h("td", { class: "num" }, "–"), h("td", { class: "num" }, "–"), h("td", { class: "num" }, pct(dp.turn_3_draw_10?.at_least_3_lands)), h("td", { class: "num" }, pct(dp.turn_3_draw_10?.at_least_4_lands))),
+        h("tr", {}, h("td", {}, buildCopy("By turn 4", "Bis Zug 4")), h("td", { class: "num" }, StudioUI.num(dp.turn_4_draw_11?.draws, 0)), h("td", { class: "num" }, "–"), h("td", { class: "num" }, "–"), h("td", { class: "num" }, pct(dp.turn_4_draw_11?.at_least_3_lands)), h("td", { class: "num" }, pct(dp.turn_4_draw_11?.at_least_4_lands))))));
     body.append(h("h3", {}, `${buildCopy("Land draw probabilities (", "Land-Ziehwahrscheinlichkeiten (")}${StudioUI.num(dp.lands, 0)}${buildCopy(" lands in ", " Länder in ")}${StudioUI.num(dp.main_cards, 0)}${buildCopy(" main-deck cards)", " Maindeck-Karten)")}`), probTable,
-      h("p", { class: "note" }, buildCopy("Exact hypergeometric calculations without a mulligan heuristic.", "Exakte hypergeometrische Kombinatorik ohne Mulligan-Heuristik.")));
+      h("p", { class: "note" }, buildCopy("Exact hypergeometric calculations without a mulligan heuristic. Multiplayer free-for-all: every player draws on turn 1, so 7 + turn cards are seen by turn T. Only the starting player of a two-player game sees one fewer card (6 + turn) at the same land threshold.", "Exakte hypergeometrische Kombinatorik ohne Mulligan-Heuristik. Mehrspieler (Free-for-all): jeder zieht in Zug 1, bis Zug T sind 7 + Zug Karten gesehen. Nur der Startspieler im 2-Spieler-Spiel sieht eine Karte weniger (6 + Zug) bei gleicher Land-Schwelle.")));
   }
   renderCastability(body, deckDeps("numbers"));
   renderLandAdvisor(body);
@@ -1519,6 +1519,7 @@ function renderLandAdvisor(body) {
   if (deck.lands_search) body.append(h("p", { class: "note", id: "land-advisor-search" }, `Fetch lands: ${StudioUI.num(deck.lands_search, 0)} (identified from rules text), counted once per reachable color under “Via fetch lands.” ${buildServerText(deck.search_assumption)} The cohort comparison counts only direct sources.`));
   if (deck.lands_search_unknown) body.append(h("p", { class: "note warn", id: "land-advisor-search-unknown" }, `${buildCopy("Lands with search text whose fetchability cannot be determined: ", "Länder mit Suchtext, dessen Suchbarkeit nicht ableitbar ist: ")}${StudioUI.num(deck.lands_search_unknown, 0)}${buildCopy(" (unknown, not counted as zero or as a source).", " – unbekannt, nicht als 0 und nicht als Quelle gezählt.")}`));
   if (deck.lands_unknown_colours) body.append(h("p", { class: "note", id: "land-advisor-unknown" }, `${buildCopy("Lands without data: ", "Länder ohne Angabe: ")}${StudioUI.num(deck.lands_unknown_colours, 0)}${buildCopy(" (no card data about mana produced). Unknown, not counted as zero.", " (keine Kartendaten zum erzeugten Mana). Unbekannt, nicht als null gezählt.")}`));
+  if (deck.unknown_type) body.append(h("p", { class: "note", id: "land-advisor-unknown-type" }, `${buildCopy("Cards without a type line: ", "Karten ohne Typzeile: ")}${StudioUI.num(deck.unknown_type, 0)}${buildCopy(" (unknown type: neither land nor nonland; their cost symbols and produced mana are not counted above). Unknown, not counted as zero.", " (Typ unbekannt: weder Land noch Nichtland; ihre Kostensymbole und ihr erzeugtes Mana sind oben nicht mitgezählt). Unbekannt, nicht als null gezählt.")}`));
   const landCands = found.data.land_candidates || [];
   body.append(h("h4", {}, `${buildCopy("Available nonbasic lands in your collection (≥ 20% in “", "Freie Nicht-Standardländer in deiner Sammlung (≥ 20 % in „")}${groupName}${buildCopy("”, not in your deck)", "“, nicht im Deck)")}`));
   if (landCands.length) {
@@ -1984,10 +1985,10 @@ async function renderDiff(body) {
     const shapeTable = h("div", { class: "table-wrap" }, h("table", {},
       h("thead", {}, h("tr", {}, h("th", {}, "Metric"), h("th", { class: "num" }, "Baseline"), h("th", { class: "num" }, "Current"), h("th", { class: "num" }, "Delta"))),
       h("tbody", {},
-        [["Lands", bs.lands ?? 0, ts.lands ?? 0], ["Creatures", bs.creatures ?? 0, ts.creatures ?? 0], ["Nonlands", bs.nonland ?? 0, ts.nonland ?? 0]].map(([label, bVal, tVal]) =>
-          h("tr", {}, h("td", {}, label), h("td", { class: "num" }, StudioUI.num(bVal, 0)), h("td", { class: "num" }, StudioUI.num(tVal, 0)), h("td", { class: "num" }, (tVal - bVal > 0 ? "+" : "") + StudioUI.num(tVal - bVal, 0)))),
+        [["Lands", bs.lands, ts.lands], ["Creatures", bs.creatures, ts.creatures], ["Nonlands", bs.nonland, ts.nonland]].map(([label, bVal, tVal]) =>
+          h("tr", {}, h("td", {}, label), h("td", { class: "num" }, bVal == null ? "–" : StudioUI.num(bVal, 0)), h("td", { class: "num" }, tVal == null ? "–" : StudioUI.num(tVal, 0)), h("td", { class: "num" }, bVal == null || tVal == null ? "–" : (tVal - bVal > 0 ? "+" : "") + StudioUI.num(tVal - bVal, 0)))),
         h("tr", {}, h("td", {}, "Avg. mana value"), h("td", { class: "num" }, bs.mana_value == null ? "–" : StudioUI.num(bs.mana_value, 2)), h("td", { class: "num" }, ts.mana_value == null ? "–" : StudioUI.num(ts.mana_value, 2)),
-          h("td", { class: "num" }, bs.mana_value !== null && ts.mana_value !== null ? ((ts.mana_value - bs.mana_value >= 0 ? "+" : "") + StudioUI.num(ts.mana_value - bs.mana_value, 2)) : "–")))));
+          h("td", { class: "num" }, bs.mana_value != null && ts.mana_value != null ? ((ts.mana_value - bs.mana_value >= 0 ? "+" : "") + StudioUI.num(ts.mana_value - bs.mana_value, 2)) : "–")))));
     box.append(h("h3", {}, "Composition change"), shapeTable);
     const bdp = bs.draw_probabilities && bs.draw_probabilities.opening_7 ? bs.draw_probabilities : null;
     const tdp = ts.draw_probabilities && ts.draw_probabilities.opening_7 ? ts.draw_probabilities : null;
@@ -1999,7 +2000,7 @@ async function renderDiff(body) {
         h("tbody", {},
           [["Opening hand: ≥ 3 lands (7)", bdp.opening_7.at_least_3_lands, tdp.opening_7.at_least_3_lands],
            ["Opening hand: 3–4 lands (7)", bdp.opening_7.between_3_and_4_lands, tdp.opening_7.between_3_and_4_lands],
-           ["By turn 4: ≥ 4 lands (10)", bdp.turn_4_draw_10.at_least_4_lands, tdp.turn_4_draw_10.at_least_4_lands]].map(([label, bV, tV]) =>
+           ["By turn 4: ≥ 4 lands (11, multiplayer free-for-all)", bdp.turn_4_draw_11?.at_least_4_lands, tdp.turn_4_draw_11?.at_least_4_lands]].map(([label, bV, tV]) =>
             h("tr", {}, h("td", {}, label), h("td", { class: "num" }, pct(bV)), h("td", { class: "num" }, pct(tV)), h("td", { class: "num" }, dpDelta(bV, tV)))))));
       box.append(h("h3", {}, "Change in land draw probabilities"), probDiffTable);
     }
@@ -3447,6 +3448,24 @@ function renderOverview(body) {
     token: () => state.renderToken,
     isCurrent: (tok) => tok === state.renderToken && state.tab === "state",
   });
+  // Chulane diagnostics (Refs #2310): Overview mount only, exact scope, no new tab.
+  if (COMMANDER === "Chulane, Teller of Tales" && state.deckId && state.baseRevision
+      && typeof StudioChulaneDiagnostics !== "undefined") {
+    const tok = state.renderToken;
+    StudioChulaneDiagnostics.mount(body, {
+      h, api,
+      german: typeof StudioLocale !== "undefined" && StudioLocale.language === "de",
+      isCurrent: () => tok === state.renderToken && state.tab === "state",
+      scope: () => (state.dirty && state.draftUpdatedAt ? {
+        kind: "draft", deck_id: state.deckId, branch: state.branch,
+        revision_id: state.baseRevision, draft_stamp: state.draftUpdatedAt,
+        expected_hash: null,
+      } : {
+        kind: "revision", deck_id: state.deckId, branch: state.branch,
+        revision_id: state.baseRevision, draft_stamp: null, expected_hash: null,
+      }),
+    });
+  }
 }
 // BUILD-only presentation adapter; the active SIMULATE workstream owns
 // deckseries.js. Preserve its evidence, renderer structure and source notes.

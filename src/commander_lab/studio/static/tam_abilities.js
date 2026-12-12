@@ -121,7 +121,7 @@ const StudioTamDecision = (() => {
       planeswalker: /(^|\s)Planeswalker(\s|$)/.test(text(item.type_line).split("—")[0]),
       legendary: /(^|\s)Legendary(\s|$)/.test(text(item.type_line).split("—")[0]),
       header: [text(item.type_line), text(item.mana_cost)].filter(Boolean).join(" · "),
-      oracleRoles, notes, usage, partial: item.limited === true,
+      oracleRoles, notes, usage, evidence: item.evidence, partial: item.limited === true,
       opponentWording: arr(item.facts).includes("opponents_text")};
   }
 
@@ -383,13 +383,16 @@ const StudioTamDecision = (() => {
         scenario.set(card.id, card); scenarioChanged(); payability.details.open = true;
         status.textContent = copy("Selected for mana scenario: ", "Für Mana-Szenario gewählt: ") + card.name;
       })}, copy("Use in mana scenario", "Im Mana-Szenario nutzen"));
+      const orderSources = typeof StudioTamDiscovery !== "undefined"
+        ? StudioTamDiscovery.evidenceSources?.(h, card, null) : null;
       const usage = h("details", {},
         h("summary", {}, copy("Usage by source", "Inklusion nach Quelle")),
         card.usage.length ? h("ul", {}, ...card.usage.map(row => h("li", {},
           [copy(...SOURCE[row.source]), row.cohort, row.date || copy("Source date unknown", "Quelldatum unbekannt"), row.ref,
             row.status === "recorded" ? row.result : row.status === "lower_bound" ?
               copy(`At least ${row.result}`, `Mindestens ${row.result}`) : copy("Unknown", "Unbekannt")].filter(Boolean).join(" · "))))
-          : h("p", {class: "note"}, copy("No matching usage evidence recorded.", "Keine passenden Inklusionsbelege erfasst.")),
+          : orderSources ? null : h("p", {class: "note"}, copy("No matching usage evidence recorded.", "Keine passenden Inklusionsbelege erfasst.")),
+        orderSources,
         card.partial ? h("p", {class: "note"}, copy("Partial coverage.", "Teilweise Abdeckung.")) : null);
       const node = h("article", {role:"article", class: "tam-dc-card", "aria-label": card.name},
         h("header", {class:"tam-dc-face-head"}, h("h4", {}, card.name), face.element),
@@ -1063,6 +1066,7 @@ const StudioTamAbilities = (() => {
       session.decision?.recheck();
       session.protection?.recheck();
       session.roles?.recheck();
+      session.reference?.recheck();
       session.provisional?.recheck();
       session.updateVariantLabel();
       return true;
@@ -1147,9 +1151,13 @@ const StudioTamAbilities = (() => {
             not_owned: copy("Not owned (explicitly recorded)", "Nicht im Besitz (ausdrücklich erfasst)"),
             unknown: copy("Ownership unknown", "Besitz unbekannt")}[answer.ownership];
           status.textContent = `${ownership} · ${copy("Local inventory", "Lokale Sammlung")}`;
-          body.append(answer.inclusion.length ? h("ul", {"aria-label": copy("Inclusion evidence", "Inklusionsbelege")},
-            ...answer.inclusion.map(item => h("li", {}, inclusionLine(item)))) :
-            h("p", {class: "note"}, copy("No inclusion evidence recorded for this identity.", "Keine Inklusionsbelege für diese Kartenidentität erfasst.")));
+          const orderSources = typeof StudioTamDiscovery === "undefined"
+            ? null : StudioTamDiscovery.evidenceSources(h, answer, null);
+          if (answer.inclusion.length) body.append(h("ul", {"aria-label": copy("Inclusion evidence", "Inklusionsbelege")},
+            ...answer.inclusion.map(item => h("li", {}, inclusionLine(item)))));
+          if (orderSources) body.append(orderSources);
+          else if (!answer.inclusion.length) body.append(h("p", {class: "note"}, copy(
+            "No inclusion evidence recorded for this identity.", "Keine Inklusionsbelege für diese Kartenidentität erfasst.")));
           if (answer.limited) body.append(h("p", {class: "note"}, copy("Only part of the evidence was available.", "Nur ein Teil der Belege war verfügbar.")));
         } catch (_error) {
           if (live() && request === intent && body.isConnected) unknown();
@@ -1157,6 +1165,57 @@ const StudioTamAbilities = (() => {
       },
     }, copy("Card evidence", "Kartenbelege"));
     return h("div", {}, toggle, body);
+  }
+
+  function referenceExplorer({h, api, scope}) {
+    const status = h("p", {role: "status", "aria-live": "polite"});
+    const body = h("div", {});
+    const details = h("details", {class: "tam-evidence", id: "tam-reference-explorer"},
+      h("summary", {}, copy("Reference deck", "Referenzdeck")), status, body);
+    const fields = ["deck_id", "branch", "revision_id", "draft_stamp"];
+    let active = null;
+    const matches = (left, right) => left && right && fields.every(key => left[key] === right[key]);
+    const current = ticket => active === ticket && details.open && details.isConnected &&
+      matches(ticket, scope()) && ticket.epoch === scope()?.epoch;
+    const clear = () => { active = null; status.textContent = ""; body.replaceChildren(); };
+    const unavailable = () => copy("The attested reference is unavailable for this catalog or list.",
+      "Die attestierte Referenz ist für diesen Katalog oder Listenstand nicht verfügbar.");
+    details.addEventListener("toggle", async () => {
+      if (!details.open) { clear(); return; }
+      const before = scope();
+      if (!before) { status.textContent = unavailable(); return; }
+      const ticket = {...before};
+      active = ticket;
+      status.textContent = copy("Checking the reference and local catalog…", "Referenz und lokaler Katalog werden geprüft …");
+      try {
+        const answer = await api("/api/tam/reference?" + new URLSearchParams(fields.map(key => [key, ticket[key]])));
+        if (!current(ticket)) return;
+        if (!matches(ticket, answer.scope) || !Array.isArray(answer.rows)) {
+          status.textContent = unavailable(); return;
+        }
+        const bracket = answer.source_reported_bracket == null ? "" : " · " + copy(
+          `Source-reported Bracket ${answer.source_reported_bracket}`, `Bracket ${answer.source_reported_bracket} laut Quelle`);
+        status.textContent = copy(`Catalog ${answer.catalog_date} · Captured ${answer.captured_on}`,
+          `Katalog ${answer.catalog_date} · Erfasst ${answer.captured_on}`) + bracket;
+        body.replaceChildren(...[h("p", {}, h("a", {href: answer.source_url, target: "_blank", rel: "noopener noreferrer"},
+          "Proxy Scriptorium")),
+          answer.current_complete ? null : h("p", {class: "note"}, copy(
+            "The current list is incomplete. Cards not yet identified in it show as unknown.",
+            "Die aktuelle Liste ist unvollständig. Noch nicht identifizierte Karten stehen auf unbekannt.")),
+          h("div", {class: "table-wrap"}, h("table", {},
+            h("thead", {}, h("tr", {}, h("th", {scope: "col"}, copy("Card", "Karte")),
+              h("th", {scope: "col"}, copy("Reference copies", "Kopien in der Referenz")),
+              h("th", {scope: "col"}, copy("Current list", "Aktuelle Liste")))),
+            h("tbody", {}, ...answer.rows.map(row => h("tr", {"data-oracle-id": row.oracle_id},
+              h("th", {scope: "row"}, row.name), h("td", {}, String(row.quantity)),
+              h("td", {}, row.current_quantity === null ? copy("Unknown", "Unbekannt") : String(row.current_quantity)))))))].filter(Boolean));
+      } catch {
+        if (current(ticket)) status.textContent = unavailable();
+      }
+    });
+    return {details, recheck() {
+      if (active && !current(active)) { clear(); details.open = false; }
+    }};
   }
 
   function open({h, api, modal, box, closeModal, canOpen, evidenceScope, shortlistScope, addToDraft, focusAfterRevocation}, trigger, initialView) {
@@ -1221,7 +1280,8 @@ const StudioTamAbilities = (() => {
       h, api, copy, scope: () => roles && !checking() ? null : shortlistScope(),
       live: () => roles ? checking() : finderLive() && activeView !== "provisional",
     }) : null;
-    const deckCheck = roles ? h("section", {}, roles.panel, protection?.tray) : null;
+    const reference = roles ? referenceExplorer({h, api, scope: () => checking() ? shortlistScope() : null}) : null;
+    const deckCheck = roles ? h("section", {}, roles.panel, protection?.tray, reference?.details) : null;
     const discovery = shortlist && typeof StudioTamDiscovery !== "undefined" ? StudioTamDiscovery.mount({
       h, api, scope: shortlistScope,
       live: () => finderLive() && activeView === "discovery",
@@ -1292,7 +1352,7 @@ const StudioTamAbilities = (() => {
         `Variante: ${current.branch}${current.draft_stamp ? " · Entwurf in Bearbeitung" : ""}`) : "";
     }
     const session = {panel, trigger, modal, closeModal, canOpen, focusAfterRevocation,
-      shortlist, discovery, decision, protection, roles, provisional, updateVariantLabel};
+      shortlist, discovery, decision, protection, roles, reference, provisional, updateVariantLabel};
     active = session;
 
     function selectView(view, focusContent = false) {
@@ -1314,6 +1374,7 @@ const StudioTamAbilities = (() => {
       if (deckCheck) deckCheck.hidden = !reviewing;
       roles?.recheck();
       protection?.recheck();
+      reference?.recheck();
       if (provisional) provisional.panel.hidden = !local;
       if (discovery) {
         const slot = view === "discovery" ? discovery.shortlistSlot : abilityShortlistSlot;

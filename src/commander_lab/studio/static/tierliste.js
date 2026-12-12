@@ -97,8 +97,6 @@ const DEVIATION_LABEL = tierCopy("Ratings differ substantially", "Bewertungen we
 const SORTS = [
   ["name", "Name"],
   ["mv", tierCopy("Mana value", "Manawert")],
-  ["strength", tierCopy("Strength Index (estimate, insufficient data last)", "Stärke-Index (Schätzung, zu wenig Daten zuletzt)")],
-  ["confidence", tierCopy("Usage index confidence (numerator)", "Datenlage-Konfidenz des Nutzungsindex (Zähler)")],
   ["spread", tierCopy("Inclusion (counted): share of universe", "Verbreitung (gezählt): Anteil im Universum")],
   ["layers", tierCopy("Number of available evidence layers", "Anzahl vorhandener Schichten")],
   ["corpus", tierCopy("Share of source decks (reference only)", "Anteil in Quelldecks (nur Lesehilfe)")],
@@ -108,9 +106,9 @@ const SORTS = [
   ["rolerank", tierCopy("Role rank (selected role, or best rank without a role filter)", "Rang in der Funktion (mit Rollenfilter diese Rolle, sonst der beste Rang)")],
   ["textfit", tierCopy("Rules-text fit (Chulane, weight 0)", "Textfit (Chulane-Regeln, Gewicht 0)")],
 ];
-const INDEX_HEADING = tierCopy("Strength Index (estimated from usage)", "Stärke-Index (Schätzung aus Nutzungsdaten)");
+const INDEX_HEADING = tierCopy("Counted usage (descriptive, no strength)", "Gezählte Nutzung (deskriptiv, keine Stärke)");
 const OUTCOME_HEADING = tierCopy("Game outcomes (not yet rated)", "Ergebnis aus Partien (noch nicht bewertet)");
-const INDEX_TEXT = tierCopy("Tiers S to D and “Insufficient data” come from the Strength Index, an estimate based on usage (EDHREC, counted decklists, tournament lists, and combos). It is not a measured win rate.", "Die Stufen S bis D und „zu wenig Daten“ kommen aus dem Stärke-Index: eine Schätzung aus Nutzungsdaten (EDHREC, gezählte Decklisten, Turnierlisten, Kombos). Sie ist keine gemessene Siegrate.");
+const INDEX_TEXT = tierCopy("Usage is shown only as counted n/N per source with cohort and date. Frequency is not card strength, not a tier, and not a measured win rate. Missing evidence is unknown, never zero.", "Nutzung wird nur als gezähltes n/N je Quelle mit Kohorte und Stand gezeigt. Häufigkeit ist keine Kartenstärke, kein Tier und keine gemessene Siegrate. Fehlende Belege sind unbekannt, nie null.");
 const OUTCOME_TEXT = tierCopy("A tier based on game outcomes requires a predefined target, a calibrated model, and evidence outside the training data. No such model exists, so cards do not yet have outcome tiers. Deck frequency, EDHREC values, your marks, and raw counts cannot establish an outcome tier on their own. Missing evidence does not mean a low tier.", "Ein Ergebnis-Tier aus Partien braucht eine vorab festgelegte Zielgröße, ein kalibriertes Modell und Belege außerhalb der Trainingsdaten. Ein solches Modell gibt es noch nicht, deshalb hat keine Karte ein Ergebnis aus Partien. Häufigkeit in Decks, EDHREC-Werte, deine Markierungen und reine Zählungen setzen nie allein ein Ergebnis-Tier. Fehlende Belege sind nie ein niedriger Tier.");
 const GAME_NOTES = {
   PRESENT: tierCopy("Observed association, affected by player, turn, and game progression. It does not show a causal effect.", "Beobachteter Zusammenhang mit Verzerrung durch Pilot, Runde und Spielverlauf. Kein kausaler Effekt."),
@@ -174,7 +172,7 @@ const state = {
   strength: { meta: null, settings: null, profiles: [], counted: [], result: null, map: null, ticket: 0, tiers: new Set(), selectedProfile: "", good: null, note: "", draft: { fields: {}, name: "" }, status: "loading" },
   understandingV4: { status: "idle", bracket: null, ticket: 0, result: null, figures: new Map(), stage2: null, stage2Status: "idle" },
   understandingMode: "v4", bwsSubtab: "bws", bwsBucket: "all", bwsScope: "all",
-  deckCards: new Map(), deckLoaded: false, deckLoadStatus: null, deckLoadTicket: 0, deckRoles: {}, pool: new Map(), ticket: 0, need: "", sortKey: "strength", sortDir: -1, shown: 150,
+  deckCards: new Map(), deckLoaded: false, deckLoadStatus: null, deckLoadTicket: 0, deckRoles: {}, pool: new Map(), ticket: 0, need: "", sortKey: "spread", sortDir: -1, shown: 150,
   roleAudit: null,
   cohortShapes: [], roleGapOnly: false,
   preset: "detail", funcMode: false, lastFocus: null, lastFocusCard: "",
@@ -786,6 +784,7 @@ function spreadFigure(item, universe) {
   };
 }
 function spreadCell(card) {
+  if (state.view === "global") return neutral(tierCopy("per commander only", "nur je Commander"), SPREAD_NOTE);
   const uni = state.universe;
   if (!uni.name || !uni.spread) return neutral(NO_UNIVERSE, tierCopy("Select a universe above to see counted inclusion.", "Wähle oben ein Universum, um die gezählte Verbreitung zu sehen."));
   const item = uni.spread.get(card.card_id);
@@ -910,7 +909,7 @@ function tableColumns() {
   const spread = !compact && Boolean(state.universe.name && state.universe.spread);
   const cell = (cls, build) => (card) => h("td", { class: cls }, build(card));
   return [
-    { head: () => sortHead(tierCopy("Tier", "Stufe"), "strength", "stick-1", tierCopy("Tier from the Strength Index: based on usage in Commander decks, not gameplay strength. Select to sort.", "Stufe aus dem Stärke-Index: Schätzung aus Nutzungsdaten in Commander-Decks, keine Spielstärke. Klick sortiert.")), cell: cell("stick-1", strengthCell) },
+    { head: () => sortHead(SPREAD_LABEL, "spread", "stick-1", SPREAD_NOTE), cell: cell("stick-1", spreadCell) },
     { head: () => sortHead(tierCopy("Card", "Karte"), "name", "stick-2"), cell: (card) => {
       const mark = state.marks.get(card.card_id) || {};
       return h("td", { class: "cardcell name stick-2", tabindex: "-1", "data-card-id": card.card_id, title: card.name, onclick: () => openCard(card) }, thumb(card), mark.favorite ? h("span", { class: "star" }, "★ ") : null, card.name);
@@ -918,8 +917,7 @@ function tableColumns() {
     ...(commander ? activeUnderstandingColumns() : []),
     { head: () => plainHead(tierCopy("Favorite / Deck", "Favorit / Deck")), cell: cell("acts", markButtons) },
     ...(state.funcMode && commander ? [{ head: () => sortHead(tierCopy("Role rank", "Rang in Funktion"), "rolerank", "", tierCopy("Rank k of n ranked cards with the same role, using the full-pool index. Tiers remain based on the full pool.", "Rang k von n Karten mit Stufe in der gleichen Funktion (Rolle), nach dem Index im Gesamtpool. Die Stufe bleibt die Stufe im Gesamtpool.")), cell: cell("", functionRankCell) }] : []),
-    ...(compact || !commander ? [] : [{ head: () => sortHead(tierCopy("Data coverage", "Datenlage"), "confidence", "", CONFIDENCE_TEXT), cell: cell("", datenlageCell) }]),
-    ...(spread ? [{ head: () => sortHead(SPREAD_LABEL, "spread"), cell: cell("spread", spreadCell) }] : []),
+    ...(compact || !commander ? [] : [{ head: () => plainHead(tierCopy("Data coverage", "Datenlage")), cell: cell("", datenlageCell) }]),
     { head: () => sortHead("MW", "mv", "num", tierCopy("Mana value", "Manawert")), cell: (card) => h("td", { class: "num" }, StudioUI.numFlex(card.mana_value, 2)) },
     ...(compact ? [] : [{ head: () => plainHead(tierCopy("Mechanics", "Mechanik")), cell: cell("", featureBadges) }]),
     ...(compact || !(state.strength.result && state.strength.result.chulane_textfit_version)
@@ -942,7 +940,7 @@ function hiddenSortNote() {
   const key = state.sortKey, option = $("sort").selectedOptions && $("sort").selectedOptions[0];
   const label = option ? option.textContent : key;
   if (key === "rolerank" && !state.funcMode) return tierCopy(`Sorted by “${label}”: only visible in the “Same role” comparison`, `Sortiert nach „${label}“: Spalte nur im Vergleich „Gleiche Funktion“ sichtbar`);
-  const detailOnly = key === "confidence" || key === "spread" || key === "edhrec" || key === "games" || key === "layers" || key === "textfit";
+  const detailOnly = key === "confidence" || key === "edhrec" || key === "games" || key === "layers" || key === "textfit";
   if (detailOnly && state.preset === "compact") return tierCopy(`Sorted by “${label}” (column hidden in Compact view)`, `Sortiert nach „${label}“ (Spalte im Kompakt ausgeblendet)`);
   return "";
 }
@@ -1227,7 +1225,7 @@ function renderNotice() {
     h("div", { class: "summary" }, viewSummary, tierCopy("Each card is in exactly one column per source. The total is the size of the card pool.", "Jede Karte steht je Quelle in genau einer Spalte; die Summe ist die Zahl der Karten im Pool.")),
     layerStatusTable(status),
     ...[bindingLine(), roleGapLine()].filter(Boolean));
-  $("tier-pill").textContent = tierCopy("Tiers: estimated from usage · Game outcomes: not rated", "Stufen: Schätzung aus Nutzungsdaten · Ergebnis aus Partien: Unbewertet");
+  $("tier-pill").textContent = tierCopy("Usage: counted n/N, not strength · Game outcomes: not rated", "Nutzung: gezählt n/N, keine Stärke · Ergebnis aus Partien: Unbewertet");
   updateMethodHint();
 }
 
@@ -2655,7 +2653,7 @@ function renderTabs() {
 function renderCoreLine() {
   $("core-line").textContent = state.view === "global"
     ? tierCopy("Without a commander there are no tiers. Global popularity is not gameplay strength.", "Ohne Commander gibt es keine Stufe: gezeigt wird die globale Beliebtheit, keine Spielstärke.")
-    : tierCopy(`Tiers reflect usage in ${VIEW_NAMES.commander} decks, not gameplay strength.`, `Stufe = Nutzung in ${VIEW_NAMES.commander}-Decks, keine Spielstärke.`);
+    : tierCopy(`Usage in ${VIEW_NAMES.commander} decks is counted n/N, not gameplay strength.`, `Nutzung in ${VIEW_NAMES.commander}-Decks ist gezähltes n/N, keine Spielstärke.`);
 }
 // ---------- ranking bar ----------
 // The bar holds the one ranking of the table, the usage index (the overall rating v1 fell with Q1-b3, #1678). The

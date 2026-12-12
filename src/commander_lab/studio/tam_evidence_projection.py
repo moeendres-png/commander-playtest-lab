@@ -25,7 +25,7 @@ from __future__ import annotations
 import re
 import sqlite3
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from . import tam_evidence_order as order
 from . import tam_finder_evidence as evidence
@@ -346,6 +346,29 @@ def ordering_for(
     seen: set[tuple[object, ...]] = set()
     admissible: list[tuple[object, ...]] = []
     wrong_dates: set[str] = set()
+    rejected: dict[str, list[order.CohortRow]] = defaultdict(list)
+    front_candidates: dict[str, list[str]] = defaultdict(list)
+    for candidate, canonical_name in cards.items():
+        front, separator, _ = canonical_name.partition(" // ")
+        if separator:
+            front_candidates[front].append(candidate)
+
+    def reject(cohort: str, candidate: str | None, reason: str) -> None:
+        if candidate not in cards or candidate is None:
+            return
+        source: order.SourceKind = "edhrec" if ":edhrec_" in cohort else "archidekt"
+        rejected[candidate].append(
+            order.CohortRow(
+                source=source,
+                bracket=int(cohort.rsplit(":", 1)[1]),
+                n=None,
+                total=None,
+                status="unknown",
+                attested=False,
+                classification=reason,
+            )
+        )
+
     for row in cohort_rows:
         cohort, card_name, n, total, snapshot, oracle_id = row[:6]
         source_id, _digest, card_id, linked_id, linked_name = row[6:11]
@@ -355,20 +378,32 @@ def ordering_for(
         count = n if isinstance(n, int) and not isinstance(n, bool) else None
         denom = total if isinstance(total, int) and not isinstance(total, bool) else None
         valid = count is not None and denom is not None and 0 <= count <= denom and denom > 0
-        if (
-            not isinstance(cohort, str)
-            or date is None
-            or source_ref is None
-            or spec is None
-            or not _link_ok(card_id, linked_id, linked_name, card_name, oracle_id, has_link)
-            or not identity.consistent(card_name, oracle_id)
+        if not isinstance(cohort, str) or spec is None:
+            continue
+        if not identity.consistent(card_name, oracle_id) or not _link_ok(
+            card_id, linked_id, linked_name, card_name, oracle_id, has_link
         ):
+            recorded_id = oracle_id.lower() if isinstance(oracle_id, str) else None
+            reject(cohort, recorded_id, "Record identity unverified")
+            if (
+                oracle_id is None
+                and isinstance(card_name, str)
+                and card_name in identity.face_ambiguous
+            ):
+                for candidate in front_candidates.get(card_name, ()):
+                    reject(cohort, candidate, "Ambiguous front-face name")
+            continue
+        if date is None or source_ref is None:
+            reject(
+                cohort, identity.bind(card_name, oracle_id), "Record source or date not attested"
+            )
             continue
         if date != spec.day:
             # Quarantine mixed capture dates only when both are actually
             # linked to this approved source, not an unrelated source.
             if valid:
                 wrong_dates.add(cohort)
+            reject(cohort, identity.bind(card_name, oracle_id), "Record date differs from source")
             continue
         admissible.append(row)
         key = (cohort, card_name, n, total, date, oracle_id, source_id)
@@ -531,5 +566,21 @@ def ordering_for(
                         + "; conflicting cohort snapshots/denominators, quarantined",
                     )
                 )
-        result[oracle_id] = order.evaluate(tuple(rows), tuple(guides.get(oracle_id, ())))
+        ordering = order.evaluate(tuple(rows), tuple(guides.get(oracle_id, ())))
+        declined = tuple(dict.fromkeys(rejected.get(oracle_id, ())))
+        result[oracle_id] = (
+            replace(
+                ordering,
+                brackets=tuple(
+                    replace(
+                        bracket,
+                        alternatives=bracket.alternatives
+                        + tuple(row for row in declined if row.bracket == bracket.bracket),
+                    )
+                    for bracket in ordering.brackets
+                ),
+            )
+            if declined
+            else ordering
+        )
     return result, bound_evidence

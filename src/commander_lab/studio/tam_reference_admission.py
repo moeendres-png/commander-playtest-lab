@@ -11,15 +11,19 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sqlite3
 import unicodedata
 import uuid
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from datetime import date
-from typing import Literal
+from pathlib import Path
+from typing import Literal, TypedDict
 
+from . import tam_discovery, tam_draft_roles, tam_finder_evidence
 from .catalog import SCRYFALL_ORACLE_SOURCE_URL
-from .store import DataClass, StudioStore
+from .store import DataClass, StudioStore, _repository_root, studio_data_dir
+from .tam_shortlist import VariantView
 
 _REFERENCE_ID = "proxyscriptorium-b3"
 _REFERENCE_URL = (
@@ -71,6 +75,44 @@ class ReferenceReceipt:
     canonical_sha256: str
     catalog_rows_sha256: str
     slots: tuple[ReferenceSlot, ...]
+
+
+# Independently calculated from the frozen Git blob and the original local
+# Oracle gzip, with the public bulk metadata date. Never derive these pins
+# from the database admitted by the explorer. Refs #2277.
+_RELEASE = ReferencePins(
+    capture_revision="325e243519644a20e90b967095f4dc690dc1b7b2",
+    capture_sha256="24014e1ecd666f2d088ea7c5acdb2cee8a106391673d8b365271ac3b5b09d152",
+    list_sha256="d2c17fa55a39f249dcac4a080053d4c6c338b7dcbb943af3ee28479c8c907991",
+    catalog_sha256="f2177fb9c6a4266842f4badca1c1e1809a959dd685d74299d359133cb20d10ec",
+    catalog_date="2026-12-07",
+    catalog_projection_sha256="63a08c0c114d5a1864685c1dad7acbdd24eb29f6b734f3962a66daf9c3ecd2f4",
+    catalog_row_count=35420,
+    reviewed_on="2026-12-12",
+)
+_RELEASE_MANIFEST = "51249545d34e8ddbbcf5a350ea5d2649bd7bf8cce97303ebd4390a40e795012f"
+_RELEASE_RECEIPT = "76bfb61cc47a706208461a8b45dd9442258e93af9fa47210a6985694e1361964"
+_CAPTURE_NAME = "tam_other_sources.json"
+_CAPTURE_LIMIT = 512 * 1024
+
+
+class ReferenceRow(TypedDict):
+    zone: _ZONE
+    oracle_id: str
+    name: str
+    quantity: int
+    current_quantity: int | None
+
+
+class ReferenceView(TypedDict):
+    scope: VariantView
+    source_url: str
+    source_reported_bracket: int | None
+    catalog_date: str
+    captured_on: str
+    canonical_sha256: str
+    current_complete: bool
+    rows: list[ReferenceRow]
 
 
 def _hash(data: bytes) -> str:
@@ -162,7 +204,7 @@ def _read_capture(
         raise ReferenceRefused("invalid_date")
     if type(pins.catalog_row_count) is not int or pins.catalog_row_count < _MIN_FULL_CATALOG_ROWS:
         raise ReferenceRefused("catalog_snapshot_incomplete")
-    if not 0 < len(content) <= 512 * 1024 or _hash(content) != pins.capture_sha256:
+    if not 0 < len(content) <= _CAPTURE_LIMIT or _hash(content) != pins.capture_sha256:
         raise ReferenceRefused("capture_hash_mismatch")
     try:
         payload = _object(
@@ -271,7 +313,7 @@ def _facts(card: _CatalogCard) -> tuple[object, ...]:
 
 
 def _catalog(
-    store: StudioStore, claims: tuple[_Claim, ...], pins: ReferencePins
+    db: sqlite3.Connection, claims: tuple[_Claim, ...], pins: ReferencePins
 ) -> list[_CatalogCard]:
     """Compare the complete projection, not mutable per-row source labels.
 
@@ -282,7 +324,7 @@ def _catalog(
     Chosen artwork/printing IDs are not Oracle facts: Studio may select
     a different valid printing for the same Oracle card on another device.
     """
-    rows = store.connection.execute(
+    rows = db.execute(
         """SELECT c.oracle_id, c.scryfall_id, c.name, c.front_name, c.layout, c.type_line,
                   c.oracle_text, c.color_identity, c.commander_legality,
                   s.source_id, s.data_class, s.sha256, s.snapshot_date, s.url,
@@ -315,7 +357,11 @@ def _catalog(
             count += 1
         # Supplementary rows cannot attest facts, but a conflicting local
         # identity still makes this spelling ambiguous and is not hidden.
-        if _name(card.name) in names or _name(card.front) in names:
+        display_only = card.legality == "not_legal" and card.layout in {
+            "front_card",
+            "reversible_card",
+        }
+        if not display_only and (_name(card.name) in names or _name(card.front) in names):
             relevant.append(card)
     if count != pins.catalog_row_count:
         raise ReferenceRefused("catalog_snapshot_incomplete")
@@ -346,7 +392,9 @@ def _bind_slots(
             raise ReferenceRefused("catalog_snapshot_mismatch")
         if (
             card.legality != "legal"
-            or card.layout in {"reversible_card", "token", "double_faced_token", "art_series"}
+            or card.layout
+            in {"front_card", "reversible_card", "token", "double_faced_token", "art_series"}
+            or tam_discovery._combined_meld(card.oracle_id, card.name, card.layout, None)
             or not card.layout
             or not card.type_line
             or not set(card.identity).issubset(_COLORS)
@@ -380,6 +428,12 @@ def admit_tam_reference(
     attests the capture-to-revision association and catalog pins out of band;
     this helper does not query Git or grant authority to a self-sealed input.
     """
+    return _admit(store.connection, capture, pins, pin_manifest_sha256)
+
+
+def _admit(
+    db: sqlite3.Connection, capture: bytes, pins: ReferencePins, pin_manifest_sha256: str
+) -> ReferenceReceipt:
     sealed_pins = json.dumps(
         asdict(pins), ensure_ascii=False, sort_keys=True, separators=(",", ":")
     )
@@ -396,7 +450,7 @@ def admit_tam_reference(
     bracket = deck.get("source_reported_bracket")
     if bracket is not None and (type(bracket) is not int or not 1 <= bracket <= 5):
         raise ReferenceRefused("invalid_reported_bracket")
-    slots, catalog_rows_sha256 = _bind_slots(_catalog(store, claims, pins), claims, pins)
+    slots, catalog_rows_sha256 = _bind_slots(_catalog(db, claims, pins), claims, pins)
     return ReferenceReceipt(
         _REFERENCE_ID,
         _REFERENCE_URL,
@@ -410,3 +464,62 @@ def admit_tam_reference(
         catalog_rows_sha256,
         slots,
     )
+
+
+def read_local(directory: str | Path | None, expected: VariantView) -> ReferenceView:
+    """Read the admitted reference against the exact saved or draft TAM list."""
+    folder = Path(directory).resolve() if directory is not None else studio_data_dir()
+    path = folder / "tam-reference" / _CAPTURE_NAME
+    try:
+        with tam_finder_evidence.read_snapshot(folder) as db:
+            list_slots = tam_draft_roles._scoped_slots(db, expected)
+            try:
+                capture_file = path.open("rb")
+            except FileNotFoundError:
+                capture_file = (
+                    _repository_root() / "data/research/tam_evidence_20261211" / _CAPTURE_NAME
+                ).open("rb")
+            with capture_file:
+                receipt = _admit(
+                    db, capture_file.read(_CAPTURE_LIMIT + 1), _RELEASE, _RELEASE_MANIFEST
+                )
+            if receipt.canonical_sha256 != _RELEASE_RECEIPT:
+                raise ReferenceRefused("reference_slots_mismatch")
+            counts: Counter[str] = Counter()
+            for entry in list_slots:
+                if entry.card is not None:
+                    counts[entry.card.oracle_id] += entry.quantity
+            complete = sum(counts.values()) == sum(entry.quantity for entry in list_slots) == 99
+            rows: list[ReferenceRow] = []
+            for slot in receipt.slots:
+                (name,) = db.execute(
+                    "SELECT name FROM scryfall_card WHERE oracle_id = ?", (slot.oracle_id,)
+                ).fetchone()
+                current = counts[slot.oracle_id]
+                rows.append(
+                    {
+                        "zone": slot.zone,
+                        "oracle_id": slot.oracle_id,
+                        "name": name,
+                        "quantity": slot.quantity,
+                        "current_quantity": 1
+                        if slot.zone == "commander"
+                        else current
+                        if complete or current
+                        else None,
+                    }
+                )
+            return {
+                "scope": expected,
+                "source_url": receipt.source_url,
+                "source_reported_bracket": receipt.source_reported_bracket,
+                "catalog_date": receipt.pins.catalog_date,
+                "captured_on": receipt.captured_on,
+                "canonical_sha256": receipt.canonical_sha256,
+                "current_complete": complete,
+                "rows": sorted(
+                    rows, key=lambda row: (row["zone"], row["name"].casefold(), row["oracle_id"])
+                ),
+            }
+    except (sqlite3.Error, OSError, RuntimeError) as error:
+        raise ReferenceRefused("reference_unavailable") from error

@@ -40,6 +40,7 @@ from . import (
     card_trend,
     card_understanding,
     castability,
+    chulane_diagnostics,
     combos,
     corpus_audit,
     cut_lab,
@@ -79,6 +80,7 @@ from . import (
     tam_guides,
     tam_prices,
     tam_protection,
+    tam_reference_admission,
     tam_shortlist_store,
     tokens,
     understanding_field,
@@ -206,6 +208,38 @@ class PlanPackagesBody(BaseModel):
 
 class DeckDoctorBody(PlanPackagesBody):
     limit: int = Field(default=5, ge=1, le=20)
+
+
+class ChulaneDiagnosticsScopeBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["revision", "draft"]
+    deck_id: str = Field(min_length=1, max_length=200)
+    branch: str = Field(min_length=1, max_length=120)
+    revision_id: str | None = Field(default=None, min_length=1, max_length=200)
+    draft_stamp: str | None = Field(default=None, min_length=1, max_length=32)
+    expected_hash: str | None = Field(default=None, min_length=64, max_length=64)
+
+    @model_validator(mode="after")
+    def _scope_shape(self) -> ChulaneDiagnosticsScopeBody:
+        if self.kind == "revision" and self.revision_id is None:
+            raise ValueError("revision scope requires revision_id")
+        if self.kind == "draft" and self.draft_stamp is None:
+            raise ValueError("draft scope requires draft_stamp")
+        return self
+
+    def request(self) -> chulane_diagnostics.ScopeRequest:
+        return chulane_diagnostics.ScopeRequest(
+            kind=self.kind,
+            deck_id=self.deck_id,
+            branch=self.branch,
+            revision_id=self.revision_id,
+            draft_stamp=self.draft_stamp,
+            expected_hash=self.expected_hash,
+        )
+
+
+class ChulaneDiagnosticsBody(ChulaneDiagnosticsScopeBody):
+    compare: ChulaneDiagnosticsScopeBody | None = None
 
 
 class TamShortlistCardBody(BaseModel):
@@ -445,7 +479,7 @@ class PairedSeriesBody(BaseModel):
     variant_revision_id: str = Field(min_length=1, max_length=200)
     pod: str = Field(default="precon", max_length=50)
     opponent_ids: list[str] | None = None
-    #: Seats at the table (2 to 6; the seat lock still decides what starts, #1702).
+    #: Seats at the table (2 to 8 for SIMULATE; the seat lock still decides what starts, #1702).
     table_size: int | None = Field(default=None, ge=launch.MIN_SEATS, le=launch.MAX_SEATS)
     budget_pairs: int = Field(
         default=20,
@@ -3158,7 +3192,13 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             raise HTTPException(403, "missing request marker")
         try:
             return tam_finder_evidence.read(
-                data_folder, deck_id, branch, revision_id, draft_stamp, oracle_id
+                data_folder,
+                deck_id,
+                branch,
+                revision_id,
+                draft_stamp,
+                oracle_id,
+                project=tam_discovery.project_evidence,
             )
         except tam_finder_evidence.ScopeError as error:
             raise HTTPException(
@@ -3234,11 +3274,17 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                                 else None
                             ),
                         }
+                    collection_guide = (
+                        tam_prices.selected_collection_trend(db, identity)
+                        if local and ownership == "owned"
+                        else None
+                    )
                     return {
                         "card": marks.card,
                         "states": marks.states,
                         "purchase_eligible": eligible,
                         "budget_available": peer is not None,
+                        **({"collection_guide": collection_guide} if collection_guide else {}),
                         "guide": (
                             tam_prices.selected_finder_price(
                                 db,
@@ -3306,6 +3352,52 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                 "face_dependent": result.face_dependent_walker_subtypes,
             },
         }
+
+    @app.get("/api/tam/reference", response_model=None)
+    def tam_reference_route(
+        request: Request,
+        deck_id: str = Query(min_length=1, max_length=200),
+        branch: str = Query(min_length=1, max_length=120),
+        revision_id: str = Query(min_length=1, max_length=200),
+        draft_stamp: str = Query(max_length=32),
+    ) -> tam_reference_admission.ReferenceView:
+        """One attested reference against the current read-only TAM list."""
+        _require_studio(request)
+        fields = {"deck_id", "branch", "revision_id", "draft_stamp"}
+        if set(request.query_params) != fields or len(request.query_params.multi_items()) != len(
+            fields
+        ):
+            raise HTTPException(422, "invalid_scope")
+        try:
+            return tam_reference_admission.read_local(
+                data_folder, VariantView(deck_id, branch, revision_id, draft_stamp)
+            )
+        except ShortlistRefused as error:
+            raise _shortlist_error(error) from error
+        except tam_reference_admission.ReferenceRefused as error:
+            raise HTTPException(503, error.args[0]) from error
+
+    @app.post("/api/chulane-diagnostics")
+    def chulane_diagnostics_route(body: ChulaneDiagnosticsBody) -> dict[str, object]:
+        """Whole-deck Chulane diagnostics of one exact revision or stamped draft
+        (Refs #2310): read-only, coverage first, unknown is null. The scope is
+        echoed in full; stale scopes are refused, never silently re-read."""
+        try:
+            return chulane_diagnostics.diagnose(
+                data_folder,
+                body.request(),
+                body.compare.request() if body.compare is not None else None,
+            )
+        except chulane_diagnostics.DiagnosticsRefused as error:
+            status = {
+                "unknown_scope": 404,
+                "stale_scope": 409,
+                "store_unavailable": 503,
+                "commander_mismatch": 422,
+            }[error.code]
+            raise HTTPException(status, error.code) from error
+        except ValueError as error:
+            raise HTTPException(422, "invalid_scope") from error
 
     @app.get("/api/tam/protection", response_model=None)
     def tam_protection_route(
@@ -3931,9 +4023,29 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             )
         except (KeyError, ValueError) as error:
             raise HTTPException(404, "unknown game") from error
+        if seat is not None:
+            raw_table = summary.get("table_seats")
+            table_seat_numbers = (
+                {
+                    row.get("seat")
+                    for row in raw_table
+                    if isinstance(row, Mapping) and type(row.get("seat")) is int
+                }
+                if isinstance(raw_table, list)
+                else set()
+            )
+            if table_seat_numbers and seat not in table_seat_numbers:
+                raise HTTPException(404, "unknown seat")
         store = open_store()
         try:
-            if summary.get("finished"):
+            # Only the session's own seat may persist (#1662 AUD-P01): viewing a
+            # foreign seat is read-only and must never replace the stored human
+            # session with that seat's deck/outcome. The default view focuses
+            # the human seat (seat 0 without one), so the legitimate save on
+            # opening the postgame sheet is unchanged.
+            human_seat = summary.get("human_seat")
+            session_seat = human_seat if type(human_seat) is int else 0
+            if summary.get("finished") and summary.get("focus_seat") == session_seat:
                 postgame.record_play_session(store, summary)
             notes = postgame.list_play_notes(store, game_id=game_id)
             return {**summary, "notes": notes}

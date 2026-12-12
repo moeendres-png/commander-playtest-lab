@@ -98,7 +98,8 @@ def test_a_budget_that_is_no_whole_block_says_the_rotation_is_incomplete() -> No
     assert six["rotation_complete"] is False and six["cells_missing"] == 0
     assert six["cells_min_pairs"] == 1 and six["cells_max_pairs"] == 2
     fixed = paired_series.rotation_plan(5, 5, rotate_seats=False)
-    assert fixed["tested_seats"] == [0] and fixed["rotation_complete"] is True
+    assert fixed["tested_seats"] == [0] and fixed["block_complete"] is True
+    assert fixed["rotation_complete"] is False  # a fixed test seat is no rotation (#2226)
     for bad in (1, 9):  # 2 to 8 seats since #1672
         with pytest.raises(ValueError, match="Tischgröße"):
             paired_series.rotation_plan(bad, 10)
@@ -172,15 +173,29 @@ def lab(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     manager = paired_series.paired_series_manager
     original = manager.start_series
 
-    def player(table: int, base_id: str, variant_id: str) -> paired_comparison.PairPlayer:
+    def player(
+        table: int,
+        base_id: str,
+        variant_id: str,
+        opponents: list[str] | None = None,
+    ) -> paired_comparison.PairPlayer:
+        # The real planned pod (#2226): opponent seats name the planned decks
+        # in the pod_decks rotation, never foreign stand-in ids.
+        pod = (
+            opponents
+            if opponents is not None
+            else list(launch.pod_opponent_ids("precon", table - 1))
+        )
+
         def play(arm: str, seed: int, seat: int) -> paired_comparison.PlayedGame:
             calls.append((arm, seed, seat))
             deck_id = base_id if arm == "base" else variant_id
             winners = [seat] if arm == "variant" else [(seat + 1) % table]
+            order = [deck_id, *pod]
             rows = [
                 {
                     "seat": s,
-                    "deck_id": deck_id if s == seat else f"opp-{s}",
+                    "deck_id": order[(s - seat) % table],
                     "win_credit": 1.0 if s in winners else 0.0,
                     "first_hand": [],
                     "seen_by_turn_3": [],
@@ -205,8 +220,25 @@ def lab(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     def start(*args: object, **kwargs: object) -> paired_series.PairedSeriesJob:
         base = str(kwargs["base_revision_id"]).split("@", 1)[0]
         ids = kwargs.get("opponent_ids")
-        table = kwargs.get("table_size") or (len(ids) + 1 if isinstance(ids, list) else 4)
-        kwargs["play_override"] = player(int(str(table)), f"{base}--base", f"{base}--variant")
+        table = int(str(kwargs.get("table_size") or (len(ids) + 1 if isinstance(ids, list) else 4)))
+        if isinstance(ids, list):
+            # Opponent deck ids as start_series seats them: a revision ref seats
+            # its deck, disambiguated with --opp<index> on a collision.
+            taken = {f"{base}--base", f"{base}--variant"}
+            opponents = []
+            for index, oid in enumerate(ids):
+                oid = str(oid)
+                if "@" in oid or oid.startswith("repo:"):
+                    did = oid.split("@", 1)[0] if "@" in oid else f"repo-{oid[5:]}"
+                    if did in taken:
+                        did = f"{did}--opp{index}"
+                    taken.add(did)
+                else:
+                    did = oid
+                opponents.append(did)
+        else:
+            opponents = list(launch.pod_opponent_ids(str(kwargs.get("pod") or "precon"), table - 1))
+        kwargs["play_override"] = player(table, f"{base}--base", f"{base}--variant", opponents)
         return original(*args, **kwargs)  # type: ignore[arg-type]
 
     monkeypatch.setattr(manager, "start_series", start)
@@ -534,10 +566,17 @@ def test_resume_of_a_stored_five_or_six_seat_table_runs_with_the_lock_at_six(
     assert isinstance(revs, dict) and callable(player)
     base = str(revs["base"]).split("@", 1)[0]
     monkeypatch.setattr(launch, "MAX_RELEASED_SEATS", 6)  # explicit, whatever the shipped value
+    # The stored table's opponent deck ids: the two deck states (the second
+    # disambiguated) and the precons, as _stored_locked_table_series seated them.
+    opponents = [
+        base,
+        f"{base}--opp1",
+        *list(launch.pod_opponent_ids("precon", seats - 1))[: seats - 3],
+    ]
     job = paired_series.paired_series_manager.resume_series(
         Path(str(lab["folder"])),
         series_id,
-        play_override=player(seats, f"{base}--base", f"{base}--variant"),
+        play_override=player(seats, f"{base}--base", f"{base}--variant", opponents),
     )
     assert len(job.opponents) == seats - 1
     done = _finished(lab, series_id)
