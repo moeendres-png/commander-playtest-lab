@@ -619,6 +619,14 @@ CREATE TABLE IF NOT EXISTS tam_price_print (
     set_code TEXT,
     collector_number TEXT
 );
+-- Local-only crosswalk and the two independent Cardmarket trend fields.
+CREATE TABLE IF NOT EXISTS tam_cardmarket_guide_print (
+    product_id INTEGER PRIMARY KEY REFERENCES tam_price_print(cardmarket_id) ON DELETE CASCADE,
+    scryfall_id TEXT NOT NULL,
+    guide_sha256 TEXT,
+    nonfoil_cents INTEGER CHECK (nonfoil_cents > 0),
+    foil_cents INTEGER CHECK (foil_cents > 0)
+);
 -- tam_cardmarket_guide: per card the lowest 'low' / 'low-foil' and the lowest 'trend' /
 -- 'trend-foil' of Cardmarket's published price guide over its playable printings (no filter on
 -- seller country or condition), with finish and printing of the lowest 'low'.

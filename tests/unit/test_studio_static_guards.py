@@ -170,7 +170,7 @@ def test_selected_guide_is_confined_to_one_explicit_shortlist_card_detail() -> N
     block = shortlist[shortlist.index(SELECTED_BEGIN) : shortlist.index(SELECTED_END)]
     assert "cardmarket_guide" in block and "eur_cents" in block
     assert not re.search(r"api\(|fetch\(|request\(|https?://|innerHTML", block)
-    assert shortlist.count("selectedGuide(") == 2  # the renderer and one selected use
+    assert shortlist.count("selectedGuide(") == 3  # renderer, purchase detail, collection detail
     pick = 'const answer = await get(current, {oracle_id: oracle, selection: "detail"});'
     paint = "answer.purchase_eligible === true ? selectedGuide(h, copy, answer.guide) : null"
     card = shortlist[shortlist.index("async function openCard(") :]
@@ -180,6 +180,23 @@ def test_selected_guide_is_confined_to_one_explicit_shortlist_card_detail() -> N
     checked = card[card.index(pick) : card.index(paint)]
     assert "if (!fresh(current)) return recheck();" in checked
     assert "answer.card.oracle_id !== oracle" in checked
+    collection_paint = "selectedGuide(h, copy, answer.collection_guide)"
+    collection_gate = '["exact", "approximate"].includes(answer.collection_guide?.collection_basis)'
+    assert shortlist.count(collection_paint) == shortlist.count(collection_gate) == 1
+    assert card.index(paint) < card.index(collection_gate) < card.index(collection_paint)
+    web = (STATIC.parent / "web.py").read_text(encoding="utf-8")
+    collection_call = "tam_prices.selected_collection_trend(db, identity)"
+    assert web.count(collection_call) == 1
+    detail = web[web.index('if selection in ("detail", "budget"):') :]
+    budget = detail[
+        detail.index('if selection == "budget":') : detail.index("collection_guide = (")
+    ]
+    assert collection_call not in budget
+    collection = detail[detail.index("collection_guide = (") : detail.index('"card": marks.card')]
+    assert collection_call in collection
+    assert 'if local and ownership == "owned"' in collection
+    assert "request.client.host in _LOCAL_PRICE_CLIENTS" in detail[: detail.index(collection_call)]
+    assert 'if selection == "budget":' in detail[: detail.index(collection_call)]
     budget_gate = "if (answer.purchase_eligible === true && answer.budget_available === true)"
     budget_pick = 'const result = await get(current, {oracle_id: oracle, selection: "budget"});'
     budget_paint = "budgetResult.replaceChildren(selectedBudget(h, copy, oracle, result));"
