@@ -80,7 +80,7 @@ env:
 
 jobs:
   human-seat-real-engine:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 25
     steps:
       - name: Checkout lab
