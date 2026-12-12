@@ -69,6 +69,19 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Restore full working tree (self-hosted sparse residue)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Sparse-checkout jobs share this workspace on the self-hosted runner
+          # and leave skip-worktree bits behind; a later full checkout does not
+          # restore those files. Disable sparse checkout and rebuild the index
+          # from HEAD so every tracked file is materialized again.
+          git sparse-checkout disable
+          rm -f "$(git rev-parse --git-path index)"
+          git reset --hard HEAD
+          test -z "$(git ls-files --deleted)"
+          test -z "$(git ls-files -t | grep '^S' || true)"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0 immutable revision
         with:
           python-version: "3.12"
@@ -178,6 +191,19 @@ jobs:
           # Full history: tests such as test_technical_truth and test_benchmark_xmage_full_games
           # diff against old commits and must not skip or fail on a shallow clone.
           fetch-depth: 0
+      - name: Restore full working tree (self-hosted sparse residue)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Sparse-checkout jobs share this workspace on the self-hosted runner
+          # and leave skip-worktree bits behind; a later full checkout does not
+          # restore those files. Disable sparse checkout and rebuild the index
+          # from HEAD so every tracked file is materialized again.
+          git sparse-checkout disable
+          rm -f "$(git rev-parse --git-path index)"
+          git reset --hard HEAD
+          test -z "$(git ls-files --deleted)"
+          test -z "$(git ls-files -t | grep '^S' || true)"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0 immutable revision
         with:
           python-version: "3.12"
@@ -229,6 +255,19 @@ jobs:
           # diff against old commits and must not skip or fail on a shallow clone.
           fetch-depth: 0
           persist-credentials: false
+      - name: Restore full working tree (self-hosted sparse residue)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Sparse-checkout jobs share this workspace on the self-hosted runner
+          # and leave skip-worktree bits behind; a later full checkout does not
+          # restore those files. Disable sparse checkout and rebuild the index
+          # from HEAD so every tracked file is materialized again.
+          git sparse-checkout disable
+          rm -f "$(git rev-parse --git-path index)"
+          git reset --hard HEAD
+          test -z "$(git ls-files --deleted)"
+          test -z "$(git ls-files -t | grep '^S' || true)"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0 immutable revision
         with:
           python-version: "3.12"
@@ -319,6 +358,19 @@ jobs:
           # diff against old commits and must not skip or fail on a shallow clone.
           fetch-depth: 0
           persist-credentials: false
+      - name: Restore full working tree (self-hosted sparse residue)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Sparse-checkout jobs share this workspace on the self-hosted runner
+          # and leave skip-worktree bits behind; a later full checkout does not
+          # restore those files. Disable sparse checkout and rebuild the index
+          # from HEAD so every tracked file is materialized again.
+          git sparse-checkout disable
+          rm -f "$(git rev-parse --git-path index)"
+          git reset --hard HEAD
+          test -z "$(git ls-files --deleted)"
+          test -z "$(git ls-files -t | grep '^S' || true)"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0 immutable revision
         with:
           python-version: "3.12"
@@ -435,6 +487,19 @@ jobs:
           # Security evidence binds the event head, never a synthetic merge ref.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Restore full working tree (self-hosted sparse residue)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Sparse-checkout jobs share this workspace on the self-hosted runner
+          # and leave skip-worktree bits behind; a later full checkout does not
+          # restore those files. Disable sparse checkout and rebuild the index
+          # from HEAD so every tracked file is materialized again.
+          git sparse-checkout disable
+          rm -f "$(git rev-parse --git-path index)"
+          git reset --hard HEAD
+          test -z "$(git ls-files --deleted)"
+          test -z "$(git ls-files -t | grep '^S' || true)"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0 immutable revision
         with:
           python-version: "3.12"
@@ -525,6 +590,19 @@ jobs:
           # Security evidence binds the event head, never a synthetic merge ref.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Restore full working tree (self-hosted sparse residue)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Sparse-checkout jobs share this workspace on the self-hosted runner
+          # and leave skip-worktree bits behind; a later full checkout does not
+          # restore those files. Disable sparse checkout and rebuild the index
+          # from HEAD so every tracked file is materialized again.
+          git sparse-checkout disable
+          rm -f "$(git rev-parse --git-path index)"
+          git reset --hard HEAD
+          test -z "$(git ls-files --deleted)"
+          test -z "$(git ls-files -t | grep '^S' || true)"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0 immutable revision
         with:
           python-version: "3.12"
