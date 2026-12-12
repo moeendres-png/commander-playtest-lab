@@ -882,6 +882,7 @@ _VALUE_NAMES = re.compile(
 _VALUE_FILES = frozenset(
     {
         "tam_prices.py",
+        "tam_finder_price_snapshot.py",
         "store.py",
         "cache.py",
         "sources.py",
@@ -954,10 +955,16 @@ def test_guide_values_have_one_reader_in_src() -> None:
         handler.index('if selection == "detail":') : handler.index("store = open_store()")
     ]
     assert handler.index('request.headers.get("x-studio")') < handler.index(select)
-    assert select.index("read_selected_marks(") < select.index("tam_prices.selected_guide_value(")
+    assert select.index("read_selected_marks(") < select.index("tam_prices.selected_finder_price(")
     assert "ownership=tam_finder_evidence._ownership(db, identity)" in select
-    assert select.count("tam_prices.") == web.count("tam_prices.selected_guide_value(") == 1
+    assert "request.client.host in _LOCAL_PRICE_CLIENTS" in select
+    assert select.count("tam_prices.") == web.count("tam_prices.selected_finder_price(") == 1
+    parser_users = {
+        name for name, text in texts.items() if re.search(r"\btam_finder_price_snapshot\b", text)
+    }
+    assert parser_users == {"commander_lab/studio/tam_prices.py"}
     reader = texts["commander_lab/studio/tam_prices.py"]
+    assert reader.count("tam_finder_price_snapshot.parse_finder_price_snapshot(") == 1
     assert reader.count("FROM tam_cardmarket_guide WHERE oracle_id = ?") == 1
     assert reader.count("FROM tam_cardmarket_guide_snapshot ") == 1
     uses = len(re.findall(r"\btam_prices\.", web))

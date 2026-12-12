@@ -3,9 +3,11 @@ import fs from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
-const code = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_abilities.js", import.meta.url), "utf8");
+const code = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_compare.js", import.meta.url), "utf8") + "\n" + fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_abilities.js", import.meta.url), "utf8");
 const outside = () => { throw Error("local view attempted external access"); };
-const source = vm.runInNewContext(code + "\nStudioTamProvisional", {
+const doc = {activeElement:null};
+const {source, decisionSource} = vm.runInNewContext(code + "\n({source:StudioTamProvisional, decisionSource:StudioTamDecision})", {
+  document:doc, URL, structuredClone,
   TextDecoder, TextEncoder, fetch: outside, localStorage: {setItem: outside, getItem: outside, removeItem: outside},
 });
 const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -43,12 +45,15 @@ function fixture(language = "en", storage) {
     get textContent() {return this.children.map(node => node instanceof Node ? node.textContent : node).join(" ");}
     set textContent(value) {this.children = [String(value)];}
     replaceChildren(...children) {this.children = children;}
+    append(...items) {this.children.push(...items);}
     focus() {focused = this;}
     contains(other) {return this === other || this.children.some(n => n instanceof Node && n.contains(other));}
     setAttribute(name, value) {this.props[name] = String(value);}
   }
   const h = (tag, props, ...children) => new Node(tag, props, children);
-  const local = source.mount({h, copy: (en, de) => language === "de" ? de : en, scope: () => context, live: () => live,
+  const copy = (en,de) => language === "de" ? de : en;
+  const decision = decisionSource.mount({h, copy, scope:()=>context, live:()=>live, openDraftAction:outside, refocus:()=>{}});
+  const local = source.mount({h, decision, copy: (en, de) => language === "de" ? de : en, scope: () => context, live: () => live,
     refocus: () => { focused = null; refocused++; }, storage});
   local.panel.hidden = false;
   function all(node, tag) {
@@ -58,8 +63,8 @@ function fixture(language = "en", storage) {
   const input = byId("input", "tam-provisional-file"), lookup = byId("input", "tam-provisional-oracle");
   const submit = (...files) => {input.files = files; return input.onchange({currentTarget: input});};
   const filter = value => {lookup.value = value; lookup.oninput();};
-  return {local, input, submit, filter, byId, focused: () => focused, all: tag => all(local.panel, tag),
-    text: () => local.panel.textContent, scope: v => {context = v && {...context, ...v};},
+  return {local, input, submit, filter, byId, focused: () => focused, all: tag => [...all(local.panel, tag), ...all(decision.tray, tag)],
+    text: () => local.panel.textContent + " " + decision.tray.textContent, scope: v => {context = v && {...context, ...v};},
     live: v => {live = v;}, refocused: () => refocused};
 }
 
@@ -345,20 +350,20 @@ test("whole-file discovery is separate from exact identity and compare is opt-in
   assert.match(ui.all("article")[0].textContent, new RegExp(id(454)));
   assert.match(ui.all("article")[1].textContent, new RegExp(id(1653)));
   assert.match(ui.text(), /same primary role/);
-  assert.equal(compareButtons()[2].props["aria-disabled"], "true");
-  compareButtons()[2].onclick();  // A synthetic click may not force eviction.
+  assert.equal(compareButtons()[2].props["aria-disabled"], "false");
+  compareButtons()[2].onclick();  // Third picks do not evict prior identities.
   assert.match(ui.all("article")[0].textContent, new RegExp(id(454)));
   role.value = "walker"; role.onchange();
   assert.equal(ui.all("li").length, 1);
   ui.filter(id(454));
   assert.match(ui.all("li")[0].textContent, new RegExp(id(454)));
   ui.all("button").find(b => b.textContent === "Tier list").onclick();
-  assert.equal(ui.all("article").length, 2);
+  assert.equal(ui.all("article").length, 3);
   const removeButtons = ui.all("button").filter(b => b.textContent === "Remove");
   assert.match(removeButtons[0].props["aria-label"], new RegExp(id(454)));
   assert.match(removeButtons[1].props["aria-label"], new RegExp(id(1653)));
   removeButtons[0].onclick();
-  assert.equal(ui.all("article").length, 1);
+  assert.equal(ui.all("article").length, 2);
   ui.all("button").find(b => b.textContent === "Search & compare").onclick();
   assert.match(ui.all("li")[0].textContent, new RegExp(id(454)));
   const stale = compareButtons().find(button => button.props["aria-label"].includes(id(454)));

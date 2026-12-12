@@ -3,7 +3,7 @@ import fs from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
-const code = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_abilities.js", import.meta.url), "utf8");
+const code = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_compare.js", import.meta.url), "utf8") + "\n" + fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_abilities.js", import.meta.url), "utf8");
 const id = n => `00000000-0000-0000-0000-00000000000${n}`;
 const variant = {deck_id: "tam", branch: "main", revision_id: "R", draft_stamp: "", epoch: 0};
 const fixture = (n, fields = {}) => ({oracle_id:id(n),name:`Card ${n}`,oracle_text:"Each opponent …",
@@ -15,7 +15,7 @@ const notes = (fields={}) => ({source_title:"Test guide", source_url:"https://ex
 function setup() {
   const document = {activeElement: null};
   const finder = fs.readFileSync(new URL("../../src/commander_lab/studio/static/tam_discovery.js", import.meta.url), "utf8");
-  const source = vm.runInNewContext(finder + "\n" + code + "\nStudioTamDecision", {URL, document});
+  const source = vm.runInNewContext(finder + "\n" + code + "\nStudioTamDecision", {URL, document, structuredClone});
   const h = (tag, props, ...children) => ({
     tag, props, children: children.filter(v=>v!==null&&v!==undefined),
     append(...items) {this.children.push(...items);},
@@ -34,7 +34,7 @@ function setup() {
   return {source, document, ui, all:(predicate)=>all(ui.tray,predicate), body:()=>contents(ui.tray),
     calls:()=>callCount, fallback:()=>rescue, actionValid:()=>stillSelected?.(),
     set: values=>{current=values;}, stop:()=>{enabled=false;},
-    add: (item, extras = null) => ui.add(item, ui.key(current), () => true, extras)};
+    add: (item, extras = null) => ui.add(item, ui.ticket(), () => true, extras)};
 }
 
 test("classifies only bound sourced evidence and never invents usage or dates", () => {
@@ -57,16 +57,17 @@ test("classifies only bound sourced evidence and never invents usage or dates", 
   ]);
 });
 
-test("two selections only, new cards never replace previous choices silently; no write on any pin", () => {
+test("four selections only, new cards never replace previous choices silently; no write on any pin", () => {
   const t = setup();
   assert.ok(t.add(fixture(1))); assert.ok(t.add(fixture(2))); assert.ok(t.add(fixture(3)));
-  assert.match(t.body(), /Two cards pinned/);
-  assert.deepEqual(t.all(n=>n.tag==="article").map(n=>n.props["aria-label"]),["Card 1","Card 2"]);
+  assert.ok(t.add(fixture(4))); assert.ok(t.add(fixture(5)));
+  assert.match(t.body(), /Four cards pinned/);
+  assert.deepEqual(t.all(n=>n.tag==="article").map(n=>n.props["aria-label"]),["Card 1","Card 2","Card 3","Card 4"]);
   assert.equal(t.calls(),0);
   t.all(n=>n.tag==="button"&&n.props["aria-label"]?.includes("Card 1"))[0].props.onclick({});
   assert.equal(t.document.activeElement.props.id,"tam-decision-heading");
-  assert.ok(t.add(fixture(3)));
-  assert.deepEqual(t.all(n=>n.tag==="article").map(n=>n.props["aria-label"]),["Card 2","Card 3"]);
+  assert.ok(t.add(fixture(5)));
+  assert.deepEqual(t.all(n=>n.tag==="article").map(n=>n.props["aria-label"]),["Card 2","Card 3","Card 4","Card 5"]);
 });
 
 test("discovery pin is revoked by captured authority and cannot revive across A→B→A", () => {
@@ -88,7 +89,7 @@ test("discovery pin is revoked by captured authority and cannot revive across A�
 test("opt-in artifacts can upgrade only their matched explicit pin; closed session invalidates", () => {
   const t = setup(); const i=fixture(1,{ownership:"not_owned"}); let allowed;
   assert.ok(t.add(i)); assert.doesNotMatch(t.body(),/Authorized extra/);
-  assert.ok(t.add(i,(live,ownership)=>{allowed=live;assert.equal(ownership,"not_owned");return "Authorized extra";}));
+  assert.ok(t.add(i,(live,ownership)=>{allowed=live;assert.equal(ownership,"not_owned");return {annotation:"Authorized extra"};}));
   assert.match(t.body(),/Authorized extra/); assert.equal(allowed(),true);
   t.stop(); t.ui.recheck(); assert.equal(allowed(),false); assert.doesNotMatch(t.body(),/Authorized extra/);
 });
@@ -168,9 +169,9 @@ function linkedFinder(localStorage) {
     ({marker, enabled: marker === "test", generation: marker === "test" ? 1 : 0}));
   const card = {oracle_id:detail.oracle_id, name:detail.name,
     image_front:"https://cards.scryfall.io/normal/test/front.png"};
-  const guide = {source:"cardmarket_guide",currency:"EUR",eur_cents:345,as_of:"2026-12-10",basis:"low",finish:"nonfoil"};
+  const guide = {source:"cardmarket_guide",currency:"EUR",eur_cents:345,as_of:"2026-12-10",basis:"trend",finish:null};
   const source = vm.runInNewContext(shortlistCode + "\n" + code + "\nStudioTamAbilities", {
-    TextDecoder, TextEncoder, URL, URLSearchParams, document, localStorage, StudioTamDiscovery:{mount:({h,cardActions}) => {
+    TextDecoder, TextEncoder, URL, URLSearchParams, document, structuredClone, localStorage, StudioTamDiscovery:{mount:({h,cardActions}) => {
       const shortlistSlot = h("div");
       return {shortlistSlot,panel:h("section", {id:"test-picker"}, shortlistSlot,
         h("div",{id:"test-one"},cardActions(detail,()=>true)),
@@ -204,7 +205,7 @@ function linkedFinder(localStorage) {
     const anchor = button(tray(),"Open card options");
     anchor.click();
     await new Promise(resolve=>setImmediate(resolve));
-    assert.match(drawer().textContent,/Cardmarket guide from EUR/);
+    assert.match(drawer().textContent,/Cardmarket EUR Trend/);
     return anchor;
   };
   byId("tam-discovery-open").click();
@@ -231,8 +232,8 @@ test("re-comparing from a pin's options closes the stale drawer immediately and 
   assert.equal(drawer.childNodes.length,0);
   assert.equal(oldAnchor.isConnected,false);
   assert.equal(t.document.activeElement.id,"tam-decision-heading");
-  assert.match(t.tray().textContent,/Decision table · 1\/2/);
-  assert.match(t.tray().textContent,/Cardmarket guide from EUR/);
+  assert.match(t.tray().textContent,/Decision table · 1\/4/);
+  assert.match(t.tray().textContent,/Cardmarket EUR Trend/);
   await oldImage.click(); await oldMarker.click(); await oldTransfer.click();
   assert.deepEqual(t.calls,["GET /api/tam/shortlist","GET /api/tam/discovery"]);
 });
@@ -247,7 +248,7 @@ test("removing a pin retires its options without a GET or write", async () => {
   assert.equal(drawer.hidden,true,"no orphaned price or disabled state for removed card");
   assert.equal(drawer.childNodes.length,0);
   assert.equal(t.document.activeElement.id,"tam-decision-heading");
-  assert.match(t.tray().textContent,/Decision table · 0\/2/);
+  assert.match(t.tray().textContent,/Decision table · 0\/4/);
   await oldTransfer.click();
   assert.deepEqual(t.calls,["GET /api/tam/shortlist"]);
 });
@@ -258,7 +259,7 @@ test("unrelated pin leaves an authorized options drawer and its Back anchor inta
   const anchor = await t.open();
   t.pin(2);
   assert.equal(t.drawer().hidden,false);
-  assert.match(t.drawer().textContent,/Cardmarket guide from EUR/);
+  assert.match(t.drawer().textContent,/Cardmarket EUR Trend/);
   assert.equal(anchor.isConnected,true);
   t.button(t.drawer(),"Back to Finder").click();
   assert.equal(t.drawer().hidden,true);
@@ -342,7 +343,7 @@ test("local review is an isolated Finder tab with keyboard navigation and revoca
   assert.doesNotMatch(panel.textContent,/Synthetic local only/);
   const reviewTab = t.byId("tam-view-provisional");
   reviewTab.click();
-  assert.doesNotMatch(panel.textContent,/Synthetic local only/);
+  assert.match(panel.textContent,/Synthetic local only/);
   await pick();
 
   input.focus();
@@ -499,7 +500,7 @@ test("browser snapshot controls stay isolated in the local review tab and never 
   restore.onclick(); forget.onclick(); remember.onclick();
   assert.deepEqual(storageCalls, ["set"], "stale hidden actions must not access the snapshot");
   review.click();
-  assert.doesNotMatch(panel.textContent, /Synthetic local only/);
+  assert.match(panel.textContent, /Synthetic local only/, "the committed file survives same-scope tab navigation without a storage read");
   restore.click();
   assert.match(panel.textContent, /Synthetic local only/);
   assert.deepEqual(storageCalls, ["set", "get"]);
@@ -524,4 +525,62 @@ test("incomplete guide coverage is not rendered", () => {
   const t = setup();
   t.add(fixture(1, {decision: {guide_coverage: {recommended_cards: 105}}}));
   assert.doesNotMatch(t.body(), /Guide evidence:/);
+});
+
+test("same-valued scope returning after revocation cannot revive a previous discovery click", () => {
+  const t = setup();
+  const old = t.ui.action(fixture(1), () => true);
+  t.set({...variant, branch:"B"}); t.ui.recheck();
+  t.set({...variant}); t.ui.recheck();
+  old.props.onclick();
+  assert.equal(t.all(n=>n.tag==="article").length, 0);
+});
+
+test("in-flight detail cannot attach to a removed then reselected Oracle ID", () => {
+  const t = setup(), card = fixture(1);
+  t.add(card);
+  const old = t.ui.requestFor(card.oracle_id);
+  t.all(n=>n.tag==="button" && n.props["aria-label"]?.includes("Remove Card 1"))[0].props.onclick({});
+  t.add(card); assert.equal(old(),false);
+  assert.equal(t.ui.requestFor(card.oracle_id)(),true);
+});
+
+test("Tier-first compare survives switching to Finder, without a private request; explicit clear removes it", async () => {
+  const t = linkedFinder(), before = [...t.calls];
+  t.byId("tam-view-provisional").click();
+  const panel = t.byId("tam-panel-provisional");
+  await pickLocalReview(t.byId("tam-provisional-file"));
+  const stale = t.button(panel,"Compare"); stale.click();
+  t.byId("tam-view-discovery").click();
+  t.pin(2);
+  assert.match(t.tray().textContent,/Synthetic local only/);
+  assert.match(t.tray().textContent,/Card 2/);
+  assert.match(t.tray().textContent,/45\/100/);
+  t.byId("tam-view-provisional").click();
+  stale.click(); // old tab control must not remove the same selected row.
+  assert.match(t.tray().textContent,/Synthetic local only/);
+  t.button(panel,"Clear active review").click();
+  assert.doesNotMatch(t.tray().textContent,/Synthetic local only/);
+  assert.match(t.tray().textContent,/Card 2/);
+  assert.deepEqual(t.calls,before);
+});
+
+test("selected-face opt-in retains control focus and readable Oracle during loading, failure and retry", async () => {
+  const t = linkedFinder(); t.pin(1); await t.open();
+  const tray = t.tray(), load = t.button(tray,"Load this face · Scryfall");
+  assert.ok(load, "the validated open drawer enriches this exact pin without re-comparing");
+  load.click(); assert.equal(t.document.activeElement,load); assert.equal(load.hidden,false);
+  const walk = (n, check) => !n?.tag ? null : check(n) ? n : n.children.map(child=>walk(child,check)).find(Boolean);
+  const oracle = walk(tray,n=>n.class==="tam-dc-face-oracle");
+  const img = walk(tray,n=>n.tag==="img");
+  assert.equal(oracle.hidden,false);assert.equal(img.hidden,true);
+  img.listeners.error[0]();
+  assert.equal(oracle.hidden,false);assert.match(oracle.textContent,/Image unavailable/);
+  assert.match(load.textContent,/Retry image/);load.click();
+  const images=[]; const all=n=>{if(n?.tag){if(n.tag==="img")images.push(n);n.children.forEach(all);}};all(tray);
+  images.at(-1).listeners.load[0]();assert.equal(oracle.hidden,true);
+  assert.equal(t.document.activeElement,load);assert.equal(load.textContent,"Read Oracle text");
+  load.click();assert.equal(oracle.hidden,false);assert.equal(load.textContent,"Show loaded image");
+  load.click();assert.equal(oracle.hidden,true);
+  assert.deepEqual(t.calls,["GET /api/tam/shortlist"]);
 });

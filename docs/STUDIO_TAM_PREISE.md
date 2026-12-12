@@ -4,7 +4,7 @@ Historische Zukauf-Regeln: Register `OWNER_DECISIONS_STUDIO_20261118.md`, „Pre
 (#1637, Ausnahme vom 2026-11-22). Alle Preisdaten liegen nur im lokalen Studio-Datenordner
 auf deinem PC und kommen nie ins Repository.
 
-## Einzelkarte vor der Zukauf-Liste (Owner-Präzisierung 2026-12-10, #2241)
+## Einzelkarte vor der Zukauf-Liste (#2241, #2239)
 
 Im Finder oder in der Merkliste kannst du eine einzelne Karte öffnen. Dort steht der Richtwert
 bei den Bildkontrollen, noch bevor die Karte im gespeicherten Deck oder in der Zukauf-Liste ist.
@@ -12,12 +12,21 @@ Das gilt nur für eine bestätigte aktuelle TAM-Variante und eine nachweislich n
 Besitz, Preis oder Datum unklar, Wert nicht geprüft, älter als 14 Tage oder in der Zukunft:
 „Richtpreis unbekannt“, nie 0 EUR.
 
-Die Einzelansicht verwendet ausschließlich den schon lokal vorliegenden, namentlich abgeglichenen
-Cardmarket-Preisführer: einen Ab-Wert mit Foil/Nicht-Foil oder, wenn dieser fehlt, den Trend;
-dazu EUR, Quelle und Datum. Es gelten keine Verkäuferland-, Sprach- oder Zustandsfilter.
-Die Ansicht löst keinen Download aus und speichert nichts. Sie zeigt weder Handeinträge noch
-Scryfall-Näherungen. Treffer- und Merkliste bleiben ohne Preise, Summen oder Preissortierung;
-das Öffnen der Karte und ihres Bildes ändert keine Markierung und baut kein Deck.
+Die Einzelansicht zeigt zuerst einen namentlich abgeglichenen **Cardmarket EUR Trend** mit dem
+Datum des lokal importierten Preisführers. Der gespeicherte Trend kann von einem Foil- oder
+Nicht-Foil-Druck stammen; er ist kein Angebot und kein Deutschland-Preis.
+
+Ist dort kein aktueller Trend vorhanden, kann das Studio einen **Scryfall-Richtpreis
+(Näherung)** mit Datum anzeigen. Lege dafür nur die Finder-JSON aus deinem Preisarchiv
+als `tam-finder-preise.json` in deinen privaten Studio-Datenordner außerhalb des Projekts
+(`COMMANDER_LAB_STUDIO_DATA` bzw. `studio/` unter `COMMANDER_LAB_OWNER_DATA`).
+Lege die Datei nicht ins Repository und verwende nicht die separate Sammlungs-JSON.
+Fehlt bei Scryfall ein Nicht-Foil-Wert, bleibt ein vorhandener Foil-Richtwert als solcher
+gekennzeichnet. Datei aktualisiert? Öffne die Karte erneut.
+
+Die Einzelansicht löst keinen Download aus und speichert nichts. Treffer- und Merkliste
+bleiben ohne Preise, Summen oder Preissortierung. Die Preise haben keinen Einfluss auf Deck,
+Markierungen oder Bewertung.
 
 ## Was das Studio zeigt (Vorrang von oben nach unten)
 

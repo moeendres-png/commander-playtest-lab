@@ -71,3 +71,78 @@ body.build-studio .tam-decision :is(summary, button, a):focus-visible {
   outline-offset: 3px;
 }
 body.build-studio .tam-decision img { max-inline-size: 100%; block-size: auto; }
+
+/* One reading surface, shared by discovery, shortlisted cards and imported reviews. */
+body.build-studio #modal-box.tam-finder-box:has(.tam-decision[open]) {
+  inline-size: min(96vw, 100rem);
+}
+body.build-studio .tam-dc-scroll {
+  overflow: auto;
+  max-block-size: 66vh;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 2px;
+}
+body.build-studio .tam-decision .tam-dc-grid {
+  gap: 0 var(--sp-2);
+}
+body.build-studio .tam-dc-grid[data-count="1"] {--columns: 1;}
+body.build-studio .tam-dc-grid[data-count="2"] {--columns: 2;}
+body.build-studio .tam-dc-grid[data-count="3"] {--columns: 3;}
+body.build-studio .tam-dc-grid[data-count="4"] {--columns: 4;}
+body.build-studio .tam-decision .tam-dc-grid {
+  width: 100%;
+  grid-template-columns: repeat(var(--columns), minmax(13rem, 1fr));
+}
+body.build-studio .tam-decision .tam-dc-card {
+  display: contents;
+}
+body.build-studio .tam-decision .tam-dc-card > :is(header,section,footer) {
+  padding: var(--sp-2);
+  grid-column: var(--column);
+  align-self: stretch;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+body.build-studio .tam-dc-grid > article:nth-child(1) {--column: 1;}
+body.build-studio .tam-dc-grid > article:nth-child(2) {--column: 2;}
+body.build-studio .tam-dc-grid > article:nth-child(3) {--column: 3;}
+body.build-studio .tam-dc-grid > article:nth-child(4) {--column: 4;}
+body.build-studio .tam-dc-card > :nth-child(1) {grid-row: 1;}
+body.build-studio .tam-dc-card > :nth-child(2) {grid-row: 2;}
+body.build-studio .tam-dc-card > :nth-child(3) {grid-row: 3;}
+body.build-studio .tam-dc-card > :nth-child(4) {grid-row: 4;}
+body.build-studio .tam-dc-card > :nth-child(5) {grid-row: 5;}
+body.build-studio .tam-dc-card > :nth-child(6) {grid-row: 6;}
+body.build-studio .tam-dc-card > :nth-child(7) {grid-row: 7;}
+body.build-studio .tam-dc-card > :nth-child(8) {grid-row: 8;}
+body.build-studio .tam-dc-card > :nth-child(9) {grid-row: 9;}
+body.build-studio .tam-dc-card > :nth-child(10) {grid-row: 10;}
+body.build-studio .tam-decision .tam-dc-card > .tam-dc-face-head {
+  position: sticky; inset-block-start: 0; z-index: 1; background: var(--panel);
+  display: grid; align-content: start; gap: .25rem;
+}
+body.build-studio .tam-dc-face-name, body.build-studio .tam-dc-field h5 { margin: 0; }
+body.build-studio .tam-dc-face-media {
+  height: clamp(8rem, 21vh, 15rem);
+  background: var(--bg); padding: .5rem;
+  overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-2);
+}
+body.build-studio .tam-dc-face-media img {
+  width: 100%; height: 100%; object-fit: contain;
+}
+body.build-studio .tam-dc-face-media [hidden],
+body.build-studio .tam-dc-face-controls [hidden] {display: none;}
+body.build-studio .tam-dc-face-oracle {white-space: pre-line; font-size: 1rem; line-height: 1.4;}
+body.build-studio .tam-dc-face-controls {display: flex; flex-wrap: wrap; gap: .25rem;}
+body.build-studio .tam-dc-grid:has([data-enlarged="true"]) {
+  display: block; width: min(100%, 48rem); margin-inline: auto;
+}
+body.build-studio .tam-dc-grid:has([data-enlarged="true"]) .tam-dc-card:not(:has([data-enlarged="true"])) {display:none;}
+body.build-studio .tam-dc-grid:has([data-enlarged="true"]) article:has([data-enlarged="true"]) {display:block;}
+body.build-studio .tam-dc-grid [data-enlarged="true"] .tam-dc-face-media {height: min(51vh, 39rem);}
+body.build-studio .tam-dc-grid [data-enlarged="true"] .tam-dc-face-oracle {font-size: 1.25rem;}
+body.build-studio .tam-dc-scroll:has([data-enlarged="true"]) .tam-dc-face-head {position: static;}
+body.build-studio .tam-dc-field {display: grid; align-content: start; gap: var(--sp-1);}
+body.build-studio .tam-dc-field code {font-size: .75rem;}
+body.build-studio .tam-mana-scenario {padding: var(--sp-2);}

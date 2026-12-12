@@ -144,6 +144,7 @@ def _with_catalog(
 
 STATIC = Path(__file__).resolve().parent / "static"
 _LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "[::1]", "testserver"})
+_LOCAL_PRICE_CLIENTS = frozenset({"127.0.0.1", "::1"})
 _SLUG = re.compile(r"[^a-z0-9]+")
 STORE_BUSY_MESSAGE = "Speicher belegt, bitte erneut versuchen."
 DRAFT_KEPT_MESSAGE = (
@@ -3174,7 +3175,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         after: str = Query(default="", max_length=36),
         selection: Literal["detail"] | None = Query(default=None),
     ) -> tam_shortlist_store.ShortlistMarks | tam_shortlist_store.ShortlistPage | dict[str, object]:
-        """Local current-variant read; only a single opened card may have a guide value."""
+        """Local current-variant read; only one explicitly opened card may have a price."""
         if request.headers.get("x-studio") != "1":
             raise HTTPException(403, "missing request marker")
         if oracle_id is not None and after:
@@ -3196,11 +3197,17 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
                     return {
                         "card": marks.card,
                         "states": marks.states,
-                        "guide": tam_prices.selected_guide_value(
-                            db,
-                            oracle_id,
-                            authorized_oracle_id=identity,
-                            ownership=tam_finder_evidence._ownership(db, identity),
+                        "guide": (
+                            tam_prices.selected_finder_price(
+                                db,
+                                oracle_id,
+                                authorized_oracle_id=identity,
+                                ownership=tam_finder_evidence._ownership(db, identity),
+                                directory=data_folder,
+                            )
+                            if request.client is not None
+                            and request.client.host in _LOCAL_PRICE_CLIENTS
+                            else None
                         ),
                     }
             except ShortlistRefused as error:

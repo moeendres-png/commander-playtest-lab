@@ -107,7 +107,7 @@ def _db_protected(path):
 def test_listing_detail_and_real_mark_reuse_exact_land_and_guide_only_support(bundle):
     folder, path, land, support, unknown, _wrong = bundle
     before = _db_protected(path)
-    client = TestClient(create_app(folder))
+    client = TestClient(create_app(folder), client=("127.0.0.1", 50000))
     lands = _get(client, DISCOVERY, group="lands", facet="guide").json()
     # Command Tower is discussed, not explicitly recommended by that author.
     assert lands["rows"] == []
@@ -119,7 +119,7 @@ def test_listing_detail_and_real_mark_reuse_exact_land_and_guide_only_support(bu
     assert all(k not in str(lands) for k in ("eur_cents", "image_front", "bundle-land"))
     supports = _get(client, DISCOVERY, group="support").json()
     assert {row["oracle_id"] for row in supports["rows"]} == {support, unknown}
-    for identity, ownership, guide_cents in ((land, "not_owned", 351), (support, "unknown", None)):
+    for identity, ownership, guide_cents in ((land, "not_owned", 234), (support, "unknown", None)):
         discovery = _get(client, DISCOVERY, oracle_id=identity).json()
         assert discovery["oracle_id"] == identity and discovery["ownership"] == ownership
         assert discovery["guide_notes"] and "eur_cents" not in str(discovery)
@@ -159,7 +159,7 @@ def test_listing_detail_and_real_mark_reuse_exact_land_and_guide_only_support(bu
 def test_discovery_refuses_foreign_stale_and_noneligible_across_all_routes(bundle):
     folder, path, land, _support, _unknown, wrong = bundle
     before = path.read_bytes()
-    client = TestClient(create_app(folder))
+    client = TestClient(create_app(folder), client=("127.0.0.1", 50000))
     assert client.get(DISCOVERY, params=VIEW).status_code == 403
     assert (
         client.get(
@@ -232,7 +232,7 @@ def test_discovery_uses_strict_current_draft_scope_before_reading_any_candidate(
     from commander_lab.studio import tam_finder_evidence, tam_guides, tam_prices
 
     folder, path, land, _support, _unknown, _wrong = bundle
-    client = TestClient(create_app(folder))
+    client = TestClient(create_app(folder), client=("127.0.0.1", 50000))
     assert _get(client, DISCOVERY, group="lands").status_code == 200
     assert _get(client, DISCOVERY, oracle_id=land).status_code == 200
     healthy = "2026-12-10T00:00:00Z"
@@ -277,7 +277,7 @@ def test_discovery_uses_strict_current_draft_scope_before_reading_any_candidate(
     monkeypatch.setattr(tam_guides, "load_notes", unexpected("guides", tam_guides.load_notes))
     monkeypatch.setattr(tam_guides, "load_tips", unexpected("tips", tam_guides.load_tips))
     monkeypatch.setattr(
-        tam_prices, "selected_guide_value", unexpected("price", tam_prices.selected_guide_value)
+        tam_prices, "selected_finder_price", unexpected("price", tam_prices.selected_finder_price)
     )
     discovery_list = _get(client, DISCOVERY, group="lands", facet="guide", draft_stamp=stamp)
     discovery_card = _get(client, DISCOVERY, oracle_id=land, draft_stamp=stamp)
@@ -330,7 +330,7 @@ def test_read_only_role_and_guide_facets_reach_the_native_builder(bundle):
         db.commit()
 
     before = path.read_bytes()
-    client = TestClient(create_app(folder))
+    client = TestClient(create_app(folder), client=("127.0.0.1", 50000))
     answer = _get(client, DISCOVERY, group="lands", facet="guide")
     assert answer.status_code == 200
     (pick,) = answer.json()["rows"]
@@ -359,7 +359,7 @@ def test_attributed_guide_preference_reaches_real_scoped_read_only_route(bundle)
         ).fetchone()[0]
         pick = _card(db, 180, "Evolving Wilds", "Land", "Printed effect.", source=source)
     before = path.read_bytes()
-    client = TestClient(create_app(folder))
+    client = TestClient(create_app(folder), client=("127.0.0.1", 50000))
     assert _get(client, DISCOVERY, group="lands").json()["rows"][0]["oracle_id"] == land
     response = _get(client, DISCOVERY, group="lands", sort="guide_first")
     assert response.status_code == 200

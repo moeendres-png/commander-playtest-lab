@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import closing, contextmanager
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
-from commander_lab.studio import StudioStore, tam_finder_evidence
+from commander_lab.studio import StudioStore, tam_finder_evidence, tam_prices
 from commander_lab.studio.tam_prices import selected_guide_value
 from commander_lab.studio.web import create_app
 from tests.unit.test_studio_tam_finder_evidence import (
@@ -273,7 +274,8 @@ def test_native_selected_route_reads_only_one_exact_nonowned_off_deck_card(
         pytest.fail("opening selected detail must not prepare or migrate the store")
 
     monkeypatch.setattr(StudioStore, "open", forbidden)
-    with TestClient(app) as client:
+    monkeypatch.setattr(tam_prices, "_local_finder_snapshot", forbidden)
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
         response = _detail(client)
         assert response.status_code == 200
         assert response.headers["cache-control"] == "no-store"
@@ -283,9 +285,9 @@ def test_native_selected_route_reads_only_one_exact_nonowned_off_deck_card(
         assert result["card"]["oracle_id"] == ZERO
         assert not any(state["enabled"] for state in result["states"])
         assert result["guide"] == {
-            "eur_cents": 351,
-            "basis": "low",
-            "finish": "foil",
+            "eur_cents": 234,
+            "basis": "trend",
+            "finish": None,
             "source": "cardmarket_guide",
             "currency": "EUR",
             "as_of": today,
@@ -304,7 +306,12 @@ def test_priced_owned_and_unproven_cards_are_unknown_without_guide_sql(
 ):
     folder, _, _ = route_store
     events = _trace_selected(monkeypatch)
-    with TestClient(create_app(folder)) as client:
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("unproven ownership must not read the Finder file")
+
+    monkeypatch.setattr(tam_prices, "_local_finder_snapshot", forbidden)
+    with TestClient(create_app(folder), client=("127.0.0.1", 50000)) as client:
         response = _detail(client, oracle)
     assert response.status_code == 200 and response.json()["guide"] is None
     assert not any("tam_cardmarket_guide" in command for command in events)
@@ -316,7 +323,12 @@ def test_wrong_deck_revision_oracle_missing_marker_lan_and_batch_rejected_withou
     folder, _, _ = route_store
     events = _trace_selected(monkeypatch)
     params = {**_VIEW, "oracle_id": ZERO, "selection": "detail"}
-    with TestClient(create_app(folder)) as client:
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("unauthorized selection must not read the Finder file")
+
+    monkeypatch.setattr(tam_prices, "_local_finder_snapshot", forbidden)
+    with TestClient(create_app(folder), client=("127.0.0.1", 50000)) as client:
         assert client.get(_DETAIL, params=params).status_code == 403
         assert (
             client.get(
@@ -346,7 +358,12 @@ def test_regular_card_marks_list_ability_search_and_evidence_never_read_projecti
 ):
     folder, _, _ = route_store
     events = _trace_selected(monkeypatch)
-    with TestClient(create_app(folder), headers=_HEADERS) as client:
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("non-detail reads must never open the Finder file")
+
+    monkeypatch.setattr(tam_prices, "_local_finder_snapshot", forbidden)
+    with TestClient(create_app(folder), headers=_HEADERS, client=("127.0.0.1", 50000)) as client:
         selected = client.get(_DETAIL, params={**_VIEW, "oracle_id": ZERO})
         assert selected.status_code == 200
         assert set(selected.json()) == {"key", "states", "card"}
@@ -419,15 +436,147 @@ def test_same_snapshot_keeps_price_and_ownership_consistent_during_concurrent_ow
             with closing(sqlite3.connect(path, timeout=1)) as writer, writer:
                 writer.execute("UPDATE inventory SET owned_lower_bound=1 WHERE card_id='zero-c'")
                 writer.execute(
-                    "UPDATE tam_cardmarket_guide SET low_cents=259 WHERE oracle_id=?", (ZERO,)
+                    "UPDATE tam_cardmarket_guide SET trend_cents=259 WHERE oracle_id=?", (ZERO,)
                 )
             commits.append(True)
         return ownership
 
     monkeypatch.setattr(tam_finder_evidence, "_ownership", update_while_reading)
-    with TestClient(create_app(folder)) as client:
+    with TestClient(create_app(folder), client=("127.0.0.1", 50000)) as client:
         first = _detail(client)
-        assert first.status_code == 200 and first.json()["guide"]["eur_cents"] == 351
+        assert first.status_code == 200 and first.json()["guide"]["eur_cents"] == 234
         latest = _detail(client)
         assert latest.status_code == 200 and latest.json()["guide"] is None
     assert commits == [True]
+
+
+def _finder_record(identity, stamp, *, amount=4.25, foil=False):
+    return {
+        "name_roh": "Stand-in row title",
+        "oracle_name": "Stand-in Oracle name",
+        "oracle_id": identity,
+        "status": "karte",
+        "eur_preis": amount,
+        "variante": "foil (kein Nonfoil-Trend)" if foil else "nonfoil",
+        "set": "syn",
+        "sammlernummer": "12a",
+        "preisart": "guenstigste Variante (Cardmarket-Trend)",
+        "quelle": "Scryfall (Cardmarket-Trend EUR)",
+        "bulk_stand": stamp.isoformat(timespec="milliseconds"),
+        "abruf": stamp.isoformat(),
+    }
+
+
+def _write_finder(folder, stamp, *, amount=4.25, foil=False):
+    target = folder / "tam-finder-preise.json"
+    staged = folder / "stand-in-replacement.json"
+    staged.write_text(
+        json.dumps(
+            [
+                _finder_record(ZERO, stamp, amount=amount, foil=foil),
+                _finder_record(DFC, stamp, amount=9.87),
+            ]
+        ),
+        encoding="utf-8",
+    )
+    staged.replace(target)
+    return target
+
+
+@pytest.mark.parametrize("guide_failure", ["only_low", "stale", "entered_date", "unchecked"])
+def test_opened_card_uses_local_snapshot_only_without_qualified_trend(route_store, guide_failure):
+    folder, path, _ = route_store
+    stamp = datetime.now(UTC) - timedelta(minutes=5)
+    change, params = {
+        "only_low": ("UPDATE tam_cardmarket_guide SET trend_cents=NULL WHERE oracle_id=?", (ZERO,)),
+        "stale": (
+            "UPDATE tam_cardmarket_guide_snapshot SET guide_date=?",
+            ((stamp.date() - timedelta(days=20)).isoformat(),),
+        ),
+        "entered_date": ("UPDATE tam_cardmarket_guide_snapshot SET date_basis='angegeben'", ()),
+        "unchecked": ("UPDATE tam_cardmarket_guide_snapshot SET name_check=0", ()),
+    }[guide_failure]
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute(change, params)
+    price_file = _write_finder(folder, stamp)
+    before = {f.name: f.read_bytes() for f in folder.iterdir() if f.is_file()}
+    with TestClient(create_app(folder), client=("127.0.0.1", 50000)) as client:
+        response = _detail(client)
+        assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+        assert response.json()["guide"] == {
+            "eur_cents": 425,
+            "currency": "EUR",
+            "source": "scryfall_finder_estimate",
+            "basis": "estimate",
+            "finish": "nonfoil",
+            "as_of": stamp.date().isoformat(),
+        }
+        assert DFC not in response.text and str(price_file) not in response.text
+        assert _detail(client, DFC).json()["guide"] is None
+    assert {f.name: f.read_bytes() for f in folder.iterdir() if f.is_file()} == before
+
+
+def test_reopening_card_rereads_atomic_replacement_and_stale_or_invalid_becomes_unknown(
+    route_store,
+):
+    folder, path, _ = route_store
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("DELETE FROM tam_cardmarket_guide_snapshot")
+    stamp = datetime.now(UTC) - timedelta(minutes=5)
+    price_file = _write_finder(folder, stamp)
+    with TestClient(create_app(folder), client=("127.0.0.1", 50000)) as client:
+        assert _detail(client).json()["guide"]["eur_cents"] == 425
+        _write_finder(folder, stamp, amount=1.23, foil=True)
+        guide = _detail(client).json()["guide"]
+        assert guide["eur_cents"] == 123 and guide["finish"] == "foil_fallback"
+        _write_finder(folder, stamp - timedelta(days=15))
+        assert _detail(client).json()["guide"] is None
+        _write_finder(folder, stamp + timedelta(days=1))
+        assert _detail(client).json()["guide"] is None
+        price_file.write_text("invalid local snapshot", encoding="utf-8")
+        assert _detail(client).json()["guide"] is None
+        price_file.unlink()
+        assert _detail(client).json()["guide"] is None
+
+
+def test_remote_peer_with_loopback_host_never_reads_or_receives_price(route_store, monkeypatch):
+    folder, _, _ = route_store
+    events = _trace_selected(monkeypatch)
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("remote peer must not run the price reader")
+
+    monkeypatch.setattr(tam_prices, "selected_finder_price", forbidden)
+    with TestClient(
+        create_app(folder), base_url="http://127.0.0.1", client=("192.0.2.1", 50000)
+    ) as client:
+        response = _detail(client)
+        assert response.status_code == 200
+        assert response.json()["guide"] is None
+    assert not any("tam_cardmarket_guide" in sql for sql in events)
+
+
+def test_fixed_snapshot_rejects_nonfiles_symlinks_and_oversize(route_store, tmp_path):
+    folder, _, _ = route_store
+    fixed = folder / "tam-finder-preise.json"
+    fixed.mkdir()
+    assert tam_prices._local_finder_snapshot(folder) is None
+    fixed.rmdir()
+    with fixed.open("wb") as stream:
+        stream.truncate(4 * 1024 * 1024 + 1)
+    assert tam_prices._local_finder_snapshot(folder) is None
+    fixed.unlink()
+    alternate = tmp_path / "stand-in-outside.json"
+    alternate.write_text("[]", encoding="utf-8")
+    try:
+        fixed.symlink_to(alternate)
+    except OSError:
+        pytest.skip("Creating symlinks is not permitted on this host")
+    assert tam_prices._local_finder_snapshot(folder) is None
+
+
+def test_fixed_snapshot_never_reads_a_repository_location(route_store, monkeypatch):
+    folder, _, _ = route_store
+    _write_finder(folder, datetime.now(UTC) - timedelta(minutes=5))
+    monkeypatch.setattr(tam_prices, "_repository_root", lambda: folder.parent)
+    assert tam_prices._local_finder_snapshot(folder) is None
