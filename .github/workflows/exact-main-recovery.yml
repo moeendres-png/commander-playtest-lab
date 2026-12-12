@@ -114,6 +114,9 @@ jobs:
           cd recovery
           sha256sum -c *.tar.gz.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # Artifact storage quota is exhausted on the private repo;
+        # evidence is still generated and logged, upload must not fail the gate.
+        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         with:
           name: exact-main-recovery-${{ github.sha }}
           path: |

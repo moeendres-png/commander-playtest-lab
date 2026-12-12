@@ -161,6 +161,9 @@ jobs:
         if: ${{ success() || failure() }}
         run: python -m pip wheel --no-deps --wheel-dir dist .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 immutable revision
+        # Artifact storage quota is exhausted on the private repo;
+        # evidence is still generated and logged, upload must not fail the gate.
+        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         if: always()
         timeout-minutes: 3
         with:
@@ -228,6 +231,9 @@ jobs:
           mapfile -t files < "$RUNNER_TEMP/test-files.txt"
           pytest -q --durations=50 --junitxml=artifacts/quality/pytest-junit.xml --shards=4 "${files[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 immutable revision
+        # Artifact storage quota is exhausted on the private repo;
+        # evidence is still generated and logged, upload must not fail the gate.
+        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         if: always()
         timeout-minutes: 3
         with:
@@ -339,6 +345,9 @@ jobs:
           tests/unit/test_packaging_smoke.py::test_every_forged_binding_is_rejected_independently
           tests/unit/test_packaging_smoke.py::test_undeclared_dependency_is_not_supplied_by_tooling
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 immutable revision
+        # Artifact storage quota is exhausted on the private repo;
+        # evidence is still generated and logged, upload must not fail the gate.
+        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         if: always()
         timeout-minutes: 3
         with:
@@ -445,6 +454,9 @@ jobs:
           tests/unit/test_packaging_smoke.py::test_wheel_from_foreign_source_fails_binding
           tests/unit/test_packaging_smoke.py::test_import_proof_must_come_from_the_project_wheel
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 immutable revision
+        # Artifact storage quota is exhausted on the private repo;
+        # evidence is still generated and logged, upload must not fail the gate.
+        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         if: always()
         timeout-minutes: 3
         with:
@@ -583,6 +595,9 @@ jobs:
           python scripts/security_evidence.py seal --repo . --wheel-dir dist
           --runtime "$RUNNER_TEMP/security-product-venv" --out artifacts/security
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 immutable revision
+        # Artifact storage quota is exhausted on the private repo;
+        # evidence is still generated and logged, upload must not fail the gate.
+        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         if: always()
         with:
           name: security-evidence
@@ -620,6 +635,9 @@ jobs:
       - name: Broad secret scan (pinned gitleaks)
         run: python scripts/run_broad_secret_scan.py --install-dir "${{ runner.temp }}/gitleaks"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 immutable revision
+        # Artifact storage quota is exhausted on the private repo;
+        # evidence is still generated and logged, upload must not fail the gate.
+        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         if: always()
         with:
           name: security-secret-scan-evidence

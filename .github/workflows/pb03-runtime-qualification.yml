@@ -407,6 +407,9 @@ jobs:
 
       - name: Upload complete source-bound current-boundary packet
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # Artifact storage quota is exhausted on the private repo;
+        # evidence is still generated and logged, upload must not fail the gate.
+        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         # Never with an unresolved epoch: an empty path expands to "/" (the runner's
         # whole filesystem), as seen when an earlier step failed.
         if: always() && env.CURRENT_BOUNDARY_EVIDENCE_EPOCH != ''

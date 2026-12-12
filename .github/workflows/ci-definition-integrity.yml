@@ -95,6 +95,9 @@ jobs:
       - name: Upload informational shadow report
         if: always() && steps.inspect.outputs.head_bound == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # Artifact storage quota is exhausted on the private repo;
+        # evidence is still generated and logged, upload must not fail the gate.
+        continue-on-error: ${{ runner.environment == 'self-hosted' }}
         with:
           name: ci-definition-integrity-${{ github.event.workflow_run.pull_requests[0].number }}-${{ github.event.workflow_run.head_sha }}
           path: artifacts/ci-definition-integrity/CI_DEFINITION_INTEGRITY.json
