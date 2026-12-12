@@ -662,3 +662,27 @@ def test_protection_http_rejects_checkout_directory_even_with_valid_store(
         reply = client.get("/api/tam/protection", params=scope, headers={"X-Studio": "1"})
         assert reply.status_code == 503 and reply.json() == {"detail": "store_unavailable"}
     assert {item.name: item.read_bytes() for item in folder.iterdir()} == baseline
+
+
+@pytest.mark.parametrize("sparse_legacy", (False, True))
+def test_protection_leaves_empty_or_sparse_legacy_directory_untouched(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sparse_legacy: bool
+) -> None:
+    folder = tmp_path / "protection"
+    folder.mkdir()
+    if sparse_legacy:
+        with closing(sqlite3.connect(folder / DATABASE_NAME)) as db, db:
+            db.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            db.execute("INSERT INTO meta VALUES ('schema_version', '21')")
+    baseline = {item.name: item.read_bytes() for item in folder.iterdir()}
+    app = create_app(folder)
+    scope = {"deck_id": "tam", "branch": "main", "revision_id": "tam-r1", "draft_stamp": ""}
+
+    def cannot_prepare(*_args: object, **_kwargs: object) -> Never:
+        raise AssertionError("the protection read must not open or prepare a writable store")
+
+    with TestClient(app) as client:
+        monkeypatch.setattr(StudioStore, "open", cannot_prepare)
+        reply = client.get("/api/tam/protection", params=scope, headers={"X-Studio": "1"})
+        assert reply.status_code == 503 and reply.json() == {"detail": "store_unavailable"}
+    assert {item.name: item.read_bytes() for item in folder.iterdir()} == baseline

@@ -58,6 +58,7 @@ const fixture = {
 };
 const modernFixture = {
   ...fixture,
+  kohorte: "Chulane, Teller of Tales · Bracket 3 · 4 Spieler (Annahme der Rater)",
   hinweis: 'Modellurteil aus dem Regeltext (Rubrik v4.1), keine Spielstärke; nicht sortierbar, kein Teil des Stärke-Index, keine Preis-/Nutzungs-/Simulations-Eingabe; nicht gegen Spielergebnisse validiert',
   kriterien: [{ kriterium: 'N_risk', name: 'Deck-/Tisch-Risiko', zahl: { wert: 40 } }],
   primaer: { zahl: { wert: 30 }, band: 'D', marke: 'unscharf' },
@@ -74,6 +75,7 @@ const before = JSON.stringify([fixture, modernFixture]);
 (async () => {
   const legacy = text(KV.box(h, fixture));
   const modern = text(KV.boxV4(h, modernFixture));
+  const unknownRisk = text(KV.boxV4(h, {...modernFixture, risiko: {band:"mittel", zahl:null}}));
   const hidden = KV.boxV4(h, { ...modernFixture, anzeigen: false });
   const unscored = text(KV.boxV4(h, { ...modernFixture, bewertet: false }));
   const unavailable = text(KV.boxV4(h, {
@@ -83,7 +85,8 @@ const before = JSON.stringify([fixture, modernFixture]);
   await KV.fill(loadFailure, h, async () => { throw new Error('test network error'); }, 'x', 'y');
   english = false;
   const fallback = text(KV.boxV4(h, modernFixture));
-  console.log(JSON.stringify({ legacy, modern, unscored, unavailable, fallback, classes,
+  const unknownRiskDe = text(KV.boxV4(h, {...modernFixture, risiko: {band:"mittel", zahl:null}}));
+  console.log(JSON.stringify({ legacy, modern, unscored, unavailable, fallback, unknownRisk, unknownRiskDe, classes,
     hiddenIsNull: hidden === null, inputsUnchanged: before === JSON.stringify([fixture, modernFixture]),
     loadFailure: text(loadFailure),
   }));
@@ -95,7 +98,7 @@ const before = JSON.stringify([fixture, modernFixture]);
     result = json.loads(answer.stdout)
     assert result["inputsUnchanged"]
     assert result["hiddenIsNull"]
-    assert result["classes"] == ["URTEIL"] * 3
+    assert result["classes"] == ["URTEIL"] * 5
 
     for snippet in (
         "Card understanding (model judgment)",
@@ -129,6 +132,12 @@ const before = JSON.stringify([fixture, modernFixture]);
         "Panelbeleg unverändert",
     ):
         assert snippet in result["modern"]
+    assert "Bracket 3 · 4 players (raters' assumption)" in result["modern"]
+    assert "Bracket 3 · 4 Spieler (Annahme der Rater)" in result["fallback"]
+    assert "N_risk unknown" in result["unknownRisk"]
+    assert "N_risk unbekannt" in result["unknownRiskDe"]
+    assert "N_risk 0" not in result["unknownRisk"]
+    assert "N_risk 0" not in result["unknownRiskDe"]
     assert "all values are unknown, not zero" in result["unscored"]
     assert "unavailable: the rating dataset could not be read" in result["unavailable"]
     assert "PRIVATE_DIAGNOSTIC" not in result["unavailable"]

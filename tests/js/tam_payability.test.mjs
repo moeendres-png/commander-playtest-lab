@@ -394,3 +394,14 @@ test("replacing type change downgrades positives; additive statics do not", () =
       goal: "activation", tamState: "on_board"}).outcome, "unknown", modifier.name);
   }
 });
+
+test("unmodelled mana costs fail closed", () => {
+  for (const cost of ["{WU}", "{UB}", "{WUBRG}", "{W/U}", "{U/P}", "{X}", "{²}", "{٢}",
+    `{${"9".repeat(5000)}}`, ["{W}"]]) {
+    assert.equal(parseCost(cost), null);
+    assert.equal(check({resources: BASICS, goal: "cast_walker", walkerCost: cost}).outcome, "unknown");
+  }
+  const parsed = parseCost("{002}{W}{U}{B}{R}{G}{C}");
+  assert.equal(parsed.generic, 2);
+  assert.deepEqual({...parsed.pips}, {W: 1, U: 1, B: 1, R: 1, G: 1, C: 1});
+});

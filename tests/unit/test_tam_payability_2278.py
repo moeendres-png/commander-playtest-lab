@@ -11,6 +11,7 @@ from commander_lab.studio.tam_payability import (
     Resource,
     check_payment,
     check_scenario,
+    parse_cost,
     scenario_payments,
 )
 
@@ -1030,3 +1031,25 @@ def test_replacing_type_change_downgrades_positive_witness() -> None:
             resources=[*BASICS[:4], modifier], goal="activation", tam_state="on_board"
         )
         assert result["outcome"] == "unknown", modifier["name"]
+
+
+def test_unmodelled_mana_costs_fail_closed() -> None:
+    for cost in (
+        "{WU}",
+        "{UB}",
+        "{WUBRG}",
+        "{W/U}",
+        "{U/P}",
+        "{X}",
+        "{²}",
+        "{٢}",
+        "{" + "9" * 5000 + "}",
+    ):
+        assert parse_cost(cost) is None
+        outcome = check_scenario(resources=BASICS, goal="cast_walker", walker_cost=cost)
+        assert outcome["outcome"] == "unknown"
+    assert parse_cost("{002}{W}{U}{B}{R}{G}{C}") == {
+        "purpose": "cast_walker",
+        "generic": 2,
+        "pips": {c: 1 for c in "WUBRGC"},
+    }

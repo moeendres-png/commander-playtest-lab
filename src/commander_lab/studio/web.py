@@ -4023,9 +4023,29 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
             )
         except (KeyError, ValueError) as error:
             raise HTTPException(404, "unknown game") from error
+        if seat is not None:
+            raw_table = summary.get("table_seats")
+            table_seat_numbers = (
+                {
+                    row.get("seat")
+                    for row in raw_table
+                    if isinstance(row, Mapping) and type(row.get("seat")) is int
+                }
+                if isinstance(raw_table, list)
+                else set()
+            )
+            if table_seat_numbers and seat not in table_seat_numbers:
+                raise HTTPException(404, "unknown seat")
         store = open_store()
         try:
-            if summary.get("finished"):
+            # Only the session's own seat may persist (#1662 AUD-P01): viewing a
+            # foreign seat is read-only and must never replace the stored human
+            # session with that seat's deck/outcome. The default view focuses
+            # the human seat (seat 0 without one), so the legitimate save on
+            # opening the postgame sheet is unchanged.
+            human_seat = summary.get("human_seat")
+            session_seat = human_seat if type(human_seat) is int else 0
+            if summary.get("finished") and summary.get("focus_seat") == session_seat:
                 postgame.record_play_session(store, summary)
             notes = postgame.list_play_notes(store, game_id=game_id)
             return {**summary, "notes": notes}

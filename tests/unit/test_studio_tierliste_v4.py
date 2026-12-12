@@ -204,6 +204,7 @@ console.log(JSON.stringify({{
     assert "Noise threshold 10 pts." in str(res["hintText"])
     assert "UNKNOWN" in str(res["hintText"])
     assert "922 of 922" in str(res["hintText"])
+    assert "Bracket 3 · 4 players (raters' assumption)" in str(res["hintText"])
     assert "unbekannt" in str(res["unrated"]) and "0" not in str(res["unrated"])
     assert "Clue package 75 (+60)" in str(res["prev"])
     assert res["filterCtx"] is True
