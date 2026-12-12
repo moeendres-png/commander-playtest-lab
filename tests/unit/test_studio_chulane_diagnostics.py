@@ -883,6 +883,8 @@ def test_mechanism_and_protection_negative_hits() -> None:
         _slot("dispel", "Counter target instant spell.", "Instant"),
         _slot("negate", "Counter target noncreature spell.", "Instant"),
         _slot("counterspell", "Counter target spell.", "Instant"),
+        _slot("flying_bogle", "Flying, hexproof"),
+        _slot("stifle", "Counter target activated or triggered ability.", "Instant"),
         _slot(
             "lose_hexproof",
             "Creatures your opponents control lose hexproof until end of turn.",
@@ -930,11 +932,15 @@ def test_mechanism_and_protection_negative_hits() -> None:
     assert "heroic" in protection["hexproof"]
     assert "heroic" in protection["indestructible"]
     assert "avacyn" in protection["indestructible"]
+    # Bare keyword after ", " is self protection too (review blocker #2329).
+    assert "avacyn" in protection["indestructible_self_or_one"]
     assert "lose_hexproof" not in protection["hexproof"]
     # Counter scope stays distinct: creature/instant/noncreature != any spell.
     assert protection["counterspell"] == {"counterspell"}
     assert protection["counterspell_creature"] == {"essence"}
-    assert protection["counterspell_restricted"] == {"dispel", "negate"}
+    assert protection["counterspell_restricted"] == {"dispel", "negate", "stifle"}
+    assert "flying_bogle" in protection["hexproof_self_or_one"]
+    assert "flying_bogle" not in protection["hexproof"]
 
 
 def test_exact_colour_values_unknown_with_unknown_or_search_lands(tmp_path: Path) -> None:

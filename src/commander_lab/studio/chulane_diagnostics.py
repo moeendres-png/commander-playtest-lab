@@ -751,7 +751,7 @@ PROTECTION: tuple[Protection, ...] = (
         "itself or one target creature/permanent",
         "sich selbst oder eine Zielkreatur/ein Zielpermanent",
         "as_printed",
-        r"(?m)^hexproof\b|\bthis (?:creature|permanent) has hexproof\b"
+        r"(?m)(?:^|, )hexproof\b|\bthis (?:creature|permanent) has hexproof\b"
         r"|\btarget (?:creature|permanent)(?: you control)? (?:gains|has) hexproof\b"
         r"|\b(?:enchanted|equipped) creature has hexproof\b",
         "Targeted removal against that one permanent only",
@@ -779,7 +779,7 @@ PROTECTION: tuple[Protection, ...] = (
         "itself or one target creature/permanent",
         "sich selbst oder eine Zielkreatur/ein Zielpermanent",
         "as_printed",
-        r"(?m)^indestructible\b|\bthis (?:creature|permanent) has indestructible\b"
+        r"(?m)(?:^|, )indestructible\b|\bthis (?:creature|permanent) has indestructible\b"
         r"|\btarget (?:creature|permanent)(?: you control)? (?:gains|has) indestructible\b"
         r"|\b(?:enchanted|equipped) creature has indestructible\b",
         "Destroy effects and lethal damage against that one permanent only",
@@ -844,7 +844,7 @@ PROTECTION: tuple[Protection, ...] = (
         "eingeschränkte Zauber/Fähigkeiten auf dem Stapel",
         "instant",
         r"\bcounter target (?:noncreature|instant|sorcery|artifact|enchantment|"
-        r"planeswalker|activated ability|triggered ability|ability)\b"
+        r"planeswalker|activated or triggered ability|activated ability|triggered ability|ability)\b"
         r"|\bcounter target spell with\b",
         "One spell or ability of the stated restricted kind only",
         "Einen Zauber oder eine Fähigkeit nur der angegebenen eingeschränkten Art",
