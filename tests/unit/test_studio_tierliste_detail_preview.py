@@ -50,7 +50,7 @@ def test_tierliste_row_click_preview_and_scroll_preservation_in_node() -> None:
 
     locale_src = _tierliste_slice("const tierIsGerman", "const COMMANDER")
     error_src = _tierliste_slice("const tierError", "const fail")
-    helpers_src = _tierliste_slice("function previewTierSummary(", "function cardsTable(")
+    helpers_src = _tierliste_slice("function usageCounts(item)", "function cardsTable(")
     modal_src = _tierliste_slice("function closeModal(", "// ---------- deck universe ----------")
 
     script = f"""
@@ -147,9 +147,7 @@ global.document = {{
 const $ = (id) => elements.get(id) || null;
 const COMMANDER = "Chulane, Teller of Tales";
 const OUTCOME_HEADING = "Ergebnis";
-const REASON_SHORT = {{ TOO_LITTLE_DATA: "Insufficient data", NO_COMMANDER_SIGNAL: "No commander-specific signal" }};
 const codeLabel = (x) => x;
-const notRankedLabel = (item) => item.reason === "NOT_RANKED_BASIC_LAND" ? "Basic land, not ranked" : "Not ranked";
 const nf = (v) => String(v);
 const StudioUI = {{
   num: (v, d) => Number(v).toFixed(d).replace(".", ","),
@@ -160,11 +158,10 @@ const StudioKartenverstaendnis = {{ fill() {{}} }};
 const understandingShown = () => false;
 const h = (tag, props, ...children) => makeEl(tag, props, children);
 const strengthItem = (c) => state.strength.map.get(c.card_id) || null;
-const deckCounts = (item) => item && item.counts ? item.counts : null;
 const layer = (c) => ({{ items: c._globalRank ? [{{ kind: "edhrec_rank_global", rank: c._globalRank }}] : [] }});
 const cardImageUrl = (c, f) => `/api/card-image?name=${{encodeURIComponent(c.name)}}&face=${{f}}`;
 const whyBox = (c) => h("div", {{ class: "why" }}, `Begründung für ${{c.name}}`);
-const strengthBox = () => h("div", {{}}, "Stärkebox");
+const usageBox = () => h("div", {{}}, "Nutzung");
 const markButtons = () => [];
 const drawer = () => [];
 let resolveSlowApi = null;
@@ -187,12 +184,14 @@ const alternativesBox = async () => h("div", {{}}, "Alt");
 
 const state = {{
   view: "commander",
+  universe: {{ name: "", spread: null }},
   strength: {{
     status: "ready",
+    result: {{ universe: {{ profile: "pool-x", snapshot_id: "2026-12-01" }}, universe_choice: {{ kind: "profile", profile: "pool-x", denominator: 100 }} }},
     map: new Map([
-      ["c-sol", {{ tier: "S", index: 92.4, counts: {{ n: 60, N: 100 }} }}],
-      ["c-u", {{ tier: "U", reason: "TOO_LITTLE_DATA", counts: {{ n: 1, N: 100 }} }}],
-      ["c-n", {{ tier: "N", reason: "NOT_RANKED_BASIC_LAND", note: "Standardland" }}],
+      ["c-sol", {{ tier: "S", index: 92.4, components: [{{ component: "deck_universe", numerator: 60, denominator: 100 }}] }}],
+      ["c-u", {{ tier: "U", components: [{{ component: "deck_universe", numerator: 1, denominator: 100 }}] }}],
+      ["c-n", {{ tier: "N", components: [] }}],
     ]),
   }},
   lastFocus: null,
@@ -216,12 +215,14 @@ async function run() {{
   const tr = h("tr", rowProps, []);
   tr.focus();
 
-  // previewTierSummary checks (S, U without duplicate wording, N, global, missing Oracle text)
-  assert.ok(!previewTierSummary({{ card_id: "c-u" }}).includes("(Insufficient data)"));
-  assert.strictEqual(previewTierSummary({{ card_id: "c-u" }}), "Insufficient data · 1/100 source decks (1,0 %)");
-  assert.strictEqual(previewTierSummary({{ card_id: "c-n" }}), "Basic land, not ranked");
+  // previewUsageSummary checks: counted n/N with source/date, unknown, global.
+  // Legacy tier/index fields in the payload are never shown.
+  assert.strictEqual(previewUsageSummary({{ card_id: "c-u" }}), "Counted usage: 1/100 source decks (1,0 %). Source: universe pool-x, as of 2026-12-01.");
+  assert.ok(previewUsageSummary({{ card_id: "c-n" }}).includes("unknown"));
+  assert.ok(!previewUsageSummary({{ card_id: "c-sol" }}).includes("Tier"));
+  assert.ok(!previewUsageSummary({{ card_id: "c-sol" }}).includes("92"));
   state.view = "global";
-  assert.strictEqual(previewTierSummary({{ card_id: "g", _globalRank: 42 }}), "Global EDHREC rank 42 (no commander-specific tier)");
+  assert.strictEqual(previewUsageSummary({{ card_id: "g", _globalRank: 42 }}), "Global EDHREC rank 42 (popularity, not strength)");
   state.view = "commander";
 
   // Hover shows fixed preview; mouseleave & blur hide it
@@ -229,7 +230,7 @@ async function run() {{
   assert.strictEqual(preview.hidden, false);
   assert.ok(preview.textContent.includes("Sol Ring"));
   assert.ok(preview.textContent.includes("Tap: Add two colorless mana."));
-  assert.ok(preview.textContent.includes("Tier S"));
+  assert.ok(!preview.textContent.includes("Tier S"));
   assert.ok(preview.textContent.includes("60/100 source decks"));
 
   // Viewport clamping when clientX exceeds viewport width

@@ -164,12 +164,10 @@ def test_tierliste_csp_quick_toggle_and_audit_ui_markers() -> None:
     assert "eval(" not in tier_js
 
     # Quick toggle in main filter bar wired to rank_group ("pool" / "function")
-    assert 'id="rank-group-toggle"' in tier_html
-    assert "Entire pool" in tier_html
-    assert "Same role" in tier_html
-    assert 'data-rank-group="pool"' in tier_html
-    assert 'data-rank-group="function"' in tier_html
-    assert "rank_group" in tier_js
+    # No tier/role-rank comparison toggle remains; counted usage only.
+    assert 'id="rank-group-toggle"' not in tier_html
+    assert "data-rank-group" not in tier_html
+    assert "rank_group" not in tier_js
     assert "refreshStrength()" in tier_js
 
     # Role audit descriptive summary markers (the TopDeck Mit/Ohne panel left with Q1-b1, #1676)
@@ -177,4 +175,4 @@ def test_tierliste_csp_quick_toggle_and_audit_ui_markers() -> None:
     assert "/api/tournament-conversion" not in tier_js
     assert "pool_tagged" in tier_js
     assert "pool_total" in tier_js
-    assert 'const UNKNOWN_TIER = tierCopy("Insufficient data", "zu wenig Daten");' in tier_js
+    assert "Counted usage unknown" in tier_js
