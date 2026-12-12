@@ -271,8 +271,20 @@ def _only(items: list[Path], *, code: str) -> Path:
 
 
 def isolated_child_environment() -> dict[str, str]:
-    """A child environment with no inherited interpreter path injection."""
-    return {
+    """A child environment with no inherited interpreter path injection.
+
+    The one deliberate exception is the dynamic loader path for the base
+    interpreter's own shared library: setup-python builds on a self-hosted
+    runner link ``libpython`` from ``<base_prefix>/lib`` and only find it via
+    ``LD_LIBRARY_PATH`` (which setup-python sets for the job). Stripping it
+    makes every isolated child interpreter fail to start (exit 127) before
+    any isolation check can run. The value is derived from this
+    interpreter's ``sys.base_prefix`` -- never inherited from the ambient
+    environment -- and only set when a ``libpython`` shared object actually
+    lives there, so hosted/system interpreters keep the exact old
+    environment.
+    """
+    env = {
         "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
         "HOME": os.environ.get("HOME", "/tmp"),
         "LANG": "C.UTF-8",
@@ -281,6 +293,10 @@ def isolated_child_environment() -> dict[str, str]:
         "PIP_DISABLE_PIP_VERSION_CHECK": "1",
         "PIP_NO_INPUT": "1",
     }
+    lib_dir = Path(sys.base_prefix) / "lib"
+    if any(lib_dir.glob("libpython*.so*")):
+        env["LD_LIBRARY_PATH"] = str(lib_dir)
+    return env
 
 
 def _diagnostic_tail(completed: subprocess.CompletedProcess[str], *, limit: int = 600) -> str:

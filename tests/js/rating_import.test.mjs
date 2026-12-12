@@ -56,9 +56,10 @@ test("digest, duplicate id, duplicate key, coverage and score-band mismatch fail
   const dup = snapshot([row(1)]);
   assert.throws(() => R.parseSnapshot(dup.manifestText.replace('"schema"', '"schema":"RATING_SNAPSHOT_V2","schema"'), dup.payload, dup.digest));
 });
-test("RATED requires panel; provisional single-model stays provisional", () => {
+test("RATED requires an authorized panel; self-declared panel stays unverified", () => {
   assert.throws(() => load([row(1, {status: "RATED"})]), /PANEL/);
-  assert.equal(load([row(1, {status: "RATED"})], {panel_status: "PANEL"}).rows[0].status, "RATED");
+  assert.throws(() => load([row(1, {status: "RATED"})], {panel_status: "PANEL"}), /PANEL_UNVERIFIED/);
+  assert.equal(load([row(1)]).rows[0].status, "PROVISIONAL");
 });
 test("atomic store: failed import keeps active, idempotent, conflict rejected", () => {
   const store = R.createStore(); const good = snapshot([row(1)]);
@@ -125,4 +126,111 @@ test("mount: dataset switch clears compare selection, detached callback is inert
   oldBoxes[0].checked = true; oldBoxes[0].onchange();
   assert.ok(els.some(e => e.textContent === "Select two cards to compare."));
   assert.deepEqual(newBoxes.map(box => box.checked), [false, false]);
+});
+
+test("self-declared panel is not authorization: RATED rejected, provisional labelled unverified", () => {
+  assert.throws(() => load([row(1, {status: "RATED"})], {panel_status: "PANEL"}), /PANEL_UNVERIFIED/);
+  const snap = load([row(1)]);
+  assert.equal(R.coverage(snap).authorization, "SELF_DECLARED_UNVERIFIED");
+  assert.equal(snap.authorization, "SELF_DECLARED_UNVERIFIED");
+});
+test("criteria and adjudication fully validated, roles distinct", () => {
+  assert.throws(() => load([row(1, {components: null})]), /INVALID_RATING_ROW/);
+  assert.throws(() => load([row(1, {components: {k1: 12.34, k2: 60, k4: 60, k3: 4}})]), /INVALID_RATING_ROW/);
+  assert.throws(() => load([row(1, {components: {k1: 70, k2: 60, k4: 60, k3: 4.5}})]), /INVALID_RATING_ROW/);
+  assert.throws(() => load([row(1, {secondary_role: " Advantage "})]), /INVALID_RATING_ROW/);
+  const unscored = {score: null, band: null, components: null, uncertainty: null};
+  assert.throws(() => load([row(1, {status: "HOLD", adjudication: "PASS", ...unscored})]), /INVALID_RATING_ROW/);
+  assert.throws(() => load([row(1, {status: "PENDING", adjudication: "PASS", ...unscored})]), /INVALID_RATING_ROW/);
+  assert.throws(() => load([row(1, {status: "EXCLUDED", adjudication: "HOLD", ...unscored})]), /INVALID_RATING_ROW/);
+});
+test("store is bounded and clearable", () => {
+  const store = R.createStore();
+  for (let n = 1; n <= 4; n++) {
+    const s = snapshot([row(n)], {dataset_id: `synthetic-${n}`});
+    store.importSnapshot(s.manifestText, s.payload, s.digest);
+  }
+  const fifth = snapshot([row(5)], {dataset_id: "synthetic-5"});
+  assert.throws(() => store.importSnapshot(fifth.manifestText, fifth.payload, fifth.digest), /STORE_FULL/);
+  assert.equal(store.datasets().length, 4);
+  store.clear();
+  assert.equal(store.active(), null); assert.equal(store.datasets().length, 0);
+  store.importSnapshot(fifth.manifestText, fifth.payload, fifth.digest);
+  assert.equal(store.active().manifest.dataset_id, "synthetic-5");
+});
+function mountHarness(extra = {}) {
+  const els = [];
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = {tag, attrs, kids, value: attrs.value || "", textContent: "", disabled: false,
+      replaceChildren(...next) { this.kids = next; }};
+    els.push(el); return el;
+  };
+  const mounted = R.mount({h, copy: en => en, ...extra});
+  return {els, ...mounted, list: els.find(e => e.tag === "ul")};
+}
+test("mount: A-B-A clears selection, redraw-detached and non-live callbacks inert", () => {
+  let live = true;
+  const {els, store, draw, list} = mountHarness({live: () => live});
+  const a = snapshot([row(1), row(2)]);
+  store.importSnapshot(a.manifestText, a.payload, a.digest); draw();
+  let boxes = list.kids.map(li => li.kids[0]);
+  boxes[0].checked = true; boxes[0].onchange();
+  draw(); // redraw detaches previous boxes (same snapshot)
+  boxes[1].checked = true; boxes[1].onchange(); // detached: must not add
+  assert.ok(!els.some(e => /delta 0/.test(e.textContent)));
+  boxes = list.kids.map(li => li.kids[0]);
+  assert.deepEqual(boxes.map(b => b.checked), [true, false]);
+  live = false; // hidden/closed
+  boxes[1].checked = true; boxes[1].onchange();
+  assert.ok(!els.some(e => /delta 0/.test(e.textContent)));
+  live = true; draw();
+  boxes = list.kids.map(li => li.kids[0]);
+  boxes[1].checked = true; boxes[1].onchange();
+  assert.ok(els.some(e => /delta 0, verdict INDIFFERENT/.test(e.textContent)));
+  const b = snapshot([row(1, {score: 95, band: "S"}), row(2, {score: 20, band: "F"})],
+    {dataset_id: "synthetic-2", model_id: "SYNTHETIC-V1", context_id: "B4-6P"});
+  store.importSnapshot(b.manifestText, b.payload, b.digest); draw();
+  store.importSnapshot(a.manifestText, a.payload, a.digest); draw(); // back to A
+  assert.deepEqual(list.kids.map(li => li.kids[0].checked), [false, false]);
+  assert.ok(!els.some(e => /delta 75/.test(e.textContent)));
+});
+test("mount: stale async rejection and stale async success do not replace newer import", async () => {
+  const {els, store} = mountHarness();
+  const fileFields = els.filter(e => e.tag === "input" && e.attrs.type === "file");
+  const flush = async (until = () => true) => {
+    for (let i = 0; i < 500 && !until(); i++) await new Promise(r => setImmediate(r));
+    for (let i = 0; i < 10; i++) await new Promise(r => setImmediate(r));
+  };
+  const setFiles = (manifestFile, payloadText) => {
+    fileFields[0].files = [manifestFile];
+    fileFields[1].files = [{size: payloadText.length,
+      arrayBuffer: async () => new TextEncoder().encode(payloadText).buffer}];
+  };
+  // First load hangs on manifest read; second load completes; first then rejects.
+  let rejectFirst;
+  const first = snapshot([row(1)], {dataset_id: "synthetic-first"});
+  setFiles({size: 10, text: () => new Promise((_, reject) => { rejectFirst = reject; })}, first.payload);
+  fileFields[0].onchange();
+  const second = snapshot([row(2)], {dataset_id: "synthetic-second"});
+  setFiles({size: second.manifestText.length, text: async () => second.manifestText}, second.payload);
+  fileFields[0].onchange();
+  await flush(() => store.active()?.manifest.dataset_id === "synthetic-second");
+  assert.equal(store.active().manifest.dataset_id, "synthetic-second");
+  rejectFirst(new Error("late failure"));
+  await flush();
+  assert.equal(store.active().manifest.dataset_id, "synthetic-second");
+  assert.ok(!els.some(e => /Import rejected/.test(e.textContent)));
+  // Stale success: third load hangs, fourth completes, third resolves late.
+  let resolveThird;
+  const third = snapshot([row(3)], {dataset_id: "synthetic-third"});
+  setFiles({size: 10, text: () => new Promise(resolve => { resolveThird = () => resolve(third.manifestText); })}, third.payload);
+  fileFields[0].onchange();
+  const fourth = snapshot([row(4)], {dataset_id: "synthetic-fourth"});
+  setFiles({size: fourth.manifestText.length, text: async () => fourth.manifestText}, fourth.payload);
+  fileFields[0].onchange();
+  await flush(() => store.active()?.manifest.dataset_id === "synthetic-fourth");
+  assert.equal(store.active().manifest.dataset_id, "synthetic-fourth");
+  resolveThird();
+  await flush();
+  assert.equal(store.active().manifest.dataset_id, "synthetic-fourth");
 });

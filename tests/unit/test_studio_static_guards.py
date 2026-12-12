@@ -2690,20 +2690,22 @@ let usedCards = [];
 let ensureCalls = []; let ensureHold = null;
 const ensureUnownedLoadedFor = async (cards) => { ensureCalls.push(cards.map((c) => c.card_id)); if (ensureHold) { const hold = ensureHold; ensureHold = null; await hold; } }; const useCards = (cards) => { usedCards.push(cards.map((c) => c.card_id)); }; const renderAll = () => {}; let syncDraftImpl = null;
 const syncDraft = async () => { syncs += 1; if (syncDraftImpl) return syncDraftImpl(); };
+// #2312: commitRevision settles the draft autosave queue before naming the stamp
+let syncQueue = Promise.resolve(); let saveTimer = 0; let committing = false;
 const state = { deckId: "d", branch: "main", baseRevision: "deck@v", baseStale: false, draftConflict: false, draftUpdatedAt: "t0", changeSeq: 1, savedSeq: 0, dirty: true, commanderIds: ["cmd1"],
   decks: [{ deck_id: "d", branches: [{ branch: "main", revision_id: "deck@v" }] }] };
 const set = (o) => Object.assign(state, { baseStale: false, draftConflict: false, draftUpdatedAt: "t0", savedSeq: state.changeSeq, ...o });
-eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `branch` now").replace("async function loadBranch(", "async function realLoadBranch(") + "\n" + cut("async function syncDraftNow()", "// Another page"));
+eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `branch` now").replace("async function loadBranch(", "async function realLoadBranch(") + "\n" + cut("async function syncDraftNow(forcePut = false)", "// Another page"));
 (async () => {
   const out = {};
   // own branch on its own head: one POST with expected_parent = the base
   set({ branch: "main", baseRevision: "deck@v" });
   await commitRevision("main", "");
-  out.own = [posts.map((p) => [p.branch, p.expected_parent, p.parent_revision_id]), state.baseStale];
-  // new variant: expected_parent null, parent = base; the old draft goes
+  out.own = [posts.map((p) => [p.branch, p.expected_parent, p.parent_revision_id, p.expected_draft_updated_at]), state.baseStale];
+  // new variant: expected_parent null, parent = base, no stamp for the target branch; the old draft goes
   resetAll(); set({ branch: "main", baseRevision: "deck@v" });
   await commitRevision("neu", "");
-  out.newVariant = [posts.map((p) => [p.branch, p.expected_parent, p.parent_revision_id]), deletes, state.branch];
+  out.newVariant = [posts.map((p) => [p.branch, p.expected_parent, p.parent_revision_id, "expected_draft_updated_at" in p ? p.expected_draft_updated_at : "absent"]), deletes, state.branch];
   // the pre-check reads the server, never state.decks (D1c): state.decks says deck@b
   resetAll(); set({ branch: "main", baseRevision: "deck@b", decks: [{ deck_id: "d", branches: [{ branch: "main", revision_id: "deck@b" }] }] });
   await commitRevision("main", "");
@@ -2754,8 +2756,8 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   onPost = () => { midDiscard = adoptForeignDraft(); };
   await commitRevision("main", ""); await midDiscard;
   out.adoptDuring = [usedCards.length, toasts.some((t) => t.includes("another page"))];
-  resetAll(); set({ branch: "main", baseRevision: "deck@v", changeSeq: 1, savedSeq: 1, draftConflict: true });
-  onPost = () => { realRenderSaveState(); $("save-state").nodes.filter((n) => n && n.tag === "button")[0].attrs.onclick(); };
+  resetAll(); set({ branch: "main", baseRevision: "deck@v", changeSeq: 1, savedSeq: 1 });
+  onPost = () => { state.draftConflict = true; realRenderSaveState(); $("save-state").nodes.filter((n) => n && n.tag === "button").at(-1).attrs.onclick(); };
   await commitRevision("main", "");
   out.reloadDuring = [branchLoads, toasts.filter((t) => t.includes("A save is already in progress")).length];
   state.draftConflict = false;
@@ -2791,7 +2793,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   out.newVariantDeck = [deleteDecks, deletes];
   // same: the identical draft of the own branch is read and deleted in the saved deck
   resetAll(); set({ deckId: "d", branch: "main", baseRevision: "deck@v" });
-  draftOf.main = { base_revision_id: "deck@v", cards: entries() }; sameMode = true;
+  draftOf.main = { base_revision_id: "deck@v", cards: entries(), updated_at: "t0" }; sameMode = true;
   onPost = () => { Object.assign(state, { deckId: "d2", branch: "main2" }); };
   await commitRevision("main", ""); state.deckId = "d"; sameMode = false;
   out.sameDeck = [draftReadDecks, deleteDecks];
@@ -2813,7 +2815,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   out.copyExists = [posts.length, toasts.some((t) => t.includes("already exists")), state.branch];
   // after a lost answer a draft of this very list may still name the old base: it goes too
   resetAll(); set({ branch: "main", baseRevision: "deck@v" }); server.main = "deck@lost"; revCards["deck@lost"] = entries();
-  draftOf.main = { base_revision_id: "deck@v", cards: entries() };
+  draftOf.main = { base_revision_id: "deck@v", cards: entries(), updated_at: "t0" };
   await commitRevision("main", "");
   out.lostDraft = deletes.slice();
   resetAll(); set({ branch: "main", baseRevision: "deck@v" }); server.main = "deck@lost"; revCards["deck@lost"] = entries();
@@ -3018,7 +3020,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   out.rescueAgain = posts.length;
   // the same content as the head: the identical draft goes (else it blocks the adoption)
   resetAll(); set({ branch: "main", baseRevision: "deck@v" });
-  draftOf.main = { base_revision_id: "deck@v", cards: entries() };
+  draftOf.main = { base_revision_id: "deck@v", cards: entries(), updated_at: "t0" };
   sameMode = true; // the server answers the head itself for the same content
   out.sameNoop = null;
   try { await commitRevision("main", ""); } catch (e) { out.sameNoop = String(e); }
@@ -3068,7 +3070,7 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   out.discardOrder = order;
   // #1739: conditional DELETE .../draft sends expected_updated_at and handles 409 cleanly
   // (a) commitRevision identical-state read-then-delete sends found.draft.updated_at; on 409 keeps draftConflict=true
-  resetAll(); set({ branch: "main", baseRevision: "deck@v", draftUpdatedAt: "ts-old" }); sameMode = true;
+  resetAll(); set({ branch: "main", baseRevision: "deck@v", draftUpdatedAt: "2026-11-23T10:00:00.000001Z" }); sameMode = true;
   draftOf.main = { base_revision_id: "deck@v", cards: entries(), updated_at: "2026-11-23T10:00:00.000001Z" };
   await commitRevision("main", "");
   out.delSameStamp = [deleteExpected.slice(), state.draftConflict];
@@ -3227,8 +3229,10 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
 def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> None:
     r = _node_json(_APP_JS)
     assert isinstance(r, dict)
-    assert r["own"] == [[["main", "deck@v", "deck@v"]], False]
-    assert r["newVariant"] == [[["neu", None, "deck@v"]], ["main"], "neu"]
+    # own variant names the observed draft stamp t0 (#2312); a new variant names none
+    # (undefined here, dropped by JSON.stringify in the real api call)
+    assert r["own"] == [[["main", "deck@v", "deck@v", "t0"]], False]
+    assert r["newVariant"] == [[["neu", None, "deck@v", None]], ["main"], "neu"]
     assert r["precheck"] == [0, True, True]
     # race: exactly one POST, refused by the server, never retried, main untouched
     assert r["race"] == [1, True, "deck@other-tab", True, 0]
@@ -3270,10 +3274,11 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
         [False, False],
     ]
     assert r["switchOkToast"] == 1
-    # the list in the editor differs from the saved one: an unsent draft on the new base, synced
+    # the list in the editor differs from the saved one: an unsent draft on the new base, synced;
+    # the save first flushes this tab's pending draft autosave (#2312), hence the extra sync
     assert r["loadDuring"] == ["deck@main-1", True, True, 1]
-    assert r["editDuring"] == ["deck@main-1", True, True, 1]
-    assert r["cleanSave"] == [False, False, 0]
+    assert r["editDuring"] == ["deck@main-1", True, True, 2]
+    assert r["cleanSave"] == [False, False, 1]
     assert r["adoptDuring"] == [0, False]
     assert r["reloadDuring"] == [0, 1]
     assert r["newVariantDeck"] == [["d"], ["main"]]
@@ -3343,13 +3348,14 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
     assert r["deleted"] == 1
     # #1739: all three DELETE .../draft calls pass expected_updated_at, skip DELETE without stamp, and handle 409 cleanly
     assert r["delSameStamp"] == [["2026-11-23T10:00:00.000001Z"], False]
+    # #2312: a draft with another stamp than this tab's is not deleted at all
     assert r["delSame409"] == [
-        ["2026-11-23T10:00:00.000002Z"],
+        [],
         True,
         0,
         True,
         "Conflict: the draft changed in another tab",
-        ["Load latest revision"],
+        ["Save as new variant", "Load latest revision"],
     ]
     assert r["delStaleStamp"] == [
         ["2026-11-23T10:00:00.000003Z"],
@@ -3456,13 +3462,16 @@ def test_experiment_view_static_guards() -> None:
     assert "draft.draft.base_revision_id !== branch.revision_id" in load
     assert "state.baseStale = true" in load
     render = app[app.index("function renderSaveState()") : app.index("function changed()")]
-    # #1739: draftConflict must stay visible and actionable even when baseStale is also set,
-    # while still offering "Als neue Variante speichern" when baseStale is true.
+    # #1739: draftConflict must stay visible and actionable even when baseStale is also set.
+    # #2312: rescuing the editor list as a new variant is offered for every draft conflict,
+    # not only when baseStale is true, so the button is not gated on baseStale any more.
     assert render.index("if (state.draftConflict)") < render.index("if (state.baseStale)")
     conflict_block = render[
         render.index("if (state.draftConflict)") : render.index("// B2b (#1658)")
     ]
-    assert "if (state.baseStale)" in conflict_block and "openNewBranchModal()" in conflict_block
+    assert "openNewBranchModal()" in conflict_block
+    assert "Save as new variant" in conflict_block
+    assert "if (state.baseStale)" not in conflict_block
     # "Aktuellen Stand laden" reads the branches first, never the stale base again
     assert "loadDecks().then(() => loadBranch({ discardLocal: true }))" in render
     for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML"):  # M14: DOM only via h()

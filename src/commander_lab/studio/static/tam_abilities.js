@@ -1297,7 +1297,7 @@ const StudioTamAbilities = (() => {
       authority: () => finderLive() && canOpen(),
     }) : null;
     const ratingImport = discovery && typeof StudioRatingImport !== "undefined" ?
-      StudioRatingImport.mount({h, copy}) : null;
+      StudioRatingImport.mount({h, copy, live: () => finderLive() && activeView === "rating-import"}) : null;
     const abilities = h("section", {},
       h("p", {class: "note"}, copy(
         "From the local Scryfall Oracle catalog, not a complete list or a playability check. Search uses the recorded Oracle text.",
