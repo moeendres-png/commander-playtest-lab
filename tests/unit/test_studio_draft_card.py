@@ -172,7 +172,7 @@ def test_the_tier_page_offers_favourite_and_deck_and_the_builder_shows_the_tier(
     assert "const run = () => syncDraftNow(forcePut)" in app
     assert (
         "syncQueue = syncQueue.then(run, run)" in app
-    )  # saves never overtake each other
+    )  # saves never overtake each other (queue chain)
     # shown messages of a refused change reach the page as written
     assert "im Deck" in (STATIC / "ui.js").read_text(encoding="utf-8")
 
