@@ -379,17 +379,19 @@ const StudioTamDiscovery = (() => {
       const sources = evidenceSources(h, item, listedEvidence);
       if (sources) trace.append(sources);
       if (item.limited) trace.append(h("p", {class: "muted"}, copy("Partial coverage.", "Teilweise Abdeckung.")));
+      const jobBlock = jobNote ? h("section", {class: "tam-guide-pick"},
+        h("strong", {}, jobLabels(jobNote.jobs).join(" · ")),
+        h("p", {}, copy(jobNote.note_en, jobNote.note_de)),
+        h("a", {href: jobNote.mechanics_url, target: "_blank", rel: "noopener noreferrer"}, jobNote.mechanics_title))
+        : fitNote ? null : h("p", {class: "tam-card-type muted"}, copy(
+          "Specific Tam job not reviewed.", "Spezifische Tam-Aufgabe noch nicht geprüft."));
       selected.replaceChildren(
         h("div", {class: "tam-selection-title"},
           title, h("span", {class: "tam-stock", "data-stock": item.ownership}, ownershipText(item.ownership))),
         h("p", {class: "tam-card-type muted"}, [item.type_line, item.mana_cost].filter(Boolean).join(" · ")),
-        jobNote ? h("section", {class: "tam-guide-pick"},
-          h("strong", {}, jobLabels(jobNote.jobs).join(" · ")),
-          h("p", {}, copy(jobNote.note_en, jobNote.note_de)),
-          h("a", {href: jobNote.mechanics_url, target: "_blank", rel: "noopener noreferrer"}, jobNote.mechanics_title))
-          : fitNote ? null : h("p", {class: "tam-card-type muted"}, copy("Specific Tam job not reviewed.", "Spezifische Tam-Aufgabe noch nicht geprüft.")),
+        ...(jobBlock ? [jobBlock] : []),
         h("p", {class: "tam-oracle pre-line"}, item.oracle_text),
-        fitNote,
+        ...(fitNote ? [fitNote] : []),
         ...(note ? [h("div", {class: "tam-guide-pick"},
           h("strong", {}, copy("Guide pick", "Guide-Empfehlung")),
           h("p", {}, rolesText(note.recommendation.roles), " · ", copy(note.recommendation.why_en, note.recommendation.why_de)),

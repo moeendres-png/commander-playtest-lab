@@ -593,7 +593,12 @@ function h(tag, attrs, ...children) {
     get textContent() {return this.children.filter(Boolean).map(x =>
       typeof x === "string" ? x : x.textContent).join(" ");},
     set textContent(value) {this.replaceChildren(value);},
-    replaceChildren(...parts) {this.children=parts;},
+    replaceChildren(...parts) {
+      if (this.attrs.class === "tam-selection") {
+        assert.ok(parts.every(part => part !== null), "Native replaceChildren would render a null text node");
+      }
+      this.children=parts;
+    },
     append(...parts) {this.children.push(...parts);},
     contains(child) {return this === child || this.children.some(x => x?.contains?.(child));},
     setAttribute(key,value) {this.attrs[key]=value;},
@@ -605,6 +610,7 @@ const find = (node, pred) => !node?.tag ? null : pred(node) ? node
   : node.children.map(child => find(child,pred)).find(Boolean);
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const calls = [];
+let reviewed = true;
 const card = {oracle_id:"reviewed", name:"Reviewed Walker", type_line:"Planeswalker", groups:["planeswalkers"],
   guide_notes:[], facts:[], inclusion:[], ownership:"unknown", oracle_text:"Some rules."};
 const app = engine.mount({h, scope:()=>currentScope, live:()=>true, api:async url => {
@@ -612,6 +618,7 @@ const app = engine.mount({h, scope:()=>currentScope, live:()=>true, api:async ur
   assert.equal(parsed.pathname,"/api/tam/discovery");
   const q = Object.fromEntries(parsed.searchParams);
   calls.push(q);
+  if (q.oracle_id && !reviewed) return card;
   if (q.oracle_id) return {...card, walker_fit:{first_compare:true, benefit_en:"EN benefit",
     benefit_de:"DE Nutzen", limit_en:"EN limitation", limit_de:"DE Grenze",
     source_kind:"positive", source_url:"https://guide.example/exact", source_title:"Original guide",
@@ -640,16 +647,42 @@ const press = async n => {n.focus(); n.attrs.onclick({currentTarget:n}); await t
   assert.equal(link.attrs.referrerpolicy,"no-referrer");
   assert.equal(link.attrs.onclick,undefined);
   assert.ok(!find(note,n => ["script","img","iframe","link"].includes(n.tag)));
-  assert.ok(!app.panel.textContent.includes(copy("Specific Tam job not reviewed.","Spezifische Tam-Aufgabe noch nicht geprüft.")));
+  const detail = locate(n => n.attrs.class === "tam-selection");
+  const unreviewedCopy = copy("Specific Tam job not reviewed.","Spezifische Tam-Aufgabe noch nicht geprüft.");
+  assert.ok(!detail.textContent.includes(unreviewedCopy));
+  assert.doesNotMatch(detail.textContent, /\bnull\b/);
   await press(locate(n => n.tag==="button" && n.textContent===copy("My collection","Meine Sammlung")));
   assert.ok(strip.hidden && !strip.children.length);
   await press(shortcut); // capture held by an outdated render: cannot send a request
   assert.equal(calls.length,3);
   await press(locate(n => n.tag==="button" && n.textContent===copy("My collection","Meine Sammlung")));
   assert.ok(!strip.hidden);
+  reviewed = false;
+  await press(locate(n => n.attrs.class === "tam-result-card"));
+  const unreviewedShown = detail.textContent.includes(unreviewedCopy);
+  assert.ok(unreviewedShown);
+  assert.equal(locate(n => n.attrs.class?.includes("tam-walker-fit")), undefined);
+  assert.doesNotMatch(detail.textContent, /\bnull\b/);
   currentScope.revision_id="changed"; app.recheck();
   assert.ok(strip.hidden && !strip.children.length);
-  assert.equal(calls.length,4);
+  const detailCleared = detail.textContent.includes(copy("Inspect a card", "Karte ansehen"))
+    && !detail.textContent.includes(card.name) && !detail.textContent.includes(unreviewedCopy);
+  assert.ok(detailCleared);
+  assert.doesNotMatch(detail.textContent, /\bnull\b/);
+  assert.equal(calls.length,5);
+  console.log("locale=" + locale + " studio_requests=" + calls.length
+    + " unreviewed=" + unreviewedShown + " shortlist_hidden=" + strip.hidden
+    + " shortlist_children=" + strip.children.length + " detail_cleared=" + detailCleared);
 })().catch(err => { console.error(err); process.exitCode=1; });
 """
-    subprocess.run([node, "-e", script, str(static), locale], check=True, timeout=15)
+    result = subprocess.run(
+        [node, "-e", script, str(static), locale],
+        check=True,
+        timeout=15,
+        capture_output=True,
+        text=True,
+    )
+    assert result.stdout == (
+        f"locale={locale} studio_requests=5 unreviewed=true "
+        "shortlist_hidden=true shortlist_children=0 detail_cleared=true\n"
+    )

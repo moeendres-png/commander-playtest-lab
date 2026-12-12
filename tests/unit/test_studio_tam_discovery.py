@@ -1223,6 +1223,15 @@ const press = async n => {n.attrs.onclick({currentTarget:n}); await tick();};
   live=false;
   await press(all);
   assert.equal(calls.length,count);
+  console.log("All Planeswalkers mounted checks complete: " + locale);
 })().catch(error => {console.error(error); process.exitCode=1;});
 """
-    subprocess.run([node, "-e", script, str(static), locale], check=True, timeout=15)
+    result = subprocess.run(
+        [node, "-e", script, str(static), locale],
+        check=False,
+        text=True,
+        capture_output=True,
+        timeout=15,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == f"All Planeswalkers mounted checks complete: {locale}"
