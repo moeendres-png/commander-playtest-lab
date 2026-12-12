@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import catalog, tam_abilities, tam_discovery, tam_finder_evidence, tam_guides
+from . import tam_abilities, tam_discovery, tam_finder_evidence, tam_guides
 from .images import valid_image_url
 from .store import StudioStore
 from .tam_import import TAM_COMMANDER_NAME
@@ -241,49 +241,45 @@ def _confirmed_card(
     include_catalog: bool = True,
     existing_draft_parent: bool = False,
 ) -> ShortlistCard:
-    """Exact parent of a printed ability or an eligible Discovery card."""
+    """Use Discovery's admission for the exact parent of a shortlist card."""
+    tam_id = _tam_identity(db)
+    classified = tam_discovery.card_summary(db, oracle_id, tam_id, include_catalog=include_catalog)
+    if not include_catalog and classified is None and oracle_id != tam_id:
+        classified = tam_discovery.card_summary(
+            db, oracle_id, tam_id, tam_guides.load_notes(db, oracle_id=oracle_id)
+        )
+    if classified is not None:
+        front, back = db.execute(
+            "SELECT image_front, image_back FROM scryfall_card WHERE oracle_id = ?", (oracle_id,)
+        ).fetchone()
+        return ShortlistCard(oracle_id, classified["name"], _safe_image(front), _safe_image(back))
+    if not existing_draft_parent or oracle_id == tam_id:
+        raise ShortlistRefused("card_unavailable")
+
+    # Preserve the existing draft handoff for a previously accepted printed
+    # Walker when the Builder needs to diagnose a stale local association.
     row = db.execute(
-        "SELECT name, type_line, layout, oracle_text, image_front, image_back, mana_cost "
-        "FROM scryfall_card "
-        "WHERE oracle_id = ? AND commander_legality = 'legal' "
-        "AND length(name) <= 256 AND length(oracle_text) <= ?",
-        (oracle_id, tam_abilities._TEXT_LIMIT),
+        tam_discovery._catalog_select(db)
+        + " WHERE "
+        + tam_discovery._LEGAL
+        + " AND sc.oracle_id = ?",
+        (tam_discovery.MAX_TEXT, oracle_id),
     ).fetchone()
     if row is not None:
-        name, kind, layout, rules, front, back, cost = row
-        if not (
-            isinstance(name, str)
-            and isinstance(kind, str)
-            and isinstance(layout, str)
-            and isinstance(rules, str)
-            and layout not in catalog._SKIPPED_LAYOUTS
-            and not tam_discovery._combined_meld(oracle_id, name, layout, cost)
-            and tam_discovery._meld_has_deck_front(name, kind, layout, cost)
-        ):
+        _, name, kind, rules, _, _, _, layout, _ = row
+        if tam_discovery._basis(row, {}, include_catalog=True) is None:
             raise ShortlistRefused("card_unavailable")
-        agrees = tam_discovery._catalog_identity_agrees(db, oracle_id, name)
-        legacy_draft = (
-            existing_draft_parent and tam_finder_evidence._unique_canonical(db, name) == oracle_id
-        )
         faces = tam_abilities._face_texts(name, kind.split(" // "), rules, layout) or []
-        if (agrees or legacy_draft) and any(
+        if tam_finder_evidence._unique_canonical(db, name) == oracle_id and any(
             match is not None and line[match.end() :].strip()
             for _, text in faces
             for line in text.split("\n")
             if (match := tam_abilities._LOYALTY.match(line)) is not None
         ):
-            return ShortlistCard(oracle_id, name, _safe_image(front), _safe_image(back))
-        if not agrees:
-            raise ShortlistRefused("card_unavailable")
-        tam_id = _tam_identity(db)
-        classified = tam_discovery.card_summary(
-            db, oracle_id, tam_id, include_catalog=include_catalog
-        )
-        if not include_catalog and classified is None and oracle_id != tam_id:
-            classified = tam_discovery.card_summary(
-                db, oracle_id, tam_id, tam_guides.load_notes(db, oracle_id=oracle_id)
-            )
-        if classified is not None:
+            front, back = db.execute(
+                "SELECT image_front, image_back FROM scryfall_card WHERE oracle_id = ?",
+                (oracle_id,),
+            ).fetchone()
             return ShortlistCard(oracle_id, name, _safe_image(front), _safe_image(back))
     raise ShortlistRefused("card_unavailable")
 
