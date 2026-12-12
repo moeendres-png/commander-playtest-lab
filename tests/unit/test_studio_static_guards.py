@@ -3516,13 +3516,16 @@ def test_experiment_view_static_guards() -> None:
     assert "draft.draft.base_revision_id !== branch.revision_id" in load
     assert "state.baseStale = true" in load
     render = app[app.index("function renderSaveState()") : app.index("function changed()")]
-    # #1739: draftConflict must stay visible and actionable even when baseStale is also set,
-    # while still offering "Als neue Variante speichern" when baseStale is true.
+    # #1739: draftConflict must stay visible and actionable even when baseStale is also set.
+    # #2312: rescuing the editor list as a new variant is offered for every draft conflict,
+    # not only when baseStale is true, so the button is not gated on baseStale any more.
     assert render.index("if (state.draftConflict)") < render.index("if (state.baseStale)")
     conflict_block = render[
         render.index("if (state.draftConflict)") : render.index("// B2b (#1658)")
     ]
-    assert "if (state.baseStale)" in conflict_block and "openNewBranchModal()" in conflict_block
+    assert "openNewBranchModal()" in conflict_block
+    assert "Save as new variant" in conflict_block
+    assert "if (state.baseStale)" not in conflict_block
     # "Aktuellen Stand laden" reads the branches first, never the stale base again
     assert "loadDecks().then(() => loadBranch({ discardLocal: true }))" in render
     for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML"):  # M14: DOM only via h()
