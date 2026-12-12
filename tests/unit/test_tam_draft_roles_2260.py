@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import sqlite3
 import subprocess
 from contextlib import closing
 from dataclasses import replace
@@ -15,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from commander_lab.owner_data import OWNER_DATA_ENV
-from commander_lab.studio import StudioStore, catalog
+from commander_lab.studio import StudioStore, catalog, tam_protection
 from commander_lab.studio import tam_draft_roles as roles
 from commander_lab.studio.store import DATABASE_NAME, STUDIO_DATA_ENV
 from commander_lab.studio.tam_import import TAM_COMMANDER_NAME
@@ -570,3 +571,94 @@ def test_legacy_meld_result_is_unresolved_but_front_and_dfc_keep_their_roles(
         assert result.fixed_walker_subtypes == ()
         assert result.face_dependent_walker_subtypes == ("Jace",)
     assert (folder / DATABASE_NAME).read_bytes() == before
+
+
+@pytest.mark.parametrize("default_folder", (False, True))
+def test_protection_http_uses_only_existing_readonly_snapshot(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, default_folder: bool
+) -> None:
+    folder = tmp_path / "protection"
+    monkeypatch.setenv(STUDIO_DATA_ENV, str(folder))
+    app = create_app() if default_folder else create_app(folder)
+    url = "/api/tam/protection"
+    headers = {"X-Studio": "1"}
+    scope = {"deck_id": "tam", "branch": "main", "revision_id": "tam-r1", "draft_stamp": ""}
+
+    def cannot_prepare(*_args: object, **_kwargs: object) -> Never:
+        raise AssertionError("the protection read must not open or prepare a writable store")
+
+    with TestClient(app) as client:
+        with monkeypatch.context() as patched:
+            patched.setattr(StudioStore, "open", cannot_prepare)
+            absent = client.get(url, params=scope, headers=headers)
+            assert absent.status_code == 503 and absent.json() == {"detail": "store_unavailable"}
+            assert not folder.exists()
+
+        prepare(folder)
+        with closing(StudioStore.open(folder)) as store, store.connection as db:
+            db.execute("INSERT INTO deck_revision_card VALUES ('tam-r1', 'lookalike', 'main', 1)")
+            state = [
+                {"card_id": "tam-c", "zone": "commander", "quantity": 1},
+                {"card_id": f"scryfall:{DFC}", "zone": "main", "quantity": 2},
+            ]
+            db.execute("INSERT INTO deck_branch VALUES ('tam', 'working', 'tam-r1')")
+            db.execute(
+                "INSERT INTO deck_draft VALUES ('tam', 'working', ?, 'tam-r1', ?)",
+                (json.dumps(state), STAMP),
+            )
+
+        path = folder / DATABASE_NAME
+        baseline = {item.name: item.read_bytes() for item in folder.iterdir()}
+        with monkeypatch.context() as patched:
+            patched.setattr(StudioStore, "open", cannot_prepare)
+            saved = client.get(url, params=scope, headers=headers)
+            assert saved.status_code == 200 and saved.json()["total_copies"] == 1
+            assert all(row["unassessed_copies"] == 1 for row in saved.json()["rows"])
+            exact = {**scope, "branch": "working", "draft_stamp": STAMP}
+            working = client.get(url, params=exact, headers=headers)
+            assert working.status_code == 200 and working.json()["total_copies"] == 2
+            assert working.headers["Cache-Control"] == "no-store"
+            assert client.get(url, params=exact).status_code == 403
+            assert (
+                client.get(url, params={**exact, "draft_stamp": ""}, headers=headers).status_code
+                == 409
+            )
+            other = {**scope, "deck_id": "chulane", "revision_id": "chulane-r1"}
+            assert client.get(url, params=other, headers=headers).status_code == 403
+            assert (
+                client.get(url, params={**exact, "unexpected": "x"}, headers=headers).status_code
+                == 422
+            )
+            duplicated = [*exact.items(), ("draft_stamp", "")]
+            assert client.get(url, params=duplicated, headers=headers).status_code == 422
+        assert {item.name: item.read_bytes() for item in folder.iterdir()} == baseline
+
+        # Even with all tables present, unsupported versions must stay untouched.
+        with closing(sqlite3.connect(path)) as db:
+            row = db.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
+            assert row is not None
+            version = int(row[0])
+        for bad in (str(version - 1), str(version + 1), "unknown", None):
+            with closing(sqlite3.connect(path)) as db, db:
+                if bad is None:
+                    db.execute("DELETE FROM meta WHERE key='schema_version'")
+                else:
+                    db.execute("UPDATE meta SET value=? WHERE key='schema_version'", (bad,))
+            baseline = {item.name: item.read_bytes() for item in folder.iterdir()}
+            reply = client.get(url, params=scope, headers=headers)
+            assert reply.status_code == 503 and reply.json() == {"detail": "store_unavailable"}
+            assert {item.name: item.read_bytes() for item in folder.iterdir()} == baseline
+
+
+def test_protection_http_rejects_checkout_directory_even_with_valid_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / "synthetic"
+    prepare(folder)
+    baseline = {item.name: item.read_bytes() for item in folder.iterdir()}
+    monkeypatch.setattr(tam_protection, "_repository_root", lambda: tmp_path)
+    scope = {"deck_id": "tam", "branch": "main", "revision_id": "tam-r1", "draft_stamp": ""}
+    with TestClient(create_app(folder)) as client:
+        reply = client.get("/api/tam/protection", params=scope, headers={"X-Studio": "1"})
+        assert reply.status_code == 503 and reply.json() == {"detail": "store_unavailable"}
+    assert {item.name: item.read_bytes() for item in folder.iterdir()} == baseline

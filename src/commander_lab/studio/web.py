@@ -3313,14 +3313,16 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         """Documented protection/recovery mechanisms in the scoped TAM draft (read-only)."""
         if request.headers.get("x-studio") != "1":
             raise HTTPException(403, "missing request marker")
+        fields = {"deck_id", "branch", "revision_id", "draft_stamp"}
+        if set(request.query_params) != fields or len(request.query_params.multi_items()) != len(
+            fields
+        ):
+            raise HTTPException(422, "invalid_scope")
         scope = VariantView(deck_id, branch, revision_id, draft_stamp)
-        store = open_store()
         try:
-            return tam_protection.read(store, scope)
+            return tam_protection.read_local(data_folder, scope)
         except ShortlistRefused as error:
             raise _shortlist_error(error) from error
-        finally:
-            store.close()
 
     @app.put("/api/tam/shortlist")
     def tam_shortlist_write_route(body: TamShortlistBody) -> tam_shortlist_store.MarkerState:
