@@ -838,8 +838,8 @@ def test_arm_index_uses_lowest_seat_when_deck_is_seated_twice(tmp_path: Path) ->
     exposure = game_exposures(path)
     assert exposure is not None
     # Seat 2 won (win_credit=1.0) while lowest seat 1 lost (win_credit=0.0): seat 1 governs.
-    index, seedless = paired_comparison._arm_index([exposure], BASE)
-    assert seedless == 0
+    index, seedless, conflicted = paired_comparison._arm_index([exposure], BASE)
+    assert seedless == 0 and conflicted == 0
     assert index == {(9, 1, (OPP1, BASE, OPP2)): [("dup-seat", 0.0)]}
 
 

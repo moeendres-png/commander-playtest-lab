@@ -1,0 +1,483 @@
+"""Plan-bound identity validation for paired series (#2226), synthetic data only."""
+
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from commander_lab.studio import paired_comparison, paired_series
+
+BASE = "deck/base"
+VARIANT = "deck/variant"
+OPP1 = "deck/opp1"
+OPP2 = "deck/opp2"
+OPPONENTS = [OPP1, OPP2]
+
+
+def _exposure(
+    arm: str,
+    seed: int,
+    seat: int = 0,
+    *,
+    winners: list[int] | None = None,
+    decks: list[str] | None = None,
+    exposure_seed: int | None = None,
+) -> dict[str, object]:
+    deck_id = BASE if arm == "base" else VARIANT
+    order = [deck_id, OPP1, OPP2]
+    table = decks if decks is not None else [order[(i - seat) % 3] for i in range(3)]
+    won = winners if winners is not None else [1]
+    return {
+        "game_id": f"g-{arm}-{seed}-{seat}",
+        "seed": seed if exposure_seed is None else exposure_seed,
+        "engine_commit": "a" * 40,
+        "bridge_jar_sha256": "b" * 64,
+        "pilot": "Pilot 1.0.0",
+        "decision_policy": "policy-1",
+        "winner_seats": won,
+        "seats": [
+            {
+                "seat": s,
+                "deck_id": table[s],
+                "win_credit": 1.0 / len(won) if s in won else 0.0,
+            }
+            for s in range(3)
+        ],
+    }
+
+
+def _played(arm: str, seed: int, seat: int = 0, **kw: object) -> dict[str, object]:
+    return {"exposure": _exposure(arm, seed, seat, **kw), "failure_class": None}  # type: ignore[arg-type]
+
+
+def _run(player: object, **kw: object) -> dict[str, object]:
+    return paired_comparison.run_comparison_series(  # type: ignore[return-value]
+        base_deck_id=BASE,
+        variant_deck_id=VARIANT,
+        seeds=[1, 2],
+        tested_seats=[0],
+        budget_pairs=2,
+        look_every_pairs=2,
+        opponent_ids=OPPONENTS,
+        play=player,  # type: ignore[arg-type]
+        **kw,  # type: ignore[arg-type]
+    )
+
+
+def _job(tmp_path: Path) -> paired_series.PairedSeriesJob:
+    job = paired_series.PairedSeriesJob(
+        series_id="paired-identity-2226",
+        data_folder=tmp_path,
+        base_ref=BASE,
+        variant_ref=VARIANT,
+        base_deck=SimpleNamespace(deck_id=BASE),  # type: ignore[arg-type]
+        variant_deck=SimpleNamespace(deck_id=VARIANT),  # type: ignore[arg-type]
+        opponents=[SimpleNamespace(deck_id=OPP1), SimpleNamespace(deck_id=OPP2)],  # type: ignore[list-item]
+        paths_by_deck_id={},
+        pod_name="test",
+        seeds=[1, 2],
+        tested_seats=[0],
+        budget_pairs=2,
+        look_every_pairs=2,
+        threshold_pp=0.0,
+    )
+    job.status = "running"
+    return job
+
+
+def _misseated_player(arm: str, seed: int, seat: int) -> dict[str, object]:
+    if seed == 2 and arm == "variant":
+        # The variant deck is not at the tested seat, yet the seat won: no credit.
+        return _played(arm, seed, seat, winners=[0], decks=[OPP1, VARIANT, OPP2])
+    return _played(arm, seed, seat, winners=[1])
+
+
+def test_i01_live_and_final_agree_one_valid_one_censored_zero_pp(tmp_path: Path) -> None:
+    final = _run(_misseated_player)
+    assert final["pairs_completed"] == 1
+    assert final["pairs_censored"] == 1
+    assert final["difference_pp"] == 0.0
+    assert final["failure_classes"]["variant"] == {"Misseated": 1}  # type: ignore[index]
+
+    job = _job(tmp_path)
+    for seed in (1, 2):
+        for arm in ("base", "variant"):
+            job._live_games[(arm, seed, 0)] = _misseated_player(arm, seed, 0)  # type: ignore[assignment]
+    # An out-of-plan key must not enter the live view or its budget.
+    job._live_games[("base", 999, 0)] = _played("base", 999, winners=[0])  # type: ignore[assignment]
+    job._live_games[("variant", 999, 0)] = _played("variant", 999, winners=[0])  # type: ignore[assignment]
+    view = job.to_dict()
+    interim = view["interim_comparison"]
+    assert interim["pairs_completed"] == 1  # type: ignore[index]
+    assert interim["pairs_censored"] == 1  # type: ignore[index]
+    assert interim["difference_pp"] == 0.0  # type: ignore[index]
+    rows = view["seed_pairs"]
+    assert [row["seed"] for row in rows] == [1, 2]  # type: ignore[union-attr]
+    assert rows[1]["status"] == "censored"  # type: ignore[index]
+
+
+def test_i02_exposure_seed_mismatch_censors() -> None:
+    def player(arm: str, seed: int, seat: int) -> dict[str, object]:
+        if seed == 2 and arm == "variant":
+            return _played(arm, seed, seat, winners=[0], exposure_seed=99)
+        return _played(arm, seed, seat, winners=[1])
+
+    final = _run(player)
+    assert final["pairs_completed"] == 1 and final["pairs_censored"] == 1
+    assert final["failure_classes"]["variant"] == {"SeedMismatch": 1}  # type: ignore[index]
+
+
+def test_i03_swapped_opponents_censor() -> None:
+    def player(arm: str, seed: int, seat: int) -> dict[str, object]:
+        if seed == 2 and arm == "variant":
+            return _played(arm, seed, seat, winners=[0], decks=[VARIANT, OPP2, OPP1])
+        return _played(arm, seed, seat, winners=[1])
+
+    final = _run(player)
+    assert final["pairs_completed"] == 1 and final["pairs_censored"] == 1
+    assert final["failure_classes"]["variant"] == {"OpponentMismatch": 1}  # type: ignore[index]
+
+
+def test_exposure_and_failure_together_censor() -> None:
+    def player(arm: str, seed: int, seat: int) -> dict[str, object]:
+        played = _played(arm, seed, seat, winners=[0])
+        if seed == 2 and arm == "variant":
+            played["failure_class"] = "EngineError"
+        return played
+
+    final = _run(player)
+    assert final["pairs_completed"] == 1 and final["pairs_censored"] == 1
+    assert final["failure_classes"]["variant"] == {"ExposureAndFailure": 1}  # type: ignore[index]
+
+
+def _progress_line(arm: str, seed: int, seat: int, played: dict[str, object]) -> str:
+    return json.dumps({"arm": arm, "seed": seed, "seat": seat, "played": played})
+
+
+def _load(path: Path) -> dict[tuple[str, int, int], object]:
+    return paired_series.PairedSeriesManager._load_progress_jsonl(  # type: ignore[return-value]
+        path,
+        plan_units={(1, 0), (2, 0)},
+        deck_ids={"base": BASE, "variant": VARIANT},
+        opponent_ids=OPPONENTS,
+    )
+
+
+def test_i06_duplicate_progress_key_identical_dedupes_conflicting_raises(
+    tmp_path: Path,
+) -> None:
+    played = _played("base", 1, winners=[0])
+    path = tmp_path / "progress.jsonl"
+    line = _progress_line("base", 1, 0, played)
+    path.write_text(line + "\n" + line + "\n", encoding="utf-8")
+    assert list(_load(path)) == [("base", 1, 0)]
+
+    conflicting = _played("base", 1, winners=[1])
+    path.write_text(
+        line + "\n" + _progress_line("base", 1, 0, conflicting) + "\n", encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="nicht fortsetzbar"):
+        _load(path)
+
+
+def test_i07_malformed_complete_line_raises_torn_last_line_discarded(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "progress.jsonl"
+    good = _progress_line("base", 1, 0, _played("base", 1, winners=[0]))
+    path.write_text(good + "\n{not json\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="nicht fortsetzbar"):
+        _load(path)
+    # Torn final line (no trailing newline): discarded, the complete line loads.
+    path.write_text(good + '\n{"arm": "var', encoding="utf-8")
+    assert list(_load(path)) == [("base", 1, 0)]
+
+
+def test_progress_rejects_bad_arm_out_of_plan_and_identity_mismatch(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "progress.jsonl"
+    for record in (
+        _progress_line("other", 1, 0, _played("base", 1)),
+        _progress_line("base", 999, 0, _played("base", 999)),
+        _progress_line("base", 1, 0, _played("base", 1, exposure_seed=7)),
+    ):
+        path.write_text(record + "\n", encoding="utf-8")
+        with pytest.raises(ValueError, match="nicht fortsetzbar"):
+            _load(path)
+
+
+def test_append_is_idempotent_and_keeps_first_on_conflict(tmp_path: Path) -> None:
+    job = _job(tmp_path)
+    played = _played("base", 1, winners=[0])
+    job._append_game_result("base", 1, 0, copy.deepcopy(played))  # type: ignore[arg-type]
+    job._append_game_result("base", 1, 0, copy.deepcopy(played))  # type: ignore[arg-type]
+    job._append_game_result("base", 1, 0, _played("base", 1, winners=[1]))  # type: ignore[arg-type]
+    lines = job.progress_file().read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1
+    assert job._live_games[("base", 1, 0)] == played
+
+
+def test_tested_seats_duplicate_or_out_of_range_rejected() -> None:
+    player = lambda arm, seed, seat: _played(arm, seed, seat)  # noqa: E731
+    with pytest.raises(ValueError, match="tested_seats"):
+        paired_comparison.run_comparison_series(
+            base_deck_id=BASE,
+            variant_deck_id=VARIANT,
+            seeds=[1, 2],
+            tested_seats=[0, 0],
+            budget_pairs=2,
+            look_every_pairs=2,
+            opponent_ids=OPPONENTS,
+            play=player,  # type: ignore[arg-type]
+        )
+    with pytest.raises(ValueError, match="tested_seats"):
+        paired_comparison.run_comparison_series(
+            base_deck_id=BASE,
+            variant_deck_id=VARIANT,
+            seeds=[1, 2],
+            tested_seats=[3],
+            budget_pairs=2,
+            look_every_pairs=2,
+            opponent_ids=OPPONENTS,
+            play=player,  # type: ignore[arg-type]
+        )
+    raw: dict[str, object] = {
+        "opponent_deck_ids": OPPONENTS,
+        "seed_plan": {"first_seed": 1, "seeds_planned": 2},
+        "tested_seats": [0, 0],
+        "budget_pairs": 2,
+        "threshold_pp": 0.0,
+    }
+    assert paired_series.PairedSeriesManager._is_disk_resumable(raw) is False
+    raw["tested_seats"] = [3]
+    assert paired_series.PairedSeriesManager._is_disk_resumable(raw) is False
+
+
+@pytest.mark.parametrize("field", ["base_deck_id", "variant_deck_id"])
+@pytest.mark.parametrize("bad", [123, None, ""])
+def test_disk_resumable_requires_string_arm_deck_ids(
+    tmp_path: Path, field: str, bad: object
+) -> None:
+    # Otherwise resumable on disk; a non-string arm deck id must not be
+    # filtered out (that skipped the arm's progress identity check while
+    # resume_series validates strictly and raises).
+    deck_dir = tmp_path / "games" / "paired_decks" / "paired-identity-2226"
+    deck_dir.mkdir(parents=True)
+    (deck_dir / "base-a.json").write_text("{}", encoding="utf-8")
+    (deck_dir / "variant-b.json").write_text("{}", encoding="utf-8")
+    raw: dict[str, object] = {
+        "series_id": "paired-identity-2226",
+        "base_deck_id": BASE,
+        "variant_deck_id": VARIANT,
+        "opponent_deck_ids": OPPONENTS,
+        "seed_plan": {"first_seed": 1, "seeds_planned": 2},
+        "tested_seats": [0],
+        "budget_pairs": 2,
+        "threshold_pp": 0.0,
+    }
+    manager = paired_series.PairedSeriesManager
+    assert manager._is_disk_resumable(raw, tmp_path) is True
+    assert manager._is_disk_resumable({**raw, field: bad}, tmp_path) is False
+    # An absent id is a legacy series (resume binds the snapshot deck id).
+    missing = {key: value for key, value in raw.items() if key != field}
+    assert manager._is_disk_resumable(missing, tmp_path) is True
+
+
+def test_i10_fixed_seat_is_not_a_rotation() -> None:
+    fixed = paired_series.rotation_plan(4, 4, rotate_seats=False)
+    assert fixed["tested_seats"] == [0]
+    assert fixed["pairs_per_block"] == 4
+    assert fixed["seat_mode"] == "fixed_test_seat"
+    assert fixed["block_complete"] is True
+    assert fixed["rotation_complete"] is False
+    rotated = paired_series.rotation_plan(4, 16, rotate_seats=True)
+    assert rotated["pairs_per_block"] == 16
+    assert rotated["seat_mode"] == "seat_rotation"
+    assert rotated["block_complete"] is True
+    assert rotated["rotation_complete"] is True
+    short_fixed = paired_series.rotation_plan(4, 6, rotate_seats=False)
+    assert short_fixed["block_complete"] is False
+    assert short_fixed["rotation_complete"] is False
+
+    final = _run(lambda arm, seed, seat: _played(arm, seed, seat, winners=[1]))
+    labels = [row["label"] for row in final["consistency_table"]["rows"]]  # type: ignore[index,union-attr]
+    assert any("fester Testsitz" in label for label in labels)
+    assert not any("sitzrotiert" in label for label in labels)
+
+    js = (Path(paired_series.__file__).parent / "static" / "paired.js").read_text(encoding="utf-8")
+    assert "fester Testsitz" in js
+
+
+def test_draw_is_a_valid_terminal_result_in_series_and_progress(tmp_path: Path) -> None:
+    # winner_seats=[] with credit 0.0 everywhere is a draw, not a censoring
+    # (card_outcomes._credit: no winners -> ("draw", 0.0)).
+    credit, problem = paired_comparison.validate_played_game(
+        _played("base", 1, winners=[]), seed=1, seat=0, deck_id=BASE, opponent_ids=OPPONENTS
+    )
+    assert (credit, problem) == (0.0, None)
+
+    def player(arm: str, seed: int, seat: int) -> dict[str, object]:
+        return _played(arm, seed, seat, winners=[] if seed == 1 else [1])
+
+    final = _run(player)
+    assert final["pairs_completed"] == 2 and final["pairs_censored"] == 0
+    assert final["pairs"][0]["base_credit"] == 0.0  # type: ignore[index]
+    assert final["pairs"][0]["variant_credit"] == 0.0  # type: ignore[index]
+
+    path = tmp_path / "progress.jsonl"
+    path.write_text(
+        _progress_line("base", 1, 0, _played("base", 1, winners=[])) + "\n", encoding="utf-8"
+    )
+    assert list(_load(path)) == [("base", 1, 0)]
+
+
+@pytest.mark.parametrize("kind", ["foreign", "missing", "extra"])
+def test_opponent_identity_must_match_planned_rotation(kind: str) -> None:
+    def player(arm: str, seed: int, seat: int) -> dict[str, object]:
+        played = _played(arm, seed, seat, winners=[1])
+        if seed == 2 and arm == "variant":
+            exposure = played["exposure"]  # type: ignore[assignment]
+            seats = exposure["seats"]  # type: ignore[index]
+            if kind == "foreign":
+                seats[2]["deck_id"] = "deck/foreign"  # type: ignore[index]
+            elif kind == "missing":
+                del seats[2]  # type: ignore[index]
+            else:
+                seats.append({"seat": 3, "deck_id": OPP1, "win_credit": 0.0})  # type: ignore[union-attr]
+        return played
+
+    final = _run(player)
+    assert final["pairs_completed"] == 1 and final["pairs_censored"] == 1
+    assert final["failure_classes"]["variant"] == {"OpponentMismatch": 1}  # type: ignore[index]
+
+
+def test_legacy_path_only_when_opponent_ids_unknown() -> None:
+    played = _played("variant", 1, winners=[1], decks=[VARIANT, OPP1, "deck/foreign"])
+    credit, problem = paired_comparison.validate_played_game(
+        played, seed=1, seat=0, deck_id=VARIANT, opponent_ids=OPPONENTS
+    )
+    assert (credit, problem) == (None, "OpponentMismatch")
+    # Documented narrow legacy path: pod never recorded, opponents bound cross-arm only.
+    credit, problem = paired_comparison.validate_played_game(
+        played, seed=1, seat=0, deck_id=VARIANT
+    )
+    assert (credit, problem) == (0.0, None)
+
+
+def test_winner_out_of_range_and_missing_winner_arbitrary_credit_censor() -> None:
+    played = _played("base", 1, winners=[7])
+    credit, problem = paired_comparison.validate_played_game(
+        played, seed=1, seat=0, deck_id=BASE, opponent_ids=OPPONENTS
+    )
+    assert (credit, problem) == (None, "CreditMismatch")
+
+    arbitrary = _played("base", 1, winners=[0])
+    exposure = arbitrary["exposure"]  # type: ignore[assignment]
+    del exposure["winner_seats"]  # type: ignore[index]
+    exposure["seats"][0]["win_credit"] = 0.37  # type: ignore[index]
+    credit, problem = paired_comparison.validate_played_game(
+        arbitrary, seed=1, seat=0, deck_id=BASE, opponent_ids=OPPONENTS
+    )
+    assert (credit, problem) == (None, "CreditMismatch")
+
+    # Missing winner list with a terminal credit pattern still validates.
+    shared = _played("base", 1, winners=[0, 1])
+    del shared["exposure"]["winner_seats"]  # type: ignore[index]
+    credit, problem = paired_comparison.validate_played_game(
+        shared, seed=1, seat=0, deck_id=BASE, opponent_ids=OPPONENTS
+    )
+    assert (credit, problem) == (0.5, None)
+
+
+def test_expected_revision_and_deck_hash_are_checked_when_recorded() -> None:
+    def player(arm: str, seed: int, seat: int) -> dict[str, object]:
+        played = _played(arm, seed, seat, winners=[1])
+        tested = played["exposure"]["seats"][seat]  # type: ignore[index]
+        tested["revision_id"] = f"{arm}@1"  # type: ignore[index]
+        tested["deck_hash"] = ("a" if arm == "base" else "b") * 64  # type: ignore[index]
+        if seed == 2 and arm == "variant":
+            tested["revision_id"] = "variant@other"  # type: ignore[index]
+        return played
+
+    final = _run(
+        player,
+        expected_revision_ids={"base": "base@1", "variant": "variant@1"},
+        expected_deck_hashes={"base": "a" * 64, "variant": "b" * 64},
+    )
+    assert final["pairs_completed"] == 1 and final["pairs_censored"] == 1
+    assert final["failure_classes"]["variant"] == {"RevisionMismatch": 1}  # type: ignore[index]
+
+    hash_played = _played("base", 1, winners=[1])
+    hash_played["exposure"]["seats"][0]["deck_hash"] = "c" * 64  # type: ignore[index]
+    credit, problem = paired_comparison.validate_played_game(
+        hash_played,
+        seed=1,
+        seat=0,
+        deck_id=BASE,
+        opponent_ids=OPPONENTS,
+        expected_deck_hash="a" * 64,
+    )
+    assert (credit, problem) == (None, "DeckHashMismatch")
+
+
+def test_torn_line_resume_cycle_twice(tmp_path: Path) -> None:
+    job = _job(tmp_path)
+    job._append_game_result("base", 1, 0, _played("base", 1, winners=[0]))  # type: ignore[arg-type]
+    path = job.progress_file()
+    with path.open("ab") as handle:  # crash mid-write of the next record
+        handle.write(b'{"arm": "var')
+    # First resume: the fragment is discarded by the loader and truncated by
+    # the repair, so the replayed game overwrites it cleanly.
+    assert list(_load(path)) == [("base", 1, 0)]
+    job._ensure_progress_newline()
+    job._append_game_result("variant", 1, 0, _played("variant", 1, winners=[0]))  # type: ignore[arg-type]
+    assert sorted(_load(path)) == [("base", 1, 0), ("variant", 1, 0)]
+    # Second resume after another torn tail: still loadable, still appendable.
+    with path.open("ab") as handle:
+        handle.write(b'{"arm": "base", "seed": 2, "se')
+    assert sorted(_load(path)) == [("base", 1, 0), ("variant", 1, 0)]
+    job._ensure_progress_newline()
+    job._append_game_result("base", 2, 0, _played("base", 2, winners=[1]))  # type: ignore[arg-type]
+    assert sorted(_load(path)) == [("base", 1, 0), ("base", 2, 0), ("variant", 1, 0)]
+    for line in path.read_text(encoding="utf-8").splitlines():
+        json.loads(line)
+
+
+def test_complete_json_without_newline_is_not_duplicated(tmp_path: Path) -> None:
+    job = _job(tmp_path)
+    path = job.progress_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Finished record whose newline never landed: it loads as complete.
+    path.write_text(_progress_line("base", 1, 0, _played("base", 1, winners=[0])), encoding="utf-8")
+    loaded = _load(path)
+    assert list(loaded) == [("base", 1, 0)]
+    job._live_games.update(loaded)  # type: ignore[arg-type]
+    job._append_game_result("base", 1, 0, _played("base", 1, winners=[1]))  # type: ignore[arg-type]
+    job._append_game_result("variant", 1, 0, _played("variant", 1, winners=[0]))  # type: ignore[arg-type]
+    assert sorted(_load(path)) == [("base", 1, 0), ("variant", 1, 0)]
+    assert len(path.read_text(encoding="utf-8").splitlines()) == 2
+
+
+def test_append_rejects_out_of_plan_and_write_failure_retries(tmp_path: Path) -> None:
+    job = _job(tmp_path)
+    with pytest.raises(ValueError, match="außerhalb des Plans"):
+        job._append_game_result("base", 999, 0, _played("base", 999, winners=[0]))  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="außerhalb des Plans"):
+        job._append_game_result("other", 1, 0, _played("base", 1, winners=[0]))  # type: ignore[arg-type]
+    assert job._live_games == {}
+
+    blocker = tmp_path / "games"
+    blocker.write_text("not a folder", encoding="utf-8")
+    with pytest.raises(OSError):
+        job._append_game_result("base", 1, 0, _played("base", 1, winners=[0]))  # type: ignore[arg-type]
+    # The failed write left no in-memory record: the retry records it once.
+    assert job._live_games == {}
+    blocker.unlink()
+    job._append_game_result("base", 1, 0, _played("base", 1, winners=[0]))  # type: ignore[arg-type]
+    assert list(job._live_games) == [("base", 1, 0)]
+    assert len(job.progress_file().read_text(encoding="utf-8").splitlines()) == 1

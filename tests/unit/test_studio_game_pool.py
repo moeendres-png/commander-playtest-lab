@@ -2817,6 +2817,7 @@ def _write_finished_game_log(
     base_deck_id: str,
     transcript_sha: str,
     human_seats: list[int] | None = None,
+    opponent_ids: Sequence[str] | None = None,
 ) -> None:
     games_dir = data_folder / "games"
     games_dir.mkdir(parents=True, exist_ok=True)
@@ -2836,7 +2837,15 @@ def _write_finished_game_log(
         "seats": [
             {
                 "seat": i,
-                "deck_id": base_deck_id if i == seat else f"opp-{i}",
+                # With the planned pod given, the opponents sit in the pod_decks
+                # rotation order a real log records (#2226); without it, synthetic ids.
+                "deck_id": (
+                    base_deck_id
+                    if i == seat
+                    else opponent_ids[((i - seat) % (len(opponent_ids) + 1)) - 1]
+                    if opponent_ids
+                    else f"opp-{i}"
+                ),
                 "commanders": ["Chulane, Teller of Tales"],
                 "deck_hash": "d" * 64,
             }
@@ -3064,6 +3073,7 @@ def test_parallel_window_player_reuses_baseline_games_and_spot_checks_live(
                 seat=seat,
                 base_deck_id=deck_id,
                 transcript_sha=sha,
+                opponent_ids=[d.deck_id for d in opp_decks],
             )
             out.append(
                 {
