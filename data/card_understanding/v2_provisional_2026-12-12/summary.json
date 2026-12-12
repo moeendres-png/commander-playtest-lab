@@ -1,0 +1,45 @@
+{
+ "tam": {
+  "rows": 1649,
+  "rated": 1647,
+  "hold": 2,
+  "bands": {
+   "D": 47,
+   "B": 928,
+   "A": 192,
+   "C": 463,
+   "S": 17
+  },
+  "mean_H": 62.05,
+  "median_H": 60,
+  "min_H": 25,
+  "max_H": 95,
+  "confidence": {
+   "high": 1380,
+   "medium": 265,
+   "low": 4
+  }
+ },
+ "chulane": {
+  "rows": 6329,
+  "rated": 6324,
+  "hold": 5,
+  "bands": {
+   "C": 2744,
+   "B": 2727,
+   "A": 303,
+   "D": 534,
+   "F": 7,
+   "S": 9
+  },
+  "mean_H": 56.56,
+  "median_H": 55.0,
+  "min_H": 0,
+  "max_H": 95,
+  "confidence": {
+   "high": 4623,
+   "medium": 1700,
+   "low": 6
+  }
+ }
+}

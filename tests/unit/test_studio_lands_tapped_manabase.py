@@ -41,9 +41,14 @@ ANY_COLOUR = "{T}: Add one mana of any color in your commander's color identity.
 # this module: deck_castability of the Chulane-shaped deck of the WP-2 tests without the new
 # keys, its number contracts without the new ids, and diff_impact of the store fixture of
 # test_studio_deck_diff without the new key.
-MAIN_CAST_SHA = "fb3728e3a2d293507e4946873598e4f638fd0d09ff79830d1519667390c680d2"
+# Re-pinned for #2310 Block A: the castability payload differs from the hash above only in
+# three wording fields (method, land_count_table.rule, colour_access.rule: multiplayer
+# free-for-all 7 + T, two-player starting player 6 + T) and the diff payload only in the
+# added mana_value_known/_known_count/_unknown shape keys. Every number was verified
+# unchanged against the pre-#2310 payloads before re-pinning.
+MAIN_CAST_SHA = "8ab268af10f96fb2cb27e06b635780c3e2a3b4951bf0b3f22ca940dc56f5377f"
 MAIN_ZAHLEN_SHA = "e85c32a3b5f9c9754f8a170ab7387999042b6bf7f9ad10ac27c3a6c415b226fb"
-MAIN_DIFF_SHA = "3b978a789142a91f81e790a58d9e180efd045da8ba79b7ee802ace434bbafcf4"
+MAIN_DIFF_SHA = "d77c6139b1dc1e0a66b18869454f264e90a4d96bbed41f24ae9c98d587e1cbdf"
 NEW_CAST_KEYS = ("tapped", "colour_access")
 
 
@@ -278,7 +283,9 @@ def test_access_assumption_is_one_sentence_and_shown_with_the_rule() -> None:
     assumption = castability.TAPPED_ACCESS_ASSUMPTION
     body = assumption.split(":", 1)[1].strip()
     assert body.count(".") == 1 and body.endswith(".")
-    assert "Nichtstartspieler" in castability.TAPPED_ACCESS_RULE
+    assert "Mehrspieler" in castability.TAPPED_ACCESS_RULE
+    assert "2-Spieler" in castability.TAPPED_ACCESS_RULE
+    assert "Nichtstartspieler" not in castability.TAPPED_ACCESS_RULE
     assert "Untere Grenze" in castability.TAPPED_ACCESS_RULE
     assert "keine Suchländer" in castability.TAPPED_ACCESS_RULE
 
