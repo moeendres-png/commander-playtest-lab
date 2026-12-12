@@ -1,0 +1,77 @@
+{
+ "dataset": "card-ratings-v2-provisional-2026-12-12",
+ "status": "SINGLE_FAMILY_DIAGNOSTIC / PROVISIONAL_SINGLE_RATER_WAVES",
+ "calibration": "NOT_ESTABLISHED",
+ "table_measurement": "UNMEASURED",
+ "gates": "NOT_PASSED",
+ "production_import": "BLOCKED_NOT_PERFORMED",
+ "models": {
+  "tam": "TAM-FUNCTION-B3-4P-V2",
+  "chulane": "CHULANE-LANDVALUE-B3-6TO8P-V2"
+ },
+ "counts": {
+  "tam": {
+   "rows": 1649,
+   "rated": 1647,
+   "hold": 2
+  },
+  "chulane": {
+   "rows": 6329,
+   "rated": 6324,
+   "hold": 5
+  },
+  "total": {
+   "rows": 7978,
+   "rated": 7971,
+   "hold": 7
+  }
+ },
+ "pilot": {
+  "tam_icc21": 0.751267,
+  "chulane_icc21": 0.903739,
+  "icc_gate": 0.8
+ },
+ "contains_private_ownership_data": false,
+ "contains_prices": false,
+ "contains_usage": false,
+ "contains_simulation": false,
+ "files": {
+  "README.md": {
+   "sha256": "43e9f551e22859ef47526af960c15b1ddc9226907a048f6fbc4dcba580b4eaa5",
+   "bytes": 3363
+  },
+  "chulane-provisional-v2.part00.jsonl": {
+   "sha256": "6b5c134a22c906e6032d03dde9a8d09e6a28fb0b8689d99d5f9d85c96d7c3274",
+   "bytes": 1762250
+  },
+  "chulane-provisional-v2.part01.jsonl": {
+   "sha256": "8a360faff37578a9192815cc620aaf73e91f6f844d8bad98edba94c7b11558e6",
+   "bytes": 1763152
+  },
+  "chulane-provisional-v2.part02.jsonl": {
+   "sha256": "09ac81081f87681e0f707ef5efad62d64a97a78467fadb3c8bbd6f59c6967fda",
+   "bytes": 1762188
+  },
+  "chulane-provisional-v2.part03.jsonl": {
+   "sha256": "146715a0c677f8e6858362d70a7b31f09b2599d86c5e408153db65928e2acab6",
+   "bytes": 1761218
+  },
+  "pilot-metrics.json": {
+   "sha256": "e3ae9dba5ceeb322220bb60afa9dba061f6ed031f4476a7b104e5d60a53930b7",
+   "bytes": 352
+  },
+  "summary.json": {
+   "sha256": "69f0bd601b3db9ac40295d5b18cfff9c3036e0056e31ca82a436586e58b2fe83",
+   "bytes": 573
+  },
+  "tam-provisional-v2.jsonl": {
+   "sha256": "df58ec181be7e683a2cd1da79ab4d9961293f58e94a28b16d1dc4f2b2428e3a3",
+   "bytes": 1499546
+  }
+ },
+ "chulane_combined": {
+  "file": "chulane-provisional-v2.jsonl (concatenation of part00..part03)",
+  "sha256": "0a0cdb81c5c9c6c4c8a34bb196a377f076dc75fa80ebdc73104f688071368f14",
+  "rows": 6329
+ }
+}
