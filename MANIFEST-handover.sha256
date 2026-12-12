@@ -1,0 +1,11 @@
+e55b9b75dadb62573ed32cd5cd05ecae1561e32cad386fe656465817651fe0a5  docs/analysis-reports/model-a-2026-12-12/README.md
+ecb2c3ca3e5183e49ed61343c2480c6da250d1f02c64c10e0499fad9bfab6679  docs/analysis-reports/model-a-2026-12-12/reports/chulane-model-a.jsonl
+023870fd7517e7de2af5390b3adc87ce2d91ea222bf0568c0cd1e602ea5d7802  docs/analysis-reports/model-a-2026-12-12/reports/sensitivity.json
+c8414c72de542149981fcaa3345cc996f6e7d962c3ce35a7ef00395447c3ec98  docs/analysis-reports/model-a-2026-12-12/reports/summary.json
+05a24875380cff83dac74662c6de779d98cb1664fb68ff940c4cb976ef1b1255  docs/analysis-reports/model-a-2026-12-12/reports/tam-model-a.jsonl
+023870fd7517e7de2af5390b3adc87ce2d91ea222bf0568c0cd1e602ea5d7802  docs/analysis-reports/model-a-2026-12-12/sensitivity.json
+c8414c72de542149981fcaa3345cc996f6e7d962c3ce35a7ef00395447c3ec98  docs/analysis-reports/model-a-2026-12-12/summary.json
+41013f908e77c8089347bdabacb5916fd965db7413b4571d051fb199c35adc99  scripts/analysis/apply_model_a.py
+a10c6aa07e5dd5519dd1834295379705b5cef0192b5d990f29b27650df49a2fb  scripts/analysis/deck_fit_sensitivity.py
+e068ff146374aff7da9c1ea974991f44bae1aef382b1f0b53fae5afdf577d418  scripts/analysis/external_evidence.py
+1760f79274be3165a1d868f1ab3af60889ccd49ce74e66e33be06dfe8dd913c0  tests/unit/test_external_evidence.py

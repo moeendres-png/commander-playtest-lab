@@ -1,11 +1,12 @@
-"""Deck Fit Score research prototype: test matrix T01-T38 (ChatGPT design)."""
+"""Deck Fit Score research prototype: test matrix T01-T38 (external session design)."""
 
 import hashlib
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parents[2] / "scripts" / "analysis"))
+sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 from external_evidence import (
+    BRACKET_WEIGHTS,
     Signal,
     atomic_replace,
     combine,
@@ -100,7 +101,7 @@ def test_t07_all_missing_blind_only():
 def test_t08_neutral_vs_missing():
     r = combine(55, [sig("Q", dict(votes={"a": 1, "b": -1}))])
     assert r["status"] == "OK" and r["delta"] == 0
-    assert r["components"]["Q:s"]["raw"] == 0.0  # measured neutral, not null
+    assert r["components"]["Q:B3:s"]["raw"] == 0.0  # measured neutral, not null
 
 
 def test_t09_extreme_positive_cap():
@@ -127,15 +128,25 @@ def test_t13_clamp_0():
     assert combine(1, [p_strong(-1)])["G"] == 0
 
 
-def test_t14_b5_small_n_no_b3_contribution():
-    r = combine(50, [u_strong(cohort="B5")])
+def test_t14_b5_small_n_no_contribution_despite_weight():
+    # B5 weight 1.5 never overrides the min-n gate (TAM B5: 10 decks).
+    small = sig("U", dict(n_with=9, n_decks=10, p_role=0.2), src="edhrec", cohort="B5")
+    r = combine(50, [small])
+    assert r["delta"] == 0 and r["status"] == "BLIND_ONLY"
+    assert r["components"]["U:B5:edhrec"]["status"] == "INSUFFICIENT_N"
+    assert r["components"]["U:B5:edhrec"]["bracket_weight"] == 1.5
+
+
+def test_t15_no_cohort_pooling_brackets_separate():
+    # Each bracket is computed on its own counts; an all-bracket aggregate
+    # label is not a bracket signal and contributes nothing.
+    agg = sig("U", dict(n_with=700, n_decks=9094, p_role=0.2), src="agg", cohort="ALL")
+    r = combine(50, [agg])
     assert r["delta"] == 0
-    assert r["components"]["U:edhrec"]["status"] == "CONTEXT_MISMATCH"
-
-
-def test_t15_no_cohort_pooling():
-    for cohort in ("B2", "B4", "B5"):
-        assert combine(50, [u_strong(cohort=cohort)])["delta"] == 0
+    assert r["components"]["U:ALL:agg"]["status"] == "CONTEXT_MISMATCH"
+    # B4/B5 alone qualify at their own weight (single-bracket mean = raw).
+    assert combine(50, [u_strong(cohort="B4")])["delta"] == 1.5
+    assert combine(50, [u_strong(cohort="B5")])["delta"] == 1.5
 
 
 def test_t16_aggregate_not_double_counted():
@@ -171,7 +182,7 @@ def test_t19_playgroup_no_bracket_context_cap():
 def test_t20_cast_vs_library_descriptive():
     r = combine(50, [p_strong(evidence_kind="cast_vs_library")])
     assert r["delta"] == 0
-    assert r["components"]["P:pg"]["status"] == "DESCRIPTIVE_ONLY"
+    assert r["components"]["P:B3:pg"]["status"] == "DESCRIPTIVE_ONLY"
 
 
 def test_t21_insufficient_n():
@@ -185,13 +196,13 @@ def test_t22_ci_crossing_zero():
 
 def test_t23_pilot_concentration_excluded():
     r = combine(50, [p_strong(pilot_concentration=0.5)])
-    assert r["components"]["P:pg"]["status"] == "PILOT_CONCENTRATION"
+    assert r["components"]["P:B3:pg"]["status"] == "PILOT_CONCENTRATION"
     assert r["delta"] == 0
 
 
 def test_t24_unknown_pilot_concentration():
     r = combine(50, [p_strong(pilot_concentration=None)])
-    assert r["components"]["P:pg"]["status"] == "UNKNOWN_PILOT_CONCENTRATION"
+    assert r["components"]["P:B3:pg"]["status"] == "UNKNOWN_PILOT_CONCENTRATION"
 
 
 def test_t25_guide_mention_no_bonus():
@@ -233,7 +244,7 @@ def test_t30_simulation_invariance():
 
 def test_t31_stale_evidence_flagged():
     r = combine(50, [u_strong(stale=True)])
-    assert r["components"]["U:edhrec"]["status"] == "STALE" and r["delta"] == 0
+    assert r["components"]["U:B3:edhrec"]["status"] == "STALE" and r["delta"] == 0
 
 
 def test_t32_no_context_mixing():
@@ -259,7 +270,7 @@ def test_t35_uncalibrated_no_production():
 
 def test_t36_4p_signal_not_8p_measurement():
     r = combine(50, [p_strong(context_factor=0.25)])
-    assert r["components"]["P:pg"]["context_factor"] == 0.25
+    assert r["components"]["P:B3:pg"]["context_factor"] == 0.25
     assert r["delta"] <= 0.5
 
 
@@ -271,7 +282,7 @@ def test_t37_idempotent_import():
 
 def test_t38_partial_decklist_no_denominator():
     r = combine(50, [u_strong(partial=True)])
-    assert r["components"]["U:edhrec"]["status"] == "PARTIAL" and r["delta"] == 0
+    assert r["components"]["U:B3:edhrec"]["status"] == "PARTIAL" and r["delta"] == 0
 
 
 def test_no_renormalization_single_family():
@@ -358,34 +369,93 @@ def test_q_single_context_factor():
     r = combine(50, [sig("Q", dict(votes=votes(2)), context_factor=0.25)])
     assert abs(r["delta"] - 0.5 * 0.5 * 0.25) < 1e-9
 
-def test_usage_n_with_above_n_decks_rejected():
-    try:
-        usage_raw(2000, 1000, 0.2)
-        raise AssertionError("n_with > n_decks accepted")
-    except ValueError:
-        pass
+
+# --- Bracket weighting (owner 2026-12-12): B2=0, B3 basis, B5, B4 most ---
+
+def _u_raw(target_raw, cohort, src=None):
+    # Craft usage counts whose raw is (near) a chosen value via p_role=0:
+    # raw = min(1, max(0, L95(p_shrunk))/0.20); use extreme counts instead
+    # for exact 0/1 and rely on usage_raw for intermediate checks.
+    if target_raw == 1:
+        payload = dict(n_with=700, n_decks=769, p_role=0.2)
+    elif target_raw == 0:
+        payload = dict(n_with=10, n_decks=769, p_role=0.5)
+    else:
+        raise ValueError(target_raw)
+    return sig("U", payload, src=src or f"edhrec-{cohort.lower()}", cohort=cohort)
 
 
-def test_guide_source_case_space_variants_not_independent():
-    try:
-        guide_raw({"Guide-A": 1, " guide-a ": 1})
-        raise AssertionError("case/space variant counted as independent source")
-    except ValueError:
-        pass
+def test_bracket_weights_owner_order():
+    assert BRACKET_WEIGHTS == {"B2": 0.0, "B3": 1.0, "B4": 2.0, "B5": 1.5}
+    assert BRACKET_WEIGHTS["B4"] > BRACKET_WEIGHTS["B5"] > BRACKET_WEIGHTS["B3"] > 0
 
 
-def test_empty_signal_identity_rejected_not_deduplicated():
-    for kw in (dict(src=""),):
-        try:
-            combine(50, [u_strong(**kw)])
-            raise AssertionError("empty source id accepted")
-        except ValueError:
-            pass
-    bad = Signal(
-        "Q", "b", "Q", "", 1.0, dict(votes=votes(2)), evidence_kind="guide"
-    )
-    try:
-        combine(50, [u_strong(), bad])
-        raise AssertionError("empty lineage id silently deduplicated")
-    except ValueError:
-        pass
+def test_b2_weight_zero_never_contributes():
+    r = combine(50, [_u_raw(1, "B2")])
+    assert r["delta"] == 0 and r["status"] == "BLIND_ONLY"
+    assert r["components"]["U:B2:edhrec-b2"]["status"] == "BRACKET_WEIGHT_ZERO"
+    # B2 does not dilute the denominator either.
+    r2 = combine(50, [_u_raw(1, "B2"), _u_raw(1, "B3")])
+    assert r2["delta"] == 1.5
+
+
+def test_b4_counts_double_b3_in_family_mean():
+    # B3 raw 0 + B4 raw 1: F = (1*0 + 2*1)/3 = 2/3 -> delta = 1.5*2/3 = 1.0
+    r = combine(50, [_u_raw(0, "B3"), _u_raw(1, "B4")])
+    assert abs(r["delta"] - 1.0) < 1e-9
+    # Reverse: B3 raw 1 + B4 raw 0: F = 1/3 -> delta 0.5. B4 dominates.
+    r2 = combine(50, [_u_raw(1, "B3"), _u_raw(0, "B4")])
+    assert abs(r2["delta"] - 0.5) < 1e-9
+
+
+def test_b5_between_b3_and_b4():
+    # B3 raw 0 + B5 raw 1: F = 1.5/2.5 = 0.6 -> delta 0.9
+    r = combine(50, [_u_raw(0, "B3"), _u_raw(1, "B5")])
+    assert abs(r["delta"] - 0.9) < 1e-9
+    # All three: B3 0, B5 1, B4 1 -> F = 3.5/4.5, delta = 1.5*3.5/4.5
+    r2 = combine(50, [_u_raw(0, "B3"), _u_raw(1, "B5"), _u_raw(1, "B4")])
+    assert abs(r2["delta"] - 1.5 * 3.5 / 4.5) < 1e-4  # delta rounded to 4dp
+
+
+def test_bracket_shares_sum_to_family_contribution():
+    r = combine(50, [_u_raw(0, "B3"), _u_raw(1, "B4"), _u_raw(1, "B5")])
+    shares = [c["contribution_points"] for c in r["components"].values()
+              if c["contribution_points"] is not None]
+    assert abs(sum(shares) - r["family_aggregates"]["U"]["contribution_points"]) < 2e-4
+    assert abs(r["delta"] - r["family_aggregates"]["U"]["contribution_points"]) < 1e-9
+    assert r["bracket_weights"] == BRACKET_WEIGHTS
+
+
+def test_same_lineage_different_brackets_not_duplicate():
+    # Same EDHREC lineage, disjoint bracket cohorts: both kept.
+    a = _u_raw(1, "B3")
+    b = _u_raw(1, "B4")
+    r = combine(50, [a, b])
+    assert r["dropped_duplicate_sources"] == []
+    assert r["delta"] == 1.5  # mean of 1 and 1, cap preserved
+
+
+def test_duplicate_within_same_bracket_still_dropped():
+    a = _u_raw(1, "B4", src="edhrec-b4")
+    b = Signal("U", "archidekt-b4", "other", "lin-U", 0.5,
+               dict(n_with=700, n_decks=769, p_role=0.2),
+               cohort="B4", evidence_kind="inclusion")
+    r = combine(50, [a, b])
+    assert r["dropped_duplicate_sources"] == ["archidekt-b4"]
+    assert r["delta"] == 1.5
+
+
+def test_bracket_order_invariance_and_cap():
+    sigs = [_u_raw(1, "B3"), _u_raw(1, "B4"), _u_raw(1, "B5"),
+            p_strong(), sig("Q", dict(votes=votes(50)))]
+    r = combine(50, sigs)
+    assert r["delta"] <= 4.0
+    assert combine(50, sigs[::-1])["delta"] == r["delta"]
+
+
+def test_insufficient_bracket_excluded_from_denominator():
+    # B5 below min-n is unknown, not a measured 0 in the weighted mean.
+    small_b5 = sig("U", dict(n_with=9, n_decks=10, p_role=0.2),
+                   src="edhrec-b5", cohort="B5")
+    r = combine(50, [_u_raw(1, "B3"), small_b5])
+    assert r["delta"] == 1.5

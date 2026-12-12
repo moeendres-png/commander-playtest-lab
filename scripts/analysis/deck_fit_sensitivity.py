@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from external_evidence import WEIGHTS, usage_raw
+from external_evidence import BRACKET_WEIGHTS, WEIGHTS, usage_raw
 
 
 def _delta(
@@ -27,21 +27,23 @@ def _delta(
     drop_family=None,
     usage_min_n=None,
     usage_shrinkage=None,
+    bracket_weights=None,
 ):
-    total = 0.0
-    seen_families = set()
+    bw = BRACKET_WEIGHTS if bracket_weights is None else bracket_weights
+    fam_num, fam_den = {}, {}
     for key, c in row["components"].items():
         fam = key.split(":")[0]
-        if fam in seen_families:
-            continue
-        seen_families.add(fam)
         if fam == drop_family:
+            continue
+        w_b = bw.get(c.get("cohort", "B3"), 0.0)
+        if w_b == 0.0:
             continue
         raw = c.get("raw")
         if (
             fam == "U"
             and (usage_min_n is not None or usage_shrinkage is not None)
             and c.get("n") is not None
+            and c.get("p_role") is not None
         ):
             r = usage_raw(
                 c["n_with"],
@@ -57,13 +59,17 @@ def _delta(
             continue
         if c.get("context_factor", 1.0) not in (0.0, 0.25, 0.5, 1.0):
             continue
-        total += (
-            WEIGHTS[fam]
-            * weight_scale
-            * raw
+        fam_num[fam] = fam_num.get(fam, 0.0) + w_b * (
+            raw
             * c.get("reliability_factor", 1.0)
             * min(1.0, c.get("context_factor", 1.0) * context_scale)
         )
+        fam_den[fam] = fam_den.get(fam, 0.0) + w_b
+    total = sum(
+        WEIGHTS[fam] * weight_scale * fam_num[fam] / fam_den[fam]
+        for fam in fam_num
+        if fam_den[fam] > 0
+    )
     return max(-cap, min(cap, total))
 
 
@@ -111,6 +117,16 @@ def sensitivity(rows):
         grid[f"weights_x{scale}"] = _stats(
             rows, [_delta(r, weight_scale=scale) for r in rows], base
         )
+    grid["bracket_weights_equal"] = _stats(
+        rows,
+        [_delta(r, bracket_weights={"B2": 0.0, "B3": 1.0, "B4": 1.0, "B5": 1.0}) for r in rows],
+        base,
+    )
+    grid["bracket_b3_only"] = _stats(
+        rows,
+        [_delta(r, bracket_weights={"B2": 0.0, "B3": 1.0, "B4": 0.0, "B5": 0.0}) for r in rows],
+        base,
+    )
     for fam in ("U", "P", "Q"):
         grid[f"leave_out_{fam}"] = _stats(rows, [_delta(r, drop_family=fam) for r in rows], base)
     grid["_note"] = (

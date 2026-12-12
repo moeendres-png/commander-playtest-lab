@@ -1,0 +1,35 @@
+{
+  "tam": {
+    "rows": 1649,
+    "stats": {
+      "BLIND_ONLY": 1349,
+      "U:B5_INSUFFICIENT_N": 283,
+      "U:B3_OK": 265,
+      "U:B4_OK": 261,
+      "OK": 300,
+      "Q:B3_INSUFFICIENT_SOURCES": 58,
+      "P:B3_DESCRIPTIVE_ONLY": 203,
+      "Q:B3_OK": 47
+    },
+    "delta_nonzero": 123,
+    "delta_min": 0.0,
+    "delta_max": 0.8438,
+    "delta_mean": 0.0315
+  },
+  "chulane": {
+    "rows": 6329,
+    "stats": {
+      "U:B3_OK": 5188,
+      "U:B4_OK": 3665,
+      "OK": 5934,
+      "BLIND_ONLY": 395,
+      "U:B5_OK": 207,
+      "P:B3_DESCRIPTIVE_ONLY": 388,
+      "U:B5_INSUFFICIENT_N": 7
+    },
+    "delta_nonzero": 1114,
+    "delta_min": 0.0,
+    "delta_max": 0.75,
+    "delta_mean": 0.0212
+  }
+}

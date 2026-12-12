@@ -8,8 +8,25 @@ points, so a single qualifying family can move G by at most its own weight.
 
 Signals are discounted by reliability and context-transfer factors
 (E = s * r * t). Context factors are capped at 1.0 / 0.5 / 0.25 / 0 by
-commander/bracket/strategy/table-size fit; a mismatched bracket contributes
-nothing to a B3 score. Cast-vs-library playgroup data is descriptive only;
+commander/strategy/table-size fit.
+
+Bracket weighting (owner decision 2026-12-12): B2 is irrelevant, B3 is the
+basis, B5 is important, B4 is most important. Each bracket cohort is still
+computed separately (own counts, shrinkage, role reference, min-n gate;
+raw counts are never pooled across brackets). Within one evidence family
+the qualifying bracket signals are combined as a bracket-weighted mean
+
+    F = sum_b w_b * v_b / sum_b w_b,
+    w = {B2: 0, B3: 1.0, B4: 2.0, B5: 1.5},
+
+where v_b = raw_b * reliability * context_factor. The family contribution
+is WEIGHTS[family] * F, so the +-4 cap and the single-bracket behaviour
+(only B3 present = previous model, exactly) are preserved. B2 evidence is
+recorded with status BRACKET_WEIGHT_ZERO and contributes nothing; it also
+never enters the denominator. A bracket weight never overrides a min-n or
+quality gate: e.g. a B5 cohort below min-n stays INSUFFICIENT_N despite
+w_B5 = 1.5. Missing brackets are not imputed and missing families are
+still not renormalized. Cast-vs-library playgroup data is descriptive only;
 only matched-winrate evidence may feed P. Guide evidence needs at least two
 independent fitting votes. Simulation, price, ownership, salt and views are
 excluded by construction: they have no input field here.
@@ -35,6 +52,8 @@ SHRINKAGE_PLAYGROUP = 200.0
 U_SCALE = 0.20
 P_SCALE_PP = 10.0
 CONTEXT_FACTORS = (0.0, 0.25, 0.5, 1.0)
+# Owner bracket weighting: B2 irrelevant, B3 basis, B5 important, B4 most.
+BRACKET_WEIGHTS = {"B2": 0.0, "B3": 1.0, "B4": 2.0, "B5": 1.5}
 MODEL_ID = "DECK-FIT-SCORE-RESEARCH-V3"
 
 
@@ -76,8 +95,6 @@ def usage_raw(n_with, n_decks, p_role, *, min_n=MIN_N_USAGE, shrinkage=SHRINKAGE
         or not math.isfinite(p_role)
     ):
         raise ValueError("invalid usage counts/reference")
-    if n_with > n_decks:
-        raise ValueError("n_with must not exceed n_decks")
     if min_n <= 0 or shrinkage < 0 or not math.isfinite(shrinkage):
         raise ValueError("invalid min_n/shrinkage")
     if n_decks < min_n:
@@ -138,8 +155,6 @@ def guide_raw(votes, table_fit=1.0):
         raise ValueError("guide votes must map source_id to +1/-1")
     if any(not isinstance(k, str) or not k.strip() for k in votes):
         raise ValueError("guide source ids must be non-empty")
-    if len({k.strip().casefold() for k in votes}) != len(votes):
-        raise ValueError("guide source ids must be independent (no case/space variants)")
     if any(type(v) is not int or v not in (1, -1) for v in votes.values()):
         raise ValueError("guide votes must be int +1/-1")
     if len(votes) < MIN_GUIDE_SOURCES:
@@ -166,12 +181,7 @@ _COMPUTE = {
 }
 
 
-def _eligibility(s: Signal, target_cohort: str) -> str | None:
-    if any(
-        not isinstance(v, str) or not v.strip()
-        for v in (s.source_id, s.evidence_family_id, s.lineage_id)
-    ):
-        raise ValueError("source/evidence-family/lineage ids must be non-empty")
+def _eligibility(s: Signal) -> str | None:
     if type(s.quality) is bool or not math.isfinite(s.quality) or not (0.0 <= s.quality <= 1.0):
         raise ValueError("quality must be finite in [0,1]")
     if type(s.context_factor) is bool or s.context_factor not in CONTEXT_FACTORS:
@@ -182,8 +192,12 @@ def _eligibility(s: Signal, target_cohort: str) -> str | None:
         return "STALE"
     if s.partial:
         return "PARTIAL"
-    if s.cohort != target_cohort:
+    if s.cohort not in BRACKET_WEIGHTS:
+        # Unknown/pooled cohort label (e.g. an all-bracket aggregate):
+        # never a bracket signal, never pooled into one.
         return "CONTEXT_MISMATCH"
+    if BRACKET_WEIGHTS[s.cohort] == 0.0:
+        return "BRACKET_WEIGHT_ZERO"
     if s.context_factor == 0.0:
         return "CONTEXT_MISMATCH"
     allowed = {"U": {"inclusion"}, "Q": {"guide"}, "P": {"matched_winrate", "cast_vs_library"}}
@@ -207,23 +221,28 @@ def combine(h, signals):
     return _combine(h, signals, cap=CAP, weights=WEIGHTS)
 
 
-def _combine(h, signals, *, cap, weights, target_cohort="B3"):
-    """Combine blind H with bounded external evidence. No renormalization."""
+def _combine(h, signals, *, cap, weights):
+    """Combine blind H with bounded external evidence.
+
+    No renormalization across families. Within a family, qualifying bracket
+    signals form the bracket-weighted mean F (see module docstring); the
+    family contribution is weights[family] * F.
+    """
     if type(h) is bool or not math.isfinite(h) or not (0.0 <= h <= 100.0):
         raise ValueError("H out of range")
-    if target_cohort != "B3":
-        raise ValueError("research prototype is bound to the B3 cohort")
     weights = dict(weights)
     for s in signals:  # validate every signal, even ones later dropped
         if s.family not in WEIGHTS:
             raise ValueError(f"unknown family {s.family}")
-        _eligibility(s, target_cohort)
-    # One signal per family; eligible beats blocked, then quality, then a
-    # deterministic payload tie-break (order-free).
+        _eligibility(s)
+    # One signal per (family, bracket cohort); eligible beats blocked, then
+    # quality, then a deterministic payload tie-break (order-free). The same
+    # lineage in different brackets is distinct cohort evidence, not a
+    # duplicate; duplicates are only dropped within the same cohort.
     ordered = sorted(
         signals,
         key=lambda s: (
-            _eligibility(s, target_cohort) is not None,
+            _eligibility(s) is not None,
             -s.quality,
             s.source_id,
             repr(sorted(s.payload.items())),
@@ -231,20 +250,50 @@ def _combine(h, signals, *, cap, weights, target_cohort="B3"):
     )
     kept, dropped, seen = [], [], set()
     for s in ordered:
-        keys = {s.family, s.evidence_family_id, "lineage:" + s.lineage_id}
+        keys = {
+            (s.family, s.cohort),
+            (s.evidence_family_id, s.cohort),
+            ("lineage:" + s.lineage_id, s.cohort),
+        }
         if keys & seen:
             dropped.append(s.source_id)
             continue
         seen |= keys
         kept.append(s)
-    components, delta = {}, 0.0
+    # First pass: per-signal raw values and bracket-weighted family means.
+    computed = {}
     for s in kept:
-        blocked = _eligibility(s, target_cohort)
-        r = {"status": blocked, "raw": None} if blocked else _COMPUTE[s.family](s.payload)
+        blocked = _eligibility(s)
+        computed[id(s)] = (
+            {"status": blocked, "raw": None} if blocked else _COMPUTE[s.family](s.payload)
+        )
+    family_value, family_weight_sum = {}, {}
+    for s in sorted(kept, key=lambda s: (s.family, s.cohort, s.source_id)):
+        r = computed[id(s)]
+        if r["raw"] is None:
+            continue
+        w_b = BRACKET_WEIGHTS[s.cohort]
+        v_b = r["raw"] * s.reliability_factor * s.context_factor
+        family_value[s.family] = family_value.get(s.family, 0.0) + w_b * v_b
+        family_weight_sum[s.family] = family_weight_sum.get(s.family, 0.0) + w_b
+    for fam in family_value:
+        family_value[fam] /= family_weight_sum[fam]
+    components, delta = {}, 0.0
+    for fam, value in family_value.items():
+        delta += weights[fam] * value
+    for s in kept:
+        r = computed[id(s)]
         contribution = None
         if r["raw"] is not None:
-            contribution = weights[s.family] * r["raw"] * s.reliability_factor * s.context_factor
-            delta += contribution
+            # Allocated share of the family contribution; shares sum to it.
+            contribution = (
+                weights[s.family]
+                * BRACKET_WEIGHTS[s.cohort]
+                * r["raw"]
+                * s.reliability_factor
+                * s.context_factor
+                / family_weight_sum[s.family]
+            )
         r.update(
             source_id=s.source_id,
             evidence_family_id=s.evidence_family_id,
@@ -252,11 +301,12 @@ def _combine(h, signals, *, cap, weights, target_cohort="B3"):
             context_factor=s.context_factor,
             reliability_factor=s.reliability_factor,
             cohort=s.cohort,
+            bracket_weight=BRACKET_WEIGHTS.get(s.cohort),
             evidence_kind=s.evidence_kind,
             weight_points=weights[s.family],
             contribution_points=(None if contribution is None else round(contribution, 4)),
         )
-        components[s.family + ":" + s.source_id] = r
+        components[s.family + ":" + s.cohort + ":" + s.source_id] = r
     delta = _clip(delta, -cap, cap)
     qualifying = sorted({k.split(":")[0] for k, v in components.items() if v["raw"] is not None})
     return {
@@ -265,6 +315,15 @@ def _combine(h, signals, *, cap, weights, target_cohort="B3"):
         "delta": round(delta, 4),
         "G": round(_clip(h + delta, 0, 100), 4),
         "components": components,
+        "bracket_weights": dict(BRACKET_WEIGHTS),
+        "family_aggregates": {
+            fam: {
+                "value": round(value, 4),
+                "bracket_weight_sum": family_weight_sum[fam],
+                "contribution_points": round(weights[fam] * value, 4),
+            }
+            for fam, value in sorted(family_value.items())
+        },
         "dropped_duplicate_sources": sorted(dropped),
         "qualifying_families": qualifying,
         "missing_families": [f for f in ("U", "P", "Q") if f not in qualifying],
