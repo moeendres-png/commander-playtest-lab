@@ -56,13 +56,13 @@ def _change_row(path: Path, predicate, mutate) -> None:
     file.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def _refuses(code: str, path: Path, pin: str | None = None) -> None:
+def _failure_code(path: Path, pin: str | None = None) -> str:
     with pytest.raises(verifier.VerificationError) as error:
         if pin is None:
             verifier.verify(path)
         else:
             verifier.verify(path, expected_manifest_sha256=pin)
-    assert error.value.code == code
+    return error.value.code
 
 
 def test_published_archive_is_diagnostic_and_never_a_release() -> None:
@@ -76,10 +76,10 @@ def test_published_archive_is_diagnostic_and_never_a_release() -> None:
 
 
 def test_pin_and_payload_digest_fail_closed(archive: Path) -> None:
-    _refuses("manifest_digest", archive, "0" * 64)
+    assert _failure_code(archive, "0" * 64) == "manifest_digest"
     with (archive / TAM).open("ab") as output:
         output.write(b" ")
-    _refuses("file_digest", archive)
+    assert _failure_code(archive) == "file_digest"
 
 
 @pytest.mark.parametrize(
@@ -104,12 +104,12 @@ def test_formula_rejects_malformed_or_off_grid_component(bad):
 
 def test_rehashed_wrong_formula_is_not_trusted(archive: Path) -> None:
     _change_row(archive, lambda row: row["status"] == "RATED", lambda row: row.update(H=100))
-    _refuses("score_arithmetic", archive, _rehash(archive, TAM))
+    assert _failure_code(archive, _rehash(archive, TAM)) == "score_arithmetic"
 
 
 def test_hold_is_unknown_not_zero_even_with_matching_hashes(archive: Path) -> None:
     _change_row(archive, lambda row: row["status"] == "HOLD_RULES", lambda row: row.update(H=0))
-    _refuses("schema", archive, _rehash(archive, TAM))
+    assert _failure_code(archive, _rehash(archive, TAM)) == "schema"
 
 
 def test_rehashed_duplicate_identity_is_refused(archive: Path) -> None:
@@ -119,7 +119,7 @@ def test_rehashed_duplicate_identity_is_refused(archive: Path) -> None:
     second["oracle_id"] = first["oracle_id"]
     lines[1] = json.dumps(second, ensure_ascii=False)
     file.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    _refuses("identity", archive, _rehash(archive, TAM))
+    assert _failure_code(archive, _rehash(archive, TAM)) == "identity"
 
 
 def test_rehashed_contradictory_manifest_count_is_refused(archive: Path) -> None:
@@ -127,4 +127,4 @@ def test_rehashed_contradictory_manifest_count_is_refused(archive: Path) -> None
     manifest = json.loads(file.read_bytes())
     manifest["counts"]["total"]["hold"] = 0
     file.write_text(json.dumps(manifest), encoding="utf-8")
-    _refuses("coverage", archive, _rehash(archive))
+    assert _failure_code(archive, _rehash(archive)) == "coverage"
