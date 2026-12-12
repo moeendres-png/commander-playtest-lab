@@ -721,7 +721,11 @@ def test_opt_in_legal_catalog_and_selected_detail_share_exact_membership(bundle)
         _card(db, 706, "Name-only control", "Creature", "Ordinary Witness", source=source)
     before = path.read_bytes()
     with TestClient(create_app(folder), client=("127.0.0.1", 50000)) as client:
-        assert _get(client, DISCOVERY, group="catalog", query=" ").json()["rows"] == []
+        blank = _get(client, DISCOVERY, group="catalog", query=" ").json()
+        assert vanilla in [row["oracle_id"] for row in blank["rows"]]
+        short = _get(client, DISCOVERY, group="catalog", query="O").json()
+        assert vanilla in [row["oracle_id"] for row in short["rows"]]
+        assert blank["limited"] is False and short["limited"] is False
         assert not _get(client, DISCOVERY, group="support", query="Ordinary Witness").json()["rows"]
         result = _get(client, DISCOVERY, group="catalog", query="ordinary witness")
         assert result.status_code == 200
@@ -760,24 +764,31 @@ def test_opt_in_legal_catalog_and_selected_detail_share_exact_membership(bundle)
     assert path.read_bytes() == before
 
 
-def test_catalog_scan_reports_limit_and_narrow_name_reaches_later_card(bundle, monkeypatch):
+def test_catalog_pages_past_scan_limit_and_exact_name_reaches_later_card(bundle, monkeypatch):
     folder, path, *_ = bundle
     with closing(sqlite3.connect(path)) as db, db:
         source = db.execute(
             "SELECT source_id FROM scryfall_card WHERE oracle_id = ?", (TAM,)
         ).fetchone()[0]
         values = [
-            _card(db, 712 + i, f"Common Filler {i}", "Creature", "", source=source)
-            for i in range(4)
+            _card(db, 712 + i, f"Common Filler {i:02}", "Creature", "", source=source)
+            for i in range(25)
         ]
-        last = _card(db, 716, "Common Unusual Match", "Creature", "", source=source)
+        last = _card(db, 737, "Common Unusual Match", "Creature", "", source=source)
     monkeypatch.setattr(tam_discovery, "SCAN_LIMIT", 3)
+    before = path.read_bytes()
     with TestClient(create_app(folder), client=("127.0.0.1", 50000)) as client:
-        result = _get(client, DISCOVERY, group="catalog", query="common").json()
-        assert result["limited"] is True
-        assert [row["oracle_id"] for row in result["rows"]] == values[:3]
-        exact = _get(client, DISCOVERY, group="catalog", query="unusual match").json()
+        first = _get(client, DISCOVERY, group="catalog", query="common").json()
+        assert first["limited"] is False and first["next_offset"] == 20
+        assert [row["oracle_id"] for row in first["rows"]] == values[:20]
+        second = _get(client, DISCOVERY, group="catalog", query="common", offset=20).json()
+        assert second["limited"] is False and second["next_offset"] is None
+        assert [row["oracle_id"] for row in second["rows"]] == [*values[20:], last]
+        assert _get(client, DISCOVERY, group="catalog", query="common").json() == first
+        exact = _get(client, DISCOVERY, group="catalog", query="Common Unusual Match").json()
         assert exact["limited"] is False and [row["oracle_id"] for row in exact["rows"]] == [last]
+        assert _get(client, DISCOVERY, oracle_id=last).json()["oracle_id"] == last
+    assert path.read_bytes() == before
 
 
 def test_catalog_meld_fronts_and_results_without_price_or_ownership_guesses(bundle):

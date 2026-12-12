@@ -3098,7 +3098,7 @@ def create_app(data_folder: str | Path | None = None) -> FastAPI:
         facet: tam_discovery.Facet = "all",
         query: str = Query(default="", max_length=tam_discovery.MAX_QUERY),
         owned: bool = False,
-        offset: int = Query(default=0, ge=0, le=tam_discovery.SCAN_LIMIT),
+        offset: int = Query(default=0, ge=0),
         sort: tam_discovery.Sort = "name_asc",
         oracle_id: str | None = Query(default=None, min_length=36, max_length=36),
     ) -> tam_discovery.Listing | tam_discovery.Detail:

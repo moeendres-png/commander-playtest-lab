@@ -84,7 +84,6 @@ _GUIDE_ORDER_RELATIONSHIPS = (
 PAGE_SIZE = 20
 SCAN_LIMIT = 2048
 MAX_QUERY = 120
-CATALOG_MIN_QUERY = 2
 # The catalogue lacks all_parts. Known source-name/type witnesses, not a
 # guess that every costless meld card is a result. Sources: Wizards' Eldritch
 # Moon and The Brothers' War Release Notes.
@@ -128,21 +127,34 @@ _COLORS = "WUBRG"
 _GROUP_SQL = {
     "planeswalkers": "sc.type_line GLOB '*Planeswalker*'",
     "lands": "sc.type_line GLOB '*Land*'",
-    "catalog": "1",  # explicit, bounded name query below; never an evidence sort
+    "catalog": "1",  # explicit catalogue browser; independent of TAM roles
     "support": (
         "(sc.oracle_text LIKE '%planeswalker%' OR sc.oracle_text LIKE '%proliferate%' "
         "OR sc.oracle_id IN ({guides}))"
     ),
 }
-_SELECT = (
-    "SELECT sc.oracle_id, sc.name, sc.type_line, sc.oracle_text, sc.mana_cost, "
-    "sc.produced_mana, s.snapshot_date, sc.layout FROM scryfall_card sc "
-    "LEFT JOIN source s ON s.source_id = sc.source_id"
-)
 _LEGAL = (
-    "sc.commander_legality = 'legal' AND length(sc.name) BETWEEN 1 AND 256 "
+    "sc.commander_legality = 'legal' AND typeof(sc.name) = 'text' AND length(sc.name) BETWEEN 1 AND 256 "
     "AND length(sc.type_line) BETWEEN 1 AND 256 AND length(sc.oracle_text) <= ?"
 )
+
+
+def _catalog_select(db: sqlite3.Connection) -> str:
+    # Read-only callers can open v22 files that predate this optional import data.
+    has_paper = db.execute(
+        "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'scryfall_card_paper'"
+    ).fetchone()
+    paper = "p.in_paper" if has_paper else "NULL"
+    join = (
+        " LEFT JOIN scryfall_card_paper p ON p.oracle_id = sc.oracle_id AND p.source_id = sc.source_id"
+        if has_paper
+        else ""
+    )
+    return (
+        "SELECT sc.oracle_id, sc.name, sc.type_line, sc.oracle_text, sc.mana_cost, "
+        f"sc.produced_mana, s.snapshot_date, sc.layout, {paper} FROM scryfall_card sc "
+        "LEFT JOIN source s ON s.source_id = sc.source_id" + join
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -215,6 +227,7 @@ class CardSummary(TypedDict):
     type_line: str
     mana_cost: str
     catalog_date: str | None
+    paper: Literal["verified", "unknown"]
     facts: list[str]
     produced_colors: list[str]
     guide_notes: list[GuideRecord]
@@ -764,12 +777,13 @@ def _meld_has_deck_front(name: str, kind: str, layout: str, cost: object) -> boo
     )
 
 
-def _basis(
-    row: tuple[object, ...], guides: GuideIndex, *, include_catalog: bool = False
-) -> tuple[CardSummary, str] | None:
-    oracle_id, name, kind, printed, cost, mana, snap, layout = row
+def _catalog_faces(
+    row: tuple[object, ...],
+) -> tuple[str, str, str, str, list[str], list[str], list[str]] | None:
+    oracle_id, name, kind, printed, cost, _, _, layout, paper = row
     if (
-        not isinstance(layout, str)
+        paper == 0
+        or not isinstance(layout, str)
         or layout in catalog._SKIPPED_LAYOUTS
         or _combined_meld(oracle_id, name, layout, cost)
     ):
@@ -785,15 +799,27 @@ def _basis(
         return None
     if not _meld_has_deck_front(name, kind, layout, cost):
         return None  # No positive independent-front evidence in this catalogue.
-    kinds = tuple(part.partition("—")[0] for part in kind.split(" // "))
+    kinds = [part.partition("—")[0] for part in kind.split(" // ")]
     names = name.split(" // ")
     faces = printed.split("\n//\n")
     if (
         len(kinds) != len(names)
         or len(kinds) != len(faces)
-        or any(not name.strip() for name in names)
+        or any(not item.strip() for item in (*names, *kinds))
+        or (layout in (*tam_abilities._FACE_LAYOUTS, "prepare") and len(names) != 2)
     ):
         return None
+    return oracle_id, name, kind, printed, names, kinds, faces
+
+
+def _basis(
+    row: tuple[object, ...], guides: GuideIndex, *, include_catalog: bool = False
+) -> tuple[CardSummary, str] | None:
+    _, _, _, _, cost, mana, snap, layout, paper = row
+    card_faces = _catalog_faces(row)
+    if card_faces is None:
+        return None
+    oracle_id, name, kind, printed, names, kinds, faces = card_faces
     land_faces = [
         (face, text)
         for face, face_kind, text in zip(names, kinds, faces, strict=True)
@@ -851,6 +877,7 @@ def _basis(
         "type_line": kind,
         "mana_cost": cost if isinstance(cost, str) else "",
         "catalog_date": evidence._date(snap),
+        "paper": "verified" if paper == 1 else "unknown",
         "facts": facts,
         "produced_colors": colours if land_faces else [],
         "guide_notes": notes,
@@ -961,17 +988,17 @@ def _evidence_view(ordering: evidence_order.Ordering, available: bool) -> Eviden
     }
 
 
-def _catalog_identity_agrees(db: sqlite3.Connection, oracle_id: str, name: str) -> bool:
-    """Reject a nonunique public name or a contradicting exact local identity."""
-    return (
-        evidence._unique_canonical(db, name) == oracle_id
-        and db.execute(
-            "SELECT 1 FROM card WHERE (oracle_id = ? AND oracle_name IS NOT NULL AND oracle_name != ?) "
-            "OR (oracle_name = ? AND oracle_id IS NOT NULL AND oracle_id != ?) LIMIT 1",
-            (oracle_id, name, name, oracle_id),
-        ).fetchone()
-        is None
-    )
+def _catalog_identity_agrees(
+    db: sqlite3.Connection, oracle_id: str, name: str, *, exact: bool = False
+) -> bool:
+    """An exact catalogue identity need not have a unique name; name joins do."""
+    return (exact or evidence._unique_canonical(db, name) == oracle_id) and db.execute(
+        "SELECT 1 FROM card WHERE (oracle_id = ? AND oracle_name IS NOT NULL AND oracle_name != ?) "
+        "OR (oracle_name = ? AND oracle_id IS NOT NULL AND oracle_id != ? "
+        "AND NOT EXISTS (SELECT 1 FROM scryfall_card other "
+        "WHERE other.oracle_id = card.oracle_id AND other.name = card.oracle_name)) LIMIT 1",
+        (oracle_id, name, name, oracle_id),
+    ).fetchone() is None
 
 
 def _listing(
@@ -990,9 +1017,23 @@ def _listing(
     marks = ",".join("?" for _ in ids) or "NULL"
     where = [_LEGAL, "sc.oracle_id != ?", _GROUP_SQL[group].format(guides=marks)]
     params: list[object] = [MAX_TEXT, tam_id, *(ids if group == "support" else ())]
-    if group == "catalog":
-        where.append("instr(lower(sc.name), lower(?)) > 0")
+    catalog_group = group == "catalog"
+    exact_order = ""
+    exact_params: tuple[str, ...] = ()
+    name_order = "sc.name COLLATE NOCASE"
+    if catalog_group:
+        db.create_function("tam_casefold", 1, str.casefold, deterministic=True)
+        name_order = "tam_casefold(sc.name)"
+    if catalog_group and query:
+        query = query.casefold()
+        where.append(f"instr({name_order}, ?) > 0")
         params.append(query)
+        exact_order = (
+            f"CASE WHEN {name_order} = ? THEN 0 "
+            f"WHEN instr(' // ' || {name_order} || ' // ', ' // ' || ? || ' // ') > 0 "
+            "THEN 1 ELSE 2 END, "
+        )
+        exact_params = (query, query)
     elif query:
         where.append(
             "(instr(lower(sc.name), lower(?)) > 0 OR instr(lower(sc.oracle_text), lower(?)) > 0)"
@@ -1034,23 +1075,31 @@ def _listing(
     # Apply the opt-in binary preference before the scan cap and pagination.
     # Filtering still happens within the current card group and facet.
     sql = (
-        _SELECT
+        _catalog_select(db)
         + " WHERE "
         + " AND ".join(where)
-        + f" ORDER BY {priority_order}sc.name COLLATE NOCASE{direction}, sc.oracle_id LIMIT ?"
+        + f" ORDER BY {exact_order}{priority_order}{name_order}{direction}, sc.oracle_id"
     )
-    for raw in db.execute(sql, (*params, *guide_priority_ids, SCAN_LIMIT + 1)):
-        if examined == SCAN_LIMIT:
+    if not catalog_group:
+        sql += " LIMIT ?"
+    limit = () if catalog_group else (SCAN_LIMIT + 1,)
+    for raw in db.execute(sql, (*params, *exact_params, *guide_priority_ids, *limit)):
+        if not catalog_group and examined == SCAN_LIMIT:
             limited = True
             break
         examined += 1
+        if catalog_group and accepted < offset:
+            faces = _catalog_faces(raw)
+            if faces is not None and (_catalog_identity_agrees(db, faces[0], faces[1], exact=True)):
+                accepted += 1
+            continue
         basis = _basis(raw, guides, include_catalog=group == "catalog")
         if basis is None:
             continue
         card, _ = basis
         if group != "catalog" and group not in card["groups"]:
             continue
-        if not _catalog_identity_agrees(db, card["oracle_id"], card["name"]):
+        if not _catalog_identity_agrees(db, card["oracle_id"], card["name"], exact=catalog_group):
             continue
         if facet == "fixing":
             if card["guide_notes"]:
@@ -1148,10 +1197,12 @@ def _card_basis(
     if oracle_id == tam_id or not evidence._ORACLE_ID.fullmatch(oracle_id):
         return None
     raw = db.execute(
-        _SELECT + " WHERE " + _LEGAL + " AND sc.oracle_id = ?", (MAX_TEXT, oracle_id)
+        _catalog_select(db) + " WHERE " + _LEGAL + " AND sc.oracle_id = ?", (MAX_TEXT, oracle_id)
     ).fetchone()
     basis = _basis(raw, guides, include_catalog=include_catalog) if raw is not None else None
-    if basis is not None and not _catalog_identity_agrees(db, oracle_id, basis[0]["name"]):
+    if basis is not None and not _catalog_identity_agrees(
+        db, oracle_id, basis[0]["name"], exact=include_catalog
+    ):
         return None
     return basis
 
@@ -1208,16 +1259,18 @@ def query_local(
         or facet not in ("all", "guide", "multiplayer", "studied", *_ROLES, *JOBS)
         or sort not in ("name_asc", "name_desc", "guide_first", "evidence_first")
         or type(offset) is not int
-        or not 0 <= offset <= SCAN_LIMIT
+        or offset < 0
+        or (group != "catalog" and offset > SCAN_LIMIT)
         or len(query) > MAX_QUERY
         or "\0" in query
     ):
         raise ValueError("invalid discovery query")
-    if oracle_id is None and group == "catalog":
-        if facet != "all" or sort not in ("name_asc", "name_desc"):
-            raise ValueError("catalog requires name order without a role facet")
-        if len(query.strip()) < CATALOG_MIN_QUERY:
-            return {"rows": [], "next_offset": None, "limited": False}
+    if (
+        oracle_id is None
+        and group == "catalog"
+        and (facet != "all" or sort not in ("name_asc", "name_desc"))
+    ):
+        raise ValueError("catalog requires name order without a role facet")
     if guide_loader is not None:
         guide_notes = (*guide_notes, *guide_loader(db))
     guides = _public_guides(guide_notes)

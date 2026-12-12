@@ -304,7 +304,8 @@ def test_forest_through_production_basis_path() -> None:
         "",
         "G",
         None,  # snapshot_date
-        "normal",  # layout (last column in the production SELECT)
+        "normal",  # layout
+        1,  # source-verified paper availability
     )
     basis = _basis(row, {})
     assert basis is not None
