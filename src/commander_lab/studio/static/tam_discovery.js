@@ -6,7 +6,7 @@ const StudioTamDiscovery = (() => {
     ["planeswalkers", "Planeswalkers", "Planeswalker"],
     ["lands", "Lands", "Länder"],
     ["support", "Support", "Unterstützung"],
-    ["catalog", "Legal Catalog", "Legalitätskatalog"],
+    ["catalog", "All Legal Cards", "Alle legalen Karten"],
   ];
   const facets = [
     ["all", "All", "Alle"],
@@ -244,14 +244,14 @@ const StudioTamDiscovery = (() => {
       "Local Commander-legal catalog, including cards without guide evidence. This shortcut clears the search but keeps your ownership filter.",
       "Lokaler Commander-legaler Katalog. Karten ohne Guide sind dabei. Diese Auswahl leert die Suche, der Besitzfilter bleibt unverändert."));
     const catalogNote = h("p", {id: "tam-all-catalog-note", class: "muted", hidden: true}, copy(
-      "Name search in the imported local Commander-legal catalog, not a TAM rating. Missing catalog data and scan limits can leave results out.",
-      "Namenssuche im importierten lokalen Katalog Commander-legaler Karten, keine TAM-Wertung. Fehlende Katalogdaten und Scan-Grenzen können Treffer auslassen."));
+      "Browse the imported Commander catalog. Search by card or face name. Older imports may lack paper availability.",
+      "Durchsuche den importierten Commander-Katalog nach Karten- oder Seitennamen. Bei älteren Importen kann die Papierverfügbarkeit fehlen."));
     const presets = [
       {group: "planeswalkers", facet: "all", primary: true, label: ["All Planeswalkers", "Alle Planeswalker"]},
       {group: "planeswalkers", facet: "guide", label: ["Guide walker picks", "Planeswalker aus Guides"]},
       {group: "lands", facet: "fixing", label: ["Mana lands", "Farbländer"]},
       {group: "support", facet: "multiplayer", label: ["Table support", "Unterstützung für große Tische"]},
-      {group: "catalog", facet: "all", label: ["Search Legal Catalog", "Legale Karten suchen"]},
+      {group: "catalog", facet: "all", label: ["All Legal Cards", "Alle legalen Karten"]},
     ];
     const quickButtons = presets.map(preset => h("button", {
       type: "button", class: preset.primary ? "small primary" : "small", "aria-pressed": "false",
@@ -365,7 +365,9 @@ const StudioTamDiscovery = (() => {
         h("summary", {}, copy("Sources & separate usage snapshots", "Quellen und getrennte Inklusionsbelege")),
         h("p", {class: "muted"}, copy(
           `Local Oracle catalog · ${item.catalog_date || "source date unknown"}`,
-          `Lokaler Oracle-Katalog · ${item.catalog_date || "Quelldatum unbekannt"}`)));
+          `Lokaler Oracle-Katalog · ${item.catalog_date || "Quelldatum unbekannt"}`)),
+        item.paper === "unknown" ? h("p", {class: "muted"},
+          copy("Paper availability unknown", "Papierverfügbarkeit unbekannt")) : "");
       if (item.facts.length) trace.append(h("ul", {},
         ...item.facts.map(fact => h("li", {}, factText(fact, item)))));
       for (const entry of item.guide_notes) {
@@ -478,14 +480,7 @@ const StudioTamDiscovery = (() => {
         status.textContent = unavailable();
         return;
       }
-      if (requested.group === "catalog") {
-        showTips([]);
-        if ([...requested.query].length < 2) {
-          status.textContent = copy("Enter at least two characters of the card name.",
-            "Gib mindestens zwei Zeichen des Kartennamens ein.");
-          return;
-        }
-      }
+      if (requested.group === "catalog") showTips([]);
       status.textContent = copy("Searching the local catalog…", "Lokaler Katalog wird durchsucht …");
       try {
         const answer = await api(url(before, {...requested, offset}));
@@ -521,6 +516,8 @@ const StudioTamDiscovery = (() => {
                 rolesText(note.recommendation.roles), " · ",
                 h("a", {href: note.source_url, target: "_blank", rel: "noopener noreferrer"}, note.source_title)) :
                 h("p", {class: "tam-result-meta muted"}, item.type_line),
+              requested.group === "catalog" && item.paper === "unknown" ? h("p", {class: "tam-result-meta muted"},
+                copy("Paper availability unknown", "Papierverfügbarkeit unbekannt")) : "",
               item.sample ? h("p", {class: "tam-result-meta muted"}, inclusionText(item.sample)) : "",
               item.evidence ? h("p", {class: "tam-result-meta muted"}, evidenceText(item.evidence)) : "");
           }));
