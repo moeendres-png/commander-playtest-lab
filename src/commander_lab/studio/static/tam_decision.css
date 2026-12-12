@@ -146,3 +146,18 @@ body.build-studio .tam-dc-scroll:has([data-enlarged="true"]) .tam-dc-face-head {
 body.build-studio .tam-dc-field {display: grid; align-content: start; gap: var(--sp-1);}
 body.build-studio .tam-dc-field code {font-size: .75rem;}
 body.build-studio .tam-mana-scenario {padding: var(--sp-2);}
+
+.tam-role-table-frame { overflow-x: auto; }
+.tam-role-table-frame table { width: 100%; }
+.tam-role-table-frame td { text-align: center; font-variant-numeric: tabular-nums; }
+.tam-role-table-frame th[scope="row"] { text-align: left; }
+.tam-draft-roles details { margin-block: .75rem; }
+
+
+.tam-guide-reference dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: .35rem 1rem;
+  max-width: 32rem;
+}
+.tam-guide-reference dd { margin: 0; font-variant-numeric: tabular-nums; }

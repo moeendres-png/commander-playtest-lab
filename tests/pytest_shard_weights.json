@@ -491,6 +491,7 @@
   "tests/unit/test_tactical_instant_timing_capability.py": 0.1,
   "tests/unit/test_tam_budget_pairs_2239.py": 0.1,
   "tests/unit/test_tam_decision_projection_2260.py": 0.4,
+  "tests/unit/test_tam_draft_roles_2260.py": 0.4,
   "tests/unit/test_tam_evidence_order_2254.py": 1.0,
   "tests/unit/test_tam_payability_2278.py": 0.2,
   "tests/unit/test_tam_reference_admission.py": 1.1,

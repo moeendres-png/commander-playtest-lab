@@ -14,10 +14,11 @@ import json
 import re
 import sqlite3
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal, TypedDict
 
-from . import tam_shortlist_store
-from .store import StudioStore
+from . import tam_finder_evidence, tam_shortlist_store
+from .store import SCHEMA_VERSION, _repository_root, studio_data_dir
 from .tam_shortlist import ShortlistRefused, VariantView
 
 Row = Literal["attacks", "removal", "recovery"]
@@ -508,42 +509,55 @@ def _resolve(db: sqlite3.Connection, card_id: str) -> Slot | None:
     return None
 
 
-def read(store: StudioStore, expected: VariantView) -> Answer:
-    """Read the scoped draft/revision; never writes."""
-    with tam_shortlist_store._transaction(store, write=False) as db:
-        authority, _tam = tam_shortlist_store._verified_variant(db, expected)
-        view = authority.view
-        entries: list[tuple[str, int]] = []
-        if view.draft_stamp:
-            row = db.execute(
-                "SELECT cards FROM deck_draft WHERE deck_id = ? AND branch = ?",
-                (view.deck_id, view.branch),
-            ).fetchone()
-            if row is None:
-                raise ShortlistRefused("variant_unavailable")
-            try:
-                payload = json.loads(row[0])
-            except (TypeError, ValueError):
-                raise ShortlistRefused("variant_unavailable") from None
-            for item in payload if isinstance(payload, list) else []:
-                if isinstance(item, dict) and item.get("zone") == "main":
-                    entries.append((str(item.get("card_id", "")), int(item.get("quantity", 0))))
-        else:
-            entries = [
-                (str(r[0]), int(r[1]))
-                for r in db.execute(
-                    "SELECT card_id, quantity FROM deck_revision_card "
-                    "WHERE revision_id = ? AND zone = 'main'",
-                    (view.revision_id,),
-                )
-            ]
-        slots: list[Slot] = []
-        for card_id, quantity in entries:
-            if quantity <= 0:
-                continue
-            slot = _resolve(db, card_id)
-            if slot is None:
-                slot = {"name": card_id, "quantity": 0, "oracle_text": None}
-            slot["quantity"] = quantity
-            slots.append(slot)
+def _read_verified(db: sqlite3.Connection, expected: VariantView) -> Answer:
+    authority, _tam = tam_shortlist_store._verified_variant(db, expected)
+    view = authority.view
+    entries: list[tuple[str, int]] = []
+    if view.draft_stamp:
+        row = db.execute(
+            "SELECT cards FROM deck_draft WHERE deck_id = ? AND branch = ?",
+            (view.deck_id, view.branch),
+        ).fetchone()
+        if row is None:
+            raise ShortlistRefused("variant_unavailable")
+        try:
+            payload = json.loads(row[0])
+        except (TypeError, ValueError):
+            raise ShortlistRefused("variant_unavailable") from None
+        for item in payload if isinstance(payload, list) else []:
+            if isinstance(item, dict) and item.get("zone") == "main":
+                entries.append((str(item.get("card_id", "")), int(item.get("quantity", 0))))
+    else:
+        entries = [
+            (str(r[0]), int(r[1]))
+            for r in db.execute(
+                "SELECT card_id, quantity FROM deck_revision_card "
+                "WHERE revision_id = ? AND zone = 'main'",
+                (view.revision_id,),
+            )
+        ]
+    slots: list[Slot] = []
+    for card_id, quantity in entries:
+        if quantity <= 0:
+            continue
+        slot = _resolve(db, card_id)
+        if slot is None:
+            slot = {"name": card_id, "quantity": 0, "oracle_text": None}
+        slot["quantity"] = quantity
+        slots.append(slot)
     return assess(slots)
+
+
+def read_local(directory: str | Path | None, expected: VariantView) -> Answer:
+    """Read an existing current-schema protection snapshot without preparing it."""
+    try:
+        folder = Path(directory).resolve() if directory is not None else studio_data_dir()
+        if folder.is_relative_to(_repository_root()):
+            raise ShortlistRefused("store_unavailable")
+        with tam_finder_evidence.read_snapshot(folder) as db:
+            row = db.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
+            if row is None or row[0] != str(SCHEMA_VERSION):
+                raise ShortlistRefused("store_unavailable")
+            return _read_verified(db, expected)
+    except (sqlite3.Error, OSError, RuntimeError):
+        raise ShortlistRefused("store_unavailable") from None
