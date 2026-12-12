@@ -132,12 +132,16 @@ def _authorize(
 
 def _finder_card(db: sqlite3.Connection, oracle_id: str) -> bool:
     raw = db.execute(
-        "SELECT name, type_line, layout, oracle_text FROM scryfall_card "
+        "SELECT name, type_line, layout, oracle_text, mana_cost FROM scryfall_card "
         "WHERE oracle_id = ? AND commander_legality = 'legal' "
         "AND length(name) <= 256 AND length(oracle_text) <= ?",
         (oracle_id, tam_abilities._TEXT_LIMIT),
     ).fetchone()
-    if raw is None or not isinstance(raw[1], str):
+    if (
+        raw is None
+        or not isinstance(raw[1], str)
+        or tam_abilities._known_walker_meld_result(oracle_id, raw[2], raw[4])
+    ):
         return False
     faces = tam_abilities._face_texts(raw[0], raw[1].split(" // "), raw[3], raw[2]) or []
     return any(
