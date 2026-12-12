@@ -83,3 +83,23 @@ test("only expansion reads protection and a delayed response cannot refill a clo
   assert.match(body(), /Current list/);
   assert.doesNotMatch(body(), /no noncommander cards/);
 });
+
+test("a delayed rejection cannot refill a newer scope", async () => {
+  const pending = [];
+  const {ui, body, set} = setup(null,
+    url => new Promise((resolve, reject) => pending.push({url, resolve, reject})));
+  ui.tray.open = true; ui.tray.ontoggle();
+  assert.equal(pending.length, 1);
+  set({deck_id: "tam", branch: "other", revision_id: "R", draft_stamp: "", epoch: 1});
+  ui.recheck();
+  ui.tray.open = true; ui.tray.ontoggle();
+  assert.equal(pending.length, 2);
+  assert.match(pending[1].url, /branch=other/);
+  pending[0].reject(new Error("stale failure"));
+  await new Promise(setImmediate);
+  assert.match(body(), /Loading documented protection/);
+  assert.doesNotMatch(body(), /unknown for the current variant/);
+  pending[1].resolve({status: "empty_draft"});
+  await new Promise(setImmediate);
+  assert.match(body(), /no noncommander cards/);
+});
