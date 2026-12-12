@@ -1,0 +1,14 @@
+# Nachaudit 03 – SIMULATE-Identität (#2316/#2226)
+Source main 73901884347ac7ec3ba87ff551d348228564fb26; #2316 head 763f6489315bf1f98593b8ba30c790925ea476aa, merge 5bee521e390ddf8cdfe5d88bb33ad938189ddec2. Exact head quality 150690933482, security 150690173294, infrastructure 150689525448 successful; reported 26+140+69 tests are author evidence, not independently executed. No checkout/engine/runtime here. PR body reports re-review PASS; issue #2226 comment 7654746919; exact independent reviewer/command record not fully evidenced in PR. No new simulation.
+
+## Confirmed source improvements
+paired_comparison.py:244–362 validates seed, tested deck, seat, ordered opponent IDs, credit/winner agreement, exclusive exposure/failure, known revision/hash mismatch. Live and final track duplicate game IDs. Missing recorded revision/hash remains tolerated by explicit contract; unknown is not independently established exact identity. _check_provenance 495–537 detects mixed recorded origins, not proof of all expected provenance. #2226 eight-seat runtime acceptance remains open.
+
+## S1 P1: differing plan unit sets
+paired_series.py:1293,1318–1326,1427–1437,2320–2327,2735–2742 use full seeds × tested seats. Live 1531–1534 and final paired_comparison.py:1090 and 1497 truncate to budget_pairs. Modeled counterexample: eight seats, nine seeds, budget 65: 72 combinations, seven outside budget; seed index 8 seat index 1 is accepted by append/resume plan-set predicate, not included in final plan. This is code-derived/set arithmetic, no claim of an observed actual game. Preloaded counters can exceed planned count. Use single ordered plan builder sliced to budget everywhere, assert progress key belongs to it; test budget=65 at eight seats and nonrotated/partial 6/7/8 cases, compare live/final/export/resume counts. Reject extra progress, do not silently relabel or truncate evidence.
+
+## S2 P1: conflicting repeat append silently ignored
+paired_series.py:1434–1437 returns for any existing key, not equality check. test_paired_identity_2226:214–223 explicitly accepts keep-first behavior. Immutable first write is correct; silently accepting contradictory second result is not identity confirmation. Distinguish exact idempotent retry from conflicting payload, reject/quarantine and prevent new result credit; verify end-to-end live/final/resume. Actual final divergence not reproduced here.
+
+## S3 P1 acceptance gap
+Per-game plan expected pin/bridge/pilot/opponent revision/hash must be compared where evidence exists, and absent required identity reported UNKNOWN/ineligible for exact revision acceptance. Trace opponent snapshot IDs before claiming opponent revision omission bug; do not break legacy exploratory data. Test expected-vs-recorded mismatch, absent fields, duplicate game ID across keys, wrong exposure seed, failure-only progress, torn JSON. Preserve historical results, do not retroactively grant qualification. 
