@@ -63,7 +63,7 @@ function fixture(language = "en", storage) {
   const input = byId("input", "tam-provisional-file"), lookup = byId("input", "tam-provisional-oracle");
   const submit = (...files) => {input.files = files; return input.onchange({currentTarget: input});};
   const filter = value => {lookup.value = value; lookup.oninput();};
-  return {local, input, submit, filter, byId, focused: () => focused, all: tag => [...all(local.panel, tag), ...all(decision.tray, tag)],
+  return {local, decision, input, submit, filter, byId, focused: () => focused, all: tag => [...all(local.panel, tag), ...all(decision.tray, tag)],
     text: () => local.panel.textContent + " " + decision.tray.textContent, scope: v => {context = v && {...context, ...v};},
     live: v => {live = v;}, refocused: () => refocused};
 }
@@ -327,6 +327,80 @@ test("tier overview keeps the frozen edges and off-grid V1 values separate in Ge
     ["Fiktiver Kartenname 67", "Fiktiver Kartenname 87"]);
   assert.match(ui.text(), /nicht kalibriert/);
   assert.match(ui.all("li")[0].textContent, /Importierte vorläufige Einzelmodell-Einschätzung/);
+});
+
+for (const localFirst of [true, false]) {
+  test(`V1 conflict stays unknown in comparison (${localFirst ? "local" : "catalog"} first)`, async () => {
+    const ui = fixture();
+    ui.local.open();
+    const card = {oracle_id: id(1), name: "Catalog card", oracle_text: "Catalog text"};
+    const pin = item => ui.decision.add(item, ui.decision.ticket(), () => true);
+    const tray = () => ui.decision.tray.textContent;
+    if (!localFirst) assert.equal(pin(card), true);
+    await ui.submit(file(report([row(1, {name:"Different card", score_0_100:88})])));
+    if (localFirst) {
+      ui.all("button").find(b => b.textContent === "Compare").onclick();
+      assert.match(tray(), /88\/100/);
+      assert.equal(pin(card), true);
+    }
+    assert.match(tray(), /Catalog card/);
+    assert.doesNotMatch(tray(), /88\/100|Different card|Erfundene Begründung/);
+    assert.match(tray(), /Unknown.*name/i);
+    assert.match(ui.local.panel.textContent, /Different card/); // File itself is not changed.
+    const conflict = ui.all("button").find(b => b.textContent === "Compare");
+    assert.equal(conflict.props["aria-pressed"], "false");
+    assert.equal(conflict.props["aria-disabled"], "true");
+    assert.equal(conflict.disabled, true);
+    assert.match(ui.all("li")[0].textContent, /name conflict/i);
+    const before = tray(), live = ui.decision.requestFor(id(1));
+    conflict.onclick(); conflict.onclick(); // bypass the native disabled attribute
+    assert.equal(tray(), before);
+    assert.equal(live(), true);
+    await ui.submit(file(report([row(1, {name:"  CATALOG    card ", score_0_100:0})])));
+    assert.match(tray(), /0\/100.*provisional local rating/);
+    const exact = ui.all("button").find(b => b.textContent === "Compare");
+    assert.equal(exact.props["aria-pressed"], "true");
+    assert.equal(exact.disabled, false);
+    assert.doesNotMatch(ui.all("li")[0].textContent, /name conflict/i);
+    conflict.onclick();
+    assert.match(tray(), /0\/100/);
+    exact.onclick();
+    assert.equal(ui.all("article").length, 0);
+    assert.equal(pin(card), true);
+    assert.match(tray(), /0\/100/);
+    assert.equal(pin({...card, name:"Another catalog name"}), false);
+    assert.doesNotMatch(tray(), /0\/100|Erfundene Begründung/);
+    assert.match(tray(), /Catalog card/);
+    assert.equal(exact.props["aria-pressed"], "true", "pin identity is independent of score presence");
+    exact.onclick();
+    assert.equal(ui.all("article").length, 0);
+  });
+}
+
+test("matching local A → conflicting B → matching A rebinds without giving B control of a catalog pin", async () => {
+  const ui = fixture("de");
+  ui.local.open();
+  const select = () => ui.all("button").find(b => b.textContent === "Vergleichen");
+  const load = (name, score) => ui.submit(file(report([row(1, {name, score_0_100:score})])));
+  const tray = () => ui.decision.tray.textContent;
+  assert.equal(ui.decision.add({oracle_id:id(1), name:"A", oracle_text:"Text"}, ui.decision.ticket(), () => true), true);
+  await load("A", 20);
+  const old = select();
+  assert.match(tray(), /20\/100/);
+  await load("B", 95);
+  const conflict = select();
+  assert.equal(conflict.disabled, true);
+  assert.match(ui.all("li")[0].textContent, /Namenskonflikt/);
+  old.onclick(); conflict.onclick(); conflict.onclick();
+  assert.match(tray(), /Unbekannt · widersprüchliche Kartennamen/);
+  assert.doesNotMatch(tray(), /20\/100|95\/100/);
+  await load("A", 65);
+  conflict.onclick();
+  assert.match(tray(), /65\/100/);
+  await load("B", 95);
+  ui.all("button").find(b => b.textContent === "Entfernen").onclick();
+  assert.equal(ui.all("article").length, 0);
+  assert.equal(select().props["aria-pressed"], "false");
 });
 
 test("whole-file discovery is separate from exact identity and compare is opt-in and bounded", async () => {

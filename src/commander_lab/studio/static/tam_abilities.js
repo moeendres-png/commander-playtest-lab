@@ -305,6 +305,9 @@ const StudioTamDecision = (() => {
             cached.review.textContent = review ? copy(
               `${review.score}/100 · ${review.role} · provisional local rating · ${review.reviewedOn}. ${review.note}`,
               `${review.score}/100 · ${review.role} · vorläufige lokale Bewertung · ${review.reviewedOn}. ${review.note}`)
+              : entry.fields.review.reason === "identity_conflict" ? copy(
+                "Unknown · conflicting card names for this Oracle ID.",
+                "Unbekannt · widersprüchliche Kartennamen für diese Oracle-ID.")
               : copy("Unknown · no active review for this ID.", "Unbekannt · kein aktiver Check für diese ID.");
             return cached.node;
           })))].filter(Boolean));
@@ -457,6 +460,11 @@ const StudioTamDecision = (() => {
       const card = capture(item);
       if (!card) return false;
       const pick = compare.pick(compare.scope(), card.id, card.name);
+      if (pick.status === "identity_conflict") {
+        draw(copy("Catalog names disagree for this Oracle ID. Existing pin kept.",
+          "Katalognamen für diese Oracle-ID widersprechen sich. Bisherige Karte bleibt im Vergleich."));
+        return false;
+      }
       const previous = pick.handle && catalog.get(pick.handle);
       if (pick.status === "added") membershipVersion++;
       const match = matchPublicReview(card.id);
@@ -477,9 +485,13 @@ const StudioTamDecision = (() => {
     }
     function toggleReview(file, row, reviewedOn) {
       if (!visible() || !valid()) return;
-      const entry = getEntry(row.oracle_id);
-      if (entry) { compare.remove(entry.handle); membershipVersion++; }
-      else if (compare.pickReviewed(compare.scope(), file, row, reviewedOn).status === "added") membershipVersion++;
+      const state = compare.reviewState(file, row);
+      if (state === "selected") {
+        const entry = getEntry(row.oracle_id);
+        if (!entry || !compare.remove(entry.handle)) return;
+      } else if (state !== "available" ||
+          compare.pickReviewed(compare.scope(), file, row, reviewedOn).status !== "added") return;
+      membershipVersion++;
       draw(); pinsChanged(); tray.open = true;
     }
     scenarioChanged(); draw();
@@ -489,7 +501,8 @@ const StudioTamDecision = (() => {
         const scopeTicket = compare.scope(), before = getEntry(id)?.handle, serial = membershipVersion;
         return () => compare.scope() === scopeTicket && (before ? getEntry(id)?.handle === before : serial === membershipVersion);
       },
-      onChange(fn) { onPinsChanged = fn; }, onMatch(fn) { matchPublicReview = fn; }, ids: () => compare.snapshot().map(e => e.id),
+      onChange(fn) { onPinsChanged = fn; }, onMatch(fn) { matchPublicReview = fn; },
+      reviewState: compare.reviewState,
       reviewFile() { membershipVersion++; const file = compare.renewReviewFile(); draw(); return file; },
       bindReview(file, rows, date) {
         for (const entry of compare.snapshot()) {
@@ -821,11 +834,16 @@ const StudioTamProvisional = (() => {
           h("p", {}, copy("Original row SHA-256 (file metadata): ", "SHA-256 der Originalzeile (Dateiangabe): "), digest))];
     }
     function syncCompareControls() {
-      const ids = decision.ids();
-      for (const [id, button] of visibleControls) {
-        const pressed = ids.includes(id);
-        button.setAttribute("aria-pressed", String(pressed));
-        button.setAttribute("aria-disabled", String(!pressed && ids.length === StudioTamCompare.maxCards));
+      for (const [id, {button, reason}] of visibleControls) {
+        const state = decision.reviewState(fileToken, localById.get(id));
+        const conflict = state === "identity_conflict";
+        button.disabled = conflict || state === "stale";
+        button.setAttribute("aria-pressed", String(state === "selected"));
+        button.setAttribute("aria-disabled", String(button.disabled || state === "full"));
+        reason.hidden = !conflict;
+        reason.textContent = conflict ? copy(
+          "Name conflict: this Oracle ID is pinned under a different name.",
+          "Namenskonflikt: Diese Oracle-ID ist unter einem anderen Namen im Vergleich.") : "";
       }
     }
     function compareName(row) {
@@ -854,11 +872,12 @@ const StudioTamProvisional = (() => {
         const button = h("button", {type: "button", class: "small",
           "aria-label": copy(`Compare ${compareName(row)}`, `${compareName(row)} vergleichen`),
           onclick: () => {
-            if (recheck() && visibleControls.get(row.oracle_id) === button && localById.get(row.oracle_id) === row)
+            if (recheck() && visibleControls.get(row.oracle_id)?.button === button && localById.get(row.oracle_id) === row)
               decision.toggleReview(fileToken, row, loaded.date);
           }}, copy("Compare", "Vergleichen"));
-        visibleControls.set(row.oracle_id, button);
-        return h("li", {class: "tam-result"}, ...renderDetails(row, "strong"), button);
+        const reason = h("span", {class: "note"});
+        visibleControls.set(row.oracle_id, {button, reason});
+        return h("li", {class: "tam-result"}, ...renderDetails(row, "strong"), button, reason);
       }));
       syncCompareControls();
       const evidence = copy(`${loaded.date} · not calibrated`, `${loaded.date} · nicht kalibriert`);

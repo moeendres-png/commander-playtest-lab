@@ -142,12 +142,12 @@ test("revoked and closed dialogs reject mutations and old async deliveries", () 
 test("review file change purges review-only pins and scores but preserves public fields", () => {
   const {controller: c} = setup();
   const scope = c.scope();
-  const one = c.pick(scope, id(1), "Public name").handle;
+  const one = c.pick(scope, id(1), "CARD 1").handle;
   assert.equal(c.resolveField(c.beginField(one, "ownership"), id(1), known("owned")), true);
   const file = c.renewReviewFile();
   assert.equal(c.pickReviewed(scope, file, row(1), scopeDate).status, "existing");
   assert.equal(c.pickReviewed(scope, file, row(2), scopeDate).status, "added");
-  assert.equal(c.snapshot()[0].name, "Public name");
+  assert.equal(c.snapshot()[0].name, "CARD 1");
   assert.equal(c.snapshot()[0].fields.review.value.kind, "local_provisional");
   const two = c.snapshot()[1].handle;
   assert.equal(c.setReview(two, file, row(1), scopeDate), false);
@@ -171,8 +171,33 @@ test("subsequent public selection can promote the same pin without leaking file 
   const fromReview = c.pickReviewed(scope, file, row(1, {name: "Filename identity"}), scopeDate);
   const fromFinder = c.pick(scope, id(1), "Verified catalog label");
   assert.equal(fromReview.handle, fromFinder.handle);
+  assert.deepEqual(plain(c.snapshot()[0].fields.review), unknown("identity_conflict"));
   c.renewReviewFile();
   assert.equal(c.snapshot().length, 1);
   assert.equal(c.snapshot()[0].name, "Verified catalog label");
   assert.equal(plain(c.snapshot()[0].fields).review.reason, "not_loaded");
+});
+
+test("an exact ID is necessary, but an unverified alias or missing name cannot confirm a review", () => {
+  const {controller: c} = setup();
+  const scope = c.scope(), file = c.renewReviewFile();
+  const name = "Écho // Back";
+  const {handle} = c.pick(scope, id(1), name);
+  assert.equal(c.setReview(handle, file, row(1, {name:" e\u0301cho  //   BACK "}), scopeDate), true);
+  assert.equal(c.setReview(handle, file, row(2, {name}), scopeDate), false);
+  assert.equal(c.snapshot()[0].fields.review.value.score, 75);
+  for (const alternate of ["Écho", "Echo // Back", "Écho // Else", "Other"]) {
+    assert.equal(c.setReview(handle, file, row(1, {name:alternate}), scopeDate), false);
+    assert.deepEqual(plain(c.snapshot()[0].fields.review), unknown("identity_conflict"));
+    assert.equal(c.pickReviewed(scope, file, row(1, {name:alternate}), scopeDate).status,
+      "identity_conflict");
+    assert.equal(c.snapshot()[0].name, name);
+    assert.equal(c.snapshot()[0].fields.review.status, "unknown");
+  }
+  for (const missing of ["", " ", null, undefined]) {
+    assert.equal(c.pick(scope, id(2), missing).status, "invalid");
+    assert.equal(c.pickReviewed(scope, file, row(1, {name:missing}), scopeDate).status, "invalid");
+    assert.equal(c.setReview(handle, file, row(1, {name:missing}), scopeDate), false);
+    assert.equal(c.snapshot()[0].fields.review.status, "unknown");
+  }
 });
