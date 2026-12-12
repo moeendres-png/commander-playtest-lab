@@ -10,12 +10,14 @@ from pathlib import Path
 
 import pytest
 
+from commander_lab.studio import tam_abilities, tam_shortlist_store
 from commander_lab.studio import tam_discovery as discovery
 from commander_lab.studio import tam_evidence_projection as projection
 from commander_lab.studio import tam_finder_evidence as evidence
 from commander_lab.studio.store import _SCHEMA
 from commander_lab.studio.tam_guides import load_notes
 from commander_lab.studio.tam_import import OBSERVED_THEME_DATA_CLASS, TAM_COMMANDER_NAME
+from commander_lab.studio.tam_shortlist import ShortlistRefused
 from commander_lab.studio.tam_shortlist_store import discovery_authority
 from tests.unit.test_tam_evidence_order_2254 import FOILTILT, seed_order_source
 
@@ -125,6 +127,51 @@ def test_groups_and_printed_land_facts(db):
         "Harbour enters tapped unless you control an Island.\n{T}: Add {W} or {U}."
     )
     assert detail["catalog_date"] == DATE
+
+
+def test_legacy_meld_result_is_not_a_native_finder_card(db):
+    urza = "759406d7-44ae-4260-9ef5-3bb2c92f751a"
+    stale = _card(db, 2, "Urza, Planeswalker", "Legendary Planeswalker — Urza", "+2: Draw a card.")
+    front = _card(
+        db,
+        3,
+        "Urza, Lord Protector",
+        "Legendary Creature — Human Artificer",
+        "Meld them into Urza, Planeswalker.",
+    )
+    back = _card(
+        db,
+        4,
+        "Quiet Scholar // Awakened Sage",
+        "Legendary Creature — Human Wizard // Legendary Planeswalker — Sage",
+        "Draw a card.\n//\n+1: Draw a card.",
+    )
+    db.execute(
+        "UPDATE scryfall_card SET oracle_id = ?, layout = 'meld', mana_cost = NULL WHERE oracle_id = ?",
+        (urza, stale),
+    )
+    db.execute(
+        "UPDATE scryfall_card SET layout = 'meld', mana_cost = '{1}{W}{U}' WHERE oracle_id = ?",
+        (front,),
+    )
+    db.execute("UPDATE scryfall_card SET layout = 'transform' WHERE oracle_id = ?", (back,))
+    before = db.total_changes
+    assert [row["oracle_id"] for row in _query(db, SCOPE)["rows"]] == [back]
+    assert _query(db, SCOPE, group="planeswalkers", query="Urza")["rows"] == []
+    with pytest.raises(evidence.ScopeError):
+        _query(db, SCOPE, oracle_id=urza)
+    with pytest.raises(ShortlistRefused, match="card_unavailable"):
+        tam_shortlist_store._confirmed_card(db, urza)
+    assert not evidence._finder_card(db, urza)
+    assert tam_abilities._find(db, "Urza", "", 0)["rows"] == []
+    assert evidence._finder_card(db, back)
+    assert tam_shortlist_store._confirmed_card(db, back).oracle_id == back
+    assert _query(db, SCOPE, oracle_id=front)["oracle_id"] == front
+    assert tam_shortlist_store._confirmed_card(db, front).oracle_id == front
+    assert db.execute(
+        "SELECT commander_legality FROM scryfall_card WHERE oracle_id = ?", (urza,)
+    ).fetchone() == ("legal",)
+    assert db.total_changes == before
 
 
 def test_owned_counts_reserved_copies_as_owned_but_unknown_stays_unknown(db):
@@ -1046,3 +1093,145 @@ assert.ok(!stale.includes(actuallyUsed) && !stale.includes(usedGuide));
 assert.ok(stale.includes(topBracket) && stale.includes(availableGuide));
 """
     subprocess.run([node, "-e", source[start:stop] + script, locale], check=True, timeout=15)
+
+
+def test_all_walkers_use_exact_cards_and_faces_without_requiring_a_guide(db):
+    back_walker = _card(
+        db,
+        43,
+        "Quiet Scholar // Awakened Sage",
+        "Legendary Creature — Human Wizard // Legendary Planeswalker — Sage",
+        "Draw a card, then discard a card.\n//\n+1: Draw a card.",
+    )
+    db.execute("UPDATE scryfall_card SET layout = 'transform' WHERE oracle_id = ?", (back_walker,))
+    guide_pick = _card(db, 44, "First Walker", "Legendary Planeswalker — First", "+1: Draw a card.")
+    _card(db, 45, "Walker Fan", "Creature — Human", "Whenever a planeswalker enters, draw a card.")
+    _card(db, 46, "Wrong type", "Creature — Planeswalker Fan", "Draw a card.")
+    _card(
+        db, 47, "Not legal", "Legendary Planeswalker — Excluded", "+1: Draw a card.", legal="banned"
+    )
+    _card(
+        db,
+        48,
+        "Missing face // False Sage",
+        "Creature — Human // Legendary Planeswalker — Sage",
+        "Draw a card.",
+    )
+    guide_notes = (_guide(guide_pick, "First Walker"),)
+    before = db.total_changes
+    full = _query(db, SCOPE, group="planeswalkers", facet="all", guide_notes=guide_notes)
+    assert [row["oracle_id"] for row in full["rows"]] == [guide_pick, back_walker]
+    assert full["rows"][1]["guide_notes"] == [] and full["next_offset"] is None
+    curated = _query(db, SCOPE, group="planeswalkers", facet="guide", guide_notes=guide_notes)
+    assert [row["oracle_id"] for row in curated["rows"]] == [guide_pick]
+    found = _query(db, SCOPE, group="planeswalkers", facet="all", query="AWAKENED SAGE")
+    assert [row["oracle_id"] for row in found["rows"]] == [back_walker]
+    detail = _query(db, SCOPE, oracle_id=back_walker)
+    assert detail["oracle_id"] == back_walker and detail["groups"] == ["planeswalkers"]
+    assert "Awakened Sage" in detail["name"] and "+1: Draw a card." in detail["oracle_text"]
+    assert db.total_changes == before
+
+
+@pytest.mark.parametrize("locale", ("en", "de"))
+def test_all_walkers_shortcut_mount_preserves_scope_owned_and_sort(locale):
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    static = (
+        Path(__file__).resolve().parents[2] / "src/commander_lab/studio/static/tam_discovery.js"
+    )
+    script = r"""
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const [static, locale] = process.argv.slice(1);
+const copy = (en, de) => locale === "de" ? de : en;
+const currentScope = {deck_id:"tam", branch:"B", revision_id:"R", draft_stamp:"stamp", epoch:9};
+const document = {activeElement:null};
+const engine = vm.runInNewContext(fs.readFileSync(static, "utf8") + "\nStudioTamDiscovery",
+  {document, URLSearchParams, StudioLocale:{text:copy}});
+function h(tag, attrs, ...children) {
+  return {tag, attrs, children, isConnected:true, events:{},
+    value:attrs.value ?? (tag === "select" ? children[0].attrs.value : ""), checked:false,
+    get textContent() {return this.children.filter(Boolean).map(part =>
+      typeof part === "string" ? part : part.textContent).join(" ");},
+    set textContent(value) {this.replaceChildren(value);},
+    replaceChildren(...parts) {this.children=parts;},
+    append(...parts) {this.children.push(...parts);},
+    contains(child) {return this === child || this.children.some(part => part?.contains?.(child));},
+    setAttribute(key,value) {this.attrs[key]=value;},
+    removeAttribute(key) {delete this.attrs[key];},
+    focus() {document.activeElement=this;},
+    addEventListener(key,listener) {this.events[key]=listener;}};
+}
+const find = (node, match) => !node?.tag ? null : match(node) ? node
+  : node.children.map(child => find(child, match)).find(Boolean);
+const calls = [];
+let live = true;
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const app = engine.mount({h, scope:() => currentScope, live:() => live, api:async url => {
+  const request = new URL(url, "http://localhost");
+  assert.equal(request.pathname, "/api/tam/discovery");
+  calls.push(Object.fromEntries(request.searchParams));
+  return {rows:[{oracle_id:"oid", name:"Local Walker", type_line:"Planeswalker",
+    ownership:"owned", guide_notes:[]}], next_offset:null, limited:true};
+}});
+const button = (en,de) => find(app.panel, n => n.tag === "button" && n.textContent === copy(en,de));
+const controls = n => find(app.panel, n);
+const group = controls(n => n.tag === "select" && n.attrs["aria-label"] === copy("Card group","Kartengruppe"));
+const facet = controls(n => n.tag === "select" &&
+  n.attrs["aria-label"] === copy("Evidence or role filter","Beleg- oder Rollenfilter"));
+const sort = controls(n => n.tag === "select" && n.attrs["aria-label"] === copy("Result order","Treffersortierung"));
+const all = button("All Planeswalkers", "Alle Planeswalker");
+const guide = button("Guide walker picks", "Planeswalker aus Guides");
+const owned = button("My collection", "Meine Sammlung");
+const search = controls(n => n.attrs.id === "tam-discovery-query");
+const status = controls(n => n.attrs.class === "tam-result-status");
+const press = async n => {n.attrs.onclick({currentTarget:n}); await tick();};
+(async () => {
+  assert.ok(all && guide && owned);
+  const quick = controls(n => n.attrs.class === "tam-quick");
+  assert.equal(quick.children[0], all);
+  assert.match(all.attrs.class, /\bprimary\b/);
+  const hint = controls(n => n.attrs.id === all.attrs["aria-describedby"]);
+  assert.match(hint.textContent, copy(/local Commander-legal catalog.*without guide/i,
+    /lokaler Commander-legaler Katalog.*ohne Guide/i));
+  app.open(); await tick();
+  await press(guide);
+  assert.equal(guide.attrs["aria-pressed"], "true");
+  await press(owned);
+  sort.value="name_desc"; sort.events.change(); await tick();
+  search.value="previous query";
+  await press(all);
+  assert.equal(group.value,"planeswalkers");
+  assert.equal(facet.value,"all");
+  assert.equal(search.value,"");
+  assert.equal(owned.attrs["aria-pressed"], "true");
+  assert.equal(all.attrs["aria-pressed"],"true");
+  assert.equal(guide.attrs["aria-pressed"],"false");
+  assert.deepEqual(calls.at(-1), {deck_id:"tam", branch:"B", revision_id:"R", draft_stamp:"stamp",
+    group:"planeswalkers", facet:"all", owned:"true", query:"", sort:"name_desc", offset:"0"});
+  assert.match(status.textContent,copy(/on this page.*Coverage is limited/, /auf dieser Seite.*Abdeckung ist begrenzt/));
+  assert.doesNotMatch(status.textContent, /catalog total|insgesamt/i);
+  await press(button("Mana lands","Farbländer"));
+  assert.equal(calls.at(-1).group,"lands");
+  assert.equal(calls.at(-1).facet,"fixing");
+  await press(button("Table support","Unterstützung für große Tische"));
+  assert.equal(calls.at(-1).group,"support");
+  assert.equal(calls.at(-1).facet,"multiplayer");
+  const count = calls.length;
+  live=false;
+  await press(all);
+  assert.equal(calls.length,count);
+  console.log("All Planeswalkers mounted checks complete: " + locale);
+})().catch(error => {console.error(error); process.exitCode=1;});
+"""
+    result = subprocess.run(
+        [node, "-e", script, str(static), locale],
+        check=False,
+        text=True,
+        capture_output=True,
+        timeout=15,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == f"All Planeswalkers mounted checks complete: {locale}"

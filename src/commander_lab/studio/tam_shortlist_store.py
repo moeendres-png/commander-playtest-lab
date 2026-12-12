@@ -237,13 +237,16 @@ def _safe_image(address: object) -> str | None:
 def _confirmed_card(db: sqlite3.Connection, oracle_id: str) -> ShortlistCard:
     """Exact parent of a printed ability or a classified Discovery row."""
     row = db.execute(
-        "SELECT name, type_line, layout, oracle_text, image_front, image_back FROM scryfall_card "
+        "SELECT name, type_line, layout, oracle_text, image_front, image_back, mana_cost "
+        "FROM scryfall_card "
         "WHERE oracle_id = ? AND commander_legality = 'legal' "
         "AND length(name) <= 256 AND length(oracle_text) <= ?",
         (oracle_id, tam_abilities._TEXT_LIMIT),
     ).fetchone()
     if row is not None:
-        name, kind, layout, rules, front, back = row
+        name, kind, layout, rules, front, back, cost = row
+        if tam_abilities._known_walker_meld_result(oracle_id, layout, cost):
+            raise ShortlistRefused("card_unavailable")
         if not (
             isinstance(name, str)
             and isinstance(kind, str)

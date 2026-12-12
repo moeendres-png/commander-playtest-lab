@@ -11,10 +11,12 @@ from datetime import date
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, get_args
 
+from . import tam_abilities
 from . import tam_decision as decision
 from . import tam_evidence_order as evidence_order
 from . import tam_evidence_projection as projection
 from . import tam_finder_evidence as evidence
+from . import tam_walker_fit as walker_fit
 from .tam_import import OBSERVED_THEME_DATA_CLASS
 from .tam_shortlist import VariantView as Scope
 
@@ -117,7 +119,7 @@ _GROUP_SQL = {
 }
 _SELECT = (
     "SELECT sc.oracle_id, sc.name, sc.type_line, sc.oracle_text, sc.mana_cost, "
-    "sc.produced_mana, s.snapshot_date FROM scryfall_card sc "
+    "sc.produced_mana, s.snapshot_date, sc.layout FROM scryfall_card sc "
     "LEFT JOIN source s ON s.source_id = sc.source_id"
 )
 _LEGAL = (
@@ -238,12 +240,14 @@ class Listing(TypedDict):
     next_offset: int | None
     limited: bool
     tips: NotRequired[list[GuideTip]]
+    fit_shortlist: NotRequired[list[walker_fit.FitLink]]
     evidence_order: NotRequired[
         Literal["attributed_guide_only", "evidence_first", "evidence_unavailable"]
     ]
 
 
 class Detail(CardSummary):
+    walker_fit: NotRequired[walker_fit.WalkerFit | None]
     evidence: EvidenceView | None
     oracle_text: str
     ownership: Ownership
@@ -728,7 +732,9 @@ def _mixed_mana_roles(
 
 
 def _basis(row: tuple[object, ...], guides: GuideIndex) -> tuple[CardSummary, str] | None:
-    oracle_id, name, kind, printed, cost, mana, snap = row
+    oracle_id, name, kind, printed, cost, mana, snap, layout = row
+    if tam_abilities._known_walker_meld_result(oracle_id, layout, cost):
+        return None
     if not (
         isinstance(oracle_id, str)
         and evidence._ORACLE_ID.fullmatch(oracle_id)
@@ -1091,6 +1097,20 @@ def card_summary(
     return basis[0] if basis else None
 
 
+def _fit_shortlist(db: sqlite3.Connection, tam_id: str) -> list[walker_fit.FitLink]:
+    links: list[walker_fit.FitLink] = []
+    for oracle_id in walker_fit.priority_ids():
+        basis = _card_basis(db, oracle_id, tam_id, {})
+        if basis is None:
+            continue
+        card, printed = basis
+        if "planeswalkers" in card["groups"] and walker_fit.for_card(
+            oracle_id, card["name"], printed
+        ):
+            links.append({"oracle_id": oracle_id, "name": card["name"]})
+    return links
+
+
 def query_local(
     db: sqlite3.Connection,
     scope: Scope,
@@ -1132,6 +1152,16 @@ def query_local(
             answer["evidence_order"] = "attributed_guide_only"
         if tip_loader is not None and offset == 0:
             answer["tips"] = tip_loader()
+        if (
+            group == "planeswalkers"
+            and facet == "all"
+            and not query.strip()
+            and not owned
+            and offset == 0
+        ):
+            links = _fit_shortlist(db, tam_id)
+            if links:
+                answer["fit_shortlist"] = links
         return answer
     basis = _card_basis(db, oracle_id, tam_id, guides)
     if basis is None:
@@ -1140,14 +1170,20 @@ def query_local(
     lists, lists_limited = evidence._decklists(db, oracle_id, tam_id)
     views, views_limited = evidence._observations(db, oracle_id)
     ordering, available = projection.ordering_for(db, {oracle_id: card["name"]})
-    return {
+    detail: Detail = {
         **card,
+        "walker_fit": None,
         "oracle_text": printed,
         "evidence": _evidence_view(ordering[oracle_id], available) if available else None,
         "ownership": evidence._ownership(db, oracle_id),
         "inclusion": lists + views,
         "limited": lists_limited or views_limited,
     }
+    if "planeswalkers" in card["groups"]:
+        detail["walker_fit"] = walker_fit.for_card(oracle_id, card["name"], printed)
+    if detail["walker_fit"] is None:
+        del detail["walker_fit"]
+    return detail
 
 
 def read(
