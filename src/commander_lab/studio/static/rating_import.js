@@ -182,6 +182,15 @@ const StudioRatingImport = (() => {
     const manifestField = h("input", {type: "file", accept: ".json,application/json"});
     const payloadField = h("input", {type: "file", accept: ".jsonl,application/x-ndjson"});
     const search = h("input", {type: "search", maxLength: 240});
+    const role = h("input", {type: "text", maxLength: 80});
+    const statusFilter = h("select", {}, h("option", {value: ""}, copy("All statuses", "Alle Status")),
+      ...[...STATUSES].map(v => h("option", {value: v}, v)));
+    const bandFilter = h("select", {}, h("option", {value: ""}, copy("All bands", "Alle Bänder")),
+      ...BANDS.map(([, , v]) => h("option", {value: v}, v)));
+    const prev = h("button", {type: "button"}, copy("Previous", "Zurück"));
+    const next = h("button", {type: "button"}, copy("Next", "Weiter"));
+    const compareOut = h("p", {class: "note", role: "status"});
+    let page = 0; const compared = new Set();
     const status = h("p", {role: "status", "aria-live": "polite"});
     const list = h("ul", {"aria-label": copy("Model judgments", "Modellurteile")});
     const summary = h("p", {class: "note"});
@@ -192,10 +201,29 @@ const StudioRatingImport = (() => {
       summary.textContent = `${snap.manifest.dataset_id} · ${c.model_id} · commander ${snap.manifest.commander_oracle_id} · ${c.context_id} · panel ${c.panel_status} · ${c.source_date} · ` +
         copy(`rated ${c.rated}, provisional ${c.provisional}, hold ${c.hold}, pending ${c.pending}, excluded ${c.excluded}, unresolved ${c.unresolved}. Calibration not established; table unmeasured. Differences under ${NOISE_GATE} points are noise.`,
              `bewertet ${c.rated}, provisorisch ${c.provisional}, Hold ${c.hold}, offen ${c.pending}, ausgeschlossen ${c.excluded}, unaufgelöst ${c.unresolved}. Kalibrierung nicht etabliert; Tisch ungemessen. Differenzen unter ${NOISE_GATE} Punkten sind Rauschen.`);
-      const found = query(snap, {text: search.value || ""});
-      list.replaceChildren(...found.rows.map(r => h("li", {},
-        `${r.name} — ${r.score === null ? copy("unknown", "unbekannt") : `${r.score} (${r.band}) ±${r.uncertainty}`} · ${r.primary_role} · ${r.status}`)));
-      status.textContent = copy(`${found.total} cards`, `${found.total} Karten`);
+      const found = query(snap, {text: search.value || "", role: role.value || "",
+        status: statusFilter.value || "", band: bandFilter.value || "", page});
+      page = found.page;
+      list.replaceChildren(...found.rows.map(r => {
+        const box = h("input", {type: "checkbox", "aria-label": copy(`Compare ${r.name}`, `${r.name} vergleichen`)});
+        box.checked = compared.has(r.oracle_id);
+        box.onchange = () => { box.checked ? compared.add(r.oracle_id) : compared.delete(r.oracle_id); drawCompare(snap); };
+        return h("li", {}, box,
+          `${r.name} — ${r.score === null ? copy("unknown", "unbekannt") : `${r.score} (${r.band}) ±${r.uncertainty}`} · ${r.primary_role} · ${r.status}`);
+      }));
+      prev.disabled = found.page <= 0; next.disabled = found.page >= found.pages - 1;
+      status.textContent = copy(`${found.total} cards · page ${found.page + 1}/${found.pages}`,
+        `${found.total} Karten · Seite ${found.page + 1}/${found.pages}`);
+      drawCompare(snap);
+    }
+    function drawCompare(snap) {
+      const ids = [...compared].filter(id => snap.index.has(id));
+      if (ids.length !== 2) { compareOut.textContent = copy("Select two cards to compare.", "Zwei Karten zum Vergleich wählen."); return; }
+      const c = compare(snap, ids[0], ids[1]);
+      compareOut.textContent = c.delta === null
+        ? copy(`${c.a.name} vs ${c.b.name}: unknown, no forced superiority.`, `${c.a.name} vs ${c.b.name}: unbekannt, keine erzwungene Überlegenheit.`)
+        : copy(`${c.a.name} vs ${c.b.name}: delta ${c.delta}, verdict ${c.verdict} (noise gate ${NOISE_GATE}).`,
+               `${c.a.name} vs ${c.b.name}: Differenz ${c.delta}, Urteil ${c.verdict} (Rauschgate ${NOISE_GATE}).`);
     }
     let loadTicket = 0;
     async function load() {
@@ -209,10 +237,15 @@ const StudioRatingImport = (() => {
         if (ticket !== loadTicket) return;
         store.importSnapshot(manifestText, new TextDecoder('utf-8', {fatal: true}).decode(payloadBuffer), digest);
         draw();
-      } catch (e) { status.textContent = copy(`Import rejected (${e.message}); previous snapshot kept.`,
+      } catch (e) { if (ticket !== loadTicket) return; status.textContent = copy(`Import rejected (${e.message}); previous snapshot kept.`,
         `Import abgelehnt (${e.message}); bisheriger Stand bleibt.`); }
     }
-    manifestField.onchange = load; payloadField.onchange = load; search.oninput = draw;
+    manifestField.onchange = load; payloadField.onchange = load;
+    const redraw = () => { page = 0; draw(); };
+    search.oninput = redraw; role.oninput = redraw;
+    statusFilter.onchange = redraw; bandFilter.onchange = redraw;
+    prev.onclick = () => { page -= 1; draw(); };
+    next.onclick = () => { page += 1; draw(); };
     const panel = h("section", {class: "rating-import"},
       h("h3", {}, copy("Model judgments (local import)", "Modellurteile (lokaler Import)")),
       h("p", {class: "note"}, copy(
@@ -221,7 +254,10 @@ const StudioRatingImport = (() => {
       h("label", {}, copy("Manifest JSON", "Manifest-JSON"), manifestField),
       h("label", {}, copy("Payload JSONL", "Payload-JSONL"), payloadField),
       h("label", {}, copy("Search name or Oracle ID", "Name oder Oracle-ID suchen"), search),
-      summary, status, list);
+      h("label", {}, copy("Role", "Rolle"), role),
+      h("label", {}, copy("Status", "Status"), statusFilter),
+      h("label", {}, copy("Band", "Band"), bandFilter),
+      summary, status, prev, next, compareOut, list);
     return {panel, store, draw};
   }
   return {SCHEMA, BANDS, NOISE_GATE, bandFor, round5, parseManifest, parseSnapshot,

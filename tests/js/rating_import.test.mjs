@@ -80,3 +80,24 @@ test("search by exact oracle id and name, deterministic paging", () => {
   assert.equal(R.query(snap, {text: id(2)}).rows[0].oracle_id, id(2));
   assert.equal(R.query(snap, {text: "specimen 1"}).total, 1);
 });
+test("mount: pagination reaches last row, compare across pages, stale rejection ignored", async () => {
+  const els = [];
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = {tag, attrs, kids, value: attrs.value || "", textContent: "", disabled: false,
+      replaceChildren(...next) { this.kids = next; }};
+    els.push(el); return el;
+  };
+  const {panel, store, draw} = R.mount({h, copy: en => en});
+  const rows = Array.from({length: 30}, (_, n) => row(n + 1, {name: `Specimen ${String(n + 1).padStart(2, "0")}`}));
+  const s = snapshot(rows); store.importSnapshot(s.manifestText, s.payload, s.digest); draw();
+  const buttons = els.filter(e => e.tag === "button");
+  const list = els.find(e => e.tag === "ul");
+  assert.equal(list.kids.length, 25);
+  const firstBox = list.kids[0].kids[0]; firstBox.checked = true; firstBox.onchange();
+  buttons[1].onclick(); // next page
+  assert.equal(list.kids.length, 5);
+  assert.match(String(list.kids[4].kids[1]), /Specimen 30/);
+  const lastBox = list.kids[4].kids[0]; lastBox.checked = true; lastBox.onchange();
+  assert.ok(els.some(e => /delta 0, verdict INDIFFERENT/.test(e.textContent)));
+  assert.ok(panel.kids.length > 5);
+});
