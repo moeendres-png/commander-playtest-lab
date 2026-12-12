@@ -1,0 +1,628 @@
+=== VERDOPPL claim
+tam | Bard, King of Dale | H=70
+ O:Reach, vigilance
+If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.
+If one or more tokens would be created under your control, twice that many of those tokens are created instead.
+ T:Verdoppelt zusätzliche Draws und alle Token-Erzeugung. Sechs Mana, aber starker Multiplikator für Walker-Tokens und Draw. | Draw-/Token-Verdopplung | 6 Mana | Token/Draw-Synergie | boardabhängig | verdoppelt Zusatz-Draw
+
+tam | Mondrak, Glory Dominus | H=65
+ O:If one or more tokens would be created under your control, twice that many of those tokens are created instead.
+{1}{W/P}{W/P}, Sacrifice two other artifacts and/or creatures: Put an indestructible counter on Mondrak. ({W/P} can be paid with either {W} or 2 life.)
+ T:Token-Verdopplung auf 4/4, Wert hängt an Token-Produzenten. | Tokens doppelt | 4 WW | Token-Walker profitieren | bedingt | alle eigenen Tokens doppelt
+
+tam | Exalted Sunborn | H=55
+ O:Flying, lifelink
+If one or more tokens would be created under your control, twice that many of those tokens are created instead.
+Warp {1}{W} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)
+ T:Token-Verdopplung auf fliegendem Lifelink-Körper, per Warp früh nutzbar. Ohne Token-Quellen nur ein teurer Körper. | Token doppelt | 5 bzw. Warp 2 | wenig Tokens im Plan | quellenabhängig | Tokens verdoppelt
+
+tam | Groundchuck & Dirtbag | H=60
+ O:Trample
+Whenever you tap a land for mana, add {G}.
+ T:8/8 Trample und jedes Land gibt zusätzliches Grün. Sechs Mana GG kommen spät. | Mana-Verdopplung grün, 8/8 | 6 Mana GG | Mana für Aktivierung | eigenständig groß | Zusätzliches {G} je Land.
+
+tam | Mirari's Wake | H=70
+ O:Creatures you control get +1/+1.
+Whenever you tap a land for mana, add one mana of any type that land produced.
+ T:Verdoppelt Land-Mana in gleicher Farbe und pumpt Kreaturen. | Mana-Verdopplung | 5 Mana | WUBRG leichter | allein stark | zusätzliches Mana
+
+tam | Anointed Procession | H=65
+ O:If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.
+ T:Verdoppelt Token; Wert hängt von Token-Walkern ab. | Token-Verdopplung | 4 Mana | Walker-Token verdoppeln | tokenabhängig | Token verdoppeln
+
+tam | Adrix and Nev, Twincasters | H=60
+ O:Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
+If one or more tokens would be created under your control, twice that many of those tokens are created instead.
+ T:Verdoppelt alle eigenen Tokens, Ward schützt den Körper. | Token-Verdopplung | 4 Mana | Walker-Tokens zählen | braucht Token-Quellen | Tokens verdoppelt
+
+tam | Kaya, Geist Hunter | H=65
+ O:+1: Creatures you control gain deathtouch until end of turn. Put a +1/+1 counter on up to one target creature token you control.
+−2: Until end of turn, if one or more tokens would be created under your control, twice that many of those tokens are created instead.
+−6: Exile all cards from all graveyards, then create a 1/1 white Spirit creature token with flying for each card exi
+ T:Günstiger Walker mit Token-Verdopplung und Spirit-Ultimate. | solide Modi | 3 Mana, Rabatt auf 2 | eigener Walker-Typ, Proliferate-Ziel | tokenabhängig | Minus-Fähigkeit verdoppelt Token-Erzeugung für einen Zug.
+
+tam | Elspeth, Storm Slayer | H=80
+ O:If one or more tokens would be created under your control, twice that many of those tokens are created instead.
++1: Create a 1/1 white Soldier creature token.
+0: Put a +1/+1 counter on each creature you control. Those creatures gain flying until your next turn.
+−3: Destroy target creature an opponent controls with mana value 3 or greater.
+ T:Token-Verdopplung als Static plus Token, Pump und Removal. | sehr starke Modi | 5 Mana, Rabatt auf 4 | Walker-Typ, Token schützen Walker | eigenständig | Static verdoppelt Token-Erzeugung.
+
+tam | Vorinclex, Voice of Hunger | H=70
+ O:Trample
+Whenever you tap a land for mana, add one mana of any type that land produced.
+Whenever an opponent taps a land for mana, that land doesn't untap during its controller's next untap step.
+ T:Verdoppelt Land-Mana und bremst Gegner, kostet aber acht. | Mana-Verdopplung | 8 Mana | Ramp für Walker/WUBRG | stark, teuer | zusätzliches Mana pro Land
+
+tam | Innkeeper's Talent | H=75
+ O:(Gain the next level as a sorcery to add its ability.)
+At the beginning of combat on your turn, put a +1/+1 counter on target creature you control.
+{G}: Level 2
+Permanents you control with counters on them have ward {1}.
+{3}{G}: Level 3
+If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or pla
+ T:Level 3 verdoppelt alle Counter, inklusive Loyalty und Proliferate. | Counter-Verdopplung | 2 plus Levelkosten | Loyalty verdoppeln | counterstark | doppelte Counter jeder Art
+
+chulane | Unnatural Growth | H=60
+ O:At the beginning of each combat, double the power and toughness of each creature you control until end of turn.
+ T:Fünf Mana mit Vierfach-Grün verdoppeln in jedem Kampf Stärke und Widerstandskraft aller eigenen Kreaturen. | Team-Verdopplung je Kampf | Fünf Mana, Vierfach-Grün | Finisher für Kreaturenboard | Board nötig | Verdoppelt Stärke und Widerstandskraft eigener Kreaturen.
+
+chulane | Bard, King of Dale | H=75
+ O:Reach, vigilance
+If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.
+If one or more tokens would be created under your control, twice that many of those tokens are created instead.
+ T:Sechs Mana 3/5 verdoppeln Draws außer erstem und Token. Verdoppelt Chulane-Draws, teures Ziel. | Draw-/Token-Verdoppler | 6 Mana 3/5 | Chulane-Draw doppelt | stark ohne Commander | Extra-Draws verdoppelt
+
+chulane | Vnwxt, Verbose Host | H=65
+ O:Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)
+You have no maximum hand size.
+Max speed — If you would draw a card, draw two cards instead.
+ T:Zwei Mana 0/4, kein Handlimit, bei Max Speed Draw-Verdoppler. Speed-Aufbau braucht Gegner-Lebensverlust. | Draw-Verdoppler Max Speed | 2 Mana 0/4 | Chulane-Draw doppelt | speedabhängig | Max Speed verdoppelt Draw
+
+chulane | Beacon of Immortality | H=40
+ O:Double target player's life total. Shuffle Beacon of Immortality into its owner's library.
+ T:Sechs Mana verdoppeln ein Lebenstotal und mischen sich zurück. Viel Leben, aber kein Board oder Kartenvorteil. | Lebensverdopplung. | Sechs Mana sind teuer. | Kein Hebel. | Leben wirkt allein, entscheidet selten. | Leben verdoppeln.
+
+chulane | Vorel of the Hull Clade | H=55
+ O:{G}{U}, {T}: Double the number of each kind of counter on target artifact, creature, or land.
+ T:Verdoppelt alle Counter einer Art auf Artefakt/Kreatur/Land. Stark mit Counter-Board, sonst 1/4. | Counter-Verdopplung. | Drei Mana plus Aktivierung. | Kreaturencast triggert Chulane. | Ohne Counter fast leer. | Counter verdoppeln.
+
+chulane | Delney, Streetwise Lookout | H=70
+ O:Creatures you control with power 2 or less can't be blocked by creatures with power 3 or greater.
+If a triggered ability of a creature you control with power 2 or less triggers, that ability triggers an additional time.
+ T:Verdoppelt Trigger von Kreaturen mit Power 2 oder weniger, einschließlich Chulanes Cast-Trigger, und gibt Evasion gegen große Blocker. Starker Engine-Hebel. | Trigger-Verdopplung klein | 3 Mana 2/2 | Verdoppelt Chulane-Trigger | Kleine Kreaturen nötig | Trigger löst zusätzlich aus.
+
+chulane | God-Eternal Rhonas | H=60
+ O:Deathtouch
+When God-Eternal Rhonas enters, double the power of each other creature you control until end of turn. Those creatures gain vigilance until end of turn.
+When God-Eternal Rhonas dies or is put into exile from the battlefield, you may put it into its owner's library third from the top.
+ T:ETB verdoppelt Power des Teams mit Vigilance und Körper kehrt in Bibliothek zurück. Braucht Board und Angriff. | Team-Power-Verdopplung | 5 Mana 5/5 | Cast plus breites Board | Board/Angriff nötig | Power des Teams verdoppelt.
+
+chulane | Ferrafor, Young Yew | H=50
+ O:When Ferrafor enters, create a number of 1/1 green Saproling creature tokens equal to the number of counters among creatures target player controls.
+{T}: Double the number of each kind of counter on target creature.
+ T:Sieben Mana 4/7, Tokens nach Markenzahl und Marken verdoppeln. Potenziell gross, aber teuer und boardabhängig. | Tokens/Marken-Verdopplung. | Sieben Mana teuer. | Kreatur, Marken-Board hilft. | Ohne Marken schwach. | Marken einer Kreatur verdoppeln.
+
+chulane | Beast Whisperer | H=80
+ O:Whenever you cast a creature spell, draw a card.
+ T:Vier Mana 2/3, zieht bei jedem Kreaturenspruch. Direkte Verdopplung des Chulane-Kartenflusses. | Ziehen pro Kreaturenspruch. | Vier Mana, Doppelgrün. | Jeder Kreaturenspruch zieht extra. | Auch allein Engine. | Kreaturenspruch zieht Karte.
+
+chulane | Electrostatic Pummeler | H=50
+ O:When this creature enters, you get {E}{E}{E} (three energy counters).
+Pay {E}{E}{E}: This creature gets +X/+X until end of turn, where X is its power.
+ T:Drei Mana 1/1, ETB Energie, Energie verdoppelt Power als Pump. Kleiner, bedingter Threat. | Energie-Pump, Power-Verdopplung. | Drei Mana fair. | Kreatur löst Chulane aus. | Ohne Energie 1/1. | Pump gleich eigene Power.
+
+chulane | Exalted Sunborn | H=65
+ O:Flying, lifelink
+If one or more tokens would be created under your control, twice that many of those tokens are created instead.
+Warp {1}{W} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)
+ T:Token-Verdoppler auf 4/5 Flieger mit Lifelink, per Warp für zwei Mana kurz anspielbar. Stark mit jeder Token-Quelle. | Token-Verdopplung plus Körper | 5 oder Warp 2 | Creature-Cast-Trigger | allein solide Drohung | Token werden verdoppelt.
+
+chulane | Doubling Cube | H=50
+ O:{3}, {T}: Double the amount of each type of unspent mana you have.
+ T:Verdoppelt ungenutztes Mana für drei Mana Aktivierung. Nur mit bereits großem Mana-Pool stark. | Mana-Verdopplung | 2 plus Aktivierung 3 | große Casts finanzieren | braucht Mana-Pool | Verdoppelt Mana-Pool.
+
+chulane | Teferi's Ageless Insight | H=70
+ O:If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.
+ T:Jede zusätzliche gezogene Karte wird verdoppelt. Mit Chulane-Triggern eine Draw-Engine, vier Mana ohne Körper. | Draw-Verdopplung | 4 Mana | verstärkt Chulane-Draw | braucht Draw-Quellen | Zusatz-Draw wird verdoppelt.
+
+chulane | Vorinclex, Monstrous Raider | H=65
+ O:Trample, haste
+If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead.
+If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.
+ T:6/6 Trample-Haste, verdoppelt eigene Marken und halbiert gegnerische. Starke Drohung auch ohne Marken-Plan. | Marken-Verdopplung plus Drohung | 6 Mana | Creature-Cast-Trigger | allein stark | Eigene Marken verdoppelt.
+
+chulane | Tekuthal, Inquiry Dominus | H=50
+ O:Flying
+If you would proliferate, proliferate twice instead.
+{1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on Tekuthal. ({U/P} can be paid with either {U} or 2 life.)
+ T:Proliferate wird verdoppelt, Indestructible-Marke gegen drei entfernte Marken. Ohne Marken-Plan nur 3/5 Flieger. | Proliferate-Verdopplung | 4 Mana | Creature-Cast-Trigger | markenabhängig | Proliferate doppelt.
+
+chulane | Extraplanar Lens | H=50
+ O:Imprint — When this artifact enters, you may exile target land you control.
+Whenever a land with the same name as the exiled card is tapped for mana, its controller adds one mana of any type that land produced.
+ T:Exilt ein eigenes Land, Länder gleichen Namens geben ein Extra-Mana. Mit Basis-Ländern stark, Gegner profitieren von gleichen Namen mit. | Mana-Verdoppler | 3 plus Land | neutral | gleiche Länder nötig | Extra-Mana gleichen Namens
+
+chulane | Doubling Chant | H=55
+ O:For each creature you control, you may search your library for a creature card with the same name as that creature. Put those cards onto the battlefield, then shuffle.
+ T:Sechs Mana sucht gleiche Kreaturennamen zu eigenem Board. Im Singleton-Commander fast immer leer, außer Token-Namen zählen nicht als Karten. | Board-Verdopplung theoretisch | 6 Mana Sorcery | Kein Cast der Gefundenen | Singleton macht es leer | Sucht gleichen Namen
+
+chulane | Zendikar Resurgent | H=80
+ O:Whenever you tap a land for mana, add one mana of any type that land produced. (The types of mana are white, blue, black, red, green, and colorless.)
+Whenever you cast a creature spell, draw a card.
+ T:Verdoppelt Land-Mana und zieht bei Kreaturenzaubern. Teuer, aber spielprägend. | Mana-Verdopplung plus Draw | 7 Mana | Ramp und Kreaturen-Draw | sehr stark | Draw bei Kreaturenzauber
+
+chulane | Bristly Bill, Spine Sower | H=75
+ O:Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature.
+{3}{G}{G}: Double the number of +1/+1 counters on each creature you control.
+ T:Landfall-Counter auf Zielkreatur plus Team-Counter-Verdopplung. | Landfall-Counter | 2 Mana | Landfall-Kern | Doubler teuer | Counter bei Landfall
+
+chulane | Keeper of Progenitus | H=60
+ O:Whenever a player taps a Mountain, Forest, or Plains for mana, that player adds one mana of any type that land produced.
+ T:Verdoppelt Mana aus Mountains, Forests und Plains für jeden Spieler. In 7er-Runden hilft das den Gegnern insgesamt mehr. | Mana-Verdopplung | 4 Mana | Forest/Plains-Fit | symmetrisch | symmetrisches Zusatzmana
+
+chulane | Erdwal Illuminator | H=45
+ O:Flying
+Whenever you investigate for the first time each turn, investigate an additional time.
+ T:Verdoppelt das erste Investigate je Zug als 1/3-Flieger für 2 Mana. Wert hängt vollständig an unbekannter Clue-Dichte. | Investigate-Verdopplung | 2 Mana | neutral | clueabhängig | zusätzliches Investigate
+
+chulane | Heartbeat of Spring | H=65
+ O:Whenever a player taps a land for mana, that player adds one mana of any type that land produced.
+ T:Verdoppelt Land-Mana für alle Spieler. Eigener Vorteil durch mehr Länder/Karten, aber Gegner profitieren sofort mit. | Mana-Verdoppler | 3 Mana | Land-Plan | symmetrisch | symmetrisch
+
+chulane | Dictate of Karametra | H=65
+ O:Flash
+Whenever a player taps a land for mana, that player adds one mana of any type that land produced.
+ T:Flash-Mana-Verdoppler für alle Spieler. Timing hilft, Gegner profitieren danach. | Flash-Doubler | 5 Mana | Land-Plan | symmetrisch | symmetrisch, Flash
+
+chulane | Scythecat Cub | H=75
+ O:Trample
+Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature you control. If this is the second time this ability has resolved this turn, double the number of +1/+1 counters on that creature instead.
+ T:Landfall legt Marken, zweites Land verdoppelt sie; ideal für Ramp und Extra-Landdrops. | Landfall-Marken/Verdopplung | 2 Mana 2/2 Trample | direkter Landfall-Plan | auch mit normalen Ländern | Landfall legt +1/+1-Marke.
+
+chulane | Anointed Procession | H=60
+ O:If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.
+ T:Verdoppelt alle eigenen Token; stark nur mit genug Token-Erzeugern im Deck. | Token-Verdopplung | 4 Mana Verzauberung | Token aus Landfall etc. | ohne Token leer | Token-Verdopplung.
+
+chulane | Nylea's Colossus | H=45
+ O:Constellation — Whenever this creature or another enchantment you control enters, double target creature's power and toughness until end of turn.
+ T:6/6, die bei Enchantments Power/Toughness verdoppelt. Sieben Mana und wenig Enchantments. | Pump-Engine | 7 Mana | wenig Enchantments | teuer | Verdopplung bei Constellation
+
+chulane | Gandalf the White | H=60
+ O:Flash
+You may cast legendary spells and artifact spells as though they had flash.
+If a legendary permanent or an artifact entering or leaving the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+ T:Fünf Mana 4/5 Flash, legendäre und Artefakt-Sprüche mit Flash, doppelte Trigger durch legendäre/Artefakt-Eintritte. Dichte entscheidet. | Flash plus Trigger-Verdopplung | 5 Mana | legendäre Kreaturen | dichteabhängig | Zusätzlicher Trigger
+
+chulane | Hydra's Growth | H=45
+ O:Enchant creature
+When this Aura enters, put a +1/+1 counter on enchanted creature.
+At the beginning of your upkeep, double the number of +1/+1 counters on enchanted creature.
+ T:Aura verdoppelt +1/+1-Marken der verzauberten Kreatur jede Runde. Braucht Ueberleben und Marken, Aura-Risiko inklusive. | Marken-Verdopplung | 3 Mana Aura | kein spezieller Bezug | fragiler Boden | Verdoppelt Marken
+
+chulane | The Millennium Calendar | H=50
+ O:Whenever you untap one or more permanents during your untap step, put that many time counters on The Millennium Calendar.
+{2}, {T}: Double the number of time counters on The Millennium Calendar.
+When there are 1,000 or more time counters on The Millennium Calendar, sacrifice it and each opponent loses 1,000 life.
+ T:Ein Mana, Zeitmarken beim Enttappen, Verdopplung fuer 2, Sieg bei 1000 Marken. Sehr langsamer Alternativsieg, viele Permanents beschleunigen. | 1000-Marken-Sieg | 1 plus Verdopplung 2 | viele Permanents enttappen | langsamer Boden | Gegner verlieren 1000 Leben bei 1000 Marken
+
+chulane | Mirror Room // Fractured Realm | H=70
+ O:When you unlock this door, create a token that's a copy of target creature you control, except it's a Reflection in addition to its other creature types.
+(You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.) 
+ If a triggered ability of a permanent you control triggers, that ability triggers an ad
+ T:Drei Mana kopieren eine eigene Kreatur, später Trigger-Verdopplung für sieben. Verdoppelt auch Chulanes Cast-Trigger. | Kreaturen-Kopie, Trigger-Double | drei plus sieben Unlock | verdoppelt Chulane-Trigger | allein Kopie brauchbar | Kreaturen-Kopie, Trigger-Double
+
+chulane | Epic Fight | H=40
+ O:Choose one or both —
+• Double target creature's power and toughness until end of turn.
+• Target creature you control fights target creature an opponent controls.
+ T:Fight plus Verdopplung für 3 Hexerei ist situativ und braucht eigenen Body. | interaction | {2}{G} | Fit: 0 | ohne Chulane s. Grund | Fight-Modus
+
+chulane | Doctor Strange, Surgeon | H=45
+ O:Lifelink
+If you would gain life, you gain twice that much life instead.
+At the beginning of each combat, if you have at least 10 life more than your starting life total, creatures you control get +2/+2 and gain vigilance until end of turn.
+ T:Lifegain-Verdopplung ohne Lifegain-Plan, Anthem erst bei plus 10 Leben. | other | {4}{W} | Fit: 0 | ohne Chulane s. Grund | Lifegain verdoppelt
+
+chulane | Loading Zone | H=50
+ O:If one or more counters would be put on a creature, Spacecraft, or Planet you control, twice that many of each of those kinds of counters are put on it instead.
+Warp {G} (You may cast this card from your hand for its warp cost. Exile this enchantment at the beginning of the next end step, then you may cast it from exile on a later turn.)
+ T:Counter-Verdopplung ohne viele Counter-Quellen, Warp senkt Einstieg. | other | {3}{G} | Fit: 0 | ohne Chulane s. Grund | Counter verdoppelt
+
+chulane | Branching Evolution | H=60
+ O:If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead.
+ T:Verdoppelt +1/+1-Counter auf eigenen Kreaturen. Stark mit Counter-Quellen, allein kein Effekt. | Counter-Verdopplung | {2}{G} fair | verstärkt Kreaturenplan | quellenabhängig | Doppelt so viele Counter.
+
+chulane | Moogles' Valor | H=60
+ O:For each creature you control, create a 1/2 white Moogle creature token with lifelink. Then creatures you control gain indestructible until end of turn.
+ T:Token je eigener Kreatur plus Team-Unzerstörbarkeit. Board-Verdopplung und Wipe-Schutz für fünf Mana. | Token plus Team-Schutz | {3}{W}{W} teuer | Kreaturenboard-Fit | boardabhängig | Moogle je Kreatur erzeugen.
+
+chulane | Kinnan, Bonder Prodigy | H=90
+ O:Whenever you tap a nonland permanent for mana, add one mana of any type that permanent produced.
+{5}{G}{U}: Look at the top five cards of your library. You may put a non-Human creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.
+ T:Nichtland-Manaquellen geben ein Mana extra, Aktivierung legt Nicht-Mensch aus Top fünf ins Spiel. Ramp und Advantage in einer billigen Kreatur. | Mana-Verdopplung plus Cheat | zwei Mana | finanziert Creature-Casts | auch ohne Chulane stark | Extra-Mana je Nichtland-Quelle
+
+chulane | Renewed Solidarity | H=40
+ O:As this enchantment enters, choose a creature type.
+Creatures you control of the chosen type get +1/+0.
+At the beginning of your end step, for each token you control of the chosen type that entered this turn, create a token that's a copy of it.
+ T:Verdoppelt nur Tokens eines Typs, die diesen Zug kamen; ohne Token-Plan schwach. | Token-Verdopplung plus +1/+0 für einen Typ. | Drei Mana ohne Sofortwert. | Kein Landfall-/Cast-Hebel, Tokens sind kein Kernplan. | Braucht passende Tokens im selben Zug. | Erzeugt Kopien neuer Tokens des Typs.
+
+chulane | Innkeeper's Talent | H=60
+ O:(Gain the next level as a sorcery to add its ability.)
+At the beginning of combat on your turn, put a +1/+1 counter on target creature you control.
+{G}: Level 2
+Permanents you control with counters on them have ward {1}.
+{3}{G}: Level 3
+If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or pla
+ T:Class legt Counter, gibt Ward für Counter-Permanents und verdoppelt später Counter. | Counter-Wachstum, Ward, Verdopplung. | Gesamt teuer bis Level 3. | Counter auf Kreaturen und Schutz für Chulane-Board. | Braucht Counter-Ziele und Zeit. | Verdoppelt Counter.
+
+chulane | The Unbeatable Squirrel Girl | H=60
+ O:Do You Like Squirrels? — Whenever The Unbeatable Squirrel Girl enters or attacks, create a 1/1 green Squirrel creature token.
+I LOVE Squirrels! — {1}{G}{G}{G}: Create X 1/1 green Squirrel creature tokens, where X is the number of Squirrels you control.
+ T:Token bei Eintritt/Angriff und teure Verdopplung der Eichhörnchen; Triple-Grün und Boardabhängigkeit. | Token und Verdopplung | 4 Mana GGG | Token kein Cast | 4/4 Körper | Erzeugt Eichhörnchen-Token.
+
+chulane | Fractal Harness | H=50
+ O:When this Equipment enters, create a 0/0 green and blue Fractal creature token. Put X +1/+1 counters on it and attach this Equipment to it.
+Whenever equipped creature attacks, double the number of +1/+1 counters on it.
+Equip {2}
+ T:X-Mana-Fractal, dessen Marken sich bei jedem Angriff verdoppeln. Braucht grosses X und Angriffskontakt, sonst kleiner Token. | Markenverdopplung bei Angriff | X plus Equip-Kosten | kein Kreatur-Cast | Token bleibt | Angriff verdoppelt Marken.
+
+chulane | Panoptic Projektor | H=35
+ O:{T}: The next face-down creature spell you cast this turn costs {3} less to cast.
+If turning a face-down permanent face up causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+ T:Rabatt und Trigger-Verdopplung nur fuer verdeckte Kreaturen, die im Deck kaum vorkommen. Vier Mana fast ohne Effekt. | Face-down-Synergie eng | 4 Mana | kein Planbezug | ohne Morphs leer | Rabatt nur verdeckte Kreaturen.
+
+chulane | Regal Behemoth | H=70
+ O:Trample
+When this creature enters, you become the monarch.
+Whenever you tap a land for mana while you're the monarch, add an additional one mana of any color.
+ T:Monarch plus Zusatzmana beim Land-Tappen verdoppelt Land-Mana, solange Monarch gehalten wird. | Mana-Verdopplung | 6 Mana, 5/5 Trample | viele Länder belohnt | eigenständig stark | Zusatzmana beim Land-Tap
+
+chulane | Mana Reflection | H=70
+ O:If you tap a permanent for mana, it produces twice as much of that mana instead.
+ T:Sechs Mana verdoppeln Mana aus jedem Permanent-Tap. Explosives Ramp für große Züge. | Doppeltes Mana aus Taps. | Sechs Mana, Effekt danach stark. | Land-/Mana-Plan profitiert direkt. | Verdopplung bleibt. | Getapptes Permanent produziert doppelt.
+
+chulane | Parallel Evolution | H=55
+ O:For each creature token on the battlefield, its controller creates a token that's a copy of that creature.
+Flashback {4}{G}{G}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+ T:Verdoppelt alle Kreaturen-Token aller Spieler, Flashback für sieben. Symmetrisch, eigene Token-Armee profitiert am meisten bei Führung. | Token-Verdopplung symmetrisch | 5 Mana, Flashback 7 | Token-Armee | generisch gut | kopiert alle Kreaturen-Token
+
+chulane | Zopandrel, Hunger Dominus | H=70
+ O:Reach
+At the beginning of each combat, double the power and toughness of each creature you control until end of turn.
+{G/P}{G/P}, Sacrifice two other creatures: Put an indestructible counter on Zopandrel. ({G/P} can be paid with either {G} or 2 life.)
+ T:Sieben Mana verdoppelt Power/Toughness aller eigenen Kreaturen je Combat. Finisher mit Board, teuer. | Team-Verdopplung | 7 Mana GG | Cast-Trigger, Board-Payoff | boardabhängig | Team verdoppelt je Combat
+
+chulane | Ornery Tumblewagg | H=55
+ O:At the beginning of combat on your turn, put a +1/+1 counter on target creature.
+Whenever this creature attacks while saddled, double the number of +1/+1 counters on target creature.
+Saddle 2 (Tap any number of other creatures you control with total power 2 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+ T:Legt jede Combat-Phase einen Counter und verdoppelt Counter bei gesatteltem Angriff. Braucht Saddle-Kreaturen und ein Counter-Ziel. | Counter, Verdopplung gesattelt | 3 Mana | Kreatur-Cast | saddleabhängig | Verdoppelt Counter bei Saddle-Angriff
+
+chulane | Boon Reflection | H=35
+ O:If you would gain life, you gain twice that much life instead.
+ T:Fünf Mana verdoppeln nur Lebensgewinn, ohne eigene Lebensquelle. Ohne Lifelink-Board fast wirkungslos. | Nur Lebensverdopplung. | 5 Mana ohne Sofortwirkung. | Kein Planhebel. | Quellenabhängig. | Verdoppelt eigenen Lebensgewinn.
+
+chulane | Cloud, Midgar Mercenary | H=55
+ O:When Cloud enters, search your library for an Equipment card, reveal it, put it into your hand, then shuffle.
+As long as Cloud is equipped, if a triggered ability of Cloud or an Equipment attached to it triggers, that ability triggers an additional time.
+ T:Zwei Weiß 2/1, die ein Equipment tutort und ausgerüstet Trigger verdoppelt. Wert hängt stark von Equipment-Dichte und -Qualität ab. | Equipment-Tutor plus Trigger-Verdopplung. | {W}{W} für 2/1. | Kreaturen-Cast, Equipment planfern. | Ohne gute Equipment eng. | Tutort ein Equipment. | Ausgerüstet Trigger doppelt.
+
+chulane | Traveling Chocobo | H=85
+ O:You may look at the top card of your library any time.
+You may play lands and cast Bird spells from the top of your library.
+If a land or Bird you control entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+ T:Drei Mana 3/2: Länder und Vögel von oben spielen, Land-/Vogel-ETB-Trigger verdoppeln sich. Landfall-Verdopplung plus Kartenfluss. | Top-Deck-Spiel plus Trigger-Verdopplung. | 3 Mana für 3/2. | Landfall-Trigger doppelt, Länder von oben. | Auch allein Kartenfluss. | Länder/Vögel von oben spielen. | Land-/Vogel-Trigger doppelt.
+
+=== ZUSATZKOSTEN explicit 59: text mentions cost element?
+tam | Crop Rotation | H=70
+ O:As an additional cost to cast this spell, sacrifice a land.
+Search your library for a land card, put that card onto the battlefield, then shuffle.
+ T:Für ein Grün und ein geopfertes Land instant ein beliebiges Land suchen. Fixing und Utility-Land-Zugriff ohne Landverlust. | Any-Land-Tutor | 1 Mana | findet Utility-Länder | solide | sucht beliebiges Land
+
+tam | Redirect Lightning | H=60
+ O:As an additional cost to cast this spell, pay 5 life or pay {2}.
+Change the target of target spell or ability with a single target.
+ T:Lenkt einen Einzelziel-Spruch oder eine Fähigkeit um, für ein Rot plus fünf Leben oder zwei Mana. Situativ, aber rettet Walker. | Ziel umlenken | 1 plus Zusatzkosten | schützt Walker | situativ | Ziel geändert
+
+tam | Harrow | H=70
+ O:As an additional cost to cast this spell, sacrifice a land.
+Search your library for up to two basic land cards, put them onto the battlefield, then shuffle.
+ T:Opfert Land für zwei ungetappte Basics als Instant. | starkes Ramp | 3 Mana plus Land | Fixing | landabhängig | Landopfer ist Zusatzkosten.
+
+tam | Toxic Deluge | H=85
+ O:As an additional cost to cast this spell, pay X life.
+All creatures get -X/-X until end of turn.
+ T:Skalierbarer Boardwipe für 3 Mana, der Walker verschont. | flexibler Wipe | 3 Mana plus Leben | Walker bleiben | stark ohne Tam | alle Kreaturen erhalten -X/-X
+
+tam | Deadly Dispute | H=70
+ O:As an additional cost to cast this spell, sacrifice an artifact or creature.
+Draw two cards and create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+ T:Opfer wird zu zwei Karten und einem Treasure. | Draw plus Treasure | 2 Mana plus Opfer | neutral | starker Wert | zwei Karten und Treasure
+
+tam | Bitter Triumph | H=70
+ O:As an additional cost to cast this spell, discard a card or pay 3 life.
+Destroy target creature or planeswalker.
+ T:Zwei Mana zerstören Kreatur oder Walker, Zusatzkosten Abwurf oder 3 Leben. | gezielt zerstören | Zusatzkosten | generisch | bleibt stark | trifft Walker
+
+tam | Behind the Mask | H=45
+ O:As an additional cost to cast this spell, you may collect evidence 6. (Exile cards with total mana value 6 or greater from your graveyard.)
+Until end of turn, target artifact or creature becomes an artifact creature with base power and toughness 4/3. If evidence was collected, it has base power and toughness 1/1 until end of turn instead.
+ T:Macht ein Artefakt/eine Kreatur kurz 4/3 oder mit Evidence 1/1. Schmaler, temporärer Trick. | temporärer Stat-Trick | 1 Mana Instant | Walker kaum betroffen | Evidence-Bedingung für Shrink | Ziel wird 4/3 Artefaktkreatur
+
+tam | Countersculpt | H=70
+ O:As an additional cost to cast this spell, behold a Jace or pay {1}. (To behold a Jace, choose a Jace you control or reveal a Jace card from your hand.)
+Counter target spell. Empower Jace 1. (Put a loyalty counter on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
+ T:Countert einen Spruch und erzeugt/verstärkt einen Jace-Walker-Token. Real oft drei Mana mit Doppel-Blau. | Counter plus Walker-Token | Doppel-Blau plus ggf. 1 | Jace-Typ für Tam | Token gibt Wert | countert Zielspruch
+
+chulane | Ultramarines Honour Guard | H=50
+ O:Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times. When this creature enters, create that many tokens that are copies of it.)
+Other creatures you control get +1/+1.
+ T:Anthem auf kleinem Körper; Squad-Tokens lösen keinen Cast-Trigger aus. | Anthem | 4 Mana, Squad extra | breites Board | 2/2 für 4 schwach | Anthem für andere Kreaturen
+
+chulane | Crop Rotation | H=80
+ O:As an additional cost to cast this spell, sacrifice a land.
+Search your library for a land card, put that card onto the battlefield, then shuffle.
+ T:Ein Mana tauscht ein Land gegen beliebiges Land mit Landfall-Trigger. | Land-Tutor Instant | 1 Mana plus Landopfer | Landfall plus Fixing/Utility | allein stark | sucht beliebiges Land ins Spiel
+
+chulane | Silvergill Mentor | H=55
+ O:As an additional cost to cast this spell, behold a Merfolk or pay {2}. (To behold a Merfolk, choose a Merfolk you control or reveal a Merfolk card from your hand.)
+When this creature enters, create a 1/1 white and blue Merfolk creature token.
+ T:Für zwei Mana 2/1 plus 1/1-Token, falls ein Merfolk vorgezeigt werden kann, sonst vier Mana. | Zwei Körper für eine Karte | Behold-Bedingung oder Aufpreis | Billiger Kreaturen-Cast | Ohne Merfolk teuer | Merfolk vorzeigen oder {2} extra zahlen.
+
+chulane | Earth's Mightiest Heroes | H=65
+ O:Teamwork 5 (As an additional cost to cast this spell, you may tap any number of creatures you control with total power 5 or more.)
+Reveal the top eight cards of your library. You may put a creature card from among them onto the battlefield. If this spell was cast using teamwork, put any number of creature cards from among them onto the battlefield instead. Put the rest into you
+ T:Sechs Mana decken acht Karten auf und bringen eine Kreatur ins Spiel, mit Teamwork alle Kreaturen daraus. | Bis zu acht Karten, Kreaturen ins Spiel | Sechs Mana, Teamwork bindet Kreaturen | Kreaturen kommen ohne Cast | Treffer in obersten acht nötig | Mit Teamwork beliebig viele Kreaturen daraus ins Spiel bringen.
+
+chulane | Shared Discovery | H=65
+ O:As an additional cost to cast this spell, tap four untapped creatures you control.
+Draw three cards.
+ T:Ein Mana plus vier Kreaturen tappen ziehen drei Karten. Effizient bei breitem Board, Sorcery-Tempo. | Draw drei für Tap-4 | 1 Mana Sorcery | Boardbreite nutzt | boardabhängig | Vier Kreaturen tappen als Kosten
+
+chulane | Defiler of Vigor | H=70
+ O:Trample
+As an additional cost to cast green permanent spells, you may pay 2 life. Those spells cost {G} less to cast if you paid life this way. This effect reduces only the amount of green mana you pay.
+Whenever you cast a green permanent spell, put a +1/+1 counter on each creature you control.
+ T:Grüne Permanents billiger per Leben und Team-Marken bei jedem Cast. | stark | kostspielig | starker Fit | solide | Grünrabatt und Team-Marken
+
+chulane | Galadhrim Brigade | H=50
+ O:Squad {1}{G} (As an additional cost to cast this spell, you may pay {1}{G} any number of times. When this creature enters, create that many tokens that are copies of it.)
+Other Elves you control get +1/+1.
+ T:Squad-Kopien und Elf-Anthem, ohne Elfen nur mittelmäßiger Körper. | okay | fair-teuer | kleiner Fit | bedingt | Squad-Kopien erzeugen
+
+chulane | Louisoix's Sacrifice | H=65
+ O:As an additional cost to cast this spell, sacrifice a legendary creature or pay {2}.
+Counter target activated ability, triggered ability, or noncreature spell.
+ T:Ein Mana countert Fähigkeit oder Noncreature, Zusatzkosten Opfer legendärer Kreatur oder zwei. Breite Antwort, Kosten beachten. | Rolle interaction. | Sehr günstig. | Generisch, kein Zusatzfit. | Ohne Commander tragfähig. | Ein Mana countert Fähigkeit oder Noncreature, Zusatzkosten Opfer legendärer Kreatur oder zwei.
+
+chulane | Zephyrim | H=60
+ O:Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times. When this creature enters, create that many tokens that are copies of it.)
+Flying, vigilance
+Miracle {1}{W} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)
+ T:3/3 Flying Vigilance mit Squad-Kopien und Miracle-Option. Squad-Token lösen Chulane nicht aus. | Squad plus Miracle | 4 Mana | nur Cast-Trigger | solide | Squad 2
+
+chulane | Secret of Bloodbending | H=55
+ O:As an additional cost to cast this spell, you may waterbend {10}.
+You control target opponent during their next combat phase. If this spell's additional cost was paid, you control that player during their next turn instead. (You see all cards that player could see and make all decisions for them.)
+Exile Secret of Bloodbending.
+ T:Einen Gegner im Kampf oder für einen ganzen Zug zu steuern ist stark, betrifft aber nur einen von fünf bis sieben Gegnern. Vier Blau plus optionales Waterbend {10} ist anspruchsvoll. | Kampf-/Zugkontrolle eines Gegners | UUUU, Zusatzkosten hoch | Kein Kreatur-Cast | Sorcery, ein Zielgegner | Volle Zugkontrolle nur mit Zusatzkosten.
+
+chulane | Abjure | H=55
+ O:As an additional cost to cast this spell, sacrifice a blue permanent.
+Counter target spell.
+ T:Counter für ein Mana, aber ein blaues Permanent muss geopfert werden. Netter Tempo-Trade nur mit entbehrlichem Permanent. | Billiger Hard Counter | {U} plus Opfer | Opfer schadet Board | Entbehrliches Permanent nötig | Blaues Permanent als Zusatzkosten.
+
+chulane | March of Burgeoning Life | H=30
+ O:As an additional cost to cast this spell, you may exile any number of green cards from your hand. This spell costs {2} less to cast for each card exiled this way.
+Choose target creature with mana value less than X. Search your library for a creature card with the same name as that creature, put it onto the battlefield tapped, then shuffle.
+ T:Sucht Kreatur mit gleichem Namen wie Zielkreatur; im Singleton-Commander fast nie ein Treffer. Exil-Rabatt ändert daran wenig. | Same-Name-Tutor | X{G} | Kaum Treffer im Singleton | Fast immer leer | Gleicher Name wird gesucht.
+
+chulane | Familiar's Ruse | H=60
+ O:As an additional cost to cast this spell, return a creature you control to its owner's hand.
+Counter target spell.
+ T:Counter für UU, der eigene Kreatur auf Hand zurückgibt und Replay ermöglicht. Ohne Kreatur nicht castbar. | Counter plus Bounce-Kosten | UU | Replay-Cast triggert Chulane | Eigene Kreatur nötig | Eigene Kreatur als Kosten.
+
+chulane | Wild Unraveling | H=55
+ O:As an additional cost to cast this spell, blight 2 or pay {1}. (To blight 2, put two -1/-1 counters on a creature you control.)
+Counter target spell.
+ T:Counter für UU plus Blight 2 oder ein Mana extra. Blight schwächt eigene Kreatur. | Hard Counter mit Zusatzkosten | UU plus Blight/{1} | Blight schadet Board | Zusatzkosten | Countert einen Spruch.
+
+chulane | Momentous Fall | H=60
+ O:As an additional cost to cast this spell, sacrifice a creature.
+You draw cards equal to the sacrificed creature's power, then you gain life equal to its toughness.
+ T:Vier Mana plus Opfer: Karten gleich Power, Leben gleich Toughness. Stark als Reaktion auf Removal. | Grosses Ziehen plus Leben. | Vier Mana plus Kreatur. | Füllt Hand für nächste Kette. | Braucht grosse Kreatur. | Ziehen gleich Power des Opfers.
+
+chulane | Securitron Squadron | H=55
+ O:Squad {3} (As an additional cost to cast this spell, you may pay {3} any number of times. When this creature enters, create that many tokens that are copies of it.)
+Vigilance
+Whenever a creature token you control enters, put a +1/+1 counter on it.
+ T:Zwei Mana 2/2 Vigilance mit Squad-Kopien, Tokens erhalten Marken. Skalierbares kleines Paket. | Squad-Kopien, Token-Marken. | Zwei Mana plus Squad drei. | Kreatur, Tokens wachsen. | Auch allein 2/2 Vigilance. | Token-ETB gibt Marke.
+
+chulane | Life's Legacy | H=65
+ O:As an additional cost to cast this spell, sacrifice a creature.
+Draw cards equal to the sacrificed creature's power.
+ T:Zwei Mana plus Opfer, Karten gleich Power. Effizientes Ziehen, Sorcery-Speed. | Ziehen gleich Power. | Zwei Mana plus Kreatur. | Füllt Hand für Kette. | Braucht grosse Kreatur. | Ziehen gleich Power des Opfers.
+
+chulane | Silvergill Adept | H=55
+ O:As an additional cost to cast this spell, reveal a Merfolk card from your hand or pay {3}.
+When this creature enters, draw a card.
+ T:Cantrip-Körper für zwei Mana, aber ohne Merfolk auf der Hand kostet er fünf. Mit Chulane zieht der Cast zusätzlich und kann ein Land legen. | Cantrip plus 2/1 | 2 Mana nur mit Merfolk-Reveal | Creature-Cast triggert Chulane | ohne Merfolk teuer | ETB zieht eine Karte.
+
+chulane | Savage Order | H=45
+ O:As an additional cost to cast this spell, sacrifice a creature with power 4 or greater.
+Search your library for a Dinosaur creature card, put it onto the battlefield, then shuffle. It gains indestructible until your next turn.
+ T:Opfere eine Kreatur mit Power 4+, suche einen Dinosaurier aufs Board mit Indestructible bis nächster Runde. Sehr enger Tutor mit Opferkosten. | enger Tutor | 4 plus Opfer | neutral | Dino plus Opfer nötig | Dinosaurier tutoren
+
+chulane | Natural Order | H=75
+ O:As an additional cost to cast this spell, sacrifice a green creature.
+Search your library for a green creature card, put it onto the battlefield, then shuffle.
+ T:Opfert eine grüne Kreatur und legt eine beliebige grüne Kreatur aus der Bibliothek ins Spiel. Sehr stark, aber die Kreatur wird nicht gewirkt, also kein Chulane-Trigger. | Tutor direkt ins Spiel | Vier Mana GG plus Opfer | Holt Landfall-/Ramp-Kreatur, kein Cast | Auch ohne Commander spielentscheidend | Grüne Kreatur direkt ins Spiel.
+
+chulane | Chorus of the Conclave | H=50
+ O:Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
+As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many additional +1/+1 counters on it.
+ T:Acht Mana, dann Extra-Mana in Counter auf Kreaturen-Casts; sehr langsam. | Counter-Senke | 8 Mana | Kreaturen-Casts | spät | Counter gegen Extra-Mana
+
+chulane | Defiler of Faith | H=60
+ O:Vigilance
+As an additional cost to cast white permanent spells, you may pay 2 life. Those spells cost {W} less to cast if you paid life this way. This effect reduces only the amount of white mana you pay.
+Whenever you cast a white permanent spell, create a 1/1 white Soldier creature token.
+ T:5/5 Vigilance, weiße Permanents gegen 2 Leben um {W} günstiger und je Cast ein Soldier-Token. Token lösen Chulane nicht aus. | Rabatt plus Token | 5 Mana | Cast-Rabatt | weißabhängig | Token je weißem Permanent-Cast
+
+chulane | Goldmeadow Stalwart | H=40
+ O:As an additional cost to cast this spell, reveal a Kithkin card from your hand or pay {3}.
+ T:2/2 für {W} nur mit offenem Kithkin, sonst effektiv 4 Mana. Günstiger Trigger ist an eine unbekannte Tribal-Bedingung geknüpft. | 2/2 | bedingt günstig | kein sicherer Fit | kithkinabhängig | Kithkin oder Mehrkosten
+
+chulane | Champions of the Shoal | H=45
+ O:As an additional cost to cast this spell, behold a Merfolk and exile it. (Exile a Merfolk you control or a Merfolk card from your hand.)
+Whenever this creature enters or becomes tapped, tap up to one target creature and put a stun counter on it.
+When this creature leaves the battlefield, return the exiled card to its owner's hand.
+ T:4/6, die beim Eintritt und Tappen eine Kreatur tappt und betäubt. Behold-Kosten exilieren einen Merfolk und machen sie stark bedingt. | Tap plus Stun wiederholbar | 4 Mana plus exilierter Merfolk | nur Creature-Cast-Trigger | ohne Merfolk kaum spielbar | Ein Merfolk muss exiliert werden.
+
+chulane | Celestial Reunion | H=60
+ O:As an additional cost to cast this spell, you may choose a creature type and behold two creatures of that type.
+Search your library for a creature card with mana value X or less, reveal it, put it into your hand, then shuffle. If this spell's additional cost was paid and the revealed card is the chosen type, put that card onto the battlefield instead of putting it into your han
+ T:Sucht Kreatur bis Manawert X, mit Behold direkt ins Spiel; Kosten skalieren. | Kreatur-Tutor X | X+1 Mana Hexerei | Kreatur casten/spielen | Behold-Bedingung | Kreatur-Tutor X.
+
+chulane | Eldritch Evolution | H=70
+ O:As an additional cost to cast this spell, sacrifice a creature.
+Search your library for a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value. Put that card onto the battlefield, then shuffle. Exile Eldritch Evolution.
+ T:Opfert eine Kreatur und legt eine bis zwei Manawerte teurere direkt ins Spiel; starker Tausch. | Opfer-Tutor ins Spiel | 3 Mana plus Opfer | ETB-Kreatur upgraden | braucht Opferkreatur | Opfer-Tutor ins Spiel.
+
+chulane | Gary Clone | H=40
+ O:Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times. When this creature enters, create that many tokens that are copies of it.)
+Whenever this creature attacks, each creature you control named Gary Clone gets +1/+0 until end of turn.
+ T:Squad kopiert ihn als Tokens für je zwei Mana, Angriff pumpt alle Gary Clones. Tokens lösen Chulane nicht aus. | Squad-Kopien, Angriffs-Pump | 2 Mana 1/3, Squad 2 | Tokens ohne Cast-Trigger | Braucht viele Kopien | Kopien sind Tokens.
+
+chulane | Spirit Water Revival | H=65
+ O:As an additional cost to cast this spell, you may waterbend {6}. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+Draw two cards. If this spell's additional cost was paid, instead shuffle your graveyard into your library, draw seven cards, and you have no maximum hand size for the rest of the game.
+Exile Spirit Water Revi
+ T:Drei Mana zieht zwei, mit Waterbend sechs stattdessen Friedhof mischen, sieben ziehen, kein Handlimit. Grosse Version braucht Tappbares. | Draw zwei oder sieben | 3 plus Waterbend 6 | findet Länder/Kreaturen | Draw-Floor | Grosse Version sieben Karten
+
+chulane | Dusk Rose Reliquary | H=55
+ O:As an additional cost to cast this spell, sacrifice an artifact or creature.
+Ward {2}
+When this artifact enters, exile target artifact or creature an opponent controls until this artifact leaves the battlefield.
+ T:Ein Mana plus Opfer von Artefakt/Kreatur exiliert gegnerisches Artefakt oder Kreatur, Ward zwei. Effizient mit Fodder. | Exil-Removal | 1 Mana plus Opfer | generisch | fodderabhängig | Opfer als Zusatzkosten
+
+chulane | Swallow Whole | H=55
+ O:As an additional cost to cast this spell, tap an untapped creature you control.
+Exile target tapped creature. Put a +1/+1 counter on the creature tapped to pay this spell's additional cost.
+ T:Ein Mana Sorcery tappt eigene Kreatur, exiliert getappte Kreatur und gibt Marke. Billig, braucht zwei Bedingungen. | Exil-Removal | 1 Mana Sorcery | Kreaturenboard | bedingungsabhängig | Nur getappte Kreatur
+
+chulane | Analyze the Pollen | H=65
+ O:As an additional cost to cast this spell, you may collect evidence 8. (Exile cards with total mana value 8 or greater from your graveyard.)
+Search your library for a basic land card. If evidence was collected, instead search your library for a creature or land card. Reveal that card, put it into your hand, then shuffle.
+ T:Ein Mana sucht Basic, mit Evidence acht Kreatur oder Land auf die Hand. Evidence frisst Friedhofskarten. | Tutor mit Evidence | 1 Mana Sorcery | Kreatur/Land finden | Evidence-Kosten | Mit Evidence Kreatur/Land-Tutor.
+
+chulane | Pyrrhic Strike | H=60
+ O:As an additional cost to cast this spell, you may blight 2. (You may put two -1/-1 counters on a creature you control.)
+Choose one. If this spell's additional cost was paid, choose both instead.
+• Destroy target artifact or enchantment.
+• Destroy target creature with mana value 3 or greater.
+ T:Zerstört Artefakt/Enchantment oder Kreatur mit Manawert drei plus, mit Blight zwei beides. Blight schwächt eigene Kreatur. | flexibles Removal | 3 Mana Instant | kein Hebel | Blight-Kosten | Zerstört Kreatur ab Manawert drei.
+
+chulane | Harrow | H=75
+ O:As an additional cost to cast this spell, sacrifice a land.
+Search your library for up to two basic land cards, put them onto the battlefield, then shuffle.
+ T:Instant opfert ein Land und holt zwei Basics ungetappt. Netto plus ein Land und zwei Landfall-Trigger. | zwei Basics ungetappt | drei Mana plus Landopfer | Landfall und Ramp für Chulane | auch ohne Commander stark | zwei Basics ungetappt
+
+chulane | Space Marine Devastator | H=65
+ O:Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times. When this creature enters, create that many tokens that are copies of it.)
+Grav-cannon — When this creature enters, destroy up to one target artifact or enchantment.
+ T:ETB zerstört Artefakt oder Verzauberung, Squad kopiert gegen Zusatzmana. | interaction | {3}{W} | Fit: 5 | ohne Chulane s. Grund | ETB-Removal
+
+chulane | Mask of the Mimic | H=20
+ O:As an additional cost to cast this spell, sacrifice a creature.
+Search your library for a card with the same name as target nontoken creature, put that card onto the battlefield, then shuffle.
+ T:Sucht gleichnamige Kreatur in der Bibliothek, im Singleton fast immer leer. | other | {U} | Fit: -5 | ohne Chulane s. Grund | Gleichnamige Karte suchen
+
+chulane | March of Swirling Mist | H=70
+ O:As an additional cost to cast this spell, you may exile any number of blue cards from your hand. This spell costs {2} less to cast for each card exiled this way.
+Up to X target creatures phase out. (While they're phased out, they're treated as though they don't exist. Each one phases in before its controller untaps during their next untap step.)
+ T:Bis X Kreaturen phasen aus, blaue Handkarten senken Kosten. Schützt eigenes Board oder entfernt Angreifer/Blocker temporär. | Massen-Phase-Out | {X}{U} flexibel | schützt Board | breit einsetzbar | Bis X Kreaturen phasen aus.
+
+chulane | Neoform | H=65
+ O:As an additional cost to cast this spell, sacrifice a creature.
+Search your library for a creature card with mana value equal to 1 plus the sacrificed creature's mana value, put that card onto the battlefield with an additional +1/+1 counter on it, then shuffle.
+ T:Opfert Kreatur und tutort Kreatur mit MV+1 direkt ins Spiel plus Counter. Starke Kette, Getutortes ohne Cast-Trigger. | Tutor-Kette ins Spiel | {G}{U} plus Opfer | Value-Kreatur holen | opferabhängig | Kreatur MV+1 tutoren.
+
+chulane | Altar of Bone | H=60
+ O:As an additional cost to cast this spell, sacrifice a creature.
+Search your library for a creature card, reveal it, put it into your hand, then shuffle.
+ T:Opfert Kreatur und tutort beliebige Kreatur auf Hand. Ziel kann danach mit Chulane-Trigger gewirkt werden. | Kreaturen-Tutor | {G}{W} plus Opfer | Ziel danach castbar | opferabhängig | Kreatur auf Hand tutoren.
+
+chulane | March of Otherworldly Light | H=70
+ O:As an additional cost to cast this spell, you may exile any number of white cards from your hand. This spell costs {2} less to cast for each card exiled this way.
+Exile target artifact, creature, or enchantment with mana value X or less.
+ T:Flexibles Exil für Artefakt, Kreatur oder Verzauberung bis Manawert X. Weisse Karten zu exilen kostet echte Karten. | breites Exil | skaliert mit X | generisch | fast immer Ziel | Exiliert drei Permanenttypen
+
+chulane | Abhorrent Oculus | H=70
+ O:As an additional cost to cast this spell, exile six cards from your graveyard.
+Flying
+At the beginning of each opponent's upkeep, manifest dread. (Look at the top two cards of your library. Put one onto the battlefield face down as a 2/2 creature and the other into your graveyard. Turn it face up any time for its mana cost if it's a creature card.)
+ T:5/5 Flying, manifestiert in jedem gegnerischen Upkeep. Zusatzkosten sechs Friedhofskarten und Token triggern Chulane nicht. | Manifest je Gegner-Upkeep | drei Mana plus Exil sechs | Token ohne Cast-Trigger | friedhofsabhängig | Manifest in jedem Gegner-Upkeep
+
+chulane | Fear of Abduction | H=50
+ O:As an additional cost to cast this spell, exile a creature you control.
+Flying
+When this creature enters, exile target creature an opponent controls.
+When this creature leaves the battlefield, put each card exiled with it into its owner's hand.
+ T:5/5 Flying exiliert Gegnerkreatur, kostet aber eigene Kreatur als Zusatzkosten. Beim Verlassen kommen Karten auf Hände zurück. | Exil plus 5/5 | sechs Mana plus eigene Kreatur | Creature-Cast | teuer | Exiliert Gegnerkreatur
+
+chulane | Champions of the Perfect | H=65
+ O:As an additional cost to cast this spell, behold an Elf and exile it. (Exile an Elf you control or an Elf card from your hand.)
+Whenever you cast a creature spell, draw a card.
+When this creature leaves the battlefield, return the exiled card to its owner's hand.
+ T:6/6, Draw je Kreaturenspruch, kostet exilierten Elf, der beim Verlassen zurückkommt. Elf-Abhängigkeit und vier Mana. | Draw je Creature-Cast | vier Mana plus Elf | Creature-Cast-Plan-Kern | elfabhängig | Draw je Kreaturenspruch
+
+chulane | Fear of Isolation | H=50
+ O:As an additional cost to cast this spell, return a permanent you control to its owner's hand.
+Flying
+ T:Zwei-Mana-2/3-Flieger verlangt Bounce eigenen Permanents als Zusatzkosten. | Flieger plus Replay-Vorbereitung. | Zwei Mana plus Tempoverlust. | Gebouncte Kreatur erneut casten triggert Chulane/ETB. | Braucht sinnvolles Bounce-Ziel. | Eigenes Permanent zurück auf Hand.
+
+chulane | Waterbender's Restoration | H=65
+ O:As an additional cost to cast this spell, waterbend {X}. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
+Exile X target creatures you control. Return those cards to the battlefield under their owner's control at the beginning of the next end step.
+ T:Eigene Kreaturen exilieren und zur Endphase zurückbringen wiederholt ETBs und rettet vor Wipes. Waterbend lässt Kreaturen die Kosten mittragen. | Blink eigener Kreaturen bis Endphase. | UU plus Waterbend X. | ETB-Wiederholung, kein Cast-Trigger. | Auch ohne Commander Schutz und Replay. | Exiliert X eigene Kreaturen.
+
+chulane | Defiler of Dreams | H=75
+ O:Flying
+As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U} less to cast if you paid life this way. This effect reduces only the amount of blue mana you pay.
+Whenever you cast a blue permanent spell, draw a card.
+ T:Blaue Permanents billiger gegen Leben und Draw bei jedem blauen Permanent-Cast ist Engine. | Cast-Draw-Engine | 5 Mana, 4/3 fliegend | blaue Kreaturen belohnt | eigenständig stark | Draw bei blauem Permanent-Cast
+
+chulane | Vanguard Suppressor | H=55
+ O:Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times. When this creature enters, create that many tokens that are copies of it.)
+Flying
+Suppressing Fire — Whenever this creature deals combat damage to a player, draw a card.
+ T:Fliegender 3/2 mit Draw bei Kampfschaden und Squad-Kopien ist solide. Vier Mana und Durchkommen sind die Hürden. | Draw im Kampf | 4 Mana Squad 2 | Cast plus Kopien | solide | Draw bei Kampfschaden
+
+chulane | Kinsbaile Aspirant | H=35
+ O:As an additional cost to cast this spell, behold a Kithkin or pay {2}. (To behold a Kithkin, choose a Kithkin you control or reveal a Kithkin card from your hand.)
+Whenever another creature you control enters, this creature gets +1/+1 until end of turn.
+ T:2/1 für ein Weiß nur mit Kithkin-Behold, sonst drei Mana. Wächst bei Kreaturen-ETB temporär. | Wächst bei anderen ETBs. | Oft drei Mana statt eins. | Kreatur, ETB-Wachstum klein. | Ohne Kithkin teuer. | Ohne Kithkin zwei Mana extra.
+
+chulane | Disappearing Act | H=60
+ O:As an additional cost to cast this spell, return a permanent you control to its owner's hand.
+Counter target spell.
+ T:Counter für drei Mana, dessen Zusatzkosten ein eigenes Permanent bouncen und so ETB-Replay ermöglichen. Braucht ein lohnendes Bounce-Ziel. | Counter plus Eigen-Bounce | 3 Mana UU | ETB-Replay | generisch gut | Eigen-Bounce als Zusatzkosten | countert Zielspruch
+
+chulane | Scapegoat | H=65
+ O:As an additional cost to cast this spell, sacrifice a creature.
+Return any number of target creatures you control to their owner's hand.
+ T:Opfert eine Kreatur und gibt beliebig viele eigene Kreaturen auf die Hand zurück für ein Mana. Rettet vor Wipes und ermöglicht Chulane-Recasts. | Team zurück auf Hand | 1 Mana plus Opfer | Replay-Casts triggern | Opferkosten | Beliebig viele eigene Kreaturen zurück
+
+chulane | Duty Beyond Death | H=70
+ O:As an additional cost to cast this spell, sacrifice a creature.
+Creatures you control gain indestructible until end of turn. Put a +1/+1 counter on each creature you control. (Damage and effects that say "destroy" don't destroy those creatures.)
+ T:Opfert eine Kreatur, Team wird unzerstörbar und bekommt Counter für zwei Mana. Starker Wipe-Schutz fürs breite Board. | Team-Indestructible plus Counter | 2 Mana plus Opfer | breites Board | Opferkosten | Team unzerstörbar
+
+chulane | Deprive | H=65
+ O:As an additional cost to cast this spell, return a land you control to its owner's hand.
+Counter target spell.
+ T:Zwei Blau Hardcounter, Zusatzkosten ein eigenes Land zurück auf die Hand. Land kann erneut Landfall auslösen, kostet aber Entwicklung. | Hardcounter. | {U}{U} plus Land zurück. | Land erneut spielen löst Landfall aus. | Counter bleibt zuverlässig. | Zusatzkosten: Land zurück. | Countert einen Spell.
+

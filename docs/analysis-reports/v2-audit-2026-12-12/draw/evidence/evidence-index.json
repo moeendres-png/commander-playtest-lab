@@ -1,0 +1,94 @@
+{
+  "cross_deck_overlap": {
+    "eligible_ids": 798,
+    "ledger_ids": 822
+  },
+  "draw_blockers": {
+    "anchor_criteria_hashed": {
+      "evidence": "anchor-criteria.md",
+      "note": "Kriterien final + gehasht; externe Festhaltung des Hashs laeuft ueber den vorbereiteten Kommentar (siehe freeze_manifest_sha_recorded_externally).",
+      "sha256": "3c759f60ddaa10665d6a1834cf51ac698d9bdc98e944fbf682be212b578a0f64",
+      "status": "CLOSED"
+    },
+    "external_audit_phase_a_pass": {
+      "evidence": "external-audit-phase-a.md",
+      "note": "ChatGPT bestaetigte laut Parent Merge #2317, 62/62, 87/87, 57 (hier reproduziert ausser Merge); Tasks/Evidence-Hashes noch nicht extern attestiert.",
+      "sha256": "16f758e1d2c0c1586badb45365affa357905b461ed1cd59af242314653846260",
+      "status": "OPEN"
+    },
+    "freeze_manifest_sha_recorded_externally": {
+      "evidence": "freeze-manifest-external-comment.md",
+      "freeze_manifest_sha256": "8a2b915223d61c963c8937f693077b5317e809c3cd6949212806fabb462678a6",
+      "note": "Kommentar nur vorbereitet, nicht gepostet; Parent postet und traegt Index-SHA + URL nach.",
+      "sha256": "8108aed380daf7d50ee0a03363be20cc4ef18ef433e2d6a2066b881de44394c3",
+      "status": "OPEN"
+    },
+    "owner_pilot_fresh_acceptance": {
+      "evidence": "owner-acceptance.md",
+      "note": "Parent-uebermittelte Owner-Akzeptanz 2026-12-12, diagnostisch ohne Human-Holdout, keine Produktion/Kalibrierung; woertliches Zitat extern festzuhalten empfohlen.",
+      "sha256": "5adc606cb81835ed5e36d220949ecd00fc924432c6500999dd18d62708406d37",
+      "status": "CLOSED"
+    },
+    "registry_recount_hashed": {
+      "evidence": "registry-recount.json + registry.jsonl",
+      "note": "Aus Kandidatendaten nachgerechnet, Quellen hash-gebunden, keine Scores.",
+      "registry_sha256": "d824045f8195b464b5cbb6c14aacba4751104aeca1ac55dd4ac7725b1a1867cc",
+      "sha256": "6950db24b4fd1b21b279fd3e4de09485e0f8d8de6e0893591319999db69c2502",
+      "status": "CLOSED"
+    },
+    "tasks_attested": {
+      "evidence": "tasks-commitment.json",
+      "note": "112 Aufgaben autoriert, validate_tasks_key Fehler=['TASKS_NOT_ATTESTED']; unabhaengige Attestierung ausstehend (tasks-attestation-checklist.md).",
+      "sha256": "9236f874d24caf026f0334cb5a1764065fca73c9fd14fe52c75bb337db891918",
+      "status": "OPEN"
+    }
+  },
+  "files_sha256": {
+    "anchor-criteria.md": "3c759f60ddaa10665d6a1834cf51ac698d9bdc98e944fbf682be212b578a0f64",
+    "external-audit-phase-a.md": "16f758e1d2c0c1586badb45365affa357905b461ed1cd59af242314653846260",
+    "freeze-manifest-external-comment.md": "8108aed380daf7d50ee0a03363be20cc4ef18ef433e2d6a2066b881de44394c3",
+    "owner-acceptance.md": "5adc606cb81835ed5e36d220949ecd00fc924432c6500999dd18d62708406d37",
+    "registry-recount.json": "6950db24b4fd1b21b279fd3e4de09485e0f8d8de6e0893591319999db69c2502",
+    "registry.jsonl": "d824045f8195b464b5cbb6c14aacba4751104aeca1ac55dd4ac7725b1a1867cc",
+    "tasks-attestation-checklist.md": "d03b782b1ae68137f620e539c9413fa80d0204f5bcd32c69cbb6979e5b6d618a",
+    "tasks-commitment.json": "9236f874d24caf026f0334cb5a1764065fca73c9fd14fe52c75bb337db891918",
+    "tools/build_evidence.py": "532dc2b8510d4fbb51a3ca6abb559a481db3fb165bc1326c1f98e669ac709d09",
+    "tools/tasks_data.py": "b6e0c4519733c3292074da1985e224526460361bdced4291eb9927c321db02ba"
+  },
+  "generated_utc": "2026-12-12T15:42:21Z",
+  "recount_summary": {
+    "chulane": {
+      "candidates_pending": 6329,
+      "eligible_pool_by_stratum_frozen_priority": {
+        "complex": 262,
+        "land": 473,
+        "other": 2489,
+        "typical": 3057
+      },
+      "eligible_total": 6281,
+      "excluded_disposition": 88,
+      "pilot_union_ids": 48,
+      "stratum_minimum_15_met": true,
+      "unresolved_finder_rows_no_oracle_id": 2,
+      "wave_exposed_eligible": 6281
+    },
+    "tam": {
+      "candidates_pending": 1649,
+      "eligible_pool_by_stratum_frozen_priority": {
+        "complex": 57,
+        "land": 373,
+        "other": 932,
+        "typical": 239
+      },
+      "eligible_total": 1601,
+      "excluded_disposition": 5,
+      "pilot_union_ids": 48,
+      "stratum_minimum_15_met": true,
+      "unresolved_finder_rows_no_oracle_id": 140,
+      "wave_exposed_eligible": 1601
+    }
+  },
+  "schema": "PILOT_V3_EVIDENCE_INDEX",
+  "seed_read": false,
+  "status": "NOT_DRAWN"
+}

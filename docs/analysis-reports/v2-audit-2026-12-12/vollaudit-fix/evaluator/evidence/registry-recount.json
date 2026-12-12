@@ -1,0 +1,194 @@
+{
+  "cross_deck_overlap": {
+    "eligible_ids": 798,
+    "ledger_ids": 822
+  },
+  "decks": {
+    "chulane": {
+      "candidates_pending": 6329,
+      "commander_excluded": 1,
+      "coverage_pilot_strata_available": {
+        "complex_layout": 283,
+        "deck_type": 3069,
+        "land": 476,
+        "other": 2501
+      },
+      "eligible_pool_by_stratum_frozen_priority": {
+        "complex": 262,
+        "land": 473,
+        "other": 2489,
+        "typical": 3057
+      },
+      "eligible_total": 6281,
+      "excluded_by_reason": {
+        "COMMANDER_CONTEXT": 1,
+        "FORMAT_BANNED": 4,
+        "FORMAT_NOT_LEGAL; NON_DECK_CARD_LAYOUT": 60,
+        "FORMAT_NOT_LEGAL; OFF_COLOR_IDENTITY; NON_DECK_CARD_LAYOUT": 7,
+        "OFF_COLOR_IDENTITY": 16
+      },
+      "excluded_disposition": 88,
+      "ledger_rows": 6417,
+      "pilot_ids_in_pending": 48,
+      "pilot_sets_identical": true,
+      "pilot_union_ids": 48,
+      "pool_before_pilot_exclusion_frozen_priority": {
+        "complex": 274,
+        "land": 485,
+        "other": 2501,
+        "typical": 3069
+      },
+      "prepare_order_matches_coverage": true,
+      "prepare_order_reproduction": {
+        "complex_layout": 283,
+        "deck_type": 3069,
+        "land": 476,
+        "other": 2501
+      },
+      "stratum_minimum_15_met": true,
+      "stratum_need_preflight3_plus_pilot12": 15,
+      "unresolved_finder_rows_no_oracle_id": 2,
+      "v1_pilot_ids": 48,
+      "v2_pilot_ids": 48,
+      "wave_exposed_candidates": 6329,
+      "wave_exposed_eligible": 6281,
+      "wave_status_counts": {
+        "HOLD_RULES": 5,
+        "RATED": 6324
+      }
+    },
+    "tam": {
+      "candidates_pending": 1649,
+      "commander_excluded": 1,
+      "coverage_pilot_strata_available": {
+        "complex_layout": 80,
+        "deck_type": 251,
+        "land": 374,
+        "other": 944
+      },
+      "eligible_pool_by_stratum_frozen_priority": {
+        "complex": 57,
+        "land": 373,
+        "other": 932,
+        "typical": 239
+      },
+      "eligible_total": 1601,
+      "excluded_by_reason": {
+        "COMMANDER_CONTEXT": 1,
+        "FORMAT_BANNED": 2,
+        "FORMAT_NOT_LEGAL": 2
+      },
+      "excluded_disposition": 5,
+      "ledger_rows": 1654,
+      "pilot_ids_in_pending": 48,
+      "pilot_sets_identical": true,
+      "pilot_union_ids": 48,
+      "pool_before_pilot_exclusion_frozen_priority": {
+        "complex": 69,
+        "land": 385,
+        "other": 944,
+        "typical": 251
+      },
+      "prepare_order_matches_coverage": true,
+      "prepare_order_reproduction": {
+        "complex_layout": 80,
+        "deck_type": 251,
+        "land": 374,
+        "other": 944
+      },
+      "stratum_minimum_15_met": true,
+      "stratum_need_preflight3_plus_pilot12": 15,
+      "unresolved_finder_rows_no_oracle_id": 140,
+      "v1_pilot_ids": 48,
+      "v2_pilot_ids": 48,
+      "wave_exposed_candidates": 1649,
+      "wave_exposed_eligible": 1601,
+      "wave_status_counts": {
+        "HOLD_RULES": 2,
+        "RATED": 1647
+      }
+    }
+  },
+  "freeze_pipeline_registry_recount_crosscheck": {
+    "cross_deck_id_overlap": 815,
+    "decks": {
+      "chulane": {
+        "candidates": 6329,
+        "eligible_pool_by_stratum": {
+          "complex": 262,
+          "land": 473,
+          "other": 2489,
+          "typical": 3057
+        },
+        "eligible_total": 6281,
+        "excluded_by_reason": {
+          "v1_v2_pilot": 48
+        },
+        "stratum_minimum_15_met": true,
+        "unique_ids": 6329,
+        "wave_exposed_eligible": 6281
+      },
+      "tam": {
+        "candidates": 1649,
+        "eligible_pool_by_stratum": {
+          "complex": 57,
+          "land": 373,
+          "other": 932,
+          "typical": 239
+        },
+        "eligible_total": 1601,
+        "excluded_by_reason": {
+          "v1_v2_pilot": 48
+        },
+        "stratum_minimum_15_met": true,
+        "unique_ids": 1649,
+        "wave_exposed_eligible": 1601
+      }
+    },
+    "errors": []
+  },
+  "generated_utc": "2026-12-12T15:42:21Z",
+  "method": "Kandidaten-Ledger (PENDING/EXCLUDED) + Fakten aus Wellen-Paketen fuer Schichtung (eingefrorene Prioritaet Land>complex>typical>other, erste Flaeche) + V1-Pilot-Paket-IDs + V2-Pilot-Zeilen-IDs (Union) + Wellen-Archiv nur fuer wave_exposed-Flag. Keine Scores gelesen oder ausgegeben.",
+  "notes": [
+    "EXCLUDED-Zeilen haben keine Paket-Fakten und daher stratum null in der Registry; sie sind nie eligible.",
+    "Unaufgeloeste Finder-Zeilen haben keine Oracle-ID und stehen nur als Zaehler im Recount (TAM/Chulane aus coverage.json, dort hash-gebunden); sie koennen nicht gezogen werden.",
+    "Schicht-Prioritaet: Pilot-V3-Plan/sampling-plan frieren Land>complex>typical>other ein; das alte prepare.py nutzte complex vor land. Beide Zaehlungen ausgewiesen; prepare-Reihenfolge reproduziert coverage.json exakt.",
+    "Anker (12/Deck) und Task-Karten: Tasks sind faktvollstaendige Szenarien ohne echte Karten, keine Reservierung noetig; Anker kommen in Stage 2 disjunkt aus dem Restpool (eligible minus 60/Deck bleibt >> 12)."
+  ],
+  "schema": "PILOT_V3_REGISTRY_RECOUNT",
+  "sources": {
+    "candidate_ledger": {
+      "bytes": 3184189,
+      "path": "bewertung-v2-run-2026-12-12/input/bewertungsarbeit/prepared/coverage-ledger.jsonl",
+      "sha256": "b6fb0cfddb98750fbe226372966ba98b34110c07dc1164548d72e9f7144b8215"
+    },
+    "coverage": {
+      "bytes": 2584,
+      "path": "bewertung-v2-run-2026-12-12/input/bewertungsarbeit/prepared/coverage.json",
+      "sha256": "719d9885ad26e2d8440f8a83f8da88a16912dbdf4a97e6b2aab72cdbc583050f"
+    },
+    "wave_archive_chulane": {
+      "files": 264,
+      "note": "nur oracle_id+status gelesen, keine Scores uebernommen",
+      "path": "bewertung-v2-run-2026-12-12/waves/chulane-wave-*.jsonl",
+      "sha256_of_sorted_file_hashes": "444301f1b58190db5f7fff4baccdc54c3c64b7b4b01a5d4c3e8ce3cb732d40d9"
+    },
+    "wave_archive_tam": {
+      "files": 69,
+      "note": "nur oracle_id+status gelesen, keine Scores uebernommen",
+      "path": "bewertung-v2-run-2026-12-12/waves/tam-wave-*.jsonl",
+      "sha256_of_sorted_file_hashes": "6e5c9b25c09680d88f2fab5f006eb31c06b9d3a7388ec25038a0dc8a87dc4172"
+    },
+    "wave_packets_chulane": {
+      "files": 264,
+      "path": "bewertung-v2-run-2026-12-12/input/bewertungsarbeit/prepared/packets/chulane/chulane-wave-*.json",
+      "sha256_of_sorted_file_hashes": "9348a92e5d9f7fbcf7d0f5a76bcd654ea714cb042e1c2ee9d0f42173b61dbebe"
+    },
+    "wave_packets_tam": {
+      "files": 69,
+      "path": "bewertung-v2-run-2026-12-12/input/bewertungsarbeit/prepared/packets/tam/tam-wave-*.json",
+      "sha256_of_sorted_file_hashes": "16816ef308305d4eb61680f7e4bb7048fada1bc39299d8bd8180597f08b01835"
+    }
+  },
+  "status": "RECOUNTED_NOT_DRAWN"
+}
