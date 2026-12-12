@@ -1569,16 +1569,23 @@ class PairedSeriesJob:
                     expected_revision_id=self._expected_revision_ids[arm],
                     expected_deck_hash=self._expected_deck_hashes[arm],
                 )
-                if errors[arm] is None and game_ids[arm] is not None:
-                    if game_ids[arm] in seen_game_ids:
+                game_id = game_ids[arm]
+                if errors[arm] is None and game_id is not None:
+                    if game_id in seen_game_ids:
                         credits[arm], errors[arm] = None, "DuplicateGameId"
                     else:
-                        seen_game_ids.add(game_ids[arm])
-            if credits["base"] is not None and credits["variant"] is not None:
+                        seen_game_ids.add(game_id)
+            base_play, variant_play = plays["base"], plays["variant"]
+            if (
+                credits["base"] is not None
+                and credits["variant"] is not None
+                and base_play is not None
+                and variant_play is not None
+            ):
                 pair_problem = paired_comparison._pair_identity_problem(
-                    plays["base"],
-                    plays["variant"],
-                    seat,  # type: ignore[arg-type]
+                    base_play,
+                    variant_play,
+                    seat,
                 )
                 if pair_problem is not None:
                     credits = {"base": None, "variant": None}
@@ -2315,7 +2322,7 @@ class PairedSeriesManager:
                     deck_dir / "progress.jsonl",
                     plan_units={
                         (int(first_seed) + i, seat)  # type: ignore[arg-type]
-                        for i in range(int(seeds_planned))  # type: ignore[arg-type]
+                        for i in range(int(seeds_planned))
                         for seat in tested_seats
                     },
                     deck_ids=deck_ids or None,

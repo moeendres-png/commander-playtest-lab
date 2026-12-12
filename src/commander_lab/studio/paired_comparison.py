@@ -305,7 +305,7 @@ def validate_played_game(
     for row in rows:
         if not isinstance(row, Mapping) or type(row.get("seat")) is not int:
             return None, "InvalidExposure"
-        row_seat = int(row["seat"])  # type: ignore[arg-type]
+        row_seat = int(row["seat"])
         if row_seat in by_seat or not isinstance(row.get("deck_id"), str):
             return None, "InvalidExposure"
         by_seat[row_seat] = row
@@ -379,7 +379,7 @@ def _pair_identity_problem(
             return []
         ordered = sorted(
             (row for row in rows if isinstance(row, Mapping) and type(row.get("seat")) is int),
-            key=lambda row: int(row["seat"]),  # type: ignore[arg-type]
+            key=lambda row: int(row["seat"]),
         )
         return [str(row.get("deck_id")) for row in ordered if row.get("seat") != seat]
 
@@ -1125,7 +1125,7 @@ def run_comparison_series(
                     credit, problem = None, "DuplicateGameId"
                 else:
                     seen_game_ids.add(game_id)
-                    exposures.append(exposure)  # type: ignore[arg-type]
+                    exposures.append(exposure)
                     _check_provenance(exposures, allow_mixed=allow_mixed)
             if problem is not None:
                 # The pairing plan was not played as recorded (wrong seed, deck,
