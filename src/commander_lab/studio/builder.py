@@ -623,47 +623,69 @@ def build_wishlist(
 
     Each entry contributes ``quantity`` to ``total_count``; ``owned_count`` is capped at the
     number owned in the collection and ``missing_count`` is ``max(0, quantity - owned)``.
+    An unresolved pool row or count contributes only to ``unknown_count``.
+    Confirmed shortages without a usable catalog name are counted but not exported.
     Only cards with ``missing > 0`` appear in ``missing_cards`` (sorted by name) and in ``text``
     as ``"<missing> <name>"`` lines."""
-    aggregated: dict[str, tuple[int, str]] = {}
+    aggregated: dict[str, int] = {}
     for entry in deck_cards:
         if isinstance(entry, RevisionCard):
             card_id = str(entry.card_id)
             qty = max(0, int(entry.quantity))
-            fallback_name = ""
         else:
             raw_id = entry.get("card_id")
             if not raw_id:
                 continue
             card_id = str(raw_id)
             qty = max(0, _as_int(entry.get("quantity", 1), 1))
-            fallback_name = str(entry.get("name") or "")
         if qty <= 0:
             continue
-        prev_qty, prev_name = aggregated.get(card_id, (0, fallback_name))
-        aggregated[card_id] = (prev_qty + qty, prev_name or fallback_name)
+        aggregated[card_id] = aggregated.get(card_id, 0) + qty
 
     total_count = 0
     owned_count = 0
     missing_count = 0
+    unknown_count = 0
+    unnamed_count = 0
     missing_cards: list[dict[str, object]] = []
-    for card_id, (qty, fallback_name) in aggregated.items():
+    for card_id, qty in aggregated.items():
         card = pool_by_id.get(card_id)
-        if card is not None and card.get("in_collection") is not False:
-            owned = max(0, _as_int(card.get("owned", 0), 0))
-        else:
-            owned = 0
+        owned = card.get("owned") if card is not None else None
+        if (
+            card is None
+            or type(owned) is not int
+            or not 0 <= owned <= 2**53 - 1
+            or (card.get("in_collection") is False and owned != 0)
+        ):
+            total_count += qty
+            unknown_count += qty
+            continue
         have = min(qty, owned)
         need = max(0, qty - owned)
         total_count += qty
         owned_count += have
         missing_count += need
         if need > 0:
-            name = (
-                str(card.get("name") or card.get("oracle_name") or fallback_name or card_id)
-                if card is not None
-                else (fallback_name or card_id)
-            )
+            name = ""
+            for value in (card.get("name"), card.get("oracle_name")):
+                if not isinstance(value, str) or any(
+                    ord(c) < 32 or 127 <= ord(c) <= 159 or c in "\u2028\u2029" for c in value
+                ):
+                    continue
+                label = value.strip()
+                if (
+                    label
+                    and label != card_id.strip()
+                    and not label.lower().startswith(("card:", "scryfall:", "oracle:"))
+                    and not re.fullmatch(
+                        r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", label, re.IGNORECASE
+                    )
+                ):
+                    name = label
+                    break
+            if not name:
+                unnamed_count += need
+                continue
             missing_cards.append(
                 {
                     "card_id": card_id,
@@ -684,6 +706,8 @@ def build_wishlist(
     return {
         "owned_count": owned_count,
         "missing_count": missing_count,
+        "unknown_count": unknown_count,
+        "unnamed_count": unnamed_count,
         "total_count": total_count,
         "missing_cards": missing_cards,
         "text": text,
