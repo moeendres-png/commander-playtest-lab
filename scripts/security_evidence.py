@@ -211,6 +211,10 @@ def prepare(args: argparse.Namespace) -> int:
         record["status"] = "FAIL"
         record["error"] = f"{type(exc).__name__}: {exc}"
     write(destination, record)
+    if record["status"] != "PASS":
+        # The error detail otherwise lives only in SCOPES.json, whose upload
+        # can itself fail; the step log must carry the failure reason.
+        print("SECURITY_SCOPE_PREPARE_ERROR=" + str(record.get("error")), file=sys.stderr)
     print("SECURITY_SCOPE_PREPARE=" + record["status"])
     return 0 if record["status"] == "PASS" else 1
 
@@ -347,6 +351,8 @@ def seal(args: argparse.Namespace) -> int:
         index["status"] = "FAIL"
         index["error"] = f"{type(exc).__name__}: {exc}"
     write(out / "SECURITY_EVIDENCE_INDEX.json", index)
+    if index["status"] != "PASS":
+        print("SECURITY_EVIDENCE_ERROR=" + str(index.get("error")), file=sys.stderr)
     print("SECURITY_EVIDENCE=" + index["status"])
     return 0 if index["status"] == "PASS" else 1
 

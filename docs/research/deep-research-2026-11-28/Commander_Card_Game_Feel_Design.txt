@@ -812,8 +812,8 @@ Referenzen
 189. Why a Browser Timer or Alarm May Stay Silent | iLoveTimers, https://www.ilovetimers.com/guides/browser-timer-alarm-silent/
 190. Web Audio API: Browser Support, Features, Known Issues - TestMu AI, https://www.testmuai.com/learning-hub/web-audio-api-browser-support/
 191. VincentVanFrogh's Slimefoot, the Stowaway deck: | Playgroup.gg, https://playgroup.gg/decks/1092261
-192. Kalo's Mirko, Obsessive Theorist deck: '2C-Commander, https://playgroup.gg/profiles/212626-kalo/decks/960835-2c-commander-mirko
-193. bigberto's Ureni of the Unwritten deck - Playgroup.gg, https://playgroup.gg/profiles/214949-bigberto/decks/999903-ureni
+192. author-220's Mirko, Obsessive Theorist deck: '2C-Commander, https://playgroup.gg/profiles/author-220/decks/960835-2c-commander-mirko
+193. author-221's Ureni of the Unwritten deck - Playgroup.gg, https://playgroup.gg/profiles/author-221/decks/999903-ureni
 194. The Deck of Many Things: Card Frequencies, By Type and Function, https://edhrec.com/articles/the-deck-of-many-things-card-frequencies-by-type-and-function-across-edh
 195. Commander Guides & Comparisons - TurnZero HQ, https://turnzerohq.com/guides
 196. How long should the average game be? : r/hearthstone - Reddit, https://www.reddit.com/r/hearthstone/comments/154n3p1/how_long_should_the_average_game_be/

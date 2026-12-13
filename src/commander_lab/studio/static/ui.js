@@ -378,6 +378,7 @@ const StudioUI = (() => {
     [/^Der Entwurf wurde in einem anderen Tab oder auf einer anderen Seite geändert\. Lade den aktuellen Stand, um nichts zu überschreiben\.$/, "The draft changed in another tab or page. Load the latest draft to avoid overwriting it."],
     [/^Der Entwurf wurde in einem anderen Tab oder auf einer anderen Seite geändert und wird nicht verworfen\. Lade den aktuellen Stand\.$/, "The draft changed in another tab or page and was not discarded. Load the latest draft."],
     [/^Der Entwurf wurde in einem anderen Tab gespeichert oder verworfen\./, "The draft was saved or discarded in another tab. Load the latest revision."],
+    [/^Entwurf wurde in einem anderen Tab geändert; nichts gespeichert\. Lade den aktuellen Stand, um nichts zu überschreiben\.$/, "The draft changed in another tab; nothing was saved. Load the latest revision to avoid overwriting it."],
     [/^Das Deck wurde gleichzeitig angelegt; bitte erneut anlegen\.$/, "The deck was created in another request. Try creating it again."],
     [/^Das Deck wurde gleichzeitig angelegt; bitte erneut kopieren\.$/, "The deck was created in another request. Try copying it again."],
     [/^(.+) ist der Commander dieses Decks und zählt schon mit\.$/, "$1 is the commander and already counts toward this deck."],
