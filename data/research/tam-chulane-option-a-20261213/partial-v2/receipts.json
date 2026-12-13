@@ -1,0 +1,68 @@
+{
+ "seed": "421c4b1d33d5821ac211d0906b9bbb2d5da888fc644b472443817a168c7c4182",
+ "kind_order": [
+  "walker",
+  "land",
+  "other"
+ ],
+ "strata": {
+  "tam_retained": {
+   "population": [
+    10,
+    20,
+    50
+   ],
+   "taken": [
+    4,
+    4,
+    4
+   ],
+   "skipped_overlap": 0
+  },
+  "tam_decided": {
+   "population": [
+    5,
+    5,
+    25
+   ],
+   "taken": [
+    4,
+    4,
+    4
+   ],
+   "skipped_overlap": 0
+  },
+  "chulane_retained": {
+   "population": [
+    1,
+    5,
+    80
+   ],
+   "taken": [
+    1,
+    4,
+    7
+   ],
+   "skipped_overlap": 1
+  },
+  "chulane_decided": {
+   "population": [
+    8,
+    7,
+    77
+   ],
+   "taken": [
+    4,
+    4,
+    4
+   ],
+   "skipped_overlap": 1
+  }
+ },
+ "packet_sha256": {
+  "tam1": "df4d59089edd3df21a3cd1e80d0aa423e63c948c96ec00e9e3e53aa7a4e3e542",
+  "tam2": "e4143584595be181e41a6f3c9950d5842bc050583da69c5e1fee6bbb0f2537d5",
+  "chulane1": "218c594a4df3d3447aab98e713fced1a5b8296cb6fc2a6b6e9e1f249acdf9e59",
+  "chulane2": "c49d69051e2f14ea824e7154d0e53fb1131c20131200bb8c3acfe083fa3d2ac3"
+ }
+}

@@ -1,0 +1,39 @@
+{
+ "schema": "option_a_partial_delta/v2",
+ "issue": "#2108",
+ "freeze": "PARTIAL",
+ "scope": {
+  "players": 6,
+  "bracket": "B3"
+ },
+ "prior_commit": "195b0713dfd284579105d753bb3d2933c911ac43",
+ "prior_manifest_sha256": "421c4b1d33d5821ac211d0906b9bbb2d5da888fc644b472443817a168c7c4182",
+ "prior_projection_sha256": "10d35c07c8e1f9ab9155769a1f40db0e20e8e6c8eef0dfd813d4355aaf78ca5b",
+ "preregistration_receipt_sha256": "05d2d645fc9a87b96c4310cc53a82d2f466af4c841f54d67f0e9ff4d93271747",
+ "delta": "judgments.delta.jsonl",
+ "delta_sha256": "0ed2c297d2cfcc94d9695e35690d5bbc582600cdc614b3d557ebc6707e114609",
+ "delta_bytes": 6408,
+ "selected_rows": 12,
+ "selected_h_changes": 2,
+ "joined_projection_sha256": "d58a00ea41dda214ba56c2e0ec6230ae1fffc46dbaa022a9ba8f6df4c5e0069a",
+ "joined_projection_bytes": 141787,
+ "join": "Replace entire rows by deck + oracle_id, preserving original file order and compact UTF-8 JSON with LF. Research-only; do not activate.",
+ "counts": {
+  "tam": {
+   "rows": 115,
+   "hold": 0,
+   "updates": 3,
+   "h_changes": 0
+  },
+  "chulane": {
+   "rows": 179,
+   "hold": 1,
+   "updates": 9,
+   "h_changes": 2
+  }
+ },
+ "counterreview": "V1_ONLY",
+ "isolation": "UNKNOWN",
+ "qualification": "NOT_RUN",
+ "production": "BLOCKED"
+}
