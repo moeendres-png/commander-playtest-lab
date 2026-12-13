@@ -627,6 +627,12 @@ const StudioDeckHud = (() => {
     host.replaceChildren(...kidsList([banner, topRow, metaRow, renderHealth(deps)]));
   }
 
+  function cancelRepeatedEnter(event) {
+    if (event.key !== "Enter" || !event.repeat) return false;
+    event.preventDefault();
+    return true;
+  }
+
   function makeStackCard(card, deps) {
     const { h, qty, maxCopies, add, remove, openCard, cardImageUrl, mana, hoverPreview } = deps;
     const count = qty(card.card_id);
@@ -689,6 +695,8 @@ const StudioDeckHud = (() => {
         "aria-label": `${card.name} (${formatNum(count, 0)}×)`,
         onclick: () => openCard(card),
         onkeydown: (e) => {
+          // A held Enter must not activate a different target after the redraw.
+          if (cancelRepeatedEnter(e)) return;
           // Keep the native Enter / Space click on the nested copy buttons.
           if (e.target !== e.currentTarget) return;
           if (e.key === "Enter" || e.key === " ") {
@@ -733,7 +741,11 @@ const StudioDeckHud = (() => {
       if (document.activeElement !== document.body || board.dataset.scope !== stackScope(state)) return;
       const next = body.querySelector(".stack-board");
       if (!next) {
-        body.querySelector('#list-view-toggle button[aria-pressed="true"]')?.focus();
+        const toggle = body.querySelector('#list-view-toggle button[aria-pressed="true"]');
+        if (toggle) {
+          toggle.addEventListener("keydown", cancelRepeatedEnter);
+          toggle.focus();
+        }
         return;
       }
       if (board.dataset.mode !== next.dataset.mode || board.dataset.scope !== next.dataset.scope) return;

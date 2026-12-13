@@ -120,7 +120,7 @@ const h = (tag, attrs, ...children) => {
   return {tag,attrs,children};
 };
 let stack, buttons, quantity;
-for (const mode of ['stacks','curve']) {
+for (const mode of ['stack','curve']) {
   for (const key of ['Enter',' ']) {
     quantity = 1;
     const render = () => {
@@ -130,9 +130,9 @@ for (const mode of ['stacks','curve']) {
         openCard(){events.push('open');}, add(){quantity++;}, remove(){quantity--;},
       },mode);
     };
-    const activate = target => {
+    const activate = (target, repeat = false) => {
       let prevented = false;
-      stack.onkeydown({target,currentTarget:stack,key,preventDefault(){prevented=true;}});
+      stack.onkeydown({target,currentTarget:stack,key,repeat,preventDefault(){prevented=true;}});
       // Native button activation only fires a click if the key was not cancelled.
       if (!prevented && !target.disabled) target.onclick({stopPropagation(){}});
       events.push([quantity,prevented]);
@@ -141,6 +141,12 @@ for (const mode of ['stacks','curve']) {
     render();
     activate(buttons[0]);
     events.push(buttons[0].disabled);
+    if (key === 'Enter') {
+      // The held Add key now repeats on the Remove fallback.
+      activate(buttons[1], true);
+      // Removing a row can also move focus to a neighbouring card.
+      activate(stack, true);
+    }
     activate(buttons[1]);
     activate(stack);
   }
@@ -148,7 +154,11 @@ for (const mode of ['stacks','curve']) {
 process.stdout.write(JSON.stringify(events));
 """
     )
-    assert result == [[2, False], True, [1, False], "open", [1, True]] * 4
+    add_at_limit = [[2, False], True]
+    after_repeat = [[1, False], "open", [1, True]]
+    enter = [*add_at_limit, [2, True], [2, True], *after_repeat]
+    space = add_at_limit + after_repeat
+    assert result == (enter + space) * 2
 
 
 def test_stack_focus_retains_key_and_action_and_falls_back_safely() -> None:
@@ -164,10 +174,19 @@ const row = id => ({dataset:{cardId:id},focus(){seen.push(id);},querySelectorAll
 const original = row('x'), other = row('y'), current = row('x');
 let enabled = [btn('add'),btn('remove')], rows = [other,current];
 const board = {dataset:{scope:JSON.stringify(['d','main','r']),mode:'stack'},querySelectorAll:()=>[original,other]};
-const next = {dataset:{...board.dataset},querySelectorAll:()=>rows};
+let next = {dataset:{...board.dataset},querySelectorAll:()=>rows};
 original.closest = () => board;
 const active = {...btn('remove'),closest:()=>original};
-const body = {querySelector:s=>s==='.stack-board'?next:active};
+const toggle = {
+  focus(){seen.push('toggle');},
+  addEventListener(type, handler){
+    if (type !== 'keydown') throw Error(type);
+    for (const repeat of [true,false]) {
+      handler({key:'Enter',repeat,preventDefault(){seen.push('repeat blocked');}});
+    }
+  },
+};
+const body = {querySelector:s=>s==='.stack-board'?next:s.startsWith('#list-view-toggle')?toggle:active};
 const restore = () => H.captureStackFocus(body,state)();
 restore();
 enabled = [btn('add')]; restore();
@@ -175,8 +194,9 @@ enabled = []; restore();
 rows = [other]; restore();
 document.activeElement = {}; restore();
 document.activeElement = docBody; next.dataset.mode='curve'; restore();
+next = null; restore();
 state.branch='other';
 console.log(JSON.stringify([seen,H.captureStackFocus(body,state)]));
 """
     )
-    assert result == [["remove", "add", "x", "y"], None]
+    assert result == [["remove", "add", "x", "y", "repeat blocked", "toggle"], None]
