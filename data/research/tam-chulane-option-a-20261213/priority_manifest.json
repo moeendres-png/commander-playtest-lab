@@ -1,0 +1,1872 @@
+{
+ "schema": "option_a_priority_manifest/v1",
+ "refs": "#2108",
+ "source_zip": {
+  "path": "data/research/tam-chulane-judgments-20261213/research-judgments.zip",
+  "sha256": "b1f5c36c5f30e7c6c1b15b73e456e532edd26c2c967d99ba977352d7a74b5499",
+  "inner_manifest_judgments_sha256": {
+   "tam": "69fdf3b39326a11931ad4f0a35fce57f9d9ca240cca71868961eb571b5840a6f",
+   "chulane": "15dcc228cd0b01723f2e8251393540beff563c62f47cf95a264bbaa681ce7ddb"
+  }
+ },
+ "rule": "review=='single' and (h_working>=80 or (seat_check=='screen_direct' and h_working>=70))",
+ "counts": {
+  "tam": 115,
+  "chulane": 179,
+  "total": 294
+ },
+ "single_denominator": {
+  "tam": 1072,
+  "chulane": 5218
+ },
+ "ids_sha256": "5a25237f4a7d33a08e3806e136771fe04c8b12c63f2d98f2430e4d9935056ad2",
+ "ids_sha256_rule": "sha256 over 'deck:oracle_id\\n' sorted by (deck, oracle_id)",
+ "batch_order_rule": "sort by sha256('option-a-20261213|deck|oracle_id'), slice 58/57/45/45/45/44",
+ "cards": [
+  {
+   "deck": "chulane",
+   "oracle_id": "032ec6e2-6cc3-4a97-9cc7-3233f5e11904",
+   "name": "Reclamation Sage"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "0355249a-8e4e-41db-9cea-1b901faffbe6",
+   "name": "Witch Enchanter // Witch-Blessed Meadow"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "0370afa0-07d3-4787-8a5b-10272cb3a486",
+   "name": "Oketra's Monument"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "03dee43b-6377-4f7b-956b-a384160322e4",
+   "name": "Drumbellower"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "0466f23c-d07c-4015-82d5-eab4b226f1ff",
+   "name": "Amazing Acrobatics"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "0639bd82-084f-47d5-b158-05dfc29efa40",
+   "name": "No Witnesses"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "069f6530-e65c-4d52-85f3-e0a2acd148c5",
+   "name": "Avacyn's Pilgrim"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "07a28621-e617-46b0-af3e-2efb03b5056a",
+   "name": "Kwia Vigorbloom"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "07d0b06b-80cb-4518-92c9-84ea87a7e08a",
+   "name": "Teferi, Temporal Archmage"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "09cc8709-fe10-472a-b05c-e89f3523018d",
+   "name": "Austere Command"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "09ecb8df-2a17-4e5a-814c-474bce54794d",
+   "name": "Bloodroot Apothecary"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+   "name": "Arcane Signet"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "116eea43-4235-4608-8c6a-599e860ae2f1",
+   "name": "Hardbristle Bandit"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "13be47e4-9da2-4f9e-baf0-db96f7777ccb",
+   "name": "Thalia, Heretic Cathar"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "14fe4531-96cd-415b-aa4a-b41fd271d902",
+   "name": "Cemetery Illuminator"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "16629f59-bae8-4c19-bf50-443eb0ed6856",
+   "name": "Felidar Retreat"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "175c76c8-f36c-4948-aaa8-0208eac5f0d3",
+   "name": "Continue?"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "177b7fe4-8565-4631-b4d9-8b2b4282f3ac",
+   "name": "Oakhollow Village"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "18f0cd0b-3e4f-4637-a62e-75dd1b2f3fce",
+   "name": "Claim Jumper"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "1a2ab12a-5778-40df-a2ec-2733a7121cb4",
+   "name": "Brenard, Ginger Sculptor"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "1b388371-f9ef-45b4-82a3-ca20a8cd7807",
+   "name": "Dovin's Veto"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "1b5e6560-ff2e-4475-96cb-63f64c8a86db",
+   "name": "Soul-Guide Lantern"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "1b704798-0c69-4c18-ac7e-42933ce90028",
+   "name": "Pest Infestation"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "1eae48aa-f01d-4398-a68e-3b5af0542ab1",
+   "name": "Ultimate Magic: Holy"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "1ebf2142-f171-40cd-8143-15f50084b707",
+   "name": "Koma, World-Eater"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "2088e791-9ce5-4e97-a4ce-f51adaa3f42b",
+   "name": "Cyclone Summoner"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "22c75ad5-237c-4dbd-bbc4-3058a3db408f",
+   "name": "Beanstalk Giant // Fertile Footsteps"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "2380fd04-6d19-4f5a-8a9e-c17d9ae09fb6",
+   "name": "Case of the Locked Hothouse"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "24038629-7c12-45ef-8ec4-0d2bb3e2265c",
+   "name": "Ethereal Investigator"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "2452be47-cc23-47f7-a3a1-fec900bb0119",
+   "name": "Kitesail Larcenist"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "24cd8f54-c1d4-4040-93bf-a7b9b719ac30",
+   "name": "Consuming Tide"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "25c983e0-a8c9-4784-91a4-8fe04c6df882",
+   "name": "Tocasia's Welcome"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "25e1d5fe-c2d8-4a11-ad54-bf1626f9ab45",
+   "name": "Oversimplify"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "28b46183-c62f-47b1-9fee-3ba148202cab",
+   "name": "Crop Rotation"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "28c7c816-07e7-42fb-923c-bf149ba28b38",
+   "name": "Luminous Broodmoth"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "298a7e1a-b254-442e-bc1d-2a3e5296d849",
+   "name": "Garruk, Primal Hunter"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "2993dc7d-723d-4a9b-94bd-4bb02a9f7243",
+   "name": "Tishana's Tidebinder"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "2afbaa9a-c171-4a8b-90f3-5250d8498356",
+   "name": "Shardless Agent"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "2b6cbd55-5adc-4a34-ac45-8531705a7ee1",
+   "name": "Teferi, Mage of Zhalfir"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "2cb96408-9195-4e41-ad9a-f8c74fbad083",
+   "name": "Torens, Fist of the Angels"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+   "name": "Rampaging Baloths"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "2e4865c5-a590-4820-81ec-926014ddb8c4",
+   "name": "Cataclysmic Gearhulk"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "2e5e0abd-38a6-46ca-b922-556db52f1332",
+   "name": "Undermountain Adventurer"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "2ef75cf3-30dc-4852-a6d1-1d6391fad022",
+   "name": "Forgotten Ancient"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "2fbb6703-3517-4117-9ca4-45e90a6216ce",
+   "name": "Faith's Reward"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "2ffc6372-f63b-4f32-8dd0-2d7938aeb412",
+   "name": "Carpet of Flowers"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "31d4d8ce-36ba-4297-8c7a-34a83ba25255",
+   "name": "Nissa, Vital Force"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "340bbe8b-e987-4c3e-ab4e-9dee63e57d4f",
+   "name": "Phyrexian Metamorph"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "34994475-b914-44f6-8ca1-c2747b6d5956",
+   "name": "Mole Man, Moloid Master"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "34b93a66-de1e-4133-a479-e0d90ba94a3a",
+   "name": "Mutable Explorer"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "35ae7b25-6d0f-49f8-a40d-dd2cf88e6f44",
+   "name": "Reidane, God of the Worthy // Valkmira, Protector's Shield"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "363edb16-009f-4cc2-99e3-2b15db84e7af",
+   "name": "Incubation // Incongruity"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "3ad69bfb-2e51-4fe9-8d2f-7d071a4f1c69",
+   "name": "Okina, Temple to the Grandfathers"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "3bc46467-323f-4cbf-9d0a-f3d2ae3c3a34",
+   "name": "Bender's Waterskin"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "3ecaefc8-ead2-47a3-a7ea-b030faab65a7",
+   "name": "Quirion Ranger"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "3f3b2c10-21f8-4e13-be83-4ef3fa36e123",
+   "name": "Elvish Mystic"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "40b36bc6-c185-4bda-99e7-0118953c2c97",
+   "name": "Yavimaya Coast"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "40c88392-2aa7-4e12-86a4-8d680219e670",
+   "name": "Elspeth Conquers Death"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "42bb7ea9-f6e4-4551-8d93-3b1eae84b865",
+   "name": "Clever Concealment"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "43296f8b-58d9-446e-a538-1c4921552c41",
+   "name": "Highcliff Felidar"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "437cfd16-94bc-43ba-afd8-e9e9d028a4ca",
+   "name": "Flare of Denial"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "4566fb92-448e-4b3f-9045-9d74323c35d1",
+   "name": "Wrenn and Realmbreaker"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "4567a528-75f0-4ea6-b927-3a500caf76ac",
+   "name": "Arbor Elf"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "495e52e6-4c2b-4574-9474-eadbdcc8b4ac",
+   "name": "Farseek"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "4a83c2fa-f2d2-4b86-8407-4269f127936d",
+   "name": "Depopulate"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "4add809e-9caa-45ae-bb0d-4760a360b8e2",
+   "name": "Starfield Vocalist"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "4b1874af-4ea5-4e22-a4d4-e718d75fe95e",
+   "name": "Invasion of Zendikar // Awakened Skyclave"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "4ba5b3f6-503b-43e6-b66e-4f8c55cffed7",
+   "name": "Avenger of Zendikar"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "4d5df2d9-06bf-4bec-9be0-dabe75a858fb",
+   "name": "Elven Chorus"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "4eb813fd-2d5a-4b02-8193-662681ef4e7d",
+   "name": "Farewell"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "4f429b99-6aca-409f-9d2e-5743d81f1f22",
+   "name": "Tomb of Horrors Adventurer"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "4f57a320-b6b5-49de-af0a-f2e2649758a7",
+   "name": "Angel of Indemnity"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "50477dc8-9a2a-41eb-984d-c9e1e78e08a2",
+   "name": "Silk, Web Weaver"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "51f091a7-9b0b-4362-8e9c-c174752f369b",
+   "name": "White Plume Adventurer"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "52f0dcbd-ccf3-4525-8e55-2d38b4991834",
+   "name": "Touch the Spirit Realm"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "542831c6-6279-4977-9b29-0fb9c0ebf04d",
+   "name": "Mischievous Mystic"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "55f3c721-e13a-406e-bc8e-d6cdc91ac477",
+   "name": "Authority of the Consuls"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "56fd8895-3be2-4591-86fa-87567d9cdc14",
+   "name": "Commit // Memory"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "5a060788-a601-4c01-8341-73398b497a85",
+   "name": "On the Trail"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "5b6bdf5a-2742-4851-92cd-a857a3852836",
+   "name": "Treasure Cruise"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "5bb32efd-9e58-4021-bbda-4ffccfa1d601",
+   "name": "Druid of Purification"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "5c924f9f-84e2-4051-ae18-0c2cc57cf464",
+   "name": "Sally Sparrow"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "5cbbb3f3-63a4-4983-81ea-8c405b10e63f",
+   "name": "Voice of Resurgence"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "5d998c09-7d89-4265-ada4-6d80cbf56dae",
+   "name": "Blind Obedience"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "5f0fa785-37ab-46a8-9ec0-6f8b29576d93",
+   "name": "Teferi, Temporal Pilgrim"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "5fae52ed-1b84-406e-951d-b0d329dc48a7",
+   "name": "Glimpse of Nature"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "61d28182-498f-4bbc-bb7a-c5e1ef872dda",
+   "name": "Murkfiend Liege"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "63a509ea-cedc-40e9-b4e8-0ff4fc356485",
+   "name": "Wrenn and Seven"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "66837faa-fbde-456d-b00f-eb17fbdd04aa",
+   "name": "Tax Collector"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "6789a170-f2c5-4fc0-8a45-2b2361e67410",
+   "name": "Chord of Calling"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "67d29e56-9ca8-46bc-9ee0-20184e867ce4",
+   "name": "Summon: Valefor"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "695eea46-1535-48c5-bbb6-0b8379e77bfc",
+   "name": "Arasta of the Endless Web"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "69b52907-8aff-4f2a-a391-7d1ab2669b5c",
+   "name": "End-Raze Forerunners"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "705509e9-a034-4a5a-9c65-66f58748b8a2",
+   "name": "Harrow"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "70fa2eba-565e-4fed-adc9-7f5d9fcbf1fa",
+   "name": "Waterlogged Grove"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "71d785a9-ddc8-472e-a778-a551b444a4bd",
+   "name": "Selfless Spirit"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "71faaee5-70ff-449c-85c8-560eb189a0a7",
+   "name": "Unexplained Absence"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "724bc69c-cd09-4ff8-91e7-70500b9474e1",
+   "name": "Frilled Mystic"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "736017e2-bc33-49e8-812d-1639443fdb51",
+   "name": "Entish Restoration"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "761021ce-4559-464e-aa03-85c2fe78e267",
+   "name": "Rishkar, Peema Renegade"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "76e6c0e7-593a-4b4a-9eb6-a912f9c3f26f",
+   "name": "Ertai's Scorn"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "7785ffd4-f169-475d-9558-ce4877b3378a",
+   "name": "Gleaming Bastion"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "7a3569a0-a55f-40c9-9588-92db35e26567",
+   "name": "Slaughter the Strong"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "7c4c556c-b5e3-493a-a7b0-38c55b7809ac",
+   "name": "Oji, the Exquisite Blade"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "7dda40f2-7b5f-479c-86b6-8bc11fff9f4a",
+   "name": "Faerie Artisans"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "7e64b1dc-a238-4bff-98ff-2bea44340568",
+   "name": "Overlord of the Mistmoors"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "822ef47e-3f1b-40a6-8c5c-fea3d7deba5b",
+   "name": "Single Combat"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "84d648c7-655e-4590-a3e0-366a8a4a4cb3",
+   "name": "Radagast of Rhosgobel"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "852657c0-18a4-4b28-b9ae-7728acdb5044",
+   "name": "Mirari's Wake"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "87c43776-dd98-4e12-9b95-82d2b8f4f1ab",
+   "name": "Duskwatch Recruiter // Krallenhorde Howler"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "88b51e15-6630-4e14-a6b8-db0aa12e34ef",
+   "name": "Disallow"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "8a29bd35-33ef-4317-9fe5-8aaff5d7d64d",
+   "name": "Tragic Arrogance"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "8a628875-96c8-4a28-aaff-99fd99ae778e",
+   "name": "Charitable Levy"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "8aab9181-c306-471a-8061-9a7a7654dab5",
+   "name": "Thopter Fabricator"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "8b886623-5c96-48dd-a3d2-fd5865c58ff5",
+   "name": "Plea for Power"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "8bb51dd2-cc62-48ea-ae8e-52351073a8c9",
+   "name": "Blatant Thievery"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "8c34b089-aad1-476e-958a-3077bf1bbb51",
+   "name": "Talisman of Curiosity"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "94f6c407-e665-4032-be13-a01e40c1f306",
+   "name": "Razorverge Thicket"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "95b20721-1af9-4f3f-a39b-7cd1d4ce0b20",
+   "name": "Selvala, Eager Trailblazer"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "984e763c-5a83-4231-8ec4-1be76846479a",
+   "name": "Karametra, God of Harvests"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "98c389ed-b960-42e2-9c76-a062f77c9a78",
+   "name": "Teferi, Who Slows the Sunset"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "9af4a832-d634-47aa-91ed-79d44fe08864",
+   "name": "Pick Your Poison"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "9b40faad-1b96-4461-89d8-9a207b58e832",
+   "name": "Voice of Many"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "9d2aea05-f55c-4355-950f-bfdc4e985e80",
+   "name": "Selvala's Stampede"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "9d581188-ce80-494e-bd38-f411e1f4efb5",
+   "name": "Bridgeworks Battle // Tanglespan Bridgeworks"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "9d6ab594-aea9-4f13-8802-f3794ee45425",
+   "name": "Torgal, A Fine Hound"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "9e774188-caa1-4b62-b9cc-547f8e444b7f",
+   "name": "Augur of Autumn"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "a04696c4-4138-47e2-8da4-81d61748519f",
+   "name": "March of the World Ooze"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "a336c10a-b5bd-47ff-ba2d-31e27af1e15a",
+   "name": "Tendershoot Dryad"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "a5425d4f-cd6c-4240-89a4-dd13e0e1a95f",
+   "name": "Trial of a Time Lord"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "a984db23-40ea-428d-829f-e944267280f8",
+   "name": "Faerie Mastermind"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "aa44171d-1c76-40a7-82fc-5ef2abbca647",
+   "name": "Patrolling Peacemaker"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "ab26fbe2-e808-48b9-8d0d-3fbb6c3d554f",
+   "name": "Narset, Parter of Veils"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "ac29873e-28c3-4933-b427-61d34ff0afcd",
+   "name": "Jace, Unraveler of Secrets"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "ace8e88e-ca6a-4bdf-8c6d-1b914fc00259",
+   "name": "Monologue Tax"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "acf4d685-a718-42f7-9a7a-dee069ae8db2",
+   "name": "Council's Judgment"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "b2e950fb-cb7e-40a0-a311-5bbdd0477b29",
+   "name": "Sun Titan"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "b3c69bf4-880f-4198-a67c-87d23d9c3d41",
+   "name": "Homunculus Horde"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "b3f2265b-dd65-4b74-8b74-35ee0b147617",
+   "name": "Managorger Hydra"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "b628a39b-c923-473d-900a-1617f47ecb76",
+   "name": "Selvala, Explorer Returned"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "b75ca527-4494-4957-b2e3-8c590df42e95",
+   "name": "Dauntless Scrapbot"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "bd751b25-9ea7-4ce4-b532-48be281c6da9",
+   "name": "Varis, Silverymoon Ranger"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "be2b9c6d-4ecb-49ec-b276-4aa93c5dfc00",
+   "name": "Spider-Woman, Stunning Savior"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "be922360-ee9f-4cfb-bf10-d481c5de5cb1",
+   "name": "The Unagi of Kyoshi Island"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "c112852f-61d5-4b94-b864-c7d0b5333b29",
+   "name": "Loki, God of Mischief"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "c1bc819a-f291-4b55-94f7-269f160ce76b",
+   "name": "Luminate Primordial"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "c46a02db-13d6-477f-9da0-822599470168",
+   "name": "Dazzling Theater // Prop Room"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "c68faebc-b2cd-461b-b93e-e1fcd4816810",
+   "name": "Midnight Clock"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "ca204b66-8d0c-431a-8d34-282f7c2d17da",
+   "name": "Lightning Greaves"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "ca405696-8c30-4c01-bf90-11cdf8837942",
+   "name": "Shaman of Forgotten Ways"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "d1620449-930a-4895-a143-fd2a0a3c8b17",
+   "name": "Rejuvenating Springs"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "d18a0815-59d3-4667-b52b-9acda741215e",
+   "name": "Arboreal Grazer"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "d1961110-575b-4a1b-9cee-db0e1f0fdbc1",
+   "name": "Scryb Ranger"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "d31fd12f-b4dd-4bc3-ace4-703dabd0f607",
+   "name": "Aven Interrupter"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "d4b5e09b-9ca2-4b51-a4f8-080741810df8",
+   "name": "Mind's Dilation"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "d6ae77b3-59e7-475c-800c-930a5cb2e0ca",
+   "name": "Aboleth Spawn"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "d82618e7-494a-46d0-a19e-9cc647f96cfe",
+   "name": "Sage of the Maze"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "da785227-cf8a-4d44-9e7c-fc909ea868f2",
+   "name": "Prosperous Innkeeper"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "dc600c06-8239-409e-b53d-20f813a3f5e7",
+   "name": "Grand Crescendo"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "dc974eb4-72b9-4213-887b-8ee684b93420",
+   "name": "Flooded Grove"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "dcb7e046-f01b-497c-88e5-57794eb30ce5",
+   "name": "Canopy Vista"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "dcc323d6-ddae-4fd9-9c9e-466b07895d73",
+   "name": "Voracious Bibliophile"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "df317532-7d36-40fd-938f-e972749c8792",
+   "name": "Fyndhorn Elves"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "e1d294e8-67b1-4a4a-86b8-f98f28a327d9",
+   "name": "Promise of Loyalty"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "e3afc704-220f-498f-9eaa-0821b17dc24c",
+   "name": "Sakura-Tribe Elder"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "e42b6bd7-8fdf-4452-85cc-9aed790ff682",
+   "name": "Coastal Breach"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "e7faf8eb-e829-4109-8dfe-42865a23ba86",
+   "name": "Aura of Silence"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "eaa6b294-ac66-4fe2-b694-97b0a04f7be1",
+   "name": "Transdimensional Bovine"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "ebef6d84-b724-4a84-bcde-8eb6dc06717d",
+   "name": "Deadeye Navigator"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "ee6a9bac-cf5b-4edd-8cb2-874d8dd0e62a",
+   "name": "Haytham Kenway"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "eed5e0cc-8f88-4779-bf10-6a823c72df7f",
+   "name": "Spectacular Spider-Man"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "ef764497-800e-4cbd-805e-7635919a983c",
+   "name": "Innocuous Researcher"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "f70e72e1-9abe-485b-9fea-e8b35352f5b3",
+   "name": "Pendelhaven"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "f8640899-2458-40f2-98a3-35c402ee9a7a",
+   "name": "Jolrael, Mwonvuli Recluse"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "f8b17b89-26ce-4208-874a-9e1d66514640",
+   "name": "Dig Through Time"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "fae37e28-e137-4177-b973-fa8b4dd8f409",
+   "name": "Generous Gift"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "fb3f5097-0da0-458c-8508-60823567e2da",
+   "name": "Sunfall"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "fe168bf1-f626-460c-890b-1ce758af01fc",
+   "name": "Ghostly Pilferer"
+  },
+  {
+   "deck": "chulane",
+   "oracle_id": "ff70d743-280e-476f-a3b8-92026419419d",
+   "name": "Summon: Yojimbo"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "07a0cba9-8768-4fd9-a3d5-b0f83b4bf8e8",
+   "name": "Chaos Warp"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "07a28621-e617-46b0-af3e-2efb03b5056a",
+   "name": "Kwia Vigorbloom"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "07d0b06b-80cb-4518-92c9-84ea87a7e08a",
+   "name": "Teferi, Temporal Archmage"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "080df9eb-c26b-494a-96b4-d7e47e501866",
+   "name": "Onakke Oathkeeper"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "09cc8709-fe10-472a-b05c-e89f3523018d",
+   "name": "Austere Command"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "0a01dd05-e289-489f-b3ad-88e15e157bd0",
+   "name": "Sorin, Grim Nemesis"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "0bd7fd12-a0b7-4b4e-8a33-cace6e6bd6d1",
+   "name": "Oath of Liliana"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "11c7662f-e688-40a6-98fd-6ae89d231b44",
+   "name": "Staff of Compleation"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "135cc078-1c45-465e-b0b9-7168c89f56f4",
+   "name": "Lotho, Corrupt Shirriff"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "13a4f88b-6832-43a1-b4fa-c1ee60560bad",
+   "name": "Kaya the Inexorable"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "13d4c46b-c2d6-44cc-a252-4a991d471854",
+   "name": "Sylvan Caryatid"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "16052b52-ade1-406f-a06b-ce7ea607fb63",
+   "name": "Stomping Ground"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "16cd0b90-f70c-4efa-b252-8de8784ef9a3",
+   "name": "Imperial Seal"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "184d4672-05a9-4182-8b3f-3561fb33ed62",
+   "name": "Garruk, Curse Breaker"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "186b4def-4fff-4a2b-bcbf-5318b0ac5fa9",
+   "name": "Garruk Wildspeaker"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "1b388371-f9ef-45b4-82a3-ca20a8cd7807",
+   "name": "Dovin's Veto"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "1b5e6560-ff2e-4475-96cb-63f64c8a86db",
+   "name": "Soul-Guide Lantern"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "1cdf30de-d88c-421a-80df-4917bbd2f09e",
+   "name": "Silent Arbiter"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "2274c7ae-5a40-4fd4-a4ac-6f56b23034e4",
+   "name": "Jace, Architect of Thought"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "22e3cf1d-3559-4ce1-954c-8dc815342979",
+   "name": "Taiga"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "234a734b-ba28-4f1b-9d01-3c3e7d516590",
+   "name": "An Offer You Can't Refuse"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "2679d0dd-ba30-4a1c-b6a0-b3ac6c790496",
+   "name": "Boros Charm"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "26f39abe-ea0b-400d-b11c-03ee4cf50915",
+   "name": "Wargate"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+   "name": "Exotic Orchard"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "2e467fab-e808-44d3-99bf-e3621baeb7cb",
+   "name": "Erode"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "2ee08dcd-5558-45be-b619-8a550f3865ad",
+   "name": "Experimental Augury"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "32116127-cf96-4a1b-8896-a1ebc087b597",
+   "name": "Llanowar Wastes"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "33fd9192-3e9b-4d3a-92aa-06de29d449df",
+   "name": "Vraska's Fall"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "37688720-03de-4eca-a82d-a0afe8d58adc",
+   "name": "Baleful Strix"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "38515f89-348b-4cf3-b7bd-1f6fe4ce2fba",
+   "name": "Adeline, Resplendent Cathar"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "3bc46467-323f-4cbf-9d0a-f3d2ae3c3a34",
+   "name": "Bender's Waterskin"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "3dcc35f3-74dc-46a8-8aa9-3411189f0547",
+   "name": "Charismatic Conqueror"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "42b8aa14-10bc-4bd6-88d9-4bb287eadd19",
+   "name": "Talisman of Resilience"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "45fe016e-1a09-410c-bbe3-4663ba06c5b7",
+   "name": "Spire Garden"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "48712d36-5c13-4ded-87a4-68106da4a5cd",
+   "name": "Mindbreak Trap"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "4a83c2fa-f2d2-4b86-8407-4269f127936d",
+   "name": "Depopulate"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "4b22be3a-8ce1-47d1-b82e-6c3ccfb0548b",
+   "name": "Underground Sea"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "50b5faff-acaa-426b-9f3e-1005c0392e6c",
+   "name": "Karolina Dean, Runaway"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "53231b31-fb3c-4b30-bfe9-0ee8e754247b",
+   "name": "Chandra, Hope's Beacon"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "539f5396-d99a-417d-a84c-dff7930b5900",
+   "name": "Chromatic Lantern"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "55f3c721-e13a-406e-bc8e-d6cdc91ac477",
+   "name": "Authority of the Consuls"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "5c58353a-fd60-4528-bf0d-669626cda0b2",
+   "name": "Ugin, Eye of the Storms"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "5eb8b497-ec9a-4a89-ad29-1ec3ca82da7c",
+   "name": "Brushland"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "5f0d3be8-e63e-4ade-ae58-6b0c14f2ce6d",
+   "name": "Snow-Covered Forest"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "62e44e0d-eda0-4275-8367-49dab9a087c3",
+   "name": "Pernicious Deed"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "672e190d-8ea0-4a2e-b74f-5d35304631e4",
+   "name": "Sea of Clouds"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "695eea46-1535-48c5-bbb6-0b8379e77bfc",
+   "name": "Arasta of the Endless Web"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "6b6ac99a-7548-4cad-9fe5-ea611618ab9e",
+   "name": "Temporal Manipulation"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "703243f0-8cb3-420f-958f-5fd4bde30293",
+   "name": "Savannah"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "74b7fe23-5d3a-4092-8d78-7c0eba8f6f73",
+   "name": "Tropical Island"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "761cb262-f83b-4a99-9345-b773182a7671",
+   "name": "Bountiful Promenade"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "776341cb-d2ec-423f-9250-92dc8bd8d503",
+   "name": "Bitter Triumph"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "77a9fac6-3c26-4456-9e0b-f5839a3dcae2",
+   "name": "Teyo, Lightshield Expert"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "7a501f7e-eec8-45f7-9ac3-483fd8f5ca5e",
+   "name": "Tomik, Orzhov Lawmage"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "7a8edf45-206e-4d0e-bd69-06f1ca70d17c",
+   "name": "Lolth, Spider Queen"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "83874e60-291b-47a7-ba9f-69437fa7e3c7",
+   "name": "Flux Channeler"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "8539f295-5d58-4436-a73a-b9277c4c7795",
+   "name": "Rampant Growth"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "8973bd99-20f8-4867-90ef-50392147ee1b",
+   "name": "Wood Elves"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "8c0520fa-276b-4d21-b4a9-dce1fce59f6b",
+   "name": "Shark Typhoon"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "8ddfc283-c9b4-41a5-af88-cf0068e986cc",
+   "name": "Swan Song"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "8e9576c1-b0c2-4be5-9005-35b51164f78e",
+   "name": "Moment of Reckoning"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "94f6c407-e665-4032-be13-a01e40c1f306",
+   "name": "Razorverge Thicket"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "956381ba-6d37-4a8a-846c-bad79222dbee",
+   "name": "Force of Will"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "96c2d71e-0fc9-42aa-bc6b-6d0ae3f66f8b",
+   "name": "Hexing Squelcher"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "975ec9a3-6f20-4177-8211-82526e092538",
+   "name": "Overgrown Tomb"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "98aa9424-5912-4bd6-9300-b3972a31d8af",
+   "name": "Noble Hierarch"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "98c389ed-b960-42e2-9c76-a062f77c9a78",
+   "name": "Teferi, Who Slows the Sunset"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "9b084cd4-cc21-4f3a-9ac5-1e1160a31aa6",
+   "name": "Disrupt Decorum"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "a019e34d-00c4-4687-9d41-fe550bf1dbdc",
+   "name": "Talion, the Kindly Lord"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "a0c47ab6-dfb4-46ee-a3f7-9e1521b4bb4b",
+   "name": "Shalai, Voice of Plenty"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "a984db23-40ea-428d-829f-e944267280f8",
+   "name": "Faerie Mastermind"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "aa44171d-1c76-40a7-82fc-5ef2abbca647",
+   "name": "Patrolling Peacemaker"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "ab26fbe2-e808-48b9-8d0d-3fbb6c3d554f",
+   "name": "Narset, Parter of Veils"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "abbcb153-0763-44c6-964f-b4ff0eb64257",
+   "name": "Atraxa, Grand Unifier"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "ac10d218-f9a6-4058-9cda-a15ca1b0b7b5",
+   "name": "Assassin's Trophy"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "ac2173f9-f223-440a-9231-fd98762bdc6f",
+   "name": "Force of Negation"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "b45fdeab-00cc-4422-af9f-66f30a880a7c",
+   "name": "Evolution Sage"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "b693c3de-2eaf-4850-b405-e79d00adefda",
+   "name": "Talisman of Hierarchy"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "b95a6001-2773-43c1-a5ad-a37ef7c9f054",
+   "name": "Jean-Luc Picard, Luminary"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "bd004c9d-771e-4e63-a97d-a2259c096af8",
+   "name": "Morphic Pool"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "c01aeaa5-1d3b-4493-9575-30175dcd780d",
+   "name": "Gleaming Splendor"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "c5229c17-b7be-4b05-b683-f2277edc4849",
+   "name": "Enlightened Tutor"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "c5acf2a5-40f4-433d-a74d-1cb56c521464",
+   "name": "Arid Mesa"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "c803b788-4213-4fab-b841-7e5bbf66088e",
+   "name": "Jhoira, Weatherlight Captain"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "c8d95ca8-7d12-4072-aeaf-e20f248c7e39",
+   "name": "Scrubland"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "cb33e07b-9599-4979-991f-df0c43ddac31",
+   "name": "Nicol Bolas, God-Pharaoh"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "cbcb6d9a-6ae5-4bcd-8013-2b657553764a",
+   "name": "Mangara, the Diplomat"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "cc187110-1148-4090-bbb8-e205694a39f5",
+   "name": "Counterspell"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "cf4a3b1a-4b87-473e-be1f-3aa3da45c28e",
+   "name": "Scheming Aspirant"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "cfd60d1f-9832-4408-b84e-0fd3018b015b",
+   "name": "Forbidden Orchard"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "d057289d-5e28-43d5-8ff3-4a1bc723477d",
+   "name": "Day of Judgment"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "d57a8f0b-7989-4db5-8756-6f2690097252",
+   "name": "Damnation"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "d683d985-9888-4d21-8b5f-69e69ce4a03b",
+   "name": "Path to Exile"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "dab520d0-20b4-4273-ba6b-eb07f85ea433",
+   "name": "Marsh Flats"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "dbcbdf37-c40f-4068-b4a7-a849cab1056c",
+   "name": "Six"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "dbd6a94b-62ff-4a10-9d52-bdd90b26e425",
+   "name": "Time Warp"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "dcaaddee-00b1-495c-9161-40c91c900aac",
+   "name": "Hallowed Burial"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "e0cef79c-ad47-4cbc-9d73-a913e487ccb7",
+   "name": "Garruk, Cursed Huntsman"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "e3afc704-220f-498f-9eaa-0821b17dc24c",
+   "name": "Sakura-Tribe Elder"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "e5fcc5d7-6a60-4a5b-9d02-6c30041a95b9",
+   "name": "Talisman of Unity"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "e82ce5c6-1e42-4e87-b696-67aa3822ec9c",
+   "name": "Peacekeeper"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "eb0d8093-5f93-4b25-9384-08f9731bfb28",
+   "name": "Spirebluff Canal"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "eb2df4a1-6b63-4f6a-a830-e9487afe59f8",
+   "name": "Dueling Grounds"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "ebc5ac83-08d4-4d6b-b840-0c4ba71a38ab",
+   "name": "Vault of Champions"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "ebc9ff52-c914-4c48-9d35-0e4cd07741cb",
+   "name": "Ashiok, Nightmare Muse"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "ec3d4466-547c-4e02-b1b5-a156ec4637e9",
+   "name": "Chrome Mox"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "ee8c0b4c-03c5-4da5-b4f1-028c845384af",
+   "name": "Dreamtide Whale"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "ef32a4a9-14e2-4738-b4c2-53ce5e1d2a53",
+   "name": "Geist of Saint Thalia"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "f0950c95-a297-489d-b166-74bba6af5376",
+   "name": "Ancient Cornucopia"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "f1750962-a87c-49f6-b731-02ae971ac6ea",
+   "name": "Hallowed Fountain"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "f413a83d-a40d-434c-b20a-4c707c0527fa",
+   "name": "Temple Garden"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "f78af825-023a-42e9-8374-5c52303a1417",
+   "name": "Elspeth, Storm Slayer"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "fb3f5097-0da0-458c-8508-60823567e2da",
+   "name": "Sunfall"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "fb5a3403-7f0b-406c-8c4f-d693be010ca6",
+   "name": "Hinterland Harbor"
+  },
+  {
+   "deck": "tam",
+   "oracle_id": "fc0707c7-d504-4ccf-a0d2-3eb6e26e7a57",
+   "name": "Bloodstained Mire"
+  }
+ ],
+ "batches": [
+  {
+   "batch": "B1",
+   "size": 58,
+   "counts": {
+    "tam": 11,
+    "chulane": 47
+   },
+   "cards": [
+    "chulane:1a2ab12a-5778-40df-a2ec-2733a7121cb4",
+    "chulane:be2b9c6d-4ecb-49ec-b276-4aa93c5dfc00",
+    "chulane:4a83c2fa-f2d2-4b86-8407-4269f127936d",
+    "tam:135cc078-1c45-465e-b0b9-7168c89f56f4",
+    "chulane:0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+    "chulane:175c76c8-f36c-4948-aaa8-0208eac5f0d3",
+    "tam:b45fdeab-00cc-4422-af9f-66f30a880a7c",
+    "chulane:9b40faad-1b96-4461-89d8-9a207b58e832",
+    "chulane:1b5e6560-ff2e-4475-96cb-63f64c8a86db",
+    "chulane:24cd8f54-c1d4-4040-93bf-a7b9b719ac30",
+    "chulane:61d28182-498f-4bbc-bb7a-c5e1ef872dda",
+    "chulane:14fe4531-96cd-415b-aa4a-b41fd271d902",
+    "chulane:298a7e1a-b254-442e-bc1d-2a3e5296d849",
+    "chulane:e1d294e8-67b1-4a4a-86b8-f98f28a327d9",
+    "chulane:c1bc819a-f291-4b55-94f7-269f160ce76b",
+    "tam:7a8edf45-206e-4d0e-bd69-06f1ca70d17c",
+    "chulane:d82618e7-494a-46d0-a19e-9cc647f96cfe",
+    "chulane:9d581188-ce80-494e-bd38-f411e1f4efb5",
+    "chulane:9e774188-caa1-4b62-b9cc-547f8e444b7f",
+    "tam:234a734b-ba28-4f1b-9d01-3c3e7d516590",
+    "chulane:52f0dcbd-ccf3-4525-8e55-2d38b4991834",
+    "chulane:d18a0815-59d3-4667-b52b-9acda741215e",
+    "chulane:dc974eb4-72b9-4213-887b-8ee684b93420",
+    "tam:cb33e07b-9599-4979-991f-df0c43ddac31",
+    "chulane:84d648c7-655e-4590-a3e0-366a8a4a4cb3",
+    "chulane:0355249a-8e4e-41db-9cea-1b901faffbe6",
+    "chulane:177b7fe4-8565-4631-b4d9-8b2b4282f3ac",
+    "chulane:4d5df2d9-06bf-4bec-9be0-dabe75a858fb",
+    "chulane:28c7c816-07e7-42fb-923c-bf149ba28b38",
+    "chulane:5d998c09-7d89-4265-ada4-6d80cbf56dae",
+    "chulane:f8b17b89-26ce-4208-874a-9e1d66514640",
+    "tam:2679d0dd-ba30-4a1c-b6a0-b3ac6c790496",
+    "chulane:363edb16-009f-4cc2-99e3-2b15db84e7af",
+    "chulane:2e4865c5-a590-4820-81ec-926014ddb8c4",
+    "chulane:4f429b99-6aca-409f-9d2e-5743d81f1f22",
+    "chulane:705509e9-a034-4a5a-9c65-66f58748b8a2",
+    "chulane:2cb96408-9195-4e41-ad9a-f8c74fbad083",
+    "chulane:07a28621-e617-46b0-af3e-2efb03b5056a",
+    "tam:186b4def-4fff-4a2b-bcbf-5318b0ac5fa9",
+    "chulane:3bc46467-323f-4cbf-9d0a-f3d2ae3c3a34",
+    "chulane:ac29873e-28c3-4933-b427-61d34ff0afcd",
+    "chulane:22c75ad5-237c-4dbd-bbc4-3058a3db408f",
+    "chulane:7dda40f2-7b5f-479c-86b6-8bc11fff9f4a",
+    "chulane:7e64b1dc-a238-4bff-98ff-2bea44340568",
+    "chulane:b628a39b-c923-473d-900a-1617f47ecb76",
+    "chulane:7c4c556c-b5e3-493a-a7b0-38c55b7809ac",
+    "chulane:55f3c721-e13a-406e-bc8e-d6cdc91ac477",
+    "tam:16052b52-ade1-406f-a06b-ce7ea607fb63",
+    "chulane:eed5e0cc-8f88-4779-bf10-6a823c72df7f",
+    "chulane:f8640899-2458-40f2-98a3-35c402ee9a7a",
+    "chulane:71d785a9-ddc8-472e-a778-a551b444a4bd",
+    "tam:cbcb6d9a-6ae5-4bcd-8013-2b657553764a",
+    "tam:f0950c95-a297-489d-b166-74bba6af5376",
+    "chulane:984e763c-5a83-4231-8ec4-1be76846479a",
+    "chulane:0639bd82-084f-47d5-b158-05dfc29efa40",
+    "chulane:b3f2265b-dd65-4b74-8b74-35ee0b147617",
+    "chulane:437cfd16-94bc-43ba-afd8-e9e9d028a4ca",
+    "tam:f413a83d-a40d-434c-b20a-4c707c0527fa"
+   ]
+  },
+  {
+   "batch": "B2",
+   "size": 57,
+   "counts": {
+    "tam": 29,
+    "chulane": 28
+   },
+   "cards": [
+    "tam:c8d95ca8-7d12-4072-aeaf-e20f248c7e39",
+    "chulane:42bb7ea9-f6e4-4551-8d93-3b1eae84b865",
+    "tam:e82ce5c6-1e42-4e87-b696-67aa3822ec9c",
+    "tam:3dcc35f3-74dc-46a8-8aa9-3411189f0547",
+    "tam:50b5faff-acaa-426b-9f3e-1005c0392e6c",
+    "tam:11c7662f-e688-40a6-98fd-6ae89d231b44",
+    "chulane:25e1d5fe-c2d8-4a11-ad54-bf1626f9ab45",
+    "chulane:34994475-b914-44f6-8ca1-c2747b6d5956",
+    "chulane:852657c0-18a4-4b28-b9ae-7728acdb5044",
+    "chulane:63a509ea-cedc-40e9-b4e8-0ff4fc356485",
+    "tam:f78af825-023a-42e9-8374-5c52303a1417",
+    "tam:e5fcc5d7-6a60-4a5b-9d02-6c30041a95b9",
+    "chulane:ee6a9bac-cf5b-4edd-8cb2-874d8dd0e62a",
+    "chulane:0370afa0-07d3-4787-8a5b-10272cb3a486",
+    "tam:5c58353a-fd60-4528-bf0d-669626cda0b2",
+    "tam:c01aeaa5-1d3b-4493-9575-30175dcd780d",
+    "tam:62e44e0d-eda0-4275-8367-49dab9a087c3",
+    "tam:0a01dd05-e289-489f-b3ad-88e15e157bd0",
+    "chulane:2452be47-cc23-47f7-a3a1-fec900bb0119",
+    "tam:1b388371-f9ef-45b4-82a3-ca20a8cd7807",
+    "chulane:2088e791-9ce5-4e97-a4ce-f51adaa3f42b",
+    "chulane:95b20721-1af9-4f3f-a39b-7cd1d4ce0b20",
+    "tam:ac10d218-f9a6-4058-9cda-a15ca1b0b7b5",
+    "chulane:71faaee5-70ff-449c-85c8-560eb189a0a7",
+    "chulane:df317532-7d36-40fd-938f-e972749c8792",
+    "chulane:5cbbb3f3-63a4-4983-81ea-8c405b10e63f",
+    "chulane:a336c10a-b5bd-47ff-ba2d-31e27af1e15a",
+    "chulane:70fa2eba-565e-4fed-adc9-7f5d9fcbf1fa",
+    "chulane:822ef47e-3f1b-40a6-8c5c-fea3d7deba5b",
+    "tam:dcaaddee-00b1-495c-9161-40c91c900aac",
+    "tam:ebc5ac83-08d4-4d6b-b840-0c4ba71a38ab",
+    "tam:a019e34d-00c4-4687-9d41-fe550bf1dbdc",
+    "chulane:5b6bdf5a-2742-4851-92cd-a857a3852836",
+    "tam:ee8c0b4c-03c5-4da5-b4f1-028c845384af",
+    "chulane:87c43776-dd98-4e12-9b95-82d2b8f4f1ab",
+    "chulane:f70e72e1-9abe-485b-9fea-e8b35352f5b3",
+    "chulane:ab26fbe2-e808-48b9-8d0d-3fbb6c3d554f",
+    "tam:6b6ac99a-7548-4cad-9fe5-ea611618ab9e",
+    "tam:ac2173f9-f223-440a-9231-fd98762bdc6f",
+    "chulane:2ffc6372-f63b-4f32-8dd0-2d7938aeb412",
+    "tam:83874e60-291b-47a7-ba9f-69437fa7e3c7",
+    "tam:d57a8f0b-7989-4db5-8756-6f2690097252",
+    "chulane:88b51e15-6630-4e14-a6b8-db0aa12e34ef",
+    "tam:8539f295-5d58-4436-a73a-b9277c4c7795",
+    "chulane:b2e950fb-cb7e-40a0-a311-5bbdd0477b29",
+    "chulane:761021ce-4559-464e-aa03-85c2fe78e267",
+    "tam:42b8aa14-10bc-4bd6-88d9-4bb287eadd19",
+    "tam:cf4a3b1a-4b87-473e-be1f-3aa3da45c28e",
+    "tam:cfd60d1f-9832-4408-b84e-0fd3018b015b",
+    "chulane:31d4d8ce-36ba-4297-8c7a-34a83ba25255",
+    "chulane:fb3f5097-0da0-458c-8508-60823567e2da",
+    "tam:9b084cd4-cc21-4f3a-9ac5-1e1160a31aa6",
+    "tam:2274c7ae-5a40-4fd4-a4ac-6f56b23034e4",
+    "tam:703243f0-8cb3-420f-958f-5fd4bde30293",
+    "chulane:bd751b25-9ea7-4ce4-b532-48be281c6da9",
+    "chulane:6789a170-f2c5-4fc0-8a45-2b2361e67410",
+    "tam:1cdf30de-d88c-421a-80df-4917bbd2f09e"
+   ]
+  },
+  {
+   "batch": "B3",
+   "size": 45,
+   "counts": {
+    "tam": 19,
+    "chulane": 26
+   },
+   "cards": [
+    "tam:eb2df4a1-6b63-4f6a-a830-e9487afe59f8",
+    "tam:07a0cba9-8768-4fd9-a3d5-b0f83b4bf8e8",
+    "chulane:c112852f-61d5-4b94-b864-c7d0b5333b29",
+    "chulane:2993dc7d-723d-4a9b-94bd-4bb02a9f7243",
+    "tam:8c0520fa-276b-4d21-b4a9-dce1fce59f6b",
+    "tam:f1750962-a87c-49f6-b731-02ae971ac6ea",
+    "chulane:a04696c4-4138-47e2-8da4-81d61748519f",
+    "chulane:3f3b2c10-21f8-4e13-be83-4ef3fa36e123",
+    "tam:98c389ed-b960-42e2-9c76-a062f77c9a78",
+    "chulane:724bc69c-cd09-4ff8-91e7-70500b9474e1",
+    "chulane:4b1874af-4ea5-4e22-a4d4-e718d75fe95e",
+    "chulane:be922360-ee9f-4cfb-bf10-d481c5de5cb1",
+    "chulane:4ba5b3f6-503b-43e6-b66e-4f8c55cffed7",
+    "tam:94f6c407-e665-4032-be13-a01e40c1f306",
+    "tam:8ddfc283-c9b4-41a5-af88-cf0068e986cc",
+    "chulane:2e5e0abd-38a6-46ca-b922-556db52f1332",
+    "chulane:695eea46-1535-48c5-bbb6-0b8379e77bfc",
+    "chulane:3ecaefc8-ead2-47a3-a7ea-b030faab65a7",
+    "tam:2e467fab-e808-44d3-99bf-e3621baeb7cb",
+    "chulane:69b52907-8aff-4f2a-a391-7d1ab2669b5c",
+    "tam:fb5a3403-7f0b-406c-8c4f-d693be010ca6",
+    "chulane:dcc323d6-ddae-4fd9-9c9e-466b07895d73",
+    "tam:ef32a4a9-14e2-4738-b4c2-53ce5e1d2a53",
+    "chulane:7a3569a0-a55f-40c9-9588-92db35e26567",
+    "chulane:66837faa-fbde-456d-b00f-eb17fbdd04aa",
+    "chulane:40b36bc6-c185-4bda-99e7-0118953c2c97",
+    "tam:184d4672-05a9-4182-8b3f-3561fb33ed62",
+    "chulane:d6ae77b3-59e7-475c-800c-930a5cb2e0ca",
+    "tam:c803b788-4213-4fab-b841-7e5bbf66088e",
+    "chulane:ff70d743-280e-476f-a3b8-92026419419d",
+    "chulane:50477dc8-9a2a-41eb-984d-c9e1e78e08a2",
+    "chulane:8aab9181-c306-471a-8061-9a7a7654dab5",
+    "tam:dbcbdf37-c40f-4068-b4a7-a849cab1056c",
+    "tam:eb0d8093-5f93-4b25-9384-08f9731bfb28",
+    "chulane:dcb7e046-f01b-497c-88e5-57794eb30ce5",
+    "tam:776341cb-d2ec-423f-9250-92dc8bd8d503",
+    "chulane:a5425d4f-cd6c-4240-89a4-dd13e0e1a95f",
+    "tam:77a9fac6-3c26-4456-9e0b-f5839a3dcae2",
+    "chulane:34b93a66-de1e-4133-a479-e0d90ba94a3a",
+    "tam:c5229c17-b7be-4b05-b683-f2277edc4849",
+    "chulane:98c389ed-b960-42e2-9c76-a062f77c9a78",
+    "tam:1b5e6560-ff2e-4475-96cb-63f64c8a86db",
+    "chulane:dc600c06-8239-409e-b53d-20f813a3f5e7",
+    "chulane:5f0fa785-37ab-46a8-9ec0-6f8b29576d93",
+    "tam:672e190d-8ea0-4a2e-b74f-5d35304631e4"
+   ]
+  },
+  {
+   "batch": "B4",
+   "size": 45,
+   "counts": {
+    "tam": 18,
+    "chulane": 27
+   },
+   "cards": [
+    "chulane:09cc8709-fe10-472a-b05c-e89f3523018d",
+    "chulane:2fbb6703-3517-4117-9ca4-45e90a6216ce",
+    "chulane:8a29bd35-33ef-4317-9fe5-8aaff5d7d64d",
+    "tam:cc187110-1148-4090-bbb8-e205694a39f5",
+    "chulane:acf4d685-a718-42f7-9a7a-dee069ae8db2",
+    "chulane:07d0b06b-80cb-4518-92c9-84ea87a7e08a",
+    "chulane:7785ffd4-f169-475d-9558-ce4877b3378a",
+    "chulane:9d2aea05-f55c-4355-950f-bfdc4e985e80",
+    "tam:48712d36-5c13-4ded-87a4-68106da4a5cd",
+    "tam:22e3cf1d-3559-4ce1-954c-8dc815342979",
+    "tam:37688720-03de-4eca-a82d-a0afe8d58adc",
+    "chulane:8a628875-96c8-4a28-aaff-99fd99ae778e",
+    "tam:695eea46-1535-48c5-bbb6-0b8379e77bfc",
+    "chulane:aa44171d-1c76-40a7-82fc-5ef2abbca647",
+    "chulane:40c88392-2aa7-4e12-86a4-8d680219e670",
+    "tam:d683d985-9888-4d21-8b5f-69e69ce4a03b",
+    "chulane:ebef6d84-b724-4a84-bcde-8eb6dc06717d",
+    "tam:27b047e3-0d41-45e2-98e9-9391d7923a1e",
+    "chulane:4add809e-9caa-45ae-bb0d-4760a360b8e2",
+    "tam:080df9eb-c26b-494a-96b4-d7e47e501866",
+    "tam:33fd9192-3e9b-4d3a-92aa-06de29d449df",
+    "chulane:ef764497-800e-4cbd-805e-7635919a983c",
+    "chulane:340bbe8b-e987-4c3e-ab4e-9dee63e57d4f",
+    "chulane:2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+    "tam:2ee08dcd-5558-45be-b619-8a550f3865ad",
+    "tam:5f0d3be8-e63e-4ade-ae58-6b0c14f2ce6d",
+    "tam:975ec9a3-6f20-4177-8211-82526e092538",
+    "tam:a984db23-40ea-428d-829f-e944267280f8",
+    "tam:3bc46467-323f-4cbf-9d0a-f3d2ae3c3a34",
+    "chulane:1b704798-0c69-4c18-ac7e-42933ce90028",
+    "chulane:9d6ab594-aea9-4f13-8802-f3794ee45425",
+    "chulane:5c924f9f-84e2-4051-ae18-0c2cc57cf464",
+    "chulane:032ec6e2-6cc3-4a97-9cc7-3233f5e11904",
+    "chulane:16629f59-bae8-4c19-bf50-443eb0ed6856",
+    "chulane:18f0cd0b-3e4f-4637-a62e-75dd1b2f3fce",
+    "chulane:e7faf8eb-e829-4109-8dfe-42865a23ba86",
+    "chulane:35ae7b25-6d0f-49f8-a40d-dd2cf88e6f44",
+    "chulane:495e52e6-4c2b-4574-9474-eadbdcc8b4ac",
+    "chulane:03dee43b-6377-4f7b-956b-a384160322e4",
+    "tam:ec3d4466-547c-4e02-b1b5-a156ec4637e9",
+    "chulane:b75ca527-4494-4957-b2e3-8c590df42e95",
+    "chulane:51f091a7-9b0b-4362-8e9c-c174752f369b",
+    "tam:4b22be3a-8ce1-47d1-b82e-6c3ccfb0548b",
+    "tam:abbcb153-0763-44c6-964f-b4ff0eb64257",
+    "tam:fb3f5097-0da0-458c-8508-60823567e2da"
+   ]
+  },
+  {
+   "batch": "B5",
+   "size": 45,
+   "counts": {
+    "tam": 18,
+    "chulane": 27
+   },
+   "cards": [
+    "tam:dbd6a94b-62ff-4a10-9d52-bdd90b26e425",
+    "chulane:4eb813fd-2d5a-4b02-8193-662681ef4e7d",
+    "tam:07a28621-e617-46b0-af3e-2efb03b5056a",
+    "chulane:5a060788-a601-4c01-8341-73398b497a85",
+    "tam:96c2d71e-0fc9-42aa-bc6b-6d0ae3f66f8b",
+    "tam:b693c3de-2eaf-4850-b405-e79d00adefda",
+    "tam:53231b31-fb3c-4b30-bfe9-0ee8e754247b",
+    "tam:13d4c46b-c2d6-44cc-a252-4a991d471854",
+    "chulane:4566fb92-448e-4b3f-9045-9d74323c35d1",
+    "chulane:94f6c407-e665-4032-be13-a01e40c1f306",
+    "chulane:2b6cbd55-5adc-4a34-ac45-8531705a7ee1",
+    "chulane:1b388371-f9ef-45b4-82a3-ca20a8cd7807",
+    "chulane:ace8e88e-ca6a-4bdf-8c6d-1b914fc00259",
+    "chulane:fe168bf1-f626-460c-890b-1ce758af01fc",
+    "chulane:3ad69bfb-2e51-4fe9-8d2f-7d071a4f1c69",
+    "tam:09cc8709-fe10-472a-b05c-e89f3523018d",
+    "chulane:e42b6bd7-8fdf-4452-85cc-9aed790ff682",
+    "chulane:2380fd04-6d19-4f5a-8a9e-c17d9ae09fb6",
+    "chulane:2ef75cf3-30dc-4852-a6d1-1d6391fad022",
+    "chulane:fae37e28-e137-4177-b973-fa8b4dd8f409",
+    "tam:761cb262-f83b-4a99-9345-b773182a7671",
+    "tam:e0cef79c-ad47-4cbc-9d73-a913e487ccb7",
+    "tam:26f39abe-ea0b-400d-b11c-03ee4cf50915",
+    "tam:539f5396-d99a-417d-a84c-dff7930b5900",
+    "chulane:ca204b66-8d0c-431a-8d34-282f7c2d17da",
+    "tam:5eb8b497-ec9a-4a89-ad29-1ec3ca82da7c",
+    "chulane:2afbaa9a-c171-4a8b-90f3-5250d8498356",
+    "chulane:9af4a832-d634-47aa-91ed-79d44fe08864",
+    "chulane:09ecb8df-2a17-4e5a-814c-474bce54794d",
+    "chulane:76e6c0e7-593a-4b4a-9eb6-a912f9c3f26f",
+    "chulane:eaa6b294-ac66-4fe2-b694-97b0a04f7be1",
+    "chulane:d1961110-575b-4a1b-9cee-db0e1f0fdbc1",
+    "chulane:b3c69bf4-880f-4198-a67c-87d23d9c3d41",
+    "chulane:c68faebc-b2cd-461b-b93e-e1fcd4816810",
+    "tam:07d0b06b-80cb-4518-92c9-84ea87a7e08a",
+    "tam:8973bd99-20f8-4867-90ef-50392147ee1b",
+    "tam:aa44171d-1c76-40a7-82fc-5ef2abbca647",
+    "chulane:a984db23-40ea-428d-829f-e944267280f8",
+    "tam:38515f89-348b-4cf3-b7bd-1f6fe4ce2fba",
+    "chulane:24038629-7c12-45ef-8ec4-0d2bb3e2265c",
+    "chulane:4f57a320-b6b5-49de-af0a-f2e2649758a7",
+    "tam:4a83c2fa-f2d2-4b86-8407-4269f127936d",
+    "chulane:d1620449-930a-4895-a143-fd2a0a3c8b17",
+    "tam:c5acf2a5-40f4-433d-a74d-1cb56c521464",
+    "chulane:da785227-cf8a-4d44-9e7c-fc909ea868f2"
+   ]
+  },
+  {
+   "batch": "B6",
+   "size": 44,
+   "counts": {
+    "tam": 20,
+    "chulane": 24
+   },
+   "cards": [
+    "chulane:8c34b089-aad1-476e-958a-3077bf1bbb51",
+    "tam:8e9576c1-b0c2-4be5-9005-35b51164f78e",
+    "chulane:8bb51dd2-cc62-48ea-ae8e-52351073a8c9",
+    "tam:13a4f88b-6832-43a1-b4fa-c1ee60560bad",
+    "chulane:4567a528-75f0-4ea6-b927-3a500caf76ac",
+    "chulane:5fae52ed-1b84-406e-951d-b0d329dc48a7",
+    "tam:a0c47ab6-dfb4-46ee-a3f7-9e1521b4bb4b",
+    "chulane:67d29e56-9ca8-46bc-9ee0-20184e867ce4",
+    "tam:e3afc704-220f-498f-9eaa-0821b17dc24c",
+    "chulane:0466f23c-d07c-4015-82d5-eab4b226f1ff",
+    "chulane:1eae48aa-f01d-4398-a68e-3b5af0542ab1",
+    "tam:98aa9424-5912-4bd6-9300-b3972a31d8af",
+    "tam:ebc9ff52-c914-4c48-9d35-0e4cd07741cb",
+    "tam:55f3c721-e13a-406e-bc8e-d6cdc91ac477",
+    "chulane:25c983e0-a8c9-4784-91a4-8fe04c6df882",
+    "tam:16cd0b90-f70c-4efa-b252-8de8784ef9a3",
+    "tam:956381ba-6d37-4a8a-846c-bad79222dbee",
+    "chulane:069f6530-e65c-4d52-85f3-e0a2acd148c5",
+    "tam:ab26fbe2-e808-48b9-8d0d-3fbb6c3d554f",
+    "tam:45fe016e-1a09-410c-bbe3-4663ba06c5b7",
+    "tam:d057289d-5e28-43d5-8ff3-4a1bc723477d",
+    "chulane:e3afc704-220f-498f-9eaa-0821b17dc24c",
+    "chulane:736017e2-bc33-49e8-812d-1639443fdb51",
+    "tam:7a501f7e-eec8-45f7-9ac3-483fd8f5ca5e",
+    "chulane:1ebf2142-f171-40cd-8143-15f50084b707",
+    "chulane:8b886623-5c96-48dd-a3d2-fd5865c58ff5",
+    "chulane:56fd8895-3be2-4591-86fa-87567d9cdc14",
+    "tam:74b7fe23-5d3a-4092-8d78-7c0eba8f6f73",
+    "tam:0bd7fd12-a0b7-4b4e-8a33-cace6e6bd6d1",
+    "chulane:c46a02db-13d6-477f-9da0-822599470168",
+    "tam:bd004c9d-771e-4e63-a97d-a2259c096af8",
+    "chulane:5bb32efd-9e58-4021-bbda-4ffccfa1d601",
+    "tam:b95a6001-2773-43c1-a5ad-a37ef7c9f054",
+    "tam:fc0707c7-d504-4ccf-a0d2-3eb6e26e7a57",
+    "tam:dab520d0-20b4-4273-ba6b-eb07f85ea433",
+    "chulane:43296f8b-58d9-446e-a538-1c4921552c41",
+    "chulane:d31fd12f-b4dd-4bc3-ace4-703dabd0f607",
+    "chulane:542831c6-6279-4977-9b29-0fb9c0ebf04d",
+    "chulane:d4b5e09b-9ca2-4b51-a4f8-080741810df8",
+    "chulane:28b46183-c62f-47b1-9fee-3ba148202cab",
+    "chulane:116eea43-4235-4608-8c6a-599e860ae2f1",
+    "chulane:13be47e4-9da2-4f9e-baf0-db96f7777ccb",
+    "chulane:ca405696-8c30-4c01-bf90-11cdf8837942",
+    "tam:32116127-cf96-4a1b-8896-a1ebc087b597"
+   ]
+  }
+ ],
+ "oracle_snapshot": {
+  "source": "Scryfall oracle_cards bulk",
+  "uri": "https://data.scryfall.io/oracle-cards/oracle-cards-20261213100209.jsonl.gz",
+  "updated_at": "2026-12-13T10:02:09.527+00:00",
+  "sha256_gz": "e859b6af5e03d46539f0635d718cfdc6716ce03c8cef7f7d32454de8f36c680d"
+ },
+ "blind_inputs": {
+  "committed": false,
+  "why": "contain Oracle text; regenerate with scripts/analysis/rating_v4_option_a_priority.py inputs",
+  "sha256": {
+   "B1": "858c5aec805547cdd1d883d899a0af39e130b804c86c9e8c25fe94218448ae71",
+   "B2": "c2ed4856fd3c3796df4e47ff23c0652336b5e6f4a4a11249660ef434c1daa10a",
+   "B3": "d4182fca26ab97182beaad3c1be4488aab6b0557802fb0c6746592a2aaef4bb0",
+   "B4": "b95fbc812bc54f71ab9c9da304b5ec1de3af24e0b22d22bb900319fb47603b8c",
+   "B5": "0e4c4cc476a3e4fb98885f96ca7a5680b71fdf6f531c76ed515861a19b908367",
+   "B6": "8245dc05fffec7214d99cf6555648df4874eab0f743aa5b50b3c8056bd3a8b70"
+  }
+ },
+ "base_commit": "30c2b19116421e22d1624feec5723ff3c14f3153"
+}
