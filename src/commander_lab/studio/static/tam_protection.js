@@ -17,11 +17,10 @@ const StudioTamProtection = (() => {
     let stamp = null;
     let sequence = 0;
 
-    const key = () => {
-      const value = scope();
-      return value ? JSON.stringify([value.deck_id, value.branch, value.revision_id,
+    const keyOf = value =>
+      value ? JSON.stringify([value.deck_id, value.branch, value.revision_id,
         value.draft_stamp, value.epoch]) : null;
-    };
+    const key = () => keyOf(scope());
 
     function rowNode(row) {
       const [, en, de] = ROWS.find(([id]) => id === row.row) || ROWS[0];
@@ -59,14 +58,16 @@ const StudioTamProtection = (() => {
     }
 
     async function load() {
-      const current = key();
+      // One scope read: the request params and the stamp they are
+      // checked against always belong to the same scope (Refs #2279).
+      const value = scope();
+      const current = keyOf(value);
       if (!current || !live()) return;
       stamp = current;
       const request = ++sequence;
       const currentRead = () => request === sequence && tray.open && live() && key() === current;
       body.replaceChildren(h("p", {role: "status"},
         copy("Loading documented protection…", "Belegter Schutz wird geladen…")));
-      const value = scope();
       const {epoch, ...branch} = value;
       try {
         const answer = await api("/api/tam/protection?" + new URLSearchParams(branch));
