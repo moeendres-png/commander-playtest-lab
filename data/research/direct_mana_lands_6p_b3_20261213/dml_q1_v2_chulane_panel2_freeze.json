@@ -1,0 +1,47 @@
+{
+  "schema_version": "dml-q1-v2.1-panel-freeze-1.0.0",
+  "panel_id": "dml-q1-v2-chulane-panel-2",
+  "frozen_date": "2026-12-13",
+  "tracking_issue": "#2108",
+  "status": "FROZEN_PRE_ASSESSMENT",
+  "deck": "CHULANE",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "protocol_file": "docs/analysis-reports/lands_6p_b3_frozen_protocol_20261213.md",
+  "protocol_sha256": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+  "schema_clarification_file": "docs/analysis-reports/dml_q1_v2_schema_clarification_20261213.md",
+  "schema_clarification_sha256": "606d6c859cd7d56cc56d5ba38097450c10d744b4c7f88c6f2411324b2c2d18b9",
+  "main_source_lock_sha": "f0d563fe63b5252515d02609241a0941799fcba4",
+  "overlap_with_prior_exposed_cases": 0,
+  "counts": {
+    "total_cases": 12,
+    "straightforward": 4,
+    "conditional": 4,
+    "timing_depletion": 4,
+    "concealed_controls_per_class": 2,
+    "independent_shuffled_raters": 2
+  },
+  "precommitted_hashes_sha256": {
+    "rater_a_shuffled_input_scratch": "2679e5db8a38164b6f394b10a46cf44188ddd9f57985024a307848f5c75389ed",
+    "rater_b_shuffled_input_scratch": "e8aaa5934285b70500bcd10e97d89b76c2d980233def21b81a508403e6dcc96a",
+    "hidden_reference_answers_sha256": "cb8653bc82b9f5ad1cf2084a4fed1d72d78c8045ec28a291eb17d523f0709edb"
+  },
+  "roster_oracle_ids_sorted": [
+    "02418479-9455-417f-a6a1-004356faff37",
+    "027dd013-baa7-4111-b3c9-f4d1414e9c45",
+    "703243f0-8cb3-420f-958f-5fd4bde30293",
+    "709d2f10-1585-48c3-9058-ddd5f62f0452",
+    "7e26f0b7-20e6-46d5-8130-d98c14d6aa29",
+    "94f6c407-e665-4032-be13-a01e40c1f306",
+    "bf1341dd-41a3-49f6-87ec-63170dde4324",
+    "cfd60d1f-9832-4408-b84e-0fd3018b015b",
+    "d0ee5bdc-2b69-4b73-9a20-ffcc18783b29",
+    "d51831b1-7394-456e-a1de-6787a59f5932",
+    "dcb7e046-f01b-497c-88e5-57794eb30ce5",
+    "e9b6a394-691c-425a-9307-76d8edc7375e"
+  ],
+  "note": "Disjoint second panel frozen unchanged after first panel PASS under DML-Q1 V2 + v2.1-key-contract."
+}

@@ -1,0 +1,47 @@
+{
+  "schema_version": "dml-q1-v2.1-panel-freeze-1.0.0",
+  "panel_id": "dml-q1-v2-tam-panel-2",
+  "frozen_date": "2026-12-13",
+  "tracking_issue": "#2108",
+  "status": "FROZEN_PRE_ASSESSMENT",
+  "deck": "TAM",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "protocol_file": "docs/analysis-reports/lands_6p_b3_frozen_protocol_20261213.md",
+  "protocol_sha256": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+  "schema_clarification_file": "docs/analysis-reports/dml_q1_v2_schema_clarification_20261213.md",
+  "schema_clarification_sha256": "606d6c859cd7d56cc56d5ba38097450c10d744b4c7f88c6f2411324b2c2d18b9",
+  "main_source_lock_sha": "f0d563fe63b5252515d02609241a0941799fcba4",
+  "overlap_with_prior_exposed_cases": 0,
+  "counts": {
+    "total_cases": 12,
+    "straightforward": 4,
+    "conditional": 4,
+    "timing_depletion": 4,
+    "concealed_controls_per_class": 2,
+    "independent_shuffled_raters": 2
+  },
+  "precommitted_hashes_sha256": {
+    "rater_a_shuffled_input_scratch": "b385f7c59727513cd5e5b2201f97f19521b066f409035cdc93dd4adcf676aaea",
+    "rater_b_shuffled_input_scratch": "a22dfc9ac9c41b57e1bd448a9a39e855f09d191a43e1be280901f261b2353572",
+    "hidden_reference_answers_sha256": "91c8a4e5ab0f875bc10967b58543b1f047adc175f679e6ba9d23fafd96568294"
+  },
+  "roster_oracle_ids_sorted": [
+    "02418479-9455-417f-a6a1-004356faff37",
+    "16052b52-ade1-406f-a06b-ce7ea607fb63",
+    "7c69f718-acc8-4851-8e5d-0cbaaa86192c",
+    "88f8f683-738e-48f3-afff-c8f73f1033a2",
+    "b76d1ae6-ad1d-4bac-b4c3-2e03e0e84d9b",
+    "bd912666-f37f-4767-af6f-9e6d0fcccacf",
+    "bf1341dd-41a3-49f6-87ec-63170dde4324",
+    "d51831b1-7394-456e-a1de-6787a59f5932",
+    "dcb7e046-f01b-497c-88e5-57794eb30ce5",
+    "e3570ac7-c593-40e3-bbd6-ec3da6d8158d",
+    "e9b6a394-691c-425a-9307-76d8edc7375e",
+    "fdd46004-eaba-4024-8687-39b23dc6a58c"
+  ],
+  "note": "Disjoint second panel frozen unchanged after first panel PASS under DML-Q1 V2 + v2.1-key-contract."
+}
