@@ -284,3 +284,169 @@ def test_mission_control_wiring_and_reuse_guards() -> None:
     assert html.index('src="missioncontrol.js"') < html.index('src="app.js"')
     # the honesty grammar is on the stage itself
     assert "SIMULATED_RESULT" in mission_js and "descriptive only" in mission_js
+
+
+def test_study_stop_survives_redraw_and_rejects_stale_completions() -> None:
+    out = _run_node(
+        _PREAMBLE
+        + _sources()
+        + r"""
+(async () => {
+  const slot = makeNode("div", {});
+  const calls = [], tickets = [], errors = [], notices = [];
+  let jobs = [{series_id:"same", status:"running"}];
+  const batches = [{batch_id:"same", status:"pending"}, {batch_id:"other", status:"running"}];
+  const deps = {h: makeNode, desk:{filter:"all"}, toast:s=>notices.push(s), fail:e=>errors.push(e.message),
+    api: (path, method) => {
+      if (method === "POST") {
+        calls.push(path);
+        return new Promise((resolve,reject)=>tickets.push({resolve,reject}));
+      }
+      return path.endsWith("paired") ? jobs : batches;
+    }};
+  const poll = () => missionControlPoll(slot, deps);
+  const buttons = () => findButtons(slot);
+  await poll();
+  const first = buttons()[0];
+  const pending = first.onclick();
+  await poll();
+  buttons()[0].onclick();
+  deps.desk.redraw();
+  buttons()[0].onclick();
+  const single = calls.length;
+  const batch = buttons()[1].onclick();
+  const independent = buttons()[2].onclick();
+  const paths = [...calls];
+  if (single !== 1) { console.log(JSON.stringify({single})); return; }
+  tickets[0].reject(new Error("try again"));
+  await pending;
+  const retry = buttons()[0].onclick();
+  tickets[3].resolve();
+  await retry;
+  buttons()[0].onclick();  // accepted but still running
+  let release;
+  const stale = missionControlPoll(slot, {...deps, api:path=>path.endsWith("paired")
+    ? new Promise(resolve=>{release=resolve;}) : []});
+  jobs = null; // partial feed is not cancellation
+  await poll();
+  release([{series_id:"same",status:"cancelled"}]);
+  await stale;
+  jobs = [{series_id:"same",status:"running"}];
+  await poll();
+  buttons()[0].onclick();
+  tickets[1].resolve();
+  await batch;
+  buttons()[1].onclick();
+  batches.pop();
+  batches.push({batch_id:"other",status:"completed"});
+  await poll();
+  tickets[2].reject(new Error("late error"));
+  await independent;
+  console.log(JSON.stringify({single,paths,total:calls.length,errors,notices:notices.length}));
+})();
+"""
+    )
+    assert out["single"] == 1
+    assert out["paths"] == [
+        "/api/simulations/paired/same/cancel",
+        "/api/simulations/batch/same/cancel",
+        "/api/simulations/batch/other/cancel",
+    ]
+    assert out["total"] == 4
+    assert out["errors"] == ["try again"]
+    assert out["notices"] == 2
+
+
+def test_study_stop_remount_settles_only_the_connected_desk() -> None:
+    out = _run_node(
+        _PREAMBLE
+        + _sources()
+        + r"""
+(async () => {
+  const ticks = [], requests = [], reports = [];
+  globalThis.setTimeout = fn => { ticks.push(fn); return ticks.length; };
+  globalThis.clearTimeout = () => {};
+  const root = makeNode("div", {});
+  const button = () => findButtons(root)[0];
+  const mount = async name => {
+    renderMissionControl(root, {h:makeNode, fail:e=>reports.push(name + ":" + e.message),
+      toast:()=>reports.push(name + ":toast"),
+      api:(path, method) => {
+        if (method === "POST") return new Promise((ok,fail)=>requests.push({ok,fail}));
+        return path.endsWith("paired") ? [PAIRED_JOB] : [];
+      }});
+    await new Promise(resolve=>setImmediate(resolve));
+  };
+  await mount("first");
+  const pending = button().onclick();
+  await mount("second");
+  const locked = button();
+  await locked.onclick();
+  requests[0].fail(Error("retry"));
+  await pending;
+  const enabled = button().props["aria-disabled"];
+  const retry = button().onclick();
+  if (requests.length !== 2) throw Error("retry did not start");
+  button().isConnected = false;
+  root.replaceChildren();
+  requests[1].ok();
+  await retry;
+  await mount("third");
+  console.log(JSON.stringify({reports,enabled,total:requests.length,label:button().textContent}));
+})();
+"""
+    )
+    assert out == {
+        "reports": ["second:retry"],
+        "enabled": "false",
+        "total": 2,
+        "label": "Stop requested",
+    }
+
+
+def test_study_stop_reports_settlement_while_filtered_or_partially_offline() -> None:
+    out = _run_node(
+        _PREAMBLE
+        + _sources()
+        + r"""
+(async () => {
+  const root = makeNode("div", {}), status = makeNode("div", {});
+  status.isConnected = true;
+  const desk = {filter:"all", status};
+  const requests = [], reports = [];
+  let feed = [{...PAIRED_JOB, table_size:4}];
+  const deps = {h:makeNode,desk,fail:e=>reports.push(e.message),toast:()=>reports.push("toast"),
+    api:(path, method) => {
+      if (method === "POST") return new Promise((ok,fail)=>requests.push({ok,fail}));
+      return path.endsWith("paired") ? feed : [];
+    }};
+  const poll = () => missionControlPoll(root,deps);
+  const button = () => findButtons(root)[0];
+  await poll();
+  const fail = button().onclick();
+  button().isConnected = false;
+  desk.filter = "large";
+  desk.redraw();
+  if (button()) throw Error("not filtered");
+  requests[0].fail(Error("try again"));
+  await fail;
+  const failure = status.textContent;
+  desk.filter = "all";
+  desk.redraw();
+  const retry = button().onclick();
+  button().isConnected = false;
+  feed = null;
+  await poll();
+  requests[1].ok();
+  await retry;
+  const success = status.textContent;
+  feed = [PAIRED_JOB];
+  await poll();
+  console.log(JSON.stringify({reports,failure,success,label:button().textContent}));
+})();
+"""
+    )
+    assert out["reports"] == ["try again", "toast"]
+    assert "Stop request failed" in out["failure"]
+    assert "Stop requested" in out["success"]
+    assert out["label"] == "Stop requested"
