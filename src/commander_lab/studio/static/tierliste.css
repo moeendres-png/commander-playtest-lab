@@ -81,7 +81,7 @@ table.dist th[scope=row],table.dist thead th:first-child{text-align:left}
 .quick-toggle .toggle-label{font-size:var(--fs-s);color:var(--muted);margin-right:var(--sp-0)}
 .quick-toggle button.chip{font-size:var(--fs-s);cursor:pointer}
 .quick-toggle button.chip.on{font-weight:600}
-@media (max-width:600px){#modal{width:100vw}table.dist{font-size:var(--fs-xs)}#universe-panel,#strength-panel,#role-audit-panel,#pool-body,#notice{padding-left:var(--s2);padding-right:var(--s2);max-width:100%}body>*{min-width:0;max-width:100%}.setting{grid-template-columns:minmax(0,1fr)}.col-controls,.quick-toggle,.strength-form label,.strength-form select,#universe-panel label,.layer{max-width:100%;min-width:0;flex-wrap:wrap}#data-state .badge{margin:var(--s1) var(--s2)}.badge,.pill,.tier-badge,.badge-neutral{max-width:100%;overflow-wrap:anywhere}}
+@media (max-width:600px){#modal{width:100vw}table.dist{font-size:var(--fs-xs)}#universe-panel,#strength-panel,#role-audit-panel,#pool-body,#notice{padding-left:var(--s2);padding-right:var(--s2);max-width:100%}body>*{min-width:0;max-width:100%}.setting{grid-template-columns:minmax(0,1fr)}.col-controls,.quick-toggle,.strength-form label,.strength-form select,#universe-panel label,.layer{max-width:100%;min-width:0;flex-wrap:wrap}#data-state .badge{margin:var(--s1) var(--s2)}.badge,.pill,.tier-badge,.badge-neutral,#top #tier-pill{white-space:normal;max-width:100%;overflow-wrap:anywhere}#top #tier-pill{flex:1 1 auto;min-width:0}}
 /* Abnahme 2026-11-17 (B2): Status-Badges mit Satz-Text muessen umbrechen statt
    auf Mobilgeraeten einzeilig aus dem Bild zu laufen. Die Klasse badge-text
    tragen alle Satz-Badges der Tierliste (Oracle-Banner, Universum-Hinweise,
@@ -134,7 +134,8 @@ table.dist th[scope=row],table.dist thead th:first-child{text-align:left}
 .empty-note{padding:var(--s5);color:var(--muted);font-size:var(--fs-base)}
 body.modal-open,body.modal-open #pool-body{overflow:hidden}
 @media (max-width:700px){
-  #pool-body{max-height:none;min-height:0;padding:0}
+  #pool-body{max-height:none;min-height:0;padding:0;overflow-x:hidden}
+  #pool-body .table-wrap{overflow-x:auto;max-width:100%}
   #pool-body th.stick-1,#pool-body td.stick-1{width:92px;min-width:92px;max-width:92px}
   #pool-body th.stick-2,#pool-body td.stick-2{left:92px;width:132px;min-width:132px;max-width:132px}
   #pool-body .stick-2 .thumb{display:none}
