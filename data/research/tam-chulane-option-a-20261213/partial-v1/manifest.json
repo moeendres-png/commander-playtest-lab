@@ -1,0 +1,44 @@
+{
+ "schema": "option_a_partial/v1",
+ "issue": "#2108",
+ "freeze": "PARTIAL",
+ "scope": {
+  "players": 6,
+  "bracket": "B3"
+ },
+ "source_commit": "30c2b19116421e22d1624feec5723ff3c14f3153",
+ "previous_archive": "data/research/tam-chulane-judgments-20261213/research-judgments.zip",
+ "previous_sha256": "b1f5c36c5f30e7c6c1b15b73e456e532edd26c2c967d99ba977352d7a74b5499",
+ "priority_manifest_v2_sha256": "16b2f96edf841624b41efb54ba653d7e9e82e1af80e7a369043ba1a7c697ea95",
+ "counts": {
+  "tam": {
+   "priority": 115,
+   "resolved": 115,
+   "hold": 0,
+   "previous_reviewed": 577,
+   "combined_reviewed": 692,
+   "remaining_single": 957,
+   "active": 1649
+  },
+  "chulane": {
+   "priority": 179,
+   "resolved": 178,
+   "hold": 1,
+   "previous_reviewed": 442,
+   "combined_reviewed": 620,
+   "remaining_single": 5040,
+   "active": 5660
+  }
+ },
+ "projection": "judgments.jsonl",
+ "projection_sha256": "10d35c07c8e1f9ab9155769a1f40db0e20e8e6c8eef0dfd813d4355aaf78ca5b",
+ "projection_bytes": 140878,
+ "rows": 294,
+ "oracle_ids": 278,
+ "review_meaning": "Scoped research only. Numerical agreement required semantic review. Disagreements and flagged cases were decided individually without averaging. A HOLD stays single: null is no new judgment, not zero. Preserve the previous single separately.",
+ "judgment": "Selected H only. No usage, price, ownership, guide or simulation input into H. This overlay neither rewrites the archive nor authorizes import.",
+ "isolation": "UNKNOWN",
+ "independent_stratified_counterreview": "NOT_RUN",
+ "qualification": "NOT_RUN",
+ "production": "BLOCKED"
+}
