@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import TypedDict
 
 if __package__:
-    from .rating_v2_verify import VerificationError, _object
+    from .rating_verification_common import VerificationError, _object
 else:
-    from rating_v2_verify import VerificationError, _object
+    from rating_verification_common import VerificationError, _object
 
 _ROLES = (
     "contract",

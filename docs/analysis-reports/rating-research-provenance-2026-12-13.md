@@ -13,6 +13,6 @@ composite formula is not a current scoring rule.
 
 Keep source families and brackets separate. Name source, date and denominator when measuring
 usage; no entry is not a measured zero. Do not copy raw bundles or unresolved records into
-operational data, and do not infer calibration from lineage or CI checks. This index does
-not replace the historical branch artifacts; retain the reviewed refs for audit. Reproduce claims from
-the exact version and context before relying on them.
+operational data, and do not infer calibration from lineage or CI checks. The superseded V2 score artifacts and their closed branches were removed from the
+current tree by owner instruction on 2026-12-13; this index keeps only the provenance
+limits above. The curated judgments in #2373 are the current research snapshot.
