@@ -145,4 +145,3 @@ def test_seal_manifest_and_diagnostic_results_integrity() -> None:
     for row in diag["tam_results"] + diag["chulane_results"]:
         assert row["overall_rating_status"] == "HOLD"
         assert row["role"] == "direct_mana_land"
-

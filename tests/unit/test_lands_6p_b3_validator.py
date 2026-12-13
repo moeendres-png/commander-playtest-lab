@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import copy
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -21,11 +21,7 @@ if str(ANALYSIS_DIR) not in sys.path:
 import lands_6p_b3_validator as validator  # noqa: E402
 
 PILOT_PATH = (
-    REPO_ROOT
-    / "data"
-    / "research"
-    / "direct_mana_lands_6p_b3_20261213"
-    / "mechanics_facts.json"
+    REPO_ROOT / "data" / "research" / "direct_mana_lands_6p_b3_20261213" / "mechanics_facts.json"
 )
 
 

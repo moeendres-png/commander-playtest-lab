@@ -20,11 +20,7 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_FACTS_PATH = (
-    REPO_ROOT
-    / "data"
-    / "research"
-    / "direct_mana_lands_6p_b3_20261213"
-    / "mechanics_facts.json"
+    REPO_ROOT / "data" / "research" / "direct_mana_lands_6p_b3_20261213" / "mechanics_facts.json"
 )
 
 ALLOWED_TAPPED_MODES = frozenset(
@@ -74,9 +70,7 @@ def compute_direct_immediate_colored_fixer(mechanics: dict[str, Any]) -> bool:
         return False
     if searches_to_hand:
         return False
-    if enters_tapped_mode == "ALWAYS_TAPPED":
-        return False
-    return True
+    return enters_tapped_mode != "ALWAYS_TAPPED"
 
 
 def _check_no_forbidden_keys(obj: Any, path: str = "") -> list[str]:
@@ -245,7 +239,9 @@ def build_neutral_blind_packet(data: dict[str, Any], deck: str) -> dict[str, Any
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Validate direct mana lands 6P/B3 mechanics facts.")
+    parser = argparse.ArgumentParser(
+        description="Validate direct mana lands 6P/B3 mechanics facts."
+    )
     parser.add_argument(
         "--facts",
         type=Path,
@@ -289,7 +285,9 @@ def main() -> int:
         for deck in ("TAM", "CHULANE"):
             pkt = build_neutral_blind_packet(data, deck)
             out_path = args.export_blind_dir / f"blind_packet_{deck.lower()}.json"
-            out_path.write_text(json.dumps(pkt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            out_path.write_text(
+                json.dumps(pkt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+            )
             print(f"Exported {deck} blind packet: {out_path} (sha256={sha256_file(out_path)})")
 
     return 0

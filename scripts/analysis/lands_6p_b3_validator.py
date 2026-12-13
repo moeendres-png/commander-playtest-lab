@@ -16,20 +16,16 @@ Scope:
 from __future__ import annotations
 
 import argparse
+import json
+import re
 from collections import Counter
 from dataclasses import dataclass
-import json
 from pathlib import Path
-import re
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_RESEARCH_DIR = (
-    REPO_ROOT / "data" / "research" / "direct_mana_lands_6p_b3_20261213"
-)
-DEFAULT_PILOT_KNOWLEDGE_PATH = (
-    REPO_ROOT / "data" / "cards" / "pilot_card_knowledge.json"
-)
+DEFAULT_RESEARCH_DIR = REPO_ROOT / "data" / "research" / "direct_mana_lands_6p_b3_20261213"
+DEFAULT_PILOT_KNOWLEDGE_PATH = REPO_ROOT / "data" / "cards" / "pilot_card_knowledge.json"
 DEFAULT_XMAGE_FACTS_PATH = REPO_ROOT / "data" / "cards" / "xmage_card_facts.json"
 
 PILOT_SCHEMA_VERSION = "direct-mana-lands-mechanics-1.0.0"
@@ -87,9 +83,7 @@ REQUIRED_NEGATIVE_CONTROL_PREFIXES = (
     "NON_STANDALONE",
 )
 
-UUID_RE = re.compile(
-    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-)
+UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 ISO8601_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -181,15 +175,11 @@ def _validate_color_list(value: Any, field_name: str, cid: str) -> list[str]:
 def _validate_str_list(value: Any, field_name: str, cid: str) -> list[str]:
     errors: list[str] = []
     if type(value) is not list:
-        errors.append(
-            f"{cid}: {field_name} must be a list of strings, got {type(value).__name__}"
-        )
+        errors.append(f"{cid}: {field_name} must be a list of strings, got {type(value).__name__}")
         return errors
     for idx, item in enumerate(value):
         if not _is_nonempty_str(item):
-            errors.append(
-                f"{cid}: {field_name}[{idx}] must be a non-empty string, got {item!r}"
-            )
+            errors.append(f"{cid}: {field_name}[{idx}] must be a non-empty string, got {item!r}")
     return errors
 
 
@@ -220,9 +210,7 @@ def compute_direct_immediate_colored_fixer(mechanics: dict[str, Any]) -> bool:
         return False
     if searches_to_hand:
         return False
-    if enters_tapped_mode == "ALWAYS_TAPPED":
-        return False
-    return True
+    return enters_tapped_mode != "ALWAYS_TAPPED"
 
 
 def _validate_common_header(
@@ -297,9 +285,7 @@ def validate_entry(
             errors.append(f"{cid}: pilot role must be 'direct_mana_land', got {role!r}")
     else:
         if type(role) is not str or role not in allowed_roles:
-            errors.append(
-                f"{cid}: role {role!r} not in allowed_roles {sorted(allowed_roles)}"
-            )
+            errors.append(f"{cid}: role {role!r} not in allowed_roles {sorted(allowed_roles)}")
 
     card_name = row.get("card_name")
     if not _is_nonempty_str(card_name):
@@ -357,13 +343,9 @@ def validate_entry(
     if not ci_errors and type(color_identity) is list:
         ci_set = set(color_identity)
         if deck == "CHULANE" and not ci_set.issubset(CHULANE_COLORS):
-            errors.append(
-                f"{cid}: color_identity {sorted(ci_set)} not legal in CHULANE (GWU)"
-            )
+            errors.append(f"{cid}: color_identity {sorted(ci_set)} not legal in CHULANE (GWU)")
         if deck == "TAM" and not ci_set.issubset(ALLOWED_COLORS):
-            errors.append(
-                f"{cid}: color_identity {sorted(ci_set)} not legal in TAM (WUBRG)"
-            )
+            errors.append(f"{cid}: color_identity {sorted(ci_set)} not legal in TAM (WUBRG)")
 
     # Mechanics validation
     mech = row.get("mechanics")
@@ -389,9 +371,7 @@ def validate_entry(
             if field in mech:
                 errors.extend(_validate_color_list(mech[field], f"mechanics.{field}", cid))
             elif is_batch:
-                errors.append(
-                    f"{cid}: batch v2 mechanics missing required field {field!r}"
-                )
+                errors.append(f"{cid}: batch v2 mechanics missing required field {field!r}")
 
         strict_bool_fields = (
             "immediate_colorless_on_entry",
@@ -436,11 +416,7 @@ def validate_entry(
                 )
             )
 
-        if (
-            bools_ok
-            and mode_ok
-            and type(mech.get("immediate_colors_on_entry")) is list
-        ):
+        if bools_ok and mode_ok and type(mech.get("immediate_colors_on_entry")) is list:
             mech_valid_for_predicate = True
             expected_fixer = compute_direct_immediate_colored_fixer(mech)
             if mech["direct_immediate_colored_fixer"] is not expected_fixer:
@@ -453,9 +429,7 @@ def validate_entry(
     if _is_nonempty_str(card_name):
         local_pilot = catalog.pilot_cards.get(card_name)
         if local_pilot is None:
-            errors.append(
-                f"{cid}: card_name {card_name!r} not found in pilot_card_knowledge.json"
-            )
+            errors.append(f"{cid}: card_name {card_name!r} not found in pilot_card_knowledge.json")
 
         in_xmage = (
             card_name in catalog.xmage_cards
@@ -468,12 +442,11 @@ def validate_entry(
 
         if local_pilot is not None:
             local_ci = set(local_pilot.get("color_identity", []))
-            if not ci_errors and type(color_identity) is list:
-                if set(color_identity) != local_ci:
-                    errors.append(
-                        f"{cid}: color_identity {sorted(set(color_identity))} != "
-                        f"local pilot_card_knowledge.json {sorted(local_ci)}"
-                    )
+            if not ci_errors and type(color_identity) is list and set(color_identity) != local_ci:
+                errors.append(
+                    f"{cid}: color_identity {sorted(set(color_identity))} != "
+                    f"local pilot_card_knowledge.json {sorted(local_ci)}"
+                )
 
             local_type_line = local_pilot.get("type_line", "")
             local_oracle_text = local_pilot.get("oracle_text", "")
@@ -519,18 +492,12 @@ def validate_entry(
                         )
 
             # Mana claim cross-check against produced_mana
-            if (
-                type(mech) is dict
-                and _is_nonempty_str(oracle_text)
-                and role != "fetch_land"
-            ):
+            if type(mech) is dict and _is_nonempty_str(oracle_text) and role != "fetch_land":
                 produced_mana = local_pilot.get("produced_mana")
                 if isinstance(produced_mana, list):
                     pm_set = set(produced_mana)
                     ot_lower = oracle_text.lower()
-                    is_exempt = any(
-                        phrase in ot_lower for phrase in _MANA_CLAIM_EXEMPT_PHRASES
-                    )
+                    is_exempt = any(phrase in ot_lower for phrase in _MANA_CLAIM_EXEMPT_PHRASES)
                     if (
                         pm_set.issubset(ALLOWED_PRODUCED_MANA)
                         and pm_set != ALLOWED_PRODUCED_MANA
@@ -556,22 +523,16 @@ def validate_entry(
         ot_lower = oracle_text.lower()
         if role == "fetch_land":
             if mech.get("direct_immediate_colored_fixer") is not False:
-                errors.append(
-                    f"{cid}: fetch_land must have direct_immediate_colored_fixer=False"
-                )
+                errors.append(f"{cid}: fetch_land must have direct_immediate_colored_fixer=False")
             if mech.get("immediate_colors_on_entry") != []:
-                errors.append(
-                    f"{cid}: fetch_land must have immediate_colors_on_entry=[]"
-                )
+                errors.append(f"{cid}: fetch_land must have immediate_colors_on_entry=[]")
             if "sacrifice" not in ot_lower and "search your library" not in ot_lower:
                 errors.append(
                     f"{cid}: fetch_land oracle_text must mention sacrifice or search your library"
                 )
         elif role == "mdfc_land_face":
             if layout != "modal_dfc":
-                errors.append(
-                    f"{cid}: mdfc_land_face must have layout='modal_dfc', got {layout!r}"
-                )
+                errors.append(f"{cid}: mdfc_land_face must have layout='modal_dfc', got {layout!r}")
             if not (_is_nonempty_str(card_name) and " // " in card_name):
                 errors.append(
                     f"{cid}: mdfc_land_face card_name must contain ' // ', got {card_name!r}"
@@ -614,9 +575,7 @@ def validate_pilot_dataset(
         return [f"Pilot dataset must be a dict, got {type(data).__name__}"]
     cat = catalog or load_local_catalogs()
     errors: list[str] = []
-    errors.extend(
-        _validate_common_header(data, expected_schema_version=PILOT_SCHEMA_VERSION)
-    )
+    errors.extend(_validate_common_header(data, expected_schema_version=PILOT_SCHEMA_VERSION))
     errors.extend(check_no_forbidden_keys(data))
 
     neg = data.get("negative_controls")
@@ -671,9 +630,7 @@ def validate_pilot_dataset(
             if _is_nonempty_str(oid) and _is_nonempty_str(deck) and _is_nonempty_str(face):
                 key = (oid, deck, face)
                 if key in seen_tuples:
-                    errors.append(
-                        f"Duplicate (oracle_id, deck, evaluated_face) in pilot: {key}"
-                    )
+                    errors.append(f"Duplicate (oracle_id, deck, evaluated_face) in pilot: {key}")
                 seen_tuples.add(key)
 
             if section_name == "negative_controls":
@@ -708,9 +665,7 @@ def validate_batch_dataset(
         return [f"Batch dataset must be a dict, got {type(data).__name__}"]
     cat = catalog or load_local_catalogs()
     errors: list[str] = []
-    errors.extend(
-        _validate_common_header(data, expected_schema_version=BATCH_SCHEMA_VERSION)
-    )
+    errors.extend(_validate_common_header(data, expected_schema_version=BATCH_SCHEMA_VERSION))
     errors.extend(check_no_forbidden_keys(data))
 
     if not _is_nonempty_str(data.get("batch_id")):
@@ -760,9 +715,7 @@ def validate_batch_dataset(
         if _is_nonempty_str(oid) and _is_nonempty_str(deck) and _is_nonempty_str(face):
             key = (oid, deck, face)
             if key in seen_tuples:
-                errors.append(
-                    f"Duplicate (oracle_id, deck, evaluated_face) in batch: {key}"
-                )
+                errors.append(f"Duplicate (oracle_id, deck, evaluated_face) in batch: {key}")
             seen_tuples.add(key)
 
     return errors
@@ -820,11 +773,7 @@ def validate_all_packages(
             oid = row.get("oracle_id")
             deck = row.get("deck")
             face = row.get("evaluated_face")
-            if (
-                _is_nonempty_str(oid)
-                and _is_nonempty_str(deck)
-                and _is_nonempty_str(face)
-            ):
+            if _is_nonempty_str(oid) and _is_nonempty_str(deck) and _is_nonempty_str(face):
                 key = (oid, deck, face)
                 if key in global_tuples:
                     duplicate_tuples.append(

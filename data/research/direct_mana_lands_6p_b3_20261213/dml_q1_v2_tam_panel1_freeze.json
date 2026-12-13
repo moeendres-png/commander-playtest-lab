@@ -25,7 +25,7 @@
   "precommitted_hashes_sha256": {
     "rater_a_shuffled_input_scratch": "0f144c8e8e09d35740e5e75f1de37f14fa843d6d04ce7a8143025d808296ce14",
     "rater_b_shuffled_input_scratch": "52bf8780042d03cdf87fdd34479c4022d4b8ce50746f8e71c8395b2605595620",
-    "hidden_answer_key_scratch": "391ff00d140cecee1c9ff098ca96481d0b426e051b72ba5447c4e4f8394a3af5"
+    "hidden_reference_answers_sha256": "391ff00d140cecee1c9ff098ca96481d0b426e051b72ba5447c4e4f8394a3af5"
   },
   "roster_oracle_ids_sorted": [
     "262a5d83-506c-4781-9bc9-1a2b5d83955c",
