@@ -52,11 +52,12 @@ const StudioTamShortlist = (() => {
     if (guide.source === "cardmarket_guide" && guide.basis === "trend") {
       source = copy("Cardmarket EUR Trend", "Cardmarket EUR Trend");
       const printing = guide.printing;
-      if (guide.finish === null && !printing) {
+      if (guide.finish === null && printing == null && guide.collection_basis == null) {
         finish = " · " + copy("Unknown finish", "Finish unbekannt");
       } else if (printing && Number.isSafeInteger(printing.product_id) && printing.product_id > 0 &&
-          typeof printing.set_code === "string" && printing.set_code &&
-          typeof printing.collector_number === "string" && printing.collector_number &&
+          typeof printing.scryfall_id === "string" && ID.test(printing.scryfall_id) &&
+          typeof printing.set_code === "string" && printing.set_code.trim() &&
+          typeof printing.collector_number === "string" && printing.collector_number.trim() &&
           ["nonfoil", "foil"].includes(guide.finish)) {
         finish = " · " + (guide.finish === "foil" ? "Foil" : copy("Nonfoil", "Nicht-Foil")) + " · " +
           `${printing.set_code.toUpperCase()} ${printing.collector_number} · ` +
@@ -65,10 +66,12 @@ const StudioTamShortlist = (() => {
         return unknown();
       }
     } else if (guide.source === "scryfall_finder_estimate" && guide.basis === "estimate" &&
-        ["nonfoil", "foil_fallback"].includes(guide.finish)) {
+        guide.printing == null && guide.collection_basis == null && ["nonfoil", "foil_fallback"].includes(guide.finish)) {
       source = copy("Scryfall price estimate", "Scryfall-Richtpreis (Näherung)");
       if (guide.finish === "foil_fallback") {
         finish = " · " + copy("Foil (no nonfoil estimate)", "Foil (kein Nicht-Foil-Richtwert)");
+      } else {
+        finish = " · " + copy("Nonfoil", "Nicht-Foil");
       }
     } else {
       return unknown();
@@ -78,9 +81,15 @@ const StudioTamShortlist = (() => {
     } else if (guide.collection_basis === "approximate") {
       source += " · " + copy("Collection estimate from the cheapest evidenced variant",
         "Sammlungsnäherung anhand der günstigsten belegten Variante");
+    } else if (guide.collection_basis != null) {
+      return unknown();
     }
     return h("p", {class: "note", "data-tam-finder-price": guide.source},
       source + " · " + priceAmount(copy, guide.eur_cents) + " · " + copy("As of", "Stand") + " " + guide.as_of + finish);
+  }
+  function ownedDetails(h, copy, quote) {
+    return h("details", {}, h("summary", {},
+      copy("Already owned · Show collection value", "Schon vorhanden · Sammlungswert anzeigen")), quote);
   }
   function selectedBudget(h, copy, oracle, answer) {
     const unavailable = () => h("p", {class: "note", "data-tam-budget-result": "unknown"},
@@ -98,12 +107,12 @@ const StudioTamShortlist = (() => {
         alternative.finish !== "nonfoil" || alternative.currency !== "EUR" || !datedPrice(alternative.as_of) ||
         !validCents(alternative.eur_cents) || !validCents(alternative.reference_eur_cents) ||
         alternative.eur_cents >= alternative.reference_eur_cents) return unavailable();
+    // This second read compares two estimates, not the trend in the detail above.
     return h("p", {class: "note", "data-tam-budget-result": "cheaper"},
-      copy("Lower-price alternative", "Günstigere Alternative") + ": " + alternative.name + " · " +
-      priceAmount(copy, alternative.eur_cents) + " " + copy("vs.", "statt") + " " +
-      priceAmount(copy, alternative.reference_eur_cents) + " · " +
-      copy("Scryfall price estimates", "Scryfall-Richtpreise (Näherung)") + " · " + copy("As of", "Stand") +
-      " " + alternative.as_of);
+      copy("Scryfall estimates · Nonfoil · As of ", "Scryfall-Schätzwerte · Nicht-Foil · Stand ") +
+      alternative.as_of + " · " + copy("Selected card: ", "Gewählte Karte: ") +
+      priceAmount(copy, alternative.reference_eur_cents) + " · " + alternative.name + ": " +
+      priceAmount(copy, alternative.eur_cents));
   }
   function selectedCardAction(h, copy, open, card, selectionLive) {
     return h("button", {
@@ -349,7 +358,8 @@ const StudioTamShortlist = (() => {
         const displayedGuide = answer.purchase_eligible === true ? selectedGuide(h, copy, answer.guide) : null;
         const collectionGuide = ["exact", "approximate"].includes(answer.collection_guide?.collection_basis)
           ? selectedGuide(h, copy, answer.collection_guide) : null;
-        if (displayedGuide || collectionGuide) current.body.append(displayedGuide || collectionGuide);
+        if (displayedGuide) current.body.append(displayedGuide);
+        else if (collectionGuide) current.body.append(ownedDetails(h, copy, collectionGuide));
         if (answer.purchase_eligible === true && answer.budget_available === true) {
           const budgetResult = h("div", {role: "status", "aria-live": "polite"});
           let checking = false;
@@ -385,7 +395,8 @@ const StudioTamShortlist = (() => {
         const faces = {front:imageUrl(answer.card.image_front), back:imageUrl(answer.card.image_back)};
         const selectedExtras = (authorized, ownership) => authorized() ? {
           faces, annotation: ownership === "not_owned" && displayedGuide ? displayedGuide.cloneNode(true)
-            : ownership === "owned" && collectionGuide ? collectionGuide.cloneNode(true) : null,
+            : ownership === "owned" && collectionGuide && !displayedGuide
+              ? ownedDetails(h, copy, collectionGuide.cloneNode(true)) : null,
         } : null;
         onSelectedExtras?.(selectedExtras);
         let comparing = false;
