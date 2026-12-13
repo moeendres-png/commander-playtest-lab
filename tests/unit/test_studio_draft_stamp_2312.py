@@ -612,3 +612,69 @@ def test_the_client_sends_the_captured_stamp_and_reports_a_preserved_draft() -> 
     assert "expected_draft_updated_at: isNew ? undefined : (fromDraftUpdatedAt || null)" in app_js
     # a preserved draft is surfaced, never reported as dropped
     assert 'result.draft_status === "preserved"' in app_js
+
+
+def test_browser_leave_guard_only_while_local_draft_unacknowledged() -> None:
+    from tests.unit.test_studio_static_guards import _node_json
+
+    result = _node_json(
+        r"""
+const source = require("node:fs").readFileSync("app.js", "utf8");
+const first = source.indexOf("function renderSaveState()");
+const last = source.indexOf("function changed()", first);
+const handlers = new Set(), window = {
+  addEventListener(type, cb) { if (type === "beforeunload") handlers.add(cb); },
+  removeEventListener(type, cb) { if (type === "beforeunload") handlers.delete(cb); }
+};
+const state = {}, $ = () => ({}), buildCopy = en => en, recheckTamAbilityScope = () => {};
+let branchLoading = 0, loadFailed = false;
+const render = eval(source.slice(first,last) + "renderSaveState");
+function attempt() {
+  render();
+  const event = { preventDefault() { this.stopped = true; } };
+  for (const handler of handlers) handler(event);
+  return [handlers.size, Boolean(event.stopped && event.returnValue)];
+}
+const steps = [attempt()];
+branchLoading = 1; steps.push(attempt());
+branchLoading = 0; state.dirty = true; steps.push(attempt());
+state.needsDraftPut = true; steps.push(attempt(), attempt());
+branchLoading = 1; steps.push(attempt());
+state.needsDraftPut = false; steps.push(attempt());
+branchLoading = 0; steps.push(attempt());
+console.log(JSON.stringify(steps));
+"""
+    )
+    assert result == [[0, False]] * 3 + [[1, True]] * 3 + [[0, False]] * 2
+
+
+def test_commander_switch_veto_precedes_persistence_and_busy_state() -> None:
+    from tests.unit.test_studio_static_guards import _node_json
+
+    result = _node_json(
+        r"""
+const source = require("node:fs").readFileSync("app.js", "utf8");
+const first = source.indexOf("function renderSaveState()");
+const last = source.indexOf("function changed()", first);
+const window = new EventTarget(), select = { value: "New" }, location = {href:"https://studio.test/?commander=Old",search:"?commander=Old"};
+let stored = "Previous", busy = 0, allow = false, prompts = 0;
+const document = {getElementById: id => id === "commander-select" ? select : null};
+const localStorage = {setItem(key,value) {stored=value;}};
+const StudioUI = {setControlsBusy() {busy++;}};
+const state = {needsDraftPut:true}, $ = () => ({}), buildCopy = en => en, recheckTamAbilityScope = () => {};
+let branchLoading = 0, loadFailed = false;
+window.confirm = () => { prompts++; return allow; };
+eval(source.slice(first,last) + "renderSaveState()");
+const commander = eval(require("node:fs").readFileSync("commander.js","utf8")+";StudioCommander");
+const leave = () => window.dispatchEvent(new Event("beforeunload", {cancelable:true}));
+const snapshot = () => [stored, busy, select.value, new URL(location.href).searchParams.get("commander"), prompts, leave()];
+commander.choose("New");
+const cancelled = snapshot();
+allow = true; select.value = "New"; commander.choose("New");
+console.log(JSON.stringify([cancelled,snapshot()]));
+"""
+    )
+    assert result == [
+        ["Previous", 0, "Old", "Old", 1, False],
+        ["New", 1, "New", "New", 2, True],
+    ]
