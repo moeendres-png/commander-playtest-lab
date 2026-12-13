@@ -666,6 +666,7 @@ let saveTimer = 0;
 let committing = false; // a revision save is in the air (commitRevision, #2312)
 function renderSaveState() {
   recheckTamAbilityScope();
+  if (typeof StudioChulaneDiagnostics !== "undefined") clearInexactChulaneDiagnostics();
   const box = $("save-state");
   if (branchLoading > 0) { box.textContent = buildCopy("Loading variant …", "Variante lädt …"); return; }
   // #1727: a failed load blocks saving and discarding until a load succeeds; while a load runs
@@ -732,6 +733,8 @@ function syncDraft(forcePut = false) {
 }
 async function syncDraftNow(forcePut = false) {
   const seq = state.changeSeq; // the list as of this change is what this call saves
+  const diagnosticsRoute = typeof StudioChulaneDiagnostics !== "undefined"
+    ? chulaneDiagnosticsRoute() : null;
   try {
     const cards = entries();
     const pending = state.needsDraftPut && state.dirty;
@@ -752,7 +755,12 @@ async function syncDraftNow(forcePut = false) {
     ]);
     if (putRes) {
       state.draftUpdatedAt = putRes.updated_at || "";
-      if (state.changeSeq === seq) state.needsDraftPut = false;
+      if (state.changeSeq === seq) {
+        state.needsDraftPut = false;
+        if (diagnosticsRoute !== null && diagnosticsRoute === chulaneDiagnosticsRoute()) {
+          bindChulaneDiagnosticsList(cards);
+        }
+      }
       state.draftConflict = false;
     }
     if (!pending || putRes) state.savedSeq = Math.max(state.savedSeq, seq); // only a save that reached the server counts
@@ -777,56 +785,109 @@ async function adoptForeignDraft() {
   const seq = state.changeSeq;
   const {deckId, branch, baseRevision} = state;
   const token = loadSeq;
-  const current = () => token === loadSeq && state.changeSeq === seq &&
-    state.deckId === deckId && state.branch === branch && state.baseRevision === baseRevision;
-  if (committing) return; // a save is in the air; it drops the server draft, so nothing is adopted now
-  if (document.hidden || !state.deckId || state.savedSeq !== seq) return; // an edit of this tab is unsent (or its save failed)
+  if (committing || document.hidden || !state.deckId || state.savedSeq !== seq) return;
+  const readSeq = state.foreignDraftReadSeq = (state.foreignDraftReadSeq ?? 0) + 1;
+  const current = () => !committing && token === loadSeq && state.changeSeq === seq
+    && state.foreignDraftReadSeq === readSeq
+    && state.deckId === deckId && state.branch === branch && state.baseRevision === baseRevision;
+  const diagnostics = typeof StudioChulaneDiagnostics !== "undefined";
+  const refuse = () => {
+    state.draftConflict = true;
+    bindTamAbilityDeck([]);
+    if (diagnostics) renderSaveState();
+  };
+  const key = (rows) => JSON.stringify(rows.map((card) => [card.card_id, card.zone, card.quantity]).sort());
   try {
     const found = await api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft`);
-    if (!found.draft || !current()) return; // edited or switched while the question was on its way
+    if (!found.draft || !current()) return;
     const cards = found.draft.cards;
-    const updatedAt = found.draft.updated_at || "";
-    // An opening purchase read must not follow a draft adopted from another page,
-    // even while its own draft sync would otherwise be allowed to advance the stamp.
+    const updatedAt = found.draft.updated_at;
+    // An opening purchase read must not follow a draft adopted from another page.
     if (state.tamPurchaseIntent && updatedAt !== state.draftUpdatedAt) state.tamPurchaseIntent += 1;
-    const finderCards = found.draft.base_revision_id === baseRevision ? cards : [];
-    const key = (cards) => JSON.stringify(cards.filter((card) => card.zone === "main").map((card) => [card.card_id, card.quantity]).sort());
+    const incomingValid = Array.isArray(cards) && cards.every((card) => card
+      && typeof card.card_id === "string" && card.card_id.length > 0
+      && (card.zone === "main" || card.zone === "commander")
+      && Number.isSafeInteger(card.quantity) && card.quantity > 0)
+      && new Set(cards.map((card) => JSON.stringify([card.zone, card.card_id]))).size === cards.length;
+    const commanderRows = (rows) => rows.filter((card) => card.zone === "commander");
+    if (typeof updatedAt !== "string" || !updatedAt.trim()
+        || found.draft.base_revision_id !== baseRevision || !incomingValid
+        || key(commanderRows(cards)) !== key(commanderRows(entries()))) {
+      refuse();
+      return;
+    }
     const pending = state.tamDraftApply?.load === token ? state.tamDraftApply : null;
     if (key(cards) === key(entries())) {
       const wasVisible = activeTamAbilityDeck();
-      // Publish the adopted stamp and settle its guard before Finder rebinding rechecks its panels.
+      // The visible list already matches all entries (not just the main deck).
       state.draftUpdatedAt = updatedAt;
+      if (state.draftConflict) {
+        state.draftConflict = false;
+        if (diagnostics) renderSaveState();
+      }
       if (pending) {
         pending.requested = pending.applied = updatedAt;
         if (!pending.active) state.tamDraftApply = null;
       }
-      bindTamAbilityDeck(finderCards);
+      bindTamAbilityDeck(cards);
+      if (diagnostics && state.dirty) {
+        bindChulaneDiagnosticsList(cards);
+        if (isChulaneDiagnosticsOverview()) renderDeck();
+      }
       if (state.tab === "list" && wasVisible !== activeTamAbilityDeck()) renderDeck();
       return;
     }
-    // A pool load can expose the purchase launcher before the observed draft is on screen.
-    // Count applies in this load epoch; a failed/partial apply still needs a current deck.
+    // The new CAS receipt is usable only after the full list can be projected.
     const applying = pending || { load: token, active: 0, applied: null };
     state.tamDraftApply = applying;
     applying.active += 1;
     applying.requested = updatedAt;
+    if (diagnostics) clearInexactChulaneDiagnostics();
     try {
+      // Commander rows already match the editor's exact IDs and quantities; the
+      // owned projection can omit a virtual commander while still listing its ID.
+      const missingMain = () => cards.some((card) => card.zone === "main" && !state.byId.has(card.card_id));
+      if (missingMain()) {
+        // A visibilitychange followed by focus can see the checkbox already set
+        // while its pool is still loading. Join that load only if we still need it.
+        const hydration = state.includeUnowned && applying.hydration
+          ? applying.hydration : ensureUnownedLoadedFor(cards);
+        applying.hydration = hydration;
+        try {
+          await hydration;
+        } finally {
+          if (applying.hydration === hydration) applying.hydration = null;
+        }
+      }
+      if (!current() || applying.requested !== updatedAt) return;
+      if (missingMain()) {
+        refuse();
+        return;
+      }
+      useCards(cards);
       state.draftUpdatedAt = updatedAt;
       state.draftConflict = false;
       state.needsDraftPut = false;
-      await ensureUnownedLoadedFor(cards);
-      if (!current() || applying.requested !== updatedAt) return;
-      bindTamAbilityDeck(finderCards);
-      useCards(cards);
-      applying.applied = key(cards) === key(entries()) ? updatedAt : null;
-      state.dirty = true; renderAll();
+      state.dirty = true;
+      applying.applied = updatedAt;
+      if (diagnostics) bindChulaneDiagnosticsList(cards);
+      bindTamAbilityDeck(cards);
+      renderAll();
+    } catch (error) {
+      if (current() && applying.requested === updatedAt) {
+        refuse();
+      }
+      return;
     } finally {
       applying.active -= 1;
       if (state.tamDraftApply === applying && !applying.active
-          && (!current() || applying.applied === applying.requested)) state.tamDraftApply = null;
+          && (!current() || applying.applied === applying.requested)) {
+        state.tamDraftApply = null;
+        if (diagnostics && isChulaneDiagnosticsOverview() && chulaneDiagnosticsScope()) renderDeck();
+      }
     }
     await syncDraft();
-    toast(buildCopy("The deck changed on another page (for example, in the Tier list). The list here is up to date.", "Das Deck wurde auf einer anderen Seite geändert (zum Beispiel in der Tierliste). Die Liste hier ist jetzt aktuell."));
+    if (current()) toast(buildCopy("The deck changed on another page (for example, in the Tier list). The list here is up to date.", "Das Deck wurde auf einer anderen Seite geändert (zum Beispiel in der Tierliste). Die Liste hier ist jetzt aktuell."));
   } catch (error) { /* the next look at the tab tries again */ }
 }
 document.addEventListener("visibilitychange", adoptForeignDraft);
@@ -3423,6 +3484,53 @@ function renderModules(body) {
   };
   reload();
 }
+// The saved list may contain cards that were not projected into the editor.
+let chulaneSavedList = null;
+function chulaneDiagnosticsRoute() {
+  return JSON.stringify([state.deckId, state.branch, state.baseRevision]);
+}
+function chulaneDiagnosticsReceipt() {
+  if (!state.dirty) return { kind: "revision", stamp: null };
+  return typeof state.draftUpdatedAt === "string" && state.draftUpdatedAt.trim()
+    ? { kind: "draft", stamp: state.draftUpdatedAt } : null;
+}
+function bindChulaneDiagnosticsList(cards) {
+  if (COMMANDER !== "Chulane, Teller of Tales") return;
+  const receipt = chulaneDiagnosticsReceipt();
+  chulaneSavedList = Array.isArray(cards) && receipt
+    ? { route: chulaneDiagnosticsRoute(), key: cardsKey(cards), ...receipt } : null;
+}
+function isChulaneDiagnosticsOverview() {
+  return COMMANDER === "Chulane, Teller of Tales" && state.tab === "state"
+    && typeof StudioChulaneDiagnostics !== "undefined";
+}
+function chulaneDiagnosticsCommanderMatches() {
+  if (state.commanderIds.length !== 1) return false;
+  const commander = state.byId.get(state.commanderIds[0]);
+  return (commander?.oracle_name || commander?.name) === COMMANDER;
+}
+function chulaneDiagnosticsScope() {
+  const receipt = chulaneDiagnosticsReceipt();
+  if (!state.deckId || !state.baseRevision || branchLoading > 0 || loadFailed
+      || (state.tamDraftApply?.load === loadSeq && state.tamDraftApply.active > 0
+        && state.tamDraftApply.requested !== state.tamDraftApply.applied)
+      || state.needsDraftPut || state.draftConflict || state.baseStale
+      || state.savedSeq !== state.changeSeq || !receipt || !chulaneSavedList
+      || chulaneSavedList.route !== chulaneDiagnosticsRoute()
+      || chulaneSavedList.kind !== receipt.kind || chulaneSavedList.stamp !== receipt.stamp
+      || chulaneSavedList.key !== cardsKey(entries()) || !chulaneDiagnosticsCommanderMatches()) return null;
+  return {
+    kind: receipt.kind, deck_id: state.deckId, branch: state.branch,
+    revision_id: state.baseRevision, draft_stamp: receipt.stamp, expected_hash: null,
+  };
+}
+function clearInexactChulaneDiagnostics() {
+  if (!isChulaneDiagnosticsOverview() || chulaneDiagnosticsScope()) return;
+  const section = $("chulane-diagnostics");
+  if (section) StudioChulaneDiagnostics.invalidate(section, {
+    h, german: typeof StudioLocale !== "undefined" && StudioLocale.language === "de",
+  });
+}
 function renderOverview(body) {
   if (typeof renderDeckOverview !== "function") {
     body.append(h("p", { class: "muted" }, buildCopy("Could not load overview.", "Übersicht nicht geladen.")));
@@ -3463,21 +3571,13 @@ function renderOverview(body) {
     isCurrent: (tok) => tok === state.renderToken && state.tab === "state",
   });
   // Chulane diagnostics (Refs #2310): Overview mount only, exact scope, no new tab.
-  if (COMMANDER === "Chulane, Teller of Tales" && state.deckId && state.baseRevision
-      && typeof StudioChulaneDiagnostics !== "undefined") {
+  if (isChulaneDiagnosticsOverview() && state.deckId) {
     const tok = state.renderToken;
     StudioChulaneDiagnostics.mount(body, {
       h, api,
       german: typeof StudioLocale !== "undefined" && StudioLocale.language === "de",
       isCurrent: () => tok === state.renderToken && state.tab === "state",
-      scope: () => (state.dirty && state.draftUpdatedAt ? {
-        kind: "draft", deck_id: state.deckId, branch: state.branch,
-        revision_id: state.baseRevision, draft_stamp: state.draftUpdatedAt,
-        expected_hash: null,
-      } : {
-        kind: "revision", deck_id: state.deckId, branch: state.branch,
-        revision_id: state.baseRevision, draft_stamp: null, expected_hash: null,
-      }),
+      scope: chulaneDiagnosticsScope,
     });
   }
 }
@@ -3661,6 +3761,60 @@ function closeModal() {
   state.modalCardId = null; $("modal").hidden = true;
   if (typeof StudioTamAbilities !== "undefined") StudioTamAbilities.closed();
 }
+// Do not round a small reported measurement to an observed zero.
+function usageValue(value, digits = 1) {
+  return value !== 0 && Math.abs(value) < 10 ** -digits ? buildNumSig(value, 4) : buildNum(value, digits);
+}
+// A cohort is a label, not a join key. Even two matching snapshots can differ by
+// provider, bracket, role or condition. Never borrow counts or a metric from a peer.
+function usageObservations(observations) {
+  const unknown = buildCopy("unknown", "unbekannt");
+  const field = value => typeof value === "string" && value.trim() ? value : unknown;
+  const labels = {inclusion_pct: buildCopy("Inclusion", "Anteil"), lift: "Lift",
+    synergy_pct: buildCopy("Synergy", "Synergie")};
+  const sources = {
+    ORIGINAL_SOURCE: buildCopy("Original", "Original"),
+    NORMALIZED_SOURCE: buildCopy("Normalized", "Normalisiert"),
+    DERIVED_DESCRIPTIVE: buildCopy("Derived", "Abgeleitet"),
+    OBSERVED_THEME: buildCopy("Observed", "Beobachtet"),
+    UNKNOWN: unknown,
+  };
+  const rows = (Array.isArray(observations) ? observations : []).filter(row =>
+    typeof row?.metric === "string" && Object.hasOwn(labels, row.metric) &&
+    (row.data_class == null || (typeof row.data_class === "string" && Object.hasOwn(sources, row.data_class))));
+  if (!rows.length) return h("p", { class: "muted" },
+    buildCopy("No usage observation: unknown, not zero.", "Keine Nutzungsdaten: unbekannt, nicht 0."));
+  const render = row => {
+    const {numerator: n, denominator: total, value, metric} = row;
+    const valid = (n == null || (Number.isSafeInteger(n) && n >= 0)) &&
+      (total == null || (Number.isSafeInteger(total) && total > 0)) &&
+      (n == null || total == null || n <= total);
+    const counts = valid && (n != null || total != null)
+      ? [n, total].map(v => v == null ? unknown : buildNum(v, 0)).join("/") : unknown;
+    const measured = valid && row.data_class !== "UNKNOWN" && Number.isFinite(value) &&
+      (metric !== "inclusion_pct" || (value >= 0 && value <= 100));
+    const reported = !measured ? unknown : metric === "lift" ? usageValue(value, 2) : usageValue(value) + " %";
+    const context = [
+      row.bracket_reported != null ? "Bracket: " +
+        (/^[1-5](,[1-5])*$/.test(field(row.bracket_reported)) ? row.bracket_reported : unknown) : "",
+      row.role != null ? buildCopy("Role: ", "Rolle: ") + field(row.role) : "",
+      row.condition != null ? buildCopy("Condition: ", "Bedingung: ") + field(row.condition) : "",
+    ].filter(Boolean);
+    return h("tr", { class: valid && total != null && total < state.small ? "low" : "" },
+      h("td", {}, field(row.cohort), h("div", { class: "note" },
+        buildCopy("Snapshot: ", "Stand: ") + field(row.snapshot) + " · " + (sources[row.data_class] || unknown)),
+      context.length ? h("div", { class: "note" }, context.join(" · ")) : null),
+      h("td", {}, labels[metric]), h("td", { class: "num" }, counts), h("td", { class: "num" }, reported));
+  };
+  return h("div", { class: "table-wrap" },
+    h("p", { class: "note" }, buildCopy(
+      "Separate observations, not card strength. The provider is not named separately. Do not add rows.",
+      "Einzelne Beobachtungen, keine Kartenstärke. Anbieter nicht separat ausgewiesen. Zeilen nicht addieren.")),
+    h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Cohort", "Kohorte")),
+      h("th", {}, buildCopy("Metric", "Kennzahl")), h("th", { class: "num" }, "n/N"),
+      h("th", { class: "num" }, buildCopy("Reported value", "Gemeldeter Wert")))),
+    h("tbody", {}, rows.map(render))));
+}
 async function openCard(card) {
   state.modalCardId = card.card_id;
   const initialSwapMode = arguments.length > 1 ? arguments[1] : null;
@@ -3691,7 +3845,7 @@ async function openCard(card) {
   // WP-6 (T2): "Kartenverständnis (Modellurteil)" with the single ratings; the server shows it only for Chulane
   const understandingBox = h("div", { id: "card-understanding-box" });
   const understandingV4Box = h("div", { id: "card-understanding-v4-box" });
-  const extra = h("div", {}, h("p", { class: "muted" }, buildCopy("Loading EDHREC rows.", "Lädt EDHREC-Zeilen.")));
+  const extra = h("div", {}, h("p", { class: "muted" }, buildCopy("Loading usage data.", "Lädt Nutzungsdaten.")));
   const right = h("div", {},
     h("h2", {}, card.name, " ", tierMark(card)), h("div", {}, mana(card.mana_cost), " ", h("span", { class: "muted" }, card.type_line), card.power !== null ? ` · ${card.power}/${card.toughness}` : ""),
     h("p", { class: "pre-line" }, card.text),
@@ -3816,30 +3970,38 @@ async function openCard(card) {
             h("td", { class: "num" }, StudioUI.withWorkspacePresentation(() => formatCensoredFirstCastRound(s, buildCopy(true, false)))),
             h("td", { class: "muted" }, s.hand_dwell_status === "UNKNOWN" ? buildCopy("unknown (not measured)", "unbekannt (nicht gemessen)") : s.hand_dwell_status)))))));
     }
-    const rows = detail.observations.filter((row) => row.metric === "inclusion_pct");
-    const lift = new Map(detail.observations.filter((row) => row.metric === "lift").map((row) => [row.cohort, row.value]));
-    const synergy = new Map(detail.observations.filter((row) => row.metric === "synergy_pct").map((row) => [row.cohort, row.value]));
-    parts.push(h("h3", {}, buildCopy("EDHREC pages (separate cohorts, not additive)", "EDHREC-Seiten (getrennte Kohorten, nicht addierbar)")),
-      rows.length ? h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Cohort / page", "Kohorte / Seite")), h("th", { class: "num" }, buildCopy("Numerator / denominator", "Zähler / Nenner")), h("th", { class: "num" }, buildCopy("Share", "Anteil")), h("th", { class: "num" }, "Lift"), h("th", { class: "num" }, "Synergy %"))),
-        h("tbody", {}, rows.map((row) => h("tr", { class: row.denominator !== null && row.denominator < state.small ? "low" : "" },
-          h("td", { title: row.snapshot || "" }, row.cohort.replace(/^edhrec:/, "")),
-          h("td", { class: "num" }, row.denominator !== null ? `${buildNum(row.numerator, 0)}/${buildNum(row.denominator, 0)}` : `${row.numerator != null ? buildNum(row.numerator, 0) : "?"}/unknown`),
-          h("td", { class: "num" }, row.value === null ? buildCopy("unknown", "unbekannt") : buildNum(row.value, 1) + " %"),
-          h("td", { class: "num" }, lift.get(row.cohort) === null || lift.get(row.cohort) === undefined ? buildCopy("unknown", "unbekannt") : buildNum(lift.get(row.cohort), 2)),
-          h("td", { class: "num" }, synergy.get(row.cohort) === null || synergy.get(row.cohort) === undefined ? buildCopy("unknown", "unbekannt") : buildNum(synergy.get(row.cohort), 1) + " %"))))))
-        : h("p", { class: "muted" }, buildCopy("No stored EDHREC row: unknown, not zero.", "Keine gespeicherte EDHREC-Zeile: unbekannt, nicht null.")));
+    parts.push(h("h3", {}, buildCopy("Usage by source", "Nutzung nach Quelle")),
+      usageObservations(detail.observations));
     if (detail.playgroup) {
       const pg = detail.playgroup;
+      const retrieved = typeof pg.retrieved_at_utc === "string" && pg.retrieved_at_utc.trim()
+        ? pg.retrieved_at_utc : buildCopy("unknown", "unbekannt");
+      const disclosure = pg.disclosure && pg.disclosure !== "Live-Korrelation (Playgroup.gg), keine kausale Kartenstärke."
+        ? pg.disclosure : buildCopy("Observed association, not causal card strength.",
+          "Beobachteter Zusammenhang, keine kausale Kartenstärke.");
+      const unknown = buildCopy("unknown", "unbekannt");
+      const validRate = value => Number.isFinite(value) && value >= 0 && value <= 100;
+      const rate = value => validRate(value) ? usageValue(value) + " %" : unknown;
+      const sampledRate = (value, n) => {
+        if (n === 0) return unknown + " (n=0)";
+        if (!validRate(value) || (n != null && (!Number.isSafeInteger(n) || n < 0))) return unknown;
+        return `${rate(value)} (n=${n == null ? "?" : buildNum(n, 0)})`;
+      };
+      const pp = value => `${value > 0 ? "+" : ""}${usageValue(value === 0 ? 0 : value)} pp`;
+      const {observed_winrate_gap_pp: gap, ci_95_lower_pp: low, ci_95_upper_pp: high} = pg;
+      const interval = Number.isFinite(low) && Number.isFinite(high) && low <= high
+        ? `[${pp(low)}; ${pp(high)}]` : unknown;
       const pgRows = [];
       pgRows.push(
-        h("tr", {}, h("td", {}, buildCopy("Live inclusion", "Aufnahme in realen Partien")), h("td", { class: "num" }, pg.live_inclusion_pct !== null ? `${buildNum(pg.live_inclusion_pct, 1)} %` : buildCopy("unknown", "unbekannt"))),
-        h("tr", {}, h("td", {}, buildCopy("Times brought / decks running", "Mitgebracht / Decks mit Karte")), h("td", { class: "num" }, `${pg.times_brought != null ? buildNum(pg.times_brought, 0) : "?"} / ${pg.decks_running != null ? buildNum(pg.decks_running, 0) : "?"}`)),
-        h("tr", {}, h("td", {}, buildCopy("Median cast turn", "Median der Cast-Runde")), h("td", { class: "num" }, pg.median_cast_turn !== null ? `T${buildNum(pg.median_cast_turn, 1)}` : buildCopy("unknown", "unbekannt"))),
-        h("tr", {}, h("td", {}, buildCopy("Drawn to played", "Gezogen bis gespielt")), h("td", { class: "num" }, pg.drawn_to_played_pct !== null ? `${buildNum(pg.drawn_to_played_pct, 1)} %` : buildCopy("unknown", "unbekannt"))),
-        h("tr", {}, h("td", {}, buildCopy("Win rate when cast", "Siegrate beim Cast")), h("td", { class: "num" }, pg.winrate_when_cast_pct !== null ? `${buildNum(pg.winrate_when_cast_pct, 1)} % (n=${pg.winrate_when_cast_n != null ? buildNum(pg.winrate_when_cast_n, 0) : "?"})` : buildCopy("unknown", "unbekannt"))),
-        h("tr", {}, h("td", {}, buildCopy("Win rate when in library", "Siegrate in der Bibliothek")), h("td", { class: "num" }, pg.winrate_when_in_library_pct !== null ? `${buildNum(pg.winrate_when_in_library_pct, 1)} % (n=${pg.winrate_when_in_library_n != null ? buildNum(pg.winrate_when_in_library_n, 0) : "?"})` : buildCopy("unknown", "unbekannt"))),
-        h("tr", {}, h("td", {}, buildCopy("Observed win rate difference", "Beobachteter Unterschied der Siegrate")), h("td", { class: "num" }, pg.observed_winrate_gap_pp !== null ? `${pg.observed_winrate_gap_pp > 0 ? "+" : ""}${buildNum(pg.observed_winrate_gap_pp, 1)} pp` : buildCopy("unknown", "unbekannt"))),
-        h("tr", {}, h("td", {}, buildCopy("95% confidence interval", "95-%-Konfidenzintervall")), h("td", { class: "num" }, pg.ci_95_lower_pp !== null && pg.ci_95_upper_pp !== null ? `[${pg.ci_95_lower_pp > 0 ? "+" : ""}${buildNum(pg.ci_95_lower_pp, 1)} pp; ${pg.ci_95_upper_pp > 0 ? "+" : ""}${buildNum(pg.ci_95_upper_pp, 1)} pp]` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Live inclusion", "Aufnahme in realen Partien")), h("td", { class: "num" }, rate(pg.live_inclusion_pct))),
+        h("tr", {}, h("td", {}, buildCopy("Times brought", "Mitgebracht")), h("td", { class: "num" }, Number.isSafeInteger(pg.times_brought) && pg.times_brought >= 0 ? buildNum(pg.times_brought, 0) : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Decks running this card", "Decks mit Karte")), h("td", { class: "num" }, Number.isSafeInteger(pg.decks_running) && pg.decks_running >= 0 ? buildNum(pg.decks_running, 0) : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Median cast turn", "Median der Cast-Runde")), h("td", { class: "num" }, Number.isFinite(pg.median_cast_turn) && pg.median_cast_turn >= 0 ? `T${usageValue(pg.median_cast_turn)}` : unknown)),
+        h("tr", {}, h("td", {}, buildCopy("Drawn to played", "Gezogen bis gespielt")), h("td", { class: "num" }, rate(pg.drawn_to_played_pct))),
+        h("tr", {}, h("td", {}, buildCopy("Win rate when cast", "Siegrate beim Cast")), h("td", { class: "num" }, sampledRate(pg.winrate_when_cast_pct, pg.winrate_when_cast_n))),
+        h("tr", {}, h("td", {}, buildCopy("Win rate when in library", "Siegrate in der Bibliothek")), h("td", { class: "num" }, sampledRate(pg.winrate_when_in_library_pct, pg.winrate_when_in_library_n))),
+        h("tr", {}, h("td", {}, buildCopy("Observed win rate difference", "Beobachteter Unterschied der Siegrate")), h("td", { class: "num" }, Number.isFinite(gap) && Math.abs(gap) <= 100 ? pp(gap) : unknown)),
+        h("tr", {}, h("td", {}, buildCopy("95% confidence interval", "95-%-Konfidenzintervall")), h("td", { class: "num" }, interval)),
         h("tr", {}, h("td", {}, buildCopy("Conservative estimate", "Konservative Schätzung")), h("td", { class: "num" }, pg.conservative_ranking_indicator || buildCopy("unknown", "unbekannt"))),
       );
       if (pg.quality_warnings && pg.quality_warnings.length) {
@@ -3847,8 +4009,9 @@ async function openCard(card) {
       }
       parts.push(
         h("h3", {}, `Playgroup Card Atlas (${pg.attribution || "Playgroup.gg, CC BY 4.0"})`),
+        h("p", { class: "note" }, buildCopy("Multiplayer · Retrieved: ", "Mehrspieler · Abruf: ") + retrieved),
         h("div", { class: "table-wrap" }, h("table", {}, h("tbody", {}, pgRows))),
-        h("p", { class: "note" }, pg.disclosure || "Live correlation (Playgroup.gg), not causal card strength.")
+        h("p", { class: "note" }, disclosure)
       );
     }
     extra.replaceChildren(...parts);
@@ -3886,14 +4049,14 @@ async function showStrengthBreakdown(into, card) {
     || state.modalCardId !== card.card_id
     || (strengthRef && state.strength !== strengthRef);
   if (!state.strength) {
-    into.replaceChildren(h("h3", {}, buildCopy("Strength index breakdown (v3)", "Stärke-Index-Aufschlüsselung (v3)")), h("p", { class: "muted" }, buildCopy("Loading signals …", "Lädt Signale …")));
+    into.replaceChildren(h("h3", {}, buildCopy("Usage index (v3)", "Nutzungsindex (v3)")), h("p", { class: "muted" }, buildCopy("Loading signals …", "Lädt Signale …")));
     await loadStrength();
     if (isStale(null)) return;
   }
   const strengthRef = state.strength;
   let st = strengthRef && strengthRef.map ? strengthRef.map.get(card.card_id) : null;
   if (st && !Array.isArray(st.components)) {
-    into.replaceChildren(h("h3", {}, buildCopy("Strength index breakdown (v3)", "Stärke-Index-Aufschlüsselung (v3)")), h("p", { class: "muted" }, buildCopy("Loading signals …", "Lädt Signale …")));
+    into.replaceChildren(h("h3", {}, buildCopy("Usage index (v3)", "Nutzungsindex (v3)")), h("p", { class: "muted" }, buildCopy("Loading signals …", "Lädt Signale …")));
     try {
       const base = strengthRef.payload || strengthBasePayload();
       const detail = await api("/api/strength", "POST", { ...base, detail: "full", card_id: card.card_id });
@@ -3904,16 +4067,16 @@ async function showStrengthBreakdown(into, card) {
       st = fullCard;
     } catch (error) {
       if (isStale(strengthRef)) return;
-      into.replaceChildren(h("h3", {}, buildCopy("Strength index breakdown (v3)", "Stärke-Index-Aufschlüsselung (v3)")), h("p", { class: "muted" }, buildCopy("Could not read signals: ", "Signale konnten nicht geladen werden: ") + buildError(error)));
+      into.replaceChildren(h("h3", {}, buildCopy("Usage index (v3)", "Nutzungsindex (v3)")), h("p", { class: "muted" }, buildCopy("Could not read signals: ", "Signale konnten nicht geladen werden: ") + buildError(error)));
       return;
     }
     if (isStale(strengthRef)) return;
   }
   if (!st) {
-    into.replaceChildren(h("h3", {}, buildCopy("Strength index breakdown (v3)", "Stärke-Index-Aufschlüsselung (v3)")), h("p", { class: "muted" }, buildCopy("No strength index loaded for this card.", "Kein Stärke-Index für diese Karte geladen.")));
+    into.replaceChildren(h("h3", {}, buildCopy("Usage index (v3)", "Nutzungsindex (v3)")), h("p", { class: "muted" }, buildCopy("No usage index loaded for this card.", "Kein Nutzungsindex für diese Karte geladen.")));
     return;
   }
-  const nodes = [h("h3", {}, buildCopy("Strength index breakdown (v3 · usage-based estimate)", "Stärke-Index-Aufschlüsselung (v3 · Schätzung aus Nutzungsdaten)"))];
+  const nodes = [h("h3", {}, buildCopy("Usage index (v3 · not a card rating)", "Nutzungsindex (v3 · kein Kartenurteil)"))];
   const idxText = st.index !== null && st.index !== undefined ? buildNum(st.index, 1) : buildCopy("unknown", "unbekannt");
   const covText = st.coverage !== null && st.coverage !== undefined ? `${buildNum(100 * st.coverage, 0)} %` : "–";
   const confText = st.confidence !== null && st.confidence !== undefined ? `${st.confidence_level || ""} (${buildNum(st.confidence, 2)})` : "–";
@@ -4485,6 +4648,8 @@ function loadEnded() {
   branchLoading -= 1;
   renderSaveState();
   if (branchLoading === 0 && state.savedSeq !== state.changeSeq) syncDraft();
+  if (branchLoading === 0 && typeof StudioChulaneDiagnostics !== "undefined"
+      && isChulaneDiagnosticsOverview() && chulaneDiagnosticsScope()) renderDeck();
 }
 function loadRefused(what) {
   if (loadFailed) { toast(`${buildCopy("Load failed. Nothing was ", "Laden fehlgeschlagen: nichts ")}${what}${buildCopy(". Retry loading the variant.", ". Bitte die Variante erneut laden.")}`); return true; }
@@ -4564,9 +4729,29 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
   ]);
   if (token !== loadSeq) return false;
   const cards = draft.draft ? draft.draft.cards : revision.cards;
-  await ensureUnownedLoadedFor(cards);
+  const missingMain = () => Array.isArray(cards)
+    && cards.some((card) => card?.zone === "main" && !state.byId.has(card.card_id));
+  // An explicit retry also loads the purchase pool if an earlier load failed
+  // after setting the toggle. That flag describes the selection, not the result.
+  if (draft.draft && state.includeUnowned && missingMain()) await loadPool();
+  else await ensureUnownedLoadedFor(cards);
   if (token !== loadSeq) return false;
   if (state.changeSeq !== seqAtStart) return false; // edited while loading: those edits are kept
+  if (draft.draft) {
+    const commanderRows = (rows) => (Array.isArray(rows) ? rows : []).filter((card) => card?.zone === "commander");
+    const valid = Array.isArray(cards) && cards.every((card) => card
+      && typeof card.card_id === "string" && card.card_id.length > 0
+      && (card.zone === "main" || card.zone === "commander")
+      && Number.isSafeInteger(card.quantity) && card.quantity > 0)
+      && new Set(cards.map((card) => JSON.stringify([card.zone, card.card_id]))).size === cards.length;
+    const editorCommanders = state.commanderIds.map((card_id) => ({ card_id, zone: "commander", quantity: 1 }));
+    if (!valid || missingMain()
+        || cardsKey(commanderRows(cards)) !== cardsKey(commanderRows(revision.cards))
+        || cardsKey(commanderRows(cards)) !== cardsKey(editorCommanders)) {
+      const detail = buildCopy("The saved draft cannot be loaded without losing cards. Nothing changed in the editor or in the saved draft.", "Der gespeicherte Entwurf lässt sich nicht ohne Kartenverlust laden. Im Editor und im gespeicherten Entwurf wurde nichts geändert.");
+      throw Object.assign(new Error(detail), { detail });
+    }
+  }
   // one step: deck, variant, base and list of the new variant together
   if (state.deckId !== deckId) state.pairedPreset = null;
   state.deckId = deckId;
@@ -4591,6 +4776,7 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
     useCards(revision.cards); state.dirty = false; state.issues = revision.issues; state.shape = revision.shape; state.deckRoles = revision.roles || {}; state.combos = revision.combos || null;
   }
   bindTamAbilityDeck(draft.draft && draft.draft.base_revision_id !== branch.revision_id ? [] : cards);
+  if (typeof StudioChulaneDiagnostics !== "undefined") bindChulaneDiagnosticsList(cards);
   loadFailed = false; failedTarget = null;
   const playNotesRaw = await api("/api/decks/" + encodeURIComponent(state.deckId) + "/play-notes?revision_id=" + encodeURIComponent(state.baseRevision || "")).catch(() => []);
   if (token !== loadSeq) return false;
@@ -4767,8 +4953,10 @@ async function commitRevision(branch = state.branch, note = "") {
     state.dirty = state.changeSeq !== seq || cardsKey(entries()) !== cardsKey(cards);
     state.draftUpdatedAt = ""; state.draftConflict = keepConflict; state.needsDraftPut = state.dirty;
     bindTamAbilityDeck(cards);
+    if (typeof StudioChulaneDiagnostics !== "undefined") bindChulaneDiagnosticsList(cards);
     rememberVariant();
     await loadDecks(); renderHeader(); renderSaveState(); toast([done, ...hints].join(" "));
+    if (typeof StudioChulaneDiagnostics !== "undefined" && isChulaneDiagnosticsOverview()) renderDeck();
     if (state.dirty) syncDraft();
   } catch (error) { fail(error); } finally { committing = false; setSwitchLocked(false); }
 }

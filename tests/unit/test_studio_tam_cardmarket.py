@@ -973,7 +973,10 @@ function session(options = {}) {
   const buildCopy = en => en;
   const noop = () => {};
   const closeModal = noop;
-  const ensureUnownedLoadedFor = async () => {};
+  // A successful pool load makes each projected card addressable by ID.
+  const ensureUnownedLoadedFor = async (rows) => {
+    for (const {card_id} of rows) if (!state.byId.has(card_id)) state.byId.set(card_id, {card_id});
+  };
   const renderSaveState = noop, renderHeader = noop, renderDeck = noop, renderDeckSelects = noop;
   const renderAll = noop, rememberVariant = noop, bindTamAbilityDeck = noop;
   const activeTamAbilityDeck = () => true;
@@ -1173,8 +1176,9 @@ async function resolveOpening(button) {
     poolLoads[0].reject(new Error('pool not loaded')); await first;
     during = await resolveOpening(staleButton);
     staleVisible = !modal.hidden;
-    // A new load epoch must not inherit the unresolved marker from the old working list.
+    // A new load epoch clears the draft conflict just as loadBranchNow does.
     state.branch = 'other'; loadSeq += 1; state.draftUpdatedAt = 'other-draft';
+    state.draftConflict = false;
     deckCards = deck('card-C'); state.byId.set(...unowned('card-C'));
     after = await resolveOpening(launcher());
   } else {
