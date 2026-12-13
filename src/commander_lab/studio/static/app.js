@@ -1032,14 +1032,14 @@ function deckCards() {
   return [...state.list.keys()].map((id) => state.byId.get(id)).filter(Boolean);
 }
 function copyWishlist(ownership) {
-  if (typeof StudioWishlist === "undefined" || !ownership || !ownership.missing) return;
+  if (typeof StudioWishlist === "undefined" || !ownership || !ownership.missingCards.length) return;
   const text = StudioWishlist.formatWishlistText(ownership.missingCards);
   if (!text) return;
   const openFallbackModal = () => {
     const box = $("modal-box"); box.className = "plain";
     const area = h("textarea", { rows: 12, readonly: true, "aria-label": buildCopy("Purchase list", "Zukauf-Liste") }, text);
     box.replaceChildren(
-      h("h2", {}, `${buildCopy("Purchase list (", "Zukauf-Liste (")}${StudioUI.num(ownership.missing, 0)}${buildCopy(" missing cards)", " fehlende Karten)")}`),
+      h("h2", {}, `${buildCopy("Purchase list (", "Zukauf-Liste (")}${StudioUI.num(ownership.missing - ownership.unnamed, 0)}${buildCopy(" missing cards)", " fehlende Karten)")}`),
       h("p", { class: "note" }, buildCopy("Card list only (missing cards from this deck).", "Reine Kartenliste (nur fehlende Karten aus diesem Deck).")),
       area,
       h("div", { class: "actions" }, h("button", { type: "button", onclick: closeModal }, buildCopy("Close", "Schließen")))
@@ -1049,7 +1049,7 @@ function copyWishlist(ownership) {
   };
   if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
     navigator.clipboard.writeText(text).then(
-      () => toast(`${buildCopy("Purchase list (", "Zukauf-Liste (")}${StudioUI.num(ownership.missing, 0)}${buildCopy(" cards) copied.", " Karten) kopiert.")}`),
+      () => toast(`${buildCopy("Purchase list (", "Zukauf-Liste (")}${StudioUI.num(ownership.missing - ownership.unnamed, 0)}${buildCopy(" cards) copied.", " Karten) kopiert.")}`),
       openFallbackModal
     );
   } else {
@@ -1202,11 +1202,17 @@ function renderList(body) {
   }
   if (typeof StudioWishlist !== "undefined") {
     const ownership = StudioWishlist.summarizeDeckOwnership(entries(), state.byId);
-    if (ownership.missing > 0) {
+    if (ownership.missing > 0 || ownership.unknown > 0) {
       body.append(h("div", { class: "actions", id: "wishlist-summary" },
-        h("span", { class: "pill warn", title: buildCopy("Copies in this deck list, including the commander (a Commander deck has 100): owned according to the collection (lower bound), purchase = missing copies", "Kopien dieser Deckliste samt Commander (ein Commander-Deck hat 100): im Besitz laut Sammlung (Untergrenze), Zukauf = fehlende Kopien") }, `${buildCopy("Owned: ", "Im Besitz: ")}${StudioUI.num(ownership.owned, 0)}${buildCopy("/100 · To purchase: ", "/100 · Zukauf: ")}${StudioUI.num(ownership.missing, 0)}/100`),
-        h("button", { type: "button", class: "small", id: "copy-wishlist", onclick: () => copyWishlist(ownership) }, buildCopy("Copy purchase list", "Zukauf-Liste kopieren")),
-        StudioWishlist.tamPricesAllowed(COMMANDER, state.includeUnowned)
+        h("span", { class: "pill warn", title: buildCopy("Copies in this deck list, including the commander (a Commander deck has 100): owned according to the collection (lower bound), purchase = missing copies", "Kopien dieser Deckliste samt Commander (ein Commander-Deck hat 100): im Besitz laut Sammlung (Untergrenze), Zukauf = fehlende Kopien") }, (ownership.unknown ? buildCopy("Confirmed · ", "Bestätigt · ") : "") + `${buildCopy("Owned: ", "Im Besitz: ")}${StudioUI.num(ownership.owned, 0)}${buildCopy("/100 · To purchase: ", "/100 · Zukauf: ")}${StudioUI.num(ownership.missing, 0)}/100`),
+        ownership.unknown ? h("span", { class: "note" },
+          buildCopy("Ownership unknown: ", "Besitz unbekannt: ") + StudioUI.num(ownership.unknown, 0)
+          + buildCopy(" (excluded from purchase list).", " (nicht auf der Zukauf-Liste).")) : null,
+        ownership.unnamed ? h("span", { class: "note" },
+          buildCopy("Missing copies without a verified name: ", "Fehlende Kopien ohne bestätigten Namen: ") + StudioUI.num(ownership.unnamed, 0)
+          + buildCopy(" (excluded from purchase list).", " (nicht auf der Zukauf-Liste).")) : null,
+        ownership.missingCards.length ? h("button", { type: "button", class: "small", id: "copy-wishlist", onclick: () => copyWishlist(ownership) }, buildCopy("Copy purchase list", "Zukauf-Liste kopieren")) : null,
+        ownership.missingCards.length && StudioWishlist.tamPricesAllowed(COMMANDER, state.includeUnowned)
           ? h("button", { type: "button", class: "small", id: "tam-zukauf-open", onclick: openTamPurchase }, buildCopy("Purchase list with guide values (TAM)", "Zukauf-Liste mit Richtwerten (TAM)"))
           : null));
     }
