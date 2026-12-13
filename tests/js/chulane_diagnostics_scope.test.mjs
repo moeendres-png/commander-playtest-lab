@@ -17,7 +17,7 @@ function sourceBetween(source, first, last) {
 function fixture({ missing = false, foreignCommander = false, defer = false, virtualCommander = null, selectedCommanderIds = ["c"], wireCommanderIds = null } = {}) {
   const production = [
     sourceBetween(app, "function entries()", "let saveTimer"),
-    sourceBetween(app, "function renderSaveState()", "function changed()"),
+    sourceBetween(app, "function renderSaveState()", "let syncQueue ="),
     sourceBetween(app, "let syncQueue =", "// Another page"),
     sourceBetween(app, "async function adoptForeignDraft()", 'document.addEventListener("visibilitychange"'),
     sourceBetween(app, "function loadEnded()", "function loadRefused("),
@@ -76,14 +76,19 @@ function fixture({ missing = false, foreignCommander = false, defer = false, vir
       if (path === "/api/check") return { issues: [], shape: {} };
       if (method === "PUT") {
         puts.push(data);
+        if (rejectNextPut) {
+          rejectNextPut = false;
+          throw Object.assign(new Error("draft unavailable"), { status: 503 });
+        }
         if (data.expected_updated_at !== serverStamp) throw Object.assign(new Error("conflict"), { status: 409 });
         if (deferPut) {
           deferPut = false;
           await new Promise((resolve) => { finishPut = resolve; });
         }
+        if (receipt !== undefined) return receipt;
         persistedCards = data.cards;
-        serverStamp = "new-stamp";
-        return { updated_at: serverStamp };
+        serverStamp = serverStamp === "new-stamp" ? "later-stamp" : "new-stamp";
+        return { saved: true, updated_at: serverStamp };
       }
       if (path.endsWith("/draft")) {
         const response = { draft: { base_revision_id: "r1", updated_at: serverStamp, cards: persistedCards } };
@@ -119,6 +124,9 @@ function fixture({ missing = false, foreignCommander = false, defer = false, vir
       if (state.tab === "state") renderOverview(body);
     }
     const renderAll = renderDeck;
+    // Edits use production changed(); tests flush explicitly instead of waiting 500ms.
+    let saveTimer = 0, rejectNextPut = false, receipt;
+    const setTimeout = () => 1, clearTimeout = () => {};
   `;
   return new Function("missing", "foreignCommander", "defer", "virtualCommander", "selectedCommanderIds", "wireCommanderIds", harness + production + `
     return {
@@ -149,13 +157,20 @@ function fixture({ missing = false, foreignCommander = false, defer = false, vir
       },
       sourceCards: () => [...cards],
       holdNextPut() { deferPut = true; },
+      rejectPut() { rejectNextPut = true; },
+      notice: () => save.textContent,
+      saved: () => state.savedSeq,
+      receipt(value) { receipt = value; },
+      move(field) {
+        if (field === "epoch") loadSeq += 1;
+        else state[field] = "changed";
+      },
+      failedLoad() { loadFailed = true; renderSaveState(); return text(save); },
       finishPut: () => finishPut(),
       pending: () => state.needsDraftPut,
       edit(quantity = 2) {
-        state.changeSeq += 1;
-        state.needsDraftPut = true;
         state.list.set("f", quantity);
-        renderDeck();
+        changed();
       },
       flush: () => syncDraftNow(),
     };
@@ -437,6 +452,7 @@ test("an edit made during a successful draft PUT stays pending until saved separ
   f.finishPut();
   await first;
   assert.equal(f.pending(), true);
+  assert.equal(f.notice(), "Draft not saved yet");
   assert.deepEqual(f.main(), [["f", 3]]);
   assert.equal(f.puts[0].cards.find((card) => card.card_id === "f").quantity, 2);
 
@@ -445,4 +461,63 @@ test("an edit made during a successful draft PUT stays pending until saved separ
   assert.equal(f.puts.length, 2);
   assert.equal(f.puts[1].expected_updated_at, "new-stamp");
   assert.equal(f.puts[1].cards.find((card) => card.card_id === "f").quantity, 3);
+});
+
+test("an edit revokes draft confirmation immediately and a failed PUT cannot restore it", async () => {
+  const f = fixture();
+  await f.load();
+  assert.match(f.notice(), /^Draft saved/);
+  f.edit(2);
+  assert.equal(f.notice(), "Draft not saved yet");
+  f.rejectPut();
+  await assert.rejects(() => f.flush(), /draft unavailable/);
+  assert.equal(f.notice(), "Draft not saved yet");
+  assert.equal(f.stamp(), "start-stamp");
+  f.edit(3);
+  await f.flush();
+  assert.equal(f.stamp(), "new-stamp");
+  assert.match(f.notice(), /^Draft saved/);
+});
+
+test("a malformed 2xx cannot confirm the edit, advance savedSeq or replace the CAS stamp", async () => {
+  for (const invalid of [null, {}, {updated_at:"next"}, {saved:false, updated_at:"next"},
+    {saved:1, updated_at:"next"}, {saved:true}, {saved:true, updated_at:123},
+    {saved:true, updated_at:" "}, {saved:true, updated_at:"start-stamp"},
+    {saved:true, updated_at:" start-stamp "}]) {
+    const f = fixture();
+    await f.load();
+    const before = f.saved();
+    f.edit(2);
+    f.receipt(invalid);
+    await assert.rejects(() => f.flush(), /Draft save not confirmed/);
+    assert.equal(f.saved(), before);
+    assert.equal(f.pending(), true);
+    assert.equal(f.notice(), "Draft not saved yet");
+    assert.equal(f.stamp(), "start-stamp");
+    assert.match(f.failedLoad(), /Draft not saved yet/);
+    assert.doesNotMatch(f.failedLoad(), /Changes are still saved/);
+    f.receipt(undefined);
+    await f.flush();
+    assert.equal(f.puts[1].expected_updated_at, "start-stamp");
+    assert.equal(f.stamp(), "new-stamp");
+    assert.equal(f.pending(), false);
+    assert.equal(f.saved(), before + 1);
+  }
+});
+
+test("late acknowledgement cannot acquire authority in a different draft context", async () => {
+  for (const field of ["deckId", "branch", "baseRevision", "draftUpdatedAt", "epoch"]) {
+    const f = fixture();
+    await f.load();
+    f.edit(2);
+    f.holdNextPut();
+    const pending = f.flush();
+    await settle();
+    f.move(field);
+    const before = [f.stamp(), f.saved(), f.notice()];
+    f.finishPut();
+    await pending;
+    assert.deepEqual([f.stamp(), f.saved(), f.notice()], before, field);
+    assert.equal(f.pending(), true);
+  }
 });
