@@ -220,3 +220,85 @@ def test_swap_and_decklist_parse_routes_and_german_validation(tmp_path: Path) ->
     raw_text = str(parsed).casefold()
     for forbidden in ("kaufen", "zukauf", "preis", "eur", "usd", "$", "€"):
         assert forbidden not in raw_text
+
+
+def test_paste_decklist_replaces_only_a_current_nonempty_checked_list() -> None:
+    from tests.unit.test_studio_static_guards import _node_json
+
+    result = _node_json(
+        r"""
+const buildCopy = en => en;
+const assert = require("node:assert/strict");
+const app = require("fs").readFileSync("app.js", "utf8");
+const h = (tag, props, ...children) => ({
+  tag, props, children, isConnected: true, focus() {},
+  replaceChildren(...nodes) { this.children = nodes; },
+  addEventListener(event, callback) { this[event] = callback; },
+});
+const kids = (...nodes) => nodes.filter(Boolean);
+const modal = {}, box = h("div", {}), $ = id => id === "modal" ? modal : box;
+const StudioUI = { num: String }, COMMANDER = "Commander", toast = () => {};
+const fail = e => { throw e; }, closeModal = () => { modal.hidden = true; };
+const document = {hidden:false};
+const state = { deckId: "d", branch: "main", changeSeq: 0, savedSeq: 0, draftUpdatedAt: "a",
+  commanderIds: ["c"], byId: new Map([["c", {name: COMMANDER}], ["f", {name:"Forest"}]]) };
+let loadSeq = 1, loadFailed = false, branchLoading = 0, committing = false, discardingStaleDraft = false;
+const requests = [], writes = [], api = () => new Promise(resolve => requests.push(resolve));
+const changed = () => ++state.changeSeq, useCards = cards => writes.push(cards);
+const slice = (a,b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
+const adopt = eval(slice("async function adoptForeignDraft()", 'document.addEventListener("visibilitychange"') + "adoptForeignDraft");
+eval(slice("function openInputModal(", "function editDeckLabels(")
+  + slice("function openImportDecklistModal(", "// The universe source") + "openImportDecklistModal();");
+const [, , input, preview, actions] = box.children;
+const check = actions.children[0].props.onclick;
+const apply = () => preview.children.find(n => n.props.class === "actions")?.children[0]?.props.onclick;
+const row = { card_id: "f", name: "Forest", quantity: 2 };
+const parsed = (rows = [row], n = 2) => ({in_collection: rows, summary: {in_collection_cards:n}});
+(async () => {
+  input.value = "2 Forest";
+  for (const bad of [parsed([],0), parsed([row,row],4), parsed([{...row, name:"Plains"}]),
+    parsed([{...row, card_id:"z"}]), parsed([{...row, card_id:"c",name:COMMANDER}]),
+    parsed([{...row, quantity:0}],0), parsed([row],1), {}]) {
+    const done = check(); requests.shift()(bad); await done;
+    assert.equal(apply(), undefined);
+  }
+  for (const [available, expected] of [[1,"1 confirmed available, 4 unconfirmed."],
+    [0,"0 confirmed available, 5 unconfirmed."], [null,"available copies unknown."],
+    [-1,"available copies unknown."], ["5","available copies unknown."]]) {
+    const run = check(); requests.shift()(parsed([{...row, quantity:5, available}], 5)); await run;
+    assert.ok(JSON.stringify(preview.children).includes("Forest: 5 requested; " + expected));
+    assert.equal(typeof apply(),"function");
+  }
+  const valid = check(); requests.shift()(parsed()); await valid;
+  const beforeFocus = apply();
+  const older = adopt(), latest = adopt();
+  beforeFocus(); assert.equal(writes.length,0);
+  requests.shift()({draft:null}); await older;
+  await check(); assert.equal(requests.length,1); assert.equal(apply(),undefined);
+  requests.shift()({draft:null}); await latest;
+  beforeFocus(); assert.equal(writes.length,0);
+  const parsing = check(), read = adopt();
+  requests.pop()({draft:null}); await read;
+  requests.shift()(parsed()); await parsing;
+  assert.equal(apply(),undefined);
+  const first = check(), second = check();
+  requests.pop()(parsed()); await second;
+  const old = apply(); assert.equal(typeof old,"function");
+  requests.shift()(parsed([],0)); await first;
+  assert.equal(apply(),old);
+  input.input(); assert.equal(apply(),undefined); old();
+  const waiting = check(); input.input(); requests.shift()(parsed()); await waiting;
+  assert.equal(apply(),undefined);
+  for (const invalidate of [() => loadSeq++, () => state.changeSeq++, () => state.branch = "alt",
+    () => state.draftUpdatedAt = "b", () => state.byId.delete("f")]) {
+    const done = check(); requests.shift()(parsed()); await done;
+    const stale = apply(); invalidate(); stale(); assert.equal(writes.length,0);
+  }
+  state.byId.set("f",{name:"Forest"});
+  const done = check(); requests.shift()(parsed()); await done;
+  const replace = apply(); replace(); replace();
+  console.log(JSON.stringify(writes));
+})().catch(err => { console.error(err); process.exitCode = 1; });
+"""
+    )
+    assert result == [[{"card_id": "f", "quantity": 2, "zone": "main"}]]
