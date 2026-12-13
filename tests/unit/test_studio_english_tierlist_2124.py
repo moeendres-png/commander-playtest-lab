@@ -21,14 +21,14 @@ def test_tier_list_declares_english_and_has_accessible_static_copy() -> None:
     )
     assert 'aria-label="Search cards"' in html
     assert 'placeholder="Search names and types"' in html
-    assert 'aria-label="Filter by tier"' in html
+    assert 'aria-label="Inclusion"' in html and 'aria-label="Filter by tier"' not in html
     assert '<option value="lands" data-de-text="nur Länder">Lands only</option>' in html
     assert '<option value="spells" data-de-text="nur Zauber">Spells only</option>' in html
     js = (STATIC / "tierliste.js").read_text(encoding="utf-8")
-    assert '{ class: "toggle-label" }, tierCopy("Tier:", "Stufe:"))' in js
+    assert '{ class: "toggle-label" }, tierCopy("Tier:", "Stufe:"))' not in js
 
 
-def test_tier_settings_render_english_without_rewriting_incoming_data() -> None:
+def test_usage_evidence_renders_english_without_rewriting_incoming_data() -> None:
     node = shutil.which("node")
     if not node:
         pytest.skip("node not installed")
@@ -42,20 +42,16 @@ const StudioUI = { num: (v) => String(v), numFlex: (v) => String(v) };
 """
         + body
         + """
-const input = { label: "Wilson-Untergrenze (empfohlen)", value: "wilson", recommended: true };
-const selection = { type: "choice", choices: [input] };
 const subset = "Teilmenge: nur Decks mit Ärger, der Drache (42 Decks durch den Kartenfilter ausgeschlossen)";
 const c = { reason: "BELOW_MIN_DENOMINATOR", note: "Nenner 20 liegt unter dem Mindest-Nenner 30 (Einstellung)" };
 console.log(JSON.stringify({
-  choice: strengthChoiceLabel("share_measure", input),
-  field: strengthFieldText("share_measure", selection, { share_measure: "wilson" }),
+  heading: INDEX_HEADING,
   subset: subsetText(subset), note: componentNote(c), pair: signalLabel("commander_inclusion"),
   none: universeLine({kind: "none", reason: "nur 13 lokale Decklisten (mindestens 30 nötig) und keine gezählten Decklisten importiert"}),
   counted: universeLine({kind: "counted", automatic: true, source: "edhrec", bracket: "3", denominator: 73, reason: "automatisch gewählt: gezählte Decklisten passend zum Bracket-Signal (Upgraded), größter Nenner"}),
   profile: universeLine({kind: "profile", profile: "Mein Deck 2026", denominator: 31, reason: "von dir gewählt"}),
   unmatched: strengthNotice("Im Decklisten-Universum „EDHREC, Bracket 3, 73 Decks“ passen 1 Zeilen zu keiner Karte im Store (z. B. Ärger, der Drache): diese Karten fehlen in der Rechnung, das Universum ist unvollständig abgeglichen."),
-  zeroed: strengthNotice("Gespeicherte EDHREC-Gewichte werden vom gezählten Korpus auf 0 gesetzt (Regel E2.a): Aufnahme beim Commander (EDHREC) (gespeichert 0.5, wirksam 0); Aufnahme im Bracket (EDHREC) (gespeichert 1.5, wirksam 0). Einstellung „EDHREC-Gewichte mit Korpus behalten“ (an) hebt das auf."),
-  input, raw: c.note
+  raw: c.note
 }));
 """
     )
@@ -63,20 +59,13 @@ console.log(JSON.stringify({
         [node, "-"], input=probe, check=True, capture_output=True, text=True, timeout=15
     )
     out = json.loads(done.stdout)
-    assert out["choice"] == "Wilson lower bound (recommended)"
-    assert out["field"][0] == "Measure share as (recommended: Wilson lower bound)"
-    assert "Raw shares are not shrunk" in out["field"][1]
+    assert out["heading"] == "Counted usage (descriptive, no strength)"
     assert (
         out["subset"]
         == "Subset: only decks with Ärger, der Drache (42 decks excluded by the card filter)"
     )
-    assert out["note"] == "Denominator 20 is below the minimum 30; the signal is not used."
+    assert out["note"] == "Denominator 20 is below the minimum 30; treat this as a small sample."
     assert out["pair"] == "Commander inclusion (EDHREC)"
-    assert out["input"] == {
-        "label": "Wilson-Untergrenze (empfohlen)",
-        "value": "wilson",
-        "recommended": True,
-    }
     assert out["raw"] == "Nenner 20 liegt unter dem Mindest-Nenner 30 (Einstellung)"
     assert "only 13 local decklists (at least 30 required)" in out["none"]
     assert (
@@ -85,8 +74,6 @@ console.log(JSON.stringify({
     )
     assert "Universe Mein Deck 2026" in out["profile"] and "chosen by you" in out["profile"]
     assert "do not match a card in the store (e.g. Ärger, der Drache)" in out["unmatched"]
-    assert "Commander inclusion (EDHREC) (saved 0.5, effective 0)" in out["zeroed"]
-    assert "Bracket inclusion (EDHREC) (saved 1.5, effective 0)" in out["zeroed"]
 
 
 def test_saved_universe_names_do_not_collide_with_english_presets() -> None:
@@ -133,25 +120,19 @@ const out = new Function("StudioCommander", "StudioUI", "StudioLocale", "documen
   code.slice(0, code.lastIndexOf("init().catch(")) + `
     state.universe.profiles = [{name: "Balanced"}, {name: "Ausgewogen"}, {name: "constructor"}];
     fillUniverseSelect("constructor");
-    state.strength.meta = { panel: {
-      labels: {share_measure: "Anteil messen als"}, help: {share_measure: "Kleine Nenner beachten."},
-    }};
-    const select = { value: "wilson", label: "Wilson-Untergrenze (empfohlen)", recommended: true };
-    const field = strengthFieldText("share_measure", {type:"choice", choices:[select]}, {share_measure:"wilson"});
     const clean = canChangeTierLanguage();
-    state.strength.draft.fields.share_measure = "raw";
-    const strengthEdit = canChangeTierLanguage();
-    state.strength.draft.fields = {};
+    pendingDeckChanges = 1;
+    const deckEdit = canChangeTierLanguage();
+    pendingDeckChanges = 0;
     state.universe.formEdited = true;
     const universeEdit = canChangeTierLanguage();
     return {
-      choice: strengthChoiceLabel("share_measure", select),
-      field,
+      heading: INDEX_HEADING,
       subset: subsetText("Teilmenge: nur Decks mit Ärger, der Drache (42 Decks durch den Kartenfilter ausgeschlossen)"),
       signal: signalLabel("commander_inclusion"),
       options: selections.options.map(o => [o.props.value, o.children[0]]),
       selection: selections.value,
-      guards: [clean, strengthEdit, universeEdit],
+      guards: [clean, deckEdit, universeEdit],
     };
   `
 )(StudioCommander, {...StudioUI, h}, StudioLocale, document, selections);
@@ -165,11 +146,7 @@ console.log(JSON.stringify(out));
         timeout=15,
     )
     out = json.loads(done.stdout)
-    assert out["field"] == [
-        "Anteil messen als (empfohlen: Wilson-Untergrenze)",
-        "Kleine Nenner beachten.",
-    ]
-    assert out["choice"] == "Wilson-Untergrenze (empfohlen)"
+    assert out["heading"] == "Gezählte Nutzung (deskriptiv, keine Stärke)"
     assert out["subset"] == (
         "Teilmenge: nur Decks mit Ärger, der Drache (42 Decks durch den Kartenfilter ausgeschlossen)"
     )

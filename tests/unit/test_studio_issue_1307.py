@@ -543,10 +543,9 @@ def test_tierliste_and_builder_ui_contracts_for_issue_1307() -> None:
     assert "UNIVERSE_EMPTY" in tier_js and "NO_SOURCE_DECKS_FOR_COMMANDER" in tier_js
     assert "level_name" not in tier_js and "StudioZahl.knoten(h, spreadFigure(" in tier_js
     assert "in the deck out of ${nf(summary.cards)} legal cards." in tier_js
-    assert "Saved profile “${p.name}” loaded and calculated" in tier_js
-    assert (
-        'api(`/api/strength/profiles/${encodeURIComponent(name)}`, undefined, "DELETE")' in tier_js
-    )
+    assert "Saved profile “${p.name}” loaded and calculated" not in tier_js
+    assert "/api/strength/profiles" not in tier_js
+    assert "rememberUniverse(name)" in tier_js
     assert (
         'api(`/api/universe/profiles/${encodeURIComponent(name)}`, undefined, "DELETE")' in tier_js
     )
