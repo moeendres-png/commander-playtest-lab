@@ -699,3 +699,37 @@ def test_persist_credentials_false_fetch_uses_ephemeral_token_header() -> None:
                 if env.get("GH_TOKEN") == "${{ github.token }}":
                     hand_offs.append(f"{name}:{job_name}")
     assert hand_offs, "no validator step hands the ephemeral token to the binding helper"
+
+
+# Artifact storage is a finite quota and every run uploads evidence: an upload
+# without an explicit retention keeps the repository default (~90 days), which
+# is how tens of thousands of stale artifacts accumulated. Every upload must
+# state its retention, and the long-lived qualification/recovery packets must
+# not be shortened below their established floors.
+RETENTION_FLOORS = {
+    "production-qualification-": 90,
+    "exact-main-recovery-": 90,
+    "current-boundary-": 90,
+    "meta-verification-": 90,
+    "commander-playtest-lab-release-": 30,
+}
+
+
+def test_every_artifact_upload_declares_its_retention() -> None:
+    checked: list[str] = []
+    for path in WORKFLOWS + ACTIONS:
+        for step in _steps(_load(path)):
+            if "actions/upload-artifact@" not in str(step.get("uses", "")):
+                continue
+            options = step.get("with") or {}
+            name = str(options.get("name", ""))
+            label = f"{path.name}:{name or step.get('name')}"
+            days = options.get("retention-days")
+            assert isinstance(days, int) and 1 <= days <= 90, (
+                f"{label} uploads without an explicit retention-days in 1..90"
+            )
+            for prefix, floor in RETENTION_FLOORS.items():
+                if name.startswith(prefix):
+                    assert days >= floor, f"{label} retention {days} below floor {floor}"
+            checked.append(label)
+    assert len(checked) >= 15, f"only {len(checked)} uploads checked: {checked}"
