@@ -562,7 +562,16 @@ def test_launcher_uses_loaded_variant_and_working_draft(tmp_path: Path) -> None:
                 state.deckId = s.deck.deck_id;
                 return Boolean(launcher());
               }
-              await loadBranch({deckId:s.deck.deck_id, branch:s.branch});
+              const refusesDraft = ["non-Tam draft", "mixed draft", "no commander in draft",
+                "two copies of Tam"].includes(s.label);
+              try {
+                await loadBranch({deckId:s.deck.deck_id, branch:s.branch});
+              } catch (error) {
+                if (!refusesDraft || !error.message.includes("without losing cards")) throw error;
+                if (state.draftUpdatedAt || launcher()) throw Error("unsafe draft acquired a stamp or launcher");
+                return false;
+              }
+              if (refusesDraft) throw Error("unsafe working draft was not refused: " + s.label);
               const button = launcher();
               if (s.label === "stale after render") state.baseStale = true;
               if (s.label === "loading after render") branchLoading++;
