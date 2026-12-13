@@ -3761,6 +3761,60 @@ function closeModal() {
   state.modalCardId = null; $("modal").hidden = true;
   if (typeof StudioTamAbilities !== "undefined") StudioTamAbilities.closed();
 }
+// Do not round a small reported measurement to an observed zero.
+function usageValue(value, digits = 1) {
+  return value !== 0 && Math.abs(value) < 10 ** -digits ? buildNumSig(value, 4) : buildNum(value, digits);
+}
+// A cohort is a label, not a join key. Even two matching snapshots can differ by
+// provider, bracket, role or condition. Never borrow counts or a metric from a peer.
+function usageObservations(observations) {
+  const unknown = buildCopy("unknown", "unbekannt");
+  const field = value => typeof value === "string" && value.trim() ? value : unknown;
+  const labels = {inclusion_pct: buildCopy("Inclusion", "Anteil"), lift: "Lift",
+    synergy_pct: buildCopy("Synergy", "Synergie")};
+  const sources = {
+    ORIGINAL_SOURCE: buildCopy("Original", "Original"),
+    NORMALIZED_SOURCE: buildCopy("Normalized", "Normalisiert"),
+    DERIVED_DESCRIPTIVE: buildCopy("Derived", "Abgeleitet"),
+    OBSERVED_THEME: buildCopy("Observed", "Beobachtet"),
+    UNKNOWN: unknown,
+  };
+  const rows = (Array.isArray(observations) ? observations : []).filter(row =>
+    typeof row?.metric === "string" && Object.hasOwn(labels, row.metric) &&
+    (row.data_class == null || (typeof row.data_class === "string" && Object.hasOwn(sources, row.data_class))));
+  if (!rows.length) return h("p", { class: "muted" },
+    buildCopy("No usage observation: unknown, not zero.", "Keine Nutzungsdaten: unbekannt, nicht 0."));
+  const render = row => {
+    const {numerator: n, denominator: total, value, metric} = row;
+    const valid = (n == null || (Number.isSafeInteger(n) && n >= 0)) &&
+      (total == null || (Number.isSafeInteger(total) && total > 0)) &&
+      (n == null || total == null || n <= total);
+    const counts = valid && (n != null || total != null)
+      ? [n, total].map(v => v == null ? unknown : buildNum(v, 0)).join("/") : unknown;
+    const measured = valid && row.data_class !== "UNKNOWN" && Number.isFinite(value) &&
+      (metric !== "inclusion_pct" || (value >= 0 && value <= 100));
+    const reported = !measured ? unknown : metric === "lift" ? usageValue(value, 2) : usageValue(value) + " %";
+    const context = [
+      row.bracket_reported != null ? "Bracket: " +
+        (/^[1-5](,[1-5])*$/.test(field(row.bracket_reported)) ? row.bracket_reported : unknown) : "",
+      row.role != null ? buildCopy("Role: ", "Rolle: ") + field(row.role) : "",
+      row.condition != null ? buildCopy("Condition: ", "Bedingung: ") + field(row.condition) : "",
+    ].filter(Boolean);
+    return h("tr", { class: valid && total != null && total < state.small ? "low" : "" },
+      h("td", {}, field(row.cohort), h("div", { class: "note" },
+        buildCopy("Snapshot: ", "Stand: ") + field(row.snapshot) + " · " + (sources[row.data_class] || unknown)),
+      context.length ? h("div", { class: "note" }, context.join(" · ")) : null),
+      h("td", {}, labels[metric]), h("td", { class: "num" }, counts), h("td", { class: "num" }, reported));
+  };
+  return h("div", { class: "table-wrap" },
+    h("p", { class: "note" }, buildCopy(
+      "Separate observations, not card strength. The provider is not named separately. Do not add rows.",
+      "Einzelne Beobachtungen, keine Kartenstärke. Anbieter nicht separat ausgewiesen. Zeilen nicht addieren.")),
+    h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Cohort", "Kohorte")),
+      h("th", {}, buildCopy("Metric", "Kennzahl")), h("th", { class: "num" }, "n/N"),
+      h("th", { class: "num" }, buildCopy("Reported value", "Gemeldeter Wert")))),
+    h("tbody", {}, rows.map(render))));
+}
 async function openCard(card) {
   state.modalCardId = card.card_id;
   const initialSwapMode = arguments.length > 1 ? arguments[1] : null;
@@ -3791,7 +3845,7 @@ async function openCard(card) {
   // WP-6 (T2): "Kartenverständnis (Modellurteil)" with the single ratings; the server shows it only for Chulane
   const understandingBox = h("div", { id: "card-understanding-box" });
   const understandingV4Box = h("div", { id: "card-understanding-v4-box" });
-  const extra = h("div", {}, h("p", { class: "muted" }, buildCopy("Loading EDHREC rows.", "Lädt EDHREC-Zeilen.")));
+  const extra = h("div", {}, h("p", { class: "muted" }, buildCopy("Loading usage data.", "Lädt Nutzungsdaten.")));
   const right = h("div", {},
     h("h2", {}, card.name, " ", tierMark(card)), h("div", {}, mana(card.mana_cost), " ", h("span", { class: "muted" }, card.type_line), card.power !== null ? ` · ${card.power}/${card.toughness}` : ""),
     h("p", { class: "pre-line" }, card.text),
@@ -3916,30 +3970,38 @@ async function openCard(card) {
             h("td", { class: "num" }, StudioUI.withWorkspacePresentation(() => formatCensoredFirstCastRound(s, buildCopy(true, false)))),
             h("td", { class: "muted" }, s.hand_dwell_status === "UNKNOWN" ? buildCopy("unknown (not measured)", "unbekannt (nicht gemessen)") : s.hand_dwell_status)))))));
     }
-    const rows = detail.observations.filter((row) => row.metric === "inclusion_pct");
-    const lift = new Map(detail.observations.filter((row) => row.metric === "lift").map((row) => [row.cohort, row.value]));
-    const synergy = new Map(detail.observations.filter((row) => row.metric === "synergy_pct").map((row) => [row.cohort, row.value]));
-    parts.push(h("h3", {}, buildCopy("EDHREC pages (separate cohorts, not additive)", "EDHREC-Seiten (getrennte Kohorten, nicht addierbar)")),
-      rows.length ? h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, buildCopy("Cohort / page", "Kohorte / Seite")), h("th", { class: "num" }, buildCopy("Numerator / denominator", "Zähler / Nenner")), h("th", { class: "num" }, buildCopy("Share", "Anteil")), h("th", { class: "num" }, "Lift"), h("th", { class: "num" }, "Synergy %"))),
-        h("tbody", {}, rows.map((row) => h("tr", { class: row.denominator !== null && row.denominator < state.small ? "low" : "" },
-          h("td", { title: row.snapshot || "" }, row.cohort.replace(/^edhrec:/, "")),
-          h("td", { class: "num" }, row.denominator !== null ? `${buildNum(row.numerator, 0)}/${buildNum(row.denominator, 0)}` : `${row.numerator != null ? buildNum(row.numerator, 0) : "?"}/unknown`),
-          h("td", { class: "num" }, row.value === null ? buildCopy("unknown", "unbekannt") : buildNum(row.value, 1) + " %"),
-          h("td", { class: "num" }, lift.get(row.cohort) === null || lift.get(row.cohort) === undefined ? buildCopy("unknown", "unbekannt") : buildNum(lift.get(row.cohort), 2)),
-          h("td", { class: "num" }, synergy.get(row.cohort) === null || synergy.get(row.cohort) === undefined ? buildCopy("unknown", "unbekannt") : buildNum(synergy.get(row.cohort), 1) + " %"))))))
-        : h("p", { class: "muted" }, buildCopy("No stored EDHREC row: unknown, not zero.", "Keine gespeicherte EDHREC-Zeile: unbekannt, nicht null.")));
+    parts.push(h("h3", {}, buildCopy("Usage by source", "Nutzung nach Quelle")),
+      usageObservations(detail.observations));
     if (detail.playgroup) {
       const pg = detail.playgroup;
+      const retrieved = typeof pg.retrieved_at_utc === "string" && pg.retrieved_at_utc.trim()
+        ? pg.retrieved_at_utc : buildCopy("unknown", "unbekannt");
+      const disclosure = pg.disclosure && pg.disclosure !== "Live-Korrelation (Playgroup.gg), keine kausale Kartenstärke."
+        ? pg.disclosure : buildCopy("Observed association, not causal card strength.",
+          "Beobachteter Zusammenhang, keine kausale Kartenstärke.");
+      const unknown = buildCopy("unknown", "unbekannt");
+      const validRate = value => Number.isFinite(value) && value >= 0 && value <= 100;
+      const rate = value => validRate(value) ? usageValue(value) + " %" : unknown;
+      const sampledRate = (value, n) => {
+        if (n === 0) return unknown + " (n=0)";
+        if (!validRate(value) || (n != null && (!Number.isSafeInteger(n) || n < 0))) return unknown;
+        return `${rate(value)} (n=${n == null ? "?" : buildNum(n, 0)})`;
+      };
+      const pp = value => `${value > 0 ? "+" : ""}${usageValue(value === 0 ? 0 : value)} pp`;
+      const {observed_winrate_gap_pp: gap, ci_95_lower_pp: low, ci_95_upper_pp: high} = pg;
+      const interval = Number.isFinite(low) && Number.isFinite(high) && low <= high
+        ? `[${pp(low)}; ${pp(high)}]` : unknown;
       const pgRows = [];
       pgRows.push(
-        h("tr", {}, h("td", {}, buildCopy("Live inclusion", "Aufnahme in realen Partien")), h("td", { class: "num" }, pg.live_inclusion_pct !== null ? `${buildNum(pg.live_inclusion_pct, 1)} %` : buildCopy("unknown", "unbekannt"))),
-        h("tr", {}, h("td", {}, buildCopy("Times brought / decks running", "Mitgebracht / Decks mit Karte")), h("td", { class: "num" }, `${pg.times_brought != null ? buildNum(pg.times_brought, 0) : "?"} / ${pg.decks_running != null ? buildNum(pg.decks_running, 0) : "?"}`)),
-        h("tr", {}, h("td", {}, buildCopy("Median cast turn", "Median der Cast-Runde")), h("td", { class: "num" }, pg.median_cast_turn !== null ? `T${buildNum(pg.median_cast_turn, 1)}` : buildCopy("unknown", "unbekannt"))),
-        h("tr", {}, h("td", {}, buildCopy("Drawn to played", "Gezogen bis gespielt")), h("td", { class: "num" }, pg.drawn_to_played_pct !== null ? `${buildNum(pg.drawn_to_played_pct, 1)} %` : buildCopy("unknown", "unbekannt"))),
-        h("tr", {}, h("td", {}, buildCopy("Win rate when cast", "Siegrate beim Cast")), h("td", { class: "num" }, pg.winrate_when_cast_pct !== null ? `${buildNum(pg.winrate_when_cast_pct, 1)} % (n=${pg.winrate_when_cast_n != null ? buildNum(pg.winrate_when_cast_n, 0) : "?"})` : buildCopy("unknown", "unbekannt"))),
-        h("tr", {}, h("td", {}, buildCopy("Win rate when in library", "Siegrate in der Bibliothek")), h("td", { class: "num" }, pg.winrate_when_in_library_pct !== null ? `${buildNum(pg.winrate_when_in_library_pct, 1)} % (n=${pg.winrate_when_in_library_n != null ? buildNum(pg.winrate_when_in_library_n, 0) : "?"})` : buildCopy("unknown", "unbekannt"))),
-        h("tr", {}, h("td", {}, buildCopy("Observed win rate difference", "Beobachteter Unterschied der Siegrate")), h("td", { class: "num" }, pg.observed_winrate_gap_pp !== null ? `${pg.observed_winrate_gap_pp > 0 ? "+" : ""}${buildNum(pg.observed_winrate_gap_pp, 1)} pp` : buildCopy("unknown", "unbekannt"))),
-        h("tr", {}, h("td", {}, buildCopy("95% confidence interval", "95-%-Konfidenzintervall")), h("td", { class: "num" }, pg.ci_95_lower_pp !== null && pg.ci_95_upper_pp !== null ? `[${pg.ci_95_lower_pp > 0 ? "+" : ""}${buildNum(pg.ci_95_lower_pp, 1)} pp; ${pg.ci_95_upper_pp > 0 ? "+" : ""}${buildNum(pg.ci_95_upper_pp, 1)} pp]` : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Live inclusion", "Aufnahme in realen Partien")), h("td", { class: "num" }, rate(pg.live_inclusion_pct))),
+        h("tr", {}, h("td", {}, buildCopy("Times brought", "Mitgebracht")), h("td", { class: "num" }, Number.isSafeInteger(pg.times_brought) && pg.times_brought >= 0 ? buildNum(pg.times_brought, 0) : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Decks running this card", "Decks mit Karte")), h("td", { class: "num" }, Number.isSafeInteger(pg.decks_running) && pg.decks_running >= 0 ? buildNum(pg.decks_running, 0) : buildCopy("unknown", "unbekannt"))),
+        h("tr", {}, h("td", {}, buildCopy("Median cast turn", "Median der Cast-Runde")), h("td", { class: "num" }, Number.isFinite(pg.median_cast_turn) && pg.median_cast_turn >= 0 ? `T${usageValue(pg.median_cast_turn)}` : unknown)),
+        h("tr", {}, h("td", {}, buildCopy("Drawn to played", "Gezogen bis gespielt")), h("td", { class: "num" }, rate(pg.drawn_to_played_pct))),
+        h("tr", {}, h("td", {}, buildCopy("Win rate when cast", "Siegrate beim Cast")), h("td", { class: "num" }, sampledRate(pg.winrate_when_cast_pct, pg.winrate_when_cast_n))),
+        h("tr", {}, h("td", {}, buildCopy("Win rate when in library", "Siegrate in der Bibliothek")), h("td", { class: "num" }, sampledRate(pg.winrate_when_in_library_pct, pg.winrate_when_in_library_n))),
+        h("tr", {}, h("td", {}, buildCopy("Observed win rate difference", "Beobachteter Unterschied der Siegrate")), h("td", { class: "num" }, Number.isFinite(gap) && Math.abs(gap) <= 100 ? pp(gap) : unknown)),
+        h("tr", {}, h("td", {}, buildCopy("95% confidence interval", "95-%-Konfidenzintervall")), h("td", { class: "num" }, interval)),
         h("tr", {}, h("td", {}, buildCopy("Conservative estimate", "Konservative Schätzung")), h("td", { class: "num" }, pg.conservative_ranking_indicator || buildCopy("unknown", "unbekannt"))),
       );
       if (pg.quality_warnings && pg.quality_warnings.length) {
@@ -3947,8 +4009,9 @@ async function openCard(card) {
       }
       parts.push(
         h("h3", {}, `Playgroup Card Atlas (${pg.attribution || "Playgroup.gg, CC BY 4.0"})`),
+        h("p", { class: "note" }, buildCopy("Multiplayer · Retrieved: ", "Mehrspieler · Abruf: ") + retrieved),
         h("div", { class: "table-wrap" }, h("table", {}, h("tbody", {}, pgRows))),
-        h("p", { class: "note" }, pg.disclosure || "Live correlation (Playgroup.gg), not causal card strength.")
+        h("p", { class: "note" }, disclosure)
       );
     }
     extra.replaceChildren(...parts);
@@ -3986,14 +4049,14 @@ async function showStrengthBreakdown(into, card) {
     || state.modalCardId !== card.card_id
     || (strengthRef && state.strength !== strengthRef);
   if (!state.strength) {
-    into.replaceChildren(h("h3", {}, buildCopy("Strength index breakdown (v3)", "Stärke-Index-Aufschlüsselung (v3)")), h("p", { class: "muted" }, buildCopy("Loading signals …", "Lädt Signale …")));
+    into.replaceChildren(h("h3", {}, buildCopy("Usage index (v3)", "Nutzungsindex (v3)")), h("p", { class: "muted" }, buildCopy("Loading signals …", "Lädt Signale …")));
     await loadStrength();
     if (isStale(null)) return;
   }
   const strengthRef = state.strength;
   let st = strengthRef && strengthRef.map ? strengthRef.map.get(card.card_id) : null;
   if (st && !Array.isArray(st.components)) {
-    into.replaceChildren(h("h3", {}, buildCopy("Strength index breakdown (v3)", "Stärke-Index-Aufschlüsselung (v3)")), h("p", { class: "muted" }, buildCopy("Loading signals …", "Lädt Signale …")));
+    into.replaceChildren(h("h3", {}, buildCopy("Usage index (v3)", "Nutzungsindex (v3)")), h("p", { class: "muted" }, buildCopy("Loading signals …", "Lädt Signale …")));
     try {
       const base = strengthRef.payload || strengthBasePayload();
       const detail = await api("/api/strength", "POST", { ...base, detail: "full", card_id: card.card_id });
@@ -4004,16 +4067,16 @@ async function showStrengthBreakdown(into, card) {
       st = fullCard;
     } catch (error) {
       if (isStale(strengthRef)) return;
-      into.replaceChildren(h("h3", {}, buildCopy("Strength index breakdown (v3)", "Stärke-Index-Aufschlüsselung (v3)")), h("p", { class: "muted" }, buildCopy("Could not read signals: ", "Signale konnten nicht geladen werden: ") + buildError(error)));
+      into.replaceChildren(h("h3", {}, buildCopy("Usage index (v3)", "Nutzungsindex (v3)")), h("p", { class: "muted" }, buildCopy("Could not read signals: ", "Signale konnten nicht geladen werden: ") + buildError(error)));
       return;
     }
     if (isStale(strengthRef)) return;
   }
   if (!st) {
-    into.replaceChildren(h("h3", {}, buildCopy("Strength index breakdown (v3)", "Stärke-Index-Aufschlüsselung (v3)")), h("p", { class: "muted" }, buildCopy("No strength index loaded for this card.", "Kein Stärke-Index für diese Karte geladen.")));
+    into.replaceChildren(h("h3", {}, buildCopy("Usage index (v3)", "Nutzungsindex (v3)")), h("p", { class: "muted" }, buildCopy("No usage index loaded for this card.", "Kein Nutzungsindex für diese Karte geladen.")));
     return;
   }
-  const nodes = [h("h3", {}, buildCopy("Strength index breakdown (v3 · usage-based estimate)", "Stärke-Index-Aufschlüsselung (v3 · Schätzung aus Nutzungsdaten)"))];
+  const nodes = [h("h3", {}, buildCopy("Usage index (v3 · not a card rating)", "Nutzungsindex (v3 · kein Kartenurteil)"))];
   const idxText = st.index !== null && st.index !== undefined ? buildNum(st.index, 1) : buildCopy("unknown", "unbekannt");
   const covText = st.coverage !== null && st.coverage !== undefined ? `${buildNum(100 * st.coverage, 0)} %` : "–";
   const confText = st.confidence !== null && st.confidence !== undefined ? `${st.confidence_level || ""} (${buildNum(st.confidence, 2)})` : "–";
