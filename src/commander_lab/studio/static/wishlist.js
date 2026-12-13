@@ -9,9 +9,25 @@ const StudioWishlist = (() => {
     return poolMap[cardId] || null;
   }
 
+  function knownOwned(card) {
+    if (!Number.isSafeInteger(card?.owned) || card.owned < 0) return null;
+    if (card.in_collection === false && card.owned !== 0) return null;
+    return card.owned;
+  }
+
   function isUnowned(card) {
-    if (!card) return true;
-    return card.in_collection === false || Number(card.owned || 0) < 1;
+    return knownOwned(card) === 0;
+  }
+
+  // The deck row and its internal key are not display-name evidence.
+  function purchaseName(card, id) {
+    for (const value of [card?.name, card?.oracle_name]) {
+      if (typeof value !== "string" || /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(value)) continue;
+      const name = value.trim();
+      if (/^(?:card|scryfall|oracle):/i.test(name) || /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(name)) continue;
+      if (name && name !== String(id ?? "").trim()) return name;
+    }
+    return "";
   }
 
   function summarizeDeckOwnership(deckEntries, poolMap) {
@@ -27,27 +43,37 @@ const StudioWishlist = (() => {
         byId.set(entry.card_id, {
           card_id: entry.card_id,
           quantity,
-          name: entry.name || "",
         });
       }
     }
     let total = 0;
     let owned = 0;
     let missing = 0;
+    let unknown = 0;
+    let unnamed = 0;
     const missingCards = [];
     for (const item of byId.values()) {
       const card = lookupCard(poolMap, item.card_id);
-      const ownedCount =
-        card && card.in_collection !== false ? Math.max(0, Number(card.owned || 0)) : 0;
+      const ownedCount = knownOwned(card);
+      if (ownedCount === null) {
+        total += item.quantity;
+        unknown += item.quantity;
+        continue;
+      }
       const have = Math.min(item.quantity, ownedCount);
       const need = Math.max(0, item.quantity - ownedCount);
       total += item.quantity;
       owned += have;
       missing += need;
       if (need > 0) {
+        const name = purchaseName(card, item.card_id);
+        if (!name) {
+          unnamed += need;
+          continue;
+        }
         missingCards.push({
           card_id: item.card_id,
-          name: (card && (card.name || card.oracle_name)) || item.name || item.card_id,
+          name,
           quantity: item.quantity,
           owned: ownedCount,
           missing: need,
@@ -55,12 +81,13 @@ const StudioWishlist = (() => {
       }
     }
     missingCards.sort((a, b) => a.name.localeCompare(b.name));
-    return { total, owned, missing, missingCards };
+    return { total, owned, missing, unknown, unnamed, missingCards };
   }
 
   function formatWishlistText(missingCards) {
     if (!Array.isArray(missingCards) || !missingCards.length) return "";
-    const sorted = [...missingCards].sort((a, b) =>
+    const sorted = missingCards.map(item => ({...item, name: purchaseName(item, item?.card_id)}))
+      .filter(item => item.name).sort((a, b) =>
       String(a.name || "").localeCompare(String(b.name || ""))
     );
     return sorted
