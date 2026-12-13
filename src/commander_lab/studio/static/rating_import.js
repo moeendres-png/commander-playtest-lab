@@ -7,6 +7,11 @@ const StudioRatingImport = (() => {
   const MAX_MANIFEST_BYTES = 64 * 1024;
   const MAX_PAYLOAD_BYTES = 32 * 1024 * 1024;
   const MAX_ROWS = 20000;
+  const MAX_DATASETS = 4;
+  const MAX_STORED_ROWS = 40000;
+  // A manifest can only declare itself: no authorized model/formula/release
+  // registry exists here, so nothing imported is ever shown as authorized.
+  const AUTHORIZATION = "SELF_DECLARED_UNVERIFIED";
   const NOISE_GATE = 10;
   const BANDS = [[90,100,"S"],[75,85,"A"],[60,70,"B"],[45,55,"C"],[25,40,"D"],[0,20,"F"]];
   const MANIFEST_FIELDS = ["schema","dataset_id","model_id","guide_digest","formula_digest",
@@ -79,7 +84,8 @@ const StudioRatingImport = (() => {
     if (!exactFields(row, ROW_FIELDS) || !uuid.test(row.oracle_id || "") ||
       !cleanText(row.name, 240) || !STATUSES.has(row.status) ||
       !cleanText(row.primary_role, 80) ||
-      !(row.secondary_role === null || cleanText(row.secondary_role, 80)) ||
+      !(row.secondary_role === null || (cleanText(row.secondary_role, 80) &&
+        row.secondary_role.trim().toLowerCase() !== row.primary_role.trim().toLowerCase())) ||
       !cleanText(row.rationale, 1200) || !sha.test(row.oracle_fact_digest || "") ||
       !["PASS","HOLD","NOT_RUN"].includes(row.adjudication))
       throw err("INVALID_RATING_ROW");
@@ -88,17 +94,21 @@ const StudioRatingImport = (() => {
       if (bandFor(row.score) === null || row.band !== bandFor(row.score) ||
         !Number.isSafeInteger(row.uncertainty) || row.uncertainty < 10 || row.uncertainty > 40 ||
         row.adjudication !== "PASS") throw err("INVALID_RATING_ROW");
-      if (row.components !== null) {
-        const k = row.components;
-        if (!exactFields(k, ["k1","k2","k4","k3"]) ||
-          ![k.k1,k.k2,k.k4].every(v => typeof v === "number" && v >= 0 && v <= 100) ||
-          !(typeof k.k3 === "number" && k.k3 >= -40 && k.k3 <= 40))
-          throw err("INVALID_RATING_ROW");
-      }
-      if (manifest.panel_status === "NONE" || (row.status === "RATED" && manifest.panel_status !== "PANEL"))
-        throw err("RATING_PANEL_REQUIRED");
+      // A score without its criteria is unauditable; criteria are integers
+      // on the declared grid, never off-grid decimals.
+      const k = row.components;
+      if (!exactFields(k, ["k1","k2","k4","k3"]) ||
+        ![k.k1,k.k2,k.k4].every(v => Number.isSafeInteger(v) && v >= 0 && v <= 100) ||
+        !(Number.isSafeInteger(k.k3) && k.k3 >= -40 && k.k3 <= 40))
+        throw err("INVALID_RATING_ROW");
+      if (manifest.panel_status === "NONE") throw err("RATING_PANEL_REQUIRED");
+      // Self-declared PANEL is not a release: without an authorized
+      // model/formula registry a RATED row cannot be accepted as rated.
+      if (row.status === "RATED") throw err("RATING_PANEL_UNVERIFIED");
     } else if (row.score !== null || row.band !== null || row.components !== null ||
-      row.uncertainty !== null) throw err("INVALID_RATING_ROW"); // unknown is never 0
+      row.uncertainty !== null ||
+      row.adjudication !== (row.status === "HOLD" ? "HOLD" : "NOT_RUN"))
+      throw err("INVALID_RATING_ROW"); // unknown is never 0
     return Object.freeze({...row, components: row.components ? Object.freeze({...row.components}) : null});
   }
   // digestHex: caller-computed SHA-256 of the exact payload bytes (crypto.subtle in browser).
@@ -124,25 +134,34 @@ const StudioRatingImport = (() => {
       tally.HOLD !== c.hold || tally.PENDING !== c.pending || tally.EXCLUDED !== c.excluded ||
       rows.length !== c.candidates + c.excluded) throw err("RATING_COVERAGE_MISMATCH");
     const index = new Map(rows.map(r => [r.oracle_id, r]));
-    return Object.freeze({manifest, rows: Object.freeze(rows), index,
+    return Object.freeze({manifest, rows: Object.freeze(rows), index, authorization: AUTHORIZATION,
       key: [manifest.commander_oracle_id, manifest.model_id, manifest.context_id].join("|")});
   }
   // Atomic ephemeral store: a failed import never discards the active snapshot.
   function createStore() {
-    const byDataset = new Map(); let activeId = null;
+    const byDataset = new Map(); let activeId = null; let generation = 0;
+    const storedRows = () => [...byDataset.values()].reduce((n, s) => n + s.rows.length, 0);
     return {
+      generation: () => generation,
       importSnapshot(manifestText, payloadText, digestHex) {
         const snap = parseSnapshot(manifestText, payloadText, digestHex); // throws before any mutation
         const prior = byDataset.get(snap.manifest.dataset_id);
         if (prior && JSON.stringify(prior.manifest) !== JSON.stringify(snap.manifest))
           throw err("RATING_DATASET_CONFLICT");
+        if (!prior && (byDataset.size >= MAX_DATASETS ||
+            storedRows() + snap.rows.length > MAX_STORED_ROWS))
+          throw err("RATING_STORE_FULL"); // explicit clear, never silent eviction
         if (!prior) byDataset.set(snap.manifest.dataset_id, snap);
+        if (activeId !== snap.manifest.dataset_id) generation++;
         activeId = snap.manifest.dataset_id;
         return byDataset.get(activeId);
       },
       active: () => activeId ? byDataset.get(activeId) : null,
-      select(id) { if (!byDataset.has(id)) throw err("UNKNOWN_RATING_DATASET"); activeId = id; return byDataset.get(id); },
-      remove(id) { const gone = byDataset.delete(id); if (activeId === id) activeId = null; return gone; },
+      select(id) { if (!byDataset.has(id)) throw err("UNKNOWN_RATING_DATASET");
+        if (activeId !== id) generation++; activeId = id; return byDataset.get(id); },
+      remove(id) { const gone = byDataset.delete(id);
+        if (gone) generation++; if (activeId === id) activeId = null; return gone; },
+      clear() { byDataset.clear(); activeId = null; generation++; },
       datasets: () => [...byDataset.values()].map(s => s.manifest),
     };
   }
@@ -170,14 +189,15 @@ const StudioRatingImport = (() => {
   }
   const coverage = snap => ({...snap.manifest.counts,
     key: snap.key, model_id: snap.manifest.model_id, context_id: snap.manifest.context_id,
-    panel_status: snap.manifest.panel_status, calibration: snap.manifest.calibration,
+    panel_status: snap.manifest.panel_status, authorization: snap.authorization,
+    calibration: snap.manifest.calibration,
     table_measurement: snap.manifest.table_measurement, source_date: snap.manifest.source_date});
   async function sha256Hex(buffer) {
     const digest = await crypto.subtle.digest("SHA-256", buffer);
     return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
   }
   // Minimal Finder mount: two local files (manifest + JSONL), ephemeral, no upload, no storage.
-  function mount({h, copy}) {
+  function mount({h, copy, live = () => true}) {
     const store = createStore();
     const manifestField = h("input", {type: "file", accept: ".json,application/json"});
     const payloadField = h("input", {type: "file", accept: ".jsonl,application/x-ndjson"});
@@ -191,25 +211,40 @@ const StudioRatingImport = (() => {
     const next = h("button", {type: "button"}, copy("Next", "Weiter"));
     const compareOut = h("p", {class: "note", role: "status"});
     let page = 0; const compared = new Set(); let comparedSnap = null;
+    let comparedGeneration = -1; let renderToken = 0; let panel = null;
+    const datasetSelect = h("select", {"aria-label": copy("Imported dataset", "Importierter Datensatz")});
+    const clearButton = h("button", {type: "button"}, copy("Clear imported snapshots", "Importierte Stände löschen"));
+    const isLive = () => live() && !(panel && panel.hidden);
     const status = h("p", {role: "status", "aria-live": "polite"});
     const list = h("ul", {"aria-label": copy("Model judgments", "Modellurteile")});
     const summary = h("p", {class: "note"});
     function draw() {
       const snap = store.active();
-      if (snap !== comparedSnap) { compared.clear(); comparedSnap = snap; }
+      renderToken++;
+      if (snap !== comparedSnap || store.generation() !== comparedGeneration) {
+        compared.clear(); comparedSnap = snap; comparedGeneration = store.generation();
+      }
+      datasetSelect.replaceChildren(...store.datasets().map(m =>
+        h("option", {value: m.dataset_id}, m.dataset_id)));
+      datasetSelect.value = snap ? snap.manifest.dataset_id : "";
+      datasetSelect.disabled = !snap; clearButton.disabled = !store.datasets().length;
       if (!snap) { summary.textContent = ""; list.replaceChildren(); compareOut.textContent = ""; return; }
       const c = coverage(snap);
-      summary.textContent = `${snap.manifest.dataset_id} · ${c.model_id} · commander ${snap.manifest.commander_oracle_id} · ${c.context_id} · panel ${c.panel_status} · ${c.source_date} · ` +
-        copy(`rated ${c.rated}, provisional ${c.provisional}, hold ${c.hold}, pending ${c.pending}, excluded ${c.excluded}, unresolved ${c.unresolved}. Calibration not established; table unmeasured. Differences under ${NOISE_GATE} points are noise.`,
-             `bewertet ${c.rated}, provisorisch ${c.provisional}, Hold ${c.hold}, offen ${c.pending}, ausgeschlossen ${c.excluded}, unaufgelöst ${c.unresolved}. Kalibrierung nicht etabliert; Tisch ungemessen. Differenzen unter ${NOISE_GATE} Punkten sind Rauschen.`);
+      summary.textContent = `${snap.manifest.dataset_id} · ${c.model_id} · commander ${snap.manifest.commander_oracle_id} · ${c.context_id} · panel ${c.panel_status} (self-declared, unverified) · ${c.source_date} · ` +
+        copy(`rated ${c.rated}, provisional ${c.provisional}, hold ${c.hold}, pending ${c.pending}, excluded ${c.excluded}, unresolved ${c.unresolved}. Self-declared and unverified: no authorized release. Calibration not established; table unmeasured. Differences under ${NOISE_GATE} points are noise.`,
+             `bewertet ${c.rated}, provisorisch ${c.provisional}, Hold ${c.hold}, offen ${c.pending}, ausgeschlossen ${c.excluded}, unaufgelöst ${c.unresolved}. Selbstdeklariert und ungeprüft: keine autorisierte Freigabe. Kalibrierung nicht etabliert; Tisch ungemessen. Differenzen unter ${NOISE_GATE} Punkten sind Rauschen.`);
       const found = query(snap, {text: search.value || "", role: role.value || "",
         status: statusFilter.value || "", band: bandFilter.value || "", page});
       page = found.page;
       list.replaceChildren(...found.rows.map(r => {
         const box = h("input", {type: "checkbox", "aria-label": copy(`Compare ${r.name}`, `${r.name} vergleichen`)});
         box.checked = compared.has(r.oracle_id);
+        const token = renderToken, generation = comparedGeneration;
         box.onchange = () => {
-          if (store.active() !== snap || comparedSnap !== snap) return;
+          // Detached (redrawn), hidden/closed, or another snapshot
+          // generation: the callback is inert, selection stays untouched.
+          if (!isLive() || token !== renderToken || generation !== store.generation() ||
+              store.active() !== snap || comparedSnap !== snap) return;
           box.checked ? compared.add(r.oracle_id) : compared.delete(r.oracle_id);
           drawCompare(snap);
         };
@@ -222,7 +257,8 @@ const StudioRatingImport = (() => {
       drawCompare(snap);
     }
     function drawCompare(snap) {
-      if (store.active() !== snap || comparedSnap !== snap) return;
+      if (store.active() !== snap || comparedSnap !== snap ||
+          comparedGeneration !== store.generation()) return;
       const ids = [...compared].filter(id => snap.index.has(id));
       if (ids.length !== 2) { compareOut.textContent = copy("Select two cards to compare.", "Zwei Karten zum Vergleich wählen."); return; }
       const c = compare(snap, ids[0], ids[1]);
@@ -242,17 +278,22 @@ const StudioRatingImport = (() => {
         const digest = await sha256Hex(payloadBuffer);
         if (ticket !== loadTicket) return;
         store.importSnapshot(manifestText, new TextDecoder('utf-8', {fatal: true}).decode(payloadBuffer), digest);
-        draw();
+        page = 0; draw();
       } catch (e) { if (ticket !== loadTicket) return; status.textContent = copy(`Import rejected (${e.message}); previous snapshot kept.`,
         `Import abgelehnt (${e.message}); bisheriger Stand bleibt.`); }
     }
     manifestField.onchange = load; payloadField.onchange = load;
-    const redraw = () => { page = 0; draw(); };
+    datasetSelect.onchange = () => { if (!isLive()) return;
+      try { store.select(datasetSelect.value); page = 0; draw(); } catch { draw(); } };
+    clearButton.onclick = () => { if (!isLive()) return;
+      store.clear(); page = 0; draw();
+      status.textContent = copy("Imported snapshots cleared.", "Importierte Stände gelöscht."); };
+    const redraw = () => { if (!isLive()) return; page = 0; draw(); };
     search.oninput = redraw; role.oninput = redraw;
     statusFilter.onchange = redraw; bandFilter.onchange = redraw;
-    prev.onclick = () => { page -= 1; draw(); };
-    next.onclick = () => { page += 1; draw(); };
-    const panel = h("section", {class: "rating-import"},
+    prev.onclick = () => { if (!isLive()) return; page -= 1; draw(); };
+    next.onclick = () => { if (!isLive()) return; page += 1; draw(); };
+    panel = h("section", {class: "rating-import"},
       h("h3", {}, copy("Model judgments (local import)", "Modellurteile (lokaler Import)")),
       h("p", {class: "note"}, copy(
         "Choose a versioned manifest and its JSONL payload on this device. Nothing is uploaded or saved. Structural checks never prove release; unknown is never zero.",
@@ -263,9 +304,11 @@ const StudioRatingImport = (() => {
       h("label", {}, copy("Role", "Rolle"), role),
       h("label", {}, copy("Status", "Status"), statusFilter),
       h("label", {}, copy("Band", "Band"), bandFilter),
+      h("label", {}, copy("Dataset", "Datensatz"), datasetSelect), clearButton,
       summary, status, prev, next, compareOut, list);
     return {panel, store, draw};
   }
-  return {SCHEMA, BANDS, NOISE_GATE, bandFor, round5, parseManifest, parseSnapshot,
+  return {SCHEMA, BANDS, NOISE_GATE, MAX_DATASETS, MAX_STORED_ROWS, AUTHORIZATION,
+    bandFor, round5, parseManifest, parseSnapshot,
     createStore, query, compare, coverage, mount};
 })();

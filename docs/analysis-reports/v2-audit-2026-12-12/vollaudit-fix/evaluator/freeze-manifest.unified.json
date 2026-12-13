@@ -1,0 +1,121 @@
+{
+  "schema": "UNIFIED_FREEZE_MANIFEST_V1",
+  "version": "2026-12-12-lane-b",
+  "sample_state": "NOT_DRAWN",
+  "seed_read": false,
+  "draw_blockers_open": [
+    "owner_pilot_fresh_acceptance",
+    "tasks_attested",
+    "registry_recount_hashed",
+    "anchor_criteria_hashed",
+    "external_audit_phase_a_pass",
+    "freeze_manifest_sha_recorded_externally"
+  ],
+  "classification_cap": "PILOT_RELIABILITY_DIAGNOSTIC_PILOT_FRESH_WAVE_EXPOSED_NO_FULL_RELEASE_G12_NOT_ESTABLISHED",
+  "human_holdout": "NOT_ESTABLISHED",
+  "components": {
+    "contract": {
+      "path": "contract/05-evaluation-contract.frozen.json",
+      "sha256": "d428f775d23738d971b5fd3a2d3c36a6e4e6a591c419c0d6bafcd372a54ba90b",
+      "bytes": 1746,
+      "status": "BOUND"
+    },
+    "draw_builder": {
+      "path": "draw_builder.py",
+      "sha256": "c5cc6ff5c81ec778d9e981f12469683367da9296cd65d0cccd847e54d52d10fb",
+      "bytes": 8180,
+      "status": "BOUND_SYNTHETIC_ONLY"
+    },
+    "draw_guard": {
+      "path": "draw_guard.py",
+      "sha256": "0a8873e0170365f94a7749fcf99784343146fe9640125c68b14fdaefb99e112b",
+      "bytes": 22369,
+      "status": "BOUND"
+    },
+    "evaluator": {
+      "path": "evaluate_v2.py",
+      "sha256": "d3e859c384a550faeffb10b8dd1ed126455a83c58fdb84e90480455a3f93c153",
+      "bytes": 31530,
+      "status": "BOUND"
+    },
+    "evidence_anchor_criteria": {
+      "path": "evidence/anchor-criteria.md",
+      "sha256": "3c759f60ddaa10665d6a1834cf51ac698d9bdc98e944fbf682be212b578a0f64",
+      "bytes": 1821,
+      "status": "PRESENT_NOT_A_RECEIPT"
+    },
+    "evidence_external_audit": {
+      "path": "evidence/external-audit-phase-a.md",
+      "sha256": "16f758e1d2c0c1586badb45365affa357905b461ed1cd59af242314653846260",
+      "bytes": 1454,
+      "status": "PRESENT_NOT_A_RECEIPT_FAIL"
+    },
+    "evidence_external_record": {
+      "path": "evidence/freeze-manifest-external-comment.md",
+      "sha256": "8108aed380daf7d50ee0a03363be20cc4ef18ef433e2d6a2066b881de44394c3",
+      "bytes": 1494,
+      "status": "PRESENT_NOT_A_RECEIPT_NOT_POSTED"
+    },
+    "evidence_index": {
+      "path": "evidence/evidence-index.json",
+      "sha256": "af9f45a6ca1d9515ecb7344569fa2d785bff0ba83f604415751667aaa3bdd6ce",
+      "bytes": 4354,
+      "status": "PRESENT_NOT_A_RECEIPT"
+    },
+    "evidence_owner": {
+      "path": "evidence/owner-acceptance.md",
+      "sha256": "5adc606cb81835ed5e36d220949ecd00fc924432c6500999dd18d62708406d37",
+      "bytes": 1471,
+      "status": "PRESENT_NOT_A_RECEIPT"
+    },
+    "evidence_registry": {
+      "path": "evidence/registry-recount.json",
+      "sha256": "6950db24b4fd1b21b279fd3e4de09485e0f8d8de6e0893591319999db69c2502",
+      "bytes": 6770,
+      "status": "PRESENT_NOT_A_RECEIPT"
+    },
+    "evidence_tasks": {
+      "path": "evidence/tasks-key.json",
+      "sha256": "9236f874d24caf026f0334cb5a1764065fca73c9fd14fe52c75bb337db891918",
+      "bytes": 88080,
+      "status": "PRESENT_NOT_A_RECEIPT"
+    },
+    "freeze_unified": {
+      "path": "freeze_unified.py",
+      "sha256": "17830259ed5a0aad2fc3e79f5f7fd2009a6e1e17d8bf4c216da434403fe30211",
+      "bytes": 5416,
+      "status": "BOUND"
+    },
+    "rules": {
+      "path": "rules/rule-facts-semantik.json",
+      "sha256": "dc8204170ba9c96872dfb46a4c423bed66b09c567cd1a98706aea4a0819c04d3",
+      "bytes": 7111,
+      "status": "BOUND_AS_IS_S_A_CORRECTIONS_OTHER_LANE"
+    },
+    "validator": {
+      "path": "validator/validate_v2.py",
+      "sha256": "dd98684f9b5fbd871602d4d26851bb129d881b1f10c4aea97a80569c83ebf0d7",
+      "bytes": 44196,
+      "status": "BOUND"
+    },
+    "validator_core": {
+      "path": "validator/v2core.py",
+      "sha256": "a99a9510707698907484e630ac7db6a6fd93990463b232f80fd1fd8ba0683645",
+      "bytes": 8347,
+      "status": "BOUND"
+    },
+    "validator_freeze": {
+      "path": "validator/freeze_v2.py",
+      "sha256": "8d6ddb44774874f3a9d13242f97fe3d3a9f2278ecf4935429de77e9b37a0d956",
+      "bytes": 9897,
+      "status": "BOUND"
+    },
+    "validator_schema": {
+      "path": "validator/SCHEMA.md",
+      "sha256": "9806515728dcb0ed40afd0335b5ac5a33f4683f17fc78d0ba5bc4b964ec445fe",
+      "bytes": 7616,
+      "status": "BOUND"
+    }
+  },
+  "manifest_digest": "ae2f17e521e1afd46ff1801ca5db94f825e16bd47098a9611526d758ba0bbd4d"
+}
