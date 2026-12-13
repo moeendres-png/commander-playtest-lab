@@ -285,16 +285,22 @@ load("commander.js", ["StudioCommander"]);
 vm.runInContext(require("fs").readFileSync("overview.js", "utf8") + "\\nglobalThis.buildOverview = _buildOverviewNodes;", ctx);
 const card = (i, roles) => ({ card_id: "c" + i, roles, group: "Spell" });
 const pool = [card(1, ["ramp"]), card(2, ["ramp"]), card(3, []), card(4, ["removal"])];
-const nodes = (includeUnowned) => {
+const nodes = (includeUnowned, measured = false) => {
   const data = {
     shape: null, reference: {}, deckCards: [], commanderCards: [], deckRoles: {}, pool, small: 30, cohort: "all",
     combos: null, issues: [], dirty: false, landData: null, castData: null, factsData: null, layersData: null,
     deckTotal: 1, qty: () => 0, bars: () => [],
   };
   const deps = { h: UI.h, cohortName: () => "alle Quelldecks", roleName: (r) => r, includeUnowned };
+  if (measured) {
+    data.shape = {lands: 0, creatures: 0, curve: Array(8).fill(0)};
+    data.reference.decks_counted = 0;
+    data.bars = () => [UI.h("div", {}, "measured curve")];
+  }
+  data.dirty = true;
   return textOf({ nodeType: 1, children: ctx.buildOverview(data, deps, {}) });
 };
-console.log(JSON.stringify({ off: nodes(false), on: nodes(true) }));
+console.log(JSON.stringify({ off: nodes(false), on: nodes(true), measured: nodes(false, true) }));
 """
 
 
@@ -305,6 +311,13 @@ def test_state_page_names_the_pool_it_counts_with_the_buy_switch() -> None:
     assert "Pool (collection and unowned cards, toggle on): 3 / 4 cards with known roles." in on
     assert "Pool (collection): 3 / 4 cards with known roles." in off
     assert "toggle" not in off  # no word about the switch when it is off
+    assert "Working draft" in off and "unsaved draft" not in off
+    measured = str(result["measured"])
+    for label in ("Lands", "Creatures", "Source decks (denominator)", "ramp"):
+        assert f"{label} unknown" in off
+        assert f"{label} 0" in measured
+    assert "Mana curve unknown." in off and "measured curve" not in off
+    assert "measured curve" in measured and "Mana curve unknown." not in measured
 
 
 def test_bauplan_and_state_page_get_their_pool_flag_from_the_page() -> None:
