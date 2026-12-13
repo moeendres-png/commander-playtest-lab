@@ -21,8 +21,8 @@ const StudioRatingImport = (() => {
   const ROW_FIELDS = ["oracle_id","name","status","score","band","primary_role","secondary_role",
     "components","uncertainty","rationale","oracle_fact_digest","adjudication"];
   const STATUSES = new Set(["RATED","PROVISIONAL","HOLD","PENDING","EXCLUDED"]);
-  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-  const sha = /^[0-9a-f]{64}$/;
+  const uuid = value => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+  const sha = value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
   const err = code => new Error(code);
   const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
   const exactFields = (v, names) => isObj(v) && Object.keys(v).length === names.length &&
@@ -65,11 +65,11 @@ const StudioRatingImport = (() => {
     uniqueKeys(text, 3);
     if (!exactFields(m, MANIFEST_FIELDS) || m.schema !== SCHEMA ||
       !cleanText(m.dataset_id, 120) || !cleanText(m.model_id, 120) ||
-      !sha.test(m.guide_digest || "") || !sha.test(m.formula_digest || "") ||
-      !uuid.test(m.commander_oracle_id || "") || !cleanText(m.context_id, 120) ||
-      !cleanText(m.oracle_source, 200) || !sha.test(m.oracle_digest || "") ||
-      !calendarDay(m.source_date) || !sha.test(m.scope_hash || "") ||
-      !sha.test(m.payload_sha256 || "") ||
+      !sha(m.guide_digest) || !sha(m.formula_digest) ||
+      !uuid(m.commander_oracle_id) || !cleanText(m.context_id, 120) ||
+      !cleanText(m.oracle_source, 200) || !sha(m.oracle_digest) ||
+      !calendarDay(m.source_date) || !sha(m.scope_hash) ||
+      !sha(m.payload_sha256) ||
       !["PANEL","SINGLE_MODEL","NONE"].includes(m.panel_status) ||
       m.calibration !== "NOT_ESTABLISHED" || m.table_measurement !== "UNMEASURED" ||
       !exactFields(m.counts, COUNT_FIELDS) ||
@@ -81,12 +81,12 @@ const StudioRatingImport = (() => {
     return Object.freeze({...m, counts: Object.freeze({...c})});
   }
   function checkRow(row, manifest) {
-    if (!exactFields(row, ROW_FIELDS) || !uuid.test(row.oracle_id || "") ||
+    if (!exactFields(row, ROW_FIELDS) || !uuid(row.oracle_id) ||
       !cleanText(row.name, 240) || !STATUSES.has(row.status) ||
       !cleanText(row.primary_role, 80) ||
       !(row.secondary_role === null || (cleanText(row.secondary_role, 80) &&
         row.secondary_role.trim().toLowerCase() !== row.primary_role.trim().toLowerCase())) ||
-      !cleanText(row.rationale, 1200) || !sha.test(row.oracle_fact_digest || "") ||
+      !cleanText(row.rationale, 1200) || !sha(row.oracle_fact_digest) ||
       !["PASS","HOLD","NOT_RUN"].includes(row.adjudication))
       throw err("INVALID_RATING_ROW");
     const scored = row.status === "RATED" || row.status === "PROVISIONAL";
@@ -284,8 +284,12 @@ const StudioRatingImport = (() => {
     }
     manifestField.onchange = load; payloadField.onchange = load;
     datasetSelect.onchange = () => { if (!isLive()) return;
+      ++loadTicket; // The selected dataset supersedes pending file reads.
       try { store.select(datasetSelect.value); page = 0; draw(); } catch { draw(); } };
     clearButton.onclick = () => { if (!isLive()) return;
+      ++loadTicket;
+      manifestField.value = "";
+      payloadField.value = "";
       store.clear(); page = 0; draw();
       status.textContent = copy("Imported snapshots cleared.", "Importierte Stände gelöscht."); };
     const redraw = () => { if (!isLive()) return; page = 0; draw(); };
