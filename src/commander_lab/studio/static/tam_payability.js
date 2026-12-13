@@ -438,12 +438,16 @@ const StudioTamPayability = (() => {
       };
       const invalidCounts = !validCount(state.tax, MAX_TAX) ||
         Object.values(state.basics).some(count => !validCount(count, 5));
-      const cards = getResources();
       const walkers = getWalkers();
       const walkerGoal = state.goal === "cast_walker" || state.goal === "walker_and_activation";
       const walker = walkers.find(card => card.id === state.walkerId && targetKey(card) === selectedTarget);
       if (!walker) state.walkerId = null;
       const missingTarget = walkerGoal && !walker;
+      // Only pre-payment permanents can supply mana. The selected spell
+      // is not on the board yet, even for the combined activation goal.
+      const spell = walkerGoal ? walker : null;
+      if (spell) state.tapped.delete(spell.id);
+      const cards = getResources().filter(card => !spell || card.id !== spell.id);
       const resources = [];
       for (const [name, count] of Object.entries(invalidCounts ? {} : state.basics))
         for (let i = 0; i < count; i++)
@@ -497,6 +501,9 @@ const StudioTamPayability = (() => {
         h("p", {class: "note"}, copy(
           "Up to two scenario cards plus assumed basics. Available and untapped unless marked. No unmodelled effects. Hypothetical mana payment only, not a full board, legality or probability check.",
           "Bis zu zwei Szenariokarten plus angenommene Standardländer. Verfügbar und ungetappt, außer markiert. Keine unmodellierten Effekte. Nur hypothetische Manazahlung, keine Prüfung des ganzen Boards, der Spiellegalität oder Wahrscheinlichkeit.")),
+        walkerGoal ? h("p", {class: "note"}, copy(
+          "The planeswalker you cast is not a mana source. For both costs together, count only mana available before casting, not abilities after it resolves.",
+          "Der gewirkte Planeswalker ist keine Manaquelle. Auch für beide Kosten zusammen zählt nur Mana vor dem Wirken, nicht seine Fähigkeiten nach der Verrechnung.")) : null,
         select(copy("Goal", "Ziel"), state.goal, [
           // Tam on the board cannot be cast: the contradictory
           // combination is not selectable (and check() still
