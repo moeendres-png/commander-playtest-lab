@@ -39,7 +39,9 @@ function _buildOverviewNodes(data, deps, options = {}) {
   } = data;
 
   const isWide = Boolean(options.wide);
-  const deckCounted = reference && reference.decks_counted ? reference.decks_counted : 0;
+  const unknown = overviewGerman ? "unbekannt" : "unknown";
+  const count = value => Number.isSafeInteger(value) && value >= 0 ? StudioUI.num(value, 0) : unknown;
+  const deckCounted = reference?.decks_counted;
   const smallCohort = deckCounted > 0 && deckCounted < small;
 
   const headerCard = h("div", { class: "card-box overview-head" },
@@ -47,8 +49,8 @@ function _buildOverviewNodes(data, deps, options = {}) {
       h("span", {}, (overviewGerman ? `Deck-Zustand auf einer Seite · ${cohortName(cohort)}` : `Deck overview · ${cohortName(cohort)}`)),
       h("span", { class: "chips" },
         h("span", { class: "pill " + (deckTotal === 100 ? "good" : deckTotal > 100 ? "bad" : "warn") }, (overviewGerman ? `${StudioUI.num(deckTotal, 0)} / 100 Karten` : `${StudioUI.num(deckTotal, 0)} / 100 cards`)),
-        dirty ? h("span", { class: "pill warn" }, (overviewGerman ? "ungespeicherter Entwurf" : "unsaved draft")) : h("span", { class: "pill good" }, (overviewGerman ? "Stand gespeichert" : "saved revision")),
-        smallCohort ? h("span", { class: "pill warn" }, (overviewGerman ? `kleine Gruppe (${StudioUI.num(deckCounted, 0)} < ${StudioUI.num(small, 0)})` : `small group (${StudioUI.num(deckCounted, 0)} < ${StudioUI.num(small, 0)})`)) : null,
+        dirty ? h("span", { class: "pill warn" }, (overviewGerman ? "Arbeitsentwurf · kein gespeicherter Stand" : "Working draft · not a saved revision")) : h("span", { class: "pill good" }, (overviewGerman ? "Stand gespeichert" : "saved revision")),
+        smallCohort ? h("span", { class: "pill warn" }, (overviewGerman ? `kleine Gruppe (${count(deckCounted)} < ${StudioUI.num(small, 0)})` : `small group (${count(deckCounted)} < ${StudioUI.num(small, 0)})`)) : null,
         !isWide && openModalWide ? h("button", { type: "button", class: "small", onclick: () => openModalWide(data) }, (overviewGerman ? "Großansicht" : "Expand view")) : null)),
     h("p", { class: "note" }, (overviewGerman ? "Alle Angaben sind gemessene Zählungen und Wahrscheinlichkeiten mit Nenner und Herkunft — keine Gesamtnote, keine Wertung." : "All figures are measured counts and probabilities with their denominators and sources. No overall score or rating.")));
 
@@ -56,11 +58,11 @@ function _buildOverviewNodes(data, deps, options = {}) {
   const kpiRow = h("div", { class: "kpi-row" },
     h("div", { class: "kpi-card" },
       h("div", { class: "kpi-label" }, (overviewGerman ? "Länder" : "Lands")),
-      h("div", { class: "kpi-value" }, StudioUI.num(shape ? shape.lands : 0, 0)),
+      h("div", { class: "kpi-value" }, count(shape?.lands)),
       h("div", { class: "kpi-sub" }, (overviewGerman ? `Vergleich: ${_ovSpan(reference && reference.lands, 1)}` : `Comparison: ${_ovSpan(reference && reference.lands, 1)}`))),
     h("div", { class: "kpi-card" },
       h("div", { class: "kpi-label" }, (overviewGerman ? "Kreaturen" : "Creatures")),
-      h("div", { class: "kpi-value" }, StudioUI.num(shape && shape.types ? (shape.types.Creature || 0) : 0, 0)),
+      h("div", { class: "kpi-value" }, count(shape?.creatures)),
       h("div", { class: "kpi-sub" }, (overviewGerman ? `Vergleich: ${_ovSpan(reference && reference.creatures, 1)}` : `Comparison: ${_ovSpan(reference && reference.creatures, 1)}`))),
     h("div", { class: "kpi-card" },
       h("div", { class: "kpi-label" }, (overviewGerman ? "Ø Manawert (ohne Länder)" : "Average mana value (excluding lands)")),
@@ -68,10 +70,10 @@ function _buildOverviewNodes(data, deps, options = {}) {
       h("div", { class: "kpi-sub" }, (overviewGerman ? `Vergleich: ${_ovSpan(reference && reference.mana_value, 2)}` : `Comparison: ${_ovSpan(reference && reference.mana_value, 2)}`))),
     h("div", { class: "kpi-card" },
       h("div", { class: "kpi-label" }, (overviewGerman ? "Quelldecks (Nenner)" : "Source decks (denominator)")),
-      h("div", { class: "kpi-value" }, StudioUI.num(deckCounted, 0)),
+      h("div", { class: "kpi-value" }, count(deckCounted)),
       h("div", { class: "kpi-sub" }, reference && reference.decks ? (overviewGerman ? `von ${StudioUI.num(reference.decks, 0)} in Gruppe` : `of ${StudioUI.num(reference.decks, 0)} in the group`) : (overviewGerman ? "keine Vergleichsdaten" : "no comparison data"))));
 
-  const curveVals = shape && shape.curve ? [0, 1, 2, 3, 4, 5, 6, 7].map((k) => shape.curve[String(k)] || 0) : [0, 0, 0, 0, 0, 0, 0, 0];
+  const curveVals = Array.from({length: 8}, (_, k) => shape?.curve?.[k]);
   const dp = shape && shape.draw_probabilities && shape.draw_probabilities.opening_7 ? shape.draw_probabilities : null;
   const drawNote = dp
     ? (overviewGerman ? `Starthand (7 Karten, ohne Mulligan): ≥ 2 Länder ${_ovPct(dp.opening_7.at_least_2_lands)} · 3–4 Länder ${_ovPct(dp.opening_7.between_3_and_4_lands)} · Zug 3 ≥ 3 Länder (10 Karten, Mehrspieler: jeder zieht in Zug 1) ${_ovPct(dp.turn_3_draw_10 && dp.turn_3_draw_10.at_least_3_lands)}` : `Opening hand (7 cards, no mulligan): ≥ 2 lands ${_ovPct(dp.opening_7.at_least_2_lands)} · 3–4 lands ${_ovPct(dp.opening_7.between_3_and_4_lands)} · turn 3 ≥ 3 lands (10 cards, multiplayer: every player draws on turn 1) ${_ovPct(dp.turn_3_draw_10 && dp.turn_3_draw_10.at_least_3_lands)}`)
@@ -80,7 +82,9 @@ function _buildOverviewNodes(data, deps, options = {}) {
   const secCurve = h("div", { class: "card-box" },
     h("h4", {}, h("span", {}, (overviewGerman ? "1. Kurve & Grundgerüst" : "1. Curve and deck structure")), h("span", { class: "muted" }, (overviewGerman ? "Deck vs. Median (p25–p75)" : "Deck vs. median (p25–p75)"))),
     kpiRow,
-    ...bars(curveVals, ["0", "1", "2", "3", "4", "5", "6", "7+"]),
+    ...(curveVals.every(v => Number.isSafeInteger(v) && v >= 0)
+      ? bars(curveVals, ["0", "1", "2", "3", "4", "5", "6", "7+"])
+      : [h("p", {class: "note"}, overviewGerman ? "Manakurve unbekannt." : "Mana curve unknown.")]),
     h("p", { class: "note" }, drawNote));
 
   // B: Länder + Quellen vs. Farbsymbole & Farbwahrscheinlichkeit auf Kurve
@@ -179,7 +183,7 @@ function _buildOverviewNodes(data, deps, options = {}) {
         h("thead", {}, h("tr", {}, h("th", {}, (overviewGerman ? "Rolle" : "Role")), h("th", { class: "num" }, "Deck"), h("th", { class: "num" }, (overviewGerman ? "Vergleich" : "Comparison")), h("th", { class: "num" }, "Pool (n/N)"))),
         h("tbody", {}, topRoles.map((role) => h("tr", {},
           h("td", {}, roleName(role)),
-          h("td", { class: "num" }, StudioUI.num(deckRoles[role] || 0, 0)),
+          h("td", { class: "num" }, shape ? count(Object.hasOwn(deckRoles, role) ? deckRoles[role] : 0) : unknown),
           h("td", { class: "num" }, _ovSpan(refRoles[role], 1)),
           h("td", { class: "num" }, `${StudioUI.num(poolRoleCounts[role] || 0, 0)}/${StudioUI.num(poolTotal, 0)}`)))))));
   } else {
