@@ -1,0 +1,70 @@
+{
+ "schema": "option_a_priority_deck_split/v2",
+ "refs": "#2108",
+ "base_commit": "30c2b19116421e22d1624feec5723ff3c14f3153",
+ "source_zip_sha256": "b1f5c36c5f30e7c6c1b15b73e456e532edd26c2c967d99ba977352d7a74b5499",
+ "v1_manifest_sha256": "b4375abfc6497a0d3f374f28b6e012e78021d76bc247ec4c01b002315052f552",
+ "oracle_snapshot": {
+  "source": "Scryfall oracle_cards bulk",
+  "uri": "https://data.scryfall.io/oracle-cards/oracle-cards-20261213100209.jsonl.gz",
+  "updated_at": "2026-12-13T10:02:09.527+00:00",
+  "sha256_gz": "e859b6af5e03d46539f0635d718cfdc6716ce03c8cef7f7d32454de8f36c680d"
+ },
+ "rule": "review=='single' and (h_working>=80 or (seat_check=='screen_direct' and h_working>=70))",
+ "ids_sha256": "5a25237f4a7d33a08e3806e136771fe04c8b12c63f2d98f2430e4d9935056ad2",
+ "counts": {
+  "tam": 115,
+  "chulane": 179,
+  "total": 294
+ },
+ "single_denominator": {
+  "tam": 1072,
+  "chulane": 5218
+ },
+ "order": "Within each deck, ascending SHA-256 of UTF-8 option-a-20261213|deck|oracle_id. refs_sha256 hashes deck:oracle_id followed by LF in batch order.",
+ "batches": [
+  {
+   "batch": "tam_b1",
+   "deck": "tam",
+   "count": 58,
+   "input_sha256": "d1e58078287d5c7dd9a123c46e832c6c9d847dd82cae1461104567aaa9b73ea1",
+   "refs_sha256": "928e0392c7aa77aa45af5426448e13519f4fc490d2a9055e372899eddc86ced7"
+  },
+  {
+   "batch": "tam_b2",
+   "deck": "tam",
+   "count": 57,
+   "input_sha256": "2ccd6d18e5958999fc59129cf731602cf41ef57235102f5eb8d538b1ebee33aa",
+   "refs_sha256": "e0c7d26eb339200b2a89232b39a39bf50373626b66cfce4af197d8a4dac8a063"
+  },
+  {
+   "batch": "chu_b1",
+   "deck": "chulane",
+   "count": 45,
+   "input_sha256": "85533ce0682afe37d53be8af306b3c0c235ef85ea7975f0d7e9aca5a13fade69",
+   "refs_sha256": "76d9ce939e02199c8d84ae7d53ad61bf693aabf5a48e16c1258509d5e3c3d1ce"
+  },
+  {
+   "batch": "chu_b2",
+   "deck": "chulane",
+   "count": 45,
+   "input_sha256": "fa8290f67446412ea21a2ce27e3cb050f1c9bdc8511bdf69cb2650ffc931351a",
+   "refs_sha256": "54200c3342e89c8fe79f546dde99ccd0d1f9278239729bb6ef76c5142d65e84b"
+  },
+  {
+   "batch": "chu_b3",
+   "deck": "chulane",
+   "count": 45,
+   "input_sha256": "d3c54deef37acc31e6eef74f9177f546c1d0e6763bf5a1bf27b8864903b7c1ee",
+   "refs_sha256": "626bc1630147ee9094377a146462708cce3e3a765ea5410cfc747deebfca01a8"
+  },
+  {
+   "batch": "chu_b4",
+   "deck": "chulane",
+   "count": 44,
+   "input_sha256": "3f71c124a59effb12a563026c076eb6b6f9322e5f6c52138f44deab633e1a9aa",
+   "refs_sha256": "66e31f75f79d478b13a03e20cd7ef1e3ccf2057b23f4f559a38100b375e3c336"
+  }
+ ],
+ "status": "INPUTS_ONLY_NOT_RATED"
+}
