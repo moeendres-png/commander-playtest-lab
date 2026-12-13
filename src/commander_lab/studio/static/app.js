@@ -847,6 +847,7 @@ async function adoptForeignDraft() {
   const token = loadSeq;
   if (committing || document.hidden || !state.deckId || state.savedSeq !== seq) return;
   const readSeq = state.foreignDraftReadSeq = (state.foreignDraftReadSeq ?? 0) + 1;
+  const read = state.foreignDraftPending = { epoch: token, readSeq };
   const current = () => !committing && token === loadSeq && state.changeSeq === seq
     && state.foreignDraftReadSeq === readSeq
     && state.deckId === deckId && state.branch === branch && state.baseRevision === baseRevision;
@@ -949,6 +950,9 @@ async function adoptForeignDraft() {
     await syncDraft();
     if (current()) toast(buildCopy("The deck changed on another page (for example, in the Tier list). The list here is up to date.", "Das Deck wurde auf einer anderen Seite geändert (zum Beispiel in der Tierliste). Die Liste hier ist jetzt aktuell."));
   } catch (error) { /* the next look at the tab tries again */ }
+  finally {
+    if (state.foreignDraftPending === read) state.foreignDraftPending = null;
+  }
 }
 document.addEventListener("visibilitychange", adoptForeignDraft);
 window.addEventListener("focus", adoptForeignDraft);
@@ -4447,6 +4451,7 @@ function openInputModal({ title, description, placeholder, initialValue = "", mu
   ));
   $("modal").hidden = false;
   input.focus();
+  return { input, statusBox };
 }
 function editDeckLabels() {
   const deck = state.decks.find((item) => item.deck_id === state.deckId);
@@ -4497,31 +4502,79 @@ function importIssueReason(reason) {
 }
 
 function openImportDecklistModal() {
-  openInputModal({
+  let generation = 0;
+  const { input, statusBox: preview } = openInputModal({
     title: "Paste deck list",
     description: "Paste a text or CSV deck list (plain text, Arena, MTGO, Moxfield, Archidekt, Deckstats, or CSV). First we check it against your collection and color identity. Your draft is replaced only after you confirm.",
     placeholder: "1 Sol Ring\n1x Eternal Witness (2X2) 145\n...",
     multiline: true,
     submitText: "Check list",
     onSubmit: async (text, statusBox) => {
-      if (!(text || "").trim()) { toast("Paste a deck list."); return; }
-      const parsed = await api("/api/decklist-parse", "POST", { commander: COMMANDER, text });
-      const cards = (parsed.in_collection || []).map((row) => ({ card_id: row.card_id, quantity: row.quantity, zone: "main" }));
+      const request = ++generation;
+      statusBox.replaceChildren();
+      if (!text.trim()) { toast("Paste a deck list."); return; }
+      const { deckId, branch, baseRevision, changeSeq, draftUpdatedAt, foreignDraftReadSeq } = state;
+      const epoch = loadSeq;
+      const current = () => input.isConnected && !$("modal").hidden && request === generation && input.value === text;
+      const draftReady = () => deckId && deckId === state.deckId && branch === state.branch
+        && epoch === loadSeq && changeSeq === state.changeSeq && baseRevision === state.baseRevision
+        && draftUpdatedAt === state.draftUpdatedAt && !state.needsDraftPut && !state.draftConflict
+        && !state.baseStale && !loadFailed && !branchLoading && !committing && !discardingStaleDraft
+        && state.tamDraftApply?.load !== epoch && state.foreignDraftPending?.epoch !== epoch
+        && foreignDraftReadSeq === state.foreignDraftReadSeq;
+      const recheck = () => statusBox.replaceChildren(h("p", { role: "alert" },
+        "Draft changed or not ready. Check the list again once your draft is saved."));
+      if (!draftReady()) return recheck();
+      const parsed = await api("/api/decklist-parse", "POST", { commander: COMMANDER, text })
+        .catch(error => { if (current()) throw error; });
+      if (!current()) return;
+      if (!draftReady()) return recheck();
+      const rows = parsed?.in_collection;
+      const count = parsed?.summary?.in_collection_cards;
+      // useCards replaces the main deck and drops out-of-pool IDs. Never apply a partial or empty receipt.
+      const matchesPool = () => Array.isArray(rows) && rows.every(row =>
+        typeof row?.card_id === "string" && row.card_id.trim() && !state.commanderIds.includes(row.card_id)
+        && typeof row.name === "string" && row.name && state.byId.get(row.card_id)?.name === row.name
+        && Number.isSafeInteger(row.quantity) && row.quantity > 0)
+        && new Set(rows.map(row => row.card_id)).size === rows.length
+        && Number.isSafeInteger(count) && count === rows.reduce((sum, row) => sum + row.quantity, 0);
+      if (!matchesPool()) {
+        statusBox.replaceChildren(h("p", { role: "alert" }, "List does not match the card pool. Draft unchanged."));
+        return;
+      }
+      // Inventory reports a lower bound, not an exact ownership count.
+      const copyWarnings = [];
+      for (const {name, quantity, available} of rows) {
+        const requested = `${name}: ${StudioUI.num(quantity, 0)} requested`;
+        if (!Number.isSafeInteger(available) || available < 0) {
+          copyWarnings.push(`${requested}; available copies unknown.`);
+        } else if (available < quantity) {
+          copyWarnings.push(`${requested}; ${StudioUI.num(available, 0)} confirmed available, ${StudioUI.num(quantity - available, 0)} unconfirmed.`);
+        }
+      }
       const missing = parsed.not_in_collection || [];
       const illegal = parsed.outside_color_identity || [];
       const badLines = parsed.unrecognized_lines || [];
       const unclear = parsed.ambiguous || [];
       const noGerman = parsed.german_names_available === false;
       const applyImport = () => {
-        useCards(cards);
+        if (!current()) return;
+        if (!draftReady() || !matchesPool() || !count) return recheck();
+        ++generation;
+        useCards(rows.map(({ card_id, quantity }) => ({ card_id, quantity, zone: "main" })));
         changed();
         closeModal();
-        toast(`${StudioUI.num(parsed.summary.in_collection_cards, 0)} cards added to the draft.`);
+        toast(`Draft replaced with ${StudioUI.num(count, 0)} matched cards. Commander retained.`);
       };
       statusBox.replaceChildren(...kids(
-        h("p", {}, h("b", {}, `Detected format: ${parsed.detected_format || "plain"}`), ` · ${StudioUI.num(parsed.summary.in_collection_cards, 0)} cards found in your collection`),
+        h("p", {}, h("b", {}, `Detected format: ${parsed.detected_format || "plain"}`), ` · ${StudioUI.num(count, 0)} requested copies matched by name`),
+        copyWarnings.length ? h("div", {role: "status"},
+          h("h3", {}, "Check availability. Requested quantities will be kept."),
+          h("ul", {}, copyWarnings.map(message => h("li", {}, message)))) : null,
+        count ? h("p", { class: "note" }, "Only matched cards replace your current list. Your commander stays. Unmatched entries are skipped.") : null,
         h("div", { class: "actions" },
-          h("button", { type: "button", class: "primary", onclick: applyImport }, `Add to draft (${StudioUI.num(parsed.summary.in_collection_cards, 0)} cards)`),
+          count ? h("button", { type: "button", class: "primary", onclick: applyImport },
+            `Replace draft with ${StudioUI.num(count, 0)} requested copies`) : h("span", {}, "No matches. Draft unchanged."),
           h("button", { type: "button", onclick: closeModal }, "Discard")),
         illegal.length ? h("div", {},
           h("h3", {}, `Outside color identity or not legal (${StudioUI.num(illegal.length, 0)})`),
@@ -4539,6 +4592,7 @@ function openImportDecklistModal() {
       ));
     },
   });
+  input.addEventListener("input", () => { ++generation; preview.replaceChildren(); });
 }
 // The universe source and bracket the tier list remembers: the builder asks for the same counted universe.
 function strengthQuery() {
