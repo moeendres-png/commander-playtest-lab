@@ -1707,6 +1707,29 @@ function effectiveTableLayout(frame, contractionModel) {
     ? StudioBoardUX.tableContractionModel(frame.players)
     : null;
 }
+function playSeatDecision() {
+  const pending = state.pendingDecision;
+  if (!isAtLiveTail() || isHumanSpectator() || state.submitting || state.ff.on ||
+      !Number.isInteger(pending.seat) || !state.humanSeats.includes(pending.seat) ||
+      state.eliminatedSeats?.includes(pending.seat) ||
+      typeof pending.decision_id !== "string" || !pending.decision_id.trim() ||
+      pending.decision_id !== state.pendingDecisionId) return null;
+  const panel = $("human-decision");
+  return panel && !panel.hidden ? pending : null;
+}
+
+// Poll failures, submissions and deletion can refresh just the command strip.
+// Retire its seat indication too, without re-rendering any decision controls.
+function syncSeatDecision(pending) {
+  for (const badge of $("table")?.querySelectorAll?.("[data-seat-decision]") || []) {
+    const seat = badge.closest(".seat");
+    if (!seat) continue;
+    const show = Boolean(pending && badge.dataset.seatDecision === pending.decision_id &&
+      seat.dataset.seat === String(pending.seat));
+    badge.hidden = !show;
+    seat.classList.toggle("human-turn", show);
+  }
+}
 function seatPanel(player, frame) {
   const info = seatInfo(player.seat);
   // MP-17 (#1942): a seat the applied layout has taken over as eliminated renders as a slim memorial
@@ -1760,7 +1783,8 @@ function seatPanel(player, frame) {
     })
   );
   const tickerHit = (typeof tickerLethalNow !== "undefined" ? tickerLethalNow : []).find((r) => r.seat === player.seat && r.lethal) || null;
-  const humanPending = Boolean(state.interactive && state.pendingDecision && state.pendingDecision.seat === player.seat);
+  const ownDecision = playSeatDecision();
+  const humanPending = Boolean(ownDecision && !player.lost && !player.left && ownDecision.seat === player.seat);
   const atSeatLiveTail = state.interactive
     ? Boolean(state.running && state.pendingDecision && state.index >= Math.max(0, state.frames.length - 1))
     : Boolean(state.running && state.index >= Math.max(0, state.frames.length - 1));
@@ -1891,7 +1915,8 @@ function seatPanel(player, frame) {
   const statusCandidates = [
     player.lost && ["eliminated", h("span", { class: "pill bad", title: "This seat is out of the game" }, "eliminated")],
     last && winners.includes(player.seat) && ["Winner", h("span", { class: "pill warn" }, "Winner")],
-    humanPending && ["your turn", h("span", { class: "pill warn" }, frame.players.length >= 5 ? "Your turn" : "It is your turn!")],
+    humanPending && ["Your decision", h("span", { class: "pill warn", title: "Your decision",
+      "data-seat-decision": ownDecision.decision_id }, "Your decision")],
     seatCasting && [castingInfo.label, h("span", { class: "pill casting", title: castingInfo.label }, "✨ Casting")],
     seatWaiting && !humanPending && ["waiting for a decision", h("span", { class: "pill warn", title: "Waiting for a decision" }, "⏳ Waiting")],
     isTargetSeat && ["attacked (target)", h("span", { class: "pill bad" }, "⚔️ Target")],
@@ -3636,10 +3661,9 @@ function renderPlayLiveCommand() {
   // One failed poll already makes the shown frame possibly stale: the strip
   // stops presenting its question as current until a poll succeeds again.
   const staleFrame = state.pollFailures > 0;
-  const pending = visible && !staleFrame && isAtLiveTail() && !isHumanSpectator()
-    && !state.ff.on && !state.submitting && panel && !panel.hidden
-    && state.pendingDecision?.decision_id === state.pendingDecisionId
-    ? state.pendingDecision : null;
+  const current = staleFrame ? null : playSeatDecision();
+  syncSeatDecision(current);
+  const pending = visible ? current : null;
   const stackReady = visible && Boolean($("stack")?.querySelector('[data-stack-order="1"]'));
   const focus = document.activeElement;
   bar.hidden = !visible;
@@ -4644,7 +4668,8 @@ function renderView() {
   }
   const finished = state.index === state.frames.length - 1 && !state.running;
   const banner = finished ? `banner:${JSON.stringify(state.result)}` : "";
-  const humanPendingSeat = state.interactive && state.pendingDecision ? state.pendingDecision.seat : null;
+  const ownDecision = atLiveTail ? playSeatDecision() : null;
+  const humanPendingSeat = ownDecision ? [ownDecision.seat, ownDecision.decision_id] : null;
   const tableSig = layoutModel && layoutModel.contracted ? JSON.stringify([layoutModel.lostSeats, layoutModel.duel]) : "";
   const layoutSig = tableSig + JSON.stringify(torchModel ? [torchModel.activeSeat, torchModel.nextSeat, torchModel.direction] : null);
   const fanSig = (state.fanOpen && state.fanOpen.length) || (state.fanCollapsed && state.fanCollapsed.length) ? JSON.stringify([state.fanOpen, state.fanCollapsed]) : "";
