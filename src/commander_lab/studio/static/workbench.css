@@ -618,6 +618,34 @@ body.build-studio #save-state {
   font-size: var(--fs-s);
 }
 
+/* Only plain save notices fit the compact ellipsis. Keep every recovery
+   action visible and reachable when a load fails or a draft conflicts. */
+body.build-studio #top:has(#save-state button) {
+  flex-wrap: wrap;
+}
+
+body.build-studio .top-status:has(#save-state button) {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+}
+
+body.build-studio #save-state:has(button) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  max-width: 100%;
+  overflow: visible;
+  white-space: normal;
+}
+
+body.build-studio #top #save-state .pill,
+body.build-studio #top #save-state button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 body.build-studio #quick-add-open.top-search {
   min-width: 232px;
   justify-content: flex-start;
