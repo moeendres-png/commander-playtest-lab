@@ -856,7 +856,8 @@ const box = {firstElementChild: null, replaceChildren(first) {this.firstElementC
 const shell = {hidden: true};
 const $ = (id) => id === 'modal-box' ? box : shell;
 const COMMANDER = 'Tam, the Possibility';
-const state = {deckId: 'tam', branch: 'main', baseRevision: 'one', changeSeq: 0, tab: 'list', includeUnowned: true};
+const state = {deckId: 'tam', branch: 'main', baseRevision: 'one', changeSeq: 0, tab: 'list', includeUnowned: true,
+  byId: new Map([['A',{card_id:'A', name:'Card A', owned:0, in_collection:false}]])};
 let branchLoading = 0, loadSeq = 0;
 const entries = () => [{card_id: 'A', quantity: 1, zone: 'main'}];
 const reads = [], writes = [];
@@ -955,7 +956,7 @@ function session(options = {}) {
   let loadSeq = 0, branchLoading = 0, loadFailed = false, failedTarget = null, committing = false;
   const state = {
     deckId: 'tam', baseRevision: 'same-main', branch: 'main', changeSeq: 11,
-    byId: new Map([['tam', {card_id: 'tam', owned: 1}]]),
+    byId: new Map([['tam', {card_id: 'tam', owned: 1}], ['card-A', {card_id:'card-A', name:'Card A', owned:0, in_collection:false}]]),
     savedSeq: options.write ? 10 : 11, tab: 'list', includeUnowned: true,
     draftUpdatedAt: '', dirty: Boolean(options.write), needsDraftPut: Boolean(options.write),
     decks: [{deck_id: 'tam', branches: [{branch: 'main', revision_id: 'same-main'}, {branch: 'other', revision_id: 'different'}]}],
@@ -975,7 +976,7 @@ function session(options = {}) {
   const closeModal = noop;
   // A successful pool load makes each projected card addressable by ID.
   const ensureUnownedLoadedFor = async (rows) => {
-    for (const {card_id} of rows) if (!state.byId.has(card_id)) state.byId.set(card_id, {card_id});
+    for (const {card_id} of rows) if (!state.byId.has(card_id)) state.byId.set(card_id, {card_id, name:"Test "+card_id, owned:0, in_collection:false});
   };
   const renderSaveState = noop, renderHeader = noop, renderDeck = noop, renderDeckSelects = noop;
   const renderAll = noop, rememberVariant = noop, bindTamAbilityDeck = noop;
@@ -1097,7 +1098,7 @@ const StudioWishlist = require('./wishlist.js');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const entry = (id, zone = 'main') => ({card_id: id, quantity: 1, zone});
 const deck = id => [entry('tam', 'commander'), entry(id)];
-const unowned = id => [id, {card_id: id, name: id, owned: 0, in_collection: false}];
+const unowned = id => [id, {card_id: id, name: "Test " + id, owned: 0, in_collection: false}];
 let deckCards = deck('card-A'), draftEntries = deck('card-B'), stamp = 'stamp-1';
 const state = {
   deckId: 'tam', branch: 'main', baseRevision: 'same-rev', savedSeq: 11, changeSeq: 11,

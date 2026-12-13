@@ -981,6 +981,40 @@ def test_build_wishlist_counts_owned_and_missing_without_prices() -> None:
         assert forbidden not in text.casefold()
 
 
+def test_wishlist_unknown_ownership_is_not_a_purchase() -> None:
+    pool: dict[str, dict[str, object]] = {
+        "a": {"owned": None},
+        "b": {"owned": False},
+        "c": {"owned": 1, "in_collection": False},
+        "d": {"owned": 0, "name": "Confirmed"},
+    }
+    result = builder.build_wishlist([RevisionCard(key) for key in "abcde"], pool)
+    assert result["total_count"] == 5
+    assert result["unknown_count"] == 4
+    assert result["missing_count"] == 1
+    assert result["text"] == "1 Confirmed"
+
+
+def test_wishlist_skips_internal_keys_and_invalid_names() -> None:
+    pool: dict[str, dict[str, object]] = {
+        "a": {"owned": 0, "name": "a"},
+        "b": {"owned": 0, "name": " \n"},
+        "c": {"owned": 0, "name": "Injected\n2 Extra"},
+        "d": {"owned": 0, "name": " ", "oracle_name": " Confirmed "},
+        "e": {"owned": 1},
+        "f": {"owned": 0, "name": "card:project:0002"},
+        "g": {"owned": 0, "name": "c0de4555-55d2-48bd-ae6b-7901fd9db245"},
+        "h": {"owned": 0, "name": "CARD:other", "oracle_name": "Circle of Protection: Red"},
+    }
+    result = builder.build_wishlist([RevisionCard(key, 2) for key in "abcdefgh"], pool)
+    assert result["total_count"] == 16
+    assert result["owned_count"] == 1
+    assert result["unknown_count"] == 0
+    assert result["missing_count"] == 15
+    assert result["unnamed_count"] == 11
+    assert result["text"] == "2 Circle of Protection: Red\n2 Confirmed"
+
+
 def test_api_pool_caches_include_unowned_separately(studio: StudioStore) -> None:
     _insert_scryfall(
         studio,
