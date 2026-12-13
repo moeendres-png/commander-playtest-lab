@@ -1261,7 +1261,7 @@ const view = {available:true, winning_source:"edhrec", winning_bracket:4, guide_
   cohorts:[B3,B4], guides:[]};
 const item = {evidence:view};
 const actuallyUsed = copy("Used for ordering", "Für Sortierung verwendet");
-const topBracket = copy("Top qualifying bracket for Evidence first", "Stärkster zulässiger Bracket-Beleg für Evidenz zuerst");
+const topBracket = copy("Ordering input if Evidence first is selected", "Sortiergrundlage bei Auswahl von Evidenz zuerst");
 const otherBracket = copy("Eligible, not used", "Zulässig, nicht verwendet");
 const usedGuide = copy("Guide credit applied once.", "Guide-Bonus einmal berücksichtigt.");
 const availableGuide = copy("Guide credit counts once in Evidence first.", "Bei Evidenz zuerst zählt der Guide-Bonus einmal.");
@@ -1275,6 +1275,20 @@ assert.equal(ordered.split(actuallyUsed).length, 2);
 const stale = evidenceSources(h, item, {...view, cohorts:[B3, {...B4,n:41}], guide_recommended:false});
 assert.ok(!stale.includes(actuallyUsed) && !stale.includes(usedGuide));
 assert.ok(stale.includes(topBracket) && stale.includes(availableGuide));
+const scope = copy("strategy, card role or table size", "Strategie, Kartenrolle oder Tischgröße");
+assert.ok(ordinary.includes(scope) && ordered.includes(scope));
+const detail = cohorts => evidenceSources(h, {evidence:{...view, cohorts, winning_bracket:null,
+  guide_recommended:false, guides:[{kind:"mention", source:"Sample", role:"Protection", url:"https://example.org/"}]}}, null);
+const thin = {...B3, bracket:5, total:10, n:null, reason:"unknown", snapshot_ref:"B5"};
+for (const n of [763, 769]) {
+  const text = detail([{...B3, n:12, total:n, snapshot_date:"2026-11-17"}, thin]);
+  assert.ok(text.includes("12/" + n) && text.includes("2026-11-17"));
+  assert.ok(!text.includes("12/" + (n === 763 ? 769 : 763)));
+  assert.ok(text.includes(copy("Unknown / 10", "Unbekannt / 10")) && !text.includes("0/10"));
+  assert.ok(text.includes("EDHREC B5") && text.includes("Protection") && text.includes(scope));
+}
+assert.ok(!detail([]).includes(scope));
+assert.ok(!ordinary.includes(copy("Top qualifying bracket", "Stärkster zulässiger Bracket-Beleg")));
 """
     subprocess.run([node, "-e", source[start:stop] + script, locale], check=True, timeout=15)
 
