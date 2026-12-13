@@ -151,6 +151,9 @@ const COMPONENT_STATUS = {
 // A row without a value: NOT_LISTED (the source does not list the card) is told apart from a counted zero.
 // Returns [plain English text, badge kind, raw code for the title].
 function componentStatus(c) {
+  if (c.status === "ZERO_COUNT" && !isCountedUsageZero(c)) {
+    return [tierCopy("Count unavailable: inconsistent source data", "Zählung nicht verfügbar: widersprüchliche Quelldaten"), "warn", "VALUE_UNKNOWN"];
+  }
   if (c.status === "NO_VALUE" && c.reason === "NOT_LISTED") return [tierCopy("Not listed: missing observation", "nicht gelistet: fehlende Beobachtung"), "warn", "NOT_LISTED"];
   if (c.status === "NO_VALUE" && c.reason) return [tierCopy(`No value: ${codeLabel(c.reason)}`, `kein Wert: ${codeLabel(c.reason)}`), "warn", c.reason];
   if (c.status === "NOT_COLLECTED") return [tierCopy("Not collected", "nicht erhoben"), "dim", "NOT_COLLECTED"];
@@ -484,23 +487,47 @@ function tierBadge(tier, text, title) {
 // Cell of a tier U card: never a score, never "0.0". A counted zero names its count (0/N), a gap names
 // the reason code.
 function unknownCell(card, item) {
-  const zero = item.components.find((c) => c.status === "ZERO_COUNT" && c.denominator);
+  const zero = deckUniverseSignal(item);
+  const knownZero = isCountedUsageZero(zero);
   const code = item.reason || "TOO_LITTLE_DATA";
-  const text = item.reason === "ZERO_COUNT_ONLY" && zero ? tierCopy(`Unknown (0/${nf(zero.denominator)})`, `unbekannt (0/${nf(zero.denominator)})`) : tierCopy("Unknown (insufficient data)", "unbekannt (zu wenig Daten)");
+  const text = item.reason === "ZERO_COUNT_ONLY" && knownZero ? tierCopy(`Unknown (0/${nf(zero.denominator)})`, `unbekannt (0/${nf(zero.denominator)})`) : tierCopy("Unknown (insufficient data)", "unbekannt (zu wenig Daten)");
   const why = `${REASON_SHORT[code] || code} (${code})`;
   return h("span", { class: "ucell" }, neutral(text, tierCopy(`Insufficient data for a tier: ${why}. This says nothing about the card’s strength.`, `Zu wenig Daten für eine Stufe: ${why}. Das sagt nichts über die Stärke der Karte.`)), h("span", { class: "rule reason-code" }, REASON_SHORT[code] || code));
 }
 // The deck-list count behind the index: n of N source decks (the "Decklisten-Universum" signal).
+function signalCountDenominator(component) {
+  return Number.isSafeInteger(component?.denominator) && component.denominator > 0
+    ? component.denominator : null;
+}
+function isCountedUsageZero(component) {
+  return component?.status === "ZERO_COUNT" && component.numerator === 0
+    && signalCountDenominator(component) !== null && component.value === 0;
+}
+function hasObservedUsage(component) {
+  // A small sample may be ineligible for the index, but its source count was still measured.
+  return component?.status === "PRESENT" || isCountedUsageZero(component)
+    || (component?.status === "NO_VALUE" && component.reason === "BELOW_MIN_DENOMINATOR");
+}
+function validatedUsageCount(component) {
+  const N = signalCountDenominator(component), n = component?.numerator;
+  if (!hasObservedUsage(component) || N === null || !Number.isSafeInteger(n) || n < 0 || n > N) return null;
+  return { n, N };
+}
+function deckUniverseSignal(item) {
+  if (!Array.isArray(item?.components)) return null;
+  const rows = item.components.filter((component) => component?.component === "deck_universe");
+  return rows.length === 1 ? rows[0] : null;
+}
 function deckCounts(item) {
-  const c = item.components.find((x) => x.component === "deck_universe" && x.denominator);
-  return c && c.numerator !== null && c.numerator !== undefined ? { n: c.numerator, N: c.denominator } : null;
+  return validatedUsageCount(deckUniverseSignal(item));
+}
+function usageConfidenceWord(item) {
+  const valid = Number.isFinite(item?.confidence) && item.confidence >= 0 && item.confidence <= 1
+    && Object.hasOwn(CONF_WORDS, item.confidence_level);
+  return valid ? CONF_WORDS[item.confidence_level] : tierCopy("confidence unknown", "Konfidenz unbekannt");
 }
 function confidenceText(item) {
-  if (item.confidence_basis === "gezaehlte_null") { // field of the counted-numerator confidence (when the server sends it)
-    const zero = deckCounts(item);
-    return tierCopy(`High (counted absence: 0 of ${zero ? nf(zero.N) : "N"} decks)`, `hoch (gezählte Abwesenheit: 0 von ${zero ? nf(zero.N) : "N"} Decks)`);
-  }
-  const word = CONF_WORDS[item.confidence_level] || codeLabel(item.confidence_level);
+  const word = usageConfidenceWord(item);
   const counts = deckCounts(item);
   return counts ? tierCopy(`${nf(counts.n)} of ${nf(counts.N)} source decks, ${word}`, `${nf(counts.n)} von ${nf(counts.N)} Quelldecks, ${word}`) : word;
 }
@@ -552,7 +579,7 @@ function datenlageCell(card) {
   if (!item || item.tier === "U" || item.tier === "N" || item.confidence === null || item.confidence === undefined) return unknown("–");
   // short form in the cell (one line); the full sentence is in the tooltip and the aria-label
   const counts = deckCounts(item);
-  const short = item.confidence_basis === "gezaehlte_null" ? tierCopy("High · counted 0", "hoch · gezählte 0") : counts ? `${nf(counts.n)}/${nf(counts.N)} · ${CONF_WORDS[item.confidence_level] || item.confidence_level}` : confidenceText(item);
+  const short = counts ? `${nf(counts.n)}/${nf(counts.N)} · ${usageConfidenceWord(item)}` : usageConfidenceWord(item);
   return h("span", { class: "nowrap", title: `${confidenceText(item)}. ${CONFIDENCE_TEXT}`, "aria-label": tierCopy(`Data coverage: ${confidenceText(item)}`, `Datenlage: ${confidenceText(item)}`) }, short);
 }
 // ---------- rank bands (WP-6, T4): a tie shares a band of places, never one place ----------
@@ -1345,11 +1372,22 @@ function signalRow(c) {
   const score = c.percentile === null ? unknown("–") : `${StudioUI.num(100 * c.percentile, 1)}${c.group_fallback ? tierCopy(" (ranked in entire pool: group too small)", " (Rang im ganzen Pool (Gruppe zu klein))") : c.group ? tierCopy(` (group ${groupLabel(c.group)}${c.group_size ? `, ${nf(c.group_size)}` : ""})`, ` (Gruppe ${groupLabel(c.group)}${c.group_size ? `, ${nf(c.group_size)}` : ""})`) : ""}`;
   const requested = state.strength.result && state.strength.result.settings.weights[c.component];
   const weightText = requested !== undefined && Math.abs(requested - c.weight) > 1e-9 ? tierCopy(`${StudioUI.numFlex(c.weight, 2)} (requested ${StudioUI.numFlex(requested, 2)})`, `${StudioUI.numFlex(c.weight, 2)} (angefragt ${StudioUI.numFlex(requested, 2)})`) : `${StudioUI.numFlex(c.weight, 2)}`;
-  const counted = c.denominator ? (c.numerator === null || c.numerator === undefined ? `n = ${nf(c.denominator)}` : `${nf(c.numerator)}/${nf(c.denominator)}`) : unknown("–");
-  return [h("span", { title: c.signal }, signalLabel(c.component, c.label)), c.value === null ? unknown() : StudioUI.numSig(c.value, 4), counted, score, weightText, h("span", { class: `badge ${kind}`, title: raw }, text), codeNode(c.data_class), c.note ? h("span", { class: "rule" }, componentNote(c)) : ""];
+  const counts = validatedUsageCount(c), denominator = signalCountDenominator(c);
+  const counted = counts ? `${nf(counts.n)}/${nf(counts.N)}`
+    : denominator === null ? unknown("–")
+      : tierCopy(`unknown/${nf(denominator)}`, `unbekannt/${nf(denominator)}`);
+  const rawStatus = hasObservedUsage(c)
+    || (c.component === "synergy" && c.status === "NO_VALUE" && c.reason === "NEGATIVE_NEUTRAL");
+  const observedRaw = rawStatus && Number.isFinite(c.value)
+    && (counts !== null || (c.status !== "ZERO_COUNT" && c.numerator == null))
+    && (c.status !== "ZERO_COUNT" || c.value === 0);
+  return [h("span", { title: c.signal }, signalLabel(c.component, c.label)), observedRaw ? StudioUI.numSig(c.value, 4) : unknown(), counted, score, weightText, h("span", { class: `badge ${kind}`, title: raw }, text), codeNode(c.data_class), c.note ? h("span", { class: "rule" }, componentNote(c)) : ""];
 }
 function componentNote(component) {
   const { reason, note } = component;
+  if (component.status === "ZERO_COUNT" && !isCountedUsageZero(component)) {
+    return tierCopy("The source did not supply a consistent counted zero.", "Die Quelle liefert keine konsistent gezählte Null.");
+  }
   const byReason = {
     NOT_LISTED: tierCopy("Not listed by source (missing observation, not a weakness)", "Von der Quelle nicht aufgeführt (fehlende Beobachtung, keine Schwäche)"),
     VALUE_UNKNOWN: tierCopy("The source provides no value (unknown, not zero)", "Die Quelle liefert keinen Wert (unbekannt, nicht null)"),
