@@ -1,0 +1,374 @@
+{
+  "schema_version": "dml-q1-v2-panel-adjudication-1.0.0",
+  "panel_id": "dml-q1-v2-tam-panel-1",
+  "adjudicated_date": "2026-12-13",
+  "tracking_issue": "#2108",
+  "deck": "TAM",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "protocol_file": "docs/analysis-reports/lands_6p_b3_frozen_protocol_20261213.md",
+  "protocol_sha256": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+  "main_source_lock_sha": "f0d563fe63b5252515d02609241a0941799fcba4",
+  "freeze_commit_sha": "ff223384ddc3b1737f4bbc43bffe35d285010390",
+  "roles": {
+    "raters": [
+      "rater_a",
+      "rater_b"
+    ],
+    "adjudicator": "adjudicator"
+  },
+  "seal_verification_passed": true,
+  "seal_verification_details": {
+    "protocol_file_freeze": {
+      "expected": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+      "actual": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+      "match": true
+    },
+    "protocol_file_seal": {
+      "expected": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+      "actual": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+      "match": true
+    },
+    "rater_a_shuffled_input": {
+      "expected": "0f144c8e8e09d35740e5e75f1de37f14fa843d6d04ce7a8143025d808296ce14",
+      "actual": "0f144c8e8e09d35740e5e75f1de37f14fa843d6d04ce7a8143025d808296ce14",
+      "match": true
+    },
+    "rater_b_shuffled_input": {
+      "expected": "52bf8780042d03cdf87fdd34479c4022d4b8ce50746f8e71c8395b2605595620",
+      "actual": "52bf8780042d03cdf87fdd34479c4022d4b8ce50746f8e71c8395b2605595620",
+      "match": true
+    },
+    "hidden_answer_key": {
+      "expected": "391ff00d140cecee1c9ff098ca96481d0b426e051b72ba5447c4e4f8394a3af5",
+      "actual": "391ff00d140cecee1c9ff098ca96481d0b426e051b72ba5447c4e4f8394a3af5",
+      "match": true
+    },
+    "rater_a_stage1_h": {
+      "expected": "b09c6d93246421426c58a6d61f0c2a3a7638355b2feb4f9a998f38f01aa6aee7",
+      "actual": "b09c6d93246421426c58a6d61f0c2a3a7638355b2feb4f9a998f38f01aa6aee7",
+      "match": true
+    },
+    "rater_a_stage2_full": {
+      "expected": "abe290ab8afbba044f85901948f1f3672d4c59a0e58772e843e84d725f816229",
+      "actual": "abe290ab8afbba044f85901948f1f3672d4c59a0e58772e843e84d725f816229",
+      "match": true
+    },
+    "rater_b_stage1_h": {
+      "expected": "10367348939786b6e797d5899b4acf7dcd91d0b28501d68af04a7b09567ab651",
+      "actual": "10367348939786b6e797d5899b4acf7dcd91d0b28501d68af04a7b09567ab651",
+      "match": true
+    },
+    "rater_b_stage2_full": {
+      "expected": "12f4657bba6676f575f5bdf2ad6ff11bda8f0f6e4186e316a44584d7a09e2288",
+      "actual": "12f4657bba6676f575f5bdf2ad6ff11bda8f0f6e4186e316a44584d7a09e2288",
+      "match": true
+    },
+    "rater_a_stage2_refs_stage1_h": {
+      "expected": "b09c6d93246421426c58a6d61f0c2a3a7638355b2feb4f9a998f38f01aa6aee7",
+      "actual": "b09c6d93246421426c58a6d61f0c2a3a7638355b2feb4f9a998f38f01aa6aee7",
+      "match": true
+    },
+    "rater_b_stage2_refs_stage1_h": {
+      "expected": "10367348939786b6e797d5899b4acf7dcd91d0b28501d68af04a7b09567ab651",
+      "actual": "10367348939786b6e797d5899b4acf7dcd91d0b28501d68af04a7b09567ab651",
+      "match": true
+    }
+  },
+  "gates": {
+    "seal_verification_passed": {
+      "value": true,
+      "threshold": true,
+      "pass": true
+    },
+    "pair_pass_count": {
+      "value": 11,
+      "denominator": 12,
+      "threshold": ">= 10",
+      "pass": true
+    },
+    "directional_bias": {
+      "strictly_higher_a": 1,
+      "strictly_higher_b": 2,
+      "exact_ties": 9,
+      "threshold": "strictly_higher_a < 9 AND strictly_higher_b < 9",
+      "pass": true
+    },
+    "failed_controls_count": {
+      "value": 2,
+      "failed_control_case_ids": [
+        "TP1-07",
+        "TP1-12"
+      ],
+      "threshold": "== 0",
+      "pass": false
+    },
+    "unresolved_mechanical_errors_count": {
+      "value": 3,
+      "affected_case_ids": [
+        "TP1-07",
+        "TP1-08",
+        "TP1-12"
+      ],
+      "underlying_mtg_rules_errors_count": 0,
+      "threshold": "== 0",
+      "pass": false
+    }
+  },
+  "failing_gates": [
+    "failed_controls_count",
+    "unresolved_mechanical_errors_count"
+  ],
+  "panel_verdict": "HOLD",
+  "diagnostic_notes": [
+    "All 11 SHA-256 seal and freeze integrity checks passed with zero tampering or post-unsealing score edits.",
+    "H-score agreement passed: 11/12 pairs shared an H band and differed by <= 5 points (only TP1-06 Morphic Pool crossed a band boundary: 70 [60-70] vs 75 [75-85], diff=5); 9/12 exact ties; directional bias passed (strictly_higher_a=1, strictly_higher_b=2).",
+    "Life-paid vs damage-taken distinction was 100% accurate and unanimous across both raters on all 5 critical lands: Temple Garden (2 life_paid on entry, 0 damage), Brushland (0 life_paid, 1 damage/tap), Horizon Canopy (1 life_paid/tap, 0 damage), Waterlogged Grove (1 life_paid/tap, 0 damage), Tarnished Citadel (0 life_paid, 3 damage/tap).",
+    "Panel is held (HOLD) fail-closed solely due to a precommitted-key boolean-contract mismatch on early_3t_g.success for the three Turn-1-tapped lands (TP1-07 Dreamroot Cascade [control], TP1-08 Hinterland Harbor, TP1-12 Spara's Headquarters [control]): both rater_a and rater_b independently recorded accurate MTG rules (enters tapped T1, untaps naturally for {G} on T2 and T3, net_usable_mana=2, chosen_mana_symbols=['{G}','{G}']) and set early_3t_g.success=false under strict 3-of-3 semantics ('on each of three successive own main phases'), whereas the precommitted hidden_answer_key encoded early_3t_g=true. Zero underlying MTG rules errors occurred; no post-unsealing key rewriting or smoothing was applied."
+  ],
+  "cases": [
+    {
+      "panel_case_id": "TP1-01",
+      "card_name": "Tropical Island",
+      "oracle_id": "74b7fe23-5d3a-4092-8d78-7c0eba8f6f73",
+      "stratum": "straightforward",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 95,
+      "h_b": 95,
+      "band_a": "90-100",
+      "band_b": "90-100",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1-02",
+      "card_name": "Temple Garden",
+      "oracle_id": "f413a83d-a40d-434c-b20a-4c707c0527fa",
+      "stratum": "straightforward",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 80,
+      "h_b": 80,
+      "band_a": "75-85",
+      "band_b": "75-85",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1-03",
+      "card_name": "Brushland",
+      "oracle_id": "5eb8b497-ec9a-4a89-ad29-1ec3ca82da7c",
+      "stratum": "straightforward",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 65,
+      "h_b": 65,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1-04",
+      "card_name": "Forbidden Orchard",
+      "oracle_id": "cfd60d1f-9832-4408-b84e-0fd3018b015b",
+      "stratum": "straightforward",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 70,
+      "h_b": 65,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 5,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1-05",
+      "card_name": "Bountiful Promenade",
+      "oracle_id": "761cb262-f83b-4a99-9345-b773182a7671",
+      "stratum": "conditional",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 75,
+      "h_b": 75,
+      "band_a": "75-85",
+      "band_b": "75-85",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1-06",
+      "card_name": "Morphic Pool",
+      "oracle_id": "bd004c9d-771e-4e63-a97d-a2259c096af8",
+      "stratum": "conditional",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 70,
+      "h_b": 75,
+      "band_a": "60-70",
+      "band_b": "75-85",
+      "same_band": false,
+      "abs_diff": 5,
+      "pair_pass": false,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "HOLD"
+    },
+    {
+      "panel_case_id": "TP1-07",
+      "card_name": "Dreamroot Cascade",
+      "oracle_id": "dd8538e6-cd5f-4a88-aff5-eb5e76ce8ddb",
+      "stratum": "conditional",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 65,
+      "h_b": 65,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [
+        "early_3t_g.success=False != hidden_answer_key.early_3t_g=True (precommitted key boolean-contract mismatch: rater recorded accurate MTG rules [tapped T1, untaps naturally for {G} on T2 and T3, net_usable_mana=2] and evaluated strict 3-of-3 as false, whereas hidden_answer_key precommitted true)"
+      ],
+      "mechanical_errors_b": [
+        "early_3t_g.success=False != hidden_answer_key.early_3t_g=True (precommitted key boolean-contract mismatch: rater recorded accurate MTG rules [tapped T1, untaps naturally for {G} on T2 and T3, net_usable_mana=2] and evaluated strict 3-of-3 as false, whereas hidden_answer_key precommitted true)"
+      ],
+      "case_status": "HOLD"
+    },
+    {
+      "panel_case_id": "TP1-08",
+      "card_name": "Hinterland Harbor",
+      "oracle_id": "fb5a3403-7f0b-406c-8c4f-d693be010ca6",
+      "stratum": "conditional",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 70,
+      "h_b": 70,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [
+        "early_3t_g.success=False != hidden_answer_key.early_3t_g=True (precommitted key boolean-contract mismatch: rater recorded accurate MTG rules [tapped T1, untaps naturally for {G} on T2 and T3, net_usable_mana=2] and evaluated strict 3-of-3 as false, whereas hidden_answer_key precommitted true)"
+      ],
+      "mechanical_errors_b": [
+        "early_3t_g.success=False != hidden_answer_key.early_3t_g=True (precommitted key boolean-contract mismatch: rater recorded accurate MTG rules [tapped T1, untaps naturally for {G} on T2 and T3, net_usable_mana=2] and evaluated strict 3-of-3 as false, whereas hidden_answer_key precommitted true)"
+      ],
+      "case_status": "HOLD"
+    },
+    {
+      "panel_case_id": "TP1-09",
+      "card_name": "Horizon Canopy",
+      "oracle_id": "262a5d83-506c-4781-9bc9-1a2b5d83955c",
+      "stratum": "timing_depletion",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 65,
+      "h_b": 70,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 5,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1-10",
+      "card_name": "Waterlogged Grove",
+      "oracle_id": "70fa2eba-565e-4fed-adc9-7f5d9fcbf1fa",
+      "stratum": "timing_depletion",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 75,
+      "h_b": 75,
+      "band_a": "75-85",
+      "band_b": "75-85",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1-11",
+      "card_name": "Tarnished Citadel",
+      "oracle_id": "66ae2562-68e9-4c77-ba0a-57f8ff37f656",
+      "stratum": "timing_depletion",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 50,
+      "h_b": 50,
+      "band_a": "45-55",
+      "band_b": "45-55",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "TP1-12",
+      "card_name": "Spara's Headquarters",
+      "oracle_id": "3123ec89-8e95-4761-ba17-747ec667509f",
+      "stratum": "timing_depletion",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 60,
+      "h_b": 60,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [
+        "early_3t_g.success=False != hidden_answer_key.early_3t_g=True (precommitted key boolean-contract mismatch: rater recorded accurate MTG rules [tapped T1, untaps naturally for {G} on T2 and T3, net_usable_mana=2] and evaluated strict 3-of-3 as false, whereas hidden_answer_key precommitted true)"
+      ],
+      "mechanical_errors_b": [
+        "early_3t_g.success=False != hidden_answer_key.early_3t_g=True (precommitted key boolean-contract mismatch: rater recorded accurate MTG rules [tapped T1, untaps naturally for {G} on T2 and T3, net_usable_mana=2] and evaluated strict 3-of-3 as false, whereas hidden_answer_key precommitted true)"
+      ],
+      "case_status": "HOLD"
+    }
+  ]
+}
