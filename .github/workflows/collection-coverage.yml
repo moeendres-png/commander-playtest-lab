@@ -134,3 +134,4 @@ jobs:
           name: collection-coverage-${{ github.run_id }}
           path: coverage.json
           if-no-files-found: warn
+          retention-days: 14
