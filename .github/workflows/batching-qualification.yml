@@ -118,3 +118,4 @@ jobs:
           name: batching-qualification-${{ github.run_id }}
           path: batching-qualification.json
           if-no-files-found: warn
+          retention-days: 30

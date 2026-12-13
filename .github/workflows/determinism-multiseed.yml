@@ -104,3 +104,4 @@ jobs:
             twin_b.json
             compare.txt
           if-no-files-found: warn
+          retention-days: 30
