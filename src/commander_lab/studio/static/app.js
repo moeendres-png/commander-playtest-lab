@@ -666,6 +666,7 @@ let saveTimer = 0;
 let committing = false; // a revision save is in the air (commitRevision, #2312)
 function renderSaveState() {
   recheckTamAbilityScope();
+  if (typeof StudioChulaneDiagnostics !== "undefined") clearInexactChulaneDiagnostics();
   const box = $("save-state");
   if (branchLoading > 0) { box.textContent = buildCopy("Loading variant …", "Variante lädt …"); return; }
   // #1727: a failed load blocks saving and discarding until a load succeeds; while a load runs
@@ -732,6 +733,8 @@ function syncDraft(forcePut = false) {
 }
 async function syncDraftNow(forcePut = false) {
   const seq = state.changeSeq; // the list as of this change is what this call saves
+  const diagnosticsRoute = typeof StudioChulaneDiagnostics !== "undefined"
+    ? chulaneDiagnosticsRoute() : null;
   try {
     const cards = entries();
     const pending = state.needsDraftPut && state.dirty;
@@ -752,7 +755,12 @@ async function syncDraftNow(forcePut = false) {
     ]);
     if (putRes) {
       state.draftUpdatedAt = putRes.updated_at || "";
-      if (state.changeSeq === seq) state.needsDraftPut = false;
+      if (state.changeSeq === seq) {
+        state.needsDraftPut = false;
+        if (diagnosticsRoute !== null && diagnosticsRoute === chulaneDiagnosticsRoute()) {
+          bindChulaneDiagnosticsList(cards);
+        }
+      }
       state.draftConflict = false;
     }
     if (!pending || putRes) state.savedSeq = Math.max(state.savedSeq, seq); // only a save that reached the server counts
@@ -777,56 +785,109 @@ async function adoptForeignDraft() {
   const seq = state.changeSeq;
   const {deckId, branch, baseRevision} = state;
   const token = loadSeq;
-  const current = () => token === loadSeq && state.changeSeq === seq &&
-    state.deckId === deckId && state.branch === branch && state.baseRevision === baseRevision;
-  if (committing) return; // a save is in the air; it drops the server draft, so nothing is adopted now
-  if (document.hidden || !state.deckId || state.savedSeq !== seq) return; // an edit of this tab is unsent (or its save failed)
+  if (committing || document.hidden || !state.deckId || state.savedSeq !== seq) return;
+  const readSeq = state.foreignDraftReadSeq = (state.foreignDraftReadSeq ?? 0) + 1;
+  const current = () => !committing && token === loadSeq && state.changeSeq === seq
+    && state.foreignDraftReadSeq === readSeq
+    && state.deckId === deckId && state.branch === branch && state.baseRevision === baseRevision;
+  const diagnostics = typeof StudioChulaneDiagnostics !== "undefined";
+  const refuse = () => {
+    state.draftConflict = true;
+    bindTamAbilityDeck([]);
+    if (diagnostics) renderSaveState();
+  };
+  const key = (rows) => JSON.stringify(rows.map((card) => [card.card_id, card.zone, card.quantity]).sort());
   try {
     const found = await api(`/api/decks/${encodeURIComponent(deckId)}/branches/${encodeURIComponent(branch)}/draft`);
-    if (!found.draft || !current()) return; // edited or switched while the question was on its way
+    if (!found.draft || !current()) return;
     const cards = found.draft.cards;
-    const updatedAt = found.draft.updated_at || "";
-    // An opening purchase read must not follow a draft adopted from another page,
-    // even while its own draft sync would otherwise be allowed to advance the stamp.
+    const updatedAt = found.draft.updated_at;
+    // An opening purchase read must not follow a draft adopted from another page.
     if (state.tamPurchaseIntent && updatedAt !== state.draftUpdatedAt) state.tamPurchaseIntent += 1;
-    const finderCards = found.draft.base_revision_id === baseRevision ? cards : [];
-    const key = (cards) => JSON.stringify(cards.filter((card) => card.zone === "main").map((card) => [card.card_id, card.quantity]).sort());
+    const incomingValid = Array.isArray(cards) && cards.every((card) => card
+      && typeof card.card_id === "string" && card.card_id.length > 0
+      && (card.zone === "main" || card.zone === "commander")
+      && Number.isSafeInteger(card.quantity) && card.quantity > 0)
+      && new Set(cards.map((card) => JSON.stringify([card.zone, card.card_id]))).size === cards.length;
+    const commanderRows = (rows) => rows.filter((card) => card.zone === "commander");
+    if (typeof updatedAt !== "string" || !updatedAt.trim()
+        || found.draft.base_revision_id !== baseRevision || !incomingValid
+        || key(commanderRows(cards)) !== key(commanderRows(entries()))) {
+      refuse();
+      return;
+    }
     const pending = state.tamDraftApply?.load === token ? state.tamDraftApply : null;
     if (key(cards) === key(entries())) {
       const wasVisible = activeTamAbilityDeck();
-      // Publish the adopted stamp and settle its guard before Finder rebinding rechecks its panels.
+      // The visible list already matches all entries (not just the main deck).
       state.draftUpdatedAt = updatedAt;
+      if (state.draftConflict) {
+        state.draftConflict = false;
+        if (diagnostics) renderSaveState();
+      }
       if (pending) {
         pending.requested = pending.applied = updatedAt;
         if (!pending.active) state.tamDraftApply = null;
       }
-      bindTamAbilityDeck(finderCards);
+      bindTamAbilityDeck(cards);
+      if (diagnostics && state.dirty) {
+        bindChulaneDiagnosticsList(cards);
+        if (isChulaneDiagnosticsOverview()) renderDeck();
+      }
       if (state.tab === "list" && wasVisible !== activeTamAbilityDeck()) renderDeck();
       return;
     }
-    // A pool load can expose the purchase launcher before the observed draft is on screen.
-    // Count applies in this load epoch; a failed/partial apply still needs a current deck.
+    // The new CAS receipt is usable only after the full list can be projected.
     const applying = pending || { load: token, active: 0, applied: null };
     state.tamDraftApply = applying;
     applying.active += 1;
     applying.requested = updatedAt;
+    if (diagnostics) clearInexactChulaneDiagnostics();
     try {
+      // Commander rows already match the editor's exact IDs and quantities; the
+      // owned projection can omit a virtual commander while still listing its ID.
+      const missingMain = () => cards.some((card) => card.zone === "main" && !state.byId.has(card.card_id));
+      if (missingMain()) {
+        // A visibilitychange followed by focus can see the checkbox already set
+        // while its pool is still loading. Join that load only if we still need it.
+        const hydration = state.includeUnowned && applying.hydration
+          ? applying.hydration : ensureUnownedLoadedFor(cards);
+        applying.hydration = hydration;
+        try {
+          await hydration;
+        } finally {
+          if (applying.hydration === hydration) applying.hydration = null;
+        }
+      }
+      if (!current() || applying.requested !== updatedAt) return;
+      if (missingMain()) {
+        refuse();
+        return;
+      }
+      useCards(cards);
       state.draftUpdatedAt = updatedAt;
       state.draftConflict = false;
       state.needsDraftPut = false;
-      await ensureUnownedLoadedFor(cards);
-      if (!current() || applying.requested !== updatedAt) return;
-      bindTamAbilityDeck(finderCards);
-      useCards(cards);
-      applying.applied = key(cards) === key(entries()) ? updatedAt : null;
-      state.dirty = true; renderAll();
+      state.dirty = true;
+      applying.applied = updatedAt;
+      if (diagnostics) bindChulaneDiagnosticsList(cards);
+      bindTamAbilityDeck(cards);
+      renderAll();
+    } catch (error) {
+      if (current() && applying.requested === updatedAt) {
+        refuse();
+      }
+      return;
     } finally {
       applying.active -= 1;
       if (state.tamDraftApply === applying && !applying.active
-          && (!current() || applying.applied === applying.requested)) state.tamDraftApply = null;
+          && (!current() || applying.applied === applying.requested)) {
+        state.tamDraftApply = null;
+        if (diagnostics && isChulaneDiagnosticsOverview() && chulaneDiagnosticsScope()) renderDeck();
+      }
     }
     await syncDraft();
-    toast(buildCopy("The deck changed on another page (for example, in the Tier list). The list here is up to date.", "Das Deck wurde auf einer anderen Seite geändert (zum Beispiel in der Tierliste). Die Liste hier ist jetzt aktuell."));
+    if (current()) toast(buildCopy("The deck changed on another page (for example, in the Tier list). The list here is up to date.", "Das Deck wurde auf einer anderen Seite geändert (zum Beispiel in der Tierliste). Die Liste hier ist jetzt aktuell."));
   } catch (error) { /* the next look at the tab tries again */ }
 }
 document.addEventListener("visibilitychange", adoptForeignDraft);
@@ -3423,6 +3484,53 @@ function renderModules(body) {
   };
   reload();
 }
+// The saved list may contain cards that were not projected into the editor.
+let chulaneSavedList = null;
+function chulaneDiagnosticsRoute() {
+  return JSON.stringify([state.deckId, state.branch, state.baseRevision]);
+}
+function chulaneDiagnosticsReceipt() {
+  if (!state.dirty) return { kind: "revision", stamp: null };
+  return typeof state.draftUpdatedAt === "string" && state.draftUpdatedAt.trim()
+    ? { kind: "draft", stamp: state.draftUpdatedAt } : null;
+}
+function bindChulaneDiagnosticsList(cards) {
+  if (COMMANDER !== "Chulane, Teller of Tales") return;
+  const receipt = chulaneDiagnosticsReceipt();
+  chulaneSavedList = Array.isArray(cards) && receipt
+    ? { route: chulaneDiagnosticsRoute(), key: cardsKey(cards), ...receipt } : null;
+}
+function isChulaneDiagnosticsOverview() {
+  return COMMANDER === "Chulane, Teller of Tales" && state.tab === "state"
+    && typeof StudioChulaneDiagnostics !== "undefined";
+}
+function chulaneDiagnosticsCommanderMatches() {
+  if (state.commanderIds.length !== 1) return false;
+  const commander = state.byId.get(state.commanderIds[0]);
+  return (commander?.oracle_name || commander?.name) === COMMANDER;
+}
+function chulaneDiagnosticsScope() {
+  const receipt = chulaneDiagnosticsReceipt();
+  if (!state.deckId || !state.baseRevision || branchLoading > 0 || loadFailed
+      || (state.tamDraftApply?.load === loadSeq && state.tamDraftApply.active > 0
+        && state.tamDraftApply.requested !== state.tamDraftApply.applied)
+      || state.needsDraftPut || state.draftConflict || state.baseStale
+      || state.savedSeq !== state.changeSeq || !receipt || !chulaneSavedList
+      || chulaneSavedList.route !== chulaneDiagnosticsRoute()
+      || chulaneSavedList.kind !== receipt.kind || chulaneSavedList.stamp !== receipt.stamp
+      || chulaneSavedList.key !== cardsKey(entries()) || !chulaneDiagnosticsCommanderMatches()) return null;
+  return {
+    kind: receipt.kind, deck_id: state.deckId, branch: state.branch,
+    revision_id: state.baseRevision, draft_stamp: receipt.stamp, expected_hash: null,
+  };
+}
+function clearInexactChulaneDiagnostics() {
+  if (!isChulaneDiagnosticsOverview() || chulaneDiagnosticsScope()) return;
+  const section = $("chulane-diagnostics");
+  if (section) StudioChulaneDiagnostics.invalidate(section, {
+    h, german: typeof StudioLocale !== "undefined" && StudioLocale.language === "de",
+  });
+}
 function renderOverview(body) {
   if (typeof renderDeckOverview !== "function") {
     body.append(h("p", { class: "muted" }, buildCopy("Could not load overview.", "Übersicht nicht geladen.")));
@@ -3463,21 +3571,13 @@ function renderOverview(body) {
     isCurrent: (tok) => tok === state.renderToken && state.tab === "state",
   });
   // Chulane diagnostics (Refs #2310): Overview mount only, exact scope, no new tab.
-  if (COMMANDER === "Chulane, Teller of Tales" && state.deckId && state.baseRevision
-      && typeof StudioChulaneDiagnostics !== "undefined") {
+  if (isChulaneDiagnosticsOverview() && state.deckId) {
     const tok = state.renderToken;
     StudioChulaneDiagnostics.mount(body, {
       h, api,
       german: typeof StudioLocale !== "undefined" && StudioLocale.language === "de",
       isCurrent: () => tok === state.renderToken && state.tab === "state",
-      scope: () => (state.dirty && state.draftUpdatedAt ? {
-        kind: "draft", deck_id: state.deckId, branch: state.branch,
-        revision_id: state.baseRevision, draft_stamp: state.draftUpdatedAt,
-        expected_hash: null,
-      } : {
-        kind: "revision", deck_id: state.deckId, branch: state.branch,
-        revision_id: state.baseRevision, draft_stamp: null, expected_hash: null,
-      }),
+      scope: chulaneDiagnosticsScope,
     });
   }
 }
@@ -4485,6 +4585,8 @@ function loadEnded() {
   branchLoading -= 1;
   renderSaveState();
   if (branchLoading === 0 && state.savedSeq !== state.changeSeq) syncDraft();
+  if (branchLoading === 0 && typeof StudioChulaneDiagnostics !== "undefined"
+      && isChulaneDiagnosticsOverview() && chulaneDiagnosticsScope()) renderDeck();
 }
 function loadRefused(what) {
   if (loadFailed) { toast(`${buildCopy("Load failed. Nothing was ", "Laden fehlgeschlagen: nichts ")}${what}${buildCopy(". Retry loading the variant.", ". Bitte die Variante erneut laden.")}`); return true; }
@@ -4564,9 +4666,29 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
   ]);
   if (token !== loadSeq) return false;
   const cards = draft.draft ? draft.draft.cards : revision.cards;
-  await ensureUnownedLoadedFor(cards);
+  const missingMain = () => Array.isArray(cards)
+    && cards.some((card) => card?.zone === "main" && !state.byId.has(card.card_id));
+  // An explicit retry also loads the purchase pool if an earlier load failed
+  // after setting the toggle. That flag describes the selection, not the result.
+  if (draft.draft && state.includeUnowned && missingMain()) await loadPool();
+  else await ensureUnownedLoadedFor(cards);
   if (token !== loadSeq) return false;
   if (state.changeSeq !== seqAtStart) return false; // edited while loading: those edits are kept
+  if (draft.draft) {
+    const commanderRows = (rows) => (Array.isArray(rows) ? rows : []).filter((card) => card?.zone === "commander");
+    const valid = Array.isArray(cards) && cards.every((card) => card
+      && typeof card.card_id === "string" && card.card_id.length > 0
+      && (card.zone === "main" || card.zone === "commander")
+      && Number.isSafeInteger(card.quantity) && card.quantity > 0)
+      && new Set(cards.map((card) => JSON.stringify([card.zone, card.card_id]))).size === cards.length;
+    const editorCommanders = state.commanderIds.map((card_id) => ({ card_id, zone: "commander", quantity: 1 }));
+    if (!valid || missingMain()
+        || cardsKey(commanderRows(cards)) !== cardsKey(commanderRows(revision.cards))
+        || cardsKey(commanderRows(cards)) !== cardsKey(editorCommanders)) {
+      const detail = buildCopy("The saved draft cannot be loaded without losing cards. Nothing changed in the editor or in the saved draft.", "Der gespeicherte Entwurf lässt sich nicht ohne Kartenverlust laden. Im Editor und im gespeicherten Entwurf wurde nichts geändert.");
+      throw Object.assign(new Error(detail), { detail });
+    }
+  }
   // one step: deck, variant, base and list of the new variant together
   if (state.deckId !== deckId) state.pairedPreset = null;
   state.deckId = deckId;
@@ -4591,6 +4713,7 @@ async function loadBranchNow(token, deckId, branchName, seqAtStart) {
     useCards(revision.cards); state.dirty = false; state.issues = revision.issues; state.shape = revision.shape; state.deckRoles = revision.roles || {}; state.combos = revision.combos || null;
   }
   bindTamAbilityDeck(draft.draft && draft.draft.base_revision_id !== branch.revision_id ? [] : cards);
+  if (typeof StudioChulaneDiagnostics !== "undefined") bindChulaneDiagnosticsList(cards);
   loadFailed = false; failedTarget = null;
   const playNotesRaw = await api("/api/decks/" + encodeURIComponent(state.deckId) + "/play-notes?revision_id=" + encodeURIComponent(state.baseRevision || "")).catch(() => []);
   if (token !== loadSeq) return false;
@@ -4767,8 +4890,10 @@ async function commitRevision(branch = state.branch, note = "") {
     state.dirty = state.changeSeq !== seq || cardsKey(entries()) !== cardsKey(cards);
     state.draftUpdatedAt = ""; state.draftConflict = keepConflict; state.needsDraftPut = state.dirty;
     bindTamAbilityDeck(cards);
+    if (typeof StudioChulaneDiagnostics !== "undefined") bindChulaneDiagnosticsList(cards);
     rememberVariant();
     await loadDecks(); renderHeader(); renderSaveState(); toast([done, ...hints].join(" "));
+    if (typeof StudioChulaneDiagnostics !== "undefined" && isChulaneDiagnosticsOverview()) renderDeck();
     if (state.dirty) syncDraft();
   } catch (error) { fail(error); } finally { committing = false; setSwitchLocked(false); }
 }

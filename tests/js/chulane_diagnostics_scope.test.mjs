@@ -1,0 +1,419 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const root = new URL("../../src/commander_lab/studio/static/", import.meta.url);
+
+const app = readFileSync(new URL("app.js", root), "utf8");
+const diagnostic = readFileSync(new URL("chulane_diagnostics.js", root), "utf8");
+
+function sourceBetween(source, first, last) {
+  const start = source.indexOf(first);
+  const end = source.indexOf(last, start);
+  assert.ok(start !== -1 && end > start, `missing production code: ${first}`);
+  return source.slice(start, end);
+}
+
+function fixture({ missing = false, foreignCommander = false, defer = false, virtualCommander = null, selectedCommanderIds = ["c"], wireCommanderIds = null } = {}) {
+  const production = [
+    sourceBetween(app, "function entries()", "let saveTimer"),
+    sourceBetween(app, "function renderSaveState()", "function changed()"),
+    sourceBetween(app, "let syncQueue =", "// Another page"),
+    sourceBetween(app, "async function adoptForeignDraft()", 'document.addEventListener("visibilitychange"'),
+    sourceBetween(app, "function loadEnded()", "function loadRefused("),
+    sourceBetween(app, "async function onDeckSelect()", "async function loadBranchNow("),
+    sourceBetween(app, "async function ensureUnownedLoadedFor(", "let discardingStaleDraft"),
+    sourceBetween(app, "async function loadBranchNow(", "// The saved state"),
+    sourceBetween(app, "async function afterExperimentDecision(", "async function openSeriesFromHistory"),
+    sourceBetween(app, "const cardsKey = ", "const DRAFT_CHANGED_TEXT"),
+    app.includes("let chulaneSavedList = ")
+      ? sourceBetween(app, "let chulaneSavedList = ", "function renderOverview(") : "",
+    sourceBetween(app, "function renderOverview(", "// BUILD-only presentation adapter"),
+    diagnostic,
+  ].join("\n");
+  const harness = `
+    class Element {
+      constructor(tag, props, children) { this.tag = tag; this.props = props; this.children = children; }
+      append(...children) { this.children.push(...children); }
+      replaceChildren(...children) { this.children = children; }
+    }
+    const h = (tag, props, ...children) => new Element(tag, props, children);
+    const text = (value) => value instanceof Element ? value.children.map(text).join(" ")
+      : Array.isArray(value) ? value.map(text).join(" ") : String(value ?? "");
+    const body = h("main", {}), save = h("div", {});
+    const deckSelect = { value: "d2" };
+    const $ = (id) => id === "deck-select" ? deckSelect : id === "save-state" ? save
+      : body.children.find((el) => el.props?.id === id);
+    const COMMANDER = virtualCommander ?? "Chulane, Teller of Tales";
+    const state = {
+      commanderIds: [...selectedCommanderIds], byId: new Map([["c", { name: COMMANDER }], ["f", { name: "Forest" }]]),
+      decks: ["d", "d2"].map((deck_id) => ({ deck_id, branches: [{ branch: "main", revision_id: "r1" }] })),
+      renderToken: 0, tab: "state", deckId: null, changeSeq: 0, savedSeq: 0,
+      list: new Map(),
+    };
+    for (const card_id of selectedCommanderIds) state.byId.set(card_id, { name: COMMANDER });
+    if (virtualCommander) state.byId.delete("c");
+    const exactWireIds = wireCommanderIds ?? [foreignCommander ? "other" : "c"];
+    const cards = exactWireIds.map((card_id) => ({ card_id, zone: "commander", quantity: 1 }));
+    cards.push({ card_id: "f", zone: "main", quantity: 1 });
+    if (missing) cards.push({ card_id: "not-in-pool", zone: "main", quantity: 1 });
+    let persistedCards = cards;
+    let serverStamp = "start-stamp";
+    let resolvePool = null, rejectPool = null, deferRead = false, finishRead = null;
+    const requested = [], waiting = [], puts = [];
+    let poolReads = 0, returnIncompletePool = false;
+    const loadPool = async () => {
+      poolReads += 1;
+      if (returnIncompletePool || !persistedCards.some((card) => card.card_id === "u")) return;
+      await new Promise((resolve, reject) => {
+        resolvePool = () => { state.byId.set("u", { name: "Synthetic fixture" }); resolve(); };
+        rejectPool = () => reject(new Error("pool unavailable"));
+      });
+    };
+    const api = async (path, method, data) => {
+      if (path === "/api/revisions/r1") return { cards };
+      if (path.includes("play-notes")) return [];
+      if (path === "/api/check") return { issues: [], shape: {} };
+      if (method === "PUT") {
+        puts.push(data);
+        if (data.expected_updated_at !== serverStamp) throw Object.assign(new Error("conflict"), { status: 409 });
+        persistedCards = data.cards;
+        serverStamp = "new-stamp";
+        return { updated_at: serverStamp };
+      }
+      if (path.endsWith("/draft")) {
+        const response = { draft: { base_revision_id: "r1", updated_at: serverStamp, cards: persistedCards } };
+        if (deferRead) {
+          deferRead = false;
+          return new Promise((resolve) => { finishRead = () => resolve(response); });
+        }
+        return response;
+      }
+      if (path === "/api/chulane-diagnostics") {
+        requested.push(data);
+        const result = { scope: data, coverage: { resolved_copies: persistedCards.reduce((sum, card) => sum + card.quantity, 0),
+          total_copies: persistedCards.reduce((sum, card) => sum + card.quantity, 0), complete: true } };
+        if (defer) return new Promise((resolve) => waiting.push(() => resolve(result)));
+        return result;
+      }
+      throw new Error(path + method);
+    };
+    let loadSeq = 1, branchLoading = 0, loadFailed = false, failedTarget = null, committing = false;
+    const renderDeckOverview = () => {}, buildCopy = (en) => en, StudioUI = { num: String, englishError: (error) => error.message };
+    const fail = (error) => { throw error; };
+    const cohortName = () => {}, roleName = () => {}, bars = () => {}, qty = () => {};
+    const deckTotal = () => {}, add = () => {}, deckCards = () => {}, toast = () => {};
+    const showHistory = async () => {}, loadDecks = async () => {}, closeModal = () => {};
+    const activeTamAbilityDeck = () => false, document = { hidden: false };
+    const flushLocal = async () => {};
+    const bindTamAbilityDeck = () => {};
+    const recheckTamAbilityScope = () => {}, renderHeader = () => {}, rememberVariant = () => {};
+    const renderDeckSelects = () => {};
+    function renderDeck() {
+      ++state.renderToken;
+      body.replaceChildren();
+      if (state.tab === "state") renderOverview(body);
+    }
+    const renderAll = renderDeck;
+  `;
+  return new Function("missing", "foreignCommander", "defer", "virtualCommander", "selectedCommanderIds", "wireCommanderIds", harness + production + `
+    return {
+      async load() { await loadBranchNow(1, "d", "main", 0); },
+      async reload() { return loadBranch({discardLocal:true}); },
+      shown: () => text(body),
+      main: () => [...state.list.entries()],
+      requested, waiting, puts,
+      adopt: () => afterExperimentDecision("adopted"),
+      choose: onDeckSelect,
+      foreign(rows, stamp = "foreign-stamp") {
+        persistedCards = rows;
+        serverStamp = stamp;
+        return adoptForeignDraft();
+      },
+      holdNextRead() { deferRead = true; },
+      finishRead: () => finishRead(),
+      abortPool: () => rejectPool(),
+      finishPool: () => resolvePool(),
+      stamp: () => state.draftUpdatedAt,
+      poolReads: () => poolReads,
+      incompletePool() { returnIncompletePool = true; },
+      persisted: () => persistedCards.map((card) => card.card_id),
+      show(tab) { state.tab = tab; renderDeck(); },
+      addUnresolvedCommander() {
+        state.commanderIds.push("second");
+        cards.push({ card_id: "second", zone: "commander", quantity: 1 });
+      },
+      sourceCards: () => [...cards],
+      edit() {
+        state.changeSeq += 1;
+        state.needsDraftPut = true;
+        state.list.set("f", 2);
+        renderDeck();
+      },
+      flush: () => syncDraftNow(),
+    };
+  `)(missing, foreignCommander, defer, virtualCommander, selectedCommanderIds, wireCommanderIds);
+}
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test("does not call diagnostics for a partially projected or foreign-commander saved list", async () => {
+  for (const flags of [{ missing: true }, { foreignCommander: true }]) {
+    const f = fixture(flags);
+    // An unprojectable claimed persisted draft must not bind its CAS receipt.
+    if (flags.missing || flags.foreignCommander) {
+      await assert.rejects(() => f.load(), /without losing cards/);
+      assert.notEqual(f.stamp(), "start-stamp");
+      assert.equal(f.requested.length, 0);
+      continue;
+    }
+    await f.load();
+    await settle();
+    assert.deepEqual(f.main(), [["f", 1]]);
+    assert.equal(f.requested.length, 0);
+    assert.match(f.shown(), /Diagnostics unavailable/);
+    assert.doesNotMatch(f.shown(), /Coverage:/);
+  }
+});
+
+test("clears already-painted coverage when the comparison adoption makes the base stale", async () => {
+  const f = fixture();
+  await f.load();
+  await settle();
+  assert.match(f.shown(), /Coverage: 2 \/ 2/);
+  await f.adopt();
+  assert.match(f.shown(), /Diagnostics unavailable/);
+  assert.doesNotMatch(f.shown(), /Coverage:/);
+  assert.equal(f.requested.length, 1);
+});
+
+test("leaves no late coverage after a stale transition", async () => {
+  const f = fixture({ defer: true });
+  await f.load();
+  assert.equal(f.waiting.length, 1);
+  await f.adopt();
+  f.waiting[0]();
+  await settle();
+  assert.match(f.shown(), /Diagnostics unavailable/);
+  assert.doesNotMatch(f.shown(), /Coverage:/);
+});
+
+test("awaits a current confirmed draft PUT before using the submitted list and returned stamp", async () => {
+  const f = fixture();
+  await f.load();
+  await settle();
+  f.edit();
+  assert.match(f.shown(), /Diagnostics unavailable/);
+  assert.equal(f.requested.length, 1);
+  await f.flush();
+  await settle();
+  assert.equal(f.requested.length, 2);
+  assert.deepEqual([f.requested[1].kind, f.requested[1].draft_stamp], ["draft", "new-stamp"]);
+  assert.match(f.shown(), /Coverage: 3 \/ 3/);
+});
+
+test("cannot adopt a remote draft stamp before projecting the complete list or after projection fails", async () => {
+  const f = fixture();
+  await f.load();
+  await settle();
+  const foreign = f.foreign([...f.sourceCards(), { card_id: "u", zone: "main", quantity: 1 }]);
+  await settle();
+  assert.equal(f.stamp(), "start-stamp");
+  assert.match(f.shown(), /Diagnostics unavailable/);
+  assert.doesNotMatch(f.shown(), /Coverage:/);
+  f.abortPool();
+  await foreign;
+  assert.equal(f.stamp(), "start-stamp");
+  assert.doesNotMatch(f.shown(), /Coverage:/);
+  f.edit();
+  await f.flush();
+  assert.equal(f.puts.length, 1);
+  assert.equal(f.puts[0].expected_updated_at, "start-stamp");
+  assert.deepEqual(f.persisted(), ["c", "f", "u"]);
+});
+
+test("accepts a foreign stamp only with its fully projected list and refreshes the Overview", async () => {
+  const f = fixture();
+  await f.load();
+  await settle();
+  const foreign = f.foreign([...f.sourceCards(), { card_id: "u", zone: "main", quantity: 1 }]);
+  await settle();
+  assert.equal(f.stamp(), "start-stamp");
+  f.finishPool();
+  await foreign;
+  await settle();
+  assert.equal(f.stamp(), "foreign-stamp");
+  assert.deepEqual(f.main(), [["f", 1], ["u", 1]]);
+  assert.equal(f.requested.at(-1).draft_stamp, "foreign-stamp");
+  assert.match(f.shown(), /Coverage: 3 \/ 3/);
+  assert.deepEqual(f.puts, []);
+});
+
+test("preserves the prior stamp when a draft from another tab changes only the commander", async () => {
+  const f = fixture();
+  await f.load();
+  await settle();
+  f.show("list");
+  await f.foreign([ { card_id: "other", zone: "commander", quantity: 1 }, f.sourceCards()[1] ]);
+  assert.equal(f.stamp(), "start-stamp");
+  f.show("state");
+  assert.match(f.shown(), /Diagnostics unavailable/);
+  assert.equal(f.requested.length, 1);
+});
+
+test("refreshes the saved scope when the outer deck switch finishes", async () => {
+  const f = fixture();
+  await f.load();
+  await settle();
+  await f.choose();
+  await settle();
+  assert.equal(f.requested.at(-1).deck_id, "d2");
+  assert.match(f.shown(), /Coverage: 2 \/ 2/);
+});
+
+test("does not suppress a second unresolved commander before counting commander slots", async () => {
+  const f = fixture();
+  f.addUnresolvedCommander();
+  await f.load();
+  await settle();
+  assert.equal(f.requested.length, 0);
+  assert.match(f.shown(), /Diagnostics unavailable/);
+});
+
+test("adopts an exact foreign list despite an unowned virtual commander omitted from the owned pool", async () => {
+  for (const virtualCommander of ["Tam, the Possibility", "Chulane, Teller of Tales"]) {
+    const f = fixture({ virtualCommander });
+    await f.load();
+    await f.foreign(f.sourceCards().map((card) => card.zone === "main" ? {...card, quantity: 2} : card));
+    await settle();
+    assert.deepEqual(f.main(), [["f", 2]], virtualCommander);
+    assert.equal(f.stamp(), "foreign-stamp", virtualCommander);
+    assert.equal(f.puts.length, 0, virtualCommander);
+    assert.equal(f.requested.length, 0, "an unverified commander must not receive diagnostics");
+  }
+});
+
+test("an older foreign draft GET cannot roll back a newer accepted route receipt and editor", async () => {
+  const f = fixture();
+  await f.load();
+  const threeForests = f.sourceCards().map((card) => card.zone === "main" ? {...card, quantity: 3} : card);
+  const twoForests = f.sourceCards().map((card) => card.zone === "main" ? {...card, quantity: 2} : card);
+  f.holdNextRead();
+  const old = f.foreign(twoForests, "stamp-1");
+  await f.foreign(threeForests, "stamp-2");
+  f.finishRead();
+  await old;
+  await settle();
+  assert.equal(f.stamp(), "stamp-2");
+  assert.deepEqual(f.main(), [["f", 3]]);
+  assert.match(f.shown(), /Coverage: 4 \/ 4/);
+  assert.equal(f.puts.length, 0);
+});
+
+test("older hydration cannot clear a newer invalid-commander conflict or retain stale diagnostics", async () => {
+  const f = fixture();
+  await f.load();
+  await settle();
+  const old = f.foreign([...f.sourceCards(), {card_id:"u", zone:"main", quantity:1}], "stamp-1");
+  await settle();
+  await f.foreign(f.sourceCards().map((card) => card.zone === "commander" ? {...card, card_id:"other"} : card), "stamp-2");
+  f.finishPool();
+  await old;
+  await settle();
+  assert.equal(f.stamp(), "start-stamp");
+  assert.deepEqual(f.main(), [["f", 1]]);
+  assert.doesNotMatch(f.shown(), /Coverage:/);
+  assert.equal(f.puts.length, 0);
+});
+
+test("repeated focus adopts the newest draft after one shared in-flight pool load", async () => {
+  const f = fixture();
+  await f.load();
+  const older = [...f.sourceCards(), {card_id:"u", zone:"main", quantity:1}];
+  const newer = older.map((card) => card.card_id === "f" ? {...card, quantity:3} : card);
+  const a = f.foreign(older, "stamp-1");
+  await settle();
+  const b = f.foreign(newer, "stamp-2");
+  await settle();
+  assert.equal(f.poolReads(), 1);
+  assert.equal(f.stamp(), "start-stamp");
+  f.finishPool();
+  await Promise.all([a, b]);
+  await settle();
+  assert.equal(f.stamp(), "stamp-2");
+  assert.deepEqual(f.main(), [["f", 3], ["u", 1]]);
+  assert.match(f.shown(), /Coverage: 5 \/ 5/);
+  assert.equal(f.puts.length, 0);
+});
+
+test("a newer draft with no missing main cards does not wait on stale hydration", async () => {
+  const f = fixture();
+  await f.load();
+  const older = [...f.sourceCards(), {card_id:"u", zone:"main", quantity:1}];
+  const newer = f.sourceCards().map((card) => card.card_id === "f" ? {...card, quantity:3} : card);
+  const a = f.foreign(older, "stamp-1");
+  await settle();
+  await f.foreign(newer, "stamp-2");
+  assert.equal(f.poolReads(), 1);
+  assert.equal(f.stamp(), "stamp-2");
+  assert.deepEqual(f.main(), [["f", 3]]);
+  await settle();
+  assert.match(f.shown(), /Coverage: 4 \/ 4/);
+  f.finishPool();
+  await a;
+  await settle();
+  assert.match(f.shown(), /Coverage: 4 \/ 4/);
+  assert.equal(f.puts.length, 0);
+});
+
+test("reloading an unavailable foreign draft cannot buy CAS authority on a lossy list", async () => {
+  const f = fixture();
+  await f.load();
+  const foreign = f.foreign([...f.sourceCards(), {card_id:"u", zone:"main", quantity:1}], "persisted");
+  await settle();
+  f.abortPool();
+  await foreign;
+  f.incompletePool();
+  await assert.rejects(() => f.reload(), /without losing cards/);
+  assert.equal(f.poolReads(), 2, "reload retried the purchase pool despite the enabled toggle");
+  assert.equal(f.stamp(), "start-stamp");
+  f.edit();
+  await f.flush();
+  assert.equal(f.puts[0].expected_updated_at, "start-stamp");
+  assert.deepEqual(f.persisted(), ["c", "f", "u"]);
+  assert.doesNotMatch(f.shown(), /Coverage:/);
+});
+
+test("reloading rejects a persisted draft whose Commander differs from the original revision", async () => {
+  const f = fixture();
+  await f.load();
+  await f.foreign(f.sourceCards().map((card) => card.zone === "commander" ? {...card, card_id:"other"} : card), "foreign");
+  await assert.rejects(() => f.reload(), /without losing cards/);
+  assert.equal(f.stamp(), "start-stamp");
+  assert.deepEqual(f.main(), [["f", 1]]);
+  assert.doesNotMatch(f.shown(), /Coverage:/);
+});
+
+test("draft and revision agreement cannot overwrite the alternate branch's or a partner's Commander", async () => {
+  for (const flags of [
+    { selectedCommanderIds: ["c"], wireCommanderIds: ["alt"] },
+    { selectedCommanderIds: ["p1"], wireCommanderIds: ["p1", "p2"] },
+  ]) {
+    const f = fixture(flags);
+    await assert.rejects(() => f.load(), /without losing cards/);
+    assert.notEqual(f.stamp(), "start-stamp");
+    assert.equal(f.requested.length, 0);
+    assert.equal(f.puts.length, 0);
+    assert.deepEqual(f.persisted(), [...flags.wireCommanderIds, "f"]);
+  }
+});
+
+test("loads a different selected Commander or full partner projection without dropping Commander rows", async () => {
+  for (const ids of [["alt"], ["p1", "p2"]]) {
+    const f = fixture({ selectedCommanderIds:ids, wireCommanderIds:ids });
+    await f.load();
+    f.edit();
+    await f.flush();
+    assert.equal(f.puts[0].expected_updated_at, "start-stamp");
+    assert.deepEqual(f.persisted(), [...ids, "f"]);
+  }
+});
