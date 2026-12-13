@@ -73,7 +73,8 @@ function fixture({ missing = false, foreignCommander = false, defer = false, vir
     const api = async (path, method, data) => {
       if (path === "/api/revisions/r1") return { cards };
       if (path.includes("play-notes")) return [];
-      if (path === "/api/check") return { issues: [], shape: {} };
+      if (path === "/api/check") return { issues: [], roles: {}, shape: { lands: 0, creatures: 0,
+        types: {}, pips: {}, mana_sources: {}, curve: Object.fromEntries([...Array(8).keys()].map(i => [i, 0])) } };
       if (method === "PUT") {
         puts.push(data);
         if (rejectNextPut) {
