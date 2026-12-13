@@ -368,7 +368,10 @@ def _repo_layers(
     )
     observed = {
         str(row[0])
-        for row in db.execute("SELECT DISTINCT card_id FROM observation WHERE card_id IS NOT NULL")
+        for row in db.execute(
+            f"SELECT DISTINCT {builder.OBSERVATION_CARD} {builder.OBSERVATION_SOURCE} "
+            f"AND {builder.OBSERVATION_CARD} IS NOT NULL"
+        )
     }
     add(
         "observations",
@@ -378,18 +381,11 @@ def _repo_layers(
         layer_pool=non_cmd_size,
         rows_scope=ROWS_ALL_COMMANDERS,
     )
-    atlas = {
-        str(row[0])
-        for row in db.execute(
-            "SELECT DISTINCT f.card_id FROM card_fact f JOIN playgroup_card_atlas a "
-            "ON a.card_id = f.card_id OR (a.oracle_id != '' AND a.oracle_id = f.oracle_id)"
-        )
-    }
     add(
         "playgroup",
         "Playgroup-Atlas",
         _count(store, "SELECT COUNT(*) FROM playgroup_card_atlas"),
-        len(ids & atlas),
+        sum(card.get("playgroup") is not None for card in cards),
         layer_pool=size,
     )
 

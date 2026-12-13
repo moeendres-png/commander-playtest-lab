@@ -1859,3 +1859,248 @@ def test_draw_probabilities_opening_window_metadata_and_small_deck() -> None:
     assert isinstance(opening, dict)
     assert opening["turn"] == 0 and opening["draws"] == 7
     assert opening["window"] == "opening_hand"
+
+
+def test_usage_identity_observations_keep_source_context_and_reject_wrong_ids(
+    studio: StudioStore,
+) -> None:
+    db = studio.connection
+    db.execute(
+        "INSERT INTO commander_binding VALUES ('observation_cohort', 'cohort', 'Test Commander', 'test')"
+    )
+    source, other = [r[0] for r in db.execute("SELECT source_id FROM source LIMIT 2")]
+    forest, rat = "card:project:0002", "card:project:0007"
+    for cid, oid, n, src, snap, role in (
+        (forest, "oracle-forest", 2, source, "2026-01-01", None),
+        (forest, "oracle-forest", 2, source, "2026-01-01", None),  # exact duplicate
+        (forest, "oracle-forest", 2, other, "2026-01-01", None),
+        (forest, "oracle-forest", 2, source, "2026-01-02", None),
+        (forest, "oracle-forest", 2, source, "2026-01-01", "land"),
+        (rat, "oracle-swarm-rat", 8, source, None, None),
+        (forest, "oracle-swarm-rat", 9, source, None, None),
+        (None, "oracle-swarm-rat", 7, source, None, None),
+        (None, "oracle-forest", 0, source, None, None),
+        (None, None, 1, source, None, None),
+    ):
+        db.execute(
+            "INSERT INTO observation(card_id,oracle_id,card_name,metric,cohort,numerator,"
+            "denominator,source_id,data_class,snapshot,role) "
+            "VALUES (?,?,'Forest','inclusion_pct','cohort',?,10,?,'OBSERVED_DECK',?,?)",
+            (cid, oid, n, src, snap, role),
+        )
+    rows = builder.card_detail(studio, forest, ["Test Commander"])["observations"]
+    assert isinstance(rows, list)
+    assert sorted(row["numerator"] for row in rows) == [0, 1, 2, 2, 2, 2]
+    assert {row["source_id"] for row in rows} == {source, other}
+    assert {row["role"] for row in rows} == {None, "land"}
+    assert builder.card_detail(studio, forest, ["Other"])["observations"] == []
+    db.execute("UPDATE card SET oracle_name='Forest' WHERE card_id=?", (rat,))
+    rows = builder.card_detail(studio, forest, ["Test Commander"])["observations"]
+    assert isinstance(rows, list)
+    assert sorted(row["numerator"] for row in rows) == [0, 2, 2, 2, 2]
+
+
+def test_usage_identity_playgroup_conflicts_never_bind_by_another_key(
+    studio: StudioStore, tmp_path: Path
+) -> None:
+    from commander_lab.studio.import_all import completeness
+
+    db = studio.connection
+    forest, rat = "card:project:0002", "card:project:0007"
+    f = tmp_path / "atlas.json"
+    good = {"oracle_id": "oracle-swarm-rat", "card_name": "Swarm Rat", "live_inclusion_pct": 99}
+    f.write_text(
+        json.dumps(
+            [
+                {**good, "card_id": forest},
+                {**good, "card_id": "foreign"},
+                {"card_name": "Forest", "card_id": "foreign"},
+                {**good, "card_name": "Forest"},
+                {**good, "dataset_identifier": "oracle-forest"},
+                {**good, "oracle_id": ["oracle-swarm-rat"]},
+            ]
+        ),
+        encoding="utf-8",
+    )
+    assert importers.import_playgroup_atlas(studio, f)["records_imported"] == 0
+    f.write_text(json.dumps(good), encoding="utf-8")
+    assert importers.import_playgroup_atlas(studio, f)["records_imported"] == 1
+    db.execute("UPDATE playgroup_card_atlas SET card_id=?", (forest,))  # older bad import
+    for card in (forest, rat):
+        assert builder.card_detail(studio, card, ["Test Commander"])["playgroup"] is None
+    pool = builder.pool_cards(studio, ["Test Commander"])["cards"]
+    assert isinstance(pool, list) and all(c["playgroup"] is None for c in pool)
+    _, layers = completeness(studio, "Test Commander")
+    assert next(layer["covered"] for layer in layers if layer["key"] == "playgroup") == 0
+
+
+def test_usage_identity_playgroup_unknowns_and_source_replacement(
+    studio: StudioStore, tmp_path: Path
+) -> None:
+    db = studio.connection
+    forest, rat = "card:project:0002", "card:project:0007"
+    f = tmp_path / "atlas.json"
+    db.execute("UPDATE card SET oracle_name='Forest' WHERE card_id=?", (rat,))
+    f.write_text(json.dumps({"card_name": "Forest"}), encoding="utf-8")
+    assert importers.import_playgroup_atlas(studio, f)["records_imported"] == 0
+    db.execute("UPDATE card SET oracle_name='Swarm Rat' WHERE card_id=?", (rat,))
+    data = {"card_name": "Forest", "retrieved_at_utc": "2026-06-01T10:00:00Z"}
+    f.write_text(
+        json.dumps(
+            {
+                **data,
+                "top_commanders": [
+                    {"rank": 1, "commander_name": "Unknown"},
+                    {"rank": 2, "commander_name": "Zero", "decks_count": 0},
+                    {"rank": 3, "commander_name": "Fraction", "decks_count": 0.4},
+                    {"rank": 4, "commander_name": "Malformed", "decks_count": "inf"},
+                ],
+                "times_brought": "9e900",
+                "decks_running": "NaN",
+                "live_inclusion_pct": "Infinity",
+                "final_zones": [{"zone_name": "Unknown"}, {"zone_name": "Zero", "pct": 0}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert importers.import_playgroup_atlas(studio, f) == {
+        "records_imported": 1,
+        "top_commanders_imported": 1,
+        "final_zones_imported": 1,
+    }
+    detail = builder.card_detail(studio, forest, ["Test Commander"])["playgroup"]
+    assert isinstance(detail, dict)
+    assert [(c["rank"], c["decks_count"]) for c in detail["top_commanders"]] == [(2, 0)]
+    assert [(z["zone_name"], z["pct"]) for z in detail["final_zones"]] == [("Zero", 0.0)]
+    pool = builder.pool_cards(studio, ["Test Commander"])["cards"]
+    assert isinstance(pool, list)
+    pg = next(c["playgroup"] for c in pool if c["card_id"] == forest)
+    assert pg["source_id"] == detail["source_id"]
+    assert pg["retrieved_at_utc"] == data["retrieved_at_utc"]
+    assert pg["live_inclusion_pct"] is None
+    assert detail["times_brought"] is None and detail["decks_running"] is None
+    f.write_text(json.dumps({"card_name": "Forest", "live_inclusion_pct": 0}), encoding="utf-8")
+    importers.import_playgroup_atlas(studio, f)
+    updated = builder.card_detail(studio, forest, ["Test Commander"])["playgroup"]
+    assert isinstance(updated, dict)
+    assert updated["live_inclusion_pct"] == 0 and updated["retrieved_at_utc"] is None
+    assert updated["top_commanders"] == [] and updated["final_zones"] == []
+
+
+def test_usage_identity_unowned_catalog_key_is_not_an_opaque_project_id(
+    studio: StudioStore, tmp_path: Path
+) -> None:
+    _insert_scryfall(studio, oracle_id="new", name="New Card", colors="U", type_line="Creature")
+    f = tmp_path / "atlas.json"
+    card = {"card_name": "New Card", "oracle_id": "new", "live_inclusion_pct": 12}
+    f.write_text(json.dumps({**card, "card_id": "scryfall:other"}), encoding="utf-8")
+    assert importers.import_playgroup_atlas(studio, f)["records_imported"] == 0
+    f.write_text(json.dumps({**card, "card_id": "scryfall:new"}), encoding="utf-8")
+    assert importers.import_playgroup_atlas(studio, f)["records_imported"] == 1
+    pg = builder.card_detail(studio, "scryfall:new", [COMMANDER])["playgroup"]
+    assert isinstance(pg, dict) and pg["live_inclusion_pct"] == 12
+    assert pg["card_id"] is None  # no collection entry created
+
+
+def test_usage_identity_only_unambiguous_names_can_bind_playgroup(
+    studio: StudioStore, tmp_path: Path
+) -> None:
+    db = studio.connection
+    path = tmp_path / "atlas.json"
+    rat = {"card_name": "Swarm Rat", "oracle_id": "oracle-swarm-rat"}
+    path.write_text(json.dumps({**rat, "card_id": "scryfall:oracle-swarm-rat"}), encoding="utf-8")
+    assert importers.import_playgroup_atlas(studio, path)["records_imported"] == 1
+    db.execute("UPDATE card SET oracle_id=NULL, oracle_name='Swarm Rat' WHERE oracle_name='Forest'")
+    path.write_text(json.dumps({"card_name": "Swarm Rat"}), encoding="utf-8")
+    assert importers.import_playgroup_atlas(studio, path)["records_imported"] == 0
+    _insert_scryfall(studio, oracle_id="beta", name="Beta", colors="U", type_line="Instant")
+    path.write_text(
+        json.dumps(
+            {
+                "card_name": "Beta",
+                "oracle_id": "beta",
+                "card_id": "10000000-0000-0000-0000-000000000001",
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert importers.import_playgroup_atlas(studio, path)["records_imported"] == 0
+
+
+def test_usage_identity_observation_front_alias_crossed_and_blank_keys(studio: StudioStore) -> None:
+    db = studio.connection
+    cohort = "edhrec:source"
+    _bind_observation(studio, cohort)
+    _insert_scryfall(studio, oracle_id="beta", name="Beta", colors="U", type_line="Instant")
+    _insert_scryfall(
+        studio, oracle_id="dual", name="Beta // Other", colors="U", type_line="Instant"
+    )
+    db.execute("UPDATE scryfall_card SET front_name='Beta' WHERE oracle_id='dual'")
+    _observation(studio, "Beta", cohort, 8, 50)
+    _observation(studio, "Beta // Other", cohort, 0, 30)
+    assert builder.card_detail(studio, "scryfall:beta", [COMMANDER])["observations"] == []
+    rows = builder.card_detail(studio, "scryfall:dual", [COMMANDER])["observations"]
+    assert isinstance(rows, list) and [r["numerator"] for r in rows] == [0]
+    db.execute("UPDATE card SET oracle_id='' WHERE oracle_name='Reserved Bear'")
+    for cid, oid in (
+        ("card:project:0002", "oracle-swarm-rat"),
+        (None, ""),
+        (None, "oracle-swarm-rat"),
+    ):
+        db.execute(
+            "INSERT INTO observation(card_id, oracle_id, card_name, metric, cohort, value, "
+            "numerator, denominator, data_class, source_id) VALUES "
+            "(?, ?, 'Beta', 'inclusion_pct', ?, 50, 25, 50, 'OBSERVED_DECK', ?)",
+            (cid, oid, cohort, _source_id(studio)),
+        )
+    assert builder.card_detail(studio, "card:project:0006", [COMMANDER])["observations"] == []
+    assert "card:project:0002" not in builder.widest_edhrec_rows(db, [COMMANDER])
+    unowned = _unowned(builder.pool_cards(studio, [COMMANDER], include_unowned=True))
+    assert "Beta" not in unowned and "Beta // Other" in unowned
+    assert unowned["Beta // Other"]["edhrec"]["numerator"] == 0  # type: ignore[index]
+
+    # An explicit ID may use a different spelling, never the other card's cohort.
+    _observation(studio, "Other spelling", cohort, 0, 60)
+    db.execute("UPDATE observation SET oracle_id='beta' WHERE card_name='Other spelling'")
+    unowned = _unowned(builder.pool_cards(studio, [COMMANDER], include_unowned=True))
+    assert unowned["Beta"]["edhrec"]["denominator"] == 60  # type: ignore[index]
+    from commander_lab.studio import evidence
+
+    measured = evidence._observations(db, {"Beta": "card:project:0002"}, [COMMANDER])
+    assert "card:project:0002" not in measured
+    assert [r["numerator"] for r in measured["card:project:0007"]] == [25]
+
+
+def test_usage_identity_only_one_resolved_source_row_and_valid_atlas(
+    studio: StudioStore, tmp_path: Path
+) -> None:
+    from commander_lab.studio import answer_models, evidence
+
+    db = studio.connection
+    cohort = "edhrec:source"
+    _bind_observation(studio, cohort)
+    card = "card:project:0002"
+    ids = {"Forest": card}
+    for cid, oid, name in (
+        (None, "oracle-forest", "Other"),
+        (card, None, "Forest"),
+        (None, None, "Forest"),
+        (card, "oracle-forest", "Forest"),
+    ):
+        db.execute(
+            "INSERT INTO observation(card_id, oracle_id, card_name, metric, cohort, value, "
+            "numerator, denominator, data_class, source_id) VALUES "
+            "(?, ?, ?, 'inclusion_pct', ?, 0, 0, 50, 'OBSERVED_DECK', ?)",
+            (cid, oid, name, cohort, _source_id(studio)),
+        )
+        assert builder.widest_edhrec_rows(db, [COMMANDER])[card]["numerator"] == 0
+        assert len(evidence._observations(db, ids, [COMMANDER])[card]) == 1
+    f = tmp_path / "atlas.json"
+    f.write_text(json.dumps({"card_name": "Forest", "live_inclusion_pct": 0}), encoding="utf-8")
+    assert importers.import_playgroup_atlas(studio, f)["records_imported"] == 1
+    answer_models.PoolAnswer.model_validate(builder.pool_cards(studio, [COMMANDER]))
+    answer_models.EvidenceAnswer.model_validate(evidence.pool_evidence(studio, [COMMANDER]))
+    db.execute("UPDATE playgroup_card_atlas SET format_mode='duel'")
+    detail = evidence.card_evidence(studio, card, [COMMANDER])["card"]
+    assert isinstance(detail, dict)
+    assert detail["layers"]["observed_game"]["status"] == evidence.NOT_COLLECTED

@@ -121,3 +121,151 @@ console.log(JSON.stringify({restored, stored: JSON.parse(stored)}));
 """
     )
     assert result == {"restored": True, "stored": {"Manawert": False}}
+
+
+def test_card_modal_keeps_usage_observations_separate_in_both_languages() -> None:
+    result = _node_result(
+        r"""
+const assert = require("node:assert/strict");
+const app = require("node:fs").readFileSync("app.js", "utf8");
+const h = (tag, props, ...children) => ({
+  tag, props, children: children.flat().filter(x => x != null),
+  append(...items) {this.children.push(...items);},
+  replaceChildren(...items) {this.children = items;},
+});
+const text = el => el?.tag ? el.children.map(text).join(" ") : String(el);
+const find = (el, tag) => !el?.tag ? [] :
+  [...(el.tag === tag ? [el] : []), ...el.children.flatMap(child => find(child, tag))];
+const nop = () => null;
+const qty = () => 0, maxCopies = () => 1, visibleCohortEntries = () => [];
+const mana = nop, allocationDetail = nop, buildSimStatus = nop, unownedReasonsText = nop;
+const tierMark = nop, renderCardTrendBox = nop, buildError = String;
+const StudioKartenverstaendnis = {fill: nop, fillV4: nop};
+const card = {card_id:"C1", name:"Test", labels:[], roles:[], basic:true, owned:0, available:0, power:null};
+async function run(de) {
+  const COMMANDER = de ? "Tam, the Possibility" : "Chulane, Teller of Tales";
+  const StudioCommander = {query:"commander=" + encodeURIComponent(COMMANDER)};
+  const state = {commanderIds:[], small:30, cohort:"all"};
+  const document = {documentElement:{lang:de ? "de" : "en", dataset:{}}, addEventListener:nop};
+  const location = {pathname:"/index.html"};
+  const ui = eval(require("node:fs").readFileSync("ui.js", "utf8") + "\nStudioUI");
+  const {workspaceText:buildCopy, num:buildNum, numSig:buildNumSig} = ui;
+  const box = h("div"), modal = h("div");
+  const $ = id => id === "modal-box" ? box : modal;
+  const showStrengthBreakdown = into => into.append("Independent marker");
+  const base = {cohort:"shared", source_id:"src:abcdef0123456789", snapshot:"2026-03-01",
+    data_class:"OBSERVED_THEME", role:"draw", bracket_reported:"3", condition:"at end step"};
+  const observations = [
+    {...base, metric:"inclusion_pct", numerator:0, denominator:40, value:0},
+    {...base, metric:"synergy_pct", value:-3.2, role:"mana", condition:"cast"},
+    {...base, metric:"lift", value:1.75, source_id:"src:1234567890abcdef", snapshot:"2026-03-02"},
+    {...base, metric:"lift", value:2.5, bracket_reported:"4"},
+    {cohort:"edhrec:overall", metric:"inclusion_pct", numerator:null, denominator:30,
+      value:null, url:"https://example.invalid/never-show", data_class:"UNKNOWN"},
+    {cohort:"legacy", metric:"inclusion_pct", numerator:1, denominator:10, value:null},
+    {cohort:"bad", metric:"inclusion_pct", numerator:2, denominator:0, value:0},
+    {...base, cohort:"tiny", metric:"inclusion_pct", numerator:1, denominator:10000, value:0.01},
+    {...base, metric:"inclusion_pct", data_class:"SIMULATED_RESULT", value:9998},
+    {cohort:"other", metric:"guide_mention", value:9999},
+  ];
+  const atlas = {live_inclusion_pct:0, times_brought:20, decks_running:3, created_at:"2099-01-02",
+    attribution:"Playgroup.gg, CC BY 4.0", retrieved_at_utc:null};
+  let detail = {observations, playgroup:atlas};
+  const api = async path => {
+    assert.equal(path, "/api/cards/C1?" + StudioCommander.query + "&cohort=all");
+    return detail;
+  };
+  const open = eval(app.slice(app.indexOf("function closeModal("),
+    app.indexOf("function _strengthStatusText(")) + "\nopenCard");
+  await open(card);
+  const unknown = de ? "unbekannt" : "unknown";
+  const summary = text(box);
+  assert.match(summary, de ? /Nutzung nach Quelle/ : /Usage by source/);
+  assert.match(summary, /Independent marker/);
+  assert.match(summary, de ? /Mitgebracht 20 Decks mit Karte 3/ : /Times brought 20 Decks running this card 3/);
+  assert.doesNotMatch(summary.split("Independent marker")[1], /20 *\/ *3|Grade|Index|Wertung/);
+  assert.doesNotMatch(summary, /EDHREC pages|EDHREC-Seiten|src:|never-show|2099|9999|9998|NaN|undefined/);
+  const rows = find(box, "tr").filter(row => find(row, "td").length);
+  assert.match(text(rows.find(row => text(row).includes("tiny"))), /0[.,]01 %/);
+  const usages = rows.filter(row => /shared|edhrec:overall|legacy|bad/.test(text(row)));
+  assert.equal(usages.length, 7);
+  const values = usages.map(row => find(row, "td").map(text));
+  assert.deepEqual(values[0].slice(-2), ["0/40", de ? "0,0 %" : "0.0 %"]);
+  assert.match(text(usages[0]), /2026-03-01.*3.*draw.*at end step/);
+  assert.doesNotMatch(text(usages[0]), /1[.,]75|2[.,]50|3[.,]2|cast/);
+  assert.match(text(usages[1]), /mana.*cast.*\u22123[.,]2 %/);
+  assert.match(text(usages[2]), /2026-03-02.*1[.,]75/);
+  assert.match(text(usages[3]), /2026-03-01.*4.*2[.,]50/);
+  assert.deepEqual(values[4].slice(-2), [unknown + "/30", unknown]);
+  assert.deepEqual(values[5].slice(-2), ["1/10", unknown]);
+  assert.deepEqual(values[6].slice(-2), [unknown, unknown]);
+  assert.match(summary, de ? /Playgroup.*Abruf: unbekannt.*Aufnahme in realen Partien 0,0 %/
+                           : /Playgroup.*Retrieved: unknown.*Live inclusion 0.0 %/);
+  detail = {observations:[], playgroup:{...atlas, live_inclusion_pct:null, retrieved_at_utc:"2026-03-03"}};
+  await open(card);
+  assert.match(text(box), de ? /Abruf: 2026-03-03.*Aufnahme in realen Partien unbekannt/
+                            : /Retrieved: 2026-03-03.*Live inclusion unknown/);
+  detail = {observations:null, playgroup:{...atlas, live_inclusion_pct:0.01,
+    drawn_to_played_pct:0.01, winrate_when_cast_pct:0.01, winrate_when_cast_n:10000,
+    winrate_when_in_library_pct:0.02, winrate_when_in_library_n:10000,
+    observed_winrate_gap_pp:-0.01, ci_95_lower_pp:-0.03, ci_95_upper_pp:0.01}};
+  await open(card);
+  assert.match(text(box), de ? /Aufnahme in realen Partien 0,01 %/ : /Live inclusion 0.01 %/);
+  const atlasValues = () => {
+    const rows = new Map(find(box, "tr").map(row => find(row, "td").map(text)));
+    return [
+      buildCopy("Median cast turn", "Median der Cast-Runde"),
+      buildCopy("Drawn to played", "Gezogen bis gespielt"),
+      buildCopy("Win rate when cast", "Siegrate beim Cast"),
+      buildCopy("Win rate when in library", "Siegrate in der Bibliothek"),
+      buildCopy("Observed win rate difference", "Beobachteter Unterschied der Siegrate"),
+      buildCopy("95% confidence interval", "95-%-Konfidenzintervall"),
+    ].map(label => rows.get(label));
+  };
+  assert.deepEqual(atlasValues(), de ? [
+    unknown, "0,01 %", "0,01 % (n=10.000)", "0,02 % (n=10.000)", "\u22120,01 pp", "[\u22120,03 pp; +0,01 pp]",
+  ] : [
+    unknown, "0.01 %", "0.01 % (n=10,000)", "0.02 % (n=10,000)", "\u22120.01 pp", "[\u22120.03 pp; +0.01 pp]",
+  ]);
+  detail = {observations:null, playgroup:{...atlas, observed_winrate_gap_pp:-0,
+    ci_95_lower_pp:-0, ci_95_upper_pp:0}};
+  await open(card);
+  const zero = de ? "0,0 pp" : "0.0 pp";
+  assert.deepEqual(atlasValues().slice(-2), [zero, "[" + zero + "; " + zero + "]"]);
+  detail = {observations:null, playgroup:{...atlas, observed_winrate_gap_pp:0.01, ci_95_lower_pp:-0.03}};
+  await open(card);
+  assert.deepEqual(atlasValues().slice(-2), [de ? "+0,01 pp" : "+0.01 pp", unknown]);
+  for (const [invalid, median, gap, low, high] of [
+    [-0.01, -1, -101, 2, 1], [100.01, NaN, 101, -5, Infinity], ["0", "0", "0", null, 2],
+  ]) {
+    detail = {playgroup:{median_cast_turn:median, drawn_to_played_pct:invalid,
+      winrate_when_cast_pct:invalid, winrate_when_in_library_pct:invalid,
+      observed_winrate_gap_pp:gap, ci_95_lower_pp:low, ci_95_upper_pp:high}};
+    await open(card);
+    assert.deepEqual(atlasValues(), Array(6).fill(unknown));
+  }
+  detail = {playgroup:{median_cast_turn:0, drawn_to_played_pct:100, winrate_when_cast_pct:0,
+    winrate_when_cast_n:1, winrate_when_in_library_pct:100, winrate_when_in_library_n:1,
+    observed_winrate_gap_pp:-100, ci_95_lower_pp:-100, ci_95_upper_pp:100}};
+  await open(card);
+  assert.deepEqual(atlasValues(), de ? [
+    "T0,0", "100,0 %", "0,0 % (n=1)", "100,0 % (n=1)", "\u2212100,0 pp", "[\u2212100,0 pp; +100,0 pp]",
+  ] : [
+    "T0.0", "100.0 %", "0.0 % (n=1)", "100.0 % (n=1)", "\u2212100.0 pp", "[\u2212100.0 pp; +100.0 pp]",
+  ]);
+  detail = {playgroup:{winrate_when_cast_pct:10, winrate_when_cast_n:-1,
+    winrate_when_in_library_pct:0, winrate_when_in_library_n:2.5}};
+  await open(card);
+  assert.deepEqual(atlasValues().slice(2, 4), [unknown, unknown]);
+  detail = {playgroup:{winrate_when_cast_pct:0, winrate_when_cast_n:0}};
+  await open(card);
+  assert.equal(atlasValues()[2], unknown + " (n=0)");
+  detail = {observations:[]};
+  await open(card);
+  assert.doesNotMatch(text(box), /shared|Playgroup|0\/40|EDHREC/);
+  assert.match(text(box), de ? /unbekannt, nicht 0/ : /unknown, not zero/);
+}
+(async () => {await run(false); await run(true); console.log(JSON.stringify({locales:2}));})();
+"""
+    )
+    assert result == {"locales": 2}
