@@ -18,10 +18,10 @@ from statistics import median
 from typing import Literal, TypedDict
 
 if __package__:
-    from .rating_v2_verify import _object
+    from .rating_verification_common import _object
     from .rating_v4_final_eval import icc_2_1
 else:
-    from rating_v2_verify import _object
+    from rating_verification_common import _object
     from rating_v4_final_eval import icc_2_1
 
 _FAMILIES = ("A", "B", "C")
