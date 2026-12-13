@@ -1869,7 +1869,10 @@ function renderCheck(body) {
   }
   body.append(h("p", { class: "note" }, buildCopy("This check uses stored card data: 100 cards, commander, color identity, singleton rule, legality, ownership, and available copies. Only the rules engine’s check is authoritative for play.", "Diese Prüfung liest gespeicherte Kartendaten: 100 Karten, Commander, Farbidentität, Einzelkarten-Regel, Legalität, Besitz und freie Kopien. Verbindlich für das Spiel ist erst die Prüfung durch die Regel-Engine.")));
   renderEngineCheck(body);
-  const currentCards = [...state.commanderIds.map((id) => state.byId.get(id)), ...deckCards()].filter(Boolean);
+  // deckCards() intentionally omits unresolved IDs for card displays,
+  // but readiness must account for every distinct ID in the draft.
+  const currentCards = [...new Set([...state.commanderIds, ...state.list.keys()])].map((id) =>
+    state.byId.get(id) || { name: buildCopy("Unresolved card", "Nicht zugeordnete Karte") });
   // Unknown/missing status is not simulator-ready: only an explicit OK
   // counts, unknown is never silently ready (and never zero).
   const notReady = currentCards.filter((card) => card.sim_status !== "OK");
@@ -4001,24 +4004,36 @@ async function loadCardTrend() {
   })();
   return state.cardTrendReq;
 }
+function poolReadiness(info, extra, includeUnowned) {
+  function valid(row) {
+    return row?.available === true && Number.isSafeInteger(row.total) && row.total >= 0
+      && Number.isSafeInteger(row.ready) && row.ready >= 0 && row.ready <= row.total;
+  }
+  // An empty collection proves nothing. An optional, readable empty
+  // extension adds no cards, but a requested extension may not be omitted.
+  if (!valid(info) || info.total === 0) return "unknown";
+  if ((extra != null || includeUnowned) && !valid(extra)) return "unknown";
+  return info.ready === info.total && (!extra || extra.ready === extra.total) ? "ready" : "partial";
+}
 function renderSimReadiness() {
-  const info = state.simReadiness, box = $("f-sim"), text = $("f-sim-text");
-  if (!info || !box) return;
-  if (!info.available) {
-    box.disabled = true; box.checked = false;
-    text.textContent = buildCopy("Simulation-ready (unavailable)", "Simulator-bereit (nicht verfügbar)");
-    $("f-sim-label").title = buildCopy("The simulator’s card data (xmage_card_facts.json, pilot_card_knowledge.json) cannot be read here, so readiness is unknown.", "Die Kartendaten des Simulators (xmage_card_facts.json, pilot_card_knowledge.json) sind hier nicht lesbar, deshalb gibt es keine Bereitschaft.");
+  const info = state.simReadiness, extra = state.simReadinessUnowned;
+  const box = $("f-sim"), text = $("f-sim-text"), label = $("f-sim-label");
+  if (!box || !text || !label) return;
+  const verdict = poolReadiness(info, extra, state.includeUnowned);
+  box.disabled = verdict === "unknown";
+  if (box.disabled) {
+    box.checked = false;
+    text.textContent = buildCopy("Simulation-ready (unknown)", "Simulator-bereit (unbekannt)");
+    label.title = buildCopy("Pool data is missing, empty or incomplete: simulation readiness is unknown.", "Pool-Daten fehlen, sind leer oder unvollständig: Simulator-Bereitschaft unbekannt.");
     return;
   }
   // Collection and Zukauf cards are counted separately (never one mixed figure, #1648).
-  const extra = state.simReadinessUnowned;
   text.textContent = extra
     ? `${buildCopy("Simulation-ready (collection ", "Simulator-bereit (Sammlung ")}${StudioUI.num(info.ready, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(info.total, 0)}${buildCopy(" · outside collection ", " · außerhalb ")}${StudioUI.num(extra.ready, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(extra.total, 0)})`
     : `${buildCopy("Simulation-ready (", "Simulator-bereit (")}${StudioUI.num(info.ready, 0)}${buildCopy(" of ", " von ")}${StudioUI.num(info.total, 0)})`;
-  const missing = info.total - info.ready + (extra ? extra.total - extra.ready : 0);
-  $("f-sim-label").title = !missing
+  label.title = verdict === "ready"
     ? buildCopy("All cards in the pool are simulation-ready. This filter changes nothing.", "Alle Karten des Pools sind für den Simulator bereit: der Filter ändert nichts.")
-    : `${StudioUI.num(missing, 0)}${buildCopy(" cards do not have complete simulator card data (status from deck_readiness).", " Karten haben keine vollständigen Simulator-Kartendaten (Status laut deck_readiness).")}`;
+    : buildCopy("Some cards do not have complete simulator card data (status from deck_readiness).", "Einige Karten haben keine vollständigen Simulator-Kartendaten (Status laut deck_readiness).");
 }
 function formatUnownedSelection(sel) {
   if (!sel || typeof sel !== "object") return "";
@@ -4069,14 +4084,6 @@ function renderUnownedSelection() {
   info.hidden = !text;
 }
 // Every card of the pool, collection and Zukauf cards, is ready for the simulator.
-function simAllReady() {
-  const info = state.simReadiness, extra = state.simReadinessUnowned;
-  // An empty or unreadable pool proves nothing: readiness needs a
-  // positive denominator and readable data on both sides.
-  return Boolean(info && info.available && info.total > 0 && info.ready === info.total
-    && (!extra || (extra.available && extra.ready === extra.total)));
-}
-
 // ---------- pool loading (with the chosen universe profile) ----------
 function renderUniverseInfo() {
   const box = $("universe-info");
@@ -5124,8 +5131,9 @@ function setupControls() {
     state.view = "table"; drawViews(); renderPool();
   } }), " " + label)));
   $("f-sim").addEventListener("change", () => {
-    const info = state.simReadiness;
-    if ($("f-sim").checked && simAllReady()) toast(`${buildCopy("All ", "Alle ")}${StudioUI.num(info.total + (state.simReadinessUnowned ? state.simReadinessUnowned.total : 0), 0)}${buildCopy(" pool cards are simulation-ready. This filter changes nothing.", " Karten des Pools sind für den Simulator bereit: der Filter ändert nichts.")}`);
+    if ($("f-sim").checked && poolReadiness(state.simReadiness, state.simReadinessUnowned, state.includeUnowned) === "ready") {
+      toast($("f-sim-label").title);
+    }
   });
   $("play-state").addEventListener("click", () => {
     if (state.dirty || !state.baseRevision) { toast(buildCopy("The draft is not yet a saved revision. Choose “Save revision” first. Games always use the saved revision.", "Der Entwurf ist noch nicht als Stand gespeichert. Speichere ihn zuerst mit „Als Stand speichern“; gespielt wird immer der gespeicherte Stand.")); return; }
