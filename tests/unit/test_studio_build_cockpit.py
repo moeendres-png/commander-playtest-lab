@@ -54,6 +54,17 @@ def test_build_css_is_strictly_scoped_to_build_studio() -> None:
             assert sel.startswith("body.build-studio"), f"unscoped selector in build.css: {sel}"
 
 
+def test_short_desktop_keeps_metadata_and_moves_badges_off_fallback_mana() -> None:
+    css = (STATIC / "build.css").read_text(encoding="utf-8")
+    # Explicit #pool-body beats later workbench padding; do not move or crop real art.
+    assert "body.build-studio #pool-body .tile .fallback {" in css
+    assert "padding-top: calc(var(--sp-6) + var(--sp-1))" in css
+    compact = css.split("@media (min-width: 1050px) and (max-height: 900px) {", 1)[1]
+    assert ".wb-mode-build #deck-hud .hud-banner" in compact
+    assert ".wb-mode-build #deck-body > .commander img" in compact
+    assert "display: none" not in compact and "visibility: hidden" not in compact
+
+
 def test_deckhud_summarize_curve_pips_and_lands() -> None:
     script = """
 const H = require('./deckhud.js');
