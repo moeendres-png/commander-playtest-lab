@@ -402,9 +402,8 @@ function linkedFinder(localStorage, purchase={}) {
     holdNextBudget() {
       let resolveResponse;
       waitingBudget = new Promise(resolve => {resolveResponse=resolve;});
-      return () => resolveResponse({oracle_id:card.oracle_id, alternative:{
-        kind:"owned", oracle_id:id(2), name:"Stale peer", in_draft:false,
-      }});
+      return (alternative = {kind:"owned", oracle_id:id(2), name:"Stale peer", in_draft:false}) =>
+        resolveResponse({oracle_id:card.oracle_id, alternative});
     },
     refuseNextDiscovery() {
     let rejectResponse;
@@ -799,6 +798,41 @@ test("server-denied purchase scope exposes no budget action or price, even if a 
   const drawer = t.drawer();
   assert.equal(t.button(drawer, "Check same-job alternative"), undefined);
   assert.doesNotMatch(t.tray().textContent,/Cardmarket EUR Trend/);
+  assert.deepEqual(t.calls, ["GET /api/tam/shortlist"]);
+});
+
+test("a lower separate estimate is not called cheaper than the displayed Cardmarket trend", async () => {
+  const t = linkedFinder();
+  t.pin(1);
+  await t.open();
+  const resolve = t.holdNextBudget();
+  const pending = t.button(t.drawer(), "Check same-job alternative").click();
+  resolve({kind:"cheaper", oracle_id:id(2), name:"Peer", source:"scryfall_finder_estimate",
+    currency:"EUR", finish:"nonfoil", as_of:"2026-12-09", eur_cents:400, reference_eur_cents:425});
+  await pending;
+  const text = t.drawer().textContent;
+  assert.match(text, /Cardmarket EUR Trend · 3\.45 EUR · As of 2026-12-10/);
+  assert.match(text, /Scryfall estimates · Nonfoil · As of 2026-12-09 · Selected card: 4\.25 EUR · Peer: 4\.00 EUR/);
+  assert.doesNotMatch(text, /Lower-price alternative|cheaper than|savings/i);
+  assert.deepEqual(t.calls, ["GET /api/tam/shortlist", "GET /api/tam/shortlist"]);
+});
+
+test("an owned trend is optional collection information, not a budget recommendation", async () => {
+  const t = linkedFinder(undefined, {purchase_eligible:false, budget_available:false,
+    collection_guide:{collection_basis:"exact",source:"cardmarket_guide",currency:"EUR",eur_cents:345,
+      as_of:"2026-12-10",basis:"trend",finish:"nonfoil",
+      printing:{product_id:71,scryfall_id:id(1),set_code:"tst",collector_number:"1"}}});
+  t.pin(1);
+  await t.open();
+  const summary = t.drawer().lastElementChild.children.find(el => el.tag === "details")?.firstChild;
+  assert.equal(summary?.tag, "summary");
+  assert.equal(summary.parentElement.tag, "details");
+  assert.notEqual(summary.parentElement.open, true);
+  assert.match(summary.textContent, /Already owned/);
+  assert.doesNotMatch(summary.textContent, /EUR/);
+  assert.match(summary.parentElement.textContent, /Owned printing/);
+  assert.equal(t.button(t.drawer(), "Check same-job alternative"), undefined);
+  assert.doesNotMatch(t.tray().textContent, /Owned printing/, "no transfer onto a not-owned pin");
   assert.deepEqual(t.calls, ["GET /api/tam/shortlist"]);
 });
 

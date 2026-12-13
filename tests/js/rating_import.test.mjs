@@ -234,3 +234,54 @@ test("mount: stale async rejection and stale async success do not replace newer 
   await flush();
   assert.equal(store.active().manifest.dataset_id, "synthetic-fourth");
 });
+
+test("snapshot identity and digests require strings", () => {
+  const store = R.createStore();
+  const valid = snapshot([row(1)]);
+  const active = store.importSnapshot(valid.manifestText, valid.payload, valid.digest);
+  const manifest = JSON.parse(valid.manifestText);
+  for (const key of ["commander_oracle_id", "guide_digest", "formula_digest",
+    "oracle_digest", "scope_hash", "payload_sha256"]) {
+    assert.throws(() => R.parseManifest(JSON.stringify({...manifest, [key]: [manifest[key]]})),
+      /INVALID_RATING_MANIFEST/);
+  }
+  for (const fields of [{oracle_id: [id(1)]}, {oracle_fact_digest: [sha("fact1")]}]) {
+    const bad = snapshot([row(1, fields)], {dataset_id: "bad"});
+    assert.throws(() => store.importSnapshot(bad.manifestText, bad.payload, bad.digest),
+      /INVALID_RATING_ROW/);
+    assert.equal(store.active(), active);
+  }
+});
+
+for (const action of ["clear", "select"]) {
+  test("a pending file read cannot undo " + action, async () => {
+    const {els, store, draw} = mountHarness();
+    for (const n of [1, 2]) {
+      const fixture = snapshot([row(n)], {dataset_id: "dataset-" + n});
+      store.importSnapshot(fixture.manifestText, fixture.payload, fixture.digest);
+    }
+    draw();
+    const [mf, pf] = els.filter(e => e.attrs.type === "file");
+    const fresh = snapshot([row(3)], {dataset_id: "late"});
+    let resolve;
+    mf.files = [{size: fresh.manifestText.length, text: () => new Promise(done => { resolve = done; })}];
+    pf.files = [{size: fresh.payload.length, arrayBuffer: async () => new TextEncoder().encode(fresh.payload).buffer}];
+    mf.value = "manifest.json"; pf.value = "data.jsonl";
+    const pending = mf.onchange();
+    if (action === "clear") {
+      els.find(e => e.kids[0] === "Clear imported snapshots").onclick();
+    } else {
+      const select = els.find(e => e.attrs["aria-label"] === "Imported dataset");
+      select.value = "dataset-1";
+      select.onchange();
+    }
+    resolve(fresh.manifestText);
+    await pending;
+    assert.equal(store.datasets().length, action === "clear" ? 0 : 2);
+    assert.equal(store.active()?.manifest.dataset_id, action === "clear" ? undefined : "dataset-1");
+    if (action === "clear") {
+      assert.equal(mf.value, "");
+      assert.equal(pf.value, "");
+    }
+  });
+}

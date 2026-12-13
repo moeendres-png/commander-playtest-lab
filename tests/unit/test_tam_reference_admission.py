@@ -1,4 +1,4 @@
-"""Synthetic source and real in-memory Studio schema; no private catalog or network."""
+"""Synthetic and reviewed public captures with in-memory Studio schema; no private catalog or network."""
 
 from __future__ import annotations
 
@@ -497,3 +497,23 @@ def test_only_deck_eligible_meld_and_transform_cards_are_admitted(
         receipt = _submit(store, capture, pins=pins)
         assert any(slot.oracle_id == oracle_id for slot in receipt.slots)
     assert store.connection.total_changes == changes
+
+
+def test_published_capture_reaches_the_catalog_gate_but_edits_are_denied(
+    candidate: tuple[StudioStore, dict[str, Any]],
+) -> None:
+    from pathlib import Path
+
+    from commander_lab.studio import tam_reference_admission as admission
+
+    store, _ = candidate
+    capture = (
+        Path(__file__).resolve().parents[2]
+        / "data/research/tam_evidence_20261211/tam_other_sources.json"
+    ).read_bytes()
+    before = store.connection.total_changes
+    with pytest.raises(ReferenceRefused, match=r"^catalog_snapshot_incomplete$"):
+        admission._admit_release(store.connection, capture)
+    with pytest.raises(ReferenceRefused, match=r"^capture_hash_mismatch$"):
+        admission._admit_release(store.connection, capture + b" ")
+    assert store.connection.total_changes == before
