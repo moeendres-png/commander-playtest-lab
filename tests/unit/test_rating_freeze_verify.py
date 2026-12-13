@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from scripts.analysis.rating_freeze_verify import verify_freeze
-from scripts.analysis.rating_v2_verify import VerificationError
+from scripts.analysis.rating_verification_common import VerificationError
 
 ROLES = (
     "contract",

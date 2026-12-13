@@ -18,11 +18,11 @@ from statistics import median
 from typing import Literal, TypedDict
 
 if __package__:
-    from .rating_verification_common import _object
     from .rating_v4_final_eval import icc_2_1
+    from .rating_verification_common import _object
 else:
-    from rating_verification_common import _object
     from rating_v4_final_eval import icc_2_1
+    from rating_verification_common import _object
 
 _FAMILIES = ("A", "B", "C")
 _PANEL_SIZE = 48
