@@ -17,9 +17,10 @@ function setup(answer, api = async () => answer) {
   const contents = node => !node?.tag ? String(node)
     : (node.textContent ?? node.children.map(contents).join(" "));
   let scope = {deck_id: "tam", branch: "main", revision_id: "R", draft_stamp: "", epoch: 0};
-  const ui = source.mount({h, copy: en => en, scope: () => scope, live: () => true,
+  let reads = 0;
+  const ui = source.mount({h, copy: en => en, scope: () => { reads++; return scope; }, live: () => true,
     api});
-  return {ui, body: () => contents(ui.tray), set: v => { scope = v; }};
+  return {ui, body: () => contents(ui.tray), set: v => { scope = v; }, scopeReads: () => reads};
 }
 
 const row = (id, positive, assessed, total, cards = []) => ({
@@ -82,4 +83,43 @@ test("only expansion reads protection and a delayed response cannot refill a clo
   await new Promise(setImmediate);
   assert.match(body(), /Current list/);
   assert.doesNotMatch(body(), /no noncommander cards/);
+});
+
+test("dispatch takes one scope snapshot and revalidates it on return", async () => {
+  const requests = [];
+  const {ui, body, set, scopeReads} = setup(null, async url => {
+    requests.push({url, reads: scopeReads()});
+    return {status: "empty_draft"};
+  });
+  ui.tray.open = true;
+  const before = scopeReads();
+  ui.tray.ontoggle();
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].reads - before, 1);
+  assert.match(requests[0].url, /branch=main/);
+  assert.doesNotMatch(requests[0].url, /epoch=/);
+  // Change only the local epoch before the response, without calling recheck().
+  set({deck_id: "tam", branch: "main", revision_id: "R", draft_stamp: "", epoch: 1});
+  await new Promise(setImmediate);
+  assert.doesNotMatch(body(), /no noncommander cards|unknown for the current variant/);
+});
+
+test("a delayed rejection cannot refill a newer scope", async () => {
+  const pending = [];
+  const {ui, body, set} = setup(null,
+    url => new Promise((resolve, reject) => pending.push({url, resolve, reject})));
+  ui.tray.open = true; ui.tray.ontoggle();
+  assert.equal(pending.length, 1);
+  set({deck_id: "tam", branch: "other", revision_id: "R", draft_stamp: "", epoch: 1});
+  ui.recheck();
+  ui.tray.open = true; ui.tray.ontoggle();
+  assert.equal(pending.length, 2);
+  assert.match(pending[1].url, /branch=other/);
+  pending[0].reject(new Error("stale failure"));
+  await new Promise(setImmediate);
+  assert.match(body(), /Loading documented protection/);
+  assert.doesNotMatch(body(), /unknown for the current variant/);
+  pending[1].resolve({status: "empty_draft"});
+  await new Promise(setImmediate);
+  assert.match(body(), /no noncommander cards/);
 });
