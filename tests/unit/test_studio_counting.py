@@ -474,13 +474,14 @@ def test_pages_distinguish_unknown_decks_and_other_commander_reasons() -> None:
     tier_js = (STATIC / "tierliste.js").read_text(encoding="utf-8")
     app_js = (STATIC / "app.js").read_text(encoding="utf-8")
 
-    box_start = tier_js.index("function strengthBox(card)")
-    box_end = tier_js.index("function groupLabel(group)", box_start)
-    strength_box = tier_js[box_start:box_end]
-    assert "NOT_RANKED_OTHER_COMMANDER" in strength_box
-    assert "Rank other commander cards in the pool" in strength_box
-    assert "NO_POSITIVE_WEIGHT" in strength_box
-    assert "NO_SOURCE_FOR_COMMANDER" in strength_box
+    box_start = tier_js.index("function usageBox(card)")
+    box_end = tier_js.index("async function alternativesBox(card)", box_start)
+    usage_box = tier_js[box_start:box_end]
+    # Counted n/N or honestly unknown; no tier/rank reason or setting is shown.
+    assert "usageCounts(item)" in usage_box
+    assert "Counted usage unknown" in usage_box
+    for token in ("NOT_RANKED_OTHER_COMMANDER", "Rank other commander", "NO_POSITIVE_WEIGHT"):
+        assert token not in usage_box, token
 
     cell_start = tier_js.index("function corpusCell(card)")
     cell_end = tier_js.index("function edhrecCell(card)", cell_start)
