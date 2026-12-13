@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -563,7 +564,17 @@ def test_tierliste_and_builder_ui_contracts_for_issue_1307() -> None:
     # app.js sends optimistic concurrency check and surfaces 409 conflict without inline styles
     assert "check_conflict: true" in app_js
     assert "error.status === 409" in app_js
-    assert "if (state.changeSeq === seq) state.needsDraftPut = false;" in app_js
+    sync_draft = app_js.split("async function syncDraftNow(", 1)[1].split(
+        "async function adoptForeignDraft(", 1
+    )[0]
+    successful_put = sync_draft.split("if (putRes) {", 1)[1].split(
+        "state.draftConflict = false;", 1
+    )[0]
+    assert sync_draft.count("state.needsDraftPut = false;") == 1
+    assert re.search(
+        r"if\s*\(state\.changeSeq\s*===\s*seq\)\s*\{?\s*state\.needsDraftPut\s*=\s*false;",
+        successful_put,
+    )
     assert "Load latest revision" in app_js
     assert "draftConflict" in app_js
     assert "style=" not in app_js and "style=" not in tier_js

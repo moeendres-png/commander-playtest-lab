@@ -61,7 +61,7 @@ function fixture({ missing = false, foreignCommander = false, defer = false, vir
     let serverStamp = "start-stamp";
     let resolvePool = null, rejectPool = null, deferRead = false, finishRead = null;
     const requested = [], waiting = [], puts = [];
-    let poolReads = 0, returnIncompletePool = false;
+    let poolReads = 0, returnIncompletePool = false, deferPut = false, finishPut = null;
     const loadPool = async () => {
       poolReads += 1;
       if (returnIncompletePool || !persistedCards.some((card) => card.card_id === "u")) return;
@@ -77,6 +77,10 @@ function fixture({ missing = false, foreignCommander = false, defer = false, vir
       if (method === "PUT") {
         puts.push(data);
         if (data.expected_updated_at !== serverStamp) throw Object.assign(new Error("conflict"), { status: 409 });
+        if (deferPut) {
+          deferPut = false;
+          await new Promise((resolve) => { finishPut = resolve; });
+        }
         persistedCards = data.cards;
         serverStamp = "new-stamp";
         return { updated_at: serverStamp };
@@ -144,10 +148,13 @@ function fixture({ missing = false, foreignCommander = false, defer = false, vir
         cards.push({ card_id: "second", zone: "commander", quantity: 1 });
       },
       sourceCards: () => [...cards],
-      edit() {
+      holdNextPut() { deferPut = true; },
+      finishPut: () => finishPut(),
+      pending: () => state.needsDraftPut,
+      edit(quantity = 2) {
         state.changeSeq += 1;
         state.needsDraftPut = true;
-        state.list.set("f", 2);
+        state.list.set("f", quantity);
         renderDeck();
       },
       flush: () => syncDraftNow(),
@@ -416,4 +423,26 @@ test("loads a different selected Commander or full partner projection without dr
     assert.equal(f.puts[0].expected_updated_at, "start-stamp");
     assert.deepEqual(f.persisted(), [...ids, "f"]);
   }
+});
+
+test("an edit made during a successful draft PUT stays pending until saved separately", async () => {
+  const f = fixture();
+  await f.load();
+  f.edit(2);
+  f.holdNextPut();
+  const first = f.flush();
+  await settle();
+  assert.equal(f.puts.length, 1);
+  f.edit(3);
+  f.finishPut();
+  await first;
+  assert.equal(f.pending(), true);
+  assert.deepEqual(f.main(), [["f", 3]]);
+  assert.equal(f.puts[0].cards.find((card) => card.card_id === "f").quantity, 2);
+
+  await f.flush();
+  assert.equal(f.pending(), false);
+  assert.equal(f.puts.length, 2);
+  assert.equal(f.puts[1].expected_updated_at, "new-stamp");
+  assert.equal(f.puts[1].cards.find((card) => card.card_id === "f").quantity, 3);
 });
