@@ -1968,8 +1968,16 @@ console.log(JSON.stringify({
     )  # useCards says what it left out (#1648)
     app_js = (STATIC / "app.js").read_text(encoding="utf-8")
     assert "async function ensureUnownedLoadedFor(" in app_js
-    # loadBranchNow loads the cards of the draft or the saved state in one call (#1727)
-    assert app_js.count("await ensureUnownedLoadedFor(") >= 3
+    # Branch/history loads await their own hydration; concurrent foreign reads await
+    # either an in-flight pool request or a new one before accepting a persisted stamp.
+    assert app_js.count("await ensureUnownedLoadedFor(") >= 2
+    adopt = app_js[
+        app_js.index("async function adoptForeignDraft(") : app_js.index(
+            'document.addEventListener("visibilitychange"'
+        )
+    ]
+    assert "applying.hydration : ensureUnownedLoadedFor(cards)" in adopt
+    assert adopt.index("await hydration;") < adopt.rindex("state.draftUpdatedAt = updatedAt")
     load = app_js[
         app_js.index("async function loadBranchNow(") : app_js.index("// The saved state of")
     ]
@@ -3098,12 +3106,14 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   sameMode = false;
   // loadBranch: a draft on another saved state keeps its base (sent as expected_parent later)
   resetAll(); set({ branch: "main", decks: [{ deck_id: "d", branches: [{ branch: "main", revision_id: "deck@v" }] }] });
-  draftOf.main = { cards: [], base_revision_id: "deck@b", updated_at: "t" };
+  const projectedCommander = [{ card_id: "cmd1", zone: "commander", quantity: 1 }];
+  revCards["deck@v"] = projectedCommander;
+  draftOf.main = { cards: projectedCommander, base_revision_id: "deck@b", updated_at: "t" };
   await realLoadBranch();
   out.load = [state.baseStale, state.baseRevision];
   await commitRevision("main", "");
   out.afterLoad = [posts.length, state.baseStale];
-  draftOf.main = { cards: [], base_revision_id: "deck@v", updated_at: "t" };
+  draftOf.main = { cards: projectedCommander, base_revision_id: "deck@v", updated_at: "t" };
   await realLoadBranch();
   out.loadOk = [state.baseStale, state.baseRevision];
   // after an adoption: decks are read while the dialog is open; a failure keeps it open
