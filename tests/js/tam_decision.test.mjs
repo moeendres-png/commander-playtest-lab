@@ -58,6 +58,54 @@ function manaTable(visible) {
   return {...t, control, change, confirmation, confirm, addScenario: add, remove, pending};
 }
 
+test("a walker being cast cannot supply its own mana or the simultaneous activation", () => {
+  const t = manaTable();
+  t.add(fixture(1, {type_line:"Legendary Planeswalker — A", mana_cost:"{G}",
+    decision:{mana_modes:[{kind:"free", colors:["G"], amount:1}]}}));
+  t.addScenario(0);
+  t.change("Goal", "cast_walker");
+  t.change("Tam", "on_board");
+  t.change("Planeswalker", id(1)); t.confirm();
+  assert.match(t.body(), /Not payable under/);
+  assert.equal(t.control("Card 1 tapped / unable"), undefined);
+  for (const land of ["Plains", "Island", "Swamp", "Mountain", "Forest"])
+    t.change("Assumed " + land, "1");
+  t.change("Goal", "walker_and_activation"); t.confirm();
+  assert.match(t.body(), /Not payable under/);
+  t.change("Assumed Forest", "2"); t.confirm();
+  assert.match(t.body(), /Payable under/);
+  assert.doesNotMatch(t.body(), /Card 1 G →/);
+  t.change("Goal", "activation"); t.change("Assumed Forest", "0"); t.confirm();
+  assert.match(t.body(), /Card 1 G →/);
+  t.change("Tam", "command_zone"); t.change("Goal", "cast_tam"); t.confirm();
+  assert.match(t.body(), /Card 1 G →/);
+});
+
+test("exclude only the cast target, not a second unknown source; never inherit a target tap", () => {
+  const t = manaTable();
+  for (const n of [1, 2]) {
+    t.add(fixture(n, {type_line:"Legendary Planeswalker — A", mana_cost:"{2}{R}{R}"}));
+    t.addScenario(n - 1);
+  }
+  t.change("Goal", "cast_walker"); t.change("Tam", "on_board");
+  t.change("Planeswalker", id(1)); t.confirm();
+  assert.match(t.body(), /Unknown – missing state or mana modes/);
+  const old = t.control("Card 2 tapped / unable");
+  old.onchange({target:{checked:true}}); t.confirm();
+  assert.match(t.body(), /Not payable under/);
+  const stale = t.confirmation();
+  t.change("Planeswalker", id(2)); t.pending();
+  assert.equal(t.control("Card 2 tapped / unable"), undefined);
+  t.change("Planeswalker", id(1)); t.pending();
+  old.onchange({target:{checked:true}}); stale.onchange({target:{checked:true}});
+  t.pending(); assert.ok(!t.control("Card 2 tapped / unable").checked);
+  t.confirm(); assert.match(t.body(), /Unknown – missing state or mana modes/);
+  t.remove(2); t.confirm(); assert.match(t.body(), /Not payable under/);
+  t.change("Assumed Mountain", "3"); t.confirm(); assert.match(t.body(), /Payable under/);
+  t.set({...variant, revision_id:"R2"}); t.ui.recheck(); t.pending();
+  assert.doesNotMatch(t.body(), /Remove from scenario:/);
+});
+
 test("removing the selected walker never transfers its payment to another walker", () => {
   const t = manaTable();
   t.add(fixture(1, {type_line:"Legendary Planeswalker — A", mana_cost:"{G}"}));
