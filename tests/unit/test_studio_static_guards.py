@@ -2706,9 +2706,12 @@ const api = async (path, method, body) => {
     if (onAfterPrecheck) { const hook = onAfterPrecheck; onAfterPrecheck = null; hook(); }
     return answer;
   }
-  if (path.startsWith("/api/revisions/")) { const rid = decodeURIComponent(path.split("/").pop()); if (revHold[rid]) await revHold[rid]; if (revFail === rid) throw httpError(503, "Speicher belegt, bitte erneut versuchen."); if (getHold) await getHold; return { cards: revCards[decodeURIComponent(path.split("/").pop())] || [], issues: [], shape: null }; }
+  if (path.startsWith("/api/revisions/")) { const rid = decodeURIComponent(path.split("/").pop()); if (revHold[rid]) await revHold[rid]; if (revFail === rid) throw httpError(503, "Speicher belegt, bitte erneut versuchen."); if (getHold) await getHold; return { revision_id: rid, cards: revCards[rid] || [], issues: [], shape: null }; }
   const m = path.match(/branches\/([^/]+)\/draft(?:\?expected_updated_at=([^&]+))?$/);
-  if (path === "/api/check") return { issues: [], shape: null, roles: {}, combos: null };
+  if (path === "/api/check") {
+    if (checkFail) throw httpError(checkFail, "check unavailable");
+    return { issues: [], shape: null, roles: {}, combos: null };
+  }
   if (m && method === "PUT") { if (putFail === 503) throw httpError(503, "Speicher belegt, bitte erneut versuchen."); if (putFail) throw httpError(409, "Entwurf in anderem Tab geändert"); draftPuts.push([decodeURIComponent(m[1]), body.base_revision_id]); return { saved: true, updated_at: body.expected_updated_at === "t2" ? "t3" : "t2" }; }
   if (m && method === "DELETE") { deletes.push(decodeURIComponent(m[1])); deleteExpected.push(m[2] ? decodeURIComponent(m[2]) : null); order.push("delete"); deleteDecks.push(decodeURIComponent(path.split("/")[3])); if (deleteConflict) throw httpError(409, "Der Entwurf wurde in einem anderen Tab geändert und wird nicht verworfen."); if (deleteFails) throw httpError(500, "Platte voll"); await new Promise((r) => setTimeout(r, 5)); return {}; }
   if (m) { draftReadDecks.push(decodeURIComponent(path.split("/")[3])); return { draft: draftOf[decodeURIComponent(m[1])] || null }; }
@@ -2723,12 +2726,13 @@ const api = async (path, method, body) => {
     if (!("expected_parent" in body)) { server[body.branch] = "deck@unchecked"; return { revision_id: "deck@unchecked", expected_parent_missing: true }; }
     if (body.expected_parent === null && head !== null) throw httpError(409, "Variante wurde inzwischen angelegt");
     if (body.expected_parent !== head) throw httpError(409, "Zweig hat sich geändert; Entwurf ist veraltet");
-    const id = sameMode ? head : `deck@${body.branch}-${posts.length}`;
-    server[body.branch] = id; return { revision_id: id };
+    if (badReceipt !== undefined) return badReceipt;
+    const id = sameMode ? head : `d@${String(posts.length).padStart(16, "0")}`;
+    server[body.branch] = id; revCards[id] = body.cards; return { revision_id: id, draft_status: "none" };
   }
   throw httpError(404, "unknown");
 };
-let sameMode = false;
+let sameMode = false, badReceipt = undefined, checkFail = false;
 let getHold = null; let loadBranchImpl = null; let loadFailedForTest = false; let revFail = null; let revHold = {};
 const elementsSaveState = () => {};
 let entriesImpl = null;
@@ -3284,6 +3288,39 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
   await onBranchSelect();
   const unsent503Msg = failed.slice(-1)[0];
   putFail = false; loadBranchImpl = null; syncDraftImpl = null;
+  out.invalidReceipts = [];
+  for (const receipt of [{}, null, {revision_id:"", draft_status:"none"},
+    {revision_id:"  ", draft_status:"none"}, {revision_id:"other@0000000000000001",draft_status:"none"},
+    {revision_id:"d@bad",draft_status:"none"}, {revision_id:"d@0000000000000001"},
+    {revision_id:"d@0000000000000001",draft_status:"unknown"},
+    {revision_id:"d@0000000000000001",draft_status:"preserved"},
+    {revision_id:"deck@v",draft_status:"none"},
+    {revision_id:"d@0000000000000001",draft_status:"none"}]) {
+    resetAll(); set({deckId:"d", branch:"main", baseRevision:"deck@v", dirty:true, needsDraftPut:true,
+      changeSeq:2, savedSeq:1, draftUpdatedAt:"t1"});
+    revCards["deck@v"] = [{card_id:"wrong", zone:"main", quantity:1}];
+    revCards["d@0000000000000001"] = entries();
+    badReceipt = receipt;
+    await commitRevision("rescue","");
+    out.invalidReceipts.push([posts.length, failed.length, deletes.length, state.branch, state.baseRevision,
+      state.draftUpdatedAt, state.dirty, state.needsDraftPut, state.savedSeq]);
+  }
+  badReceipt = undefined; out.validationFailures = [];
+  for (const status of [503,409]) {
+    resetAll(); set({deckId:"d", branch:"main", baseRevision:"deck@v", dirty:true, needsDraftPut:true,
+      changeSeq:2, savedSeq:1, draftUpdatedAt:"t1"});
+    checkFail = status;
+    await syncDraftNow();
+    out.validationFailures.push([state.draftUpdatedAt,state.savedSeq,state.needsDraftPut,state.draftConflict,
+      state.issues.length,state.shape,state.issues[0]?.severity]);
+  }
+  checkFail = false;
+  resetAll(); set({deckId:"d", branch:"main", baseRevision:"deck@v", dirty:true, needsDraftPut:true,
+    changeSeq:2, savedSeq:1, draftUpdatedAt:"t1"});
+  server.rescue = "d@0000000000000001"; revCards[server.rescue] = entries();
+  onAfterPrecheck = () => { server.rescue = "d@0000000000000002"; };
+  await commitRevision("rescue","");
+  out.movedRescue = [posts.length, failed.length, deletes.length, state.branch, state.dirty, state.needsDraftPut];
   out.conflictNotices = [put409Toast, conflictBannerTexts, delete409BannerTexts, conflictSwitchMsg, conflictDeckMsg, unsent503Msg];
   process.stdout.write(JSON.stringify(out));
 })();
@@ -3293,6 +3330,9 @@ eval(code + "\n" + cut("async function loadBranch(", "// The saved state of `bra
 def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> None:
     r = _node_json(_APP_JS)
     assert isinstance(r, dict)
+    assert r["movedRescue"] == [0, 1, 0, "main", True, True]
+    assert r["invalidReceipts"] == [[1, 1, 0, "main", "deck@v", "t1", True, True, 1]] * 11
+    assert r["validationFailures"] == [["t2", 2, False, False, 1, None, "warning"]] * 2
     # own variant names the observed draft stamp t0 (#2312); a new variant names none
     # (undefined here, dropped by JSON.stringify in the real api call)
     assert r["own"] == [[["main", "deck@v", "deck@v", "t0"]], False]
@@ -3327,7 +3367,7 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
     # state stays that of the newly opened one, the selectors were locked, a discard waits
     assert r["switchOk"] == [
         1,
-        "deck@main-1",
+        "d@0000000000000001",
         "variant2",
         "deck@w",
         False,
@@ -3340,8 +3380,8 @@ def test_saving_sends_expected_parent_and_never_overwrites_a_moved_branch() -> N
     assert r["switchOkToast"] == 1
     # the list in the editor differs from the saved one: an unsent draft on the new base, synced;
     # the save first flushes this tab's pending draft autosave (#2312), hence the extra sync
-    assert r["loadDuring"] == ["deck@main-1", True, True, 1]
-    assert r["editDuring"] == ["deck@main-1", True, True, 2]
+    assert r["loadDuring"] == ["d@0000000000000001", True, True, 1]
+    assert r["editDuring"] == ["d@0000000000000001", True, True, 2]
     assert r["cleanSave"] == [False, False, 1]
     assert r["adoptDuring"] == [0, False]
     assert r["reloadDuring"] == [0, 1]
