@@ -221,3 +221,4 @@ jobs:
           name: xmage-full-game-conformance-${{ github.sha }}
           path: artifacts/xmage-full-game/
           if-no-files-found: error
+          retention-days: 30

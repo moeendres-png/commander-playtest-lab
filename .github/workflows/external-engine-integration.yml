@@ -232,3 +232,4 @@ jobs:
             artifacts/external-engine/
             engine-bridge/target/xmage-engine-bridge-0.1.0-SNAPSHOT.jar
           if-no-files-found: error
+          retention-days: 30

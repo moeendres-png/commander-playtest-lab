@@ -306,3 +306,4 @@ jobs:
           name: h4-evidence-xmage-${{ github.sha }}
           path: h4-evidence-xmage/
           if-no-files-found: error
+          retention-days: 30
