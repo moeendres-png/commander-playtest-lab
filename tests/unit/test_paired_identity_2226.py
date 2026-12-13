@@ -1328,6 +1328,21 @@ def test_s4_conflicting_receipt_and_cancelled_look_are_not_accepted(tmp_path: Pa
         ("series", "identity_plan", {"legacy": False}, "plan_units"),
         ("series", "plan_units", [[2, 0], [1, 0]], "plan_units"),
         ("series", "pairs_attempted", 3, "attempt_counts"),
+        ("series", "series_id", "wrong", "receipt_bindings"),
+        ("series", "variant_deck_id", "wrong", "receipt_bindings"),
+        ("result", "base_deck_id", "deck/WRONG", "receipt_bindings"),
+        ("row", "variant_game_id", "unrelated", "receipt_bindings"),
+        ("result", "identity_bindings", None, "receipt_bindings"),
+        ("result", "baseline_reuse", {"reused_games": [{}]}, "receipt_bindings"),
+        *[
+            ("plan", key, None, "receipt_bindings")
+            for key in (
+                "expected_revision_ids",
+                "expected_deck_hashes",
+                "expected_opponent_revision_ids",
+                "expected_opponent_deck_hashes",
+            )
+        ],
     ],
 )
 def test_s4_stored_result_contradictions_block_every_surface(
@@ -1374,6 +1389,10 @@ def test_s4_stored_result_contradictions_block_every_surface(
             **saved,
             "result": {**final, "pairs": [{**pairs[0], field: value}, *pairs[1:]]},
         }
+    elif target == "plan":
+        plan = dict(job.identity_plan)
+        del plan[field]
+        raw = {**saved, "identity_plan": plan}
     elif target == "result":
         raw = {**saved, "result": {**final, field: value}}
     else:
@@ -1475,3 +1494,45 @@ def test_s4_actual_run_persists_terminal_classification_before_publish(
         if c["key"] == "identity_acceptance"
     )
     assert control["status"] == ("UNKNOWN" if cancelled else "PASS")
+
+
+def test_stored_reused_baseline_requires_matching_origin(tmp_path: Path) -> None:
+    job = _qualification_job(tmp_path)
+
+    def play(arm: str, seed: int, seat: int) -> dict[str, object]:
+        game = _fully_bound_played(arm, seed, seat)
+        if arm == "base" and seed == 1:
+            game["exposure"]["game_id"] = "previous-game"  # type: ignore[index]
+            game.update(
+                source="reused",
+                game_key="same-origin",
+                reused_from_series_id="previous-series",
+                reused_from_game_id="previous-game",
+            )
+        return game
+
+    final = _run(
+        play,
+        series_id=job.series_id,
+        expected_game_keys=job._expected_game_key_fn,
+        **job._shared_expected_kwargs(),
+    )
+    source = {
+        "seed": 1,
+        "seat": 0,
+        "source_series_id": "previous-series",
+        "source_game_id": "previous-game",
+        "game_key": "same-origin",
+    }
+    final["baseline_reuse"] = {"enabled": True, "reused_count": 1, "reused_games": [source]}
+    job.status = "completed"
+    job.pairs_attempted = 2
+    job.result = final  # type: ignore[assignment]
+    assert job.to_dict(live=False)["identity_acceptance"]["status"] == "VERIFIED"
+    for field in ("source_game_id", "source_series_id", "game_key", "seed", "seat"):
+        original = source[field]
+        source[field] = "unrelated"
+        assert job.to_dict(live=False)["identity_acceptance"]["status"] == "UNKNOWN"
+        source[field] = original
+    del final["baseline_reuse"]
+    assert job.to_dict(live=False)["identity_acceptance"]["status"] == "UNKNOWN"

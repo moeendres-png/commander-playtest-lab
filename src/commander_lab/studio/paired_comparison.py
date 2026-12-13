@@ -160,6 +160,7 @@ class PairedComparison(TypedDict):
     execution: dict[str, object]
     validity_block: dict[str, object]
     consistency_table: dict[str, object]
+    identity_bindings: NotRequired[dict[str, object]]
     baseline_reuse: NotRequired[dict[str, object] | None]
     #: The exact budget-bound ordered plan units ``[[seed, seat], ...]`` (#2226);
     #: empty only for the plan-less legacy logs comparison.
@@ -658,6 +659,104 @@ def _receipt_pairs_match(pairs: object, expected: list[list[int]], opponent_ids:
     return True
 
 
+def _receipt_bindings_match(
+    raw: Mapping[str, object], plan: Mapping[str, object], result: Mapping[str, object]
+) -> bool:
+    """Compare persisted inputs with the independently captured run inputs.
+
+    This detects inconsistent records, not coordinated forgery of the store.
+    """
+    snapshot = result.get("identity_bindings")
+    opponents = raw.get("opponent_deck_ids")
+    series = raw.get("series_id")
+    if (
+        not isinstance(snapshot, Mapping)
+        or snapshot.get("schema") != "paired-bindings-v1"
+        or not isinstance(series, str)
+        or not series.strip()
+        or series == "UNKNOWN"
+        or snapshot.get("series_id") != series
+        or not isinstance(opponents, list)
+        or not all(isinstance(item, str) for item in opponents)
+        or snapshot.get("opponent_deck_ids") != opponents
+    ):
+        return False
+    for arm in ARMS:
+        key = f"{arm}_deck_id"
+        deck = result.get(key)
+        if (
+            not isinstance(deck, str)
+            or not deck.strip()
+            or deck == "UNKNOWN"
+            or snapshot.get(key) != deck
+            or raw.get(key, deck) != deck
+        ):
+            return False
+    for key, keys in (
+        ("expected_revision_ids", set(ARMS)),
+        ("expected_deck_hashes", set(ARMS)),
+        ("expected_opponent_revision_ids", set(opponents)),
+        ("expected_opponent_deck_hashes", set(opponents)),
+    ):
+        values = plan.get(key)
+        if (
+            not isinstance(values, Mapping)
+            or set(values) != keys
+            or any(
+                not isinstance(v, str) or not v.strip() or v == "UNKNOWN" for v in values.values()
+            )
+            or snapshot.get(key) != values
+        ):
+            return False
+
+    pairs = result.get("pairs")
+    if not isinstance(pairs, list) or snapshot.get("pairs") != pairs:
+        return False
+    summary = result.get("baseline_reuse")
+    if summary is not None and not isinstance(summary, Mapping):
+        return False
+    rows = summary.get("reused_games") if isinstance(summary, Mapping) else []
+    if not isinstance(rows, list) or (
+        summary is not None
+        and (
+            summary.get("enabled") is not True
+            or type(summary.get("reused_count")) is not int
+            or summary.get("reused_count") != len(rows)
+        )
+    ):
+        return False
+    sources: dict[tuple[int, int], dict[str, object]] = {}
+    for row in rows:
+        if not isinstance(row, Mapping):
+            return False
+        seed, seat = row.get("seed"), row.get("seat")
+        if type(seed) is not int or type(seat) is not int or (seed, seat) in sources:
+            return False
+        origin = {k: row.get(k) for k in ("source_game_id", "source_series_id", "game_key")}
+        if any(not isinstance(v, str) or not v.strip() or v == "UNKNOWN" for v in origin.values()):
+            return False
+        sources[seed, seat] = origin
+    used = []
+    for pair in pairs:
+        if not isinstance(pair, Mapping):
+            return False
+        seed, seat = pair.get("seed"), pair.get("seat")
+        if type(seed) is not int or type(seat) is not int:
+            return False
+        reused_origin = sources.get((seed, seat))
+        if reused_origin:
+            used.append({"seed": seed, "seat": seat, **reused_origin})
+        for arm in ARMS:
+            expected = (
+                reused_origin["source_game_id"]
+                if arm == "base" and reused_origin
+                else f"{series}-{arm}-s{seed}-t{seat}"
+            )
+            if pair.get(f"{arm}_game_id") != expected:
+                return False
+    return snapshot.get("reused") == used
+
+
 def read_stored_series_identity_acceptance(
     raw: Mapping[str, object], *, counts_as_result: bool
 ) -> dict[str, object]:
@@ -688,6 +787,8 @@ def read_stored_series_identity_acceptance(
         or ("plan_units" in raw and not _same_ordered_units(raw["plan_units"], units))
     ):
         problems.append("plan_units")
+    if not _receipt_bindings_match(raw, plan, result):
+        problems.append("receipt_bindings")
     opponents = raw.get("opponent_deck_ids")
     if (
         accepted > len(units)
@@ -1734,6 +1835,7 @@ def run_comparison_series(
     seen_game_ids: set[str] = set()
     evidences: list[dict[str, object]] = []
     result_blockers: set[str] = set()
+    reused: list[dict[str, object]] = []
     for index, (seed, seat) in enumerate(units):
         attempted_seeds.append(seed)
         played: dict[str, PlayedGame] = {}
@@ -1818,6 +1920,16 @@ def run_comparison_series(
                 censored += 1  # unreachable: both credits came from these exposures
                 result_blockers.add("MissingCounterpart")
             else:
+                if played["base"].get("source") == "reused":
+                    reused.append(
+                        {
+                            "seed": seed,
+                            "seat": seat,
+                            "source_game_id": played["base"].get("reused_from_game_id"),
+                            "source_series_id": played["base"].get("reused_from_series_id"),
+                            "game_key": played["base"].get("game_key"),
+                        }
+                    )
                 pairs.append(
                     {
                         "seed": seed,
@@ -1941,6 +2053,19 @@ def run_comparison_series(
     elif result["status"] == "NOT_DECIDED":
         result["stop_reason"] = "BUDGET_EXHAUSTED"
     result["plan_units"] = [[seed, seat] for seed, seat in units]
+    result["identity_bindings"] = {
+        "schema": "paired-bindings-v1",
+        "series_id": series_id,
+        "base_deck_id": base_deck_id,
+        "variant_deck_id": variant_deck_id,
+        "opponent_deck_ids": list(opponent_ids or ()),
+        "expected_revision_ids": dict(expected_revision_ids or {}),
+        "expected_deck_hashes": dict(expected_deck_hashes or {}),
+        "expected_opponent_revision_ids": dict(expected_opponent_revision_ids or {}),
+        "expected_opponent_deck_hashes": dict(expected_opponent_deck_hashes or {}),
+        "pairs": copy.deepcopy(pairs),
+        "reused": reused,
+    }
     result["identity_acceptance"] = summarize_identity_evidence(
         evidences,
         legacy=identity_legacy,
