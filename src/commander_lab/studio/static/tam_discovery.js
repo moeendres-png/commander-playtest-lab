@@ -147,7 +147,7 @@ const StudioTamDiscovery = (() => {
           prior.selected && prior.bracket === row.bracket && prior.source === row.source &&
           prior.n === row.n && prior.total === row.total && prior.snapshot_ref === row.snapshot_ref);
       const eligibility = used ? copy("Used for ordering", "Für Sortierung verwendet") : winner
-        ? copy("Top qualifying bracket for Evidence first", "Stärkster zulässiger Bracket-Beleg für Evidenz zuerst")
+        ? copy("Ordering input if Evidence first is selected", "Sortiergrundlage bei Auswahl von Evidenz zuerst")
         : copy("Eligible, not used", "Zulässig, nicht verwendet");
       const reason = row.reason === "eligible" ? eligibility
         : Object.hasOwn(cohortReasons, row.reason) ? copy(...cohortReasons[row.reason]) : "";
@@ -170,6 +170,9 @@ const StudioTamDiscovery = (() => {
     if (!rows.length && !guides.length) return null;
     return h("section", {},
       h("h5", {}, copy("Evidence-order sources", "Quellen zur Evidenzsortierung")),
+      rows.length ? h("p", {class: "muted"}, copy(
+        "Each count uses its own source and denominator. Brackets describe deck lists, not card strength. These counts do not filter by strategy, card role or table size.",
+        "Jede Angabe hat ihre eigene Quelle und ihren eigenen Nenner. Brackets beschreiben Decklisten, keine Kartenstärke. Die Zahlen sind nicht nach Strategie, Kartenrolle oder Tischgröße gefiltert.")) : null,
       rows.length ? h("ul", {class: "tam-usage-list"}, ...rows) : null,
       guides.length ? h("ul", {class: "tam-usage-list"}, ...guides) : null,
       view.guide_recommended ? h("p", {class: "muted"}, listedEvidence?.guide_recommended
