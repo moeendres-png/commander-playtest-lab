@@ -106,3 +106,77 @@ def test_deckhud_and_build_css_have_no_forbidden_wording() -> None:
     for name in ("deckhud.js", "build.css"):
         text = (STATIC / name).read_text(encoding="utf-8")
         assert not forbidden.search(text), name
+
+
+def test_stack_card_activation_leaves_copy_buttons_to_the_browser() -> None:
+    result = _node_json(
+        """
+const H = require('./deckhud.js');
+const card = {card_id:'a', name:'Test A', group:'Land', mana_value:0};
+const events = [];
+const h = (tag, attrs, ...children) => {
+  if (attrs.class === 'stack-card') stack = attrs;
+  if (tag === 'button') buttons.push(attrs);
+  return {tag,attrs,children};
+};
+let stack, buttons, quantity;
+for (const mode of ['stacks','curve']) {
+  for (const key of ['Enter',' ']) {
+    quantity = 1;
+    const render = () => {
+      buttons = [];
+      H.renderStacks({append(){}}, {h, deckCards:()=>[card], qty:()=>quantity,
+        GROUPS:['Land'], GROUP_NAMES:{}, mana:()=>'', hoverPreview(){}, maxCopies:()=>2,
+        openCard(){events.push('open');}, add(){quantity++;}, remove(){quantity--;},
+      },mode);
+    };
+    const activate = target => {
+      let prevented = false;
+      stack.onkeydown({target,currentTarget:stack,key,preventDefault(){prevented=true;}});
+      // Native button activation only fires a click if the key was not cancelled.
+      if (!prevented && !target.disabled) target.onclick({stopPropagation(){}});
+      events.push([quantity,prevented]);
+      render();
+    };
+    render();
+    activate(buttons[0]);
+    events.push(buttons[0].disabled);
+    activate(buttons[1]);
+    activate(stack);
+  }
+}
+process.stdout.write(JSON.stringify(events));
+"""
+    )
+    assert result == [[2, False], True, [1, False], "open", [1, True]] * 4
+
+
+def test_stack_focus_retains_key_and_action_and_falls_back_safely() -> None:
+    result = _node_json(
+        """
+const H = require('./deckhud.js');
+const state = {deckId:'d',branch:'main',baseRevision:'r'};
+const seen = [];
+const docBody = {};
+global.document = {body:docBody, activeElement:docBody};
+const btn = action => ({dataset:{copyAction:action},focus(){seen.push(action);}});
+const row = id => ({dataset:{cardId:id},focus(){seen.push(id);},querySelectorAll:()=>enabled});
+const original = row('x'), other = row('y'), current = row('x');
+let enabled = [btn('add'),btn('remove')], rows = [other,current];
+const board = {dataset:{scope:JSON.stringify(['d','main','r']),mode:'stack'},querySelectorAll:()=>[original,other]};
+const next = {dataset:{...board.dataset},querySelectorAll:()=>rows};
+original.closest = () => board;
+const active = {...btn('remove'),closest:()=>original};
+const body = {querySelector:s=>s==='.stack-board'?next:active};
+const restore = () => H.captureStackFocus(body,state)();
+restore();
+enabled = [btn('add')]; restore();
+enabled = []; restore();
+rows = [other]; restore();
+document.activeElement = {}; restore();
+document.activeElement = docBody; next.dataset.mode='curve'; restore();
+state.branch='other';
+console.log(JSON.stringify([seen,H.captureStackFocus(body,state)]));
+"""
+    )
+    assert result == [["remove", "add", "x", "y"], None]
