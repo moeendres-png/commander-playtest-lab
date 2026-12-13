@@ -100,7 +100,7 @@ class ExactBatchPlacementTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         app = APP.read_text(encoding="utf-8")
-        start = app.index("function renderSimulations(")
+        start = app.index("function renderBatchEngineHint(")
         end = app.index("function formatCensoredFirstCastRound(", start)
         renderer = app[start:end]
         cases = """
