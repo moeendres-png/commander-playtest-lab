@@ -1,0 +1,47 @@
+{
+  "schema_version": "dml-q1-v2.1-panel-freeze-1.0.0",
+  "panel_id": "dml-q1-v2-chulane-panel-1",
+  "frozen_date": "2026-12-13",
+  "tracking_issue": "#2108",
+  "status": "FROZEN_PRE_ASSESSMENT",
+  "deck": "CHULANE",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "protocol_file": "docs/analysis-reports/lands_6p_b3_frozen_protocol_20261213.md",
+  "protocol_sha256": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+  "schema_clarification_file": "docs/analysis-reports/dml_q1_v2_schema_clarification_20261213.md",
+  "schema_clarification_sha256": "606d6c859cd7d56cc56d5ba38097450c10d744b4c7f88c6f2411324b2c2d18b9",
+  "main_source_lock_sha": "f0d563fe63b5252515d02609241a0941799fcba4",
+  "overlap_with_prior_exposed_cases": 0,
+  "counts": {
+    "total_cases": 12,
+    "straightforward": 4,
+    "conditional": 4,
+    "timing_depletion": 4,
+    "concealed_controls_per_class": 2,
+    "independent_shuffled_raters": 2
+  },
+  "precommitted_hashes_sha256": {
+    "rater_a_shuffled_input_scratch": "f77d5e51a840a6bb950aaee541cc2c8facb2be4af300e77c258ecb9d5b935ee8",
+    "rater_b_shuffled_input_scratch": "75ef1f5815d7d2dc0c6e90314f23196e39fd8e4e2cd34fcb13e85a05789e9515",
+    "hidden_reference_answers_sha256": "5577a0444d4f19d644d727ac7bebf979be5ff6727a4fff607fb59ccdf7efde56"
+  },
+  "roster_oracle_ids_sorted": [
+    "20283c4a-f1f0-42f0-bc08-6da87474426b",
+    "40b36bc6-c185-4bda-99e7-0118953c2c97",
+    "66ae2562-68e9-4c77-ba0a-57f8ff37f656",
+    "70fa2eba-565e-4fed-adc9-7f5d9fcbf1fa",
+    "74b7fe23-5d3a-4092-8d78-7c0eba8f6f73",
+    "88f8f683-738e-48f3-afff-c8f73f1033a2",
+    "ca4b6689-04ee-4227-9bdc-cb5a9590c745",
+    "d1620449-930a-4895-a143-fd2a0a3c8b17",
+    "d5ad26cc-2bdb-46b7-b8bf-dd099d5fa09b",
+    "dd8538e6-cd5f-4a88-aff5-eb5e76ce8ddb",
+    "f25351e3-539b-4bbc-b92d-6480acf4d722",
+    "fb5a3403-7f0b-406c-8c4f-d693be010ca6"
+  ],
+  "note": "Frozen prior to rater execution under DML-Q1 V2 + v2.1-key-contract (early_3t_g.success = 3/3)."
+}
