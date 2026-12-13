@@ -105,7 +105,7 @@ const StudioTamDiscovery = (() => {
       else if (zero)
         parts.push(`${label(zero)}: 0/${zero.total} ${copy("decks (recorded zero)", "Decks (erfasste Null)")}`);
       else if (unattested)
-        parts.push(`${label(unattested)}: ${unattested.n}/${unattested.total} ${copy("decks (unattested; excluded from ordering)", "Decks (nicht attestiert; nicht für Sortierung verwendet)")}`);
+        parts.push(`${label(unattested)}: ${copy("Unknown (unattested; excluded from ordering)", "Unbekannt (nicht attestiert; nicht für Sortierung verwendet)")}`);
       else if (thin)
         parts.push(`${label(thin)}: ${thin.n}/${thin.total} ${copy("decks (thin sample; excluded from ordering)", "Decks (dünne Datenbasis; nicht für Sortierung verwendet)")}`);
       else if (singleton)
