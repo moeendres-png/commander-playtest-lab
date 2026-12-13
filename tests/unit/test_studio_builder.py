@@ -1745,6 +1745,12 @@ def test_unowned_cards_do_not_break_the_counted_universe_of_the_collection(
         "denominator, source_id) VALUES (?, 'decklist_universe:edhrec:3', ?, 0.4, 40, 100, ?)",
         (COMMANDER, owned, _source_id(studio)),
     )
+    # The counted importer requires the commander to appear in every source deck.
+    studio.connection.execute(
+        "INSERT INTO card_signal(commander_name, signal, card_name, value, numerator, "
+        "denominator, source_id) VALUES (?, 'decklist_universe:edhrec:3', ?, 1.0, 100, 100, ?)",
+        (COMMANDER, COMMANDER, _source_id(studio)),
+    )
     # Different case in card_signal still matches the unowned scryfall: card cleanly.
     studio.connection.execute(
         "INSERT INTO card_signal(commander_name, signal, card_name, value, numerator, "
