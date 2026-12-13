@@ -512,7 +512,7 @@ const localStorage = {
   removeItem: (k) => { memStore.delete(k); },
 };
 const location = { search: '?replace=Sol%20Ring&revision=chulane%40rev1', pathname: '/index.html' };
-const window = { localStorage, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), location, innerWidth: 1280, innerHeight: 800 };
+const window = { localStorage, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), location, innerWidth: 1280, innerHeight: 800 };
 
 const requestedPaths = [];
 const fetchStub = async (path) => {
