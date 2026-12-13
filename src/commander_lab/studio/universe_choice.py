@@ -97,28 +97,55 @@ def counted_universes(store: StudioStore, commander: str) -> list[CountedUnivers
 
     The denominator is the one the import verified for the universe; the snapshot id is the
     one of the file, kept in the title of the universe's source row."""
+    # The importer requires one exact commander row with n=N for each snapshot.
+    # Re-check that anchor on read; a malformed ordinary row must not choose N.
     rows = store.connection.execute(
-        "SELECT c.signal AS signal, COUNT(*) AS rows, MAX(c.denominator) AS denominator, "
-        "MIN(s.title) AS title FROM card_signal c JOIN source s USING (source_id) "
-        "WHERE c.commander_name = ? AND c.signal LIKE ? GROUP BY c.signal ORDER BY c.signal",
+        "SELECT c.signal, c.card_name, c.numerator, c.denominator, c.value, "
+        "c.source_id, s.title FROM card_signal c JOIN source s USING (source_id) "
+        "WHERE c.commander_name = ? AND c.signal LIKE ? ORDER BY c.signal",
         (commander, f"{signals.SIGNAL_DECKLIST}:%"),
     ).fetchall()
-    found: list[CountedUniverse] = []
+    counts: dict[str, int] = {}
+    anchors: dict[str, list[tuple[int, str]]] = {}
+    invalid: set[str] = set()
+    origins: dict[str, str] = {}
+    wanted = commander.casefold()
     for row in rows:
-        parts = str(row["signal"]).split(":")
-        if len(parts) != 3 or row["denominator"] is None or int(row["denominator"]) <= 0:
+        key = str(row["signal"])
+        counts[key] = counts.get(key, 0) + 1
+        origin = str(row["source_id"])
+        if origins.setdefault(key, origin) != origin:
+            invalid.add(key)
+        if str(row["card_name"]).casefold() == wanted:
+            n, total, share = row["numerator"], row["denominator"], row["value"]
+            if (
+                type(n) is not int
+                or type(total) is not int
+                or total <= 0
+                or n != total
+                or share != 1.0
+            ):
+                invalid.add(key)
+            else:
+                anchors.setdefault(key, []).append((total, str(row["title"])))
+    found: list[CountedUniverse] = []
+    for key, count in counts.items():
+        parts = key.split(":")
+        choices = anchors.get(key, [])
+        if len(parts) != 3 or len(choices) != 1 or key in invalid:
             continue
-        source, bracket, total = parts[1], parts[2], int(row["denominator"])
-        snapshot = str(row["title"]).rpartition("#")[2] if "#" in str(row["title"]) else ""
+        source, bracket = parts[1], parts[2]
+        ((total, title),) = choices
+        snapshot = title.rpartition("#")[2]
         found.append(
             {
-                "signal": str(row["signal"]),
+                "signal": key,
                 "value": f"{strength.UNIVERSE_COUNTED}:{source}:{bracket}",
                 "source": source,
                 "bracket": bracket,
                 "denominator": total,
                 "snapshot_id": snapshot or f"counted:{source}:{bracket}:{total}",
-                "rows": int(row["rows"]),
+                "rows": count,
                 "label": counted_label(source, bracket, total),
                 "short_label": counted_short(source, bracket, total),
             }
