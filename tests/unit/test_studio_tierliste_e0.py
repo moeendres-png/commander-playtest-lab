@@ -11,21 +11,19 @@ STATIC_DIR = REPO_ROOT / "src" / "commander_lab" / "studio" / "static"
 def test_tierliste_e0_stability_and_cast_turn_ui_wiring() -> None:
     html = (STATIC_DIR / "tierliste.html").read_text(encoding="utf-8")
     js = (STATIC_DIR / "tierliste.js").read_text(encoding="utf-8")
-    css = (STATIC_DIR / "tierliste.css").read_text(encoding="utf-8")
 
-    # The relative tiers S to F fell with Q1-b5 (#1680, E2); the comparison "Gleiche Funktion" stays.
-    assert 'id="rank-group-toggle"' in html and 'data-rank-group="function"' in html
-
-    # Stability / unscharf & tier_alternatives
-    assert "function unsharpMark(item)" in js
-    assert "item.tier_stability" in js
-    assert "item.tier_alternatives" in js
-    assert "result.stability.unscharf_count" in js
-    assert ".unsharp" in css
-
-    # Weight families summary
-    assert "weight-families-line" in js
-    assert "result.weight_families" in js
+    # No tier/role-rank comparison, stability or weight-family surface remains:
+    # active surfaces show counted usage n/N only.
+    assert 'id="rank-group-toggle"' not in html and "data-rank-group" not in html
+    for token in (
+        "unsharpMark",
+        "item.tier_stability",
+        "item.tier_alternatives",
+        "result.stability",
+        "weight-families-line",
+        "result.weight_families",
+    ):
+        assert token not in js, token
 
     # 17Lands survival-bias cast-turn context in gameCell
     assert "atlas.median_cast_turn" in js

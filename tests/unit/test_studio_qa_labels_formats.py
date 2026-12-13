@@ -65,4 +65,6 @@ def test_pool_load_failure_uses_workspace_language_and_safe_error() -> None:
 def test_tier_unknown_cell_shows_german_reason() -> None:
     tier = _read("tierliste.js")
     assert 'h("span", { class: "rule reason-code" }, code)' not in tier
-    assert 'h("span", { class: "rule reason-code" }, REASON_SHORT[code] || code)' in tier
+    assert "REASON_SHORT[code]" not in tier
+    assert "Fehlende Belege sind nicht null" in tier
+    assert "nicht gelistet: fehlende Beobachtung" in tier
