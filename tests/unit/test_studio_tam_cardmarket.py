@@ -988,7 +988,7 @@ function session(options = {}) {
     if (path.endsWith('/branches/main/draft') && method === 'PUT') {
       if (options.write === 'conflict') throw Object.assign(new Error('conflict'), {status: 409});
       draft = {updated_at: 'own-stamp', base_revision_id: data.base_revision_id, cards: data.cards};
-      return {updated_at: draft.updated_at};
+      return {saved: true, updated_at: draft.updated_at};
     }
     if (path.endsWith('/branches/main/draft')) return {draft};
     if (path.endsWith('/branches/other/draft')) return {draft: null};
