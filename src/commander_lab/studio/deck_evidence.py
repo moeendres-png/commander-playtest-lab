@@ -451,11 +451,7 @@ def deck_evidence(
             else None
         )
         oracle_id = oracle_by_card.get(card_id, "")
-        cells["playgroup"] = _atlas_cell(
-            builder.playgroup_entry(
-                atlas.get(card_id) or (atlas.get(oracle_id) if oracle_id else None)
-            )
-        )
+        cells["playgroup"] = _atlas_cell(builder.playgroup_entry(atlas.get(oracle_id)))
         cells["topdeck"] = _tournament_cell(found.get("tournament"))
         cells["edhtop16"] = _tournament_cell(found.get("edhtop16"), derived_numerator=True)
         for key in ("topdeck", "edhtop16"):
