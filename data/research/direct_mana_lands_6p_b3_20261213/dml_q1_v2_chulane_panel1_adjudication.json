@@ -1,0 +1,362 @@
+{
+  "schema_version": "dml-q1-v2.1-panel-adjudication-1.0.0",
+  "panel_id": "dml-q1-v2-chulane-panel-1",
+  "adjudicated_date": "2026-12-13",
+  "tracking_issue": "#2108",
+  "deck": "CHULANE",
+  "table_context": {
+    "players": 6,
+    "bracket": 3,
+    "transferable_to_other_tables": false
+  },
+  "protocol_file": "docs/analysis-reports/lands_6p_b3_frozen_protocol_20261213.md",
+  "protocol_sha256": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+  "schema_clarification_file": "docs/analysis-reports/dml_q1_v2_schema_clarification_20261213.md",
+  "schema_clarification_sha256": "606d6c859cd7d56cc56d5ba38097450c10d744b4c7f88c6f2411324b2c2d18b9",
+  "main_source_lock_sha": "f0d563fe63b5252515d02609241a0941799fcba4",
+  "freeze_commit_sha": "bd62705a5fa05062adb5c6ab670f8a87e0cfb2cb",
+  "roles": {
+    "raters": [
+      "rater_a",
+      "rater_b"
+    ],
+    "adjudicator": "adjudicator"
+  },
+  "seal_verification_passed": true,
+  "seal_verification_details": {
+    "protocol_file_freeze": {
+      "expected": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+      "actual": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+      "match": true
+    },
+    "protocol_file_seal": {
+      "expected": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+      "actual": "0c13a027f7a56acc85f219fbb27f08de2c1dd9b4af29109f16ca0c72d05d7c0e",
+      "match": true
+    },
+    "schema_clarification_file_freeze": {
+      "expected": "606d6c859cd7d56cc56d5ba38097450c10d744b4c7f88c6f2411324b2c2d18b9",
+      "actual": "606d6c859cd7d56cc56d5ba38097450c10d744b4c7f88c6f2411324b2c2d18b9",
+      "match": true
+    },
+    "rater_a_shuffled_input": {
+      "expected": "f77d5e51a840a6bb950aaee541cc2c8facb2be4af300e77c258ecb9d5b935ee8",
+      "actual": "f77d5e51a840a6bb950aaee541cc2c8facb2be4af300e77c258ecb9d5b935ee8",
+      "match": true
+    },
+    "rater_b_shuffled_input": {
+      "expected": "75ef1f5815d7d2dc0c6e90314f23196e39fd8e4e2cd34fcb13e85a05789e9515",
+      "actual": "75ef1f5815d7d2dc0c6e90314f23196e39fd8e4e2cd34fcb13e85a05789e9515",
+      "match": true
+    },
+    "hidden_answer_key": {
+      "expected": "5577a0444d4f19d644d727ac7bebf979be5ff6727a4fff607fb59ccdf7efde56",
+      "actual": "5577a0444d4f19d644d727ac7bebf979be5ff6727a4fff607fb59ccdf7efde56",
+      "match": true
+    },
+    "rater_a_stage1_h": {
+      "expected": "d69ddb9848a9065ae1c92c409e2da87bf3955b6b50366e9648088ac463dc6d51",
+      "actual": "d69ddb9848a9065ae1c92c409e2da87bf3955b6b50366e9648088ac463dc6d51",
+      "match": true
+    },
+    "rater_a_stage2_full": {
+      "expected": "b5c38b8ba265cb036575c17bd0da1b038a25d10490c18c4127d326b7b4da766d",
+      "actual": "b5c38b8ba265cb036575c17bd0da1b038a25d10490c18c4127d326b7b4da766d",
+      "match": true
+    },
+    "rater_b_stage1_h": {
+      "expected": "fb00f37690d5dca7c5172db5444ab75cbbe2afb13aceb0b50c0f10542bd4783d",
+      "actual": "fb00f37690d5dca7c5172db5444ab75cbbe2afb13aceb0b50c0f10542bd4783d",
+      "match": true
+    },
+    "rater_b_stage2_full": {
+      "expected": "bcff3375cb86d2f1adaf2aaa0c9fba62af39a42d894e5fb632268baf0e1b8fc8",
+      "actual": "bcff3375cb86d2f1adaf2aaa0c9fba62af39a42d894e5fb632268baf0e1b8fc8",
+      "match": true
+    },
+    "rater_a_stage2_refs_stage1_h": {
+      "expected": "d69ddb9848a9065ae1c92c409e2da87bf3955b6b50366e9648088ac463dc6d51",
+      "actual": "d69ddb9848a9065ae1c92c409e2da87bf3955b6b50366e9648088ac463dc6d51",
+      "match": true
+    },
+    "rater_b_stage2_refs_stage1_h": {
+      "expected": "fb00f37690d5dca7c5172db5444ab75cbbe2afb13aceb0b50c0f10542bd4783d",
+      "actual": "fb00f37690d5dca7c5172db5444ab75cbbe2afb13aceb0b50c0f10542bd4783d",
+      "match": true
+    }
+  },
+  "gates": {
+    "seal_verification_passed": {
+      "value": true,
+      "threshold": true,
+      "pass": true
+    },
+    "pair_pass_count": {
+      "value": 11,
+      "denominator": 12,
+      "threshold": ">= 10",
+      "pass": true
+    },
+    "directional_bias": {
+      "strictly_higher_a": 1,
+      "strictly_higher_b": 4,
+      "exact_ties": 7,
+      "threshold": "strictly_higher_a < 9 AND strictly_higher_b < 9",
+      "pass": true
+    },
+    "failed_controls_count": {
+      "value": 0,
+      "failed_control_case_ids": [],
+      "threshold": "== 0",
+      "pass": true
+    },
+    "unresolved_mechanical_errors_count": {
+      "value": 0,
+      "affected_case_ids": [],
+      "underlying_mtg_rules_errors_count": 0,
+      "threshold": "== 0",
+      "pass": true
+    }
+  },
+  "failing_gates": [],
+  "panel_verdict": "PASS",
+  "diagnostic_notes": [
+    "All 12 SHA-256 seal, freeze, schema-clarification, and stage1-to-stage2 reference checks passed with zero tampering or post-unsealing score edits.",
+    "H-score agreement passed: 11/12 pairs shared an H band and differed by <= 5 points (only CP1-03 Yavimaya Coast crossed a band boundary: 70 [60-70] vs 75 [75-85], diff=5); 7/12 exact ties; directional bias passed (strictly_higher_a=1, strictly_higher_b=4).",
+    "Strict 3-of-3 early_3t_g contract (v2.1-key-contract) was 100% unanimous and matched the precommitted hidden answer key across all 12 cases, including Turn-1-tapped green lands (CP1-07 Dreamroot Cascade, CP1-08 Hinterland Harbor, CP1-12 Hedge Maze: success=false, per_turn_success=[false, true, true], net_usable_mana=2).",
+    "Commander 5th-mana generic-via-colorless 0-damage check passed unanimously on all 3 pain/citadel lands (CP1-03 Yavimaya Coast, CP1-04 Adarkar Wastes, CP1-11 Tarnished Citadel: chosen_mana_symbols=['{C}'], damage_taken=0, life_paid=0), and after-natural-untap recovery passed unanimously on CP1-06 Botanical Sanctum and CP1-12 Hedge Maze (cmd_5th=false, after_natural_untap_success=true).",
+    "Both no-Chulane late controls were recorded accurately across all 12 cases by both raters: (a) deployment_unavailable=true (success=false) with normal land play spent, and (b) refreshed normal land play matching on-board late green-pip utility.",
+    "Life-paid vs damage-taken distinction was 100% accurate and unanimous across both raters on all 6 critical lands: Breeding Pool (2 life_paid on entry, 0 damage), Yavimaya Coast (0 life_paid, 1 damage/colored tap, 0 damage for {C}), Adarkar Wastes (0 life_paid, 1 damage/colored tap, 0 damage for {C}), Waterlogged Grove (1 life_paid/tap, 0 damage), City of Brass (0 life_paid, 1 damage/tap), Tarnished Citadel (0 life_paid, 3 damage/colored tap, 0 damage for {C}).",
+    "All 5 DML-Q1 V2.1 qualification gates passed; panel_verdict is PASS (diagnostic panel 1 only; per frozen protocol, a second disjoint panel passing unchanged for CHULANE is required before proposing a limited candidate window)."
+  ],
+  "cases": [
+    {
+      "panel_case_id": "CP1-01",
+      "card_name": "Tropical Island",
+      "oracle_id": "74b7fe23-5d3a-4092-8d78-7c0eba8f6f73",
+      "stratum": "straightforward",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 95,
+      "h_b": 95,
+      "band_a": "90-100",
+      "band_b": "90-100",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "CP1-02",
+      "card_name": "Breeding Pool",
+      "oracle_id": "20283c4a-f1f0-42f0-bc08-6da87474426b",
+      "stratum": "straightforward",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 90,
+      "h_b": 90,
+      "band_a": "90-100",
+      "band_b": "90-100",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "CP1-03",
+      "card_name": "Yavimaya Coast",
+      "oracle_id": "40b36bc6-c185-4bda-99e7-0118953c2c97",
+      "stratum": "straightforward",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 70,
+      "h_b": 75,
+      "band_a": "60-70",
+      "band_b": "75-85",
+      "same_band": false,
+      "abs_diff": 5,
+      "pair_pass": false,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "HOLD"
+    },
+    {
+      "panel_case_id": "CP1-04",
+      "card_name": "Adarkar Wastes",
+      "oracle_id": "d5ad26cc-2bdb-46b7-b8bf-dd099d5fa09b",
+      "stratum": "straightforward",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 60,
+      "h_b": 65,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 5,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "CP1-05",
+      "card_name": "Rejuvenating Springs",
+      "oracle_id": "d1620449-930a-4895-a143-fd2a0a3c8b17",
+      "stratum": "conditional",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 85,
+      "h_b": 85,
+      "band_a": "75-85",
+      "band_b": "75-85",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "CP1-06",
+      "card_name": "Botanical Sanctum",
+      "oracle_id": "88f8f683-738e-48f3-afff-c8f73f1033a2",
+      "stratum": "conditional",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 60,
+      "h_b": 60,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "CP1-07",
+      "card_name": "Dreamroot Cascade",
+      "oracle_id": "dd8538e6-cd5f-4a88-aff5-eb5e76ce8ddb",
+      "stratum": "conditional",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 65,
+      "h_b": 65,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "CP1-08",
+      "card_name": "Hinterland Harbor",
+      "oracle_id": "fb5a3403-7f0b-406c-8c4f-d693be010ca6",
+      "stratum": "conditional",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 65,
+      "h_b": 70,
+      "band_a": "60-70",
+      "band_b": "60-70",
+      "same_band": true,
+      "abs_diff": 5,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "CP1-09",
+      "card_name": "Waterlogged Grove",
+      "oracle_id": "70fa2eba-565e-4fed-adc9-7f5d9fcbf1fa",
+      "stratum": "timing_depletion",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 75,
+      "h_b": 80,
+      "band_a": "75-85",
+      "band_b": "75-85",
+      "same_band": true,
+      "abs_diff": 5,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "CP1-10",
+      "card_name": "City of Brass",
+      "oracle_id": "f25351e3-539b-4bbc-b92d-6480acf4d722",
+      "stratum": "timing_depletion",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 80,
+      "h_b": 80,
+      "band_a": "75-85",
+      "band_b": "75-85",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "CP1-11",
+      "card_name": "Tarnished Citadel",
+      "oracle_id": "66ae2562-68e9-4c77-ba0a-57f8ff37f656",
+      "stratum": "timing_depletion",
+      "concealed_control": true,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 50,
+      "h_b": 45,
+      "band_a": "45-55",
+      "band_b": "45-55",
+      "same_band": true,
+      "abs_diff": 5,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    },
+    {
+      "panel_case_id": "CP1-12",
+      "card_name": "Hedge Maze",
+      "oracle_id": "ca4b6689-04ee-4227-9bdc-cb5a9590c745",
+      "stratum": "timing_depletion",
+      "concealed_control": false,
+      "availability_a": "direct",
+      "availability_b": "direct",
+      "h_a": 55,
+      "h_b": 55,
+      "band_a": "45-55",
+      "band_b": "45-55",
+      "same_band": true,
+      "abs_diff": 0,
+      "pair_pass": true,
+      "mechanical_errors_a": [],
+      "mechanical_errors_b": [],
+      "case_status": "PASS"
+    }
+  ]
+}
