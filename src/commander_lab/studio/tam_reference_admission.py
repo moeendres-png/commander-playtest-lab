@@ -15,7 +15,7 @@ import sqlite3
 import unicodedata
 import uuid
 from collections import Counter, defaultdict
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -91,6 +91,15 @@ _RELEASE = ReferencePins(
     reviewed_on="2026-12-12",
 )
 _RELEASE_MANIFEST = "51249545d34e8ddbbcf5a350ea5d2649bd7bf8cce97303ebd4390a40e795012f"
+# Refs #2277: separately reviewed public metadata redaction. The original
+# packaged file stays valid; both use the same list, catalog and slot receipt.
+_PUBLIC_RELEASE = replace(
+    _RELEASE,
+    capture_revision="09c60e4d02f9885d77d6db8382ef5a24e38b0a3b",
+    capture_sha256="406f61d09bcb27e8a097727681704c1c5e27fd9c396566c29e7225f234827b95",
+    reviewed_on="2026-12-13",
+)
+_PUBLIC_MANIFEST = "bd819f9dd1cc86e29fed53935cfe40dde8b67334bfd89a55b035478945dc579a"
 _RELEASE_RECEIPT = "76bfb61cc47a706208461a8b45dd9442258e93af9fa47210a6985694e1361964"
 _CAPTURE_NAME = "tam_other_sources.json"
 _CAPTURE_LIMIT = 512 * 1024
@@ -466,6 +475,20 @@ def _admit(
     )
 
 
+def _admit_release(db: sqlite3.Connection, capture: bytes) -> ReferenceReceipt:
+    digest = _hash(capture)
+    if digest == _PUBLIC_RELEASE.capture_sha256:
+        pins, manifest = _PUBLIC_RELEASE, _PUBLIC_MANIFEST
+    elif digest == _RELEASE.capture_sha256:
+        pins, manifest = _RELEASE, _RELEASE_MANIFEST
+    else:
+        raise ReferenceRefused("capture_hash_mismatch")
+    receipt = _admit(db, capture, pins, manifest)
+    if receipt.canonical_sha256 != _RELEASE_RECEIPT:
+        raise ReferenceRefused("reference_slots_mismatch")
+    return receipt
+
+
 def read_local(directory: str | Path | None, expected: VariantView) -> ReferenceView:
     """Read the admitted reference against the exact saved or draft TAM list."""
     folder = Path(directory).resolve() if directory is not None else studio_data_dir()
@@ -480,11 +503,7 @@ def read_local(directory: str | Path | None, expected: VariantView) -> Reference
                     _repository_root() / "data/research/tam_evidence_20261211" / _CAPTURE_NAME
                 ).open("rb")
             with capture_file:
-                receipt = _admit(
-                    db, capture_file.read(_CAPTURE_LIMIT + 1), _RELEASE, _RELEASE_MANIFEST
-                )
-            if receipt.canonical_sha256 != _RELEASE_RECEIPT:
-                raise ReferenceRefused("reference_slots_mismatch")
+                receipt = _admit_release(db, capture_file.read(_CAPTURE_LIMIT + 1))
             counts: Counter[str] = Counter()
             for entry in list_slots:
                 if entry.card is not None:
