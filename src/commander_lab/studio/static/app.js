@@ -2651,6 +2651,33 @@ async function refreshCardOutcomes() {
   }
 }
 
+// Advisory only: this checks the shared XMage command, not the deck or a real run.
+// Keep it outside the polled batch slot so monitoring never triggers extra checks.
+function renderBatchEngineHint(body) {
+  const status = h("span", { role: "status" });
+  let latest = 0;
+  async function check() {
+    if (!status.isConnected || state.tab !== "sim") return;
+    const token = ++latest;
+    status.textContent = "XMage wird geprüft …";
+    let ready;
+    try {
+      ready = (await api("/api/table"))?.engine?.ready;
+    } catch {
+      // A failed read is not proof of a missing engine.
+    }
+    if (!status.isConnected || state.tab !== "sim" || token !== latest) return;
+    status.textContent = ready === false
+      ? "XMage fehlt oder ist nicht eingerichtet: kein Serienstart möglich. Lokale Engine-Einrichtung prüfen."
+      : ready === true
+        ? "XMage-Konfiguration erkannt. Laufzeit nicht geprüft."
+        : "XMage-Status unbekannt. Beim Start prüft der Server die Engine.";
+  }
+  body.append(h("div", { id: "batch-engine-hint", class: "actions" }, status,
+    h("button", { type: "button", onclick: check }, "XMage erneut prüfen")));
+  check();
+}
+
 function renderSimulations(body) {
   body.append(h("div", { class: "actions" }, h("a", { class: "nav", href: "partie.html" }, "Partien-Ansicht & Neue Einzelpartie →")));
 
@@ -2672,6 +2699,7 @@ function renderSimulations(body) {
     renderCardOutcomes(outcomesSlot, cardOutcomesDeps());
   }
 
+  renderBatchEngineHint(body);
   const batchSlot = h("div", { id: "batch-simulations-slot" });
   body.append(batchSlot);
   renderBatchSimulations(batchSlot);
