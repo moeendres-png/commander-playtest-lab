@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const root = new URL('../../', import.meta.url);
+const require = createRequire(import.meta.url);
+const core = require(fileURLToPath(new URL('scripts/curated_view/view.js', root)));
+const html = await readFile(new URL('scripts/curated_view/index.html', root), 'utf8');
+
+test('viewer is a standalone, offline, storage-free German file page', () => {
+  assert.match(html, /<html lang="de">/);
+  assert.match(html, /Content-Security-Policy/);
+  assert.match(html, /connect-src 'none'/);
+  assert.match(html, /accept="\.jsonl,application\/jsonl,text\/plain"/);
+  assert.doesNotMatch(html, /https?:\/\//i);
+  const source = String(require('node:fs').readFileSync(fileURLToPath(new URL('scripts/curated_view/view.js', root))));
+  assert.doesNotMatch(source, /fetch\s*\(|localStorage|sessionStorage|indexedDB|XMLHttpRequest|import\s*\(/);
+});
+
+test('accepts only the two exact manifest SHA-256 digests', () => {
+  assert.deepEqual(Object.keys(core.ALLOWED).sort(), ['chulane', 'tam']);
+  for (const [deck, entry] of Object.entries(core.ALLOWED)) {
+    assert.equal(entry.sha256.length, 64);
+    assert.equal(core.isAllowedDigest(deck, entry.sha256), true);
+    assert.equal(core.isAllowedDigest(deck, '0'.repeat(64)), false);
+  }
+  assert.equal(core.isAllowedDigest('other', core.ALLOWED.tam.sha256), false);
+});
+
+test('parses JSONL strictly and rejects malformed, wrong-deck, and duplicate records', () => {
+  const valid = JSON.stringify({ deck: 'tam', name: 'A', oracle_id: 'a', role: 'r', review: 'single' });
+  assert.equal(core.parseRows(`${valid}\n`, 'tam').length, 1);
+  assert.throws(() => core.parseRows(`${valid}\nnot json\n`, 'tam'), /Zeile 2/);
+  assert.throws(() => core.parseRows(JSON.stringify({ deck: 'chulane' }), 'tam'), /Deck/);
+  assert.throws(() => core.parseRows(`${valid}\n${valid}`, 'tam'), /doppelt/);
+});
+
+test('filters preserve original records and page slices are bounded', () => {
+  const rows = [
+    { deck: 'tam', name: 'Alpha', oracle_id: '1', role: 'ramp', review: 'reviewed', reason: 'note' },
+    { deck: 'tam', name: 'Beta', oracle_id: '2', role: 'draw', review: 'single', reason: 'other' },
+  ];
+  const found = core.filterRows(rows, { query: 'NOTE', role: 'all', review: 'all' });
+  assert.deepEqual(found, [rows[0]]);
+  assert.deepEqual(core.filterRows(rows, { query: '', role: 'ramp', review: 'single' }), []);
+  assert.deepEqual(core.pageRows(rows, 1, 1), [rows[1]]);
+  assert.deepEqual(core.pageRows(rows, 8, 1), []);
+});
+
+test('records H, B3, six-player and provisional limits visibly', () => {
+  assert.match(html, /vorläufig/i);
+  assert.match(html, /B3/);
+  assert.match(html, /6 Spieler/);
+  assert.match(html, /keine Rangliste|keine Gesamtwertung/i);
+});
