@@ -2,7 +2,6 @@
 
 **Date:** 2026-12-13  
 **Tracking Issue:** Refs #2108  
-**Branch:** `gemini/rating-direct-mana-lands-6p-b3`  
 **Main Source Lock SHA:** `f0d563fe63b5252515d02609241a0941799fcba4`  
 **Table Context:** 6 Players / Bracket 3 (`6P/B3`) — findings apply strictly to `6P/B3` and are not transferred to other player counts or brackets.  
 **Decks (strictly separated):**
@@ -25,17 +24,17 @@
 
 Checked `gh pr list --state open` and `git ls-remote --heads origin` at `2026-12-13` using metadata only (no rating files, evaluation files, or public diagnosis results opened):
 
-| Open PR | Branch | Scope (from title/branch) | Overlap with `direct-mana-lands-6p-b3` |
-|---|---|---|---|
-| `#2356` | `dot/cpl-draft-conflict-recovery-20261213` | BUILD draft-conflict recovery UI | None |
-| `#2354` | `dot/cpl-rescue-role-study-20261213` | 4P/B3 TAM & Chulane rescue-role candidates | None (different role and player count) |
-| `#2352` | `dot/cpl-tier-usage-counts-20261213` | Measured deck usage counts | None |
-| `#2350` | `dot/cpl-rating-research-provenance-20261213` | Historical rating research provenance | None |
-| `#2343` | `docs/ccer-v3-chatgpt-gegenpruefung-20261212` | CCER V3 counter-check (2026-12-12, BLOCKED) | None |
-| `#2341` | `docs/handover-20261212` | Handover package (2026-12-12) | None |
-| `#2339` | `docs/ccer-v3-blind-rating-vergleich-20261212` | CCER V3 blind rating comparison (BLOCKED) | None |
-| `#2334` | `studio/paired-budget-identity-2226` | Budget-bound paired plan identity | None |
-| `#2328` | `audit/block8-tierliste-usage-only-2315` | Tier list usage-only cleanup | None |
+| Open PR | Scope (from title/metadata) | Overlap with `direct-mana-lands-6p-b3` |
+|---|---|---|
+| `#2356` | BUILD draft-conflict recovery UI | None |
+| `#2354` | 4P/B3 TAM & Chulane rescue-role candidates | None (different role and player count) |
+| `#2352` | Measured deck usage counts | None |
+| `#2350` | Historical rating research provenance | None |
+| `#2343` | CCER V3 counter-check (2026-12-12, BLOCKED) | None |
+| `#2341` | Handover package (2026-12-12) | None |
+| `#2339` | CCER V3 blind rating comparison (BLOCKED) | None |
+| `#2334` | Budget-bound paired plan identity | None |
+| `#2328` | Tier list usage-only cleanup | None |
 
 **Result:** The pilot role **Direct Mana Lands (`6P/B3`, TAM & Chulane separated)** is unclaimed and free of overlap.
 

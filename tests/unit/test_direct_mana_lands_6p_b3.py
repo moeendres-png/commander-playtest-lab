@@ -99,3 +99,50 @@ def test_neutral_blind_packet_strips_mechanics_and_preserves_blindness(
             assert "mechanics" not in card
             assert "rating_status" not in card
             assert set(card.keys()).isdisjoint(checker.FORBIDDEN_BLINDNESS_KEYS)
+
+
+def test_seal_manifest_and_diagnostic_results_integrity() -> None:
+    base_dir = checker.DEFAULT_FACTS_PATH.parent
+    seal = json.loads((base_dir / "seal_manifest.json").read_text(encoding="utf-8"))
+    diag = json.loads((base_dir / "diagnostic_results.json").read_text(encoding="utf-8"))
+
+    assert seal["status"] == "SEALED_PRE_OPENING"
+    assert seal["rubric_status"] == "HOLD_MISSING_FROZEN_RUBRIC"
+    assert seal["provenance_checksums_sha256"]["mechanics_facts_repo"] == checker.sha256_file(
+        checker.DEFAULT_FACTS_PATH
+    )
+    assert seal["counts"]["independent_assessors"] == 2
+
+    assert diag["seal_verification_passed"] is True
+    assert diag["rubric_status"] == "HOLD_MISSING_FROZEN_RUBRIC"
+    assert diag["table_context"] == {
+        "players": 6,
+        "bracket": 3,
+        "transferable_to_other_tables": False,
+    }
+    assert diag["summary"]["tam"] == {
+        "total": 12,
+        "mechanics_pass": 11,
+        "mechanics_hold": 1,
+        "rating_hold": 12,
+    }
+    assert diag["summary"]["chulane"] == {
+        "total": 12,
+        "mechanics_pass": 12,
+        "mechanics_hold": 0,
+        "rating_hold": 12,
+    }
+    assert diag["summary"]["negative_controls_count"] == 10
+
+    # Ensure TAM-05 divergence is preserved verbatim as HOLD (never smoothed)
+    tam_05 = next(r for r in diag["tam_results"] if r["candidate_id"] == "TAM-05")
+    assert tam_05["card_name"] == "Plaza of Heroes"
+    assert tam_05["mechanics_status"] == "HOLD"
+    assert tam_05["divergence"] is not None
+    assert tam_05["overall_rating_status"] == "HOLD"
+
+    # All 24 candidates must stay HOLD for numeric rating while frozen rubric is missing
+    for row in diag["tam_results"] + diag["chulane_results"]:
+        assert row["overall_rating_status"] == "HOLD"
+        assert row["role"] == "direct_mana_land"
+
