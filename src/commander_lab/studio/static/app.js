@@ -673,8 +673,8 @@ function renderSaveState() {
   // the editor still shows the previous variant, so its notices are hidden
   if (loadFailed) {
     box.replaceChildren(
-      h("span", { class: "pill bad" }, buildCopy("Load failed; nothing was saved. Save revision and Discard draft are locked until a variant loads. Changes are still saved as a draft for the open variant", "Laden fehlgeschlagen: nichts gespeichert. Gesperrt sind „Als Stand speichern“ und „Entwurf verwerfen“, bis eine Variante geladen ist; Änderungen werden weiter als Entwurf der offenen Variante gesichert")),
-      " ",
+      h("span", { class: "pill bad" }, buildCopy("Load failed; nothing was saved by this load. Save revision and Discard draft are locked until a variant loads.", "Laden fehlgeschlagen: Durch diesen Ladevorgang wurde nichts gespeichert. „Als Stand speichern“ und „Entwurf verwerfen“ sind bis zum erfolgreichen Laden gesperrt.")),
+      state.needsDraftPut ? buildCopy(" Draft not saved yet. ", " Entwurf noch nicht gesichert. ") : " ",
       h("button", { type: "button", class: "small", onclick: () => retryLoad().catch((error) => fail(error)) }, buildCopy("Retry loading", "Erneut laden")),
     );
     return;
@@ -714,10 +714,17 @@ function renderSaveState() {
     );
     return;
   }
+  // Dirty also means "saved as draft but not as revision". Only an
+  // acknowledged PUT of this exact edit clears needsDraftPut.
+  if (state.needsDraftPut) {
+    box.textContent = buildCopy("Draft not saved yet", "Entwurf noch nicht gesichert");
+    return;
+  }
   box.textContent = state.dirty ? buildCopy("Draft saved, not yet saved as a revision", "Entwurf gesichert, noch nicht als Stand gespeichert") : buildCopy("saved", "gespeichert");
 }
 function changed() {
-  state.dirty = true; state.needsDraftPut = true; state.changeSeq += 1; renderAll();
+  state.dirty = true; state.needsDraftPut = true; state.changeSeq += 1;
+  renderSaveState(); renderAll();
   clearTimeout(saveTimer);
   // while a revision save is in the air no draft PUT may advance the stamp the save names
   // (#2312); the save re-syncs the dirty list on the new base when it lands
@@ -733,6 +740,11 @@ function syncDraft(forcePut = false) {
 }
 async function syncDraftNow(forcePut = false) {
   const seq = state.changeSeq; // the list as of this change is what this call saves
+  const { deckId, branch, baseRevision, draftUpdatedAt } = state;
+  const epoch = loadSeq;
+  const current = () => epoch === loadSeq && deckId === state.deckId
+    && branch === state.branch && baseRevision === state.baseRevision
+    && draftUpdatedAt === state.draftUpdatedAt;
   const diagnosticsRoute = typeof StudioChulaneDiagnostics !== "undefined"
     ? chulaneDiagnosticsRoute() : null;
   try {
@@ -753,8 +765,17 @@ async function syncDraftNow(forcePut = false) {
           })
         : null,
     ]);
+    if (!current()) return;
+    // A successful HTTP status alone does not acknowledge the submitted list.
+    // Keep the previous CAS stamp and unsent edit on a malformed/stale receipt.
+    if (shouldPut && (putRes?.saved !== true || typeof putRes.updated_at !== "string"
+        || !putRes.updated_at.trim() || putRes.updated_at.trim() !== putRes.updated_at
+        || putRes.updated_at === draftUpdatedAt)) {
+      throw new Error(buildCopy("Draft save not confirmed. Keep this tab open.",
+        "Entwurfsspeicherung nicht bestätigt. Diesen Tab offen lassen."));
+    }
     if (putRes) {
-      state.draftUpdatedAt = putRes.updated_at || "";
+      state.draftUpdatedAt = putRes.updated_at;
       if (state.changeSeq === seq) {
         state.needsDraftPut = false;
         if (diagnosticsRoute !== null && diagnosticsRoute === chulaneDiagnosticsRoute()) {
@@ -764,10 +785,13 @@ async function syncDraftNow(forcePut = false) {
       state.draftConflict = false;
     }
     if (!pending || putRes) state.savedSeq = Math.max(state.savedSeq, seq); // only a save that reached the server counts
+    // The old PUT still supplies the stamp for a newer local edit, not its checks.
+    if (state.changeSeq !== seq) return;
     state.issues = result.issues; state.shape = result.shape; state.deckRoles = result.roles || {}; state.combos = result.combos || null;
     renderSaveState();
     renderHeader(); renderDeck();
   } catch (error) {
+    if (!current()) return;
     if (error && error.status === 409) {
       state.draftConflict = true;
       renderSaveState();
